@@ -1,6 +1,6 @@
 """The painted frames of the interface (public/art/kit/): paper, buttons, a wooden sign and a brick; and its small marks.
 
-Usage: python scripts/cut-kit.py [name ...]     only these pictures; without names all of them, and then scripts/ground-colours.py has to calm stones, heart and green wood again
+Usage: python scripts/cut-kit.py [name ...]     only these pictures; without names all of them, and then scripts/ground-colours.py has to calm stones and green wood again
 Wood and stone (scripts/kit/) come from the first, darker backdrops of two games and are lit here for the day. Paper and buttons are painted here, with a thin edge of their own tone that swells and thins like one drawn by hand. The style
 sheets cut each picture into nine slices (border-image), so its corners keep their shape at every size.
 The heart is one picture. The marks (star, tick, key ...) lie together on marks.webp; kit.json says where each one is (src/kit/).
@@ -79,10 +79,11 @@ def aged(outer):
     return np.clip(near * 1.5 + cloudy(rng, 5, 0.5) * near * 1.4, 0, 0.62)[..., None]
 
 
-def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, patches=0.045, wood=0., old=False):
-    """light, dark: its colour at the upper left and the lower right. lip: (px, colour) of a thick lower edge. wood: how strong the strokes of a board are, 0..1. old: browned at its edge."""
+def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, patches=0.045, wood=0., old=False, shape=None, shine=0.55):
+    """light, dark: its colour at the upper left and the lower right. lip: (px, colour) of a thick lower edge. wood: how strong the strokes of a board are, 0..1. old: browned at its edge.
+    shape(inset): its outline as a mask, instead of a rounded box. shine: how bright its upper left edge is, 0..1."""
     rng = np.random.default_rng(seed)
-    outer, inner = rounded(rng, 3, radius, wobble), rounded(rng, 3 + line, radius - line * 0.8, wobble)
+    outer, inner = (shape(0), shape(line)) if shape else (rounded(rng, 3, radius, wobble), rounded(rng, 3 + line, radius - line * 0.8, wobble))
     y, x = np.mgrid[0:SIDE, 0:SIDE] / SIDE
     slant = (x * 0.35 + y * 0.65)[..., None]
     colour = np.array(light, np.float32) * (1 - slant) + np.array(dark, np.float32) * slant
@@ -100,11 +101,11 @@ def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, pat
         above = share(top, 0.8)
         colour = colour * above + np.array(tone, np.float32) * (1 - above)
     rim = share(ImageChops.subtract(inner, ImageChops.offset(inner, 5, 6)), 1.6)  # light inside the line, upper left
-    colour += (255 - colour) * rim * 0.55
+    colour += (255 - colour) * rim * shine
     picture = Image.new('RGB', (SIDE, SIDE), edge(dark))
     picture.paste(Image.fromarray(np.clip(colour, 0, 255).astype(np.uint8)), (0, 0), inner)
     picture.putalpha(outer)
-    save(name, picture)
+    save(name, picture.crop((0, 0, SIDE, 220)) if shape else picture)
 
 
 def daylight(picture, bright, warmth, contrast):
@@ -273,13 +274,15 @@ def paint_marks():
 
 
 def paint_heart():
-    """The heart that carries the number of "Verliebte Zahlen"."""
-    canvas = Canvas(240, 220, 61)
-    round_ = [2 * math.pi * k / 90 for k in range(90)]
-    heart = lambda size, x, y: [(x + 16 * math.sin(t) ** 3 * size, y - (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) * size) for t in round_]
-    canvas.solid(heart(6.9, 120, 98), (226, 78, 114), 0.55, 0.07, 7)
-    canvas.glaze(oval(66, 58, 24, 14), (255, 226, 232), 0.7, 5)
-    save('heart', canvas.picture)
+    """The heart that carries the number of "Verliebte Zahlen": cut out of a board like the signs, with worn red paint."""
+    round_ = [2 * math.pi * k / 180 for k in range(180)]
+    def shape(inset):
+        mask = Image.new('L', (SIDE * FINE, SIDE * FINE), 0)
+        points = [((120 + 16 * math.sin(t) ** 3 * 7) * FINE, (98 - (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) * 7) * FINE) for t in round_]
+        ImageDraw.Draw(mask).polygon(points, fill=255)
+        if inset: mask = mask.filter(ImageFilter.GaussianBlur(inset * FINE * 0.8)).point(lambda v: 255 if v > 215 else 0)
+        return mask.resize((SIDE, SIDE), Image.LANCZOS)
+    painted('heart', 21, (192, 100, 84), (158, 72, 62), 0, line=4, lip=(9, (104, 48, 40)), patches=0.2, wood=0.9, shape=shape, shine=0.2)
 
 
 def paint_lamps():

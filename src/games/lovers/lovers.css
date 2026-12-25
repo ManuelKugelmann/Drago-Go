@@ -6,7 +6,7 @@
     gap: 14px;
 }
 
-/* the target sits in a heart drawn with two circles and a turned square */
+/* the target sits in a wooden heart; under its picture one drawn with two rounded bars, a little smaller */
 .lovers-heart {
     position: relative;
     width: 104px;
@@ -25,7 +25,8 @@
     width: 60px;
     height: 94px;
     border-radius: 60px 60px 0 0;
-    background: #e8587a;
+    background: #b05a4c;
+    scale: 0.88;
 }
 
 .lovers-heart::before { left: 52px; transform: rotate(-45deg); transform-origin: 0 100%; }
@@ -35,7 +36,7 @@
     position: relative;
     z-index: 1;
     margin-top: -14px;
-    color: #fff;
+    color: #fff6e2;
     font-size: clamp(26px, 8 * var(--vw), 34px);
     font-weight: 800;
 }

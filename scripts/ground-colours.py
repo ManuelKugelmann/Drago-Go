@@ -32,7 +32,6 @@ in_garden = lambda which: {f'garden/things/{one.stem}' for one in (ART / 'garden
 PICTURES = {
     'things/berry': dict(limit=0.138, press=0.25, shine=0.5),
     'things/pot': dict(only=(5, 24), limit=0.13, press=0.3, turn=18, light=0.93),
-    'kit/heart': dict(limit=0.13, press=0.2, shine=0.7),
     'kit/dial': dict(cream=1),
     'things/toy-ball': dict(limit=0.12, press=0.25, shine=0.7),
     'things/toy-ember': dict(limit=0.135, press=0.3),
