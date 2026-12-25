@@ -8,16 +8,16 @@ import { SKIN_PX, SURFACE } from '../../three/surfaces.js';
 const GROUND = { grass: 'ground/meadow', wood: 'ground/wood', gravel: 'ground/gravel', rock: 'ground/rock', paving: 'ground/paving', terrace: 'ground/terrace', border: 'borders', edging: 'edges' };
 const addresses = () => Object.fromEntries(Object.entries(GROUND).map(([name, file]) => [name, new URL(artPath(`map/${file}`), document.baseURI).href]));
 
-/** -> { texture, step(): puts the next painting on that is ready -> whether there was one } */
-export function createSkins() {
-    const layers = Object.keys(SURFACE).length, layer = SKIN_PX * SKIN_PX * 4;
+/** share: 1, or 0.5: half as wide and high, a quarter of the memory. -> { texture, step(): puts the next painting on that is ready -> whether there was one } */
+export function createSkins(share = 1) {
+    const layers = Object.keys(SURFACE).length, px = SKIN_PX * share, layer = px * px * 4;
     const painted = new Map(); // surface -> its painting, until the graphics card has it
     /** What the renderer reads a layer from: its painting, else grey without a painting (alpha 0), the same for all. All layers in one piece would be 23 MB. */
     function layered() {
         const plain = new Uint8Array(new Uint32Array(layer / 4).fill(0x00808080).buffer);
         return { BYTES_PER_ELEMENT: 1, subarray: (from) => painted.get(from / layer) ?? plain };
     }
-    const texture = new DataArrayTexture(null, SKIN_PX, SKIN_PX, layers);
+    const texture = new DataArrayTexture(null, px, px, layers);
     texture.wrapS = texture.wrapT = RepeatWrapping;
     texture.magFilter = LinearFilter;
     texture.minFilter = LinearMipmapLinearFilter;
@@ -37,7 +37,7 @@ export function createSkins() {
         texture.image.data ??= layered();
         upload(...Array(layers).keys());
         const mine = worker = new Worker(new URL('./skin-worker.js', import.meta.url), { type: 'module' });
-        mine.postMessage({ pictures: addresses() });
+        mine.postMessage({ pictures: addresses(), half: share < 1 });
         mine.onmessage = ({ data: painting }) => {
             if (mine !== worker) return;
             if (painting) return ready.push(painting);

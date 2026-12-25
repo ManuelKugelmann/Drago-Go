@@ -148,6 +148,7 @@ const COUNTRY = `uniform sampler2D cover; uniform vec3 coverAt;
 // The painting of a surface as a factor: middle grey is 1. Seen once more much larger and turned, so a wide meadow does
 // not look like wallpaper; slabs take the light and shade of the meadow for that, their own joints would lie across them.
 export const SKIN = `precision highp sampler2DArray; uniform sampler2DArray skins; uniform float repeat[${REPEAT_M.length}], worked;
+    float halves() { return log2(${SKIN_PX}.0 / float(textureSize(skins, 0).x)); } // 1 where the paintings are half as large (skins.js): so much less deep their small pictures lie
     // The strokes stand out a little: what is painted light is high, and its side towards the sun catches the light. sun: a step that way in metres, much: 0 to 1.
     // The hand that painted it: dabs of paint, hatching and crowns that keep their size on the screen, whatever is painted there and however far away it is (skins/swabs.js).
     // place: 1 is once across the painting; right, down: how it changes from point to point.
@@ -255,7 +256,7 @@ export function groundMaterial(skins, bare = false) {
                 if (surface == ${SURFACE.border}.0) {
                     // a painted strip: what is half clear takes the colour of its own ground, the rest keeps its own; no deeper into the small pictures than a strip stays apart from its neighbours
                     vec2 at = vec2(vOn.x / ${PER_WIDTH * 8}.0, 1.0 - vOn.y / ${PER_STRIP * Object.keys(STRIPS).length}.0), fine = fwidth(at) * ${SKIN_PX}.0;
-                    vec4 strip = textureLod(skins, vec3(at, surface), clamp(log2(max(fine.x, fine.y)), 0.0, 2.6));
+                    vec4 strip = textureLod(skins, vec3(at, surface), max(0.0, min(log2(max(fine.x, fine.y)), 2.6) - halves()));
                     there = clamp((strip.a - 0.45) / max(fwidth(strip.a), 0.05) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(330.0, 520.0, length(vSeen)));
                     if (there < 0.05) discard;
                     c = mix(vColor * strip.rgb * 2.0, strip.rgb, smoothstep(0.84, 0.97, strip.a));
@@ -394,7 +395,7 @@ export function houseMaterial(skins, opens = false) {
                     vec2 px = dFdx(grain), py = dFdy(grain), toSun = vec2(-0.045, 0.07) / ${WINDOW_M * 4}.0;
                     const vec3 grey = vec3(0.45, 0.45, 0.10);
                     float side = surface == ${SURFACE.timber}.0 ? -1.0 : 1.0, here = dot(painted.rgb, grey);
-                    float next = dot(textureGrad(skins, vec3(at / ${WINDOW_M * 4}.0 + toSun, surface), px, py).rgb, grey), about = dot(textureLod(skins, vec3(at / ${WINDOW_M * 4}.0, surface), 4.0).rgb, grey);
+                    float next = dot(textureGrad(skins, vec3(at / ${WINDOW_M * 4}.0 + toSun, surface), px, py).rgb, grey), about = dot(textureLod(skins, vec3(at / ${WINDOW_M * 4}.0, surface), 4.0 - halves()).rgb, grey);
                     float catches = clamp(1.7 * side * (here - next), -0.26, 0.30), deep = clamp(2.2 * side * (here - about), -1.0, 1.0);
                     c *= 1.0 + near * (1.0 - painted.a) * catches;
                     c *= mix(vec3(1.0), deep < 0.0 ? vec3(0.84, 0.82, 0.88) : vec3(1.07, 1.05, 1.00), near * (1.0 - painted.a) * abs(deep));
@@ -494,7 +495,7 @@ export function edgingMaterial(skins) {
         fragmentShader: `varying vec3 vColor; varying vec2 vUv, vAt; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW} ${OPENING}
             void main() {
                 vec2 fine = fwidth(vUv) * ${SKIN_PX}.0;
-                vec4 strip = textureLod(skins, vec3(vUv, ${SURFACE.edging}.0), clamp(log2(max(fine.x, fine.y)), 0.0, 3.0));
+                vec4 strip = textureLod(skins, vec3(vUv, ${SURFACE.edging}.0), max(0.0, min(log2(max(fine.x, fine.y)), 3.0) - halves()));
                 float there = clamp((strip.a - 0.5) / max(fwidth(strip.a), 0.05) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(${EDGING_M[0]}.0, ${EDGING_M[1]}.0, length(vSeen))) * smoothstep(16.0, 34.0, length(vSeen)) * whole();
                 if (there < 0.05) discard;
                 gl_FragColor = vec4(hazed(snowed(vColor * strip.rgb * 2.0, strip.g * 2.0, 0.15) * clouds(vAt)), there);

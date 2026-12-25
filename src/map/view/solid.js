@@ -37,6 +37,7 @@ import { createFliers } from './solid/fliers.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
 import { createMarker } from './solid/marker.js';
 import { blobMaterial, figureMaterial, shared, skyMaterial } from './solid/materials.js';
+import { detail } from '../../fidelity.js';
 import { STEPS } from '../quality.js';
 import { createOpening } from './solid/opening.js';
 import { plantSheet } from './solid/pictures.js';
@@ -90,7 +91,7 @@ export function createView(container, { at, metres, on }) {
     // asking for the errors of a shader makes the page wait for the graphics card
     renderer.debug.checkShaderErrors = import.meta.env.DEV;
     const scene = new Scene(), camera = new PerspectiveCamera(VIEW.angle, 1, 4, SEEN_M);
-    const skins = createSkins();
+    const skins = createSkins(STEPS[detail('map')].surfaces);
     let dirty = true;
     let drawing = null, stirred = 0, held = 0, walkGap = 0; // stirred: when something moved last, held: when a finger did it; walkGap: ms from picture to picture while the child walks, by step of detail
     const touch = () => { dirty = true; drawing?.wake(); };
@@ -262,7 +263,7 @@ export function createView(container, { at, metres, on }) {
         return Promise.all(works);
     }
     const prepared = Promise.all([prepare([...world.materials(), blobMaterial(), ...fliers?.materials ?? []]), prepare([sky.material, figureMaterial(null), ...marker.materials], true)])
-        .then(() => new Promise((go) => { renderer.initTexture(skins.texture); setTimeout(go); })) // 22 MB: not in one go with the first picture
+        .then(() => new Promise((go) => { renderer.initTexture(skins.texture); setTimeout(go); })) // 23 MB, or 6: not in one go with the first picture
         .catch((error) => console.warn(error));
 
     let moving = false; // the picture before was painted because something moved

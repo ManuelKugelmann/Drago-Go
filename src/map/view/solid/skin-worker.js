@@ -24,13 +24,25 @@ const PAINTERS = { grass, swabs, sky, wall, tiles, paving, terrace: paving, bord
 const CUT_OUT = [hems, nothing];
 const GLAZED = [wall, timber, brick, lodge, masonry, church];
 
+let halves = false;
+/** A painting of SIZE px half as wide and high: each point the mean of four. */
+function halved(pixels) {
+    const px = SIZE / 2, small = new Uint8Array(px * px * 4);
+    for (let y = 0; y < px; y++) for (let x = 0; x < px * 4; x++) {
+        const at = y * 2 * SIZE * 4 + (x >> 2) * 8 + (x & 3);
+        small[y * px * 4 + x] = (pixels[at] + pixels[at + 4] + pixels[at + SIZE * 4] + pixels[at + SIZE * 4 + 4] + 2) >> 2;
+    }
+    return small;
+}
+
 /** ctx: a finished painting. glass: where panes are, white on black, or null; 'own': the alpha of the painting is kept. */
 function send(name, ctx, glass) {
     const own = glass === 'own', painted = ctx.getImageData(0, 0, SIZE, SIZE).data, from = own ? bled(painted) : painted, panes = own ? null : glass?.getImageData(0, 0, SIZE, SIZE).data, pixels = new Uint8Array(from.length), row = SIZE * 4;
     // a picture starts at its top, a texture at its foot
     for (let y = 0; y < SIZE; y++) pixels.set(from.subarray(y * row, (y + 1) * row), (SIZE - 1 - y) * row);
     if (!own) for (let i = 3; i < pixels.length; i += 4) pixels[i] = panes ? panes[((SIZE - 1 - Math.floor(i / row)) * row) + (i % row) - 3] : 0;
-    postMessage({ surface: SURFACE[name], pixels }, [pixels.buffer]);
+    const sent = halves ? halved(pixels) : pixels;
+    postMessage({ surface: SURFACE[name], pixels: sent }, [sent.buffer]);
 }
 
 /** -> the picture with this address, or null */
@@ -43,7 +55,8 @@ async function load(address) {
     }
 }
 
-onmessage = async ({ data: { pictures } }) => {
+onmessage = async ({ data: { pictures, half } }) => {
+    halves = half;
     const loading = Object.fromEntries(Object.entries(pictures).map(([name, address]) => [name, load(address)]));
     for (const [name, paint] of Object.entries(PAINTERS)) {
         const picture = await loading[name], kept = CUT_OUT.includes(paint) ? 'own' : null;
