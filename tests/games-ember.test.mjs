@@ -6,7 +6,8 @@ import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { EMBER_BY_GRADE, EMBER_TEXT, GATE_GIFTS, MORE_NEEDS, SPARK_SHAPES } from '../src/data/ember.js';
 import { CATEGORIES } from '../src/data/dragons.js';
-import { GATES, LONGEST_ANSWER, LONGEST_QUESTION, isClear, levelFor, nearMisses, newGates, solutionOf, valueOf } from '../src/games/ember/rules.js';
+import { GATES, LONGEST_ANSWER, LONGEST_QUESTION, gatesFor, isClear, levelFor, nearMisses, newGates, solutionOf, valueOf } from '../src/games/ember/rules.js';
+import { LEAST, MOST, howMany } from '../src/games/how-many.js';
 import { createFresh } from '../src/games/fresh.js';
 import { seeded } from './seeded.mjs';
 import { assertQuantity, isQuantity } from './quantities.mjs';
@@ -101,25 +102,27 @@ function polynomial(text) {
 /** "3 Rest 2" as a number of its own for every pair. */
 const remainder = (text) => { const [, whole, rest] = text.match(/^(\d+) Rest (\d+)$/) ?? []; return whole === undefined ? null : Number(whole) * 1000 + Number(rest) + 0.5; };
 
-test('maths gates in every grade: one right value, three that can be read, and the sum is right', () => {
+test('maths gates in every grade: one right value, two to five that can be read, and the sum is right', () => {
     for (const grade of GRADES) {
         const random = seeded(grade * 31);
         const fresh = createFresh();
         let more = 0;
-        const distinct = new Set(), sides = [0, 0, 0];
+        const distinct = new Set(), sides = Array.from({ length: MOST + 1 }, (_, many) => new Array(many).fill(0)), counts = new Array(MOST + 1).fill(0);
+        const row = howMany(random, 3000);
         for (let i = 0; i < 3000; i++) {
-            const set = newGates({ subject: 'math', grade, random, fresh });
+            const many = row[i], set = newGates({ subject: 'math', grade, random, fresh, many });
             const label = `grade ${grade}: ${set.question} ${set.gates}`;
-            assert.equal(set.gates.length, GATES, label);
+            assert.ok(set.gates.length >= LEAST && set.gates.length <= Math.min(many, gatesFor(set.gates)), label);
             assert.ok(set.gates.every((text) => text.length <= LONGEST_ANSWER) && set.question.length <= LONGEST_QUESTION, label);
             distinct.add(set.question);
-            sides[set.right] += 1;
+            sides[set.gates.length][set.right] += 1;
+            counts[set.gates.length] += 1;
             const quantity = { question: set.question, answer: set.gates[set.right], choices: set.gates, input: 'choice' };
             if (isQuantity(quantity)) { assertQuantity(quantity); continue; }
             const [, count] = set.question.match(/^(\d+) Funken/) ?? [];
             const values = set.gates.map((text) => (count ? (text.startsWith('·') ? count * text.slice(2) : Number(count) + Number(text.slice(2))) : valueOf(text) ?? polynomial(text) ?? remainder(text)));
             assert.ok(values.every((each) => each !== null), `a gate that is no number: ${label}`);
-            assert.equal(new Set(values).size, GATES, label);
+            assert.equal(new Set(values).size, set.gates.length, label);
             if (count) {
                 more += 1;
                 assert.equal(values[set.right], Math.max(...values), label);
@@ -130,7 +133,11 @@ test('maths gates in every grade: one right value, three that can be read, and t
             else if (sign) assert.equal(values[set.right], { '·': a * b, ':': a / b, '+': Number(a) + Number(b), '−': a - b }[sign], label);
         }
         assert.ok(distinct.size >= 80, `grade ${grade}: ${distinct.size} different questions`);
-        assert.ok(sides.every((each) => each > 800), `grade ${grade}: right gate at ${sides}`);
+        // every number of gates comes up, and with each of them the right one stands at every place about as often
+        for (let many = LEAST; many <= MOST; many++) {
+            assert.ok(counts[many] > 60, `grade ${grade}: ${counts[many]} sets of ${many} gates`);
+            assert.ok(sides[many].every((each) => each > (counts[many] / many) * 0.4), `grade ${grade}, ${many} gates: right gate at ${sides[many]}`);
+        }
         assert.equal(more > 0, Boolean(levelFor(grade).more), `grade ${grade}`);
     }
 });
@@ -141,21 +148,39 @@ test('"am meisten" waits until the class has had times', () => {
 });
 
 test('the wrong numbers do not give the right one away', () => {
-    const random = seeded(9), middle = [0, 0, 0];
-    for (let i = 0; i < 6000; i++) {
-        const right = 24, all = [right, ...nearMisses('4 · 6', '24', random).map(Number)];
-        assert.equal(new Set(all).size, 3);
-        assert.ok(all.every((each) => each >= 0));
-        middle[[...all].sort((a, b) => a - b).indexOf(right)] += 1;
+    const random = seeded(9);
+    for (let many = LEAST; many <= MOST; many++) {
+        const place = new Array(many).fill(0);
+        for (let i = 0; i < 6000; i++) {
+            const right = 24, all = [right, ...nearMisses('4 · 6', '24', random, many - 1).map(Number)];
+            assert.equal(new Set(all).size, many);
+            assert.ok(all.every((each) => each >= 0));
+            place[[...all].sort((a, b) => a - b).indexOf(right)] += 1;
+        }
+        // smallest, in the middle or largest: whoever always takes the same place in the row of numbers is right no more than half of the time
+        assert.ok(place.every((each) => each > 6000 * (0.4 / many) && each < 6000 * (many === 2 ? 0.65 : 0.5)), `${many} gates: ${place}`);
     }
-    // smallest, middle or largest: whoever always taps the middle one is right no more than half of the time
-    assert.ok(middle.every((each) => each > 6000 * 0.2 && each < 6000 * 0.5), String(middle));
     // sums with nothing or one in them have few numbers around them
     for (const [question, answer] of [['7 · 0', '0'], ['0 · 7', '0'], ['0 · 0', '0'], ['1 · 1', '1'], ['0 + 0', '0'], ['3 − 3', '0'], ['2 : 2', '1']]) {
         for (let i = 0; i < 200; i++) {
-            const wrong = nearMisses(question, answer, random);
-            assert.ok(wrong.every((each) => /^\d+$/.test(each)) && new Set([answer, ...wrong]).size === 3, `${question}: ${wrong}`);
+            const count = 1 + (i % (MOST - 1)), wrong = nearMisses(question, answer, random, count);
+            assert.ok(wrong.every((each) => /^\d+$/.test(each)) && new Set([answer, ...wrong]).size === count + 1, `${question}: ${wrong}`);
         }
+    }
+});
+
+test('long answers stand on fewer gates, so each one can be read', () => {
+    assert.equal(gatesFor(['7', '63', '100']), 5);
+    assert.equal(gatesFor(['1 000', '999']), 4);
+    assert.equal(gatesFor(['340 000', '34 000']), 3); // a number is never broken
+    assert.equal(gatesFor(['geht', 'gehen', 'gehst']), 4);
+    assert.equal(gatesFor(['schreibte', 'schrieb']), 3);
+    assert.equal(gatesFor(['x² − 14x + 49', 'x² − 49']), 3); // two lines
+    assert.equal(gatesFor(['Personifikation', 'Vergleich']), 2);
+    const random = seeded(4);
+    for (const subject of ['math', 'german', 'english', 'italian']) for (const grade of GRADES) for (let i = 0; i < 200; i++) {
+        const many = LEAST + (i % (MOST - LEAST + 1)), set = newGates({ subject, grade, random, many });
+        assert.ok(set.gates.length >= LEAST && set.gates.length <= Math.min(many, gatesFor(set.gates)) && set.right >= 0, `${subject} ${grade}: ${set.gates}`);
     }
 });
 

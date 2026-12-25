@@ -1,0 +1,35 @@
+// What the parts of a dragon's look (dragonHeads.js, dragonTailTips.js, dragonBackFins.js, dragonFins.js, dragonClaws.js) are on a 3D form (src/dragons/form/parts.js).
+// The numbers of a painting stay where they are; here is only what a painting has no word for. Lengths: 1 is the height of the dragon without its horns.
+
+/** What 1 is for the horns, which are measured on the line of a painted skull. */
+export const SKULL = 0.31;
+/** Their roots lie so deep in the head. */
+export const SEAT = 0.055;
+/** The hide that has grown up round the root of a horn or a tail tip: how much wider than that it is, how high it reaches, how uneven its edge is, how many rows of small scales it has. */
+export const COLLAR = { horn: { wide: 1.2, high: 0.02, uneven: 0.013, folds: 3 }, tail: { wide: 1.05, high: 0.022, uneven: 0.014, folds: 3 } };
+/** How far horns stand off to the side, at the root and at the tip: 0 straight up, 1 half a right angle. */
+export const SPREAD = { others: [0.38, 0.3], big: [0.45, 0.5], ram: [0.75, 0.5], ibex: [0.3, 0.42], antelope: [0.24, 0.5], bull: [1.5, 0.7], antlers: [0.55, 0.7], buds: [0.4, 0.3] };
+/** The horn on its brow: so far before the roots of the pair, and so much smaller than its number says (it is measured on the same line). */
+export const BROW = { ahead: 0.09, size: 0.85 };
+/** The frill of a shield: plates in a half circle behind the head. from, to: degrees from straight up, out to the side. */
+export const SHIELD = { plates: 4, from: 14, to: 118, long: 0.2, wide: 0.075, behind: 0.09, lean: 0.55 };
+
+/** Tail tips. blades: flat leaves [degrees off the way of the tail, long, wide]; knob: a thick end with [along, wide] steps. bend: how far a blade bends back, degrees */
+export const TIPS = {
+    spade: { blades: [[0, 0.2, 0.085]], flat: 0.2, bend: 0 },
+    fan: { blades: [[-58, 0.15, 0.036], [-29, 0.185, 0.04], [0, 0.2, 0.042], [29, 0.185, 0.04], [58, 0.15, 0.036]], flat: 0.22, bend: 10 },
+    club: { knob: [[0, 0.03], [0.035, 0.06], [0.08, 0.078], [0.125, 0.062], [0.15, 0.012]], studs: 5 },
+    tuft: { blades: [[-34, 0.13, 0.026], [-12, 0.19, 0.032], [10, 0.21, 0.032], [32, 0.15, 0.028]], flat: 0.5, bend: 34 },
+};
+
+/** Fins along the back. high: at the highest place, over: how it rises from the neck to the tail; of: which colour of the dragon they have. */
+export const BACK = { sail: { high: 0.15, over: [0.3, 0.6, 0.8, 0.95, 1, 0.9, 0.7, 0.5, 0.3, 0.12], rays: 12, from: 0.12, to: 0.97 }, plates: { high: 0.12, over: [0.5, 0.7, 0.85, 1, 1, 0.85, 0.65, 0.45, 0.3], count: 13, wide: 0.05, from: 0.1, to: 0.96 } };
+
+/** The fin behind each cheek: its root from the eye, [back, down, out], first and last ray; long: of the longest ray. */
+export const CHEEK = { from: [0.17, -0.03, 0.045], to: [0.13, 0.12, 0.05], turn: [-38, 50], long: 0.19, out: 0.75 };
+
+/** Claws that are longer, skin between the toes (so far to their tips), hooves instead of claws. */
+export const FEET = { long: { long: 1.75, wide: 1.1 }, webbed: { reach: 0.9, back: 0.05 }, hooves: { long: 0.07, wide: 0.036, back: 0.3 } };
+
+/** The shapes of the eyes (dragonEyeShapes.js), added to the eyes of the form: slant: the outer corner higher, fierce: the lid lower at the nose, lid: lower all over. */
+export const LOOKS = { bold: { slant: 0.1, fierce: 0.34, lid: 0.06 }, dreamy: { slant: -0.05, lid: 0.27 }, gentle: { slant: -0.15, lid: 0.05 } };
