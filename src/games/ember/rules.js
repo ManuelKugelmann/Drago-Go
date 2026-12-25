@@ -1,17 +1,22 @@
-// "Funkenfluss", pure rules of the gates: a task becomes three gates, and exactly one of them is right.
+// "Funkenfluss", pure rules of the gates: a task becomes two to five gates side by side, and exactly one of them is right.
 // Tasks come from the task engine; what the river does with the gates is in sim.js.
 import { newTask, taskKey } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { ambiguous } from '../../tasks/oneRight.js';
 import { asked } from '../../tasks/question.js';
 import { createFresh } from '../fresh.js';
+import { LEAST, MOST } from '../how-many.js';
 import { EMBER_BY_GRADE, EMBER_TEXT, MORE_NEEDS } from '../../data/ember.js';
 
-export const GATES = 3;
+export const GATES = 3; // answers a task of the task engine brings; sums get up to MOST numbers
 export const LONGEST_ANSWER = 15; // letters that can be read on a gate on a phone 360 px wide
+// The gates stand in one row across the river, so many of them make each one narrow. [letters, gates]: an answer whose
+// longest line has more letters than this stands on fewer gates.
+const ROOM = [[3, 5], [5, 4], [10, 3]];
 export const LONGEST_QUESTION = 70;
 const REDRAWS = 60; // tasks looked at before one of the plain sums is taken
 const MORE_SHARE = 0.3; // of a maths dragon's gates ask where the sparks become the most
+const MORE_GATES = 4; // "+ 300" has five letters
 
 export const levelFor = (grade) => EMBER_BY_GRADE.findLast((level) => level.from <= (Math.round(Number(grade)) || 1)) ?? EMBER_BY_GRADE[0];
 
@@ -28,49 +33,71 @@ function equal(one, other) {
     return one === other || (value !== null && value === valueOf(other));
 }
 
-/** Whether a task can stand on the gates: three of them, readable, and only one of them right. */
+/** Whether a task can stand on the gates: two to five of them, readable, and only one of them right. */
 export function isClear(task) {
     const { question, answer, choices } = task;
-    return choices.length === GATES && choices.includes(answer)
+    return choices.length >= LEAST && choices.length <= MOST && choices.includes(answer)
         && question.length <= LONGEST_QUESTION && choices.every((each) => each.length <= LONGEST_ANSWER)
         && choices.filter((each) => each !== answer).every((other) => !equal(answer, other))
         && !ambiguous(task)
-        && new Set(choices).size === GATES;
+        && new Set(choices).size === choices.length;
+}
+
+// How wide an answer is on its gate, in letters: a number never breaks, words may stand in two lines.
+function lineOf(text) {
+    if (!text.includes(' ') || valueOf(text) !== null) return text.length;
+    return Math.max(Math.ceil(text.length / 2), ...text.split(' ').map((word) => word.length));
+}
+
+/** How many gates there may be at most for these answers, so each of them can still be read. */
+export function gatesFor(texts) {
+    const longest = Math.max(...texts.map(lineOf));
+    return ROOM.find(([letters]) => longest <= letters)?.[1] ?? LEAST;
 }
 
 /**
- * Two wrong numbers beside a right one: the slips children really make – one row off, ten off, one off. The second one
- * lies beside the right number or beside the first wrong one, so the right one cannot be told from how the three look.
+ * Wrong numbers beside a right one: the slips children really make – one row off, ten off, one off. Each further one
+ * lies beside the right number or beside a wrong one, so the right one cannot be told from how they look together.
+ * count: how many wrong ones.
  */
-export function nearMisses(question, answer, random) {
+export function nearMisses(question, answer, random, count = GATES - 1) {
     const right = Number(answer), [, a, b] = question.match(/^(\d+) · (\d+)$/) ?? [];
-    const free = (numbers, taken = []) => numbers.filter((each) => each >= 0 && each !== right && !taken.includes(each));
+    const free = (numbers, taken) => numbers.filter((each) => each >= 0 && each !== right && !taken.includes(each));
     const rows = [Number(a), Number(b)].filter((each) => each > 0), ten = right >= 20 ? 10 : 2; // no row of 0
     const away = rows.length ? pick(random, rows) : ten;
-    const first = pick(random, free([right + away, right - away]));
-    const beside = integer(random, 0, 1) ? right : first;
-    const second = pick(random, free([beside + 1, beside - 1, beside + 1, beside - 1, right + 3], [first]));
-    return [String(first), String(second)];
+    const wrong = [pick(random, free([right + away, right - away], []))];
+    while (wrong.length < count) {
+        const beside = pick(random, [right, ...wrong]);
+        const near = free([beside + 1, beside - 1, beside + 1, beside - 1, right + 3, right - 3], wrong);
+        let next = right + 1; // around nothing and one there are few numbers: the next free one above
+        while (wrong.includes(next)) next += 1;
+        wrong.push(near.length ? pick(random, near) : next);
+    }
+    return wrong.map(String);
 }
 
 // "25 Funken. Wo werden es am meisten?" – gates that times or add. The largest result is right; no two are equal.
-function moreTask(random, { sparks, times, plus }) {
+function moreTask(random, { sparks, times, plus }, many) {
     for (;;) {
         const count = integer(random, ...sparks), factor = integer(random, ...times), most = count * factor;
         // the sums lie close to the product, on both sides, so the child has to work them out
         const near = Math.max(2, Math.round(most * 0.25));
-        const sums = [most + integer(random, -near, near), most + integer(random, -near, near)].map((sum) => sum - count);
+        const sums = Array.from({ length: many - 1 }, () => most + integer(random, -near, near) - count);
         if (sums.some((sum) => sum < plus[0] || sum > plus[1])) continue;
         const gates = [{ text: `· ${factor}`, makes: most }, ...sums.map((sum) => ({ text: `+ ${sum}`, makes: count + sum }))];
-        if (new Set(gates.map((gate) => gate.makes)).size < GATES) continue;
+        if (new Set(gates.map((gate) => gate.makes)).size < many) continue;
         const best = gates.reduce((a, b) => (b.makes > a.makes ? b : a));
         return { question: EMBER_TEXT.more(count), answer: best.text, choices: shuffled(random, gates.map((gate) => gate.text)), sparks: count, makes: best.makes };
     }
 }
 
-const toChoices = (task, random) => (task.input === 'choice'
-    ? task
-    : { question: asked(task.question), answer: task.answer, choices: shuffled(random, [task.answer, ...nearMisses(task.question, task.answer, random)]) });
+// The answers of a task as gates: `many` of them, fewer where a task has no more or where they would be too narrow to read.
+function toChoices(task, random, many) {
+    const sum = task.input !== 'choice';
+    const wrong = sum ? nearMisses(task.question, task.answer, random, many - 1) : shuffled(random, task.choices.filter((each) => each !== task.answer));
+    const fit = Math.min(many, gatesFor([task.answer, ...wrong]));
+    return { ...task, question: sum ? asked(task.question) : task.question, input: 'choice', choices: shuffled(random, [task.answer, ...wrong.slice(0, fit - 1)]) };
+}
 
 /** What the dragon says about the right answer: the sum with its result, the gap filled, or the answer itself. */
 export function solutionOf({ question, answer, sparks, makes }) {
@@ -82,19 +109,20 @@ export function solutionOf({ question, answer, sparks, makes }) {
 }
 
 /**
- * The next three gates. -> { question, gates: [three texts], right: index, solution }
+ * The next gates. -> { question, gates: [texts], right: index, solution }
+ * many: how many gates there shall be (games/how-many.js); fewer where a task has no more answers or they are long.
  * fresh: what came lately is not asked again so soon (games/fresh.js). closed: topics the class has not had yet.
  */
-export function newGates({ subject, grade, random, fresh = createFresh(), closed = [] }) {
+export function newGates({ subject, grade, random, fresh = createFresh(), closed = [], many = GATES }) {
     const recent = fresh.seen;
     const { more } = levelFor(grade);
     let task = null;
-    if (subject === 'math' && more && !closed.includes(MORE_NEEDS) && random() < MORE_SHARE) task = moreTask(random, more);
+    if (subject === 'math' && more && !closed.includes(MORE_NEEDS) && random() < MORE_SHARE) task = moreTask(random, more, Math.min(many, MORE_GATES));
     for (let tries = 0; !task && tries < REDRAWS; tries++) {
-        const drawn = toChoices(newTask({ subject, grade, random, recent, closed }), random);
+        const drawn = toChoices(newTask({ subject, grade, random, recent, closed }), random, many);
         if (isClear(drawn)) task = drawn;
     }
-    task ??= toChoices(newTask({ subject: 'math', grade: Math.min(grade, 2), random, recent, closed }), random);
+    task ??= toChoices(newTask({ subject: 'math', grade: Math.min(grade, 2), random, recent, closed }), random, many);
     fresh.saw([taskKey(task)]);
     return {
         question: task.question, gates: task.choices, right: task.choices.indexOf(task.answer),
