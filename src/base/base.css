@@ -118,6 +118,9 @@
 }
 .base-front > .base-thing { flex: 0 0 auto; height: 100%; min-width: 64px; }
 .base-front > .base-thing svg { display: block; height: 100%; width: auto; overflow: visible; margin: 0 auto; }
+/* in a narrow window the board lies over them: no handle looks out behind it */
+.base-front > .base-thing { transition: opacity 0.25s; }
+@media (max-width: 640px) { .base:not(.base-inside) > .base-board.base-show + .base-front > .base-thing { opacity: 0; } }
 .base-front:has(> .base-top) { height: 230px; flex-direction: column; align-items: stretch; } /* a dragon with its wishes, where no world can be drawn */
 /* the painted rock (scripts/build-ledge.py) over the drawn one; its stones stand up over the edge */
 .base-front { isolation: isolate; }
