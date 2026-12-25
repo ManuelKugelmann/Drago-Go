@@ -5,6 +5,7 @@ const TAU = Math.PI * 2, DEGREE = Math.PI / 180;
 const STRIDE = 0.6, LONGEST = 0.2, LIFT = 0.27, ON_GROUND = 0.64; // of a step: how long it is for a leg of 1 and at the most, how high the paw goes for a step of 1, for how much of the time it stands
 const FEET = { hindL: 0, foreL: 0.25, hindR: 0.5, foreR: 0.75 }; // when each paw begins its step
 const HANDS_FROM = 0.2; // the forepaws of one that stands upright are higher than this
+const ASIDE = [0.1, 0.1, 0.06, 0, -0.03, -0.05]; // the tail lies a little to one side, so the back is seen from behind
 const HALF_OPEN = 0.5; // how far the wings stand off on foot, so they are seen from the front, too
 const SPREAD = 1.3; // the wings are so much larger in flight
 const SIDES = [['L', 1], ['R', -1]];
@@ -53,7 +54,7 @@ function onFoot({ at, wings }, walk, time, look, nod) {
         hip: [0.03 * sway, 0, lean], chest: [-0.06 * sway, 0, 0],
         neck1: [0, -look * 0.3, nod * 0.3 + 0.02 * breath + 0.03 * twice], neck2: [0, -look * 0.3, nod * 0.2], head: [0, -look * 0.4, nod * 0.5 - 0.03 * twice - 0.02 * breath],
     };
-    for (let i = 1; i <= 6; i++) turns[`tail${i}`] = [0, (walk ? 0.13 : 0.06) * Math.sin(time * TAU * (walk ? 1 : 0.3) - i * 0.55), 0];
+    for (let i = 1; i <= 6; i++) turns[`tail${i}`] = [0, ASIDE[i - 1] * (walk ? 0.5 : 1) + (walk ? 0.13 : 0.06) * Math.sin(time * TAU * (walk ? 1 : 0.3) - i * 0.55), 0];
     for (const [side, sign] of SIDES) {
         turns[`wing1${side}`] = wings ? [(wings[0] + 0.04 * breath) * sign, wings[1] * sign, wings[2], 'YXZ'] : [(HALF_OPEN + 0.04 * breath) * sign, 0, 0];
         if (upright) Object.assign(turns, { [`fore1${side}`]: [0, 0, 0.28 * sway * sign + 0.03 * breath], [`fore2${side}`]: [0, 0, 0.1 * sway * sign] });
