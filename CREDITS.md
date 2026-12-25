@@ -83,4 +83,5 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the berry bush in the snow (`public/art/adventure/snow-bush.webp`, `snow-bush-empty.webp`): `scripts/snow-bush.py`, snow laid on the painted bush of the meeting place
 - what dragons like best (`public/art/things/food-*.webp`): painted on this PC with FLUX.2 [klein] 4B, cut out by `scripts/cut-foods.py`
 - the berry bush of the levels, full and picked (`public/art/adventure/berry-bush.webp`, `-empty`): `scripts/pick-berries.py`, out of the painted bushes themselves
-- rocks, sand, cactus, stepping stone and the wooden tub of the berry bush where a dragon is met: `scripts/paint-meeting.py`, from the painted pieces in `public/art/encounter/` and `public/art/adventure/`; the cactus by code alone
+- the dune a desert dragon hides behind, `public/art/encounter/sand.webp`: `scripts/draw-dune.py`, by code alone
+- rocks, cactus, stepping stone and the wooden tub of the berry bush where a dragon is met: `scripts/paint-meeting.py`, from the painted pieces in `public/art/encounter/` and `public/art/adventure/`; the cactus by code alone
