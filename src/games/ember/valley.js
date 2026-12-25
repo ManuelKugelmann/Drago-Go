@@ -230,12 +230,20 @@ function foreground(ctx, layout) {
     }
 }
 
-/** The valley in full light on a new canvas of layout.width x layout.height, `ratio` px for each. */
-export function paintValley(layout, ratio) {
+/**
+ * The valley in full light on a new canvas of layout.width x layout.height, `ratio` px for each.
+ * hill: the painted hill (art/ember/hill.webp) once it is there; without it the valley is drawn here, in its evening.
+ */
+export function paintValley(layout, ratio, hill = null) {
     const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
     canvas.width = Math.round(layout.width * ratio);
     canvas.height = Math.round(layout.height * ratio);
     ctx.scale(canvas.width / layout.width, canvas.height / layout.height);
+    if (hill) {
+        const { left, top, width: wide, height: high } = layout.hill;
+        ctx.drawImage(hill, left, top, wide, high);
+        return canvas;
+    }
     const { width, height, topY, lowY } = layout, horizon = topY - 8, chance = scatter(3);
     overhead(ctx, layout, horizon);
     slopes(ctx, layout, horizon + 2, horizon * 0.62, '#77739f', '#e2a99f', 2);
