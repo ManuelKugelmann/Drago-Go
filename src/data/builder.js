@@ -97,7 +97,7 @@ export const BUILDER_TEXT = {
     taken: 'Weg ist er. Du kannst ihn neu setzen.',
     again: 'Da ist deine Brücke wieder. Bau weiter!',
     long: (sum, gap) => `${sum}. Das ist mehr als ${gap}!`,
-    site: (gap, planks) => 'Baustelle. Lücke: ' + gap + '. Bretter: ' + planks.join('; '), // what the picture shows, for who cannot see it
+    site: (sum, planks) => 'Baustelle: ' + sum + '. Bretter: ' + planks.join('; '), // what the picture shows, for who cannot see it
     // the struts are paid for
     start: 'Los!',
     pay: 'Zahlen',

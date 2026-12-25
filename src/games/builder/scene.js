@@ -6,6 +6,7 @@ import { chips, createEffects, drawEffects, drip, petals, splash } from './effec
 import { drawDock, drawPlaces } from './dock.js';
 import { drawFloats } from './floats.js';
 import { drawPile, drawStock } from './pile.js';
+import { drawSign } from './sign.js';
 import { drawJoint, drawPlank, drawShade, drawStrut, drawTag, tagHalf, tagHigh } from './timber.js';
 import { GOLD, INK, TIMBER } from './themes.js';
 import { sharpnessOf } from '../zoom.js';
@@ -271,7 +272,7 @@ function lay(ctx, scene, layer) {
     ctx.drawImage(layer, -MARGIN, 0, view.width + 2 * MARGIN, view.height);
 }
 
-/** model: { site, joints, run, drag, picked, tint, tags, gap, count, call, mark, hint, guide, dock, till, price, aboard, sack } – what the screen knows. shift: px the picture is moved aside. */
+/** model: { site, joints, run, drag, picked, tint, tags, gap, sum, board, done, count, call, mark, hint, guide, dock, till, price, aboard, sack } – what the screen knows. shift: px the picture is moved aside. */
 export function drawScene(ctx, scene, model, dt, shift = 0) {
     refresh(scene, ctx);
     if (!isPainted(scene)) return ctx.clearRect(0, 0, 1, 1);
@@ -312,6 +313,7 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
         else if (model.dock) drawDock(ctx, view, model.dock.loaded, model.dock.label, scene.time, model.call === 'dock');
         else drawPile(ctx, view, model.site.planks, model.drag?.kind === 'plank' && model.drag.moved ? model.drag.id : -1, scene.time, model.call === 'pile');
         drawStock(ctx, view, model.price.done ? strutsLeft(model.site) : 0); // struts are there once they are paid for
+        drawSign(ctx, model.board, model.sum, model.done);
     }
     ctx.setTransform(ratio, 0, 0, ratio, shift * ratio, 0);
     if (!run && !shift) {

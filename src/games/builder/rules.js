@@ -45,18 +45,17 @@ export function equation(site) {
     return `${parts.sort((a, b) => a.at - b.at).map((part) => part.text).join(' + ')} = ${gapText(site)}`;
 }
 
-export const LONG = 20; // letters: a sum longer than this is written smaller
-
-/** The longest sums this bridge can come to show, one for each size of writing: its board is as wide as the widest of them from the start. */
-export function longestSums(site) {
-    const total = gapText(site), longest = ['', ''];
+/** The longest sum this bridge can come to show: its board is wide enough for it from the start. */
+export function longestSum(site) {
+    const total = gapText(site);
+    let longest = '';
     for (let mask = 0; mask < 1 << site.planks.length; mask++) {
         const laid = site.planks.filter((_, index) => (mask >> index) & 1), open = site.level.gap - laid.reduce((cells, plank) => cells + plank.cells, 0);
         if (open < 0) continue;
-        const sum = `${[...laid.map((plank) => numberText(plank.value)), ...(open ? ['?'] : [])].join(' + ')} = ${total}`, size = sum.length > LONG ? 1 : 0;
-        if (sum.length > longest[size].length) longest[size] = sum;
+        const sum = `${[...laid.map((plank) => numberText(plank.value)), ...(open ? ['?'] : [])].join(' + ')} = ${total}`;
+        if (sum.length > longest.length) longest = sum;
     }
-    return longest.filter(Boolean);
+    return longest;
 }
 
 /** What is said when a plank fits nowhere: { sum: "4 + 5 = 9" } when the planks are too long together (by how much is the child's to find), null when only the place is taken or the deck is full. */

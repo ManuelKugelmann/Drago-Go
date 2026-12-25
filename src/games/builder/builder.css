@@ -28,32 +28,6 @@
     pointer-events: none;
 }
 
-/* the sum of the planks on a wooden board */
-.builder-sum {
-    margin: 0;
-    padding: 5px 16px 6px;
-    border: 2.5px solid var(--edge);
-    border-image: url(/art/kit/board.webp) 60 fill / 15px / 1px;
-    border-radius: 12px;
-    background: linear-gradient(#e3b278, #c98d50) padding-box;
-    color: #3a2418;
-    font-size: calc(var(--sum-size) * var(--fit, 1)); /* --fit: builder.js, where the longest sum of a round is wider than its room */
-    --sum-full: clamp(19px, 5.8 * var(--vw), 25px);
-    --sum-size: var(--sum-full);
-    line-height: calc(1.32 * var(--sum-full)); /* as high with a long sum in smaller writing: what hangs below it stays */
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    /* builder.js makes it as wide as the longest sum of the round from the start: a board that grew with every plank would move */
-    box-sizing: border-box;
-    text-align: center;
-}
-
-/* four planks with three-digit lengths */
-.builder-sum.builder-long { --sum-size: 17px; }
-
-.builder-sum.builder-done { border-image-source: url(/art/kit/key-pick.webp); background: linear-gradient(#ffe08a, #f3b53c) padding-box; }
-
 .lights.builder-dots { --lamp: 16px; }
 
 .builder-go {
@@ -76,8 +50,8 @@
 
 .game:has(.builder) { --tail: 9%; }
 
-/* A low, wide window (a phone held sideways): what the dragon says, the sum and the way back stand in one row at the
-   top; the pile is one row at the foot (view.js). The rest is the site. */
+/* A low, wide window (a phone held sideways): what the dragon says, the lamps and the way back stand in one row at the
+   top; the pile is one row at the foot, the question's board over it (view.js, sign.js). The rest is the site. */
 @container game (min-width: 560px) and (max-height: 480px) {
     .game:has(> .game-stage:not([hidden]) > .builder) {
         --low-wide: min(760px, 100% - 2 * var(--game-side));
@@ -85,10 +59,9 @@
         --low-top: max(8px, env(safe-area-inset-top));
     }
     .game:has(> .game-stage:not([hidden]) > .builder) > .game-head { max-width: 760px; }
-    .game:has(> .game-stage:not([hidden]) > .builder) .game-say { flex: 0 1 calc(100% - var(--sum-wide, 228px) - 18px); margin-right: auto; font-size: 15px; } /* the sum's board stands beside it, before the way out */
+    .game:has(> .game-stage:not([hidden]) > .builder) .game-say { flex: 0 1 calc(100% - 72px); margin-right: auto; font-size: 15px; } /* the lamps stand beside it, before the way out */
     .game:has(> .game-stage:not([hidden]) > .builder) > .game-stage { max-width: 760px; }
     .game:has(> .game-stage:not([hidden]) > .builder) .builder-top { position: absolute; top: var(--low-top); right: calc(var(--low-left) + 64px); }
-    .builder-sum { --sum-full: 21px; } /* so the longest sum of three planks leaves the dragon's words two lines */
     .game:has(> .game-stage:not([hidden]) > .builder) .builder-go { margin-top: auto; }
 }
 

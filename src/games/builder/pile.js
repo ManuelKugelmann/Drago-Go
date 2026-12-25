@@ -72,7 +72,7 @@ export function drawPile(ctx, view, planks, held, time, call) {
 
 /** How many struts are left: a bundle of beams and a number. */
 export function drawStock(ctx, view, left) {
-    const { side, top, small: k } = view.panel, middle = top + PANEL.tile / 2; // k: smaller beside a narrow button
+    const { side, pile, small: k } = view.panel, middle = pile + PANEL.tile / 2; // k: smaller beside a narrow button
     ctx.globalAlpha = left ? 1 : 0.45;
     for (let i = Math.min(3, Math.max(1, left)) - 1; i >= 0; i--) {
         ctx.save();
