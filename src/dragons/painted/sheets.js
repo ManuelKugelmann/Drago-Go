@@ -9,6 +9,7 @@ import { sizeOf, unpacked } from '../../unpacked.js';
 import { recolourHorns } from './colours.js';
 import { withBareAhead, withBareHead, withBareHeights } from './heads/bare.js';
 import { grownOn, layersOn } from './heads/layers.js';
+import { giveHide } from './rig/hide.js';
 import { giveRelief, hasRelief } from './rig/relief.js';
 import { headFor, tallIn } from './ahead.js';
 import { drawerReady } from './rig/tool.js';
@@ -46,7 +47,8 @@ export function sheetOf(dragon, cell = Infinity) {
     const path = `${dragon.species}.webp`, small = littleRoom() && cell <= SMALL_CELL * ENOUGH, key = keyOf(dragon) + (small ? ' small' : '');
     return sheets.get(key, () => {
         const sheet = { image: null, state: 'loading' };
-        sheet.ready = pictured(dragon, 'cells', path, small ? SMALL_CELL * SHEET.columns : undefined).then((image) => {
+        sheet.ready = pictured(dragon, 'cells', path, small ? SMALL_CELL * SHEET.columns : undefined).then(async (image) => {
+            await skinned(dragon, image, STANDS);
             Object.assign(sheet, { image, state: 'ready' });
             return true;
         }, () => {
@@ -58,10 +60,14 @@ export function sheetOf(dragon, cell = Infinity) {
     });
 }
 
+/** Scales or folds for a painting, where there is room for that. -> a promise */
+const skinned = ({ species }, painting, tall) => (littleRoom() ? Promise.resolve() : giveHide(painting, species, tall));
+
 const formed = new WeakMap(); // painting -> a promise: its heights are there, or cannot be had
 const STANDS = 0.4; // height of the standing dragon, share of the sheet's
 /** The heights of a painting (rig/relief.js), for a dragon whose element shapes its skin, or that is lit by what is around it (rig/light.js). -> a promise of what was given */
 async function withForms({ species, look }, kind, painting, tall, lit, given = painting) {
+    await skinned({ species }, painting, tall);
     if (!painting || !(lit || hasRelief(look))) return given;
     if (!formed.has(painting)) formed.set(painting, unpacked(address(`relief/${kind}/${species}.webp`)).then((heights) => giveRelief(painting, bared.has(painting) ? withBareHeights(heights, species, kind, sizeOf(painting), kind === 'heads' ? FRONT_HEADS[species].piece : null) : heights, tall), () => { formed.delete(painting); }));
     await formed.get(painting);
@@ -124,10 +130,12 @@ export function partsOf(dragon, lit = false, cell = Infinity) {
     return rigs.get(key, () => Promise.all([pictured(dragon, 'rig', `rig/${species}.webp`), fetch(address(`rig/${species}.json`)).then((answer) => answer.json())])
         .then(([image, rig]) => ({ species: key, image, rig }), () => { rigs.drop(key); return null; })).then(async (parts) => {
         await drawn;
-        if (!parts || !(lit || hasRelief(dragon.look))) return parts;
-        const { box, size, parts: { body } } = parts.rig, sheet = sheetOf(dragon, cell);
+        if (!parts) return parts;
+        const { box, size, parts: { body } } = parts.rig, tall = ((box[3] - box[1]) * body.from[3]) / body.size[1] / size[1];
+        if (!(lit || hasRelief(dragon.look))) return withForms(dragon, 'rig', parts.image, tall, lit, parts);
+        const sheet = sheetOf(dragon, cell);
         await sheet.ready;
         await withForms(dragon, 'cells', sheet.image, STANDS, lit);
-        return withForms(dragon, 'rig', parts.image, ((box[3] - box[1]) * body.from[3]) / body.size[1] / size[1], lit, parts);
+        return withForms(dragon, 'rig', parts.image, tall, lit, parts);
     });
 }

@@ -13,13 +13,14 @@ import { headAt } from './light.js';
 import { followRow, layOf, moveRow, swellRow, wingRow } from './rows.js';
 import { followOf, moved } from './skin.js';
 import { form } from './relief.js';
+import { hide } from './hide.js';
 import { mark } from './marks.js';
 import { clean, drawer, dress, FOOT, openJaw, paintNet, SWELLS, tellSwells, textureOf } from './tool.js';
 
 const FAR = [0.76, 0.79, 0.87], LIT = [1, 1, 1]; // wing and arm on the far side lie in cool shade: darker, and their colours stronger
 const NO_FACE = [0, 0, 0, 0];
 const EYES = new Set(['ball', 'iris']); // they keep the colours they were painted in
-const FORMED = new Set(['body', 'wing', 'arm', 'lid', 'farLid']);
+const FORMED = new Set(['body', 'wing', 'arm', 'lid', 'farLid']), SKINNED = new Set(['body', 'arm']); // with forms, and with scales or folds (hide.js)
 const FAR_WING = 8; // px of the painting the far wing goes with the eye that sees the scene (places.js: its head and its tail)
 const NECK = { under: 14, slope: 0.32, behind: 265 }; // where the head is taken off for one that looks at the child: px of the painting below the top joint of the neck, rising to the nape, and how far behind it
 const EYE = { x: 0.42, y: 0.26 }; // how far the iris travels (shares of its half size)
@@ -111,12 +112,13 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, measured = fal
     const sole = swell([rig.joints.legs[0][1][0], bottom], places)[1], ground = bottom + (sole - bottom) * (1 - (frame.fly ?? 0)); // what makes it slim or round lifts its foot a little: it stands on the ground all the same
     // the body swells on the graphics card, unless the points are wanted here
     const swells = warp || measured || places.length > SWELLS ? 0 : places.length, whole = { zoom, tint, show, from: [middleX, ground], swells };
-    let steep = 0, highest = bottom; // the uppermost point of all that is painted
+    let steep = 0, deep = 0, highest = bottom; // the uppermost point of all that is painted
     const begin = () => {
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.uniform4f(uniform.u_view, zoom, -zoom, -middleX * zoom, -1 + 2 * FOOT + ground * zoom);
         dress(tool, tint);
         steep = form(tool, sheet.image, tint.element);
+        deep = hide(tool, sheet.image, tint.element);
         gl.uniform1f(uniform.u_show, show);
         gl.uniform1i(uniform.u_swells, swells);
     };
@@ -150,6 +152,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, measured = fal
         gl.uniform1f(uniform.u_worn, tint.colours && !EYES.has(name) ? 1 : 0);
         gl.uniform1f(uniform.u_soft, EYES.has(name) ? 0 : 1);
         gl.uniform1f(uniform.u_steep, FORMED.has(name) ? steep : 0);
+        gl.uniform1f(uniform.u_hide, SKINNED.has(name) ? deep : 0);
         gl.uniform2fv(uniform.u_feet, part.feet);
         mark(tool, tint.marks, name === 'body' && tint.marks && markAt(part));
         gl.uniform1f(uniform.u_shut, shut);
