@@ -108,7 +108,6 @@
         --low-top: max(8px, env(safe-area-inset-top));
     }
     .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-head { display: contents; }
-    .game:has(> .game-stage:not([hidden]) .ride-frame) .game-close { position: absolute; top: var(--low-top); right: var(--low-left); z-index: 2; }
     .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-head > .game-dragon { display: none; }
     .game:has(> .game-stage:not([hidden]) .ride-frame) .game-say::before { display: none; }
     .game:has(> .game-stage:not([hidden]) .ride-frame) .game-say {
