@@ -237,6 +237,7 @@ def packed(near, there=1):
 
 def calmed(place, picture):
     """What scripts/ground-colours.py did to the painting is done to the part behind, too."""
+    sys.path.insert(0, str(HERE))  # it looks for its own parts beside it
     spec = importlib.util.spec_from_file_location('ground_colours', HERE / 'ground-colours.py')
     ground = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ground)
