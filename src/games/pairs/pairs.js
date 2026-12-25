@@ -27,10 +27,10 @@ export function start(stage, { friend, grade, random, say, nod, watch, finish, t
     probe.remove();
     grid.style.setProperty('--columns', board.columns);
     const rule = document.createElement('p');
-    rule.className = 'pairs-rule';
+    rule.className = 'pairs-rule sheet';
     rule.textContent = board.prompt;
     const count = document.createElement('p');
-    count.className = 'pairs-count';
+    count.className = 'pairs-count sheet';
     const buttons = board.cards.map((card, index) => {
         const button = document.createElement('button');
         button.type = 'button';
