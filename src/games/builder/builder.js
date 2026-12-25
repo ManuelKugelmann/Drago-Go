@@ -243,7 +243,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     }
 
     // ---------- every frame ----------
-    const sizes = new ResizeObserver(() => { if (model.site) fit(); });
+    const sizes = new ResizeObserver(() => { if (model.site && root.isConnected) fit(); }); // the end of a round takes the site out of the page
     sizes.observe(root);
     if (bubble) sizes.observe(bubble); // on a low window it stands beside the board: when it grows, the site gives way
 
