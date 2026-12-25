@@ -115,8 +115,9 @@ export function createView(container, { at, metres, on }) {
         if (daytime === screen.dataset.daytime && lit === weather) return;
         daytime = screen.dataset.daytime;
         lit = weather;
-        const { light, haze, mist, sky: blue, glow, lamps, weather: told } = lightOf(daytime, weather);
+        const { light, faded, haze, mist, sky: blue, glow, lamps, weather: told } = lightOf(daytime, weather);
         shared.light.value.set(...light);
+        shared.faded.value = faded;
         shared.haze.value.set(...haze);
         shared.mist.value.set(...mist);
         shared.blue.value.set(...blue);

@@ -28,6 +28,7 @@ export const shared = {
     haze: { value: new Vector3() },
     mist: { value: new Vector3() },
     light: { value: new Vector3() },
+    faded: { value: 0 },
     blue: { value: new Vector3() },
     glow: { value: new Vector3() },
     lamps: { value: 0 },
@@ -80,8 +81,8 @@ export const LAND = `uniform highp sampler2D net; uniform vec2 netAt; uniform fl
 /** How far the strongest colours of the land are drawn towards grey: 0 as painted, 1 grey. */
 const HELD_BACK = 0.30;
 // clear(): what stands right before the eye is seen through (plants: open() in plant-materials.js, dragons: figures.js).
-// calmer(): strong colours are held back, grey and brown tones stay as painted; the nearer to grey a colour is, the less happens to it. What is dark turns
-// to a deep cool tone, never black, and what is light to a warm one, as with opaque paint.
+// calmer(): strong colours are held back, all of them a little more in the evening and at night, grey and brown tones stay as painted; the nearer to grey a colour is, the less happens to it. What is dark turns
+// to a deep cool tone, never black, and what is light to a warm one, as with opaque paint; snow stays white.
 // hazed(): a thing of the built land in the light of the day and in the air.
 // veil(): what far things fade into, by the direction one looks in: the mist over the land, and from the horizon up the haze of the sky.
 // airy(): one law for all that is seen, from the nearest house to the last mountain: how much air lies before a thing so many metres away; clouds make it thicker.
@@ -90,7 +91,7 @@ const AIR = { each: 0.108, from: 330, blue: 0.46 };
 export const VEIL = `uniform vec3 haze, mist, blue; uniform vec4 weather; vec3 veil(float rise) { return mix(mist, haze, smoothstep(-0.075, 0.0, rise)); }
     float airAt(float away) { return min(0.94, ${AIR.each} * log2(1.0 + away / ${AIR.from}.0) * (1.0 + 0.8 * smoothstep(0.5, 1.0, weather.y))); }
     vec3 airy(vec3 c, float away) { return mix(c, mix(mix(haze, blue, ${AIR.blue}), haze, smoothstep(0.0, 0.9, weather.z)), max(airAt(away), weather.z * smoothstep(90.0, 900.0, away))); }`;
-export const HAZE = `${VEIL} uniform vec3 light; uniform vec2 ends; varying vec3 vSeen;
+export const HAZE = `${VEIL} uniform vec3 light; uniform float faded; uniform vec2 ends; varying vec3 vSeen;
     vec3 veil() { return veil(dot(vSeen, viewMatrix[2].xyz) / length(vSeen)); }
     // 1 where the built land ends: what is small is gone there
     float far() { return smoothstep(0.66 * ends.x, ends.x, length(vSeen)); }
@@ -98,8 +99,8 @@ export const HAZE = `${VEIL} uniform vec3 light; uniform vec2 ends; varying vec3
     vec3 calmer(vec3 c) {
         float strong = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
         float tone = dot(c, vec3(0.30, 0.59, 0.11));
-        c = mix(c, vec3(tone), ${HELD_BACK.toFixed(2)} * smoothstep(0.04, 0.60, strong));
-        return mix(mix(vec3(0.07, 0.12, 0.16), c, smoothstep(-0.12, 0.34, tone)), c * vec3(1.04, 1.0, 0.90), smoothstep(0.42, 0.85, tone));
+        c = mix(c, vec3(tone), ${HELD_BACK.toFixed(2)} * smoothstep(0.04, 0.60, strong) + faded);
+        return mix(mix(vec3(0.07, 0.12, 0.16), c, smoothstep(-0.12, 0.34, tone)), c * mix(vec3(1.04, 1.0, 0.90), vec3(1.0), weather.w), smoothstep(0.42, 0.85, tone));
     }
     vec3 hazed(vec3 c) { return airy(calmer(c) * light, length(vSeen)); }`;
 
@@ -142,7 +143,7 @@ const COUNTRY = `uniform sampler2D cover; uniform vec3 coverAt;
         c *= 1.0 + dab * vec3(0.56, 0.44, 0.24);
         // crowns side by side, some of them warmer; the wide dabs make groves of them
         c = mix(c, mix(vec3(0.15, 0.29, 0.24), vec3(0.33, 0.47, 0.26), clamp(by.b * 1.25 - 0.18 + 0.9 * dab, 0.0, 1.0)), there.x);
-        return mix(c, vec3(0.93, 0.96, 1.0) * (0.80 + 0.2 * (1.0 - there.x)), 0.8 * weather.w);
+        return mix(c, vec3(0.93, 0.96, 1.0) * (0.80 + 0.2 * (1.0 - there.x)), 0.93 * weather.w);
     }`;
 
 // The painting of a surface as a factor: middle grey is 1. Seen once more much larger and turned, so a wide meadow does
@@ -183,7 +184,7 @@ export const skinned = (skins) => ({ ...shared, skins: { value: skins }, repeat:
 // The light on the hills (three/hillshade.js): warm on the slopes that face the sun, cool and blue in the shade. lying(): -1 to 1 the sun on a place, and how steep it is.
 const LYING = `uniform sampler2D lie; uniform vec2 netAt; uniform float risen;
     vec2 lying(vec2 at) { vec2 seen = texture2D(lie, (at / ${NET_M}.0 - netAt) / ${NET_SIDE}.0).rg; return vec2(seen.r * 2.0 - 1.0, seen.g * ${STEEPEST.toFixed(1)}) * risen; }
-    vec3 sunlit(float sun) { return sun > 0.0 ? mix(vec3(1.0), vec3(1.26, 1.18, 0.98), sun) : mix(vec3(1.0), vec3(0.52, 0.61, 0.80), -sun); }`;
+    vec3 sunlit(float sun) { return sun > 0.0 ? mix(vec3(1.0), mix(vec3(1.26, 1.18, 0.98), vec3(1.10, 1.07, 1.02), weather.w), sun) : mix(vec3(1.0), mix(vec3(0.52, 0.61, 0.80), vec3(0.66, 0.72, 0.86), weather.w), -sun); }`;
 
 // Where a slope grows steep the grass gets thin and shows the earth, and the steepest places are bare rock; so is the scree of the mountains.
 const SLOPES = `vec3 slopes(vec3 grown, vec2 at, float steep, vec3 down) {
@@ -286,7 +287,7 @@ export function groundMaterial(skins, bare = false) {
                 // far away the brush strokes grow calm, or a wide meadow looks woven
                 c = mix(c, vColor, 0.6 * smoothstep(170.0, 480.0, length(vSeen)));
                 if (surface == ${SURFACE.grass}.0 || surface == ${SURFACE.wood}.0 || (surface == ${SURFACE.gravel}.0 && vOn.z < 0.5)) c = slopes(c, vAt, hill.y, vDown);
-                if (weather.w > 0.01 && surface != ${SURFACE.water}.0) c = snowed(c, skin(${SURFACE.grass}.0, vAt * 0.7).g, surface == ${SURFACE.border}.0 ? 0.2 : surface == ${SURFACE.paving}.0 || surface == ${SURFACE.gravel}.0 || surface == ${SURFACE.earth}.0 ? 0.5 : 0.12);
+                if (weather.w > 0.01 && surface != ${SURFACE.water}.0) c = snowed(c, skin(${SURFACE.grass}.0, vAt * 0.7).g, surface == ${SURFACE.border}.0 ? 0.2 : surface == ${SURFACE.paving}.0 || surface == ${SURFACE.gravel}.0 || surface == ${SURFACE.earth}.0 ? 0.5 : 0.05);
                 // where the built land ends it looks like the country behind it
                 { float gone = far(); if (gone > 0.0) c = mix(c, country(vAt, vAt, hand(vAt), vec3(0.5), 0.0), gone); }
                 // the foreground lies deeper and cooler, as in a painting
@@ -586,7 +587,7 @@ export function countryMaterial(skins) {
                 float lit = vOn.x + 0.34 * (by.r - 0.5); lit = mix(vOn.x, 0.18 + 0.44 * smoothstep(0.36, 0.44, lit) + 0.38 * smoothstep(0.58, 0.68, lit), 0.55);
                 // the foot of a wood lies in the shade, its crowns in the light
                 float crown = 0.80 + 0.34 * smoothstep(5.0, 24.0, vOn.y) - 0.20 * smoothstep(0.5, 4.0, vOn.y) * (1.0 - smoothstep(4.0, 14.0, vOn.y));
-                gl_FragColor = vec4(airy(country(vAt, vAt, by, hand(place, right, down, 1.0), vOn.y) * mix(1.0, crown, smoothstep(0.2, 2.0, vOn.y)) * (0.62 + 0.52 * lit) * clouds(vAt) * light, length(vSeen)), 1.0);
+                gl_FragColor = vec4(hazed(country(vAt, vAt, by, hand(place, right, down, 1.0), vOn.y) * mix(1.0, crown, smoothstep(0.2, 2.0, vOn.y)) * (0.62 + 0.52 * lit) * clouds(vAt)), 1.0);
             }`,
         ...LEFT_OVER
     });
@@ -606,10 +607,12 @@ export function skyMaterial(skins) {
                 vec2 at = to.xy / (up + 0.18);
                 float cloud = texture(skins, vec3(at * 0.34 + time * 0.0006, ${SURFACE.sky}.0)).r;
                 c = mix(c, light, min(1.0, cloud * (mix(0.7, 0.16, heaped) + 1.2 * weather.y)) * (1.0 - weather.z) * smoothstep(0.02, 0.2, up) * mix(0.85, 0.25, lamps));
-                // stars come out with the lamps
-                vec2 field = vec2(atan(to.y, to.x), asin(up)) * 19.0; vec2 one = floor(field);
-                float star = fract(sin(dot(one, vec2(41.3, 289.1))) * 4375.5);
-                c += vec3(1.0, 0.95, 0.8) * step(0.93, star) * (1.0 - smoothstep(0.05, 0.16, length(fract(field) - 0.5))) * smoothstep(0.7, 1.0, lamps) * smoothstep(0.05, 0.25, up) * weather.x;
+                // stars come out with the lamps, many fine ones and a few larger, as over the hill of the start screen; none is finer than a point of the screen
+                vec2 field = vec2(atan(to.y, to.x), asin(up)) * 44.0, one = floor(field);
+                vec3 own = fract(sin(vec3(dot(one, vec2(41.3, 289.1)), dot(one, vec2(12.9, 78.2)), dot(one, vec2(269.5, 183.3)))) * 4375.5);
+                float large = own.z * own.z * own.z, size = max(mix(0.02, 0.075, large), 0.8 * fwidth(field.y));
+                float star = step(0.84, own.x) * mix(0.45, 1.0, large) * (1.0 - smoothstep(0.5 * size, 1.5 * size, length((fract(field) - 0.2 - 0.6 * own.yz) * vec2(sqrt(1.0 - up * up), 1.0))));
+                c += vec3(1.0, 0.95, 0.8) * star * smoothstep(0.7, 1.0, lamps) * smoothstep(0.05, 0.25, up) * weather.x;
                 gl_FragColor = vec4(c, 1.0);
             }`,
         side: BackSide, ...LEFT_OVER

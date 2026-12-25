@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { inBavaria } from '../src/map/bavaria.js';
 import { dropsAt, flakesAt } from '../src/map/downpour.js';
+import { LIGHTS } from '../src/data/light.js';
 import { DAYLIGHT, lightOf } from '../src/map/three/daylight.js';
 import { FAIR, WEATHERS, WEATHER_ADDRESS, WEATHER_POINTS, readWeather, turning, weatherAt } from '../src/map/weather.js';
 
@@ -53,6 +54,23 @@ test('light: friendly weather leaves the day as it is, and no weather is dark', 
             assert.ok(bright(light) > 0.85 * bright(DAYLIGHT[time].light) && bright(haze) > 0.85 * bright(DAYLIGHT[time].haze));
         }
     }
+});
+
+test('light: evening and night on the map are those of the painted places, a little lighter', () => {
+    const tint = (color) => color.map((part) => part / Math.max(...color)), bright = ([red, green, blue]) => 0.3 * red + 0.59 * green + 0.11 * blue;
+    for (const time of ['day', 'dusk', 'night']) {
+        const [red, green, blue, faded] = LIGHTS[time].place, painted = [red, green, blue], { light, faded: here } = DAYLIGHT[time];
+        tint(light).forEach((part, i) => assert.ok(Math.abs(part - tint(painted)[i]) < 0.08, `${time} ${i}`));
+        assert.ok(Math.abs(here - faded) < 0.08);
+        assert.ok(bright(light) >= bright(painted) - 0.01 && bright(light) < bright(painted) + 0.12, time);
+    }
+});
+
+test('light: snow stays white in the evening, and is no lighter at night for it', () => {
+    const [red, , blue] = lightOf('dusk', WEATHERS.snow).light, [warm, , less] = lightOf('dusk', { ...WEATHERS.snow, white: 0 }).light;
+    assert.ok(red - blue < 0.6 * (warm - less));
+    const night = lightOf('night', WEATHERS.snow).light;
+    assert.ok(night[2] <= DAYLIGHT.night.light[2]);
 });
 
 test('downpour: drops and flakes stay on the page, more of them the harder it falls, and never too many', () => {
