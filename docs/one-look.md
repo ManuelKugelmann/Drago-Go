@@ -20,7 +20,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 - One kind of bubble: a tip is said in the same bubble as everything else.
 - A thing that belongs to the place may carry words instead (the slate in the kitchen, the heart in "Verliebte Zahlen").
 - Game backdrops are by day. Only "Funkenfluss" keeps its dusk, there it belongs to the game.
-- One light of the hour for every painted place (`LIGHTS` in `src/data/light.js`): garden, home, island and meetings take it from there, none has its own.
+- One light of the hour for every painted place (`LIGHTS` in `src/data/light.js`): garden, home, caverns, island and meetings take it from there. Only sand, snow and clouds, and lava have a night of their own (`NIGHTS`), each the same wherever it lies; kitchen, library and play meadow have a light that burns on.
   A golden evening; a deep blue-green night like the painted one of the start screen, never violet. Signs and notices on the map dim with it (`--light`).
 
 ## What is left
@@ -37,9 +37,9 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | garden, book | the book's sign is the hanging one of the other places, in every land; the row of lands at its lower edge is flatter than the rest | map session | done |
 | dragon photo | was not in this list; the picture fills the window, name on the hanging sign, signpost, words on parchment, print over the dimmed place | map session | done |
 | notices, new version, a dragon near by in the book | one board for every notice; the button for a new version under the hint instead of over the camp; the camera was hidden behind its plank | map session | done |
-| meeting a dragon | stars in the bubble become lamps; "✕" | coder | open |
+| meeting a dragon | stars in the bubble become lamps; "Juhu!" beside the dragon in a low window; the whole name in a narrow one | coder | done |
 | adventure: chooser | looked through with none, three and eight places solved; its name on the hanging sign | map session | done |
-| adventure: levels, ending | look through; words and buttons on the pieces above | coder | open |
+| adventure: levels, ending | words and buttons on the pieces above, the star lantern free of the bubble: done. Open: pale air in the distance instead of one tile up to the horizon, the sky at the end as calm as our nights | coder | open |
 | all games: frame | the yellow bubble of the first tip becomes the usual one; `.game-point` takes `var(--ring)` | coder | done |
 | Zahlenmauer (pyramid) | rule on a sheet | coder | done |
 | Was ist mehr? (compare) | iron dots become lamps | map session | done |

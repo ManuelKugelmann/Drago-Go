@@ -13,6 +13,7 @@ import { hangInDepth } from '../../ambient/deep.js';
 import { createStage } from '../../scene3d/stage.js';
 import { CLOSE, INSIDE, cameraOn, dragonOn } from './flight.js';
 import { flightIn } from './framing.js';
+import { hourIn } from './hours.js';
 import { bedOf, homesIn, looksFrom } from './room.js';
 import { PAINTED, TALL, pointIn, reach } from './spots.js';
 import { loadDeep } from './deep.js';
@@ -103,7 +104,7 @@ function glowOf(colour) {
  *   live(list)          who lives there: [{ id, home: one of these, picture: a finished dragonImage(), lies }]; who is not in the next list is gone
  *   hide(id)            that one is not at its place: it comes to the child (null: all are there)
  *   follow(canvas, floor, home, bow)   the live dragon's own canvas, where it lives and how it comes from there (flight.js); null: there is none
- *   draw(at, sway, { sun, seconds, glows (what shines on the live dragon) })   at: as in flight.js
+ *   draw(at, sway, { hour (hours.js), seconds, glows (what shines on the live dragon) })   at: as in flight.js
  *   sun, lights()       where the light comes from, and what shines near the live dragon right now, as dragons/canvas.js wants it
  *   lay(buttons, at)    the page's things that stand in the scene (scene3d/props.js), once the camera has come to rest at `at`
  *   seen(home, at)      where the dragon that lives there is on the screen, and how high, px; at null: in the last picture
@@ -163,9 +164,11 @@ export async function createWorldStage(canvas, world, arrival) {
     };
 
     // The sun is a glow of its own, so it can be full or asleep; sparks of its light drift through the valley.
-    const { sun, light = sun } = world, glow = sun && glowOf(sun.colour);
-    const shine = (strength, seconds) => {
-        if (light) stage.light(light.full.map((value, i) => light.asleep[i] + (value - light.asleep[i]) * strength));
+    const { sun } = world, glow = sun && glowOf(sun.colour);
+    let light = hourIn(world, 'day');
+    const shine = (seconds) => {
+        const strength = light.sun;
+        stage.light(light.place);
         if (!sun) return;
         const size = sun.size * (0.55 + 0.45 * strength) * (1 + Math.sin(seconds * 0.9) * 0.02);
         for (const [key, share] of [['halo', 2.6], ['sun', 1]]) stage.sheet(key, { at: [sun.at[0], sun.at[1] - (size * share) / 2, sun.at[2] + (key === 'sun' ? 0.2 : 0)], width: size * share, height: size * share, picture: key === 'sun' ? glow.disc : glow.halo, glow: 1 });
@@ -175,7 +178,7 @@ export async function createWorldStage(canvas, world, arrival) {
         }
     };
 
-    const props = createProps(stage, canvas, () => FROM_ABOVE);
+    const props = createProps(stage, canvas, () => FROM_ABOVE, () => light.things); // what is to be tapped and the dragons are found by night, too
     const flights = new Map(); // by the shape of the window
     const cameraAt = (at, sway) => {
         const aspect = canvas.width / canvas.height, { eye, target, fov } = cameraOn(flights.get(aspect) ?? flights.set(aspect, flightIn(world, aspect)).get(aspect), at, sway);
@@ -203,8 +206,9 @@ export async function createWorldStage(canvas, world, arrival) {
         },
         /** An upright picture of the caller's own in this world (scene3d/stage.js, sheet), painted anew before every drawing. */
         put(key, sheet) { stage.sheet(key, sheet); stage.repaint(key); },
-        draw(at, sway, { sun: strength = 1, seconds = 0, now = performance.now(), glows = [] } = {}) {
-            shine(strength, seconds);
+        draw(at, sway, { hour = light, seconds = 0, now = performance.now(), glows = [] } = {}) {
+            light = hour;
+            shine(seconds);
             onScreen.fit();
             deep?.hang(stage, canvas.width / canvas.height);
             view = cameraAt(at, sway);
@@ -212,13 +216,13 @@ export async function createWorldStage(canvas, world, arrival) {
                 if (id === away) continue;
                 const size = home.tall / STILL.figure, haze = [...AIR, Math.min(0.25, Math.max(0, -home.at[2] / 60))];
                 const breath = 1 + Math.sin((seconds / BREATH.seconds + index * 0.37) * Math.PI * 2) * BREATH.share;
-                stage.sheet(`home-${id}`, { at: lies ? bedOf(home) : home.at, width: looksFrom(home) === 'left' ? -size : size, height: size * breath, below: 1 - STILL.floor, onTop: !deep, lies: !home.nest, picture: still, haze, form: deep ? 'tint' : null });
+                stage.sheet(`home-${id}`, { at: lies ? bedOf(home) : home.at, width: looksFrom(home) === 'left' ? -size : size, height: size * breath, below: 1 - STILL.floor, onTop: !deep, lies: !home.nest, picture: still, haze, light: lies ? light.things : light.dragon, form: deep ? 'tint' : null });
             }
             spot = spotAt(at);
             growClose(at);
             if (live?.picture.width) {
                 const tall = spot.tall / FIGURE;
-                stage.sheet('dragon', { at: spot.at, width: tall * LIVE_ASPECT, height: tall, below: live.below, picture: live.picture, onTop: !(deep && spot.within), form: deep ? 'tint' : null });
+                stage.sheet('dragon', { at: spot.at, width: tall * LIVE_ASPECT, height: tall, below: live.below, picture: live.picture, light: light.dragon, onTop: !(deep && spot.within), form: deep ? 'tint' : null });
                 stage.repaint('dragon');
             }
             if (at === INSIDE || at === CLOSE) { props.draw(now); props.follow(view); }

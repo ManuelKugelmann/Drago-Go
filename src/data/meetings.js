@@ -2,6 +2,8 @@
 // high, the floor is y = 0, the child looks straight along -z; with the child the dragon stands at 0, 0, 0.
 // The painting behind it all (art and floor line in scenes.js) lies on the floor and on a far wall.
 
+import { NIGHTS } from './light.js';
+
 export const STAGE = {
     eye: [0, 1.75, 8],
     lean: { flat: 0.055, deep: 0.11 }, // how far the eye moves to a side, as a share of what the screen shows; farther where the painting has depth of its own
@@ -55,6 +57,7 @@ export const PLACES = {
         flat: [seam(-1, 'encounter/reeds', 0.8, 1.5), seam(-1, 'encounter/reeds', 2.8, 1.1), { art: 'sprites/tree-poplar', x: -3.2, z: -7, height: 6 }],
     },
     ice: {
+        light: { night: NIGHTS.white },
         forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
         wide: true,
         hides: [{ art: 'adventure/snow-bush', x: -1.15, z: -2.4, height: 1.9 }, { art: 'adventure/snow-rock', x: 1.25, z: -3, height: 1.9 }],
@@ -63,7 +66,7 @@ export const PLACES = {
     },
     fire: {
         wide: true,
-        light: { night: [0.8, 0.66, 0.84] }, // the lava glows by itself
+        light: { night: NIGHTS.lava },
         // the lake of lava behind, and glowing cracks to both sides
         glows: [{ at: [0.4, 0.9, -4.5], color: [1, 0.4, 0.1], strength: 1.1, reach: 4.5 }, { at: [-2.4, 0.1, 0.6], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }, { at: [2.6, 0.1, 0.8], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }],
         hides: [{ art: 'encounter/rock-fire', x: -1.2, z: -2.4, height: 1.45 }, { art: 'encounter/spikes-fire-slim', x: 1.25, z: -3, height: 2 }], // narrow: upright the rocks of the painting reach far in
@@ -72,7 +75,7 @@ export const PLACES = {
     },
     desert: {
         wide: true,
-        light: { night: [0.33, 0.48, 0.69, 0.75] }, // sand has no blue of its own
+        light: { night: NIGHTS.sand },
         hides: [{ art: 'encounter/sand', x: -1.2, z: -2.4, height: 1.6 }, { art: 'encounter/rock-sand', x: 1.25, z: -3, height: 1.75 }],
         cards: [tuft(-1, 'encounter/rock-sand', 0.6), byFeet(-0.46, 'encounter/rock-sand', 0.18), byFeet(0.16, 'encounter/rock-sand', 0.24)],
         flat: [seam(1, 'encounter/rock-sand', 1.6, 0.8), { art: 'encounter/cactus', x: 1.75, z: -6.5, height: 4 }],
@@ -85,6 +88,7 @@ export const PLACES = {
         flat: [seam(-1, 'encounter/rock', 0.8, 0.9), seam(-1, 'encounter/grass', 2.5, 0.9), seam(1, 'encounter/grass', 0.4, 1), seam(1, 'encounter/bush', 2.3, 0.9), { art: 'sprites/tree-spruce', x: -2.8, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 3, z: -7, height: 6 }],
     },
     sky: {
+        light: { night: NIGHTS.white },
         hides: [{ art: 'encounter/cloud-high', x: -1.2, z: -2.4, height: 1.8 }, { art: 'encounter/cloud-wide', x: 1.25, z: -3, height: 1.55 }],
         cards: [seam(-1, 'encounter/cloud-high', 0.6, 1.2), seam(1, 'encounter/cloud-wide', 0.4, 1.1), seam(1, 'encounter/cloud-high', 2.4, 0.9), tuft(1, 'encounter/cloud-wide', 0.7)],
         flat: [{ art: 'encounter/cloud-high', x: -3.2, z: -6.5, height: 3.4 }, { art: 'encounter/cloud-wide', x: 3.2, z: -7.5, height: 3 }],

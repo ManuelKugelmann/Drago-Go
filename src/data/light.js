@@ -6,13 +6,16 @@
  * brighter or bluer, and a painted day sky turns violet.
  * The dragon keeps more of it than its place, so it is always easy to see; so do the things in front that are to be tapped (things):
  * by night about as bright as the place at dusk, but cool. motes: what floats glows in this colour instead.
- * A meeting place can have its own `light` for an hour (PLACES in meetings.js). sun: where the light comes from, [right, up, towards the child].
+ * A meeting place or a cavern can have its own `light` for an hour (PLACES in meetings.js, WORLDS in worlds.js; NIGHTS below). sun: where the light comes from, [right, up, towards the child].
  */
 export const LIGHTS = {
     day: { place: [1, 1, 1, 0], dragon: [1, 1, 1], things: [1, 1, 1], motes: null, sun: [-0.45, 0.6, 0.66] },
     dusk: { place: [1, 0.89, 0.75, 0.14], dragon: [1, 0.96, 0.89], things: [1, 0.92, 0.8, 0.08], motes: null, sun: [0.86, 0.22, 0.36] }, // a low golden sun; more red and white snow turns pink
     night: { place: [0.34, 0.46, 0.68, 0.3], dragon: [0.84, 0.88, 1], things: [0.74, 0.82, 1, 0.12], motes: '#ffe28c', sun: [0.62, 0.6, 0.3] },
 };
+
+/** Nights of their own: sand has no blue of its own, white takes all of it, and lava glows by itself. For meetings.js and worlds.js. */
+export const NIGHTS = { sand: [0.33, 0.48, 0.69, 0.75], white: [0.36, 0.44, 0.58, 0.45], lava: [0.8, 0.66, 0.84] };
 
 /**
  * The light in the adventure places (adventure/light.js), again as what the picture is multiplied with. dark: everywhere;

@@ -12,6 +12,7 @@ import { asSignpost } from '../../signpost.js';
 import { watchSpeed } from '../../speed.js';
 import { element } from '../dom.js';
 import { CLOSE, INSIDE, WAY_SECONDS, facingAt } from './flight.js';
+import { hourIn } from './hours.js';
 import { createHomes } from './homes.js';
 import { createPartner } from './partner.js';
 import { TALL } from './spots.js';
@@ -23,7 +24,6 @@ const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is 
 const FLIGHT_GAP = 14, CALM_GAP = 30; // ms from picture to picture at least: while the camera flies, and afterwards, when it only drifts and the dragon is painted as seldom
 const ON_PURPOSE = 0.58; // in the calm the judge of slow devices is told less: 33 to 42 ms are meant there, 50 are slow
 const FADE_MS = 300; // as .world in world.css
-const SUN = { day: 1, dusk: 0.65, night: 0.35 }; // how full the magic sun is
 
 /**
  * host: the screen it lies in, sign: what hangs at its upper left. world: of data/worlds.js. time: 'day', 'dusk' or 'night'.
@@ -54,7 +54,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
     if (!stage) { node.remove(); return null; }
 
     const homes = createHomes({ node, stage, world, onPick, onThing });
-    let sun = SUN[time], at = 0, goal = INSIDE, last = performance.now(), paused = false, arrived = null, partner = null, guest = null, facing = 'right';
+    let hour = hourIn(world, time), at = 0, goal = INSIDE, last = performance.now(), paused = false, arrived = null, partner = null, guest = null, facing = 'right';
     const pacer = createPacer(), pace = createPace(), lean = createLean(), noteGap = watchSpeed('visit');
     // the page's own things show only where the camera rests
     const settle = () => {
@@ -79,7 +79,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
             if (looks !== facing) { facing = looks; partner.set({ facing }); }
             partner.paint();
         }
-        stage.draw(at, calm() ? [0, 0] : [lean.at(seconds) + 0.3 * Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2), lean.up()], { sun, seconds: calm() ? 0 : now / 1000, glows: partner?.glows() ?? [] });
+        stage.draw(at, calm() ? [0, 0] : [lean.at(seconds) + 0.3 * Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2), lean.up()], { hour, seconds: calm() ? 0 : now / 1000, glows: partner?.glows() ?? [] });
         if (at === INSIDE && !flies) homes.follow();
         const lights = partner ? stage.lights() : [];
         if (lights.length) partner.set({ lights });
@@ -97,7 +97,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
         loop.wake();
         return arrival();
     };
-    const resized = new ResizeObserver(() => { if (at === goal) { stage.draw(at, [0, 0], { sun }); settle(); } });
+    const resized = new ResizeObserver(() => { if (at === goal) { stage.draw(at, [0, 0], { hour }); settle(); } });
     resized.observe(node);
     out.addEventListener('click', onLeave);
     canvas.addEventListener('click', () => { if (partner) onLeave(); });
@@ -120,7 +120,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
         node,
         live: homes.live,
         buttonOf: homes.buttonOf,
-        look(hour) { sun = SUN[hour]; },
+        look(next) { hour = hourIn(world, next); },
         /** The world comes up; resolves when all of it is in sight, or at once with a dragon that is called meanwhile. */
         async open() {
             loop.start();
