@@ -1,4 +1,4 @@
-// Hangs the small moving things of a painting (data/ambient.js) into a screen that shows it as its background ("center / cover").
+// Hangs the small moving things of a painting (data/ambient.js) into a screen that shows it as its background ("center / cover", or where --art-at says).
 // Every one is a little canvas of its own that is only moved, so nothing large is painted anew; they share one loop, which sleeps
 // between its few pictures. They lie right on the painting, under all the rest, and take no taps.
 import { calm } from '../calm.js';
@@ -32,7 +32,8 @@ export function hangAmbient(host, name, { size = PAINTED, sight = null } = {}) {
 
     let place = null; // where the painting lies, coverOf()
     const sizes = new ResizeObserver(() => {
-        place = coverOf(size, layer.clientWidth, layer.clientHeight);
+        const low = Number.parseFloat(getComputedStyle(host).getPropertyValue('--art-at').split(' ')[1]) / 100;
+        place = coverOf(size, layer.clientWidth, layer.clientHeight, Number.isFinite(low) ? low : 0.5);
         for (const one of hung) {
             const at = placesIn(one.thing, size, place, layer.clientWidth, layer.clientHeight), px = one.thing.size * size[0] * place.scale;
             one.here = at.length && !sight ? { ...one.thing, at } : null;
