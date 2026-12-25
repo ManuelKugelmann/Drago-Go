@@ -38,9 +38,8 @@
     border-radius: 10px;
     background: linear-gradient(#e3b278, #c98d50) padding-box;
     color: var(--ink);
-    font-family: var(--lettering);
-    font-size: 17px;
-    line-height: 22px;
+    font: 700 17px/22px var(--lettering);
+    font-variant-numeric: lining-nums;
     white-space: nowrap;
 }
 
