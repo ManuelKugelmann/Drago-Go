@@ -345,9 +345,9 @@ body:has(> [role='dialog']) { overflow: hidden; }
     border: 0;
 }
 
-.camp-gate { --high: 88px; min-width: 84px; }
-@media (max-height: 480px) { .camp-bar { --high: 54px; } .camp-gate { --high: 72px; } }
-@media (min-width: 700px) and (min-height: 700px) { .camp-bar { --high: 92px; } .camp-gate { --high: 124px; } .camp-sign { font-size: 15px; } }
+.camp-gate { --high: 108px; min-width: 84px; }
+@media (max-height: 480px) { .camp-bar { --high: 54px; } .camp-gate { --high: 84px; } }
+@media (min-width: 700px) and (min-height: 700px) { .camp-bar { --high: 92px; } .camp-gate { --high: 146px; } .camp-sign { font-size: 15px; } }
 
 .camp-marker .glow { animation: twinkle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
@@ -403,8 +403,11 @@ body:has(> [role='dialog']) { overflow: hidden; }
 
 .camp-keepsake > * { height: 32px; width: auto; }
 
-/* one little lamp for each goal of the day, on a string across the arch */
-.camp-marker .lights { --lamp: 13px; position: absolute; top: calc(var(--high) * 0.17); left: 50%; flex-wrap: nowrap; transform: translateX(-50%); pointer-events: none; }
+/* one little lamp for each goal of the day, on the upper rim of the portal */
+.camp-marker .lights { --lamp: 14px; position: absolute; top: calc(var(--high) * 0.02); left: 50%; flex-wrap: nowrap; transform: translateX(-50%); pointer-events: none; }
+.camp-marker .lights span { gap: calc(var(--high) * 0.045); }
+.camp-marker .lights i::before { content: none; }
+.camp-marker .lights i:first-child, .camp-marker .lights i:last-child { translate: 0 calc(var(--high) * 0.055); }
 
 /* a small plank that leans on the thing, in the light of the hour (view/solid/camp.js) */
 .camp-sign {

@@ -1,15 +1,14 @@
-// The gate to the hollow world where the dragons live: it stands at the lower edge of the map wherever the child goes, across from the basket
+// The portal to the hollow world where the dragons live: it hangs in thin air at the lower edge of the map wherever the child goes, across from the basket
 // (view/solid/camp.js puts it there). Garden, goals and adventures are in there (src/base/).
 
 import { artPath } from '../art.js';
 import { lights } from '../kit/lights.js';
 import { answered, heard } from '../kit/heard.js';
 
-const GATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 72" width="68" height="72" aria-hidden="true">
-<ellipse cx="34" cy="67" rx="31" ry="5" fill="rgb(40 50 30 / 0.3)"/>
-<path d="M4 67c0-8 3-10 4-20C9 22 18 6 34 5c16 1 25 17 26 42 1 10 4 12 4 20z" fill="#8d8698" stroke="#4b423a" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M17 62V40c0-14 7-22 17-22s17 8 17 22v22z" fill="#2c6a68" stroke="#4b423a" stroke-width="2"/>
-<g class="glow"><path d="M34 27c9 0 12 8 12 14s-5 13-12 13-10-6-10-11 4-9 9-9 7 4 7 7-3 5-6 5" fill="none" stroke="#b9f2dc" stroke-width="3" stroke-linecap="round"/></g>
+const GATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 62 72" width="62" height="72" aria-hidden="true">
+<path d="M31 5c15-1 25 13 25 30S46 67 31 67 6 54 6 36 16 6 31 5z" fill="#14474f"/><path d="M31 16c9 0 15 9 15 20s-6 20-15 20-15-8-15-20 6-20 15-20z" fill="#3f8f88"/>
+<g class="glow" fill="none" stroke-linecap="round"><path d="M31 5c16-2 27 13 26 31S46 68 30 67 5 53 6 35 16 7 31 5z" stroke="#b9f2dc" stroke-width="2.5"/>
+<path d="M33 3c14 1 22 16 21 33S42 65 29 69 3 51 8 34 18 2 33 3z" stroke="#f3dc9a" stroke-width="1.5"/></g>
 </svg>`;
 
 // what hangs at the cave: painted, and drawn where the picture does not load
