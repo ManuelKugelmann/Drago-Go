@@ -2,7 +2,8 @@
 // pictures of one species take 8 MB, so only those of the species seen last stay ready; the browser keeps the files.
 import { FRONT_HEADS } from '../../data/dragonFrontHeads.js';
 import { DRESSING } from '../../data/dragonDressing.js';
-import { BOXES, RIGGED } from '../../data/dragonArt.js';
+import { BOXES, RIGGED, SHEET } from '../../data/dragonArt.js';
+import { detail, PLAIN_FROM } from '../../fidelity.js';
 import { createShelf } from '../../shelf.js';
 import { sizeOf, unpacked } from '../../unpacked.js';
 import { recolourHorns } from './colours.js';
@@ -18,8 +19,11 @@ import { clawsOn } from './claws/layers.js';
 import { tipOn } from './tails/layers.js';
 import { netOnPose, netOnView, wornBy } from './worn.js';
 
-const KEPT = 8; // species
+const KEPT = 8, LITTLE_GB = 4; // species; and the memory of a device with little room
+/** Whether this device cannot hold many pictures: it could not keep up before, or has little memory. */
+export const littleRoom = () => detail('scene') >= PLAIN_FROM || navigator.deviceMemory <= LITTLE_GB;
 const sheets = createShelf(KEPT), turns = createShelf(KEPT), rigs = createShelf(KEPT), dressing = createShelf(KEPT), pieces = createShelf(KEPT), heads = createShelf(KEPT);
+const SMALL_CELL = 224, ENOUGH = 1.25; // px of a pose in a small sheet, half of the painted one, and how much larger it may be shown
 const address = (path) => `${import.meta.env.BASE_URL}art/dragons/${path}`;
 
 // Where other horns grow, the painted ones are taken off: such a dragon has pictures of its own beside those of its species.
@@ -37,12 +41,12 @@ async function pictured(dragon, kind, path) {
 /** Whether this dragon has a painting. */
 export const isPainted = (dragon) => Object.hasOwn(BOXES, dragon.species);
 
-/** -> { image, state: 'loading' | 'ready' | 'failed', ready } of a painted dragon; the first call starts loading. `ready` tells whether it worked, `image` is there from then on. */
-export function sheetOf(dragon) {
-    const key = keyOf(dragon);
+/** -> { image, state: 'loading' | 'ready' | 'failed', ready } of a painted dragon; the first call starts loading. `ready` tells whether it worked, `image` is there from then on. cell: px one of its poses is shown with; where there is little room a small sheet does for a small picture, and takes the place of a large one that is no longer seen. */
+export function sheetOf(dragon, cell = Infinity) {
+    const path = `${dragon.species}.webp`, small = littleRoom() && cell <= SMALL_CELL * ENOUGH && !grownOn(dragon), key = small ? `${dragon.species} small` : keyOf(dragon); // where other horns grow, the pieces have their places in the large one
     return sheets.get(key, () => {
         const sheet = { image: null, state: 'loading' };
-        sheet.ready = pictured(dragon, 'cells', `${dragon.species}.webp`).then((image) => {
+        sheet.ready = (small ? unpacked(address(path), SMALL_CELL * SHEET.columns) : pictured(dragon, 'cells', path)).then((image) => {
             Object.assign(sheet, { image, state: 'ready' });
             return true;
         }, () => {

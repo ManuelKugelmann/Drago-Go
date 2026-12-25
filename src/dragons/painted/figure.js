@@ -35,7 +35,7 @@ import { gather, mirrored, together } from './rig/light.js';
 import { drawer, tintOf } from './rig/tool.js';
 import { sizeOf } from '../../unpacked.js';
 
-const STAND = 0.8; // height of the standing dragon in its cell of the sheet
+export const STAND = 0.8; // height of the standing dragon in its cell of the sheet
 const SKULL = 0.37; // height of its head, share of its height
 const MUZZLE = [0.5, 0.24]; // where a berry is held, from the middle of the head, shares of its height
 const COLUMN = 3, ROW = 3; // px: the picture is bent in strips this wide

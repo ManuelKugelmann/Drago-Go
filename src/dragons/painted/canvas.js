@@ -10,7 +10,7 @@ import { sceneRatio } from '../../scene3d/fitted.js';
 import { ratioAt } from '../../scene3d/steps.js';
 import { hashText, seeded } from '../random.js';
 import { berryReady } from './berry.js';
-import { canMorph, createFigure } from './figure.js';
+import { canMorph, createFigure, STAND } from './figure.js';
 import { fitted, fitting, leapIn } from './headroom.js';
 import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
@@ -22,7 +22,7 @@ import { rigReady } from './rig/draw.js';
 import { drawer, makeRoom, pictureReady } from './rig/tool.js';
 import { grownOn } from './heads/layers.js';
 import { createQueue } from './queue.js';
-import { aheadOf, dressingOf, partsOf, sheetOf, turnsOf } from './sheets.js';
+import { aheadOf, dressingOf, littleRoom, partsOf, sheetOf, turnsOf } from './sheets.js';
 import { specksReady } from './specks.js';
 import { VIEWS } from './views.js';
 import { wornBy } from './worn.js';
@@ -33,7 +33,7 @@ import { finsOf } from './fins/place.js';
 import { tipOf } from './tails/place.js';
 
 const MAX_FRAME = 0.1; // a longer gap (tab was hidden) counts as this many seconds
-const STILL_RATIO = 3, STRIP_RATIO = 2;
+const STILL_RATIO = 3, STILL_IN_LITTLE = 2, STRIP_RATIO = 2;
 const IDLE_SECONDS = 2.4, STRIDE = 0.196; // STRIDE: of its height, one round of plain steps (strideOf in rig/pose.js, about the same for all)
 const LIVE_ASPECT = 1.5;
 const STEP_MS = 6; // getting a figure ready takes so much of one picture, or one piece of the work if that is longer
@@ -56,11 +56,11 @@ const ratioOf = (most) => Math.min(window.devicePixelRatio || 1, most);
 const sceneGap = () => (detail('scene') < PLAIN_FROM ? SCENE_GAP : ALONE_GAP);
 
 export function paintedImage(dragon, size, options = {}, onFail) {
-    const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(STILL_RATIO));
+    const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(littleRoom() ? STILL_IN_LITTLE : STILL_RATIO));
     const place = options.compact ? COMPACT : SQUARE;
     canvas.width = canvas.height = pixels;
     canvas.style.width = canvas.style.height = `${size}px`;
-    const sheet = sheetOf(dragon);
+    const sheet = sheetOf(dragon, (place.height * pixels) / STAND);
     let parts = null, dressing = []; // only the parts can grow up, take on another shape, have other wings and wear something, and other colours are put on them by the graphics card
     const make = (height) => createFigure(sheet.image, dragon, { height, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing });
     const tall = () => !options.compact && parts && (dragon.look?.stature || grownOn(dragon)); // may reach over the edge
