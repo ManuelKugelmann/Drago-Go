@@ -1,5 +1,5 @@
-// "Rechen-Trio" screen: a board of number stones. Tap a stone and then a neighbour (or push a stone towards one) to
-// swap them; three stones in a row or around a corner that make a sum are collected, and new ones grow in on the spot.
+// "Rechen-Trio" screen: number stones in the niches of an old wall. Tap a stone and then a neighbour (or push a stone
+// towards one) to swap them; three stones that hang together and make a sum are collected, and new ones grow in on the spot.
 // Nothing happens unseen: the two stones glide to each other's place (and back when that makes no sum), and every sum
 // lights up and floats up written out on its own before its stones go. Nothing can be lost: there is no count of
 // moves, and after a long look a stone worth moving lights up.
@@ -8,19 +8,20 @@ import { again, fly, hop } from '../../motion.js';
 import { lights } from '../../kit/lights.js';
 import { boardRoom } from '../gems/room.js';
 import { zoomOf } from '../zoom.js';
-import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, swap, written } from './rules.js';
+import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, placeOf, swap, towards, written } from './rules.js';
 
 const STEP = 420; // ms for stones to go and new ones to grow
 const GLIDE = 300; // ms for two stones to glide to each other's place
 const NAMED = 1500; // ms a sum stays lit and written out before its stones go
 const NAMED_MORE = 1100; // the same for every further sum of one swap
 const HINT_AFTER = 14000; // ms without a swap before a stone worth moving lights up; as long again, and its neighbour too
+const PITCH = 0.92; // from row to row, in stones and gaps: a row lies a little between the stones of the row above (as in scripts/paint-wall.py)
 const PUSH = 16; // px a finger moves before a touch is a push towards the neighbour
 
 const ASK = { plus: 'Finde Plus-Aufgaben!', minus: 'Finde Minus-Aufgaben!', times: 'Finde Mal-Aufgaben!', divide: 'Finde Geteilt-Aufgaben!' };
 // what counts on this board: stands above it all the time
 const LIKE = { plus: '3 + 4 = 7', minus: '7 − 3 = 4', times: '3 · 4 = 12', divide: '12 : 3 = 4' };
-const rule = (kind) => `Drei Steine nebeneinander oder über Eck ergeben eine Aufgabe, wie ${LIKE[kind]}.`;
+const rule = (kind) => `Drei Steine, die sich berühren, ergeben eine Aufgabe, wie ${LIKE[kind]}.`;
 const AT_ONCE = ['', '', 'Zwei Aufgaben auf einmal!', 'Drei Aufgaben auf einmal!'];
 
 export const options = { confirmLeave: true };
@@ -49,9 +50,11 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         button.type = 'button';
         button.className = 'trio-stone';
         button.dataset.cell = cell;
+        button.classList.toggle('between', placeOf(cell).x % 1 > 0); // half a stone further to the right
         return button;
     });
     grid.style.setProperty('--size', SIZE);
+    grid.style.setProperty('--pitch', PITCH);
     grid.replaceChildren(...buttons);
 
     // The stones are as large as the screen allows. The room is measured without the board: what the lines above it
@@ -60,7 +63,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         grid.hidden = true;
         const free = stage.clientHeight - screen.offsetHeight - parseFloat(getComputedStyle(screen).rowGap || 0);
         grid.hidden = false;
-        const { stone, gap } = boardRoom(SIZE, stage.closest('.game').clientWidth, free);
+        const { stone, gap } = boardRoom(SIZE + 0.5, stage.closest('.game').clientWidth, free, 1 + (SIZE - 1) * PITCH);
         grid.style.setProperty('--stone', `${stone}px`);
         grid.style.setProperty('--gap', `${gap}px`);
     }
@@ -235,8 +238,8 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         if (Math.hypot(dx, dy) < PUSH) return;
         const { cell } = pushFrom;
         pushFrom = null;
-        const to = Math.abs(dx) > Math.abs(dy) ? cell + Math.sign(dx) : cell + Math.sign(dy) * SIZE;
-        if (to >= 0 && to < values.length && areNeighbours(cell, to)) { chosen = null; trySwap(cell, to); }
+        const to = towards(cell, dx, dy);
+        if (to != null) { chosen = null; trySwap(cell, to); }
     });
     for (const end of ['pointerup', 'pointercancel', 'pointerleave']) grid.addEventListener(end, () => { pushFrom = null; });
     grid.addEventListener('click', (event) => { const cell = cellOf(event); if (cell != null) tap(cell); });

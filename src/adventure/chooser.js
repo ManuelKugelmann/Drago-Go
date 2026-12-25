@@ -53,9 +53,11 @@ function about(place) {
 
 /**
  * places: see levelChoices in rules.js; map: see finaleChoice in story.js; at: the id of the place this dragon was at last;
- * picture: the dragon's still picture. Resolves with the id of the place that was entered, or null for "Zurück".
+ * picture: the dragon's still picture; shown(): the island is to be seen now, what lay there before can go.
+ * Resolves with { id, close }: the id of the place that was entered, or null for "Zurück". The island stays as a still picture until close(), so that
+ * the place can come into sight over it; after "Zurück" it is gone already.
  */
-export function chooseLevel(places, friend, map, { at, picture }) {
+export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }) {
     return new Promise((done) => {
         const { spots, s } = islandNow(places, map, at), time = daytime(new Date().getHours());
         const root = element('div', 'adventure chooser');
@@ -278,9 +280,10 @@ export function chooseLevel(places, friend, map, { at, picture }) {
             letGrip();
             lean.stop();
             walker?.leave();
-            scene?.leave();
-            root.remove();
-            done(id);
+            root.inert = true;
+            const close = () => { scene?.leave(); scene = null; root.remove(); };
+            if (!id) close();
+            done({ id, close });
         }
         asSignpost(root.querySelector('.adventure-close'));
         root.querySelector('.adventure-close').addEventListener('click', () => leave(null));
@@ -291,7 +294,7 @@ export function chooseLevel(places, friend, map, { at, picture }) {
         }
         stillPainted(picture).then(() => { fresh = true; }, (error) => console.warn(error));
         sizes.observe(world);
-        appear(root, begin().then(drawn));
+        appear(root, begin().then(drawn)).then(seenNow);
         const ability = ABILITIES[friend?.category];
         if (ability && !at) say(`${friend.name} kommt mit. ${ability.can}`);
         (root.querySelector('.chooser-next') ?? root.querySelector('.adventure-close')).focus({ preventScroll: true });

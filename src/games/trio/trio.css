@@ -38,7 +38,7 @@
     text-align: center;
 }
 
-/* The board is the wall of an old temple in the desert, a niche for every stone (boards/wall-6, scripts/paint-wall.py: 6.6 cells wide, 7.2
+/* The board is the wall of an old temple in the desert, a niche for every stone (boards/wall-6, scripts/paint-wall.py: 7.1 cells wide, 6.8
    high, the first niche 0.3 cells from the left and 0.8 from the top; a cell is a stone and its gap). It lies under everything that is
    written; what passes the edge of the screen is cut and must not make the page scroll. Without the picture: a plain dark wall. */
 .game:has(> .game-stage:not([hidden]) .trio) { overflow: clip; }
@@ -51,25 +51,31 @@
     --joint: calc(var(--gap, 4px) / 2);
     --over: 0.8; /* cells of the wall above the first row */
     top: calc(-1 * var(--over) * var(--cell) - var(--joint));
-    bottom: calc(-0.4 * var(--cell) - var(--joint));
+    height: calc((6 + var(--over)) * var(--cell));
     left: calc(-0.3 * var(--cell) - var(--joint));
-    width: calc(6.6 * var(--cell));
-    background: url(/art/boards/wall-6.webp) bottom / 100% auto no-repeat, linear-gradient(#6b4d3e, #593f33) bottom / 100% calc(6.4 * var(--cell)) no-repeat;
+    width: calc(7.1 * var(--cell));
+    background: url(/art/boards/wall-6.webp) bottom / 100% auto no-repeat, linear-gradient(#6b4d3e, #593f33) bottom / 100% calc(6 * var(--cell)) no-repeat;
     box-shadow: 0 14px 10px -9px rgb(30 8 20 / 0.6);
     pointer-events: none;
 }
 
-/* --stone and --gap come from gems/room.js: as large as the screen allows; the board may reach into the game's edge */
+/* --stone and --gap come from gems/room.js: as large as the screen allows; the board may reach into the game's edge. Every second row lies
+   half a stone further to the right, and the rows lie --pitch of a stone apart: the round stones reach a little between each other */
 .trio-board {
+    --apart: calc(var(--stone, 48px) + var(--gap, 4px));
     display: grid;
     grid-template-columns: repeat(var(--size), var(--stone, 48px));
+    grid-auto-rows: calc(var(--pitch, 0.92) * var(--apart) - var(--gap, 4px));
     gap: var(--gap, 4px);
+    padding: 0 calc(var(--apart) / 2) calc((1 - var(--pitch, 0.92)) * var(--apart)) 0;
     touch-action: none;
     user-select: none;
 }
 .trio-board[hidden] { display: none; }
 
+.game .trio-stone.between { left: calc(var(--apart) / 2); }
 .game .trio-stone {
+    position: relative;
     width: var(--stone, 48px);
     height: var(--stone, 48px);
     min-height: 0;
@@ -86,7 +92,7 @@
 }
 .game .trio-stone.chosen { background: url(/art/kit/pebble-pick.webp) center / 100% 100%, linear-gradient(#ffc23d, #ffc23d) center / 84% 84% no-repeat; transform: scale(1.06); }
 .game .trio-stone.lit { background: url(/art/kit/pebble-pick.webp) center / 100% 100%, linear-gradient(#ffc23d, #ffc23d) center / 84% 84% no-repeat; box-shadow: 0 0 12px 3px #ffd66b; transform: scale(1.05); }
-.game .trio-stone.moving { position: relative; z-index: 2; }
+.game .trio-stone.moving { z-index: 2; }
 .game .trio-stone.gone { transform: scale(0.2); opacity: 0; }
 .game .trio-stone.fresh { animation: trio-grow 0.35s ease-out; }
 
@@ -140,8 +146,9 @@
 @container game (min-width: 560px) and (max-height: 480px) {
     .trio-board {
         --gap: 2px !important; /* whatever was measured when the board began: its stones follow the window */
-        --stone: min(74px, calc((var(--beside) + 2px) / var(--size) - 2px)) !important;
+        --stone: min(74px, calc((var(--beside) + 2px) / (var(--size) + 0.5) - 2px)) !important;
     }
+    .trio-board::before { --over: 0.8; } /* here nothing stands above the wall: it reaches out of the window */
     .trio-ask { font-size: 17px; }
     .trio-rule { min-height: 0; }
     .trio-words { width: calc(100% - 26px); justify-self: start; } /* the wall reaches over the edge of its half */

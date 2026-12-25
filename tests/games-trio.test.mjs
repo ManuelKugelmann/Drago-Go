@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TRIO_BY_GRADE } from '../src/data/trio.js';
 import { GAMES } from '../src/games/games.js';
-import { GOAL, SIZE, TRIPLES, areNeighbours, boardsFor, cellsOf, grown, hintFor, isCalm, isOwn, movesOf, newBoard, numbersOf, sumOf, sumsAt, swap, written } from '../src/games/trio/rules.js';
+import { GOAL, SIZE, TRIPLES, areNeighbours, boardsFor, cellsOf, grown, hintFor, isCalm, isOwn, movesOf, newBoard, numbersOf, placeOf, sumOf, sumsAt, swap, towards, written } from '../src/games/trio/rules.js';
 
 function seeded(seed) {
     let state = seed;
@@ -16,16 +16,32 @@ test('the game is in the list, for maths dragons from grade 1', () => {
     assert.deepEqual([game.subjects, game.fromGrade], [['math'], 1]);
 });
 
-test('three cells that touch side by side: 48 in a row or column, 100 around a corner', () => {
-    assert.equal(TRIPLES.length, 148);
+test('the rows lie like the courses of a wall: a stone touches up to six others', () => {
+    const around = (cell) => Array.from({ length: SIZE * SIZE }, (_, other) => other).filter((other) => areNeighbours(cell, other));
+    assert.deepEqual([placeOf(1), placeOf(7)], [{ x: 1, y: 0 }, { x: 1.5, y: 1 }]);
+    assert.deepEqual(around(14), [7, 8, 13, 15, 19, 20]);
+    assert.deepEqual(around(0), [1, 6]);
+    assert.deepEqual(around(11), [5, 10, 17], 'the end of a row that lies further to the right');
+    assert.ok(!areNeighbours(5, 6), 'the end of one row and the start of the next do not touch');
+    assert.ok(!areNeighbours(2, 14), 'two rows apart');
+    for (let cell = 0; cell < SIZE * (SIZE - 1); cell++) assert.ok(areNeighbours(cell, cell + SIZE), 'the arrow keys go straight up and down');
+});
+
+test('any three cells that hang together, each three once', () => {
+    assert.equal(TRIPLES.length, 248);
     for (const triple of TRIPLES) {
         assert.equal(new Set(triple).size, 3);
         const links = [[0, 1], [0, 2], [1, 2]].filter(([a, b]) => areNeighbours(triple[a], triple[b])).length;
-        assert.equal(links, 2, `${triple} hang together`);
+        assert.ok(links >= 2, `${triple} hang together`);
     }
-    assert.equal(new Set(TRIPLES.map((triple) => [...triple].sort((a, b) => a - b).join())).size, 148, 'none twice');
-    assert.ok(!areNeighbours(5, 6), 'the end of one row and the start of the next do not touch');
-    assert.ok(!areNeighbours(0, 7), 'corner to corner is not side by side');
+    assert.equal(new Set(TRIPLES.map((triple) => [...triple].sort((a, b) => a - b).join())).size, 248, 'none twice');
+});
+
+test('a push goes to the stone that lies that way, and nowhere past the end of the wall', () => {
+    assert.deepEqual([[1, 0], [-1, 0.1], [0.5, 1], [-0.4, 1], [0.6, -1], [-0.5, -1]].map(([dx, dy]) => towards(14, dx, dy)), [15, 13, 20, 19, 8, 7]);
+    assert.equal(towards(14, 0.05, 1), 20, 'straight down lies between two: the nearer one');
+    assert.equal(towards(0, -1, 0), null);
+    assert.equal(towards(2, 0, -1), null);
 });
 
 test('every grade has boards, and their numbers follow the plan', () => {
@@ -66,7 +82,7 @@ test('what a sum is, and how it is written', () => {
     assert.equal(written('divide', { a: 3, b: 4, c: 12 }), '12 : 3 = 4');
 });
 
-test('a swap makes a sum in a row, around a corner, or two at once; otherwise nothing', () => {
+test('a swap makes a sum in a row, around a bend, or two at once; otherwise nothing', () => {
     const values = quiet();
     Object.assign(values, { 0: 3, 1: 4, 8: 7 }); // 7 lies under the place it belongs to
     assert.ok(isCalm(values, 'plus'));
@@ -75,19 +91,19 @@ test('a swap makes a sum in a row, around a corner, or two at once; otherwise no
     assert.equal(values[2], 101 + 8, 'the board that was handed in is not changed');
 
     const corner = quiet();
-    Object.assign(corner, { 0: 3, 1: 4, 13: 7 }); // after the swap: 3 4 / . 7
+    Object.assign(corner, { 0: 3, 1: 4, 13: 7 }); // after the swap the 7 lies under the 4, a little to the right
     assert.deepEqual(swap(corner, 'plus', 13, 7).sums.map((sum) => [...sum.cells].sort((a, b) => a - b)), [[0, 1, 7]]);
 
     const two = quiet();
-    Object.assign(two, { 0: 3, 1: 4, 3: 5, 4: 2, 8: 7 }); // 7 into the gap of the row 3 4 _ 5 2
+    Object.assign(two, { 15: 5, 16: 2, 19: 4, 18: 3, 7: 7 }); // the 7 comes down between 5 2 on its right and 4 3 below it on the left
     assert.ok(isCalm(two, 'plus'));
-    const both = swap(two, 'plus', 2, 8);
+    const both = swap(two, 'plus', 7, 14);
     assert.deepEqual(both.sums.map((sum) => written('plus', sum)).sort(), ['2 + 5 = 7', '3 + 4 = 7']);
-    assert.deepEqual(cellsOf(both.sums), [0, 1, 2, 3, 4], 'the stone both sums share is counted once');
+    assert.deepEqual(cellsOf(both.sums), [14, 15, 16, 18, 19], 'the stone both sums share is counted once');
 
     assert.deepEqual(swap(values, 'plus', 20, 21).sums, []);
     assert.equal(swap(values, 'plus', 0, 2), null, 'no neighbours');
-    assert.equal(swap(values, 'plus', 0, 7), null, 'corner to corner');
+    assert.equal(swap(values, 'plus', 0, 7), null, 'the row below, but one too far');
     const same = quiet();
     same[1] = same[0];
     assert.equal(swap(same, 'plus', 0, 1), null, 'two equal numbers change nothing');
@@ -99,9 +115,9 @@ test('a hint shows a sum of the board\'s own before any other', () => {
     assert.ok(isOwn(board, { a: 3, b: 4, c: 12 }) && isOwn(board, { a: 2, b: 2, c: 4 }));
     assert.ok(!isOwn(board, { a: 4, b: 6, c: 24 }) && !isOwn(board, { a: 5, b: 2, c: 10 }));
     const values = quiet();
-    Object.assign(values, { 0: 4, 1: 6, 8: 24, 30: 3, 31: 4, 26: 12 }); // 4 · 6 = 24 is true but not of this board
+    Object.assign(values, { 0: 4, 1: 6, 8: 24, 30: 3, 31: 4, 27: 12 }); // 4 · 6 = 24 is true but not of this board
     const moves = movesOf(values, 'times');
-    assert.equal(moves.length, 4, 'each of the two sums can be made in a row or around a corner');
+    assert.equal(moves.length, 4, 'each of the two sums can be made in a row or around a bend');
     assert.equal(moves.filter((move) => move.sums.some((sum) => isOwn(board, sum))).length, 2);
     for (let seed = 1; seed <= 20; seed++) assert.equal(written('times', hintFor(values, board, seeded(seed)).sums[0]), '3 · 4 = 12');
     assert.equal(hintFor(quiet(), board, seeded(1)), null);
@@ -118,7 +134,7 @@ test('fresh boards: no finished sum, a few swaps that make one, never none', () 
                 assert.ok(values.every((value) => numbersOf(board).includes(value)), label);
                 assert.ok(isCalm(values, board.kind), `${label}: calm`);
                 assert.ok(moves.some((move) => move.sums.some((sum) => isOwn(board, sum))), `${label}: a sum of its own to find`);
-                assert.ok(moves.length <= 24, `${label}: ${moves.length} of 60 swaps make a sum – too easy to hit blindly`);
+                assert.ok(moves.length <= 24, `${label}: ${moves.length} of 85 swaps make a sum – too easy to hit blindly`);
             }
         });
     }

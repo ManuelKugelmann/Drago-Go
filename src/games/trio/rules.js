@@ -1,13 +1,14 @@
 // Rules of "Rechen-Trio". Pure: no DOM, chance comes in as `random`.
-// A board of SIZE x SIZE number stones. Two neighbours change places; it counts when three stones that touch side
-// by side – in a row or around a corner – then make a sum: two of them give the third. Those stones go and new ones
-// grow in on the spot. A board never shows a finished sum, and there is always a swap that makes one.
+// SIZE rows of SIZE number stones, every second row half a stone further to the right, as in a wall: a stone touches
+// up to six others. Two neighbours change places; it counts when any three stones that hang together then make a sum:
+// two of them give the third. Those stones go and new ones grow in on the spot. A board never shows a finished sum,
+// and there is always a swap that makes one.
 import { TRIO_BY_GRADE } from '../../data/trio.js';
 
 export const SIZE = 6;
 export const GOAL = 6; // sums to find on one board
 const FEWEST = 3; // swaps at least that make a sum of the board's own kind and range: enough to find one
-// Swaps at most that make any sum, of the 60 there are: too few to hit one blindly. A board of few different numbers
+// Swaps at most that make any sum, of the 85 there are: too few to hit one blindly. A board of few different numbers
 // (to 10, to 20) gets more: held to nine it would be nearly all large numbers, and no board to look at.
 const MOST = 9, MOST_OF_FEW = 21, FEW = 20;
 const LAYINGS = 8; // times stones are laid at most to get there
@@ -15,26 +16,46 @@ const TRIED = 14; // numbers tried for one stone at most while steering
 
 const column = (cell) => cell % SIZE, row = (cell) => Math.floor(cell / SIZE);
 
-/** Side by side, not corner to corner. */
-export const areNeighbours = (a, b) => Math.abs(column(a) - column(b)) + Math.abs(row(a) - row(b)) === 1;
+/** Where a stone lies, in stones from the first one: { x, y }. */
+export const placeOf = (cell) => ({ x: column(cell) + (row(cell) % 2) / 2, y: row(cell) });
 
-// Every three cells that touch side by side: 48 in a row or column, 100 around a corner.
+/** Do two stones touch: side by side, or one above the other, half a stone further left or right? */
+export function areNeighbours(a, b) {
+    const p = placeOf(a), q = placeOf(b), down = Math.abs(p.y - q.y);
+    return down < 2 && Math.abs(p.x - q.x) === (down ? 0.5 : 1);
+}
+
+const EVERY_CELL = Array.from({ length: SIZE * SIZE }, (_, cell) => cell);
+const AROUND = EVERY_CELL.map((cell) => EVERY_CELL.filter((other) => areNeighbours(cell, other)));
+
+// Every three cells that hang together, each three once: one in the middle touches the two others. Three that all
+// touch each other are found from each of them.
 function allTriples() {
-    const found = [];
-    for (let cell = 0; cell < SIZE * SIZE; cell++) {
-        const x = column(cell), y = row(cell);
-        if (x + 2 < SIZE) found.push([cell, cell + 1, cell + 2]);
-        if (y + 2 < SIZE) found.push([cell, cell + SIZE, cell + 2 * SIZE]);
-        if (x + 1 < SIZE && y + 1 < SIZE) { // the four corners of this square of four
-            const square = [cell, cell + 1, cell + SIZE, cell + SIZE + 1];
-            for (const left of square) found.push(square.filter((each) => each !== left));
+    const found = new Map();
+    for (const middle of EVERY_CELL) {
+        for (const a of AROUND[middle]) {
+            for (const b of AROUND[middle]) {
+                if (a >= b) continue;
+                const three = [a, middle, b].sort((p, q) => p - q);
+                found.set(three.join(), three);
+            }
         }
     }
-    return found;
+    return [...found.values()];
 }
 export const TRIPLES = allTriples();
-const TRIPLES_AT = Array.from({ length: SIZE * SIZE }, (_, cell) => TRIPLES.filter((triple) => triple.includes(cell)));
-const EVERY_CELL = Array.from({ length: SIZE * SIZE }, (_, cell) => cell);
+const TRIPLES_AT = EVERY_CELL.map((cell) => TRIPLES.filter((triple) => triple.includes(cell)));
+
+/** The neighbour that lies the way a finger pushes a stone (dx to the right, dy down); null where the wall ends. */
+export function towards(cell, dx, dy) {
+    const from = placeOf(cell), long = Math.hypot(dx, dy);
+    const matches = AROUND[cell].map((to) => {
+        const p = placeOf(to), x = p.x - from.x, y = p.y - from.y;
+        return { to, match: (x * dx + y * dy) / (Math.hypot(x, y) * long) };
+    });
+    const best = matches.reduce((a, b) => (b.match > a.match ? b : a));
+    return best.match > 0.7 ? best.to : null;
+}
 
 /** The boards of a game for this grade (src/data/trio.js). */
 export function boardsFor(grade) {
@@ -95,19 +116,27 @@ export function sumsAt(values, kind, cells) {
     return found;
 }
 
+// Does any sum lie through this cell? Asked far more often than which one.
+function hasSum(values, adds, cell) {
+    for (const [a, b, c] of TRIPLES_AT[cell]) {
+        const x = values[a], y = values[b], z = values[c];
+        if (x != null && y != null && z != null && makes(adds, x, y, z)) return true;
+    }
+    return false;
+}
+
 /** No finished sum lies on the board. */
 export const isCalm = (values, kind) => sumsAt(values, kind, EVERY_CELL).length === 0;
 
 /** Every swap of two neighbours that makes a sum: [{ from, to, sums }]. */
 export function movesOf(values, kind) {
-    const moves = [];
+    const moves = [], adds = ADDS[kind];
     for (let from = 0; from < values.length; from++) {
-        for (const to of [from + 1, from + SIZE]) {
-            if (to >= values.length || !areNeighbours(from, to) || values[from] === values[to] || values[from] == null || values[to] == null) continue;
+        for (const to of AROUND[from]) {
+            if (to < from || values[from] === values[to] || values[from] == null || values[to] == null) continue;
             [values[from], values[to]] = [values[to], values[from]];
-            const sums = sumsAt(values, kind, [from, to]);
+            if (hasSum(values, adds, from) || hasSum(values, adds, to)) moves.push({ from, to, sums: sumsAt(values, kind, [from, to]) });
             [values[from], values[to]] = [values[to], values[from]];
-            if (sums.length) moves.push({ from, to, sums });
         }
     }
     return moves;
@@ -130,7 +159,7 @@ function draw(values, cell, board, numbers, random) {
     let all = 0;
     for (const number of numbers) {
         values[cell] = number;
-        if (sumsAt(values, board.kind, [cell]).length) continue;
+        if (hasSum(values, ADDS[board.kind], cell)) continue;
         fits.push(number);
         all += 1 / (1 + (shown.get(number) ?? 0)) ** 2;
         shares.push(all);
@@ -179,7 +208,7 @@ function steer(values, cells, board, numbers, random) {
         for (const number of some(numbers, TRIED, random)) {
             if (number === kept) continue;
             values[cell] = number;
-            if (sumsAt(values, board.kind, [cell]).length) continue;
+            if (hasSum(values, ADDS[board.kind], cell)) continue;
             const next = off(values, board, most);
             if (next < least) { least = next; best = [number]; } else if (next === least && least < now) best.push(number);
         }
