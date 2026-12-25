@@ -18,6 +18,8 @@
 // Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
 import { hangAmbient } from '../ambient/hang.js';
 import { setArt } from '../art.js';
+import { daytime } from '../map/life.js';
+import { lightGame } from './hour.js';
 import { appear, drawn, pictures } from '../kit/appear.js';
 import { asSignpost } from '../signpost.js';
 import './shell.css';
@@ -44,6 +46,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         frame.className = 'game-window';
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
         if (game.art) setArt(overlay, game.art);
+        lightGame(overlay, game, daytime(new Date().getHours()));
         frame.setAttribute('role', 'dialog');
         frame.setAttribute('aria-modal', 'true');
         frame.setAttribute('aria-labelledby', 'game-title');

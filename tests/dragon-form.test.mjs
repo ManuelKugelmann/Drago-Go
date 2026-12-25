@@ -6,6 +6,9 @@ import { Vector3 } from 'three';
 import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS } from '../src/data/dragonForms.js';
 import { bonesOf, surfaceOf } from '../src/dragons/form/rig.js';
 import { legTurns, lidsAt, poseOf, strideOf } from '../src/dragons/form/poses.js';
+import { wildGrowth, wildLook } from '../src/care/wild.js';
+import { reshaped } from '../src/dragons/form/reshape.js';
+import { tintOf } from '../src/dragons/form/tint.js';
 import { formFor } from '../src/dragons/form/which.js';
 import { paceLine, paceOf } from '../src/dev/pace-note.js';
 
@@ -132,11 +135,29 @@ test('a paw that stands goes back as far as the dragon goes ahead', () => {
     }
 });
 
-test('only a dragon of a kind with a form, and with nothing of its own on, stands as a form', () => {
+test('a dragon of a kind with a form stands as a form, unless it wears a thing no form has', () => {
     const forms = { frostling: 'frostling' };
     assert.equal(formFor({ species: 'frostling' }, forms), 'frostling');
     assert.equal(formFor({ species: 'frostling', look: {} }, forms), 'frostling');
-    assert.equal(formFor({ species: 'frostling', look: { horns: 'ram' } }, forms), null);
+    assert.equal(formFor({ species: 'frostling', look: { horns: 'ram', eyes: 'bold' } }, forms), 'frostling');
+    assert.equal(formFor({ species: 'frostling', look: { wears: 'cap' } }, forms), null);
     assert.equal(formFor({ species: 'glutnase' }, forms), null);
     assert.equal(formFor({ species: 'toString' }, forms), null);
+});
+
+test('3D form: every wild dragon of a kind that has a form gets its body, with all it has of its own', () => {
+    for (const [species, name] of Object.entries(KIND_FORMS)) {
+        const rig = rigOf(`${name}-coarse`), raw = readFileSync(file(`${name}-coarse.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), count = bonesOf(rig.bones).length;
+        for (let i = 0; i < 120; i++) {
+            const seed = (i * 2654435761 + 977) >>> 0, dragon = { species, seed, look: wildLook(seed, species) }, told = `${species} ${JSON.stringify(dragon.look)}`;
+            assert.equal(formFor(dragon), name, told);
+            const net = reshaped(rig, surface, dragon, { growth: wildGrowth(seed), colours: tintOf(dragon) }), points = net.positions.length / 3;
+            assert.ok(net.positions.every((value) => Math.abs(value) < 2.4) && net.normals.every(Number.isFinite), told);
+            assert.ok(net.index.every((corner) => corner < points) && net.held.every((bone) => bone < count), told);
+            assert.ok(net.index.length / 3 < 4200, `${told}: ${net.index.length / 3} triangles`);
+            for (const { key, at } of net.bones) assert.ok(at.every(Number.isFinite), `${told}: ${key}`);
+            const legs = net.bones.filter(({ key }) => /^hind[12]L/.test(key)).map(({ at }) => at[1]);
+            assert.ok(legs[0] > legs[1] && legs[1] > 0.05, `${told}: its legs are long enough`);
+        }
+    }
 });

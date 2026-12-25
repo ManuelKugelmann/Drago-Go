@@ -1,4 +1,4 @@
-// "Funkenfluss" screen: the child bends a river of sparks with a finger, against the grey or into the gate with the right
+// "Funkenfluss" screen: the child leads a river of sparks with a finger, against the grey or into the gate with the right
 // answer. Rules in rules.js, the course of a round in sim.js, the picture in scene.js with gl.js (flat.js without WebGL).
 import './ember.css';
 import { lights } from '../../kit/lights.js';
@@ -9,13 +9,14 @@ import { closed } from '../../storage/learned.js';
 import { emit } from '../../events.js';
 import { pick } from '../../tasks/chance.js';
 import { showFitted } from '../fit.js';
-import { ASKED, GATE_PLACES, advance, createRound, feed, usePower } from './sim.js';
-import { keptOnScreen, layoutOf, screenY, valleyY } from './layout.js';
+import { MOST } from '../how-many.js';
+import { ASKED, advance, createRound, sluiceX, steer, usePower } from './sim.js';
+import { gatesAcross, keptOnScreen, layoutOf, rowOf, sluiceBoxes } from './layout.js';
 import { attachInput } from './input.js';
 import { placeDragon } from './dragon.js';
 import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
-import { boxOf, liesSideways, sharpnessOf } from '../zoom.js';
+import { boxOf, sharpnessOf } from '../zoom.js';
 import { createPainter } from './gl.js';
 import { createPlainPainter } from './flat.js';
 import { MOST_SPARKS, burst, createScene, strew, tintsFor } from './scene.js';
@@ -26,21 +27,22 @@ import { paintValley } from './valley.js';
 export const options = { ownDragon: true };
 
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
+const SIDES = ['left', 'top', 'width', 'height'];
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const VALLEY_RATIO = 1.5, WIDE = 960; // the painted valley is soft anyway; a window wider than so many px gets its land at 1
-const ASK_HIGH = 66, ASK_LOW = 50; // px kept free for the task, on a low window, see ember.css
 const LONG_QUESTION = 16; // letters; longer ones are written smaller
+const GIFT_OVER = 20; // px over the beam the word of a right gate begins to rise
 const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
 const DANCE = 2.9, SIGH = 1; // seconds the end is shown: the star rises, or the dragon looks at what they reached
 
-export function start(stage, { friend, grade, random, fresh, say, finish, memory = {}, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH }) {
     const root = document.createElement('div');
     root.className = 'ember';
     root.innerHTML = `
         <canvas class="ember-view" tabindex="0" aria-label="Funkenfluss: Lenke die Funken"></canvas>
         <div class="ember-veil" aria-hidden="true"></div>
         <p class="ember-ask" hidden></p>
-        ${GATE_PLACES.map(() => '<button type="button" class="ember-gate" tabindex="-1" hidden><span class="ember-ring"></span><span class="ember-sign"></span></button>').join('')}
+        ${Array.from({ length: MOST }, () => '<button type="button" class="ember-gate" tabindex="-1" hidden><span class="ember-board"></span><span class="ember-sign"></span></button>').join('')}
         <p class="ember-gift" aria-hidden="true"></p>
         <button type="button" class="ember-power" tabindex="-1" aria-disabled="true" hidden><span class="ember-power-ring"></span><canvas class="ember-power-sign" width="${CELL}" height="${CELL}"></canvas></button>
         <p class="ember-gift ember-word" aria-hidden="true"></p>
@@ -55,7 +57,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     way.node.classList.add('ember-lamps');
     root.append(way.node);
 
-    const round = createRound({ subject: friend.subject, grade, random, fresh, closed: closed(), hold: teach.active, power: friend.category });
+    const round = createRound({ subject: friend.subject, grade, random, fresh, closed: closed(), hold: teach.active, power: friend.category, most: Math.min(MOST, gatesAcross(root.clientWidth || 360)) });
     const mine = POWERS[round.power.kind]; // the power of this dragon; a kind without one has no button
     const scene = createScene(), pace = createDevicePace('ember');
     scene.level = pace.level;
@@ -64,7 +66,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     const dragon = placeDragon($('.ember-dragon'), friend);
     let canvas = $('.ember-view'), painter = null, layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
     const gifts = {};
-    let readySaid = 0, powerSaid = 0, shownPower = null, shownFill = -1, askHigh = ASK_HIGH;
+    let readySaid = 0, powerSaid = 0, shownPower = null, shownFill = -1;
+    const shownFull = new Array(MOST).fill(-1); // how full each gate is painted
     if (mine) {
         power.hidden = false;
         power.setAttribute('aria-label', `${mine.word}: ${mine.can}`);
@@ -114,17 +117,23 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         const across = game.clientWidth;
         if (!width || (layout?.width === width && layout.height === height && layout.across === across)) return;
         const top = boxOf(stage).top - boxOf(root).top;
-        askHigh = liesSideways(root) ? ASK_LOW : ASK_HIGH;
-        layout = layoutOf(width, height, top + askHigh, across);
+        layout = layoutOf(width, height, top, across);
         if (painter) hangValley();
-        root.style.setProperty('--ask-top', `${top}px`);
-        layout.boxes.forEach((box, i) => {
-            for (const side of ['left', 'top', 'width', 'height']) gates[i].style[side] = `${box[side]}px`;
-            Object.assign(round.places[i], { x: (box.left + box.width / 2) / width, y: valleyY(layout, box.top + box.height / 2) }); // the sparks fly to where it hangs
-        });
-        for (const side of ['left', 'top', 'width', 'height']) power.style[side] = `${layout.power[side]}px`;
+        Object.assign(round.row, rowOf(layout)); // the sparks fly to where the gates stand
+        root.style.setProperty('--ask-top', `${top}px`); // the veil of a power begins under the game's head
+        for (const side of SIDES) {
+            ask.style[side] = `${layout.beam[side]}px`;
+            power.style[side] = `${layout.power[side]}px`;
+        }
         root.style.setProperty('--low-y', `${layout.lowY}px`);
+        const standing = (round.gates ?? round.shown)?.texts;
+        if (standing) placeGates(standing.length);
         if (round.gates) round.gates.texts.forEach((text, i) => writeSign(gates[i], text));
+    }
+    /** Puts `many` gates side by side in the row. */
+    function placeGates(many) {
+        layout.boxes = sluiceBoxes(layout, many);
+        layout.boxes.forEach((box, i) => { for (const side of SIDES) gates[i].style[side] = `${box[side]}px`; });
     }
 
     /** Whether the child is reading: a task, or the right answer after a wrong gate. */
@@ -154,25 +163,28 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     const TELL = {
         gates() {
             const { question, texts } = round.gates;
-            ask.textContent = question.replace('  ', '\n'); // what is asked, and the line with the gap
-            ask.classList.toggle('long', question.length > LONG_QUESTION);
-            ask.classList.remove('tight');
             ask.hidden = false;
-            ask.classList.toggle('tight', ask.offsetHeight > askHigh);
+            ask.className = question.length > LONG_QUESTION ? 'ember-ask long' : 'ember-ask';
+            showFitted(ask, question.replace('  ', ' ')); // what is asked, and the line with the gap
+            placeGates(texts.length);
+            shownFull.fill(-1);
             gates.forEach((gate, i) => {
                 gate.className = 'ember-gate';
                 gate.style.setProperty('--full', 0);
-                gate.hidden = false;
-                writeSign(gate, texts[i]);
+                gate.hidden = i >= texts.length;
+                if (!gate.hidden) writeSign(gate, texts[i]);
             });
             say(pick(random, EMBER_TEXT.ask));
-            teach.point(ask, EMBER_TEXT.feed, null);
+            // the hand leads the river from the sun up to the row and along it: into which gate is the child's own choice
+            const { row, sunY, sunX, width, height } = layout, y = (row.top + row.height / 2) / height;
+            teach.point(null, undefined, goOver(root, [[sunX / width, sunY / height], [(row.left + row.width * 0.2) / width, y], [(row.left + row.width * 0.8) / width, y]]));
         },
         right({ picked, streak, gift: found }) {
             closeGates();
+            ask.classList.add('gone'); // the beam leaves with the gate that opened
             gates[picked].classList.add('right');
             burst(scene, ...gatePlace(picked), 26, 190);
-            call(gift, found.label, ...gatePlace(picked));
+            call(gift, found.label, gatePlace(picked)[0], layout.beam.top - GIFT_OVER);
             dragon.cheer();
             gifts[found.id] = (gifts[found.id] ?? 0) + 1; // what the river does now is said the first two times
             say(gifts[found.id] <= 2 ? EMBER_TEXT.gift[found.id] : streak > 1 && streak % 2 === 0 ? EMBER_TEXT.streak(streak) : pick(random, EMBER_TEXT.right));
@@ -236,6 +248,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         },
         end({ won }) {
             closeGates();
+            ask.hidden = true;
             gates.forEach((gate) => { gate.hidden = true; });
             power.hidden = true;
             ending = won ? DANCE : SIGH;
@@ -247,8 +260,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
             emit('star:born');
         },
     };
+    /** The gates shut; the beam stays with its task as long as a gate shows the answer. */
     function closeGates() {
-        ask.hidden = true;
         gates.forEach((gate) => { gate.className = 'ember-gate shut'; });
         if (round.asked <= ASKED) way.set(round.asked - 1, round.streak ? 'lit' : 'low');
     }
@@ -294,7 +307,12 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
                 fed = round.feeding;
                 gates.forEach((gate, i) => gate.classList.toggle('fed', i === fed));
             }
-            if (fed >= 0) gates[fed].style.setProperty('--full', Math.min(1, round.gates.charge[fed] / round.gates.takes).toFixed(3));
+            for (let i = 0; i < round.gates.texts.length; i++) { // the one the river fills, and those that run empty again
+                const full = Math.round(Math.min(1, round.gates.charge[i] / round.gates.takes) * 50) / 50;
+                if (full === shownFull[i]) continue;
+                shownFull[i] = full;
+                gates[i].style.setProperty('--full', full);
+            }
         } else fed = -1;
         if (mine) showPower();
         strew(scene, round, layout, dt);
@@ -303,22 +321,22 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         if (round.done) {
             ending -= dt;
             if (ending <= 0) {
-                memory.played = true;
                 return finish(round.won, EMBER_TEXT[round.ending](friend.name)), requestAnimationFrame(frame);
             }
         }
         requestAnimationFrame(frame);
     }
 
-    attachInput(root, round, () => layout, () => {}, tapPower);
-    gates.forEach((gate, i) => gate.addEventListener('click', () => feed(round, i))); // a screen reader presses the button itself
+    attachInput(root, round, () => layout, tapPower);
+    // a screen reader presses the button itself: the river goes into that gate
+    gates.forEach((gate, i) => gate.addEventListener('click', (event) => { if (!event.detail && round.gates) steer(round, sluiceX(round, i), true); }));
     power.addEventListener('click', tapPower); // the same; after a finger's tap there is nothing left to set off
     const sizes = new ResizeObserver(resize);
     sizes.observe(root);
     sizes.observe(game); // the valley keeps its width while a wide window changes
     resize();
     canvas.focus({ preventScroll: true });
-    say(memory.played ? EMBER_TEXT.goal : EMBER_TEXT.start);
+    say(EMBER_TEXT.goal);
     if (teach.active) {
         teach.point(null, undefined, goOver(root, [[0.5, 0.7], [0.2, 0.7], [0.8, 0.7]]));
     }
