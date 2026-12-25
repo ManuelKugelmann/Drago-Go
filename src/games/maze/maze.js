@@ -87,7 +87,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         const { from, signs: chain, chambers } = round[current], places = signsAt(chain.length), way = trail(chain.length);
         const cave = CAVES[current % CAVES.length];
         root.style.setProperty('--glow', cave.glow);
-        $('.maze-things').innerHTML = cave.things.map(({ art, at: [x, y], size, flip }) => `<i style="${at([x, y])};--wide:${size};background-image:${artUrl(art).replaceAll('"', "'")}${flip ? ';scale:-1 1' : ''}"></i>`).join('');
+        $('.maze-things').innerHTML = cave.things.map(({ art, at: [x, y], size, flip, lit }) => `${lit ? `<i class="maze-light" style="${at([x, y])};--wide:${size}"></i>` : ''}<i style="${at([x, y])};--wide:${size};background-image:${artUrl(art).replaceAll('"', "'")}${flip ? ';scale:-1 1' : ''}"></i>`).join('');
         $('.maze-trail').innerHTML = [way.line, ...way.forks].map((line) => `<path class="under" d="${line}"/><path d="${line}"/>`).join('');
         signs.innerHTML = chain.map((sign, index) => `<li style="${at(places[index])};--size:${(0.6 + 0.4 * sizeAt(places[index][1])).toFixed(2)}"><b>${signText(sign).replace(/^[^h]/, '<em>$&</em>')}</b><span></span></li>`).join('');
         doors.replaceChildren(...chambers.map((value, index) => {

@@ -37,15 +37,15 @@ export const MAZE_BY_GRADE = [
     },
 ];
 
-// What each cave looks like: the light in it, and the painted things that stand in it (public/art/, at: where they stand on the
+// What each cave looks like: the light in it (it comes from the things that are `lit`), and the painted things that stand in it (public/art/, at: where they stand on the
 // sheet of src/games/maze/layout.js, beside the trail; what is left of 0 or right of 360 shows on wide windows only).
 const SIDES = [{ art: 'adventure/cave-stalagmite', at: [-70, 300], size: 130 }, { art: 'adventure/cave-stalagmite', at: [440, 330], size: 140, flip: true }];
 export const CAVES = [
-    { glow: '#86b6ff', things: [{ art: 'adventure/cave-crystal-blue', at: [318, 474], size: 78 }, { art: 'adventure/cave-stalagmite', at: [121, 190], size: 34 }, ...SIDES] },
-    { glow: '#b58cff', things: [{ art: 'adventure/cave-crystal-violet', at: [30, 268], size: 58 }, { art: 'adventure/cave-crystal-violet', at: [326, 474], size: 70 }, ...SIDES] },
-    { glow: '#6fe0c8', things: [{ art: 'adventure/cave-bush', at: [322, 474], size: 84 }, { art: 'adventure/cave-bush', at: [28, 252], size: 46 }, ...SIDES] },
-    { glow: '#ffd08a', things: [{ art: 'things/lantern', at: [330, 306], size: 52 }, { art: 'adventure/boulder', at: [322, 472], size: 66 }, ...SIDES] },
-    { glow: '#ff9fc4', things: [{ art: 'adventure/secret-crystal', at: [320, 472], size: 70 }, { art: 'adventure/cave-stalagmite', at: [239, 190], size: 34 }, ...SIDES] },
+    { glow: '#93b7dc', things: [{ art: 'adventure/cave-crystal-blue', at: [318, 474], size: 78, lit: true }, { art: 'adventure/cave-stalagmite', at: [121, 190], size: 34 }, ...SIDES] },
+    { glow: '#ab98cf', things: [{ art: 'adventure/cave-crystal-violet', at: [30, 268], size: 58, lit: true }, { art: 'adventure/cave-crystal-violet', at: [326, 474], size: 70, lit: true }, ...SIDES] },
+    { glow: '#8cc3b1', things: [{ art: 'adventure/cave-bush', at: [322, 474], size: 84, lit: true }, { art: 'adventure/cave-bush', at: [28, 252], size: 46, lit: true }, ...SIDES] },
+    { glow: '#f0c283', things: [{ art: 'things/lantern', at: [330, 306], size: 52, lit: true }, { art: 'adventure/boulder', at: [322, 472], size: 66 }, ...SIDES] },
+    { glow: '#dcb8b4', things: [{ art: 'adventure/secret-crystal', at: [320, 472], size: 70, lit: true }, { art: 'adventure/cave-stalagmite', at: [239, 190], size: 34 }, ...SIDES] },
 ];
 
 export const MAZE_TEXT = {

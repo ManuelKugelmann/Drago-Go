@@ -31,7 +31,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | Screen | What falls out of line | Who | State |
 | --- | --- | --- | --- |
 | buttons, keys, parchment, lamps | - | map session | done |
-| goals, camp, hint and messages on the map | - | map session | done |
+| goals, camp, hint and messages on the map | the hungry dragon's bubble and the star lantern at the cave were drawn stickers, an emoji hung over the own dragon out exploring, the goal lanterns had thick lines; now painted things, and no mark over a dragon | map session, artist | done |
 | start screen | title and the line under it stay: they belong to the picture like the title on a book | map session | done |
 | "Über das Spiel", questions before the map, names and classes | look through all pages with the new pieces | map session | done |
 | home, caverns, wishes, task at home | the task at home has the hanging sign and the signpost like a meeting; signs smaller where writing is set large; name on the hanging sign, stars and signpost at the upper right as in the garden, in a cavern its own name | map session | done |
@@ -53,14 +53,14 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | Drachensteine (gems) | goal and count on a sheet, dots become lamps | map session | done |
 | Drachen-Paare (pairs) | rule and count on a sheet | coder | done |
 | Zahlenweg (path) | goal and count on a sheet; dots and paws become lamps; "Von vorn" with `act` | coder | done |
-| Rechenhöhle (maze) | the crystals that counted are lamps; stone floor without violet; the numbers over the gates stay light tiles, because they are the answers | map session | done |
+| Rechenhöhle (maze) | the crystals that counted are lamps; stone floor without violet; the numbers over the gates stay light tiles, because they are the answers; what shines in a cave throws its light, so each of the five has its own | map session | done |
 | Drachenküche (kitchen) | ticks on the slate become lamps | map session | done |
 | Zahlennester (nests) | rule and reason on a sheet; both buttons with `act` | map session | done |
 | Buchstaben-Brücke (bridge) | the word being built on a sheet instead of loose letters; a rope bridge that gets its planks | coder | done |
 | Satz-Baumeister (sentence) | dots become lamps | coder | done |
 | Brückenbauer (builder) | rings become lamps; "200" and "?" on small planks | coder | done |
-| Reihen-Rutsch (ride) | row on a sheet; count and way become lamps; "Los!" with `act`; the rings round the numbers in honey and river blue instead of neon | coder | done |
-| Drachenflug (race) | bar becomes lamps; "Platz" on a plank; the three answers one kind of thing | coder | done |
+| Reihen-Rutsch (ride) | row on a sheet; count and way become lamps; "Los!" with `act`; the rings round the numbers in honey and river blue instead of neon; the rims of the grass calm; seen in all seven lands | coder | done |
+| Drachenflug (race) | bar becomes lamps; "Platz" on a plank; the three answers one kind of thing; the river leans to teal like all water; seen in all seven lands | coder | done |
 | Funkenfluss (ember) | lamps from the kit; round power button like the other things | coder | done |
 | Schatzkarte (treasure) | dots are lamps; "Hier graben!" with `act` | map session | done |
 | Schneeball-Doppel (double) | the row of numbers and the arrows; the balls are snow in six lights instead of six sweets | coder, map session | done |

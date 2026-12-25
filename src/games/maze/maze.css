@@ -1,7 +1,7 @@
 /* "Rechenhöhle": the cave fills the whole screen, the head lies on the rock above the openings. */
 .game:has(.maze) { --ground: #1d2136; }
 
-.maze { position: absolute; inset: 0; overflow: hidden; --glow: #7fb0ff; user-select: none; -webkit-user-select: none; }
+.maze { position: absolute; inset: 0; overflow: hidden; --glow: #93b7dc; user-select: none; -webkit-user-select: none; }
 .maze-scene { position: absolute; inset: 0; }
 .maze-rock {
     position: absolute;
@@ -35,6 +35,10 @@
     translate: calc(var(--at-x) * var(--x)) calc(var(--at-y) * var(--y));
 }
 .maze-things i { width: calc(var(--wide) * var(--u)); aspect-ratio: 1; margin: calc(var(--wide) * -0.94 * var(--u)) 0 0 calc(var(--wide) * -0.5 * var(--u)); background: center bottom / contain no-repeat; }
+
+/* what shines throws its light on the ground around it, and a little of it reaches the rock */
+.maze-things .maze-light { width: calc(var(--wide) * 4 * var(--u)); aspect-ratio: 2; margin: calc(var(--wide) * -1.15 * var(--u)) 0 0 calc(var(--wide) * -2 * var(--u)); background: radial-gradient(closest-side, var(--glow), transparent); opacity: 0.5; }
+.maze-rock::after { content: ''; position: absolute; inset: 0; background: radial-gradient(70% 34% at 84% 38%, var(--glow), transparent), radial-gradient(60% 30% at 10% 36%, var(--glow), transparent); opacity: 0.2; }
 
 .maze-doors { position: absolute; left: 5%; right: 5%; /* the ring of the first game stays on the screen */ top: calc(30 * var(--y)); height: calc(172 * var(--y)); border-radius: 24px; }
 .maze-doors .maze-door { top: calc(-30 * var(--y)); }
