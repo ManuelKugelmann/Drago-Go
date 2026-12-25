@@ -122,7 +122,7 @@ export async function createHollowScene(canvas) {
         draw({ camera, aside = [0, 0], seconds = 0, still = false }) {
             if (!stage || !world) return;
             onScreen.fit();
-            const { eye, window } = eyeOn(numbers, camera, aside, canvas.clientWidth, canvas.clientHeight);
+            const { eye, window } = eyeOn(numbers, camera, aside, ...onScreen.size());
             stand(seconds, still);
             ambient(still ? null : seconds);
             stage.look(windowCamera({ eye, window, near: 200, far: 5000 }));

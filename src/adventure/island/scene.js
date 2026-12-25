@@ -65,7 +65,7 @@ export async function createIslandScene(canvas, time) {
                 if (fresh) stage.repaint('dragon');
             }
             ambient(seconds);
-            const { eye, window } = eyeOn(numbers, camera, aside, canvas.clientWidth, canvas.clientHeight);
+            const { eye, window } = eyeOn(numbers, camera, aside, ...onScreen.size());
             stage.look(windowCamera({ eye, window, near: 200, far: 5000 }));
             stage.draw();
         },

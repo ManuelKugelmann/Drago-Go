@@ -185,8 +185,8 @@ export async function createWorldStage(canvas, world, arrival) {
     const { front } = world.flight, homes = homesIn(world, deep?.depth), before = { at: front, tall: TALL, nest: null };
     const spotAt = (at) => dragonOn(live?.home ?? before, front, at, live?.bow);
     const seen = (eye, { at: [x, up, z], tall }) => {
-        const foot = project(eye, [x, up, z]), head = project(eye, [x, up + tall, z]), y = (value) => ((1 - value) / 2) * canvas.clientHeight;
-        return { x: ((foot.x + 1) / 2) * canvas.clientWidth, y: y(foot.y), height: y(foot.y) - y(head.y) };
+        const foot = project(eye, [x, up, z]), head = project(eye, [x, up + tall, z]), [wide, high] = onScreen.size(), y = (value) => ((1 - value) / 2) * high;
+        return { x: ((foot.x + 1) / 2) * wide, y: y(foot.y), height: y(foot.y) - y(head.y) };
     };
     if (deep) deep.rims(stage, homes.flatMap((home) => home.nest ?? []));
     const ambient = deep && hangInDepth(stage, ground.art, { pointAt: (x, y, away) => pointIn(ground, x, y, away), depth: deep.depth, across: PAINTED * reach(ground) });

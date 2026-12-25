@@ -17,16 +17,21 @@ export function stepDown() {
     return true;
 }
 
-/** -> { fit(), leave() }; fit gives the canvas as many pixels as the screen has, fewer where the device cannot keep up. */
+/** -> { fit(), size(), leave() }; fit gives the canvas as many pixels as the screen has, fewer where the device cannot keep up; size: [width, height] on the screen, CSS px. */
 export function fitted(canvas) {
     let width = 0, height = 0;
     const measure = () => { width = canvas.clientWidth; height = canvas.clientHeight; };
     const watcher = new ResizeObserver(measure);
     watcher.observe(canvas);
+    const size = () => {
+        if (!width) measure(); // just shown: the watcher has not reported yet
+        return [width, height];
+    };
     return {
+        size,
         fit() {
             const ratio = sceneRatio();
-            if (!width) measure(); // just shown: the watcher has not reported yet
+            size();
             const wide = Math.round(width * ratio), tall = Math.round(height * ratio);
             if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
         },

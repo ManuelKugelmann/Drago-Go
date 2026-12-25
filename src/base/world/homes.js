@@ -11,6 +11,7 @@ import { fitWords } from './bubbles.js';
 const SHARP = 280; // px: a still dragon is painted no larger
 const FIGURE = 0.8; // how much of its picture a dragon fills
 const LEAST = 48, EDGE = 18, NEAR = 18; // px: what can be tapped, what stays free under the things, and how near to a dragon a berry still means it
+const SEEN_STEP = 0.5, BLIND_STEP = 6; // px in which a button follows its dragon: with something to be seen on it, and without. Every step has the page styled anew
 
 /** -> { live(list, things), place(), follow(), placeOf(id), bowOf(id), buttonOf(id) } */
 export function createHomes({ node, stage, world, onPick, onThing }) {
@@ -53,11 +54,13 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
         stage.lay(row.children, INSIDE);
     }
 
-    /** What lies over the dragons goes along when somebody leans. */
+    /** What lies over the dragons goes along when somebody leans. Where nothing is seen over a dragon only a finger looks for it, and larger steps do. */
     function follow() {
         for (const one of homes.values()) {
             if (!one.rest) continue;
-            const { x, y } = stage.seen(spots[one.spot], null), off = `calc(-50% + ${Math.round((x - one.rest.x) * 2) / 2}px) calc(-94% + ${Math.round((y - one.rest.y) * 2) / 2}px)`; // from the middle of its feet, as in world.css
+            const { x, y } = stage.seen(spots[one.spot], null), step = one.now.needs.length || one.now.asleep || document.activeElement === one.button ? SEEN_STEP : BLIND_STEP;
+            const by = [x - one.rest.x, y - one.rest.y].map((px) => Math.round(px / step) * step);
+            const off = `calc(-50% + ${by[0]}px) calc(-94% + ${by[1]}px)`; // from the middle of its feet, as in world.css
             if (off !== one.off) one.button.style.translate = one.off = off;
         }
     }
