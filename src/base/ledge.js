@@ -1,21 +1,19 @@
 // Together with one dragon on the ledge in front of the home. Only where a cavern's world cannot be drawn
-// (world/closeup.js); it offers the same: the live dragon, what it says and what it would like.
+// (world/partner.js); it offers the same: the live dragon, what it says and what it would like.
 import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { element } from './dom.js';
-import { conditionRow } from './condition.js';
-import { growthBar } from './growthBar.js';
+import { createStatus } from './status.js';
 import { wishSvg } from './things.js';
 import { wishLine } from '../data/wishes.js';
 
-/** front: the ledge. -> as openCloseup() (world/closeup.js) */
-export function meetOnLedge({ front, friend, kind, look, onWish }) {
+/** screen: the home, front: its ledge, head(): so far down its signs hang, px. -> as createPartner() (world/partner.js) */
+export function meetOnLedge({ screen, front, head, friend, kind, look, onWish }) {
     const stand = element('div', 'base-stand'), bubble = element('div', 'base-bubble'), says = element('p', 'base-says'), shelf = element('div', 'base-shelf');
     says.setAttribute('role', 'status');
-    const name = element('h3', '', friend.name), growth = growthBar((text) => { says.textContent = text; speak(live, text); }), condition = conditionRow();
-    name.append(' ', element('small', '', kind));
-    bubble.append(name, condition.about, growth.node, condition.node, says);
+    bubble.append(says);
+    const status = createStatus({ host: screen, top: head, kind, tell: (text) => { says.textContent = text; speak(live, text); } });
     const top = element('div', 'base-top');
     top.append(stand, bubble);
     front.replaceChildren(top, shelf);
@@ -38,7 +36,7 @@ export function meetOnLedge({ front, friend, kind, look, onWish }) {
         show({ resident, line, look: next, wishes }) {
             options = next;
             live?.set(next);
-            growth.show(resident, condition.show(resident, Date.now()));
+            status.show(resident);
             says.textContent = line;
             if (line !== spoken) speak(live, spoken = line);
             shelf.replaceChildren(...wishes.map((wish) => {
@@ -52,7 +50,7 @@ export function meetOnLedge({ front, friend, kind, look, onWish }) {
         },
         action(what) { live?.action(what); },
         pause(on) { if (on) drop(); else mount(); },
-        async leave() { drop(); },
-        drop,
+        async leave() { this.drop(); },
+        drop() { drop(); status.drop(); },
     };
 }

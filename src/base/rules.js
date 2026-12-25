@@ -1,7 +1,9 @@
-// Discovering the dragons' home. Pure. The stored home is { done: { [discoveryId]: lookId | true }, dug: { [discoveryId]: tasks solved } }.
+// Discovering the dragons' home. Pure. The stored home is { done: { [discoveryId]: lookId | true }, dug: { [discoveryId]: { [piece id]: right answers } } }: what lies there is in data/rubble.js.
 // Stars are shared with the garden: `stars` here is always what is left after the garden's steps.
 import { DISCOVERIES } from '../data/base.js';
+import { HEAPS_IN } from '../data/rubble.js';
 import { savedFinished, savedSecrets } from '../adventure/rules.js';
+import { hitsLeft, strike, validHits } from '../clear/heap.js';
 
 /** How a way is kept that the child came upon by itself, from its other end: nobody dug it, so it cost nothing. */
 const FOUND = 'found';
@@ -13,8 +15,8 @@ export function validBase(value) {
     for (const one of DISCOVERIES) {
         const look = value?.done?.[one.id];
         if (look === true || look === FOUND ? one.looks.length === 0 : one.looks.some((known) => known.id === look)) done[one.id] = look;
-        const count = value?.dug?.[one.id];
-        if (!done[one.id] && Number.isInteger(count) && count > 0) dug[one.id] = Math.min(count, one.tasks);
+        const hits = validHits(HEAPS_IN[one.id], value?.dug?.[one.id]);
+        if (!done[one.id] && Object.keys(hits).length) dug[one.id] = hits;
     }
     return { done, dug };
 }
@@ -28,13 +30,14 @@ export const baseBalance = (stars, base) => Math.max(0, stars - spentOnBase(base
 /** Whether work on a discovery can go on now: not done, and everything before it is. */
 export const isOpen = (base, id) => Boolean(discoveryOf(id)) && !base.done[id] && discoveryOf(id).after.every((before) => base.done[before]);
 
-/** Tasks still to solve before the discovery is ready. */
-export const tasksLeft = (base, id) => Math.max(0, (discoveryOf(id)?.tasks ?? 0) - (base.done[id] ? Infinity : base.dug[id] ?? 0));
+/** Right answers it still takes before all that lies there is cleared away. */
+export const tasksLeft = (base, id) => (base.done[id] ? 0 : hitsLeft(HEAPS_IN[id] ?? [], base.dug[id]));
 
-/** The home after one more solved task for a discovery; the same home if it is not open. */
-export function dig(base, id) {
+/** The home after one more right answer at a piece of a discovery (piece: its id; none: the first that still lies there); the same home if it is not open. */
+export function dig(base, id, piece = null) {
     if (!isOpen(base, id) || tasksLeft(base, id) === 0) return base;
-    return { done: base.done, dug: { ...base.dug, [id]: (base.dug[id] ?? 0) + 1 } };
+    const before = base.dug[id] ?? {}, at = piece ?? HEAPS_IN[id].find((one) => hitsLeft([one], before)).id, { hits } = strike(HEAPS_IN[id], before, at);
+    return hits === before ? base : { done: base.done, dug: { ...base.dug, [id]: hits } };
 }
 
 /** Whether the discovery can be finished now: open, all tasks solved, enough stars, a look that exists (true for none). */

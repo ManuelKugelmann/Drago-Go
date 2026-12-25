@@ -45,12 +45,12 @@ const LIGHTS = [
 // What the child discovers, with a dragon's help. The home starts with the kitchen and the nests.
 // kind 'room': a cavern is cleared and lit, the child chooses its light. kind 'passage': a way is dug that
 // leads somewhere else (target: 'adventure'); the way to the garden is open from the first day. room: the cavern of ROOMS it opens.
-// cost: stars, paid when the work is done. tasks: how many tasks the child solves while the dragon digs.
+// cost: stars, paid for its light when all is cleared away. What lies there is in data/rubble.js.
 // after: discoveries that must be done first. line: what the dragon says at the end.
 export const DISCOVERIES = [
-    { id: 'play', kind: 'room', room: 'play', name: 'Spielwiese freiräumen', cost: 2, tasks: 2, after: [], looks: LIGHTS, line: 'So viel Platz zum Toben! Schau, die Spielkiste!' },
-    { id: 'nook', kind: 'room', room: 'nook', name: 'Bücherei hell machen', cost: 3, tasks: 2, after: ['play'], looks: LIGHTS, line: 'Jetzt ist es hell. Hier lerne ich gern mit dir!' },
-    { id: 'sea', kind: 'passage', room: 'sea', target: 'adventure', name: 'Tunnel in die Tiefe graben', cost: 12, tasks: 4, after: ['nook'], looks: [], line: 'Hörst du das Rauschen? Dahinter liegt ein Meer mit einer Insel. Komm, wir gehen auf ein Abenteuer!' },
+    { id: 'play', kind: 'room', room: 'play', name: 'Spielwiese freiräumen', cost: 2, after: [], looks: LIGHTS, line: 'So viel Platz zum Toben! Schau, die Spielkiste!' },
+    { id: 'nook', kind: 'room', room: 'nook', name: 'Bücherei hell machen', cost: 3, after: ['play'], looks: LIGHTS, line: 'Jetzt ist es hell. Hier lerne ich gern mit dir!' },
+    { id: 'sea', kind: 'passage', room: 'sea', target: 'adventure', name: 'Tunnel in die Tiefe graben', cost: 12, after: ['nook'], looks: [], line: 'Hörst du das Rauschen? Dahinter liegt ein Meer mit einer Insel. Komm, wir gehen auf ein Abenteuer!' },
 ];
 
 /** What the home says about a place in the rock where nobody has dug yet. room: of ROOMS; kind: 'Feuerdrachen'. */

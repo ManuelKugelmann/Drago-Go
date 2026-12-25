@@ -11,7 +11,7 @@ const CAUGHT = 0.6; // the first the child sees through the opening, as a share 
 
 /** The flight for a window of this shape (width / height). */
 export function flightIn(world, aspect) {
-    const { picture, flight } = world, places = placesIn(world), half = extentsOf(1, 'sit').long / 2 / PAINTED;
+    const { picture, flight } = world, places = placesIn({ picture, homes: [...world.homes, ...(world.seen ?? [])] }), half = extentsOf(1, 'sit').long / 2 / PAINTED;
     const wide = Math.max(...places.map(({ x, tall }) => Math.abs(x - 0.5) + tall * half)) + SIDE;
     const top = Math.min(...places.map(({ y, tall }) => y - tall)) - OVER, low = Math.max(...places.map(({ y }) => y));
     const share = Math.min(MOST, Math.max(LEAST, (wide * 2 * PAINTED) / aspect, (low - top) / (1 - UNDER)));

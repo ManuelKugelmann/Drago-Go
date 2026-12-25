@@ -1,6 +1,5 @@
 // How the dragon is doing, as pictures: berries for how full it is, slates for what it has learned lately, under its
 // age and nature in words.
-import './condition.css';
 import { MARKS, conditionOf } from '../care/condition.js';
 import { marksText } from '../data/condition.js';
 import { natureOf } from '../dragons/canvas.js';

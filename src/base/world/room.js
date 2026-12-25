@@ -28,6 +28,28 @@ export function homesIn(world, depth = null) {
     });
 }
 
+/**
+ * Where a piece of rubble lies in a cavern (data/rubble.js). shape: width by height of its picture. -> { at: the middle of its foot, high, width: units }
+ * It lies before all that is painted there.
+ */
+export function pieceIn({ picture }, { x, tall, small = 1 }, high, shape, depth = null) {
+    const flat = TALL / (tall * reach(picture)), y = picture.horizon + (picture.eye[1] / TALL) * tall, up = (high * small * tall) / TALL;
+    const away = depth ? groundAway(depth, { x, y, half: (up * shape) / 2 / PAINTED, up }, flat / BEFORE) * BEFORE : flat;
+    const units = (tall * reach(picture) * away * high * small) / TALL;
+    return { at: pointIn(picture, x, y, away), high: units, width: units * shape };
+}
+/** Its room, coarsely: a stone stands there, a trunk lies. */
+export const solidOf = ({ at, high, width }) => (width > 1.8 * high ? lying(at, width, high / 2) : upright(at, Math.min(width, high * 1.2) / 2, high));
+
+const APART = 0.06, ASIDES = [0.16, 0.5, 0.9]; // so far from the piece, and so much nearer to the child than it
+/** Where a dragon so long stands that works at a piece: beside it, where it touches nothing else, rather towards the middle. others: solids. -> { at, side: 1 at its right } */
+export function besideOf({ at: [x, y, z], width }, long, tall, others) {
+    const places = [x > 0 ? -1 : 1, x > 0 ? 1 : -1].flatMap((side) => ASIDES.map((nearer) => ({ side, at: [x + side * (width / 2 + long / 2 + APART), y, z + nearer] })));
+    const room = places.map(({ at }) => gapBetween([lying(at, long, tall * 0.3)], others));
+    const free = room.findIndex((one) => one > 0);
+    return places[free < 0 ? room.indexOf(Math.max(...room)) : free];
+}
+
 // A dragon is longer than it is wide: seen from the front or from behind it passes where it would not fit sideways.
 const TURNS = { right: 0, front: Math.PI / 2, left: Math.PI, backLeft: -(3 * Math.PI) / 4, back: -Math.PI / 2, backRight: -Math.PI / 4 };
 

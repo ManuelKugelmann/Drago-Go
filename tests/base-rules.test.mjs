@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DISCOVERIES, ROOMS, ROOM_FOR_MOOD } from '../src/data/base.js';
+import { HEAPS_IN } from '../src/data/rubble.js';
+import { allHits } from '../src/clear/heap.js';
 import { STEPS } from '../src/data/garden.js';
 import { STARS_FOR } from '../src/garden/stars.js';
 import { farthest, keepsakes } from '../src/base/rules.js';
@@ -8,7 +10,7 @@ import { ISLANDS } from '../src/data/islands.js';
 import { SAVE_VERSION } from '../src/adventure/rules.js';
 import { baseBalance, canDiscover, closedRooms, dig, discover, found, isOpen, roomLights, spentOnBase, tasksLeft, validBase } from '../src/base/rules.js';
 
-const EMPTY = validBase(null);
+const EMPTY = validBase(null), tasksOf = (id) => allHits(HEAPS_IN[id]);
 const digAll = (base, id) => { let next = base; for (let i = 0; i < 20; i++) next = dig(next, id); return next; };
 
 test('the plan is sound: known rooms, reachable in order, kinds and targets fit', () => {
@@ -16,7 +18,7 @@ test('the plan is sound: known rooms, reachable in order, kinds and targets fit'
     assert.equal(ids.size, DISCOVERIES.length);
     for (const one of DISCOVERIES) {
         assert.ok(ROOMS.some((room) => room.id === one.room), `${one.id}: no room ${one.room}`);
-        assert.ok(one.cost > 0 && one.tasks > 0 && one.name && one.line);
+        assert.ok(one.cost > 0 && tasksOf(one.id) > 0 && one.name && one.line);
         for (const before of one.after) assert.ok(ids.has(before) && before !== one.id);
         if (one.kind === 'passage') assert.ok(one.target === 'adventure' && one.looks.length === 0, one.id);
         else { assert.equal(one.kind, 'room'); assert.ok(one.looks.length >= 2, one.id); }
@@ -40,18 +42,21 @@ test('a new child sees the home change on the first day', () => {
     const afterFirstDragon = STARS_FOR.dragon - STEPS[0].cost; // one new friend, and the nest in the garden built
     const first = DISCOVERIES.find((one) => one.after.length === 0);
     assert.ok(first.cost <= afterFirstDragon, 'the first discovery is too dear');
-    assert.ok(first.tasks <= 3);
+    assert.ok(tasksOf(first.id) <= 6, 'too much lies in the way'); // short questions, and every one of them changes something
 });
 
 test('digging counts solved tasks, only where work can go on, and never past the end', () => {
     assert.ok(isOpen(EMPTY, 'play') && !isOpen(EMPTY, 'nook') && !isOpen(EMPTY, 'nowhere'));
     assert.equal(dig(EMPTY, 'nook'), EMPTY);
     const once = dig(EMPTY, 'play');
-    assert.equal(tasksLeft(once, 'play'), DISCOVERIES[0].tasks - 1);
-    assert.equal(tasksLeft(EMPTY, 'play'), DISCOVERIES[0].tasks);
+    assert.equal(tasksLeft(once, 'play'), tasksOf('play') - 1);
+    assert.equal(tasksLeft(EMPTY, 'play'), tasksOf('play'));
+    const last = HEAPS_IN.play.at(-1), chosen = dig(EMPTY, 'play', last.id);
+    assert.deepEqual(chosen.dug, { play: { [last.id]: 1 } }, 'the child chooses the piece');
+    assert.equal(dig(chosen, 'play', last.id), chosen, 'what is gone is gone');
     const ready = digAll(EMPTY, 'play');
     assert.equal(tasksLeft(ready, 'play'), 0);
-    assert.equal(ready.dug.play, DISCOVERIES[0].tasks);
+    assert.deepEqual(validBase(ready), ready);
 });
 
 test('a discovery needs its tasks, its stars and a light that exists; stars are paid only then', () => {
@@ -84,7 +89,7 @@ test('who comes up through a cave has found the way to the adventure: it is open
     assert.equal(found(way, 'sea'), way);
     const dug = { done: { play: 'warm', nook: 'warm', sea: true }, dug: {} };
     assert.equal(found(dug, 'sea'), dug, 'what was dug stays dug');
-    assert.deepEqual(found({ done: {}, dug: { play: 1, sea: 2 } }, 'sea'), { done: { sea: 'found' }, dug: { play: 1 } });
+    assert.deepEqual(found(validBase({ dug: { play: 1, sea: 2 } }), 'sea'), { done: { sea: 'found' }, dug: { play: { a: 1 } } });
     for (const none of ['play', 'nowhere']) assert.equal(found(EMPTY, none), EMPTY);
     assert.deepEqual(validBase({ done: { play: 'found' } }).done, {}, 'only ways are found');
 });
@@ -93,7 +98,7 @@ test('broken storage gives an untouched home; half-done work is kept', () => {
     for (const broken of [null, 7, 'x', [], { done: 'x' }, { done: { play: 'purple', sea: 'warm', gate: true, nowhere: true }, dug: { play: -2, nook: 'a' } }]) {
         assert.deepEqual(validBase(broken), { done: {}, dug: {} });
     }
-    assert.deepEqual(validBase({ done: { play: 'rose', sea: true }, dug: { play: 1, nook: 99 } }), { done: { play: 'rose', sea: true }, dug: { nook: DISCOVERIES[1].tasks } });
+    assert.deepEqual(validBase({ done: { play: 'rose', sea: true }, dug: { play: 1, nook: 99 } }), { done: { play: 'rose', sea: true }, dug: { nook: Object.fromEntries(HEAPS_IN.nook.map(({ id, kind }) => [id, allHits([{ id, kind }])])) } }, 'a number of older games goes to the first pieces');
 });
 
 test('the shelf shows the crystals any dragon found, one place per adventure', () => {

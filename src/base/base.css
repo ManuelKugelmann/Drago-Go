@@ -168,8 +168,6 @@
     background: inherit;
     rotate: 45deg;
 }
-.base-bubble h3 { margin: 0; font-size: 16px; line-height: 1.2; }
-.base-bubble h3 small { font-size: 14px; font-weight: 600; opacity: 0.7; }
 .base-says { margin: 2px 0 0; font-size: 14px; line-height: 1.25; font-weight: 600; }
 
 .base-shelf {
@@ -195,29 +193,6 @@
 .base-shelf .base-thing svg { width: auto; height: 44px; flex: 0 1 auto; min-height: 0; } /* gives way to long words */
 .base-shelf .base-slate svg { height: 44px; width: auto; display: block; }
 .base-tag { font-size: 14px; line-height: 1.15; padding: 1px 4px; max-width: 94px; white-space: normal; text-align: center; overflow-wrap: anywhere; }
-/* from this level along the bar to the next: how far the dragon has grown. The tap area is taller than it looks. */
-.base .base-growth {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    margin: 3px 0 1px;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-}
-.base-growth::after { content: ''; position: absolute; inset: -16px 0; }
-.base-bar {
-    flex: 1;
-    height: 12px;
-    border: var(--line) solid var(--edge);
-    border-radius: 7px;
-    background: #eadfc6;
-    overflow: hidden;
-}
-.base-bar span { display: block; height: 100%; background: linear-gradient(#a8e08e, #6cbd5f); transition: width 0.8s ease-out; }
-
 /* a fed dragon: hearts rise; a full one shakes its head */
 .base-stand { position: relative; }
 

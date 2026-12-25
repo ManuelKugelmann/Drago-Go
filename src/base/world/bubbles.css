@@ -22,9 +22,7 @@
     background: #fffaf0;
     rotate: 45deg;
 }
-.world-bubble h3 { margin: 0; font-size: 18px; line-height: 1.2; }
-.world-bubble h3 small { font-size: 14px; font-weight: 600; opacity: 0.75; }
-.world-says { margin: 4px 0 0; font-size: 17px; font-weight: 600; line-height: 1.25; }
+.world-says { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.25; }
 
 .world-wishes { position: absolute; left: 10px; right: 10px; display: flex; justify-content: center; align-items: flex-start; gap: 8px; }
 /* What it would like lies before it: the thing itself, its word written across its foot. What is tapped is the thing.
@@ -89,11 +87,10 @@
     .world-wishes .world-wish { min-height: 88px; background-position: 50% 50px; font-size: 15px; }
     .world-wish svg { height: 60px; }
 }
+@media (max-width: 300px) { .world-bubble { padding: 8px 12px 9px; } .world-says { font-size: 14px; } }
 /* on a large screen everything around the dragon is larger, so its words are too */
 @media (min-width: 900px) and (min-height: 700px) {
     .world-bubble { width: 420px; padding: 12px 20px 14px; }
-    .world-bubble h3 { font-size: 24px; }
-    .world-bubble h3 small { font-size: 18px; }
     .world-says { font-size: 22px; }
     .world-wishes { gap: 14px; }
     .world-wishes .world-wish { flex-basis: 156px; min-height: 156px; background-position: 50% 104px; background-size: 130px 26px; font-size: 21px; }

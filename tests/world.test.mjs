@@ -111,7 +111,7 @@ test('a dragon is longer than wide: turned to its way it passes between the othe
             assert.ok(roomOnWay(home, front, others, bow) > 0, `${id}: ${i} touches somebody, bow ${bow}`);
             assert.ok(gapBetween(restingAt(home), posed(dragonBody(), front)) > 0.3, `${id}: ${i} is too near to the one in front`);
         }
-        assert.equal(bowOf(homes[0], front, []), 0);
+        if (homes.length) assert.equal(bowOf(homes[0], front, []), 0);
     }
 });
 

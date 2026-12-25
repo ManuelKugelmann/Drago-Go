@@ -1,0 +1,90 @@
+// The question at a piece of rubble: the dragon that helps asks it, the answers lie in the same bubble. A piece keeps its question until it is answered; after a wrong
+// answer the right one is shown, and then another question comes, so nothing is won by trying them all.
+import '../encounter/answers.css';
+import '../base/world/bubbles.css';
+import './clear.css';
+import { element } from '../base/dom.js';
+import { howMany } from '../games/how-many.js';
+import { again as shake, arrive, hop, right as cheer } from '../motion.js';
+import { READ_MISSED, pause } from '../pause.js';
+import { asked, closed } from '../storage/learned.js';
+import { drawQuestion } from './question.js';
+
+const RIGHT_SHOWN = 650, EDGE = 8, TAIL = 12, ROUND = 12, KEPT = 24; // ms; px; questions for which the numbers of answers are mixed; keys that are remembered
+const LONG = 16; // letters
+let recent = []; // the last questions at any piece, so none comes twice in a row
+let counts = [];
+
+/**
+ * host: what it lies in. subject: of the dragon that asks; grade: the child's. onAnswer(right): at once, before it is shown.
+ * -> { open(id), isOpen(), place({ x, y, height }: the dragon on the screen, top: so far down hangs something), close(), drop() }; done(id): the right answer was seen
+ */
+export function createAsk({ host, subject, grade, onAnswer, done }) {
+    const node = element('div', 'world-bubble clear-ask'), question = element('p', 'clear-question'), row = element('div', 'encounter-choices'), waiting = new Map(); // piece id -> its question
+    question.setAttribute('role', 'status');
+    node.append(question, row);
+    node.hidden = true;
+    host.append(node);
+    let at = null, locked = false, spot = null;
+
+    const draw = () => {
+        if (!counts.length) counts = howMany(Math.random, ROUND);
+        const next = drawQuestion({ subject: asked(subject), grade, random: Math.random, recent, closed: closed(), many: counts.pop() });
+        recent = [...recent, next.key].slice(-KEPT);
+        return next;
+    };
+    function show(id) {
+        const one = waiting.get(id) ?? waiting.set(id, draw()).get(id);
+        at = id;
+        locked = false;
+        question.textContent = one.text;
+        question.classList.toggle('long', one.text.length > LONG);
+        const long = one.answers.some((text) => text.length > 9);
+        row.replaceChildren(...one.answers.map((text, index) => {
+            const button = element('button', long ? 'long' : '', text);
+            button.type = 'button';
+            button.addEventListener('click', (event) => { event.stopPropagation(); answer(index, button); });
+            return button;
+        }));
+        node.hidden = false;
+        arrive([...row.children]);
+        place();
+    }
+    function answer(index, button) {
+        if (locked) return;
+        locked = true;
+        const id = at, one = waiting.get(id), right = index === one.right, shown = row.children[one.right];
+        waiting.delete(id);
+        shown.classList.add('right');
+        for (const other of row.children) if (other !== shown) other.disabled = true;
+        onAnswer(id, right);
+        if (one.shown) question.textContent = one.shown;
+        if (right) {
+            cheer(shown);
+            setTimeout(() => { if (at === id) { close(); done(id); } }, RIGHT_SHOWN);
+            return;
+        }
+        shake(button);
+        hop(shown);
+        pause(host, READ_MISSED, () => { if (at === id && node.isConnected) show(id); });
+    }
+    /** Over the dragon's head; where there is no room, beside it. */
+    function place(next = spot, top = spot?.top ?? 0) {
+        spot = next && { ...next, top };
+        if (!spot || node.hidden) return;
+        const { x, y, height } = spot, wide = host.clientWidth, high = host.clientHeight, over = y - height - TAIL - node.offsetHeight, beside = over < top + EDGE;
+        node.classList.toggle('beside', beside);
+        let left = Math.max(EDGE, Math.min(wide - node.offsetWidth - EDGE, x - node.offsetWidth / 2)), down = over;
+        if (beside) {
+            const under = high - y - EDGE >= node.offsetHeight + EDGE; // under its feet, or at the other side of a low window
+            if (!under && wide > high) left = x > wide / 2 ? EDGE : wide - node.offsetWidth - EDGE;
+            down = under ? y + EDGE : wide > high ? Math.max(top + EDGE, (high - node.offsetHeight) / 2) : top + EDGE;
+        }
+        node.style.left = `${left}px`;
+        node.style.top = `${down}px`;
+        node.style.setProperty('--tail', `${Math.max(16, Math.min(node.offsetWidth - 30, x - left - 7))}px`);
+    }
+    function close() { node.hidden = true; at = null; }
+
+    return { open: show, at: () => at, place, close, drop() { close(); node.remove(); } };
+}

@@ -15,7 +15,7 @@ import { createStage } from '../../scene3d/stage.js';
 import { CLOSE, INSIDE, cameraOn, dragonOn } from './flight.js';
 import { flightIn } from './framing.js';
 import { hourIn } from './hours.js';
-import { bedOf, homesIn, looksFrom } from './room.js';
+import { bedOf, homesIn, looksFrom, pieceIn } from './room.js';
 import { PAINTED, TALL, pointIn, reach } from './spots.js';
 import { loadDeep } from './deep.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
@@ -107,6 +107,7 @@ function glowOf(colour) {
  *   seen(home, at)      where the dragon that lives there is on the screen, and how high, px; at null: in the last picture
  *   feet(at)            the same for the live dragon; without `at` in the last picture
  *   put(key, sheet), leave()
+ *   pieceIn(piece, high, shape), stand(key, picture, { at, width, height, shade, art }), away(key), halfWide(z), digs(canvas, floor, at, tall)   see there
  */
 export async function createWorldStage(canvas, world, arrival) {
     const ground = world.picture, onScreen = fitted(canvas);
@@ -222,6 +223,23 @@ export async function createWorldStage(canvas, world, arrival) {
             stage.draw();
         },
         homes,
+        /** Where a piece of rubble lies in this cavern (room.js). */
+        pieceIn: (piece, high, shape) => pieceIn(world, piece, high, shape, deep?.depth),
+        /** Something lies or flies there, in the light of the things; shade: it lies on the ground and throws a shadow; art: the name of its picture, if light shall fall on its form. The picture never changes. */
+        stand(key, picture, { at, width, height, shade = false, art = null }) {
+            if (shade) { const under = shadowSheet({ at, width, height, sun: FROM_ABOVE, shade: 0.8 }); stage.sheet(`under-${key}`, { ...under, at: [under.at[0], at[1], under.at[2]] }); } else stage.remove(`under-${key}`);
+            stage.sheet(key, { ...(art ? rootedIn(art, height).sheet : {}), at, width, height, picture, onTop: !deep, light: light.things, shared: true, form: art && deep && fidelity() !== 'light' ? formOfPicture(picture, art) : null, haze: [...AIR, Math.max(0, Math.min(0.4, -at[2] * 0.02))] });
+        },
+        away(key) { stage.remove(key); stage.remove(`under-${key}`); },
+        /** How far to each side one sees at that distance, units. */
+        halfWide(z) { const aspect = canvas.width / canvas.height, { eye, fov } = cameraOn(flights.get(aspect) ?? flights.set(aspect, flightIn(world, aspect)).get(aspect), INSIDE); return Math.tan((fov * Math.PI) / 360) * (eye[2] - z) * aspect; },
+        /** A live dragon at work: its own canvas, painted anew before every drawing; null: nobody. */
+        digs(canvasOfIt, floor, at, tall) {
+            if (!canvasOfIt?.width) { stage.remove('digger'); return; }
+            const high = tall / FIGURE;
+            stage.sheet('digger', { at, width: high * LIVE_ASPECT, height: high, below: 1 - floor, picture: canvasOfIt, light: light.dragon, onTop: !deep, form: deep ? 'tint' : null });
+            stage.repaint('digger');
+        },
         sun: FROM_ABOVE,
         lights: () => seenFrom(lamps, spot.at, spot.tall),
         lay(buttons, at) { props.lay(buttons, cameraAt(at)); },

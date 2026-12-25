@@ -4,9 +4,8 @@ import { mountDragon } from '../../dragons/canvas.js';
 import { speak } from '../../dragons/speech.js';
 import { isLow } from '../../encounter/frame.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
-import { conditionRow } from '../condition.js';
 import { element } from '../dom.js';
-import { growthBar } from '../growthBar.js';
+import { createStatus } from '../status.js';
 import { PROPOSE } from '../../data/wishes.js';
 import { besideTop, fillWishes, fitWords } from './bubbles.js';
 import { CLOSE } from './flight.js';
@@ -27,9 +26,7 @@ export function createPartner({ node, stage, head, friend, kind, look, home, bow
     const holder = element('div', 'world-live'), stand = element('div', 'world-stand'), bubble = element('div', 'world-bubble'), says = element('p', 'world-says'), row = element('div', 'world-wishes');
     says.setAttribute('role', 'status');
     let live = null, spoken = null; // spoken: the line it said last
-    const name = element('h3', '', friend.name), growth = growthBar((text) => { says.textContent = text; speak(live, text); }), condition = conditionRow();
-    name.append(' ', element('small', '', kind));
-    bubble.append(name, condition.about, growth.node, condition.node, says);
+    bubble.append(says);
     // painted as large as it is seen when the camera has arrived, no larger: a phone on its side shows it small
     const size = () => { holder.style.width = `${Math.min(LIVE_WIDTH * 2, Math.round(LIVE_PIXELS / sceneRatio()), Math.ceil((stage.feet(CLOSE).height / FIGURE) * LIVE_ASPECT))}px`; };
     node.prepend(holder);
@@ -37,6 +34,7 @@ export function createPartner({ node, stage, head, friend, kind, look, home, bow
     try { live = mountDragon(holder, friend, { ...look, ground: true, look: 'child', lively: true, sun: stage.sun }); } catch (error) { console.warn(error); }
     if (!live) { holder.remove(); return null; }
     node.append(stand, bubble, row);
+    const status = createStatus({ host: node, top: head, kind, tell: (text) => { says.textContent = text; speak(live, text); } });
 
     const floor = () => parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || FLOOR;
     function place() {
@@ -44,7 +42,8 @@ export function createPartner({ node, stage, head, friend, kind, look, home, bow
         stand.style.cssText = `left:${x - (tall * LIVE_ASPECT) / 2}px;top:${y - tall * floor()}px;width:${tall * LIVE_ASPECT}px;height:${tall}px`;
         // over its head and below its feet, but never under the sign and never off a small screen
         fitWords(row);
-        const top = head() + EDGE, low = isLow(node.clientWidth, node.clientHeight);
+        status.place();
+        const top = status.bottom() + EDGE, low = isLow(node.clientWidth, node.clientHeight);
         node.classList.toggle('world-low', low);
         if (low) { // a phone on its side: the bubble before it, the wishes behind it
             const beside = height * 0.75, right = x - beside;
@@ -74,7 +73,7 @@ export function createPartner({ node, stage, head, friend, kind, look, home, bow
         say(text) { says.textContent = text; spoken = null; },
         show({ resident, line, look: next, wishes, games }) {
             live.set(next);
-            growth.show(resident, condition.show(resident, Date.now()));
+            status.show(resident);
             says.textContent = line;
             if (line !== spoken) speak(live, spoken = line);
             const settle = () => { if (node.classList.contains('world-there')) place(); };
@@ -90,6 +89,7 @@ export function createPartner({ node, stage, head, friend, kind, look, home, bow
         drop() {
             resized.disconnect();
             live.destroy();
+            status.drop();
             for (const each of [holder, stand, bubble, row]) each.remove();
         },
     };

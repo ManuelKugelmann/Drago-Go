@@ -1,0 +1,36 @@
+/* How a dragon is doing: a plank under its name with its kind, age and nature, how far it has grown, how full it is and what it has learned. */
+.status-board {
+    position: absolute;
+    z-index: 1;
+    left: var(--at-left);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    width: min(440px, calc(100% - var(--at-left) - var(--at-right)));
+    box-sizing: border-box;
+    padding: 5px 14px 6px 16px;
+    border: 1px solid transparent;
+    border-image: var(--frame-label);
+    background: #c79f69 padding-box;
+    color: #2f1c10;
+    font-family: var(--lettering);
+    text-shadow: var(--worn);
+    filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 3px 3px rgb(20 14 20 / 0.4));
+}
+.world > .status-board { opacity: 0; visibility: hidden; transition: opacity 0.25s; }
+.world-there > .status-board { opacity: 1; visibility: visible; }
+.condition-about { flex: 1 0 100%; margin: 0; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
+.condition { display: flex; gap: 10px; }
+.condition-marks { display: flex; gap: 1px; }
+.condition-mark { width: 22px; height: 22px; transition: opacity 0.5s, filter 0.5s; }
+.condition-mark svg { display: block; width: 100%; height: 100%; }
+.condition-empty { opacity: 0.35; filter: grayscale(1); }
+/* from this level along the bar to the next: how far the dragon has grown. What is tapped is the whole board. */
+.base .base-growth { display: flex; flex: 1 1 120px; align-items: center; gap: 6px; font: 700 15px/1.2 var(--lettering); font-variant-numeric: lining-nums; cursor: pointer; }
+.base-growth::after { content: ''; position: absolute; inset: 0; }
+.base-bar { flex: 1; height: 12px; border: var(--line) solid var(--edge); border-radius: 7px; background: #eadfc6; overflow: hidden; }
+.base-bar span { display: block; height: 100%; background: linear-gradient(#a8e08e, #6cbd5f); transition: width 0.8s ease-out; }
+/* a very narrow window: one line, the dragon needs the room */
+@media (max-width: 300px) { .status-board { gap: 0 7px; padding: 4px 8px 5px 10px; } .condition-about { display: none; } .condition { gap: 6px; } .condition-marks { gap: 0; } .condition-mark { width: 14px; height: 14px; } .base .base-growth { flex-basis: 70px; gap: 4px; font-size: 11px; } }
+@media (min-width: 900px) and (min-height: 700px) { .status-board { width: 560px; } .condition-about, .base .base-growth { font-size: 20px; } .condition-mark { width: 30px; height: 30px; } }

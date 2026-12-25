@@ -1,9 +1,0 @@
-/* How a dragon is doing: its age and nature, and marks that empty over the days. */
-.condition-about { margin: 1px 0 0; font-size: 14px; font-weight: 600; line-height: 1.2; opacity: 0.8; }
-.condition { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin: 5px 0 2px; }
-.condition-marks { display: flex; gap: 3px; }
-.condition-mark { width: 24px; height: 24px; transition: opacity 0.5s, filter 0.5s; }
-.condition-mark svg { display: block; width: 100%; height: 100%; }
-.condition-empty { opacity: 0.3; filter: grayscale(1); }
-@media (max-height: 600px) { .condition-mark { width: 20px; height: 20px; } .condition { margin: 3px 0 0; } }
-@media (min-width: 900px) and (min-height: 700px) { .condition-about { font-size: 18px; } .condition-mark { width: 34px; height: 34px; } }

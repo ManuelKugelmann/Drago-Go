@@ -97,6 +97,15 @@ export const WORLDS = {
         homes: [{ x: 0.397, tall: 0.105 }, { x: 0.68, tall: 0.105 }, { x: 0.484, tall: 0.065 }, { x: 0.571, tall: 0.054 }], // no more than four have grass under their feet and are seen
         flight: flight(hollow('', '', 0.51)),
     },
+    // the way down to the sea, as long as it is blocked: nobody lives here; seen: places that are to be in sight, as homes
+    sea: {
+        picture: hollow('cave-water', 'cave-water', 0.477),
+        light: { day: [0.92, 0.96, 1.02] },
+        things: [],
+        homes: [],
+        seen: [{ x: 0.26, tall: 0.12 }, { x: 0.74, tall: 0.12 }],
+        flight: flight(hollow('', '', 0.477)),
+    },
     // the library in the rock
     nook: {
         picture: { art: 'deep/library-behind', deep: 'library', eye: HOLLOWS, fov: 58, horizon: 0.6, sides: [[12, 0], [18, 1], [24, 40]], wall: -34 },

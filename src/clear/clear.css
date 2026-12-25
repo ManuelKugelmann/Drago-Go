@@ -1,0 +1,56 @@
+/* Clearing up: the question of the dragon that helps, with the answers in the same bubble, and the purse with what was gathered. */
+.world > .clear-ask {
+    --slab: url(/art/kit/slab-1.webp);
+    z-index: 2;
+    left: 0;
+    width: min(330px, calc(100% - 16px));
+    padding: 10px 10px 12px;
+    translate: none;
+    opacity: 1;
+    visibility: visible;
+    transition: none;
+    text-align: center;
+}
+.clear-ask[hidden], .clear-purse[hidden] { display: none; }
+.clear-ask::after { left: var(--tail, 50%); }
+.clear-ask.beside::after { display: none; }
+.clear-ask .clear-question { margin: 0 4px 8px; font-size: 27px; font-weight: 700; line-height: 1.15; font-variant-numeric: lining-nums; text-wrap: balance; }
+.clear-ask .clear-question.long { font-size: 20px; }
+.clear-ask .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: none; }
+.clear-ask .encounter-choices button { flex: 0 1 auto; min-width: 72px; min-height: 52px; padding: 2px 12px 6px; border-image-width: 15px 18px; font-size: 21px; font-variant-numeric: lining-nums; }
+.clear-ask .encounter-choices .long { font-size: 17px; }
+
+/* what was gathered hangs under the name of the place */
+.clear-purse {
+    position: absolute;
+    z-index: 1;
+    left: var(--at-left);
+    display: flex;
+    gap: 9px;
+    margin: 0;
+    padding: 3px 11px 4px 12px;
+    border: 1px solid transparent;
+    border-image: var(--frame-label);
+    background: #c79f69 padding-box;
+    color: #2f1c10;
+    font: 700 16px/1 var(--lettering);
+    font-variant-numeric: lining-nums;
+    text-shadow: var(--worn);
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+    filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 2px 2px rgb(20 14 20 / 0.4));
+}
+.world-inside > .clear-purse { opacity: 1; }
+.clear-purse span { display: flex; align-items: center; gap: 3px; min-width: 40px; }
+.clear-purse img { display: block; width: 24px; height: 24px; }
+.clear-find { position: absolute; z-index: 3; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; }
+@media (max-width: 300px) { .clear-ask .clear-question { font-size: 22px; } .clear-ask .encounter-choices button { min-width: 58px; min-height: 48px; padding: 2px 6px 6px; } }
+@media (min-width: 900px) and (min-height: 700px) {
+    .world > .clear-ask { width: 430px; }
+    .clear-ask .clear-question { font-size: 34px; }
+    .clear-ask .clear-question.long { font-size: 24px; }
+    .clear-ask .encounter-choices button { min-width: 92px; min-height: 62px; font-size: 26px; }
+    .clear-purse { font-size: 20px; }
+    .clear-purse img { width: 30px; height: 30px; }
+}

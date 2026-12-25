@@ -14,7 +14,7 @@ const FIGURE = 0.8; // how much of its picture a dragon fills
 const LEAST = 48, EDGE = 18, NEAR = 18; // px: what can be tapped, what stays free under the things, and how near to a dragon a berry still means it
 const SEEN_STEP = 0.5, BLIND_STEP = 6; // px in which a button follows its dragon: with something to be seen on it, and without. Every step has the page styled anew
 
-/** -> { live(list, things), place(), follow(), placeOf(id), bowOf(id), buttonOf(id) } */
+/** -> { live(list, things), place(), follow(), placeOf(id), solidsBut(id), bowOf(id), buttonOf(id) } */
 export function createHomes({ node, stage, world, onPick, onThing }) {
     const spots = stage.homes;
     const all = element('div', 'world-homes'), row = element('div', 'world-wishes world-things');
@@ -31,16 +31,16 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
         return { button, need, spot: 0, shown: '', picture: null };
     }
 
-    function thingOf({ id, state }) {
+    function thingOf({ id, state, name, key = id }) {
         const button = element('button', `world-wish world-thing-${id}`);
         button.type = 'button';
         button.innerHTML = thingSvg(id, state);
-        button.append(element('span', '', SIGNS[id]));
+        button.append(element('span', '', name ?? SIGNS[id]));
         if (id === 'basket') {
             const at = (x, y) => [...homes].find(([, one]) => isOn(one.button, x, y, NEAR))?.[0] ?? null;
             carryBerries(button, { screen: node, canCarry: () => state.food > 0, at, give: (who, from) => onThing(id, button, { who, from }) });
         }
-        button.addEventListener('click', () => onThing(id, button));
+        button.addEventListener('click', () => onThing(key, button));
         return button;
     }
 
@@ -86,7 +86,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
     return {
         /**
          * list: [{ friend, look: { mood, pose }, label (for screen readers), needs: ids of things.js over its head, resting, asleep, gone (away exploring) }], six at most,
-         * each keeps its place in the list; things: [{ id, state }], as in things.js
+         * each keeps its place in the list; things: [{ id, state, name: its word, if not that of SIGNS, key: what onThing() is told, if not the id }], as in things.js
          */
         live(list, things) {
             turn += 1;
@@ -111,11 +111,12 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
         place,
         follow,
         placeOf: (id) => (homes.has(id) ? spots[homes.get(id).spot] : null),
+        /** Those who are there, all but one. */
+        solidsBut: (id) => [...homes].filter(([other, one]) => other !== id && !one.now.gone).flatMap(([, one]) => restingAt(spots[one.spot], one.now.look.pose)),
         /** How far aside it goes on its way to the front, round those who are there. */
-        bowOf(id) {
+        bowOf(id, more = []) {
             if (!homes.has(id)) return 0;
-            const others = [...homes].filter(([other, one]) => other !== id && !one.now.gone).flatMap(([, one]) => restingAt(spots[one.spot], one.now.look.pose));
-            return bowOf(spots[homes.get(id).spot], world.flight.front, [...others, ...thingsIn(world)]);
+            return bowOf(spots[homes.get(id).spot], world.flight.front, [...this.solidsBut(id), ...more, ...thingsIn(world)]);
         },
         buttonOf: (id) => homes.get(id)?.button,
     };

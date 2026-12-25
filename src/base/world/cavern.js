@@ -12,7 +12,8 @@ import { asSignpost } from '../../signpost.js';
 import { watchSpeed } from '../../speed.js';
 import { element } from '../dom.js';
 import { CLOSE, INSIDE, WAY_SECONDS, facingAt } from './flight.js';
-import { hourIn } from './hours.js';
+import { createClearing } from './clearing.js';
+import { dimmed, hourIn } from './hours.js';
 import { createHomes } from './homes.js';
 import { createPartner } from './partner.js';
 import { TALL } from './spots.js';
@@ -36,6 +37,7 @@ const FADE_MS = 300; // as .world in world.css
  *    open()                the world comes up
  *    come(guest)           a dragon comes to the front: { friend, kind, look, onWish } -> its partner (partner.js) when it is there, null where it cannot be shown
  *    back()                it goes back to its place; resolves when all of the cavern is in sight
+ *    clear(options)        something lies about there: see clearing.js for the options; null: no more. dim(share): so much of the light is there (1: all)
  *    look(time), pause(on) while a task or a game lies over the world nothing here moves
  *    leave()               resolves outside again; drop() takes everything away at once }
  */
@@ -54,13 +56,13 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
     if (!stage) { node.remove(); return null; }
 
     const homes = createHomes({ node, stage, world, onPick, onThing });
-    let hour = hourIn(world, time), at = 0, goal = INSIDE, last = performance.now(), paused = false, arrived = null, partner = null, guest = null, facing = 'right';
+    let clearing = null, share = 1, hour = hourIn(world, time), at = 0, goal = INSIDE, last = performance.now(), paused = false, arrived = null, partner = null, guest = null, facing = 'right';
     const pacer = createPacer(), pace = createPace(), lean = createLean(), noteGap = watchSpeed('visit');
     // the page's own things show only where the camera rests
     const settle = () => {
         node.classList.toggle('world-inside', at === INSIDE);
         node.classList.toggle('world-there', at === CLOSE);
-        if (at === INSIDE) homes.place(); else if (at === CLOSE) partner?.place();
+        if (at === INSIDE) { homes.place(); clearing?.place(); } else if (at === CLOSE) partner?.place();
     };
     const loop = createLoop((now, anew) => {
         const flies = at !== goal;
@@ -79,8 +81,9 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
             if (looks !== facing) { facing = looks; partner.set({ facing }); }
             partner.paint();
         }
+        clearing?.paint(now);
         stage.draw(at, calm() ? [0, 0] : [lean.at(seconds) + 0.3 * Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2), lean.up()], { hour, seconds: calm() ? 0 : now / 1000, glows: partner?.glows() ?? [] });
-        if (at === INSIDE && !flies) homes.follow();
+        if (at === INSIDE && !flies) { homes.follow(); clearing?.follow(); }
         const lights = partner ? stage.lights() : [];
         if (lights.length) partner.set({ lights });
         if (flies && at === goal) { settle(); arrived?.(); arrived = null; }
@@ -92,6 +95,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
     const go = (to) => {
         if (at === to) return Promise.resolve();
         goal = to;
+        clearing?.rest();
         node.classList.remove('world-inside', 'world-there');
         stage.lay([]);
         loop.wake();
@@ -111,16 +115,24 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
         lean.stop();
         resized.disconnect();
         partner?.drop();
+        clearing?.drop();
         stage.leave();
         node.remove();
     }
-    function pause(on) { paused = on; partner?.pause(on); if (!on) loop.wake(); }
+    function pause(on) { paused = on; partner?.pause(on); clearing?.pause(on); if (!on) loop.wake(); }
 
     return {
         node,
         live: homes.live,
         buttonOf: homes.buttonOf,
-        look(next) { hour = hourIn(world, next); },
+        look(next) { time = next; hour = dimmed(hourIn(world, time), share); },
+        dim(next) { share = next; hour = dimmed(hourIn(world, time), share); },
+        clear(options) {
+            clearing?.drop();
+            clearing = options && createClearing({ node, stage, homes, head, ...options });
+            if (clearing && at === INSIDE) clearing.place();
+            return clearing;
+        },
         /** The world comes up; resolves when all of it is in sight, or at once with a dragon that is called meanwhile. */
         async open() {
             loop.start();
@@ -131,8 +143,9 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
             await there;
         },
         async come({ friend, kind, look, onWish }) {
+            clearing?.rest();
             sendAway();
-            const home = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, bow = homes.bowOf(friend.id);
+            const home = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, bow = homes.bowOf(friend.id, clearing?.solids() ?? []);
             partner = createPartner({ node, stage, head, friend, kind, look, home, bow, onWish });
             if (!partner) return null;
             guest = { home };
