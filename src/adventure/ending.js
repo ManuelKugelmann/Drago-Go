@@ -1,9 +1,8 @@
 // Paints the end of the story over the finished level: Funkel flies home, its lantern stays (see farewell.js).
-import { SEAT, funkelAt, giftAt, lampAt, sparksAt } from './farewell.js';
+import { LAMP_SHAPE as SHAPE, SEAT, funkelAt, giftAt, lampAt, sparksAt } from './farewell.js';
 import { drawFunkel } from './funkel.js';
 
 const LAMP = 0.62; // tiles high while it stands on the shrine
-const SHAPE = 114 / 150; // width by height of the painted lantern
 
 function shine(ctx, x, y, reach) {
     const light = ctx.createRadialGradient(x, y, 0, x, y, reach);
@@ -27,7 +26,7 @@ function drawLamp(ctx, image, x, y, high) {
 
 /**
  * ending: { seconds: since the last gem was laid, lamp: is there a lantern to leave?, image: its picture or null,
- * gift: seconds since the child has read on, or null }.
+ * gift: seconds since the child has read on, or null, place: { x, y, high } px in the picture where it hangs large then (farewell.js: lampRoom) }.
  * scene.lift: how many times higher Funkel flies than in the flat view, where the sky is far up (1 unless given). The context counts in CSS px of the whole level.
  */
 export function drawEnding(ctx, scene, ending, dragon) {
@@ -51,8 +50,9 @@ export function drawEnding(ctx, scene, ending, dragon) {
     if (!there) return;
     // large it hangs in the picture: under the dragon, or beside it where there is no height
     const low = scene.height < T * 6, grown = ending.gift === null ? 0 : giftAt(ending.gift);
-    const large = Math.min(T * 2.4, scene.height * (low ? 0.6 : 0.4));
-    const goal = low ? { x: (dragon.x + 2.7) * T, y: scene.cameraY + scene.height * 0.52 } : { x: scene.cameraX + scene.width / 2, y: scene.cameraY + scene.height * 0.64 };
+    const large = ending.place?.high ?? Math.min(T * 2.4, scene.height * (low ? 0.6 : 0.4));
+    const goal = ending.place ? { x: scene.cameraX + ending.place.x, y: scene.cameraY + ending.place.y }
+        : low ? { x: (dragon.x + 2.7) * T, y: scene.cameraY + scene.height * 0.52 } : { x: scene.cameraX + scene.width / 2, y: scene.cameraY + scene.height * 0.64 };
     const size = (T * LAMP + (large - T * LAMP) * grown) * there, atX = x + (goal.x - x) * grown, atY = y - T * 0.1 + (goal.y - y + T * 0.1) * grown;
     shine(ctx, atX, atY + size * 0.17, size * 1.05); // the star is its lower part
     drawLamp(ctx, ending.image, atX, atY, size);

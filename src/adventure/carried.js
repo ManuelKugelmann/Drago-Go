@@ -7,7 +7,7 @@ import { spotOf } from './view.js';
 const OVER = { dragon: 1.2, shrine: 1.05 }; // tiles above the ground of their tile
 const HALF = 56; // CSS px: half the widest row, so it stays inside the picture at the edges
 const APART = 150; // CSS px: nearer than this side by side, two rows would read as one
-const HEAD = 64; // CSS px: under the name and the way back
+export const HEAD = 64; // CSS px: under the name and the way back
 const ROW = 30; // CSS px: the height of a row with room around it
 const TIP = 32; // CSS px: the bubble's tip stays clear of its round corners
 const NEAR = 3; // tiles: so close to the shrine its seats are shown large
