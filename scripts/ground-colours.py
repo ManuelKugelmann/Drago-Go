@@ -35,7 +35,7 @@ PICTURES = {
     'things/toy-ball': dict(limit=0.12, press=0.25, shine=0.7),
     'things/toy-ember': dict(limit=0.135, press=0.3),
     'things/toy-slice': dict(limit=0.132, press=0.3, shine=0.5),
-    **dict.fromkeys([f'kit/gem-{name}' for name in ('0', '1', '2', 'pick', 'good')], dict(limit=0.08, press=0.35, shine=0.5, cream=0.5)),
+    **dict.fromkeys([f'kit/gem-{name}' for name in '012'], dict(limit=0.08, press=0.35, shine=0.5, cream=0.5)),
     'adventure/snow-bush': dict(only=RED, limit=0.15, press=0.3, light=0.9, lines=THIN),
     'encounter/berry-bush': [dict(only=RED, limit=0.15, press=0.3, light=0.95), LEAVES],
     **dict.fromkeys(('encounter/bush', 'encounter/grass'), dict(limit=0.075, press=0.3, light=0.87)),  # they stand in dark woods, too

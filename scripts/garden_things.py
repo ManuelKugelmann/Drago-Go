@@ -137,7 +137,7 @@ def in_basket(sheet, x, foot, wide, goal=None):
 
 # ---- the things: thing(sheet, look id, its two colours)
 def nest(sheet, look, a, b):
-    sheet.put(toned(load('things/nest'), {'straw': None, 'moss': calm('#8aa655', .8), 'feathers': calm('#e6dcc8')}[look]), 0, 12, wide=120, high=50)
+    sheet.put(toned(load('things/nest'), {'straw': calm('#cfa964', .85), 'moss': calm('#8aa655', .8), 'feathers': calm('#e6dcc8')}[look]), 0, 14, wide=118, high=66)
 
 def stones(sheet, look, a, b):
     goals = {'grey': [None], 'sand': [calm('#cdb48c')], 'colorful': [calm('#c98a5a', .8), calm('#6f9db4', .8), calm('#8f9a62', .8)]}[look]
@@ -146,17 +146,12 @@ def stones(sheet, look, a, b):
         sheet.put(stone(i * 5, goals[i % len(goals)]), np.cos(angle) * 82, 8 + np.sin(angle) * 20, wide=25 + i % 3 * 4, mirrored=i % 2 == 1)
 
 def lantern(sheet, look, a, b):
-    frame = np.asarray(Image.open(ART / 'things/bell.webp').convert('RGBA')).astype(np.float32) / 255; n = 256
-    ys, xs = np.mgrid[:n, :n] / n
-    y0, y1, y2, x0, x1 = (round(k * n) for k in (.55, .70, .80, .13, .32))  # where the bell hides the post: the post from below it
-    frame[y0:y1, x0:x1] = np.concatenate([frame[y1:y2, x0:x1]] * 2)[:y1 - y0]
-    limit = np.interp(ys, (.235, .30, .40, .50, .56), (.50, .435, .355, .29, .28))
-    h, s, v = colours(frame); bronze = (s > .5) & (h > 25) & (h < 60) & (xs > .28) & (ys > .235)
-    frame[..., 3] *= ((ys < .235) | (xs < limit)) & ~bronze
-    cut, end = round(.53 * n), round(.75 * n)  # a shorter beam: a piece out of its middle
-    tip = np.roll(frame[:, end:], 3, 0); frame = np.concatenate([frame[:, :cut], tip], 1)
-    unit = 128 / (.90 * n); left, top = -.215 * n * unit, 3 - .975 * n * unit
-    sheet.lay(frame, box_of(left, top, left + frame.shape[1] * unit, top + n * unit))
+    wood = lambda i, corners, dim=1.0, upright=False: sheet.lay(board(i, None, upright), corners, line=True, dim=dim)
+    wood(3, [(-3, -84), (18, -109), (25, -109), (2, -77)], .72)  # the brace, then the post, then the beam over it
+    wood(2, box_of(-9, -122, 3, 2), .88, True)
+    wood(0, [(-20, -119), (62, -121), (62, -110), (-20, -107)])
+    sheet.contour([(45, -111), (45, -101)], rgb('#3a2f2a'), 1.8, closed=False, strength=1)
+    for x, high, mirrored in ((-12, 17, False), (6, 14, True)): sheet.put(load('sprites/grass'), x, 6, high=high, mirrored=mirrored)
     lamp = load('things/lantern'); h, s, v = colours(lamp)
     glass = ((v > .62) & (s < .75)).astype(np.float32); glass[:round(.28 * lamp.shape[0])] = 0; glass[round(.8 * lamp.shape[0]):] = 0
     sheet.put(toned(lamp, None if look == 'yellow' else rgb({'blue': '#b9d9e6', 'pink': '#ecc2cb'}[look]), glass), 45, -44, high=58)
@@ -225,12 +220,19 @@ def fountain(sheet, look, a, b):
         sheet.contour(round_at(reach, fall, 3.6, 1.2, 24), (.95, .98, .98), .5, strength=.45)
 
 def path(sheet, look, a, b):
+    way = lambda t: np.array((-115 + t * 230, np.sin(t * np.pi * 1.5) * 14))
+    if look == 'wood':  # boards across the way, seen from the front: short from near to far, a dark edge towards the viewer
+        wood = calm('#a97a52')
+        for i in range(17):
+            (x0, y0), (x1, y1) = way((i + .06) / 17), way((i + .94) / 17); off = (i * 7 % 5 - 2) * .7
+            far, near = -11 + off, 9 + off; lean = 5
+            top = [(x0 + lean, y0 + far), (x1 + lean, y1 + far), (x1, y1 + near), (x0, y0 + near)]
+            sheet.lay(board(i, wood, True), [(x0, y0 + near), (x1, y1 + near), (x1, y1 + near + 3), (x0, y0 + near + 3)], dim=.55)
+            sheet.lay(board(i, wood, True), top, line=True, dim=1 - .04 * (i * 5 % 4))
+        return
     for i in range(9):
-        t = i / 8; x, y = -115 + t * 230, np.sin(t * np.pi * 1.5) * 14; lean = np.cos(t * np.pi * 1.5) * 5
-        if look == 'wood':
-            for k in (0, 1):
-                up = y - 10 + k * 8; sheet.lay(board(i + k * 2, None), [(x - 10, up - lean / 2), (x + 13, up + lean / 2), (x + 10, up + 8 + lean / 2), (x - 13, up + 8 - lean / 2)], line=True, dim=1 - .05 * (i % 3))
-        else: sheet.put(toned(load('encounter/stone-flat'), calm('#a7a9a4') if look == 'stone' else calm('#d3bf98')), x, y + 9, wide=36 - i % 3 * 3, high=16, mirrored=i % 2 == 1)
+        x, y = way(i / 8)
+        sheet.put(toned(load('encounter/stone-flat'), calm('#a7a9a4') if look == 'stone' else calm('#d3bf98')), x, y + 9, wide=36 - i % 3 * 3, high=16, mirrored=i % 2 == 1)
 
 def bench(sheet, look, a, b):
     goal = None if look == 'wood' else calm(a, .62)
@@ -271,11 +273,15 @@ def house(sheet, look, a, b):
         for line in ([(x - 8, -38), (x + 8, -38)], [(x, -46), (x, -30)]): sheet.contour(line, rgb('#6a4329'), 1.6, closed=False, strength=1)
         sheet.contour(glass, rgb('#3f281a'), .6)
     sheet.lay(board(1), box_of(-66, -5, 66, 4), line=True)
-    roof = part(load('things/goals'), 0, 0, 1, .36); h, s, v = colours(roof)
-    red = (s > .45) & ((h < 12) | (h > 335)); rows = np.arange(roof.shape[0])[:, None]
-    eaves = np.where(red.any(0), (red * rows).max(0), 0).astype(np.float32); eaves = cv2.GaussianBlur(np.sort(np.lib.stride_tricks.sliding_window_view(np.pad(eaves, 17, 'edge'), 35), 1)[:, 8][None], (0, 0), 4)
-    roof[..., 3] *= np.clip(eaves + 1.5 - rows, 0, 1)  # the tiles end where the board under them begins
-    sheet.lay(toned(roof, {'red': calm('#b5584c', .85), 'blue': calm('#5d83ab', .9), 'green': calm('#6c9160', .9)}[look]), box_of(-70, -117, 70, -56))
+    goal = {'red': calm('#b5584c', .85), 'blue': calm('#5d83ab', .9), 'green': calm('#6c9160', .9)}[look]
+    half = lambda y: np.interp(y, (-115, -52), (58, 71))
+    for row, (top, foot) in enumerate(((-76, -52), (-95, -71), (-114, -90))):  # shingles, the lower rows first: each row lies over the one below it
+        many = 11 - row % 2; share = lambda k, y: (2 * k / many - 1) * half(y)
+        sheet.fill(cv2.GaussianBlur(sheet.area(box_of(-half(foot), foot - 2, half(foot), foot + 3)), (0, 0), sheet.fine) * sheet.pre[..., 3], (.12, .06, .06), .5)
+        for k in range(many):
+            low = foot + (k * 5 + row * 3) % 4 * .7
+            sheet.lay(board(k * 3 + row, goal, True), [(share(k, top), top), (share(k + 1, top), top), (share(k + 1, foot), low), (share(k, foot), low)], line=True, dim=1 - (k * 7 + row * 4) % 5 * .045)
+    sheet.lay(board(1, goal), box_of(-61, -120, 61, -111), line=True, dim=1.04)
 
 def swing(sheet, look, a, b):
     if look != 'tyre':

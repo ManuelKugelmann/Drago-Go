@@ -197,6 +197,11 @@ export const AMBIENT = {
         { ...BIRD, at: [[-0.08, 0.2], [-0.08, 0.13]], tint: '#6d5a52' },
         { ...DUST, at: [[0.3, 0.55], [0.7, 0.5], [0.5, 0.62]], way: [0.12, -0.01], tint: '#ffe2b0' },
     ],
+    'encounter-sky': [ // two birds side by side, far away over the clouds
+        { ...BIRD, at: [[-0.08, 0.31], [-0.08, 0.28]], tint: '#66709a' },
+        { ...BIRD, at: [[-0.13, 0.332], [-0.13, 0.302]], size: 0.062, tint: '#7681a8' },
+        { ...DUST, at: [[0.3, 0.5], [0.62, 0.47], [0.76, 0.54]], way: [0.06, -0.05], tint: '#fff6dc' },
+    ],
     'ground-temple': [
         { ...LEAF, at: [[0.3, 0.12], [0.62, 0.08], [0.1, 0.4]], way: [0.16, 0.16], tint: '#a8754a', size: 0.066 },
     ],
