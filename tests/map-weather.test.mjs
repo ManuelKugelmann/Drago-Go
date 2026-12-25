@@ -67,8 +67,8 @@ test('light: evening and night on the map are those of the painted places, a lit
 });
 
 test('light: snow stays white in the evening, and is no lighter at night for it', () => {
-    const [red, , blue] = lightOf('dusk', WEATHERS.snow).light, [warm, , less] = lightOf('dusk', { ...WEATHERS.snow, white: 0 }).light;
-    assert.ok(red - blue < 0.6 * (warm - less));
+    const yellow = ([red, , blue]) => red - blue, snowy = yellow(lightOf('dusk', WEATHERS.snow).light);
+    assert.ok(snowy < 0.5 * yellow(DAYLIGHT.dusk.light) && snowy < yellow(lightOf('dusk', { ...WEATHERS.snow, white: 0 }).light));
     const night = lightOf('night', WEATHERS.snow).light;
     assert.ok(night[2] <= DAYLIGHT.night.light[2]);
 });
