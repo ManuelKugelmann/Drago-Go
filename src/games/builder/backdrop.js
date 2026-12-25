@@ -3,6 +3,7 @@
 import { farLand, grain, picture } from './art.js';
 import { WATER } from './crossing.js';
 import { lineTone } from '../line-tone.js';
+import { COLOUR } from './themes.js';
 import { toX, toY } from './view.js';
 
 const TAU = Math.PI * 2;
@@ -98,6 +99,11 @@ export function paintFar(view, theme, ratio, ready) {
     ctx.fillStyle = shade(ctx, 0, deck + cell, theme.sky);
     ctx.fillRect(-MARGIN, 0, wide, height);
     if (farLand(ctx, theme.land, { left: -MARGIN, wide, y: deck + cell * 0.4 }, ready)) {
+        ctx.save(); // the painting gets as calm as the colours of the theme
+        ctx.globalCompositeOperation = 'saturation';
+        ctx.fillStyle = `rgb(128 128 128 / ${1 - COLOUR})`;
+        ctx.fillRect(-MARGIN, 0, wide, height);
+        ctx.restore();
         ctx.fillStyle = shade(ctx, 0, 130, [theme.sky[0], `${theme.sky[0]}00`]); // dark enough for the title
         ctx.fillRect(-MARGIN, 0, wide, 130);
         ctx.fillStyle = shade(ctx, deck - cell * 3, deck + cell * 1.5, [`${theme.sky[2]}00`, `${theme.sky[2]}59`]); // haze: the bridge stands out before it

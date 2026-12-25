@@ -3,7 +3,7 @@
 // hills: far to near. grass, rock, water: light, middle, dark. trees, plants and far (the slope behind the water):
 // pictures in public/art/sprites/. floats: what swims on the water, 'lily' or 'floe'. shadow: soft dark spots on the ground.
 import { WORLD_COLORS } from '../../data/palette.js';
-import { lineTone } from '../line-tone.js';
+import { calmTone, lineTone } from '../line-tone.js';
 
 const { grass, wood, hedge, water, sand, ice } = WORLD_COLORS;
 
@@ -17,7 +17,11 @@ const THEMES = {
     sky: { land: { art: 'encounter-sky', horizon: 0.6 }, ground: 'adventure/ground-snow-floor', sea: 'adventure/ground-snow-water', sky: ['#3a62a8', '#a6c8ee', '#fbe0d6'], hills: ['#efe0ee', '#dbdaf2', '#c4cff0'], grass: ['#ffffff', '#ebe9fb', '#c5cbee'], rock: ['#cfc8e8', '#a49dcc', '#756fa6'], water: ['#e3efff', '#b4cff4', '#7f9fdc'], trees: ['tree-blossom', 'tree-spruce', 'tree-blossom'], plants: ['rock', 'flowers', 'flowers'], far: ['tree-blossom', 'tree-spruce', 'tree-blossom'], floats: 'floe', shadow: '140 140 200' },
 };
 
-export const themeFor = (category) => THEMES[category] ?? THEMES.forest;
+/** So much of their colour these places keep: with all of it they are brighter than the pictures of the other games. */
+export const COLOUR = 0.7;
+const calmed = (theme) => ({ ...theme, ...Object.fromEntries(['sky', 'hills', 'grass', 'rock', 'water'].map((part) => [part, theme[part].map((colour) => calmTone(colour, COLOUR))])) });
+
+export const themeFor = (category) => calmed(THEMES[category] ?? THEMES.forest);
 
 export const INK = '#3a2418'; // what is written, and marks
 export const TIMBER = { light: '#e3b278', main: '#c98d50', dark: '#8f5c30', line: lineTone('#8f5c30', 0.25) }; // line: contours of all that is made of wood
