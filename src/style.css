@@ -362,16 +362,37 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 
 .camp-marker .glow { animation: twinkle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
+/* what a dragon in the cave thinks of: the berry in a small bubble with the thin line of all bubbles */
 .camp-need {
     position: absolute;
-    top: -14px;
-    left: calc(50% - 40px);
+    top: -16px;
+    left: calc(50% - 42px);
+    width: 32px;
+    height: 28px;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
     line-height: 0;
+    background: var(--paper);
+    border: var(--line) solid var(--edge);
+    border-radius: 14px;
     pointer-events: none;
     animation: need-bob 2.2s ease-in-out 5;
 }
 
-.camp-marker .camp-need svg { width: 30px; height: 30px; }
+.camp-need > * { position: relative; z-index: 1; height: 20px; width: auto; }
+.camp-need::after {
+    content: '';
+    position: absolute;
+    left: 13px;
+    bottom: -5px;
+    width: 8px;
+    height: 8px;
+    background: inherit;
+    border: solid var(--edge);
+    border-width: 0 var(--line) var(--line) 0;
+    rotate: 45deg;
+}
 
 @keyframes need-bob {
     50% { transform: translateY(-4px); }
@@ -381,15 +402,17 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     .camp-need { animation: none; }
 }
 
+/* the star lantern hangs at the cave and shines by itself */
 .camp-keepsake {
     position: absolute;
-    top: -8px;
-    right: calc(50% - 38px);
+    top: 6px;
+    right: calc(50% - 40px);
     line-height: 0;
+    filter: drop-shadow(0 0 5px rgb(255 217 130 / 0.75));
     pointer-events: none;
 }
 
-.camp-marker .camp-keepsake svg { width: 24px; height: 30px; }
+.camp-keepsake > * { height: 32px; width: auto; }
 
 /* one little lamp for each goal of the day, on a string below the roof of the goals */
 .camp-marker .lights { --lamp: 13px; position: absolute; top: 20px; left: 50%; flex-wrap: nowrap; transform: translateX(-50%); pointer-events: none; }

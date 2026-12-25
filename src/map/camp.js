@@ -1,6 +1,7 @@
 // The camp: the dragon cave, the garden gate, the goals board and the adventure cave as things at the lower edge of the map, beside the basket
 // (view/solid/camp.js puts them there).
 
+import { artPath } from '../art.js';
 import { lights } from '../kit/lights.js';
 
 const CAVE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" width="72" height="64" aria-hidden="true">
@@ -39,19 +40,20 @@ const GATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" wi
 <path d="M10 22c4-6 10-8 14-6M62 22c-4-6-10-8-14-6" fill="none" stroke="#5f9f48" stroke-width="3" stroke-linecap="round"/>
 </svg>`;
 
-const NEED_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" width="30" height="30" aria-hidden="true">
-<path d="M15 2c7 0 12 4 12 10s-5 10-12 10c-1 0-2 0-3-.3L6 26l1-5.500C4.500 18.500 3 15.500 3 12 3 6 8 2 15 2z" fill="#fffaf0" stroke="#6b4522" stroke-width="1.8" stroke-linejoin="round"/>
-<circle cx="12" cy="12.500" r="3.600" fill="#e8425a" stroke="#a3233b" stroke-width="1"/><circle cx="18.500" cy="11" r="3.300" fill="#e8425a" stroke="#a3233b" stroke-width="1"/>
-<path d="M15 6.500c1-1.500 2.500-2 4-1.500" fill="none" stroke="#3f8f4f" stroke-width="1.600" stroke-linecap="round"/>
-</svg>`;
+// what hangs at the cave: painted, and drawn where the picture does not load
+const BERRY_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 24" aria-hidden="true"><circle cx="10" cy="15" r="8" fill="#b8443c"/><path d="M10 8c0-3 2-5 6-5-1 3-3 5-6 5z" fill="#4f8a4a"/></svg>`;
+
+/** A painted thing in its holder; the drawn one takes over if the picture does not load. */
+function hang(holder, art, svg) {
+    const picture = Object.assign(new Image(), { alt: '', src: artPath(`things/${art}`) });
+    picture.addEventListener('error', () => { holder.innerHTML = svg; }, { once: true });
+    holder.append(picture);
+}
 
 /** Things the child has earned for good and that hang at the dragon cave. */
 const KEEPSAKES = {
-    'star-lantern': { label: 'Sternenlaterne', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 30" width="24" height="30" aria-hidden="true">
-<path d="M12 1v5" stroke="#6b4522" stroke-width="2" stroke-linecap="round"/>
-<circle class="glow" cx="12" cy="17" r="11" fill="#ffe680" opacity=".45"/>
-<path d="M6 8h12l2 4v10l-2 4H6l-2-4V12z" fill="#fff3b0" stroke="#6b4522" stroke-width="1.8" stroke-linejoin="round"/>
-<path d="M12 11l1.700 3.600 3.900.500-2.900 2.700.800 3.900-3.500-2-3.500 2 .800-3.900-2.900-2.700 3.900-.500z" fill="#ffc83d" stroke="#c98a12" stroke-width="1" stroke-linejoin="round"/>
+    'star-lantern': { label: 'Sternenlaterne', art: 'starlamp', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 30" aria-hidden="true">
+<path d="M12 1v6" stroke="#8b6b4d" stroke-width="1.5"/><path d="M12 7l3 7 7.500.700-5.700 5 1.700 7.300-6.500-3.900L5.500 27l1.700-7.300-5.700-5L9 14z" fill="#f0c96a" stroke="#8b6b4d" stroke-width="1.5" stroke-linejoin="round"/>
 </svg>` }
 };
 
@@ -73,11 +75,8 @@ export function createCamp(bar, open) {
         element.type = 'button';
         element.className = `camp-marker camp-${place.kind}`;
         element.setAttribute('aria-label', place.label);
-        // the painted icon; the drawn picture takes over if it does not load
-        element.innerHTML = `<span class="camp-icon"><img src="${import.meta.env.BASE_URL}art/things/${place.art}.webp" alt=""></span><span class="camp-sign"></span>`;
-        element.querySelector('img').addEventListener('error', () => {
-            element.querySelector('.camp-icon').innerHTML = place.svg;
-        }, { once: true });
+        element.innerHTML = '<span class="camp-icon"></span><span class="camp-sign"></span>';
+        hang(element.firstElementChild, place.art, place.svg);
         element.hidden = Boolean(place.hidden);
         element.addEventListener('click', async () => {
             // a second tap while the screen is still opening would open it twice
@@ -108,7 +107,7 @@ export function createCamp(bar, open) {
             span.className = 'camp-keepsake';
             span.dataset.keepsake = id;
             span.title = thing.label;
-            span.innerHTML = thing.svg;
+            hang(span, thing.art, thing.svg);
             home.append(span);
         },
         /** A thought bubble with a berry over the dragon cave while a dragon in there needs the child. */
@@ -121,7 +120,7 @@ export function createCamp(bar, open) {
             if (label) {
                 const bubble = document.createElement('span');
                 bubble.className = 'camp-need';
-                bubble.innerHTML = NEED_SVG;
+                hang(bubble, 'berry', BERRY_SVG);
                 home.append(bubble);
             }
         },
