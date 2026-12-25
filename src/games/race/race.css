@@ -38,8 +38,12 @@
     border-radius: 10px;
     background: linear-gradient(#e3b278, #c98d50) padding-box;
     color: var(--ink);
+    box-sizing: content-box;
+    min-width: 3.9em; /* as wide and high as with its words, before they come */
+    min-height: 22px;
     font: 700 17px/22px var(--lettering);
     font-variant-numeric: lining-nums;
+    text-align: center;
     white-space: nowrap;
 }
 
