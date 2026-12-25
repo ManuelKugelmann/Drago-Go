@@ -1,9 +1,9 @@
-// Scales, folds and bark on the skin of a painted dragon (src/data/dragonHides.js): a small picture of heights that hangs on the painting,
+// Scales, stone, folds and bark on the skin of a painted dragon (src/data/dragonHides.js): a small picture of heights that hangs on the painting,
 // counted from the dragon's feet, so it moves with the body and goes on from part to part. It shades the skin, it never shines.
 // Lines, belly, wings and horns stay as painted, the face almost; where the dragon is small the picture fades by itself.
 import { COLOURS } from '../../../data/dragonColours.js';
 import { HIDES, KINDS, SHOWN } from '../../../data/dragonHides.js';
-import { sizeOf, unpacked } from '../../../unpacked.js';
+import { sizeOf } from '../../../unpacked.js';
 import { rgbOf } from '../colours.js';
 import { hasRelief } from './relief.js';
 
@@ -13,8 +13,14 @@ const GREY = [0.213, 0.715, 0.072];
 const hides = new WeakMap(); // painting -> its numbers for the shader
 let heights = null, asked = null;
 
-/** Loads the picture of the heights. -> a promise; without it the dragons are smooth */
-const hidesReady = () => (asked ??= unpacked(`${import.meta.env.BASE_URL}art/dragons/hides.png`).then((image) => { heights = image; }, () => { asked = null; }));
+/** Loads the picture of the heights, its four channels as they are: alpha is a skin like the others. */
+async function load() {
+    const answer = await fetch(`${import.meta.env.BASE_URL}art/dragons/hides.png`);
+    if (!answer.ok) throw new Error(`no skins: ${answer.status}`);
+    heights = await createImageBitmap(await answer.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+}
+/** -> a promise; without that picture the dragons are smooth */
+const hidesReady = () => (asked ??= load().catch(() => { asked = null; }));
 
 /** From now on this painting has the skin of its species. tall: how large the dragon is in it, share of the picture's height. -> a promise */
 export function giveHide(painting, species, tall) {
@@ -31,20 +37,20 @@ export const HIDE_UNIFORMS = ['u_hides', 'u_hide', 'u_hideKind', 'u_hideAcross',
 export const HIDE_DECLARED = `
 uniform sampler2D u_hides;
 uniform float u_hide;
-uniform vec3 u_hideKind;
+uniform vec4 u_hideKind;
 uniform highp vec2 u_hideAcross;
 uniform vec3 u_hideOwn;
 const highp mat2 ASLANT = mat2(0.819, 0.574, -0.574, 0.819); // scales point to the tail and down
 // color, painted: with their a in them
 vec3 hidden(vec3 color, vec4 painted, highp vec2 uv) {
     highp vec2 at = ASLANT * ((uv - u_feet) * u_hideAcross);
-    float here = dot(texture(u_hides, at).rgb, u_hideKind), above = dot(texture(u_hides, at + vec2(0.012, -0.016)).rgb, u_hideKind);
-    float patches = smoothstep(0.38, 0.62, dot(texture(u_hides, at * 0.13 + 0.37, 1.5).rgb, vec3(0.0, 1.0, 0.0)));
+    float here = dot(texture(u_hides, at), u_hideKind), above = dot(texture(u_hides, at + vec2(0.012, -0.016)), u_hideKind);
+    float patches = smoothstep(0.38, 0.62, texture(u_hides, at * 0.13 + 0.37, 1.5).g);
     vec3 paint = painted.rgb / max(painted.a, 0.01);
     float bright = dot(paint, vec3(0.213, 0.715, 0.072));
     float skin = (1.0 - smoothstep(0.16, 0.42, distance(paint / max(bright, 0.05), u_hideOwn))) * smoothstep(0.1, 0.3, bright) * (1.0 - smoothstep(0.82, 0.95, bright));
-    float face = smoothstep(0.1, 0.34, length((gl_FragCoord.xy - u_head.xy) * u_head.z));
-    return color * (1.0 + u_hide * skin * mix(0.3, 1.0, face) * mix(0.45, 1.0, patches) * clamp(0.75 * (here - 0.5) + 0.9 * (here - above), -0.5, 0.3));
+    float face = smoothstep(0.17, 0.42, length((gl_FragCoord.xy - u_head.xy) * u_head.z));
+    return color * (1.0 + u_hide * skin * mix(0.18, 1.0, face) * mix(0.45, 1.0, patches) * clamp(0.75 * (here - 0.5) + 0.9 * (here - above), -0.5, 0.3));
 }`;
 
 function textureOf(gl, image) {
@@ -65,7 +71,7 @@ export function hide(tool, painting, element) {
     gl.bindTexture(gl.TEXTURE_2D, tool.hides ??= textureOf(gl, heights));
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(uniform.u_hides, PLACE);
-    gl.uniform3fv(uniform.u_hideKind, own.kind);
+    gl.uniform4fv(uniform.u_hideKind, own.kind);
     gl.uniform2fv(uniform.u_hideAcross, own.across);
     gl.uniform3fv(uniform.u_hideOwn, own.own);
     return deep;
