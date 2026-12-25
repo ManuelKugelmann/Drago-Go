@@ -58,11 +58,11 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | Brückenbauer (builder) | rings become lamps; "200" and "?" on small planks | coder | done |
 | Reihen-Rutsch (ride) | row on a sheet; count and way become lamps; "Los!" with `act` | coder | done |
 | Drachenflug (race) | bar becomes lamps; "Platz" on a plank; the three answers one kind of thing | coder | done |
-| Funkenfluss (ember) | lamps from the kit; round power button like the other things | coder | open |
+| Funkenfluss (ember) | lamps from the kit; round power button like the other things | coder | done |
 | Schatzkarte (treasure) | dots are lamps; "Hier graben!" with `act` | map session | done |
-| Schneeball-Doppel (double) | the row of numbers and the arrows | coder | open |
+| Schneeball-Doppel (double) | the row of numbers and the arrows | coder | done |
 | Steinschatz (dig) | depth, hint and the title of the finds on planks, the words about a find on parchment, buttons with `act` | map session | done |
-| Obstsalat (slice) | the rule on a plank or parchment, never cut (246 px); half moons become lamps | coder | open |
+| Obstsalat (slice) | the rule on a plank or parchment, never cut (246 px); half moons become lamps | coder | done |
 | backdrops of ten games | nine by day, the den of Drachen-Paare in the light of its lamps | artist | done |
 | things, boards, kit stones | thin lines, calmer colours | artist | done |
 | dragons | darkest tones lifted to those of the things | techartist | done |
