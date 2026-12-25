@@ -607,12 +607,12 @@ export function skyMaterial(skins) {
                 vec2 at = to.xy / (up + 0.18);
                 float cloud = texture(skins, vec3(at * 0.34 + time * 0.0006, ${SURFACE.sky}.0)).r;
                 c = mix(c, light, min(1.0, cloud * (mix(0.7, 0.16, heaped) + 1.2 * weather.y)) * (1.0 - weather.z) * smoothstep(0.02, 0.2, up) * mix(0.85, 0.25, lamps));
-                // stars come out with the lamps, many fine ones and a few larger, as over the hill of the start screen; none is finer than a point of the screen
+                // stars come out with the lamps, many fine ones and a few larger, as over the hill of the start screen, none behind closed clouds; none is finer than a point of the screen
                 vec2 field = vec2(atan(to.y, to.x), asin(up)) * 44.0, one = floor(field);
                 vec3 own = fract(sin(vec3(dot(one, vec2(41.3, 289.1)), dot(one, vec2(12.9, 78.2)), dot(one, vec2(269.5, 183.3)))) * 4375.5);
                 float large = own.z * own.z * own.z, size = max(mix(0.02, 0.075, large), 0.8 * fwidth(field.y));
                 float star = step(0.84, own.x) * mix(0.45, 1.0, large) * (1.0 - smoothstep(0.5 * size, 1.5 * size, length((fract(field) - 0.2 - 0.6 * own.yz) * vec2(sqrt(1.0 - up * up), 1.0))));
-                c += vec3(1.0, 0.95, 0.8) * star * smoothstep(0.7, 1.0, lamps) * smoothstep(0.05, 0.25, up) * weather.x;
+                c += vec3(1.0, 0.95, 0.8) * star * smoothstep(0.7, 1.0, lamps) * smoothstep(0.05, 0.25, up) * (1.0 - smoothstep(0.4, 0.9, max(weather.y, weather.z)));
                 gl_FragColor = vec4(c, 1.0);
             }`,
         side: BackSide, ...LEFT_OVER
