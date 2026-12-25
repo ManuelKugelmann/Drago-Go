@@ -1,12 +1,12 @@
 // The fins of a dragon as a small picture for every way its head is seen, with the net that carries it, in the colours this dragon has.
 import { COLOURS } from '../../../data/dragonColours.js';
-import { createShelf } from '../../../shelf.js';
+import { fadingShelf } from '../fading.js';
 import { carriedBy, paintedIn, seenOn, tonesFrom, tonesOf } from '../heads/layers.js';
 import { headOf, TURNED } from '../heads/place.js';
 import { cheek } from './cheek.js';
 import { cheeksAt, finsOf } from './place.js';
 
-const pictures = createShelf(24), ROOM = 0.06, FINER = 1.6; // round the fin, chords; sharper than horns: its rays are thin
+const pictures = fadingShelf(24), ROOM = 0.06, FINER = 1.6; // round the fin, chords; sharper than horns: its rays are thin
 
 function layerOf(dragon, picture) {
     return pictures.get([dragon.species, dragon.look.element, dragon.look.style, picture].join(' '), () => {

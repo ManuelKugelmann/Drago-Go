@@ -1,13 +1,13 @@
 // The fin on a dragon's back as a small straight picture, which its net (place.js) lays along the tail and the back, in the colours this dragon has.
 import { BACK_FINS } from '../../../data/dragonBackFins.js';
 import { COLOURS } from '../../../data/dragonColours.js';
-import { createShelf } from '../../../shelf.js';
+import { fadingShelf } from '../fading.js';
 import { seenOn, tonesFrom, tonesOf } from '../heads/layers.js';
 import { FINS, ridge } from './fin.js';
 import { backFinOf, EDGE, netOnBack, netOnTailRidge, RIDGE, ROOT } from './place.js';
 
 const SHARP = 2, INK_WIDE = { sail: 3.3, plates: 2.6 }, RIDGE_LONG = 120; // px of its picture per px of a cell; px of its outline; how long the edge is drawn
-const pictures = createShelf(24);
+const pictures = fadingShelf(24);
 
 /** net: the one that will carry it (netOnBack); none: its edge from behind */
 function pictureOf(dragon, name, picture, net) {

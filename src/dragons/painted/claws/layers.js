@@ -2,7 +2,7 @@
 import { CLAW_COLOURS } from '../../../data/dragonClawPlaces.js';
 import { CLAWS } from '../../../data/dragonClaws.js';
 import { COLOURS } from '../../../data/dragonColours.js';
-import { createShelf } from '../../../shelf.js';
+import { fadingShelf } from '../fading.js';
 import { INK, mix } from '../heads/brush.js';
 import { seenOn, tonesFrom } from '../heads/layers.js';
 import { DRAWN } from './draw.js';
@@ -10,7 +10,7 @@ import { clawsOf, EDGE, netOnFeet, TILES } from './place.js';
 
 const SIDE = 96, INK_WIDE = { long: 0.1, webbed: 0.085, hooves: 0.085 }; // px of a drawing; its outline, share of the drawing
 const FAR = 0.24; // so much darker the foot behind is
-const pictures = createShelf(24);
+const pictures = fadingShelf(24);
 
 /** -> what is laid over this dragon's claws, like the things on its head (dressingOf in sheets.js), null: it keeps the painted ones */
 export function clawsOn(dragon) {

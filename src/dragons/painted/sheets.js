@@ -5,9 +5,9 @@ import { FRONT_HEADS } from '../../data/dragonFrontHeads.js';
 import { DRESSING } from '../../data/dragonDressing.js';
 import { BOXES, RIGGED, SHEET } from '../../data/dragonArt.js';
 import { detail, PLAIN_FROM } from '../../fidelity.js';
-import { createShelf } from '../../shelf.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 import { recolourHorns } from './colours.js';
+import { fadingShelf } from './fading.js';
 import { withBareAhead, withBareHead, withBareHeights } from './heads/bare.js';
 import { grownOn, layersOn } from './heads/layers.js';
 import { giveHide } from './rig/hide.js';
@@ -24,21 +24,7 @@ import { netOnPose, netOnView, wornBy } from './worn.js';
 const KEPT = 8, LITTLE_GB = 4; // species; and the memory of a device with little room
 /** Whether this device cannot hold many pictures: it could not keep up before, or has little memory. */
 export const littleRoom = () => detail('scene') >= PLAIN_FROM || navigator.deviceMemory <= LITTLE_GB;
-const IDLE = 12000; // ms after which a picture nobody asked for is kept only while a dragon is painted from it
-const shelves = [];
-let fading = 0;
-/** A shelf of pictures that lets go of what is no longer asked for. */
-function shelfOf() {
-    const shelf = createShelf(KEPT, { now: () => performance.now() }), { get } = shelf;
-    shelves.push(shelf);
-    return { ...shelf, get(key, make) { fading ||= setTimeout(fade, IDLE); return get(key, make); } };
-}
-function fade() {
-    let held = 0;
-    for (const shelf of shelves) held += shelf.fade(IDLE);
-    fading = held ? setTimeout(fade, IDLE) : 0;
-}
-const sheets = shelfOf(), single = shelfOf(), turns = shelfOf(), rigs = shelfOf(), dressing = shelfOf(), pieces = shelfOf(), heads = shelfOf();
+const sheets = fadingShelf(KEPT), single = fadingShelf(KEPT), turns = fadingShelf(KEPT), rigs = fadingShelf(KEPT), dressing = fadingShelf(KEPT), pieces = fadingShelf(KEPT), heads = fadingShelf(KEPT);
 const SMALL_CELL = 224, ENOUGH = 1.25; // px of a pose in a small sheet, half of the painted one, and how much larger it may be shown
 const address = (path) => `${import.meta.env.BASE_URL}art/dragons/${path}`;
 

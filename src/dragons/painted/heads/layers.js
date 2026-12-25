@@ -3,7 +3,7 @@ import { GROWN } from '../../../data/dragonHeads.js';
 import { SKULLS } from '../../../data/dragonSkulls.js';
 import { NAPES } from '../../../data/dragonBare.js';
 import { COLOURS } from '../../../data/dragonColours.js';
-import { createShelf } from '../../../shelf.js';
+import { fadingShelf } from '../fading.js';
 import { coloursOf, labOf, recolour, rgbOf } from '../colours.js';
 import { netOver } from '../morph.js';
 import { fitOf, hornsOf } from '../worn.js';
@@ -39,7 +39,7 @@ export function tonesOf(dragon, full, picture) {
     return { ...tones, skin, shade, root: tones.root.map((v, k) => v * 0.65 + shade[k] * 0.35) };
 }
 
-const pictures = createShelf(24);
+const pictures = fadingShelf(24);
 
 function layerOf(dragon, name, picture, behind, age) {
     const grown = GROWN[name], key = [dragon.species, name, dragon.look.element, dragon.look.style, picture, behind, age].join(' ');

@@ -2,14 +2,14 @@
 import { COLOURS } from '../../../data/dragonColours.js';
 import { TAIL_ENDS } from '../../../data/dragonTailEnds.js';
 import { LIKE_HORN, TAIL_TIPS } from '../../../data/dragonTailTips.js';
-import { createShelf } from '../../../shelf.js';
+import { fadingShelf } from '../fading.js';
 
 import { grownOn, seenOn, tonesFrom } from '../heads/layers.js';
 import { EDGE, FOOT, netOnTail, tipOf } from './place.js';
 import { TIPS } from './tips.js';
 
 const SHARP = 2, INK_WIDE = 2.6; // px of its picture per px of a cell; px of its outline
-const pictures = createShelf(24);
+const pictures = fadingShelf(24);
 
 /** -> what is laid on this dragon's tail like the things on its head (dressingOf in sheets.js), null: it keeps the painted end */
 export function tipOn(dragon) {
