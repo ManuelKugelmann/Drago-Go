@@ -14,7 +14,7 @@ export const GROUND_ART = {
 };
 
 // What stands on a tile: square pictures with the foot at the bottom centre. By theme, then tree | rock | crystal
-// (`rocks: 'crystal'` in src/data/islands.js). Several names: the tile picks one, always the same.
+// (`rocks: 'crystal'` in src/data/islands.js). Several names: neighbours get different ones (src/adventure/stands.js).
 // size: width of the picture in tiles.
 export const STANDING_ART = {
     cave: {
@@ -22,7 +22,7 @@ export const STANDING_ART = {
         crystal: { names: ['adventure/cave-crystal-blue', 'adventure/cave-crystal-violet'], size: 1.3 },
     },
     island: {
-        tree: { names: ['sprites/tree-oak', 'sprites/tree-linden'], size: 1.3 },
+        tree: { names: ['sprites/tree-oak', 'sprites/tree-linden', 'sprites/tree-blossom'], size: 1.3 },
         rock: { names: ['sprites/rock'], size: 0.95 },
     },
     forest: {

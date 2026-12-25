@@ -5,6 +5,7 @@ import { STANDING_ART } from '../data/adventureArt.js';
 import { WORLD_COLORS as C } from '../data/palette.js';
 import { drawStanding } from './art.js';
 import { ellipse, lookOf, speck } from './look.js';
+import { variedStands } from './stands.js';
 
 const TRUNK = '#8a6240';
 const STONE = '#a9a79c';
@@ -70,9 +71,9 @@ function stalagmite(ctx, px, py, T) {
     cone(cx - T * 0.12, 0.2, 0.86, T * 0.09, '#c2bed3');
 }
 
-function crystal(ctx, px, py, T, x, y) {
+function crystal(ctx, px, py, T, pick) {
     const cx = px + T / 2;
-    const colors = speck(x, y, 4) > 0.5 ? ['#6fd0e8', '#a9ecf7', '#4aa7c4'] : ['#b79cf0', '#dccbff', '#8f72d0'];
+    const colors = pick % 2 ? ['#6fd0e8', '#a9ecf7', '#4aa7c4'] : ['#b79cf0', '#dccbff', '#8f72d0'];
     const shard = (at, top, half, color) => {
         ctx.fillStyle = color;
         ctx.beginPath();
@@ -96,26 +97,41 @@ function rock(ctx, px, py, T, look) {
     if (look.cap) ellipse(ctx, cx, py + T * 0.36, T * 0.32, T * 0.14, look.cap); // snow on top
 }
 
-/** The tiles of a level something stands on: [{ x, y, kind: 'tree' | 'rock' | 'crystal' }], row by row. */
+const FREE = new Set(['sand', 'grass']); // ground one walks on
+
+/** How many pictures a kind of standing thing has in this level's theme. */
+export const standingNames = (island) => (kind) => STANDING_ART[island.theme]?.[kind]?.names.length ?? 1;
+
+/**
+ * The tiles of a level something stands on, row by row: [{ x, y, kind: 'tree' | 'rock' | 'crystal', pick, flip, grown }] (stands.js).
+ * One grows larger only where it covers nothing: no ground to walk on behind it, and nothing that is tapped behind or beside it.
+ */
 export function standingOf(island) {
     const list = [];
     island.tiles.forEach((row, y) => row.forEach((tile, x) => {
         if (tile === 'tree') list.push({ x, y, kind: 'tree' });
         else if (tile === 'rock') list.push({ x, y, kind: island.rocks === 'crystal' ? 'crystal' : 'rock' });
     }));
-    return list;
+    const thing = (x, y) => island.things.some((one) => one.x === x && one.y === y);
+    const roomy = ({ x, y }) => !FREE.has(island.tiles[y - 1]?.[x]) && ![[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0]].some(([dx, dy]) => thing(x + dx, y + dy));
+    return variedStands(list, { names: standingNames(island), roomy, some: speck });
 }
 
-/** Draws what stands on one tile. art: the pictures that have loaded (name -> picture). */
-export function drawStandingTile(ctx, island, { x, y, kind }, T, art) {
-    const px = x * T, py = y * T, look = lookOf(island);
+/** Draws what stands on one tile, as stands.js gave it its picture, its side and its size. art: the pictures that have loaded (name -> picture). */
+export function drawStandingTile(ctx, island, { x, y, kind, pick = 0, flip = false, grown = 1 }, T, art) {
+    const px = x * T, py = y * T, look = lookOf(island), foot = [px + T / 2, py + T * 0.96];
+    const painted = STANDING_ART[island.theme]?.[kind], image = painted && art?.get(painted.names[pick % painted.names.length]);
+    ctx.save();
+    ctx.translate(foot[0], foot[1]); // it grows and turns about its foot
+    ctx.scale(flip ? -grown : grown, grown);
+    ctx.translate(-foot[0], -foot[1]);
     ellipse(ctx, px + T / 2, py + T * 0.88, T * 0.36, T * 0.11, look.closed === 'rock' ? 'rgb(20 20 40 / 0.35)' : 'rgb(40 60 40 / 0.26)');
-    const painted = STANDING_ART[island.theme]?.[kind];
-    const image = painted && art?.get(painted.names[Math.floor(speck(x, y, 4) * painted.names.length)]);
-    if (image) return drawStanding(ctx, image, px, py, T, painted.size);
-    if (kind === 'crystal') return crystal(ctx, px, py, T, x, y);
-    if (kind === 'rock') return rock(ctx, px, py, T, look);
-    if (look.palm) return palm(ctx, px, py, T);
-    if (look.closed === 'rock') return stalagmite(ctx, px, py, T);
-    return look.fir ? fir(ctx, px, py, T, look) : tree(ctx, px, py, T);
+    if (image) drawStanding(ctx, image, px, py, T, painted.size);
+    else if (kind === 'crystal') crystal(ctx, px, py, T, pick);
+    else if (kind === 'rock') rock(ctx, px, py, T, look);
+    else if (look.palm) palm(ctx, px, py, T);
+    else if (look.closed === 'rock') stalagmite(ctx, px, py, T);
+    else if (look.fir) fir(ctx, px, py, T, look);
+    else tree(ctx, px, py, T);
+    ctx.restore();
 }
