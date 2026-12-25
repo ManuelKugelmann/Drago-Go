@@ -70,7 +70,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         overlay.classList.toggle('game-sky', Boolean(game.sky)); // a wide window shows the picture's lower band (shell.css)
         overlay.classList.toggle('game-strips', Boolean(options.strips)); // held sideways: strips at top and bottom, no column (shell.css)
         const show = (text) => {
-            if (text && text !== words.textContent) speak(talker ?? inScene ?? cheering, text);
+            if (text && text !== words.textContent) speak(asking ? cheering : talker ?? inScene ?? cheering, text);
             words.textContent = text;
             words.toggleAttribute('data-few', text.length <= FEW && text.endsWith('!'));
             fitWords(words);
@@ -125,11 +125,11 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         }
 
 
-        // At the end of a round the dragon stands there large: glad, or curious about another try.
+        // At the end of a round the dragon stands there large: glad, or curious about another try. So it does when it asks about leaving.
         let cheering = null;
-        function cheer(won) {
+        function cheer(won, asks = false) {
             cheering = mountDragon($('.game-cheer'), friend, { mood: won ? 'happy' : 'curious', growth: friend.growth });
-            cheering.action(won ? 'happy' : 'wave');
+            if (!asks) cheering.action(won ? 'happy' : 'wave');
         }
         function calmDown() {
             cheering?.destroy();
@@ -186,11 +186,18 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.
+        // The dragon asks as it stands at the end of a round: large, on the upper button, its words over it (shell.css).
         function ask(now) {
+            if (now === asking) return;
             asking = now;
+            overlay.classList.toggle('game-asked', asking);
             $('.game-leave').hidden = !asking;
             $('.game-stage').hidden = asking;
             $('.game-close').hidden = asking;
+            $('.game-cheer').hidden = !asking;
+            calmDown();
+            company(!asking && !options.ownDragon);
+            if (asking) { cheer(false, true); arrive([...$('.game-leave').children], 1); }
             show(asking ? 'Willst du aufhören? Dann fängt das Spiel beim nächsten Mal von vorn an.' : said);
             if (asking) $('.game-stay').focus();
         }

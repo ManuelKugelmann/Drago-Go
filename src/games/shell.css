@@ -108,7 +108,7 @@
 
 /* the dragon stands in the scene below: the bubble points down to it (--tail: where) */
 .game-apart { --head-high: 68px; }
-.game-apart .game-say::before, .game-over .game-say::before { left: var(--tail, 18%); bottom: -7.5px; transform: rotate(-45deg); }
+.game-apart .game-say::before, :is(.game-over, .game-asked) .game-say::before { left: var(--tail, 18%); bottom: -7.5px; transform: rotate(-45deg); }
 
 /* a phone whose writing is set large counts fewer px */
 @container game (max-width: 300px) {
@@ -125,10 +125,10 @@
     .game { gap: 6px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 }
 
-/* at the end the bubble stands over the large dragon */
-.game-over .game-head { margin-top: auto; justify-content: center; }
-.game-over .game-say { --tail: calc(50% - 7px); flex: 0 1 320px; }
-.game-over .game-cheer { margin-top: 0; }
+/* at the end, and when it asks about leaving, the bubble stands over the large dragon */
+:is(.game-over, .game-asked) .game-head { margin-top: auto; justify-content: center; }
+:is(.game-over, .game-asked) .game-say { --tail: calc(50% - 7px); flex: 0 1 320px; }
+:is(.game-over, .game-asked) .game-cheer { margin-top: 0; }
 
 .game-stage {
     width: 100%;
@@ -157,7 +157,9 @@
 .game-cheer { --wide: min(100%, 340px, 60 * var(--vh)); position: relative; z-index: 1; flex: none; width: var(--wide); margin: auto 0 calc(-0.068 * var(--wide) - 14px); line-height: 0; pointer-events: none; }
 .game-cheer[hidden] { display: none; }
 @container game (min-width: 600px) and (min-height: 700px) { .game-cheer { --wide: 560px; } }
-.game-end { flex: none; margin-bottom: auto; transition: opacity 0.25s; }
+.game-end, .game-asked .game-leave { flex: none; margin-bottom: auto; }
+.game-end { transition: opacity 0.25s; }
+.game-asked .game-leave { order: 1; } /* under the dragon, which comes after it in the page */
 .game-end[inert] { opacity: 0.45; }
 .game-end[hidden], .game-leave[hidden], .game-stage[hidden] { display: none; }
 
@@ -275,7 +277,7 @@
     }
     .game-strips > .game-stage > * { display: contents; }
 }
-/* the end of a round, held sideways: the words on the left, on the right the dragon on its button */
+/* the end of a round and the question about leaving, held sideways: the words on the left, on the right the dragon on its button */
 @container game (min-width: 560px) and (max-height: 480px) {
     .game:has(.game-cheer:not([hidden])) {
         display: grid;
@@ -283,10 +285,10 @@
         place-content: center;
         justify-items: center;
     }
-    .game-over > .game-head { grid-area: 1 / 1; align-self: center; margin: 0; }
+    :is(.game-over, .game-asked) > .game-head { grid-area: 1 / 1; align-self: center; margin: 0; }
     .game > .game-cheer { --wide: min(100%, (100 * var(--vh) - 128px) * 1.45); grid-area: 1 / 2; margin-top: 0; }
-    .game > .game-end { grid-area: 2 / 2; margin: 0; }
-    .game-over .game-say::before { left: auto; right: -8px; bottom: 20px; transform: rotate(-135deg); } /* the dragon stands on the right */
+    .game > .game-end, .game-asked > .game-leave { grid-area: 2 / 2; margin: 0; }
+    :is(.game-over, .game-asked) .game-say::before { left: auto; right: -8px; bottom: 20px; transform: rotate(-135deg); } /* the dragon stands on the right */
 }
 /* a small phone held sideways: the words need the dragon's room */
 @container game (min-width: 560px) and (max-width: 700px) and (max-height: 480px) {
