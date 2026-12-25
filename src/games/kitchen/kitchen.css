@@ -1,7 +1,11 @@
 /* "Drachenküche": the kitchen in the cave. From top to bottom: the slate with the recipe, dragon and pot, the table with what is touched.
    Every part has its share of the height, whatever is written on it, so nothing moves. --u: a unit that grows with the window. */
 /* the class stays on the game while its end is shown, so the words there stand on dark rock as well */
-.game.kitchen-room { --ground: #3b2a22; background: var(--art, none) center / cover no-repeat, var(--ground); }
+.game.kitchen-room { --ground: #3b2a22; background: var(--art, none) center bottom / auto 125% no-repeat, var(--ground); }
+/* the home's own kitchen: its floor begins behind the feet of dragon and pot, the fire burns between them */
+@media (min-aspect-ratio: 7/10) { .game.kitchen-room { background-size: cover; background-position: center 62%; } }
+/* beside the table: behind dragon and pot alone, the fire at the same height in every window; past its edge begins the next arch */
+@media (min-aspect-ratio: 1/1) { .game.kitchen-room { background-size: max(52 * var(--vw), 62 * var(--vh)) auto; background-position: left 0 top min(0px, 78 * var(--vh) - 50 * var(--vw)); background-repeat: repeat-x; } }
 
 /* the least height is the flex-basis: held up by a min-height, Chrome counts the cqh in here as 0 and the slate and the things are gone */
 .kitchen { position: relative; width: 100%; flex: 1 0 300px; container-type: size; }
@@ -42,8 +46,8 @@
 .kitchen-in.none { font-weight: 400; color: #cfe0d2; }
 
 .kitchen-hearth { top: 28cqh; height: 34cqh; max-width: 420px; margin-inline: auto; container-type: size; }
-/* the glow of the embers under the pot */
-.kitchen-hearth::before { content: ''; position: absolute; right: -8%; bottom: -22%; width: 74%; height: 92%; background: radial-gradient(50% 50% at 50% 60%, rgb(255 150 60 / 0.7), rgb(255 120 40 / 0.25) 60%, transparent); }
+/* the embers under the pot and their glow */
+.kitchen-hearth::before { content: ''; position: absolute; right: calc(50% - min(48cqw, 108cqh)); bottom: -1%; width: min(46cqw, 112cqh); aspect-ratio: 230 / 90; background: var(--embers) center bottom / 72% auto no-repeat, radial-gradient(50% 50% at 50% 74%, rgb(255 160 80 / 0.55), rgb(255 130 50 / 0.2) 60%, transparent); }
 .kitchen-dragon { position: absolute; left: -7%; bottom: -3%; width: min(62cqw, 128cqh); }
 /* the meal */
 .kitchen-hearth::after { content: ''; position: absolute; left: min(37cqw, 78cqh); bottom: 0; width: min(20cqw, 42cqh); aspect-ratio: 200 / 108; background: var(--bowl) center / contain no-repeat; opacity: 0; scale: 0.6; transform-origin: 50% 100%; transition: opacity 0.2s, scale 0.3s cubic-bezier(0.3, 1.6, 0.6, 1); }

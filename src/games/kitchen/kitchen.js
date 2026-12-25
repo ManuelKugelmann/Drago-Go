@@ -30,7 +30,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
 
     const root = document.createElement('div');
     root.className = 'kitchen';
-    for (const [name, thing] of [['full', 'pot'], ['empty', 'pot-empty'], ['bowl', 'bowl'], ['spoon', 'spoon']]) root.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
+    for (const [name, thing] of [['full', 'pot'], ['empty', 'pot-empty'], ['bowl', 'bowl'], ['spoon', 'spoon'], ['embers', 'embers']]) root.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
     root.innerHTML = `
         <div class="kitchen-slate"><p class="kitchen-meal"><span></span><i></i><i></i><i></i></p><p class="kitchen-ask"></p><p class="kitchen-in" aria-live="polite"></p></div>
         <div class="kitchen-hearth"><div class="kitchen-dragon"></div><div class="kitchen-pot"><b></b></div></div>
