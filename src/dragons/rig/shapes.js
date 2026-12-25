@@ -46,6 +46,7 @@ export const MOODS = {
   calm:    { tempo: 1,    fidget: 1,   wag: 1,   wagSp: 1,   head: 0,     wing: 0,     lid: 0,    brow: 0, bounce: 0, lift: 1,    swing: 1,   bob: 1,   hold: 1 },
   happy:   { tempo: 1.25, fidget: 1.3, wag: 2.2, wagSp: 1.5, head: 0.1,   wing: 0.14,  lid: 0,    brow: 0, bounce: 1, lift: 1.25, swing: 1.2, bob: 1.4, hold: 0.7 },
   curious: { tempo: 1.1,  fidget: 2.8, wag: 1.2, wagSp: 1.1, head: 0.14,  wing: 0.04,  lid: 0,    brow: 0, bounce: 0, lift: 1,    swing: 1,   bob: 1,   hold: 0.9 },
+  tired:   { tempo: 0.75, fidget: 0.6, wag: 0.6, wagSp: 0.7, head: -0.14, wing: 0,     lid: 0.38, brow: 0, bounce: 0, lift: 0.8,  swing: 0.9, bob: 0.9, hold: 1.3 },
   sleepy:  { tempo: 0.6,  fidget: 0.4, wag: 0.5, wagSp: 0.6, head: -0.22, wing: 0,     lid: 0.5,  brow: 0, bounce: 0, lift: 0.7,  swing: 0.8, bob: 0.8, hold: 1.6 },
   grumpy:  { tempo: 0.9,  fidget: 0.7, wag: 0.3, wagSp: 2.6, head: -0.08, wing: -0.05, lid: 0.18, brow: 1, bounce: 0, lift: 0.6,  swing: 1.7, bob: 1.6, hold: 1 }
 };

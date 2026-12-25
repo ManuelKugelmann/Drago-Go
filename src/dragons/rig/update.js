@@ -28,7 +28,7 @@ export function update(d, dt) {
   if (d.state === "idle") {
     if (d.rng() < M.fidget * dt) d.lookT = { x: d.rand(-1, 1), y: d.rand(-0.6, 0.9) };
     if (d.rng() < 0.2 * dt) d.stretch = d.rand(0.7, 1.5);
-    if (d.mood === "sleepy" && d.yawn <= 0 && d.rng() < 0.15 * dt) d.yawn = 1.5;
+    if ((d.mood === "sleepy" || d.mood === "tired") && d.yawn <= 0 && d.rng() < (d.mood === "tired" ? 0.08 : 0.15) * dt) d.yawn = 1.5;
   } else {
     d.poseT.eat = 1; const f = d.food; if (f) d.lastFood = f;
     if (f && E.eat > 0.85) {                                                // one bite: reach down with open jaws, snap shut on the berry, then lift the head and chew

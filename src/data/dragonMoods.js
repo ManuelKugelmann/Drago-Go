@@ -24,6 +24,8 @@ export const MOODS = {
     proud: mood({ breath: 0.34, wag: 0.36, tail: 0.8, lean: 0.3, nod: -0.14, neck: -0.14, wings: 0.24, tailUp: 0.22, lid: 0.12, frown: 0.3, smile: 0.2, colour: 0.14, light: 0.02, warm: 0.3, seconds: 0.95, step: 1.1, lift: 1.7, bob: 0.8 }),
     curious: mood({ breath: 0.45, wag: 0.42, tail: 1.2, lean: 1.5, nod: 0.04, neck: 0.14, low: 8, tailUp: 0.1, brow: 1, smile: -0.2, light: 0.02, seconds: 1.1, step: 1.15, lift: 1.1, bob: 0.6 }),
     shy: mood({ breath: 0.5, wag: 0.24, tail: 0.6, lean: 0.8, nod: 0.16, neck: 0.1, low: 16, wings: -0.06, tailUp: -0.16, brow: 0.6, frown: -1, smile: 0, blush: 0.35, colour: -0.06, seconds: 0.85, step: 0.65, lift: 0.7, bob: 0.7 }),
+    // up and about, but the day was long; now and then it yawns. The sleepy one lies down
+    tired: mood({ breath: 0.28, wag: 0.14, tail: 0.6, lean: 0.2, nod: 0.12, neck: 0.08, low: 6, wings: -0.08, tailUp: -0.14, lid: 0.38, brow: 0.5, frown: -0.7, smile: -0.1, colour: -0.08, light: -0.02, warm: -0.1, seconds: 1.25, step: 0.8, lift: 0.6, bob: 0.8, rock: 0.3 }),
     sleepy: mood({ breath: 0.24, wag: 0.1, tail: 0.3, lean: 0, nod: 0.2, neck: 0.1, low: 10, wings: -0.12, tailUp: -0.25, lid: 0.46, brow: 0.8, frown: -1.4, smile: 0.15, colour: -0.18, light: -0.03, warm: -0.2, seconds: 1.45, step: 0.7, lift: 0.45, bob: 0.8, rock: 0.5 }),
     grumpy: mood({ breath: 0.32, wag: 0.2, tail: 0.5, lean: 0.3, nod: 0.12, neck: 0.06, low: 4, tailUp: -0.12, lid: 0.18, brow: -0.7, frown: 1, smile: -1.2, colour: -0.08, light: -0.02, warm: -0.3, seconds: 0.85, step: 0.85, lift: 1.3, bob: 1.5 }),
 };

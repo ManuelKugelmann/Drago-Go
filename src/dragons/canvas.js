@@ -58,7 +58,7 @@ export function dragonStripSteps(dragon, size, options) {
 
 /**
  * A live dragon inside `container`: a canvas as wide as the container and two thirds as high.
- * options: { mood?: 'calm' | 'happy' | 'proud' | 'curious' | 'shy' | 'sleepy' | 'grumpy' (src/data/dragonMoods.js), growth?: 0..1,
+ * options: { mood?: 'calm' | 'happy' | 'proud' | 'curious' | 'shy' | 'tired' (up, but yawning) | 'sleepy' (lies down) | 'grumpy' (src/data/dragonMoods.js), growth?: 0..1,
  * fed?: 0..1 (how full it is: slim to round; about 0.65 looks as painted) }
  * options.pose: 'stand' (default), 'sit' or 'lie'; options.facing: 'right' (default), 'left', 'front' (towards the
  * viewer), 'back', 'backRight' or 'backLeft' (away and aside; from the front and from behind it always stands) – all may be given

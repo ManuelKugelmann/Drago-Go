@@ -27,7 +27,7 @@ const GAMES = ['bow', 'spin', 'pounce']; // what it does when it is told to play
 const SPIN_STEPS = 8; // twice round, after its own tail: from the front, the other side, from behind, its own side
 const PLAYS_AFTER = [9, 15]; // seconds a lively dragon stands about before it plays by itself: at least, and up to so many more
 const CONTENT = new Set([undefined, 'calm', 'happy', 'proud', 'curious']); // moods in which it does
-const TALK_SECONDS = 2, YAWN_SECONDS = 1.9;
+const TALK_SECONDS = 2, YAWN_SECONDS = 1.9, YAWNS_AFTER = [7, 9]; // the last: as PLAYS_AFTER, for a tired one
 const NOD_SECONDS = 0.95, NOD = 0.75; // two dips of its head, the second one smaller, and how far down: a share of the way it can turn it
 const NOD_DUCK = 0.045; // so much lower the whole dragon gets with it, a share of its height
 const MOUTH_IN = 0.09; // seconds from shut to wide open
@@ -78,7 +78,7 @@ export const stillFrame = (look) => still(cellFor(look), moodOf(look?.mood));
 export function createMotion(look, chance) {
     const cell = cellFor(look);
     return { look: { ...look }, mood: { ...moodOf(look.mood) }, body: PLAIN, chance, posed: true, cell, next: cell, swap: 1, line: null, side: facingOf(look)[1], view: 'side', views: false, heads: false, ahead: 0, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
-        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, nod: 0, talk: 0, talked: 0, yawn: null, mouth: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null, voice: null, sign: AT_REST };
+        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, nod: 0, talk: 0, talked: 0, yawn: null, awake: null, mouth: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null, voice: null, sign: AT_REST };
 }
 
 /** How it is built (body.js): that changes how it walks. */
@@ -195,8 +195,16 @@ function mouthOf(motion) {
     return motion.turn === 'startle' && motion.turnLeft > 0.15 ? 0.4 : 0;
 }
 
-// Before a tired dragon lies down it yawns, once.
+// Before a sleepy dragon lies down it yawns, once; a tired one stays up and yawns now and then, while nothing else goes on.
 function stepYawn(motion, wanted, dt) {
+    if (motion.look.mood === 'tired' && ['stand', 'sit'].includes(wanted)) {
+        const free = !motion.quiet && wanted === motion.cell && !motion.eat && !motion.cheer && !motion.turn && !motion.walking && !motion.talk && motion.voice === null;
+        motion.awake = free ? (motion.awake ?? YAWNS_AFTER[0] + YAWNS_AFTER[1] * motion.chance()) - dt : null;
+        if (free && motion.awake <= 0) { motion.yawn = YAWN_SECONDS; motion.awake = null; }
+        else motion.yawn = free ? Math.max(0, (motion.yawn ?? 0) - dt) : null;
+        return;
+    }
+    motion.awake = null;
     if (wanted !== 'sleep') motion.yawn = null;
     else if (motion.yawn === null) motion.yawn = motion.look.mood === 'sleepy' && !motion.quiet && motion.line !== null && ['stand', 'sit'].includes(motion.cell) ? YAWN_SECONDS : 0;
     else motion.yawn = Math.max(0, motion.yawn - dt);

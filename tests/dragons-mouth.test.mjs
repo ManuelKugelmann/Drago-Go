@@ -89,6 +89,14 @@ test('a tired dragon yawns once before it lies down, one that is put to bed awak
     assert.equal(frameOf(awake).cell, 'sleep');
 });
 
+test('a tired dragon that is still up yawns now and then and stays on its feet', () => {
+    const tired = moving(), seen = [];
+    setLook(tired, { mood: 'tired' });
+    run(tired, 60, ({ mouth, cell }) => { seen.push(mouth); assert.ok(cell === 'stand' || cell === 'blink'); });
+    const yawns = seen.filter((mouth, i) => mouth > 0.9 && !(seen[i - 1] > 0.9)).length;
+    assert.ok(yawns >= 3 && yawns <= 8, `${yawns}`);
+});
+
 test('for who wants little movement the mouth stays shut and nothing waits for a yawn', () => {
     const quiet = moving();
     setQuiet(quiet, true);
