@@ -35,7 +35,7 @@ export const TRIPS = [
 ];
 
 // What the wagon may carry, by grade; the bridges take turns with the looks of a grade. The child lays pumpkins into the wagon,
-// the most that may come along is asked. story count: so many are in it already, so many fit (number pairs to 10 and 20).
+// the most that may come along is asked. story count: so many are in it already, in a sack, so many fit (number pairs to 10 and 20).
 // story weight: the wagon carries a weight, a pumpkin weighs ach, with dragon the dragon's own weight comes first (the times
 // tables backwards). total: the sum is always this. needs: topics the class must have had (kg from grade 3, LehrplanPLUS).
 export const BUILDER_LOADS = [
@@ -81,7 +81,7 @@ export const BUILDER_TEXT = {
     long: (sum, gap) => `${sum}. Das ist mehr als ${gap}!`,
     site: (gap, planks) => 'Baustelle. Lücke: ' + gap + '. Bretter: ' + planks.join('; '), // what the picture shows, for who cannot see it
     // the wagon is loaded: what the dragon tells, and what it says to a load that is not the most it may take
-    loadCount: (given, total) => given + ' Kürbisse sind schon im Wagen. ' + total + ' passen hinein!',
+    loadCount: (given, total) => 'Im Sack sind ' + given + ' Kürbisse. In den Wagen passen ' + total + '!',
     loadWeight: (total, each) => 'Der Wagen trägt ' + total + '. Ein Kürbis wiegt ' + each + '.',
     loadDragon: (total, dragon, each) => 'Der Wagen trägt ' + total + '. Ich wiege ' + dragon + ', ein Kürbis ' + each + '.',
     heavy: { count: (held) => held + ' Kürbisse! So viele passen nicht hinein.', weight: (held) => held + '! Das ist zu schwer. Nimm wieder etwas heraus!' },

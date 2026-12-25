@@ -271,7 +271,7 @@ function lay(ctx, scene, layer) {
     ctx.drawImage(layer, -MARGIN, 0, view.width + 2 * MARGIN, view.height);
 }
 
-/** model: { site, joints, run, drag, picked, tint, tags, gap, count, call, mark, hint, guide, dock, aboard } – what the screen knows. shift: px the picture is moved aside. */
+/** model: { site, joints, run, drag, picked, tint, tags, gap, count, call, mark, hint, guide, dock, aboard, sack } – what the screen knows. shift: px the picture is moved aside. */
 export function drawScene(ctx, scene, model, dt, shift = 0) {
     refresh(scene, ctx);
     if (!isPainted(scene)) return ctx.clearRect(0, 0, 1, 1);
@@ -296,7 +296,7 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     if (!run) gauge(ctx, scene, model);
     const cheering = wagon.phase === 'cheer', hop = cheering ? Math.abs(Math.sin(wagon.since * 7)) * 15 : 0;
     const riding = wagon.phase === 'roll' && run.vx > 0;
-    const shown = { x: toX(view, wagon.x), y: toY(view, wagon.y) + (riding ? 0.8 * Math.sin(scene.time * 22) : 0), tilt: wagon.tilt, turn: (wagon.x * view.cell) / (view.cell * 0.42), cell: view.cell, load: model.aboard, strip: scene.strip, seconds: scene.time * (riding || cheering ? 1.6 : 1), hop };
+    const shown = { x: toX(view, wagon.x), y: toY(view, wagon.y) + (riding ? 0.8 * Math.sin(scene.time * 22) : 0), tilt: wagon.tilt, turn: (wagon.x * view.cell) / (view.cell * 0.42), cell: view.cell, load: model.aboard, sack: model.sack, strip: scene.strip, seconds: scene.time * (riding || cheering ? 1.6 : 1), hop };
     bridge(ctx, scene, model, true);
     knots(ctx, scene, model);
     drawWagon(ctx, shown);

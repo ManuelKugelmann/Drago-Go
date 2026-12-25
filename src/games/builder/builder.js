@@ -20,7 +20,7 @@ import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFau
 import { themeFor } from './themes.js';
 import { createView, tileOf, toX, toY } from './view.js';
 import { boxOf, liesSideways, zoomOf } from '../zoom.js';
-import { HEAP_MOST, dragonSize } from './wagon.js';
+import { dragonSize } from './wagon.js';
 import { createLoop } from '../../loop.js';
 import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
@@ -69,7 +69,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     const bubble = root.closest('.game')?.querySelector('.game-say');
     let scene = null, view = null, moving = null, room = 0; // room: px of width the sum's board was fitted to
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
-    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', count: false, call: null, mark: null, hint: null, guide: null, cargo: null, loading: false, dock: null, aboard: 0 };
+    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', count: false, call: null, mark: null, hint: null, guide: null, cargo: null, loading: false, dock: null, aboard: 0, sack: null };
 
     function open() {
         const { site, count, cargo } = round.sites[round.at];
@@ -145,7 +145,8 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         const { site, cargo } = model, done = isClosed(site) && !docked();
         model.joints = joints(site);
         model.dock = docked() ? { loaded: cargo.loaded, label: cargo.story === 'weight' ? weighed(cargo.texts.each) : '' } : null;
-        model.aboard = Math.min(HEAP_MOST, aboard() + (cargo.story === 'count' ? Math.min(3, cargo.dragon) : 0)); // some lie in it already
+        model.aboard = aboard();
+        model.sack = cargo.story === 'count' ? cargo.texts.dragon : null; // those that are in the wagon already, in a sack that says how many
         sum.textContent = docked() ? loadSum(cargo) : equation(site);
         canvas.setAttribute('aria-label', docked() ? TEXT.dock(sum.textContent) : TEXT.site(model.gap, site.planks.map((plank) => plank.text)));
         sum.classList.toggle('builder-done', done);
