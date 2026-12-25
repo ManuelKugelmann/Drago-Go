@@ -1,0 +1,65 @@
+# One look for everything
+
+Owner, 2026-12-25: "unify art style and ui of all screens, scenes, games, objects, enities".
+The measure is the title picture (`public/art/start.webp`): painterly, daylight, natural colours, thin lines in the tone of the thing, calm ground
+with detail on what matters. Toning and reuse only; **no painting run without the owner's yes**.
+
+## What things are made of
+
+| For | Piece | Where |
+| --- | --- | --- |
+| what something is called | small plank or hanging sign, painted letters | `--frame-label`, `.hanging-sign`, `var(--lettering)`, `var(--worn)` |
+| what happens at a tap | `button`: honey-coloured wood; `button.secondary`: weathered wood for what stands beside it. In a game add the class `act`, it gets the painted letters | `src/style.css` |
+| a question, a task, a rule | parchment, plain letters | `.sheet` (`b` its heading, `small` its second line); in games also `.game-slip` |
+| what is learned with: digits, letters, words, answers | plain letters, never the painted ones | the game's own stones, cards, tiles |
+| how far one is | small paper lamps on a string: dark, `lit`, `low` (done, but not right the first time), `now` | `src/kit/lights.js` |
+| what is chosen or meant | a ring of `var(--ring)`, 3 to 4 px | `outline` |
+| somebody speaks | cream bubble `#fffaf0`, line `--line` / `--edge` | nowhere else |
+
+- Words never lie loose on a picture: they stand on one of these.
+- One kind of bubble: a tip is said in the same bubble as everything else.
+- A thing that belongs to the place may carry words instead (the slate in the kitchen, the heart in "Verliebte Zahlen").
+- Game backdrops are by day. Only "Funkenfluss" keeps its dusk, there it belongs to the game.
+
+## What is left
+
+`open` until it is on dev and was looked at in 390x780, 246x437 and 568x320.
+
+| Screen | What falls out of line | Who | State |
+| --- | --- | --- | --- |
+| buttons, keys, parchment, lamps | - | map session | done |
+| goals, camp, hint and messages on the map | - | map session | done |
+| start screen | the line under the title lies loose on the sky | map session | open |
+| "Über das Spiel", questions before the map, names and classes | look through all pages with the new pieces | map session | open |
+| home, caverns, wishes, keeper sheet | look through; empty and later states | map session | open |
+| garden, book | the book's sign hangs like the garden's; the row of lands at its lower edge is flatter than the rest | map session | open |
+| meeting a dragon | stars in the bubble become lamps; "✕" | coder | open |
+| adventure: chooser, levels, ending | look through; words and buttons on the pieces above | coder (levels), map session (chooser) | open |
+| all games: frame | the yellow bubble of the first tip becomes the usual one; `.game-point` takes `var(--ring)` | coder | open |
+| Zahlenmauer (pyramid) | rule on a sheet | coder | open |
+| Was ist mehr? (compare) | iron dots become lamps | map session | open |
+| Verliebte Zahlen (lovers) | "Nicht gepasst" on a sheet | coder | open |
+| Wörter sortieren (articles) | dots become lamps; the word on a sheet instead of a key | coder | open |
+| Rechen-Trio (trio) | dots become lamps; the count beside them | coder | open |
+| Uhrenturm (clock) | time on a sheet, dots become lamps, "Fertig" with `act` | coder | open |
+| Drachensteine (gems) | goal and count on a sheet, dots become lamps | map session | open |
+| Drachen-Paare (pairs) | rule and count on a sheet | coder | open |
+| Zahlenweg (path) | goal and count on a sheet; dots and paws become lamps; "Von vorn" with `act` | coder | open |
+| Rechenhöhle (maze) | numbers over the gates on planks; the crystals that count become lamps | coder | open |
+| Drachenküche (kitchen) | ticks on the slate become lamps | map session | open |
+| Zahlennester (nests) | rule on a sheet; both buttons with `act` | coder | open |
+| Buchstaben-Brücke (bridge) | the word being built on a sheet instead of loose letters | coder | open |
+| Satz-Baumeister (sentence) | dots become lamps | coder | open |
+| Brückenbauer (builder) | rings become lamps; "200" and "?" on small planks | coder | open |
+| Reihen-Rutsch (ride) | row on a sheet; count and way become lamps; "Los!" with `act` | coder | open |
+| Drachenflug (race) | bar becomes lamps; "Platz" on a plank; the three answers one kind of thing | coder | open |
+| Funkenfluss (ember) | lamps from the kit; round power button like the other things | coder | open |
+| Schatzkarte (treasure) | dots become lamps; "Hier graben!" with `act` | coder | open |
+| Schneeball-Doppel (double) | the row of numbers and the arrows | coder | open |
+| Steinschatz (dig) | white pills become planks; "Graben!" with `act` | coder | open |
+| Obstsalat (slice) | not looked at yet | coder | open |
+| backdrops of ten games | by day, finished as pictures; go in when the words of the games stand on sheets | artist | waits |
+| things, boards, kit stones | thin lines, calmer colours | artist | done |
+| dragons | darkest tones lifted to those of the things | techartist | on its way |
+| hungry creatures and stone guardian of the adventure | another hand than the rest; needs a painting run | owner's yes | waits |
+| plants and houses on the map | tone beside the title picture | map session | open |

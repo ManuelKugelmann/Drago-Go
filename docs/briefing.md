@@ -26,6 +26,7 @@ Only the map session edits it; ask it for changes.
 
 | Workstream | Owner (session) | Owns | Goal | State |
 | --- | --- | --- | --- | --- |
+| **one look for everything (goes first)** | everyone for the own rows | [`docs/one-look.md`](one-look.md) | Owner, 2026-12-25: "unify art style and ui of all screens, scenes, games, objects, enities". The pieces, the rules and the list of what is left with an owner per row are in that file; tell the map session when a row is on dev. Toning and reuse only, no painting run. | started 2026-12-25 |
 | map, encounter, home, integration | map session (main tree, `dev`) | `src/map/`, `src/encounter/`, `src/home/`, `src/main.js`, `src/style.css`, `src/events.js`, `docs/`, `CLAUDE.md`, `README.md` | Map, dragons appearing, encounter with tasks, "Meine Drachen", wiring the screens together | working on dev, checked in desktop Chrome |
 | dragon look (rig port) | done (f5c246) | `src/dragons/` | Animated Canvas rig: `dragonImage()` stills and `mountDragon()` live view | first version done |
 | dragon look: HD | done (13115c) | `src/dragons/` | Painterly finish, two-tone palettes, compact marker pose; three.js spike decided against (2.5D rig stays, hybrid 3D body is proven and available if wanted) | done |
