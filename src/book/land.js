@@ -2,7 +2,7 @@
 import { BOOK_PLACES } from '../data/bookLands.js';
 
 const EDGE = 10, TAG = 26, LANE = 8; // px: free edge, height of a name under its dragon, room between two things
-const SIGN = { width: 176, height: 54 }, WAY_OUT = { width: 52, height: 60 }; // the sign with the name; the signpost that leads back, at the top right
+const SIGN = { width: 232, height: 54 }, WAY_OUT = { width: 52, height: 60 }; // the sign with the name hangs from the upper edge; the signpost that leads back, at the top right
 export const STONE = 48; // the things that lead to the other lands
 const LARGEST = 300; // px, a dragon: its painting has no more to show
 
@@ -19,15 +19,14 @@ function waysOf(count, width, height) {
 
 /**
  * land: one of BOOK_LANDS, count: how many lands there are; width and height of the screen, px.
- * -> { picture: { left, top, width, height }, sign: { left, top, width, height, foot (where its post ends: level with the dragons behind) },
+ * -> { picture: { left, top, width, height }, sign: { left, top, width (at the most), height },
  *      places: [{ x (middle), y (feet), size (height of a grown dragon) }], ways (see waysOf), line: y where the ground begins }
  * aspect: width by height of the painting.
  */
 export function landLayout({ ground }, count, width, height, aspect = 768 / 1344) {
     const ways = waysOf(count, width, height), wide = width >= height;
-    const narrow = width < SIGN.width + WAY_OUT.width + 3 * EDGE; // no room beside the signpost: the sign lies below it
-    const sign = { left: EDGE, top: narrow ? WAY_OUT.height + LANE : EDGE, width: SIGN.width, height: SIGN.height };
-    const roof = sign.top + sign.height + LANE, feet = ways[0].y - STONE / 2 - LANE - TAG, room = feet - roof;
+    const sign = { left: EDGE, top: 0, width: Math.min(SIGN.width, width - WAY_OUT.width - 3 * EDGE), height: SIGN.height };
+    const roof = Math.max(sign.height, WAY_OUT.height) + LANE, feet = ways[0].y - STONE / 2 - LANE - TAG, room = feet - roof;
     const lift = Math.min(18, room * 0.06), places = BOOK_PLACES[wide ? 'wide' : 'tall'];
     let largest, back; // feet of the row behind
     if (wide) {
@@ -43,5 +42,5 @@ export function landLayout({ ground }, count, width, height, aspect = 768 / 1344
     const line = Math.min(...at.map(({ y }) => y)) - largest * 0.12;
     // as small as possible, but it fills the screen and its ground begins at the line
     const tall = Math.max(height, width / aspect, line / ground, (height - line) / (1 - ground));
-    return { picture: { left: (width - tall * aspect) / 2, top: line - ground * tall, width: tall * aspect, height: tall }, sign: { ...sign, foot: Math.min(...at.map(({ y }) => y)) }, places: at, ways, line };
+    return { picture: { left: (width - tall * aspect) / 2, top: line - ground * tall, width: tall * aspect, height: tall }, sign, places: at, ways, line };
 }

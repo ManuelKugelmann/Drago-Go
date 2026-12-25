@@ -63,7 +63,7 @@ export function chooseLevel(places, friend, map, { at, picture }) {
         root.setAttribute('aria-labelledby', 'chooser-title');
         root.innerHTML = `
             <div class="chooser-world"><canvas aria-hidden="true"></canvas><ol class="chooser-places"></ol></div>
-            <header class="adventure-header"><h2 id="chooser-title">Abenteuer</h2><button type="button" class="adventure-close secondary">Zurück</button></header>
+            <header class="adventure-header"><h2 id="chooser-title" class="hanging-sign">Abenteuer</h2><button type="button" class="adventure-close secondary">Zurück</button></header>
             <p class="chooser-bubble" role="status" hidden></p>`;
         const world = root.querySelector('.chooser-world'), list = root.querySelector('ol'), bubble = root.querySelector('.chooser-bubble'), pacer = createPacer(), lean = createLean();
         let canvas = root.querySelector('canvas'), scene = null, seen = null, look = null, gone = false, marks = markPictures(), walker = null, fresh = true, held = 0, shown = '';

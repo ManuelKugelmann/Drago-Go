@@ -32,11 +32,11 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | start screen | title and the line under it stay: they belong to the picture like the title on a book | map session | done |
 | "Über das Spiel", questions before the map, names and classes | look through all pages with the new pieces | map session | done |
 | home, caverns, wishes, task at home | the task at home has the hanging sign and the signpost like a meeting; signs smaller where writing is set large; name on the hanging sign, stars and signpost at the upper right as in the garden, in a cavern its own name | map session | done |
-| garden, book | the book's sign hangs like the garden's; the row of lands at its lower edge is flatter than the rest | map session | done |
+| garden, book | the book's sign is the hanging one of the other places, in every land; the row of lands at its lower edge is flatter than the rest | map session | done |
 | dragon photo | was not in this list; the picture fills the window, name on the hanging sign, signpost, words on parchment, print over the dimmed place | map session | done |
 | notices, new version, a dragon near by in the book | one board for every notice; the button for a new version under the hint instead of over the camp; the camera was hidden behind its plank | map session | done |
 | meeting a dragon | stars in the bubble become lamps; "✕" | coder | open |
-| adventure: chooser | looked through with none, three and eight places solved; nothing to change | map session | done |
+| adventure: chooser | looked through with none, three and eight places solved; its name on the hanging sign | map session | done |
 | adventure: levels, ending | look through; words and buttons on the pieces above | coder | open |
 | all games: frame | the yellow bubble of the first tip becomes the usual one; `.game-point` takes `var(--ring)` | coder | done |
 | Zahlenmauer (pyramid) | rule on a sheet | coder | done |

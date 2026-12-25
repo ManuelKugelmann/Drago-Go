@@ -28,7 +28,7 @@ test('in every land nothing covers anything else, on any screen', () => {
     for (const [category, land] of Object.entries(BOOK_LANDS)) for (const [width, height] of SCREENS) for (const count of [6, 7]) {
         const { picture, sign, places, ways } = landLayout(land, count, width, height), where = `${category} ${width}x${height}, ${count} lands`;
         const things = {
-            sign: box(sign.left, sign.top, sign.width, sign.height), wayOut: box(width - 124, 0, 124, 60),
+            sign: box(sign.left, sign.top, sign.width, sign.height), wayOut: box(width - 62, 0, 62, 60),
             ...Object.fromEntries(places.map(({ x, y, size }, i) => [`dragon ${i}`, box(x - size / 2, y - size, size, size + 26)])),
             ...Object.fromEntries(ways.map(({ x, y }, i) => [`way ${i}`, box(x - STONE / 2, y - STONE / 2, STONE, STONE)])),
         };

@@ -11,49 +11,8 @@
     margin: 0;
 }
 
-/* The name of the land: a wooden board that hangs on two ropes or stands on a post. */
-.book-land > .book-sign {
-    position: absolute;
-    z-index: 1;
-    min-height: 48px;
-    padding: 0 8px;
-    border: var(--line) solid var(--edge);
-    border-image: url(/art/kit/board.webp) 60 fill / 17px / 1px;
-    border-radius: 12px;
-    background: #d7a468 padding-box;
-    box-shadow: none;
-    color: var(--ink);
-    font: 700 17px/1.2 var(--lettering);
-}
-.book-sign::before, .book-sign::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    left: 26px;
-    top: calc(100% + var(--line));
-    width: 15px;
-    height: max(0px, var(--post, 0px));
-    margin-left: -9px;
-    border-radius: 3px;
-    background: /* a round post: light from the left, a little grain, dark under the board */
-        linear-gradient(rgb(43 26 16 / 0.55), transparent 16px),
-        repeating-linear-gradient(88deg, transparent 0 4px, rgb(70 40 20 / 0.22) 4px 5px, transparent 5px 9px),
-        linear-gradient(90deg, #7d5533, #b07c4a 35%, #93683f 60%, #5d3e24);
-}
-.book-sign::after { z-index: 0; top: calc(100% + var(--line) + max(0px, var(--post, 0px)) - 24px); width: 46px; height: 30px; margin-left: -24px; border-radius: 0; background: url(/art/things/stone-4.webp) center bottom / 46px auto no-repeat; } /* a stone at its foot: that fits sand, snow and grass */
-.book-sign-hangs::before, .book-sign-hangs::after {
-    display: block;
-    left: 20px;
-    top: auto;
-    bottom: calc(100% + 1px);
-    width: 6px;
-    height: calc(var(--rope, 10px) + 4px);
-    margin: 0;
-    border: solid var(--edge);
-    border-width: 0 1.5px;
-    background: repeating-linear-gradient(35deg, #e9cf9a 0 3px, #b98d52 3px 5px);
-}
-.book-sign-hangs::after { left: auto; right: 20px; }
+/* the name of the land, on the sign that hangs in every place (.hanging-sign in style.css); tapped, it tells about the dragons here */
+.book-land > .book-sign { --nails: clamp(12px, 5vw, 24px); position: absolute; z-index: 1; font-size: clamp(14px, 4.6vw, 19px); }
 
 .book-land > .book-spot { position: absolute; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); }
 .book-stand { position: absolute; left: 50%; bottom: -10.6%; display: block; transform: translateX(-50%); pointer-events: none; }
