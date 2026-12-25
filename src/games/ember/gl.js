@@ -6,6 +6,7 @@ import { COLUMNS } from './flow.js';
 
 export const FLOATS = 8; // per spark: x, y, size, turn, alpha, add, cell, tint
 export const TINTS = 8;
+export const EVENING = [0.6, 0.62, 0.86, 0]; // the light of the valley that is drawn in code: blue in the distance
 
 const VALLEY_VERTEX = `
 attribute vec2 corner; varying vec2 at; uniform vec2 size;
@@ -17,7 +18,7 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 at;
-uniform sampler2D valley, line; uniform vec2 size, sun, lanes; uniform vec3 tint; uniform float time, lowY, topY, bright, power;
+uniform sampler2D valley, line; uniform vec2 size, sun, lanes; uniform vec3 tint, hour; uniform float time, lowY, topY, bright, power, faded;
 void main() {
     vec3 color = texture2D(valley, at / size).rgb;
     // the line jumps between two lanes: there the light creeps along the grass instead of ending at a ruler's edge
@@ -31,9 +32,9 @@ void main() {
     vec3 dull = mix(vec3(grey), color, 0.14) * vec3(0.47, 0.47, 0.60) + vec3(0.035, 0.035, 0.075);
     vec2 to = at - sun; float far = length(to);
     float warm = exp(-far * far / 48000.0);
-    // evening: blue in the distance, golden round the sun; full light once the star shines
-    vec3 dusk = mix(vec3(0.60, 0.62, 0.86), vec3(1.10, 1.0, 0.86), warm);
-    vec3 shine = color * mix(dusk, vec3(1.06, 1.03, 0.98), bright) + tint * 0.07 * warm;
+    // the light of the hour in the distance, golden round the sun; full light once the star shines
+    vec3 dusk = mix(hour, vec3(1.10, 1.0, 0.86), warm);
+    vec3 shine = mix(color, vec3(grey), faded * (1.0 - warm)) * mix(dusk, vec3(1.06, 1.03, 0.98), bright) + tint * 0.07 * warm;
     vec3 mixed = mix(dull, shine, lit);
     // the seam glows where sparks and fluff meet
     float seam = (at.y - edge) / 17.0;
@@ -88,7 +89,8 @@ function program(gl, vertex, fragment) {
 }
 
 /**
- * -> { resize(layout, ratio, valley), draw(scene, flow), free() }, or null when the browser gives no WebGL.
+ * -> { resize(layout, ratio, valley, hour), draw(scene, flow), free() }, or null when the browser gives no WebGL.
+ * hour: [r, g, b, faded], what the valley is multiplied with far from the sun and how much colour it loses (EVENING for the drawn valley).
  * sheet: canvas of sprites.js. tints: colours 0..1, three numbers each. most: sparks there will ever be.
  */
 export function createPainter(canvas, sheet, tints, most) {
@@ -117,7 +119,7 @@ export function createPainter(canvas, sheet, tints, most) {
     const largest = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
 
     return {
-        resize(layout, ratio, valley) {
+        resize(layout, ratio, valley, [red, green, blue, faded = 0] = EVENING) {
             const { width, across, left, height, sunX, sunY, lowY, topY } = layout;
             canvas.width = Math.round(across * ratio);
             canvas.height = Math.round(height * ratio);
@@ -133,6 +135,8 @@ export function createPainter(canvas, sheet, tints, most) {
             gl.uniform1f(ground.places.lowY, lowY);
             gl.uniform1f(ground.places.topY, topY);
             gl.uniform3f(ground.places.tint, tints[0], tints[1], tints[2]);
+            gl.uniform3f(ground.places.hour, red, green, blue);
+            gl.uniform1f(ground.places.faded, faded);
             gl.useProgram(spark.made);
             gl.uniform1i(spark.places.sheet, 2);
             gl.uniform2f(spark.places.size, across, height);

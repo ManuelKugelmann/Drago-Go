@@ -1,5 +1,5 @@
 // The frame around every mini-game: the dragon, what it says, the way out and the end of a round.
-// A game screen exports start(stage, { friend, grade, random, fresh, say, glad, finish, memory }):
+// A game screen exports start(stage, { friend, grade, random, fresh, say, glad, finish, memory, time }):
 //   it draws itself into `stage`, tells the child things with say(text) and ends the round with
 //   finish(won, text?). A game whose place takes a moment to be painted returns a promise that is through with its first real
 //   picture: until then, and until the painting behind the game is there, the screen before stays to be seen (kit/appear.js). It keeps nothing outside `stage`; the shell empties it. What must survive "Nochmal"
@@ -46,7 +46,8 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         frame.className = 'game-window';
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
         if (game.art) setArt(overlay, game.art);
-        lightGame(overlay, game, daytime(new Date().getHours()));
+        const time = daytime(new Date().getHours());
+        lightGame(overlay, game, time);
         frame.setAttribute('role', 'dialog');
         frame.setAttribute('aria-modal', 'true');
         frame.setAttribute('aria-labelledby', 'game-title');
@@ -196,7 +197,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             $('.game-stage').replaceChildren();
             say('');
             inScene = null;
-            return screen.start($('.game-stage'), { friend, grade, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, speaker: (live) => { inScene = live; } });
+            return screen.start($('.game-stage'), { friend, grade, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, speaker: (live) => { inScene = live; } });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.

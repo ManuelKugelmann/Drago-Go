@@ -23,6 +23,8 @@ import { MOST_SPARKS, burst, createScene, strew, tintsFor } from './scene.js';
 import { ACROSS, CELL, SHAPE, drawSprites } from './sprites.js';
 import { goOver } from '../hand.js';
 import { paintValley } from './valley.js';
+import { artPath } from '../../art.js';
+import { hourOf } from '../hour.js';
 
 export const options = { ownDragon: true };
 
@@ -31,11 +33,13 @@ const SIDES = ['left', 'top', 'width', 'height'];
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const VALLEY_RATIO = 1.5, WIDE = 960; // the painted valley is soft anyway; a window wider than so many px gets its land at 1
 const LONG_QUESTION = 16; // letters; longer ones are written smaller
+const WORDS = /\p{L}{3}/u; // a sign with a word on it may be written in two lines
+const NIGHT_GAIN = 1.25; // by night the hill is this much lighter than other pictures: the game needs quick eyes
 const GIFT_OVER = 20; // px over the beam the word of a right gate begins to rise
 const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
 const DANCE = 2.9, SIGH = 1; // seconds the end is shown: the star rises, or the dragon looks at what they reached
 
-export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, time = 'day' }) {
     const root = document.createElement('div');
     root.className = 'ember';
     root.innerHTML = `
@@ -65,6 +69,9 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     root.style.setProperty('--ember', CATEGORIES[friend.category]?.color ?? '#ffcf66');
     const dragon = placeDragon($('.ember-dragon'), friend);
     let canvas = $('.ember-view'), painter = null, layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
+    let hill = null, hillKnown = false; // the painted hill, and whether it has come or will not come
+    const [red, green, blue, faded = 0] = hourOf({ art: 'game-ember' }, time) ?? [1, 1, 1], gain = time === 'night' ? NIGHT_GAIN : 1;
+    const hour = [red * gain, green * gain, blue * gain, faded]; // the light of the hour on the painted hill
     const gifts = {};
     let readySaid = 0, powerSaid = 0, shownPower = null, shownFill = -1;
     const shownFull = new Array(MOST).fill(-1); // how full each gate is painted
@@ -104,13 +111,14 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         if (!root.isConnected) return;
         renewCanvas();
         painter = createPlainPainter(canvas, sheet, tints);
-        painter.resize(layout, ratio(), valley);
+        if (valley) show();
     }
 
     const ratio = () => sharpnessOf(root, RATIOS[pace.level]);
+    const show = () => painter.resize(layout, ratio(), valley, hill ? hour : undefined); // the valley drawn in code has its own evening
     function hangValley() {
-        valley = paintValley({ ...layout, width: layout.across, sunX: layout.across / 2 }, layout.across > WIDE ? 1 : VALLEY_RATIO); // the land fills the window
-        painter.resize(layout, ratio(), valley);
+        valley = paintValley({ ...layout, width: layout.across, sunX: layout.across / 2 }, layout.across > WIDE ? 1 : VALLEY_RATIO, hill); // the land fills the window
+        show();
     }
     function resize() {
         const { clientWidth: width, clientHeight: height } = root;
@@ -118,7 +126,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         if (!width || (layout?.width === width && layout.height === height && layout.across === across)) return;
         const top = boxOf(stage).top - boxOf(root).top;
         layout = layoutOf(width, height, top, across);
-        if (painter) hangValley();
+        if (painter && hillKnown) hangValley();
         Object.assign(round.row, rowOf(layout)); // the sparks fly to where the gates stand
         root.style.setProperty('--ask-top', `${top}px`); // the veil of a power begins under the game's head
         for (const side of SIDES) {
@@ -150,8 +158,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         label.classList.add('rise');
     }
 
-    function writeSign(gate, text) {
-        const sign = gate.lastElementChild;
+    function writeSign(gate, written) {
+        const sign = gate.lastElementChild, text = WORDS.test(written) ? written : written.replaceAll(' ', '\u00a0'); // '+ 21' and '1 550 g' are never broken
         sign.classList.remove('two');
         showFitted(sign, text);
         if (sign.scrollHeight <= sign.clientHeight) return;
@@ -280,7 +288,12 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     }
 
     // What takes long is made one after the other, so that the page never stands still for all of it.
-    const making = [() => { painter = openPainter(); }, () => { if (layout) hangValley(); }];
+    const making = [() => { painter = openPainter(); }, () => { if (layout && hillKnown) hangValley(); }];
+    const painting = Object.assign(new Image(), { src: artPath('ember/hill') });
+    painting.decode().then(() => { hill = painting; }, () => {}).then(() => { // without it the valley is drawn in code
+        hillKnown = true;
+        if (painter && layout && root.isConnected) hangValley();
+    });
     const pacer = createPacer(MAX_FRAME);
     let fed = -1, seen = null; // seen: called with the first picture of the valley
     const there = new Promise((done) => { seen = done; });
@@ -294,11 +307,12 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             making.shift()();
             return requestAnimationFrame(frame);
         }
+        if (!valley) return requestAnimationFrame(frame); // the picture of the hill is on its way
         const dt = pacer.due(ms);
         if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the game needs
         if (pace.add(pacer.gap)) {
             scene.level = pace.level;
-            painter.resize(layout, ratio(), valley);
+            show();
         }
         advance(round, dt);
         if (round.notes.length) for (const note of round.notes.splice(0)) TELL[note.type](note);

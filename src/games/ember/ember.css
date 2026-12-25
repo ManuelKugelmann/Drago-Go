@@ -1,4 +1,5 @@
-/* "Funkenfluss": the valley fills the whole screen, the head lies on it. The three lanes are at most 480 px wide, in the middle of it. */
+/* "Funkenfluss": the hill fills the whole screen, the head lies on it. The three lanes are in the middle of it, at most 480 px wide;
+   in a very wide window a little more than half of it, so that the sluice still reaches across the painted river bed (hill.js). */
 .game:has(.ember) { --tail: 12%; overflow: clip; }
 
 .ember {
@@ -6,7 +7,7 @@
     top: 0;
     bottom: 0;
     left: 50%;
-    width: min(100%, 480px);
+    width: min(100%, max(480px, calc(52 * var(--vw))));
     transform: translateX(-50%);
     --out: calc(50% - 50 * var(--vw)); /* from the edge of the lanes to that of the window */
     touch-action: none;
