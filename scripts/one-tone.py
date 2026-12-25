@@ -21,8 +21,8 @@ HERE = Path(__file__).resolve().parent
 ART, NOTES, GROUND = HERE.parent / 'public/art', HERE / 'one-tone.json', HERE / 'ground-colours.json'
 # most: colourfulness (OKLab) of the title image's strongest parts, above it colours are held back; more: factor for pale places; calm: how much of the
 # fine clutter goes, 0 ... 1; lines: how wide a black line may be, share of the picture; ink: how far it turns to the tone beside it; form: how much farther large lights and shades lie apart; glow, front: how strong the light over the
-# horizon and the shade of the foreground are; horizon: its height, 0 top ... 1 bottom
-THING = dict(most=0.125, more=1.0, calm=0.35, lines=0.008, ink=0.8, form=0, glow=0, front=0, horizon=0.5)
+# horizon and the shade of the foreground are; horizon: its height, 0 top ... 1 bottom; lift: how far dark surfaces are lightened, so that their form can be read
+THING = dict(most=0.125, more=1.0, calm=0.35, lines=0.008, ink=0.8, form=0, glow=0, front=0, horizon=0.5, lift=0)
 PLACE = dict(THING, calm=0.55, lines=0.004, ink=0.55, glow=0.4, front=0.6)
 LOOKS = {  # by the name of the place, all its pieces included
     'desert': dict(PLACE, most=0.092, calm=0.3, glow=0.4, front=0.8, horizon=0.5),
@@ -36,6 +36,7 @@ LOOKS = {  # by the name of the place, all its pieces included
     'meadow': dict(PLACE, calm=0.45, horizon=0.35),
     'sky': dict(PLACE, more=1.1, calm=0, front=0.3, horizon=0.6),
     'fire': dict(PLACE, most=0.15, calm=0.2, glow=0, front=0),
+    'cave-fire': dict(PLACE, most=0.14, calm=0.5, glow=0.8, front=0.15, horizon=0.45, lift=0.2),
     'cave-desert': dict(PLACE, more=1.05, form=0.25, glow=0.45, front=0.7, horizon=0.4),
     'cave-': dict(PLACE, more=1.35, calm=0.65, form=0.3, glow=0.9, front=0.8, horizon=0.4),
     'nests': dict(PLACE, more=1.35, calm=0.65, form=0.3, glow=0.9, front=0.8, horizon=0.4),
@@ -75,7 +76,7 @@ def fine_marks(light, size):
     return np.clip((np.maximum(ndi.grey_closing(light, size) - light, light - ndi.grey_opening(light, size)) - 0.1) / 0.08, 0, 1)
 
 
-def toned(picture, most, more, calm, lines, ink, form, glow, front, horizon, cut=False):
+def toned(picture, most, more, calm, lines, ink, form, glow, front, horizon, lift, cut=False):
     """cut: it is a piece cut out of a painting; its edge is no painted line."""
     values = np.asarray(picture.convert('RGBA'), np.float64) / 255
     lab, seen = to_lab(values[..., :3]), values[..., 3]
@@ -84,6 +85,11 @@ def toned(picture, most, more, calm, lines, ink, form, glow, front, horizon, cut
         line = np.maximum(lines_of(lab, seen, thin, rim=False)[0], fine_marks(lab[..., 0], round(wide * thin)))
         lab += (calmed(lab, seen * (1 - line) + 1e-4, max(3, round(wide * 0.007)) | 1, 0.055) - lab) * (calm * (1 - line))[..., None]
     if lines: lab = own_lines(lab, seen, lines, rim=not cut, much=ink)
+    if lift:
+        light = np.clip(lab[..., 0], 0, 1)
+        grey = np.clip((0.06 - np.hypot(lab[..., 1], lab[..., 2])) / 0.05, 0, 1)  # what glows keeps its tone
+        lab[..., 0] += (light ** (1 - lift) - light) * (0.35 + 0.65 * grey)
+        lab[..., 1:] += np.array([0.02, 0.055]) * (lift * grey * np.clip((0.8 - light) / 0.3, 0, 1))[..., None]  # brown rather than blue rock
     if form:
         held = seen + 1e-4
         large = ndi.gaussian_filter(lab[..., 0] * held, max(seen.shape) * 0.02) / ndi.gaussian_filter(held, max(seen.shape) * 0.02)
