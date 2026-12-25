@@ -93,7 +93,7 @@
         font-size: 14px;
         line-height: 1.2;
     }
-    .game-strips > .game-stage > .pairs-count { grid-area: 6 / 1 / 7 / -1; justify-self: center; display: block; height: 22px; padding: 0 14px; line-height: 21px; white-space: nowrap; } /* block: the strips take their parts apart otherwise */
+    .game-strips > .game-stage > .pairs-count { grid-area: 6 / 1 / 7 / -1; justify-self: center; position: relative; z-index: 1; display: block; height: 22px; padding: 0 14px; line-height: 21px; white-space: nowrap; } /* block: the strips take their parts apart otherwise; like the rule it lies on the page's edge, not under it */
     .game-strips > .game-stage > .pairs {
         grid-area: 2 / 1 / 6 / -1;
         align-self: stretch;
