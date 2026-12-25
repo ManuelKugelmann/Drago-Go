@@ -1,11 +1,26 @@
 // The light in a level: the hour outside, the dimness of a cave, and pools of light around the dragon and all that glows.
 // It is painted small and laid over the finished picture, which it multiplies. How strong it is: src/data/light.js.
-import { ADVENTURE_LIGHTS } from '../data/light.js';
+import { ADVENTURE_LIGHTS, LIGHTS, NIGHTS } from '../data/light.js';
 
 const COARSE = 8; // CSS px to one of its points: light has no edges
 
 /** time: of daytime() in map/life.js. -> { dark, pool }, or null where it is full day. Pure. */
 export const lightOf = (theme, time) => ADVENTURE_LIGHTS[theme === 'cave' ? 'cave' : time] ?? null;
+
+/**
+ * How much of its own colour a level loses at that hour, 0..1, before the dark is laid over it: by night as much as the painted places do
+ * (data/light.js), sand most of it, or it would turn olive under the blue. A cave keeps its colours. Pure.
+ */
+export const fadeOf = (theme, time) => (theme === 'cave' || time !== 'night' ? 0 : theme === 'desert' ? NIGHTS.sand[3] : LIGHTS.night.place[3]);
+
+/** What the things to tap keep of their colour where the place loses ade: as much more as in a painted place by night. */
+export const KEPT = LIGHTS.night.things[3] / LIGHTS.night.place[3];
+
+/** A colour [r, g, b] that has lost that share of its own colour. Pure. */
+export function faded(color, fade) {
+    const grey = color[0] * 0.3 + color[1] * 0.59 + color[2] * 0.11; // as the stage weighs them (scene3d/stage.js, lit)
+    return color.map((part) => part + (grey - part) * fade);
+}
 
 /** The light on its way to another one, share 0..1. light: of lightOf, null is full day. Pure. */
 export function lightTowards(light, later, share) {

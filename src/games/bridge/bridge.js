@@ -1,6 +1,6 @@
 // "Buchstaben-Brücke" screen: a clue, a place for every letter of the word (some stand there already), and letter
 // stones to tap for the empty places, in order.
-// Each finished word lays a plank over the stream; a wrong stone wobbles and stays where it is.
+// Each finished word lays a plank on the rope bridge over the gorge; a wrong stone wobbles and stays where it is.
 import './bridge.css';
 import { fitWords } from '../../fit-words.js';
 import { again, arrive, land, right } from '../../motion.js';
@@ -11,6 +11,10 @@ const COUNTED = 12; // wobbles up to which the end names the number; more than t
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const ONE_ROW = 8; // stones that lie in one row when the phone is held sideways
 const LONG_CLUE = 13; // letters from which a clue is a sentence or a long word and is set smaller
+const SAG = 30; // the ropes hang through by so many hundredths of a plank's height; the planks hang with them (bridge.css)
+// One rope as a path over the deck (100 by 100, whatever its size): the same curve goes on to both sides, out of the picture.
+const rope = (y) => `M-100 ${y - 8 * SAG} Q50 ${y + 10 * SAG} 200 ${y - 8 * SAG}`;
+const ROPES = `<svg class="bridge-ropes" viewBox="0 0 100 100" preserveAspectRatio="none">${[13, 87].map((y) => `<path d="${rope(y)}"/><path class="bridge-twist" d="${rope(y)}"/>`).join('')}</svg>`;
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -30,7 +34,14 @@ export function start(stage, { friend, grade, random, say, glad, nod, watch, fin
     const board = element('div', 'bridge');
     const stream = element('div', 'bridge-stream');
     stream.setAttribute('aria-hidden', 'true');
-    const planks = Array.from({ length: total }, () => stream.appendChild(element('span', 'bridge-plank')));
+    const deck = stream.appendChild(element('div', 'bridge-deck'));
+    deck.style.setProperty('--sag', `%`);
+    const planks = Array.from({ length: total }, (_, index) => {
+        const plank = deck.appendChild(element('span', 'bridge-plank'));
+        plank.style.setProperty('--at', (index + 0.5) / total); // how far along the ropes it hangs
+        return plank;
+    });
+    deck.insertAdjacentHTML('beforeend', ROPES);
     const clue = element('p', 'bridge-clue');
     const places = element('div', 'bridge-places sheet'); // the word that is being built stands on a sheet
     places.setAttribute('aria-live', 'polite');

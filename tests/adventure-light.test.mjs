@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ADVENTURE_LIGHTS } from '../src/data/light.js';
+import { ADVENTURE_LIGHTS, LIGHTS, NIGHTS } from '../src/data/light.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
-import { glowsOf, lightOf } from '../src/adventure/light.js';
+import { KEPT, faded, fadeOf, glowsOf, lightOf } from '../src/adventure/light.js';
 import { readIsland } from '../src/adventure/rules.js';
 
 test('outside the hour gives the light, a cave has its own at every hour', () => {
@@ -11,6 +11,21 @@ test('outside the hour gives the light, a cave has its own at every hour', () =>
         if (theme === 'cave') assert.equal(light, ADVENTURE_LIGHTS.cave);
         else assert.equal(light, time === 'day' ? null : ADVENTURE_LIGHTS[time]);
     }
+});
+
+test('by night a level loses of its own colour what the painted places lose, sand most; a cave and the day keep theirs', () => {
+    for (const { theme } of [...ISLANDS, FINALE]) {
+        for (const time of ['day', 'dusk']) assert.equal(fadeOf(theme, time), 0);
+        assert.equal(fadeOf(theme, 'night'), theme === 'cave' ? 0 : theme === 'desert' ? NIGHTS.sand[3] : LIGHTS.night.place[3], theme);
+    }
+    assert.ok(KEPT > 0 && KEPT < 1, 'what is tapped keeps more of its colour than its place');
+    const sand = [0.91, 0.77, 0.55], lost = faded(sand, NIGHTS.sand[3]), spread = (color) => Math.max(...color) - Math.min(...color);
+    assert.deepEqual(faded(sand, 0), sand);
+    assert.ok(spread(lost) < spread(sand) * 0.3);
+    assert.ok(Math.abs(faded(sand, 1)[0] - faded(sand, 1)[2]) < 1e-9, 'all of it lost: grey');
+    // under the night's dark the sand is no longer more yellow than blue, as olive is
+    const dark = ADVENTURE_LIGHTS.night.dark, seen = lost.map((part, n) => part * dark[n]);
+    assert.ok(seen[2] > seen[0], String(seen));
 });
 
 test('it is never so dark that a sign cannot be read, and brightest around the dragon', () => {
