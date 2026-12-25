@@ -191,19 +191,6 @@ def paint_map():
     save('map', canvas.picture, 170)
 
 
-def paint_nest():
-    canvas = Canvas(260, 100, 27)
-    canvas.solid(oval(130, 52, 118, 40), (226, 182, 92), 0.6, 0.1, 5)
-    canvas.solid(oval(130, 42, 84, 22), (150, 104, 52), 0.5, 0.1, 0)
-    for k in range(210):  # straws, laid round the hollow
-        turn, out = canvas.rng.uniform(0, 360), canvas.rng.uniform(0.76, 1.03)
-        long, tone = canvas.rng.uniform(12, 24), canvas.rng.uniform(0.72, 1.18)
-        spot = lambda t, o: (130 + math.cos(math.radians(t)) * 116 * o, 51 + math.sin(math.radians(t)) * 38 * o - (3 if t > 180 else 0))
-        colour = tuple(int(min(255, c * tone)) for c in (232, 188, 98))
-        canvas.line(curve(spot(turn, out), spot(turn + long / 2, out + canvas.rng.uniform(-0.05, 0.05)), spot(turn + long, out + canvas.rng.uniform(-0.09, 0.07))), 2.6 if k % 9 else 1.8, colour if k % 9 else (120, 78, 38), 0.95)
-    save('nest', canvas.picture, 240)
-
-
 def paint_plank():
     canvas = Canvas(290, 46, 19)
     wood(canvas, [(6, 6), (284, 6), (266, 38), (24, 38)], (190, 130, 78), 8)
@@ -264,6 +251,5 @@ if __name__ == '__main__':
         paint_book(name, colour, seed)
     paint_map()
     paint_plank()
-    paint_nest()
     paint_kite()
     paint_tunnel()
