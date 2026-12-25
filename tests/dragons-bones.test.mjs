@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { RIGGED } from '../src/data/dragonArt.js';
 import { act, createMotion, frameOf, letMorph, lookAt, loopFrame, setLook, setQuiet, setVoice, step, stillFrame } from '../src/dragons/painted/motion.js';
-import { EYE_SHAPES } from '../src/data/dragonEyeShapes.js';
+import { AWAKE, EYE_SHAPES } from '../src/data/dragonEyeShapes.js';
 import { POINTS } from '../src/data/dragonPoints.js';
 import { SEATED_EYES } from '../src/data/dragonSeatedEyes.js';
 import { lidsOf } from '../src/dragons/painted/eyes.js';
@@ -181,7 +181,7 @@ test('the head of a sitting dragon turns as a whole, its body stays; the lid cov
 
 test('a shape of eyes leaves them open, slants the lid, and is the same from the side, sitting and from the front', () => {
     const net = eyeNets([0.5, 0.5, 0.04, 0.04]), edge = (shut, slant) => lidAt(net, shut, slant).at.slice(-15).map(([, y]) => y);
-    for (const { lid, slant } of Object.values(EYE_SHAPES)) {
+    for (const { lid, slant } of [AWAKE, ...Object.values(EYE_SHAPES)]) {
         const y = edge(lid, slant);
         assert.ok(y[7] < 0.5, 'the middle of the eye is seen');
         assert.equal(Math.sign(y[11] - y[3]), Math.sign(slant));
@@ -189,5 +189,5 @@ test('a shape of eyes leaves them open, slants the lid, and is the same from the
     }
     assert.equal(lidsOf({ eyes: 'bold' }), EYE_SHAPES.bold);
     assert.deepEqual([lidsOf({ eyes: 'bold' }, true).lid, lidsOf({ eyes: 'bold' }, true).slant, lidsOf({ eyes: 'gentle' }, true)], [EYE_SHAPES.bold.lid * EYE_SHAPES.bold.overLight, EYE_SHAPES.bold.slant * EYE_SHAPES.bold.overLight, EYE_SHAPES.gentle]); // no slit under a low brow
-    for (const look of [null, {}, { eyes: 'toString' }]) assert.equal(lidsOf(look).lid, 0);
+    for (const look of [null, {}, { eyes: 'toString' }]) assert.equal(lidsOf(look), AWAKE);
 });

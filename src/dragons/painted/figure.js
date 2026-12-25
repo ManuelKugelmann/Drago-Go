@@ -12,7 +12,7 @@ import { FRONT_EYES } from '../../data/dragonEyes.js';
 import { MOUTHS } from '../../data/dragonFaces.js';
 import { MOUTH_LINES, SEATED } from '../../data/dragonMouths.js';
 import { SEATED_EYES } from '../../data/dragonSeatedEyes.js';
-import { HIPS } from '../../data/dragonShapes.js';
+import { EYES, HIPS } from '../../data/dragonShapes.js';
 import { HATS, TAILS } from '../../data/dragonTails.js';
 import { drawBerry } from './berry.js';
 import { bodyOf } from './body.js';
@@ -92,7 +92,7 @@ export function spotsIn({ box: [left, top, , bottom] }, species) {
  * -> draw(ctx, frame, x, floor, { ground, shadowed, lit }) paints a frame of motion.js with its feet at x, floor. draw.reaches: one after the other they tell the px from its feet to its uppermost point, standing, full of joy and looking at the child, horns and wings and all.
  */
 export function createFigure(image, dragon, { single = false, height, growth, fed, fills = false, parts = null, turns = null, dressing = [], ahead = null }) {
-    const one = individual(dragon, growth), body = bodyOf(dragon, { growth, fed }), self = { ...one, tall: (fills ? 1 : one.tall) * drawnOf(dragon.look) * body.drawn }, spots = [...body.spots, ...spotsOf(dragon.look)], own = { body: { ...body, ahead: placesAhead(spots), wings: wingsAt(body.wings, dragon.look), wingShape: wingShapeOf(dragon.look), narrowed: narrowedOf(dragon.species), tail: TAILS[dragon.species], hat: HATS[dragon.species] }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], eyes: SEATED_EYES[dragon.species], lids: lidsOf(dragon.look, Boolean(irisOf(dragon))), iris: irisOf(dragon), spots: [HIPS, ...spots], snout: snoutSpots(dragon.look), ...(parts && spotsIn(parts.rig, dragon.species)) };
+    const one = individual(dragon, growth), body = bodyOf(dragon, { growth, fed }), self = { ...one, tall: (fills ? 1 : one.tall) * drawnOf(dragon.look) * body.drawn }, spots = [...body.spots, ...spotsOf(dragon.look)], own = { body: { ...body, ahead: placesAhead(spots), wings: wingsAt(body.wings, dragon.look), wingShape: wingShapeOf(dragon.look), narrowed: narrowedOf(dragon.species), tail: TAILS[dragon.species], hat: HATS[dragon.species] }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], eyes: SEATED_EYES[dragon.species], lids: lidsOf(dragon.look, Boolean(irisOf(dragon))), iris: irisOf(dragon), spots: [HIPS, EYES, ...spots], snout: snoutSpots(dragon.look), ...(parts && spotsIn(parts.rig, dragon.species)) };
     own.dressed = POINTS[dragon.species] ? dressing : [];
     if (parts) own.worn = wornOn(own.dressed, 'stand').map((one) => ({ ...one, points: one.points.map(own.placeAt), roots: one.roots?.map(own.placeAt) }));
     if (parts && own.iris?.eyes.stand) own.iris = { ...own.iris, far: own.iris.eyes.stand.map(([x, y, w, h, ...how]) => [...own.placeAt([x, y]), w * own.cell, h * own.cell, ...how]) };
