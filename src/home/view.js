@@ -20,7 +20,7 @@ const FULL = 0.9; // above this the dragon does not want more food
 const percent = (level) => Math.round(level * 100);
 
 // friends: stored `friends` list. records: stored `care` object ({ [friendId]: record }). now: ms timestamp.
-// -> [{ friend, mood, says, kind, about, food, learning, canFeed }], the dragons that need something first.
+// -> [{ friend, mood, says, kind, about, food, learning, play, explore: 0..100, canFeed }], the dragons that need something first.
 export function homeCards(friends, records, now) {
     const known = Array.isArray(friends) ? friends.filter((friend) => friend && friend.id != null) : [];
     return known
@@ -34,6 +34,8 @@ export function homeCards(friends, records, now) {
                 about: likes(friend.subject),
                 food: percent(state.food),
                 learning: percent(state.learning),
+                play: percent(state.play),
+                explore: percent(state.explore),
                 canFeed: state.food < FULL,
             };
         })

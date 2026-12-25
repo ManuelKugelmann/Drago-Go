@@ -1,4 +1,4 @@
-// What a number on the map counts, as a plain outline in the colour of the number: no small painting beside the large one. Drawn by code, sharp at every size.
+// Small marks as plain outlines in the colour of the words beside them: what a number on the map counts, what a dragon needs. Drawn by code, sharp at every size.
 const INK = '#2b1c12';
 const outline = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><g fill="currentColor" stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${inner}</g></svg>`;
 
@@ -8,4 +8,8 @@ export const OUTLINES = {
         <path d="M29.500 24.500C27.500 17.500 25 11.500 21.500 7L22 3.200L19.300 6C13.500 4.800 7.500 5.800 1.800 10C5.500 11.800 6.800 15 5.300 20C9 19.600 11.200 22 11.500 26.300C14.800 25.300 18 26.800 19.800 30.300C23.500 29.800 27.500 27.800 29.500 24.500Z"/>
         <path d="M20.500 6.500L5.300 20M20.500 6.500L11.500 26.300M20.500 6.500L19.800 30.300" fill="none" stroke-width="1.6"/>`),
     berry: outline('<path d="M23 15.500C13 11.500 5.500 18 5.500 27.500C5.500 37.500 13 44.500 23.500 44.500C34 44.500 41.500 37.500 41.500 27.500C41.500 18 33 11.500 23 15.500Z"/><path d="M24 13.500C27.500 6 34.500 3 43 4.500C41 12.500 33 16.500 24 13.500Z"/><path d="M23 18C22.500 12.500 21 8.500 17.500 5" fill="none"/>'),
+    ball: outline('<circle cx="24" cy="25" r="19"/><path d="M8.500 14.500C18 17 30.500 28 34.500 40.800M17 7.500C27.500 12 38.500 21.500 42.800 28" fill="none" stroke-width="2.400"/>'),
+    moon: outline('<path d="M31.500 5.500C22 6 11 13.500 10 25.500C9 37.500 19 45.500 30 44.500C35 44 39.500 41.500 42.500 37.500C32 39 23.500 32 23 22.500C22.700 15.500 26 9 31.500 5.500Z"/><path d="M37.500 12L39.300 17L44.500 18.500L39.300 20.200L37.500 25.500L35.700 20.200L30.500 18.500L35.700 17Z" stroke-width="2"/>'),
+    pencil: outline('<path d="M4.500 43.500L8 30.500L32.500 6C35 3.500 38.500 3.500 41 6C44.200 9.200 44.200 12.500 41.800 15L17.200 39.800Z"/><path d="M8 30.500L17.200 39.800M28 10.500L37.300 19.700M4.500 43.500L10 42L6 38Z" stroke-width="2.400"/>'),
+    compass: outline('<circle cx="24" cy="24" r="19.500"/><path d="M34 14L27.500 27.500L14 34L20.500 20.500Z" fill="#2b1c12" stroke-width="1"/><circle cx="24" cy="24" r="2" stroke-width="0"/>'),
 };

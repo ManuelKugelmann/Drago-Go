@@ -1,6 +1,7 @@
 // Looking after the befriended dragons: what is stored, and the rules for feeding, learning and playing.
 // No DOM. The store ({ load, update } as in storage/store.js), earnStars and emit (events.js) are handed in.
-import { feed, newRecord, taskSolved } from '../care/care.js';
+import { energyAt } from '../care/bedtime.js';
+import { feed, newRecord, played, taskSolved } from '../care/care.js';
 import { START_FOOD, useFood } from '../care/food.js';
 import { fedOf } from '../care/condition.js';
 import { earn, growthOf, leftToday } from '../care/growth.js';
@@ -43,12 +44,13 @@ export async function createKeeper({ load, update, earnStars, emit }) {
 
     /**
      * The dragons that live here, the neediest first: homeCards plus
-     * { level, progress, growth, rested (grew enough today) }; `friend` carries its `growth` and how `fed` it is for pictures and games.
+     * { level, progress, growth, energy: 0..100, rested (grew enough today) }; `friend` carries its `growth` and how `fed` it is for pictures and games.
      */
     function residents(now) {
+        const at = new Date(now);
         return homeCards(friends, records, now).map((card) => {
             const grown = growthOf(growthBook[card.friend.id]);
-            return { ...card, ...grown, rested: leftToday(growthBook, card.friend.id, now) === 0, friend: { ...card.friend, growth: grown.growth, fed: fedOf(card.food) } };
+            return { ...card, ...grown, energy: Math.round(energyAt(at.getHours() + at.getMinutes() / 60, grade, grown.growth) * 100), rested: leftToday(growthBook, card.friend.id, now) === 0, friend: { ...card.friend, growth: grown.growth, fed: fedOf(card.food) } };
         });
     }
 
@@ -83,7 +85,7 @@ export async function createKeeper({ load, update, earnStars, emit }) {
             if (!friend || !(kind === 'task' || kind === 'game')) return '';
             await earnStars(kind);
             if (kind === 'task') emit('task:solved', { friendId }); else emit('game:won', { friendId, game });
-            return care(friend, taskSolved, kind, now);
+            return care(friend, kind === 'game' ? played : taskSolved, kind, now);
         },
     };
 }

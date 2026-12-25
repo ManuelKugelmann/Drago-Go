@@ -5,7 +5,7 @@
 import './adventure.css';
 import { FINALE, ISLANDS } from '../data/islands.js';
 import { STORY } from '../data/story.js';
-import { newRecord, taskSolved } from '../care/care.js';
+import { explored, newRecord, taskSolved } from '../care/care.js';
 import { earn } from '../care/growth.js';
 import { dragonImage, stillPainted } from '../dragons/canvas.js';
 import { asideFrom } from './deep/eye.js';
@@ -150,7 +150,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     function payTask() {
         const now = Date.now();
         // care and a star for every task; the dragon grows from the finished island as a whole
-        quietly(update('care', {}, (all) => ({ ...all, [friend.id]: taskSolved(all[friend.id] ?? newRecord(friend), now) })));
+        quietly(update('care', {}, (all) => ({ ...all, [friend.id]: explored(taskSolved(all[friend.id] ?? newRecord(friend), now), now) })));
         quietly(earnStars('task'));
         emit('task:solved', { friendId: friend.id });
     }

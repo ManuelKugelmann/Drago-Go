@@ -1,15 +1,17 @@
 // How a dragon's needs become marks, a body and words.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MARKS, conditionOf, daysWith, fedOf, marksOf } from '../src/care/condition.js';
-import { NATURE_WORDS } from '../src/data/condition.js';
+import { conditionOf, daysWith, fedOf } from '../src/care/condition.js';
+import { NATURE_WORDS, NEEDS } from '../src/data/condition.js';
 import { NATURES } from '../src/data/dragonMoods.js';
+import { OUTLINES } from '../src/kit/outlines.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-test('marks: full, one left until quite empty, none when empty', () => {
-    assert.deepEqual([100, 76, 75, 51, 50, 1, 0].map(marksOf), [MARKS, 4, 3, 3, 2, 1, 0]);
-    assert.deepEqual([-5, 140].map(marksOf), [0, MARKS]);
+test('every need has a mark and a number from 0 to 100', () => {
+    const { needs } = conditionOf({ food: 80, learning: -5, play: 140, energy: 0, growth: 0, friend: { since: 0 } }, 'shy', DAY);
+    assert.deepEqual(needs, { food: 80, play: 100, energy: 0, learning: 0, explore: 100 });
+    for (const { mark } of NEEDS) assert.ok(OUTLINES[mark], mark);
 });
 
 test('the body: rounder the more it has eaten, never at the ends', () => {
@@ -26,5 +28,5 @@ test('age and nature have a word at every size and for every nature', () => {
     for (const nature of NATURES) assert.ok(NATURE_WORDS[nature], nature);
     const words = [0, 0.5, 1].map((growth) => conditionOf({ food: 80, learning: 20, growth, friend: { since: 0 } }, 'shy', DAY));
     assert.equal(new Set(words.map((one) => one.age)).size, 3);
-    assert.deepEqual([words[0].berries, words[0].slates, words[0].nature], [4, 1, 'schüchtern']);
+    assert.equal(words[0].nature, 'schüchtern');
 });

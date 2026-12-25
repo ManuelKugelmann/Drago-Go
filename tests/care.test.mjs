@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newRecord, careState, feed, taskSolved, FOOD_LASTS, LEARNING_LASTS } from '../src/care/care.js';
+import { newRecord, careState, explored, feed, played, taskSolved, EXPLORE_LASTS, FOOD_LASTS, LEARNING_LASTS, PLAY_LASTS } from '../src/care/care.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const JOINED = 1_797_724_000_000;
 const friend = { id: 'a', species: 'frostling', seed: 7, since: JOINED };
 
 test('a new friend is full and happy', () => {
-    assert.deepEqual(careState(newRecord(friend), JOINED), { food: 1, learning: 1, mood: 'happy' });
+    assert.deepEqual(careState(newRecord(friend), JOINED), { food: 1, learning: 1, play: 1, explore: 1, mood: 'happy' });
 });
 
 test('needs run down evenly and stay between 0 and 1', () => {
@@ -45,9 +45,17 @@ test('tasks alone do not replace food', () => {
 test('a very long absence is no worse than sick, and one feeding plus one task cures it', () => {
     const later = JOINED + 400 * DAY;
     const record = newRecord(friend);
-    assert.deepEqual(careState(record, later), { food: 0, learning: 0, mood: 'sick' });
+    assert.deepEqual(careState(record, later), { food: 0, learning: 0, play: 0, explore: 0, mood: 'sick' });
     assert.equal(careState(feed(record, later), later).mood, 'sick');
-    assert.deepEqual(careState(taskSolved(feed(record, later), later), later), { food: 1, learning: 1, mood: 'happy' });
+    assert.deepEqual(careState(taskSolved(feed(record, later), later), later), { food: 1, learning: 1, play: 1, explore: 1, mood: 'happy' });
+});
+
+test('playing and seeing the world run down too, but never make it sick or sad', () => {
+    const later = JOINED + 30 * DAY, played30 = played(newRecord(friend), later), seen = explored(played30, later);
+    assert.equal(careState(played30, later + PLAY_LASTS / 2).play, 0.5);
+    assert.equal(careState(seen, later + EXPLORE_LASTS / 4).explore, 0.75);
+    const bored = { ...feed(newRecord(friend), later), taskAt: later, playedAt: JOINED, exploredAt: JOINED };
+    assert.deepEqual(careState(bored, later), { food: 1, learning: 1, play: 0, explore: 0, mood: 'happy' });
 });
 
 test('feed and taskSolved return new records and leave the old one alone', () => {
@@ -58,7 +66,7 @@ test('feed and taskSolved return new records and leave the old one alone', () =>
 
 test('a clock set back or a broken record never throws and never punishes', () => {
     const record = newRecord(friend);
-    assert.deepEqual(careState(record, JOINED - 10 * DAY), { food: 1, learning: 1, mood: 'happy' });
+    assert.deepEqual(careState(record, JOINED - 10 * DAY), { food: 1, learning: 1, play: 1, explore: 1, mood: 'happy' });
     for (const broken of [{}, { fedAt: NaN, taskAt: undefined }, { fedAt: 'x', taskAt: null }, newRecord({})]) {
         const state = careState(broken, JOINED);
         assert.ok(state.food >= 0 && state.food <= 1 && state.learning >= 0 && state.learning <= 1, JSON.stringify(broken));

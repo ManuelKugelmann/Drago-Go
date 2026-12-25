@@ -30,6 +30,9 @@ export function sleepiness(hour, grade, growth) {
     return own === 'awake' && childsEvening(hour, grade) !== 'day' ? 'tired' : own;
 }
 
+/** How awake it is: 1 when it wakes up, 0 when it falls asleep. */
+export const energyAt = (hour, grade, growth) => (hour < WAKES ? 0 : within((bedtimeOf(grade, growth) - hour) / (bedtimeOf(grade, growth) - WAKES), 0, 1));
+
 /** The evening an hour belongs to, counted in days: after midnight it is still the evening before. now: ms, offset: minutes as Date.getTimezoneOffset() gives them. */
 export const eveningOf = (now, offset = 0) => Math.floor((now - offset * 60_000 - WAKES * 3_600_000) / 86_400_000);
 

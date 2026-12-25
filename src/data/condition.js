@@ -11,4 +11,14 @@ export const AGES = [
 export const NATURE_WORDS = { calm: 'gemütlich', happy: 'fröhlich', proud: 'stolz', curious: 'neugierig', shy: 'schüchtern' };
 
 export const daysText = (days) => (days === 1 ? 'Heute ist mein erster Tag bei dir!' : `Ich bin schon ${days} Tage bei dir.`);
-export const marksText = { berries: (have, all) => `Satt: ${have} von ${all}`, slates: (have, all) => `Gelernt: ${have} von ${all}` };
+
+/** What it needs, one after the other on its board: mark: in kit/outlines.js, word: for screen readers. */
+export const NEEDS = [
+    { id: 'food', mark: 'berry', word: 'Satt' },
+    { id: 'play', mark: 'ball', word: 'Gespielt' },
+    { id: 'energy', mark: 'moon', word: 'Wach' },
+    { id: 'learning', mark: 'pencil', word: 'Gelernt' },
+    { id: 'explore', mark: 'compass', word: 'Entdeckt' },
+];
+/** Below this a bar shows that it is time. */
+export const SOON = 50;
