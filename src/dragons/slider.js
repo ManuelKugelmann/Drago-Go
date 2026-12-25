@@ -2,7 +2,7 @@
 import { dragonImage } from './canvas.js';
 import { asPainted } from './kinds.js';
 import { createFigure } from './painted/figure.js';
-import { MOMENTS, momentFor } from './painted/moments.js';
+import { MOMENTS, momentFor, PLAIN } from './painted/moments.js';
 import { stillFrame } from './painted/motion.js';
 import { roomAround } from './painted/room.js';
 import { drawer } from './painted/rig/tool.js';
@@ -16,12 +16,13 @@ const SHARPEST = 2, IN_LITTLE = 1.5; // px per unit at most
 const TIPPED = 0.35; // radians: a standing picture leans forward so far, where there are no parts to lay down
 
 /**
- * tall: how tall a grown dragon would stand, in units of the ctx it is drawn on; a young one is smaller. ratio: px per unit, no more than are worth their room.
+ * tall: how tall a grown dragon would stand, in units of the ctx it is drawn on; a young one is smaller. ratio: px per unit, no more than are worth their room. faces: false: it keeps its plain face, that is half the memory.
  * -> { next(): paints one more moment and tells whether there are more, for once per frame; ready: all are there;
  * draw(ctx, { slide: 1 on the belly .. 0 in the air, wing: 1 up .. -1 down; on the belly 1 a little open, 0 folded; face: 'plain', 'glad' or 'oops';
  * speed: 0..1, it stretches; press: 0..1, crouched or braced; lean: -1 up .. 1 down, it lies into the way }): it looks right, its belly touches the ground at 0, 0. Until they are ready it is a standing picture that leans forward }
  */
-export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.growth } = {}) {
+export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.growth, faces = !littleRoom() } = {}) {
+    const count = faces ? MOMENTS.length : PLAIN;
     const ratio = Math.min(wanted, littleRoom() ? IN_LITTLE : SHARPEST), dragon = asPainted(friend), px = tall * ratio;
     const standing = dragonImage(friend, tall, { growth, shadow: false });
     let trial = null, strip = null, figure = null, found = null, at = 0, dressed = 0, over = !isPainted(dragon), left = 0, up = 0, wide = 0, high = 0; // the room of one moment, px
@@ -38,13 +39,13 @@ export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.
     function tryOut() {
         trial ??= Object.assign(document.createElement('canvas'), { width: side, height: side });
         figure ??= createFigure(null, dragon, { height: TRIAL, growth, ...found });
-        if (at < MOMENTS.length) { paint(trial.getContext('2d'), at++, middle, middle); return; }
+        if (at < count) { paint(trial.getContext('2d'), at++, middle, middle); return; }
         const room = roomAround(trial.getContext('2d').getImageData(0, 0, side, side).data, side, side, [middle, middle]);
         if (!room.left) { over = true; return; } // the graphics card was taken away: it stays the standing picture
         const [toLeft, toRight, toTop, toBottom] = [room.left, room.right, room.up, room.down].map((far) => Math.ceil(((far + SPARE) * px) / TRIAL)); // whole pixels, or it gets softer
         [left, up, wide, high] = [toLeft, toTop, toLeft + toRight, toTop + toBottom];
         figure = createFigure(null, dragon, { height: px, growth, ...found });
-        strip = Object.assign(document.createElement('canvas'), { width: wide * ACROSS, height: high * Math.ceil(MOMENTS.length / ACROSS) });
+        strip = Object.assign(document.createElement('canvas'), { width: wide * ACROSS, height: high * Math.ceil(count / ACROSS) });
         trial = null;
         at = 0;
     }
@@ -64,7 +65,7 @@ export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.
             paint(ctx, at, x + left, y + up);
             ctx.restore();
             at += 1;
-            over = slider.ready = at === MOMENTS.length;
+            over = slider.ready = at === count;
             if (over) figure = found = null;
             return !over;
         },
@@ -73,7 +74,7 @@ export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.
                 ctx.save();
                 ctx.transform((1 + STRETCHED[0] * speed) * (1 + PRESSED[0] * press), 0, -LEANS[1] * lean, (1 - STRETCHED[1] * speed) * (1 - PRESSED[1] * press), 0, 0);
                 ctx.rotate(LEANS[0] * lean);
-                const [x, y] = placeOf(momentFor(pose));
+                const [x, y] = placeOf(momentFor(faces ? pose : { ...pose, face: 'plain' }));
                 ctx.drawImage(strip, x, y, wide, high, -left / ratio, -up / ratio, wide / ratio, high / ratio);
                 ctx.restore();
                 return;

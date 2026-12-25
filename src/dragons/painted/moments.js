@@ -8,7 +8,9 @@ const FACES = ['glad', 'oops'], SHOWN = ROWS.filter(({ slide }) => slide === 1 |
 
 /** [{ slide: 1 on the belly .. 0 in the air, wing: 1 up .. -1 down (on the belly: 1 a little open, 0 folded), bend, face: 'plain', 'glad' or 'oops' }] */
 export const MOMENTS = [...all(ROWS, 'plain'), ...FACES.flatMap((face) => all(SHOWN, face))];
-const PLAIN = all(ROWS).length, MORE = all(SHOWN).length;
+/** So many of them, the first ones, have the plain face. */
+export const PLAIN = all(ROWS).length;
+const MORE = all(SHOWN).length;
 
 /** Which of them comes nearest. */
 export function momentFor({ slide = 1, wing = 0, face = 'plain' }) {
