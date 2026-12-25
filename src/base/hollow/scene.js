@@ -55,7 +55,7 @@ export async function createHollowScene(canvas) {
     }
     /** Shows it, or a part of it; then the graphics card has it, and the page needs it no longer. */
     const show = (key, corners, one, uv) => { stage.panel(key, corners, one.on, uv); letGo(one.on); };
-    let ambient = null, numbers = null, world = null, coming = null, relief = null, openings = [], living = [], lamps = LAMPS.day;
+    let ambient = null, numbers = null, world = null, coming = null, relief = null, openings = [], living = [], lamps = LAMPS.day, light = LIGHTS.day;
 
     function hang(next) {
         numbers = next;
@@ -101,7 +101,7 @@ export async function createHollowScene(canvas) {
         for (const [index, { id, room, place, picture: drawn, asleep }] of living.entries()) {
             const { at: [x, y, z] } = world.doors[room], high = dragonHigh(world.doors[room]), half = Math.min(world.doors[room].half, high), size = (high * SMALL[place]) / STILL.figure;
             const breath = still ? 1 : 1 + Math.sin(seconds * (asleep ? 1.2 : 2.1) + index * 1.7) * (asleep ? 0.03 : 0.016);
-            stage.sheet(`dragon-${id}`, { at: [x + ASIDE[place] * half, y, z + NEARER[place]], width: place === 2 ? -size : size, height: size * breath, below: 1 - STILL.floor, picture: drawn, haze: airAt(z) });
+            stage.sheet(`dragon-${id}`, { at: [x + ASIDE[place] * half, y, z + NEARER[place]], width: place === 2 ? -size : size, height: size * breath, below: 1 - STILL.floor, picture: drawn, haze: airAt(z), light: asleep ? light.things : light.dragon }); // it is found by night, too
             shadeUnder(`under-${id}`, [x + ASIDE[place] * half, y, z + NEARER[place]], size * 0.62);
         }
         const glow = shines.get('#ffc65a') ?? shines.set('#ffc65a', shineOf('#ffc65a')).get('#ffc65a');
@@ -118,7 +118,7 @@ export async function createHollowScene(canvas) {
             for (const { id } of living) if (!list.some((one) => one.id === id)) { stage?.remove(`dragon-${id}`); stage?.remove(`under-${id}`); }
             living = list;
         },
-        hour(time) { stage?.light(LIGHTS[time].place); lamps = LAMPS[time] ?? LAMPS.day; },
+        hour(time) { light = LIGHTS[time]; stage?.light(light.place); lamps = LAMPS[time] ?? LAMPS.day; },
         draw({ camera, aside = [0, 0], seconds = 0, still = false }) {
             if (!stage || !world) return;
             onScreen.fit();

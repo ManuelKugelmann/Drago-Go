@@ -4,7 +4,6 @@ import { artPath } from '../../art.js';
 import { calm } from '../../calm.js';
 import { DISCOVERIES } from '../../data/base.js';
 import { HOLLOW } from '../../data/hollow.js';
-import { LIGHTS } from '../../data/light.js';
 import { dragonImage, stillPainted } from '../../dragons/canvas.js';
 import { createLean } from '../../encounter/lean.js';
 import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
@@ -14,6 +13,7 @@ import { kitMark } from '../../kit/kit.js';
 import { asideOf, gripped, pointAt, within } from '../../kit/pan.js';
 import { createLoop } from '../../loop.js';
 import { element } from '../dom.js';
+import { hourColour } from '../ambience.js';
 import { thingSvg } from '../things.js';
 import { createHollowScene } from './scene.js';
 import { doorAt, firstLook, hollowOn } from './window.js';
@@ -44,7 +44,7 @@ export function createHollow({ host, optionsOf, onOpen }) {
     function flat() {
         const { unit, middle } = now, { x, y, zoom } = look, [width, height] = size(), [wide, high] = HOLLOW.unit.map((side) => side * unit * zoom);
         // the light of the hour lies over the painting, behind its openings it is dark
-        const light = `rgb(${LIGHTS[time].place.slice(0, 3).map((part) => Math.round(part * 255)).join(' ')})`;
+        const light = hourColour(time);
         node.style.background = `linear-gradient(${light}, ${light}), url("${artPath(`deep/${HOLLOW.picture}`)}") ${width / 2 + (middle[0] - x) * zoom - wide / 2}px ${height / 2 + (middle[1] - y) * zoom - high / 2}px / ${wide}px ${high}px no-repeat, #3b3230`;
         node.style.backgroundBlendMode = 'multiply, normal';
     }

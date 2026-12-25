@@ -46,7 +46,7 @@ LOOKS = {  # by the name of the place, all its pieces included
     'game-': dict(PLACE, calm=0.2, glow=0, front=0.2),
 }
 WHERE = ('encounter-*.webp', 'game-*.webp', 'cave-*.webp', 'world-*.webp', 'base-*.webp', 'deep/*.webp', 'book/*.webp', 'base/*.webp', 'encounter/*.webp', 'garden/*.webp', 'garden/things/*.webp', 'adventure/*.webp')
-NOT = ('*-shape', 'adventure/berry-bush*', 'encounter/lily-*', 'adventure/snow-drift', 'adventure/snow-fir-?', 'adventure/desert-palm-?', 'adventure/cave-stalagmite-?', 'deep/start*', 'deep/home*', 'deep/island*', 'encounter/lamps-*', 'adventure/island-*', 'adventure/place-*', 'adventure/creature-*', 'adventure/guardian-*')
+NOT = ('*-shape', 'adventure/berry-bush*', 'encounter/lily-*', 'adventure/snow-drift', 'adventure/snow-fir-?', 'adventure/desert-palm-?', 'adventure/cave-stalagmite-?', 'deep/start*', 'deep/home*', 'base/ledge', 'deep/island*', 'encounter/lamps-*', 'adventure/island-*', 'adventure/place-*', 'adventure/creature-*', 'adventure/guardian-*')
 WARM, COOL = np.array([0.012, 0.045]), np.array([-0.006, -0.02])  # a and b of the light and of the shade
 
 
