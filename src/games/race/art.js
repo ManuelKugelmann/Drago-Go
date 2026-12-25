@@ -75,7 +75,10 @@ async function prepare(name, look, haze) {
     ctx.beginPath();
     ctx.ellipse(100, 181, 74, 10, 0, 0, TAU);
     ctx.fill();
-    if (image) ctx.drawImage(image, 0, 0, 192, 192);
+    if (image) { // whole and unstretched, standing on the lower edge
+        const grown = 192 / Math.max(image.naturalWidth, image.naturalHeight), wide = image.naturalWidth * grown, high = image.naturalHeight * grown;
+        ctx.drawImage(image, (192 - wide) / 2, 192 - high, wide, high);
+    }
     else DRAWN[standIn(name)](ctx);
     if (look === 'autumn') { const all = ctx.getImageData(0, 0, 192, 192); turnLeaves(all.data); ctx.putImageData(all, 0, 0); }
     let from = whole;
