@@ -256,6 +256,7 @@ export function createStage(canvas, { patient = false } = {}) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.5, 0.5, 0.5, 0.5, -0.5, 1, 0.5, 1]), gl.STATIC_DRAW);
     const surfaces = new Map(), panels = new Map(), meshes = new Map(), sheets = new Map(), textures = new Map();
     const textureOf = (picture) => textures.get(picture) ?? textures.set(picture, texture(picture)).get(picture); // one per picture, however many panels and surfaces show it
+    const sizes = new Map(), sizeKnown = (picture) => sizes.get(picture) ?? sizes.set(picture, sizeOf(picture)).get(picture); // a picture whose pixels were let go after the hand-over no longer knows its size
     let view = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] }, forms = null, around = EVEN, lamps = [], pulse = 1, white = 0;
 
     function handOver({ made, picture, small }) {
@@ -425,7 +426,7 @@ export function createStage(canvas, { patient = false } = {}) {
         snow(lies) { white = lies; },
         lamps(list, now = 1) { lamps = list; pulse = now; },
         surface(key, points, picture, projector) {
-            const buffer = gl.createBuffer();
+            const buffer = surfaces.get(key)?.buffer ?? gl.createBuffer();
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
             // as a strip: near left, near right, far left, far right
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flat()), gl.STATIC_DRAW);
@@ -450,7 +451,7 @@ export function createStage(canvas, { patient = false } = {}) {
             const known = meshes.get(key), buffer = known?.buffer ?? gl.createBuffer();
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
             gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW);
-            const [wide, tall] = sizeOf(picture);
+            const [wide, tall] = sizeKnown(picture);
             meshes.set(key, { step: [STEP_PX / wide, STEP_PX / tall], shape: shape && sharedOf(shape), buffer, count, soft, edges, front, glow, at: known?.at ?? [0, 0, 0], texture: sharedOf(picture) });
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },

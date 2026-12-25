@@ -210,6 +210,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
 
     // as it will be once the place has moved to its new frame, and with the eye in the middle
     if (!await stage.ready()) { leave(); return null; } // the graphics card has taken everything: the first picture makes nobody wait
+    backdrop.handedOver(); // so the page need not hold the painting too
     const atRest = () => windowCamera({ eye: STAGE.eye, window: change?.to.window ?? shown.window, near: 0.1, far: 100 });
 
     return {
