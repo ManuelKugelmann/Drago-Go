@@ -139,7 +139,7 @@ function middleOf(rings) {
 /** along: the direction of the longest wall. */
 function keep(builder, rings, lid, { wall, facade, trim, roof }, [ax, ay]) {
     const { at, room } = middleOf(rings), windows = Math.min(KEEP.most, Math.floor(((room - KEEP.walk) * 1.4) / WINDOW_M));
-    if (windows < KEEP.least) return;
+    if (windows < KEEP.least) return null;
     const half = (windows * WINDOW_M) / 2, top = lid + KEEP.high * WINDOW_M, square = (r) => [[-r, -r], [r, -r], [r, r], [-r, r]].map(([u, v]) => [at[0] + u * ax - v * ay, at[1] + u * ay + v * ax]);
     const ring = square(half);
     builder.paint(facade);
@@ -154,11 +154,12 @@ function keep(builder, rings, lid, { wall, facade, trim, roof }, [ax, ay]) {
     });
     towerRoof(builder, square(half + 0.8), TOWER_ROOFS.spire, top, half * 2 * KEEP.roof, roof, SURFACE.shingles);
     pennant(builder, at, top + half * 2 * KEEP.roof, trim);
+    return { at, room: half * 1.3 };
 }
 
 /**
  * rings: the outline of the house, anticlockwise, and its yards, clockwise; lid: how high its flat roof is; look: { wall, facade, trim, roof: the colour of the pointed ones }; along: the direction
- * of its longest wall.
+ * of its longest wall. -> what stands on the roof now: [{ at: [x, y], room: metres around it }]
  */
 export function fortify(builder, rings, lid, look, along) {
     const [outline] = rings, area = signedArea(outline), round = rings.reduce((sum, ring) => sum + ring.reduce((part, p, i) => part + Math.hypot(ring[(i + 1) % ring.length][0] - p[0], ring[(i + 1) % ring.length][1] - p[1]), 0), 0);
@@ -167,8 +168,10 @@ export function fortify(builder, rings, lid, look, along) {
     // a very long wall has wider ones
     const step = Math.max(MERLON.every, round / MERLON.most);
     for (const ring of rings) battlements(builder, ring, lid, stoneOf(look.wall), step);
-    if (area < TURRET.from) return;
+    if (area < TURRET.from) return [];
     const radius = Math.min(TURRET.most, Math.max(TURRET.least, Math.sqrt(area) * TURRET.share));
-    corners(outline, area > 1500 ? 6 : 4).forEach((corner, i) => turret(builder, corner, radius * (i ? 1 : 1.2), lid, look, !i));
-    keep(builder, rings, lid, look, along);
+    const angles = corners(outline, area > 1500 ? 6 : 4);
+    angles.forEach((corner, i) => turret(builder, corner, radius * (i ? 1 : 1.2), lid, look, !i));
+    const middle = keep(builder, rings, lid, look, along);
+    return [...angles.map((corner) => ({ at: corner, room: radius * 1.5 })), ...(middle ? [middle] : [])];
 }

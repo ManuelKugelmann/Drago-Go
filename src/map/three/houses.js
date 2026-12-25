@@ -200,7 +200,7 @@ export function raiseBlock(block, frame) {
         const { rings: [ring, ...holes], height, base, stand, modern, church, lean, eaves } = house, { pick, area, kind, tone, top, spire, castle, face, lid, deck } = dressOf(house, frame);
         // the tip of a tower is as high as it is told; what stands on something begins where that ends
         const wall = church || top ? height : storeyed(height), foot = church ? base : storeyed(base);
-        const roof = addHouse(builder, ring, holes, wall, foot, { ...face, castle, roof: isTower(top) ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, lean, eaves, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
+        const roof = addHouse(builder, ring, holes, wall, foot, { ...face, castle, life: church || top ? null : pick, roof: isTower(top) ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, lean, eaves, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
         if (roof && !church) addChimneys(builder, roof, pick);
         while (stands.length < builder.count * 2) stands.push(...stand);
         const outline = wound(cleanRing(ring), true);
