@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EATS_M, STANDS_M, baitFor, comesDown, landsAt } from '../src/map/bait.js';
+import { EATS_M, STANDS_M, baitFor, comesDown, landsAt, luredBy } from '../src/map/bait.js';
 import { comesAt, stepNearer } from '../src/map/curious.js';
 import { distanceMeters } from '../src/map/geo.js';
 import { createFrame } from '../src/map/tiles/frame.js';
@@ -32,6 +32,16 @@ test('the three nearest go for a berry, each for the one nearest to it; from too
     assert.equal(baitFor(at(0, 80), [], [bait, other]), other);
     assert.equal(baitFor(at(0, 300), [], [bait]), null);
     assert.equal(baitFor(at(0, 10), [], []), null);
+});
+
+test('what one kind likes best lures only that kind, from farther away and before a berry', () => {
+    const berry = { place: at(0, 0), food: 'berry' }, chili = { place: at(0, 60), food: 'chili' };
+    assert.equal(baitFor(at(0, -20), [], [berry, chili], 'fire'), chili);
+    assert.equal(baitFor(at(0, 50), [], [berry, chili], 'ice'), berry);
+    assert.equal(baitFor(at(0, 50), [], [chili], 'ice'), null);
+    assert.equal(baitFor(at(0, 390), [], [chili], 'fire'), chili);
+    assert.equal(luredBy([berry, chili]), 'fire');
+    assert.equal(luredBy([berry]), null);
 });
 
 test('a dragon gets near enough to eat, also when many others are there, and runs', () => {

@@ -40,18 +40,28 @@ test('feeding a hungry dragon takes one berry, fills it and lets it grow a littl
     const hungry = keeper.residents(NOW).find((one) => one.canFeed);
     assert.equal(hungry.friend.id, 'a');
     const result = await keeper.feed('a', NOW);
-    assert.deepEqual(result, { fed: true, says: REPLIES.feed });
-    assert.equal(keeper.food(), START_FOOD - 1);
+    assert.deepEqual(result, { fed: true, thing: 'berry', says: REPLIES.feed });
+    assert.equal(keeper.basket().food, START_FOOD - 1);
     assert.equal(await store.load('food', null), START_FOOD - 1);
     assert.equal((await store.load('growth', {})).a.xp, EARNS.feed);
     assert.equal(keeper.residents(NOW).find((one) => one.friend.id === 'a').canFeed, false);
     assert.deepEqual(events, [['dragon:fed', { friendId: 'a' }]]);
 });
 
+test('what it likes best comes first, lets it grow more and spares the berries', async () => {
+    const friends = FRIENDS.map((one) => (one.id === 'a' ? { ...one, category: 'fire' } : one)), { keeper, store } = await keeperWith(friends, { food: 0, treats: { chili: 1, nut: 2 } });
+    assert.deepEqual(keeper.basket(), { food: 0, treats: ['nut', 'chili'] });
+    assert.equal(keeper.eats('a'), 'chili');
+    assert.deepEqual(await keeper.feed('a', NOW), { fed: true, thing: 'chili', says: REPLIES.treat });
+    assert.deepEqual(await store.load('treats', null), { nut: 2 });
+    assert.equal((await store.load('growth', {})).a.xp, EARNS.treat);
+    assert.equal(keeper.eats('a'), null, 'nuts are for others, berries there are none');
+});
+
 test('a full dragon and an empty basket keep the berries and say why', async () => {
     const { keeper, events } = await keeperWith();
     assert.deepEqual(await keeper.feed('b', NOW), { fed: false, says: FULL_REPLY });
-    assert.equal(keeper.food(), START_FOOD);
+    assert.equal(keeper.basket().food, START_FOOD);
     assert.deepEqual(events, []);
     const empty = await keeperWith(FRIENDS, { food: 0 });
     assert.deepEqual(await empty.keeper.feed('a', NOW), { fed: false, says: basketText(0) });

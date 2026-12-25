@@ -212,13 +212,13 @@ export async function openBase({ berry = false, to = null } = {}) {
             hollow.show({ rooms, facts: facts() });
             if (cavern) showCavern();
             const basket = front.querySelector('.base-basket');
-            if (basket) basket.firstElementChild.outerHTML = thingSvg('basket', { food: keeper.food() });
+            if (basket) basket.firstElementChild.outerHTML = thingSvg('basket', keeper.basket());
             // nobody lives here yet, or a dragon waits for a berry and the basket is empty: the way to the map shows itself
-            way.classList.toggle('base-ready', !residents.length || (keeper.food() <= 0 && !!wantsBerry(residents)));
+            way.classList.toggle('base-ready', !residents.length || (!keeper.hasFood() && !!wantsBerry(residents)));
             for (const id of cured) celebrate(id);
         }
 
-        const thingState = { basket: () => ({ food: keeper.food() }), crystals: () => ({ found: crystals }) };
+        const thingState = { basket: keeper.basket, crystals: () => ({ found: crystals }) };
         function showCavern() {
             cavern.look(time);
             const work = roomOf(inside).state === 'work' ? workOf(roomOf(inside)) : null;
@@ -266,13 +266,13 @@ export async function openBase({ berry = false, to = null } = {}) {
         const showGoals = () => { const goals = front.querySelector('.base-goals'); if (goals) lightGoals(goals).catch((error) => console.warn(error)); };
         /** What stands in front: the basket, the goals of the day and the book. */
         function showLedge() {
-            const basket = thingButton('basket', SIGNS.basket, { food: keeper.food() }), goals = thingButton('goals', SIGNS.goals), book = thingButton('lectern', SIGNS.lectern);
+            const basket = thingButton('basket', SIGNS.basket, keeper.basket()), goals = thingButton('goals', SIGNS.goals), book = thingButton('lectern', SIGNS.lectern);
             carryBerries(basket, {
-                screen, canCarry: () => !busy && keeper.food() > 0 && residents.length > 0, missed: () => tell(TEXTS.dropBerry),
+                screen, thing: () => { const { food, treats } = keeper.basket(); return food ? 'berry' : treats[0]; }, canCarry: () => !busy && keeper.hasFood() && residents.length > 0, missed: () => tell(TEXTS.dropBerry),
                 at: (x, y) => hungriest(roomOf(hollow.doorAt(x, y, DROP_REACH))?.friends ?? []), give: (id, from) => feedDragon(id, from),
             }); // first, so the end of a carry is not taken for a tap
             basket.addEventListener('click', () => {
-                if (keeper.food() <= 0 || !residents.length) tell(residents.length ? basketText(0) : `${basketText(keeper.food())} ${NO_FRIENDS_TEXT}`);
+                if (!keeper.hasFood() || !residents.length) tell(residents.length ? basketText(0) : `${basketText(keeper.basket().food)} ${NO_FRIENDS_TEXT}`);
                 else call(hungriest());
             });
             book.addEventListener('click', () => once(() => away(() => openBook())));
@@ -456,7 +456,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (id === 'lectern') { once(() => away(() => openBook())); return; }
             if (id === 'crystals') { tell(keepsakeText(crystals.filter(Boolean).length, crystals.length)); return; }
             if (id === 'starlamp') { tell(TEXTS.starLantern); return; }
-            if (id === 'basket' && keeper.food() <= 0) { tell(TEXTS.berriesOutside); return; }
+            if (id === 'basket' && !keeper.hasFood()) { tell(TEXTS.berriesOutside); return; }
             const friend = drop?.who ?? (id === 'basket' ? hungriest(roomOf(inside).friends) ?? null : null) ?? (helper() ?? helper(true))?.friend.id ?? null;
             if (friend === null) { tell(nobodyText()); return; }
             if (friend === gone) { tell(goneLine()); return; }
@@ -473,7 +473,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         // ---------- together with one dragon ----------
 
         const grant = ({ kind, id }, button, from = middleOf(button)) => {
-            if (kind === 'basket') { if (keeper.food() > 0) feedDragon(chosen, from); else showPartner(TEXTS.berriesOutside); }
+            if (kind === 'basket') { if (keeper.eats(chosen)) feedDragon(chosen, from); else showPartner(TEXTS.berriesOutside); }
             else if (kind === 'task') learnWith(chosen);
             else if (kind === 'adventure') adventureWith(chosen);
             else playWith(chosen, gamesOf(residentOf(chosen)).find((game) => game.id === id));
@@ -492,7 +492,7 @@ export async function openBase({ berry = false, to = null } = {}) {
                 look: looks,
                 asleep: rests,
                 resting: needSigns(resident).resting,
-                wishes: (rests ? [] : late ? [{ kind: 'game', id: STORY_GAME.id }] : wishes(resident, games.map((game) => game.id), today(), pastimeOf(resident)?.games)).map((wish) => ({ ...wish, food: keeper.food(), name: games.find((game) => game.id === wish.id)?.name })),
+                wishes: (rests ? [] : late ? [{ kind: 'game', id: STORY_GAME.id }] : wishes(resident, games.map((game) => game.id), today(), pastimeOf(resident)?.games)).map((wish) => ({ ...wish, ...keeper.basket(resident.friend.id), eats: keeper.eats(resident.friend.id), name: games.find((game) => game.id === wish.id)?.name })),
                 games: late ? [] : games,
             });
         }
@@ -509,17 +509,17 @@ export async function openBase({ berry = false, to = null } = {}) {
         const feedDragon = (id, from) => once(async () => {
             if (cavern && roomOf(inside).friends.includes(id)) goDeeper(id);
             const near = id === chosen ? partner : null, stand = standOf(id);
-            const { fed, says } = await keeper.feed(id, now());
+            const { fed, says, thing } = await keeper.feed(id, now());
             if (!fed) {
                 settle();
                 answer(id, says);
                 return;
             }
-            await throwBerry(cavern?.node ?? screen, from, stand);
+            await throwBerry(cavern?.node ?? screen, from, stand, thing);
             showHearts(stand);
             settle();
             if (!near) { answer(id, says); return; }
-            near.action('eat');
+            near.action('eat', { food: thing });
             near.say(says);
             // it eats in peace; then it may have grown or become well
             setTimeout(() => { if (partner === near) showPartner(says); }, EAT_SECONDS * 1000);
@@ -713,7 +713,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             }
             if (!residents.length) tell(TEXTS.findDragon);
             else { if (!berry) showHow(); if (!cave) hintAtBed(); }
-            if (berry && keeper.food() > 0 && hungriest() !== null) call(hungriest());
+            if (berry && keeper.hasFood() && hungriest() !== null) call(hungriest());
             else if (residentOf(to)) call(to);
         }
 

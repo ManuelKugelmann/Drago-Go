@@ -157,13 +157,13 @@ export function lookAt(motion, target) {
 }
 
 /**
- * 'happy': hops for joy. 'eat': a berry flies to its mouth, it eats, then it is glad. 'walk': walks on the spot until 'stand'.
+ * 'happy': hops for joy. 'eat': a berry (food: something else, data/foods.js) flies to its mouth, it eats, then it is glad. 'walk': walks on the spot until 'stand'.
  * 'play': one of these by chance: 'bow' (and hops), 'spin' (round and round after its tail), 'pounce' (ducks, wriggles and leaps up).
  * 'wave', 'startle' (a small jump, never afraid), 'peek' (stretches, paws up, looks about): once.
  * 'nod': two dips of its head, standing or sitting, also while it talks.
  * 'talk': its mouth moves for so many seconds, or until it does something else. A hungry one gets up for it: its mouth moves only standing and sitting.
  */
-export function act(motion, name, { seconds = TALK_SECONDS } = {}) {
+export function act(motion, name, { seconds = TALK_SECONDS, food = 'berry' } = {}) {
     if (name === 'play' && motion.quiet) return act(motion, 'bow');
     if (name === 'play') {
         const others = GAMES.filter((game) => game !== motion.played);
@@ -175,7 +175,7 @@ export function act(motion, name, { seconds = TALK_SECONDS } = {}) {
     if (name === 'walk' || name === 'stand') motion.walking = name === 'walk';
     else if (TURNS[name]) { motion.turn = name; motion.turnLeft = TURNS[name]; motion.spun = facingOf(motion.look)[1]; }
     else if (name === 'happy') motion.cheer = CHEER_SECONDS;
-    else if (name === 'eat' && !motion.eat) { motion.eat = EAT_SECONDS; motion.cheer = motion.turnLeft = 0; }
+    else if (name === 'eat' && !motion.eat) { motion.eat = EAT_SECONDS; motion.food = food; motion.cheer = motion.turnLeft = 0; }
 }
 
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -354,10 +354,10 @@ export function frameOf(motion) {
     if (motion.nod > 0) nodInto(frame, 1 - motion.nod / NOD_SECONDS);
     if (motion.eat > 0) {
         const gone = EAT_SECONDS - motion.eat, chewing = (gone - FLY_SECONDS) / (EAT_SECONDS - FLY_SECONDS);
-        if (chewing < 0) frame.berry = { way: gone / FLY_SECONDS, size: 1 };
+        if (chewing < 0) frame.berry = { way: gone / FLY_SECONDS, size: 1, food: motion.food };
         else {
             const bite = Math.floor(chewing * BITES);
-            if (bite < BITES - 1) frame.berry = { way: 1, size: 1 - bite / (BITES - 1) };
+            if (bite < BITES - 1) frame.berry = { way: 1, size: 1 - bite / (BITES - 1), food: motion.food };
             frame.squash += 0.035 * Math.abs(Math.sin(Math.PI * chewing * BITES));
         }
     }

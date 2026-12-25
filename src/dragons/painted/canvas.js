@@ -324,6 +324,7 @@ export function mountPainted(container, dragon, options, onFail) {
         glows: () => glows,
         head: () => head,
         action(name, options) {
+            if (options?.food) berryReady(options.food);
             if (name === 'play' || name === 'spin') { plays = true; fetchTurns(); }
             act(motion, name, options);
             loop.wake();

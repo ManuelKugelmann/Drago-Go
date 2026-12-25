@@ -352,6 +352,13 @@ body:has(> [role='dialog']) { overflow: hidden; }
 
 .camp-marker .glow { animation: twinkle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
+/* what the child has besides berries lies beside the basket */
+.camp-treats { display: flex; align-items: flex-end; gap: 2px; margin: 0 auto 0 4px; }
+.camp-treat { --high: 34px; min-width: 46px; min-height: 48px; justify-content: flex-end; }
+.camp-treat .camp-icon > * { max-width: 40px; }
+@media (max-width: 340px) { .camp-treat { min-width: 38px; } }
+@media (min-width: 700px) and (min-height: 700px) { .camp-treat { --high: 48px; min-width: 62px; } .camp-treat .camp-icon > * { max-width: 56px; } }
+
 /* what a dragon calls out of the portal */
 .camp-call {
     position: absolute;

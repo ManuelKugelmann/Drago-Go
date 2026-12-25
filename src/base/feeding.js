@@ -19,16 +19,16 @@ export function middleOf(node) {
 }
 
 /** screen: the home. from: { x, y } on the screen. stand: the box of the live dragon. Resolves when the berry has landed. */
-export function throwBerry(screen, from, stand) {
+export function throwBerry(screen, from, stand, thing) {
     const box = stand.getBoundingClientRect();
-    return flyBerry(screen, from, { x: box.left + box.width * PLATE.x, y: box.top + box.height * PLATE.y });
+    return flyBerry(screen, from, { x: box.left + box.width * PLATE.x, y: box.top + box.height * PLATE.y }, { thing });
 }
 
-/** A berry flies over the screen in a bow, from and to: { x, y }. delay: ms before it sets off; small: its size where it lands. Resolves when it has landed. */
-export async function flyBerry(screen, from, to, { delay = 0, small = 0.75 } = {}) {
+/** A berry flies over the screen in a bow, from and to: { x, y }. delay: ms before it sets off; small: its size where it lands; thing: what it is (things.js). Resolves when it has landed. */
+export async function flyBerry(screen, from, to, { delay = 0, small = 0.75, thing = 'berry' } = {}) {
     if (calm()) return;
     const berry = element('span', 'base-carried');
-    berry.innerHTML = thingSvg('berry');
+    berry.innerHTML = thingSvg(thing);
     berry.style.left = `${from.x}px`;
     berry.style.top = `${from.y}px`;
     screen.append(berry);

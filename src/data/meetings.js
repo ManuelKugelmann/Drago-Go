@@ -119,5 +119,6 @@ export const MEETING_LINES = {
     runsOff: 'Richtig! Findest du mich?',
     ask: 'Weißt du das?',
     fed: 'Mmh, lecker! Danke!',
+    best: 'Oh, das mag ich am liebsten! Danke!',
     played: 'Das hat Spaß gemacht!',
 };

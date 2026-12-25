@@ -5,8 +5,8 @@
 //     update('growth', {}, (all) => earn(all, friend.id, 'task', Date.now()))
 
 /** Experience for one act of care: learning counts clearly more than feeding. A finished adventure island
- *  counts as a whole (its many tasks give no growth of their own, or one island would be a full day). */
-export const EARNS = { task: 10, game: 15, feed: 3, island: 30 };
+ *  counts as a whole (its many tasks give no growth of their own, or one island would be a full day). treat: what it likes best (treats.js). */
+export const EARNS = { task: 10, game: 15, feed: 3, treat: 8, island: 30 };
 /** The most a dragon grows in one day: a good day of care (three tasks, a game, a feeding) and a bit. */
 export const DAILY = 60;
 
@@ -30,7 +30,7 @@ export function leftToday(all, friendId, now) {
     return Math.max(0, DAILY - entryOn(all, friendId, now).today);
 }
 
-/** The growth book with `what` ('task' | 'game' | 'feed' | 'island') added for one friend. Anything else changes nothing. */
+/** The growth book with `what` (one of EARNS) added for one friend. Anything else changes nothing. */
 export function earn(all, friendId, what, now) {
     const entry = entryOn(all, friendId, now);
     const gain = Math.min(EARNS[what] ?? 0, DAILY - entry.today);

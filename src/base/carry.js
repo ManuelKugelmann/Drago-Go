@@ -9,11 +9,11 @@ const DRAG_START = 10; // px a finger moves before a tap on the basket becomes c
 const BACK_MS = 260, CLICK_MS = 60;
 
 /**
- * basket: the basket's button. screen: where the carried berry is shown. canCarry() -> whether a berry can be taken now.
+ * basket: the basket's button. thing() -> what is taken out of it (things.js). screen: where the carried berry is shown. canCarry() -> whether a berry can be taken now.
  * at(x, y) -> who is there on the screen, or null. give(who, from): that one gets it; from: { x, y } where the finger let it go.
  * lay(point): the ground takes it where it falls -> true, or it comes back; without it, it always does. missed(): it reached nobody. taken(yes): a berry is out of the basket, or back in it. over(who): the finger holds it over somebody, or over nobody (null).
  */
-export function carryBerries(basket, { screen, canCarry, at, give, lay, missed, taken, over }) {
+export function carryBerries(basket, { screen, thing = () => 'berry', canCarry, at, give, lay, missed, taken, over }) {
     let trail = null, berry = null, carried = false, held = null;
     const point = (event) => ({ x: event.clientX, y: event.clientY, t: event.timeStamp });
     const holdOver = (who) => { if (who !== held) over?.(held = who); };
@@ -28,7 +28,7 @@ export function carryBerries(basket, { screen, canCarry, at, give, lay, missed, 
         const here = point(event);
         if (!berry && Math.hypot(here.x - trail[0].x, here.y - trail[0].y) > DRAG_START) {
             berry = element('span', 'base-carried');
-            berry.innerHTML = thingSvg('berry');
+            berry.innerHTML = thingSvg(thing());
             screen.append(berry);
             taken?.(true);
         }

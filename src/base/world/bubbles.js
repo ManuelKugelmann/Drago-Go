@@ -13,7 +13,7 @@ const OVER = 1; // px that a plank may stand out over its thing at each side: tw
 const LETTERS = 0.88; // of the letters of the row, on the planks (bubbles.css)
 
 /**
- * wishes: [{ kind, id?, name?, food?, wanted? }]. onWish(wish, button, from): from: where a berry was let go, that was taken out of the basket.
+ * wishes: [{ kind, id?, name?, food?, treats?, wanted?, eats?: what the dragon would get out of the basket, null: nothing }]. onWish(wish, button, from): from: where a berry was let go, that was taken out of the basket.
  * screen: where a berry is shown on its way; dragon: the element that lies over the dragon; mouth(open): it holds its mouth open for a berry. -> one button for each
  */
 export function wishBubbles(wishes, onWish, { screen, dragon, mouth }) {
@@ -27,8 +27,8 @@ export function wishBubbles(wishes, onWish, { screen, dragon, mouth }) {
         if (wish.kind === 'basket') {
             one.classList.add('world-basket');
             carryBerries(one, {
-                screen, canCarry: () => wish.food > 0, at: (x, y) => (isOn(dragon, x, y, NEAR) ? dragon : null), give: (_, from) => onWish(wish, one, from), over: (who) => mouth(Boolean(who)),
-                taken: (out) => { one.querySelector('svg').outerHTML = wishSvg({ ...wish, food: wish.food - (out ? 1 : 0) }); },
+                screen, thing: () => wish.eats ?? 'berry', canCarry: () => (wish.eats === undefined ? wish.food > 0 : Boolean(wish.eats)), at: (x, y) => (isOn(dragon, x, y, NEAR) ? dragon : null), give: (_, from) => onWish(wish, one, from), over: (who) => mouth(Boolean(who)),
+                taken: (out) => { one.querySelector('svg').outerHTML = wishSvg(!out ? wish : (wish.eats ?? 'berry') === 'berry' ? { ...wish, food: wish.food - 1 } : { ...wish, treats: wish.treats.filter((id) => id !== wish.eats) }); },
             });
         }
         return one;

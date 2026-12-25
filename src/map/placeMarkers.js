@@ -1,6 +1,8 @@
 // Berry bushes and meeting points on the map: reads the points of interest of the base map,
 // puts a bush or a signpost on the map for each place, and hands out berries when a bush in reach is tapped.
 import { MAX_FOOD, START_FOOD, addFood } from '../care/food.js';
+import { addTreat, foundAt } from '../care/treats.js';
+import { FOODS } from '../data/foods.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { load, update } from '../storage/storage.js';
@@ -16,10 +18,10 @@ const STEPS_M = 12;
 /**
  * view: the drawn map (view/solid.js). reach(): metres, asked every time because it grows with the speed. onFood(count, { from, gained }): called with the new number of berries; from: the bush they are from, gained: how many.
  * standAt(lat, lon): where a thing of this place stands, { lat, lon }; null while the map there is not known, false for nowhere.
- * walkTo(place, event): sets off to a place out of reach where the child walks by tapping, else false.
+ * categories(): of the child's own dragons, what they like is found more often. walkTo(place, event): sets off to a place out of reach where the child walks by tapping, else false.
  * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me, news): shows the places around me, returns what attracts dragons; news: there is a new piece of the map }
  */
-export async function createPlaceMarkers(view, { viewRadius, standAt, reach, walkTo, tag, tagBefore = null, onFood, toast }) {
+export async function createPlaceMarkers(view, { viewRadius, standAt, reach, walkTo, tag, tagBefore = null, onFood, toast, categories }) {
     /** Place key -> { place: with the spot it stands on, stood: null when there is no room for it } */
     const shown = new Map();
     let places = [], towers = [];
@@ -67,11 +69,14 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
         }
         const food = await update('food', START_FOOD, (have) => addFood(have, berriesAt(place, now)));
         resting = await update('bushes', {}, (all) => ({ ...fresh(all, now), [tag(place.key)]: now + BUSH_REST_MS }));
-        onFood(food, { from: shown.get(place.key)?.element, gained: food - before });
+        const treat = foundAt(Math.random, categories());
+        if (treat) await update('treats', {}, (all) => addTreat(all, treat));
+        onFood(food, { from: shown.get(place.key)?.element, gained: food - before, treat });
         earnStars('berries');
         const gained = food - before;
         emit('berries:picked', { count: gained });
-        toast(gained === 1 ? 'Du hast 1 Beere gepflückt!' : `Du hast ${gained} Beeren gepflückt!`);
+        const berries = gained === 1 ? '1 Beere' : `${gained} Beeren`;
+        toast(treat ? `${berries} und ${FOODS[treat].one}!` : `Du hast ${berries} gepflückt!`);
         paint();
     }
 

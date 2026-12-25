@@ -3,11 +3,12 @@
 import { energyAt } from '../care/bedtime.js';
 import { feed, newRecord, played, taskSolved } from '../care/care.js';
 import { START_FOOD, useFood } from '../care/food.js';
+import { favouriteOf, treatsOf, useTreat } from '../care/treats.js';
 import { fedOf } from '../care/condition.js';
 import { earn, growthOf, leftToday } from '../care/growth.js';
 import { homeCards } from './view.js';
 
-export const REPLIES = { feed: 'Mmh, lecker! Danke!', task: 'Juhu, wieder etwas gelernt!', game: 'Das hat Spaß gemacht!', adventure: 'Das war ein tolles Abenteuer!' };
+export const REPLIES = { feed: 'Mmh, lecker! Danke!', treat: 'Mmh, das mag ich am liebsten! Danke!', task: 'Juhu, wieder etwas gelernt!', game: 'Das hat Spaß gemacht!', adventure: 'Das war ein tolles Abenteuer!' };
 export const FULL_REPLY = 'Ich bin satt.';
 export const RESTED_TEXT = 'Heute bin ich genug gewachsen. Morgen geht es weiter!';
 export const NO_FRIENDS_TEXT = 'Finde draußen einen Drachen!';
@@ -21,6 +22,7 @@ export async function createKeeper({ load, update, earnStars, emit }) {
     const [friends, grade] = await Promise.all([load('friends', []), load('grade', 1)]);
     let records = await load('care', {});
     let food = await load('food', START_FOOD);
+    let treats = treatsOf(await load('treats', {}));
     let growthBook = await load('growth', {});
 
     // One care step for one friend. -> what the dragon says about it.
@@ -31,6 +33,12 @@ export async function createKeeper({ load, update, earnStars, emit }) {
             update('growth', {}, (all) => earn(all, friend.id, kind, now)),
         ]);
         return grownLine(friend.id, before) ?? REPLIES[kind];
+    }
+
+    /** What this dragon would get now: what it likes best, if there is some, else a berry, or null. */
+    function eats(friendId) {
+        const best = favouriteOf(friends.find((one) => one?.id === friendId)?.category);
+        return best && treats[best] ? best : food > 0 ? 'berry' : null;
     }
 
     async function reload() {
@@ -68,16 +76,20 @@ export async function createKeeper({ load, update, earnStars, emit }) {
             return grownLine(friendId, levelBefore) ?? (finished ? REPLIES.adventure : '');
         },
         residents,
-        food: () => food,
-        /** One berry for one dragon. -> { fed, says }: a full dragon or an empty basket changes nothing. */
+        /** What is in the basket: { food: berries, treats: ids of what else, on top what this dragon would get } */
+        basket: (friendId) => ({ food, treats: Object.keys(treats).sort((a, b) => (b === eats(friendId)) - (a === eats(friendId))) }),
+        hasFood: () => food > 0 || Object.keys(treats).length > 0,
+        eats,
+        /** Something out of the basket for one dragon, what it likes best first. -> { fed, says, thing: what it got }: a full dragon or an empty basket changes nothing. */
         async feed(friendId, now) {
             const card = residents(now).find((one) => one.friend.id === friendId);
             if (!card) return { fed: false, says: '' };
             if (!card.canFeed) return { fed: false, says: FULL_REPLY };
-            if (food <= 0) return { fed: false, says: basketText(0) };
-            food = await update('food', START_FOOD, useFood);
+            const thing = eats(friendId);
+            if (!thing) return { fed: false, says: basketText(0) };
+            if (thing === 'berry') food = await update('food', START_FOOD, useFood); else treats = await update('treats', {}, (all) => useTreat(all, thing));
             emit('dragon:fed', { friendId });
-            return { fed: true, says: await care(card.friend, feed, 'feed', now) };
+            return { fed: true, thing, says: await care(card.friend, feed, thing === 'berry' ? 'feed' : 'treat', now) };
         },
         /** A solved task ('task') or a won game ('game', with the game's id) with a dragon. -> what the dragon says. */
         async learned(friendId, kind, now, game) {

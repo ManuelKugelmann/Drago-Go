@@ -1,6 +1,6 @@
 // The map screen: shows where the player is, lets dragons appear around them, and starts an
 // encounter when a nearby dragon is tapped.
-import { SPECIES, pickSpecies } from '../data/dragons.js';
+import { CATEGORIES, SPECIES, pickSpecies } from '../data/dragons.js';
 import { dragonImage, dragonStripSteps, natureOf } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { campCount, createCamp } from './camp.js';
@@ -55,9 +55,12 @@ import { createNudge, within } from './nudge.js';
 import { createSteadyPlace } from './steady.js';
 import { STRETCH_M, addStep, movesOn } from './walk.js';
 import { START_FOOD, addFood, useFood } from '../care/food.js';
-import { EATS_M, STANDS_M, baitFor, comesDown } from './bait.js';
+import { EATS_M, STANDS_M, baitFor, comesDown, luredBy } from './bait.js';
 import { createBaits } from './baits.js';
 import { createThrowHint } from './throw-hint.js';
+import { createTreatsRow } from './treats-row.js';
+import { addTreat, favouriteOf, useTreat } from '../care/treats.js';
+import { FOODS } from '../data/foods.js';
 import { createView as createBlank } from './view/blank.js';
 import { createView } from './view/solid.js';
 import { dragonPoints } from './three/eye.js';
@@ -222,14 +225,20 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     }
 
     /** Berries fly from the bush into the basket, one by one. */
-    async function gathered(count, { from = null, at = from?.isConnected ? middleOf(from) : null, gained = 0 } = {}) {
+    async function gathered(count, { from = null, at = from?.isConnected ? middleOf(from) : null, gained = 0, treat = null } = {}) {
         const basket = $('.map-food');
         if (at && !basket.hidden) {
             const box = basket.querySelector('.camp-icon').getBoundingClientRect();
             await Promise.all(Array.from({ length: gained }, (_, i) => flyBerry(screen, at, { x: box.left + box.width / 2, y: box.top + box.height * 0.45 }, { delay: i * BERRY_APART_MS })));
+            if (treat) await flyBerry(screen, at, middleOf(treatsRow.of(treat) ?? basket), { thing: treat });
         }
+        if (treat) showTreats();
         showFood(count);
     }
+
+    /** The child has taken back what lay on the ground. */
+    const takenBack = (at, food) => (food === 'berry' ? update('food', START_FOOD, (have) => addFood(have, 1)).then((count) => gathered(count, { at, gained: 1 }))
+        : update('treats', {}, (all) => addTreat(all, food)).then(() => gathered(foodShown, { at, treat: food })));
 
     /** The first friend: what to tap now. */
     const welcome = (friend) => `${friend.name} wohnt jetzt bei dir. Tippe auf „1\u00a0Drache“!`;
@@ -239,6 +248,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         await openHome(options);
         friends = await load('friends', []);
         showFood(await load('food', START_FOOD));
+        showTreats();
         showFriends();
         showExplorer();
     }
@@ -251,20 +261,45 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     // A berry thrown from the basket to a dragon on the map: it comes and eats it. On the ground it stays, and dragons come for it.
     const throwHint = createThrowHint(screen, $('.map-food'));
     let baits = null;
-    carryBerries($('.map-food'), {
-        screen, canCarry: () => foodShown > 0 && !inEncounter,
+    /** Things are thrown out of the basket or from beside it: to a dragon, or onto the ground. */
+    const throwing = {
+        screen,
         at: (x, y) => [...shown.values()].find(({ element, asleep }) => !asleep && element.style.display !== 'none' && isOn(element, x, y, THROWN_NEAR)) ?? null,
-        give: ({ dragon }) => { showFood(foodShown); meet(dragon, null, { treat: true }); },
-        lay(point, from) {
+        lay(point, from, food) {
             const to = me && view?.placeAt(point.x, point.y);
-            if (!to || !baits.lay(me, to, from)) return false;
+            if (!to || !baits.lay(me, to, from, food)) return false;
             throwHint.done();
-            update('food', START_FOOD, useFood).then(showFood);
             return true;
         },
-        missed: () => toast('Dort kommt kein Drache hin. Wirf die Beere auf eine Wiese oder einen Weg!'),
+        missed: () => toast('Dort kommt kein Drache hin. Wirf es auf eine Wiese oder einen Weg!'),
+    };
+    carryBerries($('.map-food'), {
+        ...throwing, canCarry: () => foodShown > 0 && !inEncounter,
+        give: ({ dragon }) => { showFood(foodShown); meet(dragon, null, { treat: 'berry' }); },
+        lay(point, from) {
+            const lies = throwing.lay(point, from, 'berry');
+            if (lies) update('food', START_FOOD, useFood).then(showFood);
+            return lies;
+        },
         taken: (out) => { $('.map-food .camp-icon').innerHTML = thingSvg('basket', { food: foodShown - (out ? 1 : 0) }); },
     });
+    const treatsRow = createTreatsRow($('.map-food'), {
+        carry: (button, thing) => carryBerries(button, {
+            ...throwing, thing, canCarry: () => !inEncounter,
+            give({ dragon }) {
+                const best = favouriteOf(dragon.category);
+                if (best === thing()) meet(dragon, null, { treat: best }); else toast(`${dragon.name} mag lieber Beeren oder ${FOODS[best].many}.`);
+            },
+            lay(point, from) {
+                const food = thing(), lies = throwing.lay(point, from, food);
+                if (lies) update('treats', {}, (all) => useTreat(all, food)).then(treatsRow.show);
+                return lies;
+            },
+        }),
+        told: (id) => toast(`${CATEGORIES[FOODS[id].likes].name} lieben ${FOODS[id].many}. Zieh das auf die Wiese!`),
+    });
+    const showTreats = async () => treatsRow.show(await load('treats', {}));
+    loadThings().then(showTreats);
 
     /**
      * The line at the top of the map says the one thing that matters most right now: that the map is missing,
@@ -415,6 +450,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         inEncounter = false;
         // the dragon may have been given a berry
         showFood(await load('food', START_FOOD));
+        showTreats();
         if (!joined) return;
         await cameBack(friend.id, { found: true });
         hideExplorer();
@@ -548,7 +584,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         entry.asked = false;
         if (!me) return;
         const { stood, dragon } = entry, seed = dragon.seed >>> 0, place = stood.place(), others = [...shown.values()].filter((one) => one !== entry).map((one) => one.stood.place());
-        const bait = baitFor(place, others, baits.all);
+        const bait = baitFor(place, others, baits.all, dragon.category);
         if (!bait && !stood.settled()) return;
         if (bait && distanceMeters(place, bait.place) <= EATS_M) return eat(entry, bait);
         const spot = stepNearer(view, place, bait?.place ?? me, seed, others, bait ? { nearest: STANDS_M, company: Infinity } : entry.ate ? { nearest: FRIENDLY_M, company: Infinity } : {});
@@ -601,6 +637,9 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const homes = arrivalsAt(me, now).filter((spawn) => !wasMet(spawn.id)).map((spawn) => ({ spawn, ...resolve(spawn) })).filter(({ species }) => species);
         const next = rarest(homes, [...friends, ...[...shown.values()].map(({ dragon }) => dragon)].map(({ species }) => species));
         if (next) cameLast = now;
+        // what one kind likes best lies there: it is one of them that comes, most of the time
+        const wanted = luredBy(baits.all);
+        if (next && wanted && next.spawn.seed % 4) resolved.set(next.spawn.id, { ...resolved.get(next.spawn.id), species: pickSpecies(next.spawn.roll, wanted) });
         return next && { ...next.spawn, distance: distanceMeters(me, next) };
     }
 
@@ -658,7 +697,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         if (late) more = setTimeout(refresh, NEXT_MS);
     }
 
-    async function meet(dragon, event, { treat = false } = {}) {
+    async function meet(dragon, event, { treat = null } = {}) {
         if (inEncounter || !me) return;
         if (shown.get(dragon.id)?.asleep) { toast(EVENING.asleep.replace('{name}', dragon.name)); return; }
         // it strolls about: what counts is where it is now
@@ -676,6 +715,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         inEncounter = false;
         // the dragon may have been given a berry
         showFood(await load('food', START_FOOD));
+        showTreats();
         if (!joined) return;
         const friend = {
             id: `${dragon.seed}-${Date.now()}`,
@@ -815,7 +855,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             console.warn(error);
             view = createBlank($('.map-gl'), wishes);
         }
-        baits = createBaits(view, { screen, lies: lured, taken: (at) => update('food', START_FOOD, (have) => addFood(have, 1)).then((count) => gathered(count, { at, gained: 1 })) });
+        baits = createBaits(view, { screen, lies: lured, taken: takenBack });
         turnWithFinger();
         const life = startLife($('.map-screen'));
         const under = (sky, real) => { skyNow = sky; view.weather(sky, real); life.weather(sky); };
@@ -872,7 +912,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             walkTo: (place, event) => walkTo(place, event, reach * WALK_UP_TO),
             tag, tagBefore: kept.before ? (id) => tagOf(id, kept.before) : null,
             toast,
-            onFood: gathered
+            onFood: gathered,
+            categories: () => friends.map(({ category }) => category)
         });
         if (me) lures = placeMarkers.refresh(me);
         refresh();

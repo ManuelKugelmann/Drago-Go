@@ -9,6 +9,7 @@ import { loadThings } from '../base/painted.js';
 import { fillWishes, fitWords } from '../base/world/bubbles.js';
 import { PROPOSE } from '../data/wishes.js';
 import { START_FOOD, useFood } from '../care/food.js';
+import { favouriteOf, useTreat } from '../care/treats.js';
 import { CATEGORIES } from '../data/dragons.js';
 import { EXPLORE_TEXT, exploreLine } from '../data/explore.js';
 import { LIGHTS } from '../data/light.js';
@@ -61,9 +62,9 @@ const one = (list) => list[Math.floor(Math.random() * list.length)];
  * first: the first friend of all – it does not hide. returning: one of the child's own dragons, met on its trip – it
  * comes home, it does not join anew. scene: id from src/data/scenes.js – the surroundings on the map; without it the
  * dragon's own home is shown.
- * treat: the child has thrown it a berry from the map: it comes at once and eats. time, weather: as they are on the map.
+ * treat: what the child has thrown it from the map ('berry' or an id of data/foods.js): it comes at once and eats. time, weather: as they are on the map.
  */
-export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, treat = false, time = daytime(new Date().getHours()), weather = FAIR } = {}) {
+export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, treat = null, time = daytime(new Date().getHours()), weather = FAIR } = {}) {
     loadThings(); // the wishes come a little later: their pictures are there by then
     const [grade, cameraWanted, basket] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD)]);
     const id = [FORCED_PLACE, scene].find((each) => SCENES[each]) ?? 'meadow';
@@ -211,7 +212,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 peeking = setInterval(() => live?.action('peek'), PEEK_EVERY_MS);
             }
             showWishes();
-            if (treat && !joined) { treat = false; feed(middleOf(row.querySelector('.world-basket svg') ?? row.querySelector('.world-basket'))); }
+            if (treat && !joined) { const thing = treat; treat = null; feed(middleOf(row.querySelector('.world-basket svg') ?? row.querySelector('.world-basket')), thing); }
         }
         const found = () => { if (!busy && state.peeps) follow(next(state, 'found', Math.random)); };
         tap.addEventListener('click', () => {
@@ -278,22 +279,23 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             }
         }
 
-        async function feed(from) {
-            if (fed || berries <= 0) {
+        async function feed(from, thing = 'berry') {
+            if (fed || (thing === 'berry' && berries <= 0)) {
                 say(fed ? FULL_REPLY : TEXTS.berriesOutside, { told: !fed });
                 showWishes();
                 return;
             }
             busy = true;
             fed = true;
-            berries = await update('food', START_FOOD, useFood);
+            if (thing === 'berry') berries = await update('food', START_FOOD, useFood); else await update('treats', {}, (all) => useTreat(all, thing));
+            const thanks = line(thing === favouriteOf(dragon.category) ? 'best' : 'fed');
             emit('dragon:fed', { friendId: null });
-            await throwBerry(sheet, from, holder);
+            await throwBerry(sheet, from, holder, thing);
             showHearts(tap);
-            live?.action('eat');
-            say(line('fed'), { told: true }); // its mouth is full
+            live?.action('eat', { food: thing });
+            say(thanks, { told: true }); // its mouth is full
             showWishes();
-            setTimeout(() => { busy = false; if (!closed) speak(live, line('fed')); }, EAT_MS);
+            setTimeout(() => { busy = false; if (!closed) speak(live, thanks); }, EAT_MS);
         }
 
         async function play(id) {
