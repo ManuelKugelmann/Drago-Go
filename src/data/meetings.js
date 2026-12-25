@@ -72,7 +72,7 @@ export const PLACES = {
     },
     desert: {
         wide: true,
-        light: { night: [0.42, 0.54, 0.96, 0.7] }, // sand has no blue of its own
+        light: { night: [0.33, 0.48, 0.69, 0.75] }, // sand has no blue of its own
         hides: [{ art: 'encounter/sand', x: -1.2, z: -2.4, height: 1.6 }, { art: 'encounter/rock-sand', x: 1.25, z: -3, height: 1.75 }],
         cards: [tuft(-1, 'encounter/rock-sand', 0.6), byFeet(-0.46, 'encounter/rock-sand', 0.18), byFeet(0.16, 'encounter/rock-sand', 0.24)],
         flat: [seam(1, 'encounter/rock-sand', 1.6, 0.8), { art: 'encounter/cactus', x: 1.75, z: -6.5, height: 4 }],

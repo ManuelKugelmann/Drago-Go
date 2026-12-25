@@ -1,16 +1,17 @@
-// Evening and night on the painted places: where a dragon is met, the garden, and the adventure places.
+// Evening and night on the painted places: where a dragon is met, the garden, the home, the adventure's island and its places.
 
 /**
  * The light of the hour (map/life.js, daytime) on a painted place: red, green and blue the paintings are multiplied
- * with, and as a fourth number how much of their own colour they lose, from 0 to 1.
+ * with, and as a fourth number how much of their own colour they lose, from 0 to 1. The night is as deep as the painted one of the start screen (start-night):
+ * brighter or bluer, and a painted day sky turns violet.
  * The dragon keeps more of it than its place, so it is always easy to see; so do the things in front that are to be tapped (things):
  * by night about as bright as the place at dusk, but cool. motes: what floats glows in this colour instead.
  * A meeting place can have its own `light` for an hour (PLACES in meetings.js). sun: where the light comes from, [right, up, towards the child].
  */
 export const LIGHTS = {
-    day: { place: [1, 1, 1], dragon: [1, 1, 1], things: [1, 1, 1], motes: null, sun: [-0.45, 0.6, 0.66] },
+    day: { place: [1, 1, 1, 0], dragon: [1, 1, 1], things: [1, 1, 1], motes: null, sun: [-0.45, 0.6, 0.66] },
     dusk: { place: [1, 0.89, 0.75, 0.14], dragon: [1, 0.96, 0.89], things: [1, 0.92, 0.8, 0.08], motes: null, sun: [0.86, 0.22, 0.36] }, // a low golden sun; more red and white snow turns pink
-    night: { place: [0.44, 0.54, 0.84, 0.3], dragon: [0.84, 0.88, 1], things: [0.74, 0.82, 1, 0.12], motes: '#ffe28c', sun: [0.62, 0.6, 0.3] },
+    night: { place: [0.34, 0.46, 0.68, 0.3], dragon: [0.84, 0.88, 1], things: [0.74, 0.82, 1, 0.12], motes: '#ffe28c', sun: [0.62, 0.6, 0.3] },
 };
 
 /**
@@ -20,7 +21,7 @@ export const LIGHTS = {
  */
 export const ADVENTURE_LIGHTS = {
     dusk: { dark: [1, 0.89, 0.75], pool: { reach: 3, color: [1, 0.95, 0.86] } },
-    night: { dark: [0.52, 0.6, 0.82], pool: { reach: 3.4, color: [1, 0.95, 0.82] } },
+    night: { dark: [0.5, 0.6, 0.76], pool: { reach: 3.4, color: [1, 0.95, 0.82] } },
     cave: { dark: [0.62, 0.62, 0.84], pool: { reach: 3.4, color: [1, 0.96, 0.86] } },
     glows: {
         shrine: { reach: 2.2, color: [1, 0.94, 0.72] }, // Funkel sits there

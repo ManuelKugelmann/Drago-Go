@@ -4,6 +4,7 @@ import { hangInDepth } from '../../ambient/deep.js';
 import { artPath, numbersPath } from '../../art.js';
 import { AMBIENT_ISLAND } from '../../data/ambientIsland.js';
 import { ISLAND } from '../../data/island.js';
+import { LIGHTS } from '../../data/light.js';
 import { netMesh, placeOf, unpackFar } from '../../kit/net.js';
 import { eyeOn, pixelsAcross } from '../../kit/pan.js';
 import { shadow } from '../../kit/soft.js';
@@ -12,7 +13,6 @@ import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, unpacked } from '../../unpacked.js';
 
-const HOURS = { day: [1, 1, 1, 0], dusk: [1, 0.84, 0.78, 0.04], night: [0.46, 0.56, 0.86, 0.16] }; // the light on everything
 const SHINING = [1, 1, 1, 0], LIT = 0.45; // what shines by itself; and so much of the evening is taken off the dragon: it is what the child looks at
 const NEARER = 3; // metres the dragon stands before its place on the path: its feet are not in the ground
 
@@ -30,7 +30,7 @@ export async function createIslandScene(canvas, time) {
     try { stage = createStage(canvas); } catch (error) { console.warn(error); }
     if (!stage) return null;
     const onScreen = fitted(canvas), shade = shadow();
-    const hour = HOURS[time] ?? HOURS.day, lit = (share) => hour.map((part, i) => part + (SHINING[i] - part) * share), onDragon = lit(LIT);
+    const hour = LIGHTS[time].place, lit = (share) => hour.map((part, i) => part + (SHINING[i] - part) * share), onDragon = lit(LIT);
     stage.light(hour);
     let numbers = null, hanging = null, hung = false, ambient = null, there = new Set();
 

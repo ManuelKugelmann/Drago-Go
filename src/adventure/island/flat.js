@@ -7,7 +7,7 @@ import { unpacked } from '../../unpacked.js';
 import { drawPlace } from './marks.js';
 import { PAINTING } from './scene.js';
 
-const HOURS = { day: null, dusk: 'rgb(150 70 40 / 0.16)', night: 'rgb(16 28 82 / 0.46)' }; // what lies over everything
+const HOURS = { day: null, dusk: 'rgb(150 70 40 / 0.16)', night: 'rgb(8 28 56 / 0.58)' }; // what lies over everything
 const LAND = [[150, '#efdca6'], [122, '#7fae5a'], [11, '#e2c48c']]; // round the path, metres: the beach, the meadow, the path itself
 
 /** The same as createIslandScene() of scene.js. spots(): of islandNow() (way.js), for the places drawn in code. */

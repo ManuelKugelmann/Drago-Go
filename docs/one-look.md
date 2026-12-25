@@ -20,6 +20,8 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 - One kind of bubble: a tip is said in the same bubble as everything else.
 - A thing that belongs to the place may carry words instead (the slate in the kitchen, the heart in "Verliebte Zahlen").
 - Game backdrops are by day. Only "Funkenfluss" keeps its dusk, there it belongs to the game.
+- One light of the hour for every painted place (`LIGHTS` in `src/data/light.js`): garden, home, island and meetings take it from there, none has its own.
+  A golden evening; a deep blue-green night like the painted one of the start screen, never violet. Signs and notices on the map dim with it (`--light`).
 
 ## What is left
 
