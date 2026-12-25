@@ -11,12 +11,15 @@ import { attachInput } from './input.js';
 import { themeFor } from './themes.js';
 import { dragonImage } from '../../dragons/canvas.js';
 import { kitMark } from '../../kit/kit.js';
+import { lights } from '../../kit/lights.js';
 import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
 
 const TICK = kitMark('tick', '✓'), MISS = kitMark('miss', '✗'), STAR = kitMark('star', '★');
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
+const STRETCHES = 8; // lamps for the way down the hill
+const lit = (many, done) => Array.from({ length: many }, (_, index) => (index < done ? 'lit' : ''));
 
 export function start(stage, { friend, grade, random, say, finish, memory = {}, teach = NO_TEACH }) {
     const root = document.createElement('div');
@@ -31,11 +34,11 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             <div class="ride-menu">
                 <div class="ride-picker">
                     <button type="button" class="secondary" data-step="-1" aria-label="Kleinere Reihe">−</button>
-                    <p><strong class="ride-row"></strong><span class="ride-example"></span></p>
+                    <p class="ride-picked sheet"><b class="ride-row"></b><small class="ride-example"></small></p>
                     <button type="button" class="secondary" data-step="1" aria-label="Größere Reihe">+</button>
                 </div>
-                <p class="ride-how" ${teach.active ? 'hidden' : ''}><b>Tippen:</b> springen. <b>Gedrückt halten:</b> höher, dann gleiten. <b>Nochmal tippen:</b> Salto.</p>
-                <button type="button" class="ride-go">Los!</button>
+                <p class="ride-how sheet" ${teach.active ? 'hidden' : ''}><strong>Tippen:</strong> springen. <strong>Gedrückt halten:</strong> höher, dann gleiten. <strong>Nochmal tippen:</strong> Salto.</p>
+                <button type="button" class="ride-go act">Los!</button>
             </div>`;
         const show = () => {
             root.querySelector('.ride-row').textContent = `${row}er-Reihe`;
@@ -59,15 +62,19 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         root.innerHTML = `
             <div class="ride-hud game-slip">
                 <span class="ride-badge">${row}er</span>
-                <span class="ride-way" aria-hidden="true"><span></span></span>
                 <span class="ride-count"></span>
+                <span class="ride-goal">${TICK}</span>
             </div>
             <div class="ride-frame">
                 <canvas class="ride-view" tabindex="0" aria-label="Rutschbahn"></canvas>
-                <p class="ride-fork" hidden>Wegweiser! Wische ↑ oder ↓</p>
+                <p class="ride-fork sheet" hidden>Wegweiser! Wische ↑ oder ↓</p>
             </div>`;
         const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
-        const way = root.querySelector('.ride-way span'), count = root.querySelector('.ride-count'), fork = root.querySelector('.ride-fork');
+        const count = root.querySelector('.ride-count'), fork = root.querySelector('.ride-fork');
+        const goal = lights(NEEDED), way = lights(STRETCHES); // a lamp for every right number a won ride needs, and one for every stretch of the way
+        way.node.classList.add('ride-way');
+        root.querySelector('.ride-goal').append(goal.node);
+        root.querySelector('.ride-hud').append(way.node);
         const run = createRun({ row, grade, random });
         const scene = createScene(theme, rider, painting);
         const poll = attachInput(canvas, run);
@@ -83,7 +90,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         canvas.addEventListener('pointerdown', jumped, { once: true });
         canvas.addEventListener('keydown', jumped, { once: true });
 
-        const shown = { gone: '', score: '' };
+        const shown = { gone: -1, good: 0, score: '' };
         function frame(ms) {
             if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
             const dt = pacer.due(ms);
@@ -93,8 +100,9 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             advance(run, dt);
             for (const note of run.notes.splice(0)) say(note.text);
             // the page is only told what has changed: every word written into it is measured and painted anew
-            const gone = `scaleX(${Math.min(1, run.rider.x / run.length).toFixed(3)})`, score = `${TICK} ${run.good} &ensp;${MISS} ${run.bad} &ensp;${STAR} ${run.points}`;
-            if (gone !== shown.gone) way.style.transform = shown.gone = gone;
+            const gone = Math.min(STRETCHES, Math.floor(STRETCHES * run.rider.x / run.length)), score = `${MISS} ${run.bad} &ensp;${STAR} ${run.points}`;
+            if (gone !== shown.gone) { way.now(Math.min(gone, STRETCHES - 1)); way.all(lit(STRETCHES, shown.gone = gone)); } // the ring: where the dragon rides
+            if (run.good !== shown.good) goal.all(lit(NEEDED, shown.good = run.good));
             if (score !== shown.score) count.innerHTML = shown.score = score;
             fork.hidden = !atFork(run.track, run.rider.x);
             drawScene(ctx, scene, run, dt);

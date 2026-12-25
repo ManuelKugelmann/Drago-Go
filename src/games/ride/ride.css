@@ -28,68 +28,46 @@
     font-size: 28px;
 }
 
-.ride-picker p {
-    flex: 1;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
+/* the row that is chosen stands on a sheet between the two buttons */
+.ride-picked { flex: 1; padding: 6px 8px 8px; }
+.ride-picked .ride-row { font-size: clamp(22px, 7 * var(--vw), 32px); }
+.ride-example { font-variant-numeric: tabular-nums; }
 
-.ride-row { font-size: clamp(24px, 7 * var(--vw), 32px); }
-.ride-example { color: var(--text); font-variant-numeric: tabular-nums; }
-
-.ride-how {
-    margin: 0;
-    padding: 0;
-    text-align: center;
-    font-size: 16px;
-    line-height: 1.35;
-}
-
+.ride-how { padding: 8px 12px 9px; line-height: 1.35; }
 .ride-how[hidden] { display: none; }
-.ride-how b { color: var(--accent); }
 
 .ride-go { min-height: 56px; font-size: 22px; }
 
 /* the finger is for the slope behind them */
 .game-stage:has(.ride-view), .ride:has(.ride-view) { pointer-events: none; }
 
+/* the row and what was missed above, the lamps below: on the left the right numbers a won ride needs, on the right the way down */
 .ride-hud {
-    display: flex;
+    display: grid;
+    grid-template: 'badge count' 'goal way' / auto 1fr;
     align-items: center;
-    gap: 10px;
+    gap: 5px 10px;
+    padding-inline: 10px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
+.ride-hud .lights { --lamp: clamp(8px, 3.9 * var(--vw), 15px); } /* as wide as the window lets both strings hang beside each other */
 
 .ride-badge {
+    grid-area: badge;
+    justify-self: start;
     padding: 6px 10px;
     border-radius: 12px;
     background: var(--accent);
     color: var(--accent-text, #2a1a00);
 }
 
-.ride-way {
-    flex: 1;
-    height: 10px;
-    border-radius: 6px;
-    overflow: hidden;
-    background: rgb(74 48 30 / 0.28);
-}
-
-.ride-way span {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-    transform-origin: left;
-    transform: scaleX(0);
-}
-
-.ride-count { white-space: pre; }
+.ride-goal { grid-area: goal; display: flex; align-items: center; gap: 5px; }
+.ride-way { grid-area: way; justify-self: end; }
+.ride-count { grid-area: count; justify-self: end; white-space: pre; }
 
 /* what head and count leave free; the slope itself fills the window, behind them */
-.ride-frame { flex: 1 1 0; min-height: 260px; }
+.ride-frame { flex: 1 1 0; min-height: 230px; }
 
 .ride-view {
     position: absolute;
@@ -109,12 +87,7 @@
     bottom: max(16px, env(safe-area-inset-bottom));
     transform: translateX(-50%);
     margin: 0;
-    padding: 8px 14px;
-    border: 2px solid transparent;
-    border-radius: 14px;
-    border-image: url(/art/kit/key-pick.webp) 60 fill / 14px / 1px;
-    background: linear-gradient(#ffe08a, #f3b53c) padding-box;
-    color: #3a2418;
+    padding: 6px 14px 7px;
     font-weight: 700;
     white-space: nowrap;
     pointer-events: none;
@@ -125,6 +98,9 @@
 /* A low, wide window (a phone held sideways), during the ride: the slope takes the whole window under one row with
    the row's badge, the way, the count and the sign that leads out; the dragon rides, so only its words lie on the sky. */
 @container game (min-width: 560px) and (max-height: 480px) {
+    .ride-menu { gap: 8px; }
+    .ride-picked { padding: 2px 8px 4px; }
+    .ride-how { padding: 3px 12px 4px; line-height: 1.25; }
     .game:has(> .game-stage:not([hidden]) .ride-frame) {
         --low-wide: min(900px, 100% - 2 * var(--game-side));
         --low-left: calc((100% - var(--low-wide)) / 2);
@@ -146,6 +122,8 @@
         font-size: 16px;
     }
     .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-stage { max-width: 900px; }
-    .game:has(> .game-stage:not([hidden]) .ride-frame) .ride-hud { min-height: 48px; margin-right: 60px; } /* the way out stands beside it */
+    .game:has(> .game-stage:not([hidden]) .ride-frame) .ride-hud { grid-template: 'badge goal way count' / auto auto 1fr auto; min-height: 48px; margin-right: 60px; } /* the way out stands beside it */
+    .ride-way { justify-self: center; }
+    .ride-count { min-width: 96px; text-align: right; } /* the lamps stay where they are while the points grow */
     .game:has(> .game-stage:not([hidden]) .ride-frame) .ride-frame { min-height: 0; }
 }
