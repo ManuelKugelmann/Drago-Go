@@ -244,8 +244,10 @@ export function paintNear(view, theme, level, ratio, ready) {
 export function paintShore(view, theme, ratio, ready) {
     const { canvas, ctx } = sheet(view, ratio);
     const { width, height, panel } = view, top = panel.top - 16;
-    plant(ctx, 'reeds', 14, top + 16, 58, ready);
-    plant(ctx, 'reeds', width - 20, top + 14, 50, ready);
+    if (!theme.bare) {
+        plant(ctx, 'reeds', 14, top + 16, 58, ready);
+        plant(ctx, 'reeds', width - 20, top + 14, 50, ready);
+    }
     ctx.beginPath();
     ctx.moveTo(-MARGIN, height + 4);
     for (let x = -MARGIN; x <= width + MARGIN; x += 8) ctx.lineTo(x, top + 5 * Math.sin(x / 41) + 3 * Math.sin(x / 13));
@@ -257,7 +259,7 @@ export function paintShore(view, theme, ratio, ready) {
     ctx.strokeStyle = lineTone(theme.grass[2]);
     ctx.stroke();
     for (let i = 0; i < 34; i++) glow(ctx, width * hash(i + 300), top + 14 + (height - top) * hash(i + 340), 16 + 22 * hash(i), 6, i % 2 ? '255 255 220' : theme.shadow, 0.2);
-    plant(ctx, 'flowers', width - 12, height + 2, 44, ready);
+    if (!theme.bare) plant(ctx, 'flowers', width - 12, height + 2, 44, ready);
     plant(ctx, theme.plants[0], 6, height + 6, 40, ready);
     return canvas;
 }

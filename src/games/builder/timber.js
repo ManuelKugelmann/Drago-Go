@@ -142,6 +142,8 @@ export function drawJoint(ctx, kind, x, y, { bare = false, time = 0 } = {}) {
             ctx.lineWidth = 3;
             ctx.stroke();
         }
+        const knot = picture('builder/joint-loose');
+        if (knot) { ctx.drawImage(knot, x - 11, y - 11, 22, 22); return; }
         disc(ctx, x, y, 8.5, '#ecd29a');
         ctx.lineWidth = 1.8;
         ctx.strokeStyle = '#a9803f';
@@ -161,6 +163,8 @@ export function drawJoint(ctx, kind, x, y, { bare = false, time = 0 } = {}) {
         disc(ctx, x, y, 2.6, INK, 0);
         return;
     }
+    const iron = picture('builder/joint');
+    if (iron) { ctx.drawImage(iron, x - 13, y - 13, 26, 26); return; }
     disc(ctx, x, y, 10, '#8d97a0');
     disc(ctx, x, y, 5.2, '#4b535c', 1.2);
     ctx.beginPath();
