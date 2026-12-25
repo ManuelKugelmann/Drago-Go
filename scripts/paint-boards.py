@@ -1,6 +1,6 @@
 """Puzzle boards that are places (public/art/boards/): the floor of an old temple with slabs that can be lifted out, stepping stones in water.
 
-  python scripts/paint-boards.py   -> floor-5, floor-6, slab-1 .. slab-4, slab-pick, slab-good, step-1 .. step-5 (also -on, -good, -deep), step-goal .webp
+  python scripts/paint-boards.py   -> floor-5, floor-6, slab-1 .. slab-4, slab-pick, slab-good, step-1 .. step-5, step-goal .webp
 A stepping stone lies in the middle of a square picture, with the rings it makes in the water; every one keeps its shape in each state.
 The floor is a square of (n + 2) x (n + 2) equal cells. The n x n in the middle are hollows for the slabs (130 of the
 136 px of a cell); the ring around them is trodden earth that fades out, it may run out of the screen.
@@ -91,7 +91,7 @@ def floor(n, seed):
 UNIT = 1.75  # px of a unit: a stone is 176 units wide with its water, on a large screen it is shown about 300 px wide
 STEP, FOOT = round(176 * UNIT), 132 * UNIT  # px of the picture of a stepping stone and about of the stone in it
 WET = np.array([38, 66, 76], np.float32)
-DRY = {'': (196, 192, 178), '-on': (226, 190, 116), '-good': stones.MOSS}
+DRY = (196, 192, 178)
 
 
 def ring_of(edge, by):
@@ -101,7 +101,7 @@ def ring_of(edge, by):
 
 
 def stepping_stone(seed):
-    """The four states of one stone: dry, trodden (warm light), right (moss), and under water."""
+    """One stone, dry. Trodden, right and under water are colours of this one picture, added while it is drawn (src/games/path/path.css)."""
     rng, middle = np.random.default_rng(seed), STEP / 2
     waves = [(n, rng.random() * math.tau, big) for n, big in ((2, 0.045), (3, 0.04), (5, 0.018), (9, 0.007))]
     edge = []
@@ -121,15 +121,7 @@ def stepping_stone(seed):
         rings = np.maximum(rings, np.asarray(line.resize(size, Image.LANCZOS), np.float32) / 255 * broken * strong)
     water = np.dstack([WET * (1 - rings[..., None]) + np.array([214, 232, 230]) * rings[..., None], np.maximum(foot * 0.72, rings) * 255])
     water = Image.fromarray(np.clip(water, 0, 255).astype(np.uint8))
-    out = {}
-    for state, colour in DRY.items():
-        dry = stones.stone(seed, size, colour, 0, 9 * UNIT, 0, 3, 0, 0.3, edge)
-        out[state] = Image.alpha_composite(water, dry)
-    under = np.asarray(out[''].filter(ImageFilter.GaussianBlur(1.6 * UNIT)), np.float32)
-    grey = under[..., :3].mean(2, keepdims=True) / 255
-    shape = np.asarray(stones.filled(size, edge).filter(ImageFilter.GaussianBlur(2.5 * UNIT)), np.float32)[..., None]
-    out['-deep'] = Image.fromarray(np.dstack([WET * (1 + 0.85 * grey), shape * 0.8]).astype(np.uint8))
-    return out
+    return Image.alpha_composite(water, stones.stone(seed, size, DRY, 0, 9 * UNIT, 0, 3, 0, 0.3, edge))
 
 
 def wreath(seed):
@@ -161,7 +153,7 @@ if __name__ == '__main__':
         'slab-1': slab(61, SAND), 'slab-2': slab(62, GREY, 'frame', 0), 'slab-3': slab(63, WARM, 'corners', 0), 'slab-4': slab(64, CLAY, None, 2, 0.5),
         'slab-pick': slab(65, (222, 188, 116), 'frame', 0, 0), 'slab-good': slab(66, stones.MOSS, 'frame', 0, 0.4),
     }
-    pictures |= {f'step-{n}{state}': picture for n in range(1, 6) for state, picture in stepping_stone(80 + n).items()} | {'step-goal': wreath(90)}
+    pictures |= {f'step-{n}': stepping_stone(80 + n) for n in range(1, 6)} | {'step-goal': wreath(90)}
     for name, picture in pictures.items():
         picture.save(OUT / f'{name}.webp', quality=84, method=6)
         print(name, picture.size, round((OUT / f'{name}.webp').stat().st_size / 1024, 1), 'KB')

@@ -48,19 +48,28 @@
     border-image: none;
     border-radius: 42%;
     --step: url(/art/boards/step-1.webp);
-    --step-on: url(/art/boards/step-1-on.webp);
-    --step-good: url(/art/boards/step-1-good.webp);
-    --step-deep: url(/art/boards/step-1-deep.webp);
     --plain: #cfc8b8;
-    background: var(--now, var(--step)) center / 100% 100% no-repeat, radial-gradient(closest-side, var(--plain) 72%, transparent 74%);
+    background: radial-gradient(closest-side, var(--plain) 72%, transparent 74%);
     color: #2a1a00;
     font-size: clamp(20px, 6 * var(--vw), 26px);
 }
-.game .path-cell[data-step='2'] { --step: url(/art/boards/step-2.webp); --step-on: url(/art/boards/step-2-on.webp); --step-good: url(/art/boards/step-2-good.webp); --step-deep: url(/art/boards/step-2-deep.webp); }
-.game .path-cell[data-step='3'] { --step: url(/art/boards/step-3.webp); --step-on: url(/art/boards/step-3-on.webp); --step-good: url(/art/boards/step-3-good.webp); --step-deep: url(/art/boards/step-3-deep.webp); }
-.game .path-cell[data-step='4'] { --step: url(/art/boards/step-4.webp); --step-on: url(/art/boards/step-4-on.webp); --step-good: url(/art/boards/step-4-good.webp); --step-deep: url(/art/boards/step-4-deep.webp); }
-.game .path-cell[data-step='5'] { --step: url(/art/boards/step-5.webp); --step-on: url(/art/boards/step-5-on.webp); --step-good: url(/art/boards/step-5-good.webp); --step-deep: url(/art/boards/step-5-deep.webp); }
-.game .path-cell.on { --now: var(--step-on); --plain: #e3bf74; }
+.game .path-cell[data-step='2'] { --step: url(/art/boards/step-2.webp); }
+.game .path-cell[data-step='3'] { --step: url(/art/boards/step-3.webp); }
+.game .path-cell[data-step='4'] { --step: url(/art/boards/step-4.webp); }
+.game .path-cell[data-step='5'] { --step: url(/art/boards/step-5.webp); }
+/* the stone is one picture for every state; its colour (--tint, what the grey stone is multiplied with, and --lift where it has to be lighter
+   than it was painted, --under for what lies under water) is only added while it is drawn, so no second picture of it is ever unpacked */
+.game .path-cell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--step) center / 100% 100% no-repeat var(--tint, transparent);
+    background-blend-mode: multiply;
+    filter: brightness(var(--lift, 1)) blur(var(--under, 0));
+}
+.game .path-cell.on::before { mask: var(--step) center / 100% 100% no-repeat; }
+.game .path-cell.on { --tint: #ffdb90; --lift: 1.15; --plain: #e3bf74; }
 /* where the way stands now: the stone in a ring of light */
 .game .path-cell.head { filter: drop-shadow(0 0 3px var(--ring)) drop-shadow(0 0 6px var(--ring)); }
 /* where the way ends: a wreath of water flowers around the stone; without the picture a ring of moss green */
@@ -72,8 +81,8 @@
     pointer-events: none;
 }
 .game .path-cell.off { outline: 4px double var(--ring); outline-offset: -9px; }
-.game .path.right .path-cell.on, .game .path.shown .path-cell.on { --now: var(--step-good); --plain: #a9bd86; }
-.game .path.wrong .path-cell.on { --now: var(--step-deep); --plain: #7f9aa6; color: #eef4f2; text-shadow: 0 1px 2px #12323c; } /* light writing on the stone under water */
+.game .path.right .path-cell.on, .game .path.shown .path-cell.on { --tint: #d1e0b2; --lift: 1; --plain: #a9bd86; }
+.game .path.wrong .path-cell.on { --tint: #4f8dab; --lift: 1; --under: 1.6px; --plain: #7f9aa6; color: #eef4f2; text-shadow: 0 1px 2px #12323c; } /* light writing on the stone under water */
 
 /* the way as light on the water between the stones; one px in here is as wide as a stone */
 .path-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

@@ -42,7 +42,10 @@ export async function createHill(screen, { art, top, dragon, things }) {
         if (!stage || !width || !height) return;
         const first = !hung;
         hung = windowOn(numbers, top / 100, width, height);
-        if (first) hangBody(stage, numbers, pictures, { hung: hung.hung, eye: EYE });
+        if (first) {
+            hangBody(stage, numbers, pictures, { hung: hung.hung, eye: EYE });
+            letBodyGo(pictures); // the graphics card has them now: 20 MB the page need not hold a second time, here and behind every screen that opens over this one
+        }
         for (const one of standing) one.style.translate = '';
         const { left, top: above } = canvas.getBoundingClientRect(), floor = parseFloat(dragon.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
         stands = standing.map((one) => {
@@ -63,6 +66,7 @@ export async function createHill(screen, { art, top, dragon, things }) {
         stage = null;
         letBodyGo(pictures);
         canvas.remove();
+        canvas.width = canvas.height = 0; // its room is given back at once, not when nobody remembers it any more
         for (const one of standing) one.style.translate = '';
     }
 

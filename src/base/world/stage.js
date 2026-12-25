@@ -181,6 +181,7 @@ export async function createWorldStage(canvas, world, arrival) {
     if (deep) deep.rims(stage, homes.flatMap((home) => home.nest ?? []));
     const ambient = deep && hangInDepth(stage, ground.art, { pointAt: (x, y, away) => pointIn(ground, x, y, away), depth: deep.depth, across: PAINTED * reach(ground) });
     if (!await stage.ready()) { leave(); return null; } // the first picture makes nobody wait
+    deep?.letGo(); // the graphics card has the painting now: the page need not hold it too
     return {
         live(list) {
             for (const { id } of living) if (!list.some((one) => one.id === id)) stage.remove(`home-${id}`);
