@@ -31,6 +31,20 @@ export function equation(site) {
     return `${parts.sort((a, b) => a.at - b.at).map((part) => part.text).join(' + ')} = ${gapText(site)}`;
 }
 
+export const LONG = 20; // letters: a sum longer than this is written smaller
+
+/** The longest sums this bridge can come to show, one for each size of writing: its board is as wide as the widest of them from the start. */
+export function longestSums(site) {
+    const total = gapText(site), longest = ['', ''];
+    for (let mask = 0; mask < 1 << site.planks.length; mask++) {
+        const laid = site.planks.filter((_, index) => (mask >> index) & 1), open = site.level.gap - laid.reduce((cells, plank) => cells + plank.cells, 0);
+        if (open < 0) continue;
+        const sum = `${[...laid.map((plank) => numberText(plank.value)), ...(open ? ['?'] : [])].join(' + ')} = ${total}`, size = sum.length > LONG ? 1 : 0;
+        if (sum.length > longest[size].length) longest[size] = sum;
+    }
+    return longest.filter(Boolean);
+}
+
 /** What is said when a plank fits nowhere: { sum: "4 + 5 = 9", by: "1" } when the planks are too long together, null when only the place is taken or the deck is full. */
 export function misfit(site, id) {
     const all = [...laidPlanks(site), site.planks[id]], cells = all.reduce((sum, plank) => sum + plank.cells, 0);

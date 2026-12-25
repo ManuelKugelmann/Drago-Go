@@ -35,6 +35,11 @@ test('the lantern shines in the dark, in its own colour, once it hangs there', (
     for (const svg of [shiningSvg(all(0)), shiningSvg({ done: {} }, true)]) assert.ok(sound(svg) && !svg.includes('garden-glow'));
 });
 
+test('the windows of the tree house are lit in the dark, once it stands', () => {
+    assert.ok(shiningSvg(all(0), true).includes('garden-window'));
+    for (const svg of [shiningSvg(all(0)), shiningSvg({ done: {} }, true)]) assert.ok(!svg.includes('garden-window'));
+});
+
 test('wild places take painted plants when their pictures are there, and none are left in a finished garden', () => {
     const art = (name) => `art/${name}.webp`;
     assert.ok(!sceneSvg({ done: {} }).includes('<image'));
