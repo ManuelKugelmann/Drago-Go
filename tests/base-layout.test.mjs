@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
-import { DISCOVERIES, ROOMS, ROOM_FOR_MOOD, SIGNS } from '../src/data/base.js';
+import { DISCOVERIES, PASTIMES, ROOMS, ROOM_FOR_MOOD, SIGNS } from '../src/data/base.js';
+import { GAMES } from '../src/games/games.js';
 import { HOLLOW } from '../src/data/hollow.js';
 import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
 import { heapInside, vistaBehind } from '../src/base/hollow/relief.js';
@@ -109,16 +110,37 @@ test('close to an opening its hole fills the window, and the way there never tur
     }
 });
 
-test('each dragon is where it is looked after for how it feels', () => {
+test('each dragon that needs something is where it is looked after', () => {
     const rooms = homeLayout(dragons(4, () => 'sky')), at = where(rooms);
-    for (const [i, mood] of MOODS.entries()) assert.equal(at[`d${i}`], ROOM_FOR_MOOD[mood]);
+    for (const [i, mood] of MOODS.entries()) if (ROOM_FOR_MOOD[mood]) assert.equal(at[`d${i}`], ROOM_FOR_MOOD[mood]);
 });
 
-test('dragons of one kind dig a cavern of their own with the second of them; the happy ones live there and nobody of another kind', () => {
+test('who needs nothing is anywhere: kitchen, library, meadow and nests are all lived in, and in another part of the day by others', () => {
+    const PARTS = ['1/morning', '1/noon', '1/afternoon', '1/dusk', '2/morning'], rooms = ['pantry', 'nook', 'play', 'nest'], been = new Map();
+    for (const part of PARTS) for (const count of [4, 6, 8]) {
+        const all = homeLayout(dragons(count, (i) => (i % 2 ? 'sky' : KINDS[i / 2]), () => 'happy'), new Set(), new Map(), part);
+        for (const id of rooms) { const { friends } = all.find((room) => room.id === id); assert.ok(friends.length >= 1 && friends.length <= Math.ceil(count / 4), `${id} at ${part}: ${friends.length} of ${count}`); }
+        if (count === 8) for (const [id, room] of Object.entries(where(all))) been.set(id, new Set([...(been.get(id) ?? []), room]));
+    }
+    for (const [id, seen] of been) assert.ok(seen.size >= 2, `${id}: ${[...seen]}`);
+    for (const room of ROOMS) if (!room.passage && !room.kind) assert.ok(PASTIMES[room.view].says.length <= 60 && PASTIMES[room.view].games.every((id) => GAMES.some((game) => game.id === id)), room.id);
+});
+
+test('at night whoever needs nothing sleeps in a nest or with its own kind', () => {
+    const all = homeLayout(dragons(14, undefined, () => 'happy'), new Set(), new Map(), '1/night');
+    for (const room of all) if (room.friends.length) assert.ok(room.view === 'nests' || room.kind, room.id);
+});
+
+test('nobody moves because another one was fed', () => {
+    const before = where(homeLayout(dragons(7, () => 'sky', (i) => (i === 3 ? 'sick' : 'happy')))), after = where(homeLayout(dragons(7, () => 'sky', () => 'happy')));
+    for (const id of Object.keys(before)) if (id !== 'd3' && before[id] !== 'nest') assert.equal(after[id], before[id], id);
+});
+
+test('dragons of one kind dig a cavern of their own with the second of them; they sleep there and nobody of another kind', () => {
     const two = [...dragons(1, () => 'fire', () => 'happy'), { friend: { id: 'b', category: 'fire', since: 9 }, mood: 'happy' }, { friend: { id: 'c', category: 'ice', since: 1 }, mood: 'happy' }];
-    const rooms = homeLayout(two), state = (id) => rooms.find((room) => room.id === id).state;
+    const rooms = homeLayout(two, new Set(), new Map(), '1/night'), state = (id) => rooms.find((room) => room.id === id).state;
     assert.deepEqual([state('cave-fire'), state('cave-ice')], ['open', 'rock']);
-    assert.deepEqual(where(rooms), { b: 'cave-fire', d0: 'cave-fire', c: 'play' });
+    assert.deepEqual(where(rooms), { b: 'cave-fire', d0: 'cave-fire', c: 'nest' });
     assert.deepEqual(kinOf(two.map((one) => one.friend)), ['fire']);
 });
 

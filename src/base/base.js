@@ -3,7 +3,7 @@
 import './base.css';
 import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
-import { DISCOVERIES, KIN, SIGNS, TEXTS, keepsakeText, kinText, undugText } from '../data/base.js';
+import { DISCOVERIES, KIN, PASTIMES, SIGNS, TEXTS, keepsakeText, kinText, undugText } from '../data/base.js';
 import { CATEGORIES } from '../data/dragons.js';
 import { count, fly } from '../motion.js';
 import { STORY } from '../data/story.js';
@@ -50,6 +50,8 @@ const RIG_MOOD = { happy: 'happy', hungry: 'grumpy', curious: 'curious', sick: '
 const DROP_REACH = 26; // px around an opening where a dropped berry still means it
 /** The day where the child is, as a number: the wishes change with it. */
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+/** In each of them the dragons are up to something else (layout.js). */
+const partOfDay = (time = timeOfDay(), hour = new Date().getHours()) => `${today()}/${time !== 'day' ? time : hour < 11 ? 'morning' : hour < 14 ? 'noon' : 'afternoon'}`;
 const LEVELS = ISLANDS.map((island) => island.id);
 
 // A thing that can be tapped: its picture and a name for screen readers.
@@ -101,6 +103,8 @@ export async function openBase({ berry = false } = {}) {
         const residentOf = (id) => residents.find((one) => one.friend.id === id);
         const roomOf = (id) => rooms.find((room) => room.id === id);
         const homeOf = (id) => rooms.find((room) => room.friends.includes(id));
+        /** What it does where it is; null while it needs something. */
+        const pastimeOf = (resident) => (resident.mood === 'happy' && !asleep(resident) ? PASTIMES[homeOf(resident.friend.id)?.view] ?? null : null);
         const nextOf = (key, all) => { const turn = turns.get(key) ?? 0; turns.set(key, turn + 1); return all[turn % all.length]; };
 
         const goneLine = () => exploreLine('away', residentOf(gone).friend.name);
@@ -169,7 +173,7 @@ export async function openBase({ berry = false } = {}) {
             time = timeOfDay();
             showTime(screen, time);
             hollow.hour(time);
-            rooms = homeLayout(residents, closedRooms(home), staying);
+            rooms = homeLayout(residents, closedRooms(home), staying, partOfDay());
             hollow.show({ rooms, facts: facts() });
             if (cavern) showCavern();
             const basket = front.querySelector('.base-basket');
@@ -184,7 +188,7 @@ export async function openBase({ berry = false } = {}) {
             cavern.look(time);
             const room = roomOf(inside), places = roomsIn(room), list = room.friends.slice(part * places, (part + 1) * places).map((id) => {
                 const one = stateOf(id);
-                return { ...one, look: { mood: lookOf(one.resident).mood, pose: one.asleep || one.resting ? 'lie' : nextPose(id) }, label: one.gone ? goneLine() : `${one.friend.name}: ${one.resident.says}` };
+                return { ...one, look: { mood: lookOf(one.resident).mood, pose: one.asleep || one.resting ? 'lie' : nextPose(id) }, label: one.gone ? goneLine() : `${one.friend.name}: ${pastimeOf(one.resident)?.says ?? one.resident.says}` };
             });
             const things = [...room.things.filter((id) => id !== 'starlamp' || starLantern), ...(room.friends.length > places ? ['tunnel'] : [])];
             cavern.live(list, things.map((id) => ({ id, state: thingState[id]?.() })));
@@ -406,10 +410,10 @@ export async function openBase({ berry = false } = {}) {
             if (well) partner.action('happy');
             partner.show({
                 resident,
-                line: (well ? TEXTS.cured : reply) ?? (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : resident.says),
+                line: (well ? TEXTS.cured : reply) ?? (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : pastimeOf(resident)?.says ?? resident.says),
                 look: lookOf(resident),
                 resting: needSigns(resident).resting,
-                wishes: wishes(resident, games.map((game) => game.id), today()).map((wish) => ({ ...wish, food: keeper.food(), name: games.find((game) => game.id === wish.id)?.name })),
+                wishes: wishes(resident, games.map((game) => game.id), today(), pastimeOf(resident)?.games).map((wish) => ({ ...wish, food: keeper.food(), name: games.find((game) => game.id === wish.id)?.name })),
                 games,
             });
         }

@@ -5,6 +5,7 @@ import { dragonImage, dragonStripSteps, natureOf } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
 import { createCover } from './cover.js';
+import { arrivalsAt, isDue, rarest } from './arrivals.js';
 import { besideWay, standingPlace } from './standing.js';
 import { NOTICES_M, stepNearer } from './curious.js';
 import { TURNED, strollSpots } from './stroll.js';
@@ -534,6 +535,17 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
     }
 
+    /** A dragon that comes along because few are left around the child (arrivals.js): the one of those that found a place whose kind it knows least. */
+    let cameLast = Date.now();
+    function nextArrival(now) {
+        const away = [...shown.values()].map(({ stood }) => distanceMeters(me, stood.place()));
+        if (!isDue(away, now, cameLast)) return null;
+        const homes = arrivalsAt(me, now).filter((spawn) => !wasMet(spawn.id)).map((spawn) => ({ spawn, ...resolve(spawn) })).filter(({ species }) => species);
+        const next = rarest(homes, [...friends, ...[...shown.values()].map(({ dragon }) => dragon)].map(({ species }) => species));
+        if (next) cameLast = now;
+        return next && { ...next.spawn, distance: distanceMeters(me, next) };
+    }
+
     /** Brings the dragons on the map in line with place and time. New ones come the nearest first, as many as there is time for; the others follow a moment later. */
     let more = 0;
     function refresh() {
@@ -556,6 +568,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         }
         // who has come after the child is still there, wherever it was at first
         for (const { dragon, stood } of shown.values()) if (dragon.until > now && !spawns.some(({ id }) => id === dragon.id) && distanceMeters(me, stood.place()) <= VIEW_RADIUS_M) spawns.push(dragon);
+        const arrival = nextArrival(now);
+        if (arrival) spawns.push(arrival);
         for (const spawn of spawns) {
             if (wasMet(spawn.id)) continue;
             let entry = shown.get(spawn.id);

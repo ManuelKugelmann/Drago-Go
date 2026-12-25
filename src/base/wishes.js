@@ -19,16 +19,17 @@ function shuffled(ids, friendId) {
 }
 
 /**
- * resident: a card of the keeper ({ friend, food, learning, mood }). games: the ids that fit it. day: a day's number.
+ * resident: a card of the keeper ({ friend, food, learning, mood }). games: the ids that fit it. day: a day's number. here: ids of games that suit the cavern it is in.
  * -> [{ kind: 'basket', wanted: it waits for a berry }, then { kind: 'task' | 'adventure' } | { kind: 'game', id }, at most two].
  * The first game walks through the dragon's order day by day, so every game comes up within as many days as there
- * are games, even for a dragon that needs a lot; the second one goes half the order ahead.
+ * are games, even for a dragon that needs a lot; the second one is one that suits the place, or goes half the order ahead.
  */
-export function wishes(resident, games, day) {
+export function wishes(resident, games, day, here = []) {
     const { berry, slate, resting } = needSigns(resident);
     const needs = slate || resting ? [{ kind: 'task' }] : [];
     const order = shuffled(games, resident.friend.id), at = (n) => order[n % order.length];
-    const fun = order.length ? [...new Set([at(day), at(day + Math.floor(order.length / 2))])].map((id) => ({ kind: 'game', id })) : [];
+    const suits = order.filter((id) => here.includes(id) && id !== at(day)), second = suits.length ? suits[day % suits.length] : at(day + Math.floor(order.length / 2));
+    const fun = order.length ? [...new Set([at(day), second])].map((id) => ({ kind: 'game', id })) : [];
     // a dragon that needs nothing still likes to learn, every other day
     if (!needs.length && day % 2) fun.splice(1, 0, { kind: 'task' });
     if ((day + hashText(resident.friend.id)) % ADVENTURE_EVERY === 0) fun.splice(1, 0, { kind: 'adventure' });
