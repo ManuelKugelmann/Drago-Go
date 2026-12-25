@@ -7,6 +7,7 @@ import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { EMBER_BY_GRADE, EMBER_TEXT, GATE_GIFTS, MORE_NEEDS, SPARK_SHAPES } from '../src/data/ember.js';
 import { CATEGORIES } from '../src/data/dragons.js';
 import { GATES, LONGEST_ANSWER, LONGEST_QUESTION, isClear, levelFor, nearMisses, newGates, solutionOf, valueOf } from '../src/games/ember/rules.js';
+import { createFresh } from '../src/games/fresh.js';
 import { seeded } from './seeded.mjs';
 import { assertQuantity, isQuantity } from './quantities.mjs';
 
@@ -103,11 +104,11 @@ const remainder = (text) => { const [, whole, rest] = text.match(/^(\d+) Rest (\
 test('maths gates in every grade: one right value, three that can be read, and the sum is right', () => {
     for (const grade of GRADES) {
         const random = seeded(grade * 31);
-        let recent, more = 0;
+        const fresh = createFresh();
+        let more = 0;
         const distinct = new Set(), sides = [0, 0, 0];
         for (let i = 0; i < 3000; i++) {
-            const set = newGates({ subject: 'math', grade, random, recent });
-            recent = set.recent;
+            const set = newGates({ subject: 'math', grade, random, fresh });
             const label = `grade ${grade}: ${set.question} ${set.gates}`;
             assert.equal(set.gates.length, GATES, label);
             assert.ok(set.gates.every((text) => text.length <= LONGEST_ANSWER) && set.question.length <= LONGEST_QUESTION, label);
@@ -162,10 +163,10 @@ test('every subject has enough to ask, in texts a phone can show', () => {
     for (const [subject, from] of [['german', 1], ['english', 3], ['italian', 3]]) {
         for (const grade of GRADES.filter((each) => each >= from)) {
             const random = seeded(grade * 7 + subject.length), seen = new Set();
-            let recent, before = '';
+            const fresh = createFresh();
+            let before = '';
             for (let i = 0; i < 1500; i++) {
-                const set = newGates({ subject, grade, random, recent });
-                recent = set.recent;
+                const set = newGates({ subject, grade, random, fresh });
                 assert.ok(set.gates.every((text) => text.length <= LONGEST_ANSWER) && set.question.length <= LONGEST_QUESTION);
                 assert.ok(!set.question.endsWith('= ?'), `${subject} ${grade} fell back to a sum`);
                 assert.ok(set.solution.length <= LONGEST_QUESTION + 20 && !set.solution.includes('___'), set.solution);

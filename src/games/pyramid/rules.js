@@ -1,7 +1,8 @@
 // Zahlenmauer (number pyramid), pure rules. Every brick is the sum of the two bricks below it.
 // Bricks are addressed as [row, index], row 0 is the top. Chance comes from the injected `random`.
 import { mathsLevel } from '../../tasks/maths.js';
-import { integer, pick } from '../../tasks/chance.js';
+import { integer } from '../../tasks/chance.js';
+import { createFresh } from '../fresh.js';
 
 const LARGEST_BASE_BRICK = 40; // keeps the sums quick even where the grade allows more
 
@@ -50,13 +51,13 @@ const baseRow = (size) => Array.from({ length: size }, (_, index) => [size - 1, 
 
 // -> { size, bricks: rows of numbers from the top (the solution), given: [[row, index], …] }
 // Grade 1 always gets the bottom row and only adds; later some bricks must be found by subtracting.
-export function newPyramid({ grade, random }) {
+export function newPyramid({ grade, random, fresh = createFresh() }) {
     const level = mathsLevel(grade);
     const size = sizeFor(grade);
     const largest = Math.max(1, Math.min(Math.floor(level.max / 2 ** (size - 1)), LARGEST_BASE_BRICK));
     const bricks = [Array.from({ length: size }, () => integer(random, 1, largest))];
     while (bricks[0].length > 1) bricks.unshift(bricks[0].slice(1).map((value, index) => value + bricks[0][index]));
-    const given = level.from === 1 ? baseRow(size) : pick(random, PATTERNS[size]);
+    const given = level.from === 1 ? baseRow(size) : fresh.one(random, PATTERNS[size], JSON.stringify);
     return { size, bricks, given };
 }
 

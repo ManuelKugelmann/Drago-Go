@@ -5,7 +5,8 @@ import { WORDS_BY_KIND } from '../src/data/german-secondary.js';
 import { NUMBER_WORDS } from '../src/data/numberwords.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { GOALS, alike, areNeighbours, cornerAt, goalMoves, goalsFor, groupsIn, hasCorner, hintFor, isCalm, linesIn, linesOfSwap, movesOn, newCells, offers, reshuffled, swap, triplesIn } from '../src/games/gems/rules.js';
-import { LONGEST, NUMBER_CLASSES, ROW_CLASSES, SLABS, fitted, newBoard, slabOf, stoneOf, textsOf } from '../src/games/gems/stones.js';
+import { boardOrder, LONGEST, NUMBER_CLASSES, ROW_CLASSES, SLABS, fitted, newBoard, slabOf, stoneOf, textsOf } from '../src/games/gems/stones.js';
+import { createFresh } from '../src/games/fresh.js';
 import { seeded } from './seeded.mjs';
 
 // What a stone's writing comes to: the number behind "2·3" or "12:2".
@@ -377,4 +378,16 @@ test('Drachensteine: a writing always lies on the same kind of slab, and a board
         const kinds = new Set(board.classes.flatMap(textsOf).map(slabOf));
         assert.equal(kinds.size, SLABS, `${subject}: kinds ${[...kinds]}`);
     }
+});
+
+test('the boards of a run come in another order each time, German words by their kind and by their article', () => {
+    const fresh = createFresh(), random = seeded(77), orders = Array.from({ length: 20 }, () => boardOrder(random, fresh));
+    assert.deepEqual(boardOrder(random, fresh, true), [0, 1, 2, 3]);
+    for (const [i, order] of orders.entries()) {
+        assert.deepEqual([...order].sort(), [0, 1, 2, 3]);
+        if (i) assert.notEqual(order[0], orders[i - 1][0]);
+    }
+    const board = newBoard({ subject: 'german', grade: 3, random, index: 1 });
+    assert.deepEqual([board.mode, board.by, board.classes.map((cls) => cls.name)], ['words', 'article', ['der', 'die', 'das']]);
+    assert.ok(board.classes.every((cls) => cls.forms[0].length >= 12), 'enough words of each article');
 });

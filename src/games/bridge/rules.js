@@ -10,6 +10,7 @@ import { DEFINITIONS } from '../../data/definitions.js';
 import { PLURALS } from '../../data/german.js';
 import { MORE_WORDS } from '../../data/english.js';
 import { integer, shuffled } from '../../tasks/chance.js';
+import { createFresh } from '../fresh.js';
 
 export const WORDS = 6; // words, and planks, in a round
 export const WOBBLES_ALLOWED = 6; // wrong stones a won round may have – tapping blindly wobbles far more often
@@ -75,7 +76,7 @@ function candidates(subject, grade) {
  * order – the other letters stand there from the start. The stones are the letters of the gaps and a few that
  * are not in the word, mixed. A subject or grade without words of its own builds German nouns.
  */
-export function newRound({ subject, grade, random }) {
+export function newRound({ subject, grade, random, fresh = createFresh() }) {
     const number = Math.round(Number(grade)) || 1;
     const usable = candidates(subject, number).filter((word) => /^\p{L}+$/u.test(word.answer) && [...word.answer].length >= SHORTEST);
     const fitting = usable.filter((word) => [...word.answer].length <= longest(number));
@@ -84,7 +85,7 @@ export function newRound({ subject, grade, random }) {
     const alphabet = [...(ALPHABET[subject] ?? ALPHABET.german)];
     const seen = new Set();
     const words = [];
-    for (const word of shuffled(random, pool)) {
+    for (const word of fresh.order(random, pool, (one) => one.answer)) {
         if (words.length >= WORDS) break;
         if (seen.has(word.answer)) continue;
         const letters = [...word.answer];
@@ -96,6 +97,7 @@ export function newRound({ subject, grade, random }) {
         const stones = shuffled(random, [...gaps.map((index) => letters[index]), ...others]).map(stoneFor);
         words.push({ prompt: word.prompt, clue: word.clue, lead: word.lead, answer: word.answer, solved: word.solved, gaps, stones });
     }
+    fresh.saw(words.map((word) => word.answer));
     return { words };
 }
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PAIRS, WRONG_ALLOWED, boardsFor, newBoard, newRound, isPair, choose, isWon } from '../src/games/lovers/rules.js';
 import { LOVERS_BY_GRADE, LOVERS_TEXT } from '../src/data/lovers.js';
+import { createFresh } from '../src/games/fresh.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
@@ -29,25 +30,39 @@ test('every stone has a partner on its board, and the numbers fit the grade', ()
 
 test('a board shows as many different pairs as its target has', () => {
     for (const row of LOVERS_BY_GRADE) {
-        for (const spec of row.boards) {
+        for (const spec of row.boards.flat()) {
             const board = newBoard(spec, seeded(3));
             const different = new Set(board.stones.map((n) => Math.min(n, board.target - n))).size;
             assert.equal(different, Math.min(PAIRS, Math.floor(spec.target / 2 / spec.step)), JSON.stringify(spec));
             assert.ok(board.stones.every((n) => n % spec.step === 0));
         }
     }
-    assert.deepEqual(boardsFor(1).map((b) => b.target), [10, 10]);
-    assert.deepEqual(boardsFor(2).map((b) => b.target), [20, 100]);
+    assert.ok(boardsFor(1)[0].every((board) => board.target === 10), 'the first in love make ten');
+    assert.ok(boardsFor(2)[1].some((board) => board.target === 100 && board.step === 10));
+});
+
+test('the next round has other boards and other pairs', () => {
+    for (const grade of [1, 2, 3, 4, 7]) {
+        const fresh = createFresh(), random = seeded(grade * 31), targets = new Set();
+        let before = null;
+        for (let round = 0; round < 12; round++) {
+            const { boards } = newRound({ grade, random, fresh }), last = boards.at(-1);
+            assert.notEqual(`${boards[0].target}:${boards[0].stones}`, `${last.target}:${last.stones}`);
+            assert.notDeepEqual([last.target, ...last.stones], before);
+            before = [last.target, ...last.stones];
+            for (const { target } of boards) targets.add(target);
+        }
+        assert.ok(targets.size >= 3, `grade ${grade}: only ${[...targets]}`);
+    }
 });
 
 test('while the class has not had this year\'s larger numbers, the boards stay inside last year\'s', () => {
-    const targets = (grade, closed) => boardsFor(grade, closed).map((board) => board.target);
+    const targets = (grade, closed) => boardsFor(grade, closed).map((list) => Math.max(...list.map((board) => board.target)));
     assert.deepEqual(targets(2, ['math:range']), [20, 20]); // not 100 by tens
-    assert.deepEqual(targets(2, []), [20, 100]);
-    assert.deepEqual(targets(2, ['math:timesTens']), [20, 100]); // another closed topic changes nothing
+    assert.deepEqual(targets(2, ['math:timesTens']), targets(2, [])); // another closed topic changes nothing
     assert.deepEqual(targets(3, ['math:range']), [100, 100]);
-    assert.deepEqual(targets(4, ['math:range']), [100, 1000]); // grade 3 already reckons to 1000
-    assert.deepEqual(targets(1, ['math:range']), [10, 10]);
+    assert.deepEqual(targets(4, ['math:range']), targets(4, [])); // grade 3 already reckons to 1000
+    assert.deepEqual(targets(1, ['math:range']), [10, 20]);
     for (const grade of GRADES) {
         const most = { 1: 20, 2: 20, 3: 100 }[grade] ?? 1000;
         for (const board of newRound({ grade, random: seeded(grade), closed: ['math:range'] }).boards) {

@@ -101,7 +101,7 @@ test('with `recent` a task asked a moment ago does not come again, and without i
             const task = newTask({ subject, grade, random, recent });
             if (recent.includes(taskKey(task))) repeats += 1;
             recent = remembered(recent, task);
-            assert.ok(recent.length <= 6);
+            assert.ok(recent.length <= 24);
         }
         assert.ok(repeats <= 2, `${subject} ${grade}: ${repeats} repeats in 400`);
         const plain = seeded(3), empty = seeded(3);

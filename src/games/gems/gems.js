@@ -11,7 +11,7 @@ import { measureStones } from './fit.js';
 import { boardRoom } from './room.js';
 import { placeOf, roomOf } from './arches.js';
 import { zoomOf } from '../zoom.js';
-import { fitted, newBoard, slabOf } from './stones.js';
+import { boardOrder, fitted, newBoard, slabOf } from './stones.js';
 import { closed } from '../../storage/learned.js';
 
 const STEP = 420; // ms for stones to go and new ones to come
@@ -24,8 +24,9 @@ const PUSH = 16; // px a finger moves before a touch is a push towards the neigh
 
 export const options = { confirmLeave: true };
 
-export function start(stage, { friend, grade, random, say, glad, finish, teach }) {
+export function start(stage, { friend, grade, random, fresh, say, glad, finish, teach }) {
     let index = 0, turn = 0; // which board of the run, which goal on it
+    const order = boardOrder(random, fresh, teach.active); // which of the grade's boards comes when
     let board = null, goals = [], cells = [], buttons = [];
     let have = 0, tries = TRIES, reached = 0;
     let chosen = null, locked = false, hintTimer = 0, pushFrom = null;
@@ -77,14 +78,14 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     // how the goal is called: the number, the number as a word in the dragon's language, or the kind of word
     const nameOf = (goal) => board.classes.find((cls) => cls.value === goal)?.name ?? goal;
     const ASK = {
-        words: (goal) => `Sammle ${COLLECT} ${goal}!`,
+        words: (goal) => (board.by === 'article' ? `Sammle ${COLLECT} Wörter mit „${goal}“!` : `Sammle ${COLLECT} ${goal}!`),
         numbers: (goal) => `Sammle ${COLLECT} Steine, die ${nameOf(goal)} ergeben!`,
         sums: (goal) => `Lege Reihen, die ${goal} ergeben!`, // the rule under it says: three stones, together
         pairs: (goal) => `Verliebte Zahlen: immer ${goal} zusammen!`,
     };
     // what belongs together on this board: stands above it all the time, in two rows on the smallest screen
     const RULE = {
-        words: () => 'In einer Reihe: drei oder mehr Wörter einer Wortart.',
+        words: () => (board.by === 'article' ? 'In einer Reihe: drei oder mehr Wörter mit demselben Artikel.' : 'In einer Reihe: drei oder mehr Wörter einer Wortart.'),
         numbers: () => 'In einer Reihe: drei oder mehr gleiche Ergebnisse.',
         sums: (goal) => `In einer Reihe: drei Steine, die zusammen ${goal} ergeben.`,
         pairs: (goal) => `Zwei Nachbarn, die zusammen ${goal} ergeben.`,
@@ -166,7 +167,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     }
 
     function startBoard(text) {
-        board = newBoard({ subject: friend.subject, grade, random, index, closed: closed() });
+        board = newBoard({ subject: friend.subject, grade, random, index: order[index], closed: closed() });
         layStones();
         // the writing of this board in one size that fits every stone; what fits at no size stays away
         grid.style.removeProperty('--stone-size');
@@ -187,7 +188,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         for (const line of lines) for (const cell of line.cells) groups.set(line.laid, (groups.get(line.laid) ?? new Set()).add(cells[cell].text));
         return [...groups].slice(0, 2).map(([laid, texts]) => {
             const list = [...texts];
-            return board.mode === 'words' ? `${COUNT[list.length] ?? list.length} ${nameOf(laid)}: ${list.join(', ')}`
+            return board.mode === 'words' ? `${COUNT[list.length] ?? list.length} ${board.by === 'article' ? `mit „${laid}“` : nameOf(laid)}: ${list.join(', ')}`
                 : `${list.slice(0, -1).join(', ')} und ${list.at(-1)}: alle ergeben ${nameOf(laid)}`;
         }).join(' · ');
     }

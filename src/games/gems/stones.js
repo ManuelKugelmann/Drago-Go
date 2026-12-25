@@ -3,9 +3,10 @@
 // `forms` are groups of other writings ("4+2", "9−3" | "2·3"), so no kind of writing crowds out another.
 import { GEMS_BY_GRADE, GEMS_NUMBER_WORDS, GEMS_TRICKY_WORDS, GEMS_LATER_KINDS, GERMAN_GAMES_LATER_FROM } from '../../data/curriculum.js';
 import { NUMBER_WORDS } from '../../data/numberwords.js';
-import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
+import { ARTICLE_NOUNS, NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { WORDS_BY_KIND } from '../../data/german-secondary.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
+import { createFresh } from '../fresh.js';
 
 export const NUMBER_CLASSES = 4; // different values on one board of numbers
 export const ROW_CLASSES = 5; // on a board of products: each has only a few writings, so there are more of them
@@ -102,6 +103,11 @@ function wordClasses(field, grade) {
     }));
 }
 
+// The nouns of the first grades by their article.
+const articleClasses = () => ['der', 'die', 'das'].map((article) => ({
+    value: article, name: article, plain: null, forms: [ARTICLE_NOUNS.filter((noun) => noun.article === article && noun.de.length <= LONGEST.de).map((noun) => noun.de)],
+}));
+
 // A smaller board of numbers for a language: the goal and one kind of stone name the number as a word.
 function numberWordBoard(random, grade, subject) {
     const level = GEMS_NUMBER_WORDS.findLast((each) => each.from <= grade);
@@ -136,10 +142,20 @@ function sumBoard(random, grade) {
  * Everybody else, and they before that, get the boards of their grade (GEMS_BY_GRADE). closed: topics the class has not had yet: without the
  * times tables there are number pairs instead of products, without dividing instead of the way back.
  */
+export const RUN = 4; // boards in a run
+/** Which of the grade's boards comes when: never the same one first twice in a row; the very first run goes from the easiest on. */
+export function boardOrder(random, fresh = createFresh(), first = false) {
+    const all = Array.from({ length: RUN }, (_, at) => at);
+    if (first) return all;
+    const start = fresh.one(random, all, (at) => `board ${at}`);
+    return [start, ...shuffled(random, all.filter((at) => at !== start))];
+}
+
 const NEEDS = { rows: 'math:times', back: 'math:divide' };
 export function newBoard({ subject, grade, random, index = 0, closed = [] }) {
     const number = Math.round(Number(grade)) || 2;
     if (number >= GEMS_NUMBER_WORDS[0].from && NUMBER_WORD_BOARDS[subject]?.includes(index)) return numberWordBoard(random, number, subject);
+    if (subject === 'german' && number >= WORDS_FROM_GRADE.german && number < GERMAN_GAMES_LATER_FROM && index % 2) return { mode: 'words', by: 'article', size: WORD_SIZE, classes: articleClasses() };
     if (FIELD[subject] && number >= WORDS_FROM_GRADE[subject]) return { mode: 'words', size: WORD_SIZE, classes: wordClasses(FIELD[subject], number) };
     const level = levelOf(number), wanted = level.boards[index % level.boards.length], kind = closed.includes(NEEDS[wanted]) ? 'pairs' : wanted;
     if (kind === 'pairs') return pairBoard(random, level);

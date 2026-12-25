@@ -62,7 +62,7 @@ app.innerHTML = `
             ${thing('about', 'things/tale', 'Über das Spiel')}
             ${thing('install', 'things/parcel', 'Installieren', 'hidden')}
         </div>
-        <button type="button" id="games" class="secondary" hidden>Alle Spiele (Test)</button>
+        <button type="button" id="games" class="secondary" hidden>Alle Spiele und Drachen</button>
         <p class="start-build">Version ${__VERSION__} · Stand ${__BUILD__}</p>
     </div>
 `;
@@ -144,8 +144,9 @@ const pages = { games: () => import('./dev/lineup.js').then((made) => made.openL
 const openPage = async (name) => {
     (await pages[name]())();
 };
+const RELEASE = '/Drago-Go/';
 const gamesButton = document.getElementById('games');
-gamesButton.hidden = !test;
+gamesButton.hidden = !test && import.meta.env.BASE_URL === RELEASE; // everywhere but in the release
 gamesButton.addEventListener('click', () => openPage('games'));
 if (page) openPage(page);
 

@@ -27,8 +27,8 @@ const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { confirmLeave: true };
 
-export function start(stage, { friend, grade, random, say, nod, finish, teach = NO_TEACH }) {
-    const round = newRound({ grade, random, closed: closed() }), { band } = round;
+export function start(stage, { friend, grade, random, fresh, say, nod, finish, teach = NO_TEACH }) {
+    const round = newRound({ grade, random, fresh, closed: closed() }), { band } = round;
     const nameOf = (id) => DIG_FINDS.find((find) => find.id === id);
     let index = 0, right = 0, depth = 0, moved = false, busy = false, known = [];
     load(KEPT, {}).then((kept) => { known = [...new Set([...knownOf(kept), ...known])]; count(); }).catch(() => {});

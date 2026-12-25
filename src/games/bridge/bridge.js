@@ -25,8 +25,8 @@ const element = (tag, className, text) => {
 
 export const options = { strips: true };
 
-export function start(stage, { friend, grade, random, say, glad, nod, watch, finish, teach = NO_TEACH }) {
-    let game = newGame(newRound({ subject: friend.subject, grade, random }));
+export function start(stage, { friend, grade, random, fresh, say, glad, nod, watch, finish, teach = NO_TEACH }) {
+    let game = newGame(newRound({ subject: friend.subject, grade, random, fresh }));
     const total = game.round.words.length;
     let locked = false;
     let goalTold = false;

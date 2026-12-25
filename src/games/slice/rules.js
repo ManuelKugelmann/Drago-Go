@@ -10,6 +10,7 @@ import { GEMS_LATER_KINDS } from '../../data/curriculum.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { unlike } from '../../tasks/alike.js';
 import { topicsOf } from '../../tasks/topics.js';
+import { createFresh } from '../fresh.js';
 
 export const BOWLS = 4;  // orders in a round, each fills a bowl
 export const NEEDED = 3; // full bowls for the round to count as won
@@ -217,14 +218,15 @@ export function missedWords(texts) {
 }
 
 /** All orders of a round; the same kind comes again only when all have come. */
-export function createOrders({ subject, grade, random, closed }) {
+export function createOrders({ subject, grade, random, closed, fresh = createFresh() }) {
     const lines = ordersFor(subject, grade, closed), orders = [];
     let left = [];
     for (let tries = 0; orders.length < BOWLS; tries++) {
-        if (!left.length) left = shuffled(random, lines);
+        if (!left.length) left = fresh.order(random, lines, (line) => line.make).reverse();
         const line = left.pop(), made = MAKERS[line.make](random, line, gradeOf(grade), subject);
-        if (made.right.length < RIGHT || made.wrong.length < WRONG || (tries < 30 && orders.some((order) => order.sign === made.sign && lines.length > 1))) continue;
+        if (made.right.length < RIGHT || made.wrong.length < WRONG || (tries < 30 && (orders.some((order) => order.sign === made.sign && lines.length > 1) || (tries < 15 && fresh.seen.slice(-BOWLS * 2).includes(made.sign))))) continue;
         orders.push({ sign: made.sign, ask: made.ask, items: mixed(random, made.right, made.wrong) });
     }
+    fresh.saw(orders.map((order) => order.sign));
     return orders;
 }

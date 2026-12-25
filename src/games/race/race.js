@@ -25,8 +25,8 @@ const CLOUDS = ['Hihi, eine weiche Wolke!', 'Puh, Wolkenwatte!', 'Macht nichts, 
 
 export const options = { ownDragon: true, quiet: true };
 
-export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
-    const gates = createGates({ subject: friend.subject, grade, random, closed: closed() });
+export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH }) {
+    const gates = createGates({ subject: friend.subject, grade, random, fresh, closed: closed() });
     const run = createRun({ gates, grade, random }), { needed } = levelFor(grade);
     const root = document.createElement('div');
     root.className = 'race';

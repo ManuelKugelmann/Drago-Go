@@ -3,6 +3,7 @@
 // below zero); a band with heights shows them the other way round, with their sign. Only the sums decide a round.
 import { pick, shuffled } from '../../tasks/chance.js';
 import { DIG_BANDS, DIG_FINDS, DIG_PLACES, DIG_TEXT } from '../../data/dig.js';
+import { createFresh } from '../fresh.js';
 
 export const CLUES = 8; // finds a round: the six of a place, then two of them come once more and the dragon asks for their names
 export const NEEDED = 6; // of them dug up at the right depth
@@ -98,9 +99,9 @@ function clueFor(random, band, layers, find, kind, taken, wantHard) {
 }
 
 /** A round: { band, place, layers, clues: [{ find, kind, at, flags, steps, sum, again: this find was there before }] }. */
-export function newRound({ grade, random, closed = [] }) {
+export function newRound({ grade, random, fresh = createFresh(), closed = [] }) {
     const band = pick(random, bandsFor(grade, closed));
-    const place = pick(random, DIG_PLACES); // by chance, never by where the child is
+    const place = fresh.one(random, DIG_PLACES, (one) => one.id); // by chance, never by where the child is
     for (let n = 0; n < TRIES; n++) {
         const layers = layersOf(random, band, place);
         const all = shuffled(random, DIG_FINDS.filter((find) => find.place === place.id)), finds = [...all, ...shuffled(random, all.filter((find) => !find.once)).slice(0, CLUES - all.length)];

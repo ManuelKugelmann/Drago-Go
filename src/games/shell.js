@@ -1,5 +1,5 @@
 // The frame around every mini-game: the dragon, what it says, the way out and the end of a round.
-// A game screen exports start(stage, { friend, grade, random, say, glad, finish, memory }):
+// A game screen exports start(stage, { friend, grade, random, fresh, say, glad, finish, memory }):
 //   it draws itself into `stage`, tells the child things with say(text) and ends the round with
 //   finish(won, text?). A game whose place takes a moment to be painted returns a promise that is through with its first real
 //   picture: until then, and until the painting behind the game is there, the screen before stays to be seen (kit/appear.js). It keeps nothing outside `stage`; the shell empties it. What must survive "Nochmal"
@@ -26,6 +26,7 @@ import { fidelity } from '../fidelity.js';
 import { fitWords } from '../fit-words.js';
 import { arrive, gather, ring, unring } from '../motion.js';
 import { lookAt } from '../motion-steps.js';
+import { createFresh } from './fresh.js';
 import { growWithWindow } from './zoom.js';
 
 const END_WAIT_MS = 900; // the buttons at the end take no tap for so long
@@ -34,7 +35,7 @@ const FEW = 12; // letters: a call as short as this ("Super!") is written large
 const LOOK_REACH = 220, LOOK_MS = 1100; // px at which the dragon looks fully at a thing, ms until it looks at the child again
 const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
-export function openShell(game, screen, { friend, grade, seen = true, learned }) {
+export function openShell(game, screen, { friend, grade, seen = true, learned, fresh = createFresh(), keepShown = () => {} }) {
     return new Promise((done) => {
         const options = screen.options ?? {};
         const frame = document.createElement('div'), overlay = frame.appendChild(document.createElement('div'));
@@ -140,6 +141,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         }
 
         function close(won) {
+            keepShown();
             stopGrowing();
             stopAmbient();
             refit.disconnect();
@@ -151,6 +153,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         }
 
         function finish(won, text) {
+            keepShown();
             inScene = null; // it leaves with the stage
             ask(false); // a round that ends by itself answers the question
             calmDown();
@@ -184,7 +187,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             $('.game-stage').replaceChildren();
             say('');
             inScene = null;
-            return screen.start($('.game-stage'), { friend, grade, random: Math.random, say, glad, nod, watch, finish, memory, teach, speaker: (live) => { inScene = live; } });
+            return screen.start($('.game-stage'), { friend, grade, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, speaker: (live) => { inScene = live; } });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.

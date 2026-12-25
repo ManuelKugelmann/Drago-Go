@@ -1,9 +1,10 @@
 // "Funkenfluss", pure rules of the gates: a task becomes three gates, and exactly one of them is right.
 // Tasks come from the task engine; what the river does with the gates is in sim.js.
-import { newTask, remembered } from '../../tasks/tasks.js';
+import { newTask, taskKey } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { ambiguous } from '../../tasks/oneRight.js';
 import { asked } from '../../tasks/question.js';
+import { createFresh } from '../fresh.js';
 import { EMBER_BY_GRADE, EMBER_TEXT, MORE_NEEDS } from '../../data/ember.js';
 
 export const GATES = 3;
@@ -81,10 +82,11 @@ export function solutionOf({ question, answer, sparks, makes }) {
 }
 
 /**
- * The next three gates. -> { question, gates: [three texts], right: index, solution, recent }
- * recent: hand it to the next call, so a task does not come twice in a row. closed: topics the class has not had yet.
+ * The next three gates. -> { question, gates: [three texts], right: index, solution }
+ * fresh: what came lately is not asked again so soon (games/fresh.js). closed: topics the class has not had yet.
  */
-export function newGates({ subject, grade, random, recent, closed = [] }) {
+export function newGates({ subject, grade, random, fresh = createFresh(), closed = [] }) {
+    const recent = fresh.seen;
     const { more } = levelFor(grade);
     let task = null;
     if (subject === 'math' && more && !closed.includes(MORE_NEEDS) && random() < MORE_SHARE) task = moreTask(random, more);
@@ -93,8 +95,9 @@ export function newGates({ subject, grade, random, recent, closed = [] }) {
         if (isClear(drawn)) task = drawn;
     }
     task ??= toChoices(newTask({ subject: 'math', grade: Math.min(grade, 2), random, recent, closed }), random);
+    fresh.saw([taskKey(task)]);
     return {
         question: task.question, gates: task.choices, right: task.choices.indexOf(task.answer),
-        solution: solutionOf(task), recent: remembered(recent, task),
+        solution: solutionOf(task),
     };
 }

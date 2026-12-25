@@ -1,11 +1,12 @@
-// "Verliebte Zahlen": which sums a grade pairs up, one entry per board of a round.
+// "Verliebte Zahlen": which sums a grade pairs up: for every board of a round the ones it can be, another one each time.
 // target: what two numbers in love make together; step: the numbers are multiples of it.
 // Grade 1 knows numbers to 20, grade 2 to 100, grade 3 to 1000 (LehrplanPLUS Grundschule Mathematik).
+const by = (step, targets) => [...new Set(targets)].map((target) => ({ target, step }));
 export const LOVERS_BY_GRADE = [
-    { from: 1, boards: [{ target: 10, step: 1 }, { target: 10, step: 1 }] },
-    { from: 2, boards: [{ target: 20, step: 1 }, { target: 100, step: 10 }] },
-    { from: 3, boards: [{ target: 100, step: 5 }, { target: 100, step: 1 }] },
-    { from: 4, boards: [{ target: 100, step: 1 }, { target: 1000, step: 50 }] },
+    { from: 1, boards: [by(1, [10]), by(1, [9, 11, 12, 13, 14, 15, 16, 18, 20])] },
+    { from: 2, boards: [by(1, [15, 17, 18, 19, 20, 20]), [...by(10, [100, 100]), ...by(5, [50, 60, 80, 100])]] },
+    { from: 3, boards: [[...by(5, [100]), ...by(1, [50, 100])], [...by(1, [100, 100]), ...by(10, [200]), ...by(50, [500, 1000]), ...by(100, [1000])]] },
+    { from: 4, boards: [[...by(1, [100, 100]), ...by(5, [200])], [...by(50, [1000]), ...by(10, [500, 1000]), ...by(25, [1000])]] },
 ];
 
 // The largest number a grade reckons with. While the class has not had this year's larger numbers yet

@@ -17,6 +17,7 @@ import { EMBER, FLUFF, CLOUD, PACKETS, LANES, blow, createFlow, laneLine, laneOf
 import { GATES, levelFor, newGates } from './rules.js';
 import { EMBER_POWERS, GATE_GIFTS, POWER_NEEDS, SPREAD_WHEN, STREAK_BONUS, STREAK_MOST } from '../../data/ember.js';
 import { integer } from '../../tasks/chance.js';
+import { createFresh } from '../fresh.js';
 
 export const STEP = 1 / 60;
 export const ASKED = 9; // sets of gates a round has
@@ -50,14 +51,14 @@ export const GATE_PLACES = [{ x: laneX(0), y: 0.3 }, { x: laneX(1), y: 0.58 }, {
  * places: where the gates hang on this screen (layout.js moves them a little on a low one).
  * power: the kind of the dragon (a key of EMBER_POWERS); without it there is no power in this round.
  */
-export function createRound({ subject, grade, random, closed, hold = false, places = GATE_PLACES, power }) {
+export function createRound({ subject, grade, random, closed, fresh = createFresh(), hold = false, places = GATE_PLACES, power }) {
     const round = {
-        subject, grade, random, closed, level: levelFor(grade), places: places.map((place) => ({ ...place })),
+        subject, grade, random, closed, fresh, level: levelFor(grade), places: places.map((place) => ({ ...place })),
         flow: createFlow(START_LINE), t: 0, rest: 0, untouched: 0,
         woken: 0, wokenSaid: 0, // sparks that got through to the source; thirds of the way that were told
         tired: 0, calm: 0, sleepy: false, // how tired the sun is (0 .. TIRED.most), seconds since fluff landed, whether it was told
         aim: 0.5, wish: 0.5, feeding: -1, // where the river goes and where the child wants it; the gate it flows into
-        right: 0, wrong: 0, skipped: 0, streak: 0, asked: 0, recent: undefined,
+        right: 0, wrong: 0, skipped: 0, streak: 0, asked: 0,
         gates: null, // { question, texts, right, solution, takes, charge, stands } while a set stands
         shown: null, // { texts, right, picked } of the last set, until the next one comes
         next: hold ? Infinity : PAUSE.start, // seconds until the next gates; held until the child has moved the river once
@@ -167,8 +168,7 @@ function runPower(round, dt) {
 // ---- the course of a round ----
 
 function openGates(round) {
-    const { question, gates, right, solution, recent } = newGates({ subject: round.subject, grade: round.grade, random: round.random, recent: round.recent, closed: round.closed });
-    round.recent = recent;
+    const { question, gates, right, solution } = newGates(round);
     round.asked += 1;
     round.shown = null;
     round.gates = {

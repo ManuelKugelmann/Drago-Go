@@ -4,6 +4,7 @@
 // `subjects` (the foreign languages the child learns), `topics` (what of the running school year the class has had), `explore` (the dragon that is exploring today),
 // `builder` (rounds won in "Brückenbauer", which picks its next bridges), `encounterCamera` (whether the camera picture stands behind a dragon that is met),
 // `stars` (all stars ever earned; only grows), `garden` (finished garden steps and the chosen looks),
+// `gamesSeen` (games played right once: they explain themselves no more), `gamesShown` (what came in the last rounds of each game),
 // `finds` (what was dug up in "Steinschatz": { [find id]: true }; only grows).
 import { createStore } from './store.js';
 import { idbBackend } from './idb.js';

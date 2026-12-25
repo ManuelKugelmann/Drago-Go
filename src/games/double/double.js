@@ -23,8 +23,8 @@ const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { confirmLeave: true }; // a swipe from the edge is the phone's "back": it asks before the round is gone
 
-export function start(stage, { friend, grade, random, say, nod, finish, teach = NO_TEACH }) {
-    const round = newRound({ grade, random, closed: closed() });
+export function start(stage, { friend, grade, random, fresh, say, nod, finish, teach = NO_TEACH }) {
+    const round = newRound({ grade, random, fresh, closed: closed() });
     let field = round.field, made = [], missed = 0, busy = false, asking = null, rolled = false;
     const known = new Set([0]); // steps whose number the child has seen
     let hidden = null; // the step that is asked right now: its number stands nowhere meanwhile

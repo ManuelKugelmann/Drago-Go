@@ -9,8 +9,8 @@ const MAX_DIGITS = 4;
 const LAST_SEEN = 1300; // ms to see the finished wall
 const key = ([row, index]) => `${row}-${index}`;
 
-export function start(stage, { grade, random, say, glad, nod, watch, finish, teach }) {
-    const pyramid = newPyramid({ grade, random });
+export function start(stage, { grade, random, fresh, say, glad, nod, watch, finish, teach }) {
+    const pyramid = newPyramid({ grade, random, fresh });
     const known = new Set(pyramid.given.map(key));
     let selected = null;
     const typed = new Map(); // what stands in the open bricks, not confirmed yet

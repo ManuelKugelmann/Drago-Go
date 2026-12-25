@@ -20,7 +20,7 @@ const CHEERS = ['', '', 'Zwei auf einen Schnitt!', 'Drei auf einen Schnitt!', 'W
 
 export const options = { strips: true };
 
-export function start(stage, { friend, grade, random, say, glad = () => {}, nod = () => {}, finish, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, fresh, say, glad = () => {}, nod = () => {}, finish, teach = NO_TEACH }) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const root = document.createElement('div');
     root.className = 'slice';
@@ -33,7 +33,7 @@ export function start(stage, { friend, grade, random, say, glad = () => {}, nod 
     way.node.classList.add('slice-bowls');
     $('.slice-top').append(way.node);
     const scene = createScene(canvas), pacer = createPacer(), pace = createDevicePace('slice');
-    const run = createRun({ orders: createOrders({ subject: friend.subject, grade, random, closed: closed() }), grade, random, calm });
+    const run = createRun({ orders: createOrders({ subject: friend.subject, grade, random, fresh, closed: closed() }), grade, random, calm });
 
     function fit() {
         const width = canvas.clientWidth, height = canvas.clientHeight, box = canvas.getBoundingClientRect(), under = $('.slice-top').getBoundingClientRect(), zoom = box.width / width || 1;

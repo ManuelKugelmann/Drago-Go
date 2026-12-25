@@ -2,6 +2,7 @@
 // checks. Chance comes from the injected `random`.
 import { SENTENCES, SENTENCE_HINTS } from '../../data/sentences.js';
 import { shuffled } from '../../tasks/chance.js';
+import { createFresh } from '../fresh.js';
 
 export const ROUND = 8; // sentences in a round
 export const CHECKS = 2; // orders a child may lay before the game shows the sentence
@@ -49,8 +50,8 @@ function sentenceOf(random, row) {
  * One round. -> { sentences: [{ fixed: tiles in place, loose: tiles to lay (shuffled), places, end, meaning,
  * hint, orders: every right order, solved: the sentence written out }] } – eight rows of the grade, each once.
  */
-export function newRound({ subject, grade, random }) {
+export function newRound({ subject, grade, random, fresh = createFresh() }) {
     const number = Math.round(Number(grade)) || 1;
     const rows = (SENTENCES[subject] ?? []).filter((row) => inBand(row, number));
-    return { sentences: shuffled(random, rows).slice(0, ROUND).map((row) => sentenceOf(random, row)) };
+    return { sentences: fresh.take(random, rows, ROUND, (row) => row.tiles.join(' ')).map((row) => sentenceOf(random, row)) };
 }

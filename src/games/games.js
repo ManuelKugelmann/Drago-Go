@@ -7,6 +7,7 @@
 // A new game is one line in GAMES plus its folder src/games/<id>/ – see docs/minigames.md.
 import { answered, heard } from '../kit/heard.js';
 import { asked } from '../storage/learned.js';
+import { createFresh } from './fresh.js';
 
 export const GAMES = [
     { id: 'pyramid', art: 'game-pyramid', sky: true, name: 'Zahlenmauer', parts: 'Zahlen|mauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
@@ -69,5 +70,8 @@ export async function playGame(id, { friend, grade }) {
     // the games this child has played right once: those explain themselves no more. Never in the way of playing.
     const seen = await store.load('gamesSeen', {}).catch(() => ({}));
     const learned = () => store.update('gamesSeen', {}, (have) => ({ ...have, [id]: true })).catch(() => {});
-    return openShell(game, screen, { friend: { ...friend, subject: asked(friend.subject) }, grade, seen: seen?.[id] === true, learned });
+    // what came in the last rounds of each game: the next one brings something else (fresh.js)
+    const shown = await store.load('gamesShown', {}).catch(() => ({}));
+    const fresh = createFresh(shown?.[id] ?? []), keepShown = () => store.update('gamesShown', {}, (have) => ({ ...have, [id]: fresh.seen })).catch(() => {});
+    return openShell(game, screen, { friend: { ...friend, subject: asked(friend.subject) }, grade, seen: seen?.[id] === true, learned, fresh, keepShown });
 }

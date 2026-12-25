@@ -9,8 +9,8 @@ import { WORDS, NEEDED, newRound, isRight, isWon } from './rules.js';
 
 export const options = { strips: true };
 
-export function start(stage, { friend, grade, random, say, nod, finish }) {
-    const { prompt, items } = newRound({ subject: friend.subject, grade, random });
+export function start(stage, { friend, grade, random, fresh, say, nod, finish }) {
+    const { prompt, items } = newRound({ subject: friend.subject, grade, random, fresh });
     let current = 0;
     let right = 0;
     let locked = false;

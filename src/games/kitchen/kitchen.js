@@ -25,8 +25,8 @@ const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { ownDragon: true };
 
-export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH, speaker }) {
-    const { meals, orders } = newRound({ grade, random, closed: closed() });
+export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, speaker }) {
+    const { meals, orders } = newRound({ grade, random, fresh, closed: closed() });
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const goal = TEXT.goal(NEEDED, ORDERS);
     let current = 0, right = 0, stirred = 0, pot = [], busy = false;

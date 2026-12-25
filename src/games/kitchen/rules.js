@@ -1,8 +1,9 @@
 // "Drachenküche", pure rules: two meals. For each the child buys, measures twice and sets the time to cook; every order is put together
 // from coins, scoops or hourglasses and then settled: it counts when the amount is right the first time. Chance comes from the injected `random`.
 import { KITCHEN_BY_GRADE, MEALS, ORDER_TOPICS } from '../../data/kitchen.js';
-import { shuffled, weighted } from '../../tasks/chance.js';
+import { weighted } from '../../tasks/chance.js';
 import { inSmall, newOrder } from './orders.js';
+import { createFresh } from '../fresh.js';
 
 export const STEPS = ['buy', 'measure', 'measure', 'cook']; // of a meal
 export const PER_MEAL = STEPS.length;
@@ -22,14 +23,16 @@ export function ordersFor(step, grade, closed = []) {
 }
 
 /** One round. -> { meals: [name], orders: [order] }, every order with its step; no two orders ask for the same. */
-export function newRound({ grade, random, closed = [] }) {
+export function newRound({ grade, random, fresh = createFresh(), closed = [] }) {
     const orders = [];
+    let tries = 0;
     while (orders.length < ORDERS) {
         const at = orders.length, step = STEPS[at % PER_MEAL], order = { ...newOrder(random, weighted(random, ordersFor(step, grade, closed))), step };
         const alike = orders.some((one, index) => one.ask === order.ask || (one.unit === order.unit && one.target === order.target) || (index >= at - PER_MEAL && one.food === order.food && step === 'measure'));
-        if (!alike) orders.push(order);
+        if (!alike && !(tries++ < 60 && fresh.seen.includes(order.ask))) orders.push(order);
     }
-    return { meals: shuffled(random, MEALS).slice(0, ORDERS / PER_MEAL), orders };
+    fresh.saw(orders.map((order) => order.ask));
+    return { meals: fresh.take(random, MEALS, ORDERS / PER_MEAL), orders };
 }
 
 export const sumOf = (scoops) => scoops.reduce((sum, scoop) => sum + scoop, 0);

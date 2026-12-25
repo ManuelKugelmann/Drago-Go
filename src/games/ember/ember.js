@@ -32,7 +32,7 @@ const LONG_QUESTION = 16; // letters; longer ones are written smaller
 const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
 const DANCE = 2.9, SIGH = 1; // seconds the end is shown: the star rises, or the dragon looks at what they reached
 
-export function start(stage, { friend, grade, random, say, finish, memory = {}, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, memory = {}, teach = NO_TEACH }) {
     const root = document.createElement('div');
     root.className = 'ember';
     root.innerHTML = `
@@ -54,7 +54,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     way.node.classList.add('ember-lamps');
     root.append(way.node);
 
-    const round = createRound({ subject: friend.subject, grade, random, closed: closed(), hold: teach.active, power: friend.category });
+    const round = createRound({ subject: friend.subject, grade, random, fresh, closed: closed(), hold: teach.active, power: friend.category });
     const mine = POWERS[round.power.kind]; // the power of this dragon; a kind without one has no button
     const scene = createScene(), pace = createDevicePace('ember');
     scene.level = pace.level;

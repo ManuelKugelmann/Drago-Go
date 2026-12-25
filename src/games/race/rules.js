@@ -1,10 +1,11 @@
 // "Drachenflug": which question stands over the course, what the three gates show, how long the child has, and
 // when a race is won. The questions come from the task engine; here they are only made fit for three gates.
 // Pure: chance comes from the injected `random`.
-import { newTask, remembered } from '../../tasks/tasks.js';
+import { newTask, taskKey } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { ambiguous } from '../../tasks/oneRight.js';
 import { asked } from '../../tasks/question.js';
+import { createFresh } from '../fresh.js';
 
 /** A gate's board holds two lines of this many characters; longer answers are not asked here. */
 export const BOARD_LINE = 13;
@@ -101,16 +102,15 @@ function tableGate(random) { // the way out when nothing fits
 }
 
 /** All questions of a race; none comes twice in a short while. */
-export function createGates({ subject, grade, random, closed }) {
+export function createGates({ subject, grade, random, closed, fresh = createFresh() }) {
     const gates = [];
-    let recent = [];
     for (let i = 0; i < levelFor(grade).gates; i++) {
         let gate = null;
-        for (let again = 0; again < 6; again++) { // the engine remembers six tasks; a race asks more than that
-            gate = drawGate({ subject, grade, random, recent, closed });
+        for (let again = 0; again < 6; again++) {
+            gate = drawGate({ subject, grade, random, recent: fresh.seen, closed });
             if (!gate || !gates.some((each) => each.question === gate.question && each.answer === gate.answer)) break;
         }
-        if (gate) recent = remembered(recent, gate.task);
+        if (gate) fresh.saw([taskKey(gate.task)]);
         const { question, answer, choices, right } = gate ?? tableGate(random);
         gates.push({ question, answer, choices, right });
     }

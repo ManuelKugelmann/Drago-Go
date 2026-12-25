@@ -12,7 +12,7 @@ const TURNED = 200; // ms a stone takes to turn over (pairs.css)
 
 export const options = { strips: true };
 
-export function start(stage, { friend, grade, random, say, nod, watch, finish, teach }) {
+export function start(stage, { friend, grade, random, fresh, say, nod, watch, finish, teach }) {
     let first = null; // the card turned first in this turn
     let turns = 0, found = 0, locked = false;
 
@@ -24,7 +24,7 @@ export function start(stage, { friend, grade, random, say, nod, watch, finish, t
     probe.className = 'pairs-card open';
     grid.append(probe);
     stage.append(grid);
-    const board = newBoard({ subject: friend.subject, grade, random, fits: (word) => showFitted(probe, word), closed: closed() });
+    const board = newBoard({ subject: friend.subject, grade, random, fresh, fits: (word) => showFitted(probe, word), closed: closed() });
     probe.remove();
     grid.style.setProperty('--columns', board.columns);
     const rule = document.createElement('p');

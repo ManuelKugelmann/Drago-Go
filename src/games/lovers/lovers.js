@@ -12,8 +12,8 @@ const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { strips: true };
 
-export function start(stage, { friend, grade, random, say, glad, nod, watch, finish, teach = NO_TEACH }) {
-    let game = newRound({ grade, random, closed: closed() });
+export function start(stage, { friend, grade, random, fresh, say, glad, nod, watch, finish, teach = NO_TEACH }) {
+    let game = newRound({ grade, random, fresh, closed: closed() });
     let picked = null; // index of the stone tapped first
     let locked = false;
 

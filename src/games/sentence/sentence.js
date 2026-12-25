@@ -16,8 +16,8 @@ const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 export const options = { strips: true };
 
-export function start(stage, { friend, grade, random, say, glad, watch, finish, teach }) {
-    const { sentences } = newRound({ subject: friend.subject, grade, random });
+export function start(stage, { friend, grade, random, fresh, say, glad, watch, finish, teach }) {
+    const { sentences } = newRound({ subject: friend.subject, grade, random, fresh });
     let current = 0, right = 0, misses = 0, locked = false;
     let laid = []; // per place: the bank tile lying there, or null
     let goalTold = false; // the number to reach is said once, with the first sentence whose line is not the one of a first play

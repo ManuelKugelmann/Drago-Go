@@ -1,9 +1,10 @@
 // "Schneeball-Doppel": a round, what the child is asked, and what its answers are worth. Pure; chance is handed in.
 // The rows of each grade stand in src/data/double.js, the field the balls roll on in board.js.
-import { pick, shuffled } from '../../tasks/chance.js';
+import { shuffled } from '../../tasks/chance.js';
 import { MINUS, decimal, whole } from '../../tasks/notation.js';
 import { DOUBLE_BANDS } from '../../data/double.js';
 import { firstField } from './board.js';
+import { createFresh } from '../fresh.js';
 
 export const SIZE = 4; // places a side
 export const DROPS = 2; // new smallest balls after a move: with one a round takes twice as long
@@ -21,9 +22,9 @@ export function bandFor(grade, closed = []) {
 export const rowOf = (start, steps) => Array.from({ length: steps + 1 }, (_, step) => start * 2 ** step);
 
 /** A round: { band, per, values, field }. values[step] is the number on a ball of that step. */
-export function newRound({ grade, random, closed = [] }) {
+export function newRound({ grade, random, fresh = createFresh(), closed = [] }) {
     const band = bandFor(grade, closed);
-    return { band, per: band.per ?? 1, values: rowOf(pick(random, band.starts), band.steps), field: firstField(random, SIZE) };
+    return { band, per: band.per ?? 1, values: rowOf(fresh.one(random, band.starts), band.steps), field: firstField(random, SIZE) };
 }
 
 /** A value as the child reads it. */

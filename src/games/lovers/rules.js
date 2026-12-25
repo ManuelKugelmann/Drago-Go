@@ -2,6 +2,7 @@
 // A board is { target, stones: [number] } with a partner for every stone. Chance comes from the injected `random`.
 import { LOVERS_BY_GRADE, LOVERS_RANGE, RANGE_TOPIC } from '../../data/lovers.js';
 import { shuffled } from '../../tasks/chance.js';
+import { createFresh } from '../fresh.js';
 
 export const PAIRS = 6; // pairs on a board (4 x 3 stones)
 export const WRONG_ALLOWED = 4; // wrong pairs in a whole round that still count as won
@@ -9,30 +10,33 @@ export const WRONG_ALLOWED = 4; // wrong pairs in a whole round that still count
 const rowFor = (rows, grade) => rows.findLast((row) => row.from <= grade) ?? rows[0];
 
 /**
- * The boards of a grade. closed: ids of topics the class has not had yet (src/storage/learned.js). With this
- * year's larger numbers closed, a board beyond the numbers of the grade below gives way to the largest board
- * that fits them.
+ * Which boards a grade can get, one list for every board of a round. closed: ids of topics the class has not had yet (src/storage/learned.js).
+ * With this year's larger numbers closed only boards within the numbers of the grade below are left.
  */
 export function boardsFor(grade, closed = []) {
-    const boards = rowFor(LOVERS_BY_GRADE, grade).boards;
+    const { boards } = rowFor(LOVERS_BY_GRADE, grade);
     if (!closed.includes(RANGE_TOPIC)) return boards;
-    const most = rowFor(LOVERS_RANGE, grade - 1).most;
-    const known = LOVERS_BY_GRADE.filter((row) => row.from <= grade).flatMap((row) => row.boards).filter((board) => board.target <= most);
-    return boards.map((board) => (board.target <= most ? board : known.at(-1)));
+    const { most } = rowFor(LOVERS_RANGE, grade - 1), known = boards.flat().filter((board) => board.target <= most);
+    return boards.map((list) => { const fits = list.filter((board) => board.target <= most); return fits.length ? fits : known; });
 }
 
 /** One board: PAIRS pairs that make the target, as different as the target allows, the stones mixed. */
-export function newBoard({ target, step }, random) {
+export function newBoard({ target, step }, random, fresh = createFresh()) {
     const smaller = [];
     for (let n = step; n <= target / 2; n += step) smaller.push(n);
-    let pool = [];
-    while (pool.length < PAIRS) pool = pool.concat(shuffled(random, smaller));
-    const stones = pool.slice(0, PAIRS).flatMap((n) => [n, target - n]);
+    const pool = [];
+    while (pool.length < PAIRS) pool.push(...fresh.take(random, smaller, PAIRS - pool.length, (n) => `${n}+${target - n}`));
+    const stones = pool.flatMap((n) => [n, target - n]);
     return { target, stones: shuffled(random, stones) };
 }
 
-export function newRound({ grade, random, closed = [] }) {
-    return { boards: boardsFor(grade, closed).map((board) => newBoard(board, random)), current: 0, gone: [], wrong: 0, done: false };
+export function newRound({ grade, random, fresh = createFresh(), closed = [] }) {
+    const boards = [];
+    for (const list of boardsFor(grade, closed)) { // no board twice in a round
+        const others = list.filter((one) => !boards.includes(one));
+        boards.push(fresh.one(random, others.length ? others : list, ({ target, step }) => `${target} by ${step}`));
+    }
+    return { boards: boards.map((board) => newBoard(board, random, fresh)), current: 0, gone: [], wrong: 0, done: false };
 }
 
 export const isPair = (board, a, b) => a !== b && board.stones[a] + board.stones[b] === board.target;
