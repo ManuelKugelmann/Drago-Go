@@ -21,6 +21,16 @@ test('what falls off is freed, once', () => {
     assert.deepEqual(freed, ['b', 'a']);
 });
 
+test('an emptied shelf frees everything and is filled anew', () => {
+    const made = [], freed = [], shelf = createShelf(3, { rest: 100, free: (thing) => freed.push(thing) }), get = (key) => shelf.get(key, () => { made.push(key); return key; });
+    get('a');
+    get('b');
+    shelf.clear();
+    assert.deepEqual(freed, ['a', 'b']);
+    get('a');
+    assert.deepEqual([made.join(''), freed.length], ['aba', 2]);
+});
+
 test('what is in use stays, however many there are', () => {
     let ms = 0;
     const made = [], freed = [], shelf = createShelf(2, { rest: 100, now: () => ms, free: (thing) => freed.push(thing) });
