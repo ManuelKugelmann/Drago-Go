@@ -78,7 +78,7 @@
 .adventure-seats { gap: 3px; }
 .adventure-seats li { display: flex; }
 
-/* what the dragon says, and the button under it */
+/* what the dragon says, and the button under it; the button's room is kept while there is none, so the words stand where they stood */
 .adventure-talk {
     position: absolute;
     left: 50%;
@@ -120,6 +120,7 @@
     font-size: 1.05rem;
     pointer-events: auto;
 }
+.adventure-talk .adventure-do[hidden] { display: block !important; visibility: hidden; pointer-events: none; }
 
 /* A low, wide window (a phone held sideways): words and button stand in the lower right corner, at the thumb. */
 @media (min-width: 560px) and (max-height: 480px) {
