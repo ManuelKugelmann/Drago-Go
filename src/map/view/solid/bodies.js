@@ -14,12 +14,15 @@ const SKIN_PX = 512;
 const FADE_SECONDS = 0.4;
 /** Radians a second it turns, on the spot and on its way. */
 const TURNS = 2.6;
-/** Its contour, points of the screen. */
-const LINE = 0.6;
+/** Its contour, points of the screen, on one that is so many points high or more; thinner on smaller ones. */
+const LINE = 0.6, LINED = 120;
+/** Its colours are held back by so much, or they would be the strongest on the map. */
+const CALM = 0.13;
 /** The air before it, as before its picture, and the points of it that are there already while it comes. */
 const AIR = `${VEIL} uniform vec3 light; uniform float shown, away;
     vec3 airOver(vec3 c) {
         if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > shown) discard;
+        c = mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))), ${CALM});
         return airy(c * mix(vec3(1.0), light, 0.4), 0.6 * away * (1.0 - weather.z));
     }`;
 
@@ -29,7 +32,7 @@ export function createBodies(scene) {
     const view = new Vector3();
 
     async function filesOf(wanted) {
-        const key = JSON.stringify(wanted), held = files.get(key) ?? { key, used: 0, asked: loadForm(wanted, SKIN_PX) };
+        const key = JSON.stringify(wanted), held = files.get(key) ?? { key, used: 0, asked: loadForm(wanted, SKIN_PX, { coarse: true }) };
         files.set(key, held);
         held.used += 1;
         try { return { held, form: await held.asked }; } catch (error) { console.warn(error); release(held); return null; }
@@ -82,8 +85,9 @@ export function createBodies(scene) {
                     thrown.uniforms.deck.value = deck;
                     thrown.uniforms.there.value = shown.value;
                     away.value = view.copy(camera.position).sub(spot).length();
+                    const high = camera.projectionMatrix.elements[5] * screen.height / 2 * size / away.value;
                     root.updateMatrixWorld(true);
-                    form.light({ width: screen.width * screen.ratio, height: screen.height * screen.ratio, line: LINE * screen.ratio, view: view.normalize(), sun: LIGHT });
+                    form.light({ width: screen.width * screen.ratio, height: screen.height * screen.ratio, line: LINE * Math.min(1, high / LINED) * screen.ratio, view: view.normalize(), sun: LIGHT });
                 },
                 drop() { scene.remove(root); form.dispose(); thrown.dispose(); release(got.held); },
             };

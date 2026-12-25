@@ -44,13 +44,13 @@ export default defineConfig(({ command }) => ({
                 // A new worker takes over at once, so no open page can hold an update back.
                 skipWaiting: true,
                 clientsClaim: true,
-                globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}', 'art/dragons/rig/*.json', 'art/kit/kit.json', 'art/deep/*.json', 'map/town.bin'],
+                globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}', 'art/dragons/rig/*.json', 'art/dragons/form/*-coarse.{json,bin}', 'art/kit/kit.json', 'art/deep/*.json', 'map/town.bin'],
                 // the map of the area is one large file (scripts/area/); everything else stays far below
                 maximumFileSizeToCacheInBytes: 10_000_000,
                 globIgnores: [
                     'art/dragons/{quarter,heads}/**', // heads turned to the child, no kind uses them (src/data/dragonTurnedFaces.js)
                     'art/puppets/**', // a dragon on trial (src/dragons/puppet/), not in the game yet
-                    'art/dragons/form/**' // the next one (src/dragons/form/), only on the page ?form
+                    'art/dragons/form/!(*-coarse).*' // the bodies on the page ?form; the coarse ones walk on the map
                 ],
                 // No navigation fallback: the release service worker (/Drago-Go/) would
                 // otherwise answer /Drago-Go/dev/ with the release page.

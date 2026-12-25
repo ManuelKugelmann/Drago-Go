@@ -13,5 +13,5 @@ export const MATCHED_FORMS = [
     { file: 'frostling', name: 'Frostling' },
 ];
 
-// The painted kinds that stand in the scenes as a form of their own: species -> name of its files. A kind comes in as soon as its form is as good as its painting.
-export const KIND_FORMS = {};
+// The painted kinds that walk on the map as a form of their own: species -> name of its files, there with "-coarse". A kind comes in as soon as its form is as good as its painting.
+export const KIND_FORMS = { frostling: 'frostling' };

@@ -98,8 +98,8 @@ function flying({ at, tip }, time, look) {
 }
 
 const BLINK_EVERY = 3.7, BLINK = 0.22; // seconds
-/** How far the lids are down, 0..1. */
+/** How far the lids are down, 0..1: fast past the middle, where an eye looks bored. */
 export function lidsAt(seconds) {
     const since = seconds % BLINK_EVERY;
-    return since < BLINK ? Math.sin((since / BLINK) * Math.PI) : 0;
+    return since < BLINK ? 1 - (1 - Math.sin((since / BLINK) * Math.PI)) ** 3 : 0;
 }

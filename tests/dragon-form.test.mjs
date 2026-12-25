@@ -3,13 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
-import { DRAGON_FORMS, MATCHED_FORMS } from '../src/data/dragonForms.js';
+import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS } from '../src/data/dragonForms.js';
 import { bonesOf, surfaceOf } from '../src/dragons/form/rig.js';
 import { legTurns, lidsAt, poseOf, strideOf } from '../src/dragons/form/poses.js';
 import { formFor } from '../src/dragons/form/which.js';
 import { paceLine, paceOf } from '../src/dev/pace-note.js';
 
-const FORMS = [...DRAGON_FORMS, ...MATCHED_FORMS].map((form) => form.file), file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url);
+const FORMS = [...[...DRAGON_FORMS, ...MATCHED_FORMS].map((form) => form.file), ...Object.values(KIND_FORMS).map((name) => `${name}-coarse`)], file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url);
 const rigOf = (name) => JSON.parse(readFileSync(file(`${name}.json`)));
 const restOf = (rig) => ({ at: Object.fromEntries(bonesOf(rig.bones).map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at });
 
@@ -36,6 +36,14 @@ test('3D form: the surface is whole, both halves, and every point is held by its
         for (let i = 0; i < rig.points * 2; i++) assert.ok(Math.abs(surface.weights.subarray(i * 4, i * 4 + 4).reduce((sum, one) => sum + one, 0) - 1) < 0.01);
         assert.equal(surface.positions[rig.points * 3 + 2], -surface.positions[2]);
         assert.equal(surface.positions[rig.points * 3 + 1], surface.positions[1]);
+    }
+});
+
+test('3D form: what walks on the map is light', () => {
+    for (const name of Object.values(KIND_FORMS)) {
+        const { points, triangles, skin } = rigOf(`${name}-coarse`);
+        assert.ok(points <= 1300 && triangles <= 1500, `${name}: ${points} points, ${triangles} triangles of one half`);
+        assert.equal(skin.deep, 0, 'its scales are painted on: no picture of its own for them');
     }
 });
 
