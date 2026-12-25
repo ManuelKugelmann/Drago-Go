@@ -11,6 +11,7 @@ import { getPlayers, sayTo } from './storage/players.js';
 import { currentName } from './storage/players-value.js';
 import { daytime } from './map/life.js';
 import { startQuests } from './quests/watch.js';
+import { listen } from './kit/heard.js';
 import { startKit } from './kit/kit.js';
 import { setSound, soundOn, startSound } from './sound.js';
 import './start/start.css';
@@ -25,6 +26,7 @@ markCovered();
 // Daily goals count from the first moment, not only while their board is open.
 startQuests();
 startKit();
+listen();
 
 const app = document.getElementById('app');
 // ?test: no GPS; start in a park and walk by tapping the map (for developing at a desk).

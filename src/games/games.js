@@ -5,6 +5,7 @@
 // sky: the picture has sky over its ground; a wide window, which shows only a band of it, shows the lower one (shell.css).
 // parts: the name with | where it may break on a narrow phone.
 // A new game is one line in GAMES plus its folder src/games/<id>/ – see docs/minigames.md.
+import { answered, heard } from '../kit/heard.js';
 import { asked } from '../storage/learned.js';
 
 export const GAMES = [
@@ -55,11 +56,13 @@ export function gamesFor(friend, grade) {
 export async function playGame(id, { friend, grade }) {
     const game = GAMES.find((each) => each.id === id);
     if (!game) return { won: false };
+    heard();
     let parts;
     try {
         parts = await Promise.all([import('./shell.js'), game.load(), import('../storage/storage.js')]);
     } catch {
         // after an update the old page asks for files that are gone, and offline they cannot be fetched anew
+        answered();
         return { won: false, missing: true };
     }
     const [{ openShell }, screen, store] = parts;

@@ -3,6 +3,7 @@
 
 import { artPath } from '../art.js';
 import { lights } from '../kit/lights.js';
+import { answered, heard } from '../kit/heard.js';
 
 const CAVE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" width="72" height="64" aria-hidden="true">
 <ellipse cx="36" cy="58" rx="30" ry="5" fill="rgb(40 50 30 / 0.3)"/>
@@ -82,11 +83,11 @@ export function createCamp(bar, open) {
             // a second tap while the screen is still opening would open it twice
             if (opening) return;
             opening = true;
-            element.classList.add('opens');
+            heard();
             try {
                 await open[place.kind]();
             } finally {
-                element.classList.remove('opens');
+                answered();
                 opening = false;
             }
         });

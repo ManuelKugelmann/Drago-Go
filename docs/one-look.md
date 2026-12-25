@@ -21,7 +21,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 - One kind of bubble: a tip is said in the same bubble as everything else.
 - A thing that belongs to the place may carry words instead (the slate in the kitchen, the heart in "Verliebte Zahlen").
 - A screen comes into sight with its first real picture (`appear()` in `src/kit/appear.js`), never as an empty colour, as a place that is another one a moment later, or as a drawing that turns into a painting.
-  Until then the one before it stays, and what was tapped shows that it heard. A camera that comes in never sees beyond a painting.
+  Until then the one before it stays, and what was tapped glows until then (`src/kit/heard.js`; `appear()` and `playGame()` see to it). A camera that comes in never sees beyond a painting.
 - Things stand in the ground, not on it: every painted thing has its own numbers for it in `src/data/extents.js` (`src/scene3d/rooted.js`). A heap or a cloud grows out of the
   ground, in its colour and without a shadow; a rock lies deep in it; only what was built stands on it.
 - No map or board shows that its rules count squares. Ground is bent when it is drawn (`src/space/bend.js`) and its banks run as lines (`src/adventure/deep/banks.js`); it stays straight
@@ -84,4 +84,4 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | plants and stones that exist in several copies (encounter, sprites, book, garden) | one tone; they stay two files, because they are needed in two sizes | artist | done |
 | grounds of the adventure (snow, cave) | drifts and strokes in the snow, stone instead of violet in the caves; the sky grounds were used nowhere and are gone | artist | done |
 | how screens open: map, home, caverns, garden, goals, meeting, adventure map | empty colours, loose signs, drawn stand-ins and torn picture edges for up to three seconds on a slow phone; now each comes with its first picture | map session | done |
-| how games and adventure places open | Drachenflug black, adventure places an empty colour, Brückenbauer and Funkenfluss another place first | coder | open |
+| how games and adventure places open | Drachenflug black, adventure places an empty colour, Brückenbauer and Funkenfluss another place first | coder | done |
