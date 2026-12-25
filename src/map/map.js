@@ -839,7 +839,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             if (!view) startTest();
             if (told) return;
             told = true;
-            toast(asked && reason === 'denied' ? BLOCKED_TEXT : NO_LOCATION_TEXT[reason] ?? NO_LOCATION_TEXT.unavailable, 9000);
+            cover.gone.then(() => toast(asked && reason === 'denied' ? BLOCKED_TEXT : NO_LOCATION_TEXT[reason] ?? NO_LOCATION_TEXT.unavailable, 9000));
         });
         stopWatching = () => {
             clearTimeout(patience);
