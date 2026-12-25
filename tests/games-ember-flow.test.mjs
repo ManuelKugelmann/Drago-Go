@@ -719,7 +719,7 @@ test('the gates stand in one row across the river, under the beam with the task:
     assert.ok(ROW.y > LINE_LOW && ROW.left < 0.05 && ROW.right > 0.95);
 });
 test('the button of the dragon\'s power lies in the corner beside the sun: large enough, on the screen, clear of the gates, the sun and the lamps', () => {
-    // the valley is never wider than 480 px; on a wide window its sides fade out (44 px)
+    // the lanes are 480 px wide at most on a phone or a tablet
     for (const [width, height, top] of [[246, 437, 150], [277, 492, 160], [320, 568, 180], [360, 640, 190], [412, 915, 190], [480, 320, 82], [480, 300, 82], [480, 900, 190]]) {
         const layout = layoutOf(width, height, top), { power } = layout, boxes = sluiceBoxes(layout, MOST), label = `${width}x${height}`;
         assert.ok(power.width >= 48 && power.height >= 48, label);

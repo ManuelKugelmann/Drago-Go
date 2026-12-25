@@ -1,8 +1,10 @@
 // Where the valley of "Funkenfluss" lies on the screen. Pure. The picture fills the whole screen. The gates stand in one
-// row across the river, far enough up to be seen over the sun and still in reach of a thumb; over them lies the beam
+// row across the river, from bank to bank of the painted bed, far enough up to be seen over the sun and still in reach
+// of a thumb; over them lies the beam
 // with the task. The button of the dragon's power lies in the corner beside the sun, across from the dragon.
 import { LINE_LOW } from './flow.js';
 import { ROW } from './sim.js';
+import { BANKS, fitHill } from './hill.js';
 
 export const GATE_HIGH = 58, BEAM_HIGH = 50; // px: a gate, and the beam with the task over the row
 const SUN_UP = 74; // the magic sun hovers this far over the bottom edge
@@ -18,17 +20,20 @@ const SOURCE_FREE = 34; // px under the source that stay free of the beam: on a 
 /**
  * width: of the three lanes. top: where the free part of the screen begins (under the dragon's bubble). across: how wide the window is, with the
  * lanes in its middle. -> places in px from the left edge of the lanes, which is `left` px into the window; `row`: the band the gates stand in,
- * `beam`: the board with the task over it, `power`: the button; `boxes`: the gates that stand just now (ember.js keeps them)
+ * `beam`: the board with the task over it, `power`: the button; `hill`: where the painted hill lies in the window (hill.js);
+ * `boxes`: the gates that stand just now (ember.js keeps them)
  */
 export function layoutOf(width, height, top, across = width) {
     const sunY = height - SUN_UP, lowY = sunY - SUN_ROOM;
     const layout = { width, height, across, left: (across - width) / 2, sunX: width / 2, sunY, lowY, topY: Math.min(top + SOURCE_DOWN, lowY - 60) };
     const wanted = Math.round(screenY(layout, ROW.y) - GATE_HIGH / 2);
     const rowTop = Math.max(top + UNDER_TOP + BEAM_HIGH, Math.min(wanted, lowY - GATE_HIGH - OVER_SUN)); // under the bubble first
-    const row = { left: EDGE, top: rowTop, width: width - 2 * EDGE, height: GATE_HIGH };
-    const beam = { left: EDGE, top: rowTop - BEAM_HIGH, width: row.width, height: BEAM_HIGH };
+    const hill = fitHill(across, height, rowTop + GATE_HIGH / 2); // the painted hill, with its river bed under the gates
+    const rowWide = Math.min(width - 2 * EDGE, hill.bed * BANKS);
+    const row = { left: (width - rowWide) / 2, top: rowTop, width: rowWide, height: GATE_HIGH };
+    const beam = { left: row.left, top: rowTop - BEAM_HIGH, width: row.width, height: BEAM_HIGH };
     const power = { left: width - POWER_IN - POWER_SIZE, top: height - POWER_UP - POWER_SIZE, width: POWER_SIZE, height: POWER_SIZE };
-    return { ...layout, topY: Math.min(layout.topY, beam.top - SOURCE_FREE), row, beam, power, boxes: [] };
+    return { ...layout, topY: Math.min(layout.topY, beam.top - SOURCE_FREE), row, beam, power, hill, boxes: [] };
 }
 
 /** The gates of a row of `many`, as boxes in px: [{ left, top, width, height }], with a post's room between two. */
