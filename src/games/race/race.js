@@ -1,6 +1,7 @@
 // "Drachenflug" screen: the child's own dragon glides over a winding way and through the gate with the right answer.
 // Rules in rules.js, the flight in sim.js, the picture in scene.js.
 import './race.css';
+import { lights } from '../../kit/lights.js';
 import { createGates, isWon, levelFor } from './rules.js';
 import { createRun, advance, board, place } from './sim.js';
 import { allPainted, createScene, resizeScene, drawScene, react, easeQuality, EASED, LEAST, QUESTION, questionTall } from './scene.js';
@@ -32,12 +33,15 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     root.innerHTML = `
         <canvas class="race-view" tabindex="0" aria-label="Flug"></canvas>
         <div class="race-top">
-            <div class="race-bar"><ol class="race-gates" aria-hidden="true">${gates.map(() => '<li></li>').join('')}</ol><span class="race-place"></span></div>
+            <div class="race-bar"><span class="race-place"></span></div>
         </div>
         <p class="race-question" role="status"></p>`;
     stage.append(root);
     const $ = (selector) => root.querySelector(selector);
-    const canvas = $('canvas'), ctx = canvas.getContext('2d', { alpha: false }), question = $('.race-question'), dots = [...$('.race-gates').children];
+    const canvas = $('canvas'), ctx = canvas.getContext('2d', { alpha: false }), question = $('.race-question');
+    const way = lights(gates.length); // a lamp for every gate
+    way.node.classList.add('race-gates');
+    $('.race-bar').prepend(way.node);
     say('Gleich geht es los!');
 
     let hovering = 0; // until when, ms
@@ -77,7 +81,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             question.textContent = !now ? 'Ab ins Ziel!' : !now.result ? now.gate.question : now.result.right ? `Ja! ${now.gate.answer}` : `Richtig ist: ${now.gate.answer}`;
             for (const size of LETTERS) { question.style.fontSize = `${size}px`; if (question.scrollHeight <= question.clientHeight && question.scrollWidth <= question.clientWidth) break; }
             measure();
-            dots.forEach((dot, i) => dot.classList.toggle('next', i === now?.index && !now.result));
+            way.now(now && !now.result ? now.index : -1);
         }
         if (place(run) !== standing) { standing = place(run); $('.race-place').textContent = `Platz ${standing}`; }
     }
@@ -88,12 +92,12 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         if (note.kind === 'row') { emit('race:row'); say('Alle Funken! Schwupp!'); }
         if (note.kind === 'right') {
             teach.done();
-            dots[run.passed - 1].className = 'right';
+            way.set(run.passed - 1, 'lit');
             emit('race:right');
             say(run.good === 1 ? `${note.overtook ? 'Überholt' : 'Juhu, genau'}! Mit ${needed} Toren seid ihr Erster.` : note.overtook ? (note.place === 1 ? 'Wir sind Erster! Weiter so!' : `Überholt! Jetzt sind wir ${PLACES[note.place]}.`) : CHEERS[run.good % CHEERS.length]);
         }
         if (note.kind === 'wrong') {
-            dots[run.passed - 1].className = 'wrong';
+            way.set(run.passed - 1, 'low');
             emit('race:wrong');
             say(CLOUDS[run.bad % CLOUDS.length]);
         }

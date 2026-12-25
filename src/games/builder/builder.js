@@ -1,6 +1,7 @@
 // "Brückenbauer" screen: lay planks that add up to the gap, brace their joints, and let the dragon roll across.
 // Rules in rules.js, site.js and planks.js, physics in truss.js and crossing.js, the picture in scene.js.
 import './builder.css';
+import { lights } from '../../kit/lights.js';
 import { BUILDER_TEXT as TEXT } from '../../data/builder.js';
 import { dragonStripSteps } from '../../dragons/canvas.js';
 import { emit } from '../../events.js';
@@ -51,10 +52,13 @@ function newRound({ friend, grade, random }, built) {
 function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH }, round) {
     root.innerHTML = `
         <canvas class="builder-view" aria-label="Baustelle"></canvas>
-        <div class="builder-top"><p class="builder-sum"></p><span class="builder-dots" aria-hidden="true">${'<span></span>'.repeat(round.sites.length)}</span></div>
-        <button type="button" class="builder-go">Los!</button>`;
+        <div class="builder-top"><p class="builder-sum"></p></div>
+        <button type="button" class="builder-go act">Los!</button>`;
     const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
-    const sum = root.querySelector('.builder-sum'), head = root.querySelector('.builder-top'), go = root.querySelector('.builder-go'), dots = [...root.querySelectorAll('.builder-dots span')];
+    const sum = root.querySelector('.builder-sum'), head = root.querySelector('.builder-top'), go = root.querySelector('.builder-go');
+    const way = lights(round.sites.length); // a lamp for every bridge of the round
+    way.node.classList.add('builder-dots');
+    head.append(way.node);
     const bubble = root.closest('.game')?.querySelector('.game-say');
     let scene = null, view = null, moving = null;
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
@@ -64,7 +68,8 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         const { site, count } = round.sites[round.at];
         Object.assign(model, { site, count, gap: gapText(site), run: null, picked: null, tint: null, mark: null, hint: null });
         model.tags = Object.fromEntries(site.planks.map((plank) => [`p${plank.id}`, numberText(plank.value)]));
-        dots.forEach((dot, index) => dot.classList.toggle('builder-built', index < round.at));
+        way.all(round.sites.map((_, index) => (index < round.at ? 'lit' : '')));
+        way.now(round.at);
         fit();
         changed();
         if (!help()) say(laidPlanks(site).length ? TEXT.again : round.at === 0 ? TEXT.bridges(round.sites.length, site.level.say) : site.level.say);

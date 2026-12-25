@@ -1,5 +1,6 @@
 // Draws what a bridge is made of: planks, struts that turn from wood to red under load, and the joints. In CSS px.
 import { lineTone } from '../line-tone.js';
+import { boardOver, picture } from './art.js';
 import { GOLD, INK, STRAIN, TIMBER } from './themes.js';
 
 const TAU = Math.PI * 2;
@@ -87,21 +88,24 @@ export function drawPlank(ctx, ax, ay, bx, by, thick, sag, load, boards) {
     ctx.fill();
 }
 
-/** A cream tag with a number. */
+/** A small plank with a number on it: the painted board of the kit, or plain wood without it. */
 export function drawTag(ctx, text, x, y, size = 15) {
     ctx.font = `800 ${size}px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const half = ctx.measureText(text).width / 2 + 7;
-    ctx.fillStyle = TIMBER.tag;
-    ctx.strokeStyle = TIMBER.line;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.roundRect(x - half, y - size * 0.72, half * 2, size * 1.44, 7);
-    ctx.fill();
-    ctx.stroke();
+    const half = ctx.measureText(text).width / 2 + 9, high = size * 1.56, painted = picture('kit/board');
+    if (painted) boardOver(ctx, painted, 60, Math.min(9, high / 2 - 1), [x - half, y - high / 2, half * 2, high]);
+    else {
+        ctx.fillStyle = TIMBER.light;
+        ctx.strokeStyle = TIMBER.line;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(x - half, y - high / 2, half * 2, high, 5);
+        ctx.fill();
+        ctx.stroke();
+    }
     ctx.fillStyle = INK;
-    ctx.fillText(text, x, y + 0.5);
+    ctx.fillText(text, x, y - 0.5);
 }
 
 function disc(ctx, x, y, radius, fill, line = 1.6) {

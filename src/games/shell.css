@@ -20,10 +20,15 @@
     /* the painted picture of the game, of an evening; without one, the plain ground.
        Words that stand on it are light: 5.6 to 1 and more on each of the pictures */
     background:
-        var(--art, none) center / cover no-repeat,
+        var(--art, none) var(--art-at, center) / cover no-repeat,
         var(--ground, #0d2833);
     color: var(--text, #f3f7f4);
     text-align: center;
+}
+
+/* a window wider than high shows only a band of the picture: of one with sky the lower band, so its ground, wall or path is in sight */
+@container game (min-aspect-ratio: 1 / 1) {
+    .game-sky { --art-at: 50% 80%; }
 }
 
 /* The head: the dragon, its words in a bubble, the way out. Head and bubble have one fixed height (--head-high), whatever

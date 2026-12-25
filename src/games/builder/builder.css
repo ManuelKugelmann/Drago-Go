@@ -48,18 +48,7 @@
 
 .builder-sum.builder-done { border-image-source: url(/art/kit/key-pick.webp); background: linear-gradient(#ffe08a, #f3b53c) padding-box; }
 
-/* one small arch for every bridge of the round */
-.builder-dots { display: flex; gap: 5px; padding: 3px 8px 3px; border-radius: 9px; background: rgb(18 58 74 / 0.55); }
-
-.builder-dots span {
-    width: 16px;
-    height: 10px;
-    border: 3px solid rgb(255 247 226 / 0.8);
-    border-bottom: 0;
-    border-radius: 12px 12px 0 0;
-}
-
-.builder-dots .builder-built { border-color: #ffcf4a; background: #ffcf4a; }
+.lights.builder-dots { --lamp: 16px; }
 
 .builder-go {
     align-self: flex-end;
