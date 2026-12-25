@@ -9,14 +9,17 @@ import { drawer } from './painted/rig/tool.js';
 import { dressingOf, isPainted, littleRoom, partsOf } from './painted/sheets.js';
 
 const TRIAL = 64, REACH = 1.6, SPARE = 1.5; // px a grown dragon is tall in the small pictures that tell how much room this one takes; how far they reach round the point under its belly, in heights; px more, for soft edges
-const ACROSS = 5; // moments side by side
+const FACES = { plain: { mood: 'happy' }, glad: { mood: 'happy', mouth: 0.75, brow: 1, nod: -1 }, oops: { mood: 'shy', mouth: 0.45, brow: 1.8, nod: 1.7 } }; // mouth: how far open; brow: raised so much more; nod: head up (below 0) or ducked
+const STRETCHED = [0.09, 0.07], PRESSED = [0.08, 0.17], LEANS = [0.13, 0.12]; // at full speed it is so much longer and lower; braced; leaning: radians, and how far its upper side goes ahead
+const ACROSS = 6; // moments side by side
 const SHARPEST = 2, IN_LITTLE = 1.5; // px per unit at most
 const TIPPED = 0.35; // radians: a standing picture leans forward so far, where there are no parts to lay down
 
 /**
  * tall: how tall a grown dragon would stand, in units of the ctx it is drawn on; a young one is smaller. ratio: px per unit, no more than are worth their room.
  * -> { next(): paints one more moment and tells whether there are more, for once per frame; ready: all are there;
- * draw(ctx, { slide: 1 on the belly .. 0 in the air, wing: 1 up .. -1 down; on the belly 1 a little open, 0 folded }): it looks right, its belly touches the ground at 0, 0. Until they are ready it is a standing picture that leans forward }
+ * draw(ctx, { slide: 1 on the belly .. 0 in the air, wing: 1 up .. -1 down; on the belly 1 a little open, 0 folded; face: 'plain', 'glad' or 'oops';
+ * speed: 0..1, it stretches; press: 0..1, crouched or braced; lean: -1 up .. 1 down, it lies into the way }): it looks right, its belly touches the ground at 0, 0. Until they are ready it is a standing picture that leans forward }
  */
 export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.growth } = {}) {
     const ratio = Math.min(wanted, littleRoom() ? IN_LITTLE : SHARPEST), dragon = asPainted(friend), px = tall * ratio;
@@ -25,7 +28,10 @@ export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.
     if (!over) Promise.all([partsOf(dragon), dressingOf(dragon, growth)]).then(([parts, dressing]) => { found = { parts, dressing }; over = !parts || !drawer(); }, () => { over = true; });
     const placeOf = (moment) => [(moment % ACROSS) * wide, Math.floor(moment / ACROSS) * high];
 
-    const paint = (ctx, moment, x, y) => figure(ctx, { ...stillFrame({ mood: 'happy' }), fly: 1, ...MOMENTS[moment] }, x, y, { shadowed: false });
+    const paint = (ctx, moment, x, y) => {
+        const { face, ...pose } = MOMENTS[moment], { mood, mouth = 0, brow = 0, nod = 0 } = FACES[face], frame = stillFrame({ mood });
+        return figure(ctx, { ...frame, mood: { ...frame.mood, brow: frame.mood.brow + brow }, mouth, gaze: { ...frame.gaze, head: [0, nod] }, fly: 1, ...pose }, x, y, { shadowed: false });
+    };
 
     // All moments small and on top of each other, then one look at them: every kind, look and age takes another room, and what no dragon fills costs memory.
     const side = Math.ceil(2 * REACH * TRIAL), middle = side / 2;
@@ -62,10 +68,14 @@ export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.
             if (over) figure = found = null;
             return !over;
         },
-        draw(ctx, pose) {
+        draw(ctx, { speed = 0, press = 0, lean = 0, ...pose }) {
             if (slider.ready) {
+                ctx.save();
+                ctx.transform((1 + STRETCHED[0] * speed) * (1 + PRESSED[0] * press), 0, -LEANS[1] * lean, (1 - STRETCHED[1] * speed) * (1 - PRESSED[1] * press), 0, 0);
+                ctx.rotate(LEANS[0] * lean);
                 const [x, y] = placeOf(momentFor(pose));
                 ctx.drawImage(strip, x, y, wide, high, -left / ratio, -up / ratio, wide / ratio, high / ratio);
+                ctx.restore();
                 return;
             }
             ctx.save();
