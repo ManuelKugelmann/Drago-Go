@@ -203,7 +203,7 @@
     /* columns and head as while digging: dragon and sign stay where they are. Three rows: the rack's is as high as the rack at
        least, so one too high for the window shows, and shelf.js lays fewer boards */
     .game-strips:has(.dig) { --head-high: 84px; grid-template-columns: minmax(0, 420px) minmax(0, 300px); grid-template-rows: var(--head-high) minmax(max-content, 1fr) max-content; justify-content: center; }
-    .game-strips:has(.dig) > .game-head { grid-area: 1 / 2; padding-right: var(--way-out); }
+    .game-strips:not(.game-over, .game-asked):has(.dig) > .game-head { grid-area: 1 / 2; padding-right: var(--way-out); }
     .game-strips .dig-rack h4 { margin-top: 0; } /* so the boards of all three places fit a small phone */
     .game-strips .dig-shelf { display: contents; }
     .game-strips .dig-shelf .dig-tag { grid-area: 1 / 1; height: var(--head-high); margin: 0; align-content: center; }
