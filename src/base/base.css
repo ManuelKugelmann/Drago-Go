@@ -133,6 +133,12 @@
 .base-front > .base-thing { position: relative; pointer-events: auto; }
 .base-front > .base-thing::before { content: ''; position: absolute; left: 50%; bottom: -4px; width: 104%; height: 20px; translate: -50% 0; background: radial-gradient(closest-side, rgb(18 13 18 / 0.62), rgb(18 13 18 / 0.34) 55%, transparent); pointer-events: none; }
 .base-front > .base-thing > svg { position: relative; }
+.base-front:has(> .base-rock) { --lift: 24px; --deep: calc(var(--lift) + env(safe-area-inset-bottom)); height: calc(var(--front) + var(--deep)); padding-bottom: var(--deep); translate: var(--aside, 0) 0; }
+/* two ledges of rock come in from the sides, the things stand on them; they go on beyond the window, for they move a little */
+.base-rock { position: absolute; bottom: calc(env(safe-area-inset-bottom) - 18px); height: 74px; background: var(--art) 0 0 / 100% 100% no-repeat var(--hour); background-blend-mode: multiply; mask: var(--art) 0 0 / 100% 100% no-repeat; pointer-events: none; }
+.base-rock-left { left: -14px; aspect-ratio: 374 / 190; }
+.base-rock-right { right: -14px; aspect-ratio: 547 / 190; }
+@media (max-height: 479px) { .base-front:has(> .base-rock) { --lift: 15px; } .base-rock { height: 58px; bottom: calc(env(safe-area-inset-bottom) - 20px); } }
 .base-front > .base-basket { margin-right: auto; } /* what lies in the middle of the cavern stays free */
 .base-goals { position: relative; }
 .base-goals .flame { position: absolute; right: -13px; bottom: -3px; }
@@ -198,7 +204,8 @@
 .base-stand { position: relative; }
 
 /* evening and night: the lanterns shine, what is tapped stays easy to see, sleepers breathe out little z's */
-.base-night .base-front > .base-thing { filter: brightness(0.82) saturate(0.9); }
+.base-dusk .base-front > .base-thing > :is(svg, .flame-out) { filter: brightness(0.9); }
+.base-night .base-front > .base-thing > :is(svg, .flame-out) { filter: brightness(0.62) saturate(0.8); } /* what burns or shines does not grow dark */
 .base-starglow { transform-box: fill-box; transform-origin: center; transition: opacity 1s; }
 .base-dusk .base-starglow { opacity: 0.6; }
 .base-night .base-starglow { opacity: 0.85; scale: 1.25; }

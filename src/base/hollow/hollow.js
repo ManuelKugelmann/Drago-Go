@@ -34,7 +34,7 @@ const SWAY = 3, SWAY_SECONDS = 16;
 /**
  * host: the screen. optionsOf(resident) -> how a dragon looks. onOpen(room): an opening was tapped, onDragon(friend id): a dragon on its way, or the bubble with what one needs. onMoved(): the child has moved the picture.
  * -> { node, measure(width, height) -> hollowOn() of it, show({ rooms, facts }), hour(time), fly(camera): the camera is there now (kit/pan.js); null: at rest again,
- *      camera(): where it is now by the child's hand, doorAt(x, y, reach): the cavern at a point of the window,
+ *      camera(): where it is now by the child's hand, aside(): how far that is from the middle, -1..1, doorAt(x, y, reach): the cavern at a point of the window,
  *      rest(on): nothing moves while something else covers it, standOf(friend id), buttonOf(room id), leave() }
  *    facts: { friendOf(id) -> { friend, resident, needs, asleep, resting, gone, look }, left(room id) -> how much work is left there 0..1, ready(room id) -> it can be done now,
  *             lights: { room id: colour }, nameOf(room) -> what its sign says, labelOf(room) -> for screen readers }
@@ -196,6 +196,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         node,
         /** The hollow world is painted: resolves with its first picture. */
         seen: () => opening.then(drawn),
+        aside: () => (now ? asideOf(now, look) : 0),
         measure(width, height) {
             const before = now && look ? [(look.x - now.middle[0]) / now.unit, (look.y - now.middle[1]) / now.unit] : null;
             now = hollowOn(width, height);

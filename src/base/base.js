@@ -8,6 +8,7 @@ import { CATEGORIES } from '../data/dragons.js';
 import { callText, inOrder, wantOf } from '../care/calls.js';
 import { IN_HOLLOW } from '../data/calls.js';
 import { nowAndThen } from '../kit/now-and-then.js';
+import { setArt } from '../art.js';
 import { topScreen } from '../back.js';
 import { count, fly } from '../motion.js';
 import { STORY } from '../data/story.js';
@@ -58,6 +59,7 @@ const CHEER_SECONDS = 2.4, BOARD_SECONDS = 5;
 /** How a care mood looks on the dragon. */
 const RIG_MOOD = { happy: 'happy', hungry: 'grumpy', curious: 'curious', sick: 'sleepy' };
 const STORY_GAME = GAMES.find(({ id }) => id === 'story'); // what a tired dragon asks for
+const FRONT_ASIDE = 9; // px that the rock in front goes aside while the child looks from the middle of the cavern to its edge (base.css: it goes on so far beyond the window)
 const DROP_REACH = 26; // px around an opening where a dropped berry still means it
 /** The day where the child is, as a number: the wishes change with it. */
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
@@ -173,7 +175,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             return { friend: resident.friend, resident, needs: rests ? [] : [hungry && 'food', late === 'tired' ? 'energy' : slate && 'learning'].filter(Boolean), resting, asleep: rests, gone: id === gone, look: `${rests ? 'asleep' : isTired(resident) ? late : resident.mood}/${resident.level}/${resident.friend.fed}` };
         };
 
-        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room), onDragon: (id) => { tell(''); learnt('tap'); if (id === gone) tell(goneLine()); else call(id); }, onMoved: () => learnt('move') });
+        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room), onDragon: (id) => { tell(''); learnt('tap'); if (id === gone) tell(goneLine()); else call(id); }, onMoved: () => { learnt('move'); leanFront(); } });
         screen.prepend(hollow.node);
 
         const workOf = (room) => DISCOVERIES.find((one) => one.room === room.id);
@@ -261,7 +263,10 @@ export async function openBase({ berry = false, to = null } = {}) {
             const { front: high, doors: next } = hollow.measure(width, height);
             doors = next;
             screen.style.setProperty('--front', `${high}px`);
+            leanFront();
         }
+        /** The rock in front is the nearest layer: it goes farther aside than the cavern behind it. */
+        function leanFront() { front.style.setProperty('--aside', `${(-FRONT_ASIDE * hollow.aside()).toFixed(1)}px`); }
 
         const showGoals = () => { const goals = front.querySelector('.base-goals'); if (goals) lightGoals(goals).catch((error) => console.warn(error)); };
         /** What stands in front: the basket, the goals of the day and the book. */
@@ -277,7 +282,8 @@ export async function openBase({ berry = false, to = null } = {}) {
             });
             book.addEventListener('click', () => once(() => away(() => openBook())));
             goals.addEventListener('click', () => once(async () => { if (await away(() => openQuests()) === 'map') wantsOut = true; }));
-            front.replaceChildren(basket, goals, book);
+            const rocks = ['left', 'right'].map((side) => { const rock = element('i', `base-rock base-rock-${side}`); setArt(rock, `base/front-${side}`); return rock; });
+            front.replaceChildren(...rocks, basket, goals, book);
             showGoals();
         }
 

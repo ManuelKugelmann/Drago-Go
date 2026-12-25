@@ -109,6 +109,7 @@ export function createFlame(wide, { bowl = true } = {}) {
             state = next;
             number.textContent = state.days || '';
             node.classList.toggle('flame-frozen', state.ice > 0);
+            node.classList.toggle('flame-out', !state.size || state.ice > 0);
             paint(performance.now());
             if (on && burns()) loop.start(); else loop.stop();
         },
