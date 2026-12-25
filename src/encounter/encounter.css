@@ -125,9 +125,12 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 .encounter.encounter-low .world-wishes .world-wish {
     display: grid;
     grid-template-rows: var(--wished-words) var(--wished-picture);
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
+    padding: 0 3px; /* a word keeps this from the rim (WORD_EDGE in bubbles.js), so two words side by side never touch */
     min-width: 48px;
     min-height: 0;
+    font-size: var(--wished-letters);
     background-position: 50% calc(100% - 1px);
 }
 .encounter.encounter-low .world-wishes .world-wish:nth-child(2) { margin-top: 0; }
