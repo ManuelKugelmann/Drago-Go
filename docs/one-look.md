@@ -64,6 +64,6 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | hungry creatures and stone guardian of the adventure | another hand than the rest; needs a painting run | owner's yes | waits |
 | plants on the map | calmer greens | artist | done |
 | map: pin of the own place, dragons near the eye | the pin in the wood and clay tones of the signs; near the eye both are smaller, so a dragon stands beside a tree and not over a house, and stays sharp | map session | done |
-| houses on the map | tone beside the title picture | map session | open |
+| houses on the map | roofs and bricks in the tan of the title picture's village, slate grey instead of blue | map session | done |
 | plants and stones that exist in several copies (encounter, sprites, book, garden) | one tone; they stay two files, because they are needed in two sizes | artist | done |
 | grounds of the adventure (snow, cave) | drifts and strokes in the snow, stone instead of violet in the caves; the sky grounds were used nowhere and are gone | artist | done |
