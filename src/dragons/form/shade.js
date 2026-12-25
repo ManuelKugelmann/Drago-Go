@@ -30,6 +30,8 @@ const EYE = `
 uniform vec3 eyeSpot, eyeFace, eyeView;
 uniform vec2 gaze;
 uniform float shut, eyeSize;
+uniform vec3 irisTone;
+uniform vec4 eyeLook; // slant: how much higher the outer corner is; fierce: how far the brow comes down at the nose; how far the lid hangs; long lashes: 0 or 1
 float soft(float d) { float w = fwidth(d) * .75 + 1e-5; return 1. - smoothstep(-w, w, d); }
 // Drawn in a plane of its own that leans a little towards who looks at it: so it stays wide from the front and from the side.
 vec4 eyeAt(vec3 skin) {
@@ -39,21 +41,22 @@ vec4 eyeAt(vec3 skin) {
     vec3 to = normalize(vec3(eyeView.xy, eyeView.z * side)), n = normalize(mix(eyeFace, to, .62 * smoothstep(-.1, .5, dot(eyeFace, to))));
     vec3 across = normalize(cross(vec3(0., 1., 0.), n)), up = cross(n, across);
     vec2 p = vec2(-dot(d, across), dot(d, up)) / eyeSize; // p.x grows towards the ear
-    float round_ = clamp(1. - p.x * p.x * .92, 0., 1.), top = 1.06 * pow(round_, .55) - .03 * p.x, low = -.98 * pow(round_, .62) + .05 * p.x, lid = mix(top, low + .10 * round_, shut);
+    p.y -= eyeLook.x * p.x;
+    float round_ = clamp(1. - p.x * p.x * .92, 0., 1.), top = 1.06 * pow(round_, .55) - .03 * p.x - eyeLook.y * .62 * smoothstep(.7, -1., p.x) * step(.001, round_), low = -.98 * pow(round_, .62) + .05 * p.x, lid = mix(top, low + .10 * round_, max(shut, eyeLook.z));
     float open = soft(max(max(p.y - lid, low - p.y), abs(p.x) - 1.02));
     vec2 look = vec2(-gaze.x * side, gaze.y) * vec2(.26, .20) + vec2(-.12, -.02), q = (p - look) / vec2(.68, .86);
     float h = length(q);
-    vec3 iris = mix(vec3(.86, .60, .33), vec3(.30, .17, .10), smoothstep(-.75, .55, q.y));
-    iris = mix(iris, vec3(.95, .74, .46), .55 * soft(length((q - vec2(.05, -.62)) / vec2(.62, .30)) - 1.) * (1. - h));
+    vec3 iris = mix(irisTone, irisTone * vec3(.35, .28, .30), smoothstep(-.75, .55, q.y));
+    iris = mix(iris, irisTone * 1.1 + .06, .55 * soft(length((q - vec2(.05, -.62)) / vec2(.62, .30)) - 1.) * (1. - h));
     iris = mix(iris, vec3(.17, .10, .08), smoothstep(.80, .98, h));
     iris = mix(iris, vec3(.07, .05, .06), soft(length(q / vec2(.44, .52)) - 1.));
     vec3 c = mix(vec3(.97, .975, .985), vec3(.72, .76, .85), smoothstep(.15, 1.05, p.y / max(lid, .2) * .9)); // the white, in the shade of the lid
     c = mix(c, iris, soft(h - 1.));
     c = mix(c, vec3(1.), soft(length((p - look - vec2(-.24, .40)) / vec2(.24, .27)) - 1.));
     c = mix(c, vec3(1.), .75 * soft(length((p - look - vec2(.26, -.42)) / vec2(.11, .12)) - 1.));
-    float thick = mix(.10, .21, smoothstep(-.9, .7, p.x)) * (1. - .75 * smoothstep(.75, 1.08, p.x));
+    float thick = mix(.10, .21, smoothstep(-.9, .7, p.x)) * (1. - .75 * smoothstep(.75, 1.08, p.x)) * mix(.8, 1., eyeLook.w);
     float lash = soft(max(abs(p.y - lid - .04) - thick * (1. - .35 * shut), abs(p.x) - 1. - .10 * smoothstep(0., 1., p.x)));
-    float flick = soft(length((p - vec2(1.0, mix(.16, -.30, shut))) * mat2(.86, .5, -.5, .86) / vec2(.26, .085)) - 1.);
+    float flick = eyeLook.w * soft(length((p - vec2(1.0, mix(.16, -.30, shut))) * mat2(.86, .5, -.5, .86) / vec2(.26, .085)) - 1.);
     float under = soft(max(abs(p.y - low) - .035, abs(p.x) - .86)), fold = soft(max(abs(p.y - top - .40 + .10 * p.x * p.x) - .025, abs(p.x) - .62));
     vec3 ink = vec3(.11, .09, .13);
     c = mix(c, mix(skin * .55, ink, .35), under * (1. - open) * .8);
@@ -68,12 +71,13 @@ const MOUTH = `
 uniform float open;
 uniform vec2 headAt;
 uniform float lips[5];
+uniform vec3 mouthFit; // its snout against the painted one: how much longer, lower, broader the mouth lies
 // Between the lips a strip of skin gets wide when the jaw goes down: the inside of the mouth, tongue and small teeth are drawn on it.
 vec4 mouthAt() {
-    if (open < .02 || vAt.x < headAt.x + .05 || vAt.y < headAt.y - .16 || vAt.y > headAt.y) return vec4(0.);
-    float a = atan(abs(vAt.z), vAt.x - headAt.x - .10); // round the snout, 0: in the middle in front
+    if (open < .02 || vAt.x < headAt.x + .05 || vAt.y < headAt.y - .16 * mouthFit.y || vAt.y > headAt.y) return vec4(0.);
+    float a = atan(abs(vAt.z) / mouthFit.z, (vAt.x - headAt.x - .10) / mouthFit.x); // round the snout, 0: in the middle in front
     if (a > 1.35) return vec4(0.);
-    float low = (((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4], t = (headAt.y - low - vAt.y - .0012) / .0125, ends = smoothstep(1.32, 1.12, a);
+    float low = (((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4], t = ((headAt.y - vAt.y) / mouthFit.y - low - .0012) / .0125, ends = smoothstep(1.32, 1.12, a);
     float inside = soft(max(-t, t - 1.) * .0125) * ends, tongue = smoothstep(.62, .70, t + .16 * a * a) * step(a, .95), rim = soft((abs(t - 1.) - .09) * .0125);
     float teeth = max(soft(abs(a - .42) / .085 + t / .36 - 1.), soft(abs(a - .70) / .06 + t / .24 - 1.));
     vec3 c = mix(vec3(.30, .10, .14), vec3(.46, .17, .20), t);
