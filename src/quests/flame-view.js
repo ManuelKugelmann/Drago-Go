@@ -9,9 +9,9 @@ import { unpacked } from '../unpacked.js';
 import { MOST_ICE } from './flame.js';
 
 const WIDE = 100, HIGH = 130, RATIO = 2; // of the picture, points, and pixels for each when it is shown that large
-const TALL = [0, 0.4, 0.52, 0.66, 0.8, 0.9, 1], FLAME = { foot: 92, high: 88, wide: 0.72 }; // how tall it burns at each size (SIZES in flame.js); where it stands, points
+const TALL = [0, 0.4, 0.52, 0.66, 0.8, 0.9, 1], FLAME = { foot: 92, high: 88, wide: 0.56 }; // how tall it burns at each size (SIZES in flame.js); where it stands, points
 const SLICES = 26, BEAT = 83, SWAY = 0.075; // it is moved in so many slices, ms from picture to picture, how far its tip goes aside
-const ICE = { top: 10, foot: 100, half: 33 };
+const ICE = { top: 6, foot: 102, half: 29 };
 const CRACKS = ['M50 14 L46 31 L55 44 L47 58', 'M55 44 L70 52 L74 68 M47 58 L33 66 L30 84'];
 
 let sheets = null;

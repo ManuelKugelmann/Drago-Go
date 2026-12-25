@@ -39,7 +39,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
   only where rows and columns are what is learned.
 - A thing that only changes its colour is one picture: the colour is multiplied with it while it is drawn (`.path-cell::before` in `src/games/path/path.css`: `background-blend-mode` with
   the picture as `mask`), after a look whether it comes near enough to the painted one. A coloured copy kept in memory saves nothing.
-- Game backdrops are by day. Only "Funkenfluss" keeps its dusk, there it belongs to the game.
+- Game backdrops are by day. They lie in the light of the hour outside (owner, 2026-12-25: "follow real time of day"); what is under the ground (`inside` in `games.js`) has its own.
 - One light of the hour for every painted place (`LIGHTS` in `src/data/light.js`): garden, home, caverns, island and meetings take it from there. Only sand, snow and clouds, and lava have a night of their own (`NIGHTS`), each the same wherever it lies; the map has the same evening and night, a little lighter (`src/map/three/daylight.js`, a test holds them together); kitchen, library and play meadow have a light that burns on.
   A golden evening; a deep blue-green night like the painted one of the start screen, never violet. Signs and notices on the map dim with it (`--light`).
 

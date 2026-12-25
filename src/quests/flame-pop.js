@@ -8,6 +8,7 @@ let now = null;
 /** before, after: flameNow() of flame.js. */
 export function popFlame(before, after) {
     now?.();
+    if (document.querySelector('.quests-hearth')) return; // the fire itself is in sight
     const flame = createFlame(WIDE), node = flame.node;
     node.classList.add('flame-pop');
     flame.show(before);

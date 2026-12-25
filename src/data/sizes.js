@@ -3,11 +3,13 @@
 export const DRAGON = 1;
 export const SIZES = {
     // what lies in a hand or a paw
-    berry: 0.05, nut: 0.06, chili: 0.1, icicle: 0.14, cress: 0.12, salt: 0.09, fig: 0.09, comb: 0.1, coin: 0.04, crystal: 0.16,
+    berry: 0.05, fruit: 0.09, nut: 0.06, chili: 0.1, icicle: 0.14, cress: 0.12, salt: 0.09, fig: 0.09, comb: 0.1, coin: 0.04, crystal: 0.16,
     // what stands about at home
     book: 0.08, bowl: 0.22, ball: 0.25, slate: 0.3, lantern: 0.34, chest: 0.34, pot: 0.4, basket: 0.45, parcel: 0.3, kite: 0.5,
     // what a dragon stands beside, sits on or lies in
-    nest: 0.4, stool: 0.35, bench: 0.5, hearth: 0.5, notice: 1.3, lectern: 0.95, toys: 0.55, easel: 0.8, crystals: 0.24, starlamp: 0.9, sign: 0.35, signpost: 1.4, wagon: 0.9,
+    nest: 0.4, stool: 0.35, bench: 0.5, hearth: 0.5, notice: 1.3, lectern: 0.95, toys: 0.55, easel: 0.8, crystals: 0.24, starlamp: 0.9, sign: 0.35, signpost: 1.4, wagon: 0.9, sluice: 1.1,
+    // what lies on the ground, across: a stone to step on, a plank of a bridge (its length is the task's)
+    step: 0.55, plank: 0.3,
     // what is taller than a dragon
     bush: 0.8, arch: 2.2, gate: 2.4, slide: 1.8, tree: 5, house: 3.2,
 };
