@@ -1,47 +1,46 @@
-// New versions of the game. A new service worker takes over at once, so no open page can hold an update back; the page itself
-// must be loaded anew to show it. That happens by itself only where it throws no child out of a game; else a small
-// button offers it (style.css hides it while a screen lies over the page).
+// New versions of the game. A new service worker takes over at once, so no open page can hold an update back; the page itself must be loaded anew to
+// show it. It does that by itself, as soon as no screen lies on top: nobody is thrown out of a game. Who was on the map is on the map again.
 import { topScreen } from './back.js';
 
-/** A child that was away this long does not mind starting from the start screen. */
-export const AWAY_MS = 60 * 1000;
-const LOOK_AGAIN_MS = 10 * 60 * 1000;
+const LOOK_AGAIN_MS = 3 * 60 * 1000, TRY_AGAIN_MS = 2000;
+const KEPT = 'dragoGoResume', FRESH_MS = 60 * 1000;
 
-/** Pure: may the page load itself anew now? playing: the map is open; covered: a screen lies on top; away: ms the page was just out of sight. */
-export const mayReload = ({ playing, covered, away = 0 }) => !covered && (!playing || away >= AWAY_MS);
+/** Pure: may the page load itself anew now? covered: a screen lies on top; still: ms since the last touch. */
+export const mayReload = ({ covered, still }) => !covered && still >= TRY_AGAIN_MS;
+/** Pure: was the page left a moment ago for a new version? kept: what lay in the store, now: ms */
+export const comesBack = (kept, now) => Number(kept) > 0 && now - Number(kept) >= 0 && now - Number(kept) < FRESH_MS;
+
+/** After a new version was loaded: whether the child was on the map. Asked once. */
+export function wasPlaying() {
+    try {
+        const kept = sessionStorage.getItem(KEPT);
+        sessionStorage.removeItem(KEPT);
+        return comesBack(kept, Date.now());
+    } catch { return false; }
+}
 
 /** playing(): whether the child has left the start screen. -> { waiting(): a new version is there, but the page still shows the old one } */
 export function watchUpdates({ playing }) {
     let waiting = false;
     const state = { waiting: () => waiting };
     if (!('serviceWorker' in navigator)) return state;
-    let controlled = Boolean(navigator.serviceWorker.controller), hiddenAt = 0;
-    const renew = (away = 0) => {
-        if (mayReload({ playing: playing(), covered: Boolean(topScreen()), away })) location.reload();
-        else if (!waiting) offer();
-    };
-    function offer() {
+    let controlled = Boolean(navigator.serviceWorker.controller), touched = performance.now();
+    for (const type of ['pointerdown', 'pointermove', 'keydown']) window.addEventListener(type, () => { touched = performance.now(); }, { capture: true, passive: true });
+    function renew() {
         waiting = true;
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'update-now';
-        button.textContent = 'Neue Version: neu laden';
-        button.addEventListener('click', () => location.reload());
-        document.body.append(button);
+        if (!mayReload({ covered: Boolean(topScreen()), still: performance.now() - touched })) { setTimeout(renew, TRY_AGAIN_MS); return; }
+        try { if (playing()) sessionStorage.setItem(KEPT, String(Date.now())); } catch { /* then it starts on the start screen */ }
+        location.reload();
     }
     navigator.serviceWorker.addEventListener('controllerchange', () => {
         // the very first worker of a new player is no update
-        if (controlled) renew();
+        if (controlled && !waiting) renew();
         controlled = true;
     });
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).then((registration) => {
         // An installed app stays open for days: look whenever it comes to the front, and every few minutes while it is in use.
         const look = () => registration.update().catch(() => {});
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) { hiddenAt = Date.now(); return; }
-            if (waiting) renew(Date.now() - hiddenAt);
-            look();
-        });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
         setInterval(look, LOOK_AGAIN_MS);
     }).catch(() => {});
     return state;

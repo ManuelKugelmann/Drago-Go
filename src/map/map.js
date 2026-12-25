@@ -30,7 +30,7 @@ import { flyBerry, middleOf } from '../base/feeding.js';
 import { arrive } from '../motion.js';
 import { loadThings } from '../base/painted.js';
 import { distanceMeters, offset, towards } from './geo.js';
-import { bedtimeHint } from '../care/evening.js';
+import { bedtimeHint, sleepinessNow } from '../care/evening.js';
 import { awayNow, cameBack } from '../care/exploring.js';
 import { EVENING } from '../data/evening.js';
 import { exploreLine } from '../data/explore.js';
@@ -128,6 +128,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     const screen = $('.map-screen'), hint = $('.map-hint');
 
     let friends = await load('friends', []);
+    const grade = await load('grade', 1);
     // A random string that stays on this device and is replaced every day. Spawn ids, bush keys and spawn seeds
     // are worked out from map coordinates, so they are only ever stored mixed with it (see tag.js). Once the
     // day's salt is gone, nothing that is still stored can be traced back to a place.
@@ -216,7 +217,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const basket = $('.map-food');
         if (at && !basket.hidden) {
             const box = basket.querySelector('.camp-icon').getBoundingClientRect();
-            await Promise.all(Array.from({ length: gained }, (_, i) => flyBerry(screen, at, { x: box.left + box.width / 2, y: box.top + box.height * 0.45 }, i * BERRY_APART_MS)));
+            await Promise.all(Array.from({ length: gained }, (_, i) => flyBerry(screen, at, { x: box.left + box.width / 2, y: box.top + box.height * 0.45 }, { delay: i * BERRY_APART_MS })));
         }
         showFood(count);
     }
@@ -243,7 +244,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let baits = null;
     carryBerries($('.map-food'), {
         screen, canCarry: () => foodShown > 0 && !inEncounter,
-        at: (x, y) => [...shown.values()].find(({ element }) => element.style.display !== 'none' && isOn(element, x, y, THROWN_NEAR)) ?? null,
+        at: (x, y) => [...shown.values()].find(({ element, asleep }) => !asleep && element.style.display !== 'none' && isOn(element, x, y, THROWN_NEAR)) ?? null,
         give: ({ dragon }) => { showFood(foodShown); meet(dragon, null, { treat: true }); },
         lay(point, from) {
             const to = me && view?.placeAt(point.x, point.y);
@@ -263,7 +264,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** 'never': this device cannot draw the map at all. */
     let mapMissing = false;
     function refreshHint() {
-        const text = mapMissing === 'never' ? 'Dieses Gerät kann die Karte nicht zeichnen. Deine Drachen kannst du trotzdem besuchen!'
+        const text = allSleep() && friends.length + shown.size ? EVENING.map.hint
+            : mapMissing === 'never' ? 'Dieses Gerät kann die Karte nicht zeichnen. Deine Drachen kannst du trotzdem besuchen!'
             : mapMissing ? 'Die Karte lädt nicht. Hast du gerade Internet? Deine Drachen kannst du trotzdem besuchen.'
             : friends.length === 0 ? (test ? 'Tippe auf die Karte und lauf zu einem Drachen. Dann tippe ihn an!' : 'Geh zu einem Drachen und tippe ihn an!')
             : test ? 'Tippe auf die Karte, um dorthin zu laufen.' : '';
@@ -351,7 +353,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             hideExplorer();
             return;
         }
-        if (explorer?.friend.id === away.friend.id) return;
+        if (explorer?.friend.id === away.friend.id && explorer.asleep === (sleepinessNow(grade, explorer.dragon.growth) === 'asleep')) return;
         hideExplorer();
         // a direction and a distance that belong to this dragon; the first that is public ground is taken
         const seed = away.friend.seed >>> 0;
@@ -366,13 +368,13 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             if (spot.lat !== undefined) at = { lat: spot.lat, lon: spot.lon };
         }
         if (!at) return;
-        const dragon = { ...away.friend, ...at, growth: growthOf(book[away.friend.id]).growth };
+        const dragon = { ...away.friend, ...at, growth: growthOf(book[away.friend.id]).growth }, asleep = sleepinessNow(grade, dragon.growth) === 'asleep';
         const element = document.createElement('button');
         element.type = 'button';
         element.className = 'dragon-marker';
         element.setAttribute('aria-label', `${dragon.name}, dein Drache. Er ist auf Entdeckungsreise.`);
         try {
-            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: dragon.growth, mood: natureOf(dragon) }));
+            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: dragon.growth, ...lookOf({ dragon, asleep }) }));
         } catch (error) {
             console.warn(error);
             element.innerHTML = dragonSvg(dragon, MARKER_PX);
@@ -382,14 +384,15 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             meetExplorer(event);
         });
         const stood = view.stand(element, at, { kind: 'dragon', dragon, canvas: element.querySelector('canvas') });
-        explorer = { friend: away.friend, until: away.until, dragon, element, stood };
+        explorer = { friend: away.friend, until: away.until, dragon, element, stood, asleep };
         animate(explorer);
-        stood.set({ near: distanceMeters(me, at) <= reach });
-        toast(`${dragon.name} ist in der Nähe unterwegs. Findest du deinen Drachen?`, 6000);
+        stood.set({ near: !asleep && distanceMeters(me, at) <= reach });
+        if (!asleep) toast(`${dragon.name} ist in der Nähe unterwegs. Findest du deinen Drachen?`, 6000);
     }
     async function meetExplorer(event) {
         if (inEncounter || !me || !explorer) return;
         const { dragon, friend } = explorer, here = explorer.stood.place();
+        if (explorer.asleep) { toast(EVENING.asleep.replace('{name}', dragon.name)); return; }
         const distance = distanceMeters(me, here);
         if (distance > reach) {
             if (walkTo(here, event, reach * WALK_UP_TO)) return;
@@ -409,16 +412,29 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         toast(exploreLine('found', friend.name), 7000);
     }
 
+    /** The wild ones go to bed first: when they are tired they sleep already (care/bedtime.js). By and by, or all at once: also the oldest. */
+    const sleepsNow = (growth) => sleepinessNow(grade, growth) !== 'awake', allSleep = () => sleepsNow(1);
+    const lookOf = ({ dragon, asleep }) => (asleep ? { mood: 'sleepy', pose: 'lie' } : { mood: natureOf(dragon) });
+    /** Evening has come, or morning: it lies down where it is, or gets up. */
+    function turnIn(entry) {
+        const { dragon, stood } = entry;
+        stood.remove();
+        shown.delete(dragon.id);
+        return putUp({ ...dragon, ...stood.place() });
+    }
     function addDragon(spawn, species) {
         // The seed drives the look and is kept when the dragon joins: never the spawn's own, see tag.js.
         const seed = mixSeed(spawn.seed, salt), dragon = { ...spawn, seed, growth: wildGrowth(seed), look: wildLook(seed, species.id), species: species.id, name: species.name, category: species.category, subject: species.subject };
-        const element = document.createElement('button');
+        return putUp(dragon);
+    }
+    function putUp(dragon) {
+        const element = document.createElement('button'), asleep = sleepsNow(dragon.growth);
         element.type = 'button';
         element.className = 'dragon-marker';
-        element.setAttribute('aria-label', dragon.name);
+        element.setAttribute('aria-label', asleep ? `${dragon.name} schläft` : dragon.name);
         // The rigged dragon itself stands on the map; the drawn head is the fallback.
         try {
-            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: dragon.growth, mood: natureOf(dragon) }));
+            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: dragon.growth, ...lookOf({ dragon, asleep }) }));
         } catch (error) {
             console.warn(error);
             element.innerHTML = dragonSvg(dragon, MARKER_PX);
@@ -427,7 +443,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             event.stopPropagation();
             meet(dragon, event);
         });
-        const entry = { dragon, stood: view.stand(element, dragon, { kind: 'dragon', dragon, canvas: element.querySelector('canvas') }), element };
+        const entry = { dragon, stood: view.stand(element, dragon, { kind: 'dragon', dragon, canvas: element.querySelector('canvas') }), element, asleep };
         shown.set(dragon.id, entry);
         return entry;
     }
@@ -451,7 +467,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         }
         let strip;
         try {
-            strip = dragonStripSteps(dragon, picturePx(), { compact: true, growth: dragon.growth, mood: natureOf(dragon), action, view: seen, frames: stripFrames(action) });
+            strip = dragonStripSteps(dragon, picturePx(), { compact: true, growth: dragon.growth, ...lookOf(entry), action, view: seen, frames: stripFrames(action) });
         } catch (error) {
             console.warn(error); // the still stays
             return later();
@@ -473,7 +489,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
                 if (action === 'walk' && !seen) {
                     entry.roams = wish;
                     comeNearer(entry);
-                } else if (!action && !calm) waiting.push({ entry, wish, action: 'walk' });
+                } else if (!action && !calm && !entry.asleep) waiting.push({ entry, wish, action: 'walk' });
             }
             later();
         };
@@ -483,7 +499,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     function animate(entry) {
         if (calm || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
         const wish = entry.lively = {};
-        const body = detail('map') < PLAIN_FROM ? entry.stood.embody() : Promise.resolve(false);
+        const body = detail('map') < PLAIN_FROM && !entry.asleep ? entry.stood.embody() : Promise.resolve(false);
         body.then((has) => {
             if (entry.lively !== wish) return;
             entry.body = has;
@@ -507,7 +523,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     }
     /** Seen from high above, a dragon lies flat on the ground and shows its back. */
     function showBack(entry) {
-        if (calm || !entry.lively || entry.back === entry.lively || entry.body || detail('map') >= PLAIN_FROM) return;
+        if (calm || entry.asleep || !entry.lively || entry.back === entry.lively || entry.body || detail('map') >= PLAIN_FROM) return;
         entry.back = entry.lively;
         order({ entry, wish: entry.lively, action: 'walk', view: 'back' });
     }
@@ -547,7 +563,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     }
     /** A berry lies on the ground: all who can walk look whether they want it. */
     function lured() {
-        for (const entry of shown.values()) if (calm || (entry.roams && entry.roams === entry.lively)) ask(entry);
+        for (const entry of shown.values()) if (!entry.asleep && (calm || (entry.roams && entry.roams === entry.lively))) ask(entry);
         refresh();
     }
     function ask(entry) {
@@ -570,7 +586,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let cameLast = Date.now();
     function nextArrival(now) {
         const away = [...shown.values()].map(({ stood }) => distanceMeters(me, stood.place()));
-        if (!isDue(away, now, cameLast, baits.all.length > 0)) return null;
+        if (allSleep() || !isDue(away, now, cameLast, baits.all.length > 0)) return null;
         const homes = arrivalsAt(me, now).filter((spawn) => !wasMet(spawn.id)).map((spawn) => ({ spawn, ...resolve(spawn) })).filter(({ species }) => species);
         const next = rarest(homes, [...friends, ...[...shown.values()].map(({ dragon }) => dragon)].map(({ species }) => species));
         if (next) cameLast = now;
@@ -586,7 +602,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         let late = false;
         // the dragon that is out exploring: looked for once a minute, and its glow follows the reach
         if (Date.now() - explorerAsked > 60000) showExplorer();
-        explorer?.stood.set({ near: distanceMeters(me, explorer.stood.place()) <= reach });
+        explorer?.stood.set({ near: !explorer.asleep && distanceMeters(me, explorer.stood.place()) <= reach });
         const live = new Set();
         const now = Date.now();
         if (view.above()) seenAbove = now;
@@ -611,17 +627,17 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
                 const home = resolve(spawn);
                 if (!home) continue;
                 entry = addDragon({ ...spawn, lat: home.lat, lon: home.lon }, home.species);
-            }
+            } else if (entry.asleep !== sleepsNow(entry.dragon.growth)) entry = turnIn(entry);
             live.add(spawn.id);
             const away = distanceMeters(me, entry.stood.place());
-            entry.stood.set({ near: away <= reach });
+            entry.stood.set({ near: !entry.asleep && away <= reach });
             // the strips of a dragon take more memory than all else about it: only who is near enough to be seen well has them
             if (away < LIVELY_M && !entry.lively) animate(entry);
             else if (away > LIVELY_M * 1.3 && entry.lively) rest(entry);
             else if (view.above()) showBack(entry);
             else if (away < TURNED_M) turnRound(entry);
             if (entry.back && now - seenAbove > KEEP_BACK_MS) hideBack(entry);
-            if (away < NOTICES_M && (calm || entry.roams === entry.lively)) curious(entry);
+            if (away < NOTICES_M && !entry.asleep && (calm || entry.roams === entry.lively)) curious(entry);
         }
         for (const [id, entry] of shown) {
             if (live.has(id)) continue;
@@ -633,6 +649,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
 
     async function meet(dragon, event, { treat = false } = {}) {
         if (inEncounter || !me) return;
+        if (shown.get(dragon.id)?.asleep) { toast(EVENING.asleep.replace('{name}', dragon.name)); return; }
         // it strolls about: what counts is where it is now
         const here = shown.get(dragon.id)?.stood.place() ?? dragon, distance = distanceMeters(me, here);
         // for a berry it comes a part of the way
@@ -813,21 +830,21 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         showFriends();
         on('back:map', () => toast('Noch einmal zurück beendet das Spiel.'));
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
-        setInterval(() => { slowDown(); refresh(); showThrow(); }, REFRESH_MS);
+        setInterval(() => { slowDown(); refresh(); refreshHint(); showThrow(); }, REFRESH_MS);
         setInterval(thinkOfBed, BED_MS);
         cover.gone.then(thinkOfBed);
     }
 
     /** Nobody is near for a while: a hand shows once that a berry brings somebody. */
     function showThrow() {
-        if (inEncounter || document.hidden || topScreen()) return;
+        if (inEncounter || document.hidden || topScreen() || allSleep()) return;
         throwHint.look([...shown.values()].some(({ stood }) => distanceMeters(me, stood.place()) <= reach), foodShown ?? 0);
     }
 
     /** In the evening the dragons at home get tired: the child is told once when it is soon time for bed, and once when it is late. */
     async function thinkOfBed() {
         if (document.hidden || topScreen() || !friends.length) return;
-        const how = await bedtimeHint(await load('grade', 1));
+        const how = await bedtimeHint(grade);
         if (how) toast(EVENING.map[how], 7000);
     }
 

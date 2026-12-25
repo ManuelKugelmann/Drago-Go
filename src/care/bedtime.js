@@ -20,11 +20,15 @@ export function bedtimeOf(grade, growth) {
 
 const howLate = (hour, bed, before) => (hour < WAKES || hour >= bed ? 'asleep' : hour >= bed - before ? 'tired' : 'awake');
 
-/** 'awake' | 'tired' | 'asleep' */
-export const sleepiness = (hour, grade, growth) => howLate(hour, bedtimeOf(grade, growth), YAWNS);
 
 /** What the hour means for the child: 'day', 'soon' (the last half hour before bed) or 'late'. */
 export const childsEvening = (hour, grade) => ({ awake: 'day', tired: 'soon', asleep: 'late' })[howLate(hour, childsBedtime(grade), 0.5)];
+
+/** 'awake' | 'tired' (up for a story and nothing else) | 'asleep'. When it is soon time for bed for the child nobody is wide awake any more, however old. */
+export function sleepiness(hour, grade, growth) {
+    const own = howLate(hour, bedtimeOf(grade, growth), YAWNS);
+    return own === 'awake' && childsEvening(hour, grade) !== 'day' ? 'tired' : own;
+}
 
 /** The evening an hour belongs to, counted in days: after midnight it is still the evening before. now: ms, offset: minutes as Date.getTimezoneOffset() gives them. */
 export const eveningOf = (now, offset = 0) => Math.floor((now - offset * 60_000 - WAKES * 3_600_000) / 86_400_000);

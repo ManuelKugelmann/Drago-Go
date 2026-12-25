@@ -23,11 +23,13 @@ test('a dragon is awake by day, yawns in the evening and sleeps through the nigh
     for (const growth of [0, 0.4, 1]) {
         assert.equal(sleepiness(12, 3, growth), 'awake');
         assert.equal(sleepiness(bedtimeOf(3, growth) - 0.2, 3, growth), 'tired');
+        assert.equal(sleepiness(childsBedtime(3) - 0.4, 3, growth) === 'awake', false, 'soon it is bedtime for the child: nobody plays any more');
         for (const hour of [23.5, 0, 3, 6.4]) assert.equal(sleepiness(hour, 3, growth), 'asleep');
         assert.equal(sleepiness(6.5, 3, growth), 'awake');
     }
     assert.equal(sleepiness(19, 1, 0), 'asleep');
-    assert.equal(sleepiness(19, 1, 1), 'awake');
+    assert.equal(sleepiness(18.9, 1, 1), 'awake');
+    assert.equal(sleepiness(19, 1, 1), 'tired');
     assert.equal(sleepiness(19, 9, 0), 'awake');
 });
 

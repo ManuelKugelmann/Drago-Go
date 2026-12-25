@@ -5,7 +5,7 @@ import { calm } from '../calm.js';
 import { landsAt } from './bait.js';
 
 const PX = 128, FOOT = 0.06; // points of its picture; its foot stands so far above the lower edge
-const HEARTS_MS = 2600;
+const HEARTS_MS = 2600, SMALL = 0.45; // SMALL: on the ground it is that much smaller than in the hand
 
 /** The berry as a picture: the painted one, or drawn where that did not arrive. */
 function berryPicture(painted) {
@@ -58,7 +58,7 @@ export function createBaits(view, { screen, lies, taken }) {
         all,
         lay(me, to, from) {
             const place = landsAt(view, me, to);
-            if (place) flyBerry(screen, from, view.pointOf(place)).then(() => put(place));
+            if (place) flyBerry(screen, from, view.pointOf(place), { small: SMALL }).then(() => put(place));
             return Boolean(place);
         },
         eaten(bait, by) {

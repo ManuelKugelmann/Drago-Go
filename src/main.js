@@ -15,7 +15,7 @@ import { listen } from './kit/heard.js';
 import { startKit } from './kit/kit.js';
 import { setSound, soundOn, startSound } from './sound.js';
 import './start/start.css';
-import { watchUpdates } from './update.js';
+import { wasPlaying, watchUpdates } from './update.js';
 
 /** The map is open: from here on everything needed is loaded (see map.js). */
 let playing = false;
@@ -149,6 +149,8 @@ const gamesButton = document.getElementById('games');
 gamesButton.hidden = !test && import.meta.env.BASE_URL === RELEASE; // everywhere but in the release
 gamesButton.addEventListener('click', () => openPage('games'));
 if (page) openPage(page);
+// a new version has loaded itself while the child was on the map: there it goes on
+else if (wasPlaying()) goButton.click();
 
 // Who is playing: several children can share one phone, each with their own dragons.
 const playerButton = document.getElementById('player');
