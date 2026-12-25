@@ -1,13 +1,16 @@
 // "Drachenküche": what lies ready on the table: little sacks for things that are counted, weights of brass for grams, cups for what is
-// poured; painted (public/art/things/scoop-*), drawn by code where a picture does not arrive. rank 0..3: from the smallest to the largest of the four.
+// poured, coins and notes for a price, hourglasses for the time; painted (public/art/things/scoop-*, ../coins.js), drawn by code where a picture does not arrive. rank 0..3: from the smallest to the largest of the four.
 import { artPath } from '../../art.js';
+import { coinThing } from '../coins.js';
 
-const KIND = { pieces: 'sack', g: 'weight', ml: 'cup' };
+const KIND = { pieces: 'sack', g: 'weight', ml: 'cup', min: 'glass', h: 'glass' };
+const COIN_WIDE = 134; // px the largest coin takes among the others
 /** Width and height of the painted ones, true to scale within each kind. */
 const SIZES = {
     sack: [[96, 69], [98, 122], [93, 168], [173, 192]],
     weight: [[88, 74], [60, 118], [105, 168], [161, 192]],
     cup: [[75, 100], [130, 103], [139, 160], [184, 192]],
+    glass: [[64, 112], [78, 136], [92, 161], [108, 189]], // one picture in four sizes
 };
 
 const INK = 'stroke="#3a2418" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
@@ -20,21 +23,30 @@ const cup = (level) => {
     return `<path d="M20 -34 q16 2 13 15 q-3 9 -14 9" fill="none"/><path d="M-20 -42 h40 l-5 42 h-30 Z" fill="#eaf6fb"/><path d="M${-half(top)} ${top} h${2 * half(top)} l${15 - half(top)} ${-top} h-30 Z" fill="#e8737f" stroke-width="0"/><path d="M-20 -42 h40 l-5 42 h-30 Z" fill="none"/><path d="M-19 -30 h8 M-18 -20 h6 M-17 -10 h5" stroke-width="2"/>`;
 };
 
+const glass = '<path d="M-13 -40 q0 14 11 19 q-11 5 -11 17 h26 q0 -12 -11 -17 q11 -5 11 -19 Z" fill="#dfecec"/><path d="M-9 -7 q9 -9 18 0 l2 3 h-22 Z M-9 -32 h18 l-8 10 h-2 Z" fill="#e0b268" stroke="none"/><path d="M-18 -44 h36 v5 h-36 Z M-18 -5 h36 v5 h-36 Z" fill="#b0764a"/>';
+
 /** The picture of a scoop as SVG; its foot stands in the middle of the lower edge. */
 export function scoopSvg(unit, rank) {
-    const inside = unit === 'pieces' ? sack : unit === 'g' ? weight : cup([0.3, 0.5, 0.75, 1][rank]);
+    const inside = unit === 'pieces' ? sack : unit === 'g' ? weight : KIND[unit] === 'glass' ? glass : cup([0.3, 0.5, 0.75, 1][rank]);
     return `<svg viewBox="-36 -50 72 54" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g transform="scale(${SIZE[rank]})" ${INK}>${inside}</g></svg>`;
 }
 
-/** The thing itself, as an element whose size kitchen.css sets by --wide and --high (px of the painting). */
-export function scoopThing(unit, rank) {
+/** The thing itself, as an element whose size kitchen.css sets by --wide and --high (px of the painting). amount: what it is worth. */
+export function scoopThing(unit, rank, amount) {
+    if (unit === 'ct') {
+        const { element, wide, high } = coinThing(amount);
+        element.classList.add('kitchen-thing');
+        element.style.setProperty('--wide', Math.round(wide * COIN_WIDE));
+        element.style.setProperty('--high', Math.round(high * COIN_WIDE));
+        return element;
+    }
     const kind = KIND[unit] ?? 'cup', [wide, high] = SIZES[kind][rank], thing = document.createElement('span'), picture = new Image();
     thing.className = 'kitchen-thing';
     thing.style.cssText = `--wide: ${wide}; --high: ${high}`;
     picture.alt = '';
     picture.draggable = false;
     picture.onerror = () => { thing.innerHTML = scoopSvg(unit, rank); };
-    picture.src = artPath(`things/scoop-${kind}-${rank + 1}`);
+    picture.src = artPath(`things/scoop-${kind}${kind === 'glass' ? '' : `-${rank + 1}`}`);
     thing.append(picture);
     return thing;
 }

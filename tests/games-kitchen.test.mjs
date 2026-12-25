@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FOODS, KITCHEN_BY_GRADE, KITCHEN_TEXT, MEALS, ORDER_TOPICS } from '../src/data/kitchen.js';
+import { FOODS, GOODS, KITCHEN_BY_GRADE, KITCHEN_TEXT, MEALS, ORDER_TOPICS } from '../src/data/kitchen.js';
 import { KIND_NAMES } from '../src/data/topics.js';
 import { TAPS, amount, fewest, inSmall, newOrder } from '../src/games/kitchen/orders.js';
-import { FULL, NEEDED, ORDERS, PER_MEAL, isWon, newRound, ordersFor, stir, sumOf, worked } from '../src/games/kitchen/rules.js';
+import { FULL, NEEDED, ORDERS, PER_MEAL, STEPS, isWon, newRound, ordersFor, stir, sumOf, worked } from '../src/games/kitchen/rules.js';
 import { scoopSvg } from '../src/games/kitchen/scoops.js';
 import { seeded } from './seeded.mjs';
 
@@ -12,12 +12,14 @@ const rounds = (grade, count = 60, closed = []) => { const random = seeded(grade
 const orders = (grade, closed) => rounds(grade, 60, closed).flatMap((round) => round.orders);
 const GAP = '\u00a0';
 
-test('a round is two meals of three things, and nothing comes twice', () => {
+test('a round is two meals: for each it is bought, measured twice and cooked, and nothing comes twice', () => {
     for (const grade of GRADES) {
         for (const round of rounds(grade)) {
             assert.equal(round.orders.length, ORDERS);
             assert.equal(new Set(round.meals).size, ORDERS / PER_MEAL);
             assert.equal(new Set(round.orders.map(({ ask }) => ask)).size, ORDERS);
+            assert.deepEqual(round.orders.map(({ step }) => step), [...STEPS, ...STEPS]);
+            for (const { step, unit } of round.orders) assert.equal(step, unit === 'ct' ? 'buy' : unit === 'min' || unit === 'h' ? 'cook' : 'measure');
         }
     }
 });
@@ -30,7 +32,7 @@ test('every order can be put together from its scoops, never with one alone, and
             assert.equal(sumOf(way), target);
             assert.ok(way.every((scoop) => scoops.includes(scoop)));
             assert.ok(way.length >= TAPS.least && way.length <= TAPS.most && way.length < FULL, `${ask}: ${way}`);
-            assert.ok(Object.values(FOODS).flat().includes(food) || food === 'Saft');
+            assert.ok(Object.values(FOODS).flat().includes(food) || ['Saft', 'Einkauf', 'Rückgeld', 'Kochzeit'].includes(food));
         }
     }
 });
@@ -39,24 +41,51 @@ test('what is asked for is what the words say', () => {
     const value = { '⅙': 2, '¼': 3, '⅓': 4, '½': 6, '⅔': 8, '¾': 9, '⅚': 10 };
     const twelfths = (text) => (Number(text.slice(0, -1)) || 0) * 12 + value[text.at(-1)];
     const small = (text) => { const [, number, unit] = text.replaceAll(GAP, '').match(/^([\d,]+)(kg|g|ml|l)?$/); return Math.round(Number(number.replace(',', '.')) * (unit === 'kg' || unit === 'l' ? 1000 : 1)); };
+    const cents = (text) => { const [, number, unit] = text.replaceAll(GAP, '').match(/([\d,]+)(€|ct)/); return Math.round(Number(number.replace(',', '.')) * (unit === '€' ? 100 : 1)); };
+    const prices = (ask) => ask.replaceAll(GAP, '').match(/[\d,]+(€|ct)/g).map(cents);
+    const clock = (ask) => { const [, h, m, H, M] = ask.match(/(\d+):(\d\d) bis (\d+):(\d\d)/).map(Number); return H * 60 + M - h * 60 - m; };
+    const minutes = (ask) => (ask.replaceAll(GAP, '').match(/\d+(h|min)/g) ?? []).map((part) => parseInt(part, 10) * (part.endsWith('h') ? 60 : 1));
+    const spoken = (text) => { const hour = Number(text.match(/\d+/)[0]) * 60; return text.startsWith('Viertel nach') ? hour + 15 : text.startsWith('halb') ? hour - 30 : text.startsWith('Viertel vor') ? hour - 15 : hour; };
+    const both = (ask) => { const [a, b] = prices(ask); return a + b; }, by = (ask) => Number(ask.match(/^\d+/)[0]) * prices(ask)[0];
+    const pairs = (ask) => { const [there, all] = ask.match(/\d+/g).map(Number); return all - there; }, product = (ask) => ask.split(' · ').reduce((all, factor) => all * factor, 1);
+    const quotient = (ask) => { const [all, count] = ask.split(' : '); return all / count; }, one = (ask) => prices(ask)[0] / Number(ask.match(/^\d+/)[0]);
     const said = {
-        pieces: small, many: small, grams: small, millilitres: small, comma: small,
-        rows: (ask) => ask.split(' · ').reduce((product, factor) => product * factor, 1),
+        prices: both, together: both, comma: both, each: by, eachCents: by, eachMore: by, eachEuros: by,
+        change: (ask) => { const [price, paid] = prices(ask); return paid - price; },
+        byWeight: (ask) => (twelfths(ask.split(GAP)[0]) / 12) * prices(ask)[0],
+        perKilo: (ask) => (small(`${ask.split(GAP)[0]}kg`) * prices(ask)[0]) / 1000,
+        unitPrice: (ask) => { const [, before, now] = ask.match(/^(\d) .* (\d)!$/); return (prices(ask)[0] / before) * now; },
+        cheaper: (ask) => prices(ask)[0] * (1 - Number(ask.match(/(\d+)\u00a0%/)[1]) / 100),
+        otherWeight: (ask) => { const [before, now] = ask.replaceAll(GAP, '').match(/\d+(?=g)/g).map(Number); return (prices(ask)[0] / before) * now; },
+        hours: (ask) => { const [, from, to] = ask.match(/von (\d+) bis (\d+)/); return to - from; },
+        quarters: (ask) => { const [from, to] = ask.slice(4).split(' bis ').map(spoken); return (to - from + 720) % 720; },
+        span: clock, long: clock,
+        rest: (ask) => { const [all, gone] = minutes(ask); return all - gone; },
+        mixed: (ask) => minutes(ask).reduce((sum, part) => sum + part, 0),
+        again: (ask) => Number(ask[0]) * minutes(ask)[0],
+        shorter: (ask) => { const [less, all] = minutes(ask); return all - less; },
+        partOfHour: (ask) => twelfths(ask.split(GAP)[0]) * 5,
+        fires: (ask) => { const [, before, now] = ask.match(/^Mit (\d) Feuern .* haben (\d)!$/); return (minutes(ask)[0] * before) / now; },
+        toTen: pairs, toHundredTens: pairs, toHundred: pairs, allRows: product, sharedCore: quotient, sharedOut: quotient,
+        eachRow: by, oneOfCore: one, oneOf: one,
+        roundsCore: (ask) => Number(ask[0]) * minutes(ask)[0], rounds: (ask) => Number(ask[0]) * minutes(ask)[0], oneRound: (ask) => minutes(ask)[0] / Number(ask[0]),
+        pieces: small, grams: small, millilitres: small, decimals: small,
+        rows: product,
         times: (ask) => { const [by, one] = ask.split(' · '); return by * small(one); },
         doubled: (ask) => (ask.startsWith('das Doppelte') ? 2 : 0.5) * Number(ask.split(' ').at(-1)),
-        kilos: (ask) => ask.split(' ').reduce((sum, part) => sum + small(part), 0),
+        kilos: (ask) => ask.replaceAll(GAP, '').match(/\d+(kg|g|ml|l)/g).reduce((sum, part) => sum + small(part), 0),
         parts: (ask) => (twelfths(ask.split(GAP)[0]) / 12) * 1000,
         twelfths: (ask) => twelfths(ask.split(GAP)[0]),
         less: (ask) => 1000 - small(ask.split(' weniger')[0]),
         share: (ask) => { const [, over, under, all] = ask.match(/^(\d)\/(\d) von (.*)$/); return (small(all) / under) * over; },
         percent: (ask) => { const [rate, all] = ask.split(`${GAP}% von `); return (small(all) * rate) / 100; },
         guests: (ask) => { const [, before, all, now] = ask.match(/^Für (\d) Drachen: (.*)\. Wir sind (\d)!$/); return (small(all) / before) * now; },
-        mix: (ask) => { const [, first, second, all] = ask.match(/(\d) : (\d), zusammen (.*)$/); return (small(all) / (Number(first) + Number(second))) * second; },
+        mix: (ask) => { const [, first, second, all] = ask.replace(`${GAP}:${GAP}`, ' : ').match(/(\d) : (\d), zusammen (.*)$/); return (small(all) / (Number(first) + Number(second))) * second; },
     };
-    const kinds = new Set(KITCHEN_BY_GRADE.flatMap((row) => Object.keys(row.orders)));
+    const kinds = new Set(KITCHEN_BY_GRADE.flatMap(({ buy, measure, cook }) => Object.keys({ ...buy, ...measure, ...cook })));
     assert.deepEqual([...kinds].sort(), Object.keys(said).sort());
     const random = seeded(4);
-    for (const kind of kinds) for (let n = 0; n < 120; n++) { const order = newOrder(random, kind); assert.equal(said[kind](order.ask), order.target, `${kind}: ${order.ask}`); }
+    for (const kind of kinds) for (let n = 0; n < 120; n++) { const order = newOrder(random, kind); assert.ok(Math.abs(said[kind](order.ask) - order.target) < 1e-6, `${kind}: ${order.ask}`); }
 });
 
 test('amounts are written the German way', () => {
@@ -65,19 +94,30 @@ test('amounts are written the German way', () => {
     assert.equal(amount('twelfths', 4), `⅓${GAP}l`);
     assert.equal(amount('twelfths', 14), `1⅙${GAP}l`);
     assert.equal(inSmall('g', 1500), `1${GAP}500${GAP}g`);
-    assert.equal(worked({ kind: 'parts', ask: `¾${GAP}l`, unit: 'ml', target: 750 }), `¾${GAP}l = 750${GAP}ml`);
-    assert.equal(worked({ kind: 'many', ask: '47', unit: 'pieces', target: 47, plain: true }), null);
+    assert.deepEqual([120, 50, 700, 1005].map((cents) => amount('ct', cents)), [`1,20${GAP}€`, `50${GAP}ct`, `7${GAP}€`, `10,05${GAP}€`]);
+    assert.equal(inSmall('min', 75), `75${GAP}min`);
+    assert.equal(worked({ kind: 'parts', unit: 'ml', target: 750 }), `= 750${GAP}ml`);
+    assert.equal(worked({ kind: 'pieces', unit: 'pieces', target: 47, plain: true }), null);
 });
 
 test('the grade decides, and what the class has not had yet is left out', () => {
     const kinds = (grade, closed) => new Set(orders(grade, closed).map(({ kind }) => kind));
-    assert.deepEqual([...kinds(1)], ['pieces']);
-    assert.ok(orders(1).every(({ target }) => target <= 20) && orders(2).every(({ target }) => target <= 100));
+    const most = (grade, unit) => Math.max(...orders(grade).filter((order) => order.unit === unit).map(({ target }) => target));
+    assert.deepEqual([...kinds(1)].sort(), ['hours', 'pieces', 'prices', 'toTen']);
+    assert.ok(most(1, 'pieces') <= 20 && most(1, 'ct') <= 2000 && most(2, 'pieces') <= 100 && most(2, 'ct') <= 10000);
+    assert.ok([1, 2].every((grade) => orders(grade).every(({ unit, target }) => unit !== 'ct' || target % 100 === 0)), 'whole euros');
     assert.ok(!kinds(3, ['math:weights']).has('grams') && !kinds(3, ['math:weights']).has('kilos'));
     assert.ok(!kinds(4, ['math:everydayFractions']).has('parts'));
-    assert.deepEqual(ordersFor(2, ['math:range', 'math:times']), { doubled: 1 });
-    assert.deepEqual(ordersFor(99), KITCHEN_BY_GRADE.at(-1).orders);
+    assert.deepEqual(ordersFor('measure', 2, ['math:range', 'math:times', 'math:divide']), { doubled: 1 });
+    assert.deepEqual(ordersFor('cook', 3, ['math:timeSpans']), { rounds: 2, oneRound: 2 });
+    assert.deepEqual(ordersFor('cook', 2, ['math:timeSpans', 'math:times']), { hours: 1 });
+    assert.deepEqual(ordersFor('buy', 99), KITCHEN_BY_GRADE.at(-1).buy);
     for (const topic of Object.values(ORDER_TOPICS)) assert.ok(topic === 'math:range' || topic.slice(5) in KIND_NAMES, topic);
+});
+
+test('in grades 1 to 4 most of it is number pairs, rows and dividing under 100', () => {
+    const basics = ['toTen', 'toHundredTens', 'toHundred', 'each', 'eachRow', 'rows', 'allRows', 'roundsCore', 'rounds', 'sharedCore', 'sharedOut', 'oneOfCore', 'oneOf', 'oneRound'];
+    for (const [grade, least] of [[2, 0.6], [3, 0.6], [4, 0.5]]) { const all = orders(grade); assert.ok(all.filter(({ kind }) => basics.includes(kind)).length / all.length > least, `grade ${grade}`); }
 });
 
 test('stirring tells how far off the pot is', () => {
@@ -99,7 +139,8 @@ test('scoops at random do not win a round', () => {
 });
 
 test('the words fit a phone, and every scoop has a picture', () => {
-    const name = 'Seerosenschweif', lines = [KITCHEN_TEXT.teach, KITCHEN_TEXT.full, KITCHEN_TEXT.much('2 750 ml', '1 000 ml'), KITCHEN_TEXT.little('2 750 ml', '1 000 ml'), ...KITCHEN_TEXT.right, ...MEALS.flatMap((meal) => [KITCHEN_TEXT.ready(meal, name), `${KITCHEN_TEXT.start(meal)} ${KITCHEN_TEXT.goal(NEEDED, ORDERS)}`])];
+    const name = 'Seerosenschweif', lines = [KITCHEN_TEXT.teach, KITCHEN_TEXT.full, ...['much', 'little'].flatMap((how) => Object.values(KITCHEN_TEXT[how]).map((say) => say('2 750 ml', '1 000 ml'))), ...['ask', 'enough', 'empty', 'right'].flatMap((what) => Object.values(KITCHEN_TEXT[what]).flat()), ...MEALS.flatMap((meal) => [KITCHEN_TEXT.ready(meal, name), `${KITCHEN_TEXT.start(meal)} ${KITCHEN_TEXT.goal(NEEDED, ORDERS)}`])];
     for (const line of lines) assert.ok(line.length <= 75, `${line.length}: ${line}`);
-    for (const unit of ['pieces', 'g', 'ml', 'twelfths']) for (let rank = 0; rank < 4; rank++) assert.match(scoopSvg(unit, rank), /^<svg .*<\/svg>$/);
+    for (const unit of ['pieces', 'g', 'ml', 'twelfths', 'min']) for (let rank = 0; rank < 4; rank++) assert.match(scoopSvg(unit, rank), /^<svg .*<\/svg>$/);
+    for (const goods of Object.values(GOODS)) assert.equal(new Set(goods).size, goods.length);
 });

@@ -1,0 +1,15 @@
+/* Coins and notes (coins.js): one light grey picture each (scripts/paint-purse.py), its colour is laid over it. Under it a plain disc or slip, for the case that the picture is missing. */
+.money { position: relative; display: grid; place-items: center; container-type: size; background: linear-gradient(var(--middle), var(--middle)) center / 96% 94% no-repeat; }
+.money.coin { border-radius: 50%; background: radial-gradient(closest-side, var(--middle) 72%, var(--rim) 73% 96%, transparent 97%); }
+.money::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url(/art/things/note.webp) center / 100% 100%, linear-gradient(var(--middle), var(--middle));
+    background-blend-mode: multiply;
+    mask: url(/art/things/note.webp) center / 100% 100%;
+    filter: brightness(1.12);
+}
+.money.coin::after { background: url(/art/things/coin.webp) center / 100% 100%, radial-gradient(closest-side, var(--middle) 72%, var(--rim) 73%); background-blend-mode: multiply; mask: url(/art/things/coin.webp) center / 100% 100%; }
+/* struck into the metal, printed on the paper */
+.money i { position: relative; z-index: 1; font: 800 58cqh/1 var(--lettering, inherit); font-variant-numeric: lining-nums; color: rgb(58 36 24 / 0.78); text-shadow: 0.03em 0.04em 0 rgb(255 250 230 / 0.55); }

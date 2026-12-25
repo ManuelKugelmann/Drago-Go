@@ -31,13 +31,13 @@
 .kitchen-slate .kitchen-meal { top: 5%; height: 20%; display: flex; align-items: center; gap: calc(2 * var(--u)); font-size: max(13px, calc(4.7 * var(--u))); color: #cfe0d2; }
 .kitchen-meal > span:first-child { flex: 1; text-align: left; }
 .kitchen-meal .lights { --lamp: 18px; }
-.kitchen-slate .kitchen-ask { top: 25%; height: 42%; align-content: center; font-size: calc(7.8 * var(--u)); font-weight: 700; line-height: 1.15; text-wrap: balance; }
-.kitchen-slate .kitchen-ask[data-long='1'] { font-size: calc(5.9 * var(--u)); }
-.kitchen-slate .kitchen-ask[data-long='2'] { font-size: calc(5.3 * var(--u)); }
+.kitchen-slate .kitchen-ask { top: 25%; height: 42%; align-content: center; font-size: calc(7.8 * var(--u)); font-weight: 700; line-height: 1.12; text-wrap: balance; }
+.kitchen-slate .kitchen-ask[data-long='1'] { font-size: calc(5.8 * var(--u)); }
+.kitchen-slate .kitchen-ask[data-long='2'] { font-size: calc(5.1 * var(--u)); }
 .kitchen-ask span { color: #ffd98a; }
-.kitchen-ask em { font-style: normal; color: #a9e4b4; white-space: nowrap; }
+.kitchen-ask em { display: block; font-style: normal; color: #a9e4b4; white-space: nowrap; }
 .kitchen-ask em.soon { visibility: hidden; }
-.kitchen-ask strong { white-space: nowrap; } /* "1 kg 100 g" is one amount: a line never ends inside it */
+.kitchen-meal .kitchen-about { color: #ffd98a; font-weight: 700; }
 /* what is in the pot, under a chalk line */
 .kitchen-slate .kitchen-in { top: 67%; height: 29%; padding-top: 1%; border-top: 2px dashed rgb(246 244 232 / 0.35); align-content: center; font-size: max(13px, calc(4.6 * var(--u))); font-weight: 600; line-height: 1.08; text-wrap: balance; }
 .kitchen-in.none { font-weight: 400; color: #cfe0d2; }
@@ -54,10 +54,21 @@
     background: var(--pot) center bottom / contain no-repeat, linear-gradient(#6d7d92, #6d7d92) 50% 30% / 76% 34% no-repeat, radial-gradient(50% 50%, #6d7d92 97%, transparent) 50% 60% / 78% 70% no-repeat; }
 .kitchen-pot.filled { --pot: var(--full); }
 .stirs .kitchen-pot { animation: kitchen-stir 0.35s linear infinite; }
+/* buying: no fire and no pot yet, the full basket stands there and before it the bowl for the money */
+.kitchen[data-step='buy'] .kitchen-hearth::before { opacity: 0; }
+.kitchen[data-step='buy'] .kitchen-pot { background: var(--bowl) 104% 100% / 46% auto no-repeat, var(--basket-front) 8% 88% / 64% auto no-repeat, var(--berry) 21% 34% / 18% auto no-repeat, var(--berry) 53% 31% / 18% auto no-repeat, var(--berry) 37% 24% / 20% auto no-repeat, var(--basket) 8% 88% / 64% auto no-repeat; animation: none; }
+/* what was put down stays to be seen: the money over the bowl's rim, the hourglasses in a row before the pot */
+.kitchen-laid { position: absolute; display: flex; align-items: flex-end; justify-content: center; }
+.kitchen-laid .kitchen-thing { flex: none; margin-inline: calc(var(--px) * -22); }
+.kitchen[data-step='buy'] .kitchen-laid { right: -4%; bottom: 17%; width: 46%; --px: min(0.075cqw, 0.17cqh); }
+.kitchen[data-step='cook'] .kitchen-laid { right: 74%; bottom: -3%; width: 60%; --px: min(0.1cqw, 0.225cqh); }
+/* cooking: the fire is high */
+.kitchen[data-step='cook'].stirs .kitchen-hearth::before { animation: kitchen-glow 0.35s ease-in-out infinite alternate; }
+@keyframes kitchen-glow { to { filter: brightness(1.5); } }
 @keyframes kitchen-stir { 25% { rotate: 2.5deg; } 75% { rotate: -2.5deg; } }
 /* the spoon in the pot: its lower part is in the soup */
 .kitchen-pot b { position: absolute; left: 50%; top: -42%; width: 16%; aspect-ratio: 45 / 192; margin-left: -8%; background: var(--spoon) center / contain no-repeat, linear-gradient(#c1894f, #c1894f) center / 26% 100% no-repeat; clip-path: inset(0 0 34% 0); transform-origin: 50% 80%; opacity: 0; }
-.stirs .kitchen-pot b { opacity: 1; animation: kitchen-spoon 0.7s linear infinite; }
+.kitchen[data-step='measure'].stirs .kitchen-pot b { opacity: 1; animation: kitchen-spoon 0.7s linear infinite; }
 @keyframes kitchen-spoon { from { transform: translateX(-130%) rotate(-12deg); } 25% { transform: translateX(0) rotate(6deg); } 50% { transform: translateX(150%) rotate(14deg); } 75% { transform: translateX(20%) rotate(0); } to { transform: translateX(-130%) rotate(-12deg); } }
 .kitchen-pot.good::after { content: ''; position: absolute; inset: -14% 0 50%; background: radial-gradient(circle at 20% 70%, #fff3b8 5%, transparent 7%), radial-gradient(circle at 42% 25%, #ffd66b 6%, transparent 8%), radial-gradient(circle at 64% 55%, #fff3b8 4%, transparent 6%), radial-gradient(circle at 82% 30%, #ffd66b 5%, transparent 7%); animation: kitchen-steam 0.9s ease-out both; }
 @keyframes kitchen-steam { from { translate: 0 30%; opacity: 0; } 40% { opacity: 1; } to { translate: 0 -34%; opacity: 0.2; } }
@@ -83,7 +94,9 @@
 .game .kitchen-scoop { position: relative; height: 100%; }
 .kitchen-scoop b { position: absolute; left: 0; right: 0; bottom: 4%; }
 /* the thing: true to scale among the four, its foot on one line, a shadow on the wood */
-.kitchen-thing { --px: min(0.152cqw, 0.092cqh); width: calc(var(--wide) * var(--px)); height: calc(var(--high) * var(--px)); }
+.kitchen-scoops { --px: min(0.152cqw, 0.092cqh); }
+.kitchen-flying { --px: min(0.152cqw, 0.092cqh); }
+.kitchen-thing { width: calc(var(--wide) * var(--px)); height: calc(var(--high) * var(--px)); }
 .kitchen-scoop .kitchen-thing { position: absolute; left: 50%; bottom: 27%; translate: -50% 0; }
 .kitchen-scoop .kitchen-thing::before { content: ''; position: absolute; z-index: -1; inset: auto -12% -6px; height: 16px; border-radius: 50%; background: radial-gradient(50% 50%, rgb(24 12 8 / 0.6), transparent); }
 .kitchen-scoop { isolation: isolate; }
@@ -98,7 +111,12 @@
 /* the spoon lies across */
 .kitchen-stir i { width: calc(44 * var(--u)); aspect-ratio: 192 / 45; filter: drop-shadow(0 4px 3px rgb(24 12 8 / 0.5)); }
 .kitchen-stir i::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(10.3 * var(--u)); height: calc(44 * var(--u)); translate: -50% -50%; rotate: -90deg; background: var(--spoon) center / 100% 100% no-repeat, linear-gradient(#c1894f, #c1894f) center / 24% 100% no-repeat; }
-.stirs .kitchen-stir i { visibility: hidden; }
+.kitchen[data-step='measure'].stirs .kitchen-stir i { visibility: hidden; }
+/* the purse, and the embers */
+.kitchen[data-step='buy'] .kitchen-stir i { width: calc(13 * var(--u)); aspect-ratio: 98 / 122; }
+.kitchen[data-step='cook'] .kitchen-stir i { width: calc(34 * var(--u)); aspect-ratio: 185 / 59; }
+.kitchen[data-step='buy'] .kitchen-stir i::before { inset: 0; width: auto; height: auto; translate: none; rotate: none; background: var(--purse) center / contain no-repeat; }
+.kitchen[data-step='cook'] .kitchen-stir i::before { inset: 0; width: auto; height: auto; translate: none; rotate: none; background: var(--embers) center / contain no-repeat; }
 .kitchen-foot span { position: absolute; left: 0; right: 0; bottom: 4%; }
 .game .kitchen-foot button:disabled { opacity: 0.5; }
 
@@ -117,7 +135,7 @@
     .kitchen-hearth { right: 51cqw; top: 56cqh; height: 44cqh; }
     .kitchen-table { left: 51cqw; top: 0; }
     .kitchen-table::before { right: calc(-1 * var(--game-side) - 30vw); left: -10px; border-left: 4px solid #4d3220; border-radius: 6px 0 0; }
-    .kitchen-thing { --px: min(0.076cqw, 0.19cqh); }
+    .kitchen-scoops, .kitchen-flying { --px: min(0.076cqw, 0.19cqh); }
 }
 /* held sideways with the writing at its usual size: the small lines of the slate have the room for 14 px */
 @container game (min-width: 560px) and (min-height: 300px) and (max-height: 480px) {

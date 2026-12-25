@@ -1,7 +1,9 @@
-// "Drachenküche" screen: a slate with the recipe, the dragon at its pot, and a table with four things to measure with, a bowl and
-// the wooden spoon. The child taps what goes into the pot until the amount is right, and then the spoon. When it does not fit, the pot tells how much is in it and how much is missing or too much, and
-// the child goes on from there; at the third time a way to do it is shown.
+// "Drachenküche" screen: a slate with the recipe, the dragon at its pot, and a table with four things that are put together, a bowl to take one
+// back, and what settles it. A meal has three steps: the shopping is paid with coins, two things are measured into the pot and stirred in, and
+// hourglasses say how long it cooks. All three go alike: the child taps until the amount is right, and then settles it. When it does not fit,
+// it is told how much is there and how much is missing or too much, and goes on from there; at the third time a way to do it is shown.
 import './kitchen.css';
+import '../coins.css';
 import { artUrl } from '../../art.js';
 import { emit } from '../../events.js';
 import { mountDragon } from '../../dragons/canvas.js';
@@ -18,7 +20,7 @@ const STIR = 700; // ms the spoon goes round
 const FLIGHT = 340; // ms a scoop flies into the pot
 const SHOWN = 520; // ms from scoop to scoop when a way is shown
 const MEAL = 2800; // ms the dragon eats
-const TRIES = 3; // stirs until a way is shown
+const TRIES = 3; // tries until a way is shown
 const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { ownDragon: true };
@@ -31,15 +33,15 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
 
     const root = document.createElement('div');
     root.className = 'kitchen';
-    for (const [name, thing] of [['full', 'pot'], ['empty', 'pot-empty'], ['bowl', 'bowl'], ['spoon', 'spoon'], ['embers', 'embers']]) root.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
+    for (const [name, thing] of [['full', 'pot'], ['empty', 'pot-empty'], ['bowl', 'bowl'], ['spoon', 'spoon'], ['embers', 'embers'], ['basket', 'basket'], ['basket-front', 'basket-front'], ['berry', 'berry'], ['purse', 'scoop-sack-2']]) root.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
     root.innerHTML = `
         <div class="kitchen-slate"><p class="kitchen-meal"><span></span></p><p class="kitchen-ask"></p><p class="kitchen-in" aria-live="polite"></p></div>
-        <div class="kitchen-hearth"><div class="kitchen-dragon"></div><div class="kitchen-pot"><b></b></div></div>
+        <div class="kitchen-hearth"><div class="kitchen-dragon"></div><div class="kitchen-pot"><b></b><div class="kitchen-laid"></div></div></div>
         <div class="kitchen-table">
             <div class="kitchen-scoops"></div>
             <div class="kitchen-foot">
-                <button type="button" class="kitchen-back"><i></i><span>Eins heraus</span></button>
-                <button type="button" class="kitchen-stir"><i></i><span>Umrühren</span></button>
+                <button type="button" class="kitchen-back"><i></i><span>${TEXT.back}</span></button>
+                <button type="button" class="kitchen-stir"><i></i><span></span></button>
             </div>
         </div>`;
     const $ = (selector) => root.querySelector(selector);
@@ -54,40 +56,49 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     const order = () => orders[current];
 
     function showPot() {
-        const { unit } = order();
-        $('.kitchen-in').textContent = pot.length ? pot.map((scoop) => amount(unit, scoop)).join(' + ') : TEXT.empty;
+        const { unit, step, scoops: ready } = order();
+        // what goes into the soup is gone; money lies in the bowl, and the hourglasses stand by the fire
+        $('.kitchen-laid').replaceChildren(...(step === 'measure' ? [] : pot.map((scoop) => scoopThing(unit, ready.indexOf(scoop), scoop))));
+        $('.kitchen-in').textContent = pot.length ? pot.map((scoop) => amount(unit, scoop)).join(' + ') : TEXT.empty[step];
         $('.kitchen-in').classList.toggle('none', !pot.length);
         potView.classList.toggle('filled', pot.length > 0);
         $('.kitchen-back').disabled = $('.kitchen-stir').disabled = busy || !pot.length;
     }
 
     function show() {
-        const { unit, ask, food, scoops: ready } = order(), at = current % PER_MEAL;
+        const { unit, ask, food, step, scoops: ready } = order(), at = current % PER_MEAL, came = step !== root.dataset.step;
         pot = [];
         stirred = 0;
         busy = false;
         potView.classList.remove('good');
         root.classList.remove('eats');
-        $('.kitchen-meal span').textContent = meals[Math.floor(current / PER_MEAL)];
+        root.dataset.step = step;
+        $('.kitchen-stir span').textContent = TEXT.done[step];
+        const heading = $('.kitchen-meal span');
+        heading.textContent = step === 'measure' ? meals[Math.floor(current / PER_MEAL)] : food; // on the slate's first line: what is cooked, or that it is about money or time
+        heading.classList.toggle('kitchen-about', step !== 'measure');
         if (at === 0) way.all(Array(PER_MEAL).fill(''));
         way.now(at);
         const line = $('.kitchen-ask');
         line.innerHTML = '<span></span> <strong></strong> <em></em>';
-        line.querySelector('span').textContent = `${food}:`;
+        line.querySelector('span').textContent = step === 'measure' ? `${food}:` : '';
         line.querySelector('strong').textContent = ask;
         // what the order comes to is written from the start and only shown once it has been stirred: its room is kept, so nothing on the slate moves then
-        if (worked(order())) Object.assign(line.querySelector('em'), { textContent: `= ${inSmall(unit, order().target)}`, className: 'soon' });
-        line.dataset.long = food.length + ask.length > 34 ? 2 : food.length + ask.length > 19 ? 1 : 0;
+        const result = worked(order());
+        if (result) Object.assign(line.querySelector('em'), { textContent: result, className: 'soon' });
+        const { length } = line.querySelector('span').textContent + ask;
+        line.dataset.long = length > 34 ? 2 : length > 19 ? 1 : 0;
         scoops.replaceChildren(...ready.map((scoop, rank) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'kitchen-scoop';
             button.dataset.scoop = scoop;
-            button.append(scoopThing(unit, rank), Object.assign(document.createElement('b'), { textContent: amount(unit, scoop) }));
+            button.append(scoopThing(unit, rank, scoop), Object.assign(document.createElement('b'), { textContent: amount(unit, scoop) }));
             return button;
         }));
         showPot();
-        say(current === 0 ? `${TEXT.start(meals[0])} ${goal}` : TEXT.next(current + 1, ORDERS));
+        if (current === 0) say(`${TEXT.start(meals[0])} ${goal}`);
+        else if (came) say(TEXT.ask[step]);
         if (current === 0) teach.point(scoops, TEXT.teach);
     }
 
@@ -147,7 +158,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     }
 
     function check() {
-        const { right: fits, off } = stir(order(), pot), { unit } = order();
+        const { right: fits, off } = stir(order(), pot), { unit, step } = order();
         tell();
         if (fits) {
             const first = stirred === 1;
@@ -156,12 +167,12 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             potView.classList.add('good');
             emit('kitchen:right');
             live.action('happy');
-            say(pick(random, TEXT.right));
+            say(pick(random, TEXT.right[step]));
             return done(first, READ_RIGHT);
         }
         emit('kitchen:off');
         const have = inSmall(unit, order().target + off), by = inSmall(unit, Math.abs(off));
-        say(off > 0 ? TEXT.much(have, by) : TEXT.little(have, by));
+        say((off > 0 ? TEXT.much : TEXT.little)[step](have, by));
         if (stirred >= TRIES) return pause(root, READ_MISSED, showWay);
         busy = false;
         showPot();
@@ -172,7 +183,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         if (!button || busy) return;
         add(Number(button.dataset.scoop));
         // no order is done with a single scoop
-        if (pot.length === TAPS.least && teach.active) teach.point($('.kitchen-stir'), TEXT.stirNow);
+        if (pot.length === TAPS.least && teach.active) teach.point($('.kitchen-stir'), TEXT.enough[order().step]);
     });
     $('.kitchen-back').addEventListener('click', () => { if (!busy) { pot.pop(); showPot(); } });
     $('.kitchen-stir').addEventListener('click', () => {

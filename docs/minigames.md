@@ -156,15 +156,18 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   is for the first try; after a miss the dragon walks the trail slowly, every step is named and stays on its sign, and the
   child goes on through the right opening, so nobody gets stuck. Simulated: tapping at random wins 2 % of rounds, always
   the smallest, middle or largest number 1–4 %; who gets 75 / 85 / 95 % of the single steps right wins about 45 / 73 / 98 %.
-- **Drachenküche** (`kitchen`): 2 meals of 3 things a round, 4 of 6 right at the first stir win. Kitchen and potion mixing
-  from the owner's pick in one game: the slate says how much of something goes into the pot, in words that have to be
-  worked out ("¾ l", "60 % von 2 kg", "Für 2 Drachen 300 g. Wir sind 7!"), the child puts the amount together from four
-  scoops (at least two, at most five) and stirs. What is in the pot is written as a sum without its result. When it does
-  not fit, the pot tells how much is in it and how much is missing or too much, and the child goes on from there; at the
-  third stir a way is shown. By grade in `src/data/kitchen.js`: numbers to 20; to 100 and the core rows; grams and
-  millilitres from 3; ½, ¼, ¾ from 4; quantities with a comma and multiples from 5; parts, percent and cups of ⅙ ¼ ⅓ ½ l
-  from 6; proportion and mixtures from 7. Topics the class has not had yet are left out. Simulated: scoops at random win
-  0 % of rounds; who works out 75 / 85 % of the orders wins 85 / 95 %; 15 to 22 scoops a round.
+- **Drachenküche** (`kitchen`): 2 meals of 4 steps a round, 6 of 8 right at the first try win. For every meal the child buys (lays the price in
+  coins and notes into the bowl), measures two things into the pot, and says how long it cooks (sets up hourglasses). All three go alike: the
+  slate says how much in words that have to be worked out, the child puts the amount together from four things that lie on the table (at least
+  two, at most five) and settles it with the purse, the spoon or the embers. What lies there is written as a sum without its result. When it does
+  not fit, it is told how much is there and how much is missing or too much, and the child goes on from there; at the third time a way is shown.
+  Owner, 2026-12-25: "Buy cooking ingredients, ... time for cooking"; "Focus on verliebte zahlen and basic 1×1"; "division under 100". So in grades
+  1 to 4 most orders are number pairs ("64 sind schon drin, 100 sollen es sein"), rows ("7 Holzbretter zu je 8 €", "7 · 8", "6-mal 8 min") and the
+  way back ("6 Honiggläser kosten 42 €. Was kostet eins davon?", "56 : 7", "9 Töpfe nacheinander: 36 min. Und einer?"). By grade in
+  `src/data/kitchen.js`: whole euros and whole hours in 1; the core rows and quarters of an hour in 2; all rows, grams and millilitres, a price with
+  a comma, change and times by the minute from 3; ½, ¼, ¾ from 4; quantities with a comma and what five cost when three are known from 5; parts,
+  percent and cups of ⅙ ¼ ⅓ ½ l from 6; proportion both ways and mixtures from 7. Topics the class has not had yet are left out. The money is part of
+  the task only: nothing is bought with what the child has earned. Coins for other games: `src/games/coins.js`.
 - **Zahlennester** (`nests`): 2 or 3 boards a round, won with at most 2 tips. The "Sudoku/kenken" of the owner's pick: every
   number lies once in each row and column, and every nest of two or three cells comes to its number (added, from grade 2 also
   multiplied and taken away, from 4 divided). Plain Sudoku carries no curriculum, so the numbers do: 3 4 5 and 10 20 30,

@@ -1,22 +1,29 @@
-// "Drachenküche" (src/games/kitchen): what the recipes ask for, by grade.
-// Amounts are kept as whole numbers of the smallest unit: pieces, grams, millilitres; for `twelfths` twelfths of a litre.
-// orders: kind of order (src/games/kitchen/orders.js) -> how often it comes. topic: the topic of the running year a kind
+// "Drachenküche" (src/games/kitchen): what the recipes ask for, by grade. For every meal the child buys, measures twice, and says how long it cooks.
+// Amounts are kept as whole numbers of the smallest unit: pieces, grams, millilitres, cents, minutes; for `twelfths` twelfths of a litre, for `h` whole hours.
+// buy, measure, cook: kind of order (src/games/kitchen/orders.js) -> how often it comes. topic: the topic of the running year a kind
 // stands on (src/data/topics.js); while the class has not had it, the kind is left out.
 // Placed after LehrplanPLUS: numbers taken apart to 20 and 100 (Mathematik 1/2, 1.1), the core rows (1.2); kilogram and gram,
 // litre and millilitre from 3; ½, ¼, ¾ together with quantities (3/4, "im Alltag gebräuchliche einfache Bruchzahlen");
 // Gymnasium: quantities with a comma and multiples 5, parts of a whole and percent 6, proportion and percent 7.
+// Money and time ("Größen und Messen"): whole euros, spans of time over beginning and end in 1/2; cents with a comma, beginning and end by the minute
+// ("Zeitspannen sowie Anfangs- und Endzeitpunkte berechnen"), units turned into each other in 3/4; "Schlussrechnung" from 5.
+// Owner, 2026-12-25: "Focus on verliebte zahlen and basic 1×1", "Inversion of 1×1, too .. division under 100". In grades 1 to 4 these are most of what is
+// asked: number pairs (toTen, toHundred), rows (each, rows, eachRow, allRows, rounds) and the way back (shared*, oneOf, oneRound).
 export const KITCHEN_BY_GRADE = [
-    { from: 1, orders: { pieces: 1 } },
-    { from: 2, orders: { many: 2, rows: 3, doubled: 1 } },
-    { from: 3, orders: { grams: 2, millilitres: 2, rows: 1, kilos: 2 } },
-    { from: 4, orders: { parts: 4, kilos: 2, millilitres: 1, less: 2 } },
-    { from: 5, orders: { comma: 3, times: 3, less: 2, parts: 1 } },
-    { from: 6, orders: { twelfths: 3, share: 3, percent: 2, comma: 1 } },
-    { from: 7, orders: { guests: 3, percent: 3, mix: 2, share: 1 } },
+    { from: 1, buy: { prices: 1 }, measure: { pieces: 1, toTen: 3 }, cook: { hours: 1 } },
+    { from: 2, buy: { each: 4, oneOfCore: 2, together: 1 }, measure: { rows: 4, sharedCore: 3, toHundredTens: 2, doubled: 1 }, cook: { quarters: 1, roundsCore: 1 } },
+    { from: 3, buy: { eachRow: 4, oneOf: 4, eachCents: 1, comma: 1, change: 1 }, measure: { allRows: 4, sharedOut: 4, toHundred: 3, grams: 1, millilitres: 1, kilos: 1 }, cook: { span: 2, rest: 1, rounds: 2, oneRound: 2 } },
+    { from: 4, buy: { eachRow: 3, oneOf: 3, eachMore: 1, change: 1, byWeight: 1 }, measure: { allRows: 3, sharedOut: 3, toHundred: 2, parts: 2, kilos: 1, less: 1 }, cook: { long: 2, mixed: 1, rounds: 1, oneRound: 2 } },
+    { from: 5, buy: { eachMore: 1, eachEuros: 2, unitPrice: 3 }, measure: { decimals: 3, times: 3, less: 2, parts: 1, sharedOut: 1 }, cook: { long: 1, mixed: 1, again: 2, shorter: 2 } },
+    { from: 6, buy: { unitPrice: 2, perKilo: 2, cheaper: 2 }, measure: { twelfths: 3, share: 3, percent: 2, decimals: 1 }, cook: { partOfHour: 3, shorter: 1 } },
+    { from: 7, buy: { cheaper: 2, otherWeight: 3 }, measure: { guests: 3, percent: 3, mix: 2, share: 1 }, cook: { fires: 3, partOfHour: 1 } },
 ];
 export const ORDER_TOPICS = {
-    many: 'math:range', rows: 'math:times', grams: 'math:weights', kilos: 'math:weights', millilitres: 'math:litres',
+    toHundredTens: 'math:range', toHundred: 'math:range', rows: 'math:times', allRows: 'math:times', eachRow: 'math:times', roundsCore: 'math:times', rounds: 'math:times',
+    sharedCore: 'math:divide', sharedOut: 'math:divide', oneOfCore: 'math:divide', oneOf: 'math:divide', oneRound: 'math:divide', grams: 'math:weights', kilos: 'math:weights', millilitres: 'math:litres',
     parts: 'math:everydayFractions', twelfths: 'math:fractionSums', percent: 'math:percent',
+    each: 'math:times', together: 'math:range', eachCents: 'math:money', comma: 'math:money', change: 'math:money', eachMore: 'math:money', byWeight: 'math:everydayFractions',
+    perKilo: 'math:decimalTimes', cheaper: 'math:percent', quarters: 'math:timeSpans', span: 'math:timeSpans', rest: 'math:timeSpans', long: 'math:timeSpans', mixed: 'math:timeSpans',
 };
 
 // The scoops that lie ready, four at a time; which set comes depends on what can be put together with it.
@@ -26,6 +33,11 @@ export const SCOOPS = {
     g: [[50, 100, 200, 500], [50, 100, 250, 500], [100, 200, 500, 1000], [50, 200, 250, 1000]],
     ml: [[50, 100, 200, 500], [100, 200, 250, 500], [100, 200, 500, 1000], [50, 200, 250, 1000]],
     twelfths: [[2, 3, 4, 6]], // a sixth, a quarter, a third, half a litre
+    euros: [[100, 200, 500, 1000], [200, 500, 1000, 2000], [500, 1000, 2000, 5000], [100, 200, 1000, 2000]], // coins and notes, in cents
+    ct: [[10, 20, 50, 100], [5, 10, 50, 100], [10, 50, 100, 200], [20, 50, 100, 200], [5, 20, 100, 200], [50, 100, 200, 500], [10, 50, 200, 500]],
+    min: [[5, 10, 15, 30], [5, 10, 15, 20], [10, 15, 20, 30], [5, 10, 20, 60], [5, 15, 30, 60]], // hourglasses
+    one: [[1, 2, 5, 10], [1, 2, 10, 20], [2, 5, 10, 20], [1, 3, 10, 20]], // the same for single minutes
+    h: [[1, 2, 3, 4], [1, 2, 3, 5]],
 };
 
 export const FOODS = {
@@ -33,21 +45,52 @@ export const FOODS = {
     g: ['Mehl', 'Haferflocken', 'Kürbis', 'Möhren', 'Käse', 'Honig'],
     ml: ['Milch', 'Beerensaft', 'Wasser', 'Apfelsaft', 'Brühe'],
 };
-// What the child reads.
+// What is bought: with a price for all of it, things for the kitchen that cost more, by the piece for whole euros and for cents, by the jar, by weight.
+export const GOODS = {
+    all: ['Käse', 'Honig', 'Brot', 'Milch', 'Äpfel', 'Nüsse', 'Butter', 'Möhren'],
+    tools: ['Kessel', 'Pfanne', 'Waage', 'Kanne', 'Schürze', 'Backform'],
+    dear: ['Kuchenformen', 'Holzbretter', 'Honiggläser', 'Kräutertöpfe'],
+    small: ['Zitronen', 'Äpfel', 'Birnen', 'Eier', 'Brezen', 'Zwiebeln'],
+    jars: ['Gläser Honig', 'Gläser Pesto', 'Flaschen Saft', 'Stück Käse'],
+    weighed: ['Käse', 'Nüsse', 'Kirschen', 'Pilze', 'Möhren'],
+};
+// What the child reads. The three steps of a meal: buy, measure, cook.
 export const KITCHEN_TEXT = {
-    goal: (needed, all) => `Schaffst du ${needed} von ${all} Zutaten?`,
+    goal: (needed, all) => `${needed} von ${all} sollen gleich stimmen.`,
     start: (meal) => `Wir kochen ${meal}!`,
-    teach: 'Tippe unten etwas an, bis genau so viel im Topf ist!',
-    stirNow: 'Noch zu wenig? Tippe weiter. Stimmt es? Dann rühr um!',
-    next: (now, all) => `Zutat ${now} von ${all}`,
-    empty: 'Der Topf ist noch leer.',
-    full: 'Der Topf ist voll. Nimm mit „Eins heraus“ etwas weg!',
-    right: ['Genau richtig!', 'Das passt genau!', 'Lecker, genau so viel!'],
-    much: (have, off) => `Im Topf sind ${have}. Das sind ${off} zu viel.`,
-    little: (have, off) => `Im Topf sind ${have}. Es fehlen noch ${off}.`,
+    ask: {
+        buy: 'Zuerst einkaufen! Lege das Geld genau hin.',
+        measure: 'Das kommt in den Topf. Miss genau ab!',
+        cook: 'Wie lange muss es kochen? Stell die Sanduhren dazu!',
+    },
+    teach: 'Tippe Geld an, bis genau so viel daliegt!',
+    enough: {
+        buy: 'Noch zu wenig? Tippe weiter. Stimmt es? Dann bezahle!',
+        measure: 'Noch zu wenig? Tippe weiter. Stimmt es? Dann rühr um!',
+        cook: 'Noch zu kurz? Tippe weiter. Stimmt es? Dann koch los!',
+    },
+    empty: { buy: 'Noch liegt kein Geld da.', measure: 'Der Topf ist noch leer.', cook: 'Noch läuft keine Sanduhr.' },
+    full: 'Mehr passt nicht hin. Nimm mit „Eins zurück“ etwas weg!',
+    back: 'Eins zurück',
+    done: { buy: 'Bezahlen', measure: 'Umrühren', cook: 'Kochen' },
+    right: {
+        buy: ['Genau richtig bezahlt!', 'Das passt genau!'],
+        measure: ['Genau richtig!', 'Das passt genau!', 'Lecker, genau so viel!'],
+        cook: ['Genau lange genug!', 'Das passt genau!'],
+    },
+    much: {
+        buy: (have, off) => `Da liegen ${have}. Das sind ${off} zu viel.`,
+        measure: (have, off) => `Im Topf sind ${have}. Das sind ${off} zu viel.`,
+        cook: (have, off) => `Das sind ${have}. ${off} zu lang, da brennt es an!`,
+    },
+    little: {
+        buy: (have, off) => `Da liegen ${have}. Es fehlen noch ${off}.`,
+        measure: (have, off) => `Im Topf sind ${have}. Es fehlen noch ${off}.`,
+        cook: (have, off) => `Das sind ${have}. Es fehlen noch ${off}.`,
+    },
     shown: 'Schau, so geht es:',
     ready: (meal, name) => `${meal} ist fertig! ${name} schleckt den Teller leer.`,
-    won: (right, all, name) => `${right} von ${all} Zutaten gleich richtig! ${name} ist satt und froh.`,
-    lost: (right, all, name, needed) => `${right} von ${all} Zutaten gleich richtig. ${name} hat es trotzdem geschmeckt. Schaffst du ${needed}?`,
+    won: (right, all, name) => `${right} von ${all} gleich richtig! ${name} ist satt und froh.`,
+    lost: (right, all, name, needed) => `${right} von ${all} gleich richtig. ${name} hat es trotzdem geschmeckt. Schaffst du ${needed}?`,
 };
 export const MEALS = ['Beerensuppe', 'Wolkenpudding', 'Feuereintopf', 'Drachenbrei', 'Kürbissuppe', 'Glitzerkompott'];

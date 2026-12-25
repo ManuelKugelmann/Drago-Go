@@ -1,31 +1,32 @@
-// "Drachenküche", pure rules: two meals of three things each. Every order is put together from scoops and then stirred in;
-// it counts when the amount is right the first time it is stirred. Chance comes from the injected `random`.
+// "Drachenküche", pure rules: two meals. For each the child buys, measures twice and sets the time to cook; every order is put together
+// from coins, scoops or hourglasses and then settled: it counts when the amount is right the first time. Chance comes from the injected `random`.
 import { KITCHEN_BY_GRADE, MEALS, ORDER_TOPICS } from '../../data/kitchen.js';
 import { shuffled, weighted } from '../../tasks/chance.js';
 import { inSmall, newOrder } from './orders.js';
 
-export const PER_MEAL = 3;
-export const ORDERS = 6; // in a round
-export const NEEDED = 4; // of them right at the first stir to win
+export const STEPS = ['buy', 'measure', 'measure', 'cook']; // of a meal
+export const PER_MEAL = STEPS.length;
+export const ORDERS = 2 * PER_MEAL; // in a round
+export const NEEDED = 6; // of them right at the first try to win
 export const FULL = 8; // scoops the pot holds
 
-/** The kinds of order a grade meets, with their weights. closed: topics the class has not had yet (src/storage/learned.js). */
-export function ordersFor(grade, closed = []) {
+/** The kinds of order a grade meets at a step, with their weights. closed: topics the class has not had yet (src/storage/learned.js). */
+export function ordersFor(step, grade, closed = []) {
     const number = Math.round(Number(grade)) || 1, at = Math.max(0, KITCHEN_BY_GRADE.findLastIndex(({ from }) => from <= number));
-    const open = (row) => Object.fromEntries(Object.entries(row.orders).filter(([kind]) => !closed.includes(ORDER_TOPICS[kind])));
+    const open = (row) => Object.fromEntries(Object.entries(row[step]).filter(([kind]) => !closed.includes(ORDER_TOPICS[kind])));
     for (let row = at; row > 0; row--) {
         const orders = open(KITCHEN_BY_GRADE[row]);
         if (Object.keys(orders).length) return orders;
     }
-    return KITCHEN_BY_GRADE[0].orders;
+    return KITCHEN_BY_GRADE[0][step];
 }
 
-/** One round. -> { meals: [name], orders: [order] }; no two orders ask for the same. */
+/** One round. -> { meals: [name], orders: [order] }, every order with its step; no two orders ask for the same. */
 export function newRound({ grade, random, closed = [] }) {
-    const kinds = ordersFor(grade, closed), orders = [];
+    const orders = [];
     while (orders.length < ORDERS) {
-        const order = newOrder(random, weighted(random, kinds));
-        const alike = orders.some((one) => one.ask === order.ask || (one.unit === order.unit && one.target === order.target) || (orders.indexOf(one) >= orders.length - PER_MEAL && one.food === order.food));
+        const at = orders.length, step = STEPS[at % PER_MEAL], order = { ...newOrder(random, weighted(random, ordersFor(step, grade, closed))), step };
+        const alike = orders.some((one, index) => one.ask === order.ask || (one.unit === order.unit && one.target === order.target) || (index >= at - PER_MEAL && one.food === order.food && step === 'measure'));
         if (!alike) orders.push(order);
     }
     return { meals: shuffled(random, MEALS).slice(0, ORDERS / PER_MEAL), orders };
@@ -39,11 +40,7 @@ export function stir(order, pot) {
     return { right: off === 0, off };
 }
 
-/** What an order comes to, in one line: '¾ l = 750 ml'; null where there was nothing to work out. */
-export function worked({ ask, unit, target, plain, kind }) {
-    if (plain || kind === 'twelfths') return null;
-    const inUnit = inSmall(unit, target);
-    return kind === 'guests' || kind === 'mix' ? `Das sind ${inUnit}.` : `${ask} = ${inUnit}`;
-}
+/** What an order comes to, '= 750 ml'; null where there was nothing to work out. */
+export const worked = ({ unit, target, plain, kind }) => (plain || kind === 'twelfths' ? null : `= ${inSmall(unit, target)}`);
 
 export const isWon = (right) => right >= NEEDED;
