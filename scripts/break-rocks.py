@@ -28,7 +28,7 @@ def boulder(name, state):
     b = BOULDERS[name]; (w, h), rng = b['size'], np.random.default_rng(b['seed']); canvas = Canvas(w, h); ax, ay, az = b['axes']; planes = faces(rng, ax, ay, az, b['cuts']); foot = h - 4
     if state == 'rest': rubble(canvas, np.random.default_rng(b['seed'] + 1), 6, w - 6, foot, h * 0.17, w * 0.18, 21, moss=0.8); return canvas
     cracks = [line for x, y, turn, long, thick in b['cracks'] for line in zigzag(np.random.default_rng(b['seed'] + 5), x, y, turn, long, thick)] if state == 'cracked' else ()
-    body(canvas, planes, w / 2, foot - ay * 0.8, np.random.default_rng(b['seed'] + 2), moss=0.95, cracks=cracks)
+    body(canvas, planes, w / 2, foot - ay * 0.8, np.random.default_rng(b['seed'] + 2), moss=0.75, cracks=cracks)
     rubble(canvas, np.random.default_rng(b['seed'] + 3), 4, w - 4, foot, 0, *((19, 9) if state == 'cracked' else (9, 3))); return canvas
 
 
@@ -50,7 +50,7 @@ def crystal(_, state):
 def trunk(canvas, rng, x0, y0, x1, y1, thick, moss=1.0, cracks=(), left=True, right=False, stub=None):
     """A trunk from its cut end (left) to the other one: bark with long ridges, moss on its back."""
     import cv2
-    from carving import KEY, WARM, mossy
+    from carving import KEY, WARM, moss_on
     from joinery import noise
     long, turn = np.hypot(x1 - x0, y1 - y0), np.arctan2(y1 - y0, x1 - x0); c, s = np.cos(turn), np.sin(turn); u, v = canvas.x - x0, canvas.y - y0; u, v = u * c + v * s, -u * s + v * c; h, w = u.shape; r = thick / 2
     r_here = r * (1 + 0.05 * np.sin(u / 23 + 1)) + 0.9 * noise(rng, h, w, 6 * FINE, 14 * FINE); jag = 5 * noise(rng, h, w, 3.4 * FINE, 60 * FINE); end = np.sqrt(np.clip(1 - (v / r) ** 2, 0, 1)) * r * 0.42
@@ -60,13 +60,13 @@ def trunk(canvas, rng, x0, y0, x1, y1, thick, moss=1.0, cracks=(), left=True, ri
     rgb = rgb + np.array((74, 40, 10)) * np.clip(n @ WARM - 0.35, 0, 1)[..., None]; inside = cv2.distanceTransform(mask.astype(np.uint8), cv2.DIST_L2, 5) / FINE
     if not right: raw = np.clip((u - long - jag + 13 + 5 * noise(rng, h, w, 2.4 * FINE, 9 * FINE)) / 2, 0, 1)[..., None]; fibre = PALE * (0.84 + 0.12 * np.round(noise(rng, h, w, 1.6 * FINE, 30 * FINE)))[..., None]; rgb = rgb * (1 - raw) + fibre * raw
     for points in cracks: rgb = crack(rgb, points, u, v, ink, dict(WOOD, light=PALE), FINE)
-    if moss: rgb = mossy(rgb, rng, n, inside, moss)
     rim = np.clip((1.6 - inside) / 0.7 + 0.5, 0, 1)[..., None] * 0.86; rgb = rgb * (1 - rim) + ink * rim; ring = np.hypot(u / 0.42, v) / r + 0.03 * noise(rng, h, w, 6 * FINE, 6 * FINE)
     if left:
         a = np.clip((0.99 - ring) * r * 0.9, 0, 1)[..., None]; year = 0.90 + 0.10 * np.sin(ring * r * 0.95); face = PALE * year[..., None] * (1.02 - 0.16 * np.clip(v / r, -1, 1))[..., None]; bark = np.clip((ring - 0.86) / 0.03, 0, 1)[..., None]; face = face * (1 - bark) + mid * 0.8 * bark
         for lean in (0.7, 2.6, 4.4): beam = np.clip(0.8 - np.abs(np.sin(np.arctan2(v, u / 0.42) - lean)) * ring * r * 0.5, 0, 1) * (np.cos(np.arctan2(v, u / 0.42) - lean) > 0) * (ring < 0.7); face = face * (1 - 0.5 * beam[..., None]) + ink * 0.5 * beam[..., None]
         rgb = rgb * (1 - a) + face * a; line = np.exp(-((ring - 0.985) * r / 0.9) ** 2)[..., None] * 0.8 * (np.hypot(u / 0.42, v) < r * 1.05)[..., None]; rgb = rgb * (1 - line) + ink * line; mask |= ring < 1; inside = cv2.distanceTransform(mask.astype(np.uint8), cv2.DIST_L2, 5) / FINE
     canvas.over(rgb.clip(0, 255).astype(np.float32), np.clip(inside * FINE / 1.5, 0, 1).astype(np.float32), 0.5)
+    if moss: back = mask & (u > r * 0.35) & (u < long - 8); moss_on(canvas, back, np.where(v < -r * 0.1, 0.6, -0.5), rng, moss)
 
 
 def chips(canvas, rng, left, right, foot, count, long=22):

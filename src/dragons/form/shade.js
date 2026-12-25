@@ -6,6 +6,7 @@ const vertex = (outline) => `
 attribute float rough; // how much of its skin shows, -1: a painted card, cut out by the alpha of its painting
 uniform vec2 size;
 uniform float line;
+${outline ? 'uniform vec3 eyeSpot;' : ''}
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
@@ -22,7 +23,8 @@ void main() {
     gl_Position = projectionMatrix * viewMatrix * place;
     ${outline ? `// so many px out of the body, and behind it
     vec2 away = (projectionMatrix * vec4(normalize(mat3(viewMatrix) * vN), 0.)).xy * size;
-    gl_Position.xy += normalize(away + 1e-6) * line * 2. / size * gl_Position.w;
+    float thin = smoothstep(.03, .09, distance(vec3(position.xy, abs(position.z)), eyeSpot)); // none across its eye
+    gl_Position.xy += normalize(away + 1e-6) * line * thin * 2. / size * gl_Position.w;
     gl_Position.z += .0006 * gl_Position.w;` : ''}
 }`;
 
@@ -57,7 +59,7 @@ vec4 eyeAt(vec3 skin) {
     c = mix(c, vec3(1.), soft(length((p - look - vec2(-.24, .40)) / vec2(.24, .27)) - 1.));
     c = mix(c, vec3(1.), .75 * soft(length((p - look - vec2(.26, -.42)) / vec2(.11, .12)) - 1.));
     float thick = mix(.10, .21, smoothstep(-.9, .7, p.x)) * (1. - .75 * smoothstep(.75, 1.08, p.x)) * mix(.8, 1., eyeLook.w) * eyeInk.x;
-    float lash = soft(max(abs(p.y - lid - .04) - thick * (1. - .35 * shut), abs(p.x) - 1. - .10 * smoothstep(0., 1., p.x)));
+    float lash = soft(max(abs(p.y - lid - .04) - thick * (1. - .35 * shut), abs(p.x) - .985 - .115 * eyeLook.w * smoothstep(0., 1., p.x)));
     float flick = eyeLook.w * soft(length((p - vec2(1.0, mix(.16, -.30, shut))) * mat2(.86, .5, -.5, .86) / vec2(.26, .085)) - 1.);
     float under = soft(max(abs(p.y - low) - .035, abs(p.x) - .86)), fold = (1. - eyeInk.y) * soft(max(abs(p.y - top - .40 + .10 * p.x * p.x) - .025, abs(p.x) - .62));
     float along = (p.x + .05) / .52, brow = eyeInk.y * soft(abs(p.y - 1.78 + .34 * along * along) - .125 * sqrt(max(0., 1. - along * along))) * step(abs(along), 1.);

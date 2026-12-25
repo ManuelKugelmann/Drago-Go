@@ -1,7 +1,7 @@
 // "Brückenbauer" (bridge builder), pure rules: which bridges a round has, what the sum of the planks says,
 // and when a round ends. Chance comes from the injected `random`. How a bridge holds is physics (truss.js).
-import { LEVELS, TRIPS } from '../../data/builder.js';
-import { shuffled } from '../../tasks/chance.js';
+import { LEVELS, STAGES } from '../../data/builder.js';
+import { pick, shuffled } from '../../tasks/chance.js';
 import { gradeNumber, numberText } from './planks.js';
 import { isClosed, laidPlanks, openings } from './site.js';
 
@@ -10,14 +10,27 @@ export const HINT_AFTER = 2; // splashes at one bridge, then a dashed line shows
 
 const levelOf = (id) => LEVELS.find((level) => level.id === id);
 
-/** The rounds a grade gets, one after the other. */
-export const tripsFor = (grade) => TRIPS.filter((trip) => trip.from <= Math.max(1, gradeNumber(grade)));
+export const BRIDGES = 2; // a round
 
-/** The levels of the next round. built: rounds the child has won so far. Who has seen them all gets a new mix. */
-export function roundFor({ grade, built, random }) {
-    const trips = tripsFor(grade);
-    if (built < trips.length) return trips[built].levels.map(levelOf);
-    return shuffled(random, trips.slice(1).flatMap((trip) => trip.levels)).slice(0, 2).map(levelOf);
+/** The stages a grade gets, one after the other. */
+export const stagesFor = (grade) => STAGES.filter((stage) => stage.from <= Math.max(1, gradeNumber(grade)));
+
+/** Every pile that may lie ready at a level. */
+export const pilesOf = (level) => [level.pile, ...(level.piles ?? [])];
+
+/**
+ * The levels of the next round: two of the stage the child has come to, by chance, each with one of its piles. built: rounds
+ * the child has won so far. Who is through all stages gets two of any but the first. fresh (games/fresh.js): then they are seldom
+ * the bridges of last time.
+ */
+export function roundFor({ grade, built, random, fresh = null }) {
+    const stages = stagesFor(grade), take = (ids, count) => (fresh ? fresh.take(random, ids, count) : shuffled(random, ids).slice(0, count));
+    let left = built;
+    const stage = stages.find((each) => (left -= each.rounds) < 0);
+    const pool = stage ? stage.levels : stages.slice(1).flatMap((each) => each.levels);
+    const first = built === 0 ? take(stage.opens, 1) : [];
+    const ids = [...first, ...take(pool.filter((id) => !first.includes(id)), BRIDGES - first.length)];
+    return ids.map((id) => { const level = levelOf(id); return { ...level, pile: pick(random, pilesOf(level)) }; });
 }
 
 const unitOf = (site) => site.planks[0].value / site.planks[0].cells;
@@ -32,18 +45,17 @@ export function equation(site) {
     return `${parts.sort((a, b) => a.at - b.at).map((part) => part.text).join(' + ')} = ${gapText(site)}`;
 }
 
-export const LONG = 20; // letters: a sum longer than this is written smaller
-
-/** The longest sums this bridge can come to show, one for each size of writing: its board is as wide as the widest of them from the start. */
-export function longestSums(site) {
-    const total = gapText(site), longest = ['', ''];
+/** The longest sum this bridge can come to show: its board is wide enough for it from the start. */
+export function longestSum(site) {
+    const total = gapText(site);
+    let longest = '';
     for (let mask = 0; mask < 1 << site.planks.length; mask++) {
         const laid = site.planks.filter((_, index) => (mask >> index) & 1), open = site.level.gap - laid.reduce((cells, plank) => cells + plank.cells, 0);
         if (open < 0) continue;
-        const sum = `${[...laid.map((plank) => numberText(plank.value)), ...(open ? ['?'] : [])].join(' + ')} = ${total}`, size = sum.length > LONG ? 1 : 0;
-        if (sum.length > longest[size].length) longest[size] = sum;
+        const sum = `${[...laid.map((plank) => numberText(plank.value)), ...(open ? ['?'] : [])].join(' + ')} = ${total}`;
+        if (sum.length > longest.length) longest = sum;
     }
-    return longest.filter(Boolean);
+    return longest;
 }
 
 /** What is said when a plank fits nowhere: { sum: "4 + 5 = 9" } when the planks are too long together (by how much is the child's to find), null when only the place is taken or the deck is full. */

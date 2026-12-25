@@ -7,7 +7,7 @@ import { dragonStripSteps } from '../../dragons/canvas.js';
 import { emit } from '../../events.js';
 import { closed as closedTopics } from '../../storage/learned.js';
 import { load, update } from '../../storage/storage.js';
-import { pick } from '../../tasks/chance.js';
+import { integer, pick } from '../../tasks/chance.js';
 import { START, advance, causeOf, createCrossing, isOver, report } from './crossing.js';
 import { hintFor } from './hint.js';
 import { attachInput } from './input.js';
@@ -15,9 +15,10 @@ import { PLACES, heldText, judgeLoad, loadFor, loadSum, measured } from './load.
 import { judgePay, moneyText, priceFor, priceSum } from './price.js';
 import { createPurse } from './purse.js';
 import { dress, lookFor } from './planks.js';
-import { FALLS, HINT_AFTER, LONG, equation, gapText, leadsOn, longestSums, misfit, miss, neededOf, roundFor, tallyOf } from './rules.js';
+import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf } from './rules.js';
 import { allThere } from './art.js';
 import { burst, createScene, drawScene, isPainted, layoutScene } from './scene.js';
+import { fitSign } from './sign.js';
 import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
 import { themeFor } from './themes.js';
 import { createView, tileOf, toX, toY } from './view.js';
@@ -34,8 +35,6 @@ const MOVE_ON = 0.8; // seconds from one bridge to the next
 const AT_REST = 30; // ms between two pictures while nothing is built or driven: the water alone needs no more
 const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have harder bridges
 const SHORT = 480; // px of height: a phone held sideways, or a small one with its writing set large
-const BESIDE = 0.48; // of the width: the most the sum's board takes where the dragon's words stand beside it
-const SUM_EDGE = 37; // px of the sum's board that are its edges and not writing
 
 export function start(stage, context) {
     const root = document.createElement('div');
@@ -46,12 +45,13 @@ export function start(stage, context) {
     return load(DONE_KEY, 0).catch(() => 0).then((built) => (root.isConnected ? play(root, context, newRound(context, Number(built) || 0)) : null));
 }
 
-function newRound({ friend, grade, random }, built) {
-    const levels = roundFor({ grade, built, random }), { subject } = friend, closed = closedTopics();
+function newRound({ friend, grade, random, fresh }, built) {
+    const levels = roundFor({ grade, built, random, fresh }), { subject } = friend, closed = closedTopics();
+    const shift = integer(random, 0, 5); // which way of writing, load and price a round begins with; its bridges take turns from there
     const sites = levels.map((level, index) => {
-        const look = lookFor({ subject, grade, turn: built * 2 + index, gap: level.gap, closed });
-        const cargo = { ...loadFor({ subject, grade, turn: built * 2 + index, random, closed }), loaded: Array(PLACES).fill(false), done: false, missed: false };
-        const price = { ...priceFor({ subject, grade, turn: built * 2 + index, random, closed, struts: level.struts }), given: Array(PLACES).fill(false), done: false, missed: false };
+        const turn = shift + index, look = lookFor({ subject, grade, turn, gap: level.gap, closed });
+        const cargo = { ...loadFor({ subject, grade, turn, random, closed }), loaded: Array(PLACES).fill(false), done: false, missed: false };
+        const price = { ...priceFor({ subject, grade, turn, random, closed, struts: level.struts }), given: Array(PLACES).fill(false), done: false, missed: false };
         return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })), missed: [], cargo, price }; // missed, cargo, price: rules.js
     });
     return { sites, at: 0, falls: 0, here: 0 }; // falls: splashes in this round, here: at this bridge
@@ -60,57 +60,36 @@ function newRound({ friend, grade, random }, built) {
 function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH }, round) {
     root.innerHTML = `
         <canvas class="builder-view"></canvas>
-        <div class="builder-top"><p class="builder-sum"></p></div>
+        <div class="builder-top"></div>
         <button type="button" class="builder-go act"></button>`;
     const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
-    const sum = root.querySelector('.builder-sum'), head = root.querySelector('.builder-top'), go = root.querySelector('.builder-go');
+    const head = root.querySelector('.builder-top'), go = root.querySelector('.builder-go');
     let seen = null; // called when the site is painted
     const there = new Promise((done) => { seen = done; });
     const way = lights(round.sites.length); // a lamp for every bridge of the round
     way.node.classList.add('builder-dots');
     head.append(way.node);
     const bubble = root.closest('.game')?.querySelector('.game-say');
-    let scene = null, view = null, moving = null, room = 0; // room: px of width the sum's board was fitted to
+    let scene = null, view = null, moving = null;
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
-    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', count: false, call: null, mark: null, hint: null, guide: null, cargo: null, price: null, loading: false, dock: null, till: false, aboard: 0, sack: null };
+    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, price: null, loading: false, dock: null, till: false, aboard: 0, sack: null };
 
     function open() {
         const { site, count, cargo, price } = round.sites[round.at];
         Object.assign(model, { site, count, cargo, price, loading: false, gap: gapText(site), run: null, picked: null, tint: null, mark: null, hint: null });
         model.tags = Object.fromEntries(site.planks.map((plank) => [`p${plank.id}`, plank.text])); // a plank on the bridge says what it said in the pile
+        canvas.dataset.level = site.level.id; // which site this is, for the robots that play it (devlog/tools)
         way.all(round.sites.map(({ missed, cargo: carried, price: paid }, index) => (index >= round.at ? '' : missed.length || carried.missed || paid.missed ? 'low' : 'lit')));
         way.now(round.at);
         fit();
-        board();
         changed();
         if (!help()) say(laidPlanks(site).length ? TEXT.again : round.at === 0 ? TEXT.bridges(round.sites.length, site.level.say) : site.level.say);
         guideOn();
     }
 
-    // The sum's board is as wide as the longest sum of any bridge of the round, before the first plank lies: it never grows while
-    // building and keeps its place from bridge to bridge. Where that is wider than its room (the window; beside the bubble, less
-    // than half of it), the sums are written smaller.
-    const roomNow = () => Math.floor(root.clientWidth * (liesSideways(root) ? BESIDE : 1));
-    function board() {
-        const shown = sum.textContent, long = sum.classList.contains('builder-long');
-        const widest = () => Math.max(...round.sites.flatMap(({ site, cargo, price }) => [...longestSums(site), loadSum(cargo, 0), priceSum(price, true)]).map((text) => {
-            sum.textContent = text;
-            sum.classList.toggle('builder-long', text.length > LONG);
-            return sum.offsetWidth;
-        }));
-        room = roomNow();
-        sum.style.width = '';
-        sum.style.removeProperty('--fit');
-        let wide = widest();
-        if (wide > room) {
-            sum.style.setProperty('--fit', (room - SUM_EDGE) / (wide - SUM_EDGE));
-            wide = Math.min(widest(), room);
-        }
-        sum.textContent = shown;
-        sum.classList.toggle('builder-long', long);
-        sum.style.width = `${wide}px`;
-        root.closest('.game')?.style.setProperty('--sum-wide', `${wide}px`); // beside it, what the dragon says (builder.css)
-    }
+    // The longest sums any bridge of the round can come to show: the board of the question (sign.js) is as wide as the widest of
+    // them before the first plank lies, so it never grows while building and keeps its place from bridge to bridge.
+    const sums = round.sites.flatMap(({ site, cargo, price }) => [longestSum(site), loadSum(cargo, 0), priceSum(price, true)]);
 
     // Who fell in often enough at this bridge sees a strut to try.
     function help() {
@@ -119,12 +98,13 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         return model.hint;
     }
 
-    // The canvas fills the overlay; what the bubble and the board leave free is the site.
-    // On a low window the bubble stands beside the board, and the lower of the two counts.
+    // The canvas fills the overlay; what the bubble and the lamps leave free is the site, with the pile and the question's board at its foot.
+    // On a low window the lamps stand beside the bubble, and the lower of the two counts.
     function fit() {
         const box = boxOf(canvas), free = boxOf(root), low = liesSideways(root);
         const top = Math.max(boxOf(head).bottom, low && bubble ? boxOf(bubble).bottom : 0) - box.top + 6;
         view = createView({ width: box.width, height: box.height, top, bottom: free.bottom - box.top, left: free.left - box.left, right: free.right - box.left, low, short: root.closest('.game').clientHeight <= SHORT }, model.site.level.gap);
+        model.board = fitSign(ctx, view.panel.sign, sums, low);
         go.style.width = `${view.panel.button}px`;
         go.classList.toggle('builder-slim', view.panel.small < 0.85);
         scene ??= createScene(themeFor(friend.category), dragonStripSteps(friend, dragonSize(view.cell), { frames: 8, seconds: 1.3, mood: 'happy', growth: friend.growth, larger: zoomOf(canvas) }));
@@ -157,11 +137,10 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         model.till = paying();
         model.aboard = aboard();
         model.sack = cargo.story === 'count' ? cargo.texts.dragon : null; // those that are in the wagon already, in a sack that says how many
-        sum.textContent = paying() ? priceSum(price) : docked() ? loadSum(cargo) : equation(site);
-        canvas.setAttribute('aria-label', paying() ? TEXT.till(sum.textContent, price.pieces.map(moneyText)) : docked() ? TEXT.dock(sum.textContent) : TEXT.site(model.gap, site.planks.map((plank) => plank.text)));
+        model.sum = paying() ? priceSum(price) : docked() ? loadSum(cargo) : equation(site);
+        model.done = done;
+        canvas.setAttribute('aria-label', paying() ? TEXT.till(model.sum, price.pieces.map(moneyText)) : docked() ? TEXT.dock(model.sum) : TEXT.site(model.sum, site.planks.map((plank) => plank.text)));
         purse(view, paying() ? price.pieces : null, price.given);
-        sum.classList.toggle('builder-done', done);
-        sum.classList.toggle('builder-long', sum.textContent.length > LONG);
         go.textContent = paying() ? TEXT.pay : TEXT.start;
         go.classList.toggle('builder-wordy', paying());
         go.classList.toggle('builder-early', !isClosed(site));
@@ -303,8 +282,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             }
             cargo.done = true;
             changed();
-            sum.textContent = loadSum(cargo, aboard()); // the load as it is, over the drive
-            sum.classList.toggle('builder-long', sum.textContent.length > LONG);
+            model.sum = loadSum(cargo, aboard()); // the load as it is, while the shore sinks for the drive
         }
         teach.point(null);
         Object.assign(model, { run: createCrossing(model.site), picked: null, mark: null, hint: null, guide: null, tint: null });
@@ -361,11 +339,10 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     // ---------- every frame ----------
     const sizes = new ResizeObserver(() => { // the end of a round takes the site out of the page
         if (!model.site || !root.isConnected) return;
-        if (roomNow() !== room) board(); // the phone was turned, or the window pulled wider
-        fit();
+        fit(); // the phone was turned, or the window pulled wider
     });
     sizes.observe(root);
-    if (bubble) sizes.observe(bubble); // on a low window it stands beside the board: when it grows, the site gives way
+    if (bubble) sizes.observe(bubble); // when it grows, the site gives way
 
     const loop = createLoop(frame, () => false);
     /** -> for how long nothing new is wanted, ms */

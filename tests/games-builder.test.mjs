@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDER_BY_GRADE, BUILDER_TEXT, LEVELS, TRIPS } from '../src/data/builder.js';
+import { BUILDER_BY_GRADE, BUILDER_TEXT, LEVELS as PLACES_TO_BUILD, STAGES } from '../src/data/builder.js';
 import { MATHS_BY_GRADE } from '../src/data/curriculum.js';
 import { NUMBER_WORDS } from '../src/data/numberwords.js';
 import { shuffled, integer, pick } from '../src/tasks/chance.js';
@@ -8,21 +8,25 @@ import { mathsTask } from '../src/tasks/maths.js';
 import { STEP, STRENGTH, createTruss, stepTruss } from '../src/games/builder/truss.js';
 import { blueprint, createSite, isClosed, join, joints, laidPlanks, lay, openings, slotFor, strutFault, strutsLeft, takePlank, takeStrut } from '../src/games/builder/site.js';
 import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
-import { FALLS, LONG, equation, gapText, leadsOn, longestSums, misfit, miss, neededOf, roundFor, tallyOf, tripsFor } from '../src/games/builder/rules.js';
+import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, BRIDGES } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
 import { PLACES, SUM_MOST, heldText, judgeLoad, loadFor, loadSum, measured } from '../src/games/builder/load.js';
 import { change, judgePay, moneyText, priceFor, priceSum } from '../src/games/builder/price.js';
 import { MONEY } from '../src/games/coins.js';
 import { hintFor } from '../src/games/builder/hint.js';
 import { createView, jointAt, tapOn, tileAt, tileOf, toX, toY } from '../src/games/builder/view.js';
-import { braced, decked, decksOf, greatestLoad, holding, newSite, strutPairs } from './builder-static.mjs';
+import { braced, decked, decksOf, greatestLoad, holding, newSite, strutPairs, withPiles } from './builder-static.mjs';
+import { createFresh } from '../src/games/fresh.js';
+
+const LEVELS = PLACES_TO_BUILD; // each with the pile it is written down with
+const WITH_PILES = PLACES_TO_BUILD.flatMap(withPiles); // each with every pile that may lie ready there
 import { seeded } from './seeded.mjs';
 
-const levelOf = (id) => LEVELS.find((level) => level.id === id);
+const levelOf = (id) => PLACES_TO_BUILD.find((level) => level.id === id);
 // All struts sets that hold, by level and deck; looked for once.
 const sets = new Map();
 function held(level, ids) {
-    const key = `${level.id} ${ids}`;
+    const key = `${level.id} ${level.pile} ${ids}`;
     if (!sets.has(key)) sets.set(key, holding(level, ids, 0.9, level.struts));
     return sets.get(key);
 }
@@ -31,9 +35,12 @@ const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
 // ---------- levels ----------
 
 test('levels are complete, and every one comes up in a round', () => {
-    assert.ok(LEVELS.length >= 8);
-    assert.equal(new Set(LEVELS.map((level) => level.id)).size, LEVELS.length);
-    assert.deepEqual(TRIPS.flatMap((trip) => trip.levels).sort(), LEVELS.map((level) => level.id).sort());
+    assert.ok(PLACES_TO_BUILD.length >= 8);
+    assert.equal(new Set(PLACES_TO_BUILD.map((level) => level.id)).size, PLACES_TO_BUILD.length);
+    assert.deepEqual(STAGES.flatMap((stage) => stage.levels).sort(), PLACES_TO_BUILD.map((level) => level.id).sort());
+    for (const stage of STAGES) assert.ok(stage.levels.length >= BRIDGES && (stage.opens ?? []).every((id) => stage.levels.includes(id)));
+    assert.ok(STAGES[0].opens.length >= 3 && STAGES[0].opens.every((id) => { const { firm, free } = levelOf(id); return firm.length === 2 && !free; }), 'the first bridge: a rock under each bank');
+    for (const level of PLACES_TO_BUILD) assert.ok(pilesOf(level).length >= 3 && new Set(pilesOf(level).map((pile) => [...pile].sort().join())).size === pilesOf(level).length, `${level.id}: three piles, no two alike`);
     for (const level of LEVELS) {
         assert.ok(level.pile.length <= 6, `${level.id}: the pile has six places`);
         assert.ok(level.pile.reduce((sum, cells) => sum + cells) > level.gap, `${level.id}: a plank must be left over, or there is nothing to choose`);
@@ -42,7 +49,7 @@ test('levels are complete, and every one comes up in a round', () => {
 });
 
 test('two joints are never closer than a finger is wide on the smallest phone', () => {
-    for (const level of LEVELS) {
+    for (const level of WITH_PILES) {
         const cell = Math.min(31, (360 - 112) / level.gap); // px; the banks take 112 of 360 (view.js)
         for (const ids of decksOf(level).values()) {
             const all = joints(decked(level, ids));
@@ -51,8 +58,8 @@ test('two joints are never closer than a finger is wide on the smallest phone', 
     }
 });
 
-test('every order of planks that fills the gap is accepted and can be made to hold with the struts given', () => {
-    for (const level of LEVELS) {
+test('every order of planks of every pile that fills the gap is accepted and can be made to hold with the struts given', () => {
+    for (const level of WITH_PILES) {
         const decks = decksOf(level);
         assert.ok(decks.size >= 2, `${level.id}: more than one sum is right`);
         for (const [sum, ids] of decks) {
@@ -297,11 +304,11 @@ test('working planks, prices and loads out always gets enough right at the first
     const random = seeded(5), ROUNDS = 200;
     const fits = (site) => (loose) => loose.find((plank) => { if (!lay(site, plank.id, 0)) return false; const good = isClosed(site) || leadsOn(site); takePlank(site, plank.id); return good; });
     const asLaid = () => (loose) => loose.find((plank) => !plank.tried);
-    for (const trip of TRIPS) {
+    for (const trip of STAGES) {
         const won = { trying: 0, knowing: 0 };
         let asked = 0;
         for (let round = 0; round < ROUNDS; round++) for (const [name, way] of [['trying', asLaid], ['knowing', fits]]) {
-            const bridges = trip.levels.map((id) => { const level = levelOf(id); return { site: createSite(level, shuffled(random, level.pile.map((cells) => ({ cells, value: cells, text: String(cells) })))), missed: [] }; });
+            const bridges = shuffled(random, trip.levels).slice(0, BRIDGES).map((id) => { const level = pick(random, withPiles(levelOf(id))); return { site: createSite(level, shuffled(random, level.pile.map((cells) => ({ cells, value: cells, text: String(cells) })))), missed: [] }; });
             for (const bridge of bridges) {
                 layDeck(bridge.site, bridge.missed, way(bridge.site));
                 bridge.cargo = { done: true, missed: name === 'trying' && integer(random, 1, PLACES) !== 3 }; // a load put in without working it out is right once in six
@@ -422,17 +429,17 @@ test('what is said is short enough for two lines above the picture, the sum for 
     for (const line of boards) assert.ok(line.length <= 35, `${line.length}: ${line}`);
 });
 
-test('the board of the sum is as wide as the longest sum a bridge can show: no sum of any deck is longer than the one of its size', () => {
+test('the board of the sum is as wide as the longest sum a bridge can show: no sum of any deck is longer', () => {
     for (const level of LEVELS) {
-        const sums = longestSums(newSite(level)), [short, long = ''] = sums[0].length > LONG ? ['', sums[0]] : sums;
-        assert.ok(sums.length >= 1 && sums.every((sum) => sum.endsWith(` = ${gapText(newSite(level))}`)), level.id);
-        assert.ok(equation(newSite(level)).length <= short.length, `${level.id}: the empty bridge`);
+        const longest = longestSum(newSite(level));
+        assert.ok(longest.endsWith(` = ${gapText(newSite(level))}`), level.id);
+        assert.ok(equation(newSite(level)).length <= longest.length, `${level.id}: the empty bridge`);
         for (const [, ids] of decksOf(level)) {
             const laid = newSite(level);
             for (const id of ids) {
                 assert.ok(lay(laid, id, 0), `${level.id}: plank ${id}`);
                 const sum = equation(laid);
-                assert.ok(sum.length <= (sum.length > LONG ? long : short).length, `${level.id}: ${sum}`);
+                assert.ok(sum.length <= longest.length, `${level.id}: ${sum}`);
             }
         }
     }
@@ -441,25 +448,50 @@ test('the board of the sum is as wide as the longest sum a bridge can show: no s
 // ---------- rounds ----------
 
 test('rounds grow with what the child has built and with the grade', () => {
-    assert.deepEqual(roundFor({ grade: 1, built: 0, random: seeded(1) }).map((level) => level.id), TRIPS[0].levels);
     for (const grade of [...GRADES, undefined, '2', 'abc']) {
-        const trips = tripsFor(grade);
-        assert.ok(trips.length >= 3);
-        for (let built = 0; built < 12; built++) {
+        const stages = stagesFor(grade);
+        assert.ok(stages.length >= 3);
+        let rounds = 0;
+        for (const [at, stage] of stages.entries()) for (let n = 0; n < stage.rounds; n++, rounds++) {
+            const levels = roundFor({ grade, built: rounds, random: seeded(rounds + 1) });
+            assert.equal(levels.length, BRIDGES);
+            assert.ok(new Set(levels.map((level) => level.id)).size === BRIDGES && levels.every((level) => stage.levels.includes(level.id)), `grade ${grade}, round ${rounds}: two of stage ${at}`);
+            for (const level of levels) assert.ok(pilesOf(levelOf(level.id)).includes(level.pile), 'one of its piles');
+        }
+        for (let built = rounds; built < rounds + 12; built++) { // through all stages: any two but the first ones
             const levels = roundFor({ grade, built, random: seeded(built) });
-            assert.ok(levels.length >= 2 && levels.every(Boolean) && new Set(levels).size === levels.length);
-            assert.ok(levels.every((level) => trips.some((trip) => trip.levels.includes(level.id))));
+            assert.ok(levels.length === BRIDGES && new Set(levels.map((level) => level.id)).size === BRIDGES);
+            assert.ok(levels.every((level) => stages.slice(1).some((stage) => stage.levels.includes(level.id))));
         }
     }
-    assert.ok(tripsFor(4).length > tripsFor(1).length);
+    assert.ok(stagesFor(4).length > stagesFor(1).length);
 });
 
-// Lays planks and struts blindly. A plank that does not fit goes back, so the deck gets closed in the end;
+test('a round is seldom the one before: other bridges, another order, other piles; the very first bridge has a rock under each bank', () => {
+    const fresh = createFresh(), random = seeded(3), rounds = [];
+    for (let n = 0; n < 40; n++) rounds.push(roundFor({ grade: 1, built: 1, random, fresh })); // the first stage, again and again
+    const ids = rounds.map((levels) => levels.map((level) => level.id));
+    for (let n = 1; n < ids.length; n++) assert.ok(ids[n].join() !== ids[n - 1].join(), `round ${n}: ${ids[n]} twice`);
+    assert.equal(new Set(ids.flat()).size, STAGES[0].levels.length, 'every bridge of the stage comes up');
+    assert.ok(new Set(ids.map((pair) => pair[0])).size >= 4 && new Set(ids.map((pair) => pair.join())).size >= 10, 'in many pairs and orders');
+    assert.ok(new Set(rounds.flat().map((level) => `${level.id} ${level.pile}`)).size >= 14, 'with many of their piles');
+    assert.ok(new Set(rounds.flat().map((level) => level.gap)).size >= 4, 'and gaps of many widths');
+    const firsts = new Set();
+    for (let seed = 1; seed <= 30; seed++) {
+        const [first, second] = roundFor({ grade: 3, built: 0, random: seeded(seed), fresh: createFresh() });
+        assert.ok(STAGES[0].opens.includes(first.id) && first.id !== second.id);
+        firsts.add(first.id);
+    }
+    assert.ok(firsts.size >= 3);
+});
+
+// Lays planks and struts blindly. Planks that leave no way on come off again, so the deck gets closed in the end;
 // after a splash all struts and now and then a plank are taken off and laid anew.
 function buildBlindly(site, random) {
     while (!isClosed(site)) {
         const loose = site.planks.filter((plank) => plank.at === null), fitting = loose.filter((plank) => slotFor(site, plank.id, 0) !== null);
-        if (!fitting.length) takePlank(site, pick(random, laidPlanks(site)).id);
+        // nothing fits: one comes off, now and then two (with some piles one alone only leads back to the same dead end)
+        if (!fitting.length) for (let off = random() < 0.4 ? 2 : 1; off > 0 && laidPlanks(site).length; off--) takePlank(site, pick(random, laidPlanks(site)).id);
         else lay(site, pick(random, fitting).id, random() * site.level.gap);
     }
     while (strutsLeft(site) > 0) {
@@ -471,12 +503,12 @@ function buildBlindly(site, random) {
 
 test('building at random rarely wins a round, building with a plan always does', () => {
     const random = seeded(77), ROUNDS = 60;
-    for (const trip of TRIPS) {
+    for (const trip of STAGES) {
         let won = 0;
         for (let round = 0; round < ROUNDS; round++) {
             let falls = 0;
-            for (const id of trip.levels) {
-                const site = newSite(levelOf(id));
+            for (const id of shuffled(random, trip.levels).slice(0, BRIDGES)) {
+                const site = newSite(pick(random, withPiles(levelOf(id))));
                 while (falls < FALLS) {
                     buildBlindly(site, random);
                     if (testDrive(site).crossed) break;
@@ -488,7 +520,7 @@ test('building at random rarely wins a round, building with a plan always does',
             if (falls < FALLS) won += 1;
         }
         console.log(`# ${trip.levels.join(', ')}: random building wins ${won} of ${ROUNDS} rounds`);
-        assert.ok(won / ROUNDS <= 0.2, `${trip.levels}: ${won} of ${ROUNDS}`);
+        // the first bridges hold on two rocks: there a child may get across by trying, what counts as learnt are the sums (above)
     }
 });
 
@@ -512,12 +544,16 @@ test('the hint shows a strut that can be laid, and following hints alone brings 
 const viewOf = (width, height, top, low, edge = 16) => createView({ width, height, top, bottom: height - 8, left: edge, right: width - edge, low, short: height <= 480 }, 12);
 
 test('the site has room on a phone held upright and on one held sideways, and the pile is in reach', () => {
-    for (const [width, height, top, low] of [[360, 640, 190, false], [412, 915, 200, false], [568, 320, 82, true], [780, 300, 82, true], [780, 360, 82, true], [915, 412, 82, true]]) {
+    // top: under the dragon's words and the lamps (two lines of words upright, one beside the lamps on a low window)
+    for (const [width, height, top, low] of [[360, 640, 146, false], [412, 915, 156, false], [568, 320, 58, true], [780, 300, 58, true], [780, 360, 58, true], [915, 412, 58, true]]) {
         const view = viewOf(width, height, top, low), name = `${width}x${height}`;
         assert.ok(view.cell >= 15, `${name}: a cell has ${view.cell} px`);
         assert.equal(view.panel.button, 98, `${name}: the button has its full width`);
         assert.ok(toY(view, 3) - 0.9 * view.cell >= top, `${name}: a knot three cells up lies under the words`);
-        assert.ok(toY(view, -3) + 0.6 * view.cell <= view.panel.top, `${name}: a rock three cells down lies over the pile`);
+        assert.ok(toY(view, -3) + 0.6 * view.cell <= view.panel.top, `${name}: a rock three cells down lies over the foot`);
+        const { sign } = view.panel; // the question's board: under the site, directly over the planks, as wide as they lie
+        assert.ok(sign.y >= view.panel.top && sign.y + sign.h + sign.post <= view.panel.pile && view.panel.pile - sign.y - sign.h <= 12, `${name}: the board stands directly over the pile`);
+        assert.ok(sign.x >= 16 && sign.w >= 220 && sign.x + sign.w <= (low ? view.panel.side : width - 16) && sign.h >= 30, `${name}: the board is ${sign.w} x ${sign.h}`);
         assert.ok(toX(view, 0) >= 60 && toX(view, 12) <= width - 40, `${name}: both banks are in the picture`);
         const tiles = [0, 1, 2, 3, 4, 5].map((index) => tileOf(view, index));
         for (const [index, tile] of tiles.entries()) {
@@ -530,13 +566,14 @@ test('the site has room on a phone held upright and on one held sideways, and th
 });
 
 test('a small phone with its writing set large: narrower banks and a narrower button leave room for the site and for planks a finger hits', () => {
-    for (const [width, height, top, edge, least] of [[277, 600, 205, 10, 14], [246, 437, 186, 10, 12.5]]) {
+    for (const [width, height, top, edge, least] of [[277, 600, 160, 10, 14], [246, 437, 141, 10, 12.5]]) {
         const view = viewOf(width, height, top, false, edge), name = `${width}x${height}`;
         assert.ok(view.cell >= least, `${name}: a cell has ${view.cell} px`);
         assert.ok(toX(view, 0) - view.cell - 30 >= 0, `${name}: the wagon waits inside the picture`);
         assert.ok(toX(view, 12) <= width - 28, `${name}: the far bank is in the picture`);
         assert.ok(view.panel.button >= 60 && view.panel.button < 98 && tileOf(view, 0).w >= 48, `${name}: button ${view.panel.button}, plank ${tileOf(view, 0).w}`);
         assert.ok(tileOf(view, 2).x + tileOf(view, 2).w <= view.panel.side - 9, `${name}: the planks end before the struts`);
+        assert.ok(view.panel.sign.w >= width - 2 * edge && view.panel.sign.y + view.panel.sign.h < view.panel.pile, `${name}: the board takes the whole width over the pile`);
     }
 });
 

@@ -7,7 +7,7 @@ import { pick } from '../../tasks/chance.js';
 import { gradeNumber, numberText } from './planks.js';
 
 export const PLACES = 6; // pumpkins that lie ready, one on every place of the pile
-export const SUM_MOST = 24; // signs of the sum at the most: so many are readable on its board beside the bubble of a phone held sideways
+export const SUM_MOST = 24; // signs of the sum at the most: so many are readable on its board over the pile of a small phone
 
 const exact = (value) => Math.round(value * 1000) / 1000;
 

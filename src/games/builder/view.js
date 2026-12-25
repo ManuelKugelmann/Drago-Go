@@ -11,17 +11,21 @@ const BEAM = 24; // px beside a plank or strut that count as touching it
 // The pile: height of a plank, room between, width of the column with the button, and of the struts beside it on a wide low window.
 export const PANEL = { tile: 54, gap: 6, side: 98, stock: 104 };
 const PILE = { rows: 2, columns: 3 }, PILE_LOW = { rows: 1, columns: 6 }; // the struts lie over the button, or left of it
+// The board with the question stands directly over the pile, on posts: px of its height, and of the posts under it.
+const SIGN = { high: 38, low: 32, post: 8 };
 
 /**
  * width, height: the picture. top, bottom, left, right: the part of it that is free for the site and, at its foot, for the pile.
  * low: a low, wide window (a phone held sideways) – the pile is one row, so the site keeps the height.
  * short: a low window of any width – the shore lies over the water.
  * panel.button: px of width of "Los!"; panel.small: how much smaller than usual the struts beside the pile are drawn.
+ * panel.top: where the foot begins, with the board of the question; panel.pile: where the planks lie; panel.sign: the room of that board.
  */
 export function createView({ width, height, top, bottom, left, right, low = false, short = low }, gap) {
     const { rows, columns } = low ? PILE_LOW : PILE, cells = ABOVE + (short ? BELOW_LOW : BELOW);
     const banks = BANKS.map((bank) => bank * Math.max(BANKS_LEAST, Math.min(1, width / BANKS_FULL)));
-    const panelTop = bottom - rows * PANEL.tile - (rows - 1) * PANEL.gap;
+    const pile = bottom - rows * PANEL.tile - (rows - 1) * PANEL.gap, high = low ? SIGN.low : SIGN.high;
+    const panelTop = pile - high - SIGN.post;
     const room = panelTop - 12 - top;
     const cell = Math.max(SMALLEST, Math.min(LARGEST, (width - banks[0] - banks[1]) / gap, room / cells));
     const spare = Math.max(0, room - cell * cells);
@@ -34,7 +38,10 @@ export function createView({ width, height, top, bottom, left, right, low = fals
         width, height, cell, gap,
         x0: banks[0] + (width - banks[0] - banks[1] - gap * cell) / 2,
         y0: top + ABOVE * cell + spare * 0.55,
-        panel: { left, right, top: panelTop, bottom, tile, side, columns, button, small: button / PANEL.side },
+        panel: {
+            left, right, top: panelTop, pile, bottom, tile, side, columns, button, small: button / PANEL.side,
+            sign: { x: left, y: panelTop, w: (low ? side - 10 : right) - left, h: high, post: SIGN.post }, // over the planks; upright over the button too
+        },
     };
 }
 
@@ -44,8 +51,8 @@ export const cellX = (view, px) => (px - view.x0) / view.cell;
 
 /** The place of a plank in the pile: { x, y, w, h } of its corner and size. */
 export function tileOf(view, index) {
-    const { left, top, tile, columns } = view.panel, column = index % columns, row = Math.floor(index / columns);
-    return { x: left + column * (tile + PANEL.gap), y: top + row * (PANEL.tile + PANEL.gap), w: tile, h: PANEL.tile };
+    const { left, pile, tile, columns } = view.panel, column = index % columns, row = Math.floor(index / columns);
+    return { x: left + column * (tile + PANEL.gap), y: pile + row * (PANEL.tile + PANEL.gap), w: tile, h: PANEL.tile };
 }
 
 /** The plank of the pile under a finger, or -1. */
