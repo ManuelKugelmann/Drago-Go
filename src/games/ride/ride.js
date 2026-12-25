@@ -6,7 +6,7 @@ import { atFork } from './track.js';
 import { createRun, advance } from './sim.js';
 import { createPainter } from './painted.js';
 import { createScene, resizeScene, drawScene, pixelsPerUnit } from './scene.js';
-import { TALL } from './rider.js';
+import { sharpFor, tallFor } from './rider.js';
 import { boxOf } from '../zoom.js';
 import { attachInput } from './input.js';
 import { themeFor } from './themes.js';
@@ -27,7 +27,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     root.className = 'ride';
     stage.append(root);
     // made ready while the child picks a row: unpacking pictures would stop the first moment of the ride
-    const theme = themeFor(friend.category), painting = createPainter(theme), slider = createSlider(friend, TALL, { ratio: pixelsPerUnit(stage.closest('.game') ?? stage) });
+    const theme = themeFor(friend.category), painting = createPainter(theme), slider = createSlider(friend, tallFor(friend), { ratio: sharpFor(friend, pixelsPerUnit(stage.closest('.game') ?? stage)) });
     const warm = () => { if (root.isConnected && slider.next()) requestAnimationFrame(warm); }; // one of its pictures a frame, so nothing stops
     requestAnimationFrame(warm);
     let row = memory.row ?? defaultRow(grade, random); // "Nochmal" keeps the row the child chose
@@ -89,7 +89,8 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         canvas.focus({ preventScroll: true });
         say(`Sammle die Zahlen der ${row}er-Reihe!`);
         teach.point(null, 'Tippe, dann springt dein Drache!');
-        const jumped = () => teach.done(); // the first tap or key is the first jump
+        const first = teach.active; // the first ride: the menu's words on beating and gliding were not shown, so they are said after the first jump
+        const jumped = () => { teach.done(); if (first) say('In der Luft tippen: flattern. Halten: gleiten.'); };
         canvas.addEventListener('pointerdown', jumped, { once: true });
         canvas.addEventListener('keydown', jumped, { once: true });
 

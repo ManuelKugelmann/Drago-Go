@@ -1,17 +1,24 @@
 // Paints the dragon: on its belly on the ground, on its wings in the air (src/dragons/slider.js), the string of lamps it
 // pulls along that shows the strength of its wings, and speed streaks while boosted.
 import { artPath } from '../../art.js';
+import { tallOf } from '../../dragons/canvas.js';
 import { rimAt } from './track.js';
 import { WINGS } from './wings.js';
 
-export const TALL = 92; // world units a grown dragon would stand high; lying it is about one and a half times as long
+const TALL = 92; // world units a grown dragon would stand high; lying it is about one and a half times as long
+const LONG = 1.53, LEAST_LONG = 105; // of its height; and the units even the youngest is long, so it is seen on a small phone
+/** How tall to ask the slider for this dragon: a young one is drawn larger than it is, up to the least length. */
+export const tallFor = (friend) => Math.max(TALL, LEAST_LONG / (LONG * tallOf(friend.growth)));
+/** The most px a unit gets in the dragon's pictures: a young one fills little of its picture, so it must not cost more than a grown one. */
+export const sharpFor = (friend, wanted) => Math.min(wanted, (2 * TALL) / tallFor(friend));
 const LAMPS = Math.round(1 / WINGS.beat); // one lamp is one beat of the wings
 const SPRITE = { wide: 60, high: 72 }; // public/art/kit/lamps.webp: a dark, a lit and a pale lamp side by side
 const LAMP = { wide: 12.5, high: 15 };
 // The string: from the dragon's back up and behind it; its far end follows a rise or a fall a little late.
 const STRING = { from: [-12, -30], to: [-80, -84], sag: 10, late: 0.05, most: 22, follow: 7 };
 const BODY = { back: 66, front: 44 }; // the slope under the lying dragon is taken from its hind legs to its chest, not at one point
-const EASE = { slide: 4.5, wing: 6, turn: 12 }; // per second: lying down and stretching, the wings between two poses, the turn of the body
+const EASE = { slide: 4.5, wing: 6, turn: 12, clear: 2.5 }; // per second: lying down and stretching, the wings between two poses, the turn of the body, getting pale and clear
+const DAZED = 0.7;
 
 const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 const towards = (now, aim, most) => now + Math.sign(aim - now) * Math.min(Math.abs(aim - now), most);
@@ -100,7 +107,8 @@ export function drawRider(ctx, scene, run, dt) {
     ctx.save();
     ctx.translate(p.x, p.y - hop);
     ctx.scale(size, size);
-    if (p.stun > 0 && Math.floor(run.t * 10) % 2) ctx.globalAlpha = 0.55;
+    scene.clear = towards(scene.clear, p.stun > 0 ? DAZED : 1, EASE.clear * dt); // dazed after a rock or a gap: paler for a moment, nothing flashes
+    ctx.globalAlpha = scene.clear;
     lampString(ctx, scene, run, dt);
     ctx.rotate(scene.turn);
     if (run.boost > 0) streaks(ctx, run.t);
