@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { COLOURS } from '../src/data/dragonColours.js';
 import { HELD_BACK, LESS } from '../src/data/dragonCalm.js';
 import { ELEMENTS } from '../src/data/dragonElements.js';
-import { calm, heldBack } from '../src/dragons/painted/calm.js';
+import { calm, heldBack, brick, brickOf } from '../src/dragons/painted/calm.js';
 
 const calmed = (lab, much) => { const own = [...lab]; calm(own, much); return own; };
 const strength = ([, a, b]) => Math.hypot(a, b), lost = (lab, much = 1) => 1 - strength(calmed(lab, much)) / strength(lab);
@@ -35,4 +35,13 @@ test('some keep more: they are species and elements there are, and an element co
     assert.equal(heldBack('frostling'), HELD_BACK);
     assert.equal(heldBack('pilzhuetchen', { element: 'fire' }), HELD_BACK);
     assert.equal(heldBack('frostling', { element: 'plasma' }), HELD_BACK * LESS.element.plasma);
+});
+
+test('a lacquer red becomes brick: deeper, weaker, towards orange; blush, skin and moss stay', () => {
+    const red = [0.6, 0.17, 0.08], was = [...red];
+    brick(red, 1);
+    assert.ok(red[0] < was[0] && Math.hypot(red[1], red[2]) < Math.hypot(was[1], was[2]) && Math.atan2(red[2], red[1]) > Math.atan2(was[2], was[1]));
+    for (const colour of [[0.8, 0.07, 0.03], [0.85, 0.02, 0.05], [0.6, -0.08, 0.1]]) { const lab = [...colour]; brick(lab, 1); assert.deepEqual(lab.map((v) => +v.toFixed(3)), colour); }
+    assert.equal(brickOf('pilzhuetchen', { element: 'ice' }), 0);
+    assert.equal(brickOf('frostling'), 0);
 });

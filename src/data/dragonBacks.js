@@ -17,7 +17,7 @@ export const DRAGON_BACKS = {
 
     moosruecken: { body: '#99602f', wing: '#cf9068', horn: '#3d5048', spike: '#3d5a3f', mark: ['moss', '#5f8f3d'], tail: ['moss', '#5f8f3d'] },
     blattwedel: { body: '#76b352', wing: '#5a9c44', bone: '#6e5232', horn: '#86603c', mark: ['spots', '#5b9440'], tail: ['leaf', '#7fc452'] },
-    pilzhuetchen: { body: '#e6c49a', wing: '#ee9f86', horns: 'none', mark: ['spots', '#d4654e'], hat: ['mushroom', '#dc3a3a'] },
+    pilzhuetchen: { body: '#e6c49a', wing: '#ee9f86', horns: 'none', mark: ['spots', '#d4654e'], hat: ['mushroom', '#b44a3c'] },
     farnfluegel: { body: '#2f6553', wing: '#7f9f74', bone: '#28493d', horn: '#b9783f', spike: '#b9783f', mark: ['spots', '#4b8068'], tail: ['fern', '#4d9440'] },
 
     plitschling: { body: '#54c6cd', wing: '#f59a76', horn: '#e08c66', ears: '#f7a68c', mark: ['drops', '#b9f0ee'] },

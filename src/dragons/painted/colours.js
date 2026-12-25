@@ -5,7 +5,7 @@ import { COLOURS } from '../../data/dragonColours.js';
 import { ELEMENTS, STYLES } from '../../data/dragonElements.js';
 import { MARKS } from '../../data/dragonMarks.js';
 import { createShelf } from '../../shelf.js';
-import { calm, heldBack } from './calm.js';
+import { brick, brickOf, calm, heldBack } from './calm.js';
 
 export const TABLE = 20; // so many steps of red, green and blue; what lies between is mixed (1 of 255 off on average)
 const PARTS = ['belly', 'horns', 'wing'];
@@ -133,13 +133,14 @@ function skinOf(species) {
 }
 
 /** A table of the colours of a painting: TABLE x TABLE x TABLE colours of 4 bytes, red runs fastest, then green, then blue. remap: of remapOf or null; skin: of skinOf or null. */
-function filled(much, remap, skin) {
+function filled(much, remap, skin, bricks = 0) {
     const table = new Uint8Array(PLACES * 4), lab = [0, 0, 0];
     for (let i = 0, at = 0; i < PLACES; i++, at += 4) {
         lab[0] = grid[i * 3];
         lab[1] = grid[i * 3 + 1];
         lab[2] = grid[i * 3 + 2];
         if (remap) remap(lab);
+        brick(lab, bricks);
         calm(lab, much);
         intoShown(lab[0], lab[1], lab[2]);
         table[at] = byteOf(mixed[0]);
@@ -161,13 +162,13 @@ export function prepareColours(dragon) {
 /** All colours of a look as a table. The fourth byte says how much of a colour is skin of the body. */
 export function tableOf(species, look) {
     const skin = skinFor(species);
-    return filled(heldBack(species, look), recolours(look) ? remapOf(species, look) : null, skin);
+    return filled(heldBack(species, look), recolours(look) ? remapOf(species, look) : null, skin, brickOf(species, look));
 }
 
 /** The table of all dragons in their own colours: these are only held back, on every species alike. It knows nothing of their skin. */
-function calmTable(much) {
+function calmTable(much, bricks) {
     grid ??= gridOf();
-    return filled(much, null, null);
+    return filled(much, null, null, bricks);
 }
 
 const tables = createShelf(24);
@@ -176,8 +177,8 @@ const tables = createShelf(24);
 export function coloursOf({ species, look }) {
     if (!COLOURS[species]) return null;
     if (!hasTable({ look })) {
-        const much = heldBack(species, look), key = `calm ${much}`;
-        return much ? { key, table: tables.get(key, () => calmTable(much)) } : null;
+        const much = heldBack(species, look), bricks = brickOf(species, look), key = `calm ${much} ${bricks}`;
+        return much || bricks ? { key, table: tables.get(key, () => calmTable(much, bricks)) } : null;
     }
     const key = `${species} ${look.element} ${look.style}`;
     return { key, table: tables.get(key, () => tableOf(species, look)) };
