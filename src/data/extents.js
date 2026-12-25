@@ -28,7 +28,7 @@ export const EXTENTS = {
     'encounter/sand': { ...heap(0.73), takes: 0.8 },
     'encounter/spikes-fire': heap(0.92),
     'encounter/spikes-fire-slim': heap(0.99),
-    'encounter/cloud-high': { ...heap(0.76), touches: true, takes: 0.5 },
+    'encounter/cloud-high': { ...heap(0.66), touches: true, takes: 0.5 },
     'encounter/cloud-wide': { ...heap(0.69), touches: true, takes: 0.5 },
     'encounter/reeds': plant(thin(0.77)),
     'encounter/barley': plant({ ...thin(0.66, 0.45), tall: 0.7 }),
