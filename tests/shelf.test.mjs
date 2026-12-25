@@ -41,3 +41,26 @@ test('what is in use stays, however many there are', () => {
     get('d');
     assert.deepEqual(freed, ['a', 'b'], 'two stay');
 });
+
+test('what nobody asked for lately stays the same as long as somebody holds it', async () => {
+    let time = 0, made = 0;
+    const shelf = createShelf(4, { now: () => time }), get = (key, promised) => shelf.get(key, () => { made += 1; const thing = { key }; return promised ? Promise.resolve(thing) : thing; });
+    const plain = get('plain'), later = await get('later', true);
+    time = 50;
+    get('new');
+    time = 100;
+    assert.equal(shelf.fade(80), 1, 'only the new one is still kept');
+    assert.equal(get('plain'), plain);
+    assert.equal(await get('later', true), later, 'a promise brings the same thing again');
+    assert.equal(made, 3);
+    assert.equal(shelf.fade(80), 3, 'asked for a moment ago');
+});
+
+test('what has not arrived yet does not fade', () => {
+    let time = 0;
+    const shelf = createShelf(4, { now: () => time }), waiting = new Promise(() => {});
+    shelf.get('a', () => waiting);
+    time = 100;
+    assert.equal(shelf.fade(10), 1);
+    assert.equal(shelf.get('a', () => assert.fail('made twice')), waiting);
+});

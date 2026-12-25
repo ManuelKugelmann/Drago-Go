@@ -77,6 +77,7 @@ const reachOf = (u, frame) => Math.max(0, 1 - u / TAIL_ENDS) ** 2 * TAIL_SWING *
 const leanOf = (v, frame) => LEAN * frame.lean * (1 - v) ** 2;
 const bendAt = (u, v, frame, cell) => (cell === 'sleep' ? [0, 0] : [leanOf(v, frame), reachOf(u, frame)]);
 
+const CELL = 448; // px of a cell of the sheet as it was painted
 const ON_BONES = new Set(['stand', 'blink']); // these are drawn from the parts where a species has them
 
 // Where the spots of a species lie in the painting its parts were cut from. -> { spotAt, cell } for drawRig, placeAt: the same for any place in the cell
@@ -87,16 +88,16 @@ export function spotsIn({ box: [left, top, , bottom] }, species) {
 }
 
 /**
- * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). turns: the strip of its other views (views.js), for frames with a view. dressing: of dressingOf (sheets.js), what grows and lies on its head. dragon: { species, seed }. ahead: its head that looks at the child, of aheadOf (sheets.js) (sheets.js). height: how tall it stands when it is grown, in px of the target canvas; fills: this one is so tall, however young. growth, fed: 0..1, how grown up and how full it is.
+ * image: the loaded sheet; null for a dragon that only stands, walks and flies on its parts. single: it is only the cell of the one pose that is asked for. parts: { image, rig } of the species, if it has them (rig/). turns: the strip of its other views (views.js), for frames with a view. dressing: of dressingOf (sheets.js), what grows and lies on its head. dragon: { species, seed }. ahead: its head that looks at the child, of aheadOf (sheets.js) (sheets.js). height: how tall it stands when it is grown, in px of the target canvas; fills: this one is so tall, however young. growth, fed: 0..1, how grown up and how full it is.
  * -> draw(ctx, frame, x, floor, { ground, shadowed, lit }) paints a frame of motion.js with its feet at x, floor. draw.reaches: one after the other they tell the px from its feet to its uppermost point, standing, full of joy and looking at the child, horns and wings and all.
  */
-export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null, dressing = [], ahead = null }) {
+export function createFigure(image, dragon, { single = false, height, growth, fed, fills = false, parts = null, turns = null, dressing = [], ahead = null }) {
     const one = individual(dragon, growth), body = bodyOf(dragon, { growth, fed }), self = { ...one, tall: (fills ? 1 : one.tall) * drawnOf(dragon.look) * body.drawn }, spots = [...body.spots, ...spotsOf(dragon.look)], own = { body: { ...body, ahead: placesAhead(spots), wings: wingsAt(body.wings, dragon.look), wingShape: wingShapeOf(dragon.look), narrowed: narrowedOf(dragon.species), tail: TAILS[dragon.species], hat: HATS[dragon.species] }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], eyes: SEATED_EYES[dragon.species], lids: lidsOf(dragon.look, Boolean(irisOf(dragon))), iris: irisOf(dragon), spots: [HIPS, ...spots], snout: snoutSpots(dragon.look), ...(parts && spotsIn(parts.rig, dragon.species)) };
     own.dressed = POINTS[dragon.species] ? dressing : [];
     if (parts) own.worn = wornOn(own.dressed, 'stand').map((one) => ({ ...one, points: one.points.map(own.placeAt), roots: one.roots?.map(own.placeAt) }));
     if (parts && own.iris?.eyes.stand) own.iris = { ...own.iris, far: own.iris.eyes.stand.map(([x, y, w, h, ...how]) => [...own.placeAt([x, y]), w * own.cell, h * own.cell, ...how]) };
     if (parts && ahead) own.ahead = createHeadAhead(ahead, { joint: parts.rig.joints.neck.at(-1), foot: [(parts.rig.box[0] + parts.rig.box[2]) / 2, parts.rig.box[3]] }, own.dressed, own.lids, own.iris, placesOnMuzzle(dragon.look, ahead.head));
-    const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
+    const side = image ? sizeOf(image)[0] / (single ? 1 : SHEET.columns) : CELL, scale = (height * self.tall) / (STAND * side);
     const colours = coloursOf(dragon), worn = hasMarks(dragon.look) && colours && markColour(dragon.species, colours), marks = worn ? marksOf(dragon.look, worn.colour, worn.bright) : null, { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ colours, marks, element: dragon.look?.element, hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
     let morph = null; // made when it first goes from one pose into another
     const morphed = canMorph(dragon.species, parts) ? (...all) => (morph ??= createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own))(...all) : null;
@@ -126,7 +127,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
     function pictureOf(cell) {
         let picture = cut.get(cell);
         if (!picture) {
-            const index = SHEET.cells.indexOf(cell), [left, top, right, bottom] = BOXES[dragon.species][cell].map((share) => share * side);
+            const index = single ? 0 : SHEET.cells.indexOf(cell), [left, top, right, bottom] = BOXES[dragon.species][cell].map((share) => share * side);
             picture = document.createElement('canvas');
             picture.width = Math.max(1, Math.round((right - left) * scale * self.wide));
             picture.height = Math.max(1, Math.round((bottom - top) * scale));
@@ -207,6 +208,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         if ((frame.walk || frame.fly) && !rigged) frame = { ...frame, hop: 0.03 * Math.abs(Math.sin(Math.PI * 2 * frame.stride)) }; // no legs to move: it trips along
         const at = tool?.headSeen ?? headOf(frame).map((v) => v * tall);
         draw.head = { x: x + (frame.flip < 0 ? -1 : 1) * at[0], y: floor - at[1] - frame.hop * height, size: SKULL * tall * (1 + body.head) };
+        if (!rigged && !image) return; // the graphics card is gone: whoever has it painted fetches the sheet
         const [left, , right] = standing ? parts?.rig.box ?? [] : BOXES[dragon.species][frame.cell];
         const picture = turned ? { width: FROM_AHEAD * height * self.tall, height: height * self.tall } : rigged ? { width: (right - left) * (standing ? rigScale : scale * side) * self.wide, height: height * self.tall } : pictureOf(frame.cell), shape = rigged ? null : bend(picture, frame);
         const up = 1 - frame.squash - DUCK * (1 - Math.abs(frame.flip)) + (standing ? 0 : frame.cell === 'sleep' ? BREATH_ASLEEP : BREATH_UP) * frame.breath;

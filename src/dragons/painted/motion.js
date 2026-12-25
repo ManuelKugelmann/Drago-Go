@@ -77,7 +77,7 @@ export const stillFrame = (look) => still(cellFor(look), moodOf(look?.mood));
 /** look: { mood, pose, facing, look: 'child', { x, y } or null, lively: it plays by itself now and then }. chance: () => 0..1, decides when it blinks. */
 export function createMotion(look, chance) {
     const cell = cellFor(look);
-    return { look: { ...look }, mood: { ...moodOf(look.mood) }, body: PLAIN, chance, cell, next: cell, swap: 1, line: null, side: facingOf(look)[1], view: 'side', views: false, heads: false, ahead: 0, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
+    return { look: { ...look }, mood: { ...moodOf(look.mood) }, body: PLAIN, chance, posed: true, cell, next: cell, swap: 1, line: null, side: facingOf(look)[1], view: 'side', views: false, heads: false, ahead: 0, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
         blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, nod: 0, talk: 0, talked: 0, yawn: null, mouth: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null, voice: null, sign: AT_REST };
 }
 
@@ -90,6 +90,12 @@ export function setBody(motion, body) {
 export function letMorph(motion, can) {
     if (can !== (motion.line !== null)) motion.line = can ? LINE.indexOf(motion.cell) : null;
 }
+
+/** Whether the sheet with its poses is there: until then it stands. */
+export function letPose(motion, can) {
+    motion.posed = can;
+}
+const poseNow = (motion) => (motion.posed ? cellFor(motion.look) : 'stand');
 
 /** Its mouth stays shut (for who wants little movement). */
 export function setQuiet(motion, quiet) {
@@ -204,7 +210,7 @@ function stepIdle(motion, dt) {
 }
 
 export function step(motion, dt) {
-    const asks = (motion.talk > 0 || motion.voice !== null) && !motion.quiet && cellFor(motion.look) === 'hungry'; // for something to eat, and not crossly
+    const asks = (motion.talk > 0 || motion.voice !== null) && !motion.quiet && poseNow(motion) === 'hungry'; // for something to eat, and not crossly
     const { mood } = motion, goal = asks ? MOODS.shy : moodOf(motion.look.mood), glide = 1 - Math.exp(-dt / MOOD_SECONDS);
     for (const key of Object.keys(goal)) mood[key] += (goal[key] - mood[key]) * glide;
     motion.breath += TAU * mood.breath * dt;
@@ -230,7 +236,7 @@ export function step(motion, dt) {
     if (motion.gaze.leapt && motion.blinkIn > 0.3 && motion.chance() < 0.5) motion.blinkIn = 0; // a wide look often comes with a blink
     if (motion.blinkIn < -BLINK_SECONDS) motion.blinkIn = 1.6 + motion.chance() * 3.4;
 
-    const busy = motion.eat > 0 || motion.cheer > 0 || motion.turn || motion.walking || asks, goes = busy || motion.view !== 'side' ? 'stand' : cellFor(motion.look);
+    const busy = motion.eat > 0 || motion.cheer > 0 || motion.turn || motion.walking || asks, goes = busy || motion.view !== 'side' ? 'stand' : poseNow(motion);
     stepYawn(motion, goes, dt);
     const wanted = motion.yawn > 0 ? motion.cell : goes;
     if (!asks || motion.cell === 'stand') {

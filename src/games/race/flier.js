@@ -5,7 +5,7 @@
 import { sheet } from './art.js';
 import { dragonStripSteps } from '../../dragons/canvas.js';
 import { asPainted } from '../../dragons/kinds.js';
-import { isPainted, sheetOf, turnsOf } from '../../dragons/painted/sheets.js';
+import { isPainted, turnsOf } from '../../dragons/painted/sheets.js';
 import { STRETCHED } from '../../dragons/painted/canvas.js';
 import { tallOf } from '../../dragons/painted/body.js';
 import { drawBack, lookOf, BACK_BOX } from './back.js';
@@ -32,8 +32,8 @@ function orderPainted(flier, kind, span) {
     const dragon = asPainted(kind);
     if (!isPainted(dragon)) return;
     flier.awaited = true;
-    Promise.all([sheetOf(dragon).ready, turnsOf(dragon)]).then(([worked, views]) => {
-        if (!worked || !views) { flier.awaited = false; return; }
+    turnsOf(dragon).then((views) => {
+        if (!views) { flier.awaited = false; return; }
         const tall = tallOf(dragon.growth), size = Math.ceil(span / (PAINTED.wide * tall) / Math.min(2, window.devicePixelRatio || 1));
         flier.tall = tall;
         flier.coming = dragonStripSteps(dragon, size, { view: 'back', action: 'fly', level: LEVEL, frames: BEATS, growth: dragon.growth, mood: 'happy' });

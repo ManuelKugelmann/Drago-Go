@@ -9,20 +9,29 @@ const WORTH_IT = 0.12;
 /**
  * -> a promise of the picture at this address: an ImageBitmap, or an <img> where the browser cannot make one. It fails when there is no picture.
  * most: more pixels across than this are never seen: a larger picture is made smaller while it is unpacked, for it takes four bytes for each of them.
+ * part: [column, row, columns, rows] of the picture as a table: only this field of it is kept, and `most` counts for the field.
  */
-export async function unpacked(address, most = Infinity) {
+export async function unpacked(address, most = Infinity, part = null) {
     if (typeof createImageBitmap === 'function') {
         const answer = await fetch(address);
         if (!answer.ok) throw new Error(`no picture: ${answer.status}`);
         const packed = await answer.blob();
-        const wide = most < Infinity ? packedSize(new Uint8Array(await packed.slice(0, 32).arrayBuffer()))?.[0] : 0;
+        const [all, high] = (most < Infinity || part) && packedSize(new Uint8Array(await packed.slice(0, 32).arrayBuffer())) || [0, 0], wide = part ? all / part[2] : all;
+        const field = part && all ? [part[0] * wide, (part[1] * high) / part[3], wide, high / part[3]] : [];
         const smaller = most > 0 && wide * (1 - WORTH_IT) > most ? { resizeWidth: Math.ceil(most), resizeQuality: 'high' } : {};
-        try { return await createImageBitmap(packed, { premultiplyAlpha: 'premultiply', ...smaller }); } catch { /* the <img> tries */ }
+        if (!part || all) try { return await createImageBitmap(packed, ...field, { premultiplyAlpha: 'premultiply', ...smaller }); } catch { /* the <img> tries */ }
     }
     const image = new Image();
     image.src = address;
     await image.decode();
-    return image;
+    return part ? fieldOf(image, part) : image;
+}
+
+function fieldOf(image, [column, row, columns, rows]) {
+    const canvas = document.createElement('canvas'), [wide, high] = [image.naturalWidth / columns, image.naturalHeight / rows];
+    Object.assign(canvas, { width: wide, height: high });
+    canvas.getContext('2d').drawImage(image, -column * wide, -row * high);
+    return canvas;
 }
 
 /** Gives the room back at once instead of some time later. */

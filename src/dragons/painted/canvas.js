@@ -13,7 +13,7 @@ import { berryReady } from './berry.js';
 import { canMorph, createFigure, STAND } from './figure.js';
 import { fitted, fitting, leapIn } from './headroom.js';
 import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
-import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
+import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
 import { calmGap, stirs } from './stir.js';
 import { coloursOf, prepareColours, recolours } from './colours.js';
 import { mirrored } from './rig/light.js';
@@ -22,7 +22,7 @@ import { rigReady } from './rig/draw.js';
 import { drawer, makeRoom, pictureReady } from './rig/tool.js';
 import { grownOn } from './heads/layers.js';
 import { createQueue } from './queue.js';
-import { aheadOf, dressingOf, littleRoom, partsOf, sheetOf, turnsOf } from './sheets.js';
+import { aheadOf, cellOf, dressingOf, littleRoom, paintingsOf, partsOf, posesOf, turnsOf } from './sheets.js';
 import { specksReady } from './specks.js';
 import { VIEWS } from './views.js';
 import { wornBy } from './worn.js';
@@ -60,22 +60,27 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     const place = options.compact ? COMPACT : SQUARE;
     canvas.width = canvas.height = pixels;
     canvas.style.width = canvas.style.height = `${size}px`;
-    const cell = (place.height * pixels) / STAND, sheet = sheetOf(dragon, cell);
-    let parts = null, dressing = []; // only the parts can grow up, take on another shape, have other wings and wear something, and other colours are put on them by the graphics card
-    const make = (height) => createFigure(sheet.image, dragon, { height, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing });
+    const cell = (place.height * pixels) / STAND;
+    let image = null, single = false, parts = null, dressing = []; // only the parts can grow up, take on another shape, have other wings and wear something, and other colours are put on them by the graphics card
+    const make = (height) => createFigure(image, dragon, { single, height, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing });
     const tall = () => !options.compact && parts && (dragon.look?.stature || grownOn(dragon)); // may reach over the edge
     const paint = () => (tall() ? fitted(make, place.height * pixels, place.floor * pixels).figure : make(place.height * pixels))(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
-    if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.snout || dragon.look?.stature || dragon.look?.eyes || irisOf(dragon) || dragon.look?.wings || dragon.look?.wingShape || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || backFinOf(dragon) || clawsOf(dragon) || tipOf(dragon)) stills.set(canvas, Promise.all([sheet.ready, partsOf(dragon, false, cell), dressingOf(dragon, options.growth)]).then(([worked, ...found]) => { [parts, dressing] = found;
-        if (!worked) return onFail(canvas);
+    if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.snout || dragon.look?.stature || dragon.look?.eyes || irisOf(dragon) || dragon.look?.wings || dragon.look?.wingShape || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || backFinOf(dragon) || clawsOf(dragon) || tipOf(dragon)) stills.set(canvas, Promise.all([paintingsOf(dragon, { pose: cellFor(options), cell }), dressingOf(dragon, options.growth)]).then(([found, grown]) => {
+        if (!found) return onFail(canvas);
+        ({ image, parts } = found);
+        dressing = grown;
         // the colours in two halves, then each layer of what grows on its head, then the picture: each is work enough for one turn
         inTurn(() => { prepareColours(dragon); });
         inTurn(() => { coloursOf(dragon); });
         for (const layer of dressing) inTurn(() => { layer.on('stand'); });
         return inTurn(paint);
     }));
-    else if (sheet.state === 'ready') paint();
-    else stills.set(canvas, sheet.ready.then((worked) => (worked ? paint() : onFail(canvas))));
+    else {
+        const sheet = cellOf(dragon, cellFor(options), cell), plain = () => { ({ image } = sheet); single = true; paint(); };
+        if (sheet.state === 'ready') plain();
+        else stills.set(canvas, sheet.ready.then((worked) => (worked ? plain() : onFail(canvas))));
+    }
     return canvas;
 }
 
@@ -94,16 +99,15 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
     canvas.width = pixels * frames;
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
-    const cell = (place.height * pixels) / STAND, sheet = sheetOf(dragon, cell);
-    let figure = null, at = 0, instead = null, parts = null, turns = null, dressing = [], dressed = 0, waits = true;
-    const turned = (options.view ?? 'side') === 'side' ? null : turnsOf(dragon).then((image) => { turns = image; });
-    Promise.all([turned ?? partsOf(dragon, false, cell).then((found) => { parts = found; }), dressingOf(dragon, options.growth).then((found) => { dressing = found; })]).then(() => { waits = false; });
+    const cell = (place.height * pixels) / STAND, view = options.view ?? 'side';
+    let figure = null, at = 0, instead = null, found = null, dressing = [], dressed = 0, waits = true;
+    Promise.all([paintingsOf(dragon, { pose: cellFor(options), view, cell }), dressingOf(dragon, options.growth)]).then(([paintings, grown]) => { found = paintings; dressing = grown; waits = false; });
     const next = () => {
-        if (sheet.state === 'loading' || waits) return true;
-        if (sheet.state === 'failed') { instead ??= onFail(canvas); return instead(); }
+        if (waits) return true;
+        if (!found) { instead ??= onFail(canvas); return instead(); }
         if (at >= frames) return false;
-        if (dressed < dressing.length) { dressing[dressed++].on(turned ? options.view : 'stand'); return true; } // what grows on its head is drawn once, each layer in a turn of its own
-        figure ??= createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, turns, dressing });
+        if (dressed < dressing.length) { dressing[dressed++].on(view === 'side' ? 'stand' : view); return true; } // what grows on its head is drawn once, each layer in a turn of its own
+        figure ??= createFigure(found.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts: found.parts, turns: found.turns, dressing });
         const ctx = canvas.getContext('2d');
         ctx.save();
         ctx.beginPath();
@@ -134,14 +138,13 @@ export function covered(canvas, top = topScreenLately()) {
 export function mountPainted(container, dragon, options, onFail) {
     berryReady();
     const pacer = createPacer();
-    let current = { ...options }, figure = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, rests = false, touched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = 0, shown = null, work = null, again = false, is = null, waits = true; // spare: room for a leap; shown: what was painted last; work: the pieces of its next figure, again: it is old before it is ready, is: what the one it has is made of; waits: for its parts
+    let current = { ...options }, figure = null, poses = null, asked = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, rests = false, touched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = 0, shown = null, work = null, again = false, is = null, waits = true; // spare: room for a leap; shown: what was painted last; work: the pieces of its next figure, again: it is old before it is ready, is: what the one it has is made of; waits: for its parts
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
     container.append(canvas);
-    const sheet = sheetOf(dragon);
 
-    const make = (made, tall) => createFigure(sheet.image, dragon, { ...made, height: tall });
+    const make = (made, tall) => createFigure(made.poses, dragon, { ...made, height: tall });
     let larger = 1; // how many times its size it is shown: a game may be enlarged as a whole (games/zoom.js)
     const ratioHere = () => ratioAt(detail('scene'), larger * (window.devicePixelRatio || 1));
     function layout() {
@@ -173,9 +176,9 @@ export function mountPainted(container, dragon, options, onFail) {
 
     // Its next figure is got ready in pieces; until it is there the one before is painted. What came with it can be shown from then on.
     function renew() {
-        if (sheet.state !== 'ready' || waits || !width) return;
+        if (!(poses || parts) || waits || !width) return;
         if (work) { again = true; return; } // it is finished first: a box that changes with every picture would never show anything
-        const made = { growth: current.growth, fed: current.fed, parts, turns, dressing, ahead, wide: Math.round(width * ratio), tall: Math.round(height * ratio) };
+        const made = { growth: current.growth, fed: current.fed, poses, parts, turns, dressing, ahead, wide: Math.round(width * ratio), tall: Math.round(height * ratio) };
         if (is && Object.keys(made).every((key) => made[key] === is[key])) return;
         const steps = pieces(made, made.tall);
         work = () => {
@@ -185,6 +188,7 @@ export function mountPainted(container, dragon, options, onFail) {
             is = made;
             work = null;
             letMorph(motion, canMorph(dragon.species, made.parts));
+            letPose(motion, Boolean(made.poses));
             if (made.turns) letTurn(motion);
             if (made.ahead) letLookAhead(motion);
             if (again) { again = false; renew(); }
@@ -205,8 +209,21 @@ export function mountPainted(container, dragon, options, onFail) {
         if (formed || !shines()) return;
         formed = true;
         partsOf(dragon, true);
+        if (poses) posesOf(dragon, true);
         if (turns) turnsOf(dragon, true);
         if (ahead) aheadOf(dragon, true);
+    }
+
+    // The sheet with its other poses is fetched when it is to sit or lie, or when there are no parts it could stand on.
+    function fetchPoses(needed = cellFor(current) !== 'stand') {
+        if (!needed) return null;
+        return asked ??= posesOf(dragon, formed).then((image) => {
+            if (gone) return;
+            if (!image) { if (!parts) onFail(); return; }
+            poses = image;
+            renew();
+            if (formed) posesOf(dragon, true);
+        });
     }
 
     // So is the head that looks at the child.
@@ -225,6 +242,7 @@ export function mountPainted(container, dragon, options, onFail) {
             if (!before && desk.spent >= STEP_MS) return 0; // its first picture is a piece of its own
         }
         if (!figure) return 0;
+        if (!poses && !drawer()) fetchPoses(true); // the graphics card was taken away
         const gap = rests ? calmGap(usual) : usual;
         if (pacer.due(ms, gap) === null) return work || !shown ? 0 : Math.max(0, shown.at + gap - ms);
         if (anew) last = ms;
@@ -281,18 +299,14 @@ export function mountPainted(container, dragon, options, onFail) {
     fetchTurns();
     // All it is made of comes at about the same time, and each time its figure would have to be got ready anew: so it waits for the last of it.
     const show = () => { if (!gone) { renew(); run(); } };
-    Promise.all([
-        partsOf(dragon).then((found) => { parts = found; }),
+    const onTheWay = [
+        Promise.all([partsOf(dragon), fetchPoses()]).then(([found]) => { parts = found; return parts && drawer() ? null : fetchPoses(true); }),
         dressingOf(dragon, options.growth).then((found) => { dressing = found; }),
         fetchAhead(),
         options.onPaint && turnsOf(dragon).then((found) => { turns ??= found; }),
-    ]).then(() => { if (gone) return; waits = false; fetchForms(); show(); });
-    sheet.ready.then((worked) => {
-        if (gone) return;
-        if (!worked) return onFail();
-        setTimeout(() => { if (waits) { waits = false; show(); } }, PATIENCE_MS);
-        show();
-    });
+    ];
+    Promise.all(onTheWay).then(() => { if (gone) return; waits = false; fetchForms(); show(); });
+    onTheWay[0].then(() => { setTimeout(() => { if (waits) { waits = false; show(); } }, PATIENCE_MS); }); // without what is late
 
     return {
         set(changes) {
@@ -303,6 +317,7 @@ export function mountPainted(container, dragon, options, onFail) {
             if (grown) layout();
             if (sooner && running) { loop.stop(); loop.start(); } // it may sleep for as long as the old gap
             fetchTurns();
+            fetchPoses();
             fetchAhead();
             fetchForms();
         },
