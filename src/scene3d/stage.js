@@ -64,7 +64,7 @@ uniform float u_shaped, u_much, u_side, u_tinted; // it has a form; how much lig
 uniform vec3 u_from_up, u_from_down, u_from_left, u_from_right;
 uniform vec4 u_haze; // colour of the air and how much of it lies over the picture
 uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
-uniform vec3 u_foot; // share of its height, wobbles across, softness: so high up it runs out into the ground, not in a straight line
+uniform vec4 u_foot; // share of its height, wobbles across, softness: over so much of it it runs out into the ground, not in a straight line; below the last share nothing is seen of it
 ${LIT}
 ${SHINE}
 varying vec2 v_uv;
@@ -73,7 +73,7 @@ void main() {
     vec4 color = texture2D(u_picture, v_uv);
     if (u_foot.x > 0.0) {
         float across = v_uv.x * u_foot.y, tuft = 0.5 + 0.3 * sin(across) + 0.2 * sin(across * 2.7 + 1.3);
-        color *= smoothstep(0.0, u_foot.z, (1.0 - v_uv.y) / u_foot.x - tuft * (1.0 - u_foot.z));
+        color *= smoothstep(0.0, u_foot.z, (1.0 - v_uv.y - u_foot.w) / u_foot.x - tuft * (1.0 - u_foot.z));
     }
     if (color.a < 0.02) discard;
     vec3 seen = color.rgb, lamps = vec3(0.0);
@@ -236,7 +236,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    below: share of its height under the feet; onTop: the ground never covers it;
  *                                    haze: [r, g, b, amount] from 0 to 1 – far things fade into the air;
  *                                    glow: 1 for something that shines (a sun, a spark);
- *                                    foot: so high up, in the world's units, it runs out unevenly into the ground; tufts: in tufts, as in grass;
+ *                                    foot: over so much, in the world's units, it runs out unevenly into the ground; cut: above so much of its height; tufts: in tufts, as in grass; soft: else how softly, 0 to 1;
  *                                    light: its own light instead of the one that lies on everything;
  *                                    shared: many sheets show this picture and it never changes;
  *                                    over: nothing painted ever covers it, it is what the child reaches for;
@@ -415,7 +415,7 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.uniform4f(sheetProgram.uniform('u_lies'), ...view.eye, one.lies ? 1 : 0);
             gl.uniform4f(sheetProgram.uniform('u_haze'), ...(misty ? [...air.color, airAt(air, project(view, one.at).depth, one.at[0], one.at[2])] : one.haze));
             gl.uniform1f(sheetProgram.uniform('u_glow'), one.glow);
-            gl.uniform3f(sheetProgram.uniform('u_foot'), one.foot / one.height, one.width * (one.tufts ? 34 : 9), one.tufts ? 0.35 : 0.7);
+            gl.uniform4f(sheetProgram.uniform('u_foot'), one.foot / one.height, one.width * (one.tufts ? 34 : 9), one.tufts ? 0.35 : one.soft, one.cut);
             gl.uniform4f(sheetProgram.uniform('u_light'), ...(one.glow ? PLAIN : one.light ?? light));
             gl.uniform1f(sheetProgram.uniform('u_much'), formed && one.form ? forms.how[0] : 0);
             gl.uniform1f(sheetProgram.uniform('u_shaped'), one.shape ? 1 : 0);
@@ -468,11 +468,11 @@ export function createStage(canvas, { patient = false } = {}) {
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         lightOn(key, colour) { const one = meshes.get(key); if (one) one.light = colour && lightFrom(colour); },
         air(color, near, far, mist = null) { air = { color, reach: [near, far], mist }; },
-        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, tufts = false, light: own = null, shared = false, form = null, over = false, outside = false, lies = false }) {
+        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, cut = 0, tufts = false, soft = 0.7, light: own = null, shared = false, form = null, over = false, outside = false, lies = false }) {
             const known = sheets.get(key);
             const made = shared ? sharedOf(picture) : known?.picture === picture ? known.texture : texture(picture);
             if (known && known.texture !== made && !known.shared) { notWaiting(known.texture); gl.deleteTexture(known.texture); }
-            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, tufts, light: own && lightFrom(own), shared, over, outside, lies, form, shape: form && !NO_PICTURE.includes(form) ? textureOf(form) : null, texture: made });
+            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, cut, tufts, soft, light: own && lightFrom(own), shared, over, outside, lies, form, shape: form && !NO_PICTURE.includes(form) ? textureOf(form) : null, texture: made });
         },
         remove(key) {
             const one = sheets.get(key);

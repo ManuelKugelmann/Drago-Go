@@ -2,21 +2,24 @@
 // foot: how wide it stands, as a share of its picture's width (measured a little above its lowest painted line).
 // deep: how deep it is, as a share of that foot (the artist's numbers): a bush is nearly as deep as wide, reeds are a thin row.
 // tall: how much of its picture's height is solid; a tree is only its trunk and roots for what stands on the ground.
-// soft: it may touch its like (two clouds). grows: it is a plant; on paving only a low one stands, in a joint.
-const round = (foot, tall = 0.8) => ({ foot, deep: 0.8, tall });
-const heap = (foot) => ({ foot, deep: 0.6, tall: 0.7 });
-const thin = (foot, deep = 0.3) => ({ foot, deep, tall: 0.6 });
-const trunk = (foot) => ({ foot, deep: 1, tall: 0.5, grows: true });
+// touches: it may touch its like (two clouds). grows: it is a plant; on paving only a low one stands, in a joint.
+// sunk: so much of its height lies in the ground. runs: over so much of it it goes over into the ground (else scene3d/rooted.js). shade: how strong the shadow at its foot is. soft: how softly.
+const built = { sunk: 0.03, shade: 1, soft: 0.7 };
+const round = (foot, tall = 0.8) => ({ foot, deep: 0.8, tall, sunk: 0.22, shade: 0.7, soft: 0.4 });
+const heap = (foot) => ({ foot, deep: 0.6, tall: 0.7, sunk: 0.14, runs: 0.175, shade: 0, soft: 0.8 }); // of the ground itself: it grows out of it
+const thin = (foot, deep = 0.3) => ({ foot, deep, tall: 0.6, sunk: 0.07, shade: 0.35, soft: 0.6 });
+const trunk = (foot) => ({ foot, deep: 1, tall: 0.5, grows: true, sunk: 0.03, shade: 0.7, soft: 0.6 });
 const plant = (extent) => ({ ...extent, grows: true });
+const shrub = (foot) => plant({ ...round(foot), sunk: 0.07 });
 
 export const EXTENTS = {
-    'encounter/well': { foot: 0.72, deep: 1, tall: 0.9 },
-    'encounter/haystack': { foot: 0.69, deep: 1, tall: 0.9 },
-    'encounter/cactus': plant({ foot: 0.33, deep: 1, tall: 0.9 }),
-    'encounter/bush': plant(round(0.82)),
-    'encounter/berry-bush': plant(round(0.8)),
-    'encounter/berry-tub': { foot: 0.56, deep: 1, tall: 0.9 }, // on paving: it brings its own earth
-    'adventure/snow-bush': plant(round(0.81)),
+    'encounter/well': { ...built, foot: 0.72, deep: 1, tall: 0.9 },
+    'encounter/haystack': { ...built, foot: 0.69, deep: 1, tall: 0.9, shade: 0.7 },
+    'encounter/cactus': plant({ ...built, foot: 0.33, deep: 1, tall: 0.9, shade: 0.7 }),
+    'encounter/bush': shrub(0.82),
+    'encounter/berry-bush': shrub(0.8),
+    'encounter/berry-tub': { ...built, foot: 0.56, deep: 1, tall: 0.9 }, // on paving: it brings its own earth
+    'adventure/snow-bush': shrub(0.81),
     'encounter/rock': round(0.59),
     'encounter/rock-sand': round(0.59),
     'encounter/rock-fire': round(0.59),
@@ -24,8 +27,8 @@ export const EXTENTS = {
     'encounter/sand': heap(0.73),
     'encounter/spikes-fire': heap(0.92),
     'encounter/spikes-fire-slim': heap(0.99),
-    'encounter/cloud-high': { ...heap(0.76), soft: true },
-    'encounter/cloud-wide': { ...heap(0.69), soft: true },
+    'encounter/cloud-high': { ...heap(0.76), touches: true },
+    'encounter/cloud-wide': { ...heap(0.69), touches: true },
     'encounter/reeds': plant(thin(0.77)),
     'encounter/grass': plant(thin(0.54)),
     'encounter/flowers': plant(thin(0.65)),
@@ -33,7 +36,7 @@ export const EXTENTS = {
     'garden/plant-2': plant(thin(0.71)),
     'garden/plant-3': plant(thin(0.62)),
     'garden/plant-4': plant(thin(0.78)),
-    'sprites/fence': thin(0.91, 0.1),
+    'sprites/fence': { ...thin(0.91, 0.1), ...built },
     'sprites/tree-apple': trunk(0.48),
     'sprites/tree-blossom': trunk(0.41),
     'sprites/tree-fir': trunk(0.38),

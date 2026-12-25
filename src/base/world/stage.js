@@ -5,6 +5,7 @@ import { camera, project } from '../../scene3d/maths.js';
 import { createProps } from '../../scene3d/props.js';
 import { formOfPicture } from '../../scene3d/form.js';
 import { breathing, ownGlow, seenFrom } from '../../scene3d/glows.js';
+import { rootedIn } from '../../scene3d/rooted.js';
 import { shadowSheet } from '../../scene3d/shadow.js';
 import { FORMS, PAINTED_SUN } from '../../data/meetings.js';
 import { fidelity } from '../../fidelity.js';
@@ -25,7 +26,6 @@ const BREATH = { seconds: 3.1, share: 0.014 }; // those that live there breathe
 const ROCK = 'base-rock'; // the home's own
 const AIR = [0.13, 0.12, 0.13]; // far things sink into the dark
 const FROM_ABOVE = [-0.3, 0.9, 0.3]; // where the light of the cavern's own sun comes from
-const RUNS_OUT = 0.09; // the lowest part of what stands there, as a share of its height, goes over into the ground
 
 const turn = () => new Promise((next) => { setTimeout(next, 0); }); // the page gets its turn: the world is built in pieces, none of them long
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
@@ -137,8 +137,9 @@ export async function createWorldStage(canvas, world, arrival) {
             if (!image || Boolean(thing.close) !== near) continue;
             if (!share) { stage.remove(`shadow${index}`); stage.remove(`thing${index}`); continue; }
             const height = thing.height * share, width = height * shapeOf(image), at = [thing.x, 0, thing.z];
-            stage.sheet(`shadow${index}`, shadowSheet({ at, width, height, sun: FROM_ABOVE }));
-            stage.sheet(`thing${index}`, { at, width, height, picture: image, foot: height * RUNS_OUT, onTop: true, form: deep && fidelity() !== 'light' ? formOfPicture(image, thing.art) : null, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
+            const { shade, low, sheet } = rootedIn(thing.art, height), shadow = shade && shadowSheet({ at, width, height, sun: FROM_ABOVE, shade });
+            if (shadow) stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], -low, shadow.at[2]] });
+            stage.sheet(`thing${index}`, { ...sheet, at, width, height, picture: image, onTop: true, form: deep && fidelity() !== 'light' ? formOfPicture(image, thing.art) : null, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
         }
     };
     standThings(false, 1);

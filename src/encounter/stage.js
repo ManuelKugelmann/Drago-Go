@@ -12,6 +12,7 @@ import { fitted, stepDown, stepsSoon } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
 import { createProps } from '../scene3d/props.js';
 import { breathing, ownGlow, seenFrom } from '../scene3d/glows.js';
+import { rootedIn } from '../scene3d/rooted.js';
 import { shadowSheet } from '../scene3d/shadow.js';
 import { slabMesh, standsAt } from '../scene3d/slab.js';
 import { groundUnder, reachOn } from '../scene3d/under.js';
@@ -42,7 +43,6 @@ const GROUND = { left: -8, right: 8, near: 4, far: -13 }, LEVEL = 0.15; // where
 const STANCE = 2; // how wide its shadow is, in widths of its rump: under its feet and a little round them
 const SHOWS_BODIES = typeof location !== 'undefined' && new URLSearchParams(location.search).has('solids'); // for developing: the room every thing takes, over the picture
 const WIDEST = 5; // a wider window does not make the eye move farther, world units
-const RUNS_OUT = 0.09; // of its height: so far up a bush or a rock runs out into the ground it stands in
 const HAZE = { from: -4, most: 0.35 }; // far things are paler
 const REST_MS = 30; // while nothing of the place moves: as long as a dragon that only breathes waits for its next picture, so both wake the screen together
 const turn = () => new Promise((next) => { setTimeout(next, 0); }); // the page gets its turn: the place is built in pieces, none of them long
@@ -155,9 +155,9 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const picture = seen(card), wish = wishes[index], spot = wish && room.spots[stands++];
             if (!picture || !spot) { for (const key of ['shadow', 'card']) stage.remove(`${key}${index}`); continue; }
             const width = wish.wide, { x, z } = spot, pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
-            const at = stood([x, 0, z]), shadow = shadowSheet({ at, width, height: card.height, sun: light.sun });
-            stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]] });
-            stage.sheet(`card${index}`, { at, width, height: card.height, below: card.below ?? 0.03, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], foot: card.height * RUNS_OUT, tufts: place.tufts, form: formOf.get(card.art), outside: true, light: card.shade && shaded(light.place, card.shade) });
+            const at = stood([x, 0, z]), { shade, low, sheet } = rootedIn(card.art, card.height), shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade });
+            if (shadow) stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1] - low, shadow.at[2]] });
+            stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts, form: formOf.get(card.art), outside: true, light: card.shade && shaded(light.place, card.shade) });
         }
     }
 

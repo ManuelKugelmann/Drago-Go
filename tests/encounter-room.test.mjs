@@ -34,7 +34,7 @@ test('in every place nothing stands in anything else, the hides and one thing be
             if (!bodies[a]) continue;
             assert.ok(gapBetween(bodies[a], fixed) >= -1e-9, `${where}: ${things[a].art} (${things[a].role}) stands in a stone or in the dragon's feet`);
             for (let b = a + 1; b < things.length; b++) {
-                if (!bodies[b] || (EXTENTS[things[a].art].soft && EXTENTS[things[b].art].soft)) continue;
+                if (!bodies[b] || (EXTENTS[things[a].art].touches && EXTENTS[things[b].art].touches)) continue;
                 assert.ok(gapBetween(bodies[a], bodies[b]) >= -1e-9, `${where}: ${things[a].art} (${things[a].role}) stands in ${things[b].art} (${things[b].role})`);
             }
         }

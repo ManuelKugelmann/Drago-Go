@@ -84,7 +84,7 @@ export function roomFor(things, fixed, dragon) {
     const first = order.find((index) => things[index].role === 'feet');
     const stood = arrange(fixed, order.map((index) => {
         const { art, role, x, z, wide, tall } = things[index];
-        return { body: bodyOf(art, wide, tall), at: [x, 0, z], freedom: FREEDOM[role], must: role === 'hide' || index === first, soft: Boolean(EXTENTS[art]?.soft) };
+        return { body: bodyOf(art, wide, tall), at: [x, 0, z], freedom: FREEDOM[role], must: role === 'hide' || index === first, soft: Boolean(EXTENTS[art]?.touches) };
     }));
     const spots = things.map(() => null);
     order.forEach((index, n) => { spots[index] = stood[n] && { x: stood[n].at[0], z: stood[n].at[2] }; });
