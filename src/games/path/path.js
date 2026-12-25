@@ -1,4 +1,4 @@
-// "Zahlenweg" screen: stepping stones with numbers in a pond, seen from above. The child draws a way from the start
+// "Zahlenweg" screen: stepping stones with numbers, lying in a pond as they please, seen from above. The child draws a way from the start
 // to the goal by sliding a finger over the stones or tapping them one after the other; a stone already on the way
 // takes the way back.
 // Nothing happens unseen: a wrong way is named, then rolls back cell by cell; after the last try a right way is
@@ -8,7 +8,7 @@ import { fitWords } from '../../fit-words.js';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, count as countTo, fly, land, right } from '../../motion.js';
 import { pause } from '../../pause.js';
-import { BOARDS, GOAL_LINE, TRIES, drawnOut, isRight, isWon, lostLine, newRound, step, stepKind, takenBack, totalOf, triesLine, whyWrong } from './rules.js';
+import { BOARDS, GOAL_LINE, TRIES, drawnOut, isRight, isWon, lostLine, newRound, step, takenBack, totalOf, triesLine, whyWrong } from './rules.js';
 
 const PAUSE = 1500; // ms to look at a checked way
 const BACK = 110; // ms a cell when a wrong way rolls back
@@ -29,7 +29,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
             <p class="path-ask"></p>
             <p class="path-now"><span class="path-count"><b></b><i></i></span><span class="path-sum"><span>Jetzt: <b></b></span><span>·</span><span>Du brauchst: <i></i></span></span></p>
         </div>
-        <div class="path-board"><svg class="path-line" aria-hidden="true"><polyline fill="none"/></svg></div>
+        <div class="path-board"><svg class="path-line" aria-hidden="true"><path class="path-next" fill="none"/><polyline fill="none"/></svg></div>
         <p class="path-why sheet" aria-live="polite"></p>
         <button type="button" class="secondary path-again act">Von vorn</button>`;
     const $ = (selector) => screen.querySelector(selector);
@@ -48,7 +48,10 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
             cell.classList.toggle('on', way.includes(index));
             cell.classList.toggle('head', way.at(-1) === index);
         });
-        line.querySelector('polyline').setAttribute('points', way.map((cell) => `${(cell % board.size) + 0.5},${Math.floor(cell / board.size) + 0.5}`).join(' '));
+        const { stones, near } = board.pond, head = way.at(-1);
+        line.querySelector('polyline').setAttribute('points', way.map((cell) => stones[cell].join()).join(' '));
+        // where the next step can go: a few lights on the water
+        line.querySelector('path').setAttribute('d', head === board.goal ? '' : near[head].filter((cell) => !way.includes(cell)).map((cell) => `M${stones[head]}L${stones[cell]}`).join(''));
         // the number counts to its new value; the words around it stand
         const sums = board.mode !== 'multiples', now = $(sums ? '.path-sum' : '.path-count');
         $('.path-sum').hidden = !sums;
@@ -70,23 +73,25 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         tries = 0;
         missed = jumped = false;
         way = [board.start];
-        grid.style.setProperty('--size', board.size);
+        const { stones, box, looks } = board.pond;
+        grid.style.setProperty('--box', box);
         $('.path-now').style.setProperty('--digits', String(board.target ?? board.cells.length).length);
-        line.setAttribute('viewBox', `0 0 ${board.size} ${board.size}`);
+        line.setAttribute('viewBox', `0 0 ${box} ${box}`);
         cells = board.cells.map((cell, index) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'path-cell';
             button.dataset.cell = index;
-            button.dataset.step = stepKind(index, board.size);
+            button.dataset.step = looks[index];
+            ['--x', '--y'].forEach((axis, n) => button.style.setProperty(axis, stones[index][n]));
             button.textContent = cell.text;
-
             if (index === board.goal) { button.classList.add('goal'); button.setAttribute('aria-label', `${cell.text}, Ziel`); }
             return button;
         });
         grid.replaceChildren(line, ...cells);
-        arrive(cells, board.size);
+        arrive(cells, Math.round(box));
         $('.path-ask').textContent = board.prompt;
+        fitWords($('.path-ask'));
         const first = current === 0;
         say(first ? `${count()}. ${GOAL_LINE}` : count());
         // the first time the teaching line covers the other one and names the water lilies itself: the goal stands here instead
@@ -175,7 +180,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
     function reach(cell, tapped) {
         if (locked || cell == null) return;
         const before = way;
-        way = step(way, cell, round[current].size);
+        way = step(way, cell, round[current].pond);
         if (way === before) {
             if (tapped) { jumped = true; say('Nur zum Nachbarstein!'); }
             return;

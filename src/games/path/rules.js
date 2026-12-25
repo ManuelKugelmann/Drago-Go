@@ -1,42 +1,43 @@
-// "Zahlenweg", pure rules. A square board of numbers (3 x 3 to reckon on, 4 x 4 for the times-table rows); the child draws a way from the start (top left) to the
-// goal (bottom right), one cell at a time, never twice over a cell. The way is checked at the goal: the numbers
+// "Zahlenweg", pure rules. Numbers on stepping stones in a pond (pond.js; a small one to reckon on, a large one for the times-table rows); the child draws a way from
+// the start (upper left) to the goal (lower right), from one stone to the next, never twice over a stone. The way is checked at the goal: the numbers
 // on it must add up to the target, or all belong to one times-table row. Chance comes from the injected `random`.
 import { PATH_BY_GRADE } from '../../data/curriculum.js';
+import { PONDS } from '../../data/ponds.js';
 import { integer, pick, weighted } from '../../tasks/chance.js';
+import { neighboursOf, waysThrough } from './pond.js';
 
 export const BOARDS = 5; // boards in a round
 export const NEEDED = 4; // boards found to win
 export const TRIES = 3; // ways a child may try on one board; after that the way is shown
-// Reckoning boards are small: a child has to find the way by adding, and 3 x 3 has twelve ways to weigh up.
-// On a board of rows the child only has to know the row, so it can be larger.
-export const SIZE_OF = { sum: 3, signed: 3, multiples: 4 };
+// Reckoning ponds are small: a child has to find the way by adding, and there are about twelve ways to weigh up.
+// In a pond of rows the child only has to know the row, so it can be larger.
+export const POND_OF = { sum: 'small', signed: 'small', multiples: 'large' };
 const LONGEST_WAY = 11; // cells of the way the board is built around
-const FEW = 0.06; // on a large board at most this share of all ways may be right, so guessing does not get far
-const FILLS = 40; // fillings tried to get there (a small board is wanted with one right way only)
+const FEW = 0.06; // in a large pond at most this share of all ways may be right, so guessing does not get far
+const FILLS = 40; // fillings tried to get there (a small pond is wanted with one right way only)
+
+export const STEP_KINDS = 5; // shapes of stepping stones
+
+// Which shape every stone has, 1 to STEP_KINDS: no two neighbours are alike, and all shapes are used about as often.
+function looksOf(near) {
+    const looks = [];
+    near.forEach((links, stone) => {
+        const used = (look) => looks.filter((other) => other === look).length, free = Array.from({ length: STEP_KINDS }, (_, n) => n + 1).filter((look) => !links.some((other) => looks[other] === look));
+        looks[stone] = free.sort((a, b) => used(a) - used(b))[0] ?? 1;
+    });
+    return looks;
+}
 
 const levelOf = (grade) => PATH_BY_GRADE.findLast((level) => level.from <= (Math.round(Number(grade)) || 1)) ?? PATH_BY_GRADE[0];
 
-export const isNextTo = (a, b, size) => Math.abs(a % size - b % size) + Math.abs(Math.floor(a / size) - Math.floor(b / size)) === 1;
+/** The ponds of a round's boards: { stones: [[x, y]], box: how wide and high the pond is, near: the neighbours of every stone, ways: all from start to goal, looks: which picture each stone has }. */
+export const ponds = Object.fromEntries(Object.entries(PONDS).map(([kind, { box, ponds: all }]) => [kind, all.map((stones) => {
+    const near = neighboursOf(stones);
+    let ways = null;
+    return { stones, box, near, looks: looksOf(near), get ways() { ways ??= waysThrough(stones); return ways; } }; // only a pond that is played is asked for its ways
+})]));
 
-const known = new Map();
-/** Every way from the first to the last cell of a board that uses no cell twice. */
-export function allWays(size) {
-    if (known.has(size)) return known.get(size);
-    const goal = size * size - 1, ways = [];
-    const walk = (way) => {
-        const head = way.at(-1);
-        if (head === goal) { ways.push([...way]); return; }
-        for (let cell = 0; cell <= goal; cell++) {
-            if (!isNextTo(head, cell, size) || way.includes(cell)) continue;
-            way.push(cell);
-            walk(way);
-            way.pop();
-        }
-    };
-    walk([0]);
-    known.set(size, ways);
-    return ways;
-}
+export const isNextTo = (a, b, pond) => pond.near[a].includes(b);
 
 const sumOf = (cells, way) => way.reduce((sum, cell) => sum + cells[cell].value, 0);
 const cellOf = (value, text = String(value)) => ({ value, text });
@@ -72,7 +73,7 @@ export const totalOf = (board, way) => sumOf(board.cells, way);
 /** Whether `way` is a whole way from start to goal over neighbouring cells, none twice. */
 export function isWay(board, way) {
     return way[0] === board.start && way.at(-1) === board.goal && new Set(way).size === way.length
-        && way.every((cell, index) => index === 0 || isNextTo(way[index - 1], cell, board.size));
+        && way.every((cell, index) => index === 0 || isNextTo(way[index - 1], cell, board.pond));
 }
 
 /** Whether the way is the one asked for. Any way that fits is right, not only the one the board was built around. */
@@ -85,25 +86,19 @@ export function isRight(board, way) {
  * The way after the finger reached `cell`: a neighbour of the head is added, a cell already on the way
  * takes the way back to it, anything else changes nothing.
  */
-export const STEP_KINDS = 5; // shapes of stepping stones
-
-/** Which shape the stone at cell has, 1 to STEP_KINDS: no two stones side by side or one above the other are alike. */
-export const stepKind = (cell, size) => 1 + (((cell % size) * 2 + Math.floor(cell / size) * 3) % STEP_KINDS);
-
-export function step(way, cell, size) {
+export function step(way, cell, pond) {
     const at = way.indexOf(cell);
     if (at >= 0) return way.slice(0, at + 1);
-    return isNextTo(way.at(-1), cell, size) ? [...way, cell] : way;
+    return isNextTo(way.at(-1), cell, pond) ? [...way, cell] : way;
 }
 
-function newBoard(random, level) {
-    const mode = weighted(random, level.modes);
-    const size = SIZE_OF[mode], ways = allWays(size);
-    const solution = pick(random, ways.filter((way) => way.length <= LONGEST_WAY));
-    const few = Math.max(1, Math.floor(ways.length * FEW));
+function newBoard(random, level, before) {
+    const mode = weighted(random, level.modes), pond = pick(random, ponds[POND_OF[mode]].filter((one) => one !== before)), { ways, stones } = pond;
+    const inReach = ways.filter((way) => way.length <= LONGEST_WAY), few = Math.max(1, Math.floor(ways.length * FEW));
     let best = null;
     for (let fill = 0; fill < FILLS; fill++) {
-        const board = { mode, size, start: 0, goal: size * size - 1, solution, ...FILL[mode](random, level, solution, size * size) };
+        const solution = pick(random, inReach); // another one each time: one that winds past its own stones leaves many short cuts
+        const board = { mode, pond, start: 0, goal: stones.length - 1, solution, ...FILL[mode](random, level, solution, stones.length) };
         const right = ways.filter((way) => isRight(board, way)).length;
         if (!best || right < best.right) best = { board, right };
         if (right <= few) break;
@@ -111,10 +106,11 @@ function newBoard(random, level) {
     return best.board;
 }
 
-/** One round. -> [{ mode, size, cells: [{ value, text }], start, goal, target, factor?, prompt, solution }] */
+/** One round, never the same pond twice in a row. -> [{ mode, pond, cells: [{ value, text }], start, goal, target, factor?, prompt, solution }] */
 export function newRound({ grade, random }) {
-    const level = levelOf(grade);
-    return Array.from({ length: BOARDS }, () => newBoard(random, level));
+    const level = levelOf(grade), boards = [];
+    while (boards.length < BOARDS) boards.push(newBoard(random, level, boards.at(-1)?.pond));
+    return boards;
 }
 
 export const isWon = (found) => found >= NEEDED;

@@ -1,37 +1,67 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOARDS, GOAL_LINE, NEEDED, SIZE_OF, STEP_KINDS, TRIES, stepKind, allWays, drawnOut, isNextTo, isRight, isWay, isWon, lostLine, newRound, step, takenBack, totalOf, triesLine, whyWrong } from '../src/games/path/rules.js';
+import { BOARDS, GOAL_LINE, NEEDED, POND_OF, STEP_KINDS, TRIES, drawnOut, isNextTo, isRight, isWay, isWon, lostLine, newRound, ponds, step, takenBack, totalOf, triesLine, whyWrong } from '../src/games/path/rules.js';
+import { NEAR, neighboursOf, waysThrough } from '../src/games/path/pond.js';
 import { seeded } from './seeded.mjs';
 
 const rounds = (grade, count = 40) => { const random = seeded(grade * 17); return Array.from({ length: count }, () => newRound({ grade, random })); };
 
-test('the ways over the board: neighbours only, every way from corner to corner known', () => {
-    assert.ok(isNextTo(0, 1, 4) && isNextTo(0, 4, 4) && !isNextTo(3, 4, 4) && !isNextTo(0, 5, 4) && !isNextTo(0, 0, 4));
-    assert.ok(isNextTo(2, 5, 3) && !isNextTo(2, 3, 3));
-    assert.equal(allWays(3).length, 12);
-    assert.equal(allWays(4).length, 184);
-    assert.equal(new Set(allWays(4).map((way) => way.join())).size, 184);
+const ALL = Object.values(ponds).flat();
+// a straight-edged pond of 4 x 4 stones, for what is easier to follow on rows
+const square = Array.from({ length: 16 }, (_, cell) => [cell % 4 + 0.5, Math.floor(cell / 4) + 0.5]), rows4 = { stones: square, box: 4, near: neighboursOf(square) };
+
+test('nobody has to ask which stones are neighbours: those lie close together, all others clearly further apart, and none covers another', () => {
+    assert.ok(ALL.length >= 8);
+    for (const { stones, box } of ALL) {
+        stones.forEach(([x, y], one) => {
+            assert.ok(Math.min(x, y) >= 0.49 && Math.max(x, y) <= box - 0.49, 'inside the pond');
+            stones.slice(0, one).forEach(([a, b]) => { const far = Math.hypot(a - x, b - y); assert.ok(far < NEAR ? far > 0.95 && far < 1.15 : far > 1.4, `${far.toFixed(2)} stones apart`); });
+        });
+        const [start, goal] = [stones[0], stones.at(-1)];
+        assert.ok(goal[0] + goal[1] > start[0] + start[1] + 2, 'from the upper left to the lower right');
+    }
+});
+
+test('a stone is wide enough for a finger where the pond is 216 px wide, in a window of 320 x 568', () => {
+    for (const { box } of ALL) assert.ok(216 / box >= 48, `${(216 / box).toFixed(1)} px`);
+});
+
+test('the ways through a pond: neighbours only, all of them known, none too short, and every stone lies on one', () => {
+    assert.ok(isNextTo(0, 1, rows4) && isNextTo(0, 4, rows4) && !isNextTo(3, 4, rows4) && !isNextTo(0, 5, rows4) && !isNextTo(0, 0, rows4));
+    assert.equal(waysThrough(square).length, 184);
+    assert.equal(new Set(waysThrough(square).map((way) => way.join())).size, 184);
+    for (const [kind, least, most, shortest] of [['small', 9, 13, 4], ['large', 120, 340, 5]]) {
+        for (const pond of ponds[kind]) {
+            assert.ok(pond.ways.length >= least && pond.ways.length <= most, `${kind}: ${pond.ways.length} ways`);
+            for (const way of pond.ways) {
+                assert.ok(way.length >= shortest && way[0] === 0 && way.at(-1) === pond.stones.length - 1);
+                assert.ok(way.every((stone, n) => n === 0 || isNextTo(way[n - 1], stone, pond)) && new Set(way).size === way.length);
+            }
+            assert.ok(pond.stones.every((_, stone) => pond.ways.some((way) => way.includes(stone))));
+        }
+    }
 });
 
 test('every board can be solved, by its own way and by few others', () => {
     for (let grade = 2; grade <= 8; grade++) {
-        const right = { 3: 0, 4: 0 }, all = { 3: 0, 4: 0 };
+        const right = { small: 0, large: 0 }, all = { small: 0, large: 0 };
         for (const round of rounds(grade)) {
             assert.equal(round.length, BOARDS);
+            assert.ok(round.every(({ pond }, n) => pond !== round[n - 1]?.pond), 'another pond every time');
             for (const board of round) {
-                const ways = allWays(board.size);
-                assert.equal(board.size, SIZE_OF[board.mode]);
-                assert.equal(board.cells.length, board.size ** 2);
+                const { ways, stones } = board.pond, kind = POND_OF[board.mode];
+                assert.ok(ponds[kind].includes(board.pond));
+                assert.equal(board.cells.length, stones.length);
                 assert.ok(isWay(board, board.solution) && isRight(board, board.solution), `grade ${grade} ${board.mode}`);
                 assert.ok(board.prompt.length > 0);
-                right[board.size] += ways.filter((way) => isRight(board, way)).length;
-                all[board.size] += ways.length;
+                right[kind] += ways.filter((way) => isRight(board, way)).length;
+                all[kind] += ways.length;
                 for (const way of ways) assert.ok(totalOf(board, way) >= 0);
                 for (const cell of board.cells) assert.ok(cell.text.length <= 3, cell.text);
             }
         }
-        assert.ok(right[3] / all[3] < 0.13, `grade ${grade}: ${right[3] / all[3]} of the ways on small boards are right`);
-        if (all[4]) assert.ok(right[4] / all[4] < 0.05, `grade ${grade}: ${right[4] / all[4]} of the ways on large boards are right`);
+        assert.ok(right.small / all.small < 0.13, `grade ${grade}: ${right.small / all.small} of the ways in small ponds are right`);
+        if (all.large) assert.ok(right.large / all.large < 0.05, `grade ${grade}: ${right.large / all.large} of the ways in large ponds are right`);
     }
 });
 
@@ -51,7 +81,7 @@ test('boards fit the grade', () => {
 });
 
 test('any way with the right numbers counts; a broken way never does', () => {
-    const board = { mode: 'sum', size: 4, start: 0, goal: 15, target: 7, cells: Array.from({ length: 16 }, () => ({ value: 1, text: '1' })) };
+    const board = { mode: 'sum', pond: rows4, start: 0, goal: 15, target: 7, cells: Array.from({ length: 16 }, () => ({ value: 1, text: '1' })) };
     assert.ok(isRight(board, [0, 1, 2, 3, 7, 11, 15]));
     assert.ok(isRight(board, [0, 4, 8, 12, 13, 14, 15]));
     assert.ok(!isRight(board, [0, 1, 5, 4, 8, 12, 13, 14, 15]), 'nine cells are not seven');
@@ -62,14 +92,13 @@ test('any way with the right numbers counts; a broken way never does', () => {
 });
 
 test('drawing: a neighbour is added, a cell on the way takes it back, anything else changes nothing', () => {
-    assert.deepEqual(step([0], 1, 4), [0, 1]);
-    assert.deepEqual(step([0, 1], 5, 4), [0, 1, 5]);
-    assert.deepEqual(step([0, 1, 5], 1, 4), [0, 1]);
-    assert.deepEqual(step([0, 1, 5], 5, 4), [0, 1, 5]);
-    assert.deepEqual(step([0, 1, 5], 0, 4), [0]);
-    assert.deepEqual(step([0, 1], 10, 4), [0, 1]);
-    assert.deepEqual(step([0, 1, 2], 3, 3), [0, 1, 2], 'the end of a row is not next to the start of the next');
-    assert.deepEqual(step([0, 1, 2], 5, 3), [0, 1, 2, 5]);
+    assert.deepEqual(step([0], 1, rows4), [0, 1]);
+    assert.deepEqual(step([0, 1], 5, rows4), [0, 1, 5]);
+    assert.deepEqual(step([0, 1, 5], 1, rows4), [0, 1]);
+    assert.deepEqual(step([0, 1, 5], 5, rows4), [0, 1, 5]);
+    assert.deepEqual(step([0, 1, 5], 0, rows4), [0]);
+    assert.deepEqual(step([0, 1], 10, rows4), [0, 1]);
+    assert.deepEqual(step([0, 1, 2, 3], 4, rows4), [0, 1, 2, 3], 'the end of a row is not next to the start of the next');
 });
 
 // A child who reckons: walks on, does not step where the total would overshoot (adding) or onto a number
@@ -85,7 +114,7 @@ function reckoning(board, random) {
     };
     const walk = (way) => {
         if (way.at(-1) === board.goal) return isRight(board, way);
-        const open = board.cells.map((_, cell) => cell).filter((cell) => isNextTo(way.at(-1), cell, board.size) && !way.includes(cell) && fits(way, cell));
+        const open = board.cells.map((_, cell) => cell).filter((cell) => isNextTo(way.at(-1), cell, board.pond) && !way.includes(cell) && fits(way, cell));
         for (const cell of open.map((each) => [random(), each]).sort((a, b) => a[0] - b[0]).map((pair) => pair[1])) {
             steps += 1;
             if (walk([...way, cell])) return true;
@@ -107,7 +136,7 @@ test('four of five boards win; who reckons finds every way in a short round, who
             const round = newRound({ grade, random });
             steps.push(round.reduce((sum, board) => sum + reckoning(board, random), 0));
             const found = round.filter((board) => {
-                const ways = allWays(board.size);
+                const { ways } = board.pond;
                 for (let attempt = 0; attempt < TRIES; attempt++) if (isRight(board, ways[Math.floor(random() * ways.length)])) return true;
                 return false;
             }).length;
@@ -122,7 +151,7 @@ test('four of five boards win; who reckons finds every way in a short round, who
 test('a wrong way: the line names the real reason, on every kind of board', () => {
     const seen = new Set();
     for (const board of rounds(5, 12).flat()) {
-        for (const way of allWays(board.size).filter((each) => !isRight(board, each))) {
+        for (const way of board.pond.ways.filter((each) => !isRight(board, each))) {
             const { line, cell } = whyWrong(board, way);
             seen.add(board.mode);
             if (board.mode === 'multiples') {
@@ -151,12 +180,9 @@ test('tries, goal and the end of a round in words', () => {
 });
 
 test('Zahlenweg: every stone has one of the shapes, and no two neighbours the same one', () => {
-    for (const size of [3, 4]) {
-        for (let cell = 0; cell < size * size; cell++) {
-            const kind = stepKind(cell, size);
-            assert.ok(Number.isInteger(kind) && kind >= 1 && kind <= STEP_KINDS);
-            if (cell % size < size - 1) assert.notEqual(kind, stepKind(cell + 1, size));
-            if (cell + size < size * size) assert.notEqual(kind, stepKind(cell + size, size));
-        }
+    for (const { near, looks } of ALL) {
+        assert.equal(looks.length, near.length);
+        assert.equal(new Set(looks).size, STEP_KINDS);
+        looks.forEach((look, stone) => { assert.ok(look >= 1 && look <= STEP_KINDS); for (const other of near[stone]) assert.notEqual(looks[other], look); });
     }
 });

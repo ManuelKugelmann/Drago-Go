@@ -11,7 +11,7 @@
 
 /* what is asked keeps room for two rows from the start, so the stones lie at the same place on every board */
 .path-goal { width: 100%; padding: 6px 12px 7px; } /* what is asked and how far the way is: one sheet */
-.path-ask { min-height: 2.4em; margin: 0; display: grid; place-content: center; text-wrap: balance; font-size: clamp(18px, 5.2 * var(--vw), 22px); line-height: 1.2; font-weight: 700; }
+.path-ask { --ask: clamp(18px, 5.2 * var(--vw), 22px); height: calc(2.56 * var(--ask)); margin: 0; display: grid; place-content: center; text-wrap: balance; font-size: var(--ask); line-height: 1.2; font-weight: 700; } /* a longer one is written smaller (path.js) */
 .path-now { margin: 2px 0 0; font-size: clamp(17px, 5 * var(--vw), 21px); }
 /* nothing in the line moves while the number counts: "3 Steine" stands left and right of the middle, and the sum has
    the room of the number it shall reach (--digits) */
@@ -25,22 +25,24 @@
 
 .path-board {
     position: relative;
-    width: min(100%, calc(var(--size) * 84px), 46 * var(--vh));
-    display: grid;
-    grid-template-columns: repeat(var(--size), 1fr);
+    width: min(100%, 380px, 46 * var(--vh)); /* the same for every pond: --box says how many stones wide it is */
+    aspect-ratio: 1;
     touch-action: none;
     user-select: none;
 }
 
 /* A cell is a stepping stone in the pond, seen straight from above like the pond itself (boards/step-1..5, the kind by
-   the stone's place: stepKind in rules.js). The cells touch, the picture brings the water around its stone; it is drawn
-   a little larger than the cell, so the stone is 84 % of it. Trodden: ochre; a right way: moss green; a wrong one sinks
+   ponds in rules.js), at its place in the pond (--x, --y: its middle, in stones). The picture brings the water around its stone; it is
+   as large as the cell, so the stone is 75 % of it and the way is seen on the water between two stones. Trodden: ochre; a right way: moss green; a wrong one sinks
    under the water until it is taken back. --plain is the pebble that is seen where the picture is missing. */
 .game .path-cell {
-    position: relative;
+    position: absolute;
+    left: calc((var(--x) - 0.5) / var(--box) * 100%);
+    top: calc((var(--y) - 0.5) / var(--box) * 100%);
+    width: calc(100% / var(--box));
+    height: calc(100% / var(--box));
+    min-height: 0;
     z-index: 1; /* over the line of the way: that is seen between the stones only */
-    aspect-ratio: 1;
-    min-height: 48px;
     padding: 0 0 3%; /* the middle of the stone's top lies a little above the middle of the picture */
     border: 0;
     border-image: none;
@@ -50,7 +52,7 @@
     --step-good: url(/art/boards/step-1-good.webp);
     --step-deep: url(/art/boards/step-1-deep.webp);
     --plain: #cfc8b8;
-    background: var(--now, var(--step)) center / 112% 112% no-repeat, radial-gradient(closest-side, var(--plain) 76%, transparent 78%);
+    background: var(--now, var(--step)) center / 100% 100% no-repeat, radial-gradient(closest-side, var(--plain) 72%, transparent 74%);
     color: #2a1a00;
     font-size: clamp(20px, 6 * var(--vw), 26px);
 }
@@ -65,7 +67,7 @@
 .game .path-cell.goal::after {
     content: '';
     position: absolute;
-    inset: -6%;
+    inset: -1%;
     background: url(/art/boards/step-goal.webp) center / 100% 100% no-repeat, radial-gradient(closest-side, transparent 80%, #8fae5d 82% 88%, transparent 90%);
     pointer-events: none;
 }
@@ -73,9 +75,13 @@
 .game .path.right .path-cell.on, .game .path.shown .path-cell.on { --now: var(--step-good); --plain: #a9bd86; }
 .game .path.wrong .path-cell.on { --now: var(--step-deep); --plain: #7f9aa6; color: #eef4f2; text-shadow: 0 1px 2px #12323c; } /* light writing on the stone under water */
 
-/* the way as light on the water between the stones */
-.path-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: blur(1.5px); }
-.path-line polyline { stroke: var(--ring); stroke-opacity: 0.7; stroke-width: 0.1; stroke-linecap: round; stroke-linejoin: round; }
+/* the way as light on the water between the stones; one px in here is as wide as a stone */
+.path-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.path-line polyline { filter: blur(0.02px); stroke: var(--ring); stroke-opacity: 0.85; stroke-width: 0.13; stroke-linecap: round; stroke-linejoin: round; }
+
+/* where the next step can go */
+.path-next { stroke: var(--ring); stroke-width: 0.07; stroke-linecap: round; stroke-dasharray: 0.001 0.13; }
+:is(.right, .wrong, .shown) .path-next { visibility: hidden; }
 
 /* the rule at the start, later why a way was wrong: always two lines of its usual writing high (--why-size), also
    when a long line is written smaller (path.js) */
@@ -95,17 +101,16 @@
 
 .game .path-again { min-height: 48px; padding: 0 22px; font-size: 16px; white-space: nowrap; }
 
-/* Short phones: the board gives way; its cells stay 48 px and more. */
+/* Short phones: the board gives way. */
 @container game (max-height: 660px) {
     .path { gap: 6px; }
-    .path-board { width: min(100%, calc(var(--size) * 84px), 38 * var(--vh)); }
+    .path-board { width: min(100%, 38 * var(--vh)); }
 }
 /* a small phone with its writing set large (277x492): 40 px are 52 px on the glass there; a low screen of full width keeps 48 px */
 @container game (max-height: 520px) and (max-width: 300px) {
     .path { gap: 4px; }
-    .path-board { width: min(100%, calc(var(--size) * 84px), 34 * var(--vh)); }
-    .game .path-cell { min-height: 0; }
-    .path-ask { min-height: 1.2em; }
+    .path-board { width: min(100%, 36 * var(--vh)); }
+    .path-ask { --ask: 17px; }
     .path-goal { padding: 2px 8px 3px; }
     .path-now { margin: 0; }
     .path-why { height: calc(2.7 * var(--why-size) + 3px); padding: 1px 10px 2px; }
@@ -114,11 +119,9 @@
 
 /* held sideways (shell.css) */
 @container game (min-width: 560px) and (max-height: 480px) {
-    .path-board { width: min(100%, calc(var(--size) * 84px), var(--beside) - 4px); } /* the goal's wreath reaches past its stone: room for it under the last row */
-    .game .path-cell { min-height: 0; } /* as high as wide */
-    .path-ask, .path-now { font-size: 17px; line-height: 1.2; }
-    .path-ask { min-height: clamp(2.4em, 100 * var(--vh) - 259px, 3.6em); } /* the narrow column breaks a long rule into three lines: room for them always, so the next
-                                                             way moves nothing (a window lower than 320 px has no room to keep free) */
+    .path-board { width: min(100%, 380px, var(--beside) - 4px); } /* the goal's wreath reaches past its stone: room for it under the last row */
+    .path-now { font-size: 17px; line-height: 1.2; }
+    .path-ask { --ask: 17px; height: clamp(2.56 * var(--ask), 100 * var(--vh) - 259px, 3.7 * var(--ask)); } /* the narrow column breaks a long rule into three lines, where the window is high enough */
 
     .path-dots .lights { --lamp: 9.5px; } /* five strings beside each other in the narrow column */
     .path-goal { padding: 2px 10px; }
@@ -127,6 +130,6 @@
 }
 /* a wide window, higher than any phone held sideways: larger stones */
 @container game (min-width: 560px) and (min-height: 440px) and (max-height: 480px) {
-    .path-board { width: min(100%, calc(var(--size) * 116px), var(--beside) - 4px); }
+    .path-board { width: min(100%, 464px, var(--beside) - 4px); }
     .game .path-cell { font-size: 32px; }
 }
