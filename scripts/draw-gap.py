@@ -1,28 +1,43 @@
-"""Draws the spot sky dragons fly over: a deep gap with a breeze above it, public/art/adventure/spot-gap.webp (192 x 192, seen at a
-slant like the other spots). The bridge of cloud that stays behind is drawn by draw-clouds.py.
+"""Puts together the spot sky dragons fly over: a deep gap between rocks, pale air at its bottom and a breeze out of it,
+public/art/adventure/spot-gap.webp (192 x 192, seen at a slant like the other spots). Its rocks are the painted ones of the game.
+The bridge of cloud that stays behind is drawn by draw-clouds.py.
 
 Run by hand: python scripts/draw-gap.py
 """
-from pathlib import Path
-from cel import body, leaf, painted
+import cv2
+import numpy as np
+from PIL import Image
+from garden_things import ART, Sheet, box_of, load, round_at, stone
 
-OUT = Path(__file__).resolve().parent.parent / 'public/art/adventure'
+AIR = np.array((.74, .83, .88))
+MIDDLE, WIDE, HIGH = (48, 52), 33, 23
 
 
-def curl(x, y, long, wide):
-    """A breeze: a white line that rolls in at its end."""
-    way = f'M{x} {y}C{x + long * 0.3} {y - 6} {x + long * 0.6} {y + 5} {x + long} {y - 1}C{x + long + 9} {y - 5} {x + long + 7} {y - 15} {x + long} {y - 14}C{x + long - 6} {y - 13} {x + long - 5} {y - 6} {x + long} {y - 7}'
-    return f'<path d="{way}" fill="none" stroke="#5f7fb4" stroke-width="{wide + 2.4}" stroke-linecap="round" opacity="0.55"/><path d="{way}" fill="none" stroke="#fff" stroke-width="{wide}" stroke-linecap="round"/>'
+def ragged(grow=0.0):
+    """The edge of the gap: an oval that is not quite one."""
+    rnd = np.random.default_rng(5); spots = round_at(0, 0, 1, 1, 26)
+    return [(MIDDLE[0] + x * (WIDE + grow) * (1 + a), MIDDLE[1] + y * (HIGH + grow) * (1 + a)) for (x, y), a in zip(spots, rnd.uniform(-.07, .07, len(spots)))]
+
+
+def breeze(sheet, x, y, long, wide):
+    t = np.linspace(0, 1, 40); way = np.stack([x + long * t, y - 5 * np.sin(t * np.pi * 1.6) - 3 * t], 1)
+    for i in range(0, 39, 1):  # thin at both ends
+        sheet.contour(way[i:i + 2], (1, 1, 1), wide * (.25 + .75 * np.sin(np.pi * t[i])), closed=False, strength=.42 * np.sin(np.pi * t[i]) ** .5)
 
 
 def gap():
-    rim = 'M5 52Q4 40 15 34Q22 24 34 26Q42 16 55 21Q69 15 77 26Q92 28 94 42Q99 54 91 63Q88 76 74 76Q64 85 51 80Q37 87 27 78Q12 78 10 65Q4 60 5 52Z'
-    deep = 'M15 54L20 43L31 41L38 32L52 35L64 29L73 38L85 42L84 57L76 66L63 64L52 72L38 66L26 69L18 63Z'
-    return (body('rim', rim, '#d6d2cc', '#a39d9d', '#6b6672')
-            + f'<linearGradient id="deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3f6e"/><stop offset="1" stop-color="#7fa6d8"/></linearGradient><path d="{deep}" fill="url(#deep)" stroke="#3a2418" stroke-width="1.8" stroke-linejoin="round"/>'
-            + curl(16, 44, 52, 4) + curl(8, 62, 44, 3.6) + curl(48, 66, 38, 3.2) + leaf(30, 34, 13, 5.5, 62, '#8ac653') + leaf(74, 50, 12, 5, -50, '#a9d65f'))
+    sheet = Sheet([0, 0, 96, 96], 6); hole = sheet.area(ragged()); inside = Sheet(sheet.box, sheet.fine)
+    inside.lay(load('adventure/ground-cave-wall'), box_of(8, 22, 88, 82), dim=1.25)  # its far wall
+    down = np.clip((np.mgrid[:sheet.high, :sheet.wide][0] / sheet.fine - 34) / 34, 0, 1).astype(np.float32)
+    inside.fill(down ** .8, AIR, .92)  # the deeper, the paler
+    far = hole * (1 - sheet.area([(x, y + 6) for x, y in ragged()])); inside.fill(cv2.GaussianBlur(far, (0, 0), 7), (.10, .09, .13), .75)
+    sheet.over(inside.pre * hole[..., None])
+    around = sorted([(x, y, i) for i, (x, y) in enumerate(ragged(4))], key=lambda one: one[1])
+    for x, y, i in around:
+        near = (y - MIDDLE[1]) / HIGH
+        if i % 2 == 0 or near > -.2: sheet.put(stone(i * 5 + 1), x, y + 6 + near, wide=19 + 4 * near + i % 3 * 2, mirrored=i % 4 < 2)
+    breeze(sheet, 22, 48, 44, 1.5); breeze(sheet, 36, 58, 38, 1.2); breeze(sheet, 30, 38, 28, .9)
+    return (sheet.picture(2) * 255).round().astype(np.uint8)
 
 
-for name, picture in painted([('spot-gap', gap())], 192).items():
-    picture.save(OUT / f'{name}.webp', quality=88, method=6)
-    print(name, picture.size)
+Image.fromarray(gap()).save(ART / 'adventure/spot-gap.webp', quality=88, method=6)

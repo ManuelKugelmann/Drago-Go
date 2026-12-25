@@ -67,7 +67,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | Steinschatz (dig) | depth, hint and the title of the finds on planks, the words about a find on parchment, buttons with `act` | map session | done |
 | Obstsalat (slice) | the rule on a plank or parchment, never cut (246 px); half moons become lamps | coder | done |
 | backdrops of ten games | nine by day, the den of Drachen-Paare in the light of its lamps | artist | done |
-| things, boards, kit stones | thin lines, calmer colours | artist | done |
+| things, boards, kit stones | thin lines, calmer colours; the gap for sky dragons is a gap between rocks instead of an emblem | artist, map session | done |
 | dragons | darkest tones lifted to those of the things | techartist | done |
 | hungry creatures and stone guardian of the adventure | another hand than the rest; needs a painting run | owner's yes | waits |
 | plants on the map | calmer greens | artist | done |
