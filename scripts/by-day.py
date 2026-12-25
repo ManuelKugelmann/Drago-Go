@@ -18,7 +18,7 @@ from tone import to_lab, to_rgb
 ART, NIGHT = Path(__file__).resolve().parent.parent / 'public' / 'art', 'f66932f7'
 # sky: a rough outline (shares of width and height), the exact edge is found; reach: so far from it, share of the width; low: where the horizon of the sky lies;
 # fade: from here to there it goes over into the haze that is painted; lamps: middle and radius; lift: lighter the smaller; cast: how much of the blue goes; glow: how much of the lamplight goes;
-# gaps: boxes (left, top, right, bottom) where the night sky also shows between leaves and poles; sure: an outline that is sky for certain; warm: added to the colour (OKLab a, b)
+# gaps: boxes (left, top, right, bottom) where the night sky also shows between leaves and poles; sure: an outline that is sky for certain; hearth: a room by firelight, warm by how light a spot is
 SCENES = {
     'clock': dict(sky=[(.18, .159), (.31, .071), (.70, .071), (.846, .155), (.846, .74), (.18, .74)], reach=.012, low=.76, lamps=[(.0, .72, .16), (.98, .72, .16)], lift=.58),
     'bridge': dict(sky=[(.147, 0), (.165, .19), (.227, .274), (.227, .40), (.293, .47), (.293, .525), (.238, .546), (.275, .71), (.385, .86), (.68, .86), (.77, .755), (.86, .567), (.70, .525), (.70, .47), (.835, .42),
@@ -35,10 +35,29 @@ SCENES = {
     'lovers': dict(sky=[(0, 0), (1, 0), (1, .23), (.92, .23), (.80, .29), (.70, .30), (.69, .42), (.75, .47), (.92, .47), (.95, .60), (.97, .80), (.86, .80), (.77, .86), (.20, .86), (.15, .80), (.05, .66), (.04, .60),
                         (.10, .50), (.20, .45), (.30, .49), (.36, .43), (.33, .32), (.22, .26), (.10, .24), (0, .25)], reach=.05, low=.86, fade=(.60, .82), lamps=[(.06, .50, .09), (.95, .50, .09)], lift=.60),
     'path': dict(lift=.60, cast=0, glow=.3),  # seen from above, no sky
-    'pairs': dict(lift=.80, cast=.8, glow=.65, warm=(.012, .034)),
+    'pairs': dict(lift=.80, cast=.8, glow=.5, hearth=True),
 }
 # pieces of the title picture above its towers: left edge, height (shares), the other way round or not; every scene has another one, so no cloud hangs twice in the same place
 SKIES = {'clock': (.58, .34, 0), 'bridge': (.03, .27, 0), 'pyramid': (.45, .34, 1), 'compare': (.63, .34, 0), 'articles': (0, .27, 1), 'sentence': (.52, .33, 0), 'ride': (.62, .30, 1), 'lovers': (.06, .27, 0)}
+
+# the two clouds of the title picture, px: their shadow sides are as blue as the sky there and would look like holes
+CLOUDS = [[(0, 45), (45, 50), (85, 85), (105, 130), (103, 180), (128, 205), (150, 180), (190, 168), (235, 190), (262, 240), (268, 305), (300, 320), (316, 370), (305, 430), (310, 460), (345, 470), (370, 510), (374, 560), (0, 560)],
+          [(1185, 0), (1165, 40), (1160, 75), (1120, 95), (1100, 150), (1098, 200), (1115, 240), (1150, 258), (1158, 285), (1155, 315), (1100, 315), (1060, 350), (1042, 400), (1045, 440), (1055, 462), (1010, 458), (970, 480),
+           (958, 530), (962, 560), (925, 562), (895, 590), (880, 605), (830, 622), (795, 631), (925, 612), (1000, 600), (1040, 590), (1200, 575), (1344, 560), (1344, 0)]]
+CLOUD_SHADE = np.array([0.885, 0.002, 0.016])  # OKLab
+
+
+def closed_clouds(title):
+    """The title picture with clouds one cannot look through: the blue in them becomes a light shade of their own colour."""
+    drawn = Image.new('L', title.size)
+    for corners in CLOUDS: ImageDraw.Draw(drawn).polygon(corners, fill=255)
+    inside = np.clip(ndi.gaussian_filter(ndi.binary_erosion(np.asarray(drawn) > 0, iterations=4, border_value=1).astype(float), 1.5), 0, 1)
+    lab = to_lab(np.asarray(title, float) / 255)
+    blue = np.clip((0.035 - lab[..., 2]) / 0.03, 0, 1) * inside
+    shade = np.broadcast_to(CLOUD_SHADE, lab.shape).copy()
+    shade[..., 0] += 0.45 * (lab[..., 0] - 0.80)
+    shade[..., 2] += 0.12 * (lab[..., 2] + 0.03)
+    return Image.fromarray((to_rgb(lab + (shade - lab) * blue[..., None]) * 255 + 0.5).astype(np.uint8))
 
 
 def sky_of(picture, outline, reach, gaps, sure):
@@ -68,7 +87,7 @@ def sky_of(picture, outline, reach, gaps, sure):
     return np.clip(ndi.gaussian_filter(sky.astype(float), 1.0) * 1.5 - 0.1, 0, 1)
 
 
-def daylight(lab, front, lamps, lift, cast, glow, warm):
+def daylight(lab, front, lamps, lift, cast, glow, hearth):
     """What stands in front, without the colour of the night and the lamplight; shapes and own colours stay."""
     high, wide = front.shape
     held = front + 1e-3
@@ -82,17 +101,23 @@ def daylight(lab, front, lamps, lift, cast, glow, warm):
         near = np.clip(1.6 - np.hypot(across - x, down - y * high / wide) / radius, 0, 1) * np.clip((lab[..., 0] - 0.6) / 0.15, 0, 1)
         out += ([0.62, 0.0, 0.03] - out) * (0.75 * near)[..., None]
     out[..., 0] = np.clip(np.clip(out[..., 0], 0, 1) ** lift, 0, 0.95)
-    out[..., 1:] = out[..., 1:] * 1.3 + warm
+    if hearth:
+        own = out[..., 1:] - ndi.gaussian_filter(out[..., 1:], (wide * 0.05, wide * 0.05, 0))
+        light = np.clip((out[..., 0] - 0.2) / 0.6, 0, 1)[..., None]
+        out[..., 1:] = [0.010, 0.018] + light * [0.010, 0.044] + own * 0.7
+        out[..., 0] = 0.52 + (out[..., 0] - 0.52) * 1.15
+        return out
+    out[..., 1:] = out[..., 1:] * 1.3 + [0.0, 0.012]
     pale = np.hypot(out[..., 1], out[..., 2])
     violet = np.clip(out[..., 1] / 0.012, 0, 1) * np.clip((0.012 - out[..., 2]) / 0.012, 0, 1) * np.clip((0.1 - pale) / 0.03, 0, 1)
-    out[..., 1:] += ([-0.006, -0.018] - out[..., 1:]) * (0.85 * violet * (warm[0] == 0))[..., None]  # what is left of the violet night becomes blue haze
+    out[..., 1:] += ([-0.006, -0.018] - out[..., 1:]) * (0.85 * violet)[..., None]  # what is left of the violet night becomes blue haze
     out[..., 1] *= 1 - 0.9 * np.clip((out[..., 0] - 0.72) / 0.1, 0, 1) * (out[..., 1] < 0)  # snow is not green
     return out
 
 
 def daysky(name, scene, wide, high):
     """The sky of the title picture, as large as the backdrop; below its horizon it goes on in its last colour."""
-    title = Image.open(ART / 'start.webp').convert('RGB')
+    title = closed_clouds(Image.open(ART / 'start.webp').convert('RGB'))
     low = round(scene['low'] * high)
     left, tall, turned = SKIES[name]
     share = tall * title.height * wide / low / title.width  # as wide as it must be to keep its proportions
@@ -106,12 +131,12 @@ def daysky(name, scene, wide, high):
 
 def job(task):
     folder, name = task
-    scene = {'sky': None, 'gaps': [], 'sure': [], 'warm': (0, 0.012), 'fade': None, 'lamps': [], 'cast': 0.9, 'glow': 0.6, **SCENES[name]}
+    scene = {'sky': None, 'gaps': [], 'sure': [], 'hearth': False, 'fade': None, 'lamps': [], 'cast': 0.9, 'glow': 0.6, **SCENES[name]}
     night = Image.open(io.BytesIO(subprocess.run(['git', 'show', f'{NIGHT}:public/art/game-{name}.webp'], cwd=ART, capture_output=True, check=True).stdout)).convert('RGB')
     (wide, high), lab = night.size, to_lab(np.asarray(night, float) / 255)
     sky = sky_of(night, scene['sky'], scene['reach'], scene['gaps'], scene['sure']) if scene['sky'] else np.zeros((high, wide))
     if scene['fade']: sky *= np.clip((scene['fade'][1] - np.arange(high) / high) / (scene['fade'][1] - scene['fade'][0]), 0, 1)[:, None]
-    front = to_rgb(daylight(lab, 1 - sky, scene['lamps'], scene['lift'], scene['cast'], scene['glow'], scene['warm']))
+    front = to_rgb(daylight(lab, 1 - sky, scene['lamps'], scene['lift'], scene['cast'], scene['glow'], scene['hearth']))
     day = front + (daysky(name, scene, wide, high) - front) * sky[..., None] if scene['sky'] else front
     Image.fromarray((np.clip(day, 0, 1) * 255 + 0.5).astype(np.uint8)).save(Path(folder) / f'game-{name}.webp', quality=88, method=6)
     if scene['sky']: Image.fromarray((np.clip(np.dstack([front, 1 - sky]), 0, 1) * 255 + 0.5).astype(np.uint8)).save(Path(folder) / f'front-{name}.webp', quality=88, method=6)
