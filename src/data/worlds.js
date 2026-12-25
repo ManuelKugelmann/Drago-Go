@@ -116,7 +116,7 @@ export const WORLDS = {
         light: { day: [1.1, 1.05, 1], night: [0.5, 0.54, 0.68, 0.2] },
         things: [],
         homes: [{ x: 0.36, tall: 0.17 }, { x: 0.6, tall: 0.115 }],
-        stands: { lectern: { x: 0.6, y: 0.92 }, slate: { x: 0.77, y: 0.85, size: 'easel' } }, // no more than two have room between the shelves
+        stands: { lectern: { x: 0.56, y: 0.92 }, slate: { x: 0.74, y: 0.84, size: 'easel' } }, // no more than two have room between the shelves
         flight: flight(hollow('', '', 0.6)),
     },
 };

@@ -5,6 +5,7 @@ import { CLOSE, INSIDE, cameraOn, dragonOn, facingAt } from '../src/base/world/f
 import { flightIn } from '../src/base/world/framing.js';
 import { bowOf, dragonBody, homesIn, placesIn, restingAt, roomOnWay, standsIn, thingsIn } from '../src/base/world/room.js';
 import { PAINTED, TALL, depthIn, nestAway, reach } from '../src/base/world/spots.js';
+import { THINGS } from '../src/base/things.js';
 import { ROOMS } from '../src/data/base.js';
 import { WORLDS } from '../src/data/worlds.js';
 import { extentsOf } from '../src/dragons/extents.js';
@@ -62,7 +63,6 @@ test('in every window each dragon of a cavern is in sight from tail to snout', (
 });
 
 test('the things of a room stand on its ground, as large as they are, in sight in every window and out of the way of those who live there', () => {
-    const WIDE = 0.6; // no thing is wider than so much of its height, to each side
     for (const { id, world, numbers, homes } of ALL.filter(({ world: { stands } }) => stands)) {
         const { horizon } = world.picture, stands = Object.entries(standsIn(world, depthIn(numbers, world.picture))), room = ROOMS.find(({ view, passage }) => WORLDS[view] === world && !passage);
         assert.deepEqual(stands.map(([thing]) => thing).sort(), [...room.things].sort(), id);
@@ -71,10 +71,11 @@ test('the things of a room stand on its ground, as large as they are, in sight i
             assert.ok(Math.abs(y) < 0.35, `${id}: ${thing} at ${y.toFixed(2)}`);
             assert.ok(tall < 0.7 * TALL, `${id}: ${thing} is ${tall.toFixed(2)} high`);
             for (const [i, home] of homes.entries()) assert.ok(home.at[2] < z, `${id}: ${thing} stands before ${i}`);
+            const half = (tall * THINGS[thing].width) / THINGS[thing].height / 2;
             for (const aspect of WINDOWS) {
                 const { eye, target, fov } = flightIn(world, aspect).inside, view = camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect });
                 for (const side of [-1, 1]) for (const up of [0, tall]) {
-                    const seen = project(view, [x + side * WIDE * tall, y + up, z]);
+                    const seen = project(view, [x + side * half, y + up, z]);
                     assert.ok(Math.abs(seen.x) < 1 && Math.abs(seen.y) < 1, `${id}, ${thing} at ${aspect.toFixed(2)}: ${seen.x.toFixed(2)}, ${seen.y.toFixed(2)}`);
                 }
             }
