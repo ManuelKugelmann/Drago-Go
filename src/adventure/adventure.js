@@ -92,7 +92,7 @@ async function playLevel({ friend, grade, level }) {
         <canvas class="adventure-map" tabindex="0" aria-label="Das Abenteuer. Tippe, wohin du laufen willst, oder nimm die Pfeiltasten."></canvas>
         <ul class="adventure-bag" aria-label="Das hast du dabei" hidden></ul>
         <ol class="adventure-seats" hidden></ol>
-        <div class="adventure-talk"><p role="status"></p><button type="button" class="adventure-do" hidden></button></div>`;
+        <div class="adventure-talk"><p role="status"></p><button type="button" class="adventure-do act" hidden></button></div>`;
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
     $('h2').textContent = island.name;
