@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COMPANY, COMPANY_M, EVERY_MS, STAYS_MS, arrivalsAt, isDue, rarest } from '../src/map/arrivals.js';
+import { BAITED, COMPANY, COMPANY_M, EVERY_MS, STAYS_MS, arrivalsAt, isDue, rarest } from '../src/map/arrivals.js';
 import { distanceMeters } from '../src/map/geo.js';
 
 const HERE = { lat: 10, lon: 20 }, NOW = 1_000_000 * EVERY_MS;
@@ -10,6 +10,13 @@ test('one is due when few are near and the last one came a while ago', () => {
     assert.equal(isDue([], NOW, NOW - EVERY_MS + 1), false);
     assert.equal(isDue(Array(COMPANY).fill(50), NOW, 0), false);
     assert.equal(isDue([...Array(COMPANY - 1).fill(50), COMPANY_M + 1], NOW, 0), true);
+});
+
+test('with a berry on the ground they come sooner, and more of them', () => {
+    assert.equal(isDue(Array(COMPANY).fill(50), NOW, NOW - BAITED.every, true), true);
+    assert.equal(isDue([], NOW, NOW - BAITED.every, false), false);
+    assert.equal(isDue(Array(BAITED.company).fill(50), NOW, 0, true), false);
+    assert.equal(arrivalsAt(HERE, NOW).some(({ id }) => arrivalsAt(HERE, NOW + BAITED.every).some((one) => one.id === id)), false);
 });
 
 test('those that could come are the same for the same time and place, come from all sides, are in sight and not within reach at once', () => {

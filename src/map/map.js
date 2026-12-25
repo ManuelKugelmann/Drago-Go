@@ -51,7 +51,10 @@ import { ORBIT_START_PX } from './orbit.js';
 import { createNudge, within } from './nudge.js';
 import { createSteadyPlace } from './steady.js';
 import { STRETCH_M, addStep, movesOn } from './walk.js';
-import { START_FOOD, addFood } from '../care/food.js';
+import { START_FOOD, addFood, useFood } from '../care/food.js';
+import { EATS_M, STANDS_M, baitFor, comesDown } from './bait.js';
+import { createBaits } from './baits.js';
+import { createThrowHint } from './throw-hint.js';
 import { createView as createBlank } from './view/blank.js';
 import { createView } from './view/solid.js';
 import { dragonPoints } from './three/eye.js';
@@ -72,6 +75,8 @@ const TURNED_M = 120;
 const MOVED_ON_M = 12;
 /** So long after the last look from high above the pictures for it are kept. */
 const KEEP_BACK_MS = 30000;
+/** Who has eaten a berry from the ground comes so near to the child, metres; first it chews. */
+const FRIENDLY_M = 14, CHEWS_MS = 1800;
 const REFRESH_MS = 15000, BED_MS = 60_000;
 /** So long new dragons are put up in one go, and so soon the next ones come. */
 const AT_ONCE_MS = 6, NEXT_MS = 50;
@@ -120,7 +125,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             <p class="map-toast" role="status" hidden></p>
         </div>`);
     const $ = (selector) => root.querySelector(selector);
-    const hint = $('.map-hint');
+    const screen = $('.map-screen'), hint = $('.map-hint');
 
     let friends = await load('friends', []);
     // A random string that stays on this device and is replaced every day. Spawn ids, bush keys and spawn seeds
@@ -207,11 +212,11 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     }
 
     /** Berries fly from the bush into the basket, one by one. */
-    async function gathered(count, { from = null, gained = 0 } = {}) {
+    async function gathered(count, { from = null, at = from?.isConnected ? middleOf(from) : null, gained = 0 } = {}) {
         const basket = $('.map-food');
-        if (from?.isConnected && !basket.hidden) {
+        if (at && !basket.hidden) {
             const box = basket.querySelector('.camp-icon').getBoundingClientRect();
-            await Promise.all(Array.from({ length: gained }, (_, i) => flyBerry(root.firstElementChild, middleOf(from), { x: box.left + box.width / 2, y: box.top + box.height * 0.45 }, i * BERRY_APART_MS)));
+            await Promise.all(Array.from({ length: gained }, (_, i) => flyBerry(screen, at, { x: box.left + box.width / 2, y: box.top + box.height * 0.45 }, i * BERRY_APART_MS)));
         }
         showFood(count);
     }
@@ -229,16 +234,25 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     }
     $('.map-food').addEventListener('click', () => {
         if (!foodShown) toast('Dein Korb ist leer. Pflücke Beeren an den Büschen auf der Karte!');
-        else if (friends.length === 0) toast('Mit den Beeren fütterst du später deine Drachen. Finde erst einen Drachen-Freund!');
+        else if (friends.length === 0) { throwHint.show(); toast('Wirf eine Beere auf die Wiese. Das lockt Drachen an!'); }
         else visitHome({ berry: true });
     });
 
-    // A berry thrown from the basket to a dragon on the map: it comes and eats it.
+    // A berry thrown from the basket to a dragon on the map: it comes and eats it. On the ground it stays, and dragons come for it.
+    const throwHint = createThrowHint(screen, $('.map-food'));
+    let baits = null;
     carryBerries($('.map-food'), {
-        screen: root.firstElementChild, canCarry: () => foodShown > 0 && !inEncounter,
+        screen, canCarry: () => foodShown > 0 && !inEncounter,
         at: (x, y) => [...shown.values()].find(({ element }) => element.style.display !== 'none' && isOn(element, x, y, THROWN_NEAR)) ?? null,
         give: ({ dragon }) => { showFood(foodShown); meet(dragon, null, { treat: true }); },
-        missed: () => toast('Wirf die Beere zu einem Drachen!'),
+        lay(point, from) {
+            const to = me && view?.placeAt(point.x, point.y);
+            if (!to || !baits.lay(me, to, from)) return false;
+            throwHint.done();
+            update('food', START_FOOD, useFood).then(showFood);
+            return true;
+        },
+        missed: () => toast('Dort kommt kein Drache hin. Wirf die Beere auf eine Wiese oder einen Weg!'),
         taken: (out) => { $('.map-food .camp-icon').innerHTML = basketPicture(foodShown - (out ? 1 : 0)); },
     });
 
@@ -429,7 +443,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const later = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
         if (!element.isConnected || entry.lively !== wish) return later();
         if (job.comes) { comeNearer(entry); return later(); }
-        if (action && !seen && !job.spots) {
+        if (action === 'walk' && !seen && !job.spots) {
             // who has nowhere to go needs no second strip; looking for the spots takes a turn of its own
             job.spots = strollSpots(view, stood.place());
             if (job.spots.length) waiting.unshift(job);
@@ -453,9 +467,10 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             }
             if (more) return requestAnimationFrame(paint);
             if (element.isConnected && entry.lively === wish) {
-                stood.animate(strip, seen ?? (action ? 'walking' : 'idle'));
+                stood.animate(strip, seen ?? { walk: 'walking', fly: 'flying' }[action] ?? 'idle');
+                job.setOff?.();
                 // it sets off when it can walk: towards the child, or else it strolls
-                if (action && !seen) {
+                if (action === 'walk' && !seen) {
                     entry.roams = wish;
                     comeNearer(entry);
                 } else if (!action && !calm) waiting.push({ entry, wish, action: 'walk' });
@@ -501,20 +516,47 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         entry.back = null;
         entry.stood.drop('back');
     }
-    /** It is curious about the child: when it has looked around it goes a little nearer, and then again. */
+    /** It is curious about the child: when it has looked around it goes a little nearer, and then again. For a berry on the ground it drops everything and runs. */
     function comeNearer(entry) {
         entry.asked = false;
-        if (!me || !entry.stood.settled()) return;
-        const { stood, dragon } = entry, seed = dragon.seed >>> 0, place = stood.place();
-        const spot = stepNearer(view, place, me, seed, [...shown.values()].filter((one) => one !== entry).map((one) => one.stood.place()));
-        entry.here = spot ? null : me; // it is as near as it likes, or nothing leads nearer: asked again when the child has moved on
-        if (spot) stood.come(spot, seed, entry.steps = (entry.steps ?? 0) + 1, () => { if (shown.get(dragon.id) === entry) curious(entry); });
+        if (!me) return;
+        const { stood, dragon } = entry, seed = dragon.seed >>> 0, place = stood.place(), others = [...shown.values()].filter((one) => one !== entry).map((one) => one.stood.place());
+        const bait = baitFor(place, others, baits.all);
+        if (!bait && !stood.settled()) return;
+        if (bait && distanceMeters(place, bait.place) <= EATS_M) return eat(entry, bait);
+        const spot = stepNearer(view, place, bait?.place ?? me, seed, others, bait ? { nearest: STANDS_M, company: Infinity } : entry.ate ? { nearest: FRIENDLY_M, company: Infinity } : {});
+        entry.here = spot || bait ? null : me; // it is as near as it likes, or nothing leads nearer: asked again when the child has moved on
+        if (spot) stood.come(spot, seed, entry.steps = (entry.steps ?? 0) + 1, () => goesOn(entry), bait ? 'runs' : 'walks');
+        else if (bait && !entry.flies) flyTo(entry, comesDown(view, place, bait, others));
         else if (entry.roams && entry.roams === entry.lively) stood.roam(strollSpots(view, place), seed);
+    }
+    const goesOn = (entry) => { if (shown.get(entry.dragon.id) === entry) curious(entry); };
+    /** No way leads to the berry: it flies there, as soon as its wings are painted. spot: metres from where it stands, or null */
+    function flyTo(entry, spot) {
+        if (!spot) return;
+        entry.flies = true;
+        const setOff = () => entry.stood.come(spot, entry.dragon.seed >>> 0, entry.steps = (entry.steps ?? 0) + 1, () => { entry.flies = false; entry.stood.drop('flying'); goesOn(entry); }, 'flies');
+        if (calm || entry.body) setOff(); else order({ entry, wish: entry.lively, action: 'fly', setOff }, true);
+    }
+    /** It was the first at the berry: it eats, and is less shy of the child from then on. */
+    function eat(entry, bait) {
+        baits.eaten(bait, entry.element);
+        emit('dragon:fed', { friendId: null });
+        entry.ate = true;
+        setTimeout(goesOn, CHEWS_MS, entry);
+    }
+    /** A berry lies on the ground: all who can walk look whether they want it. */
+    function lured() {
+        for (const entry of shown.values()) if (calm || (entry.roams && entry.roams === entry.lively)) ask(entry);
+        refresh();
+    }
+    function ask(entry) {
+        entry.asked = true;
+        order({ entry, wish: entry.lively, comes: true }, true);
     }
     function curious(entry) {
         if (entry.asked || !entry.stood.settled() || (entry.here && distanceMeters(entry.here, me) < MOVED_ON_M)) return;
-        entry.asked = true;
-        order({ entry, wish: entry.lively, comes: true }, true);
+        ask(entry);
     }
     /** first: a small thing that need not wait until the strips are painted */
     function order(job, first = false) {
@@ -528,7 +570,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let cameLast = Date.now();
     function nextArrival(now) {
         const away = [...shown.values()].map(({ stood }) => distanceMeters(me, stood.place()));
-        if (!isDue(away, now, cameLast)) return null;
+        if (!isDue(away, now, cameLast, baits.all.length > 0)) return null;
         const homes = arrivalsAt(me, now).filter((spawn) => !wasMet(spawn.id)).map((spawn) => ({ spawn, ...resolve(spawn) })).filter(({ species }) => species);
         const next = rarest(homes, [...friends, ...[...shown.values()].map(({ dragon }) => dragon)].map(({ species }) => species));
         if (next) cameLast = now;
@@ -548,6 +590,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const live = new Set();
         const now = Date.now();
         if (view.above()) seenAbove = now;
+        baits.forget((place) => distanceMeters(me, place) > VIEW_RADIUS_M);
         const spawns = spawnsAround(me, VIEW_RADIUS_M, now);
         for (const lure of lures) {
             for (const spawn of spawnsAtLure(lure, now)) {
@@ -593,7 +636,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         // it strolls about: what counts is where it is now
         const here = shown.get(dragon.id)?.stood.place() ?? dragon, distance = distanceMeters(me, here);
         // for a berry it comes a part of the way
-        if (distance > reach * (treat ? SMELLS_IT : 1)) {
+        if (distance > reach * (treat || shown.get(dragon.id)?.ate ? SMELLS_IT : 1)) {
             if (walkTo(here, event, reach * WALK_UP_TO)) return;
             toast(`${dragon.name} ist noch ${Math.round(distance - reach)} m zu weit weg. ${distance < NOTICES_M ? 'Geh hin, oder warte ein bisschen: Neugierige Drachen kommen näher.' : 'Geh näher ran!'}`);
             return;
@@ -744,6 +787,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             console.warn(error);
             view = createBlank($('.map-gl'), wishes);
         }
+        baits = createBaits(view, { screen, lies: lured, taken: (at) => update('food', START_FOOD, (have) => addFood(have, 1)).then((count) => gathered(count, { at, gained: 1 })) });
         turnWithFinger();
         const life = startLife($('.map-screen'));
         const under = (sky, real) => { skyNow = sky; view.weather(sky, real); life.weather(sky); };
@@ -769,9 +813,15 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         showFriends();
         on('back:map', () => toast('Noch einmal zurück beendet das Spiel.'));
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
-        setInterval(() => { slowDown(); refresh(); }, REFRESH_MS);
+        setInterval(() => { slowDown(); refresh(); showThrow(); }, REFRESH_MS);
         setInterval(thinkOfBed, BED_MS);
         cover.gone.then(thinkOfBed);
+    }
+
+    /** Nobody is near for a while: a hand shows once that a berry brings somebody. */
+    function showThrow() {
+        if (inEncounter || document.hidden || topScreen()) return;
+        throwHint.look([...shown.values()].some(({ stood }) => distanceMeters(me, stood.place()) <= reach), foodShown ?? 0);
     }
 
     /** In the evening the dragons at home get tired: the child is told once when it is soon time for bed, and once when it is late. */

@@ -6,8 +6,8 @@
 //   rise(lat, lon)         so many metres the place lies above the land around it; 0 while that is not known
 //   pois()                 points of interest around: [{ lat, lon, class, subclass, rank }]; null while still loading
 //   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), remove() }, and for a dragon
-//                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), settled(), come(spot, seed, nth, then) (curious.js), drop(kind): this strip is not needed any more, hush(): only the still picture is left, place(): where it is now
-//                          look: { kind: 'dragon', dragon, canvas } or { kind: 'bush' | 'lure' }; element: the button that follows it
+//                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), settled(), come(spot, seed, nth, then, how) (curious.js), drop(kind): this strip is not needed any more, hush(): only the still picture is left, place(): where it is now
+//                          look: { kind: 'dragon', dragon, canvas }, { kind: 'bait', canvas, foot } or { kind: 'bush' | 'lure' }; element: the button that follows it
 //   center(place, walks)   the child is here now; the view travels along, and turns to its way if it walks
 //   reach(metres)          the circle around the child
 //   turn(dx, dy)           a finger went this far: the view turns around the child and tilts
@@ -228,11 +228,16 @@ export function createView(container, { at, metres, on }) {
         const box = canvas.getBoundingClientRect(), to = new Vector3(((x - box.left) / box.width) * 2 - 1, 1 - ((y - box.top) / box.height) * 2, 0.5).unproject(camera).sub(camera.position);
         return hitLand(landAt, camera.position.toArray(), to.toArray(), BUILT.to + view.distance);
     };
+    /** Where a point of the ground is on the page, px, and how far from the eye, metres. */
+    function onPage(x, y) {
+        const box = canvas.getBoundingClientRect(), foot = new Vector3(x, y, landAt(x, y) + world.deck(x, y)), away = camera.position.distanceTo(foot);
+        foot.project(camera);
+        return { x: box.left + ((foot.x + 1) / 2) * box.width, y: box.top + ((1 - foot.y) / 2) * box.height, away };
+    }
     /** Where the foot of the pin is on the page, and how high the pin is, px. */
     function pinOnPage() {
-        const box = canvas.getBoundingClientRect(), foot = new Vector3(view.x, view.y, landAt(view.x, view.y) + world.deck(view.x, view.y)), away = camera.position.distanceTo(foot);
-        foot.project(camera);
-        return { x: box.left + ((foot.x + 1) / 2) * box.width, y: box.top + ((1 - foot.y) / 2) * box.height, high: marker.height * lessNear(view.distance, sizesOn(width, height).less) * pixelsPerMetre(away, VIEW.angle, height) };
+        const { x, y, away } = onPage(view.x, view.y);
+        return { x, y, high: marker.height * lessNear(view.distance, sizesOn(width, height).less) * pixelsPerMetre(away, VIEW.angle, height) };
     }
     container.addEventListener('pointerdown', (event) => {
         if (pull || event.target !== canvas || !event.isPrimary || !gotTile) return;
@@ -422,6 +427,9 @@ export function createView(container, { at, metres, on }) {
             return { ways: parts('transportation', 'line').filter((one) => WALKABLE_WAYS.has(one.class)).flatMap((one) => one.parts.map(from)), houses: areas('building'), water: areas('water') };
         },
         rise: (lat, lon) => relief.rise(...frame.toXY(lat, lon)),
+        /** The place on earth that is seen at this point of the page, or null for the sky; and the point of the page where a place is seen. */
+        placeAt(x, y) { const spot = landUnder(x, y); return spot && frame.toPlace(...spot); },
+        pointOf({ lat, lon }) { const { x, y } = onPage(...frame.toXY(lat, lon)); return { x, y }; },
         pois() {
             if (!known.has(me.lat, me.lon)) return null;
             return known.things().filter((one) => one.layer === 'poi').flatMap((one) => one.parts.map(([x, y]) => ({ ...frame.toPlace(x, y), class: one.class, subclass: one.props.subclass, rank: one.props.rank })));
@@ -437,9 +445,9 @@ export function createView(container, { at, metres, on }) {
                 embody: one.figure.embody,
                 roam(spots, seed) { settles(); one.figure.roam(spots, seed); },
                 settled: one.figure.settled,
-                come(spot, seed, nth, then) {
+                come(spot, seed, nth, then, how) {
                     settles();
-                    one.figure.come(spot, seed, nth, () => { settles(); then(); });
+                    one.figure.come(spot, seed, nth, () => { settles(); then(); }, how);
                 },
                 drop: one.figure.drop,
                 hush() { settles(); one.figure.hush(); },

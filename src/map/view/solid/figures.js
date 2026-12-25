@@ -20,8 +20,8 @@ const DRAGON_FOOT = 0.07;
 const HOP_SECONDS = 1.1;
 /** A hatchling stands so tall beside one that is half grown; a grown one is taller than that by as much. */
 const YOUNG = 0.85;
-/** The strips a dragon can have: standing, and walking in all its views. */
-const STRIPS = ['idle', 'walking', ...TURNED, 'back'];
+/** The strips a dragon can have: standing, flying, and walking in all its views. */
+const STRIPS = ['idle', 'walking', 'flying', ...TURNED, 'back'];
 /** To turn round takes this long. */
 const TURN_SECONDS = 0.35;
 /** Right before the eye a dragon would fill the screen: nearer than this it fades away, and from the second distance on it comes back. The child is never so near (VIEW.nearest). */
@@ -57,7 +57,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
 
     /** Bushes and signposts are drawn from the plant sheet, all in one go. */
     function replant() {
-        world.plant('places', Float32Array.from([...all].filter((one) => one.kind !== 'dragon').flatMap((one) => [one.x, one.y, size[one.kind], one.kind === 'lure' ? CELLS.signpost : one.resting ? CELLS.bush : CELLS.berries])));
+        world.plant('places', Float32Array.from([...all].filter((one) => !one.mesh).flatMap((one) => [one.x, one.y, size[one.kind], one.kind === 'lure' ? CELLS.signpost : one.resting ? CELLS.bush : CELLS.berries])));
         onChange();
     }
 
@@ -67,9 +67,9 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
      */
     function walk(one, dt) {
         if (one.comes) {
-            const { spot: to, nth, then } = one.comes, comes = comesAt(one.seed, nth, one.comes.clock += dt, to);
-            // who cannot walk, on a slow phone, is there when nobody looks
-            const way = one.walking || one.body || !comes.goes && !comes.there ? comes : one.seen ? { x: 0, y: 0, goes: null, gone: 0 } : { ...comes, x: to[0], y: to[1], goes: null, there: true };
+            const { spot: to, nth, then, how } = one.comes, comes = comesAt(one.seed, nth, one.comes.clock += dt, to, how);
+            // who cannot walk, on a slow phone, is there when nobody looks; for a berry it hops
+            const way = how !== 'walks' || one.walking || one.body || !comes.goes && !comes.there ? comes : one.seen ? { x: 0, y: 0, goes: null, gone: 0 } : { ...comes, x: to[0], y: to[1], goes: null, there: true };
             one.x = one.home[0] + way.x;
             one.y = one.home[1] + way.y;
             one.stroll = way;
@@ -86,7 +86,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
     /** Which of its pictures is seen. above: the eye is high over it. Then one sees its back: that picture is laid flat on the ground, its head points to where it goes. */
     function show(one, seconds, dt, above) {
         const { film, side, picture, lies } = one.mesh.material.uniforms, { x: rx, y: ry } = shared.right.value, child = shared.reach.value;
-        const goes = one.stroll?.goes, view = goes ? viewOf(goes, [rx, ry], one.view) : 'side', wanted = above && one.back ? 'back' : one[view] ? view : 'side';
+        const goes = one.stroll?.goes, flies = goes && one.stroll.up > 0 && one.flying, view = goes && !flies ? viewOf(goes, [rx, ry], one.view) : 'side', wanted = above && one.back ? 'back' : one[view] ? view : 'side';
         // the pictures look to the right
         const sideways = goes ? goes[0] * rx + goes[1] * ry : one.near ? ((child.x - one.x) * rx + (child.y - one.y) * ry) / size.dragon : 0;
         if (Math.abs(sideways) > 0.25) one.facing = Math.sign(sideways);
@@ -98,13 +98,13 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
         const [hx, hy] = goes ?? (one.near ? [child.x - one.x, child.y - one.y] : [Math.cos(one.heads), Math.sin(one.heads)]), wheel = Math.atan2(hy, hx) - one.heads;
         one.heads += Math.max(-WHEELS * dt, Math.min(WHEELS * dt, Math.atan2(Math.sin(wheel), Math.cos(wheel))));
         lies.value.set(Math.cos(one.heads), Math.sin(one.heads), one.view === 'back' ? LIES : 0);
-        const strip = one[one.view] ?? ((goes && one.walking) || one.idle);
+        const strip = one[one.view] ?? (flies || (goes && one.walking) || one.idle);
         if (!strip) return;
         if (picture.value !== strip.texture) {
             picture.value = strip.texture;
             film.value.y = strip.frames;
         }
-        const round = strip !== one.idle ? (one.stroll?.gone ?? 0) / (strip.stride * one.tall) : seconds / strip.seconds;
+        const round = strip !== one.idle && strip !== flies ? (one.stroll?.gone ?? 0) / (strip.stride * one.tall) : seconds / strip.seconds;
         film.value.x = Math.floor((round % 1) * strip.frames);
     }
 
@@ -138,7 +138,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
         rest() { calm = true; },
         /** Whether a dragon in sight is on its way. */
         walking: () => [...all].some((one) => one.seen && one.stroll?.goes),
-        /** element: the button. x, y: its place in the frame. look: { kind: 'dragon', dragon, canvas } or { kind: 'bush' | 'lure' }. */
+        /** element: the button. x, y: its place in the frame. look: { kind: 'dragon', dragon, canvas }, { kind: 'bait', canvas, foot: so much of its picture is air below it } or { kind: 'bush' | 'lure' }. */
         add(element, x, y, look) {
             const one = { element, x, y, home: [x, y], kind: look.kind, near: false, resting: false, start: Math.random() * 3, facing: 1, view: 'side', heads: Math.random() * 6 };
             hits.append(element);
@@ -149,9 +149,9 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                 one.mesh = new Mesh(upright, figureMaterial(one.still));
                 one.mesh.renderOrder = LAYER.figure;
                 one.mesh.frustumCulled = false;
-                one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
+                one.mesh.material.uniforms.foot.value = look.foot ?? DRAGON_FOOT;
                 one.mesh.material.uniforms.seen.value = still ? 1 : 0; // it comes softly
-                one.tall = size.dragon * (YOUNG + (1 - YOUNG) * 2 * (look.dragon.growth ?? 0));
+                one.tall = size[one.kind] * (look.dragon ? YOUNG + (1 - YOUNG) * 2 * (look.dragon.growth ?? 0) : 1);
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
                 stillPainted(look.canvas).then(() => {
@@ -168,7 +168,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                     one.resting = resting;
                     if (changed && !one.mesh) replant();
                 },
-                /** strip: { canvas, frames, seconds, stride } (dragons/canvas.js); its canvas is used up. kind: 'idle', 'walking' (seen from the side), one of TURNED (stroll.js) or 'back' (for an eye high above). */
+                /** strip: { canvas, frames, seconds, stride } (dragons/canvas.js); its canvas is used up. kind: 'idle', 'walking' (seen from the side), 'flying', one of TURNED (stroll.js) or 'back' (for an eye high above). */
                 animate({ canvas, frames, seconds, stride }, kind = 'idle') {
                     one[kind]?.texture.dispose();
                     one[kind] = { texture: textureOf(canvas, true), frames, seconds, stride };
@@ -199,12 +199,12 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                 },
                 /** Whether it stands somewhere and is not on its way. */
                 settled: () => !one.comes && !one.stroll?.goes,
-                /** From where it stands it goes to this spot (metres from there), and that is its place then (curious.js). nth: its how manieth step that is; then(): it has arrived. */
-                come(spot, seed, nth, then) {
+                /** From where it stands it goes to this spot (metres from there), and that is its place then (curious.js). nth: its how manieth step that is; then(): it has arrived; how: it 'walks', 'runs' or 'flies'. */
+                come(spot, seed, nth, then, how = 'walks') {
                     one.home = [one.x, one.y];
                     one.spots = null;
                     one.seed = seed;
-                    one.comes = { spot, nth, then, clock: 0 };
+                    one.comes = { spot, nth, then, how, clock: 0 };
                 },
                 move(nx, ny) {
                     one.x += nx - one.home[0];
@@ -222,7 +222,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
             };
         },
         /** The dragons in the scene: [{ x, y, seen: it is on the screen }]. Trees and houses may cover them: they hide there. */
-        dragons: () => [...all].filter((one) => one.mesh && !one.leaves),
+        dragons: () => [...all].filter((one) => one.kind === 'dragon' && one.mesh && !one.leaves),
         /** Before each picture: the dragons breathe, walk and hop, and the buttons follow. pixels(distance) -> CSS px per metre. share: how much of their size they have now (lessNear in scale.js). */
         update(seconds, camera, above, screen, pixels, share) {
             const dt = Math.min(0.2, Math.max(0, seconds - last));
@@ -233,19 +233,20 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
             for (const one of all) {
                 if (one.mesh) { walk(one, dt); if (!one.body) show(one, seconds + one.start, dt, above); }
                 const deck = world.deck(one.x, one.y);
-                spot.set(one.x, one.y, relief.at(one.x, one.y) + deck);
+                const up = one.stroll?.up ?? 0;
+                spot.set(one.x, one.y, relief.at(one.x, one.y) + deck + up);
                 const away = camera.position.distanceTo(spot);
                 if (one.mesh) {
                     one.mesh.position.copy(spot);
                     one.mesh.scale.setScalar(one.tall * share);
                     const { bounce, seen: there } = one.mesh.material.uniforms, t = seconds + one.start;
-                    const hop = one.near && !one.stroll?.goes ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
-                    one.hop = 0.1 * hop;
-                    bounce.value.set(1 + 0.05 * hop + 0.015 * Math.sin(t * 1.85), 0.1 * hop);
+                    const goes = one.stroll?.goes, hop = (goes ? !up && !one.walking && !one.body : one.near) ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
+                    one.hop = 0.1 * hop + up / (one.tall * share);
+                    bounce.value.set(1 + 0.05 * hop + (one.kind === 'dragon' ? 0.015 * Math.sin(t * 1.85) : 0), 0.1 * hop);
                     if (away < GONE_M || away > BACK_M) one.gone = away < GONE_M;
                     if (one.body) {
-                        const toChild = [child.x - one.x, child.y - one.y], goes = one.stroll?.goes ?? null;
-                        one.body.update({ spot, deck, camera, size: one.tall * share, seconds: t, dt: still ? 1 : dt, goes, gone: one.stroll?.gone ?? 0, faces: one.near ? toChild : null, watches: Math.hypot(...toChild) < WATCHES_M ? toChild : null, hop: one.hop, hidden: one.gone || one.leaves, screen });
+                        const toChild = [child.x - one.x, child.y - one.y];
+                        one.body.update({ spot, deck, camera, size: one.tall * share, seconds: t, dt: still ? 1 : dt, goes: goes ?? null, gone: one.stroll?.gone ?? 0, faces: one.near ? toChild : null, watches: Math.hypot(...toChild) < WATCHES_M ? toChild : null, hop: one.hop, hidden: one.gone || one.leaves, screen });
                         one.heads = one.body.heading;
                     }
                     const flat = !one.gone && !one.leaves && !(one.body?.shown === 1); // its picture stays until its body is all there

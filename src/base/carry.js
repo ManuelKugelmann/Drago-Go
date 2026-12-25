@@ -11,9 +11,9 @@ const BACK_MS = 260, CLICK_MS = 60;
 /**
  * basket: the basket's button. screen: where the carried berry is shown. canCarry() -> whether a berry can be taken now.
  * at(x, y) -> who is there on the screen, or null. give(who, from): that one gets it; from: { x, y } where the finger let it go.
- * missed(): it reached nobody. taken(yes): a berry is out of the basket, or back in it. over(who): the finger holds it over somebody, or over nobody (null).
+ * lay(point): the ground takes it where it falls -> true, or it comes back; without it, it always does. missed(): it reached nobody. taken(yes): a berry is out of the basket, or back in it. over(who): the finger holds it over somebody, or over nobody (null).
  */
-export function carryBerries(basket, { screen, canCarry, at, give, missed, taken, over }) {
+export function carryBerries(basket, { screen, canCarry, at, give, lay, missed, taken, over }) {
     let trail = null, berry = null, carried = false, held = null;
     const point = (event) => ({ x: event.clientX, y: event.clientY, t: event.timeStamp });
     const holdOver = (who) => { if (who !== held) over?.(held = who); };
@@ -50,7 +50,7 @@ export function carryBerries(basket, { screen, canCarry, at, give, missed, taken
             carried = true;
             setTimeout(() => { carried = false; }, CLICK_MS); // where the browser sends none
             holdOver(null);
-            if (who) { berry.remove(); give(who, from); } else { back(berry, from); if (way.length) missed?.(); }
+            if (who) { berry.remove(); give(who, from); } else if (way.length && lay?.(way.at(-1), from)) berry.remove(); else { back(berry, from); if (way.length) missed?.(); }
         }
         trail = berry = null;
     };
