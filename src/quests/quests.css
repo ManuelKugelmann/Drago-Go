@@ -18,9 +18,7 @@
     justify-content: space-between;
     gap: 12px;
     width: 100%;
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 0 16px;
+    padding: 0 12px;
 }
 .quests-header h2 { align-self: flex-start; margin-top: calc(-1 * max(12px, env(safe-area-inset-top))); font-size: 18px; }
 .quests-close { flex: none; }
