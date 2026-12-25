@@ -5,7 +5,8 @@ import { SPECIES } from '../../data/dragons.js';
 import { shuffled } from '../../tasks/chance.js';
 import { sharpnessOf } from '../zoom.js';
 import { inHour } from '../hour.js';
-import { hexInHour } from '../hour-colour.js';
+import { forQuickEyes, hexInHour } from '../hour-colour.js';
+import { lightOf } from '../../encounter/light.js';
 import { breather, picture, preparePlants } from './art.js';
 import { prepareGround } from './ground.js';
 import { createSurface } from './surface.js';
@@ -60,10 +61,12 @@ function lightPlants(plants, hour) {
 
 /**
  * Loads the pictures and paints what is painted once. quality: 1, or less where the flight was too slow before (EASED for every step it went down, LEAST at the least).
- * hour: the light of dusk or night on land and sky (games/hour.js), null by day; gates, boards and dragons stay bright.
+ * time: 'day', 'dusk' or 'night': land and sky lie in the light this land has at that hour as a meeting place (snow, sand and lava have nights of their own);
+ * gates, boards and dragons stay bright.
  */
-export async function createScene(friend, random, quality = 1, hour = null) {
-    const home = RACE_LANDS[friend.category] ?? RACE_LANDS.forest, others = company(friend, random);
+export async function createScene(friend, random, quality = 1, time = 'day') {
+    const place = RACE_LANDS[friend.category] ? friend.category : 'forest', home = RACE_LANDS[place], others = company(friend, random);
+    const hour = time === 'day' ? null : forQuickEyes(lightOf(place, time).place, time);
     const behind = (window.innerWidth > window.innerHeight && home.painting.wide) || home.painting;
     // far ground and far things fade into the painting's own light; the near ground is painted while the painting still loads
     const far = picture(behind.art), light = far.then((image) => hazeOf(image, behind) ?? home.haze);

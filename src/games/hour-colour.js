@@ -7,7 +7,7 @@ export function hexInHour(hex, light) {
     return `#${parts.map((part, i) => Math.round(Math.min(255, (part + (grey - part) * faded) * light[i])).toString(16).padStart(2, '0')).join('')}`;
 }
 
-const QUICK = 1.25; // so much lighter is the night of a game that needs quick eyes
+const QUICK = 1.25, MOST = 0.85; // so much lighter is the night of a game that needs quick eyes, and no part of it lighter than this: a night that glows by itself stays as it is
 
 /** The light of a game in which things come fast (a flight, a river of sparks): its night is a little lighter, so the way is still read at speed. time: 'day' | 'dusk' | 'night'. */
-export const forQuickEyes = (light, time) => (light && time === 'night' ? [light[0] * QUICK, light[1] * QUICK, light[2] * QUICK, light[3] ?? 0] : light);
+export const forQuickEyes = (light, time) => (light && time === 'night' ? [...[0, 1, 2].map((i) => Math.max(light[i], Math.min(MOST, light[i] * QUICK))), light[3] ?? 0] : light);

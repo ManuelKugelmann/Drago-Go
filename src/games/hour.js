@@ -28,7 +28,7 @@ export function lightGame(overlay, game, time) {
 
 const shade = ([red, green, blue]) => `rgb(${[red, green, blue].map((part) => Math.round(Math.min(1, part) * 255)).join(' ')})`;
 
-const SOLID = 6; // times a layer is laid on itself first: a blend lets its own colour into what is half clear, so soft edges are made nearly solid in theirs
+const SOLID = 5; // times a layer is laid on itself first, twice as solid each time: a blend lets its own colour into what is half clear, so soft edges and shadows are made solid in theirs
 
 /** A painted layer in the light of the hour: faded and multiplied once, only where something is painted. light: of hourOf; null leaves the layer as it is. */
 export function inHour(layer, light) {
@@ -36,7 +36,8 @@ export function inHour(layer, light) {
     const copy = document.createElement('canvas'), ctx = copy.getContext('2d'), [, , , faded = 0] = light;
     copy.width = layer.width;
     copy.height = layer.height;
-    for (let i = 0; i < SOLID; i++) ctx.drawImage(layer, 0, 0);
+    ctx.drawImage(layer, 0, 0);
+    for (let i = 0; i < SOLID; i++) ctx.drawImage(copy, 0, 0);
     for (const [blend, fill] of [['saturation', `rgb(128 128 128 / ${faded})`], ['multiply', shade(light)]]) {
         if (blend === 'saturation' && !faded) continue;
         ctx.globalCompositeOperation = blend;

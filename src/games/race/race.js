@@ -11,7 +11,6 @@ import { closed } from '../../storage/learned.js';
 import { emit } from '../../events.js';
 import { detail, lower } from '../../fidelity.js';
 import { goOver } from '../hand.js';
-import { forQuickEyes } from '../hour-colour.js';
 import { watchSpeed } from '../../speed.js';
 
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
@@ -27,7 +26,7 @@ const CLOUDS = ['Hihi, eine weiche Wolke!', 'Puh, Wolkenwatte!', 'Macht nichts, 
 
 export const options = { ownDragon: true, quiet: true };
 
-export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, time = 'day', hour = null }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, time = 'day' }) {
     const gates = createGates({ subject: friend.subject, grade, random, fresh, closed: closed() });
     const run = createRun({ gates, grade, random }), { needed } = levelFor(grade);
     const root = document.createElement('div');
@@ -145,7 +144,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             : `${PLACES[place(run)]} im Ziel! ${of}. Mit ${needed} seid ihr Erster. Nochmal?`);
     }
 
-    createScene(friend, random, Math.max(LEAST, EASED ** detail('race')), forQuickEyes(hour, time)).then((made) => {
+    createScene(friend, random, Math.max(LEAST, EASED ** detail('race')), time).then((made) => {
         if (!canvas.isConnected) return made.surface?.drop();
         scene = made;
         warmLetters();

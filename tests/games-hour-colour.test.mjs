@@ -38,4 +38,6 @@ test('a game with quick eyes has a lighter night, and the same day and dusk', as
     const night = forQuickEyes(LIGHTS.night.place, 'night');
     night.slice(0, 3).forEach((part, i) => assert.ok(part > LIGHTS.night.place[i] && part < 1, `part ${i}`));
     assert.equal(night[3], LIGHTS.night.place[3], 'as faded as any night');
+    forQuickEyes(NIGHTS.lava, 'night').slice(0, 3).forEach((part, i) => assert.ok(part >= NIGHTS.lava[i] && part <= Math.max(0.85, NIGHTS.lava[i]), `lava ${i}: a night that glows is hardly lifted`));
+    for (const own of Object.values(NIGHTS)) forQuickEyes(own, 'night').slice(0, 3).forEach((part) => assert.ok(part <= 0.85, 'never near the day'));
 });
