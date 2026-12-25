@@ -9,7 +9,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, shift
 KIT = Path(__file__).resolve().parent.parent / 'public/art/kit'
 RIM = 9  # px of the stone round the gap that is still seen
 # what lies there, the back of the gap, its rim, how much light falls on the lower edge, and whether the rim is seen: pressed into paper there is none
-GAPS = {'gap': ('brick', (74, 56, 52), (150, 124, 100), 0.5), 'gap-pick': ('brick', (112, 74, 40), (236, 184, 92), 0.9), 'dent': ('key', (222, 204, 168), (236, 222, 190), 0.12, False)}
+GAPS = {'gap': ('brick', (122, 103, 88), (188, 166, 136), 0.4), 'gap-pick': ('brick', (142, 98, 56), (238, 192, 108), 0.8), 'dent': ('key', (222, 204, 168), (236, 222, 190), 0.12, False)}
 
 
 def painted(stone, back, rim, light, rimmed=True):
