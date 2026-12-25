@@ -21,6 +21,11 @@ export function picture(name) {
     return Promise.race([loaded.get(name), new Promise((done) => setTimeout(done, WAIT_MS, null))]);
 }
 
+/** '#rrggbb' -> [r, g, b] */
+export const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+/** Two colours '#rrggbb', and how much of the second one. -> a css colour */
+export const mixed = (a, b, share) => `rgb(${channels(a).map((v, i) => Math.round(v + (channels(b)[i] - v) * share)).join(' ')})`;
+
 export function sheet(width, height) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(width));

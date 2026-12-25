@@ -1,13 +1,12 @@
 // Sky and far land behind the course: soft shapes without outlines, in layers that slide sideways in a bend, the
 // nearer the faster. Every layer is painted once and closes into a ring.
-import { sheet } from './art.js';
+import { channels, mixed, sheet } from './art.js';
 import { seeded } from '../../dragons/random.js';
 
 const TAU = Math.PI * 2;
 const SHIFT = [0.32, 0.55, 0.9]; // how far each ridge slides when the way turns
 const TALL = [128, 92, 62];      // css px, far to near
-const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const mixed = (a, b, share) => `rgb(${channels(a).map((v, i) => Math.round(v + (channels(b)[i] - v) * share)).join(' ')})`;
+
 
 // Heights of a skyline, 0..1, that end where they begin.
 const SHAPES = {
