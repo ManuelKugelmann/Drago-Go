@@ -205,6 +205,19 @@ test('gates take the river only when it is led on purpose and held: not from a f
         advance(rests, 4);
         assert.equal(rests.right + rests.wrong, 1, `seed ${seed}`);
 
+        // a thumb in the middle of a sweep across the lanes when the gates come: it goes on, stops and stays while the child reads
+        const sweeps = createRound({ subject: 'math', grade: 3, random: seeded(seed) });
+        steer(sweeps, 0.2, true);
+        while (!sweeps.gates) { steer(sweeps, 0.2 + ((sweeps.t * 0.5) % 0.1)); advance(sweeps, STEP); }
+        for (let x = sweeps.wish; x < 0.75; x += 0.012) { steer(sweeps, x); advance(sweeps, STEP); }
+        advance(sweeps, 10);
+        steer(sweeps, sweeps.wish + 0.02); // and trembles
+        advance(sweeps, 2);
+        assert.ok(sweeps.gates && sweeps.asked === 1 && sweeps.feeding === -1 && holding(sweeps), `seed ${seed}: a sweep that ended under a gate chose it`);
+        assert.deepEqual([...sweeps.gates.charge], [0, 0, 0, 0, 0]);
+        steer(sweeps, sweeps.wish - 0.2); // then it leads the river on purpose
+        advance(sweeps, 5);
+        assert.equal(sweeps.right + sweeps.wrong, 1, `seed ${seed}`);
         // a tap: the finger comes down on a gate and leaves again. Nothing is chosen, and what went in runs out
         const taps = createRound({ subject: 'math', grade: 3, random: seeded(seed) });
         while (!taps.gates || taps.gates.stands <= GATE_WAIT) advance(taps, STEP);
