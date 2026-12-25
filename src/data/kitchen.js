@@ -63,7 +63,6 @@ export const KITCHEN_TEXT = {
         measure: 'Das kommt in den Topf. Miss genau ab!',
         cook: 'Wie lange muss es kochen? Stell die Sanduhren dazu!',
     },
-    teach: 'Tippe Geld an, bis genau so viel daliegt!',
     enough: {
         buy: 'Noch zu wenig? Tippe weiter. Stimmt es? Dann bezahle!',
         measure: 'Noch zu wenig? Tippe weiter. Stimmt es? Dann rühr um!',

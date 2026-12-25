@@ -14,6 +14,7 @@ import { pick } from '../../tasks/chance.js';
 import { TAPS, amount, inSmall } from './orders.js';
 import { lights } from '../../kit/lights.js';
 import { FULL, NEEDED, ORDERS, PER_MEAL, isWon, newRound, stir, worked } from './rules.js';
+import { tapOn } from '../hand.js';
 import { scoopThing } from './scoops.js';
 
 const STIR = 700; // ms the spoon goes round
@@ -99,7 +100,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         showPot();
         if (current === 0) say(`${TEXT.start(meals[0])} ${goal}`);
         else if (came) say(TEXT.ask[step]);
-        if (current === 0) teach.point(scoops, TEXT.teach);
+        if (current === 0) teach.point(scoops, undefined, tapOn(scoops.firstElementChild, scoops.children[1] ?? scoops.firstElementChild));
     }
 
     /** A picture of the scoop flies from its place into the pot. */

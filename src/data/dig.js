@@ -110,7 +110,6 @@ export const DIG_TEXT = {
     pair: (far) => `Unter dem Fund sind es noch ${far} bis ganz unten.`,
     row: (count, each) => `${count} Leitern zu je ${each} reichen genau bis zum Fund.`,
     solved: (sum, depth) => `${sum}. Der Fund lag bei ${depth}.`,
-    teach: 'Zieh den Strich!',
     dig: 'Graben!',
     right: ['Gefunden!', 'Genau hier!', 'Volltreffer!'],
     wrong: (depth) => `Hier ist nichts. Der Fund lag bei ${depth}.`,

@@ -12,7 +12,8 @@ import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
 import { boxOf } from '../zoom.js';
 import { whole } from '../../tasks/notation.js';
-import { DOORS, ROCK, SHEET, START, signsAt, sizeAt, stopsAt, trail } from './layout.js';
+import { ROCK, SHEET, START, besideDoors, doorSize, doorsAt, signsAt, sizeAt, stopsAt, trail } from './layout.js';
+import { dragOver } from '../hand.js';
 import { NEEDED, TUNNELS, isWon, newRound, reckoned, signText } from './rules.js';
 
 const LEG = { right: 520, wrong: 1250 }; // ms from sign to sign; slowly where the child has to see why
@@ -84,17 +85,17 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     }
 
     function show() {
-        const { from, signs: chain, chambers } = round[current], places = signsAt(chain.length), way = trail(chain.length);
+        const { from, signs: chain, chambers } = round[current], places = signsAt(chain.length), many = chambers.length, way = trail(chain.length, many);
         const cave = CAVES[current % CAVES.length];
         root.style.setProperty('--glow', cave.glow);
-        $('.maze-things').innerHTML = cave.things.map(({ art, at: [x, y], size, flip, lit }) => `${lit ? `<i class="maze-light" style="${at([x, y])};--wide:${size}"></i>` : ''}<i style="${at([x, y])};--wide:${size};background-image:${artUrl(art).replaceAll('"', "'")}${flip ? ';scale:-1 1' : ''}"></i>`).join('');
+        $('.maze-things').innerHTML = cave.things.filter(({ at: [x, y], size }) => y > ROCK + 40 || besideDoors(many, x, size)).map(({ art, at: [x, y], size, flip, lit }) => `${lit ? `<i class="maze-light" style="${at([x, y])};--wide:${size}"></i>` : ''}<i style="${at([x, y])};--wide:${size};background-image:${artUrl(art).replaceAll('"', "'")}${flip ? ';scale:-1 1' : ''}"></i>`).join('');
         $('.maze-trail').innerHTML = [way.line, ...way.forks].map((line) => `<path class="under" d="${line}"/><path d="${line}"/>`).join('');
         signs.innerHTML = chain.map((sign, index) => `<li style="${at(places[index])};--size:${(0.6 + 0.4 * sizeAt(places[index][1])).toFixed(2)}"><b>${signText(sign).replace(/^[^h]/, '<em>$&</em>')}</b><span></span></li>`).join('');
         doors.replaceChildren(...chambers.map((value, index) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'maze-door';
-            button.style.cssText = at(DOORS[index]);
+            button.style.cssText = `${at(doorsAt(many)[index])};--door:${doorSize(many)}`;
             button.dataset.door = index;
             button.setAttribute('aria-label', `Höhle ${whole(value)}`);
             button.innerHTML = `<i></i><b>${whole(value)}</b>`;
@@ -112,7 +113,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         const goal = TEXT.goal(NEEDED, TUNNELS);
         // the first time the teaching line covers the goal, so it is said in the second cave
         say(current === 0 ? `${goal} ${TEXT.start}` : current === 1 && taught ? `${TEXT.count(2, TUNNELS)}. ${goal}` : TEXT.count(current + 1, TUNNELS));
-        if (current === 0) teach.point(doors, TEXT.teach);
+        if (current === 0) teach.point(doors, undefined, dragOver(number, ...signs.querySelectorAll('b'), doors.children[chambers.length >> 1])); // along the trail, sign by sign
     }
 
     // Along the trail, sign by sign: what comes out stands on the sign and on what the dragon carries.
@@ -137,7 +138,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
 
     function enter(door) {
         state = 'leaves';
-        const [x, y] = DOORS[door];
+        const [x, y] = doorsAt(round[current].chambers.length)[door];
         doors.children[door].classList.add('open');
         go([x, y - 14], IN, () => {
             walker.classList.add('gone');

@@ -6,10 +6,9 @@
     gap: 10px;
 }
 
-/* the rule on a sheet, and under it why a number did not fit; that line keeps its room while it is empty */
+/* why a number did not fit; the sheet keeps its room while there is nothing to say */
 .pyramid-note { --why: clamp(16px, 4.6 * var(--vw), 19px); --why-high: calc(1.3 * var(--why)); width: 100%; padding: 7px 12px 8px; font-size: clamp(14px, 4.2 * var(--vw), 17px); }
-.pyramid-rule { display: block; transition: translate 0.15s; }
-.pyramid-note:has(.pyramid-why:empty) .pyramid-rule { translate: 0 calc(var(--why-high) / 2); } /* alone it stands in the middle of the sheet */
+.pyramid-note:has(.pyramid-why:empty) { visibility: hidden; }
 .pyramid-note .pyramid-why { min-height: var(--why-high); font-size: var(--why); line-height: var(--why-high); }
 
 .pyramid {

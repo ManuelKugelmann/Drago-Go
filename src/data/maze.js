@@ -50,8 +50,7 @@ export const CAVES = [
 
 export const MAZE_TEXT = {
     goal: (needed, all) => `Schaffst du ${needed} von ${all}?`,
-    start: 'Rechne ein Schild nach dem anderen!',
-    teach: 'Rechne ein Schild nach dem anderen. Wo kommst du an?',
+    start: 'Welche Höhle ist richtig?',
     count: (now, all) => `Höhle ${now} von ${all}`,
     right: ['Genau, hier geht es weiter!', 'Richtig! Eine Lampe mehr!', 'Stimmt! Weiter hinein!'],
     dead: ['Eine Sackgasse! Schau mal:', 'Hier geht es nicht weiter. Schau mal:'],

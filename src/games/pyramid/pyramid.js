@@ -3,6 +3,7 @@
 import './pyramid.css';
 import { again, arrive, hop, right } from '../../motion.js';
 import { createPad } from '../pad.js';
+import { dragOver } from '../hand.js';
 import { newPyramid, nextBrick, isRight, whyWrong } from './rules.js';
 
 const MAX_DIGITS = 4;
@@ -18,7 +19,7 @@ export function start(stage, { grade, random, fresh, say, glad, nod, watch, fini
     const screen = document.createElement('div');
     screen.className = 'pyramid-game';
     screen.innerHTML = `
-        <p class="pyramid-note sheet"><span class="pyramid-rule">Jeder Stein ist so viel wie die zwei Steine darunter zusammen.</span><b class="pyramid-why" aria-live="polite"></b></p>
+        <p class="pyramid-note sheet"><b class="pyramid-why" aria-live="polite"></b></p>
         <div class="pyramid"></div>`;
     const wall = screen.querySelector('.pyramid'), why = screen.querySelector('.pyramid-why');
     pyramid.bricks.forEach((values, row) => {
@@ -104,8 +105,8 @@ export function start(stage, { grade, random, fresh, say, glad, nod, watch, fini
     screen.append(pad);
     stage.append(screen);
     arrive([...wall.querySelectorAll('.pyramid-brick')].reverse()); // from the ground up
-    const ask = 'Tippe die Zahl ein, dann ✓.';
-    say(ask);
+    say('Welche Zahl fehlt?');
     select(nextBrick(pyramid.size, known));
-    teach.point(brickAt(selected), ask);
+    const [row, index] = selected, below = [[row + 1, index], [row + 1, index + 1]].map(brickAt).filter(Boolean);
+    teach.point(brickAt(selected), undefined, dragOver(...below, brickAt(selected))); // two stones carry the one above them
 }

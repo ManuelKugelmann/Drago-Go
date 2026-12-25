@@ -1,5 +1,6 @@
 // "Steinschatz": the cut through the ground as a picture. The scale on the left, the layers with their names, flags, the
 // marker with the depth written at it (on the scale, where it hides the number under it), and the shaft that is dug. Depths become places by share of the cut's height.
+import { boxOf } from '../zoom.js';
 import { findSvg, loadFinds } from './finds.js';
 import { seen, shown } from './rules.js';
 
@@ -25,7 +26,7 @@ export function drawCut(root, { band, layers, clues }) {
             <div class="dig-found" hidden></div>
         </div>
         <div class="dig-flags"></div><i class="dig-ladder" hidden></i>
-        <div class="dig-marker"><b></b><i class="dig-hint" hidden></i></div></div>`;
+        <div class="dig-marker"><b></b></div></div>`;
     const $ = (selector) => root.querySelector(selector);
     const [ground, shaft, flags, found, marker, ladder] = [$('.dig-ground'), $('.dig-shaft'), $('.dig-flags'), $('.dig-found'), $('.dig-marker'), $('.dig-ladder')];
     const labels = [...root.querySelectorAll('.dig-mark b')];
@@ -62,10 +63,10 @@ export function drawCut(root, { band, layers, clues }) {
             found.hidden = !find;
             if (find) { found.style.setProperty('--at', share(depth)); found.innerHTML = findSvg(find); }
         },
-        /** Words at the line for a child that plays for the first time; null takes them away. */
-        hint(text) {
-            marker.lastElementChild.hidden = !text;
-            marker.lastElementChild.textContent = text ?? '';
+        /** Where a finger takes the line and pulls it down and up, for the hand that shows it (games/hand.js). */
+        pull() {
+            const line = boxOf(marker), all = boxOf(ground), x = line.left + line.width / 2, y = Math.max(all.top, line.top), low = Math.min(all.bottom - 20, y + all.height * 0.3);
+            return { points: [[x, y], [x, low], [x, (y + low) / 2]] };
         },
         clear() {
             shaft.style.height = '0';

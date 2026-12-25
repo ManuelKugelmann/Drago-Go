@@ -20,6 +20,7 @@ import { createPainter } from './gl.js';
 import { createPlainPainter } from './flat.js';
 import { MOST_SPARKS, burst, createScene, strew, tintsFor } from './scene.js';
 import { ACROSS, CELL, SHAPE, drawSprites } from './sprites.js';
+import { goOver } from '../hand.js';
 import { paintValley } from './valley.js';
 
 export const options = { ownDragon: true };
@@ -44,11 +45,11 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         <button type="button" class="ember-power" tabindex="-1" aria-disabled="true" hidden><span class="ember-power-ring"></span><canvas class="ember-power-sign" width="${CELL}" height="${CELL}"></canvas></button>
         <p class="ember-gift ember-word" aria-hidden="true"></p>
         <div class="ember-dragon"></div>
-        <span class="ember-hand" aria-hidden="true" hidden></span>`;
+`;
     stage.append(root);
     const game = root.closest('.game');
     const $ = (selector) => root.querySelector(selector);
-    const ask = $('.ember-ask'), gates = [...root.querySelectorAll('.ember-gate')], gift = $('.ember-gift'), hand = $('.ember-hand');
+    const ask = $('.ember-ask'), gates = [...root.querySelectorAll('.ember-gate')], gift = $('.ember-gift');
     const power = $('.ember-power'), word = $('.ember-word');
     const way = lights(ASKED); // a lamp for every gate that asks
     way.node.classList.add('ember-lamps');
@@ -123,7 +124,6 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         });
         for (const side of ['left', 'top', 'width', 'height']) power.style[side] = `${layout.power[side]}px`;
         root.style.setProperty('--low-y', `${layout.lowY}px`);
-        hand.style.top = `${(layout.lowY + screenY(layout, 0.7)) / 2}px`;
         if (round.gates) round.gates.texts.forEach((text, i) => writeSign(gates[i], text));
     }
 
@@ -166,7 +166,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
                 writeSign(gate, texts[i]);
             });
             say(pick(random, EMBER_TEXT.ask));
-            teach.point(ask, EMBER_TEXT.feed);
+            teach.point(ask, EMBER_TEXT.feed, null);
         },
         right({ picked, streak, gift: found }) {
             closeGates();
@@ -310,7 +310,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         requestAnimationFrame(frame);
     }
 
-    attachInput(root, round, () => layout, () => { hand.hidden = true; }, tapPower);
+    attachInput(root, round, () => layout, () => {}, tapPower);
     gates.forEach((gate, i) => gate.addEventListener('click', () => feed(round, i))); // a screen reader presses the button itself
     power.addEventListener('click', tapPower); // the same; after a finger's tap there is nothing left to set off
     const sizes = new ResizeObserver(resize);
@@ -320,8 +320,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     canvas.focus({ preventScroll: true });
     say(memory.played ? EMBER_TEXT.goal : EMBER_TEXT.start);
     if (teach.active) {
-        hand.hidden = false;
-        teach.point(null, EMBER_TEXT.steer);
+        teach.point(null, undefined, goOver(root, [[0.5, 0.7], [0.2, 0.7], [0.8, 0.7]]));
     }
     requestAnimationFrame(frame);
     return there;

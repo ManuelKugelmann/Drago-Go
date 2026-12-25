@@ -10,6 +10,7 @@ import { lights } from '../../kit/lights.js';
 import { measureStones } from './fit.js';
 import { boardRoom } from './room.js';
 import { placeOf, roomOf } from './arches.js';
+import { dragOver } from '../hand.js';
 import { zoomOf } from '../zoom.js';
 import { boardOrder, fitted, newBoard, slabOf } from './stones.js';
 import { closed } from '../../storage/learned.js';
@@ -85,10 +86,10 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
     };
     // what belongs together on this board: stands above it all the time, in two rows on the smallest screen
     const RULE = {
-        words: () => (board.by === 'article' ? 'In einer Reihe: drei oder mehr Wörter mit demselben Artikel.' : 'In einer Reihe: drei oder mehr Wörter einer Wortart.'),
-        numbers: () => 'In einer Reihe: drei oder mehr gleiche Ergebnisse.',
-        sums: (goal) => `In einer Reihe: drei Steine, die zusammen ${goal} ergeben.`,
-        pairs: (goal) => `Zwei Nachbarn, die zusammen ${goal} ergeben.`,
+        words: () => (board.by === 'article' ? 'Drei mit demselben Artikel' : 'Drei derselben Wortart'),
+        numbers: () => 'Drei gleiche Ergebnisse',
+        sums: (goal) => `Drei Steine, zusammen ${goal}`,
+        pairs: (goal) => `Zwei Steine, zusammen ${goal}`,
     };
     const WRONG = {
         words: 'Das gibt keine Dreierreihe. Welche drei Steine gehören zusammen?',
@@ -115,15 +116,14 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
     }
 
     // One hint a goal: after a long pause a stone that can lay a line lights up, until stones move.
-    // The very first game shows one whole move: a ring on a stone, then on the neighbour it changes places with.
-    // withLine: also say what to do (not right after the game said how a swap went).
-    function showFirstMove(withLine = true) {
+    // The very first game shows one whole move: a hand pushes a stone to the neighbour it changes places with.
+    function showFirstMove() {
         if (!teach.active) return;
         const move = goalMoves(cells, board, goals[turn])[0];
         if (!move) return teach.point(null);
         const second = chosen === move.a || chosen === move.b;
-        const line = second ? 'Jetzt tippe den Stein daneben an. Die zwei tauschen den Platz!' : 'Tippe den Stein mit dem Ring an.';
-        teach.point(buttons[!second ? move.a : chosen === move.a ? move.b : move.a], withLine ? line : undefined);
+        const [from, to] = (chosen === move.b ? [move.b, move.a] : [move.a, move.b]).map((cell) => buttons[cell]);
+        if (second) teach.point(to); else teach.point(from, undefined, dragOver(from, to));
     }
 
     function waitForHint() {
@@ -252,7 +252,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
             if (have >= COLLECT) return nextGoal(true);
             if (tries <= 0) return nextGoal(false);
             draw();
-            showFirstMove(false);
+            showFirstMove();
             waitForHint();
         };
         if (!result.laid) {
@@ -312,5 +312,5 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
     sizes.observe(way.node);
     // what belongs together stands above the board all the time
     startBoard('');
-    say(board.mode === 'pairs' ? 'Tausche zwei Steine, damit zwei verliebte Zahlen beieinander liegen!' : 'Tausche zwei Steine, damit drei oder mehr in gerader Reihe liegen!');
+    say(board.mode === 'pairs' ? 'Bring verliebte Zahlen zusammen!' : 'Bring drei in eine Reihe!');
 }

@@ -5,10 +5,10 @@
 import { MAZE_BY_GRADE } from '../../data/maze.js';
 import { integer, pick, shuffled, weighted } from '../../tasks/chance.js';
 import { bracketed, MINUS, whole } from '../../tasks/notation.js';
+import { howMany } from '../how-many.js';
 
 export const TUNNELS = 8; // tunnels in a round
 export const NEEDED = 6; // of them right at the first try to win
-export const CHAMBERS = 3; // at the end of every tunnel
 const ROUGH = 200; // a larger number than this is only met when it is round
 const TRIES = 60; // chains drawn for a tunnel; the best is taken
 
@@ -94,35 +94,36 @@ function slips(level, from, signs) {
     const near = end.kind === 'times' ? [end.by, -end.by, 10, -10] : [1, -1, 2, -2, 10, -10];
     for (const by of near) found.add(end.to + by);
     if (level.lowest < 0) found.add(-end.to);
+    for (const by of [3, -3, 5, -5]) if (found.size < 8) found.add(end.to + by);
     return [...found].filter((value) => Number.isInteger(value) && value !== end.to && value >= Math.min(0, level.lowest) && value <= level.highest * 1.2);
 }
 
-// The right number is as often the smallest, the middle and the largest of the three: nothing is given away by its size.
-function chambersOf(random, level, from, signs) {
+// `many` chambers. The right number is as often the smallest, a middle and the largest one: nothing is given away by its size.
+function chambersOf(random, level, from, signs, many) {
     const right = signs.at(-1).to, wrong = shuffled(random, slips(level, from, signs));
     const lower = wrong.filter((value) => value < right), higher = wrong.filter((value) => value > right);
-    const below = integer(random, 0, CHAMBERS - 1), few = Math.min(below, lower.length), rest = CHAMBERS - 1 - few;
-    const picked = [...lower.slice(0, Math.max(few, CHAMBERS - 1 - higher.length)), ...higher.slice(0, rest)].slice(0, CHAMBERS - 1);
+    const below = integer(random, 0, many - 1), few = Math.min(below, lower.length), rest = many - 1 - few;
+    const picked = [...lower.slice(0, Math.max(few, many - 1 - higher.length)), ...higher.slice(0, rest)].slice(0, many - 1);
     const numbers = shuffled(random, [right, ...picked]);
     return { chambers: numbers, right: numbers.indexOf(right) };
 }
 
-function newTunnel(random, level, from, length) {
+function newTunnel(random, level, from, length, many) {
     let best = null;
     for (let turn = 0; turn < TRIES; turn++) {
         const signs = drawChain(random, level, from, length);
         const sum = signs ? worth(level, signs, from) + random() * 2 : -Infinity;
         if (signs && (!best || sum > best.sum)) best = { signs, sum };
     }
-    return { from, signs: best.signs, ...chambersOf(random, level, from, best.signs) };
+    return { from, signs: best.signs, ...chambersOf(random, level, from, best.signs, many) };
 }
 
 /** One round. -> [{ from, signs: [{ kind, by, to }], chambers: [number], right: index }]; each tunnel starts with the number the last one led to. */
 export function newRound({ grade, random, closed = [] }) {
-    const level = levelFor(grade, closed), tunnels = [];
+    const level = levelFor(grade, closed), many = howMany(random, level.steps.length), tunnels = [];
     let carried = integer(random, Math.max(3, level.lowest), Math.min(12, level.highest));
     for (const length of level.steps) {
-        const tunnel = newTunnel(random, level, carried, length);
+        const tunnel = newTunnel(random, level, carried, length, many[tunnels.length]);
         tunnels.push(tunnel);
         carried = tunnel.signs.at(-1).to;
     }

@@ -5,11 +5,12 @@ import { showFitted } from '../fit.js';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause, READ_RIGHT, READ_MISSED } from '../../pause.js';
+import { tapOn } from '../hand.js';
 import { WORDS, NEEDED, newRound, isRight, isWon } from './rules.js';
 
 export const options = { strips: true };
 
-export function start(stage, { friend, grade, random, fresh, say, nod, finish }) {
+export function start(stage, { friend, grade, random, fresh, say, nod, finish, teach }) {
     const { prompt, items } = newRound({ subject: friend.subject, grade, random, fresh });
     let current = 0;
     let right = 0;
@@ -40,11 +41,13 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish })
         }));
         arrive([...bins.children]);
         say(current === 0 ? `${prompt} Schaffst du ${NEEDED} von ${items.length}?` : `${prompt} (${current + 1} von ${items.length})`);
+        teach.point(null, undefined, tapOn(...bins.children)); // one of them
     }
 
     function answer(button) {
         const item = items[current];
         const correct = isRight(item, button.textContent);
+        teach.done();
         if (correct) right += 1;
         way.set(current, correct ? 'lit' : 'low');
         button.classList.add('picked');

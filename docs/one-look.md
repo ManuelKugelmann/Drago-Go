@@ -18,6 +18,8 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 
 - Words never lie loose on a picture: they stand on one of these.
 - On every screen the name hangs at the upper left and the way out (`asSignpost()`) stands in the upper right corner, at the same place and of the same size: `--at-left`, `--at-right`, `--at-top`, `--way` in `src/style.css`; size of the writing in `.hanging-sign`. No screen sets its own.
+- Show, don't tell (owner, 2026-12-25): how something is done is shown by the hand on the thing itself (`src/games/hand.js`), never explained in a sentence. A bubble or a sheet says
+  what is asked, in as few words as it takes; an example ("3 · 4 = 12") instead of a rule; a sheet with nothing to say is not there, its room stays.
 - One kind of bubble: a tip is said in the same bubble as everything else.
 - A thing that belongs to the place may carry words instead (the slate in the kitchen, the heart in "Verliebte Zahlen").
 - A screen comes into sight with its first real picture (`appear()` in `src/kit/appear.js`), never as an empty colour, as a place that is another one a moment later, or as a drawing that turns into a painting.

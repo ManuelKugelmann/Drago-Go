@@ -8,6 +8,7 @@ import { again, fly, hop } from '../../motion.js';
 import { lights } from '../../kit/lights.js';
 import { boardRoom } from '../gems/room.js';
 import { zoomOf } from '../zoom.js';
+import { dragOver } from '../hand.js';
 import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, placeOf, swap, towards, written } from './rules.js';
 
 const STEP = 420; // ms for stones to go and new ones to grow
@@ -19,9 +20,8 @@ const PITCH = 0.92; // from row to row, in stones and gaps: a row lies a little 
 const PUSH = 16; // px a finger moves before a touch is a push towards the neighbour
 
 const ASK = { plus: 'Finde Plus-Aufgaben!', minus: 'Finde Minus-Aufgaben!', times: 'Finde Mal-Aufgaben!', divide: 'Finde Geteilt-Aufgaben!' };
-// what counts on this board: stands above it all the time
+// what counts on this board, as an example: stands above it all the time
 const LIKE = { plus: '3 + 4 = 7', minus: '7 − 3 = 4', times: '3 · 4 = 12', divide: '12 : 3 = 4' };
-const rule = (kind) => `Drei Steine, die sich berühren, ergeben eine Aufgabe, wie ${LIKE[kind]}.`;
 const AT_ONCE = ['', '', 'Zwei Aufgaben auf einmal!', 'Drei Aufgaben auf einmal!'];
 
 export const options = { confirmLeave: true };
@@ -79,18 +79,18 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
             button.classList.toggle('fresh', fresh.includes(cell));
         });
         $('.trio-ask').textContent = ASK[board.kind];
-        $('.trio-rule').textContent = rule(board.kind);
+        $('.trio-rule').textContent = LIKE[board.kind];
         $('.trio-count').textContent = `${Math.min(have, GOAL)} von ${GOAL}`;
     }
 
-    // The very first game shows one whole swap: a ring on a stone, then on the neighbour it changes places with.
-    function showFirstMove(withLine = true) {
+    // The very first game shows one whole swap: a hand pushes a stone to the neighbour it changes places with.
+    function showFirstMove() {
         if (!teach.active) return;
         const move = hintFor(values, board, () => 0);
         if (!move) return teach.point(null);
         const second = chosen === move.from || chosen === move.to;
-        const line = second ? 'Jetzt tippe den Stein daneben an. Die zwei tauschen den Platz!' : 'Tippe den Stein mit dem Ring an.';
-        teach.point(buttons[!second ? move.from : chosen === move.from ? move.to : move.from], withLine ? line : undefined);
+        const [from, to] = (chosen === move.to ? [move.to, move.from] : [move.from, move.to]).map((cell) => buttons[cell]);
+        if (second) teach.point(to); else teach.point(from, undefined, dragOver(from, to));
     }
 
     // After a long look a stone worth moving lights up; after as long again the neighbour it changes places with.
@@ -189,7 +189,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         const goOn = () => {
             locked = false;
             draw();
-            showFirstMove(false);
+            showFirstMove();
             waitForHint();
         };
         if (!result.sums.length) {
@@ -262,5 +262,5 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     });
     sizes.observe(stage.closest('.game') ?? stage);
     sizes.observe(way.node);
-    startBoard('Tausche zwei Steine, damit drei eine Aufgabe ergeben!');
+    startBoard('Drei Steine, eine Aufgabe!');
 }

@@ -1,0 +1,6 @@
+/* the hand that shows what to do (hand.js): its fingertip is at the point */
+.game-hand { position: absolute; left: 0; top: 0; z-index: 30; width: 0; height: 0; opacity: 0; pointer-events: none; }
+.game-hand svg { position: absolute; left: -21px; top: -6px; width: 56px; height: 64px; overflow: visible; filter: drop-shadow(0 3px 3px rgb(40 26 14 / 0.4)); }
+.game-hand path { fill: #fff6e3; stroke: #5b4334; stroke-width: 2.200; stroke-linejoin: round; stroke-linecap: round; }
+.game-hand .folds { fill: none; stroke-width: 1.600; }
+.game-hand i { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--ring); background: rgb(255 214 107 / 0.25); }

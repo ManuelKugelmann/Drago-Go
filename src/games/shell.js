@@ -4,8 +4,9 @@
 //   finish(won, text?). A game whose place takes a moment to be painted returns a promise that is through with its first real
 //   picture: until then, and until the painting behind the game is there, the screen before stays to be seen (kit/appear.js). It keeps nothing outside `stage`; the shell empties it. What must survive "Nochmal"
 //   (a choice the child made) goes into `memory`, an object that lives as long as the game stays open.
-// The first time a child plays a game it gets `teach` that works: teach.point(element, line) puts a pulsing
-//   ring on the thing to tap or drag (null takes it away) and shows one line; teach.done() at the first right
+// The first time a child plays a game it gets `teach` that works: teach.point(element, line, way) puts a pulsing
+//   ring on the thing to tap or drag (null takes it away), and a hand shows on it what to do (hand.js: tapOn, dragOver, goOver; without `way` it
+//   taps the thing). Words only where a picture cannot say it: one short line. teach.done() at the first right
 //   action ends it for good. Later teach.active is false and both do nothing, so a screen calls them freely.
 // A game that shows a live dragon of its own (mountDragon) names it with speaker(live): its mouth moves with the bubble.
 // watch(thing) lets the dragon in the head look at a thing the child touches; glad() makes it happy (call it before say()),
@@ -27,6 +28,7 @@ import { fitWords } from '../fit-words.js';
 import { arrive, gather, ring, unring } from '../motion.js';
 import { lookAt } from '../motion-steps.js';
 import { createFresh } from './fresh.js';
+import { createHand, tapOn } from './hand.js';
 import { growWithWindow } from './zoom.js';
 
 const END_WAIT_MS = 900; // the buttons at the end take no tap for so long
@@ -83,14 +85,16 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         const refit = new ResizeObserver(() => fitWords(words));
         refit.observe(words);
         const say = (text) => { said = text; if (!asking) show(text); };
+        const hand = createHand(frame);
         let taught = seen, pointed = null;
         const teach = {
             get active() { return !taught; },
-            point(element, line) {
+            point(element, line, way = element ? tapOn(element) : null) {
                 if (taught) return;
                 if (pointed) unring(pointed);
                 pointed = element ?? null;
                 if (pointed) ring(pointed, 'game-point'); // once it has come in: motion.js says why
+                if (way) hand.show(way); else hand.hide();
                 if (line) say(line);
             },
             done() {
@@ -142,6 +146,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
 
         function close(won) {
             keepShown();
+            hand.stop();
             stopGrowing();
             stopAmbient();
             refit.disconnect();
@@ -155,6 +160,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         function finish(won, text) {
             keepShown();
             inScene = null; // it leaves with the stage
+            hand.hide();
             ask(false); // a round that ends by itself answers the question
             calmDown();
             company(false);

@@ -10,6 +10,7 @@ import { createPacer } from '../pace.js';
 import { closed } from '../../storage/learned.js';
 import { emit } from '../../events.js';
 import { detail, lower } from '../../fidelity.js';
+import { goOver } from '../hand.js';
 import { watchSpeed } from '../../speed.js';
 
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
@@ -153,7 +154,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         attachInput(canvas, run);
         canvas.focus({ preventScroll: true });
         say(`Flieg durchs richtige Tor! Mit ${needed} von ${gates.length} seid ihr Erster.`);
-        teach.point(null, 'Leg den Finger links, in die Mitte oder rechts: Flieg durch das richtige Tor!');
+        teach.point(null, undefined, goOver(root, [[0.5, 0.78], [0.2, 0.78], [0.8, 0.78]]));
         requestAnimationFrame((ms) => { frame(ms); seen(); });
     });
     return there;

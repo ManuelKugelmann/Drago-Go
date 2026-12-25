@@ -73,19 +73,19 @@ function groupedPairs(random, groups, count, fits, fresh) {
 
 const MODES = {
     maths: (random, fresh, grade, count, closed) => ({
-        prompt: 'Welche Steine gehören zusammen? Aufgabe und Ergebnis!',
+        prompt: 'Aufgabe und Ergebnis',
         same: { ask: 'Das sind zwei Aufgaben. Such ein Ergebnis dazu!', answer: 'Das sind zwei Ergebnisse. Such eine Aufgabe dazu!' },
         pairs: mathsPairs(random, grade, count, closed, fresh),
     }),
     article: (random, fresh, count, fits) => ({
         grouped: true,
-        prompt: 'Finde zu jedem Wort den Artikel: der, die oder das!',
+        prompt: 'Wort und Artikel: der, die, das',
         same: { ask: 'Das sind zwei Wörter. Such einen Artikel dazu!', answer: 'Das sind zwei Artikel. Such ein Wort dazu!' },
         pairs: groupedPairs(random, ['der', 'die', 'das'].map((article) => [article, ARTICLE_NOUNS.filter((noun) => noun.article === article)]), count, fits, fresh),
     }),
     kind: (random, fresh, count, fits) => ({
         grouped: true,
-        prompt: 'Finde zu jedem Wort die Wortart!',
+        prompt: 'Wort und Wortart',
         same: { ask: 'Das sind zwei Wörter. Such eine Wortart dazu!', answer: 'Das sind zwei Wortarten. Such ein Wort dazu!' },
         pairs: groupedPairs(random, [['Nomen', NOUNS], ['Verb', VERBS], ['Adjektiv', ADJECTIVES]], count, fits, fresh),
     }),
@@ -98,7 +98,7 @@ const MODES = {
             .filter((row, index, all) => all.findIndex((other) => other.forms[0] === row.forms[0] || (group(row) && group(other) === group(row))) === index).slice(0, SMALL.pairs);
         fresh.saw(rows.map((row) => row.word));
         return {
-            prompt: 'Finde zu jedem Fremdwort, was es bedeutet!',
+            prompt: 'Fremdwort und Bedeutung',
             same: { ask: 'Das sind zwei Fremdwörter. Such eine Bedeutung dazu!', answer: 'Das sind zwei Bedeutungen. Such ein Fremdwort dazu!' },
             pairs: rows.map((row) => pairOf(row.word, row.forms[0], row.word)),
         };
@@ -113,7 +113,7 @@ const MODES = {
         const chosen = [...fresh.slice(0, count - EARLIER_PAIRS), ...earlier, ...fresh.slice(count - EARLIER_PAIRS)].slice(0, count);
         chance.saw(chosen.map(wordKey));
         return {
-            prompt: `Finde zu jedem Wort das Wort auf ${language}!`,
+            prompt: `Deutsch und ${language}`,
             same: { ask: `Das sind zwei deutsche Wörter. Such ein Wort auf ${language} dazu!`, answer: `Das sind zwei Wörter auf ${language}. Such ein deutsches Wort dazu!` },
             pairs: chosen.map((word) => pairOf(word.de, word[field], word.de)),
         };

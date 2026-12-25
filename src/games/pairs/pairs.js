@@ -5,6 +5,7 @@ import { showFitted } from '../fit.js';
 import { again, arrive, right as cheer } from '../../motion.js';
 import { closed } from '../../storage/learned.js';
 import { strewnStyle } from '../../space/strewn.js';
+import { tapOn } from '../hand.js';
 import { columnsFor, isPair, newBoard, rating } from './rules.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
@@ -108,7 +109,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch, fi
     });
 
     stage.append(rule, count, grid);
-    say('Dreh zwei Steine um und merk dir, wo sie liegen!');
-    teach.point(buttons[0], 'Tippe zwei Steine an und dreh sie um.'); // what belongs together stands in the rule line below
+    say('Was gehört zusammen?');
+    teach.point(buttons[0], undefined, tapOn(buttons[0], buttons[1]));
     showCount();
 }

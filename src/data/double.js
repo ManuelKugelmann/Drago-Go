@@ -20,8 +20,6 @@ export const DOUBLE_BANDS = [
 export const DOUBLE_TEXT = {
     // what the dragon says while a round runs fits two rows on the narrowest phone (about 54 letters)
     first: 'Rolle zwei gleiche Schneebälle zusammen!',
-    teach: 'Wische über das Feld oder tippe an seinen Rand.',
-    teachJoin: 'Zwei gleiche Bälle werden ein großer.',
     ask: (a) => `${a} + ${a} = ?`,
     told: (word, a, sum) => `${word} ${a} + ${a} = ${sum}`,
     right: ['Richtig!', 'Genau!', 'Das Doppelte!'],

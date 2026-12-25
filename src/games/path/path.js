@@ -8,6 +8,7 @@ import { fitWords } from '../../fit-words.js';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, count as countTo, fly, land, right } from '../../motion.js';
 import { pause } from '../../pause.js';
+import { dragOver } from '../hand.js';
 import { BOARDS, GOAL_LINE, TRIES, drawnOut, isRight, isWon, lostLine, newRound, step, takenBack, totalOf, triesLine, whyWrong } from './rules.js';
 
 const PAUSE = 1500; // ms to look at a checked way
@@ -94,9 +95,8 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         fitWords($('.path-ask'));
         const first = current === 0;
         say(first ? `${count()}. ${GOAL_LINE}` : count());
-        // the first time the teaching line covers the other one and names the water lilies itself: the goal stands here instead
-        tell(!first ? '' : teach.active ? GOAL_LINE : 'Bei den Seerosen wird dein Weg geprüft.');
-        teach.point(cells[board.start], 'Zieh mit dem Finger von Stein zu Stein, bis zum Stein mit den Seerosen.');
+        tell(first && !teach.active ? 'Bei den Seerosen wird dein Weg geprüft.' : '');
+        teach.point(cells[board.start], undefined, dragOver(...board.solution.slice(0, 3).map((cell) => cells[cell])));
         draw();
         drawTries();
     }

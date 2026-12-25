@@ -139,7 +139,7 @@ test('scoops at random do not win a round', () => {
 });
 
 test('the words fit a phone, and every scoop has a picture', () => {
-    const name = 'Seerosenschweif', lines = [KITCHEN_TEXT.teach, KITCHEN_TEXT.full, ...['much', 'little'].flatMap((how) => Object.values(KITCHEN_TEXT[how]).map((say) => say('2 750 ml', '1 000 ml'))), ...['ask', 'enough', 'empty', 'right'].flatMap((what) => Object.values(KITCHEN_TEXT[what]).flat()), ...MEALS.flatMap((meal) => [KITCHEN_TEXT.ready(meal, name), `${KITCHEN_TEXT.start(meal)} ${KITCHEN_TEXT.goal(NEEDED, ORDERS)}`])];
+    const name = 'Seerosenschweif', lines = [KITCHEN_TEXT.full, ...['much', 'little'].flatMap((how) => Object.values(KITCHEN_TEXT[how]).map((say) => say('2 750 ml', '1 000 ml'))), ...['ask', 'enough', 'empty', 'right'].flatMap((what) => Object.values(KITCHEN_TEXT[what]).flat()), ...MEALS.flatMap((meal) => [KITCHEN_TEXT.ready(meal, name), `${KITCHEN_TEXT.start(meal)} ${KITCHEN_TEXT.goal(NEEDED, ORDERS)}`])];
     for (const line of lines) assert.ok(line.length <= 75, `${line.length}: ${line}`);
     for (const unit of ['pieces', 'g', 'ml', 'twelfths', 'min']) for (let rank = 0; rank < 4; rank++) assert.match(scoopSvg(unit, rank), /^<svg .*<\/svg>$/);
     for (const goods of Object.values(GOODS)) assert.equal(new Set(goods).size, goods.length);

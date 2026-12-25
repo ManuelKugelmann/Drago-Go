@@ -50,7 +50,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach })
         picked = spot;
         board.show({ pick: spot });
         dig.disabled = false;
-        teach.point(dig, TEXT.teachDig);
+        teach.point(dig);
     });
 
     function show() {
@@ -70,7 +70,8 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach })
         lined(clue.note.lines);
         board.show({ pick: null, holes: [], trace: null, coins: [...coins], flag: clue.mark === 'flag' ? clue.start : null, cross: reading() ? clue.at : null });
         say(current === 0 ? TEXT.first(NEEDED, CLUES) : reading() ? TEXT.read(current + 1, CLUES) : TEXT.next(current + 1, CLUES));
-        teach.point(reading() ? choices : map, reading() ? TEXT.teachRead : TEXT.teach);
+        // the first steps of the way, not all of it: the place is for the child to find
+        teach.point(reading() ? choices : map, undefined, reading() ? null : () => ({ points: clue.way.slice(0, 2).map(board.pointOf) }));
     }
 
     /** The child's answer: the place it digs at, or the point it read off the map. */

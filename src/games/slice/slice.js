@@ -11,6 +11,7 @@ import { closed } from '../../storage/learned.js';
 import { lights } from '../../kit/lights.js';
 import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
+import { goOver } from '../hand.js';
 import { zoomOf } from '../zoom.js';
 
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
@@ -48,7 +49,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
             way.now(run.index);
             if (run.index) nextBowl(scene);
             say(run.orders[run.index].ask);
-            if (run.index === 0) teach.point(null, 'Wisch mit dem Finger durch das Obst, das zum Schild passt!');
+            if (run.index === 0) teach.point(null, undefined, goOver(canvas, [[0.2, 0.66], [0.5, 0.52], [0.82, 0.44]]));
         }
         if (note.kind === 'right') {
             teach.done();

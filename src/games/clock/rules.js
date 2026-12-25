@@ -3,6 +3,7 @@
 // three times. Chance comes from the injected `random`.
 import { CLOCK_BY_GRADE } from '../../data/curriculum.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
+import { howMany } from '../how-many.js';
 
 export const CLOCKS = 8; // clocks in a round
 export const NEEDED = 6; // right ones to win
@@ -86,14 +87,14 @@ export function shortTurn(from, to) {
 /** The dial moved by some minutes (the buttons beside the clock). */
 export const moved = (dial, minutes) => dialOf(dial + minutes);
 
-// Two wrong times next to the right one: the typical mistakes (hands mixed up, an hour off, a step off),
+// One to four wrong times next to the right one: the typical mistakes (hands mixed up, an hour off, a step off),
 // kept to times the grade knows, so none stands out as odd.
-function choicesFor(random, time, step, write) {
+function choicesFor(random, time, step, write, many) {
     const dial = dialOf(time), afternoon = time >= HALF_DAY ? HALF_DAY : 0;
     const swapped = (Math.round((dial % 60) / 5) % 12) * 60 + (Math.floor(dial / 60) * 5) % 60;
     const fits = (each) => each % step === 0 && each + afternoon !== time;
     const others = [...new Set([swapped, ...shuffled(random, [dial + 60, dial - 60, dial + step, dial - step, dial + 30, dial - 30, dial + 120])].map(dialOf).filter(fits))];
-    return shuffled(random, [time, ...others.slice(0, 2).map((each) => each + afternoon)]).map(write);
+    return shuffled(random, [time, ...others.slice(0, many - 1).map((each) => each + afternoon)]).map(write);
 }
 
 /**
@@ -101,12 +102,12 @@ function choicesFor(random, time, step, write) {
  * set: `shown` is the time to set (words or digits), `start` the dial the clock stands at before.
  * `answer` is the time in digits. "0:05" is only written in grades that meet the 24-hour day, and not for a time
  * asked for in words ("5 nach 12").
- * read: the clock shows `time`, `choices` are three times in digits, `answer` is the right one.
+ * read: the clock shows `time`, `choices` are two to five times in digits, `answer` is the right one.
  */
 export function newRound({ grade, random }) {
     const level = levelOf(grade);
     const write = level.afternoon > 0 ? inDigits : inDialDigits;
-    const times = new Set();
+    const times = new Set(), many = howMany(random, CLOCKS / 2);
     while (times.size < CLOCKS) {
         const dial = integer(random, 0, HALF_DAY / level.step - 1) * level.step;
         times.add(dial + (random() < level.afternoon ? HALF_DAY : 0));
@@ -114,7 +115,7 @@ export function newRound({ grade, random }) {
     return shuffled(random, [...times]).map((time, index) => {
         const mode = index % 2 === 0 ? 'set' : 'read';
         const answer = write(time);
-        if (mode === 'read') return { mode, time, step: level.step, shown: 'Wie spät ist es?', answer, choices: choicesFor(random, time, level.step, write) };
+        if (mode === 'read') return { mode, time, step: level.step, shown: 'Wie spät ist es?', answer, choices: choicesFor(random, time, level.step, write, many[index >> 1]) };
         // times after noon are given in digits, the others in words or digits
         const digits = time >= HALF_DAY || random() < 0.4;
         const start = dialOf(dialOf(time) + pick(random, [3, 4, 5, 7, 8, 9]) * 60 + pick(random, [0, 30]));

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { CHAMBERS, NEEDED, TUNNELS, apply, isWon, levelFor, newRound, reckoned, signText } from '../src/games/maze/rules.js';
-import { DOORS, SHEET, START, signsAt, sizeAt, stopsAt, trail } from '../src/games/maze/layout.js';
+import { NEEDED, TUNNELS, apply, isWon, levelFor, newRound, reckoned, signText } from '../src/games/maze/rules.js';
+import { SHEET, START, besideDoors, doorSize, doorsAt, signsAt, sizeAt, stopsAt, trail } from '../src/games/maze/layout.js';
 import { CAVES, MAZE_BY_GRADE, MAZE_TEXT } from '../src/data/maze.js';
 import { seeded } from './seeded.mjs';
 
@@ -25,10 +25,11 @@ test('a chain runs through the whole round: each cave starts with the number the
     }
 });
 
-test('three different openings, one of them right', () => {
+test('two to five different openings, one of them right', () => {
     for (const grade of GRADES) {
+        for (const round of rounds(grade)) assert.deepEqual([...new Set(round.map(({ chambers }) => chambers.length))].sort(), [2, 3, 4, 5]);
         for (const { chambers, signs } of rounds(grade).flat()) {
-            assert.equal(new Set(chambers).size, CHAMBERS);
+            assert.equal(new Set(chambers).size, chambers.length);
             assert.equal(chambers.filter((value) => value === signs.at(-1).to).length, 1);
             for (const value of chambers) assert.ok(Number.isInteger(value) && value >= Math.min(0, levelFor(grade).lowest));
         }
@@ -70,7 +71,7 @@ test('what the class has not had yet is left out, in the first grade of a row on
 
 test('a round is not won by tapping at random, nor by the size of the numbers', () => {
     const picks = {
-        random: (tunnel, roll) => Math.floor(roll() * CHAMBERS),
+        random: ({ chambers }, roll) => Math.floor(roll() * chambers.length),
         smallest: ({ chambers }) => chambers.indexOf(Math.min(...chambers)),
         largest: ({ chambers }) => chambers.indexOf(Math.max(...chambers)),
         middle: ({ chambers }) => chambers.indexOf([...chambers].sort((a, b) => a - b)[1]),
@@ -100,21 +101,27 @@ test('everything stands on the sheet, and signs keep clear of each other, the dr
         const signs = signsAt(count);
         assert.equal(signs.length, count);
         assert.equal(stopsAt(count).length, count + 1);
-        assert.ok([...signs, ...stopsAt(count), START, ...DOORS].every(inside));
+        assert.ok([...signs, ...stopsAt(count), START, ...doorsAt(5)].every(inside));
         signs.forEach(([x, y], index) => {
-            assert.ok(x > 50 && x < SHEET.wide - 50 && y > Math.max(...DOORS.map((door) => door[1])) + 30, `sign ${index + 1} of ${count}`);
+            assert.ok(x > 50 && x < SHEET.wide - 50 && y > Math.max(...doorsAt(5).map((door) => door[1])) + 30, `sign ${index + 1} of ${count}`);
             assert.ok(index === 0 || y < signs[index - 1][1] - 40, 'the next sign stands farther up the trail');
             assert.ok(Math.abs(x - START[0]) > 90 || y < START[1] - 110, 'not where the dragon starts');
         });
-        assert.match(trail(count).line, /^M88 \d+( C[\d. ]+)+$/);
-        assert.equal(trail(count).forks.length, CHAMBERS);
+        assert.match(trail(count, 3).line, /^M88 \d+( C[\d. ]+)+$/);
+        for (const many of [2, 3, 4, 5]) assert.equal(trail(count, many).forks.length, many);
     }
     assert.equal(sizeAt(START[1]), 1);
-    assert.ok(sizeAt(DOORS[1][1]) >= 0.5 && sizeAt(DOORS[1][1]) < 0.6);
+    for (const many of [2, 3, 4, 5]) {
+        const doors = doorsAt(many), wide = 112 * doorSize(many);
+        assert.equal(doors.length, many);
+        assert.ok(doors.every(([x, y], i) => sizeAt(y) >= 0.5 && sizeAt(y) < 0.6 && x - wide / 2 > -8 && x + wide / 2 < SHEET.wide + 8 && (!i || x - doors[i - 1][0] >= wide * 0.98)), `${many} openings beside each other`);
+        assert.ok(wide * 246 / 360 >= 48, 'large enough for a finger on the narrowest phone');
+    }
+    assert.ok(besideDoors(3, 121, 34) && !besideDoors(5, 121, 34));
 });
 
 test('the caves use pictures that exist, and the words fit a phone', () => {
     for (const { things } of CAVES) for (const { art } of things) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
-    const lines = [`${MAZE_TEXT.goal(NEEDED, TUNNELS)} ${MAZE_TEXT.start}`, MAZE_TEXT.teach, `${MAZE_TEXT.count(2, TUNNELS)}. ${MAZE_TEXT.goal(NEEDED, TUNNELS)}`, MAZE_TEXT.then('−100'), ...MAZE_TEXT.right, ...MAZE_TEXT.dead];
+    const lines = [`${MAZE_TEXT.goal(NEEDED, TUNNELS)} ${MAZE_TEXT.start}`, `${MAZE_TEXT.count(2, TUNNELS)}. ${MAZE_TEXT.goal(NEEDED, TUNNELS)}`, MAZE_TEXT.then('−100'), ...MAZE_TEXT.right, ...MAZE_TEXT.dead];
     for (const line of lines) assert.ok(line.length <= 62, line);
 });

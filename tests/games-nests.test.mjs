@@ -150,7 +150,7 @@ test('the line round a nest has a stroke for every outer side and one for every 
 
 test('the words fit a phone', () => {
     const { wants, right, solved } = NESTS_TEXT, name = 'Seerosenschweif';
-    for (const line of [...Object.values(wants).map((want) => want('385')), ...right, ...solved, NESTS_TEXT.teach, NESTS_TEXT.off('5 · 7 · 11 = 385', '105'), NESTS_TEXT.twice('−3'), NESTS_TEXT.rule]) assert.ok(line.length <= 56, `${line.length}: ${line}`);
+    for (const line of [...Object.values(wants).map((want) => want('385')), ...right, ...solved, NESTS_TEXT.off('5 · 7 · 11 = 385', '105'), NESTS_TEXT.twice('−3'), NESTS_TEXT.rule]) assert.ok(line.length <= 56, `${line.length}: ${line}`);
     for (const line of [NESTS_TEXT.won(name, 0), NESTS_TEXT.won(name, 2), NESTS_TEXT.lost(name, 12, TIPS)]) assert.ok(line.length <= 130, line);
 });
 

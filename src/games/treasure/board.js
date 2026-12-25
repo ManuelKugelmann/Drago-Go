@@ -2,6 +2,7 @@
 // landmarks, the flag, treasures and the mark of the child on it; and which crossing a finger means.
 import { icon } from './icons.js';
 import { island } from './island.js';
+import { boxOf } from '../zoom.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const PAD = 28; // px around the outermost crossings: room for the numbers, the flag and half a landmark
@@ -92,6 +93,8 @@ export function createBoard(holder, grid, marks, picked) {
             Object.assign(state, changes);
             draw();
         },
+        /** Where a crossing lies on the page, [x, y] in the px the game is laid out in. */
+        pointOf: (spot) => { const { left, top } = boxOf(svg); return [left + px(spot.x), top + py(spot.y)]; },
         /** The place one step from `spot`, kept on the map. */
         beside: (spot, dx, dy) => ({ x: clamp(spot.x + dx, grid.fromX, grid.toX), y: clamp(spot.y + dy, grid.fromY, grid.toY) }),
     };

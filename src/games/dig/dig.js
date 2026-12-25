@@ -68,7 +68,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         if (next === depth && moved) return;
         depth = next;
         cut.mark(depth);
-        if (!moved) { moved = true; go.disabled = false; cut.hint(null); teach.point(go); }
+        if (!moved) { moved = true; go.disabled = false; teach.point(go); }
     }
 
     function clue() {
@@ -80,7 +80,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         cut.flag(now.flags, now.kind === 'row' ? now.sum[1] : 0);
         cut.mark(0);
         say(said(band, now));
-        if (index === 0 && teach.active) cut.hint(TEXT.teach); // at the line; the dragon's own line stays, it is the task
+        if (index === 0) teach.point(null, undefined, () => cut.pull());
         area.focus({ preventScroll: true });
     }
 

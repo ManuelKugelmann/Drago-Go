@@ -1,6 +1,6 @@
 // "Schneeball-Doppel": a round, what the child is asked, and what its answers are worth. Pure; chance is handed in.
 // The rows of each grade stand in src/data/double.js, the field the balls roll on in board.js.
-import { shuffled } from '../../tasks/chance.js';
+import { integer, shuffled } from '../../tasks/chance.js';
 import { MINUS, decimal, whole } from '../../tasks/notation.js';
 import { DOUBLE_BANDS } from '../../data/double.js';
 import { firstField } from './board.js';
@@ -9,7 +9,7 @@ import { createFresh } from '../fresh.js';
 export const SIZE = 4; // places a side
 export const DROPS = 2; // new smallest balls after a move: with one a round takes twice as long
 export const ASKS = 2; // the first times a value is made the child names it (the largest ball: once, it ends the round)
-const CHOICES = 3;
+const FEWEST = 2, MOST = 4; // answers to a question
 const FORGIVEN = 4; // of so many questions one may go wrong
 
 /** The band of the grade: the last one that has begun and whose topic the class has had. closed: topics of the running year. */
@@ -97,5 +97,6 @@ export function mistakes(random, a) {
 export function question(random, round, step) {
     const a = round.values[step - 1], sum = round.values[step], wrong = mistakes(random, Math.abs(a)).map((each) => ({ ...each, value: Math.sign(a) * each.value }));
     if (a < 0) wrong.unshift({ kind: 'sign', value: -sum });
-    return { a, sum, choices: shuffled(random, [{ kind: 'right', value: sum }, ...wrong.slice(0, CHOICES - 1)]) };
+    const many = Math.max(integer(random, FEWEST, MOST), 1 + wrong.filter(({ kind }) => kind !== 'near').length); // the telling mistakes are always among them
+    return { a, sum, choices: shuffled(random, [{ kind: 'right', value: sum }, ...wrong.slice(0, many - 1)]) };
 }

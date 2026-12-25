@@ -72,15 +72,15 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         // the number to keep to is said once, with the first word whose line is not the one of a first play
         say(goalTold || teach.active ? `${word.prompt} (${game.current + 1} von ${total})` : `${word.prompt} Schaffst du die Brücke mit höchstens ${WOBBLES_ALLOWED} Wacklern?`);
         goalTold ||= !teach.active;
-        pointNext(slots.some((slot) => slot.classList.contains('given')) ? 'Tippe die fehlenden Buchstaben der Reihe nach an!' : 'Tippe die Buchstaben der Reihe nach an!');
+        pointNext();
     }
 
     // The first time: a ring on the stone that comes next, until the first plank lies.
-    function pointNext(line) {
+    function pointNext() {
         if (!teach.active) return;
         const word = game.round.words[game.current];
         const wanted = stoneFor([...word.answer][word.gaps[game.laid]]);
-        teach.point([...stones.children].find((stone) => !stone.disabled && stone.textContent === wanted) ?? null, line);
+        teach.point([...stones.children].find((stone) => !stone.disabled && stone.textContent === wanted) ?? null);
     }
 
     function next() {

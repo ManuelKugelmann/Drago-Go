@@ -136,19 +136,19 @@ test('from grade 5 three clues of a round go the other way: the map shows the tr
             assert.equal(reads.length, 3);
             assert.notEqual(round.clues[0].kind, 'read', 'the first clue teaches the mark and the dig');
             for (const clue of reads) {
-                assert.equal(clue.choices.length, 3);
+                assert.ok(clue.choices.length >= 2 && clue.choices.length <= 4);
                 assert.equal(clue.choices.filter((place) => isRight(clue, place)).length, 1);
-                assert.equal(new Set(clue.choices.map(({ x, y }) => `${x} ${y}`)).size, 3);
+                assert.equal(new Set(clue.choices.map(({ x, y }) => `${x} ${y}`)).size, clue.choices.length);
                 assert.ok(clue.choices.every((place) => inGrid(round.grid, place)), 'a number the map does not have gives itself away');
                 assert.deepEqual(clue.note.lines, ['(?|?)']);
                 assert.ok(clue.choices.some((place) => !isRight(clue, place) && place.x === clue.at.y && place.y === clue.at.x), 'the numbers exchanged are always offered');
                 assert.notEqual(Math.abs(clue.at.x), Math.abs(clue.at.y));
-                if (round.grid.fromX < 0) assert.ok(clue.choices.some((place) => !isRight(clue, place) && slip(clue, place) === 'sign'), 'and a sign turned, where there are signs');
+                if (round.grid.fromX < 0 && clue.choices.length > 2) assert.ok(clue.choices.some((place) => !isRight(clue, place) && slip(clue, place) === 'sign'), 'and a sign turned, where there are signs');
                 first.add(clue.choices.findIndex((place) => isRight(clue, place)));
             }
         }
     }
-    assert.deepEqual([...first].sort(), [0, 1, 2], 'the right one stands in every place');
+    assert.deepEqual([...first].sort(), [0, 1, 2, 3], 'the right one stands in every place');
 });
 
 test('lines come from grade 8: the treasure lies on the line at the x that is named', () => {

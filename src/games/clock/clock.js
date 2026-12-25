@@ -6,6 +6,7 @@ import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause } from '../../pause.js';
 import { createFace } from './face.js';
+import { goOver } from '../hand.js';
 import { GOAL_LINE, handAt, isRead, isSet, isWon, lostLine, moved, newRound, pulled, readMissLine, setMissLine, snapped, withHourAt, withMinuteAt } from './rules.js';
 
 const PAUSE = 1600; // ms to look at the right time before the next clock
@@ -54,11 +55,12 @@ export function start(stage, { friend, random, say, nod, grade, finish, teach })
             button.textContent = text;
             return button;
         }));
+        $('.clock-choices').dataset.many = item.choices?.length ?? 0;
         arrive([...$('.clock-choices').children]);
         const count = `Uhr ${current + 1} von ${round.length}`;
         say(current === 0 ? `${count}. ${GOAL_LINE}` : count);
-        why.textContent = current === 0 && teach.active ? GOAL_LINE : ''; // the first time the teaching line covers the other one
-        if (item.mode === 'set') teach.point(face, 'Zieh die Zeiger mit dem Finger. Dann tippe „Fertig“.');
+        why.textContent = '';
+        if (item.mode === 'set') teach.point(face, undefined, goOver(face, [0, 30, 60, 90].map((angle) => [0.5 + 0.34 * Math.sin(((dial % 60) * 6 + angle) * (Math.PI / 180)), 0.5 - 0.34 * Math.cos(((dial % 60) * 6 + angle) * (Math.PI / 180))]))); // the long hand, a quarter round
         else teach.point(null);
         draw();
     }

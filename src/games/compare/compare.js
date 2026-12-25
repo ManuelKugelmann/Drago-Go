@@ -4,13 +4,14 @@ import './compare.css';
 import { artUrl } from '../../art.js';
 import { lights } from '../../kit/lights.js';
 import { pause, READ_MISSED } from '../../pause.js';
+import { tapOn } from '../hand.js';
 import { PAIRS, NEEDED, newRound, isRight, isWon, reason } from './rules.js';
 
 const READ = 1600; // ms to read the worked-out values of a right answer before the next pair
 
 const LONG = 6; // characters of a sum that still fit on a stone in large writing
 
-export function start(stage, { friend, grade, random, say, finish }) {
+export function start(stage, { friend, grade, random, say, finish, teach }) {
     const pairs = newRound({ grade, random });
     let current = 0;
     let right = 0;
@@ -42,12 +43,14 @@ export function start(stage, { friend, grade, random, say, finish }) {
             element.querySelector('.compare-text').textContent = text;
             element.querySelector('.compare-text').classList.toggle('long', text.length > LONG);
         }
-        say(current === 0 ? `Was ist mehr? Tippe es an. Schaffst du ${NEEDED} von ${PAIRS}?` : `Was ist mehr? Tippe es an. (${current + 1} von ${PAIRS})`);
+        say(current === 0 ? `Was ist mehr? Schaffst du ${NEEDED} von ${PAIRS}?` : `Was ist mehr? (${current + 1} von ${PAIRS})`);
+        teach.point(null, undefined, tapOn(term('left'), term('right'))); // one or the other
     }
 
     function answer(side) {
         const pair = pairs[current];
         const correct = isRight(pair, side);
+        teach.done();
         if (correct) right += 1;
         way.set(current, correct ? 'lit' : 'low');
         term(side).classList.add('picked');

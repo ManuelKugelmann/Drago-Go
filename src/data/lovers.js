@@ -19,7 +19,7 @@ export const LOVERS_TEXT = {
     partner: (number, target) => `Welche Zahl ergibt mit ${number} zusammen ${target}?`,
     right: (a, b, target) => `${a} + ${b} = ${target}. Die beiden sind verliebt!`,
     wrong: (a, b, sum) => `${a} + ${b} = ${sum}. Das passt noch nicht. Probier es nochmal!`,
-    teach: (target) => `Zwei Zahlen sind verliebt, wenn sie zusammen ${target} ergeben. Tippe eine Zahl an!`,
+    teach: (target) => `Verliebt: zusammen ${target}!`,
     won: (name) => `Alle Paare haben sich gefunden! ${name} freut sich.`,
     misses: (wrong, allowed) => `Nicht gepasst: ${wrong} · bis ${allowed} ist alles gut`,
     again: (wrong, allowed, name) => `Alle Paare haben sich gefunden! ${wrong}-mal hat es nicht gepasst. Schaffst du es mit höchstens ${allowed}? ${name} spielt gern nochmal mit.`,

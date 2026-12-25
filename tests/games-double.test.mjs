@@ -88,7 +88,7 @@ test('the words: a comma for hundredths, a real minus, brackets after a plus', (
     assert.equal(added(hundredths, 75), '0,75');
     assert.equal(DOUBLE_TEXT.ask('(−3)'), '(−3) + (−3) = ?');
     assert.equal(DOUBLE_TEXT.told('Fast!', '0,75', '1,5'), 'Fast! 0,75 + 0,75 = 1,5');
-    for (const line of [DOUBLE_TEXT.first, DOUBLE_TEXT.teach, DOUBLE_TEXT.teachJoin, DOUBLE_TEXT.onward, DOUBLE_TEXT.melt('Flämmchen')]) assert.ok(line.length <= 54, line);
+    for (const line of [DOUBLE_TEXT.first, DOUBLE_TEXT.onward, DOUBLE_TEXT.melt('Flämmchen')]) assert.ok(line.length <= 54, line);
 });
 
 test('rolling: balls go as far as they can, two equal ones become the next, and a ball joins once in a move', () => {
@@ -175,7 +175,7 @@ test('every round comes to its end however the child slides, and asks about ever
     }
 });
 
-test('a question: three different answers, one right, none that gives itself away, the right one in every place', () => {
+test('a question: two to four different answers, one right, none that gives itself away, the right one in every place', () => {
     const places = new Set();
     for (const grade of GRADES) {
         rounds(grade, 80).forEach((round, seed) => {
@@ -183,8 +183,8 @@ test('a question: three different answers, one right, none that gives itself awa
             for (let step = 1; step < round.values.length; step++) {
                 const asked = question(random, round, step);
                 assert.equal(asked.sum, asked.a + asked.a);
-                assert.equal(asked.choices.length, 3, `${asked.a}: ${asked.choices.map((choice) => choice.value)}`);
-                assert.equal(new Set(asked.choices.map((choice) => choice.value)).size, 3);
+                assert.ok(asked.choices.length >= 2 && asked.choices.length <= 4, `${asked.a}: ${asked.choices.map((choice) => choice.value)}`);
+                assert.equal(new Set(asked.choices.map((choice) => choice.value)).size, asked.choices.length);
                 assert.equal(asked.choices.filter((choice) => choice.value === asked.sum).length, 1);
                 assert.equal(asked.choices.find((choice) => choice.value === asked.sum).kind, 'right');
                 for (const choice of asked.choices) assert.ok(Math.abs(choice.value) > Math.abs(asked.a), `${asked.a} + ${asked.a} = ${choice.value}?`);
@@ -194,7 +194,7 @@ test('a question: three different answers, one right, none that gives itself awa
             }
         });
     }
-    assert.deepEqual([...places].sort(), [0, 1, 2]);
+    assert.deepEqual([...places].sort(), [0, 1, 2, 3]);
 });
 
 test('the mistakes that are offered: a lost carry, only the front digit doubled, the double of a neighbour', () => {
@@ -224,7 +224,7 @@ test('who wins: who doubles right, also with one slip; not who guesses, and not 
             assert.equal(forgiven(round), round.values.length === 5 ? 1 : 2);
             assert.ok(isWon(round, forgiven(round)) && !isWon(round, forgiven(round) + 1));
             games += 1;
-            if (isWon(round, play(round, random, slide(random), (asked) => asked.choices[Math.floor(random() * 3)]).missed)) guessed += 1;
+            if (isWon(round, play(round, random, slide(random), (asked) => asked.choices[Math.floor(random() * asked.choices.length)]).missed)) guessed += 1;
             if (round.values[0] < 0) assert.ok(!isWon(round, play(round, random, slide(random), always('sign')).missed), 'the minus lost every time');
             if (grade === 3) assert.ok(!isWon(round, play(round, random, slide(random), always('half')).missed), `only the front digit doubled, from ${round.values[0]}`);
         });

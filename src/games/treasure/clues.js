@@ -84,7 +84,7 @@ export function pointClue(random, { grid, fits }) {
     };
 }
 
-const CHOICES = 3;
+const FEWEST = 2, MOST = 4; // places to choose from
 const onMap = (grid, { x, y }) => x >= grid.fromX && x <= grid.toX && y >= grid.fromY && y <= grid.toY;
 const exchanged = ({ x, y }) => ({ x: y, y: x });
 
@@ -99,7 +99,7 @@ function misreadings(random, grid, at) {
     for (const place of [exchanged(at), ...signs, ...beside]) {
         if (onMap(grid, place) && !same(place, at) && !wrong.some((other) => same(other, place))) wrong.push(place);
     }
-    return wrong.slice(0, CHOICES - 1);
+    return wrong.slice(0, integer(random, FEWEST, MOST) - 1);
 }
 
 /**

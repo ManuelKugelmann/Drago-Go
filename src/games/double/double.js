@@ -11,6 +11,7 @@ import { pick as oneOf } from '../../tasks/chance.js';
 import { closed } from '../../storage/learned.js';
 import { DOUBLE_TEXT as TEXT } from '../../data/double.js';
 import { DIRECTIONS, drop, melted, roll, stuck } from './board.js';
+import { goOver } from '../hand.js';
 import { DROPS, SIZE, added, isWon, joinedTo, newRound, question, shown } from './rules.js';
 
 const ROLL = 130; // ms a ball takes to roll
@@ -71,7 +72,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         if (result.rolled.length === 0) return;
         busy = true;
         field = result.field;
-        if (!rolled) { rolled = true; teach.point(board, TEXT.teachJoin); }
+        if (!rolled) { rolled = true; teach.point(board, undefined, goOver(board, [[0.8, 0.5], [0.2, 0.5]])); }
         const leaving = [];
         const next = Array(lying.length).fill(null);
         for (const { from, to } of result.rolled) {
@@ -192,5 +193,5 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     relabel();
     say(TEXT.first);
     area.focus({ preventScroll: true }); // the arrow keys work at once
-    teach.point(board, TEXT.teach);
+    teach.point(board, undefined, goOver(board, [[0.2, 0.5], [0.8, 0.5]]));
 }

@@ -91,8 +91,8 @@ test('a round has eight different clocks, half to set and half to read, fitting 
                 if (grade <= 2) for (const text of [item.shown, item.answer, ...(item.choices ?? [])]) assert.doesNotMatch(text, /^0:/, 'twelve is written 12 here');
                 if (item.time >= 720) afternoons += 1;
                 if (item.mode === 'read') {
-                    assert.equal(item.choices.length, 3);
-                    assert.equal(new Set(item.choices).size, 3, item.choices.join());
+                    assert.ok(item.choices.length >= 2 && item.choices.length <= 5);
+                    assert.equal(new Set(item.choices).size, item.choices.length, item.choices.join());
                     for (const choice of item.choices) assert.equal(Number(choice.match(/:(\d\d)/)[1]) % step, 0, `grade ${grade}: ${choice} is not a time of this grade`);
                     assert.deepEqual(item.choices.filter((choice) => isRead(item, choice)), [item.answer]);
                     for (const choice of item.choices) assert.match(choice, /^\d{1,2}:\d\d Uhr$/);
@@ -116,7 +116,7 @@ test('six of eight win; pressing through without thinking does not', () => {
     let won = 0;
     for (let i = 0; i < 2000; i++) {
         const right = newRound({ grade: 3, random }).filter((item) => (item.mode === 'read'
-            ? isRead(item, item.choices[Math.floor(random() * 3)])
+            ? isRead(item, item.choices[Math.floor(random() * item.choices.length)])
             : isSet(item, moved(item.start, Math.floor(random() * 144) * 5)))).length;
         if (isWon(right)) won += 1;
     }

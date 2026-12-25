@@ -66,7 +66,6 @@ export const NESTS_TEXT = {
     goal: (tips) => `Schaffst du es mit höchstens ${tips} Tipps?`,
     board: (now, all) => `Brett ${now} von ${all}`,
     rule: 'Jede Zahl einmal in Reihe und Spalte',
-    teach: 'Tippe auf ein Feld und dann auf ein Ei mit der Zahl!',
     choose: 'Tippe zuerst auf ein Feld.',
     fixed: 'Dieses Ei bleibt liegen.',
     // what the nest under the finger wants

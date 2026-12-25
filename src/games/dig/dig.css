@@ -105,9 +105,6 @@
     box-sizing: border-box; width: 60px; padding: 4px 0 5px; border: 1px solid transparent; border-image: var(--frame-label);
     background: #c79f69 padding-box; color: #2f1c10; font-size: 14px; line-height: 1; font-weight: 800; text-align: center; white-space: nowrap; text-size-adjust: none;
 }
-.dig-hint { position: absolute; left: 50%; top: 16px; translate: -50% 0; padding: 5px 12px 6px 14px; border: 1px solid transparent; border-image: var(--frame-label); background: #c79f69 padding-box; color: #2f1c10; font: 700 16px/1.2 var(--lettering); font-style: normal; white-space: nowrap; }
-/* while the first words stand at the line, the names of the layers wait */
-.dig-cut:has(.dig-hint:not([hidden])) .dig-layer span { visibility: hidden; }
 .dig-marker::after { content: ''; position: absolute; right: 50%; top: -1.5px; width: 22px; height: 22px; translate: 50% -50%; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #f0cf98, #c69a62); border: 2px solid #5a3a22; box-sizing: border-box; }
 
 /* the find, large, with its name and one sentence */
@@ -126,7 +123,7 @@
 .dig-fine svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 .dig-go, .dig-on { flex: 1; min-width: 0; min-height: 52px; padding: 0 6px; font-size: 19px; }
 .dig-open { flex: none; min-height: 52px; padding: 0 12px; font-size: 16px; }
-@container game (max-width: 300px) { .dig-hint { padding: 3px 7px 4px 10px; font-size: 13px; } .dig-tools, .dig-after { gap: 6px; } .dig-fine { width: 50px; } .dig-open { padding: 0 8px; } }
+@container game (max-width: 300px) { .dig-tools, .dig-after { gap: 6px; } .dig-fine { width: 50px; } .dig-open { padding: 0 8px; } }
 .dig-names { display: flex; flex-direction: column; gap: 6px; outline: none; }
 .dig-names button { min-height: 48px; font-size: 17px; font-weight: 700; }
 /* the painted frame covers the background, so it is the frame that changes */

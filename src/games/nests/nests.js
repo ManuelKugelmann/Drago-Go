@@ -10,6 +10,7 @@ import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
 import { labelOf, nestsSvg, summed, written } from './draw.js';
 import { placeOf, roomOf } from './lie.js';
+import { tapOn } from '../hand.js';
 import { TIPS, isSolved, isWon, laid, newRound, resultOf, stateOf, tintsOf, tipFor, twice } from './rules.js';
 
 const SOLVED = 2000; // ms to look at a board that is done
@@ -33,6 +34,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
     const board = () => round[current];
     const text = (value) => written(value, board().fractions);
     const nestOf = (cell) => board().nests.findIndex((nest) => nest.cells.includes(cell));
+    const eggFor = (cell) => eggs.querySelector(`[data-value="${board().solution[cell]}"]`);
     const eggIn = (cell) => cells.children[cell].querySelector('b');
 
     const wish = (nest) => (nest.kind === 'open' ? TEXT.fixed : TEXT.wants[nest.kind](text(nest.target)));
@@ -81,14 +83,15 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
         arrive([...fixed].map(eggIn)); // the eggs that lie there already, then the ones to lay
         arrive([...eggs.children]);
         say(current === 0 ? `${TEXT.board(1, round.length)}. ${TEXT.goal(TIPS)}` : TEXT.board(current + 1, round.length));
-        if (current === 0) teach.point(cells.children[tipFor(board(), filled)], TEXT.teach);
+        const easy = tipFor(board(), filled);
+        if (current === 0) teach.point(cells.children[easy], undefined, tapOn(cells.children[easy], eggFor(easy)));
     }
 
     function choose(cell) {
         chosen = cell;
         const nest = board().nests[nestOf(cell)];
         why.textContent = fixed.has(cell) ? TEXT.fixed : wish(nest);
-        if (teach.active) teach.point(eggs, TEXT.teach);
+        if (teach.active) teach.point(eggs, undefined, tapOn(eggFor(cell)));
         draw();
     }
 

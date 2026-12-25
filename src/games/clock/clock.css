@@ -31,21 +31,22 @@
 
 .clock-set, .clock-choices { width: 100%; display: none; gap: 8px; }
 .clock-setting .clock-set { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } /* four in a row, also on a narrow phone */
-.clock:not(.clock-setting) .clock-choices { display: flex; flex-direction: column; }
+/* two to five times on two rows; the rows keep their room, so the dial stands still */
+.clock:not(.clock-setting) .clock-choices { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; min-height: 112px; }
 
 /* "− Minuten": the sign above its word (a space as wide as the button breaks the line), so 14 px fit four in a row */
 .game .clock-set button { min-height: 48px; padding: 0 2px; font-size: 14px; line-height: 1.15; letter-spacing: -0.02em; word-spacing: 100vw; }
 .game .clock-set .clock-done { grid-column: 1 / -1; min-height: 52px; font-size: 18px; word-spacing: normal; }
-.game .clock-choice { min-height: 52px; }
+.game .clock-choice { flex: 0 0 calc(50% - 4px); min-width: 0; min-height: 52px; padding: 0 2px; white-space: nowrap; }
+.clock-choices[data-many="5"] .clock-choice { flex-basis: calc(33.3% - 6px); font-size: clamp(14px, 4.2 * var(--vw), 18px); }
 .game .clock-choice.picked { outline: 3px solid var(--ring); }
 .game .clock-choice.right { outline: 3px solid #8fae5d; }
 
-/* Short phones: a smaller dial, and the three times side by side. */
+/* Short phones: a smaller dial. */
 @container game (max-height: 660px) {
     .clock { gap: 8px; }
     .clock-face { width: min(60 * var(--vw), 31 * var(--vh)); }
-    .clock:not(.clock-setting) .clock-choices { flex-direction: row; }
-    .game .clock-choice { flex: 1; padding: 0 2px; font-size: 16px; white-space: nowrap; }
+    .game .clock-choice { font-size: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -62,14 +63,14 @@
     .clock-why { min-height: calc(2.5em + 3px); padding: 1px 10px 2px; line-height: 1.25; } /* two lines here as well: a long reason moves nothing */
     .game .clock-set { gap: 6px; }
     .game .clock-set button, .game .clock-choice { min-height: 40px; }
-    .clock-choices { gap: 6px; }
-    .game .clock-choice { min-width: 0; font-size: 14px; line-height: 1.1; letter-spacing: -0.02em; white-space: normal; } /* three times beside each other: a long one breaks into two lines */
+    .clock:not(.clock-setting) .clock-choices { gap: 6px; min-height: 86px; }
+    .game .clock-choice { font-size: 14px; line-height: 1.1; letter-spacing: -0.02em; white-space: normal; } /* three times beside each other: a long one breaks into two lines */
     .game .clock-set button:not(.clock-done) { font-size: 12.5px; }
     .game .clock-set .clock-done { min-height: 44px; }
 }
 
 /* held sideways (strips in shell.css): the dots and what is asked beside the dragon's bubble, the clock in the middle as
-   high as the room between the strips, the buttons or the three times in one row below. What a wrong answer showed
+   high as the room between the strips, the buttons or the times in one row below. What a wrong answer showed
    stands to the right of the clock. */
 @container game (min-width: 560px) and (max-height: 480px) {
     .game-strips:has(.clock) { --head-high: 72px; }
@@ -80,7 +81,8 @@
     .clock-set, .clock-choices { grid-area: 6 / 1 / 7 / -1; }
     .clock-setting .clock-set { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .game .clock-set .clock-done { grid-column: auto; min-height: 48px; }
-    .game .clock-choice { min-height: 48px; }
+    .clock:not(.clock-setting) .clock-choices { min-height: 0; flex-wrap: nowrap; }
+    .game .clock-choice { flex: 1; min-height: 48px; }
 }
 /* a wide window, higher than any phone held sideways: a column on the right instead of the strips, and the clock takes the whole height */
 @container game (min-width: 560px) and (min-height: 440px) and (max-height: 480px) {
@@ -98,6 +100,6 @@
     .clock-set, .clock-choices { grid-area: 6 / 2; }
     .clock-setting .clock-set { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .game .clock-set .clock-done { grid-column: 1 / -1; min-height: 56px; }
-    .clock:not(.clock-setting) .clock-choices { flex-direction: column; }
-    .game .clock-choice { flex: none; min-height: 52px; font-size: 20px; }
+    .clock:not(.clock-setting) .clock-choices { min-height: 112px; }
+    .game .clock-choice { min-height: 52px; font-size: 18px; }
 }

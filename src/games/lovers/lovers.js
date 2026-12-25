@@ -1,10 +1,11 @@
 // "Verliebte Zahlen" screen: a heart with the target, twelve number stones in an old garden wall; tap two that make the target together.
 import './lovers.css';
 import { again, arrive, hop, land, right as cheer } from '../../motion.js';
-import { newRound, choose, isWon, WRONG_ALLOWED } from './rules.js';
+import { newRound, choose, isPair, isWon, WRONG_ALLOWED } from './rules.js';
 import { LOVERS_TEXT } from '../../data/lovers.js';
 import { whole } from '../../tasks/notation.js';
 import { closed } from '../../storage/learned.js';
+import { tapOn } from '../hand.js';
 import { strewnStyle } from '../../space/strewn.js';
 
 const PAUSE = 1300; // ms to see the cleared board before the next one
@@ -40,7 +41,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         arrive([...stones.children]);
         picked = null;
         say(`${LOVERS_TEXT.ask(whole(target))} (${game.current + 1} von ${game.boards.length})`);
-        teach.point(stone(0), LOVERS_TEXT.teach(whole(target)));
+        teach.point(stone(0), LOVERS_TEXT.teach(whole(target)), tapOn(stone(0), stone(partnerOf(0))));
     }
 
     function next() {
@@ -50,6 +51,9 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         const won = isWon(game);
         finish(won, won ? LOVERS_TEXT.won(friend.name) : LOVERS_TEXT.again(game.wrong, WRONG_ALLOWED, friend.name));
     }
+
+    /** The first stone still there that is in love with this one. */
+    const partnerOf = (index) => board().stones.findIndex((_, other) => isPair(board(), index, other) && !game.gone.includes(other));
 
     function shake(button) {
         button.classList.remove('picked');
@@ -67,7 +71,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
             button.classList.remove('wobble');
             if (picked === index) { land(button); watch(button); }
             const line = picked === null ? LOVERS_TEXT.ask(whole(target)) : LOVERS_TEXT.partner(whole(numbers[index]), whole(target));
-            if (teach.active) teach.point(null, line); else say(line);
+            if (teach.active) teach.point(picked === null ? null : stone(partnerOf(index)), line); else say(line);
             return;
         }
         const first = picked, a = numbers[first], b = numbers[index];

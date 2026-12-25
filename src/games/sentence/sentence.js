@@ -78,7 +78,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, watch, f
         goalTold ||= !teach.active;
         if (teach.active) {
             const first = sentence.orders[0][sentence.fixed.length];
-            teach.point([...bank.children].find((each) => each.textContent === first), 'Tippe die Wörter in der richtigen Reihenfolge an.');
+            teach.point([...bank.children].find((each) => each.textContent === first));
         }
     }
 
