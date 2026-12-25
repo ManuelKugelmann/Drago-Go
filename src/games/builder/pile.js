@@ -1,7 +1,7 @@
 // The planks that lie ready on the shore, each with what is written on it, and the stock of struts.
 import { fittingSize } from '../../letters.js';
 import { boardOver, picture } from './art.js';
-import { FONT } from './timber.js';
+import { FONT, drawTag } from './timber.js';
 import { GOLD, INK, TIMBER } from './themes.js';
 import { PANEL, tileOf } from './view.js';
 
@@ -81,13 +81,7 @@ export function drawStock(ctx, view, left) {
         ctx.restore();
     }
     ctx.globalAlpha = 1;
-    ctx.font = `800 ${Math.max(15, Math.round(24 * k))}px ${FONT}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 4 * k; // a soft light rim, so the number is read on snow, grass and dark earth
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgb(255 247 226 / 0.75)';
-    ctx.strokeText(`×${left}`, side + 58 * k, middle);
-    ctx.fillStyle = INK;
-    ctx.fillText(`×${left}`, side + 58 * k, middle);
+    const size = Math.max(15, Math.round(21 * k)), many = `×${left}`; // how many are left, on a small plank like the numbers at the gap
+    ctx.font = `800 ${size}px ${FONT}`;
+    drawTag(ctx, many, side + 58 * k + ctx.measureText(many).width / 2 + 9, middle, size);
 }

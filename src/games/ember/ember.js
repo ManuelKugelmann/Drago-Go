@@ -1,6 +1,7 @@
 // "Funkenfluss" screen: the child bends a river of sparks with a finger, against the grey or into the gate with the right
 // answer. Rules in rules.js, the course of a round in sim.js, the picture in scene.js with gl.js (flat.js without WebGL).
 import './ember.css';
+import { lights } from '../../kit/lights.js';
 import { CATEGORIES } from '../../data/dragons.js';
 import { EMBER_POWERS, EMBER_TEXT, POWER_NEEDS, SPARK_SHAPES } from '../../data/ember.js';
 import { POWERS } from '../../data/powers.js';
@@ -43,13 +44,15 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         <button type="button" class="ember-power" tabindex="-1" aria-disabled="true" hidden><span class="ember-power-ring"></span><canvas class="ember-power-sign" width="${CELL}" height="${CELL}"></canvas></button>
         <p class="ember-gift ember-word" aria-hidden="true"></p>
         <div class="ember-dragon"></div>
-        <span class="ember-hand" aria-hidden="true" hidden></span>
-        <p class="ember-lamps" aria-hidden="true">${'<i></i>'.repeat(ASKED)}</p>`;
+        <span class="ember-hand" aria-hidden="true" hidden></span>`;
     stage.append(root);
     const game = root.closest('.game');
     const $ = (selector) => root.querySelector(selector);
-    const ask = $('.ember-ask'), gates = [...root.querySelectorAll('.ember-gate')], lamps = [...root.querySelectorAll('.ember-lamps i')], gift = $('.ember-gift'), hand = $('.ember-hand');
+    const ask = $('.ember-ask'), gates = [...root.querySelectorAll('.ember-gate')], gift = $('.ember-gift'), hand = $('.ember-hand');
     const power = $('.ember-power'), word = $('.ember-word');
+    const way = lights(ASKED); // a lamp for every gate that asks
+    way.node.classList.add('ember-lamps');
+    root.append(way.node);
 
     const round = createRound({ subject: friend.subject, grade, random, closed: closed(), hold: teach.active, power: friend.category });
     const mine = POWERS[round.power.kind]; // the power of this dragon; a kind without one has no button
@@ -247,7 +250,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     function closeGates() {
         ask.hidden = true;
         gates.forEach((gate) => { gate.className = 'ember-gate shut'; });
-        lamps[round.asked - 1]?.classList.add(round.streak ? 'lit' : 'dim');
+        if (round.asked <= ASKED) way.set(round.asked - 1, round.streak ? 'lit' : 'low');
     }
 
     // The veil of the power that works just now, and the ring of the button: how much is earned, or how much is left.
