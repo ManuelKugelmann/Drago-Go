@@ -44,6 +44,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - gorge with lake, rocks and boards of Buchstaben-Brücke, `public/art/bridge/`: `scripts/build-gorge.py`, out of our own painted gorge and mountains listed here; the water is drawn by code
 - hewn stones and flagstones of the walls that are built in games, `public/art/wall/`: drawn by code, `scripts/hew-stones.py`
 - winter mountains and joints of Brückenbauer, `public/art/builder/`: `scripts/build-winter.py`, the mountains out of our own painting listed here, the joints drawn by code
+- boulders, log, roots and crystal before a closed cavern, `public/art/clear/`, and the four materials, `public/art/things/material-*`: drawn by code, `scripts/break-rocks.py` with `scripts/carving.py`
 - falling stars of Funkenfluss, `public/art/things/star-rain.webp`: `scripts/paint-star-rain.py`
 - coin, note and hourglass of the dragon kitchen, `public/art/things/coin.webp`, `note.webp`, `scoop-glass.webp`: `scripts/paint-purse.py`
 - things of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons; the nest, `nest.webp`: off our own painting of the nest cavern by `scripts/cut-nest.py`; the gate to the hollow world, `portal.webp`: our own stone arch and a piece of our forest cavern by `scripts/paint-portal.py`
