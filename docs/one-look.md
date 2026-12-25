@@ -43,6 +43,17 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 - One light of the hour for every painted place (`LIGHTS` in `src/data/light.js`): garden, home, caverns, island and meetings take it from there. Only sand, snow and clouds, and lava have a night of their own (`NIGHTS`), each the same wherever it lies; the map has the same evening and night, a little lighter (`src/map/three/daylight.js`, a test holds them together); kitchen, library and play meadow have a light that burns on.
   A golden evening; a deep blue-green night like the painted one of the start screen, never violet. Signs and notices on the map dim with it (`--light`).
 
+## Things belong to their scene
+
+Owner, 2026-12-25: "All objects need to integrate into scene..   everywhere", "Objects in cavern disproportionate", "3d scene will help with scales and positions".
+
+- **One measure**: a young dragon is one metre tall. A cooking pot is 0.4 m, a chest 0.34, a lantern 0.34, a ball 0.25, a bowl of fruit 0.22, a book 0.08; all of them in `src/data/sizes.js`.
+- **Places come from the scene's 3D form**, not from the eye: a thing stands on the floor of the relief, its whole foot on it, a hand's breadth from every edge.
+- **What never moves is painted into the painting**: set up roughly in the 3D form, painted over by the image model, cut out as a piece with soft edges that lies
+  on the relief like the rock itself (`scripts/hollow-things.py` for the main cavern). It has ropes round the rock, moss over its edge, its shadow, the painting's own line.
+- **What moves or is taken** has the same line and tones as the ground it stands on, a soft shadow where it touches it, grass or sand over its foot, the light of the place.
+- Letters are the only thing the game writes on top: burnt into the painted wood, in its slant.
+
 ## What is left
 
 `open` until it is on dev and was looked at in 390x780, 246x437 and 568x320.
