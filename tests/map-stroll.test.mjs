@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { comesAt, nearestOf, stepNearer } from '../src/map/curious.js';
-import { strollAt, strollSpots, viewOf } from '../src/map/stroll.js';
+import { setsOff, strollAt, strollSpots, viewOf } from '../src/map/stroll.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 
 const AT = { lat: 48.1517, lon: 11.5923 }, frame = createFrame(AT);
@@ -109,4 +109,12 @@ test('curious: it looks around first, then walks there without a jump and stays'
         last = now;
     }
     assert.deepEqual([last.x, last.y, last.there], [12, -16, true]);
+});
+
+test('a dragon that sets off starts where it stands, never in the middle of a way', () => {
+    for (let seed = 1; seed < 4e9; seed = seed * 3 + 7) {
+        const start = strollAt(seed, setsOff(seed), [[20, 5], [-14, 9]]), soon = strollAt(seed, setsOff(seed) + 0.2, [[20, 5], [-14, 9]]);
+        assert.deepEqual([start.x, start.y, start.goes], [0, 0, null]);
+        assert.ok(Math.hypot(soon.x, soon.y) < 1);
+    }
 });

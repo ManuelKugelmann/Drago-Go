@@ -28,7 +28,7 @@ export function phoneLook({ alpha, beta, gamma }, turned = 0) {
 export function createLook(flattest) {
     let from = null, course = null, phone = null, touched = -Infinity;
     return {
-        /** The child is here now (metres). jump: it did not walk there. */
+        /** The child is here now (metres). jump: it did not walk there, or it stands and only its fix moved. */
         at(x, y, jump = false) {
             if (jump || !from) { from = [x, y]; return; }
             const dx = x - from[0], dy = y - from[1];

@@ -70,6 +70,9 @@ export function onTheWay(seconds, [x, y], speed = SPEED) {
     return { x: x * soft(share), y: y * soft(share), goes: [x / long, y / long], gone: soft(share) * long, there: false };
 }
 
+/** The seconds at which its first round begins: it stands at its place then. */
+export const setsOff = (seed) => -(seed % ROUND_S);
+
 /**
  * Where it is after so many seconds: { x, y in metres from its place, goes: the direction it walks in or null, gone: metres
  * since it set off }. seed: every dragon has its own times and its own order.

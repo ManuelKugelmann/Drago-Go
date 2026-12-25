@@ -8,7 +8,7 @@
 //   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), remove() }, and for a dragon
 //                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), settled(), come(spot, seed, nth, then) (curious.js), drop(kind): this strip is not needed any more, hush(): only the still picture is left, place(): where it is now
 //                          look: { kind: 'dragon', dragon, canvas } or { kind: 'bush' | 'lure' }; element: the button that follows it
-//   center(place)          the child is here now; the view travels along
+//   center(place, walks)   the child is here now; the view travels along, and turns to its way if it walks
 //   reach(metres)          the circle around the child
 //   turn(dx, dy)           a finger went this far: the view turns around the child and tilts
 //   ease(step)             show as much as this step of detail says (map/quality.js)
@@ -21,6 +21,7 @@ import { FAIR, turning } from '../weather.js';
 import { distanceMeters } from '../geo.js';
 import { between, createLook, ease } from '../look.js';
 import { ORBIT_START_PX, orbit } from '../orbit.js';
+import { createRest, follow } from '../steady.js';
 import { WALKABLE_WAYS } from '../publicLand.js';
 import { createFrame } from '../tiles/frame.js';
 import { createKnown } from '../tiles/known.js';
@@ -66,8 +67,12 @@ const AWAKE_MS = 200;
 const TURN_MS = 600;
 /** The dragons do not come all at once: so long after the first one the view looks for the nearest. */
 const GREET_MS = 1500;
-/** The child walks to its new place on the map: from one fix of the location to the next, or faster when it is far. */
-const walkMs = (metres) => Math.min(2600, 1000 + metres * 12);
+/** The child glides after its place so many seconds behind it: from one fix of the location to the next that is one even walk. So near and so slow it is there. */
+const LAG_S = 0.9, THERE_M = 0.03;
+/** So far the phone, or the way, turns away from where the view looks before the view goes along, degrees. */
+const HOLDS = { bearing: 5, pitch: 4 };
+/** So near the pin a finger holds it, px. */
+const PIN_PX = 26;
 /** Farther than this at once nobody walked. */
 const JUMP_M = 400;
 
@@ -79,7 +84,7 @@ const ratioUpTo = (most) => Math.min(window.devicePixelRatio || 1, most);
 /**
  * container: the element the map fills. at: { lat, lon } where the child is. metres: the reach at the start.
  * on: { ready() – the game may ask; renewed() – the strips of the dragons are gone and may be made anew; settled() – new parts are known; shown() – the land can be seen, once; above() – from now on dragons are seen from the top; missing(is) – it does not load, or does again; moved(ms) – so long after the one before came another picture because something moves;
- *       tap(place, event) – a tap on the ground }
+ *       tap(place, event) – a tap on the ground; pull(place) – the pin is pulled there -> where it can be, or null; pulled(place) – and let go }
  */
 export function createView(container, { at, metres, on }) {
     const canvas = document.createElement('canvas');
@@ -136,7 +141,8 @@ export function createView(container, { at, metres, on }) {
     const view = { x: 0, y: 0, distance: VIEW.distance, pitch: VIEW.pitch, bearing: 0 };
     let camp = null;
     let above = false;
-    let glide = null, turn = null, before = 0;
+    let glide = null, turn = null, before = 0; // glide: { to, vx, vy }
+    const turns = createRest(ease, HOLDS.bearing), tilts = createRest(ease, HOLDS.pitch);
     /** When the first dragons were there; Infinity: nobody has to be shown to the child any more. */
     let greeting = null;
     const look = createLook(VIEW.flattest), byFinger = () => { greeting = Infinity; held = performance.now(); look.finger(performance.now() / 1000); };
@@ -216,6 +222,43 @@ export function createView(container, { at, metres, on }) {
         event.preventDefault();
         zoomTo(view.distance * 1.0015 ** event.deltaY);
     }, { passive: false });
+    /** The pin is pulled to where the child really is: { finger, from: the foot of the pin seen from the finger, at: where it is now }. pinned: it was let go there, and the view comes after it. */
+    let pull = null, pinned = null;
+    const landUnder = (x, y) => {
+        const box = canvas.getBoundingClientRect(), to = new Vector3(((x - box.left) / box.width) * 2 - 1, 1 - ((y - box.top) / box.height) * 2, 0.5).unproject(camera).sub(camera.position);
+        return hitLand(landAt, camera.position.toArray(), to.toArray(), BUILT.to + view.distance);
+    };
+    /** Where the foot of the pin is on the page, and how high the pin is, px. */
+    function pinOnPage() {
+        const box = canvas.getBoundingClientRect(), foot = new Vector3(view.x, view.y, landAt(view.x, view.y) + world.deck(view.x, view.y)), away = camera.position.distanceTo(foot);
+        foot.project(camera);
+        return { x: box.left + ((foot.x + 1) / 2) * box.width, y: box.top + ((1 - foot.y) / 2) * box.height, high: marker.height * lessNear(view.distance, sizesOn(width, height).less) * pixelsPerMetre(away, VIEW.angle, height) };
+    }
+    container.addEventListener('pointerdown', (event) => {
+        if (pull || event.target !== canvas || !event.isPrimary || !gotTile) return;
+        const pin = pinOnPage(), wide = Math.max(PIN_PX, pin.high * 0.4);
+        if (Math.abs(event.clientX - pin.x) > wide || event.clientY > pin.y + PIN_PX / 2 || event.clientY < pin.y - pin.high - PIN_PX / 3) return;
+        pull = { finger: event.pointerId, from: [pin.x - event.clientX, pin.y - event.clientY], start: [event.clientX, event.clientY], at: null };
+    });
+    container.addEventListener('pointermove', (event) => {
+        if (pull?.finger !== event.pointerId) return;
+        event.stopImmediatePropagation(); // the view does not turn meanwhile
+        if (!pull.at && Math.hypot(event.clientX - pull.start[0], event.clientY - pull.start[1]) < ORBIT_START_PX) return;
+        if (!pull.at) container.setPointerCapture(event.pointerId);
+        const spot = landUnder(event.clientX + pull.from[0], event.clientY + pull.from[1]), place = spot && on.pull(frame.toPlace(...spot));
+        if (place) pull.at = frame.toXY(place.lat, place.lon);
+        moved = true;
+        byFinger();
+        touch();
+    });
+    for (const type of ['pointerup', 'pointercancel']) container.addEventListener(type, (event) => {
+        if (pull?.finger !== event.pointerId) return;
+        const { at } = pull;
+        pull = null;
+        if (!at || type === 'pointercancel') return touch();
+        pinned = at;
+        on.pulled(frame.toPlace(...at));
+    });
     const fingers = new Map();
     let pinch = 0, downAt = null, moved = false;
     const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -236,9 +279,7 @@ export function createView(container, { at, metres, on }) {
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) container.addEventListener(type, (event) => fingers.delete(event.pointerId));
     canvas.addEventListener('click', (event) => {
         if (moved) return;
-        const box = canvas.getBoundingClientRect();
-        const to = new Vector3(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2, 0.5).unproject(camera).sub(camera.position);
-        const spot = hitLand(landAt, camera.position.toArray(), to.toArray(), BUILT.to + view.distance);
+        const spot = landUnder(event.clientX, event.clientY);
         if (spot) on.tap(frame.toPlace(...spot), event);
     });
 
@@ -284,10 +325,9 @@ export function createView(container, { at, metres, on }) {
         }
         if (!anew && gap < least) return 0; // no rest: a sleeper wakes now sooner, now later, and one sees that in a view that moves
         if (glide) {
-            const done = Math.min(1, (now - glide.start) / glide.takes), soft = done * (1 + done * (1 - done));
-            view.x = glide.from[0] + (glide.to[0] - glide.from[0]) * soft;
-            view.y = glide.from[1] + (glide.to[1] - glide.from[1]) * soft;
-            if (done === 1) glide = null;
+            const next = follow({ x: view.x, y: view.y, vx: glide.vx, vy: glide.vy }, glide.to, LAG_S, Math.min(0.2, gap / 1000)), left = Math.hypot(glide.to[0] - next.x, glide.to[1] - next.y), there = left < THERE_M && Math.hypot(next.vx, next.vy) < THERE_M;
+            [view.x, view.y] = there ? glide.to : [next.x, next.y];
+            glide = there ? null : { ...glide, vx: next.vx, vy: next.vy };
             dirty = true;
         }
         if (turn) {
@@ -297,7 +337,7 @@ export function createView(container, { at, metres, on }) {
             dirty = true;
         } else {
             const { bearing, pitch } = look.wants(now / 1000), seconds = Math.min(0.2, (now - before) / 1000);
-            const round = bearing === null ? 0 : ease(between(view.bearing, bearing), seconds), tilt = pitch === null ? 0 : ease(pitch - view.pitch, seconds);
+            const round = bearing === null ? 0 : turns(between(view.bearing, bearing), seconds), tilt = pitch === null ? 0 : tilts(pitch - view.pitch, seconds);
             view.bearing += round;
             view.pitch += tilt;
             if (round || tilt) dirty = true;
@@ -338,7 +378,9 @@ export function createView(container, { at, metres, on }) {
             if (above) on.above();
         }
         const share = lessNear(view.distance, sizesOn(width, height).less);
-        marker.update(view.x, view.y, floor, deck, camera.position.distanceTo({ x: view.x, y: view.y, z: floor }), share, still ? null : seconds, Boolean(glide));
+        if (!glide) pinned = null;
+        const [px, py] = pull?.at ?? pinned ?? [view.x, view.y], under = world.deck(px, py), foot = relief.at(px, py) + under;
+        marker.update(px, py, foot, under, camera.position.distanceTo({ x: px, y: py, z: foot }), share, still ? null : seconds, Boolean(glide || pull?.at));
         figures.update(seconds, camera, above, { width, height, ratio: renderer.getPixelRatio() }, (away) => pixelsPerMetre(away, VIEW.angle, height), share);
         fliers?.update({ seconds, x: view.x, y: view.y, floor, daytime, weather, high: canvas.height });
         greet(now);
@@ -387,25 +429,26 @@ export function createView(container, { at, metres, on }) {
         stand(element, place, look) {
             const one = { place, figure: figures.add(element, ...frame.toXY(place.lat, place.lon), look) };
             standing.add(one);
+            // when it stops or sets off where it is now, that is its place from then on
+            const settles = () => { one.place = frame.toPlace(...one.figure.place()); };
             return {
                 set: one.figure.set,
                 animate: one.figure.animate,
                 embody: one.figure.embody,
-                roam: one.figure.roam,
+                roam(spots, seed) { settles(); one.figure.roam(spots, seed); },
                 settled: one.figure.settled,
                 come(spot, seed, nth, then) {
-                    const settles = () => { one.place = frame.toPlace(...one.figure.place()); };
                     settles();
                     one.figure.come(spot, seed, nth, () => { settles(); then(); });
                 },
                 drop: one.figure.drop,
-                hush: one.figure.hush,
+                hush() { settles(); one.figure.hush(); },
                 /** Where it is now: a dragon strolls about. */
                 place: () => frame.toPlace(...one.figure.place()),
                 remove() { standing.delete(one); one.figure.remove(); }
             };
         },
-        center(place) {
+        center(place, walks = true) {
             const jump = distanceMeters(me, place);
             me = place;
             credit.at(me);
@@ -417,8 +460,8 @@ export function createView(container, { at, metres, on }) {
                 return;
             }
             const to = frame.toXY(me.lat, me.lon);
-            look.at(...to, jump > JUMP_M);
-            if (jump > 0) glide = { from: [view.x, view.y], to, start: performance.now(), takes: walkMs(jump) };
+            look.at(...to, !walks || jump > JUMP_M);
+            if (jump > 0) glide = { vx: 0, vy: 0, ...glide, to };
             lookAround();
         },
         /** The things of the page stand on the ground right before the child. bar: the row of their buttons. */

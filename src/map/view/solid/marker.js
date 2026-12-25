@@ -13,7 +13,7 @@ const WIDE = 256, HIGH = 320, TIP = 4 / 160;
 const THROUGH = 0.8;
 const BLUE = [0.18, 0.49, 0.96], WHITE = [1, 1, 1], SHADE = [0.10, 0.14, 0.12];
 
-/** onChange(): the picture is there. -> { materials, update(x, y, z, deck: how much of z is a bridge, away, share: of its size, seconds, walks) } */
+/** onChange(): the picture is there. -> { materials, height, update(x, y, z, deck: how much of z is a bridge, away, share: of its size, seconds, walks) } */
 export function createMarker(scene, onChange) {
     const flat = (radius, color, order, alpha = 1) => {
         const mesh = new Mesh(new CircleGeometry(radius, 40), flatMaterial(color, alpha));
@@ -50,6 +50,8 @@ export function createMarker(scene, onChange) {
 
     return {
         materials: [shade.material],
+        /** Metres, before it is made smaller near by. */
+        height,
         /** away: metres from the eye. walks: the child is on its way. seconds: null where nothing may move. */
         update(x, y, z, deck, away, share, seconds, walks) {
             pulse.position.set(x, y, 0);

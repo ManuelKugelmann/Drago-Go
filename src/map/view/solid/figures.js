@@ -6,7 +6,7 @@ import { createBlobs } from './blobs.js';
 import { createBodies } from './bodies.js';
 import { figureMaterial, shared } from './materials.js';
 import { comesAt } from '../../curious.js';
-import { TURNED, strollAt, viewOf } from '../../stroll.js';
+import { TURNED, setsOff, strollAt, viewOf } from '../../stroll.js';
 import { CELLS } from '../../three/sheet-cells.js';
 import { sizesOn } from '../../three/scale.js';
 import { LAYER } from './world.js';
@@ -108,6 +108,14 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
         film.value.x = Math.floor((round % 1) * strip.frames);
     }
 
+    function forget(one) {
+        all.delete(one);
+        scene.remove(one.mesh);
+        one.body?.drop();
+        for (const texture of [one.still, ...STRIPS.map((kind) => one[kind]?.texture)]) texture?.dispose();
+        one.mesh.material.dispose();
+    }
+
     /** Back to the still picture: what moves is made anew when it is wanted. */
     function hush(one) {
         for (const kind of STRIPS) { one[kind]?.texture.dispose(); one[kind] = null; }
@@ -118,7 +126,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
         picture.value = one.still;
         film.value.set(0, 1);
         one.spots = one.stroll = one.comes = null;
-        [one.x, one.y] = one.home;
+        one.home = [one.x, one.y]; // it stays where it is
         onChange();
     }
 
@@ -142,6 +150,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                 one.mesh.renderOrder = LAYER.figure;
                 one.mesh.frustumCulled = false;
                 one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
+                one.mesh.material.uniforms.seen.value = still ? 1 : 0; // it comes softly
                 one.tall = size.dragon * (YOUNG + (1 - YOUNG) * 2 * (look.dragon.growth ?? 0));
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
@@ -183,9 +192,10 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                 hush: () => hush(one),
                 /** From now on it strolls between its place and these spots (stroll.js). */
                 roam(spots, seed) {
+                    one.home = [one.x, one.y];
                     one.spots = spots;
                     one.seed = seed;
-                    one.clock = 0;
+                    one.clock = setsOff(seed);
                 },
                 /** Whether it stands somewhere and is not on its way. */
                 settled: () => !one.comes && !one.stroll?.goes,
@@ -202,20 +212,17 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                     one.home = [nx, ny];
                 },
                 place: () => [one.x, one.y],
+                /** A dragon fades away, a bush is gone at once. */
                 remove() {
-                    all.delete(one);
                     element.remove();
-                    if (!one.mesh) return replant();
-                    scene.remove(one.mesh);
-                    one.body?.drop();
-                    for (const texture of [one.still, ...STRIPS.map((kind) => one[kind]?.texture)]) texture?.dispose();
-                    one.mesh.material.dispose();
-                    onChange();
+                    if (one.mesh) { one.leaves = true; return onChange(); }
+                    all.delete(one);
+                    replant();
                 }
             };
         },
         /** The dragons in the scene: [{ x, y, seen: it is on the screen }]. Trees and houses may cover them: they hide there. */
-        dragons: () => [...all].filter((one) => one.mesh),
+        dragons: () => [...all].filter((one) => one.mesh && !one.leaves),
         /** Before each picture: the dragons breathe, walk and hop, and the buttons follow. pixels(distance) -> CSS px per metre. share: how much of their size they have now (lessNear in scale.js). */
         update(seconds, camera, above, screen, pixels, share) {
             const dt = Math.min(0.2, Math.max(0, seconds - last));
@@ -238,12 +245,13 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                     if (away < GONE_M || away > BACK_M) one.gone = away < GONE_M;
                     if (one.body) {
                         const toChild = [child.x - one.x, child.y - one.y], goes = one.stroll?.goes ?? null;
-                        one.body.update({ spot, deck, camera, size: one.tall * share, seconds: t, dt: still ? 1 : dt, goes, gone: one.stroll?.gone ?? 0, faces: one.near ? toChild : null, watches: Math.hypot(...toChild) < WATCHES_M ? toChild : null, hop: one.hop, hidden: one.gone, screen });
+                        one.body.update({ spot, deck, camera, size: one.tall * share, seconds: t, dt: still ? 1 : dt, goes, gone: one.stroll?.gone ?? 0, faces: one.near ? toChild : null, watches: Math.hypot(...toChild) < WATCHES_M ? toChild : null, hop: one.hop, hidden: one.gone || one.leaves, screen });
                         one.heads = one.body.heading;
                     }
-                    const flat = !one.gone && !(one.body?.shown === 1); // its picture stays until its body is all there
+                    const flat = !one.gone && !one.leaves && !(one.body?.shown === 1); // its picture stays until its body is all there
                     there.value = still ? Number(flat) : Math.min(1, Math.max(0, there.value + (flat ? dt : -dt) / FADE_SECONDS));
                     one.mesh.visible = there.value > 0;
+                    if (one.leaves && !(there.value > 0 || one.body?.shown > 0)) { forget(one); continue; }
                     // farther dragons first, so that nearer ones cover them softly
                     one.mesh.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
                 }

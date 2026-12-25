@@ -48,6 +48,8 @@ import { FAIR, WEATHERS } from './weather.js';
 import { watchWeather } from './watch-weather.js';
 import { reachFor, nextSpeed, REACH_WALK_M } from './reach.js';
 import { ORBIT_START_PX } from './orbit.js';
+import { createNudge, within } from './nudge.js';
+import { createSteadyPlace } from './steady.js';
 import { STRETCH_M, addStep, movesOn } from './walk.js';
 import { START_FOOD, addFood } from '../care/food.js';
 import { createView as createBlank } from './view/blank.js';
@@ -57,6 +59,8 @@ import { isPhone } from './three/scale.js';
 
 /** Dragons are shown up to this distance. */
 const VIEW_RADIUS_M = 350;
+/** So many near the child are many. */
+const CROWD = 7;
 /** Up to this distance they breathe and stroll; farther away they stand still. */
 const LIVELY_M = 230;
 /** After a piece of the map has come, dragons and places wait this long for the next one. */
@@ -95,6 +99,8 @@ const NO_LOCATION_TEXT = {
     unavailable: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten. Bis dahin: Tippe auf die Karte!',
     timeout: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten. Bis dahin: Tippe auf die Karte!'
 };
+/** A fix so vague, metres, is worth a word. */
+const VAGUE_M = 30, VAGUE_TEXT = 'Stehst du woanders? Dann zieh deine Nadel dorthin!';
 /** A click on the map where the device knows its place. */
 const LOCATED_TEXT = 'Ich sehe, wo du bist. Geh los, dann läufst du auch auf der Karte!';
 /** The child asked for the location, but the browser still holds a no from before and does not ask again. */
@@ -566,8 +572,9 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
                 if (distance <= VIEW_RADIUS_M) spawns.push({ ...spawn, distance });
             }
         }
-        // who has come after the child is still there, wherever it was at first
-        for (const { dragon, stood } of shown.values()) if (dragon.until > now && !spawns.some(({ id }) => id === dragon.id) && distanceMeters(me, stood.place()) <= VIEW_RADIUS_M) spawns.push(dragon);
+        // who has come after the child is still there, wherever it was at first; and nobody who is near leaves only because its time is over, unless there are many
+        const there = [...shown.values()].map(({ dragon, stood }) => ({ dragon, away: distanceMeters(me, stood.place()) })), crowd = there.filter(({ away }) => away <= NOTICES_M).length;
+        for (const { dragon, away } of there) if ((dragon.until > now ? away <= VIEW_RADIUS_M : away <= NOTICES_M && crowd <= CROWD) && !spawns.some(({ id }) => id === dragon.id)) spawns.push(dragon);
         const arrival = nextArrival(now);
         if (arrival) spawns.push(arrival);
         for (const spawn of spawns) {
@@ -644,6 +651,16 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         else toast(`${dragon.name} kommt mit dir mit!`);
     }
 
+    /** Where the device sees the child; how far off it is, as the child says that pulled its pin (nudge.js). Only live in memory. */
+    let seenAt = null, toldVague = false;
+    const nudge = createNudge();
+    function pulled(place) {
+        if (test || !seenAt) return setPlace(place);
+        nudge.pull(seenAt, place);
+        lastFix = null; // that way was not walked
+        setPlace({ ...nudge.at(seenAt), walks: false });
+    }
+
     /** The fix before this one and when it came; only lives in memory. */
     let lastFix = null;
     /** When the speed was last worked out. Standing still brings no counted step, so the speed is let down by time. */
@@ -697,7 +714,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         me = { lat: place.lat, lon: place.lon };
         if (!view) createMap();
         view.reach(reach);
-        view.center(me);
+        view.center(me, place.walks);
         tellWeather();
         if (placeMarkers) lures = placeMarkers.refresh(me);
         refresh();
@@ -733,7 +750,9 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
                     refresh();
                 },
                 moved: (ms) => { judge?.(ms); noteGap(ms); },
-                tap: walkTo
+                tap: walkTo,
+                pull: (place) => (test || !seenAt ? place : within(seenAt, place)),
+                pulled
             }
         };
         try {
@@ -846,7 +865,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         let found = false, told = false;
         stopWatching();
         const patience = setTimeout(() => { if (!view) startTest(); }, LOCATION_PATIENCE_MS);
-        const stop = watchLocation((place) => {
+        const steady = createSteadyPlace();
+        const stop = watchLocation((fix) => {
             clearTimeout(patience);
             if (!found && test) {
                 test = false;
@@ -858,7 +878,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
                 toast('Jetzt sehe ich, wo du bist. Los geht’s!');
             }
             found = true;
-            setPlace(place);
+            const place = steady(fix, Date.now());
+            if (!place) return slowDown();
+            if (place.walks && seenAt) nudge.walked(distanceMeters(seenAt, place));
+            seenAt = place;
+            setPlace(nudge.at(place));
+            if (place.accuracy > VAGUE_M && !toldVague) { toldVague = true; cover.gone.then(() => toast(VAGUE_TEXT, 7000)); }
         }, (reason) => {
             if (found) return; // a lost signal later: the last place stays
             clearTimeout(patience);
