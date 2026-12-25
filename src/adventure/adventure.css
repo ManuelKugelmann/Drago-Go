@@ -19,22 +19,19 @@
 }
 .adventure-map:focus-visible { outline: 4px solid var(--ring); outline-offset: -4px; } /* only for who plays by keys */
 .adventure-header {
-    --edge: max(10px, env(safe-area-inset-top));
     position: relative;
     z-index: 1; /* over the level */
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: var(--edge) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+    padding: var(--at-top) var(--at-right) 0 var(--at-left);
     pointer-events: none;
 }
 .adventure-header h2 {
-    --nails: clamp(12px, 5vw, 26px);
     align-self: flex-start;
     min-width: 0;
-    margin-top: calc(-1 * var(--edge)); /* up to the edge */
-    font-size: clamp(14px, 4.6vw, 20px);
+    margin-top: calc(-1 * var(--at-top)); /* up to the edge */
 }
 .adventure-close {
     min-height: 48px;
@@ -134,7 +131,7 @@
 
 /* narrower than any phone: a phone whose writing is set large */
 @media (max-width: 300px) {
-    .adventure-header { --edge: max(6px, env(safe-area-inset-top)); gap: 8px; }
+    .adventure-header { gap: 8px; }
     .adventure-close { padding: 0 12px; font-size: 15px; }
     .adventure-talk { gap: 6px; bottom: max(8px, env(safe-area-inset-bottom)); width: calc(100% - 16px); }
     .adventure-talk p { padding: 6px 10px; font-size: 15px; line-height: 1.25; }

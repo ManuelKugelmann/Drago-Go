@@ -6,13 +6,13 @@
 .book > .book-close {
     position: absolute;
     z-index: 3;
-    top: max(8px, env(safe-area-inset-top));
-    right: 10px;
+    top: var(--at-top);
+    right: var(--at-right);
     margin: 0;
 }
 
 /* the name of the land, on the sign that hangs in every place (.hanging-sign in style.css); tapped, it tells about the dragons here */
-.book-land > .book-sign { --nails: clamp(12px, 5vw, 24px); position: absolute; z-index: 1; font-size: clamp(14px, 4.6vw, 19px); }
+.book-land > .book-sign { position: absolute; z-index: 1; }
 
 .book-land > .book-spot { position: absolute; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); }
 .book-stand { position: absolute; left: 50%; bottom: -10.6%; display: block; transform: translateX(-50%); pointer-events: none; }

@@ -14,11 +14,10 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    padding: 0 max(10px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+    padding: 0 var(--at-right) 0 var(--at-left);
     pointer-events: none;
 }
-.photo-header h2 { font-size: 19px; line-height: 1.2; }
-.photo-header button { pointer-events: auto; margin-top: max(10px, env(safe-area-inset-top)); }
+.photo-header button { pointer-events: auto; margin-top: var(--at-top); }
 
 .photo button:not(.way-sign), .photo .button {
     min-height: 48px;
@@ -173,8 +172,7 @@
 
 /* a small phone with large writing */
 @media (max-width: 300px) {
-    .photo-header { gap: 6px; padding: 0 6px; }
-    .photo-header h2 { --nails: 17px; font-size: 15px; }
+    .photo-header { gap: 6px; }
     .photo-say { left: 8px; right: 8px; top: 50px; padding: 6px 10px 7px; font-size: 13px; }
     .photo-tools { gap: 7px; bottom: 7px; }
     .photo-controls { gap: 6px; padding: 0 6px; }

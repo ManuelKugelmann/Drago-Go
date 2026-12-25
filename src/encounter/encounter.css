@@ -52,12 +52,12 @@
     display: flex;
     align-items: flex-start;
     gap: 8px;
-    padding: 0 10px 16px 14px; /* below: VEIL in encounter.js, a bubble may lie on that much */
+    padding: 0 var(--at-right) 16px var(--at-left); /* below: VEIL in encounter.js, a bubble may lie on that much */
     pointer-events: none;
 }
-.encounter-top button { pointer-events: auto; flex: none; min-height: 48px; margin-top: max(8px, env(safe-area-inset-top)); }
+.encounter-top button { pointer-events: auto; flex: none; min-height: 48px; margin-top: var(--at-top); }
 .encounter-who { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; margin-right: auto; }
-.encounter h2 { --nails: clamp(14px, 6.4vw, 28px); max-width: 100%; font-size: clamp(16px, 5vw, 20px); }
+.encounter h2 { max-width: 100%; }
 .encounter-category { /* the board of the signs at home and on the island; it may reach under the buttons beside the sign */
     width: max-content;
     margin: -3px 0 0 8px;
@@ -107,7 +107,6 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
     .encounter-stars { height: 34px; }
     .encounter-stars .lights { --lamp: 25px; }
     .encounter-asking .encounter-stars .lights { --lamp: 18px; }
-    .encounter h2 { font-size: 24px; }
     .encounter-category { font-size: 16px; line-height: 18px; }
 }
 

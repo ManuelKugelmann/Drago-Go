@@ -9,7 +9,7 @@ const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems
 const FILES = {
     ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'starlamp', 'slate', 'book-red', 'book-blue', 'book-yellow', 'bowl', 'berry', 'map',
         'gate', 'plank', 'nest', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`)].map((id) => [id, `things/${id}`])),
-    signpost: 'sprites/signpost', chest: 'adventure/chest-open',
+    chest: 'adventure/chest-open',
 };
 const addresses = new Map(); // name -> address of a picture that has arrived
 let asked = null;
@@ -36,7 +36,6 @@ const STAR_LIGHT = `<path d="M0 -46V-83" fill="none" stroke="#3a2418" stroke-wid
 
 // needs: the pictures without which the thing stays drawn; svg(state): as in things.js
 const PAINTED = {
-    exit: { needs: ['signpost'], svg: () => `<g transform="scale(-1 1)">${put('signpost', 116)}</g>` },
     basket: {
         needs: ['basket', 'basket-front', 'berry'],
         svg: ({ food = 0 } = {}) => put('basket', 78) + IN_BASKET.slice(0, food).map(([x, y]) => put('berry', 16, x, y - 12)).join('') + put('basket-front', 78),

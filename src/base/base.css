@@ -28,6 +28,7 @@
 .base-door .base-need { bottom: auto; z-index: 4; }
 .base-new { animation: base-hop 0.6s ease-in-out 4; }
 .base-ready .base-sign { animation: base-swing 1.8s ease-in-out infinite; transform-origin: 50% 0; }
+.base-way.base-ready > img { animation: base-swing 1.8s ease-in-out infinite; transform-origin: 50% 100%; }
 
 .base-small { position: absolute; translate: -50% 0; pointer-events: none; }
 .base-front, .base-way, .base-name { transition: opacity 0.25s; }
@@ -44,6 +45,7 @@
     color: inherit;
     font-size: 15px;
 }
+.base .way-sign:not(.painted) { background: #c79f69; font-size: 13px; }
 .base:focus { outline: none; }
 .base button:focus-visible { outline: 3px solid #fff3b0; outline-offset: 2px; }
 .base-thing svg { display: block; width: 100%; height: auto; overflow: visible; pointer-events: none; } /* its painted pieces have boxes far higher than what is seen */
@@ -62,19 +64,17 @@
 .base-basket { touch-action: none; }
 /* at the upper edge as in the garden: the name, the stars, the way out. In a cavern its own name hangs there. */
 .base-name {
-    --nails: clamp(11px, 6.4vw, 26px);
     position: absolute;
-    left: max(8px, env(safe-area-inset-left));
+    left: var(--at-left);
     top: 0;
     z-index: 4;
-    font-size: clamp(12.5px, 4.6vw, 19px);
     pointer-events: none;
 }
-.base-way { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 52px; min-height: 52px; z-index: 1; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35)); }
+.base > .base-way { position: absolute; right: var(--at-right); top: var(--at-top); z-index: 1; }
 .base-stars {
     position: absolute;
-    right: calc(max(10px, env(safe-area-inset-right)) + 58px);
-    top: max(8px, env(safe-area-inset-top));
+    right: calc(var(--at-right) + var(--way) + 8px);
+    top: calc(var(--at-top) + var(--way) / 2 - 19.5px); /* its middle beside the middle of the way out */
     z-index: 4; /* seen beside the dragon at the front, too: a star it has earned flies there */
     margin: 0;
     padding: 4px 12px;
@@ -83,6 +83,7 @@
     border-radius: 12px;
     background: #d7a468 padding-box;
     font: 700 18px/1.4 var(--lettering);
+    font-variant-numeric: lining-nums;
 }
 .base-looks { justify-content: center; gap: 18px; }
 .base-looks .base-thing { height: 84px; }
@@ -158,9 +159,8 @@
 }
 /* a phone whose writing is set large: the page has few points then, and every letter is seen larger */
 @media (max-width: 300px) {
-    .base-name { --nails: 10px; left: 5px; font-size: 11.5px; }
-    .base-way { right: 6px; width: 40px; }
-    .base-stars { right: 50px; padding: 5px 7px; font-size: 14px; }
+    .base-name { --nails: 10px; font-size: 11.5px; }
+    .base-stars { right: calc(var(--at-right) + var(--way) + 3px); padding: 5px 7px; font-size: 14px; }
     .base-front { padding-inline: 6px; gap: 3px; }
     .base-hint { padding: 3px 5px; border-width: 2px; font-size: 12px; line-height: 1.25; }
     .base-door .base-sign { font-size: 11px; }

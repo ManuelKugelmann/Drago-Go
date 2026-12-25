@@ -17,6 +17,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | somebody speaks | cream bubble `#fffaf0`, line `--line` / `--edge` | nowhere else |
 
 - Words never lie loose on a picture: they stand on one of these.
+- On every screen the name hangs at the upper left and the way out (`asSignpost()`) stands in the upper right corner, at the same place and of the same size: `--at-left`, `--at-right`, `--at-top`, `--way` in `src/style.css`; size of the writing in `.hanging-sign`. No screen sets its own.
 - One kind of bubble: a tip is said in the same bubble as everything else.
 - A thing that belongs to the place may carry words instead (the slate in the kitchen, the heart in "Verliebte Zahlen").
 - Game backdrops are by day. Only "Funkenfluss" keeps its dusk, there it belongs to the game.
@@ -39,8 +40,8 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | notices, new version, a dragon near by in the book | one board for every notice; the button for a new version under the hint instead of over the camp; the camera was hidden behind its plank | map session | done |
 | meeting a dragon | stars in the bubble become lamps; "Juhu!" beside the dragon in a low window; the whole name in a narrow one | coder | done |
 | adventure: chooser | looked through with none, three and eight places solved; its name on the hanging sign | map session | done |
-| adventure: levels, ending | words and buttons on the pieces above, the star lantern free of the bubble: done. The distance runs out into pale air, the sky at the end is as calm as our nights: done. Open: the oasis is olive by night instead of blue like the other sandy places | coder | open |
-| all games: frame | the yellow bubble of the first tip becomes the usual one; `.game-point` takes `var(--ring)` | coder | done |
+| adventure: levels, ending | words and buttons on the pieces above, the star lantern free of the bubble: done. The distance runs out into pale air, the sky at the end is as calm as our nights: done. The oasis by night is blue like the other sandy places | coder | done |
+| all games: frame | the yellow bubble of the first tip becomes the usual one; `.game-point` takes `var(--ring)`; the question about leaving looks like the end of a round: done. Open: held sideways the way out belongs into the upper right corner, too | coder | open |
 | Zahlenmauer (pyramid) | rule on a sheet | coder | done |
 | Was ist mehr? (compare) | iron dots become lamps | map session | done |
 | Verliebte Zahlen (lovers) | "Nicht gepasst" on a sheet | coder | done |
@@ -53,7 +54,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | Rechenhöhle (maze) | the crystals that counted are lamps; stone floor without violet; the numbers over the gates stay light tiles, because they are the answers | map session | done |
 | Drachenküche (kitchen) | ticks on the slate become lamps | map session | done |
 | Zahlennester (nests) | rule and reason on a sheet; both buttons with `act` | map session | done |
-| Buchstaben-Brücke (bridge) | the word being built on a sheet instead of loose letters | coder | done |
+| Buchstaben-Brücke (bridge) | the word being built on a sheet instead of loose letters; a rope bridge that gets its planks | coder | done |
 | Satz-Baumeister (sentence) | dots become lamps | coder | done |
 | Brückenbauer (builder) | rings become lamps; "200" and "?" on small planks | coder | done |
 | Reihen-Rutsch (ride) | row on a sheet; count and way become lamps; "Los!" with `act` | coder | done |

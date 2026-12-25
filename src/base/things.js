@@ -11,12 +11,6 @@ const berry = (x, y, r = 7) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${BER
 const BERRY_SPOTS = [[-14, -46], [2, -50], [16, -45], [-6, -58], [10, -60], [-20, -56], [22, -56], [0, -68]];
 
 export const THINGS = {
-    exit: {
-        width: 96, height: 130,
-        svg: () => `<rect x="-5" y="-118" width="10" height="118" rx="4" fill="${WOOD_DARK}" ${INK}/>
-            <path d="M-44 -92 L-22 -114 H40 V-70 H-22 Z" fill="${WOOD_LIGHT}" ${INK}/>
-            <path d="M-26 -92 H24 M-26 -92 l12 -10 M-26 -92 l12 10" fill="none" stroke="#3a2418" stroke-width="4" stroke-linecap="round"/>`,
-    },
     basket: {
         width: 92, height: 84,
         // food: how many berries are in the basket

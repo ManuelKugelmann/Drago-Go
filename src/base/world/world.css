@@ -32,9 +32,8 @@
 
 .world .world-out {
     position: absolute;
-    right: max(10px, env(safe-area-inset-right));
-    top: max(8px, env(safe-area-inset-top));
+    right: var(--at-right);
+    top: var(--at-top);
 }
-@media (max-width: 300px) { .world .world-out { right: 6px; } }
 /* a phone on its side: the bubble stands beside the dragon and points at it */
 .world-low > .world-bubble::after { left: calc(100% - 7px); top: calc(50% - 7px); rotate: -45deg; }
