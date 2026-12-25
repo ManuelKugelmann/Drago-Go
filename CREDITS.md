@@ -63,6 +63,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - bell, book and parcel of the start screen, `public/art/things/bell*.webp`, `tale.webp`, `parcel.webp`: `scripts/draw-start.py`
 - layers of the ground, turf and hill in "Steinschatz", `public/art/dig/`: `scripts/paint-layers.py`; its finds, `find-*.webp`: `scripts/draw-finds.py`
 - things of the garden: `scripts/paint-garden.py`; its plants from the painted ones in `public/art/sprites/`
+- second and third snow fir, second palm and second stalagmites (`public/art/adventure/snow-fir-2.webp`, `snow-fir-3.webp`, `desert-palm-2.webp`, `cave-stalagmite-2.webp`): `scripts/more-of-a-kind.py`, out of the painted trees of the map and the painted things of the levels
 - lily pad and water lily (`public/art/encounter/lily-pad.webp`, `lily-flower.webp`) and the snow drift (`public/art/adventure/snow-drift.webp`): `scripts/cut-lilies.py`, out of the painted water place and the painted sand heap
 - the berry bush in the snow (`public/art/adventure/snow-bush.webp`, `snow-bush-empty.webp`): `scripts/snow-bush.py`, snow laid on the painted bush of the meeting place
 - the berry bush after it has been picked (`public/art/sprites/berry-bush-empty.webp`) and the pair for the levels (`public/art/adventure/berry-bush.webp`, `-empty`): `scripts/pick-berries.py`, out of the painted bushes themselves

@@ -14,7 +14,8 @@ import { SEAT, WAVES, asideAt, dragonAside, gazeAt, guardianAside, treeAside } f
 import { drawLight, lightTowards } from '../light.js';
 import { lookOf, speck, tileFor } from '../look.js';
 import { passable, thingAt } from '../rules.js';
-import { drawStandingTile } from '../standing.js';
+import { drawStandingTile, standingNames } from '../standing.js';
+import { variedStands } from '../stands.js';
 import { drawThing } from '../things.js';
 import { hangDrift } from './drifting.js';
 import { asideFrom, eyeOn, horizonOf, screenOf, slantOf, tileUnder, uprightTall } from './eye.js';
@@ -31,7 +32,7 @@ const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
 const SHARED_PX = 256; // trees and rocks: one picture for all of a kind, with smaller copies for far away
 
 const FUNKEL = { up: 0.72, at: 0.45 }; // so many tiles it flies up in the flat view; here to this share of the way to the horizon
-const CROWNS = { thicket: 0.55, rock: 0.1 }; // share of the wood or rock around a level on which a tree or a stone stands
+const CROWNS = { thicket: 0.36, rock: 0.1 }; // share of the wood or rock around a level on which a tree or a stone stands
 const WALL_SIDE = { tint: [0.72, 0.72, 0.78], rim: [[1.1, 1.1, 1.1], 0.05] }; // its front is the wall's own picture, darker, with a lit edge on top
 const SMALL = { full: 0.16, light: 0.08 }; // small things on the ground: share of the seams between two free tiles that get a group of them
 const PATIENCE = 600; // ms the level waits for its painted pictures, so it is not built twice; then it comes drawn in code
@@ -58,7 +59,10 @@ export function createDeep(scene, { lost, ready }) {
     const dry = (x, y) => lie(x, y) !== 'wet', raised = (x, y) => lie(x, y) === 'high' || lie(x, y) === 'wall', walled = (x, y) => lie(x, y) === 'wall';
     const layers = { low: layerOf(dry, area), high: layerOf(raised, area), wall: look.closed ? layerOf(walled, area) : [] };
     const plain = plainPicture(), shown = new Map(), upright = new Map(), standing = scene.pieces.filter(({ piece }) => piece.standing).map(({ piece }) => piece);
-    if (look.closed) standing.push(...crownsOf(island, lie, (x, y) => speck(x, y, 11), CROWNS[look.closed]).map((tile) => ({ ...tile, kind: island.rocks === 'crystal' ? 'crystal' : 'tree' })));
+    if (look.closed) { // on the wood or rock around the level they have room: fewer and larger
+        const crowns = crownsOf(island, lie, (x, y) => speck(x, y, 11), CROWNS[look.closed]).map((tile) => ({ ...tile, kind: island.rocks === 'crystal' ? 'crystal' : 'tree' }));
+        standing.push(...variedStands(crowns, { names: standingNames(island), roomy: () => true, some: speck }));
+    }
     // small things on the ground: where they stand and which they are never changes
     const smallKinds = ['high', 'low'].flatMap((how) => (SMALL_ART[island.theme]?.[how] ?? []).map((kind) => ({ ...kind, lie: how, ground: how === 'high' ? look.floor : look.low })));
     const small = smallKinds.length ? smallOf(island, ground, standing, speck, SMALL[fidelity()]).map((thing) => ({ ...thing, kind: smallKinds.indexOf(kindFor(smallKinds.filter(({ lie: how }) => how === thing.lie), thing)) })).filter(({ kind }) => kind >= 0) : [];
@@ -118,19 +122,19 @@ export function createDeep(scene, { lost, ready }) {
     const footAt = ({ x, y }) => y + Math.min(...[Math.floor, Math.ceil].map((side) => footOf(side(x), side(y)) - side(y)));
 
     // An upright picture on its tile, as tall as its row needs to keep its shape (uprightTall).
-    function stand(key, { x, y }, picture, shared = false) {
+    function stand(key, { x, y }, picture, shared = false, grown = 1) {
         const at = [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), footAt({ x, y })];
-        upright.set(key, { x, y, picture, shared });
-        stage.sheet(key, { at, width: UPRIGHT.wide, height: uprightTall(view, at, UPRIGHT.tall), picture, shared });
+        upright.set(key, { x, y, picture, shared, grown });
+        stage.sheet(key, { at, width: UPRIGHT.wide * grown, height: uprightTall(view, at, UPRIGHT.tall * grown), picture, shared });
     }
 
-    // Trees and rocks never change; all of a kind share a picture.
+    // Trees and rocks never change; all that look the same share a picture.
     function dressStanding() {
         const kinds = new Map();
-        for (const { x, y, kind } of standing) {
-            const which = `${kind}${speck(x, y, 4) >= 0.5}`;
-            if (!kinds.has(which)) kinds.set(which, uprightPicture(SHARED_PX, (ctx, T) => { ctx.translate(-x * T, -y * T); drawStandingTile(ctx, island, { x, y, kind }, T, scene.art); }));
-            stand(`${x},${y}`, { x, y }, kinds.get(which), true);
+        for (const { x, y, kind, pick, flip, grown } of standing) { // one picture for each look; how large it stands is the sheet's
+            const which = `${kind} ${pick} ${flip}`;
+            if (!kinds.has(which)) kinds.set(which, uprightPicture(SHARED_PX, (ctx, T) => { ctx.translate(-x * T, -y * T); drawStandingTile(ctx, island, { x, y, kind, pick, flip }, T, scene.art); }));
+            stand(`${x},${y}`, { x, y }, kinds.get(which), true, grown);
         }
     }
 
@@ -155,7 +159,7 @@ export function createDeep(scene, { lost, ready }) {
         const moved = (who, { x, y }) => ({ x: who.x + x * way, y: who.y + y * way }), goes = dragonAside(dragon, shrine);
         for (const tree of standing) {
             const key = `${tree.x},${tree.y}`, aside = treeAside(tree, shrine);
-            if (aside.x) stand(key, moved(tree, aside), upright.get(key).picture, true);
+            if (aside.x) stand(key, moved(tree, aside), upright.get(key).picture, true, tree.grown);
         }
         for (const thing of island.things) {
             if (upright.has(thing.id) && thing !== shrine && passable(island, state, thing.x, thing.y)) stand(thing.id, moved(thing, guardianAside(thing, shrine, dragon)), upright.get(thing.id).picture);
@@ -219,7 +223,7 @@ export function createDeep(scene, { lost, ready }) {
             const eye = `${rests.eye[1]} ${rests.eye[2]} ${rests.forward[1]}`; // sideways the eye changes no height, and the tilt too little
             if (stoodFor !== eye) {
                 stoodFor = eye;
-                for (const [key, { x, y, picture, shared }] of upright) stand(key, { x, y }, picture, shared);
+                for (const [key, { x, y, picture, shared, grown }] of upright) stand(key, { x, y }, picture, shared, grown);
                 standSmall();
             }
             dressThings(state);
