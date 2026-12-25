@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loudnessOf, pitchOf } from '../src/voice/pitch.js';
+import { countWords, createFollower } from '../src/voice/follow.js';
 import { GAP, bonusOf, listenTo, measureVoice, sentencesOf, syllablesOf } from '../src/voice/reading.js';
 
 const RATE = 48000;
@@ -62,4 +63,25 @@ test('silence, a few words or a hum earn nothing and are not praised', () => {
     const still = Array.from({ length: 500 }, (_, i) => ({ loud: -72 + (i % 4), pitch: 0 }));
     const hum = Array.from({ length: 500 }, (_, i) => ({ loud: i < 30 ? -70 : -25, pitch: i < 30 ? 0 : 220 }));
     for (const measures of [still, hum, voice({ sentences: 1, each: 5, pace: 3 })]) assert.equal(bonusOf(listenTo(measures, { text: TEXT, grade: 3 })), 0);
+});
+
+test('the colour goes along with the voice: near where it is, at a rest on the full stop, at the end on the last word', () => {
+    const counted = countWords(TEXT.split(' ')), ends = counted.filter((one) => one.stop).map((one) => one.from + one.many);
+    assert.equal(ends.length, 3);
+    for (const pace of [1.6, 2.6, 3.4]) {
+        const follower = createFollower(counted), heard = voice({ sentences: 3, each: 9, pace, rest: 0.5 }).map((one) => follower.hear(one));
+        assert.ok(heard.every((at, i) => !i || at >= heard[i - 1] - 2), 'it does not jump back far');
+        assert.equal(heard.at(-1), follower.total, `pace ${pace}: ${heard.at(-1)} of ${follower.total}`);
+        const long = 9 / pace + 0.5, middle = heard[Math.round((0.5 + long * 1.5) / GAP)];
+        assert.ok(Math.abs(middle - (ends[0] + ends[1]) / 2) <= 3, `pace ${pace}: ${middle} in the middle of the second sentence, which goes from ${ends[0]} to ${ends[1]}`);
+        assert.ok(ends.includes(heard[Math.round((0.5 + long - 0.05) / GAP)]), 'on the full stop');
+    }
+});
+
+test('who says more than is written does not run away, silence does not move', () => {
+    const counted = countWords(TEXT.split(' ')), much = createFollower(counted), stop = counted.find((one) => one.stop);
+    for (const one of voice({ sentences: 1, each: 30, pace: 4, rest: 0 })) assert.ok(much.hear(one) <= stop.from + stop.many + 1);
+    const quiet = createFollower(counted);
+    for (let i = 0; i < 400; i++) assert.equal(quiet.hear({ loud: -66 + (i % 4), pitch: 0 }), 0);
+    assert.deepEqual(countWords(['–', 'Na']).map((one) => one.many), [0, 1]);
 });

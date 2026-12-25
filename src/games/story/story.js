@@ -8,6 +8,7 @@ import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, gather, hop, right as cheer } from '../../motion.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { canListen, startListening } from '../../voice/listen.js';
+import { countWords, createFollower } from '../../voice/follow.js';
 import { bonusOf, listenTo } from '../../voice/reading.js';
 import { tapOn } from '../hand.js';
 import { EACH, isRight, isWon, newRound } from './rules.js';
@@ -51,7 +52,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
         title.textContent = story.title;
         text.className = 'story-text';
         text.lang = TONGUE[story.subject];
-        text.append(...page.say.flatMap((words, i) => { const one = document.createElement('span'); one.textContent = words; return i ? [' ', one] : [one]; }));
+        text.append(...page.say.flatMap((words, i) => { const one = document.createElement('span'); one.append(...words.split(' ').flatMap((word, k) => { const node = document.createElement('i'); node.textContent = word; return k ? [' ', node] : [node]; })); return i ? [' ', one] : [one]; }));
         const sentences = [...text.children];
         const questions = page.asks.map((ask) => {
             const words = document.createElement('p'), answers = part('story-answers'), node = part('story-field', words, answers), one = { ...ask, node, answers };
@@ -120,11 +121,23 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
         return true;
     }
 
+    /** What has been read takes on colour with the voice, syllable by syllable. -> hear(measure) */
+    function tint(page) {
+        const words = [...page.text.querySelectorAll('i')], counted = countWords(words.map((word) => word.textContent), story.subject), follower = createFollower(counted);
+        let shown = 0;
+        return (measure) => {
+            const at = follower.hear(measure);
+            if (at === shown) return;
+            for (const [i, { from, many }] of counted.entries()) if (from < at && from + many > shown - 1) words[i].style.setProperty('--read', `${Math.round(Math.min(1, (at - from) / many) * 100)}%`);
+            shown = at;
+        };
+    }
+
     async function listen() {
-        const page = open;
+        const page = open, hear = tint(page);
         page.aloud.disabled = true;
         try {
-            ear = await startListening((loud) => page.wave.style.setProperty('--loud', loud.toFixed(2)));
+            ear = await startListening((loud, measure) => { page.wave.style.setProperty('--loud', loud.toFixed(2)); if (measure) hear(measure); });
         } catch { // no microphone, or the answer was no: it is read without
             memory.deaf = true;
             page.aloud.remove();
@@ -133,6 +146,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
         }
         if (page !== open || !book.isConnected) { ear.stop(); ear = null; return; } // turned over or closed meanwhile
         page.begin.classList.add('story-listening');
+        page.text.classList.add('story-voice');
         page.aloud.remove();
         page.read.textContent = 'Fertig';
         say('Ich bin ganz Ohr.');
@@ -141,6 +155,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
         const measures = ear.stop(), heard = listenTo(measures, { text: open.say.join(' '), subject: story.subject, grade }), bonus = bonusOf(heard);
         ear = null;
         open.begin.classList.remove('story-listening');
+        open.text.classList.remove('story-voice');
         if (bonus) {
             glad();
             const dragon = document.querySelector('.game-dragon');

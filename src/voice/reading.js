@@ -4,10 +4,11 @@
 // tops of the loudness with a dip before them, where there is voice.
 
 export const GAP = 0.02; // s between two measures
-const QUIET = -58; // dB: nothing below this is speech, however still the room is
-const OVER = 9; // dB a voice is over the noise of the room
-const DIP = 2; // dB between two syllables
-const PAUSE = 0.22, LONG = 0.9; // s
+export const QUIET = -58; // dB: nothing below this is speech, however still the room is
+export const OVER = 9; // dB a voice is over the noise of the room
+export const DIP = 2; // dB between two syllables
+export const PAUSE = 0.22; // s
+const LONG = 0.9; // s
 const WHOLE = [0.55, 1.9]; // syllables heard for each one written: the count is rough, and children say "ähm"
 const LIVELY = 2.1; // semitones the voice wanders around its middle; who reads word by word on one note has about one
 /** Syllables a second that are fluent in grade 1..13. */

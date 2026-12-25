@@ -12,6 +12,10 @@
 .story-blind .story-text { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 .story .lights { flex: none; --lamp: 16px; order: -1; }
 .story-text span { border-radius: 5px; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-color 0.25s; }
+/* read aloud: the ink warms up with the voice, word by word from left to right */
+@property --read { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.story-text i { font-style: normal; }
+.story-voice i { background: linear-gradient(90deg, #b0440c var(--read), var(--page-ink) calc(var(--read) + 0.1%)) text; color: transparent; transition: --read 0.16s linear; }
 /* any of the sentences can be tapped: each has its own line under it */
 .story-choose span { cursor: pointer; text-decoration: underline 2px dotted rgb(120 78 40 / 0.55); text-underline-offset: 4px; padding: 3px 0; }
 .story-choose span:is(:hover, :focus-visible) { background: rgb(255 214 107 / 0.35); }
