@@ -31,7 +31,12 @@ function wheel(ctx, x, y, radius, turn) {
     ctx.stroke();
 }
 
-function pumpkin(ctx, x, y, size) {
+// Where pumpkins lie in the wagon, as they come: across in halves of its width, up in its heights, size in cells.
+const HEAP = [[-0.66, 0.95, 0.44], [0.74, 0.85, 0.36], [-0.24, 1, 0.4], [-0.46, 1.5, 0.4], [0.42, 0.92, 0.36], [0.6, 1.36, 0.34], [-0.86, 1.44, 0.34], [-0.1, 1.52, 0.36], [-0.3, 1.98, 0.36]];
+export const HEAP_MOST = HEAP.length;
+
+/** A pumpkin around (x, y), `size` px wide to each side. */
+export function drawPumpkin(ctx, x, y, size) {
     ctx.fillStyle = '#ef8f35';
     ctx.strokeStyle = lineTone('#b8611c', 0.3);
     ctx.lineWidth = 1.5;
@@ -48,28 +53,13 @@ function pumpkin(ctx, x, y, size) {
     ctx.fillRect(x - 1.5, y - size * 0.8 - 5, 3.5, 6);
 }
 
-function berries(ctx, x, y, size) {
-    ctx.strokeStyle = lineTone('#b32a40');
-    ctx.lineWidth = 1.2;
-    for (let i = 0; i < 6; i++) {
-        ctx.fillStyle = i % 2 ? '#d8434e' : '#b32a40';
-        ctx.beginPath();
-        ctx.arc(x + ((i % 3) - 1) * size * 0.62, y - (i > 2 ? size * 0.5 : 0), size * 0.42, 0, TAU);
-        ctx.fill();
-        ctx.stroke();
-    }
-}
-
-/** strip: from dragonStripSteps. cart: how heavy the load is. seconds: for the wheels and the dragon. */
-export function drawWagon(ctx, { x, y, tilt, turn, cell, cart, strip, seconds, hop = 0 }) {
+/** strip: from dragonStripSteps. load: how many pumpkins lie in it. seconds: for the wheels and the dragon. */
+export function drawWagon(ctx, { x, y, tilt, turn, cell, load, strip, seconds, hop = 0 }) {
     const radius = cell * 0.42, floor = -radius * 1.5, tall = cell * 0.8, half = Math.max(27, cell * 1.1);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-tilt);
-    if (cart > 1) {
-        pumpkin(ctx, -half * 0.66, floor - tall * 0.95, cell * 0.44);
-        pumpkin(ctx, half * 0.74, floor - tall * 0.85, cell * 0.36);
-    } else berries(ctx, -half * 0.64, floor - tall * 0.92, cell * 0.42);
+    for (const [across, up, size] of HEAP.slice(0, load).reverse()) drawPumpkin(ctx, half * across, floor - tall * up, cell * size); // the upper ones lie behind
     const size = dragonSize(cell), steps = strip.canvas, wide = steps.width / FRAMES;
     const frame = Math.floor((seconds / SECONDS) * FRAMES) % FRAMES;
     ctx.drawImage(steps, frame * wide, 0, wide, steps.height, -size * 0.46, floor - tall * 0.42 - size * FEET - hop, size, size);

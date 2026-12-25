@@ -1,5 +1,5 @@
-// "Brückenbauer" screen: lay planks that add up to the gap, brace their joints, and let the dragon roll across.
-// Rules in rules.js, site.js and planks.js, physics in truss.js and crossing.js, the picture in scene.js.
+// "Brückenbauer" screen: lay planks that add up to the gap, brace their joints, load the wagon with as much as it may
+// carry, and let the dragon roll across. Rules in rules.js, site.js, planks.js and load.js, physics in truss.js and crossing.js, the picture in scene.js.
 import './builder.css';
 import { lights } from '../../kit/lights.js';
 import { BUILDER_TEXT as TEXT } from '../../data/builder.js';
@@ -8,9 +8,10 @@ import { emit } from '../../events.js';
 import { closed as closedTopics } from '../../storage/learned.js';
 import { load, update } from '../../storage/storage.js';
 import { pick } from '../../tasks/chance.js';
-import { advance, causeOf, createCrossing, isOver, report } from './crossing.js';
+import { START, advance, causeOf, createCrossing, isOver, report } from './crossing.js';
 import { hintFor } from './hint.js';
 import { attachInput } from './input.js';
+import { PLACES, heldText, judgeLoad, loadFor, loadSum, measured } from './load.js';
 import { dress, lookFor } from './planks.js';
 import { FALLS, HINT_AFTER, LONG, equation, gapText, leadsOn, longestSums, misfit, miss, neededOf, roundFor, tallyOf } from './rules.js';
 import { allThere } from './art.js';
@@ -19,7 +20,7 @@ import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFau
 import { themeFor } from './themes.js';
 import { createView, tileOf, toX, toY } from './view.js';
 import { boxOf, liesSideways, zoomOf } from '../zoom.js';
-import { dragonSize } from './wagon.js';
+import { HEAP_MOST, dragonSize } from './wagon.js';
 import { createLoop } from '../../loop.js';
 import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
@@ -47,7 +48,8 @@ function newRound({ friend, grade, random }, built) {
     const levels = roundFor({ grade, built, random }), { subject } = friend, closed = closedTopics();
     const sites = levels.map((level, index) => {
         const look = lookFor({ subject, grade, turn: built * 2 + index, gap: level.gap, closed });
-        return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })), missed: [] }; // missed: rules.js
+        const cargo = { ...loadFor({ subject, grade, turn: built * 2 + index, random, closed }), loaded: Array(PLACES).fill(false), done: false, missed: false };
+        return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })), missed: [], cargo }; // missed, cargo: rules.js
     });
     return { sites, at: 0, falls: 0, here: 0 }; // falls: splashes in this round, here: at this bridge
 }
@@ -67,14 +69,13 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     const bubble = root.closest('.game')?.querySelector('.game-say');
     let scene = null, view = null, moving = null, room = 0; // room: px of width the sum's board was fitted to
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
-    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', count: false, call: null, mark: null, hint: null, guide: null };
+    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', count: false, call: null, mark: null, hint: null, guide: null, cargo: null, loading: false, dock: null, aboard: 0 };
 
     function open() {
-        const { site, count } = round.sites[round.at];
-        Object.assign(model, { site, count, gap: gapText(site), run: null, picked: null, tint: null, mark: null, hint: null });
+        const { site, count, cargo } = round.sites[round.at];
+        Object.assign(model, { site, count, cargo, loading: false, gap: gapText(site), run: null, picked: null, tint: null, mark: null, hint: null });
         model.tags = Object.fromEntries(site.planks.map((plank) => [`p${plank.id}`, plank.text])); // a plank on the bridge says what it said in the pile
-        canvas.setAttribute('aria-label', TEXT.site(model.gap, site.planks.map((plank) => plank.text)));
-        way.all(round.sites.map(({ missed }, index) => (index >= round.at ? '' : missed.length ? 'low' : 'lit')));
+        way.all(round.sites.map(({ missed, cargo: carried }, index) => (index >= round.at ? '' : missed.length || carried.missed ? 'low' : 'lit')));
         way.now(round.at);
         fit();
         board();
@@ -89,7 +90,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     const roomNow = () => Math.floor(root.clientWidth * (liesSideways(root) ? BESIDE : 1));
     function board() {
         const shown = sum.textContent, long = sum.classList.contains('builder-long');
-        const widest = () => Math.max(...round.sites.flatMap(({ site }) => longestSums(site)).map((text) => {
+        const widest = () => Math.max(...round.sites.flatMap(({ site, cargo }) => [...longestSums(site), loadSum(cargo, 0)]).map((text) => {
             sum.textContent = text;
             sum.classList.toggle('builder-long', text.length > LONG);
             return sum.offsetWidth;
@@ -127,14 +128,29 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
     }
 
-    // After every change to the bridge.
+    // ---------- the wagon's load ----------
+    // Asked for at the first "Los!" over a closed deck: the pile's places hold pumpkins then, and the next "Los!" judges what is in the wagon.
+    const docked = () => model.loading && !model.cargo.done && isClosed(model.site);
+    const aboard = () => model.cargo.loaded.filter(Boolean).length;
+    const weighed = (text) => measured(model.cargo, text);
+    function story() {
+        const { texts, dragon } = model.cargo;
+        if (model.cargo.story === 'count') return TEXT.loadCount(texts.dragon, texts.total);
+        return dragon ? TEXT.loadDragon(weighed(texts.total), weighed(texts.dragon), weighed(texts.each)) : TEXT.loadWeight(weighed(texts.total), weighed(texts.each));
+    }
+    const atWagon = (x, y) => Math.abs(x - toX(view, START)) < 44 && y < toY(view, 0) + 12 && y > toY(view, 0) - 96;
+
+    // After every change to the bridge or to the load.
     function changed() {
-        const { site } = model, done = isClosed(site);
+        const { site, cargo } = model, done = isClosed(site) && !docked();
         model.joints = joints(site);
-        sum.textContent = equation(site);
+        model.dock = docked() ? { loaded: cargo.loaded, label: cargo.story === 'weight' ? weighed(cargo.texts.each) : '' } : null;
+        model.aboard = Math.min(HEAP_MOST, aboard() + (cargo.story === 'count' ? Math.min(3, cargo.dragon) : 0)); // some lie in it already
+        sum.textContent = docked() ? loadSum(cargo) : equation(site);
+        canvas.setAttribute('aria-label', docked() ? TEXT.dock(sum.textContent) : TEXT.site(model.gap, site.planks.map((plank) => plank.text)));
         sum.classList.toggle('builder-done', done);
         sum.classList.toggle('builder-long', sum.textContent.length > LONG);
-        go.classList.toggle('builder-early', !done);
+        go.classList.toggle('builder-early', !isClosed(site));
         go.hidden = false;
         model.call = null;
     }
@@ -145,7 +161,13 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         const tell = (element, line) => (quiet ? teach.point(element) : teach.point(element, line));
         model.guide = null;
         if (!teach.active) return;
-        const { site } = model, spot = (key) => { const [x, y] = key.split(',').map(Number); return { x: toX(view, x), y: toY(view, y) }; };
+        if (docked()) { // what the wagon may carry was just said: only the finger shows the way
+            const tile = tileOf(view, 0);
+            if (aboard() === 0) model.guide = { from: { x: tile.x + tile.w / 2, y: tile.y + tile.h / 2 }, to: { x: toX(view, START), y: toY(view, 0) - 30 } };
+            teach.point(aboard() ? go : null);
+            return;
+        }
+        const { site } = model, spot =(key) => { const [x, y] = key.split(',').map(Number); return { x: toX(view, x), y: toY(view, y) }; };
         if (!isClosed(site)) {
             const tile = tileOf(view, nextPlank(site)), first = laidPlanks(site).length === 0, [hole] = openings(site);
             model.guide = { from: { x: tile.x + tile.w - 14, y: tile.y + tile.h - 12 }, to: { x: toX(view, (hole.from + hole.to) / 2), y: toY(view, 0) } };
@@ -167,7 +189,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
 
     // ---------- building ----------
     const input = attachInput(root, canvas, () => (model.run || moving || !view ? null : {
-        view, planks: model.site.planks, joints: model.joints, picked: model.picked !== null,
+        view, planks: model.site.planks, joints: model.joints, picked: model.picked !== null, dock: docked() ? PLACES : null,
         bars: [...laidPlanks(model.site).map((plank) => ({ kind: 'plank', id: plank.id, ax: plank.at, ay: 0, bx: plank.at + plank.cells, by: 0 })),
             ...model.site.struts.map(({ id, a, b }) => { const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number); return { kind: 'strut', id, ax, ay, bx, by }; })],
     }), {
@@ -204,15 +226,26 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             model.picked = picked === key ? null : key;
             if (picked && picked !== key) this.strut(picked, key);
         },
+        // A pumpkin goes into the wagon, or back to its place. Nothing is judged before "Los!".
+        pumpkin(place, into = !model.cargo.loaded[place]) {
+            model.cargo.loaded[place] = into;
+            emit(into ? 'builder:plank' : 'builder:off');
+            changed();
+            guideOn();
+        },
         take({ kind, id }) {
-            if (kind === 'plank') takePlank(model.site, id); else takeStrut(model.site, id);
+            if (kind === 'plank') { takePlank(model.site, id); model.loading = false; } else takeStrut(model.site, id);
             model.picked = null;
             emit('builder:off');
             edited();
             say(kind === 'plank' ? equation(model.site) : TEXT.taken);
             guideOn();
         },
-        away() { model.picked = null; },
+        away(x, y) {
+            model.picked = null;
+            const last = model.cargo.loaded.lastIndexOf(true);
+            if (docked() && last >= 0 && atWagon(x, y)) this.pumpkin(last, false); // a tap on the wagon: one comes out again
+        },
     });
 
     function edited() {
@@ -225,6 +258,28 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     go.addEventListener('click', () => {
         if (model.run || moving) return;
         if (!isClosed(model.site)) { model.call = 'gap'; say(TEXT.open); return; }
+        const { cargo } = model;
+        if (!cargo.done && !model.loading) { // before the first drive the wagon is loaded
+            model.loading = true;
+            changed();
+            model.call = 'dock';
+            say(story());
+            guideOn();
+            return;
+        }
+        if (!cargo.done) {
+            const verdict = judgeLoad(cargo, aboard());
+            if (verdict !== 'right') {
+                cargo.missed = true;
+                emit(verdict === 'heavy' ? 'builder:creak' : 'builder:off');
+                say(verdict === 'heavy' ? TEXT.heavy[cargo.story](heldText(cargo, aboard())) : TEXT.light);
+                return;
+            }
+            cargo.done = true;
+            changed();
+            sum.textContent = loadSum(cargo, aboard()); // the load as it is, over the drive
+            sum.classList.toggle('builder-long', sum.textContent.length > LONG);
+        }
         teach.point(null);
         Object.assign(model, { run: createCrossing(model.site), picked: null, mark: null, hint: null, guide: null, tint: null });
         go.hidden = true;

@@ -34,6 +34,25 @@ export const TRIPS = [
     { from: 3, levels: ['long', 'pumpkins'] },
 ];
 
+// What the wagon may carry, by grade; the bridges take turns with the looks of a grade. The child lays pumpkins into the wagon,
+// the most that may come along is asked. story count: so many are in it already, so many fit (number pairs to 10 and 20).
+// story weight: the wagon carries a weight, a pumpkin weighs ach, with dragon the dragon's own weight comes first (the times
+// tables backwards). total: the sum is always this. needs: topics the class must have had (kg from grade 3, LehrplanPLUS).
+export const BUILDER_LOADS = [
+    { from: 1, looks: [{ story: 'count', total: 10, each: [1] }] },
+    { from: 2, looks: [{ story: 'count', total: 20, each: [1] }, { story: 'count', total: 10, each: [1] }] },
+    { from: 3, looks: [{ story: 'weight', unit: 'kg', each: [2, 3, 4, 5, 6, 7, 8, 9, 10], needs: ['math:times', 'math:divide', 'math:weights'] }] },
+    { from: 4, looks: [
+        { story: 'weight', unit: 'kg', each: [3, 4, 6, 7, 8, 9], dragon: [10, 20, 30, 40], needs: ['math:times', 'math:divide', 'math:weights'] },
+        { story: 'weight', unit: 'kg', each: [2, 3, 4, 5, 6, 7, 8, 9], needs: ['math:times', 'math:divide', 'math:weights'] },
+    ] },
+    { from: 5, looks: [{ story: 'weight', unit: 'kg', each: [12, 15, 20, 25], dragon: [0, 50], needs: ['math:weights'] }] },
+    { from: 6, looks: [
+        { story: 'weight', unit: 'kg', each: [0.5, 1.5, 2.5], dragon: [0, 2, 5], needs: ['math:weights', 'math:decimalTimes'] },
+        { story: 'weight', unit: 'kg', each: [12, 15, 20, 25], dragon: [0, 50], needs: ['math:weights'] },
+    ] },
+];
+
 // What a cell is worth and how the length stands on a plank, by grade; the bridges take turns with them.
 // write: plain = the number itself, tasks = a task of the grade whose answer is the length (src/tasks/maths.js).
 // The numbers stay in the range of the grade: to 20, to 100, to 1000, then decimals (as in MATHS_BY_GRADE).
@@ -61,6 +80,13 @@ export const BUILDER_TEXT = {
     again: 'Da ist deine Brücke wieder. Bau weiter!',
     long: (sum, gap) => `${sum}. Das ist mehr als ${gap}!`,
     site: (gap, planks) => 'Baustelle. Lücke: ' + gap + '. Bretter: ' + planks.join('; '), // what the picture shows, for who cannot see it
+    // the wagon is loaded: what the dragon tells, and what it says to a load that is not the most it may take
+    loadCount: (given, total) => given + ' Kürbisse sind schon im Wagen. ' + total + ' passen hinein!',
+    loadWeight: (total, each) => 'Der Wagen trägt ' + total + '. Ein Kürbis wiegt ' + each + '.',
+    loadDragon: (total, dragon, each) => 'Der Wagen trägt ' + total + '. Ich wiege ' + dragon + ', ein Kürbis ' + each + '.',
+    heavy: { count: (held) => held + ' Kürbisse! So viele passen nicht hinein.', weight: (held) => held + '! Das ist zu schwer. Nimm wieder etwas heraus!' },
+    light: 'Da passt noch mehr hinein! Ich will so viele wie möglich.',
+    dock: (sum) => 'Wagen laden: ' + sum,
     stuck: 'Nun passt kein Brett mehr in den Rest. Tippe eins wieder weg!',
     noRoom: 'Kein Platz dafür. Tippe auf ein Brett, dann kommt es weg.',
     open: 'Hui, da ist noch ein Loch! Welches Brett passt hinein?',

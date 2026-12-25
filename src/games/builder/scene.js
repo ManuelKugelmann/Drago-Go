@@ -3,6 +3,7 @@
 import { MARGIN, paintFar, paintNear, paintShore } from './backdrop.js';
 import { START, WATER } from './crossing.js';
 import { chips, createEffects, drawEffects, drip, petals, splash } from './effects.js';
+import { drawDock } from './dock.js';
 import { drawFloats } from './floats.js';
 import { drawPile, drawStock } from './pile.js';
 import { drawJoint, drawPlank, drawShade, drawStrut, drawTag, tagHalf, tagHigh } from './timber.js';
@@ -270,7 +271,7 @@ function lay(ctx, scene, layer) {
     ctx.drawImage(layer, -MARGIN, 0, view.width + 2 * MARGIN, view.height);
 }
 
-/** model: { site, joints, run, drag, picked, tint, tags, gap, count, call, mark, hint, guide, cart } – what the screen knows. shift: px the picture is moved aside. */
+/** model: { site, joints, run, drag, picked, tint, tags, gap, count, call, mark, hint, guide, dock, aboard } – what the screen knows. shift: px the picture is moved aside. */
 export function drawScene(ctx, scene, model, dt, shift = 0) {
     refresh(scene, ctx);
     if (!isPainted(scene)) return ctx.clearRect(0, 0, 1, 1);
@@ -295,7 +296,7 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     if (!run) gauge(ctx, scene, model);
     const cheering = wagon.phase === 'cheer', hop = cheering ? Math.abs(Math.sin(wagon.since * 7)) * 15 : 0;
     const riding = wagon.phase === 'roll' && run.vx > 0;
-    const shown = { x: toX(view, wagon.x), y: toY(view, wagon.y) + (riding ? 0.8 * Math.sin(scene.time * 22) : 0), tilt: wagon.tilt, turn: (wagon.x * view.cell) / (view.cell * 0.42), cell: view.cell, cart: scene.level.cart, strip: scene.strip, seconds: scene.time * (riding || cheering ? 1.6 : 1), hop };
+    const shown = { x: toX(view, wagon.x), y: toY(view, wagon.y) + (riding ? 0.8 * Math.sin(scene.time * 22) : 0), tilt: wagon.tilt, turn: (wagon.x * view.cell) / (view.cell * 0.42), cell: view.cell, load: model.aboard, strip: scene.strip, seconds: scene.time * (riding || cheering ? 1.6 : 1), hop };
     bridge(ctx, scene, model, true);
     knots(ctx, scene, model);
     drawWagon(ctx, shown);
@@ -307,7 +308,8 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     ctx.setTransform(ratio, 0, 0, ratio, shift * ratio, close * (view.height - view.panel.top - 6) * ratio);
     lay(ctx, scene, layers.shore);
     if (close < 0.97) {
-        drawPile(ctx, view, model.site.planks, model.drag?.kind === 'plank' && model.drag.moved ? model.drag.id : -1, scene.time, model.call === 'pile');
+        if (model.dock) drawDock(ctx, view, model.dock.loaded, model.dock.label, scene.time, model.call === 'dock');
+        else drawPile(ctx, view, model.site.planks, model.drag?.kind === 'plank' && model.drag.moved ? model.drag.id : -1, scene.time, model.call === 'pile');
         drawStock(ctx, view, strutsLeft(model.site));
     }
     ctx.setTransform(ratio, 0, 0, ratio, shift * ratio, 0);

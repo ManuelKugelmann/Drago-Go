@@ -10,6 +10,7 @@ import { blueprint, createSite, isClosed, join, joints, laidPlanks, lay, opening
 import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
 import { FALLS, LONG, equation, gapText, leadsOn, longestSums, misfit, miss, neededOf, roundFor, tallyOf, tripsFor } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
+import { PLACES, SUM_MOST, heldText, judgeLoad, loadFor, loadSum, measured } from '../src/games/builder/load.js';
 import { hintFor } from '../src/games/builder/hint.js';
 import { createView, jointAt, tapOn, tileAt, tileOf, toX, toY } from '../src/games/builder/view.js';
 import { braced, decked, decksOf, greatestLoad, holding, newSite, strutPairs } from './builder-static.mjs';
@@ -217,6 +218,39 @@ test('a thing to work out counts once, and only when the first choice was right'
     assert.equal(neededOf(10), 7);
 });
 
+// ---------- the wagon's load ----------
+
+const TOPICS = ['math:times', 'math:divide', 'math:weights', 'math:decimalTimes', 'math:range'];
+
+test('every grade and every dragon gets a load that can be laid by hand, in numbers it knows, and only the most that fits is right', () => {
+    const random = seeded(3), sums = new Set();
+    for (const subject of ['math', 'german', 'english', 'italian']) for (const grade of GRADES) for (const closed of [[], TOPICS]) for (let turn = 0; turn < 12; turn++) {
+        const load = loadFor({ subject, grade, turn, random, closed }), sum = loadSum(load), where = `${subject} ${grade}: ${sum}`;
+        sums.add(`${grade} ${sum}`);
+        assert.ok(load.most >= 1 && load.most <= PLACES, where);
+        assert.ok(Math.abs(load.dragon + load.most * load.each - load.total) < 1e-9, where);
+        assert.ok(sum.length <= SUM_MOST && sum.includes('?') && !loadSum(load, load.most).includes('?'), where);
+        assert.deepEqual([load.most - 1, load.most, load.most + 1].map((count) => judgeLoad(load, count)), ['light', 'right', 'heavy'], where);
+        const { texts } = load, kg = (text) => measured(load, text);
+        const said = load.story === 'count' ? BUILDER_TEXT.loadCount(texts.dragon, texts.total)
+            : load.dragon ? BUILDER_TEXT.loadDragon(kg(texts.total), kg(texts.dragon), kg(texts.each)) : BUILDER_TEXT.loadWeight(kg(texts.total), kg(texts.each));
+        for (const line of [said, BUILDER_TEXT.heavy[load.story](heldText(load, PLACES)), BUILDER_TEXT.light]) assert.ok(line.length <= 62, `${line.length}: ${line}`);
+        if (grade <= 2 || closed.length) assert.equal(load.story, 'count', where); // no kg before grade 3, and none before the class has had them
+        if (grade <= 4 && !NUMBER_WORDS[subject]) assert.ok(load.total <= 100 && Number.isInteger(load.each), where);
+        if (NUMBER_WORDS[subject] && grade >= 3) assert.ok(Object.values(texts).every((text) => Object.values(NUMBER_WORDS[subject]).includes(text)), where);
+    }
+    for (const grade of [1, 2, 3, 4]) assert.ok([...sums].filter((sum) => sum.startsWith(`${grade} `)).length >= 6, `grade ${grade} has few loads`);
+});
+
+test('a load counts once the wagon went, and only if the first one tried was right', () => {
+    const site = newSite(levelOf('brook')), id = (cells) => site.planks.find((plank) => plank.cells === cells).id;
+    lay(site, id(5), 0);
+    lay(site, id(3), 8);
+    assert.deepEqual(tallyOf([{ site, missed: [], cargo: { done: false, missed: true } }]), { asked: 2, right: 2 });
+    assert.deepEqual(tallyOf([{ site, missed: [], cargo: { done: true, missed: false } }]), { asked: 3, right: 3 });
+    assert.deepEqual(tallyOf([{ site, missed: [1], cargo: { done: true, missed: true } }]), { asked: 3, right: 1 });
+});
+
 // A child that takes the planks as they lie, and one that works out which fit: { asked, right } over the bridges of a round.
 function layDeck(site, missed, choose) {
     while (!isClosed(site)) {
@@ -229,7 +263,7 @@ function layDeck(site, missed, choose) {
     }
 }
 
-test('working the planks out always gets enough right at the first go, taking them as they lie does not', () => {
+test('working planks and loads out always gets enough right at the first go, taking them as they come rarely does', () => {
     const random = seeded(5), ROUNDS = 200;
     const fits = (site) => (loose) => loose.find((plank) => { if (!lay(site, plank.id, 0)) return false; const good = isClosed(site) || leadsOn(site); takePlank(site, plank.id); return good; });
     const asLaid = () => (loose) => loose.find((plank) => !plank.tried);
@@ -238,14 +272,17 @@ test('working the planks out always gets enough right at the first go, taking th
         let asked = 0;
         for (let round = 0; round < ROUNDS; round++) for (const [name, way] of [['trying', asLaid], ['knowing', fits]]) {
             const bridges = trip.levels.map((id) => { const level = levelOf(id); return { site: createSite(level, shuffled(random, level.pile.map((cells) => ({ cells, value: cells, text: String(cells) })))), missed: [] }; });
-            for (const { site, missed } of bridges) layDeck(site, missed, way(site));
+            for (const bridge of bridges) {
+                layDeck(bridge.site, bridge.missed, way(bridge.site));
+                bridge.cargo = { done: true, missed: name === 'trying' && integer(random, 1, PLACES) !== 3 }; // a load put in without working it out is right once in six
+            }
             const tally = tallyOf(bridges);
             asked += tally.asked;
             if (tally.right >= neededOf(tally.asked)) won[name] += 1;
         }
-        console.log(`# ${trip.levels.join(', ')}: ${(asked / ROUNDS / 2).toFixed(1)} planks to work out a round; enough at the first go: trying ${won.trying}, knowing ${won.knowing} of ${ROUNDS}`);
+        console.log(`# ${trip.levels.join(', ')}: ${(asked / ROUNDS / 2).toFixed(1)} things to work out a round; enough at the first go: trying ${won.trying}, knowing ${won.knowing} of ${ROUNDS}`);
         assert.equal(won.knowing, ROUNDS);
-        assert.ok(won.trying / ROUNDS <= 0.6, `${trip.levels}: ${won.trying}`); // with the planks alone; small piles are kind to a lucky hand
+        assert.ok(won.trying / ROUNDS <= 0.25, `${trip.levels}: ${won.trying}`); // planks and loads
     }
 });
 // ---------- struts ----------
