@@ -20,7 +20,7 @@ import { dropInner } from './within.js';
 export const BLOCK_M = 160;
 /** The walls of churches. */
 const WALLS = [WORLD_COLORS.wall, '#f7ecd6', '#eed3ae', '#e9d9c6'].map(rgbOf);
-export const ROOFS = ['#e87b45', '#d9683c', '#c25237', '#a85a3f', '#547695'].map(rgbOf); // tiles, and a little slate
+export const ROOFS = ['#e58f55', '#d57f4d', '#bf6a47', '#a87150', '#6d8090'].map(rgbOf); // tiles in the tan of the title picture's village, and a little grey slate
 const TILES = 4;
 /** Pointed roofs of towers: mostly slate, some old copper, some tiles. A dome is of old copper. */
 const COPPER = rgbOf('#7da394'), SPIRES = [...['#77808c', '#77808c', '#b5573c'].map(rgbOf), COPPER];
@@ -31,7 +31,7 @@ const LIDS = ['#cdbd97', '#c2b18c', '#cdac84', '#b9b6a2'].map(rgbOf);
 const EDGED_FROM_M2 = 20;
 const LID_FROM_M2 = 2500;
 /** A house with a flat roof is a small castle from this area on, with pointed roofs in one of these colours. */
-const CASTLE_FROM_M2 = 160, POINTED = ['#3f7fae', '#d4562f', '#3b8f86', '#7a5a9c', '#cf7a35'].map(rgbOf);
+const CASTLE_FROM_M2 = 160, POINTED = ['#5f809a', '#c9683f', '#5b8f82', '#7d6d8f', '#c98246'].map(rgbOf);
 export const TERRACE = rgbOf('#cdbf9f');
 
 /** The colours mappers write as words. */

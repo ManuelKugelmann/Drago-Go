@@ -39,16 +39,16 @@ export function brick(paper, glass) {
     const { ctx, between } = paper;
     ctx.fillStyle = own('#cfae8c'); ctx.fillRect(0, 0, SIZE, SIZE);
     courses(paper, Array(28).fill(SIZE / 28), [30, 40], (w, h, n) => {
-        const light = pickOf(n, 1) < 0.1 ? 0.78 : 0.9 + pickOf(n, 2) * 0.2, clay = ['#b9512f', '#a8472c', '#c4623a', '#963f2a'][Math.floor(pickOf(n, 3) * 4)];
+        const light = pickOf(n, 1) < 0.1 ? 0.78 : 0.9 + pickOf(n, 2) * 0.2, clay = ['#bd7550', '#ae6846', '#c6845c', '#9f5d40'][Math.floor(pickOf(n, 3) * 4)];
         ctx.fillStyle = own(clay, light); ctx.beginPath(); ctx.roundRect(1.2, 1.2, w - 2.4, h - 2.6, 2.5); ctx.fill();
-        ctx.fillStyle = own('#e08a5c', light, 0.6); ctx.fillRect(3, 2, w - 7, 2.4);
-        ctx.fillStyle = own('#6b2a1c', light, 0.5); ctx.fillRect(3, h - 4, w - 6, 2.4);
+        ctx.fillStyle = own('#e0a478', light, 0.6); ctx.fillRect(3, 2, w - 7, 2.4);
+        ctx.fillStyle = own('#7a4632', light, 0.5); ctx.fillRect(3, h - 4, w - 6, 2.4);
     });
     // smoke and rain have left their marks here and there
-    for (let i = 0; i < 60; i++) { ctx.save(); ctx.translate(between(40, SIZE - 40), between(20, SIZE - 20)); ctx.fillStyle = own(i % 3 ? '#6d3022' : '#e0906a', 1, 0.14); dab(ctx, between(40, 80), between(8, 18)); ctx.restore(); }
+    for (let i = 0; i < 60; i++) { ctx.save(); ctx.translate(between(40, SIZE - 40), between(20, SIZE - 20)); ctx.fillStyle = own(i % 3 ? '#74432f' : '#e0a47c', 1, 0.14); dab(ctx, between(40, 80), between(8, 18)); ctx.restore(); }
     // a light band under every floor
     for (let row = 0; row < 4; row++) {
-        ctx.fillStyle = own('#5e2f24', 1, 0.6); ctx.fillRect(0, row * CELL + 9, SIZE, 4);
+        ctx.fillStyle = own('#6a4030', 1, 0.6); ctx.fillRect(0, row * CELL + 9, SIZE, 4);
         ctx.fillStyle = own('#ecd9bd'); ctx.fillRect(0, row * CELL, SIZE, 9);
     }
     openings(paper, glass, false);
