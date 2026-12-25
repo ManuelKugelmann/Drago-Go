@@ -17,6 +17,7 @@ import { homeCards } from '../home/view.js';
 import { asSignpost } from '../signpost.js';
 import { sayTo } from '../storage/players.js';
 import { load } from '../storage/storage.js';
+import { lights } from '../kit/lights.js';
 import { lanternSvg } from './lantern.js';
 import { dayOf, glowOf, lightsOf, starsAt } from './rules.js';
 import { questKeeper } from './watch.js';
@@ -48,7 +49,9 @@ function lantern(goal, which, friends) {
     const node = element('button', 'quests-lantern');
     node.type = 'button';
     node.dataset.goal = goal.id;
-    node.innerHTML = `<span class="quests-paper"><span class="quests-glow"></span>${lanternSvg(which)}</span><span class="quests-tag"></span><span class="quests-lights" aria-hidden="true"></span>`;
+    node.innerHTML = `<span class="quests-paper"><span class="quests-glow"></span>${lanternSvg(which)}</span><span class="quests-tag"></span>`;
+    const way = lights(lightsOf(goal).many);
+    node.append(way.node);
     const picture = pictureOf(goal, friends);
     picture.addEventListener('error', () => picture.remove(), { once: true }); // the words say it, too
     node.querySelector('.quests-paper').append(picture);
@@ -57,9 +60,9 @@ function lantern(goal, which, friends) {
         node,
         show(now) {
             const { many, lit } = lightsOf(now);
+            way.all(Array.from({ length: many }, (_, n) => (n < lit ? 'lit' : '')));
             node.style.setProperty('--light', glowOf(now));
             node.classList.toggle('quests-done', now.done);
-            node.querySelector('.quests-lights').innerHTML = Array.from({ length: many }, (_, n) => `<i${n < lit ? ' class="lit"' : ''}></i>`).join('');
             node.setAttribute('aria-label', `${goal.text.replaceAll('\u00ad', '')}: ${now.done ? 'Geschafft!' : `${now.count} von ${now.target}`}`);
         },
     };

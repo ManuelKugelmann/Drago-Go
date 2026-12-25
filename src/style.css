@@ -17,11 +17,11 @@
     /* painted frames (public/art/kit/, made by scripts/cut-kit.py) for `border-image`: where in the picture its corners
        end / how large they are shown / how far they reach over the box, whose own ground must not show outside the edge.
        They lie over the plain box, which stays as it is where a picture is missing. */
-    --frame-paper: url(/art/kit/paper.webp) 60 fill / 20px / 2px;
+    --frame-paper: url(/art/kit/paper.webp) 60 fill / 22px / 2px;
     --frame-board: url(/art/kit/board.webp) 60 fill / 26px / 2px;
-    --frame-main: url(/art/kit/main.webp) 110 fill / 30px / 2px;
-    --frame-main-good: url(/art/kit/main-good.webp) 110 fill / 30px / 2px;
-    --frame-plain: url(/art/kit/plain.webp) 110 fill / 30px / 2px;
+    --frame-main: url(/art/kit/main.webp) 60 fill / 20px / 2px;
+    --frame-main-good: url(/art/kit/main-good.webp) 60 fill / 20px / 2px;
+    --frame-plain: url(/art/kit/plain.webp) 60 fill / 20px / 2px;
     --frame-key: url(/art/kit/key.webp) 60 fill / 18px / 2px;
     --frame-key-pick: url(/art/kit/key-pick.webp) 60 fill / 18px / 2px;
     --frame-key-good: url(/art/kit/key-good.webp) 60 fill / 18px / 2px;
@@ -43,6 +43,8 @@
     --frame-dent: url(/art/kit/dent.webp) 60 fill / 18px / 2px;
     --frame-gap: url(/art/kit/gap.webp) 60 70 fill / 18px 21px / 2px;
     --frame-gap-pick: url(/art/kit/gap-pick.webp) 60 70 fill / 18px 21px / 2px;
+    /* round what is chosen or meant */
+    --ring: #ffd66b;
     /* words on a painting that may be dark or bright: light with a dark rim */
     --rim: 0 1px 2px rgb(13 40 51 / 0.9), 0 0 8px rgb(13 40 51 / 0.7);
     /* the ground of a page: a painted meadow by day, paler so that dark words can stand on it */
@@ -80,13 +82,15 @@ button {
     padding: 0 28px;
     border: 0 solid transparent;
     border-image: var(--frame-main);
-    border-radius: 28px;
+    border-radius: 10px;
     background: var(--accent) padding-box;
     color: var(--accent-text);
-    font: inherit;
-    font-size: 18px;
-    font-weight: 700;
+    font: 700 18px/1.25 var(--lettering);
+    font-variant-numeric: lining-nums;
 }
+/* what is learned with is written plainly: keys, answers, the pieces of a game */
+:where(.game, .encounter-pad, .encounter-choices) button { font-family: inherit; }
+:where(.game-end, .game-leave) button, button.act { font-family: var(--lettering); }
 
 button.secondary {
     border: 2px solid var(--ink);
@@ -98,6 +102,27 @@ button.secondary {
 
 button:active { scale: 0.97; } /* not as a transform: many buttons are placed with one */
 button:disabled { opacity: 0.7; }
+
+/* What the things of a screen are made of, by what they are for. Words never lie loose on a picture:
+   wood and painted letters    what something is called (.camp-sign, .hanging-sign) and what happens at a tap (button; secondary: weathered wood, for what stands beside it)
+   parchment and plain letters  a question, a task, a rule (.sheet)
+   small paper lamps            how far one is (kit/lights.js)
+   a cream bubble               only where somebody speaks */
+.sheet {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 10px 16px 11px;
+    border: 0 solid transparent;
+    border-image: var(--frame-paper);
+    border-radius: 14px;
+    background: var(--paper) padding-box;
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.3;
+    text-align: center;
+}
+.sheet > b { display: block; font-size: 1.25em; line-height: 1.2; }
+.sheet > small { display: block; color: var(--soft-ink); font-size: 0.88em; }
 
 /* the book that lies on the start hill, open: the hill stays behind it */
 .about {
@@ -213,14 +238,16 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     right: 12px;
     margin: 0 auto;
     max-width: 30em;
-    padding: 10px 16px;
+    padding: 9px 20px 11px;
     border: 0 solid transparent;
-    border-image: var(--frame-paper);
-    border-radius: 16px;
-    background: var(--paper) padding-box;
-    color: var(--ink);
-    font-size: 15px;
+    border-image: var(--frame-board);
+    border-radius: 8px;
+    background: #c79f69 padding-box;
+    color: #2f1c10;
+    font: 700 15px/1.3 var(--lettering);
     text-align: center;
+    text-shadow: var(--worn);
+    text-wrap: balance;
     pointer-events: none;
 }
 
@@ -232,7 +259,6 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     z-index: 40;
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 132px);
     font-size: 17px;
-    font-weight: 600;
 }
 
 .map-food { touch-action: none; } /* a berry can be thrown out of it */
@@ -353,10 +379,8 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 
 .camp-marker .camp-keepsake svg { width: 24px; height: 30px; }
 
-/* one little lantern for each goal of the day, on a string below the roof of the goals */
-.camp-lights { position: absolute; top: 22px; left: 50%; display: flex; gap: 4px; transform: translateX(-50%); pointer-events: none; }
-.camp-lights i { width: 11px; height: 11px; border: 2px solid #3a2418; border-radius: 50%; background: #6f5a6a; }
-.camp-lights .lit { background: #ffe27a; box-shadow: 0 0 6px 2px rgb(255 214 110 / 0.9); }
+/* one little lamp for each goal of the day, on a string below the roof of the goals */
+.camp-marker .lights { --lamp: 13px; position: absolute; top: 20px; left: 50%; flex-wrap: nowrap; transform: translateX(-50%); pointer-events: none; }
 
 /* a small plank that leans on the thing, in the light of the hour (view/solid/camp.js) */
 .camp-sign {
@@ -369,6 +393,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     background: #c79f69 padding-box;
     color: #2f1c10;
     font: 700 13px/1.3 var(--lettering);
+    font-variant-numeric: lining-nums;
     text-align: center;
     white-space: nowrap;
     filter: brightness(var(--light, 1)) drop-shadow(0 2px 2px rgb(20 26 12 / 0.45));

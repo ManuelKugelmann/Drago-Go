@@ -54,6 +54,7 @@
     background: #c79f69 padding-box;
     color: #2f1c10;
     font: 700 13px/1.25 var(--lettering);
+    font-variant-numeric: lining-nums;
     text-shadow: var(--worn);
     white-space: nowrap;
 }
@@ -93,6 +94,7 @@
     border-radius: 12px;
     background: #d7a468 padding-box;
     font: 700 16px/1.35 var(--lettering);
+    font-variant-numeric: lining-nums;
     text-align: center;
     transform: translate(-50%, -40px);
     opacity: 0;
@@ -143,6 +145,7 @@
     font: 700 clamp(13px, 4.6vw, 17px) / 1.3 var(--lettering);
     text-align: center;
 }
+@media (max-width: 300px) { .base-hint { padding: 6px 7px; font-size: 12.5px; } }
 .base-top { display: flex; align-items: flex-end; gap: 8px; min-height: 0; flex: 1; }
 .base-stand { flex: 0 0 122px; }
 .base-bubble {

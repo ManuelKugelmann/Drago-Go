@@ -52,8 +52,7 @@ PICTURES = {
     'adventure/ground-sky-low': dict(scale=0.6),
     'adventure/ground-sky-water': dict(scale=0.7),
     'adventure/sky-tree': dict(scale=0.7),
-    **dict.fromkeys(('kit/main', 'kit/key-pick', 'kit/brick-pick', 'kit/pebble-pick'), GOLD),
-    **dict.fromkeys(('kit/main-good', 'kit/key-good'), dict(MOSS, turn=-24)),
+    **dict.fromkeys(('kit/brick-pick', 'kit/pebble-pick'), GOLD),
     **dict.fromkeys(('kit/brick-good', 'kit/pebble-good', 'kit/sign-good'), dict(MOSS, turn=-9)),
     **dict.fromkeys(('kit/brick', 'kit/brick-dim'), dict(turn=28, scale=0.8)),  # sandstone, not pink
     **{name: GARDEN for name in in_garden('*') - in_garden('*bush-*') - in_garden('flowers-*') - in_garden('tree-*') - in_garden('reeds-*')},

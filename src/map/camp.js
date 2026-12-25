@@ -1,6 +1,8 @@
 // The camp: the dragon cave, the garden gate, the goals board and the adventure cave as things at the lower edge of the map, beside the basket
 // (view/solid/camp.js puts them there).
 
+import { lights } from '../kit/lights.js';
+
 const CAVE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" width="72" height="64" aria-hidden="true">
 <ellipse cx="36" cy="58" rx="30" ry="5" fill="rgb(40 50 30 / 0.3)"/>
 <path d="M6 56c-2-22 6-44 30-46 24 2 32 24 30 46z" fill="#9a8f84" stroke="#5b5148" stroke-width="2.5" stroke-linejoin="round"/>
@@ -125,12 +127,11 @@ export function createCamp(bar, open) {
         },
         lights(done) {
             const { element, label } = places.find((place) => place.kind === 'quests'), lit = done.filter(Boolean).length;
-            element.querySelector('.camp-lights')?.remove();
             element.setAttribute('aria-label', `${label}: ${lit} von ${done.length} geschafft`);
-            const string = document.createElement('span');
-            string.className = 'camp-lights';
-            string.innerHTML = done.map((is) => `<i${is ? ' class="lit"' : ''}></i>`).join('');
-            element.append(string);
+            element.querySelector('.lights')?.remove();
+            const string = lights(done.length);
+            string.all(done.map((is) => (is ? 'lit' : '')));
+            element.append(string.node);
         },
         badge(kind, text) {
             const sign = places.find((place) => place.kind === kind)?.element.querySelector('.camp-sign');

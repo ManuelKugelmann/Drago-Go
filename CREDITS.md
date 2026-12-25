@@ -30,7 +30,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - small plants in `public/art/sprites/`: `scripts/paint-plants.py`; its two bushes start from a painted one
 - the marker and the edge strips in `public/art/map/`: `scripts/paint-edges.py` for houses, `scripts/paint-borders.py` for borders between grounds
 - frames of panels, buttons and game pieces in `public/art/kit/`: `scripts/cut-kit.py` with `scripts/brush.py`; paper and buttons by code, wood and stone cut from the backdrops of two games; the gaps in the wall of Zahlenpyramide (`gap*.webp`) and the dents in the paper of Satz-Baumeister (`dent.webp`) made out of these: `scripts/paint-gaps.py`
-- small marks (star, tick, key ...), the heart, the clock and the stream in `public/art/kit/`: `scripts/cut-kit.py`
+- small marks (star, tick, key ...), the paper lamps that count, the heart, the clock and the stream in `public/art/kit/`: `scripts/cut-kit.py`
 - wings, mushroom cap, water lily, pearls, leaf, fern and tail stripes of the sleeping and of some sitting dragons in `public/art/dragons/`: `scripts/paint-asleep.py`, cut from the other pictures of the same dragon
 - flower, water lily, fern, second horn and wing colour of six dragons seen from the front and from behind in `public/art/dragons/turns/`: `scripts/paint-turns.py`, from the other pictures of the same dragon
 - what a dragon can wear (cap, flower, wreath, pebbles, large horns) in `public/art/dragons/worn/`: `scripts/cut-dressing.py`, cut from the pictures of five of our dragons

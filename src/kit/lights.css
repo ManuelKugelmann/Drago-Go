@@ -1,0 +1,36 @@
+/* Small paper lamps on a string (lights.js). --lamp: how wide one is. They never change their size or place, only their light. */
+.lights {
+    --lamp: 15px;
+    position: relative;
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px calc(var(--lamp) * 0.2);
+    line-height: 0;
+}
+.lights i {
+    position: relative;
+    flex: none;
+    width: var(--lamp);
+    aspect-ratio: 5 / 6;
+    background: url(/art/kit/lamps.webp) 0 0 / 300% 100% no-repeat;
+}
+/* the string goes through the hook of every lamp and over to the next */
+.lights i::before {
+    content: '';
+    position: absolute;
+    top: 5%;
+    left: -10%;
+    right: -10%;
+    height: 1.5px;
+    background: #5c402c;
+}
+.lights .lit { background-position: 50% 0; }
+.lights .low { background-position: 100% 0; }
+.lights .now::after {
+    content: '';
+    position: absolute;
+    inset: 12% -12% -8%;
+    border: 2px solid var(--ring);
+    border-radius: 50%;
+}

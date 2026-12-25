@@ -1,6 +1,6 @@
 """The painted frames of the interface (public/art/kit/): paper, buttons, a wooden sign and a brick; and its small marks.
 
-Usage: python scripts/cut-kit.py
+Usage: python scripts/cut-kit.py [name ...]     only these pictures; without names all of them, and then scripts/ground-colours.py has to calm stones, heart and green wood again
 Wood and stone (scripts/kit/) come from the first, darker backdrops of two games and are lit here for the day. Paper and buttons are painted here, with a thin edge of their own tone that swells and thins like one drawn by hand. The style
 sheets cut each picture into nine slices (border-image), so its corners keep their shape at every size.
 The heart is one picture. The marks (star, tick, key ...) lie together on marks.webp; kit.json says where each one is (src/kit/).
@@ -8,6 +8,7 @@ The heart is one picture. The marks (star, tick, key ...) lie together on marks.
 from pathlib import Path
 import json
 import math
+import sys
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from brush import Canvas, berry, curve, edge, oval
@@ -17,6 +18,7 @@ OUT = HERE.parent / 'public' / 'art' / 'kit'
 SIDE = 240  # px of a painted frame, its corners are 60 px
 FINE = 4  # painted so much larger, then made smaller for soft edges
 INK = (58, 36, 24)
+ONLY = sys.argv[1:]
 
 
 def cloudy(rng, cells, strength):
@@ -70,8 +72,15 @@ def grain(rng):
     return np.asarray(big.resize((SIDE, SIDE), Image.LANCZOS), np.float32)[..., None] / 255
 
 
-def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, patches=0.045, wood=False):
-    """light, dark: its colour at the upper left and the lower right. lip: (px, colour) of a thick lower edge. wood: with the strokes of a board."""
+def aged(outer):
+    """Old paper: browner towards its edge, unevenly. How much, 0..1."""
+    rng = np.random.default_rng(77)
+    near = 1 - share(outer, 13)[..., 0]
+    return np.clip(near * 1.5 + cloudy(rng, 5, 0.5) * near * 1.4, 0, 0.62)[..., None]
+
+
+def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, patches=0.045, wood=0., old=False):
+    """light, dark: its colour at the upper left and the lower right. lip: (px, colour) of a thick lower edge. wood: how strong the strokes of a board are, 0..1. old: browned at its edge."""
     rng = np.random.default_rng(seed)
     outer, inner = rounded(rng, 3, radius, wobble), rounded(rng, 3 + line, radius - line * 0.8, wobble)
     y, x = np.mgrid[0:SIDE, 0:SIDE] / SIDE
@@ -79,8 +88,11 @@ def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, pat
     colour = np.array(light, np.float32) * (1 - slant) + np.array(dark, np.float32) * slant
     colour *= 1 + cloudy(rng, 4, patches)[..., None]
     if wood:
-        worn = grain(rng)
+        worn = grain(rng) * wood
         colour = colour * (1 - worn) + np.array((62, 38, 24), np.float32) * worn
+    if old:
+        brown = aged(outer)
+        colour = colour * (1 - brown) + np.array((172, 128, 80), np.float32) * brown
     if lip:
         px, tone = lip
         top = ImageChops.offset(inner, 0, -px)
@@ -125,6 +137,7 @@ def cut(name, source, outline, larger, bright, warmth, contrast, away=()):
 
 
 def save(name, picture):
+    if ONLY and name not in ONLY: return
     OUT.mkdir(exist_ok=True)
     file = OUT / f'{name}.webp'
     picture.save(file, quality=88, method=6)
@@ -269,6 +282,32 @@ def paint_heart():
     save('heart', canvas.picture)
 
 
+def paint_lamps():
+    """The small paper lamps on a string that count something, side by side: dark, lit, and burnt low (done, but not right)."""
+    wide, high = 60, 72
+    sheet = Image.new('RGBA', (wide * 3, high), (0, 0, 0, 0))
+    for at, (paper, glow) in enumerate((((122, 104, 88), None), ((246, 196, 104), (255, 222, 140)), ((168, 164, 168), None))):
+        lamp = Canvas(wide, high, 65)
+        body = oval(30, 39, 20, 21)
+        lamp.solid(body, paper, 0.55, 0.05, 4)
+        for wave in (-11, 0, 11):  # the ribs of the paper
+            reach = math.sqrt(max(0, 1 - (wave / 21) ** 2)) * 18.5
+            lamp.line(curve((30 - reach, 39 + wave), (30, 39 + wave + 2.4), (30 + reach, 39 + wave)), 1.3, edge(paper), 0.45)
+        if glow:
+            lamp.glaze(oval(30, 41, 11, 12), (255, 250, 214), 0.9, 5)
+        for top, reach in ((13, 8.5), (58, 7)):  # the wood that holds it, above and below
+            lamp.solid([(30 - reach, top), (30 + reach, top), (30 + reach - 1, top + 6), (30 - reach + 1, top + 6)], (134, 94, 58), 0.4, 0.05, 3)
+        lamp.line([(30, 4), (30, 13)], 2, (92, 64, 44))
+        picture = lamp.picture
+        if glow:
+            halo = Image.new('RGBA', (wide, high), (*glow, 0))
+            halo.putalpha(lamp.mask(oval(30, 39, 21, 22)).filter(ImageFilter.GaussianBlur(6)).point(lambda a: round(a * 0.75)))
+            halo.alpha_composite(picture)
+            picture = halo
+        sheet.paste(picture, (at * wide, 0))
+    save('lamps', sheet)
+
+
 def paint_dial():
     """The clock of the "Uhrenturm" without its figures and hands: a wooden ring round paper."""
     canvas = Canvas(424, 424, 62)
@@ -301,21 +340,19 @@ def paint_stream():
 if __name__ == '__main__':
     paint_marks()
     paint_heart()
+    paint_lamps()
     paint_dial()
     paint_stream()
-    painted('paper', 3, (255, 250, 236), (247, 234, 208), 44, patches=0.03)
-    painted('board', 21, (212, 174, 118), (182, 140, 90), 17, line=4, wobble=2.4, lip=(11, (118, 80, 48)), patches=0.12, wood=True)
-    # round buttons, cut at 110 px
-    painted('main', 5, (255, 213, 116), (251, 180, 68), 104, lip=(16, (208, 128, 40)))
-    painted('main-good', 5, (206, 238, 176), (150, 208, 132), 104, lip=(16, (92, 152, 88)))
-    painted('plain', 8, (255, 248, 230), (243, 226, 190), 104, lip=(16, (206, 178, 132)))
-    # keys, cards and tiles, cut at 60 px: as they are, chosen, right, no longer in play, and a card seen from behind
-    painted('key', 11, (255, 249, 234), (244, 229, 198), 42, lip=(14, (208, 181, 138)))
-    painted('key-pick', 11, (255, 224, 140), (252, 190, 84), 42, lip=(14, (208, 134, 48)))
-    painted('key-good', 11, (206, 238, 176), (150, 208, 132), 42, lip=(14, (92, 152, 88)))
-    painted('key-dim', 11, (226, 220, 208), (204, 194, 178), 42, lip=(14, (164, 150, 132)))
-    painted('key-blue', 11, (226, 242, 246), (190, 220, 232), 42, lip=(14, (140, 178, 198)))
-    painted('back', 13, (104, 180, 186), (62, 128, 148), 42, lip=(14, (40, 90, 108)))
+    painted('paper', 3, (250, 240, 216), (238, 221, 186), 20, line=2.6, wobble=3.2, patches=0.05, old=True)
+    painted('board', 21, (212, 174, 118), (182, 140, 90), 17, line=4, wobble=2.4, lip=(11, (118, 80, 48)), patches=0.12, wood=1)
+    # what is tapped is wood, too: honey-coloured where it goes on, weathered and pale beside it
+    painted('main', 5, (240, 200, 128), (216, 164, 92), 24, wobble=2.4, lip=(15, (142, 92, 48)), patches=0.09, wood=0.7)
+    painted('main-good', 5, (200, 206, 134), (164, 174, 98), 24, wobble=2.4, lip=(15, (98, 110, 54)), patches=0.09, wood=0.6)
+    painted('plain', 8, (238, 224, 196), (214, 194, 160), 24, wobble=2.4, lip=(15, (150, 120, 84)), patches=0.09, wood=0.5)
+    # keys, cards and tiles, blocks of birch: as they are, chosen, right, no longer in play, not right, and a card seen from behind
+    for name, light, dark, foot in (('key', (246, 233, 204), (226, 206, 168), (164, 132, 92)), ('key-pick', (248, 214, 140), (230, 178, 98), (154, 104, 52)), ('key-good', (204, 212, 148), (168, 182, 112), (104, 120, 62)),
+                                    ('key-dim', (202, 191, 174), (178, 165, 147), (124, 108, 92)), ('key-blue', (206, 219, 216), (170, 191, 194), (104, 126, 134)), ('back', (110, 152, 150), (74, 114, 120), (44, 74, 82))):
+        painted(name, 11, light, dark, 30, wobble=2, lip=(14, foot), patches=0.07, wood=0.32)
     for name, bright, warmth in (('sign', 0.73, (0.9, 0.87, 0.66)), ('sign-good', 0.76, (0.78, 1.0, 0.56)), ('sign-dim', 0.68, (0.92, 0.9, 0.88))):
         cut(name, 'sign',
             [(15, 24), (27, 15.5), (150, 15.5), (237, 16.5), (240.5, 20), (242.5, 55), (238.5, 59.5), (242.5, 63), (245.5, 102), (241, 107.5), (100, 114.5), (29, 117.5), (25.5, 114)],

@@ -35,6 +35,7 @@
     background: #d7a468 padding-box;
     color: var(--ink);
     font-family: var(--lettering);
+    font-variant-numeric: lining-nums;
     font-weight: 700;
     white-space: nowrap;
 }
