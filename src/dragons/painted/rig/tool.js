@@ -16,6 +16,7 @@ export const FOOT = 0.14; // the feet stand this far above the lower edge, share
 // garden more species than that may be in view, and loading them anew for each picture would be slow.
 let begun = 0; // when the picture in work was begun: that is exact enough for a shelf, and no clock is asked forty times
 const PICTURES = 4, SMALL = 16, SPECIES = 8, MOMENT = { rest: 4000, now: () => begun };
+const AT_REST = 6000; // ms without a drawing: then all of it goes, on the map that is as much as the map itself. It comes again from the unpacked pictures
 
 export const SWELLS = 32; // so many places can swell on the graphics card
 const VERTEX = `#version 300 es
@@ -207,8 +208,18 @@ export function dress({ gl, uniform, tables }, { matrix, colours }) {
     gl.activeTexture(gl.TEXTURE0);
 }
 
+let resting = 0;
+function restLater() {
+    resting ||= setTimeout(function look() {
+        const left = AT_REST - (performance.now() - begun);
+        resting = left > 0 ? setTimeout(look, left) : 0;
+        if (!resting) for (const shelf of [shared.textures, shared.small, shared.tables, shared.heights, shared.nets]) shelf.clear();
+    }, AT_REST);
+}
+
 /** A texture of a picture, sharp at small sizes too. */
 export function textureOf(gl, image) {
+    restLater();
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
