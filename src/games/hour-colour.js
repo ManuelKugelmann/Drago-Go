@@ -1,0 +1,8 @@
+// The colour of a moving part of the scenery (water, a strip of sky) in the light of the hour; the still layers are multiplied as pictures (hour.js). Pure.
+
+/** A colour (#rrggbb) of the scenery in that light. light: [r, g, b, faded] of hourOf, null by day. */
+export function hexInHour(hex, light) {
+    if (!light) return hex;
+    const parts = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)), grey = (parts[0] + parts[1] + parts[2]) / 3, faded = light[3] ?? 0;
+    return `#${parts.map((part, i) => Math.round(Math.min(255, (part + (grey - part) * faded) * light[i])).toString(16).padStart(2, '0')).join('')}`;
+}

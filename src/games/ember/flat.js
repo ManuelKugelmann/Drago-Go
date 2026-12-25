@@ -3,22 +3,11 @@
 import { ACROSS, CELL, SLEEPY } from './sprites.js';
 import { COLUMNS } from './flow.js';
 import { FLOATS } from './gl.js';
+import { inHour } from '../hour.js';
 
 const MOST = 450; // sparks: every so many-th is left out beyond that
 const SOFT = 14; // px: how far the grey thins out into the light
 const SHADE = 'rgb(50 48 78 / 0.3)'; // the grey of the copy, thin
-
-/** The painted valley in the light of the hour: multiplied with it, once. */
-function inHour(valley, [red, green, blue]) {
-    const copy = document.createElement('canvas'), paint = copy.getContext('2d');
-    copy.width = valley.width;
-    copy.height = valley.height;
-    paint.drawImage(valley, 0, 0);
-    paint.globalCompositeOperation = 'multiply';
-    paint.fillStyle = `rgb(${[red, green, blue].map((part) => Math.round(Math.min(1, part) * 255)).join(' ')})`;
-    paint.fillRect(0, 0, copy.width, copy.height);
-    return copy;
-}
 
 export function createPlainPainter(canvas, sheet, tints) {
     const ctx = canvas.getContext('2d');
@@ -44,7 +33,7 @@ export function createPlainPainter(canvas, sheet, tints) {
 
     return {
         resize(next, nextRatio, valley, hour) {
-            [layout, ratio, light] = [next, nextRatio, hour ? inHour(valley, hour) : valley];
+            [layout, ratio, light] = [next, nextRatio, inHour(valley, hour ?? null)];
             canvas.width = Math.round(layout.across * ratio);
             canvas.height = Math.round(layout.height * ratio);
             dull = document.createElement('canvas');

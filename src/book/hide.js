@@ -1,6 +1,5 @@
 // What a dragon not met yet hides behind in a land of the book: it grows out of the painted ground and takes on its colour (foot.js).
 import { artPath } from '../art.js';
-import { rootedIn } from '../scene3d/rooted.js';
 import { pointsOf, sizeOf, unpacked } from '../unpacked.js';
 import { element } from './element.js';
 import { footOf, toneOf } from './foot.js';
@@ -11,7 +10,7 @@ const SMALL = [24, 42], OWN = [12, 12]; // points of the small copies that are a
 export const groundOf = (art) => unpacked(artPath(art), 96).then((picture) => ({ points: pointsOf([picture], ...SMALL), wide: SMALL[0], high: SMALL[1] }), () => null);
 
 /**
- * art: its picture; ground: from groundOf, or null where it stands on a stone: it keeps its own colour there.
+ * art: its picture; ground: from groundOf.
  * -> { nodes, stand(at) } at: where in the painting its foot is, [across, down] as shares
  */
 export function createHide(art, ground) {
@@ -25,12 +24,13 @@ export function createHide(art, ground) {
         shadow.style.opacity = shade;
     });
     async function stand(at) {
-        if (!ground || !rootedIn(art, 1).takes) return;
         const [picture, painted] = await Promise.all([loaded, ground]);
         if (!picture || !painted) return;
         const tone = toneOf(art, painted, pointsOf([picture], ...OWN), at), ctx = node.getContext('2d');
         ctx.globalCompositeOperation = 'copy';
         ctx.drawImage(picture, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+        for (let n = 0; n < 4; n++) ctx.drawImage(picture, 0, 0); // its edge is made solid first: a tone laid over half clear points leaves a light rim
         ctx.globalCompositeOperation = 'multiply';
         ctx.fillStyle = `rgb(${tone.map((one) => Math.round(one * 255))})`;
         ctx.fillRect(0, 0, node.width, node.height);

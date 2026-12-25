@@ -23,3 +23,24 @@ export function lightGame(overlay, game, time) {
     overlay.style.setProperty('--hour-faded', faded);
     lightSigns(overlay, time);
 }
+
+// ---- for games that paint their own scene: the shell hands them the light as `hour` ----
+
+const shade = ([red, green, blue]) => `rgb(${[red, green, blue].map((part) => Math.round(Math.min(1, part) * 255)).join(' ')})`;
+
+/** A painted layer in the light of the hour: faded and multiplied once, only where something is painted. light: of hourOf; null leaves the layer as it is. */
+export function inHour(layer, light) {
+    if (!light) return layer;
+    const copy = document.createElement('canvas'), ctx = copy.getContext('2d'), [, , , faded = 0] = light;
+    copy.width = layer.width;
+    copy.height = layer.height;
+    ctx.drawImage(layer, 0, 0);
+    for (const [blend, fill] of [['saturation', `rgb(128 128 128 / ${faded})`], ['multiply', shade(light)]]) {
+        ctx.globalCompositeOperation = blend;
+        ctx.fillStyle = fill;
+        ctx.fillRect(0, 0, copy.width, copy.height);
+    }
+    ctx.globalCompositeOperation = 'destination-in'; // what was clear stays clear
+    ctx.drawImage(layer, 0, 0);
+    return copy;
+}

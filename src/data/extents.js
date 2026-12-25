@@ -25,7 +25,7 @@ export const EXTENTS = {
     'encounter/rock-sand': round(0.59),
     'encounter/rock-fire': round(0.59),
     'adventure/snow-rock': round(0.72),
-    'encounter/sand': { ...heap(0.73), takes: 0.55 },
+    'encounter/sand': { ...heap(0.73), takes: 0.8 },
     'encounter/spikes-fire': heap(0.92),
     'encounter/spikes-fire-slim': heap(0.99),
     'encounter/cloud-high': { ...heap(0.76), touches: true, takes: 0.5 },
