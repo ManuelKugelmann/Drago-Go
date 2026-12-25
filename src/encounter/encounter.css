@@ -111,6 +111,19 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
     .encounter-category { font-size: 16px; line-height: 18px; }
 }
 
+/* narrower than any phone (a phone whose writing is set large): the camera stands under the signpost, so the name has the row to itself;
+   while a task is asked the camera waits, as the category does */
+@media (max-width: 300px) {
+    .encounter-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; }
+    .encounter-who { grid-area: 1 / 1 / 3 / 2; }
+    .encounter-top .encounter-close { grid-area: 1 / 2; }
+    .encounter-top button.encounter-camera { grid-area: 2 / 2; justify-self: center; width: 40px; min-height: 40px; margin: -4px 0 -6px; font-size: 28px; }
+    .encounter-asking .encounter-camera { display: none; }
+    /* the bubble begins lower for it: smaller lamps give that height back, so it ends over the dragon's head as before */
+    .encounter:not(.encounter-asking) .encounter-stars { height: 20px; }
+    .encounter:not(.encounter-asking) .encounter-stars .lights { --lamp: 15px; }
+}
+
 /* a small phone with large writing: the dragon needs the height more than its category does */
 @media (max-aspect-ratio: 1/1) and (max-height: 480px) { .encounter-asking .encounter-category { display: none; } }
 @media (min-aspect-ratio: 1/1) { .encounter-asking .encounter-bubble { max-width: min(460px, calc(54% - 24px)); } }
@@ -143,6 +156,10 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 
 .encounter-done { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); min-width: 10em; min-height: 56px; translate: -50% 0; }
 .encounter-done[hidden] { display: none; }
+/* a low window (isLow in frame.js): "Juhu!" stands at the right, where its wishes were, not over the dragon */
+@media (min-aspect-ratio: 1/1) and (max-height: 559px) {
+    .encounter-done { left: auto; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); translate: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
     .encounter-bubble.pop { animation: none; }
