@@ -206,6 +206,10 @@ button:disabled { opacity: 0.7; }
 .map-screen .map-gl { position: absolute; inset: 0; touch-action: none; }
 /* The 3D map (view/solid.js): one canvas; the buttons over it are see-through and follow the figures in the scene. */
 .map-screen .map-solid { position: absolute; inset: 0; width: 100%; height: 100%; background: #dbeded; }
+/* where the map cannot be drawn (view/blank.js): the painted hill in the light of the hour */
+.map-hill { position: absolute; inset: 0; background: url(/art/start.webp) center 57% / cover no-repeat, linear-gradient(#a9d3e8, #dbeded 55%, #7fa65a 56%); }
+.map-screen[data-daytime='dusk'] .map-hill { background: url(/art/start-dusk.webp) center 57% / cover no-repeat, linear-gradient(#5b4a7e, #e08a6a 55%, #4a5a3a 56%); }
+.map-screen[data-daytime='night'] .map-hill { background: url(/art/start-night.webp) center 57% / cover no-repeat, linear-gradient(#12284e, #2a5078 55%, #1c3a3c 56%); }
 .map-hits { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .map-hits > * { position: absolute; left: 0; top: 0; pointer-events: auto; }
 .map-hits > .map-hit { filter: none; opacity: 1; transform-origin: 0 0; }
