@@ -28,6 +28,7 @@ void main() {
 
 const EYE = `
 uniform vec3 eyeSpot, eyeFace, eyeView;
+uniform float eyeLean; // how far its plane turns towards who looks at it
 uniform vec2 gaze;
 uniform float shut, eyeSize;
 uniform vec3 irisTone;
@@ -39,7 +40,7 @@ vec4 eyeAt(vec3 skin) {
     float side = vAt.z < 0. ? -1. : 1.;
     vec3 d = vec3(vAt.xy, abs(vAt.z)) - eyeSpot;
     if (dot(d, d) > .016) return vec4(0.);
-    vec3 to = normalize(vec3(eyeView.xy, eyeView.z * side)), n = normalize(mix(eyeFace, to, .62 * smoothstep(-.1, .5, dot(eyeFace, to))));
+    vec3 to = normalize(vec3(eyeView.xy, eyeView.z * side)), n = normalize(mix(eyeFace, to, eyeLean * smoothstep(-.1, .5, dot(eyeFace, to))));
     vec3 across = normalize(cross(vec3(0., 1., 0.), n)), up = cross(n, across);
     vec2 p = vec2(-dot(d, across), dot(d, up)) / eyeSize; // p.x grows towards the ear
     p.y -= eyeLook.x * p.x;
@@ -117,6 +118,8 @@ export const BODY = {
     vertexShader: vertex(false),
     fragmentShader: `
 uniform sampler2D map;
+uniform float covered; // 1: the alpha of the painting tells how open the place is to the sky, .5 not at all
+uniform vec2 edge; // where its shade ends
 uniform vec3 sun, warm, cool, lampAt[2], lampTone[2];
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
@@ -136,7 +139,7 @@ void main() {
         n = bent(n, h * k * .016);
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
-    float lit = smoothstep(.34, .58, dot(n, sun) * .5 + .5), low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
+    float free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), lit = card && covered > 0. ? 1. : min(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5), free), low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
     c = mix(c, mouth.rgb, mouth.a) * (mix(cool, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
     gl_FragColor = vec4(airOver(mix(c, eye.rgb, eye.a)), 1.) * there;
 }`,
