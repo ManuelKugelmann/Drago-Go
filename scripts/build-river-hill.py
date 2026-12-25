@@ -1,7 +1,7 @@
 """The hill of the title image with a dry river bed instead of its stepping stones, for "Funkenfluss": public/art/ember/hill.webp; and the wooden
 sluice that stands across the bed: ember/post.webp, gate.webp, beam.webp.
 
-Usage: python scripts/build-river-hill.py [folder for a picture of how it stands together]
+Usage: python scripts/build-river-hill.py [hill|post|gate|beam|end ...]     end: the hill in the format of the pictures behind the games, game-ember.webp
 The painting is the one in the evening, lit up by the one at sunrise: what the river has touched shows it as it is, the grey is made of it by the game.
 Places are shares of the picture, in BED: the game reads the same numbers from src/data/emberHill.js (written here).
 """
@@ -91,20 +91,28 @@ def gate():
 
 
 def beam():
-    """The board over the sluice: the question is written on it."""
-    p = Picture(640, 132)
-    for i, y in enumerate((38, 94)): p.lay(PALE, (7 + 3 * i, y - 1), (633 - 2 * i, y + 1), 56, 41 + i, shade=0.35, light=0.7)
-    for x in (30, 610):
-        for y in (38, 94): p.nail(x, y, 3.6)
-    return p.done()
+    """The board over the sluice: one plank, worn smooth where the question is written on it."""
+    p = Picture(640, 132); p.lay(PALE, (7, 65), (633, 67), 114, 47, shade=0.35, light=0.6)
+    for x in (30, 610): p.nail(x, 38, 3.6); p.nail(x, 94, 3.6)
+    out = np.asarray(p.done()).astype(np.float32); high, wide = out.shape[:2]; y, x = np.mgrid[0:high, 0:wide]
+    worn = np.clip((1 - np.abs(x / wide - 0.5) * 2) / 0.16 - 0.4, 0, 1) * np.clip((1 - np.abs(y / high - 0.5) * 2) / 0.4 - 0.3, 0, 1); worn = (0.72 * worn * worn * (3 - 2 * worn))[..., None]
+    smooth = cv2.GaussianBlur(out[..., :3], (0, 0), 16); out[..., :3] = out[..., :3] * (1 - worn) + smooth * worn
+    return Image.fromarray(out.clip(0, 255).astype(np.uint8))
 
+
+def end():
+    """The hill in the format of the pictures behind the games: public/art/game-ember.webp, seen at the end of a round."""
+    whole = Image.open(ART / 'ember/hill.webp').convert('RGB'); wide = round(whole.height * 768 / 1344); left = (whole.width - wide) // 2
+    return whole.crop((left, 0, left + wide, whole.height)).resize((768, 1344), Image.LANCZOS)
+
+
+MADE = {'hill': (hill, 'ember/hill', 82), 'post': (post, 'ember/post', 88), 'gate': (gate, 'ember/gate', 88), 'beam': (beam, 'ember/beam', 88), 'end': (end, 'game-ember', 80)}
 
 if __name__ == '__main__':
-    (ART / 'ember').mkdir(exist_ok=True); pictures = dict(hill=hill(), post=post(), gate=gate(), beam=beam())
-    for name, picture in pictures.items(): picture.save(ART / 'ember' / f'{name}.webp', quality=82 if name == 'hill' else 88, method=6)
+    (ART / 'ember').mkdir(exist_ok=True)
+    for name in sys.argv[1:] or MADE: make, file, quality = MADE[name]; make().save(ART / f'{file}.webp', quality=quality, method=6)
     points = ', '.join(f'[{y}, {m}, {h}]' for y, m, h in BED)
     DATA.write_text(f'''// The river bed on the painted hill of "Funkenfluss" (public/art/ember/hill.webp), as shares of the picture. Written by scripts/build-river-hill.py.
 // bed: [height, its middle, half its width] from the crest down to the sun; between them smooth. row: the height where the sluice stands, sun: where the sun lies.
 export const EMBER_HILL = {{ wide: {OUT[0]}, high: {OUT[1]}, crest: {CREST}, row: {ROW}, sun: {SUN}, bed: [{points}] }};
 ''', encoding='utf8', newline='\n')
-    if len(sys.argv) > 1: pictures['hill'].save(Path(sys.argv[1]) / 'hill.png')
