@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ROWS, NEEDED, defaultRow, paceFor, inRow, goodNumber, badNumber, explain, starPoints, isWon, advice } from '../src/games/ride/rules.js';
-import { createTrack, extendTrack, groundAt, slopeAt, riseAt, splitAt, RAMP } from '../src/games/ride/track.js';
+import { createTrack, extendTrack, groundAt, slopeAt, riseAt, splitAt, atFork, RAMP } from '../src/games/ride/track.js';
 import { walkSpeed, walksNow } from '../src/games/ride/gait.js';
-import { createRun, advance, press, tap, release, aim } from '../src/games/ride/sim.js';
+import { createRun, advance, press, tap, release, aim, chooseLane } from '../src/games/ride/sim.js';
 import { WINGS, rest, cheer } from '../src/games/ride/wings.js';
 import { seeded } from '../src/dragons/random.js';
 import { BLIND, attentive, pilot } from './ride-players.mjs';
@@ -426,4 +426,19 @@ test('a finger that comes up from under the dragon makes it take off; one that r
     }, 20);
     assert.ok(flights >= 3 && tiredHops <= 1, `${flights} flights, ${tiredHops} of them with tired wings`);
     assert.ok(long.flown < 17.5, `and it rests on the ground in between: ${long.flown.toFixed(1)} of 20 s in the air`);
+});
+
+test('the row a ride starts with is another one nearly every time, and a picked route is counted', async () => {
+    const { createFresh } = await import('../src/games/fresh.js');
+    const fresh = createFresh(), random = seeded(9), rows = [];
+    for (let round = 0; round < 12; round++) rows.push(defaultRow(4, random, fresh));
+    for (let at = 1; at < rows.length; at++) assert.notEqual(rows[at], rows[at - 1], rows.join(' '));
+    assert.ok(new Set(rows).size >= 6, rows.join(' '));
+    for (let round = 0; round < 6; round++) assert.ok([2, 5, 10].includes(defaultRow(2, random, fresh)));
+    const run = createRun({ row: 5, grade: 3, random: seeded(2) });
+    chooseLane(run, 1);
+    assert.equal(run.picked, 0, 'not at a fork');
+    while (!atFork(run.track, run.rider.x)) advance(run, 1 / 60);
+    chooseLane(run, 0);
+    assert.equal(run.picked, 1, 'the route it is on already is a pick too');
 });

@@ -10,6 +10,7 @@ import { tallFor } from './rider.js';
 import { createWalker } from './walker.js';
 import { boxOf } from '../zoom.js';
 import { attachInput } from './input.js';
+import { createHints } from './hints.js';
 import { themeFor } from './themes.js';
 import { createSlider } from '../../dragons/slider.js';
 import { kitMark } from '../../kit/kit.js';
@@ -21,9 +22,10 @@ const TICK = kitMark('tick', '✓'), MISS = kitMark('miss', '✗'), STAR = kitMa
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const STRETCHES = 8; // lamps for the way down the hill
+const LED = 0.6; // s a finger has led the dragon through the air until the child knows how
 const lit = (many, done) => Array.from({ length: many }, (_, index) => (index < done ? 'lit' : ''));
 
-export function start(stage, { friend, grade, random, say, finish, memory = {}, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, memory = {}, teach = NO_TEACH }) {
     const root = document.createElement('div');
     root.className = 'ride';
     stage.append(root);
@@ -32,7 +34,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     const walker = createWalker(friend, tallFor(friend), ratio);
     const warm = () => { if (root.isConnected && (slider.next() || walker.next())) requestAnimationFrame(warm); }; // one of its pictures a frame, so nothing stops
     requestAnimationFrame(warm);
-    let row = memory.row ?? defaultRow(grade, random); // "Nochmal" keeps the row the child chose
+    let row = memory.row ?? defaultRow(grade, random, fresh); // "Nochmal" keeps a row the child chose itself; else it is another one every time
 
     function menu() {
         root.innerHTML = `
@@ -42,7 +44,6 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
                     <p class="ride-picked sheet"><b class="ride-row"></b><small class="ride-example"></small></p>
                     <button type="button" class="secondary" data-step="1" aria-label="Größere Reihe">+</button>
                 </div>
-                <p class="ride-how sheet" ${teach.active ? 'hidden' : ''}><strong>Tippen:</strong> springen. <strong>Finger halten:</strong> dorthin fliegen. Rutschen gibt den Flügeln Kraft.</p>
                 <button type="button" class="ride-go act">Los!</button>
             </div>`;
         const show = () => {
@@ -52,18 +53,17 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         root.querySelector('.ride-picker').addEventListener('click', (event) => {
             const step = Number(event.target.closest('button')?.dataset.step);
             if (!step) return;
-            row = ROWS[(ROWS.indexOf(row) + step + ROWS.length) % ROWS.length];
+            row = memory.row = ROWS[(ROWS.indexOf(row) + step + ROWS.length) % ROWS.length];
             show();
         });
         root.querySelector('.ride-go').addEventListener('click', ride);
         show();
         say(`Sammle mindestens ${NEEDED} Zahlen aus deiner Reihe. Lass die anderen liegen!`);
-        // the first time: one sentence and a ring on the button; the rest is said when it comes up in the run
-        teach.point(root.querySelector('.ride-go'), `Sammle mindestens ${NEEDED} Zahlen aus deiner Reihe. Tippe auf „Los!“`);
+        teach.point(root.querySelector('.ride-go')); // the first time: a ring on the button and a hand that taps it; the rest is shown in the ride
     }
 
     function ride() {
-        memory.row = row;
+        teach.point(null);
         root.innerHTML = `
             <div class="ride-hud game-slip">
                 <span class="ride-sign">${row}er</span>
@@ -72,10 +72,9 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             </div>
             <div class="ride-frame">
                 <canvas class="ride-view" tabindex="0" aria-label="Rutschbahn"></canvas>
-                <p class="ride-fork sheet" hidden>Wegweiser! Wische ↑ oder ↓</p>
             </div>`;
         const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
-        const count = root.querySelector('.ride-count'), fork = root.querySelector('.ride-fork');
+        const count = root.querySelector('.ride-count');
         const goal = lights(NEEDED), way = lights(STRETCHES); // a lamp for every right number a won ride needs, and one for every stretch of the way
         way.node.classList.add('ride-way');
         root.querySelector('.ride-goal').append(goal.node);
@@ -90,15 +89,15 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         fit();
         canvas.focus({ preventScroll: true });
         say(`Sammle die Zahlen der ${row}er-Reihe!`);
-        teach.point(null, 'Tippe, dann springt dein Drache!');
-        const first = teach.active; // the first ride: the menu's words on beating and gliding were not shown, so they are said after the first jump
-        const jumped = () => { teach.done(); if (first) say('Halte den Finger in die Luft: Dein Drache fliegt dorthin!'); };
-        canvas.addEventListener('pointerdown', jumped, { once: true });
-        canvas.addEventListener('keydown', jumped, { once: true });
+        const hints = createHints(canvas.offsetParent ?? root, canvas); // the hand lies in what the picture is placed in
+        let touched = false, led = 0; // the first ride: whether the child has touched the picture, and for how many seconds its finger has led a flight
+        const touch = () => { touched = true; };
+        canvas.addEventListener('pointerdown', touch, { once: true });
+        canvas.addEventListener('keydown', touch, { once: true });
 
         const shown = { gone: -1, good: 0, score: '' };
         function frame(ms) {
-            if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
+            if (!canvas.isConnected) { hints.stop(); return sizes.disconnect(); } // the game was closed
             const dt = pacer.due(ms);
             if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the ride needs
             if (pace.add(pacer.gap)) fit();
@@ -110,9 +109,14 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             if (gone !== shown.gone) { way.now(Math.min(gone, STRETCHES - 1)); way.all(lit(STRETCHES, shown.gone = gone)); } // the ring: where the dragon rides
             if (run.good !== shown.good) goal.all(lit(NEEDED, shown.good = run.good));
             if (score !== shown.score) count.innerHTML = shown.score = score;
-            fork.hidden = !atFork(run.track, run.rider.x);
+            // What a hand shows on the picture: at a fork the swipe, until the child has picked a route itself; the first time also
+            // the tap and then the finger that leads the dragon into the air, until it has done that for a moment.
+            if (run.picked) memory.picked = true;
+            if (teach.active && run.aim && !run.rider.ground && (led += dt) > LED) teach.done();
+            hints.show(atFork(run.track, run.rider.x) && !memory.picked ? 'fork' : !teach.active ? null : touched ? 'fly' : 'tap');
             drawScene(ctx, scene, run, dt);
             if (!run.done) return requestAnimationFrame(frame);
+            hints.stop();
             sizes.disconnect();
             const won = isWon(run);
             finish(won, won

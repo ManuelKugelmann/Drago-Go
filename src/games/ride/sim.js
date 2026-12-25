@@ -34,7 +34,7 @@ export function createRun({ row, grade, random }) {
     extendTrack(track, 0);
     return {
         row, pace, length, track, t: 0, rest: 0, points: 0, streak: 0, good: 0, bad: 0, coins: 0,
-        boost: 0, slow: 0, shake: 0, hold: false, aim: null, buffer: 0, flap: 0, toldTired: false, done: false,
+        boost: 0, slow: 0, shake: 0, picked: 0, hold: false, aim: null, buffer: 0, flap: 0, toldTired: false, done: false,
         notes: [], // { text, tone: 'good' | 'bad' } for the screen to show; it empties the list
         // strength: of the wings, 0..1 (wings.js). beat: seconds since the last beat. tired: a beat was asked for and there was no strength
         rider: { x: 0, y: groundAt(track, 0), s: 220 * pace, walking: false, flat: false, vx: 0, vy: 0, ground: true, rot: 0, airTime: 0, lane: 0, d: 0, thrust: 0, stun: 0, hop: 0, jumpTime: 9, settle: 0, tumble: false, strength: 1, beat: 9, tired: 0, gliding: false },
@@ -48,10 +48,12 @@ export function release(run) { run.hold = false; run.aim = null; }
 /** Where the finger that is held lies in the world, { x, y }, as often as it is known: in the air the dragon flies there; on the ground a finger
  *  at or under it presses it flat and makes it fast, one over it takes off. Before press(). null: held without a place (a key). */
 export function aim(run, point) { run.aim = point; }
-/** Picks the back (1) or front (0) route; only counts at a fork. */
+/** Picks the back (1) or front (0) route; only counts at a fork. run.picked: how often the child did. */
 export function chooseLane(run, lane) {
     const p = run.rider;
-    if (run.done || p.lane === lane || !atFork(run.track, p.x)) return;
+    if (run.done || !atFork(run.track, p.x)) return;
+    run.picked += 1;
+    if (p.lane === lane) return;
     p.lane = lane;
     p.hop = 1;
 }

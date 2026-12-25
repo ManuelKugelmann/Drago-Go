@@ -14,9 +14,12 @@ const FIRST_ROWS = [2, 5, 10]; // the rows grade 2 starts with
 
 const gradeNumber = (grade) => Math.round(Number(grade)) || 1;
 
-/** The row a round starts with; the child may pick another one. */
-export function defaultRow(grade, random) {
-    return gradeNumber(grade) <= 2 ? pick(random, FIRST_ROWS) : integer(random, 3, 9);
+const LATER_ROWS = [3, 4, 5, 6, 7, 8, 9];
+
+/** The row a round starts with; the child may pick another one. fresh (games/fresh.js): then it is seldom the row of last time. */
+export function defaultRow(grade, random, fresh = null) {
+    const rows = gradeNumber(grade) <= 2 ? FIRST_ROWS : LATER_ROWS;
+    return fresh ? fresh.one(random, rows) : pick(random, rows);
 }
 
 /** How fast the ride is, 0..1: a number is in view for about 3 s in grade 2 and 2 s from grade 5 on. */
