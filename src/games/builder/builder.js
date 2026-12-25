@@ -12,7 +12,7 @@ import { advance, causeOf, createCrossing, isOver, report } from './crossing.js'
 import { hintFor } from './hint.js';
 import { attachInput } from './input.js';
 import { dress, lookFor, numberText } from './planks.js';
-import { FALLS, HINT_AFTER, equation, gapText, misfit, roundFor } from './rules.js';
+import { FALLS, HINT_AFTER, LONG, equation, gapText, longestSums, misfit, roundFor } from './rules.js';
 import { burst, createScene, drawScene, isPainted, layoutScene } from './scene.js';
 import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
 import { themeFor } from './themes.js';
@@ -71,9 +71,22 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         way.all(round.sites.map((_, index) => (index < round.at ? 'lit' : '')));
         way.now(round.at);
         fit();
+        board();
         changed();
         if (!help()) say(laidPlanks(site).length ? TEXT.again : round.at === 0 ? TEXT.bridges(round.sites.length, site.level.say) : site.level.say);
         guideOn();
+    }
+
+    // The sum's board is as wide as the longest sum of this bridge, before the first plank lies: it never grows while building.
+    function board() {
+        sum.style.width = '';
+        const wide = Math.max(...longestSums(model.site).map((text) => {
+            sum.textContent = text;
+            sum.classList.toggle('builder-long', text.length > LONG);
+            return sum.offsetWidth;
+        }));
+        sum.style.width = `${wide}px`;
+        root.closest('.game')?.style.setProperty('--sum-wide', `${wide}px`); // beside it, what the dragon says (builder.css)
     }
 
     // Who fell in often enough at this bridge sees a strut to try.
@@ -101,7 +114,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         model.joints = joints(site);
         sum.textContent = equation(site);
         sum.classList.toggle('builder-done', done);
-        sum.classList.toggle('builder-long', sum.textContent.length > 20);
+        sum.classList.toggle('builder-long', sum.textContent.length > LONG);
         go.classList.toggle('builder-early', !done);
         go.hidden = false;
         model.call = null;
