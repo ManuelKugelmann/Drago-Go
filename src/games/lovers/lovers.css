@@ -56,16 +56,35 @@
 
 
 /* how often two stones did not fit, counted where the child sees it; the line keeps its room while it is empty */
-.lovers-misses { margin: -4px 0 -2px; padding: 3px 14px 4px; font-size: 15px; }
+.lovers-misses { position: relative; z-index: 1; margin: 0; padding: 3px 14px 4px; font-size: 15px; } /* it hangs on the uppermost stones of the wall */
 
+/* The numbers are stones of an old garden wall: near, so it goes on past both sides and the lower edge of the window, and trees and sky are
+   seen over it. Two pictures without a seam (scripts/paint-garden-wall.py); without them a plain wall. The stones lie loosely in it
+   (space/strewn.js): --aside and --lower are the px they may move. */
+.game:has(> .game-stage:not([hidden]) .lovers) { overflow: clip; }
 .lovers-stones {
+    --aside: 10px;
+    --lower: 7px;
+    --above: 58px; /* how much of the wall is over the first row */
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
     width: 100%;
+    padding: var(--lower) var(--aside);
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
+    gap: 14px 9px;
 }
+.lovers-stones::before, .lovers-stones::after { content: ''; position: absolute; z-index: -1; left: 50%; width: 100cqw; translate: -50% 0; pointer-events: none; }
+.lovers-stones::before { top: calc(40px - var(--above)); bottom: -100cqh; background: url(/art/boards/garden-wall.webp) 50% 0 / 360px auto, linear-gradient(#a59a84, #857a66); }
+.lovers-stones::after { top: calc(-1 * var(--above)); height: 66px; background: url(/art/boards/garden-wall-top.webp) 50% 0 / 360px 66px repeat-x; }
 
 .lovers-stone {
+    position: relative;
+    left: calc(var(--x, 0) * var(--aside));
+    top: calc(var(--y, 0) * var(--lower));
+    transform: rotate(var(--tilt, 0deg));
+    box-shadow: 0 0 0 2px rgb(52 42 32 / 0.55), 0 0 7px 4px rgb(52 42 32 / 0.5); /* the joint around it */
     min-height: 68px;
     padding: 4px;
     border-radius: 22px 26px 20px 28px;
@@ -82,8 +101,8 @@
 .lovers-stone.paired {
     border-color: transparent;
     border-image: none;
-    background: rgb(232 88 122 / 0.3);
-    color: #a8405e; /* reads on a sky by day */
+    background: radial-gradient(#7c4a4c, #4c3834 75%); /* out of the wall: a hollow in which it glows red */
+    color: #ffd9d2;
     opacity: 1;
 }
 
@@ -97,7 +116,7 @@
 @container game (max-height: 520px) and (max-width: 300px) {
     .lovers { gap: 8px; }
     .lovers-misses { margin: -6px 0 -4px; padding: 1px 8px 2px; line-height: 1.2; }
-    .lovers-stones { gap: 8px; }
+    .lovers-stones { gap: 7px 6px; --aside: 5px; --lower: 3px; --above: 44px; }
     .lovers-stone { min-height: 56px; }
 }
 
@@ -106,7 +125,7 @@
 @container game (min-width: 560px) and (max-height: 480px) {
     .game-strips:has(.lovers) { --head-high: 72px; }
     .lovers-heart { grid-area: 1 / 2; align-self: center; zoom: 0.7; }
-    .lovers-stones { grid-area: 2 / 1 / 6 / -1; align-self: center; max-width: 640px; grid-template-columns: repeat(6, 1fr); }
+    .lovers-stones { grid-area: 2 / 1 / 6 / -1; align-self: center; max-width: 640px; grid-template-columns: repeat(6, 1fr); --aside: 5px; --lower: 4px; --above: 60px; gap: 12px; }
     .lovers-stone { min-height: 64px; }
     .lovers-misses { grid-area: 6 / 1 / 7 / -1; margin: 0; padding: 1px 14px 2px; line-height: 20px; white-space: nowrap; }
 }

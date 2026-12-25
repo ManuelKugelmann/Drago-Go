@@ -4,7 +4,12 @@
     width: 100%;
     display: grid;
     grid-template-columns: repeat(var(--columns), 1fr);
-    gap: 8px;
+    /* they lie there loosely (space/strewn.js): --aside and --lower are the px a stone may move */
+    --aside: 9px;
+    --lower: 8px;
+    box-sizing: border-box;
+    padding: var(--lower) var(--aside);
+    gap: 13px 7px;
 }
 /* the stones lie on a page of the dragon's book: old paper with the fold on its left. It reaches 8 px beyond the stones
    into the edge of the game, so it takes no room from them. */
@@ -33,6 +38,10 @@
     --river: url(/art/kit/river-back.webp);
     --river-plain: #7d9db0;
     --river-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.6 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z' fill='%23dfeaf0'/%3E%3C/svg%3E");
+    position: relative;
+    left: calc(var(--x, 0) * var(--aside));
+    top: calc(var(--y, 0) * var(--lower));
+    transform: rotate(var(--tilt, 0deg));
     min-height: clamp(64px, 17 * var(--vw), 84px);
     padding: 6px 9px;
     border: 0;
@@ -72,7 +81,7 @@
 /* a small phone with its writing set large (360x640 becomes 277x492): everything a little smaller, nothing below the
    screen. Narrower than any phone, so 40 px are at least 52 px on the glass; a low screen of full width keeps 48 px. */
 @container game (max-height: 520px) and (max-width: 300px) {
-    .pairs { gap: 6px; }
+    .pairs { gap: 7px 5px; --aside: 5px; --lower: 3px; }
     .pairs-rule, .pairs-count { padding: 1px 8px 2px; line-height: 1.2; }
     .pairs-count { font-size: 15px; }
     .game .pairs-card { min-height: 45px; padding: 3px 6px; } /* two lines of a sum fit, so a turned stone does not make its row higher */
@@ -99,7 +108,8 @@
         align-self: stretch;
         display: grid;
         box-sizing: border-box;
-        padding: 0 2px; /* the page reaches 8 px beyond the stones, up to the edge of the screen */
+        --aside: 2px; /* the page reaches 8 px beyond the stones, up to the edge of the screen */
+        --lower: 5px;
         grid-template-columns: repeat(calc(var(--columns) * 2), 1fr);
         grid-template-rows: repeat(2, minmax(48px, 76px)); /* 62 x 76 px on a small phone: the carved dragon keeps its shape */
         align-content: center;

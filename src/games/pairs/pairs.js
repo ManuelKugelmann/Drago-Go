@@ -4,6 +4,7 @@ import './pairs.css';
 import { showFitted } from '../fit.js';
 import { again, arrive, right as cheer } from '../../motion.js';
 import { closed } from '../../storage/learned.js';
+import { strewnStyle } from '../../space/strewn.js';
 import { columnsFor, isPair, newBoard, rating } from './rules.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
@@ -35,6 +36,7 @@ export function start(stage, { friend, grade, random, say, nod, watch, finish, t
         const button = document.createElement('button');
         button.type = 'button';
         button.className = `pairs-card pairs-${card.side}`;
+        button.style.cssText = strewnStyle(index, board.columns);
         button.dataset.index = index;
         button.setAttribute('aria-label', `Stein ${index + 1}, verdeckt`);
         return button;

@@ -1,10 +1,11 @@
-// "Verliebte Zahlen" screen: a heart with the target, twelve number stones; tap two that make the target together.
+// "Verliebte Zahlen" screen: a heart with the target, twelve number stones in an old garden wall; tap two that make the target together.
 import './lovers.css';
 import { again, arrive, hop, land, right as cheer } from '../../motion.js';
 import { newRound, choose, isWon, WRONG_ALLOWED } from './rules.js';
 import { LOVERS_TEXT } from '../../data/lovers.js';
 import { whole } from '../../tasks/notation.js';
 import { closed } from '../../storage/learned.js';
+import { strewnStyle } from '../../space/strewn.js';
 
 const PAUSE = 1300; // ms to see the cleared board before the next one
 const NO_TEACH = { active: false, point() {}, done() {} };
@@ -32,6 +33,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, watch, fin
             button.type = 'button';
             button.className = 'lovers-stone';
             button.dataset.index = index;
+            button.style.cssText = strewnStyle(index, 4);
             button.textContent = whole(number);
             return button;
         }));

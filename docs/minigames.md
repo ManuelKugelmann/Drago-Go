@@ -249,7 +249,7 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   1.6 s ("4+2, 9−3 und 2·3: alle ergeben 6"), then they fall. The rule of the round stands above the board all the
   time. Which lines a swap finishes is pure (`triplesIn` in `rules.js`).
 
-- **Verliebte Zahlen** (`lovers`): two boards of six pairs a round (4x3 stones), the target in a heart. Tap two
+- **Verliebte Zahlen** (`lovers`): two boards of six pairs a round (4x3 stones, loose in an old garden wall), the target in a heart. Tap two
   stones that make the target together: a right pair leaves and the dragon says the sum ("3 + 7 = 10. Die beiden
   sind verliebt!"), a wrong pair wobbles, stays, and the dragon says what the two make ("4 + 7 = 11. Das passt
   noch nicht."), never the partner. The round always ends; it counts as won with at most 4 wrong pairs, otherwise
