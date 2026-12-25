@@ -36,21 +36,21 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | meeting a dragon | stars in the bubble become lamps; "✕" | coder | open |
 | adventure: chooser | looked through with none, three and eight places solved; nothing to change | map session | done |
 | adventure: levels, ending | look through; words and buttons on the pieces above | coder | open |
-| all games: frame | the yellow bubble of the first tip becomes the usual one; `.game-point` takes `var(--ring)` | coder | open |
-| Zahlenmauer (pyramid) | rule on a sheet | coder | open |
+| all games: frame | the yellow bubble of the first tip becomes the usual one; `.game-point` takes `var(--ring)` | coder | done |
+| Zahlenmauer (pyramid) | rule on a sheet | coder | done |
 | Was ist mehr? (compare) | iron dots become lamps | map session | done |
 | Verliebte Zahlen (lovers) | "Nicht gepasst" on a sheet | coder | open |
-| Wörter sortieren (articles) | dots become lamps; the word on a sheet instead of a key | coder | open |
+| Wörter sortieren (articles) | dots become lamps; the word on a sheet instead of a key | coder | done |
 | Rechen-Trio (trio) | dots become lamps; the count beside them | coder | open |
-| Uhrenturm (clock) | time on a sheet, dots become lamps, "Fertig" with `act` | coder | open |
+| Uhrenturm (clock) | time on a sheet, dots become lamps, "Fertig" with `act` | coder | done |
 | Drachensteine (gems) | goal and count on a sheet, dots become lamps | map session | done |
 | Drachen-Paare (pairs) | rule and count on a sheet | coder | open |
 | Zahlenweg (path) | goal and count on a sheet; dots and paws become lamps; "Von vorn" with `act` | coder | open |
 | Rechenhöhle (maze) | numbers over the gates on planks; the crystals that count become lamps | coder | open |
 | Drachenküche (kitchen) | ticks on the slate become lamps | map session | done |
 | Zahlennester (nests) | rule on a sheet; both buttons with `act` | coder | open |
-| Buchstaben-Brücke (bridge) | the word being built on a sheet instead of loose letters | coder | open |
-| Satz-Baumeister (sentence) | dots become lamps | coder | open |
+| Buchstaben-Brücke (bridge) | the word being built on a sheet instead of loose letters | coder | done |
+| Satz-Baumeister (sentence) | dots become lamps | coder | done |
 | Brückenbauer (builder) | rings become lamps; "200" and "?" on small planks | coder | open |
 | Reihen-Rutsch (ride) | row on a sheet; count and way become lamps; "Los!" with `act` | coder | open |
 | Drachenflug (race) | bar becomes lamps; "Platz" on a plank; the three answers one kind of thing | coder | open |
