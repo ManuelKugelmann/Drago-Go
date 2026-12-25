@@ -51,9 +51,10 @@ export async function createScene(friend, random, quality = 1) {
     const [levels, plants] = await coming, painting = await far, land = { ...home, haze: await light };
     await breather();
     const surface = createSurface(levels, land.haze);
+    if (surface) for (const { canvas } of levels) canvas.width = 0; // the graphics card has them now: 11 MB
     await breather();
     return {
-        land, behind, painting, levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
+        land, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
         gate: prepareGate(land, 1024), finish: prepareGate(land, 1024, true),
         backdrop: null, far: null, own: null, others: null, fliers: [], quality, top: 0,
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,
@@ -91,12 +92,20 @@ function sharpen(scene, canvas) { // how many pixels the picture has
     Object.assign(view, { ratio, row: quality < 1 ? 3 : 2 });
 }
 
+/** The ground without the graphics card, in rows: its pictures are painted once more, and until they are there the card goes on. */
+function layInRows(scene) {
+    scene.again ??= prepareGround(scene.land).then((levels) => {
+        scene.levels = levels;
+        scene.surface?.drop();
+        scene.surface = null;
+    });
+}
+
 /** Slower phones get fewer pixels: call after a stretch of slow frames. With the fewest it tries the ground in rows, in case the graphics chip is what is slow. -> whether there was something left to give up */
 export function easeQuality(scene, canvas) {
     if (scene.quality <= LEAST) {
-        if (!scene.surface) return false;
-        scene.surface.drop();
-        scene.surface = null;
+        if (!scene.surface || scene.again) return false;
+        layInRows(scene);
         return true;
     }
     scene.quality = Math.max(LEAST, scene.quality * EASED);
@@ -321,7 +330,12 @@ export function drawScene(ctx, scene, run, dt) {
     const drop = Math.max(0, Math.min(38, view.skyline - view.horizon));
     if (far) drawFar(ctx, far, view.turned, drop, scene.time);
     else drawBackdrop(ctx, backdrop, view.width, view.turned, drop, scene.time);
-    if (!scene.surface?.draw(ctx, view)) drawGround(ctx, view, scene.levels, land.haze);
+    if (scene.levels) drawGround(ctx, view, scene.levels, land.haze);
+    else if (!scene.surface.draw(ctx, view)) { // the graphics card was taken away: a moment of plain ground
+        layInRows(scene);
+        ctx.fillStyle = land.ground.color;
+        ctx.fillRect(0, view.horizon, view.width, view.height - view.horizon);
+    }
     drawAlong(ctx, scene, run, dt);
     drawBits(ctx, scene.effects, dt, false);
     drawBoards(ctx, scene, run);

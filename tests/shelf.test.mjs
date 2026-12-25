@@ -64,3 +64,16 @@ test('what has not arrived yet does not fade', () => {
     assert.equal(shelf.fade(10), 1);
     assert.equal(shelf.get('a', () => assert.fail('made twice')), waiting);
 });
+
+test('what nobody asked for lately is swept away and freed, the rest stays', () => {
+    let time = 0;
+    const freed = [], shelf = createShelf(4, { now: () => time, free: (thing) => freed.push(thing) }), get = (key) => shelf.get(key, () => key);
+    for (const key of ['a', 'b', 'c']) get(key);
+    time = 60;
+    get('b');
+    time = 100;
+    shelf.sweep(80);
+    assert.deepEqual(freed, ['a', 'c']);
+    shelf.clear();
+    assert.deepEqual(freed, ['a', 'c', 'b']);
+});

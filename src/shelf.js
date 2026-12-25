@@ -2,7 +2,7 @@
  * A shelf for things that take much room: it keeps the `most` that were asked for last.
  * free(thing): called when one falls off; without it the thing goes once nobody uses it any more.
  * rest, now: a thing asked for within the last so many ms of the clock now() stays, even if there are more than `most` (all of them are in use).
- * -> { get(key, make), drop(key), clear(): all of them are freed,
+ * -> { get(key, make), drop(key), clear(): all of them are freed, sweep(ms): those nobody asked for within so many ms are freed,
  * fade(ms): what nobody asked for within so many ms is kept only for as long as somebody else holds it (of a promise: what it promised) -> how many it still holds itself }
  */
 export function createShelf(most, { free = () => {}, rest = 0, now = () => 0 } = {}) {
@@ -35,6 +35,9 @@ export function createShelf(most, { free = () => {}, rest = 0, now = () => 0 } =
             const all = [...things.values()];
             things.clear();
             for (const { thing } of all) free(thing);
+        },
+        sweep(ms) {
+            for (const [key, one] of things) if (now() - one.asked >= ms) { things.delete(key); free(one.thing); }
         },
         fade(ms) {
             let held = 0;
