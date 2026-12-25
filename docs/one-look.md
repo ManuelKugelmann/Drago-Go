@@ -34,7 +34,8 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | home, caverns, wishes, task at home | the task at home has the hanging sign and the signpost like a meeting; signs smaller where writing is set large | map session | done |
 | garden, book | the book's sign hangs like the garden's; the row of lands at its lower edge is flatter than the rest | map session | done |
 | meeting a dragon | stars in the bubble become lamps; "✕" | coder | open |
-| adventure: chooser, levels, ending | look through; words and buttons on the pieces above | coder (levels), map session (chooser) | open |
+| adventure: chooser | looked through with none, three and eight places solved; nothing to change | map session | done |
+| adventure: levels, ending | look through; words and buttons on the pieces above | coder | open |
 | all games: frame | the yellow bubble of the first tip becomes the usual one; `.game-point` takes `var(--ring)` | coder | open |
 | Zahlenmauer (pyramid) | rule on a sheet | coder | open |
 | Was ist mehr? (compare) | iron dots become lamps | map session | done |
