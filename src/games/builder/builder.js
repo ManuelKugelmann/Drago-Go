@@ -2,7 +2,7 @@
 // carry, pay for the struts, and let the dragon roll across. Rules in rules.js, site.js, planks.js, price.js and load.js, physics in truss.js and crossing.js, the picture in scene.js.
 import './builder.css';
 import { lights } from '../../kit/lights.js';
-import { BUILDER_TEXT as TEXT } from '../../data/builder.js';
+import { BUILDER_SUPPLIES, BUILDER_TEXT as TEXT } from '../../data/builder.js';
 import { dragonStripSteps } from '../../dragons/canvas.js';
 import { emit } from '../../events.js';
 import { closed as closedTopics } from '../../storage/learned.js';
@@ -11,7 +11,7 @@ import { integer, pick } from '../../tasks/chance.js';
 import { START, advance, causeOf, createCrossing, isOver, report } from './crossing.js';
 import { hintFor } from './hint.js';
 import { attachInput } from './input.js';
-import { PLACES, heldText, judgeLoad, loadFor, loadSum, measured } from './load.js';
+import { PLACES, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from './load.js';
 import { judgePay, moneyText, priceFor, priceSum } from './price.js';
 import { createPurse } from './purse.js';
 import { dress, lookFor } from './planks.js';
@@ -72,7 +72,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     const bubble = root.closest('.game')?.querySelector('.game-say');
     let scene = null, view = null, moving = null;
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
-    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, price: null, loading: false, dock: null, till: false, aboard: 0, sack: null };
+    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, price: null, loading: false, dock: null, till: false, heap: [], tag: null };
 
     function open() {
         const { site, count, cargo, price } = round.sites[round.at];
@@ -89,7 +89,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
 
     // The longest sums any bridge of the round can come to show: the board of the question (sign.js) is as wide as the widest of
     // them before the first plank lies, so it never grows while building and keeps its place from bridge to bridge.
-    const sums = round.sites.flatMap(({ site, cargo, price }) => [longestSum(site), loadSum(cargo, 0), priceSum(price, true)]);
+    const sums = round.sites.flatMap(({ site, cargo, price }) => [longestSum(site), longestLoadSum(cargo), priceSum(price, true)]);
 
     // Who fell in often enough at this bridge sees a strut to try.
     function help() {
@@ -118,28 +118,26 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     const paying = () => !model.price.done && isClosed(model.site);
 
     // ---------- the wagon's load ----------
-    // Asked for at the first "Los!" over a closed deck: the pile's places hold pumpkins then, and the next "Los!" judges what is in the wagon.
+    // Asked for at the first "Los!" over a closed deck: the pile's places hold supplies then, and the next "Los!" judges what is in the wagon.
     const docked = () => model.loading && !model.cargo.done && isClosed(model.site);
     const aboard = () => model.cargo.loaded.filter(Boolean).length;
     const weighed = (text) => measured(model.cargo, text);
-    function story() {
-        const { texts, dragon } = model.cargo;
-        if (model.cargo.story === 'count') return TEXT.loadCount(texts.dragon, texts.total);
-        return dragon ? TEXT.loadDragon(weighed(texts.total), weighed(texts.dragon), weighed(texts.each)) : TEXT.loadWeight(weighed(texts.total), weighed(texts.each));
-    }
+    const supply = (kind) => BUILDER_SUPPLIES.find(({ id }) => id === kind);
+    const story = () => TEXT.load[model.cargo.story](weighed(model.cargo.texts.total), supply(model.cargo.kind)?.many); // how much may come along; the rest is seen
     const atWagon = (x, y) => Math.abs(x - toX(view, START)) < 44 && y < toY(view, 0) + 12 && y > toY(view, 0) - 96;
 
     // After every change to the bridge or to the load.
     function changed() {
         const { site, cargo, price } = model, done = isClosed(site) && !docked() && !paying();
         model.joints = joints(site);
-        model.dock = docked() ? { loaded: cargo.loaded, label: cargo.story === 'weight' ? weighed(cargo.texts.each) : '' } : null;
+        model.dock = docked() ? { loaded: cargo.loaded, items: cargo.items } : null;
         model.till = paying();
-        model.aboard = aboard();
-        model.sack = cargo.story === 'count' ? cargo.texts.dragon : null; // those that are in the wagon already, in a sack that says how many
+        model.heap = [...cargo.aboard, ...cargo.items.filter((_, place) => cargo.loaded[place]).map(({ kind }) => kind)];
+        // the tag on the wagon: how much is in it already, a number to read; once the load is right, how much it carries
+        model.tag = cargo.done ? heldText(cargo, cargo.loaded) : cargo.given ? weighed(cargo.texts.given) : null;
         model.sum = paying() ? priceSum(price) : docked() ? loadSum(cargo) : equation(site);
         model.done = done;
-        canvas.setAttribute('aria-label', paying() ? TEXT.till(model.sum, price.pieces.map(moneyText)) : docked() ? TEXT.dock(model.sum) : TEXT.site(model.sum, site.planks.map((plank) => plank.text)));
+        canvas.setAttribute('aria-label', paying() ? TEXT.till(model.sum, price.pieces.map(moneyText)) : docked() ? TEXT.dock(model.sum, cargo.items.map(({ kind, text }) => `${supply(kind).name}${text ? ` ${text}` : ''}`)) : TEXT.site(model.sum, site.planks.map((plank) => plank.text)));
         purse(view, paying() ? price.pieces : null, price.given);
         go.textContent = paying() ? TEXT.pay : TEXT.start;
         go.classList.toggle('builder-wordy', paying());
@@ -221,8 +219,8 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             model.picked = picked === key ? null : key;
             if (picked && picked !== key) this.strut(picked, key);
         },
-        // A pumpkin goes into the wagon, a coin or note is handed over, or it comes back to its place. Nothing is judged before the button.
-        pumpkin(place, into = !(paying() ? model.price.given : model.cargo.loaded)[place]) {
+        // A supply goes into the wagon, a coin or note is handed over, or it comes back to its place. Nothing is judged before the button.
+        supply(place, into = !(paying() ? model.price.given : model.cargo.loaded)[place]) {
             (paying() ? model.price.given : model.cargo.loaded)[place] = into;
             emit(into ? 'builder:plank' : 'builder:off');
             changed();
@@ -239,7 +237,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         away(x, y) {
             model.picked = null;
             const last = model.cargo.loaded.lastIndexOf(true);
-            if (docked() && last >= 0 && atWagon(x, y)) this.pumpkin(last, false); // a tap on the wagon: one comes out again
+            if (docked() && last >= 0 && atWagon(x, y)) this.supply(last, false); // a tap on the wagon: one comes out again
         },
     });
 
@@ -273,16 +271,16 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             return;
         }
         if (!cargo.done) {
-            const verdict = judgeLoad(cargo, aboard());
+            const verdict = judgeLoad(cargo, cargo.loaded);
             if (verdict !== 'right') {
                 cargo.missed = true;
                 emit(verdict === 'heavy' ? 'builder:creak' : 'builder:off');
-                say(verdict === 'heavy' ? TEXT.heavy[cargo.story](heldText(cargo, aboard())) : TEXT.light);
+                say(verdict === 'heavy' ? TEXT.heavy[cargo.story](heldText(cargo, cargo.loaded), supply(cargo.kind)?.many) : TEXT.light[cargo.story]);
                 return;
             }
             cargo.done = true;
             changed();
-            model.sum = loadSum(cargo, aboard()); // the load as it is, while the shore sinks for the drive
+            model.sum = loadSum(cargo, cargo.loaded); // the load as it is, while the shore sinks for the drive
         }
         teach.point(null);
         Object.assign(model, { run: createCrossing(model.site), picked: null, mark: null, hint: null, guide: null, tint: null });

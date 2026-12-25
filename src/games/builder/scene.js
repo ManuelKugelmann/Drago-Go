@@ -272,7 +272,7 @@ function lay(ctx, scene, layer) {
     ctx.drawImage(layer, -MARGIN, 0, view.width + 2 * MARGIN, view.height);
 }
 
-/** model: { site, joints, run, drag, picked, tint, tags, gap, sum, board, done, count, call, mark, hint, guide, dock, till, price, aboard, sack } – what the screen knows. shift: px the picture is moved aside. */
+/** model: { site, joints, run, drag, picked, tint, tags, gap, sum, board, done, count, call, mark, hint, guide, dock, till, price, heap, tag } – what the screen knows. shift: px the picture is moved aside. */
 export function drawScene(ctx, scene, model, dt, shift = 0) {
     refresh(scene, ctx);
     if (!isPainted(scene)) return ctx.clearRect(0, 0, 1, 1);
@@ -297,7 +297,7 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     if (!run) gauge(ctx, scene, model);
     const cheering = wagon.phase === 'cheer', hop = cheering ? Math.abs(Math.sin(wagon.since * 7)) * 15 : 0;
     const riding = wagon.phase === 'roll' && run.vx > 0;
-    const shown = { x: toX(view, wagon.x), y: toY(view, wagon.y) + (riding ? 0.8 * Math.sin(scene.time * 22) : 0), tilt: wagon.tilt, turn: (wagon.x * view.cell) / (view.cell * 0.42), cell: view.cell, load: model.aboard, sack: model.sack, strip: scene.strip, seconds: scene.time * (riding || cheering ? 1.6 : 1), hop };
+    const shown = { x: toX(view, wagon.x), y: toY(view, wagon.y) + (riding ? 0.8 * Math.sin(scene.time * 22) : 0), tilt: wagon.tilt, turn: (wagon.x * view.cell) / (view.cell * 0.42), cell: view.cell, heap: model.heap, tag: model.tag, strip: scene.strip, seconds: scene.time * (riding || cheering ? 1.6 : 1), hop };
     bridge(ctx, scene, model, true);
     knots(ctx, scene, model);
     drawWagon(ctx, shown);
@@ -310,7 +310,7 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     lay(ctx, scene, layers.shore);
     if (close < 0.97) {
         if (model.till) drawPlaces(ctx, view);
-        else if (model.dock) drawDock(ctx, view, model.dock.loaded, model.dock.label, scene.time, model.call === 'dock');
+        else if (model.dock) drawDock(ctx, view, model.dock.loaded, model.dock.items, scene.time, model.call === 'dock');
         else drawPile(ctx, view, model.site.planks, model.drag?.kind === 'plank' && model.drag.moved ? model.drag.id : -1, scene.time, model.call === 'pile');
         drawStock(ctx, view, model.price.done ? strutsLeft(model.site) : 0); // struts are there once they are paid for
         drawSign(ctx, model.board, model.sum, model.done);
