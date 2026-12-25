@@ -7,6 +7,7 @@ import { rimAt, heightAt, splitAt, inChasm, BUBBLE } from './track.js';
 const TAU = Math.PI * 2;
 const VIEW_WIDTH = 560, VIEW_HEIGHT = 400; // world units that are always in view
 const RIDER_AT = 0.17; // the dragon's chest stays this far from the left edge: its tail is in the picture, and it sees far ahead
+const AIR = { wide: 0.14, after: 0.3, ease: 1.4 }; // in the air the eye draws back by this share, after so many seconds of flight, so fast a second: the next climb and its numbers come into sight
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const INK = '#1b2b3a';
 const PLANT_TALL = 2.6, PLANT_CLEAR = 8, PLANT_LEAST = 9; // a plant is this many times its size high; px it stays under the back route; smaller ones are left out
@@ -33,9 +34,9 @@ export function pixelsPerUnit(node, most = 2) {
     return Math.min((box.width || 320) / VIEW_WIDTH, (box.height || 400) / VIEW_HEIGHT) * sharpnessOf(node, most);
 }
 
-/** slider: the dragon (src/dragons/slider.js). painting: the promise of createPainter (painted.js). */
-export function createScene(theme, slider, painting) {
-    const scene = { theme, slider, painter: null, cam: { x: 0, y: null }, spray: [], landed: true, slide: 1, wing: 0, turn: null, late: 0, clear: 1, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0, top: 0 };
+/** slider: the dragon on its belly and in the air (src/dragons/slider.js). walker: on its feet (walker.js). painting: the promise of createPainter (painted.js). */
+export function createScene(theme, slider, painting, walker) {
+    const scene = { theme, slider, walker, feet: 0, step: 0, far: 0, shown: 1, head: 0, painter: null, cam: { x: 0, y: null }, spray: [], landed: true, slide: 1, wing: 0, turn: null, clear: 1, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0, top: 0 };
     painting.then((painter) => { if (scene.width) painter?.fit(scene); scene.painter = painter; }, console.warn); // drawn until then
     return scene;
 }
@@ -49,6 +50,7 @@ export function resizeScene(scene, canvas, most = 2, top = 0) {
     canvas.width = Math.round(scene.width * scene.ratio);
     canvas.height = Math.round(scene.height * scene.ratio);
     scene.scale = Math.min(scene.width / VIEW_WIDTH, (scene.height - top) / VIEW_HEIGHT);
+    scene.head = top;
     scene.top = top / scene.scale;
     scene.vw = scene.width / scene.scale;
     scene.vh = scene.height / scene.scale;
@@ -257,7 +259,7 @@ function things(ctx, scene, run, lane) {
 function spray(ctx, scene, run, dt) {
     const p = run.rider, list = scene.spray;
     const fleck = (i) => list.push({ x: p.x - 18 - hash(run.t * 131 + i) * 30, y: p.y - 1, vx: -p.s * 0.15 - hash(run.t * 977 + i) * 40, vy: -30 - hash(run.t * 613 + i) * 70, t: 0.5 });
-    if (p.ground && !run.done && list.length < 80 && p.s > 90) for (let i = 0; i < (scene.landed ? 1 : LANDING_FLECKS); i++) fleck(i);
+    if (p.ground && !p.walking && !run.done && list.length < 80 && p.s > 90) for (let i = 0; i < (scene.landed ? 1 : LANDING_FLECKS); i++) fleck(i);
     scene.landed = p.ground;
     ctx.fillStyle = scene.theme.look.cap[0];
     for (let i = list.length - 1; i >= 0; i--) {
@@ -273,6 +275,13 @@ function spray(ctx, scene, run, dt) {
 
 export function drawScene(ctx, scene, run, dt) {
     const p = run.rider, { cam } = scene;
+    // in a flight the eye draws back, softly
+    const away = !p.ground && p.airTime > AIR.after ? 1 : 0;
+    scene.far += Math.sign(away - scene.far) * Math.min(AIR.ease * dt, Math.abs(away - scene.far));
+    const seen = scene.scale * (1 - AIR.wide * scene.far * scene.far * (3 - 2 * scene.far)); // px per unit now
+    scene.vw = scene.width / seen;
+    scene.vh = scene.height / seen;
+    scene.top = scene.head / seen;
     const targetY = p.y - scene.top - (scene.vh - scene.top) * 0.4; // the hill ahead lies lower, so keep more room below
     cam.x = p.x - scene.vw * RIDER_AT;
     cam.y = cam.y === null ? targetY : cam.y + (targetY - cam.y) * Math.min(1, dt * 6);
@@ -282,7 +291,7 @@ export function drawScene(ctx, scene, run, dt) {
     ctx.textBaseline = 'middle';
     sky(ctx, scene);
     const wobble = run.shake > 0 ? Math.sin(run.t * 90) * 3 : 0;
-    const k = scene.scale * scene.ratio;
+    const k = seen * scene.ratio;
     ctx.setTransform(k, 0, 0, k, -cam.x * k, (-cam.y + wobble) * k);
     route(ctx, scene, run.track, 1);
     things(ctx, scene, run, 1);

@@ -42,10 +42,11 @@
 /* the finger is for the slope behind them */
 .game-stage:has(.ride-view), .ride:has(.ride-view) { pointer-events: none; }
 
-/* the row and what was missed above, the lamps below: on the left the right numbers a won ride needs, on the right the way down */
+/* On the left, always at the same place, the wooden sign with the row that is collected, large. Beside it the right numbers
+   a won ride needs and what was missed, and below them the way down as lamps. */
 .ride-hud {
     display: grid;
-    grid-template: 'badge count' 'goal way' / auto 1fr;
+    grid-template: 'sign goal count' 'sign way way' / auto auto 1fr;
     align-items: center;
     gap: 5px 10px;
     padding-inline: 10px;
@@ -54,17 +55,22 @@
 }
 .ride-hud .lights { --lamp: clamp(8px, 3.9 * var(--vw), 15px); } /* as wide as the window lets both strings hang beside each other */
 
-.ride-badge {
-    grid-area: badge;
-    justify-self: start;
-    padding: 6px 10px;
-    border-radius: 12px;
-    background: var(--accent);
-    color: var(--accent-text, #2a1a00);
+.ride-sign {
+    grid-area: sign;
+    box-sizing: border-box;
+    min-width: 84px;
+    padding: 7px 14px 9px 18px;
+    border: 1px solid transparent;
+    border-image: var(--frame-label);
+    background: #c79f69 padding-box;
+    color: #2f1c10;
+    font-size: 30px;
+    line-height: 1;
+    text-align: center;
 }
 
 .ride-goal { grid-area: goal; display: flex; align-items: center; gap: 5px; }
-.ride-way { grid-area: way; justify-self: end; }
+.ride-way { grid-area: way; justify-self: start; }
 .ride-count { grid-area: count; justify-self: end; white-space: pre; }
 
 /* what head and count leave free; the slope itself fills the window, behind them */
@@ -97,7 +103,7 @@
 .ride-fork[hidden] { display: none; }
 
 /* A low, wide window (a phone held sideways), during the ride: the slope takes the whole window under one row with
-   the row's badge, the way, the count and the sign that leads out; the dragon rides, so only its words lie on the sky. */
+   the lamps of the goal and of the way, the count and the sign that leads out; the dragon rides, so only its words lie on the sky. */
 @container game (min-width: 560px) and (max-height: 480px) {
     .ride-menu { gap: 8px; }
     .ride-picked { padding: 2px 8px 4px; }
@@ -122,7 +128,7 @@
         font-size: 16px;
     }
     .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-stage { max-width: 900px; }
-    .game:has(> .game-stage:not([hidden]) .ride-frame) .ride-hud { grid-template: 'badge goal way count' / auto auto 1fr auto; min-height: 48px; margin-right: 60px; } /* the way out stands beside it */
+    .game:has(> .game-stage:not([hidden]) .ride-frame) .ride-hud { grid-template: 'sign goal way count' / auto auto 1fr auto; min-height: 48px; margin-right: 60px; } /* the way out stands beside it */
     .ride-way { justify-self: center; }
     .ride-count { min-width: 96px; text-align: right; } /* the lamps stay where they are while the points grow */
     .game:has(> .game-stage:not([hidden]) .ride-frame) .ride-frame { min-height: 0; }
