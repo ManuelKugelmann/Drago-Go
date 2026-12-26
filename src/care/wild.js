@@ -3,6 +3,7 @@
 import { EYE_SHAPES } from '../data/dragonEyeShapes.js';
 import { STYLES, WILD_ELEMENTS } from '../data/dragonElements.js';
 import { GROWN } from '../data/dragonHeads.js';
+import { LASHES } from '../data/dragonLashes.js';
 import { SPECIES } from '../data/dragons.js';
 import { marksFor } from '../data/dragonMarks.js';
 import { SHAPES } from '../data/dragonShapes.js';
@@ -34,7 +35,7 @@ export function wildXp(seed) {
 export const wildGrowth = (seed) => growthOf({ xp: wildXp(seed) }).growth;
 
 /** So many out of a hundred are a rare find in the colours of an element, so many of the others have the colours of their kind in one of the styles, so many another shape, so many large horns, so many of those without them another head (dragonHeads.js), so many of those that are left horns like an animal's, so many of the rest the head their kind starts from, with small buds instead of its painted horns, so many larger or smaller wings, so many another shape of wings, so many another stature, so many another shape of eyes, so many another end of the tail, so many fins (of the water dragons more), so many a fin along the back (of the water dragons more, and mostly a sail), so many other claws (of the water dragons more, and mostly webbed feet, which no other has; hooves have only the others), so many light eyes with an upright pupil, so many another muzzle, so many wear something, and so many have a marking on their skin. The rest is as painted. */
-const IN_ELEMENT = 12.5, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, HEADED = 35, ANIMAL = 40, BUDDED = 75, WINGED = 30, WING_SHAPED = 25, BUILT = 45, EYED = 40, TAILED = 45, FINNED = { water: 50, others: 25 }, BACKED = { water: 45, others: 30 }, CLAWED = { water: 50, others: 30 }, IRISED = 20, SNOUTED = 45, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
+const IN_ELEMENT = 12.5, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, HEADED = 35, ANIMAL = 40, BUDDED = 75, WINGED = 30, WING_SHAPED = 25, BUILT = 45, EYED = 40, LASHED = 35, TAILED = 45, FINNED = { water: 50, others: 25 }, BACKED = { water: 45, others: 30 }, CLAWED = { water: 50, others: 30 }, IRISED = 20, SNOUTED = 45, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
 /** Longer horns would pull at a cap and at a flower. */
 const UNFIT = { pilzhuetchen: ['longHorned'], kaktuskralle: ['longHorned'] };
 
@@ -46,7 +47,7 @@ function pickOf(names, share, seed, what) {
     return names.length && chance() * 100 < share ? names[Math.floor(chance() * names.length)] : undefined;
 }
 
-/** -> how it differs from the painting of its species: { element?, style?, shape?, horns?, wings?, wingShape?, stature?, eyes?, tail?, fins?, back?, claws?, iris?, snout?, wears?, marks? } (data/dragonElements.js, dragonShapes.js, dragonStatures.js, dragonEyeShapes.js, dragonTailTips.js, dragonFins.js, dragonBackFins.js, dragonClaws.js, dragonIrisColours.js, dragonSnouts.js, dragonWears.js, dragonMarks.js), or null. It is kept with a dragon that joins, so what is added later never changes one that is at home. */
+/** -> how it differs from the painting of its species: { element?, style?, shape?, horns?, wings?, wingShape?, stature?, eyes?, lashes?, tail?, fins?, back?, claws?, iris?, snout?, wears?, marks? } (data/dragonElements.js, dragonShapes.js, dragonStatures.js, dragonEyeShapes.js, dragonLashes.js, dragonTailTips.js, dragonFins.js, dragonBackFins.js, dragonClaws.js, dragonIrisColours.js, dragonSnouts.js, dragonWears.js, dragonMarks.js), or null. It is kept with a dragon that joins, so what is added later never changes one that is at home. */
 export function wildLook(seed, kind) {
     const species = paintingOf(kind); // what suits it depends on the painting
     const element = pickOf(WILD_ELEMENTS, IN_ELEMENT, seed, 'element');
@@ -60,7 +61,7 @@ export function wildLook(seed, kind) {
     const horns = headed ?? (shape === 'longHorned' || !base ? undefined : pickOf([base], BUDDED, seed, 'buds'));
     const wings = pickOf(Object.keys(WINGS), WINGED, seed, 'wings'), wingShape = wings === 'small' ? undefined : pickOf(Object.keys(WING_SHAPES), WING_SHAPED, seed, 'wing shape'); // small and narrow would be stubs
     const stature = BUILDS.includes(shape) ? undefined : pickOf(Object.keys(STATURES), BUILT, seed, 'stature');
-    const eyes = pickOf(Object.keys(EYE_SHAPES), EYED, seed, 'eyes');
+    const eyes = pickOf(Object.keys(EYE_SHAPES), EYED, seed, 'eyes'), lashes = pickOf(Object.keys(LASHES), LASHED, seed, 'lashes');
     const tail = pickOf(tipsFor(species), TAILED, seed, 'tail');
     const fins = pickOf(finsFor(species), FINNED[categoryOf(kind)] ?? FINNED.others, seed, 'fins');
     const swims = categoryOf(kind) === 'water', back = pickOf(backFinsFor(species).flatMap((name) => (swims && name === 'sail' ? [name, name, name] : [name])), swims ? BACKED.water : BACKED.others, seed, 'back');
@@ -68,5 +69,5 @@ export function wildLook(seed, kind) {
     const iris = pickOf(irisesFor(species), IRISED, seed, 'iris');
     const snout = shape === 'snouty' ? undefined : pickOf(snoutsFor(species), SNOUTED, seed, 'snout');
     const wears = pickOf(thingsFor(species, { horns }), DRESSED, seed, 'wears'), marks = pickOf(marksFor(species), MARKED, seed, 'marks');
-    return element || style || shape || horns || wings || wingShape || stature || eyes || tail || fins || back || claws || iris || snout || wears || marks ? { ...(element && { element }), ...(style && { style }), ...(shape && { shape }), ...(horns && { horns }), ...(wings && { wings }), ...(wingShape && { wingShape }), ...(stature && { stature }), ...(eyes && { eyes }), ...(tail && { tail }), ...(fins && { fins }), ...(back && { back }), ...(claws && { claws }), ...(iris && { iris }), ...(snout && { snout }), ...(wears && { wears }), ...(marks && { marks }) } : null;
+    return element || style || shape || horns || wings || wingShape || stature || eyes || lashes || tail || fins || back || claws || iris || snout || wears || marks ? { ...(element && { element }), ...(style && { style }), ...(shape && { shape }), ...(horns && { horns }), ...(wings && { wings }), ...(wingShape && { wingShape }), ...(stature && { stature }), ...(eyes && { eyes }), ...(lashes && { lashes }), ...(tail && { tail }), ...(fins && { fins }), ...(back && { back }), ...(claws && { claws }), ...(iris && { iris }), ...(snout && { snout }), ...(wears && { wears }), ...(marks && { marks }) } : null;
 }

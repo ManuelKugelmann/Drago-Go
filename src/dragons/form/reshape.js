@@ -1,7 +1,7 @@
 // One dragon out of the form of its kind: its age, build, shape and muzzle move the points of the net, what it wears is added (worn.js). Pure.
 // The numbers are those of the painted dragons (painted/body.js, data/dragonShapes.js ...), so both show the same dragon.
 import { CLAWS } from '../../data/dragonClaws.js';
-import { FEET, SEAT } from '../../data/dragonFormParts.js';
+import { AGES, FEET, LONGER_HORNS, SEAT } from '../../data/dragonFormParts.js';
 import { POINTS } from '../../data/dragonPoints.js';
 import { HIPS, SHAPES } from '../../data/dragonShapes.js';
 import { SNOUTS } from '../../data/dragonSnouts.js';
@@ -21,14 +21,17 @@ const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const wingsOf = (look, grown) => { const { long = 1, wide = 1 } = WING_SHAPES[look?.wingShape] ?? {}, much = (WINGS[look?.wings] ?? 1) * grown; return { long: long * much, wide: wide * much }; };
 
+/** Out of two of AGES, by growth 0..1. */
+export const byAge = ([young, grown], growth = 1) => young + (grown - young) * Math.min(1, Math.max(0, growth));
+
 /** The places that swell or move: [x, y, z (of the left side), reach, share, right, up], heights. */
-export function spotsOf(rig, { species, look }, body) {
+export function spotsOf(rig, { species, look }, body, growth) {
     const { stand } = POINTS[species], eye = rig.grow.anchor ?? rig.sockets.eyeL.at, scale = eye[1] / (FLOOR - stand.eye[1]), side = { eye: eye[2], horn: rig.grow.horns[0]?.line[0][2] ?? 0 };
     const spot = (at, { off = [0, 0], reach, grow = 0, move = [0, 0] }) => {
         const [x, y] = [stand[at][0] + off[0] - stand.eye[0], stand[at][1] + off[1] - stand.eye[1]];
         return [eye[0] + x * scale, eye[1] - y * scale, side[at] ?? 0, reach * scale, grow, move[0] * scale, -move[1] * scale];
     };
-    return [...[HIPS, ...body.spots, ...(SHAPES[look?.shape] ?? [])].map((one) => spot(one.at, one)), ...(SNOUTS[look?.snout]?.side ?? []).map((one) => spot('snout', one))].filter(([x]) => Number.isFinite(x));
+    return [...[HIPS, { at: 'snout', reach: 0.15, move: [byAge(AGES.snout, growth), 0] }, ...body.spots, ...(SHAPES[look?.shape] ?? [])].map((one) => spot(one.at, one)), ...(SNOUTS[look?.snout]?.side ?? []).map((one) => spot('snout', one))].filter(([x]) => Number.isFinite(x));
 }
 
 /** -> how far each bone moves: { key: [x, y, z] }. Longer legs lift all but the paws, a longer neck takes the head along. */
@@ -48,8 +51,9 @@ export function shiftsOf(bones, { short, neck }) {
  */
 export function reshaped(rig, surface, dragon, { growth, colours, fins = Infinity }) {
     const { look } = dragon, body = bodyOf(dragon, { growth }), bones = bonesOf(rig.bones), order = Object.fromEntries(bones.map(({ key }, i) => [key, i])), at = Object.fromEntries(bones.map((bone) => [bone.key, bone.at]));
-    const spots = spotsOf(rig, dragon, body), shifts = shiftsOf(bones, body), shiftAt = bones.map(({ key }) => shifts[key]), count = surface.positions.length / 3;
+    const spots = spotsOf(rig, dragon, body, growth), shifts = shiftsOf(bones, body), shiftAt = bones.map(({ key }) => shifts[key]), count = surface.positions.length / 3;
     const wings = wingsOf(look, body.wings), arm = add(at.wing2L, at.wing1L, -1), long = Math.hypot(...arm), spread = arm.map((value) => value / long), claws = rig.grow.claws, clawed = look?.claws === 'long' && Object.hasOwn(CLAWS, 'long') ? FEET.long : null;
+    const horns = rig.grow.horns.map(({ line }) => line), hornLong = (LONGER_HORNS[dragon.species] ?? 1) * byAge(AGES.horns, growth);
     const trunk = bones.map(({ key }) => (key === 'hip' || key === 'chest' ? 1 : key === 'tail1' ? 0.6 : key.startsWith('hind1') ? 0.4 : 0)), middle = [at.hip, at.chest, at.neck1];
 
     const spot = [0, 0, 0]; // thousands of points in one go: they are worked out in here, without a list for each
@@ -75,6 +79,20 @@ export function reshaped(rig, surface, dragon, { growth, colours, fins = Infinit
         spot[1] += (spot[1] - a[1] - ay * t) * share;
         spot[2] += spot[2] * share;
     }
+    /** A young horn is small all over, a long one grows at its tip, which gets sharper. */
+    function horned(x, y, z) {
+        const side = z < 0 ? -1 : 1, here = [x, y, z * side];
+        let least = Infinity, own = null, share = 0;
+        for (const horn of horns) for (let i = 0; i < horn.length - 1; i++) {
+            const way = add(horn[i + 1], horn[i], -1), off = add(here, horn[i], -1), t = Math.min(1, Math.max(0, (off[0] * way[0] + off[1] * way[1] + off[2] * way[2]) / (way[0] ** 2 + way[1] ** 2 + way[2] ** 2))), away = far(off, way.map((value) => value * t));
+            if (away < least) { least = away; own = horn; share = (i + t) / (horn.length - 1); }
+        }
+        const small = Math.min(1, hornLong), root = own[0], point = add(root, add(here, root, -1), small), tip = add(own.at(-1), own.at(-2), -1), more = (Math.max(0, hornLong - 1) * far(own.at(-1), root) * share * share) / Math.hypot(...tip);
+        swell(root[0], root[1], root[2] * side);
+        const moved = [spot[0] - root[0], spot[1] - root[1], spot[2] * side - root[2]]; // in one piece with its root
+        for (let k = 0; k < 3; k++) spot[k] = point[k] + tip[k] * more + moved[k];
+        spot[2] *= side;
+    }
     /** A longer claw, or one of another width: grows from its root. */
     function longer(x, y, z) {
         const side = z < 0 ? -1 : 1, here = [x, y, z * side], claw = claws.reduce((best, one) => (far(one, here) < far(best, here) ? one : best)), out = [0, 1, 2].reduce((sum, k) => sum + (here[k] - claw[k]) * claw[k + 3], 0);
@@ -89,7 +107,8 @@ export function reshaped(rig, surface, dragon, { growth, colours, fins = Infinit
             spot[0] = root[0] + spread[0] * along + a * wings.wide;
             spot[1] = root[1] + spread[1] * along + b * wings.wide;
             spot[2] = root[2] + spread[2] * along + c * wings.wide;
-        } else if (clawed && piece === PIECE.claws) longer(x, y, z); else swell(x, y, z);
+        } else if (piece === PIECE.horns && horns.length) horned(x, y, z);
+        else if (clawed && piece === PIECE.claws) longer(x, y, z); else swell(x, y, z);
         let fat = 0, dx = 0, dy = 0, dz = 0;
         for (let k = i * 4; k < i * 4 + 4; k++) {
             const weight = pulls[k];
@@ -115,10 +134,11 @@ export function reshaped(rig, surface, dragon, { growth, colours, fins = Infinit
     const near = pieces.filter(({ piece }) => piece.rounds).map(({ piece }) => piece.at.slice(0, 3)); // where hide has grown up round a root
     for (let i = 0; i < count; i++) for (const root of near) { const a = was[i * 3] - root[0], b = was[i * 3 + 1] - root[1], c = was[i * 3 + 2] - root[2], off = a * a + b * b + c * c; if (off < ROOTS * ROOTS) out.tones[i * 4] = Math.max(out.tones[i * 4], 1 - Math.sqrt(off) / ROOTS); }
     let from = count;
-    for (const { piece, bone, root, end, foot } of pieces) {
+    const root0 = root, small = Math.min(1, look?.horns === 'buds' ? 1 : hides.horns ? byAge(AGES.horns, growth) : hornLong);
+    for (const { piece, bone, root, end, foot, grows } of pieces) {
         const many = piece.at.length / 3, seats = bone ? null : [root, end ?? root].map((one) => nearest(one));
         for (let i = 0; i < many; i++) {
-            const point = piece.at.slice(i * 3, i * 3 + 3), k = from + i;
+            const as = piece.at.slice(i * 3, i * 3 + 3), k = from + i, base = grows && baseOf(piece, i, root0), point = grows ? add(base, add(as, base, -1), small) : as;
             let held = [order[bone ?? 'hip'], 0, 0, 0], weights = [1, 0, 0, 0];
             if (foot) held = [order[`${root[1] > HANDS_FROM ? 'fore' : 'hind'}4${point[2] < 0 ? 'R' : 'L'}`], 0, 0, 0];
             else if (seats) { const seat = far(point, root) <= far(point, end ?? root) ? seats[0] : seats[1]; held = [...surface.bones.subarray(seat * 4, seat * 4 + 4)]; weights = [...surface.weights.subarray(seat * 4, seat * 4 + 4)]; }
@@ -139,6 +159,8 @@ export function reshaped(rig, surface, dragon, { growth, colours, fins = Infinit
     return { ...out, body, bones: bones.map((bone) => ({ ...bone, at: add(bone.at, shifts[bone.key]) })), index: Uint16Array.from([...keptOf(rig, surface, hides, fins), ...corners]) };
 }
 
+/** What a horn grows out of: branches too come out of the one root in the skull, only the one on the brow has its own. */
+const baseOf = (piece, i, [x, y, z]) => (Math.abs(piece.at[2]) < 0.02 ? rootOf(piece, i) : [x, y, piece.at[i * 3 + 2] < 0 ? -z : z]);
 /** A horn moves with the place it begins at. */
 const rootOf = (piece, i) => [piece.at[0], piece.at[1], Math.abs(piece.at[2])].map((value, k) => (k === 2 && piece.at[i * 3 + 2] < 0 ? -value : value));
 

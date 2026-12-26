@@ -12,6 +12,7 @@ import { baseFor, grownFor } from '../src/dragons/painted/heads/place.js';
 import { GROWN } from '../src/data/dragonHeads.js';
 import { backFinsFor } from '../src/dragons/painted/backs/place.js';
 import { clawsFor } from '../src/dragons/painted/claws/place.js';
+import { LASHES } from '../src/data/dragonLashes.js';
 import { irisesFor } from '../src/dragons/painted/irises/place.js';
 import { finsFor } from '../src/dragons/painted/fins/place.js';
 import { snoutsFor } from '../src/dragons/painted/snout.js';
@@ -90,7 +91,7 @@ test('one wild dragon in five has a marking that suits its kind, by a choice of 
         assert.deepEqual([...new Set(found)].sort(), marksFor(paintingOf(id)).sort(), id);
     }
     // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back, claws, light eyes and muzzles
-    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, horns, stature, eyes, tail, fins, back, claws, iris, snout, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
+    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, horns, stature, eyes, lashes, tail, fins, back, claws, iris, snout, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
 });
 
 test('most of those without a set of horns have the head their kind starts from, but long painted horns stay', () => {
@@ -107,6 +108,10 @@ test('four in ten are long, stocky, tall or small, but none that is sturdy or sl
     const looks = seeds.map((seed) => wildLook(seed, 'blattwedel')), many = Object.fromEntries(Object.keys(STATURES).map((name) => [name, looks.filter((look) => look?.stature === name).length / seeds.length]));
     for (const [name, share] of Object.entries(many)) assert.ok(share > 0.06 && share < 0.14, `${name} ${share}`);
     assert.ok(looks.every((look) => !(look?.stature && BUILDS.includes(look.shape))));
+});
+
+test('a good third have lashes, each kind as often', () => {
+    for (const name of Object.keys(LASHES)) { const share = seeds.filter((seed) => wildLook(seed, 'glutnase')?.lashes === name).length / seeds.length; assert.ok(share > 0.045 && share < 0.095, `${name} ${share}`); }
 });
 
 test('four in ten have eyes of another shape, each as often', () => {
