@@ -5,7 +5,8 @@
 // than are needed. firm: points in the rock or on a stone pillar that never move (both banks are firm, too).
 // free: knots that hang loose until struts hold them; there are more than are needed, so there is more than one way
 // to build. frame: struts that tie the knots of one of these ways to the banks (for hints, see hint.js).
-// struts: how many there are. cart: weight in the wagon (the dragon itself weighs 1).
+// struts: how many there are. cart: weight in the first wagon (the wagon itself weighs 1). wagons: how many
+// the dragon pulls, one where nothing is said; only the first one counts for the bridge.
 // piles: other piles that may lie ready instead; which one does is chance, so a bridge is not the same sum every time.
 // Any two joints lie far enough apart for a finger on a phone 360 px wide, and every order of planks of every pile that
 // fills a gap can be made to hold with the struts given (both in tests/games-builder.test.mjs).
@@ -19,15 +20,15 @@ export const LEVELS = [
     { id: 'knot', gap: 8, pile: [4, 3, 5, 6, 4], piles: [[5, 4, 6, 3], [6, 2, 5, 6]], free: [[4, 3], [4, -3]], frame: [['0,0', '4,3'], ['4,3', '8,0']], struts: 3, cart: 1, say: 'Zwei Knoten schweben da. Bindest du einen fest?' },
     { id: 'hang', gap: 10, pile: [3, 4, 3, 5, 2], piles: [[5, 4, 6, 5], [2, 5, 6, 4, 6]], firm: [[0, 3], [10, 3]], free: [[5, -3]], struts: 2, cart: 1, say: 'Heute hängen wir die Brücke an den Säulen auf!' },
     { id: 'isle', gap: 12, pile: [6, 6, 4, 5, 3], piles: [[3, 5, 6, 4], [6, 3, 3, 5, 3]], firm: [[6, -3]], free: [[6, 3]], struts: 2, cart: 1, say: 'Eine kleine Insel in der Mitte! Die trägt mit.' },
-    { id: 'gorge', gap: 12, pile: [5, 4, 3, 6, 3], piles: [[6, 3, 4, 5], [4, 5, 5, 3]], firm: [[0, -3], [6, -3], [12, -3]], free: [[3, 3], [9, 3]], struts: 3, cart: 1, say: 'Oh, ist das breit! Da brauchen wir mehr Bretter.' },
+    { id: 'gorge', gap: 12, pile: [5, 4, 3, 6, 3], piles: [[6, 3, 4, 5], [4, 5, 5, 3]], firm: [[0, -3], [6, -3], [12, -3]], free: [[3, 3], [9, 3]], struts: 3, cart: 1, wagons: 2, say: 'Oh, ist das breit! Da brauchen wir mehr Bretter.' },
     { id: 'slant', gap: 10, pile: [4, 3, 3, 5, 2], piles: [[4, 2, 3, 4, 5], [3, 2, 4, 2, 5]], firm: [[0, 3], [10, -3]], free: [[5, 3], [5, -3]], struts: 3, cart: 1, say: 'Links hält etwas oben, rechts unten. Knifflig!' },
-    { id: 'heavy', gap: 10, pile: [5, 4, 3, 5, 3], piles: [[4, 2, 3, 4, 5], [3, 2, 4, 2, 5]], firm: [[0, -3], [10, -3]], free: [[5, 3], [5, -3]], struts: 4, cart: 2, say: 'Ich nehme alle Kürbisse mit! Baust du extra stark?' },
+    { id: 'heavy', gap: 10, pile: [5, 4, 3, 5, 3], piles: [[4, 2, 3, 4, 5], [3, 2, 4, 2, 5]], firm: [[0, -3], [10, -3]], free: [[5, 3], [5, -3]], struts: 4, cart: 2, wagons: 2, say: 'Ich nehme alle Kürbisse mit! Baust du extra stark?' },
     { id: 'square', gap: 12, pile: [4, 5, 4, 3, 4], piles: [[4, 4, 3, 3, 5], [4, 3, 3, 5, 5]], free: [[4, 3], [8, 3], [6, -3]], frame: [['0,0', '4,3'], ['4,3', '8,3'], ['8,3', '12,0']], struts: 6, cart: 1, say: 'Hält ein Viereck oder ein Dreieck? Probier es!' },
-    { id: 'twin', gap: 8, pile: [3, 5, 4, 2, 2], piles: [[5, 4, 6, 3], [2, 5, 3, 3, 4]], free: [[2, 3], [6, 3], [4, -3]], frame: [['0,0', '4,-3'], ['4,-3', '8,0']], struts: 5, cart: 2, say: 'Mein Wagen ist heute schwer! Was hält das aus?' },
+    { id: 'twin', gap: 8, pile: [3, 5, 4, 2, 2], piles: [[5, 4, 6, 3], [2, 5, 3, 3, 4]], free: [[2, 3], [6, 3], [4, -3]], frame: [['0,0', '4,-3'], ['4,-3', '8,0']], struts: 5, cart: 2, wagons: 2, say: 'Mein Wagen ist heute schwer! Was hält das aus?' },
     { id: 'under', gap: 10, pile: [4, 3, 3, 5, 2], piles: [[4, 2, 3, 4, 5], [3, 2, 4, 2, 5]], free: [[3, -3], [7, -3], [5, 3]], frame: [['0,0', '5,3'], ['5,3', '10,0']], struts: 6, cart: 1, say: 'Unter der Brücke ist Platz für Dreiecke!' },
-    { id: 'mixed', gap: 12, pile: [5, 3, 4, 4, 6], piles: [[6, 3, 4, 5], [4, 5, 5, 3]], firm: [[4, -3]], free: [[9, 3], [9, -3]], struts: 4, cart: 1, say: 'Links ein Fels, rechts zwei Knoten. Was baust du?' },
-    { id: 'long', gap: 12, pile: [3, 4, 3, 5, 3, 3], piles: [[3, 5, 6, 4], [4, 6, 3, 6, 5]], free: [[3, 3], [6, 3], [9, 3]], frame: [['0,0', '3,3'], ['3,3', '9,3'], ['9,3', '12,0']], struts: 7, cart: 1, say: 'Das wird unsere größte Brücke! Ich liebe Dreiecke.' },
-    { id: 'pumpkins', gap: 12, pile: [4, 5, 3, 3, 3], piles: [[4, 2, 5, 3], [4, 3, 2, 4, 5]], firm: [[0, -3], [12, -3]], free: [[4, 3], [8, 3], [6, -3]], frame: [['0,-3', '6,-3']], struts: 6, cart: 2, say: 'Der Wagen ist randvoll. Hält deine Brücke das aus?' },
+    { id: 'mixed', gap: 12, pile: [5, 3, 4, 4, 6], piles: [[6, 3, 4, 5], [4, 5, 5, 3]], firm: [[4, -3]], free: [[9, 3], [9, -3]], struts: 4, cart: 1, wagons: 2, say: 'Links ein Fels, rechts zwei Knoten. Was baust du?' },
+    { id: 'long', gap: 12, pile: [3, 4, 3, 5, 3, 3], piles: [[3, 5, 6, 4], [4, 6, 3, 6, 5]], free: [[3, 3], [6, 3], [9, 3]], frame: [['0,0', '3,3'], ['3,3', '9,3'], ['9,3', '12,0']], struts: 7, cart: 1, wagons: 3, say: 'Das wird unsere größte Brücke! Ich liebe Dreiecke.' },
+    { id: 'pumpkins', gap: 12, pile: [4, 5, 3, 3, 3], piles: [[4, 2, 5, 3], [4, 3, 2, 4, 5]], firm: [[0, -3], [12, -3]], free: [[4, 3], [8, 3], [6, -3]], frame: [['0,-3', '6,-3']], struts: 6, cart: 2, wagons: 3, say: 'Der Wagen ist randvoll. Hält deine Brücke das aus?' },
 ];
 
 // Bridges of about the same kind. A round has two of one stage, which two and in which order is chance. from: first grade
@@ -156,7 +157,7 @@ export const BUILDER_TEXT = {
         twice: 'Da ist schon ein Balken.',
         none: 'Alle Balken sind verbaut. Tippe auf einen, dann kommt er weg.',
     },
-    go: ['Los geht’s! Festhalten!', 'Ich roll los! Juhu!', 'Mal sehen, ob sie hält!'],
+    go: ['Los geht’s! Ich ziehe!', 'Hü! Wir rollen los!', 'Mal sehen, ob sie hält!'],
     creak: ['Huch, das knarzt!', 'Hihi, das wackelt!'],
     fell: {
         bare: 'Platsch! Haha! Am gelben Punkt hat ein Balken gefehlt.',
@@ -168,5 +169,5 @@ export const BUILDER_TEXT = {
     crossed: ['Juhu, sie hält! Das hat Spaß gemacht!', 'Drüben! Du baust ja super!', 'Hui, war das schön wackelig!'],
     held: (right, asked, needed) => `Die Brücken halten! ${right} von ${asked} Aufgaben hast du gleich richtig gerechnet. Schaffst du ${needed}?`,
     won: (name, count) => `${count === 2 ? 'Beide' : `Alle ${count}`} Brücken halten! ${name} will am liebsten gleich noch mal rüber.`,
-    pause: (name) => `Haha, war das nass! ${name} schüttelt sich trocken. Deine Brücke wartet. Nochmal?`,
+    pause: (name) => `Haha, war das nass! ${name} fischt alles heraus. Deine Brücke wartet. Nochmal?`,
 };

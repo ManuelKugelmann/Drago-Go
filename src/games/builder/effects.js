@@ -20,6 +20,12 @@ export function splash(effects, x, y) {
     for (let i = 0; i < 3; i++) put(effects, 'ring', x, y + 3, 0, 0, 1.1 + i * 0.35, 40 + i * 26, '');
 }
 
+/** A small splash: one piece of a load falls into the water. */
+export function plop(effects, x, y) {
+    for (let i = 0; i < 9; i++) { const side = spread(2); put(effects, 'drop', x + side * 9, y, side * 70, -90 - Math.random() * 110, 0.7, 1.5 + Math.random() * 2, 'rgb(225 246 250)'); }
+    put(effects, 'ring', x, y + 3, 0, 0, 0.9, 22, '');
+}
+
 export function drip(effects, x, y) {
     put(effects, 'drop', x + spread(30), y, spread(30), 10, 0.7, 2 + Math.random() * 2, 'rgb(200 240 248)');
 }

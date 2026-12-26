@@ -1,44 +1,61 @@
 // Other kinds of wings than the painted ones (dragon.look.wingType), for a dragon as a 3D form (src/dragons/form/wings.js).
 // Places are [out along the wing, back], angles in degrees from straight out to straight back; 1 is the length of the painted wing.
-// bends: it has a wrist and folds there; the others beat stiff, as an insect's do.
+// bends: it has a wrist and folds there in flight; the others beat stiff, as an insect's do.
 // arm: [out, back, how thick] from the shoulder on. fans: skin between rays that begin at one place: rays [angle, long], sag: how far its edge is drawn in between two rays, bones: how thick the rays are, 0 for none, rim: from here on its edge has the colour of the horns, 1 for none.
-// blades: [out, back, angle, long, wide] each, flat: how thick against their width, sharp: they are cut like a crystal; grain: what is drawn on them, pale: how much lighter they are than the wing; of: which colour they have.
+// blades, over, short: rows of feathers, leaves or crystals: [out, back, angle, long, wide] each, flat: how thick against their width, of: which colour they have, pale: how much lighter, cut: how their outline goes (wings.js).
+// grain: what is drawn on them (shade.js); warm: so much of the hide's colour is in its skin, where light comes through.
+// rest: folded, as it is held on foot: pose: [aside, round, back] radians, turn: where its middle ray points, tight: how much of the angles between the rays is left, long: of their length, size: of all of it, arm: where that lies then, from: where the fans and rows begin, over: how far each blade lies over the next (left out: hardly).
 export const WING_TYPES = {
     fingers: { // as a bat has them, five long fingers and a deep edge
-        bends: true,
-        arm: [[0, 0, 0.03], [0.2, -0.1, 0.022], [0.44, -0.02, 0.018]],
+        bends: true, warm: 0.6, grain: 'skin',
+        arm: [[0, 0, 0.034], [0.2, -0.1, 0.024], [0.44, -0.02, 0.018]],
         fans: [{ from: [0.44, -0.02], rays: [[2, 0.62], [24, 0.66], [48, 0.64], [74, 0.58], [104, 0.5]], sag: 0.24, bones: 0.011, rim: 1 }, { from: [0.02, 0.02], rays: [[-5, 0.42], [16, 0.5], [40, 0.5], [66, 0.4], [94, 0.28]], sag: 0.12, bones: 0, rim: 1 }],
-        over: { of: 'claws', flat: 0.8, sharp: true, list: [[0.43, -0.03, -64, 0.11, 0.017]] }, // its thumb
+        over: { of: 'claws', flat: 0.8, cut: 'sharp', grain: null, list: [[0.43, -0.03, -64, 0.11, 0.017]] }, // its thumb
+        rest: { pose: [0.3, 0.2, 0], turn: 104, tight: 0.36, long: 0.96, size: 0.96, arm: [[0, 0], [0.08, 0.16], [0.27, 0.0]], from: [[0.27, 0], [0.04, 0.05]] },
     },
     feathers: {
-        bends: true,
-        arm: [[0, 0, 0.04], [0.2, -0.09, 0.034], [0.46, -0.05, 0.028], [0.6, 0.02, 0.012]],
-        blades: { of: 'wing', flat: 0.16, list: [
-            [0.56, 0, 4, 0.52, 0.045], [0.55, 0.01, 15, 0.54, 0.047], [0.52, 0.01, 27, 0.52, 0.048], [0.48, 0.01, 40, 0.48, 0.05], [0.42, 0, 53, 0.44, 0.05], [0.34, -0.02, 65, 0.4, 0.05], [0.25, -0.03, 76, 0.36, 0.05], [0.16, -0.03, 87, 0.32, 0.05], [0.07, 0, 98, 0.26, 0.046],
+        bends: true, grain: 'feather',
+        arm: [[0, 0, 0.042], [0.2, -0.09, 0.034], [0.46, -0.05, 0.028], [0.6, 0.02, 0.012]],
+        blades: { of: 'wing', flat: 0.16, cut: 'feather', list: [
+            [0.57, 0, 0, 0.66, 0.04], [0.56, 0.01, 12, 0.68, 0.042], [0.53, 0.01, 25, 0.64, 0.044], [0.49, 0.01, 38, 0.57, 0.046], [0.43, 0, 51, 0.5, 0.048], [0.34, -0.02, 64, 0.41, 0.05], [0.25, -0.03, 76, 0.36, 0.05], [0.16, -0.03, 87, 0.32, 0.05], [0.07, 0, 98, 0.26, 0.046],
         ] },
-        over: { of: 'hide', flat: 0.22, list: [[0.52, -0.02, 16, 0.26, 0.048], [0.44, -0.04, 38, 0.24, 0.05], [0.33, -0.06, 58, 0.22, 0.05], [0.21, -0.06, 77, 0.19, 0.048], [0.08, -0.03, 96, 0.16, 0.044]] },
+        over: { of: 'hide', flat: 0.22, cut: 'covert', list: [[0.52, -0.02, 14, 0.29, 0.046], [0.44, -0.04, 36, 0.26, 0.048], [0.33, -0.06, 57, 0.23, 0.05], [0.21, -0.06, 76, 0.2, 0.048], [0.08, -0.03, 95, 0.17, 0.046]] },
+        short: { of: 'hide', flat: 0.3, cut: 'covert', list: [[0.44, -0.06, 26, 0.15, 0.036], [0.34, -0.08, 46, 0.14, 0.038], [0.23, -0.09, 64, 0.13, 0.04], [0.12, -0.07, 80, 0.13, 0.042], [0.02, -0.03, 92, 0.12, 0.044]] },
+        rest: { pose: [0.26, 0.2, 0], turn: 107, tight: 0.24, long: 0.92, size: 0.94, arm: [[0, 0], [0.08, 0.14], [0.24, 0.02], [0.2, 0.12]], from: 0.42 },
     },
     butterfly: {
+        grain: 'scales',
         arm: [[0, 0, 0.018], [0.16, 0, 0.01]],
-        fans: [{ from: [0.02, 0], rays: [[-16, 0.6], [-6, 0.86], [4, 0.97], [15, 0.96], [27, 0.86], [39, 0.7], [50, 0.56]], sag: 0.015, bones: 0, rim: 0.86 }, { from: [0, 0.02], rays: [[46, 0.44], [58, 0.56], [71, 0.59], [84, 0.54], [98, 0.44], [112, 0.32]], sag: 0.03, bones: 0, rim: 0.82 }],
+        fans: [{ from: [0.02, 0], rays: [[-16, 0.55], [-6, 0.79], [4, 0.89], [15, 0.88], [27, 0.79], [39, 0.64], [50, 0.51]], sag: 0.015, bones: 0, rim: 0.82 }, { from: [0, 0.02], rays: [[46, 0.4], [58, 0.51], [71, 0.54], [84, 0.5], [98, 0.4], [112, 0.29]], sag: 0.03, bones: 0, rim: 0.78 }],
+        rest: { pose: [0.12, 0.1, 0], turn: 52, tight: 0.92, long: 1, size: 0.76, arm: [[0, 0], [0.12, 0.08]], from: [[0.02, 0], [0, 0.02]] }, // both wings upright over the back
     },
     dragonfly: { // two pairs, long and narrow
-        blades: { of: 'wing', flat: 0.05, round: true, grain: 'net', pale: 0.45, list: [[0, 0, 6, 1.02, 0.085], [-0.02, 0.05, 38, 0.86, 0.095]] },
+        grain: 'net',
+        blades: { of: 'wing', flat: 0.05, cut: 'round', pale: 0.62, list: [[0, 0, 6, 1.02, 0.085], [-0.02, 0.05, 38, 0.86, 0.095]] },
+        rest: { pose: [0.5, 0.3, 0], turn: 84, tight: 0.55, long: 0.86, size: 0.9, from: 1 },
     },
     fins: {
+        grain: 'skin',
         arm: [[0, 0, 0.026], [0.14, -0.02, 0.014]],
         fans: [{ from: [0.03, 0], rays: [[-6, 0.84], [8, 0.9], [22, 0.86], [37, 0.78], [53, 0.68], [70, 0.56], [88, 0.42]], sag: 0.1, bones: 0.007, rim: 0.86 }],
+        rest: { pose: [0.34, 0.24, 0], turn: 92, tight: 0.42, long: 0.8, size: 0.92, arm: [[0, 0], [0.08, 0.08]], from: [[0.03, 0.02]] },
     },
     leaves: {
+        grain: 'leaf',
         arm: [[0, 0, 0.022], [0.16, -0.01, 0.014]],
-        blades: { of: 'wing', flat: 0.07, round: true, veined: true, list: [[0.06, 0, 6, 0.86, 0.16], [0.04, 0.02, 46, 0.62, 0.13], [0, 0.03, 84, 0.42, 0.1]] },
+        blades: { of: 'wing', flat: 0.07, cut: 'leaf', list: [[0.06, 0, 6, 0.86, 0.16], [0.04, 0.02, 46, 0.62, 0.13], [0, 0.03, 84, 0.42, 0.1]] },
+        rest: { pose: [0.34, 0.26, 0], turn: 88, tight: 0.42, long: 0.84, size: 0.9, arm: [[0, 0], [0.08, 0.06]], from: 0.6 },
     },
     crystal: {
-        arm: [[0, 0, 0.036], [0.14, -0.01, 0.03]],
-        blades: { of: 'horns', flat: 0.42, sharp: true, list: [[0.08, -0.02, -4, 0.84, 0.052], [0.08, 0, 15, 0.72, 0.056], [0.06, 0.02, 36, 0.6, 0.054], [0.04, 0.03, 58, 0.46, 0.05], [0, 0.03, 82, 0.32, 0.044]] },
+        grain: 'crystal',
+        arm: [[0, 0, 0.05], [0.1, 0.01, 0.045]],
+        blades: { of: 'horns', flat: 0.42, cut: 'sharp', list: [[0.03, -0.01, -8, 0.96, 0.075], [0.03, 0, 13, 0.6, 0.064], [0.02, 0.01, 33, 0.8, 0.07], [0.02, 0.02, 55, 0.4, 0.056], [0, 0.02, 78, 0.54, 0.056]] },
+        rest: { pose: [0.36, 0.28, 0], turn: 84, tight: 0.17, long: 0.86, size: 0.9, arm: [[0, 0], [0.06, 0.06]], from: 1, over: 0.011 },
     },
-    stubs: { // too small to fly with, it seems
-        arm: [[0, 0, 0.026], [0.1, -0.05, 0.02], [0.2, -0.02, 0.014]],
-        fans: [{ from: [0.2, -0.02], rays: [[6, 0.2], [44, 0.24], [86, 0.22]], sag: 0.18, bones: 0.01, rim: 1 }, { from: [0.01, 0.02], rays: [[-12, 0.19], [20, 0.25], [52, 0.24], [90, 0.15]], sag: 0.1, bones: 0, rim: 1 }],
+    stubs: { // wings to be: too small to fly with, it seems
+        warm: 0.35, grain: 'skin',
+        arm: [[0, 0, 0.03], [0.12, -0.06, 0.022], [0.24, -0.02, 0.015]],
+        fans: [{ from: [0.24, -0.02], rays: [[-2, 0.24], [24, 0.31], [52, 0.33], [82, 0.3]], sag: 0.07, bones: 0.009, rim: 1 }, { from: [0.01, 0.02], rays: [[-12, 0.22], [18, 0.31], [48, 0.32], [86, 0.21]], sag: 0.05, bones: 0, rim: 1 }],
+        rest: { pose: [0.42, 0.3, 0], turn: 82, tight: 0.6, long: 0.9, size: 0.95, arm: [[0, 0], [0.09, 0.0], [0.18, 0.03]], from: [[0.18, 0.03], [0.02, 0.03]] },
     },
 };

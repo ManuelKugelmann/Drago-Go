@@ -87,5 +87,6 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the berry bush of the levels, full and picked (`public/art/adventure/berry-bush.webp`, `-empty`): `scripts/pick-berries.py`, out of the painted bushes themselves
 - the dial of the clock tower, `public/art/things/tower-dial.webp`: `scripts/draw-dial.py`, by code alone
 - the ways into the rock of the labyrinth, `public/art/things/cave-mouth*.webp`: `scripts/cut-cave-mouths.py`, out of the painting of the tidy cave
+- the river stones of the pairs, `public/art/kit/river*.webp`: `scripts/draw-river-stones.py`, by code alone, the sleeping dragon out of our own sheet
 - the dune a desert dragon hides behind, `public/art/encounter/sand.webp`: `scripts/draw-dune.py`, by code alone
 - rocks, cactus, stepping stone and the wooden tub of the berry bush where a dragon is met: `scripts/paint-meeting.py`, from the painted pieces in `public/art/encounter/` and `public/art/adventure/`; the cactus by code alone

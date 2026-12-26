@@ -117,7 +117,7 @@ test('everything stands on the sheet, and signs keep clear of each other, the dr
         assert.ok(doors.every(([x, y], i) => sizeAt(y) >= 0.5 && sizeAt(y) < 0.6 && x - wide / 2 > -8 && x + wide / 2 < SHEET.wide + 8 && (!i || x - doors[i - 1][0] >= wide * 0.98)), `${many} openings beside each other`);
         assert.ok(wide * 246 / 360 >= 48, 'large enough for a finger on the narrowest phone');
     }
-    assert.ok(besideDoors(3, 121, 34) && !besideDoors(5, 121, 34));
+    assert.ok(besideDoors(2, 179, 44) && !besideDoors(3, 179, 44));
 });
 
 test('the caves use pictures that exist, and the words fit a phone', () => {

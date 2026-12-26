@@ -92,6 +92,18 @@ function mixed(look, random) {
     return null;
 }
 
+const FOLLOWER = 5; // pieces on a wagon behind the first
+
+/**
+ * What the wagons behind the first one carry, [[kind]] for each of them: two kinds a wagon, and none of those the task is
+ * about where there are others – nothing on them is counted along.
+ */
+export function followerLoads(load, wagons) {
+    const asked = new Set([...load.items.map(({ kind }) => kind), ...load.aboard]);
+    const others = KINDS.filter((id) => !asked.has(id)), from = others.length >= 2 ? others : KINDS;
+    return Array.from({ length: Math.max(0, wagons - 1) }, (_, k) => Array.from({ length: FOLLOWER }, (__, i) => from[(k * 2 + (i % 2)) % from.length]));
+}
+
 /**
  * The load of the `turn`-th bridge a child builds: { story, unit, given, total, texts, items, aboard } (count and rows also
  * each, most and kind). items: what lies on the places, [{ kind, worth, text }]. aboard: the kinds that are in the wagon

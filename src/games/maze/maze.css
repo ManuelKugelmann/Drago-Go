@@ -57,7 +57,7 @@
 }
 .maze-door i { position: absolute; left: 0; right: 0; bottom: calc(-6 * var(--d)); height: calc(134 * var(--d)); background: var(--dark) center bottom / contain no-repeat; }
 /* where the pictures are missing: a dark way in, drawn */
-.maze-door i::before { content: ''; position: absolute; z-index: -1; inset: 12% 24% 6%; border-radius: 50% 50% 8% 8% / 40% 40% 6% 6%; background: #1a1524; box-shadow: 0 0 0 calc(7 * var(--d)) #565b73; }
+.maze-door i::before { content: ''; position: absolute; z-index: -1; inset: 14% 26% 20%; border-radius: 50% 50% 8% 8% / 40% 40% 6% 6%; background: #1a1524; box-shadow: 0 0 0 calc(7 * var(--d)) #565b73; }
 .maze-door.open i { background-image: var(--open); }
 .maze-door.open i::before { background: #ffe7a3; }
 .maze-door b {

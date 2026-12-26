@@ -1,5 +1,5 @@
 // A dragon from the side that slides on its belly and flies, for a game: a few moments of it painted ready, so that in the game it costs one small picture.
-import { dragonImage } from './canvas.js';
+import { dragonImage, solidOf } from './canvas.js';
 import { asPainted } from './kinds.js';
 import { createFigure } from './painted/figure.js';
 import { MOMENTS, momentFor, PLAIN } from './painted/moments.js';
@@ -23,10 +23,13 @@ const TIPPED = 0.35; // radians: a standing picture leans forward so far, where 
  */
 export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.growth, faces = !littleRoom() } = {}) {
     const count = faces ? MOMENTS.length : PLAIN;
-    const ratio = Math.min(wanted, littleRoom() ? IN_LITTLE : SHARPEST), dragon = asPainted(friend), px = tall * ratio;
+    const ratio = Math.min(wanted, littleRoom() ? IN_LITTLE : SHARPEST), dragon = asPainted(friend), px = tall * ratio, solid = solidOf(friend, { growth });
     const standing = dragonImage(friend, tall, { growth, shadow: false });
     let trial = null, strip = null, figure = null, found = null, at = 0, dressed = 0, over = !isPainted(dragon), left = 0, up = 0, wide = 0, high = 0; // the room of one moment, px
-    if (!over) Promise.all([partsOf(dragon), dressingOf(dragon, growth)]).then(([parts, dressing]) => { found = { parts, dressing }; over = !parts || !drawer(); }, () => { over = true; });
+    const flat = () => Promise.all([partsOf(dragon), dressingOf(dragon, growth)]).then(([parts, dressing]) => { found = { parts, dressing }; over = !parts || !drawer(); }, () => { over = true; });
+    if (solid) solid().then((figures) => { found = { figures, dressing: [] }; }).catch((error) => { console.warn(error); if (!over) flat(); });
+    else if (!over) flat();
+    const make = (height) => (found.figures ? found.figures.make({ height, growth }) : createFigure(null, dragon, { height, growth, ...found }));
     const placeOf = (moment) => [(moment % ACROSS) * wide, Math.floor(moment / ACROSS) * high];
 
     const paint = (ctx, moment, x, y) => {
@@ -38,13 +41,13 @@ export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.
     const side = Math.ceil(2 * REACH * TRIAL), middle = side / 2;
     function tryOut() {
         trial ??= Object.assign(document.createElement('canvas'), { width: side, height: side });
-        figure ??= createFigure(null, dragon, { height: TRIAL, growth, ...found });
+        figure ??= make(TRIAL);
         if (at < count) { paint(trial.getContext('2d'), at++, middle, middle); return; }
         const room = roomAround(trial.getContext('2d').getImageData(0, 0, side, side).data, side, side, [middle, middle]);
         if (!room.left) { over = true; return; } // the graphics card was taken away: it stays the standing picture
         const [toLeft, toRight, toTop, toBottom] = [room.left, room.right, room.up, room.down].map((far) => Math.ceil(((far + SPARE) * px) / TRIAL)); // whole pixels, or it gets softer
         [left, up, wide, high] = [toLeft, toTop, toLeft + toRight, toTop + toBottom];
-        figure = createFigure(null, dragon, { height: px, growth, ...found });
+        figure = make(px);
         strip = Object.assign(document.createElement('canvas'), { width: wide * ACROSS, height: high * Math.ceil(count / ACROSS) });
         trial = null;
         at = 0;
@@ -66,7 +69,7 @@ export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.
             ctx.restore();
             at += 1;
             over = slider.ready = at === count;
-            if (over) figure = found = null;
+            if (over) { found.figures?.drop(); figure = found = null; }
             return !over;
         },
         draw(ctx, { speed = 0, press = 0, lean = 0, ...pose }) {

@@ -1,9 +1,9 @@
 // "Brückenbauer" screen: lay planks that add up to the gap, brace their joints, load the wagon with as much as it may
-// carry, pay for the struts, and let the dragon roll across. Rules in rules.js, site.js, planks.js, price.js and load.js, physics in truss.js and crossing.js, the picture in scene.js.
+// carry, pay for the struts, and let the dragon pull its wagons across. Rules in rules.js, site.js, planks.js, price.js and load.js, physics in truss.js and crossing.js, the picture in scene.js.
 import './builder.css';
 import { lights } from '../../kit/lights.js';
 import { BUILDER_SUPPLIES, BUILDER_TEXT as TEXT } from '../../data/builder.js';
-import { dragonStripSteps } from '../../dragons/canvas.js';
+import { dragonStripSteps, tallOf } from '../../dragons/canvas.js';
 import { emit } from '../../events.js';
 import { closed as closedTopics } from '../../storage/learned.js';
 import { load, update } from '../../storage/storage.js';
@@ -11,7 +11,8 @@ import { integer, pick } from '../../tasks/chance.js';
 import { START, advance, causeOf, createCrossing, isOver, report } from './crossing.js';
 import { hintFor } from './hint.js';
 import { attachInput } from './input.js';
-import { PLACES, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from './load.js';
+import { dragonSize } from './harness.js';
+import { PLACES, followerLoads, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from './load.js';
 import { judgePay, moneyText, priceFor, priceSum } from './price.js';
 import { createPurse } from './purse.js';
 import { dress, lookFor } from './planks.js';
@@ -21,10 +22,11 @@ import { burst, createScene, drawScene, isPainted, layoutScene } from './scene.j
 import { fitSign } from './sign.js';
 import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
 import { placeOf, themeFor } from './themes.js';
+import { LEAD, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
+import { advanceTumble, createTumble, fadeOut, spill } from './tumble.js';
 import { hourOfPlace } from '../hour.js';
 import { createView, tileOf, toX, toY } from './view.js';
 import { boxOf, liesSideways, zoomOf } from '../zoom.js';
-import { dragonSize } from './wagon.js';
 import { createLoop } from '../../loop.js';
 import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
@@ -73,11 +75,13 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     const bubble = root.closest('.game')?.querySelector('.game-say');
     let scene = null, view = null, moving = null;
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
-    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, price: null, loading: false, dock: null, till: false, heap: [], tag: null };
+    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, price: null, loading: false, starting: false, train: null, tumble: null, loads: [], dock: null, till: false, heap: [], tag: null };
 
     function open() {
         const { site, count, cargo, price } = round.sites[round.at];
-        Object.assign(model, { site, count, cargo, price, loading: false, gap: gapText(site), run: null, picked: null, tint: null, mark: null, hint: null });
+        const wagons = site.level.wagons ?? 1;
+        Object.assign(model, { site, count, cargo, price, loading: false, starting: false, gap: gapText(site), run: null, picked: null, tint: null, mark: null, hint: null });
+        Object.assign(model, { train: createTrain(wagons), tumble: createTumble(), loads: followerLoads(cargo, wagons) });
         model.tags = Object.fromEntries(site.planks.map((plank) => [`p${plank.id}`, plank.text])); // a plank on the bridge says what it said in the pile
         canvas.dataset.level = site.level.id; // which site this is, for the robots that play it (devlog/tools)
         way.all(round.sites.map(({ missed, cargo: carried, price: paid }, index) => (index >= round.at ? '' : missed.length || carried.missed || paid.missed ? 'low' : 'lit')));
@@ -108,9 +112,16 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         model.board = fitSign(ctx, view.panel.sign, sums, low);
         go.style.width = `${view.panel.button}px`;
         go.classList.toggle('builder-slim', view.panel.small < 0.85);
-        scene ??= createScene(themeFor(friend.category), dragonStripSteps(friend, dragonSize(view.cell), { frames: 8, seconds: 1.3, mood: 'happy', growth: friend.growth, larger: zoomOf(canvas) }), hourOfPlace(placeOf(friend.category), time));
+        scene ??= createScene(themeFor(friend.category), strips(dragonSize(view.cell)), tallOf(friend.growth), hourOfPlace(placeOf(friend.category), time));
+        model.train.lead = Math.max(LEAD, 2 + (0.3 * scene.tall * dragonSize(view.cell)) / view.cell); // a dragon that is large beside a small wagon stands further in front of it
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
         purse(view, paying() ? model.price.pieces : null, model.price.given);
+    }
+
+    // The dragon as it stands, walks and flies, all looking right; none has a shadow, the site lays one on its ground.
+    function strips(size) {
+        const look = { frames: 8, mood: 'happy', shadow: false, growth: friend.growth, larger: zoomOf(canvas) };
+        return { stand: dragonStripSteps(friend, size, { ...look, seconds: 1.3 }), walk: dragonStripSteps(friend, size, { ...look, action: 'walk' }), fly: dragonStripSteps(friend, size, { ...look, action: 'fly' }) };
     }
 
     // ---------- the price of the struts ----------
@@ -181,7 +192,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     }
 
     // ---------- building ----------
-    const input = attachInput(root, canvas, () => (model.run || moving || !view ? null : {
+    const input = attachInput(root, canvas, () => (model.run || model.starting || moving || !view ? null : {
         view, planks: model.site.planks, joints: model.joints, picked: model.picked !== null, dock: docked() || paying() ? PLACES : null,
         bars: [...laidPlanks(model.site).map((plank) => ({ kind: 'plank', id: plank.id, ax: plank.at, ay: 0, bx: plank.at + plank.cells, by: 0 })),
             ...model.site.struts.map(({ id, a, b }) => { const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number); return { kind: 'strut', id, ax, ay, bx, by }; })],
@@ -250,7 +261,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
 
     // ---------- the drive ----------
     go.addEventListener('click', () => {
-        if (model.run || moving) return;
+        if (model.run || model.starting || moving) return;
         if (!isClosed(model.site)) { model.call = 'gap'; say(TEXT.open); return; }
         const { cargo, price } = model;
         if (paying()) {
@@ -284,7 +295,8 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             model.sum = loadSum(cargo, cargo.loaded); // the load as it is, while the shore sinks for the drive
         }
         teach.point(null);
-        Object.assign(model, { run: createCrossing(model.site), picked: null, mark: null, hint: null, guide: null, tint: null });
+        Object.assign(model, { starting: true, picked: null, mark: null, hint: null, guide: null, tint: null }); // the train rolls up to the bridge first, if it waits
+        fadeOut(model.tumble);
         go.hidden = true;
         say(pick(random, TEXT.go));
     });
@@ -319,6 +331,19 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         changed();
         help();
         guideOn(true);
+    }
+
+    // The train follows the drive, or rolls to where it belongs; what a wagon loses tumbles into the water. Only for the eye.
+    function trained(dt) {
+        const { train, tumble, run } = model, heaps = [model.heap, ...model.loads];
+        followTrain(train, run, dt, docked() || model.starting);
+        for (const event of train.events.splice(0)) {
+            if (event.kind === 'plop') burst(scene, 'plop', event.x, 0);
+            else spill(tumble, loadPlaces(train.wagons[event.wagon], heaps[event.wagon]), { vx: run?.vx ?? 0, vy: run?.vy ?? 0 }, random);
+        }
+        advanceTumble(tumble, dt);
+        if (!run && !tumble.bodies.length) reload(train); // fished out: it lies on the wagons again
+        for (const event of tumble.events.splice(0)) burst(scene, 'plop', event.x, 0);
     }
 
     // The picture slides aside with the bridge that held, and the next site comes in.
@@ -356,10 +381,12 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         if (dt === null) return 0; // the screen offers more pictures than the site needs
         if (busy && !moving && pace.add(pacer.gap)) fit(); // judged while something is built or driven: at rest it paints seldom on purpose
         model.drag = input.drag;
+        if (model.starting && isUp(model.train)) { reload(model.train); Object.assign(model, { starting: false, run: createCrossing(model.site) }); }
         if (model.run) {
             advance(model.run, dt);
             for (const event of model.run.events.splice(0)) heard(event);
         }
+        trained(dt);
         if (moving) {
             if (isPainted(scene)) moving.since += dt;
             const way = Math.min(1, moving.since / MOVE_ON), eased = way * way * (3 - 2 * way), wide = view.width;
@@ -370,7 +397,8 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         } else drawScene(ctx, scene, model, dt);
         if (isPainted(scene) && !scene.late.size && allThere()) seen(); // the site as it stays: painted, not drawn in plain colours first
         if (model.run && isOver(model.run)) driven();
-        return model.run || moving || input.drag || !isPainted(scene) || scene.late.size ? 0 : AT_REST;
+        const still = isStill(model.train, docked()) && !model.tumble.bodies.length && !Object.values(scene.strips).some((strip) => strip.next);
+        return model.run || model.starting || moving || input.drag || !still || !isPainted(scene) || scene.late.size ? 0 : AT_REST;
     }
 
     open();

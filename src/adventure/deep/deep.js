@@ -15,7 +15,7 @@ import { KEPT, drawLight, fadeOf, faded, lightTowards } from '../light.js';
 import { bentNet } from '../../space/bend.js';
 import { lookOf, speck, tileFor } from '../look.js';
 import { passable, thingAt } from '../rules.js';
-import { drawStandingTile, standingNames } from '../standing.js';
+import { drawStandingTile, roomBehind, standingNames } from '../standing.js';
 import { variedStands } from '../stands.js';
 import { drawThing } from '../things.js';
 import { hangDrift } from './drifting.js';
@@ -67,9 +67,9 @@ export function createDeep(scene, { lost, ready, inSight }) {
     const dry = (x, y) => lie(x, y) !== 'wet', raised = (x, y) => lie(x, y) === 'high' || lie(x, y) === 'wall', walled = (x, y) => lie(x, y) === 'wall';
     const bent = (inside, joins) => bentPieces(layerOf(inside, area, joins), bend), layers = { low: bent(dry), high: bent(raised), wall: look.closed ? bent(walled, true) : [] };
     const plain = plainPicture(), shown = new Map(), upright = new Map(), standing = scene.pieces.filter(({ piece }) => piece.standing).map(({ piece }) => piece);
-    if (look.closed) { // on the wood or rock around the level they have room: fewer and larger
+    if (look.closed) { // on the wood or rock around the level: fewer, and most of them tall
         const crowns = crownsOf(island, lie, (x, y) => speck(x, y, 11), CROWNS[look.closed]).map((tile) => ({ ...tile, kind: island.rocks === 'crystal' ? 'crystal' : 'tree' }));
-        standing.push(...variedStands(crowns, { names: standingNames(island), roomy: () => true, some: speck }));
+        standing.push(...variedStands(crowns, { names: standingNames(island), room: (tile) => roomBehind(island, tile), some: speck }));
     }
     // small things on the ground: where they stand and which they are never changes
     const smallKinds = ['high', 'low'].flatMap((how) => (SMALL_ART[island.theme]?.[how] ?? []).map((kind) => ({ ...kind, lie: how, ground: how === 'high' ? look.floor : look.low })));
