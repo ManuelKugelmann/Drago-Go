@@ -1,6 +1,6 @@
 // The front rim of every nest in a painted cavern as a layer of its own: who lies in the nest lies behind it.
 import { sizeOf } from '../../unpacked.js';
-import { nestAway, pointIn } from './spots.js';
+import { PAINTED, nestAway, pointIn } from './spots.js';
 
 const NEARER = 0.97; // so much nearer than the rim is painted: it stands before the dragon (BEFORE in room.js), and from where the eye rests it lies exactly on itself
 const ASIDE = 0.05, DOWN = 0.06; // it goes on so far past the opening to both sides, and down below it, as shares of the painting's width and height
@@ -8,12 +8,14 @@ const WIDER = 1.24; // the rim goes on so far beyond the opening, in halves of i
 const BENT = 0.25; // how flat the opening is seen: the way from its middle to its front edge, in halves of its width
 const SOFT = 1.5; // px of the painting: the edge of the rim
 
+// Shares are those of the upright painting: a wide one has it in its middle. -> [px of its width, where it begins]
+const uprightIn = (picture) => { const [wide, high] = sizeOf(picture), own = high * PAINTED; return [own, (wide - own) / 2]; };
 // A piece of a picture, box = [left, top, right, bottom] as shares; masked: only the rim, between the front edge of the opening and its outer edge.
 function pieceOf(picture, [left, top, right, bottom], masked) {
-    const [wide, high] = sizeOf(picture), canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+    const [, high] = sizeOf(picture), [wide, from] = uprightIn(picture), canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
     canvas.width = Math.round((right - left) * wide);
     canvas.height = Math.round((bottom - top) * high);
-    ctx.drawImage(picture, left * wide, top * high, (right - left) * wide, (bottom - top) * high, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(picture, from + left * wide, top * high, (right - left) * wide, (bottom - top) * high, 0, 0, canvas.width, canvas.height);
     if (!masked) return canvas;
     const { x, lip, half } = masked, middle = [(x - left) * wide, (lip - BENT * half - top) * high], across = half * wide;
     ctx.globalCompositeOperation = 'destination-in';
@@ -25,8 +27,8 @@ function pieceOf(picture, [left, top, right, bottom], masked) {
     return canvas;
 }
 const isThere = (picture, x, y) => {
-    const [wide, high] = sizeOf(picture), ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
-    ctx.drawImage(picture, Math.floor(x * wide), Math.floor(y * high), 1, 1, 0, 0, 1, 1);
+    const [, high] = sizeOf(picture), [wide, from] = uprightIn(picture), ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
+    ctx.drawImage(picture, Math.floor(from + x * wide), Math.floor(y * high), 1, 1, 0, 0, 1, 1);
     return ctx.getImageData(0, 0, 1, 1).data[3] > 127;
 };
 

@@ -63,7 +63,7 @@ Owner, 2026-12-25: "All objects need to integrate into scene..   everywhere", "O
 | --- | --- | --- | --- |
 | perspective: garden | the fountain was seen more from above than the pond it stands in, the nest's rim hung to one side, the bridge ended in the meadow: basin and bowl laid out in depth, rim levelled, bridge from bank to bank | map session | done |
 | perspective: Zahlennester | nests from above lay on a path running to the horizon; now ground seen from above | map session | done |
-| perspective: Zahlenmauer, Wörter sortieren, Buchstaben-Brücke, Satz-Baumeister | stones, planks and letters hang in front of the place instead of standing in it; the artist's sketches put them into it | coder | open |
+| perspective: Buchstaben-Brücke, Satz-Baumeister | planks and letters hang in front of the place instead of standing in it; the artist's sketches put them into it (Zahlenmauer stands on a scaffold now, Wörter sortieren in a meadow where the way forks, a sign at the end of each way) | coder | open |
 | perspective: Steinschatz | a brown frame instead of a cut through the ground: now one painted pit over the whole width, above it the land of the start screen at the real hour | map session | done |
 | perspective: Schatzkarte | the map hung upright before a waterfall; now it lies on a beach seen from above, pebbles on its corners | map session | done |
 | perspective: Rechen-Trio | the temple wall ended in the air above the dunes, and stayed in the sunset at night; now sand is blown up against its foot, in the light of the hour | map session | done |

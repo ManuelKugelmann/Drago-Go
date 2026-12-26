@@ -47,10 +47,10 @@ def facing(near, horizon):
 
 def glowing(place, picture):
     hue, strong, bright = np.moveaxis(cv2.cvtColor(np.asarray(picture, np.float32) / 255, cv2.COLOR_RGB2HSV), 2, 0)
-    from_, to = GLOWS.get(place, (0, 0))
+    from_, to = GLOWS.get(place.removesuffix('-wide'), (0, 0))
     if from_ == to: return np.zeros_like(hue)
     there = np.clip((strong - 0.6) / 0.2, 0, 1) * np.clip((bright - 0.62) / 0.25, 0, 1) * ((hue > from_) & (hue < to))
-    there[: int(SKY.get(place, 0) * len(there))] = 0  # an evening sky has the same colours
+    there[: int(SKY.get(place.removesuffix('-wide'), 0) * len(there))] = 0  # an evening sky has the same colours
     return cv2.GaussianBlur(there.astype(np.float32), (0, 0), 1.5)
 
 

@@ -33,7 +33,7 @@ const homesBy = (nests) => {
     const [left, right, farRight, farLeft] = nests.map(([x, lip, half]) => ({ x, lip, half }));
     return [left, right, { x: 0.465, tall: 0.11 }, farRight, farLeft, { x: 0.56, tall: 0.075 }];
 };
-const hollow = (art, deep, horizon) => ({ art, deep, eye: HOLLOWS, fov: 58, horizon, sides: [[12, 0], [18, 1], [24, 40]], wall: -34 });
+const hollow = (art, deep, horizon) => ({ art, deep, eye: HOLLOWS, fov: 58, horizon, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, wide: true });
 const cave = ({ art, deep, horizon, nests, ...own }) => ({
     picture: hollow(art, deep, horizon),
     flight: flight(hollow(art, deep, horizon)),
@@ -83,7 +83,7 @@ export const WORLDS = {
     },
     // the kitchen: an oven at the far end, stores on both sides
     pantry: {
-        picture: { ...hollow('cave-pantry', 'cave-pantry', 0.53), wide: true },
+        picture: hollow('cave-pantry', 'cave-pantry', 0.53),
         light: { day: [1.05, 1.02, 1], dusk: [0.94, 0.9, 0.93], night: [0.85, 0.8, 0.87] }, // the fire goes on in the night
         glows: [{ at: [0, 1.5, -10], color: [1, 0.55, 0.2], strength: 1, reach: 8 }],
         things: [],
@@ -93,7 +93,7 @@ export const WORLDS = {
     },
     // moss to romp about on, under a crystal that shines like a sun
     play: {
-        picture: { ...hollow('cave-play', 'cave-play', 0.51), wide: true },
+        picture: hollow('cave-play', 'cave-play', 0.51),
         light: { night: [0.44, 0.54, 0.72, 0.25] },
         glows: [{ at: [0, 5.6, -8], color: [1, 0.8, 0.4], strength: 0.8, reach: 10 }],
         things: [byFeet(-0.5, 'encounter/flowers', 0.32), byFeet(0.12, 'encounter/grass', 0.28)],
@@ -112,7 +112,7 @@ export const WORLDS = {
     },
     // the library in the rock
     nook: {
-        picture: { art: 'deep/library-behind', deep: 'library', eye: HOLLOWS, fov: 58, horizon: 0.6, sides: [[12, 0], [18, 1], [24, 40]], wall: -34 },
+        picture: { art: 'deep/library-behind', deep: 'library', eye: HOLLOWS, fov: 58, horizon: 0.6, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, wide: true },
         light: { day: [1.1, 1.05, 1], night: [0.5, 0.54, 0.68, 0.2] },
         things: [],
         homes: [{ x: 0.36, tall: 0.17 }, { x: 0.6, tall: 0.115 }],

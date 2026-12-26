@@ -1,6 +1,7 @@
 """What is seen of a cavern's world from outside, through its opening in the rock: python scripts/cut-views.py [world ...]   -> public/art/base/view-<world>.webp
 
-A piece of the world's own painting (data/worlds.js), so the child sees where the way in leads; or a painting made for the opening: <world>=<picture>."""
+A piece of the world's own painting (data/worlds.js), so the child sees where the way in leads; or a painting made for the opening: <world>=<picture>.
+The caverns of the kinds have large openings: they are cut finer, and out of the painting that goes on to both sides (scripts/widen-caves.py), with their nests."""
 import sys
 from pathlib import Path
 
@@ -9,10 +10,10 @@ from PIL import Image, ImageEnhance
 ART = Path(__file__).resolve().parent.parent / 'public/art'
 OUT = ART / 'base'
 WIDE = 480   # px of a view
+LARGE = 960  # px where the opening is large; through it about the middle half is seen, more when the child looks at it from the side
 LIGHTER = {'nests': 1.2, 'cave-forest': 1.16, 'cave-mountain': 1.16, 'nook': 1.25}  # what is dim in its painting, so that it invites one to go in
 VIEWS = {'nests': ('world-nests', 0, .54, .50, .77), 'play': ('cave-play', .08, .36, .92, .62), 'pantry': ('cave-pantry', .06, .42, .94, .72), 'nook': ('deep/library-behind', .02, .22, .98, .58),
-         'cave-fire': ('cave-fire', .12, .30, .90, .60), 'cave-ice': ('cave-ice', .06, .30, .90, .62), 'cave-water': ('cave-water', .24, .30, .94, .60), 'cave-desert': ('cave-desert', .10, .32, .92, .62),
-         'cave-forest': ('cave-forest', .40, .31, 1, .58), 'cave-mountain': ('cave-mountain', .22, .30, 1, .62), 'sea': ('deep/island', .04, .08, .98, .98)}  # the painting, and the piece of it that shows best what is special there (left, top, right, bottom), never the sky: the caverns lie deep below the ground
+         **{f'cave-{kind}': (f'cave-{kind}-wide', .04, .22, .96, .96) for kind in ('fire', 'ice', 'water', 'desert', 'forest', 'mountain')}, 'sea': ('deep/island', .04, .08, .98, .98)}  # the painting, and the piece of it that shows best what is special there (left, top, right, bottom), never the sky: the caverns lie deep below the ground
 
 # The garden has no painting of its own: its meadow, trees and things, put together as they stand there. Things: picture, middle, foot, height (shares of the view)
 GARDEN = (720, 430)
@@ -40,10 +41,18 @@ def garden():
     return made
 
 
+def painting(source):
+    if not source.endswith('-wide'): return Image.open(source if Path(source).suffix else ART / f'{source}.webp').convert('RGB')
+    whole = Image.open(ART / f'deep/{source}-behind.webp').convert('RGBA')
+    whole.alpha_composite(Image.open(ART / f'deep/{source}-near.webp').convert('RGBA'))
+    return whole.convert('RGB')
+
+
 def view(name, source, left, top, right, bottom):
-    picture = garden() if name == 'garden' else Image.open(source if Path(source).suffix else ART / f'{source}.webp').convert('RGB')
+    picture = garden() if name == 'garden' else painting(source)
+    wide = LARGE if source.endswith('-wide') else WIDE
     piece = picture.crop([round(share * side) for share, side in zip((left, top, right, bottom), picture.size * 2)])
-    piece = piece.resize((WIDE, round(piece.height * WIDE / piece.width)), Image.LANCZOS)
+    piece = piece.resize((wide, round(piece.height * wide / piece.width)), Image.LANCZOS)
     piece = ImageEnhance.Brightness(piece).enhance(LIGHTER.get(name, 1))
     piece.save(OUT / f'view-{name}.webp', quality=80, method=6)
     print(name, *piece.size, (OUT / f'view-{name}.webp').stat().st_size // 1024, 'KB')
