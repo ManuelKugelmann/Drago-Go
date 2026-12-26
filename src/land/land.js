@@ -116,7 +116,7 @@ export async function openLand({ friend, grade }) {
                     const hit = hitLump(land, asked.lump);
                     land = hit.land;
                     keep();
-                    if (hit.gives) purseTo(gather(have, hit.gives), hit.gives, asked.lump.cells[0]);
+                    if (hit.gives) { purseTo(gather(have, hit.gives), hit.gives, asked.lump.cells[0]); emit('clear:away'); }
                     solved();
                     show();
                     return;
@@ -140,19 +140,21 @@ export async function openLand({ friend, grade }) {
             purseTo(spend(have, plan.price));
             land = afterBuild(ground, land, thing, plan);
             keep();
+            emit('land:set');
             show();
         }
         /** A wall row by row from the ground, with the number of pieces so far beside every row. It is paid and kept at once: who leaves meanwhile has lost nothing. */
         async function countAlong(thing, plan, sum) {
             purseTo(spend(have, plan.price));
             keep(afterBuild(ground, land, thing, plan));
-            if (calm()) { land = afterBuild(ground, land, thing, plan); say(LAND_WORDS.counted(sum.wide, sum.high)); show(); return; }
+            if (calm()) { land = afterBuild(ground, land, thing, plan); say(LAND_WORDS.counted(sum.wide, sum.high)); emit('land:set'); show(); return; }
             counting = true;
             say(LAND_WORDS.count);
             for (let row = sum.high - 1; row >= 0 && !over; row--) {
                 const y = sum.top + row;
                 land = afterBuild(ground, land, thing, { sets: plan.sets.filter(([, at]) => at === y) });
                 counts = [...counts, { x: sum.left + sum.wide, y, text: String((sum.high - row) * sum.wide) }];
+                emit('land:set'); // a note for every row: it is counted along
                 show();
                 await new Promise((go) => { setTimeout(go, ROW_MS); });
             }
@@ -169,6 +171,7 @@ export async function openLand({ friend, grade }) {
             if (!plan.takes.length) { if (cells.some(([x, y]) => cellAt(ground, land, x, y).kind === 'deep')) say(LAND_WORDS.deep); return; }
             land = afterDig(ground, land, plan);
             keep();
+            emit('land:dig');
             if (Object.values(plan.back).some(Boolean)) purseTo(gather(have, plan.back), plan.back, plan.takes[0]);
         }
         function build(thing, cells) {
