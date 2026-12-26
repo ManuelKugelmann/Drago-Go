@@ -49,7 +49,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
         const art = (options.homeLand && SCENES[friend.category]?.art) || game.art;
         const time = daytime(new Date().getHours());
-        lightGame(overlay, game, time);
+        lightGame(overlay, { ...game, art }, time);
         frame.setAttribute('role', 'dialog');
         frame.setAttribute('aria-modal', 'true');
         frame.setAttribute('aria-labelledby', 'game-title');

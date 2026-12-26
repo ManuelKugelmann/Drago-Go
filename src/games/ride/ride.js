@@ -21,6 +21,7 @@ import { lights } from '../../kit/lights.js';
 import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
 
+export const options = { homeLand: true };
 const TICK = kitMark('tick', '✓'), MISS = kitMark('miss', '✗'), STAR = kitMark('star', '★');
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds

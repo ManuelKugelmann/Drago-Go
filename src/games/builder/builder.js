@@ -31,7 +31,7 @@ import { createLoop } from '../../loop.js';
 import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
 
-export const options = { ownDragon: true, quiet: true };
+export const options = { ownDragon: true, quiet: true, homeLand: true };
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const MOVE_ON = 0.8; // seconds from one bridge to the next
