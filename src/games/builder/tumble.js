@@ -6,7 +6,7 @@ import { GRAVITY, STEP } from './truss.js';
 export const MOST = 14;  // bodies at the most
 const FLOATS = -0.12;    // cells under the water's line a piece swims at
 const STREAM = 0.45;     // cells a second the water carries it along
-const LASTS = 9, FADES = 1.5; // seconds a piece swims, the last of them it grows faint: the load is back on the wagon by then
+const LASTS = 7, FADES = 1.2; // seconds a piece swims, the last of them it grows faint; then the load is back on its wagon
 
 export function createTumble() {
     return { bodies: [], events: [], rest: 0 }; // events: { kind: 'plop', x } when a piece hits the water
@@ -48,6 +48,11 @@ function step(tumble) {
         body.y += body.vy * STEP;
         body.turn += (body.spin + 0.5 * Math.sin(body.wet * 2.6 + body.beat)) * STEP;
     }
+}
+
+/** The pieces that swim are gone soon: the wagons are about to be loaded again. */
+export function fadeOut(tumble) {
+    for (const body of tumble.bodies) if (body.wet) body.wet = Math.max(body.wet, LASTS - FADES);
 }
 
 /** How well a piece is seen, 0..1. */

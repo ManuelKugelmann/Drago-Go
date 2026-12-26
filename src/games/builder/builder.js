@@ -22,8 +22,8 @@ import { burst, createScene, drawScene, isPainted, layoutScene } from './scene.j
 import { fitSign } from './sign.js';
 import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
 import { placeOf, themeFor } from './themes.js';
-import { LEAD, createTrain, followTrain, isStill, isUp, loadPlaces } from './train.js';
-import { advanceTumble, createTumble, spill } from './tumble.js';
+import { LEAD, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
+import { advanceTumble, createTumble, fadeOut, spill } from './tumble.js';
 import { hourOfPlace } from '../hour.js';
 import { createView, tileOf, toX, toY } from './view.js';
 import { boxOf, liesSideways, zoomOf } from '../zoom.js';
@@ -296,6 +296,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         }
         teach.point(null);
         Object.assign(model, { starting: true, picked: null, mark: null, hint: null, guide: null, tint: null }); // the train rolls up to the bridge first, if it waits
+        fadeOut(model.tumble);
         go.hidden = true;
         say(pick(random, TEXT.go));
     });
@@ -341,6 +342,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             else spill(tumble, loadPlaces(train.wagons[event.wagon], heaps[event.wagon]), { vx: run?.vx ?? 0, vy: run?.vy ?? 0 }, random);
         }
         advanceTumble(tumble, dt);
+        if (!run && !tumble.bodies.length) reload(train); // fished out: it lies on the wagons again
         for (const event of tumble.events.splice(0)) burst(scene, 'plop', event.x, 0);
     }
 
@@ -379,7 +381,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         if (dt === null) return 0; // the screen offers more pictures than the site needs
         if (busy && !moving && pace.add(pacer.gap)) fit(); // judged while something is built or driven: at rest it paints seldom on purpose
         model.drag = input.drag;
-        if (model.starting && isUp(model.train)) Object.assign(model, { starting: false, run: createCrossing(model.site) });
+        if (model.starting && isUp(model.train)) { reload(model.train); Object.assign(model, { starting: false, run: createCrossing(model.site) }); }
         if (model.run) {
             advance(model.run, dt);
             for (const event of model.run.events.splice(0)) heard(event);

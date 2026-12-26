@@ -4,8 +4,8 @@ import test from 'node:test';
 import { LEVELS } from '../src/data/builder.js';
 import { START, WATER, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
 import { followerLoads, loadFor } from '../src/games/builder/load.js';
-import { BED_MOST, LEAD, PITCH, createTrain, followTrain, isStill, isUp, loadPlaces } from '../src/games/builder/train.js';
-import { MOST, advanceTumble, createTumble, shownOf, spill } from '../src/games/builder/tumble.js';
+import { BED_MOST, LEAD, PITCH, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from '../src/games/builder/train.js';
+import { MOST, advanceTumble, createTumble, fadeOut, shownOf, spill } from '../src/games/builder/tumble.js';
 import { STEP } from '../src/games/builder/truss.js';
 import { braced, decked, decksOf, holding } from './builder-static.mjs';
 import { seeded } from './seeded.mjs';
@@ -19,21 +19,22 @@ function held(level) {
 }
 // Lets the train follow a whole drive; -> what was seen on the way.
 function driven(site, wagons) {
-    const run = createCrossing(site), train = createTrain(wagons), seen = { events: [], lowest: Infinity, gaits: new Set(), nearest: Infinity };
+    const run = createCrossing(site), train = createTrain(wagons), seen = { events: [], lowest: Infinity, gaits: new Set(), nearest: Infinity, pulls: {} };
     followTrain(train, null, 3, true);
     assert.ok(isUp(train));
     while (!isOver(run)) {
+        const before = { x: train.dragon.x, y: train.dragon.y, wagon: train.wagons[0].x, high: train.wagons[0].y };
         stepCrossing(run);
         followTrain(train, run, STEP);
+        if (isOver(run)) seen.jump = Math.max(Math.hypot(train.dragon.x - before.x, train.dragon.y - before.y), Math.abs(train.wagons[0].x - before.wagon)); // from where the drive left them to where they wait
         seen.events.push(...train.events.splice(0));
         seen.lowest = Math.min(seen.lowest, train.dragon.y);
         seen.gaits.add(train.dragon.gait);
+        seen.pulls[run.phase] = train.pull; // how tight the rope is when a part of the drive ends
         if (run.phase === 'cheer') Object.assign(seen, { high: train.dragon.y, far: train.dragon.x });
         if (run.phase === 'roll' || run.phase === 'cheer') seen.nearest = Math.min(seen.nearest, Math.hypot(train.dragon.x - train.wagons[0].x, train.dragon.y - train.wagons[0].y));
     }
-    followTrain(train, run, STEP);
-    seen.jump = Math.hypot(train.dragon.x - START, train.dragon.y) + Math.abs(train.wagons[0].y); // from where the drive left them to where they wait
-    followTrain(train, null, 1, false);
+    followTrain(train, null, 3, false);
     return { run, train, seen };
 }
 
@@ -75,11 +76,14 @@ test('a bridge that gives way: the dragon stays dry, the load tumbles, and all s
     for (const id of ['brook', 'gorge', 'long']) {
         const level = levelOf(id), { run, train, seen } = driven(bare(level), level.wagons ?? 1);
         assert.ok(!report(run).crossed, id);
-        assert.ok(seen.lowest >= -0.05, `${id}: the dragon sank to ${seen.lowest}`);
+        assert.ok(seen.lowest > -1.2, `${id}: the dragon sank to ${seen.lowest}`);
+        assert.ok(seen.pulls.swim < 0.1 && seen.pulls.fly > 0.9, `${id}: the rope hangs while the wagon swims and is tight while it is pulled out`);
         assert.ok(seen.events.some((event) => event.kind === 'spill' && event.wagon === 0), `${id}: the first wagon loses its load`);
         assert.ok(seen.jump < 0.05, `${id}: nothing jumps when the drive is over (${seen.jump})`);
         assert.ok(isStill(train, false) && Math.abs(train.dragon.x - START) < 0.01 && train.dragon.gait === 'stand', `${id}: it waits again`);
-        assert.ok(train.wagons.every((wagon) => wagon.state === 'roll' && !wagon.spilled && wagon.y === 0), `${id}: the wagons are back, loaded`);
+        assert.ok(train.wagons.every((wagon) => wagon.state === 'roll' && wagon.y === 0) && train.wagons[0].spilled, `${id}: the wagons are back, the first still empty`);
+        reload(train);
+        assert.ok(train.wagons.every((wagon) => !wagon.spilled));
     }
 });
 
@@ -94,7 +98,11 @@ test('what falls off tumbles into the water, swims there and is gone after a whi
     for (let i = 0; i < 4 / STEP; i++) { advanceTumble(tumble, STEP); plops += tumble.events.splice(0).length; }
     assert.equal(plops, MOST, 'every piece splashes once');
     for (const body of tumble.bodies) assert.ok(Math.abs(body.y - WATER) < 0.4 && body.vx > 0 && shownOf(body) === 1, 'it swims at the surface and drifts with the stream');
-    advanceTumble(tumble, 12);
+    fadeOut(tumble);
+    assert.ok(tumble.bodies.every((body) => shownOf(body) === 1));
+    advanceTumble(tumble, 0.6);
+    assert.ok(tumble.bodies.every((body) => shownOf(body) < 1), 'they grow faint when the wagons are loaded again');
+    advanceTumble(tumble, 1);
     assert.equal(tumble.bodies.length, 0);
 });
 
