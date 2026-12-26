@@ -2,6 +2,7 @@
 // or the arrow keys) and digs with the button. After the dig the right way is drawn; then the next slip comes.
 // Some clues go the other way: the map shows the treasure and the child names its point with one of the buttons that then
 // stand in the dig button's place (or with the keys 1, 2, 3).
+import '../../kit/weighed.css';
 import './treasure.css';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
@@ -19,7 +20,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach })
     const screen = document.createElement('div');
     screen.className = 'treasure';
     screen.innerHTML = `
-        <div class="treasure-note sheet"><p class="treasure-title"></p><ol class="treasure-steps"></ol></div>
+        <div class="treasure-note sheet weighed"><p class="treasure-title"></p><ol class="treasure-steps"></ol></div>
         <div class="treasure-map" tabindex="0"></div>
         <div class="treasure-choices" hidden></div>
         <button type="button" class="treasure-dig act" disabled>${TEXT.dig}</button>`;

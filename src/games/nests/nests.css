@@ -68,6 +68,7 @@
 @container game (max-height: 520px) {
     .nests { gap: 4px; }
     .nests .nests-rule, .nests .nests-why { padding: 1px 4px; }
+    .nests .weighed::before, .nests .weighed::after { display: none; } /* the pebbles would lie on the words */
     .nests-why { font-size: 13px; }
     .nests-why { min-height: 1.3em; }
     .nests-eggs { --rim: 9px; }

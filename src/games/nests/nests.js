@@ -1,6 +1,7 @@
 // "Zahlennester" screen: a board of nests, eggs with numbers. The child taps a cell and then an egg; a nest that is full tells at
 // once whether it comes to its number, and a number that lies twice in a row or column is shown. A tip lays the
 // next egg; with few tips the round is won.
+import '../../kit/weighed.css';
 import './nests.css';
 import { again, arrive, hop, land } from '../../motion.js';
 import { artPath } from '../../art.js';
@@ -23,9 +24,9 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
     const root = document.createElement('div');
     root.className = 'nests';
     root.innerHTML = `
-        <p class="nests-rule sheet"></p>
+        <p class="nests-rule sheet weighed"></p>
         <div class="nests-place"><div class="nests-board"><div class="nests-ground"></div><div class="nests-cells"></div></div></div>
-        <p class="nests-why sheet" aria-live="polite"></p>
+        <p class="nests-why sheet weighed" aria-live="polite"></p>
         <div class="nests-eggs"></div>
         <div class="nests-foot"><button type="button" class="secondary act nests-out">Ei heraus</button><button type="button" class="secondary act nests-tip"><span></span><span></span></button></div>`;
     const $ = (selector) => root.querySelector(selector);

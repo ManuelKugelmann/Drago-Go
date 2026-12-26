@@ -1,0 +1,13 @@
+/* A slip of paper (.sheet) in a place that is seen from above: it lies on the ground there, its shade close, a pebble on two of its corners. */
+.weighed { position: relative; filter: drop-shadow(2px 4px 2px rgb(58 40 24 / 0.42)); }
+.weighed::before, .weighed::after {
+    content: '';
+    position: absolute;
+    width: 25px;
+    height: 25px;
+    background: var(--pebble) center / contain no-repeat;
+    filter: drop-shadow(2px 3px 1px rgb(58 40 24 / 0.45));
+    pointer-events: none;
+}
+.weighed::before { --pebble: url(/art/things/stone-4.webp); top: -8px; right: -5px; }
+.weighed::after { --pebble: url(/art/things/stone-2.webp); bottom: -7px; left: -6px; width: 21px; height: 21px; }

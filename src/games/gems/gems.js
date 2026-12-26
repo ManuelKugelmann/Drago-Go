@@ -3,6 +3,7 @@
 // Nothing happens unseen: the two stones glide to each other's place (and back when that lays no line), and
 // every group of stones lights up and is named on its own before it goes. The rule of the board stands above it
 // all the time.
+import '../../kit/weighed.css';
 import './gems.css';
 import { again, fly, hop } from '../../motion.js';
 import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, newCells, reshuffled, swap } from './rules.js';
@@ -39,7 +40,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
     const screen = document.createElement('div');
     screen.className = 'gems';
     screen.innerHTML = `
-        <div class="gems-goal sheet"><p class="gems-ask"></p><p class="gems-count"><span class="gems-hollows" role="img">${'<i></i>'.repeat(COLLECT)}</span><span class="gems-tries"></span></p><p class="gems-why" aria-live="polite"></p></div>
+        <div class="gems-goal sheet weighed"><p class="gems-ask"></p><p class="gems-count"><span class="gems-hollows" role="img">${'<i></i>'.repeat(COLLECT)}</span><span class="gems-tries"></span></p><p class="gems-why" aria-live="polite"></p></div>
         <div class="gems-board"></div>`;
     const $ = (selector) => screen.querySelector(selector);
     const grid = $('.gems-board'), why = $('.gems-why'), hollows = [...$('.gems-hollows').children]; // every stone that counts lies in one of them
