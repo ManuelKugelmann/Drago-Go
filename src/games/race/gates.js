@@ -1,10 +1,10 @@
-// The gates over the way, one arch for each lane, and the three boards with the answers. The boards hang over their
-// gate like kites on strings (scene.js), so they can be read from the moment the question is asked.
+// The gates over the way, one arch for each answer (two to five share the way's width), and the boards with the answers.
+// The boards hang over their gate like kites on strings (scene.js), so they can be read from the moment the question is asked.
 import { fittingSize } from '../../letters.js';
 import { picture, sheet } from './art.js';
 import { boardOver } from '../builder/art.js';
 import { boardLines } from './rules.js';
-import { LANE, HALF } from './track.js';
+import { HALF, laneX } from './track.js';
 import { LANE_COLORS } from '../../data/raceLands.js';
 
 const TAU = Math.PI * 2;
@@ -35,8 +35,9 @@ function garland(ctx, from, to, sag, leaf, colors) {
     }
 }
 
-/** The three arches side by side: [near, far] pictures. finish: the wide garland at the end of the way. */
-export function prepareGate(land, pixelsWide, finish = false) {
+/** The arches of a gate side by side: [near, middle, far] pictures. count: how many arches, 2 to 5; 0 is the wide garland at the end of the way. */
+export function prepareGate(land, pixelsWide, count) {
+    const finish = !count, lane = finish ? 0 : (2 * HALF) / count;
     const make = (wide, veil) => {
         const px = wide / GATE_WIDE, canvas = sheet(wide, GATE_TALL * px), ctx = canvas.getContext('2d');
         ctx.scale(px, px);
@@ -44,6 +45,10 @@ export function prepareGate(land, pixelsWide, finish = false) {
         ctx.lineCap = ctx.lineJoin = 'round';
         const leaf = land.sky[2] === '#fdf3ee' ? ['#8fc6e6', '#d9effb'] : ['#5f9d4a', '#8cc766'];
         const post = (x) => {
+            ctx.fillStyle = 'rgb(40 30 50 / 0.2)'; // it stands on the way: a soft shadow at its foot
+            ctx.beginPath();
+            ctx.ellipse(x + 0.12, -0.17, 0.62, 0.15, 0, 0, TAU);
+            ctx.fill();
             for (const [w, c] of [[0.52, LINE], [0.34, '#b98655'], [0.1, '#dcae7b']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x + (w < 0.2 ? 0.06 : 0), -0.1); ctx.lineTo(x + (w < 0.2 ? 0.06 : 0), -ARCH + 1.9); ctx.stroke(); }
         };
         if (finish) {
@@ -68,18 +73,18 @@ export function prepareGate(land, pixelsWide, finish = false) {
             ctx.textBaseline = 'middle';
             ctx.fillText('ZIEL', 0, -ARCH + 0.98);
         } else {
-            for (let lane = 0; lane < 3; lane++) {
-                const x = (lane - 1) * LANE, r = LANE / 2 - 0.16, [color, light, dark] = LANE_COLORS[lane];
+            for (let i = 0; i < count; i++) {
+                const x = laneX(i, count), r = lane / 2 - 0.16, [color, light, dark] = LANE_COLORS[i];
                 const arch = (w, c, off = 0) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - r, -ARCH + 2.1); ctx.bezierCurveTo(x - r, -ARCH + off - 0.35, x + r, -ARCH + off - 0.35, x + r, -ARCH + 2.1); ctx.stroke(); };
                 arch(0.78, dark);
                 arch(0.56, color);
                 arch(0.14, light, -0.16);
                 for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * r, -ARCH + 2.1); ctx.lineTo(x + s * (r - 0.5), -ARCH + 2.9); ctx.lineTo(x + s * (r - 0.06), -ARCH + 2.7); ctx.closePath(); ctx.fillStyle = light; ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 0.08; ctx.stroke(); }
             }
-            for (let i = 0; i < 4; i++) {
-                const x = (i - 1.5) * LANE;
+            for (let i = 0; i <= count; i++) {
+                const x = -HALF + i * lane;
                 post(x);
-                garland(ctx, [x, -0.3], [x, -ARCH + 2.2], 0, leaf, LANE_COLORS[Math.min(2, i)]);
+                garland(ctx, [x, -0.3], [x, -ARCH + 2.2], 0, leaf, LANE_COLORS[Math.min(count - 1, i)]);
             }
         }
         if (veil) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = veil; ctx.fillStyle = land.haze; ctx.fillRect(0, 0, canvas.width, canvas.height); }
@@ -99,10 +104,10 @@ function sizeOf(lines, most, room) {
     return bold >= LIGHTER ? bold : fitting(700, LIGHTER - 0.5, LEAST);
 }
 
-/** Draws the three boards of a gate. wide, tall: css px of one board. -> [{ canvas, wide, tall }] */
+/** Draws the boards of a gate, one for each answer. wide, tall: css px of one board. -> [{ canvas, wide, tall }] */
 export function prepareBoards(gate, wide, tall, ratio) {
     const lines = gate.choices.map(boardLines), PAD = 5;
-    // the same size of letters on all three, so none looks special
+    // the same size of letters on all of them, so none looks special
     const size = sizeOf(lines.flat(), lines.some((each) => each.length > 1) ? 19 : 30, wide - 13);
     return gate.choices.map((text, lane) => {
         const canvas = sheet((wide + 2 * PAD) * ratio, (tall + 2 * PAD + 6) * ratio), ctx = canvas.getContext('2d');
@@ -116,7 +121,7 @@ export function prepareBoards(gate, wide, tall, ratio) {
         ctx.fillStyle = 'rgb(40 30 50 / 0.28)';
         ctx.fill();
         ctx.restore();
-        if (plank) boardOver(ctx, plank, 60, 13, [0, 0, wide, tall]); // all three the same plank: where it hangs says which gate it is
+        if (plank) boardOver(ctx, plank, 60, 13, [0, 0, wide, tall]); // all the same plank: where it hangs says which gate it is
         else {
             shape();
             const wood = ctx.createLinearGradient(0, 0, 0, tall); // lit from above

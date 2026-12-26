@@ -1,18 +1,24 @@
-// "Drachenflug": which question stands over the course, what the three gates show, how long the child has, and
-// when a race is won. The questions come from the task engine; here they are only made fit for three gates.
+// "Drachenflug": which question stands over the course, what its gates show (two to five of them, not always three), how long
+// the child has, and when a race is won. The questions come from the task engine; here they are only made fit for gates.
 // Pure: chance comes from the injected `random`.
 import { newTask, taskKey } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { ambiguous } from '../../tasks/oneRight.js';
 import { asked } from '../../tasks/question.js';
 import { createFresh } from '../fresh.js';
+import { howMany, MOST } from '../how-many.js';
 
 /** A gate's board holds two lines of this many characters; longer answers are not asked here. */
 export const BOARD_LINE = 13;
+/** With four boards side by side each is narrow: one line of this many characters. With five: of SHORTEST_BOARD. */
+export const SHORT_BOARD = 7, SHORTEST_BOARD = 5;
 export const QUESTION_LENGTH = 72;
+/** How many gates fit side by side in a window so wide (css px): a narrow board still holds its few characters in letters of 14 px and more. */
+export const gatesAcross = (width) => Math.max(3, Math.min(MOST, Math.floor(width / 72)));
 
 // think: seconds from the question to its gates; perSign: more for every character there is to read beyond a
-// short sum. With `needed` of `gates` a child who guesses wins about one race in fifty.
+// short sum. With `needed` of `gates` a child who guesses wins one race in fifty with three gates each; where the gates
+// vary, only so many questions have just two gates that it stays under BLIND.
 // longestSum: a longer maths question is a word problem; reading it and working it out takes more time than the way to the
 // gates, so it is not asked in flight.
 const LEVELS = [
@@ -20,7 +26,8 @@ const LEVELS = [
     { from: 3, gates: 8, needed: 6, think: 6.9, perSign: 0.025, pace: 0.95, longestSum: 48 },
     { from: 5, gates: 10, needed: 7, think: 4.6, perSign: 0.02, pace: 1.05 },
 ];
-const READ_FREE = 12, LONGEST = 8.2;
+const READ_FREE = 12, LONGEST = 8.6, PER_BOARD = 0.4; // PER_BOARD: seconds more for every board beyond three
+const BLIND = 0.03;
 
 export const levelFor = (grade) => LEVELS.findLast((level) => level.from <= (Math.round(Number(grade)) || 1)) ?? LEVELS[0];
 
@@ -28,10 +35,10 @@ export const levelFor = (grade) => LEVELS.findLast((level) => level.from <= (Mat
 export function thinkSeconds(gate, grade) {
     const { think, perSign } = levelFor(grade);
     const signs = gate.question.length + gate.choices.join('').length;
-    return Math.min(LONGEST, think + Math.max(0, signs - READ_FREE) * perSign);
+    return Math.min(LONGEST, think + Math.max(0, signs - READ_FREE) * perSign + Math.max(0, gate.choices.length - 3) * PER_BOARD);
 }
 
-// ---- which questions fit three gates ----
+// ---- which questions fit the gates ----
 
 /** The lines of a board: broken at spaces only, so no word is ever cut. null when it does not fit. */
 export function boardLines(text) {
@@ -48,72 +55,106 @@ export function boardLines(text) {
 
 const fits = (gate, longest) => gate.question.length <= longest && gate.choices.every(boardLines) && !ambiguous(gate);
 
-// ---- a typed sum becomes three numbers ----
+// ---- a typed sum becomes numbers on boards ----
 
-// Numbers a child gets by a typical slip: the neighbour in the times table, one or ten too many.
-function nearby(question, answer) {
+// Numbers a child gets by a typical slip: the neighbour in the times table, one or ten too many. far: more of them, for more than three gates.
+function nearby(question, answer, far) {
     const table = /^(\d+) · (\d+)$/.exec(question);
     if (table) {
         const [a, b] = [Number(table[1]), Number(table[2])];
         const step = a >= 10 && a % 10 === 0 ? 10 : 1, other = b >= 10 && b % 10 === 0 ? 10 : 1;
-        return [answer + a * other, answer - a * other, answer + b * step, answer - b * step, answer + 2 * a * other, answer - 2 * a * other];
+        return [answer + a * other, answer - a * other, answer + b * step, answer - b * step, answer + 2 * a * other, answer - 2 * a * other, ...(far ? [answer + 2 * b * step, answer - 2 * b * step] : [])];
     }
-    return answer > 20 ? [answer + 1, answer - 1, answer + 10, answer - 10, answer + 2, answer - 2] : [answer + 1, answer - 1, answer + 2, answer - 2, answer + 3, answer - 3];
+    if (answer > 20) return [answer + 1, answer - 1, answer + 10, answer - 10, answer + 2, answer - 2, ...(far ? [answer + 20, answer - 20] : [])];
+    return [answer + 1, answer - 1, answer + 2, answer - 2, answer + 3, answer - 3, ...(far ? [answer + 4, answer - 4] : [])];
 }
 
-/** Two wrong numbers, on either side of the right one or both on one side, so its place among them tells nothing. */
-export function wrongNumbers(random, question, answer) {
-    const all = [...new Set(nearby(question, answer))].filter((each) => each >= 0 && each !== answer);
+/** `many` wrong numbers (fewer where so many are not near), on either side of the right one or all on one side, so its place among them tells nothing. */
+export function wrongNumbers(random, question, answer, many = 2) {
+    const all = [...new Set(nearby(question, answer, many > 2))].filter((each) => each >= 0 && each !== answer);
     const below = shuffled(random, all.filter((each) => each < answer)), above = shuffled(random, all.filter((each) => each > answer));
-    const wanted = integer(random, 0, 2);
-    const low = below.slice(0, Math.max(wanted, 2 - above.length));
-    return [...low, ...above.slice(0, 2 - low.length), ...below.slice(low.length)].slice(0, 2);
+    const wanted = integer(random, 0, many);
+    const low = below.slice(0, Math.max(wanted, many - above.length));
+    return [...low, ...above.slice(0, many - low.length), ...below.slice(low.length)].slice(0, many);
 }
 
-function toGate(random, task) {
+// many: answers wanted. A question of the task engine that comes with its answers has as many as it has, three at most.
+function toGate(random, task, many) {
     if (task.input !== 'number') return { question: task.question, answer: task.answer, choices: task.choices, also: task.also };
-    const wrong = wrongNumbers(random, task.question, Number(task.answer));
+    const wrong = wrongNumbers(random, task.question, Number(task.answer), many - 1);
     return { question: asked(task.question), answer: task.answer, choices: [task.answer, ...wrong.map(String)] };
+}
+
+// The right answer and `many` - 1 of the wrong ones, in a new order.
+function kept(random, { answer, choices }, many) {
+    const left = shuffled(random, [answer, ...shuffled(random, choices.filter((each) => each !== answer)).slice(0, many - 1)]);
+    return { choices: left, right: left.indexOf(answer) };
 }
 
 const DRAWS = 60;
 
+// As many gates as the question can fill, `count` at most and three at least (two are chosen later, createGates):
+// more than three only where every answer is short enough for boards so narrow.
+function gated(random, gate, count) {
+    const longest = Math.max(...gate.choices.map((each) => each.length)), fit = longest <= SHORTEST_BOARD ? MOST : longest <= SHORT_BOARD ? 4 : 3;
+    return kept(random, gate, Math.min(gate.choices.length, Math.max(3, Math.min(count, fit)))); // always a new order: some tasks list their answers in a fixed one
+}
+
 /**
- * One question with its three gates, or null when none of many draws fits (tests/games-race.test.mjs shows that this
- * does not happen). -> { question, answer, choices: [left, middle, right], right: 0..2, task }
+ * One question with its gates, or null when none of many draws fits (tests/games-race.test.mjs shows that this
+ * does not happen). count: gates wanted, 3 to MOST. -> { question, answer, choices: [left … right], right: its place, task }
  */
-export function drawGate({ subject, grade, random, recent, closed }) {
+export function drawGate({ subject, grade, random, recent, closed, count = 3 }) {
     const longest = (subject === 'math' && levelFor(grade).longestSum) || QUESTION_LENGTH;
     for (let draw = 0; draw < DRAWS; draw++) {
         const task = newTask({ subject, grade, random, recent, closed });
-        const gate = toGate(random, task);
+        const gate = toGate(random, task, Math.max(3, count));
         if (!fits(gate, longest)) continue;
-        const choices = shuffled(random, gate.choices); // always anew: some tasks list their answers in a fixed order
-        return { ...gate, choices, right: choices.indexOf(gate.answer), task };
+        return { ...gate, ...gated(random, gate, count), task };
     }
     return null;
 }
 
-function tableGate(random) { // the way out when nothing fits
+function tableGate(random, count) { // the way out when nothing fits
     const [a, b] = [pick(random, [2, 5, 10]), integer(random, 2, 9)];
-    const gate = toGate(random, { question: `${a} · ${b}`, answer: String(a * b), input: 'number' });
-    const choices = shuffled(random, gate.choices);
-    return { ...gate, choices, right: choices.indexOf(gate.answer) };
+    const gate = toGate(random, { question: `${a} · ${b}`, answer: String(a * b), input: 'number' }, Math.max(3, count));
+    return { ...gate, ...gated(random, gate, count) };
 }
 
-/** All questions of a race; none comes twice in a short while. */
-export function createGates({ subject, grade, random, closed, fresh = createFresh() }) {
+/** counts: how many gates each question has. -> the chance to pass `needed` of them right by guessing alone. */
+export function guessWins(counts, needed) {
+    let row = [1]; // row[k]: the chance of k right so far
+    for (const count of counts) {
+        const next = new Array(row.length + 1).fill(0);
+        row.forEach((chance, k) => { next[k] += chance * (1 - 1 / count); next[k + 1] += chance / count; });
+        row = next;
+    }
+    return row.slice(needed).reduce((sum, chance) => sum + chance, 0);
+}
+
+/**
+ * All questions of a race; none comes twice in a short while. most: gates side by side at most (gatesAcross), 3 to MOST.
+ * How many each one has changes from question to question (how-many.js), as far as its answers allow.
+ */
+export function createGates({ subject, grade, random, closed, fresh = createFresh(), most = MOST }) {
+    const { gates: many, needed } = levelFor(grade), plan = howMany(random, many, Math.max(3, Math.min(MOST, most)));
     const gates = [];
-    for (let i = 0; i < levelFor(grade).gates; i++) {
+    for (const count of plan) {
         let gate = null;
         for (let again = 0; again < 6; again++) {
-            gate = drawGate({ subject, grade, random, recent: fresh.seen, closed });
+            gate = drawGate({ subject, grade, random, recent: fresh.seen, closed, count });
             if (!gate || !gates.some((each) => each.question === gate.question && each.answer === gate.answer)) break;
         }
         if (gate) fresh.saw([taskKey(gate.task)]);
-        const { question, answer, choices, right } = gate ?? tableGate(random);
+        const { question, answer, choices, right } = gate ?? tableGate(random, count);
         gates.push({ question, answer, choices, right });
     }
+    // two gates are half a guess: of the questions meant to have two, only so many get them that guessing still wins no race
+    plan.forEach((count, i) => {
+        if (count !== 2) return;
+        const counts = gates.map((gate, k) => (k === i ? 2 : gate.choices.length));
+        if (guessWins(counts, needed) <= BLIND) gates[i] = { ...gates[i], ...kept(random, gates[i], 2) };
+    });
     return gates;
 }
 
