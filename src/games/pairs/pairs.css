@@ -32,12 +32,12 @@
 .pairs-rule { padding: 5px 14px 6px; font-size: 15px; font-weight: 600; text-wrap: balance; }
 .pairs-count { padding: 3px 14px 4px; }
 
-/* a flat stone from the river (kit/river-*.webp, scripts/draw-boards.py): rough from behind, with a sleeping dragon carved
+/* a flat stone from the river (kit/river-*.webp, scripts/draw-river-stones.py): rough from behind, with a sleeping dragon carved
    into it; turned over, the polished side with the word. Under the picture lie a star and a plain face, which is what is
    seen without it. */
 .game .pairs-card {
     --river: url(/art/kit/river-back.webp);
-    --river-plain: #7d9db0;
+    --river-plain: #8b9498;
     --river-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.6 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z' fill='%23dfeaf0'/%3E%3C/svg%3E");
     position: relative;
     left: calc(var(--x, 0) * var(--aside));
@@ -56,11 +56,14 @@
     line-height: 1.1;
 }
 
+.game .pairs-card:nth-child(3n + 2) { --river: url(/art/kit/river-back-2.webp); }
+.game .pairs-card:nth-child(5n + 3) { --river: url(/art/kit/river-back-3.webp); }
+
 /* turned over: light for what is asked, bluish for an answer; the one that waits for its partner lies in a ring of light */
-.game .pairs-card.open { --river: url(/art/kit/river.webp); --river-plain: #ecd9b4; --river-mark: none; box-shadow: 0 0 0 3px var(--ring), 0 0 10px 2px var(--ring); }
-.game .pairs-card.open.pairs-answer { --river: url(/art/kit/river-blue.webp); --river-plain: #a8c3cc; }
-.game .pairs-card.open.found { --river: url(/art/kit/river-good.webp); --river-plain: #a6ba78; box-shadow: none; }
-.game .pairs-card.open.miss { --river: url(/art/kit/river-dim.webp); --river-plain: #c9bdae; box-shadow: none; }
+.game .pairs .pairs-card.open { --river: url(/art/kit/river.webp); --river-plain: #ecd9b4; --river-mark: none; box-shadow: 0 0 0 3px var(--ring), 0 0 10px 2px var(--ring); }
+.game .pairs .pairs-card.open.pairs-answer { --river: url(/art/kit/river-blue.webp); --river-plain: #a8c3cc; }
+.game .pairs .pairs-card.open.found { --river: url(/art/kit/river-good.webp); --river-plain: #a6ba78; box-shadow: none; }
+.game .pairs .pairs-card.open.miss { --river: url(/art/kit/river-dim.webp); --river-plain: #c9bdae; box-shadow: none; }
 
 /* a stone turns over, both ways: two names, because the same one would not start again when the class changes */
 .game .pairs-card.open { animation: pairs-turn-up 0.2s ease-out; }
