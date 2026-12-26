@@ -1,5 +1,6 @@
 // What lies behind the land: the garden's sky, its two rows of trees and its lawn with the wall, since the land lies behind the garden. They go along
-// more slowly than the land, the far ones most slowly. Where the pictures are missing: a sky of two colours and flat hills.
+// more slowly than the land, the far ones most slowly; under the wall the garden's lawn goes on as grass. While much snow lies the trees are the
+// garden's winter ones. Where the pictures are missing: a sky of two colours and flat hills.
 import { artPath } from '../art.js';
 import { BEHIND, SKIES } from '../data/land.js';
 import { drop, inLight } from './tiles.js';
@@ -20,6 +21,23 @@ function snowy(image, white) {
     return sheet;
 }
 
+/** The light and dark of a tile in one colour ([r, g, b]), `strong` of it left: grass for a flat field. -> { sheet, pattern } */
+function grassOf(tile, colour, strong) {
+    const sheet = sheetOf(tile.width, tile.height), pen = sheet.getContext('2d', { willReadFrequently: true });
+    pen.drawImage(tile, 0, 0);
+    const all = pen.getImageData(0, 0, sheet.width, sheet.height), px = all.data, lights = new Float32Array(px.length / 4);
+    let sum = 0;
+    for (let i = 0; i < lights.length; i++) sum += lights[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+    const mean = sum / lights.length || 1;
+    for (let i = 0; i < lights.length; i++) {
+        const by = 1 + (lights[i] / mean - 1) * strong;
+        for (let part = 0; part < 3; part++) px[i * 4 + part] = colour[part] * by;
+        px[i * 4 + 3] = 255;
+    }
+    pen.putImageData(all, 0, 0);
+    return { sheet, pattern: pen.createPattern(sheet, 'repeat') };
+}
+
 /**
  * time: 'day', 'dusk' or 'night'; light: [r, g, b] of the hour, the painted pictures are of the day; white: 0..1, how much snow lies, and snowLight: the light on it,
  * which stays cool in the evening; changed(): a picture has come. -> draw(pen, { wide, high, view, cell }); draw.drop(): the land is left
@@ -27,23 +45,29 @@ function snowy(image, white) {
 export function createBehind({ time, light, white, snowLight, changed }) {
     const pictures = {}, cool = light.slice(0, 3).map((part, i) => part + (snowLight[i] - part) * white);
     const lit = (hex) => `rgb(${[1, 3, 5].map((at, i) => Math.round(parseInt(hex.slice(at, at + 2), 16) * light[i])).join(' ')})`;
-    let under = null, gone = false; // the colour at the lawn's lower edge: it goes on below it
+    let under = null, grass = null, blades = null, gone = false; // under: the colour at the lawn's lower edge: it goes on below it, as grass
+    const winter = white >= BEHIND.snow.winter;
+    const meadow = () => { if (under && blades && !grass) grass = grassOf(blades, under, BEHIND.lawn.grass[white ? 'snow' : 'strong']); };
+    const tile = new Image();
+    tile.onload = () => { if (gone) return; blades = tile; meadow(); changed(); };
+    tile.src = artPath(BEHIND.lawn.grass.art);
     for (const name of ['sky', 'lawn', ...BEHIND.rows]) {
-        const image = new Image();
+        const image = new Image(), painted = winter && BEHIND[name].winter; // painted in snow: only the light goes over it
         image.onload = () => {
             if (gone) return;
             const snowed = white && name !== 'sky';
-            const pale = snowed ? snowy(image, white) : image;
+            const pale = snowed && !painted ? snowy(image, white) : image;
             pictures[name] = time === 'day' && !snowed ? image : inLight(pale, snowed ? cool : light);
             drop(pale);
             if (name === 'lawn') { // its lowest row is one colour
                 const spot = sheetOf(1, 1).getContext('2d');
                 spot.drawImage(pictures.lawn, -(image.width >> 1), 2 - image.height);
-                under = `rgb(${[...spot.getImageData(0, 0, 1, 1).data].slice(0, 3).join(' ')})`;
+                under = [...spot.getImageData(0, 0, 1, 1).data].slice(0, 3);
+                meadow();
             }
             changed();
         };
-        image.src = artPath(BEHIND[name].art);
+        image.src = artPath(painted || BEHIND[name].art);
     }
     /** A picture side by side over the whole width, its upper edge at `top`. */
     function along(pen, image, wide, shift, top, across, tall) {
@@ -79,10 +103,22 @@ export function createBehind({ time, light, white, snowLight, changed }) {
         if (pictures.lawn && pictures[BEHIND.lawn.behind]) { // the lawn and its wall cover the feet of the trees, down to where the land begins
             const { slow, tall, edge, over } = BEHIND.lawn, image = pictures.lawn, top = baseOf(BEHIND[BEHIND.lawn.behind]) - (over + edge * tall) * cell;
             along(pen, image, wide, view.x * cell * slow, top, tall * cell * image.width / image.height, tall * cell);
-            pen.fillStyle = under;
-            pen.fillRect(0, top + tall * cell - 1, wide, Math.max(0, high - top - tall * cell + 1));
+            const below = top + tall * cell - 1, { wide: across, fades } = BEHIND.lawn.grass;
+            if (below >= high) return;
+            pen.fillStyle = `rgb(${under.join(' ')})`;
+            pen.fillRect(0, below, wide, high - below);
+            if (!grass || below + fades / 2 >= high) return;
+            // its grass goes along with the strip and comes softly out of the strip's last colour
+            const by = across / grass.sheet.width, fade = pen.createLinearGradient(0, below, 0, below + fades);
+            grass.pattern.setTransform(new DOMMatrix([by, 0, 0, by, -view.x * cell * slow, below]));
+            pen.fillStyle = grass.pattern;
+            pen.fillRect(0, below, wide, high - below);
+            fade.addColorStop(0, `rgb(${under.join(' ')})`);
+            fade.addColorStop(1, `rgb(${under.join(' ')} / 0)`);
+            pen.fillStyle = fade;
+            pen.fillRect(0, below, wide, fades);
         }
     };
-    draw.drop = () => { gone = true; for (const name of Object.keys(pictures)) { drop(pictures[name]); delete pictures[name]; } };
+    draw.drop = () => { gone = true; if (grass) drop(grass.sheet); for (const name of Object.keys(pictures)) { drop(pictures[name]); delete pictures[name]; } };
     return draw;
 }

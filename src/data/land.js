@@ -75,17 +75,18 @@ export const LOOKS = {
  * Behind the land: the garden's sky, its two rows of trees and its lawn with the wall. slow: how much of the land's way a row goes along; tall: cells;
  * foot: cells its lower edge lies under the lawn's level; squeeze: of its width, so the two rows never repeat together.
  * lawn: a strip of the garden's wall and lawn that repeats; behind: the row whose feet it covers; edge: the share of its height above its wall;
- * over: cells the wall's top stands over that row's foot; below it its lowest colour goes on.
+ * over: cells the wall's top stands over that row's foot; below it its lowest colour goes on, as grass: the light and dark of a tile in that colour,
+ * wide: px, strong: how much of its light and dark is left, snow: how much while snow lies, fades: px under the strip over which it comes.
  * snow: how the trees and the lawn stand in snow: so much of their colour is left, and so much of the veil lies over them; dusk: the light on snow
- * in the evening, cool instead of golden.
+ * in the evening, cool instead of golden; winter: from so much snow on a row shows its `winter` picture, painted in snow, instead.
  */
 export const BEHIND = {
     sky: { art: 'garden/sky' },
-    far: { art: 'garden/trees-far', slow: 0.1, tall: 4.2, foot: 0.4, squeeze: 0.8 },
-    near: { art: 'garden/trees', slow: 0.22, tall: 6, foot: 1.2 },
+    far: { art: 'garden/trees-far', winter: 'garden/snow/trees-far', slow: 0.1, tall: 4.2, foot: 0.4, squeeze: 0.8 },
+    near: { art: 'garden/trees', winter: 'garden/snow/trees', slow: 0.22, tall: 6, foot: 1.2 },
     rows: ['far', 'near'],
-    lawn: { art: 'land/garden-wall', behind: 'near', slow: 0.22, tall: 3.4, edge: 0.0125, over: 2.3 },
-    snow: { colour: 0.3, veil: 'rgb(228 235 246)', share: 0.35, dusk: [0.86, 0.86, 0.93] },
+    lawn: { art: 'land/garden-wall', behind: 'near', slow: 0.22, tall: 3.4, edge: 0.0125, over: 2.3, grass: { art: 'map/ground/meadow', wide: 320, strong: 0.5, snow: 0.15, fades: 80 } },
+    snow: { colour: 0.3, veil: 'rgb(228 235 246)', share: 0.35, dusk: [0.86, 0.86, 0.93], winter: 0.5 },
 };
 /** How deep the ground gets darker, and by how much at most. */
 export const DEPTH = { rows: 40, dark: 0.34 };
