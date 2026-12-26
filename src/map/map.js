@@ -833,6 +833,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         if (next === land) return lighten();
         if (land === OUTSIDE) outsideAt = me;
         land = next;
+        screen.toggleAttribute('data-visiting', land !== OUTSIDE); // no new version is loaded meanwhile (update.js)
         lastFix = null; // that way was not walked
         hideExplorer();
         explorerAsked = 0;
