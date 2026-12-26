@@ -5,8 +5,8 @@
  * with, and as a fourth number how much of their own colour they lose, from 0 to 1. The night is as deep as the painted one of the start screen (start-night):
  * brighter or bluer, and a painted day sky turns violet.
  * The dragon keeps more of it than its place, so it is always easy to see; so do the things in front that are to be tapped (things):
- * by night about as bright as the place at dusk, but cool. mates: dragons that are only there in a wide view (the garden), deeper in the dark than the one
- * that speaks. signs: how bright the wooden signs hang in it, what is written on them can be read at every hour. motes: what floats glows in this colour instead.
+ * by night about as bright as the place at dusk, but cool. mates: dragons that sleep, and those that are only there in the garden: deeper in the dark than
+ * the one that speaks. signs: how bright the wooden signs hang in it, what is written on them can be read at every hour. motes: what floats glows in this colour instead.
  * A meeting place or a cavern can have its own `light` for an hour (PLACES in meetings.js, WORLDS in worlds.js; NIGHTS below). sun: where the light comes from, [right, up, towards the child].
  */
 export const LIGHTS = {

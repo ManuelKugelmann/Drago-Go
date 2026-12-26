@@ -254,6 +254,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
 export function createStage(canvas, { patient = false } = {}) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
     if (!gl) return null;
+    const samples = gl.getParameter(gl.SAMPLES);
     const asks = patient && gl.getExtension('KHR_parallel_shader_compile'); // it can say whether a program is built without waiting for it
     const surfaceProgram = order(gl, SURFACE_VERTEX, SURFACE_FRAGMENT), panelProgram = order(gl, PANEL_VERTEX, PANEL_FRAGMENT), sheetProgram = order(gl, SHEET_VERTEX, SHEET_FRAGMENT);
     const meshProgram = order(gl, MESH_VERTEX, MESH_FRAGMENT), programs = [surfaceProgram, panelProgram, sheetProgram, meshProgram];
@@ -329,7 +330,9 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.depthFunc(soft ? gl.LEQUAL : gl.LESS); // light may lie exactly on what it shines on
             gl.depthMask(!soft && (!edges || Boolean(depthOnly)));
             gl.colorMask(!depthOnly, !depthOnly, !depthOnly, !depthOnly);
-            gl.uniform1f(meshProgram.uniform('u_solid'), depthOnly ? 0.5 : 0);
+            // an edge hides who stands behind it by as much as it is there, so its outline on a dragon is smooth; without several samples a pixel it hides all or nothing
+            if (depthOnly && samples > 1) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+            gl.uniform1f(meshProgram.uniform('u_solid'), !depthOnly ? 0 : samples > 1 ? 0.1 : 0.5);
             for (const one of all) {
                 if (one.soft !== soft || one.edges !== edges) continue;
                 gl.uniform4f(meshProgram.uniform('u_light'), ...(one.glow ? PLAIN : one.light ?? light));
@@ -345,6 +348,7 @@ export function createStage(canvas, { patient = false } = {}) {
                 gl.drawArrays(gl.TRIANGLES, 0, one.count);
             }
         }
+        gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
         gl.depthFunc(gl.LESS);
         gl.depthMask(true);
         gl.colorMask(true, true, true, true);

@@ -206,7 +206,7 @@ export async function createWorldStage(canvas, world, arrival) {
                 if (id === away) continue;
                 const size = home.tall / STILL.figure, haze = [...AIR, Math.min(0.25, Math.max(0, -home.at[2] / 60))];
                 const breath = 1 + Math.sin((seconds / BREATH.seconds + index * 0.37) * Math.PI * 2) * BREATH.share;
-                stage.sheet(`home-${id}`, { at: lies ? bedOf(home) : home.at, width: looksFrom(home) === 'left' ? -size : size, height: size * breath, below: 1 - STILL.floor, onTop: !deep, lies: !home.nest, picture: still, haze, light: lies ? light.things : light.dragon, form: deep ? 'tint' : null });
+                stage.sheet(`home-${id}`, { at: lies ? bedOf(home) : home.at, width: looksFrom(home) === 'left' ? -size : size, height: size * breath, below: 1 - STILL.floor, onTop: !deep, lies: !home.nest, picture: still, haze, light: lies ? light.mates : light.dragon, form: deep ? 'tint' : null });
             }
             spot = spotAt(at);
             growClose(live?.stays ? INSIDE : at); // what stands by the feet of one that has come is not at a bed
