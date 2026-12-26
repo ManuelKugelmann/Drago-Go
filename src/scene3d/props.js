@@ -8,8 +8,9 @@ import { shadowSheet } from './shadow.js';
 import { slabMesh } from './slab.js';
 
 const HIGH = 288; // px of a thing's picture
-const HOP = { every: 5.2, apart: 1.1, seconds: 0.5, high: 0.14 }; // now and then each of them hops, one after the other; its own heights
+const STIRS = { every: 5.2, apart: 1.1, seconds: 0.5, taller: 0.07, slimmer: 0.04 }; // now and then each of them stretches a little, one after the other; it never leaves the ground
 const FIRM = 1.4; // their shadow: they are heavy and stand near by
+const BEFORE = 0.3; // so much of it lies before the foot, the rest under the thing: what is broad stands on it, not over it
 const STONE = { wide: 1.45, sunk: 0.55 }; // what lies under a thing where there is no ground: so many times as wide as it; so much of its front lies in the water
 const NOTHING = { positions: [], uvs: [] };
 const DOWN = 0.12; // so much flatter while a finger is on it
@@ -43,7 +44,7 @@ function pictureOf(svg) {
 export function createProps(stage, canvas, sun, light = () => null, footing = null) {
     let things = [], taken = false; // taken: one of them was taken away since the last picture
 
-    // Its upper side lies level with the ground of the page, so the thing stands on it; it is laid once and stays when the thing hops.
+    // Its upper side lies level with the ground of the page, so the thing stands on it; it is laid once.
     function layStone(one, x) {
         const key = `${x.toFixed(3)} ${one.foot[2].toFixed(3)} ${one.width.toFixed(3)}`;
         if (one.stone === key) return;
@@ -61,7 +62,7 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
             const screen = canvas.getBoundingClientRect(), before = things;
             const at = (x, y) => [((x - screen.left) / screen.width) * 2 - 1, 1 - ((y - screen.top) / screen.height) * 2];
             things = [...buttons].map((button, index) => {
-                button.classList.add('in-scene'); // it hops here, not on the page
+                button.classList.add('in-scene'); // it stirs here, not on the page
                 const svg = button.querySelector('svg'), box = svg.getBoundingClientRect(), { y, height } = svg.viewBox.baseVal;
                 const foot = feet?.get(button) ?? (box.height ? groundAt(view, ...at(box.left + box.width / 2, box.top + box.height * (-y / height))) : null);
                 if (!foot) return null;
@@ -86,7 +87,7 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
                 if (off !== one.off) one.button.style.translate = one.off = off;
             }
         },
-        /** -> whether one of them looks different from the last time (it comes, hops, is pressed, has its picture now): then the scene is to be painted */
+        /** -> whether one of them looks different from the last time (it comes, stirs, is pressed, has its picture now): then the scene is to be painted */
         draw(now) {
             let moved = taken;
             taken = false;
@@ -96,17 +97,17 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
                 one.button.classList.toggle('stands', Boolean(made.picture));
                 if (!made.picture) continue;
                 one.since ??= now;
-                const seconds = (now - one.since) / 1000, turn = (seconds - one.index * HOP.apart) % HOP.every, hop = !calm() && seconds > one.index * HOP.apart && turn < HOP.seconds ? spring(turn / HOP.seconds) : 0;
-                const come = calm() ? 1 : springsUp(Math.max(0.02, (seconds - one.index * COMES.apart) / COMES.seconds)), flat = one.button.matches(':active') ? DOWN : 0, up = hop * HOP.high * one.height, size = { width: one.width * made.grows[0] * (1 + flat * 0.6 - hop * 0.04) * come, height: one.height * made.grows[1] * (1 - flat + hop * 0.05) * come };
+                const seconds = (now - one.since) / 1000, turn = (seconds - one.index * STIRS.apart) % STIRS.every, stirs = !calm() && seconds > one.index * STIRS.apart && turn < STIRS.seconds ? spring(turn / STIRS.seconds) : 0;
+                const come = calm() ? 1 : springsUp(Math.max(0.02, (seconds - one.index * COMES.apart) / COMES.seconds)), flat = one.button.matches(':active') ? DOWN : 0, size = { width: one.width * made.grows[0] * (1 + flat * 0.6 - stirs * STIRS.slimmer) * come, height: one.height * made.grows[1] * (1 - flat + stirs * STIRS.taller) * come };
                 const seen = one.seen;
-                if (seen && seen.picture === made.picture && seen.hop === hop && seen.come === come && seen.flat === flat && seen.slip === one.slip) continue; // it stands as it stood
-                one.seen = { picture: made.picture, hop, come, flat, slip: one.slip };
+                if (seen && seen.picture === made.picture && seen.stirs === stirs && seen.come === come && seen.flat === flat && seen.slip === one.slip) continue; // it stands as it stood
+                one.seen = { picture: made.picture, stirs, come, flat, slip: one.slip };
                 moved = true;
                 const x = one.foot[0] + one.slip;
                 if (footing) layStone(one, x);
-                const under = shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), up, shade: FIRM });
-                stage.sheet(`shadow-${one.index}`, { ...under, at: [under.at[0], one.foot[1], under.at[2]], over: true, always: true });
-                stage.sheet(`prop-${one.index}`, { at: [x, one.foot[1] + up, one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, light: light(), onTop: true, over: true, always: true });
+                const under = shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), shade: FIRM });
+                stage.sheet(`shadow-${one.index}`, { ...under, at: [under.at[0], one.foot[1], under.at[2]], below: BEFORE, over: true, always: true });
+                stage.sheet(`prop-${one.index}`, { at: [x, one.foot[1], one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, light: light(), onTop: true, over: true, always: true });
             }
             return moved;
         },
