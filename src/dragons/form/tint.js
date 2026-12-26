@@ -41,7 +41,7 @@ export const smirkOf = (dragon) => SMIRKS[natureOf(dragon)] ?? SMIRKS.calm;
 export function eyesOf(eye, look, growth = 1) {
     const shape = Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? LOOKS[look.eyes] : {}, iris = IRIS_COLOURS[look?.iris];
     const own = { ...eye, ...Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, (eye[key] ?? 0) + value])), lashes: lashesOf(look, growth), ...(iris && { iris: rgb(iris.low), slit: 1 }) };
-    return { ...own, size: own.size * (1 + byAge(AGES.eye, growth)), lid: Math.max(0, own.lid + byAge(AGES.lid, growth)), wide: byAge(AGES.brow, growth), ...Object.fromEntries(['browLong', 'dent', 'hollows', 'skin'].map((line) => [line, byAge(AGES[line], growth)])) }; // the fewer lines the younger
+    return { ...own, size: own.size * (1 + byAge(AGES.eye, growth)), lid: Math.max(0, own.lid + byAge(AGES.lid, growth)), wide: byAge(AGES.brow, growth), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, byAge(AGES[line], growth)])) }; // the fewer lines the younger
 }
 /** For the shader. lashes: one of data/dragonLashes.js or null */
 export const lashUniforms = (lashes) => ({ lashKind: { value: lashes?.kind ?? 0 }, lashes: { value: lashes ? [lashes.many, ...lashes.long, lashes.lean] : [1, 0, 0, 0] }, lashFrom: { value: lashes?.from ?? 0 } });

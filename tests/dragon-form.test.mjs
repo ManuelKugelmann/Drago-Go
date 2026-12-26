@@ -269,5 +269,5 @@ test('3D form: does what the painted dragon does, and nothing jumps while it doe
 
 test('the younger it is the fewer lines are in its face, and a grown one keeps all of them', () => {
     const [young, half, grown] = [0, 0.5, 1].map((growth) => eyesOf({ size: 1, lid: 0.2 }, {}, growth));
-    for (const line of ['browLong', 'dent', 'hollows', 'skin']) assert.ok(young[line] < half[line] && half[line] < grown[line] && grown[line] === 1, line);
+    for (const line of ['browLong', 'hollows', 'skin']) assert.ok(young[line] < half[line] && half[line] < grown[line] && grown[line] === 1, line);
 });

@@ -13,7 +13,10 @@ export const MATCHED_FORMS = [
     { file: 'frostling', name: 'Frostling' },
     { file: 'glutnase', name: 'Glutnase' },
     { file: 'farnfluegel', name: 'Farnflügel' },
+    { file: 'moosruecken', name: 'Moosrücken' },
+    { file: 'blattwedel', name: 'Blattwedel' },
+    { file: 'pilzhuetchen', name: 'Pilzhütchen' },
 ];
 
 // The painted kinds that walk on the map as a form of their own: species -> name of its files, there with "-coarse". A kind comes in as soon as its form is as good as its painting.
-export const KIND_FORMS = { frostling: 'frostling', glutnase: 'glutnase', farnfluegel: 'farnfluegel' };
+export const KIND_FORMS = { frostling: 'frostling', glutnase: 'glutnase', farnfluegel: 'farnfluegel', moosruecken: 'moosruecken', blattwedel: 'blattwedel', pilzhuetchen: 'pilzhuetchen' };
