@@ -1,5 +1,6 @@
 """The gorge of "Buchstaben-Brücke" in three layers, public/art/bridge/: far.webp (sky, mountains and the lake), left.webp and right.webp (the rocks with
-the ends of the bridge, each stands at its side of the window, whatever its shape), and the boards: plank.webp, drift.webp, sign.webp.
+the ends of the bridge, each stands at its side of the window, whatever its shape), and the boards: plank.webp, drift.webp with
+the water before it (water.webp), sign.webp.
 
 Usage: python scripts/by-day.py <folder> bridge && python scripts/build-gorge.py <folder>
 """
@@ -54,7 +55,31 @@ def boards(wide, high, rows, seed, tone=PALE, nails=()):
     return p.done()
 
 
+def waterline(wide=176, high=70, wood=104):
+    """What lies over the lower edge of a floating letter: the water it dips into, its reflection broken by the waves, foam where the two meet. It stays level while the wood lies askew."""
+    f = 4; rng = np.random.default_rng(12); y, x = np.indices((high * f, wide * f)).astype(np.float32) / f; off = np.abs(x - wide / 2)
+    level = 11 + 1.3 * noise(rng, high * f, wide * f, 1, 12 * f)[:1]; down = y - level; under = np.clip(down * f / 2, 0, 1)
+    beside = np.clip((wood / 2 + 6 - off + 5 * noise(rng, high * f, wide * f, 2 * f, 16 * f)) / 14, 0, 1); sinks = np.clip(1 - down / 46, 0, 1)
+    broken = np.clip(0.55 + 0.5 * noise(rng, high * f, wide * f, 1.6 * f, 14 * f), 0, 1); rgb = np.zeros((*x.shape, 3), np.float32) + np.array((66, 110, 136)); alpha = 0.74 * under * beside * sinks
+    mirror = (under * beside * np.clip(1 - down / 34, 0, 1) * broken * 0.62)[..., None]; rgb = rgb * (1 - mirror) + np.array((112, 88, 62)) * mirror
+    foam = np.exp(-((down - 0.6) / 1.15) ** 2) * np.clip((wood / 2 + 5 - off) / 6, 0, 1) * np.clip(0.8 + 0.4 * noise(rng, high * f, wide * f, f, 9 * f), 0, 1)
+    for reach, deep, strong in ((66, 21, 0.6), (82, 33, 0.38)):  # rings that run away from it, seen flat
+        ring = np.hypot((x - wide / 2) / reach, (y - 12) / deep); foam = np.maximum(foam, np.exp(-((ring - 1) * deep / 0.9) ** 2) * (y > 13) * strong * np.clip(0.5 + 0.8 * noise(rng, high * f, wide * f, 2 * f, 12 * f), 0, 1))
+    out = foam + alpha * (1 - foam); rgb = (np.array((238, 245, 244)) * foam[..., None] + rgb * (alpha * (1 - foam))[..., None]) / np.maximum(out, 1e-4)[..., None]
+    return Image.fromarray(np.dstack([rgb, out * 255]).clip(0, 255).astype(np.uint8)).resize((wide, high), Image.LANCZOS)
+
+
+def floating(board, level=80, gone=100):
+    """The lower edge goes over into the water: no outline of it is seen below the waterline."""
+    data = np.asarray(board).astype(np.float32); y = np.arange(data.shape[0])[:, None]; data[..., 3] *= np.clip((gone - y) / (gone - level), 0, 1); return Image.fromarray(data.astype(np.uint8))
+
+
+def wood():
+    """The boards: what is written on is one broad piece, so that no gap runs through the words."""
+    return dict(plank=boards(120, 72, 1, 3).rotate(-90, expand=True), drift=floating(boards(124, 104, 1, 23)), water=waterline(), sign=boards(620, 200, 1, 31, nails=(44, 576)))
+
+
 if __name__ == '__main__':
     out = ART / 'bridge'; out.mkdir(exist_ok=True); left, right = rocks(Path(sys.argv[1]))
-    pictures = dict(far=far(), left=left, right=right, plank=boards(120, 72, 1, 3).rotate(-90, expand=True), drift=boards(124, 104, 2, 23), sign=boards(620, 200, 2, 31, nails=(44, 576)))
+    pictures = dict(far=far(), left=left, right=right, **wood())
     for name, picture in pictures.items(): picture.save(out / f'{name}.webp', quality=84, method=6)
