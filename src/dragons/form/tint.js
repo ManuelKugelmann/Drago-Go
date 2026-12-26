@@ -1,7 +1,7 @@
 // The colours of one dragon on its 3D form: the same table as on its painting (painted/colours.js), so one painting on the net serves every colour. Pure.
 import { COLOURS } from '../../data/dragonColours.js';
 import { EYE_SHAPES } from '../../data/dragonEyeShapes.js';
-import { AGES, LOOKS, SMIRKS } from '../../data/dragonFormParts.js';
+import { AGES, HORN_COLOURS, LOOKS, SMIRKS } from '../../data/dragonFormParts.js';
 import { IRIS_COLOURS } from '../../data/dragonIrisColours.js';
 import { LASHES, LASHES_FROM } from '../../data/dragonLashes.js';
 import { POINTS } from '../../data/dragonPoints.js';
@@ -17,7 +17,7 @@ const LIT = 1.16, DARK = 0.62; // of a colour, where it is lightest and at the r
 export function tintOf({ species, look }) {
     const table = coloursOf({ species, look })?.table ?? null;
     const seen = (part) => {
-        const pixel = [...rgbOf(COLOURS[species][part]).map((value) => value * 255), 255];
+        const pixel = [...rgbOf((part === 'horns' && HORN_COLOURS[species]) || COLOURS[species][part]).map((value) => value * 255), 255];
         if (table) recolour(pixel, table);
         return pixel.slice(0, 3).map((value) => value / 255);
     };
@@ -41,7 +41,7 @@ export const smirkOf = (dragon) => SMIRKS[natureOf(dragon)] ?? SMIRKS.calm;
 export function eyesOf(eye, look, growth = 1) {
     const shape = Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? LOOKS[look.eyes] : {}, iris = IRIS_COLOURS[look?.iris];
     const own = { ...eye, ...Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, (eye[key] ?? 0) + value])), lashes: lashesOf(look, growth), ...(iris && { iris: rgb(iris.low), slit: 1 }) };
-    return { ...own, size: own.size * (1 + byAge(AGES.eye, growth)), lid: Math.max(0, own.lid + byAge(AGES.lid, growth)), wide: byAge(AGES.brow, growth), ...Object.fromEntries(['browLong', 'dent', 'hollows', 'skin'].map((line) => [line, byAge(AGES[line], growth)])) }; // the fewer lines the younger
+    return { ...own, size: own.size * (1 + byAge(AGES.eye, growth)), lid: Math.max(0, own.lid + byAge(AGES.lid, growth)), wide: byAge(AGES.brow, growth), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, byAge(AGES[line], growth)])) }; // the fewer lines the younger
 }
 /** For the shader. lashes: one of data/dragonLashes.js or null */
 export const lashUniforms = (lashes) => ({ lashKind: { value: lashes?.kind ?? 0 }, lashes: { value: lashes ? [lashes.many, ...lashes.long, lashes.lean] : [1, 0, 0, 0] }, lashFrom: { value: lashes?.from ?? 0 } });

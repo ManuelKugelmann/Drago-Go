@@ -13,6 +13,7 @@ const BEHIND = 1.3, CLOSER = 1.15; // several in one picture: the second row is 
 export function createSeen(forms, { room: { wide, tall }, below, size, eye, shadow = false, apart = false, sides = [] }) {
     const canvas = document.createElement('canvas'), renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power', preserveDrawingBuffer: true }); // the stage takes the picture when it wants
     renderer.outputColorSpace = LinearSRGBColorSpace;
+    renderer.debug.checkShaderErrors = import.meta.env.DEV; // see desk.js
     const scene = Object.assign(new Scene(), { matrixWorldAutoUpdate: false }), camera = new PerspectiveCamera(), view = new Vector3(), rows = forms.length > 1 && !apart ? 2 : 1, columns = apart ? 1 : Math.ceil(forms.length / rows), share = rows > 1 ? CLOSER / columns : 1;
     forms.forEach((form, i) => {
         form.shadow(shadow);
