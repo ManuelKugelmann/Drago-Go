@@ -170,7 +170,7 @@ export async function openFarm({ friend, grade }) {
                 show(id);
                 return;
             }
-            if (wants !== 'harvest') { showWork(screen, wants, box); show(id); if (wet) setTimeout(soak, SOAK_MS); return; }
+            if (wants !== 'harvest') { if (wants === 'weed') showWork(screen, wants, box); else place?.pour(id, wants); show(id); if (wet) setTimeout(soak, SOAK_MS); return; }
             const { gives } = CROPS[crop];
             if (gives.berries) update('food', START_FOOD, (food) => harvested(crop, { food }).food); else if (gives.treat) update('treats', {}, (treats) => harvested(crop, { treats }).treats);
             else update('materials', null, (materials) => harvested(crop, { materials }).materials);

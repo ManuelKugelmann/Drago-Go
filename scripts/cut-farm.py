@@ -21,6 +21,8 @@ CHOSEN = {  # which of the paintings: farm-<this>.png
 }
 TALL = 192  # points of the longer side
 LIGHTER = 0.84  # small in the picture their lines would make them dark
+METAL = {'can': (0.27, 0.46)}  # as grey as the ground: its lines hold it together, only here (shares of the painting) one looks through it
+METAL_NEAR = 26  # so its shadow is ground, too
 NEAR, SMALL, GAP = 9, 90, 14  # how near to the ground's colour (Lab) is ground; points of a speck that goes; of a gap that is kept
 
 OUT.mkdir(parents=True, exist_ok=True)
@@ -34,10 +36,14 @@ for name in sys.argv[2:] or CHOSEN:
     base = np.stack([rows[edge], columns[edge], np.ones(edge.sum())], 1)
     ground = np.stack([np.stack([rows, columns, np.ones_like(rows)], -1) @ np.linalg.lstsq(base, lab[..., k][edge], rcond=None)[0] for k in range(3)], -1)
     away = np.linalg.norm(lab - ground, axis=-1)
-    bare = away < NEAR
+    bare = away < (METAL_NEAR if name in METAL else NEAR)
     parts, many = ndi.label(bare)
     sizes = ndi.sum(bare, parts, range(1, many + 1))
-    thing = ~np.isin(parts, 1 + np.where(sizes > GAP)[0])
+    if name in METAL:
+        x, y = METAL[name]
+        thing = ~np.isin(parts, [parts[0, 0], parts[int(y * bare.shape[0]), int(x * bare.shape[1])]])
+    else:
+        thing = ~np.isin(parts, 1 + np.where(sizes > GAP)[0])
     parts, many = ndi.label(thing, np.ones((3, 3)))
     sizes = ndi.sum(thing, parts, range(1, many + 1))
     thing = np.isin(parts, 1 + np.where(sizes > SMALL)[0])

@@ -8,6 +8,7 @@ import { FARM, growsLine } from '../src/data/farmWords.js';
 import { EYE, HILL, TALL } from '../src/data/schoolway.js';
 import { bedMesh, heapAt } from '../src/farm/bed.js';
 import { basketAt, bedsIn, plantsIn } from '../src/farm/layout.js';
+import { pouring, POURED } from '../src/farm/pour.js';
 import { hill } from '../src/scene3d/ground.js';
 
 const WINDOWS = [[390, 780], [360, 640], [246, 437], [412, 915], [780, 360], [600, 400], [1280, 800], [2560, 1080], [800, 1280], [1000, 800], [390, 380], [480, 360]];
@@ -69,4 +70,20 @@ test('what is said on the farm is short', () => {
     for (const line of [FARM.seeds, FARM.full, FARM.rain, ...Object.values(FARM.wants), ...Object.values(FARM.grows)]) assert.ok(line.length <= 74 && /[.!?]$/.test(line), line);
     assert.equal(growsLine(60_000), FARM.grows.soon);
     assert.notEqual(growsLine(3_600_000), growsLine(6 * 3_600_000));
+});
+
+test('water and seed fall onto the bed and nowhere else, and are gone at the end', () => {
+    const bed = { wide: 2, deep: 1.6 };
+    for (const work of ['water', 'sow']) {
+        let most = 0;
+        for (let seconds = 0; seconds <= POURED; seconds += 0.02) {
+            const all = pouring(work, seconds, bed, 1), falling = all.filter(({ what }) => what !== 'can');
+            most = Math.max(most, falling.length);
+            for (const { x, y, z } of falling) assert.ok(Math.abs(x) < bed.wide / 2 && y >= -1e-9 && Math.abs(z) < bed.deep / 2, `${work} at ${seconds}: ${x} ${y} ${z}`);
+        }
+        assert.ok(most >= 5 && most <= 14, `${work}: ${most} at once`);
+        assert.deepEqual(pouring(work, POURED + 0.01, bed), []);
+    }
+    const [can] = pouring('water', 0.9, bed, 1), [other] = pouring('water', 0.9, bed, -1);
+    assert.ok(can.what === 'can' && Math.abs(can.x + other.x) < 1e-9, 'the can goes to the other side for the other bed');
 });
