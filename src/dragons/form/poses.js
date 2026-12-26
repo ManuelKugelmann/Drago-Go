@@ -1,10 +1,11 @@
 // How the bones of a dragon as a 3D form (rig.js) lie while it stands, walks or flies. Pure.
 // It looks along x, y is up, z to its left. Every bone hangs in the turn of the one before.
 
+import { HANDS_FROM } from './rig.js';
+
 const TAU = Math.PI * 2, DEGREE = Math.PI / 180;
 const STRIDE = 0.6, LONGEST = 0.2, LIFT = 0.27, ON_GROUND = 0.64; // of a step: how long it is for a leg of 1 and at the most, how high the paw goes for a step of 1, for how much of the time it stands
 const FEET = { hindL: 0, foreL: 0.25, hindR: 0.5, foreR: 0.75 }; // when each paw begins its step
-const HANDS_FROM = 0.2; // the forepaws of one that stands upright are higher than this
 const APART = 0.07; // standing, one foot is so far back and the other so far ahead
 const ASIDE = [0.1, 0.1, 0.06, 0, -0.03, -0.05]; // the tail lies a little to one side, so the back is seen from behind
 const HALF_OPEN = 0.5; // how far the wings stand off on foot, so they are seen from the front, too

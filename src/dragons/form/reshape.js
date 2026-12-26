@@ -7,7 +7,7 @@ import { HIPS, SHAPES } from '../../data/dragonShapes.js';
 import { SNOUTS } from '../../data/dragonSnouts.js';
 import { WING_SHAPES, WINGS } from '../../data/dragonWears.js';
 import { bodyOf, NO_MORE } from '../painted/body.js';
-import { bonesOf, PIECE } from './rig.js';
+import { bonesOf, HANDS_FROM, PIECE } from './rig.js';
 import { HIDE } from './shade.js';
 import { wornBy } from './worn.js';
 
@@ -15,7 +15,6 @@ const PX = 1 / 775; // px of a painting -> heights of the form
 const FLOOR = 0.925; // where the soles are in a cell of the sheet
 const ROUND = 0.4; // so much of the painted width its trunk gets wider all round
 const ROOTS = 0.13; // so far round a horn it is darker
-const HANDS_FROM = 0.2; // forepaws higher than this are hands (poses.js)
 
 const INTO = [0.03, 0.14], HIDE_AT = [-0.05, -0.03, 0.03]; // so far out from its shoulder a wing is hide, and from there on skin; where that hide is on its back, from the shoulder
 const ELBOW = 0.45, BENDS = [0.78, 1.33]; // where the second bone of a wing begins, a share of its length; shares of the first one between which it takes over

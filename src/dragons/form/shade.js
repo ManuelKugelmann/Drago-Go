@@ -185,22 +185,23 @@ float net(vec2 at) {
     return (1. - smoothstep(.05, .05 + w * 1.5, wall)) * clamp(.5 / w, 0., 1.);
 }
 vec3 grained(vec3 c, vec2 at) {
-    float kind = floor(at.y / 10.), u = at.x, v = at.y - kind * 10., a = abs(u);
-    if (kind > 6.5) return mix(c, c * 1.4 + .05, near(u, .05 * (1.2 - v)) * .8) * (1. - .22 * thread(v * 7. - a * 1.1, .07) * smoothstep(.06, .2, a)) * mix(1., .82, smoothstep(.55, 1., a)) * mix(.86, 1.04, v); // a leaf
-    if (kind > 5.5) { // of a butterfly: veins that part, pale spots in its rim
+    float kind = floor(at.y / 10.), u = at.x, v = at.y - kind * 10., a = abs(u); vec3 made = c;
+    if (kind > 6.5) made = mix(c, c * 1.4 + .05, near(u, .05 * (1.2 - v)) * .8) * (1. - .22 * thread(v * 7. - a * 1.1, .07) * smoothstep(.06, .2, a)) * mix(1., .82, smoothstep(.55, 1., a)) * mix(.86, 1.04, v); // a leaf
+    else if (kind > 5.5) { // of a butterfly: veins that part, pale spots in its rim
         float x = fract(u + .5) - .5, fork = max(v - .42, 0.) * .42, w = fwidth(u) * 1.5, vein = max((1. - smoothstep(.035, .035 + w, abs(x))) * step(v, .62), (1. - smoothstep(.022, .022 + w, abs(abs(x) - fork))) * step(.42, v)) * step(v, .8);
         vec2 spot = vec2(fract(u * 2.) - .5, (v - .915) * 7.);
-        return mix(c * (1. - .42 * vein) * mix(.84, 1.06, smoothstep(.1, .7, v)), vec3(.96, .92, .80), .85 * (1. - smoothstep(.20, .27, length(spot))));
+        made = mix(c * (1. - .42 * vein) * mix(.84, 1.06, smoothstep(.1, .7, v)), vec3(.96, .92, .80), .85 * (1. - smoothstep(.20, .27, length(spot))));
     }
-    if (kind > 4.5) return (u > 0. ? c * 1.22 + .05 : c * .66) * mix(.88, 1.08, v) + .16 * near(u, .06) + .10 * near(v - .62 - u * .3, .012) * step(0., u); // a crystal: a light side and a dark one
-    if (kind > 3.5) { // of a dragonfly: clear, a dark rib in front, large cells beside it and small ones behind
+    else if (kind > 4.5) made = (u > 0. ? c * 1.22 + .05 : c * .66) * mix(.88, 1.08, v) + .16 * near(u, .06) + .10 * near(v - .62 - u * .3, .012) * step(0., u); // a crystal: a light side and a dark one
+    else if (kind > 3.5) { // of a dragonfly: clear, a dark rib in front, large cells beside it and small ones behind
         float tiny = step(u, -.52), ahead = step(.30, u), cells = mix(mix(net(vec2(v * 11., u * 3.4)), net(vec2(v * 24., u * 7.) + 31.), tiny), thread(v * 5.5 + .35 * u + .22 * sin(v * 17.), .022), ahead), rows = max(near(u - .30, .03), near(u + .52, .02));
         float sheen = smoothstep(.35, 0., abs(fract(v * 1.4 + u * .22) - .5));
         c = c * (1. - .26 * max(cells, rows)) + .10 * sheen;
-        return c * (1. - .62 * smoothstep(.80, .90, u)) * (1. - .6 * smoothstep(.72, .74, v) * smoothstep(.86, .84, v) * smoothstep(.30, .36, u)) * mix(.80, 1., smoothstep(0., .2, v));
+        made = c * (1. - .62 * smoothstep(.80, .90, u)) * (1. - .6 * smoothstep(.72, .74, v) * smoothstep(.86, .84, v) * smoothstep(.30, .36, u)) * mix(.80, 1., smoothstep(0., .2, v));
     }
-    if (kind > 2.5) return c * (1. - .34 * (1. - smoothstep(.05, .13, a)) * smoothstep(1., .8, v)) * (1. - .20 * thread(v * 8. - a * .9, .10) * smoothstep(.1, .3, a)) * mix(1.06, .90, a); // a feather
-    return c * mix(1.12, .92, smoothstep(.5, 0., abs(fract(u) - .5))) * (1. - .22 * thread(u, .03) * smoothstep(1.05, .5, v)) * (1. - .16 * thread(u * 4. + .35 * sin(v * 9.), .10) * smoothstep(.25, .6, v)) * (1. - .10 * thread(v * 5. + .5 * sin(u * 5.), .08)); // skin between fingers
+    else if (kind > 2.5) made = c * (1. - .34 * (1. - smoothstep(.05, .13, a)) * smoothstep(1., .8, v)) * (1. - .20 * thread(v * 8. - a * .9, .10) * smoothstep(.1, .3, a)) * mix(1.06, .90, a); // a feather
+    else made = c * mix(1.12, .92, smoothstep(.5, 0., abs(fract(u) - .5))) * (1. - .22 * thread(u, .03) * smoothstep(1.05, .5, v)) * (1. - .16 * thread(u * 4. + .35 * sin(v * 9.), .10) * smoothstep(.25, .6, v)) * (1. - .10 * thread(v * 5. + .5 * sin(u * 5.), .08)); // skin between fingers
+    return made;
 }`;
 
 const SKIN = `

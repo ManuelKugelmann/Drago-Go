@@ -7,9 +7,10 @@ import { GROWN, MISSING } from '../../data/dragonHeads.js';
 import { TAIL_TIPS } from '../../data/dragonTailTips.js';
 import { WING_TYPES } from '../../data/dragonWingTypes.js';
 import { along, blade, collar, horn, mirrored, mix, skin, tube, unit } from './parts.js';
+import { HANDS_FROM } from './rig.js';
 import { wingsOfType } from './wings.js';
 
-const DEGREE = Math.PI / 180, THICK = 0.006, HANDS = 0.2; // hands are higher than this and get no hooves
+const DEGREE = Math.PI / 180, THICK = 0.006;
 const both = (pieces) => [...pieces, ...pieces.map(mirrored)];
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -77,7 +78,7 @@ function cheekFins(rays, eye, { lit, dark }) {
 /** claws: [at, way, long, wide] of one side. Those of one foot lie close together. */
 const feetOf = (claws) => claws.reduce((feet, claw) => { const foot = feet.find(([first]) => far(first, claw) < 0.12); if (foot) foot.push(claw); else feet.push([claw]); return feet; }, []);
 function feetWear(name, claws, { lit, dark }, bright) {
-    return feetOf(claws).filter(([toe]) => name !== 'hooves' || toe[1] < HANDS).flatMap((foot) => {
+    return feetOf(claws).filter(([toe]) => name !== 'hooves' || toe[1] < HANDS_FROM).flatMap((foot) => {
         const toes = [...foot].sort((a, b) => a[2] - b[2]), root = toes[0].slice(0, 3).map((_, i) => toes.reduce((sum, toe) => sum + toe[i], 0) / toes.length), { long, wide, back } = FEET.hooves;
         const pieces = name === 'webbed'
             ? [skin(toes.map((toe) => toe.slice(0, 3).map((value, i) => value * 0.5 + root[i] * 0.5 - toe[i + 3] * FEET.webbed.back)), toes.map((toe, i) => toe.slice(0, 3).map((value, k) => value + toe[k + 3] * toe[6] * FEET.webbed.reach * (i % 2 ? 0.92 : 1))), THICK * 0.8, toes.map((_, i) => (i % 2 ? [lit, lit] : [dark, lit])))]

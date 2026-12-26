@@ -1,5 +1,8 @@
 // A dragon as a 3D form: its bones and the numbers of its surface, out of what the workshop made (one half, the other is its mirror image). Pure.
 
+/** Forepaws higher than this at rest are hands: hind paws lie at 0.04, no hand lower than 0.17 and its claws begin above 0.1, however short the legs of a young one. Heights. */
+export const HANDS_FROM = 0.1;
+
 /** What a point of the net belongs to. */
 export const PIECE = { body: 0, horns: 1, claws: 2, fins: 3, wing: 4 };
 

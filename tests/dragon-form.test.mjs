@@ -8,7 +8,7 @@ import { STANCES } from '../src/data/dragonStances.js';
 import { WING_TYPES } from '../src/data/dragonWingTypes.js';
 import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS } from '../src/data/dragonForms.js';
 import { FOOTING, footingOf, spotsUnder } from '../src/dragons/form/footing.js';
-import { bonesOf, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
+import { bonesOf, HANDS_FROM, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
 import { limbTurns } from '../src/dragons/form/aim.js';
 import { legTurns, lidsAt, poseOf, strideOf } from '../src/dragons/form/poses.js';
 import { wildGrowth, wildLook } from '../src/care/wild.js';
@@ -179,6 +179,8 @@ test('3D form: every wild dragon of a kind that has a form gets its body, with a
             for (const { key, at } of net.bones) assert.ok(at.every(Number.isFinite), `${told}: ${key}`);
             const legs = net.bones.filter(({ key }) => /^hind[12]L/.test(key)).map(({ at }) => at[1]);
             assert.ok(legs[0] > legs[1] && legs[1] > 0.05, `${told}: its legs are long enough`);
+            const paw = (name) => net.bones.find(({ key }) => key === name).at[1];
+            assert.ok(paw('hind4L') < HANDS_FROM && paw('fore4L') > HANDS_FROM + 0.05, `${told}: it has hands, no forepaws`);
         }
     }
 });

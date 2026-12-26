@@ -2,9 +2,10 @@
 import { STANCES } from '../../data/dragonStances.js';
 import { limbTurns } from './aim.js';
 import { poseOf } from './poses.js';
+import { HANDS_FROM } from './rig.js';
 
 const ASIDE = 0.32, AWAY = 0.85; // radians: standing sideways it is turned a little to who looks at it, going away it is seen from half behind
-const HALF = Math.PI / 2, TAU = Math.PI * 2, DEGREE = Math.PI / 180, HANDS = 0.2; // forepaws higher than this at rest are hands
+const HALF = Math.PI / 2, TAU = Math.PI * 2, DEGREE = Math.PI / 180;
 const TO_CHILD = 1.05, ROUND = 0.8, UP = 0.32; // how far its head turns to the child, to a thing beside it, up and down
 const NOSE = 0.55; // radians: seen from behind in flight its nose points down, so its horns stand up instead of pointing at the eye
 const STRAIGHTER = [0, 0, 0, 0.15, 0.25, 0.25], SWINGS = 0.16; // radians, for every bone of the tail
@@ -95,7 +96,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
         for (const [key, degrees] of [['chest', stance.chest], ['neck1', stance.neck * 0.6], ['neck2', stance.neck * 0.4], ['head', stance.head], ['tail1', stance.tail]]) turns[key][2] += degrees * DEGREE;
         for (const [key, sign] of [['L', 1], ['R', -1]]) {
             turns[`wing1${key}`][0] += stance.wings * sign;
-            if (rest.at.fore3L[1] > HANDS) reach(key, sign, stance.how, stance.arms, 0, turns);
+            if (rest.at.fore3L[1] > HANDS_FROM) reach(key, sign, stance.how, stance.arms, 0, turns);
         }
         return pose;
     }
