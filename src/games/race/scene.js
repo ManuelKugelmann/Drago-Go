@@ -16,6 +16,7 @@ import { prepareGate, prepareBoards, archTall, ARCH, GATE_WIDE, GATE_TALL } from
 import { expectFlier, prepareFlier, drawFlier, paintOne, settled } from './flier.js';
 import { prepareEffects, cheer, soften, catchSpark, drawWind, drawBits } from './effects.js';
 import { createView, follow, layOut, project, farthest, drawGround, drawStanding, BEHIND } from './course.js';
+import { cover } from './cover.js';
 import { laneX, HALF } from './track.js';
 import { board } from './sim.js';
 
@@ -237,6 +238,7 @@ function drawAlong(ctx, scene, run, dt) {
     add(run.z, 'own', null);
     actors.sort((a, b) => b.z - a.z);
     let next = 0, last = things.length - 1;
+    const at = dragonAt(scene, run), own = { x: at.x, y: at.y, span: SPAN * at.scale }; // where the child's dragon is in the picture
     while (last >= 0 && things[last].z > view.eyeZ + 200) last--;
     const act = (actor) => {
         if (actor.draw === 'gate') drawGate(ctx, view, actor.extra, actor.z);
@@ -256,7 +258,10 @@ function drawAlong(ctx, scene, run, dt) {
         if (!spot) continue;
         let plant = plants.row;
         if (!thing.row) { const list = thing.near ? plants.plants : plants.far; plant = list[0]; for (const each of list) if (each.until >= thing.kind) { plant = each; break; } }
-        drawStanding(ctx, view, spot, plant.sizes, plant.wide * thing.size, thing.flip);
+        const wide = plant.wide * thing.size, side = wide * spot.scale;
+        // plants give way, dragons never: one that stands between the eye and the child's dragon turns pale over it
+        const shown = thing.z < run.z ? cover({ x: spot.x, foot: spot.y + side * 0.03, side }, own, run.z - thing.z) : 1;
+        drawStanding(ctx, view, spot, plant.sizes, wide, thing.flip, shown);
     }
     while (next < actors.length) act(actors[next++]);
 }
