@@ -8,18 +8,20 @@ import { LAYER } from './world.js';
 
 /** The birds are drawn so many times as large as bird.js makes them. */
 const BIRD = 1.35;
+/** From so near on, metres from the eye, a butterfly or a firefly does not get any larger. */
+const NEAR_M = 60;
 const float = (number) => number.toFixed(2); // as the shaders want it
 // own.x: how high above the ground, own.y: 0..1, another one for each. size(): metres -> px; much: how many are out, they come and go by their size
 const LIVES = `attribute vec2 own; uniform float time, much, high; uniform vec3 reach; ${FAR} ${LAND}
-    float size(float metres) { return metres * much * smoothstep(${float(FLIERS_M[1])}, ${float(FLIERS_M[0])}, distance(position.xy, reach.xy)) * projectionMatrix[1][1] * 0.5 * high / gl_Position.w; }
+    float size(float metres) { return metres * much * smoothstep(${float(FLIERS_M[1])}, ${float(FLIERS_M[0])}, distance(position.xy, reach.xy)) * projectionMatrix[1][1] * 0.5 * high / max(${float(NEAR_M)}, gl_Position.w); }
     void shown(float px) { gl_PointSize = px; if (px < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`;
 const POINT = 'vec2 p = gl_PointCoord * 2.0 - 1.0;';
 
 function butterflies(uniforms) {
     return new ShaderMaterial({
         uniforms,
-        vertexShader: `${LIVES} varying vec2 vTurn; varying float vOpen; varying vec3 vHue;
-            const vec3 hues[5] = vec3[5](vec3(0.98, 0.96, 0.88), vec3(0.97, 0.84, 0.36), vec3(0.93, 0.58, 0.28), vec3(0.56, 0.70, 0.93), vec3(0.98, 0.95, 0.80));
+        vertexShader: `${LIVES} varying vec2 vTurn; varying float vOpen, vSoft; varying vec3 vHue;
+            const vec3 hues[5] = vec3[5](vec3(0.95, 0.93, 0.86), vec3(0.93, 0.80, 0.38), vec3(0.87, 0.53, 0.27), vec3(0.50, 0.63, 0.84), vec3(0.93, 0.88, 0.72));
             void main() {
                 float p = own.y * 40.0;
                 vec2 at = position.xy + vec2(sin(time * 0.37 + p) * 9.0 + sin(time * 0.91 + p * 2.0) * 3.0, cos(time * 0.29 + p * 1.7) * 9.0 + sin(time * 0.83 + p * 2.6) * 3.0);
@@ -27,18 +29,28 @@ function butterflies(uniforms) {
                 ${PLACE}
                 float turn = 0.7 * sin(time * 0.61 + p * 3.0);
                 vTurn = vec2(cos(turn), sin(turn)); vOpen = 0.25 + 0.75 * abs(sin(time * 8.0 + p * 5.0)); vHue = hues[int(own.y * 4.99)];
-                shown(size(${float(BUTTERFLIES.size)}));
+                float px = size(${float(BUTTERFLIES.size)});
+                vSoft = clamp(3.0 / max(px, 1.0), 0.03, 0.2);
+                shown(px);
             }`,
-        fragmentShader: `varying vec2 vTurn; varying float vOpen; varying vec3 vHue; ${HAZE}
+        fragmentShader: `varying vec2 vTurn; varying float vOpen, vSoft; varying vec3 vHue; ${HAZE}
             void main() {
                 ${POINT}
                 p = vec2(dot(p, vTurn), dot(p, vec2(-vTurn.y, vTurn.x)));
-                vec2 q = vec2(abs(p.x) / vOpen, p.y);
-                float wing = min(length((q - vec2(0.46, -0.26)) / vec2(0.44, 0.42)), length((q - vec2(0.34, 0.42)) / vec2(0.30, 0.32))), body = length(p / vec2(0.08, 0.46));
-                float there = smoothstep(1.12, 0.88, min(wing, body));
+                // one side, seen from the root of its wings, up is positive; how far out on the upper and on the lower wing, 1 is the edge
+                vec2 q = vec2(abs(p.x) / vOpen - 0.04, -p.y - 0.04);
+                float r = length(q), a = atan(q.y, q.x);
+                float fore = r / max(0.001, 0.98 * pow(max(0.0, cos((a - 0.62) * 1.5)), 0.55) * (1.0 - 0.10 * sin((a - 0.62) * 2.4)));
+                float hind = r / max(0.001, 0.72 * sqrt(max(0.0, cos((a + 0.80) * 1.55))) * (1.0 + 0.035 * cos(a * 15.0)));
+                float wing = min(fore, hind), body = length((p - vec2(0.0, 0.02)) / vec2(0.065, 0.44));
+                float there = smoothstep(1.0 + vSoft, 1.0 - vSoft, min(wing, body));
                 if (there < 0.05) discard;
-                vec3 c = mix(vHue, vHue * vec3(0.62, 0.55, 0.52), smoothstep(0.5, 1.0, wing));
-                gl_FragColor = vec4(hazed(mix(vec3(0.26, 0.20, 0.17), c, smoothstep(0.7, 1.1, body))), there);
+                // dark at the edge and at the tips, with a light spot there; veins, the line where the wings meet, and a spot on the lower one
+                float tip = fore < hind ? smoothstep(0.62, 0.80, r) * smoothstep(0.25, 0.75, a) : 0.0;
+                float dark = max(max(0.75 * smoothstep(0.80, 0.94, wing), 0.85 * tip), max(0.35 * smoothstep(0.10, 0.0, abs(fore - hind)) * smoothstep(0.2, 0.5, r), max(0.18 * smoothstep(0.16, 0.0, abs(sin(a * 6.0))) * smoothstep(0.35, 0.6, wing), 0.45 * smoothstep(0.10, 0.07, length(q - vec2(0.30, -0.36))))));
+                vec3 c = mix(vHue * (0.86 + 0.2 * smoothstep(0.9, 0.1, wing)), mix(vec3(0.27, 0.21, 0.19), vHue * 0.5, 0.25), dark);
+                c = mix(c, vec3(0.97, 0.95, 0.90), tip * smoothstep(0.075, 0.045, length(q - vec2(0.60, 0.52))));
+                gl_FragColor = vec4(hazed(mix(vec3(0.24, 0.18, 0.16), c, smoothstep(0.8, 1.1, body))), there);
             }`,
         ...CUT
     });
