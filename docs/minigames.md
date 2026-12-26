@@ -221,7 +221,7 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   button (keys 1, 2, 3). The wrong ones are the telling mistakes (numbers exchanged, always offered; a sign turned, else one
   line off) and all lie on the map. Three, because a child who sets every point right but always makes the same mistake when
   reading then finds five. The crossings are closer than 48 px on small phones; that is why a tap only places
-  a mark that can be moved, and the dig is a button of full size.
+  a mark that can be moved, and the dig is a button of full size. The map lies on a beach seen from above, with pebbles on its corners.
 - The base shows one toy per game on the ledge (`src/base/toys.js`, keyed by game id). A game without a
   picture there gets a ball, so adding a game does not require touching the base.
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.
@@ -332,7 +332,10 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
 
 - **Drachenflug** (`race`, a 16-bit racer seen from behind; the owner: "dragon gliding instead of race car"): the
   child's own dragon glides low over a winding way with hills. A finger anywhere on the picture says where it
-  flies (left, middle, right third = the three lanes); bends carry it outwards. The three answers
+  flies; the way is one broad path without lanes, bends carry it outwards, and the dragon settles into the nearest arch.
+  Every question has two to five gates side by side (`src/games/how-many.js`), never more than fit the window: three below
+  320 px, four from 320, five from 360; four boards only for answers of at most seven characters, five for five. A question
+  with two gates is only asked while guessing wins fewer than 3 % of the flights. The answers
   hang as boards over their gate from the moment the question is asked and grow as the gate comes; the question stands
   right above them. The dragons are the painted ones seen from behind; the drawn ones fly until those are ready.
   Right gate: a gust of wind, a roll and sparks; wrong gate: a soft cloud, slower for a moment, the right answer
