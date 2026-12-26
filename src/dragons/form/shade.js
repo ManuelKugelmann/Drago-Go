@@ -297,11 +297,11 @@ export const SHADOW = {
     vertexShader: 'varying vec2 at; void main() { at = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `
 uniform vec4 spots[${FOOTING}]; // ahead, to its right, how wide, how much
-uniform vec4 shade; // colour, how much of it all
+uniform vec4 shade; // colour, how strong, 1: as each spot says
 varying vec2 at;
 void main() {
     float free = 1.;
     for (int i = 0; i < ${FOOTING}; i++) { vec2 d = (at - spots[i].xy) / max(spots[i].z, .001); free *= 1. - spots[i].w * exp(-dot(d, d) * 1.6); }
-    gl_FragColor = vec4(shade.rgb, (1. - free) * shade.a);
+    gl_FragColor = vec4(shade.rgb, 1. - pow(free, shade.a));
 }`,
 };
