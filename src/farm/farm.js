@@ -27,7 +27,7 @@ import { showWork } from './effects.js';
 import { flatBed } from './flat.js';
 import { createFarmPlace } from './place.js';
 
-const LOOK_AGAIN = 5000, FUNKEL = 200, STAR_MS = 66;
+const LOOK_AGAIN = 5000, FUNKEL = 150, STAR_MS = 66;
 const NAMES = { sow: 'hier säen', water: 'gießen', weed: 'Unkraut zupfen', harvest: 'ernten' };
 
 /** friend: the dragon that helps, with its `growth`, or null: then Funkel does; grade: the child's. Resolves when the child goes back. */
@@ -177,9 +177,10 @@ export async function openFarm({ friend, grade }) {
         }
 
         function star() {
-            const picture = Object.assign(element('canvas'), { width: FUNKEL * 1.5, height: FUNKEL });
+            const picture = Object.assign(element('canvas'), { width: FUNKEL * 3, height: FUNKEL * 2 });
             spot.append(picture);
-            drawFunkel(picture.getContext('2d'), FUNKEL * 0.75, FUNKEL * 0.55, FUNKEL * 0.32);
+            spot.style.setProperty('--dragon-floor', '80%'); // it hovers a little
+            drawFunkel(picture.getContext('2d'), FUNKEL * 1.5, FUNKEL, FUNKEL * 0.48);
             loop = createLoop((at) => { place?.painted(at); return STAR_MS; }, () => topScreenLately() !== screen);
             loop.start();
         }

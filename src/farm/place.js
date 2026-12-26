@@ -72,7 +72,7 @@ export async function createFarmPlace(canvas, { light, lost }) {
             });
         }
         if (look.weeds) for (const [i, [x, z]] of WEED.at.entries()) put(`weed-${id}-${i}`, { x: x * bed.wide, z: z * bed.deep, high: WEED.high * (1 + 0.2 * Math.sin(bed.seed * 3 + i)), name: WEED.art, turned: i % 2 === 1 });
-        if (look.crop) { const sign = signOf(look.crop, art(CROPS[look.crop].sign ?? CROPS[look.crop].fruit)); put(`sign-${id}`, { x: Math.sign(bed.x) * bed.wide * 0.36, z: bed.deep * 0.43, high: STAKE, image: sign, own: light.things }); }
+        if (look.crop) { const sign = signOf(look.crop, art(CROPS[look.crop].sign ?? CROPS[look.crop].fruit)); put(`sign-${id}`, { x: Math.sign(bed.x) * bed.wide * 0.36, z: bed.deep * 0.43, high: STAKE, image: sign, own: light.mates }); }
     }
 
     return {
