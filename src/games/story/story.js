@@ -11,6 +11,7 @@ import { canListen, startListening } from '../../voice/listen.js';
 import { countWords, createFollower } from '../../voice/follow.js';
 import { bonusOf, listenTo } from '../../voice/reading.js';
 import { tapOn } from '../hand.js';
+import { paintingFor } from '../place.js';
 import { EACH, isRight, isWon, newRound } from './rules.js';
 
 const TONGUE = { german: 'de', english: 'en', italian: 'it' };
@@ -48,7 +49,9 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
     /** A page of the book: its picture, its text, and under it one field that first holds the buttons and then the questions. */
     function pageOf(page, number) {
         const text = document.createElement('p'), title = document.createElement('h3'), view = part('story-view');
-        view.style.background = `${artUrl(story.place)} 50% ${[story.at].flat()[number] ?? story.at}% / cover no-repeat`;
+        // the picture lies across the page: it shows the wide painting of the place, unless the story points at a spot in the upright one
+        const { art, near } = story.at === undefined ? paintingFor(story.place, 2, 1) : { art: story.place, near: null };
+        view.style.background = [near, art].filter(Boolean).map((name) => `${artUrl(name)} 50% ${[story.at].flat()[number] ?? story.at ?? 50}% / cover no-repeat`).join();
         view.dataset.sky = story.sky?.[number] ?? '';
         title.textContent = story.title;
         text.className = 'story-text';

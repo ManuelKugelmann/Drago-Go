@@ -23,7 +23,7 @@ export const ITALIAN = [
             ['Welcher Satz sagt, dass es ein schöner Tag ist?', 3],
         ] },
     ] },
-    { id: 'mercato', from: 3, to: 7, place: 'game-compare', at: 60, title: 'Al mercato', pages: [
+    { id: 'mercato', from: 3, to: 7, place: 'story-market', title: 'Al mercato', pages: [
         { say: ['È sabato.', 'Luca va al mercato con la nonna.', 'Ci sono tante persone.'], asks: [
             ['Welcher Tag ist es?', 0, 'Samstag', ['Montag', 'Sonntag', 'Freitag', 'Mittwoch']],
             ['Mit wem geht Luca zum Markt?', 1, 'mit der Oma', ['mit dem Vater', 'mit der Schwester', 'mit einem Freund', 'allein']],
