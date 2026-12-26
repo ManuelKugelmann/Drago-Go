@@ -17,6 +17,7 @@ const PLACE = { upright: 'deep/field-behind', near: 'deep/field-near', across: '
 const STONES = ['wall/stone-170', 'wall/stone-130b', 'wall/stone-170b', 'wall/stone-130']; // no two neighbours are the same stone
 const SLABS = 4; // public/art/wall/slab-1 … 4
 const TURNS = [1.5, -1, 0.5, -1.5, 1]; // degrees by which the stones with the digits lie askew in the grass
+const ASKS = 'Welche Zahl fehlt?';
 const key = ([row, index]) => `${row}-${index}`;
 
 export const options = { ownDragon: true, quiet: true, place: PLACE.upright }; // behind the end of the round; a wide window gets the wide one (ACROSS in ../place.js)
@@ -25,6 +26,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     const pyramid = newPyramid({ grade, random, fresh });
     const known = new Set(pyramid.given.map(key));
     let selected = null;
+    let told = false; // the dragon has just said why a number did not fit
     const typed = new Map(); // what stands in the open bricks, not confirmed yet
 
     const screen = document.createElement('div');
@@ -59,8 +61,11 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
 
     const entryOf = (brick) => typed.get(key(brick)) ?? '';
 
+    // the reason for a wrong number goes when the child goes on: the stones are dark again, and the dragon asks again
     function clearWhy() {
-        for (const lit of wall.querySelectorAll('.look')) lit.classList.remove('look');
+        for (const stone of wall.querySelectorAll('.look')) stone.classList.remove('look');
+        if (told) say(ASKS);
+        told = false;
     }
 
     function select(brick) {
@@ -84,6 +89,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             enter('');
             for (const brick of look) brickAt(brick).classList.add('look');
             again(element);
+            told = true;
             return say(line);
         }
         teach.done();
@@ -125,7 +131,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     const dragon = placeDragon(spot, friend, 'side');
     new ResizeObserver(() => dragon.fit()).observe(spot);
     arrive([...wall.querySelectorAll('.pyramid-brick')].reverse()); // from the ground up
-    say('Welche Zahl fehlt?');
+    say(ASKS);
     select(nextBrick(pyramid.size, known));
     const [row, index] = selected, below = [[row + 1, index], [row + 1, index + 1]].map(brickAt).filter(Boolean);
     teach.point(brickAt(selected), undefined, dragOver(...below, brickAt(selected))); // two stones carry the one above them

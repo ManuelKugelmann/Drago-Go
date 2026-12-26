@@ -155,6 +155,10 @@
 @container game (max-aspect-ratio: 1 / 1) and (min-height: 700px) {
     .pyramid-site { --tall: 84px; }
 }
+/* a short phone: everything a little closer, so the highest stone stays clear of the dragon's words */
+@container game (max-aspect-ratio: 1 / 1) and (max-height: 600px) {
+    .pyramid-site { --hh: 48px; --foot: 8px; gap: 20px; }
+}
 /* a small phone with its writing set large (360x640 becomes 246x437): everything a little smaller, four digits in a row.
    Narrower than any phone: 40 px are 58 px on the glass. */
 @container game (max-aspect-ratio: 1 / 1) and (max-height: 520px) {
@@ -204,5 +208,5 @@
 /* A window about as wide as high and no wider than a phone (one of two apps that share the screen): a small dragon, stones as wide
    as the half of the window allows. */
 @container game (min-aspect-ratio: 1 / 1) and (max-width: 520px) {
-    .pyramid-site { --a: calc(12 * var(--vw)); --hh: 48px; --tall: 56px; }
+    .pyramid-site { --a: max(48px, 12 * var(--vw)); --hh: 48px; --tall: 56px; }
 }
