@@ -8,12 +8,12 @@ import { glowOf, signsAt } from '../painted/signs.js';
 import { paintSpecks } from '../painted/specks.js';
 import { deskOf, filesOf, putAway, stay } from './desk.js';
 import { createForm } from './form.js';
-import { movesOf } from './moves.js';
+import { headingOf, movesOf } from './moves.js';
 
 const EYE = 0.16, FAR = 4000; // so far from above it is seen, radians; px the eye is away
 const SIZE = 0.86; // how large it is against a painted one, which was painted without its long horns
 const ROOM = 2.3, FLOOR = 0.76; // side of its square in its own heights, and where its feet stand in there
-const SOLES = 0.019; // of its height: seen from above its near foot lies so much below the middle one, and that one stands on the line
+const SOLES = 0.01; // of its height: seen from above its near foot lies so much below the middle one, and that one stands on the line
 const FLYING = { size: 0.8, lower: 0.24, ahead: 0.19, above: 0.55, higher: 0.22 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
 const SUN = [0, 0.72, 0.75], INK = 1 / 175, LEAST = 0.55; // px of its contour: a share of its height, and at least
 const SKULL = 0.34, HEAD = [0.07, 0.05, 0], MUZZLE = [0.25, -0.02, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle and its mouth from the bone of the head, and where a collar sits, from that of the neck, heights
@@ -70,13 +70,13 @@ function figure(bodyNow, dragon, { height, tall, larger }) {
     }
 
     function draw(ctx, frame, x, floor, { shadowed = true, lit = null, ms } = {}) {
-        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), moves = movesOf(form.rest, frame), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, px = whole * SIZE * form.drawn * (fly ? FLYING.size : 1), flip = frame.flip < 0 ? -1 : 1;
+        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = turnTo(headingOf(frame), ms), moves = movesOf(form.rest, frame, Math.cos(facing)), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, px = whole * SIZE * form.drawn * (fly ? FLYING.size : 1), flip = frame.flip < 0 ? -1 : 1;
         air.uniforms.fresh.value = FRESH + (frame.mood.colour ?? 0) * 0.6;
         air.uniforms.bright.value = BRIGHT + (frame.mood.light ?? 0);
         form.shadow(shadowed && !frame.fly);
         group.position.set(fly ? FLYING.ahead * px * Math.sin(moves.heading + Math.PI / 2) : 0, (fly ? -FLYING.lower * px : frame.slide === undefined ? SOLES * height : 0) + frame.hop * height, 0);
         group.scale.set(px * (1 + 0.3 * moves.squash), px * (1 - moves.squash), px * (1 + 0.3 * moves.squash));
-        group.rotation.y = turnTo(moves.heading, ms);
+        group.rotation.y = facing;
         const behind = fly ? Math.max(0, Math.sin(heading)) : 0;
         group.rotation.x = FLYING.above * behind;
         group.position.y += FLYING.higher * behind * px;
