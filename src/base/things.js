@@ -135,10 +135,12 @@ export const THINGS = {
     toy: { width: 64, height: 68, svg: ({ game } = {}) => toySvg(game) },
 };
 
+const LYING = new Set(['path', 'trio', 'sentence', 'articles', 'pairs', 'gems']); // toys of several pieces: each has its own shade on the ground (scene3d/lying.js)
+
 /** The picture of a thing as an <svg> string: painted where the pictures are there, else drawn. */
 export function thingSvg(id, state) {
-    const thing = THINGS[id];
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-thing.width / 2} ${-thing.height} ${thing.width} ${thing.height + 6}" aria-hidden="true">${paintedThing(id, state) ?? thing.svg(state)}</svg>`;
+    const thing = THINGS[id], lies = id === 'toy' && LYING.has(state?.game) ? ' data-lies' : '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-thing.width / 2} ${-thing.height} ${thing.width} ${thing.height + 6}" aria-hidden="true"${lies}>${paintedThing(id, state) ?? thing.svg(state)}</svg>`;
 }
 
 /** The picture in a wish bubble. wish: { kind, id? } as in wishes.js */

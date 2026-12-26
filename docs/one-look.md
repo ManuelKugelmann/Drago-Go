@@ -14,6 +14,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | what is learned with: digits, letters, words, answers | plain letters, never the painted ones | the game's own stones, cards, tiles |
 | how far one is | small paper lamps on a string: dark, `lit`, `low` (done, but not right the first time), `now` | `src/kit/lights.js` |
 | a slip of paper in a place seen from above | `.sheet` with `weighed`: it lies on the ground, its shade close, a pebble on two corners; no pebbles where the slip is so narrow that they would lie on the words | `src/kit/weighed.css` |
+| a toy of several pieces on the ground (stones, planks) | `data-lies` on its drawing (list `LYING` in `src/base/things.js`): each piece has its own close shade, no spot under all of them | `src/scene3d/lying.js`, `bubbles.css` |
 | what is chosen or meant | a ring of `var(--ring)`, 3 to 4 px | `outline` |
 | somebody speaks | cream bubble `#fffaf0`, line `--line` / `--edge` | nowhere else |
 | how a dragon is doing | plank under its name at the top (`src/base/status.js`); in the bubble stands only what it says; in a meeting the lamps for solved tasks hang beside the small board under its name | home, meeting |

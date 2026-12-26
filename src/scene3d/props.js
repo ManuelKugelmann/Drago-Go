@@ -3,6 +3,7 @@
 import { calm } from '../calm.js';
 import { drawnPicture } from './drawn.js';
 import { formOfPicture } from './form.js';
+import { LOWER, shadeOf } from './lying.js';
 import { groundAt, project } from './maths.js';
 import { shadowSheet } from './shadow.js';
 import { slabMesh } from './slab.js';
@@ -22,7 +23,7 @@ const spring = (t) => Math.sin(Math.PI * t);
 const springsUp = (t) => (t >= 1 ? 1 : 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2);
 
 const KEPT = 24; // drawings whose pictures are kept for the next place: a basket with every number of berries, the things of the home
-const pictures = new Map(); // drawing -> what became of it, { picture, below, grows, form }
+const pictures = new Map(); // drawing -> what became of it, { picture, below, grows, form, lies: it is several pieces on the ground }
 let line = Promise.resolve();
 /** work() in a turn of the page of its own, after those asked for before: three drawings made into pictures at once make the page stand still */
 const inTurn = (work) => { const mine = line.then(() => new Promise((next) => { setTimeout(next, 0); })).then(work); line = mine.catch(() => {}); return mine; };
@@ -31,7 +32,7 @@ function pictureOf(svg) {
     const drawing = svg.outerHTML, known = pictures.get(drawing);
     if (known) { pictures.delete(drawing); pictures.set(drawing, known); } // the one not asked for longest is the first to go
     else {
-        const made = {};
+        const made = { lies: 'lies' in svg.dataset };
         pictures.set(drawing, made);
         if (pictures.size > KEPT) pictures.delete(pictures.keys().next().value);
         drawnPicture(svg, HIGH).then((drawn) => inTurn(() => Object.assign(made, drawn, { form: formOfPicture(drawn.picture) }))).catch((error) => { pictures.delete(drawing); console.warn(error); }); // then the page's own drawing stays
@@ -106,8 +107,11 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
                 moved = true;
                 const x = one.foot[0] + one.slip;
                 if (footing) layStone(one, x);
-                const under = shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), shade: FIRM, tone: dark });
-                stage.sheet(`shadow-${one.index}`, { ...under, at: [under.at[0], one.foot[1], under.at[2]], below: BEFORE, over: true, always: true });
+                if (made.lies) stage.sheet(`shadow-${one.index}`, { at: [x, one.foot[1] - LOWER * size.height, one.foot[2]], ...size, below: made.below, picture: shadeOf(made.picture, dark), onTop: true, over: true, always: true });
+                else {
+                    const under = shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), shade: FIRM, tone: dark });
+                    stage.sheet(`shadow-${one.index}`, { ...under, at: [under.at[0], one.foot[1], under.at[2]], below: BEFORE, over: true, always: true });
+                }
                 stage.sheet(`prop-${one.index}`, { at: [x, one.foot[1], one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, light: light(), onTop: true, over: true, always: true });
             }
             return moved;
