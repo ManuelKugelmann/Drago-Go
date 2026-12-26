@@ -24,11 +24,14 @@ function hornsOf(name, species, seat, brow, { lit, dark }, hide) {
     if (pair && !misses.includes('pair')) pieces.push(...both(grown(made(pair, seat.root, SPREAD[name] ?? SPREAD.others, 1), thick(pair, 1))));
     if (one && !misses.includes('one')) pieces.push(...grown(made(one, brow(seat.root[0] + BROW.ahead), [0, 0], BROW.size), thick(one, BROW.size)));
     if (shield && !misses.includes('shield')) {
-        const { plates, from, to, long, wide, behind, lean } = SHIELD, middle = [seat.root[0] - behind, seat.root[1] - 0.09, 0];
-        pieces.push(...both(Array.from({ length: plates }, (_, i) => {
-            const turn = (from + ((to - from) * i) / (plates - 1)) * DEGREE, way = unit([-lean, Math.cos(turn), Math.sin(turn)]);
-            return blade({ root: middle.map((value, k) => value + way[k] * 0.07 * (k ? 1 : 0)), way, across: [0, -Math.sin(turn), Math.cos(turn)], long: long * (1 - 0.12 * i), wide, flat: 0.16, lit, dark });
-        })));
+        const { ribs, to, root, long, sides, behind, lean, thick, bay, pale } = SHIELD, middle = [seat.root[0] - behind, seat.root[1] - 0.09, 0], thin = mix(hide.lit, ...pale), roots = [], tips = [], tones = [];
+        for (let rib = 0; rib < ribs; rib++) for (const [on, reach, share] of rib < ribs - 1 ? bay : [bay[0]]) {
+            const aside = ((rib + on) / (ribs - 1)) * 2 - 1, turn = aside * to * DEGREE, way = unit([-lean, Math.cos(turn), Math.sin(turn)]), tone = mix(hide.dark, thin, share);
+            roots.push(middle.map((value, k) => value + (k ? way[k] * root : 0)));
+            tips.push(roots.at(-1).map((value, k) => value + way[k] * long * reach * (1 - sides * Math.abs(aside))));
+            tones.push([mix(tone, hide.dark, 0.35), tone]);
+        }
+        pieces.push(skin(roots, tips, thick, tones));
     }
     return pieces;
 }

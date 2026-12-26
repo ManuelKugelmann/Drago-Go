@@ -11,8 +11,8 @@ export const COLLAR = { horn: { wide: 1.2, high: 0.02, uneven: 0.013, folds: 3 }
 export const SPREAD = { others: [0.38, 0.3], big: [0.45, 0.5], ram: [0.75, 0.5], ibex: [0.3, 0.42], antelope: [0.24, 0.5], bull: [1.5, 0.7], antlers: [0.55, 0.7], buds: [0.4, 0.3] };
 /** The horn on its brow: so far before the roots of the pair, and so much smaller than its number says (it is measured on the same line). */
 export const BROW = { ahead: 0.09, size: 0.85 };
-/** The frill of a shield: plates in a half circle behind the head. from, to: degrees from straight up, out to the side. */
-export const SHIELD = { plates: 4, from: 14, to: 118, long: 0.2, wide: 0.075, behind: 0.09, lean: 0.55 };
+/** The frill of a shield: thin skin over ribs in a half circle behind the head. to: degrees from straight up, out to the side; root: where it begins, from its middle; sides: how much shorter it is there; bay: [share of the way to the next rib, how long there, how pale]; pale: what its skin has more than the hide, so much of it. */
+export const SHIELD = { ribs: 9, to: 114, root: 0.05, long: 0.25, sides: 0.28, behind: 0.09, lean: 0.55, thick: 0.007, bay: [[0, 1, 0], [0.16, 0.93, 0.85], [0.5, 0.84, 1], [0.84, 0.93, 0.85]], pale: [[0.95, 0.92, 0.88], 0.34] };
 
 /** Tail tips. blades: flat leaves [degrees off the way of the tail, long, wide]; knob: a thick end with [along, wide] steps. bend: how far a blade bends back, degrees */
 export const TIPS = {
