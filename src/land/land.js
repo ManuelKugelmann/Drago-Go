@@ -28,6 +28,8 @@ import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQ
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand } from './cells.js';
 import { createCompanion } from './companion.js';
 import { openingView } from './opening.js';
+import { windowOf } from './roam.js';
+import { skyline, skyPath } from './skyline.js';
 import { createGround } from './ground.js';
 import { createHeld } from './held.js';
 import { createPainter } from './paint.js';
@@ -66,7 +68,7 @@ export async function openLand({ friend, grade }) {
         hangLights(screen, { dragon: light.dragon });
         const view = { x: 0, y: 0 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light, changed: () => show() });
         const companion = createCompanion(screen, friend, { what: (x, y) => { const cell = cellAt(ground, land, x, y); return isGround(cell) ? 'ground' : isFree(cell) ? 'air' : 'open'; }, spotOf: painter.spotOf, start: { x: START, y: ground.lawnAt(START) - 1 } });
-        const purse = createPurse({ host: screen, top: () => header.offsetHeight });
+        const purse = createPurse({ host: screen, top: () => header.offsetHeight }), signs = () => screen.querySelector('.clear-purse').getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);
         let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began
         let asked = null, lastKind = null, sums = 0, answers = [], quiet = 0, fade = 0, looks = 0; // asked: { id, lump } or { id, thing, plan, sum, kind }
@@ -76,9 +78,16 @@ export async function openLand({ friend, grade }) {
             fresh = false;
             painter.paint({ land, view, ghost, frame, counts });
             companion.place();
+            openSky();
             return 0;
         }, () => topScreenLately() !== screen);
         const show = () => { fresh = true; loop.wake(); };
+        /** Nothing falls under the ground: rain and snow end where the first cell of ground or of a wall lies in every column. */
+        function openSky() {
+            if (!falling) return;
+            const [left, top] = painter.cellOf(0, 0), [right, bottom] = painter.cellOf(canvas.clientWidth, canvas.clientHeight);
+            falling.style.clipPath = skyPath(skyline((x, y) => isGround(cellAt(ground, land, x, y)), { left, right, top, bottom }), left, painter.spotOf, canvas.clientWidth);
+        }
         const keep = (next = land) => { hand.stop(); update('land', null, () => next).catch(warn); };
         const solved = () => { if (friend) keeper.learned(friend.id, 'task', Date.now()).catch(warn); else { earnStars('task'); emit('task:solved', { friendId: null }); } };
 
@@ -95,10 +104,10 @@ export async function openLand({ friend, grade }) {
             const [x, foot] = painter.spotOf((Math.min(...xs) + Math.max(...xs) + 1) / 2, Math.max(...ys) + 1), [, top] = painter.spotOf(xs[0], Math.min(...ys));
             ask.place({ x, y: foot, height: foot - top }, header.offsetHeight + 30);
         }
-        /** The columns and rows that are whole in sight. */
+        /** Where the dragon may stand to be seen: under the name and the purse and over the row of things; where that leaves it no place, anywhere in the window. */
         function sight() {
-            const [left, top] = painter.cellOf(0, 0), [right, bottom] = painter.cellOf(canvas.clientWidth, canvas.clientHeight);
-            return { left: left + 1, right: right - 1, top: top + 1, bottom: bottom - 1 };
+            const whole = { left: 0, right: canvas.clientWidth, top: 0, bottom: canvas.clientHeight }, half = Math.ceil(companion.wide / 2);
+            return [windowOf(painter.cellOf, { ...whole, top: signs().bottom, bottom: held.node.getBoundingClientRect().top }, half), windowOf(painter.cellOf, whole, 1)];
         }
         /** The land was moved: when it rests, the dragon comes into sight again. */
         function follows() { clearTimeout(looks); looks = setTimeout(() => companion.sight(sight()), FOLLOWS_MS); }
@@ -262,12 +271,11 @@ export async function openLand({ friend, grade }) {
                 return { points: held.at() === 'shovel' ? [lawn] : [[shovel.left + shovel.width / 2, shovel.top + shovel.height / 2], lawn], taps: true };
             });
         }
-        const dry = letFall(canvas, sky, () => topScreenLately() !== screen), watcher = new ResizeObserver(() => { purse.place(); point(); show(); follows(); });
+        const dry = letFall(canvas, sky, () => topScreenLately() !== screen), watcher = new ResizeObserver(() => { purse.place(); point(); show(); follows(); }), falling = screen.querySelector('.encounter-falling');
         watcher.observe(screen);
         if (!stored) update('land', null, () => land).catch(warn); // the land is the same one at the next visit, even if nothing was changed
         // in a low window the land lies lower and aside, so that the dragon stands clear of the name and the purse
-        const signs = screen.querySelector('.clear-purse').getBoundingClientRect();
-        Object.assign(view, openingView({ wide: canvas.clientWidth, high: canvas.clientHeight, signs: { right: signs.right, bottom: signs.bottom }, things: held.node.getBoundingClientRect().top, dragon: { x: companion.column, tall: companion.tall, wide: companion.wide } }));
+        Object.assign(view, openingView({ wide: canvas.clientWidth, high: canvas.clientHeight, signs: signs(), things: held.node.getBoundingClientRect().top, dragon: { x: companion.column, tall: companion.tall, wide: companion.wide } }));
         loop.start();
         appear(screen, null);
         canvas.focus({ preventScroll: true });

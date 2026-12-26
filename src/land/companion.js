@@ -18,8 +18,8 @@ const STAR = { size: 24, floor: 0.8, tall: 1, pace: 5 }; // Funkel: px from its 
 /**
  * host: the land's screen; friend: the dragon that goes along, with its growth, or null. what(x, y): 'ground', 'open' or 'air' (roam.js);
  * spotOf(x, y): where a point of the land is on the screen, px; start: { x, y } the cell it is in at first (it finds the nearest place with room).
- * -> { place(): puts it where the land is now, beside(cells, window): it comes to what was worked at, as far as that is in sight,
- *      sight(window): it comes into the window ({ left, right, top, bottom } in cells, roam.js), settle(): the land around it has changed,
+ * -> { place(): puts it where the land is now, beside(cells, windows): it comes to what was worked at, as far as that is in sight,
+ *      sight(windows): it comes into the first of the windows that has a place for it (each of roam.js windowOf), settle(): the land around it has changed,
  *      feel(action): of mountDragon, tall, wide: cells it takes, column: where it is at first, leave() }
  */
 export function createCompanion(host, friend, { what, spotOf, start }) {
@@ -77,14 +77,16 @@ export function createCompanion(host, friend, { what, spotOf, start }) {
         begin(legs[0]);
         frame = requestAnimationFrame(move);
     }
+    /** Where it is seen from `from`: in the first of the windows that has a place for it; in none: where it is. */
+    const seenFrom = (from, windows) => windows.reduce((found, window) => found ?? inSight(what, from, window, tall), null) ?? from;
     place();
     return {
         place,
         tall,
         wide: live ? tall * WIDE : STAR.tall,
         column: at.x,
-        beside(cells, window) { const way = wayBeside(what, at, cells, tall), end = way[way.length - 1] ?? at, seen = inSight(what, end, window, tall); go(seen === end ? way : [seen]); },
-        sight(window) { const next = inSight(what, at, window, tall); if (next !== at) go([next]); },
+        beside(cells, windows) { const way = wayBeside(what, at, cells, tall), end = way[way.length - 1] ?? at, seen = seenFrom(end, windows); go(seen === end ? way : [seen]); },
+        sight(windows) { const next = seenFrom(at, windows); if (next !== at) go([next]); },
         settle() { const next = settled(what, at, tall); if (next !== at) go([next]); },
         feel: (action, options) => live?.action(action, options),
         leave() { cancelAnimationFrame(frame); live?.destroy(); node.remove(); },

@@ -55,8 +55,17 @@ export function wayBeside(what, from, cells, tall) {
 }
 
 /**
- * The place it has when it must be seen: where it is, if that lies in the window ({ left, right, top, bottom }: the columns and rows that are whole
- * in sight), else the nearest place in it that has room ({ x, y, flies: true }). Where the window has none, it stays.
+ * The part of the window it may stand in: cellOf(x, y): the cell under a point of the window, px; free: { left, right, top, bottom } px, what the
+ * signs above and the row of things below leave; half: cells from its middle to its side. -> { left, right, top, bottom }: the columns its middle
+ * may be in, so that all of it is in the window, and the rows that are whole in the free part.
+ */
+export function windowOf(cellOf, free, half) {
+    const [left, top] = cellOf(free.left, free.top), [right, bottom] = cellOf(free.right, free.bottom);
+    return { left: left + half, right: right - half, top: top + 1, bottom: bottom - 1 };
+}
+
+/**
+ * The place it has when it must be seen: where it is, if that lies in the window (of windowOf), else the nearest place in it that has room ({ x, y, flies: true }); null: the window has none.
  */
 export function inSight(what, at, { left, right, top, bottom }, tall) {
     const fits = (x, y) => x >= left && x <= right && y - Math.min(tall, SEEN) + 1 >= top && y <= bottom;
@@ -69,7 +78,7 @@ export function inSight(what, at, { left, right, top, bottom }, tall) {
             if (y !== undefined) return { x, y, flies: true };
         }
     }
-    return at;
+    return null;
 }
 
 /** The place it has when the land around it has changed: where it stands if it still can, else the nearest one with room ({ x, y, flies: true }). */

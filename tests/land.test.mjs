@@ -255,16 +255,19 @@ test('the ground under a seed is fixed: the same lumps of the same kinds in the 
 });
 
 test('the dragon stays in sight: where the window leaves it behind it comes to the nearest place in it that has room, and stays where there is none', async () => {
-    const { inSight } = await import('../src/land/roam.js');
+    const { inSight, windowOf } = await import('../src/land/roam.js');
+    const cellOf = (x, y) => [Math.floor((x - 195) / 48), Math.floor((y - 390) / 48)]; // a window of 390x780 with the land's nought in its middle
+    assert.deepEqual(windowOf(cellOf, { left: 0, right: 390, top: 99, bottom: 660 }, 2), { left: -3, right: 2, top: -6, bottom: 4 }, 'in by half its width, under the signs, over the row of things');
+    assert.deepEqual(windowOf(cellOf, { left: 0, right: 390, top: 99, bottom: 660 }, 1), { left: -4, right: 3, top: -6, bottom: 4 });
     const level = (x, y) => (y >= 0 ? 'ground' : 'air'), at = { x: 0, y: -1 };
     assert.equal(inSight(level, at, { left: -5, right: 5, top: -6, bottom: 4 }, 2), at, 'in sight it stays');
     assert.deepEqual(inSight(level, at, { left: 6, right: 14, top: -6, bottom: 4 }, 2), { x: 6, y: -1, flies: true }, 'the nearest column of the window');
     assert.deepEqual(inSight(level, at, { left: -20, right: -9, top: -6, bottom: 4 }, 2), { x: -9, y: -1, flies: true });
-    assert.equal(inSight(level, at, { left: -5, right: 5, top: 2, bottom: 12 }, 2), at, 'under the lawn there is no room: it stays above');
+    assert.equal(inSight(level, at, { left: -5, right: 5, top: 2, bottom: 12 }, 2), null, 'under the lawn there is no room');
     const pit = (x, y) => (x >= 7 && x <= 9 && y < 6 ? 'air' : level(x, y));
     assert.deepEqual(inSight(pit, at, { left: -5, right: 12, top: 2, bottom: 12 }, 2), { x: 8, y: 5, flies: true }, 'into the pit that is in sight');
     assert.equal(inSight(level, at, { left: -5, right: 5, top: -2, bottom: 4 }, 3), at, 'a low window need not hold all of a grown one');
-    assert.equal(inSight(level, at, { left: -5, right: 5, top: -1, bottom: 4 }, 3), at, 'a window too low for it: it stays');
+    assert.equal(inSight(level, at, { left: -5, right: 5, top: -1, bottom: 4 }, 3), null, 'a window too low for it');
 });
 
 test('the land opens with the lawn in the middle; in a low window lower and aside, so that the dragon stands clear of the signs', async () => {
@@ -283,4 +286,12 @@ test('the land opens with the lawn in the middle; in a low window lower and asid
     }
     const narrow = openingView({ wide: 246, high: 437, signs: { right: 238, bottom: 93 }, things: 317, dragon: grown });
     assert.equal(narrow.x, -0, 'no room beside the signs: it is not pushed out of the window');
+});
+
+test('rain and snow end at the open sky: the first ground or wall of every column, down to the floor of an open pit', async () => {
+    const { skyline, skyPath } = await import('../src/land/skyline.js');
+    const solid = (x, y) => (x === 2 ? y >= 3 : x === 4 ? y >= -2 : y >= 0); // a pit at column 2, a wall at column 4
+    assert.deepEqual(skyline(solid, { left: 0, right: 5, top: -4, bottom: 5 }), [0, 0, 3, 0, -2, 0]);
+    assert.deepEqual(skyline(() => false, { left: 0, right: 1, top: -4, bottom: 5 }), [6, 6], 'open all the way down');
+    assert.equal(skyPath([0, 2], 10, (x, y) => [x * 10, y * 10 + 100], 300), 'polygon(0 0, 300px 0, 120px 120px, 110px 120px, 110px 100px, 100px 100px)');
 });

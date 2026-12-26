@@ -4,13 +4,18 @@
 import { artPath } from '../art.js';
 import { LOOKS } from '../data/land.js';
 
+/** Whether a light leaves a picture as it is painted: the friendly day. */
+export const plain = (light) => !light[3] && light.slice(0, 3).every((part) => part > 0.995);
+
 /** A sheet that is needed no longer gives its memory back. */
 export const drop = (sheet) => { if (sheet instanceof HTMLCanvasElement) sheet.width = sheet.height = 0; };
 
 /** The picture in the light of the hour: every colour multiplied with [r, g, b] (0..1). -> a canvas */
 export function inLight(image, light) {
     const sheet = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), pen = sheet.getContext('2d');
+    if (light[3]) pen.filter = `saturate(${1 - light[3]})`; // the fourth number: so much of its own colour it loses (data/light.js)
     pen.drawImage(image, 0, 0);
+    pen.filter = 'none';
     pen.globalCompositeOperation = 'multiply';
     pen.fillStyle = `rgb(${light.slice(0, 3).map((part) => Math.round(part * 255)).join(' ')})`;
     pen.fillRect(0, 0, sheet.width, sheet.height);

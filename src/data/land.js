@@ -82,7 +82,7 @@ export const LOOKS = {
  * pictures painted in snow (the wall with a cap of snow, so with more air over it), under the light of the hour only.
  */
 export const BEHIND = {
-    sky: { art: 'garden/sky' },
+    sky: { art: 'garden/sky', winter: { art: 'garden/snow/sky' } },
     far: { art: 'garden/trees-far', winter: { art: 'garden/snow/trees-far' }, slow: 0.1, tall: 4.2, foot: 0.4, squeeze: 0.8 },
     near: { art: 'garden/trees', winter: { art: 'garden/snow/trees' }, slow: 0.22, tall: 6, foot: 1.2 },
     rows: ['far', 'near'],

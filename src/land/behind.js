@@ -3,7 +3,7 @@
 // garden's winter ones. Where the pictures are missing: a sky of two colours and flat hills.
 import { artPath } from '../art.js';
 import { BEHIND, SKIES } from '../data/land.js';
-import { carried, drop, inLight } from './tiles.js';
+import { carried, drop, inLight, plain } from './tiles.js';
 
 const WAVES = [[[190, 26], [67, 9]], [[130, 20], [41, 7]]]; // of the hills without a picture: [px long, px high]
 const sheetOf = (wide, high) => Object.assign(document.createElement('canvas'), { width: wide, height: high });
@@ -44,7 +44,7 @@ function grassOf(tile, colour, strong) {
  * which stays cool in the evening; winterLight: the light on pictures that are painted in snow; changed(): a picture has come. -> draw(pen, { wide, high, view, cell }); draw.drop(): the land is left
  */
 export function createBehind({ time, light, white, snowLight, winterLight, changed }) {
-    const pictures = {}, cool = light.slice(0, 3).map((part, i) => part + (snowLight[i] - part) * white);
+    const pictures = {}, cool = [...light.slice(0, 3).map((part, i) => part + (snowLight[i] - part) * white), light[3] ?? 0];
     const lit = (hex) => `rgb(${[1, 3, 5].map((at, i) => Math.round(parseInt(hex.slice(at, at + 2), 16) * light[i])).join(' ')})`;
     let under = null, grass = null, blades = null, gone = false; // under: the colour at the lawn's lower edge: it goes on below it, as grass
     const winter = white >= BEHIND.snow.winter, of = (name) => (winter && BEHIND[name].winter ? { ...BEHIND[name], ...BEHIND[name].winter } : BEHIND[name]);
@@ -58,7 +58,8 @@ export function createBehind({ time, light, white, snowLight, winterLight, chang
             if (gone) return;
             const snowed = white && name !== 'sky';
             const pale = snowed && !painted ? snowy(image, white) : image;
-            pictures[name] = time === 'day' && !snowed ? image : inLight(pale, painted ? winterLight : snowed ? cool : light);
+            const shine = painted ? winterLight : snowed ? cool : light;
+            pictures[name] = plain(shine) && pale === image ? image : inLight(pale, shine);
             drop(pale);
             if (name === 'lawn') { // its lowest row is one colour
                 const spot = sheetOf(1, 1).getContext('2d');
