@@ -39,6 +39,7 @@ import { createFliers } from './solid/fliers.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
 import { createMarker } from './solid/marker.js';
 import { blobMaterial, figureMaterial, shared, skyMaterial } from './solid/materials.js';
+import { doorMaterial } from './solid/portal.js';
 import { detail } from '../../fidelity.js';
 import { STEPS } from '../quality.js';
 import { createOpening } from './solid/opening.js';
@@ -322,7 +323,7 @@ export function createView(container, { at, metres, on }) {
         }
         return Promise.all(works);
     }
-    const prepared = Promise.all([prepare([...world.materials(), blobMaterial(), ...fliers?.materials ?? []]), prepare([sky.material, figureMaterial(null), ...marker.materials], true)])
+    const prepared = Promise.all([prepare([...world.materials(), blobMaterial(), ...fliers?.materials ?? []]), prepare([sky.material, figureMaterial(null), doorMaterial(null), ...marker.materials], true)])
         .then(() => new Promise((go) => { renderer.initTexture(skins.texture); setTimeout(go); })) // 23 MB, or 6: not in one go with the first picture
         .catch((error) => console.warn(error));
 

@@ -1,22 +1,24 @@
 // The way into the hollow world: a hole in thin air (public/art/things/portal.webp, by the same numbers as in scripts/paint-portal.py). The cavern behind it is seen
 // as through water, threads of light wind round its rim, and sparks are drawn in. It moves with the pictures the map draws anyway and asks for none of its own.
-import { ShaderMaterial, Vector2 } from 'three';
-import { shared } from './materials.js';
+import { DoubleSide, ShaderMaterial, Vector2 } from 'three';
+import { FAR, HAZE, PLACE, shared } from './materials.js';
 
 const HALF = new Vector2(0.36, 0.385); // half of the opening, in shares of the picture; the rest is for the light around it
+const FLOATS = { above: 0.06, sways: 0.012 }; // in the land: its rim nearly touches the ground, for its picture has air below it; in shares of its height
+const WHOLE = new Vector2(0.57, 0.57); // of a picture that is nothing but the world behind, all is seen
 const CLEAR = 0.8; // so far from the middle the picture is only cavern, without the threads that are painted there for where nothing can be drawn
 
-const FRAGMENT = `uniform sampler2D picture; uniform float time; uniform vec2 halfOf; varying vec2 vUv;
-    const vec3 COLD = vec3(0.70, 0.97, 0.90), WARM = vec3(1.0, 0.90, 0.62), HAZE = vec3(0.80, 1.0, 0.93), DEEP = vec3(0.05, 0.20, 0.25);
-    void main() {
-        vec2 at = (vUv - 0.5) / halfOf;
+const PORTAL = `uniform sampler2D picture; uniform vec2 halfOf, sees;
+    const vec3 COLD = vec3(0.70, 0.97, 0.90), WARM = vec3(1.0, 0.90, 0.62), GLOW = vec3(0.80, 1.0, 0.93), DEEP = vec3(0.05, 0.20, 0.25);
+    // at: 1 is its rim -> its colour, already weighed with how much of it there is
+    vec4 portal(vec2 at) {
         float far = length(at), turn = atan(at.y, at.x);
         if (far > 1.37) discard;
         float rim = 1.0 + 0.030 * sin(turn * 3.0 + time * 0.5) + 0.022 * sin(turn * 5.0 + 1.0 - time * 0.8) + 0.012 * sin(turn * 9.0 + 2.0 + time * 1.3);
         // the world behind: nearer to the rim it is drawn along with the threads
         float drag = far * far * 0.10 * sin(time * 0.5) + 0.02 * sin(far * 9.0 - time * 1.1);
         vec2 way = mat2(cos(drag), sin(drag), -sin(drag), cos(drag)) * at * ${CLEAR.toFixed(2)} * (1.0 + 0.012 * sin(time * 0.7 - far * 6.0));
-        vec3 seen = texture2D(picture, 0.5 + way * halfOf).rgb;
+        vec3 seen = texture2D(picture, 0.5 + way * sees).rgb;
         seen = mix(seen, DEEP, smoothstep(0.7, 1.05, far) * 0.5);
         float cover = smoothstep(0.0, -0.05, far - rim), band = smoothstep(0.13, 0.02, abs(far - rim)) * 0.62;
         for (int i = 0; i < 5; i++) {
@@ -37,13 +39,30 @@ const FRAGMENT = `uniform sampler2D picture; uniform float time; uniform vec2 ha
             cover = cover * (1.0 - thread) + thread;
         }
         float halo = smoothstep(1.36, 1.0, far) * (0.22 + 0.04 * sin(time * 1.1)) * (1.0 - cover);
-        gl_FragColor = vec4(made + HAZE * halo, cover + halo);
+        return vec4(made + GLOW * halo, cover + halo);
     }`;
 
 /** vertex: of the things at the lower edge (camp.js); texture: the painted hole. */
 export const portalPaper = (texture, vertex) => new ShaderMaterial({
-    uniforms: { time: shared.time, picture: { value: texture }, halfOf: { value: HALF } },
-    vertexShader: vertex, fragmentShader: FRAGMENT, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
+    uniforms: { time: shared.time, picture: { value: texture }, halfOf: { value: HALF }, sees: { value: HALF } },
+    vertexShader: vertex, fragmentShader: `uniform float time; varying vec2 vUv; ${PORTAL} void main() { gl_FragColor = portal((vUv - 0.5) / halfOf); }`, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
+});
+
+/** The same hole as a thing that floats in the land, upright and turned to the eye: at some places a game is seen through it (map/doors.js). open: 1 is its whole size, asleep it is only a small whirl. */
+export const doorMaterial = (picture) => new ShaderMaterial({
+    uniforms: { ...shared, picture: { value: picture }, halfOf: { value: HALF }, sees: { value: WHOLE }, open: { value: 0 }, seen: { value: 1 }, turn: { value: 0 } },
+    vertexShader: `uniform vec2 right; uniform vec3 upright; uniform float time, turn; varying vec2 vUv; ${FAR}
+        void main() {
+            vec3 place = (modelMatrix * vec4(vec3(right * position.x, 0.0) + upright * (position.y - ${FLOATS.above} + ${FLOATS.sways} * sin(time * 0.9 + turn)), 1.0)).xyz;
+            vUv = vec2(position.x + 0.5, position.y);
+            ${PLACE}
+        }`,
+    fragmentShader: `uniform float time, open, seen; varying vec2 vUv; ${HAZE} ${PORTAL}
+        void main() {
+            vec4 c = portal((vUv - 0.5) / halfOf / max(open, 0.01));
+            gl_FragColor = vec4(airy(c.rgb / max(c.a, 0.01), 0.35 * length(vSeen) * (1.0 - weather.z)) * c.a, c.a) * seen;
+        }`,
+    side: DoubleSide, transparent: true, premultipliedAlpha: true, depthWrite: false
 });
 
 const SHINE = `uniform float time; varying vec2 vUv;

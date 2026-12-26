@@ -7,7 +7,7 @@ import { campCount, createCamp } from './camp.js';
 import { createCover } from './cover.js';
 import { arrivalsAt, isDue, rarest } from './arrivals.js';
 import { ashore } from './ashore.js';
-import { besideWay, standingPlace } from './standing.js';
+import { besideWay, openPlace, standingPlace } from './standing.js';
 import { NOTICES_M, stepNearer } from './curious.js';
 import { TURNED, strollSpots } from './stroll.js';
 import { startEncounter } from '../encounter/encounter.js';
@@ -39,6 +39,7 @@ import { EVENING } from '../data/evening.js';
 import { exploreLine } from '../data/explore.js';
 import { daytime, startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
+import { createDoors } from './enter-doors.js';
 import { createPlaceMarkers } from './placeMarkers.js';
 import { STEPS, watchPictures } from './quality.js';
 import { spawnsAtLure } from './places.js';
@@ -933,12 +934,15 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** The map is there: bushes and meeting points appear, and the dragons learn where they stand. */
     async function startPlaces() {
         refresh();
+        const walkUp = (place, event) => walkTo(place, event, reach * WALK_UP_TO);
+        const doors = await createDoors({ tag, toast, reach: () => reach, walkTo: walkUp, friends: () => friends, asleep: allSleep, busy(is) { inEncounter = is; } });
         placeMarkers = await createPlaceMarkers(view, {
+            doors,
             viewRadius: VIEW_RADIUS_M,
             // without a map (no network) the bushes stay at their points
-            standAt: (lat, lon) => besideWay(view, lat, lon) ?? (mapMissing ? { lat, lon } : null),
+            standAt: ({ lat, lon, kind }) => (kind === 'door' ? openPlace : besideWay)(view, lat, lon) ?? (mapMissing ? { lat, lon } : null),
             reach: () => reach,
-            walkTo: (place, event) => walkTo(place, event, reach * WALK_UP_TO),
+            walkTo: walkUp,
             tag, tagBefore: kept.before ? (id) => tagOf(id, kept.before) : null,
             toast,
             onFood: gathered,

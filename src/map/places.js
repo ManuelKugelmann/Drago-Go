@@ -2,6 +2,7 @@
 // - Meeting points (bus stops, stations, playgrounds) attract extra dragons.
 // - Towers attract dragons of the sky.
 // - Other points of interest are berry bushes: the child picks up food for the dragons there.
+// - At some a portal floats, behind which a game waits (doors.js).
 import { TOWERS } from '../data/skyDragons.js';
 import { distanceMeters, offset } from './geo.js';
 import { DURATION_MS, hash } from './spawn.js';
@@ -10,7 +11,7 @@ const LURE_CLASSES = new Set(['bus', 'railway', 'playground']);
 const LURE_SUBCLASSES = new Set(['bus_stop', 'bus_station', 'tram_stop', 'station', 'halt', 'subway', 'playground']);
 
 /** Places of one kind closer together than this are merged into one, so the map does not fill up. */
-export const PLACE_GRID_M = { bush: 160, lure: 90, tower: 200 };
+export const PLACE_GRID_M = { bush: 160, lure: 90, tower: 200, door: 420 };
 /** A berry bush can be picked again after this long. */
 export const BUSH_REST_MS = 5 * 60 * 1000;
 
@@ -26,8 +27,8 @@ const quant = (degrees) => Math.round(degrees * 1e5);
 
 /**
  * pois: [{ lat, lon, class, subclass, rank }] from the map (duplicates allowed).
- * -> [{ key, kind, lat, lon, distance }] within radius of center, at most one of each kind per grid cell
- * (the most important one), nearest first. kindOf: placeKind or towerKind.
+ * -> [{ key, kind, lat, lon, class, subclass, distance }] within radius of center, at most one of each kind per grid cell
+ * (the most important one), nearest first. kindOf: placeKind, towerKind or doorKind.
  */
 export function placesAround(pois, center, radius, kindOf = placeKind) {
     const shrink = Math.cos(((Math.floor(center.lat) + 0.5) * Math.PI) / 180);
@@ -42,7 +43,7 @@ export function placesAround(pois, center, radius, kindOf = placeKind) {
         const key = `${kind}:${quant(poi.lat)}:${quant(poi.lon)}`;
         const rank = poi.rank ?? 99;
         const old = best.get(cell);
-        if (!old || rank < old.rank || (rank === old.rank && key < old.key)) best.set(cell, { key, kind, lat: poi.lat, lon: poi.lon, distance, rank });
+        if (!old || rank < old.rank || (rank === old.rank && key < old.key)) best.set(cell, { key, kind, lat: poi.lat, lon: poi.lon, class: poi.class, subclass: poi.subclass, distance, rank });
     }
     return [...best.values()].map(({ rank, ...place }) => place).sort((a, b) => a.distance - b.distance);
 }

@@ -1,0 +1,14 @@
+// What waits behind the magic portals on the map (src/map/doors.js), by the kind of place they float at: at a library something to read, at a bakery the kitchen.
+// at: classes of the map's points of interest; games: ids (src/games/games.js); finds: what the dragon brings along from there (src/care/materials.js).
+// The first line that knows a place counts. Left out on purpose: graveyards, hospitals, bars, water to swim in, stations with rails.
+export const BEHIND = [
+    { at: ['library', 'school', 'college', 'university', 'books'], games: ['story', 'bridge', 'sentence', 'articles', 'gems', 'trio'], finds: { fibre: 2 } },
+    { at: ['bakery', 'cafe', 'restaurant', 'fast_food', 'ice_cream', 'supermarket', 'marketplace', 'greengrocer', 'deli'], games: ['kitchen', 'slice', 'compare'], finds: { wood: 2 } },
+    { at: ['place_of_worship', 'town_hall'], games: ['clock', 'pyramid', 'gems'], finds: { stone: 2 } },
+    { at: ['castle', 'museum', 'monument', 'attraction', 'art_gallery', 'theatre'], games: ['dig', 'treasure', 'maze', 'pyramid', 'ember'], finds: { stone: 1, crystal: 1 } },
+    { at: ['pitch', 'stadium', 'sports_centre', 'playground', 'athletics', 'golf'], games: ['race', 'double', 'ride', 'lovers', 'pairs'], finds: { fibre: 1, wood: 1 } },
+    { at: ['park', 'garden', 'picnic_site', 'campsite', 'viewpoint'], games: ['nests', 'path', 'builder', 'race', 'lovers', 'pairs'], finds: { wood: 1, fibre: 1 } },
+];
+
+/** What is in the purse, for one and for more: { stone: 2 } is „2 Steine“. */
+export const FINDS = { stone: ['1 Stein', 'Steine'], wood: ['1 Stück Holz', 'Stück Holz'], crystal: ['1 Kristall', 'Kristalle'], fibre: ['1 Bündel Gras', 'Bündel Gras'] };

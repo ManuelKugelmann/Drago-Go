@@ -1,10 +1,11 @@
-// The things of the game in the scene: dragons, berry bushes, signposts. Each stands on its real place among the
+// The things of the game in the scene: dragons, berry bushes, signposts, portals. Each stands on its real place among the
 // trees and houses. A see-through button of the page follows it, so it can be tapped and read out like any button.
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Vector3 } from 'three';
 import { stillPainted } from '../../../dragons/canvas.js';
 import { createBlobs } from './blobs.js';
 import { createBodies } from './bodies.js';
 import { figureMaterial, shared } from './materials.js';
+import { doorMaterial } from './portal.js';
 import { createThrown } from './thrown.js';
 import { comesAt } from '../../curious.js';
 import { TURNED, setsOff, strollAt, viewOf } from '../../stroll.js';
@@ -31,6 +32,9 @@ const GONE_M = 64, BACK_M = 70, FADE_SECONDS = 0.3;
 const LIES = 0.2, WHEELS = 2.5;
 /** From so near a dragon with a body looks at the child; its middle is this high, a share of its height. */
 const WATCHES_M = 90, MIDDLE = 0.42;
+
+/** A portal opens as wide as this: one that sleeps, one in the distance, one the child can go through. In so many seconds it is there. */
+const OPEN = { asleep: 0.34, far: 0.9, near: 1.06, seconds: 0.4 };
 
 const upright = new PlaneGeometry(1, 1).translate(0, 0.5, 0);
 
@@ -135,12 +139,14 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
     return {
         replant,
         /** The graphics card has forgotten everything. */
-        renew() { for (const one of all) if (one.mesh) hush(one); },
+        renew() { for (const one of all) if (one.mesh && !one.door) hush(one); },
         /** A slow phone: nobody sets off any more. */
         rest() { calm = true; },
         /** Whether a dragon in sight is on its way. */
         walking: () => [...all].some((one) => one.seen && one.stroll?.goes),
-        /** element: the button. x, y: its place in the frame. look: { kind: 'dragon', dragon, canvas }, { kind: 'bait', canvas, from: { x, y } on the page if it is thrown there from the hand, then(): it lies there } or { kind: 'bush' | 'lure' }. */
+        /**
+         * element: the button. x, y: its place in the frame. look: { kind: 'dragon', dragon, canvas }, { kind: 'bait', canvas, from: { x, y } on the page if it is thrown there from the hand, then(): it lies there },
+         * { kind: 'door', canvas: what is seen in the portal, ready: it is painted, turn: how it sways } or { kind: 'bush' | 'lure' }. */
         add(element, x, y, look) {
             const one = { element, x, y, home: [x, y], kind: look.kind, near: false, resting: false, start: Math.random() * 3, facing: 1, view: 'side', heads: Math.random() * 6 };
             hits.append(element);
@@ -150,15 +156,16 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                 one.still = textureOf(look.canvas);
                 one.then = look.then;
                 if (look.kind === 'bait') one.thrown = createThrown(look.canvas, one.still, still ? null : look.from);
-                one.mesh = one.thrown?.mesh ?? new Mesh(upright, figureMaterial(one.still));
+                one.door = look.kind === 'door';
+                one.mesh = one.thrown?.mesh ?? new Mesh(upright, one.door ? doorMaterial(one.still) : figureMaterial(one.still));
                 one.mesh.renderOrder = LAYER.figure;
                 one.mesh.frustumCulled = false;
-                if (!one.thrown) one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
+                if (one.door) one.mesh.material.uniforms.turn.value = look.turn; else if (!one.thrown) one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
                 one.mesh.material.uniforms.seen.value = still || one.thrown ? 1 : 0; // it comes softly
                 one.tall = size[one.kind] * (look.dragon ? YOUNG + (1 - YOUNG) * 2 * (look.dragon.growth ?? 0) : 1);
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
-                stillPainted(look.canvas).then(() => {
+                (look.ready ?? stillPainted(look.canvas)).then(() => {
                     one.still.needsUpdate = true;
                     onChange();
                 });
@@ -239,7 +246,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                     const [hx, hy] = one.home, now = one.thrown.move(dt, one.home, relief.at(hx, hy) + world.deck(hx, hy), one.tall * share, camera, pixels, screen);
                     [one.x, one.y, one.stroll, one.rests] = [now.x, now.y, { up: now.up, goes: now.there ? null : [1, 0] }, now.rests];
                     if (now.there && !one.lies) { one.lies = true; one.then?.(); }
-                } else if (one.mesh) { walk(one, dt); if (!one.body) show(one, seconds + one.start, dt, above); }
+                } else if (one.mesh) { walk(one, dt); if (!one.body && !one.door) show(one, seconds + one.start, dt, above); }
                 const deck = world.deck(one.x, one.y);
                 const up = one.stroll?.up ?? 0;
                 spot.set(one.x, one.y, relief.at(one.x, one.y) + deck + up);
@@ -247,8 +254,9 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                 if (one.mesh) {
                     one.mesh.position.copy(spot);
                     one.mesh.scale.setScalar(one.tall * share);
-                    const { bounce, seen: there } = one.mesh.material.uniforms, t = seconds + one.start;
-                    const goes = one.stroll?.goes, hop = (goes ? !up && !one.walking && !one.body && !one.thrown : one.near) ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
+                    const { bounce, open, seen: there } = one.mesh.material.uniforms, t = seconds + one.start;
+                    if (one.door) open.value += ((one.resting ? OPEN.asleep : one.near ? OPEN.near : OPEN.far) - open.value) * (still ? 1 : 1 - Math.exp(-dt / OPEN.seconds));
+                    const goes = one.stroll?.goes, hop = (goes ? !up && !one.walking && !one.body && !one.thrown : one.near && !one.door) ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
                     one.hop = 0.1 * hop + up / (one.tall * share);
                     bounce?.value.set(1 + 0.05 * hop + (one.kind === 'dragon' ? 0.015 * Math.sin(t * 1.85) : 0), 0.1 * hop);
                     if (away < GONE_M || away > BACK_M) one.gone = away < GONE_M && !one.thrown;
@@ -270,7 +278,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                 spot.project(camera);
                 const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4 && (!one.mesh || one.mesh.visible || one.body?.shown > 0);
                 one.seen = spot.z < 1 && Math.abs(spot.x) < 0.95 && Math.abs(spot.y) < 0.98;
-                if (seen && one.mesh) shaded.push({ x: one.x, y: one.y, deck, size: one.tall * share, hop: one.hop });
+                if (seen && one.mesh && !one.door) shaded.push({ x: one.x, y: one.y, deck, size: one.tall * share, hop: one.hop });
                 const unseen = one.element.classList.contains('map-hit');
                 if (unseen && !follow) continue;
                 write(one, 'display', seen ? '' : 'none');

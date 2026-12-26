@@ -86,6 +86,9 @@ function spots() {
     return found;
 }
 
+/** What there is at such a place: a library and a bakery in the village, a place to rest at the lake, else something to look at, or a garden. */
+const kindOf = ([x, y], i) => (HOUSES.some(({ at }) => Math.hypot(at[0] - x, at[1] - y) < 90) ? ['library', 'bakery'][i % 2] : outside(LAKE, x, y) < 90 ? ['picnic_site', 'attraction'][i % 2] : ['attraction', 'garden', 'campsite'][i % 3]);
+
 /** A way that crosses water goes over it by a bridge: { line, bridge } */
 function bridged(line) {
     const long = lengthOf(line), over = [...RIVERS.map((river) => [river, 13]), ...BROOKS.map((brook) => [brook, 6])].flatMap(([water, half]) => crossings(line, water).map(({ at }) => [at - half, at + half]));
@@ -128,7 +131,7 @@ export function hollowThings() {
         ...TEMPLES.map(({ x, y, turn, long: size }) => house(box(x, y, size, size * 0.45, turn), 11)),
         house(box(CASTLE.x, CASTLE.y, 46, 40, CASTLE.turn), 30 /* too high for a gable, so it gets battlements (three/houses.js) */, box(CASTLE.x, CASTLE.y, 22, 17, CASTLE.turn)),
         ...TEMPLES.map(({ x, y }) => spot(x, y, { class: 'place_of_worship', subclass: 'christian' })), spot(CASTLE.x, CASTLE.y, { class: 'castle', subclass: 'castle' }),
-        ...spots().map(({ at, meets }) => spot(...at, meets ? { class: 'playground', subclass: 'playground' } : { class: 'attraction', subclass: 'attraction' })),
+        ...spots().map(({ at, meets }, i) => { const is = meets ? 'playground' : kindOf(at, i); return spot(...at, { class: is, subclass: is }); }),
     ];
 }
 

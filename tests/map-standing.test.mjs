@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { distanceMeters } from '../src/map/geo.js';
-import { besideWay, standingPlace } from '../src/map/standing.js';
+import { besideWay, openPlace, standingPlace } from '../src/map/standing.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 
 const AT = { lat: 48.1517, lon: 11.5923 }, HOUSE = [{ layer: 'building' }], GARDEN = [{ layer: 'landuse', class: 'residential' }], PARK = [{ layer: 'park' }];
@@ -37,6 +37,14 @@ test('a dragon has room for its picture: it leaves the wall for the next open pl
     assert.deepEqual(place(PARK, { houses: wall }), [0, 0], 'no way is near');
     const lane = [box(-90, -90, -3, 10), box(3, -90, 90, 10), box(-90, 10, -7, 90), box(7, 10, 90, 90)], [x, y] = place(GARDEN, { ways: [[[0, -80], [0, 80]]], houses: lane });
     assert.ok(x === 0 && y >= 15 && y <= 30, `${x} ${y}`);
+});
+
+test('a portal floats over the most open place near by, not in a street between houses', () => {
+    const walls = [box(-60, -60, -5, 20), box(5, -60, 60, 20)], lane = [[0, -80], [0, 80]], [x, y] = xy(openPlace(view(HOUSE, { ways: [lane], houses: walls }), AT.lat, AT.lon));
+    assert.ok(x === 0 && y >= 40 && y <= 50, `${x} ${y}`);
+    assert.deepEqual(openPlace(view(PARK, { ways: [street] }), AT.lat, AT.lon), AT);
+    assert.equal(openPlace(view(GARDEN), AT.lat, AT.lon), false);
+    assert.equal(openPlace(view(null), AT.lat, AT.lon), null);
 });
 
 test('a bush comes out of the shop and stands beside the way, clear of the walls', () => {

@@ -1,0 +1,34 @@
+// Magic portals on the map, on the real one and in the hollow world alike: at some places a game waits, seen through the portal that floats there. Which one changes from day
+// to day; what is behind a place fits it (data/doors.js). Pure.
+import { BEHIND, FINDS } from '../data/doors.js';
+
+const themeOf = ({ class: of, subclass }) => BEHIND.find(({ at }) => at.includes(of) || at.includes(subclass));
+
+/** 'door' for a point of interest where a portal may float, else null (places.js). */
+export const doorKind = (poi) => (themeOf(poi) ? 'door' : null);
+
+/** A number out of the tag a place has today (tag.js): the same all day, another one tomorrow. */
+export const chanceOf = (tag) => Number.parseInt(tag.slice(1, 8), 36) || 0;
+
+/** The game behind the portal at this place. tag: of the place, today. games: ids of those the child can play now. -> an id, null where there is none at all */
+export function gameBehind(place, tag, games) {
+    const fits = (themeOf(place)?.games ?? []).filter((id) => games.includes(id)), choice = fits.length ? fits : games;
+    return choice[chanceOf(tag) % choice.length] ?? null;
+}
+
+/** What the dragon finds there: { stone, wood, crystal, fibre }, some of them. */
+export const findsAt = (place) => themeOf(place)?.finds ?? {};
+
+/** „2 Steine“, „1 Stein und 1 Kristall“ */
+export const findsText = (finds) => Object.entries(finds).map(([kind, count]) => (count === 1 ? FINDS[kind][0] : `${count} ${FINDS[kind][1]}`)).join(' und ');
+
+/** Who comes along: one of the child's dragons that likes this game, not the same one every day. likes(friend) -> whether it does; else another one of them. */
+export function companion(friends, tag, likes) {
+    const fond = friends.filter(likes), who = fond.length ? fond : friends;
+    return who[chanceOf(tag) % who.length] ?? null;
+}
+
+/** Bushes so near a portal, metres, give way to it: both would stand on the same spot beside the way. */
+const ROOM_M = 40;
+/** The places without the bushes that a portal is in the way of. */
+export const beside = (places, doors, distance) => places.filter((place) => place.kind !== 'bush' || doors.every((door) => distance(place, door) > ROOM_M));
