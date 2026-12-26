@@ -3,6 +3,7 @@
 // those pictures are there, and where there are none, back.js draws one, each moment when it is first to be seen. Here is
 // only the stock of pictures and how one is put on the screen.
 import { sheet } from './art.js';
+import { inHour } from '../hour.js';
 import { dragonStripSteps } from '../../dragons/canvas.js';
 import { asPainted } from '../../dragons/kinds.js';
 import { isPainted, turnsOf } from '../../dragons/painted/sheets.js';
@@ -43,7 +44,7 @@ function orderPainted(flier, kind, span) {
 }
 
 // The pictures of the wing beat without the empty room round them, that is half of it. -> { canvas, x, y: where one begins in its square, wide, high, cell: px }
-function trimmed(strip) {
+function trimmed(strip, light) {
     const cell = strip.height, small = sheet(TRIAL, TRIAL), ctx = small.getContext('2d'), middle = TRIAL / 2;
     for (let i = 0; i < BEATS; i++) ctx.drawImage(strip, i * cell, 0, cell, cell, 0, 0, TRIAL, TRIAL); // all moments on top of each other
     const { left, right, up, down } = roomAround(ctx.getImageData(0, 0, TRIAL, TRIAL).data, TRIAL, TRIAL, [middle, middle]);
@@ -51,14 +52,14 @@ function trimmed(strip) {
     const x = before(left), y = before(up), wide = after(right) - x, high = after(down) - y, canvas = sheet(wide * BEATS, high), into = canvas.getContext('2d');
     for (let i = 0; i < BEATS; i++) into.drawImage(strip, i * cell + x, y, wide, high, i * wide, 0, wide, high);
     strip.width = 0;
-    return { canvas, x, y, wide, high, cell };
+    return { canvas: inHour(canvas, light), x, y, wide, high, cell };
 }
 
 /** Paints one more of the ordered pictures, for one of these fliers: call once per picture of the game, so the flight never waits. */
 export function paintOne(fliers) {
     const flier = fliers.find((each) => each.coming);
     if (!flier || flier.coming.next()) return;
-    flier.painted = trimmed(flier.coming.canvas);
+    flier.painted = trimmed(flier.coming.canvas, flier.light);
     flier.coming = null;
     flier.awaited = false;
     flier.stock.width = 0; // the drawn ones are given back
@@ -73,8 +74,8 @@ function drawPainted(ctx, { painted, tall }, column, span, turn, climb) {
     ctx.drawImage(canvas, column * wide, 0, wide, high, x * part - side / 2, y * part - side * (PAINTED.feet - PAINTED.up * tall), wide * part, high * part);
 }
 
-/** span: width from wing tip to wing tip in device px. turns: the directions it looks, e.g. [-1, 0, 1]. */
-export function prepareFlier(dragon, span, turns) {
+/** span: width from wing tip to wing tip in device px. turns: the directions it looks, e.g. [-1, 0, 1]. light: the hour on it, as of data/light.js; null by day. */
+export function prepareFlier(dragon, span, turns, light = null) {
     const look = lookOf(dragon), scale = span / WIDE;
     const width = Math.ceil(span + 2 * PAD), height = Math.ceil(TALL * scale + 2 * PAD);
     const plain = sheet(width, height), ctx = plain.getContext('2d'), stock = sheet(width * BEATS, height * turns.length), tinted = stock.getContext('2d'), there = new Set();
@@ -91,7 +92,7 @@ export function prepareFlier(dragon, span, turns) {
         drawBack(ctx, look, { flap: Math.sin(phase), turn, sway: -0.55 * turn + 0.4 * Math.sin(phase + 1.2) });
         tinted.drawImage(plain, beat * width, row * height);
     }
-    const flier = { stock, draw, width, height, turns, middle: [PAD - BACK_BOX.left * scale, PAD - BACK_BOX.top * scale], span, coming: null, awaited: false, painted: null, tall: 1 };
+    const flier = { stock, draw, width, height, turns, middle: [PAD - BACK_BOX.left * scale, PAD - BACK_BOX.top * scale], span, coming: null, awaited: false, painted: null, tall: 1, light };
     orderPainted(flier, dragon, span);
     return flier;
 }

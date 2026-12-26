@@ -5,6 +5,7 @@ import { poseOf } from './poses.js';
 const ASIDE = 0.32, AWAY = 0.85; // radians: standing sideways it is turned a little to who looks at it, going away it is seen from half behind
 const HALF = Math.PI / 2, TAU = Math.PI * 2;
 const TO_CHILD = 1.05, ROUND = 0.8, UP = 0.32; // how far its head turns to the child, to a thing beside it, up and down
+const NOSE = 0.55; // radians: seen from behind in flight its nose points down, so its horns stand up instead of pointing at the eye
 const ROLL = 0.3; // radians: in flight it shows its back a little, or its wings would be lost when they are level
 const BESIDE = 0.25; // it looks so little to its far side: its face would be lost
 const RAISED = [0.2, 0.8, 0.3], WIDER = 1.25; // for joy: how its wings are held then, as rest.wings, and how large they get
@@ -48,7 +49,7 @@ export function movesOf(rest, frame) {
     }
     if (fly) {
         const pose = poseOf(rest, 'fly', stride, own);
-        if (sideways) pose.turns.hip[0] += ROLL * side;
+        if (sideways) pose.turns.hip[0] += ROLL * side; else if (view !== 'front') pose.turns.head[2] -= NOSE;
         return { ...facing(), pose, spread: 1 };
     }
     const standing = (kind) => (SAME[kind] === 'stand' ? (walk ? blended(poseOf(rest, 'stand', 0, own), poseOf(rest, 'walk', stride, own), walk) : poseOf(rest, 'stand', 0, own)) : poseOf(rest, SAME[kind], 0, own));

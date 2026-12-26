@@ -5,6 +5,7 @@ import { SPECIES } from '../../data/dragons.js';
 import { shuffled } from '../../tasks/chance.js';
 import { sharpnessOf } from '../zoom.js';
 import { hourOfPlace, inHour } from '../hour.js';
+import { LIGHTS } from '../../data/light.js';
 import { forQuickEyes, hexInHour } from '../hour-colour.js';
 import { breather, picture, preparePlants } from './art.js';
 import { prepareGround } from './ground.js';
@@ -61,7 +62,7 @@ function lightPlants(plants, hour) {
 /**
  * Loads the pictures and paints what is painted once. quality: 1, or less where the flight was too slow before (EASED for every step it went down, LEAST at the least).
  * time: 'day', 'dusk' or 'night': land and sky lie in the light this land has at that hour as a meeting place (snow, sand and lava have nights of their own);
- * gates, boards and dragons stay bright. counts: how many arches each gate of the flight has (the answers of its question).
+ * gates and boards stay bright, the dragons lie half in that light, the child's own less than the others. counts: how many arches each gate of the flight has (the answers of its question).
  */
 export async function createScene(friend, random, quality = 1, time = 'day', counts = [3]) {
     const place = RACE_LANDS[friend.category] ? friend.category : 'forest', home = RACE_LANDS[place], others = company(friend, random);
@@ -81,7 +82,7 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
     const veiled = { ...land, haze }, arches = new Map(); // a far gate fades into the haze of the hour
     for (const count of new Set(counts)) { arches.set(count, prepareGate(veiled, GATE_PIXELS, count)); await breather(); }
     return {
-        land, hour, haze, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
+        land, hour, dragonLight: time === 'day' ? {} : { own: LIGHTS[time].things, others: LIGHTS[time].mates }, haze, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
         arches, finish: prepareGate(veiled, GATE_PIXELS, 0),
         backdrop: null, far: null, own: null, others: null, fliers: [], quality, top: 0,
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,
@@ -112,8 +113,8 @@ export function resizeScene(scene, canvas, top) {
     const span = ((SPAN * view.focus) / BEHIND) * view.ratio;
     // the dragons are baked for a span; a size that asks for the same span keeps them (a keyboard that opens, a bar that hides)
     const own = Math.min(360, span), other = Math.min(170, span * 0.5);
-    if (scene.own?.span !== own) scene.own = prepareFlier(scene.friend, own, [-1, -0.5, 0, 0.5, 1]);
-    if (scene.others?.[0].span !== other) scene.others = scene.company.map((dragon) => prepareFlier(dragon, other, [0]));
+    if (scene.own?.span !== own) scene.own = prepareFlier(scene.friend, own, [-1, -0.5, 0, 0.5, 1], scene.dragonLight.own);
+    if (scene.others?.[0].span !== other) scene.others = scene.company.map((dragon) => prepareFlier(dragon, other, [0], scene.dragonLight.others));
     scene.fliers = [scene.own, ...scene.others];
     scene.boards = null;
 }
