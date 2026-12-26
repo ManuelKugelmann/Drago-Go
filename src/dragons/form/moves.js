@@ -10,7 +10,7 @@ const STRAIGHTER = [0, 0, 0, 0.15, 0.25, 0.25], SWINGS = 0.16; // radians, for e
 const HIGHEST = 0.8, BEATS = 0.72; // radians its wings are turned out when they are up; so much of their way down they go
 const ROLL = 0.3; // radians: in flight it shows its back a little, or its wings would be lost when they are level
 const BESIDE = 0.25; // it looks so little to its far side: its face would be lost
-const RAISED = [0.2, 0.8, 0.3], WIDER = 1.25; // for joy: how its wings are held then, as rest.wings, and how large they get
+const RAISED = [0.42, 0.95, 0.72], FLAPS = 0.16, WIDER = 1.2; // for joy: how its wings are held then, as rest.wings: behind the head and never in towards the face; how far they beat, how large they get
 const WAVING = [[1, 0.1, 0.25], [1.2, 1, 0.1], [0.5, 1, 0]], OPEN = [[0.8, 0.1, 0.9], [0.75, 0.8, 0.6], [0.9, 0.7, 0.7]]; // ways of the upper arm, the lower one and the paw: ahead, up, aside
 const EYES = [0.8, 0.8], HOODED = 0.3, CHEEK = 0.75, SMILES = 0.03, GLAD = 0.7, AVERTED = 1.6, COCK = 3.3; // lids of a sad or shy one hang; the cheek of a smiling one pushes the lower lid up, the corner of its mouth goes up so many heights and the inner ends of its brows go up; a shy one looks aside; a very curious one raises one brow
 const SAME = { blink: 'stand', stand: 'stand', sit: 'sit', hungry: 'sit', sleep: 'lie' };
@@ -76,7 +76,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame))) {
         add(`wing1${key}`, sign * ((mood.wings ?? 0) * 0.6 * up), 0, 0);
     }
     if (joy && rest.wings) { // its wings go up
-        for (const [key, sign] of [['wing1L', 1], ['wing1R', -1]]) turns[key] = [mix(turns[key][0], (RAISED[0] + 0.3 * Math.sin(wag)) * sign, joy), mix(turns[key][1], RAISED[1] * sign, joy), mix(turns[key][2], RAISED[2], joy), turns[key][3]];
+        for (const [key, sign] of [['wing1L', 1], ['wing1R', -1]]) turns[key] = [mix(turns[key][0], (RAISED[0] + FLAPS * Math.sin(wag)) * sign, joy), mix(turns[key][1], RAISED[1] * sign, joy), mix(turns[key][2], RAISED[2], joy), turns[key][3]];
         pose.wide = mix(pose.wide, WIDER, joy);
     }
     const far = side > 0 ? 'R' : 'L'; // it waves with the arm that is seen beside its neck
@@ -94,6 +94,6 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame))) {
 
     function facing() {
         const cocked = Math.max(0, (mood.brow ?? 0) - 0.7) * COCK;
-        return { heading: headingOf({ view, flip }), talk: frame.mouth ?? 0, shut: cell === 'sleep' && !morph ? 1 : cell === 'blink' ? Math.max(frame.lid, 0) : Math.max(frame.lid ?? 0, HOODED * Math.max(0, -(mood.frown ?? 0))), smile: (mood.smile ?? 0) * (mood.smile > 0 ? SMILES : 0.008) + 0.006 * joy, brow: mood.brow ?? 0, frown: (mood.frown ?? 0) - GLAD * Math.max(0, mood.smile ?? 0) - 0.35 * joy - 0.6 * cocked, cock: cocked, cheek: Math.max(0, mood.smile ?? 0) * CHEEK + 0.2 * joy, gaze: ahead || !sideways ? [(mood.blush ?? 0) * AVERTED * side, -eyeY * EYES[1]] : [eyeX * EYES[0] * side, -eyeY * EYES[1]], hop: frame.hop ?? 0, squash: frame.squash ?? 0 };
+        return { heading: headingOf({ view, flip }), talk: frame.mouth ?? 0, shut: cell === 'sleep' && !morph ? 1 : cell === 'blink' ? Math.max(frame.lid, 0) : Math.max(frame.lid ?? 0, HOODED * Math.max(0, -(mood.frown ?? 0))), smile: (mood.smile ?? 0) * (mood.smile > 0 ? SMILES : 0.008) + 0.006 * joy, brow: mood.brow ?? 0, frown: (mood.frown ?? 0) - GLAD * Math.max(0, mood.smile ?? 0) - 0.35 * joy - 0.6 * cocked, cock: cocked, cheek: Math.max(0, mood.smile ?? 0) * CHEEK + 0.2 * joy, glad: Math.min(1, 2 * joy), gaze: ahead || !sideways ? [(mood.blush ?? 0) * AVERTED * side, -eyeY * EYES[1]] : [eyeX * EYES[0] * side, -eyeY * EYES[1]], hop: frame.hop ?? 0, squash: frame.squash ?? 0 };
     }
 }

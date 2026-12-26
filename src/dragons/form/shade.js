@@ -66,7 +66,7 @@ const EYE = `
 uniform vec3 eyeSpot, eyeFace, eyeView;
 uniform float eyeLean; // how far its plane turns towards who looks at it
 uniform vec2 gaze;
-uniform float shut, eyeSize, slit; // slit: 1 for an upright pupil
+uniform float shut, glad, eyeSize, slit; // glad: 1 for eyes that shut for joy; slit: 1 for an upright pupil
 uniform vec3 irisTone;
 uniform vec3 browLine[${BROW}];
 uniform float browCock; // so much higher is the left one, and the right one lower
@@ -84,7 +84,7 @@ float browAt(vec3 at) {
     for (int i = 0; i < ${BROW - 1}; i++) { vec3 a = at - browLine[i], b = browLine[i + 1] - browLine[i]; float deep = dot(a, out_); a -= out_ * deep * step(abs(deep), .12) * .96; b -= out_ * dot(b, out_); float t = clamp(dot(a, b) / dot(b, b), 0., 1.), k = (float(i) + t) / ${(BROW - 1).toFixed(1)}; vec3 off = a - b * t; best = min(best, length(off) - browWide * mix(.0075, .0030, k) * smoothstep(-.12, .3, k)); }
     return eyeInk.y * smoothstep(.0014, -.0050, best); // soft at its rim, as the brush leaves it
 }
-float closed(float x) { return -.34 - .30 * (1. - x * x); } // a sleeping eye is one calm bow
+float closed(float x) { return mix(-.34 - .30 * (1. - x * x), -.52 + .66 * (1. - x * x), glad); } // a sleeping eye is one calm bow, a laughing one a bow upwards
 // Drawn in a plane of its own that leans a little towards who looks at it: so it stays wide from the front and from the side.
 vec4 eyeAt(vec3 skin) {
     float side = vAt.z < 0. ? -1. : 1.;

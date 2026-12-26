@@ -338,7 +338,7 @@ export function frameOf(motion) {
     }
     if (motion.cheer > 0) {
         frame.joy = smooth(Math.min(1, (CHEER_SECONDS - motion.cheer) / JOY_IN, motion.cheer / JOY_OUT));
-        frame.lid = Math.max(frame.lid, frame.joy);
+        frame.lid = Math.max(frame.lid, smooth(Math.max(0, Math.min(1, (frame.joy - 0.35) / 0.3)))); // quickly: half shut they look tired
         if (frame.cell === 'stand' && frame.joy > 0.5) frame.cell = 'blink'; // the same picture with closed eyes
     }
     frame.mouth = motion.mouth;
