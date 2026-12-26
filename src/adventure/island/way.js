@@ -49,6 +49,17 @@ const AHEAD = 0.25; // of the window: so far from its middle the dragon may be, 
 /** Where the eye looks to when the dragon is at x and will go to x = goal (px of the picture at rest) in a window so wide: at the dragon, with room towards the goal. */
 export const lookAhead = (x, goal, width) => x + Math.min(AHEAD * width, Math.max(-AHEAD * width, (goal - x) / 2));
 
+const STARS = 47, STARS_NEAR = 30, FLOOR = 12, LITTLE = 0.1; // metres over the foot of the summit, and nearer than it, to where the stars above it end (marks.js); metres of ground under the dragon; of the window
+/**
+ * How high the eye looks (px of the picture at rest) when it wants to look at y and the dragon's feet are at `feet`: where only a little is missing it goes so much higher
+ * that the pieces of the star map over the summit are in the window, too. high: of the window, px of the picture.
+ */
+export function lookUp(seen, y, feet, high) {
+    const [sx, sy, sz] = ISLAND.places.summit.at, lowest = seen.middle[1] + (seen.size[1] / 2 - seen.below) * seen.unit - high / 2;
+    const now = Math.min(y, lowest), up = seenOn(seen, [sx, sy + STARS, sz + STARS_NEAR])[1] + high / 2;
+    return up < now && now - up <= LITTLE * high && feet + FLOOR * seen.unit <= up + high / 2 ? up : y;
+}
+
 /** The next place along the path from where the dragon stands, way: 1 up, -1 down; null: there is none. */
 export function nextAlong(s, way) {
     const ahead = Object.entries(ISLAND.places).filter(([, { stand }]) => (stand - s) * way > 1);
