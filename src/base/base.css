@@ -14,6 +14,8 @@
 .hollow-stage { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .hollow-signs { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; pointer-events: none; transition: opacity 0.2s; }
 .hollow-signs :is(.base-sign, .base-need) { scale: calc(1 / var(--near, 1)); transform-origin: 50% 0; } /* the picture comes nearer, writing stays as large as it is */
+/* on a slow phone the painting may come after the page: no boards in mid-air until then */
+.hollow-waits .base-sign { visibility: hidden; }
 .hollow-in-space .base-sign { translate: none; scale: none; opacity: 0; pointer-events: auto; } /* it hangs in the painting itself (hollow/signs.js) */
 .base-flying .hollow-signs { opacity: 0; }
 .base .base-door { position: absolute; pointer-events: auto; min-width: 48px; min-height: 48px; border-radius: 40% 40% 12px 12px; -webkit-tap-highlight-color: transparent; }
@@ -32,6 +34,8 @@
 .base-way.base-ready > img { animation: base-swing 1.8s ease-in-out infinite; transform-origin: 50% 100%; }
 
 .base-small { position: absolute; translate: -50% 0; pointer-events: none; }
+.hollow-flat .base-small { translate: -50% 14%; } /* the feet are so far above the edge of the picture */
+.base-small > canvas { display: block; width: 100%; height: 100%; }
 .base-front, .base-way, .base-name { transition: opacity 0.25s; }
 .base-flying > :is(.base-way, .base-front), .base-inside > .base-front, .base-flying:not(.base-inside) > .base-name { opacity: 0; pointer-events: none; }
 

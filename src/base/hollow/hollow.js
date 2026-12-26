@@ -3,12 +3,13 @@
 import { artPath } from '../../art.js';
 import { calm } from '../../calm.js';
 import { DISCOVERIES } from '../../data/base.js';
+import { GLIMPSES } from '../../data/glimpse.js';
 import { HOLLOW } from '../../data/hollow.js';
 import { dragonImage, stillPainted } from '../../dragons/canvas.js';
 import { createLean } from '../../encounter/lean.js';
 import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
-import { drawn } from '../../kit/appear.js';
+import { drawn, pictures } from '../../kit/appear.js';
 import { gripPicture } from '../../kit/grip.js';
 import { kitMark } from '../../kit/kit.js';
 import { needMark } from '../../kit/outlines.js';
@@ -22,6 +23,7 @@ import { createTravellers } from './travellers.js';
 import { doorAt, firstLook, hollowOn } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
+const BESIDE_EACH = [0, -0.75, 0.75]; // where they stand on a flat painting, in shares of their size
 const NEEDS = { at: 0.06, under: 80 }; // what they need is shown at this share of the opening's height, but so many px below the upper edge: the signpost is there
 const BESIDE = 6, SIGNS_END = 60; // px that stay free beside what one calls, and above it
 const SHARP = 160; // px: a small dragon is painted no larger
@@ -40,27 +42,43 @@ const SWAY = 3, SWAY_SECONDS = 16;
  *             lights: { room id: colour }, nameOf(room) -> what its sign says, labelOf(room) -> for screen readers }
  */
 export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
-    const node = element('div', 'base-world'), canvas = element('canvas', 'hollow-stage'), signs = element('div', 'hollow-signs');
+    const node = element('div', 'base-world hollow-waits'), canvas = element('canvas', 'hollow-stage'), signs = element('div', 'hollow-signs');
     node.append(canvas, signs);
     const doors = new Map(), stands = new Map(); // room id -> { button, need, sign, drawn, needs, room }; friend id -> { node (where it is seen), look, picture, room, place }
     const lean = createLean(), pacer = createPacer(), travellers = createTravellers();
-    let now = null, scene = null, camera = null, look = null, held = 0, resting = false, gone = false, time = 'day', drawn = '', turn = 0, away = new Map(); // camera: in flight; look: where the child has it
+    let now = null, scene = null, camera = null, look = null, held = 0, resting = false, gone = false, time = 'day', shown = '', turn = 0, away = new Map(); // camera: in flight; look: where the child has it
     const size = () => [node.clientWidth, node.clientHeight];
 
+    const paintings = [...HOLLOW.wings.map((one) => [`deep/${one.picture}`, one.across]), [`deep/${HOLLOW.picture}`, [0, 1]]];
+    let plain = false; // nothing can be drawn in 3D here: the paintings hang behind the page
+    /** The paintings behind the page, and until they are there, or the scene is, a glimpse of them. */
     function flat() {
         const { unit, middle } = now, { x, y, zoom } = look, [width, height] = size(), [wide, high] = HOLLOW.unit.map((side) => side * unit * zoom), left = width / 2 + (middle[0] - x) * zoom - wide / 2, top = height / 2 + (middle[1] - y) * zoom - high / 2;
-        const hangs = (picture, [from, to]) => `url("${artPath(`deep/${picture}`)}") ${left + from * wide}px ${top}px / ${(to - from) * wide}px ${high}px no-repeat`;
+        const hangs = (url, [from, to]) => `url("${url}") ${left + from * wide}px ${top}px / ${(to - from) * wide}px ${high}px no-repeat`;
+        const layers = [...(plain ? paintings.map(([name, across]) => hangs(artPath(name), across)) : []), ...paintings.map(([name, across]) => hangs(GLIMPSES[name], across))];
         // the light of the hour lies over the painting, behind its openings it is dark
         const light = hourColour(time);
-        node.style.background = `linear-gradient(${light}, ${light}), ${[...HOLLOW.wings.map((one) => hangs(one.picture, one.across)), hangs(HOLLOW.picture, [0, 1])].join(', ')}, #3b3230`;
-        node.style.backgroundBlendMode = ['multiply', ...HOLLOW.wings.map(() => 'normal'), 'normal'].join(', ');
+        node.style.background = `linear-gradient(${light}, ${light}), ${layers.join(', ')}, #3b3230`;
+        node.style.backgroundBlendMode = ['multiply', ...layers.map(() => 'normal')].join(', ');
     }
-    const opening = createHollowScene(canvas).then(async (made) => {
-        if (gone || !made) { made?.leave(); if (!gone && now) flat(); canvas.hidden = true; return; }
+    function standFlat({ node: spot, picture }) {
+        picture.style.cssText = ''; // as large as its place, not as it was asked for
+        spot.replaceChildren(picture);
+    }
+    function goFlat() {
+        plain = canvas.hidden = true;
+        node.classList.add('hollow-flat');
+        if (now) { flat(); place(); }
+        for (const one of stands.values()) if (one.picture) standFlat(one);
+        pictures(paintings.map(([name]) => name)).then(() => node.classList.remove('hollow-waits'));
+    }
+    const opening = createHollowScene(canvas).catch((error) => { console.warn(error); return null; }).then(async (made) => {
+        if (gone || !made) { made?.leave(); if (!gone) goFlat(); return; }
         scene = made;
         scene.hour(time);
-        try { if (now) await scene.seen(now); } catch (error) { console.warn(error); scene.leave(); scene = null; canvas.hidden = true; flat(); return; }
-        node.classList.add('hollow-in-space'); // its signs are in the painting now; those of the page are only what a finger finds
+        try { if (now) await scene.seen(now); } catch (error) { console.warn(error); scene.leave(); scene = null; goFlat(); return; }
+        node.style.background = '';
+        node.classList.replace('hollow-waits', 'hollow-in-space'); // its signs are in the painting now; those of the page are only what a finger finds
         if (now && doors.size) place();
         const furnished = fill();
         loop.start();
@@ -74,8 +92,8 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         const still = calm() || detail('scene') >= PLAIN_FROM, moved = still ? 0 : lean.at(seconds), sway = still ? 0 : Math.sin((at / 1000 / SWAY_SECONDS) * Math.PI * 2) * SWAY;
         const from = camera ?? look, state = `${size()}/${from.x}/${from.y}/${from.zoom}/${turn}`, gap = away.size && !still ? ON_THE_WAY : GAP;
         travel(anew ? 0 : seconds);
-        if (still && !anew && state === drawn && !away.size) return moves ? 0 : 400; // nothing has changed
-        drawn = state;
+        if (still && !anew && state === shown && !away.size) return moves ? 0 : 400; // nothing has changed
+        shown = state;
         scene.draw({ camera: from, aside: [asideOf(now, from) * PANNED + moved * ASIDE + sway, still ? 0 : lean.up() * ABOVE], seconds: at / 1000, still });
         return moves ? 0 : gap;
     }, () => resting || document.hidden);
@@ -108,7 +126,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         const { x, y, zoom } = look, [width, height] = size();
         signs.style.transform = `translate(${width / 2 - x * zoom}px, ${height / 2 - y * zoom}px) scale(${zoom})`;
         signs.style.setProperty('--near', zoom);
-        if (canvas.hidden) flat();
+        if (!scene) flat();
         held = performance.now();
         loop.wake();
     }
@@ -163,6 +181,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
             if (mine !== turn || gone) return;
             one.key = key;
             one.picture = picture;
+            if (plain) standFlat(one);
             bringIn();
             await new Promise((next) => { setTimeout(next, 0); });
         }
@@ -189,7 +208,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         }
         for (const one of stands.values()) {
             const { foot, tall, x, y } = now.doors[one.room], size = Math.max(24, tall * 0.8);
-            one.node.style.cssText = `left:${foot.x - x}px;top:${foot.y - y - size}px;width:${size}px;height:${size}px`;
+            one.node.style.cssText = `left:${foot.x - x + (plain ? BESIDE_EACH[one.place] * size : 0)}px;top:${foot.y - y - size}px;width:${size}px;height:${size}px`;
         }
     }
 
@@ -204,7 +223,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
             look = before ? within(now, { x: now.middle[0] + before[0] * now.unit, y: now.middle[1] + before[1] * now.unit, zoom: look.zoom }, width, height) : firstLook(now, width, height);
             follow();
             if (doors.size) place();
-            if (scene) scene.seen(now).then(fill, (error) => console.warn(error)); else if (canvas.hidden) flat();
+            if (scene) scene.seen(now).then(fill, (error) => console.warn(error)); else flat();
             return now;
         },
         show({ rooms, facts }) {
@@ -249,7 +268,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
             writeNeed(door);
             return true;
         },
-        hour(next) { time = next; scene?.hour(next); if (canvas.hidden && look) flat(); turn += 1; },
+        hour(next) { time = next; scene?.hour(next); if (!scene && look) flat(); turn += 1; },
         fly(to) { camera = to; host.classList.toggle('base-flying', Boolean(to)); if (to) loop.wake(); },
         camera: () => look,
         /** How much of the picture's width and height the window shows, 0 .. 1. */
