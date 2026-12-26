@@ -1,7 +1,7 @@
 // The flight: steering, speed, gusts and clouds, the gates and the other dragons.
 // Pure: no DOM, time comes in as seconds, chance from the injected `random`.
 import { levelFor, passMarks, placeFor, thinkSeconds } from './rules.js';
-import { createTrack, heightAt, curveAt, laneX, nearestLane, LANE, HALF, BOOST, SHOWN } from './track.js';
+import { createTrack, heightAt, curveAt, laneX, nearestLane, HALF, BOOST, SHOWN } from './track.js';
 
 const STEP = 1 / 120;
 const REACH = HALF - 0.4;      // as far as the finger can send the dragon
@@ -33,8 +33,13 @@ export function createRun({ gates, grade, random }) {
 
 /** The finger: x in metres from the middle of the way, or null when it is lifted. */
 export function steer(run, x) { run.target = x === null ? null : Math.max(-REACH, Math.min(REACH, x)); }
-/** One lane to the left (-1) or right (1), for the arrow keys. */
-export function sidestep(run, direction) { steer(run, laneX(Math.min(2, Math.max(0, nearestLane(run.target ?? run.x) + direction)))); }
+// How many arches the gate ahead has; behind the last one, as many as that had.
+const archesAhead = (run) => run.gates[Math.min(run.passed, run.gates.length - 1)].choices.length;
+/** One arch of the gate ahead to the left (-1) or right (1), for the arrow keys. */
+export function sidestep(run, direction) {
+    const count = archesAhead(run);
+    steer(run, laneX(Math.min(count - 1, Math.max(0, nearestLane(run.target ?? run.x, count) + direction)), count));
+}
 
 /** What stands on the board above: the question to come, or what became of the gate just passed. */
 export function board(run) {
@@ -47,7 +52,7 @@ export const place = (run) => placeFor(run.good, run.grade);
 export const needed = (run) => levelFor(run.grade).needed;
 
 function passGate(run) {
-    const gate = run.gates[run.passed], lane = nearestLane(run.x), right = lane === gate.right;
+    const gate = run.gates[run.passed], lane = nearestLane(run.x, gate.choices.length), right = lane === gate.right;
     const before = place(run);
     run.last = { index: run.passed, lane, right, at: run.t };
     run.passed += 1;
@@ -95,8 +100,8 @@ function step(run, dt) {
     run.side = towards(run.side, wanted, TURNING * dt);
     let x = run.x + (run.side - curve * run.speed * run.speed * PULL) * dt;
     if (next !== undefined && next - run.z < run.speed * MAGNET) { // straight through the arch, not into its post
-        const middle = laneX(nearestLane(run.x));
-        if (run.target === null || Math.abs(run.target - middle) < LANE * 0.6) x += (middle - x) * Math.min(1, 7 * dt);
+        const count = archesAhead(run), middle = laneX(nearestLane(run.x, count), count);
+        if (run.target === null || Math.abs(run.target - middle) < ((2 * HALF) / count) * 0.6) x += (middle - x) * Math.min(1, 7 * dt);
     }
     run.x = Math.max(-EDGE, Math.min(EDGE, x));
     const lean = Math.max(-1, Math.min(1, run.side / SIDEWAYS + curve * 22));

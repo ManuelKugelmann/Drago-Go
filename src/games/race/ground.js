@@ -2,7 +2,7 @@
 // The course is then laid down row by row (scene.js), each row a strip from the picture that is wide enough for it.
 import { breather, channels, mixed, sheet, picture } from './art.js';
 import { seeded } from '../../dragons/random.js';
-import { HALF, LANE } from './track.js';
+import { HALF } from './track.js';
 
 // half: metres from the middle of the way to the edge of the picture. deep: metres of way until it repeats.
 const LEVELS = [
@@ -71,10 +71,10 @@ function paintLevel(level, land, art, veil) {
 
     // the way itself, with a soft uneven rim
     const wave = (z, side) => 0.26 * Math.sin((z / 24) * TAU * 2 + side * 2) + 0.17 * Math.sin((z / 24) * TAU * 5 + side) + 0.09 * Math.sin((z / 24) * TAU * 9 + side * 3);
-    const outline = (left, right, more, wild = 1) => {
+    const outline = (left, right, more) => {
         ctx.beginPath();
-        for (let y = -3; y <= height + 3; y += 3) ctx.lineTo(X(right + more + wild * wave((height - y) / pz, right)), y);
-        for (let y = height + 3; y >= -3; y -= 3) ctx.lineTo(X(left - more - wild * wave((height - y) / pz, left)), y);
+        for (let y = -3; y <= height + 3; y += 3) ctx.lineTo(X(right + more + wave((height - y) / pz, right)), y);
+        for (let y = height + 3; y >= -3; y -= 3) ctx.lineTo(X(left - more - wave((height - y) / pz, left)), y);
         ctx.closePath();
     };
     const filled = (color, share, ...shape) => { outline(...shape); ctx.globalAlpha = share; ctx.fillStyle = color; ctx.fill(); ctx.globalAlpha = 1; };
@@ -83,8 +83,8 @@ function paintLevel(level, land, art, veil) {
     const way = sheet(width, height), over = way.getContext('2d');
     layer(over, level, art.way, land.way, veil);
     bands(over, 1.7);
-    const across = over.createLinearGradient(X(-HALF), 0, X(HALF), 0); // each lane is hollow, so the way does not lie there like a carpet
-    for (const [at, dark] of [[0, 0.24], [0.06, 0.08], [0.17, 0], [0.3, 0.1], [0.36, 0.1], [0.5, 0], [0.64, 0.1], [0.7, 0.1], [0.83, 0], [0.94, 0.08], [1, 0.24]]) across.addColorStop(at, `rgb(50 30 30 / ${land.flow ? dark * 0.5 : dark})`);
+    const across = over.createLinearGradient(X(-HALF), 0, X(HALF), 0); // the way is hollow, so it does not lie there like a carpet: one broad path, since its gates have two to five arches
+    for (const [at, dark] of [[0, 0.24], [0.06, 0.08], [0.2, 0], [0.8, 0], [0.94, 0.08], [1, 0.24]]) across.addColorStop(at, `rgb(50 30 30 / ${land.flow ? dark * 0.5 : dark})`);
     over.fillStyle = across;
     over.fillRect(0, 0, width, height);
     ctx.save();
@@ -127,7 +127,7 @@ function paintLevel(level, land, art, veil) {
         spot(x, z, 0.05 * size, 0.05 * size * SHORT, quiet('#fff2b0', 0.35));
     };
     // A brushed edge: short dabs lie over the line, so it is no drawn stroke. base, way: as the outline goes (its left side goes the other way).
-    const brushed = (base, way, wild, colors) => {
+    const brushed = (base, way, colors) => {
         ctx.lineCap = 'round';
         for (let z = 0; z < deep; z += 0.3 + 0.5 * random()) {
             const long = 0.35 + 0.8 * random(), off = (random() - 0.5) * 0.16, wide = (0.05 + 0.08 * random()) * px + 0.6, color = colors[Math.floor(random() * colors.length)];
@@ -135,14 +135,14 @@ function paintLevel(level, land, art, veil) {
                 ctx.strokeStyle = color;
                 ctx.lineWidth = wide;
                 ctx.beginPath();
-                ctx.moveTo(X(base + way * wild * wave(at, base) + off), Z(at));
-                ctx.lineTo(X(base + way * wild * wave(at + long, base) + off * 0.4), Z(at + long));
+                ctx.moveTo(X(base + way * wave(at, base) + off), Z(at));
+                ctx.lineTo(X(base + way * wave(at + long, base) + off * 0.4), Z(at + long));
                 ctx.stroke();
             });
         }
     };
     const rim = [lit(land.blade[0], 0.5), lit(land.edge[0], 0.35), quiet(land.blade[1], 0.6)];
-    for (const side of [-1, 1]) brushed(side * HALF, side, 1, rim);
+    for (const side of [-1, 1]) brushed(side * HALF, side, rim);
 
     for (let i = 0; i < deep * (land.flow ? 3.6 : 4); i++) { // pebbles, or ripples on a river
         const x = (random() * 2 - 1) * (HALF - 0.4), z = random() * deep, r = 0.05 + 0.1 * random();
@@ -150,18 +150,12 @@ function paintLevel(level, land, art, veil) {
         spot(x + 0.03, z - 0.04, r * 1.15, r * 1.15 * SHORT, 'rgb(50 30 30 / 0.22)');
         spot(x, z, r, r * SHORT, i % 3 ? 'rgb(255 250 236 / 0.3)' : 'rgb(120 95 80 / 0.4)');
     }
-    for (const lane of [-LANE / 2, LANE / 2]) { // between the lanes something grows: a strip of grass or snow, lilies on a river
-        if (land.flow) {
-            continue; // lilies float there, upright (the track's tufts)
-        }
-        const narrow = 0.17;
-        filled(land.edge[0], 0.5, lane - narrow, lane + narrow, 0.08, 0.5);
-        ctx.save();
-        outline(lane - narrow, lane + narrow, 0, 0.5);
-        ctx.clip();
-        layer(ctx, level, art.ground, land.ground, veil);
-        ctx.restore();
-        for (const side of [-1, 1]) brushed(lane + side * narrow, side, 0.5, rim); // plain: what grows on it stands upright (the track's tufts)
+    if (!land.flow) for (let i = 0; i < deep * 0.7; i++) { // long faint marks along the way, as wheels and the wind of wings leave them: they rush past and show the speed
+        const x = (random() * 2 - 1) * (HALF - 0.9), z = random() * deep, long = 2.2 + 3.4 * random(), bend = (random() - 0.5) * 0.5;
+        ctx.strokeStyle = random() < 0.45 ? 'rgb(255 250 236 / 0.12)' : 'rgb(50 30 30 / 0.08)';
+        ctx.lineWidth = Math.max(1, (0.1 + 0.12 * random()) * px);
+        ctx.lineCap = 'round';
+        wrapped(z, 6, (at) => { ctx.beginPath(); ctx.moveTo(X(x), Z(at)); ctx.quadraticCurveTo(X(x + bend), Z(at + long / 2), X(x + bend * 0.4), Z(at + long)); ctx.stroke(); });
     }
     for (const side of [-1, 1]) for (let z = 0; z < deep; z += 0.5 + 0.6 * random()) { // the rim grows over a little
         const x = side * (HALF + 0.15 + 0.8 * random());

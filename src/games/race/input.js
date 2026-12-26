@@ -1,5 +1,5 @@
 // One thumb anywhere on the picture: the dragon flies to where the finger is, left or right. Tap, hold or drag all do
-// the same. Lifting the finger leaves the dragon to the wind. Keys for the desk: the arrows, one lane each.
+// the same. Lifting the finger leaves the dragon to the wind. Keys for the desk: the arrows, one arch each.
 import { steer, sidestep } from './sim.js';
 import { HALF } from './track.js';
 
@@ -7,7 +7,7 @@ export function attachInput(canvas, run) {
     let finger = null;
     const point = (event) => {
         const box = canvas.getBoundingClientRect();
-        steer(run, ((event.clientX - box.left) / box.width - 0.5) * 2 * HALF); // a third of the picture for each lane
+        steer(run, ((event.clientX - box.left) / box.width - 0.5) * 2 * HALF); // the arches share the picture as their boards do: each has its part of the width
     };
     canvas.addEventListener('pointerdown', (event) => {
         event.preventDefault();

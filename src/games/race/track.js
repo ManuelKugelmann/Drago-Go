@@ -5,7 +5,7 @@ import { integer, pick } from '../../tasks/chance.js';
 import { thinkSeconds, levelFor } from './rules.js';
 
 export const SEGMENT = 3;
-export const LANE = 4;         // from the middle of one lane to the next
+export const LANE = 4;         // a third of the way: what a row of sparks swings over
 export const HALF = LANE * 1.5; // half the width of the way
 const CRUISE = 26;      // metres a second, times the pace of the grade
 export const BOOST = { seconds: 1.5, more: 0.62, fade: 16 }; // a gust: so much faster, so long, then slower again
@@ -17,8 +17,10 @@ const AHEAD = 260;             // the land goes on behind the finish
 const HIGHEST = 14, SHARPEST = 0.034, STEEPEST = 0.24;
 
 const cruiseFor = (grade) => CRUISE * levelFor(grade).pace;
-export const laneX = (lane) => (lane - 1) * LANE;
-export const nearestLane = (x) => Math.min(2, Math.max(0, Math.round(x / LANE) + 1));
+/** The middle of an arch, metres from the middle of the way. lane: 0 is the leftmost of `count` arches that share the way's width. */
+export const laneX = (lane, count = 3) => (lane - (count - 1) / 2) * ((2 * HALF) / count);
+/** The arch a dragon at x flies through. */
+export const nearestLane = (x, count = 3) => Math.min(count - 1, Math.max(0, Math.floor(((x + HALF) * count) / (2 * HALF))));
 
 /** The metres a gust carries further than plain gliding would. */
 const boostMetres = (cruise) => { const more = cruise * BOOST.more; return more * BOOST.seconds + (more * more) / (2 * BOOST.fade); };
@@ -35,7 +37,7 @@ export function createTrack({ gates, grade, random }) {
     });
     const length = end + boostMetres(cruise) + cruise * FINISH;
     const count = Math.ceil((length + AHEAD) / SEGMENT) + 1;
-    const track = { cruise, length, stops, count, curve: new Float32Array(count), height: new Float32Array(count + 1), sparks: [], things: [], tufts: [] };
+    const track = { cruise, length, stops, count, curve: new Float32Array(count), height: new Float32Array(count + 1), sparks: [], things: [] };
 
     let height = 0, side = random() < 0.5 ? -1 : 1;
     const bend = (from, to, sharp) => { // eases in, holds, eases out
@@ -80,8 +82,6 @@ function sparkRow(track, random, from, side, cruise) {
     for (let i = 0; i < ROW; i++) track.sparks.push({ z: from + i * step, x: a + (b - a) * ease(i / (ROW - 1)), row, taken: false });
 }
 
-const scattered = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); }; // always the same number 0..1 for the same i
-
 // What grows beside the way. `kind` is a number the look of the land turns into a tree or a stone (lands.js).
 function plant(track, random) {
     const free = (z) => track.stops.every((stop) => Math.abs(z - stop) > 7);
@@ -96,12 +96,6 @@ function plant(track, random) {
         for (let k = 0; k < integer(random, 7, 10); k++) track.things.push({ z: from + k * 7, x: side * (HALF + 1.5), kind, size: 1, near: true, row: true, flip: false });
     }
     track.things.sort((a, b) => a.z - b.z);
-    // Low tufts on the two strips between the lanes, near to far. They are in nobody's way, and they are laid out without the
-    // round's dice, so that a round with them is the same round as without.
-    for (const side of [-1, 1]) for (let z = 8, i = side * 4000; z < end; z += 2.4 + 2.6 * scattered(i), i += 5) {
-        if (free(z)) track.tufts.push({ z, x: (side * LANE) / 2 + (scattered(i + 1) - 0.5) * 0.3, kind: scattered(i + 2), size: 0.8 + 0.4 * scattered(i + 3), flip: scattered(i + 4) < 0.5 });
-    }
-    track.tufts.sort((a, b) => a.z - b.z);
 }
 
 const at = (list, z) => { const i = Math.max(0, Math.min(list.length - 2, Math.floor(z / SEGMENT))), t = Math.min(1, Math.max(0, z / SEGMENT - i)); return list[i] + (list[i + 1] - list[i]) * t; };
