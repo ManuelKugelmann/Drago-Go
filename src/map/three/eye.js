@@ -15,16 +15,18 @@ export function eyeOf({ x, y, distance, pitch, bearing }) {
 }
 
 /** An upright picture is drawn at most this much taller when it is seen from above. */
-const TALLER = 1.5;
-
+export const TALLER = 1.5;
 /**
- * Where "up" goes for an upright picture, for one metre of its height: seen from above it is drawn taller, and from high above it
- * also leans back, away from the eye, so it never looks squashed. pitch as above, right: "to the right" for the eye. -> [x, y, z]
+ * For shaders: where "up" goes for an upright picture that stands at foot, for one metre of its height. Seen from above it is drawn taller, and
+ * from high above it also leans back, away from the eye, so it never looks squashed; at the lower edge of the picture one looks down on it more than in the middle.
  */
-export function uprightOf(pitch, [rx, ry]) {
-    const taller = Math.min(TALLER, 1 / Math.sin(rad(Math.max(1, pitch)))), lean = Math.max(0, Math.asin(1 / TALLER) - rad(pitch));
-    return [-ry * taller * Math.sin(lean), rx * taller * Math.sin(lean), taller * Math.cos(lean)];
-}
+export const UPRIGHT = `vec3 uprightAt(vec3 foot) {
+        float x = foot.x - cameraPosition.x, y = foot.y - cameraPosition.y, z = foot.z - cameraPosition.z;
+        float beside = max(0.01, sqrt(x * x + y * y)), level = beside / sqrt(beside * beside + z * z);
+        if (level >= ${(1 / TALLER).toFixed(5)}) return vec3(0.0, 0.0, 1.0 / level);
+        float steep = sqrt(1.0 - level * level), lean = ${TALLER.toFixed(2)} * (${(1 / TALLER).toFixed(5)} * steep - ${Math.sqrt(1 - 1 / TALLER ** 2).toFixed(5)} * level), high = ${TALLER.toFixed(2)} * (${Math.sqrt(1 - 1 / TALLER ** 2).toFixed(5)} * steep + ${(1 / TALLER).toFixed(5)} * level);
+        return vec3(x / beside * lean, y / beside * lean, high);
+    }`;
 
 /** From so high above a dragon is seen from the top; it stays so until the view is a little flatter again. */
 const FROM_ABOVE = 34, FLAT_AGAIN = 39;

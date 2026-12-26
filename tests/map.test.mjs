@@ -152,7 +152,7 @@ test('places: only within the radius, thinned to one per kind and grid cell, nea
         if (i) assert.ok(p.distance >= places[i - 1].distance);
     }
     const bushes = places.filter((p) => p.kind === 'bush');
-    for (const a of bushes) for (const b of bushes) if (a !== b) assert.ok(distanceMeters(a, b) > 1, 'no two bushes on one spot');
+    for (const a of bushes) for (const b of bushes) if (a !== b) assert.ok(distanceMeters(a, b) >= PLACE_GRID_M.bush / 4, 'no two bushes beside one another');
     assert.ok(PLACE_GRID_M.bush > PLACE_GRID_M.lure);
 });
 

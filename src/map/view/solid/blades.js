@@ -2,6 +2,7 @@
 // the trees. The graphics card moves them by itself.
 import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector2 } from 'three';
 import { BLADES_M } from '../../three/blades.js';
+import { UPRIGHT } from '../../three/eye.js';
 import { CLOUDS, FAR, HAZE, LAND, PLACE, shared } from './materials.js';
 import { WIND } from './plant-materials.js';
 
@@ -13,7 +14,7 @@ const ORDER = [1, 4, 7, 0, 10, 5, 9, 2, 8, 3, 6], FEW = 7, FEW_WIDER = 1.4;
 const LEAVES = 3, FALLS_S = 9, LEAF_M = 0.62, CARRIED_M = 7, NEAR_M = 45;
 const float = (number) => number.toFixed(3);
 
-const TUFT = `attribute vec4 spot; attribute vec4 blade; uniform float time; uniform vec3 reach; uniform vec2 right, less; uniform vec3 upright; varying vec3 vOn; varying float vOwn, vKind; varying vec2 vAt; ${FAR} ${LAND} ${WIND}
+const TUFT = `attribute vec4 spot; attribute vec4 blade; uniform float time; uniform vec3 reach; uniform vec2 right, less; varying vec3 vOn; varying float vOwn, vKind; varying vec2 vAt; ${FAR} ${LAND} ${UPRIGHT} ${WIND}
     float dice(float n) { return fract(sin(n * 12.9898 + spot.w * 78.233 + dot(spot.xy, vec2(0.37, 0.71))) * 43758.5453); }
     void main() {
         // blade: which one, how far along it, -1 to 1 across, and 1 for a flower; less: how far the grass reaches, as a share, and how much wider a blade is, on a slow phone
@@ -24,7 +25,7 @@ const TUFT = `attribute vec4 spot; attribute vec4 blade; uniform float time; uni
         float side = (n + 0.5) / ${BLADES}.0 * 2.0 - 1.0, lean = side * (0.55 + 0.5 * dice(n + 5.0)) + 14.0 * wind(spot.xy + side) * up;
         vec2 away = vec2(-right.y, right.x) * (dice(n + 9.0) - 0.5) * 0.7 * scale;
         float along = (side * 0.22 * scale + lean * up * up * tall * 0.75), high = tall * (up - 0.18 * abs(lean) * up * up);
-        vec3 place = vec3(spot.xy + right * along + away * (0.4 + up), 0.0); place.z = land(place.xy) - 0.05; place += upright * high;
+        vec3 place = vec3(spot.xy + right * along + away * (0.4 + up), 0.0); place.z = land(place.xy) - 0.05; vec3 upright = uprightAt(place); place += upright * high;
         if (blade.w > 0.5) { place.xy += right * blade.z * ${float(FLOWER_M)} * scale; place += upright * ((blade.y > 1.5 ? 1.0 : -1.0) * ${float(FLOWER_M)} * scale - (high - tall * 0.86)); vOn = vec3(blade.z, blade.y > 1.5 ? 1.0 : -1.0, 1.0); }
         else { place.xy += right * blade.z * ${float(WIDE_M / 2)} * less.y * scale * (1.0 - up * up); vOn = vec3(blade.z, up, 0.0); }
         vAt = spot.xy; ${PLACE}

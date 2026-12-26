@@ -2,6 +2,7 @@
 import { DoubleSide, ShaderMaterial, Vector4 } from 'three';
 import { CARDS, TIERS, cutOf } from '../../three/conifers.js';
 import { BRANCHES, CROWNS, FADE_M, MASSES, TREES } from '../../three/crowns.js';
+import { UPRIGHT } from '../../three/eye.js';
 import { SOFT, SOFTLY } from '../../three/foliage.js';
 import { SEE_THROUGH } from '../../three/sight.js';
 import { LIGHT } from '../../three/light.js';
@@ -51,7 +52,7 @@ const COMING = `uniform vec3 reach; uniform vec2 comingUp;
 export function plantMaterial(sheet, side) {
     return new ShaderMaterial({
         uniforms: { ...shared, sheet: { value: sheet } },
-        vertexShader: `attribute vec4 spot; uniform vec2 right; uniform vec3 upright; uniform float time; varying vec2 vUv; varying float vThere; varying vec3 vTone; varying vec4 vPetals; varying float vThrough; ${FAR} ${LAND} ${WIND} ${COMING} ${OPEN} ${CHANCE} ${TONE} ${AGAINST()}
+        vertexShader: `attribute vec4 spot; uniform vec2 right; uniform float time; varying vec2 vUv; varying float vThere; varying vec3 vTone; varying vec4 vPetals; varying float vThrough; ${FAR} ${LAND} ${UPRIGHT} ${WIND} ${COMING} ${OPEN} ${CHANCE} ${TONE} ${AGAINST()}
             const vec3 roses[${PETALS.roses.length}] = ${list(PETALS.roses)}, bells[${PETALS.bells.length}] = ${list(PETALS.bells)};
             void main() { float treeM = spot.z * stoop(spot.xy);
                 float sway = wind(spot.xy) * position.y, tall = treeM * coming(spot);
@@ -62,7 +63,9 @@ export function plantMaterial(sheet, side) {
                 vThrough = against(foot.xy) * position.y; // through the upper leaves
                 int kind = int(spot.w + 0.5), which = int(chance(3.0) * ${PETALS.roses.length}.0);
                 vPetals = kind == ${CELLS.roses} ? vec4(roses[which], 1.0) : kind == ${CELLS.bells} ? vec4(bells[which], 1.0) : vec4(0.0);
-                vec3 place = foot + vec3(right * (position.x + sway) * tall, 0.0) + upright * position.y * tall * grown() * stands(foot.xy);
+                vec3 place = foot + vec3(right * (position.x + sway) * tall, 0.0) + uprightAt(foot) * position.y * tall * grown() * stands(foot.xy);
+                // what is wide at its foot follows the slope to either side
+                if (kind >= ${CELLS.grass} && kind <= ${CELLS.berries}) place.z += land(spot.xy + right * position.x * tall) - foot.z;
                 vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
                 vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
                 ${PLACE}
@@ -93,8 +96,8 @@ export function crownMaterial(sheet, side) {
     return new ShaderMaterial({
         uniforms: { ...shared, sheet: { value: sheet }, body: four(CROWNS.body), trunk: four(CROWNS.trunk), lit: four(CROWNS.lit), dim: four(CROWNS.dim),
             tier: four(TIERS.map(({ low, high, foot, head }) => [low, high, foot, head])), cut: four(TIERS.map(cutOf)), card: four(TIERS.map(({ wide, cell }) => [wide, cell, 0, 0])) },
-        vertexShader: `attribute vec4 spot; attribute float part; uniform vec2 right; uniform vec3 upright; uniform float time, bodies; uniform vec4 body[${TREES}], trunk[${TREES}], lit[${TREES}], dim[${TREES}], tier[${TIERS.length}], cut[${TIERS.length}], card[${TIERS.length}];
-            varying vec2 vUv; varying vec3 vLit, vDim, vTone, vSoft; varying float vSun, vThere, vThin; ${FAR} ${LAND} ${WIND} ${OPEN} ${CHANCE} ${TONE} ${AGAINST()}
+        vertexShader: `attribute vec4 spot; attribute float part; uniform vec2 right; uniform float time, bodies; uniform vec4 body[${TREES}], trunk[${TREES}], lit[${TREES}], dim[${TREES}], tier[${TIERS.length}], cut[${TIERS.length}], card[${TIERS.length}];
+            varying vec2 vUv; varying vec3 vLit, vDim, vTone, vSoft; varying float vSun, vThere, vThin; ${FAR} ${LAND} ${UPRIGHT} ${WIND} ${OPEN} ${CHANCE} ${TONE} ${AGAINST()}
             void main() { float treeM = spot.z * stoop(spot.xy);
                 vec3 foot = vec3(spot.xy, land(spot.xy));
                 int kind = int(spot.w + 0.5);
@@ -110,7 +113,7 @@ export function crownMaterial(sheet, side) {
                     if (part < -0.5) vSoft.z = sunward * at.y;
                     // the crown throws its shade on the trunk: below -1, the lower the darker (see the fragment shader)
                     if (part > -0.5) { vSun -= at.y; vLit.x = 2.0 * at.x; at *= vec2(stem.y * 2.0, stem.x); }
-                    seen = viewMatrix * vec4(foot + vec3(right * (at.x + sway * at.y) * treeM, 0.0) + (part < -0.5 ? upright : vec3(0.0, 0.0, 1.0)) * at.y * tall, 1.0);
+                    seen = viewMatrix * vec4(foot + vec3(right * (at.x + sway * at.y) * treeM, 0.0) + (part < -0.5 ? uprightAt(foot) : vec3(0.0, 0.0, 1.0)) * at.y * tall, 1.0);
                 } else if (stem.w > 0.5) {
                     // a card of a conifer: it leans against the trunk, every tier is turned against the one below, every other card is mirrored
                     float n = part - 1.0; int row = int(n / ${CARDS}.0); float side = n - float(row) * ${CARDS}.0;
@@ -196,29 +199,30 @@ export function crownMaterial(sheet, side) {
     });
 }
 
-/** The shade of a bush begins so far before its foot and ends so far behind it, as shares of the length of its shadow. */
-const UNDER = [-0.7, 1.5];
+/** A bush is as deep as it is wide: its shade is a round one under it, drawn out along the light. round: how far it reaches to all sides; long: how far it is drawn out, both as shares of the width of its picture. */
+const BUSHY = { round: 0.36, long: 0.22 };
 
 /** The soft shadow at the foot of every plant; same attribute spot. */
 export function shadowMaterial(sheet, side) {
     const way = shadowWay(), [x, y] = way.map((part) => part.toFixed(3)), long = Math.hypot(...way), [ax, ay] = [-way[1] / long, way[0] / long].map((part) => part.toFixed(3));
     return new ShaderMaterial({
         uniforms: { ...shared, sheet: { value: sheet } },
-        vertexShader: `attribute vec4 spot; varying vec2 vUv, vShade; ${FAR} ${LAND} ${COMING} ${OPEN}
+        vertexShader: `attribute vec4 spot; varying vec2 vUv, vShade; varying vec3 vBush; ${FAR} ${LAND} ${COMING} ${OPEN}
             void main() { float treeM = spot.z * stoop(spot.xy);
                 float tall = treeM * coming(spot) * min(1.0, grown());
                 // a ghost has a faint one; and the foot of the painting is cut off straight
                 vShade = vec2(max(apart(vec3(spot.xy, land(spot.xy)), tall), ${SEE_THROUGH ? GHOST.toFixed(2) : '0.0'}), position.y);
-                // a bush is as deep as it is wide: its shade begins under it, in front of where the picture stands
-                bool deep = spot.w > ${CELLS.bush}.0 - 0.5 && spot.w < ${CELLS.berries}.5; float off = deep ? mix(${UNDER.map((share) => share.toFixed(2)).join(', ')}, position.y) : position.y;
-                vec2 at = spot.xy + (vec2(${ax}, ${ay}) * position.x + vec2(${x}, ${y}) * off) * tall; vec3 place = vec3(at, land(at)); ${PLACE}
+                vBush = vec3(position.x, mix(-0.5, ${(0.5 + BUSHY.long).toFixed(2)}, position.y), spot.w > ${CELLS.bush}.0 - 0.5 && spot.w < ${CELLS.berries}.5 ? 1.0 : 0.0);
+                vec2 at = spot.xy + (vec2(${ax}, ${ay}) * position.x + vec2(${x}, ${y}) * (vBush.z > 0.5 ? vBush.y / ${long.toFixed(3)} : position.y)) * tall; vec3 place = vec3(at, land(at)); ${PLACE}
                 vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
                 vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
                 // a hair nearer to the eye at the same point of the screen: the land under it may bend
                 gl_Position = projectionMatrix * vec4(seen.xyz * 0.996, 1.0);
             }`,
-        fragmentShader: `uniform sampler2D sheet; uniform float lamps; varying vec2 vUv, vShade; ${HAZE}
-            void main() { float a = 0.42 * vShade.x * smoothstep(0.0, 0.07, vShade.y) * smoothstep(0.25, 0.75, texture2D(sheet, vUv, 1.0).a) * weather.x * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.06) discard; gl_FragColor = vec4(0.05, 0.18, 0.24, a); }`,
+        fragmentShader: `uniform sampler2D sheet; uniform float lamps; varying vec2 vUv, vShade; varying vec3 vBush; ${HAZE}
+            float bushy() { return smoothstep(0.0, 0.04, ${BUSHY.round} - length(vec2(vBush.x, vBush.y - clamp(vBush.y, 0.0, ${BUSHY.long}))) + 0.012 * (sin(vBush.x * 47.0) + sin(vBush.y * 43.0))); }
+            float painted() { return smoothstep(0.0, 0.07, vShade.y) * smoothstep(0.25, 0.75, texture2D(sheet, vUv, 1.0).a); }
+            void main() { float a = 0.42 * vShade.x * (vBush.z > 0.5 ? bushy() : painted()) * weather.x * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.06) discard; gl_FragColor = vec4(0.05, 0.18, 0.24, a); }`,
         transparent: true, depthWrite: false, side: DoubleSide, ...ONCE
     });
 }

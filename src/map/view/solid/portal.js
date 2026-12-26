@@ -1,6 +1,7 @@
 // The way into the hollow world: a hole in thin air (public/art/things/portal.webp, by the same numbers as in scripts/paint-portal.py). The cavern behind it is seen
 // as through water, threads of light wind round its rim, and sparks are drawn in. It moves with the pictures the map draws anyway and asks for none of its own.
 import { DoubleSide, ShaderMaterial, Vector2 } from 'three';
+import { UPRIGHT } from '../../three/eye.js';
 import { FAR, HAZE, PLACE, shared } from './materials.js';
 
 const HALF = new Vector2(0.36, 0.385); // half of the opening, in shares of the picture; the rest is for the light around it
@@ -51,9 +52,9 @@ export const portalPaper = (texture, vertex) => new ShaderMaterial({
 /** The same hole as a thing that floats in the land, upright and turned to the eye: at some places a game is seen through it (map/doors.js). open: 1 is its whole size, asleep it is only a small whirl. */
 export const doorMaterial = (picture) => new ShaderMaterial({
     uniforms: { ...shared, picture: { value: picture }, halfOf: { value: HALF }, sees: { value: WHOLE }, open: { value: 0 }, seen: { value: 1 }, turn: { value: 0 } },
-    vertexShader: `uniform vec2 right; uniform vec3 upright; uniform float time, turn; varying vec2 vUv; ${FAR}
+    vertexShader: `uniform vec2 right; uniform float time, turn; varying vec2 vUv; ${FAR} ${UPRIGHT}
         void main() {
-            vec3 place = (modelMatrix * vec4(vec3(right * position.x, 0.0) + upright * (position.y - ${FLOATS.above} + ${FLOATS.sways} * sin(time * 0.9 + turn)), 1.0)).xyz;
+            vec3 place = (modelMatrix * vec4(vec3(right * position.x, 0.0) + uprightAt(modelMatrix[3].xyz) * (position.y - ${FLOATS.above} + ${FLOATS.sways} * sin(time * 0.9 + turn)), 1.0)).xyz;
             vUv = vec2(position.x + 0.5, position.y);
             ${PLACE}
         }`,

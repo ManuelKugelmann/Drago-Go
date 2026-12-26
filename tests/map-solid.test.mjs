@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VIEW, WAY_M, lessNear, raised, sizesOn } from '../src/map/three/scale.js';
-import { dragonPoints, eyeOf, firstLook, isFromAbove, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../src/map/three/eye.js';
+import { UPRIGHT, dragonPoints, eyeOf, firstLook, isFromAbove, pixelsPerMetre, sideways, turnTowards } from '../src/map/three/eye.js';
 import { LAND, groundOf } from '../src/map/three/ground.js';
 import { blocksOf, raiseBlock, storeyed, wallOf } from '../src/map/three/houses.js';
 import { signedArea } from '../src/map/three/rings.js';
@@ -542,14 +542,17 @@ test('dragons are smaller on a large screen, and painted so large that they stay
     assert.equal(dragonPoints(360, 780, 2), 200);
 });
 
+/** The lines of the shader, read as JavaScript: they are sums with simple numbers only. */
+const uprightAt = new Function('foot', 'cameraPosition', `const { max, sqrt } = Math; ${UPRIGHT.replace(/^vec3 uprightAt\(vec3 foot\) /, '').replace(/float /g, 'let ').replace(/vec3\((.*)\);/g, '[$1];')}`);
+
 test('seen from above: an upright picture is never squashed, and it leans back only when the eye is high above', () => {
     for (let bearing = 0; bearing < 360; bearing += 45) for (let pitch = 20; pitch <= 87; pitch++) {
-        const { up, right } = eyeOf({ x: 0, y: 0, distance: 100, pitch, bearing }), upright = uprightOf(pitch, right);
+        const { at: [x, y, z], up } = eyeOf({ x: 0, y: 0, distance: 100, pitch, bearing }), upright = uprightAt({ x: 0, y: 0, z: 0 }, { x, y, z });
         // how tall a metre of it looks to the eye
         const seen = upright.reduce((sum, n, i) => sum + n * up[i], 0);
-        assert.ok(Math.abs(seen - 1) < 1e-9, `${pitch}: ${seen}`);
+        assert.ok(Math.abs(seen - 1) < 1e-4, `${pitch}: ${seen}`);
         if (pitch > 42) assert.ok(Math.hypot(upright[0], upright[1]) < 1e-9, `${pitch} stands`);
-        assert.ok(upright[2] > 1 - 1e-9);
+        assert.ok(upright[2] > 1 - 1e-4);
     }
 });
 

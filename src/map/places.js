@@ -12,6 +12,8 @@ const LURE_SUBCLASSES = new Set(['bus_stop', 'bus_station', 'tram_stop', 'statio
 
 /** Places of one kind closer together than this are merged into one, so the map does not fill up. */
 export const PLACE_GRID_M = { bush: 160, lure: 90, tower: 200, door: 420 };
+/** On either side of the line between two fields of that grid there may be one: only the more important one stays if they are closer than this share of a field. */
+const APART = 0.25;
 /** A berry bush can be picked again after this long. */
 export const BUSH_REST_MS = 5 * 60 * 1000;
 
@@ -28,7 +30,7 @@ const quant = (degrees) => Math.round(degrees * 1e5);
 /**
  * pois: [{ lat, lon, class, subclass, rank }] from the map (duplicates allowed).
  * -> [{ key, kind, lat, lon, class, subclass, distance }] within radius of center, at most one of each kind per grid cell
- * (the most important one), nearest first. kindOf: placeKind, towerKind or doorKind.
+ * (the most important one) and none beside another, nearest first. kindOf: placeKind, towerKind or doorKind.
  */
 export function placesAround(pois, center, radius, kindOf = placeKind) {
     const shrink = Math.cos(((Math.floor(center.lat) + 0.5) * Math.PI) / 180);
@@ -45,7 +47,11 @@ export function placesAround(pois, center, radius, kindOf = placeKind) {
         const old = best.get(cell);
         if (!old || rank < old.rank || (rank === old.rank && key < old.key)) best.set(cell, { key, kind, lat: poi.lat, lon: poi.lon, class: poi.class, subclass: poi.subclass, distance, rank });
     }
-    return [...best.values()].map(({ rank, ...place }) => place).sort((a, b) => a.distance - b.distance);
+    const kept = [];
+    for (const place of [...best.values()].sort((a, b) => a.rank - b.rank || (a.key < b.key ? -1 : 1))) {
+        if (kept.every((other) => other.kind !== place.kind || distanceMeters(other, place) >= PLACE_GRID_M[place.kind] * APART)) kept.push(place);
+    }
+    return kept.map(({ rank, ...place }) => place).sort((a, b) => a.distance - b.distance);
 }
 
 function randomFrom(seed) {
