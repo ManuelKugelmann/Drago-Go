@@ -10,6 +10,7 @@ import { lights } from '../../kit/lights.js';
 import { measureStones } from './fit.js';
 import { boardRoom } from './room.js';
 import { placeOf, roomOf } from './arches.js';
+import { nameOfLines, nameOf as named } from './named.js';
 import { dragOver } from '../hand.js';
 import { zoomOf } from '../zoom.js';
 import { boardOrder, fitted, newBoard, slabOf } from './stones.js';
@@ -19,7 +20,6 @@ const STEP = 420; // ms for stones to go and new ones to come
 const GLIDE = 300; // ms for two stones to glide to each other's place
 const NAMED = 1600; // ms a line stays lit, with what it is written above the board, before it goes
 const NAMED_MORE = 1100; // the same for every further group, and for lines of stones that met while falling
-const COUNT = ['', '', '', 'Drei', 'Vier', 'Fünf', 'Sechs'];
 const HINT_AFTER = 14000; // ms without a swap before a stone worth a look lights up
 const PUSH = 16; // px a finger moves before a touch is a push towards the neighbour
 
@@ -39,10 +39,10 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
     const screen = document.createElement('div');
     screen.className = 'gems';
     screen.innerHTML = `
-        <div class="gems-goal sheet"><p class="gems-ask"></p><p class="gems-count"></p><p class="gems-why" aria-live="polite"></p></div>
+        <div class="gems-goal sheet"><p class="gems-ask"></p><p class="gems-count"><span class="gems-hollows" role="img">${'<i></i>'.repeat(COLLECT)}</span><span class="gems-tries"></span></p><p class="gems-why" aria-live="polite"></p></div>
         <div class="gems-board"></div>`;
     const $ = (selector) => screen.querySelector(selector);
-    const grid = $('.gems-board'), why = $('.gems-why');
+    const grid = $('.gems-board'), why = $('.gems-why'), hollows = [...$('.gems-hollows').children]; // every stone that counts lies in one of them
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const way = lights(BOARDS * GOALS, GOALS); // a string for each board
     grid.before(way.node);
@@ -62,7 +62,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
         for (const [name, value] of Object.entries({ size: board.size, wide, high })) grid.style.setProperty(`--${name}`, value);
         grid.dataset.mode = board.mode;
         grid.dataset.size = board.size;
-        grid.dataset.gem = index % 3; // every board of a run hides dragon stones of its own colour
+        screen.dataset.gem = index % 3; // every board of a run hides dragon stones of its own colour
         buttons = Array.from({ length: board.size * board.size }, (_, cell) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -77,7 +77,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
     }
 
     // how the goal is called: the number, the number as a word in the dragon's language, or the kind of word
-    const nameOf = (goal) => board.classes.find((cls) => cls.value === goal)?.name ?? goal;
+    const nameOf = (goal) => named(board, goal);
     const ASK = {
         words: (goal) => (board.by === 'article' ? `Sammle ${COLLECT} Wörter mit „${goal}“!` : `Sammle ${COLLECT} ${goal}!`),
         numbers: (goal) => `Sammle ${COLLECT} Steine, die ${nameOf(goal)} ergeben!`,
@@ -98,7 +98,11 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
         pairs: 'Das passt noch nicht. Welche zwei Zahlen ergeben zusammen die Zahl oben?',
     };
     const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms);
-    const showCount = () => { $('.gems-count').textContent = `${Math.min(have, COLLECT)} von ${COLLECT} · noch ${tries} ${tries === 1 ? 'Zug' : 'Züge'}`; };
+    const showCount = () => {
+        hollows.forEach((hollow, i) => hollow.classList.toggle('full', i < have));
+        $('.gems-hollows').setAttribute('aria-label', `${Math.min(have, COLLECT)} von ${COLLECT}`);
+        $('.gems-tries').textContent = `noch ${tries} ${tries === 1 ? 'Zug' : 'Züge'}`;
+    };
 
     function draw(fresh = []) {
         buttons.forEach((button, cell) => {
@@ -180,19 +184,6 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
         startGoal(text, true);
     }
 
-    // Why stones go, in words: what the three of a line have in common.
-    // "Drei Adjektive: groß, klein, neu" | "4+2, 9−3 und 2·3: alle ergeben 6" | "8 + 5 + 7 = 20"
-    function nameOfLines(lines) {
-        if (board.mode === 'sums' || board.mode === 'pairs') return lines.slice(0, 2).map((line) => `${line.cells.map((cell) => cells[cell].text).join(' + ')} = ${line.laid}`).join(' · ');
-        const groups = new Map(); // what is laid -> the writings of its stones
-        for (const line of lines) for (const cell of line.cells) groups.set(line.laid, (groups.get(line.laid) ?? new Set()).add(cells[cell].text));
-        return [...groups].slice(0, 2).map(([laid, texts]) => {
-            const list = [...texts];
-            return board.mode === 'words' ? `${COUNT[list.length] ?? list.length} ${board.by === 'article' ? `mit „${laid}“` : nameOf(laid)}: ${list.join(', ')}`
-                : `${list.slice(0, -1).join(', ')} und ${list.at(-1)}: alle ergeben ${nameOf(laid)}`;
-        }).join(' · ');
-    }
-
     // Shows the steps of a swap one after the other. In a step every group goes on its own: it lights up and is
     // named, its stones go and are counted; then the next group. Only then the others fall and new ones come.
     function play(steps, done, own = true) {
@@ -207,14 +198,15 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
         const go = ([group, ...others], first) => {
             if (!group) return fall();
             for (const cell of group.cells) { buttons[cell].classList.add('lit'); hop(buttons[cell], { high: 5 }); }
-            why.textContent = nameOfLines(group.lines);
+            why.textContent = nameOfLines(group.lines, cells, board);
             why.classList.add('named');
             after(own && first ? NAMED : NAMED_MORE, () => {
                 for (const cell of group.cells) buttons[cell].classList.add('gone');
-                if (own && group.laid === goals[turn]) { // counted as they go: a star takes them to the count
+                if (own && group.laid === goals[turn]) { // counted as they go: a star takes them to their hollows
+                    const hollow = hollows[Math.min(have, COLLECT - 1)];
                     have += group.cells.length;
                     showCount();
-                    fly(buttons[group.cells[Math.floor(group.cells.length / 2)]], $('.gems-count'), { due: false });
+                    fly(buttons[group.cells[Math.floor(group.cells.length / 2)]], hollow, { due: false });
                 }
                 after(others.length ? STEP : 0, () => go(others, false));
             });

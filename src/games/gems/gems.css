@@ -6,12 +6,21 @@
     --rows: 8px; /* between the rows above the board */
     --why: 40px; /* the rule: two rows */
     gap: var(--rows);
+    --gem: url(/art/kit/gem-0.webp); /* what a row turns into: a dragon stone, one colour for each board of a run */
 }
+.gems[data-gem='1'] { --gem: url(/art/kit/gem-1.webp); }
+.gems[data-gem='2'] { --gem: url(/art/kit/gem-2.webp); }
 
 .gems-goal { flex: none; width: 100%; max-width: 420px; padding: 6px 14px 8px; }
 /* what is asked keeps room for two rows: the board is fitted to what stands above it once, and must not be pushed later */
 .gems-ask { min-height: 2.4em; margin: 0; display: grid; place-content: center; text-wrap: balance; font-size: clamp(17px, 5 * var(--vw), 21px); line-height: 1.2; font-weight: 700; }
-.gems-count { margin: 0; color: #8a4f12; font-size: clamp(15px, 4.4 * var(--vw), 18px); line-height: 22px; font-weight: 600; }
+.gems-count { margin: 0; display: flex; justify-content: center; gap: 0 12px; color: #8a4f12; font-size: clamp(15px, 4.4 * var(--vw), 18px); line-height: 22px; font-weight: 600; }
+/* a hollow for every stone to collect: what counts lies in it as a dragon stone */
+.gems-tries { white-space: nowrap; }
+.gems-hollows { display: flex; flex: none; align-items: center; gap: 3px; height: 22px; }
+.gems-hollows i { position: relative; width: 20px; height: 20px; border-radius: 45%; background: radial-gradient(#a98d62, #c7ad80 70%); box-shadow: inset 0 2px 3px rgb(60 35 10 / 0.55), 0 1px 0 rgb(255 250 230 / 0.8); }
+.gems-hollows i::after { content: ''; position: absolute; inset: -2px; background: var(--gem) center / contain no-repeat; scale: 0; transition: scale 0.35s ease-out 0.4s; }
+.gems-hollows .full::after { scale: 1; }
 
 /* the rule of the board; while a line is lit, what that line is */
 .gems-why {
@@ -47,10 +56,7 @@
     position: relative;
     --pitch: calc(var(--stone, 48px) + var(--gap, 4px));
     --apron: calc(var(--pitch) / 2); /* how far the floor reaches beyond the stones */
-    --gem: url(/art/kit/gem-0.webp); /* what a row turns into: a dragon stone, one colour for each board of a run */
 }
-.gems-board[data-gem='1'] { --gem: url(/art/kit/gem-1.webp); }
-.gems-board[data-gem='2'] { --gem: url(/art/kit/gem-2.webp); }
 .gems-board::before {
     content: '';
     position: absolute;
@@ -135,7 +141,9 @@
     .gems-why.named { font-size: 13px; }
     .gems-goal { padding: 4px 8px 5px; }
     .gems-ask { min-height: 2.2em; font-size: 14.5px; line-height: 1.1; }
-    .gems-count { font-size: 13.5px; line-height: 17px; }
+    .gems-count { gap: 0 8px; font-size: 13.5px; line-height: 17px; }
+    .gems-hollows { gap: 2px; height: 17px; }
+    .gems-hollows i { width: 15px; height: 15px; }
     .game .gems-board .gems-stone { font-size: var(--stone-size, 12.5px); }
     .gems .lights { --lamp: 12px; }
 }
@@ -145,7 +153,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .game .gems-stone.fresh { animation: none; }
-    .game .gems-stone { transition: none; }
+    .game .gems-stone, .gems-hollows i::after { transition: none; }
 }
 
 /* held sideways (shell.css) */
@@ -155,11 +163,14 @@
         --stone: min(74px, calc((var(--beside) + 2px) / max(var(--wide), var(--high)) - 2px)) !important;
     }
     .gems-ask { min-height: 0; font-size: 17px; }
+    .gems-count { margin-top: 2px; gap: 0 8px; font-size: 16px; }
+    .gems-hollows { gap: 2px; }
+    .gems-hollows i { width: 17px; height: 17px; }
 }
 
 /* a window nearly as high as wide: beside the board the sheet is about 200 px wide, so the count has two rows and the rule three */
 @container game (min-width: 560px) and (max-width: 605px) and (min-height: 440px) and (max-height: 480px) {
     .gems { --why: 59px; }
-    .gems-count { height: 44px; display: grid; place-content: center; }
+    .gems-count { height: 44px; flex-wrap: wrap; }
     .gems-why.named { height: calc(var(--why) + 44px); }
 }

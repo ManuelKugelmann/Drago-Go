@@ -94,6 +94,7 @@ Owner, 2026-12-25: "All objects need to integrate into scene..   everywhere", "O
 | Verliebte Zahlen (lovers) | "Nicht gepasst" on a sheet | coder | done |
 | Wörter sortieren (articles) | dots become lamps; the word on a sheet instead of a key | coder | done |
 | Rechen-Trio (trio) | three strings of lamps under a wooden sign on two ropes, with task and example | map session | done |
+| Drachensteine (gems) | what is collected lies as dragon stones in six hollows on the sheet, instead of "3 von 6" | map session | done |
 | Uhrenturm (clock) | time on a sheet, dots become lamps, "Fertig" with `act` | coder | done |
 | Drachensteine (gems) | goal and count on a sheet, dots become lamps | map session | done |
 | Drachen-Paare (pairs) | rule and count on a sheet | coder | done |

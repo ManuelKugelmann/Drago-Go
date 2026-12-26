@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { GEMS_BY_GRADE, GEMS_LATER_KINDS, GEMS_TRICKY_WORDS } from '../src/data/curriculum.js';
 import { WORDS_BY_KIND } from '../src/data/german-secondary.js';
 import { NUMBER_WORDS } from '../src/data/numberwords.js';
+import { nameOfLines } from '../src/games/gems/named.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { GOALS, alike, areNeighbours, cornerAt, goalMoves, goalsFor, groupsIn, hasCorner, hintFor, isCalm, linesIn, linesOfSwap, movesOn, newCells, offers, reshuffled, swap, triplesIn } from '../src/games/gems/rules.js';
 import { boardOrder, LONGEST, NUMBER_CLASSES, ROW_CLASSES, SLABS, fitted, newBoard, slabOf, stoneOf, textsOf } from '../src/games/gems/stones.js';
@@ -390,4 +391,17 @@ test('the boards of a run come in another order each time, German words by their
     const board = newBoard({ subject: 'german', grade: 3, random, index: 1 });
     assert.deepEqual([board.mode, board.by, board.classes.map((cls) => cls.name)], ['words', 'article', ['der', 'die', 'das']]);
     assert.ok(board.classes.every((cls) => cls.forms[0].length >= 12), 'enough words of each article');
+});
+
+test('what goes is named in whole sentences, equal stones too', () => {
+    const named = (texts, laid, board) => nameOfLines([{ laid, cells: texts.map((_, cell) => cell) }], texts.map((text) => ({ text })), board);
+    const numbers = { mode: 'numbers', classes: [{ value: 25, name: '25' }, { value: 20, name: 'twenty' }] }, words = { mode: 'words', classes: [{ value: 'a', name: 'Adjektive' }] };
+    assert.equal(named(['5·5', '25', '20+5'], 25, numbers), '5·5, 25 und 20+5: alle ergeben 25');
+    assert.equal(named(['5·5', '5·5', '25'], 25, numbers), '5·5 und 25: alle ergeben 25');
+    assert.equal(named(['5·5', '5·5', '5·5'], 25, numbers), '5·5 ergibt 25');
+    assert.equal(named(['25', '25', '25'], 25, numbers), 'Drei Steine mit 25');
+    assert.equal(named(['twenty', 'twenty', 'twenty', 'twenty'], 20, numbers), 'Vier Steine mit twenty');
+    assert.equal(named(['groß', 'klein', 'groß'], 'a', words), 'Drei Adjektive: groß, klein');
+    assert.equal(named(['Hund', 'Baum', 'Tisch'], 'der', { ...words, by: 'article' }), 'Drei mit „der“: Hund, Baum, Tisch');
+    assert.equal(named(['8', '5', '7'], 20, { mode: 'sums', classes: [] }), '8 + 5 + 7 = 20');
 });
