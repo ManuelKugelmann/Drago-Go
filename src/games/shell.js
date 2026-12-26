@@ -15,10 +15,12 @@
 // A screen may export `options`: ownDragon – the dragon stands in the scene of the game, so the bubble in the head points down to it;
 //     in every other game the dragon stands in the head beside its bubble, and glad() makes it hop;
 //   quiet – nothing moves in the painting behind it (data/ambient.js): it paints its own place, or needs quick eyes;
+//   homeLand – it plays in the home of the dragon's kind: the painting of that land (data/scenes.js) hangs behind it and behind the end of the round, instead of the game's own;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
 // Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
 import { hangAmbient } from '../ambient/hang.js';
 import { setArt } from '../art.js';
+import { SCENES } from '../data/scenes.js';
 import { daytime } from '../map/life.js';
 import { hourOf, lightGame } from './hour.js';
 import { appear, drawn, pictures } from '../kit/appear.js';
@@ -46,7 +48,8 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         const frame = document.createElement('div'), overlay = frame.appendChild(document.createElement('div'));
         frame.className = 'game-window';
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
-        if (game.art) setArt(overlay, game.art);
+        const art = (options.homeLand && SCENES[friend.category]?.art) || game.art;
+        if (art) setArt(overlay, art);
         const time = daytime(new Date().getHours());
         lightGame(overlay, game, time);
         frame.setAttribute('role', 'dialog');
@@ -71,7 +74,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
                 <button type="button" class="game-done">Fertig</button>
             </div>`;
         const $ = (selector) => overlay.querySelector(selector);
-        const stopAmbient = options.quiet ? () => {} : hangAmbient(overlay, game.art);
+        const stopAmbient = options.quiet ? () => {} : hangAmbient(overlay, art);
         const memory = {};
         const stopGrowing = growWithWindow(frame);
         let asking = false, said = ''; // while the child is asked about leaving, what the game says waits in `said`
@@ -231,6 +234,6 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         $('.game-go').addEventListener('click', () => close(false));
         $('.game-again').addEventListener('click', round);
         document.body.append(frame);
-        appear(frame, Promise.all([pictures(game.art ? [game.art] : []), round()]).then(drawn));
+        appear(frame, Promise.all([pictures(art ? [art] : []), round()]).then(drawn));
     });
 }

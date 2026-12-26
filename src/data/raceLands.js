@@ -5,6 +5,7 @@
 // (peaks, hills, dunes, woods, volcano). haze: what far things fade into where no painting gives its own light (hazeOf in games/race/far.js).
 // ground, way: painted textures (public/art/<name>.webp) with the colour drawn when a picture is missing, and
 // `wash`, a veil of colour over the texture. edge: [dark rim, light rim] of the way. flow: the way is a river.
+// marks: how strong the light ones of the long marks along the way are (0.06 where nothing is said; on ice they are scratches and stay stronger).
 // blade: dark and light of the grass at its rim. dots: small things on the ground (colours of flowers or pebbles). bands: how strongly the ground is striped.
 // plants, far: what stands beside the way: [picture, width in metres, how often, look ('autumn': its leaves turned; 'sunk': its foot is under water)]; row: what stands in rows.
 const SPRITES = 'sprites/', ADVENTURE = 'adventure/';
@@ -32,7 +33,7 @@ export const RACE_LANDS = {
         sky: ['#5aa6e2', '#b3def5', '#fdf3ee'], sun: '#ffffff', haze: '#e4f1fa',
         ridges: [['peaks', '#bcd8ee'], ['peaks', '#9cc3e2'], ['woods', '#a5c8d6']],
         ground: { art: `${ADVENTURE}ground-snow-floor`, color: '#f1f8fd', wash: 'rgb(200 220 238 / 0.4)' }, way: { art: `${ADVENTURE}ground-snow-low`, color: '#b6dcf3', wash: 'rgb(108 166 210 / 0.42)' },
-        edge: ['#7fb2d6', '#ffffff'], blade: ['#a9d2ec', '#ffffff'], dots: ['#ffffff', '#d5e9f8', '#bcdcf2'], bands: 0.05,
+        edge: ['#7fb2d6', '#ffffff'], blade: ['#a9d2ec', '#ffffff'], dots: ['#ffffff', '#d5e9f8', '#bcdcf2'], bands: 0.05, marks: 0.12,
         plants: [[`${ADVENTURE}snow-bush`, 2.4, 2], [`${ADVENTURE}snow-bush-empty`, 2.4, 2], [`${ADVENTURE}snow-rock`, 2.3, 2], [`${ADVENTURE}snow-fir`, 5, 2]], far: [[`${ADVENTURE}snow-fir`, 7, 6], [`${ADVENTURE}snow-rock`, 4, 1], [`${ADVENTURE}cave-crystal-blue`, 4, 1]], row: [`${ADVENTURE}snow-bush`, 2],
     },
     desert: {
