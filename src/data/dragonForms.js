@@ -16,7 +16,22 @@ export const MATCHED_FORMS = [
     { file: 'moosruecken', name: 'Moosrücken' },
     { file: 'blattwedel', name: 'Blattwedel' },
     { file: 'pilzhuetchen', name: 'Pilzhütchen' },
+    { file: 'zapfenzahn', name: 'Zapfenzahn' },
+    { file: 'schneeflitz', name: 'Schneeflitz' },
+    { file: 'glitzerfirn', name: 'Glitzerfirn' },
+    { file: 'plitschling', name: 'Plitschling' },
+    { file: 'wellenwusel', name: 'Wellenwusel' },
+    { file: 'perlenauge', name: 'Perlenauge' },
+    { file: 'seerosenschweif', name: 'Seerosenschweif' },
+    { file: 'funkenfloh', name: 'Funkenfloh' },
+    { file: 'kohlebauch', name: 'Kohlebauch' },
+    { file: 'flackerschweif', name: 'Flackerschweif' },
 ];
 
 // The painted kinds that walk on the map as a form of their own: species -> name of its files, there with "-coarse". A kind comes in as soon as its form is as good as its painting.
-export const KIND_FORMS = { frostling: 'frostling', glutnase: 'glutnase', farnfluegel: 'farnfluegel', moosruecken: 'moosruecken', blattwedel: 'blattwedel', pilzhuetchen: 'pilzhuetchen' };
+export const KIND_FORMS = {
+    frostling: 'frostling', glutnase: 'glutnase', farnfluegel: 'farnfluegel', moosruecken: 'moosruecken',
+    blattwedel: 'blattwedel', pilzhuetchen: 'pilzhuetchen', zapfenzahn: 'zapfenzahn', schneeflitz: 'schneeflitz',
+    glitzerfirn: 'glitzerfirn', plitschling: 'plitschling', wellenwusel: 'wellenwusel', perlenauge: 'perlenauge',
+    seerosenschweif: 'seerosenschweif', funkenfloh: 'funkenfloh', kohlebauch: 'kohlebauch', flackerschweif: 'flackerschweif',
+};

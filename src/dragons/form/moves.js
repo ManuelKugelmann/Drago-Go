@@ -1,9 +1,11 @@
 // What a painted dragon does (a frame of painted/motion.js), done by a 3D form: which way it stands, how its bones lie. Pure.
+import { STANCES } from '../../data/dragonStances.js';
 import { limbTurns } from './aim.js';
 import { poseOf } from './poses.js';
+import { HANDS_FROM } from './rig.js';
 
 const ASIDE = 0.32, AWAY = 0.85; // radians: standing sideways it is turned a little to who looks at it, going away it is seen from half behind
-const HALF = Math.PI / 2, TAU = Math.PI * 2;
+const HALF = Math.PI / 2, TAU = Math.PI * 2, DEGREE = Math.PI / 180;
 const TO_CHILD = 1.05, ROUND = 0.8, UP = 0.32; // how far its head turns to the child, to a thing beside it, up and down
 const NOSE = 0.55; // radians: seen from behind in flight its nose points down, so its horns stand up instead of pointing at the eye
 const STRAIGHTER = [0, 0, 0, 0.15, 0.25, 0.25], SWINGS = 0.16; // radians, for every bone of the tail
@@ -49,9 +51,9 @@ function fromBehind(turns, stride) {
 }
 
 /**
- * rest: as in poses.js, frame: of motion.js. -> { pose: { hip, wide, turns }, spread: 0..1 how far wings that can fold are open, talk, shut, smile, brow, frown, gaze: [right, up], heading: radians, hop, squash }
+ * rest: as in poses.js, nature: how it stands (dragonStances.js), frame: of motion.js. -> { pose: { hip, wide, turns }, spread: 0..1 how far wings that can fold are open, talk, shut, smile, brow, frown, gaze: [right, up], heading: radians, hop, squash }
  */
-export function movesOf(rest, frame, near = Math.cos(headingOf(frame))) {
+export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature = 'calm') {
     const { cell, morph, mood, breath = 0, wag = 0, swing = 1, joy = 0, wave = 0, waved = 0, bow = 0, walk = 0, stride = 0, fly = 0, lean = 0, gaze, ahead, tilt = 0, view = 'side', flip = 1 } = frame;
     const side = flip < 0 && view === 'side' ? -1 : 1, sideways = view === 'side', [headX, headY] = gaze.head, [eyeX, eyeY] = gaze.eye;
     const look = !sideways ? (view === 'front' ? -headX * 0.5 : 0) : ahead ? TO_CHILD - 0.2 * headX : Math.max(-BESIDE, Math.min(TO_CHILD, -headX * ROUND));
@@ -67,7 +69,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame))) {
         if (sideways) pose.turns.hip[0] += ROLL * side; else if (view !== 'front') fromBehind(pose.turns, stride);
         return { ...facing(), pose, spread: 1 };
     }
-    const standing = (kind) => (SAME[kind] === 'stand' ? (walk ? blended(poseOf(rest, 'stand', 0, own), poseOf(rest, 'walk', stride, own), walk) : poseOf(rest, 'stand', 0, own)) : poseOf(rest, SAME[kind], 0, own));
+    const standing = (kind) => (SAME[kind] === 'stand' ? (walk ? blended(stood(), poseOf(rest, 'walk', stride, own), walk) : stood()) : poseOf(rest, SAME[kind], 0, own));
     const pose = morph ? blended(standing(morph.from), standing(morph.to), morph.t) : standing(cell), { turns } = pose, add = (key, x, y, z) => { const to = turns[key] ??= [0, 0, 0]; to[0] += x; to[1] += y; to[2] += z; };
     const up = SAME[morph ? morph.to : cell] === 'lie' ? 0 : 1, beat = joy * Math.sin(wag);
     add('neck1', 0, 0, (-(mood.neck ?? 0) * 0.7 + 0.12 * joy - 0.42 * bow) * up);
@@ -87,8 +89,20 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame))) {
     add('head', -0.12 * wave * side, 0, 0);
     return { ...facing(), pose, spread: joy };
 
+    function stood() {
+        const stance = STANCES[nature];
+        if (!stance) return poseOf(rest, 'stand', 0, own);
+        const pose = poseOf(rest, 'stand', 0, { ...own, lean: own.lean + stance.lean * DEGREE }), { turns } = pose;
+        for (const [key, degrees] of [['chest', stance.chest], ['neck1', stance.neck * 0.6], ['neck2', stance.neck * 0.4], ['head', stance.head], ['tail1', stance.tail]]) turns[key][2] += degrees * DEGREE;
+        for (const [key, sign] of [['L', 1], ['R', -1]]) {
+            turns[`wing1${key}`][0] += stance.wings * sign;
+            if (rest.at.fore3L[1] > HANDS_FROM) reach(key, sign, stance.how, stance.arms, 0, turns);
+        }
+        return pose;
+    }
+
     /** One arm goes up as in ways; more: so far its paw swings to and fro. */
-    function reach(key, sign, share, ways, more) {
+    function reach(key, sign, share, ways, more, turns = pose.turns) {
         const names = [1, 2, 3].map((i) => `fore${i}${key}`), joints = [...names, `fore4${key}`].map((name) => rest.at[name]);
         if (!share || joints.includes(undefined)) return;
         limbTurns(joints, ways.map(([x, y, z], i) => [x + (i ? more * i * 0.5 : 0), y, z * sign])).forEach((turn, i) => { const now = turns[names[i]] ?? [0, 0, 0]; turns[names[i]] = turn.map((value, k) => turned(now[k], value, share)); });

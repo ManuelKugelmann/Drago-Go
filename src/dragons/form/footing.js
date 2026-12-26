@@ -1,5 +1,6 @@
 // Where a dragon as a 3D form touches the ground or comes near it: soft spots of shade under its feet, its belly and its tail. Pure.
-const HANDS_FROM = 0.2; // forepaws higher than this at rest are hands (poses.js)
+import { HANDS_FROM } from './rig.js';
+
 const FOOT = { ahead: 0.035, wide: 0.1, much: 0.85, gone: 0.16 }; // the middle of a paw lies ahead of its bone; so wide, so strong, lifted so high it leaves no shade; heights
 const TRUNK = { wide: 0.3, much: 0.95, gone: 0.75 }, TAIL = { wide: 0.12, much: 0.4, gone: 0.42 };
 

@@ -7,15 +7,15 @@ import { HIPS, SHAPES } from '../../data/dragonShapes.js';
 import { SNOUTS } from '../../data/dragonSnouts.js';
 import { WING_SHAPES, WINGS } from '../../data/dragonWears.js';
 import { bodyOf, NO_MORE } from '../painted/body.js';
-import { bonesOf, PIECE } from './rig.js';
+import { bonesOf, HANDS_FROM, PIECE } from './rig.js';
 import { HIDE } from './shade.js';
 import { wornBy } from './worn.js';
 
 const PX = 1 / 775; // px of a painting -> heights of the form
 const FLOOR = 0.925; // where the soles are in a cell of the sheet
 const ROUND = 0.4; // so much of the painted width its trunk gets wider all round
+const FLAT = 0.2; // what of a body would lie under its soles is pressed flat to so much
 const ROOTS = 0.13; // so far round a horn it is darker
-const HANDS_FROM = 0.2; // forepaws higher than this are hands (poses.js)
 
 const INTO = [0.03, 0.14], HIDE_AT = [-0.05, -0.03, 0.03]; // so far out from its shoulder a wing is hide, and from there on skin; where that hide is on its back, from the shoulder
 const ELBOW = 0.45, BENDS = [0.78, 1.33]; // where the second bone of a wing begins, a share of its length; shares of the first one between which it takes over
@@ -186,13 +186,23 @@ export function reshaped(rig, surface, dragon, { growth, fed, colours, fins = In
         for (const corner of piece.corners) corners.push(from + corner);
         from += many;
     }
-    return { ...out, hide: [...surface.uvs.subarray(hide, hide + 2)], folds: folds.at.length ? folds : null, body, bones: bones.map((bone) => ({ ...bone, at: add(bone.at, shifts[bone.key]) })), index: Uint16Array.from([...keptOf(rig, surface, hides, fins), ...corners]) };
+    const lift = [0, -soleOf(out, surface, order), 0]; // smaller paws of a grown one would hang in the air, the large ones of a young one go into the ground
+    for (const all of [out.positions, folds.at]) for (let i = 1; i < all.length; i += 3) all[i] += lift[1];
+    for (let i = 0; i < count; i++) if (belongs[i] === PIECE.body && out.positions[i * 3 + 1] < 0) out.positions[i * 3 + 1] *= FLAT; // the round heels of a baby
+    return { ...out, hide: [...surface.uvs.subarray(hide, hide + 2)], folds: folds.at.length ? folds : null, body, bones: bones.map((bone) => ({ ...bone, at: add(add(bone.at, shifts[bone.key]), lift) })), index: Uint16Array.from([...keptOf(rig, surface, hides, fins), ...corners]) };
 }
 
 /** What a horn grows out of: branches too come out of the one root in the skull, only the one on the brow has its own. */
 const baseOf = (piece, i, [x, y, z]) => (Math.abs(piece.at[2]) < 0.02 ? rootOf(piece, i) : [x, y, piece.at[i * 3 + 2] < 0 ? -z : z]);
 /** A horn moves with the place it begins at. */
 const rootOf = (piece, i) => [piece.at[0], piece.at[1], Math.abs(piece.at[2])].map((value, k) => (k === 2 && piece.at[i * 3 + 2] < 0 ? -value : value));
+
+/** How high the soles of its hind paws lie, heights. */
+function soleOf({ positions }, { pieces, bones, weights }, order) {
+    let low = Infinity;
+    for (let i = 0; i < pieces.length; i++) if (pieces[i] === PIECE.body && weights[i * 4] > 0.5 && (bones[i * 4] === order.hind4L || bones[i * 4] === order.hind4R)) low = Math.min(low, positions[i * 3 + 1]);
+    return Number.isFinite(low) ? low : 0;
+}
 
 /** The corners of the net without what the dragon has something else for. */
 function keptOf(rig, { index, ends, pieces, positions }, hides, fins) {

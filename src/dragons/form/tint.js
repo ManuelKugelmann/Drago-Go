@@ -6,14 +6,15 @@ import { IRIS_COLOURS } from '../../data/dragonIrisColours.js';
 import { LASHES, LASHES_FROM } from '../../data/dragonLashes.js';
 import { POINTS } from '../../data/dragonPoints.js';
 import { natureOf } from '../painted/body.js';
-import { coloursOf, markColour, recolour, rgbOf } from '../painted/colours.js';
+import { coloursOf, markColour, recolour, recolours, rgbOf } from '../painted/colours.js';
 import { byAge } from './reshape.js';
 import { hasMarks, marksOf, unitOf } from '../painted/rig/marks.js';
 
 const HIDE_LIT = 0.9, HIDE_DARK = 0.85;
+const RAINBOW = 0.15; // how strong its colours run along the body, as on mother-of-pearl
 const LIT = 1.16, DARK = 0.62; // of a colour, where it is lightest and at the root
 
-/** -> { table: of coloursOf() or null, horns, wing, claws, hide: each { lit, dark }, colours 0..1 } */
+/** -> { table: of coloursOf() or null, horns, wing, claws, hide: each { lit, dark }, colours 0..1, shade: how much darker its hide is in the shade, [red, green, blue], if it has other colours than its kind, rainbow: 0..1 */
 export function tintOf({ species, look }) {
     const table = coloursOf({ species, look })?.table ?? null;
     const seen = (part) => {
@@ -23,7 +24,8 @@ export function tintOf({ species, look }) {
     };
     const two = (part) => ({ lit: seen(part).map((value) => Math.min(1, value * LIT)), dark: seen(part).map((value) => value * DARK) });
     const hide = { lit: seen('body').map((value) => value * HIDE_LIT), dark: seen('shade').map((value) => value * HIDE_DARK) }; // as the skin round it, which has its folds painted on
-    return { table, horns: two('horns'), wing: two('wing'), claws: two('horns'), hide };
+    const body = seen('body'), shade = recolours(look) ? seen('shade').map((value, i) => value / Math.max(0.05, body[i])) : null;
+    return { table, horns: two('horns'), wing: two('wing'), claws: two('horns'), hide, shade, rainbow: look?.element === 'rainbow' ? RAINBOW : 0 };
 }
 
 /** Its markings for the shader, laid on from the side: { form, count, places, colour, bright, at: the thigh, unit: heights } or null. */
@@ -34,13 +36,13 @@ export function marksOn({ species, look }, rig) {
 }
 
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
-const lashesOf = (look, growth) => { const own = LASHES[look?.lashes] ?? null; return growth >= LASHES_FROM || !own ? own : own.kind === LASHES.short.kind ? LASHES.short : null; };
+const lashesOf = (name, growth) => { const own = LASHES[name] ?? null; return growth >= LASHES_FROM || !own ? own : own.kind === LASHES.short.kind ? LASHES.short : null; };
 /** How its mouth ends: as it is by nature. */
 export const smirkOf = (dragon) => SMIRKS[natureOf(dragon)] ?? SMIRKS.calm;
 /** Its eyes: those of its kind, larger while it is young, with the shape and the iris it has of its own. */
 export function eyesOf(eye, look, growth = 1) {
     const shape = Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? LOOKS[look.eyes] : {}, iris = IRIS_COLOURS[look?.iris];
-    const own = { ...eye, ...Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, (eye[key] ?? 0) + value])), lashes: lashesOf(look, growth), ...(iris && { iris: rgb(iris.low), slit: 1 }) };
+    const own = { ...eye, ...Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, (eye[key] ?? 0) + value])), lashes: lashesOf(look?.lashes ?? eye.lashes, growth), ...(iris && { iris: rgb(iris.low), slit: 1 }) };
     return { ...own, size: own.size * (1 + byAge(AGES.eye, growth)), lid: Math.max(0, own.lid + byAge(AGES.lid, growth)), wide: byAge(AGES.brow, growth), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, byAge(AGES[line], growth)])) }; // the fewer lines the younger
 }
 /** For the shader. lashes: one of data/dragonLashes.js or null */

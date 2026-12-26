@@ -3,10 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { Bone, Euler, Quaternion, Vector3 } from 'three';
+import { NATURES } from '../src/data/dragonMoods.js';
+import { STANCES } from '../src/data/dragonStances.js';
 import { WING_TYPES } from '../src/data/dragonWingTypes.js';
 import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS } from '../src/data/dragonForms.js';
 import { FOOTING, footingOf, spotsUnder } from '../src/dragons/form/footing.js';
-import { bonesOf, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
+import { bonesOf, HANDS_FROM, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
 import { limbTurns } from '../src/dragons/form/aim.js';
 import { legTurns, lidsAt, poseOf, strideOf } from '../src/dragons/form/poses.js';
 import { wildGrowth, wildLook } from '../src/care/wild.js';
@@ -177,6 +179,10 @@ test('3D form: every wild dragon of a kind that has a form gets its body, with a
             for (const { key, at } of net.bones) assert.ok(at.every(Number.isFinite), `${told}: ${key}`);
             const legs = net.bones.filter(({ key }) => /^hind[12]L/.test(key)).map(({ at }) => at[1]);
             assert.ok(legs[0] > legs[1] && legs[1] > 0.05, `${told}: its legs are long enough`);
+            const paw = (name) => net.bones.find(({ key }) => key === name).at[1];
+            const lowest = surface.pieces.reduce((low, piece, k) => (piece === PIECE.body && /^hind4/.test(net.bones[surface.bones[k * 4]].key) ? Math.min(low, net.positions[k * 3 + 1]) : low), 9);
+            assert.ok(Math.abs(lowest) < 0.004, `${told}: it stands on the ground, ${lowest}`);
+            assert.ok(paw('hind4L') < HANDS_FROM && paw('fore4L') > HANDS_FROM + 0.05, `${told}: it has hands, no forepaws`);
         }
     }
 });
@@ -261,6 +267,19 @@ test('3D form: whatever its build and age, it rests on the ground and not in it'
             }
         }
     }
+});
+
+test('3D form: every nature stands its own way, on the same ground, and walks like the others', () => {
+    assert.deepEqual(Object.keys(STANCES).sort(), [...NATURES].sort());
+    const rig = rigOf('frostling-coarse'), rest = { ...restOf(rig), wings: rig.wings }, motion = createMotion({}, seeded(3)), frame = frameOf(motion);
+    const stood = NATURES.map((nature) => movesOf(rest, frame, 1, nature).pose), seen = new Set(stood.map(({ turns }) => turns.fore2L.map((value) => value.toFixed(2)).join()));
+    assert.equal(seen.size, NATURES.length);
+    for (const { hip, turns } of stood) {
+        assert.ok(hip.every((value, i) => Math.abs(value - stood[0].hip[i]) < 0.02));
+        assert.ok(Object.values(turns).every((turn) => turn.slice(0, 3).every(Number.isFinite)));
+    }
+    const [proud, shy] = ['proud', 'shy'].map((nature) => movesOf(rest, { ...frame, walk: 1, stride: 0.3 }, 1, nature).pose.turns.fore2L);
+    assert.ok(proud.every((value, i) => Math.abs(Math.sin(value - shy[i])) < 1e-6));
 });
 
 test('3D form: does what the painted dragon does, and nothing jumps while it does it', () => {

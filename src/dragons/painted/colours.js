@@ -12,7 +12,7 @@ const PARTS = ['belly', 'horns', 'wing'];
 const MOST_LIGHTER = 0.36, MOST_DARKER = 0.2; // a dark dragon stays the darker one: its outline has to stand out
 const NEAR = { body: 0.055, part: 0.038 }, NEAR_LIGHT = 0.2; // how alike a colour has to be to belong to a main colour
 const KEPT = 0.02; // colours that belong to none stay: the weight of leaving one as it is
-const RESIDUE = 0.8; // how much of the painting's own play of colours stays
+const RESIDUE = 0.8; // how much of the painting's own play of colours stays, if the element says nothing else
 
 const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const encoded = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
@@ -78,7 +78,7 @@ export const recolours = (look) => Boolean(look && (Object.hasOwn(ELEMENTS, look
 
 // The colours of this look on this species. -> (lab): moves one colour, in place
 function remapOf(species, look) {
-    const own = COLOURS[species], element = ELEMENTS[look.element], style = STYLES[look.style];
+    const own = COLOURS[species], element = ELEMENTS[look.element], style = STYLES[look.style], residue = element?.residue ?? RESIDUE;
     const moveOf = (part, near) => {
         const from = own[part], wanted = element ? fromHex(element[part]) : from, [light, a, b] = style ? worn(wanted, style) : wanted;
         return { from, to: [from[0] + Math.min(MOST_LIGHTER, Math.max(-MOST_DARKER, light - from[0])), a, b], near };
@@ -97,8 +97,8 @@ function remapOf(species, look) {
             if (distance > 16) continue; // it has no say here
             const weight = Math.exp(-distance);
             sum0 += weight * (dark ? to * fades : 1 - (1 - to) * fades);
-            sum1 += weight * (all[i + 4] * fades + a * RESIDUE);
-            sum2 += weight * (all[i + 5] * fades + b * RESIDUE);
+            sum1 += weight * (all[i + 4] * fades + a * residue);
+            sum2 += weight * (all[i + 5] * fades + b * residue);
             weights += weight;
         }
         lab[0] = sum0 / weights;

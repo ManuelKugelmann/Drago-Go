@@ -1,8 +1,9 @@
 // A dragon drawn from its 3D form where a painted one is drawn (createFigure in painted/figure.js): the same frames, the same place on the canvas.
 import { Vector3 } from 'three';
+import { COLOURS } from '../../data/dragonColours.js';
 import { ON_MAP } from '../../data/dragonSigns.js';
 import { drawBerry } from '../painted/berry.js';
-import { tallOf } from '../painted/body.js';
+import { natureOf, tallOf } from '../painted/body.js';
 import { mirrored, together } from '../painted/rig/light.js';
 import { glowOf, signsAt } from '../painted/signs.js';
 import { paintSpecks } from '../painted/specks.js';
@@ -24,7 +25,8 @@ const towards = new Vector3(0, Math.sin(EYE), Math.cos(EYE)), up = [0, Math.cos(
 
 /** Small as it is here, the scales and hollows make a form duller than its painting: so much brighter and more colourful it is shown, and as its mood wants it. */
 const airOf = () => ({ uniforms: { fresh: { value: 1 }, bright: { value: 1 } }, code: 'uniform float fresh, bright; vec3 airOver(vec3 c) { return mix(vec3(dot(c, vec3(.3, .59, .11))), c, fresh) * bright; }' });
-const FRESH = 1.14, BRIGHT = 1.14;
+const FRESH = 1.14, BRIGHT = 1.14, PALE = [0.78, 0.92]; // a hide so light is not made brighter any more, or snow would lose its shades
+const brightOf = (species) => { const [from, to] = PALE, light = COLOURS[species]?.body[0] ?? 0; return BRIGHT - (BRIGHT - 1) * Math.min(1, Math.max(0, (light - from) / (to - from))); };
 
 /** options: { growth, fed } it will be asked for. -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, drop() }; rejects where it cannot be shown */
 export async function figuresOf(dragon, name, { growth, fed } = {}) {
@@ -51,7 +53,7 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
 }
 
 function figure(bodyNow, dragon, { height, tall, larger }) {
-    const element = dragon.look?.element, whole = height * tall, side = Math.ceil(whole * ROOM);
+    const element = dragon.look?.element, nature = natureOf(dragon), clear = brightOf(dragon.species), whole = height * tall, side = Math.ceil(whole * ROOM);
     let heading = null, before = 0;
     draw.reaches = [() => whole * REACH];
     draw.stride = () => { const { form } = bodyNow(); return form.stride * form.drawn * SIZE * tall; }; // of `height`, in one round of steps
@@ -71,9 +73,9 @@ function figure(bodyNow, dragon, { height, tall, larger }) {
     }
 
     function draw(ctx, frame, x, floor, { ground = false, shadowed = true, lit = null, ms } = {}) {
-        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = turnTo(headingOf(frame), ms), moves = movesOf(form.rest, frame, Math.cos(facing)), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, px = whole * SIZE * form.drawn * (fly ? FLYING.size : 1), flip = frame.flip < 0 ? -1 : 1;
+        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = turnTo(headingOf(frame), ms), moves = movesOf(form.rest, frame, Math.cos(facing), nature), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, px = whole * SIZE * form.drawn * (fly ? FLYING.size : 1), flip = frame.flip < 0 ? -1 : 1;
         air.uniforms.fresh.value = FRESH + (frame.mood.colour ?? 0) * 0.6;
-        air.uniforms.bright.value = BRIGHT + (frame.mood.light ?? 0);
+        air.uniforms.bright.value = clear + (frame.mood.light ?? 0);
         form.shadow(shadowed && !frame.fly);
         group.position.set(fly ? FLYING.ahead * px * Math.sin(moves.heading + Math.PI / 2) : 0, (fly ? -FLYING.lower * px : frame.slide === undefined ? SOLES * height : 0) + frame.hop * height, 0);
         group.scale.set(px * (1 + 0.3 * moves.squash), px * (1 - moves.squash), px * (1 + 0.3 * moves.squash));
