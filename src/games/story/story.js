@@ -48,7 +48,8 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
     /** A page of the book: its picture, its text, and under it one field that first holds the buttons and then the questions. */
     function pageOf(page, number) {
         const text = document.createElement('p'), title = document.createElement('h3'), view = part('story-view');
-        view.style.background = `${artUrl(story.place)} 50% ${story.at}% / cover no-repeat`;
+        view.style.background = `${artUrl(story.place)} 50% ${[story.at].flat()[number] ?? story.at}% / cover no-repeat`;
+        view.dataset.sky = story.sky?.[number] ?? '';
         title.textContent = story.title;
         text.className = 'story-text';
         text.lang = TONGUE[story.subject];
