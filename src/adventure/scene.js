@@ -1,6 +1,8 @@
 // The island on the canvas: the painted ground, what stands on it, the things, the dragon, and a camera
 // that follows it.
 import { drawEnding } from './ending.js';
+import { drawFound } from './drawFound.js';
+import { SEAT } from './farewell.js';
 import { beyondOf, paintGround } from './ground.js';
 import { drawLight, fadeOf, glowsOf, lightOf } from './light.js';
 import { tileFor } from './look.js';
@@ -55,7 +57,7 @@ export function tileAt(scene, x, y) {
 /**
  * Draws one frame. `dragon`: { x, y: where it is in tiles (may be between two), hop: 0..1, facing: 1 | -1, look?: the row the eye is on instead },
  * `target`: the tile it is walking to, or null. Before the first resizeScene there is nothing to draw.
- * `scene.ending`: the end of the story, once it has come (ending.js).
+ * `scene.ending`: the end of the story, once it has come (ending.js); `scene.found`: the piece of the star map found here (drawFound.js).
  */
 export function drawScene(scene, canvas, state, dragon, target) {
     const { island, tile: T, ratio } = scene;
@@ -91,11 +93,16 @@ export function drawScene(scene, canvas, state, dragon, target) {
         }
         if (!seen(piece)) continue;
         if (piece.standing) drawStandingTile(ctx, island, piece, T, scene.art);
-        else drawThing(ctx, island, state, piece, T, scene.art, Boolean(scene.ending));
+        else drawThing(ctx, island, state, piece, T, scene.art, Boolean(scene.ending || scene.found));
     }
     if (!dragonDrawn) drawDragon(ctx, scene.picture, dragon, T);
     drawLight(scene, canvas, dragon);
     if (scene.ending) drawEnding(ctx, scene, scene.ending, dragon); // it shines by itself
+    if (scene.found) {
+        const shrine = island.things.find((thing) => thing.kind === 'shrine');
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        drawFound(ctx, scene, scene.found, { x: (shrine.x + 0.5) * T - scene.cameraX, y: (shrine.y + SEAT) * T - scene.cameraY, unit: T });
+    }
 }
 
 function drawDragon(ctx, picture, dragon, T) {

@@ -4,6 +4,7 @@
 // so the child can stop and go on later. Without a level the child picks one on the chooser (chooser.js).
 import './adventure.css';
 import { FINALE, ISLANDS } from '../data/islands.js';
+import { STAR_MAP } from '../data/starMap.js';
 import { STORY } from '../data/story.js';
 import { explored, newRecord, taskSolved } from '../care/care.js';
 import { earn } from '../care/growth.js';
@@ -21,6 +22,7 @@ import { loadArt, picture } from './art.js';
 import { asSignpost } from '../signpost.js';
 import { chooseLevel } from './chooser.js';
 import { FAREWELL, GROWING, lampRoom } from './farewell.js';
+import { FOUND } from './found.js';
 import { pathNextTo, pathTo } from './path.js';
 import { HEAD, createCarried } from './carried.js';
 import { keyStep } from './steps.js';
@@ -35,6 +37,7 @@ import { createScene, drawScene, leaveScene, notePace, resizeScene, spotOf, tile
 const TOP_GRADE = 13;
 const LEVEL_IDS = ISLANDS.map((level) => level.id);
 const MAP_IDS = mapPlaces(ISLANDS);
+const CHART = 400; // CSS px: the star map is high at most
 const PLACES = [...ISLANDS, FINALE]; // everything that can be played
 
 const PICTURE = 128; // CSS px: as large as the dragon ever is on a tile (scene.js)
@@ -81,7 +84,8 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     const island = readIsland(PLACES.find((one) => one.id === level) ?? ISLANDS[islandsDone % ISLANDS.length]);
     const finale = island.id === FINALE.id;
     // does the child already have what this place gives (its piece of the star map, or the keepsake)? then the story is not told again
-    const told = finale ? finaleChoice(book, friend.id, MAP_IDS, FINALE).finished : Boolean(mapPieces(book, LEVEL_IDS)[island.id]);
+    const pieces = mapPieces(book, LEVEL_IDS), told = finale ? finaleChoice(book, friend.id, MAP_IDS, FINALE).finished : Boolean(pieces[island.id]);
+    if (!finale && !told) quietly(picture(STAR_MAP.art)); // it is wanted at the end, at once
     let secrets = savedSecrets(saved);
     let state = restore(island, savedStates(saved)[island.id]);
     const begun = Object.keys(state.done).length > 0 || state.x !== island.start.x || state.y !== island.start.y;
@@ -106,6 +110,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         carried.resized();
         draw();
         if (scene.ending?.place) { scene.ending.place = lampPlace(); draw(); } // the room for the lantern is another one now
+        if (scene.found?.fresh) { Object.assign(scene.found, { place: chartPlace(), sheets: null }); draw(); } // and for the star map
     };
     const scene = createScene(fit, island, pictureOf(friend), daytime(new Date().getHours()));
 
@@ -154,28 +159,44 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         quietly(earnStars('task'));
         emit('task:solved', { friendId: friend.id });
     }
-    /** Funkel flies home and leaves its lantern. -> { give(): the lantern becomes large } */
-    function farewell(lamp) {
-        const ending = scene.ending = { seconds: 0, lamp, image: null, gift: null }, still = calm();
+    /** Draws picture after picture while step(seconds since the last one) says that it goes on; long: seconds that are taken at once where nothing shall move. -> play(), which begins it */
+    function moving(step, long) {
+        const still = calm();
         let before = null; // when the last picture was drawn; null while nothing moves
         const next = (ms) => {
             if (!canvas.isConnected) return;
-            const dt = before === null ? 0 : still ? FAREWELL : (ms - before) / 1000;
+            const on = step(before === null ? 0 : still ? long : (ms - before) / 1000);
             before = ms;
-            ending.seconds += dt;
-            if (ending.gift !== null) ending.gift += dt;
             draw();
-            if (ending.seconds < FAREWELL || (ending.gift !== null && ending.gift < GROWING)) requestAnimationFrame(next);
+            if (on) requestAnimationFrame(next);
             else before = null;
         };
-        const play = () => { if (before === null) requestAnimationFrame(next); };
+        return () => { if (before === null) requestAnimationFrame(next); };
+    }
+    /** Funkel brings the piece of the star map that was found here to the others (drawFound.js); after an outing it only hops. */
+    async function rejoice() {
+        const fresh = MAP_IDS.includes(island.id) ? island.id : null, image = fresh && await quietly(picture(STAR_MAP.art));
+        if (!root.isConnected) return;
+        const found = scene.found = { seconds: 0, image, fresh, have: MAP_IDS.filter((id) => pieces[id] && id !== fresh), place: fresh && chartPlace() };
+        moving((dt) => (found.seconds += dt) < FOUND, FOUND)();
+    }
+    /** Funkel flies home and leaves its lantern. -> { give(): the lantern becomes large } */
+    function farewell(lamp) {
+        const ending = scene.ending = { seconds: 0, lamp, image: null, gift: null };
+        const play = moving((dt) => {
+            ending.seconds += dt;
+            if (ending.gift !== null) ending.gift += dt;
+            return ending.seconds < FAREWELL || (ending.gift !== null && ending.gift < GROWING);
+        }, FAREWELL);
         play();
         if (lamp) quietly(picture('things/starlamp').then((image) => { ending.image = image; play(); }));
         return { give() { ending.place = lampPlace(); ending.gift = 0; play(); } };
     }
-    // Where the lantern hangs large: in the room that the words, the dragon and the shrine leave free.
+    // Where the lantern and the star map hang large: in the room that the words, the dragon and the shrine leave free.
     const STANDS = [{ half: 0.9, up: 1.5 }, { half: 0.6, up: 1.1 }]; // tiles the dragon and the shrine take, from the middle of their tile
-    function lampPlace() {
+    const lampPlace = () => freeRoom((box, unit) => ({ most: Math.min(unit * 2.4, box.height * 0.6), wish: { x: box.width / 2, y: box.height * 0.6 } }));
+    const chartPlace = () => freeRoom((box) => ({ most: Math.min(CHART, box.height * 0.62), shape: STAR_MAP.shape, wish: { x: box.width / 2, y: box.height * 0.32 } }));
+    function freeRoom(wanted) {
         const box = canvas.getBoundingClientRect(), words = $('.adventure-talk').getBoundingClientRect();
         const stands = [walking.pose(), island.things.find(({ kind }) => kind === 'shrine')].map((tile) => tile && spotOf(scene, tile)).filter(Boolean);
         const blocks = [
@@ -183,7 +204,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
             ...stands.map(({ x, y, unit }, who) => ({ left: x - unit * STANDS[who].half, top: y - unit * STANDS[who].up, right: x + unit * STANDS[who].half, bottom: y + unit * 0.4 })),
         ];
         const unit = stands[0]?.unit ?? box.height / 8;
-        return lampRoom({ width: box.width, height: box.height, top: HEAD }, blocks, { most: Math.min(unit * 2.4, box.height * 0.6), wish: { x: box.width / 2, y: box.height * 0.6 } });
+        return lampRoom({ width: box.width, height: box.height, top: HEAD }, blocks, wanted(box, unit));
     }
     async function finishIsland() {
         finished = true;
@@ -215,6 +236,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         if (!ending) return last();
         say(ending);
         offer('Weiter', last);
+        if (!finale) rejoice();
     }
     function happen(thing) {
         const result = complete(island, state, thing, friend);

@@ -10,6 +10,7 @@ import { createStage } from '../../scene3d/stage.js';
 import { SMALL_ART } from '../../data/adventureArt.js';
 import { ADVENTURE_LIGHTS } from '../../data/light.js';
 import { drawEnding } from '../ending.js';
+import { drawFound } from '../drawFound.js';
 import { SEAT, WAVES, asideAt, dragonAside, gazeAt, guardianAside, treeAside } from '../farewell.js';
 import { KEPT, drawLight, fadeOf, faded, lightTowards } from '../light.js';
 import { bentNet } from '../../space/bend.js';
@@ -171,10 +172,10 @@ export function createDeep(scene, { lost, ready, inSight }) {
     // A thing is painted again only when something about it has changed.
     function dressThings(state) {
         for (const thing of island.things) {
-            const now = [state.done[thing.id], state.steps[thing.id], thing.kind === 'shrine' || thing.kind === 'exit' ? state.placed : 0, Boolean(scene.ending)].join();
+            const now = [state.done[thing.id], state.steps[thing.id], thing.kind === 'shrine' || thing.kind === 'exit' ? state.placed : 0, Boolean(scene.ending || scene.found)].join();
             if (shown.get(thing.id) === now) continue;
             shown.set(thing.id, now);
-            const paint = (ctx, T) => { ctx.translate(-thing.x * T, -thing.y * T); drawThing(ctx, island, state, thing, T, scene.art, Boolean(scene.ending)); };
+            const paint = (ctx, T) => { ctx.translate(-thing.x * T, -thing.y * T); drawThing(ctx, island, state, thing, T, scene.art, Boolean(scene.ending || scene.found)); };
             const px = PIECE_PX[fidelity()];
             if (LYING(thing)) {
                 stage.mesh(thing.id, across(thing), flatPicture(px, paint), { soft: true });
@@ -287,11 +288,12 @@ export function createDeep(scene, { lost, ready, inSight }) {
                 const { x, y, unit } = at(pool);
                 return { x, y: y - unit * 0.3, reach: pool.reach * unit, flat: (1 + flat) / 2 };
             });
-            if (!scene.ending) return;
+            if (!scene.ending && !scene.found) return;
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            const shrine = island.things.find((thing) => thing.kind === 'shrine'), seat = screenOf(view, spot(shrine.x + 0.5, heightOf(shrine.x, shrine.y), footOf(shrine.x, shrine.y)), size);
+            if (scene.found) return drawFound(ctx, size, scene.found, { x: seat.x, y: seat.y - seat.unit * (1 - SEAT), unit: seat.unit });
             drawStars(ctx, size, horizon, up);
             // the end of the story is told in the plane the shrine stands in
-            const shrine = island.things.find((thing) => thing.kind === 'shrine'), seat = screenOf(view, spot(shrine.x + 0.5, heightOf(shrine.x, shrine.y), footOf(shrine.x, shrine.y)), size);
             const plane = { island, width, height, tile: seat.unit, cameraX: (shrine.x + 0.5) * seat.unit - seat.x, cameraY: (shrine.y + 1) * seat.unit - seat.y };
             plane.lift = 1 + up * Math.max(0, ((shrine.y + SEAT) * seat.unit - plane.cameraY - horizon * FUNKEL.at) / (FUNKEL.up * seat.unit) - 1);
             ctx.setTransform(ratio, 0, 0, ratio, -plane.cameraX * ratio, -plane.cameraY * ratio);
