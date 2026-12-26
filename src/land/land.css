@@ -80,3 +80,7 @@
 @media (max-height: 480px) { .land:has(> .clear-ask:not([hidden])) .land-held { visibility: hidden; } } /* the bubble takes the room of the row while something is asked */
 @media (max-width: 300px) { .land > .land-says { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .land-thing > canvas { transition: none; } }
+
+/* the dragon that goes along stands in the land (companion.js): above the earth, under the signs and the row of things; a tap goes through it */
+.land-dragon { position: absolute; z-index: 1; left: 0; top: 0; pointer-events: none; filter: var(--light-dragon, none); will-change: transform; }
+.land-dragon > canvas { display: block; width: 100% !important; height: auto !important; }

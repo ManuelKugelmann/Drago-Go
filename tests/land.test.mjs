@@ -203,3 +203,43 @@ test('soft corners: 16 pieces from four cells; a full piece is whole, an empty o
         assert.ok(code === 0 || code === 15 ? long === 0 : long > 0.8 && long < 2.1, `the free edge of ${code} is ${long} long`);
     }
 });
+
+test('the dragon that goes along stands only where the ground bears it and it has room, and gets everywhere without falling', async () => {
+    const { footing, settled, stands, wayBeside, wayTo } = await import('../src/land/roam.js');
+    // a level lawn at row 0, a step up of one cell from column 4 on, a pit three deep and three wide at columns 8 to 10, a wall four high at column 14
+    const filled = (x, y) => (x >= 8 && x <= 10 ? y >= 3 : x === 14 ? y >= -4 : x >= 4 ? y >= -1 : y >= 0), solid = (x, y) => (filled(x, y) ? 'ground' : 'air');
+    assert.ok(stands(solid, 0, -1, 2), 'on the lawn');
+    assert.ok(!stands(solid, 0, -2, 2), 'not in the air');
+    assert.ok(!stands(solid, 0, 0, 2), 'not in the ground');
+    assert.ok(stands(solid, 3, -1, 2), 'beside a step: its tail may lie on it');
+    assert.ok(!stands(solid, 13, -2, 3) && !stands(solid, 13, -2, 2), 'not against a wall that is as high as itself');
+    assert.equal(footing(solid, 5, 3, 2), -2, 'the nearest row that has room');
+    assert.equal(footing(solid, 9, -1, 2), 2, 'down into the pit: in its middle it has room');
+    assert.equal(footing(solid, 8, -1, 2), null, 'not squeezed against the pit\'s side');
+    assert.equal(footing(solid, 0, 40, 2), null, 'none deep in the ground');
+    const way = wayTo(solid, { x: 0, y: -1 }, 12, 2);
+    assert.deepEqual(way.slice(0, 4).map(({ x, y, flies }) => [x, y, flies]), [[1, -1, false], [2, -1, false], [3, -1, false], [4, -2, false]], 'a step of one cell is hopped');
+    assert.ok(way.find(({ x }) => x === 9).flies && way.find(({ x }) => x === 11).flies, 'into the pit and out of it it flutters');
+    assert.equal(way.at(-1).x, 12);
+    for (const [n, { x, y }] of way.entries()) assert.ok(stands(solid, x, y, 2), `place ${n} bears it`);
+    assert.deepEqual(wayTo(solid, { x: 3, y: -1 }, 3, 2), [], 'already there');
+    const over = wayTo(solid, { x: 12, y: -2 }, 16, 2);
+    assert.deepEqual(over.map(({ x, y, flies }) => [x, y, flies]), [[14, -5, true], [16, -2, true]], 'no room beside the wall: it flutters onto it and down again');
+    // the child works at the bottom of the pit: it comes beside the work from its side, and looks down where it has no room below
+    const beside = wayBeside(solid, { x: 0, y: -1 }, [[8, 2]], 2);
+    assert.deepEqual(beside.map(({ x, flies }) => [x, flies]), [[6, true]], 'a long way it flies in one go');
+    assert.deepEqual(wayBeside(solid, { x: 2, y: -1 }, [[8, -2]], 2).map(({ x, y, flies }) => [x, y, flies]), [[3, -1, false], [4, -2, false], [5, -2, false], [6, -2, false]], 'a short one it walks, up a step');
+    const work = wayBeside(solid, { x: 0, y: -1 }, [[2, -1], [3, -1]], 2);
+    assert.equal(work.length, 0, 'it stands beside the work already');
+    assert.equal(wayBeside(solid, { x: 12, y: -2 }, [[2, -1]], 2).at(-1).x, 4, 'from the right it stays on the right');
+    // the ground under it is dug away, or something is set where it stands
+    const dug = (x, y) => (x === 0 && y === 0 ? 'air' : solid(x, y));
+    assert.deepEqual(settled(dug, { x: 0, y: -1 }, 2), { x: 0, y: 0, flies: true }, 'it flutters down, it does not hang in the air');
+    const walled = (x, y) => (x === 0 && y === -1 ? 'ground' : solid(x, y));
+    const aside = settled(walled, { x: 0, y: -1 }, 2);
+    assert.ok(stands(walled, aside.x, aside.y, 2) && aside.flies);
+    assert.deepEqual(settled(solid, { x: 0, y: -1 }, 2), { x: 0, y: -1 }, 'it stays where it can');
+    const lamp = (x, y) => (x === 1 && y === -1 ? 'open' : solid(x, y));
+    assert.ok(!stands(lamp, 1, -1, 2) && !stands(lamp, 0, -1, 2) && !stands(lamp, 2, -1, 2) && stands(lamp, 3, -1, 2), 'not in a lamp and not with its tail on one');
+    assert.deepEqual(wayTo(lamp, { x: -1, y: -1 }, 3, 2).map(({ x, flies }) => [x, flies]), [[3, true]], 'it flutters over the lamp');
+});

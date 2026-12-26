@@ -1,0 +1,66 @@
+// The dragon that goes along in the land: where it can stand, and how it gets from one place to another. Pure.
+// It stands in a cell: the cell under it bears it, its own column is free as high as it is tall, and the columns beside it from the cell over its
+// feet on (its tail may lie on a step, but not on a lamp or in a ladder). Everywhere here what(x, y) says what a cell is: 'ground' bears and is in the
+// way, 'open' (a ladder, a lamp) is only in the way, 'air' is free. It never falls and is never walled in: where the ground under it goes, or something is set where it
+// stands, it flutters to the nearest place that has room.
+
+export const REACH = 12; // rows up and down it looks for a place to stand in a column
+const ASIDE = 2, NEAR = 3, AROUND = 8; // columns beside the work it stands; rows it may stand away from the work before it flutters to it; columns it looks around for room
+const WALKS = 4; // places it walks at most: a longer way it flies in one go, the child does not wait for it
+
+/** Whether a dragon `tall` cells high can stand with its feet in the cell (x, y). */
+export function stands(what, x, y, tall) {
+    if (what(x, y + 1) !== 'ground') return false;
+    for (let up = 0; up < tall; up++) {
+        if (what(x, y - up) !== 'air') return false;
+        for (const beside of [x - 1, x + 1]) if (what(beside, y - up) === (up ? 'ground' : 'open') || (up && what(beside, y - up) === 'open')) return false;
+    }
+    return true;
+}
+
+/** The row nearest to `near` where it can stand in column x, upwards first; null: none within `reach` rows. */
+export function footing(what, x, near, tall, reach = REACH) {
+    for (let far = 0; far <= reach; far++) for (const y of far ? [near - far, near + far] : [near]) if (stands(what, x, y, tall)) return y;
+    return null;
+}
+
+/**
+ * Its way from where it stands ({ x, y }) to column `to`: [{ x, y, flies }], a place for every column it can stand in. A step up or down of one
+ * cell it hops; where the next place lies further away, or a column in between has no room, it flutters there (flies).
+ */
+export function wayTo(what, from, to, tall) {
+    const way = [], side = Math.sign(to - from.x);
+    let at = from, over = false;
+    for (let x = from.x + side; side && x !== to + side; x += side) {
+        const y = footing(what, x, at.y, tall);
+        if (y == null) { over = true; continue; }
+        at = { x, y, flies: over || Math.abs(y - at.y) > 1 };
+        way.push(at);
+        over = false;
+    }
+    return way;
+}
+
+/**
+ * Where it goes when the child has worked at `cells` ([[x, y]]): beside them, on the side it comes from, and down or up to them if they lie far
+ * from where its way ends. A way of more than `WALKS` places it flies in one go. -> the way, as of wayTo
+ */
+export function wayBeside(what, from, cells, tall) {
+    const columns = cells.map(([x]) => x), left = Math.min(...columns) - ASIDE, right = Math.max(...columns) + ASIDE, low = Math.max(...cells.map(([, y]) => y));
+    const to = from.x <= (left + right) / 2 ? left : right, way = wayTo(what, from, to, tall), end = way[way.length - 1] ?? from;
+    const y = end.x === to && Math.abs(end.y - low) > NEAR ? footing(what, to, low, tall, NEAR) : null;
+    const whole = y == null || y === end.y ? way : [...way, { x: to, y, flies: true }];
+    return whole.length > WALKS ? [{ ...whole[whole.length - 1], flies: true }] : whole;
+}
+
+/** The place it has when the land around it has changed: where it stands if it still can, else the nearest one with room ({ x, y, flies: true }). */
+export function settled(what, at, tall) {
+    if (stands(what, at.x, at.y, tall)) return at;
+    for (let far = 0; far <= AROUND; far++) {
+        for (const x of far ? [at.x - far, at.x + far] : [at.x]) {
+            const y = footing(what, x, at.y, tall);
+            if (y != null) return { x, y, flies: true };
+        }
+    }
+    return at;
+}

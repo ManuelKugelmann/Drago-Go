@@ -4,6 +4,9 @@
 import { artPath } from '../art.js';
 import { LOOKS } from '../data/land.js';
 
+/** A sheet that is needed no longer gives its memory back. */
+export const drop = (sheet) => { if (sheet instanceof HTMLCanvasElement) sheet.width = sheet.height = 0; };
+
 /** The picture in the light of the hour: every colour multiplied with [r, g, b] (0..1). -> a canvas */
 export function inLight(image, light) {
     const sheet = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), pen = sheet.getContext('2d');
@@ -16,10 +19,13 @@ export function inLight(image, light) {
     return sheet;
 }
 
-/** The picture with all of its colours scaled so that its middle colour is [r, g, b]. -> a canvas */
+const TONED_MOST = 512; // px a side: a larger picture is toned at this size, every pixel of it is touched
+
+/** The picture with all of its colours scaled so that its middle colour is [r, g, b]. -> a canvas, `TONED_MOST` px a side at the most */
 export function toned(image, tone) {
-    const sheet = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), pen = sheet.getContext('2d', { willReadFrequently: true });
-    pen.drawImage(image, 0, 0);
+    const small = Math.min(1, TONED_MOST / Math.max(image.width, image.height));
+    const sheet = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * small), height: Math.round(image.height * small) }), pen = sheet.getContext('2d', { willReadFrequently: true });
+    pen.drawImage(image, 0, 0, sheet.width, sheet.height);
     const all = pen.getImageData(0, 0, sheet.width, sheet.height), px = all.data, sum = [0, 0, 0];
     for (let n = 0; n < px.length; n += 4) for (let i = 0; i < 3; i++) sum[i] += px[n + i];
     const by = tone.map((wanted, i) => wanted / (sum[i] / (px.length / 4) || 1));
@@ -30,19 +36,23 @@ export function toned(image, tone) {
 
 /**
  * pen: of the land's canvas. toneOf(kind): its colour in the light, [r, g, b]; light: of the hour on things, for a tile that keeps its colours. changed(): a tile has come.
- * -> fillOf(kind, left, top): what the material is filled with when the land's nought lies there (px), or null: its plain colour
+ * -> fillOf(kind, left, top): what the material is filled with when the land's nought lies there (px), or null: its plain colour;
+ *    fillOf.drop(): the land is left, the sheets give their memory back at once (a browser keeps a canvas until it tidies up, and that can be long)
  */
 export function createTiles(pen, toneOf, light, changed) {
     const made = new Map();
+    let gone = false;
     for (const [kind, { tile }] of Object.entries(LOOKS)) {
         if (!tile) continue;
         const image = new Image();
-        image.onload = () => { made.set(kind, { pattern: pen.createPattern(tile.plain ? inLight(image, light) : toned(image, toneOf(kind)), 'repeat'), by: tile.wide / image.width }); changed(); };
+        image.onload = () => { const sheet = tile.plain ? inLight(image, light) : toned(image, toneOf(kind)); if (gone) return drop(sheet); made.set(kind, { sheet, pattern: pen.createPattern(sheet, 'repeat'), by: tile.wide / sheet.width }); changed(); };
         image.src = artPath(tile.art);
     }
-    return (kind, left, top) => {
+    const fillOf = (kind, left, top) => {
         const one = made.get(kind);
         one?.pattern.setTransform(new DOMMatrix([one.by, 0, 0, one.by, left, top]));
         return one?.pattern ?? null;
     };
+    fillOf.drop = () => { gone = true; for (const { sheet } of made.values()) drop(sheet); made.clear(); };
+    return fillOf;
 }
