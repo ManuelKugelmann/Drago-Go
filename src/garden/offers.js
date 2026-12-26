@@ -4,6 +4,7 @@ import { GARDEN_ART } from '../data/gardenArt.js';
 import { kitMark } from '../kit/kit.js';
 import { fetchThings, thingArt } from './painted.js';
 import { thingSvg } from './scene.js';
+import { SHADE } from './shapes/svg.js';
 import { signSpot } from './view.js';
 
 const make = (tag, className) => Object.assign(document.createElement(tag), { className });
@@ -11,7 +12,7 @@ const make = (tag, className) => Object.assign(document.createElement(tag), { cl
 /** One look of a step as a small picture. */
 export function lookPicture(step, look) {
     const picture = make('span', 'garden-look-picture'), [x, y, width, height] = GARDEN_ART[step.id], air = 0.08 * Math.max(width, height);
-    const draw = () => { picture.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - air} ${y - air} ${width + 2 * air} ${height + 2 * air}" aria-hidden="true">${thingSvg(step, look, thingArt(step.id, look.id))}</svg>`; };
+    const draw = () => { picture.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - air} ${y - air} ${width + 2 * air} ${height + 2 * air}" aria-hidden="true">${SHADE}${thingSvg(step, look, thingArt(step.id, look.id))}</svg>`; };
     draw();
     fetchThings([[step.id, look.id]]).then((arrived) => { if (arrived) draw(); });
     return picture;
@@ -20,7 +21,7 @@ export function lookPicture(step, look) {
 /** The thing at its true size and place. */
 function shadowOf(step, look) {
     const [x, y, width, height] = GARDEN_ART[step.id].map((n) => n * step.size), shadow = make('span', 'garden-shadow');
-    const draw = () => { shadow.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${GARDEN_ART[step.id].join(' ')}" aria-hidden="true">${thingSvg(step, look, thingArt(step.id, look.id))}</svg>`; };
+    const draw = () => { shadow.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${GARDEN_ART[step.id].join(' ')}" aria-hidden="true">${SHADE}${thingSvg(step, look, thingArt(step.id, look.id))}</svg>`; };
     shadow.style.cssText = `left:calc(var(--unit) * ${x});top:calc(var(--unit) * ${y});width:calc(var(--unit) * ${width});height:calc(var(--unit) * ${height})`;
     draw();
     fetchThings([[step.id, look.id]]).then((arrived) => { if (arrived) draw(); });

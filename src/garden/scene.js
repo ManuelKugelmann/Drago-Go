@@ -1,14 +1,15 @@
-// What stands in the garden as one SVG without a ground: weeds where nothing is restored yet, and every finished step
+// What stands in the garden as one SVG without a ground: what grows wild where nothing is restored yet, and every finished step
 // in the look the child chose. The landscape behind it is drawn in landscape.js.
 import { SCENE, STEPS } from '../data/garden.js';
 import { GARDEN_ART } from '../data/gardenArt.js';
+import { TUFTS, WILD } from '../data/gardenWild.js';
 import { lookOf } from './rules.js';
 import * as nestShapes from './shapes/nest.js';
 import * as pondShapes from './shapes/pond.js';
 import * as meadowShapes from './shapes/meadow.js';
 import * as treeShapes from './shapes/tree.js';
 import * as berryShapes from './shapes/berries.js';
-import { SHADOW, circle, each, ellipse, line, path } from './shapes/svg.js';
+import { SHADE, SHADOW, circle, each, line, shade } from './shapes/svg.js';
 
 export const SHAPES = { ...nestShapes, ...pondShapes, ...meadowShapes, ...treeShapes, ...berryShapes };
 
@@ -17,18 +18,19 @@ const FLAT = new Set(['pond', 'lilies', 'path', 'stones', 'blanket', 'beds']);
 
 const place = (step, inner) => `<g transform="translate(${step.at[0]} ${step.at[1]}) scale(${step.size})">${inner}</g>`;
 
-// Overgrown places in painted plants: [picture, x, size], back to front.
-const WILD = [['bush', 4, 92], ['grass', -34, 66], ['reeds', 30, 74], ['grass', 14, 58]];
-export const WILD_PLANTS = [...new Set(WILD.map(([name]) => name))];
+const TUFT = 'grass';
+export const WILD_PLANTS = [...new Set([...Object.values(WILD).flat().map(([name]) => name), TUFT])];
 
-// A tangle of weeds where an area is still wild.
-function weeds(step, cleared, wildArt) {
-    const painted = (turn) => ellipse(0, 4, 54, 11, 'rgb(20 50 30 / 0.25)') + WILD.slice(turn % 2).map(([name, x, size]) => `<image href="${wildArt(name)}" x="${x - size / 2}" y="${8 - size}" width="${size}" height="${size}"/>`).join('');
-    const tangle = cleared ? '' : wildArt ? painted(step.at[0] / 10) : ellipse(0, 4, 50, 12, 'rgb(20 50 30 / 0.25)')
-        + each(9, (i, t) => line(`M${-40 + t * 80} 4q${(i % 2 ? 1 : -1) * 14} ${-22 - (i % 3) * 12} ${(i % 2 ? -1 : 1) * 8} ${-40 - (i % 4) * 9}`, i % 2 ? '#5f8f52' : '#7aa35f', 5))
-        + each(5, (i, t) => circle(-30 + t * 60, -22 - (i % 2) * 14, 7, '#8fb46a'));
-    return place({ ...step, size: 1 }, tangle);
+const picture = (href, x, y, size) => `<image href="${href}" x="${x}" y="${y}" width="${size}" height="${size}"/>`;
+
+// One wild plant on its shade: its picture, or a drawn tangle.
+function plant([name, x, y, size, turned], wildArt) {
+    const grown = wildArt ? picture(wildArt(name), -size / 2, -size, size)
+        : each(5, (i, t) => line(`M${(t - 0.5) * size * 0.5} 0q${(i % 2 ? 1 : -1) * 8} ${-size * 0.3} ${(i % 2 ? -1 : 1) * 6} ${-size * (0.5 + (i % 3) * 0.1)}`, i % 2 ? '#5f8f52' : '#7aa35f', 5)) + circle(0, -size * 0.34, 7, '#8fb46a');
+    return `<g transform="translate(${x} ${y})${turned ? ' scale(-1 1)' : ''}">${shade(0, -size * 0.03, size * 0.38, size * 0.08)}${grown}</g>`;
 }
+
+const tufts = (step, wildArt) => (wildArt ? (TUFTS[step.id] ?? []).map(([x, size]) => picture(wildArt(TUFT), x - size / 2, 5 - size, size)).join('') : '');
 
 /** The shadows of a drawn thing; its painted picture has none. */
 const shadowsOf = (svg) => (svg.match(/<ellipse[^>]*>/g) ?? []).filter((one) => one.includes(SHADOW)).join('');
@@ -41,9 +43,6 @@ export function thingSvg(step, look, art = '') {
     return `${shadowsOf(drawn)}<image href="${art}" x="${x}" y="${y}" width="${width}" height="${height}"/>`;
 }
 
-// The unfinished places that show weeds.
-const wildSteps = (garden) => STEPS.filter((step) => !garden.done[step.id] && step.at[1] > SCENE.horizon + 60 && !(FLAT.has(step.shape) && step.shape !== 'pond' && step.shape !== 'beds'));
-
 /**
  * Everything that stands in a garden ({ done }). wildArt(name): address of a painted plant for the wild places; thingArt(stepId, lookId):
  * address of a painted thing, or ''. Without them all is drawn.
@@ -53,11 +52,11 @@ export function sceneSvg(garden, wildArt, thingArt = () => '') {
     const depthOf = (step) => (step.area === 'tree' ? trunk : step.at[1]); // what hangs in the tree is drawn after its crown
     const byDepth = (a, b) => a.depth - b.depth;
     const finished = STEPS.filter((step) => garden.done[step.id]);
-    const started = new Set(finished.map((step) => step.area)); // an area is cleared of weeds with its first step
-    const wild = wildSteps(garden);
-    const built = (step) => { const look = lookOf(garden, step.id); return place(step, thingSvg(step, look, thingArt(step.id, look.id))); };
-    const standing = [...finished.filter((step) => !FLAT.has(step.shape)).map((step) => ({ depth: depthOf(step), svg: built(step) })), ...wild.map((step) => ({ depth: depthOf(step), svg: weeds(step, started.has(step.area), wildArt) }))];
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SCENE.width} ${SCENE.height}" preserveAspectRatio="xMidYMid slice">`
+    const started = new Set(finished.map((step) => step.area)); // an area is cleared with its first step
+    const wild = Object.entries(WILD).flatMap(([area, plants]) => (started.has(area) ? [] : plants));
+    const built = (step) => { const look = lookOf(garden, step.id); return place(step, thingSvg(step, look, thingArt(step.id, look.id)) + tufts(step, wildArt)); };
+    const standing = [...finished.filter((step) => !FLAT.has(step.shape)).map((step) => ({ depth: depthOf(step), svg: built(step) })), ...wild.map((one) => ({ depth: one[2], svg: plant(one, wildArt) }))];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SCENE.width} ${SCENE.height}" preserveAspectRatio="xMidYMid slice">${SHADE}`
         + finished.filter((step) => FLAT.has(step.shape)).map(built).join('') + standing.sort(byDepth).map((item) => item.svg).join('') + '</svg>';
 }
 

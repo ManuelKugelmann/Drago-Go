@@ -1,6 +1,6 @@
 // One land of the dragon book on the screen: its painting, the sign with its name and its four dragons. Those already met stand there and
 // come alive one after the other; of the others only a shadow shows behind a bush or a rock.
-import { artPath, setArt } from '../art.js';
+import { artPath, artUrl } from '../art.js';
 import { BOOK_LANDS, BOOK_TEXT } from '../data/bookLands.js';
 import { PLACES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
@@ -27,12 +27,10 @@ function image(className, art) {
 
 /** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. -> { root, place(layout), wake(), rest(), destroy() } */
 export function createScene(page, onDragon) {
-    const { category } = page, { likes, shade, stone } = BOOK_LANDS[category], look = SCENES[category], hides = PLACES[category].hides;
+    const { category } = page, { likes, shade, stone, across } = BOOK_LANDS[category], look = SCENES[category], hides = PLACES[category].hides;
     const root = element('section', 'book-land'), picture = element('div', 'book-painting');
     root.setAttribute('aria-label', page.name);
     root.style.background = `linear-gradient(${look.sky[0]}, ${look.sky[1]} 45%, ${look.ground} 60%)`;
-    if (shade) root.style.setProperty('--shade', shade);
-    setArt(picture, look.art);
     inLandLight(root, category);
     const sign = element('button', 'book-sign hanging-sign', page.name);
     root.append(picture, sign);
@@ -52,7 +50,15 @@ export function createScene(page, onDragon) {
         forget = setTimeout(() => bubble?.remove(), 6000);
     }
 
-    const painted = page.entries.every(({ known }) => known) ? null : groundOf(look.art);
+    // The painting for this window: only the one that is needed is loaded.
+    let hung = null, painted = null;
+    function hang({ art: layers, shade }) {
+        if (hung === layers[0]) return;
+        hung = layers[0];
+        if (shade) root.style.setProperty('--shade', shade); else root.style.removeProperty('--shade');
+        picture.style.setProperty('--art', layers.map(artUrl).join(', '));
+        painted = page.entries.every(({ known }) => known) ? null : groundOf(layers.at(-1));
+    }
     let hidden = 0;
     const spots = page.entries.map((entry, i) => {
         const spot = element('button', `book-spot${entry.known ? '' : ' book-spot-hidden'}`), stand = element('span', 'book-stand');
@@ -64,7 +70,7 @@ export function createScene(page, onDragon) {
             spot.addEventListener('click', () => onDragon(entry, spot));
         } else {
             spot.setAttribute('aria-label', BOOK_TEXT.unknown);
-            hide = createHide(hides[hidden++ % hides.length].art, painted);
+            hide = createHide(hides[hidden++ % hides.length].art);
             spot.append(...hide.nodes);
             spot.addEventListener('click', () => {
                 spot.classList.remove('book-ducks');
@@ -100,14 +106,15 @@ export function createScene(page, onDragon) {
     return {
         root,
         /** layout: from landLayout(). Dragons are painted when they first have a place. */
-        place({ picture: { left, top, width, height }, sign: board, places }) {
+        place({ picture: { left, top, width, height, across: broad }, sign: board, places }) {
+            hang(broad ? across : { art: [look.art], shade });
             px(picture, { left, top, width, height });
             px(sign, { left: board.left, top: board.top, 'max-width': board.width }); // as wide as the name
             spots.forEach((one, i) => {
                 const { x, y, size } = places[i];
                 px(one.spot, { left: x - size / 2, top: y - size, width: size, height: size });
                 one.spot.style.zIndex = Math.round(y);
-                one.hide?.stand([(x - left) / width, (y - top) / height]);
+                one.hide?.stand([(x - left) / width, (y - top) / height], painted);
                 if (one.entry.known) {
                     one.stand.style.width = `${size * HOLDER}px`;
                     one.live ??= mountDragon(one.stand, one.entry.dragon, { growth: one.entry.growth, facing: one.facing, ground: true, gap: RESTS });
