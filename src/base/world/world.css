@@ -42,4 +42,4 @@
     top: var(--at-top);
 }
 /* a phone on its side: the bubble stands beside the dragon and points at it */
-.world-low > .world-bubble::after { left: calc(100% - 7px); top: calc(50% - 7px); rotate: -45deg; }
+.world-low > .world-bubble:not(.clear-ask)::after { left: calc(100% - 7px); top: calc(50% - 7px); rotate: -45deg; }
