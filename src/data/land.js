@@ -78,14 +78,15 @@ export const LOOKS = {
  * over: cells the wall's top stands over that row's foot; below it its lowest colour goes on, as grass: the light and dark of a tile in that colour,
  * wide: px, strong: how much of its light and dark is left, snow: how much while snow lies, fades: px under the strip over which it comes.
  * snow: how the trees and the lawn stand in snow: so much of their colour is left, and so much of the veil lies over them; dusk: the light on snow
- * in the evening, cool instead of golden; winter: from so much snow on a row shows its `winter` picture, painted in snow, instead.
+ * in the evening, cool instead of golden; winter: from so much snow on, the rows and the lawn are what their `winter` says:
+ * pictures painted in snow (the wall with a cap of snow, so with more air over it), under the light of the hour only.
  */
 export const BEHIND = {
     sky: { art: 'garden/sky' },
-    far: { art: 'garden/trees-far', winter: 'garden/snow/trees-far', slow: 0.1, tall: 4.2, foot: 0.4, squeeze: 0.8 },
-    near: { art: 'garden/trees', winter: 'garden/snow/trees', slow: 0.22, tall: 6, foot: 1.2 },
+    far: { art: 'garden/trees-far', winter: { art: 'garden/snow/trees-far' }, slow: 0.1, tall: 4.2, foot: 0.4, squeeze: 0.8 },
+    near: { art: 'garden/trees', winter: { art: 'garden/snow/trees' }, slow: 0.22, tall: 6, foot: 1.2 },
     rows: ['far', 'near'],
-    lawn: { art: 'land/garden-wall', behind: 'near', slow: 0.22, tall: 3.4, edge: 0.0125, over: 2.3, grass: { art: 'map/ground/meadow', wide: 320, strong: 0.5, snow: 0.15, fades: 80 } },
+    lawn: { art: 'land/garden-wall', behind: 'near', slow: 0.22, tall: 3.4, edge: 0.0125, over: 2.3, winter: { art: 'land/garden-wall-snow', tall: 3.57, edge: 0.0595 }, grass: { art: 'map/ground/meadow', wide: 320, strong: 0.5, snow: 0.15, fades: 80 } },
     snow: { colour: 0.3, veil: 'rgb(228 235 246)', share: 0.35, dusk: [0.86, 0.86, 0.93], winter: 0.5 },
 };
 /** How deep the ground gets darker, and by how much at most. */
