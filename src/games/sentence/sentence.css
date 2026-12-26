@@ -1,119 +1,202 @@
-.sentence {
-    width: 100%;
+/* "Satz-Baumeister": a wall on a mountain meadow (public/art/wall/, public/art/deep/mountain-*). The painting fills the window, whatever
+   its shape. The wall stands on the grass, always as high, whatever the sentence; the dragon stands on it,
+   the loose words lie as slabs in the grass before it. */
+.sentence { flex: 1; width: 100%; min-height: 0; }
+
+/* --row-high: of a row of stones, --rows-all: rows of the wall, --rows-most: those with words at most (plain numbers: sentence.js reads them).
+   --tall: the dragon. --slab: a loose word. --bank-rows: rows of them
+   whose room is kept. --foot: grass below the slabs. */
+.sentence-site {
+    --row-high: 48px; /* a laid word is tapped to take it back */
+    --rows-all: 4;
+    --rows-most: 3;
+    --tall: 70px;
+    --slab: 52px;
+    --bank-rows: 2; /* no sentence has more loose words than two rows hold in the narrowest window, or one row in a wide one */
+    --bank-gap: 10px;
+    --foot: calc(5 * var(--vh));
+    --wall: min(90 * var(--vw), 620px);
+    --lit: brightness(calc(0.2 + 0.8 * var(--light, 1))); /* stones and dragon in the light of the hour, as the signs of every screen */
+    --good-rim: drop-shadow(0 0 2px #2f8f2f) drop-shadow(0 0 7px #b9f58e);
+    /* pale stone takes the colour of the hour as the meadow does, or the wall would shine in the night; stones with words half as much */
+    --veil: calc((1 - var(--light, 1)) * 150%);
+    --hour-plain: inset 0 0 0 99px color-mix(in srgb, var(--hour, transparent) var(--veil), transparent);
+    --hour-words: inset 0 0 0 99px color-mix(in srgb, var(--hour, transparent) calc(var(--veil) / 2), transparent);
+    /* under the painting a sky and a meadow in plain colours, for the case that it is missing */
+    --scene: var(--place) 50% var(--place-low, 50%) / cover no-repeat, linear-gradient(#8fc7ea 0 42%, #c9d98f 56%, #7fae55);
+    --place: var(--place-upright);
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+    padding-bottom: var(--foot);
     display: flex;
     flex-direction: column;
+    justify-content: flex-end;
     align-items: center;
-    gap: 12px;
+    background: var(--scene);
+}
+/* by evening and by night it loses some colour and is multiplied with the light, as the pictures of the other games (hour.css) */
+.game-hour .sentence-site {
+    background: linear-gradient(var(--hour) 0 0), linear-gradient(rgb(128 128 128 / var(--hour-faded)) 0 0), var(--scene);
+    background-blend-mode: multiply, saturation, normal, normal;
 }
 
-.lights.sentence-dots { --lamp: 18px; } /* two classes: lights.css may come before or after this file */
+/* the lamps hang under the dragon's words */
+.lights.sentence-dots { --lamp: 18px; position: absolute; z-index: 1; width: max-content; left: 50%; top: calc(var(--head-high, 68px) + 22px); translate: -50% 0; } /* two classes: lights.css may come before or after this file */
 
-/* what the sentence means, in German: on a sheet */
-.sentence-meaning { padding: 6px 14px 7px; font-size: 17px; }
-
-/* The sentence being built: places in reading order, the end mark behind them. */
-.sentence-line {
-    width: 100%;
-    min-height: 182px; /* three rows of tiles: the line keeps its height while tiles come and go */
-    padding: 10px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    align-content: center;
-    justify-content: center;
-    gap: 6px;
-    border-radius: 20px;
-    background: var(--paper) padding-box;
-    border: 3px solid transparent;
-    border-image: var(--frame-paper);
-    color: var(--ink);
+/* On the wall: the dragon at its left end, and beside it a board with what the sentence means, in German. */
+.sentence-top { position: relative; flex: none; width: var(--wall); height: var(--tall); display: flex; justify-content: flex-end; align-items: flex-end; }
+.sentence-dragon {
+    position: absolute;
+    left: calc(var(--tall) * 0.62);
+    bottom: -4px;
+    translate: -50% 14%; /* its feet (FEET in standing.js) stand on the wall */
+    width: calc(var(--tall) * 1.65); /* seen from the side it is about 0.6 of its square picture high */
+    aspect-ratio: 1;
+    overflow: hidden;
+    pointer-events: none;
+    filter: var(--lit);
 }
-
-.sentence-line.right { border-image: var(--frame-key-good); background: #b5dc9a padding-box; }
-.sentence-line.shown { border-image: var(--frame-key-dim); background: #d8cfc0 padding-box; }
-
-
-.sentence-place {
-    width: 56px;
-    height: 48px;
-    border: 2px solid transparent;
-    border-image: var(--frame-dent); /* pressed into the paper: here a word is to lie (scripts/paint-gaps.py) */
-    border-radius: 14px;
-    background: rgb(150 116 70 / 0.22) content-box;
-}
-
-.sentence-last { display: inline-flex; align-items: center; gap: 6px; }
-.sentence-end { font-size: 26px; font-weight: 700; }
-
-.sentence-whole {
+.sentence-meaning {
+    --bw: min(var(--wall) - var(--tall) * 1.3 - 8px, 300px);
+    box-sizing: border-box;
+    width: var(--bw);
+    height: min(var(--bw) * 196 / 480, var(--tall));
     margin: 0;
-    font-size: clamp(20px, 6 * var(--vw), 26px);
-    font-weight: 700;
+    padding: 2px calc(var(--bw) * 0.06) calc(var(--bw) * 0.09); /* of the board's own width: a percentage would count the wall's */
+    display: grid;
+    place-items: center;
     text-align: center;
+    background: var(--board) center / 100% 100% no-repeat, linear-gradient(#d2a56c, #b4854e) center top / calc(100% - 10px) 78% no-repeat;
+    color: var(--ink);
+    font: 700 15px / 1.15 system-ui, sans-serif;
+    filter: var(--lit);
 }
 
+/* The wall. A soft shadow lies before its foot, grass grows at it. */
+.sentence-line { position: relative; flex: none; width: var(--wall); height: calc(var(--rows-all) * var(--row-high)); filter: var(--lit); }
+.sentence-line::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 1%;
+    right: -2%;
+    bottom: -11px;
+    height: 22px;
+    background: radial-gradient(closest-side, rgb(24 32 40 / 0.6), rgb(24 32 40 / 0));
+}
+.sentence-line::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 -5px;
+    height: 26px;
+    pointer-events: none;
+    background: var(--grass) 2% 100% / 24px auto no-repeat, var(--grass) 10% 100% / 15px auto no-repeat, var(--grass) 52% 100% / 14px auto no-repeat, var(--grass) 90% 100% / 26px auto no-repeat, var(--grass) 98% 100% / 18px auto no-repeat;
+}
+.sentence-row { display: flex; height: var(--row-high); }
+/* a hewn stone; the plain one under the picture is a little smaller, so it is not seen round it. Plain stones are a cooler, darker grey
+   than those with words (--shade: sentence.js) */
+.sentence-stone, .sentence-end, .sentence-line .sentence-tile, .sentence-place {
+    flex: none;
+    box-sizing: border-box;
+    height: 100%;
+    background: var(--stone) center / 100% 100% no-repeat, linear-gradient(#c3c1bb, #a3a199) center / calc(100% - 8px) calc(100% - 8px) no-repeat;
+}
+.sentence-stone { box-shadow: inset 0 0 0 99px rgb(52 70 98 / var(--shade, 0.12)), var(--hour-plain); }
+.sentence-end { box-shadow: var(--hour-words); display: grid; place-items: center; color: var(--ink); font: 700 24px / 1 system-ui, sans-serif; }
+.game .sentence-line .sentence-tile {
+    min-height: 0;
+    padding: 0 6px 2px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: inset 0 0 0 99px rgb(255 238 200 / 0.2), var(--hour-words);
+    display: grid;
+    place-items: center;
+    text-align: center;
+    color: var(--ink);
+    font: 700 17px / 1.05 system-ui, sans-serif; /* words to learn stay in plain letters */
+    opacity: 1;
+}
+/* a hole in the wall where a word is missing; the one the next slab goes into has a rim of light */
+.sentence-place { background: var(--gap) center / 100% 100% no-repeat, linear-gradient(#4b4540, #37322e) center / calc(100% - 8px) calc(100% - 8px) no-repeat; }
+.sentence-place.next { position: relative; z-index: 1; filter: brightness(1.25) drop-shadow(0 0 2px #ffe9a6) drop-shadow(0 0 5px #ffd054); }
+/* a right sentence: a green rim of light round its stones; the letters stay dark, they are what is read. One the game had to show is dimmer. */
+.sentence-line.right :is(.sentence-tile, .sentence-end) { filter: var(--good-rim); }
+.game .sentence-line.shown .sentence-tile { box-shadow: inset 0 0 0 99px rgb(110 110 110 / 0.22), var(--hour-words); }
+
+/* The loose words: slabs in the grass, askew, each with its shadow on the ground. The box keeps the room of its rows. */
 .sentence-bank {
-    width: 100%;
-    min-height: 110px;
+    flex: none;
+    width: min(96 * var(--vw), 640px);
+    height: calc(var(--bank-rows) * var(--slab) + (var(--bank-rows) - 1) * var(--bank-gap));
+    margin-top: 16px;
     display: flex;
     flex-wrap: wrap;
-    align-content: flex-start;
     justify-content: center;
-    gap: 8px;
+    align-content: center;
+    gap: var(--bank-gap) 10px;
 }
-
-/* A word is a strip torn off a sheet (boards/strip-*, their ends 40 of 320 px wide). Without the picture: plain paper. */
-.sentence .sentence-tile {
-    --strip: url(/art/boards/strip-1.webp);
-    --plain: #f3e8cd;
-    min-height: 48px;
-    min-width: 48px;
-    margin: 0;
-    padding: 0 14px;
-    border-radius: 10px; /* for the ring round it */
-    font-size: 19px;
-    font-weight: 700;
-    border: 0 solid transparent;
-    border-image: var(--strip) 0 40 fill / 0 17px;
-    background: linear-gradient(var(--plain), var(--plain)) center / calc(100% - 12px) calc(100% - 4px) no-repeat;
-    box-shadow: 0 9px 5px -8px rgb(40 24 12 / 0.7);
+.game .sentence-bank .sentence-tile {
+    height: var(--slab);
+    min-height: 0;
+    position: relative;
+    min-width: 52px;
+    padding: 0 14px 5px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    rotate: var(--turn);
+    background: var(--slab-art) center / 100% 100% no-repeat, linear-gradient(#e2d6bd, #c9bb9d) center / calc(100% - 10px) calc(100% - 12px) no-repeat;
     color: var(--ink);
+    font: 700 17px / 1 system-ui, sans-serif;
+    white-space: nowrap;
+    filter: var(--lit);
 }
-.sentence .sentence-tile:nth-child(3n + 2) { --strip: url(/art/boards/strip-2.webp); rotate: -1deg; }
-.sentence .sentence-tile:nth-child(3n) { --strip: url(/art/boards/strip-3.webp); rotate: 0.8deg; }
-
-.sentence .sentence-tile.pinned { --strip: url(/art/boards/strip-good.webp); --plain: #c4d09f; opacity: 1; }
-
-/* A laid tile leaves its spot in the bank empty, so the others stay where they are. */
+/* its shadow on the grass (a shadow made by a filter on a turned button loses the button's letters in Chrome) */
+.sentence-bank .sentence-tile::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 78% -4% -9px 2%;
+    background: radial-gradient(closest-side, rgb(20 34 30 / 0.55), rgb(20 34 30 / 0));
+}
+.sentence-bank .sentence-tile:nth-child(even) { translate: 0 5px; }
 .sentence-bank .sentence-tile.laid { visibility: hidden; }
 
-
-
-/* a small phone with its writing set large (360x640 becomes 277x492): everything a little smaller, nothing below the
-   screen. Narrower than any phone, so 40 px are at least 52 px on the glass; a low screen of full width keeps 48 px. */
-@container game (max-height: 520px) and (max-width: 300px) {
-    .sentence { gap: 8px; }
-    .lights.sentence-dots { --lamp: 15px; }
-    .sentence-meaning { padding: 2px 8px 3px; font-size: 15px; line-height: 1.2; }
-    .sentence-line { min-height: 152px; padding: 8px; }
-    .sentence-place { height: 40px; }
-    .sentence .sentence-tile { min-height: 40px; }
-    .sentence-bank { min-height: 88px; gap: 6px; }
+/* a higher phone: one more row of stones; higher than most: a larger dragon */
+@container game (max-aspect-ratio: 1 / 1) and (min-height: 620px) {
+    .sentence-site { --rows-all: 5; }
+}
+@container game (max-aspect-ratio: 1 / 1) and (min-height: 700px) {
+    .sentence-site { --tall: 100px; }
+}
+/* a small phone with its writing set large (360x640 becomes 246x437): everything a little smaller, the wall as wide as the window.
+   Narrower than any phone: 42 px are 61 px on the glass, letters of 12 px are 17 px there (--letters-least: sentence.js). */
+@container game (max-aspect-ratio: 1 / 1) and (max-height: 520px) {
+    .sentence-site { --row-high: 42px; --rows-all: 3; --tall: 50px; --slab: 46px; --bank-gap: 6px; --foot: 8px; --wall: calc(96 * var(--vw)); --letters-least: 12; }
+    .sentence-bank { margin-top: 12px; gap: var(--bank-gap) 6px; }
+    .game .sentence-bank .sentence-tile { padding: 0 10px 4px; font-size: 15px; }
+    .game .sentence-line .sentence-tile { padding: 0 2px 2px; font-size: 15px; }
+    .sentence-meaning { font-size: 14px; }
 }
 
-/* held sideways (strips in shell.css): the dots and what the sentence means beside the dragon's bubble, the line that is
-   built in the middle, the words to take in the bottom strip. Line and strip have room for two rows (the longest
-   sentence: six words, 39 letters), so nothing moves while words come and go. */
-@container game (min-width: 560px) and (max-height: 480px) {
-    .lights.sentence-dots { --lamp: 15px; grid-area: 1 / 2; align-self: start; margin-top: 4px; }
-    .sentence-meaning { grid-area: 1 / 2; align-self: end; width: 100%; height: 44px; padding: 2px 10px 3px; display: grid; place-items: center; font-size: 15px; line-height: 1.2; }
-    .sentence-line { grid-area: 2 / 1 / 6 / -1; align-self: center; box-sizing: border-box; height: min(100%, 150px); min-height: 0; padding: 6px 10px; }
-    .sentence-bank { grid-area: 6 / 1 / 7 / -1; min-height: 104px; align-content: center; }
+/* A window wider than high: the wide painting, its lower part. The slabs lie in one row; the dragon's words keep to the upper left
+   and the lamps hang beside them. A low window has room for two rows of stones only. */
+@container game (min-aspect-ratio: 1 / 1) {
+    .game:has(.sentence) > .game-head { align-self: flex-start; max-width: min(300px, 40 * var(--vw)); padding-right: 0; }
+    .game:has(.sentence) > .game-stage { max-width: none; }
+    .sentence-site { --place: var(--place-across); --place-low: 90%; --tall: calc(22 * var(--vh)); --bank-rows: 1; --foot: 8px; --rows-all: 2; --rows-most: 2; }
+    .lights.sentence-dots { --lamp: 13px; left: calc(min(300px, 40 * var(--vw)) + 40px); top: 22px; translate: none; }
+    .sentence-bank { margin-top: 12px; }
+}
+@container game (min-aspect-ratio: 1 / 1) and (min-height: 440px) {
+    .sentence-site { --slab: 56px; --foot: calc(6 * var(--vh)); --tall: min(18 * var(--vh), 120px); --rows-all: 4; --rows-most: 3; }
 }
 /* lower than any phone held sideways: one with its writing set large (780x360 becomes 600x277). 40 px are 52 px on its glass. */
-@container game (min-width: 560px) and (max-height: 300px) {
-    .sentence-line { padding: 3px 10px; }
-    .sentence-place { height: 40px; }
-    .sentence .sentence-tile { min-height: 40px; }
-    .sentence-bank { min-height: 88px; }
+@container game (min-aspect-ratio: 1 / 1) and (max-height: 300px) {
+    .sentence-site { --row-high: 36px; --slab: 40px; --foot: 4px; }
+    .sentence-bank { margin-top: 8px; }
 }
