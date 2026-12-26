@@ -30,7 +30,7 @@ function blended(one, other, t) {
 }
 
 /**
- * rest: as in poses.js, frame: of motion.js. -> { pose: { hip, wide, turns }, spread: 0..1 how far wings that can fold are open, talk, shut, smile, gaze: [right, up], heading: radians, hop, squash }
+ * rest: as in poses.js, frame: of motion.js. -> { pose: { hip, wide, turns }, spread: 0..1 how far wings that can fold are open, talk, shut, smile, brow, frown, gaze: [right, up], heading: radians, hop, squash }
  */
 export function movesOf(rest, frame) {
     const { cell, morph, mood, breath = 0, wag = 0, swing = 1, joy = 0, wave = 0, waved = 0, bow = 0, walk = 0, stride = 0, fly = 0, lean = 0, gaze, ahead, tilt = 0, view = 'side', flip = 1 } = frame;
@@ -65,6 +65,6 @@ export function movesOf(rest, frame) {
     return { ...facing(), pose, spread: joy };
 
     function facing() {
-        return { heading: headingOf({ view, flip }), talk: frame.mouth ?? 0, shut: cell === 'sleep' && !morph ? 1 : cell === 'blink' ? Math.max(frame.lid, 0) : frame.lid ?? 0, smile: (mood.smile ?? 0) * 0.008 + 0.006 * joy, gaze: ahead || !sideways ? [0, -eyeY * EYES[1]] : [eyeX * EYES[0] * side, -eyeY * EYES[1]], hop: frame.hop ?? 0, squash: frame.squash ?? 0 };
+        return { heading: headingOf({ view, flip }), talk: frame.mouth ?? 0, shut: cell === 'sleep' && !morph ? 1 : cell === 'blink' ? Math.max(frame.lid, 0) : frame.lid ?? 0, smile: (mood.smile ?? 0) * 0.008 + 0.006 * joy, brow: mood.brow ?? 0, frown: mood.frown ?? 0, gaze: ahead || !sideways ? [0, -eyeY * EYES[1]] : [eyeX * EYES[0] * side, -eyeY * EYES[1]], hop: frame.hop ?? 0, squash: frame.squash ?? 0 };
     }
 }

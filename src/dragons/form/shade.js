@@ -41,12 +41,13 @@ void main() {
     vec4 place = modelMatrix * vec4(transformed, 1.);
     vP = place.xyz;
     vN = normalize(mat3(modelMatrix) * objectNormal);
-    gl_Position = projectionMatrix * viewMatrix * place;
-    ${outline ? `// so many px out of the body, and behind it
+    vec4 seen = viewMatrix * place;
+    ${outline ? 'seen.z -= .014 * length(modelMatrix[0].xyz); // behind it, a share of its height: else small folds of the face break through as strokes' : ''}
+    gl_Position = projectionMatrix * seen;
+    ${outline ? `// so many px out of the body
     vec2 away = (projectionMatrix * vec4(normalize(mat3(viewMatrix) * vN), 0.)).xy * size;
     float thin = smoothstep(.03, .09, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot)); // none across its eye
-    gl_Position.xy += normalize(away + 1e-6) * line * thin * 2. / size * gl_Position.w;
-    gl_Position.z += .0006 * gl_Position.w;` : ''}
+    gl_Position.xy += normalize(away + 1e-6) * line * thin * 2. / size * gl_Position.w;` : ''}
 }`;
 
 // The painting in the colours of this dragon. raw: as it was painted.
@@ -73,11 +74,11 @@ ${LASHES_DECLARED}
 uniform vec3 eyeInk; // how thick the line of the lid is; a short brow over the eye; how rosy the cheek under it
 uniform vec4 eyeLook; // slant: how much higher the outer corner is; fierce: how far the brow comes down at the nose; how far the lid hangs; long lashes: 0 or 1
 float soft(float d) { float w = fwidth(d) * .75 + 1e-5; return 1. - smoothstep(-w, w, d); }
-// Its brow lies on the ridge over the eye, a line in space: broad at the nose, thin at its end.
+// Its brow lies on the ridge over the eye, a line in space: broad at the nose, thin at its end. A mood moves it off the skin: how far in front or behind counts little.
 float browAt(vec3 at) {
     if (eyeInk.y < .01) return 0.;
     float best = 1.;
-    for (int i = 0; i < ${BROW - 1}; i++) { vec3 a = at - browLine[i], b = browLine[i + 1] - browLine[i]; float t = clamp(dot(a, b) / dot(b, b), 0., 1.), k = (float(i) + t) / ${(BROW - 1).toFixed(1)}; best = min(best, length(a - b * t) - browWide * mix(.0072, .0030, k) * smoothstep(-.12, .16, k)); }
+    for (int i = 0; i < ${BROW - 1}; i++) { vec3 a = at - browLine[i], b = browLine[i + 1] - browLine[i]; float t = clamp(dot(a, b) / dot(b, b), 0., 1.), k = (float(i) + t) / ${(BROW - 1).toFixed(1)}; vec3 off = a - b * t; off -= eyeFace * dot(off, eyeFace) * .7; best = min(best, length(off) - browWide * mix(.0072, .0030, k) * smoothstep(-.12, .16, k)); }
     return eyeInk.y * soft(best);
 }
 float closed(float x) { return -.34 - .30 * (1. - x * x); } // a sleeping eye is one calm bow
