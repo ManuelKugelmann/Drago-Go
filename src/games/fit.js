@@ -5,8 +5,8 @@ const SMALLEST = 14; // px: smaller writing is too hard to read for a child in g
 const STEP = 0.5;
 const LINES = 2;
 
-/** A single word stays on one line, several words (a sum, "Gespräch zu zweit") on two. -> does it fit */
-export function showFitted(card, text) {
+/** A single word stays on one line, several words (a sum, "Gespräch zu zweit") on two. smallest: px the writing may shrink to. -> does it fit */
+export function showFitted(card, text, smallest = SMALLEST) {
     const label = document.createElement('span');
     const words = text.split(' ').map((word) => {
         const span = document.createElement('span');
@@ -19,7 +19,7 @@ export function showFitted(card, text) {
     const fits = () => words.every((span) => span.getClientRects().length <= 1)
         && new Set(words.map((span) => Math.round(span.getBoundingClientRect().top))).size <= LINES;
     let size = parseFloat(getComputedStyle(card).fontSize);
-    while (!fits() && size > SMALLEST) {
+    while (!fits() && size > smallest) {
         size -= STEP;
         card.style.fontSize = `${size}px`;
     }

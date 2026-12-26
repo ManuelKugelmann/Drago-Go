@@ -4,6 +4,7 @@
 import { artPath } from '../../art.js';
 import { lineTone } from '../line-tone.js';
 import { inHour } from '../hour.js';
+import { paintingFor } from '../place.js';
 import { MARKS, RINGS, themeInHour } from './themes.js';
 
 const TAU = Math.PI * 2;
@@ -139,23 +140,32 @@ function flag(scale, light, dark) { // a pennant 56 wide, 35 high
  * -> resolves to the painter once the pictures are there, or to null.
  */
 export async function createPainter(theme, hour = null) {
-    const { far, ground, back, plants, rock } = theme.look;
-    const [painting, floor, floorBack, stone, ...trees] = await Promise.all([far, ground, back, rock, ...plants].map(picture));
-    if (!painting || !floor || !floorBack || !stone || trees.some((tree) => !tree)) return null;
+    const { far, horizon, ground, back, plants, rock } = theme.look;
+    // the land far behind: its painting for this shape of window, and what stands nearer in it over that
+    let land = paintingFor(far, window.innerWidth, window.innerHeight), stale = false;
+    const layersOf = async ({ art, near }) => (await Promise.all([art, near].filter(Boolean).map(picture))).filter(Boolean);
+    const [first, floor, floorBack, stone, ...trees] = await Promise.all([layersOf(land), ...[ground, back, rock, ...plants].map(picture)]);
+    let layers = first;
+    if (!layers.length || !floor || !floorBack || !stone || trees.some((tree) => !tree)) return null;
     const lit = themeInHour(theme, hour), deep = lineTone(lit.ink, 0.35);
     let made = null;
 
     // Puts everything together for this size of the screen. Kept when the picture gets a little lower or higher (the line
     // above it wraps) or loses pixels (a slow phone): this is no work for the middle of a ride.
     function fit({ width, height, ratio, scale }) {
-        const k = scale * ratio;
-        if (made && width === made.width && k <= made.k && height <= made.high && height > made.high * 0.6) return;
-        const shape = painting.naturalWidth / painting.naturalHeight, high = height * 1.15;
-        const wide = Math.max(width * SPARE, height * 1.04 * shape), tall = wide / shape;
+        const k = scale * ratio, next = paintingFor(far, width, height);
+        if (next.art !== land.art) { // the phone was turned: the painting before stays until the other one is there
+            land = next;
+            layersOf(next).then((others) => { if (land === next && others.length) { layers = others; stale = true; fit({ width, height, ratio, scale }); } });
+        }
+        if (made && !stale && width === made.width && k <= made.k && height <= made.high && height > made.high * 0.6) return;
+        stale = false;
+        const shape = layers[0].naturalWidth / layers[0].naturalHeight, high = height * 1.15, line = shape > 1 ? horizon ?? HORIZON : HORIZON;
+        const wide = Math.max(width * SPARE, height * (shape > 1 ? (1 - AT) / (1 - line) : 1.04) * shape), tall = wide / shape;
         const behind = sheet(wide, high, ratio);
         behind.ctx.fillStyle = theme.ridges[1];
         behind.ctx.fillRect(0, 0, wide, high);
-        behind.ctx.drawImage(painting, 0, AT * height - HORIZON * tall, wide, tall);
+        for (const layer of layers) behind.ctx.drawImage(layer, 0, AT * height - line * tall, wide, tall);
         behind.ctx.fillStyle = shade(behind.ctx, 0, height, `${theme.sky[0]}18`, `${theme.sky[1]}48`); // a little air: the numbers have to stand out
         behind.ctx.fillRect(0, 0, wide, high);
         const tile = (image) => { const { canvas, ctx } = sheet(TILE, TILE, k); ctx.drawImage(image, 0, 0, TILE, TILE); return { canvas: inHour(canvas, hour), grown: TILE / canvas.width, fills: null }; };
