@@ -1,5 +1,6 @@
 """Paints what the endless land behind the garden is made of and what one holds there, public/art/land/, by code.
 Seamless tiles, 512 x 512, in the manner of the layers of "Steinschatz" (paint-layers.py): hewn stones, boards, straw, fibre plants, roots, a vein of crystals.
+The earth, 1024 x 1024: most of what one sees of the land is earth, so it is large and nothing in it comes back soon.
 Things, 96 x 96: glove, shovel, crystal lamp (its crystal is the painted one of the caves), a whole small ladder for the board.
 The ladder in the land, 96 x 96, one cell each: a piece that goes on above and below, and its upper end.
 
@@ -121,7 +122,42 @@ def wall(c):
     return out
 
 
+def earth(c):
+    """Loose soil: crumbs, fine roots of every length that fork, pebbles alone and in little groups, a few large stones and two snail shells."""
+    out = dots(c, 620, (0.12, 0.36), ['#3a271a', '#4a3322', '#8f6a4a', '#a07a55'], 0.55)
+    def rooted(x, y, long, side):
+        at, turn, way, branches = [(0, 0)], c.uniform(-0.35, 0.35), side * c.uniform(0.02, 0.1), ''
+        for k in range(int(long)):
+            turn = max(-1.1, min(1.1, turn + way + c.uniform(-0.28, 0.28)))
+            at.append((at[-1][0] + math.sin(turn), at[-1][1] + math.cos(turn)))
+            if k > 1 and c.random() < 0.3:
+                off, far = turn + c.choice((-1, 1)) * c.uniform(0.6, 1.1), c.uniform(1.4, 3.6)
+                (a, b), (p, q) = at[-1], (math.sin(off), math.cos(off))
+                branches += f'<path d="M{a:.2f} {b:.2f}q{p * far * 0.5 + 0.3:.2f} {q * far * 0.4:.2f} {p * far:.2f} {q * far:.2f}" stroke-width="{c.uniform(0.12, 0.2):.2f}"/>'
+        parts, strong = '', c.uniform(0.3, 0.42)
+        for k, (a, b) in enumerate(zip(at, at[1:])):  # thinner and thinner towards its end
+            parts += f'<path d="M{a[0]:.2f} {a[1]:.2f}L{b[0]:.2f} {b[1]:.2f}" stroke-width="{strong * (1 - 0.72 * k / len(at)):.2f}"/>'
+        tone, clear = c.choice(['#a98058', '#9a7450', '#b48d63']), c.uniform(0.5, 0.85)
+        return around(x, y, long + 5, lambda px, py: f'<g transform="translate({px:.2f} {py:.2f})" fill="none" stroke="{tone}" stroke-linecap="round" opacity="{clear:.2f}">{parts}{branches}</g>')
+    for x, y in spread(c, 24, 13):
+        out += rooted(x, y, c.choice((4, 5, 7, 9, 13)), c.choice((-1, 1)))
+    greys, line = ['#a08a74', '#8d7a69', '#b39c82', '#94867a', '#a58f6d'], '#3a271a'
+    def lying(x, y, r, flat):
+        return around(x, y, r * 1.5, layers.stone(c, x, y, r, r * flat, c.choice(greys), line, shine=0.2, wide=0.16))
+    for x, y in spread(c, 34, 11):
+        many = c.choice((1, 1, 2, 3, 4))
+        for k in range(many):
+            r = c.uniform(0.45, 1.25) * (1 if k == 0 else 0.6)
+            out += lying(x + (0 if k == 0 else c.uniform(1.3, 2.6) * c.choice((-1, 1))), y + (0 if k == 0 else c.uniform(-1.2, 1.4)), r, c.uniform(0.6, 0.85))
+    for x, y in spread(c, 5, 34):
+        out += lying(x, y, c.uniform(2, 3), c.uniform(0.55, 0.7))
+    for x, y, turn in ((31, 44, -20), (79, 83, 25)):
+        out += around(x, y, 3, lambda px, py: f'<g transform="translate({px} {py}) rotate({turn})" stroke="#5b4028" stroke-width="0.14" stroke-linecap="round" fill="none"><circle r="1" fill="#c3a57c"/><path d="M0.95 0.2C0.7 1.1 -0.8 0.9 -0.7 -0.1C-0.6 -0.8 0.4 -0.8 0.45 -0.1C0.4 0.4 -0.25 0.35 -0.2 0"/></g>')
+    return out
+
+
 TILES = {
+    'earth': (['6a4b33', '745338', '7c5a3d', '856344'], 84, 1.9, earth, 1024),
     'wall': (['847b6e', '8f8678'], 40, 2, wall),
     'plank': (['ab7a48', 'b98953', 'c5965f'], 46, 5, plank), 'thatch': (['a8823a', 'c29c4b'], 40, 1, thatch), 'fibre': (['4c5a2c', '5a6833'], 40, 1.4, fibre),
     'root': (['47301f', '54382a', '614232'], 60, 1.6, root), 'vein': (['7f7c80', '8b888a', '989490'], 54, 1.6, vein),

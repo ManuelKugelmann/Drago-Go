@@ -1,0 +1,86 @@
+// The dragon that goes along in the land: it stands on the ground beside what the child is working at, hurries there, hops up steps and flutters
+// over what it cannot walk (rules in roam.js). Without a dragon Funkel, the star, comes along. It is a picture of its own over the land, so the
+// land paints nothing while only the dragon moves.
+import { drawFunkel } from '../adventure/funkel.js';
+import { element } from '../base/dom.js';
+import { calm } from '../calm.js';
+import { CELL_PX } from '../data/land.js';
+import { mountDragon, tallOf, walkOf } from '../dragons/canvas.js';
+import { LIVE } from '../dragons/painted/canvas.js';
+import { settled, wayBeside } from './roam.js';
+
+const YOUNG = 2; // cells: a young dragon is a metre high (data/sizes.js), and a cell is half a metre
+const ASPECT = 1.5; // of a live dragon's picture, wide to high
+const HOP = 0.3, ARC = 0.9, FLY_MS = 520, FAR_MS = 60; // cells a hop and a flutter rise; a flutter takes so long, and so much more for every cell it goes
+const STAR = { size: 24, floor: 0.8, tall: 1, pace: 5 }; // Funkel: px from its middle to its tips; it hovers over the ground; cells it needs; cells a second
+
+/**
+ * host: the land's screen; friend: the dragon that goes along, with its growth, or null. what(x, y): 'ground', 'open' or 'air' (roam.js);
+ * spotOf(x, y): where a point of the land is on the screen, px; start: { x, y } the cell it is in at first (it finds the nearest place with room).
+ * -> { place(): puts it where the land is now, beside(cells): it comes to what was worked at, settle(): the land around it has changed,
+ *      feel(action): of mountDragon, leave() }
+ */
+export function createCompanion(host, friend, { what, spotOf, start }) {
+    const node = element('div', 'land-dragon');
+    let live = null;
+    try { if (friend) live = mountDragon(node, friend, { mood: 'happy', growth: friend.growth, ground: true, look: 'child', lively: true, runs: true }); } catch (error) { console.warn(error); }
+    const high = live ? (YOUNG * CELL_PX) / (LIVE.height * tallOf(0)) : STAR.size * 4, wide = live ? high * ASPECT : STAR.size * 6;
+    const tall = live ? Math.ceil((tallOf(friend.growth) / tallOf(0)) * YOUNG - 0.15) : STAR.tall, floor = live ? LIVE.floor : STAR.floor;
+    const walk = live ? walkOf(friend, { mood: 'happy', growth: friend.growth, runs: true }) : null, pace = walk ? (walk.stride * LIVE.height * high) / walk.seconds / CELL_PX : STAR.pace; // cells a second
+    node.style.width = `${wide}px`;
+    if (!live) {
+        const picture = Object.assign(element('canvas'), { width: wide * 2, height: high * 2 });
+        drawFunkel(picture.getContext('2d'), wide, high, STAR.size * 2);
+        node.append(picture);
+    }
+    host.append(node);
+
+    let at = settled(what, start, tall), seen = { x: at.x, y: at.y, lift: 0 }, legs = [], began = 0, frame = 0, walks = false; // at: where it is going; seen: where it is drawn
+    function place() {
+        const [x, y] = spotOf(seen.x + 0.5, seen.y + 1);
+        node.style.transform = `translate(${(x - wide / 2).toFixed(1)}px, ${(y - floor * high - seen.lift * CELL_PX).toFixed(1)}px)`;
+    }
+    function rest() {
+        frame = 0;
+        if (walks) live?.action('stand');
+        walks = false;
+        live?.set({ look: 'child' });
+    }
+    function move(now) {
+        const leg = legs[0];
+        if (!leg) return rest();
+        began ||= now;
+        const share = Math.min(1, (now - began) / leg.ms), soft = leg.flies ? share * share * (3 - 2 * share) : share;
+        seen = { x: leg.from.x + (leg.to.x - leg.from.x) * soft, y: leg.from.y + (leg.to.y - leg.from.y) * soft, lift: Math.sin(share * Math.PI) * (leg.flies ? ARC : leg.to.y === leg.from.y ? 0 : HOP) };
+        place();
+        if (share >= 1) { legs.shift(); began = 0; if (legs[0]) begin(legs[0]); }
+        frame = requestAnimationFrame(move);
+    }
+    function begin(leg) {
+        if (leg.to.x !== leg.from.x) live?.set({ facing: leg.to.x > leg.from.x ? 'right' : 'left' });
+        if (leg.flies) { if (walks) live?.action('stand'); walks = false; live?.action('pounce'); } else if (!walks) { walks = true; live?.action('walk'); }
+    }
+    /** It goes over these places, one after the other. */
+    function go(way) {
+        if (!way.length) return;
+        if (calm()) { at = way[way.length - 1]; seen = { x: at.x, y: at.y, lift: 0 }; return place(); } // no walking about: it is there
+        let from = at;
+        for (const to of way) {
+            const far = Math.hypot(to.x - from.x, to.y - from.y);
+            legs.push({ from, to, flies: to.flies, ms: to.flies ? FLY_MS + far * FAR_MS : (far / pace) * 1000 });
+            from = to;
+        }
+        at = from;
+        if (frame) return;
+        begin(legs[0]);
+        frame = requestAnimationFrame(move);
+    }
+    place();
+    return {
+        place,
+        beside: (cells) => go(wayBeside(what, at, cells, tall)),
+        settle() { const next = settled(what, at, tall); if (next !== at) go([next]); },
+        feel: (action, options) => live?.action(action, options),
+        leave() { cancelAnimationFrame(frame); live?.destroy(); node.remove(); },
+    };
+}

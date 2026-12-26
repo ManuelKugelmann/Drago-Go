@@ -55,10 +55,10 @@ export const SUM_KINDS = ['all', 'rows', 'each'];
  * back: the wall of earth that stays where something was dug away, the soil at about half its light; lawn: the green on top, in the tones of the garden's lawn (garden/lawn.webp), blades: of its grass.
  */
 export const LOOKS = {
-    back: { fill: '#46331f', tile: { art: 'dig/soil', wide: 300 } },
+    back: { fill: '#46331f', tile: { art: 'land/earth', wide: 800 } },
     deep: { fill: '#4d4a52', rim: '#3b3840', marks: '#5d5a63', tile: { art: 'dig/granite', wide: 300 } },
     clay: { fill: '#a06f4b', rim: '#7d5234', marks: '#b98a63', tile: { art: 'dig/sandstone', wide: 340 } },
-    earth: { fill: '#7b593a', rim: '#5a3f28', marks: '#8f6c4b', tile: { art: 'dig/soil', wide: 300 } },
+    earth: { fill: '#7b593a', rim: '#5a3f28', marks: '#8f6c4b', tile: { art: 'land/earth', wide: 800, plain: true } }, // a large tile: the same root comes back only after many cells
     lawn: { fill: '#90a86d', rim: '#748e5e', blades: ['#66804f', '#748e5e', '#7d9763', '#90a86d', '#a0b47e'] },
     rock: { fill: '#a39c8e', rim: '#6f695f', marks: '#bdb6a8', tile: { art: 'dig/gravel', wide: 220 } },
     root: { fill: '#8d6a45', rim: '#5a4029', marks: '#a5825b', tile: { art: 'land/root', wide: 220, plain: true } },
@@ -74,17 +74,18 @@ export const LOOKS = {
 /**
  * Behind the land: the garden's sky, its two rows of trees and its lawn with the wall. slow: how much of the land's way a row goes along; tall: cells;
  * foot: cells its lower edge lies under the lawn's level; squeeze: of its width, so the two rows never repeat together.
- * lawn: behind: the row whose feet it covers; edge: the share of its height above its wall; over: cells the wall's top stands over that row's foot;
- * lap: the share of its width its two ends run into one another, it is not painted to repeat; below it its lowest colour goes on.
- * snow: how the trees and the lawn stand in snow: so much of their colour is left, and so much of the veil lies over them.
+ * lawn: a strip of the garden's wall and lawn that repeats; behind: the row whose feet it covers; edge: the share of its height above its wall;
+ * over: cells the wall's top stands over that row's foot; below it its lowest colour goes on.
+ * snow: how the trees and the lawn stand in snow: so much of their colour is left, and so much of the veil lies over them; dusk: the light on snow
+ * in the evening, cool instead of golden.
  */
 export const BEHIND = {
     sky: { art: 'garden/sky' },
     far: { art: 'garden/trees-far', slow: 0.1, tall: 4.2, foot: 0.4, squeeze: 0.8 },
     near: { art: 'garden/trees', slow: 0.22, tall: 6, foot: 1.2 },
     rows: ['far', 'near'],
-    lawn: { art: 'garden/lawn', behind: 'near', slow: 0.22, tall: 8.86, edge: 0.39, over: 2, lap: 0.1 },
-    snow: { colour: 0.3, veil: 'rgb(228 235 246)', share: 0.35 },
+    lawn: { art: 'land/garden-wall', behind: 'near', slow: 0.22, tall: 3.4, edge: 0.0125, over: 2.3 },
+    snow: { colour: 0.3, veil: 'rgb(228 235 246)', share: 0.35, dusk: [0.86, 0.86, 0.93] },
 };
 /** How deep the ground gets darker, and by how much at most. */
 export const DEPTH = { rows: 40, dark: 0.34 };

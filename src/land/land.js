@@ -20,16 +20,19 @@ import { createKeeper } from '../home/keeper.js';
 import { appear } from '../kit/appear.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
+import { hangLights } from '../parallax/light.js';
 import { skyOutside } from '../map/outdoors.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
-import { cellAt, hitLump, lumpGone, validLand } from './cells.js';
+import { cellAt, hitLump, isFree, isGround, lumpGone, validLand } from './cells.js';
+import { createCompanion } from './companion.js';
 import { createGround } from './ground.js';
 import { createHeld } from './held.js';
 import { createPainter } from './paint.js';
 import { watchLand } from './touch.js';
 
+const START = -3; // the column the dragon stands in at first, beside the middle
 const SAID_MS = 2600, ROW_MS = 430, COUNTS_STAY = 2400, REST_MS = 250; // what is said stays; a row of a wall that is counted; its numbers stay; between two looks while nothing changes
 const FLY_MOST = 6, ROUND = 12; // so many pieces fly back into the purse one by one; questions for which the numbers of answers are mixed
 const warn = (error) => console.warn(error);
@@ -59,7 +62,9 @@ export async function openLand({ friend, grade }) {
 
         const time = daytime(new Date().getHours()), sky = skyOutside(), light = weathered(LIGHTS[time], sky);
         lightSigns(screen, time);
+        hangLights(screen, { dragon: light.dragon });
         const view = { x: 0, y: 0 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light, changed: () => show() });
+        const companion = createCompanion(screen, friend, { what: (x, y) => { const cell = cellAt(ground, land, x, y); return isGround(cell) ? 'ground' : isFree(cell) ? 'air' : 'open'; }, spotOf: painter.spotOf, start: { x: START, y: ground.lawnAt(START) - 1 } });
         const purse = createPurse({ host: screen, top: () => header.offsetHeight });
         purse.show(have);
         let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began
@@ -69,6 +74,7 @@ export async function openLand({ friend, grade }) {
             if (!fresh) return REST_MS;
             fresh = false;
             painter.paint({ land, view, ghost, frame, counts });
+            companion.place();
             return 0;
         }, () => topScreenLately() !== screen);
         const show = () => { fresh = true; loop.wake(); };
@@ -88,7 +94,9 @@ export async function openLand({ friend, grade }) {
             const [x, foot] = painter.spotOf((Math.min(...xs) + Math.max(...xs) + 1) / 2, Math.max(...ys) + 1), [, top] = painter.spotOf(xs[0], Math.min(...ys));
             ask.place({ x, y: foot, height: foot - top }, header.offsetHeight + 30);
         }
-        function open(next) { asked = next; says.hidden = true; ask.open(next.id); point(); }
+        function open(next) { asked = next; says.hidden = true; ask.open(next.id); point(); if (next.lump) { companion.beside(next.lump.cells); companion.feel('talk', { seconds: 1.6 }); } }
+        /** The dragon comes to what was worked at; where the ground under it went, or something stands in its place now, it flutters aside. */
+        function comes(cells) { companion.beside(cells); companion.settle(); }
         function leaveAsk() { if (!asked) return; asked = null; ghost = null; ask.close(); show(); }
 
         /** Into the purse or out of it; from: the cell it comes from, so it is seen flying. */
@@ -116,13 +124,14 @@ export async function openLand({ friend, grade }) {
                     const hit = hitLump(land, asked.lump);
                     land = hit.land;
                     keep();
-                    if (hit.gives) { purseTo(gather(have, hit.gives), hit.gives, asked.lump.cells[0]); emit('clear:away'); }
+                    if (hit.gives) { purseTo(gather(have, hit.gives), hit.gives, asked.lump.cells[0]); emit('clear:away'); companion.settle(); }
+                    companion.feel('happy');
                     solved();
                     show();
                     return;
                 }
                 const { thing, plan, sum } = asked;
-                if (right) { set(thing, plan); solved(); return; }
+                if (right) { set(thing, plan); companion.feel('happy'); solved(); return; }
                 leaveAsk(); // a wrong answer: the wall is counted together
                 countAlong(thing, plan, sum);
             },
@@ -141,12 +150,14 @@ export async function openLand({ friend, grade }) {
             land = afterBuild(ground, land, thing, plan);
             keep();
             emit('land:set');
+            comes(plan.sets);
             show();
         }
         /** A wall row by row from the ground, with the number of pieces so far beside every row. It is paid and kept at once: who leaves meanwhile has lost nothing. */
         async function countAlong(thing, plan, sum) {
             purseTo(spend(have, plan.price));
             keep(afterBuild(ground, land, thing, plan));
+            comes(plan.sets);
             if (calm()) { land = afterBuild(ground, land, thing, plan); say(LAND_WORDS.counted(sum.wide, sum.high)); emit('land:set'); show(); return; }
             counting = true;
             say(LAND_WORDS.count);
@@ -172,6 +183,7 @@ export async function openLand({ friend, grade }) {
             land = afterDig(ground, land, plan);
             keep();
             emit('land:dig');
+            comes(plan.takes);
             if (Object.values(plan.back).some(Boolean)) purseTo(gather(have, plan.back), plan.back, plan.takes[0]);
         }
         function build(thing, cells) {
@@ -258,6 +270,8 @@ export async function openLand({ friend, grade }) {
             loop.stop();
             ask.drop();
             purse.drop();
+            companion.leave();
+            painter.leave();
             screen.remove();
             done();
         });

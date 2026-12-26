@@ -1,7 +1,6 @@
 // Draws the land: what lies behind it (behind.js), the wall of earth that stays where something was dug away, every material as soft pieces over four cells
 // (corners.js), a little uneven (sway.js), then what stands in single cells, and what the finger is about to do. Canvas 2D: one path and one fill for a material.
-import { CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
-import { DUSKS } from '../data/light.js';
+import { BEHIND, CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
 import { fidelity } from '../fidelity.js';
 import { createBehind } from './behind.js';
 import { cellAt, isGround } from './cells.js';
@@ -45,17 +44,17 @@ const rgb = (colour) => `rgb(${colour.map(Math.round).join(' ')})`;
 /**
  * ground: of ground.js; seed: of the land; time: 'day', 'dusk' or 'night'; light: of encounter/light.js, with the weather in it; the land is what is tapped, so it keeps the light of the things there.
  * changed(): a picture has come, the land wants to be painted again.
- * -> { paint(scene), cellOf(x, y): the cell under a point of the canvas, spotOf(x, y): where a point of the land is, px }
+ * -> { paint(scene), cellOf(x, y): the cell under a point of the canvas, spotOf(x, y): where a point of the land is, px, leave() }
  * scene: { land, view: { x, y }: the point of the land in the middle of the window, in cells,
  *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top } or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }] }
  */
 export function createPainter(canvas, { ground, seed, time, light, changed }) {
-    const pen = canvas.getContext('2d'), push = swayOf(seed), knots = new Map(), white = light.white ?? 0, snow = shade(SNOW, time === 'dusk' ? DUSKS.snow : light.things);
+    const pen = canvas.getContext('2d'), push = swayOf(seed), knots = new Map(), white = light.white ?? 0, snowLight = time === 'dusk' ? BEHIND.snow.dusk : null, snow = shade(SNOW, snowLight ?? light.things);
     // every colour in the light of the hour; snow on the lawn stays a cool white: golden light would make sand of it
     const inLight = (colour, kind) => rgb(shade(colour, light.things).map((part, i) => (kind === 'lawn' ? part + (snow[i] - part) * white : part)));
     const looks = Object.fromEntries(Object.entries(LOOKS).map(([kind, look]) => [kind, Object.fromEntries(Object.entries(look).map(([part, colour]) => [part,
         part === 'glow' || part === 'tile' ? colour : Array.isArray(colour) ? colour.map((one) => inLight(one, kind)) : inLight(colour, kind)]))]));
-    const behind = createBehind({ time, light: light.place, white, snowLight: time === 'dusk' ? DUSKS.snow : light.place, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
+    const behind = createBehind({ time, light: light.place, white, snowLight: snowLight ?? light.place, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
     const painted = createPainted({ light: light.things, changed });
     let wide = 0, high = 0, left = 0, top = 0; // of the window, px; where the land's nought lies in it
 
@@ -314,5 +313,8 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
         for (const { x, y, text } of counts) { const [px, py] = spotOf(x, y + 0.5); plate(text, px + 20, py); }
     }
 
-    return { paint, cellOf, spotOf };
+    /** The land is left: all sheets give their memory back at once. */
+    function leave() { behind.drop(); tiles.drop(); painted.drop(); canvas.width = canvas.height = 0; }
+
+    return { paint, cellOf, spotOf, leave };
 }
