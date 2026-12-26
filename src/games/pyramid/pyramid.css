@@ -1,6 +1,6 @@
 /* "Zahlenmauer": a wall of hewn stones in a field (public/art/wall/, public/art/deep/field-*). The painting fills the window, whatever its
-   shape. The wall stands in the grass; the dragon stands on a step of it. The digits are stones, too: upright they lie as slabs in the
-   grass before the wall, in a wide window they are a second small wall beside it. What both wall games share is in ../wall.css. */
+   shape. The wall stands in the grass; the dragon sits on a step of it. The digits are stones, too: a second small wall, nearer than the
+   first – upright before it, in a wide window beside it. What both wall games share is in ../wall.css. */
 .pyramid-game { flex: 1; width: 100%; min-height: 0; }
 
 /* --a, --hh: a stone of the wall. --kw, --kh: a stone with a digit. --keys: how many of them in a row. --tall: the dragon. --foot: grass
@@ -36,12 +36,13 @@
     background-blend-mode: multiply, saturation, normal, normal, normal;
 }
 
-/* The wall and the dragon on it. The dragon stands on the left step of the second row from the ground, looking along the wall. */
+/* The wall and the dragon on it. The dragon sits on the left step of the second row from the ground and looks at the child: a step is
+   half a stone long, which is room for a dragon seen from the front, not for one seen from the side. */
 .pyramid-stand { position: relative; flex: none; }
 .pyramid-dragon {
     position: absolute;
     z-index: 9;
-    left: calc(50% - ((var(--size) - 1) / 2 - 0.2) * var(--a)); /* its feet on the half stone that the row above leaves free */
+    left: calc(50% - ((var(--size) - 1) / 2 - 0.25) * var(--a)); /* its feet in the middle of the half stone that the row above leaves free */
     bottom: calc(2 * var(--hh) + 9px); /* on the upper side of the stone, which is seen a little from above */
     translate: -50% 14%; /* its feet (FEET in standing.js) */
     width: calc(var(--tall) * 1.65); /* seen from the side it is about 0.6 of its square picture high */
@@ -113,43 +114,49 @@
 }
 .game .pyramid-brick.solved { position: relative; z-index: 1; filter: var(--good-rim); }
 /* the two stones a wrong number has to go with: warm, with a rim of light */
-.game .pyramid-brick.look { position: relative; z-index: 1; box-shadow: inset 0 0 0 99px rgb(255 190 60 / 0.42), var(--hour-words); filter: drop-shadow(0 0 2px #e39a1c) drop-shadow(0 0 6px #ffd054); }
+.game .pyramid-brick.look { position: relative; z-index: 1; box-shadow: inset 0 0 0 99px rgb(255 190 60 / calc(0.42 - (1 - var(--light, 1)) * 0.7)), var(--hour-words); /* less of it by night */ filter: drop-shadow(0 0 2px #e39a1c) drop-shadow(0 0 6px #ffd054); }
 
-/* The digits, upright: slabs in the grass, a little askew, each with its shadow on the ground. */
+/* The digits: a second small wall of hewn stones with its own upper side, grass and shadow. */
 .pyramid-game .game-pad {
     position: relative;
     flex: none;
     width: max-content;
     max-width: none;
     grid-template-columns: repeat(var(--keys), var(--kw));
-    gap: calc(var(--kh) * 0.14) calc(var(--kw) * 0.08);
+    gap: 0;
+    background: linear-gradient(var(--mortar) 0 0) center / calc(100% - 10px) calc(100% - 6px) no-repeat;
     filter: var(--lit);
 }
-.pyramid-game .game-pad::before, .pyramid-game .game-pad::after { display: none; } /* slabs lie, they have no foot */
 .game .pyramid-game .game-pad button {
     position: relative;
     isolation: isolate;
     box-sizing: border-box;
     height: var(--kh);
     min-height: 0;
-    padding: 0 0 4px;
+    padding: 0 0 2px;
     border: 0;
     border-image: none;
     border-radius: 0;
-    rotate: var(--turn);
-    background: var(--slab-art) center / 100% 100% no-repeat, linear-gradient(#e2d6bd, #c9bb9d) center / calc(100% - 10px) calc(100% - 12px) no-repeat;
+    background: var(--stone) center / 100% 100% no-repeat, linear-gradient(#c3c1bb, #a3a199) center / calc(100% - 8px) calc(100% - 8px) no-repeat;
+    box-shadow: inset 0 0 0 99px rgb(255 238 200 / 0.2), var(--hour-words);
     color: var(--ink);
     font: 700 calc(var(--kh) * 0.46) / 1 system-ui, sans-serif;
 }
-.pyramid-game .game-pad button::before { /* a shadow made by a filter on a turned button loses the button's letters in Chrome */
+/* the upper side of the small wall: every stone of its first row has its piece of it */
+.pyramid-game .game-pad button:nth-child(-n + 4)::before {
     content: '';
     position: absolute;
     z-index: -1;
-    inset: 78% -4% -9px 2%;
-    background: radial-gradient(closest-side, rgb(20 34 30 / 0.5), rgb(20 34 30 / 0));
+    inset: -13px 0 auto;
+    height: 17px;
+    background: var(--top) 0 0 / auto 100% repeat-x, linear-gradient(#d5d1c6 0 0) 0 100% / 100% 13px no-repeat;
+    box-shadow: var(--hour-plain);
 }
-/* the stone that says "that is my number" is golden: a colour in the shape of the stone, under its sign */
-.pyramid-game .game-pad button[data-key='ok']::after { content: ''; position: absolute; z-index: -1; inset: 0; background: rgb(255 190 50 / 0.55); mask: var(--slab-art) center / 100% 100% no-repeat; }
+.pyramid-game .game-pad button:nth-child(2)::before { background-position: -120px 0, 0 100%; }
+.pyramid-game .game-pad button:nth-child(3)::before { background-position: -260px 0, 0 100%; }
+.pyramid-game .game-pad button:nth-child(4)::before { display: none; background-position: -370px 0, 0 100%; } /* the first of the second row, where three stand in a row */
+/* the stone that says "that is my number" is golden: a colour in the shape of the stone, under its sign; less of it by night */
+.pyramid-game .game-pad button[data-key='ok']::after { content: ''; position: absolute; z-index: -1; inset: 0; background: rgb(255 190 50 / calc(0.55 - (1 - var(--light, 1)))); mask: var(--stone) center / 100% 100% no-repeat; }
 
 /* a phone higher than most: a larger dragon */
 @container game (max-aspect-ratio: 1 / 1) and (min-height: 700px) {
@@ -163,10 +170,11 @@
    Narrower than any phone: 40 px are 58 px on the glass. */
 @container game (max-aspect-ratio: 1 / 1) and (max-height: 520px) {
     .pyramid-site { --hh: 40px; --kw: calc(22 * var(--vw)); --kh: 42px; --keys: 4; --tall: 56px; --foot: 8px; gap: 22px; }
+    .pyramid-game .game-pad button:nth-child(4)::before { display: block; }
 }
 
-/* A window wider than high: the wide painting, its lower part. The wall stands at the left, the digits are a second small wall of
-   hewn stones at the right, both on one line in the grass; the dragon's words keep to the upper left. */
+/* A window wider than high: the wide painting, its lower part. The wall stands at the left, the small wall with the digits at the
+   right, both on one line in the grass; the dragon's words keep to the upper left. */
 @container game (min-aspect-ratio: 1 / 1) {
     .game:has(.pyramid-game) > .game-head { align-self: flex-start; max-width: min(300px, 40 * var(--vw)); padding-right: 0; }
     .game:has(.pyramid-game) > .game-stage { max-width: none; }
@@ -184,26 +192,7 @@
     }
     .pyramid-stand, .pyramid-game .game-pad { position: absolute; bottom: var(--foot); translate: -50% 0; }
     .pyramid-stand { left: 29%; }
-    .pyramid-game .game-pad { left: 77%; gap: 0; background: linear-gradient(var(--mortar) 0 0) center / calc(100% - 10px) calc(100% - 6px) no-repeat; }
-    .pyramid-game .game-pad::before, .pyramid-game .game-pad::after { display: block; }
-    .game .pyramid-game .game-pad button {
-        padding-bottom: 2px;
-        rotate: none;
-        background: var(--stone) center / 100% 100% no-repeat, linear-gradient(#c3c1bb, #a3a199) center / calc(100% - 8px) calc(100% - 8px) no-repeat;
-        box-shadow: inset 0 0 0 99px rgb(255 238 200 / 0.2), var(--hour-words);
-    }
-    .pyramid-game .game-pad button[data-key='ok']::after { mask-image: var(--stone); }
-    /* the upper side of the small wall: every stone of its first row has its piece of it */
-    .pyramid-game .game-pad button::before { display: none; }
-    .pyramid-game .game-pad button:nth-child(-n + 3)::before {
-        display: block;
-        inset: -13px 0 auto;
-        height: 17px;
-        background: var(--top) 0 0 / auto 100% repeat-x, linear-gradient(#d5d1c6 0 0) 0 100% / 100% 13px no-repeat;
-        box-shadow: var(--hour-plain);
-    }
-    .pyramid-game .game-pad button:nth-child(2)::before { background-position: -120px 0, 0 100%; }
-    .pyramid-game .game-pad button:nth-child(3)::before { background-position: -260px 0, 0 100%; }
+    .pyramid-game .game-pad { left: 77%; }
 }
 /* A window about as wide as high and no wider than a phone (one of two apps that share the screen): a small dragon, stones as wide
    as the half of the window allows. */
