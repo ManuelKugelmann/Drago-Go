@@ -4,8 +4,8 @@
 
 /** Reach on foot, in metres. */
 export const REACH_WALK_M = 60;
-/** The largest reach, at the speed of a car in town and above. */
-export const REACH_MAX_M = 220;
+/** The largest reach, at the speed of a car in town and above: nearly as far as dragons are seen (VIEW_RADIUS_M in map.js). */
+export const REACH_MAX_M = 340;
 /** Up to this speed (m/s) it is walking; from FAST_SPEED on the reach is at its largest. */
 const WALK_SPEED = 2;
 const FAST_SPEED = 14;

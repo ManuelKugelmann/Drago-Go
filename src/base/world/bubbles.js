@@ -37,10 +37,10 @@ export function wishBubbles(wishes, onWish, { screen, dragon, mouth }) {
 
 /**
  * Fills the row with what the dragon would like, and beside it the chest out of which the child proposes another game.
- * own: its wishes; games: all that fit it; turned(open): another page is there, open: not its own wishes. The rest as in wishBubbles().
+ * own: its wishes; games: all that fit it; turned(open): another page is there, open: not its own wishes. tools: as in wishBubbles(), and poses: its photo can be taken here.
  */
 export function fillWishes(row, own, games, onWish, tools, turned) {
-    const pages = proposals(own, games);
+    const pages = proposals(own, games, tools.poses);
     const show = (page) => row.replaceChildren(...wishBubbles(pages[page], (wish, ...how) => {
         if (wish.kind !== 'other') return onWish(wish, ...how);
         const next = (page + 1) % pages.length;

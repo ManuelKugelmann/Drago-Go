@@ -1,6 +1,7 @@
 // The dragons' home. Seen from far it is one hollow world under ground with an opening for every cavern (hollow/); the child taps one and
 // the camera flies into it: a world of its own that fills the window, with the dragons that live there (world/). Tapped again, a dragon comes to the front and says what it would like.
 import './base.css';
+import { openPhoto } from '../ar/photo.js';
 import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
 import { DISCOVERIES, KIN, PASTIMES, SIGNS, TEXTS, keepsakeText, kinText, undugText } from '../data/base.js';
@@ -171,6 +172,8 @@ export async function openBase({ berry = false, to = null } = {}) {
         const nobodyText = () => (!residents.length ? NO_FRIENDS_TEXT : residents.some((one) => !asleep(one)) ? EVENING.done : EVENING.home.late);
         // A dragon that needs nothing is as it is by nature: proud, shy, curious ...
         const lookOf = (resident) => ({ growth: resident.friend.growth, fed: resident.friend.fed, mood: asleep(resident) ? 'sleepy' : isTired(resident) ? 'tired' : resident.mood === 'happy' ? natureOf(resident.friend) : RIG_MOOD[resident.mood] });
+        /** Who comes to the child or lends a hand is awake: one that dozed in its nest because it lacks something only yawns. */
+        const upOf = (resident) => { const look = lookOf(resident); return look.mood === 'sleepy' && !asleep(resident) ? { ...look, mood: 'tired' } : look; };
         const stateOf = (id) => {
             const resident = residentOf(id), { berry: hungry, slate, resting } = needSigns(resident), late = lateFor(resident), rests = asleep(resident);
             return { friend: resident.friend, resident, needs: rests ? [] : [hungry && 'food', late === 'tired' ? 'energy' : slate && 'learning'].filter(Boolean), resting, asleep: rests, gone: id === gone, look: `${rests ? 'asleep' : isTired(resident) ? late : resident.mood}/${resident.level}/${resident.friend.fed}` };
@@ -383,7 +386,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             return true;
         }
 
-        const guestOf = (id) => ({ friend: residentOf(id).friend, kind: residentOf(id).kind, look: { ...lookOf(residentOf(id)), pose: poseOf(residentOf(id)) }, stays: isTired(residentOf(id)), onWish: grant });
+        const guestOf = (id) => ({ friend: residentOf(id).friend, kind: residentOf(id).kind, look: { ...upOf(residentOf(id)), pose: poseOf(residentOf(id)) }, stays: isTired(residentOf(id)), onWish: grant });
         /** Who is tired is in its bed and stays there. */
         const poseOf = (resident) => (isTired(resident) ? 'lie' : 'stand');
         /** A dragon of the cavern the child is in comes to the front; one that is in bed hears its story there. */
@@ -492,6 +495,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (kind === 'basket') { if (keeper.eats(chosen)) feedDragon(chosen, from); else showPartner(TEXTS.berriesOutside); }
             else if (kind === 'task') learnWith(chosen);
             else if (kind === 'adventure') adventureWith(chosen);
+            else if (kind === 'photo') { const { friend } = residentOf(chosen); once(() => away(() => openPhoto(friend, { growth: friend.growth }))); }
             else playWith(chosen, gamesOf(residentOf(chosen)).find((game) => game.id === id));
         };
 
@@ -499,7 +503,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         function showPartner(reply) {
             const resident = residentOf(chosen);
             if (!resident || !partner) return;
-            const well = cured.has(chosen), games = gamesOf(resident), late = isTired(resident), rests = asleep(resident), looks = { ...lookOf(resident), pose: poseOf(resident) };
+            const well = cured.has(chosen), games = gamesOf(resident), late = isTired(resident), rests = asleep(resident), looks = { ...upOf(resident), pose: poseOf(resident) };
             const bedtime = rests ? EVENING.asleep.replace('{name}', resident.friend.name) : late && EVENING.tired[today() % EVENING.tired.length];
             if (well) partner.action('happy');
             partner.show({
@@ -614,7 +618,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             const { pieces, hits: before } = work ? { pieces: HEAPS_IN[work.id], hits: home.dug[work.id] ?? {} } : rubble.lies(id, room.view);
             if (!who || !hitsLeft(pieces, before)) { clearing = cavern.clear(null); return; }
             clearing = cavern.clear({
-                who: { friend: who.friend, look: lookOf(who) }, grade: keeper.grade, pieces, hits: before, materials: rubble.materials(),
+                who: { friend: who.friend, look: upOf(who) }, grade: keeper.grade, pieces, hits: before, materials: rubble.materials(),
                 async strike(piece) {
                     const { hits, gives } = work ? strike(pieces, home.dug[work.id] ?? {}, piece) : await rubble.strike(id, room.view, piece);
                     learnt('clear');

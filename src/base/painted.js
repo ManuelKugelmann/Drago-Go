@@ -12,6 +12,7 @@ const FILES = {
     ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'starlamp', 'slate', 'book-red', 'book-blue', 'book-yellow', 'bowl', 'berry', 'map',
         'goals', 'plank', 'nest', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`), ...Object.keys(FOODS).map((id) => `food-${id}`)].map((id) => [id, `things/${id}`])),
     chest: 'adventure/chest-open',
+    marks: 'kit/marks',
 };
 const addresses = new Map(); // name -> address of a picture that has arrived
 let asked = null;
@@ -53,6 +54,7 @@ const PAINTED = {
     },
     bowl: { needs: ['bowl', 'berry'], svg: ({ food = 0 } = {}) => put('bowl', 78) + IN_BOWL.slice(0, Math.round(food * 4)).map(([x, y]) => put('berry', 20, x, y)).join('') },
     map: { needs: ['map'], svg: () => put('map', 56, 0, 1) },
+    camera: { needs: ['marks'], svg: () => `<svg x="-33" y="-63" width="66" height="66" viewBox="768 0 96 96"><image href="${addresses.get('marks')}" width="1056" height="96"/></svg>` }, // the ninth mark of the sheet (kit.json)
     nest: { needs: ['nest'], svg: () => put('nest', 112, 0, -4) },
     goals: { needs: ['goals'], svg: () => put('goals', 100) },
     lantern: { needs: ['lantern'], svg: ({ color = '#ffd66b' } = {}) => `<circle cx="0" cy="-34" r="30" fill="${color}" opacity="0.5"/>${put('lantern', 35)}<circle cx="0" cy="-31" r="11" fill="${color}" opacity="0.45"/>` },

@@ -10,7 +10,7 @@ async function choose() {
         return { dragon: { seed, species: species.id, category: species.category }, growth: 0.35, mood: 'happy', own: false, needs: null };
     }
     const [first] = needing(friends, care, Date.now()), dragon = first?.friend ?? friends[seed % friends.length];
-    return { dragon, growth: growthOf(book[dragon.id]).growth, mood: first ? (first.mood === 'sick' ? 'sleepy' : 'curious') : 'happy', own: true, needs: first?.mood ?? null };
+    return { dragon, growth: growthOf(book[dragon.id]).growth, mood: first ? (first.mood === 'sick' ? 'tired' : 'curious') : 'happy', own: true, needs: first?.mood ?? null };
 }
 
 /** -> { dragon, growth, mood: how it looks, own: it lives with the child, needs: its mood in the sense of care, when it needs something, else null } */

@@ -42,19 +42,22 @@ test('tomorrow brings something else, and now and then the adventure', () => {
 });
 
 test('every wish has a line; a game without one is wished for by its name', () => {
-    for (const kind of ['basket', 'task', 'adventure']) assert.ok(wishLine({ kind }), kind);
-    for (const id of Object.keys(WISH_LINES)) assert.ok(['basket', 'berry', 'empty', 'task', 'adventure', 'other', ...IDS].includes(id), id);
+    for (const kind of ['basket', 'task', 'adventure', 'photo']) assert.ok(wishLine({ kind }), kind);
+    for (const id of Object.keys(WISH_LINES)) assert.ok(['basket', 'berry', 'empty', 'task', 'adventure', 'photo', 'other', ...IDS].includes(id), id);
     assert.deepEqual([{ food: 3, wanted: true }, { food: 3 }, { food: 0, wanted: true }].map((state) => wishLine({ kind: 'basket', ...state })), [WISH_LINES.berry, WISH_LINES.basket, WISH_LINES.empty]);
     assert.equal(wishLine({ kind: 'game', id: 'new', name: 'Neues Spiel' }), 'Neues Spiel');
 });
 
 test('the child can propose every other game out of the chest, a few at a time, and comes back to the wishes', () => {
-    const games = GAMES.map(({ id, name }) => ({ id, name })), own = wishes(resident(), IDS, 5), pages = proposals(own, games);
+    const games = GAMES.map(({ id, name }) => ({ id, name })), own = wishes(resident(), IDS, 5), pages = proposals(own, games, true);
     assert.deepEqual(pages[0], [...own, { kind: 'other' }]);
     for (const page of pages) { assert.ok(page.length <= 4); assert.equal(page.at(-1).kind, 'other'); }
     const offered = pages.flat().filter((wish) => wish.kind === 'game').map((wish) => wish.id);
     assert.deepEqual([...offered].sort(), [...IDS].sort());
-    const only = [{ kind: 'basket' }, { kind: 'game', id: IDS[0] }];
-    assert.deepEqual(proposals(only, games.slice(0, 1)), [only], 'no chest without another game');
+    assert.equal(pages.flat().filter((wish) => wish.kind === 'photo').length, 1, 'and a photo');
+    const only = [{ kind: 'basket' }, { kind: 'game', id: IDS[0] }], posing = [...only, { kind: 'photo' }];
+    assert.deepEqual(proposals(only, games.slice(0, 1), true), [[...only, { kind: 'other' }], [{ kind: 'photo' }, { kind: 'other' }]]);
+    assert.deepEqual(proposals(posing, games.slice(0, 1), true), [posing], 'no chest without anything else');
+    assert.deepEqual(proposals(only, games.slice(0, 1)), [only], 'no photo where the camera belongs to the meeting');
     assert.deepEqual(proposals([], []), [[]]);
 });

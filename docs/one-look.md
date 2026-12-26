@@ -89,7 +89,7 @@ Owner, 2026-12-25: "All objects need to integrate into scene..   everywhere", "O
 | adventure: chooser | looked through with none, three and eight places solved; its name on the hanging sign | map session | done |
 | adventure: levels, ending | words and buttons on the pieces above, the star lantern free of the bubble: done. The distance runs out into pale air, the sky at the end is as calm as our nights: done. The oasis by night is blue like the other sandy places | coder | done |
 | all games: frame | the yellow bubble of the first tip becomes the usual one; `.game-point` takes `var(--ring)`; the question about leaving looks like the end of a round; the way out in the upper right corner, held sideways, too. In a large window a game is enlarged as a whole, and its signpost with it | coder | done |
-| Zahlenmauer (pyramid) | rule on a sheet | coder | done |
+| Zahlenmauer (pyramid) | a wall of hewn stones stands in the grass of the field, every open step shows its upper side; a missing stone is a hole, the dragon stands on a step. The digits are stones too: upright they lie as slabs in the grass before the wall, in a wide window they are a second small wall beside it. A wrong number lights the two stones of its sum and the dragon says which sum does not come out. Shared with Satz-Baumeister: `src/games/wall.css` | coder | done |
 | Was ist mehr? (compare) | iron dots become lamps | map session | done |
 | Verliebte Zahlen (lovers) | "Nicht gepasst" on a sheet | coder | done |
 | Wörter sortieren (articles) | dots become lamps; the word on a sheet instead of a key | coder | done |

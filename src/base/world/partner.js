@@ -79,7 +79,7 @@ export function createPartner({ node, stage, head, friend, kind, look, home, bow
             says.textContent = line;
             if (line !== spoken) speak(live, spoken = line);
             const settle = () => { if (node.classList.contains('world-there')) place(); };
-            fillWishes(row, wishes, games, onWish, { screen: node, dragon: stand, mouth: (open) => live.set({ mouth: open ? WIDE : null }) }, (open) => {
+            fillWishes(row, wishes, games, onWish, { screen: node, dragon: stand, poses: true, mouth: (open) => live.set({ mouth: open ? WIDE : null }) }, (open) => {
                 says.textContent = open ? PROPOSE : line;
                 if (open) speak(live, spoken = PROPOSE);
                 settle();
