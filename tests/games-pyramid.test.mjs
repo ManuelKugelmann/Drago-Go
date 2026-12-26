@@ -90,11 +90,11 @@ test('the same draws give the same wall, and no other chance is used', (t) => {
 test('a wrong number: the line names the sum that does not come out, also where the stone is found by subtracting', () => {
     const pyramid = { size: 3, bricks: [[12], [5, 7], [2, 3, 4]] };
     const why = (known, brick, entry) => whyWrong(pyramid, new Set(known), brick, entry);
-    assert.deepEqual(why(['1-0', '1-1'], [0, 0], '13'), { look: [[1, 0], [1, 1]], line: 'Fast! 5 + 7 ergibt nicht 13.', hint: 'Schau auf die zwei Steine darunter.' });
-    assert.deepEqual(why(['0-0', '1-1'], [1, 0], '6'), { look: [[1, 1], [0, 0]], line: 'Fast! 6 + 7 ergibt nicht 12.', hint: 'Schau auf die zwei hellen Steine.' });
+    assert.deepEqual(why(['1-0', '1-1'], [0, 0], '13'), { look: [[1, 0], [1, 1]], line: 'Fast! 5 + 7 ergibt nicht 13.' });
+    assert.deepEqual(why(['0-0', '1-1'], [1, 0], '6'), { look: [[1, 1], [0, 0]], line: 'Fast! 6 + 7 ergibt nicht 12.' });
     assert.equal(why(['0-0', '1-0'], [1, 1], '06').line, 'Fast! 5 + 6 ergibt nicht 12.');
     assert.equal(why(['1-1', '2-1'], [2, 2], '9').line, 'Fast! 3 + 9 ergibt nicht 7.');
-    assert.deepEqual(why(['2-0'], [0, 0], '9'), { look: [], line: 'Fast! 9 passt hier nicht.', hint: 'Nimm erst einen anderen Stein!' });
+    assert.deepEqual(why(['2-0'], [0, 0], '9'), { look: [], line: 'Fast! 9 passt hier nicht. Nimm erst einen anderen Stein!' });
 });
 
 test('on every wall each wrong number gets a true line about stones the child can see', () => {
