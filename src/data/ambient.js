@@ -222,4 +222,7 @@ export const AMBIENT = {
     'ground-moss': [
         { ...LEAF, at: [[0.7, 0.12], [0.38, 0.08], [0.9, 0.4]], way: [-0.16, 0.16], tint: '#8a9c4e', size: 0.066 },
     ],
+    'ground-beach': [ // on the water in the upper corner
+        { ...GLINT, at: [[0.62, 0.03], [0.78, 0.07], [0.92, 0.13], [0.9, 0.04], [0.72, 0.1]] },
+    ],
 };

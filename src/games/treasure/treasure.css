@@ -57,7 +57,8 @@
     cursor: pointer;
 }
 
-.treasure-svg { display: block; flex: none; overflow: visible; border-radius: 6px; box-shadow: 0 11px 12px 2px rgb(0 0 0 / 0.4); } /* the sheet's edge reaches a little over it (island.js) */
+.treasure-svg { display: block; flex: none; overflow: visible; border-radius: 6px; box-shadow: 3px 5px 4px 6px rgb(58 40 24 / 0.42); } /* it lies on the sand: the shade is close. The sheet's edge reaches a little over it (island.js) */
+.treasure-shade { fill: rgb(58 40 24 / 0.4); }
 /* the hint: a ring round the sheet itself. Round the whole room for the map, and growing, it would lie on the slip */
 .game .treasure-map.game-point { outline: none; animation: none; }
 /* a ring of its own over the sheet (its size: --sheet-wide, --sheet-high, board.js), so only its opacity moves: that is the
@@ -156,6 +157,11 @@
     .treasure-points .treasure-steps { font-size: 21px; }
     .treasure-dig { min-height: 48px; font-size: 18px; }
     .treasure-choices button { min-height: 48px; font-size: 17px; }
+}
+
+/* a wide window shows only a band of the beach: the one with the water */
+@container game (min-aspect-ratio: 1 / 1) {
+    .game:has(.treasure) { --art-at: 50% 4%; }
 }
 
 /* a phone held sideways: the map on the left over the whole height, the slip and the button on the right (the frame of

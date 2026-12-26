@@ -1,12 +1,3 @@
-/* the desert; rock and cactus stand in front, where the sand is bare */
-.game:has(.trio) {
-    background:
-        url('/art/encounter/rock-sand.webp') left -26px bottom -14px / min(40 * var(--vw), 190px) auto no-repeat,
-        url('/art/encounter/cactus.webp') right -10px bottom 6px / auto min(15 * var(--vh), 150px) no-repeat,
-        var(--art, none) center / cover no-repeat,
-        var(--ground, #0d2833);
-}
-
 .trio {
     width: 100%;
     display: flex;
@@ -54,8 +45,25 @@
     height: calc((6 + var(--over)) * var(--cell));
     left: calc(-0.3 * var(--cell) - var(--joint));
     width: calc(7.1 * var(--cell));
-    background: url(/art/boards/wall-6.webp) bottom / 100% auto no-repeat, linear-gradient(#6b4d3e, #593f33) bottom / 100% calc(6 * var(--cell)) no-repeat;
+    background: url(/art/boards/wall-6.webp) bottom / 100% auto no-repeat, linear-gradient(#6b4d3e, #593f33) bottom / calc(100% - 0.4 * var(--cell)) calc(6 * var(--cell)) no-repeat;
     box-shadow: 0 14px 10px -9px rgb(30 8 20 / 0.6);
+    pointer-events: none;
+}
+
+/* The sand blown up against its foot, with rocks and dry grass (boards/sand-drift, scripts/paint-drift.py: the wall's middle is at 450 of its
+   1600 px). It lies in the light of the hour as the desert behind it does; the wall stays as bright as it is read best. */
+.trio-field::after {
+    --drift: url(/art/boards/sand-drift.webp);
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: calc(100% - 25px);
+    left: calc(50% - 450px);
+    width: 1600px;
+    height: 240px;
+    background: linear-gradient(var(--hour, #fff) 0 0), linear-gradient(rgb(128 128 128 / var(--hour-faded, 0)) 0 0), var(--drift) 0 0 / 100% 100%;
+    background-blend-mode: multiply, saturation, normal;
+    mask: var(--drift) 0 0 / 100% 100%;
     pointer-events: none;
 }
 

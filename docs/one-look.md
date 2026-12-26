@@ -65,6 +65,8 @@ Owner, 2026-12-25: "All objects need to integrate into scene..   everywhere", "O
 | perspective: Zahlennester | nests from above lay on a path running to the horizon; now ground seen from above | map session | done |
 | perspective: Zahlenmauer, Wörter sortieren, Buchstaben-Brücke, Satz-Baumeister | stones, planks and letters hang in front of the place instead of standing in it; the artist's sketches put them into it | coder | open |
 | perspective: Steinschatz | a brown frame instead of a cut through the ground: now one painted pit over the whole width, above it the land of the start screen at the real hour | map session | done |
+| perspective: Schatzkarte | the map hung upright before a waterfall; now it lies on a beach seen from above, pebbles on its corners | map session | done |
+| perspective: Rechen-Trio | the temple wall ended in the air above the dunes, and stayed in the sunset at night; now sand is blown up against its foot, in the light of the hour | map session | done |
 | perspective: Schneeball-Doppel | a slab of snow upright in a cave with a floor: lay it down or let it be the wall | coder | open |
 | perspective: Brückenbauer | wagon, banks and supports from the side, water and shore a little from above | coder, with the wagon train | open |
 | buttons, keys, parchment, lamps | - | map session | done |
