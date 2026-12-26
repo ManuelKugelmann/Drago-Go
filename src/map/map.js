@@ -51,6 +51,7 @@ import { callsOf } from '../care/calls.js';
 import { createPortalCall } from './portal-call.js';
 import { isTag, mixSeed, saltFor, tagOf } from './tag.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
+import { tellSky } from './outdoors.js';
 import { FAIR, WEATHERS } from './weather.js';
 import { watchWeather } from './watch-weather.js';
 import { reachFor, nextSpeed, REACH_WALK_M } from './reach.js';
@@ -900,7 +901,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const life = startLife($('.map-screen'));
         let outdoors = [FAIR, false]; // how it looks outside, and whether somebody has measured that
         changeAir = () => { const [sky, real] = land.vault ? [FAIR, false] : outdoors; skyNow = sky; view.weather(sky, real); life.weather(sky); };
-        const under = (...air) => { outdoors = air; changeAir(); };
+        const under = (...air) => { outdoors = air; tellSky(air[0]); changeAir(); };
         if (testStart) under(WEATHERS[weather] ?? FAIR, false);
         else tellWeather = watchWeather(() => (land === OUTSIDE ? me : outsideAt), (sky) => under(sky ?? FAIR, Boolean(sky)));
         refreshHint();

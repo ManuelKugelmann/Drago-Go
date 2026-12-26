@@ -3,17 +3,21 @@
 import './garden.css';
 import { hangAmbient } from '../ambient/hang.js';
 import { artPath } from '../art.js';
+import { topScreenLately } from '../back.js';
 import { spentOnBase, validBase } from '../base/rules.js';
 import { AMBIENT_GARDEN } from '../data/ambientGarden.js';
 import { EVENING } from '../data/evening.js';
 import { FARM } from '../data/farmWords.js';
 import { FARM_POST, SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
+import { letFall } from '../encounter/falling.js';
+import { weathered } from '../encounter/light.js';
 import { openFarm } from '../farm/farm.js';
 import { company } from '../farm/visit.js';
 import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { daytime } from '../map/life.js';
+import { skyOutside } from '../map/outdoors.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
@@ -61,7 +65,7 @@ export async function openGarden() {
         title.id = 'garden-title';
         header.append(title, count, back);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), light = LIGHTS[time];
+        const time = daytime(new Date().getHours()), hour = LIGHTS[time], sky = skyOutside(), light = weathered(hour, sky);
         lightSigns(screen, time);
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining'), things = element('div', 'garden-things');
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
@@ -93,12 +97,14 @@ export async function openGarden() {
         const sight = () => [viewport.scrollLeft, viewport.scrollLeft + viewport.clientWidth].map((x) => x / scene.clientWidth); // from where to where the garden is seen, in shares
         const stopAir = hangAmbient(air, AMBIENT_GARDEN[time], { size: [SCENE.width, SCENE.height], sight });
 
+        const dry = letFall(viewport, sky, () => topScreenLately() !== screen);
+
         // the wild places are drawn until the painted plants are there
         let wildArt;
         const plantArt = (name) => artPath(`sprites/${name}`);
         Promise.all(WILD_PLANTS.map((name) => Object.assign(new Image(), { src: plantArt(name) }).decode()))
             .then(() => { wildArt = plantArt; drawScene(); }, () => {});
-        const drawScene = () => { picture.innerHTML = sceneSvg(garden, wildArt, thingArt); shining.innerHTML = shiningSvg(garden, light !== LIGHTS.day); };
+        const drawScene = () => { picture.innerHTML = sceneSvg(garden, wildArt, thingArt); shining.innerHTML = shiningSvg(garden, hour !== LIGHTS.day); };
 
         /** Brings a place of the scene into the middle of the screen. */
         const showPlace = (x, behavior = 'smooth') => viewport.scrollTo({ left: x * land.unit() - viewport.clientWidth / 2, behavior });
@@ -197,6 +203,7 @@ export async function openGarden() {
             guide.stop();
             stopPlaying();
             stopAir();
+            dry();
             screen.remove();
             done();
         });

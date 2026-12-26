@@ -43,6 +43,9 @@ export function work(farm, id, now, crop = null) {
     return { ...farm, beds };
 }
 
+/** The farm after rain: every bed that was thirsty has had its water. The same farm if none was. */
+export const rained = (farm, now) => BEDS.filter((id) => farm.beds[id] && stateOf(farm.beds[id], now).wants === 'water').reduce((all, id) => work(all, id, now), farm);
+
 /** Whether what a crop gives still has room. basket: { food, treats } as stored */
 export function hasRoom(crop, { food, treats }) {
     const { berries, treat } = CROPS[crop].gives;

@@ -5,13 +5,15 @@ import { drawFunkel } from '../adventure/funkel.js';
 import { artPath } from '../art.js';
 import { topScreenLately } from '../back.js';
 import { element } from '../base/dom.js';
-import { harvested, hasRoom, nextBed, stateOf, validFarm, work } from '../care/crops.js';
+import { harvested, hasRoom, nextBed, rained, stateOf, validFarm, work } from '../care/crops.js';
 import { START_FOOD } from '../care/food.js';
 import { createAsk } from '../clear/ask.js';
 import { BEDS, CROPS } from '../data/crops.js';
 import { FARM, growsLine } from '../data/farmWords.js';
 import { LIGHTS } from '../data/light.js';
 import { mountDragon } from '../dragons/canvas.js';
+import { letFall } from '../encounter/falling.js';
+import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { createHand } from '../games/hand.js';
 import { earnStars } from '../garden/earn.js';
@@ -19,6 +21,7 @@ import { createKeeper } from '../home/keeper.js';
 import { appear } from '../kit/appear.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
+import { skyOutside } from '../map/outdoors.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
@@ -27,6 +30,7 @@ import { showWork } from './effects.js';
 import { flatBed } from './flat.js';
 import { createFarmPlace } from './place.js';
 
+const SOAK_MS = 600, RAIN_SAID = 2800, OF_THE_WEATHER = 0.25; // until rain has wetted a bed; how long it is said; so many questions are about the weather while it rains
 const LOOK_AGAIN = 5000, FUNKEL = 150, STAR_MS = 66;
 const NAMES = { sow: 'hier säen', water: 'gießen', weed: 'Unkraut zupfen', harvest: 'ernten' };
 
@@ -46,7 +50,7 @@ export async function openFarm({ friend, grade }) {
         says.setAttribute('aria-live', 'polite');
         header.append(title, back);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), light = LIGHTS[time];
+        const time = daytime(new Date().getHours()), sky = skyOutside(), wet = sky.rain > 0, light = weathered(LIGHTS[time], sky);
         lightSigns(screen, time);
         hangLights(screen, { place: light.place, dragon: light.dragon });
         const buttons = new Map(BEDS.map((id) => {
@@ -74,14 +78,14 @@ export async function openFarm({ friend, grade }) {
         function questionOf(id) {
             const { asks } = stateOf(farm.beds[id], now());
             if (!asks) return null;
-            const { question, answer, choices, why } = natureQuestion({ work: asks, grade, random: Math.random, seen: farm.seen }), { seen } = farm;
+            const { question, answer, choices, why } = natureQuestion({ work: wet && Math.random() < OF_THE_WEATHER ? 'weather' : asks, grade, random: Math.random, seen: farm.seen }), { seen } = farm;
             update('farm', null, (all) => ({ ...validFarm(all, now()), seen })).catch((error) => console.warn(error));
             return { text: question, answers: choices, right: choices.indexOf(answer), key: question, why };
         }
 
         const lookOf = (id) => {
             const bed = farm.beds[id], { stage, wants, grown } = stateOf(bed, now());
-            return { crop: bed?.crop ?? null, stage, wants, grown: Math.round(grown * 12) / 12, dry: wants === 'sow' || wants === 'water', weeds: wants === 'weed' };
+            return { crop: bed?.crop ?? null, stage, wants, grown: Math.round(grown * 12) / 12, dry: !wet && (wants === 'sow' || wants === 'water'), weeds: wants === 'weed' };
         };
         /** The beds as they are now; fresh: the one that has just been worked at. */
         function show(fresh = null) {
@@ -158,12 +162,21 @@ export async function openFarm({ friend, grade }) {
             live?.action('happy');
             update('farm', null, (all) => ({ ...work(validFarm(all, at), id, at, crop), seen: farm.seen })).catch((error) => console.warn(error));
             if (friend) keeper.learned(friend.id, 'task', at).catch((error) => console.warn(error)); else { earnStars('task'); emit('task:solved', { friendId: null }); }
-            if (wants !== 'harvest') { showWork(screen, wants, box); show(id); return; }
+            if (wants !== 'harvest') { showWork(screen, wants, box); show(id); if (wet) setTimeout(soak, SOAK_MS); return; }
             const { gives } = CROPS[crop], to = place?.basket() ?? { x: screen.clientWidth - 40, y: screen.clientHeight - 40 };
             if (gives.berries) update('food', START_FOOD, (food) => harvested(crop, { food }).food); else if (gives.treat) update('treats', {}, (treats) => harvested(crop, { treats }).treats);
             else update('materials', null, (materials) => harvested(crop, { materials }).materials);
             showWork(screen, 'harvest', box, { art: CROPS[crop].fruit, many: gives.berries ?? gives.many, to });
             show(id);
+        }
+        /** Rain waters every bed that is thirsty. -> whether there was one */
+        function soak() {
+            const at = now(), before = farm;
+            farm = rained(farm, at);
+            if (over || farm === before) return false;
+            update('farm', null, (all) => ({ ...rained(validFarm(all, at), at), seen: farm.seen })).catch((error) => console.warn(error));
+            for (const id of BEDS) if (farm.beds[id] !== before.beds[id]) show(id);
+            return true;
         }
         function boxOf(id) { const box = buttons.get(id).getBoundingClientRect(), all = screen.getBoundingClientRect(); return { x: box.x - all.x, y: box.y - all.y, width: box.width, height: box.height }; }
         /** To the next bed that wants something: the dragon says what is the matter there. */
@@ -197,7 +210,13 @@ export async function openFarm({ friend, grade }) {
         here = nextBed(farm, now()) ?? BEDS[0];
         try { if (friend) live = mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, look: 'child', onPaint: (at) => place?.painted(at) }); } catch (error) { console.warn(error); }
         if (!live) star();
-        appear(screen, ready).then(() => { if (!over) goOn(null); });
+        const dry = letFall(canvas, sky, () => topScreenLately() !== screen);
+        appear(screen, ready).then(() => {
+            if (over) return;
+            if (!wet || !soak()) { goOn(null); return; }
+            say(FARM.rain);
+            setTimeout(() => { if (!over && !chosen) goOn(null); }, RAIN_SAID);
+        });
 
         const watcher = new ResizeObserver(() => lay()), clock = setInterval(() => show(), LOOK_AGAIN);
         watcher.observe(screen);
@@ -205,6 +224,7 @@ export async function openFarm({ friend, grade }) {
         if (!Object.keys(farm.beds).length) hand.show(() => { const box = buttons.get(here).getBoundingClientRect(); return ask.at() || !seeds.hidden ? null : { points: [[box.x + box.width / 2, box.y + box.height * 0.6]], taps: true }; });
         back.addEventListener('click', () => {
             over = true;
+            dry();
             clearInterval(clock);
             watcher.disconnect();
             hand.stop();

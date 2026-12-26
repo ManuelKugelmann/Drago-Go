@@ -1,4 +1,5 @@
-// Rain and snow between the child and the place where a dragon is met.
+// Rain and snow between the child and a painted place: where a dragon is met, the garden, the farm.
+import './falling.css';
 import { calm } from '../calm.js';
 import { fidelity } from '../fidelity.js';
 import { createLoop } from '../loop.js';

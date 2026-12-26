@@ -57,7 +57,7 @@ test('every picture of the farm is there', () => {
 });
 
 test('what is said on the farm is short', () => {
-    for (const line of [FARM.seeds, FARM.full, FARM.asleep, ...Object.values(FARM.wants), ...Object.values(FARM.grows)]) assert.ok(line.length <= 74 && /[.!?]$/.test(line), line);
+    for (const line of [FARM.seeds, FARM.full, FARM.rain, ...Object.values(FARM.wants), ...Object.values(FARM.grows)]) assert.ok(line.length <= 74 && /[.!?]$/.test(line), line);
     assert.equal(growsLine(60_000), FARM.grows.soon);
     assert.notEqual(growsLine(3_600_000), growsLine(6 * 3_600_000));
 });

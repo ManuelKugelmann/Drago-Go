@@ -5,7 +5,7 @@ export const FARM = {
     seeds: 'Was säen wir?',
     grows: { soon: 'Das wächst schon. Gleich ist es so weit!', later: 'Das wächst schon. Schau später noch mal vorbei!', tomorrow: 'Das braucht noch ein paar Stunden. Bis dann!' },
     full: 'Davon passt nichts mehr in den Korb. Wir ernten, wenn wieder Platz ist.',
-    asleep: 'Psst, deine Drachen schlafen schon.',
+    rain: 'Der Regen gießt für uns!',
 };
 const MINUTE = 60_000;
 /** left: ms until it wants something again */

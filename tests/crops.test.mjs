@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { harvested, hasRoom, nextBed, ripeNow, soonest, stateOf, validFarm, work } from '../src/care/crops.js';
+import { harvested, hasRoom, nextBed, rained, ripeNow, soonest, stateOf, validFarm, work } from '../src/care/crops.js';
 import { MAX_FOOD } from '../src/care/food.js';
 import { MATERIALS } from '../src/care/materials.js';
 import { MOST_TREATS } from '../src/care/treats.js';
@@ -57,6 +57,13 @@ test('the harvest lies in the basket; a full one takes no more', () => {
     assert.deepEqual(harvested('cress', none).treats, { cress: 2 });
     assert.ok(hasRoom('cress', none) && hasRoom('cress', { food: MAX_FOOD, treats: { cress: MOST_TREATS - 1 } }));
     assert.ok(!hasRoom('cress', { food: 0, treats: { cress: MOST_TREATS } }) && !hasRoom('currants', { food: MAX_FOOD, treats: {} }));
+});
+
+test('rain waters what is thirsty and nothing else', () => {
+    const farm = { beds: { a: { crop: 'cress', done: 1, since: 0 }, b: { crop: 'chili', done: 2, since: NOW }, c: { crop: 'flax', done: 3, since: 0 } }, seen: ['x'] }, wet = rained(farm, NOW);
+    assert.deepEqual(wet, { beds: { a: { crop: 'cress', done: 2, since: NOW }, b: farm.beds.b, c: { crop: 'flax', done: 4, since: NOW } }, seen: ['x'] });
+    assert.equal(rained(wet, NOW), wet);
+    assert.equal(rained(EMPTY, NOW), EMPTY);
 });
 
 test('a ripe bed calls, unless its harvest has no room', () => {
