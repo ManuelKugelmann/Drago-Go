@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
-import { SCENE, STEPS } from '../src/data/garden.js';
+import { existsSync, readdirSync } from 'node:fs';
+import { AREAS, SCENE, STEPS } from '../src/data/garden.js';
 import { GARDEN_ART } from '../src/data/gardenArt.js';
+import { TUFTS, WILD } from '../src/data/gardenWild.js';
 import { BEHIND, FRONT_SPEED, PLANTS, drawnLayers } from '../src/garden/landscape.js';
-import { SHAPES, sceneSvg, shiningSvg } from '../src/garden/scene.js';
+import { SHAPES, WILD_PLANTS, sceneSvg, shiningSvg } from '../src/garden/scene.js';
 
 const all = (look) => ({ done: Object.fromEntries(STEPS.map((step) => [step.id, step.looks[Math.min(look, step.looks.length - 1)].id])) });
 const sound = (svg) => !/NaN|undefined|null/.test(svg) && svg.startsWith('<svg') && svg.endsWith('</svg>');
@@ -44,7 +45,19 @@ test('wild places take painted plants when their pictures are there, and none ar
     const art = (name) => `art/${name}.webp`;
     assert.ok(!sceneSvg({ done: {} }).includes('<image'));
     assert.ok(sound(sceneSvg({ done: {} }, art)) && sceneSvg({ done: {} }, art).includes('href="art/bush.webp"'));
-    assert.ok(!sceneSvg(all(0), art).includes('<image'));
+    for (const [, href] of sceneSvg(all(0), art).matchAll(/href="([^"]*)"/g)) assert.equal(href, 'art/grass.webp', 'only tufts of grass at the feet of what was built');
+});
+
+test('every area has its own wild plants on the lawn, which go with the first thing that is built there', () => {
+    assert.deepEqual(Object.keys(WILD), AREAS.map(({ id }) => id));
+    for (const name of WILD_PLANTS) assert.ok(existsSync(new URL(`../public/art/sprites/${name}.webp`, import.meta.url)), name);
+    for (const [area, plants] of Object.entries(WILD)) for (const [name, x, y, size] of plants) {
+        assert.ok(x > 0 && x < SCENE.width && y > 380 && y < 570 && size > 40, `${area}: ${name} at ${x}, ${y}`);
+        assert.ok(name !== 'reeds' || area === 'pond', `${area}: reeds only grow where it is wet`);
+    }
+    const count = (garden) => sceneSvg(garden, (name) => name).match(/<image/g).length, nest = STEPS[0];
+    assert.equal(count({ done: {} }) - count({ done: { [nest.id]: nest.looks[0].id } }), WILD.nest.length);
+    for (const id of Object.keys(TUFTS)) assert.ok(STEPS.some((step) => step.id === id), id);
 });
 
 test('every finished step takes its painted picture when it is there, keeps its shadow, and lies where it is drawn', () => {
