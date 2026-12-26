@@ -18,7 +18,7 @@ const MAX_FRAME = 0.05;             // a longer gap (the tab was hidden) counts 
 const SLOW_FRAME = 0.0235, WATCH = 45; // when this many frames take longer than that on average, fewer pixels are drawn
 const WARMING_UP = 1.5;             // seconds at the start that say nothing: the dragons are still being painted
 const TAIL = 8;                     // css px the point of the speech bubble reaches below it
-const HOVER = 1500;                 // ms at most that they hover at the start while the dragons are painted
+const HOVER = 3000;                 // ms at most that they hover at the start while the dragons are painted: a slowed phone takes 1 to 1.8 s for it the first time, now and then 3
 const LETTERS = [34, 29, 25, 22, 19, 17]; // px: the question is written as large as its box allows
 const SAMPLE = 'Welches Wort? 1234567890 + − · : = äöüß'; // signs the questions are made of
 const PLACES = ['', 'Erster', 'Zweiter', 'Dritter', 'Vierter'];
