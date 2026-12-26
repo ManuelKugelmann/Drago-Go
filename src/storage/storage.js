@@ -6,7 +6,8 @@
 // `stars` (all stars ever earned; only grows), `garden` (finished garden steps and the chosen looks),
 // `gamesSeen` (games played right once: they explain themselves no more), `gamesShown` (what came in the last rounds of each game),
 // `materials` (stone, wood, crystal and fibre in the purse, src/care/materials.js), `rubble` (what was cleared away today, src/clear/daily.js),
-// `finds` (what was dug up in "Steinschatz": { [find id]: true }; only grows).
+// `finds` (what was dug up in "Steinschatz": { [find id]: true }; only grows),
+// `questionsNoted` (for whoever checks the content: questions noted as wrong on the page ?questions, src/dev/questions.js).
 import { createStore } from './store.js';
 import { idbBackend } from './idb.js';
 

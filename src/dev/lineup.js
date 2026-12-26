@@ -31,6 +31,7 @@ export function openLineup() {
         <header>
             <h2 id="lineup-title">Alle Spiele</h2>
             <button type="button" class="lineup-dragons secondary">Alle Drachen</button>
+            <button type="button" class="lineup-questions secondary">Alle Fragen</button>
             <button type="button" class="lineup-form secondary">3D-Drachen</button>
             <button type="button" class="lineup-close secondary">Zurück</button>
         </header>
@@ -98,6 +99,7 @@ export function openLineup() {
         return one.item;
     }));
     page.querySelector('.lineup-dragons').addEventListener('click', async () => (await import('./dragons.js')).openDragons());
+    page.querySelector('.lineup-questions').addEventListener('click', async () => (await import('./questions.js')).openQuestions());
     page.querySelector('.lineup-form').addEventListener('click', async () => (await import('./form.js')).openForm());
     // a reload brings back the subjects and topics of the child
     page.querySelector('.lineup-close').addEventListener('click', () => {

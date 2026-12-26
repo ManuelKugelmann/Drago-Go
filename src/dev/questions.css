@@ -1,0 +1,24 @@
+.questions { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+.questions p { margin: 0; }
+.questions-choice { position: sticky; top: -12px; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; background: #2b2a38; }
+.questions-choice > * { flex: 1 1 150px; min-width: 0; }
+.questions-choice > :is(input, select) { min-height: 48px; padding: 0 12px; border: 0; border-radius: 14px; font: inherit; font-size: 16px; background: #fff5d9; color: #2b2a38; }
+.questions .questions-note { margin: 6px 0; font-size: 14px; opacity: 0.75; }
+.questions details { margin: 8px 0; border-radius: 14px; background: rgb(255 255 255 / 0.07); padding: 0 12px; }
+.questions summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; min-height: 48px; padding: 6px 0; cursor: pointer; }
+.questions summary span { font-size: 14px; opacity: 0.75; }
+.questions details[open] summary { border-bottom: 1px solid rgb(255 255 255 / 0.18); }
+.questions ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px; margin: 8px 0 12px; padding: 0; list-style: none; }
+.questions li { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 10px; border-radius: 10px; background: rgb(255 255 255 / 0.07); overflow-wrap: anywhere; user-select: text; }
+.questions li > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.questions li button { flex: none; width: 76px; padding: 0 6px; font-size: 13px; }
+.questions li button[aria-pressed='true'] { outline: 3px solid #ffd66b; }
+.questions li small { opacity: 0.6; }
+.questions-ask { font-weight: 700; }
+.questions-text, .questions-why { font-size: 14px; opacity: 0.8; }
+.questions-right { color: #a9e59a; }
+.questions-right::before { content: '✓ '; }
+.questions-wrong { color: #f0b4a4; }
+.questions-wrong::before { content: '✗ '; }
+.questions-foot { position: fixed; inset: auto 0 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #1f1e2a; }
+.questions-foot[hidden] { display: none; }

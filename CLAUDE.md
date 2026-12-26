@@ -87,7 +87,7 @@ src/fit-words.js        words in a bubble of a fixed size: too long ones are wri
 src/page-turn.js        lists as pages that are turned, by a button or a wiping finger
 src/diary.js            fault diary on the device (shown in "Über das Spiel"), without places or names
 src/sound.js            code-made tunes for game events (data in src/data/tunes.js)
-src/dev/                pages for developing: ?games lists every mini-game and adventure place, ?dragons every dragon side by side
+src/dev/                pages for developing: ?games lists every mini-game and adventure place, ?dragons every dragon side by side, ?questions every question with its answers
 src/style.css           global style + colour tokens
 src/events.js           tiny event bus between modules
 src/fidelity.js         how much this device can show, in four steps; map, scenes and every game find their own
@@ -136,7 +136,7 @@ tests/                  node --test
 
 ```bash
 npm ci
-npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &detail=0..3 for a step of detail, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons)
+npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &detail=0..3 for a step of detail, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions)
 npm test
 npm run build      # -> dist/
 npm run preview    # serves dist/ on :8080 (real service worker)

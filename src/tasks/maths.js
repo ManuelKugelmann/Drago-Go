@@ -7,7 +7,7 @@ import * as quantities from './maths-quantities.js';
 import * as secondary from './maths-secondary.js';
 import * as upper from './maths-upper.js';
 
-const GENERATORS = { ...primary, ...quantities, ...secondary, ...upper };
+export const MATHS_GENERATORS = { ...primary, ...quantities, ...secondary, ...upper };
 
 // Callers may pass a number, a string from an input field, or nothing yet (before the grade is entered).
 const clamped = (grade) => Math.min(Math.max(Math.round(Number(grade)) || 1, 1), HIGHEST_GRADE);
@@ -20,5 +20,5 @@ export function mathsLevel(grade) {
 export function mathsTask(grade, random, closed) {
     const { kinds, past, row, before } = levelOf(MATHS, clamped(grade), closed);
     const kind = weighted(random, kinds);
-    return GENERATORS[kind](random, past.has(kind) ? before : row);
+    return MATHS_GENERATORS[kind](random, past.has(kind) ? before : row);
 }
