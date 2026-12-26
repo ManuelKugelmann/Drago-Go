@@ -1,4 +1,6 @@
-"""What dragons like best, cut out of paintings on a plain grey ground: python scripts/cut-foods.py <folder with the paintings> -> public/art/things/food-*.webp
+"""Things cut out of paintings on a plain grey ground: python scripts/cut-foods.py <folder with the paintings> [food | room] -> public/art/things/<set>-*.webp
+
+food: what dragons like best; room: what lies about in a child's room.
 
 The ground and the shadow on it are found from the border inwards: they are as grey as it is and stop at the dark line round the thing.
 """
@@ -11,11 +13,16 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 OUT = Path(__file__).resolve().parent.parent / 'public/art/things'
-PAINTED = {'nut': 'nut-8', 'fig': 'fig-8', 'chili': 'chili-8', 'icicle': 'icicle-3', 'cress': 'weed-8', 'salt': 'salt-3', 'comb': 'comb-3'}
+SETS = {
+    'food': {'nut': 'nut-8', 'fig': 'fig-8', 'chili': 'chili-8', 'icicle': 'icicle-3', 'cress': 'weed-8', 'salt': 'salt-3', 'comb': 'comb-3'},
+    'room': {'books': 'books-8', 'teddy': 'teddy-3', 'bricks': 'bricks-8', 'clothes': 'clothes-3', 'pens': 'pencils-3'},
+}
+CLOSED = {'clothes'}  # as grey as the ground in places, but without gaps
+WHICH = sys.argv[2] if len(sys.argv) > 2 else 'food'
 TALL = 128  # points of the longer side
 COLOURED, DARKER, LIGHTER = 7, 42, 5  # how far the ground may be from the colour of the border (Lab)
 
-for name, source in PAINTED.items():
+for name, source in SETS[WHICH].items():
     paint = np.asarray(Image.open(Path(sys.argv[1]) / f'{source}.png').convert('RGB'))
     lab = cv2.cvtColor(paint.astype(np.float32) / 255, cv2.COLOR_RGB2LAB)
     border = np.median(np.concatenate([lab[:12].reshape(-1, 3), lab[-12:].reshape(-1, 3), lab[:, :12].reshape(-1, 3), lab[:, -12:].reshape(-1, 3)]), 0)
@@ -30,7 +37,7 @@ for name, source in PAINTED.items():
     # gaps in it through which the ground is seen
     holes, count = ndi.label(thing & grey & (np.abs(away).sum(-1) < 6))
     for n in range(1, count + 1):
-        if (holes == n).sum() > 150: thing &= holes != n
+        if name not in CLOSED and (holes == n).sum() > 150: thing &= holes != n
     alpha = np.clip(ndi.gaussian_filter(ndi.binary_erosion(thing, iterations=1).astype(np.float32), 0.9), 0, 1)
     rows, columns = np.where(thing.any(1))[0], np.where(thing.any(0))[0]
     box = (columns[0] - 2, rows[0] - 2, columns[-1] + 3, rows[-1] + 3)
@@ -42,5 +49,5 @@ for name, source in PAINTED.items():
     size = (round(wide * TALL / max(high, wide)), round(high * TALL / max(high, wide)))
     small = np.stack([np.asarray(Image.fromarray(whole[..., k]).resize(size, Image.LANCZOS)) for k in range(4)], -1)
     small[..., :3] /= np.maximum(small[..., 3:] / 255, 1e-3)
-    Image.fromarray(small.clip(0, 255).astype(np.uint8)).save(OUT / f'food-{name}.webp', quality=86, method=6)
-    print(name, size, (OUT / f'food-{name}.webp').stat().st_size)
+    Image.fromarray(small.clip(0, 255).astype(np.uint8)).save(OUT / f'{WHICH}-{name}.webp', quality=86, method=6)
+    print(name, size, (OUT / f'{WHICH}-{name}.webp').stat().st_size)

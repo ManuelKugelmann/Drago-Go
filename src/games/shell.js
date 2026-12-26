@@ -67,6 +67,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             <div class="game-cheer" aria-hidden="true" hidden></div>
             <div class="game-end" hidden>
                 <button type="button" class="game-again secondary">Nochmal</button>
+                <button type="button" class="game-more secondary" hidden></button>
                 <button type="button" class="game-done">Fertig</button>
             </div>`;
         const $ = (selector) => overlay.querySelector(selector);
@@ -162,7 +163,8 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             done({ won, ended });
         }
 
-        function finish(won, text) {
+        /** more: { label, run() } – one thing the end of this round leads on to, a button of its own */
+        function finish(won, text, more = null) {
             keepShown();
             inScene = null; // it leaves with the stage
             hand.hide();
@@ -179,6 +181,9 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             end.inert = true; // who is still tapping (a jump at the finish) does not close the result unread
             setTimeout(() => { end.inert = false; $('.game-done').focus(); }, END_WAIT_MS);
             $('.game-again').hidden = won;
+            $('.game-more').hidden = !more;
+            $('.game-more').textContent = more?.label ?? '';
+            $('.game-more').onclick = () => more?.run();
             // A small scene, once everything has its place: stars fly to the dragon one after the other, it jumps, then
             // the buttons come. Nothing waits for it: the buttons take taps as soon as END_WAIT_MS is over, as before.
             const starsIn = won ? gather($('.game-cheer')) : 0;

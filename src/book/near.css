@@ -58,6 +58,7 @@
 .book-near .world-wishes { position: static; }
 .book-near .book-camera { flex: none; width: 96px; min-height: 84px; background-position: 50% 50px; }
 .book-camera .kit-mark { height: 62px; font-size: 60px; line-height: 1; -webkit-text-stroke: 0; }
+.book-camera img { height: 56px; margin-bottom: 6px; }
 
 /* a small phone with large writing: the camera hangs in the free corner above */
 @media (max-aspect-ratio: 1/1) and (max-height: 500px) {
@@ -65,6 +66,7 @@
     .book-near .world-wishes { position: absolute; left: 8px; right: auto; top: 6px; }
     .book-near .book-camera { width: 72px; min-height: 48px; }
     .book-camera .kit-mark { height: 38px; font-size: 38px; }
+    .book-camera img { height: 34px; margin-bottom: 4px; }
     .book-near-bubble { padding: 5px 12px 7px; }
     .book-near-bubble h3 { font-size: 18px; }
     .book-near-bubble p { font-size: 15px; }

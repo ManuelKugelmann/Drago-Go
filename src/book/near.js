@@ -3,9 +3,11 @@
 import '../base/world/bubbles.css';
 import './near.css';
 import { openPhoto } from '../ar/photo.js';
+import { openRoom } from '../ar/room/room.js';
 import { artPath } from '../art.js';
 import { BOOK_LANDS, BOOK_TEXT } from '../data/bookLands.js';
 import { discoveries, EXPLORE_TEXT } from '../data/explore.js';
+import { ROOM_TEXT } from '../data/room.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { kitMark } from '../kit/kit.js';
@@ -62,12 +64,15 @@ export function bringNear(screen, entry, crystals, onClose) {
     row.append(...Array.from({ length: crystals }, (_, n) => crystal(n, n < entry.crystals)));
     ground.append(row);
     if (!entry.away) { // no photo of a dragon that is not at home
-        const things = element('div', 'world-wishes'), photo = element('button', 'world-wish book-camera');
+        const things = element('div', 'world-wishes'), photo = element('button', 'world-wish book-camera'), room = element('button', 'world-wish book-camera');
         photo.innerHTML = kitMark('camera', '📷');
         photo.append(element('span', '', BOOK_TEXT.photo));
         photo.setAttribute('aria-label', `Foto mit ${entry.name}`);
         photo.addEventListener('click', () => openPhoto(entry.dragon, { growth: entry.growth }).then(() => photo.focus()));
-        things.append(photo);
+        room.append(Object.assign(new Image(), { src: artPath('things/toy-tidy'), alt: '' }), element('span', '', ROOM_TEXT.open));
+        room.setAttribute('aria-label', `Zimmer aufräumen mit ${entry.name}`);
+        room.addEventListener('click', () => openRoom(entry.dragon, { growth: entry.growth }).then(() => room.focus()));
+        things.append(photo, room);
         ground.append(things);
     }
 

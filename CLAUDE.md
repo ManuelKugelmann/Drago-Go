@@ -117,6 +117,7 @@ src/parallax/           painted layers that move at their own speed (home, garde
 src/book/               "Drachenbuch": a land for every kind of dragon, the unknown ones as shadows; land.js places everything (data in src/data/bookLands.js), crystals, abilities
 src/garden/             "Drachengarten" and the star balance
 src/games/              mini-games, one folder each, registered in games.js
+src/ar/                 with the camera: tame and pose a dragon; room/: the child's own room is tidied together (pictures only in memory; data in src/data/room.js)
 src/voice/              the child's voice while it reads aloud, as pace, pauses and melody: measured on the device, never recorded
 src/adventure/          adventure places, story and finale; island/: the map where one is chosen, one painted island with a path (data in src/data/island.js, made by
                         scripts/build-island.py); view.js shows a level at a slant in real depth (deep/), or flat from above

@@ -34,6 +34,6 @@ export const TIDY_TEXT = {
     offWhole: ({ stands, value, sum, whole }) => `${[...stands, value].join(' + ')} = ${sum}. Es sollen ${whole} sein.`,
     wipe: 'Wisch noch den Staub weg!',
     won: (name, right, all) => `Alles an seinem Platz! ${right} von ${all} saßen sofort.`,
-    room: 'Meine Höhle ist fertig. Und wie sieht dein Zimmer aus?', // once each time the game is open
+    room: 'Meine Höhle ist fertig. Und wie sieht dein Zimmer aus?', toRoom: 'Mein Zimmer',
     lost: (name, right, all, needed) => `${right} von ${all} saßen sofort. Schaffst du ${needed}?`,
 };

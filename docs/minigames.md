@@ -196,8 +196,15 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   shelf (`src/data/tidy.js`): boards as long as a number, one crate missing (6 + ? = 10, up to 1000, decimals, twelfths, percent), and boards on which the
   things lie in rows (28 things in 4 rows take 7 places: times and dividing in one look; one sees every thing). Three shelves with 3, 3 and 4 gaps, one or two
   crates too many, at most five; 8 of 10 at the first go win, guessing wins less than 2 %. A crate is dragged, or tapped and then the gap; keys do the same.
-  A full shelf is wiped with the finger (it cleans itself after 5 s). No clock, no waiting row that jams. After the first won round the dragon asks how the
-  child's own room looks; nothing is checked. Research: packing games and tidying with children (devlog, `tidy-up-games.md`).
+  A full shelf is wiped with the finger (it cleans itself after 5 s). No clock, no waiting row that jams. After a won round the dragon asks how the
+  child's own room looks, and below grade 6 a button leads there. Research: packing games and tidying with children (devlog, `tidy-up-games.md`).
+- **Zimmer** (`src/ar/room/`, data in `src/data/room.js`; not a round that is won, but help with the real room; from Aufräumhöhle and from every dragon in
+  the dragon book; name is ours, open to change): Owner, 2026-12-25: "Hjnt at cleaning in kids room. AR games, AR ai inspection of room." An adult is asked
+  first, then a photo from the door. The child guesses how many books, soft toys, bricks, clothes or pencils lie about, taps each of them (3 to 12 a go), and
+  plans: carried two, three or four at a time, how many ways, how many steps, which part, how many percent; in the languages the word or its article. Each
+  thing gets the number of its way, the child puts the phone down, tidies and taps off what is away. A second photo beside the first shows what was done.
+  Without a camera the things lie in the dragon's store. Nothing looks at the picture: no model of a size for a phone tells socks from a rug reliably, so the
+  game never says "still messy". The pictures are held in memory only and are gone with the screen (tests/ar-room.test.mjs).
 - **Steinschatz** (`dig`, maths, from grade 1): the ground cut open with a depth scale, the geology variant of the owner's pick. The
   dragon says how far above or below a flag a find lies; the child sets the depth (drag, tap, two fine buttons, arrow keys) and
   digs. Six of eight right wins. Whatever the depth, the find comes up with its name and one true sentence, each stated on two web

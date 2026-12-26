@@ -82,7 +82,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - second and third snow fir, second palm and second stalagmites (`public/art/adventure/snow-fir-2.webp`, `snow-fir-3.webp`, `desert-palm-2.webp`, `cave-stalagmite-2.webp`): `scripts/more-of-a-kind.py`, out of the painted trees of the map and the painted things of the levels
 - lily pad and water lily (`public/art/encounter/lily-pad.webp`, `lily-flower.webp`) and the snow drift (`public/art/adventure/snow-drift.webp`): `scripts/cut-lilies.py`, out of the painted water place and the painted sand heap
 - the berry bush in the snow (`public/art/adventure/snow-bush.webp`, `snow-bush-empty.webp`): `scripts/snow-bush.py`, snow laid on the painted bush of the meeting place
-- what dragons like best (`public/art/things/food-*.webp`): painted on this PC with FLUX.2 [klein] 4B, cut out by `scripts/cut-foods.py`
+- what dragons like best (`public/art/things/food-*.webp`) and what lies about in a room (`public/art/things/room-*.webp`): painted on this PC with FLUX.2 [klein] 4B, cut out by `scripts/cut-foods.py`
 - the berry bush of the levels, full and picked (`public/art/adventure/berry-bush.webp`, `-empty`): `scripts/pick-berries.py`, out of the painted bushes themselves
 - the dial of the clock tower, `public/art/things/tower-dial.webp`: `scripts/draw-dial.py`, by code alone
 - the ways into the rock of the labyrinth, `public/art/things/cave-mouth*.webp`: `scripts/cut-cave-mouths.py`, out of the painting of the tidy cave

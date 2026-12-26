@@ -20,6 +20,7 @@ export const ABOUT = [
     'Die Karte rund um Fürstenfeldbruck ist schon im Spiel. Du kannst dort also ohne Internet spielen. Bist du woanders, wird die Karte für deine Umgebung geladen und bleibt auf deinem Handy.',
     'Auf der Karte ist das echte Wetter. Gefragt wird immer nach ganz Bayern, nie nach deinem Ort.',
     'Für ein Drachenfoto kannst du die Kamera einschalten. Das Kamerabild bleibt auf deinem Handy. Ein Foto wird nur gespeichert, wenn du auf den Auslöser tippst.',
+    'Beim Zimmeraufräumen siehst nur du das Bild von deinem Zimmer. Es wird nicht gespeichert und ist danach wieder weg.',
     'Liest du einem Drachen vor, hört nur dein Handy zu: Es misst, wie flüssig und lebendig du liest. Deine Stimme wird nicht aufgenommen und nicht verschickt.',
     'Es gibt kein Konto, keine Werbung und nichts zu kaufen. Dein Name im Spiel und dein Spielstand liegen nur auf diesem Gerät. Dort zählt das Spiel auch, wie flüssig es läuft; weitergeben kannst nur du es.'
 ];

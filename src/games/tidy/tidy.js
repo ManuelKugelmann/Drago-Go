@@ -1,5 +1,6 @@
 // "Aufräumhöhle" screen: a shelf with gaps, crates on the floor. The child works out which crate fits and puts it into its gap; there it shows how wide it is.
 // A shelf that is full gets wiped.
+import { openRoom } from '../../ar/room/room.js';
 import './tidy.css';
 import { artPath } from '../../art.js';
 import { TIDY_TEXT as TEXT, TIDY_THINGS } from '../../data/tidy.js';
@@ -16,10 +17,11 @@ import { wipeDust } from './dust.js';
 import { ALL, NEEDED, awayFrom, isWon, newRound, put, sizeOf, written } from './rules.js';
 
 const BETWEEN = 13, REACH = 34, ROOM = 46; // px: a board is so thick; so near to a gap a crate still falls into it; what the plates and posts take beside the boards
+const TOO_OLD = 6; // grade: from here on a room is nobody's business
 const SMALL = 11; // px a place: narrower, the things in a crate are not drawn one by one
 const element = (tag, className, text) => { const node = document.createElement(tag); node.className = className; if (text != null) node.textContent = text; return node; };
 
-export function start(stage, { friend, grade, random, fresh, say, glad, nod, watch, finish, teach, memory }) {
+export function start(stage, { friend, grade, random, fresh, say, glad, nod, watch, finish, teach }) {
     const round = newRound({ grade, random, closed: closed() }), things = fresh.take(random, TIDY_THINGS, round.length), way = lights(ALL);
     const root = element('div', 'tidy'), sums = element('p', 'tidy-sum sheet'), wall = element('div', 'tidy-wall'), floor = element('div', 'tidy-floor');
     sums.setAttribute('aria-live', 'polite');
@@ -144,9 +146,10 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         glad();
         current += 1;
         if (current < round.length) { show(); return; }
-        const won = isWon(right), line = won && !memory.tidied ? TEXT.room : TEXT.won(friend.name, right, ALL);
-        if (won) memory.tidied = true;
-        finish(won, won ? line : TEXT.lost(friend.name, right, ALL, NEEDED));
+        const won = isWon(right);
+        // the child's own room: who is older finds it in the dragon book and is not asked
+        if (won && grade < TOO_OLD) finish(won, TEXT.room, { label: TEXT.toRoom, run: () => openRoom(friend, { growth: friend.growth }) });
+        else finish(won, won ? TEXT.won(friend.name, right, ALL) : TEXT.lost(friend.name, right, ALL, NEEDED));
     }
     const teachWipe = () => teach.point(null, undefined, goOver(frame, [[0.15, 0.3], [0.85, 0.3], [0.15, 0.7], [0.85, 0.7]]));
 

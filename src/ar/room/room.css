@@ -1,0 +1,124 @@
+/* The tidy cave fills the window, so near that its floor reaches up to the middle: without a picture things lie on it. The picture of the room fills all above the dragon and what is tapped, so that nothing on the child's floor is hidden (room.js). */
+.room { position: fixed; inset: 0; z-index: 22; overflow: hidden; --front: 214px; color: var(--ink); background: var(--art) 50% 100% / auto max(170%, 200vw) #4b3a2c; user-select: none; -webkit-user-select: none; animation: room-in 0.3s ease-out; }
+@keyframes room-in { from { opacity: 0; } }
+.room-head { position: absolute; inset: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-between; padding: 0 var(--at-right) 0 var(--at-left); pointer-events: none; }
+.room-head button { pointer-events: auto; margin-top: var(--at-top); }
+
+.room-place, .room-marks, .room-compare { position: absolute; inset: 0; }
+.room-shot :is(.room-place, .room-marks) { bottom: var(--front); }
+.room-shot .room-place { mask: linear-gradient(#000 calc(100% - 26px), transparent); }
+.room-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* while the second picture is aimed at, the first one lies faintly over the camera's: so the child finds the spot again */
+.room-live .room-picture { opacity: 0.38; }
+
+/* a thing to be tidied away: a paper lamp where the finger was, or the thing itself where there is no picture */
+.room-marks { pointer-events: none; }
+.room-marking .room-marks { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.room .room-mark {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 226 150 / 0.75), rgb(255 214 120 / 0.28) 60%, transparent);
+    translate: -50% -50%;
+    pointer-events: auto;
+    transition: opacity 0.4s;
+}
+.room-mark i { width: 34px; aspect-ratio: 5 / 6; background: url(/art/kit/lamps.webp) 50% 0 / 300% 100% no-repeat; filter: drop-shadow(0 1px 2px rgb(30 18 8 / 0.7)); }
+.room-mark img { max-width: 60px; max-height: 56px; filter: drop-shadow(0 4px 2px rgb(30 18 8 / 0.5)); }
+.room-mark:has(img) { background: none; }
+/* on which way it is carried */
+.room-mark[data-trip]::after {
+    content: attr(data-trip);
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    min-width: 22px;
+    border-radius: 11px;
+    background: #fffaf0;
+    border: 1.5px solid var(--edge);
+    box-sizing: border-box;
+    font: 700 14px/19px system-ui, sans-serif;
+}
+.room-pale { opacity: 0.35; }
+.room .room-away { opacity: 0; pointer-events: none; }
+
+/* the dragon, its words and what is tapped, at the lower edge */
+.room-front {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    translate: -50% 0;
+    box-sizing: border-box;
+    width: min(100%, 560px);
+    display: grid;
+    grid-template: 'dragon says' 112px 'row row' 124px / 124px 1fr;
+    align-items: center;
+    padding: 0 12px max(8px, env(safe-area-inset-bottom));
+    pointer-events: none;
+}
+.room::after { content: ''; position: absolute; inset: auto 0 0; height: 300px; background: linear-gradient(transparent, rgb(26 18 12 / 0.62) 55%); pointer-events: none; }
+.room-front, .room-head { z-index: 1; }
+.room-dragon { grid-area: dragon; align-self: end; width: 196px; margin: 0 0 -14px -40px; line-height: 0; }
+.room-says {
+    grid-area: says;
+    position: relative;
+    display: grid;
+    align-content: center;
+    box-sizing: border-box;
+    height: 92px;
+    margin: 0 0 0 12px;
+    padding: 6px 14px 8px;
+    border: var(--line) solid var(--edge);
+    border-radius: 20px;
+    background: #fffaf0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.22;
+}
+.room-says::before { content: ''; position: absolute; left: -7px; top: 46px; width: 12px; height: 12px; border: solid var(--edge); border-width: 0 0 var(--line) var(--line); background: #fffaf0; rotate: 45deg; }
+
+.room-row { grid-area: row; display: flex; justify-content: center; align-items: center; gap: 10px; height: 100%; }
+.room-row button { pointer-events: auto; }
+.room .room-thing { flex: 0 1 104px; min-width: 0; min-height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0; border: 0; border-radius: 24px; background: none; font-size: 16px; font-weight: 700; line-height: 1.1; }
+.room-thing img { max-width: 100%; height: 68px; object-fit: contain; filter: drop-shadow(0 5px 3px rgb(20 12 6 / 0.55)); }
+.room-thing .kit-mark { height: 68px; font-size: 66px; line-height: 1; -webkit-text-stroke: 0; }
+.room-kinds { gap: 4px; }
+.room .room-kinds .room-thing { min-height: 84px; justify-content: center; }
+.room .room-slabs { --slab: url(/art/kit/slab-1.webp); max-width: none; }
+.room .room-slabs button { flex: 0 1 200px; min-width: 0; min-height: 60px; font-size: 18px; line-height: 1.1; }
+.room .room-numbers { flex-wrap: wrap; align-content: center; gap: 6px; }
+.room .room-numbers button { flex: 0 1 min(76px, 18%); padding: 2px 4px 6px; font-size: 22px; min-height: 52px; }
+
+/* before and after: a rope that is pushed from side to side */
+.room-compare { touch-action: none; cursor: ew-resize; }
+.room-first { clip-path: inset(0 calc(100% - var(--cut)) 0 0); }
+.room .room-rope { position: absolute; left: var(--cut); top: 0; bottom: 0; width: 48px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; translate: -50% 0; background: linear-gradient(90deg, transparent 21px, #5c402c 21px, #d9b680 23px, #a97b4c 26px, #5c402c 27px, transparent 27px); }
+.room-rope::after { content: '‹ ›'; position: absolute; left: 0; top: 42%; width: 48px; height: 48px; box-sizing: border-box; border: var(--line) solid var(--edge); border-radius: 50%; background: #fffaf0; font: 700 22px/42px system-ui, sans-serif; }
+.room-label { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 58px); padding: 0.1em 0.5em 0.16em; border: 1px solid transparent; border-image: var(--frame-label); background: #c79f69 padding-box; font-family: var(--lettering); font-size: 15px; font-weight: 700; color: #2f1c10; pointer-events: none; }
+.room-then { left: 14px; }
+.room-today { right: 14px; }
+
+/* held sideways: all in one row */
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+    .room { --front: 104px; }
+    .room::after { height: 170px; }
+    .room-front { width: 100%; grid-template: 'dragon says row' 124px / 118px minmax(180px, 1fr) minmax(0, 1.25fr); column-gap: 8px; }
+    .room-dragon { width: 176px; margin-left: -34px; }
+    .room .room-numbers button { min-height: 48px; }
+}
+@media (max-width: 300px) {
+    .room { --front: 186px; }
+    .room-front { grid-template: 'dragon says' 92px 'row row' 112px / 70px 1fr; padding: 0 6px 4px; }
+    .room-dragon { width: 122px; margin-left: -28px; }
+    .room-says { height: 86px; font-size: 16px; padding: 4px 8px 6px; margin-left: 8px; }
+    .room .room-slabs button { font-size: 16px; padding: 2px 8px 6px; }
+    .room .room-numbers { gap: 4px 2px; }
+    .room .room-numbers button { flex-basis: 48px; min-height: 48px; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .room { animation: none; } }
