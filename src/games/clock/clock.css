@@ -21,7 +21,8 @@
 
 /* the hands turn about the middle of the dial (0,0 of the drawing) */
 .clock-hour, .clock-minute { transform-origin: 0 0; }
-.turning .clock-hands line { transition: transform 1.4s ease-in-out; }
+.clock-hands { filter: drop-shadow(1px 2.5px 1.2px rgb(50 30 15 / 0.4)); }
+.turning .clock-hands path { transition: transform 1.4s ease-in-out; }
 .clock-ghost { display: none; opacity: 0.35; }
 .ghosted .clock-ghost { display: inline; }
 
@@ -50,7 +51,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .turning .clock-hands line { transition: none; }
+    .turning .clock-hands path { transition: none; }
 }
 
 /* a small phone with its writing set large (360x640 becomes 277x492): everything a little smaller, nothing below the
