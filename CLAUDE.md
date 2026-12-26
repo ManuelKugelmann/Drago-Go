@@ -115,13 +115,14 @@ src/care/               keeping owned dragons healthy, growth, berries, how one 
 src/home/               entry to the home (openHome), keeper and task sheet
 src/clear/              clearing up: what lies about, how many right answers a piece takes, its question, what comes away (pure rules), the bubble and the purse; data in src/data/rubble.js
 src/base/               the home: hollow/ is the overview, one hollow world with an opening for every cavern (made by scripts/build-hollow.py, its wings to the left and right by scripts/build-wings.py,
-                        fetched when they nearly come into sight); world/ is a cavern from inside
-src/kit/                painted marks and buttons; appear.js: a screen comes into sight with its first picture; paintings larger than the window: pan.js, grip.js (moved and brought nearer by hand), net.js (on their own relief)
+                        fetched when they nearly come into sight; while its paintings are on the way a tiny blurred one stands there: src/data/glimpse.js, made by scripts/glimpse.py); world/ is a cavern from inside
+src/kit/                painted marks and buttons; appear.js: a screen comes into sight with its first picture; paintings larger than the window: pan.js, grip.js (moved and brought nearer by hand), net.js (on their own relief); winter.js, snow.js: the light of winter and snow on the pictures that are there, while snow lies outside
 src/parallax/           painted layers that move at their own speed (home, garden)
 src/book/               "Drachenbuch": a land for every kind of dragon, the unknown ones as shadows; land.js places everything (data in src/data/bookLands.js), crystals, abilities
 src/garden/             "Drachengarten" and the star balance
 src/farm/               "Drachenacker", the way there leads out of the garden: beds that are sown, watered, weeded and harvested, with questions about nature (rules in src/care/crops.js, plants in
                         src/data/crops.js, questions in src/data/nature.js); nothing withers; beside them things are built out of what was gathered (src/data/farmBuilds.js)
+src/land/               "Drachenland", the endless land behind the garden: earth is dug, and walls, ladders and lamps are built freely out of what was gathered; a dragon goes along (data in src/data/land.js)
 src/games/              mini-games, one folder each, registered in games.js
 src/ar/                 with the camera: tame and pose a dragon; room/: the child's own room is tidied together (pictures only in memory; data in src/data/room.js)
 src/voice/              the child's voice while it reads aloud, as pace, pauses and melody: measured on the device, never recorded
