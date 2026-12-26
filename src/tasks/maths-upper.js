@@ -52,11 +52,14 @@ export function pythagoras(random) {
     return integer(random, 0, 1) ? typed(`Rechtwinkliges Dreieck: a = ${a}, b = ${b};  c`, c) : typed(`Rechtwinkliges Dreieck: c = ${c}, a = ${a};  b`, b);
 }
 
+/** So many x, as one writes it: x, 2x, 3x. */
+const ofX = (many) => (many === 1 ? 'x' : `${many}x`);
+
 // f(x) = x² + 3 or f(x) = x² + 3x at a whole place.
 export function quadraticValue(random) {
     const b = integer(random, 1, 9);
     const x = integer(random, 2, 9);
-    return integer(random, 0, 1) ? typed(`f(x) = x² + ${b};  f(${x})`, x * x + b) : typed(`f(x) = x² + ${b}x;  f(${x})`, x * x + b * x);
+    return integer(random, 0, 1) ? typed(`f(x) = x² + ${b};  f(${x})`, x * x + b) : typed(`f(x) = x² + ${ofX(b)};  f(${x})`, x * x + b * x);
 }
 
 // sin, cos, tan as ratios of the sides.
@@ -108,11 +111,15 @@ export function derivative(random) {
     const power = integer(random, 2, 3);
     const b = integer(random, 0, 9);
     const x = integer(random, 1, 3);
-    return typed(`f(x) = ${a}x${SUPERSCRIPT[power]}${b ? ` + ${b}x` : ''};  f′(${x})`, a * power * x ** (power - 1) + b);
+    return typed(`f(x) = ${a}x${SUPERSCRIPT[power]}${b ? ` + ${ofX(b)}` : ''};  f′(${x})`, a * power * x ** (power - 1) + b);
 }
 
 export function dotProduct(random) {
-    const vector = () => [0, 1, 2].map(() => integer(random, 0, 5));
+    const vector = () => {
+        const numbers = [0, 1, 2].map(() => integer(random, 0, 5));
+        if (!numbers.some(Boolean)) numbers[integer(random, 0, 2)] = 1; // with nothing but zeros there is nothing to reckon
+        return numbers;
+    };
     const [a, b] = [vector(), vector()];
     return typed(`(${a.join('|')}) ∘ (${b.join('|')})`, a.reduce((sum, each, index) => sum + each * b[index], 0));
 }

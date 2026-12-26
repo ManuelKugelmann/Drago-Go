@@ -57,7 +57,7 @@ export const GERMAN_SECONDARY = [
             ['Wie fühlte sich die geliehene Stunde an?', 2, 'dünn und zu hell', ['schwer und dunkel', 'ganz normal', 'kurz und laut', 'warm und weich']],
             ['Hat sich das Leihen zuerst gelohnt?', 3, 'Ja, die Arbeit lief gut.', ['Nein, die Stunde war zu kurz.', 'Nein, die Formeln fehlten.', 'Das wird nicht gesagt.']],
         ] },
-        { say: ['Am Sonntag saßen wir im Garten, meine Großmutter erzählte von früher, und der Kirschkuchen war noch warm.', 'Mitten in einem Satz sprang der Zeiger der Küchenuhr um eine Stunde vor.', 'Der Kuchen war aufgegessen, die Großmutter schon im Auto, und alle lachten über etwas, das ich nicht gehört hatte.', 'Da begriff ich, womit ich bezahlt hatte.'], asks: [
+        { say: ['Am Sonntag saßen wir im Garten, meine Großmutter erzählte von früher, und der Kirschkuchen war noch warm.', 'Mitten in einem Satz sprang hinter dem Fenster der Zeiger der Küchenuhr um eine Stunde vor.', 'Der Kuchen war aufgegessen, die Großmutter schon im Auto, und alle lachten über etwas, das ich nicht gehört hatte.', 'Da begriff ich, womit ich bezahlt hatte.'], asks: [
             ['Womit hat die Person bezahlt?', [1, 2, 3], 'mit einer Stunde des schönen Sonntags', ['mit dem Kuchen', 'mit Taschengeld', 'mit der guten Note', 'mit der Küchenuhr']],
             ['Warum versteht sie nicht, worüber alle lachen?', 2, 'Sie hat die Stunde nicht erlebt.', ['Sie hat nicht zugehört.', 'Sie war im Haus.', 'Der Witz war schlecht.', 'Sie war eingeschlafen.']],
             ['Was ist das erste Zeichen dafür, dass etwas geschieht?', 1, 'Der Uhrzeiger springt.', ['Der Kuchen wird kalt.', 'Es wird dunkel.', 'Das Auto hupt.', 'Alle schweigen.']],

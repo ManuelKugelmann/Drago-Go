@@ -59,7 +59,7 @@ export const ITALIAN = [
         { say: ['Hanno parlato fino alle quattro.', 'Lui aveva guidato treni per quarant’anni e conosceva ogni galleria.', 'Giulia gli ha raccontato del suo esame di matematica.', 'Il cane dormiva sotto la panchina.'], asks: [
             ['Che lavoro faceva il signore?', 1, 'il macchinista', ['il professore', 'il medico', 'il cuoco', 'il postino']],
             ['Di che cosa ha parlato Giulia?', 2, 'di un esame', ['di un viaggio', 'di sua sorella', 'di un film', 'del suo cane']],
-            ['Quale frase dice quanto tempo hanno parlato?', 0],
+            ['Quale frase dice fino a quando hanno parlato?', 0],
         ] },
         { say: ['Alle cinque e dieci è partito il primo treno.', 'Dal finestrino Giulia ha salutato con la mano.', 'Solo allora ha capito che non gli aveva chiesto il nome.', 'Da quel giorno, quando passa da quella stazione, porta sempre due panini.'], asks: [
             ['Perché adesso porta due panini?', 3, 'Spera di incontrare di nuovo il signore.', ['Ha sempre molta fame.', 'Sua sorella li vuole.', 'Il bar è chiuso.']],

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newTask, check } from '../src/tasks/tasks.js';
+import { MATHS_GENERATORS } from '../src/tasks/maths.js';
 import { DIE_EVENTS } from '../src/data/maths-upper.js';
 import { seeded } from './seeded.mjs';
 import { assertQuantity, isQuantity } from './quantities.mjs';
@@ -49,7 +50,7 @@ function solveUpper(question) {
     if ((m = /^x² = (\d+);  x > 0;  x$/.exec(plain))) return Math.sqrt(m[1]);
     if ((m = /^Rechtwinkliges Dreieck: a = (\d+), b = (\d+);  c$/.exec(plain))) return Math.hypot(m[1], m[2]);
     if ((m = /^Rechtwinkliges Dreieck: c = (\d+), a = (\d+);  b$/.exec(plain))) return Math.sqrt(m[1] ** 2 - m[2] ** 2);
-    if ((m = /^f\(x\) = x² \+ (\d+)(x?);  f\((\d+)\)$/.exec(plain))) return m[3] ** 2 + m[1] * (m[2] ? m[3] : 1);
+    if ((m = /^f\(x\) = x² \+ (\d*)(x?);  f\((\d+)\)$/.exec(plain))) return m[3] ** 2 + (m[1] || 1) * (m[2] ? m[3] : 1);
     if ((m = /^Gegenkathete (\d+), Ankathete (\d+), Hypotenuse (\d+)\.  (sin|cos|tan) α = \?$/.exec(plain))) {
         assert.equal(m[1] ** 2 + m[2] ** 2, m[3] ** 2, question);
         return { sin: m[1] / m[3], cos: m[2] / m[3], tan: m[1] / m[2] }[m[4]];
@@ -59,9 +60,9 @@ function solveUpper(question) {
     if ((m = /^Start (\d+), (verdoppelt|verdreifacht|halbiert) sich jede Stunde\.  Wert nach (\d+) Stunden$/.exec(plain))) return m[1] * { verdoppelt: 2, verdreifacht: 3, halbiert: 1 / 2 }[m[2]] ** m[3];
     if ((m = /^(sin|cos) (\d+)° = \?$/.exec(plain))) return Math[m[1]]((m[2] * Math.PI) / 180);
     if ((m = /^Steigung der Geraden durch \((\d+)\|(\d+)\) und \((\d+)\|(\d+)\)$/.exec(plain))) return (m[4] - m[2]) / (m[3] - m[1]);
-    if ((m = /^f\(x\) = (\d+)x([²³])(?: \+ (\d+)x)?;  f′\((\d+)\)$/.exec(plain))) {
+    if ((m = /^f\(x\) = (\d+)x([²³])(?: \+ (\d*)x)?;  f′\((\d+)\)$/.exec(plain))) {
         const power = SUPER.indexOf(m[2]);
-        return m[1] * power * m[4] ** (power - 1) + Number(m[3] ?? 0);
+        return m[1] * power * m[4] ** (power - 1) + (m[3] === '' ? 1 : Number(m[3] ?? 0));
     }
     if ((m = /^\((\d+)\|(\d+)\|(\d+)\) ∘ \((\d+)\|(\d+)\|(\d+)\)$/.exec(plain))) return m[1] * m[4] + m[2] * m[5] + m[3] * m[6];
     if ((m = /^Binomialverteilt mit n = (\d+), p = 0,(\d);  Erwartungswert$/.exec(plain))) return (m[1] * m[2]) / 10;
@@ -256,4 +257,14 @@ test('the Gymnasium topics come in the grade the plan names', () => {
     assert.equal(firstGrade(/∘/), 12, 'dot product');
     assert.equal(firstGrade(/∫/), 13, 'integral');
     for (const grade of [9, 10, 11, 12, 13]) assert.ok(new Set(tasks(grade, 3000).map((task) => task.question)).size >= 150, `grade ${grade}`);
+});
+
+test('one x is written x, not 1x, and a scalar product has something to reckon', () => {
+    const random = seeded(5);
+    for (const kind of ['quadraticValue', 'derivative', 'dotProduct']) {
+        for (let n = 0; n < 2000; n++) {
+            const { question } = MATHS_GENERATORS[kind](random);
+            assert.doesNotMatch(question, /(?<!\d)1x|\(0\|0\|0\)/, question);
+        }
+    }
 });

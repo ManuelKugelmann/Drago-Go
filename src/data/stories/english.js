@@ -4,7 +4,7 @@ export const ENGLISH = [
     { id: 'pip', from: 3, to: 5, place: 'encounter-meadow', title: 'Pip and the Apple', pages: [
         { say: ['This is Pip.', 'Pip is a small green dragon.', 'He is hungry.'], asks: [
             ['What colour is Pip?', 1, 'green', ['red', 'blue', 'yellow', 'black']],
-            ['How is Pip?', 2, 'hungry', ['happy', 'tired', 'cold', 'sad']],
+            ['How does Pip feel?', 2, 'hungry', ['happy', 'tired', 'cold', 'sad']],
             ['Which sentence says that Pip is not big?', 1],
         ] },
         { say: ['There is an apple in the tree.', 'The apple is red.', 'But the tree is very tall.', 'Pip can’t fly.'], asks: [
@@ -12,12 +12,12 @@ export const ENGLISH = [
             ['What can’t Pip do?', 3, 'fly', ['run', 'swim', 'sing', 'eat']],
             ['What is tall?', 2, 'the tree', ['the apple', 'Pip', 'the house', 'the bird']],
         ] },
-        { say: ['A bird sits in the tree.', '“Can you help me, please?”, asks Pip.', '“Yes, I can”, says the bird.', 'The bird pushes the apple.'], asks: [
+        { say: ['A bird sits in the tree.', '“Can you help me, please?” asks Pip.', '“Yes, I can,” says the bird.', 'The bird pushes the apple.'], asks: [
             ['Who helps Pip?', [0, 2], 'the bird', ['the cat', 'the tree', 'a girl', 'a fish']],
             ['What does the bird push?', 3, 'the apple', ['Pip', 'the tree', 'a ball', 'a door']],
             ['Which sentence is a question?', 1],
         ] },
-        { say: ['The apple falls down.', 'Pip cuts it in two parts.', 'One part is for Pip.', 'One part is for the bird.'], asks: [
+        { say: ['The apple falls down.', 'Pip cuts it into two parts.', 'One part is for Pip.', 'One part is for the bird.'], asks: [
             ['How many parts are there?', 1, 'two', ['one', 'three', 'four', 'ten']],
             ['Who gets the other part?', 3, 'the bird', ['the tree', 'the cat', 'nobody', 'a friend at school']],
             ['What is Pip like?', [2, 3], 'He is nice.', ['He is angry.', 'He is old.', 'He is scary.']],
@@ -29,7 +29,7 @@ export const ENGLISH = [
             ['What is the weather like?', 1, 'It is raining.', ['It is sunny.', 'It is snowing.', 'It is windy.']],
             ['What has Ella got?', 2, 'an umbrella', ['a bike', 'a hat', 'a dog', 'a book']],
         ] },
-        { say: ['At the bus stop there is a little dragon.', 'He is wet and cold.', 'He has got no umbrella.', '“Come here!”, says Ella.'], asks: [
+        { say: ['At the bus stop there is a little dragon.', 'He is wet and cold.', 'He has got no umbrella.', '“Come here!” says Ella.'], asks: [
             ['Where is the dragon?', 0, 'at the bus stop', ['at school', 'in the bus', 'in the park', 'at home']],
             ['How does the dragon feel?', 1, 'cold', ['hot', 'hungry', 'happy', 'angry']],
             ['Which sentence says why he is wet?', 2],
@@ -39,7 +39,7 @@ export const ENGLISH = [
             ['What is not cold any more?', 3, 'Ella’s hands', ['Ella’s feet', 'the rain', 'the bus', 'the school']],
             ['Which sentence says that they are not alone?', 0],
         ] },
-        { say: ['The teacher looks at the dragon.', '“Dragons can’t come to school”, she says.', 'Then she looks at the cold classroom.', '“But today he can stay.”'], asks: [
+        { say: ['The teacher looks at the dragon.', '“Dragons can’t come to school,” she says.', 'Then she looks at the cold classroom.', '“But today he can stay.”'], asks: [
             ['Why can the dragon stay?', 2, 'The classroom is cold.', ['He is very clever.', 'The teacher is his mum.', 'It is his birthday.']],
             ['Who says that dragons can’t come?', 1, 'the teacher', ['Ella', 'the bus driver', 'the dragon', 'a boy']],
             ['How long can he stay?', 3, 'today', ['one week', 'every day', 'one hour', 'not at all']],
@@ -51,7 +51,7 @@ export const ENGLISH = [
             ['What happened to her grandfather?', 2, 'He hurt his leg.', ['He lost his keys.', 'He went fishing.', 'He fell asleep.', 'He missed the boat.']],
             ['What was his job?', 1, 'He looked after the lighthouse.', ['He was a doctor.', 'He was a teacher.', 'He built boats.']],
         ] },
-        { say: ['“The light is out”, he said, “and there is a ship.”', 'Maya climbed a hundred and twenty steps with a torch between her teeth.', 'The big lamp was fine, but a cable was loose.', 'Her hands were shaking.'], asks: [
+        { say: ['“The light is out,” he said, “and there is a ship.”', 'Maya climbed a hundred and twenty steps with a torch between her teeth.', 'The big lamp was fine, but a cable was loose.', 'Her hands were shaking.'], asks: [
             ['Why was the light out?', 2, 'A cable was loose.', ['The lamp was broken.', 'It was daytime.', 'Somebody stole the lamp.', 'There was no storm.']],
             ['Where was the torch?', 1, 'between her teeth', ['in her hand', 'in her pocket', 'on her head', 'at home']],
             ['Which sentence shows that Maya was afraid?', 3],
