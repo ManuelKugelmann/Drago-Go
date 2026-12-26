@@ -30,10 +30,10 @@ const LAYERS = {
     shore: ({ view, theme, ratio }, again) => paintShore(view, theme, ratio, again),
 };
 
-/** strips: friend's moving pictures { stand, walk, fly } (dragonStripSteps). hour: the light of dusk or night on land and water (games/hour.js); bridge, wagon and signs stay bright. */
-export function createScene(theme, strips, hour = null) {
+/** strips: friend's moving pictures { stand, walk, fly } (dragonStripSteps). tall: how tall it is beside a grown dragon. hour: the light of dusk or night on land and water (games/hour.js); bridge, wagon and signs stay bright. */
+export function createScene(theme, strips, tall, hour = null) {
     const waters = theme.water.map((colour) => hexInHour(colour, hour)); // the water moves: its colours take the hour, the still layers are multiplied
-    return { theme, strips, hour, waters, view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
+    return { theme, strips, tall, hour, waters, view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
 }
 
 /** most: device pixels per px at most (fewer on a slow phone). */
@@ -301,7 +301,7 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     if (!run) gauge(ctx, scene, model);
     bridge(ctx, scene, model, true);
     knots(ctx, scene, model);
-    drawTrain(ctx, view, train, { heaps: [model.heap, ...model.loads], tag: run || train.hitch > 0 ? model.tag : null, strips: scene.strips, time: scene.time, cheer: run?.phase === 'cheer' ? run.since : null });
+    drawTrain(ctx, view, train, { heaps: [model.heap, ...model.loads], tag: run || train.hitch > 0 ? model.tag : null, strips: scene.strips, tall: scene.tall, time: scene.time, cheer: run?.phase === 'cheer' ? run.since : null });
     drawTumble(ctx, view, model.tumble);
     if (run?.phase === 'fly' && Math.random() < 0.5) drip(scene.effects, toX(view, train.wagons[0].x), toY(view, train.wagons[0].y));
     water(ctx, scene);

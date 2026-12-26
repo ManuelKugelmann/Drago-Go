@@ -12,9 +12,10 @@ const HIGH = 2.2;   // cells above the ground from which the dragon's shadow is 
 
 /**
  * train: of train.js. heaps: what lies on each wagon, [[kind]]. tag: what hangs on the first one. strips: the dragon's
- * moving pictures { stand, walk, fly } (dragonStripSteps). time: seconds. cheer: seconds it has been cheering, or null.
+ * moving pictures { stand, walk, fly } (dragonStripSteps). tall: how tall it is beside a grown one. time: seconds. cheer: seconds it has
+ * been cheering, or null.
  */
-export function drawTrain(ctx, view, train, { heaps, tag, strips, time, cheer = null }) {
+export function drawTrain(ctx, view, train, { heaps, tag, strips, tall = 1, time, cheer = null }) {
     const { cell } = view, { dragon, wagons } = train, size = dragonSize(cell);
     for (let k = wagons.length - 1; k >= 0; k--) {
         const wagon = wagons[k], rolls = wagon.state === 'roll';
@@ -24,9 +25,9 @@ export function drawTrain(ctx, view, train, { heaps, tag, strips, time, cheer = 
         });
     }
     const { gait } = dragon, strip = strips[gait]?.next ? strips.stand : strips[gait] ?? strips.stand; // one that is not painted yet: it stands
-    const shown = { x: toX(view, dragon.x), y: toY(view, dragon.y), size, gait, hop: cheer === null ? 0 : Math.abs(Math.sin(cheer * 7)) * size * 0.16 };
+    const shown = { x: toX(view, dragon.x), y: toY(view, dragon.y), size, tall, gait, hop: cheer === null ? 0 : Math.abs(Math.sin(cheer * 7)) * size * 0.16 };
     if (gait === 'fly') shown.y += Math.sin(time * 5) * cell * 0.08; // it hangs in the air, never quite still
-    if (dragon.ground !== null) drawShadow(ctx, shown.x, toY(view, dragon.ground), size * 0.3, Math.min(1, Math.max(0, (dragon.y - dragon.ground) / HIGH)));
+    if (dragon.ground !== null) drawShadow(ctx, shown.x, toY(view, dragon.ground), size * 0.3 * tall, Math.min(1, Math.max(0, (dragon.y - dragon.ground) / HIGH)));
     const round = gait === 'walk' && strip.stride ? (dragon.x * cell) / (strip.stride * size) : (time * (cheer === null ? 1 : 1.6)) / strip.seconds;
     drawDragon(ctx, shown, strip, round - Math.floor(round));
     const [first] = wagons, cos = Math.cos(first.tilt), sin = Math.sin(first.tilt);

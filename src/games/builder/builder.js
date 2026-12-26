@@ -3,7 +3,7 @@
 import './builder.css';
 import { lights } from '../../kit/lights.js';
 import { BUILDER_SUPPLIES, BUILDER_TEXT as TEXT } from '../../data/builder.js';
-import { dragonStripSteps } from '../../dragons/canvas.js';
+import { dragonStripSteps, tallOf } from '../../dragons/canvas.js';
 import { emit } from '../../events.js';
 import { closed as closedTopics } from '../../storage/learned.js';
 import { load, update } from '../../storage/storage.js';
@@ -112,8 +112,8 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         model.board = fitSign(ctx, view.panel.sign, sums, low);
         go.style.width = `${view.panel.button}px`;
         go.classList.toggle('builder-slim', view.panel.small < 0.85);
-        scene ??= createScene(themeFor(friend.category), strips(dragonSize(view.cell)), hourOfPlace(placeOf(friend.category), time));
-        model.train.lead = Math.max(LEAD, 2 + (0.3 * dragonSize(view.cell)) / view.cell); // a dragon that is large beside a small wagon stands further in front of it
+        scene ??= createScene(themeFor(friend.category), strips(dragonSize(view.cell)), tallOf(friend.growth), hourOfPlace(placeOf(friend.category), time));
+        model.train.lead = Math.max(LEAD, 2 + (0.3 * scene.tall * dragonSize(view.cell)) / view.cell); // a dragon that is large beside a small wagon stands further in front of it
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
         purse(view, paying() ? model.price.pieces : null, model.price.given);
     }
