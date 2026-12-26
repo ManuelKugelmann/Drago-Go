@@ -1,5 +1,5 @@
-// "Schneeball-Doppel" screen: snowballs with numbers lie on a field. The child rolls them all one way: a swipe over the
-// field, a tap on the side of the field they shall roll to, or an arrow key. Two equal ones that meet become one of twice
+// "Schneeball-Doppel" screen: snowballs with numbers stand on a field of snow that lies on the cave's floor. The child rolls them all
+// one way: a swipe over the field, a tap on the side of the field they shall roll to, or an arrow key (up is away from the child). Two equal ones that meet become one of twice
 // the number. The first times a new number is made the dragon asks for it, and the child names it with one of three buttons
 // in the row below the field (or the keys 1, 2, 3). That row is for answers only: no tap that rolls balls ever lands there.
 // Sliding cannot be lost: where nothing rolls any more the dragon melts the small balls. The answers decide the round.
@@ -11,6 +11,7 @@ import { pick as oneOf } from '../../tasks/chance.js';
 import { closed } from '../../storage/learned.js';
 import { DOUBLE_TEXT as TEXT } from '../../data/double.js';
 import { DIRECTIONS, drop, melted, roll, stuck } from './board.js';
+import { planeMap, sideOf } from './plane.js';
 import { goOver } from '../hand.js';
 import { DROPS, SIZE, added, isWon, joinedTo, newRound, question, shown } from './rules.js';
 
@@ -41,6 +42,12 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     row.style.setProperty('--across', round.values.length > 5 ? Math.ceil(round.values.length / 2) : round.values.length);
     const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms); // the game may be closed meanwhile
     const lying = Array(SIZE * SIZE).fill(null); // the ball of each place
+    const arrows = [...board.querySelectorAll('.double-way')];
+    /** A point of the window as a place on the lying field, counted from its middle; the four arrows on its rim say how it lies. */
+    function onField(x, y) {
+        const seen = arrows.map((arrow) => { const box = arrow.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; });
+        return planeMap(seen, arrows.map((arrow) => DIRECTIONS[arrow.dataset.way]))?.(x, y) ?? DIRECTIONS.up; // above where the field ends: away
+    }
 
     const open = (step) => !known.has(step) || step === hidden;
     const label = (step) => (open(step) ? '?' : shown(round, round.values[step]).replace('\u00a0', '\u202f'));
@@ -181,11 +188,10 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     area.addEventListener('pointerup', (event) => {
         if (!from) return;
         // a swipe rolls its own way; a tap rolls to the side of the field it is nearest to
-        const [dx, dy] = [event.clientX - from.x, event.clientY - from.y], box = board.getBoundingClientRect();
-        const [x, y] = Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE ? [from.x - box.left - box.width / 2, from.y - box.top - box.height / 2] : [dx, dy];
+        const [dx, dy] = [event.clientX - from.x, event.clientY - from.y];
+        const way = sideOf(Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE ? onField(from.x, from.y) : [dx, dy]);
         from = null;
-        const way = Object.keys(DIRECTIONS).find((each) => (Math.abs(x) > Math.abs(y) ? DIRECTIONS[each][0] === Math.sign(x) : DIRECTIONS[each][1] === Math.sign(y)));
-        if (way) move(way);
+        move(way);
     });
 
     stage.append(screen);

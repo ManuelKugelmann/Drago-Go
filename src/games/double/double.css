@@ -1,4 +1,5 @@
-/* "Schneeball-Doppel": a field of snow with a hollow for every ball, snowballs with numbers on it; below it the numbers found so far, or three answers */
+/* "Schneeball-Doppel": a field of snow with a hollow for every ball lies on the floor of the ice cave, snowballs with numbers stand on it;
+   below it the numbers found so far, or three answers */
 .game:has(.double) { --ground: #14284a; }
 
 /* a sum that is asked or was missed stands large in the dragon's bubble */
@@ -20,13 +21,13 @@
 .double-row li { min-width: 26px; padding: 0 5px; color: rgb(58 36 24 / 0.45); font-size: 15px; font-weight: 700; line-height: 22px; text-align: center; }
 .double-row li.known { color: var(--ink); }
 
-/* the room for the field: the field is the largest square in it. A finger may start anywhere in it */
+/* the room for the field, which lies at its lower end. A finger may start anywhere in it */
 .double-field {
     flex: 1 1 0;
     width: 100%;
     min-height: 0;
     display: grid;
-    place-content: center; /* the field is a little wider than its room: over both edges alike */
+    place-content: end center; /* the field is a little wider than its room: over both edges alike */
     container-type: size;
     touch-action: none;
     -webkit-user-select: none;
@@ -35,10 +36,14 @@
 }
 
 /* The field is a painting (boards/snow-field, scripts/paint-hollows.py): 4.6 x 4.6 cells large, the 4 x 4 hollows begin 0.3 cells from its
-   edge. A cell is a ball and its gap. Without the painting: round hollows in a plain field. */
+   edge. A cell is a ball and its gap. Without the painting: round hollows in a plain field.
+   It lies on the floor: turned back round its near edge and seen from six widths away, so its far side is a little narrower. What
+   stands on it is in the same room (preserve-3d). Lying it is 0.55 as high as wide, the far balls stand 0.15 above it. */
 .double-board {
     --gap: 5px;
-    --wide: min(100cqw + 14px, 100cqh, 420px);
+    --lie: 52deg;
+    --dusk: color-mix(in srgb, var(--hour, transparent) calc((1 - var(--light, 1)) * 130%), transparent); /* snow does not shine at night: the hour's colour lies on it */
+    --wide: min(100cqw + 14px, 140cqh, 420px);
     --cell: calc(var(--wide) / 4.6);
     --rim: calc(var(--cell) * 0.3); /* the snow round the hollows */
     position: relative;
@@ -46,18 +51,26 @@
     width: var(--wide);
     aspect-ratio: 1;
     padding: var(--rim);
+    transform: perspective(calc(var(--wide) * 6)) rotateX(var(--lie));
+    transform-origin: 50% 100%;
+    transform-style: preserve-3d;
     background:
         url(/art/boards/snow-field.webp) center / 100% 100% no-repeat border-box,
         radial-gradient(circle closest-side, #9db4d8 84%, transparent 86%) 0 0 / var(--cell) var(--cell) content-box,
         linear-gradient(#c3d3ea, #c3d3ea) center / 90% 90% no-repeat border-box;
 }
 
+/* its shadow on the ice, just under it */
+.double-board::before { content: ''; position: absolute; inset: 1.5% 0 -3%; border-radius: 12%; background: rgb(16 36 78 / 0.5); filter: blur(calc(var(--cell) * 0.09)); transform: translateZ(-2px); pointer-events: none; }
+
 .double.keys .double-field:focus-visible .double-board { outline: 3px solid var(--ring); outline-offset: 2px; }
 /* the first-play ring: the field does not grow over the glass. The ring is a thing of its own whose opacity moves, which is the
    graphics card's work; the colour of an outline would be painted anew by the page with every picture. */
 .game .double-board.game-point { outline: none; animation: none; }
 .double-board.game-point::after { content: ''; position: absolute; inset: 0; border: 4px solid var(--ring); border-radius: 9%; pointer-events: none; animation: double-open 1.1s ease-in-out infinite alternate; }
-.double-balls { position: absolute; inset: calc(var(--rim) + var(--gap) / 2); pointer-events: none; }
+.double-balls { --out: calc(-1 * (var(--rim) + var(--gap) / 2)); position: absolute; inset: calc(var(--rim) + var(--gap) / 2); transform-style: preserve-3d; pointer-events: none; }
+/* the hour's colour on the field, in the painted field's own outline */
+.double-balls::before { content: ''; position: absolute; inset: var(--out); background: var(--dusk); -webkit-mask: url(/art/boards/snow-field.webp) center / 100% 100% no-repeat; mask: url(/art/boards/snow-field.webp) center / 100% 100% no-repeat; }
 
 /* arrows at the four sides, pressed into the snow of the rim between two hollows: a tap there rolls the balls that way.
    Each is drawn for its side, so the light lies below the line on all four. */
@@ -86,10 +99,16 @@
     width: calc((100% - (var(--size) - 1) * var(--gap)) / var(--size));
     aspect-ratio: 1;
     translate: calc(var(--x) * (100% + var(--gap))) calc(var(--y) * (100% + var(--gap)));
+    /* a ball stands upright on the lying field and touches it in the middle of its hollow: seen at this slant its lowest point shows
+       a third of its width nearer than that, so it is set up round that line and then stands on it */
+    transform: rotateX(calc(-1 * var(--lie))) translateY(-33%);
+    transform-origin: 50% 67%;
     transition: translate 0.13s ease-out;
     display: grid;
     place-items: center;
+    padding-bottom: calc(var(--cell) * 0.2); /* the number stands on the upper half: the ball in front of it covers the lower one */
     border-radius: 50%;
+    box-shadow: 0 calc(var(--cell) * 0.09) calc(var(--cell) * 0.07) calc(var(--cell) * -0.05) rgb(22 44 92 / 0.6), inset 0 0 0 99px var(--dusk); /* its shadow in the hollow */
     background: var(--ball) center / 100% 100%, radial-gradient(circle closest-side, var(--snow) 84%, transparent 86%); /* scripts/draw-toys.py; without it a plain disc */
     color: #17304d;
     font-size: 22px;
@@ -111,10 +130,10 @@
 .double-ball.open::after { content: ''; position: absolute; inset: -3px; border: 3px solid var(--ring); border-radius: 50%; animation: double-open 0.9s ease-in-out infinite alternate; }
 .double-ball.new { animation: double-new 0.18s ease-out; }
 .double-ball.grown { animation: double-grown 0.22s ease-out; }
-.double-ball.melting { transition: opacity 1.2s, scale 1.2s; opacity: 0; scale: 0.4; }
+.double-ball.melting { transition: opacity 1.2s, scale 1.2s; opacity: 0; scale: 0.4 0.4 0.4; }
 
-@keyframes double-new { from { scale: 0.3; opacity: 0; } }
-@keyframes double-grown { from { scale: 1.25; } }
+@keyframes double-new { from { scale: 0.3 0.3 0.3; opacity: 0; } } /* in depth too: an upright ball keeps its shape */
+@keyframes double-grown { from { scale: 1.25 1.25 1.25; } }
 @keyframes double-open { to { opacity: 0.3; } }
 
 /* the foot: the numbers found so far, and in their place two to four answers; one height, so the field keeps its size */
@@ -144,11 +163,11 @@
     .double-answers button { min-height: 48px; font-size: 17px; }
 }
 
-/* a phone held sideways: the field on the left over the whole height, the foot on the right under the dragon's line */
+/* a phone held sideways: the field on the left at the lower edge, the foot on the right under the dragon's line */
 @container game (min-width: 560px) and (max-height: 480px) {
     .game:has(.game-stage:not([hidden]) .double[data-sum]) .game-say { font-size: 19px; }
     .game:has(.double) {
-        --beside: min(450px, var(--square));
+        --beside: min(450px, 52 * var(--vw)); /* lying, the field is wider than high */
         display: grid;
         grid-template-columns: var(--beside) minmax(0, 400px);
         grid-template-rows: repeat(6, max-content) minmax(max-content, 1fr);
@@ -171,7 +190,7 @@
 
     .game .game-stage .double-field {
         grid-area: 1 / var(--touched) / -1 / span 1;
-        align-self: center;
+        align-self: end;
         width: 100%;
         height: var(--square);
         min-height: 0;
