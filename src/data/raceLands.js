@@ -42,7 +42,7 @@ export const RACE_LANDS = {
         ridges: [['mesa', '#e5b98f'], ['dunes', '#efc283'], ['dunes', '#eab56a']],
         ground: { art: `${ADVENTURE}ground-island-low`, color: '#f0d092', wash: 'rgb(196 124 58 / 0.5)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#d9a868', wash: 'rgb(168 108 56 / 0.45)' },
         edge: ['#a9713c', '#fbe7b4'], blade: ['#b8a04e', '#dfcf7c'], dots: ['#fff1cf', '#d9a15c', '#c98c4c'], bands: 0.06,
-        plants: [[`${ADVENTURE}desert-bush`, 2.4, 3], [`${ENCOUNTER}rock-sand`, 2.4, 3], [`${ADVENTURE}spot-sand-heap`, 2.6, 2], grass], far: [[`${ADVENTURE}desert-palm`, 7, 3], [`${ADVENTURE}desert-palm-2`, 7, 3], [`${ADVENTURE}desert-bush`, 4.4, 2], [`${ADVENTURE}spot-sand-heap`, 6, 2], [`${ENCOUNTER}rock-sand`, 4, 1]], row: [`${ADVENTURE}desert-bush`, 1.8],
+        plants: [[`${ADVENTURE}desert-bush`, 2.4, 1], [`${ENCOUNTER}rock-sand`, 2.4, 4], [`${ADVENTURE}spot-sand-heap`, 2.6, 2], grass], far: [[`${ADVENTURE}desert-palm`, 7, 3], [`${ADVENTURE}desert-palm-2`, 7, 3], [`${ADVENTURE}desert-bush`, 4.4, 2], [`${ADVENTURE}spot-sand-heap`, 6, 2], [`${ENCOUNTER}rock-sand`, 4, 1]], row: [`${ADVENTURE}desert-bush`, 1.8],
     },
     water: {
         painting: { art: 'deep/meadow-behind', horizon: 0.49, wide: { art: 'deep/meadow-wide-behind', horizon: 0.475 } },
