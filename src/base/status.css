@@ -18,6 +18,8 @@
     text-shadow: var(--worn);
     filter: var(--light-signs, brightness(calc(0.2 + 0.8 * var(--light, 1)))) drop-shadow(0 3px 3px rgb(20 14 20 / 0.4));
 }
+/* stretched over so large a board the cracks of the small plank would run through the words: between its ends they are worn away */
+.status-board::before { content: ''; position: absolute; z-index: -1; inset: 30% 16px 34% 20px; border-radius: 12px; background: #c69f69; box-shadow: 0 0 9px 7px #c69f69; }
 .world > .status-board { opacity: 0; visibility: hidden; transition: opacity 0.25s; }
 .world-there > .status-board { opacity: 1; visibility: visible; }
 .condition-about { flex: 1 0 100%; margin: 0; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
