@@ -9,6 +9,9 @@ import { createFresh } from '../fresh.js';
 export const SIZE = 4; // places a side
 export const DROPS = 2; // new smallest balls after a move: with one a round takes twice as long
 export const ASKS = 2; // the first times a value is made the child names it (the largest ball: once, it ends the round)
+const SHORT = 5, ASKS_SHORT = 3; // a row of so few values is named once more: a round has enough to work out
+/** How often the child names a value of this round. */
+export const asksOf = (round) => (round.values.length <= SHORT ? ASKS_SHORT : ASKS);
 const FEWEST = 2, MOST = 4; // answers to a question
 const FORGIVEN = 4; // of so many questions one may go wrong
 
@@ -40,7 +43,7 @@ export const added = (round, value) => (value < 0 ? `(${shown(round, value)})` :
  * How many questions a round has at most (one fewer for each value whose two pairs joined in one and the same move), and how
  * many of them may go wrong.
  */
-export const questionsOf = (round) => ASKS * (round.values.length - 2) + 1;
+export const questionsOf = (round) => asksOf(round) * (round.values.length - 2) + 1;
 export const forgiven = (round) => Math.floor(questionsOf(round) / FORGIVEN);
 export const isWon = (round, missed) => missed <= forgiven(round);
 
@@ -48,7 +51,7 @@ export const isWon = (round, missed) => missed <= forgiven(round);
  * Is the child asked when balls join into `step`? made: how often each step has been made before (a list by step).
  * The largest ball is asked once; then the round is over.
  */
-export const isAsked = (round, made, step) => (made[step] ?? 0) < (step === round.values.length - 1 ? 1 : ASKS);
+export const isAsked = (round, made, step) => (made[step] ?? 0) < (step === round.values.length - 1 ? 1 : asksOf(round));
 export const isLast = (round, step) => step === round.values.length - 1;
 
 /**

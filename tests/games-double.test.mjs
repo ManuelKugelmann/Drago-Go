@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DIRECTIONS, drop, firstField, melted, roll, stuck } from '../src/games/double/board.js';
-import { ASKS, DROPS, SIZE, added, bandFor, forgiven, isWon, joinedTo, mistakes, newRound, question, questionsOf, rowOf, shown } from '../src/games/double/rules.js';
+import { ASKS, DROPS, SIZE, added, asksOf, bandFor, forgiven, isWon, joinedTo, mistakes, newRound, question, questionsOf, rowOf, shown } from '../src/games/double/rules.js';
 import { DOUBLE_BANDS, DOUBLE_TEXT } from '../src/data/double.js';
 import { topicsOf } from '../src/tasks/topics.js';
 import { seeded } from './seeded.mjs';
@@ -149,13 +149,18 @@ test('a field where nothing rolls: the dragon melts the small balls, the largest
     assert.equal(Math.max(...melted(two, 4).map((step) => step ?? -1)), 3);
 });
 
-test('the child is asked the first two times a value is made, the largest ball once, and that ends the round', () => {
+test('the child is asked the first times a value is made (three times in a short row, twice in a long one), the largest ball once, and that ends the round', () => {
+    const long = { values: rowOf(3, 5) }, seen = [];
+    assert.equal(questionsOf(long), ASKS * 4 + 1);
+    for (let n = 0; n < 3; n++) { const after = joinedTo(long, seen[n - 1] ?? [], [{ at: 0, step: 1 }]); seen.push(after.made); assert.deepEqual(after.asks, n < ASKS ? [1] : []); }
     const round = { values: rowOf(3, 4) };
-    assert.equal(questionsOf(round), ASKS * 3 + 1);
+    assert.equal(asksOf(round), ASKS + 1, 'a short row is named once more, so that a round has enough to work out');
+    assert.equal(questionsOf(round), (ASKS + 1) * 3 + 1);
     let made = [];
     const move = (...steps) => { const after = joinedTo(round, made, steps.map((step) => ({ at: 0, step }))); made = after.made; return after; };
     assert.deepEqual(move(1).asks, [1]);
     assert.deepEqual(move(1, 1).asks, [1], 'two pairs in one move: one question');
+    assert.deepEqual(move(1).asks, [1]);
     assert.deepEqual(move(1).asks, []);
     assert.deepEqual(move(2, 1).asks, [2], 'the smaller first; what is known is not asked again');
     assert.deepEqual(move(3, 2).asks, [2, 3]);
@@ -221,7 +226,7 @@ test('who wins: who doubles right, also with one slip; not who guesses, and not 
         rounds(grade, 80).forEach((round, seed) => {
             const random = seeded(seed + 77);
             assert.ok(isWon(round, play(round, random, slide(random), right).missed));
-            assert.equal(forgiven(round), round.values.length === 5 ? 1 : 2);
+            assert.equal(forgiven(round), 2);
             assert.ok(isWon(round, forgiven(round)) && !isWon(round, forgiven(round) + 1));
             games += 1;
             if (isWon(round, play(round, random, slide(random), (asked) => asked.choices[Math.floor(random() * asked.choices.length)]).missed)) guessed += 1;
