@@ -5,6 +5,7 @@ const TAU = Math.PI * 2, DEGREE = Math.PI / 180;
 const STRIDE = 0.6, LONGEST = 0.2, LIFT = 0.27, ON_GROUND = 0.64; // of a step: how long it is for a leg of 1 and at the most, how high the paw goes for a step of 1, for how much of the time it stands
 const FEET = { hindL: 0, foreL: 0.25, hindR: 0.5, foreR: 0.75 }; // when each paw begins its step
 const HANDS_FROM = 0.2; // the forepaws of one that stands upright are higher than this
+const APART = 0.07; // standing, one foot is so far back and the other so far ahead
 const ASIDE = [0.1, 0.1, 0.06, 0, -0.03, -0.05]; // the tail lies a little to one side, so the back is seen from behind
 const HALF_OPEN = 0.5; // how far the wings stand off on foot, so they are seen from the front, too
 const SPREAD = 1.3; // the wings are so much larger in flight
@@ -41,7 +42,7 @@ export const strideOf = (at) => stepOf(jointsOf(at, 'hind', 'L')) / ON_GROUND;
 /**
  * rest: { at: { bone: [x, y, z] }, tip: end of the tail, wings?: [out, round, back], how its left wing is held on foot, folded?: the same for one that can fold }, action: 'stand', 'walk', 'sit', 'lie' (snout on its paws), 'slide' (on its belly) or 'fly', time: rounds of steps or wing beats (seconds when it stays where it is),
  * look: how far the head is turned to its left, nod: up; radians, spread: 0 folded .. 1 open, on foot
- * for one that has a rhythm of its own (moves.js): breath: -1..1, wag: phase of its tail, swing: how far that goes, times, lean: how far it bends back, radians, side: 1 or -1, to which side its tail lies when it rests
+ * for one that has a rhythm of its own (moves.js): breath: -1..1, wag: phase of its tail, swing: how far that goes, times, lean: how far it bends back, radians, side: 1 or -1, to which side its tail lies when it rests, near: 1 its left side is seen .. -1 its right one: the foot of that side stands behind, or both legs would look like one
  * -> { hip: [x, y, z], wide: size of its wings, turns: { bone: [x, y, z, order] } }, bones that are not named are as at rest
  */
 export function poseOf(rest, action, time, own = {}) {
@@ -49,7 +50,7 @@ export function poseOf(rest, action, time, own = {}) {
     return action === 'fly' ? flying(rest, time, look) : Object.hasOwn(RESTS, action) ? resting(rest, RESTS[action], time, look, nod, spread, own) : onFoot(rest, action === 'walk' ? 1 : 0, time, look, nod, spread, own);
 }
 
-function onFoot({ at, wings: open, folded }, walk, time, look, nod, spread, { breath: given, wag, swing = 1, lean: bent = 0 }) {
+function onFoot({ at, wings: open, folded }, walk, time, look, nod, spread, { breath: given, wag, swing = 1, lean: bent = 0, near = 1 }) {
     const wings = folded && open ? open.map((value, i) => folded[i] + (value - folded[i]) * spread) : open;
     const breath = given ?? Math.sin(time * TAU * 0.35), sway = walk * Math.sin(time * TAU), twice = walk * Math.sin(time * TAU * 2 + 1), upright = at.fore3L[1] > HANDS_FROM;
     const sinks = walk * (0.012 + 0.008 * Math.cos(time * TAU * 2)) - 0.003 * breath * (1 - walk), lean = walk * 0.012 * Math.sin(time * TAU * 2) + bent;
@@ -65,7 +66,7 @@ function onFoot({ at, wings: open, folded }, walk, time, look, nod, spread, { br
     for (const foot of Object.keys(FEET)) {
         if (upright && foot.startsWith('fore')) continue;
         const part = foot.slice(0, 4), side = foot[4], [ahead, up, roll] = walk ? pawAt(time - FEET[foot]) : [0, 0, 0], joints = jointsOf(at, part, side);
-        const away = [joints[0][0] - at.hip[0], joints[0][1] - at.hip[1]], c = Math.cos(lean), s = Math.sin(lean), stands = walk ? -0.02 : foot === 'hindR' || foot === 'foreL' ? -0.05 : 0.02;
+        const away = [joints[0][0] - at.hip[0], joints[0][1] - at.hip[1]], c = Math.cos(lean), s = Math.sin(lean), stands = walk ? -0.02 : (part === 'hind' ? -1 : 1) * (side === 'L' ? 1 : -1) * (upright ? near : 0.5) * APART;
         const stride = stepOf(joints);
         const goal = [joints[2][0] + ahead * stride + stands, joints[2][1] + (up * LIFT + roll * 0.17) * stride];
         legTurns(joints, [hip[0] + c * away[0] - s * away[1], hip[1] + s * away[0] + c * away[1]], goal, roll, lean).forEach((turn, i) => { turns[part + (i + 1) + side] = [0, 0, turn]; });

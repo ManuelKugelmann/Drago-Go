@@ -6,6 +6,24 @@
 .story-read { min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; overflow: hidden; }
 /* a painting in a book: it runs out into the paper */
 .story-view { flex: 1 1 0; min-height: 0; max-height: 210px; width: 100%; -webkit-mask: radial-gradient(closest-side, #000 72%, transparent); mask: radial-gradient(closest-side, #000 72%, transparent); }
+/* what the page tells of (sky in data/stories/): rain drawn over a grey picture, a dark wood, or one
+   where a lantern hangs on the branch at the top of encounter-forest: measured by the width, as the picture is */
+.story-view { position: relative; }
+.story-view::after { content: ''; display: block; height: 100%; }
+.story-view[data-sky='rain'] { filter: saturate(0.6); }
+.story-view[data-sky='rain']::after { background: url(/art/things/drawn-rain.webp) 0 0 / 200px, rgb(74 92 112 / 0.5); }
+.story-view[data-sky='dark']::after { background: radial-gradient(circle at 50% 46%, rgb(255 206 120 / 0.34), transparent 34%), rgb(20 34 66 / 0.62); }
+.story-view[data-sky='lantern']::after { background: rgb(20 34 66 / 0.66); }
+.story-view[data-sky='lantern']::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    left: 38%;
+    width: 62%;
+    aspect-ratio: 1;
+    margin-top: -8%;
+    background: url(/art/things/lantern.webp) 50% 44.6% / 14.5% no-repeat, radial-gradient(closest-side, rgb(255 214 130 / 0.6), rgb(255 200 110 / 0.24) 38%, transparent);
+}
 .story-blind .story-view { display: none; }
 .story h3 { flex: none; margin: 0; font: 700 22px/1.15 var(--lettering); text-align: center; text-wrap: balance; }
 .story-text { flex: none; width: 100%; margin: 0; padding: 0 4px; box-sizing: border-box; line-height: 1.45; font-weight: 500; text-align: left; text-wrap: pretty; hyphens: auto; }

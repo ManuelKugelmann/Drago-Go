@@ -50,7 +50,7 @@ export const GERMAN_PRIMARY = [
             ['Welcher Satz sagt, dass Lia nicht böse ist?', 0],
         ] },
     ] },
-    { id: 'im-wald', from: 1, to: 2, place: 'encounter-forest', at: 90, title: 'Die Laterne im Wald', pages: [
+    { id: 'im-wald', from: 1, to: 2, place: 'encounter-forest', at: [0, 0, 0, 90], sky: ['lantern', 'lantern', 'lantern', 'dark'], title: 'Die Laterne im Wald', pages: [
         { say: ['Im Wald ist es dunkel.', 'Nur eine Laterne ist hell.', 'Sie hängt an einem Ast.'], asks: [
             ['Wie ist es im Wald?', 0, 'dunkel', ['laut', 'heiß', 'bunt', 'nass']],
             ['Woran hängt die Laterne?', 2, 'an einem Ast', ['an der Wand', 'an einem Haus', 'am Mond', 'an einem Seil']],
@@ -95,7 +95,7 @@ export const GERMAN_PRIMARY = [
             ['Wie lange ist sie wohl nicht so schnell gefahren?', 2, 'zwanzig Jahre', ['zwei Jahre', 'zwölf Tage', 'einen Winter', 'zehn Jahre']],
         ] },
     ] },
-    { id: 'regentag', from: 2, to: 3, place: 'encounter-meadow', title: 'Ein Tag im Regen', pages: [
+    { id: 'regentag', from: 2, to: 3, place: 'encounter-meadow', sky: ['rain', 'rain', 'rain', ''], title: 'Ein Tag im Regen', pages: [
         { say: ['Seit drei Tagen regnet es.', 'Die Wiese ist eine einzige Pfütze.', 'Die Schnecken finden das wunderbar.', 'Die Grille aber sitzt unter einem Blatt und schimpft.'], asks: [
             ['Wie lange regnet es schon?', 0, 'drei Tage', ['einen Tag', 'zwei Tage', 'eine Woche', 'dreizehn Tage']],
             ['Wer mag den Regen?', 2, 'die Schnecken', ['die Grille', 'niemand', 'die Pfütze', 'alle']],

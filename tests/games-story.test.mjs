@@ -17,6 +17,7 @@ test('every story is whole: a picture, four pages, three questions a page that c
         assert.ok(!ids.has(story.id), story.id);
         ids.add(story.id);
         assert.ok(existsSync(new URL(`../public/art/${story.place}.webp`, import.meta.url)), `${story.id}: ${story.place}`);
+        if (story.sky) assert.ok(story.sky.length === story.pages.length && story.sky.every((one) => ['', 'rain', 'dark', 'lantern'].includes(one)), `${story.id}: a sky for every page`);
         assert.ok(story.from <= story.to && story.title.length < 34, story.id);
         assert.equal(story.pages.length, 4, story.id);
         for (const page of story.pages) {

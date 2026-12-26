@@ -43,7 +43,7 @@
 .maze-doors { position: absolute; left: 5%; right: 5%; /* the ring of the first game stays on the screen */ top: calc(30 * var(--y)); height: calc(172 * var(--y)); border-radius: 24px; }
 .maze-doors .maze-door { top: calc(-30 * var(--y)); }
 .game .maze-door {
-    --d: calc(var(--u) * var(--door, 1)); /* many openings are smaller ones */
+    --d: min(var(--u), var(--x) * var(--door, 1)); /* many openings are smaller ones, unless a wide window leaves them room */
     width: calc(112 * var(--d));
     height: calc(150 * var(--d));
     min-width: 0;

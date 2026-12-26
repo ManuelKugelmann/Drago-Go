@@ -73,7 +73,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     way.node.classList.add('builder-dots');
     head.append(way.node);
     const bubble = root.closest('.game')?.querySelector('.game-say');
-    let scene = null, view = null, moving = null, stripped = '';
+    let scene = null, view = null, moving = null, stripped = '', wanted = { size: 0, sharp: '' };
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
     const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, price: null, loading: false, starting: false, train: null, tumble: null, loads: [], dock: null, till: false, heap: [], tag: null };
 
@@ -112,10 +112,12 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         model.board = fitSign(ctx, view.panel.sign, sums, low);
         go.style.width = `${view.panel.button}px`;
         go.classList.toggle('builder-slim', view.panel.small < 0.85);
-        const size = Math.round(dragonSize(view.cell)), sharp = `${size} ${zoomOf(canvas)}`; // the dragon is painted for the size it is shown at: anew when the window or its enlargement has changed
-        if (!scene) scene = createScene(themeFor(friend.category), strips(size), tallOf(friend.growth), hourOfPlace(placeOf(friend.category), time));
-        else if (sharp !== stripped) restrip(scene, strips(size));
-        stripped = sharp;
+        const size = Math.round(dragonSize(view.cell));
+        wanted = { size, sharp: `${size} ${zoomOf(canvas)}` }; // the dragon is painted for the size it is shown at: anew when the window or its enlargement has changed (frame)
+        if (!scene) {
+            scene = createScene(themeFor(friend.category), strips(size), tallOf(friend.growth), hourOfPlace(placeOf(friend.category), time));
+            stripped = wanted.sharp;
+        }
         model.train.lead = Math.max(LEAD, 2 + (0.3 * scene.tall * dragonSize(view.cell)) / view.cell); // a dragon that is large beside a small wagon stands further in front of it
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
         purse(view, paying() ? model.price.pieces : null, model.price.given);
@@ -384,6 +386,10 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         if (dt === null) return 0; // the screen offers more pictures than the site needs
         if (busy && !moving && pace.add(pacer.gap)) fit(); // judged while something is built or driven: at rest it paints seldom on purpose
         model.drag = input.drag;
+        if (wanted.sharp !== stripped && !isStripping(scene)) { // one set of pictures at a time: a window that is being pulled wider asks for many sizes
+            restrip(scene, strips(wanted.size));
+            stripped = wanted.sharp;
+        }
         if (model.starting && isUp(model.train)) { reload(model.train); Object.assign(model, { starting: false, run: createCrossing(model.site) }); }
         if (model.run) {
             advance(model.run, dt);

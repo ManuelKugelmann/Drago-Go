@@ -101,6 +101,27 @@ function tree(ctx, x, y, s) {
     }
 }
 
+const BEHIND = 0.35; // of its size: so far down behind the crest a plant has its foot
+
+/** What grows behind the crest of a hill, drawn before the hill: the dragon rides past in front of it and nothing stands in its way. */
+function plants(ctx, scene, track, lane, x0, x1) {
+    for (let i = Math.floor(x0 / 130) - 1; i <= Math.ceil(x1 / 130) + 1; i++) {
+        const density = hash(i * 2 + lane * 7919);
+        if (density < 0.4) continue;
+        for (let k = 0; k < (density > 0.82 ? 3 : density > 0.62 ? 2 : 1); k++) {
+            const x = i * 130 + hash(i + lane * 31 + k * 17) * 100;
+            if (inChasm(track, lane, x)) continue;
+            // where the routes lie apart, a plant of the front route stays lower than the back route: nothing stands before the dragon up there
+            const room = lane || splitAt(track, x) < 0.02 ? Infinity : rimAt(track, 0, x) - rimAt(track, 1, x) - PLANT_CLEAR;
+            const size = Math.min((16 + hash(i * 5 + k * 3 + lane) * 24) * (lane ? 0.8 : 1), room / PLANT_TALL);
+            if (size < PLANT_LEAST) continue;
+            const y = heightAt(track, lane, x) + size * BEHIND;
+            if (scene.painter) scene.painter.plant(ctx, x, y, size, lane, i * 7 + k);
+            else tree(ctx, x, y, size);
+        }
+    }
+}
+
 function route(ctx, scene, track, lane) {
     const { cam, theme } = scene;
     const x0 = Math.floor((cam.x - 20) / 8) * 8, x1 = cam.x + scene.vw + 28, bottom = cam.y + scene.vh + 10; // fixed grid keeps chasm walls steady
@@ -108,6 +129,8 @@ function route(ctx, scene, track, lane) {
     for (let x = x0; x <= x1; x += 8) rim.push([x, heightAt(track, lane, x)]);
     const outline = () => { for (const [x, y] of rim) ctx.lineTo(x, y); };
     const body = () => { ctx.moveTo(x0, bottom); outline(); ctx.lineTo(x1, bottom); ctx.closePath(); };
+    ctx.fillStyle = lane ? theme.inkBack : theme.ink; // the drawn trees
+    plants(ctx, scene, track, lane, x0, x1);
     if (scene.painter) scene.painter.ground(ctx, lane, body, rim, cam.y + scene.vh * 0.45, bottom);
     else {
         ctx.beginPath();
@@ -123,21 +146,6 @@ function route(ctx, scene, track, lane) {
         ctx.strokeStyle = lane ? 'rgb(255 255 255 / 0.35)' : 'rgb(255 255 255 / 0.8)';
         ctx.lineWidth = lane ? 1.5 : 2.5;
         ctx.stroke();
-        ctx.fillStyle = lane ? theme.inkBack : theme.ink;
-    }
-    for (let i = Math.floor(x0 / 130) - 1; i <= Math.ceil(x1 / 130) + 1; i++) {
-        const density = hash(i * 2 + lane * 7919);
-        if (density < 0.4) continue;
-        for (let k = 0; k < (density > 0.82 ? 3 : density > 0.62 ? 2 : 1); k++) {
-            const x = i * 130 + hash(i + lane * 31 + k * 17) * 100;
-            if (inChasm(track, lane, x)) continue;
-            // where the routes lie apart, a plant of the front route stays lower than the back route: nothing stands before the dragon up there
-            const room = lane || splitAt(track, x) < 0.02 ? Infinity : rimAt(track, 0, x) - rimAt(track, 1, x) - PLANT_CLEAR;
-            const y = heightAt(track, lane, x) + 2, size = Math.min((16 + hash(i * 5 + k * 3 + lane) * 24) * (lane ? 0.8 : 1), room / PLANT_TALL);
-            if (size < PLANT_LEAST) continue;
-            if (scene.painter) scene.painter.plant(ctx, x, y, size, lane, i * 7 + k);
-            else tree(ctx, x, y, size);
-        }
     }
 }
 

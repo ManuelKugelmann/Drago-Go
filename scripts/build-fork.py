@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 from PIL import Image
 from carry_on import painted
-from joinery import ART, DARK, OAK, PALE, SHADE, Picture, noise
+from joinery import ART, DARK, PALE, Picture, noise
 
 DATA = ART.parent.parent / 'src/data/forkMeadow.js'
 # start: where the ways part, the dragon stands there. ends: where the three signs stand. hide: the painted way that gives way (ellipses: x, y, half width, half height, turn), shift: where the grass over it comes from
@@ -58,22 +58,25 @@ def tuft(im, grass, x, foot, wide, tone):
     data[..., :3] = (data[..., :3] * tone).clip(0, 255); piece = Image.fromarray(data.astype(np.uint8)); whole = Image.new('RGBA', im.size); whole.paste(piece, (round(x - piece.width / 2), round(foot - piece.height))); im.alpha_composite(whole)
 
 
-def boards(p, wide, top, rows, high, seed, nails):
-    p.lay(SHADE, (12, top + rows * high / 2), (wide - 12, top + rows * high / 2), rows * high - 14, seed, shade=0.3)
-    for i in range(rows): d = 1.5 * (-1) ** i; p.lay(OAK if i else PALE, (7 + 3 * i, top + high * (i + 0.5) + d), (wide - 7 - 2 * i, top + high * (i + 0.5) - d), high - 1, seed + i, shade=0.35, light=0.8)
+SEEDS = 4, 12  # their grain
+
+
+def plank(p, wide, top, high, seed, nails):
+    """One broad board: no gap between two of them runs through the words. The nails sit above and below what is written."""
+    p.lay(PALE, (7, top + high / 2), (wide - 7, top + high / 2), high, seed, shade=0.35, light=0.75)
     for x in nails:
-        for i in range(rows): p.nail(x, top + high * (i + 0.5), 3)
+        for y in (top + 11, top + high - 11): p.nail(x, y, 3)
 
 
 def sign():
-    """One of the three: the boards are the upper 122 px, below them the post."""
-    p = Picture(260, 262); p.lay(DARK, (130, 4), (130, 258), 22, 44, shade=0, light=0.9); boards(p, 260, 14, 2, 54, 4, (130,)); return p.done()
+    """One of the three: the board is the upper 122 px, below it the post."""
+    p = Picture(260, 262); p.lay(DARK, (130, 4), (130, 258), 22, 44, shade=0, light=0.9); plank(p, 260, 14, 107, SEEDS[0], (124, 136)); return p.done()
 
 
 def word():
     p = Picture(480, 196)
     for x in (84, 396): p.lay(DARK, (x, 4), (x, 192), 20, 50 + x, shade=0, light=0.9)
-    boards(p, 480, 16, 2, 64, 12, (84, 396)); return p.done()
+    plank(p, 480, 16, 127, SEEDS[1], (84, 396)); return p.done()
 
 
 if __name__ == '__main__':

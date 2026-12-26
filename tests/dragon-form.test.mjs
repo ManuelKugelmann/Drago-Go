@@ -11,7 +11,7 @@ import { limbTurns } from '../src/dragons/form/aim.js';
 import { legTurns, lidsAt, poseOf, strideOf } from '../src/dragons/form/poses.js';
 import { wildGrowth, wildLook } from '../src/care/wild.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
-import { tintOf } from '../src/dragons/form/tint.js';
+import { eyesOf, tintOf } from '../src/dragons/form/tint.js';
 import { formFor } from '../src/dragons/form/which.js';
 import { headingOf, movesOf } from '../src/dragons/form/moves.js';
 import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, step } from '../src/dragons/painted/motion.js';
@@ -265,4 +265,9 @@ test('3D form: does what the painted dragon does, and nothing jumps while it doe
     }
     assert.equal(headingOf({ view: 'back' }), Math.PI / 2);
     assert.ok(Math.cos(headingOf({ flip: 1 })) > 0.9 && Math.cos(headingOf({ flip: -1 })) < -0.9);
+});
+
+test('the younger it is the fewer lines are in its face, and a grown one keeps all of them', () => {
+    const [young, half, grown] = [0, 0.5, 1].map((growth) => eyesOf({ size: 1, lid: 0.2 }, {}, growth));
+    for (const line of ['browLong', 'dent', 'hollows', 'skin']) assert.ok(young[line] < half[line] && half[line] < grown[line] && grown[line] === 1, line);
 });

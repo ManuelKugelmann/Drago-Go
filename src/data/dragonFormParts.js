@@ -37,8 +37,8 @@ export const OWN_TIPS = { farnfluegel: { rolled: 560, long: 0.42, thick: [0.017,
 /** How the build differs from the paintings: so much rounder (above 0) or slimmer each part is round its bones; arms: so much longer. */
 export const BUILD = { round: { hip: -0.15, tail1: -0.15, tail2: -0.1, hind1: -0.08, chest: 0.05, fore1: 0.16, fore2: 0.16, fore3: 0.1 }, arms: 0.15 };
 
-/** What age does to a face: [the youngest, a fully grown one]. snout: how far it moves ahead, a share of a cell of the sheet, horns: how long they are, brow: how thick it is drawn. */
-export const AGES = { snout: [-0.05, 0.022], horns: [0.42, 1.12], brow: [0.7, 1.3], eye: [0.15, -0.05], lid: [-0.05, 0.09] };
+/** What age does to a face: [the youngest, a fully grown one]. snout: how far it moves ahead, a share of a cell of the sheet, horns: how long they are, brow: how thick it is drawn, browLong: how long. The youngest have the fewest lines: dent: at the corner of the mouth, hollows: shade round the eyes, skin: how deep its scales are. */
+export const AGES = { snout: [-0.05, 0.022], horns: [0.42, 1.12], brow: [0.7, 1.3], eye: [0.15, -0.05], lid: [-0.05, 0.09], browLong: [0.58, 1], dent: [0, 1], hollows: [0.25, 1], skin: [0.6, 1] };
 /** So much longer than their form has them are the horns of a kind, seen from the front they were stubs. */
 export const LONGER_HORNS = { frostling: 1.3, glutnase: 1.8, farnfluegel: 1.3 };
 /** How far the corner of the mouth goes up, by nature: no two natures smile the same. */
