@@ -119,11 +119,11 @@
     background:
         url(/art/encounter/grass.webp) 50% 100% / 24px 17px no-repeat,
         linear-gradient(90deg, #3f2917 1px, #b58a57 1px 4px, #8a6038 4px 7px, #5c3d20 7px) 50% 0 / 9px 22px no-repeat,
-        radial-gradient(closest-side, rgb(28 52 34 / 0.45), transparent) 50% 100% / 44px 11px no-repeat;
+        radial-gradient(closest-side, rgb(var(--shade, 28 52 34) / 0.45), transparent) 50% 100% / 44px 11px no-repeat;
 }
 /* the signposts at both ends of the garden: to the farm and to the endless land */
 .garden-post { position: absolute; z-index: 3; width: calc(var(--unit) * 104); min-width: 84px; min-height: 0; padding: 0; border: 0; border-image: none; background: none; box-shadow: none; translate: -50% -96%; filter: var(--light-signs, none); }
-.garden-post::before { content: ''; position: absolute; z-index: -1; inset: 84% 18% 0; background: radial-gradient(closest-side, rgb(28 52 34 / 0.45), transparent); }
+.garden-post::before { content: ''; position: absolute; z-index: -1; inset: 84% 18% 0; background: radial-gradient(closest-side, rgb(var(--shade, 28 52 34) / 0.45), transparent); }
 .garden-post img { display: block; width: 100%; }
 .garden-points-left > img { scale: -1 1; }
 .garden-post > span { position: absolute; inset: 13% 16% auto 8%; color: #2f1c10; font: 700 calc(var(--unit) * 17)/1.1 var(--lettering); font-size: max(14px, calc(var(--unit) * 17)); text-shadow: var(--worn); rotate: 2deg; }
@@ -182,6 +182,7 @@
     background: url(/art/garden/lawn.webp) 62% 72% / auto 210%, url(/art/garden/sky.webp) center / cover, linear-gradient(#cfeeff 35%, #a9d77a 35%); /* a corner of the garden */
     box-shadow: 0 0 0 1.5px var(--ink);
 }
+.garden-snowy .garden-look-picture { background-image: url(/art/garden/snow/lawn.webp), url(/art/garden/snow/sky.webp), linear-gradient(#cfe4f4 35%, #e6ecf5 35%); }
 .garden-look[aria-pressed='true'] .garden-look-picture { box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 5px #ffd35a; }
 
 /* a phone held sideways has little height */
