@@ -44,6 +44,7 @@ export const strideOf = (at) => stepOf(jointsOf(at, 'hind', 'L')) / ON_GROUND;
  * rest: { at: { bone: [x, y, z] }, tip: end of the tail, wings?: [out, round, back], how its left wing is held on foot, folded?: the same for one that can fold }, action: 'stand', 'walk', 'sit', 'lie' (snout on its paws), 'slide' (on its belly) or 'fly', time: rounds of steps or wing beats (seconds when it stays where it is),
  * look: how far the head is turned to its left, nod: up; radians, spread: 0 folded .. 1 open, on foot
  * for one that has a rhythm of its own (moves.js): breath: -1..1, wag: phase of its tail, swing: how far that goes, times, lean: how far it bends back, radians, side: 1 or -1, to which side its tail lies when it rests, near: 1 its left side is seen .. -1 its right one: the foot of that side stands behind, or both legs would look like one
+ * rest.curls: radians, how far each bone of its tail rolls in while it is on foot
  * rest.settle: { action: { hip, neck, arms, tail } } what this body needs to touch the ground when it rests (settle.js)
  * -> { hip: [x, y, z], wide: size of its wings, turns: { bone: [x, y, z, order] } }, bones that are not named are as at rest
  */
@@ -52,7 +53,7 @@ export function poseOf(rest, action, time, own = {}) {
     return action === 'fly' ? flying(rest, time, look) : Object.hasOwn(RESTS, action) ? resting(rest, RESTS[action], rest.settle?.[action] ?? LEVEL, time, look, nod, spread, own) : onFoot(rest, action === 'walk' ? 1 : 0, time, look, nod, spread, own);
 }
 
-function onFoot({ at, wings: open, folded }, walk, time, look, nod, spread, { breath: given, wag, swing = 1, lean: bent = 0, near = 1 }) {
+function onFoot({ at, wings: open, folded, curls = [] }, walk, time, look, nod, spread, { breath: given, wag, swing = 1, lean: bent = 0, near = 1 }) {
     const wings = folded && open ? open.map((value, i) => folded[i] + (value - folded[i]) * spread) : open;
     const breath = given ?? Math.sin(time * TAU * 0.35), sway = walk * Math.sin(time * TAU), twice = walk * Math.sin(time * TAU * 2 + 1), upright = at.fore3L[1] > HANDS_FROM;
     const sinks = walk * (0.012 + 0.008 * Math.cos(time * TAU * 2)) - 0.003 * breath * (1 - walk), lean = walk * 0.012 * Math.sin(time * TAU * 2) + bent;
@@ -60,7 +61,7 @@ function onFoot({ at, wings: open, folded }, walk, time, look, nod, spread, { br
         hip: [0.03 * sway, 0, lean], chest: [-0.06 * sway, 0, 0],
         neck1: [0, -look * 0.3, nod * 0.3 + 0.02 * breath + 0.03 * twice], neck2: [0, -look * 0.3, nod * 0.2], head: [0, -look * 0.4, nod * 0.5 - 0.03 * twice - 0.02 * breath],
     };
-    for (let i = 1; i <= 6; i++) turns[`tail${i}`] = [0, ASIDE[i - 1] * (walk ? 0.5 : 1) + (walk ? 0.13 : 0.06 * swing) * Math.sin((wag ?? time * TAU * (walk ? 1 : 0.3)) - i * 0.55), 0];
+    for (let i = 1; i <= 6; i++) turns[`tail${i}`] = [0, ASIDE[i - 1] * (walk ? 0.5 : 1) + (walk ? 0.13 : 0.06 * swing) * Math.sin((wag ?? time * TAU * (walk ? 1 : 0.3)) - i * 0.55), curls[i - 1] ?? 0];
     for (const [side, sign] of SIDES) {
         turns[`wing1${side}`] = wings ? [(wings[0] + 0.04 * breath) * sign, wings[1] * sign, wings[2], 'YXZ'] : [(HALF_OPEN + 0.04 * breath) * sign, 0, 0];
         if (upright) Object.assign(turns, { [`fore1${side}`]: [0, 0, 0.28 * sway * sign + 0.03 * breath], [`fore2${side}`]: [0, 0, 0.1 * sway * sign] });

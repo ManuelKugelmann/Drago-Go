@@ -140,14 +140,14 @@ function flag(scale, light, dark) { // a pennant 56 wide, 35 high
  * -> resolves to the painter once the pictures are there, or to null.
  */
 export async function createPainter(theme, hour = null) {
-    const { far, horizon, ground, back, plants, rock, strewn } = theme.look;
+    const { far, horizon, goesOn, ground, back, plants, rock, strewn } = theme.look;
     // the land far behind: its painting for this shape of window, and what stands nearer in it over that
     let land = paintingFor(far, window.innerWidth, window.innerHeight), stale = false;
     const layersOf = async ({ art, near }) => (await Promise.all([art, near].filter(Boolean).map(picture))).filter(Boolean);
     const [first, floor, floorBack, stone, ...grown] = await Promise.all([layersOf(land), ...[ground, back, rock, ...plants, ...strewn].map(picture)]), trees = grown.slice(0, plants.length), small = grown.slice(plants.length);
     let layers = first;
     if (!layers.length || !floor || !floorBack || !stone || grown.some((one) => !one)) return null;
-    const lit = themeInHour(theme, hour), deep = lineTone(lit.ink, 0.35);
+    const lit = themeInHour(theme, hour), deep = lit.look.shade ?? lineTone(lit.ink, 0.35);
     let made = null;
 
     // Puts everything together for this size of the screen. Kept when the picture gets a little lower or higher (the line
@@ -161,11 +161,12 @@ export async function createPainter(theme, hour = null) {
         if (made && !stale && width === made.width && k <= made.k && height <= made.high && height > made.high * 0.6) return;
         stale = false;
         const shape = layers[0].naturalWidth / layers[0].naturalHeight, high = height * 1.15, line = shape > 1 ? horizon ?? HORIZON : HORIZON;
-        const wide = Math.max(width * SPARE, height * (shape > 1 ? (1 - AT) / (1 - line) : 1.04) * shape), tall = wide / shape;
+        const wide = Math.max(width * SPARE, height * (shape > 1 ? (goesOn ? AT / line : (1 - AT) / (1 - line)) : 1.04) * shape), tall = wide / shape, end = AT * height + (1 - line) * tall;
         const behind = sheet(wide, high, ratio);
         behind.ctx.fillStyle = theme.ridges[1];
         behind.ctx.fillRect(0, 0, wide, high);
         for (const layer of layers) behind.ctx.drawImage(layer, 0, AT * height - line * tall, wide, tall);
+        if (end < high) behind.ctx.drawImage(layers[0], 0, layers[0].naturalHeight - 1, layers[0].naturalWidth, 1, 0, end - 1, wide, high - end + 1);
         behind.ctx.fillStyle = shade(behind.ctx, 0, height, `${theme.sky[0]}18`, `${theme.sky[1]}48`); // a little air: the numbers have to stand out
         behind.ctx.fillRect(0, 0, wide, high);
         const tile = (image) => { const { canvas, ctx } = sheet(TILE, TILE, k); ctx.drawImage(image, 0, 0, TILE, TILE); return { canvas: inHour(canvas, hour), grown: TILE / canvas.width, fills: null }; };

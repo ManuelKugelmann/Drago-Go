@@ -5,10 +5,11 @@ import { hexInHour } from '../hour-colour.js';
 // look: the pictures (public/art/) the painted ride is made of: the world far behind (horizon: where it lies in its painting for wide windows, a share
 // of the height; src/games/place.js says which one that is), the ground of the front and the back
 // route, cap: the colour of the edge on top of them (front, back), plants, the rock that lies in the way, and strewn: small things that grow on the
-// front slope below its edge (nothing there that looks as if it lay in the way).
+// front slope below its edge (nothing there that looks as if it lay in the way); shade: the colour the slope has where it grows deeper, if not the
+// darkened one of the ink; goesOn: the painting may end above the window's lower edge, its ground simply goes on (a wide one is shown smaller on a phone).
 export const THEMES = {
     ice: { sky: ['#6fb6e6', '#e6f6fb'], sun: '#ffffff', ridges: ['#b9dcee', '#96c6e2', '#74aed3'], front: ['#ffffff', '#cfe6f3'], back: ['#dcedf7', '#a9cfe6'], ink: '#24506b', inkBack: '#6a9ab6',
-        look: { far: 'builder/winter', ground: 'adventure/ground-snow-floor', back: 'adventure/ground-snow-low', cap: ['#ffffff', '#eef7fc'], plants: ['adventure/snow-fir', 'adventure/snow-fir-2', 'adventure/snow-bush', 'adventure/snow-fir-3'], rock: 'adventure/snow-rock', strewn: ['adventure/snow-drift'] } },
+        look: { far: 'builder/winter', goesOn: true, shade: '#6d92bf', ground: 'adventure/ground-snow-floor', back: 'adventure/ground-snow-low', cap: ['#ffffff', '#eef7fc'], plants: ['adventure/snow-fir', 'adventure/snow-fir-2', 'adventure/snow-bush', 'adventure/snow-fir-3'], rock: 'adventure/snow-rock', strewn: ['adventure/snow-drift', 'adventure/snow-bush-empty', 'adventure/snow-drift'] } },
     desert: { sky: ['#f2a65a', '#fde8b8'], sun: '#fff6d8', ridges: ['#eec489', '#e2a968', '#d18d4f'], front: ['#fdeeb5', '#e9c277'], back: ['#f2d596', '#d9a862'], ink: '#6b3f1d', inkBack: '#a8763f',
         look: { far: 'encounter-desert', horizon: 0.492, ground: 'adventure/ground-island-low', back: 'adventure/ground-island-low', cap: ['#fbe6ae', '#f0d39a'], plants: ['adventure/desert-palm', 'adventure/desert-bush', 'sprites/grass-seed', 'adventure/desert-palm-2'], rock: 'encounter/rock-sand', strewn: ['sprites/grass-seed', 'adventure/desert-bush'] } },
     forest: { sky: ['#62b8d8', '#e3f5d6'], sun: '#fffbe0', ridges: ['#b4dba6', '#8fc587', '#69ac6b'], front: ['#d9f2b4', '#8fcf7a'], back: ['#b4dd96', '#6fb468'], ink: '#1f4d2c', inkBack: '#4f8a52',
@@ -20,7 +21,7 @@ export const THEMES = {
     mountain: { sky: ['#7d9cc4', '#eef0ea'], sun: '#fffdf0', ridges: ['#c9cdd3', '#a9b0ba', '#8a93a1'], front: ['#f4f1ea', '#c8beb0'], back: ['#ddd6ca', '#aba090'], ink: '#3b3a3f', inkBack: '#7d7a80',
         look: { far: 'encounter-mountain', horizon: 0.614, ground: 'adventure/ground-forest-floor', back: 'adventure/ground-cave-low', cap: ['#a2b56c', '#9aad80'], plants: ['sprites/tree-fir', 'sprites/tree-spruce', 'sprites/bush-flower', 'sprites/tree-fir'], rock: 'sprites/rock', strewn: ['sprites/flowers', 'sprites/grass', 'sprites/clover', 'sprites/flowers-blue', 'sprites/grass-tall'] } },
     sky: { sky: ['#5b93dc', '#fbe2d6'], sun: '#fffbe6', ridges: ['#e9dcf0', '#d3d6f2', '#b9c6ee'], front: ['#ffffff', '#d9def7'], back: ['#ece8fb', '#c3cbef'], ink: '#3d4580', inkBack: '#7f88c0',
-        look: { far: 'encounter-sky', ground: 'adventure/ground-snow-floor', back: 'adventure/ground-snow-low', cap: ['#ffffff', '#f4ecfb'], plants: ['encounter/cloud-high', 'sprites/tree-blossom', 'encounter/cloud-wide', 'encounter/cloud-high'], rock: 'adventure/snow-rock', strewn: ['encounter/cloud-wide'] } },
+        look: { far: 'encounter-sky', shade: '#9197cd', ground: 'adventure/ground-snow-floor', back: 'adventure/ground-snow-low', cap: ['#ffffff', '#f4ecfb'], plants: ['encounter/cloud-high', 'sprites/tree-blossom', 'encounter/cloud-wide', 'encounter/cloud-high'], rock: 'adventure/snow-rock', strewn: ['encounter/cloud-wide'] } },
 };
 
 /** The ring round a number: honey for a push, river blue for points; and what is drawn on its small disc: a flash, and the golden star that means points everywhere. */
@@ -35,5 +36,5 @@ export const placeOf = (category) => (THEMES[category] ? category : 'forest');
 export function themeInHour(theme, hour) {
     if (!hour) return theme;
     const lit = (colour) => hexInHour(colour, hour), all = (colours) => colours.map(lit);
-    return { ...theme, sky: all(theme.sky), ridges: all(theme.ridges), front: all(theme.front), back: all(theme.back), ink: lit(theme.ink), inkBack: lit(theme.inkBack), look: { ...theme.look, cap: all(theme.look.cap) } };
+    return { ...theme, sky: all(theme.sky), ridges: all(theme.ridges), front: all(theme.front), back: all(theme.back), ink: lit(theme.ink), inkBack: lit(theme.inkBack), look: { ...theme.look, cap: all(theme.look.cap), ...(theme.look.shade && { shade: lit(theme.look.shade) }) } };
 }

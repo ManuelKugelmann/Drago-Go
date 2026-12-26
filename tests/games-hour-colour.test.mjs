@@ -23,7 +23,9 @@ test('a hill by day is the theme itself; by dusk and night its land and sky are 
             lit.look.cap.forEach((colour, i) => assert.ok(bright(colour) < bright(theme.look.cap[i]), `${name} cap ${i}`));
             assert.ok(bright(lit.ink) <= bright(theme.ink) && bright(lit.inkBack) < bright(theme.inkBack), `${name} ink`);
             assert.equal(lit.sun, theme.sun, name);
-            const { cap, ...pictures } = lit.look, { cap: byDay, ...same } = theme.look;
+            const { cap, shade, ...pictures } = lit.look, { cap: byDay, shade: shadeByDay, ...same } = theme.look;
+            assert.equal(Boolean(shade), Boolean(shadeByDay), `${name}: a shade of its own only where the day has one`);
+            if (shade) assert.ok(bright(shade) < bright(shadeByDay), `${name} shade`);
             assert.deepEqual(pictures, same, `${name}: the same pictures`);
             assert.equal(theme.look.cap, byDay, 'the theme of the day is not written into');
             assert.match(cap.join(''), /^(#[0-9a-f]{6}){2}$/);
