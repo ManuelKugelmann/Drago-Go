@@ -79,13 +79,14 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 .encounter-bubble { color: #3a2418; text-align: center; }
 .encounter-bubble::after { left: calc(var(--tail, 60%) - 7px); }
 .encounter-bubble .world-says { margin: 0; }
-/* how many tasks are solved: paper lamps under the words */
-.encounter-stars { margin: 2px 0 0; height: 28px; display: grid; place-items: center; }
-.encounter-stars .lights { --lamp: 20px; vertical-align: middle; }
-/* beside a task there is little room: the stars follow the words */
+/* how many tasks are solved: paper lamps on a string beside the small board. The bubble holds only what the dragon says; where the row is
+   too narrow for both, the lamps hang under the board */
+.encounter-under { display: flex; flex-wrap: wrap; align-items: center; }
+.encounter-stars { margin: -3px 0 0 8px; height: 21px; display: grid; place-items: center; }
+.encounter-stars .lights { --lamp: 15px; vertical-align: middle; }
+/* beside a task there is little room: the words stand in one line with it */
 .encounter-asking .encounter-bubble { width: max-content; max-width: min(340px, calc(100% - 24px)); padding: 5px 16px 7px; }
 .encounter-asking .encounter-bubble > :not(.encounter-question) { display: inline; margin: 0 2px; font-size: 17px; }
-.encounter-asking .encounter-stars .lights { --lamp: 14px; }
 .encounter-question { margin: 2px 0 3px; font-size: clamp(28px, 9vw, 40px); font-weight: 700; line-height: 1.15; }
 .encounter-question.long { font-size: clamp(21px, 6vw, 26px); line-height: 1.2; }
 .encounter-question.wordy { font-size: clamp(18px, 5.2vw, 22px); line-height: 1.25; }
@@ -105,9 +106,8 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
     .encounter-asking .encounter-bubble > :not(.encounter-question) { font-size: 22px; }
     .encounter-question.long { font-size: 30px; }
     .encounter-question.wordy { font-size: 26px; }
-    .encounter-stars { height: 34px; }
-    .encounter-stars .lights { --lamp: 25px; }
-    .encounter-asking .encounter-stars .lights { --lamp: 18px; }
+    .encounter-stars { height: 25px; }
+    .encounter-stars .lights { --lamp: 19px; }
     .encounter-category { font-size: 16px; line-height: 18px; }
 }
 
@@ -119,13 +119,14 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
     .encounter-top .encounter-close { grid-area: 1 / 2; }
     .encounter-top button.encounter-camera { grid-area: 2 / 2; justify-self: center; width: 40px; min-height: 40px; margin: -4px 0 -6px; font-size: 28px; }
     .encounter-asking .encounter-camera { display: none; }
-    /* the bubble begins lower for it: smaller lamps give that height back, so it ends over the dragon's head as before */
-    .encounter:not(.encounter-asking) .encounter-stars { height: 20px; }
-    .encounter:not(.encounter-asking) .encounter-stars .lights { --lamp: 15px; }
 }
 
-/* a small phone with large writing: the dragon needs the height more than its category does */
-@media (max-aspect-ratio: 1/1) and (max-height: 480px) { .encounter-asking .encounter-category { display: none; } }
+/* a small phone with large writing: the dragon needs the height more than its category does; the lamps stay, small, under the name */
+@media (max-aspect-ratio: 1/1) and (max-height: 480px) {
+    .encounter-asking .encounter-category { display: none; }
+    .encounter-asking .encounter-stars { height: 14px; margin-top: -2px; }
+    .encounter-asking .encounter-stars .lights { --lamp: 12px; }
+}
 @media (min-aspect-ratio: 1/1) { .encounter-asking .encounter-bubble { max-width: min(460px, calc(54% - 24px)); } }
 /* a phone on its side */
 @media (min-aspect-ratio: 1/1) and (max-height: 420px) {
