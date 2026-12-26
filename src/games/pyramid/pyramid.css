@@ -30,6 +30,23 @@
     background: url(/art/things/plank.webp) center / 128% 100% no-repeat; /* its ends taper: only the middle is shown */
 }
 
+/* what it stands on: a scaffold as wide as the stage; its posts go on behind the keys down to the lower edge of the window, never beyond it: that
+   would make the game scroll (scripts/join-scaffold.py) */
+@supports (top: anchor(bottom)) {
+    .pyramid { anchor-name: --wall; }
+    .pyramid-game::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        position-anchor: --wall;
+        inset: calc(anchor(bottom) - 4px) anchor(right) 0 anchor(left);
+        margin: 0 -4%;
+        background: url(/art/things/scaffold.webp) top / 100% no-repeat;
+        filter: brightness(var(--light, 1));
+        pointer-events: none;
+    }
+}
+
 .pyramid-row {
     display: flex;
     justify-content: center;
