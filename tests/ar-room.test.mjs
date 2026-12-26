@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { eachFor, goodGuess, guesses, newPlan, onPicture, onScreen, scattered, tripsFor, tripsOf, wordQuestion } from '../src/ar/room/rules.js';
 import { LEAST, MOST, ROOM_KINDS, ROOM_TEXT } from '../src/data/room.js';
@@ -76,4 +77,11 @@ test('without a picture the things lie apart on the ground', () => {
 test('no word of the screen says that a room is untidy', () => {
     const words = Object.values(ROOM_TEXT).flatMap((one) => (typeof one === 'string' ? [one] : Array.isArray(one) ? one : []));
     for (const word of words) assert.ok(!/unordentlich|chaos|schmutzig|noch nicht|unaufgeräumt/i.test(word), word);
+});
+
+test('the pictures of the room are never written, read out or sent', () => {
+    for (const name of ['picture.js', 'room.js']) {
+        const code = readFileSync(new URL(`../src/ar/room/${name}`, import.meta.url), 'utf8');
+        assert.doesNotMatch(code, /toDataURL|toBlob|convertToBlob|getImageData|captureStream|\bsave\(|\bupdate\(|fetch\(|sendBeacon|caches|indexedDB|localStorage|MediaRecorder/, name);
+    }
 });
