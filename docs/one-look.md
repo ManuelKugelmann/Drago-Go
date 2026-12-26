@@ -15,7 +15,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | how far one is | small paper lamps on a string: dark, `lit`, `low` (done, but not right the first time), `now` | `src/kit/lights.js` |
 | what is chosen or meant | a ring of `var(--ring)`, 3 to 4 px | `outline` |
 | somebody speaks | cream bubble `#fffaf0`, line `--line` / `--edge` | nowhere else |
-| how a dragon is doing | plank under its name at the top (`src/base/status.js`); in the bubble stands only what it says | home |
+| how a dragon is doing | plank under its name at the top (`src/base/status.js`); in the bubble stands only what it says; in a meeting the lamps for solved tasks hang beside the small board under its name | home, meeting |
 
 - Words never lie loose on a picture: they stand on one of these.
 - On every screen the name hangs at the upper left and the way out (`asSignpost()`), a wooden arrow, hangs in the upper right corner (with a post only where it stands on the ground), at the same place and of the same size: `--at-left`, `--at-right`, `--at-top`, `--way` in `src/style.css`; size of the writing in `.hanging-sign`. No screen sets its own.
