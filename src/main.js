@@ -156,6 +156,7 @@ else if (wasPlaying()) goButton.click();
 const playerButton = document.getElementById('player');
 const showPlayer = () => {
     playerButton.textContent = currentName(getPlayers());
+    playerButton.style.setProperty('--letters', playerButton.textContent.length);
     playerButton.setAttribute('aria-label', `Spieler: ${currentName(getPlayers())}. Tippe, um den Namen zu ändern oder zu wechseln.`);
 };
 showPlayer();
