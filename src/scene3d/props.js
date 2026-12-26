@@ -40,8 +40,9 @@ function pictureOf(svg) {
 }
 
 /** stage: of stage.js. canvas: where it draws. sun(): where the light comes from, as in shine.js. light(): the light on the things themselves, as stage.light() takes it; without it the light of the place.
- * footing: where the ground carries nothing (water), the flat stone that lies under each of them, { picture, form, shape, top, eye } (slab.js). */
-export function createProps(stage, canvas, sun, light = () => null, footing = null) {
+ * footing: where the ground carries nothing (water), the flat stone that lies under each of them, { picture, form, shape, top, eye } (slab.js).
+ * dark: the tone of their shadows (shadow.js). */
+export function createProps(stage, canvas, sun, light = () => null, footing = null, dark = undefined) {
     let things = [], taken = false; // taken: one of them was taken away since the last picture
 
     // Its upper side lies level with the ground of the page, so the thing stands on it; it is laid once.
@@ -105,7 +106,7 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
                 moved = true;
                 const x = one.foot[0] + one.slip;
                 if (footing) layStone(one, x);
-                const under = shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), shade: FIRM });
+                const under = shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), shade: FIRM, tone: dark });
                 stage.sheet(`shadow-${one.index}`, { ...under, at: [under.at[0], one.foot[1], under.at[2]], below: BEFORE, over: true, always: true });
                 stage.sheet(`prop-${one.index}`, { at: [x, one.foot[1], one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, light: light(), onTop: true, over: true, always: true });
             }

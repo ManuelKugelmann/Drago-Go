@@ -156,11 +156,14 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         let stands = 0;
         for (const [index, card] of cards.entries()) {
             const picture = seen(card), wish = wishes[index], spot = wish && room.spots[stands++];
-            if (!picture || !spot) { for (const key of ['shadow', 'card']) stage.remove(`${key}${index}`); continue; }
+            if (!picture || !spot) { for (const key of ['shadow', 'card', 'drift']) stage.remove(`${key}${index}`); continue; }
             const width = wish.wide, { x, z } = spot, pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
-            const at = stood([x, 0, z]), { shade, takes, sheet } = rootedIn(card.art, card.height), shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade });
+            const at = stood([x, 0, z]), { shade, takes, sheet } = rootedIn(card.art, card.height), shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade, tone: place.dark });
             if (shadow) stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]] });
             stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts, form: formOf.get(card.art), outside: true, light: takes ? shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(card.art), takes)) : card.shade && shaded(light.place, card.shade) });
+            // what the wind has blown up against its foot
+            const { drift } = place, heap = drift && card.art !== drift.art && drift.at.includes(card.art) && pictures.get(drift.art);
+            if (heap) stage.sheet(`drift${index}`, { ...rootedIn(drift.art, card.height * drift.high).sheet, at: [at[0] - width * 0.12, at[1], at[2] + 0.04], width: width * drift.wide, height: card.height * drift.high, picture: heap, onTop: true, form: formOf.get(drift.art), light: shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(drift.art))) });
         }
     }
 
@@ -168,7 +171,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     const farSpot = () => (ground ? reachOn(ground, [0, 0, 0], STAGE.far) : STAGE.far);
     const spots = { front: [0, 0, 0], far: farSpot() };
     const [flat] = stones, footing = place.footing && pictures.get(flat.art) ? { picture: pictures.get(flat.art), form: formOf.get(flat.art), shape: shapeOf(pictures.get(flat.art)), top: flat.top, eye: STAGE.eye } : null;
-    const props = createProps(stage, canvas, () => light.sun, () => tonedFor(id, light), footing); // what is to be tapped is recognised by night, too
+    const props = createProps(stage, canvas, () => light.sun, () => tonedFor(id, light), footing, place.dark); // what is to be tapped is recognised by night, too
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
     let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right', shows = null; // facing: where it is to look; shows(facing): gives the dragon its picture for it
     const turns = createTurning(TURNS.each);
@@ -282,7 +285,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
                 stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT * (1 + ducks * PEEP.wider), height: tall * (1 - ducks), below, picture: live, onTop: true, always: true, lies: standsAt(slabs, spot[0], spot[2]) > 0, light: (plain ? LIGHTS.day : light).dragon, form: 'tint' });
                 if (fresh || was?.live !== live) stage.repaint('dragon'); // the picture goes to the graphics card only when it is a new one
                 // Its shadow stays on the ground while it hops, smaller and paler the higher it is (its own picture has none: encounter.js).
-                const on = spot[1] - at[1], shadow = shadowSheet({ at: [spot[0], on, spot[2]], width: stance, height: TALL, sun: (plain ? LIGHTS.day : light).sun, up: at[1] });
+                const on = spot[1] - at[1], shadow = shadowSheet({ at: [spot[0], on, spot[2]], width: stance, height: TALL, sun: (plain ? LIGHTS.day : light).sun, up: at[1], tone: place.dark });
                 stage.sheet('dragon-shadow', { ...shadow, at: [shadow.at[0], on, shadow.at[2]], always: true });
             }
             const embers = breathing(place.glows, now, calm());

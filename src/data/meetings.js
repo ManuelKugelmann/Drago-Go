@@ -29,6 +29,8 @@ const stone = (x, z) => ({ art: 'encounter/stone-flat', x, z, wide: 1.7, top: 0.
 // sun: where the painter's light comes from, [right, up, towards the child]; when the hour has another one, the painted things are lit anew by their
 // shape (public/art/deep/<place>-*-shape). forms: how much of that, how strong and how small the shine on what is smooth.
 // glows: what shines near by and lights the place and all that stands in it, three at most: { at: [x, y, z], color, strength, reach }.
+// drift: what the wind has blown up against the foot of those things (at): high, wide: as shares of them. dark: the tone of all shadows on the ground, where the usual one
+// does not suit its colour (scene3d/shadow.js).
 // shade: a card stands in the shade of the place: so much of the red, green and blue light reaches it.
 const WOODS = [0.62, 0.68, 0.7];
 export const BLOOMS = ['encounter/flowers', 'encounter/poppies', 'garden/plant-1', 'garden/plant-2', 'garden/plant-3', 'garden/plant-4']; // not there while snow lies
@@ -86,6 +88,8 @@ export const PLACES = {
         wide: true,
         light: { night: NIGHTS.sand },
         hides: [{ art: 'encounter/sand', x: -1.2, z: -2.4, height: 1.6 }, { art: 'encounter/rock-sand', x: 1.25, z: -3, height: 1.75 }],
+        drift: { art: 'encounter/sand', at: ['encounter/rock-sand'], high: 0.27, wide: 1.55 },
+        dark: '52 20 14',
         cards: [tuft(-1, 'encounter/rock-sand', 0.6), byFeet(-0.46, 'encounter/rock-sand', 0.18), byFeet(0.16, 'encounter/rock-sand', 0.24)],
         flat: [seam(1, 'encounter/rock-sand', 1.6, 0.8), { art: 'encounter/cactus', x: 1.75, z: -6.5, height: 4 }],
     },
