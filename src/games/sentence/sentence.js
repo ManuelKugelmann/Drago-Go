@@ -79,7 +79,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     const leastLetters = () => Number(getComputedStyle(site).getPropertyValue('--letters-least')) || LEAST;
     // what the sentence means, on the board: in two lines at most
     function showMeaning() {
-        const { meaning: text } = sentences[current];
+        const text = sentences[current]?.meaning; // after the last sentence the window may still change
         meaning.hidden = !text;
         if (text) showFitted(meaning, `„${text}“`, leastLetters());
     }
