@@ -86,12 +86,12 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             <div class="encounter-top">
                 <div class="encounter-who">
                     <h2 class="hanging-sign"></h2>
-                    <p class="encounter-category"></p>
+                    <div class="encounter-under"><p class="encounter-category"></p><p class="encounter-stars" role="img"></p></div>
                 </div>
                 <button type="button" class="encounter-camera secondary" aria-pressed="false" aria-label="Kamera als Hintergrund" hidden>${kitMark('camera', '📷')}</button>
                 <button type="button" class="encounter-close secondary">Später</button>
             </div>
-            <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p><p class="encounter-stars" role="img"></p></div>
+            <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p></div>
             <div class="world-wishes"></div>
             <button type="button" class="encounter-done" hidden>Juhu!</button>`;
         const $ = (selector) => sheet.querySelector(selector);
