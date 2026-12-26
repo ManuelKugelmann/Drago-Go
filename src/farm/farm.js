@@ -32,7 +32,7 @@ import { flatBed } from './flat.js';
 import { createFarmPlace } from './place.js';
 
 const SOAK_MS = 600, RAIN_SAID = 2800, OF_THE_WEATHER = 0.25; // until rain has wetted a bed; how long it is said; so many questions are about the weather while it rains
-const LOOK_AGAIN = 5000, FUNKEL = 150, STAR_MS = 66;
+const LOOK_AGAIN = 5000, FUNKEL = 150, STAR_MS = 66, QUICK_MS = 33;
 const NAMES = { sow: 'hier säen', water: 'gießen', weed: 'Unkraut zupfen', harvest: 'ernten', clear: 'wegräumen' };
 
 /** friend: the dragon that helps, with its `growth`, or null: then Funkel does; grade: the child's. Resolves when the child goes back. */
@@ -170,7 +170,7 @@ export async function openFarm({ friend, grade }) {
                 show(id);
                 return;
             }
-            if (wants !== 'harvest') { if (wants === 'weed') showWork(screen, wants, box); else place?.pour(id, wants); show(id); if (wet) setTimeout(soak, SOAK_MS); return; }
+            if (wants !== 'harvest') { if (place && wants !== 'weed') place.pour(id, wants); else showWork(screen, wants, box); show(id); if (wet) setTimeout(soak, SOAK_MS); return; }
             const { gives } = CROPS[crop];
             if (gives.berries) update('food', START_FOOD, (food) => harvested(crop, { food }).food); else if (gives.treat) update('treats', {}, (treats) => harvested(crop, { treats }).treats);
             else update('materials', null, (materials) => harvested(crop, { materials }).materials);
@@ -202,7 +202,7 @@ export async function openFarm({ friend, grade }) {
             spot.append(picture);
             spot.style.setProperty('--dragon-floor', '80%'); // it hovers a little
             drawFunkel(picture.getContext('2d'), FUNKEL * 1.5, FUNKEL, FUNKEL * 0.48);
-            loop = createLoop((at) => { place?.painted(at); return STAR_MS; }, () => topScreenLately() !== screen);
+            loop = createLoop((at) => { place?.painted(at); return place?.moves() ? QUICK_MS : STAR_MS; }, () => topScreenLately() !== screen);
             loop.start();
         }
         const goFlat = () => { place = null; shown.clear(); screen.classList.remove('deep'); for (const button of buttons.values()) button.style.cssText = ''; show(); };

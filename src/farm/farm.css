@@ -50,6 +50,9 @@
 
 /* what flies and falls for a moment */
 .farm-piece { position: absolute; z-index: 2; pointer-events: none; }
+/* only over a bed drawn flat */
+.farm-seed { width: 6px; height: 8px; margin: -4px; border-radius: 50% 50% 45% 45%; background: #6b4a26; }
+.farm-drop { width: 5px; height: 11px; margin: -5px; border-radius: 50% 50% 50% 50% / 70% 70% 35% 35%; background: linear-gradient(#e6f5fb, #7fb9d6); }
 .farm-weed { width: 34px; margin: -17px; }
 .farm-fruit { width: 40px; margin: -20px; }
 

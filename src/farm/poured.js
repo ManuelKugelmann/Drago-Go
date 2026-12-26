@@ -23,10 +23,11 @@ const pictures = (can) => made ??= {
 };
 
 /** stage: of the scene; floor(bed, x, z): how high the earth is at a place of the bed; can(): the picture of the can; light: that lies on them.
- *  -> start(id, work): 'water' | 'sow'; painted(bedOf, now): puts everything where it is now */
+ *  -> start(id, work): 'water' | 'sow'; painted(bedOf, now): puts everything where it is now; falls(): whether anything is in the air */
 export function createPoured({ stage, floor, can, light }) {
     const running = new Map(); // bed -> { work, since, keys: of its sheets }
     return {
+        falls: () => running.size > 0,
         start(id, work, now = performance.now()) { running.set(id, { work, since: now, keys: running.get(id)?.keys ?? [] }); },
         painted(bedOf, now) {
             for (const [id, one] of running) {

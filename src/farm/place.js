@@ -109,6 +109,8 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [] }) {
             return { x: left, y, tall: DRAGON * unit };
         },
         basket: () => { const { x, y, unit } = place.land.pxOf(at.basket); return { x, y: y - BASKET * 0.55 * unit }; },
+        /** Whether something falls or springs up now, and wants more pictures than a still field. */
+        moves: () => springs.size > 0 || poured.falls(),
         /** A plant that has just come up is laid anew with every picture until it stands. */
         painted(now = performance.now()) {
             for (const [id, since] of [...springs]) {
