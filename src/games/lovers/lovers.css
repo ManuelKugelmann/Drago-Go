@@ -77,8 +77,8 @@
     gap: 14px 9px;
 }
 .lovers-stones::before, .lovers-stones::after { content: ''; position: absolute; z-index: -1; left: 50%; width: 100cqw; translate: -50% 0; pointer-events: none; }
-.lovers-stones::before { top: calc(40px - var(--above)); bottom: -100cqh; background: url(/art/boards/garden-wall.webp) 50% 0 / 360px auto, linear-gradient(#a59a84, #857a66); }
-.lovers-stones::after { top: calc(-1 * var(--above)); height: 66px; background: url(/art/boards/garden-wall-top.webp) 50% 0 / 360px 66px repeat-x; }
+.lovers-stones::before { top: calc(40px - var(--above)); bottom: -100cqh; background: linear-gradient(var(--hour-board, #fff) 0 0), linear-gradient(rgb(128 128 128 / var(--hour-board-faded, 0)) 0 0), url(/art/boards/garden-wall.webp) 50% 0 / 360px auto, linear-gradient(#a59a84, #857a66); background-blend-mode: multiply, saturation, normal, normal; } /* by night half as dark as what lies behind it (games/hour.js) */
+.lovers-stones::after { top: calc(-1 * var(--above)); height: 66px; background: linear-gradient(var(--hour-board, #fff) 0 0), linear-gradient(rgb(128 128 128 / var(--hour-board-faded, 0)) 0 0), url(/art/boards/garden-wall-top.webp) 50% 0 / 360px 66px repeat-x; background-blend-mode: multiply, saturation, normal; mask: url(/art/boards/garden-wall-top.webp) 50% 0 / 360px 66px repeat-x; }
 
 .lovers-stone {
     position: relative;

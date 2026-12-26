@@ -23,14 +23,18 @@ export function hourOnDragon(game, time) {
 /** The light on the scenery of a game that shows the land of a kind of dragon. place: an id of data/meetings.js. sky: so much open sky that it takes the white night. */
 export const hourOfPlace = (place, time, sky = false) => hourOf({ art: `encounter-${place}`, sky }, time);
 
-/** Hangs the hour over the game's picture. */
+/** The light on a wall or a floor between the stones that are read: half of the way into the dark. Pure. */
+export const boardLight = ([r, g, b, faded = 0]) => [...[r, g, b].map((part) => (1 + part) / 2), faded / 2];
+
+/** Hangs the hour over the game's picture: --hour and --hour-faded for the picture, --hour-board and --hour-board-faded for a wall the stones lie in. */
 export function lightGame(overlay, game, time) {
     const light = hourOf(game, time);
     if (!light) return;
-    const [r, g, b, faded = 0] = light;
     overlay.classList.add('game-hour');
-    overlay.style.setProperty('--hour', `rgb(${[r, g, b].map((part) => Math.round(part * 255)).join(' ')})`);
-    overlay.style.setProperty('--hour-faded', faded);
+    for (const [name, [r, g, b, faded = 0]] of [['--hour', light], ['--hour-board', boardLight(light)]]) {
+        overlay.style.setProperty(name, `rgb(${[r, g, b].map((part) => Math.round(part * 255)).join(' ')})`);
+        overlay.style.setProperty(`${name}-faded`, faded);
+    }
     lightSigns(overlay, time);
 }
 

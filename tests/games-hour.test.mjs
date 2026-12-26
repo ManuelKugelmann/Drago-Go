@@ -5,7 +5,7 @@ import { LIGHTS, NIGHTS } from '../src/data/light.js';
 import { GAMES } from '../src/games/games.js';
 
 registerHooks({ load: (url, context, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) });
-const { hourOf, hourOnDragon } = await import('../src/games/hour.js');
+const { boardLight, hourOf, hourOnDragon } = await import('../src/games/hour.js');
 const game = (id) => GAMES.find((one) => one.id === id);
 
 test('by day every game shows its picture as painted', () => {
@@ -23,6 +23,10 @@ test('outside it gets dusk and night, inside it does not', () => {
 test('a game at a meeting place has the light of that place', () => {
     assert.notDeepEqual(hourOf(game('trio'), 'night'), LIGHTS.night.place);
     assert.equal(hourOf({ id: 'plain' }, 'night'), null);
+    // a wall the stones lie in goes half of the way into the dark, so that their numbers are read easily
+    const wall = boardLight(LIGHTS.night.place);
+    assert.ok(wall.every((part, i) => (i < 3 ? part > LIGHTS.night.place[i] && part < 1 : part > 0 && part < LIGHTS.night.place[i])));
+    assert.deepEqual(boardLight(NIGHTS.lava).length, 4);
 });
 
 test('a dragon that stands in the picture is lit as at a meeting, brighter than the place, and never where the picture is not', () => {

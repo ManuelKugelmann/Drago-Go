@@ -5,7 +5,7 @@ import { WATER } from './crossing.js';
 import { drawTrain, drawTumble } from './convoy.js';
 import { chips, createEffects, drawEffects, drip, petals, plop, splash } from './effects.js';
 import { drawDock, drawPlaces } from './dock.js';
-import { drawFloats } from './floats.js';
+import { createFloats } from './floats.js';
 import { drawPile, drawStock } from './pile.js';
 import { drawSign } from './sign.js';
 import { drawJoint, drawPlank, drawShade, drawStrut, drawTag, tagHalf, tagHigh } from './timber.js';
@@ -33,7 +33,7 @@ const LAYERS = {
 /** strips: friend's moving pictures { stand, walk, fly } (dragonStripSteps). tall: how tall it is beside a grown dragon. hour: the light of dusk or night on land and water (games/hour.js); bridge, wagon and signs stay bright. */
 export function createScene(theme, strips, tall, hour = null) {
     const waters = theme.water.map((colour) => hexInHour(colour, hour)); // the water moves: its colours take the hour, the still layers are multiplied
-    return { theme, strips, coming: null, tall, hour, waters, view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
+    return { theme, strips, coming: null, tall, hour, waters, floats: createFloats(theme.floats, hour), view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
 }
 
 /** The dragon's moving pictures in another size: they take the place of the ones shown as soon as all of them are painted. */
@@ -93,7 +93,7 @@ export function burst(scene, what, x, y) {
 const shownAt = (rest, now) => { const off = now - rest; return now + Math.sign(off) * SHOWN * (1 - Math.exp(-Math.abs(off) / SOFT)); };
 
 function water(ctx, scene) {
-    const { view, time, theme } = scene, top = toY(view, WATER);
+    const { view, time } = scene, top = toY(view, WATER);
     ctx.fillStyle = scene.veil;
     ctx.beginPath();
     ctx.moveTo(-MARGIN, view.height + 60);
@@ -112,7 +112,7 @@ function water(ctx, scene) {
     }
     ctx.stroke();
     ctx.globalAlpha = 1;
-    drawFloats(ctx, theme.floats, view.width, top + 40, Math.max(top + 90, view.height - 10), time);
+    scene.floats(ctx, view.width, top + 40, Math.max(top + 90, view.height - 10), time);
 }
 
 // The bars of a bridge as drawn: from the drive while there is one, else as built with the loads of the last drive.
