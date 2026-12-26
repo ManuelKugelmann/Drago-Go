@@ -77,5 +77,6 @@
 .land-thing[aria-pressed='true'] > canvas { translate: 0 -3px; scale: 1.12; }
 .land-thing > .land-costs { position: absolute; right: 0; bottom: 0; width: 19px; height: 19px; pointer-events: none; }
 @media (max-width: 440px) { .land-held { width: 222px; } } /* four in a row, twice */
+@media (max-height: 480px) { .land:has(> .clear-ask:not([hidden])) .land-held { visibility: hidden; } } /* the bubble takes the room of the row while something is asked */
 @media (max-width: 300px) { .land > .land-says { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .land-thing > canvas { transition: none; } }
