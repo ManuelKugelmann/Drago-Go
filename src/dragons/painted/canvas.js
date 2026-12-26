@@ -331,10 +331,11 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         Promise.all(onTheWay).then(() => { if (gone) return; waits = false; fetchForms(); show(); });
         onTheWay[0].then(() => { setTimeout(() => { if (waits) { waits = false; show(); } }, PATIENCE_MS); }); // without what is late
     };
-    /** As it is painted, from the side, until its form is there. */
-    const meanwhile = () => Promise.all([partsOf(dragon), dressingOf(dragon, options.growth)]).then(([found, grown]) => {
-        if (gone || figures || !solid || !found || !drawer()) return;
+    /** As it is painted, from the side, until its form is there; one that sits or lies needs the sheet with its poses, too. */
+    const meanwhile = () => Promise.all([partsOf(dragon), dressingOf(dragon, options.growth), cellFor(current) === 'stand' ? null : posesOf(dragon)]).then(([found, grown, sheet]) => {
+        if (gone || figures || !solid || !found || !drawer() || (!sheet && cellFor(current) !== 'stand')) return;
         parts = found;
+        poses = sheet;
         dressing = grown;
         waits = false;
         show();

@@ -18,23 +18,23 @@ export function lookPicture(step, look) {
     return picture;
 }
 
-/** The thing at its true size and place. */
-function shadowOf(step, look) {
+/** The thing at its true size and place; winter: with snow on it. */
+function shadowOf(step, look, winter) {
     const [x, y, width, height] = GARDEN_ART[step.id].map((n) => n * step.size), shadow = make('span', 'garden-shadow');
-    const draw = () => { shadow.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${GARDEN_ART[step.id].join(' ')}" aria-hidden="true">${SHADE}${thingSvg(step, look, thingArt(step.id, look.id))}</svg>`; };
+    const draw = () => { shadow.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${GARDEN_ART[step.id].join(' ')}" aria-hidden="true">${SHADE}${thingSvg(step, look, thingArt(step.id, look.id, winter))}</svg>`; };
     shadow.style.cssText = `left:calc(var(--unit) * ${x});top:calc(var(--unit) * ${y});width:calc(var(--unit) * ${width});height:calc(var(--unit) * ${height})`;
     draw();
-    fetchThings([[step.id, look.id]]).then((arrived) => { if (arrived) draw(); });
+    fetchThings([[step.id, look.id]], winter).then((arrived) => { if (arrived) draw(); });
     return shadow;
 }
 
 /** offer: { step, affordable, missing } of gardenView(). onTap(). -> { node, build(look): the shadow becomes the thing } */
-export function createOffer({ step, affordable, missing }, onTap) {
+export function createOffer({ step, affordable, missing }, onTap, winter = false) {
     const node = make('div', 'garden-offer'), sign = make('button', `garden-sign${affordable ? '' : ' garden-later'}`), [x, y] = signSpot(step);
     node.dataset.step = step.id;
     node.style.left = `${(step.at[0] / SCENE.width) * 100}%`;
     node.style.top = `${(step.at[1] / SCENE.height) * 100}%`;
-    let shadow = shadowOf(step, step.looks[0]);
+    let shadow = shadowOf(step, step.looks[0], winter);
     sign.type = 'button';
     sign.innerHTML = `${step.cost} ${kitMark('star', '⭐')}`;
     sign.setAttribute('aria-label', `${step.name}: ${step.cost} Sterne${affordable ? '' : `, ${missing} fehlen noch`}`);
@@ -45,7 +45,7 @@ export function createOffer({ step, affordable, missing }, onTap) {
     return {
         node,
         build(look) {
-            const next = shadowOf(step, look);
+            const next = shadowOf(step, look, winter);
             shadow.replaceWith(next);
             shadow = next;
             sign.remove();

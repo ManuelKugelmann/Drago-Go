@@ -146,7 +146,7 @@ export async function openGarden() {
             fetchBuilt(Object.entries(garden.done)).then((arrived) => { if (arrived) drawScene(); });
             showThings();
             offers.forEach(({ node }) => node.remove());
-            offers = new Map(open.map((offer) => [offer.step.id, createOffer(offer, () => tapped(offer))]));
+            offers = new Map(open.map((offer) => [offer.step.id, createOffer(offer, () => tapped(offer), winter)]));
             scene.append(...[...offers.values()].map(({ node }) => node));
             showEdges();
             return view;
