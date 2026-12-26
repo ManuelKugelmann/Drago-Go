@@ -1,0 +1,97 @@
+// The endless land behind the garden (src/land/): the earth cut open and seen from the side. What it is made of, what lies in it, and what the child builds.
+// A cell is half a metre: a young dragon (1 m, data/sizes.js) is two cells high.
+
+/** Rows are counted downwards from the level of the garden's lawn (row 0 is the first cell under it). */
+export const LAND = {
+    up: 24, // so many cells above the lawn's level can be built on
+    down: 40, // below this row lies rock that nobody digs
+    earth: [3, 6], // cells of earth under the lawn, least and most; below it clay
+    hills: [{ long: 9, high: 2.2 }, { long: 23, high: 1.3 }], // the lawn rises and falls in two slow waves, cells
+    level: 5, // so many columns to both sides of the gate the lawn is level, like the garden's
+    chunk: 32, // columns kept together in the store
+};
+
+/** What lies in the ground in lumps: a box of the land holds at most one, with a cell of earth around it, so two never touch. */
+export const LUMPS = {
+    box: [6, 5], // columns, rows
+    cells: [3, 8], // of one lump, least and most
+    // from which row on (under the lawn's level) a kind is found, how often a box holds it (the first that fits wins), and what it is to src/clear/heap.js (data/rubble.js)
+    kinds: [
+        { look: 'root', from: 1, to: 7, share: 0.22, rubble: 'log' },
+        { look: 'fibre', from: 1, to: 9, share: 0.16, rubble: 'reeds' },
+        { look: 'vein', from: 16, to: 40, share: 0.2, rubble: 'crystal' },
+        { look: 'rock', from: 5, to: 40, share: 0.5, rubble: ['boulder-3', 'boulder-1', 'boulder-2'], larger: [5, 7] }, // from so many cells on it is the next larger kind
+    ],
+};
+
+/** What is held in the hand and set into the land: `price` is paid from the purse (care/materials.js) and comes back whole when the piece is taken down. */
+export const PIECES = {
+    earth: { name: 'Erde', price: {} },
+    stone: { name: 'Mauerstein', price: { stone: 1 } },
+    plank: { name: 'Brett', price: { wood: 1 } },
+    thatch: { name: 'Strohdach', price: { fibre: 1 } },
+    ladder: { name: 'Leiter', price: { wood: 1 }, open: true }, // open: a dragon walks through it, and it is no ground
+    lamp: { name: 'Kristalllampe', price: { crystal: 1 }, open: true, glows: 2.6 }, // glows: so many cells far it shines in the evening and at night
+};
+export const HELD = ['hand', 'shovel', ...Object.keys(PIECES)]; // the row at the lower edge, in this order
+export const HELD_NAMES = { hand: 'Hand: das Land verschieben', shovel: 'Schaufel: graben und abbauen' };
+
+/** A wall of so many pieces and more, at least two wide and two high, is a sum that the dragon asks for, from this grade on; before it the wall is counted together.
+ *  A wall wider or higher than SUM_MOST is beyond the times tables: it is built without a question. */
+export const SUM_FROM = 6, SUM_GRADE = 2, SUM_MOST = 10;
+/** What is asked about a wall, in turn, so the same wall is never the same question twice in a row. */
+export const SUM_KINDS = ['all', 'rows', 'each'];
+
+/**
+ * How everything is drawn: fill: its colour, rim: the darker tone at its free edges, marks: small spots of this colour in it where it has no painted tile.
+ * tile: a painting that repeats without a seam (public/art/), drawn `wide` px wide and toned to `fill` (land/tiles.js).
+ * back: the wall of earth that stays where something was dug away; lawn: the green on top, in the tones of the garden's lawn (garden/lawn.webp), blades: of its grass.
+ */
+export const LOOKS = {
+    back: { fill: '#5b4634' },
+    deep: { fill: '#4d4a52', rim: '#3b3840', marks: '#5d5a63', tile: { art: 'dig/granite', wide: 300 } },
+    clay: { fill: '#a06f4b', rim: '#7d5234', marks: '#b98a63', tile: { art: 'dig/sandstone', wide: 340 } },
+    earth: { fill: '#7b593a', rim: '#5a3f28', marks: '#8f6c4b', tile: { art: 'dig/soil', wide: 300 } },
+    lawn: { fill: '#90a86d', rim: '#748e5e', blades: ['#66804f', '#748e5e', '#7d9763', '#90a86d', '#a0b47e'] },
+    rock: { fill: '#a39c8e', rim: '#6f695f', marks: '#bdb6a8', tile: { art: 'dig/gravel', wide: 220 } },
+    root: { fill: '#8d6a45', rim: '#5a4029', marks: '#a5825b' },
+    vein: { fill: '#c3c6dc', rim: '#8184a8', marks: '#eceefa' },
+    fibre: { fill: '#8c9a4e', rim: '#56642c', marks: '#a9b76a' },
+    stone: { fill: '#b8b0a3', rim: '#857e72', marks: '#9c958a', tile: { art: 'dig/lime', wide: 150 } },
+    plank: { fill: '#b88a56', rim: '#7d5a34', marks: '#9c7143' },
+    thatch: { fill: '#d2b25c', rim: '#96782f', marks: '#b3913f' },
+    ladder: { fill: '#9c7143', rim: '#6b4a26' },
+    lamp: { fill: '#dfe3fb', rim: '#8184a8', glow: '#ffe9a6' },
+    ghost: { dig: '#fff6d8', set: '#ffffff' },
+};
+/** Behind the land: the garden's sky and its two rows of trees. slow: how much of the land's way a row goes along; tall: cells; foot: cells its lower edge lies under the lawn's level. */
+export const BEHIND = {
+    sky: { art: 'garden/sky' },
+    far: { art: 'garden/trees-far', slow: 0.1, tall: 4.2, foot: 0.4 },
+    near: { art: 'garden/trees', slow: 0.22, tall: 6, foot: 1.2 },
+    rows: ['far', 'near'],
+};
+/** How deep the ground gets darker, and by how much at most. */
+export const DEPTH = { rows: 40, dark: 0.34 };
+/** Sky and the ground under the two rows, by the hour (map/life.js): [top, bottom], far, near; what is seen where the pictures are missing. */
+export const SKIES = {
+    day: { sky: ['#8fcdf0', '#e4f4e6'], hills: ['#a9cdb0', '#8fb98a'] },
+    dusk: { sky: ['#6f7fb8', '#f6c79a'], hills: ['#a48a8c', '#86806a'] },
+    night: { sky: ['#141d3c', '#39456e'], hills: ['#2a3757', '#26384a'] },
+};
+
+export const LAND_WORDS = {
+    name: 'Drachenland',
+    place: 'Das Land. Hier gräbst und baust du.',
+    back: 'Zurück',
+    sums: {
+        all: ({ wide, high }) => `${wide} breit und ${high} hoch. Wie viele sind das?`,
+        rows: ({ wide, many }) => `${many} Stück, ${wide} in jeder Reihe. Wie viele Reihen?`,
+        each: ({ high, many }) => `${many} Stück in ${high} Reihen. Wie viele in jeder Reihe?`,
+    },
+    count: 'Zähl mit!',
+    counted: (wide, high) => (high > 5 ? `${high} mal ${wide} = ${wide * high}` : `${Array(high).fill(wide).join(' + ')} = ${wide * high}`),
+    poor: 'Dafür fehlt noch etwas im Beutel.',
+    loose: 'Das hängt in der Luft. Fang am Boden an!',
+    deep: 'Tiefer geht es nicht.',
+};

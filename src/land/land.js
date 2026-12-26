@@ -1,0 +1,262 @@
+// "Drachenland": the endless land behind the garden, the earth cut open and seen from the side. The child digs and builds freely with what it holds.
+// Earth and clay come away at a tap; rock, roots and crystal in lumps by right answers (clear/ask.js), all of a lump at once; a wall is a sum.
+// Rules: ground.js, cells.js, build.js. The picture: paint.js. What it costs comes out of the one purse (care/materials.js) and comes back whole.
+import './land.css';
+import { topScreenLately } from '../back.js';
+import { element } from '../base/dom.js';
+import { calm } from '../calm.js';
+import { MATERIALS, enough, gather, spend, validMaterials } from '../care/materials.js';
+import { createAsk } from '../clear/ask.js';
+import { createPurse } from '../clear/purse.js';
+import { HELD, LAND, LAND_WORDS, PIECES, SUM_GRADE } from '../data/land.js';
+import { LIGHTS } from '../data/light.js';
+import { letFall } from '../encounter/falling.js';
+import { weathered } from '../encounter/light.js';
+import { emit } from '../events.js';
+import { createHand } from '../games/hand.js';
+import { howMany } from '../games/how-many.js';
+import { earnStars } from '../garden/earn.js';
+import { createKeeper } from '../home/keeper.js';
+import { appear } from '../kit/appear.js';
+import { createLoop } from '../loop.js';
+import { daytime } from '../map/life.js';
+import { skyOutside } from '../map/outdoors.js';
+import { asSignpost, lightSigns } from '../signpost.js';
+import { load, update } from '../storage/storage.js';
+import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
+import { cellAt, hitLump, lumpGone, validLand } from './cells.js';
+import { createGround } from './ground.js';
+import { createHeld } from './held.js';
+import { CELL, createPainter } from './paint.js';
+import { watchLand } from './touch.js';
+
+const SAID_MS = 2600, ROW_MS = 430, COUNTS_STAY = 2400, REST_MS = 250; // what is said stays; a row of a wall that is counted; its numbers stay; between two looks while nothing changes
+const FLY_MOST = 6, ROUND = 12; // so many pieces fly back into the purse one by one; questions for which the numbers of answers are mixed
+const warn = (error) => console.warn(error);
+
+/** friend: the dragon that goes along, or null; grade: the child's. Resolves when the child goes back. */
+export async function openLand({ friend, grade }) {
+    const [stored, purseStored, keeper] = await Promise.all([load('land', null), load('materials', null), createKeeper({ load, update, earnStars, emit })]);
+    let land = validLand(stored, Math.floor(Math.random() * 2 ** 31)), have = validMaterials(purseStored);
+    const ground = createGround(land.seed);
+
+    return new Promise((done) => {
+        const screen = element('div', 'land'), canvas = element('canvas', 'land-place'), header = element('header', 'land-header');
+        const title = element('h2', 'hanging-sign', LAND_WORDS.name), back = element('button', 'land-close secondary', LAND_WORDS.back), says = element('p', 'world-bubble land-says');
+        screen.setAttribute('role', 'dialog');
+        screen.setAttribute('aria-modal', 'true');
+        screen.setAttribute('aria-labelledby', 'land-title');
+        title.id = 'land-title';
+        back.type = 'button';
+        canvas.tabIndex = 0;
+        canvas.setAttribute('aria-label', LAND_WORDS.place);
+        says.setAttribute('role', 'status');
+        says.hidden = true;
+        header.append(title, back);
+        asSignpost(back);
+        screen.append(canvas, header, says);
+        document.body.append(screen);
+
+        const time = daytime(new Date().getHours()), sky = skyOutside(), light = weathered(LIGHTS[time], sky);
+        lightSigns(screen, time);
+        const view = { x: 0, y: 0 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light, changed: () => show() });
+        const purse = createPurse({ host: screen, top: () => header.offsetHeight });
+        purse.show(have);
+        let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began
+        let asked = null, lastKind = null, sums = 0, answers = [], quiet = 0, fade = 0; // asked: { id, lump } or { id, thing, plan, sum, kind }
+
+        const loop = createLoop(() => {
+            if (!fresh) return REST_MS;
+            fresh = false;
+            painter.paint({ land, view, ghost, frame, counts });
+            return 0;
+        }, () => topScreenLately() !== screen);
+        const show = () => { fresh = true; loop.wake(); };
+        const keep = (next = land) => { hand.stop(); update('land', null, () => next).catch(warn); };
+        const solved = () => { if (friend) keeper.learned(friend.id, 'task', Date.now()).catch(warn); else { earnStars('task'); emit('task:solved', { friendId: null }); } };
+
+        function say(text) {
+            clearTimeout(quiet);
+            says.textContent = text;
+            says.hidden = false;
+            quiet = setTimeout(() => { says.hidden = true; }, SAID_MS);
+        }
+        /** The bubble hangs over what it is about; where there is no room, under its foot, so it never lies on it. */
+        function point() {
+            if (!asked) return;
+            const cells = asked.lump?.cells ?? asked.plan.sets, xs = cells.map(([x]) => x), ys = cells.map(([, y]) => y);
+            const [x, foot] = painter.spotOf((Math.min(...xs) + Math.max(...xs) + 1) / 2, Math.max(...ys) + 1), [, top] = painter.spotOf(xs[0], Math.min(...ys));
+            ask.place({ x, y: foot, height: foot - top }, header.offsetHeight + 30);
+        }
+        function open(next) { asked = next; says.hidden = true; ask.open(next.id); point(); }
+        function leaveAsk() { if (!asked) return; asked = null; ghost = null; ask.close(); show(); }
+
+        /** Into the purse or out of it; from: the cell it comes from, so it is seen flying. */
+        function purseTo(next, gained = null, from = null) {
+            const change = MATERIALS.map((kind) => next[kind] - have[kind]);
+            have = next;
+            update('materials', null, (all) => { const now = validMaterials(all); return Object.fromEntries(MATERIALS.map((kind, n) => [kind, Math.max(0, now[kind] + change[n])])); }).catch(warn);
+            const many = gained ? Object.values(gained).reduce((sum, one) => sum + one, 0) : 0;
+            if (!many || many > FLY_MOST) return purse.show(have);
+            const [x, y] = painter.spotOf(from[0] + 0.5, from[1] + 0.5);
+            purse.gain(gained, { x, y }, have);
+        }
+
+        const ask = createAsk({
+            host: screen, subject: friend?.subject ?? 'maths', grade,
+            own: (id) => {
+                if (asked?.id !== id || !asked.sum) return null;
+                if (!answers.length) answers = howMany(Math.random, ROUND);
+                return sumQuestion(asked.sum, asked.kind, answers.pop(), Math.random);
+            },
+            onAnswer(id, right) {
+                if (asked?.id !== id) return;
+                if (asked.lump) {
+                    if (!right) return;
+                    const hit = hitLump(land, asked.lump);
+                    land = hit.land;
+                    keep();
+                    if (hit.gives) purseTo(gather(have, hit.gives), hit.gives, asked.lump.cells[0]);
+                    solved();
+                    show();
+                    return;
+                }
+                const { thing, plan, sum } = asked;
+                if (right) { set(thing, plan); solved(); return; }
+                leaveAsk(); // a wrong answer: the wall is counted together
+                countAlong(thing, plan, sum);
+            },
+            done(id) {
+                if (asked?.id !== id) return;
+                const { lump } = asked;
+                asked = null;
+                if (lump && !lumpGone(land, lump)) open({ id, lump }); // a large one takes another right answer
+            },
+        });
+
+        /** The pieces of a plan stand, and are paid. */
+        function set(thing, plan) {
+            ghost = null;
+            purseTo(spend(have, plan.price));
+            land = afterBuild(ground, land, thing, plan);
+            keep();
+            show();
+        }
+        /** A wall row by row from the ground, with the number of pieces so far beside every row. It is paid and kept at once: who leaves meanwhile has lost nothing. */
+        async function countAlong(thing, plan, sum) {
+            purseTo(spend(have, plan.price));
+            keep(afterBuild(ground, land, thing, plan));
+            if (calm()) { land = afterBuild(ground, land, thing, plan); say(LAND_WORDS.counted(sum.wide, sum.high)); show(); return; }
+            counting = true;
+            say(LAND_WORDS.count);
+            for (let row = sum.high - 1; row >= 0 && !over; row--) {
+                const y = sum.top + row;
+                land = afterBuild(ground, land, thing, { sets: plan.sets.filter(([, at]) => at === y) });
+                counts = [...counts, { x: sum.left + sum.wide, y, text: String((sum.high - row) * sum.wide) }];
+                show();
+                await new Promise((go) => { setTimeout(go, ROW_MS); });
+            }
+            if (over) return;
+            say(LAND_WORDS.counted(sum.wide, sum.high));
+            counting = false;
+            clearTimeout(fade);
+            fade = setTimeout(() => { counts = []; show(); }, COUNTS_STAY);
+        }
+
+        function dig(cells) {
+            const plan = digPlan(ground, land, cells);
+            if (cells.length === 1 && plan.lump) return open({ id: `lump ${plan.lump.id}`, lump: plan.lump });
+            if (!plan.takes.length) { if (cells.some(([x, y]) => cellAt(ground, land, x, y).kind === 'deep')) say(LAND_WORDS.deep); return; }
+            land = afterDig(ground, land, plan);
+            keep();
+            if (Object.values(plan.back).some(Boolean)) purseTo(gather(have, plan.back), plan.back, plan.takes[0]);
+        }
+        function build(thing, cells) {
+            const plan = buildPlan(ground, land, thing, cells);
+            if (!plan.sets.length) { if (plan.loose) say(LAND_WORDS.loose); return; }
+            if (!enough(have, plan.price)) return say(LAND_WORDS.poor);
+            const sum = sumOf(plan.sets);
+            if (!sum) return set(thing, plan);
+            if (grade < SUM_GRADE) return countAlong(thing, plan, sum);
+            lastKind = nextKind(lastKind, Math.random);
+            ghost = { kind: thing, cells: plan.sets }; // it stays pale until the answer, without its measures: one of them may be what is asked
+            open({ id: `sum ${sums++}`, thing, plan, sum, kind: lastKind });
+        }
+        /** What the held thing would do over the cells between two cells, shown pale. */
+        function preview(from, to) {
+            const thing = held.at(), span = spanOf(from, to);
+            leaveAsk();
+            if (thing === 'shovel') {
+                const dug = digPlan(ground, land, span.cells), lump = span.cells.length === 1 && dug.lump;
+                ghost = { kind: 'dig', cells: lump ? lump.cells : dug.takes };
+            } else if (PIECES[thing]) {
+                const { sets } = buildPlan(ground, land, thing, span.cells), xs = sets.map(([x]) => x), ys = sets.map(([, y]) => y), left = Math.min(...xs), top = Math.min(...ys);
+                ghost = { kind: thing, cells: sets, left, top, wide: Math.max(...xs) - left + 1, high: Math.max(...ys) - top + 1 };
+            }
+            show();
+        }
+        function act(from, to) {
+            const thing = held.at(), { cells } = spanOf(from, to);
+            ghost = null;
+            if (counting) return show();
+            if (counts.length) counts = [];
+            if (thing === 'shovel') dig(cells); else if (PIECES[thing]) build(thing, cells);
+            show();
+        }
+        function move(dx, dy) {
+            view.x -= dx / CELL;
+            view.y = Math.max(-LAND.up, Math.min(LAND.down, view.y - dy / CELL));
+            point();
+            show();
+        }
+        /** An arrow key: with the open hand the land goes along; else a frame goes from cell to cell, and with the shift key it drags. */
+        function step([dx, dy], more) {
+            if (held.at() === 'hand') return move(-dx * CELL, -dy * CELL);
+            frame ??= painter.cellOf(canvas.clientWidth / 2, canvas.clientHeight / 2);
+            anchor = more ? anchor ?? frame : null;
+            frame = [frame[0] + dx, Math.max(-LAND.up, Math.min(LAND.down, frame[1] + dy))];
+            const [px, py] = painter.spotOf(frame[0] + 0.5, frame[1] + 0.5), rim = CELL * 1.5; // the land goes along before the frame leaves the window
+            move(Math.min(0, canvas.clientWidth - rim - px) + Math.max(0, rim - px), Math.min(0, canvas.clientHeight - rim * 2 - py) + Math.max(0, rim * 2 - py));
+            preview(anchor ?? frame, frame);
+        }
+        const held = createHeld(screen, () => { ghost = null; anchor = null; leaveAsk(); show(); });
+        const unwatch = watchLand(canvas, {
+            moves: () => held.at() === 'hand', cellOf: painter.cellOf, move, over: preview, done: act,
+            drop() { ghost = null; anchor = null; show(); },
+            step,
+            enter() { if (frame && held.at() !== 'hand') { act(anchor ?? frame, frame); anchor = null; } },
+            choose: (n) => held.take(HELD[n]),
+        });
+
+        // who comes for the first time is shown what to do, without words: take the shovel, tap the ground
+        const hand = createHand(screen);
+        if (!Object.keys(land.cells).length && !Object.keys(land.hits).length) {
+            hand.show(() => {
+                if (asked || ghost) return null;
+                const shovel = held.node.children[HELD.indexOf('shovel')].getBoundingClientRect(), box = canvas.getBoundingClientRect(), [x, y] = painter.spotOf(1.5, ground.lawnAt(1) + 0.5);
+                const lawn = [box.left + x, box.top + y];
+                return { points: held.at() === 'shovel' ? [lawn] : [[shovel.left + shovel.width / 2, shovel.top + shovel.height / 2], lawn], taps: true };
+            });
+        }
+        const dry = letFall(canvas, sky, () => topScreenLately() !== screen), watcher = new ResizeObserver(() => { purse.place(); point(); show(); });
+        watcher.observe(screen);
+        if (!stored) update('land', null, () => land).catch(warn); // the land is the same one at the next visit, even if nothing was changed
+        loop.start();
+        appear(screen, null);
+        canvas.focus({ preventScroll: true });
+        back.addEventListener('click', () => {
+            over = true;
+            clearTimeout(quiet);
+            clearTimeout(fade);
+            dry();
+            hand.stop();
+            unwatch();
+            watcher.disconnect();
+            loop.stop();
+            ask.drop();
+            purse.drop();
+            screen.remove();
+            done();
+        });
+    });
+}

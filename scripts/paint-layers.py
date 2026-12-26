@@ -136,19 +136,22 @@ LAYERS = {
     'clay': (['505763', '5d6470', '69717e'], 70, 2.4, clay), 'grus': (['c4ae9a', 'd2bfac'], 50, 1.6, grus), 'granite': (['bc9a93', 'c9aaa4', 'd4b8b1'], 60, 1.6, granite),
 }
 
-if __name__ == '__main__':
-    ART.mkdir(exist_ok=True)
-    wanted = [name for name in LAYERS if not sys.argv[1:] or name in sys.argv[1:]]
+def paint(layers, folder, wanted):
+    """Paints these of the layers into the folder, six at a time."""
+    folder.mkdir(exist_ok=True)
     for start in range(0, len(wanted), 6):
         names = wanted[start:start + 6]
-        drawn = painted([(name, LAYERS[name][3](random.Random(name))) for name in names], PX)
+        drawn = painted([(name, layers[name][3](random.Random(name))) for name in names], PX)
         for name in names:
-            colours, wide, stretch, _ = LAYERS[name]
+            colours, wide, stretch, _ = layers[name]
             ground = patches(np.random.default_rng(len(name) * 7 + 3), [rgb(c) for c in colours], wide, stretch)
             if name == 'granite':
                 ground = blocks(ground, 5, '7d625d', 'f0dfd9')
             over = np.asarray(drawn[name]).astype(float)
             cover = over[..., 3:] / 255
-            out = ART / f'{name}.webp'
+            out = folder / f'{name}.webp'
             Image.fromarray((ground * (1 - cover) + over[..., :3] * cover).clip(0, 255).round().astype(np.uint8)).save(out, quality=80, method=6)
             print(out.name, out.stat().st_size)
+
+if __name__ == '__main__':
+    paint(LAYERS, ART, [name for name in LAYERS if not sys.argv[1:] or name in sys.argv[1:]])

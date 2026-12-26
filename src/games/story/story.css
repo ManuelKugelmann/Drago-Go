@@ -4,8 +4,8 @@
 .story { position: relative; width: min(100%, 47.5 * var(--vh)); margin-bottom: calc(4 * var(--vh)); flex: 1; min-height: 0; perspective: 1400px; color: var(--page-ink); }
 .story-page { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; }
 .story-read { min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; overflow: hidden; }
-/* a painting in a book: it runs out into the paper */
-.story-view { flex: 1 1 0; min-height: 0; max-height: 210px; width: 100%; -webkit-mask: radial-gradient(closest-side, #000 72%, transparent); mask: radial-gradient(closest-side, #000 72%, transparent); }
+/* a painting in a book: a watercolour, its edge is that of the brush (scripts/draw-wash.py) */
+.story-view { flex: 1 1 0; min-height: 0; max-height: 210px; width: 100%; -webkit-mask: url(/art/boards/wash.webp) 50% / 100% 100% no-repeat; mask: url(/art/boards/wash.webp) 50% / 100% 100% no-repeat; }
 /* what the page tells of (sky in data/stories/): rain drawn over a grey picture, a dark wood, or one
    where a lantern hangs on the branch at the top of encounter-forest: measured by the width, as the picture is */
 .story-view { position: relative; }

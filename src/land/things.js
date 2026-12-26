@@ -1,0 +1,115 @@
+// What stands in a single cell of the land, and the small pictures of the things the child holds. Drawn by code.
+// spot(u, v): where a point of the cell is on the canvas, u and v from 0 to 1.
+import { LOOKS, PIECES } from '../data/land.js';
+
+function line(pen, spot, points) {
+    points.forEach(([u, v], n) => (n ? pen.lineTo(...spot(u, v)) : pen.moveTo(...spot(u, v))));
+}
+
+export function drawLadder(pen, look, spot) {
+    pen.lineCap = 'round';
+    pen.beginPath();
+    for (const v of [0.18, 0.5, 0.82]) line(pen, spot, [[0.24, v], [0.76, v]]);
+    pen.strokeStyle = look.fill;
+    pen.lineWidth = 4;
+    pen.stroke();
+    pen.beginPath();
+    for (const u of [0.24, 0.76]) line(pen, spot, [[u, 0], [u, 1]]);
+    pen.strokeStyle = look.rim;
+    pen.lineWidth = 5;
+    pen.stroke();
+}
+
+export function drawLamp(pen, look, spot) {
+    pen.beginPath();
+    line(pen, spot, [[0.3, 1], [0.38, 0.78], [0.62, 0.78], [0.7, 1]]);
+    pen.closePath();
+    pen.fillStyle = look.rim;
+    pen.fill();
+    pen.beginPath();
+    line(pen, spot, [[0.5, 0.1], [0.72, 0.42], [0.6, 0.8], [0.4, 0.8], [0.28, 0.42]]);
+    pen.closePath();
+    pen.fillStyle = look.fill;
+    pen.fill();
+    pen.strokeStyle = look.rim;
+    pen.lineWidth = 1.5;
+    pen.stroke();
+}
+
+/** The light of a lamp in the evening and at night. */
+export function glow(pen, colour, [x, y], reach) {
+    const light = pen.createRadialGradient(x, y, 0, x, y, reach);
+    light.addColorStop(0, `${colour}aa`);
+    light.addColorStop(0.35, `${colour}44`);
+    light.addColorStop(1, `${colour}00`);
+    pen.fillStyle = light;
+    pen.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+}
+
+function hand(pen, spot) {
+    pen.beginPath();
+    pen.roundRect(...spot(0.24, 0.46), spot(0.76, 0)[0] - spot(0.24, 0)[0], spot(0, 0.9)[1] - spot(0, 0.46)[1], 9);
+    for (const [u, v] of [[0.24, 0.26], [0.375, 0.14], [0.51, 0.12], [0.645, 0.2]]) pen.roundRect(...spot(u, v), spot(0.115, 0)[0] - spot(0, 0)[0], spot(0, 0.6)[1] - spot(0, 0.26)[1], 4);
+    pen.fillStyle = '#f0cfa6';
+    pen.fill();
+    pen.strokeStyle = '#8a5f3c';
+    pen.lineWidth = 1.5;
+    pen.stroke();
+    pen.beginPath();
+    line(pen, spot, [[0.25, 0.62], [0.1, 0.48], [0.16, 0.4], [0.3, 0.5]]);
+    pen.fill();
+    pen.stroke();
+}
+
+function shovel(pen, spot) {
+    pen.lineCap = 'round';
+    pen.beginPath();
+    line(pen, spot, [[0.78, 0.12], [0.42, 0.56]]);
+    pen.strokeStyle = '#8d6a45';
+    pen.lineWidth = 5;
+    pen.stroke();
+    pen.beginPath();
+    line(pen, spot, [[0.7, 0.08], [0.86, 0.2]]);
+    pen.stroke();
+    pen.beginPath();
+    line(pen, spot, [[0.3, 0.48], [0.52, 0.66], [0.3, 0.92], [0.12, 0.9], [0.1, 0.72]]);
+    pen.closePath();
+    pen.fillStyle = '#aab0b8';
+    pen.fill();
+    pen.strokeStyle = '#6c727a';
+    pen.lineWidth = 1.5;
+    pen.stroke();
+}
+
+function block(pen, spot, look, strokes) {
+    pen.beginPath();
+    pen.roundRect(...spot(0.12, 0.2), spot(0.88, 0)[0] - spot(0.12, 0)[0], spot(0, 0.86)[1] - spot(0, 0.2)[1], 9);
+    pen.fillStyle = look.fill;
+    pen.fill();
+    pen.strokeStyle = look.rim;
+    pen.lineWidth = 1.5;
+    pen.stroke();
+    pen.beginPath();
+    for (const points of strokes) line(pen, spot, points);
+    pen.strokeStyle = look.marks;
+    pen.stroke();
+}
+const INSIDE = {
+    earth: [[[0.3, 0.44], [0.36, 0.46]], [[0.6, 0.62], [0.68, 0.6]], [[0.42, 0.72], [0.46, 0.7]]],
+    stone: [[[0.12, 0.53], [0.88, 0.53]], [[0.5, 0.2], [0.5, 0.53]], [[0.3, 0.53], [0.3, 0.86]], [[0.7, 0.53], [0.7, 0.86]]],
+    plank: [[[0.12, 0.42], [0.88, 0.42]], [[0.12, 0.64], [0.88, 0.64]]],
+    thatch: [[[0.24, 0.3], [0.34, 0.76]], [[0.45, 0.28], [0.55, 0.78]], [[0.66, 0.3], [0.76, 0.76]]],
+};
+
+/** The picture of a thing of HELD (data/land.js) on a canvas of its own. */
+export function pictureOf(name, size = 44) {
+    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), sharp = Math.min(window.devicePixelRatio || 1, 2), spot = (u, v) => [u * size, v * size];
+    canvas.width = canvas.height = Math.round(size * sharp);
+    pen.scale(sharp, sharp);
+    if (name === 'hand') hand(pen, spot);
+    else if (name === 'shovel') shovel(pen, spot);
+    else if (name === 'ladder') drawLadder(pen, LOOKS.ladder, (u, v) => spot(0.14 + u * 0.72, 0.06 + v * 0.88));
+    else if (name === 'lamp') drawLamp(pen, LOOKS.lamp, (u, v) => spot(0.1 + u * 0.8, 0.04 + v * 0.9));
+    else if (PIECES[name]) block(pen, spot, LOOKS[name], INSIDE[name]);
+    return canvas;
+}
