@@ -1,0 +1,145 @@
+"""Paints what the endless land behind the garden is made of and what one holds there, public/art/land/, by code.
+Seamless tiles, 512 x 512, in the manner of the layers of "Steinschatz" (paint-layers.py): boards, straw, fibre plants, roots, a vein of crystals.
+Things, 96 x 96: glove, shovel, crystal lamp (its crystal is the painted one of the caves).
+
+  python scripts/paint-land.py [name ...]
+"""
+import importlib, math, random, sys
+
+from cel import body, edge, mix, painted, painting
+
+layers = importlib.import_module('paint-layers')
+around, dots, pebbles, spread = layers.around, layers.dots, layers.pebbles, layers.spread
+ART = layers.ART.parent / 'land'
+
+
+def plank(c):
+    """Eight boards one over the other, their ends set off, grain, a knot here and there, two pegs at each end."""
+    out, high = '', 12.5
+    for k in range(8):
+        y, tone = k * high, c.choice(['#fff0cc', '#5a3216', '#e8bd80', '#7a4a26'])
+        out += f'<rect x="0" y="{y}" width="100" height="{high}" fill="{tone}" opacity="{c.uniform(0.05, 0.16):.2f}"/>'
+        for _ in range(7):  # the grain runs along the board
+            x, at, long = c.uniform(0, 100), y + c.uniform(2.4, high - 1.8), c.uniform(14, 46)
+            bend = c.uniform(-0.9, 0.9)
+            out += around(x, at, long, lambda px, py: f'<path d="M{px:.1f} {py:.1f}q{long / 2:.1f} {bend:.2f} {long:.1f} 0" fill="none" stroke="#7d4f2b" stroke-width="{0.35 + 0.35 * abs(bend):.2f}" stroke-linecap="round" opacity="0.5"/>' if y < py < y + high else '')
+        out += f'<rect x="0" y="{y + 0.9}" width="100" height="1.1" fill="#f3d5a0" opacity="0.6"/><rect x="0" y="{y + high - 1.7}" width="100" height="1.3" fill="#6b4122" opacity="0.32"/><rect x="0" y="{y - 0.35}" width="100" height="0.95" fill="#54331c" opacity="0.8"/>'
+        end = (k * 37 + c.uniform(-6, 6)) % 100
+        out += around(end, y, 8, lambda px, py: f'<path d="M{px:.1f} {py + 0.4:.1f}l0.4 {high - 0.8:.1f}" stroke="#54331c" stroke-width="0.95" opacity="0.8"/><path d="M{px + 1:.1f} {py + 1.6:.1f}v{high - 3:.1f}" stroke="#f3d5a0" stroke-width="0.8" opacity="0.5"/>'
+                      + ''.join(f'<circle cx="{px + side:.1f}" cy="{py + high * at:.1f}" r="0.85" fill="#6b4122" opacity="0.75"/><circle cx="{px + side - 0.25:.1f}" cy="{py + high * at - 0.3:.1f}" r="0.35" fill="#f3d5a0" opacity="0.7"/>' for side in (-3, 3.4) for at in (0.32, 0.72)) if abs(py - y) < 1 else '')
+        if k % 3 == 1:
+            x = (end + c.uniform(30, 60)) % 100
+            out += around(x, y + high * 0.52, 6, lambda px, py: f'<ellipse cx="{px:.1f}" cy="{py:.1f}" rx="3.6" ry="2.1" fill="none" stroke="#7d4f2b" stroke-width="0.5" opacity="0.6"/><ellipse cx="{px:.1f}" cy="{py:.1f}" rx="1.7" ry="1" fill="#7d4f2b" opacity="0.65"/>' if y < py < y + high else '')
+    return out
+
+
+def thatch(c):
+    """Straw in five layers, each hangs over the one below: stalks side by side, their ends uneven, shade under them."""
+    out, high = '<linearGradient id="under" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3014" stop-opacity="0.75"/><stop offset="1" stop-color="#4a3014" stop-opacity="0"/></linearGradient>', 20
+    for k in range(5, -1, -1):  # from below, so that the upper one lies over it; the last one is the first again
+        top, chance = k * high - 20, random.Random(f'thatch {k % 5}')
+        out += f'<rect x="0" y="{top + high}" width="100" height="{high * 0.85}" fill="url(#under)"/>'
+        for step in range(74):
+            x = step * 100 / 74 + chance.uniform(-0.5, 0.5)
+            long, lean = high * chance.uniform(1.08, 1.42), chance.uniform(-1.6, 1.6)
+            colour, wide = chance.choice(['#c9a557', '#d9ba6e', '#b8923f', '#e3c981', '#c29c4b', '#a8823a']), chance.uniform(1.2, 1.9)
+            for at in (x - 100, x, x + 100):
+                if -4 < at < 104: out += (f'<path d="M{at:.2f} {top:.1f}l{lean:.2f} {long:.2f}" stroke="{mix(colour, "#4a3216", 0.5)}" stroke-width="{wide + 0.5:.2f}" stroke-linecap="round"/>'
+                                          f'<path d="M{at - 0.1:.2f} {top:.1f}l{lean:.2f} {long - 0.3:.2f}" stroke="{colour}" stroke-width="{wide:.2f}" stroke-linecap="round"/>')
+    return out
+
+
+def fibre(c):
+    """Matted plants: narrow blades in all directions, the dark ones deep, the light ones on top."""
+    out = ''
+    for tones, count, long in ((['#5d6b34', '#66743a'], 190, (13, 22)), (['#75843f', '#7f8d49'], 190, (12, 20)), (['#8c9a4e', '#98a45c'], 120, (10, 18)), (['#b0b872', '#a5ae64'], 34, (9, 15))):
+        for _ in range(count):
+            x, y, turn, reach, colour, bend = c.uniform(0, 100), c.uniform(0, 100), c.uniform(0, 360), c.uniform(*long), c.choice(tones), c.uniform(-0.3, 0.3)
+            out += around(x, y, 21, lambda px, py: f'<g transform="translate({px:.1f} {py:.1f}) rotate({turn:.0f})"><path d="M0 0Q{bend * reach - 2.1:.1f} {-reach * 0.5:.1f} {bend * reach * 0.6:.1f} {-reach:.1f}Q{bend * reach + 2.3:.1f} {-reach * 0.5:.1f} 0 0Z" fill="{colour}" stroke="{mix(colour, "#26301a", 0.5)}" stroke-width="0.35"/></g>')
+    return out
+
+
+def root(c):
+    """Thick roots that wind across, others under them from top to bottom, with bark lines and light on their upper side."""
+    out = ''
+    for y, wide, wave, tone, down in ((22, 6, 9, '#6b4d33', True), (70, 8, 7, '#6b4d33', True), (45, 4, 12, '#765638', True), (10, 8, 8, '#8d6a45', False), (56, 5, 13, '#7d5c3b', False), (38, 11, 6, '#8d6a45', False), (80, 9, 10, '#94714b', False)):
+        out += '<g transform="matrix(0 1 1 0 0 0)">' if down else '<g>'
+        p, q, a, b = c.uniform(0, 6.3), c.uniform(0, 6.3), wave * c.uniform(0.7, 1), wave * c.uniform(0.2, 0.45)
+        at = lambda x, off: y + off * wide * (1 + 0.16 * math.sin(x * math.pi / 25 + q)) + a * math.sin(x * math.pi / 50 + p) + b * math.sin(x * math.pi / 25 + q)
+        line = lambda off, dy, first=-2, last=102: 'M' + 'L'.join(f'{x} {at(x, off) + dy:.2f}' for x in range(first, last + 1, 2))
+        for dy in (-100, 0, 100):
+            if not -20 < y + dy < 120: continue
+            back = ''.join(f'L{x} {at(x, 0.5) + dy:.2f}' for x in range(102, -3, -2))
+            out += f'<path d="{line(0.62, dy)}" fill="none" stroke="#2f2015" stroke-width="{wide * 0.4:.1f}" opacity="0.35"/><path d="{line(-0.5, dy)}{back}Z" fill="{tone}" stroke="{edge(tone)}" stroke-width="0.7"/>'
+            out += f'<path d="{line(-0.32, dy)}" fill="none" stroke="#c39c6c" stroke-width="{wide * 0.13:.1f}" opacity="0.6"/><path d="{line(0.34, dy)}" fill="none" stroke="#3f2a1a" stroke-width="{wide * 0.2:.1f}" opacity="0.3"/>'
+            marks = random.Random(f'{y}')
+            for off in (-0.12, 0.06, 0.22):
+                x = marks.uniform(0, 14)
+                while x < 88:
+                    long = marks.uniform(8, 22); first = int(x) // 2 * 2; last = min(100, int(x + long) // 2 * 2)
+                    out += f'<path d="{line(off, dy, first, last)}" fill="none" stroke="#4a3120" stroke-width="0.45" stroke-linecap="round" opacity="0.6"/>'; x += long + marks.uniform(4, 12)
+        out += '</g>'
+    return dots(c, 60, (0.4, 0.9), ['#2f2015', '#8a6446'], 0.6) + out
+
+
+def crystal(x, y, turn, long, wide, tone):
+    """One crystal, seen as three faces that meet in its tip; lines in its own tone."""
+    line = mix(tone, '#5a5c86', 0.6)
+    faces = ((f'M{-wide} 0L{-wide} {-long * 0.68:.1f}L{-wide * 0.1:.1f} {-long:.1f}L{-wide * 0.3:.1f} {-long * 0.6:.1f}L{-wide * 0.3:.1f} 0Z', mix(tone, '#ffffff', 0.35)),
+             (f'M{-wide * 0.3:.1f} 0L{-wide * 0.3:.1f} {-long * 0.6:.1f}L{-wide * 0.1:.1f} {-long:.1f}L{wide * 0.45:.1f} {-long * 0.62:.1f}L{wide * 0.45:.1f} 0Z', tone),
+             (f'M{wide * 0.45:.1f} 0L{wide * 0.45:.1f} {-long * 0.62:.1f}L{-wide * 0.1:.1f} {-long:.1f}L{wide} {-long * 0.7:.1f}L{wide} 0Z', mix(tone, '#6a6c9c', 0.4)))
+    return around(x, y, long + 3, lambda px, py: f'<g transform="translate({px:.1f} {py:.1f}) rotate({turn:.0f})">' + ''.join(f'<path d="{path}" fill="{colour}" stroke="{line}" stroke-width="0.45" stroke-linejoin="round"/>' for path, colour in faces) + '</g>')
+
+
+def vein(c):
+    """Grey rock with cracks out of which crystals grow in small groups, every one another way."""
+    out = pebbles(c, 16, 17, (4, 7.5), ['#9a958f', '#8d8a8a', '#a7a198'], '#6a676c', shine=0.14)
+    for x, y in spread(c, 9, 29):
+        lean = c.uniform(0, 360)
+        out += around(x, y, 17, lambda px, py: f'<ellipse cx="{px:.1f}" cy="{py:.1f}" rx="13" ry="9.5" fill="#55535f" opacity="0.5" transform="rotate({lean:.0f} {px:.1f} {py:.1f})"/>')
+        for turn, long, wide in ((-48, 13, 2.8), (46, 14, 3), (-23, 19, 3.6), (21, 17, 3.4), (0, 23, 4.3)):
+            out += crystal(x, y, lean + turn + c.uniform(-6, 6), long * c.uniform(0.85, 1.12), wide, c.choice(['#c3c6dc', '#cfd2e8', '#b7bcd8']))
+    return out
+
+
+TILES = {
+    'plank': (['ab7a48', 'b98953', 'c5965f'], 46, 5, plank), 'thatch': (['a8823a', 'c29c4b'], 40, 1, thatch), 'fibre': (['4c5a2c', '5a6833'], 40, 1.4, fibre),
+    'root': (['47301f', '54382a', '614232'], 60, 1.6, root), 'vein': (['7f7c80', '8b888a', '989490'], 54, 1.6, vein),
+}
+
+
+def glove(c):
+    """A gardener's glove of leather, open, its palm to us."""
+    hide, fold = '#c08c56', '#7d5230'
+    fingers = ((32, 45, -17, 25), (44, 38, -5, 30), (56, 38, 6, 29), (67, 44, 17, 23))
+    shape = 'M29 74C25 62 25 50 29 43L70 42C75 52 74 64 70 74Z'
+    out = body('thumb', 'M27 66C17 60 9 50 8 42C7 35 15 33 19 39C23 46 27 49 33 50Z', '#dcae76', hide, '#94653a')
+    for k, (x, y, turn, long) in enumerate(fingers): out += f'<g transform="translate({x} {y}) rotate({turn})">' + body(f'finger{k}', f'M-5.8 8V{-long + 6}C-5.8 {-long - 2} 5.8 {-long - 2} 5.8 {-long + 6}V8Z', '#dcae76', hide, '#94653a') + '</g>'
+    out += body('palm', shape, '#dcae76', hide, '#94653a', f'<path d="M36 64C41 54 52 51 64 54M35 53C41 48 47 47 52 48" fill="none" stroke="{fold}" stroke-width="1.4" stroke-linecap="round" opacity="0.6"/>')
+    out += body('cuff', 'M25 73C38 70 60 70 74 73L77 91C60 95 38 95 22 91Z', '#e9d9b4', '#d2bb8c', '#a58a5c', '<path d="M27 79C40 76 58 76 73 79M25 86C40 89 60 89 75 86" fill="none" stroke="#8d6f42" stroke-width="1.1" stroke-dasharray="3.2 2.4" opacity="0.8"/>')
+    return out
+
+
+def shovel(c):
+    """A small spade, leaning: a handle of wood with a grip, a blade of iron that has seen earth."""
+    wood = body('stick', 'M46 18H54V60H46Z', '#d9a668', '#b57f47', '#80532b') + body('grip', 'M34 5C34 2 38 2 40 3H60C62 2 66 2 66 5V12C66 15 62 15 60 14H56C56 18 55 20 54 22H46C45 20 44 18 44 14H40C38 15 34 15 34 12Z', '#d9a668', '#b57f47', '#80532b')
+    blade = body('blade', 'M31 58C38 56 62 56 69 58C70 74 66 88 50 98C34 88 30 74 31 58Z', '#d6dbe0', '#a3adb7', '#6b7683', '<path d="M50 60V90" stroke="#5f6a77" stroke-width="1.6" opacity="0.5"/><path d="M30 84C40 80 46 86 53 82C60 79 64 83 72 79V100H30Z" fill="#6e4d38" opacity="0.8"/>')
+    return f'<g transform="translate(50 50) rotate(38) scale(1.04) translate(-50 -50)">{wood}{blade}' + body('neck', 'M43 48H57L59 62H41Z', '#c4ccd3', '#8d98a4', '#5c6673') + '</g>'
+
+
+def lamp(c):
+    """A crystal that shines, held by a ring of iron on a foot of wood: it stands on the ground."""
+    glow = '<radialGradient id="glow"><stop offset="0" stop-color="#fff2c0" stop-opacity="0.75"/><stop offset="0.55" stop-color="#ffe6a0" stop-opacity="0.22"/><stop offset="1" stop-color="#ffe6a0" stop-opacity="0"/></radialGradient><circle cx="50" cy="42" r="42" fill="url(#glow)"/>'
+    stone = '<g style="filter:saturate(0.35) brightness(1.28) sepia(0.25)">' + painting('things/crystal-5', 32, 4, 36, 68) + '</g>'
+    return glow + stone + body('foot', 'M27 82C27 78 73 78 73 82L79 97C62 100 38 100 21 97Z', '#c99257', '#a06d3c', '#6f4826') + body('ring', 'M29 66C36 71 64 71 71 66L73 82C62 87 38 87 27 82Z', '#8f98a3', '#666f7b', '#414853')
+
+
+THINGS = {'glove': glove, 'shovel': shovel, 'lamp': lamp}
+
+if __name__ == '__main__':
+    wanted = lambda table: [name for name in table if not sys.argv[1:] or name in sys.argv[1:]]
+    layers.paint(TILES, ART, wanted(TILES))
+    if wanted(THINGS):
+        for name, picture in painted([(name, THINGS[name](random.Random(name))) for name in wanted(THINGS)], 96).items():
+            picture.save(ART / f'{name}.webp', quality=88, method=6)
+            print(name, (ART / f'{name}.webp').stat().st_size)
