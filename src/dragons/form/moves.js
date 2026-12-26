@@ -9,7 +9,7 @@ const ROLL = 0.3; // radians: in flight it shows its back a little, or its wings
 const BESIDE = 0.25; // it looks so little to its far side: its face would be lost
 const RAISED = [0.2, 0.8, 0.3], WIDER = 1.25; // for joy: how its wings are held then, as rest.wings, and how large they get
 const WAVING = [[1, 0.1, 0.25], [1.2, 1, 0.1], [0.5, 1, 0]], OPEN = [[0.8, 0.1, 0.9], [0.75, 0.8, 0.6], [0.9, 0.7, 0.7]]; // ways of the upper arm, the lower one and the paw: ahead, up, aside
-const EYES = [0.8, 0.8], HOODED = 0.3, CHEEK = 0.4, AVERTED = 1.6, COCK = 3.3; // lids of a sad or shy one hang; the cheek of a smiling one pushes the lower lid up; a shy one looks aside; a very curious one raises one brow
+const EYES = [0.8, 0.8], HOODED = 0.3, CHEEK = 0.75, SMILES = 0.03, GLAD = 0.7, AVERTED = 1.6, COCK = 3.3; // lids of a sad or shy one hang; the cheek of a smiling one pushes the lower lid up, the corner of its mouth goes up so many heights and the inner ends of its brows go up; a shy one looks aside; a very curious one raises one brow
 const SAME = { blink: 'stand', stand: 'stand', sit: 'sit', hungry: 'sit', sleep: 'lie' };
 
 /** Where it looks when it stands: 0 to the right, -HALF at who looks at it. flip: 1 right .. -1 left */
@@ -80,6 +80,6 @@ export function movesOf(rest, frame) {
 
     function facing() {
         const cocked = Math.max(0, (mood.brow ?? 0) - 0.7) * COCK;
-        return { heading: headingOf({ view, flip }), talk: frame.mouth ?? 0, shut: cell === 'sleep' && !morph ? 1 : cell === 'blink' ? Math.max(frame.lid, 0) : Math.max(frame.lid ?? 0, HOODED * Math.max(0, -(mood.frown ?? 0))), smile: (mood.smile ?? 0) * 0.008 + 0.006 * joy, brow: mood.brow ?? 0, frown: (mood.frown ?? 0) - 0.35 * joy - 0.6 * cocked, cock: cocked, cheek: Math.max(0, mood.smile ?? 0) * CHEEK + 0.2 * joy, gaze: ahead || !sideways ? [(mood.blush ?? 0) * AVERTED * side, -eyeY * EYES[1]] : [eyeX * EYES[0] * side, -eyeY * EYES[1]], hop: frame.hop ?? 0, squash: frame.squash ?? 0 };
+        return { heading: headingOf({ view, flip }), talk: frame.mouth ?? 0, shut: cell === 'sleep' && !morph ? 1 : cell === 'blink' ? Math.max(frame.lid, 0) : Math.max(frame.lid ?? 0, HOODED * Math.max(0, -(mood.frown ?? 0))), smile: (mood.smile ?? 0) * (mood.smile > 0 ? SMILES : 0.008) + 0.006 * joy, brow: mood.brow ?? 0, frown: (mood.frown ?? 0) - GLAD * Math.max(0, mood.smile ?? 0) - 0.35 * joy - 0.6 * cocked, cock: cocked, cheek: Math.max(0, mood.smile ?? 0) * CHEEK + 0.2 * joy, gaze: ahead || !sideways ? [(mood.blush ?? 0) * AVERTED * side, -eyeY * EYES[1]] : [eyeX * EYES[0] * side, -eyeY * EYES[1]], hop: frame.hop ?? 0, squash: frame.squash ?? 0 };
     }
 }
