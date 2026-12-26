@@ -36,7 +36,7 @@ test('on foot or through the air: it starts and arrives where dragons stand, is 
         for (let second = 0; second <= way.seconds + 0.04; second += 0.04) {
             const { at, tall, gone } = way.place(second), [u, v, far] = seenIn(HOLLOW, at), seen = (tall * HOLLOW.away) / far;
             assert.ok(at.every(Number.isFinite) && far > HOLLOW.away * 0.45, `${name}: ${at}`);
-            assert.ok(u > 0 && u < 1 && v > 0.02 && v < 1, `${name}: ${u}, ${v}`);
+            assert.ok(u > -0.5 && u < 1.5 && v > 0.02 && v < 1, `${name}: ${u}, ${v}`);
             if (last) {
                 assert.ok(Math.hypot(u - last.u, v - last.v) < 0.024, `${name} leaps at ${second.toFixed(2)}: ${Math.hypot(u - last.u, v - last.v)}`);
                 assert.ok(Math.abs(seen / last.seen - 1) < 0.06, `${name} jumps in size at ${second.toFixed(2)}: ${last.seen} ${seen}`);

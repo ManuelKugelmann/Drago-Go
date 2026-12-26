@@ -95,6 +95,7 @@ class Hollow:
             z = max(z, (self.wall_at(x + half * .8, y + half * .4) + self.wall_at(x - half * .8, y + half * .4)) / 2) + 6
             holes = [(0., 0., half, high * w * scale)] + [(a * half, b * half, c * half, d * half * 1.5) for a, b, c, d in more]
             self.caves.append(dict(id=id, n=n, x=x, y=y, z=z, half=half, high=high * w * scale, scale=scale, kind=KINDS.index(kind), gate=kind == 'gate', lean=lean, cos=math.cos(yaw), sin=math.sin(yaw), holes=holes, seed=n * 1.37 % 7.7))
+        self.shown = self.caves  # those that matter for what is worked out
         here, _ = self.at(.47, 1.03, -.12); self.by = {c['id']: c for c in self.caves}; self.by['here'] = dict(x=float(here[0]), y=self.low + 26, z=float(here[2]), half=30, scale=1., sin=0., cos=1.)
         for name, u, v, far in SITE.get('anchors', ()): spot, scale = self.at(u, v, far); self.by[name] = dict(x=float(spot[0]), y=float(spot[1]), z=float(spot[2]), half=20, scale=scale, sin=0., cos=1.)  # where a walkway comes in from elsewhere
         self.ways = [self.way(self.by[a], self.by[b], i) for i, (a, b) in enumerate(PATHS)]
@@ -161,7 +162,7 @@ class Hollow:
                 thick = foot * (1.25 - along.clamp(-.3, 1.4)) * (1 + .30 * (noise(at(y * .035, u * 50, 2.)) - .5)) + (fbm(p * .03 + u * 20) - .5) * 26
                 d = smin(d, smax((torch.sqrt((x - x0 - torch.sin(y * .013 + u * 40) * 9) ** 2 + (z - z0) ** 2 + 1e-6) - thick) * .75, (along - 1) * long, 14.), 34.)
         level = torch.zeros_like(x)
-        for c in self.caves:                                                     # before every opening a ledge that grows out of the rock, and a brow over it
+        for c in self.shown:                                                     # before every opening a ledge that grows out of the rock, and a brow over it
             s = c['scale']; 
             if zmax < c['z'] - 260 * s or zmin > c['z'] + 200 * s: continue
             u, v, w = self.local(x, y, z, c); reach = max(abs(h[0]) + h[2] for h in c['holes']); mid = sum(h[0] for h in c['holes']) / len(c['holes']) * .55
@@ -187,7 +188,7 @@ class Hollow:
         if close.any():
             pc = p[close]; joint, who = boulders(pc * STONES + fbm(pc * .015)[..., None] * .9); d = d.clone(); d[close] = d[close] - (step(0., .42, joint) * 4.2 + (who - .5) * 8) * rough[close] * detail(z[close], self.beside(p[close]))
         near = torch.full_like(x, 1e5); which = torch.zeros_like(x, dtype=torch.long)
-        for c in self.caves:
+        for c in self.shown:
             s = c['scale']; into = INTO * c['half'] * 2
             if zmax < c['z'] - into - 160 * s or zmin > c['z'] + 220 * s: continue
             U, V, w = self.local(x, y, z, c); w = -w
@@ -205,7 +206,7 @@ class Hollow:
     def through(self, p):
         """which cavern is looked into at this point: 0 none, else its number + 1"""
         x, y, z = p.unbind(-1); gone = torch.zeros_like(x, dtype=torch.long)
-        for c in self.caves:
+        for c in self.shown:
             U, V, w = self.local(x, y, z, c); w = -w; into = INTO * c['half'] * 2
             for k, (a, b, half, high) in enumerate(c['holes']):
                 v = V - b; u = U - a - v * c['lean'] * (1 if k == 0 else -1.4); near = (w > into) & (w < into + 70 * c['scale']) & (u.abs() < half * 1.35) & (v > -8) & (v < high * 1.35)

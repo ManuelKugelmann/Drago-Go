@@ -10,7 +10,7 @@ import { heapInside, vistaBehind } from '../src/base/hollow/relief.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
 import { doorAt, firstLook, hollowOn } from '../src/base/hollow/window.js';
 import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
-import { netMesh, placeOf, unpackFar } from '../src/kit/net.js';
+import { knotAt, netMesh, placeOf, unpackFar } from '../src/kit/net.js';
 import { cameraBetween, eyeOn, gripped, nearShot, pointAt, within } from '../src/kit/pan.js';
 import { project, windowCamera } from '../src/scene3d/maths.js';
 
@@ -18,11 +18,14 @@ const MOODS = ['hungry', 'happy', 'curious', 'sick'], KINDS = ['fire', 'ice', 'w
 const dragons = (count, kindOf = (i) => KINDS[i % KINDS.length], moodOf = (i) => MOODS[i % MOODS.length]) => Array.from({ length: count }, (_, i) => ({ friend: { id: `d${i}`, category: kindOf(i), since: 1000 + i }, mood: moodOf(i) }));
 const where = (rooms) => Object.fromEntries(rooms.flatMap((room) => room.friends.map((id) => [id, room.id])));
 
+const [FIRST, LAST] = [Math.min(...HOLLOW.wings.map(({ across }) => across[0])), Math.max(...HOLLOW.wings.map(({ across }) => across[1]))]; // shares of the painting: as far as its wings go
+
 test('every cavern has its opening in the main cavern, and a view behind it', () => {
     const ids = ROOMS.map((room) => room.id).sort();
     assert.deepEqual(Object.keys(HOLLOW.doors).sort(), ids);
     for (const file of [`${HOLLOW.picture}.webp`, `${HOLLOW.picture}.json`]) assert.ok(existsSync(new URL(`../public/art/deep/${file}`, import.meta.url)), file);
-    for (const [id, { box: [left, top, right, bottom], at }] of Object.entries(HOLLOW.doors)) assert.ok(left >= 0 && right <= 1 && top >= 0 && bottom <= 1 && left < right && top < bottom && at[2] < HOLLOW.away / 2, id);
+    for (const [id, { box: [left, top, right, bottom], at }] of Object.entries(HOLLOW.doors)) assert.ok(left >= FIRST && right <= LAST && top >= 0 && bottom <= 1 && left < right && top < bottom && at[2] < HOLLOW.away / 2, id);
+    for (const { picture } of HOLLOW.wings) assert.ok(existsSync(new URL(`../public/art/deep/${picture}.webp`, import.meta.url)), picture);
     for (const room of ROOMS) {
         assert.ok(existsSync(new URL(`../public/art/base/view-${room.view}.webp`, import.meta.url)), room.view);
         for (const thing of room.things) assert.ok(SIGNS[thing], thing);
@@ -57,7 +60,7 @@ test('in every window every opening can be brought into sight, large enough for 
 
 test('however the child pans and zooms, the picture never ends in the window, and what a finger holds stays under it', () => {
     for (const [width, height] of WINDOWS) {
-        const seen = hollowOn(width, height), { unit, middle } = seen, [w, h] = HOLLOW.unit.map((side) => (side * unit) / 2), wild = [-1e5, 0, 1e5];
+        const seen = hollowOn(width, height), { unit, middle } = seen, [w, h] = seen.size.map((side) => (side * unit) / 2), wild = [-1e5, 0, 1e5];
         for (const zoom of [0.2, 1, 1.6, 9]) for (const x of wild) for (const y of wild) {
             const camera = within(seen, { x, y, zoom }, width, height), [left, top, wide, high] = seenAt({ x: middle[0] - w, y: middle[1] - h, width: 2 * w, height: 2 * h }, camera, width, height);
             assert.ok(left <= 0.01 && left + wide >= width - 0.01 && top <= 0.01 && top + high >= height - 0.01, `${width}x${height}: ${[left, top, wide, high].map(Math.round)}`);
@@ -82,7 +85,7 @@ test('every cavern has its board painted on the rock beside its opening: none ov
     for (const [i, id] of ids.entries()) {
         const box = boardBox(id), [left, top, right, bottom] = HOLLOW_THINGS[id].box;
         assert.ok(existsSync(new URL(`../public/art/deep/things/${id}.webp`, import.meta.url)), id);
-        assert.ok(left >= 0 && top >= 0 && right <= 1 && bottom <= 1 && box[0] >= left && box[1] >= top && box[2] <= right && box[3] <= bottom, `${id}: the board is on its piece`);
+        assert.ok(left >= FIRST && top >= 0 && right <= LAST && bottom <= 1 && box[0] >= left && box[1] >= top && box[2] <= right && box[3] <= bottom, `${id}: the board is on its piece`);
         assert.ok((box[3] - box[1]) * HOLLOW.unit[1] > 20 && boardShape(id) > 2.4 && boardShape(id) < 9, `${id}: ${boardShape(id)}`);
         for (const [door, { box: opening }] of Object.entries(HOLLOW.doors)) assert.ok(inRound(box, opening) < 0.2, `${id} over ${door}`);
         for (const other of ids.slice(i + 1)) assert.equal(over(box, boardBox(other)), 0, `${id} and ${other}`);
@@ -195,13 +198,13 @@ test('who is visited stays where it is, however it feels meanwhile, and keeps it
 });
 
 test('the stones that shut a cavern lie behind the rock round about, fill its opening, and sink the more is cleared away', () => {
-    const net = JSON.parse(readFileSync(new URL('../public/art/deep/home.json', import.meta.url))), far = unpackFar(net), relief = { ...net, far };
+    const net = JSON.parse(readFileSync(new URL('../public/art/deep/home.json', import.meta.url))), relief = { ...net, far: unpackFar(net) };
     const seen = ([x, y, z]) => { const share = HOLLOW.away / (HOLLOW.away - z); return [(x * share) / HOLLOW.unit[0] + 0.5, 0.5 - (y * share) / HOLLOW.unit[1], HOLLOW.away - z]; };
     const boxOf = (id, left = 1) => { const [[x0, foot, deep], , , [x1, head]] = heapInside(HOLLOW, relief, id, left, 2).corners.map(seen); return { x0, x1, foot, head, deep }; };
     for (const [id, { box: [left, top, right, bottom] }] of Object.entries(HOLLOW.doors)) {
         const { x0, x1, foot, head, deep } = boxOf(id), { uv } = heapInside(HOLLOW, relief, id, 1, 2), high = foot - head;
         assert.ok(x0 < left + 0.01 && x1 > right - 0.01 && foot > bottom && head < top, id);
-        for (const [u, v] of [[left, top], [right, top], [left, bottom], [right, bottom]]) assert.ok(deep > far[Math.round(v * net.rows) * (net.columns + 1) + Math.round(u * net.columns)], id);
+        for (const [u, v] of [[left, top], [right, top], [left, bottom], [right, bottom]]) assert.ok(deep > knotAt(relief, Math.round(u * net.columns), Math.round(v * net.rows)), id);
         assert.ok(uv[0] >= -1e-9 && uv[2] <= 1 + 1e-9 && Math.abs(((x1 - x0) * HOLLOW.unit[0]) / (high * HOLLOW.unit[1]) / (uv[2] - uv[0]) - 2) < 0.01, `${id}: its picture is cut, not squeezed`);
         for (const [other, { box }] of Object.entries(HOLLOW.doors)) if (other !== id && box[1] < foot && box[3] > head) assert.ok(Math.min(x1, box[2]) - Math.max(x0, box[0]) < 0.012, `${id} is seen through ${other}`);
         const half = boxOf(id, 0.5).head;

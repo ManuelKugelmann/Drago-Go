@@ -31,6 +31,8 @@ export const ROOMS = [
     { id: 'sea', view: 'sea', name: 'Abenteuer', passage: true, things: [] },
     { id: 'nest2', view: 'nests', name: 'Farnnester', from: 10, things: [] },
     { id: 'nest3', view: 'nests', name: 'Moosnester', from: 16, things: [] },
+    { id: 'nest4', view: 'nests', name: 'Efeunester', from: 22, things: [] },
+    { id: 'nest5', view: 'nests', name: 'Windnester', from: 28, things: [] },
     ...Object.entries(KIN.names).map(([kind, name]) => ({ id: `cave-${kind}`, view: `cave-${kind}`, name, kind, things: [] })),
 ];
 

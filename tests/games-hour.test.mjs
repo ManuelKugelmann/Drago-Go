@@ -16,7 +16,7 @@ test('outside it gets dusk and night, inside it does not', () => {
     for (const time of ['dusk', 'night']) {
         assert.deepEqual(hourOf(game('pyramid'), time), time === 'night' ? NIGHTS.white : LIGHTS.dusk.place); // much sky
         assert.deepEqual(hourOf(game('path'), time), LIGHTS[time].place);
-        for (const id of ['gems', 'pairs', 'maze', 'kitchen', 'story', 'dig']) assert.equal(hourOf(game(id), time), null, id);
+        for (const id of ['gems', 'pairs', 'maze', 'kitchen', 'story', 'tidy']) assert.equal(hourOf(game(id), time), null, id);
     }
 });
 

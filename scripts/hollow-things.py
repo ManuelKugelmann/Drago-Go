@@ -8,7 +8,6 @@ An image model (FLUX.2 klein 4B, Apache 2.0, run locally) paints them over: rope
 dx, dy: the painted wood lies so many px of the painting beside the rough one. The folder remembers the chosen pictures. Needs numpy, scipy, opencv, Pillow."""
 import base64
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -17,8 +16,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as ndi
 
-ROOT = Path(__file__).resolve().parent.parent
-ART = ROOT / 'public/art'
+from hollow_picture import ART, HOLLOW as hollow, ROOT, whole
+
 OUT = ART / 'deep/things'
 W = 2400                     # px of the painting
 METRE = 115.                 # units of the hollow (src/base/hollow/scene.js)
@@ -44,6 +43,8 @@ PLAN = {
     'cave-water': dict(board=(.8125, .7365, .118, -.03, 1.), how='vines', things=[]),
     'cave-mountain': dict(board=(.7555, .4745, .108, .03, 1.), how='hangs', things=[]),
     'cave-ice': dict(board=(.3225, .2575, .1, .08, .97), how='hangs', things=[]),
+    'nest4': dict(board=(1.158, .437, .112, .01, 1.), how='hangs', things=[]),
+    'nest5': dict(board=(-.2, .607, .112, -.02, 1.), how='hangs', things=[]),
 }
 HOW = {
     'hangs': 'A blank weathered wooden board hangs there from the edge of the rock ledge on two short ropes, which are tied round knobs of rock; tufts of moss from the ledge hang over the ropes and over the upper edge of the board.',
@@ -60,18 +61,18 @@ THINGS = {
 }
 
 net = json.loads((ART / 'deep/home.json').read_text())
-far = np.frombuffer(base64.b64decode(net['far']), '<u2').reshape(net['rows'] + 1, net['columns'] + 1).astype(np.float32) / net.get('scale', 1)
-u, v = np.meshgrid(np.linspace(0, 1, net['columns'] + 1), np.linspace(0, 1, net['rows'] + 1))
+first, last = net.get('from', 0), net.get('to', net['columns'])  # the wings of the cavern go on before and behind the columns of the painting
+far = np.frombuffer(base64.b64decode(net['far']), '<u2').reshape(net['rows'] + 1, last - first + 1).astype(np.float32) / net.get('scale', 1)
+u, v = np.meshgrid(np.arange(first, last + 1) / net['columns'], np.linspace(0, 1, net['rows'] + 1))
 PLACE = np.stack([(u - .5) * UNIT * far / AWAY, (.5 - v) * UNIT * far / AWAY, AWAY - far], -1)  # x, y, z of every point of the relief
 normal = np.cross(np.gradient(PLACE, axis=0), np.gradient(PLACE, axis=1))
 UP = (normal / np.maximum(np.linalg.norm(normal, axis=-1, keepdims=True), 1e-6))[..., 1]
-hollow = json.loads(re.search(r'HOLLOW = (\{.*\});', (ROOT / 'src/data/hollow.js').read_text(encoding='utf-8'), re.S)[1])
-rock = Image.open(ART / 'deep/home.webp').convert('RGBA')
+rock, BEFORE = whole(W)
 
 
 def seen(x, y, z):
     near = AWAY / (AWAY - z)
-    return (.5 + x * near / UNIT) * W, (.5 - y * near / UNIT) * W, near * W / UNIT
+    return BEFORE + (.5 + x * near / UNIT) * W, (.5 - y * near / UNIT) * W, near * W / UNIT
 
 
 def ledge(name, x, z):
@@ -85,7 +86,7 @@ def ledge(name, x, z):
 def corners(board):
     x, y, wide, slope, right = board
     dx, dy = wide / 2, slope * wide / 2
-    return np.array([[x - dx, y - dy - TALL / 2], [x + dx, y + dy - TALL / 2 * right], [x + dx, y + dy + TALL / 2 * right], [x - dx, y - dy + TALL / 2]]) * W
+    return np.array([[x - dx, y - dy - TALL / 2], [x + dx, y + dy - TALL / 2 * right], [x + dx, y + dy + TALL / 2 * right], [x - dx, y - dy + TALL / 2]]) * W + [BEFORE, 0]
 
 
 def shadow(picture, draw, soft):
@@ -120,11 +121,12 @@ def rough(name):
     wood = np.asarray(Image.open(ART / 'school/name-sign.webp').convert('RGBA'))
     h, w = wood.shape[:2]
     turn = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]), np.float32(at))
-    picture.alpha_composite(Image.fromarray(cv2.warpPerspective(wood, turn, (W, W), flags=cv2.INTER_AREA)))
+    picture.alpha_composite(Image.fromarray(cv2.warpPerspective(wood, turn, rock.size, flags=cv2.INTER_AREA)))
     boxes.append((at[:, 0].min(), at[:, 1].min() - unit * .7, at[:, 0].max(), at[:, 1].max() + unit * .6))
     left, top, right, bottom = np.min(boxes, 0)[0], np.min(boxes, 0)[1], np.max(boxes, 0)[2], np.max(boxes, 0)[3]
     size = int(max(440, max(right - left, bottom - top) + 130))
-    x0, y0 = (int(np.clip(middle - size / 2, 0, W - size)) for middle in ((left + right) / 2, (top + bottom) / 2))
+    least, most = (BEFORE, BEFORE + W) if 0 <= one['board'][0] <= 1 else (0, rock.width)
+    x0, y0 = int(np.clip((left + right) / 2 - size / 2, least, most - size)), int(np.clip((top + bottom) / 2 - size / 2, 0, W - size))
     return picture.convert('RGB'), (x0, y0, x0 + size, y0 + size), at
 
 
@@ -179,7 +181,8 @@ def cut(folder, name, seed, dx, dy):
     across, down = (at[1] + at[2] - at[0] - at[3]) / 2 * INSET[0], (at[3] + at[2] - at[0] - at[1]) / 2 * INSET[1]
     at = at + np.array([across + down, -across + down, -across - down, across - down])
     x0, y0 = x0 + left, y0 + top
-    return dict(box=[round(float(value) / W, 5) for value in (x0, y0, x0 + piece.width, y0 + piece.height)], board=[[round(float(value) / W, 5) for value in point] for point in at])
+    share = lambda x, y: [round(float(x - BEFORE) / W, 5), round(float(y) / W, 5)]
+    return dict(box=[*share(x0, y0), *share(x0 + piece.width, y0 + piece.height)], board=[share(*point) for point in at])
 
 
 def look(folder, data):
@@ -188,11 +191,11 @@ def look(folder, data):
     whole.alpha_composite(rock)
     sheet = Image.new('RGB', (5 * 480, -(-len(data) // 5) * 480))
     for name, one in data.items():
-        whole.alpha_composite(Image.open(OUT / f'{name}.webp').convert('RGBA'), tuple(round(value * W) for value in one['box'][:2]))
+        whole.alpha_composite(Image.open(OUT / f'{name}.webp').convert('RGBA'), (BEFORE + round(one['box'][0] * W), round(one['box'][1] * W)))
     for i, one in enumerate(data.values()):
-        middle = np.array([one['box'][0] + one['box'][2], one['box'][1] + one['box'][3]]) * W // 2
+        middle = np.array([one['box'][0] + one['box'][2], one['box'][1] + one['box'][3]]) * W // 2 + [BEFORE, 0]
         part = whole.crop((*(middle - 200).astype(int), *(middle + 200).astype(int))).resize((480, 480), Image.LANCZOS)
-        ImageDraw.Draw(part).polygon([tuple((np.array(point) * W - middle + 200) * 1.2) for point in one['board']], outline=(255, 60, 60))
+        ImageDraw.Draw(part).polygon([tuple((np.array(point) * W + [BEFORE, 0] - middle + 200) * 1.2) for point in one['board']], outline=(255, 60, 60))
         sheet.paste(part.convert('RGB'), ((i % 5) * 480, (i // 5) * 480))
     sheet.save(folder / 'look.png')
 
@@ -204,7 +207,7 @@ if __name__ == '__main__':
         (folder / 'rough').mkdir(parents=True, exist_ok=True)
         (folder / 'out').mkdir(exist_ok=True)
         jobs = []
-        for name in rest or PLAN:
+        for name in rest or [name for name in PLAN if name in hollow['doors']]:
             picture, box, _ = rough(name)
             picture.crop(box).resize((1024, 1024), Image.LANCZOS).save(folder / f'rough/{name}.png')
             jobs.append(dict(out=(folder / f'out/{name}-1.png').as_posix(), prompt=prompt(name), images=[(folder / f'rough/{name}.png').as_posix()], seed=1, width=1024, height=1024))

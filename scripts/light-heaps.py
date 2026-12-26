@@ -1,19 +1,17 @@
-"""How dark it is in the openings of the main cavern, so that the stones that shut them lie in the same light as the rock around them: python scripts/light-heaps.py [--sheet picture.png]
+"""How dark it is in the openings of the main cavern, so that the stones that shut them lie in the same light as the rock around them: python scripts/light-heaps.py
 -> src/data/hollowShade.js
 
 The painting of the cavern (public/art/deep/home.webp) already has its light: warm by the lanterns and where the sun falls in, cool and dim below. What the rock round about an opening looks
 like at each of its four corners is measured there and compared with how bright the stones are painted (public/art/base/heap*.webp). The stones take the shade that lies between the two."""
 import json
 import re
-import sys
-from pathlib import Path
 
 import cv2
 import numpy as np
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent
-ART = ROOT / 'public/art'
+from hollow_picture import ART, HOLLOW as hollow, ROOT, whole
+
 SIDE = 1200                        # px of the painting that is measured
 RING = (6, 46)                     # px around an opening: the rock there
 WITHIN = .94                       # what lies inside gets so much of the light on the rock outside
@@ -26,17 +24,17 @@ def grey(colour):
     return colour @ np.float32([.299, .587, .114])
 
 
-hollow = json.loads(re.search(r'HOLLOW = (\{.*\});', (ROOT / 'src/data/hollow.js').read_text(encoding='utf-8'), re.S)[1])
 named = re.search(r'HEAPS = \{(.*?)\}', (ROOT / 'src/data/heaps.js').read_text(encoding='utf-8'), re.S)[1]
 heaps = {a or b: name for a, b, name in re.findall(r"(?:'([\w-]+)'|(\b\w+)): '(\w+)'", named)}
-picture = np.asarray(Image.open(ART / f"deep/{hollow['picture']}.webp").convert('RGBA').resize((SIDE, SIDE), Image.LANCZOS), np.float32) / 255
+rock, before = whole(SIDE)
+picture = np.asarray(rock, np.float32) / 255
 colour, hole = picture[..., :3], (picture[..., 3] < .5).astype(np.uint8)
 leaves = (colour[..., 1] > colour[..., 0] + .035) & (colour[..., 1] > colour[..., 2] + .06)
 disc = lambda by: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * by + 1,) * 2)
 
 shades = {}
 for door, one in hollow['doors'].items():
-    left, top, right, bottom = [round(share * SIDE) for share in one['box']]
+    left, top, right, bottom = [round(share * SIDE) + (0 if i % 2 else before) for i, share in enumerate(one['box'])]
     mine = np.zeros_like(hole)
     mine[top - 2:bottom + 3, left - 2:right + 3] = hole[top - 2:bottom + 3, left - 2:right + 3]
     ring = (cv2.dilate(mine, disc(RING[1])) > 0) & (cv2.dilate(mine, disc(RING[0])) == 0) & (hole == 0) & ~leaves

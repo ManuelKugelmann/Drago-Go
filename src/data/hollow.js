@@ -1,7 +1,7 @@
 // Made by scripts/build-hollow.py: where the caverns open in the wall of the main cavern (public/art/deep/home.webp, home.json).
 // The eye is at [0, 0, away] and looks along -z. unit: what the picture shows in the plane z = 0; box: of the opening, in shares of the picture; at: where one
 // stands before it; half, high: half its width, its height; lanterns: the painted ones, where they shine.
-export const HOLLOW = {"picture":"home","unit":[1560,1560],"away":1150.0,"wings":[],
+export const HOLLOW = {"picture":"home","unit":[1560,1560],"away":1150.0,"wings":[{"picture":"home-left","across":[-0.5,0.02273]},{"picture":"home-right","across":[0.97727,1.5]}],
 "doors":{"cave-fire":{"box":[0.0925,0.7454,0.3588,0.8875],"at":[-476,-669,13],"half":208,"high":270},
 "pantry":{"box":[0.405,0.7854,0.5192,0.8521],"at":[-55,-634,-99],"half":91,"high":158},
 "cave-desert":{"box":[0.5675,0.7371,0.7867,0.8438],"at":[376,-632,2],"half":194,"high":238},
@@ -15,5 +15,7 @@ export const HOLLOW = {"picture":"home","unit":[1560,1560],"away":1150.0,"wings"
 "nest2":{"box":[0.4975,0.3429,0.6496,0.4042],"at":[17,183,-252],"half":120,"high":172},
 "cave-mountain":{"box":[0.6667,0.3,0.9033,0.4367],"at":[543,106,-147],"half":214,"high":347},
 "cave-ice":{"box":[0.1462,0.0838,0.4121,0.23],"at":[-339,486,-167],"half":236,"high":333},
-"gate":{"box":[0.6058,0.1588,0.6704,0.2204],"at":[297,515,-239],"half":102,"high":192}},
+"gate":{"box":[0.6058,0.1588,0.6704,0.2204],"at":[297,515,-239],"half":102,"high":192},
+"nest5":{"box":[-0.2704,0.4929,-0.1233,0.5729],"at":[-1283,-137,-272],"half":121,"high":180},
+"nest4":{"box":[1.1062,0.3346,1.2838,0.4054],"at":[1265,182,-242],"half":105,"high":170}},
 "lanterns":[[-70,602,-282],[316,421,-244]]};

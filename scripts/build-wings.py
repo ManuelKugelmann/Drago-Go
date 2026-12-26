@@ -7,12 +7,12 @@ as a form with the same means (build-hollow.py), painted over by an image model 
   ... out <folder>                   joins the tiles, cuts the openings, writes public/art/deep/home-<side>.webp, home.json and src/data/hollow.js
 A wing shows OVER units of the old painting, too: there it is joined.
 """
-import base64, importlib.util, json, math, re, sys
+import base64, importlib.util, json, re, sys
 from pathlib import Path
 
 import numpy as np
 import torch
-from PIL import Image
+from PIL import Image, ImageFilter
 
 spec = importlib.util.spec_from_file_location('hollow', Path(__file__).with_name('build-hollow.py'))
 said, sys.argv = sys.argv, [sys.argv[0], *[a for a in sys.argv[1:] if a.startswith('--')]]
@@ -49,7 +49,7 @@ class Wing(hollow.Hollow):
         wide = WIDE + OVER
         self.size = (round(wide * PX), 2400); self.reach = (wide / 2 / hollow.AWAY, self.reach[1]); self.shift = self.side * (HALF - OVER + wide / 2) / hollow.AWAY
         # what lies far in the old painting is not seen here
-        self.caves = [c for c in self.caves if (c['x'] + self.side * (c['half'] + 160)) * self.side > HALF - OVER]
+        self.shown = [c for c in self.caves if (c['x'] + self.side * (c['half'] + 160)) * self.side > HALF - OVER]
         self.ways = [w for w in self.ways if float((w['points'][:, 0] * self.side).max()) > HALF - OVER - 60]
 
     def wall(self, x, y):
@@ -85,14 +85,19 @@ ART, SMALL = hollow.ART, (1024, 1536)
 BEHIND = (16, 18, 26)  # what is seen in an opening while it is painted
 KEEP = OVER / (OVER + WIDE)  # so much of a wing's picture is the old painting
 
-LOOK = ('It is one large old limestone cave by day that has become a garden: natural daylight, soft and pale gold, falls from above left through gaps that are not seen and lies on the moss of the ledges; what the light does not reach is '
-        'cool and slate blue, not black. Rounded worn pale rock in big calm shapes with a few thin dark contour lines, deep cushions of moss, ferns, ivy and long hanging roots, a few small white flowers, dry leaves on the ledges. '
-        'Clear large shapes, every surface laid in two or three calm tones with visible dry brush strokes; far rock in clean flat planes of pale blue and lilac grey. Natural restrained colours: olive and moss greens, cream, slate blue, warm ochre. '
-        'No crystals, no icicles, no masonry, no water, no sky, no people, no animals, no text, no frame.')
+LOOK = ('Strong clear light and shade as in the finished part: cream coloured rock where the daylight falls from above left, deep slate blue in the shade, dark blue under the ledges, never pale, never foggy. Rounded worn limestone in big calm '
+        'shapes with thin dark contour lines, deep cushions of olive green moss, ferns, ivy and long hanging roots, a few small white flowers, dry leaves on the ledges. Every surface in two or three calm tones with crisp brush edges. '
+        'No crystals, no icicles, no masonry, no windows, no pillars, no water, no sky, no people, no animals, no text, no frame.')
 SAYS = {
     'right': 'a deep misty gorge with a narrow stone path along it, behind it a second wall with a row of small openings high up, and at the right a very large wide opening with a broad mossy ledge before it, like a gate; some warm light falls on this ledge',
     'left': 'a deep misty gorge with a narrow stone path along it, behind it a second wall with a tall opening high up on a broad ledge, small openings below it, and a wide low opening at the foot; it lies more in the shade, cool and quiet, with one shaft of pale light',
 }
+
+
+def stands(h, c):
+    """where one stands before an opening, as the eye sees it: as export() of build-hollow.py says it"""
+    out = c['half'] * .30 + 6 * c['scale']; off = np.array([c['x'] + c['sin'] * out, c['y'], c['z'] + c['cos'] * out]) - h.eye.cpu().numpy(); right, up, ahead = (v.cpu().numpy() for v in (h.right, h.up, h.ahead))
+    return [round(float(off @ right)), round(float(off @ up)), round(float(hollow.AWAY - off @ ahead))]
 
 
 def old_part(side, size):
@@ -102,8 +107,45 @@ def old_part(side, size):
     return whole.convert('RGB').crop(box).resize((round(size[0] * KEEP), size[1]), Image.LANCZOS)
 
 
-def with_old(picture, side):
-    old = old_part(side, picture.size); picture = picture.copy(); picture.paste(old, (0 if side == 'right' else picture.width - old.width, 0)); return picture
+def with_old(picture, side, fade=0):
+    """fade: share of the picture over which the old painting passes into the new one at its edge"""
+    old = old_part(side, picture.size); picture = picture.copy(); across = np.arange(old.width) if side == 'left' else old.width - 1 - np.arange(old.width)
+    mask = Image.fromarray(np.broadcast_to(np.clip(across / max(1, fade * picture.width), 0 if fade else 1, 1) * 255, old.size[::-1]).astype(np.uint8))
+    picture.paste(old, (0 if side == 'right' else picture.width - old.width, 0), mask); return picture
+
+
+def toned(guide, side):
+    """the lit form in the light and shade and the colours of the old painting; its openings stay as they are"""
+    import cv2
+    lab = lambda picture: cv2.cvtColor(np.asarray(picture).astype(np.float32) / 255, cv2.COLOR_RGB2LAB)
+    rock = Image.open(ART / 'deep/home.webp').convert('RGBA'); solid = np.asarray(rock)[..., 3] > 250; old = lab(rock.convert('RGB'))[solid]; new = lab(guide); own = np.abs(np.asarray(guide).astype(int) - BEHIND).max(-1) > 6
+    for c, much in enumerate((1., .8, .8)): new[..., c] = np.where(own, (new[..., c] - new[own][:, c].mean()) / new[own][:, c].std() * old[:, c].std() * much + old[:, c].mean(), new[..., c])
+    return Image.fromarray((cv2.cvtColor(new, cv2.COLOR_LAB2RGB).clip(0, 1) * 255).round().astype(np.uint8))
+
+
+def matched(picture, side):
+    """The model has painted the old part again, a little warmer or darker: what turns that back into the old painting is done to the whole wing."""
+    old = np.asarray(old_part(side, picture.size)).astype(np.float32); new = np.asarray(picture).astype(np.float32); wide = round(old.shape[1] * .78)
+    a, b = (new[:, :wide], old[:, :wide]) if side == 'right' else (new[:, -wide:], old[:, -wide:]); blur = lambda v: np.asarray(Image.fromarray(v.astype(np.uint8)).filter(ImageFilter.GaussianBlur(5))).reshape(-1, 3).astype(np.float32)
+    a, b = blur(a), blur(b); own = (a.min(1) > 40) & (b.min(1) > 40); a, b = a[own], b[own]; mean_a, mean_b = a.mean(0), b.mean(0)
+    for _ in range(3):  # what is not the same thing in both is left out
+        turn = np.linalg.solve((a - mean_a).T @ (a - mean_a) + np.eye(3) * len(a) * 60, (a - mean_a).T @ (b - mean_b) + np.eye(3) * len(a) * 60); off = np.abs((a - mean_a) @ turn + mean_b - b).max(1); keep = off < np.percentile(off, 80); a, b = a[keep], b[keep]; mean_a, mean_b = a.mean(0), b.mean(0)
+    print(side, 'colours turned by', turn.round(2).tolist(), mean_a.round(), mean_b.round()); return Image.fromarray(((new - mean_a) @ turn + mean_b).clip(0, 255).round().astype(np.uint8))
+
+
+def deepened(picture, gone):
+    """The openings dark again where the painter has laid haze over them; what grows before them stays. The brightest light is held back a little."""
+    import cv2
+    paint = np.asarray(picture).astype(np.float32); light = cv2.GaussianBlur(paint.max(2), (0, 0), 2); form = cv2.resize((gone > 0).astype(np.float32), picture.size, interpolation=cv2.INTER_CUBIC); mask = np.zeros_like(light)
+    count, parts = cv2.connectedComponents((form > .5).astype(np.uint8))
+    for n in range(1, count):
+        inside = cv2.erode((parts == n).astype(np.uint8), np.ones((15, 15), np.uint8)) > 0
+        if inside.sum() < 400: continue
+        dark = np.percentile(light[inside], 40); near = cv2.dilate((parts == n).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0; haze = cv2.morphologyEx(np.where(inside, light, dark).astype(np.float32), cv2.MORPH_OPEN, np.ones((61, 61), np.uint8))
+        mask = np.maximum(mask, near * np.clip((np.maximum(dark, cv2.GaussianBlur(haze, (0, 0), 12)) + 24 - light) / 14, 0, 1))  # haze is wide and soft, what hangs there is thin
+    mask = cv2.GaussianBlur(mask, (0, 0), 1.6)[..., None]; paint += (np.array(BEHIND, np.float32) - paint) * mask * .92
+    top = paint.max(2, keepdims=True); paint *= np.where(top > 180, 180 + (top - 180) * .5, top) / np.maximum(top, 1)
+    return Image.fromarray(paint.clip(0, 255).round().astype(np.uint8))
 
 
 def job(out, prompt, image, seed, size): return dict(out=out.as_posix(), prompt=prompt, images=[image.as_posix()], seed=seed, width=size[0], height=size[1])
@@ -113,6 +155,52 @@ def tiles():
     """where the pieces of a wing lie at its full size: [(x, y)], 1024 px each"""
     wide, high = round((OVER + WIDE) * PX), 2400
     return [(x, y) for y in (0, (high - 1024) // 2, high - 1024) for x in (0, wide - 1024)]
+
+
+MERGED = {'nest5': 'west-far'}  # two openings that have grown into one
+USED = ('nest4', 'nest5')  # the openings behind which there is a cavern already (src/data/base.js); the others are painted dark: ways that lead on
+FEATHER = 36  # units: so far a wing lies over the old painting and grows out of it
+
+
+def joined(folder, side):
+    """the tiles as one picture, in the tones of the draft they were made from, and next to the old painting in its tones"""
+    import cv2
+    whole = np.asarray(Image.open(folder / f'{side}-whole.png').convert('RGB')).astype(np.float32); H, W = whole.shape[:2]; total, weight = np.zeros_like(whole), np.zeros((H, W, 1), np.float32); soft = lambda v, k: cv2.GaussianBlur(v, (0, 0), k)
+    ramp = lambda n, at, end: np.minimum(1 if at == 0 else (np.arange(n) + 1) / 300, 1 if end else (n - np.arange(n)) / 300).clip(0, 1)
+    for i, (x, y) in enumerate(tiles()):
+        path = folder / f'out/{side}-tile-{i}.png'; piece = np.asarray(Image.open(path).convert('RGB').resize((1024, 1024), Image.LANCZOS)).astype(np.float32); draft = whole[y:y + 1024, x:x + 1024]
+        piece += soft(draft - piece, 40); mask = (ramp(1024, y, y + 1024 >= H)[:, None] * ramp(1024, x, x + 1024 >= W)[None])[..., None].astype(np.float32) + 1e-3
+        total[y:y + 1024, x:x + 1024] += piece * mask; weight[y:y + 1024, x:x + 1024] += mask
+    picture = total / weight; old = np.asarray(old_part(side, (W, H))).astype(np.float32); wide = old.shape[1]
+    if side == 'left': picture, old = picture[:, ::-1].copy(), old[:, ::-1]
+    # the last of the old painting before its edge: what is different there is taken back, less and less with the distance
+    beside = soft(old - picture[:, :wide], 22)[:, wide - 60:wide - 20].mean(1, keepdims=True); beside = soft(np.repeat(beside, 3, 1), 30)[:, 1:2]
+    fade = np.clip(1 - (np.arange(W) - wide) / 420, 0, 1)[None, :, None]; picture += beside * fade ** 1.5
+    return (picture[:, ::-1] if side == 'left' else picture).clip(0, 255)
+
+
+def export(folder, side):
+    import cv2
+    from scipy import ndimage as ndi
+    kept = np.load(folder / f'{side}.npz'); points, gone = kept['points'], kept['gone']; h = form(side)(); sign = h.side; own = {c['id']: c for c in h.caves}; used = [id for id in own if id in USED]
+    for id, other in MERGED.items():
+        if id in own:
+            parts, _ = ndi.label(np.isin(gone, [own[id]['n'] + 1, own[other]['n'] + 1]), np.ones((3, 3))); gone = np.where(np.isin(parts, np.unique(parts[gone == own[id]['n'] + 1])) & (parts > 0), own[id]['n'] + 1, gone)
+    picture = joined(folder, side); H, W = picture.shape[:2]; Image.fromarray(picture.round().astype(np.uint8)).save(folder / f'{side}-joined.png')
+    hollow.SITE = {**hollow.SITE, 'size': (W, H)}
+    painted, holes = hollow.cut_out(folder / f'{side}-joined.png', np.where(np.isin(gone, [own[id]['n'] + 1 for id in used]), gone, 0))
+    across = np.arange(W) / W * (OVER + WIDE) if side == 'right' else (W - 1 - np.arange(W)) / W * (OVER + WIDE)  # units from the inner edge of the picture
+    painted = painted.astype(np.float32); painted[..., 3] *= np.clip((across - (OVER - FEATHER)) / (FEATHER * .8), 0, 1)[None]
+    cell = 1560 / 132; start = round(HALF / cell) - round(FEATHER / cell); first = round((start * cell - (HALF - OVER)) * PX); piece = painted[:, first:] if side == 'right' else painted[:, :W - first]
+    Image.fromarray(piece.round().clip(0, 255).astype(np.uint8)).save(ART / f'deep/home-{side}.webp', quality=84, alpha_quality=100, method=6)
+    # how far away it is, on the knots of the old net going on
+    far = cv2.medianBlur(((points - h.eye.cpu().numpy()) @ h.ahead.cpu().numpy()).astype(np.float32), 5); knots = np.arange(1, 67) * cell + HALF  # the last one of the old painting stays
+    xs = (knots - (HALF - OVER)) / (OVER + WIDE) * (far.shape[1] - 1); xs = xs if side == 'right' else far.shape[1] - 1 - xs; ys = np.linspace(0, far.shape[0] - 1, 133)
+    net = far[np.ix_(ys.round().astype(int), xs.round().astype(int).clip(0, far.shape[1] - 1))]
+    doors = {}; share = lambda px: round(.5 + (sign * (HALF - OVER + across[min(W - 1, max(0, int(px)))])) / 1560, 4)
+    for id in used:
+        yy, xx = np.nonzero(holes == own[id]['n'] + 1); doors[id] = dict(box=[share(xx.min()), round(float(yy.min()) / H, 4), share(xx.max()), round(float(yy.max() + 1) / H, 4)], at=stands(h, own[id]), half=round(own[id]['half']), high=round(own[id]['high']))
+    return net if side == 'right' else net[:, ::-1], doors, [round(.5 + sign * start * cell / 1560, 5), round(.5 + sign * (HALF + WIDE) / 1560, 5)]
 
 
 if __name__ == '__main__':
@@ -126,20 +214,31 @@ if __name__ == '__main__':
     elif what == 'jobs':
         jobs = []
         for side in sides:
-            with_old(Image.open(folder / f'{side}-guide.png').convert('RGB').resize(SMALL, Image.LANCZOS), side).save(folder / f'{side}-in.png'); other = 'left' if side == 'right' else 'right'
-            prompt = (f'The {other} quarter of this picture is a finished hand-painted background painting; it stays exactly as it is. The rest is a rough computer model of how the same cave goes on to the {side}. Paint over the rough part so that the whole '
-                      f'becomes one painting by the same hand, without a seam: the same pale limestone, the same thin contour lines, the same moss, ivy and light. Every opening, ledge, path and hanging rock of the rough model stays at the same place, '
-                      f'in the same size and shape; the openings stay empty, plain and nearly black with clean rims. What is there: {SAYS[side]}. {LOOK}')
+            with_old(toned(Image.open(folder / f'{side}-guide.png').convert('RGB').resize(SMALL, Image.LANCZOS), side), side, .05).save(folder / f'{side}-in.png'); other = 'left' if side == 'right' else 'right'
+            prompt = (f'At the {other} edge of this picture, about a quarter of its width, there is a finished hand-painted background painting of a cave; it stays exactly as it is, with its strong light and shade. The rest is a rough computer model of how the '
+                      f'same cave goes on to the {side}. Paint over all of the rough part in exactly the hand of the finished part, so that the whole is one painting: rock, moss and ivy go on without any vertical line, step in brightness or seam where the two meet. '
+                      f'Every opening, ledge, path and hanging rock of the rough model stays at the same place, in the same size and shape; each opening is one empty hole, plain and nearly black, nothing in it, with a clean rim. What is there: {SAYS[side]}. {LOOK}')
             jobs += [job(folder / f'out/{side}-{seed}.png', prompt, folder / f'{side}-in.png', seed, SMALL) for seed in (1, 2, 3)]
         (folder / 'jobs.json').write_text(json.dumps(jobs, indent=1))
     elif what == 'tiles':
         jobs = []; size = (round((OVER + WIDE) * PX), 2400)
         chosen = dict(a.split('=') for a in said[3:]); (folder / 'chosen.json').write_text(json.dumps(chosen))
         for side, seed in chosen.items():
-            whole = with_old(Image.open(folder / f'out/{side}-{seed}.png').convert('RGB').resize(size, Image.LANCZOS), side); whole.save(folder / f'{side}-whole.png')
+            whole = with_old(deepened(matched(Image.open(folder / f'out/{side}-{seed}.png').convert('RGB').resize(size, Image.LANCZOS), side), np.load(folder / f'{side}.npz')['gone']), side, .04); whole.save(folder / f'{side}-whole.png')
             for i, (x, y) in enumerate(tiles()):
                 whole.crop((x, y, x + 1024, y + 1024)).save(folder / f'out/{side}-tile-{i}-in.png')
                 jobs.append(job(folder / f'out/{side}-tile-{i}.png', 'Finish this part of a hand-painted background painting of a mossy limestone cave: the same painting, sharper and richer. Everything stays exactly where it is, in the same size, shape, colours and light. '
                                 'Clear shapes with crisp edges, thin dark contour lines, visible confident gouache brush strokes on the rock, fine worn details in stone, moss, leaves and steps. The black openings stay empty and plain black. '
                                 'No new things, no people, no animals, no text.', folder / f'out/{side}-tile-{i}-in.png', 5, (1024, 1024)))
         (folder / 'tiles.json').write_text(json.dumps(jobs, indent=1))
+    elif what == 'out':
+        path = hollow.ROOT / 'src/data/hollow.js'; data = json.loads(re.search(r'HOLLOW = (\{.*\});', path.read_text(encoding='utf-8'), re.S)[1]); net = json.loads((ART / 'deep/home.json').read_text())
+        old = np.frombuffer(base64.b64decode(net['far']), '<u2').reshape(net['rows'] + 1, -1); old = old[:, -net.get('from', 0):][:, :net['columns'] + 1]; parts = dict(left=None, right=None); data['wings'] = []
+        for side in ('left', 'right'):
+            parts[side], doors, across = export(folder, side); data['doors'].update(doors); data['wings'].append(dict(picture=f'home-{side}', across=sorted(across)))
+        # the relief passes from the old one into the new one, without a step
+        near = lambda net, edge: net + (edge[:, None] - net[:, :1]) * np.clip(1 - np.arange(net.shape[1]) / 12, 0, 1)[None] ** 2
+        parts = dict(left=near(parts['left'][:, ::-1], old[:, 0].astype(float))[:, ::-1], right=near(parts['right'], old[:, -1].astype(float)))
+        far = np.concatenate([parts['left'], old, parts['right']], 1); columns = net['columns']
+        (ART / 'deep/home.json').write_text(json.dumps({'columns': columns, 'rows': net['rows'], 'from': -parts['left'].shape[1], 'to': columns + parts['right'].shape[1], 'far': base64.b64encode(far.round().astype('<u2').tobytes()).decode()}))
+        hollow.written(path, data)

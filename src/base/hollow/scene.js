@@ -78,6 +78,9 @@ export async function createHollowScene(canvas) {
         if (!rock || !net) throw new Error('the picture of the home is missing');
         relief = { ...net, far: unpackFar(net) };
         stage.mesh('rock', netMesh(one, relief), rock, { edges: true });
+        // meshes are drawn in the order they were made: a wing keeps its place between the rock and the boards that lie on it
+        const nothing = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+        for (const { picture } of one.wings ?? []) stage.mesh(picture, { positions: new Float32Array(), uvs: new Float32Array() }, nothing, { edges: true });
         letGo(rock); // the graphics card has it now
         world = one;
         const [wide, tall] = one.unit, { away: eye } = one;
