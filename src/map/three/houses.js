@@ -6,14 +6,17 @@ import { cleanRing } from '../skeletonRoof.js';
 import { hash } from '../spawn.js';
 import { inPolygon } from '../tiles/ask.js';
 import { createBuilder } from './builder.js';
+import { strips } from './edge-strips.js';
 import { addEdging } from './edging.js';
 import { facadeOf } from './facades.js';
+import { placeAt } from './box.js';
 import { addBridge, bridgesOf } from './bridges.js';
 import { addChimneys } from './chimneys.js';
 import { SLOPED, addHouse, roofChoice } from './house.js';
 import { crownTowers, markChurches } from './churches.js';
 import { inside, middle, signedArea, wound } from './rings.js';
 import { raised } from './scale.js';
+import { addSquareThing, treeOf } from './square-things.js';
 import { SURFACE, WINDOW_M } from './surfaces.js';
 import { dropInner } from './within.js';
 
@@ -132,16 +135,17 @@ function settle(houses, outlines) {
     }
 }
 
-/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, modern, top, church, guessed, lean, eaves }] (the last five: churches.js), bridges: bridges.js }] */
+/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, modern, top, church, guessed, lean, eaves }] (the last five: churches.js), bridges: bridges.js, furniture: square-life.js }] */
 export function blocksOf(things, piece) {
     const blocks = new Map(), blockAt = (x, y) => {
         const col = Math.floor((x - piece[0]) / BLOCK_M), row = Math.floor((y - piece[1]) / BLOCK_M), key = `${col}:${row}`;
-        if (!blocks.has(key)) blocks.set(key, { x: piece[0] + (col + 0.5) * BLOCK_M, y: piece[1] + (row + 0.5) * BLOCK_M, houses: [], bridges: [] });
+        if (!blocks.has(key)) blocks.set(key, { x: piece[0] + (col + 0.5) * BLOCK_M, y: piece[1] + (row + 0.5) * BLOCK_M, houses: [], bridges: [], furniture: [] });
         return blocks.get(key);
     };
     let ways = null;
     for (const thing of things) {
         if (thing.layer !== 'building' || thing.kind !== 'area' || thing.props.hide_3d) continue;
+        if (thing.props.thing) { const at = middle(thing.parts[0][0]); blockAt(...at).furniture.push({ rings: thing.parts[0], height: thing.props.render_height, at, ...thing.props }); continue; }
         const height = Number(thing.props.render_height) || HEIGHT_UNKNOWN_M, base = Number(thing.props.render_min_height) || 0;
         for (const rings of thing.parts) {
             if (!(rings[0]?.length >= 3)) continue;
@@ -195,17 +199,25 @@ export function dressOf({ rings: [ring], base, colour, top: told, church, guesse
  * its floor (view/solid/materials.js). edging: what hangs over its edges and grows at its foot (edging.js), a mesh of the same kind. The same house looks the same every time: a number made of its place on earth decides.
  */
 export function raiseBlock(block, frame) {
-    const builder = createBuilder({ colors: true, surfaces: true, marks: true }), stands = [], edging = createBuilder({ colors: true }), edges = [];
+    const builder = createBuilder({ colors: true, surfaces: true, marks: true }), stands = [], edging = createBuilder({ colors: true }), edges = [], under = (x, y) => edges.push(x, y), strip = strips(edging, under);
+    const hang = (vines, floor) => vines.forEach(({ upper, lower, long, at, light }) => strip('ivy', upper, lower, long, at, [light / 2, light / 2, light / 2], floor));
     for (const house of block.houses) {
         const { rings: [ring, ...holes], height, base, stand, modern, church, lean, eaves } = house, { pick, area, kind, tone, top, spire, castle, face, lid, deck } = dressOf(house, frame);
         // the tip of a tower is as high as it is told; what stands on something begins where that ends
         const wall = church || top ? height : storeyed(height), foot = church ? base : storeyed(base);
-        const roof = addHouse(builder, ring, holes, wall, foot, { ...face, castle, life: church || top ? null : pick, roof: isTower(top) ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, lean, eaves, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
+        const vines = [], roof = addHouse(builder, ring, holes, wall, foot, { ...face, castle, life: church || top ? null : pick, vines, roof: isTower(top) ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, lean, eaves, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
         if (roof && !church) addChimneys(builder, roof, pick);
         while (stands.length < builder.count * 2) stands.push(...stand);
         const outline = wound(cleanRing(ring), true);
-        if (outline.length >= 3 && area >= EDGED_FROM_M2) addEdging(edging, { outline, roof, tone, wall: foot ? 0 : wall, floor: stand, pick }, (x, y) => edges.push(x, y));
+        if (outline.length >= 3 && area >= EDGED_FROM_M2) addEdging(edging, { outline, roof, tone, wall: foot ? 0 : wall, floor: stand, pick }, under);
+        hang(vines, stand);
+    }
+    for (const { thing, at, turn, pick } of block.furniture ?? []) {
+        const vines = [];
+        addSquareThing(builder, thing, placeAt(at, turn), pick, vines);
+        hang(vines, at);
+        while (stands.length < builder.count * 2) stands.push(...at);
     }
     for (const bridge of block.bridges ?? []) addBridge(builder, bridge, (x, y) => stands.push(x, y));
-    return { ...builder.mesh(), stands: Float32Array.from(stands), edging: { ...edging.mesh(), stands: Float32Array.from(edges) } };
+    return { ...builder.mesh(), stands: Float32Array.from(stands), trees: (block.furniture ?? []).map(treeOf).filter(Boolean), edging: { ...edging.mesh(), stands: Float32Array.from(edges) } };
 }

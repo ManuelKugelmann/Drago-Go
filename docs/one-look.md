@@ -70,6 +70,7 @@ Owner, 2026-12-25: "All objects need to integrate into scene..   everywhere", "O
 | perspective: Schneeball-Doppel | a slab of snow upright in a cave with a floor: lay it down or let it be the wall | coder | open |
 | perspective: Brückenbauer | wagon, banks and supports from the side, water and shore a little from above | coder, with the wagon train | open |
 | buttons, keys, parchment, lamps | - | map session | done |
+| map: roofs, squares, courtyards | flat roofs and paved squares were empty tables; now wells, stalls, decks with a tree, arbours and planters of one make (`src/map/three/furniture.js`, `square-things.js`), their leaves painted ones; they count as houses, so trees, dragons and grass keep away from them; the village in the hollow world has a square, too | map session | done |
 | goals, camp, hint and messages on the map | the hungry dragon's bubble and the star lantern at the cave were drawn stickers, an emoji hung over the own dragon out exploring, the goal lanterns had thick lines; now painted things, and no mark over a dragon | map session, artist | done |
 | start screen | title and the line under it stay: they belong to the picture like the title on a book | map session | done |
 | "Über das Spiel", questions before the map, names and classes | look through all pages with the new pieces | map session | done |

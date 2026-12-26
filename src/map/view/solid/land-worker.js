@@ -19,10 +19,12 @@ import { FETCH_M, TREES_M } from '../../three/scale.js';
 import { fromBlob } from '../../offline/blob.js';
 import { openArea } from '../../tiles/area.js';
 import { aimLight } from '../../three/light.js';
+import { squareLife } from '../../three/square-life.js';
 import { decodeTile } from '../../tiles/decode.js';
 import { createFrame } from '../../tiles/frame.js';
 import { buffersOf, pack } from '../../tiles/pack.js';
 import { HEIGHTS_URL, MAP_URL, TREES_URL } from '../../tiles/sources.js';
+import { edgesOf } from '../../tiles/known.js';
 import { createTileStore } from '../../tiles/store.js';
 import { readTrees } from '../../tiles/tree-rows.js';
 import { WANTED, WANTED_FAR, WANTED_NAMES, WANTED_TREES } from '../../tiles/wanted.js';
@@ -87,6 +89,7 @@ function layOut(turn, anchor) {
         onTile(tile, content) {
             // the names are for the signs only; the page asks for what lies where
             const named = (one) => one.layer in WANTED_NAMES, names = content.filter(named), rest = content.filter((one) => !named(one));
+            rest.push(...squareLife(rest, edgesOf(tile, frame, PIECE_ZOOM), frame));
             send({ what: 'things', tile: { x: tile.x, y: tile.y }, packed: pack(rest) });
             built.addPiece(tile, rest, names);
             ring();

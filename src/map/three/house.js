@@ -7,7 +7,7 @@ import { fortify } from './castle.js';
 import { leanRoof } from './leanto.js';
 import { shade } from './light.js';
 import { GABLE } from './marks.js';
-import { inside, signedArea, wound } from './rings.js';
+import { inside, longest, signedArea, wound } from './rings.js';
 import { beamEnds, furnishRoof } from './roof-life.js';
 import { TOWER_ROOFS, roofRise, slope, towerRoof } from './roof.js';
 import { CHURCH, SURFACE } from './surfaces.js';
@@ -42,16 +42,6 @@ function flat(builder, [a, b, c], height, top) {
     builder.triangle(first, first + 1, first + 2);
 }
 
-/** The direction of the longest wall: what lies on a flat roof follows it. */
-function longest(outline) {
-    let best = [1, 0], most = 0;
-    outline.forEach(([x, y], i) => {
-        const [nx, ny] = outline[(i + 1) % outline.length], long = Math.hypot(nx - x, ny - y);
-        if (long > most) { most = long; best = [(nx - x) / long, (ny - y) / long]; }
-    });
-    return best;
-}
-
 /** An upright gable: part of the wall, facing out of the house. u = metres from its middle, v = metres above the eaves. */
 function gable(builder, [a, b, c], outline, height, { wall, facade, church, trim }) {
     let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
@@ -79,14 +69,14 @@ function gable(builder, [a, b, c], outline, height, { wall, facade, church, trim
  * look: { wall, roof, top, deck } as [r, g, b] 0–1; top is the flat lid and is the wall colour when left out, deck the flat middle
  * of a wide sloped roof; church: whether it has the windows of one; modern: whether it is flat when it is large; facade, trim, stones, shift: what its
  * walls are made of (facades.js); tiles: the surface of its roof; castle: the colour of its pointed roofs, if a flat one gets battlements and turrets (castle.js).
- * life: the number of the house, by which things stand on its flat roof; null: nothing does.
+ * life: the number of the house, by which things stand on its flat roof; null: nothing does; vines: a list for the painted leaves among them (furniture.js).
  * lean: the wall it leans on (leanto.js) if its kind is 'lean'; eaves: the roof of a church hall begins no lower than here.
  * kind: 'gabled', 'hipped' or 'flat' (see roofChoice), 'spire', 'dome' and 'temple' for a tower, 'nave' for the hall of a church or 'lean' for its aisle: the tip
  * is at the height, the walls end below it. Any other sloped roof stands on top of the walls and comes only where the rules of
  * SLOPED and WIDE hold and a sound roof can be worked out; every other house gets a flat lid.
  * -> the sloped roof on its walls, { triangles, lid: how high these are }, for what hangs over them (edging.js), or null
  */
-export function addHouse(builder, ring, holes, height, base, { wall, roof, top = wall, deck = top, church = false, modern = false, facade = SURFACE.wall, trim = 0, stones = false, shift = 0, tiles = SURFACE.tiles, castle = null, life = null, lean = null, eaves = 0 }, kind = 'gabled') {
+export function addHouse(builder, ring, holes, height, base, { wall, roof, top = wall, deck = top, church = false, modern = false, facade = SURFACE.wall, trim = 0, stones = false, shift = 0, tiles = SURFACE.tiles, castle = null, life = null, lean = null, eaves = 0, vines = null }, kind = 'gabled') {
     const outline = wound(cleanRing(ring), true);
     const area = Math.abs(signedArea(outline));
     if (outline.length < 3 || area < 0.01) return null;
@@ -121,7 +111,7 @@ export function addHouse(builder, ring, holes, height, base, { wall, roof, top =
         const busy = castle ? fortify(builder, [outline, ...yards], lid, { ...face, roof: castle }, along) : [];
         if (life !== null && area >= FURNISHED_FROM_M2) {
             if (!castle && !base) beamEnds(builder, outline, lid, life);
-            furnishRoof(builder, [outline, ...yards], lid, along, life, { ...face, floor: { surface: castle ? SURFACE.terrace : SURFACE.lid, color: top }, hall: !castle && area > SLOPED.large, busy });
+            furnishRoof(builder, [outline, ...yards], lid, along, life, { ...face, floor: { surface: castle ? SURFACE.terrace : SURFACE.lid, color: top }, hall: !castle && area > SLOPED.large, busy, vines });
         }
         return null;
     }

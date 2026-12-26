@@ -67,3 +67,13 @@ export function inside(x, y, points) {
     }
     return within;
 }
+
+/** The direction of the longest side: what lies on a flat roof or stands on a square follows it. */
+export function longest(outline) {
+    let best = [1, 0], most = 0;
+    outline.forEach(([x, y], i) => {
+        const [nx, ny] = outline[(i + 1) % outline.length], long = Math.hypot(nx - x, ny - y);
+        if (long > most) { most = long; best = [(nx - x) / long, (ny - y) / long]; }
+    });
+    return best;
+}

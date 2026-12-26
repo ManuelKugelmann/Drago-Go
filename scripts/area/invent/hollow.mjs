@@ -45,6 +45,9 @@ const WAYS = [
     { kind: 'path', line: winding([WIDE[8], [80, 905], [88, 930]], { sway: 2, seed: 38 }) },
 ];
 
+/** The village square, where the two lanes cross. What stands on it the game works out itself (src/map/three/square-life.js). */
+const MARKET = { x: 10, y: -780, r: 31, rough: 0.14, seed: 51 };
+
 /** What stands beside a way, on both sides of it: houses of a village. */
 function village(lines, { every, from, to, seed }) {
     const houses = [];
@@ -55,6 +58,7 @@ function village(lines, { every, from, to, seed }) {
             const long = 9 + 5 * roll(2), deep = 7.5 + 2.5 * roll(3), off = side * (7.5 + deep / 2 + 3 * roll(4)), at = [x - Math.sin(turn) * off + 3 * (roll(5) - 0.5) * Math.cos(turn), y + Math.cos(turn) * off];
             const end = roll(6) < 0.35, ring = box(...at, end ? deep : long, end ? long : deep, turn + 0.16 * (roll(7) - 0.5));
             if (houses.some((other) => Math.hypot(other.at[0] - at[0], other.at[1] - at[1]) < 14.5)) continue;
+            if (outside(MARKET, ...at) < deep / 2 + 3.5) continue;
             if (WAYS.some(({ line: way }) => awayFromLine(...at, way) < deep / 2 + 4.6)) continue;
             houses.push({ at, ring, height: roll(8) < 0.3 ? 8.4 : 5.6 });
         }
@@ -71,6 +75,8 @@ const HOUSES = [
 /** Halls with a tower: temples. And the castle: a large house with a yard. */
 const TEMPLES = [{ x: ISLE.x - 6, y: ISLE.y + 20, turn: 0.4, long: 25 }, { x: 985, y: 735, turn: -0.5, long: 23 }, { x: -905, y: 112, turn: 1.2, long: 19 }, { x: -150, y: -742, turn: 0.1, long: 19 }];
 const CASTLE = { x: 90, y: 968, turn: 0.15 };
+/** Paved: the village square and the ground around every temple. */
+const PAVED = [MARKET, ...TEMPLES.map(({ x, y, long: size }, i) => ({ x, y, r: size * 1.05, rough: 0.18, seed: 60 + i }))];
 
 const nearWay = (x, y) => Math.min(...WAYS.map(({ line }) => awayFromLine(x, y, line)));
 const nearWater = (x, y) => Math.min(Math.max(outside(LAKE, x, y), -outside(ISLE, x, y)), outside(TARN, x, y), outside(POND, x, y), ...[...RIVERS, ...BROOKS].map((line) => awayFromLine(x, y, line)));
@@ -125,6 +131,7 @@ export function hollowThings() {
         ...FIELDS.map((one) => cover('farmland', one)), ...GARDENS.map((one) => ({ layer: 'park', kind: 'area', parts: [blot(one)], props: { class: 'park' } })),
         cover('wood', FOREST), ...GROVES.map((one) => cover('wood', one)),
         lake(LAKE, ISLE), lake(TARN), lake(POND), ...RIVERS.map((line) => stream(line, 'river')), ...BROOKS.map((line) => stream(line, 'stream')),
+        ...PAVED.map((one) => ({ layer: 'transportation', kind: 'area', parts: [blot(one)], props: { class: 'path', subclass: 'pedestrian' } })),
         ...ways.map(({ kind, line, bridge }) => ({ layer: 'transportation', kind: 'line', parts: [line], props: { class: kind, brunnel: bridge ? 'bridge' : null } })),
         ...ways.filter(({ name, bridge }) => name && !bridge).map(({ kind, name, line }) => ({ layer: 'transportation_name', kind: 'line', parts: [line], props: { class: kind, name } })),
         ...HOUSES.map(({ ring, height }) => house(ring, height)),

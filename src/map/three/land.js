@@ -83,8 +83,9 @@ export function createLand(frame, { counted }, send) {
                 if (!wanted(block, far, HOUSES_M)) continue;
                 jobs.push([far, () => {
                     block.up = true;
-                    const { edging, ...houses } = raiseBlock(block, frame), mesh = packed(houses);
-                    if (mesh.indices.length) send({ what: 'block', key: block.key, x: block.x, y: block.y, mesh, edging: packed(edging), shadow: shadowsOf(block.houses), bridges: block.bridges });
+                    const { edging, trees, ...houses } = raiseBlock(block, frame), mesh = packed(houses);
+                    if (mesh.indices.length) send({ what: 'block', key: block.key, x: block.x, y: block.y, mesh, edging: packed(edging), shadow: shadowsOf([...block.houses, ...block.furniture]), bridges: block.bridges });
+                    if (trees.length) send({ what: 'grove', key: `${block.key} trees`, spots: Float32Array.from(trees.flat()) });
                 }]);
             }
         }

@@ -141,7 +141,7 @@ export function groundOf(things) {
     }
 
     for (const { props, parts } of of('building', 'area')) {
-        if (props.hide_3d || props.render_min_height) continue;
+        if (props.hide_3d || props.render_min_height || props.thing) continue;
         for (const [ring] of parts) {
             const outline = wound(cleanRing(ring), true), size = Math.abs(signedArea(outline));
             if (outline.length < 3 || size < STRIP_FROM_M2) continue;
