@@ -22,7 +22,7 @@ export const signsAt = (count) => SIGNS[count];
 export const doorsAt = (many) => DOORS[many];
 export const doorSize = (many) => WIDE[many];
 /** Whether something at x, so wide, stands clear of the openings when it stands at the rock. */
-export const besideDoors = (many, x, wide) => doorsAt(many).every(([at]) => Math.abs(at - x) > (DOOR * 0.7 * doorSize(many) + wide * 0.6) / 2);
+export const besideDoors = (many, x, wide) => doorsAt(many).every(([at]) => Math.abs(at - x) > (DOOR * 0.9 * doorSize(many) + wide * 0.6) / 2);
 
 /** How large a thing looks that stands at this height of the sheet: 1 where the dragon starts, half of it at the rock. */
 export const sizeAt = (y) => Math.round((0.5 + 0.5 * Math.max(0, y - ROCK) / (START[1] - ROCK)) * 100) / 100;

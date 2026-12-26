@@ -16,7 +16,7 @@ const vertex = (outline) => `
 #include <skinning_pars_vertex>
 #ifdef OWN
 attribute vec3 made; // where it was on the form of its kind: eyes, mouth and markings are drawn there
-attribute vec4 tone; // a part with a colour of its own, a: 1 and how many rings lie between its root and here; for the body a is 0 and r says how near something grows on it
+attribute vec4 tone; // a part with a colour of its own, a: 1 and how many rings lie between its root and here; for the body a is 0, r says how near something grows on it, g how much of a wing is still hide
 varying vec4 vTone;
 #endif
 attribute float rough; // how much of its skin shows, -1: a painted card, cut out by the alpha of its painting
@@ -41,12 +41,13 @@ void main() {
     vec4 place = modelMatrix * vec4(transformed, 1.);
     vP = place.xyz;
     vN = normalize(mat3(modelMatrix) * objectNormal);
-    gl_Position = projectionMatrix * viewMatrix * place;
-    ${outline ? `// so many px out of the body, and behind it
+    vec4 seen = viewMatrix * place;
+    ${outline ? 'seen.z -= mix(.07, .008, smoothstep(.20, .32, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot))) * length(modelMatrix[0].xyz); // behind it, shares of its height: else the folds of its face break through as strokes' : ''}
+    gl_Position = projectionMatrix * seen;
+    ${outline ? `// so many px out of the body
     vec2 away = (projectionMatrix * vec4(normalize(mat3(viewMatrix) * vN), 0.)).xy * size;
     float thin = smoothstep(.03, .09, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot)); // none across its eye
-    gl_Position.xy += normalize(away + 1e-6) * line * thin * 2. / size * gl_Position.w;
-    gl_Position.z += .0006 * gl_Position.w;` : ''}
+    gl_Position.xy += normalize(away + 1e-6) * line * thin * 2. / size * gl_Position.w;` : ''}
 }`;
 
 // The painting in the colours of this dragon. raw: as it was painted.
@@ -67,17 +68,19 @@ uniform vec2 gaze;
 uniform float shut, eyeSize, slit; // slit: 1 for an upright pupil
 uniform vec3 irisTone;
 uniform vec3 browLine[${BROW}];
+uniform float browCock; // so much higher is the left one, and the right one lower
 uniform float browWide;
 uniform vec4 eyeForm; // how far the lower lid is up; how pointed the corners are; how much less high it is; a heavy lid: 0 or 1
 ${LASHES_DECLARED}
 uniform vec3 eyeInk; // how thick the line of the lid is; a short brow over the eye; how rosy the cheek under it
 uniform vec4 eyeLook; // slant: how much higher the outer corner is; fierce: how far the brow comes down at the nose; how far the lid hangs; long lashes: 0 or 1
 float soft(float d) { float w = fwidth(d) * .75 + 1e-5; return 1. - smoothstep(-w, w, d); }
-// Its brow lies on the ridge over the eye, a line in space: broad at the nose, thin at its end.
+// Its brow lies on the ridge over the eye, a line in space: broad at the nose, thin at its end. A mood moves it off the skin: how far in front or behind counts little.
 float browAt(vec3 at) {
     if (eyeInk.y < .01) return 0.;
     float best = 1.;
-    for (int i = 0; i < ${BROW - 1}; i++) { vec3 a = at - browLine[i], b = browLine[i + 1] - browLine[i]; float t = clamp(dot(a, b) / dot(b, b), 0., 1.), k = (float(i) + t) / ${(BROW - 1).toFixed(1)}; best = min(best, length(a - b * t) - browWide * mix(.0072, .0030, k) * smoothstep(-.12, .16, k)); }
+    vec3 out_ = normalize(eyeFace + vec3(0., .55, 0.)); // seen along this way the line lies on the brow, however the mood has moved it
+    for (int i = 0; i < ${BROW - 1}; i++) { vec3 a = at - browLine[i], b = browLine[i + 1] - browLine[i]; float deep = dot(a, out_); a -= out_ * deep * step(abs(deep), .12) * .96; b -= out_ * dot(b, out_); float t = clamp(dot(a, b) / dot(b, b), 0., 1.), k = (float(i) + t) / ${(BROW - 1).toFixed(1)}; vec3 off = a - b * t; best = min(best, length(off) - browWide * mix(.0072, .0030, k) * smoothstep(-.12, .16, k)); }
     return eyeInk.y * soft(best);
 }
 float closed(float x) { return -.34 - .30 * (1. - x * x); } // a sleeping eye is one calm bow
@@ -107,7 +110,7 @@ vec4 eyeAt(vec3 skin) {
     float lash = soft(max(abs(p.y - lid - .04) - thick * mix(1., .72 * sqrt(max(0., 1.05 - p.x * p.x)), shut), abs(p.x) - .985 - .115 * eyeLook.w * smoothstep(0., 1., p.x)));
     float flick = eyeLook.w * soft(length((p - vec2(1.0, mix(.16, -.30, shut))) * mat2(.86, .5, -.5, .86) / vec2(.26, .085)) - 1.);
     float under = soft(max(abs(p.y - low) - .035, abs(p.x) - .86)), fold = max(1. - eyeInk.y, eyeForm.w) * soft(max(abs(p.y - mix(top + .40, lid + .34, eyeForm.w) + .10 * p.x * p.x) - mix(.025, .045, eyeForm.w), abs(p.x) - mix(.62, .86, eyeForm.w)));
-    float brow = browAt(vec3(vAt.xy, abs(vAt.z)));
+    float brow = browAt(vec3(vAt.x, vAt.y - browCock * sign(vAt.z), abs(vAt.z)));
     vec3 ink = vec3(.11, .09, .13);
     float along_ = clamp(p.x, -.86, .86), arch = clamp(1. - along_ * along_ * .92, 0., 1.) * mix(1., sqrt(max(0., 1. - abs(along_) * .96)) * 1.25, eyeForm.y), rim_ = mix(1.06 * pow(arch, .55) - .03 * along_ - eyeLook.y * .62 * smoothstep(.7, -1., along_), -.98 * pow(arch, .62), eyeLook.z) - .55 * max(abs(p.x) - .86, 0.);
     rim_ = mix(rim_, closed(p.x), shut);
@@ -164,22 +167,40 @@ vec4 mouthAt(vec3 skin) {
     return vec4(c, max(inside, rim * ends) * smoothstep(.02, .14, open));
 }`;
 
-/** The second number of the place in the painting tells what is drawn on a part of a wing: veins in a skin, the shaft and the barbs of a feather or leaf, the net of a dragonfly's wing. More than HIDE. */
-export const GRAIN = { skin: 20, feather: 30, net: 40 };
+/** The second number of the place in the painting tells what is drawn on a part of a wing. All more than HIDE. */
+export const GRAIN = { skin: 20, feather: 30, net: 40, crystal: 50, scales: 60, leaf: 70 };
 const GRAINED = `
 #define GRAINS 19.
 float thread(float at, float wide) { float d = abs(fract(at + .5) - .5), w = max(fwidth(at), .001); return (1. - smoothstep(wide, wide + w * 1.5, d)) * clamp(wide * 6. / w, 0., 1.); }
+float near(float at, float wide) { float w = max(fwidth(at), .001); return 1. - smoothstep(wide, wide + w * 1.5, abs(at)); }
+// The walls between uneven cells, 0..1.
+float net(vec2 at) {
+    vec2 home = floor(at); float first = 9., second = 9.;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        vec2 cell = home + vec2(float(x), float(y)), off = cell + .5 + .38 * sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) - at;
+        float far = dot(off, off);
+        if (far < first) { second = first; first = far; } else second = min(second, far);
+    }
+    float wall = sqrt(second) - sqrt(first), w = max(fwidth(at.x) + fwidth(at.y), .001);
+    return (1. - smoothstep(.05, .05 + w * 1.5, wall)) * clamp(.5 / w, 0., 1.);
+}
 vec3 grained(vec3 c, vec2 at) {
-    if (at.y > GRAINS + 20.) {
-        float u = at.x, v = at.y - 40., net = u * 2.6 + (abs(fract(v * 13.) - .5) - .25) * .7, row = floor(net + 6.), spot = smoothstep(.70, .72, v) * smoothstep(.86, .84, v) * smoothstep(.45, .6, u);
-        return c * (1. - .34 * thread(net, .05)) * (1. - .30 * thread(v * 13. + row * .5, .05)) * (1. - .5 * spot) * mix(.82, 1., smoothstep(0., .25, v));
+    float kind = floor(at.y / 10.), u = at.x, v = at.y - kind * 10., a = abs(u);
+    if (kind > 6.5) return mix(c, c * 1.4 + .05, near(u, .05 * (1.2 - v)) * .8) * (1. - .22 * thread(v * 7. - a * 1.1, .07) * smoothstep(.06, .2, a)) * mix(1., .82, smoothstep(.55, 1., a)) * mix(.86, 1.04, v); // a leaf
+    if (kind > 5.5) { // of a butterfly: veins that part, pale spots in its rim
+        float x = fract(u + .5) - .5, fork = max(v - .42, 0.) * .42, w = fwidth(u) * 1.5, vein = max((1. - smoothstep(.035, .035 + w, abs(x))) * step(v, .62), (1. - smoothstep(.022, .022 + w, abs(abs(x) - fork))) * step(.42, v)) * step(v, .8);
+        vec2 spot = vec2(fract(u * 2.) - .5, (v - .915) * 7.);
+        return mix(c * (1. - .42 * vein) * mix(.84, 1.06, smoothstep(.1, .7, v)), vec3(.96, .92, .80), .85 * (1. - smoothstep(.20, .27, length(spot))));
     }
-    if (at.y > GRAINS + 10.) {
-        float u = abs(at.x), v = at.y - 30.;
-        return c * (1. - .34 * (1. - smoothstep(.05, .13, u)) * smoothstep(1., .8, v)) * (1. - .20 * thread(v * 8. - u * .9, .10) * smoothstep(.1, .3, u)) * mix(1.06, .90, u);
+    if (kind > 4.5) return (u > 0. ? c * 1.22 + .05 : c * .66) * mix(.88, 1.08, v) + .16 * near(u, .06) + .10 * near(v - .62 - u * .3, .012) * step(0., u); // a crystal: a light side and a dark one
+    if (kind > 3.5) { // of a dragonfly: clear, a dark rib in front, large cells beside it and small ones behind
+        float tiny = step(u, -.52), ahead = step(.30, u), cells = mix(mix(net(vec2(v * 11., u * 3.4)), net(vec2(v * 24., u * 7.) + 31.), tiny), thread(v * 5.5 + .35 * u + .22 * sin(v * 17.), .022), ahead), rows = max(near(u - .30, .03), near(u + .52, .02));
+        float sheen = smoothstep(.35, 0., abs(fract(v * 1.4 + u * .22) - .5));
+        c = c * (1. - .26 * max(cells, rows)) + .10 * sheen;
+        return c * (1. - .62 * smoothstep(.80, .90, u)) * (1. - .6 * smoothstep(.72, .74, v) * smoothstep(.86, .84, v) * smoothstep(.30, .36, u)) * mix(.80, 1., smoothstep(0., .2, v));
     }
-    float v = at.y - 20.;
-    return c * (1. - .30 * thread(at.x, .035) * smoothstep(1.05, .5, v)) * (1. - .16 * thread(at.x * 4. + .35 * sin(v * 9.), .10) * smoothstep(.25, .6, v)) * (1. - .10 * thread(v * 5. + .5 * sin(at.x * 5.), .08));
+    if (kind > 2.5) return c * (1. - .34 * (1. - smoothstep(.05, .13, a)) * smoothstep(1., .8, v)) * (1. - .20 * thread(v * 8. - a * .9, .10) * smoothstep(.1, .3, a)) * mix(1.06, .90, a); // a feather
+    return c * mix(1.12, .92, smoothstep(.5, 0., abs(fract(u) - .5))) * (1. - .22 * thread(u, .03) * smoothstep(1.05, .5, v)) * (1. - .16 * thread(u * 4. + .35 * sin(v * 9.), .10) * smoothstep(.25, .6, v)) * (1. - .10 * thread(v * 5. + .5 * sin(u * 5.), .08)); // skin between fingers
 }`;
 
 const SKIN = `
@@ -215,6 +236,7 @@ varying vec3 vN, vAt, vP;
 varying float vRough;
 ${COLOURED}${EYE}${HOLLOWS}${MOUTH}${SKIN}
 #ifdef OWN
+uniform vec2 hideAt; // the hide a wing grows out of, a place in the painting
 ${MARKS_DECLARED}
 ${GRAINED}
 #endif
@@ -222,7 +244,7 @@ vec3 lamp(vec3 n, vec3 at, vec3 tone) { return tone * smoothstep(-.1, .8, dot(n,
 void main() {
     vec4 paint = texture2D(map, vUv), colour = colourOf(paint.rgb);
     vec3 raw = paint.rgb, c = colour.rgb, n = normalize(vN);
-    bool card = vRough < -.5, own = false;
+    bool card = vRough < -.5, own = false; float hide = 0.;
 #ifdef OWN
     own = vTone.a > .5;
     if (own && vUv.y > GRAINS) c = grained(c, vUv);
@@ -231,20 +253,21 @@ void main() {
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
             c *= mix(1.03, .84, smoothstep(.30, .52, length(cell * vec2(1., .95))));
         } else if (vTone.a > 1.001) c *= mix(.74, 1.06, smoothstep(.1, .75, ring)); }
-    else if (u_marked > 0 && !card) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
+    else if (card) { hide = vTone.g; if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt, 3.).rgb).rgb, hide); }
+    else if (u_marked > 0) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
 #endif
     if (!card && eyeInk.z > 0.) { vec3 d = (vec3(vAt.xy, abs(vAt.z)) - eyeSpot - vec3(-.030, -.078, .0)) / vec3(.052, .036, .06); c = mix(c, vec3(.98, .72, .72), eyeInk.z * smoothstep(1., .1, length(d))); }
     vec4 eye = card ? vec4(0.) : eyeAt(c), mouth = card ? vec4(0.) : mouthAt(c);
     float there = card ? clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) : 1.;
     if (there < .02) discard;
-    if (skinDeep > 0. && !card && !own) {
-        float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b)); // weak on the warm belly
+    if (skinDeep > 0. && (!card || hide > .01) && !own) {
+        float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = card ? hide * skinDeep : vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b)); // weak on the warm belly
         n = bent(n, h * k * .016);
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
-    float free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), lit = card && covered > 0. ? 1. : min(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5), free), low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
+    float free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), sunny = min(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5), free), lit = card && covered > 0. ? mix(1., sunny, hide * .3) : sunny, low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
 #ifdef OWN
-    if (own && vUv.y > GRAINS) lit = max(lit, .8 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing
+    if (own && vUv.y > GRAINS) lit = max(lit, .92 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing
 #endif
     vec3 shade = covered > 0. ? mix(cool, bellyShade, smoothstep(.30, .16, own ? 1. : distance(raw, bellyTone))) : cool;
     c = mix(c, mouth.rgb, mouth.a) * (mix(shade, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));

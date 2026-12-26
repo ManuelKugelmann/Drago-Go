@@ -1,8 +1,9 @@
 // The whole picture of a building site on one canvas: the still layers of backdrop.js, the bridge, the wagon, the
 // pile and what the finger holds. The camera moves a little closer while the dragon rolls over the bridge.
 import { MARGIN, paintFar, paintNear, paintShore } from './backdrop.js';
-import { START, WATER } from './crossing.js';
-import { chips, createEffects, drawEffects, drip, petals, splash } from './effects.js';
+import { WATER } from './crossing.js';
+import { drawTrain, drawTumble } from './convoy.js';
+import { chips, createEffects, drawEffects, drip, petals, plop, splash } from './effects.js';
 import { drawDock, drawPlaces } from './dock.js';
 import { drawFloats } from './floats.js';
 import { drawPile, drawStock } from './pile.js';
@@ -13,7 +14,6 @@ import { sharpnessOf } from '../zoom.js';
 import { inHour } from '../hour.js';
 import { hexInHour } from '../hour-colour.js';
 import { cellX, toX, toY } from './view.js';
-import { drawWagon } from './wagon.js';
 import { REACH, laidPlanks, openings, slotFor, strutFault, strutsLeft } from './site.js';
 
 const TAG = 14; // px of the writing under a plank that lies
@@ -30,11 +30,19 @@ const LAYERS = {
     shore: ({ view, theme, ratio }, again) => paintShore(view, theme, ratio, again),
 };
 
-/** friend's moving picture comes as `strip` (dragonStripSteps). hour: the light of dusk or night on land and water (games/hour.js); bridge, wagon and signs stay bright. */
-export function createScene(theme, strip, hour = null) {
+/** strips: friend's moving pictures { stand, walk, fly } (dragonStripSteps). tall: how tall it is beside a grown dragon. hour: the light of dusk or night on land and water (games/hour.js); bridge, wagon and signs stay bright. */
+export function createScene(theme, strips, tall, hour = null) {
     const waters = theme.water.map((colour) => hexInHour(colour, hour)); // the water moves: its colours take the hour, the still layers are multiplied
-    return { theme, strip, hour, waters, view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
+    return { theme, strips, coming: null, tall, hour, waters, view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
 }
+
+/** The dragon's moving pictures in another size: they take the place of the ones shown as soon as all of them are painted. */
+export function restrip(scene, strips) {
+    scene.coming = strips;
+}
+
+/** Whether a moving picture of the dragon is still being painted. */
+export const isStripping = (scene) => Object.values(scene.coming ?? scene.strips).some((strip) => strip.next);
 
 /** most: device pixels per px at most (fewer on a slow phone). */
 export function layoutScene(scene, canvas, view, level, most = 2) {
@@ -78,6 +86,7 @@ export function burst(scene, what, x, y) {
     const { view, effects } = scene;
     if (what === 'splash') { splash(effects, toX(view, x), toY(view, WATER)); scene.shake = 0.25; }
     if (what === 'snap') { chips(effects, toX(view, x), toY(view, y)); scene.shake = 0.3; }
+    if (what === 'plop') plop(effects, toX(view, x), toY(view, WATER));
     if (what === 'across') petals(effects, toX(view, x), toY(view, 2));
 }
 
@@ -275,17 +284,18 @@ function lay(ctx, scene, layer) {
     ctx.drawImage(layer, -MARGIN, 0, view.width + 2 * MARGIN, view.height);
 }
 
-/** model: { site, joints, run, drag, picked, tint, tags, gap, sum, board, done, count, call, mark, hint, guide, dock, till, price, heap, tag } – what the screen knows. shift: px the picture is moved aside. */
+/** model: { site, joints, run, starting, train, tumble, loads, drag, picked, tint, tags, gap, sum, board, done, count, call, mark, hint, guide, dock, till, price, heap, tag } – what the screen knows. shift: px the picture is moved aside. */
 export function drawScene(ctx, scene, model, dt, shift = 0) {
     refresh(scene, ctx);
     if (!isPainted(scene)) return ctx.clearRect(0, 0, 1, 1);
     scene.time += dt;
     scene.shake = Math.max(0, scene.shake - dt);
-    scene.close += ((model.run ? 1 : 0) - scene.close) * Math.min(1, dt * 3.2);
-    if (scene.strip.next && !scene.strip.next()) scene.strip.next = null; // the dragon's moving picture, one frame of it each time
-    const { view, ratio, layers, close } = scene, { run } = model;
-    const wagon = run ?? { x: START, y: 0, tilt: 0, phase: 'wait' };
-    const focus = toX(view, Math.max(0, Math.min(view.gap, wagon.x)));
+    scene.close += ((model.run || model.starting ? 1 : 0) - scene.close) * Math.min(1, dt * 3.2);
+    const unpainted = Object.values(scene.coming ?? scene.strips).find((strip) => strip.next); // the dragon's moving pictures, one frame of one of them each time
+    if (unpainted && !unpainted.next()) unpainted.next = null;
+    if (scene.coming && !Object.values(scene.coming).some((strip) => strip.next)) Object.assign(scene, { strips: scene.coming, coming: null });
+    const { view, ratio, layers, close } = scene, { run, train } = model;
+    const focus = toX(view, Math.max(0, Math.min(view.gap, (train.wagons[0].x + train.dragon.x) / 2)));
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = hexInHour(scene.theme.sky[0], scene.hour);
@@ -298,13 +308,11 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     lay(ctx, scene, layers.near);
     bridge(ctx, scene, model, false);
     if (!run) gauge(ctx, scene, model);
-    const cheering = wagon.phase === 'cheer', hop = cheering ? Math.abs(Math.sin(wagon.since * 7)) * 15 : 0;
-    const riding = wagon.phase === 'roll' && run.vx > 0;
-    const shown = { x: toX(view, wagon.x), y: toY(view, wagon.y) + (riding ? 0.8 * Math.sin(scene.time * 22) : 0), tilt: wagon.tilt, turn: (wagon.x * view.cell) / (view.cell * 0.42), cell: view.cell, heap: model.heap, tag: model.tag, strip: scene.strip, seconds: scene.time * (riding || cheering ? 1.6 : 1), hop };
     bridge(ctx, scene, model, true);
     knots(ctx, scene, model);
-    drawWagon(ctx, shown);
-    if (wagon.phase === 'fly' && Math.random() < 0.5) drip(scene.effects, shown.x, shown.y);
+    drawTrain(ctx, view, train, { heaps: [model.heap, ...model.loads], tag: run || train.hitch > 0 ? model.tag : null, strips: scene.strips, tall: scene.tall, time: scene.time, cheer: run?.phase === 'cheer' ? run.since : null });
+    drawTumble(ctx, view, model.tumble);
+    if (run?.phase === 'fly' && Math.random() < 0.5) drip(scene.effects, toX(view, train.wagons[0].x), toY(view, train.wagons[0].y));
     water(ctx, scene);
     drawEffects(ctx, scene.effects, dt, toY(view, WATER) + 8);
     if (!run) marks(ctx, scene, model);

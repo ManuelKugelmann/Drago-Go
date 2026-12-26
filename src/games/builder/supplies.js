@@ -66,6 +66,10 @@ const PLAIN = {
     },
 };
 
+const HEAPED = { hay: 1.3 }; // a bale of hay lies a third larger in a heap: so small, it is told from the planks by that
+/** How many times its size a supply is shown where many lie together. */
+export const heaped = (kind) => HEAPED[kind] ?? 1;
+
 /** A supply around (x, y), `size` px to each side at the most. */
 export function drawSupply(ctx, kind, x, y, size) {
     const painted = kind === SACK ? null : picture(`things/supply-${kind}`);

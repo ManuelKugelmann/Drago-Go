@@ -185,12 +185,15 @@ export function coloursOf({ species, look }) {
 }
 
 const APART = 0.135; // so much lighter or darker than the body a marking is, if the dragon has such a colour
+const CLEAR = 0.17, LIGHTEST = 0.97; // if it has none, one of its colours gets so much lighter, or darker where the skin is pale already
 /** The colour of its markings: that of its belly, or another it has, if that would not be seen on the body. -> { colour: [red, green, blue], bright: how bright the painted body is }, 0..1 */
 export function markColour(species, { table }) {
     const own = COLOURS[species], shown = (lab) => { const pixel = [...rgbOf(lab).map((v) => v * 255), 255]; recolour(pixel, table); return pixel.slice(0, 3).map((v) => v / 255); };
     const [body, ...others] = ['body', ...PARTS].map((part) => shown(own[part])), away = (colour) => Math.abs(labOf(colour)[0] - labOf(body)[0]);
     const [r, g, b] = rgbOf(own.body);
-    return { colour: others.find((one) => away(one) > APART) ?? others.sort((one, other) => away(other) - away(one))[0], bright: 0.213 * r + 0.715 * g + 0.072 * b };
+    const best = others.find((one) => away(one) > APART) ?? others.sort((one, other) => away(other) - away(one))[0], [deep] = labOf(body), [, hue, warm] = labOf(best);
+    const colour = away(best) > APART ? best : rgbOf([deep + CLEAR < LIGHTEST ? deep + CLEAR : deep - CLEAR, hue, warm]).map((value) => Math.min(1, Math.max(0, value))); // else it is lost on the skin
+    return { colour, bright: 0.213 * r + 0.715 * g + 0.072 * b };
 }
 
 const STEP = 12; // of 255: colours this close are worked out once, the rest of each pixel is added to it

@@ -2,10 +2,11 @@
 import { LIGHTS } from '../data/light.js';
 import { PLACES } from '../data/meetings.js';
 
-/** id: of data/scenes.js. time: 'day', 'dusk' or 'night'. -> { place, dragon, things, motes, sun }, as in LIGHTS, and lamps: the picture of what shines there; by day it is LIGHTS.day itself. */
+/** id: of data/scenes.js. time: 'day', 'dusk' or 'night'. -> { place, dragon, things, motes, sun }, as in LIGHTS, and lamps: the picture of what shines there; by day it is LIGHTS.day itself.
+ *  A place may have its own light, and its own for the dragon and the things there (`there` in meetings.js). */
 export function lightOf(id, time) {
     const light = LIGHTS[time], { light: own, lamps = null } = PLACES[id] ?? {};
-    return time === 'day' ? light : { ...light, place: own?.[time] ?? light.place, lamps };
+    return time === 'day' ? light : { ...light, ...own?.there?.[time], place: own?.[time] ?? light.place, lamps };
 }
 
 const OVERCAST = { from: 0.45, place: [0.88, 0.92, 0.97], dragon: [0.95, 0.97, 1], faded: 0.16, soft: 0.65 }; // clouds: from which share on, what they do to the light at most

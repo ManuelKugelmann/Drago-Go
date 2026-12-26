@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from joinery import ART, DARK, FINE, IRON, LEATHER, OAK, PALE, ROPE, SHADE, Picture, rope
+from joinery import ART, DARK, FINE, IRON, LEATHER, OAK, PALE, ROPE, SHADE, Picture
 
 PLACES = {'wheels': [(92, 230), (332, 230)], 'radius': 72, 'floor': 176, 'top': 88, 'drawbar': (497, 199)}  # the wheel's picture is 160 px, 151 of them its tyre
 
@@ -59,14 +59,8 @@ def collar():
     return p.done()
 
 
-def rope_piece():
-    p = Picture(256, 40); x = np.linspace(8, 248, 25)
-    rope(p, [(a, 10 + 18 * (1 - ((a - 128) / 120) ** 2)) for a in x], 9, shade=0)
-    return p.done()
-
-
 if __name__ == '__main__':
-    parts = {'wagon': wagon(), 'wagon-wheel': wheel(), 'wagon-collar': collar(), 'wagon-rope': rope_piece()}
+    parts = {'wagon': wagon(), 'wagon-wheel': wheel(), 'wagon-collar': collar()}
     for name, picture in parts.items(): picture.save(ART / 'things' / f'{name}.webp', quality=88, method=6)
     if len(sys.argv) > 1:
         sheet = Image.new('RGBA', (1240, 640), (120, 140, 115, 255))
@@ -74,5 +68,5 @@ if __name__ == '__main__':
             w = Image.new('RGBA', (512, 310)); w.alpha_composite(parts['wagon'])
             for x, y in PLACES['wheels']: w.alpha_composite(parts['wagon-wheel'].resize((144, 144), Image.LANCZOS), (x - 72, y - 72))
             sheet.alpha_composite(w.resize((size, size * 310 // 512), Image.LANCZOS), box)
-        for name, at in (('wagon-wheel', (20, 360)), ('wagon-collar', (650, 350)), ('wagon-rope', (790, 410))): sheet.alpha_composite(parts[name], at)
+        for name, at in (('wagon-wheel', (20, 360)), ('wagon-collar', (650, 350))): sheet.alpha_composite(parts[name], at)
         sheet.save(Path(sys.argv[1]) / 'wagon-parts.png')

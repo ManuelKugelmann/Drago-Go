@@ -40,7 +40,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the rock in front in the home, `public/art/base/front-*.webp`, and its notice board, `public/art/things/goals.webp`: painted with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer after our own main cavern; cut with `scripts/cut-ledge.py`
 - the fire of learning, `public/art/things/{fire-bowl,flame,ice}.webp`, and the store of Aufräumhöhle, `public/art/game-tidy.webp`, `public/art/things/toy-tidy.webp`: painted with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer, the store out of our own kitchen cavern; cut with `scripts/cut-fire.py` and `scripts/cut-store.py`
 - toys of the mini-games, `public/art/things/toy-*.webp`: most are put together from the painted parts listed here by `scripts/join-toys.py`; ball, slide, wings and fire, the embers under the pot `public/art/things/embers.webp`, the round number stones `public/art/kit/pebble*.webp` and the snow of Schneeball-Doppel `public/art/kit/snow-*.webp`: `scripts/draw-toys.py`; `toy-slice.webp` is painted by the game's own `src/games/slice/fruit.js`
-- the supply wagon of the Brückenbauer, its wheel, collar and rope, `public/art/things/wagon*.webp`: `scripts/join-wagon.py`, by code with the grain of our own painted board
+- the supply wagon of the Brückenbauer, its wheel and collar, `public/art/things/wagon*.webp`: `scripts/join-wagon.py`, by code with the grain of our own painted board
 - what the wagon carries, `public/art/things/supply-*.webp`: `scripts/join-supplies.py`, by code; sack, apples and the colours of the hay from our own paintings listed here
 - hill with the river bed and wooden sluice of Funkenfluss, `public/art/ember/`: `scripts/build-river-hill.py`, out of our own title image, painted layers of the ground, rocks and grass listed here
 - the wide meadow, `public/art/deep/meadow-wide*`, carried on to both sides: `scripts/carry_on.py`, out of that painting itself and our own tree, bush and grass pictures
@@ -87,5 +87,6 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the berry bush of the levels, full and picked (`public/art/adventure/berry-bush.webp`, `-empty`): `scripts/pick-berries.py`, out of the painted bushes themselves
 - the dial of the clock tower, `public/art/things/tower-dial.webp`: `scripts/draw-dial.py`, by code alone
 - the ways into the rock of the labyrinth, `public/art/things/cave-mouth*.webp`: `scripts/cut-cave-mouths.py`, out of the painting of the tidy cave
+- the river stones of the pairs, `public/art/kit/river*.webp`: `scripts/draw-river-stones.py`, by code alone, the sleeping dragon out of our own sheet
 - the dune a desert dragon hides behind, `public/art/encounter/sand.webp`: `scripts/draw-dune.py`, by code alone
 - rocks, cactus, stepping stone and the wooden tub of the berry bush where a dragon is met: `scripts/paint-meeting.py`, from the painted pieces in `public/art/encounter/` and `public/art/adventure/`; the cactus by code alone

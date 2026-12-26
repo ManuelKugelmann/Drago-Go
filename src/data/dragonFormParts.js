@@ -29,6 +29,14 @@ export const BACK = { sail: { high: 0.15, over: [0.3, 0.6, 0.8, 0.95, 1, 0.9, 0.
 export const CHEEK = { from: [0.17, -0.03, 0.045], to: [0.13, 0.12, 0.05], turn: [-38, 50], long: 0.19, out: 0.75 };
 
 /** Claws that are longer, skin between the toes (so far to their tips), hooves instead of claws. */
+/** The thorns on the middle of its head that a kind has by nature: like its horns. bend: degrees they turn back. */
+export const CROWN = { bend: 46, grain: { frostling: 'faceted', glutnase: 'ringed', farnfluegel: 'ringed' } };
+/** A tail tip that a kind has by nature. fern: a young frond, half rolled up. rolled: degrees, long: heights, leaflets on its outer side: [where, how long], leaves at its root: [degrees from the way of the tail, how long, half how wide] */
+export const OWN_TIPS = { farnfluegel: { rolled: 560, long: 0.42, thick: [0.017, 0.007], leaflets: [[0.14, 0.075], [0.26, 0.085], [0.38, 0.08], [0.5, 0.06]], leaves: [[-58, 0.17, 0.028], [64, 0.13, 0.024]] } };
+
+/** How the build differs from the paintings: so much rounder (above 0) or slimmer each part is round its bones; arms: so much longer. */
+export const BUILD = { round: { hip: -0.15, tail1: -0.15, tail2: -0.1, hind1: -0.08, chest: 0.05, fore1: 0.16, fore2: 0.16, fore3: 0.1 }, arms: 0.15 };
+
 /** What age does to a face: [the youngest, a fully grown one]. snout: how far it moves ahead, a share of a cell of the sheet, horns: how long they are, brow: how thick it is drawn. */
 export const AGES = { snout: [-0.05, 0.022], horns: [0.42, 1.12], brow: [0.7, 1.3], eye: [0.15, -0.05], lid: [-0.05, 0.09] };
 /** So much longer than their form has them are the horns of a kind, seen from the front they were stubs. */
