@@ -12,7 +12,7 @@
 export const LIGHTS = {
     day: { place: [1, 1, 1, 0], dragon: [1, 1, 1], things: [1, 1, 1], mates: [1, 1, 1], signs: 1, motes: null, sun: [-0.45, 0.6, 0.66] },
     dusk: { place: [1, 0.89, 0.75, 0.14], dragon: [1, 0.96, 0.89], things: [1, 0.92, 0.8, 0.08], mates: [1, 0.93, 0.82, 0.08], signs: 0.88, motes: null, sun: [0.86, 0.22, 0.36] }, // a low golden sun; more red and white snow turns pink
-    night: { place: [0.34, 0.46, 0.68, 0.3], dragon: [0.84, 0.88, 1], things: [0.74, 0.82, 1, 0.12], mates: [0.56, 0.66, 0.9, 0.18], signs: 0.7, motes: '#ffe28c', sun: [0.62, 0.6, 0.3] },
+    night: { place: [0.34, 0.46, 0.68, 0.3], dragon: [0.84, 0.88, 1], things: [0.74, 0.82, 1, 0.12], mates: [0.66, 0.72, 0.93, 0.16], signs: 0.7, motes: '#ffe28c', sun: [0.62, 0.6, 0.3] },
 };
 
 /** Nights of their own: sand has no blue of its own, white takes all of it, and lava glows by itself. For meetings.js and worlds.js. */

@@ -40,7 +40,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
     let turn = 0;
 
     function buttonOf(id) {
-        const button = element('button', 'world-home'), need = element('span', 'base-need');
+        const button = element('button', 'world-home unpainted'), need = element('span', 'base-need');
         button.type = 'button';
         button.append(need);
         button.addEventListener('click', () => onPick(id));
@@ -114,6 +114,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
             if (spots[one.spot].nest) shadeByRim(picture);
             one.shown = key;
             one.picture = picture;
+            one.button.classList.remove('unpainted');
             show();
             await new Promise((next) => { setTimeout(next, 0); });
         }
@@ -136,6 +137,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
                 Object.assign(home, { spot: index, now: { ...one, look, key: `${look.mood}/${look.pose}/${friend.growth}/${friend.fed}` } });
                 home.button.setAttribute('aria-label', label);
                 home.button.classList.toggle('base-asleep', asleep);
+                home.button.classList.toggle('on-floor', asleep && !spots[index].nest);
                 showSleep(home.button, asleep && !gone, looksFrom(spots[index]) === 'left');
                 home.button.classList.toggle('base-gone', gone);
                 home.need.innerHTML = needs.map(needMark).join('');
@@ -146,7 +148,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
             row.replaceChildren(...things.filter((thing) => !own(thing)).map(thingOf));
             show();
             if (node.classList.contains('world-inside')) place();
-            paint(turn).catch((error) => console.warn(error));
+            paint(turn).catch((error) => { console.warn(error); for (const one of homes.values()) one.button.classList.remove('unpainted'); });
         },
         place,
         follow,

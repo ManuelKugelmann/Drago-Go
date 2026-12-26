@@ -28,3 +28,13 @@ test('every cavern gets darker towards the night, and its dragons stay lighter t
         assert.ok(bright(night.things) > bright(LIGHTS.night.place) * 1.5, id);
     }
 });
+
+test('who sleeps in a cavern with a fire of its own lies in that light, elsewhere deeper in the dark than those who are awake', () => {
+    const sum = ([r, g, b]) => r + g + b, plain = hourIn({}, 'night');
+    assert.deepEqual(plain.mates, LIGHTS.night.mates);
+    assert.ok(sum(plain.mates) < sum(plain.dragon));
+    for (const id of ['pantry', 'cave-fire']) {
+        const { mates, dragon } = hourIn(WORLDS[id], 'night');
+        assert.ok(sum(mates) > sum(plain.mates) && mates.slice(0, 3).every((part, i) => part <= dragon[i]), id);
+    }
+});

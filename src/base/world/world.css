@@ -13,6 +13,9 @@
 .world-homes { position: absolute; inset: 0; pointer-events: none; }
 .world .world-home { position: absolute; translate: -50% -94%; border-radius: 50%; pointer-events: auto; }
 .world-home > .base-need { bottom: 92%; }
+.world-home.on-floor > .zzz { bottom: 40%; } /* in a nest its head lies on the rim, on the floor much lower */
+.world-home > :is(.base-need, .zzz) { transition: opacity 0.3s; }
+.world-home.unpainted > :is(.base-need, .zzz) { opacity: 0; } /* no sign over an empty place: it comes with its dragon */
 /* a weak device: every moving piece of the page has it styled anew for each picture of the scene */
 .world-homes.still .base-need { animation: none; }
 .world-things { justify-content: space-evenly; }
