@@ -203,7 +203,7 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
 }
 .start-thing span::after { inset: auto -5px -8px; height: 15px; background: var(--tuft) 0 100% / auto 100% no-repeat, var(--tuft) 97% 100% / auto 80% no-repeat; }
 .start-thing span::before { content: ''; position: absolute; inset: auto -4px -9px; height: 10px; z-index: -1; background: radial-gradient(closest-side, rgb(16 26 12 / 0.55), rgb(16 26 12 / 0)); }
-.start-thing span { rotate: -2.2deg; }
+.start-thing span { z-index: 1; rotate: -2.2deg; } /* the board stands before the thing and before the blades at its feet */
 .start-thing:nth-child(2n) span { rotate: 1.6deg; }
 /* no row: every other one stands a little farther back */
 .start-thing:nth-child(2n) { margin-top: calc(var(--thing) * -0.42); scale: 0.93; }

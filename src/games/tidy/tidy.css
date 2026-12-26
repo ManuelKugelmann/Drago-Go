@@ -13,10 +13,10 @@
 /* the plank under it, a little longer than what stands on it */
 .tidy-board::after { content: ''; position: absolute; z-index: 0; left: -7px; right: -7px; top: 100%; height: 13px; border: 0 solid transparent; border-image: url(/art/kit/board.webp) 26 24 30 24 fill / 4px 6px stretch; filter: brightness(0.86); }
 .tidy-plate { position: absolute; right: calc(100% + 6px); bottom: 0; min-width: 26px; box-sizing: border-box; padding: 3px 3px; border: 0 solid transparent; border-image: url(/art/boards/strip-1.webp) 30 40 fill / 7px 8px stretch; color: #37261a; font: 700 17px/1.1 var(--lettering); text-align: center; font-variant-numeric: lining-nums; }
-.tidy-long { padding-left: 50px; }
-.tidy-long .tidy-plate { padding-inline: 1px; font-size: 13px; white-space: nowrap; }
-.tidy-long::before { left: 43px; }
-.tidy-long .tidy-dust { left: 43px; width: calc(100% - 43px); }
+.tidy-long { padding-left: 56px; }
+.tidy-long .tidy-plate { padding-inline: 5px; font-size: 13px; white-space: nowrap; }
+.tidy-long::before { left: 49px; }
+.tidy-long .tidy-dust { left: 49px; width: calc(100% - 49px); }
 .tidy-rows .tidy-plate::before { content: ''; position: absolute; right: -6px; bottom: 0; width: 4px; height: calc(var(--rows) * var(--unit)); background: repeating-linear-gradient(0deg, #e9cf9c 0 1.5px, transparent 1.5px var(--unit)); }
 .tidy-rows .tidy-plate { bottom: calc(var(--rows) * var(--unit) / 2 - 13px); }
 

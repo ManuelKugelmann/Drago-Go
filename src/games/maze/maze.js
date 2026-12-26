@@ -1,4 +1,4 @@
-// "Rechenhöhle" screen: a cave with signs along a trail and three openings in the rock. The child reckons sign by sign and
+// "Rechenhöhle" screen: a cave with signs along a trail and two to five openings in the rock, each with another cavern behind it. The child reckons sign by sign and
 // taps the opening with the number that comes out; the dragon walks the trail, its number changes at every sign, and it goes in.
 // At a wrong opening the trail is walked slowly, every step is named, and the child goes on through the right one.
 import './maze.css';
@@ -7,13 +7,16 @@ import { emit } from '../../events.js';
 import { lights } from '../../kit/lights.js';
 import { fly } from '../../motion.js';
 import { mountDragon } from '../../dragons/canvas.js';
-import { CAVES, MAZE_TEXT as TEXT } from '../../data/maze.js';
+import { CAVES, MAZE_TEXT as TEXT, seenBehind } from '../../data/maze.js';
+import { WALL, WAYS_IN } from '../../data/mazeWalls.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
 import { boxOf } from '../zoom.js';
 import { whole } from '../../tasks/notation.js';
-import { ROCK, SHEET, START, besideDoors, doorSize, doorsAt, signsAt, sizeAt, stopsAt, trail } from './layout.js';
+import { EYE, GROUND, ROCK, SHEET, START, doorRoom, doorsAt, signsAt, sizeAt, stopsAt, trail } from './layout.js';
+import { seeded } from '../../dragons/random.js';
 import { dragOver } from '../hand.js';
+import { drawTrail } from './draw-trail.js';
 import { NEEDED, TUNNELS, isWon, newRound, reckoned, signText } from './rules.js';
 
 const LEG = { right: 520, wrong: 1250 }; // ms from sign to sign; slowly where the child has to see why
@@ -36,14 +39,15 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
 
     const root = document.createElement('div');
     root.className = 'maze';
-    for (const [name, art] of Object.entries({ wall: 'adventure/ground-cave-wall', floor: 'adventure/ground-cave-floor', dark: 'things/cave-mouth', open: 'things/cave-mouth-lit', stone: 'adventure/boulder' })) {
+    for (const [name, art] of Object.entries({ behind: 'maze/behind', left: 'maze/side-left', right: 'maze/side-right', floor: 'adventure/ground-cave-floor' })) {
         root.style.setProperty(`--${name}`, artUrl(art));
     }
     root.innerHTML = `
         <div class="maze-scene">
-            <div class="maze-rock"></div>
-            <div class="maze-field"><div class="maze-floor"></div><div class="maze-sheet">
-                <svg class="maze-trail" viewBox="0 0 ${SHEET.wide} ${SHEET.high}" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="maze-field"><div class="maze-behind"></div>
+                <div class="maze-ground"><div class="maze-floor"><canvas class="maze-trail" width="${2 * GROUND.reach}" height="${GROUND.deep}" aria-hidden="true"></canvas></div></div>
+                <div class="maze-sheet">
+                <div class="maze-seen" aria-hidden="true"></div><div class="maze-wall"></div><i class="maze-side left"></i><i class="maze-side right"></i>
                 <div class="maze-things" aria-hidden="true"></div>
                 <div class="maze-doors"></div>
                 <ol class="maze-signs"></ol>
@@ -52,7 +56,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         </div>
         <div class="maze-veil"></div>`;
     const $ = (selector) => root.querySelector(selector);
-    const walker = $('.maze-walker'), number = $('.maze-number'), doors = $('.maze-doors'), signs = $('.maze-signs');
+    const walker = $('.maze-walker'), seen = $('.maze-seen'), number = $('.maze-number'), doors = $('.maze-doors'), signs = $('.maze-signs');
     const lamps = lights(TUNNELS); // a lamp for every cave; it burns when the first opening was the right one
     root.append(lamps.node);
 
@@ -85,20 +89,24 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     }
 
     function show() {
-        const { from, signs: chain, chambers } = round[current], places = signsAt(chain.length), many = chambers.length, way = trail(chain.length, many);
+        const { from, signs: chain, chambers } = round[current], places = signsAt(chain.length), many = chambers.length;
         const cave = CAVES[current % CAVES.length];
         root.style.setProperty('--glow', cave.glow);
-        $('.maze-things').innerHTML = cave.things.filter(({ at: [x, y], size }) => y > ROCK + 40 || besideDoors(many, x, size)).map(({ art, at: [x, y], size, flip, lit }) => `${lit ? `<i class="maze-light" style="${at([x, y])};--wide:${size}"></i>` : ''}<i style="${at([x, y])};--wide:${size};background-image:${artUrl(art).replaceAll('"', "'")}${flip ? ';scale:-1 1' : ''}"></i>`).join('');
-        $('.maze-trail').innerHTML = [way.line, ...way.forks].map((line) => `<path class="under" d="${line}"/><path d="${line}"/>`).join('');
+        $('.maze-things').innerHTML = cave.things.map(({ art, at: [x, y], size, flip, lit }) => `${lit ? `<i class="maze-light" style="${at([x, y])};--wide:${size}"></i>` : ''}<i style="${at([x, y])};--wide:${size};background-image:${artUrl(art).replaceAll('"', "'")}${flip ? ';scale:-1 1' : ''}"></i>`).join('');
+        drawTrail($('.maze-trail'), trail(chain.length, many), seeded(current + 1));
+        root.style.setProperty('--wall', artUrl(`maze/wall-${many}`));
+        const kinds = seenBehind(current, many), size = (doorRoom(many) / 112).toFixed(2);
+        seen.innerHTML = WAYS_IN[many].map(({ at: x, half, high }, index) => `<i style="${at([x, ROCK])};--half:${half};--high:${high}"></i>`).join('');
+        kinds.forEach((kind, index) => { seen.children[index].style.setProperty('--view', artUrl(`base/view-cave-${kind}`)); seen.children[index].style.setProperty('--heap', artUrl(`base/heap-${kind}`)); });
         signs.innerHTML = chain.map((sign, index) => `<li style="${at(places[index])};--size:${(0.6 + 0.4 * sizeAt(places[index][1])).toFixed(2)}"><b>${signText(sign).replace(/^[^h]/, '<em>$&</em>')}</b><span></span></li>`).join('');
         doors.replaceChildren(...chambers.map((value, index) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'maze-door';
-            button.style.cssText = `${at(doorsAt(many)[index])};--door:${doorSize(many)}`;
+            button.style.cssText = `${at(doorsAt(many)[index])};--door:${size};--high:${WAYS_IN[many][index].high}`;
             button.dataset.door = index;
             button.setAttribute('aria-label', `Höhle ${whole(value)}`);
-            button.innerHTML = `<i></i><b>${whole(value)}</b>`;
+            button.innerHTML = `<b>${whole(value)}</b>`;
             return button;
         }));
         number.textContent = whole(from);
@@ -136,10 +144,17 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         pass(0);
     }
 
+    /** The right opening is bright: one sees into the cavern behind it. */
+    function light(door) {
+        seen.children[door].classList.add('open');
+        doors.children[door].classList.add('open');
+        return doors.children[door];
+    }
+
     function enter(door) {
         state = 'leaves';
         const [x, y] = doorsAt(round[current].chambers.length)[door];
-        doors.children[door].classList.add('open');
+        light(door);
         go([x, y - 14], IN, () => {
             walker.classList.add('gone');
             root.style.setProperty('--in-x', x - SHEET.wide / 2);
@@ -178,11 +193,12 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         teach.point(null);
         lamps.set(lamp, 'low');
         button.classList.add('blocked');
+        seen.children[door].classList.add('blocked');
         emit('maze:dead');
         say(pick(random, TEXT.dead));
         after(READ * 2, () => walk(LEG.wrong, () => {
             stand();
-            doors.children[right].classList.add('open', 'next');
+            light(right).classList.add('next');
             state = 'missed';
             say(TEXT.then(whole(round[current].chambers[right])));
         }));
@@ -198,6 +214,6 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     watch.observe(document.body, { childList: true });
     if (words) fit.observe(words);
     fit.observe(root);
-    root.style.setProperty('--rock', ROCK);
+    for (const [name, value] of Object.entries({ rock: ROCK, eye: EYE + ROCK, deep: GROUND.deep, away: GROUND.away, reach: WALL.reach, tall: WALL.tall, foot: WALL.foot, rise: WALL.rise })) root.style.setProperty(`--${name}`, value);
     show();
 }

@@ -153,8 +153,10 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   (drawing any way wins about 2 % of rounds).
 - **Rechenhöhle** (`maze`): 8 caves a round, 6 crystals win. Chain calculation, the owner's pick from the pool ("select
   correct next node in labyrinth/cave explore"): the dragon carries a number, one to three signs stand along the trail
-  ("+ 5", "· 2"), and it goes on through the one of three openings with the number that comes out; that number is carried
-  into the next cave. Each sign is a step of its own, one after the other, so "Punkt vor Strich" has no say. By grade in
+  ("+ 5", "· 2"), and it goes on through the one of two to five openings with the number that comes out; that number is carried
+  into the next cave. The hall is one place seen by one eye: a wall of rock put together from pieces of the main cavern, no opening like
+  the other, through each another cavern is seen, dim until it is the way; in a dead end stones have come down; the trail lies on the
+  ground (`scripts/build-maze.py`, openings in `src/data/mazeWalls.js`). Which cavern lies behind an opening says nothing about the answer. Each sign is a step of its own, one after the other, so "Punkt vor Strich" has no say. By grade in
   `src/data/maze.js`: to 20; to 100 with the rows of 2, 5 and 10; all rows; below zero and squares from 5; factors below
   zero from 7. Topics the class has not had yet are left out. What is carried stays small: only steps from the times
   table, doubling and halving up to a hundred, and beyond 200 round numbers alone (a first version had grade 4 carry 954).
@@ -233,10 +235,12 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   picture there gets a ball, so adding a game does not require touching the base.
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.
 - A game folder needs `rules.js` and `<id>.js`; a stylesheet is optional (canvas games).
-- **Buchstaben-Brücke** (`bridge`): six words a round; every word lays a plank. The child taps letter stones for the gaps
+- **Buchstaben-Brücke** (`bridge`): six words a round, in a gorge with a lake. The letters of the word are the planks of a rope
+  bridge between two rocks, the missing ones pale outlines; the riddle hangs on a sign from above, the loose letters float on the
+  lake as pieces of wood. The child's dragon hops across when a word is whole, and a lamp is lit. The child taps letters for the gaps
   only, the given letters stand fixed. Every noun has a clue of its meaning, and the gaps never leave two words of the
-  game open (tested for every noun). Stones are the missing letters plus others (at least 6 stones), shown as
-  capitals; the laid word shows its real spelling. A wrong stone wobbles and stays; the bridge is always finished, and the round
+  game open (tested for every noun). The loose letters are the missing ones plus others (at least 6), shown as
+  capitals; the laid word shows its real spelling. A wrong letter wobbles and stays; the bridge is always finished, and the round
   counts as won with at most 6 wobbles, otherwise the end offers "Nochmal". German: a noun from its article and a
   gapped word, from grade 2 also plurals; word length up to 5 letters in grade 1, 6 in grade 2, 8 in grades 3–4,
   10 later. English and Italian from grade 3: the German word is the clue, the translation is built. Simulated:

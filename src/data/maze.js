@@ -38,15 +38,19 @@ export const MAZE_BY_GRADE = [
 ];
 
 // What each cave looks like: the light in it (it comes from the things that are `lit`), and the painted things that stand in it (public/art/, at: where they stand on the
-// sheet of src/games/maze/layout.js, beside the trail; what is left of 0 or right of 360 shows on wide windows only).
-const SIDES = [{ art: 'adventure/cave-stalagmite', at: [-70, 300], size: 130 }, { art: 'adventure/cave-stalagmite', at: [440, 330], size: 140, flip: true }];
+// sheet of src/games/maze/layout.js, beside the trail).
 export const CAVES = [
-    { glow: '#93b7dc', things: [{ art: 'adventure/cave-crystal-blue', at: [318, 474], size: 78, lit: true }, { art: 'adventure/cave-stalagmite', at: [179, 190], size: 44 }, ...SIDES] },
-    { glow: '#ab98cf', things: [{ art: 'adventure/cave-crystal-violet', at: [30, 268], size: 58, lit: true }, { art: 'adventure/cave-crystal-violet', at: [326, 474], size: 70, lit: true }, ...SIDES] },
-    { glow: '#8cc3b1', things: [{ art: 'adventure/cave-bush', at: [322, 474], size: 84, lit: true }, { art: 'adventure/cave-bush', at: [28, 252], size: 46, lit: true }, ...SIDES] },
-    { glow: '#f0c283', things: [{ art: 'things/lantern', at: [330, 306], size: 52, lit: true }, { art: 'adventure/boulder', at: [322, 472], size: 66 }, ...SIDES] },
-    { glow: '#dcb8b4', things: [{ art: 'adventure/secret-crystal', at: [320, 472], size: 70, lit: true }, { art: 'adventure/cave-stalagmite', at: [179, 190], size: 44 }, ...SIDES] },
+    { glow: '#93b7dc', things: [{ art: 'adventure/cave-crystal-blue', at: [318, 474], size: 78, lit: true }] },
+    { glow: '#ab98cf', things: [{ art: 'adventure/cave-crystal-violet', at: [30, 268], size: 58, lit: true }, { art: 'adventure/cave-crystal-violet', at: [326, 474], size: 70, lit: true }] },
+    { glow: '#8cc3b1', things: [{ art: 'adventure/cave-bush', at: [322, 474], size: 84, lit: true }, { art: 'adventure/cave-bush', at: [28, 252], size: 46, lit: true }] },
+    { glow: '#f0c283', things: [{ art: 'things/lantern', at: [330, 306], size: 52, lit: true }, { art: 'adventure/boulder', at: [322, 472], size: 66 }] },
+    { glow: '#dcb8b4', things: [{ art: 'adventure/secret-crystal', at: [320, 472], size: 70, lit: true }] },
 ];
+
+// The caverns that lie behind the openings, seen through them (public/art/base/view-cave-*.webp, and heap-*.webp for a dead end), from left to right.
+// In every cave the row begins with another one, so nobody finds the way by the picture.
+const BEHIND = ['forest', 'fire', 'ice', 'desert', 'water', 'mountain'];
+export const seenBehind = (cave, many) => Array.from({ length: many }, (_, door) => BEHIND[(cave * 5 + door) % BEHIND.length]);
 
 export const MAZE_TEXT = {
     goal: (needed, all) => `Schaffst du ${needed} von ${all}?`,

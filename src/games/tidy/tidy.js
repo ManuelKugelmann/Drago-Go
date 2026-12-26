@@ -72,7 +72,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
     /** As large as the wall allows. Crates in rows are true to size: a place is as wide as it is high. */
     function lay() {
         if (!frame) return;
-        const { boards } = frame.shelf, room = ROOM + (frame.classList.contains('tidy-long') ? 16 : 0), { unit, high } = sizeOf(frame.shelf, wall.clientWidth - room, wall.clientHeight - 9, BETWEEN);
+        const { boards } = frame.shelf, room = ROOM + (frame.classList.contains('tidy-long') ? 22 : 0), { unit, high } = sizeOf(frame.shelf, wall.clientWidth - room, wall.clientHeight - 9, BETWEEN);
         frame.style.setProperty('--unit', `${unit}px`);
         frame.classList.toggle('tidy-small', unit < SMALL);
         [...frame.children].forEach((line, i) => {

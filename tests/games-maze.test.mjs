@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { NEEDED, TUNNELS, apply, isWon, levelFor, newRound, reckoned, signText } from '../src/games/maze/rules.js';
-import { SHEET, START, besideDoors, doorSize, doorsAt, signsAt, sizeAt, stopsAt, trail } from '../src/games/maze/layout.js';
-import { CAVES, MAZE_BY_GRADE, MAZE_TEXT } from '../src/data/maze.js';
+import { GROUND, SHEET, START, doorRoom, doorsAt, onGround, signsAt, sizeAt, stopsAt, trail } from '../src/games/maze/layout.js';
+import { CAVES, MAZE_BY_GRADE, MAZE_TEXT, seenBehind } from '../src/data/maze.js';
+import { WAYS_IN } from '../src/data/mazeWalls.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = [1, 2, 3, 4, 5, 6, 7, 9, 13];
@@ -107,17 +108,43 @@ test('everything stands on the sheet, and signs keep clear of each other, the dr
             assert.ok(index === 0 || y < signs[index - 1][1] - 40, 'the next sign stands farther up the trail');
             assert.ok(Math.abs(x - START[0]) > 90 || y < START[1] - 110, 'not where the dragon starts');
         });
-        assert.match(trail(count, 3).line, /^M88 \d+( C[\d. ]+)+$/);
-        for (const many of [2, 3, 4, 5]) assert.equal(trail(count, many).forks.length, many);
+        for (const many of [2, 3, 4, 5]) {
+            const [way, ...forks] = trail(count, many);
+            assert.equal(forks.length, many);
+            for (const fork of forks) assert.deepEqual(fork[0], way.at(-1), 'every fork begins where the way ends');
+            for (const [x, y] of [way, ...forks].flat()) assert.ok(Math.abs(x) < GROUND.reach && y >= 0 && y <= GROUND.deep, `${x} ${y} lies on the ground`);
+        }
     }
     assert.equal(sizeAt(START[1]), 1);
     for (const many of [2, 3, 4, 5]) {
-        const doors = doorsAt(many), wide = 112 * doorSize(many);
+        const doors = doorsAt(many), wide = doorRoom(many);
         assert.equal(doors.length, many);
-        assert.ok(doors.every(([x, y], i) => sizeAt(y) >= 0.5 && sizeAt(y) < 0.6 && x - wide / 2 > -8 && x + wide / 2 < SHEET.wide + 8 && (!i || x - doors[i - 1][0] >= wide * 0.98)), `${many} openings beside each other`);
+        assert.ok(doors.every(([x, y], i) => sizeAt(y) >= 0.5 && sizeAt(y) < 0.6 && x - wide / 2 > -8 && x + wide / 2 < SHEET.wide + 8 && (!i || x - doors[i - 1][0] >= wide)), `${many} openings beside each other`);
         assert.ok(wide * 246 / 360 >= 48, 'large enough for a finger on the narrowest phone');
     }
-    assert.ok(besideDoors(2, 179, 44) && !besideDoors(3, 179, 44));
+});
+
+test('the ground lies before the same eye as the things on it: twice as far away is half as large', () => {
+    assert.deepEqual(onGround([SHEET.wide / 2, SHEET.high]), [0, GROUND.deep]);
+    const [near, far] = [START[1], doorsAt(3)[0][1]], span = (y) => onGround([200, y])[0] - onGround([160, y])[0];
+    assert.ok(Math.abs(span(near) / span(far) - sizeAt(far) / sizeAt(near)) < 0.01);
+});
+
+test('every wall has its picture, its openings lie side by side, and behind each is another cavern', () => {
+    const there = (name) => assert.ok(existsSync(new URL(`../public/art/${name}.webp`, import.meta.url)), name);
+    for (const many of [2, 3, 4, 5]) {
+        there(`maze/wall-${many}`);
+        assert.equal(WAYS_IN[many].length, many);
+        WAYS_IN[many].forEach(({ at, half, high }, index, all) => assert.ok(high > 30 && at - half > 0 && at + half < SHEET.wide && (!index || at - half > all[index - 1].at + all[index - 1].half + 8)));
+        const firsts = new Set();
+        for (let cave = 0; cave < TUNNELS; cave++) {
+            const kinds = seenBehind(cave, many);
+            assert.equal(new Set(kinds).size, many);
+            firsts.add(kinds[0]);
+            for (const kind of kinds) for (const what of ['view-cave', 'heap']) there(`base/${what}-${kind}`);
+        }
+        assert.ok(firsts.size > 4);
+    }
 });
 
 test('the caves use pictures that exist, and the words fit a phone', () => {

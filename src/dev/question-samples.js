@@ -3,6 +3,8 @@ import { MATHS_BY_GRADE } from '../data/curriculum.js';
 import { KIND_NAMES } from '../data/topics.js';
 import { DIG_FINDS } from '../data/dig.js';
 import { hashText, seeded } from '../dragons/random.js';
+import { newRound as sorting } from '../games/articles/rules.js';
+import { newRound as bridges } from '../games/bridge/rules.js';
 import { newRound as clocks } from '../games/clock/rules.js';
 import { newRound as comparing, reason } from '../games/compare/rules.js';
 import { newRound as digging, said, shown as depthOf, told } from '../games/dig/rules.js';
@@ -73,6 +75,8 @@ const game = (id, subject, name, note, from, made) => ({
 const other = { left: 'right', right: 'left' };
 const NAMES = new Map(DIG_FINDS.map(({ id, name }) => [id, name]));
 
+const WORD_GAMES = [['german', 1], ['english', 3], ['italian', 3]]; // and the first class that plays them
+
 const gameLists = [
     game('compare', 'math', 'Was ist mehr?', 'Zwei Aufgaben nebeneinander.', 1, (grade, random) => comparing({ grade, random }).map((pair) => ({
         question: `${pair.left.text} oder ${pair.right.text}?`, right: pair[pair.larger].text, wrong: [pair[other[pair.larger]].text], why: reason(pair),
@@ -93,7 +97,15 @@ const gameLists = [
         const { a, sum, choices } = doubled(random, round, at + 1);
         return { question: `${shown(round, a)} + ${added(round, a)} = ?`, right: shown(round, sum), wrong: choices.filter(({ kind }) => kind !== 'right').map(({ value }) => shown(round, value)) };
     }); }),
-    ...[['math', 1], ['german', 1], ['english', 3], ['italian', 3]].map(([subject, from]) => game(`slice-${subject}`, subject, 'Obstsalat', 'Richtig: was geschnitten wird. Falsch: was fliegen bleibt, mit dem Satz des Drachen dazu.', from,
+    ...WORD_GAMES.map(([subject, from]) => game(`articles-${subject}`, subject, 'Wörter sortieren', 'Jedes Wort kommt in eine von drei Kisten.', from, (grade, random) => {
+        const { prompt, items } = sorting({ subject, grade, random });
+        return items.map((item) => ({ question: `${item.word}: ${prompt}`, right: item.right, wrong: item.bins.filter((bin) => bin !== item.right), why: item.why }));
+    })),
+    ...WORD_GAMES.map(([subject, from]) => game(`bridge-${subject}`, subject, 'Buchstaben-Brücke', 'Nur die Lücken werden gelegt. Alle anderen Buchstaben stehen schon da.', from, (grade, random) => bridges({ subject, grade, random }).words.map((word) => {
+        const open = [...word.answer].map((letter, at) => (word.gaps.includes(at) ? '_' : letter)).join(' ');
+        return { question: `${word.clue}${/[.!?…]$/.test(word.clue) ? '' : ':'} ${word.prompt} ${word.lead ?? ''} ${open}`.replace(/ +/g, ' '), right: word.answer, why: word.solved };
+    }))),
+    ...[['math', 1], ...WORD_GAMES].map(([subject, from]) => game(`slice-${subject}`, subject, 'Obstsalat', 'Richtig: was geschnitten wird. Falsch: was fliegen bleibt, mit dem Satz des Drachen dazu.', from,
         (grade, random) => Array.from({ length: Math.ceil(ordersFor(subject, grade).length / 4) }, () => createOrders({ subject, grade, random })).flat().map(({ ask, items }) => {
             const line = (text) => text.replace('\n', ' = '), wrong = items.filter((item) => !item.right);
             return { question: ask, right: items.filter((item) => item.right).map((item) => line(item.text)).join(', '), wrong: wrong.map((item) => line(item.text)), why: wrong.map((item) => item.why).join(' ') };
