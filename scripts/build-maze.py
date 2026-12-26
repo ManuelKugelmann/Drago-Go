@@ -16,7 +16,8 @@ ZOOM = .26              # units a px of the main cavern
 REACH = 205             # units: how far the wall goes to both sides of its middle
 TALL, FOOT = 146, 16    # units of the wall above and below the threshold
 RISE = 300              # units: how high the rock behind is painted
-SOFT = 14               # units: so far the wall runs out into the dark
+SOFT = 44               # units: so far the wall runs out into the dark
+HOLD = 24               # units: so far the rock above and a piece lie over each other
 DIM = np.float32((.97, .93, .88))  # it is lit by lamps and crystals, not by the sun of the main cavern (blue, green, red)
 
 # A way in: its painting, the piece around it (left, top, right, bottom), the opening (left, right, top) and its threshold, in px. No opening: a piece of plain rock.
@@ -25,8 +26,10 @@ WAYS = {
     'nook': ('home', (588, 1040, 1060, 1640), (693, 913, 1345), 1545), 'nest': ('home', (930, 1335, 1460, 1745), (1179, 1392, 1499), 1664),
     'play': ('home', (1080, 980, 1720, 1388), (1271, 1481, 1164), 1322), 'water': ('home', (1620, 1060, 2400, 1660), (1730, 2072, 1323), 1574),
     'pantry': ('home', (884, 1690, 1350, 2110), (1066, 1245, 1886), 2028), 'desert': ('home', (1445, 1640, 2400, 2090), (1545, 1887, 1835), 2016),
-    'rock': ('home-left', (0, 1160, 530, 1740), None, 1700),
+    'rock': ('home-left', (0, 1160, 530, 1790), None, 1700),
 }
+# Plain rock above the ways in, from left to right: the pieces are not equally high
+ABOVE = [('home-left', (0, 1160, 530, 1580)), ('home-right', (180, 230, 620, 650)), ('home-left', (400, 740, 1000, 1160)), ('home-right', (760, 770, 1240, 1190))]
 # Which ways in stand where on the sheet, for so many
 WALLS = {
     2: [('fire', 96), ('rock', 190), ('water', 270)],
@@ -103,20 +106,57 @@ def wall(row, paintings):
     return made, have, doors
 
 
+def above(paintings, wide, high):
+    """The rock above the ways in, as wide as the wall, from its upper edge down."""
+    zoom, made, have = ZOOM * PX, np.zeros((high, wide, 4), np.float32), np.zeros((high, wide), bool)
+    widths = [(box[2] - box[0]) * zoom for _, box in ABOVE]
+    lap, x = (sum(widths) - wide) / (len(ABOVE) - 1) - 1, -.5
+    for (name, box), span in zip(ABOVE, widths):
+        piece = closed(paintings[name][box[1]:box[3], box[0]:box[2]], box, None)
+        if name == 'home-right': piece[..., :3] = cooled(piece[..., :3], (.94, 1, 1.06), .5)  # it is much bluer than the others
+        new, there = lay(piece, (x, -1), zoom, (wide, high))
+        take = there
+        if have.any():
+            a, b = int(x + 4), int(x + lap - 4)
+            apart = ((made[..., :3] - new[..., :3]) ** 2).sum(2)
+            price = np.where(have & there, apart, np.where(there, 4e3, np.where(have, 6e3, 2e4))).astype(np.float32)
+            take = there & ((np.arange(wide)[None, :] >= (a + seam(cv2.GaussianBlur(price[:, a:b], (0, 0), 2)))[:, None]) | ~have)
+        share = np.where(have, cv2.GaussianBlur(take.astype(np.float32), (0, 0), 2.5) * there, take)[..., None]
+        made, have, x = new * share + made * (1 - share), have | take, x + span - lap
+    return made, have
+
+
+def filled(made, have, rock, there):
+    """The wall with rock above every piece; they meet where they differ least."""
+    high, wide = have.shape
+    rows, columns = np.arange(high)[:, None], np.flatnonzero(have.any(axis=0))
+    reach = round(HOLD * PX)
+    free = np.pad((~have & (rows < TALL * PX * .8)).astype(np.uint8), ((reach, 0), (0, 0)), constant_values=1)  # above it all there is nothing either
+    near = cv2.dilate(free, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * reach + 1,) * 2))[reach:] > 0
+    open_from = np.where((have & (made[..., 3] < 250)).any(axis=0), np.argmax(have & (made[..., 3] < 250), axis=0), high)
+    open_from = cv2.erode(open_from.astype(np.float32)[None, :], np.ones((1, 21)))[0]
+    there = there & near & (rows < (open_from - 6)[None, :])
+    there[:, :columns[0]] = there[:, columns[-1] + 1:] = False
+    masks = [np.where(m, 255, 0).astype(np.uint8) for m in (have, there)]
+    found = cv2.detail_GraphCutSeamFinder('COST_COLOR').find([made[..., :3].astype(np.float32), rock[..., :3].astype(np.float32)], [(0, 0), (0, 0)], masks)
+    new = (np.asarray(found[1].get() if hasattr(found[1], 'get') else found[1]) > 0) & there | (there & ~have)
+    share = np.where(have, cv2.GaussianBlur(new.astype(np.float32), (0, 0), 2) * there, new)[..., None]
+    return rock * share + made * (1 - share), have | new
+
+
 def run_out(made, have):
     """Above, the wall gets darker and is lost in the dark of the hall; below, it runs out into the ground. No straight edge anywhere."""
     high, wide = have.shape
-    top = np.argmax(have, axis=0).astype(np.float32)
-    line = cv2.GaussianBlur(cv2.dilate(top[None, :], np.ones((1, 9))), (0, 0), 5 * PX)[0]
+    chance, soft = np.random.default_rng(5), lambda share: share * share * (3 - 2 * share)
+    def cloud(size):
+        grain = cv2.GaussianBlur(chance.random((high, wide)).astype(np.float32), (0, 0), size * PX)
+        return (grain - grain.mean()) / grain.std() * PX
     rows = np.arange(high, dtype=np.float32)[:, None]
-    over = np.clip((rows - np.maximum(top, line)[None, :]) / (SOFT * PX), 0, 1)
-    light = .6 + .4 * np.clip((rows - line[None, :]) / (46 * PX), 0, 1) ** .8
+    up = rows + cloud(14) * 7 + cloud(4) * 2
+    over, light = np.clip(up / (SOFT * PX), 0, 1), .3 + .7 * soft(np.clip((up - 8 * PX) / (72 * PX), 0, 1))
     first, last = np.flatnonzero(have.any(axis=0))[[0, -1]]
     sides = np.clip(np.minimum(np.arange(wide) - first, last - np.arange(wide)) / (22 * PX), 0, 1)[None, :]
-    grain = cv2.GaussianBlur(np.random.default_rng(5).random((high, wide)).astype(np.float32), (0, 0), 3 * PX)
-    grain = (grain - grain.mean()) / grain.std() * 2.2 * PX
-    foot = np.clip(((TALL + FOOT - 3) * PX - rows + grain) / (7 * PX), 0, 1)
-    soft = lambda share: share * share * (3 - 2 * share)
+    foot = np.clip(((TALL + FOOT - 3) * PX - rows + cloud(3) * 2.2) / (7 * PX), 0, 1)
     made[..., :3] *= (light * (.55 + .45 * soft(sides)))[..., None] * DIM
     return made * (soft(over) * soft(sides) * soft(foot) * have)[..., None]
 
@@ -156,11 +196,11 @@ def save(name, picture, quality=80):
 
 def main():
     OUT.mkdir(exist_ok=True)
-    paintings = {name: painting(f'deep/{name}') for name in ('home', 'home-left')}
+    paintings = {name: painting(f'deep/{name}') for name in ('home', 'home-left', 'home-right')}
     doors = {}
     for many, row in WALLS.items():
         made, have, doors[many] = wall(row, paintings)
-        save(f'wall-{many}', run_out(made, have))
+        save(f'wall-{many}', run_out(*filled(made, have, *above(paintings, *have.shape[::-1]))))
     save('behind', cv2.resize(behind(painting('deep/cave-desert-wide-behind')), None, fx=.6, fy=.6, interpolation=cv2.INTER_AREA))
     walls = painting('deep/cave-mountain-wide-behind')
     for corner, box in (('left', (0, 0, 650, 1344)), ('right', (1400, 0, 2048, 1344))): save(f'side-{corner}', side(walls, box, corner), 78)
