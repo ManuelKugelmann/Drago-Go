@@ -47,11 +47,11 @@
 .lights.sentence-dots { --lamp: 18px; position: absolute; z-index: 1; width: max-content; left: 50%; top: calc(var(--head-high, 68px) + 22px); translate: -50% 0; } /* two classes: lights.css may come before or after this file */
 
 /* On the wall: the dragon at its left end, and beside it a board with what the sentence means, in German. */
-.sentence-top { position: relative; flex: none; width: var(--wall); height: var(--tall); display: flex; justify-content: flex-end; align-items: flex-end; }
+.sentence-top { position: relative; z-index: 1; flex: none; width: var(--wall); height: var(--tall); display: flex; justify-content: flex-end; align-items: flex-end; }
 .sentence-dragon {
     position: absolute;
     left: calc(var(--tall) * 0.62);
-    bottom: -4px;
+    bottom: 2px;
     translate: -50% 14%; /* its feet (FEET in standing.js) stand on the wall */
     width: calc(var(--tall) * 1.65); /* seen from the side it is about 0.6 of its square picture high */
     aspect-ratio: 1;
@@ -68,6 +68,7 @@
     padding: 2px calc(var(--bw) * 0.06) calc(var(--bw) * 0.09); /* of the board's own width: a percentage would count the wall's */
     display: grid;
     place-items: center;
+    translate: 0 -5px; /* its posts stand on the wall */
     text-align: center;
     background: var(--board) center / 100% 100% no-repeat, linear-gradient(#d2a56c, #b4854e) center top / calc(100% - 10px) 78% no-repeat;
     color: var(--ink);
@@ -75,7 +76,7 @@
     filter: var(--lit);
 }
 
-/* The wall. A soft shadow lies before its foot, grass grows at it. */
+/* The wall. Its upper side is seen, too; a soft shadow lies before its foot, which stands in the grass. */
 .sentence-line { position: relative; flex: none; width: var(--wall); height: calc(var(--rows-all) * var(--row-high)); filter: var(--lit); }
 .sentence-line::after {
     content: '';
@@ -83,22 +84,25 @@
     z-index: -1;
     left: 1%;
     right: -2%;
-    bottom: -11px;
-    height: 22px;
+    bottom: -14px;
+    height: 30px;
     background: radial-gradient(closest-side, rgb(24 32 40 / 0.6), rgb(24 32 40 / 0));
 }
 .sentence-line::before {
     content: '';
     position: absolute;
     z-index: 1;
-    inset: auto 0 -5px;
-    height: 26px;
+    inset: auto -1.5% -13px;
+    height: 38px;
     pointer-events: none;
-    background: var(--grass) 2% 100% / 24px auto no-repeat, var(--grass) 10% 100% / 15px auto no-repeat, var(--grass) 52% 100% / 14px auto no-repeat, var(--grass) 90% 100% / 26px auto no-repeat, var(--grass) 98% 100% / 18px auto no-repeat;
+    background: var(--grass) 0 0 / auto 100% repeat-x;
 }
-/* where the lowest row has words, only at its ends: nothing grows over a word */
-.sentence-line[data-foot='words']::before { background: var(--grass) 0% 100% / 16px auto no-repeat, var(--grass) 100% 100% / 16px auto no-repeat; }
-.sentence-row { display: flex; height: var(--row-high); }
+/* where the lowest row has words it is lower: nothing grows over a word */
+.sentence-line[data-foot='words']::before { bottom: -12px; height: 28px; }
+.sentence-row { position: relative; display: flex; height: var(--row-high); background: linear-gradient(#5c524c 0 0) center / calc(100% - 10px) 100% no-repeat; } /* mortar: nothing shines through where four stones meet */
+.sentence-row:nth-child(odd) { translate: -3px 0; } /* its ends are not cut with a knife */
+.sentence-row:nth-child(even) { translate: 3px 0; }
+.sentence-row:first-child::before { content: ''; position: absolute; inset: -13px 3px auto; height: 17px; background: var(--top) 0 0 / auto 100% repeat-x, linear-gradient(#d5d1c6 0 0) 0 100% / 100% 13px no-repeat; box-shadow: var(--hour-plain); }
 /* a hewn stone; the plain one under the picture is a little smaller, so it is not seen round it. Plain stones are a cooler, darker grey
    than those with words (--shade: sentence.js) */
 .sentence-stone, .sentence-end, .sentence-line .sentence-tile, .sentence-place {

@@ -49,7 +49,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             <div class="sentence-bank"></div>
         </div>`;
     const site = board.querySelector('.sentence-site');
-    for (const [name, art] of Object.entries({ 'place-upright': PLACE.upright, 'place-across': PLACE.across, gap: 'wall/gap', board: 'sort/word', grass: 'encounter/grass' })) site.style.setProperty(`--${name}`, artUrl(art));
+    for (const [name, art] of Object.entries({ 'place-upright': PLACE.upright, 'place-across': PLACE.across, gap: 'wall/gap', board: 'sort/word', grass: 'wall/foot', top: 'wall/top' })) site.style.setProperty(`--${name}`, artUrl(art));
     const way = lights(sentences.length); // a lamp for every sentence
     way.node.classList.add('sentence-dots');
     site.prepend(way.node);
