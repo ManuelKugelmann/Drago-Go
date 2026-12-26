@@ -72,7 +72,7 @@ export async function openLand({ friend, grade }) {
             return 0;
         }, () => topScreenLately() !== screen);
         const show = () => { fresh = true; loop.wake(); };
-        const keep = () => { hand.stop(); update('land', null, () => land).catch(warn); };
+        const keep = (next = land) => { hand.stop(); update('land', null, () => next).catch(warn); };
         const solved = () => { if (friend) keeper.learned(friend.id, 'task', Date.now()).catch(warn); else { earnStars('task'); emit('task:solved', { friendId: null }); } };
 
         function say(text) {
@@ -142,10 +142,11 @@ export async function openLand({ friend, grade }) {
             keep();
             show();
         }
-        /** A wall row by row from the ground, with the number of pieces so far beside every row. */
+        /** A wall row by row from the ground, with the number of pieces so far beside every row. It is paid and kept at once: who leaves meanwhile has lost nothing. */
         async function countAlong(thing, plan, sum) {
             purseTo(spend(have, plan.price));
-            if (calm()) { land = afterBuild(ground, land, thing, plan); keep(); say(LAND_WORDS.counted(sum.wide, sum.high)); show(); return; }
+            keep(afterBuild(ground, land, thing, plan));
+            if (calm()) { land = afterBuild(ground, land, thing, plan); say(LAND_WORDS.counted(sum.wide, sum.high)); show(); return; }
             counting = true;
             say(LAND_WORDS.count);
             for (let row = sum.high - 1; row >= 0 && !over; row--) {
@@ -156,7 +157,6 @@ export async function openLand({ friend, grade }) {
                 await new Promise((go) => { setTimeout(go, ROW_MS); });
             }
             if (over) return;
-            keep();
             say(LAND_WORDS.counted(sum.wide, sum.high));
             counting = false;
             clearTimeout(fade);
@@ -240,8 +240,10 @@ export async function openLand({ friend, grade }) {
         }
         const dry = letFall(canvas, sky, () => topScreenLately() !== screen), watcher = new ResizeObserver(() => { purse.place(); point(); show(); });
         watcher.observe(screen);
+        if (!stored) update('land', null, () => land).catch(warn); // the land is the same one at the next visit, even if nothing was changed
         loop.start();
         appear(screen, null);
+        canvas.focus({ preventScroll: true });
         back.addEventListener('click', () => {
             over = true;
             clearTimeout(quiet);

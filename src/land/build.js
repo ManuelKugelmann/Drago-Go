@@ -1,5 +1,5 @@
 // What a tap or a drag does in the land: which cells it covers, what comes away, what is set and what it costs, and the sum of a wall. Pure.
-import { LAND, LAND_WORDS, PIECES, SUM_FROM, SUM_KINDS } from '../data/land.js';
+import { LAND, LAND_WORDS, PIECES, SUM_FROM, SUM_KINDS, SUM_MOST } from '../data/land.js';
 import { MATERIALS, validMaterials } from '../care/materials.js';
 import { cellAt, isFree, isGround, withCell } from './cells.js';
 
@@ -54,12 +54,12 @@ export function buildPlan(ground, land, piece, cells) {
 export const afterDig = (ground, land, { takes }) => takes.reduce((next, [x, y]) => withCell(ground, next, x, y, 'air'), land);
 export const afterBuild = (ground, land, piece, { sets }) => sets.reduce((next, [x, y]) => withCell(ground, next, x, y, piece), land);
 
-/** What is set as a sum: { wide, high, many, left, top } if it is a whole wall of SUM_FROM pieces and more, at least two wide and two high, else null. */
+/** What is set as a sum: { wide, high, many, left, top } if it is a whole wall of SUM_FROM pieces and more, two to SUM_MOST wide and high, else null. */
 export function sumOf(sets) {
     if (sets.length < SUM_FROM) return null;
     const columns = sets.map(([x]) => x), rows = sets.map(([, y]) => y), left = Math.min(...columns), top = Math.min(...rows);
     const wide = Math.max(...columns) - left + 1, high = Math.max(...rows) - top + 1;
-    return wide > 1 && high > 1 && wide * high === sets.length ? { wide, high, many: sets.length, left, top } : null;
+    return wide > 1 && high > 1 && Math.max(wide, high) <= SUM_MOST && wide * high === sets.length ? { wide, high, many: sets.length, left, top } : null;
 }
 
 /** What is asked about the next wall: never the kind that was asked last. last: of SUM_KINDS, or null. */

@@ -1,7 +1,7 @@
 // The endless land: the ground from a seed, what the child changes in it, building and the sum of a wall, soft corners.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HELD, LAND, LOOKS, LUMPS, PIECES, SUM_FROM, SUM_KINDS } from '../src/data/land.js';
+import { HELD, LAND, LOOKS, LUMPS, PIECES, SUM_FROM, SUM_KINDS, SUM_MOST } from '../src/data/land.js';
 import { RUBBLE } from '../src/data/rubble.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from '../src/land/build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand, withCell } from '../src/land/cells.js';
@@ -53,7 +53,6 @@ test('lumps: three to eight cells in one piece, under the lawn, never touching a
         for (const lump of lumps) {
             assert.ok(lump.cells.length >= LUMPS.cells[0] && lump.cells.length <= LUMPS.cells[1], `${lump.cells.length} cells`);
             assert.ok(RUBBLE[lump.rubble], lump.rubble);
-            assert.deepEqual(ground.lumpById(lump.id), lump);
             for (const [x, y] of lump.cells) {
                 assert.ok(y > ground.lawnAt(x) && y < LAND.down, 'under the lawn, over the deep rock');
                 assert.equal(ground.lumpAt(x, y), lump);
@@ -64,7 +63,7 @@ test('lumps: three to eight cells in one piece, under the lawn, never touching a
             const [x, y] = key.split(',').map(Number);
             for (const [stepX, stepY] of [[1, 0], [0, 1], [1, 1], [1, -1]]) assert.ok((owner.get(`${x + stepX},${y + stepY}`) ?? id) === id, `two lumps touch at ${key}`);
         }
-        assert.ok(lumps.some(({ cells }) => new Set(cells.map(([x]) => Math.floor(x / LAND.chunk))).size > 1) || lumps.length, 'lumps do not care about chunks');
+        assert.equal(new Set(lumps.map(({ id }) => id)).size, lumps.length, 'every lump has a name of its own');
         const looks = new Set(lumps.map(({ look }) => look));
         assert.deepEqual([...looks].sort(), ['fibre', 'rock', 'root', 'vein']);
         for (const lump of lumps.filter(({ look }) => look === 'vein')) assert.ok(lump.cells.every(([, y]) => y >= 12), 'crystal lies deep');
@@ -142,9 +141,12 @@ test('a whole wall of six pieces and more is a sum; its question has the right a
     assert.deepEqual(sumOf(spanOf([0, 0], [5, 3]).cells), { wide: 6, high: 4, many: 24, left: 0, top: 0 });
     assert.equal(sumOf(spanOf([2, -7], [2, -1]).cells), null, 'a single row is counted, not asked');
     assert.equal(sumOf([...spanOf([0, 0], [5, 3]).cells.slice(1)]), null, 'a wall with a gap is no sum');
+    assert.equal(sumOf(spanOf([0, 0], [SUM_MOST, 3]).cells), null, 'eleven in a row are beyond the times tables');
+    assert.equal(sumOf(spanOf([0, 0], [1, SUM_MOST]).cells), null);
+    assert.equal(sumOf(spanOf([0, 0], [SUM_MOST - 1, SUM_MOST - 1]).cells).many, SUM_MOST ** 2);
     let seed = 3;
     const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    for (const [wide, high] of [[6, 4], [2, 3], [3, 2], [12, 8], [5, 5]]) {
+    for (const [wide, high] of [[6, 4], [2, 3], [3, 2], [10, 8], [5, 5]]) {
         for (const kind of SUM_KINDS) {
             for (const answers of [2, 3, 4, 5]) {
                 const { text, answers: shown, right, key } = sumQuestion({ wide, high, many: wide * high }, kind, answers, random);

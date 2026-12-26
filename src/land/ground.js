@@ -15,17 +15,22 @@ export function chance(seed, a, b = 0, c = 0) {
 }
 
 const BESIDE = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const LAWNS_KEPT = 4000; // columns
 
 /**
  * seed: a whole number. ->
  *   lawnAt(x)        the row of the first cell of ground in this column (less than 0: above the garden's level)
  *   plainAt(x, y)    'air', 'earth', 'clay' or 'deep' (rock nobody digs), without the lumps
- *   lumpAt(x, y)     the lump this cell belongs to: { id, look, rubble, cells: [[x, y]] }, or null
+ *   lumpAt(x, y)     the lump this cell belongs to: { id, look, rubble, cells: [[x, y]] }, or null; id: of the box of the land it lies in, the same every time
  */
 export function createGround(seed) {
-    const phases = LAND.hills.map((_, n) => chance(seed, 7, n) * Math.PI * 2), lumps = new Map();
+    const phases = LAND.hills.map((_, n) => chance(seed, 7, n) * Math.PI * 2), lumps = new Map(), lawns = new Map(); // what was asked for is remembered: every picture asks again
 
     function lawnAt(x) {
+        if (!lawns.has(x)) { if (lawns.size > LAWNS_KEPT) lawns.clear(); lawns.set(x, risen(x)); }
+        return lawns.get(x);
+    }
+    function risen(x) {
         const wave = LAND.hills.reduce((sum, { long, high }, n) => sum + high * Math.sin(x / long + phases[n]), 0);
         const far = Math.min(1, Math.max(0, (Math.abs(x) - LAND.level) / LAND.level)); // level at the gate, then rising into the waves
         return Math.round(-wave * far) || 0; // never a nought with a minus
@@ -66,7 +71,6 @@ export function createGround(seed) {
         const i = floor(x, wide), lump = lumpOf(i, floor(y + shift(i), high));
         return lump?.cells.some(([haveX, haveY]) => haveX === x && haveY === y) ? lump : null;
     }
-    const lumpById = (id) => { const [i, j] = String(id).split(',').map(Number); return Number.isInteger(i) && Number.isInteger(j) ? lumpOf(i, j) : null; };
 
-    return { lawnAt, plainAt, lumpAt, lumpById };
+    return { lawnAt, plainAt, lumpAt };
 }

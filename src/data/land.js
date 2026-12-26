@@ -1,7 +1,6 @@
 // The endless land behind the garden (src/land/): the earth cut open and seen from the side. What it is made of, what lies in it, and what the child builds.
 // A cell is half a metre: a young dragon (1 m, data/sizes.js) is two cells high.
 
-export const CELL_M = 0.5;
 /** Rows are counted downwards from the level of the garden's lawn (row 0 is the first cell under it). */
 export const LAND = {
     up: 24, // so many cells above the lawn's level can be built on
@@ -37,8 +36,9 @@ export const PIECES = {
 export const HELD = ['hand', 'shovel', ...Object.keys(PIECES)]; // the row at the lower edge, in this order
 export const HELD_NAMES = { hand: 'Hand: das Land verschieben', shovel: 'Schaufel: graben und abbauen' };
 
-/** A wall of so many pieces and more, at least two wide and two high, is a sum that the dragon asks for, from this grade on; before it the wall is counted together. */
-export const SUM_FROM = 6, SUM_GRADE = 2;
+/** A wall of so many pieces and more, at least two wide and two high, is a sum that the dragon asks for, from this grade on; before it the wall is counted together.
+ *  A wall wider or higher than SUM_MOST is beyond the times tables: it is built without a question. */
+export const SUM_FROM = 6, SUM_GRADE = 2, SUM_MOST = 10;
 /** What is asked about a wall, in turn, so the same wall is never the same question twice in a row. */
 export const SUM_KINDS = ['all', 'rows', 'each'];
 
@@ -84,5 +84,4 @@ export const LAND_WORDS = {
     poor: 'Dafür fehlt noch etwas im Beutel.',
     loose: 'Das hängt in der Luft. Fang am Boden an!',
     deep: 'Tiefer geht es nicht.',
-    hello: 'Hier darfst du graben und bauen!',
 };

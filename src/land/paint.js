@@ -1,6 +1,7 @@
 // Draws the land: sky and far hills, the wall of earth that stays where something was dug away, every material as soft pieces over four cells
 // (corners.js), a little uneven (sway.js), then what stands in single cells, and what the finger is about to do. Canvas 2D: one path and one fill for a material.
 import { LOOKS, LUMPS, PIECES, SKIES } from '../data/land.js';
+import { DUSKS } from '../data/light.js';
 import { fidelity } from '../fidelity.js';
 import { cellAt } from './cells.js';
 import { cornerOf, rimsOf, shapesOf } from './corners.js';
@@ -29,11 +30,12 @@ const WHOLE = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0,
 const SHAPES = Array.from({ length: 16 }, (_, code) => (code === 15 ? [WHOLE] : shapesOf(code).map(turned))), RIMS = Array.from({ length: 16 }, (_, code) => rimsOf(code));
 
 const parts = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-/** A colour in the light of the hour and the weather: [r, g, b, faded] as in data/light.js. */
-function lit(colour, [r, g, b, faded = 0]) {
+/** A colour in the light of the hour and the weather: [r, g, b, faded] as in data/light.js. -> [r, g, b] */
+function shade(colour, [r, g, b, faded = 0]) {
     const own = typeof colour === 'string' ? parts(colour) : colour, grey = own[0] * 0.3 + own[1] * 0.59 + own[2] * 0.11;
-    return `rgb(${[r, g, b].map((part, i) => Math.round(Math.min(255, part * (faded * grey + (1 - faded) * own[i])))).join(' ')})`;
+    return [r, g, b].map((part, i) => Math.min(255, part * (faded * grey + (1 - faded) * own[i])));
 }
+const rgb = (colour) => `rgb(${colour.map(Math.round).join(' ')})`, lit = (colour, light) => rgb(shade(colour, light));
 
 /**
  * ground: of ground.js; seed: of the land; time: 'day', 'dusk' or 'night'; light: of encounter/light.js, with the weather in it; the land is what is tapped, so it keeps the light of the things there.
@@ -45,7 +47,10 @@ export function createPainter(canvas, { ground, seed, time, light }) {
     const pen = canvas.getContext('2d'), push = swayOf(seed), knots = new Map(), sky = SKIES[time];
     const looks = Object.fromEntries(Object.entries(LOOKS).map(([kind, look]) => [kind, Object.fromEntries(Object.entries(look).map(([part, colour]) => [part, part === 'glow' ? colour : lit(colour, light.things)]))]));
     const white = light.white ?? 0;
-    if (white) looks.lawn.fill = lit(parts(LOOKS.lawn.fill).map((part, i) => part + (SNOW[i] - part) * white), light.things);
+    if (white) { // snow on the lawn stays a cool white: golden light would make sand of it
+        const green = shade(LOOKS.lawn.fill, light.things), snow = shade(SNOW, time === 'dusk' ? DUSKS.snow : light.things);
+        looks.lawn.fill = rgb(green.map((part, i) => part + (snow[i] - part) * white));
+    }
     let wide = 0, high = 0, left = 0, top = 0; // of the window, px; where the land's nought lies in it
 
     /** Where a corner of the half grid is pushed to, in cells. */
@@ -62,11 +67,29 @@ export function createPainter(canvas, { ground, seed, time, light }) {
     }
     /** A point of the land (cells) on the screen (px), pushed like the grid around it. */
     function spotOf(x, y) {
-        const i = Math.floor(x * 2), j = Math.floor(y * 2), across = x * 2 - i, down = y * 2 - j, a = knot(i, j), b = knot(i + 1, j), c = knot(i, j + 1), d = knot(i + 1, j + 1);
+        const i = Math.floor(x * 2), j = Math.floor(y * 2), across = x * 2 - i, down = y * 2 - j, a = knot(i, j);
+        if (!across && !down) return [left + a[0] * CELL, top + a[1] * CELL]; // most points of the pieces are corners of the half grid themselves
+        const b = knot(i + 1, j), c = knot(i, j + 1), d = knot(i + 1, j + 1);
         const part = (n) => (a[n] * (1 - across) + b[n] * across) * (1 - down) + (c[n] * (1 - across) + d[n] * across) * down;
         return [left + part(0) * CELL, top + part(1) * CELL];
     }
-    const cellOf = (x, y) => [Math.floor((x - left) / CELL), Math.floor((y - top) / CELL)];
+    /** The cell that is drawn under a point of the canvas: back through the push. */
+    function cellOf(x, y) {
+        const drawn = [(x - left) / CELL, (y - top) / CELL];
+        let at = drawn;
+        for (let n = 0; n < 4; n++) { const [dx, dy] = push(...at); at = [drawn[0] - dx, drawn[1] - dy]; }
+        return at.map(Math.floor);
+    }
+    /** A cell as a soft frame, lying where the cell is drawn. */
+    function frameOf(x, y, rim = 0.07) {
+        const far = 1 - rim, corners = [[rim, rim], [far, rim], [far, far], [rim, far]].map(([u, v]) => spotOf(x + u, y + v)), part = (a, b) => [a[0] + (b[0] - a[0]) * 0.22, a[1] + (b[1] - a[1]) * 0.22];
+        corners.forEach((corner, n) => {
+            const from = part(corner, corners[(n + 3) % 4]), to = part(corner, corners[(n + 1) % 4]);
+            if (n) pen.lineTo(...from); else pen.moveTo(...from);
+            pen.quadraticCurveTo(...corner, ...to);
+        });
+        pen.closePath();
+    }
 
     function fit(view) {
         const ratio = Math.min(window.devicePixelRatio || 1, SHARP[fidelity()]);
@@ -169,7 +192,7 @@ export function createPainter(canvas, { ground, seed, time, light }) {
 
     function showGhost({ cells, kind, wide: across, high: down, left: from, top: over }) {
         pen.beginPath();
-        for (const [x, y] of cells) pen.roundRect(left + x * CELL + 3, top + y * CELL + 3, CELL - 6, CELL - 6, 11);
+        for (const [x, y] of cells) frameOf(x, y);
         pen.fillStyle = kind === 'dig' ? LOOKS.ghost.dig : LOOKS.ghost.set;
         pen.globalAlpha = kind === 'dig' ? 0.34 : 0.5;
         pen.fill();
@@ -181,9 +204,9 @@ export function createPainter(canvas, { ground, seed, time, light }) {
         pen.setLineDash([]);
         pen.globalAlpha = 1;
         if (cells.length < 2 || kind === 'dig') return;
-        const x = left + from * CELL, y = top + over * CELL; // how wide and how high it is: the two numbers of its sum
-        if (across > 1) plate(String(across), x + across * CELL / 2, Math.min(high - 20, y + down * CELL + 18));
-        if (down > 1) plate(String(down), Math.max(20, x - 20), y + down * CELL / 2);
+        const [x, foot] = spotOf(from + across / 2, over + down), [side, y] = spotOf(from, over + down / 2); // how wide and how high it is: the two numbers of its sum
+        if (across > 1) plate(String(across), x, Math.min(high - 20, foot + 18));
+        if (down > 1) plate(String(down), Math.max(20, side - 20), y);
     }
 
     function paint({ land, view, ghost, frame, counts }) {
@@ -215,7 +238,7 @@ export function createPainter(canvas, { ground, seed, time, light }) {
         if (ghost) showGhost(ghost);
         if (frame) {
             pen.beginPath();
-            pen.roundRect(left + frame[0] * CELL + 1.5, top + frame[1] * CELL + 1.5, CELL - 3, CELL - 3, 10);
+            frameOf(...frame, 0.03);
             pen.strokeStyle = '#2f1c10';
             pen.lineWidth = 5;
             pen.stroke();
@@ -223,7 +246,7 @@ export function createPainter(canvas, { ground, seed, time, light }) {
             pen.lineWidth = 2.5;
             pen.stroke();
         }
-        for (const { x, y, text } of counts) plate(text, left + x * CELL + 20, top + (y + 0.5) * CELL);
+        for (const { x, y, text } of counts) { const [px, py] = spotOf(x, y + 0.5); plate(text, px + 20, py); }
     }
 
     return { paint, cellOf, spotOf };
