@@ -3,8 +3,8 @@
 // asks: the list of data/nature.js its questions come from, before it is built and later as often as the child touches it; line: said when it stands.
 export const BUILDS = {
     hive: { name: 'Bienenkorb', whom: 'Für den Bienenkorb', art: 'farm/hive', high: 1.3, at: [1.1, -5.4], price: { wood: 2, fibre: 3 }, helps: ['flowers', 'currants'], asks: 'bees', line: 'Die Bienen ziehen ein! Jetzt gibt es mehr Honig und Johannisbeeren.' },
-    glass: { name: 'Gewächshaus', whom: 'Für das Gewächshaus', art: 'farm/glass', high: 2, at: [-2.4, -5.6], price: { stone: 2, crystal: 2, wood: 1 }, helps: ['chili'], asks: 'glass', line: 'Schön warm! Hier ziehen wir Chili vor. Jetzt gibt es mehr davon.' },
-    compost: { name: 'Kompost', whom: 'Für den Kompost', art: 'farm/compost', high: 1.05, at: [-0.35, -5.45], price: { stone: 3, wood: 2 }, helps: ['cress', 'flax'], asks: 'soil', line: 'Daraus wird gute Erde! Jetzt gibt es mehr Kresse und mehr Lein.' },
+    glass: { name: 'Gewächshaus', whom: 'Für das Gewächshaus', art: 'farm/glass', high: 2, at: [-2.4, -5.6], price: { stone: 2, crystal: 2, wood: 1 }, helps: ['chili', 'cactus'], asks: 'glass', line: 'Schön warm! Das mögen Chili und Kaktus. Jetzt gibt es mehr davon.' },
+    compost: { name: 'Kompost', whom: 'Für den Kompost', art: 'farm/compost', high: 1.05, at: [-0.35, -5.45], price: { stone: 3, wood: 2 }, helps: ['cress', 'flax', 'hazel'], asks: 'soil', line: 'Daraus wird gute Erde! Das mögen Kresse, Lein und Hasel.' },
 };
 
 /** Who has too little of a material is told where it comes from. */

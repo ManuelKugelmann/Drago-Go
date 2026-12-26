@@ -2,7 +2,6 @@
 // belongs to it (data/nature.js) or something of its own subject. What a bed wants is seen in the bed itself. Rules: care/crops.js; the place: place.js.
 import './farm.css';
 import { drawFunkel } from '../adventure/funkel.js';
-import { artPath } from '../art.js';
 import { topScreenLately } from '../back.js';
 import { element } from '../base/dom.js';
 import { build, buildsShown, lacks } from '../care/builds.js';
@@ -10,6 +9,7 @@ import { bedAt, comesAway, harvested, hasRoom, nextBed, piecesOn, rained, soones
 import { START_FOOD } from '../care/food.js';
 import { gather, spend, validMaterials } from '../care/materials.js';
 import { createAsk } from '../clear/ask.js';
+import { thingPicture } from '../clear/material.js';
 import { BEDS, CROPS } from '../data/crops.js';
 import { BUILDS } from '../data/farmBuilds.js';
 import { FARM, growsLine } from '../data/farmWords.js';
@@ -108,7 +108,9 @@ export async function openFarm({ friend, grade }) {
                 if (shown.get(id) === key && id !== fresh) continue;
                 shown.set(id, key);
                 button.setAttribute('aria-label', `${look.crop ? CROPS[look.crop].name : look.stage === 'stones' ? 'Steine' : 'Leeres Beet'}: ${NAMES[look.wants] ?? 'wächst'}`);
-                if (place) place.bed(id, look, id === fresh); else button.innerHTML = flatBed(look);
+                if (place) { place.bed(id, look, id === fresh); continue; }
+                button.innerHTML = flatBed(look);
+                if (look.crop) button.append(thingPicture(CROPS[look.crop].sign ?? CROPS[look.crop].fruit));
             }
         }
         /** What stands beside the beds or could be built there; fresh: what has just been built. */
@@ -121,7 +123,7 @@ export async function openFarm({ friend, grade }) {
                 button.hidden = false;
                 button.classList.toggle('built', built);
                 button.setAttribute('aria-label', built ? BUILDS[id].name : priceLabel(id));
-                button.replaceChildren(...(place ? [] : [Object.assign(element('img', 'farm-thing'), { src: artPath(BUILDS[id].art), alt: '' })]), ...(built ? [] : [priceSign(id, purse)]));
+                button.replaceChildren(...(place ? [] : [thingPicture(BUILDS[id].art, 'farm-thing')]), ...(built ? [] : [priceSign(id, purse)]));
                 place?.site(id, built ? 'built' : 'open', id === fresh);
             }
         }
@@ -180,7 +182,7 @@ export async function openFarm({ friend, grade }) {
             row.append(...Object.entries(CROPS).map(([crop, { name, fruit }]) => {
                 const choice = element('button', 'farm-choice');
                 choice.type = 'button';
-                choice.append(Object.assign(element('img'), { src: artPath(fruit), alt: '' }), element('span', '', name));
+                choice.append(thingPicture(fruit), element('span', '', name));
                 choice.addEventListener('click', () => { crops.set(id, crop); seeds.hidden = true; ask.open(id); });
                 return choice;
             }));

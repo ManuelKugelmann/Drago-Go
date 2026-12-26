@@ -1,7 +1,7 @@
 // What flies towards the child for a moment when a work is done at a bed: the weeds, and the harvest into the basket. Water and seed fall in the scene itself (pour.js); only over a bed drawn flat they fall here.
-import { artPath } from '../art.js';
 import { element } from '../base/dom.js';
 import { calm } from '../calm.js';
+import { thingPicture } from '../clear/material.js';
 import { WEED } from '../data/crops.js';
 
 const WEEDS = 4, FALLS = { water: 'farm-drop', sow: 'farm-seed' }, FALLING = 14;
@@ -17,7 +17,7 @@ export function showWork(host, what, box, harvest = null) {
         await node.animate(frames, { fill: 'both', ...timing }).finished.catch(() => {});
         node.remove();
     };
-    const picture = (name, look) => Object.assign(element('img', `farm-piece ${look}`), { src: artPath(name), alt: '' });
+    const picture = (name, look) => thingPicture(name, `farm-piece ${look}`);
     const spot = (i, many, down) => [box.x + box.width * (0.12 + (0.76 * (i + 0.5)) / many), box.y + box.height * (down + 0.2 * Math.sin(i * 5.3))];
     const falls = () => Array.from({ length: FALLING }, (_, i) => fly(element('i', `farm-piece ${FALLS[what]}`), spot(i, FALLING, 0.6), [
         { translate: '0 -60px', opacity: 0 }, { translate: '0 -46px', opacity: 1, offset: 0.2, easing: 'ease-in' }, { translate: '0 0', opacity: 1, offset: 0.85 }, { translate: '0 2px', opacity: 0 },

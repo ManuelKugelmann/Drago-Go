@@ -1,10 +1,10 @@
 // What the child has gathered, on a small board under the name of the place; what comes away flies there.
 import './clear.css';
-import { artPath } from '../art.js';
 import { element } from '../base/dom.js';
 import { calm } from '../calm.js';
 import { MATERIALS, validMaterials } from '../care/materials.js';
 import { count, hop } from '../motion.js';
+import { materialPicture } from './material.js';
 
 const NAMES = { stone: 'Steine', wood: 'Holz', crystal: 'Kristalle', fibre: 'Fasern' };
 const FLIGHT = 620, APART = 130; // ms
@@ -12,7 +12,7 @@ const FLIGHT = 620, APART = 130; // ms
 /** host: the place; top(): so far down it hangs, px. -> { show(materials), gain(gives, from: { x, y }, materials: the purse with it), place(), drop() } */
 export function createPurse({ host, top }) {
     const node = element('p', 'clear-purse'), kinds = new Map(MATERIALS.map((kind) => {
-        const one = element('span'), picture = Object.assign(element('img'), { src: artPath(`things/material-${kind}`), alt: '' }), number = element('b', '', '0');
+        const one = element('span'), picture = materialPicture(kind), number = element('b', '', '0');
         one.append(picture, number);
         node.append(one);
         return [kind, { picture, number }];
@@ -34,7 +34,7 @@ export function createPurse({ host, top }) {
             label(have);
             const box = host.getBoundingClientRect();
             await Promise.all(calm() ? [] : pieces.map(async (kind, index) => {
-                const one = Object.assign(element('img', 'clear-find'), { src: artPath(`things/material-${kind}`), alt: '' }), goal = kinds.get(kind).picture.getBoundingClientRect();
+                const one = materialPicture(kind, 'clear-find'), goal = kinds.get(kind).picture.getBoundingClientRect();
                 const x = goal.left - box.left + goal.width / 2 - from.x, y = goal.top - box.top + goal.height / 2 - from.y;
                 one.style.left = `${from.x}px`;
                 one.style.top = `${from.y}px`;

@@ -1,7 +1,7 @@
 // The signs at what can be built: what it takes, each material with its number, pale where the child has too little; and what the dragon says then.
-import { artPath } from '../art.js';
 import { element } from '../base/dom.js';
 import { lacks } from '../care/builds.js';
+import { materialPicture } from '../clear/material.js';
 import { BUILDS, SOURCES } from '../data/farmBuilds.js';
 
 const WORDS = { stone: ['Stein', 'Steine'], wood: ['Stück Holz', 'Stück Holz'], crystal: ['Kristall', 'Kristalle'], fibre: ['Faser', 'Fasern'] };
@@ -18,7 +18,7 @@ export function priceSign(id, purse) {
     const sign = element('span', 'farm-price'), missing = lacks(id, purse);
     sign.append(...Object.entries(BUILDS[id].price).map(([kind, many]) => {
         const one = element('span', missing[kind] ? 'missing' : '');
-        one.append(element('b', '', String(many)), Object.assign(element('img'), { src: artPath(`things/material-${kind}`), alt: '' }));
+        one.append(element('b', '', String(many)), materialPicture(kind));
         return one;
     }));
     return sign;

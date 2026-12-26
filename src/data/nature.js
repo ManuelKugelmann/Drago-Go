@@ -10,6 +10,7 @@ export const NATURE = {
     ...FARM_NATURE,
     sow: {
         primary: [
+            ['Was steckt in der Schale einer Haselnuss?', 'ein Samen', ['ein Ei', 'eine Wurzel', 'eine Biene'], 'Legt man sie in die Erde, kann daraus ein Strauch wachsen.'],
             ['Was braucht ein Samen, damit er keimt?', 'Wasser und Wärme', ['Salz und Kälte', 'Steine und Wind', 'nur Dunkelheit'], 'Das Wasser lässt ihn quellen, die Wärme weckt ihn auf.'],
             ['Was wächst zuerst aus dem Samen?', 'die Wurzel', ['das Blatt', 'die Blüte', 'die Frucht', 'der Zweig'], 'Sie hält die Pflanze fest und holt Wasser aus der Erde.'],
             ['Wie reist der Samen vom Löwenzahn?', 'mit dem Wind', ['mit dem Bach', 'mit der Schnecke', 'gar nicht'], 'Jeder Samen hängt an einem kleinen Schirm und fliegt davon.'],
@@ -22,6 +23,7 @@ export const NATURE = {
             ['Wie tief kommt eine Bohne in die Erde?', 'zwei Finger breit', ['einen Meter tief', 'so tief wie ein Brunnen', 'sie liegt auf dem Gras'], 'So findet der Keim schnell nach oben ans Licht.'],
         ],
         middle: [
+            ['Welcher Strauch blüht oft schon im Januar?', 'die Hasel', ['der Flieder', 'die Rose', 'der Holunder'], 'Ihre gelben Kätzchen blühen, bevor die Blätter kommen.'],
             ['Wann steckt man Tulpenzwiebeln in die Erde?', 'im Herbst', ['im Sommer', 'im Mai', 'bei Frost im Januar'], 'Sie brauchen den kalten Winter, dann blühen sie im Frühling.'],
             ['Welcher Boden hält Wasser am längsten?', 'Lehm', ['Sand', 'Kies', 'Splitt'], 'Er besteht aus sehr feinen Körnchen. Zwischen ihnen bleibt das Wasser hängen.'],
             ['Warum vergräbt das Eichhörnchen Nüsse?', 'als Vorrat', ['zum Spielen', 'als Bett', 'damit sie weich werden'], 'Findet es nicht alle wieder, wächst dort vielleicht ein Haselstrauch.'],
@@ -61,6 +63,7 @@ export const NATURE = {
     },
     water: {
         primary: [
+            ['Welche Pflanze braucht nur wenig Wasser?', 'der Kaktus', ['die Seerose', 'der Salat', 'das Schilf'], 'Er speichert Wasser und hält lange ohne Regen aus.'],
             ['Wann gießt du im Sommer am besten?', 'früh am Morgen', ['mittags in der Sonne', 'wenn es regnet', 'nie'], 'In der Mittagshitze verdunstet viel, bevor die Pflanze trinkt.'],
             ['Womit trinkt eine Blume?', 'mit der Wurzel', ['mit der Blüte', 'mit dem Samen', 'mit dem Stachel'], 'Von dort steigt das Wasser durch den Stängel nach oben.'],
             ['Woran siehst du, dass eine Blume Durst hat?', 'Die Blätter hängen.', ['Sie wird größer.', 'Sie duftet.', 'Sie bekommt Früchte.'], 'Ohne Wasser werden die Blätter schlaff.'],
@@ -123,6 +126,7 @@ export const NATURE = {
             ['Woran siehst du, dass eine Erdbeere reif ist?', 'Sie ist ganz rot.', ['Sie ist grün.', 'Sie ist weiß.', 'Sie ist hart.'], 'Dann ist sie weich und süß.'],
         ],
         middle: [
+            ['Wann sind Haselnüsse reif?', 'im Herbst', ['im Winter', 'im Frühling', 'zu Ostern'], 'Im September und Oktober fallen sie vom Strauch.'],
             ['Was macht man aus Milch?', 'Butter', ['Honig', 'Marmelade', 'Nudeln', 'Senf'], 'Wird Sahne lange geschlagen, klumpt das Fett zusammen.'],
             ['Welches Obst wächst bei uns in Bayern?', 'die Zwetschge', ['die Mango', 'die Banane', 'die Ananas', 'die Dattel'], 'Was hier wächst, muss nicht weit fahren.'],
             ['Was essen wir vom Blumenkohl?', 'die Blütenknospen', ['die Wurzel', 'die Samen', 'die Rinde'], 'Lässt man ihn stehen, blüht er gelb.'],
@@ -136,6 +140,7 @@ export const NATURE = {
             ['Warum wächst jedes Jahr etwas anderes im Beet?', 'So bleibt der Boden gut.', ['So regnet es mehr.', 'So wird es bunter.', 'So schläft der Boden.'], 'Jede Pflanze holt andere Nährstoffe aus der Erde.'],
         ],
         five: [
+            ['Woher stammt der Feigenkaktus?', 'aus Mexiko', ['aus Norwegen', 'aus Bayern', 'vom Nordpol'], 'Heute wächst er auch rund um das Mittelmeer. Seine Früchte sind süß.'],
             ['Welcher Nährstoff steckt vor allem in Kartoffeln?', 'Kohlenhydrate', ['Fett', 'Eiweiß', 'Salz'], 'Es ist Stärke: Energie für Muskeln und Gehirn.'],
             ['Welche Pflanze ist ein Kreuzblütler?', 'der Raps', ['der Klee', 'die Rose', 'die Tulpe', 'der Salbei'], 'Seine vier Kronblätter stehen über Kreuz.'],
             ['Was geht dem Boden bei jeder Ernte verloren?', 'Mineralstoffe', ['Sonnenlicht', 'Sauerstoff', 'Wärme'], 'Darum gibt man dem Beet Kompost zurück.'],

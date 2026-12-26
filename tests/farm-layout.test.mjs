@@ -9,6 +9,7 @@ import { FARM, growsLine } from '../src/data/farmWords.js';
 import { EYE, HILL, TALL } from '../src/data/schoolway.js';
 import { bedMesh, heapAt } from '../src/farm/bed.js';
 import { beesAt } from '../src/farm/bees.js';
+import { flatBed } from '../src/farm/flat.js';
 import { basketAt, bedsIn, plantsIn, sitesAt } from '../src/farm/layout.js';
 import { pouring, POURED } from '../src/farm/pour.js';
 import { hill } from '../src/scene3d/ground.js';
@@ -85,6 +86,10 @@ test('the earth lies on the hill and runs out into the grass', () => {
         const over = positions[i * 3 + 1] - height(positions[i * 3], positions[i * 3 + 2]), alpha = colors[i * 4 + 3];
         assert.ok(over > 0 && over < 0.32 && alpha >= 0 && alpha <= 1 && colors.slice(i * 4, i * 4 + 3).every(Number.isFinite));
     }
+});
+
+test('a bed can be drawn by code with everything that grows in it', () => {
+    for (const crop of Object.keys(CROPS)) for (const stage of ['sprout', 'leaves', 'tall', 'ripe']) assert.ok(!/undefined|NaN/.test(flatBed({ crop, stage, dry: true, weeds: true })), `${crop} ${stage}`);
 });
 
 test('every picture of the farm is there', () => {
