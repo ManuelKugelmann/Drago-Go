@@ -29,6 +29,12 @@ export const BACK = { sail: { high: 0.15, over: [0.3, 0.6, 0.8, 0.95, 1, 0.9, 0.
 export const CHEEK = { from: [0.17, -0.03, 0.045], to: [0.13, 0.12, 0.05], turn: [-38, 50], long: 0.19, out: 0.75 };
 
 /** Claws that are longer, skin between the toes (so far to their tips), hooves instead of claws. */
+/** What age does to a face: [the youngest, a fully grown one]. snout: how far it moves ahead, a share of a cell of the sheet, horns: how long they are, brow: how thick it is drawn. */
+export const AGES = { snout: [-0.05, 0.022], horns: [0.42, 1.12], brow: [0.7, 1.3], eye: [0.15, -0.05], lid: [-0.1, 0.07] };
+/** So much longer than their form has them are the horns of a kind, seen from the front they were stubs. */
+export const LONGER_HORNS = { frostling: 1.3, glutnase: 1.45, farnfluegel: 1.3 };
+/** How far the corner of the mouth goes up, by nature: no two natures smile the same. */
+export const SMIRKS = { calm: 0.007, happy: 0.016, proud: 0.004, curious: 0.012, shy: 0.002, grumpy: -0.004 };
 export const FEET = { long: { long: 1.75, wide: 1.1 }, webbed: { reach: 0.9, back: 0.05 }, hooves: { long: 0.07, wide: 0.036, back: 0.3 } };
 
 /** The shapes of the eyes (dragonEyeShapes.js), added to the eyes of the form: slant: the outer corner higher, fierce: the lid lower at the nose, lid: lower all over, low: the lower lid higher, point: its corners pointed, high: how much less high it is, heavy: a thick lid with a deep fold. */
