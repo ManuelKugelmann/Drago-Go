@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { SCENE, STEPS } from '../src/data/garden.js';
 import { openSteps } from '../src/garden/rules.js';
 import { DRAGON_SPOTS } from '../src/garden/dragons.js';
-import { beyond, gardenView, guideSpot, landHeight, missingText, signSpot, touchBoxes } from '../src/garden/view.js';
+import { beyond, bubbleLeft, gardenView, guideSpot, landHeight, missingText, signSpot, touchBoxes } from '../src/garden/view.js';
 
 test('a new garden offers the first step and says how many stars are missing', () => {
     const view = gardenView(1, { done: {} });
@@ -57,6 +57,16 @@ test('on a phone held sideways, where the signs are large, no sign stands on the
         const signs = open.filter((other) => other !== step).map(signSpot), [x, y] = guideSpot(step, DRAGON_SPOTS, signs, unit);
         for (const [a, b] of signs) assert.ok(Math.abs(a - x) > 30 + 33 / unit || b + 58 / unit < y - 100 || b - 15 / unit > y, `${step.id}: a sign at ${a}, ${b} on the dragon at ${x}, ${y}`);
     }
+});
+
+test('the bubble stands over the dragon that speaks and leaves the faces of the others free where it can', () => {
+    const room = { from: 10, to: 1000 };
+    assert.equal(bubbleLeft(500, 300, room), 350);
+    assert.equal(bubbleLeft(60, 300, room), 10);
+    const left = bubbleLeft(500, 300, { ...room, faces: [[620, 700]] });
+    assert.ok(left + 300 <= 620 && left <= 500 - 22 && left + 300 >= 500 + 22, `${left}`);
+    assert.equal(bubbleLeft(500, 300, { ...room, faces: [[480, 560]] }), 350); // that one stands right beside it: nothing is gained
+    assert.ok(bubbleLeft(500, 300, { from: 340, to: 1000, faces: [[620, 700]] }) >= 340);
 });
 
 test('the garden fills a phone held sideways, and upright there is sky above it so that enough of it is in sight', () => {

@@ -74,11 +74,14 @@ export async function openGarden() {
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
         const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); }, winter), { stage, viewport, scene } = land, paintings = ['garden/lawn', ...BEHIND.map((layer) => layer.art)].map((art) => (winter ? winterArt(art) : art));
         const air = element('div', 'garden-air');
-        const ways = { farm: openFarm, land: openLand }, posts = Object.entries(POSTS).map(([id, { at: [x, y], short, name, left }]) => {
-            const post = button(`garden-post${left ? ' garden-points-left' : ''}`, '');
+        const arrow = () => {
             const board = Object.assign(new Image(), { src: artPath('sprites/signpost'), alt: '' });
             if (winter) board.decode().then(() => snowed(board)).then((address) => { board.src = address; }, () => {});
-            post.append(board, element('span', '', short));
+            return board;
+        };
+        const ways = { farm: openFarm, land: openLand }, posts = Object.entries(POSTS).map(([id, { at: [x, y], short, name, left }]) => {
+            const post = button(`garden-post${left ? ' garden-points-left' : ''}`, '');
+            post.append(arrow(), element('span', '', short));
             post.setAttribute('aria-label', name);
             post.style.cssText = `left:${(x / SCENE.width) * 100}%;top:${(y / SCENE.height) * 100}%`;
             post.addEventListener('click', async (event) => {
@@ -91,8 +94,9 @@ export async function openGarden() {
         });
         scene.append(picture, shining, things, air, ...posts);
         const edges = Object.fromEntries(['left', 'right'].map((side) => {
-            const edge = button(`garden-edge garden-${side}`, '');
-            edge.innerHTML = kitMark('star', '⭐');
+            const edge = button(`garden-post garden-edge garden-${side}${side === 'left' ? ' garden-points-left' : ''}`, ''), star = element('span', '');
+            star.innerHTML = kitMark('star', '⭐');
+            edge.append(arrow(), star);
             edge.setAttribute('aria-label', side === 'left' ? 'Weiter links gibt es etwas zu tun' : 'Weiter rechts gibt es etwas zu tun');
             edge.hidden = true;
             edge.addEventListener('click', () => showPlace(Number(edge.dataset.x)));
@@ -220,7 +224,7 @@ export async function openGarden() {
         });
         document.body.append(screen);
         appear(screen, Promise.all([pictures(paintings), growing, fetchBuilt(Object.entries(garden.done))]));
-        guide = createGuide(land, leader, () => header.offsetHeight);
+        guide = createGuide(land, leader, () => header.offsetHeight, others.map((_, i) => DRAGON_SPOTS[i]));
         showSteps();
         /** As soon as the garden has its size. */
         function begin() {

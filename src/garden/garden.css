@@ -24,7 +24,7 @@
     min-width: 0;
 }
 /* the wooden sign of the home */
-.garden-sign, .garden-edge {
+.garden-sign {
     border: 1px solid transparent;
     border-image: var(--frame-label);
     background: #c79f69 padding-box;
@@ -44,6 +44,7 @@
     height: 100%;
     margin: 0 auto;
     overflow: hidden;
+    overflow: clip; /* only the garden in it is moved, never this frame */
     background: linear-gradient(#9fd8f5, #e9f7e4 45%);
 }
 .garden-layer {
@@ -125,17 +126,16 @@
 .garden-post::before { content: ''; position: absolute; z-index: -1; inset: 84% 18% 0; background: radial-gradient(closest-side, rgb(28 52 34 / 0.45), transparent); }
 .garden-post img { display: block; width: 100%; }
 .garden-points-left > img { scale: -1 1; }
-.garden-post span { position: absolute; inset: 13% 16% auto 8%; color: #2f1c10; font: 700 calc(var(--unit) * 17)/1.1 var(--lettering); font-size: max(14px, calc(var(--unit) * 17)); text-shadow: var(--worn); rotate: 2deg; }
+.garden-post > span { position: absolute; inset: 13% 16% auto 8%; color: #2f1c10; font: 700 calc(var(--unit) * 17)/1.1 var(--lettering); font-size: max(14px, calc(var(--unit) * 17)); text-shadow: var(--worn); rotate: 2deg; }
 .garden-points-left > span { inset: 13% 8% auto 16%; rotate: -2deg; }
 .garden-later { filter: saturate(0.45) brightness(0.93); }
 
 /* more to do beyond the edge of the screen */
-.garden-edge { position: absolute; bottom: max(10px, env(safe-area-inset-bottom)); min-width: 48px; min-height: 48px; padding: 0 6px; font-size: 18px; }
+.garden-edge { bottom: max(6px, env(safe-area-inset-bottom)); width: 84px; translate: none; }
 .garden-edge[hidden] { display: none; }
+.garden-edge > span { display: grid; justify-items: center; font-size: 19px; }
 .garden-left { left: max(4px, env(safe-area-inset-left)); }
 .garden-right { right: max(4px, env(safe-area-inset-right)); }
-.garden-left::before { content: '‹ '; }
-.garden-right::after { content: ' ›'; }
 
 /* the dragon that leads, and what it says */
 .garden-guide { z-index: 2; transition: left 1.3s ease-in-out, top 1.3s ease-in-out; }

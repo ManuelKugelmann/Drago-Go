@@ -3,15 +3,17 @@
 import { drawFunkel } from '../adventure/funkel.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { SCENE } from '../data/garden.js';
+import { bubbleLeft } from './view.js';
 
 /** How high the dragon is and how wide its picture, in scene units; Funkel's size on the canvas, px; the bubble keeps so far from the edges, px. */
 const TALL = 150, WIDE = 290, FUNKEL = 120, AIR = 10;
 const WALK_MS = 1300;
+const FACE = { half: 52, up: 122, down: 40 }; // of a dragon that stands at a place: so far to its sides, from so high above its feet to so high, scene units
 
 const make = (tag, className) => Object.assign(document.createElement(tag), { className });
 
-/** friend: a dragon or null. scene, viewport, unit(): of createStage(). below(): px of the screen the header takes. -> { stand(x, y), look(x), say(text, choices), cheer(), place(), stop() } */
-export function createGuide({ scene, viewport, unit }, friend, below) {
+/** friend: a dragon or null; others: the places of those who stand there, too. scene, viewport, unit(): of createStage(). below(): px of the screen the header takes. -> { stand(x, y), look(x), say(text, choices), cheer(), place(), stop() } */
+export function createGuide({ scene, viewport, unit }, friend, below, others = []) {
     const node = make('div', 'garden-guide garden-dragon'), bubble = make('div', 'garden-bubble'), words = make('p', '');
     words.setAttribute('role', 'status');
     bubble.append(words);
@@ -27,10 +29,13 @@ export function createGuide({ scene, viewport, unit }, friend, below) {
     /** The bubble stays on the screen when the place in the middle is the one spoken of; its tip points at the dragon. */
     function place() {
         const px = unit(), view = viewport.clientWidth, wide = SCENE.width * px, from = Math.max(0, Math.min(wide - view, middle * px - view / 2));
-        const width = bubble.offsetWidth, left = Math.max(from + AIR, Math.min(from + view - width - AIR, at[0] * px - width / 2));
-        const sky = viewport.clientHeight - SCENE.height * px, over = (at[1] - TALL * (live ? 1 : 0.8)) * px - bubble.offsetHeight - 10;
+        const width = bubble.offsetWidth, high = bubble.offsetHeight, sky = viewport.clientHeight - SCENE.height * px;
+        const highest = below() + 4 - sky, usual = Math.max(highest, (at[1] - TALL * (live ? 1 : 0.8)) * px - high - 10);
+        const near = others.filter(([, y]) => (y - FACE.up) * px < usual + high && (y - FACE.down) * px > usual).map(([x, y]) => ({ face: [(x - FACE.half) * px, (x + FACE.half) * px], over: (y - FACE.up) * px }));
+        const left = bubbleLeft(at[0] * px, width, { from: from + AIR, to: from + view - AIR, faces: near.map(({ face }) => face) });
+        const hidden = near.filter(({ face: [a, b] }) => a < left + width && b > left), top = Math.max(highest, Math.min(usual, ...hidden.map(({ over }) => over - high))); // no room aside: it rises over them
         bubble.style.left = `${left}px`;
-        bubble.style.top = `${Math.max(below() + 4 - sky, over)}px`;
+        bubble.style.top = `${top}px`;
         bubble.style.setProperty('--tip', `${Math.max(22, Math.min(width - 22, at[0] * px - left))}px`);
     }
     return {

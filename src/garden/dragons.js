@@ -5,7 +5,7 @@ import { pictured } from '../dragons/together/pictures.js';
 import { playTogether } from '../dragons/together/play.js';
 
 /** Scene places for them: the first two are the ones that play. */
-export const DRAGON_SPOTS = [[750, 617], [880, 613], [1160, 605], [1480, 500]];
+export const DRAGON_SPOTS = [[750, 617], [880, 613], [1160, 605], [1466, 500]];
 const SIZE = 150, PX = 190; // in scene units, and painted with so many px
 const PACE = 95; // scene units a second
 

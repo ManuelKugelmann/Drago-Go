@@ -54,6 +54,17 @@ export function guideSpot({ at: [x, y] }, dragons = [], signs = [], unit = 1) {
     return [spots.reduce((best, at) => (worth(at) > worth(best) ? at : best)), foot];
 }
 
+/**
+ * Where a bubble so wide begins whose tip points at x: over x, or as little aside as it takes to leave the faces of the other dragons free. All in px.
+ * from, to: where it may lie; tip: so far from its ends the tip keeps; faces: [from, to] of those as high up as the bubble.
+ */
+export function bubbleLeft(x, width, { from, to, tip = 22, faces = [] }) {
+    const inside = (left) => Math.max(from, Math.min(to - width, left)), usual = inside(x - width / 2);
+    const spots = [usual, ...faces.flatMap(([a, b]) => [a - width - 4, b + 4])].filter((left) => left === usual || (inside(left) === left && left <= x - tip && left >= x - width + tip));
+    const hides = (left) => faces.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(left + width, b) - Math.max(left, a)), 0);
+    return spots.reduce((best, left) => (hides(left) < hides(best) - 1 || (hides(left) < hides(best) + 1 && Math.abs(left - usual) < Math.abs(best - usual)) ? left : best));
+}
+
 /** Which places lie beyond the edges of what is in sight, from … to in scene units. -> { left, right }: the nearest x there, or null */
 export function beyond(places, from, to) {
     const left = places.filter((x) => x < from), right = places.filter((x) => x > to);
