@@ -78,7 +78,7 @@ const finds = {
     rows: () => DIG_FINDS.map(({ id, name, fact }) => ({ ref: `finds/${id}`, question: DIG_TEXT.ask, right: name, wrong: [], also: [], why: fact, grades: GRADES })),
 };
 
-const WORKS = { sow: 'Säen', water: 'Gießen', harvest: 'Ernten', clear: 'Aufräumen', build: 'Bauen', pond: 'am Teich', weather: 'Wetter' };
+const WORKS = { sow: 'Säen', water: 'Gießen', harvest: 'Ernten', clear: 'Aufräumen', build: 'Bauen', pond: 'am Teich', weather: 'Wetter', bees: 'am Bienenkorb', soil: 'am Kompost', glass: 'im Gewächshaus' };
 const natureLists = Object.entries(NATURE).map(([work, bands]) => ({
     id: `nature-${work}`, subject: 'nature', whole: true, name: `Im Garten: ${WORKS[work]}`, note: 'Der Satz darunter wird nach der Antwort gesagt.', source: 'LehrplanPLUS: Heimat- und Sachunterricht 1 bis 4, Natur und Technik 5 bis 7',
     rows: () => Object.entries(bands).flatMap(([name, rows]) => rows.map(([question, right, wrong, why]) => ({ ref: `${work}/${question}`, question, right, wrong, also: [], why, grades: band(...BANDS[name]) }))),

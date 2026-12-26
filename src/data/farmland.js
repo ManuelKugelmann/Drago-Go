@@ -4,6 +4,6 @@ export const FIELD_PLANTS = [
     { art: 'sprites/tree-oak', x: -8.4, z: -9, height: 5 }, { art: 'sprites/tree-fir', x: -12.5, z: -10, height: 6 }, { art: 'sprites/tree-spruce', x: 13.5, z: -10, height: 6 },
     { art: 'encounter/well', x: 2.5, z: -5.6, height: 1.9 }, { art: 'encounter/bush', x: -4.6, z: -5.4, height: 1.4 }, { art: 'encounter/barley', x: 5.6, z: -4.6, height: 1.3 }, { art: 'encounter/barley', x: 7.2, z: -4.2, height: 1.35 },
     { art: 'encounter/barley', x: -6.8, z: -3.4, height: 1.3 }, { art: 'encounter/haystack', x: -8.6, z: -2.4, height: 1.6 }, { art: 'encounter/barley', x: 9, z: -2.6, height: 1.4 }, { art: 'encounter/poppies', x: 7.4, z: -1, height: 0.8 },
-    { art: 'encounter/flowers', x: -0.3, z: -5.8, height: 0.5 }, { art: 'encounter/grass', x: 0.9, z: -5.4, height: 0.4 }, { art: 'encounter/poppies', x: -7.4, z: -1.2, height: 0.8 },
+    { art: 'encounter/flowers', x: -0.7, z: -7.4, height: 0.5 }, { art: 'encounter/grass', x: 0.9, z: -7.2, height: 0.4 }, { art: 'encounter/poppies', x: -7.4, z: -1.2, height: 0.8 },
     { art: 'encounter/grass', x: -1.5, z: 3.1, height: 0.4 }, { art: 'encounter/grass', x: 0.2, z: 3.2, height: 0.34 }, { art: 'encounter/flowers', x: -7.6, z: 2.4, height: 0.6 }, { art: 'encounter/grass', x: 8.6, z: 2.2, height: 0.5 },
 ];

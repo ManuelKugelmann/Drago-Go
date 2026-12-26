@@ -1,4 +1,5 @@
 // Where the beds lie on the hill, for every shape of window. Pure: numbers of the hill's own world (data/schoolway.js) in and out.
+import { BUILDS } from '../data/farmBuilds.js';
 import { EYE } from '../data/schoolway.js';
 
 const GAP = { near: 0.32, wide: 0.6 }, EDGE = 0.14; // between two beds in a narrow and in a wide window, and beside the outer ones
@@ -9,6 +10,8 @@ const UPRIGHT = [-1.1, 1.7], WIDE = [-2.1, 1], LOW = [1.1], LANE = 1.05;
 /** Row and column of every bed of data/crops.js, by the number of columns: the two that are not cleared yet lie behind or aside. */
 const PLACES = { 2: [[1, 0], [1, 1], [2, 0], [2, 1], [0, 0], [0, 1]], 3: [[0, 0], [0, 1], [1, 0], [1, 1], [0, 2], [1, 2]], 6: [0, 1, 2, 3, 4, 5].map((column) => [0, column]) };
 const BASKET_Z = { corner: 3.1, beside: 1.6 };
+
+const FRONT = { z: 3.3, apart: 2.3, size: 0.56, stand: 2.5 }, HALF_DRAGON = 0.6; // where things are built in a low window, smaller, for they are nearer than anything else
 
 const enlarge = (z) => EYE[2] / (EYE[2] - z);
 
@@ -34,6 +37,24 @@ export function bedsIn(seen, low) {
 export function basketAt(seen, beds) {
     const last = beds.toSorted((a, b) => a.x - b.x).at(-1), dragon = last.stand[0] > last.x ? ASIDE : 0, beside = last.x + last.wide / 2 + dragon + 0.75;
     return beside < seen.right / enlarge(BASKET_Z.beside) - 0.5 ? [beside, BASKET_Z.beside] : [seen.right / enlarge(BASKET_Z.corner) - 0.45, BASKET_Z.corner];
+}
+
+/** Where things are built: behind the beds, or before them in a low window, which shows little of what lies behind; basket: its [x, z]. -> { behind, places: [{ x, z, size, stand: [x, z] }] in the order of BUILDS } */
+export function sitesAt(seen, low, basket) {
+    const all = Object.values(BUILDS), half = ({ high }, size = 1) => high * size * 0.51;
+    if (low) {
+        const left = seen.left / enlarge(FRONT.z), room = (basket[0] - 0.45 - left) / all.length, apart = Math.min(FRONT.apart, room), middle = left + room * all.length / 2;
+        return { behind: false, places: all.map((one, i) => {
+            const x = middle + (i - (all.length - 1) / 2) * apart;
+            return { x, z: FRONT.z, size: FRONT.size, stand: [x + (x > middle ? -1 : 1) * (half(one, FRONT.size) + HALF_DRAGON), FRONT.stand] };
+        }) };
+    }
+    const from = Math.max(...all.map(({ at }) => at[0])), last = all.reduce((most, one) => (one.at[0] < most.at[0] ? one : most));
+    const closer = Math.min(1, (seen.right / enlarge(last.at[1]) - half(last) + from) / (from - last.at[0])); // a narrow window pushes them together
+    return { behind: true, places: all.map((one) => {
+        const x = from + (one.at[0] - from) * closer, z = one.at[1];
+        return { x, z, size: 1, stand: [x + (one.at[0] === from ? -1 : 1) * (half(one) + HALF_DRAGON), z + 0.55] };
+    }) };
 }
 
 /** The plants of a bed, in rows that run across it. count: [behind, in front]; seed: gives every bed its own. -> [{ x, z, size, turned }] from the middle of the bed */

@@ -2,9 +2,12 @@
 // Lebensräume", "Luft, Wasser, Wetter", "Biologie", "Licht"). Older children get the last band.
 //   NATURE[work][band] = [[question, right, [wrong ones], why], ...]   work: at which work in the garden it is asked; why: said after the answer, right or not
 // The first two wrong ones are the nearest: a question with only two or three answers takes them.
+import { FARM_NATURE } from './farmNature.js';
+
 export const BANDS = { primary: [1, 2], middle: [3, 4], five: [5, 5], older: [6, 13] };
 
 export const NATURE = {
+    ...FARM_NATURE,
     sow: {
         primary: [
             ['Was braucht ein Samen, damit er keimt?', 'Wasser und Wärme', ['Salz und Kälte', 'Steine und Wind', 'nur Dunkelheit'], 'Das Wasser lässt ihn quellen, die Wärme weckt ihn auf.'],

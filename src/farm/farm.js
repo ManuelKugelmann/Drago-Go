@@ -5,11 +5,13 @@ import { drawFunkel } from '../adventure/funkel.js';
 import { artPath } from '../art.js';
 import { topScreenLately } from '../back.js';
 import { element } from '../base/dom.js';
-import { bedAt, comesAway, harvested, hasRoom, nextBed, piecesOn, rained, soonest, validFarm, work } from '../care/crops.js';
+import { build, buildsShown, lacks } from '../care/builds.js';
+import { bedAt, comesAway, harvested, hasRoom, nextBed, piecesOn, rained, soonest, validFarm, work, yieldOf } from '../care/crops.js';
 import { START_FOOD } from '../care/food.js';
-import { gather } from '../care/materials.js';
+import { gather, spend, validMaterials } from '../care/materials.js';
 import { createAsk } from '../clear/ask.js';
 import { BEDS, CROPS } from '../data/crops.js';
+import { BUILDS } from '../data/farmBuilds.js';
 import { FARM, growsLine } from '../data/farmWords.js';
 import { LIGHTS } from '../data/light.js';
 import { mountDragon } from '../dragons/canvas.js';
@@ -30,18 +32,20 @@ import { natureQuestion } from '../tasks/nature.js';
 import { showWork } from './effects.js';
 import { flatBed } from './flat.js';
 import { createFarmPlace } from './place.js';
+import { lackLine, priceLabel, priceSign } from './prices.js';
 
 const SOAK_MS = 600, RAIN_SAID = 2800, OF_THE_WEATHER = 0.25; // until rain has wetted a bed; how long it is said; so many questions are about the weather while it rains
 const LOOK_AGAIN = 5000, FUNKEL = 150, STAR_MS = 66, QUICK_MS = 33;
 const NAMES = { sow: 'hier säen', water: 'gießen', weed: 'Unkraut zupfen', harvest: 'ernten', clear: 'wegräumen' };
+const isSite = (id) => Object.hasOwn(BUILDS, id);
 
 /** friend: the dragon that helps, with its `growth`, or null: then Funkel does; grade: the child's. Resolves when the child goes back. */
 export async function openFarm({ friend, grade }) {
-    const now = () => Date.now(), [stored, keeper] = await Promise.all([load('farm', null), createKeeper({ load, update, earnStars, emit })]);
-    let farm = validFarm(stored, now());
+    const now = () => Date.now(), [stored, gathered, keeper] = await Promise.all([load('farm', null), load('materials', null), createKeeper({ load, update, earnStars, emit })]);
+    let farm = validFarm(stored, now()), purse = validMaterials(gathered);
 
     return new Promise((done) => {
-        const screen = element('div', 'farm'), canvas = element('canvas', 'farm-place'), spot = element('div', 'farm-dragon'), beds = element('div', 'farm-beds'), header = element('header', 'farm-header');
+        const screen = element('div', 'farm'), canvas = element('canvas', 'farm-place'), spot = element('div', 'farm-dragon'), beds = element('div', 'farm-beds'), yard = element('div', 'farm-yard'), header = element('header', 'farm-header');
         const title = element('h2', 'hanging-sign', FARM.name), back = element('button', 'farm-close secondary', 'Zurück'), says = element('button', 'world-bubble farm-says'), seeds = element('div', 'world-bubble clear-ask farm-seeds');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
@@ -62,24 +66,33 @@ export async function openFarm({ friend, grade }) {
             beds.append(button);
             return [id, button];
         }));
-        screen.append(canvas, beds, spot, header, seeds, says);
+        const sites = new Map(Object.keys(BUILDS).map((id) => {
+            const button = Object.assign(element('button', 'farm-site'), { type: 'button', hidden: true });
+            button.addEventListener('click', () => tapped(id));
+            yard.append(button);
+            return [id, button];
+        }));
+        screen.append(canvas, beds, yard, spot, header, seeds, says);
         seeds.hidden = says.hidden = true;
         document.body.append(screen);
 
-        let place = null, live = null, loop = null, here = null, chosen = null, over = false; // here: the bed the dragon stands at; chosen: the bed that is worked at
+        let place = null, live = null, loop = null, here = null, chosen = null, raised = null, over = false; // here: the bed or thing the dragon stands at; chosen: what is worked at; raised: what has just been built
         const crops = new Map(), shown = new Map(); // bed -> what is to be sown there; bed -> what is seen there
         const ask = createAsk({
             host: screen, subject: friend?.subject ?? 'maths', grade, own: questionOf,
             onAnswer: (id, right) => { if (right) doWork(id); else live?.action('think'); },
-            done: (id) => { const { wants } = bedAt(farm, id, now()); if (wants === 'clear' || (wants && farm.beds[id])) open(id); else goOn(id); },
+            done: (id) => {
+                if (isSite(id)) { if (raised === id) { raised = chosen = null; say(BUILDS[id].line); } else goOn(id); return; }
+                const { wants } = bedAt(farm, id, now()); if (wants === 'clear' || (wants && farm.beds[id])) open(id); else goOn(id);
+            },
         });
         const hand = createHand(screen);
 
         /** The question that belongs to the work a bed wants; null: one of the dragon's subject. */
         function questionOf(id) {
-            const { asks } = bedAt(farm, id, now());
+            const { asks } = isSite(id) ? BUILDS[id] : bedAt(farm, id, now());
             if (!asks) return null;
-            const { question, answer, choices, why } = natureQuestion({ work: wet && Math.random() < OF_THE_WEATHER ? 'weather' : asks, grade, random: Math.random, seen: farm.seen }), { seen } = farm;
+            const { question, answer, choices, why } = natureQuestion({ work: wet && !isSite(id) && Math.random() < OF_THE_WEATHER ? 'weather' : asks, grade, random: Math.random, seen: farm.seen }), { seen } = farm;
             update('farm', null, (all) => ({ ...validFarm(all, now()), seen })).catch((error) => console.warn(error));
             return { text: question, answers: choices, right: choices.indexOf(answer), key: question, why };
         }
@@ -98,15 +111,33 @@ export async function openFarm({ friend, grade }) {
                 if (place) place.bed(id, look, id === fresh); else button.innerHTML = flatBed(look);
             }
         }
+        /** What stands beside the beds or could be built there; fresh: what has just been built. */
+        function showSites(fresh = null) {
+            const shown = buildsShown(farm, purse);
+            yard.hidden = !shown;
+            if (!shown) return;
+            for (const [id, button] of sites) {
+                const built = farm.built.includes(id);
+                button.hidden = false;
+                button.classList.toggle('built', built);
+                button.setAttribute('aria-label', built ? BUILDS[id].name : priceLabel(id));
+                button.replaceChildren(...(place ? [] : [Object.assign(element('img', 'farm-thing'), { src: artPath(BUILDS[id].art), alt: '' })]), ...(built ? [] : [priceSign(id, purse)]));
+                place?.site(id, built ? 'built' : 'open', id === fresh);
+            }
+        }
         function lay() {
             if (!place) return;
-            for (const [id, button] of buttons) { const { x, y, width, height } = place.boxOf(id); button.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`; }
+            for (const [id, button] of [...buttons, ...(yard.hidden ? [] : sites)]) { const { x, y, width, height } = place.boxOf(id); button.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`; }
             place.stand(place.dragonAt(here));
             point();
         }
         /** The bubble hangs as near to the middle as its tip can still point at the dragon. */
         function point() {
             const wide = screen.clientWidth, bubble = Math.min(parseFloat(getComputedStyle(screen).getPropertyValue('--bubble')), wide - 16), at = place ? place.dragonAt(here).x : wide / 2;
+            const site = isSite(here);
+            screen.classList.toggle('behind', site && Boolean(place?.behind())); // what stands at the back would lie under the bubble
+            for (const [id, button] of sites) button.classList.toggle('quiet', site && id !== here); // the dragon stands before its sign
+            yard.classList.toggle('front', place?.behind() === false);
             const left = Math.max(8, Math.min(wide - bubble - 8, Math.max(at - bubble + 60, Math.min((wide - bubble) / 2, at - 60))));
             screen.style.setProperty('--bubble-left', `${left}px`);
             screen.style.setProperty('--tail', `${Math.max(18, Math.min(bubble - 32, at - left - 7))}px`);
@@ -131,6 +162,7 @@ export async function openFarm({ friend, grade }) {
         }
         /** What there is to do at this bed. */
         async function open(id) {
+            if (isSite(id)) { chosen = id; if (!farm.built.includes(id) && Object.keys(lacks(id, purse)).length) return say(lackLine(id, purse)); quiet(); return ask.open(id); }
             const { wants, left } = bedAt(farm, id, now());
             chosen = id;
             if (!wants) return say(growsLine(left));
@@ -157,25 +189,46 @@ export async function openFarm({ friend, grade }) {
         }
         /** The answer was right: what the bed wanted is done. */
         async function doWork(id) {
+            if (isSite(id)) { learned(now()); return farm.built.includes(id) ? live?.action('happy') : raise(id); }
             const { wants } = bedAt(farm, id, now()), crop = farm.beds[id]?.crop ?? crops.get(id), at = now(), box = boxOf(id), away = comesAway(farm, id);
             farm = work(farm, id, at, crop);
             crops.delete(id);
             live?.action('happy');
             update('farm', null, (all) => ({ ...work(validFarm(all, at), id, at, crop), seen: farm.seen })).catch((error) => console.warn(error));
-            if (friend) keeper.learned(friend.id, 'task', at).catch((error) => console.warn(error)); else { earnStars('task'); emit('task:solved', { friendId: null }); }
-            const basket = () => place?.basket() ?? { x: screen.clientWidth - 40, y: screen.clientHeight - 40 };
+            learned(at);
             if (wants === 'clear') {
-                if (away) update('materials', null, (materials) => gather(materials, away));
+                if (away) store((materials) => gather(materials, away));
                 for (const [kind, many] of Object.entries(away ?? {})) showWork(screen, 'harvest', box, { art: `things/material-${kind}`, many, to: basket() });
                 show(id);
                 return;
             }
             if (wants !== 'harvest') { if (place && wants !== 'weed') place.pour(id, wants); else showWork(screen, wants, box); show(id); if (wet) setTimeout(soak, SOAK_MS); return; }
-            const { gives } = CROPS[crop];
-            if (gives.berries) update('food', START_FOOD, (food) => harvested(crop, { food }).food); else if (gives.treat) update('treats', {}, (treats) => harvested(crop, { treats }).treats);
-            else update('materials', null, (materials) => harvested(crop, { materials }).materials);
+            const gives = yieldOf(crop, farm.built);
+            if (gives.berries) update('food', START_FOOD, (food) => harvested(crop, { food }, farm.built).food); else if (gives.treat) update('treats', {}, (treats) => harvested(crop, { treats }, farm.built).treats);
+            else store((materials) => harvested(crop, { materials }, farm.built).materials);
             showWork(screen, 'harvest', box, { art: CROPS[crop].fruit, many: gives.berries ?? gives.many, to: basket() });
             show(id);
+        }
+        const basket = () => place?.basket() ?? { x: screen.clientWidth - 40, y: screen.clientHeight - 40 };
+        function learned(at) { if (friend) keeper.learned(friend.id, 'task', at).catch((error) => console.warn(error)); else { earnStars('task'); emit('task:solved', { friendId: null }); } }
+        /** The purse changes, here and in the store. */
+        function store(change) {
+            purse = change(purse);
+            showSites();
+            lay();
+            return update('materials', null, change).catch((error) => console.warn(error));
+        }
+        /** The answer was right, and all that is needed is there: it is built. First the thing is kept, then it is paid: whoever goes in between loses nothing. */
+        async function raise(id) {
+            const { price } = BUILDS[id], from = basket(), { x, y, width, height } = boxOf(id), to = { x: x + width / 2, y: y + height / 2 };
+            farm = build(farm, id, purse);
+            raised = id;
+            purse = spend(purse, price);
+            live?.action('happy');
+            for (const [kind, many] of Object.entries(price)) showWork(screen, 'harvest', { x: from.x - 30, y: from.y - 20, width: 60, height: 40 }, { art: `things/material-${kind}`, many, to });
+            showSites(id);
+            await update('farm', null, (all) => ({ ...validFarm(all, now()), built: farm.built, seen: farm.seen })).catch((error) => console.warn(error));
+            update('materials', null, (materials) => spend(materials, price)).catch((error) => console.warn(error));
         }
         /** Rain waters every bed that is thirsty. -> whether there was one */
         function soak() {
@@ -186,7 +239,7 @@ export async function openFarm({ friend, grade }) {
             for (const id of BEDS) if (farm.beds[id] !== before.beds[id]) show(id);
             return true;
         }
-        function boxOf(id) { const box = buttons.get(id).getBoundingClientRect(), all = screen.getBoundingClientRect(); return { x: box.x - all.x, y: box.y - all.y, width: box.width, height: box.height }; }
+        function boxOf(id) { const box = (buttons.get(id) ?? sites.get(id)).getBoundingClientRect(), all = screen.getBoundingClientRect(); return { x: box.x - all.x, y: box.y - all.y, width: box.width, height: box.height }; }
         /** To the next bed that wants something: the dragon says what is the matter there. */
         async function goOn(from) {
             const next = nextBed(farm, now(), from);
@@ -205,12 +258,13 @@ export async function openFarm({ friend, grade }) {
             loop = createLoop((at) => { place?.painted(at); return place?.moves() ? QUICK_MS : STAR_MS; }, () => topScreenLately() !== screen);
             loop.start();
         }
-        const goFlat = () => { place = null; shown.clear(); screen.classList.remove('deep'); for (const button of buttons.values()) button.style.cssText = ''; show(); };
-        const ready = createFarmPlace(canvas, { light, lost: goFlat, rubble: BEDS.flatMap((id) => piecesOn(farm, id)).filter(({ state }) => state !== 'gone').map(({ kind }) => kind) }).then((made) => {
+        const goFlat = () => { place = null; shown.clear(); screen.classList.remove('deep'); for (const button of buttons.values()) button.style.cssText = ''; for (const button of sites.values()) button.style.cssText = ''; show(); showSites(); };
+        const ready = createFarmPlace(canvas, { light, lost: goFlat, bees: !wet && time !== 'night', rubble: BEDS.flatMap((id) => piecesOn(farm, id)).filter(({ state }) => state !== 'gone').map(({ kind }) => kind) }).then((made) => {
             if (over) return made?.leave();
             place = made;
             screen.classList.toggle('deep', Boolean(place));
             show();
+            showSites();
             lay();
             place?.show(() => spot.querySelector('canvas'), parseFloat(getComputedStyle(spot).getPropertyValue('--dragon-floor')) / 100 || 0.91);
             place?.painted();
@@ -228,7 +282,7 @@ export async function openFarm({ friend, grade }) {
 
         const watcher = new ResizeObserver(() => lay()), clock = setInterval(() => show(), LOOK_AGAIN);
         watcher.observe(screen);
-        says.addEventListener('click', () => { if (here && bedAt(farm, here, now()).wants) tapped(here); else says.hidden = true; });
+        says.addEventListener('click', () => { if (isSite(here) && nextBed(farm, now())) goOn(here); else if (!isSite(here) && bedAt(farm, here, now()).wants) tapped(here); else says.hidden = true; });
         if (!Object.keys(farm.beds).length) hand.show(() => { const box = buttons.get(here).getBoundingClientRect(); return ask.at() || !seeds.hidden ? null : { points: [[box.x + box.width / 2, box.y + box.height * 0.6]], taps: true }; });
         back.addEventListener('click', () => {
             over = true;

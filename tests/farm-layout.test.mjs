@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { BEDS, CROPS, FALLOW, WEED } from '../src/data/crops.js';
+import { BUILDS } from '../src/data/farmBuilds.js';
 import { FIELD_PLANTS } from '../src/data/farmland.js';
 import { RUBBLE } from '../src/data/rubble.js';
 import { FARM, growsLine } from '../src/data/farmWords.js';
 import { EYE, HILL, TALL } from '../src/data/schoolway.js';
 import { bedMesh, heapAt } from '../src/farm/bed.js';
-import { basketAt, bedsIn, plantsIn } from '../src/farm/layout.js';
+import { beesAt } from '../src/farm/bees.js';
+import { basketAt, bedsIn, plantsIn, sitesAt } from '../src/farm/layout.js';
 import { pouring, POURED } from '../src/farm/pour.js';
 import { hill } from '../src/scene3d/ground.js';
 
@@ -33,6 +35,30 @@ test('in every window the beds lie side by side, inside it, and are large enough
         assert.ok(bx * enlarge(bz) < seen.right, `${size}: basket`);
         for (const { x, z, wide, deep } of beds) assert.ok(Math.abs(bx - x) > wide / 2 || Math.abs(bz - z) > deep / 2 - 0.35, `${size}: the basket stands in a bed`);
     }
+});
+
+test('what is built stands behind the beds or before them, inside every window, side by side, and the dragon beside it', () => {
+    const wideOf = ({ high }) => high * 0.5; // half of it: none is wider than high by much
+    for (const size of WINDOWS) {
+        const seen = seenIn(size), beds = bedsIn(seen, seen.low), basket = basketAt(seen, beds), [bx] = basket, { behind, places } = sitesAt(seen, seen.low, basket);
+        assert.equal(behind, !seen.low);
+        places.forEach(({ x, z, size: part, stand }, i) => {
+            const more = enlarge(z), half = wideOf(Object.values(BUILDS)[i]) * part;
+            assert.ok((x - half) * more > seen.left - 0.35 && (x + half) * more < seen.right + 0.05, `${size}: ${i} at ${x}`);
+            for (const bed of beds) assert.ok(behind ? z < bed.z - bed.deep / 2 - 0.6 : z > bed.z + bed.deep / 2 + 0.6, `${size}: ${i} in a bed`);
+            assert.ok(Math.abs(stand[0]) * enlarge(stand[1]) < seen.right - 0.2 && beds.every((bed) => Math.abs(stand[1] - bed.z) > bed.deep * 0.5), `${size}: the dragon at ${i}`);
+            assert.ok(behind || x + half < bx - 0.3, `${size}: the basket`);
+            for (const plant of FIELD_PLANTS) assert.ok(!behind || Math.abs(plant.x - x) > half + 0.3 || Math.abs(plant.z - z) > 1, `${plant.art} stands in it`);
+            const next = places[i + 1];
+            if (next) assert.ok(Math.abs(next.x - x) >= half + wideOf(Object.values(BUILDS)[i + 1]) * next.size - 0.05, `${size}: ${i} touches the next one`);
+        });
+    }
+});
+
+test('the bees fly near their hive and come back to it', () => {
+    for (let seconds = 0; seconds < 40; seconds += 0.1) for (const { x, y, size } of beesAt(seconds, 1.3)) assert.ok(Math.abs(x) < 1.4 && y > 0 && y < 1.9 && size > 0 && size < 0.15, `${seconds}: ${x} ${y}`);
+    const first = Array.from({ length: 60 }, (_, i) => Math.abs(beesAt(i / 10, 1.3)[0].x));
+    assert.ok(Math.max(...first) > 0.9 && Math.min(...first) < 0.1);
 });
 
 test('plants stand in their bed, on the heap of earth', () => {
@@ -62,7 +88,7 @@ test('the earth lies on the hill and runs out into the grass', () => {
 });
 
 test('every picture of the farm is there', () => {
-    const arts = [...Object.values(FALLOW).flat().flatMap(({ kind }) => ['', '-cracked', '-rest'].map((end) => `clear/${kind}${end}`)), WEED.art, 'farm/sprout', 'farm/can', ...FIELD_PLANTS.map(({ art }) => art), ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit, plants }]) => [fruit, sign, ...['leaves', 'tall', 'ripe'].map((stage) => plants.art?.[stage] ?? `farm/${crop}-${stage}`)])];
+    const arts = [...Object.values(FALLOW).flat().flatMap(({ kind }) => ['', '-cracked', '-rest'].map((end) => `clear/${kind}${end}`)), WEED.art, 'farm/sprout', 'farm/can', ...Object.values(BUILDS).map(({ art }) => art), ...FIELD_PLANTS.map(({ art }) => art), ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit, plants }]) => [fruit, sign, ...['leaves', 'tall', 'ripe'].map((stage) => plants.art?.[stage] ?? `farm/${crop}-${stage}`)])];
     for (const art of new Set(arts)) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
 });
 

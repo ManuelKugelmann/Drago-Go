@@ -1,9 +1,10 @@
 // The beds of the farm: what stands in them, what they want, what the harvest gives. Pure; `now` in ms.
 // Stored under the key `farm` as { beds: { [bed]: { crop, done: works done so far, since: when the last one was } }, dug: right answers so far at what lies
-// on the beds that are not cleared yet, seen: questions asked lately }.
+// on the beds that are not cleared yet, built: what stands beside them (builds.js), seen: questions asked lately }.
 // Nothing withers: a plant that is thirsty waits.
 import { stateOf as pieceState, strike, validHits } from '../clear/heap.js';
 import { BEDS, CROPS, FALLOW, WORKS } from '../data/crops.js';
+import { extraOf, validBuilt } from './builds.js';
 import { MAX_FOOD, addFood } from './food.js';
 import { gather } from './materials.js';
 import { MOST_TREATS, addTreat, treatsOf } from './treats.js';
@@ -20,7 +21,7 @@ const validBed = (bed, now) => (Object.hasOwn(CROPS, bed?.crop) && Number.isInte
 /** A stored farm with everything unknown or broken removed; a bed with nothing in it is not named. */
 export function validFarm(value, now) {
     const beds = BEDS.map((id) => [id, validBed(value?.beds?.[id], now)]).filter(([, bed]) => bed);
-    return { beds: Object.fromEntries(beds), dug: validHits(PIECES, value?.dug), seen: Array.isArray(value?.seen) ? value.seen.filter((one) => typeof one === 'string').slice(-REMEMBERED) : [] };
+    return { beds: Object.fromEntries(beds), dug: validHits(PIECES, value?.dug), built: validBuilt(value?.built), seen: Array.isArray(value?.seen) ? value.seen.filter((one) => typeof one === 'string').slice(-REMEMBERED) : [] };
 }
 
 /** bed: of the farm, or undefined where nothing grows. -> { stage: 'bare' | 'sown' | 'sprout' | 'leaves' | 'tall' | 'ripe', wants: the work of WORKS, or null while it grows,
@@ -71,9 +72,15 @@ export function hasRoom(crop, { food, treats }) {
 /** Whether a bed is ripe whose harvest still has room. basket as in hasRoom() */
 export const ripeNow = (farm, now, basket) => Object.values(farm.beds).some((bed) => stateOf(bed, now).wants === 'harvest' && hasRoom(bed.crop, basket));
 
+/** What a harvest gives: as `gives` of the crop, one more for everything built that helps it. */
+export function yieldOf(crop, built) {
+    const { gives } = CROPS[crop], more = extraOf(crop, built);
+    return gives.berries ? { berries: gives.berries + more } : { ...gives, many: gives.many + more };
+}
+
 /** What is stored after the harvest: { food, treats, materials } with what the crop gives in it. */
-export function harvested(crop, { food, treats, materials }) {
-    const { berries = 0, treat = null, many = 0, material = null } = CROPS[crop].gives;
+export function harvested(crop, { food, treats, materials }, built = []) {
+    const { berries = 0, treat = null, many = 0, material = null } = yieldOf(crop, built);
     let more = treatsOf(treats);
     if (treat) for (let i = 0; i < many; i++) more = addTreat(more, treat);
     return { food: addFood(food, berries), treats: more, materials: gather(materials, material ? { [material]: many } : {}) };

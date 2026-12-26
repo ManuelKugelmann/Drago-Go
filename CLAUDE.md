@@ -121,7 +121,7 @@ src/parallax/           painted layers that move at their own speed (home, garde
 src/book/               "Drachenbuch": a land for every kind of dragon, the unknown ones as shadows; land.js places everything (data in src/data/bookLands.js), crystals, abilities
 src/garden/             "Drachengarten" and the star balance
 src/farm/               "Drachenacker", the way there leads out of the garden: beds that are sown, watered, weeded and harvested, with questions about nature (rules in src/care/crops.js, plants in
-                        src/data/crops.js, questions in src/data/nature.js); nothing withers
+                        src/data/crops.js, questions in src/data/nature.js); nothing withers; beside them things are built out of what was gathered (src/data/farmBuilds.js)
 src/games/              mini-games, one folder each, registered in games.js
 src/ar/                 with the camera: tame and pose a dragon; room/: the child's own room is tidied together (pictures only in memory; data in src/data/room.js)
 src/voice/              the child's voice while it reads aloud, as pace, pauses and melody: measured on the device, never recorded

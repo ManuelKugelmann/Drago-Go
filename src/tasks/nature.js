@@ -7,7 +7,7 @@ const REMEMBERED = 40;
 
 const bandOf = (grade) => Object.keys(BANDS).find((band) => grade >= BANDS[band][0] && grade <= BANDS[band][1]) ?? (grade < 1 ? 'primary' : 'older');
 
-/** work: 'sow' | 'water' | 'harvest' | 'clear' | 'build' | 'pond' | 'weather'; seen: questions asked lately, the latest last; it is written on.
+/** work: a list of NATURE; seen: questions asked lately, the latest last; it is written on.
  *  -> { question, answer, choices, why }  two to four answers, mixed */
 export function natureQuestion({ work, grade, random, seen = [] }) {
     const all = NATURE[work][bandOf(grade)], fresh = all.filter(([question]) => !seen.includes(question));

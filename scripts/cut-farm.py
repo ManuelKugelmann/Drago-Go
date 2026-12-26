@@ -18,11 +18,12 @@ CHOSEN = {  # which of the paintings: farm-<this>.png
     'currants-leaves': 'currants-leaves-12', 'currants-tall': 'currants-tall-12', 'currants-ripe': 'currants-ripe-13', 'currants': 'bunch-12',
     'chili-leaves': 'chili-leaves-11', 'chili-tall': 'chili-tall-13', 'chili-ripe': 'chili-ripe-12',
     'flax-leaves': 'flax-leaves-12', 'flax-tall': 'flax-tall-12', 'flax-ripe': 'flax-ripe-12',
+    'hive': 'hive-42', 'compost': 'compost-42', 'glass': 'glass-32',
 }
-TALL = 192  # points of the longer side
+TALL, BUILT = 192, 264  # points of the longer side; of what is built, which stands nearest
 LIGHTER = 0.84  # small in the picture their lines would make them dark
-METAL = {'can': (0.27, 0.46)}  # as grey as the ground: its lines hold it together, only here (shares of the painting) one looks through it
-METAL_NEAR = 26  # so its shadow is ground, too
+HELD = {'can': [(0.27, 0.46)], 'hive': [], 'compost': [], 'glass': []}  # partly as grey as the ground: its lines hold it together, only here (shares of the painting) one looks through it
+HELD_NEAR = 26  # so its shadow is ground, too
 NEAR, SMALL, GAP = 9, 90, 14  # how near to the ground's colour (Lab) is ground; points of a speck that goes; of a gap that is kept
 
 OUT.mkdir(parents=True, exist_ok=True)
@@ -36,12 +37,11 @@ for name in sys.argv[2:] or CHOSEN:
     base = np.stack([rows[edge], columns[edge], np.ones(edge.sum())], 1)
     ground = np.stack([np.stack([rows, columns, np.ones_like(rows)], -1) @ np.linalg.lstsq(base, lab[..., k][edge], rcond=None)[0] for k in range(3)], -1)
     away = np.linalg.norm(lab - ground, axis=-1)
-    bare = away < (METAL_NEAR if name in METAL else NEAR)
+    bare = away < (HELD_NEAR if name in HELD else NEAR)
     parts, many = ndi.label(bare)
     sizes = ndi.sum(bare, parts, range(1, many + 1))
-    if name in METAL:
-        x, y = METAL[name]
-        thing = ~np.isin(parts, [parts[0, 0], parts[int(y * bare.shape[0]), int(x * bare.shape[1])]])
+    if name in HELD:
+        thing = ~np.isin(parts, [parts[0, 0], *(parts[int(y * bare.shape[0]), int(x * bare.shape[1])] for x, y in HELD[name])])
     else:
         thing = ~np.isin(parts, 1 + np.where(sizes > GAP)[0])
     parts, many = ndi.label(thing, np.ones((3, 3)))
@@ -58,7 +58,7 @@ for name in sys.argv[2:] or CHOSEN:
     down, across = np.where(thing.any(1))[0], np.where(thing.any(0))[0]
     whole = np.dstack([colour * alpha[..., None], alpha * 255])[max(0, down[0] - 2):down[-1] + 1, max(0, across[0] - 2):across[-1] + 3]
     high, wide = whole.shape[:2]
-    size = (round(wide * TALL / max(high, wide)), round(high * TALL / max(high, wide)))
+    size = tuple(round(side * (BUILT if name in ('hive', 'compost', 'glass') else TALL) / max(high, wide)) for side in (wide, high))
     small = np.stack([np.asarray(Image.fromarray(whole[..., k].astype(np.float32)).resize(size, Image.LANCZOS)) for k in range(4)], -1)
     small[..., :3] /= np.maximum(small[..., 3:] / 255, 1e-3)
     Image.fromarray(small.clip(0, 255).astype(np.uint8)).save(OUT / f'{name}.webp', quality=84, method=6)

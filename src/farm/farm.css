@@ -28,6 +28,40 @@
 .farm-bed > svg { display: block; width: 100%; height: 100%; filter: var(--light-place, none); }
 .farm-bed > img { position: absolute; left: 3%; bottom: 8%; width: 26px; height: 26px; }
 
+/* what is built beside the beds, or could be: a small wooden sign says what it takes */
+.farm-yard { position: absolute; inset: auto 2% 2%; height: 15%; display: flex; justify-content: center; gap: 4%; pointer-events: none; }
+.farm-yard[hidden] { display: none; }
+.farm:not(.deep) > .farm-beds:has(+ .farm-yard:not([hidden])) { bottom: 18%; }
+.farm.deep > .farm-yard { display: block; inset: 0; height: auto; }
+.farm.deep > .farm-yard[hidden] { display: none; }
+.farm .farm-site { position: relative; flex: 0 1 100px; min-width: 48px; min-height: 48px; padding: 0; border: 0; border-image: none; border-radius: 18px; background: none; box-shadow: none; pointer-events: auto; }
+.farm.deep .farm-site { position: absolute; }
+.farm-thing { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.farm-site:not(.built) > .farm-thing { opacity: 0.5; }
+.farm-price { /* a slip of paper at its foot: what it takes */
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    translate: -50% 0;
+    rotate: -1.5deg;
+    display: flex;
+    gap: 4px;
+    padding: 3px 5px 2px;
+    border: 1px solid #6b4a2c;
+    border-radius: 3px 5px 4px 6px;
+    background: linear-gradient(#f8ecd0, #ecd9b2);
+    color: #2f1c10;
+    font: 700 16px/1 var(--lettering);
+    font-variant-numeric: lining-nums;
+    filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 2px 2px rgb(20 14 20 / 0.4));
+    transition: opacity 0.2s;
+}
+.farm-price > span { display: grid; justify-items: center; }
+.farm-price .missing { opacity: 0.4; }
+.farm-price img { display: block; width: 21px; height: 21px; }
+.farm-yard.front .farm-price { top: calc(100% - 3px); bottom: auto; }
+.quiet > .farm-price { opacity: 0; }
+
 /* the bubbles: question, seeds, and what the dragon says */
 .farm > .clear-ask, .farm > .farm-says {
     --slab: url(/art/kit/slab-1.webp);
@@ -56,6 +90,10 @@
 .farm-weed { width: 34px; margin: -17px; }
 .farm-fruit { width: 40px; margin: -20px; }
 
+/* at the back of the farm the dragon speaks from above: the bubble hangs below it, its tip points up */
+.farm.behind > :is(.clear-ask, .farm-says) { top: 36%; }
+.farm.behind > :is(.clear-ask, .farm-says)::after { top: -7px; rotate: 225deg; }
+
 @media (min-width: 600px) and (min-height: 700px) {
     .farm { --bubble: 430px; }
     .farm > .farm-says { font-size: 22px; }
@@ -69,6 +107,8 @@
     .farm .encounter-choices .long:nth-child(3):last-child { grid-column: 1 / -1; justify-self: center; }
 }
 @media (max-width: 300px) {
+    .farm-price { gap: 2px; padding: 2px 3px; font-size: 14px; }
+    .farm-price img { width: 16px; height: 16px; }
     .farm .farm-choice { width: 70px; min-height: 70px; font-size: 12px; }
     .farm-choice img { height: 40px; }
     .farm .clear-question.why { font-size: 15px; }
