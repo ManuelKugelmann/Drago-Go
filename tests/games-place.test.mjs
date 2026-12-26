@@ -14,6 +14,11 @@ test('a wide window shows the wide painting of a place, an upright one the uprig
     assert.equal(paintingFor('encounter-town', 700, 700).art, 'encounter-town');
 });
 
+test('a painting of a game of its own may have a wide one, too', () => {
+    assert.equal(paintingFor('game-clock', 844, 390).art, 'game-clock-wide');
+    assert.equal(paintingFor('game-clock', 390, 780).art, 'game-clock');
+});
+
 test('where a wide painting has a nearer layer, it hangs there, too', () => {
     for (const [place, { wide }] of Object.entries(PLACES)) if (wide) {
         const layer = `deep/${place}-wide-near`;
@@ -23,7 +28,7 @@ test('where a wide painting has a nearer layer, it hangs there, too', () => {
 
 test('what has no wide painting stays as it is', () => {
     assert.equal(paintingFor('encounter-sky', 844, 390).art, 'encounter-sky');
-    assert.equal(paintingFor('game-clock', 844, 390).art, 'game-clock');
+    assert.equal(paintingFor('game-pairs', 844, 390).art, 'game-pairs');
     assert.equal(paintingFor(undefined, 844, 390).art, undefined);
 });
 

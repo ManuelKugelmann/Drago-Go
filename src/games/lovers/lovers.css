@@ -62,6 +62,7 @@
    seen over it. Two pictures without a seam (scripts/paint-garden-wall.py); without them a plain wall. The stones lie loosely in it
    (space/strewn.js): --aside and --lower are the px they may move. */
 .game:has(> .game-stage:not([hidden]) .lovers) { overflow: clip; }
+@container game (min-aspect-ratio: 11 / 10) { .game:has(> .game-stage:not([hidden]) .lovers) { --art-at: 50% calc(-21 * var(--vh)); } } /* a band is seen over the wall: there the trees and hills stand, not only sky */
 .lovers-stones {
     --aside: 10px;
     --lower: 7px;

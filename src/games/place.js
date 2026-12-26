@@ -5,6 +5,11 @@ import { artPath, artUrl, setArt } from '../art.js';
 import { BOOK_LANDS } from '../data/bookLands.js';
 import { PLACES } from '../data/meetings.js';
 
+// Paintings of a game's own that have another one for wide windows, and under which name the things that move in that are kept
+const ACROSS = {
+    'game-clock': { art: 'game-clock-wide', near: null, moves: 'game-clock-wide' }, // the same room with three windows (scripts/build-tower-wide.py)
+    'game-lovers': { art: 'deep/meadow-wide-behind', near: null, moves: 'encounter-meadow-wide' }, // what is seen over the garden wall
+};
 const WIDE_FROM = 1.1; // width by height of a window from which on the wide painting shows more of its place than the upright one
 
 /**
@@ -12,8 +17,9 @@ const WIDE_FROM = 1.1; // width by height of a window from which on the wide pai
  * moves: under which name the small moving things in it are kept (data/ambient.js) }
  */
 export function paintingFor(art, width, height) {
-    const place = art?.match(/^encounter-(\w+)$/)?.[1];
-    if (!PLACES[place]?.wide || width <= height * WIDE_FROM) return { art, near: null, moves: art };
+    const place = art?.match(/^encounter-(\w+)$/)?.[1], wide = width > height * WIDE_FROM;
+    if (wide && ACROSS[art]) return ACROSS[art];
+    if (!wide || !PLACES[place]?.wide) return { art, near: null, moves: art };
     const layers = BOOK_LANDS[place]?.across?.art ?? []; // the nearer ones first
     return { art: `deep/${place}-wide-behind`, near: layers.length > 1 ? layers[0] : null, moves: `${art}-wide` };
 }
