@@ -8,7 +8,7 @@ import { calm } from '../calm.js';
 import { MATERIALS, enough, gather, spend, validMaterials } from '../care/materials.js';
 import { createAsk } from '../clear/ask.js';
 import { createPurse } from '../clear/purse.js';
-import { CELL_PX as CELL, HELD, LAND, LAND_WORDS, PIECES, SUM_GRADE } from '../data/land.js';
+import { CELL_PX as CELL, FAR, HELD, LAND, LAND_WORDS, PIECES, SUM_GRADE } from '../data/land.js';
 import { LIGHTS } from '../data/light.js';
 import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
@@ -20,6 +20,7 @@ import { createKeeper } from '../home/keeper.js';
 import { appear } from '../kit/appear.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
+import { isWinter, winterLight } from '../kit/winter.js';
 import { hangLights } from '../parallax/light.js';
 import { skyOutside } from '../map/outdoors.js';
 import { asSignpost, lightSigns } from '../signpost.js';
@@ -27,6 +28,7 @@ import { load, update } from '../storage/storage.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand } from './cells.js';
 import { createCompanion } from './companion.js';
+import { glideAt } from './glide.js';
 import { openingView } from './opening.js';
 import { windowOf } from './roam.js';
 import { skyline, skyPath } from './skyline.js';
@@ -63,20 +65,28 @@ export async function openLand({ friend, grade }) {
         screen.append(canvas, header, says);
         document.body.append(screen);
 
-        const time = daytime(new Date().getHours()), sky = skyOutside(), light = weathered(LIGHTS[time], sky);
+        const time = daytime(new Date().getHours()), sky = skyOutside(), light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky); // in snow the hour's light is cool, as in the garden
         lightSigns(screen, time);
         hangLights(screen, { dragon: light.dragon });
-        const view = { x: 0, y: 0 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light, changed: () => show() });
-        const companion = createCompanion(screen, friend, { what: (x, y) => { const cell = cellAt(ground, land, x, y); return isGround(cell) ? 'ground' : isFree(cell) ? 'air' : 'open'; }, spotOf: painter.spotOf, start: { x: START, y: ground.lawnAt(START) - 1 } });
+        const view = { x: 0, y: 0, near: 1 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light, snowLight: weathered(winterLight(time), sky).place, changed: () => show() });
+        const companion = createCompanion(screen, friend, { what: (x, y) => { const cell = cellAt(ground, land, x, y); return isGround(cell) ? 'ground' : isFree(cell) ? 'air' : 'open'; }, spotOf: painter.spotOf, nearOf: () => view.near, start: { x: START, y: ground.lawnAt(START) - 1 } });
         const purse = createPurse({ host: screen, top: () => header.offsetHeight }), signs = () => screen.querySelector('.clear-purse').getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);
         let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began
         let asked = null, lastKind = null, sums = 0, answers = [], quiet = 0, fade = 0, looks = 0; // asked: { id, lump } or { id, thing, plan, sum, kind }
+        let flight = null, place = null; // flight: { from, to, began } while the land steps back or comes near; place: { x, y } it comes near to, or null: its middle
 
-        const loop = createLoop(() => {
+        const loop = createLoop((ms) => {
+            if (flight) {
+                flight.began ??= ms;
+                const share = (ms - flight.began) / FAR.ms;
+                Object.assign(view, glideAt(flight.from, flight.to, share));
+                if (share >= 1) { flight = null; follows(); }
+                fresh = true;
+            }
             if (!fresh) return REST_MS;
             fresh = false;
-            painter.paint({ land, view, ghost, frame, counts });
+            painter.paint({ land, view, ghost, frame: view.near < 1 ? null : frame, counts });
             companion.place();
             openSky();
             return 0;
@@ -236,15 +246,16 @@ export async function openLand({ friend, grade }) {
             show();
         }
         function move(dx, dy) {
-            view.x -= dx / CELL;
-            view.y = Math.max(-LAND.up, Math.min(LAND.down, view.y - dy / CELL));
+            if (flight) { Object.assign(view, flight.to); flight = null; }
+            view.x -= dx / (CELL * view.near);
+            view.y = Math.max(-LAND.up, Math.min(LAND.down, view.y - dy / (CELL * view.near)));
             point();
             show();
             follows();
         }
         /** An arrow key: with the open hand the land goes along; else a frame goes from cell to cell, and with the shift key it drags. */
         function step([dx, dy], more) {
-            if (held.at() === 'hand') return move(-dx * CELL, -dy * CELL);
+            if (roams()) return move(-dx * CELL, -dy * CELL);
             frame ??= painter.cellOf(canvas.clientWidth / 2, canvas.clientHeight / 2);
             anchor = more ? anchor ?? frame : null;
             frame = [frame[0] + dx, Math.max(-LAND.up, Math.min(LAND.down, frame[1] + dy))];
@@ -252,12 +263,30 @@ export async function openLand({ friend, grade }) {
             move(Math.min(0, canvas.clientWidth - rim - px) + Math.max(0, rim - px), Math.min(0, canvas.clientHeight - rim * 2 - py) + Math.max(0, rim * 2 - py));
             preview(anchor ?? frame, frame);
         }
-        const held = createHeld(screen, () => { ghost = null; anchor = null; leaveAsk(); show(); });
+        /** The land steps back or comes near: to `place` if a tap chose one, else around its middle. With little motion wanted it is there at once. */
+        function glide(far) {
+            const aim = flight?.to ?? view, to = { x: place?.x ?? aim.x, y: place?.y ?? aim.y, near: far ? FAR.near : 1 };
+            place = null;
+            if (to.near === aim.near) return;
+            flight = calm() ? null : { from: { ...view }, to, began: null };
+            if (!flight) { Object.assign(view, to); follows(); }
+        }
+        const held = createHeld(screen, (name) => { ghost = null; anchor = null; leaveAsk(); glide(name === 'spyglass'); show(); });
+        const roams = () => held.at() === 'hand' || held.at() === 'spyglass'; // one finger moves the land
+        /** Seen from far, the land comes near again: at a point of the window, or around its middle. */
+        function comeNear(point) {
+            if (held.at() !== 'spyglass') return;
+            const [x, y] = point ? painter.cellOf(...point) : [];
+            place = point ? { x: x + 0.5, y: Math.max(-LAND.up, Math.min(LAND.down, y + 0.5)) } : null;
+            held.take('hand');
+        }
         const unwatch = watchLand(canvas, {
-            moves: () => held.at() === 'hand', cellOf: painter.cellOf, move, over: preview, done: act,
+            moves: roams, cellOf: painter.cellOf, move, over: preview, done: act,
+            tap: comeNear, near: comeNear,
+            back() { if (held.at() !== 'spyglass') held.take('spyglass'); },
             drop() { ghost = null; anchor = null; show(); },
             step,
-            enter() { if (frame && held.at() !== 'hand') { act(anchor ?? frame, frame); anchor = null; } },
+            enter() { if (frame && !roams()) { act(anchor ?? frame, frame); anchor = null; } },
             choose: (n) => held.take(HELD[n]),
         });
 

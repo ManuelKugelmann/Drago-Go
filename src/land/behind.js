@@ -3,6 +3,7 @@
 // garden's winter ones. Where the pictures are missing: a sky of two colours and flat hills.
 import { artPath } from '../art.js';
 import { BEHIND, SKIES } from '../data/land.js';
+import { isWinter } from '../kit/winter.js';
 import { carried, drop, inLight, plain } from './tiles.js';
 
 const WAVES = [[[190, 26], [67, 9]], [[130, 20], [41, 7]]]; // of the hills without a picture: [px long, px high]
@@ -40,14 +41,14 @@ function grassOf(tile, colour, strong) {
 }
 
 /**
- * time: 'day', 'dusk' or 'night'; light: [r, g, b] of the hour, the painted pictures are of the day; white: 0..1, how much snow lies, and snowLight: the light on it,
- * which stays cool in the evening; winterLight: the light on pictures that are painted in snow; changed(): a picture has come. -> draw(pen, { wide, high, view, cell }); draw.drop(): the land is left
+ * time: 'day', 'dusk' or 'night'; light: [r, g, b] of the hour, the painted pictures are of the day; white: 0..1, how much snow lies, and snowLight: the light on it
+ * and on pictures that are painted in snow, which stays cool in the evening; changed(): a picture has come. -> draw(pen, { wide, high, view, cell }); draw.drop(): the land is left
  */
-export function createBehind({ time, light, white, snowLight, winterLight, changed }) {
+export function createBehind({ time, light, white, snowLight, changed }) {
     const pictures = {}, cool = [...light.slice(0, 3).map((part, i) => part + (snowLight[i] - part) * white), light[3] ?? 0];
     const lit = (hex) => `rgb(${[1, 3, 5].map((at, i) => Math.round(parseInt(hex.slice(at, at + 2), 16) * light[i])).join(' ')})`;
     let under = null, grass = null, blades = null, gone = false; // under: the colour at the lawn's lower edge: it goes on below it, as grass
-    const winter = white >= BEHIND.snow.winter, of = (name) => (winter && BEHIND[name].winter ? { ...BEHIND[name], ...BEHIND[name].winter } : BEHIND[name]);
+    const winter = isWinter({ white }), of = (name) => (winter && BEHIND[name].winter ? { ...BEHIND[name], ...BEHIND[name].winter } : BEHIND[name]);
     const meadow = () => { if (under && blades && !grass) grass = grassOf(blades, under, BEHIND.lawn.grass[white ? 'snow' : 'strong']); };
     const tile = new Image();
     tile.onload = () => { if (gone) return; blades = tile; meadow(); changed(); };
@@ -58,7 +59,7 @@ export function createBehind({ time, light, white, snowLight, winterLight, chang
             if (gone) return;
             const snowed = white && name !== 'sky';
             const pale = snowed && !painted ? snowy(image, white) : image;
-            const shine = painted ? winterLight : snowed ? cool : light;
+            const shine = painted ? snowLight : snowed ? cool : light;
             pictures[name] = plain(shine) && pale === image ? image : inLight(pale, shine);
             drop(pale);
             if (name === 'lawn') { // its lowest row is one colour

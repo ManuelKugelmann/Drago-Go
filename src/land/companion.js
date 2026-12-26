@@ -17,12 +17,12 @@ const STAR = { size: 24, floor: 0.8, tall: 1, pace: 5 }; // Funkel: px from its 
 
 /**
  * host: the land's screen; friend: the dragon that goes along, with its growth, or null. what(x, y): 'ground', 'open' or 'air' (roam.js);
- * spotOf(x, y): where a point of the land is on the screen, px; start: { x, y } the cell it is in at first (it finds the nearest place with room).
+ * spotOf(x, y): where a point of the land is on the screen, px; nearOf(): how large the land is seen, 1 or less; start: { x, y } the cell it is in at first (it finds the nearest place with room).
  * -> { place(): puts it where the land is now, beside(cells, windows): it comes to what was worked at, as far as that is in sight,
  *      sight(windows): it comes into the first of the windows that has a place for it (each of roam.js windowOf), settle(): the land around it has changed,
  *      feel(action): of mountDragon, tall, wide: cells it takes, column: where it is at first, leave() }
  */
-export function createCompanion(host, friend, { what, spotOf, start }) {
+export function createCompanion(host, friend, { what, spotOf, nearOf, start }) {
     const node = element('div', 'land-dragon');
     let live = null;
     try { if (friend) live = mountDragon(node, friend, { mood: 'happy', growth: friend.growth, ground: true, look: 'child', lively: true }); } catch (error) { console.warn(error); }
@@ -39,8 +39,8 @@ export function createCompanion(host, friend, { what, spotOf, start }) {
 
     let at = settled(what, start, tall), seen = { x: at.x, y: at.y, lift: 0 }, legs = [], began = 0, frame = 0, walks = false; // at: where it is going; seen: where it is drawn
     function place() {
-        const [x, y] = spotOf(seen.x + 0.5, seen.y + 1);
-        node.style.transform = `translate(${(x - wide / 2).toFixed(1)}px, ${(y - floor * high - seen.lift * CELL_PX).toFixed(1)}px)`;
+        const [x, y] = spotOf(seen.x + 0.5, seen.y + 1), by = nearOf(); // seen from far it is small as everything
+        node.style.transform = `translate(${(x - (wide / 2) * by).toFixed(1)}px, ${(y - (floor * high + seen.lift * CELL_PX) * by).toFixed(1)}px)${by === 1 ? '' : ` scale(${by.toFixed(3)})`}`;
     }
     function rest() {
         frame = 0;

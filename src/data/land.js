@@ -37,7 +37,10 @@ export const PIECES = {
     lamp: { name: 'Kristalllampe', price: { crystal: 1 }, open: true, glows: 2.6 }, // glows: so many cells far it shines in the evening and at night
 };
 export const HELD = ['hand', 'shovel', ...Object.keys(PIECES)]; // the row at the lower edge, in this order
-export const HELD_NAMES = { hand: 'Handschuh: das Land verschieben', shovel: 'Schaufel: graben und abbauen' };
+export const HELD_NAMES = { hand: 'Handschuh: das Land verschieben', spyglass: 'Fernrohr: das Land von weitem ansehen', shovel: 'Schaufel: graben und abbauen' };
+/** The step back that only shows: the glove's place holds a spyglass too. near: how large the land is seen with it; ms: the flight there and back;
+ *  pinch: two fingers that come so much nearer to one another (or as much apart) do the same. */
+export const FAR = { near: 0.5, ms: 320, pinch: 0.75 };
 /** The painted pictures of things (public/art/); without them they are drawn by code (land/things.js). */
 export const PICTURES = { hand: 'land/glove', shovel: 'land/shovel', lamp: 'land/lamp', ladder: 'land/ladder' };
 /** What stands in a single cell of the land, a whole cell wide: a piece of ladder that goes on, its upper end, the lamp. */
@@ -77,8 +80,7 @@ export const LOOKS = {
  * lawn: a strip of the garden's wall and lawn that repeats; behind: the row whose feet it covers; edge: the share of its height above its wall;
  * over: cells the wall's top stands over that row's foot; below it its lowest colour goes on, as grass: the light and dark of a tile in that colour,
  * wide: px, strong: how much of its light and dark is left, snow: how much while snow lies, fades: px under the strip over which it comes.
- * snow: how the trees and the lawn stand in snow: so much of their colour is left, and so much of the veil lies over them; dusk: the light on snow
- * in the evening, cool instead of golden; winter: from so much snow on, the rows and the lawn are what their `winter` says:
+ * snow: how the trees and the lawn stand in snow: so much of their colour is left, and so much of the veil lies over them. In winter (kit/winter.js) the rows and the lawn are what their `winter` says:
  * pictures painted in snow (the wall with a cap of snow, so with more air over it), under the light of the hour only.
  */
 export const BEHIND = {
@@ -87,7 +89,7 @@ export const BEHIND = {
     near: { art: 'garden/trees', winter: { art: 'garden/snow/trees' }, slow: 0.22, tall: 6, foot: 1.2 },
     rows: ['far', 'near'],
     lawn: { art: 'land/garden-wall', behind: 'near', slow: 0.22, tall: 3.4, edge: 0.0125, over: 2.3, winter: { art: 'land/garden-wall-snow', tall: 3.57, edge: 0.0595 }, grass: { art: 'map/ground/meadow', wide: 320, strong: 0.5, snow: 0.15, fades: 80 } },
-    snow: { colour: 0.3, veil: 'rgb(228 235 246)', share: 0.35, dusk: [0.86, 0.86, 0.93], winter: 0.5 },
+    snow: { colour: 0.3, veil: 'rgb(228 235 246)', share: 0.35 },
 };
 /** How deep the ground gets darker, and by how much at most. */
 export const DEPTH = { rows: 40, dark: 0.34 };

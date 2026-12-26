@@ -295,3 +295,21 @@ test('rain and snow end at the open sky: the first ground or wall of every colum
     assert.deepEqual(skyline(() => false, { left: 0, right: 1, top: -4, bottom: 5 }), [6, 6], 'open all the way down');
     assert.equal(skyPath([0, 2], 10, (x, y) => [x * 10, y * 10 + 100], 300), 'polygon(0 0, 300px 0, 120px 120px, 110px 120px, 110px 100px, 100px 100px)');
 });
+
+test('stepping back and coming near: the place the land flies to comes straight to the middle of the window, and the land has its size at both ends', async () => {
+    const { glideAt } = await import('../src/land/glide.js');
+    const far = { x: 4, y: 2, near: 0.5 }, near = { x: 10, y: -1, near: 1 };
+    assert.deepEqual(glideAt(far, near, 0), far);
+    assert.deepEqual(glideAt(far, near, 1), near);
+    assert.deepEqual(glideAt(far, near, 2), near, 'never beyond');
+    let last = Infinity;
+    for (let share = 0; share <= 1.001; share += 0.1) {
+        const now = glideAt(far, near, share), off = [(near.x - now.x) * now.near, (near.y - now.y) * now.near], length = Math.hypot(...off);
+        assert.ok(length <= last + 1e-9, 'the place comes nearer to the middle all the way');
+        assert.ok(Math.abs(off[0] * -1.5 - off[1] * 3) < 1e-9, 'on a straight line'); // (6, -3) * 0.5 at first
+        last = length;
+    }
+    const back = glideAt({ x: 4, y: 2, near: 1 }, { x: 4, y: 2, near: 0.5 }, 0.5);
+    assert.deepEqual([back.x, back.y], [4, 2], 'stepping back, the middle stays');
+    assert.ok(back.near > 0.5 && back.near < 1);
+});

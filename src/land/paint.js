@@ -1,8 +1,7 @@
 // Draws the land: what lies behind it (behind.js), the wall of earth that stays where something was dug away, every material as soft pieces over four cells
 // (corners.js), a little uneven (sway.js), then what stands in single cells, and what the finger is about to do. Canvas 2D: one path and one fill for a material.
-import { BEHIND, CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
+import { CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
 import { fidelity } from '../fidelity.js';
-import { winterLight } from '../kit/winter.js';
 import { createBehind } from './behind.js';
 import { cellAt, isGround } from './cells.js';
 import { cornerOf, rimsOf, shapesOf } from './corners.js';
@@ -43,21 +42,21 @@ function shade(colour, [r, g, b, faded = 0]) {
 const rgb = (colour) => `rgb(${colour.map(Math.round).join(' ')})`;
 
 /**
- * ground: of ground.js; seed: of the land; time: 'day', 'dusk' or 'night'; light: of encounter/light.js, with the weather in it; the land is what is tapped, so it keeps the light of the things there.
+ * ground: of ground.js; seed: of the land; time: 'day', 'dusk' or 'night'; light: of encounter/light.js, with the weather in it; snowLight: [r, g, b, faded], the light on snow (kit/winter.js), cool in the evening too; the land is what is tapped, so it keeps the light of the things there.
  * changed(): a picture has come, the land wants to be painted again.
  * -> { paint(scene), cellOf(x, y): the cell under a point of the canvas, spotOf(x, y): where a point of the land is, px, leave() }
- * scene: { land, view: { x, y }: the point of the land in the middle of the window, in cells,
+ * scene: { land, view: { x, y, near }: the point of the land in the middle of the window, in cells, and how large the land is seen (1, or less from far),
  *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top } or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }] }
  */
-export function createPainter(canvas, { ground, seed, time, light, changed }) {
-    const pen = canvas.getContext('2d'), push = swayOf(seed), knots = new Map(), white = light.white ?? 0, snowLight = time === 'dusk' ? BEHIND.snow.dusk : null, snow = shade(SNOW, snowLight ?? light.things);
+export function createPainter(canvas, { ground, seed, time, light, snowLight, changed }) {
+    const pen = canvas.getContext('2d'), push = swayOf(seed), knots = new Map(), white = light.white ?? 0, snow = shade(SNOW, snowLight);
     // every colour in the light of the hour; snow on the lawn stays a cool white: golden light would make sand of it
     const inLight = (colour, kind) => rgb(shade(colour, light.things).map((part, i) => (kind === 'lawn' ? part + (snow[i] - part) * white : part)));
     const looks = Object.fromEntries(Object.entries(LOOKS).map(([kind, look]) => [kind, Object.fromEntries(Object.entries(look).map(([part, colour]) => [part,
         part === 'glow' || part === 'tile' ? colour : Array.isArray(colour) ? colour.map((one) => inLight(one, kind)) : inLight(colour, kind)]))]));
-    const behind = createBehind({ time, light: light.place, white, snowLight: snowLight ?? light.place, winterLight: time === 'day' ? light.place : winterLight(time).place, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
+    const behind = createBehind({ time, light: light.place, white, snowLight, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
     const painted = createPainted({ light: light.things, changed });
-    let wide = 0, high = 0, left = 0, top = 0; // of the window, px; where the land's nought lies in it
+    let wide = 0, high = 0, left = 0, top = 0, near = 1; // of the window, px as the land is drawn; where the land's nought lies in it; near: how large the land is seen, 1 or less
 
     /** Where a corner of the half grid is pushed to, in cells. */
     function knot(i, j) {
@@ -98,23 +97,41 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
     }
 
     function fit(view) {
-        const ratio = Math.min(window.devicePixelRatio || 1, SHARP[fidelity()]);
-        wide = canvas.clientWidth;
-        high = canvas.clientHeight;
-        if (canvas.width !== Math.round(wide * ratio) || canvas.height !== Math.round(high * ratio)) { canvas.width = Math.round(wide * ratio); canvas.height = Math.round(high * ratio); }
+        near = view.near ?? 1;
+        const sharp = Math.min(window.devicePixelRatio || 1, SHARP[fidelity()]), ratio = sharp * near;
+        wide = canvas.clientWidth / near; // seen from far the window holds more of the land: all is drawn as ever, only smaller
+        high = canvas.clientHeight / near;
+        if (canvas.width !== Math.round(canvas.clientWidth * sharp) || canvas.height !== Math.round(canvas.clientHeight * sharp)) { canvas.width = Math.round(canvas.clientWidth * sharp); canvas.height = Math.round(canvas.clientHeight * sharp); }
         pen.setTransform(ratio, 0, 0, ratio, 0, 0);
         left = Math.round((wide / 2 - view.x * CELL) * ratio) / ratio;
         top = Math.round((high / 2 - view.y * CELL) * ratio) / ratio;
-        canvas.dataset.lies = `${left} ${top} ${CELL}`; // for a robot that has to find a cell: where the land's nought is, and how large a cell
+        canvas.dataset.lies = `${left * near} ${top * near} ${CELL * near}`; // for a robot that has to find a cell: where the land's nought is, and how large a cell
     }
 
     /** All pieces of one mask as the pen's path. rise: px it stands higher; lines: gathers its free edges, where near(x, y) says so. */
     function outline(span, has, rise = 0, lines = null, near = null) {
+        // every cell is asked once; and a row of pieces that are full is one strip: seen from far there are four times as many
+        const row = span.right - span.left + 3, mask = new Uint8Array(row * (span.bottom - span.top + 3));
+        for (let y = span.top - 1, n = 0; y <= span.bottom + 1; y++) for (let x = span.left - 1; x <= span.right + 1; x++, n++) if (has(x, y)) mask[n] = 1;
+        const held = (x, y) => mask[(y - span.top + 1) * row + x - span.left + 1];
         pen.beginPath();
         for (let y = span.top; y <= span.bottom + 1; y++) {
             for (let x = span.left; x <= span.right + 1; x++) {
-                const code = cornerOf(has, x, y);
+                const code = cornerOf(held, x, y);
                 if (!code) continue;
+                if (code === 15) {
+                    let end = x;
+                    while (end < span.right + 1 && cornerOf(held, end + 1, y) === 15) end++;
+                    // along every corner of the half grid, as the pieces beside it go: no gap opens between them
+                    const to = (u, v, first) => { const [px, py] = spotOf(u, v); if (first) pen.moveTo(px, py - rise); else pen.lineTo(px, py - rise); };
+                    for (let u = x - 0.5; u <= end + 0.5; u += 0.5) to(u, y - 0.5, u < x);
+                    to(end + 0.5, y);
+                    for (let u = end + 0.5; u >= x - 0.5; u -= 0.5) to(u, y + 0.5);
+                    to(x - 0.5, y);
+                    pen.closePath();
+                    x = end;
+                    continue;
+                }
                 for (const shape of SHAPES[code]) {
                     shape.forEach(([u, v], n) => { const [px, py] = spotOf(x - 0.5 + u, y - 0.5 + v); if (n) pen.lineTo(px, py - rise); else pen.moveTo(px, py - rise); });
                     pen.closePath();
@@ -317,5 +334,5 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
     /** The land is left: all sheets give their memory back at once. */
     function leave() { behind.drop(); tiles.drop(); painted.drop(); canvas.width = canvas.height = 0; }
 
-    return { paint, cellOf, spotOf, leave };
+    return { paint, cellOf: (x, y) => cellOf(x / near, y / near), spotOf: (x, y) => spotOf(x, y).map((part) => part * near), leave };
 }

@@ -63,6 +63,15 @@ function hand(pen, spot) {
     pen.stroke();
 }
 
+function spyglass(pen, spot) {
+    const tube = (from, to, wide, colour) => { pen.beginPath(); line(pen, spot, [from, to]); pen.strokeStyle = colour; pen.lineWidth = wide; pen.stroke(); };
+    pen.lineCap = 'butt';
+    tube([0.14, 0.8], [0.44, 0.52], 7, '#8d6a45');
+    tube([0.42, 0.54], [0.66, 0.32], 10, '#a5825b');
+    tube([0.64, 0.34], [0.84, 0.16], 13, '#8d6a45');
+    for (const [from, to, wide] of [[[0.4, 0.56], [0.45, 0.51], 12], [[0.62, 0.36], [0.67, 0.31], 15], [[0.82, 0.18], [0.87, 0.13], 17]]) tube(from, to, wide, '#d9b45a');
+}
+
 function shovel(pen, spot) {
     pen.lineCap = 'round';
     pen.beginPath();
@@ -128,6 +137,7 @@ export function pictureOf(name, size = 44) {
     canvas.width = canvas.height = Math.round(size * sharp);
     pen.scale(sharp, sharp);
     if (name === 'hand') hand(pen, spot);
+    else if (name === 'spyglass') spyglass(pen, spot);
     else if (name === 'shovel') shovel(pen, spot);
     else if (name === 'ladder') drawLadder(pen, LOOKS.ladder, (u, v) => spot(0.14 + u * 0.72, 0.06 + v * 0.88));
     else if (name === 'lamp') drawLamp(pen, LOOKS.lamp, (u, v) => spot(0.1 + u * 0.8, 0.04 + v * 0.9));

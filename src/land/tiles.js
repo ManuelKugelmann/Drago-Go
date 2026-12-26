@@ -48,7 +48,7 @@ export function toned(image, tone) {
     const by = tone.map((wanted, i) => wanted / (sum[i] / (px.length / 4) || 1));
     for (let n = 0; n < px.length; n += 4) for (let i = 0; i < 3; i++) px[n + i] *= by[i];
     pen.putImageData(all, 0, 0);
-    return carried(read);
+    return read;
 }
 
 /**

@@ -75,6 +75,10 @@
 .land-thing > canvas { display: block; width: 44px; height: 44px; margin: 4px; transition: translate 0.12s, scale 0.12s; }
 .land-thing[aria-pressed='true'] { background: radial-gradient(closest-side, #fff6d8, #fff6d8aa 62%, #fff6d800); }
 .land-thing[aria-pressed='true'] > canvas { translate: 0 -3px; scale: 1.12; }
+/* glove and spyglass share a place: the one that is not held lies small at its corner, as soon as the place is the chosen one */
+.land .land-thing > canvas.land-other { position: absolute; right: -1px; bottom: -1px; display: none; width: 22px; height: 22px; margin: 0; translate: none; scale: none; pointer-events: none; }
+.land .land-thing[aria-pressed='true'] > canvas.land-other { display: block; }
+.land-held[data-far] .land-thing:not([aria-pressed='true']) { opacity: 0.55; } /* seen from far nothing is changed: taking one of them comes near again */
 .land-thing > .land-costs { position: absolute; right: 0; bottom: 0; width: 19px; height: 19px; pointer-events: none; }
 @media (max-width: 440px) { .land-held { width: 222px; } } /* four in a row, twice */
 @media (max-height: 480px) { .land:has(> .clear-ask:not([hidden])) .land-held { visibility: hidden; } } /* the bubble takes the room of the row while something is asked */
@@ -82,5 +86,5 @@
 @media (prefers-reduced-motion: reduce) { .land-thing > canvas { transition: none; } }
 
 /* the dragon that goes along stands in the land (companion.js): above the earth, under the signs and the row of things; a tap goes through it */
-.land-dragon { position: absolute; z-index: 1; left: 0; top: 0; pointer-events: none; filter: var(--light-dragon, none); will-change: transform; }
+.land-dragon { position: absolute; z-index: 1; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; filter: var(--light-dragon, none); will-change: transform; }
 .land-dragon > canvas { display: block; width: 100% !important; height: auto !important; }
