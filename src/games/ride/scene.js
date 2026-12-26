@@ -57,6 +57,9 @@ export function resizeScene(scene, canvas, most = 2, top = 0) {
     scene.painter?.fit(scene);
 }
 
+/** Where a point of the hill is in the picture right now, in px from its upper left corner. */
+export const onScreen = (scene, x, y) => [(x - scene.cam.x) * scene.width / scene.vw, (y - scene.cam.y) * scene.height / scene.vh];
+
 // Far ridge with angular peaks: two octaves of straight-line noise.
 function ridge(ctx, scene, layer, parallax, base, amp, color, span) {
     const shift = scene.cam.x * parallax * scene.scale;
