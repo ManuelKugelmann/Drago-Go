@@ -17,9 +17,10 @@
     flex-direction: column;
     align-items: center;
     gap: 10px;
-    /* the painted picture of the game, of an evening; without one, the plain ground.
+    /* the painted picture of the game, of an evening; without one, the plain ground. --art-near: what stands nearer in it, painted on its own (place.js).
        Words that stand on it are light: 5.6 to 1 and more on each of the pictures */
     background:
+        var(--art-near, none) var(--art-at, center) / cover no-repeat,
         var(--art, none) var(--art-at, center) / cover no-repeat,
         var(--ground, #0d2833);
     color: var(--text, #f3f7f4);
@@ -30,9 +31,10 @@
 .game-calm {
     background:
         linear-gradient(rgb(128 128 128 / 0.3) 0 0),
+        var(--art-near, none) var(--art-at, center) / cover no-repeat,
         var(--art, none) var(--art-at, center) / cover no-repeat,
         var(--ground, #0d2833);
-    background-blend-mode: saturation, normal, normal;
+    background-blend-mode: saturation, normal, normal, normal;
 }
 
 /* a window wider than high shows only a band of the picture: of one with sky the lower band, so its ground, wall or path is in sight */

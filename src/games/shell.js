@@ -19,11 +19,10 @@
 //   homeLand – it plays in the home of the dragon's kind: the painting of that land (data/scenes.js) hangs behind it and behind the end of the round, instead of the game's own;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
 // Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
-import { hangAmbient } from '../ambient/hang.js';
-import { setArt } from '../art.js';
 import { SCENES } from '../data/scenes.js';
 import { daytime } from '../map/life.js';
 import { hourOf, lightGame } from './hour.js';
+import { hangPainting } from './place.js';
 import { appear, drawn, pictures } from '../kit/appear.js';
 import { asSignpost } from '../signpost.js';
 import './shell.css';
@@ -50,7 +49,6 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         frame.className = 'game-window';
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
         const art = options.place || (options.homeLand && SCENES[friend.category]?.art) || game.art;
-        if (art) setArt(overlay, art);
         const time = daytime(new Date().getHours());
         lightGame(overlay, game, time);
         frame.setAttribute('role', 'dialog');
@@ -75,7 +73,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
                 <button type="button" class="game-done">Fertig</button>
             </div>`;
         const $ = (selector) => overlay.querySelector(selector);
-        const stopAmbient = options.quiet ? () => {} : hangAmbient(overlay, art);
+        const painting = hangPainting(overlay, art, options.quiet);
         const memory = {};
         const stopGrowing = growWithWindow(frame);
         let asking = false, said = ''; // while the child is asked about leaving, what the game says waits in `said`
@@ -158,7 +156,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             keepShown();
             hand.stop();
             stopGrowing();
-            stopAmbient();
+            painting.stop();
             refit.disconnect();
             clearTimeout(looking);
             company(false);
@@ -235,6 +233,6 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         $('.game-go').addEventListener('click', () => close(false));
         $('.game-again').addEventListener('click', round);
         document.body.append(frame);
-        appear(frame, Promise.all([pictures(art ? [art] : []), round()]).then(drawn));
+        appear(frame, Promise.all([pictures(painting.pictures), round()]).then(drawn));
     });
 }

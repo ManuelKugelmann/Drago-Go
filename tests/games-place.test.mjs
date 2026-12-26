@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+
+registerHooks({ load: (url, context, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) });
+const { paintingFor } = await import('../src/games/place.js');
+const { GAMES } = await import('../src/games/games.js');
+const { PLACES } = await import('../src/data/meetings.js');
+
+test('a wide window shows the wide painting of a place, an upright one the upright painting', () => {
+    assert.deepEqual(paintingFor('encounter-town', 844, 390), { art: 'deep/town-wide-behind', near: null, moves: 'encounter-town-wide' });
+    assert.deepEqual(paintingFor('encounter-town', 390, 780), { art: 'encounter-town', near: null, moves: 'encounter-town' });
+    assert.equal(paintingFor('encounter-town', 700, 700).art, 'encounter-town');
+});
+
+test('where a wide painting has a nearer layer, it hangs there, too', () => {
+    for (const [place, { wide }] of Object.entries(PLACES)) if (wide) {
+        const layer = `deep/${place}-wide-near`;
+        assert.equal(paintingFor(`encounter-${place}`, 844, 390).near, existsSync(new URL(`../public/art/${layer}.webp`, import.meta.url)) ? layer : null, place);
+    }
+});
+
+test('what has no wide painting stays as it is', () => {
+    assert.equal(paintingFor('encounter-sky', 844, 390).art, 'encounter-sky');
+    assert.equal(paintingFor('game-clock', 844, 390).art, 'game-clock');
+    assert.equal(paintingFor(undefined, 844, 390).art, undefined);
+});
+
+test('every game has its painting for both shapes of window', () => {
+    for (const { id, art } of GAMES.filter((game) => game.art)) for (const [width, height] of [[390, 780], [844, 390]])
+        assert.ok(existsSync(new URL(`../public/art/${paintingFor(art, width, height).art}.webp`, import.meta.url)), `${id} ${width}x${height}`);
+});

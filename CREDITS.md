@@ -44,6 +44,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the rain in the pictures of the reading book, `public/art/things/drawn-rain.webp`: `scripts/draw-rain.py`, by code
 - the scaffold of the Zahlenmauer, `public/art/things/scaffold.webp`: `scripts/join-scaffold.py`, by code with the grain of our own painted board
 - what the wagon carries, `public/art/things/supply-*.webp`: `scripts/join-supplies.py`, by code; sack, apples and the colours of the hay from our own paintings listed here
+- the market table of "Was ist mehr?" and the goods on it, `public/art/things/stall-*.webp`: `scripts/join-stall.py`, by code out of our own painted board and the supplies above
 - hill with the river bed and wooden sluice of Funkenfluss, `public/art/ember/`: `scripts/build-river-hill.py`, out of our own title image, painted layers of the ground, rocks and grass listed here
 - the wide meadow, `public/art/deep/meadow-wide*`, carried on to both sides: `scripts/carry_on.py`, out of that painting itself and our own tree, bush and grass pictures
 - the wide pond, ice cave, town, forest and desert, `public/art/deep/{water,ice,town,forest,desert}-wide*`, carried on to both sides: `scripts/carry_by_seam.py`, out of those paintings themselves
