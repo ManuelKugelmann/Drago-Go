@@ -2,7 +2,7 @@
 // slides down on its belly, walks up the climbs, jumps and flies, and the child collects only the numbers of that row. Rules in rules.js, the ride in sim.js, the picture in scene.js.
 import './ride.css';
 import { ROWS, NEEDED, defaultRow, isWon, advice } from './rules.js';
-import { atFork, groundAt } from './track.js';
+import { atFork, groundAt, slopeAt } from './track.js';
 import { createRun, advance } from './sim.js';
 import { createPainter } from './painted.js';
 import { createScene, resizeScene, drawScene, onScreen, pixelsPerUnit } from './scene.js';
@@ -77,11 +77,14 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         root.querySelector('.ride-example').textContent = `${row}, ${row * 2}, ${row * 3} … ${row * 10}`;
     }
     choose();
-    root.querySelector('.ride-picker').addEventListener('click', (event) => {
-        const step = Number(event.target.closest('button')?.dataset.step);
-        if (!step || going) return;
+    function change(step) {
+        if (going) return;
         row = memory.row = ROWS[(ROWS.indexOf(row) + step + ROWS.length) % ROWS.length];
         choose();
+    }
+    root.querySelector('.ride-picker').addEventListener('click', (event) => {
+        const step = Number(event.target.closest('button')?.dataset.step);
+        if (step) change(step);
     });
 
     const scene = createScene(themeInHour(theme, hour), slider, painting, walker);
@@ -89,7 +92,9 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     let postAt = 0;
     const fit = () => {
         resizeScene(scene, canvas, RATIOS[pace.level], boxOf(root.querySelector('.ride-frame')).top - boxOf(canvas).top);
-        if (!going) postAt = Math.min(scene.vw * POST.share, POST.most); // once the ride has begun it stays where it stood
+        if (going) return; // once the ride has begun the signpost stays where it stood
+        postAt = Math.min(scene.vw * POST.share, POST.most);
+        post.style.setProperty('--slope', slopeAt(run.track, postAt).toFixed(3)); // its foot is cut along the hill
     };
     const sizes = new ResizeObserver(fit);
     sizes.observe(canvas);
@@ -98,7 +103,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     let touched = false, led = 0; // the first ride: whether the child has touched the picture, and for how many seconds its finger has led a flight
     const touch = () => { touched = true; };
 
-    root.querySelector('.ride-go').addEventListener('click', () => {
+    function begin() {
         if (going) return;
         going = true;
         post.classList.add('left'); // it stays where it stands; the dragon rides away from it
@@ -108,6 +113,14 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         canvas.addEventListener('keydown', touch, { once: true });
         canvas.focus({ preventScroll: true });
         say(`Sammle die Zahlen der ${row}er-Reihe!`);
+    }
+    root.querySelector('.ride-go').addEventListener('click', begin);
+    // a desk: the slope has the keys from the first moment (no ring round a board on a phone) – arrows change the row, Enter or Space starts
+    canvas.addEventListener('keydown', (event) => {
+        if (going) return;
+        const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+        if (step) change(step);
+        else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); begin(); }
     });
 
     /** The signpost keeps its place in the snow of the hill, whatever the eye does. */
@@ -154,6 +167,6 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
             : `Im Tal! ${run.good} richtig, ${run.bad} daneben. ${advice(run, row)} Nochmal?`);
     }
     requestAnimationFrame(frame);
-    root.querySelector('.ride-go').focus({ preventScroll: true }); // a desk starts the ride with the keys
+    canvas.focus({ preventScroll: true });
     say(`Sammle mindestens ${NEEDED} Zahlen aus deiner Reihe. Lass die anderen liegen!`);
 }

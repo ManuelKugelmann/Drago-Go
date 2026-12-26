@@ -105,6 +105,7 @@ function tree(ctx, x, y, s) {
 }
 
 const BEHIND = 0.35; // of its size: so far down behind the crest a plant has its foot
+const WAITS = [-130, 90]; // world units round the top of the hill, where the dragon waits: nothing grows there, it stands free against what lies behind
 
 /** What grows behind the crest of a hill, drawn before the hill: the dragon rides past in front of it and nothing stands in its way. */
 function plants(ctx, scene, track, lane, x0, x1) {
@@ -113,7 +114,7 @@ function plants(ctx, scene, track, lane, x0, x1) {
         if (density < 0.4) continue;
         for (let k = 0; k < (density > 0.82 ? 3 : density > 0.62 ? 2 : 1); k++) {
             const x = i * 130 + hash(i + lane * 31 + k * 17) * 100;
-            if (inChasm(track, lane, x)) continue;
+            if (inChasm(track, lane, x) || (x > WAITS[0] && x < WAITS[1])) continue;
             // where the routes lie apart, a plant of the front route stays lower than the back route: nothing stands before the dragon up there
             const room = lane || splitAt(track, x) < 0.02 ? Infinity : rimAt(track, 0, x) - rimAt(track, 1, x) - PLANT_CLEAR;
             const size = Math.min((16 + hash(i * 5 + k * 3 + lane) * 24) * (lane ? 0.8 : 1), room / PLANT_TALL);
