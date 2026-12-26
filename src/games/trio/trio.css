@@ -7,27 +7,38 @@
     gap: var(--rows);
 }
 
-/* what is asked, and what counts on this board */
-.trio-words { width: 100%; max-width: 420px; padding: 6px 14px 8px; }
-.trio-ask { margin: 0; font-size: clamp(17px, 5 * var(--vw), 21px); line-height: 1.2; font-weight: 700; }
-.trio-count { margin: 2px 0 0; color: #8a4d10; font-weight: 700; font-size: clamp(15px, 4.4 * var(--vw), 18px); }
+/* What is asked, and an example of it, on a sign that hangs from above on two ropes, like the riddle in "Buchstaben-Brücke". */
+.trio-words {
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    width: min(300px, 80 * var(--vw));
+    padding: 13px 20px 15px;
+    text-align: center;
+    background: url(/art/bridge/sign.webp) center / 100% 100% no-repeat, linear-gradient(#d2a56c, #b4854e) center / calc(100% - 10px) calc(100% - 10px) no-repeat;
+    color: var(--ink);
+    filter: brightness(calc(0.2 + 0.8 * var(--light, 1)));
+}
+.trio-words::before, .trio-words::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 8%;
+    bottom: calc(100% - 8px);
+    width: 3px;
+    height: 100cqh;
+    border-inline: 1px solid #4a2e1e;
+    background: repeating-linear-gradient(170deg, #c9a66f 0 3px, #8d6a43 3px 5px);
+}
+.trio-words::after { left: auto; right: 8%; }
+.trio-ask { margin: 0; font-size: clamp(17px, 5 * var(--vw), 21px); line-height: 1.2; font-weight: 700; white-space: nowrap; }
+.trio-count { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } /* read out, not shown: the lamps show it */
 
 /* eighteen lamps on three strings: on a narrow screen they get smaller before they take a second row */
 .trio .lights { --lamp: min(15px, 3.7 * var(--vw)); flex: none; }
 
-/* what counts on this board: two rows, more where the writing is set large. The board is fitted to what is left
-   when a board starts; the rule of a board never changes after that. */
-.trio-rule {
-    flex: none;
-    width: 100%;
-    min-height: 40px;
-    margin: 0;
-    display: grid;
-    place-items: center;
-    font-size: clamp(14px, 3.8 * var(--vw), 15px);
-    line-height: 1.3;
-    text-align: center;
-}
+/* The board is fitted to what is left when a board starts; the example of a board never changes after that. */
+.trio-rule { margin: 3px 0 0; font-weight: 600; font-size: clamp(16px, 4.6 * var(--vw), 19px); line-height: 1.25; }
 
 /* The board is the wall of an old temple in the desert, a niche for every stone (boards/wall-6, scripts/paint-wall.py: 7.1 cells wide, 6.8
    high, the first niche 0.3 cells from the left and 0.8 from the top; a cell is a stone and its gap). It lies under everything that is
@@ -143,6 +154,8 @@
 /* narrower than any phone: a phone whose writing is set large, where 13 px are 17 px on the glass */
 @container game (max-width: 300px) {
     .trio-ask { font-size: 15px; }
+    .trio-words::before { left: 14%; }
+    .trio-words::after { right: 14%; }
     .game .trio-stone { font-size: 14px; }
 }
 
@@ -159,6 +172,5 @@
     }
     .trio-board::before { --over: 0.8; } /* here nothing stands above the wall: it reaches out of the window */
     .trio-ask { font-size: 17px; }
-    .trio-rule { min-height: 0; }
-    .trio-words { width: calc(100% - 26px); justify-self: start; } /* the wall reaches over the edge of its half */
+    .trio-words { width: min(260px, 100cqw - var(--beside) - 60px); padding-inline: 12px; justify-self: center; }
 }
