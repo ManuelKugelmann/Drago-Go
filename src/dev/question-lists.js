@@ -60,10 +60,11 @@ const storyLists = Object.entries(STORIES).flatMap(([subject, stories]) => stori
 // ---- games with lists of their own ----
 
 const sentenceLists = Object.entries(SENTENCES).map(([subject, rows]) => ({
-    id: `sentences-${subject}`, subject, whole: true, name: 'Sätze bauen', note: 'Satz-Baumeister: Die Teile liegen gemischt da.',
+    id: `sentences-${subject}`, subject, whole: true, name: 'Sätze bauen', note: 'Satz-Baumeister: Die Teile liegen gemischt da. Was vor den drei Punkten steht, liegt schon an seinem Platz.',
     rows: () => rows.map((row) => {
-        const [right, ...also] = rightOrders(row).map((order) => written(order, row.end));
-        return { ref: `sentences/${row.tiles.join(' ')}`, question: row.tiles.toSorted((a, b) => a.localeCompare(b, 'de')).join(' · '), right, wrong: [], also, why: [row.de, SENTENCE_HINTS[row.kind]].filter(Boolean).join(' – '), grades: band(row.from, row.to) };
+        const [right, ...also] = rightOrders(row).map((order) => written(order, row.end)), pinned = row.pinned ?? 0;
+        const lying = pinned ? `${written(row.tiles.slice(0, pinned), '')} … ` : '', loose = row.tiles.slice(pinned).toSorted((a, b) => a.localeCompare(b, 'de')).join(' · ');
+        return { ref: `sentences/${row.tiles.join(' ')}`, question: `${lying}${loose}`, right, wrong: [], also, why: [row.de, SENTENCE_HINTS[row.kind]].filter(Boolean).join(' – '), grades: band(row.from, row.to) };
     }),
 }));
 
