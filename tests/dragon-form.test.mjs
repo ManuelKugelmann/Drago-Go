@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { Vector3 } from 'three';
+import { Bone, Vector3 } from 'three';
 import { WING_TYPES } from '../src/data/dragonWingTypes.js';
 import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS } from '../src/data/dragonForms.js';
 import { FOOTING, footingOf, spotsUnder } from '../src/dragons/form/footing.js';
@@ -12,6 +12,9 @@ import { wildGrowth, wildLook } from '../src/care/wild.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
 import { tintOf } from '../src/dragons/form/tint.js';
 import { formFor } from '../src/dragons/form/which.js';
+import { headingOf, movesOf } from '../src/dragons/form/moves.js';
+import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, step } from '../src/dragons/painted/motion.js';
+import { seeded } from '../src/dragons/random.js';
 import { paceLine, paceOf } from '../src/dev/pace-note.js';
 
 const FORMS = [...[...DRAGON_FORMS, ...MATCHED_FORMS].map((form) => form.file), ...Object.values(KIND_FORMS).map((name) => `${name}-coarse`)], file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url);
@@ -190,7 +193,10 @@ test('3D form: other wings stand on both sides, reach out as far as they should 
             }
             assert.ok(Math.abs(reach.L - reach.R) < 1e-3 && reach.L > (small.includes(wingType) ? 0.12 : 0.3) && reach.L < 1.2, `${told}: ${reach.L} ${reach.R}`);
             assert.ok(net.positions.every(Number.isFinite) && net.normals.every(Number.isFinite) && net.uvs.every(Number.isFinite), told);
-            assert.ok(net.index.length / 3 < 4200, `${told}: ${net.index.length / 3} triangles`);
+            assert.ok(net.index.length / 3 < 4400, `${told}: ${net.index.length / 3} triangles`);
+            assert.equal(net.folds.at.length, (net.positions.length / 3 - net.folds.from) * 3, `${told}: all of the wing folds`);
+            const [open, shut] = [net.positions.slice(net.folds.from * 3), net.folds.at].map((list) => Math.max(...Array.from({ length: list.length / 3 }, (_, i) => Math.hypot(list[i * 3] - at[0], list[i * 3 + 1] - at[1]))));
+            assert.ok(shut < open, `${told}: ${shut} folded, ${open} spread`);
         }
     }
 });
@@ -202,4 +208,48 @@ test('a paw on the ground throws a shade, a lifted one hardly any, and hands non
     assert.equal(footingOf(rest).some((bone) => bone.startsWith('fore')), false);
     assert.equal(footingOf({ ...rest, fore4L: [0.1, 0.04, 0.2] }).length, FOOTING);
     assert.ok(spotsUnder(rest, (bone) => lifted[bone], -2).every(([, , , much]) => much === 0));
+});
+
+test('3D form: sitting and lying it stays on the ground, its tail goes round to the side it is told', () => {
+    for (const name of Object.values(KIND_FORMS)) {
+        const rig = rigOf(`${name}-coarse`), rest = restOf(rig), list = bonesOf(rig.bones);
+        for (const action of ['sit', 'lie']) {
+            const tips = [1, -1].map((side) => {
+                const { hip, turns } = poseOf(rest, action, 0, { breath: 0, wag: 0, swing: 0, side }), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()]));
+                for (const { key, up, at } of list) {
+                    bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
+                    bones[key].rotation.set(...(turns[key] ?? [0, 0, 0]));
+                    if (up) bones[up].add(bones[key]);
+                }
+                bones.hip.position.set(...hip);
+                bones.hip.updateMatrixWorld(true);
+                const where = (key) => bones[key].getWorldPosition(new Vector3());
+                for (const { key } of list) if (/hip|hind4|tail/.test(key)) assert.ok(where(key).y > 0 && where(key).y < 0.2, `${name} ${action} ${key}: ${where(key).y}`);
+                return where('tail6');
+            });
+            assert.ok(tips[0].z > 0.05 && tips[1].z < -0.05, `${name} ${action}`);
+        }
+    }
+});
+
+test('3D form: does what the painted dragon does, and nothing jumps while it does it', () => {
+    const rest = { ...restOf(rigOf('frostling-coarse')), wings: rigOf('frostling-coarse').wings }, chance = seeded(3);
+    for (const [look, name] of [[{}, 'happy'], [{ look: 'child' }, 'talk'], [{}, 'spin'], [{}, 'pounce'], [{}, 'wave'], [{ facing: 'left' }, 'eat'], [{ mood: 'sleepy' }, 'nod'], [{ pose: 'sit' }, 'walk']]) {
+        const motion = createMotion(look, chance);
+        letMorph(motion, true);
+        letTurn(motion);
+        letLookAhead(motion);
+        act(motion, name);
+        let before = null;
+        for (let i = 0; i < 300; i++) {
+            step(motion, 1 / 30);
+            const frame = frameOf(motion), moves = movesOf(rest, frame), { turns, hip } = moves.pose;
+            for (const [key, turn] of Object.entries(turns)) assert.ok(key in rest.at && turn.slice(0, 3).every(Number.isFinite), `${name} ${key}`);
+            assert.ok([...hip, moves.heading, moves.talk, moves.shut, moves.smile, ...moves.gaze].every(Number.isFinite), name);
+            if (before) assert.ok(Math.hypot(...hip.map((value, k) => value - before[k])) < 0.06, `${name} at ${i}`);
+            before = hip;
+        }
+    }
+    assert.equal(headingOf({ view: 'back' }), Math.PI / 2);
+    assert.ok(Math.cos(headingOf({ flip: 1 })) > 0.9 && Math.cos(headingOf({ flip: -1 })) < -0.9);
 });

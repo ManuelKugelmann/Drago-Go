@@ -164,22 +164,29 @@ vec4 mouthAt(vec3 skin) {
     return vec4(c, max(inside, rim * ends) * smoothstep(.02, .14, open));
 }`;
 
-/** The second number of the place in the painting tells what is drawn on a part of a wing: veins in a skin, the shaft and the barbs of a feather or leaf, the net of a dragonfly's wing. More than HIDE. */
-export const GRAIN = { skin: 20, feather: 30, net: 40 };
+/** The second number of the place in the painting tells what is drawn on a part of a wing. All more than HIDE. */
+export const GRAIN = { skin: 20, feather: 30, net: 40, crystal: 50, scales: 60, leaf: 70 };
 const GRAINED = `
 #define GRAINS 19.
 float thread(float at, float wide) { float d = abs(fract(at + .5) - .5), w = max(fwidth(at), .001); return (1. - smoothstep(wide, wide + w * 1.5, d)) * clamp(wide * 6. / w, 0., 1.); }
+float near(float at, float wide) { float w = max(fwidth(at), .001); return 1. - smoothstep(wide, wide + w * 1.5, abs(at)); }
 vec3 grained(vec3 c, vec2 at) {
-    if (at.y > GRAINS + 20.) {
-        float u = at.x, v = at.y - 40., net = u * 2.6 + (abs(fract(v * 13.) - .5) - .25) * .7, row = floor(net + 6.), spot = smoothstep(.70, .72, v) * smoothstep(.86, .84, v) * smoothstep(.45, .6, u);
-        return c * (1. - .34 * thread(net, .05)) * (1. - .30 * thread(v * 13. + row * .5, .05)) * (1. - .5 * spot) * mix(.82, 1., smoothstep(0., .25, v));
+    float kind = floor(at.y / 10.), u = at.x, v = at.y - kind * 10., a = abs(u);
+    if (kind > 6.5) return mix(c, c * 1.4 + .05, near(u, .05 * (1.2 - v)) * .8) * (1. - .22 * thread(v * 7. - a * 1.1, .07) * smoothstep(.06, .2, a)) * mix(1., .82, smoothstep(.55, 1., a)) * mix(.86, 1.04, v); // a leaf
+    if (kind > 5.5) { // of a butterfly: veins that part, pale spots in its rim
+        float x = fract(u + .5) - .5, fork = max(v - .42, 0.) * .42, w = fwidth(u) * 1.5, vein = max((1. - smoothstep(.035, .035 + w, abs(x))) * step(v, .62), (1. - smoothstep(.022, .022 + w, abs(abs(x) - fork))) * step(.42, v)) * step(v, .8);
+        vec2 spot = vec2(fract(u * 2.) - .5, (v - .915) * 7.);
+        return mix(c * (1. - .42 * vein) * mix(.84, 1.06, smoothstep(.1, .7, v)), vec3(.96, .92, .80), .85 * (1. - smoothstep(.20, .27, length(spot))));
     }
-    if (at.y > GRAINS + 10.) {
-        float u = abs(at.x), v = at.y - 30.;
-        return c * (1. - .34 * (1. - smoothstep(.05, .13, u)) * smoothstep(1., .8, v)) * (1. - .20 * thread(v * 8. - u * .9, .10) * smoothstep(.1, .3, u)) * mix(1.06, .90, u);
+    if (kind > 4.5) return (u > 0. ? c * 1.22 + .05 : c * .66) * mix(.88, 1.08, v) + .16 * near(u, .06) + .10 * near(v - .62 - u * .3, .012) * step(0., u); // a crystal: a light side and a dark one
+    if (kind > 3.5) { // of a dragonfly: clear, a dark rib in front, large cells beside it and small ones behind
+        float ahead = step(.30, u), cells = mix(thread(v * 12. + floor(u * 2.6 + 5.) * .5, .035), thread(v * 6. + .2 * u, .025), ahead), rows = near(u - .30, .03) + (1. - ahead) * thread(u * 2.6 + (abs(fract(v * 12.) - .5) - .25) * .5, .035);
+        float sheen = smoothstep(.35, 0., abs(fract(v * 1.4 + u * .22) - .5));
+        c = c * (1. - .26 * max(cells, min(rows, 1.))) + .10 * sheen;
+        return c * (1. - .62 * smoothstep(.80, .90, u)) * (1. - .6 * smoothstep(.72, .74, v) * smoothstep(.86, .84, v) * smoothstep(.30, .36, u)) * mix(.80, 1., smoothstep(0., .2, v));
     }
-    float v = at.y - 20.;
-    return c * (1. - .30 * thread(at.x, .035) * smoothstep(1.05, .5, v)) * (1. - .16 * thread(at.x * 4. + .35 * sin(v * 9.), .10) * smoothstep(.25, .6, v)) * (1. - .10 * thread(v * 5. + .5 * sin(at.x * 5.), .08));
+    if (kind > 2.5) return c * (1. - .34 * (1. - smoothstep(.05, .13, a)) * smoothstep(1., .8, v)) * (1. - .20 * thread(v * 8. - a * .9, .10) * smoothstep(.1, .3, a)) * mix(1.06, .90, a); // a feather
+    return c * mix(1.12, .92, smoothstep(.5, 0., abs(fract(u) - .5))) * (1. - .22 * thread(u, .03) * smoothstep(1.05, .5, v)) * (1. - .16 * thread(u * 4. + .35 * sin(v * 9.), .10) * smoothstep(.25, .6, v)) * (1. - .10 * thread(v * 5. + .5 * sin(u * 5.), .08)); // skin between fingers
 }`;
 
 const SKIN = `
@@ -244,7 +251,7 @@ void main() {
     }
     float free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), lit = card && covered > 0. ? 1. : min(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5), free), low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
 #ifdef OWN
-    if (own && vUv.y > GRAINS) lit = max(lit, .8 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing
+    if (own && vUv.y > GRAINS) lit = max(lit, .92 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing
 #endif
     vec3 shade = covered > 0. ? mix(cool, bellyShade, smoothstep(.30, .16, own ? 1. : distance(raw, bellyTone))) : cool;
     c = mix(c, mouth.rgb, mouth.a) * (mix(shade, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));

@@ -49,7 +49,7 @@ export const STRETCHED = { floor: 0.79, height: 0.73 }; // flying away stretched
 export const LIVE = { floor: 0.91, height: 0.85 };
 
 /** Of the pictures of a strip. */
-export const placeOf = ({ compact, level, view }) => (compact ? (view === 'back' ? COMPACT_BACK : COMPACT) : level ? STRETCHED : SQUARE);
+const placeOf = ({ compact, level, view }) => (compact ? (view === 'back' ? COMPACT_BACK : COMPACT) : level ? STRETCHED : SQUARE);
 
 const inTurn = createQueue();
 const stills = new WeakMap(); // canvas of a still picture -> the promise that it is painted
@@ -58,7 +58,8 @@ export const stillPainted = (canvas) => stills.get(canvas) ?? Promise.resolve();
 const ratioOf = (most) => Math.min(window.devicePixelRatio || 1, most);
 const sceneGap = () => (detail('scene') < PLAIN_FROM ? SCENE_GAP : ALONE_GAP);
 
-export function paintedImage(dragon, size, options = {}, onFail) {
+/** solid: () -> figuresOf() of form/figure.js, where this dragon is to be drawn from its 3D form; null: from its painting. The same for the two below. */
+export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
     const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(littleRoom() ? STILL_IN_LITTLE : STILL_RATIO));
     const place = options.compact ? COMPACT : SQUARE;
     canvas.width = canvas.height = pixels;
@@ -69,21 +70,28 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     const tall = () => !options.compact && parts && (dragon.look?.stature || grownOn(dragon)); // may reach over the edge
     const paint = () => (tall() ? fitted(make, place.height * pixels, place.floor * pixels).figure : make(place.height * pixels))(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
-    if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.snout || dragon.look?.stature || dragon.look?.eyes || irisOf(dragon) || dragon.look?.wings || dragon.look?.wingShape || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || backFinOf(dragon) || clawsOf(dragon) || tipOf(dragon)) stills.set(canvas, Promise.all([paintingsOf(dragon, { pose: cellFor(options), cell }), dressingOf(dragon, options.growth)]).then(([found, grown]) => {
-        if (!found) return onFail(canvas);
-        ({ image, parts } = found);
-        dressing = grown;
-        // the colours in two halves, then each layer of what grows on its head, then the picture: each is work enough for one turn
-        inTurn(() => { prepareColours(dragon); });
-        inTurn(() => { coloursOf(dragon); });
-        for (const layer of dressing) inTurn(() => { layer.on('stand'); });
-        return inTurn(paint);
-    }));
-    else {
-        const sheet = cellOf(dragon, cellFor(options), cell), plain = () => { ({ image } = sheet); single = true; paint(); };
-        if (sheet.state === 'ready') plain();
-        else stills.set(canvas, sheet.ready.then((worked) => (worked ? plain() : onFail(canvas))));
-    }
+    const flat = () => {
+        if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.snout || dragon.look?.stature || dragon.look?.eyes || irisOf(dragon) || dragon.look?.wings || dragon.look?.wingShape || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || backFinOf(dragon) || clawsOf(dragon) || tipOf(dragon)) stills.set(canvas, Promise.all([paintingsOf(dragon, { pose: cellFor(options), cell }), dressingOf(dragon, options.growth)]).then(([found, grown]) => {
+            if (!found) return onFail(canvas);
+            ({ image, parts } = found);
+            dressing = grown;
+            // the colours in two halves, then each layer of what grows on its head, then the picture: each is work enough for one turn
+            inTurn(() => { prepareColours(dragon); });
+            inTurn(() => { coloursOf(dragon); });
+            for (const layer of dressing) inTurn(() => { layer.on('stand'); });
+            return inTurn(paint);
+        }));
+        else {
+            const sheet = cellOf(dragon, cellFor(options), cell), plain = () => { ({ image } = sheet); single = true; paint(); };
+            if (sheet.state === 'ready') plain();
+            else return sheet.ready.then((worked) => (worked ? plain() : onFail(canvas)));
+        }
+        return null;
+    };
+    const drawn = solid ? solid().then((figures) => inTurn(() => {
+        try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false }); } finally { figures.drop(); }
+    })).catch((error) => { console.warn(error); return flat(); }) : flat();
+    if (drawn) stills.set(canvas, drawn);
     return canvas;
 }
 
@@ -94,7 +102,7 @@ export function walkOf(dragon, { mood = natureOf(dragon), growth, fed, runs } = 
 }
 
 /** next() paints one picture of the loop; while the pictures are still loading it paints nothing and says there is more to come. */
-export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, larger = 1, ...options } = {}, onFail) {
+export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, larger = 1, ...options } = {}, onFail, solid = null) {
     const walk = action === 'walk' ? walkOf(dragon, options) : null, body = bodyOf(dragon, options);
     if (walk) options.mood ??= natureOf(dragon);
     const canvas = document.createElement('canvas'), pixels = Math.round(size * Math.min(larger * (window.devicePixelRatio || 1), STRIP_RATIO));
@@ -103,12 +111,14 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
     const cell = (place.height * pixels) / STAND, view = options.view ?? 'side';
-    let figure = null, at = 0, instead = null, found = null, dressing = [], dressed = 0, waits = true;
-    Promise.all([paintingsOf(dragon, { pose: cellFor(options), view, cell }), dressingOf(dragon, options.growth)]).then(([paintings, grown]) => { found = paintings; dressing = grown; waits = false; });
+    let figure = null, at = 0, instead = null, found = null, dressing = [], dressed = 0, waits = true, figures = null, stride = walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0;
+    const flat = () => Promise.all([paintingsOf(dragon, { pose: cellFor(options), view, cell }), dressingOf(dragon, options.growth)]).then(([paintings, grown]) => { found = paintings; dressing = grown; waits = false; });
+    if (solid) solid().then((made) => { figures = made; figure = made.make({ height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact }); if (walk) stride = figure.stride() * place.height; waits = false; }).catch((error) => { console.warn(error); return flat(); });
+    else flat();
     const next = () => {
         if (waits) return true;
-        if (!found) { instead ??= onFail(canvas); return instead(); }
-        if (at >= frames) return false;
+        if (!found && !figures) { instead ??= onFail(canvas); return instead(); }
+        if (at >= frames) { figures?.drop(); figures &&= { drop() {} }; return false; }
         if (dressed < dressing.length) { dressing[dressed++].on(view === 'side' ? 'stand' : view); return true; } // what grows on its head is drawn once, each layer in a turn of its own
         figure ??= createFigure(found.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts: found.parts, turns: found.turns, dressing });
         const ctx = canvas.getContext('2d');
@@ -121,7 +131,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
         at += 1;
         return true;
     };
-    return { canvas, frames, seconds: seconds ?? walk?.seconds ?? (action === 'fly' ? WINGBEAT_SECONDS : IDLE_SECONDS), stride: walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0, next };
+    return { canvas, frames, seconds: seconds ?? walk?.seconds ?? (action === 'fly' ? WINGBEAT_SECONDS : IDLE_SECONDS), get stride() { return stride; }, next };
 }
 
 /** Gets ready for a live dragon in a box so many CSS px wide, before something else keeps the graphics card busy. */
@@ -138,16 +148,16 @@ export function covered(canvas, top = topScreenLately()) {
     return Boolean(top) && !top.contains(canvas) && !canvas.closest('[role="dialog"]')?.contains(top);
 }
 
-export function mountPainted(container, dragon, options, onFail) {
+export function mountPainted(container, dragon, options, onFail, solid = null) {
     berryReady();
     const pacer = createPacer();
-    let current = { ...options }, figure = null, poses = null, asked = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, rests = false, touched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = 0, shown = null, work = null, again = false, is = null, waits = true; // spare: room for a leap; shown: what was painted last; work: the pieces of its next figure, again: it is old before it is ready, is: what the one it has is made of; waits: for its parts
+    let current = { ...options }, figure = null, poses = null, asked = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, rests = false, touched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = 0, shown = null, figures = null, work = null, again = false, is = null, waits = true; // spare: room for a leap; shown: what was painted last; work: the pieces of its next figure, again: it is old before it is ready, is: what the one it has is made of; waits: for its parts
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
     container.append(canvas);
 
-    const make = (made, tall) => createFigure(made.poses, dragon, { ...made, height: tall });
+    const make = (made, tall) => (made.figures ? made.figures.make({ ...made, height: tall }) : createFigure(made.poses, dragon, { ...made, height: tall }));
     let larger = 1; // how many times its size it is shown: a game may be enlarged as a whole (games/zoom.js)
     const ratioHere = () => ratioAt(detail('scene'), larger * (window.devicePixelRatio || 1));
     function layout() {
@@ -165,6 +175,7 @@ export function mountPainted(container, dragon, options, onFail) {
 
     // What grows on it is drawn once for each picture it is seen in, a layer at a time; after that createFigure only takes it.
     function* pieces(made, tall) {
+        if (made.figures) { yield; return yield* fitting((high) => make(made, high), LIVE.height * tall, LIVE.floor * tall); }
         const seen = new Set(['stand', cellFor(current), ...(made.ahead ? [made.ahead.head.kind === 'quarter' ? 'quarter' : 'front'] : []), ...(made.turns ? VIEWS : [])]);
         for (const picture of seen) for (const layer of made.dressing) {
             const net = layer.on(picture);
@@ -179,9 +190,9 @@ export function mountPainted(container, dragon, options, onFail) {
 
     // Its next figure is got ready in pieces; until it is there the one before is painted. What came with it can be shown from then on.
     function renew() {
-        if (!(poses || parts) || waits || !width) return;
+        if (!(figures || poses || parts) || waits || !width) return;
         if (work) { again = true; return; } // it is finished first: a box that changes with every picture would never show anything
-        const made = { growth: current.growth, fed: current.fed, poses, parts, turns, dressing, ahead, wide: Math.round(width * ratio), tall: Math.round(height * ratio) };
+        const made = { growth: current.growth, fed: current.fed, figures, poses, parts, turns, dressing, ahead, wide: Math.round(width * ratio), tall: Math.round(height * ratio) };
         if (is && Object.keys(made).every((key) => made[key] === is[key])) return;
         const steps = pieces(made, made.tall);
         work = () => {
@@ -190,10 +201,11 @@ export function mountPainted(container, dragon, options, onFail) {
             ({ figure, spare } = value);
             is = made;
             work = null;
-            letMorph(motion, canMorph(dragon.species, made.parts));
-            letPose(motion, Boolean(made.poses));
-            if (made.turns) letTurn(motion);
-            if (made.ahead) letLookAhead(motion);
+            const all = Boolean(made.figures); // a form can do all of it
+            letMorph(motion, all || canMorph(dragon.species, made.parts));
+            letPose(motion, all || Boolean(made.poses));
+            if (all || made.turns) letTurn(motion);
+            if (all || made.ahead) letLookAhead(motion);
             if (again) { again = false; renew(); }
         };
     }
@@ -202,14 +214,14 @@ export function mountPainted(container, dragon, options, onFail) {
 
     // The views from the front and from behind are fetched when they are first asked for, and for a dragon that plays: it goes round and round. In a scene it walks about: there they come with its parts (below).
     function fetchTurns() {
-        if (turns || (!plays && !current.lively && ['left', 'right', undefined].includes(current.facing))) return;
+        if (solid || turns || (!plays && !current.lively && ['left', 'right', undefined].includes(current.facing))) return;
         turnsOf(dragon, formed).then((found) => { if (found && !turns && !gone) { turns = found; renew(); if (formed) turnsOf(dragon, true); } });
     }
 
     // The heights of its skin are fetched when something shines on it, or it shines itself; a device that is slow does without (rig/light.js).
     const shines = () => Boolean(current.sun || current.lights?.length || SIGNS[dragon.look?.element]?.glow) && fidelity() === 'full';
     function fetchForms() {
-        if (formed || !shines()) return;
+        if (solid || formed || !shines()) return;
         formed = true;
         partsOf(dragon, true);
         if (poses) posesOf(dragon, true);
@@ -219,7 +231,7 @@ export function mountPainted(container, dragon, options, onFail) {
 
     // The sheet with its other poses is fetched when it is to sit or lie, or when there are no parts it could stand on.
     function fetchPoses(needed = cellFor(current) !== 'stand') {
-        if (!needed) return null;
+        if (solid || !needed) return null;
         return asked ??= posesOf(dragon, formed).then((image) => {
             if (gone) return;
             if (!image) { if (!parts) onFail(); return; }
@@ -231,7 +243,7 @@ export function mountPainted(container, dragon, options, onFail) {
 
     // So is the head that looks at the child.
     function fetchAhead() {
-        if (ahead || current.look !== 'child') return null;
+        if (solid || ahead || current.look !== 'child') return null;
         return aheadOf(dragon, formed).then((found) => { if (found && !ahead && !gone) { ahead = found; renew(); if (formed) aheadOf(dragon, true); } });
     }
 
@@ -245,7 +257,7 @@ export function mountPainted(container, dragon, options, onFail) {
             if (!before && desk.spent >= STEP_MS) return 0; // its first picture is a piece of its own
         }
         if (!figure) return 0;
-        if (!poses && !drawer()) fetchPoses(true); // the graphics card was taken away
+        if (!solid && !poses && !drawer()) fetchPoses(true); // the graphics card was taken away
         const gap = rests ? calmGap(usual) : usual;
         if (pacer.due(ms, gap) === null) return work || !shown ? 0 : Math.max(0, shown.at + gap - ms);
         if (anew) last = ms;
@@ -265,7 +277,7 @@ export function mountPainted(container, dragon, options, onFail) {
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, wide, tall);
         const moment = { ...own, hop: leapIn(own.hop, spare), aside }, lit = shines() ? { sun: current.sun, lights: current.lights } : null;
-        figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, shadowed: current.shadow !== false, lit });
+        figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, shadowed: current.shadow !== false, lit, ms: anew ? undefined : ms });
         glows = mirrored(figure.glows, moment.flip);
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
         const placeRests = current.onPaint?.(ms, true) || 0;
@@ -299,17 +311,21 @@ export function mountPainted(container, dragon, options, onFail) {
     document.addEventListener('visibilitychange', run);
     stand(); // its size is told by the two above once the page has laid itself out: asked for here, the whole new screen would have to be worked out at once
     run();
-    fetchTurns();
     // All it is made of comes at about the same time, and each time its figure would have to be got ready anew: so it waits for the last of it.
     const show = () => { if (!gone) { renew(); run(); } };
-    const onTheWay = [
-        Promise.all([partsOf(dragon), fetchPoses()]).then(([found]) => { parts = found; return parts && drawer() ? null : fetchPoses(true); }),
-        dressingOf(dragon, options.growth).then((found) => { dressing = found; }),
-        fetchAhead(),
-        options.onPaint && turnsOf(dragon).then((found) => { turns ??= found; }),
-    ];
-    Promise.all(onTheWay).then(() => { if (gone) return; waits = false; fetchForms(); show(); });
-    onTheWay[0].then(() => { setTimeout(() => { if (waits) { waits = false; show(); } }, PATIENCE_MS); }); // without what is late
+    const flat = () => {
+        fetchTurns();
+        const onTheWay = [
+            Promise.all([partsOf(dragon), fetchPoses()]).then(([found]) => { parts = found; return parts && drawer() ? null : fetchPoses(true); }),
+            dressingOf(dragon, options.growth).then((found) => { dressing = found; }),
+            fetchAhead(),
+            options.onPaint && turnsOf(dragon).then((found) => { turns ??= found; }),
+        ];
+        Promise.all(onTheWay).then(() => { if (gone) return; waits = false; fetchForms(); show(); });
+        onTheWay[0].then(() => { setTimeout(() => { if (waits) { waits = false; show(); } }, PATIENCE_MS); }); // without what is late
+    };
+    if (solid) solid().then((made) => { if (gone) { made.drop(); return; } figures = made; waits = false; show(); }).catch((error) => { console.warn(error); solid = null; if (!gone) flat(); });
+    else flat();
 
     return {
         set(changes) {
@@ -341,6 +357,7 @@ export function mountPainted(container, dragon, options, onFail) {
             window.removeEventListener('pointerdown', watch);
             window.removeEventListener('pointermove', watch);
             canvas.remove();
+            figures?.drop();
         },
     };
 }
