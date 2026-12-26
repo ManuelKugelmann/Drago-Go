@@ -6,7 +6,7 @@ import { hexInHour } from '../hour-colour.js';
 // route, cap: the colour of the edge on top of them (front, back), plants, and the rock that lies in the way.
 export const THEMES = {
     ice: { sky: ['#6fb6e6', '#e6f6fb'], sun: '#ffffff', ridges: ['#b9dcee', '#96c6e2', '#74aed3'], front: ['#ffffff', '#cfe6f3'], back: ['#dcedf7', '#a9cfe6'], ink: '#24506b', inkBack: '#6a9ab6',
-        look: { far: 'encounter-mountain', ground: 'adventure/ground-snow-floor', back: 'adventure/ground-snow-low', cap: ['#ffffff', '#eef7fc'], plants: ['adventure/snow-fir', 'sprites/tree-spruce', 'adventure/snow-fir', 'sprites/tree-fir'], rock: 'adventure/snow-rock' } },
+        look: { far: 'builder/winter', ground: 'adventure/ground-snow-floor', back: 'adventure/ground-snow-low', cap: ['#ffffff', '#eef7fc'], plants: ['adventure/snow-fir', 'sprites/tree-spruce', 'adventure/snow-fir', 'sprites/tree-fir'], rock: 'adventure/snow-rock' } },
     desert: { sky: ['#f2a65a', '#fde8b8'], sun: '#fff6d8', ridges: ['#eec489', '#e2a968', '#d18d4f'], front: ['#fdeeb5', '#e9c277'], back: ['#f2d596', '#d9a862'], ink: '#6b3f1d', inkBack: '#a8763f',
         look: { far: 'encounter-desert', ground: 'adventure/ground-island-low', back: 'adventure/ground-island-low', cap: ['#fbe6ae', '#f0d39a'], plants: ['sprites/grass-tall', 'sprites/grass-seed', 'sprites/bush-low', 'sprites/grass-seed'], rock: 'sprites/rock' } },
     forest: { sky: ['#62b8d8', '#e3f5d6'], sun: '#fffbe0', ridges: ['#b4dba6', '#8fc587', '#69ac6b'], front: ['#d9f2b4', '#8fcf7a'], back: ['#b4dd96', '#6fb468'], ink: '#1f4d2c', inkBack: '#4f8a52',
