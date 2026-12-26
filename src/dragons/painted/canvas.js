@@ -48,6 +48,9 @@ export const COMPACT_BACK = { floor: 0.875, height: 0.79 }; // seen from behind 
 export const STRETCHED = { floor: 0.79, height: 0.73 }; // flying away stretched out (level.js): the tail hangs far down, the wings go high up
 export const LIVE = { floor: 0.91, height: 0.85 };
 
+/** Of the pictures of a strip. */
+export const placeOf = ({ compact, level, view }) => (compact ? (view === 'back' ? COMPACT_BACK : COMPACT) : level ? STRETCHED : SQUARE);
+
 const inTurn = createQueue();
 const stills = new WeakMap(); // canvas of a still picture -> the promise that it is painted
 /** Resolves when this still picture is on its canvas: what a dragon wears or has grown is painted some turns after its sheet is there. */
@@ -95,7 +98,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
     const walk = action === 'walk' ? walkOf(dragon, options) : null, body = bodyOf(dragon, options);
     if (walk) options.mood ??= natureOf(dragon);
     const canvas = document.createElement('canvas'), pixels = Math.round(size * Math.min(larger * (window.devicePixelRatio || 1), STRIP_RATIO));
-    const place = !options.compact ? (options.level ? STRETCHED : SQUARE) : options.view === 'back' ? COMPACT_BACK : COMPACT;
+    const place = placeOf(options);
     canvas.width = pixels * frames;
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;

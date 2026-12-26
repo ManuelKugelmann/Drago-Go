@@ -48,6 +48,22 @@ export function skin(roots, tips, thick, tones) {
     return outwards({ at, out, tone, corners });
 }
 
+/** Thin skin with rows from its root to its edge. columns: [[point of each row], ..] side by side, tones: a colour for each point */
+export function sheet(columns, thick, tones) {
+    const at = [], out = [], tone = [], corners = [], many = columns.length, rows = columns[0].length, last = many - 1;
+    for (const side of [1, -1]) columns.forEach((points, i) => points.forEach((point, j) => {
+        const next = columns[Math.min(last, i + 1)], before = columns[Math.max(0, i - 1)], up = Math.max(1, j), way = unit(cross(add(next[up], before[up], -1), add(points[up], points[up - 1], -1))).map((value) => value * side);
+        at.push(...add(point, way, thick * (j === rows - 1 ? 0.3 : 1)));
+        out.push(...way);
+        tone.push(...tones[i][j], 0);
+    }));
+    const other = many * rows, four = (a, b, c, d) => corners.push(a, b, c, b, d, c);
+    for (let i = 0; i < last; i++) for (let j = 0; j < rows - 1; j++) for (const from of [0, other]) { const a = from + i * rows + j; four(a, a + rows, a + 1, a + rows + 1); }
+    for (let i = 0; i < last; i++) { const a = i * rows + rows - 1; four(a, a + rows, other + a, other + a + rows); } // the rim
+    for (const a of [0, last * rows]) for (let j = 0; j < rows - 1; j++) four(a + j, a + j + 1, other + a + j, other + a + j + 1);
+    return outwards({ at, out, tone, corners });
+}
+
 /** Turns every triangle so that it looks where its corners do: the contour is drawn on the far sides. */
 function outwards(piece) {
     const { at, out, corners } = piece, of = (list, i) => [list[i * 3], list[i * 3 + 1], list[i * 3 + 2]];
@@ -59,9 +75,9 @@ function outwards(piece) {
 }
 
 /** The same piece on the other side of the dragon. */
-export function mirrored({ at, out, tone, corners, rounds }) {
+export function mirrored({ at, out, tone, corners, rounds, grain }) {
     const turned = (list) => list.map((value, i) => (i % 3 === 2 ? -value : value));
-    return { at: turned(at), out: turned(out), tone, rounds, corners: corners.map((_, i) => corners[i - (i % 3) + [0, 2, 1][i % 3]]) };
+    return { at: turned(at), out: turned(out), tone, rounds, grain, corners: corners.map((_, i) => corners[i - (i % 3) + [0, 2, 1][i % 3]]) };
 }
 
 const DEGREE = Math.PI / 180, STEPS = 11, RING = 0.03; // from one ring of a horn to the next, heights
