@@ -8,6 +8,7 @@ import { PLACES } from '../data/meetings.js';
 // Paintings of a game's own that have another one for wide windows, and under which name the things that move in that are kept
 const ACROSS = {
     'game-clock': { art: 'game-clock-wide', near: null, moves: 'game-clock-wide' }, // the same room with three windows (scripts/build-tower-wide.py)
+    'cave-pantry': { art: 'deep/cave-pantry-wide-behind', near: null, moves: 'deep/cave-pantry-wide-behind' }, // the kitchen of the home with its rooms beside the fire
     'game-lovers': { art: 'deep/meadow-wide-behind', near: null, moves: 'encounter-meadow-wide' }, // what is seen over the garden wall
 };
 const WIDE_FROM = 1.1; // width by height of a window from which on the wide painting shows more of its place than the upright one

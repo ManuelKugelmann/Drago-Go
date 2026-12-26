@@ -1,11 +1,9 @@
-/* "Drachenküche": the kitchen in the cave. From top to bottom: the slate with the recipe, dragon and pot, the table with what is touched.
+/* "Drachenküche": the kitchen in the cave, seen by a child that stands at its table. From top to bottom: the slate with the recipe, dragon and pot before the
+   fire, the table with what is touched; held sideways slate and dragon stand beside each other, and the table goes across the whole window.
    Every part has its share of the height, whatever is written on it, so nothing moves. --u: a unit that grows with the window. */
-/* the class stays on the game while its end is shown, so the words there stand on dark rock as well */
-.game.kitchen-room { --ground: #3b2a22; background: var(--art, none) center bottom / auto 125% no-repeat, var(--ground); }
-/* the home's own kitchen: its floor begins behind the feet of dragon and pot, the fire burns between them */
-@media (min-aspect-ratio: 7/10) { .game.kitchen-room { background-size: cover; background-position: center 62%; } }
-/* beside the table: behind dragon and pot alone, the fire at the same height in every window; past its edge begins the next arch */
-@media (min-aspect-ratio: 1/1) { .game.kitchen-room { background-size: max(52 * var(--vw), 62 * var(--vh)) auto; background-position: left 0 top min(0px, 78 * var(--vh) - 50 * var(--vw)); background-repeat: repeat-x; } }
+.game:has(.kitchen) { --ground: #3b2a22; overflow: clip; /* what is past the glass is cut and never makes the game scroll: every part is a share of the room it has, so nothing else can be out of reach */ }
+/* the home's own kitchen, a little larger than the window: its floor begins behind the feet of dragon and pot (place.js hangs it up) */
+.kitchen-view { --art-at: 50% 100%; position: absolute; z-index: -1; isolation: isolate; inset: calc(-25 * var(--vh)) 0 0; background: var(--art, none) var(--art-at) / cover no-repeat; }
 
 /* the least height is the flex-basis: held up by a min-height, Chrome counts the cqh in here as 0 and the slate and the things are gone */
 .kitchen { position: relative; width: 100%; flex: 1 0 300px; container-type: size; }
@@ -17,14 +15,15 @@
     max-width: 420px;
     margin-inline: auto;
     padding: calc(1.6 * var(--u)) calc(4 * var(--u));
-    border: calc(2.1 * var(--u)) solid #a8703f;
-    border-radius: 14px;
+    border: calc(2.4 * var(--u)) solid transparent;
+    border-radius: 7px;
     outline: var(--line) solid var(--edge);
     outline-offset: -1px;
-    background: linear-gradient(160deg, #35594c, #2a483f);
-    box-shadow: inset 0 0 0 var(--line) #1f362f, 0 5px 12px rgb(20 10 6 / 0.45);
+    /* wiped many times, in a frame of planks */
+    background: radial-gradient(46% 30% at 30% 34%, rgb(226 238 228 / 0.07), transparent) padding-box, radial-gradient(50% 34% at 74% 72%, rgb(226 238 228 / 0.06), transparent) padding-box,
+        linear-gradient(160deg, #31504a, #243b39) padding-box, linear-gradient(rgb(255 196 120 / 0.1), rgb(38 20 10 / 0.3)) border-box, url(/art/school/boards.webp) 50% 30% / 150% auto border-box, #8a5c36 border-box;
+    box-shadow: inset 0 0 0 var(--line) #1a2b29, inset 0 4px 9px rgb(8 16 16 / 0.55), 0 7px 14px rgb(20 10 6 / 0.5);
     color: #f6f4e8;
-    overflow: hidden;
     text-size-adjust: none; /* its writing fills it already; set larger by the phone, the sum would lie on the question */
 }
 .kitchen-slate p { position: absolute; left: calc(3 * var(--u)); right: calc(3 * var(--u)); margin: 0; }
@@ -55,7 +54,7 @@
 .kitchen-pot.filled { --pot: var(--full); }
 .stirs .kitchen-pot { animation: kitchen-stir 0.35s linear infinite; }
 /* buying: no fire and no pot yet, the full basket stands there and before it the bowl for the money */
-.kitchen[data-step='buy'] .kitchen-hearth::before { opacity: 0; }
+.kitchen[data-step='buy'] .kitchen-hearth::before { bottom: -5%; background: radial-gradient(38% 9% at 38% 88%, rgb(20 10 6 / 0.6), transparent), radial-gradient(26% 7% at 80% 90%, rgb(20 10 6 / 0.6), transparent); }
 .kitchen[data-step='buy'] .kitchen-pot { background: var(--bowl) 104% 100% / 46% auto no-repeat, var(--basket-front) 8% 88% / 64% auto no-repeat, var(--berry) 21% 34% / 18% auto no-repeat, var(--berry) 53% 31% / 18% auto no-repeat, var(--berry) 37% 24% / 20% auto no-repeat, var(--basket) 8% 88% / 64% auto no-repeat; animation: none; }
 /* what was put down stays to be seen: the money over the bowl's rim, the hourglasses in a row before the pot */
 .kitchen-laid { position: absolute; display: flex; align-items: flex-end; justify-content: center; }
@@ -73,24 +72,21 @@
 .kitchen-pot.good::after { content: ''; position: absolute; inset: -14% 0 50%; background: radial-gradient(circle at 20% 70%, #fff3b8 5%, transparent 7%), radial-gradient(circle at 42% 25%, #ffd66b 6%, transparent 8%), radial-gradient(circle at 64% 55%, #fff3b8 4%, transparent 6%), radial-gradient(circle at 82% 30%, #ffd66b 5%, transparent 7%); animation: kitchen-steam 0.9s ease-out both; }
 @keyframes kitchen-steam { from { translate: 0 30%; opacity: 0; } 40% { opacity: 1; } to { translate: 0 -34%; opacity: 0.2; } }
 
-/* the table: its wood goes on to the edges of the screen, and past them; what is past the glass is cut and never makes the game scroll
-   (every part of the kitchen is a share of the room it has, so nothing else can be out of reach) */
-.game:has(.kitchen) { overflow: clip; }
-.kitchen-table { top: 63cqh; bottom: 0; }
-.kitchen-table::before {
-    content: '';
-    position: absolute;
-    inset: 11% calc(-1 * var(--game-side) - 14px) -40px;
-    border-top: 5px solid #b98a57;
-    background: linear-gradient(rgb(38 20 10 / 0.12), rgb(38 20 10 / 0.5)), url(/art/school/boards.webp) center / 114% auto, #6a4a30;
-    box-shadow: 0 -1px 0 rgb(38 20 10 / 0.6);
-}
+/* The table the child stands at: its top lies flat before the eye, from the edge of the window up to where its planks end. --deep: how high that is on the screen;
+   the eye is 0.8 of it above that edge, as high as in the painting behind; a plane that is seen --far away is 1.25 times as long as that. */
+.kitchen-table { --deep: calc(36cqh + 16px); --far: calc(1.6 * var(--deep)); --long: min(260 * var(--vw), 11 * var(--deep)); --planks: 118%; top: 64cqh; bottom: 0; }
+.kitchen-top { position: absolute; top: 0; left: 50%; width: calc(100 * var(--vw)); height: var(--deep); translate: -50%; perspective: var(--far); perspective-origin: 50% -80%; }
+.kitchen-top i { position: absolute; left: 50%; bottom: 0; width: var(--long); height: calc(1.25 * var(--far)); translate: -50%; transform-origin: 50% 100%; transform: rotateX(90deg); box-shadow: 0 0 0 2px var(--edge), 0 0 24px 10px rgb(16 9 6 / 0.55); }
+/* the planks go away from the child, their nailed ends are at the far side */
+.kitchen-top i::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(1.25 * var(--far)); height: var(--long); translate: -50% -50%; rotate: 90deg; background: url(/art/school/boards.webp) 0 50% / var(--planks) auto repeat-y, #4a3120; }
+/* the fire shines over it from behind */
+.kitchen-top i::after { content: ''; position: absolute; inset: 0; background: radial-gradient(calc(42 * var(--vw)) 78% at 50% 0, rgb(255 190 110 / 0.34), transparent), linear-gradient(rgb(38 20 10 / 0.05), rgb(30 16 10 / 0.5)); }
 .game .kitchen-table button { min-width: 0; min-height: 48px; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; color: #fffaf0; font-weight: 700; line-height: 1.1; }
 /* light letters with a soft shadow on the wood */
 .kitchen-table :is(b, span) { white-space: nowrap; }
 .kitchen-scoop b, .kitchen-foot span { font-size: max(14px, calc(5 * var(--u))); text-shadow: 0 1px 2px rgb(30 16 8 / 0.95), 0 0 6px rgb(30 16 8 / 0.8); }
 
-.kitchen-scoops { position: absolute; top: 0; left: 0; right: 0; height: 61%; max-width: 420px; margin-inline: auto; display: grid; grid-template-columns: 1fr 1fr 1fr 1.35fr; }
+.kitchen-scoops { position: absolute; top: -9%; left: 0; right: 0; height: 68%; max-width: 420px; margin-inline: auto; display: grid; grid-template-columns: 1fr 1fr 1fr 1.35fr; }
 .game .kitchen-scoop { position: relative; height: 100%; }
 .kitchen-scoop b { position: absolute; left: 0; right: 0; bottom: 4%; }
 /* the thing: true to scale among the four, its foot on one line, a shadow on the wood */
@@ -98,7 +94,10 @@
 .kitchen-flying { --px: min(0.152cqw, 0.092cqh); }
 .kitchen-thing { width: calc(var(--wide) * var(--px)); height: calc(var(--high) * var(--px)); }
 .kitchen-scoop .kitchen-thing { position: absolute; left: 50%; bottom: 27%; translate: -50% 0; }
-.kitchen-scoop .kitchen-thing::before { content: ''; position: absolute; z-index: -1; inset: auto -12% -6px; height: 16px; border-radius: 50%; background: radial-gradient(50% 50%, rgb(24 12 8 / 0.6), transparent); }
+.kitchen-scoop .kitchen-thing::before { content: ''; position: absolute; z-index: -1; inset: auto -14% -7px; height: 18px; border-radius: 50%; background: radial-gradient(50% 50%, rgb(24 12 8 / 0.7), transparent); }
+/* money lies flat on the wood, so it is seen lower than it is wide, and its edge below it */
+.kitchen-scoop .money { transform: scaleY(0.76); transform-origin: 50% 100%; box-shadow: 0 3px 0 -1px color-mix(in srgb, var(--rim) 55%, #2a180e), 2px 7px 7px rgb(24 12 8 / 0.55); }
+.kitchen-scoop .money::before { display: none; }
 .kitchen-scoop { isolation: isolate; }
 .kitchen-thing :is(img, svg) { display: block; width: 100%; height: 100%; overflow: visible; }
 .kitchen-scoop:active .kitchen-thing { scale: 0.94; transform-origin: 50% 100%; }
@@ -118,24 +117,28 @@
 .kitchen[data-step='buy'] .kitchen-stir i::before { inset: 0; width: auto; height: auto; translate: none; rotate: none; background: var(--purse) center / contain no-repeat; }
 .kitchen[data-step='cook'] .kitchen-stir i::before { inset: 0; width: auto; height: auto; translate: none; rotate: none; background: var(--embers) center / contain no-repeat; }
 .kitchen-foot span { position: absolute; left: 0; right: 0; bottom: 4%; }
-.game .kitchen-foot button:disabled { opacity: 0.5; }
+/* nothing to take back or to settle yet: out of the light, but as solid as the rest */
+.game .kitchen-foot button:disabled { opacity: 1; }
+.kitchen-foot button:disabled i { filter: brightness(0.62) saturate(0.7); }
+.kitchen-foot button:disabled span { opacity: 0.55; }
 
 @media (prefers-reduced-motion: reduce) {
     .stirs .kitchen-pot, .stirs .kitchen-pot b, .kitchen-pot.good::after { animation: none; }
 }
 
-/* A low, wide window (a phone held sideways): recipe and pot on the left, the table on the right. */
+/* Sideways (a phone held so, and every wide window: zoom.js): the slate on the left, dragon and pot beside it, and on the table everything in one row. */
 @container game (min-width: 560px) and (max-height: 480px) {
-    .game:has(.kitchen) .game-head { max-width: 700px; }
-    .game:has(.kitchen) .game-stage { max-width: 700px; }
+    .game:has(.kitchen) :is(.game-head, .game-stage) { max-width: 700px; }
+    .kitchen-view { right: calc(-14 * var(--vw)); bottom: min(0px, 34 * var(--vh) - 18 * var(--vw)); } /* the fire burns between slate and pot, and the dragon stands on the same stones in every width */
     .kitchen { flex-basis: 200px; }
     .kitchen > * { --u: min(0.5cqw, 1.05cqh); }
     .kitchen-slate { right: 51cqw; height: 54cqh; padding-inline: 8px; }
     .kitchen-slate p { left: 9px; right: 9px; }
-    .kitchen-hearth { right: 51cqw; top: 56cqh; height: 44cqh; }
-    .kitchen-table { left: 51cqw; top: 0; }
-    .kitchen-table::before { right: calc(-1 * var(--game-side) - 30vw); left: -10px; border-left: 4px solid #4d3220; border-radius: 6px 0 0; }
-    .kitchen-scoops, .kitchen-flying { --px: min(0.076cqw, 0.19cqh); }
+    .kitchen-hearth { left: 51cqw; top: 6cqh; height: 58cqh; }
+    .kitchen-table { top: 66cqh; --deep: calc(34cqh + 16px); --planks: 170%; }
+    .kitchen-scoops { top: -14%; right: 38%; height: 114%; max-width: none; }
+    .kitchen-foot { left: 63%; height: 114%; max-width: none; grid-template-columns: 5fr 6fr; }
+    .kitchen-scoops, .kitchen-flying { --px: min(0.084cqw, 0.195cqh); }
 }
 /* held sideways with the writing at its usual size: the small lines of the slate have the room for 14 px */
 @container game (min-width: 560px) and (min-height: 300px) and (max-height: 480px) {

@@ -125,6 +125,11 @@ export const AMBIENT = {
         { kind: 'spark', at: [[0.48, 0.54], [0.53, 0.545], [0.5, 0.53]], way: [0.015, -0.13], every: 3.6, takes: 3, size: 0.032 },
         { ...STAR, at: [[0.1, 0.46]], every: 5.4 },
     ],
+    'deep/cave-pantry-wide-behind': [
+        { ...LAMP, at: [[0.502, 0.556]], size: 0.42 * WIDER },
+        { kind: 'spark', at: [[0.492, 0.55], [0.511, 0.555], [0.5, 0.54]], way: [0.006, -0.13], every: 3.6, takes: 3, size: 0.032 * WIDER },
+        { ...STAR, at: [[0.349, 0.476]], every: 5.4, size: 0.065 * WIDER },
+    ],
     'cave-play': [
         { ...STAR, at: [[0.52, 0.15], [0.47, 0.24], [0.55, 0.28], [0.5, 0.34]], size: 0.1 },
         { ...LAMP, at: [[0.17, 0.225]], size: 0.24 },

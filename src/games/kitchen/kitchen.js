@@ -12,9 +12,11 @@ import { READ_MISSED, READ_RIGHT, pause } from '../../pause.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
 import { TAPS, amount, inSmall } from './orders.js';
+import { drawn, pictures } from '../../kit/appear.js';
 import { lights } from '../../kit/lights.js';
 import { FULL, NEEDED, ORDERS, PER_MEAL, isWon, newRound, stir, worked } from './rules.js';
 import { tapOn } from '../hand.js';
+import { hangPainting } from '../place.js';
 import { scoopThing } from './scoops.js';
 
 const STIR = 700; // ms the spoon goes round
@@ -24,7 +26,7 @@ const MEAL = 2800; // ms the dragon eats
 const TRIES = 3; // tries until a way is shown
 const NO_TEACH = { active: false, point() {}, done() {} };
 
-export const options = { ownDragon: true };
+export const options = { ownDragon: true, quiet: true }; // the painting hangs here, larger than the window: what moves in it, too
 
 export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, speaker }) {
     const { meals, orders } = newRound({ grade, random, fresh, closed: closed() });
@@ -39,6 +41,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         <div class="kitchen-slate"><p class="kitchen-meal"><span></span></p><p class="kitchen-ask"></p><p class="kitchen-in" aria-live="polite"></p></div>
         <div class="kitchen-hearth"><div class="kitchen-dragon"></div><div class="kitchen-pot"><b></b><div class="kitchen-laid"></div></div></div>
         <div class="kitchen-table">
+            <div class="kitchen-top"><i></i></div>
             <div class="kitchen-scoops"></div>
             <div class="kitchen-foot">
                 <button type="button" class="kitchen-back"><i></i><span>${TEXT.back}</span></button>
@@ -52,7 +55,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     const live = mountDragon($('.kitchen-dragon'), friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right' });
     speaker?.(live); // what the bubble says, this dragon says
     // The shell throws the stage away when the game is left or the round ends; the dragon has to be told.
-    const watch = new MutationObserver(() => { if (!root.isConnected) { live.destroy(); watch.disconnect(); } });
+    const view = document.createElement('div');
+    view.className = 'kitchen-view';
+    const painting = hangPainting(view, 'cave-pantry');
+    const watch = new MutationObserver(() => { if (!root.isConnected) { live.destroy(); painting.stop(); watch.disconnect(); } });
     const after = (ms, work) => setTimeout(() => { if (root.isConnected) work(); }, ms); // the game may be closed meanwhile
     const order = () => orders[current];
 
@@ -197,9 +203,9 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         after(still ? 0 : STIR, () => { root.classList.remove('stirs'); check(); });
     });
 
-    stage.parentElement.classList.add('kitchen-room');
-    stage.append(root);
+    stage.append(view, root);
     watch.observe(stage, { childList: true });
     watch.observe(document.body, { childList: true });
     show();
+    return pictures([...painting.pictures, 'school/boards', 'things/basket', 'things/basket-front', 'things/bowl', 'things/berry']).then(drawn); // kitchen and table are there when the game comes into sight
 }
