@@ -1,0 +1,1 @@
+var e={short:{kind:1,many:3,long:[.12,.42],lean:.7,from:-.2},long:{kind:1,many:2.6,long:[.24,.85],lean:.8,from:-.55},swept:{kind:1,many:1.9,long:[.1,.95],lean:1.5,from:.15},scales:{kind:2,many:2,long:[.36,.5],lean:.12,from:-.95},feathers:{kind:3,many:2.6,long:[.45,1],lean:1,from:-.9}};export{e as t};
