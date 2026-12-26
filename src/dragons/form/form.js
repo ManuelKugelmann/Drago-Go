@@ -14,7 +14,7 @@ const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
 const EYE_SIZE = 0.042, SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which channel of skins.png, how small, how deep
 const EYES = { size: 1, slant: 0, fierce: 0, lid: 0, lash: 1, thin: 1, brow: 0, blush: 0, slit: 0, low: 0, point: 0, high: 0, heavy: 0, wide: 1, lashes: null, iris: [0.86, 0.6, 0.33] };
 const LEAN = 0.62, COOL = [0.8, 0.85, 0.95];
-const BROWS = { rise: 0.01, frown: 0.017, level: 0.01, lid: 0.22, sorry: 0.05, cock: 0.006, sad: 0.4 }; // what a mood does: heights its brow goes up, its inner end down (level: up in a calm one), sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs; one brow higher than the other
+const BROWS = { rise: 0.01, frown: 0.017, level: 0.01, lid: 0.22, sorry: 0.08, cock: 0.006, sad: 0.4 }; // what a mood does: heights its brow goes up, its inner end down (level: up in a calm one), sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs; one brow higher than the other
 const JAW = -0.23, HEAD_BACK = 0.07; // turns when the mouth is wide open
 const HOLLOWS = 0.6; // how much darker it is where little light gets in
 const LAMPS = 2; // so many lamps near by light it

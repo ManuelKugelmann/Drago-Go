@@ -79,8 +79,8 @@ float soft(float d) { float w = fwidth(d) * .75 + 1e-5; return 1. - smoothstep(-
 float browAt(vec3 at) {
     if (eyeInk.y < .01) return 0.;
     float best = 1.;
-    vec3 out_ = normalize(eyeFace + vec3(0., .55, 0.));
-    for (int i = 0; i < ${BROW - 1}; i++) { vec3 a = at - browLine[i], b = browLine[i + 1] - browLine[i]; float t = clamp(dot(a, b) / dot(b, b), 0., 1.), k = (float(i) + t) / ${(BROW - 1).toFixed(1)}; vec3 off = a - b * t; float deep = dot(off, out_); off -= out_ * deep * step(abs(deep), .07) * .96; best = min(best, length(off) - browWide * mix(.0072, .0030, k) * smoothstep(-.12, .16, k)); }
+    vec3 out_ = normalize(eyeFace + vec3(0., .55, 0.)); // seen along this way the line lies on the brow, however the mood has moved it
+    for (int i = 0; i < ${BROW - 1}; i++) { vec3 a = at - browLine[i], b = browLine[i + 1] - browLine[i]; float deep = dot(a, out_); a -= out_ * deep * step(abs(deep), .12) * .96; b -= out_ * dot(b, out_); float t = clamp(dot(a, b) / dot(b, b), 0., 1.), k = (float(i) + t) / ${(BROW - 1).toFixed(1)}; vec3 off = a - b * t; best = min(best, length(off) - browWide * mix(.0072, .0030, k) * smoothstep(-.12, .16, k)); }
     return eyeInk.y * soft(best);
 }
 float closed(float x) { return -.34 - .30 * (1. - x * x); } // a sleeping eye is one calm bow

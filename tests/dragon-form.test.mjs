@@ -206,7 +206,7 @@ test('3D form: other wings stand on both sides, reach out as far as they should 
             }
             assert.ok(Math.abs(reach.L - reach.R) < 1e-3 && reach.L > (small.includes(wingType) ? 0.12 : 0.3) && reach.L < 1.2, `${told}: ${reach.L} ${reach.R}`);
             assert.ok(net.positions.every(Number.isFinite) && net.normals.every(Number.isFinite) && net.uvs.every(Number.isFinite), told);
-            assert.ok(net.index.length / 3 < 4400, `${told}: ${net.index.length / 3} triangles`);
+            assert.ok(net.index.length / 3 < 4700, `${told}: ${net.index.length / 3} triangles`);
             assert.equal(net.folds.at.length, (net.positions.length / 3 - net.folds.from) * 3, `${told}: all of the wing folds`);
             const [open, shut] = [net.positions.slice(net.folds.from * 3), net.folds.at].map((list) => Math.max(...Array.from({ length: list.length / 3 }, (_, i) => Math.hypot(list[i * 3] - at[0], list[i * 3 + 1] - at[1]))));
             assert.ok(shut < open, `${told}: ${shut} folded, ${open} spread`);

@@ -55,7 +55,7 @@ function fern({ rolled, long, thick, leaflets, leaves }, { end, way }, { lit, da
     const up = unit([-way[1], way[0], 0]), aim = (turn) => way.map((value, i) => value * Math.cos(turn) + up[i] * Math.sin(turn)), foot = end.map((value, i) => value - way[i] * 0.02), line = [foot], turns = [];
     for (let i = 0; i < FERN_STEPS; i++) { const t = i / FERN_STEPS; turns.push(-rolled * DEGREE * t ** 1.7); line.push(line[i].map((value, k) => value + (aim(turns[i])[k] * long * (1 - 0.8 * t)) / (FERN_STEPS * 0.6))); }
     const stem = tube(line, line.map((_, i) => mix([thick[0]], [thick[1]], i / FERN_STEPS)[0]), { tones: line.map((_, i) => mix(dark, lit, i / FERN_STEPS)), around: 5 });
-    const leaf = (root, turn, size, wide, aside) => blade({ root, way: unit(aim(turn).map((value, i) => value + (i === 2 ? aside : 0))), across: unit([-aim(turn)[1], aim(turn)[0], 0]), long: size, wide, flat: 0.2, bows: aim(turn - 1.2), bend: 40, lit, dark, steps: 3 });
+    const leaf = (root, turn, size, wide, aside) => blade({ root, way: unit(aim(turn).map((value, i) => value + (i === 2 ? aside : 0))), across: unit([-aim(turn)[1], aim(turn)[0], 0]), long: size, wide, flat: 0.2, bows: aim(turn - 1.2), bend: 40, lit, dark, steps: 3, around: 4 });
     return [stem, ...leaflets.map(([share, size], i) => leaf(along(line, share), turns[Math.floor(share * FERN_STEPS)] + 1.1, size, size * 0.3, i % 2 ? 0.5 : -0.5)), ...leaves.map(([turn, size, wide], i) => leaf(foot, turn * DEGREE, size, wide, i ? 0.3 : -0.3))];
 }
 
@@ -104,7 +104,7 @@ export function wornBy({ species, look }, places, colours) {
     const pieces = [], hides = { horns: false, claws: false, tail: false, back: false, ear: false, wing: false };
     if (look?.horns && GROWN[look.horns]) { hides.horns = true; for (const piece of hornsOf(look.horns, species, places.seat, places.brow, colours.horns, colours.hide)) pieces.push({ piece, bone: 'head', grows: true }); }
     else if (places.seat.line) for (const piece of both([collar([places.seat.line[0], mix(places.seat.line[0], places.seat.line[1], Math.min(1, (SEAT * 1.15) / far(...places.seat.line)))], places.seat.wide * 0.94, COLLAR.horn, colours.hide)])) pieces.push({ piece, bone: 'head', grows: true });
-    if (places.crown) for (const piece of crownOf(places.crown, species, colours.horns)) pieces.push({ piece, bone: 'head', grows: true });
+    if (places.crown && !hides.horns) for (const piece of crownOf(places.crown, species, colours.horns)) pieces.push({ piece, bone: 'head', grows: true });
     if (!look?.tail && OWN_TIPS[species]) for (const piece of fern(OWN_TIPS[species], places.tail, colours.wing)) pieces.push({ piece, bone: 'tail6' });
     if (look?.tail) { hides.tail = true; for (const piece of tailTip(look.tail, places.tail, colours[TAIL_TIPS[look.tail].of], colours.hide)) pieces.push({ piece, bone: 'tail6' }); }
     if (look?.back) { hides.back = true; pieces.push(...backFin(look.back, places.back, colours[BACK_FINS[look.back].of])); }

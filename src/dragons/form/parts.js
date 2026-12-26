@@ -108,7 +108,7 @@ export function collar([below, above], thick, { wide, high, uneven, folds }, { l
 }
 
 /** A flat leaf that begins at a root. way: where it goes, across: the way of its width, bows: the way it bends to, by so many degrees */
-export function blade({ root, way, across, long, wide, flat, bows, bend = 0, lit, dark, steps = 5 }) {
+export function blade({ root, way, across, long, wide, flat, bows, bend = 0, lit, dark, steps = 5, around = 6 }) {
     const line = [root], widths = [], tones = [];
     for (let i = 0; i <= steps; i++) {
         const t = i / steps, turn = bend * t * DEGREE, go = unit(add(way.map((value) => value * Math.cos(turn)), bows ?? [0, 0, 0], Math.sin(turn)));
@@ -116,5 +116,5 @@ export function blade({ root, way, across, long, wide, flat, bows, bend = 0, lit
         widths.push(wide * (0.34 + 0.66 * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.08)) ** 0.8) * (t > 0.97 ? 0.08 : 1));
         tones.push(mix(dark, lit, 0.2 + 0.8 * t));
     }
-    return tube(line, widths, { flat, across, tones, around: 6 });
+    return tube(line, widths, { flat, across, tones, around });
 }
