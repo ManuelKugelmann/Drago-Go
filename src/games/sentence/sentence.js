@@ -76,13 +76,20 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         return row;
     }
 
+    const leastLetters = () => Number(getComputedStyle(site).getPropertyValue('--letters-least')) || LEAST;
+    // what the sentence means, on the board: in two lines at most
+    function showMeaning() {
+        const { meaning: text } = sentences[current];
+        meaning.hidden = !text;
+        if (text) showFitted(meaning, `„${text}“`, leastLetters());
+    }
+
     // The wall as it stands: always as many rows as the window has room for (sentence.css). Rows of plain stones, and the rows of
     // the sentence between them: pinned words, laid words, holes, the end mark; plain stones at both ends of every row.
     function drawLine() {
         const sentence = sentences[current], wide = line.clientWidth;
         if (!sentence || !wide) return;
-        const set = getComputedStyle(line), high = parseFloat(set.getPropertyValue('--row-high')) || 48;
-        const least = Number(set.getPropertyValue('--letters-least')) || LEAST;
+        const set = getComputedStyle(line), least = leastLetters(), high = parseFloat(set.getPropertyValue('--row-high')) || 48;
         const longest = Math.max(...[...sentence.fixed, ...sentence.loose].map((text) => text.length));
         const { rows, each } = wallFor(wide, longest, sentence.places, Number(set.getPropertyValue('--rows-most')) || 3);
         const texts = Array.from({ length: sentence.places }, (_, index) => (shown ? shown[index] : index < sentence.fixed.length ? sentence.fixed[index] : laid[index]?.textContent ?? null));
@@ -107,6 +114,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         });
         const [above, below] = plainRows(Number(set.getPropertyValue('--rows-all')) || rows.length, rows.length);
         const fill = (many, from) => Array.from({ length: many }, (_, index) => plainRow(PLAIN[(from + index) % PLAIN.length], wide, high));
+        line.dataset.foot = below ? 'plain' : 'words'; // grass grows before plain stones only
         line.replaceChildren(...fill(above, 0), ...built, ...fill(below, above));
         for (const [button, text] of words) {
             showFitted(button, text, least); // several words are written in two lines, or smaller
@@ -122,8 +130,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         misses = 0;
         shown = null;
         laid = Array(sentence.places).fill(null);
-        meaning.hidden = !sentence.meaning;
-        if (sentence.meaning) showFitted(meaning, `„${sentence.meaning}“`);
+        showMeaning();
         line.className = 'sentence-line';
         bank.replaceChildren(...sentence.loose.map((text, index) => {
             const slab = element('button', 'sentence-tile', text);
@@ -217,10 +224,11 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
 
     stage.append(board);
     const dragon = placeDragon(spot, friend, 'side');
-    let wide = line.clientWidth;
+    const sizeOf = () => `${line.clientWidth} ${line.clientHeight}`; // the height tells of other rows (sentence.css)
+    let size = sizeOf();
     const sizes = new ResizeObserver(() => {
         dragon.fit();
-        if (line.clientWidth !== wide) { wide = line.clientWidth; drawLine(); }
+        if (sizeOf() !== size) { size = sizeOf(); drawLine(); showMeaning(); }
     });
     sizes.observe(spot);
     sizes.observe(line);

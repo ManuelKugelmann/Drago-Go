@@ -96,6 +96,8 @@
     pointer-events: none;
     background: var(--grass) 2% 100% / 24px auto no-repeat, var(--grass) 10% 100% / 15px auto no-repeat, var(--grass) 52% 100% / 14px auto no-repeat, var(--grass) 90% 100% / 26px auto no-repeat, var(--grass) 98% 100% / 18px auto no-repeat;
 }
+/* where the lowest row has words, only at its ends: nothing grows over a word */
+.sentence-line[data-foot='words']::before { background: var(--grass) 0% 100% / 16px auto no-repeat, var(--grass) 100% 100% / 16px auto no-repeat; }
 .sentence-row { display: flex; height: var(--row-high); }
 /* a hewn stone; the plain one under the picture is a little smaller, so it is not seen round it. Plain stones are a cooler, darker grey
    than those with words (--shade: sentence.js) */
@@ -180,7 +182,7 @@
     .sentence-bank { margin-top: 12px; gap: var(--bank-gap) 6px; }
     .game .sentence-bank .sentence-tile { padding: 0 10px 4px; font-size: 15px; }
     .game .sentence-line .sentence-tile { padding: 0 2px 2px; font-size: 15px; }
-    .sentence-meaning { font-size: 14px; }
+    .sentence-meaning { padding-inline: 5px; font-size: 14px; }
 }
 
 /* A window wider than high: the wide painting, its lower part. The slabs lie in one row; the dragon's words keep to the upper left
@@ -199,4 +201,5 @@
 @container game (min-aspect-ratio: 1 / 1) and (max-height: 300px) {
     .sentence-site { --row-high: 36px; --slab: 40px; --foot: 4px; }
     .sentence-bank { margin-top: 8px; }
+    .sentence-meaning { font-size: 14px; }
 }
