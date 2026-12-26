@@ -249,7 +249,10 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
             secrets = { ...secrets, [island.id]: true };
             emit('secret:found', { friendId: friend.id, level: island.id });
         }
-        if (state.finished) return finishIsland();
+        if (state.finished) {
+            if (thing.kind === 'exit') walking.go([{ x: thing.x, y: thing.y }], null); // the last step: it stands in the gate, in front of the arch
+            return finishIsland();
+        }
         keep();
         if (approach(island, state, thing, friend).ask) offer('Nächste Aufgabe', () => solveFor(thing));
         else offer('', null);

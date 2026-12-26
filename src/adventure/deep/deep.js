@@ -44,6 +44,7 @@ const LIFT = 0.015; // what lies on the ground is a touch above it
 // and beyond its rim, where the same ground goes on to the horizon (soft: tiles from the rim at which that holds).
 const AIR = { near: 16, far: 34 }, MIST = { near: 11, far: 24, soft: 3 };
 const DRAGON = 1.7; // tiles, the still picture
+const THROUGH = 0.06; // tiles the dragon stands in front of the arch of the way out when it has stepped into it: its feet lie lower than the arch's foot
 const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is behind it: tiles a second; a longer gap between two pictures counts as this many seconds
 const SWAY = { aside: 0.35, up: 0.25 }; // tiles the eye goes with the phone's tilt or the mouse
 const HOP = { still: 0.14, living: 0.05 }; // how high it hops from tile to tile: a dragon that moves its legs needs it less
@@ -67,6 +68,7 @@ export function createDeep(scene, { lost, ready, inSight }) {
     const area = { x0: 0, y0: 0, x1: island.width, y1: island.height }, far = { x0: -BEYOND, y0: -BEYOND, x1: island.width + BEYOND, y1: island.height + BEYOND };
     const dry = (x, y) => lie(x, y) !== 'wet', raised = (x, y) => lie(x, y) === 'high' || lie(x, y) === 'wall', walled = (x, y) => lie(x, y) === 'wall';
     const bent = (inside, joins) => bentPieces(layerOf(inside, area, joins), bend), layers = { low: bent(dry), high: bent(raised), wall: look.closed ? bent(walled, true) : [] };
+    const exit = island.things.find(({ kind }) => kind === 'exit') ?? null;
     const plain = plainPicture(), shown = new Map(), upright = new Map(), standing = scene.pieces.filter(({ piece }) => piece.standing).map(({ piece }) => piece);
     if (look.closed) { // on the wood or rock around the level: fewer, and most of them tall
         const crowns = crownsOf(island, lie, (x, y) => speck(x, y, 11), CROWNS[look.closed]).map((tile) => ({ ...tile, kind: island.rocks === 'crystal' ? 'crystal' : 'tree' }));
@@ -214,7 +216,8 @@ export function createDeep(scene, { lost, ready, inSight }) {
 
     function dressDragon(dragon) {
         const { picture } = scene, wide = picture.width || picture.naturalWidth, high = picture.height || picture.naturalHeight;
-        const y = heightAt(heightOf, dragon.x + 0.5, dragon.y + 0.5), [x, , back] = spot(dragon.x + 0.5, y, footAt(dragon)), z = back + 0.01;
+        const y = heightAt(heightOf, dragon.x + 0.5, dragon.y + 0.5), [x, , back] = spot(dragon.x + 0.5, y, footAt(dragon));
+        const near = exit ? Math.max(0, 1 - 2 * Math.hypot(dragon.x - exit.x, dragon.y - exit.y)) : 0, z = back + Math.max(0.01, THROUGH * near); // in the way out it stands in front of the arch, step by step
         stage.move('shadow', spot(dragon.x + 0.5, y + LIFT * 2, dragon.y + 0.72));
         const living = scene.walker?.picture();
         if (living?.width) {
