@@ -46,12 +46,13 @@ import { exploreLine } from '../data/explore.js';
 import { lightGoals } from './goals.js';
 import { meetOnLedge } from './ledge.js';
 import { appear } from '../kit/appear.js';
+import { darken } from '../kit/darkness.js';
 import { kitMark } from '../kit/kit.js';
 import { nearShot } from '../kit/pan.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { thingSvg } from './things.js';
 import { wishes } from './wishes.js';
-import { visitCavern } from './world/visit.js';
+import { flyBetween, visitCavern } from './world/visit.js';
 
 const HOME = 'Drachenhöhle'; // the name of all caverns together, on the sign
 const EAT_SECONDS = 3.4; // the live dragon takes about this long for a berry; a change of its size would interrupt it
@@ -78,7 +79,7 @@ function thingButton(id, label, state) {
 }
 
 /**
- * Opens the home over the map. Resolves when the child leaves it by the signpost.
+ * Opens the home over the map. Resolves when the child leaves it: by the signpost, or through one of the great gates; then with the land it leads to, and in the dark (kit/darkness.js).
  * berry: the child comes from the basket on the map: the way leads straight to the dragon that wants a berry most.
  */
 export async function openBase({ berry = false, to = null } = {}) {
@@ -331,6 +332,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             else if (room.state === 'work') explore(workOf(room));
             else if (room.id === 'gate') once(() => away(async () => { await openGarden(); await readPurse(); }));
             else if (room.id === 'sea') toIsland();
+            else if (room.leads) once(() => goThrough(room));
             else once(async () => {
                 // who lives alone where nothing else is to be done comes at once
                 const only = room.friends.length === 1 && !room.things.length && !rubble.littered(room.id, room.view) && room.friends[0] !== gone && !sleeps(room.friends[0]) ? room.friends[0] : null;
@@ -338,6 +340,14 @@ export async function openBase({ berry = false, to = null } = {}) {
                 const up = room.friends.filter((id) => !sleeps(id));
                 if (up.length) await meetInFront(nextOf(room.id, up)); else if (room.friends.length) tell(EVENING.home.late);
             });
+        }
+
+        /** Into the gate until all is dark; on its other side lies the map. */
+        async function goThrough(room) {
+            way.hidden = true;
+            await flyBetween(hollow, hollow.camera, () => nearShot(doors[room.id], ...size()));
+            await darken();
+            leave(room.leads);
         }
 
         // ---------- in a cavern ----------
@@ -684,7 +694,8 @@ export async function openBase({ berry = false, to = null } = {}) {
         const stopResting = restWhenHidden(screen, () => { if (!closed && !busy) settle(); });
         const watcher = new ResizeObserver(measure);
 
-        function leave() {
+        function leave(land = null) {
+            if (closed) return;
             closed = true;
             calling.stop();
             stopResting();
@@ -696,7 +707,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             clearTimeout(boardTimer);
             watcher.disconnect();
             screen.remove();
-            done();
+            done(land);
         }
         way.addEventListener('click', stepBack);
 

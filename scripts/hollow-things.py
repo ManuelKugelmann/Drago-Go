@@ -45,6 +45,8 @@ PLAN = {
     'cave-ice': dict(board=(.3225, .2575, .1, .08, .97), how='hangs', things=[]),
     'nest4': dict(board=(1.158, .437, .112, .01, 1.), how='hangs', things=[]),
     'nest5': dict(board=(-.2, .607, .112, -.02, 1.), how='hangs', things=[]),
+    'world': dict(board=(1.333, .884, .118, .1, .98), how='hangs', things=[]),
+    'sky': dict(board=(-.2167, .347, .108, .02, 1.), how='hangs', things=[]),
 }
 HOW = {
     'hangs': 'A blank weathered wooden board hangs there from the edge of the rock ledge on two short ropes, which are tied round knobs of rock; tufts of moss from the ledge hang over the ropes and over the upper edge of the board.',

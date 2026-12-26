@@ -32,7 +32,8 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
   "try again". No shop, no paid currency, no ads.
 - **Offline**: after the first visit everything works without a network, with the map around Fürstenfeldbruck built in
   (`public/map/town.bin`, made by `scripts/area/pack.mjs`). Whatever a screen needs is in the precache (`vite.config.js`). The location
-  comes from GPS, offline too; only a device that has no location lets the child walk by tapping the map.
+  comes from GPS, offline too; only a device that has no location lets the child walk by tapping the map. In the hollow world, an invented land on the
+  same map (`public/map/hollow.bin`), everybody walks by tapping; nothing there counts as walked, and nothing is fetched for it.
 - **Privacy**: no accounts, no personal data, no free-text chat. Location is never stored, logged,
   sent to any server of ours, or put in URLs, tests or commits; the only thing that reveals the rough area is
   the download of map data for the surroundings (OpenFreeMap, Mapterhorn, Bavarian land survey tiles), and only outside the area
@@ -95,6 +96,8 @@ src/device.js           screen and graphics chip in two lines, for an adult who 
 src/data/               game content as data (categories, species, curriculum, words, levels, story, goals); sizes.js: how large every thing is beside a young dragon (1 metre), for all scenes
 src/map/                map, location, dragon spawning, painted look, camp, places, walking reward,
                         tags for storage (tag.js), Bavaria outline (bavaria.js)
+src/map/lands.js        the two lands on the map: outside, and the hollow world (data/hollowWorld.js, invented by scripts/area/invent.mjs + invent/); the great gates in the home lead from one
+                        into the other, through the dark (src/kit/darkness.js)
 src/map/view/           what draws the map: solid.js + solid/ (three.js, one 3D scene; workers fetch, build and paint it); blank.js where nothing can be drawn
 src/map/tiles/          map pieces: out of the map that comes with the game (area.js) or fetched, decode to metres, what lies under a point
 src/map/three/          the 3D map as numbers: ground, heights, light on the hills, houses, plants, the eye (pure, no three.js in here)

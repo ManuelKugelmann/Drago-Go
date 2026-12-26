@@ -57,6 +57,8 @@ export const shared = {
     /** What covers the land far away (country.js), and where: the middle of it, and 1 when it is known. */
     cover: { value: null },
     coverAt: { value: new Vector3() },
+    /** The hollow world: its middle, how far from it the walls of rock begin, metres, and 1 while one is there (lands.js). */
+    vault: { value: new Vector4() },
     /** 1: brush strokes stand out and walls show their age; 0 on a slow phone. */
     worked: { value: 1 },
     /** So far from the eye a tree has a body (map/quality.js). */
@@ -88,8 +90,8 @@ const HELD_BACK = 0.30;
 // airy(): one law for all that is seen, from the nearest house to the last mountain: how much air lies before a thing so many metres away; clouds make it thicker.
 /** Air: so much of it lies before a thing with every doubling of the distance, from so many metres on; and its colour, between the haze and the blue of the sky. */
 const AIR = { each: 0.108, from: 330, blue: 0.46 };
-export const VEIL = `uniform vec3 haze, mist, blue; uniform vec4 weather; vec3 veil(float rise) { return mix(mist, haze, smoothstep(-0.075, 0.0, rise)); }
-    float airAt(float away) { return min(0.94, ${AIR.each} * log2(1.0 + away / ${AIR.from}.0) * (1.0 + 0.8 * smoothstep(0.5, 1.0, weather.y))); }
+export const VEIL = `uniform vec3 haze, mist, blue; uniform vec4 weather, vault; vec3 veil(float rise) { return mix(mist, haze, smoothstep(-0.075, 0.0, rise)); }
+    float airAt(float away) { return min(0.94, ${AIR.each} * log2(1.0 + away / ${AIR.from}.0) * (1.0 + 0.8 * smoothstep(0.5, 1.0, weather.y) + 0.6 * vault.w)); }
     vec3 airy(vec3 c, float away) { return mix(c, mix(mix(haze, blue, ${AIR.blue}), haze, smoothstep(0.0, 0.9, weather.z)), max(airAt(away), weather.z * smoothstep(90.0, 900.0, away))); }`;
 export const HAZE = `${VEIL} uniform vec3 light; uniform float faded; uniform vec2 ends; varying vec3 vSeen;
     vec3 veil() { return veil(dot(vSeen, viewMatrix[2].xyz) / length(vSeen)); }
@@ -123,6 +125,16 @@ const COUNTRY = `uniform sampler2D cover; uniform vec3 coverAt;
         vec3 roofs = mix(mix(vec3(0.50, 0.40, 0.37), vec3(0.66, 0.45, 0.35), smoothstep(0.42, 0.50, by.r)), vec3(0.74, 0.63, 0.50), smoothstep(0.58, 0.66, by.r));
         return mix(vec3(0.33, 0.45, 0.30), roofs, smoothstep(0.34, 0.46, by.b)) * (0.90 + 0.28 * by.b);
     }
+    // Inside the hollow world: meadows, and around them walls of rock, worn by water from above; moss grows on them in groves, the less the higher.
+    vec3 hollowAfar(vec2 at, vec3 by, vec3 small) {
+        float past = distance(at, vault.xy) - vault.z + 220.0 * (by.r - 0.5), around = atan(at.y - vault.y, at.x - vault.x);
+        float worn = sin(around * 57.0 + 2.6 * sin(around * 13.0)) * (0.6 + 0.4 * sin(around * 21.0)), stroke = 0.55 * by.r + 0.45 * small.r + 0.045 * worn;
+        float grove = sin(at.x / 330.0 + 1.7 * sin(at.y / 410.0)) * sin(at.y / 290.0 + 1.3 * sin(at.x / 370.0));
+        vec3 stone = mix(mix(vec3(0.33, 0.37, 0.39), vec3(0.50, 0.51, 0.49), smoothstep(0.36, 0.50, stroke)), vec3(0.66, 0.65, 0.57), smoothstep(0.52, 0.66, stroke));
+        vec3 moss = mix(vec3(0.25, 0.38, 0.27), vec3(0.45, 0.56, 0.31), smoothstep(0.38, 0.62, small.b));
+        vec3 meadow = mix(vec3(0.43, 0.56, 0.31), vec3(0.52, 0.61, 0.34), smoothstep(0.42, 0.58, by.b));
+        return mix(meadow, mix(stone, moss, smoothstep(0.44, 0.62, 0.35 * by.b + 0.65 * small.b + 0.12 * grove + 0.26 * exp(-max(past, 0.0) / 380.0) - 0.07)), smoothstep(0.0, 160.0, past));
+    }
     vec3 country(vec2 at, vec2 steps, vec3 by, vec3 small, float high) {
         float dab = by.r - 0.5;
         vec2 turned = mat2(0.94, 0.34, -0.34, 0.94) * at / vec2(330.0, 190.0), fine = fwidth(mat2(0.94, 0.34, -0.34, 0.94) * steps / vec2(330.0, 190.0));
@@ -133,6 +145,7 @@ const COUNTRY = `uniform sampler2D cover; uniform vec3 coverAt;
         float wild = smoothstep(0.30, 0.42, sin(at.x / 610.0 + 1.3 * sin(at.y / 870.0)) * sin(at.y / 540.0 + 0.9 * sin(at.x / 1130.0)) + 0.12 * sin(at.x / 97.0) * sin(at.y / 83.0));
         vec2 there = vec2(smoothstep(0.3, 0.7, wild + 0.7 * dab), 0.0);
         if (known > 0.0) there = mix(there, smoothstep(0.38, 0.62, mix(textureLod(cover, close * 0.5 + 0.5, 0.0).ba, textureLod(cover, on * 0.5 + 0.5, 0.0).rg, smoothstep(0.80, 0.93, max(abs(close.x), abs(close.y)))) + 0.8 * dab), known);
+        if (vault.w > 0.5) { c = hollowAfar(at, by, small); if (known == 0.0) there.x = 0.0; }
         // what stands high up is a wood, down to its foot
         there.x = max(there.x, smoothstep(1.5, 5.0, high) * (1.0 - there.y));
         if (there.y > 0.0) {
@@ -221,14 +234,15 @@ const ON_LAND = `invariant gl_Position; ${FAR} ${LAND}
 const SET_BACK = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 8 };
 
 // Shadows of clouds drift over land and houses: soft patches some hundred metres wide.
-/** Long bands of light lie over land and houses, and drift: a cool shade, the plain light, and warm stripes. Along: the way they run on the ground. */
+/** Long bands of light lie over land and houses, and drift: a cool shade, the plain light, and warm stripes. Along: the way they run on the ground. Far off, where they would lie
+ * one behind the other as stripes, the light is even. Under the vault they are wide pools: it falls in through its openings. Goes after HAZE. */
 const BANDS = { along: [0.92, 0.39], long: 260, broad: 74, shade: [0.64, 0.76, 0.80], sunny: [1.15, 1.08, 0.80] };
 export const CLOUDS = `uniform float time; vec3 clouds(vec2 at) {
-        vec2 way = vec2(${BANDS.along.join(', ')}), p = vec2(dot(at, way) / ${BANDS.long}.0, dot(at, vec2(-way.y, way.x)) / ${BANDS.broad}.0) - vec2(time * 0.018, time * 0.012);
+        vec2 way = vec2(${BANDS.along.join(', ')}), p = vec2(dot(at, way) / ${BANDS.long}.0, dot(at, vec2(-way.y, way.x)) / ${BANDS.broad}.0) * (1.0 - vault.w * vec2(0.60, 0.80)) - vec2(time * 0.018, time * 0.012);
         p.y += 0.55 * sin(p.x * 2.1 + 0.7) + 0.16 * sin(p.x * 7.3 + p.y);
-        float n = 0.62 * sin(p.y * 1.9 + 0.8 * sin(p.x * 1.3)) + 0.38 * sin(p.y * 4.3 + p.x * 2.6 + 1.0) + 0.05 * sin(at.x * 0.9 + at.y * 0.35) * sin(at.y * 0.7);
+        float n = 0.62 * sin(p.y * 1.9 + 0.8 * sin(p.x * 1.3)) + 0.38 * sin(p.y * 4.3 + p.x * 2.6 + 1.0) + (0.05 - 0.04 * vault.w) * sin(at.x * 0.9 + at.y * 0.35) * sin(at.y * 0.7), even = smoothstep(0.035, 0.13, fwidth(p.y));
         vec3 tint = mix(vec3(${BANDS.shade.join(', ')}), vec3(1.0), smoothstep(-0.50, -0.18, n));
-        return mix(vec3(1.0), mix(tint, vec3(${BANDS.sunny.join(', ')}), smoothstep(0.34, 0.46, n)), 0.25 + 0.75 * weather.x);
+        return mix(vec3(1.0), mix(tint, vec3(${BANDS.sunny.join(', ')}), smoothstep(0.34, 0.46, n)), (0.25 + 0.75 * weather.x) * (1.0 - even));
     }`;
 // Snow that lies. bed: the painting under it, 1 in the middle; what is dark there shows through. bare: how much of it is trodden or slides off.
 const SNOW = `vec3 snowed(vec3 c, float bed, float bare) { return mix(c, vec3(0.95, 0.99, 1.04) * (0.84 + 0.16 * bed), weather.w * (1.0 - bare) * smoothstep(0.50, 0.85, bed)); }`;
@@ -614,12 +628,15 @@ export function countryMaterial(skins) {
     });
 }
 
+/** So many openings the vault of the hollow world has all around. */
+const OPENINGS = 5;
+
 /** The sky: from the haze at the rim of the world up into the blue, with a few soft clouds; heaped: 1 when the painted ones are there (clouds.js). */
 export function skyMaterial(skins) {
     return new ShaderMaterial({
         uniforms: { ...shared, skins: { value: skins }, heaped: { value: 0 } },
         vertexShader: 'varying vec3 vTo; void main() { vTo = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); ' + BEHIND + ' }',
-        fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray skins; uniform vec3 haze, blue, light, glow; uniform vec4 weather; uniform float time, lamps, heaped; varying vec3 vTo;
+        fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray skins; uniform vec3 haze, blue, light, glow; uniform vec4 weather; uniform vec4 vault; uniform float time, lamps, heaped; varying vec3 vTo;
             void main() {
                 vec3 to = normalize(vTo); float up = max(to.z, 0.0);
                 // a glow lies low over the land, most of it on the side of the sun; above it the air grows deep
@@ -628,12 +645,22 @@ export function skyMaterial(skins) {
                 vec2 at = to.xy / (up + 0.18);
                 float cloud = texture(skins, vec3(at * 0.34 + time * 0.0006, ${SURFACE.sky}.0)).r;
                 c = mix(c, light, min(1.0, cloud * (mix(0.7, 0.16, heaped) + 1.2 * weather.y)) * (1.0 - weather.z) * smoothstep(0.02, 0.2, up) * mix(0.85, 0.25, lamps));
+                // over the hollow world: a vault of rock in the haze, laid in with the brush, with openings all around where light falls in
+                if (vault.w > 0.5) {
+                    vec2 on = to.xy / (up + 0.34); vec3 wide = texture(skins, vec3(on * 0.31 + 0.2, ${SURFACE.swabs}.0)).rgb, fine = texture(skins, vec3(on * 1.07, ${SURFACE.swabs}.0)).rgb;
+                    float around = atan(to.x, to.y) * ${(OPENINGS / (2 * Math.PI)).toFixed(4)} + 0.5, one = floor(around), own = fract(sin(one * 41.3 + 2.0) * 43.75);
+                    vec2 off = vec2((fract(around) - 0.35 - 0.3 * own) * ${((2 * Math.PI) / OPENINGS).toFixed(4)}, (up - 0.21 - 0.09 * own) * 1.8); float far = length(off) + 0.16 * (wide.r - 0.5) + 0.07 * (fine.r - 0.5);
+                    vec3 stone = blue * mix(0.88, 1.15, smoothstep(0.36, 0.64, 0.75 * wide.r + 0.25 * fine.r)); stone = mix(stone, stone * vec3(0.84, 1.05, 0.80), 0.5 * smoothstep(0.44, 0.60, wide.b));
+                    stone += glow * (0.46 * exp(-far * far * 9.0) + 0.12 * smoothstep(0.52, 0.62, fine.r) * exp(-far * far * 5.0));
+                    c = mix(c, stone, 0.88 * smoothstep(0.03, 0.50, up));
+                    c = mix(c, mix(light, glow, smoothstep(0.0, 0.16, far)) * mix(1.03, 0.85, lamps), 1.0 - smoothstep(0.07, 0.21, far));
+                }
                 // stars come out with the lamps, many fine ones and a few larger, as over the hill of the start screen, none behind closed clouds; none is finer than a point of the screen
                 vec2 field = vec2(atan(to.y, to.x), asin(up)) * 44.0, one = floor(field);
                 vec3 own = fract(sin(vec3(dot(one, vec2(41.3, 289.1)), dot(one, vec2(12.9, 78.2)), dot(one, vec2(269.5, 183.3)))) * 4375.5);
                 float large = own.z * own.z * own.z, size = max(mix(0.02, 0.075, large), 0.8 * fwidth(field.y));
                 float star = step(0.84, own.x) * mix(0.45, 1.0, large) * (1.0 - smoothstep(0.5 * size, 1.5 * size, length((fract(field) - 0.2 - 0.6 * own.yz) * vec2(sqrt(1.0 - up * up), 1.0))));
-                c += vec3(1.0, 0.95, 0.8) * star * smoothstep(0.7, 1.0, lamps) * smoothstep(0.05, 0.25, up) * (1.0 - smoothstep(0.4, 0.9, max(weather.y, weather.z)));
+                c += vec3(1.0, 0.95, 0.8) * star * max(smoothstep(0.7, 1.0, lamps), 0.45 * vault.w) * smoothstep(0.05, 0.25, up) * (1.0 - smoothstep(0.4, 0.9, max(weather.y, weather.z)));
                 gl_FragColor = vec4(c, 1.0);
             }`,
         side: BackSide, ...LEFT_OVER

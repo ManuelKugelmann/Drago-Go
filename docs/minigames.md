@@ -301,6 +301,11 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   or to loose knots that hold only as part of a triangle. Then the child's own dragon rolls over it with its cart.
   Planks bend, wood turns yellow and red with its load. If it gives way the dragon splashes, laughs and flies
   back; the bridge is whole again, the weak place is marked and the same bridge is improved.
+  - *The train*: the dragon stands in a harness in front of one to three wagons (`wagons` in the level, `src/data/builder.js`), waits
+    beside the gap while the child builds, rolls up for loading and walks ahead over the bridge; at the far bank it lifts off and
+    tows the rest from above. If the bridge gives way it hovers, the load of every wagon that falls tumbles, splashes and drifts, and the
+    dragon fishes the wagon out. Only the first wagon counts for the bridge (`crossing.js`); `train.js` and `tumble.js` only follow.
+    The wagons behind carry other goods than the task's, so nothing on them is counted along.
   - *Low, wide window* (a phone on its side): one row of planks at the foot, bubble and sum in one row at the top;
     the name is hidden there. Under 360 px of width the banks are narrower, up to 480 px of height the shore lies over the
     water, and "Los!" gives width to the planks.

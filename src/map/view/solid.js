@@ -19,6 +19,7 @@ import { createLoop } from '../../loop.js';
 import { watchCompass } from '../compass.js';
 import { FAIR, turning } from '../weather.js';
 import { distanceMeters } from '../geo.js';
+import { landOf } from '../lands.js';
 import { between, createLook, ease } from '../look.js';
 import { ORBIT_START_PX, orbit } from '../orbit.js';
 import { createRest, follow } from '../steady.js';
@@ -83,7 +84,7 @@ const ratioUpTo = (most) => Math.min(window.devicePixelRatio || 1, most);
 
 /**
  * container: the element the map fills. at: { lat, lon } where the child is. metres: the reach at the start.
- * on: { ready() – the game may ask; renewed() – the strips of the dragons are gone and may be made anew; settled() – new parts are known; shown() – the land can be seen, once; above() – from now on dragons are seen from the top; missing(is) – it does not load, or does again; moved(ms) – so long after the one before came another picture because something moves;
+ * on: { ready() – the game may ask; renewed() – the strips of the dragons are gone and may be made anew; settled() – new parts are known; shown() – the land can be seen, once, and again when it was laid out anew somewhere else; above() – from now on dragons are seen from the top; missing(is) – it does not load, or does again; moved(ms) – so long after the one before came another picture because something moves;
  *       tap(place, event) – a tap on the ground; pull(place) – the pin is pulled there -> where it can be, or null; pulled(place) – and let go }
  */
 export function createView(container, { at, metres, on }) {
@@ -110,7 +111,7 @@ export function createView(container, { at, metres, on }) {
     sky.renderOrder = LAYER.sky;
     sky.frustumCulled = false;
     scene.add(sky);
-    createClouds(scene, { order: LAYER.sky + 0.2, heaped: sky.material.uniforms.heaped, onChange: touch });
+    const clouds = createClouds(scene, { order: LAYER.sky + 0.2, heaped: sky.material.uniforms.heaped, onChange: touch });
     const figures = createFigures(scene, { hits, world, relief, still, onChange: touch });
 
     // Android takes the graphics away from a page that was out of sight for long: what the page did not keep is made anew
@@ -123,7 +124,7 @@ export function createView(container, { at, metres, on }) {
         if (daytime === screen.dataset.daytime && lit === weather) return;
         daytime = screen.dataset.daytime;
         lit = weather;
-        const { light, faded, haze, mist, sky: blue, glow, lamps, weather: told } = lightOf(daytime, weather);
+        const { light, faded, haze, mist, sky: blue, glow, lamps, weather: told } = lightOf(daytime, weather, realm.vault);
         shared.light.value.set(...light);
         shared.faded.value = faded;
         shared.haze.value.set(...haze);
@@ -135,10 +136,10 @@ export function createView(container, { at, metres, on }) {
     }
 
     let me = at, reach = metres;
-    let frame, known, turnOfFrame = 0;
+    let frame, known, turnOfFrame = 0, realm = landOf(at); // realm: the land outside or the hollow world (lands.js)
     let gotTile = false;
     /** Where the eye looks now and where it is going: the child. */
-    const view = { x: 0, y: 0, distance: VIEW.distance, pitch: VIEW.pitch, bearing: 0 };
+    const view = { x: 0, y: 0, distance: VIEW.distance, pitch: VIEW.pitch, bearing: 0 }; // the pitch: layOut()
     let camp = null;
     let above = false;
     let glide = null, turn = null, before = 0; // glide: { to, vx, vy }
@@ -193,15 +194,24 @@ export function createView(container, { at, metres, on }) {
     land.onerror = (event) => console.warn('land worker', event.message);
     // On the very first visit the service worker comes when the map has long been fetched, and this place would be missing offline.
     // It takes over the land's worker a moment after the page.
-    land.postMessage({ area: new URL(`${import.meta.env.BASE_URL}map/town.bin`, document.baseURI).href, light: [...LIGHT] });
+    land.postMessage({ files: new URL(import.meta.env.BASE_URL, document.baseURI).href, light: [...LIGHT] });
     const keeper = navigator.serviceWorker;
     if (keeper && !keeper.controller) keeper.addEventListener('controllerchange', () => setTimeout(() => land.postMessage({ keep: true }), KEEP_AFTER_MS), { once: true });
     const lookAround = () => land.postMessage({ at: { lat: me.lat, lon: me.lon } });
 
+    let grew = 0, stood = 0, told = false; // when something new was put up last, since when the ground is there, and whether on.shown was told of this land
     function layOut() {
-        world.clear();
+        const was = realm;
+        realm = landOf(me);
+        if (realm !== was || !frame) view.pitch = realm.vault ? VIEW.vaulted : VIEW.pitch;
+        told = false;
+        stood = 0;
+        lit = null; // each has its own light
+        clouds.show(!realm.vault);
+        world.clear(realm);
         frame = createFrame(me);
         known = createKnown(frame, PIECE_ZOOM);
+        shared.vault.value.set(...(realm.vault ? [...frame.toXY(realm.vault.lat, realm.vault.lon), realm.vault.walls, 1] : [0, 0, 0, 0]));
         land.postMessage({ turn: ++turnOfFrame, anchor: frame.anchor, at: frame.anchor });
         // everything keeps its place on earth and gets new numbers
         for (const one of standing) one.figure.move(...frame.toXY(one.place.lat, one.place.lon));
@@ -317,7 +327,6 @@ export function createView(container, { at, metres, on }) {
         .catch((error) => console.warn(error));
 
     let moving = false; // the picture before was painted because something moved
-    let grew = 0, stood = 0, told = false; // when something new was put up last, since when the ground is there, and whether on.shown was told
     drawing = createLoop((now, anew) => {
         if (anew) moving = false;
         // one painting and a few houses at a time

@@ -1,0 +1,4 @@
+/* The dark of a passage through the rock (darkness.js): the colour behind the openings of the main cavern. */
+.darkness { position: fixed; inset: 0; z-index: 80; background: #10121a; opacity: 0; transition: opacity 0.48s ease-out; }
+.darkness.falls { opacity: 1; transition: opacity 0.24s ease-in; }
+@media (prefers-reduced-motion: reduce) { .darkness, .darkness.falls { transition: none; } }

@@ -39,8 +39,10 @@ function material(sheet) {
     });
 }
 
-/** order: when they are drawn. heaped: a uniform of the sky, 1 as soon as they are there. onChange(): something looks different now. */
+/** order: when they are drawn. heaped: a uniform of the sky, 1 as soon as they are there. onChange(): something looks different now. -> { show(whether there is a sky for them) } */
 export function createClouds(scene, { order, heaped, onChange }) {
+    let sky = true, there = false;
+    const show = () => { mesh.visible = sky && there; };
     const sheet = { value: null }, geometry = new InstancedBufferGeometry(), { places, looks } = cloudsAround(), mesh = new Mesh(geometry, material(sheet));
     geometry.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3));
     geometry.setIndex([0, 1, 2, 0, 2, 3]);
@@ -53,8 +55,10 @@ export function createClouds(scene, { order, heaped, onChange }) {
         texture.minFilter = LinearMipmapLinearFilter;
         texture.magFilter = LinearFilter;
         sheet.value = texture;
-        mesh.visible = true;
+        there = true;
+        show();
         heaped.value = 1;
         onChange();
     }, undefined, () => {});
+    return { show(next) { sky = next; show(); } };
 }

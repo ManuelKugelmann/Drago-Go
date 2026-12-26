@@ -6,6 +6,7 @@ import { dragonSvg } from '../dragons/sprite.js';
 import { campCount, createCamp } from './camp.js';
 import { createCover } from './cover.js';
 import { arrivalsAt, isDue, rarest } from './arrivals.js';
+import { ashore } from './ashore.js';
 import { besideWay, standingPlace } from './standing.js';
 import { NOTICES_M, stepNearer } from './curious.js';
 import { TURNED, strollSpots } from './stroll.js';
@@ -28,6 +29,7 @@ import { thingSvg } from '../base/things.js';
 import { carryBerries, isOn } from '../base/carry.js';
 import { flyBerry, middleOf } from '../base/feeding.js';
 import { arrive } from '../motion.js';
+import { darken, lighten } from '../kit/darkness.js';
 import { loadThings } from '../base/painted.js';
 import { distanceMeters, offset, towards } from './geo.js';
 import { bedtimeHint, sleepinessNow } from '../care/evening.js';
@@ -53,6 +55,7 @@ import { reachFor, nextSpeed, REACH_WALK_M } from './reach.js';
 import { ORBIT_START_PX } from './orbit.js';
 import { createNudge, within } from './nudge.js';
 import { createSteadyPlace } from './steady.js';
+import { LANDS, OUTSIDE, reachable } from './lands.js';
 import { STRETCH_M, addStep, movesOn } from './walk.js';
 import { START_FOOD, addFood, useFood } from '../care/food.js';
 import { EATS_M, STANDS_M, baitFor, comesDown, luredBy } from './bait.js';
@@ -112,6 +115,8 @@ const NO_LOCATION_TEXT = {
 };
 /** A fix so vague, metres, is worth a word. */
 const VAGUE_M = 30, VAGUE_TEXT = 'Stehst du woanders? Dann zieh deine Nadel dorthin!';
+/** So often the child has walked by a tap in a land where that is the way to walk; then the hint is gone. */
+const KNOWS_TAPS = 3;
 /** A click on the map where the device knows its place. */
 const LOCATED_TEXT = 'Ich sehe, wo du bist. Geh los, dann läufst du auch auf der Karte!';
 /** The child asked for the location, but the browser still holds a no from before and does not ask again. */
@@ -154,7 +159,11 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let view = null;
     let me = null;
     // the child is somewhere else: which weather is there? (watch-weather.js, as soon as there is a map)
-    let tellWeather = () => {}, skyNow = FAIR; // the weather over the map
+    let tellWeather = () => {}, changeAir = () => {}, skyNow = FAIR; // the weather over the map
+    /** The land the child walks through (lands.js), and where it was outside before it went into the other one; only lives in memory. */
+    let land = OUTSIDE, outsideAt = null, tapped = 0;
+    /** The device does not say where the child is, or that does not matter here. */
+    const byTaps = () => test || land.taps;
     /** A dragon or a bush can be reached from this distance. Generous on foot (dragons also land on roads and
      *  water) and wider the faster the child travels – see reach.js. The speed only lives in memory. */
     let reach = REACH_WALK_M;
@@ -245,7 +254,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** The dragons' home. berry: the child comes from the basket, the way leads straight to the dragon that wants a berry most; to: to this one. */
     async function visitHome(options) {
         hush();
-        await openHome(options);
+        const to = await openHome(options);
+        if (to) goInto(LANDS[to]);
         friends = await load('friends', []);
         showFood(await load('food', START_FOOD));
         showTreats();
@@ -311,8 +321,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const text = allSleep() && friends.length + shown.size ? EVENING.map.hint
             : mapMissing === 'never' ? 'Dieses Gerät kann die Karte nicht zeichnen. Deine Drachen kannst du trotzdem besuchen!'
             : mapMissing ? 'Die Karte lädt nicht. Hast du gerade Internet? Deine Drachen kannst du trotzdem besuchen.'
-            : friends.length === 0 ? (test ? 'Tippe auf die Karte und lauf zu einem Drachen. Dann tippe ihn an!' : 'Geh zu einem Drachen und tippe ihn an!')
-            : test ? 'Tippe auf die Karte, um dorthin zu laufen.' : '';
+            : friends.length === 0 ? (byTaps() ? 'Tippe auf die Karte und lauf zu einem Drachen. Dann tippe ihn an!' : 'Geh zu einem Drachen und tippe ihn an!')
+            : test || (land.taps && tapped < KNOWS_TAPS) ? 'Tippe auf die Karte, um dorthin zu laufen.' : '';
         hint.textContent = text;
         hint.hidden = !text;
     }
@@ -352,9 +362,11 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
      * -> false when it has a location; to a mouse, which is not out on a walk, it is said why nothing happens.
      */
     function walkTo(place, event, gap = 0) {
-        if (!test && me && !gap && event?.pointerType === 'mouse') toast(LOCATED_TEXT);
-        if (!test || !me) return false;
-        setPlace(towards(me, place, gap));
+        if (!byTaps() && me && !gap && event?.pointerType === 'mouse') toast(LOCATED_TEXT);
+        if (!byTaps() || !me) return false;
+        if (land.taps && ++tapped === KNOWS_TAPS) refreshHint();
+        const to = reachable(towards(me, place, gap));
+        setPlace(gap ? to : ashore(view, me, to)); // a dragon out on the lake is reached all the same
         return true;
     }
 
@@ -368,7 +380,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         // Without a map (no network) the dragons still come; their place cannot be checked then.
         if (spot === null) return mapMissing ? { species: pickSpecies(spawn.roll, undefined), lat: spawn.lat, lon: spawn.lon } : null;
         const kind = followsTerrain(spawn.seed) ? categoryFromTerrain(spot.under) : null;
-        const sky = skyDragon(spawn, { time: daytime(new Date().getHours()), weather: skyNow, free: !kind, rise: view.rise(spawn.lat, spawn.lon) });
+        const sky = skyDragon(spawn, { time: daytime(new Date().getHours()), weather: skyNow, free: !kind && !land.vault, rise: view.rise(spawn.lat, spawn.lon) });
         const species = sky ? SPECIES.find(({ id }) => id === sky) : pickSpecies(spawn.roll, kind);
         const home = spot.lat === undefined ? false : { species, lat: spot.lat, lon: spot.lon };
         resolved.set(spawn.id, home);
@@ -749,7 +761,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let seenAt = null, toldVague = false;
     const nudge = createNudge();
     function pulled(place) {
-        if (test || !seenAt) return setPlace(place);
+        if (byTaps() || !seenAt) return setPlace(reachable(place));
         nudge.pull(seenAt, place);
         lastFix = null; // that way was not walked
         setPlace({ ...nudge.at(seenAt), walks: false });
@@ -772,6 +784,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         refresh();
     }
     async function countWalk(place) {
+        if (land.taps) return;
         const now = Date.now();
         const from = lastFix;
         // A vague fix (indoors, between houses) would add metres nobody walked.
@@ -814,6 +827,20 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         refresh();
     }
 
+    /** Through the dark into another land, or back to where the child is outside. The map is laid out anew behind the dark, and it gets light when the land stands. */
+    function goInto(next) {
+        if (next === land) return lighten();
+        if (land === OUTSIDE) outsideAt = me;
+        land = next;
+        lastFix = null; // that way was not walked
+        hideExplorer();
+        explorerAsked = 0;
+        setPlace({ ...(land.start ?? outsideAt), walks: false });
+        changeAir();
+        showLocate();
+        refreshHint();
+    }
+
     function createMap() {
         cover.found();
         const noteGap = watchSpeed('map');
@@ -832,7 +859,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
                         refresh();
                     }, SETTLE_MS);
                 },
-                shown: cover.lift,
+                shown() { cover.lift(); lighten(); },
                 missing(is) {
                     mapMissing = is;
                     if (is) cover.lift();
@@ -845,7 +872,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
                 },
                 moved: (ms) => { judge?.(ms); noteGap(ms); },
                 tap: walkTo,
-                pull: (place) => (test || !seenAt ? place : within(seenAt, place)),
+                pull: (place) => (byTaps() || !seenAt ? reachable(place) : within(seenAt, place)),
                 pulled
             }
         };
@@ -858,9 +885,11 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         baits = createBaits(view, { screen, lies: lured, taken: takenBack });
         turnWithFinger();
         const life = startLife($('.map-screen'));
-        const under = (sky, real) => { skyNow = sky; view.weather(sky, real); life.weather(sky); };
+        let outdoors = [FAIR, false]; // how it looks outside, and whether somebody has measured that
+        changeAir = () => { const [sky, real] = land.vault ? [FAIR, false] : outdoors; skyNow = sky; view.weather(sky, real); life.weather(sky); };
+        const under = (...air) => { outdoors = air; changeAir(); };
         if (testStart) under(WEATHERS[weather] ?? FAIR, false);
-        else tellWeather = watchWeather(() => me, (sky) => under(sky ?? FAIR, Boolean(sky)));
+        else tellWeather = watchWeather(() => (land === OUTSIDE ? me : outsideAt), (sky) => under(sky ?? FAIR, Boolean(sky)));
         refreshHint();
         keepAwake();
         // On a phone that cannot keep up, show a little less rather than stutter; one that was slow last time begins with less.
@@ -880,7 +909,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         on('quests:changed', showGoals);
         showFriends();
         createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen(), calls: callsNow, go: (id) => visitHome({ to: id }) });
-        on('back:map', () => toast('Noch einmal zurück beendet das Spiel.'));
+        on('back:map', () => { if (land !== OUTSIDE) darken().then(() => goInto(OUTSIDE)); toast('Noch einmal zurück beendet das Spiel.'); });
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
         setInterval(() => { slowDown(); refresh(); refreshHint(); showThrow(); }, REFRESH_MS);
         setInterval(thinkOfBed, BED_MS);
@@ -945,11 +974,13 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     const testStart = test;
     const locateButton = $('.map-locate');
 
+    const showLocate = () => { locateButton.hidden = !test || testStart !== false || land.taps; };
+
     /** Without a location the child walks by tapping the map; the button asks for the location (again). */
     function walkByTapping() {
         test = true;
         lastFix = null;
-        locateButton.hidden = testStart !== false;
+        showLocate();
         locateButton.disabled = false;
         refreshHint();
     }
@@ -975,15 +1006,16 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
                 // the way from the start place to here was not walked
                 lastFix = null;
                 speed = 0;
-                locateButton.hidden = true;
+                showLocate();
                 refreshHint();
-                toast('Jetzt sehe ich, wo du bist. Los geht’s!');
+                if (land === OUTSIDE) toast('Jetzt sehe ich, wo du bist. Los geht’s!');
             }
             found = true;
             const place = steady(fix, Date.now());
             if (!place) return slowDown();
             if (place.walks && seenAt) nudge.walked(distanceMeters(seenAt, place));
             seenAt = place;
+            if (land !== OUTSIDE) { outsideAt = nudge.at(place); return; }
             setPlace(nudge.at(place));
             if (place.accuracy > VAGUE_M && !toldVague) { toldVague = true; cover.gone.then(() => toast(VAGUE_TEXT, 7000)); }
         }, (reason) => {

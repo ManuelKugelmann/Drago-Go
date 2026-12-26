@@ -1,5 +1,5 @@
 // The worker that fetches the map and builds the land, away from the page: the page only has to show what is ready.
-// To it:  { area, light }   where the map of the area lies that comes with the game (tiles/area.js), and where the sun is (three/light.js)
+// To it:  { files, light }  where the maps lie that come with the game (lands.js, tiles/area.js), and where the sun is (three/light.js)
 //         { turn, anchor }  a new frame around this place; turn is its number and comes back with every message
 //         { at }            the child is here now
 //         { keep }          a service worker has come: it shall see all that was fetched before it
@@ -7,6 +7,7 @@
 //         { what: 'country', x, y, points, on } (country.js) | { what: 'afar', x, y, houses, clumps } (afar.js) | { what: 'cover', x, y, cover } (cover.js) | { what: 'panorama', x, y, panorama } (panorama.js) |
 //         { what: 'trouble', text } | what land.js sends
 import { inBavaria } from '../../bavaria.js';
+import { landOf } from '../../lands.js';
 import { AFAR_AGAIN_M, clumpsAfar, housesAfar } from '../../three/afar.js';
 import { countryAround, paintedAt } from '../../three/country.js';
 import { FAR_M, FAR_ZOOM, coverAround, coverPiece, crownAt } from '../../three/cover.js';
@@ -26,21 +27,31 @@ import { createTileStore } from '../../tiles/store.js';
 import { readTrees } from '../../tiles/tree-rows.js';
 import { WANTED, WANTED_FAR, WANTED_NAMES, WANTED_TREES } from '../../tiles/wanted.js';
 
-let place = null, address = null, frame = null, land = null, stores = [], tellHeights = null, tellCountry = null, tellAfar = null, areaAt = null, area = null;
+let place = null, address = null, frame = null, land = null, stores = [], tellHeights = null, tellCountry = null, tellAfar = null, files = '';
 const template = () => (address ??= fetch(MAP_URL).then((answer) => answer.json()).then((map) => map.tiles[0]).catch((error) => { address = null; throw error; }));
 
 // The map of the area comes with the game, but only the service worker fetches it: a first visit does not wait for so large a file, and as
 // soon as it is there the pieces are read from it. It is asked for anew until then.
-const areaThere = () => (area ??= (async () => {
-    const answer = areaAt && typeof caches !== 'undefined' ? await caches.match(areaAt, { ignoreSearch: true }) : null;
-    return answer ? openArea(fromBlob(await answer.blob())) : null;
-})().catch((error) => { console.warn(error); return null; }).then((found) => { if (!found) area = null; return found; }));
-/** For createTileStore(): the pieces of one set of that file, read by `read`. */
-const ownPieces = (set, read) => async (tile) => {
-    const file = await areaThere();
+// A land that stands whole in its file cannot be shown without it: that file is fetched.
+const areas = new Map(); // file -> the opened map, or that it is being looked for
+function areaThere({ file, whole }) {
+    if (!areas.has(file)) {
+        const look = async () => {
+            const at = files + file, kept = typeof caches === 'undefined' ? null : await caches.match(at, { ignoreSearch: true }), answer = kept ?? (whole ? await fetch(at) : null);
+            return answer?.ok ? openArea(fromBlob(await answer.blob())) : null;
+        };
+        areas.set(file, look().catch((error) => { console.warn(error); return null; }).then((found) => { if (!found) areas.delete(file); return found; }));
+    }
+    return areas.get(file);
+}
+/** For createTileStore(): the pieces of one set of the file of this land, read by `read`. */
+const piecesOf = (own) => (set, read) => async (tile) => {
+    const map = await areaThere(own);
+    if (!map && own.whole) throw new Error(`${own.file}: not there`);
     // the browser may have thrown the file away meanwhile: then it is looked for anew
-    const bytes = await file?.piece(set, tile.x, tile.y).catch((error) => { console.warn(error); area = null; });
-    return bytes && read(bytes, tile);
+    const bytes = await map?.piece(set, tile.x, tile.y).catch((error) => { console.warn(error); areas.delete(own.file); if (own.whole) throw error; });
+    // beyond the end of a whole land there is nothing
+    return bytes || own.whole ? read(bytes ?? new Uint8Array(), tile) : undefined;
 };
 
 // one unit of work, then a look at what the page has said meanwhile
@@ -63,7 +74,7 @@ async function readHeights(bytes) {
 function layOut(turn, anchor) {
     for (const { store } of stores) store.stop();
     frame = createFrame(anchor);
-    const counted = inBavaria(anchor.lat, anchor.lon);
+    const counted = inBavaria(anchor.lat, anchor.lon), ownPieces = piecesOf(landOf(anchor));
     const send = (message) => {
         const arrays = message.mesh ? [message.mesh, message.shadow ?? {}].flatMap(Object.values) : message.spots ? [message.spots] : message.tufts ? [message.tufts, message.leaves] : message.net ? [message.net.heights, message.net.shade] : message.points ? [message.points, message.on] : message.cover ? [message.cover] : message.panorama ? [message.panorama.data] : message.houses ? [message.houses, message.clumps].flatMap(Object.values) : [];
         postMessage({ turn, ...message }, message.packed ? buffersOf(message.packed) : arrays.map((array) => array.buffer));
@@ -159,8 +170,8 @@ function keep() {
     for (const { store } of stores) store.again();
 }
 
-onmessage = ({ data: { turn, anchor, at, keep: worker, area: file, light } }) => {
-    if (file) { areaAt = file; aimLight(light); return; }
+onmessage = ({ data: { turn, anchor, at, keep: worker, files: base, light } }) => {
+    if (base) { files = base; aimLight(light); return; }
     if (worker) return keep();
     if (anchor) layOut(turn, anchor);
     place = [at.lat, at.lon];

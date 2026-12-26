@@ -33,11 +33,11 @@ test('every cavern has its opening in the main cavern, and a view behind it', ()
     for (const one of DISCOVERIES) assert.ok(ids.includes(one.room), one.id);
 });
 
-test('the elements go upwards: embers at the foot, ice at the top, and they have the large openings', () => {
-    const { doors } = HOLLOW, height = (id) => (doors[id].box[1] + doors[id].box[3]) / 2, large = Object.keys(doors).filter((id) => id.startsWith('cave-'));
+test('the elements go upwards: embers at the foot, ice at the top; they and the gates into other lands have the large openings', () => {
+    const { doors } = HOLLOW, height = (id) => (doors[id].box[1] + doors[id].box[3]) / 2, large = Object.keys(doors).filter((id) => id.startsWith('cave-')), gates = ROOMS.filter(({ leads }) => leads).map(({ id }) => id);
     for (const id of Object.keys(doors)) if (id !== 'cave-ice') assert.ok(height('cave-ice') < height(id) + 0.09, `${id} over the ice`);
     assert.ok(height('cave-fire') > height('cave-water') && height('cave-desert') > height('cave-forest'));
-    for (const id of Object.keys(doors)) if (!large.includes(id)) for (const one of large) assert.ok(doors[one].half > doors[id].half * 1.2, `${one} beside ${id}`);
+    for (const id of Object.keys(doors)) if (!large.includes(id) && !gates.includes(id)) for (const one of large) assert.ok(doors[one].half > doors[id].half * 1.2, `${one} beside ${id}`);
 });
 
 const WINDOWS = [[360, 780], [360, 640], [320, 560], [412, 915], [780, 360], [667, 375], [640, 330], [768, 1024], [1024, 768], [1280, 800], [1920, 1080], [600, 600]];

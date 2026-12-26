@@ -17,8 +17,8 @@ export const raised = (metres) => (metres <= 8 ? metres : Math.min(32, 8 + (metr
 /** The ring on the ground where the child is. */
 export const ME_M = 5;
 
-/** The view: how far the eye is from the child, how steep it looks (0 = straight down, 90 = level with the ground), how wide it sees (degrees, upright). */
-export const VIEW = { distance: 270, nearest: 90, farthest: 320, pitch: 65, flattest: 87, angle: 48 };
+/** The view: how far the eye is from the child, how steep it looks (0 = straight down, 90 = level with the ground; vaulted: in the hollow world, whose walls and vault are to be seen at once), how wide it sees (degrees, upright). */
+export const VIEW = { distance: 270, nearest: 90, farthest: 320, pitch: 65, vaulted: 80, flattest: 87, angle: 48 };
 
 /**
  * Dragons and the child's pin are far larger than life, to be found from up there. When the eye comes close to the child they are made

@@ -22,6 +22,9 @@ const PLASTER = ['#fbeccb', '#f7ecd6', '#f3d79c', '#eec39c', '#eab9ae', '#efe2cf
 /** Trees: one place for a clump every so many metres, and how likely there is one inside a wood, in a town and on the fields. */
 const CLUMP_M = 19, CLUMPS = { wood: 0.30, town: 0.20, field: 0.016 }, RIM_M = 30;
 
+/** Nobody has planted anything on a slope steeper than this, metres up a metre. */
+const STEEP = 0.55;
+
 /** A number between 0 and 1 that is always the same for the same place. */
 const chance = (i, j, n) => { const v = Math.sin(i * 127.1 + j * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); };
 const between = (low, high, share) => low + (high - low) * share;
@@ -108,6 +111,7 @@ export function clumpsAfar(cover, x, y, height) {
         if (!rim && own(4) >= (wood ? CLUMPS.wood : town ? CLUMPS.town : CLUMPS.field)) continue;
         found.push([away, east, north, lasting, ...(rim ? [between(11, 19, own(5)), between(10, 17, own(6))] : wood ? [between(13, 21, own(5)), between(19, 25, own(6))] : [between(7, 13, own(5)), between(6, 11, own(6))])]);
     }
-    const { all, many } = sliced(found, MOST_CLUMPS);
+    const steep = (east, north) => { const at = (a, b) => height(x + east + a, y + north + b), here = at(0, 0); return Math.hypot(at(CLUMP_M, 0) - here, at(0, CLUMP_M) - here) > STEEP * CLUMP_M; };
+    const { all, many } = sliced(found.filter(([, east, north]) => !steep(east, north)), MOST_CLUMPS);
     return { spots: Float32Array.from(all.flatMap(([, east, north, lasting]) => [x + east, y + north, height(x + east, y + north), lasting])), sizes: Float32Array.from(all.flatMap((one) => one.slice(4))), many };
 }

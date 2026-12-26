@@ -158,7 +158,7 @@ def tiles():
 
 
 MERGED = {'nest5': 'west-far'}  # two openings that have grown into one
-USED = ('nest4', 'nest5')  # the openings behind which there is a cavern already (src/data/base.js); the others are painted dark: ways that lead on
+USED = ('nest4', 'nest5', 'world', 'sky')  # the openings behind which there is something already (src/data/base.js); the others are painted dark: ways that lead on
 FEATHER = 36  # units: so far a wing lies over the old painting and grows out of it
 
 

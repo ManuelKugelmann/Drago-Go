@@ -1,6 +1,7 @@
 // Who the map comes from: one small line at the foot of the map, always there. The full names with their licences
 // stand in "Über das Spiel" (data/credits.js).
 import { inBavaria } from '../bavaria.js';
+import { landOf } from '../lands.js';
 
 const link = (to, name) => `<a href="${to}" target="_blank" rel="noopener">${name}</a>`;
 /** For maps that show heights. */
@@ -15,9 +16,9 @@ export function creditLine(container, more = []) {
     const line = document.createElement('p');
     line.className = 'map-credit';
     container.append(line);
-    let bavaria = null, weather = false;
+    let bavaria = null, weather = false, own = false; // own: this land is invented, nobody is to be named
     const write = () => {
-        line.innerHTML = [...WORLD, ...more, ...(bavaria ? BAVARIA : []), ...(weather ? WEATHER : [])].join(' ');
+        line.innerHTML = own ? '' : [...WORLD, ...more, ...(bavaria ? BAVARIA : []), ...(weather ? WEATHER : [])].join(' ');
         line.style.fontSize = '';
         // looked at again with its new words, once the page has laid them out
         sizes.unobserve(line);
@@ -30,9 +31,9 @@ export function creditLine(container, more = []) {
     });
     return {
         at(place) {
-            const is = inBavaria(place.lat, place.lon);
-            if (is === bavaria) return;
-            bavaria = is;
+            const is = inBavaria(place.lat, place.lon), whole = landOf(place).whole;
+            if (is === bavaria && whole === own) return;
+            [bavaria, own] = [is, whole];
             write();
         },
         weather(is) {

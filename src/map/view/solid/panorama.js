@@ -56,7 +56,7 @@ function strip({ from, wide, low, high }) {
     return geometry;
 }
 
-/** still: they do not rise, they are just there. -> { material, take({ x, y, panorama }), step(now) -> whether they move, clear() } */
+/** still: they do not rise, they are just there. -> { material, take({ x, y, panorama }), step(now) -> whether they move, clear(whether they are the walls of the hollow world: no snow falls there) } */
 export function createPanorama(scene, { skins, relief, order, still }) {
     const paint = material(skins), { uniforms } = paint, mesh = new Mesh(new BufferGeometry(), paint);
     mesh.renderOrder = order;
@@ -86,6 +86,6 @@ export function createPanorama(scene, { skins, relief, order, still }) {
             uniforms.up.value = 1 - (1 - t) ** 3;
             return was < 1;
         },
-        clear() { drop(); start = null; uniforms.up.value = 0; }
+        clear(vault) { drop(); start = null; uniforms.up.value = 0; uniforms.snowy.value = vault ? Infinity : snowFrom(new Date().getMonth()); }
     };
 }

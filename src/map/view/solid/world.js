@@ -292,11 +292,12 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             afar.thin(part);
             for (const one of up.values()) if (one.plants) thin(one);
         },
-        clear() {
+        /** Everything is taken down; what is put up next stands in this land (lands.js). */
+        clear({ vault }) {
             ready = [];
             signs.show([]);
             country.clear();
-            panorama.clear();
+            panorama.clear(vault);
             afar.clear();
             blades.clear();
             hills = null;
