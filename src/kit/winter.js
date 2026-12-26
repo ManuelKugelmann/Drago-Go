@@ -1,7 +1,7 @@
 // Winter: while snow lies outside, gardens and fields are white. Its light, and how snow lies on a picture, point by point. Pure; painting it: snow.js.
 import { DUSK_THINGS, LIGHTS, NIGHTS } from '../data/light.js';
 
-const DUSK = [0.94, 0.88, 0.92, 0.1]; // white takes on every colour, so an evening has less of it than on a lawn
+const DUSK = [0.88, 0.87, 0.94, 0.1]; // white takes on every colour: in more red, trees in snow look as if they were in blossom
 const SNOW = [0.9, 0.94, 1], COVERS = 0.88, FACES = [0.3, 0.75]; // its colour; how thick it lies; from which slant on, and where wholly
 
 export const isWinter = ({ white }) => white > 0.5;
