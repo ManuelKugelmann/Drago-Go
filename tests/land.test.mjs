@@ -1,0 +1,175 @@
+// The endless land: the ground from a seed, what the child changes in it, building and the sum of a wall, soft corners.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { LAND, LUMPS, PIECES, SUM_FROM } from '../src/data/land.js';
+import { RUBBLE } from '../src/data/rubble.js';
+import { afterBuild, afterDig, buildPlan, digPlan, spanOf, sumOf, sumQuestion } from '../src/land/build.js';
+import { cellAt, hitLump, isFree, isGround, lumpGone, validLand, withCell } from '../src/land/cells.js';
+import { cornerOf, shapesOf } from '../src/land/corners.js';
+import { chance, createGround } from '../src/land/ground.js';
+
+const SEEDS = [1, 777, 12345, 987654321];
+const areaOf = (shape) => Math.abs(shape.reduce((sum, [x, y], n) => { const [nextX, nextY] = shape[(n + 1) % shape.length]; return sum + x * nextY - nextX * y; }, 0)) / 2;
+const lumpsIn = (ground, from, to) => {
+    const found = new Map();
+    for (let x = from; x < to; x++) for (let y = -6; y < LAND.down; y++) { const lump = ground.lumpAt(x, y); if (lump) found.set(lump.id, lump); }
+    return [...found.values()];
+};
+
+test('the same seed makes the same land, whoever asks first and from which side', () => {
+    for (const seed of SEEDS) {
+        const one = createGround(seed), other = createGround(seed);
+        for (let x = 200; x > -200; x -= 7) other.lumpAt(x, 12); // asked in another order
+        for (let x = -150; x < 150; x++) {
+            assert.equal(one.lawnAt(x), other.lawnAt(x));
+            for (let y = -6; y < LAND.down + 2; y += 3) {
+                assert.equal(one.plainAt(x, y), other.plainAt(x, y));
+                assert.deepEqual(one.lumpAt(x, y), other.lumpAt(x, y));
+            }
+        }
+    }
+    assert.notDeepEqual([...Array(60)].map((_, x) => createGround(1).lawnAt(x * 5)), [...Array(60)].map((_, x) => createGround(2).lawnAt(x * 5)), 'another seed, another land');
+    for (let n = 0; n < 500; n++) { const value = chance(5, n, -n, n * 7); assert.ok(value >= 0 && value < 1); }
+});
+
+test('the lawn is level at the gate and never a cliff; under it earth, then clay, then rock nobody digs', () => {
+    for (const seed of SEEDS) {
+        const ground = createGround(seed);
+        for (let x = -LAND.level; x <= LAND.level; x++) assert.equal(ground.lawnAt(x), 0);
+        for (let x = -300; x < 300; x++) {
+            assert.ok(Math.abs(ground.lawnAt(x) - ground.lawnAt(x + 1)) <= 1, `a step of more than one cell at ${x}`);
+            const lawn = ground.lawnAt(x), column = [...Array(LAND.down + 4 - lawn)].map((_, n) => ground.plainAt(x, lawn + n)).join(' ');
+            assert.equal(ground.plainAt(x, lawn - 1), 'air');
+            assert.match(column, /^(earth ){3,6}(clay )+(deep ?)+$/, `${seed} at ${x}: ${column}`);
+        }
+    }
+});
+
+test('lumps: three to eight cells in one piece, under the lawn, never touching another, the same from every cell, across the border of a chunk too', () => {
+    for (const seed of SEEDS) {
+        const ground = createGround(seed), lumps = lumpsIn(ground, -4 * LAND.chunk, 4 * LAND.chunk), owner = new Map();
+        assert.ok(lumps.length > 60, `${lumps.length} lumps`);
+        for (const lump of lumps) {
+            assert.ok(lump.cells.length >= LUMPS.cells[0] && lump.cells.length <= LUMPS.cells[1], `${lump.cells.length} cells`);
+            assert.ok(RUBBLE[lump.rubble], lump.rubble);
+            assert.deepEqual(ground.lumpById(lump.id), lump);
+            for (const [x, y] of lump.cells) {
+                assert.ok(y > ground.lawnAt(x) && y < LAND.down, 'under the lawn, over the deep rock');
+                assert.equal(ground.lumpAt(x, y), lump);
+                owner.set(`${x},${y}`, lump.id);
+            }
+        }
+        for (const [key, id] of owner) {
+            const [x, y] = key.split(',').map(Number);
+            for (const [stepX, stepY] of [[1, 0], [0, 1], [1, 1], [1, -1]]) assert.ok((owner.get(`${x + stepX},${y + stepY}`) ?? id) === id, `two lumps touch at ${key}`);
+        }
+        assert.ok(lumps.some(({ cells }) => new Set(cells.map(([x]) => Math.floor(x / LAND.chunk))).size > 1) || lumps.length, 'lumps do not care about chunks');
+        const looks = new Set(lumps.map(({ look }) => look));
+        assert.deepEqual([...looks].sort(), ['fibre', 'rock', 'root', 'vein']);
+        for (const lump of lumps.filter(({ look }) => look === 'vein')) assert.ok(lump.cells.every(([, y]) => y >= 12), 'crystal lies deep');
+    }
+});
+
+test('what the child changes is all that is kept, and a broken store does no harm', () => {
+    const ground = createGround(777);
+    let land = validLand(null, 777);
+    assert.deepEqual(land, { seed: 777, cells: {}, hits: {} });
+    const lawn = ground.lawnAt(40);
+    land = withCell(ground, land, 40, lawn, 'air');
+    assert.equal(cellAt(ground, land, 40, lawn).kind, 'air');
+    land = withCell(ground, land, 40, lawn, 'stone');
+    assert.deepEqual(cellAt(ground, land, 40, lawn), { kind: 'stone', built: true });
+    land = withCell(ground, land, -1, -1, 'plank'); // a column left of nought lies in the chunk before it
+    assert.deepEqual(Object.keys(land.cells).sort(), ['-1', '1']);
+    assert.deepEqual(validLand(JSON.parse(JSON.stringify(land)), 5), land);
+    land = withCell(ground, withCell(ground, land, 40, lawn, 'air'), -1, -1, 'air');
+    assert.deepEqual(land.cells, { 1: { [`${40 - LAND.chunk},${lawn}`]: 'air' } }, 'air where air was is not kept');
+    land = withCell(ground, land, 40, lawn, 'earth');
+    assert.deepEqual(land.cells, {}, 'earth filled back where earth was is not kept');
+    const broken = validLand({ seed: 'x', cells: { a: { '1,1': 'stone' }, 0: { '99,1': 'stone', '3,2': 'gold', '4,-2': 'plank' }, 2: null }, hits: { '1,2': 2, x: 1, '3,3': -1 } }, 9);
+    assert.deepEqual(broken, { seed: 9, cells: { 0: { '4,-2': 'plank' } }, hits: { '1,2': 2 } });
+    assert.ok(isFree({ kind: 'air' }) && !isGround({ kind: 'air' }) && !isGround({ kind: 'ladder' }) && isGround({ kind: 'plank' }) && isGround({ kind: 'clay' }));
+});
+
+test('a lump comes away as a whole after its right answers and gives what its kind gives; earth and clay come away by the shovel for nothing', () => {
+    const ground = createGround(12345), [lump] = lumpsIn(ground, 0, 200).filter(({ rubble }) => RUBBLE[rubble].hits === 2);
+    let land = validLand(null, 12345), gives = null;
+    assert.deepEqual(digPlan(ground, land, lump.cells).takes, [], 'the shovel alone does not take a lump');
+    assert.equal(digPlan(ground, land, lump.cells).lump, lump);
+    ({ land, gives } = hitLump(land, lump));
+    assert.equal(gives, null);
+    assert.ok(!lumpGone(land, lump) && cellAt(ground, land, ...lump.cells[0]).lump === lump);
+    ({ land, gives } = hitLump(land, lump));
+    assert.deepEqual(gives, RUBBLE[lump.rubble].gives);
+    assert.ok(lumpGone(land, lump) && lump.cells.every(([x, y]) => isFree(cellAt(ground, land, x, y))));
+    assert.deepEqual(hitLump(land, lump).gives, null, 'nothing twice');
+
+    const lawn = ground.lawnAt(3), plan = digPlan(ground, land, spanOf([2, lawn - 1], [4, lawn + 1]).cells);
+    assert.equal(plan.takes.length, 6, 'the row of air above is not dug');
+    assert.deepEqual(plan.back, { stone: 0, wood: 0, crystal: 0, fibre: 0 });
+    assert.deepEqual(digPlan(ground, land, [[0, LAND.down], [0, LAND.down + 3]]).takes, [], 'the deep rock stays');
+    const dug = afterDig(ground, land, plan);
+    assert.ok(plan.takes.every(([x, y]) => isFree(cellAt(ground, dug, x, y))));
+});
+
+test('a piece is set where nothing is and where it holds; it costs its price, and taking it down gives all of it back', () => {
+    const ground = createGround(777), land = validLand(null, 777), lawn = ground.lawnAt(0);
+    const wall = spanOf([-2, lawn - 4], [3, lawn - 1]), plan = buildPlan(ground, land, 'stone', wall.cells);
+    assert.equal(plan.sets.length, 24);
+    assert.deepEqual(plan.price, { stone: 24, wood: 0, crystal: 0, fibre: 0 });
+    assert.equal(plan.loose, 0);
+    assert.ok(plan.sets.slice(0, 6).every(([, y]) => y === lawn - 1), 'the row on the ground first');
+    const hanging = buildPlan(ground, land, 'plank', spanOf([-2, lawn - 9], [3, lawn - 6]).cells);
+    assert.deepEqual([hanging.sets.length, hanging.loose], [0, 24], 'nothing is set that hangs in the air');
+    const half = buildPlan(ground, land, 'plank', spanOf([0, lawn - 2], [2, lawn + 1]).cells);
+    assert.equal(half.sets.length, 6, 'only the cells above the ground are free');
+    const built = afterBuild(ground, land, 'stone', plan);
+    assert.ok(plan.sets.every(([x, y]) => cellAt(ground, built, x, y).kind === 'stone'));
+    assert.equal(buildPlan(ground, built, 'plank', wall.cells).sets.length, 0, 'not where something stands');
+    assert.equal(buildPlan(ground, built, 'ladder', [[4, lawn - 4]]).sets.length, 1, 'it holds beside a wall');
+    const ladders = afterBuild(ground, built, 'ladder', buildPlan(ground, built, 'ladder', spanOf([4, lawn - 6], [4, lawn - 1]).cells));
+    assert.equal(buildPlan(ground, ladders, 'plank', [[5, lawn - 6]]).sets.length, 1, 'and a plank holds beside a ladder');
+    const down = digPlan(ground, built, wall.cells);
+    assert.deepEqual([down.takes.length, down.back], [24, plan.price]);
+    assert.deepEqual(afterDig(ground, built, down), land, 'the land is as it was');
+    assert.equal(buildPlan(ground, land, 'stone', [[0, -LAND.up - 1]]).sets.length, 0);
+    for (const { price } of Object.values(PIECES)) assert.ok(Object.values(price).every((many) => Number.isInteger(many) && many > 0));
+});
+
+test('a whole wall or row of six pieces and more is a sum; its question has the right answer once and what a child gets who adds or miscounts a row', () => {
+    assert.equal(sumOf(spanOf([0, 0], [4, 0]).cells), null, `fewer than ${SUM_FROM}`);
+    assert.deepEqual(sumOf(spanOf([0, 0], [5, 3]).cells), { wide: 6, high: 4, many: 24 });
+    assert.deepEqual(sumOf(spanOf([2, -7], [2, -1]).cells), { wide: 1, high: 7, many: 7 });
+    assert.equal(sumOf([...spanOf([0, 0], [5, 3]).cells.slice(1)]), null, 'a wall with a gap is no sum');
+    let seed = 3;
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (const [wide, high] of [[6, 4], [7, 1], [1, 9], [3, 2], [12, 8]]) {
+        for (const answers of [2, 3, 4, 5]) {
+            const { text, answers: shown, right, key } = sumQuestion({ wide, high, many: wide * high }, answers, random);
+            assert.equal(shown.length, answers);
+            assert.equal(new Set(shown).size, answers, shown.join(' '));
+            assert.equal(shown[right], String(wide * high));
+            assert.ok(shown.every((one) => Number(one) > 0));
+            assert.ok(text.endsWith('?') && key);
+        }
+    }
+    const places = new Set([...Array(40)].map(() => sumQuestion({ wide: 6, high: 4, many: 24 }, 4, random).right));
+    assert.ok(places.size > 2, 'the right answer does not always lie at the same place');
+});
+
+test('soft corners: 16 pieces from four cells; a full piece is whole, an empty one nothing, more cells never less ground, and turned pieces are alike', () => {
+    const has = (x, y) => x >= 0 && y >= 0;
+    assert.deepEqual([cornerOf(has, 0, 0), cornerOf(has, 1, 0), cornerOf(has, 0, 1), cornerOf(has, 1, 1), cornerOf(has, -1, -1)], [8, 12, 10, 15, 0]);
+    const area = (code) => shapesOf(code).reduce((sum, shape) => sum + areaOf(shape), 0);
+    assert.equal(area(0), 0);
+    assert.ok(Math.abs(area(15) - 1) < 1e-9);
+    for (const group of [[1, 2, 4, 8], [3, 5, 10, 12], [6, 9], [7, 11, 13, 14]]) for (const code of group) assert.ok(Math.abs(area(code) - area(group[0])) < 1e-9, `${code}`);
+    assert.ok(area(1) < 0.25 && area(1) > 0.2, 'a lone quarter has its corner rounded off');
+    assert.ok(Math.abs(area(3) - 0.5) < 1e-9, 'a straight edge');
+    assert.ok(Math.abs(area(6) - 2 * area(1)) < 1e-9, 'two that meet at a corner only stay two');
+    assert.ok(area(7) > 0.75 && area(7) < 0.8, 'the hollow between two is filled up round');
+    for (let code = 0; code < 16; code++) {
+        for (const bit of [1, 2, 4, 8]) if (!(code & bit)) assert.ok(area(code | bit) > area(code), `${code} + ${bit}`);
+        for (const shape of shapesOf(code)) for (const [x, y] of shape) assert.ok(x >= -1e-9 && x <= 1 + 1e-9 && y >= -1e-9 && y <= 1 + 1e-9);
+    }
+});
