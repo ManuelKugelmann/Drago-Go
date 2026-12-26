@@ -58,7 +58,7 @@ function ownOf({ rig, surface, fins }, dragon, growth, fed) {
     geometry.setIndex(new BufferAttribute(net.index, 1));
     Object.assign(table, { minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
     const uniforms = {
-        table: { value: table }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
+        table: { value: table }, hideAt: { value: new Vector2(...net.hide) }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
         u_markAt: { value: marks ? new Vector4(...marks.at, 1 / marks.unit, -1 / marks.unit) : new Vector4() }, u_markColour: { value: new Vector4(...(marks?.colour ?? [0, 0, 0]), marks?.bright ?? 1) },
     };
     return { bones: net.bones, body: net.body, folds: foldsOf(net), geometry, uniforms, dispose() { geometry.dispose(); table.dispose(); } };

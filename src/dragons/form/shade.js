@@ -16,7 +16,7 @@ const vertex = (outline) => `
 #include <skinning_pars_vertex>
 #ifdef OWN
 attribute vec3 made; // where it was on the form of its kind: eyes, mouth and markings are drawn there
-attribute vec4 tone; // a part with a colour of its own, a: 1 and how many rings lie between its root and here; for the body a is 0 and r says how near something grows on it
+attribute vec4 tone; // a part with a colour of its own, a: 1 and how many rings lie between its root and here; for the body a is 0, r says how near something grows on it, g how much of a wing is still hide
 varying vec4 vTone;
 #endif
 attribute float rough; // how much of its skin shows, -1: a painted card, cut out by the alpha of its painting
@@ -236,6 +236,7 @@ varying vec3 vN, vAt, vP;
 varying float vRough;
 ${COLOURED}${EYE}${HOLLOWS}${MOUTH}${SKIN}
 #ifdef OWN
+uniform vec2 hideAt; // the hide a wing grows out of, a place in the painting
 ${MARKS_DECLARED}
 ${GRAINED}
 #endif
@@ -243,7 +244,7 @@ vec3 lamp(vec3 n, vec3 at, vec3 tone) { return tone * smoothstep(-.1, .8, dot(n,
 void main() {
     vec4 paint = texture2D(map, vUv), colour = colourOf(paint.rgb);
     vec3 raw = paint.rgb, c = colour.rgb, n = normalize(vN);
-    bool card = vRough < -.5, own = false;
+    bool card = vRough < -.5, own = false; float hide = 0.;
 #ifdef OWN
     own = vTone.a > .5;
     if (own && vUv.y > GRAINS) c = grained(c, vUv);
@@ -252,18 +253,19 @@ void main() {
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
             c *= mix(1.03, .84, smoothstep(.30, .52, length(cell * vec2(1., .95))));
         } else if (vTone.a > 1.001) c *= mix(.74, 1.06, smoothstep(.1, .75, ring)); }
-    else if (u_marked > 0 && !card) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
+    else if (card) { hide = vTone.g; if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt, 3.).rgb).rgb, hide); }
+    else if (u_marked > 0) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
 #endif
     if (!card && eyeInk.z > 0.) { vec3 d = (vec3(vAt.xy, abs(vAt.z)) - eyeSpot - vec3(-.030, -.078, .0)) / vec3(.052, .036, .06); c = mix(c, vec3(.98, .72, .72), eyeInk.z * smoothstep(1., .1, length(d))); }
     vec4 eye = card ? vec4(0.) : eyeAt(c), mouth = card ? vec4(0.) : mouthAt(c);
     float there = card ? clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) : 1.;
     if (there < .02) discard;
-    if (skinDeep > 0. && !card && !own) {
-        float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b)); // weak on the warm belly
+    if (skinDeep > 0. && (!card || hide > .01) && !own) {
+        float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = card ? hide * skinDeep : vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b)); // weak on the warm belly
         n = bent(n, h * k * .016);
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
-    float free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), lit = card && covered > 0. ? 1. : min(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5), free), low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
+    float free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), sunny = min(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5), free), lit = card && covered > 0. ? mix(1., sunny, hide * .3) : sunny, low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
 #ifdef OWN
     if (own && vUv.y > GRAINS) lit = max(lit, .92 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing
 #endif
