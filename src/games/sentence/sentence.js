@@ -2,6 +2,7 @@
 // loose words lie as slabs in the grass before it. A tap lays a slab into the next hole, a tap on a laid stone takes it back.
 // A full wall is checked by itself; a wrong order says which word belongs elsewhere, and after the second one the game says so and
 // shows the sentence with its rule, long enough to read. No stone is ever marked right or wrong.
+import '../wall.css';
 import './sentence.css';
 import { artUrl } from '../../art.js';
 import { drawn, pictures } from '../../kit/appear.js';
@@ -32,7 +33,7 @@ const element = (tag, className, text) => {
     return node;
 };
 
-export const options = { ownDragon: true, quiet: true, place: PLACE.across }; // the wide painting fits every shape of window when it is cut
+export const options = { ownDragon: true, quiet: true, place: PLACE.upright }; // behind the end of the round; a wide window gets the wide one (ACROSS in ../place.js)
 
 export function start(stage, { friend, grade, random, fresh, say, finish, teach }) {
     const { sentences } = newRound({ subject: friend.subject, grade, random, fresh });
@@ -43,7 +44,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
 
     const board = element('div', 'sentence');
     board.innerHTML = `
-        <div class="sentence-site">
+        <div class="sentence-site wall-site">
             <div class="sentence-top"><div class="sentence-dragon"></div><p class="sentence-meaning"></p></div>
             <div class="sentence-line"></div>
             <div class="sentence-bank"></div>
@@ -98,7 +99,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         const words = [];
         const place = (index) => {
             const text = texts[index];
-            if (text == null) return stone('span', index === next ? 'sentence-place next' : 'sentence-place', each, high);
+            if (text == null) return stone('span', index === next ? 'sentence-place wall-gap next' : 'sentence-place wall-gap', each, high);
             const pinned = index < sentence.fixed.length;
             const button = stone('button', pinned ? 'sentence-tile pinned' : 'sentence-tile', each, high);
             button.dataset.place = index;

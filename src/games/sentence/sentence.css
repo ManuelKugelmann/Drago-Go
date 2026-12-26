@@ -16,12 +16,6 @@
     --bank-gap: 10px;
     --foot: calc(5 * var(--vh));
     --wall: min(90 * var(--vw), 620px);
-    --lit: brightness(calc(0.2 + 0.8 * var(--light, 1))); /* stones and dragon in the light of the hour, as the signs of every screen */
-    --good-rim: drop-shadow(0 0 2px #2f8f2f) drop-shadow(0 0 7px #b9f58e);
-    /* pale stone takes the colour of the hour as the meadow does, or the wall would shine in the night; stones with words half as much */
-    --veil: calc((1 - var(--light, 1)) * 150%);
-    --hour-plain: inset 0 0 0 99px color-mix(in srgb, var(--hour, transparent) var(--veil), transparent);
-    --hour-words: inset 0 0 0 99px color-mix(in srgb, var(--hour, transparent) calc(var(--veil) / 2), transparent);
     /* under the painting a sky and a meadow in plain colours, for the case that it is missing */
     --scene: var(--place) 50% var(--place-low, 50%) / cover no-repeat, linear-gradient(#8fc7ea 0 42%, #c9d98f 56%, #7fae55);
     --place: var(--place-upright);
@@ -99,7 +93,7 @@
 }
 /* where the lowest row has words it is lower: nothing grows over a word */
 .sentence-line[data-foot='words']::before { bottom: -12px; height: 28px; }
-.sentence-row { position: relative; display: flex; height: var(--row-high); background: linear-gradient(#5c524c 0 0) center / calc(100% - 10px) 100% no-repeat; } /* mortar: nothing shines through where four stones meet */
+.sentence-row { position: relative; display: flex; height: var(--row-high); background: linear-gradient(var(--mortar) 0 0) center / calc(100% - 10px) 100% no-repeat; }
 .sentence-row:nth-child(odd) { translate: -3px 0; } /* its ends are not cut with a knife */
 .sentence-row:nth-child(even) { translate: 3px 0; }
 .sentence-row:first-child::before { content: ''; position: absolute; inset: -13px 3px auto; height: 17px; background: var(--top) 0 0 / auto 100% repeat-x, linear-gradient(#d5d1c6 0 0) 0 100% / 100% 13px no-repeat; box-shadow: var(--hour-plain); }
@@ -126,9 +120,7 @@
     font: 700 17px / 1.05 system-ui, sans-serif; /* words to learn stay in plain letters */
     opacity: 1;
 }
-/* a hole in the wall where a word is missing; the one the next slab goes into has a rim of light */
-.sentence-place { background: var(--gap) center / 100% 100% no-repeat, linear-gradient(#4b4540, #37322e) center / calc(100% - 8px) calc(100% - 8px) no-repeat; }
-.sentence-place.next { position: relative; z-index: 1; filter: brightness(1.25) drop-shadow(0 0 2px #ffe9a6) drop-shadow(0 0 5px #ffd054); }
+/* a place where a word is missing is a hole in the wall (.wall-gap in wall.css) */
 /* a right sentence: a green rim of light round its stones; the letters stay dark, they are what is read. One the game had to show is dimmer. */
 .sentence-line.right :is(.sentence-tile, .sentence-end) { filter: var(--good-rim); }
 .game .sentence-line.shown .sentence-tile { box-shadow: inset 0 0 0 99px rgb(110 110 110 / 0.22), var(--hour-words); }

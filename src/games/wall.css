@@ -1,0 +1,13 @@
+/* What the games with a wall of hewn stones share (Satz-Baumeister, Zahlenmauer; public/art/wall/). The scene of such a game is a .wall-site. */
+.wall-site {
+    --lit: brightness(calc(0.2 + 0.8 * var(--light, 1))); /* stones and dragon in the light of the hour, as the signs of every screen */
+    --good-rim: drop-shadow(0 0 2px #2f8f2f) drop-shadow(0 0 7px #b9f58e); /* round what is right: a green rim of light; the letters stay dark, they are what is read */
+    /* pale stone takes the colour of the hour as the meadow does, or the wall would shine in the night; stones with writing half as much */
+    --veil: calc((1 - var(--light, 1)) * 150%);
+    --hour-plain: inset 0 0 0 99px color-mix(in srgb, var(--hour, transparent) var(--veil), transparent);
+    --hour-words: inset 0 0 0 99px color-mix(in srgb, var(--hour, transparent) calc(var(--veil) / 2), transparent);
+    --mortar: #5c524c; /* behind every row: nothing shines through where four stones meet */
+}
+/* a hole in the wall where a stone is missing (--gap: wall/gap); the one that is filled next has a rim of light */
+.wall-site .wall-gap { background: var(--gap) center / 100% 100% no-repeat, linear-gradient(#4b4540, #37322e) center / calc(100% - 8px) calc(100% - 8px) no-repeat; }
+.wall-site .wall-gap.next { position: relative; z-index: 1; filter: brightness(1.25) drop-shadow(0 0 2px #ffe9a6) drop-shadow(0 0 5px #ffd054); }
