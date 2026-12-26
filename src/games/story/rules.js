@@ -36,7 +36,7 @@ export function newRound({ subject, grade, random, fresh = createFresh() }) {
         rows.sort((a, b) => places(a[1])[0] - places(b[1])[0]); // asked in the order it is told
         return { say: page.say, asks: rows.map((row, k) => question(random, row, many[number * EACH + k])) };
     });
-    return { id: story.id, title: story.title, place: story.place, at: story.at ?? 46, subject: STORIES[subject] ? subject : 'german', pages };
+    return { id: story.id, title: story.title, place: story.place, sky: story.sky, at: story.at ?? 46, subject: STORIES[subject] ? subject : 'german', pages };
 }
 
 /** answer: the words of an answer, or the number of the tapped sentence. */

@@ -143,6 +143,7 @@ uniform float open;
 uniform vec2 headAt;
 uniform float lips[5];
 uniform vec2 mouthEnd; // how far round its corner lies, how much it goes up there: a small one of its own, the line itself stays level
+uniform float dented; // how deep a dent its corner leaves
 uniform vec3 mouthFit; // its snout against the painted one: how much longer, lower, broader the mouth lies
 // Between the lips a strip of skin gets wide when the jaw goes down: the inside of the mouth, tongue and small teeth are drawn on it.
 vec4 mouthAt(vec3 skin) {
@@ -152,7 +153,7 @@ vec4 mouthAt(vec3 skin) {
     if (open < .02) { // shut it is one line
         float end = mouthEnd.x * SHORT, up = smoothstep(end - .42, end, a), line = (headAt.y - vAt.y) / mouthFit.y - ((((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4]) + mouthEnd.y * up * up - .0060 * exp(-a * a * 16.);
         float slim = min(1., max(length(right), length(down)) / mouthFit.y / max(length(vec2(dFdx(line), dFdy(line))), 1e-6)); // as thin where it climbs
-        float dent = mouthEnd.y != 0. ? soft(max(abs(a - end - .02 + line * 6.) - .014, abs(line) - .0055)) : 0.; // it leaves a dent in the cheek
+        float dent = mouthEnd.y != 0. ? dented * soft(max(abs(a - end - .02 + line * 6.) - .014, abs(line) - .0055)) : 0.; // it leaves a dent in the cheek
         float drawn = .95 * eyeInk.y * max(soft(max(abs(line) * slim - mix(.0024, .0011, smoothstep(end * .3, end, a)), a - end)), dent);
         return none ? vec4(0.) : vec4(skin * vec3(.30, .26, .34), drawn); // only now: beside a place that has left already nothing can be measured
     }
@@ -296,11 +297,11 @@ export const SHADOW = {
     vertexShader: 'varying vec2 at; void main() { at = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `
 uniform vec4 spots[${FOOTING}]; // ahead, to its right, how wide, how much
-uniform vec4 shade; // colour, how much of it all
+uniform vec4 shade; // colour, how strong, 1: as each spot says
 varying vec2 at;
 void main() {
     float free = 1.;
     for (int i = 0; i < ${FOOTING}; i++) { vec2 d = (at - spots[i].xy) / max(spots[i].z, .001); free *= 1. - spots[i].w * exp(-dot(d, d) * 1.6); }
-    gl_FragColor = vec4(shade.rgb, (1. - free) * shade.a);
+    gl_FragColor = vec4(shade.rgb, 1. - pow(free, shade.a));
 }`,
 };
