@@ -5,7 +5,7 @@ import { SPECIES } from '../../data/dragons.js';
 import { shuffled } from '../../tasks/chance.js';
 import { sharpnessOf } from '../zoom.js';
 import { hourOfPlace, inHour } from '../hour.js';
-import { LIGHTS } from '../../data/light.js';
+import { lightOf } from '../../encounter/light.js';
 import { forQuickEyes, hexInHour } from '../hour-colour.js';
 import { breather, picture, preparePlants } from './art.js';
 import { prepareGround } from './ground.js';
@@ -82,7 +82,7 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
     const veiled = { ...land, haze }, arches = new Map(); // a far gate fades into the haze of the hour
     for (const count of new Set(counts)) { arches.set(count, prepareGate(veiled, GATE_PIXELS, count)); await breather(); }
     return {
-        land, hour, dragonLight: time === 'day' ? {} : { own: LIGHTS[time].things, others: LIGHTS[time].mates }, haze, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
+        land, hour, dragonLight: time === 'day' ? {} : { own: lightOf(place, time).things, others: lightOf(place, time).mates }, haze, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
         arches, finish: prepareGate(veiled, GATE_PIXELS, 0),
         backdrop: null, far: null, own: null, others: null, fliers: [], quality, top: 0,
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,

@@ -17,8 +17,9 @@ export const LIGHTS = {
 
 /** Nights of their own: sand has no blue of its own, white takes all of it, and lava glows by itself. For meetings.js and worlds.js. */
 export const NIGHTS = { sand: [0.33, 0.48, 0.69, 0.75], white: [0.36, 0.44, 0.58, 0.45], lava: [0.8, 0.66, 0.84] };
-/** Snow in golden light looks like sand: at dusk it is a cool rose. */
+/** Snow in golden light looks like sand: at dusk it is a cool rose. So is what is there (things, mates): a blue dragon in golden light turns green. */
 export const DUSKS = { snow: [0.9, 0.82, 0.9, 0.12] };
+export const DUSK_THINGS = { snow: { dragon: [1, 0.96, 0.98], things: [0.98, 0.92, 0.96, 0.06], mates: [0.96, 0.88, 0.94, 0.08] } };
 
 /**
  * The light in the adventure places (adventure/light.js), again as what the picture is multiplied with. dark: everywhere;

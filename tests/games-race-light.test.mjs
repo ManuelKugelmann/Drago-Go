@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lightOf } from '../src/games/race/light.js';
 import { SHADE, shadeAt, NEAREST } from '../src/games/race/course.js';
+import { lightOf as placeLight } from '../src/encounter/light.js';
 import { RACE_LANDS, LANE_COLORS } from '../src/data/raceLands.js';
 import { MOST } from '../src/games/how-many.js';
 
@@ -36,4 +37,10 @@ test('towards the child the ground grows deeper and cooler, and only there', () 
     assert.ok(shadeAt(10) > shadeAt(20) && shadeAt(20) > 0);
     const [red, green, blue] = SHADE.tone;
     assert.ok(red < green && green < blue && blue < 1 && red > 0.6, 'deeper, cooler, never near black');
+});
+
+test('at dusk a blue dragon over the snow stays blue: what is there takes no more of the blue than of the green', () => {
+    const { dragon, things, mates } = placeLight('ice', 'dusk');
+    for (const light of [dragon, things, mates]) assert.ok(light[2] >= light[1], light.join(' '));
+    assert.notDeepEqual(placeLight('forest', 'dusk').things, things);
 });
