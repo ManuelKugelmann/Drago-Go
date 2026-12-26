@@ -17,6 +17,7 @@ test('a wide window shows the wide painting of a place, an upright one the uprig
 test('a painting of a game of its own may have a wide one, too', () => {
     assert.equal(paintingFor('game-clock', 844, 390).art, 'game-clock-wide');
     assert.equal(paintingFor('game-clock', 390, 780).art, 'game-clock');
+    assert.equal(paintingFor('encounter-sky', 844, 390).art, 'encounter-sky-wide'); // no meeting place with depths of its own
 });
 
 test('a game that paints its own place names the upright painting; a wide window gets the wide one of the same place', () => {
@@ -35,7 +36,6 @@ test('where a wide painting has a nearer layer, it hangs there, too', () => {
 });
 
 test('what has no wide painting stays as it is', () => {
-    assert.equal(paintingFor('encounter-sky', 844, 390).art, 'encounter-sky');
     assert.equal(paintingFor('game-pairs', 844, 390).art, 'game-pairs');
     assert.equal(paintingFor(undefined, 844, 390).art, undefined);
 });

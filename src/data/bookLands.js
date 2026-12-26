@@ -12,7 +12,7 @@ export const BOOK_LANDS = {
     water: { ground: 0.62, across: { shade: 0.5, art: ['deep/water-wide-near', 'deep/water-wide-behind'], aspect: ACROSS, ground: 0.56 }, stone: 'encounter/stone-flat', likes: 'Wasserdrachen mögen Bäche, Flüsse und Seen.' },
     fire: { ground: 0.68, across: { shade: 0.75, art: ['deep/fire-wide-behind'], aspect: 2048 / 1344, ground: 0.78 }, likes: 'Feuerdrachen mögen es überall.' },
     mountain: { ground: 0.6, across: { art: ['deep/mountain-wide-behind'], aspect: 2048 / 1344, ground: 0.72 }, likes: 'Bergdrachen mögen Felsen und Berge.' },
-    sky: { ground: 0.665, shade: 0.22, likes: 'Himmelsdrachen mögen hohe Türme, Berge und die Nacht.' },
+    sky: { ground: 0.665, shade: 0.22, across: { shade: 0.22, art: ['encounter-sky-wide'], aspect: 2048 / 1344, ground: 0.665 }, likes: 'Himmelsdrachen mögen hohe Türme, Berge und die Nacht.' },
 };
 
 // Where the four dragons of a land stand, by the shape of the screen. x: share of the width; row: 0 behind, 1 in front;

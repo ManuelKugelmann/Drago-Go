@@ -62,7 +62,7 @@ export const RACE_LANDS = {
         plants: [[`${ENCOUNTER}rock-fire`, 2.4, 4], [`${ENCOUNTER}spikes-fire`, 5.4, 2], [`${ENCOUNTER}spikes-fire-slim`, 4.5, 2]], far: [[`${ENCOUNTER}spikes-fire`, 5.4, 3], [`${ENCOUNTER}spikes-fire-slim`, 4.5, 2], [`${ENCOUNTER}rock-fire`, 4.6, 2]], row: [`${ENCOUNTER}rock-fire`, 1.7],
     },
     sky: {
-        painting: { art: 'encounter-sky', horizon: 0.64 },
+        painting: { art: 'encounter-sky', horizon: 0.64, wide: { art: 'encounter-sky-wide', horizon: 0.645 } },
         sky: ['#4f86d6', '#a9cdf2', '#fbdfd4'], sun: '#fffbe6', haze: '#f3e6f2',
         ridges: [['woods', '#efd9ea'], ['woods', '#dcd9f3'], ['woods', '#c9d5f4']],
         ground: { art: `${ADVENTURE}ground-snow-floor`, color: '#f3f4ff', wash: 'rgb(208 204 240 / 0.5)' }, way: { art: `${ADVENTURE}ground-snow-low`, color: '#f6d3e2', wash: 'rgb(228 164 198 / 0.5)' },
