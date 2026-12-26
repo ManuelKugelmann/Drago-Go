@@ -9,7 +9,7 @@
 // things: upright pictures that stand on the floor; close: only seen close up, they grow while the camera comes near.
 // light: { day, dusk, night } where it has another one than the hour outside (data/light.js): a fire of its own, sand, snow. glows, forms: as in data/meetings.js: what shines near by, and how the light falls on the painted things.
 // stands: where the things of its room (ROOMS in data/base.js) have their places: the foot of each, as shares of the painting; they are as large as data/sizes.js says and as far away as what is
-//   painted there. What hangs has its place above the horizon. Without a place a thing lies in the row before the child.
+//   painted there. What hangs has its place above the horizon; ledge: it stands on a step behind the dragons. Without a place a thing lies in the row before the child.
 // homes: where the dragons live in it, as many as have room, seen in the painting, as shares of its width and height (base/world/room.js):
 //   { x, tall } stands on the flat floor where a grown dragon is seen so tall; { x, lip, half } lies in a nest: the middle of its opening, its front edge, half its width. flight: the camera inside with all of the cavern in sight, and close up (how it comes in: framing.js); front: where the dragon stops that comes to the child.
 
@@ -88,7 +88,7 @@ export const WORLDS = {
         glows: [{ at: [0, 1.5, -10], color: [1, 0.55, 0.2], strength: 1, reach: 8 }],
         things: [],
         homes: [{ x: 0.263, tall: 0.147 }, { x: 0.739, tall: 0.155 }, { x: 0.409, tall: 0.123 }, { x: 0.593, tall: 0.113 }],
-        stands: { basket: { x: 0.28, y: 0.86 }, pot: { x: 0.74, y: 0.85 }, crystals: { x: 0.5, y: 0.636 }, starlamp: { x: 0.37, y: 0.295 } },
+        stands: { basket: { x: 0.28, y: 0.86 }, pot: { x: 0.74, y: 0.85 }, crystals: { x: 0.5, y: 0.636, ledge: true }, starlamp: { x: 0.37, y: 0.295 } },
         flight: flight(hollow('', '', 0.53)),
     },
     // moss to romp about on, under a crystal that shines like a sun
