@@ -27,7 +27,7 @@ function image(className, art) {
 
 /** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. -> { root, place(layout), wake(), rest(), destroy() } */
 export function createScene(page, onDragon) {
-    const { category } = page, { likes, shade, stone, across } = BOOK_LANDS[category], look = SCENES[category], hides = PLACES[category].hides;
+    const { category } = page, { likes, shade, stone, rock, across } = BOOK_LANDS[category], look = SCENES[category], hides = PLACES[category].hides;
     const root = element('section', 'book-land'), picture = element('div', 'book-painting');
     root.setAttribute('aria-label', page.name);
     root.style.background = `linear-gradient(${look.sky[0]}, ${look.sky[1]} 45%, ${look.ground} 60%)`;
@@ -63,14 +63,15 @@ export function createScene(page, onDragon) {
     const spots = page.entries.map((entry, i) => {
         const spot = element('button', `book-spot${entry.known ? '' : ' book-spot-hidden'}`), stand = element('span', 'book-stand');
         let hide = null;
-        if (stone && entry.known) spot.append(image('book-stone', stone));
+        const before = entry.known ? null : hides[hidden++ % hides.length].art;
+        if (stone && before !== rock) spot.append(image('book-stone', stone));
         spot.append(stand);
         if (entry.known) {
             spot.append(element('span', 'book-name', entry.name));
             spot.addEventListener('click', () => onDragon(entry, spot));
         } else {
             spot.setAttribute('aria-label', BOOK_TEXT.unknown);
-            hide = createHide(hides[hidden++ % hides.length].art);
+            hide = createHide(before);
             spot.append(...hide.nodes);
             spot.addEventListener('click', () => {
                 spot.classList.remove('book-ducks');
