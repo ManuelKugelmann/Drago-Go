@@ -17,6 +17,17 @@
     flex-direction: column;
     align-items: center;
     gap: 6px;
+    position: relative;
+}
+
+/* the wall stands on a plank that lies on the masonry to its left and right; it takes no room, its lower edge is behind the keys */
+.pyramid::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc(100% - 4px) -12px auto;
+    height: 24px;
+    background: url(/art/things/plank.webp) center / 128% 100% no-repeat; /* its ends taper: only the middle is shown */
 }
 
 .pyramid-row {
