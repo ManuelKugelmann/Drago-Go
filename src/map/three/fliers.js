@@ -3,9 +3,9 @@
 
 /** So far from the child they are there; from the second number on they come up. */
 export const FLIERS_M = [130, 175];
-/** One in so large a square of the land, metres; share of the squares that have one; how high it lives above the ground; its size, with its light. All as much too large as the dragons are. */
+/** One in so large a square of the land, metres; share of the squares that have one; how high it lives above the ground; its size, with its light; before: its light passes in front of what is so much nearer to the eye. All as much too large as the dragons are. */
 export const BUTTERFLIES = { side: 58, share: 0.55, high: [4, 9], size: 3.4 };
-export const FIREFLIES = { side: 40, share: 0.75, high: [2, 8], size: 8 };
+export const FIREFLIES = { side: 40, share: 0.75, high: [4, 9], size: 8, before: 4 };
 /** At most so many of a kind at once. */
 export const MOST = 96;
 

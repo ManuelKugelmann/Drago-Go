@@ -10,7 +10,7 @@ const BLADES = 11, FLOWERS = 3, TALL_M = 2.7, WIDE_M = 0.19, FLOWER_M = 0.5, NEA
 /** The blades one after the other: a slow phone draws only the first ones, FEW, and makes them so many times as wide. The flowers sit on the first three. */
 const ORDER = [1, 4, 7, 0, 10, 5, 9, 2, 8, 3, 6], FEW = 7, FEW_WIDER = 1.4;
 /** Leaves of a tree on their way at once, how long one falls, seconds, how large it is and how far the wind carries it. */
-const LEAVES = 3, FALLS_S = 9, LEAF_M = 0.62, CARRIED_M = 7;
+const LEAVES = 3, FALLS_S = 9, LEAF_M = 0.62, CARRIED_M = 7, NEAR_M = 45;
 const float = (number) => number.toFixed(3);
 
 const TUFT = `attribute vec4 spot; attribute vec4 blade; uniform float time; uniform vec3 reach; uniform vec2 right, less; uniform vec3 upright; varying vec3 vOn; varying float vOwn, vKind; varying vec2 vAt; ${FAR} ${LAND} ${WIND}
@@ -61,7 +61,10 @@ const LEAF = `attribute vec4 spot; uniform float time; varying vec2 vOn; varying
         // it rocks to and fro and turns over
         float rock = 0.9 * sin(time * 2.2 + p), roll = time * (0.8 + vOwn) + p;
         vec3 a = vec3(cos(roll), sin(roll), 0.0), b = vec3(-sin(roll) * sin(rock), cos(roll) * sin(rock), cos(rock)); vLight = 0.75 + 0.35 * abs(cos(rock));
-        vec3 place = vec3(at, land(at) + high + 0.2) + (a * position.x + b * position.y) * ${float(LEAF_M)} * there; ${PLACE}
+        // near the eye it is seen no larger than from ${NEAR_M} m, and right before it there is none
+        vec3 middle = vec3(at, land(at) + high + 0.2); float away = length((viewMatrix * vec4(middle, 1.0)).xyz);
+        there *= min(1.0, away / ${float(NEAR_M)}) * smoothstep(4.0, 12.0, away);
+        vec3 place = middle + (a * position.x + b * position.y) * ${float(LEAF_M)} * there; ${PLACE}
     }`;
 const LEAF_PAINT = `varying vec2 vOn; varying float vOwn, vLight; ${HAZE}
     void main() {

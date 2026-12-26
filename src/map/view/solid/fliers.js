@@ -53,6 +53,8 @@ function fireflies(uniforms) {
                 vec2 at = position.xy + vec2(sin(time * 0.23 + p) * 7.0 + sin(time * 0.61 + p * 2.0) * 2.0, cos(time * 0.19 + p * 1.7) * 7.0);
                 vec3 place = vec3(at, land(at) + own.x + 1.2 * sin(time * 0.7 + p));
                 ${PLACE}
+                float before = max(gl_Position.w - ${float(FIREFLIES.before)}, gl_Position.w * 0.5); // tested as if it were so much nearer: the ground must not cut its light off
+                gl_Position.z = (projectionMatrix[3][2] - projectionMatrix[2][2] * before) / before * gl_Position.w;
                 vGlow = smoothstep(-0.6, 0.6, sin(time * 1.1 + p * 3.0)) * (1.0 - smoothstep(320.0, 460.0, length(vSeen)));
                 shown(size(${float(FIREFLIES.size)}));
             }`,
