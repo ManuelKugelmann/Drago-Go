@@ -59,10 +59,10 @@ function ownOf({ rig, surface, fins }, dragon, growth, fed) {
     geometry.setIndex(new BufferAttribute(net.index, 1));
     Object.assign(table, { minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
     const uniforms = {
-        table: { value: table }, hideAt: { value: new Vector2(...net.hide) }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
+        table: { value: table }, rainbow: { value: colours.rainbow }, hideAt: { value: new Vector2(...net.hide) }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
         u_markAt: { value: marks ? new Vector4(...marks.at, 1 / marks.unit, -1 / marks.unit) : new Vector4() }, u_markColour: { value: new Vector4(...(marks?.colour ?? [0, 0, 0]), marks?.bright ?? 1) },
     };
-    return { bones: net.bones, body: net.body, folds: foldsOf(net), geometry, uniforms, dispose() { geometry.dispose(); table.dispose(); } };
+    return { bones: net.bones, body: net.body, shade: colours.shade, folds: foldsOf(net), geometry, uniforms, dispose() { geometry.dispose(); table.dispose(); } };
 }
 /** What it needs to touch the ground when it rests, asked for the first time it does. */
 const settling = (rest, lowest) => { const known = {}, once = (action) => (known[action] ??= settled(rest, action, lowest)); return { get sit() { return once('sit'); }, get lie() { return once('lie'); } }; };
@@ -96,15 +96,19 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
         bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
         (up ? bones[up] : body).add(bones[key]);
     }
-    const net = geometry.attributes, large = 1 + (own?.body.head ?? 0), lowest = measureOf(list, { positions: net.position.array, held: net.skinIndex.array, weights: net.skinWeight.array }, large), lows = {};
+    const net = geometry.attributes, large = 1 + (own?.body.head ?? 0), grin = rig.grin ?? 1, lowest = measureOf(list, { positions: net.position.array, held: net.skinIndex.array, weights: net.skinWeight.array }, large), lows = {};
     rest.settle = settling(rest, lowest);
     const uniforms = {
         map: { value: map }, size: { value: new Vector2(1, 1) }, line: { value: 1 },
         sun: { value: new Vector3() }, lampAt: { value: Array.from({ length: LAMPS }, () => new Vector3()) }, lampTone: { value: Array.from({ length: LAMPS }, () => new Color(0, 0, 0)) }, edge: { value: new Vector2(...(rig.shade ? [0.27, 0.43] : [0.34, 0.58])) }, warm: { value: new Color(...(rig.tone ?? [1.06, 1.045, 1.01])) }, cool: { value: new Color(...(rig.shade ?? COOL)) }, covered: { value: rig.shade ? 1 : 0 }, hand: { value: rig.hand ?? 0 }, bellyTone: { value: new Vector3(...(rig.belly?.tone ?? [0, 0, 0])) }, bellyShade: { value: new Vector3(...(rig.belly?.shade ?? COOL)) },
         eyeSpot: { value: new Vector3(...eyeL.at) }, eyeFace: { value: new Vector3(...eyeL.to).normalize() }, eyeView: { value: new Vector3(1, 0, 0) }, eyeSize: { value: EYE_SIZE * eyes.size }, eyeLook: { value: new Vector4(eyes.slant, eyes.fierce, eyes.lid, eyes.lash) }, eyeInk: { value: new Vector3(eyes.thin, eyes.brow, eyes.blush) }, browCock: { value: 0 }, browLine: { value: (rig.brow ?? Array.from({ length: BROW }, () => [9, 9, 9])).map((at, _, all) => new Vector3(...all[2]).lerp(new Vector3(...at), eyes.browLong)) }, browWide: { value: eyes.wide }, eyeLean: { value: eyes.lean ?? LEAN }, irisTone: { value: new Vector3(...eyes.iris) }, hollows: { value: HOLLOWS * eyes.hollows }, slit: { value: eyes.slit }, eyeForm: { value: new Vector4(eyes.low, eyes.point, 1 / (1 - eyes.high), eyes.heavy) }, ...lashUniforms(eyes.lashes), gaze: { value: new Vector2() }, shut: { value: 0 }, glad: { value: 0 },
-        open: { value: 0 }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips }, mouthEnd: { value: new Vector2(rig.mouthEnd ?? 1.35, !rig.mouthEnd ? 0 : own ? smirkOf(dragon) : SMIRKS.calm) }, mouthFit: { value: new Vector3(...(rig.face ?? [1, 1, 1])) },
+        open: { value: 0 }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips }, mouthEnd: { value: new Vector2(rig.mouthEnd ?? 1.35, !rig.mouthEnd ? 0 : (own ? smirkOf(dragon) : SMIRKS.calm) * grin) }, mouthFit: { value: new Vector3(...(rig.face ?? [1, 1, 1])) },
         skins: { value: skins }, skinKind: { value: new Vector4(...kind) }, skinSize: { value: size }, skinDeep: { value: deep * eyes.skin }, ...own?.uniforms, ...air.uniforms,
     };
+    if (own?.shade) { // other colours have other shades than those its kind was painted with
+        uniforms.cool.value.setRGB(...own.shade).multiply(uniforms.warm.value);
+        uniforms.bellyShade.value.fromArray(uniforms.cool.value.toArray()).lerp(new Vector3(1, 1, 1), 0.45);
+    }
     const materials = [new ShaderMaterial({ ...inAir(OUTLINE, air), uniforms, defines, side: BackSide }), new ShaderMaterial({ ...inAir(BODY, air), uniforms, defines, side: DoubleSide, alphaToCoverage: true }), new ShaderMaterial({ ...SHADOW, transparent: true, depthWrite: false })];
     body.updateMatrixWorld(true);
     const skeleton = new Skeleton(list.map(({ key }) => bones[key]));
@@ -127,7 +131,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
         /** pose: of moves.js, how its bones lie, instead of action, time, look and nod; smile: how much the corner of its mouth is higher than by nature; brow: raised or lowered, frown: its inner end down or up, -1..1; cock: the left one higher; cheek: how far it pushes the lower lid up; glad: 0..1, eyes that are shut laugh instead of sleeping */
         pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0], spread = action === 'fly' ? 1 : 0, pose = null, smile = 0, brow = 0, frown = 0, cock = 0, cheek = 0, glad = 0 }) {
             const { hip, wide, turns } = pose ?? poseOf(rest, action, time, { look, nod, spread });
-            if (rig.mouthEnd) uniforms.mouthEnd.value.set(rig.mouthEnd + BROADER * Math.max(0, smile), Math.max(0.001, corner + smile));
+            if (rig.mouthEnd) uniforms.mouthEnd.value.set(rig.mouthEnd + BROADER * Math.max(0, smile), Math.max(0.001, corner + smile * grin));
             uniforms.browLine.value.forEach((point, i) => { const inner = 1 - i / (brows.length - 1); point.y = brows[i] + BROWS.rise * brow + BROWS.level * inner - (frown < 0 ? BROWS.sorry * (inner - 0.5) : BROWS.frown * inner) * frown; });
             uniforms.browCock.value = BROWS.cock * cock;
             uniforms.eyeForm.value.x = eyes.low + cheek;

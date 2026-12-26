@@ -1,7 +1,7 @@
 // The parts of one dragon's look on its 3D form: horns, tail tip, fins, claws, each where the form has a place for them (rig.grow). Pure.
 import { BACK_FINS } from '../../data/dragonBackFins.js';
 import { CLAWS } from '../../data/dragonClaws.js';
-import { BACK, BROW, CHEEK, COLLAR, CROWN, FEET, OWN_TIPS, SEAT, SHIELD, SKULL, SPREAD, TIPS } from '../../data/dragonFormParts.js';
+import { BACK, BROW, CHEEK, COLLAR, CROWN, FEET, SEAT, SHIELD, SKULL, SPREAD, TIPS } from '../../data/dragonFormParts.js';
 import { FINS } from '../../data/dragonFins.js';
 import { GROWN, MISSING } from '../../data/dragonHeads.js';
 import { TAIL_TIPS } from '../../data/dragonTailTips.js';
@@ -47,17 +47,7 @@ function tailTip(name, { end, way, wide }, colours, hide) {
 }
 
 /** Thorns like its horns, on the middle of its head. crown: [x, y, out x, out y, half how wide, how long] */
-const crownOf = (crown, species, { lit, dark }) => crown.flatMap(([x, y, a, b, wide, long]) => horn({ root: [x - a * SEAT * 0.6, y - b * SEAT * 0.6, 0], lean: Math.atan2(-a, b) / DEGREE, bend: CROWN.bend, long: long + SEAT * 0.6, wide, spread: [0, 0], steps: 4, seat: SEAT * 0.6, grain: CROWN.grain[species], lit, dark }).pieces);
-
-const FERN_STEPS = 11;
-/** The rolled frond some have by nature at the end of the tail (OWN_TIPS). */
-function fern({ rolled, long, thick, leaflets, leaves }, { end, way }, { lit, dark }) {
-    const up = unit([-way[1], way[0], 0]), aim = (turn) => way.map((value, i) => value * Math.cos(turn) + up[i] * Math.sin(turn)), foot = end.map((value, i) => value - way[i] * 0.02), line = [foot], turns = [];
-    for (let i = 0; i < FERN_STEPS; i++) { const t = i / FERN_STEPS; turns.push(-rolled * DEGREE * t ** 1.7); line.push(line[i].map((value, k) => value + (aim(turns[i])[k] * long * (1 - 0.8 * t)) / (FERN_STEPS * 0.6))); }
-    const stem = tube(line, line.map((_, i) => mix([thick[0]], [thick[1]], i / FERN_STEPS)[0]), { tones: line.map((_, i) => mix(dark, lit, i / FERN_STEPS)), around: 5 });
-    const leaf = (root, turn, size, wide, aside) => blade({ root, way: unit(aim(turn).map((value, i) => value + (i === 2 ? aside : 0))), across: unit([-aim(turn)[1], aim(turn)[0], 0]), long: size, wide, flat: 0.2, bows: aim(turn - 1.2), bend: 40, lit, dark, steps: 3, around: 4 });
-    return [stem, ...leaflets.map(([share, size], i) => leaf(along(line, share), turns[Math.floor(share * FERN_STEPS)] + 1.1, size, size * 0.3, i % 2 ? 0.5 : -0.5)), ...leaves.map(([turn, size, wide], i) => leaf(foot, turn * DEGREE, size, wide, i ? 0.3 : -0.3))];
-}
+const crownOf = (crown, species, { lit, dark }) => crown.flatMap(([x, y, a, b, wide, long]) => horn({ root: [x - a * SEAT * 0.6, y - b * SEAT * 0.6, 0], lean: Math.atan2(-a, b) / DEGREE, bend: CROWN.bend, long: long + SEAT * 0.6, wide, spread: [0, 0], steps: 4, seat: SEAT * 0.6, grain: CROWN.grain[species] ?? 'ringed', lit, dark }).pieces);
 
 /** back: [x, y, out x, out y] from the neck to the tail. -> pieces, each with the place on the back it grows from */
 function backFin(name, back, { lit, dark }) {
@@ -105,7 +95,6 @@ export function wornBy({ species, look }, places, colours) {
     if (look?.horns && GROWN[look.horns]) { hides.horns = true; for (const piece of hornsOf(look.horns, species, places.seat, places.brow, colours.horns, colours.hide)) pieces.push({ piece, bone: 'head', grows: true }); }
     else if (places.seat.line) for (const piece of both([collar([places.seat.line[0], mix(places.seat.line[0], places.seat.line[1], Math.min(1, (SEAT * 1.15) / far(...places.seat.line)))], places.seat.wide * 0.94, COLLAR.horn, colours.hide)])) pieces.push({ piece, bone: 'head', grows: true });
     if (places.crown && !hides.horns) for (const piece of crownOf(places.crown, species, colours.horns)) pieces.push({ piece, bone: 'head', grows: true });
-    if (!look?.tail && OWN_TIPS[species]) for (const piece of fern(OWN_TIPS[species], places.tail, colours.wing)) pieces.push({ piece, bone: 'tail6' });
     if (look?.tail) { hides.tail = true; for (const piece of tailTip(look.tail, places.tail, colours[TAIL_TIPS[look.tail].of], colours.hide)) pieces.push({ piece, bone: 'tail6' }); }
     if (look?.back) { hides.back = true; pieces.push(...backFin(look.back, places.back, colours[BACK_FINS[look.back].of])); }
     hides.ear = Boolean(look?.fins);
