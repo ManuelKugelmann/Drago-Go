@@ -6,6 +6,7 @@
 
 export const REACH = 12; // rows up and down it looks for a place to stand in a column
 const ASIDE = 2, NEAR = 3, AROUND = 8; // columns beside the work it stands; rows it may stand away from the work before it flutters to it; columns it looks around for room
+const WALKS = 4; // places it walks at most: a longer way it flies in one go, the child does not wait for it
 
 /** Whether a dragon `tall` cells high can stand with its feet in the cell (x, y). */
 export function stands(what, x, y, tall) {
@@ -42,14 +43,14 @@ export function wayTo(what, from, to, tall) {
 
 /**
  * Where it goes when the child has worked at `cells` ([[x, y]]): beside them, on the side it comes from, and down or up to them if they lie far
- * from where its way ends. -> the way, as of wayTo
+ * from where its way ends. A way of more than `WALKS` places it flies in one go. -> the way, as of wayTo
  */
 export function wayBeside(what, from, cells, tall) {
     const columns = cells.map(([x]) => x), left = Math.min(...columns) - ASIDE, right = Math.max(...columns) + ASIDE, low = Math.max(...cells.map(([, y]) => y));
     const to = from.x <= (left + right) / 2 ? left : right, way = wayTo(what, from, to, tall), end = way[way.length - 1] ?? from;
-    if (end.x !== to || Math.abs(end.y - low) <= NEAR) return way;
-    const y = footing(what, to, low, tall, NEAR);
-    return y == null || y === end.y ? way : [...way, { x: to, y, flies: true }];
+    const y = end.x === to && Math.abs(end.y - low) > NEAR ? footing(what, to, low, tall, NEAR) : null;
+    const whole = y == null || y === end.y ? way : [...way, { x: to, y, flies: true }];
+    return whole.length > WALKS ? [{ ...whole[whole.length - 1], flies: true }] : whole;
 }
 
 /** The place it has when the land around it has changed: where it stands if it still can, else the nearest one with room ({ x, y, flies: true }). */

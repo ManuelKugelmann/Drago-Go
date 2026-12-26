@@ -227,7 +227,8 @@ test('the dragon that goes along stands only where the ground bears it and it ha
     assert.deepEqual(over.map(({ x, y, flies }) => [x, y, flies]), [[14, -5, true], [16, -2, true]], 'no room beside the wall: it flutters onto it and down again');
     // the child works at the bottom of the pit: it comes beside the work from its side, and looks down where it has no room below
     const beside = wayBeside(solid, { x: 0, y: -1 }, [[8, 2]], 2);
-    assert.equal(beside.at(-1).x, 6);
+    assert.deepEqual(beside.map(({ x, flies }) => [x, flies]), [[6, true]], 'a long way it flies in one go');
+    assert.deepEqual(wayBeside(solid, { x: 2, y: -1 }, [[8, -2]], 2).map(({ x, y, flies }) => [x, y, flies]), [[3, -1, false], [4, -2, false], [5, -2, false], [6, -2, false]], 'a short one it walks, up a step');
     const work = wayBeside(solid, { x: 0, y: -1 }, [[2, -1], [3, -1]], 2);
     assert.equal(work.length, 0, 'it stands beside the work already');
     assert.equal(wayBeside(solid, { x: 12, y: -2 }, [[2, -1]], 2).at(-1).x, 4, 'from the right it stays on the right');

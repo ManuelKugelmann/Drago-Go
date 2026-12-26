@@ -1,4 +1,4 @@
-// The dragon that goes along in the land: it stands on the ground beside what the child is working at, hurries there, hops up steps and flutters
+// The dragon that goes along in the land: it stands on the ground beside what the child is working at, walks there, hops up steps and flutters
 // over what it cannot walk (rules in roam.js). Without a dragon Funkel, the star, comes along. It is a picture of its own over the land, so the
 // land paints nothing while only the dragon moves.
 import { drawFunkel } from '../adventure/funkel.js';
@@ -23,10 +23,10 @@ const STAR = { size: 24, floor: 0.8, tall: 1, pace: 5 }; // Funkel: px from its 
 export function createCompanion(host, friend, { what, spotOf, start }) {
     const node = element('div', 'land-dragon');
     let live = null;
-    try { if (friend) live = mountDragon(node, friend, { mood: 'happy', growth: friend.growth, ground: true, look: 'child', lively: true, runs: true }); } catch (error) { console.warn(error); }
+    try { if (friend) live = mountDragon(node, friend, { mood: 'happy', growth: friend.growth, ground: true, look: 'child', lively: true }); } catch (error) { console.warn(error); }
     const high = live ? (YOUNG * CELL_PX) / (LIVE.height * tallOf(0)) : STAR.size * 4, wide = live ? high * ASPECT : STAR.size * 6;
     const tall = live ? Math.ceil((tallOf(friend.growth) / tallOf(0)) * YOUNG - 0.15) : STAR.tall, floor = live ? LIVE.floor : STAR.floor;
-    const walk = live ? walkOf(friend, { mood: 'happy', growth: friend.growth, runs: true }) : null, pace = walk ? (walk.stride * LIVE.height * high) / walk.seconds / CELL_PX : STAR.pace; // cells a second
+    const walk = live ? walkOf(friend, { mood: 'happy', growth: friend.growth }) : null, pace = walk ? (walk.stride * LIVE.height * high) / walk.seconds / CELL_PX : STAR.pace; // cells a second
     node.style.width = `${wide}px`;
     if (!live) {
         const picture = Object.assign(element('canvas'), { width: wide * 2, height: high * 2 });
