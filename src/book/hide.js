@@ -10,10 +10,10 @@ const SMALL = [24, 42], OWN = [12, 12]; // points of the small copies that are a
 export const groundOf = (art) => unpacked(artPath(art), 96).then((picture) => ({ points: pointsOf([picture], ...SMALL), wide: SMALL[0], high: SMALL[1] }), () => null);
 
 /**
- * art: its picture; ground: from groundOf.
- * -> { nodes, stand(at) } at: where in the painting its foot is, [across, down] as shares
+ * art: its picture.
+ * -> { nodes, stand(at, ground) } at: where in the painting its foot is, [across, down] as shares; ground: from groundOf
  */
-export function createHide(art, ground) {
+export function createHide(art) {
     const node = element('canvas', 'book-hide'), shadow = element('span', 'book-hide-shadow'), loaded = unpacked(artPath(art)).catch(() => null);
     loaded.then((picture) => {
         if (!picture) return;
@@ -23,7 +23,7 @@ export function createHide(art, ground) {
         for (const [name, share] of Object.entries({ cut, full, sinks, wide })) for (const one of [node, shadow]) one.style.setProperty(`--${name}`, `${(share * 100).toFixed(1)}%`);
         shadow.style.opacity = shade;
     });
-    async function stand(at) {
+    async function stand(at, ground) {
         const [picture, painted] = await Promise.all([loaded, ground]);
         if (!picture || !painted) return;
         const tone = toneOf(art, painted, pointsOf([picture], ...OWN), at), ctx = node.getContext('2d');
