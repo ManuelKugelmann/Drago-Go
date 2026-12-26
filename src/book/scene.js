@@ -31,7 +31,6 @@ export function createScene(page, onDragon) {
     const root = element('section', 'book-land'), picture = element('div', 'book-painting');
     root.setAttribute('aria-label', page.name);
     root.style.background = `linear-gradient(${look.sky[0]}, ${look.sky[1]} 45%, ${look.ground} 60%)`;
-    if (shade) root.style.setProperty('--shade', shade);
     inLandLight(root, category);
     const sign = element('button', 'book-sign hanging-sign', page.name);
     root.append(picture, sign);
@@ -53,9 +52,10 @@ export function createScene(page, onDragon) {
 
     // The painting for this window: only the one that is needed is loaded.
     let hung = null, painted = null;
-    function hang(layers) {
+    function hang({ art: layers, shade }) {
         if (hung === layers[0]) return;
         hung = layers[0];
+        if (shade) root.style.setProperty('--shade', shade); else root.style.removeProperty('--shade');
         picture.style.setProperty('--art', layers.map(artUrl).join(', '));
         painted = page.entries.every(({ known }) => known) ? null : groundOf(layers.at(-1));
     }
@@ -107,7 +107,7 @@ export function createScene(page, onDragon) {
         root,
         /** layout: from landLayout(). Dragons are painted when they first have a place. */
         place({ picture: { left, top, width, height, across: broad }, sign: board, places }) {
-            hang(broad ? across.art : [look.art]);
+            hang(broad ? across : { art: [look.art], shade });
             px(picture, { left, top, width, height });
             px(sign, { left: board.left, top: board.top, 'max-width': board.width }); // as wide as the name
             spots.forEach((one, i) => {
