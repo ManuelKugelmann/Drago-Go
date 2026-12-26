@@ -66,13 +66,6 @@ export const THINGS = {
             <path d="M-18 -82 h10 m-5 -5 v10 M2 -82 h10 M-18 -64 h36" stroke="#f4f1e4" stroke-width="3" stroke-linecap="round"/>
             ${['#e2574c', '#4a90c2', '#f3c84a'].slice(0, Math.round(learning * 3)).map((c, i) => `<rect x="${-24 + i * 4}" y="${-12 - i * 11}" width="42" height="11" rx="3" fill="${c}" ${INK}/>`).join('')}`,
     },
-    bowl: {
-        width: 84, height: 60,
-        // food 0..1: how full the dragon's bowl is
-        svg: ({ food = 0 } = {}) => `${[[-12, -30], [4, -33], [18, -29], [-2, -42]].slice(0, Math.round(food * 4)).map(([x, y]) => berry(x, y, 8)).join('')}
-            <path d="M-34 -30 H34 Q30 0 0 0 Q-30 0 -34 -30 Z" fill="#e9dcc3" ${INK}/>
-            <path d="M-28 -18 Q0 -8 28 -18" fill="none" stroke="#c9b48e" stroke-width="3"/>`,
-    },
     map: {
         width: 64, height: 64,
         svg: () => `<path d="M-24 -50 L-8 -56 L8 -50 L24 -56 V-8 L8 -2 L-8 -8 L-24 -2 Z" fill="#f4e3b5" ${INK}/>
@@ -108,15 +101,9 @@ export const THINGS = {
             <path d="M0 -46 l6 13 l14 2 l-10 10 l3 14 l-13 -7 l-13 7 l3 -14 l-10 -10 l14 -2 Z" fill="#ffe27a" ${INK}/>
             <circle cx="-3" cy="-26" r="3" fill="#fff" opacity="0.8"/>`,
     },
-    // small pictures for the thought bubble over a dragon that needs something
-    task: {
-        width: 30, height: 28,
-        svg: () => `<rect x="-12" y="-25" width="24" height="20" rx="3" fill="#33454b" stroke="${WOOD_LIGHT}" stroke-width="3"/>
-            <path d="M-7 -15 h6 m-3 -3 v6 M2 -15 h6" stroke="#f4f1e4" stroke-width="2.2" stroke-linecap="round"/>`,
-    },
+    // what dragons eat
     berry: { width: 28, height: 28, svg: () => berry(0, -13, 11) },
     ...Object.fromEntries(Object.entries(FOODS).map(([id, { colour }]) => [id, { width: 28, height: 30, svg: () => `<ellipse cx="0" cy="-13" rx="9" ry="11" fill="${colour}" ${INK}/>` }])),
-    tale: { width: 30, height: 28, svg: () => `<path d="M0 -5 q-6 -5 -13 -2 v-15 q7 -3 13 2 q6 -5 13 -2 v15 q-7 -3 -13 2 Z M0 -20 v15" fill="#fff3d6" stroke="#3a2418" stroke-width="2" stroke-linejoin="round"/>` },
     crystals: {
         width: ROW, height: 50,
         // found: one true/false per adventure: a crystal stands there, or its place is still empty

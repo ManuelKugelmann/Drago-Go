@@ -1,4 +1,4 @@
-// A berry on its way to a dragon: it flies in an arc from the bowl, the basket or the child's finger to the
+// A berry on its way to a dragon: it flies in an arc from the basket or the child's finger to the
 // ground in front of the dragon's mouth, and little hearts rise when the dragon has got it.
 import { calm } from '../calm.js';
 import './feeding.css';
@@ -24,8 +24,8 @@ export function throwBerry(screen, from, stand, thing) {
     return flyBerry(screen, from, { x: box.left + box.width * PLATE.x, y: box.top + box.height * PLATE.y }, { thing });
 }
 
-/** A berry flies over the screen in a bow, from and to: { x, y }. delay: ms before it sets off; small: its size where it lands; thing: what it is (things.js). Resolves when it has landed. */
-export async function flyBerry(screen, from, to, { delay = 0, small = 0.75, thing = 'berry' } = {}) {
+/** A berry flies over the screen in a bow, from and to: { x, y }. delay: ms before it sets off; thing: what it is (things.js). Resolves when it has landed. */
+export async function flyBerry(screen, from, to, { delay = 0, thing = 'berry' } = {}) {
     if (calm()) return;
     const berry = element('span', 'base-carried');
     berry.innerHTML = thingSvg(thing);
@@ -35,8 +35,8 @@ export async function flyBerry(screen, from, to, { delay = 0, small = 0.75, thin
     const top = Math.min(0, to.y - from.y) - 46;
     const flight = berry.animate([
         { transform: 'none', easing: 'ease-out' },
-        { transform: `translate(${(to.x - from.x) / 2}px, ${top}px) rotate(-14deg) scale(${(1 + small) / 1.6})`, easing: 'ease-in' },
-        { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) rotate(10deg) scale(${small})` },
+        { transform: `translate(${(to.x - from.x) / 2}px, ${top}px) rotate(-14deg) scale(1.1)`, easing: 'ease-in' },
+        { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) rotate(10deg) scale(0.75)` },
     ], { duration: FLIGHT_MS, delay, fill: 'backwards' });
     await flight.finished.catch(() => {});
     berry.remove();

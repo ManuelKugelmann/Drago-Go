@@ -10,7 +10,7 @@ const WAIT = 1500; // ms the home waits for the pictures; later ones show the ne
 // scripts/draw-toys.py; a game that is not here yet shows its drawn toy (toys.js)
 const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'nests', 'bridge', 'sentence', 'story', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'slice', 'tidy', 'ball'];
 const FILES = {
-    ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'starlamp', 'slate', 'book-red', 'book-blue', 'book-yellow', 'bowl', 'berry', 'map',
+    ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'starlamp', 'slate', 'book-red', 'book-blue', 'book-yellow', 'berry', 'map',
         'goals', 'nest', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`), ...Object.keys(FOODS).map((id) => `food-${id}`)].map((id) => [id, `things/${id}`])),
     chest: 'adventure/chest-open',
     marks: 'kit/marks',
@@ -32,7 +32,6 @@ const put = (name, width, x = 0, up = 0, extra = '') =>
     `<image href="${addresses.get(name)}" x="${x - width / 2}" y="${-up - 400}" width="${width}" height="400" preserveAspectRatio="xMidYMax meet"${extra}/>`;
 
 const BY_RIM = [[2, 24], [-19, 27], [20, 27]]; // the first one lies in front
-const IN_BOWL = [[-14, 24], [2, 26], [17, 23], [3, 36]];
 
 // the star lantern's cord up to the rock, and its glow
 const STAR_LIGHT = `<path d="M0 -46V-83" fill="none" stroke="#3a2418" stroke-width="2.6" stroke-linecap="round"/><path d="M0 -46V-82" fill="none" stroke="#c98f4e" stroke-width="1" stroke-linecap="round"/>
@@ -53,17 +52,14 @@ const PAINTED = {
         needs: ['slate', 'book-red', 'book-blue', 'book-yellow'],
         svg: ({ learning = 1 } = {}) => put('slate', 84) + ['book-red', 'book-blue', 'book-yellow'].slice(0, Math.round(learning * 3)).map((name, i) => put(name, 46, 5 + i * 4, i * 13 - 2)).join(''),
     },
-    bowl: { needs: ['bowl', 'berry'], svg: ({ food = 0 } = {}) => put('bowl', 78) + IN_BOWL.slice(0, Math.round(food * 4)).map(([x, y]) => put('berry', 20, x, y)).join('') },
     map: { needs: ['map'], svg: () => put('map', 56, 0, 1) },
     camera: { needs: ['marks'], svg: () => `<svg x="-33" y="-63" width="66" height="66" viewBox="768 0 96 96"><image href="${addresses.get('marks')}" width="1056" height="96"/></svg>` }, // the ninth mark of the sheet (kit.json)
     nest: { needs: ['nest'], svg: () => put('nest', 112, 0, -4) },
     goals: { needs: ['goals'], svg: () => put('goals', 100) },
     lantern: { needs: ['lantern'], svg: ({ color = '#ffd66b' } = {}) => `<circle cx="0" cy="-34" r="30" fill="${color}" opacity="0.5"/>${put('lantern', 35)}<circle cx="0" cy="-31" r="11" fill="${color}" opacity="0.45"/>` },
     starlamp: { needs: ['starlamp'], svg: () => STAR_LIGHT + put('starlamp', 36) },
-    task: { needs: ['slate'], svg: () => put('slate', 24, 0, -1) },
     berry: { needs: ['berry'], svg: () => put('berry', 24) },
     ...Object.fromEntries(Object.entries(FOODS).map(([id, { wide = 22 }]) => [id, { needs: [`food-${id}`], svg: () => put(`food-${id}`, wide) }])),
-    tale: { needs: ['toy-story'], svg: () => put('toy-story', 30, 0, -1) },
     tunnel: { needs: ['tunnel'], svg: () => put('tunnel', 120) },
     crystals: {
         needs: ['crystal-1', 'crystal-2', 'crystal-3', 'crystal-4', 'crystal-5'],

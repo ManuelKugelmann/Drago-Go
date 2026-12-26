@@ -31,12 +31,10 @@ test('every mini-game has a toy: its own picture, or a ball until it gets one', 
     for (const id of games) assert.ok(existsSync(new URL(`../public/art/things/toy-${id}.webp`, import.meta.url)) || TOY_GAMES.includes(id), `${id} has neither a painted nor a drawn toy`);
 });
 
-test('the basket and the bowl show how much is in them', () => {
+test('the basket shows how much is in it', () => {
     const berries = (svg) => svg.split('#ffd0de').length - 1;
     assert.equal(berries(thingSvg('basket', { food: 0 })), 0);
     assert.equal(berries(thingSvg('basket', { food: 3 })), 3);
     assert.ok(berries(thingSvg('basket', { food: 20 })) >= 6);
-    assert.ok(berries(thingSvg('bowl', { food: 1 })) > berries(thingSvg('bowl', { food: 0.3 })));
-    assert.equal(berries(thingSvg('bowl', { food: 0 })), 0);
 });
 

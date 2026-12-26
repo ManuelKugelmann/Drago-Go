@@ -34,8 +34,6 @@ export async function openBook() {
 
         const wrap = (n) => (n + pages.length) % pages.length;
         function drawWays() {
-            const from = Math.min(...layout.ways.map(({ x }) => x)), to = Math.max(...layout.ways.map(({ x }) => x));
-            for (const [name, px] of [['left', from], ['top', layout.ways[0].y], ['width', to - from]]) ways.style.setProperty(`--shelf-${name}`, `${px}px`);
             ways.replaceChildren(...layout.ways.map(({ x, y, land, step }) => {
                 const to = land ?? wrap(at + step), way = element('button', 'book-way');
                 setArt(way, `book/${pages[to].category}`);
