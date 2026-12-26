@@ -29,14 +29,14 @@ def joint(iron=True):
     n = 96 * 4; y, x = np.indices((n, n)).astype(np.float32); u, v = (x - n / 2 + 0.5) / 4, (y - n / 2 + 0.5) / 4; r = np.hypot(u, v); rng = np.random.default_rng(2 if iron else 5); rough = noise(rng, n, n, 26, 34)
     r = r + 0.5 * rough; tall = np.where(r < 14, 9 * np.sqrt(np.clip(1 - (r / 14) ** 2, 0, 1)) + 1, np.where(r > 22, 7 * np.sqrt(np.clip(1 - ((r - 32) / 10) ** 2, 0, 1)), 0)) if iron else 15 * np.sqrt(np.clip(1 - (r / 41) ** 2, 0, 1))
     gy, gx = np.gradient(cv2.GaussianBlur(tall.astype(np.float32), (0, 0), 3)); light = np.clip(-(gx * 0.6 + gy * 0.8) * 3.4, -1, 1); light = 0.5 * light + 0.5 * np.round(light * 3) / 3
-    grain = noise(rng, n, n, 9, 90) if not iron else noise(rng, n, n, 30, 30); base = np.array((104, 106, 116) if iron else (188, 136, 82), np.float32) * (1 + 0.06 * grain)[..., None]
+    grain = noise(rng, n, n, 9, 90) if not iron else noise(rng, n, n, 30, 30); base = np.array((146, 142, 140) if iron else (188, 136, 82), np.float32) * (1 + 0.06 * grain)[..., None]
     out = base * (1 + np.where(light > 0, 0.5, 0.5) * light)[..., None]
-    if iron: out = np.where(((r > 14) & (r < 22))[..., None], np.array((58, 56, 62), np.float32), out); rust = np.clip((rough - 0.8) / 0.5, 0, 1)[..., None] * 0.35; out = out * (1 - rust) + np.array((132, 92, 70)) * rust
+    if iron: out = np.where(((r > 14) & (r < 22))[..., None], np.array((92, 85, 84), np.float32), out); rust = np.clip((rough - 0.8) / 0.5, 0, 1)[..., None] * 0.35; out = out * (1 - rust) + np.array((158, 116, 90)) * rust
     else:
         for turn in (0.6, -0.6):  # the rope, crossed over it
             across = np.abs(u * np.cos(turn) + v * np.sin(turn)); along = -u * np.sin(turn) + v * np.cos(turn); rope = np.clip((6 - across) * 2, 0, 1)[..., None]; twist = 0.86 + 0.14 * np.sin(along * 1.1 + across * 0.7)
             out = out * (1 - rope) + (np.array((214, 184, 132)) * (twist * (1 - 0.35 * (across / 6) ** 2 * (across > 3.4)) * (1 + 0.25 * light))[..., None]) * rope
-    edge = 42; line = np.exp(-((r - edge + 1.4) / 1.5) ** 2)[..., None] * 0.85
+    edge = 42; line = np.exp(-((r - edge + 1.4) / 1.5) ** 2)[..., None] * (0.6 if iron else 0.85)
     if iron: line = np.maximum(line, 0.6 * np.exp(-((np.minimum(np.abs(r - 14), np.abs(r - 22))) / 1.1) ** 2)[..., None])
     out = out * (1 - line) + np.array((46, 38, 38)) * line; alpha = np.clip((edge - r) * 2 + 0.5, 0, 1)
     return Image.fromarray(np.dstack([out.clip(0, 255), alpha * 255]).astype(np.uint8)).resize((96, 96), Image.LANCZOS)
