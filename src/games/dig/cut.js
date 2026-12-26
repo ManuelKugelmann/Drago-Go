@@ -1,27 +1,22 @@
-// "Steinschatz": the cut through the ground as a picture. The scale on the left, the layers with their names, flags, the
-// marker with the depth written at it (on the scale, where it hides the number under it), and the shaft that is dug. Depths become places by share of the cut's height.
+// "Steinschatz": what stands in the pit (its walls are painted by pit.js). The measuring staff on the left, the names of the layers, flags on their cords, the
+// marker with the depth written at it (on the staff, where it hides the number under it), and the shaft that is dug. Depths become places by share of the cut's height.
 import { boxOf } from '../zoom.js';
 import { findSvg, loadFinds } from './finds.js';
 import { seen, shown } from './rules.js';
 
-// the colour of a layer until its picture (dig.css) is there
-const TINTS = { soil: '#6b4a32', gravel: '#b9b3a6', pudding: '#c9b58a', flinz: '#b9b793', seasand: '#e6d7a8', deeplime: '#cfd3d6', slab: '#efe2c2', lime: '#d8d2bd', sandstone: '#b5723f', clay: '#5d6470', grus: '#d8c6b4', granite: '#c9aaa4' };
-
 /** Builds the cut for a round into `root` and returns what moves in it. */
 export function drawCut(root, { band, layers, clues }) {
     loadFinds(clues.map((clue) => clue.find));
-    const share = (depth) => `${(100 * (depth - band.top)) / (band.bottom - band.top)}%`;
+    const part = (depth) => (depth - band.top) / (band.bottom - band.top), share = (depth) => `${(100 * (depth - band.top)) / (band.bottom - band.top)}%`;
     const marks = [];
     for (let depth = band.top; depth <= band.bottom; depth += band.tick) {
         const label = depth % band.label === 0;
         marks.push(`<i class="${label ? `dig-mark long${(depth / band.label) % 2 ? ' alt' : ''}` : 'dig-mark'}" style="top:${share(depth)}">${label ? `<b data-at="${depth}">${shown(band, depth).replace(/\u00a0m$/, '')}</b>` : ''}</i>`);
     }
     root.innerHTML = `<div class="dig-inner">
-        <div class="dig-scale">${marks.join('')}</div>
+        <div class="dig-scale${band.bottom - band.top >= 1000 ? ' long' : ''}">${marks.join('')}</div>
         <div class="dig-ground">
-            ${band.top < 0 ? `<div class="dig-sky" style="height:${share(0)}"><i class="dig-hill"></i></div>` : ''}
-            ${layers.map((layer, index) => `<div class="dig-layer${index === layers.length - 1 ? ' last' : ''}" data-layer="${layer.id}" style="top:${share(layer.from)};height:calc(${share(layer.to)} - ${share(layer.from)});--tint:${TINTS[layer.id] ?? '#b9b3a6'}"><span>${layer.name}</span></div>`).join('')}
-            <i class="dig-turf" style="top:${share(0)}"></i>
+            ${layers.map((layer) => `<div class="dig-layer" style="top:${share(layer.from)};height:calc(${share(layer.to)} - ${share(layer.from)})"><span>${layer.name}</span></div>`).join('')}
             <div class="dig-shaft"></div>
             <div class="dig-found" hidden></div>
         </div>
@@ -35,6 +30,13 @@ export function drawCut(root, { band, layers, clues }) {
     root.setAttribute('aria-valuemax', Math.max(...ends));
     root.setAttribute('aria-orientation', 'vertical');
     return {
+        /** For pit.js: which layer begins at which share of the depth below the ground, */
+        layers: layers.map(({ id, from }) => ({ id, from: from / band.bottom })),
+        /** and where the ground and the lowest depth lie on the glass, in the px of the game; null while the cut is away. */
+        reach() {
+            const { top, height } = boxOf(ground);
+            return height ? { ground: top + height * part(0), foot: top + height } : null;
+        },
         ground,
         /** The depth under a point of the screen (clientY), not yet on the marker's steps. */
         depthAt(clientY) {
@@ -54,7 +56,7 @@ export function drawCut(root, { band, layers, clues }) {
             ladder.hidden = !long;
             ladder.style.top = share(0);
             ladder.style.height = `calc(${share(long)} - ${share(0)})`;
-            flags.innerHTML = list.map((flag) => `<i class="dig-flag${flag.read ? ' read' : ''}" style="top:${share(flag.at)}"><b>${flag.read ? '?' : shown(band, flag.at)}</b></i>`).join('');
+            flags.innerHTML = list.map((flag) => `${flag.at < 0 ? `<i class="dig-pole" style="top:${share(flag.at)};height:calc(${share(0)} - ${share(flag.at)})"></i>` : ''}<i class="dig-flag${flag.read ? ' read' : ''}" style="top:${share(flag.at)}"><b>${flag.read ? '?' : shown(band, flag.at)}</b></i>`).join('');
         },
         /** Digs from the ground to `depth`; shows the find there, or nothing. */
         dig(depth, find = null) {

@@ -1,5 +1,7 @@
-/* "Steinschatz": the ground cut open with a scale at its side; below it the tools, a find's card, or three names */
-.game:has(.dig) { --ground: #2a1d14; background: linear-gradient(#8f7862, #665244), var(--art, none) center top / 420px, var(--ground); background-blend-mode: color, normal, normal; }
+/* "Steinschatz": the ground cut open with a measuring staff in the pit; below it the tools, a find's card, or three names */
+.game.game:has(.dig) { background: #1c130e; } /* the pit is painted over it (pit.js) */
+.dig-pit { grid-area: auto; position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; transition: opacity 0.3s; }
+.dig:is(.shelved, :has(.dig-card:not([hidden]))) .dig-pit { opacity: 0.42; } /* the find lies in the lamp's light */
 
 .dig { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 
@@ -19,48 +21,23 @@
 
 .dig-inner { position: relative; height: 100%; display: grid; grid-template-columns: 62px minmax(0, 1fr); }
 
-.dig-scale { position: relative; border-right: 3px solid #f6ead6; }
-.dig-mark, .dig-flag { font-style: normal; }
-.dig-mark { position: absolute; right: 0; width: 6px; height: 0; border-top: 2px solid #f6ead6; translate: 0 -1px; }
-.dig-mark.long { width: 11px; }
-.dig-mark b { position: absolute; right: 15px; top: 0; translate: 0 -55%; font-size: 14px; line-height: 1; font-weight: 700; color: #f6ead6; text-shadow: var(--rim); white-space: nowrap; text-size-adjust: none; }
+/* the staff stands in the pit, a little out of the ground */
+.dig-scale { position: relative; }
+.dig-scale::before { content: ''; position: absolute; inset: -9px 0 -13px 8px; border: solid transparent; border-width: 22px 10px; border-image: url(/art/dig/staff.webp) 44 20 fill / 22px 10px; }
+.dig-scale.long::before { left: -3px; } /* numbers with a sign or four digits */
+.dig-mark, .dig-flag, .dig-pole { font-style: normal; }
+.dig-mark { position: absolute; right: 4px; width: 7px; height: 0; border-top: 2px solid #5a3a24; translate: 0 -1px; }
+.dig-mark.long { width: 12px; }
+.dig-mark b { position: absolute; right: 16px; top: 0; translate: 0 -55%; font-size: 14px; line-height: 1; font-weight: 700; color: #33211a; white-space: nowrap; text-size-adjust: none; }
 /* a low cut has room for every second number only */
 @container (max-height: 300px) { .dig-mark.alt b { display: none; } }
 
 .dig-ground { position: relative; grid-area: 1 / 2; }
-.dig-ground > :first-child { border-top-right-radius: 10px; }
-.dig-layer.last { border-bottom-right-radius: 10px; }
-/* light on the wall of the cut: it falls in from the upper left, the depth and the edges lie in shade */
-.dig-ground::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: 0 10px 10px 0; background: radial-gradient(120% 70% at 30% 12%, rgb(255 226 160 / 0.15), rgb(255 226 160 / 0) 70%), linear-gradient(90deg, rgb(56 30 24 / 0.34), rgb(56 30 24 / 0) 16% 80%, rgb(56 30 24 / 0.38)), linear-gradient(rgb(56 30 24 / 0) 35%, rgb(56 30 24 / 0.34)); }
 .dig-flags { position: relative; grid-area: 1 / 2; pointer-events: none; }
-.dig-sky { position: absolute; inset: 0 0 auto; background: linear-gradient(#bfe3f5, #e8f5fb); overflow: hidden; }
-.dig-hill { position: absolute; inset: 0; background: url(/art/dig/hill.webp) 0 0 / 100% 100% no-repeat; } /* flags above the ground stand on it */
-/* A layer reaches a little over the one above it with a wavy edge; its true depth is the middle of that edge. */
-.dig-layer { position: absolute; left: 0; right: 0; --wave: 0px; }
-.dig-layer:nth-child(2n) { --wave: 53px; }
-.dig-layer:nth-child(3n) { --wave: 101px; }
-.dig-layer::before {
-    content: ''; position: absolute; inset: -5px 0 -6px;
-    background: var(--art, none) calc(var(--wave) * -2) 0 / 256px var(--tint, #b9b3a6);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='10' preserveAspectRatio='none' viewBox='0 0 160 10'%3E%3Cpath d='M0 5Q10 1 22 4T46 6T70 3T96 7T120 4T144 6T160 5V10H0Z'/%3E%3C/svg%3E") var(--wave) 0 / 160px 10px repeat-x, linear-gradient(#000 0 0) 0 9.5px / 100% calc(100% - 9.5px) no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='10' preserveAspectRatio='none' viewBox='0 0 160 10'%3E%3Cpath d='M0 5Q10 1 22 4T46 6T70 3T96 7T120 4T144 6T160 5V10H0Z'/%3E%3C/svg%3E") var(--wave) 0 / 160px 10px repeat-x, linear-gradient(#000 0 0) 0 9.5px / 100% calc(100% - 9.5px) no-repeat;
-}
-.dig-layer.last::before { bottom: 0; border-bottom-right-radius: 10px; }
-.dig-layer::after { content: ''; position: absolute; inset: -5px 0 auto; height: 24px; background: linear-gradient(transparent 5px, rgb(43 34 48 / 0.3) 8px, transparent), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='10' preserveAspectRatio='none' viewBox='0 0 160 10'%3E%3Cpath d='M0 5Q10 1 22 4T46 6T70 3T96 7T120 4T144 6T160 5' fill='none' stroke='%233a2418' stroke-width='1.4' stroke-opacity='.4'/%3E%3C/svg%3E") var(--wave) 0 / 160px 10px repeat-x; }
-.dig-layer span { position: absolute; z-index: 1; left: 6px; top: 50%; translate: 0 -50%; padding: 3px 7px; border-radius: 9px; background: rgb(255 246 226 / 0.84); font-size: 14px; line-height: 1; font-weight: 700; color: #3a2418; text-size-adjust: none; }
-.dig-layer[data-layer='soil'] { --art: url(/art/dig/soil.webp); }
-.dig-layer[data-layer='gravel'] { --art: url(/art/dig/gravel.webp); }
-.dig-layer[data-layer='pudding'] { --art: url(/art/dig/pudding.webp); }
-.dig-layer[data-layer='flinz'] { --art: url(/art/dig/flinz.webp); }
-.dig-layer[data-layer='seasand'] { --art: url(/art/dig/seasand.webp); }
-.dig-layer[data-layer='deeplime'] { --art: url(/art/dig/deeplime.webp); }
-.dig-layer[data-layer='slab'] { --art: url(/art/dig/slab.webp); }
-.dig-layer[data-layer='lime'] { --art: url(/art/dig/lime.webp); }
-.dig-layer[data-layer='sandstone'] { --art: url(/art/dig/sandstone.webp); }
-.dig-layer[data-layer='clay'] { --art: url(/art/dig/clay.webp); }
-.dig-layer[data-layer='grus'] { --art: url(/art/dig/grus.webp); }
-.dig-layer[data-layer='granite'] { --art: url(/art/dig/granite.webp); }
-.dig-turf { position: absolute; left: 0; right: 0; height: 32px; translate: 0 -19px; background: url(/art/dig/grass.webp) 0 0 / 256px 32px repeat-x; }
+/* a layer: its name on a small board that hangs in its upper part */
+.dig-layer { position: absolute; left: 0; right: 0; }
+.dig-layer span { position: absolute; z-index: 1; left: 12px; top: min(50%, 25px); translate: 0 -50%; rotate: -0.8deg; padding: 4px 8px 5px; border: 1px solid transparent; border-image: url(/art/dig/tag.webp) 12 14 fill / 6px 7px / 1px; font-size: 14px; line-height: 1; font-weight: 700; color: #33211a; text-size-adjust: none; }
+.dig-layer:nth-child(2n) span { rotate: 0.9deg; }
 
 /* the hole that was dug, and what lay at its end */
 .dig-shaft { position: absolute; left: 50%; width: 30px; height: 0; translate: -50% 0; overflow: hidden; border-radius: 0 0 15px 15px; transition: height 0.4s ease-out; }
@@ -74,17 +51,18 @@
 .dig-found { position: absolute; z-index: 1; top: clamp(21px, var(--at, 50%), 100% - 21px); left: 50%; width: 62px; height: 62px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(#fff8dc 45%, rgb(255 248 220 / 0) 72%); }
 :is(.dig-found, .dig-card) :is(svg, img) { display: block; width: 100%; height: 100%; }
 
-/* a flag in the wall of the cut: a dashed line at its depth, its number on a pennant at the right */
-.dig-flag { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed #9c3f2e; }
+/* a flag: a cord across the pit at its depth, its number on a red board at the end; above the ground a pole holds it */
+.dig-flag { position: absolute; left: -4px; right: 0; height: 5px; translate: 0 -50%; background: url(/art/dig/cord.webp) 0 0 / 80px 5px; filter: drop-shadow(0 2px 1px rgb(20 12 8 / 0.5)); }
+.dig-pole { position: absolute; right: 22px; width: 7px; margin-top: -8px; padding-bottom: 14px; border-radius: 3px 3px 0 0; background: linear-gradient(90deg, #8a6238, #c49a63 40%, #6a4626); }
 .dig-flag b {
-    position: absolute; right: 0; top: 0; translate: 0 -50%;
-    min-width: 30px; padding: 4px 8px 4px 16px;
-    background: #a8452f; color: #fff3df; font-size: 15px; line-height: 1; font-weight: 800; white-space: nowrap; text-size-adjust: none;
-    clip-path: polygon(0 50%, 12px 0, 100% 0, 100% 100%, 12px 100%);
+    position: absolute; right: -4px; top: 50%; translate: 0 -50%;
+    min-width: 34px; padding: 6px 10px 8px; text-align: center;
+    border: 1px solid transparent; border-image: url(/art/dig/flag.webp) 16 16 fill / 8px / 2px;
+    color: #fff3df; font-size: 15px; line-height: 1; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 1px rgb(60 20 12 / 0.7); text-size-adjust: none;
 }
 .dig-flag.read b { font-size: 18px; }
 
-/* the line the child sets, with the depth written where the scale is */
+/* the line the child sets: a light cord tied to a peg, with the depth written where the scale is */
 /* one of the ladders that reach down to the find, as long as it is */
 .dig-ladder {
     grid-area: 1 / 2;
@@ -99,13 +77,14 @@
     pointer-events: none;
 }
 .dig-ladder[hidden] { display: none; }
-.dig-marker { position: absolute; left: 0; right: 0; height: 0; border-top: 3px solid #fff3d6; box-shadow: 0 -1px 0 rgb(58 36 24 / 0.75), 0 1px 0 rgb(58 36 24 / 0.75); filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)); pointer-events: none; }
+.dig-marker { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; }
+.dig-marker::before { content: ''; position: absolute; left: 56px; right: 0; top: -5px; height: 10px; background: radial-gradient(circle at 40% 35%, #e0b87c, #8a5f38 70%) 100% 50% / 9px 9px no-repeat, url(/art/dig/cord.webp) 0 50% / 96px 6px repeat-x; filter: brightness(1.55) saturate(0.55) drop-shadow(0 2px 1px rgb(20 12 8 / 0.6)); }
 .dig-marker b {
     position: absolute; left: 0; top: 0; translate: 0 -50%;
     box-sizing: border-box; width: 60px; padding: 4px 0 5px; border: 1px solid transparent; border-image: var(--frame-label);
     background: #c79f69 padding-box; color: #2f1c10; font-size: 14px; line-height: 1; font-weight: 800; text-align: center; white-space: nowrap; text-size-adjust: none;
 }
-.dig-marker::after { content: ''; position: absolute; right: 50%; top: -1.5px; width: 22px; height: 22px; translate: 50% -50%; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #f0cf98, #c69a62); border: 2px solid #5a3a22; box-sizing: border-box; }
+.dig-marker::after { content: ''; position: absolute; right: 50%; top: 0; width: 22px; height: 22px; translate: 50% -50%; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #f0cf98, #c69a62); border: 2px solid #5a3a22; box-sizing: border-box; }
 
 /* the find, large, with its name and one sentence */
 /* the find itself, large in the light of the lamp, and its tag under it: no card around them */
@@ -209,6 +188,7 @@
 
     .game .game-stage .dig-foot { grid-area: 7 / var(--asked) / 8 / span 1; align-self: end; width: 100%; }
     .game .game-stage :is(.dig-cut, .dig-card) { grid-area: 1 / var(--touched) / -1 / span 1; align-self: center; width: 100%; height: calc(100 * var(--vh) - 16px); min-height: 0; }
+    .game .game-stage .dig-cut:not(.high) { padding-top: 84px; } /* the ground goes on under the dragon; with heights there is sky above it */
     /* the shelf has strips (shell.css; shelf.js asks for them while it stands): the tag of a find left of the dragon's bubble, the
        boards of all places side by side over the whole width, each two rows of three, the buttons and the count below */
     /* columns and head as while digging: dragon and sign stay where they are. Three rows: the rack's is as high as the rack at

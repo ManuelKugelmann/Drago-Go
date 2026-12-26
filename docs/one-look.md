@@ -40,6 +40,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 - A thing that only changes its colour is one picture: the colour is multiplied with it while it is drawn (`.path-cell::before` in `src/games/path/path.css`: `background-blend-mode` with
   the picture as `mask`), after a look whether it comes near enough to the painted one. A coloured copy kept in memory saves nothing.
 - Game backdrops are by day. They lie in the light of the hour outside (owner, 2026-12-25: "follow real time of day"); what is under the ground (`inside` in `games.js`) has its own.
+- A game that paints its own scene gets `time` and `hour` from the shell. Painted sheets go through `inHour` (`src/games/hour.js`) once, colours that are drawn in every picture through `hexInHour` (`src/games/hour-colour.js`), never both on one pixel. Only land, water and sky take the hour; boards, gates, stones in the way, numbers and dragons stay bright. Where things come fast (`forQuickEyes`) the night is a quarter lighter. Snow, sand and lava have nights of their own.
 - One light of the hour for every painted place (`LIGHTS` in `src/data/light.js`): garden, home, caverns, island and meetings take it from there. Only sand, snow and clouds, and lava have a night of their own (`NIGHTS`), each the same wherever it lies; the map has the same evening and night, a little lighter (`src/map/three/daylight.js`, a test holds them together); kitchen, library and play meadow have a light that burns on.
   A golden evening; a deep blue-green night like the painted one of the start screen, never violet. Signs and notices on the map dim with it (`--light`).
 
@@ -63,7 +64,7 @@ Owner, 2026-12-25: "All objects need to integrate into scene..   everywhere", "O
 | perspective: garden | the fountain was seen more from above than the pond it stands in, the nest's rim hung to one side, the bridge ended in the meadow: basin and bowl laid out in depth, rim levelled, bridge from bank to bank | map session | done |
 | perspective: Zahlennester | nests from above lay on a path running to the horizon; now ground seen from above | map session | done |
 | perspective: Zahlenmauer, Wörter sortieren, Buchstaben-Brücke, Satz-Baumeister | stones, planks and letters hang in front of the place instead of standing in it; the artist's sketches put them into it | coder | open |
-| perspective: Steinschatz | a brown frame instead of a cut through the ground | map session | open |
+| perspective: Steinschatz | a brown frame instead of a cut through the ground: now one painted pit over the whole width, above it the land of the start screen at the real hour | map session | done |
 | perspective: Schneeball-Doppel | a slab of snow upright in a cave with a floor: lay it down or let it be the wall | coder | open |
 | perspective: Brückenbauer | wagon, banks and supports from the side, water and shore a little from above | coder, with the wagon train | open |
 | buttons, keys, parchment, lamps | - | map session | done |

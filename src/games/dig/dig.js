@@ -12,7 +12,10 @@ import { load, update } from '../../storage/storage.js';
 import { DIG_FINDS, DIG_TEXT as TEXT } from '../../data/dig.js';
 import { drawCut } from './cut.js';
 import { findSvg } from './finds.js';
+import { paintPit } from './pit.js';
 import { openShelf } from './shelf.js';
+import { boxOf } from '../zoom.js';
+import { fidelity } from '../../fidelity.js';
 import { CLUES, isRight, isWon, keptWith, knownOf, namesFor, newRound, said, snapped, told } from './rules.js';
 
 const KEPT = 'finds'; // storage key: { [find id]: true }, only ever added to
@@ -25,9 +28,11 @@ const STILL = 300; // ms the line has to rest after a finger moved it, before "G
 const KEYS = { ArrowUp: -1, ArrowDown: 1, PageUp: -10, PageDown: 10 };
 const NO_TEACH = { active: false, point() {}, done() {} };
 
-export const options = { confirmLeave: true };
+const SHARP = [2, 2, 1.5, 1.25]; // px of the screen per px of the page in the painting, at most, for each step of detail (fidelity.js)
 
-export function start(stage, { friend, grade, random, fresh, say, nod, finish, teach = NO_TEACH }) {
+export const options = { confirmLeave: true, quiet: true }; // it paints its own place (pit.js)
+
+export function start(stage, { friend, grade, random, fresh, say, nod, finish, teach = NO_TEACH, time, hour }) {
     const round = newRound({ grade, random, fresh, closed: closed() }), { band } = round;
     const nameOf = (id) => DIG_FINDS.find((find) => find.id === id);
     let index = 0, right = 0, depth = 0, moved = false, busy = false, known = [];
@@ -36,7 +41,8 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     const screen = document.createElement('div');
     screen.className = 'dig';
     screen.innerHTML = `
-        <div class="dig-cut" tabindex="0" role="slider"></div>
+        <canvas class="dig-pit" aria-hidden="true"></canvas>
+        <div class="dig-cut${band.top < 0 ? ' high' : ''}" tabindex="0" role="slider"></div>
         <div class="dig-card" hidden></div>
         <div class="dig-foot">
             <div class="dig-tools">
@@ -184,7 +190,23 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         set(depth + KEYS[event.key] * band.step);
     });
 
+    /** Paints the pit anew where the window or the cut has another size than in the last picture. */
+    let painted = '';
+    async function paint() {
+        const frame = stage.closest('.game'), reach = cut.reach();
+        if (!frame || !reach) return;
+        const all = boxOf(frame), dragon = boxOf(frame.querySelector('.game-dragon') ?? frame);
+        const place = { width: all.width, height: all.height, ground: reach.ground - all.top, foot: reach.foot - all.top, feet: [dragon.left - all.left + dragon.width / 2, dragon.bottom - all.top] };
+        const now = JSON.stringify(place);
+        if (now === painted) return;
+        painted = now;
+        await paintPit($('.dig-pit'), place, cut.layers, { time, hour, most: SHARP[fidelity()] });
+    }
+
     stage.append(screen);
     count();
     clue();
+    const resized = new ResizeObserver(() => { if (screen.isConnected) paint(); else resized.disconnect(); });
+    resized.observe(area);
+    return paint(); // the game comes into sight with its place
 }

@@ -77,7 +77,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - island of the adventures, `public/art/deep/island.webp`: its form worked out by `scripts/build-island.py`, painted over by FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer; the clouds over it, `public/art/adventure/island-cloud-*.webp`: painted by the same model, cut by `scripts/cut-clouds.py`; flag and glitter on it, `place-*.webp`: `scripts/draw-places.py`
 - bell, book and parcel of the start screen, `public/art/things/bell*.webp`, `tale.webp`, `parcel.webp`: `scripts/draw-start.py`
 - paper lanterns of the goals, `public/art/things/paper-*.webp`: `scripts/draw-lanterns.py`
-- layers of the ground, turf and hill in "Steinschatz", `public/art/dig/`: `scripts/paint-layers.py`; its finds, `find-*.webp`: `scripts/draw-finds.py`
+- layers of the ground in "Steinschatz", `public/art/dig/`: `scripts/paint-layers.py`; its finds, `find-*.webp`: `scripts/draw-finds.py`; staff, boards and cord: `scripts/draw-staff.py`
 - things of the garden: `scripts/paint-garden.py` and `scripts/garden_things.py`, put together from the other pictures of this list
 - second and third snow fir, second palm and second stalagmites (`public/art/adventure/snow-fir-2.webp`, `snow-fir-3.webp`, `desert-palm-2.webp`, `cave-stalagmite-2.webp`): `scripts/more-of-a-kind.py`, out of the painted trees of the map and the painted things of the levels
 - lily pad and water lily (`public/art/encounter/lily-pad.webp`, `lily-flower.webp`) and the snow drift (`public/art/adventure/snow-drift.webp`): `scripts/cut-lilies.py`, out of the painted water place and the painted sand heap

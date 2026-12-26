@@ -1,6 +1,5 @@
-# Paints the ground that is cut open in "Steinschatz", public/art/dig/: one seamless picture per kind of layer (<layer>.webp, 512 x 512),
-# the grass on top (grass.webp) and the hill above the ground (hill.webp). Broad brush patches as in paint-floors.py, on them what
-# the material is made of, drawn as SVG and brushed over (cel.py). Contrast stays low: names, flags and a line lie on it.
+# Paints the ground that is cut open in "Steinschatz", public/art/dig/: one seamless picture per kind of layer (<layer>.webp, 512 x 512).
+# Broad brush patches as in paint-floors.py, on them what the material is made of, drawn as SVG and brushed over (cel.py). Contrast stays low: names, flags and a line lie on it.
 # Run by hand: python scripts/paint-layers.py [name …]
 import importlib, math, random, sys
 from pathlib import Path
@@ -137,25 +136,6 @@ LAYERS = {
     'clay': (['505763', '5d6470', '69717e'], 70, 2.4, clay), 'grus': (['c4ae9a', 'd2bfac'], 50, 1.6, grus), 'granite': (['bc9a93', 'c9aaa4', 'd4b8b1'], 60, 1.6, granite),
 }
 
-def grass(c):
-    """A strip of turf, 100 x 100 units that are squeezed to 512 x 64: the ground line lies at 60."""
-    out = '<path d="M0 60Q8 78 17 66T34 70T50 64T67 72T83 65T100 60V44H0Z" fill="#5d9a3f"/>'
-    for k in range(150):
-        x, tall, lean = c.uniform(0, 100), c.uniform(22, 50), c.uniform(-1.8, 1.8)
-        colour = c.choice(['#4f8c3a', '#6fb04a', '#8bcb58', '#5fa244'])
-        out += ''.join(f'<path d="M{px - 0.55:.2f} 62Q{px + lean * 0.3:.2f} {60 - tall * 0.5:.1f} {px + lean:.2f} {62 - tall:.1f}Q{px + lean * 0.3 + 0.8:.2f} {60 - tall * 0.4:.1f} {px + 0.65:.2f} 64Z" fill="{colour}"/>' for px in (x - 100, x, x + 100) if -3 < px < 103)
-    return out
-
-def hill(c):
-    """A mountain meadow with a rocky top and firs, small clouds beside it; stretched to the width of the cut."""
-    slope = 'M22 101C34 88 42 74 50 58C57 43 64 22 73 13C78 8 82 12 87 21C92 29 96 32 101 35V101Z'
-    top = 'M60.5 35C65 24 69 15 74 12.4C79 9 83 14 87 21C89 25 91 27.6 93.4 29.6C90 34 87 28 84 33C81 39 78 30 75 35C71 42 68 31 65 36C63 39 61.6 38 60.5 35Z'
-    fir = lambda x, y, r: f'<path d="M{x} {y - r * 2.6}L{x + r * 0.55} {y - r * 1.5}L{x + r * 0.3} {y - r * 1.5}L{x + r * 0.8} {y - r * 0.6}L{x + r * 0.4} {y - r * 0.6}L{x + r} {y}H{x - r}L{x - r * 0.4} {y - r * 0.6}L{x - r * 0.8} {y - r * 0.6}L{x - r * 0.3} {y - r * 1.5}L{x - r * 0.55} {y - r * 1.5}Z" fill="{c.choice(["#4f8a4c", "#5b9853", "#467f49"])}" stroke="#2f5d3a" stroke-width="0.5" stroke-linejoin="round"/>'
-    cloud = lambda x, y, r: ''.join(f'<ellipse cx="{x + a * r}" cy="{y + b * r}" rx="{w * r}" ry="{w * r * 0.95}" fill="#fff" opacity="0.92"/>' for a, b, w in ((-1.3, 0.3, 0.7), (-0.4, -0.2, 1), (0.7, 0, 0.85), (1.6, 0.4, 0.55), (0.1, 0.4, 1)))
-    woods = ''.join(fir(x, y, r) for x, y, r in ((52, 72, 3.2), (57, 68, 3), (63, 74, 3.6), (70, 69, 3.2), (77, 75, 3.8), (84, 70, 3.2), (90, 76, 3.8), (96, 71, 3.4), (47, 84, 3.8), (58, 86, 4.2), (73, 89, 4.4), (87, 90, 4.4), (97, 92, 4.4)))
-    return (cloud(17, 28, 6) + cloud(41, 16, 4) + f'<path d="{slope}" fill="#8fbf6a" stroke="#4f7d45" stroke-width="0.9"/><path d="M73 13C74 40 60 60 66 101H101V35C96 32 92 29 87 21C82 12 78 8 73 13Z" fill="#6fa457" opacity="0.75"/>'
-            f'<path d="{top}" fill="#c9c4b8" stroke="#847d70" stroke-width="0.8" stroke-linejoin="round"/><path d="M74 12.4C75 22 79 25 78 33L81 36L84 33C87 28 90 34 93.4 29.6C91 27.6 89 25 87 21C83 14 79 9 74 12.4Z" fill="#a29c90" opacity="0.8"/>' + woods)
-
 if __name__ == '__main__':
     ART.mkdir(exist_ok=True)
     wanted = [name for name in LAYERS if not sys.argv[1:] or name in sys.argv[1:]]
@@ -171,9 +151,4 @@ if __name__ == '__main__':
             cover = over[..., 3:] / 255
             out = ART / f'{name}.webp'
             Image.fromarray((ground * (1 - cover) + over[..., :3] * cover).clip(0, 255).round().astype(np.uint8)).save(out, quality=80, method=6)
-            print(out.name, out.stat().st_size)
-    for name, draw, high in (('grass', grass, 64), ('hill', hill, 256)):
-        if not sys.argv[1:] or name in sys.argv[1:]:
-            out = ART / f'{name}.webp'
-            painted([(name, draw(random.Random(3)))], PX)[name].resize((PX, high), Image.LANCZOS).save(out, quality=86, method=6)
             print(out.name, out.stat().st_size)
