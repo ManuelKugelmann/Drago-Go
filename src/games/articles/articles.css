@@ -1,72 +1,137 @@
+/* "Wörter sortieren": a meadow where the way forks into three (public/art/sort/, places in src/data/forkMeadow.js). The painting fills the
+   window, whatever its shape; a sign stands at the end of each way, the dragon where they part, the word on a board in front of it. */
 .sort {
+    flex: 1;
     width: 100%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
 }
 
-.lights.sort-dots { --lamp: 18px; } /* two classes: lights.css may come before or after this file */
+.lights.sort-dots { --lamp: 18px; position: relative; z-index: 1; } /* two classes: lights.css may come before or after this file */
 
-/* the word to sort stands on a sheet */
-.sort-word {
-    width: 100%;
-    min-height: 112px;
-    margin: 0;
-    padding: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 14px;
-    background: var(--paper) padding-box;
-    font-size: clamp(26px, 8.5 * var(--vw), 38px);
-    font-weight: 700;
-    overflow-wrap: anywhere;
-    border: 0 solid transparent;
-    border-image: var(--frame-paper);
-    color: var(--ink);
+/* The painting covers the window: --w, --h its size, --left, --top where its corner lies (upright its middle is shown, across its lower part).
+   Every place in it is a share of the picture (--x, --y), so things stand where they are painted to stand. */
+.sort-place {
+    --ratio: var(--upright-ratio);
+    --hang: 0.5;
+    --meadow: var(--upright-art);
+    --front: var(--near); /* the grass nearest to the eye, over the upright meadow */
+    --w: max(100 * var(--vw), 100 * var(--vh) * var(--ratio));
+    --h: calc(var(--w) / var(--ratio));
+    --left: calc((100 * var(--vw) - var(--w)) / 2);
+    --top: calc((100 * var(--vh) - var(--h)) * var(--hang));
+    --lit: brightness(calc(0.2 + 0.8 * var(--light, 1))); /* wood and dragon in the light of the hour, as the signs of every screen */
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    /* under the painting a sky and a meadow in plain colours, for the case that it is missing */
+    background:
+        var(--front) var(--left) var(--top) / var(--w) var(--h) no-repeat,
+        var(--meadow) var(--left) var(--top) / var(--w) var(--h) no-repeat,
+        linear-gradient(#8fc7ea 0 38%, #b9d77a 52%, #86b552);
+}
+/* by evening and by night it loses some colour and is multiplied with the light, as the pictures of the other games (hour.css) */
+.game-hour .sort-place {
+    background:
+        linear-gradient(var(--hour) 0 0),
+        linear-gradient(rgb(128 128 128 / var(--hour-faded)) 0 0),
+        var(--front) var(--left) var(--top) / var(--w) var(--h) no-repeat,
+        var(--meadow) var(--left) var(--top) / var(--w) var(--h) no-repeat,
+        linear-gradient(#8fc7ea 0 38%, #b9d77a 52%, #86b552);
+    background-blend-mode: multiply, saturation, normal, normal, normal;
 }
 
-.sort-word.solved { color: var(--good-ink); }
+.sort-bins { display: contents; }
 
-.sort-bins {
-    width: 100%;
+/* A sign on its post, its foot at the end of a way; the whole sign is the button. Near the window's edge it keeps a little room, so on a
+   narrow phone it stands a few px beside its way. The middle one is further away and smaller. Its box is a little higher than the
+   picture: a soft shadow lies round the foot of the post. */
+.game .sort-bin {
+    --bw: min(118px, 37 * var(--vw));
+    --x: var(--upright-x);
+    --y: var(--upright-y);
+    position: absolute;
+    left: clamp(var(--bw) / 2 + 4px, var(--left) + var(--x) * var(--w), 100 * var(--vw) - var(--bw) / 2 - 4px);
+    top: calc(var(--top) + var(--y) * var(--h) + 4px);
+    translate: -50% -97%;
+    width: var(--bw);
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 260 / 270;
+    padding: calc(var(--bw) * 0.04) calc(var(--bw) * 0.05) calc(var(--bw) * 0.57); /* the words stand on the two planks */
     display: grid;
-    gap: 10px;
-}
-
-.sort-bin {
-    min-height: 64px;
-    padding: 0 12px;
-    border-radius: 20px;
-    font-size: clamp(20px, 6 * var(--vw), 26px);
-    background: #c49e6e padding-box;
+    place-items: center;
+    border: 0;
+    border-image: none;
+    border-radius: 0;
+    box-shadow: none;
+    /* without the picture: two planks and a post in plain colours */
+    background:
+        var(--sign) center top / 100% auto no-repeat,
+        radial-gradient(closest-side, rgb(46 60 20 / 0.5), transparent) 50% 100% / 46% 7% no-repeat,
+        linear-gradient(#c49e6e 0 0) 50% 3% / 96% 42% no-repeat,
+        linear-gradient(#7a5632 0 0) 50% 60% / 7% 72% no-repeat;
     color: var(--ink);
-    border: 3px solid var(--edge);
-    border-image: var(--frame-sign);
+    font: 700 min(27px, calc(0.25 * var(--bw)), calc(1.5 * var(--bw) / var(--len, 4))) / 1.05 system-ui, sans-serif; /* words to learn stay in plain letters; --len: letters of the longest word (articles.js) */
+    filter: var(--lit);
 }
+.game .sort-bin:nth-child(2) { --bw: min(104px, 37 * var(--vw)); }
+.game .sort-bin.picked { filter: grayscale(0.8) var(--lit) brightness(0.92); }
+.game .sort-bin.right { color: #1c5a22; filter: var(--lit) drop-shadow(0 0 2px #2f8f2f) drop-shadow(0 0 7px #b9f58e); }
 
-.sort-bin.picked { border-image: var(--frame-sign-dim); background: #b9aa9a padding-box; }
-.sort-bin.right { border-image: var(--frame-sign-good); background: #a5d08e padding-box; }
-
-/* a small phone with its writing set large: nothing below the screen */
-@container game (max-height: 500px) and (max-width: 300px) {
-    .sort { gap: 10px; }
-    .sort-word { min-height: 92px; }
-    .sort-bins { gap: 8px; }
-    .sort-bin { min-height: 56px; }
+/* The dragon stands where the ways part, seen from behind: a strip of pictures (dragon.js) in a square box, its feet on the spot. */
+.sort-dragon {
+    --tall: min(118px, 19 * var(--vh));
+    --x: var(--upright-x);
+    --y: var(--upright-y);
+    position: absolute;
+    left: calc(var(--left) + var(--x) * var(--w));
+    top: calc(var(--top) + var(--y) * var(--h));
+    translate: -50% -86%;
+    width: calc(var(--tall) * 1.3);
+    aspect-ratio: 1;
+    overflow: hidden;
+    pointer-events: none;
+    filter: var(--lit);
 }
+@keyframes sort-strip { to { transform: translateX(-100%); } }
 
-/* held sideways (strips in shell.css): the row of dots beside the dragon's bubble, the word in the middle, the signs
-   to sort it to side by side in the bottom strip */
-@container game (min-width: 560px) and (max-height: 480px) {
-    .lights.sort-dots { --lamp: 15px; grid-area: 1 / 2; align-self: center; }
-    .sort-word { grid-area: 2 / 1 / 6 / -1; align-self: center; box-sizing: border-box; max-width: 520px; height: min(100%, 120px); min-height: 0; }
-    .sort-bins { grid-area: 6 / 1 / 7 / -1; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-    .sort-bin { min-height: 60px; font-size: 20px; line-height: 1.1; }
+/* The word to sort stands on a board with two posts, in front of the dragon. */
+.sort-word {
+    --bw: min(220px, 84 * var(--vw), 42 * var(--vh)); /* on a short window it leaves more of the dragon behind it in sight */
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    translate: -50% 0;
+    width: var(--bw);
+    aspect-ratio: 480 / 196;
+    margin: 0;
+    padding: calc(var(--bw) * 0.03) calc(var(--bw) * 0.06) calc(var(--bw) * 0.1);
+    display: grid;
+    place-items: center;
+    background:
+        var(--board) center / 100% 100% no-repeat,
+        linear-gradient(#c49e6e 0 0) 50% 12% / 97% 66% no-repeat;
+    color: var(--ink);
+    font-size: clamp(20px, 7.4 * var(--vw), 30px);
+    font-weight: 700;
+    line-height: 1.1;
+    filter: var(--lit);
 }
-/* a wide window, higher than any phone held sideways: a larger word and larger signs */
-@container game (min-width: 560px) and (min-height: 440px) and (max-height: 480px) {
-    .sort-word { max-width: 600px; height: min(100%, 170px); font-size: 54px; }
-    .sort-bin { min-height: 84px; font-size: 28px; }
+.sort-word.solved { color: #1c5a22; }
+
+/* A window wider than high: the wide painting, its lower part. The board with the word stands at the left beside the dragon; the dragon's
+   words and the lamps keep to the upper left, clear of the sign in the middle. */
+@container game (min-aspect-ratio: 1 / 1) {
+    .game:has(.sort) > .game-head { align-self: flex-start; max-width: min(300px, 40 * var(--vw)); padding-right: 0; }
+    .game:has(.sort) > .game-stage { max-width: none; }
+    .sort { align-items: flex-start; }
+    .lights.sort-dots { --lamp: 13px; }
+    .sort-place { --ratio: var(--across-ratio); --hang: 1; --meadow: var(--across-art); --front: none; }
+    .game .sort-bin, .sort-dragon { --x: var(--across-x); --y: var(--across-y); }
+    .sort-dragon { --tall: calc(25 * var(--vh)); }
+    .sort-word { --bw: min(200px, 34 * var(--vw)); left: max(var(--bw) / 2 + 8px, 50% - 190px); bottom: 4px; font-size: clamp(18px, 4 * var(--vw), 28px); }
 }
