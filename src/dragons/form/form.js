@@ -1,6 +1,7 @@
 // A dragon as a 3D form with its painting laid on, in a three.js scene. With a dragon it gets its colours, age, build and all it wears.
 import { BackSide, Bone, BufferAttribute, BufferGeometry, Color, Data3DTexture, DoubleSide, Group, LinearFilter, Matrix4, Mesh, NoColorSpace, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, Texture, Vector2, Vector3, Vector4 } from 'three';
 import { SMIRKS } from '../../data/dragonFormParts.js';
+import { WING_TYPES } from '../../data/dragonWingTypes.js';
 import { TABLE } from '../painted/colours.js';
 import { FOOTING, spotsUnder } from './footing.js';
 import { poseOf, strideOf } from './poses.js';
@@ -13,6 +14,7 @@ const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
 const EYE_SIZE = 0.042, SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which channel of skins.png, how small, how deep
 const EYES = { size: 1, slant: 0, fierce: 0, lid: 0, lash: 1, thin: 1, brow: 0, blush: 0, slit: 0, low: 0, point: 0, high: 0, heavy: 0, wide: 1, lashes: null, iris: [0.86, 0.6, 0.33] };
 const LEAN = 0.62, COOL = [0.8, 0.85, 0.95];
+const BROWS = { rise: 0.009, frown: 0.014, lid: 0.22 }; // what a mood does: heights its brow goes up, its inner end down, and how far the lid comes down there
 const JAW = -0.23, HEAD_BACK = 0.07; // turns when the mouth is wide open
 const HOLLOWS = 0.6; // how much darker it is where little light gets in
 const LAMPS = 2; // so many lamps near by light it
@@ -49,8 +51,8 @@ export async function loadForm(name, most, { fins = Infinity, coarse = false } =
 }
 
 /** The net of one dragon and the colours of its painting. */
-function ownOf({ rig, surface, fins }, dragon, growth) {
-    const colours = tintOf(dragon), net = reshaped(rig, surface, dragon, { growth, colours, fins }), geometry = new BufferGeometry(), marks = marksOn(dragon, rig), table = new Data3DTexture(colours.table ?? plainTable(), TABLE, TABLE, TABLE);
+function ownOf({ rig, surface, fins }, dragon, growth, fed) {
+    const colours = tintOf(dragon), net = reshaped(rig, surface, dragon, { growth, fed, colours, fins }), geometry = new BufferGeometry(), marks = marksOn(dragon, rig), table = new Data3DTexture(colours.table ?? plainTable(), TABLE, TABLE, TABLE);
     for (const [key, values, size] of [['position', net.positions, 3], ['normal', net.normals, 3], ['made', net.made, 3], ['uv', net.uvs, 2], ['skinIndex', net.held, 4], ['skinWeight', net.weights, 4], ['rough', net.rough, 1], ['tone', net.tones, 4]]) geometry.setAttribute(key, new BufferAttribute(values, size));
     geometry.setIndex(new BufferAttribute(net.index, 1));
     Object.assign(table, { minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
@@ -58,16 +60,34 @@ function ownOf({ rig, surface, fins }, dragon, growth) {
         table: { value: table }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
         u_markAt: { value: marks ? new Vector4(...marks.at, 1 / marks.unit, -1 / marks.unit) : new Vector4() }, u_markColour: { value: new Vector4(...(marks?.colour ?? [0, 0, 0]), marks?.bright ?? 1) },
     };
-    return { bones: net.bones, body: net.body, geometry, uniforms, dispose() { geometry.dispose(); table.dispose(); } };
+    return { bones: net.bones, body: net.body, folds: foldsOf(net), geometry, uniforms, dispose() { geometry.dispose(); table.dispose(); } };
+}
+/** Its wings spread and folded, to put them between the two. */
+function foldsOf({ folds, positions, normals }) {
+    if (!folds) return null;
+    const from = folds.from * 3, to = from + folds.at.length;
+    return { from, shut: [folds.at, folds.out], spread: [positions.slice(from, to), normals.slice(from, to)], much: 0 };
+}
+function foldTo(own, much) {
+    const { folds, geometry } = own;
+    if (Math.abs(folds.much - much) < 1e-3) return;
+    folds.much = much;
+    ['position', 'normal'].forEach((key, n) => {
+        const attribute = geometry.attributes[key], spread = folds.spread[n], shut = folds.shut[n];
+        for (let i = 0; i < spread.length; i++) attribute.array[folds.from + i] = spread[i] + (shut[i] - spread[i]) * much;
+        attribute.clearUpdateRanges();
+        attribute.addUpdateRange(folds.from, spread.length);
+        attribute.needsUpdate = true;
+    });
 }
 const plainTable = () => Uint8Array.from({ length: TABLE ** 3 * 4 }, (_, i) => { const at = i >> 2, step = [at % TABLE, Math.floor(at / TABLE) % TABLE, Math.floor(at / TABLE ** 2)][i % 4]; return i % 4 === 3 ? 255 : Math.round((step * 255) / (TABLE - 1)); });
 
 /** dragon: { species, look, seed } with its growth: it is that one, with all it has of its own (only for a form with `grow`); left out: as its kind is. air: { uniforms, code } of the place, its code defines `vec3 airOver(vec3 c)` (haze, night; the uniforms are used as they are, not copied).
- -> { group, drawn: how much smaller it is to be shown for its build, stride: how far it goes in one round of 'walk', in its own height, pose({ action, time, look, nod, talk, shut, gaze: [right, up], -1..1, where its eyes look }), light({ width, height, line, view: towards the eye, sun?: where the light of the place comes from, lamps?: [{ at, color, strength }] near by }), skin(on), shadow(on), rests({ ground, shade, much }), dispose() } */
-export function createForm(shared, { air = CLEAR, dragon = null, growth } = {}) {
-    const { rig, map, skins } = shared, own = dragon && rig.grow ? ownOf(shared, dragon, growth) : null, geometry = own?.geometry ?? shared.geometry;
+ -> { group, drawn: how much smaller it is to be shown for its build, stride: how far it goes in one round of 'walk', in its own height, pose({ action, time, look, nod, talk, shut, gaze: [right, up], -1..1, where its eyes look, spread: 0..1, how far wings that can fold are open on foot }), light({ width, height, line, view: towards the eye, sun?: where the light of the place comes from, lamps?: [{ at, color, strength }] near by }), skin(on), shadow(on), rests({ ground, shade, much }), dispose() } */
+export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } = {}) {
+    const { rig, map, skins } = shared, own = dragon && rig.grow ? ownOf(shared, dragon, growth, fed) : null, geometry = own?.geometry ?? shared.geometry;
     const list = own?.bones ?? bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
-    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, wings: rig.wings }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = eyesOf({ ...EYES, ...rig.eye }, own && dragon.look, own ? growth : 1), defines = own ? { OWN: 1 } : {};
+    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, wings: rig.wings, folded: own?.folds ? WING_TYPES[dragon.look.wingType].rest.pose : null }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = eyesOf({ ...EYES, ...rig.eye }, own && dragon.look, own ? growth : 1), defines = own ? { OWN: 1 } : {};
     for (const { key, up, at } of list) {
         bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
         (up ? bones[up] : body).add(bones[key]);
@@ -94,12 +114,17 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth } = {}) 
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = LIES;
     group.add(shadow);
-    const headIndex = list.findIndex(({ key }) => key === 'head'), toHead = new Matrix4();
+    const brows = uniforms.browLine.value.map(({ y }) => y), { fierce } = eyes, corner = uniforms.mouthEnd.value.y, headIndex = list.findIndex(({ key }) => key === 'head'), toHead = new Matrix4();
 
     return {
-        group, drawn: own?.body.drawn ?? 1, stride: strideOf(rest.at),
-        pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0] }) {
-            const { hip, wide, turns } = poseOf(rest, action, time, { look, nod });
+        group, rest, drawn: own?.body.drawn ?? 1, stride: strideOf(rest.at),
+        /** pose: of moves.js, how its bones lie, instead of action, time, look and nod; smile: how much the corner of its mouth is higher than by nature; brow: raised or lowered, frown: its inner end down or up, -1..1 */
+        pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0], spread = action === 'fly' ? 1 : 0, pose = null, smile = 0, brow = 0, frown = 0 }) {
+            const { hip, wide, turns } = pose ?? poseOf(rest, action, time, { look, nod, spread });
+            if (rig.mouthEnd) uniforms.mouthEnd.value.y = Math.max(0.001, corner + smile);
+            uniforms.browLine.value.forEach((point, i) => { point.y = brows[i] + BROWS.rise * brow - BROWS.frown * frown * (1 - i / (brows.length - 1)); });
+            uniforms.eyeLook.value.y = Math.max(0, fierce + BROWS.lid * frown);
+            if (own?.folds) foldTo(own, 1 - spread);
             for (const { key } of list) { const [x, y, z, order = 'XYZ'] = turns[key] ?? [0, 0, 0]; bones[key].rotation.set(x, y, z, order); }
             bones.hip.position.set(...hip);
             bones.wing1L.scale.setScalar(wide);
@@ -124,6 +149,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth } = {}) 
             toHead.multiplyMatrices(bones.head.matrixWorld, skeleton.boneInverses[headIndex]).invert();
             uniforms.eyeView.value.copy(view).transformDirection(toHead);
         },
+        /** place: from the bone of its head, heights -> the same Vector3, in the world */
+        fromHead: (place) => bones.head.localToWorld(place),
         shadow(on) { shadow.visible = on; },
         /** What its shade falls on. ground: how high it lies there, as group.position counts; shade: [r, g, b] 0..1, much: 0..1 how dark */
         rests({ ground = group.position.y, shade = SHADE, much = 1 } = {}) { shadow.position.y = (ground - group.position.y) / group.scale.y + LIES; materials[2].uniforms.shade.value.set(...shade, much); },

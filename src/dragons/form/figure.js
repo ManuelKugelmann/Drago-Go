@@ -1,0 +1,105 @@
+// A dragon drawn from its 3D form where a painted one is drawn (createFigure in painted/figure.js): the same frames, the same place on the canvas.
+import { Vector3 } from 'three';
+import { ON_MAP } from '../../data/dragonSigns.js';
+import { drawBerry } from '../painted/berry.js';
+import { tallOf } from '../painted/body.js';
+import { mirrored, together } from '../painted/rig/light.js';
+import { glowOf, signsAt } from '../painted/signs.js';
+import { paintSpecks } from '../painted/specks.js';
+import { deskOf, filesOf, putAway, stay } from './desk.js';
+import { createForm } from './form.js';
+import { movesOf } from './moves.js';
+
+const EYE = 0.16, FAR = 4000; // so far from above it is seen, radians; px the eye is away
+const SIZE = 0.86; // how large it is against a painted one, which was painted without its long horns
+const ROOM = 2.3, FLOOR = 0.76; // side of its square in its own heights, and where its feet stand in there
+const FLYING = { size: 0.84, lower: 0.26 }; // its wings need room above
+const SUN = [0, 0.72, 0.75], INK = 1 / 175, LEAST = 0.55; // px of its contour: a share of its height, and at least
+const SKULL = 0.34, HEAD = [0.07, 0.05, 0], MUZZLE = [0.25, -0.02, 0]; // size of its head; its middle and its mouth from the bone of the head, heights
+const REACH = 1.04; // so high it stands with its horns
+const TURNS = 9, GAP = 0.1; // radians in a second at the most; a longer pause counts as so many seconds
+const towards = new Vector3(0, Math.sin(EYE), Math.cos(EYE)), spot = new Vector3();
+
+/** Small as it is here, the scales and hollows make a form duller than its painting: so much brighter and more colourful it is shown, and as its mood wants it. */
+const airOf = () => ({ uniforms: { fresh: { value: 1 }, bright: { value: 1 } }, code: 'uniform float fresh, bright; vec3 airOver(vec3 c) { return mix(vec3(dot(c, vec3(.3, .59, .11))), c, fresh) * bright; }' });
+const FRESH = 1.14, BRIGHT = 1.14;
+
+/** options: { growth, fed } it will be asked for. -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, drop() }; rejects where it cannot be shown */
+export async function figuresOf(dragon, name, { growth, fed } = {}) {
+    const shared = await filesOf(name), leave = stay();
+    let made = null;
+    /** Its body depends on how old and how full it is, not on how large it is drawn. */
+    function formOf(growth, fed) {
+        if (made?.growth === growth && made.fed === fed) return made;
+        if (made) putAway(made.form);
+        const air = airOf();
+        return (made = { growth, fed, air, form: createForm(shared, { dragon, growth, fed, air }) });
+    }
+    try {
+        const { renderer, scene, camera } = deskOf(1), { group } = formOf(growth, fed).form;
+        scene.add(group);
+        const ready = renderer.compileAsync(group, camera, scene); // the first time that takes long, and nothing may stand still for it
+        scene.remove(group);
+        await ready;
+    } catch (error) { leave(); throw error; }
+    return {
+        make: ({ height, growth, fed, fills = false }) => figure(() => formOf(growth, fed), dragon, { height, tall: fills ? 1 : tallOf(growth), larger: fills ? ON_MAP : 1 }),
+        drop() { if (made) putAway(made.form); made = null; leave(); },
+    };
+}
+
+function figure(bodyNow, dragon, { height, tall, larger }) {
+    const element = dragon.look?.element, whole = height * tall, side = Math.ceil(whole * ROOM);
+    let heading = null, before = 0;
+    draw.reaches = [() => whole * REACH];
+    draw.stride = () => { const { form } = bodyNow(); return form.stride * form.drawn * SIZE * tall; }; // of `height`, in one round of steps
+    draw.glows = [];
+    draw.head = { x: 0, y: 0, size: 0 };
+    return draw;
+
+    /** ms: the time, for a live one: it turns round and does not jump */
+    function turnTo(goal, ms) {
+        if (heading === null || ms === undefined) heading = goal;
+        else {
+            const way = Math.atan2(Math.sin(goal - heading), Math.cos(goal - heading)), most = TURNS * Math.min(GAP, Math.max(0, (ms - before) / 1000));
+            heading += Math.max(-most, Math.min(most, way));
+        }
+        before = ms ?? 0;
+        return heading;
+    }
+
+    function draw(ctx, frame, x, floor, { shadowed = true, lit = null, ms } = {}) {
+        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), moves = movesOf(form.rest, frame), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, px = whole * SIZE * form.drawn * (fly ? FLYING.size : 1), flip = frame.flip < 0 ? -1 : 1;
+        air.uniforms.fresh.value = FRESH + (frame.mood.colour ?? 0) * 0.6;
+        air.uniforms.bright.value = BRIGHT + (frame.mood.light ?? 0);
+        form.shadow(shadowed && !frame.fly);
+        group.position.set(0, (fly ? -FLYING.lower * px : 0) + frame.hop * height, 0);
+        group.scale.set(px * (1 + 0.3 * moves.squash), px * (1 - moves.squash), px * (1 + 0.3 * moves.squash));
+        group.rotation.y = turnTo(moves.heading, ms);
+        form.rests({ ground: 0 });
+        Object.assign(camera, { left: -side / 2, right: side / 2, top: side / 2, bottom: -side / 2 });
+        const middle = (FLOOR - 0.5) * side;
+        camera.position.set(0, middle, 0).addScaledVector(towards, FAR);
+        camera.lookAt(0, middle, 0);
+        camera.updateMatrixWorld();
+        camera.updateProjectionMatrix();
+        form.pose(moves);
+        const around = element ? signsAt(element, frame.sign) : null, high = frame.cell === 'sleep' ? 0.5 : 1;
+        draw.glows = lit && element ? glowOf(element, around, high) : [];
+        form.light({ width: side, height: side, line: Math.max(LEAST, whole * INK), view: towards, sun: lit?.sun ?? SUN, lamps: lit ? nearest(lit.lights, draw.glows, flip, whole) : [] });
+        scene.add(group);
+        renderer.render(scene, camera);
+        scene.remove(group);
+        const seen = (at) => { form.fromHead(spot.set(...at)).project(camera); return [x + (spot.x * side) / 2, floor + (0.5 - spot.y / 2 - FLOOR) * side]; };
+        const [headX, headY] = seen(HEAD), size = SKULL * whole;
+        draw.head = { x: headX, y: headY, size };
+        const specks = (behind) => around && paintSpecks(ctx, around.filter((one) => one.behind === behind), x, floor - frame.hop * height, whole, high, flip, larger);
+        specks(true);
+        ctx.drawImage(renderer.domElement, 0, renderer.domElement.height - side, side, side, x - side / 2, floor - FLOOR * side, side, side);
+        specks(false);
+        if (frame.berry) drawBerry(ctx, frame.berry, { feet: [x, floor], mouth: seen(MUZZLE), side: flip, height, lit });
+    }
+}
+
+/** The lamps in px of the picture, what glows on itself last. */
+const nearest = (lights = [], glows, flip, whole) => [...lights, ...mirrored(together(glows), flip)].map((one) => ({ ...one, at: one.at.map((value) => value * whole) }));

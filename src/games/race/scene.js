@@ -11,7 +11,7 @@ import { prepareGround } from './ground.js';
 import { createSurface } from './surface.js';
 import { prepareBackdrop, drawBackdrop } from './backdrop.js';
 import { prepareFar, drawFar, hazeOf } from './far.js';
-import { prepareGate, prepareBoards, ARCH, GATE_WIDE, GATE_TALL } from './gates.js';
+import { prepareGate, prepareBoards, archTall, ARCH, GATE_WIDE, GATE_TALL } from './gates.js';
 import { expectFlier, prepareFlier, drawFlier, paintOne, settled } from './flier.js';
 import { prepareEffects, cheer, soften, catchSpark, drawWind, drawBits } from './effects.js';
 import { createView, follow, layOut, project, farthest, drawGround, drawStanding, BEHIND } from './course.js';
@@ -287,14 +287,14 @@ function drawBoards(ctx, scene, run) {
     const spread = (made[0].wide - 8) * size;
     const aside = Math.min(view.width / 2, (many / 2) * spread + 4), arch = ((2 * HALF) / many); // aside: from the edge to the middle of the row; arch: metres one arch is wide
     const middle = spot ? Math.max(aside, Math.min(view.width - aside, spot.x)) : view.width / 2;
-    const over = spot ? Math.min(spot.y, spot.clip) - GATE_TALL * spot.scale - BOARD.above : 0; // where the gate ends above
+    const tall = archTall(many), over = spot ? Math.min(spot.y, spot.clip) - (tall + GATE_TALL - ARCH) * spot.scale - BOARD.above : 0; // tall: of these arches; over: where the gate ends above
     let top = view.height;
     for (let lane = 0; lane < many; lane++) {
         const { canvas, wide: w, tall: h } = made[lane], off = lane - (many - 1) / 2; // off: boards from the middle of the row
         const sway = Math.sin(scene.time * 1.5 + lane * 1.9);
         let scale = size, x = middle + off * spread, y = spot ? over - (h * size) / 2 : highest + h / 2, alpha = appear;
         if (spot) {
-            const archX = spot.x + laneX(lane, many) * spot.scale, archY = spot.y - ARCH * spot.scale;
+            const archX = spot.x + laneX(lane, many) * spot.scale, archY = spot.y - tall * spot.scale;
             x += (archX - x) * near;
             y += (archY - h * 0.42 - y) * near;
             scale *= 1 + (Math.min(0.9, (arch * spot.scale) / w) - 1) * near;

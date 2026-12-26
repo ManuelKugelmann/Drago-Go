@@ -39,22 +39,25 @@ const jointsOf = (at, part, side) => [1, 2, 3].map((i) => at[part + i + side]), 
 export const strideOf = (at) => stepOf(jointsOf(at, 'hind', 'L')) / ON_GROUND;
 
 /**
- * rest: { at: { bone: [x, y, z] }, tip: end of the tail, wings?: [out, round, back], how its left wing is held on foot }, action: 'stand', 'walk' or 'fly', time: rounds of steps or wing beats (seconds when it stands),
- * look: how far the head is turned to its left, nod: up; radians
+ * rest: { at: { bone: [x, y, z] }, tip: end of the tail, wings?: [out, round, back], how its left wing is held on foot, folded?: the same for one that can fold }, action: 'stand', 'walk', 'sit', 'lie' (snout on its paws), 'slide' (on its belly) or 'fly', time: rounds of steps or wing beats (seconds when it stays where it is),
+ * look: how far the head is turned to its left, nod: up; radians, spread: 0 folded .. 1 open, on foot
+ * for one that has a rhythm of its own (moves.js): breath: -1..1, wag: phase of its tail, swing: how far that goes, times, lean: how far it bends back, radians, side: 1 or -1, to which side its tail lies when it rests
  * -> { hip: [x, y, z], wide: size of its wings, turns: { bone: [x, y, z, order] } }, bones that are not named are as at rest
  */
-export function poseOf(rest, action, time, { look = 0, nod = 0 } = {}) {
-    return action === 'fly' ? flying(rest, time, look) : onFoot(rest, action === 'walk' ? 1 : 0, time, look, nod);
+export function poseOf(rest, action, time, own = {}) {
+    const { look = 0, nod = 0, spread = 0 } = own;
+    return action === 'fly' ? flying(rest, time, look) : Object.hasOwn(RESTS, action) ? resting(rest, RESTS[action], time, look, nod, spread, own) : onFoot(rest, action === 'walk' ? 1 : 0, time, look, nod, spread, own);
 }
 
-function onFoot({ at, wings }, walk, time, look, nod) {
-    const breath = Math.sin(time * TAU * 0.35), sway = walk * Math.sin(time * TAU), twice = walk * Math.sin(time * TAU * 2 + 1), upright = at.fore3L[1] > HANDS_FROM;
-    const sinks = walk * (0.012 + 0.008 * Math.cos(time * TAU * 2)) - 0.003 * breath * (1 - walk), lean = walk * 0.012 * Math.sin(time * TAU * 2);
+function onFoot({ at, wings: open, folded }, walk, time, look, nod, spread, { breath: given, wag, swing = 1, lean: bent = 0 }) {
+    const wings = folded && open ? open.map((value, i) => folded[i] + (value - folded[i]) * spread) : open;
+    const breath = given ?? Math.sin(time * TAU * 0.35), sway = walk * Math.sin(time * TAU), twice = walk * Math.sin(time * TAU * 2 + 1), upright = at.fore3L[1] > HANDS_FROM;
+    const sinks = walk * (0.012 + 0.008 * Math.cos(time * TAU * 2)) - 0.003 * breath * (1 - walk), lean = walk * 0.012 * Math.sin(time * TAU * 2) + bent;
     const hip = [at.hip[0], at.hip[1] - sinks, 0], turns = {
         hip: [0.03 * sway, 0, lean], chest: [-0.06 * sway, 0, 0],
         neck1: [0, -look * 0.3, nod * 0.3 + 0.02 * breath + 0.03 * twice], neck2: [0, -look * 0.3, nod * 0.2], head: [0, -look * 0.4, nod * 0.5 - 0.03 * twice - 0.02 * breath],
     };
-    for (let i = 1; i <= 6; i++) turns[`tail${i}`] = [0, ASIDE[i - 1] * (walk ? 0.5 : 1) + (walk ? 0.13 : 0.06) * Math.sin(time * TAU * (walk ? 1 : 0.3) - i * 0.55), 0];
+    for (let i = 1; i <= 6; i++) turns[`tail${i}`] = [0, ASIDE[i - 1] * (walk ? 0.5 : 1) + (walk ? 0.13 : 0.06 * swing) * Math.sin((wag ?? time * TAU * (walk ? 1 : 0.3)) - i * 0.55), 0];
     for (const [side, sign] of SIDES) {
         turns[`wing1${side}`] = wings ? [(wings[0] + 0.04 * breath) * sign, wings[1] * sign, wings[2], 'YXZ'] : [(HALF_OPEN + 0.04 * breath) * sign, 0, 0];
         if (upright) Object.assign(turns, { [`fore1${side}`]: [0, 0, 0.28 * sway * sign + 0.03 * breath], [`fore2${side}`]: [0, 0, 0.1 * sway * sign] });
@@ -96,6 +99,45 @@ function flying({ at, tip }, time, look) {
     }
     return { hip: [at.hip[0], at.hip[1] + 0.32 - 0.035 * Math.cos(time * TAU + 0.3), 0], wide: SPREAD, turns };
 }
+
+// How it rests. high: its hip over the ground, back: so much farther back it lies, bends: how far each part is turned against how it stands, degrees, counted from the ground; foot: the ankle from the hip, ahead; tail: slopes of its bones, 180 is straight back; arms: slopes of theirs, left out: as it stands; breath: how far its back goes up and down
+const RESTS = {
+    lie: { high: 0.118, back: 0.14, bends: { hip: -50, chest: -52, neck1: -74, neck2: -84, head: -2 }, foot: 0.05, tail: [192, 190, 183, 180, 180, 180], arms: [-98, -62, -10, 0], curl: 0.46, breath: 1.2 },
+    sit: { high: 0.135, back: 0, bends: { hip: 10, chest: 6, neck1: 2, neck2: 0, head: 0 }, foot: 0.11, tail: [188, 184, 180, 180, 180, 180], arms: null, curl: 0.4, breath: 0.6 },
+    slide: { high: 0.125, back: 0.1, bends: { hip: -52, chest: -48, neck1: -26, neck2: -10, head: 4 }, foot: -0.2, tail: [184, 181, 179, 176, 172, 168], arms: [-24, -12, -4, 0], curl: 0, breath: 0 },
+};
+const SLOW = 0.22; // breaths in a second
+
+function resting({ at, tip, wings: open, folded }, { high, back, bends, foot, tail, arms, curl, breath }, time, look, nod, spread, { breath: given, wag, swing = 1, side = 1 }) {
+    const air = (given ?? Math.sin(time * TAU * SLOW)) * breath * DEGREE, wings = folded && open ? open.map((value, i) => folded[i] + (value - folded[i]) * spread) : open;
+    const hip = [at.hip[0] - back, high * (at.hip[1] / 0.27), 0], turn = { hip: bends.hip * DEGREE + air, chest: bends.chest * DEGREE + air * 2, neck1: bends.neck1 * DEGREE, neck2: bends.neck2 * DEGREE, head: bends.head * DEGREE + nod };
+    const turns = { hip: [0, 0, turn.hip], chest: [0, 0, turn.chest - turn.hip], neck1: [0, -look * 0.2, turn.neck1 - turn.chest], neck2: [0, -look * 0.2, turn.neck2 - turn.neck1], head: [0, -look * 0.6, turn.head - turn.neck2] };
+    /** A row of bones gets its slopes; before: how far that is turned on which it hangs. */
+    const lay = (keys, ends, goals, before, round = () => 0) => keys.forEach((key, i) => {
+        const own = goals[i] * DEGREE - slope(at[key], ends[i]), to = Math.atan2(Math.sin(own), Math.cos(own));
+        turns[key] = laid(before, round(i), to);
+        before = to;
+    });
+    const tails = tail.map((_, i) => `tail${i + 1}`);
+    lay(tails, [...tails.slice(1).map((key) => at[key]), tip], tail, turn.hip, (i) => side * (i ? curl : curl / 4) + 0.02 * swing * Math.sin((wag ?? time * TAU * 0.13) - i * 0.5)); // it lies round to one side
+    for (const [side, sign] of SIDES) {
+        const joints = jointsOf(at, 'hind', side), c = Math.cos(turn.hip), s = Math.sin(turn.hip), away = [joints[0][0] - at.hip[0], joints[0][1] - at.hip[1]];
+        const from = [hip[0] + c * away[0] - s * away[1], hip[1] + s * away[0] + c * away[1]];
+        legTurns(joints, from, [hip[0] + foot, joints[2][1]], 0, turn.hip).forEach((one, i) => { turns[`hind${i + 1}${side}`] = [0, 0, one]; });
+        if (arms) {
+            const keys = [1, 2, 3, 4].map((i) => `fore${i}${side}`), [x, y] = at[keys[3]];
+            lay(keys, [...keys.slice(1).map((key) => at[key]), [x + 0.075, y - 0.008]], arms, turn.chest);
+        }
+        turns[`wing1${side}`] = wings ? [(wings[0] + air) * sign, wings[1] * sign, wings[2] - turn.chest * WINGS_KEEP, 'YXZ'] : [(HALF_OPEN + air) * sign, 0, -turn.chest * WINGS_KEEP];
+    }
+    return { hip, wide: 1, turns };
+}
+/** The turns of a bone that gets the slope `to` and goes `round` to the side, over the ground, hung on one with the slope `before`. */
+function laid(before, round, to) {
+    const c = Math.cos(before), s = -Math.sin(before), sr = Math.sin(round), cr = Math.cos(round), ct = Math.cos(to), st = Math.sin(to);
+    return [Math.atan2(-s * sr, cr), Math.asin(c * sr), Math.atan2(c * cr * st + s * ct, c * cr * ct - s * st)];
+}
+const WINGS_KEEP = 0.6; // so much of the back's slant the wings do not take part in
 
 const BLINK_EVERY = 3.7, BLINK = 0.22; // seconds
 /** How far the lids are down, 0..1: fast past the middle, where an eye looks bored. */
