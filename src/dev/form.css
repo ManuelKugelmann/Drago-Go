@@ -4,8 +4,9 @@
 .form-today { position: absolute; inset: 0; margin: auto; width: min(100%, 520px); height: fit-content; }
 .form-today canvas { position: static; height: auto; }
 .form-page header { gap: 6px; }
-.form-page .form-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
-.form-note { height: 4.8em; margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-line; user-select: text; }
+.form-page .form-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 6px; }
+.form-page .form-keys button { font-size: 14px; padding: 0 4px; }
+.form-note { height: 7.5em; margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-line; user-select: text; }
 .form-page button { padding: 0 9px; }
 .form-pair { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; background: none; cursor: default; }
 .form-pane { position: relative; overflow: hidden; }

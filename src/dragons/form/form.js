@@ -172,6 +172,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
         rests({ ground = group.position.y, shade = SHADE, much = 1 } = {}) { shadow.position.y = (ground - group.position.y) / group.scale.y + LIES; materials[2].uniforms.shade.value.set(...shade, much); },
         /** how dark its hollows are, 0..1, for a comparison */
         hollows(much) { uniforms.hollows.value = much; },
+        /** whether a brush is seen in its light and shade */
+        brush(on) { uniforms.hand.value = on ? rig.hand ?? 0 : 0; },
         skin(on) { uniforms.skinDeep.value = on ? deep * eyes.skin : 0; },
         dispose() { for (const material of materials) material.dispose(); shadow.geometry.dispose(); skeleton.dispose(); own?.dispose(); },
     };

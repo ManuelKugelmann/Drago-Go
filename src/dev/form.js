@@ -15,10 +15,12 @@ import { paceLine, paceOf } from './pace-note.js';
 const ALL = 'all', KINDS = 'kinds', BODIES = [['nach Bild', KINDS], ['Versuche', ALL], ...DRAGON_FORMS.map(({ file, name }) => [name, file]), ['wie bisher', null]];
 const FINS = [['alle', Infinity], ['wenige', 2], ['keine', 0]]; // kinds of fins that are drawn
 const PAINTINGS = [['2048', 2048], ['1024', 1024]]; // px of the side
-const ACTIONS = [['steht', 'stand'], ['geht', 'walk'], ['fliegt', 'fly']], MANY = [1, 4, 8];
+const ACTIONS = [['steht', 'stand'], ['geht', 'walk'], ['fliegt', 'fly']], MANY = [1, 4, 8, 16], AT_ONCE = 4; // so many kinds stand side by side
+const STEPS = [{ many: 1 }, { many: 4 }, { many: 8 }, { many: 16 }, { many: 16, brush: false }]; // what is measured, one after the other
 const TODAY = { species: 'frostling', category: 'ice', seed: 1 };
 const FACINGS = ['front', 'right', 'backRight', 'back', 'backLeft', 'left']; // of the painted one, for a turn of 0, 60 ... degrees
 const SHARP = 2, LINE = 1.1; // px of the picture for one of the screen at the most; width of the contour in px of the screen
+const WIDE = 1.4; // from this shape on four stand in a row
 const APART = 1.75, APART_ALL = 1.95, BEHIND_ALL = 2.4, MIDDLE = 0.25, EYE_FAR = 7; // heights of a dragon: from one to the next (and to the row behind), its feet from the middle of its length, the eye from it
 const HIGH = { fly: 0.75 }, MID = 0.5; // the eye looks at this height of the scene
 const PACE = { stand: 1, walk: 0.9, fly: 0.9 };
@@ -37,7 +39,7 @@ export function openForm() {
     page.setAttribute('aria-modal', 'true');
     page.setAttribute('aria-label', 'Drache in 3D');
     stage.append(canvas, today);
-    const now = { body: KINDS, action: 'stand', many: 1, most: 2048, fins: Infinity, skin: true, talk: false }, rows = [];
+    const now = { body: KINDS, action: 'stand', many: 1, most: 2048, fins: Infinity, skin: true, brush: true, talk: false, page: 0 }, rows = [];
     let aim = 0.65, turn = aim, pitch = 0.2, held = null, facing = null, dragons = [], shared = [], painted = null, open = true, frame = 0, last = 0, clock = 0, gaps = [], spent = [], measured = '';
 
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -46,7 +48,7 @@ export function openForm() {
     let width = 1, height = 1, ratio = 1;
 
     function look() {
-        const columns = Math.min(dragons.length || 1, now.body === ALL ? (width > height ? 3 : 2) : width > height ? 4 : 2), rowsDeep = Math.ceil((dragons.length || 1) / columns), up = Math.max(pitch, rowsDeep > 2 ? STEEP : rowsDeep > 1 || columns > 1 ? 0.45 : LOWEST), apart = now.body === ALL ? APART_ALL : APART, behind = now.body === ALL ? BEHIND_ALL : APART;
+        const columns = Math.min(dragons.length || 1, now.body === ALL ? (width > height ? 3 : 2) : width > height * WIDE ? 4 : 2), rowsDeep = Math.ceil((dragons.length || 1) / columns), up = Math.max(pitch, rowsDeep > 2 ? STEEP : rowsDeep > 1 || columns > 1 ? 0.45 : LOWEST), apart = now.body === ALL ? APART_ALL : APART, behind = now.body === ALL ? BEHIND_ALL : APART;
         const wide = columns * apart + 0.25, high = (rowsDeep > 1 ? 1.9 : 1.5) + (rowsDeep - 1) * behind * Math.sin(up), room = Math.max(high, (wide * height) / width), far = (EYE_FAR + rowsDeep * behind) * (rowsDeep > 1 ? 2 : 1); // several rows from further off, else the front one is much larger than the last
         dragons.forEach((dragon, i) => dragon.group.position.set(((i % columns) - (columns - 1) / 2) * apart, 0, ((rowsDeep - 1) / 2 - Math.floor(i / columns)) * behind));
         view.set(0, Math.sin(up), Math.cos(up));
@@ -108,23 +110,23 @@ export function openForm() {
     }
     /** What the keys say, for the dragons that are there. */
     function apply() {
-        for (const dragon of dragons) dragon.skin(now.skin);
+        for (const dragon of dragons) { dragon.skin(now.skin); dragon.brush(now.brush); }
         painted?.action(now.talk ? 'talk' : now.action === 'walk' ? 'walk' : 'stand');
     }
-    async function show() {
-        const wanted = now.body, { most, fins } = now;
+    async function show(exactly = false) {
+        const wanted = now.body, { most, fins, page: four } = now;
         empty();
         canvas.hidden = !wanted;
-        const files = wanted === ALL ? DRAGON_FORMS.map(({ file }) => file) : wanted === KINDS ? MATCHED_FORMS.map(({ file }) => file) : wanted ? [wanted] : [];
+        const files = wanted === ALL ? DRAGON_FORMS.map(({ file }) => file) : wanted === KINDS ? MATCHED_FORMS.slice(four * AT_ONCE, (four + 1) * AT_ONCE).map(({ file }) => file) : wanted ? [wanted] : [];
         if (shared.key !== `${files} ${most} ${fins}`) {
             const forms = await Promise.all(files.map((file) => loadForm(file, most, { fins })));
-            if (!open || now.body !== wanted || now.most !== most || now.fins !== fins) { for (const form of forms) form.dispose(); return; }
+            if (!open || now.body !== wanted || now.most !== most || now.fins !== fins || now.page !== four) { for (const form of forms) form.dispose(); return; }
             for (const form of shared) form.dispose();
             shared = Object.assign(forms, { key: `${files} ${most} ${fins}` });
         }
         empty();
         if (wanted) {
-            dragons = wanted === ALL ? shared.map((one) => createForm(one)) : Array.from({ length: Math.max(now.many, shared.length) }, (_, i) => createForm(shared[i % shared.length]));
+            dragons = wanted === ALL ? shared.map((one) => createForm(one)) : Array.from({ length: exactly ? now.many : Math.max(now.many, shared.length) }, (_, i) => createForm(shared[i % shared.length]));
             for (const dragon of dragons) scene.add(dragon.group);
         } else painted = mountDragon(today, TODAY, { growth: 0.5, ground: true });
         apply();
@@ -139,7 +141,7 @@ export function openForm() {
             now[id] = choices[(choices.findIndex(([, value]) => value === now[id]) + 1) % choices.length][1];
             measured = '';
             press();
-            if (['body', 'many', 'most', 'fins'].includes(id)) show().catch(fail); else apply();
+            if (['body', 'many', 'most', 'fins', 'page'].includes(id)) show().catch(fail); else apply();
         });
         rows.push(() => { button.textContent = `${name}: ${choices.find(([, value]) => value === now[id])[0]}`; });
         return button;
@@ -153,20 +155,20 @@ export function openForm() {
         measure.disabled = true;
         const before = { ...now }, lines = [];
         try {
-            for (const many of now.body && now.body !== ALL ? MANY : [now.many]) {
-                now.many = many;
+            for (const step of now.body && now.body !== ALL ? STEPS : [{}]) {
+                Object.assign(now, { many: before.many, brush: before.brush }, step);
                 press();
-                await show();
+                await show(step.many > 0);
                 await wait(SETTLE_MS);
                 gaps = [];
                 spent = [];
                 await wait(MEASURE_MS);
                 if (!open) return;
                 const found = paceOf(gaps, spent);
-                if (found) lines.push(paceLine(dragons.length > 1 ? `${dragons.length} Drachen` : '1 Drache', found));
+                if (found) lines.push(paceLine(!now.brush ? `${dragons.length} ohne Pinsel` : dragons.length > 1 ? `${dragons.length} Drachen` : '1 Drache', found));
             }
             measured = lines.join('\n');
-            now.many = before.many;
+            Object.assign(now, before);
             press();
             await show();
         } catch (error) { fail(error); } finally { measure.disabled = false; }
@@ -199,7 +201,7 @@ export function openForm() {
 
     head.append(measure, copy, leave);
     const keys = make('div', 'form-keys');
-    keys.append(choice('Körper', BODIES, 'body'), choice('Er', ACTIONS, 'action'), choice('Haut', [['glatt', false], ['eigene', true]], 'skin'), choice('Bild', PAINTINGS, 'most'), choice('Flossen', FINS, 'fins'), choice('Mund', [['zu', false], ['spricht', true]], 'talk'), choice('Wie viele', MANY.map((many) => [String(many), many]), 'many'));
+    keys.append(choice('Körper', BODIES, 'body'), choice('Arten', Array.from({ length: Math.ceil(MATCHED_FORMS.length / AT_ONCE) }, (_, i) => [`${i * AT_ONCE + 1} bis ${Math.min(MATCHED_FORMS.length, (i + 1) * AT_ONCE)}`, i]), 'page'), choice('Er', ACTIONS, 'action'), choice('Haut', [['glatt', false], ['eigene', true]], 'skin'), choice('Pinsel', [['aus', false], ['an', true]], 'brush'), choice('Bild', PAINTINGS, 'most'), choice('Flossen', FINS, 'fins'), choice('Mund', [['zu', false], ['spricht', true]], 'talk'), choice('Wie viele', MANY.map((many) => [String(many), many]), 'many'));
     page.append(head, stage, note, keys);
     document.body.append(page);
     press();
