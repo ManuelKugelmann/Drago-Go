@@ -50,12 +50,12 @@ export function createScene(page, onDragon) {
         forget = setTimeout(() => bubble?.remove(), 6000);
     }
 
-    const painted = stone || page.entries.every(({ known }) => known) ? null : groundOf(look.art);
+    const painted = page.entries.every(({ known }) => known) ? null : groundOf(look.art);
     let hidden = 0;
     const spots = page.entries.map((entry, i) => {
         const spot = element('button', `book-spot${entry.known ? '' : ' book-spot-hidden'}`), stand = element('span', 'book-stand');
         let hide = null;
-        if (stone) spot.append(image('book-stone', stone));
+        if (stone && entry.known) spot.append(image('book-stone', stone));
         spot.append(stand);
         if (entry.known) {
             spot.append(element('span', 'book-name', entry.name));

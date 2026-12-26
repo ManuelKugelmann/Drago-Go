@@ -26,7 +26,7 @@ const CLOUDS = ['Hihi, eine weiche Wolke!', 'Puh, Wolkenwatte!', 'Macht nichts, 
 
 export const options = { ownDragon: true, quiet: true };
 
-export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, time = 'day' }) {
     const gates = createGates({ subject: friend.subject, grade, random, fresh, closed: closed() });
     const run = createRun({ gates, grade, random }), { needed } = levelFor(grade);
     const root = document.createElement('div');
@@ -144,7 +144,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             : `${PLACES[place(run)]} im Ziel! ${of}. Mit ${needed} seid ihr Erster. Nochmal?`);
     }
 
-    createScene(friend, random, Math.max(LEAST, EASED ** detail('race'))).then((made) => {
+    createScene(friend, random, Math.max(LEAST, EASED ** detail('race')), time).then((made) => {
         if (!canvas.isConnected) return made.surface?.drop();
         scene = made;
         warmLetters();

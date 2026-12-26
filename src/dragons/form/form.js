@@ -1,19 +1,22 @@
 // A dragon as a 3D form with its painting laid on, in a three.js scene. With a dragon it gets its colours, age, build and all it wears.
 import { BackSide, Bone, BufferAttribute, BufferGeometry, Color, Data3DTexture, DoubleSide, Group, LinearFilter, Matrix4, Mesh, NoColorSpace, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, Texture, Vector2, Vector3, Vector4 } from 'three';
 import { TABLE } from '../painted/colours.js';
+import { FOOTING, spotsUnder } from './footing.js';
 import { poseOf, strideOf } from './poses.js';
 import { reshaped } from './reshape.js';
 import { bonesOf, surfaceOf } from './rig.js';
-import { BODY, CLEAR, inAir, OUTLINE, SHADOW } from './shade.js';
-import { eyesOf, marksOn, tintOf } from './tint.js';
+import { BODY, BROW, CLEAR, inAir, OUTLINE, SHADOW } from './shade.js';
+import { eyesOf, lashUniforms, marksOn, tintOf } from './tint.js';
 
 const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
 const EYE_SIZE = 0.042, SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which channel of skins.png, how small, how deep
-const EYES = { size: 1, slant: 0, fierce: 0, lid: 0, lash: 1, thin: 1, brow: 0, blush: 0, slit: 0, iris: [0.86, 0.6, 0.33] };
+const EYES = { size: 1, slant: 0, fierce: 0, lid: 0, lash: 1, thin: 1, brow: 0, blush: 0, slit: 0, low: 0, point: 0, high: 0, heavy: 0, lashes: null, iris: [0.86, 0.6, 0.33] };
 const LEAN = 0.62, COOL = [0.8, 0.85, 0.95];
 const JAW = -0.23, HEAD_BACK = 0.07; // turns when the mouth is wide open
+const HOLLOWS = 0.6; // how much darker it is where little light gets in
+const SMIRK = 0.011; // how much the corner of the mouth goes up
 const LAMPS = 2; // so many lamps near by light it
-const LONG_TAIL = -0.8; // a tail tip farther back than this throws a longer shadow
+const SHADE = [0.16, 0.18, 0.22], LIES = 0.003; // of its shadow: the colour, so high over the ground it is drawn
 
 async function fetched(file) {
     const answer = await fetch(address(file));
@@ -60,11 +63,11 @@ function ownOf({ rig, surface, fins }, dragon, growth) {
 const plainTable = () => Uint8Array.from({ length: TABLE ** 3 * 4 }, (_, i) => { const at = i >> 2, step = [at % TABLE, Math.floor(at / TABLE) % TABLE, Math.floor(at / TABLE ** 2)][i % 4]; return i % 4 === 3 ? 255 : Math.round((step * 255) / (TABLE - 1)); });
 
 /** dragon: { species, look, seed } with its growth: it is that one, with all it has of its own (only for a form with `grow`); left out: as its kind is. air: { uniforms, code } of the place, its code defines `vec3 airOver(vec3 c)` (haze, night; the uniforms are used as they are, not copied).
- -> { group, drawn: how much smaller it is to be shown for its build, stride: how far it goes in one round of 'walk', in its own height, pose({ action, time, look, nod, talk, shut, gaze: [right, up], -1..1, where its eyes look }), light({ width, height, line, view: towards the eye, sun?: where the light of the place comes from, lamps?: [{ at, color, strength }] near by }), skin(on), shadow(on), dispose() } */
+ -> { group, drawn: how much smaller it is to be shown for its build, stride: how far it goes in one round of 'walk', in its own height, pose({ action, time, look, nod, talk, shut, gaze: [right, up], -1..1, where its eyes look }), light({ width, height, line, view: towards the eye, sun?: where the light of the place comes from, lamps?: [{ at, color, strength }] near by }), skin(on), shadow(on), rests({ ground, shade, much }), dispose() } */
 export function createForm(shared, { air = CLEAR, dragon = null, growth } = {}) {
     const { rig, map, skins } = shared, own = dragon && rig.grow ? ownOf(shared, dragon, growth) : null, geometry = own?.geometry ?? shared.geometry;
     const list = own?.bones ?? bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
-    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, wings: rig.wings }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = eyesOf({ ...EYES, ...rig.eye }, own && dragon.look), defines = own ? { OWN: 1 } : {};
+    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, wings: rig.wings }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = eyesOf({ ...EYES, ...rig.eye }, own && dragon.look, own ? growth : 1), defines = own ? { OWN: 1 } : {};
     for (const { key, up, at } of list) {
         bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
         (up ? bones[up] : body).add(bones[key]);
@@ -72,8 +75,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth } = {}) 
     const uniforms = {
         map: { value: map }, size: { value: new Vector2(1, 1) }, line: { value: 1 },
         sun: { value: new Vector3() }, lampAt: { value: Array.from({ length: LAMPS }, () => new Vector3()) }, lampTone: { value: Array.from({ length: LAMPS }, () => new Color(0, 0, 0)) }, edge: { value: new Vector2(...(rig.shade ? [0.27, 0.43] : [0.34, 0.58])) }, warm: { value: new Color(...(rig.tone ?? [1.06, 1.045, 1.01])) }, cool: { value: new Color(...(rig.shade ?? COOL)) }, covered: { value: rig.shade ? 1 : 0 }, bellyTone: { value: new Vector3(...(rig.belly?.tone ?? [0, 0, 0])) }, bellyShade: { value: new Vector3(...(rig.belly?.shade ?? COOL)) },
-        eyeSpot: { value: new Vector3(...eyeL.at) }, eyeFace: { value: new Vector3(...eyeL.to).normalize() }, eyeView: { value: new Vector3(1, 0, 0) }, eyeSize: { value: EYE_SIZE * eyes.size }, eyeLook: { value: new Vector4(eyes.slant, eyes.fierce, eyes.lid, eyes.lash) }, eyeInk: { value: new Vector3(eyes.thin, eyes.brow, eyes.blush) }, eyeLean: { value: eyes.lean ?? LEAN }, irisTone: { value: new Vector3(...eyes.iris) }, slit: { value: eyes.slit }, gaze: { value: new Vector2() }, shut: { value: 0 },
-        open: { value: 0 }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips }, mouthFit: { value: new Vector3(...(rig.face ?? [1, 1, 1])) },
+        eyeSpot: { value: new Vector3(...eyeL.at) }, eyeFace: { value: new Vector3(...eyeL.to).normalize() }, eyeView: { value: new Vector3(1, 0, 0) }, eyeSize: { value: EYE_SIZE * eyes.size }, eyeLook: { value: new Vector4(eyes.slant, eyes.fierce, eyes.lid, eyes.lash) }, eyeInk: { value: new Vector3(eyes.thin, eyes.brow, eyes.blush) }, browLine: { value: (rig.brow ?? Array.from({ length: BROW }, () => [9, 9, 9])).map((at) => new Vector3(...at)) }, eyeLean: { value: eyes.lean ?? LEAN }, irisTone: { value: new Vector3(...eyes.iris) }, hollows: { value: HOLLOWS }, slit: { value: eyes.slit }, eyeForm: { value: new Vector4(eyes.low, eyes.point, 1 / (1 - eyes.high), eyes.heavy) }, ...lashUniforms(eyes.lashes), gaze: { value: new Vector2() }, shut: { value: 0 },
+        open: { value: 0 }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips }, mouthEnd: { value: new Vector2(rig.mouthEnd ?? 1.35, rig.mouthEnd ? SMIRK : 0) }, mouthFit: { value: new Vector3(...(rig.face ?? [1, 1, 1])) },
         skins: { value: skins }, skinKind: { value: new Vector4(...kind) }, skinSize: { value: size }, skinDeep: { value: deep }, ...own?.uniforms, ...air.uniforms,
     };
     const materials = [new ShaderMaterial({ ...inAir(OUTLINE, air), uniforms, defines, side: BackSide }), new ShaderMaterial({ ...inAir(BODY, air), uniforms, defines, side: DoubleSide, alphaToCoverage: true }), new ShaderMaterial({ ...SHADOW, transparent: true, depthWrite: false })];
@@ -86,10 +89,10 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth } = {}) 
         mesh.bind(skeleton, new Matrix4());
         return mesh;
     }));
-    const shadow = new Mesh(new PlaneGeometry(1, 1), materials[2]), long = rest.tip[0] < LONG_TAIL;
+    const spots = Array.from({ length: FOOTING }, () => new Vector4()), shadow = new Mesh(new PlaneGeometry(2.4, 1.6), materials[2]), here = new Vector3();
+    Object.assign(materials[2].uniforms, { spots: { value: spots }, shade: { value: new Vector4(...SHADE, 1) } });
     shadow.rotation.x = -Math.PI / 2;
-    shadow.position.set(long ? -0.12 : -0.08, 0.003, 0);
-    shadow.scale.set(long ? 1.35 : 0.95, long ? 0.62 : 0.5, 1);
+    shadow.position.y = LIES;
     group.add(shadow);
     const headIndex = list.findIndex(({ key }) => key === 'head'), toHead = new Matrix4();
 
@@ -117,10 +120,15 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth } = {}) 
                 const lamp = lamps[i];
                 if (lamp) { tone.setRGB(...lamp.color).multiplyScalar(lamp.strength); uniforms.lampAt.value[i].set(...lamp.at); } else tone.setScalar(0);
             });
+            if (shadow.visible) spotsUnder(rest.at, (bone) => group.worldToLocal(bones[bone].getWorldPosition(here)).toArray(), shadow.position.y - LIES).forEach((spot, i) => spots[i].set(...spot));
             toHead.multiplyMatrices(bones.head.matrixWorld, skeleton.boneInverses[headIndex]).invert();
             uniforms.eyeView.value.copy(view).transformDirection(toHead);
         },
         shadow(on) { shadow.visible = on; },
+        /** What its shade falls on. ground: how high it lies there, as group.position counts; shade: [r, g, b] 0..1, much: 0..1 how dark */
+        rests({ ground = group.position.y, shade = SHADE, much = 1 } = {}) { shadow.position.y = (ground - group.position.y) / group.scale.y + LIES; materials[2].uniforms.shade.value.set(...shade, much); },
+        /** how dark its hollows are, 0..1, for a comparison */
+        hollows(much) { uniforms.hollows.value = much; },
         skin(on) { uniforms.skinDeep.value = on ? deep : 0; },
         dispose() { for (const material of materials) material.dispose(); shadow.geometry.dispose(); skeleton.dispose(); own?.dispose(); },
     };

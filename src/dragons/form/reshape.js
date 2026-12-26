@@ -14,6 +14,7 @@ import { wornBy } from './worn.js';
 const PX = 1 / 775; // px of a painting -> heights of the form
 const FLOOR = 0.925; // where the soles are in a cell of the sheet
 const ROUND = 0.4; // so much of the painted width its trunk gets wider all round
+const ROOTS = 0.13; // so far round a horn it is darker
 const HANDS_FROM = 0.2; // forepaws higher than this are hands (poses.js)
 
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -22,7 +23,7 @@ const wingsOf = (look, grown) => { const { long = 1, wide = 1 } = WING_SHAPES[lo
 
 /** The places that swell or move: [x, y, z (of the left side), reach, share, right, up], heights. */
 export function spotsOf(rig, { species, look }, body) {
-    const { stand } = POINTS[species], eye = rig.sockets.eyeL.at, scale = eye[1] / (FLOOR - stand.eye[1]), side = { eye: eye[2], horn: rig.grow.horns[0]?.line[0][2] ?? 0 };
+    const { stand } = POINTS[species], eye = rig.grow.anchor ?? rig.sockets.eyeL.at, scale = eye[1] / (FLOOR - stand.eye[1]), side = { eye: eye[2], horn: rig.grow.horns[0]?.line[0][2] ?? 0 };
     const spot = (at, { off = [0, 0], reach, grow = 0, move = [0, 0] }) => {
         const [x, y] = [stand[at][0] + off[0] - stand.eye[0], stand[at][1] + off[1] - stand.eye[1]];
         return [eye[0] + x * scale, eye[1] - y * scale, side[at] ?? 0, reach * scale, grow, move[0] * scale, -move[1] * scale];
@@ -43,7 +44,7 @@ export function shiftsOf(bones, { short, neck }) {
 
 /**
  * rig: with `grow`, surface: of surfaceOf(), dragon: { species, look, seed }, colours: of worn.js
- * -> { body: of bodyOf(), bones: as in bonesOf() with their new places, positions, normals, made: where each point was before (eyes, mouth and markings are drawn there), uvs, weights, rough, bones held, tones: [r, g, b, 1 and more if it has a colour of its own: how many rings from the root], index }
+ * -> { body: of bodyOf(), bones: as in bonesOf() with their new places, positions, normals, made: where each point was before (eyes, mouth and markings are drawn there), uvs, weights, rough, bones held, tones: [r, g, b, 1 and more if it has a colour of its own: how many rings from the root; else r: how near something grows on it], index }
  */
 export function reshaped(rig, surface, dragon, { growth, colours, fins = Infinity }) {
     const { look } = dragon, body = bodyOf(dragon, { growth }), bones = bonesOf(rig.bones), order = Object.fromEntries(bones.map(({ key }, i) => [key, i])), at = Object.fromEntries(bones.map((bone) => [bone.key, bone.at]));
@@ -111,6 +112,8 @@ export function reshaped(rig, surface, dragon, { growth, colours, fins = Infinit
 
     const more = pieces.reduce((sum, { piece }) => sum + piece.at.length / 3, 0), all = count + more, grownOf = (values, each) => { const out = new values.constructor(all * each); out.set(values); return out; };
     const out = { positions: grownOf(positions, 3), normals: grownOf(surface.normals, 3), made: grownOf(surface.positions, 3), uvs: grownOf(surface.uvs, 2), weights: grownOf(surface.weights, 4), rough: grownOf(surface.rough, 1), held: grownOf(surface.bones, 4), tones: new Float32Array(all * 4) }, corners = [];
+    const near = pieces.filter(({ piece }) => piece.rounds).map(({ piece }) => piece.at.slice(0, 3)); // where hide has grown up round a root
+    for (let i = 0; i < count; i++) for (const root of near) { const a = was[i * 3] - root[0], b = was[i * 3 + 1] - root[1], c = was[i * 3 + 2] - root[2], off = a * a + b * b + c * c; if (off < ROOTS * ROOTS) out.tones[i * 4] = Math.max(out.tones[i * 4], 1 - Math.sqrt(off) / ROOTS); }
     let from = count;
     for (const { piece, bone, root, end, foot } of pieces) {
         const many = piece.at.length / 3, seats = bone ? null : [root, end ?? root].map((one) => nearest(one));

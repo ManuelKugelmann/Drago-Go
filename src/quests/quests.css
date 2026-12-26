@@ -123,11 +123,17 @@
 .quests-says::after { content: ''; position: absolute; left: 50%; top: calc(100% - 7px); width: 14px; height: 14px; border: solid var(--edge); border-width: 0 var(--line) var(--line) 0; background: #fffaf0; transform: translateX(-50%) rotate(45deg); }
 /* a dragon fills about half of its picture, a grown one that lies 0.58 of it, so the pictures lie over each other */
 .quests-company { --wide: min(54vw, 42dvh, 420px); display: flex; align-items: flex-end; justify-content: center; width: 100%; min-height: calc(var(--wide) * 0.66); }
-.quests-dragon { flex: none; width: var(--wide); margin: 0 calc(var(--wide) * -0.2); }
+.quests-dragon { flex: none; width: var(--wide); margin: 0 calc(var(--wide) * -0.2); filter: brightness(calc(0.8 + 0.2 * var(--fire, 0))) saturate(calc(0.88 + 0.2 * var(--fire, 0))); } /* the evening lies on them as on the hill, and the light of the fire */
 .quests-dragon:nth-child(2) { margin-bottom: -6px; }
 /* the fire they sit round: it stands before them */
 .quests-hearth { position: relative; flex: none; min-width: 48px; margin: calc(var(--hearth-up, 56px) * -1) 0 0; padding: 0; border: 0; border-radius: 40% 40% 12px 12px; background: none; box-shadow: none; }
 .quests-hearth::before { content: ''; position: absolute; left: 50%; bottom: -5px; width: 92%; height: 18px; translate: -50% 0; background: radial-gradient(closest-side, rgb(18 13 18 / 0.6), transparent); }
+/* the light of the fire on the grass, behind them all */
+.quests-hearth::after {
+    content: ''; position: absolute; z-index: -1; left: 50%; bottom: 30px; width: min(560px, 130vw); height: 280px; translate: -50% 50%; pointer-events: none;
+    background: radial-gradient(closest-side, rgb(255 170 84 / 0.8), rgb(240 140 70 / 0.42) 42%, rgb(220 120 70 / 0.14) 72%, transparent);
+    mix-blend-mode: soft-light; scale: var(--fire, 0);
+}
 .quests-funkel { width: clamp(84px, 16dvh, 140px); }
 
 /* a very small phone, or one with large writing: one lantern below the other, its words beside it */

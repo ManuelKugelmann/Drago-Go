@@ -2,7 +2,7 @@
 import { KIND_FORMS } from '../../data/dragonForms.js';
 
 /** What of a look a form can show (reshape.js, worn.js, tint.js); what a dragon wears on its head is only painted. */
-const SHOWN = ['element', 'style', 'shape', 'horns', 'wings', 'wingShape', 'stature', 'eyes', 'tail', 'fins', 'back', 'claws', 'iris', 'snout', 'marks'];
+const SHOWN = ['element', 'style', 'shape', 'horns', 'wings', 'wingShape', 'stature', 'eyes', 'lashes', 'tail', 'fins', 'back', 'claws', 'iris', 'snout', 'marks'];
 const canShow = (look) => Object.keys(look ?? {}).every((key) => SHOWN.includes(key));
 
 /** -> what loadForm() wants for this dragon, or null: it stays painted, as its kind has no form yet or it wears a thing no form has. */

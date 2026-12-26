@@ -31,5 +31,14 @@ export const CHEEK = { from: [0.17, -0.03, 0.045], to: [0.13, 0.12, 0.05], turn:
 /** Claws that are longer, skin between the toes (so far to their tips), hooves instead of claws. */
 export const FEET = { long: { long: 1.75, wide: 1.1 }, webbed: { reach: 0.9, back: 0.05 }, hooves: { long: 0.07, wide: 0.036, back: 0.3 } };
 
-/** The shapes of the eyes (dragonEyeShapes.js), added to the eyes of the form: slant: the outer corner higher, fierce: the lid lower at the nose, lid: lower all over. */
-export const LOOKS = { bold: { slant: 0.1, fierce: 0.34, lid: 0.06 }, dreamy: { slant: -0.05, lid: 0.27 }, gentle: { slant: -0.15, lid: 0.05 } };
+/** The shapes of the eyes (dragonEyeShapes.js), added to the eyes of the form: slant: the outer corner higher, fierce: the lid lower at the nose, lid: lower all over, low: the lower lid higher, point: its corners pointed, high: how much less high it is, heavy: a thick lid with a deep fold. */
+export const LOOKS = {
+    bold: { slant: 0.1, fierce: 0.34, lid: 0.06 },
+    dreamy: { slant: -0.05, lid: 0.27 },
+    gentle: { slant: -0.15, lid: 0.05 },
+    almond: { slant: 0.17, point: 0.75, high: 0.14, low: 0.06 },
+    narrow: { slant: 0.07, lid: 0.14, low: 0.2, high: 0.18, point: 0.4 },
+    drooping: { slant: -0.3, lid: 0.12, low: 0.05, point: 0.2 },
+    slanted: { slant: 0.36, fierce: 0.1, point: 0.35 },
+    heavy: { lid: 0.32, heavy: 1, low: 0.04 },
+};

@@ -1,6 +1,6 @@
-"""Cards for the lands where a dragon is met, made from our own painted pieces: sandstone, sand and a cactus for the
+"""Cards for the lands where a dragon is met, made from our own painted pieces: sandstone and a cactus for the
 desert, dark rock with glowing cracks for the land of fire, a flat stone to stand on in the water, a berry bush in a wooden tub for the paving of the town.
-Writes public/art/encounter/{rock-sand,sand,cactus,rock-fire,spikes-fire,spikes-fire-slim,stone-flat,berry-tub}.webp.
+Writes public/art/encounter/{rock-sand,cactus,rock-fire,spikes-fire,spikes-fire-slim,stone-flat,berry-tub}.webp.
 
 python scripts/paint-meeting.py
 """
@@ -16,7 +16,6 @@ from brush import Canvas, oval
 ART = Path(__file__).parent.parent / 'public/art'
 OUT = ART / 'encounter'
 SANDSTONE = ['#2a160d', '#7a3f1f', '#c4712f', '#eba552', '#ffd998']
-SAND = ['#5a2c10', '#c9742a', '#ee9f42', '#fbbf62', '#ffe0a0']
 BASALT = ['#0d0a10', '#231a22', '#3d2c33', '#614349', '#8d6460']
 CACTUS = ['#16301f', '#2c5a30', '#4d8a3e', '#86b552', '#cfe07e']
 WET = ['#10222b', '#2f4a52', '#5c7878', '#93aca4', '#d5e2d2']
@@ -170,8 +169,6 @@ def berry_tub():
 if __name__ == '__main__':
     rock = read('encounter/rock')
     save('rock-sand', ramp(stretched(light_of(rock), rock[..., 3]), SANDSTONE), rock[..., 3])
-    heap = read('adventure/spot-sand-heap', (384, 384))
-    save('sand', ramp(stretched(light_of(heap), heap[..., 3]), SAND), heap[..., 3])
     save('cactus', *cactus())
     save('rock-fire', *fiery(rock, 1.0))
     spikes = fiery(read('adventure/cave-stalagmite'), 0.55)

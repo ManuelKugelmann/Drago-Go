@@ -24,7 +24,7 @@ import { ACROSS, CELL, SHAPE, drawSprites } from './sprites.js';
 import { goOver } from '../hand.js';
 import { paintValley } from './valley.js';
 import { artPath } from '../../art.js';
-import { hourOf } from '../hour.js';
+import { forQuickEyes } from '../hour-colour.js';
 
 export const options = { ownDragon: true };
 
@@ -34,12 +34,11 @@ const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many
 const VALLEY_RATIO = 1.5, WIDE = 960; // the painted valley is soft anyway; a window wider than so many px gets its land at 1
 const LONG_QUESTION = 16; // letters; longer ones are written smaller
 const WORDS = /\p{L}{3}/u; // a sign with a word on it may be written in two lines
-const NIGHT_GAIN = 1.25; // by night the hill is this much lighter than other pictures: the game needs quick eyes
 const GIFT_OVER = 20; // px over the beam the word of a right gate begins to rise
 const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
 const DANCE = 2.9, SIGH = 1; // seconds the end is shown: the star rises, or the dragon looks at what they reached
 
-export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, time = 'day' }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, time = 'day', hour: lit = null }) {
     const root = document.createElement('div');
     root.className = 'ember';
     root.innerHTML = `
@@ -70,8 +69,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     const dragon = placeDragon($('.ember-dragon'), friend);
     let canvas = $('.ember-view'), painter = null, layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
     let hill = null, hillKnown = false; // the painted hill, and whether it has come or will not come
-    const [red, green, blue, faded = 0] = hourOf({ art: 'game-ember' }, time) ?? [1, 1, 1], gain = time === 'night' ? NIGHT_GAIN : 1;
-    const hour = [red * gain, green * gain, blue * gain, faded]; // the light of the hour on the painted hill
+    const hour = forQuickEyes(lit, time) ?? [1, 1, 1, 0]; // the light of the hour on the painted hill
     const gifts = {};
     let readySaid = 0, powerSaid = 0, shownPower = null, shownFill = -1;
     const shownFull = new Array(MOST).fill(-1); // how full each gate is painted

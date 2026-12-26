@@ -98,7 +98,7 @@ export const PLACES = {
     },
     sky: {
         light: { night: NIGHTS.white },
-        hides: [{ art: 'encounter/cloud-high', x: -1.2, z: -2.4, height: 1.8 }, { art: 'encounter/cloud-wide', x: 1.25, z: -3, height: 1.55 }],
+        hides: [{ art: 'encounter/cloud-high', x: -1.2, z: -2.4, height: 1.5 }, { art: 'encounter/cloud-wide', x: 1.25, z: -3, height: 1.3 }],
         cards: [seam(-1, 'encounter/cloud-high', 0.6, 1.2), seam(1, 'encounter/cloud-wide', 0.4, 1.1), seam(1, 'encounter/cloud-high', 2.4, 0.9), tuft(1, 'encounter/cloud-wide', 0.7)],
         flat: [{ art: 'encounter/cloud-high', x: -3.2, z: -6.5, height: 3.4 }, { art: 'encounter/cloud-wide', x: 3.2, z: -7.5, height: 3 }],
     },
@@ -106,7 +106,7 @@ export const PLACES = {
         wide: true,
         ground: 'paved', // what the painting's floor is: on paving no bush, tree or tall plant stands (encounter/room.js)
         lamps: 'encounter/lamps-town', // light that shines on the painting from dusk on, and with -wide on the wide one (scripts/paint-lamps.py)
-        hides: [{ art: 'encounter/well', x: -1.25, z: -2.6, height: 2.1 }, { art: 'encounter/berry-tub', x: 1.25, z: -2.8, height: 2.1 }],
+        hides: [{ art: 'encounter/well', x: -1.45, z: -3.1, height: 2.8 }, { art: 'encounter/berry-tub', x: 1.25, z: -2.8, height: 2.1 }],
         cards: [tuft(1, 'encounter/flowers'), byFeet(-0.46, 'encounter/grass', 0.13)],
         flat: [{ art: 'sprites/tree-linden', x: 3, z: -7, height: 5.4 }, { art: 'sprites/fence', x: -3, z: -5, height: 1.5 }],
     },

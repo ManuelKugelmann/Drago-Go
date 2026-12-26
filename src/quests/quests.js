@@ -71,6 +71,8 @@ function lantern(goal, which, friends) {
     };
 }
 
+const EVENING = [0.62, 0.62, 0.8, 0.3]; // the light on the painted hill: what stands on it is seen in it (quests.css: .quests-dragon)
+
 /** The dragons that are at home, a few of them; without any there is Funkel, the little star. -> { node, stop(), cheer(), any: is there one? } */
 async function company() {
     const node = element('div', 'quests-company'), lives = [], mates = [];
@@ -124,7 +126,7 @@ export function openQuests() {
         screen.append(sky, header, string, camp);
         appear(screen, pictures(['start-dusk']));
 
-        const hearth = element('button', 'quests-hearth'), fire = createFlame(Math.round(Math.max(72, Math.min(132, window.innerHeight * 0.15))));
+        const hearth = element('button', 'quests-hearth'), fire = createFlame(Math.round(Math.max(72, Math.min(132, window.innerHeight * 0.15))), { light: EVENING });
         let burns = null;
         hearth.type = 'button';
         hearth.append(fire.node);
@@ -153,6 +155,7 @@ export function openQuests() {
             const [view, own, burning] = await Promise.all([questKeeper.view(), load('friends', []), flame()]);
             if (!open) return;
             fire.show(burns = burning);
+            camp.style.setProperty('--fire', burns.size && !burns.ice ? (0.4 + burns.size / 10).toFixed(2) : 0); // so far its light reaches
             hearth.setAttribute('aria-label', `${FLAME_TEXT.name}: ${burning.days}`);
             const first = !lanterns.length;
             goals = view.goals;

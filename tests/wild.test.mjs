@@ -109,8 +109,8 @@ test('four in ten are long, stocky, tall or small, but none that is sturdy or sl
     assert.ok(looks.every((look) => !(look?.stature && BUILDS.includes(look.shape))));
 });
 
-test('four in ten have bold, dreamy or gentle eyes, the others round ones', () => {
-    for (const name of Object.keys(EYE_SHAPES)) { const share = seeds.filter((seed) => wildLook(seed, 'glutnase')?.eyes === name).length / seeds.length; assert.ok(share > 0.1 && share < 0.17, `${name} ${share}`); }
+test('four in ten have eyes of another shape, each as often', () => {
+    for (const name of Object.keys(EYE_SHAPES)) { const share = seeds.filter((seed) => wildLook(seed, 'glutnase')?.eyes === name).length / seeds.length; assert.ok(share > 0.03 && share < 0.075, `${name} ${share}`); }
 });
 
 test('nearly every second one has another end of its tail, each as often, but not those painted with one of their own', () => {

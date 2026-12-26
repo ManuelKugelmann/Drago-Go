@@ -4,6 +4,9 @@ import { RACE_LANDS } from '../../data/raceLands.js';
 import { SPECIES } from '../../data/dragons.js';
 import { shuffled } from '../../tasks/chance.js';
 import { sharpnessOf } from '../zoom.js';
+import { inHour } from '../hour.js';
+import { forQuickEyes, hexInHour } from '../hour-colour.js';
+import { lightOf } from '../../encounter/light.js';
 import { breather, picture, preparePlants } from './art.js';
 import { prepareGround } from './ground.js';
 import { createSurface } from './surface.js';
@@ -39,23 +42,46 @@ function company(friend, random) {
     return others.slice(0, 3).map((species, i) => ({ species: species.id, category: species.category, seed: 1000 + i, growth: 0.3 }));
 }
 
-/** Loads the pictures and paints what is painted once. quality: 1, or less where the flight was too slow before (EASED for every step it went down, LEAST at the least). */
-export async function createScene(friend, random, quality = 1) {
-    const home = RACE_LANDS[friend.category] ?? RACE_LANDS.forest, others = company(friend, random);
+// A painted sheet in the light of the hour; the one of the day is given back to the phone.
+function lit(canvas, hour) {
+    const sheet = inHour(canvas, hour);
+    if (sheet !== canvas) canvas.width = 0;
+    return sheet;
+}
+
+// Everything is painted as by day, haze and all, and then stands in the light of the hour: once, whatever was mixed into it.
+function lightGround(levels, hour) { for (const level of levels) level.canvas = lit(level.canvas, hour); return levels; }
+
+function lightPlants(plants, hour) {
+    if (!hour) return plants;
+    const done = new Map(); // one kind stands in several lists
+    const one = (entry) => { if (!done.has(entry.sizes)) done.set(entry.sizes, entry.sizes.map((canvas) => lit(canvas, hour))); return { ...entry, sizes: done.get(entry.sizes) }; };
+    return { plants: plants.plants.map(one), far: plants.far.map(one), strip: plants.strip.map(one), row: one(plants.row) };
+}
+
+/**
+ * Loads the pictures and paints what is painted once. quality: 1, or less where the flight was too slow before (EASED for every step it went down, LEAST at the least).
+ * time: 'day', 'dusk' or 'night': land and sky lie in the light this land has at that hour as a meeting place (snow, sand and lava have nights of their own);
+ * gates, boards and dragons stay bright.
+ */
+export async function createScene(friend, random, quality = 1, time = 'day') {
+    const place = RACE_LANDS[friend.category] ? friend.category : 'forest', home = RACE_LANDS[place], others = company(friend, random);
+    const hour = time === 'day' ? null : forQuickEyes(lightOf(place, time).place, time);
     const behind = (window.innerWidth > window.innerHeight && home.painting.wide) || home.painting;
     // far ground and far things fade into the painting's own light; the near ground is painted while the painting still loads
     const far = picture(behind.art), light = far.then((image) => hazeOf(image, behind) ?? home.haze);
     const coming = Promise.all([prepareGround(home, light), light.then((haze) => preparePlants({ ...home, haze }))]);
     await breather();
     for (const dragon of [friend, ...others]) expectFlier(dragon);
-    const [levels, plants] = await coming, painting = await far, land = { ...home, haze: await light };
+    const [levels, grown] = await coming, painting = await far, land = { ...home, haze: await light };
     await breather();
-    const surface = createSurface(levels, land.haze);
+    const haze = hexInHour(land.haze, hour), plants = lightPlants(grown, hour); // haze: what the far ground fades into in every picture
+    const surface = createSurface(lightGround(levels, hour), haze);
     if (surface) for (const { canvas } of levels) canvas.width = 0; // the graphics card has them now: 11 MB
     await breather();
     return {
-        land, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
-        gate: prepareGate(land, 1024), finish: prepareGate(land, 1024, true),
+        land, hour, haze, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
+        gate: prepareGate({ ...land, haze }, 1024), finish: prepareGate({ ...land, haze }, 1024, true), // a far gate fades into the haze of the hour
         backdrop: null, far: null, own: null, others: null, fliers: [], quality, top: 0,
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,
         ask: { tall: QUESTION.tall, x: 0, bottom: 0 }, // tall: set by the page, css px of the question as it stands; x, bottom: where it belongs
@@ -73,9 +99,15 @@ export function resizeScene(scene, canvas, top) {
     scene.top = top;
     sharpen(scene, canvas);
     // painted once for this size; a lower quality later on only copies them smaller
-    const { land, painting } = scene, ratio = Math.min(1.5, view.ratio);
-    if (painting) scene.far = prepareFar(painting, scene.behind, land.haze, width, horizon, ratio);
-    else scene.backdrop = prepareBackdrop(land, width, horizon, ratio);
+    const { land, painting, hour } = scene, ratio = Math.min(1.5, view.ratio);
+    if (painting) {
+        scene.far = prepareFar(painting, scene.behind, land.haze, width, horizon, ratio);
+        scene.far.canvas = lit(scene.far.canvas, hour);
+    } else {
+        scene.backdrop = prepareBackdrop(land, width, horizon, ratio);
+        scene.backdrop.sky = lit(scene.backdrop.sky, hour);
+        for (const layer of scene.backdrop.layers) layer.canvas = lit(layer.canvas, hour);
+    }
     const span = ((SPAN * view.focus) / BEHIND) * view.ratio;
     // the dragons are baked for a span; a size that asks for the same span keeps them (a keyboard that opens, a bar that hides)
     const own = Math.min(360, span), other = Math.min(170, span * 0.5);
@@ -95,7 +127,7 @@ function sharpen(scene, canvas) { // how many pixels the picture has
 /** The ground without the graphics card, in rows: its pictures are painted once more, and until they are there the card goes on. */
 function layInRows(scene) {
     scene.again ??= prepareGround(scene.land).then((levels) => {
-        scene.levels = levels;
+        scene.levels = lightGround(levels, scene.hour);
         scene.surface?.drop();
         scene.surface = null;
     });
@@ -330,10 +362,10 @@ export function drawScene(ctx, scene, run, dt) {
     const drop = Math.max(0, Math.min(38, view.skyline - view.horizon));
     if (far) drawFar(ctx, far, view.turned, drop, scene.time);
     else drawBackdrop(ctx, backdrop, view.width, view.turned, drop, scene.time);
-    if (scene.levels) drawGround(ctx, view, scene.levels, land.haze);
+    if (scene.levels) drawGround(ctx, view, scene.levels, scene.haze);
     else if (!scene.surface.draw(ctx, view)) { // the graphics card was taken away: a moment of plain ground
         layInRows(scene);
-        ctx.fillStyle = land.ground.color;
+        ctx.fillStyle = hexInHour(land.ground.color, scene.hour);
         ctx.fillRect(0, view.horizon, view.width, view.height - view.horizon);
     }
     drawAlong(ctx, scene, run, dt);

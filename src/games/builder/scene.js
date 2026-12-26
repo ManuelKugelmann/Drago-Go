@@ -10,6 +10,8 @@ import { drawSign } from './sign.js';
 import { drawJoint, drawPlank, drawShade, drawStrut, drawTag, tagHalf, tagHigh } from './timber.js';
 import { GOLD, INK, TIMBER } from './themes.js';
 import { sharpnessOf } from '../zoom.js';
+import { inHour } from '../hour.js';
+import { hexInHour } from '../hour-colour.js';
 import { cellX, toX, toY } from './view.js';
 import { drawWagon } from './wagon.js';
 import { REACH, laidPlanks, openings, slotFor, strutFault, strutsLeft } from './site.js';
@@ -28,9 +30,10 @@ const LAYERS = {
     shore: ({ view, theme, ratio }, again) => paintShore(view, theme, ratio, again),
 };
 
-/** friend's moving picture comes as `strip` (dragonStripSteps). */
-export function createScene(theme, strip) {
-    return { theme, strip, view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
+/** friend's moving picture comes as `strip` (dragonStripSteps). hour: the light of dusk or night on land and water (games/hour.js); bridge, wagon and signs stay bright. */
+export function createScene(theme, strip, hour = null) {
+    const waters = theme.water.map((colour) => hexInHour(colour, hour)); // the water moves: its colours take the hour, the still layers are multiplied
+    return { theme, strip, hour, waters, view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
 }
 
 /** most: device pixels per px at most (fewer on a slow phone). */
@@ -55,7 +58,7 @@ function refresh(scene, ctx) {
     }
     for (const name of scene.late) {
         scene.late.delete(name);
-        const layer = LAYERS[name](scene, () => scene.late.add(name));
+        const layer = inHour(LAYERS[name](scene, () => scene.late.add(name)), scene.hour);
         scene.layers[name] = layer;
         if (atOnce) continue;
         ctx.drawImage(layer, 0, 0, 1, 1); // the browser paints a canvas only when it is used: now, and not all of them together later
@@ -64,9 +67,9 @@ function refresh(scene, ctx) {
 }
 
 function shadeWater(scene, ctx) {
-    const { view, theme } = scene;
+    const { view, waters } = scene;
     const veil = ctx.createLinearGradient(0, toY(view, WATER), 0, toY(view, WATER - 2.2));
-    for (const [at, alpha] of [[0, 0.42], [0.35, 0.72], [1, 1]]) veil.addColorStop(at, `${theme.water[at === 1 ? 2 : 1]}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`);
+    for (const [at, alpha] of [[0, 0.42], [0.35, 0.72], [1, 1]]) veil.addColorStop(at, `${waters[at === 1 ? 2 : 1]}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`);
     scene.veil = veil;
 }
 
@@ -89,7 +92,7 @@ function water(ctx, scene) {
     ctx.lineTo(view.width + MARGIN, view.height + 60);
     ctx.fill();
     ctx.lineCap = 'round';
-    ctx.strokeStyle = theme.water[0];
+    ctx.strokeStyle = scene.waters[0];
     ctx.globalAlpha = 0.75;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -285,7 +288,7 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     const focus = toX(view, Math.max(0, Math.min(view.gap, wagon.x)));
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = scene.theme.sky[0];
+    ctx.fillStyle = hexInHour(scene.theme.sky[0], scene.hour);
     ctx.fillRect(0, 0, ctx.canvas.width, 60 * ratio); // the camera may bare a strip above the sky
     camera(ctx, scene, focus, 0.33);
     if (shift) ctx.translate(shift, 0);

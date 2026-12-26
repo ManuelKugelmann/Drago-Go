@@ -1,17 +1,22 @@
 // The shaders of a dragon as a 3D form (form.js): painting, light, relief of the skin, eyes and mouth. The eyes are drawn here, not painted, so they can look and blink.
 // OWN: a dragon with a look of its own (reshape.js, tint.js), not just the form of its kind.
 import { TABLE } from '../painted/colours.js';
+import { FOOTING } from './footing.js';
+import { LASHES_DECLARED } from '../painted/lashes.js';
 import { MARKS_DECLARED } from '../painted/rig/marks.js';
 
 /** Where the painting ends (its places are 0..1): parts of hide with small scales have this there. */
 export const HIDE = 2;
+
+/** So many places its brow is drawn through. */
+export const BROW = 6;
 
 const vertex = (outline) => `
 #include <common>
 #include <skinning_pars_vertex>
 #ifdef OWN
 attribute vec3 made; // where it was on the form of its kind: eyes, mouth and markings are drawn there
-attribute vec4 tone; // a part with a colour of its own, a: 1 and how many rings lie between its root and here
+attribute vec4 tone; // a part with a colour of its own, a: 1 and how many rings lie between its root and here; for the body a is 0 and r says how near something grows on it
 varying vec4 vTone;
 #endif
 attribute float rough; // how much of its skin shows, -1: a painted card, cut out by the alpha of its painting
@@ -61,19 +66,29 @@ uniform float eyeLean; // how far its plane turns towards who looks at it
 uniform vec2 gaze;
 uniform float shut, eyeSize, slit; // slit: 1 for an upright pupil
 uniform vec3 irisTone;
+uniform vec3 browLine[${BROW}];
+uniform vec4 eyeForm; // how far the lower lid is up; how pointed the corners are; how much less high it is; a heavy lid: 0 or 1
+${LASHES_DECLARED}
 uniform vec3 eyeInk; // how thick the line of the lid is; a short brow over the eye; how rosy the cheek under it
 uniform vec4 eyeLook; // slant: how much higher the outer corner is; fierce: how far the brow comes down at the nose; how far the lid hangs; long lashes: 0 or 1
 float soft(float d) { float w = fwidth(d) * .75 + 1e-5; return 1. - smoothstep(-w, w, d); }
+// Its brow lies on the ridge over the eye, a line in space: broad at the nose, thin at its end.
+float browAt(vec3 at) {
+    if (eyeInk.y < .01) return 0.;
+    float best = 1.;
+    for (int i = 0; i < ${BROW - 1}; i++) { vec3 a = at - browLine[i], b = browLine[i + 1] - browLine[i]; float t = clamp(dot(a, b) / dot(b, b), 0., 1.), k = (float(i) + t) / ${(BROW - 1).toFixed(1)}; best = min(best, length(a - b * t) - mix(.0072, .0030, k) * smoothstep(-.12, .16, k)); }
+    return eyeInk.y * soft(best);
+}
 // Drawn in a plane of its own that leans a little towards who looks at it: so it stays wide from the front and from the side.
 vec4 eyeAt(vec3 skin) {
     float side = vAt.z < 0. ? -1. : 1.;
     vec3 d = vec3(vAt.xy, abs(vAt.z)) - eyeSpot;
-    if (dot(d, d) > .016) return vec4(0.);
+    if (dot(d, d) > .020) return vec4(0.);
     vec3 to = normalize(vec3(eyeView.xy, eyeView.z * side)), n = normalize(mix(eyeFace, to, eyeLean * smoothstep(-.1, .5, dot(eyeFace, to))));
     vec3 across = normalize(cross(vec3(0., 1., 0.), n)), up = cross(n, across);
     vec2 p = vec2(-dot(d, across), dot(d, up)) / eyeSize; // p.x grows towards the ear
-    p.y -= eyeLook.x * p.x;
-    float round_ = clamp(1. - p.x * p.x * .92, 0., 1.), top = 1.06 * pow(round_, .55) - .03 * p.x - eyeLook.y * .62 * smoothstep(.7, -1., p.x) * step(.001, round_), low = -.98 * pow(round_, .62) + .05 * p.x, lid = mix(top, low + .10 * round_, max(shut, eyeLook.z));
+    p.y = (p.y - eyeLook.x * p.x) * eyeForm.z;
+    float round_ = clamp(1. - p.x * p.x * .92, 0., 1.); round_ *= mix(1., sqrt(max(0., 1. - abs(p.x) * .96)) * 1.25, eyeForm.y); float top = 1.06 * pow(round_, .55) - .03 * p.x - eyeLook.y * .62 * smoothstep(.7, -1., p.x) * step(.001, round_), low = -.98 * pow(round_, .62) * (1. - 1.6 * eyeForm.x) + .05 * p.x, lid = mix(top, low + .10 * round_, max(shut, eyeLook.z));
     float open = soft(max(max(p.y - lid, low - p.y), abs(p.x) - 1.02));
     vec2 look = vec2(-gaze.x * side, gaze.y) * vec2(.26, .20) + vec2(-.12, -.02), q = (p - look) / vec2(.68, .86);
     float h = length(q);
@@ -83,37 +98,58 @@ vec4 eyeAt(vec3 skin) {
     iris = mix(iris, vec3(.07, .05, .06), soft(length(q / mix(vec2(.44, .52), vec2(.19, .66), slit)) - 1.));
     vec3 c = mix(vec3(.97, .975, .985), vec3(.72, .76, .85), smoothstep(.15, 1.05, p.y / max(lid, .2) * .9)); // the white, in the shade of the lid
     c = mix(c, iris, soft(h - 1.));
-    c = mix(c, vec3(1.), soft(length((p - look - vec2(-.24, .40)) / vec2(.24, .27)) - 1.));
+    c = mix(c, vec3(1.), soft(length((p - look - vec2(-.24, min(.40, lid - .30))) / vec2(.24, .27)) - 1.));
     c = mix(c, vec3(1.), .75 * soft(length((p - look - vec2(.26, -.42)) / vec2(.11, .12)) - 1.));
-    float thick = mix(.10, .21, smoothstep(-.9, .7, p.x)) * (1. - .75 * smoothstep(.75, 1.08, p.x)) * mix(.8, 1., eyeLook.w) * eyeInk.x;
+    float thick = (1. + .5 * eyeForm.w) * mix(.10, .21, smoothstep(-.9, .7, p.x)) * (1. - .75 * smoothstep(.75, 1.08, p.x)) * mix(.8, 1., eyeLook.w) * eyeInk.x;
     float lash = soft(max(abs(p.y - lid - .04) - thick * (1. - .35 * shut), abs(p.x) - .985 - .115 * eyeLook.w * smoothstep(0., 1., p.x)));
     float flick = eyeLook.w * soft(length((p - vec2(1.0, mix(.16, -.30, shut))) * mat2(.86, .5, -.5, .86) / vec2(.26, .085)) - 1.);
-    float under = soft(max(abs(p.y - low) - .035, abs(p.x) - .86)), fold = (1. - eyeInk.y) * soft(max(abs(p.y - top - .40 + .10 * p.x * p.x) - .025, abs(p.x) - .62));
-    float along = (p.x + .05) / .52, brow = eyeInk.y * soft(abs(p.y - 1.78 + .34 * along * along) - .125 * sqrt(max(0., 1. - along * along))) * step(abs(along), 1.);
+    float under = soft(max(abs(p.y - low) - .035, abs(p.x) - .86)), fold = max(1. - eyeInk.y, eyeForm.w) * soft(max(abs(p.y - mix(top + .40, lid + .34, eyeForm.w) + .10 * p.x * p.x) - mix(.025, .045, eyeForm.w), abs(p.x) - mix(.62, .86, eyeForm.w)));
+    float brow = browAt(vec3(vAt.xy, abs(vAt.z)));
     vec3 ink = vec3(.11, .09, .13);
+    float along_ = clamp(p.x, -.86, .86), arch = clamp(1. - along_ * along_ * .92, 0., 1.) * mix(1., sqrt(max(0., 1. - abs(along_) * .96)) * 1.25, eyeForm.y), rim_ = mix(1.06 * pow(arch, .55) - .03 * along_ - eyeLook.y * .62 * smoothstep(.7, -1., along_), -.98 * pow(arch, .62), max(shut, eyeLook.z)) - .55 * max(abs(p.x) - .86, 0.);
+    vec4 grown = lashesAt(p, rim_ + .10, skin, ink);
+    if (lashKind > 1) brow = 0.;
     c = mix(c, mix(skin * .55, ink, .35), under * (1. - open) * .8);
-    c = mix(c, ink, max(max(lash, flick), brow));
-    float whole = max(max(open, under * .8), max(max(lash, flick), brow));
+    c = mix(c, ink, max(lash, flick));
+    float whole = max(max(open, under * .8), max(lash, flick));
     c = mix(c, skin * .62, fold * (1. - whole));
     whole = max(whole, fold * .7);
-    return vec4(c, whole * step(0., dot(eyeFace, to) + .35));
+    c = mix(c, grown.rgb, grown.a * (1. - open)); whole = max(whole, grown.a);
+    float deep = p.y > 0. ? .040 : mix(.040, .028, smoothstep(-.3, -.9, p.y)); whole *= smoothstep(deep * 1.2, deep * .85, abs(dot(d, eyeFace))); // not on the bridge of the nose, which lies in the same direction
+    whole *= step(0., dot(eyeFace, to) + .35);
+    return vec4(mix(c, ink, brow), max(whole, brow));
+}`;
+
+// Where little light gets in, all of it is a little darker and warmer: in the hollows of the body, round the eyes, at the roots of what grows on it.
+const HOLLOWS = `
+uniform float hollows; // how much of it, 0: nothing
+vec3 hollowed(vec3 c, float open, float root) {
+    vec3 d = vec3(vAt.xy, abs(vAt.z)) - eyeSpot; d.y *= 1.12;
+    float far = length(d) / eyeSize, socket = smoothstep(1.95, 1.0, far) * (.62 + .38 * smoothstep(-.6, .9, d.y / eyeSize)) * (1. - smoothstep(.05, .10, abs(dot(d, eyeFace))));
+    float deep = 1. - (1. - .85 * smoothstep(.97, .60, open)) * (1. - .55 * socket) * (1. - .75 * root);
+    return c * mix(vec3(1.), vec3(.60, .44, .42), hollows * deep);
 }`;
 
 const MOUTH = `
 uniform float open;
 uniform vec2 headAt;
 uniform float lips[5];
+uniform vec2 mouthEnd; // how far round its corner lies, how much it goes up there: a small one of its own, the line itself stays level
 uniform vec3 mouthFit; // its snout against the painted one: how much longer, lower, broader the mouth lies
 // Between the lips a strip of skin gets wide when the jaw goes down: the inside of the mouth, tongue and small teeth are drawn on it.
 vec4 mouthAt() {
-    if (vAt.x < headAt.x + .05 || vAt.y < headAt.y - .16 * mouthFit.y || vAt.y > headAt.y) return vec4(0.);
+    vec3 right = dFdx(vAt), down = dFdy(vAt);
     float a = atan(abs(vAt.z) / mouthFit.z, (vAt.x - headAt.x - .10) / mouthFit.x); // round the snout, 0: in the middle in front
-    if (a > 1.35) return vec4(0.);
-    if (open < .02) { // shut it is one line that ends in a smile
-        float line = (headAt.y - vAt.y) / mouthFit.y - ((((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4]);
-        return vec4(.12, .10, .15, .85 * eyeInk.y * soft(abs(line) - .0032));
+    bool none = vAt.x < headAt.x + .05 || vAt.y < headAt.y - .16 * mouthFit.y || vAt.y > headAt.y || a > mouthEnd.x + .08;
+    if (open < .02) { // shut it is one line
+        float up = smoothstep(mouthEnd.x - .42, mouthEnd.x, a), line = (headAt.y - vAt.y) / mouthFit.y - ((((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4]) + mouthEnd.y * up * up;
+        float slim = min(1., max(length(right), length(down)) / mouthFit.y / max(length(vec2(dFdx(line), dFdy(line))), 1e-6)); // as thin where it climbs
+        if (none) return vec4(0.); // only here: beside a place that has left already nothing can be measured
+        float dent = mouthEnd.y > 0. ? soft(max(abs(a - mouthEnd.x - .03 + line * 6.) - .022, abs(line) - .0075)) : 0.; // it leaves a dent in the cheek
+        return vec4(.12, .10, .15, .85 * eyeInk.y * max(soft(max(abs(line) * slim - .0024, a - mouthEnd.x)), dent));
     }
-    float low = (((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4], t = ((headAt.y - vAt.y) / mouthFit.y - low - .0012) / .0125, ends = smoothstep(1.32, 1.12, a);
+    if (none) return vec4(0.);
+    float low = (((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4], t = ((headAt.y - vAt.y) / mouthFit.y - low - .0012) / .0125, ends = smoothstep(mouthEnd.x - .03, mouthEnd.x - .23, a);
     float inside = soft(max(-t, t - 1.) * .0125) * ends, tongue = smoothstep(.62, .70, t + .16 * a * a) * step(a, .95), rim = soft((abs(t - 1.) - .09) * .0125);
     float teeth = max(soft(abs(a - .42) / .085 + t / .36 - 1.), soft(abs(a - .70) / .06 + t / .24 - 1.));
     vec3 c = mix(vec3(.30, .10, .14), vec3(.46, .17, .20), t);
@@ -153,7 +189,7 @@ uniform vec3 sun, warm, cool, lampAt[2], lampTone[2];
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
-${COLOURED}${EYE}${MOUTH}${SKIN}
+${COLOURED}${EYE}${HOLLOWS}${MOUTH}${SKIN}
 #ifdef OWN
 ${MARKS_DECLARED}
 #endif
@@ -183,6 +219,13 @@ void main() {
     float free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), lit = card && covered > 0. ? 1. : min(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5), free), low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
     vec3 shade = covered > 0. ? mix(cool, bellyShade, smoothstep(.30, .16, own ? 1. : distance(raw, bellyTone))) : cool;
     c = mix(c, mouth.rgb, mouth.a) * (mix(shade, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
+    if (!card && hollows > 0.) {
+#ifdef OWN
+        c = own ? c : hollowed(c, covered > 0. ? paint.a : 1., vTone.r);
+#else
+        c = hollowed(c, covered > 0. ? paint.a : 1., 0.);
+#endif
+    }
     gl_FragColor = vec4(airOver(mix(c, eye.rgb, eye.a)), 1.) * there;
 }`,
 };
@@ -196,7 +239,16 @@ ${COLOURED}
 void main() { vec3 c = colourOf(texture2D(map, vUv).rgb).rgb; gl_FragColor = vec4(airOver(mix(c * c * .42, vec3(.06, .06, .13), .5)), 1.); }`,
 };
 
+/** Its shade on the ground: soft spots (footing.js), so it stands there and does not float. */
 export const SHADOW = {
-    vertexShader: 'varying vec2 at; void main() { at = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'varying vec2 at; void main() { gl_FragColor = vec4(.16, .2, .22, smoothstep(1., .15, length(at)) * .42); }',
+    vertexShader: 'varying vec2 at; void main() { at = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `
+uniform vec4 spots[${FOOTING}]; // ahead, to its right, how wide, how much
+uniform vec4 shade; // colour, how much of it all
+varying vec2 at;
+void main() {
+    float free = 1.;
+    for (int i = 0; i < ${FOOTING}; i++) { vec2 d = (at - spots[i].xy) / max(spots[i].z, .001); free *= 1. - spots[i].w * exp(-dot(d, d) * 1.6); }
+    gl_FragColor = vec4(shade.rgb, (1. - free) * shade.a);
+}`,
 };

@@ -1,7 +1,7 @@
 // "Drachenbuch": the land each kind of dragon lives in. The painting is that of the meetings (scenes.js), what one can hide behind stands in meetings.js.
 //   ground   where in the painting the ground begins that is flat enough to stand on (0 top … 1 bottom)
 //   shade    how dark the shadows are of those not met yet, where the land is very bright (0 … 1, otherwise 0.4)
-//   stone    what lies under each dragon where the ground is water
+//   stone    what lies under each dragon where the ground is water; what grows or lies there stands in the water itself
 //   likes    where such dragons are met (src/map/terrain.js)
 export const BOOK_LANDS = {
     ice: { ground: 0.68, likes: 'Eisdrachen mögen Schnee und Eis.' },

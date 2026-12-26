@@ -3,7 +3,8 @@
 // while riding. Until the pictures are there (or without them) scene.js draws everything itself.
 import { artPath } from '../../art.js';
 import { lineTone } from '../line-tone.js';
-import { MARKS, RINGS } from './themes.js';
+import { inHour } from '../hour.js';
+import { MARKS, RINGS, themeInHour } from './themes.js';
 
 const TAU = Math.PI * 2;
 export const INK = '#3a2418'; // what is written
@@ -132,12 +133,16 @@ function flag(scale, light, dark) { // a pennant 56 wide, 35 high
     return canvas;
 }
 
-/** theme: of themes.js, with its `look`. -> resolves to the painter once the pictures are there, or to null. */
-export async function createPainter(theme) {
+/**
+ * theme: of themes.js, with its `look`, as by day. hour: the light of dusk or night (games/hour.js): the painted land is multiplied with it once,
+ * what is drawn in every picture takes its colours from the theme in that light.
+ * -> resolves to the painter once the pictures are there, or to null.
+ */
+export async function createPainter(theme, hour = null) {
     const { far, ground, back, plants, rock } = theme.look;
     const [painting, floor, floorBack, stone, ...trees] = await Promise.all([far, ground, back, rock, ...plants].map(picture));
     if (!painting || !floor || !floorBack || !stone || trees.some((tree) => !tree)) return null;
-    const deep = lineTone(theme.ink, 0.35);
+    const lit = themeInHour(theme, hour), deep = lineTone(lit.ink, 0.35);
     let made = null;
 
     // Puts everything together for this size of the screen. Kept when the picture gets a little lower or higher (the line
@@ -153,11 +158,11 @@ export async function createPainter(theme) {
         behind.ctx.drawImage(painting, 0, AT * height - HORIZON * tall, wide, tall);
         behind.ctx.fillStyle = shade(behind.ctx, 0, height, `${theme.sky[0]}18`, `${theme.sky[1]}48`); // a little air: the numbers have to stand out
         behind.ctx.fillRect(0, 0, wide, high);
-        const tile = (image) => { const { canvas, ctx } = sheet(TILE, TILE, k); ctx.drawImage(image, 0, 0, TILE, TILE); return { canvas, grown: TILE / canvas.width, fills: null }; };
+        const tile = (image) => { const { canvas, ctx } = sheet(TILE, TILE, k); ctx.drawImage(image, 0, 0, TILE, TILE); return { canvas: inHour(canvas, hour), grown: TILE / canvas.width, fills: null }; };
         const pale = 'saturate(0.72) brightness(1.12)';
         made = {
-            k, width, high, wide, behind: behind.canvas, floors: [tile(floor), tile(floorBack)],
-            plants: [trees.map((tree) => standing(tree, PLANT, k)), trees.map((tree) => standing(tree, PLANT, k, pale))],
+            k, width, high, wide, behind: inHour(behind.canvas, hour), floors: [tile(floor), tile(floorBack)],
+            plants: [trees.map((tree) => inHour(standing(tree, PLANT, k), hour)), trees.map((tree) => inHour(standing(tree, PLANT, k, pale), hour))], // the rock in the way stays bright: it has to be seen
             rocks: [standing(stone, ROCK, k), standing(stone, ROCK, k, pale)],
             discs: { boost: disc('boost', k), star: disc('star', k) }, coin: coin(k), boards: [signboard(k, false), signboard(k, true)],
             flags: { warn: flag(k, '#ffd97a', '#e79c35'), open: flag(k, '#ff9a72', '#d9482b'), passed: flag(k, '#a5e6b8', '#3fa985') },
@@ -189,7 +194,7 @@ export async function createPainter(theme) {
             ctx.fill();
             ctx.globalAlpha = 1;
             // towards the lower edge the ground grows deeper and cooler, as the hill of the title picture does
-            ctx.fillStyle = shade(ctx, top, bottom, `${theme.ink}00`, `${deep}${lane ? '80' : '90'}`);
+            ctx.fillStyle = shade(ctx, top, bottom, `${lit.ink}00`, `${deep}${lane ? '80' : '90'}`);
             ctx.fill();
             // long soft bands of light and shade lie along the slope: each one a few times, narrower and narrower, so it has no hard edge
             for (const [i, { at, thick, light }] of BANDS.entries()) for (const share of SOFT) {
@@ -198,7 +203,7 @@ export async function createPainter(theme) {
                 rim.forEach(([x, y]) => ctx.lineTo(x, y + at - half(x, 170)));
                 for (let k = rim.length - 1; k >= 0; k--) { const [x, y] = rim[k]; ctx.lineTo(x, y + at + half(x, 230)); }
                 ctx.closePath();
-                ctx.fillStyle = light > 0 ? `${theme.look.cap[lane]}${alpha(light / SOFT.length)}` : `${deep}${alpha(-light / SOFT.length)}`;
+                ctx.fillStyle = light > 0 ? `${lit.look.cap[lane]}${alpha(light / SOFT.length)}` : `${deep}${alpha(-light / SOFT.length)}`;
                 ctx.fill();
             }
             // a thick soft edge that hangs over a little: snow, turf or sand
@@ -206,15 +211,15 @@ export async function createPainter(theme) {
             rim.forEach(([x, y]) => ctx.lineTo(x, y));
             for (let i = rim.length - 1; i >= 0; i--) { const [x, y] = rim[i]; ctx.lineTo(x, y + 13 + 4 * Math.sin(x / 13) + 3 * Math.sin(x / 29)); }
             ctx.closePath();
-            ctx.fillStyle = theme.look.cap[lane];
+            ctx.fillStyle = lit.look.cap[lane];
             ctx.fill();
             ctx.lineJoin = 'round';
             ctx.lineWidth = 1.4;
-            ctx.strokeStyle = `${theme.ink}55`;
+            ctx.strokeStyle = `${lit.ink}55`;
             ctx.stroke();
             ctx.beginPath();
             rim.forEach(([x, y]) => ctx.lineTo(x, y));
-            ctx.strokeStyle = `${theme.ink}${lane ? '70' : 'c0'}`;
+            ctx.strokeStyle = `${lit.ink}${lane ? '70' : 'c0'}`;
             ctx.lineWidth = lane ? 1.2 : 1.8;
             ctx.stroke();
         },
