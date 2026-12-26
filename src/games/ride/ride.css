@@ -7,33 +7,61 @@
     gap: 8px;
 }
 
-.ride-menu {
-    margin: auto 0;
+/* The signpost stands in the snow of the hill, a little down the slope from the waiting dragon: ride.js keeps its foot (the upper
+   left corner of .ride-post) on the ground there. On it the board with the row between the two that change it, and "Los!" below. */
+.ride-post { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: auto; /* the rest of the stage leaves the finger to the slope */ filter: brightness(calc(0.35 + 0.65 * var(--light, 1))); }
+.ride-boards {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    translate: -50% 0;
+    width: min(246px, 72 * var(--vw));
+    padding-bottom: 30px; /* the post below the boards */
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 7px;
+    /* the post, and at its foot the snow it is stuck into with its shadow */
+    background:
+        radial-gradient(closest-side, #fff 55%, rgb(255 255 255 / 0)) 50% calc(100% + 7px) / 62px 18px no-repeat,
+        radial-gradient(closest-side, rgb(30 50 80 / 0.4), rgb(30 50 80 / 0)) calc(50% + 14px) calc(100% + 6px) / 70px 14px no-repeat,
+        linear-gradient(90deg, #6f4a2a, #a9794a 45%, #7d5631) 50% 100% / 13px calc(100% - 14px) no-repeat;
 }
+.ride-post.left { pointer-events: none; }
 
-.ride-picker {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+.ride-picker { display: flex; align-items: stretch; gap: 6px; }
+.ride-picker button { flex: none; width: 50px; min-height: 52px; padding: 0; font-size: 26px; }
+/* the row that is chosen: a wooden board like the sign above, between the two buttons */
+.ride-picked {
+    flex: 1;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 5px 6px 7px;
+    border: 1px solid transparent;
+    border-image: var(--frame-label);
+    background: #c79f69 padding-box;
+    color: #2f1c10;
+    text-align: center;
+    display: grid;
+    align-content: center;
 }
+/* both lines stay one line each: on a narrow phone the board is narrower and its writing smaller */
+.ride-picked .ride-row { font-size: clamp(15px, 5 * var(--vw), 21px); line-height: 1.1; white-space: nowrap; }
+.ride-example { font-size: clamp(12px, 4.2 * var(--vw), 14px); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.ride-picker button {
-    flex: none;
-    width: 56px;
-    height: 56px;
-    padding: 0;
-    font-size: 28px;
+.game .ride-go { min-height: 52px; font-size: 22px; }
+
+/* A very narrow window: the row has a board of its own, the two that change it stand beside "Los!". */
+@container game (max-width: 300px) {
+    .ride-boards { display: grid; grid-template: 'row row row' 'less go more' / 46px 1fr 46px; gap: 6px 4px; }
+    .ride-picker { display: contents; }
+    .ride-picked { grid-area: row; }
+    .ride-picked .ride-row { font-size: 19px; }
+    .ride-example { font-size: 14px; }
+    .ride-picker button { width: auto; min-height: 48px; }
+    .ride-picker [data-step='-1'] { grid-area: less; }
+    .ride-picker [data-step='1'] { grid-area: more; }
+    .game .ride-go { grid-area: go; min-width: 0; min-height: 48px; padding: 0; font-size: 19px; }
 }
-
-/* the row that is chosen stands on a sheet between the two buttons */
-.ride-picked { flex: 1; padding: 6px 8px 8px; }
-.ride-picked .ride-row { font-size: clamp(22px, 7 * var(--vw), 32px); }
-.ride-example { font-variant-numeric: tabular-nums; }
-
-.ride-go { min-height: 56px; font-size: 22px; }
 
 /* the finger is for the slope behind them */
 .game-stage:has(.ride-view), .ride:has(.ride-view) { pointer-events: none; }
@@ -41,6 +69,8 @@
 /* On the left, always at the same place, the wooden sign with the row that is collected, large. Beside it the right numbers
    a won ride needs and what was missed, and below them the way down as lamps. */
 .ride-hud {
+    position: relative;
+    z-index: 1; /* the signpost passes behind it when the dragon has left it */
     display: grid;
     grid-template: 'sign goal count' 'sign way way' / auto auto 1fr;
     align-items: center;
@@ -101,8 +131,8 @@
 /* A low, wide window (a phone held sideways), during the ride: the slope takes the whole window under one row with
    the lamps of the goal and of the way, the count and the sign that leads out; the dragon rides, so only its words lie on the sky. */
 @container game (min-width: 560px) and (max-height: 480px) {
-    .ride-menu { gap: 8px; }
-    .ride-picked { padding: 2px 8px 4px; }
+    .ride-boards { gap: 4px; padding-bottom: 18px; }
+    .ride-picker button, .game .ride-go { min-height: 48px; }
     .game:has(> .game-stage:not([hidden]) .ride-frame) {
         --low-wide: min(900px, 100% - 2 * var(--game-side));
         --low-left: calc((100% - var(--low-wide)) / 2);
