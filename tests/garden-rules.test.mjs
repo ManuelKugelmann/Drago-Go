@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AREAS, SCENE, STEPS } from '../src/data/garden.js';
+import { NATURE } from '../src/data/nature.js';
 import { balance, canFinish, change, finish, finishedCount, isComplete, lookOf, openSteps, spent, validGarden } from '../src/garden/rules.js';
 import { STARS_FOR } from '../src/garden/stars.js';
 
@@ -22,6 +23,7 @@ test('the plan is sound: ids, areas, looks, costs, places and a line for every s
             for (const color of look.colors) assert.match(color, /^#[0-9a-f]{6}$/, `${step.id}/${look.id}`);
         }
         assert.ok(step.name.length > 3 && step.line.length > 10, step.id);
+        assert.ok(NATURE[step.asks], `${step.id} knows no riddles`);
         assert.ok(step.at[0] > 0 && step.at[0] < SCENE.width && step.at[1] > 0 && step.at[1] < SCENE.height, step.id);
     }
 });

@@ -1,18 +1,22 @@
 // "Drachengarten": the child's dragons live in an overgrown garden that is restored step by step with stars. Everything happens in the
-// garden itself: what can be done stands there as a shadow with a sign (offers.js), and a dragon says and asks (guide.js).
+// garden itself: what can be done stands there as a shadow with a sign (offers.js), and a dragon says and asks (guide.js). At what is finished it knows riddles about nature.
 import './garden.css';
 import { hangAmbient } from '../ambient/hang.js';
 import { artPath } from '../art.js';
 import { topScreenLately } from '../back.js';
 import { spentOnBase, validBase } from '../base/rules.js';
+import { validFarm } from '../care/crops.js';
+import { createAsk } from '../clear/ask.js';
 import { AMBIENT_GARDEN } from '../data/ambientGarden.js';
 import { EVENING } from '../data/evening.js';
 import { POSTS, SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
 import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
+import { emit } from '../events.js';
 import { openFarm } from '../farm/farm.js';
 import { company } from '../farm/visit.js';
+import { createKeeper } from '../home/keeper.js';
 import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { isWinter, winterLight } from '../kit/winter.js';
@@ -22,8 +26,9 @@ import { skyOutside } from '../map/outdoors.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
+import { natureQuestion } from '../tasks/nature.js';
 import { DRAGON_SPOTS, addDragons } from './dragons.js';
-import { earnedStars } from './earn.js';
+import { earnStars, earnedStars } from './earn.js';
 import { createGuide } from './guide.js';
 import { BEHIND } from './landscape.js';
 import { createOffer, lookPicture } from './offers.js';
@@ -38,7 +43,7 @@ const BUILT_MS = 900;
 const WELCOME = 'Der Garten ist ganz zugewachsen. Hilfst du uns, ihn wieder schön zu machen?';
 const NEXT = 'Was machen wir als Nächstes?';
 const COMPLETE = 'Der Garten ist fertig und wunderschön. Danke!';
-const CHANGE = 'Soll etwas anders aussehen? Tipp es an!';
+const CHANGE = 'Tipp etwas Fertiges an, ich weiß ein Rätsel dazu!';
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -51,12 +56,16 @@ const button = (className, text) => Object.assign(element('button', className, t
 // The stars the garden can spend: what was earned, minus what discoveries in the dragons' home have cost.
 const gardenStars = async () => Math.max(0, await earnedStars() - spentOnBase(validBase(await load('base', null))));
 
+/** The questions about nature that came lately, on the farm or here: none comes again too soon. */
+const askedLately = async () => validFarm(await load('farm', null), Date.now()).seen;
+
 /** Opens the garden over the map. Resolves when the child closes it. */
 export async function openGarden() {
     // when all have gone to bed, Funkel shows the way
     const { grade, friends, up, here: awake } = await company(), [leader = null, ...others] = awake.slice(0, DRAGON_SPOTS.length + 1), quiet = friends.length && !up.length ? `${EVENING.garden} ` : '';
     let stars = await gardenStars();
-    let garden = validGarden(await load('garden', null));
+    let garden = validGarden(await load('garden', null)), seen = await askedLately();
+    const keeper = await createKeeper({ load, update, earnStars, emit });
 
     return new Promise((done) => {
         const screen = element('div', 'garden');
@@ -72,7 +81,7 @@ export async function openGarden() {
         screen.classList.toggle('garden-snowy', winter);
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining'), things = element('div', 'garden-things');
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
-        const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); }, winter), { stage, viewport, scene } = land, paintings = ['garden/lawn', ...BEHIND.map((layer) => layer.art)].map((art) => (winter ? winterArt(art) : art));
+        const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); if (riddles.at()) followGuide(); }, winter), { stage, viewport, scene } = land, paintings = ['garden/lawn', ...BEHIND.map((layer) => layer.art)].map((art) => (winter ? winterArt(art) : art));
         const air = element('div', 'garden-air');
         const arrow = () => {
             const board = Object.assign(new Image(), { src: artPath('sprites/signpost'), alt: '' });
@@ -87,7 +96,7 @@ export async function openGarden() {
             post.addEventListener('click', async (event) => {
                 event.stopPropagation();
                 await ways[id]({ friend: leader, grade });
-                stars = await gardenStars();
+                [stars, seen] = await Promise.all([gardenStars(), askedLately()]);
                 if (screen.isConnected) showSteps();
             });
             return post;
@@ -131,6 +140,7 @@ export async function openGarden() {
         function lead(step, behavior) {
             const spot = guideSpot(step, others.map((_, i) => DRAGON_SPOTS[i]), [...open.filter((one) => one.step !== step).map((one) => signSpot(one.step)), ...Object.values(POSTS).map(({ at: [x, y] }) => [x, y - 70])], land.unit());
             here = step;
+            riddles.close();
             guide.stand(spot, step.at[0]);
             showPlace((spot[0] + step.at[0]) / 2, behavior);
         }
@@ -157,8 +167,8 @@ export async function openGarden() {
             if (!affordable) return guide.say(missingText(missing));
             guide.say(`${step.name}: Wie soll es aussehen?`, looksOf(step, (look) => build(step, look)));
         }
-        /** The looks of a step to choose from. chosen: the one it has now. */
-        function looksOf(step, choose, chosen = null) {
+        /** The looks of a step to choose from. chosen: the one it has now; riddle(): there is a riddle, too. */
+        function looksOf(step, choose, chosen = null, riddle = null) {
             const looks = element('div', 'garden-looks');
             let taken = false; // one choice is one choice, even for a quick finger
             for (const look of step.looks) {
@@ -168,13 +178,19 @@ export async function openGarden() {
                 choice.addEventListener('click', (event) => { event.stopPropagation(); if (!taken) { taken = true; choose(look); } });
                 looks.append(choice);
             }
+            if (riddle) {
+                const choice = button('garden-look', '');
+                choice.append(element('span', 'garden-look-picture garden-riddle', '?'), element('span', '', 'Rätsel'));
+                choice.addEventListener('click', (event) => { event.stopPropagation(); riddle(); });
+                looks.append(choice);
+            }
             return looks;
         }
-        /** What is finished can be touched, to look different. */
+        /** What is finished can be touched, for a riddle or to look different. */
         function showThings() {
             things.replaceChildren(...touchBoxes(garden).map(({ step, box: [x, y, width, height] }) => {
                 const thing = button('garden-thing', '');
-                thing.setAttribute('aria-label', `${step.name}: anders aussehen lassen`);
+                thing.setAttribute('aria-label', `${step.name}: Rätsel oder anderes Aussehen`);
                 thing.style.cssText = `left:${(x / SCENE.width) * 100}%;top:${(y / SCENE.height) * 100}%;width:${(width / SCENE.width) * 100}%;height:${(height / SCENE.height) * 100}%`;
                 thing.addEventListener('click', (event) => { event.stopPropagation(); lead(step); ask(step); });
                 return thing;
@@ -190,7 +206,27 @@ export async function openGarden() {
                 if (await fetchBuilt([[step.id, look.id]])) drawScene();
                 guide.cheer();
                 if (choosing === step) ask(step);
-            }, garden.done[step.id]));
+            }, garden.done[step.id], () => { guide.quiet(); riddles.open(step.id); followGuide(); }));
+        }
+        const riddles = createAsk({
+            host: screen, subject: 'maths', grade,
+            own(id) {
+                const { question, answer, choices, why } = natureQuestion({ work: STEPS.find((step) => step.id === id).asks, grade, random: Math.random, seen });
+                update('farm', null, (all) => ({ ...validFarm(all, Date.now()), seen })).catch((error) => console.warn(error));
+                return { text: question, answers: choices, right: choices.indexOf(answer), key: question, why };
+            },
+            onAnswer(id, right) { if (right) { guide.cheer(); solved().catch((error) => console.warn(error)); } else guide.think(); },
+            done: () => { if (choosing) ask(choosing); },
+        });
+        const followGuide = () => riddles.place(guide.feet(), header.offsetHeight);
+        /** A right answer earns what a task earns, and with more stars more can be done. */
+        async function solved() {
+            if (leader) await keeper.learned(leader.id, 'task', Date.now()); else { await earnStars('task'); emit('task:solved', { friendId: null }); }
+            stars = await gardenStars();
+            if (!screen.isConnected) return;
+            const step = choosing;
+            showSteps();
+            choosing = step;
         }
         async function build(step, look) {
             choosing = null;
@@ -207,9 +243,9 @@ export async function openGarden() {
             }, BUILT_MS);
         }
         const idle = (view) => (view.complete ? `${quiet || `${COMPLETE} `}${CHANGE}` : quiet ? `${quiet}${NEXT}` : view.done ? `${NEXT} ${CHANGE}` : WELCOME);
-        const notNow = () => { choosing = null; guide.say(idle(gardenView(stars, garden))); };
+        const notNow = () => { choosing = null; riddles.close(); guide.say(idle(gardenView(stars, garden))); };
 
-        viewport.addEventListener('scroll', showEdges, { passive: true });
+        viewport.addEventListener('scroll', () => { showEdges(); if (riddles.at()) followGuide(); }, { passive: true });
         viewport.addEventListener('click', () => { if (choosing) notNow(); });
         // "back" first leaves the question, then the garden
         back.addEventListener('click', () => {

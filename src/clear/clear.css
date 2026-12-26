@@ -1,6 +1,6 @@
 /* Clearing up: the question of the dragon that helps, with the answers in the same bubble, and the purse with what was gathered.
    Both classes are named: world.css hides every bubble that has nothing to say, and which of the two files comes later is not certain. */
-.world > .world-bubble.clear-ask {
+:is(.world, .garden) > .world-bubble.clear-ask {
     --slab: url(/art/kit/slab-1.webp);
     z-index: 2;
     left: 0;
@@ -17,9 +17,21 @@
 .world-bubble.clear-ask.beside::after { display: none; }
 .clear-ask .clear-question { margin: 0 4px 8px; font-size: 27px; font-weight: 700; line-height: 1.15; font-variant-numeric: lining-nums; text-wrap: balance; }
 .clear-ask .clear-question.long { font-size: 20px; }
+/* the question, and in its place what is said after the answer */
+.clear-ask .clear-question { display: grid; align-items: center; }
+.clear-question > span { grid-area: 1 / 1; }
+.clear-question > .why { font-size: 16.5px; line-height: 1.2; }
+.clear-question > .after, .clear-question.answered > :not(.after) { visibility: hidden; }
+.clear-question.answered > .after { visibility: visible; }
 .clear-ask .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: none; }
 .clear-ask .encounter-choices button { flex: 0 1 auto; min-width: 72px; min-height: 52px; padding: 2px 12px 6px; border-image-width: 15px 18px; font-size: 21px; font-variant-numeric: lining-nums; }
 .clear-ask .encounter-choices .long { font-size: 17px; }
+@media (max-width: 599px) { /* three or four long answers lie two by two, so the dragon is seen below them */
+    .clear-ask .encounter-choices:has(.long):has(:nth-child(3)) { display: grid; grid-template-columns: repeat(2, auto); }
+    .clear-ask .encounter-choices:has(.long):has(:nth-child(3)) button { min-width: 0; padding: 2px 9px 6px; font-size: 16px; line-height: 1.15; }
+    .clear-ask .encounter-choices .long:nth-child(3):last-child { grid-column: 1 / -1; justify-self: center; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1) { .garden > .world-bubble.clear-ask { width: min(330px, 50%); } } /* beside the dragon, not over it */
 
 /* what was gathered hangs under the name of the place */
 .clear-purse {
@@ -46,11 +58,12 @@
 .clear-purse span { display: flex; align-items: center; gap: 3px; min-width: 40px; }
 .clear-purse img { display: block; width: 24px; height: 24px; }
 .clear-find { position: absolute; z-index: 3; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; }
-@media (max-width: 300px) { .clear-ask .clear-question { font-size: 22px; } .clear-ask .encounter-choices button { min-width: 58px; min-height: 48px; padding: 2px 6px 6px; } }
+@media (max-width: 300px) { .clear-ask .clear-question { font-size: 22px; } .clear-question > .why { font-size: 15px; } .clear-ask .encounter-choices button { min-width: 58px; min-height: 48px; padding: 2px 6px 6px; } }
 @media (min-width: 900px) and (min-height: 700px) {
-    .world > .world-bubble.clear-ask { width: 430px; }
+    :is(.world, .garden) > .world-bubble.clear-ask { width: 430px; }
     .clear-ask .clear-question { font-size: 34px; }
     .clear-ask .clear-question.long { font-size: 24px; }
+    .clear-question > .why { font-size: 21px; }
     .clear-ask .encounter-choices button { min-width: 92px; min-height: 62px; font-size: 26px; }
     .clear-purse { font-size: 20px; }
     .clear-purse img { width: 30px; height: 30px; }

@@ -77,7 +77,6 @@
 .farm > .farm-says[hidden] { display: none; }
 .farm > .farm-says::after { left: var(--tail, 50%); }
 .farm .clear-question { display: grid; align-content: center; min-height: 46px; }
-.farm .clear-question.why { font-size: 16.5px; line-height: 1.2; }
 .farm-seed-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .farm .farm-choice { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: min(72px, (100% - 12px) / 4); min-height: 84px; padding: 2px 0; border: 0; border-image: none; background: none; box-shadow: none; color: var(--ink); font-size: 14px; line-height: 1.1; text-shadow: none; }
 .farm-choice img { display: block; height: 52px; margin-bottom: 4px; }
@@ -97,7 +96,7 @@
 @media (min-width: 600px) and (min-height: 700px) {
     .farm { --bubble: 430px; }
     .farm > .farm-says { font-size: 22px; }
-    .farm .clear-question.why { font-size: 21px; }
+    .farm .clear-question > .why { font-size: 21px; }
     .farm .farm-choice { width: 96px; }
     .farm-choice img { height: 64px; }
 }
@@ -105,17 +104,11 @@
     .farm { --bubble: 480px; }
     .farm .farm-choice { width: 61px; font-size: 13px; }
 }
-@media (max-width: 599px) { /* three or four long answers lie two by two, so the dragon is seen below them */
-    .farm .encounter-choices:has(.long):has(:nth-child(3)) { display: grid; grid-template-columns: repeat(2, auto); }
-    .farm .encounter-choices:has(.long):has(:nth-child(3)) button { min-width: 0; padding: 2px 9px 6px; font-size: 16px; line-height: 1.15; }
-    .farm .encounter-choices .long:nth-child(3):last-child { grid-column: 1 / -1; justify-self: center; }
-}
 @media (max-width: 300px) {
     .farm-price { gap: 2px; padding: 2px 3px; font-size: 14px; }
     .farm-price img { width: 16px; height: 16px; }
     .farm .farm-choice { width: 62px; min-height: 70px; font-size: 12px; }
     .farm-choice img { height: 40px; }
-    .farm .clear-question.why { font-size: 15px; }
 }
 @media (min-aspect-ratio: 1) { .farm-beds { grid-template-columns: repeat(3, 1fr); } }
 body:has(.farm) > .flame-pop { top: auto; bottom: calc(env(safe-area-inset-bottom) + 10px); } /* above hangs the question */

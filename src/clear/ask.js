@@ -40,9 +40,10 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         const one = waiting.get(id) ?? waiting.set(id, draw(id)).get(id);
         at = id;
         locked = false;
-        question.textContent = one.text;
+        const after = one.why ?? one.shown;
+        question.replaceChildren(element('span', '', one.text), ...(after ? [element('span', one.why ? 'after why' : 'after', after)] : [])); // both have their room from the start
         question.classList.toggle('long', one.text.length > LONG);
-        question.classList.remove('why');
+        question.classList.remove('answered');
         const long = one.answers.some((text) => text.length > 9);
         row.replaceChildren(...one.answers.map((text, index) => {
             const button = element('button', long ? 'long' : '', text);
@@ -62,8 +63,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         shown.classList.add('right');
         for (const other of row.children) if (other !== shown) other.disabled = true;
         onAnswer(id, right);
-        if (one.shown ?? one.why) question.textContent = one.shown ?? one.why;
-        question.classList.toggle('why', Boolean(one.why));
+        question.classList.toggle('answered', question.children.length > 1);
         if (right) {
             cheer(shown);
             const go = () => { if (at === id) { close(); done(id); } };

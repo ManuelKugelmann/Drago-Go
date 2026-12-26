@@ -3,11 +3,13 @@
 //   NATURE[work][band] = [[question, right, [wrong ones], why], ...]   work: at which work in the garden it is asked; why: said after the answer, right or not
 // The first two wrong ones are the nearest: a question with only two or three answers takes them.
 import { FARM_NATURE } from './farmNature.js';
+import { GARDEN_NATURE } from './gardenNature.js';
 
 export const BANDS = { primary: [1, 2], middle: [3, 4], five: [5, 5], older: [6, 13] };
 
 export const NATURE = {
     ...FARM_NATURE,
+    ...GARDEN_NATURE,
     sow: {
         primary: [
             ['Was steckt in der Schale einer Haselnuss?', 'ein Samen', ['ein Ei', 'eine Wurzel', 'eine Biene'], 'Legt man sie in die Erde, kann daraus ein Strauch wachsen.'],
@@ -213,58 +215,6 @@ export const NATURE = {
             ['Wer zerlegt totes Laub bis zu den Mineralstoffen?', 'Bakterien und Pilze', ['Maulwürfe', 'Ameisen', 'Mäuse'], 'Danach können Wurzeln die Mineralstoffe wieder aufnehmen.'],
             ['Welches Tier ist wechselwarm?', 'die Blindschleiche', ['der Igel', 'die Amsel', 'das Reh'], 'Sie ist eine Eidechse ohne Beine und wärmt sich in der Sonne.'],
             ['Was verraten viele Brennnesseln über den Boden?', 'Er hat viel Stickstoff.', ['Er ist salzig.', 'Er besteht nur aus Sand.', 'Er hat keinen Humus.'], 'Wo sie in Mengen wachsen, ist gut gedüngt.'],
-        ],
-    },
-    build: {
-        primary: [
-            ['Woraus baut die Schwalbe ihr Nest?', 'aus feuchter Erde', ['aus Steinen', 'aus Muscheln', 'aus Eis'], 'Kügelchen für Kügelchen klebt sie es unter das Dach.'],
-            ['Was hilft Wildbienen?', 'Holz mit Löchern', ['ein Glas mit Deckel', 'ein Eimer Wasser', 'ein Topf aus Blech'], 'Sie legen ihre Eier in die Röhren und verschließen sie.'],
-            ['Wer brütet im Nistkasten?', 'die Meise', ['der Storch', 'die Ente', 'der Schwan'], 'Sie sucht sonst Höhlen in alten Bäumen.'],
-            ['Was hat ein Baum, eine Blume aber nicht?', 'einen Stamm', ['Wurzeln', 'Blätter', 'Blüten'], 'Er ist aus Holz und trägt den Baum viele Jahre.'],
-        ],
-        middle: [
-            ['Woran siehst du, wie alt ein gefällter Baum war?', 'an den Jahresringen', ['an den Blättern', 'an den Wurzeln', 'an der Farbe'], 'Jedes Jahr kommt außen ein Ring dazu.'],
-            ['Welches Holz ist besonders hart?', 'Eiche', ['Fichte', 'Pappel', 'Kiefer'], 'Früher baute man daraus Schiffe und Fachwerk.'],
-            ['Was schwimmt?', 'ein Fichtenbrett', ['ein Nagel', 'ein Ziegel', 'eine Münze'], 'Holz ist leichter als gleich viel Wasser.'],
-            ['Wer baut Dämme aus Ästen?', 'der Biber', ['der Dachs', 'der Fuchs', 'die Ente'], 'So steht das Wasser hoch, und der Eingang seiner Burg liegt darunter.'],
-        ],
-        five: [
-            ['Was hat eine Pflanzenzelle, eine Tierzelle aber nicht?', 'eine Zellwand', ['einen Zellkern', 'eine Zellmembran', 'Zellplasma'], 'Sie macht Stängel und Holz so fest.'],
-            ['Was macht eine Solarzelle?', 'aus Licht Strom', ['aus Wind Strom', 'aus Strom Licht', 'aus Wasser Licht'], 'Ein Sonnenkollektor macht dagegen Wasser warm.'],
-            ['Welche Energie nutzt ein Windrad?', 'die der bewegten Luft', ['die der Sterne', 'die des Schalls', 'die des Bodens'], 'Es wandelt Bewegung in elektrische Energie um.'],
-            ['Warum setzt man Hecken neben Felder?', 'Sie bremsen den Wind.', ['Sie machen Licht.', 'Sie halten Regen ab.', 'Sie wärmen den Mond.'], 'So bleibt die Erde liegen, und viele Tiere finden Schutz.'],
-        ],
-        older: [
-            ['Wer hat Vorderbeine wie Schaufeln?', 'der Maulwurf', ['der Feldhase', 'der Igel', 'die Fledermaus'], 'Er ist an das Leben im Boden angepasst, auch mit seinem samtigen Fell.'],
-            ['Was sind junge Amseln?', 'Nesthocker', ['Nestflüchter', 'Larven', 'Zugvögel'], 'Sie schlüpfen nackt und blind und werden im Nest gefüttert.'],
-            ['Wer ist ein Nestflüchter?', 'die Ente', ['die Meise', 'die Amsel', 'der Specht'], 'Ihre Küken schwimmen schon bald nach dem Schlüpfen.'],
-            ['Womit finden Fledermäuse nachts ihren Weg?', 'mit Ultraschall', ['mit Wärmesinn', 'mit dem Geruch', 'mit Leuchten'], 'Sie rufen sehr hoch und hören das Echo.'],
-        ],
-    },
-    pond: {
-        primary: [
-            ['Wer atmet unter Wasser?', 'der Fisch', ['die Ente', 'der Schwan', 'der Biber'], 'Er hat Kiemen. Die anderen müssen zum Luftholen auftauchen.'],
-            ['Was hat die Ente zwischen den Zehen?', 'Schwimmhäute', ['Federn', 'Haare', 'Schuppen'], 'Damit paddelt sie wie mit Flossen.'],
-            ['Welche Pflanze wächst im Teich?', 'die Seerose', ['die Sonnenblume', 'der Klee', 'die Tulpe'], 'Ihre Blätter schwimmen oben, die Wurzeln stecken im Schlamm.'],
-            ['Was frisst der Frosch?', 'Fliegen', ['Gras', 'Äpfel', 'Brot'], 'Er fängt sie mit seiner klebrigen Zunge.'],
-        ],
-        middle: [
-            ['Was schlüpft aus dem Froschlaich?', 'eine Kaulquappe', ['ein kleiner Frosch', 'ein Fisch', 'eine Raupe'], 'Erst wachsen ihr Hinterbeine, dann Vorderbeine, dann verschwindet der Schwanz.'],
-            ['Womit atmet eine junge Kaulquappe?', 'mit Kiemen', ['mit der Lunge', 'mit der Nase', 'mit dem Schwanz'], 'Eine Lunge bekommt sie erst, wenn sie ein Frosch wird.'],
-            ['Was ist das: Alge, Wasserfloh, Fisch, Reiher?', 'eine Nahrungskette', ['ein Kreislauf des Wassers', 'eine Familie', 'eine Jahreszeit'], 'Jeder frisst den, der vor ihm steht.'],
-            ['Warum erfriert der Fisch im Winter nicht?', 'Unten friert es nicht.', ['Er hat ein Fell.', 'Er geht an Land.', 'Er wird zu Eis.'], 'Eis schwimmt oben. Am Grund ist das Wasser etwa 4 °C warm.'],
-        ],
-        five: [
-            ['Warum schwimmt Eis?', 'Es hat weniger Dichte.', ['Es ist wärmer.', 'Es ist salzig.', 'Es ist schwerer.'], 'Ein Liter Eis wiegt weniger als ein Liter Wasser.'],
-            ['Wer macht im Teich Sauerstoff?', 'die Wasserpflanzen', ['die Fische', 'die Steine', 'der Schlamm'], 'Bei Licht betreiben sie Fotosynthese.'],
-            ['Womit weist man Sauerstoff nach?', 'mit einem glimmenden Span', ['mit Kalkwasser', 'mit Zucker', 'mit einem Magneten'], 'Er flammt auf. Kalkwasser zeigt Kohlenstoffdioxid.'],
-            ['Was passiert, wenn viel Dünger in den Teich kommt?', 'Algen wuchern.', ['Er gefriert.', 'Er wird klar.', 'Er wird salzig.'], 'Sterben sie ab, fehlt den Fischen bald der Sauerstoff.'],
-        ],
-        older: [
-            ['Womit spüren Fische die Strömung?', 'mit dem Seitenlinienorgan', ['mit dem Grubenorgan', 'mit Ultraschall', 'mit den Kiemen'], 'Es läuft als feine Linie an beiden Seiten entlang.'],
-            ['Wie ist die Haut eines Froschs?', 'nackt und feucht', ['trocken mit Schuppen', 'mit Federn', 'mit Fell'], 'Durch sie kann er auch atmen.'],
-            ['Wer ist wechselwarm?', 'der Molch', ['die Ente', 'der Otter', 'der Biber'], 'Seine Körpertemperatur ändert sich mit der Umgebung.'],
-            ['Wie heißt der Wandel von der Kaulquappe zum Frosch?', 'Metamorphose', ['Fotosynthese', 'Züchtung', 'Bestäubung'], 'Aus einem Tier mit Kiemen und Schwanz wird eines mit Lunge und Beinen.'],
         ],
     },
     weather: {

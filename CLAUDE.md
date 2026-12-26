@@ -119,7 +119,7 @@ src/base/               the home: hollow/ is the overview, one hollow world with
 src/kit/                painted marks and buttons; appear.js: a screen comes into sight with its first picture; paintings larger than the window: pan.js, grip.js (moved and brought nearer by hand), net.js (on their own relief); winter.js, snow.js: the light of winter and snow on the pictures that are there, while snow lies outside
 src/parallax/           painted layers that move at their own speed (home, garden)
 src/book/               "Drachenbuch": a land for every kind of dragon, the unknown ones as shadows; land.js places everything (data in src/data/bookLands.js), crystals, abilities
-src/garden/             "Drachengarten" and the star balance
+src/garden/             "Drachengarten" and the star balance; at what is finished the dragon asks riddles about nature (lists in src/data/nature.js, `asks` of a step)
 src/farm/               "Drachenacker", the way there leads out of the garden: beds that are sown, watered, weeded and harvested, with questions about nature (rules in src/care/crops.js, plants in
                         src/data/crops.js, questions in src/data/nature.js); nothing withers; beside them things are built out of what was gathered (src/data/farmBuilds.js)
 src/land/               "Drachenland", the endless land behind the garden: earth is dug, and walls, ladders and lamps are built freely out of what was gathered; a dragon goes along (data in src/data/land.js)

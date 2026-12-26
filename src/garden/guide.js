@@ -12,7 +12,7 @@ const FACE = { half: 52, up: 122, down: 40 }; // of a dragon that stands at a pl
 
 const make = (tag, className) => Object.assign(document.createElement(tag), { className });
 
-/** friend: a dragon or null; others: the places of those who stand there, too. scene, viewport, unit(): of createStage(). below(): px of the screen the header takes. -> { stand(x, y), look(x), say(text, choices), cheer(), place(), stop() } */
+/** friend: a dragon or null; others: the places of those who stand there, too. scene, viewport, unit(): of createStage(). below(): px of the screen the header takes. -> { stand(x, y), look(x), say(text, choices), quiet(), feet(), cheer(), think(), place(), stop() } */
 export function createGuide({ scene, viewport, unit }, friend, below, others = []) {
     const node = make('div', 'garden-guide garden-dragon'), bubble = make('div', 'garden-bubble'), words = make('p', '');
     words.setAttribute('role', 'status');
@@ -59,11 +59,16 @@ export function createGuide({ scene, viewport, unit }, friend, below, others = [
         /** choices: an element to choose from inside the bubble. */
         say(text, choices = null) {
             words.textContent = text;
+            bubble.hidden = false;
             bubble.classList.toggle('garden-asks', Boolean(choices));
             bubble.replaceChildren(words, ...(choices ? [choices] : []));
             place();
         },
+        quiet() { bubble.hidden = true; },
+        /** Where it stands on the screen, px. */
+        feet: () => ({ x: at[0] * unit() - viewport.scrollLeft, y: viewport.clientHeight + (at[1] - SCENE.height) * unit(), height: TALL * (live ? 1 : 0.8) * unit() }),
         cheer: () => live?.action('happy'),
+        think: () => live?.action('think'),
         place,
         stop() { clearTimeout(walking); live?.destroy(); },
     };
