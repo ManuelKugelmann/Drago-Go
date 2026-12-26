@@ -22,7 +22,7 @@ varying vec4 vTone;
 attribute float rough; // how much of its skin shows, -1: a painted card, cut out by the alpha of its painting
 uniform vec2 size;
 uniform float line;
-${outline ? 'uniform vec3 eyeSpot;' : ''}
+${outline ? 'uniform vec3 eyeSpot, sun;\nuniform float hand;' : ''}
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
@@ -47,6 +47,7 @@ void main() {
     ${outline ? `// so many px out of the body
     vec2 away = (projectionMatrix * vec4(normalize(mat3(viewMatrix) * vN), 0.)).xy * size;
     float thin = smoothstep(.03, .09, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot)); // none across its eye
+    thin *= 1. - hand * .38 * smoothstep(-.35, .8, dot(vN, sun)) + hand * .15; // a painter's line is thin in the light
     gl_Position.xy += normalize(away + 1e-6) * line * thin * 2. / size * gl_Position.w;` : ''}
 }`;
 
@@ -231,6 +232,7 @@ export const BODY = {
 uniform float covered; // 1: the alpha of the painting tells how open the place is to the sky, .5 not at all
 uniform vec3 bellyTone, bellyShade; // its belly has a shade of its own
 uniform vec2 edge; // where its shade ends
+uniform float hand; // 1: its skin is laid on with a brush: so is its light
 uniform vec3 sun, warm, cool, lampAt[2], lampTone[2];
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
@@ -266,12 +268,19 @@ void main() {
         n = bent(n, h * k * .016);
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
-    float free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), sunny = min(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5), free), lit = card && covered > 0. ? mix(1., sunny, hide * .3) : sunny, low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
+    float brushed = card || own ? 0. : hand, high = dot(n, sun) * .5 + .5 + brushed * clamp((paint.a - .95) * 1.4, -.10, .07); // the strokes break the edge of the light
+    float plain = smoothstep(edge.x, edge.y, high), free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), sunny = min(mix(plain, .5 * smoothstep(edge.x - .12, edge.x + .02, high) + .5 * smoothstep(edge.y - .05, edge.y + .11, high), brushed), free), lit = card && covered > 0. ? mix(1., sunny, hide * .3) : sunny, low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
 #ifdef OWN
     if (own && vUv.y > GRAINS) lit = max(lit, .92 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing
 #endif
     vec3 shade = covered > 0. ? mix(cool, bellyShade, smoothstep(.30, .16, own ? 1. : distance(raw, bellyTone))) : cool;
     c = mix(c, mouth.rgb, mouth.a) * (mix(shade, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
+    if (brushed > 0.) { // what a painter sees from where they stand: a glow where light turns into shade, sides that turn away a step deeper, light of the sky along the upper rim
+        float facing = max(0., dot(n, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]))), sky = smoothstep(-.1, .7, n.y);
+        c *= 1. + brushed * 4. * sunny * (1. - sunny) * vec3(.10, .01, -.05);
+        c *= 1. - brushed * .22 * smoothstep(.62, .12, facing) * (1. - sky);
+        c += c * brushed * .34 * smoothstep(.50, .10, facing) * sky * mix(warm, vec3(.92, 1., 1.12), .5);
+    }
     if (!card && hollows > 0.) {
 #ifdef OWN
         c = own ? c : hollowed(c, covered > 0. ? paint.a : 1., vTone.r);
@@ -288,8 +297,9 @@ export const OUTLINE = {
     vertexShader: vertex(true),
     fragmentShader: `
 varying vec2 vUv;
+uniform float hand;
 ${COLOURED}
-void main() { vec3 c = colourOf(texture2D(map, vUv).rgb).rgb; gl_FragColor = vec4(airOver(mix(c * c * .42, vec3(.06, .06, .13), .5)), 1.); }`,
+void main() { vec3 c = colourOf(texture2D(map, vUv).rgb).rgb; gl_FragColor = vec4(airOver(mix(c * c * .42, vec3(.06, .06, .13), .5 - .25 * hand)), 1.); }`,
 };
 
 /** Its shade on the ground: soft spots (footing.js), so it stands there and does not float. */
