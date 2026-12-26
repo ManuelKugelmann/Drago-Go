@@ -189,9 +189,9 @@ export const GERMAN_SECONDARY = [
             ['Welchen Vorteil bot sie?', 1, 'Ein Kurs ließ sich als Gerade zeichnen.', ['Die Flächen stimmten genau.', 'Sie war besonders klein.', 'Sie zeigte alle Straßen.']],
             ['Worin sieht der Text das Missverständnis?', 3, 'Ein Werkzeug galt als Abbild der Welt.', ['Mercator hat sich verrechnet.', 'Seeleute haben die Karte verloren.', 'Die Karte hing zu hoch.']],
         ] },
-        { say: ['Karten verschweigen auch aus Rücksicht, aus Platzmangel oder aus Kalkül.', 'Auf sowjetischen Stadtplänen fehlten Fabriken, und manche Straße endete dort im Nichts.', 'Umgekehrt zeichnen Verlage gelegentlich eine Gasse ein, die es nicht gibt, um Abschreiber zu überführen.', 'Wer eine Karte liest, sollte darum fragen wie bei einem Zeugen: Was weiß sie, und was hat sie davon?'], asks: [
+        { say: ['Karten verschweigen auch aus Rücksicht, aus Platzmangel oder aus Kalkül.', 'Auf sowjetischen Karten waren Straßen und Flüsse mit Absicht verschoben, wie der oberste Kartograf 1988 zugab.', 'Verlage wiederum zeichnen gelegentlich eine Gasse ein, die es nicht gibt, um Abschreiber zu überführen.', 'Wer eine Karte liest, sollte darum fragen wie bei einem Zeugen: Was weiß sie, und was hat sie davon?'], asks: [
             ['Wozu dienen erfundene Gassen?', 2, 'Sie verraten, wer abgeschrieben hat.', ['Sie machen die Karte schöner.', 'Sie zeigen geplante Straßen.', 'Sie füllen leeren Platz.']],
-            ['Womit wird die Karte verglichen?', 3, 'mit einem Zeugen', ['mit einem Richter', 'mit einem Verlag', 'mit einer Fabrik']],
+            ['Womit wird die Karte verglichen?', 3, 'mit einem Zeugen', ['mit einem Richter', 'mit einem Verlag', 'mit einem Fluss']],
             ['Was bedeutet „aus Kalkül“?', 0, 'aus Berechnung', ['aus Versehen', 'aus Mitleid', 'aus Langeweile']],
         ] },
         { say: ['Das Telefon hat die Karte inzwischen umgedreht: Der Mittelpunkt der Welt bin jetzt ich.', 'Es zeigt mir den kürzesten Weg und die Läden, die dafür bezahlt haben.', 'Verlaufen kann ich mich kaum noch, und damit verlerne ich vielleicht auch, mich zu orientieren.', 'Manchmal falte ich deshalb wieder Papier auseinander, mitten im Wind, und bin erst einmal nirgends.'], asks: [
