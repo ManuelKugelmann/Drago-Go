@@ -1,6 +1,5 @@
 .pairs {
     position: relative;
-    isolation: isolate;
     width: 100%;
     display: grid;
     grid-template-columns: repeat(var(--columns), 1fr);
@@ -11,26 +10,14 @@
     padding: var(--lower) var(--aside);
     gap: 13px 7px;
 }
-/* the stones lie on a page of the dragon's book: old paper with the fold on its left. It reaches 10 px beyond the stones
-   into the edge of the game, so it takes no room from them. */
-.pairs::before {
-    content: '';
-    position: absolute;
-    inset: -10px -10px -14px -10px;
-    z-index: -1;
-    /* the painted page of the story book; under it a plain page of the same size, for the case that the picture is missing */
-    border: solid transparent;
-    border-width: 20px 20px 20px 27px;
-    border-image: url(/art/school/page.webp) 60 60 60 80 fill / 20px 20px 20px 27px stretch;
-    border-radius: 3px;
-    background: linear-gradient(90deg, rgb(86 58 30 / 0.4), rgb(86 58 30 / 0) 16px), linear-gradient(#eadcbb, #dccba5);
-    filter: drop-shadow(0 4px 6px rgb(20 12 30 / 0.5));
-    pointer-events: none;
-}
 
-/* what belongs together, and how many pairs and turns: two sheets */
-.pairs-rule { padding: 5px 14px 6px; font-size: 15px; font-weight: 600; text-wrap: balance; }
-.pairs-count { padding: 3px 14px 4px; }
+/* what belongs together, and how many pairs and turns: two slips of paper on the boards of the den, a pebble on two corners of each
+   (kit/weighed.css). Their ends are free of words, for the pebbles. The count has one size whatever it says, so it stays where it is
+   while its numbers change, and it is narrow enough to lie between the two lanterns. */
+.pairs-rule { padding: 5px 26px 6px; font-size: 15px; font-weight: 600; text-wrap: balance; }
+.pairs-count { width: 236px; padding: 3px 22px 4px; }
+.pairs-count > span { display: block; white-space: nowrap; }
+.pairs-count > i { display: none; font-style: normal; }
 
 /* a flat stone from the river (kit/river-*.webp, scripts/draw-river-stones.py): rough from behind, with a sleeping dragon carved
    into it; turned over, the polished side with the word. Under the picture lie a star and a plain face, which is what is
@@ -50,7 +37,8 @@
     border-radius: 40%;
     background: var(--river) center / 100% 100% no-repeat, var(--river-mark) center / 26% auto no-repeat, radial-gradient(closest-side, var(--river-plain) 93%, transparent 95%);
     color: var(--ink);
-    filter: drop-shadow(0 2px 1px rgb(60 40 20 / 0.45)); /* it lies on the paper */
+    /* it lies on the boards of the den: a close dark rim under it and a soft shade away from the lanterns */
+    filter: drop-shadow(0 2px 1px rgb(24 14 8 / 0.7)) drop-shadow(0 5px 5px rgb(24 14 8 / 0.45));
     font-size: clamp(17px, 5 * var(--vw), 22px);
     overflow-wrap: anywhere;
     line-height: 1.1;
@@ -87,7 +75,8 @@
 @container game (max-height: 520px) and (max-width: 300px) {
     .pairs { gap: 7px 5px; --aside: 5px; --lower: 3px; }
     .pairs-rule, .pairs-count { padding: 1px 8px 2px; line-height: 1.2; }
-    .pairs-count { font-size: 15px; }
+    .pairs-count { width: 178px; font-size: 15px; }
+    .game-stage > .weighed:is(.pairs-rule, .pairs-count)::before, .game-stage > .weighed:is(.pairs-rule, .pairs-count)::after { display: none; } /* the slips are full of words here */
     .game .pairs-card { min-height: 45px; padding: 3px 6px; } /* two lines of a sum fit, so a turned stone does not make its row higher */
 }
 
@@ -97,7 +86,6 @@
     .game-strips > .game-stage > .pairs-rule {
         grid-area: 1 / 2;
         position: relative;
-        z-index: 1; /* its lower edge lies on the page, which reaches up to it */
         width: 100%;
         height: var(--head-high);
         padding: 4px 12px;
@@ -106,13 +94,15 @@
         font-size: 14px;
         line-height: 1.2;
     }
-    .game-strips > .game-stage > .pairs-count { grid-area: 6 / 1 / 7 / -1; justify-self: center; position: relative; z-index: 1; display: block; height: 22px; padding: 0 14px; line-height: 21px; white-space: nowrap; } /* block: the strips take their parts apart otherwise; like the rule it lies on the page's edge, not under it */
+    .game-strips > .game-stage > .pairs-count { grid-area: 6 / 1 / 7 / -1; justify-self: center; display: block; width: auto; height: 22px; padding: 0 14px; line-height: 21px; white-space: nowrap; }
+    .pairs-count > span, .pairs-count > i { display: inline; }
+    .game-stage > .weighed:is(.pairs-rule, .pairs-count)::before, .game-stage > .weighed:is(.pairs-rule, .pairs-count)::after { display: none; } /* the rule hangs beside the bubble, the count is one low line */ /* block: the strips take their parts apart otherwise; like the rule it lies on the page's edge, not under it */
     .game-strips > .game-stage > .pairs {
         grid-area: 2 / 1 / 6 / -1;
         align-self: stretch;
         display: grid;
         box-sizing: border-box;
-        --aside: 2px; /* the page reaches 8 px beyond the stones, up to the edge of the screen */
+        --aside: 2px; /* sixteen stones side by side in two rows: they keep nearly their places */
         --lower: 5px;
         grid-template-columns: repeat(calc(var(--columns) * 2), 1fr);
         grid-template-rows: repeat(2, minmax(48px, 76px)); /* 62 x 76 px on a small phone: the carved dragon keeps its shape */

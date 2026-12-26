@@ -1,6 +1,7 @@
 // "Drachen-Paare" screen: a board of flat stones that lie face down (in the code they are still called cards). Two are
 // turned; if they belong together they stay open, otherwise both are shown for a moment and turn back. The rule and the turns to reach stay in sight.
 import './pairs.css';
+import '../../kit/weighed.css';
 import { showFitted } from '../fit.js';
 import { again, arrive, right as cheer } from '../../motion.js';
 import { closed } from '../../storage/learned.js';
@@ -29,10 +30,12 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch, fi
     probe.remove();
     grid.style.setProperty('--columns', board.columns);
     const rule = document.createElement('p');
-    rule.className = 'pairs-rule sheet';
+    rule.className = 'pairs-rule sheet weighed';
     rule.textContent = board.prompt;
     const count = document.createElement('p');
-    count.className = 'pairs-count sheet';
+    count.className = 'pairs-count sheet weighed';
+    count.innerHTML = '<span></span><i> · </i><span></span>'; // two lines on the slip; one line with the dot between them where the slip lies under the stones
+    const [pairsFound, , turnsTaken] = count.children;
     const buttons = board.cards.map((card, index) => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -46,7 +49,8 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch, fi
     arrive(buttons, board.columns);
 
     const showCount = () => {
-        count.textContent = `${found} von ${board.pairs} Paaren · ${turns <= board.limit ? `${turns} von ${board.limit} Zügen` : `${turns} Züge, das Ziel war ${board.limit}`}`;
+        pairsFound.textContent = `${found} von ${board.pairs} Paaren`;
+        turnsTaken.textContent = turns <= board.limit ? `${turns} von ${board.limit} Zügen` : `${turns} Züge, das Ziel war ${board.limit}`;
     };
 
     function turnUp(button, card) {
