@@ -54,7 +54,7 @@
     .tidy > * { grid-column: 2; }
     .tidy .lights { grid-row: 2; }
     .tidy-sum { grid-row: 3; }
-    .tidy-floor { grid-row: 4; align-content: center; }
+    .tidy-floor { grid-row: 4; align-content: end; padding-bottom: calc(6 * var(--vh)); } /* well in front on the floor of the store, nearer than the barrel */
     .tidy > :is(.tidy-wall, .tidy-floor) { pointer-events: auto; }
     .tidy > .tidy-wall { grid-area: 1 / 1 / -1 / 2; align-items: center; }
 }
