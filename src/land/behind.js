@@ -2,7 +2,7 @@
 // more slowly than the land, the far ones most slowly. Where the pictures are missing: a sky of two colours and flat hills.
 import { artPath } from '../art.js';
 import { BEHIND, SKIES } from '../data/land.js';
-import { inLight } from './tiles.js';
+import { drop, inLight } from './tiles.js';
 
 const WAVES = [[[190, 26], [67, 9]], [[130, 20], [41, 7]]]; // of the hills without a picture: [px long, px high]
 const sheetOf = (wide, high) => Object.assign(document.createElement('canvas'), { width: wide, height: high });
@@ -20,35 +20,27 @@ function snowy(image, white) {
     return sheet;
 }
 
-/** A picture whose right end runs softly into its left end, a `lap` of its width long: laid side by side it goes on without an edge. */
-function endless(image, lap) {
-    const over = Math.round(image.width * lap), sheet = sheetOf(image.width - over, image.height), pen = sheet.getContext('2d');
-    const end = sheetOf(over, image.height), brush = end.getContext('2d'), fade = brush.createLinearGradient(0, 0, over, 0);
-    brush.drawImage(image, over - image.width, 0);
-    fade.addColorStop(0, '#000');
-    fade.addColorStop(1, 'transparent');
-    brush.globalCompositeOperation = 'destination-in';
-    brush.fillStyle = fade;
-    brush.fillRect(0, 0, over, image.height);
-    pen.drawImage(image, 0, 0);
-    pen.drawImage(end, 0, 0);
-    return sheet;
-}
-
 /**
  * time: 'day', 'dusk' or 'night'; light: [r, g, b] of the hour, the painted pictures are of the day; white: 0..1, how much snow lies, and snowLight: the light on it,
- * which stays cool in the evening; changed(): a picture has come. -> draw(pen, { wide, high, view, cell })
+ * which stays cool in the evening; changed(): a picture has come. -> draw(pen, { wide, high, view, cell }); draw.drop(): the land is left
  */
 export function createBehind({ time, light, white, snowLight, changed }) {
     const pictures = {}, cool = light.slice(0, 3).map((part, i) => part + (snowLight[i] - part) * white);
     const lit = (hex) => `rgb(${[1, 3, 5].map((at, i) => Math.round(parseInt(hex.slice(at, at + 2), 16) * light[i])).join(' ')})`;
-    let under = null; // the colour at the lawn's lower edge: it goes on below it
+    let under = null, gone = false; // the colour at the lawn's lower edge: it goes on below it
     for (const name of ['sky', 'lawn', ...BEHIND.rows]) {
-        const image = new Image(), { lap } = BEHIND[name];
+        const image = new Image();
         image.onload = () => {
-            const laid = lap ? endless(image, lap) : image, snowed = white && name !== 'sky';
-            pictures[name] = time === 'day' && !snowed ? laid : inLight(snowed ? snowy(laid, white) : laid, snowed ? cool : light);
-            if (name === 'lawn') under = `rgb(${[...pictures.lawn.getContext('2d').getImageData(pictures.lawn.width >> 1, pictures.lawn.height - 2, 1, 1).data].slice(0, 3).join(' ')})`;
+            if (gone) return;
+            const snowed = white && name !== 'sky';
+            const pale = snowed ? snowy(image, white) : image;
+            pictures[name] = time === 'day' && !snowed ? image : inLight(pale, snowed ? cool : light);
+            drop(pale);
+            if (name === 'lawn') { // its lowest row is one colour
+                const spot = sheetOf(1, 1).getContext('2d');
+                spot.drawImage(pictures.lawn, -(image.width >> 1), 2 - image.height);
+                under = `rgb(${[...spot.getImageData(0, 0, 1, 1).data].slice(0, 3).join(' ')})`;
+            }
             changed();
         };
         image.src = artPath(BEHIND[name].art);
@@ -57,7 +49,7 @@ export function createBehind({ time, light, white, snowLight, changed }) {
     function along(pen, image, wide, shift, top, across, tall) {
         for (let x = -(((shift % across) + across) % across); x < wide; x += across) pen.drawImage(image, x, top, across + 0.5, tall);
     }
-    return (pen, { wide, high, view, cell }) => {
+    const draw = (pen, { wide, high, view, cell }) => {
         const painted = Boolean(pictures.sky), { sky, hills } = SKIES[time];
         if (painted) {
             const by = Math.max(wide / pictures.sky.width, high / pictures.sky.height);
@@ -91,4 +83,6 @@ export function createBehind({ time, light, white, snowLight, changed }) {
             pen.fillRect(0, top + tall * cell - 1, wide, Math.max(0, high - top - tall * cell + 1));
         }
     };
+    draw.drop = () => { gone = true; for (const name of Object.keys(pictures)) { drop(pictures[name]); delete pictures[name]; } };
+    return draw;
 }
