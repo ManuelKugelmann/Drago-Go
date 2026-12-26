@@ -39,8 +39,9 @@ export const PIECES = {
 export const HELD = ['hand', 'shovel', ...Object.keys(PIECES)]; // the row at the lower edge, in this order
 export const HELD_NAMES = { hand: 'Handschuh: das Land verschieben', spyglass: 'Fernrohr: das Land von weitem ansehen', shovel: 'Schaufel: graben und abbauen' };
 /** The step back that only shows: the glove's place holds a spyglass too. near: how large the land is seen with it; ms: the flight there and back;
- *  pinch: two fingers that come so much nearer to one another (or as much apart) do the same. */
-export const FAR = { near: 0.5, ms: 320, pinch: 0.75 };
+ *  pinch: two fingers that come so much nearer to one another (or as much apart) do the same. Seen from far there is always land in the window:
+ *  lawn: the lawn's level lies no lower than this share of the free height (down to the row of things); rock: the rock nobody digs fills no more than this share of it. */
+export const FAR = { near: 0.5, ms: 320, pinch: 0.75, lawn: 0.8, rock: 0.33 };
 /** A piece that is dragged to the rim of the window pulls the land along: from `edge` px before the rim, at up to `pace` px a second. */
 export const PULL = { edge: 44, pace: 420 };
 /** The painted pictures of things (public/art/); without them they are drawn by code (land/things.js). */

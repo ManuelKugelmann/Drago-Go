@@ -28,7 +28,7 @@ import { load, update } from '../storage/storage.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand } from './cells.js';
 import { createCompanion } from './companion.js';
-import { glideAt } from './glide.js';
+import { farReach, glideAt } from './glide.js';
 import { openingView } from './opening.js';
 import { windowOf } from './roam.js';
 import { skyline, skyPath } from './skyline.js';
@@ -74,7 +74,7 @@ export async function openLand({ friend, grade }) {
         purse.show(have);
         let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began
         let asked = null, lastKind = null, sums = 0, answers = [], quiet = 0, fade = 0, looks = 0; // asked: { id, lump } or { id, thing, plan, sum, kind }
-        let flight = null, place = null, before = null; // flight: { from, to, began } while the land steps back or comes near; place: { x, y } it comes near to, or null: its middle; before: what two fingers took out of the hand
+        let hint = null, flight = null, place = null, before = null; // flight: { from, to, began } while the land steps back or comes near; place: { x, y } it comes near to, or null: its middle; before: what two fingers took out of the hand
 
         const loop = createLoop((ms) => {
             if (flight) {
@@ -98,7 +98,7 @@ export async function openLand({ friend, grade }) {
             const [left, top] = painter.cellOf(0, 0), [right, bottom] = painter.cellOf(canvas.clientWidth, canvas.clientHeight);
             falling.style.clipPath = skyPath(skyline((x, y) => isGround(cellAt(ground, land, x, y)), { left, right, top, bottom }), left, painter.spotOf, canvas.clientWidth);
         }
-        const keep = (next = land) => { hand.stop(); update('land', null, () => next).catch(warn); };
+        const keep = (next = land) => { hint = null; hand.stop(); update('land', null, () => next).catch(warn); };
         const solved = () => { if (friend) keeper.learned(friend.id, 'task', Date.now()).catch(warn); else { earnStars('task'); emit('task:solved', { friendId: null }); } };
 
         function say(text) {
@@ -245,11 +245,19 @@ export async function openLand({ friend, grade }) {
             if (thing === 'shovel') dig(cells); else if (PIECES[thing]) build(thing, cells);
             show();
         }
+        /** How far up and down the land may be moved: near, as far as can be built; from far, so that there is always land in the window. */
+        function kept(y, near) {
+            const { least, most } = near < 1 ? farReach({ high: canvas.clientHeight, things: held.node.getBoundingClientRect().top - canvas.getBoundingClientRect().top, cell: CELL * near }) : { least: -LAND.up, most: LAND.down };
+            return Math.max(least, Math.min(most, y));
+        }
         function move(dx, dy) {
-            // while the land steps back or comes near, the whole flight goes along with the fingers
-            for (const at of flight ? [view, flight.from, flight.to] : [view]) {
-                at.x -= dx / (CELL * view.near);
-                at.y = Math.max(-LAND.up, Math.min(LAND.down, at.y - dy / (CELL * view.near)));
+            const across = dx / (CELL * view.near), down = dy / (CELL * view.near);
+            if (flight) { // while the land steps back or comes near, the whole flight goes along with the fingers
+                for (const at of [flight.from, flight.to]) { at.x -= across; at.y -= down; }
+                flight.to.y = kept(flight.to.y, flight.to.near);
+            } else {
+                view.x -= across;
+                view.y = kept(view.y - down, view.near);
             }
             point();
             show();
@@ -267,13 +275,13 @@ export async function openLand({ friend, grade }) {
         }
         /** The land steps back or comes near: to `place` if a tap chose one, else around its middle. With little motion wanted it is there at once. */
         function glide(far) {
-            const aim = flight?.to ?? view, to = { x: place?.x ?? aim.x, y: place?.y ?? aim.y, near: far ? FAR.near : 1 };
+            const aim = flight?.to ?? view, near = far ? FAR.near : 1, to = { x: place?.x ?? aim.x, y: kept(place?.y ?? aim.y, near), near };
             place = null;
             if (to.near === aim.near) return;
             flight = calm() ? null : { from: { ...view }, to, began: null };
             if (!flight) { Object.assign(view, to); follows(); }
         }
-        const held = createHeld(screen, (name) => { ghost = null; anchor = null; before = null; leaveAsk(); glide(name === 'spyglass'); show(); });
+        const held = createHeld(screen, (name) => { ghost = null; anchor = null; before = null; leaveAsk(); glide(name === 'spyglass'); hint?.(); show(); });
         const roams = () => held.at() === 'hand' || held.at() === 'spyglass'; // one finger moves the land
         /** Seen from far, the land comes near again: at a point of the window, or around its middle. */
         function comeNear(point) {
@@ -296,12 +304,14 @@ export async function openLand({ friend, grade }) {
         // who comes for the first time is shown what to do, without words: take the shovel, tap the ground
         const hand = createHand(screen);
         if (!Object.keys(land.cells).length && !Object.keys(land.hits).length) {
-            hand.show(() => {
-                if (asked || ghost) return null;
+            // seen from far nothing can be dug: the hand is away at once, and back when the land is near again
+            hint = () => hand.show(() => {
+                if (asked || ghost || flight || view.near < 1) return null;
                 const shovel = held.node.children[HELD.indexOf('shovel')].getBoundingClientRect(), box = canvas.getBoundingClientRect(), [x, y] = painter.spotOf(1.5, ground.lawnAt(1) + 0.5);
                 const lawn = [box.left + x, box.top + y];
                 return { points: held.at() === 'shovel' ? [lawn] : [[shovel.left + shovel.width / 2, shovel.top + shovel.height / 2], lawn], taps: true };
             });
+            hint();
         }
         const dry = letFall(canvas, sky, () => topScreenLately() !== screen), watcher = new ResizeObserver(() => { purse.place(); point(); show(); follows(); }), falling = screen.querySelector('.encounter-falling');
         watcher.observe(screen);

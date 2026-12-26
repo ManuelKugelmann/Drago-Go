@@ -323,3 +323,14 @@ test('a drag at the rim of the free window pulls the land along: nothing in the 
     assert.deepEqual(edgePull([368, 638], room, 44), [0.5, 0.5]);
     assert.deepEqual(edgePull([-30, 700], room, 44), [-1, 1], 'a finger beyond the free window pulls wholly');
 });
+
+test('seen from far there is always land in the window: the lawn stays in its upper four fifths, the rock in its lowest third', async () => {
+    const { farReach } = await import('../src/land/glide.js');
+    const { LAND } = await import('../src/data/land.js');
+    for (const [high, things] of [[780, 660], [700, 620], [320, 250], [437, 300]]) {
+        const cell = 24, { least, most } = farReach({ high, things, cell }), lawnAt = (y) => high / 2 - y * cell, rockAt = (y) => high / 2 + (LAND.down - y) * cell;
+        assert.ok(Math.abs(lawnAt(least) - things * 0.8) < 1e-9, 'moved up wholly, the lawn lies four fifths down');
+        assert.ok(Math.abs((things - rockAt(most)) / things - 0.33) < 1e-9, 'moved down wholly, the rock fills a third');
+        assert.ok(least < 0 && most > LAND.down - 8 && most < LAND.down + 8);
+    }
+});
