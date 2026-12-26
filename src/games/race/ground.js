@@ -152,7 +152,7 @@ function paintLevel(level, land, art, veil) {
     }
     if (!land.flow) for (let i = 0; i < deep * 0.7; i++) { // long faint marks along the way, as wheels and the wind of wings leave them: they rush past and show the speed
         const x = (random() * 2 - 1) * (HALF - 0.9), z = random() * deep, long = 2.2 + 3.4 * random(), bend = (random() - 0.5) * 0.5;
-        ctx.strokeStyle = random() < 0.45 ? 'rgb(255 250 236 / 0.12)' : 'rgb(50 30 30 / 0.08)';
+        ctx.strokeStyle = random() < 0.45 ? `rgb(255 250 236 / ${land.marks ?? 0.06})` : 'rgb(50 30 30 / 0.08)';
         ctx.lineWidth = Math.max(1, (0.1 + 0.12 * random()) * px);
         ctx.lineCap = 'round';
         wrapped(z, 6, (at) => { ctx.beginPath(); ctx.moveTo(X(x), Z(at)); ctx.quadraticCurveTo(X(x + bend), Z(at + long / 2), X(x + bend * 0.4), Z(at + long)); ctx.stroke(); });

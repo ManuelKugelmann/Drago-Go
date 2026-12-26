@@ -25,7 +25,7 @@ const PLACES = ['', 'Erster', 'Zweiter', 'Dritter', 'Vierter'];
 const CHEERS = ['Rückenwind! Huiii!', 'Juhu, genau!', 'Jaaa! Wir sind schnell!', 'Richtig! Festhalten!'];
 const CLOUDS = ['Hihi, eine weiche Wolke!', 'Puh, Wolkenwatte!', 'Macht nichts, weiter!'];
 
-export const options = { ownDragon: true, quiet: true };
+export const options = { ownDragon: true, quiet: true, homeLand: true };
 
 export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, time = 'day' }) {
     const root = document.createElement('div');
