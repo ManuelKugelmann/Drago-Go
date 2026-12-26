@@ -25,7 +25,7 @@ import { integer } from '../../tasks/chance.js';
 import { createFresh } from '../fresh.js';
 
 export const STEP = 1 / 60;
-export const ASKED = 9; // sets of gates a round has
+export const ASKED = 12; // sets of gates a round has at the most; a child that knows most of them wakes the grey with eight
 const FILLING = 2; // seconds of the whole river that a gate takes in; a grown river finds larger gates
 const EMPTIES = 1.5; // seconds in which a full gate runs empty once the river has left it
 export const GATE_WAIT = 0.6; // seconds new gates take nothing: the finger that was leading the river does not answer
@@ -41,7 +41,9 @@ const RIVER = { flow: 10, packets: 26, speed: 0.95, spread: 0.028, grows: 0.24 }
 // packets: a second, in all lanes together.
 const GREY = { low: 2, high: 12.7, packets: 15, speed: 0.3 };
 const GAIN = 0.0024; // how far one spark moves the whole line; the line of its own lane LANES times as far
-export const SOURCE = { wake: 160 }; // sparks that have to get through to the source to wake the grey
+// sparks that have to get through to the source to wake the grey: so many that a round has eight sets of gates to work out for a child that
+// knows most, and one that knows seven in ten still wins more often than not (tests/games-ember-flow.test.mjs)
+export const SOURCE = { wake: 340 };
 // each: how tired one piece of fluff makes the sun; most: the river never loses more than this share;
 // rests: how fast it wakes again (a second) once no fluff has landed for 'after' seconds; says: from here on it is told
 export const TIRED = { each: 0.02, most: 0.5, rests: 0.12, after: 1, says: 0.12 };
@@ -50,7 +52,8 @@ const CLOUD_CAUGHT = 0.15; // share of a cloud that is left when the river meets
 const CLOUD_PACKETS = 7, CLOUD_SPEED = 0.19, CLOUD_CALM = 4; // calm: seconds without clouds while new gates are read
 const GIFT_PACKETS = 40; // a second, out of an open gate
 const TRICKLE = { share: 0.4, speed: 0.45, seconds: 2.4 }; // what comes out of a wrong gate
-const PAUSE = { start: 3.2, right: 5.5, wrong: 6 }; // seconds until the next gates: the time to look after the lanes
+// seconds until the next gates: the time to look after the lanes; after a wrong one the solution is read. The next question is only seen when they stand
+const PAUSE = { start: 3.2, right: 4, wrong: 6 };
 export const POWER_WAIT = 0.6; // seconds the power takes no tap after it became ready: a finger on its way to the lane does not set it off
 const TURN = 1.7; // how fast the river follows the finger (valley widths a second)
 

@@ -421,6 +421,14 @@ test('who moves blindly or guesses seldom wins, in every grade', () => {
     }
 });
 
+test('a round has enough to work out: who knows most is asked eight sets of gates, and who knows seven in ten still wins more often than not', () => {
+    for (const grade of [1, 2, 3, 4, 7]) {
+        const knows = many('knows', 24, { grade, skill: 0.88 }), learns = many('knows', 24, { grade, skill: 0.7 });
+        assert.ok(middle(knows.map((each) => each.asked)) >= 8, `grade ${grade}: ${middle(knows.map((each) => each.asked))} sets`);
+        assert.ok(share(learns, (each) => each.won) > 0.5, `grade ${grade}: seven in ten win ${share(learns, (each) => each.won)}`);
+    }
+});
+
 test('who answers most tasks rightly wins nearly always, in one to two minutes, with ups and downs', () => {
     const all = [];
     for (const subject of ['math', 'german', 'english', 'italian']) {
@@ -428,7 +436,7 @@ test('who answers most tasks rightly wins nearly always, in one to two minutes, 
             const results = many('knows', 12, { subject, grade, skill: 0.88 }), label = `${subject} ${grade}`, seconds = middle(results.map((each) => each.t));
             all.push(...results);
             assert.ok(share(results, (each) => each.won) >= 0.75, `${label}: ${share(results, (each) => each.won)}`);
-            assert.ok(seconds >= 55 && seconds <= 120, `${label}: ${seconds} s`);
+            assert.ok(seconds >= 55 && seconds <= 130, `${label}: ${seconds} s`); // long questions take their time to read
             assert.ok(Math.max(...results.map((each) => each.asked)) <= ASKED, label);
         }
     }
