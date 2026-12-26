@@ -1,13 +1,15 @@
-// Draws the land: sky and far hills, the wall of earth that stays where something was dug away, every material as soft pieces over four cells
+// Draws the land: what lies behind it (behind.js), the wall of earth that stays where something was dug away, every material as soft pieces over four cells
 // (corners.js), a little uneven (sway.js), then what stands in single cells, and what the finger is about to do. Canvas 2D: one path and one fill for a material.
-import { LOOKS, LUMPS, PIECES, SKIES } from '../data/land.js';
+import { DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
 import { DUSKS } from '../data/light.js';
 import { fidelity } from '../fidelity.js';
+import { createBehind } from './behind.js';
 import { cellAt } from './cells.js';
 import { cornerOf, rimsOf, shapesOf } from './corners.js';
 import { chance } from './ground.js';
 import { swayOf } from './sway.js';
 import { drawLadder, drawLamp, glow } from './things.js';
+import { createTiles } from './tiles.js';
 
 export const CELL = 48; // px of a cell on the screen: a cell is what is tapped
 const SHARP = { full: 2, light: 1.5 }; // px of the sheet for one of the screen, at most
@@ -15,7 +17,7 @@ const RANKS = { deep: 1, clay: 2, earth: 3 }; // what lies under what: a kind is
 const SOFT = Object.keys(PIECES).filter((kind) => kind !== 'earth' && !PIECES[kind].open), OPEN = Object.keys(PIECES).filter((kind) => PIECES[kind].open);
 const LUMP_LOOKS = LUMPS.kinds.map(({ look }) => look);
 const GRASS = 5, KNOTS_KEPT = 40000; // px the lawn stands over the earth; pushes that are remembered
-const HILLS = [{ slow: 0.1, up: 3.4, waves: [[190, 26], [67, 9]] }, { slow: 0.22, up: 1.7, waves: [[130, 20], [41, 7]] }]; // how much of the way they go along; cells over the lawn; [px long, px high]
+const BLADES = { many: 9, tall: [5, 20], lean: 7, wide: 1.8 }; // of grass on a cell of lawn; px
 const SNOW = [238, 243, 248];
 // strokes in a cell of a built piece, in shares of the cell: joints of a wall, the gaps between boards, straws
 const STROKES = {
@@ -35,22 +37,22 @@ function shade(colour, [r, g, b, faded = 0]) {
     const own = typeof colour === 'string' ? parts(colour) : colour, grey = own[0] * 0.3 + own[1] * 0.59 + own[2] * 0.11;
     return [r, g, b].map((part, i) => Math.min(255, part * (faded * grey + (1 - faded) * own[i])));
 }
-const rgb = (colour) => `rgb(${colour.map(Math.round).join(' ')})`, lit = (colour, light) => rgb(shade(colour, light));
+const rgb = (colour) => `rgb(${colour.map(Math.round).join(' ')})`;
 
 /**
  * ground: of ground.js; seed: of the land; time: 'day', 'dusk' or 'night'; light: of encounter/light.js, with the weather in it; the land is what is tapped, so it keeps the light of the things there.
+ * changed(): a picture has come, the land wants to be painted again.
  * -> { paint(scene), cellOf(x, y): the cell under a point of the canvas, spotOf(x, y): where a point of the land is, px }
  * scene: { land, view: { x, y }: the point of the land in the middle of the window, in cells,
  *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top } or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }] }
  */
-export function createPainter(canvas, { ground, seed, time, light }) {
-    const pen = canvas.getContext('2d'), push = swayOf(seed), knots = new Map(), sky = SKIES[time];
-    const looks = Object.fromEntries(Object.entries(LOOKS).map(([kind, look]) => [kind, Object.fromEntries(Object.entries(look).map(([part, colour]) => [part, part === 'glow' ? colour : lit(colour, light.things)]))]));
-    const white = light.white ?? 0;
-    if (white) { // snow on the lawn stays a cool white: golden light would make sand of it
-        const green = shade(LOOKS.lawn.fill, light.things), snow = shade(SNOW, time === 'dusk' ? DUSKS.snow : light.things);
-        looks.lawn.fill = rgb(green.map((part, i) => part + (snow[i] - part) * white));
-    }
+export function createPainter(canvas, { ground, seed, time, light, changed }) {
+    const pen = canvas.getContext('2d'), push = swayOf(seed), knots = new Map(), white = light.white ?? 0, snow = shade(SNOW, time === 'dusk' ? DUSKS.snow : light.things);
+    // every colour in the light of the hour; snow on the lawn stays a cool white: golden light would make sand of it
+    const inLight = (colour, kind) => rgb(shade(colour, light.things).map((part, i) => (kind === 'lawn' ? part + (snow[i] - part) * white : part)));
+    const looks = Object.fromEntries(Object.entries(LOOKS).map(([kind, look]) => [kind, Object.fromEntries(Object.entries(look).map(([part, colour]) => [part,
+        part === 'glow' || part === 'tile' ? colour : Array.isArray(colour) ? colour.map((one) => inLight(one, kind)) : inLight(colour, kind)]))]));
+    const behind = createBehind({ time, light: light.place, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), changed);
     let wide = 0, high = 0, left = 0, top = 0; // of the window, px; where the land's nought lies in it
 
     /** Where a corner of the half grid is pushed to, in cells. */
@@ -102,26 +104,9 @@ export function createPainter(canvas, { ground, seed, time, light }) {
         canvas.dataset.lies = `${left} ${top} ${CELL}`; // for a robot that has to find a cell: where the land's nought is, and how large a cell
     }
 
-    function backdrop(view) {
-        const air = pen.createLinearGradient(0, 0, 0, high);
-        air.addColorStop(0, sky.sky[0]);
-        air.addColorStop(0.75, sky.sky[1]);
-        pen.fillStyle = air;
-        pen.fillRect(0, 0, wide, high);
-        HILLS.forEach(({ slow, up, waves }, n) => {
-            const base = high / 2 - (view.y * slow + up) * CELL, along = view.x * CELL * slow;
-            pen.beginPath();
-            pen.moveTo(0, high);
-            for (let x = 0; x <= wide + 12; x += 12) pen.lineTo(x, base + waves.reduce((sum, [long, tall], w) => sum + tall * Math.sin((x + along) / long + n * 2.1 + w), 0));
-            pen.lineTo(wide, high);
-            pen.fillStyle = sky.hills[n];
-            pen.fill();
-        });
-    }
-
-    /** All pieces of one mask, as one filled path; rim: the line at its free edges. rise: px it stands higher. */
-    function layer(span, has, look, { rim = true, rise = 0 } = {}) {
-        const lines = [];
+    /** All pieces of one mask, as one filled path, with the kind's painted tile or its colour, or with `fill`. rim: its free edges are a little darker. rise: px it stands higher. */
+    function layer(span, has, kind, { rim = true, rise = 0, fill = null } = {}) {
+        const lines = [], look = looks[kind];
         pen.beginPath();
         for (let y = span.top; y <= span.bottom + 1; y++) {
             for (let x = span.left; x <= span.right + 1; x++) {
@@ -134,22 +119,39 @@ export function createPainter(canvas, { ground, seed, time, light }) {
                 if (rim && look.rim) for (const line of RIMS[code]) lines.push(line.map(([u, v]) => spotOf(x - 0.5 + u, y - 0.5 + v)));
             }
         }
-        pen.fillStyle = look.fill;
+        pen.fillStyle = fill ?? tiles(kind, left, top) ?? look.fill;
         pen.fill();
         if (!lines.length) return;
         pen.beginPath();
         for (const line of lines) line.forEach(([px, py], n) => (n ? pen.lineTo(px, py) : pen.moveTo(px, py)));
-        pen.strokeStyle = look.rim;
-        pen.lineWidth = 2;
-        pen.globalAlpha = 0.55;
+        pen.strokeStyle = look.rim; // a soft darkening in its own tone, no line
+        pen.lineWidth = 4;
+        pen.lineJoin = 'round';
+        pen.globalAlpha = 0.32;
         pen.stroke();
         pen.globalAlpha = 1;
+    }
+
+    /** Grass on the cells of lawn: blades of several greens and heights, the same ones every time. */
+    function blades(cells) {
+        const paths = looks.lawn.blades.map(() => new Path2D()), [least, most] = BLADES.tall;
+        for (const [x, y] of cells) {
+            for (let n = 0; n < BLADES.many; n++) {
+                const which = x * BLADES.many + n, [px, py] = spotOf(x + (n + chance(seed, 83, which, y)) / BLADES.many, y), foot = py - GRASS + 2;
+                const path = paths[Math.floor(chance(seed, 89, which, y) * paths.length)];
+                path.moveTo(px - BLADES.wide, foot);
+                path.lineTo(px + (chance(seed, 97, which, y) - 0.5) * BLADES.lean, foot - least - (most - least) * chance(seed, 101, which, y) ** 2);
+                path.lineTo(px + BLADES.wide, foot);
+                path.closePath();
+            }
+        }
+        paths.forEach((path, n) => { pen.fillStyle = looks.lawn.blades[n]; pen.fill(path); });
     }
 
     /** Small spots in the cells of a kind, or the strokes of a built piece. */
     function marks(cells, kind) {
         const look = looks[kind], strokes = STROKES[kind];
-        if (!look.marks || !cells.length) return;
+        if (!look.marks || !cells.length || (!strokes && tiles(kind, left, top))) return; // a painted tile has its own spots
         pen.beginPath();
         for (const [x, y] of cells) {
             if (strokes) { for (const [[ax, ay], [bx, by]] of strokes) { pen.moveTo(...spotOf(x + ax, y + ay)); pen.lineTo(...spotOf(x + bx, y + by)); } continue; }
@@ -218,16 +220,22 @@ export function createPainter(canvas, { ground, seed, time, light }) {
         for (let y = span.top; y <= span.bottom; y++) for (let x = span.left; x <= span.right; x++) of[at(x, y).kind]?.push([x, y]);
         const rank = (x, y) => { const { kind, lump } = at(x, y); return RANKS[lump ? ground.plainAt(x, y) : kind] ?? 0; };
 
-        backdrop(view);
-        layer(span, (x, y) => y >= ground.lawnAt(x), looks.back, { rim: false });
-        for (const kind of ['deep', 'clay']) { layer(span, (x, y) => rank(x, y) >= RANKS[kind], looks[kind], { rim: kind === 'clay' }); marks(of[kind], kind); }
+        behind(pen, { wide, high, view, cell: CELL });
+        const natural = (x, y) => y >= ground.lawnAt(x);
+        layer(span, natural, 'back', { rim: false });
+        for (const kind of ['deep', 'clay']) { layer(span, (x, y) => rank(x, y) >= RANKS[kind], kind, { rim: kind === 'clay' }); marks(of[kind], kind); }
         const isLawn = (x, y) => y === ground.lawnAt(x) && at(x, y).kind === 'earth' && !at(x, y).built;
-        layer(span, isLawn, looks.lawn, { rim: false, rise: GRASS });
-        layer(span, (x, y) => rank(x, y) >= RANKS.earth, looks.earth);
+        layer(span, isLawn, 'lawn', { rim: false, rise: GRASS });
+        layer(span, (x, y) => rank(x, y) >= RANKS.earth, 'earth');
         marks(of.earth, 'earth');
+        blades(of.earth.filter(([x, y]) => isLawn(x, y)));
+        const deeper = pen.createLinearGradient(0, top, 0, top + DEPTH.rows * CELL); // the ground gets slowly darker with depth
+        deeper.addColorStop(0, 'rgb(24 14 10 / 0)');
+        deeper.addColorStop(1, `rgb(24 14 10 / ${DEPTH.dark})`);
+        layer(span, natural, 'back', { rim: false, fill: deeper });
         for (const kind of [...LUMP_LOOKS, ...SOFT]) {
             if (!of[kind].length) continue;
-            layer(span, (x, y) => at(x, y).kind === kind, looks[kind]);
+            layer(span, (x, y) => at(x, y).kind === kind, kind);
             marks(of[kind], kind);
         }
         cracks(LUMP_LOOKS.flatMap((kind) => of[kind]).filter(([x, y]) => land.hits[at(x, y).lump.id]));

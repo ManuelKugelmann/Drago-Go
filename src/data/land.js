@@ -43,27 +43,37 @@ export const SUM_FROM = 6, SUM_GRADE = 2, SUM_MOST = 10;
 export const SUM_KINDS = ['all', 'rows', 'each'];
 
 /**
- * How everything is drawn where there is no painted piece: fill, rim: the line at its free edges, marks: small spots of this colour in it.
- * back: the wall of earth that stays where something was dug away; lawn: the green on top, in the tones of the garden's lawn.
+ * How everything is drawn: fill: its colour, rim: the darker tone at its free edges, marks: small spots of this colour in it where it has no painted tile.
+ * tile: a painting that repeats without a seam (public/art/), drawn `wide` px wide and toned to `fill` (land/tiles.js).
+ * back: the wall of earth that stays where something was dug away; lawn: the green on top, in the tones of the garden's lawn (garden/lawn.webp), blades: of its grass.
  */
 export const LOOKS = {
     back: { fill: '#5b4634' },
-    deep: { fill: '#4d4a52', rim: '#3b3840', marks: '#5d5a63' },
-    clay: { fill: '#a8754f', rim: '#7d5234', marks: '#b98a63' },
-    earth: { fill: '#7c5a3c', rim: '#5a3f28', marks: '#8f6c4b' },
-    lawn: { fill: '#7fa64a', rim: '#5d8236' },
-    rock: { fill: '#a39c8e', rim: '#6f695f', marks: '#bdb6a8' },
+    deep: { fill: '#4d4a52', rim: '#3b3840', marks: '#5d5a63', tile: { art: 'dig/granite', wide: 300 } },
+    clay: { fill: '#a06f4b', rim: '#7d5234', marks: '#b98a63', tile: { art: 'dig/sandstone', wide: 340 } },
+    earth: { fill: '#7b593a', rim: '#5a3f28', marks: '#8f6c4b', tile: { art: 'dig/soil', wide: 300 } },
+    lawn: { fill: '#90a86d', rim: '#748e5e', blades: ['#66804f', '#748e5e', '#7d9763', '#90a86d', '#a0b47e'] },
+    rock: { fill: '#a39c8e', rim: '#6f695f', marks: '#bdb6a8', tile: { art: 'dig/gravel', wide: 220 } },
     root: { fill: '#8d6a45', rim: '#5a4029', marks: '#a5825b' },
     vein: { fill: '#c3c6dc', rim: '#8184a8', marks: '#eceefa' },
     fibre: { fill: '#8c9a4e', rim: '#56642c', marks: '#a9b76a' },
-    stone: { fill: '#b9b2a4', rim: '#857e72', marks: '#9c958a' },
+    stone: { fill: '#b8b0a3', rim: '#857e72', marks: '#9c958a', tile: { art: 'dig/lime', wide: 150 } },
     plank: { fill: '#b88a56', rim: '#7d5a34', marks: '#9c7143' },
     thatch: { fill: '#d2b25c', rim: '#96782f', marks: '#b3913f' },
     ladder: { fill: '#9c7143', rim: '#6b4a26' },
     lamp: { fill: '#dfe3fb', rim: '#8184a8', glow: '#ffe9a6' },
     ghost: { dig: '#fff6d8', set: '#ffffff' },
 };
-/** Sky and the two rows of far hills, by the hour (map/life.js): [top, bottom], far, near. */
+/** Behind the land: the garden's sky and its two rows of trees. slow: how much of the land's way a row goes along; tall: cells; foot: cells its lower edge lies under the lawn's level. */
+export const BEHIND = {
+    sky: { art: 'garden/sky' },
+    far: { art: 'garden/trees-far', slow: 0.1, tall: 4.2, foot: 0.4 },
+    near: { art: 'garden/trees', slow: 0.22, tall: 6, foot: 1.2 },
+    rows: ['far', 'near'],
+};
+/** How deep the ground gets darker, and by how much at most. */
+export const DEPTH = { rows: 40, dark: 0.34 };
+/** Sky and the ground under the two rows, by the hour (map/life.js): [top, bottom], far, near; what is seen where the pictures are missing. */
 export const SKIES = {
     day: { sky: ['#8fcdf0', '#e4f4e6'], hills: ['#a9cdb0', '#8fb98a'] },
     dusk: { sky: ['#6f7fb8', '#f6c79a'], hills: ['#a48a8c', '#86806a'] },

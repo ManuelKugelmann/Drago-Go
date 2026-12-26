@@ -59,7 +59,7 @@ export async function openLand({ friend, grade }) {
 
         const time = daytime(new Date().getHours()), sky = skyOutside(), light = weathered(LIGHTS[time], sky);
         lightSigns(screen, time);
-        const view = { x: 0, y: 0 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light });
+        const view = { x: 0, y: 0 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light, changed: () => show() });
         const purse = createPurse({ host: screen, top: () => header.offsetHeight });
         purse.show(have);
         let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began
