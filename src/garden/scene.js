@@ -44,7 +44,7 @@ export function thingSvg(step, look, art = '') {
 }
 
 /**
- * Everything that stands in a garden ({ done }). wildArt(name): address of a painted plant for the wild places; thingArt(stepId, lookId):
+ * Everything that stands in a garden ({ done }). wildArt(name): address of a painted plant for the wild places, null: it is not there now; thingArt(stepId, lookId):
  * address of a painted thing, or ''. Without them all is drawn.
  */
 export function sceneSvg(garden, wildArt, thingArt = () => '') {
@@ -53,7 +53,7 @@ export function sceneSvg(garden, wildArt, thingArt = () => '') {
     const byDepth = (a, b) => a.depth - b.depth;
     const finished = STEPS.filter((step) => garden.done[step.id]);
     const started = new Set(finished.map((step) => step.area)); // an area is cleared with its first step
-    const wild = Object.entries(WILD).flatMap(([area, plants]) => (started.has(area) ? [] : plants));
+    const wild = Object.entries(WILD).flatMap(([area, plants]) => (started.has(area) ? [] : plants)).filter(([name]) => wildArt?.(name) !== null);
     const built = (step) => { const look = lookOf(garden, step.id); return place(step, thingSvg(step, look, thingArt(step.id, look.id)) + tufts(step, wildArt)); };
     const standing = [...finished.filter((step) => !FLAT.has(step.shape)).map((step) => ({ depth: depthOf(step), svg: built(step) })), ...wild.map((one) => ({ depth: one[2], svg: plant(one, wildArt) }))];
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SCENE.width} ${SCENE.height}" preserveAspectRatio="xMidYMid slice">${SHADE}`

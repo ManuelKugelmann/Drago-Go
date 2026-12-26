@@ -1,20 +1,25 @@
 // The painted pictures of what was built in the garden (public/art/garden/things/, made by scripts/paint-garden.py).
 // Each is fetched when it is first needed; until then, and without the picture, the thing is drawn (shapes/).
+// In winter snow lies on them (winter.js).
 import { artPath } from '../art.js';
+import { GROWN, snowOn } from './winter.js';
 
-const there = new Set(), asked = new Map();
-const nameOf = (stepId, lookId) => `garden/things/${stepId}-${lookId}`;
+const there = new Map(), asked = new Map(); // name -> address, name -> the asking for it
+const nameOf = (stepId, lookId) => `garden/things/${stepId}-${lookId}`, keyOf = (name, winter) => (winter ? `${name} in snow` : name);
 
 /** Address of a painted thing that has arrived, else ''. */
-export const thingArt = (stepId, lookId) => (there.has(nameOf(stepId, lookId)) ? artPath(nameOf(stepId, lookId)) : '');
+export const thingArt = (stepId, lookId, winter = false) => there.get(keyOf(nameOf(stepId, lookId), winter)) ?? '';
 
 /** Fetches the pictures of [[stepId, lookId]]. Resolves with true when a new one has arrived. */
-export async function fetchThings(things) {
+export async function fetchThings(things, winter = false) {
     const before = there.size;
     await Promise.all(things.map(([stepId, lookId]) => {
-        const name = nameOf(stepId, lookId);
-        if (!asked.has(name)) asked.set(name, Object.assign(new Image(), { src: artPath(name) }).decode().then(() => { there.add(name); }, () => { asked.delete(name); }));
-        return asked.get(name);
+        const name = nameOf(stepId, lookId), key = keyOf(name, winter), image = new Image();
+        if (!asked.has(key)) {
+            image.src = artPath(name);
+            asked.set(key, image.decode().then(() => (winter ? snowOn(image, GROWN.includes(stepId)) : image.src)).then((address) => { there.set(key, address); }, () => { asked.delete(key); }));
+        }
+        return asked.get(key);
     }));
     return there.size > before;
 }
