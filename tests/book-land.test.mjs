@@ -37,6 +37,14 @@ test('in every land nothing covers anything else, on any screen', () => {
         for (const [name, each] of Object.entries(things)) assert.ok(each.left >= -0.5 && each.top >= -0.5 && each.right <= width + 0.5 && each.bottom <= height + 0.5, `${where}: ${name} on the screen`);
         for (const { size } of places) assert.ok(size >= 56, `${where}: a dragon of ${size} px`);
         assert.ok(picture.left <= 0.5 && picture.top <= 0.5 && picture.left + picture.width >= width - 0.5 && picture.top + picture.height >= height - 0.5, `${where}: the painting fills the screen`);
-        for (const { y } of places) assert.ok((y - picture.top) / picture.height > land.ground, `${where}: stands on the ground`);
+        for (const { y } of places) assert.ok((y - picture.top) / picture.height > (picture.across ? land.across : land).ground, `${where}: stands on the ground`);
+    }
+});
+
+test('a window wider than high shows the wide painting of a land that has one, an upright window never', () => {
+    for (const [category, land] of Object.entries(BOOK_LANDS)) {
+        assert.equal(landLayout(land, 7, 1366, 700).picture.across, !!land.across, category);
+        assert.equal(landLayout(land, 7, 390, 780).picture.across, false, category);
+        for (const art of land.across?.art ?? []) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
     }
 });

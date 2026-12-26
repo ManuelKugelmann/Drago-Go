@@ -8,7 +8,7 @@
 // marks: how strong the light ones of the long marks along the way are (0.06 where nothing is said; on ice they are scratches and stay stronger).
 // blade: dark and light of the grass at its rim. dots: small things on the ground (colours of flowers or pebbles). bands: how strongly the ground is striped.
 // plants, far: what stands beside the way: [picture, width in metres, how often, look ('autumn': its leaves turned; 'sunk': its foot is under water)]; row: what stands in rows.
-const SPRITES = 'sprites/', ADVENTURE = 'adventure/';
+const SPRITES = 'sprites/', ADVENTURE = 'adventure/', ENCOUNTER = 'encounter/';
 const flowers = [`${SPRITES}flowers`, 1.9, 3], bush = [`${SPRITES}bush`, 2.4, 2], rock = [`${SPRITES}rock`, 2, 1], berries = [`${SPRITES}berry-bush`, 2.3, 1], grass = [`${SPRITES}grass`, 1.6, 2], fence = `${SPRITES}fence`;
 
 export const RACE_LANDS = {
@@ -42,7 +42,7 @@ export const RACE_LANDS = {
         ridges: [['mesa', '#e5b98f'], ['dunes', '#efc283'], ['dunes', '#eab56a']],
         ground: { art: `${ADVENTURE}ground-island-low`, color: '#f0d092', wash: 'rgb(196 124 58 / 0.5)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#d9a868', wash: 'rgb(168 108 56 / 0.45)' },
         edge: ['#a9713c', '#fbe7b4'], blade: ['#b8a04e', '#dfcf7c'], dots: ['#fff1cf', '#d9a15c', '#c98c4c'], bands: 0.06,
-        plants: [['cactus', 2.4, 3], [`${ADVENTURE}boulder`, 2.4, 2], [`${ADVENTURE}spot-sand-heap`, 2.6, 2], rock, grass], far: [['cactus', 4.4, 3], ['palm', 7, 3], [`${ADVENTURE}spot-sand-heap`, 6, 2], [`${ADVENTURE}boulder`, 4, 1]], row: ['cactus', 1.8],
+        plants: [[`${ADVENTURE}desert-bush`, 2.4, 3], [`${ENCOUNTER}rock-sand`, 2.4, 3], [`${ADVENTURE}spot-sand-heap`, 2.6, 2], grass], far: [[`${ADVENTURE}desert-palm`, 7, 3], [`${ADVENTURE}desert-palm-2`, 7, 3], [`${ADVENTURE}desert-bush`, 4.4, 2], [`${ADVENTURE}spot-sand-heap`, 6, 2], [`${ENCOUNTER}rock-sand`, 4, 1]], row: [`${ADVENTURE}desert-bush`, 1.8],
     },
     water: {
         painting: { art: 'deep/meadow-behind', horizon: 0.49, wide: { art: 'deep/meadow-wide-behind', horizon: 0.475 } },
@@ -58,7 +58,8 @@ export const RACE_LANDS = {
         ridges: [['volcano', '#a3718c'], ['hills', '#b9777a'], ['woods', '#a8705f']],
         ground: { art: `${ADVENTURE}ground-forest-low`, color: '#dba268', wash: 'rgb(160 92 62 / 0.62)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#a9654c', wash: 'rgb(104 50 50 / 0.62)' },
         edge: ['#5c3a3c', '#f0b272'], blade: ['#a5552f', '#f0a04c'], dots: ['#ffd27a', '#ff9d4d', '#8a5a4c'], bands: 0.07,
-        plants: [[`${ADVENTURE}boulder`, 2.6, 3], [`${SPRITES}bush`, 2.3, 2, 'autumn'], grass, rock, [`${SPRITES}tree-linden`, 5.6, 2, 'autumn']], far: [[`${SPRITES}tree-oak`, 7.5, 3, 'autumn'], [`${SPRITES}tree-linden`, 7, 2, 'autumn'], [`${ADVENTURE}boulder`, 4.6, 2]], row: [`${ADVENTURE}boulder`, 1.7],
+        // nothing green grows before a volcano: spikes of rock (4 and 4.5 m high) and lava rocks
+        plants: [[`${ENCOUNTER}rock-fire`, 2.4, 4], [`${ENCOUNTER}spikes-fire`, 5.4, 2], [`${ENCOUNTER}spikes-fire-slim`, 4.5, 2]], far: [[`${ENCOUNTER}spikes-fire`, 5.4, 3], [`${ENCOUNTER}spikes-fire-slim`, 4.5, 2], [`${ENCOUNTER}rock-fire`, 4.6, 2]], row: [`${ENCOUNTER}rock-fire`, 1.7],
     },
     sky: {
         painting: { art: 'encounter-sky', horizon: 0.64 },

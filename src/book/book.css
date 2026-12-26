@@ -1,7 +1,7 @@
 .book { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: #dfe9bd; color: var(--ink); touch-action: none; }
 .book-lands, .book-land { position: absolute; inset: 0; overflow: hidden; }
 .book-lands { z-index: 0; } /* the dragons are ordered among themselves only */
-.book-painting { position: absolute; background: var(--art, none) center / 100% 100% no-repeat; filter: var(--light-place, none); } /* the light of the hour: hour.js */
+.book-painting { position: absolute; background-image: var(--art, none); background-size: 100% 100%; filter: var(--light-place, none); } /* the light of the hour: hour.js */
 
 .book > .book-close {
     position: absolute;

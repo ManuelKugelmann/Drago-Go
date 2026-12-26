@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENE, STEPS } from '../src/data/garden.js';
 import { openSteps } from '../src/garden/rules.js';
+import { DRAGON_SPOTS } from '../src/garden/dragons.js';
 import { beyond, gardenView, guideSpot, landHeight, missingText, signSpot, touchBoxes } from '../src/garden/view.js';
 
 test('a new garden offers the first step and says how many stars are missing', () => {
@@ -46,8 +47,16 @@ test('the dragon that leads stands beside the place, on the ground, and not in f
         const [x, y] = guideSpot(step);
         assert.ok(Math.abs(x - step.at[0]) > 100 && x > 60 && x < SCENE.width - 60 && y >= 480 && y <= 612, step.id);
     }
-    const nest = STEPS[0], after = openSteps({ done: { nest: 'straw' } }).map(signSpot), [x] = guideSpot(nest, after);
+    const nest = STEPS[0], after = openSteps({ done: { nest: 'straw' } }).map(signSpot), [x] = guideSpot(nest, [], after);
     assert.ok(after.every(([a, b]) => Math.hypot(a - x, b - 496) > 60));
+});
+
+test('on a phone held sideways, where the signs are large, no sign stands on the head of the dragon that leads', () => {
+    const unit = landHeight(844, 390) / SCENE.height, done = Object.fromEntries(STEPS.slice(0, 10).map((step) => [step.id, step.looks[0].id])), open = openSteps({ done });
+    for (const step of open) {
+        const signs = open.filter((other) => other !== step).map(signSpot), [x, y] = guideSpot(step, DRAGON_SPOTS, signs, unit);
+        for (const [a, b] of signs) assert.ok(Math.abs(a - x) > 30 + 33 / unit || b + 58 / unit < y - 100 || b - 15 / unit > y, `${step.id}: a sign at ${a}, ${b} on the dragon at ${x}, ${y}`);
+    }
 });
 
 test('the garden fills a phone held sideways, and upright there is sky above it so that enough of it is in sight', () => {

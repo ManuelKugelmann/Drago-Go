@@ -38,7 +38,7 @@ const TAU = Math.PI * 2;
 const LINE = '#4a2f2a';
 const outlined = (ctx, fill, width = 7) => { ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = width; ctx.stroke(); };
 
-// Drawn by code, 192 × 192 with the foot at the bottom centre. `cactus` and `palm` have no painting at all.
+// Drawn by code, 192 × 192 with the foot at the bottom centre: what stands there while a painting is missing.
 const DRAWN = {
     cactus(ctx) {
         const arm = (points, wide) => { for (const [w, c] of [[wide + 12, LINE], [wide, '#6fae5c']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); points.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.stroke(); } };
@@ -64,11 +64,11 @@ const DRAWN = {
     leaves(ctx) { for (const [x, y, r] of [[60, 140, 44], [132, 140, 44], [96, 104, 50]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); outlined(ctx, '#7dbb5e'); } ctx.fillStyle = '#a3d57c'; for (const [x, y] of [[80, 92], [122, 122], [58, 128]]) { ctx.beginPath(); ctx.arc(x, y, 14, 0, TAU); ctx.fill(); } },
     tree(ctx) { ctx.fillStyle = '#8a5f3c'; ctx.fillRect(84, 130, 24, 58); ctx.strokeStyle = LINE; ctx.lineWidth = 6; ctx.strokeRect(84, 130, 24, 58); for (const [x, y, r] of [[58, 96, 40], [134, 96, 40], [96, 60, 50], [96, 108, 40]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); outlined(ctx, '#6fb058', 6); } },
 };
-const standIn = (name) => (DRAWN[name] ? name : /tree|fir/.test(name) ? 'tree' : /rock|boulder|crystal|heap/.test(name) ? 'stone' : 'leaves');
+const standIn = (name) => (/palm/.test(name) ? 'palm' : /desert-bush/.test(name) ? 'cactus' : /tree|fir/.test(name) ? 'tree' : /rock|boulder|crystal|heap|spikes/.test(name) ? 'stone' : 'leaves');
 
 /** One thing beside the way: [near, middle, far] canvases, each square with the foot at the bottom centre. look: 'autumn' | 'sunk' | none. */
 async function prepare(name, look, haze) {
-    const image = DRAWN[name] ? null : await picture(name);
+    const image = await picture(name);
     const whole = sheet(192, 192), ctx = whole.getContext('2d');
     ctx.lineJoin = ctx.lineCap = 'round';
     ctx.imageSmoothingQuality = 'high';
