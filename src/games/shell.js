@@ -15,7 +15,6 @@
 // A screen may export `options`: ownDragon – the dragon stands in the scene of the game, so the bubble in the head points down to it;
 //     in every other game the dragon stands in the head beside its bubble, and glad() makes it hop;
 //   quiet – nothing moves in the painting behind it (data/ambient.js): it paints its own place, or needs quick eyes;
-//   place – it paints its own place over the whole window: this painting of it (public/art/<name>.webp) hangs behind the end of the round, instead of the game's own;
 //   homeLand – it plays in the home of the dragon's kind: the painting of that land (data/scenes.js) hangs behind it and behind the end of the round, instead of the game's own;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
 // Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
@@ -48,7 +47,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         const frame = document.createElement('div'), overlay = frame.appendChild(document.createElement('div'));
         frame.className = 'game-window';
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
-        const art = options.place || (options.homeLand && SCENES[friend.category]?.art) || game.art;
+        const art = (options.homeLand && SCENES[friend.category]?.art) || game.art;
         const time = daytime(new Date().getHours());
         lightGame(overlay, game, time);
         frame.setAttribute('role', 'dialog');

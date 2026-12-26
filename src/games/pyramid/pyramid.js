@@ -20,7 +20,7 @@ const TURNS = [1.5, -1, 0.5, -1.5, 1]; // degrees by which the stones with the d
 const ASKS = 'Welche Zahl fehlt?';
 const key = ([row, index]) => `${row}-${index}`;
 
-export const options = { ownDragon: true, quiet: true, place: PLACE.upright }; // behind the end of the round; a wide window gets the wide one (ACROSS in ../place.js)
+export const options = { ownDragon: true, quiet: true };
 
 export function start(stage, { friend, grade, random, fresh, say, finish, teach }) {
     const pyramid = newPyramid({ grade, random, fresh });
