@@ -111,8 +111,16 @@ export function roomBehind(island, { x, y }) {
     return rows;
 }
 
+const WET = new Set(['river', 'sea']), DRY = 0.26; // the bank of a river swings, up to so much of a tile: no foot stands in the water
+
+/** How far to the side something on a tile stands, in tiles: away from water on one side of it. */
+export function besideWater(island, { x, y }) {
+    const wet = (atX) => (WET.has(island.tiles[y]?.[atX]) ? 1 : 0);
+    return (wet(x - 1) - wet(x + 1)) * DRY;
+}
+
 /**
- * The tiles of a level something stands on, row by row: [{ x, y, kind: 'tree' | 'rock' | 'crystal', pick, flip, grown }] (stands.js).
+ * The tiles of a level something stands on, row by row: [{ x, y, kind: 'tree' | 'rock' | 'crystal', pick, flip, grown, aside }] (stands.js, besideWater).
  * One grows larger only where it covers nothing: no ground to walk on behind it, and nothing that is tapped behind or beside it.
  */
 export function standingOf(island) {
@@ -121,12 +129,12 @@ export function standingOf(island) {
         if (tile === 'tree') list.push({ x, y, kind: 'tree' });
         else if (tile === 'rock') list.push({ x, y, kind: island.rocks === 'crystal' ? 'crystal' : 'rock' });
     }));
-    return variedStands(list, { names: standingNames(island), room: (tile) => roomBehind(island, tile), some: speck });
+    return variedStands(list, { names: standingNames(island), room: (tile) => roomBehind(island, tile), some: speck }).map((one) => ({ ...one, aside: besideWater(island, one) }));
 }
 
 /** Draws what stands on one tile, as stands.js gave it its picture, its side and its size. art: the pictures that have loaded (name -> picture). */
-export function drawStandingTile(ctx, island, { x, y, kind, pick = 0, flip = false, grown = 1 }, T, art) {
-    const px = x * T, py = y * T, look = lookOf(island), foot = [px + T / 2, py + T * 0.96];
+export function drawStandingTile(ctx, island, { x, y, kind, pick = 0, flip = false, grown = 1, aside = 0 }, T, art) {
+    const px = (x + aside) * T, py = y * T, look = lookOf(island), foot = [px + T / 2, py + T * 0.96];
     const painted = STANDING_ART[island.theme]?.[kind], image = painted && art?.get(painted.names[pick % painted.names.length]);
     ctx.save();
     ctx.translate(foot[0], foot[1]); // it grows and turns about its foot

@@ -161,10 +161,10 @@ export function createDeep(scene, { lost, ready, inSight }) {
     // Trees and rocks never change; all that look the same share a picture.
     function dressStanding() {
         const kinds = new Map();
-        for (const { x, y, kind, pick, flip, grown } of standing) { // one picture for each look; how large it stands is the sheet's
+        for (const { x, y, kind, pick, flip, grown, aside } of standing) { // one picture for each look; how large it stands is the sheet's
             const which = `${kind} ${pick} ${flip}`;
             if (!kinds.has(which)) kinds.set(which, uprightPicture(SHARED_PX, (ctx, T) => { ctx.translate(-x * T, -y * T); drawStandingTile(ctx, island, { x, y, kind, pick, flip }, T, scene.art); }));
-            stand(`${x},${y}`, { x, y }, kinds.get(which), true, grown);
+            stand(`${x},${y}`, { x: x + aside, y }, kinds.get(which), true, grown);
         }
     }
 
@@ -188,7 +188,7 @@ export function createDeep(scene, { lost, ready, inSight }) {
         const moved = (who, { x, y }) => ({ x: who.x + x * way, y: who.y + y * way }), goes = dragonAside(dragon, shrine);
         for (const tree of standing) {
             const key = `${tree.x},${tree.y}`, aside = treeAside(tree, shrine);
-            if (aside.x) stand(key, moved(tree, aside), upright.get(key).picture, true, tree.grown);
+            if (aside.x) stand(key, moved({ x: tree.x + tree.aside, y: tree.y }, aside), upright.get(key).picture, true, tree.grown);
         }
         for (const thing of island.things) {
             if (upright.has(thing.id) && thing !== shrine && passable(island, state, thing.x, thing.y)) stand(thing.id, moved(thing, guardianAside(thing, shrine, dragon)), upright.get(thing.id).picture);

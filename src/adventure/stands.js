@@ -12,7 +12,7 @@ const MIRRORED = 0.4; // the same picture the other way round counts this much o
 /**
  * tiles: [{ x, y, kind }], row by row. names(kind): how many pictures that kind has. room(tile): how many rows behind it it may cover, 0 to ROOM.
  * some(x, y, n): 0..1, always the same for the same numbers.
- * -> the tiles, each with { pick: which of its kind's pictures, flip: mirrored, grown: times its usual size }
+ * -> the tiles, each with { pick: which of its kind's pictures, flip: mirrored, grown: times its usual size, aside: 0, as many tiles beside its middle }
  */
 export function variedStands(tiles, { names, room, some }) {
     const laid = new Map(), at = (x, y, kind) => { const one = laid.get(`${x},${y}`); return one?.kind === kind ? one : null; };
@@ -25,7 +25,7 @@ export function variedStands(tiles, { names, room, some }) {
         }
         const seen = (way) => NEAR.reduce((sum, [dx, dy, much]) => { const one = at(x + dx, y + dy, kind); return sum + (one?.pick === way.pick ? much * (one.flip === way.flip ? 1 : MIRRORED) : 0); }, 0);
         const { pick, flip } = ways.map((way) => ({ ...way, seen: seen(way) })).sort((a, b) => a.seen - b.seen || a.luck - b.luck)[0];
-        const free = room(tile), [least, most] = !free ? SMALL : free >= ROOM && kind === 'tree' ? TALL : LARGE, stands = { ...tile, pick, flip, grown: least + (most - least) * some(x, y, 6) };
+        const free = room(tile), [least, most] = !free ? SMALL : free >= ROOM && kind === 'tree' ? TALL : LARGE, stands = { aside: 0, ...tile, pick, flip, grown: least + (most - least) * some(x, y, 6) };
         laid.set(`${x},${y}`, stands);
         return stands;
     });
