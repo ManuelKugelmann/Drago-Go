@@ -44,9 +44,21 @@
 .nests-why { width: min(100%, 340px); } /* one width, whatever it says: a slip that grew with its words would move with every tap */
 .nests-why:empty { visibility: hidden; }
 
-.nests-eggs { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: 8px; width: min(100%, calc(var(--count) * 76px)); border-radius: 20px; }
-.game .nests-eggs button { min-height: 62px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
-.nests-eggs b { width: min(100%, 52px); height: 60px; font-size: 24px; box-shadow: 0 3px 6px rgb(8 20 20 / 0.45); }
+/* the eggs to choose from lie in a long nest of their own, woven like those of the board, each in its hollow */
+.nests-eggs {
+    --rim: 13px;
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+    box-sizing: border-box;
+    width: min(100%, calc(var(--count) * 78px + 2 * var(--rim)));
+    border: var(--rim) solid transparent;
+    border-image: url(/art/boards/nest-0.webp) 38 / var(--rim) / 2px stretch;
+    border-radius: 16px;
+    background: url(/art/boards/nest-15.webp) 0 72% / calc(100% / var(--count)) auto repeat-x padding-box, #7f8c55 border-box;
+    filter: drop-shadow(0 4px 5px rgb(8 20 12 / 0.5));
+}
+.game .nests-eggs button { min-height: 66px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.nests-eggs b { width: min(86%, 50px); height: 58px; font-size: 24px; box-shadow: 0 4px 5px rgb(24 26 10 / 0.55); }
 .nests-foot { display: flex; justify-content: center; gap: 10px; }
 .game .nests-foot .nests-tip { display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; } /* as wide as its longest words from the start: "Tipp (noch 1)" becomes "Tipp" and nothing moves */
 .nests-tip span { grid-area: 1 / 1; }
@@ -58,9 +70,9 @@
     .nests .nests-rule, .nests .nests-why { padding: 1px 4px; }
     .nests-why { font-size: 13px; }
     .nests-why { min-height: 1.3em; }
-    .nests-eggs { gap: 5px; }
+    .nests-eggs { --rim: 9px; }
     .game .nests-eggs button { min-height: 48px; }
-    .nests-eggs b { height: 46px; font-size: 19px; }
+    .nests-eggs b { width: min(86%, 39px); height: 44px; font-size: 19px; }
     .game .nests-foot button { min-height: 40px; }
 }
 
