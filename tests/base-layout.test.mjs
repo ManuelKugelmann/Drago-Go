@@ -8,9 +8,9 @@ import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
 import { bedsFirst } from '../src/base/world/room.js';
 import { heapInside, vistaBehind } from '../src/base/hollow/relief.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
-import { doorAt, firstLook, hollowOn } from '../src/base/hollow/window.js';
+import { doorAt, firstLook, hollowOn, placeBefore } from '../src/base/hollow/window.js';
 import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
-import { knotAt, netMesh, placeOf, unpackFar } from '../src/kit/net.js';
+import { farAt, knotAt, netMesh, placeOf, unpackFar } from '../src/kit/net.js';
 import { cameraBetween, eyeOn, gripped, nearShot, pointAt, within } from '../src/kit/pan.js';
 import { project, windowCamera } from '../src/scene3d/maths.js';
 
@@ -218,4 +218,14 @@ test('who lies down takes a nest that is free, everybody else keeps the place of
     assert.deepEqual(places(['lie', 'lie', 'lie']), [0, 1, 3]);
     assert.deepEqual(places(['stand', 'sit', 'stand']), [0, 1, 2]);
     assert.deepEqual(places(['lie', 'lie', 'lie', 'lie', 'lie', 'lie']), [0, 1, 2, 3, 4, 5]);
+});
+
+test('nobody who stands before an opening hides the name of the cavern, and who stands behind its board stands on the painted ground', () => {
+    const net = JSON.parse(readFileSync(new URL(`../public/art/deep/${HOLLOW.picture}.json`, import.meta.url))), relief = { ...net, far: unpackFar(net) }, [wide, high] = HOLLOW.unit;
+    for (const [id, { board: [a, b] }] of Object.entries(HOLLOW_THINGS)) for (const place of HOLLOW.doors[id] ? [0, 1, 2, 3] : []) {
+        const { at: [x, y, z], tall } = placeBefore(id, place), share = HOLLOW.away / (HOLLOW.away - z), u = 0.5 + (x * share) / wide, v = 0.5 - (y * share) / high, half = (0.37 * tall * share) / wide;
+        const beside = u + half <= a[0] + 0.004 || u - half >= b[0] - 0.004, edge = a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (u - a[0]) / (b[0] - a[0])));
+        assert.ok(beside || v <= edge, `${id}, place ${place}: feet at ${v.toFixed(3)}, board from ${edge.toFixed(3)} on`);
+        if (!beside && z < HOLLOW.doors[id].at[2] - 20) assert.ok(Math.abs(placeOf(HOLLOW, u, v, farAt(relief, u, v))[2] - z) < 15, `${id}, place ${place} is not on the ground`);
+    }
 });

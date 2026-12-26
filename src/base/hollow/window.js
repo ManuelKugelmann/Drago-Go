@@ -17,10 +17,13 @@ const LETTERS = { px: 11, units: 17 }; // on its signs: px at least as they are 
 export const dragonHigh = ({ half, high }) => Math.min(high, half * 2, DRAGON);
 
 const PLACES = [[0, 6, 0.82], [-0.62, 2, 0.7], [0.62, -1, 0.64], [1.05, 8, 0.66]]; // before an opening: how far aside (shares of half its width, or of a dragon's height), units nearer to the child, how high; the last one is a visitor's
+// where the board of a cavern stands on its ledge, not below it: who would hide it stands behind it, and beside it. [units aside, up, nearer] from the place of its opening, by place
+const BY_THE_BOARD = { 'cave-fire': { 1: [-134, 11, -84] }, 'cave-desert': { 0: [9, 0, 6], 1: [-72, 6, -56] } };
 /** Where the first, second, third dragon stands before an opening. -> { at, tall } */
 export function placeBefore(id, place) {
     const { at: [x, y, z], half } = HOLLOW.doors[id], high = dragonHigh(HOLLOW.doors[id]), [aside, nearer, small] = PLACES[Math.min(place, PLACES.length - 1)];
-    return { at: [x + aside * Math.min(half, high), y, z + nearer], tall: high * small };
+    const by = BY_THE_BOARD[id]?.[place] ?? [aside * Math.min(half, high), 0, nearer];
+    return { at: [x + by[0], y + by[1], z + by[2]], tall: high * small };
 }
 
 /** Where a place [x, y, z] of the cavern is seen in the plane z = 0 by the eye at rest. */
