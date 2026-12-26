@@ -2,7 +2,9 @@
 // The kinds are data (src/data/tasks/); which kinds a grade gets is in src/data/curriculum.js.
 // Here are only the shapes: how a kind and one of its items become a task. Question texts are German
 // because the player reads them.
+// Where a kind has further wrong answers, the task names up to two of them in `more`: for games that offer four or five (src/games/how-many.js).
 import { LANGUAGE_KINDS } from '../data/tasks/index.js';
+import { CLOSED, MORE } from '../data/tasks/more.js';
 import { pick, shuffled, weighted } from './chance.js';
 import { tapped } from './answers.js';
 import { unlike } from './alike.js';
@@ -14,11 +16,21 @@ const CHOICES = 3;
 const inBand = (grade) => (item) => (item.from ?? 1) <= grade && grade <= (item.to ?? LAST_GRADE);
 const filled = (question, item) => question.replace(/\{(\w+)\}/g, (_, field) => item[field]);
 
+// wrong: all there are, the three shown are made of the first two.
+function dealt(random, question, right, wrong) {
+    const task = tapped(random, question, right, wrong), more = [...new Set(wrong)].filter((each) => !task.choices.includes(each)).slice(0, 2);
+    return more.length ? { ...task, more } : task;
+}
+
+const setOf = new Map(CLOSED.map((id) => [LANGUAGE_KINDS[id], [...new Set(LANGUAGE_KINDS[id].items.flatMap((item) => item.forms))]]));
+const listOf = new Map(Object.entries(MORE).map(([id, list]) => [LANGUAGE_KINDS[id], list]));
+
 // An item with `forms`: the right one first, then two wrong ones.
 function fromForms(random, kind, items) {
     const item = pick(random, items);
     const [right, ...wrong] = item.forms;
-    return tapped(random, filled(kind.question, item), right, wrong);
+    const others = setOf.has(kind) ? shuffled(random, setOf.get(kind).filter((each) => !item.forms.includes(each))) : listOf.get(kind)?.get(item.word ?? item.text) ?? [];
+    return dealt(random, filled(kind.question, item), right, [...wrong, ...others]);
 }
 
 // The items of one group, each group that has items being as likely as the others.
@@ -38,7 +50,7 @@ const SHAPES = {
             // a group that is right for this item, too (item.also), counts as right where all groups are shown,
             // and is never dealt as a wrong answer where only some are
             if (kind.groups.length <= CHOICES) return { question, answer: item.group, input: 'choice', choices: [...kind.groups], ...(item.also ? { also: item.also } : {}) };
-            return tapped(random, question, item.group, shuffled(random, kind.groups.filter((group) => group !== item.group && !item.also?.includes(group))));
+            return dealt(random, question, item.group, shuffled(random, kind.groups.filter((group) => group !== item.group && !item.also?.includes(group))));
         },
     },
     translate: {
@@ -47,7 +59,7 @@ const SHAPES = {
         task(random, kind, lists) {
             const [word, ...others] = shuffled(random, pick(random, lists));
             // a word that is right for this one, too, is never a wrong answer
-            return tapped(random, filled(kind.question, word), word[kind.field], unlike(word, others, kind.field).map((each) => each[kind.field]));
+            return dealt(random, filled(kind.question, word), word[kind.field], unlike(word, others, kind.field).map((each) => each[kind.field]));
         },
     },
 };

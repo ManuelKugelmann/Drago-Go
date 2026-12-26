@@ -238,6 +238,7 @@ export function check(task, input) // -> boolean
 `grade` is the school grade 1–13 (number, numeric string, or missing → grade 1).
 Arithmetic is generated, never copied from books or sites. Grade tables in `src/data/curriculum.js` (`MATHS_BY_GRADE`, `LANGUAGE_BY_GRADE`).
 `input: 'number'`: whole number of at most 5 digits, typed on the pad; the question is a term and the panel adds ` = ?`.
+`more` (language tasks only, not always): up to two further wrong answers, none of them in `choices`, for games that offer four or five (`src/data/tasks/more.js`).
 `input: 'choice'`: exactly 3 `choices` and a complete question (language tasks, and maths that cannot be typed:
 negative numbers, fractions, decimals, remainders, large numbers, answers with a unit).
 

@@ -1,0 +1,85 @@
+// A fourth and a fifth answer for language tasks: games with up to five gates or streams (src/games/how-many.js) offer them, too. Each is wrong for its question and none of
+// the three `forms` of the item. Only kinds with short answers have them: long ones do not fit on five boards. tests/tasks-more.test.mjs checks all of them.
+// A row: what is asked (`word` or `text` of the item), then the two answers.
+const rows = (list) => new Map(list.map(([asked, ...answers]) => [asked, answers]));
+/** 'go: goes, going; see: sees, seeing' */
+const words = (text) => rows(text.split(';').map((row) => { const [asked, answers] = row.split(':'); return [asked.trim(), ...answers.split(',').map((one) => one.trim())]; }));
+
+/** Kinds whose answers are a small set, each right for its own question only: whatever else is in the set is wrong. */
+export const CLOSED = ['vowel', 'syllables', 'colourDay', 'numberWord', 'italianColourDay', 'italianNumber', 'italianArticle'];
+
+export const MORE = {
+    rhyme: words(`Haus: Hase, Hose; Hund: Hahn, Huhn; Tisch: Tuch, Topf; Hose: Haut, Herz; Katze: Kasse, Kappe; Baum: Ball, Brot; Sonne: Suppe, Seife; Kuh: Kohl, Kinn;
+        Nase: Nagel, Nudel; Ball: Brot, Buch; Wand: Wurm, Wolf; Stern: Stirn, Storch; Buch: Busch, Bild; Topf: Tisch, Tanz; Bein: Berg, Brot; Kanne: Karte, Kette;
+        Hut: Huhn, Hals; Zahn: Zwerg, Zahl; Rose: Ratte, Rabe; Licht: Laub, Luchs; Schnee: Schnur, Schal; Nacht: Nase, Nuss; Wurm: Wand, Wolf; Fee: Feld, Fest;
+        Kissen: Katzen, Kisten; Berg: Bach, Brot; Schwein: Schwert, Schwanz; Glück: Gras, Gold; Brot: Blatt, Bett; Regen: Rasen, Rosen; Kuchen: Kannen, Kasse;
+        Lampe: Leiter, Liste; Wiese: Wange, Woche; Mücke: Möwe, Matte; Ring: Rauch, Rohr; Fliege: Feder, Farbe; Tasche: Tonne, Tinte; Zange: Ziege, Zelte`),
+    plural: words(`Hund: Hunds, Hundes; Katze: Katzes, Kätzer; Haus: Hausen, Hauses; Baum: Baume, Baums; Kind: Kinde, Künder; Buch: Buchs, Büchen; Apfel: Apfels, Äpfeler;
+        Blume: Blumes, Blümer; Auto: Autoen, Auter; Maus: Mause, Mauser; Vogel: Vogels, Vögeler; Stuhl: Stuhle, Stuhls; Ei: Eiers, Eies; Hand: Hande, Hands;
+        Drache: Draches, Drächer; Nacht: Nachte, Nachts; Tisch: Tischs, Tüscher; Stern: Sterns, Stirne; Schuh: Schuhs, Schühen; Zahn: Zahnen, Zahns; Fuß: Fußen, Fußes;
+        Ball: Balls, Baller; Bild: Bilden, Bildes; Kleid: Kleiden, Kleides; Lied: Lieds, Liedes; Wort: Worts, Wörts; Glas: Glasen, Glaser; Blatt: Blatts, Blatten;
+        Wald: Walds, Walden; Mann: Manns, Mannes; Frau: Fraus, Fräuer; Uhr: Uhrs, Uhrer; Tasche: Tasches, Täscher; Lampe: Lampes, Lämper; Frosch: Froschs, Froschen;
+        Fluss: Flusses, Flussen; Stadt: Stadts, Stadter; Zug: Zugs, Zugen; Kuh: Kuhs, Küher; Bett: Betts, Bettes; Auge: Auges, Äuger; Ohr: Ohrs, Ohrer; Hemd: Hemds, Hemdes;
+        Schaf: Schafs, Schafes; Brief: Briefes, Brieve; Pferd: Pferds, Pferdes; Berg: Berger, Berges; Sofa: Sofaen, Sofer; Oma: Omaen, Omer; Kino: Kinoen, Kiner`),
+    opposite: words(`groß: rund, neu; heiß: hart, süß; hell: grau, weiß; laut: leer, müde; schnell: weit, hoch; alt: klug, groß; voll: rund, satt; nass: sauber, glatt;
+        hart: rund, neu; schwer: groß, rund; lang: dick, hoch; dick: lang, rund; früh: heute, immer; oben: links, vorne; links: oben, hinten; innen: links, hinten;
+        Tag: Morgen, Stunde; Anfang: Weg, Teil; Freund: Vater, Gast; Sommer: Urlaub, Wärme; fragen: lachen, malen; kommen: sitzen, rennen; lachen: reden, tanzen;
+        öffnen: ziehen, halten; kaufen: sparen, kochen; geben: werfen, malen; suchen: laufen, rufen; gewinnen: rennen, kämpfen; anfangen: mitmachen, losgehen;
+        sauber: trocken, bunt; gesund: alt, dünn; reich: jung, dick; mutig: klug, schnell; fröhlich: laut, satt; richtig: wichtig, langsam; billig: klein, neu;
+        stark: kurz, leise; viel: groß, genug; immer: heute, gleich; offen: voll, rund; schön: neu, bunt; leicht: klein, dünn`),
+    personForm: rows([
+        ['Du ___ schnell. (laufen)', 'laufe', 'laufen'], ['Er ___ ein Buch. (lesen)', 'lese', 'lesst'], ['Du ___ gern Eis. (essen)', 'esse', 'ess'],
+        ['Das Kind ___ tief. (schlafen)', 'schlafe', 'schläfst'], ['Ich ___ ein Lied. (singen)', 'singen', 'singet'], ['Wir ___ im Garten. (spielen)', 'spielst', 'spiel'],
+        ['Ihr ___ sehr laut. (lachen)', 'lache', 'lach'], ['Du ___ einen Brief. (schreiben)', 'schreibe', 'schreib'], ['Der Hund ___ den Ball. (sehen)', 'sehe', 'siehst'],
+        ['Du ___ den Ball. (werfen)', 'werfe', 'wirft'], ['Oma ___ mir ein Buch. (geben)', 'gebe', 'gibst'], ['Du ___ mir immer. (helfen)', 'helfe', 'hilft'],
+        ['Er ___ mit dem Rad. (fahren)', 'fahre', 'fährst'], ['Ich ___ gern Saft. (trinken)', 'trinkt', 'trunke'], ['Die Kinder ___ ein Bild. (malen)', 'male', 'mal'],
+        ['Du ___ sehr gut. (schwimmen)', 'schwimme', 'schwimm'], ['Der Vogel ___ hoch. (fliegen)', 'fliege', 'flieg'], ['Ihr ___ nach Hause. (gehen)', 'gehe', 'geh'],
+        ['Du ___ einen Hut. (tragen)', 'trage', 'tragen'], ['Er ___ den Apfel. (nehmen)', 'nehme', 'nimmst'], ['Wir ___ neue Wörter. (lernen)', 'lerne', 'lern'],
+        ['Mia ___ das Tor. (treffen)', 'treffe', 'triffst'], ['Du ___ viel. (wissen)', 'wissen', 'wisse'], ['Ich ___ müde. (sein)', 'sind', 'sein'],
+        ['Du ___ mein Freund. (sein)', 'ist', 'sind'], ['Wir ___ einen Hund. (haben)', 'habe', 'hast'], ['Er ___ Hunger. (haben)', 'habe', 'hast'], ['Ihr ___ toll! (sein)', 'bist', 'ist'],
+    ]),
+    verbForm: rows([
+        ['Gestern ___ ich nach Hause.', 'gingte', 'gehe'], ['Gestern ___ er ein Lied.', 'sangte', 'singt'], ['Gestern ___ wir Kuchen.', 'essen', 'asen'],
+        ['Letzte Woche ___ sie einen Brief.', 'schriebte', 'schreibt'], ['Früher ___ ich gern Milch.', 'trankte', 'trinke'], ['Gestern ___ der Hund weg.', 'läuft', 'lauf'],
+        ['Gestern ___ ich ein Reh.', 'sehe', 'siehte'], ['Letzte Nacht ___ ich gut.', 'schlafe', 'schlaf'], ['Gestern ___ er ins Wasser.', 'sprangte', 'springt'],
+        ['Gestern ___ wir im See.', 'schwimmen', 'schwammten'], ['Früher ___ Opa oft vor.', 'liest', 'lies'], ['Gestern ___ sie den Ball.', 'fandte', 'findet'],
+        ['Gestern ___ der Vogel fort.', 'flogte', 'fliegt'], ['Gestern ___ ich früh auf.', 'stehe', 'standte'], ['Gestern ___ er mir ein Bild.', 'gibt', 'gib'],
+        ['Gestern ___ Mama mit dem Bus.', 'fährt', 'fahr'], ['Gestern ___ wir zu Oma.', 'kommen', 'kammen'], ['Gestern ___ ich meinem Papa.', 'helfe', 'hilf'],
+        ['Gestern ___ sie ihre Jacke.', 'vergisst', 'vergess'], ['Er hat gut ___.', 'schlafen', 'schlief'], ['Ich habe Saft ___.', 'trinken', 'trank'],
+        ['Wir sind weit ___.', 'laufen', 'lief'], ['Du hast toll ___.', 'singen', 'sang'], ['Sie hat ein Buch ___.', 'lesen', 'las'], ['Ich habe Nudeln ___.', 'essen', 'aß'],
+        ['Er ist nach Hause ___.', 'gehen', 'ging'], ['Wir haben einen Brief ___.', 'schreiben', 'schrieb'], ['Der Vogel ist hoch ___.', 'fliegen', 'flog'],
+        ['Ich habe den Ball ___.', 'finden', 'fand'], ['Du bist ins Wasser ___.', 'springen', 'sprang'], ['Sie ist im See ___.', 'schwimmen', 'schwamm'],
+        ['Er hat mir ___.', 'helfen', 'half'], ['Wir haben ein Reh ___.', 'sehen', 'sah'], ['Ich bin früh ___.', 'aufstehen', 'aufstand'], ['Oma hat Kuchen ___.', 'backen', 'backte'],
+        ['Er hat das Spiel ___.', 'gewinnen', 'gewann'], ['Ich habe an dich ___.', 'denken', 'dachte'], ['Sie hat mich ___.', 'rufen', 'rief'],
+    ]),
+    comparison: rows([
+        ['Ein Elefant ist ___ als eine Maus.', 'groß', 'größte'], ['Eis schmeckt ___ als Spinat.', 'gut', 'beste'], ['Der Gepard läuft am ___.', 'schnell', 'schnelle'],
+        ['Ein Berg ist ___ als ein Hügel.', 'hoch', 'höchste'], ['Im Winter ist es ___ als im Sommer.', 'kalt', 'mehr kalt'], ['Die Schnecke ist am ___.', 'langsam', 'langsame'],
+        ['Ich esse ___ Nudeln als Reis.', 'gern', 'liebste'], ['Am ___ esse ich Pizza.', 'gern', 'liebste'], ['Opa ist ___ als Papa.', 'alt', 'älteste'],
+        ['Der Wal ist das ___ Tier.', 'größten', 'groß'], ['Ein Stein ist ___ als eine Feder.', 'schwer', 'schwersten'], ['Heute ist es ___ als gestern.', 'warm', 'wärmsten'],
+        ['Mia hat ___ Äpfel als Tim.', 'viel', 'viele'], ['Das war der ___ Tag im Jahr.', 'schön', 'schönstes'], ['Ein Auto ist ___ als ein Rad.', 'schnell', 'schnellsten'],
+        ['Die Maus ist ___ als die Katze.', 'klein', 'kleinsten'], ['Der Turm ist am ___.', 'hoch', 'höchste'], ['Honig ist ___ als Brot.', 'süß', 'süßesten'],
+        ['Dieser Weg ist ___ als der andere.', 'kurz', 'kürzesten'], ['Am ___ ist es im Bett.', 'warm', 'wärmste'], ['Ein Löwe ist ___ als eine Katze.', 'stark', 'stärksten'],
+        ['Das Kissen ist ___ als der Stein.', 'weich', 'weichsten'], ['Die Giraffe hat den ___ Hals.', 'lang', 'längste'], ['Nachts ist es ___ als am Tag.', 'dunkel', 'dunkelsten'],
+        ['gut, ___, am besten', 'gute', 'beste'], ['viel, mehr, am ___', 'vielen', 'mehr'], ['hoch, ___, am höchsten', 'hohe', 'höchste'], ['gern, lieber, am ___', 'gern', 'lieber'],
+    ]),
+    irregularPast: words(`go: goes, going; see: sees, seeing; eat: eats, eating; come: comes, coming; take: takes, taking; give: gives, giving; write: writes, writing; run: runs, running;
+        swim: swims, swimming; buy: buys, buying; make: makes, making; have: has, having; do: does, doing; say: says, saying; know: knows, knowing; find: finds, finding;
+        think: thinks, thinking; sing: sings, singing; drink: drinks, drinking; fly: flies, flying; sleep: sleeps, sleeping; tell: tells, telling; meet: meets, meeting;
+        leave: leaves, leaving; bring: brings, bringing; teach: teaches, teaching; speak: speaks, speaking; break: breaks, breaking; drive: drives, driving; sit: sits, sitting;
+        stand: stands, standing; catch: catches, catching; fall: falls, falling; wear: wears, wearing; feel: feels, feeling; begin: begins, beginning; build: builds, building;
+        choose: chooses, choosing; draw: draws, drawing; forget: forgets, forgetting; grow: grows, growing; keep: keeps, keeping; lose: loses, losing; ride: rides, riding;
+        send: sends, sending; spend: spends, spending; throw: throws, throwing; win: wins, winning; understand: understands, understanding; hold: holds, holding; sell: sells, selling`),
+    italianVerb: rows([
+        ['Io ___ Marco.', 'siamo', 'siete'], ['Tu ___ gentile.', 'siamo', 'siete'], ['Lei ___ a casa.', 'siamo', 'siete'], ['Noi ___ amici.', 'sei', 'è'], ['Voi ___ pronti?', 'sei', 'è'],
+        ['Loro ___ felici.', 'sei', 'siete'], ['Io ___ un cane.', 'abbiamo', 'avete'], ['Tu ___ fame?', 'abbiamo', 'hanno'], ['Lui ___ dieci anni.', 'abbiamo', 'hanno'],
+        ['Noi ___ una casa.', 'ho', 'ha'], ['Voi ___ tempo?', 'hai', 'ha'], ['Loro ___ due gatti.', 'abbiamo', 'hai'], ['Io ___ italiano.', 'parlano', 'parlate'],
+        ['Tu ___ bene.', 'cantano', 'cantate'], ['Lei ___ la pizza.', 'mangiano', 'mangiate'], ['Noi ___ a calcio.', 'gioco', 'gioca'], ['Voi ___ molto.', 'parlo', 'parla'],
+        ['Loro ___ a scuola.', 'vado', 'vai'], ['Io ___ a casa.', 'vanno', 'andate'], ['Tu ___ a Roma?', 'andiamo', 'vanno'], ['Lui ___ un libro.', 'leggono', 'leggete'],
+        ['Io ___ una lettera.', 'scrivono', 'scrivete'], ['Noi ___ l’acqua.', 'bevo', 'beve'], ['Loro ___ bene.', 'dormo', 'dormi'],
+    ]),
+    italianPlural: words(`il libro: le libre, i libre; la casa: le casi, i case; il cane: le cane, il cani; la mela: le mela, i mele; l’amico: gli amico, i amico; il gatto: i gatto, le gatti;
+        la porta: le porta, i porte; lo zaino: gli zaino, i zaino; la notte: i notte, la notti; il fiore: le fiore, il fiori; la stella: le stella, i stelle; il treno: i treno, le treno;
+        la chiave: i chiave, la chiavi; l’albero: gli albero, i albero; la scuola: le scuola, i scuole; il giorno: i giorno, le giorno; l’uovo: gli uovo, le uovo; la mano: le mano, i mano;
+        la città: i città, la cittì; il bambino: i bambino, le bambini; lo zio: i zio, gli zie; la sedia: le sedia, i sedie`),
+};
