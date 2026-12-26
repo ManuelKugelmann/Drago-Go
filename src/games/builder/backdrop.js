@@ -3,6 +3,7 @@
 import { farLand, grain, picture } from './art.js';
 import { WATER } from './crossing.js';
 import { lineTone } from '../line-tone.js';
+import { paintingFor } from '../place.js';
 import { COLOUR } from './themes.js';
 import { toX, toY } from './view.js';
 
@@ -100,7 +101,8 @@ export function paintFar(view, theme, ratio, ready) {
     const { width, height, cell } = view, deck = toY(view, 0), shore = toY(view, WATER + 0.55), wide = width + 2 * MARGIN;
     ctx.fillStyle = shade(ctx, 0, deck + cell, theme.sky);
     ctx.fillRect(-MARGIN, 0, wide, height);
-    if (farLand(ctx, theme.land, { left: -MARGIN, wide, y: deck + cell * 0.4 }, ready)) {
+    const { art, horizon, across } = theme.land, land = paintingFor(art, window.innerWidth, window.innerHeight).art;
+    if (farLand(ctx, { art: land, horizon: land === art ? horizon : across }, { left: -MARGIN, wide, y: deck + cell * 0.4 }, ready)) {
         ctx.save(); // the painting gets as calm as the colours of the theme
         ctx.globalCompositeOperation = 'saturation';
         ctx.fillStyle = `rgb(128 128 128 / ${1 - COLOUR})`;
