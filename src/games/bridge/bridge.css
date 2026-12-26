@@ -1,187 +1,250 @@
+/* "Buchstaben-Brücke": a gorge with a lake (public/art/bridge/, measures in src/data/gorge.js). The far land fills the window, whatever
+   its shape; the two rocks stand at its sides, the rope bridge hangs between them, the riddle hangs on a sign from above and the loose
+   letters float on the lake. */
 .bridge {
+    flex: 1;
     width: 100%;
-    container-type: inline-size; /* a stone is as large as the board's width allows (--stone) */
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
 }
 
-/* the rope bridge over the gorge of the painting, with a place for every plank: two ropes that hang through a little,
-   the planks hang with them (--sag and --at: bridge.js) */
-.bridge-stream { width: 100%; padding: 10px 8px; }
+/* the lamps hang under the dragon's words */
+.lights.bridge-lamps { --lamp: 18px; position: absolute; z-index: 1; width: max-content; left: 50%; top: calc(var(--head-high, 68px) + 22px); translate: -50% 0; } /* two classes: lights.css may come before or after this file */
+
+/* --px: one px of the rocks' pictures. --deck: how far down the bridge begins. --reach: how far the rocks' ends of the bridge come into
+   the window. --span: what the planks bridge. An upright window shows the rocks in their whole height. */
+.bridge-gorge {
+    --px: calc(100 * var(--vh) / var(--high));
+    --deck: calc(var(--deck-at) * var(--px));
+    --reach: min(14.5 * var(--vw), var(--left-end) * var(--px));
+    --span: calc(100 * var(--vw) - 2 * var(--reach));
+    --rock-top: calc(var(--deck) - var(--deck-at) * var(--px));
+    --bw: min(300px, 80 * var(--vw)); /* the sign: how wide, how far down it hangs, where its middle is */
+    --sign-top: 112px;
+    --sign-x: 50%;
+    --lit: brightness(calc(0.2 + 0.8 * var(--light, 1))); /* wood and dragon in the light of the hour, as the signs of every screen */
+    --good-rim: drop-shadow(0 0 2px #2f8f2f) drop-shadow(0 0 7px #b9f58e);
+    /* under the paintings rocks, a sky, a shore and a lake in plain colours, for the case that they are missing */
+    --scene:
+        var(--rock-left) calc(var(--reach) - var(--left-end) * var(--px)) var(--rock-top) / calc(var(--left-wide) * var(--px)) auto no-repeat,
+        var(--rock-right) calc(100 * var(--vw) - var(--reach) - (var(--right-wide) - var(--right-end)) * var(--px)) var(--rock-top) / calc(var(--right-wide) * var(--px)) auto no-repeat,
+        var(--far) 53% 50% / cover no-repeat,
+        linear-gradient(#77858a, #566267) 0 0 / var(--reach) 100% no-repeat,
+        linear-gradient(#77858a, #566267) 100% 0 / var(--reach) 100% no-repeat,
+        linear-gradient(#8fc7ea 0 40%, #b9cf8f calc(var(--shore) * 100% - 8%), #6d9dbb calc(var(--shore) * 100%), #3f6f93);
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: var(--scene);
+}
+/* by evening and by night it loses some colour and is multiplied with the light, as the pictures of the other games (hour.css) */
+.game-hour .bridge-gorge {
+    background: linear-gradient(var(--hour) 0 0), linear-gradient(rgb(128 128 128 / var(--hour-faded)) 0 0), var(--scene);
+    background-blend-mode: multiply, saturation, normal, normal, normal, normal, normal, normal;
+}
+
+/* The bridge: its planks hang on ropes that sag (--sag) towards the middle; --at says how far along a plank hangs (bridge.js). */
 .bridge-deck {
-    position: relative;
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 4px;
+    --plank-high: 46px;
+    --sag: 23px;
+    position: absolute;
+    left: var(--reach);
+    top: calc(var(--deck) - 0.38 * var(--plank-high));
+    width: var(--span);
+    height: var(--plank-high);
+    filter: var(--lit);
 }
-
-/* a plank that is still missing: a faint outline between the ropes */
-.bridge-plank {
-    height: 26px;
-    border: 2px dashed rgb(74 47 42 / 0.4);
-    border-radius: 6px;
-    background: rgb(255 246 226 / 0.16);
-    translate: 0 calc(var(--sag) * 4 * var(--at) * (1 - var(--at)));
+.bridge-planks { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--many, 10), 1fr); }
+.bridge-plank, .bridge-place, .bridge-lead { translate: 0 calc(var(--sag) * 4 * var(--at) * (1 - var(--at))); }
+/* a plank; the plain one under the picture is a little smaller, so it is not seen round it */
+.bridge-plank, .bridge-place {
+    margin-inline: -1.5px;
+    background: var(--plank) center / 100% 100% no-repeat, linear-gradient(#cfa066, #a87943) center / calc(100% - 8px) calc(100% - 8px) no-repeat;
 }
-
-.bridge-plank.laid {
-    border: 2px solid var(--edge);
-    border-image: url(/art/kit/board.webp) 60 fill / 9px / 1px;
-    background: linear-gradient(#e0a869, #c98d50) padding-box;
-    box-shadow: 0 4px 4px -1px rgb(30 40 50 / 0.4);
-}
-
-.bridge-ropes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.bridge-ropes path { fill: none; stroke: #6f4f33; stroke-width: 4.5px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.bridge-ropes .bridge-twist { stroke: #d2ad76; stroke-width: 2px; stroke-dasharray: 4 5; }
-
-.bridge-clue {
-    width: 100%;
-    min-height: 84px;
-    margin: 0;
-    padding: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 24px;
-    background: var(--paper) padding-box;
-    font-size: clamp(24px, 7.5 * var(--vw), 34px);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-align: center;
-    overflow-wrap: anywhere;
-    border: 0 solid transparent;
-    border-image: var(--frame-paper);
-    color: var(--ink);
-}
-
-.bridge-clue.solved { color: var(--good-ink); letter-spacing: 0; }
-
-.bridge-clue.sentence {
-    font-size: clamp(19px, 5.6 * var(--vw), 24px);
-    letter-spacing: 0;
-}
-
-.bridge-places {
-    width: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px;
-    min-height: 58px;
-    padding: 6px 10px 8px;
-}
-
-/* ten places stay in one row also on a 320 px phone: they start narrow and grow to 28 px where there is room */
 .bridge-place {
-    flex: 1 1 20px;
-    max-width: 28px;
-    height: 40px;
     display: grid;
     place-items: center;
-    border-bottom: 4px solid rgb(74 47 42 / 0.3);
-    font-size: min(26px, 7 * var(--vw));
-    font-weight: 700;
-    /* a letter is as large as its place allows, also where the phone writes larger: a wide one would stand on its neighbour's */
+    color: var(--ink);
+    font: 700 min(24px, calc(0.95 * var(--span) / var(--many, 10))) / 1 system-ui, sans-serif; /* words to learn stay in plain letters */
+    /* a letter is as large as its plank allows, also where the phone writes larger */
     -webkit-text-size-adjust: none;
     text-size-adjust: none;
 }
-
-.bridge-place.filled { border-color: #8fae5d; }
-
-/* a letter that stands there from the start: no line to write on */
-.bridge-place.given { border-color: transparent; }
-
-/* the article before the word */
+/* a plank that is still missing: a pale outline between the ropes */
+.bridge-place:not(.given, .filled) {
+    margin-inline: 2px;
+    border: 1.5px solid rgb(255 248 226 / 0.86);
+    border-radius: 4px;
+    background: rgb(255 248 226 / 0.27);
+}
+/* the article before the word, written over the planks at the left end */
 .bridge-lead {
-    height: 40px;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(100% * var(--share));
+    height: 100%;
+    box-sizing: border-box;
+    padding-right: 4px;
     display: grid;
-    place-items: center;
-    margin-right: 8px;
-    font-size: 22px;
-    font-weight: 700;
+    place-items: center end;
+    color: var(--ink);
+    font: 700 min(20px, calc(0.8 * var(--span) / var(--many, 10))) / 1 system-ui, sans-serif;
     opacity: 0.85;
 }
 
-/* the room of three rows is always kept, so the bridge, the clue and the word stand where they stood when a word has more stones */
+.bridge-ropes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.bridge-ropes path { fill: none; stroke: #4a2e1e; stroke-width: 4.5px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.bridge-ropes .bridge-twist { stroke: #c9a66f; stroke-width: 2.4px; stroke-dasharray: 4 5; }
+.bridge-ropes .thin { stroke-width: 3px; }
+.bridge-ropes .bridge-twist.thin { stroke-width: 1.4px; }
+
+/* The riddle on a sign of two boards that hangs from above on two ropes. */
+.bridge-clue {
+    position: absolute;
+    left: var(--sign-x);
+    top: var(--sign-top);
+    translate: -50% 0;
+    box-sizing: border-box;
+    width: var(--bw);
+    aspect-ratio: 620 / 200;
+    margin: 0;
+    padding: calc(var(--bw) * 0.03) calc(var(--bw) * 0.06) calc(var(--bw) * 0.04); /* of the sign's own width: a percentage would count the window's */
+    display: grid;
+    place-items: center;
+    text-align: center;
+    background: var(--sign) center / 100% 100% no-repeat, linear-gradient(#d2a56c, #b4854e) center / calc(100% - 10px) calc(100% - 10px) no-repeat;
+    color: var(--ink);
+    font: 700 calc(var(--bw) * 0.073) / 1.25 system-ui, sans-serif;
+    filter: var(--lit);
+}
+.bridge-clue::before, .bridge-clue::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 8%;
+    bottom: calc(100% - 8px);
+    width: 3px;
+    height: calc(var(--sign-top) + 16px);
+    border-inline: 1px solid #4a2e1e;
+    background: repeating-linear-gradient(170deg, #c9a66f 0 3px, #8d6a43 3px 5px);
+}
+.bridge-clue::after { left: auto; right: 8%; }
+.bridge-clue.solved { filter: var(--lit) var(--good-rim); } /* a green rim of light says it; the letters stay dark, they are what is read */
+@container game (max-aspect-ratio: 1 / 1) and (min-height: 600px) {
+    .bridge-gorge { --sign-top: 132px; }
+}
+
+/* The loose letters: pieces of wood on the lake, askew, each with its shadow in the water and a ring of ripples. Their box keeps the
+   room of the most rows a word of this round needs (--rows, --per-row: bridge.js), so the letters of every word lie round the same middle. */
 .bridge-stones {
-    --stone: clamp(48px, calc((100cqw - 4 * 8px) / 5), 56px);
-    width: 100%;
-    min-height: calc(3 * var(--stone) + 2 * 8px);
+    --gap: clamp(4px, 8 * var(--vw) - 15px, 16px);
+    --stone: clamp(44px, (100 * var(--vw) - 16px - 4 * var(--gap)) / 5, 56px); /* 44 px only narrower than any phone: one with its writing set large, where they are 52 px on the glass */
+    --row-gap: 14px;
+    --per-row: var(--per-row-upright);
+    --rows: var(--rows-upright);
+    position: absolute;
+    left: 50%;
+    bottom: clamp(8px, 14 * var(--vh) - 54px, 56px);
+    translate: -50% 0;
+    width: calc(var(--per-row) * var(--stone) + (var(--per-row) - 1) * var(--gap));
+    height: calc(var(--rows) * var(--stone) + (var(--rows) - 1) * var(--row-gap));
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    align-content: flex-start;
-    gap: 8px;
+    align-content: center;
+    gap: var(--row-gap) var(--gap);
 }
-
-/* five stones in a row on every phone (51 px on a 320 px one): thirteen stones are three rows, and all stay on the screen */
-.bridge-stone {
+.game .bridge-stone {
+    position: relative;
     width: var(--stone);
+    height: var(--stone);
     min-height: 0;
-    aspect-ratio: 1;
-    padding: 0;
-    border-radius: 16px 18px 14px 20px;
-    background: #d9b99c padding-box;
+    padding: 0 0 calc(var(--stone) * 0.16);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    rotate: var(--turn);
+    background:
+        var(--drift) center top / 100% auto no-repeat,
+        linear-gradient(#cfa066, #a87943) center 8% / 84% 62% no-repeat,
+        radial-gradient(closest-side, rgb(24 48 74 / 0.5), rgb(24 48 74 / 0)) center bottom / 100% 44% no-repeat;
     color: var(--ink);
-    font-size: 26px;
-    font-weight: 700;
-    border: 0 solid transparent;
-    border-image: var(--frame-brick);
+    font: 700 calc(var(--stone) * 0.54) / 1 system-ui, sans-serif;
+    filter: var(--lit);
 }
-
+.bridge-stone:nth-child(even) { translate: 0 6px; }
+.bridge-stone::after {
+    content: '';
+    position: absolute;
+    inset: 62% -14% -8%;
+    border: 2px solid transparent;
+    border-bottom-color: rgb(238 247 250 / 0.92);
+    border-radius: 50%;
+    pointer-events: none;
+}
 .bridge-stone.laid { visibility: hidden; }
-
-/* a wrong stone wobbles (motion.js); where nothing moves it gets a rim instead */
+/* a wrong piece wobbles (motion.js); where nothing moves it gets a rim instead */
 @media (prefers-reduced-motion: reduce) {
     .bridge-stone.wobble { outline: 3px solid var(--accent); }
 }
-
-/* a small phone with its writing set large (360x640 becomes 277x492): everything a little smaller, nothing below the
-   screen. Narrower than any phone, so 40 px are at least 52 px on the glass; a low screen of full width keeps 48 px. */
-@container game (max-height: 520px) and (max-width: 300px) {
-    .bridge { gap: 8px; }
-    .bridge-stream { padding: 6px 8px; }
-    .bridge-clue { min-height: 52px; padding: 6px 10px; font-size: clamp(20px, 6.5 * var(--vw), 28px); }
-    .bridge-places { min-height: 50px; padding: 3px 6px 5px; }
-    .bridge-clue.sentence { font-size: clamp(16px, 5 * var(--vw), 20px); }
-    .bridge-stones { --stone: 44px; min-height: calc(3 * var(--stone) + 2 * 6px); gap: 6px; }
-    .bridge-stone { font-size: 22px; }
+@container game (max-aspect-ratio: 1 / 1) and (max-height: 520px) {
+    .bridge-stones { --row-gap: 6px; }
 }
 
-/* held sideways (strips in shell.css): the clue beside the dragon's bubble, the stream and the word in the middle, the
-   stones in the bottom strip. That strip always has room for two rows (thirteen stones), so nothing moves from word to word. */
-@container game (min-width: 560px) and (max-height: 480px) {
-    .game-strips:has(.bridge) { --head-high: 84px; } /* four lines of the smallest writing fit the bubble with air around them */
-    .bridge-clue { grid-area: 1 / 2; box-sizing: border-box; height: var(--head-high); min-height: 0; padding: 4px 12px; font-size: clamp(24px, 5 * var(--vw), 32px); overflow: hidden; }
-    .bridge-clue.sentence { font-size: 16px; line-height: 1.2; letter-spacing: 0; }
-    /* the ropes run out of the picture on both sides; the planks keep their places */
-    .bridge-stream {
-        grid-area: 3 / 1 / 4 / -1;
-        box-sizing: border-box;
-        justify-self: stretch;
-        width: auto;
-        margin-inline: calc(-1 * max(var(--game-side), env(safe-area-inset-left))) calc(-1 * max(var(--game-side), env(safe-area-inset-right)));
-        padding: 6px max(24px, 50 * var(--vw) - 272px);
+/* The dragon on the left rock, looking at the bridge. When a word is whole it hops across (--goes), dipping with the bridge, and looks
+   back from the other rock for the next one. */
+.bridge-dragon {
+    --tall: min(84px, 15 * var(--vh));
+    --at: max(var(--reach) * 0.56, var(--tall) * 0.45);
+    --goes: 0.9s;
+    position: absolute;
+    z-index: 1;
+    left: var(--at);
+    top: calc(var(--deck) + 8px);
+    translate: -50% -86%; /* its feet (FEET in standing.js) */
+    width: calc(var(--tall) * 1.65); /* seen from the side it is about 0.6 of its square picture high */
+    aspect-ratio: 1;
+    overflow: hidden;
+    pointer-events: none;
+    filter: var(--lit);
+    transition: left var(--goes) linear;
+}
+.bridge-dragon.over { left: calc(100 * var(--vw) - var(--at)); }
+.bridge-dragon.turned { scale: -1 1; }
+.bridge-dragon.hops { animation: bridge-hops var(--goes) linear; }
+@keyframes bridge-hops {
+    12.5%, 87.5% { transform: translateY(calc(9px - 9%)); }
+    25%, 75% { transform: translateY(17px); }
+    37.5%, 62.5% { transform: translateY(calc(20px - 9%)); }
+    50% { transform: translateY(23px); }
+}
+@media (prefers-reduced-motion: reduce) { .bridge-dragon { --goes: 0s; } }
+
+/* A window wider than high: the rocks are shown larger, the bridge hangs higher. The dragon's words and the lamps keep to the upper
+   left, the sign hangs beside them; the letters lie in one row, or in two when there are more than eight. */
+@container game (min-aspect-ratio: 1 / 1) {
+    .game:has(.bridge) > .game-head { align-self: flex-start; max-width: min(300px, 40 * var(--vw)); padding-right: 0; }
+    .game:has(.bridge) > .game-stage { max-width: none; }
+    .lights.bridge-lamps { --lamp: 13px; left: var(--sign-x); top: calc(var(--sign-top) + var(--bw) * 200 / 620 + 3px); } /* under the sign: the dragon stands under its words */
+    .bridge-gorge {
+        --px: calc(100 * var(--vh) / 860);
+        --deck: calc(46 * var(--vh));
+        --reach: min(16 * var(--vw), var(--left-end) * var(--px));
+        --bw: min(250px, 60 * var(--vw) - 96px);
+        --sign-top: 14px;
+        --sign-x: max(50%, min(300px, 40 * var(--vw)) + 24px + var(--bw) / 2);
     }
-    .bridge-places { grid-area: 4 / 1 / 5 / -1; justify-self: center; width: min(100%, 460px); min-height: 46px; padding: 2px 12px 4px; }
-    .bridge-place { max-width: 36px; } /* there is room: a wide letter in large writing stays on its place */
-    /* the box keeps its width; its edges leave room for as many stones in a row as the word asks for (--per-row, bridge.js) */
-    .bridge-stones { grid-area: 6 / 1 / 7 / -1; box-sizing: border-box; width: 100%; padding-inline: max(0px, (100% - var(--per-row, 8) * 54px) / 2); min-height: 102px; align-content: center; gap: 6px; }
-    .bridge-stone { width: 48px; }
+    .bridge-stones { --stone: 48px; --gap: 6px; --row-gap: 6px; --per-row: var(--per-row-across); --rows: var(--rows-across); bottom: 8px; }
+    .bridge-dragon { --tall: calc(27 * var(--vh)); }
+}
+@container game (min-aspect-ratio: 1 / 1) and (min-height: 440px) {
+    .bridge-stones { --stone: 60px; --gap: 8px; --row-gap: 10px; bottom: calc(6 * var(--vh)); }
 }
 /* lower than any phone held sideways: one with its writing set large (780x360 becomes 600x277). 40 px are 52 px on its glass. */
-@container game (min-width: 560px) and (max-height: 300px) {
-    .game-strips:has(.bridge) { --head-high: 72px; }
-    .bridge-stream { padding-block: 4px; }
-    .bridge-stones { min-height: 84px; gap: 4px 6px; }
-    .bridge-stones .bridge-stone { width: 40px; height: 40px; min-height: 40px; }
-}
-/* a wide window, higher than any phone held sideways: larger stones */
-@container game (min-width: 560px) and (min-height: 440px) and (max-height: 480px) {
-    .bridge-stones { padding-inline: max(0px, (100% - var(--per-row, 8) * 66px) / 2); min-height: 126px; }
-    .bridge-stones .bridge-stone { width: 60px; font-size: 32px; }
+@container game (min-aspect-ratio: 1 / 1) and (max-height: 300px) {
+    .bridge-stones { --stone: 40px; --gap: 5px; --row-gap: 4px; bottom: 4px; }
 }

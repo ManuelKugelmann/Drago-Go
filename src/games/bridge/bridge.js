@@ -1,20 +1,32 @@
-// "Buchstaben-Brücke" screen: a clue, a place for every letter of the word (some stand there already), and letter
-// stones to tap for the empty places, in order.
-// Each finished word lays a plank on the rope bridge over the gorge; a wrong stone wobbles and stays where it is.
+// "Buchstaben-Brücke" screen: a gorge with a rope bridge (public/art/bridge/, src/data/gorge.js). The planks of the bridge are the letters
+// of the word that the sign above asks for; some of them are missing. The letters float on the lake below as pieces of wood: tap them
+// for the missing planks, in the word's order. When the word is whole the dragon runs across, and a lamp is lit; a wrong piece wobbles
+// and stays where it is.
 import './bridge.css';
-import { fitWords } from '../../fit-words.js';
-import { again, arrive, land, right } from '../../motion.js';
+import { artUrl } from '../../art.js';
+import { GORGE } from '../../data/gorge.js';
+import { drawn, pictures } from '../../kit/appear.js';
+import { lights } from '../../kit/lights.js';
+import { again, arrive, fly, land, right } from '../../motion.js';
+import { showFitted } from '../fit.js';
+import { placeDragon } from '../standing.js';
 import { WOBBLES_ALLOWED, isWon, newGame, newRound, stoneFor, tap } from './rules.js';
+import { endPlanks, perRow, rowsFor } from './span.js';
 
-const PAUSE = 1300; // ms to read the finished word before the next one
+const PAUSE = 1300; // ms to read the finished word before the next one; the dragon crosses meanwhile
 const COUNTED = 12; // wobbles up to which the end names the number; more than that is not counted out to the child
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
-const ONE_ROW = 8; // stones that lie in one row when the phone is held sideways
-const LONG_CLUE = 13; // letters from which a clue is a sentence or a long word and is set smaller
-const SAG = 30; // the ropes hang through by so many hundredths of a plank's height; the planks hang with them (bridge.css)
-// One rope as a path over the deck (100 by 100, whatever its size): the same curve goes on to both sides, out of the picture.
-const rope = (y) => `M-100 ${y - 8 * SAG} Q50 ${y + 10 * SAG} 200 ${y - 8 * SAG}`;
-const ROPES = `<svg class="bridge-ropes" viewBox="0 0 100 100" preserveAspectRatio="none">${[13, 87].map((y) => `<path d="${rope(y)}"/><path class="bridge-twist" d="${rope(y)}"/>`).join('')}</svg>`;
+const TURNS = [4, -3, 2, -5, 3, -2]; // degrees by which the pieces of wood lie askew in the water
+const PICTURES = { far: 'bridge/far', 'rock-left': 'bridge/left', 'rock-right': 'bridge/right', plank: 'bridge/plank', drift: 'bridge/drift', sign: 'bridge/sign' };
+
+// The ropes, on a deck of 100 by 100 whatever its size (bridge.css: 46 px high, hanging through by 23 px): hand rope and foot rope
+// behind the planks, with the cords between them, and one rope before them. A curve from side to side that hangs through by `dip`.
+const rope = (y, dip) => `M0 ${y} Q50 ${y + 2 * dip} 100 ${y}`;
+const HAND = [-44.6, 34.8], FOOT = [20.6, 50], FRONT = [80, 50];
+const along = ([y, dip], t) => y + 4 * dip * t * (1 - t);
+const twisted = (d, thin = '') => `<path class="${thin}" d="${d}"/><path class="bridge-twist ${thin}" d="${d}"/>`;
+const cords = Array.from({ length: 9 }, (_, i) => (i + 1) / 10).map((t) => twisted(`M${100 * t} ${along(HAND, t)} V${along(FOOT, t)}`, 'thin')).join('');
+const ropes = (inner) => `<svg class="bridge-ropes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${inner}</svg>`;
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -23,59 +35,80 @@ const element = (tag, className, text) => {
     return node;
 };
 
-export const options = { strips: true };
+export const options = { ownDragon: true, quiet: true };
 
-export function start(stage, { friend, grade, random, fresh, say, glad, nod, watch, finish, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH }) {
     let game = newGame(newRound({ subject: friend.subject, grade, random, fresh }));
     const total = game.round.words.length;
     let locked = false;
     let goalTold = false;
+    let shown = null; // the word whose planks hang there
+    let wobbled = false; // a wrong piece was tapped for it
 
     const board = element('div', 'bridge');
-    const stream = element('div', 'bridge-stream');
-    stream.setAttribute('aria-hidden', 'true');
-    const deck = stream.appendChild(element('div', 'bridge-deck'));
-    deck.style.setProperty('--sag', `%`);
-    const planks = Array.from({ length: total }, (_, index) => {
-        const plank = deck.appendChild(element('span', 'bridge-plank'));
-        plank.style.setProperty('--at', (index + 0.5) / total); // how far along the ropes it hangs
-        return plank;
-    });
-    deck.insertAdjacentHTML('beforeend', ROPES);
+    const way = lights(total); // a lamp for every word
+    way.node.classList.add('bridge-lamps');
+    const gorge = element('div', 'bridge-gorge');
+    for (const [name, value] of Object.entries({ high: GORGE.high, 'deck-at': GORGE.deck, 'left-wide': GORGE.left.wide, 'left-end': GORGE.left.end, 'right-wide': GORGE.right.wide, 'right-end': GORGE.right.end, shore: GORGE.shore })) gorge.style.setProperty(`--${name}`, value);
+    for (const [name, art] of Object.entries(PICTURES)) gorge.style.setProperty(`--${name}`, artUrl(art));
     const clue = element('p', 'bridge-clue');
-    const places = element('div', 'bridge-places sheet'); // the word that is being built stands on a sheet
-    places.setAttribute('aria-live', 'polite');
+    const deck = element('div', 'bridge-deck');
+    deck.innerHTML = `${ropes(twisted(rope(...HAND)) + twisted(rope(...FOOT)) + cords)}<div class="bridge-planks" aria-live="polite"></div>${ropes(twisted(rope(...FRONT)))}`;
+    const planks = deck.querySelector('.bridge-planks');
+    const spot = element('div', 'bridge-dragon');
     const stones = element('div', 'bridge-stones');
-    board.append(stream, clue, places, stones);
+    for (const [shape, across] of [['upright', false], ['across', true]]) stones.style.setProperty(`--rows-${shape}`, rowsFor(game.round.words, across));
+    gorge.append(way.node, clue, deck, spot, stones);
+    board.append(gorge);
 
     /** The places of the current word, one per letter. */
     let slots = [];
+    let ends = '';
+
+    // The planks of the word hang in the middle; as many without a letter at both ends as the width between the rocks asks for.
+    function lay() {
+        if (!shown || !deck.clientWidth) return;
+        const [before, after] = endPlanks(deck.clientWidth, slots.length, Boolean(shown.lead));
+        if (ends === `${before} ${after}` && slots[0].isConnected) return;
+        ends = `${before} ${after}`;
+        const many = before + slots.length + after;
+        const blank = () => element('span', 'bridge-plank');
+        const all = [...Array.from({ length: before }, blank), ...slots, ...Array.from({ length: after }, blank)];
+        all.forEach((plank, index) => plank.style.setProperty('--at', (index + 0.5) / many)); // how far along the ropes it hangs
+        deck.style.setProperty('--many', many);
+        const lead = shown.lead ? element('span', 'bridge-lead', shown.lead) : null; // the article, on the planks before the word
+        lead?.style.setProperty('--at', before / 2 / many);
+        lead?.style.setProperty('--share', before / many);
+        planks.replaceChildren(...all, ...(lead ? [lead] : []));
+    }
 
     function show() {
-        const word = game.round.words[game.current];
-        clue.textContent = word.clue;
+        const word = shown = game.round.words[game.current];
+        wobbled = false;
+        way.now(game.current);
+        showFitted(clue, word.clue);
         clue.classList.remove('solved');
-        clue.classList.toggle('sentence', word.clue.length > LONG_CLUE);
-        fitWords(clue); // where its slip has a fixed height (held sideways) a long clue is written smaller
-        // a letter that is not asked for stands in its place from the start
+        spot.classList.toggle('turned', spot.classList.contains('over')); // it looks at the bridge it is going to cross
+        // a letter that is not asked for is a plank from the start
         slots = [...word.answer].map((letter, index) => (word.gaps.includes(index) ? element('span', 'bridge-place') : element('span', 'bridge-place given', letter)));
-        places.replaceChildren(...(word.lead ? [element('span', 'bridge-lead', word.lead)] : []), ...slots);
+        ends = '';
+        lay();
         stones.replaceChildren(...word.stones.map((letter, index) => {
             const stone = element('button', 'bridge-stone', letter);
             stone.type = 'button';
             stone.dataset.index = index;
+            stone.style.setProperty('--turn', `${TURNS[index % TURNS.length]}deg`);
             return stone;
         }));
-        // held sideways more than eight stones lie in two rows of the same length (bridge.css)
-        stones.style.setProperty('--per-row', word.stones.length > ONE_ROW ? Math.ceil(word.stones.length / 2) : word.stones.length);
+        for (const [shape, across] of [['upright', false], ['across', true]]) stones.style.setProperty(`--per-row-${shape}`, perRow(word.stones.length, across));
         arrive([...stones.children]);
         // the number to keep to is said once, with the first word whose line is not the one of a first play
-        say(goalTold || teach.active ? `${word.prompt} (${game.current + 1} von ${total})` : `${word.prompt} Schaffst du die Brücke mit höchstens ${WOBBLES_ALLOWED} Wacklern?`);
+        say(goalTold || teach.active ? `${word.prompt} (${game.current + 1} von ${total})` : `${word.prompt} Schaffst du es mit höchstens ${WOBBLES_ALLOWED} Wacklern?`);
         goalTold ||= !teach.active;
         pointNext();
     }
 
-    // The first time: a ring on the stone that comes next, until the first plank lies.
+    // The first time: a ring on the piece that comes next, until the first bridge holds.
     function pointNext() {
         if (!teach.active) return;
         const word = game.round.words[game.current];
@@ -83,27 +116,36 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         teach.point([...stones.children].find((stone) => !stone.disabled && stone.textContent === wanted) ?? null);
     }
 
+    // The dragon hops over the bridge to the other rock.
+    function cross() {
+        spot.classList.toggle('over');
+        spot.classList.remove('hops');
+        spot.getBoundingClientRect(); // the hops begin anew
+        spot.classList.add('hops');
+    }
+
     function next() {
         if (!board.isConnected) return; // the game was closed during the pause
         locked = false;
         if (!game.done) return show();
         const won = isWon(game);
-        finish(won, won ? `Die Brücke steht! ${friend.name} läuft hinüber und freut sich.`
-            : game.wobbles > COUNTED ? 'Die Brücke steht! Das hat ganz schön gewackelt. Probier es nochmal in Ruhe!'
-                : `Die Brücke steht! Es hat ${game.wobbles}-mal gewackelt. ${friend.name} hat gern mit dir gebaut. Schaffst du es mit höchstens ${WOBBLES_ALLOWED} Wacklern?`);
+        finish(won, won ? `Geschafft! ${friend.name} ist über alle Brücken gelaufen und freut sich.`
+            : game.wobbles > COUNTED ? 'Geschafft! Das hat ganz schön gewackelt. Probier es nochmal in Ruhe!'
+                : `Geschafft! Es hat ${game.wobbles}-mal gewackelt. ${friend.name} hat gern mit dir gebaut. Schaffst du es mit höchstens ${WOBBLES_ALLOWED} Wacklern?`);
     }
 
     stones.addEventListener('click', (event) => {
         const stone = event.target.closest('.bridge-stone');
         if (!stone || locked) return;
-        const word = game.round.words[game.current], at = word?.gaps[game.laid]; // no word any more once the bridge stands
+        const word = game.round.words[game.current], at = word?.gaps[game.laid], index = game.current; // no word any more once all bridges hold
         const { state, result } = tap(game, Number(stone.dataset.index));
         game = state;
         if (result === 'none') return;
         if (result === 'wobble') {
+            wobbled = true;
             stone.classList.add('wobble'); // where nothing moves, it gets a rim (bridge.css)
             again(stone);
-            return say('Der Stein wackelt. Probier einen anderen!');
+            return say('Das Brett wackelt. Probier ein anderes!');
         }
         stone.disabled = true;
         stone.classList.add('laid');
@@ -111,25 +153,27 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         place.textContent = [...word.answer][at];
         place.classList.add('filled');
         land(place);
-        watch(place);
         if (result === 'letter') {
-            say(`${word.prompt} (${game.current + 1} von ${total})`);
+            say(`${word.prompt} (${index + 1} von ${total})`);
             return pointNext();
         }
         teach.done();
-        const plank = planks[result === 'bridge' ? total - 1 : game.current - 1];
-        plank.classList.add('laid');
-        right(plank);
-        if (result === 'bridge') glad(); else nod();
-        clue.textContent = word.solved;
-        clue.classList.remove('sentence');
+        way.set(index, wobbled ? 'low' : 'lit');
+        right(clue);
+        fly(clue, way.lamp(index));
+        showFitted(clue, word.solved);
         clue.classList.add('solved');
-        fitWords(clue);
-        say(result === 'bridge' ? 'Das letzte Brett liegt!' : 'Richtig! Ein Brett liegt.');
+        cross();
+        say(result === 'bridge' ? 'Die letzte Brücke hält!' : 'Richtig! Die Brücke hält.');
         locked = true;
         setTimeout(next, PAUSE);
     });
 
     stage.append(board);
+    const dragon = placeDragon(spot, friend, 'side');
+    const sizes = new ResizeObserver(() => { dragon.fit(); lay(); });
+    sizes.observe(spot);
+    sizes.observe(deck);
     show();
+    return pictures(Object.values(PICTURES)).then(drawn); // the gorge is there with its bridge when the game comes into sight
 }

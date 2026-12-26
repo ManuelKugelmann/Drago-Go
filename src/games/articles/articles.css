@@ -112,7 +112,6 @@
 .sort-dragon.hops.glad { animation: sort-hops var(--goes) ease-in-out, sort-glad 0.32s var(--goes) ease-out; }
 @keyframes sort-hops { 25% { transform: translateY(-11%); } 50% { transform: none; } 75% { transform: translateY(-9%); } }
 @keyframes sort-glad { 50% { transform: translateY(-16%); } }
-@keyframes sort-strip { to { transform: translateX(-100%); } }
 @media (prefers-reduced-motion: reduce) { .sort-dragon { --goes: 0s; } }
 
 /* The word to sort stands on a board with two posts, in front of the dragon. */

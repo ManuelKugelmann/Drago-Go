@@ -6,7 +6,7 @@ import './articles.css';
 import { artUrl } from '../../art.js';
 import { FORK_MEADOW } from '../../data/forkMeadow.js';
 import { drawn, pictures } from '../../kit/appear.js';
-import { placeDragon } from './dragon.js';
+import { placeDragon } from '../standing.js';
 import { standsBefore, stopBefore } from './fork.js';
 import { showFitted } from '../fit.js';
 import { lights } from '../../kit/lights.js';
