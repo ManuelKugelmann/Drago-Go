@@ -38,13 +38,19 @@ export function touchBoxes(garden) {
     }).sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3]);
 }
 
-/** The dragon that leads the child stands beside the place of a step: close to it, but not in front of what stands there. taken: [x, y] of the other dragons and signs. */
+/** The dragon that leads the child stands beside the place of a step: close to it, but not in front of what stands there. dragons, signs: [x, y] of the others and of the other steps' signs; unit: px of a scene unit. */
 const BESIDE = [125, 165, 205], ROOM = 130, BODY = 55, HIGHEST = 480, LOWEST = 612; // BODY: so far its middle is above its feet
-export function guideSpot({ at: [x, y] }, taken = []) {
+const HALF = 50, TALL = 125; // the dragon that a sign must not hide
+const SIGN = { half: 33, up: 15, down: 58 }, HIDDEN = 160; // px: a sign with its post around its spot, it is as large in a small garden; what a dragon all behind signs loses
+export function guideSpot({ at: [x, y] }, dragons = [], signs = [], unit = 1) {
     const foot = Math.min(LOWEST, Math.max(HIGHEST, y + 26));
     const spots = BESIDE.flatMap((far) => [x - far, x + far]).filter((at) => at > 60 && at < SCENE.width - 60);
-    const room = (at) => Math.min(ROOM, ...taken.map(([a, b]) => Math.hypot(a - at, (b - foot + BODY) * 1.5)));
-    const worth = (at) => room(at) - Math.abs(at - x) * 0.4;
+    const room = (at) => Math.min(ROOM, ...[...dragons, ...signs].map(([a, b]) => Math.hypot(a - at, (b - foot + BODY) * 1.5)));
+    const covers = (at, [a, b]) => {
+        const across = Math.min(at + HALF, a + SIGN.half / unit) - Math.max(at - HALF, a - SIGN.half / unit), down = Math.min(foot, b + SIGN.down / unit) - Math.max(foot - TALL, b - SIGN.up / unit);
+        return (Math.max(0, across) * Math.max(0, down)) / (2 * HALF * TALL);
+    };
+    const worth = (at) => room(at) - Math.abs(at - x) * 0.4 - HIDDEN * signs.reduce((sum, sign) => sum + covers(at, sign), 0);
     return [spots.reduce((best, at) => (worth(at) > worth(best) ? at : best)), foot];
 }
 

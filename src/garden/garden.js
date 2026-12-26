@@ -99,7 +99,7 @@ export async function openGarden() {
         }
         /** The guide goes to the place of a step, and the screen shows both. */
         function lead(step, behavior) {
-            const spot = guideSpot(step, [...others.map((_, i) => DRAGON_SPOTS[i]), ...open.filter((one) => one.step !== step).map((one) => signSpot(one.step))]);
+            const spot = guideSpot(step, others.map((_, i) => DRAGON_SPOTS[i]), open.filter((one) => one.step !== step).map((one) => signSpot(one.step)), land.unit());
             here = step;
             guide.stand(spot, step.at[0]);
             showPlace((spot[0] + step.at[0]) / 2, behavior);
