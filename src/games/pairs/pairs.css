@@ -92,6 +92,25 @@
     .game .pairs-card { min-height: 45px; padding: 3px 6px; } /* two lines of a sum fit, so a turned stone does not make its row higher */
 }
 
+/* a low window that is not wide either (half of a phone's screen, with another app in the other half): four stones a row, also where
+   there are twelve, slips and stones closer, the count is one line. Nothing lies below the window from 360 px of height on. The stones
+   stay as wide as on an upright phone, so the words on them stay as large. */
+@container game (min-width: 301px) and (max-width: 559px) and (max-height: 510px) {
+    .game-stage:has(> .pairs) { gap: 6px; padding-bottom: 0; }
+    .pairs { grid-template-columns: repeat(4, 1fr); gap: 7px 5px; --aside: 3px; --lower: 3px; }
+    .game .pairs .pairs-card { min-height: clamp(48px, (100 * var(--vh) - 223px) / 4, 58px); padding: 3px 7px; } /* as high as four rows have room */
+    .pairs-rule { padding: 1px 12px 2px; line-height: 1.2; }
+    .pairs-count { display: block; box-sizing: border-box; width: 268px; height: 22px; padding: 0 4px; line-height: 21px; white-space: nowrap; } /* one size, whatever it counts */
+    .pairs-count > span, .pairs-count > i { display: inline; }
+    .game-stage > .weighed:is(.pairs-rule, .pairs-count)::before, .game-stage > .weighed:is(.pairs-rule, .pairs-count)::after { display: none; } /* too low for pebbles on them */
+}
+/* lower than four rows with their usual room: everything as close as it can lie */
+@container game (min-width: 301px) and (max-width: 559px) and (max-height: 379px) {
+    .game-stage:has(> .pairs) { gap: 3px; }
+    .pairs { row-gap: 3px; --lower: 1px; }
+    .game .pairs .pairs-card { box-sizing: border-box; min-height: 48px; } /* 48 px with its rim */
+}
+
 /* held sideways (strips in shell.css): the rule beside the dragon's bubble, the stones in two long rows over the whole
    width, the count as a line below them */
 @container game (min-width: 560px) and (max-height: 480px) {
@@ -106,7 +125,7 @@
         font-size: 14px;
         line-height: 1.2;
     }
-    .game-strips > .game-stage > .pairs-count { grid-area: 6 / 1 / 7 / -1; justify-self: center; display: block; width: auto; height: 22px; padding: 0 14px; line-height: 21px; white-space: nowrap; }
+    .game-strips > .game-stage > .pairs-count { grid-area: 6 / 1 / 7 / -1; justify-self: center; display: block; box-sizing: border-box; width: 268px; height: 22px; padding: 0 4px; line-height: 21px; white-space: nowrap; } /* one size, whatever it counts */
     .pairs-count > span, .pairs-count > i { display: inline; }
     .game-strips > .game-stage > .pairs-rule { filter: none; } /* it hangs there as a sign, it does not lie on the floor */
     .game-stage > .weighed:is(.pairs-rule, .pairs-count)::before, .game-stage > .weighed:is(.pairs-rule, .pairs-count)::after { display: none; } /* the rule hangs beside the bubble, the count is one low line */ /* block: the strips take their parts apart otherwise; like the rule it lies on the page's edge, not under it */
