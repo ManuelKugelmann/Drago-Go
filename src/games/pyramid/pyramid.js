@@ -20,7 +20,7 @@ const key = ([row, index]) => `${row}-${index}`;
 
 export const options = { ownDragon: true, quiet: true };
 
-export function start(stage, { friend, grade, random, fresh, say, finish, teach }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, teach, onDragon = null }) {
     const pyramid = newPyramid({ grade, random, fresh });
     const known = new Set(pyramid.given.map(key));
     let selected = null;
@@ -122,7 +122,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
 
     site.append(pad);
     stage.append(screen);
-    const dragon = placeDragon(spot, friend, 'front');
+    const dragon = placeDragon(spot, friend, { view: 'front', light: onDragon });
     new ResizeObserver(() => dragon.fit()).observe(spot);
     arrive([...wall.querySelectorAll('.pyramid-brick')].reverse()); // from the ground up
     say(ASKS);
