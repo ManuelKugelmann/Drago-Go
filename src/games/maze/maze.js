@@ -36,7 +36,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
 
     const root = document.createElement('div');
     root.className = 'maze';
-    for (const [name, art] of Object.entries({ wall: 'adventure/ground-cave-wall', floor: 'adventure/ground-cave-floor', dark: 'adventure/cave-exit-closed', open: 'adventure/cave-exit-open', stone: 'adventure/boulder' })) {
+    for (const [name, art] of Object.entries({ wall: 'adventure/ground-cave-wall', floor: 'adventure/ground-cave-floor', dark: 'things/cave-mouth', open: 'things/cave-mouth-lit', stone: 'adventure/boulder' })) {
         root.style.setProperty(`--${name}`, artUrl(art));
     }
     root.innerHTML = `

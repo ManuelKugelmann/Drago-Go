@@ -2,13 +2,13 @@
 // it as large as the screen allows): the dragon starts at the bottom, the trail winds up past the signs to two to five openings
 // in the rock. What stands farther up is farther away and smaller.
 export const SHEET = { wide: 360, high: 480 };
-export const ROCK = 172; // where the rock meets the ground
+export const ROCK = 184; // where the rock meets the ground; the openings are in it, only their thresholds lie on the ground
 export const START = [88, 442]; // the dragon's feet
 const DOORS = {
-    2: [[100, 192], [258, 196]],
-    3: [[62, 196], [180, 186], [298, 196]],
-    4: [[47, 198], [136, 187], [225, 185], [313, 197]],
-    5: [[37, 200], [108, 189], [180, 184], [252, 188], [323, 199]],
+    2: [[100, 190], [258, 192]],
+    3: [[62, 192], [180, 189], [298, 192]],
+    4: [[47, 192], [136, 189], [225, 189], [313, 192]],
+    5: [[37, 193], [108, 190], [180, 188], [252, 190], [323, 193]],
 };
 const WIDE = { 2: 1, 3: 1, 4: 0.79, 5: 0.63 };
 const DOOR = 112; // how wide an opening is

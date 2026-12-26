@@ -1,20 +1,20 @@
 // A dragon as a 3D form with its painting laid on, in a three.js scene. With a dragon it gets its colours, age, build and all it wears.
 import { BackSide, Bone, BufferAttribute, BufferGeometry, Color, Data3DTexture, DoubleSide, Group, LinearFilter, Matrix4, Mesh, NoColorSpace, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, Texture, Vector2, Vector3, Vector4 } from 'three';
+import { SMIRKS } from '../../data/dragonFormParts.js';
 import { TABLE } from '../painted/colours.js';
 import { FOOTING, spotsUnder } from './footing.js';
 import { poseOf, strideOf } from './poses.js';
 import { reshaped } from './reshape.js';
 import { bonesOf, surfaceOf } from './rig.js';
 import { BODY, BROW, CLEAR, inAir, OUTLINE, SHADOW } from './shade.js';
-import { eyesOf, lashUniforms, marksOn, tintOf } from './tint.js';
+import { eyesOf, lashUniforms, marksOn, smirkOf, tintOf } from './tint.js';
 
 const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
 const EYE_SIZE = 0.042, SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which channel of skins.png, how small, how deep
-const EYES = { size: 1, slant: 0, fierce: 0, lid: 0, lash: 1, thin: 1, brow: 0, blush: 0, slit: 0, low: 0, point: 0, high: 0, heavy: 0, lashes: null, iris: [0.86, 0.6, 0.33] };
+const EYES = { size: 1, slant: 0, fierce: 0, lid: 0, lash: 1, thin: 1, brow: 0, blush: 0, slit: 0, low: 0, point: 0, high: 0, heavy: 0, wide: 1, lashes: null, iris: [0.86, 0.6, 0.33] };
 const LEAN = 0.62, COOL = [0.8, 0.85, 0.95];
 const JAW = -0.23, HEAD_BACK = 0.07; // turns when the mouth is wide open
 const HOLLOWS = 0.6; // how much darker it is where little light gets in
-const SMIRK = 0.011; // how much the corner of the mouth goes up
 const LAMPS = 2; // so many lamps near by light it
 const SHADE = [0.16, 0.18, 0.22], LIES = 0.003; // of its shadow: the colour, so high over the ground it is drawn
 
@@ -75,8 +75,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth } = {}) 
     const uniforms = {
         map: { value: map }, size: { value: new Vector2(1, 1) }, line: { value: 1 },
         sun: { value: new Vector3() }, lampAt: { value: Array.from({ length: LAMPS }, () => new Vector3()) }, lampTone: { value: Array.from({ length: LAMPS }, () => new Color(0, 0, 0)) }, edge: { value: new Vector2(...(rig.shade ? [0.27, 0.43] : [0.34, 0.58])) }, warm: { value: new Color(...(rig.tone ?? [1.06, 1.045, 1.01])) }, cool: { value: new Color(...(rig.shade ?? COOL)) }, covered: { value: rig.shade ? 1 : 0 }, bellyTone: { value: new Vector3(...(rig.belly?.tone ?? [0, 0, 0])) }, bellyShade: { value: new Vector3(...(rig.belly?.shade ?? COOL)) },
-        eyeSpot: { value: new Vector3(...eyeL.at) }, eyeFace: { value: new Vector3(...eyeL.to).normalize() }, eyeView: { value: new Vector3(1, 0, 0) }, eyeSize: { value: EYE_SIZE * eyes.size }, eyeLook: { value: new Vector4(eyes.slant, eyes.fierce, eyes.lid, eyes.lash) }, eyeInk: { value: new Vector3(eyes.thin, eyes.brow, eyes.blush) }, browLine: { value: (rig.brow ?? Array.from({ length: BROW }, () => [9, 9, 9])).map((at) => new Vector3(...at)) }, eyeLean: { value: eyes.lean ?? LEAN }, irisTone: { value: new Vector3(...eyes.iris) }, hollows: { value: HOLLOWS }, slit: { value: eyes.slit }, eyeForm: { value: new Vector4(eyes.low, eyes.point, 1 / (1 - eyes.high), eyes.heavy) }, ...lashUniforms(eyes.lashes), gaze: { value: new Vector2() }, shut: { value: 0 },
-        open: { value: 0 }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips }, mouthEnd: { value: new Vector2(rig.mouthEnd ?? 1.35, rig.mouthEnd ? SMIRK : 0) }, mouthFit: { value: new Vector3(...(rig.face ?? [1, 1, 1])) },
+        eyeSpot: { value: new Vector3(...eyeL.at) }, eyeFace: { value: new Vector3(...eyeL.to).normalize() }, eyeView: { value: new Vector3(1, 0, 0) }, eyeSize: { value: EYE_SIZE * eyes.size }, eyeLook: { value: new Vector4(eyes.slant, eyes.fierce, eyes.lid, eyes.lash) }, eyeInk: { value: new Vector3(eyes.thin, eyes.brow, eyes.blush) }, browLine: { value: (rig.brow ?? Array.from({ length: BROW }, () => [9, 9, 9])).map((at) => new Vector3(...at)) }, browWide: { value: eyes.wide }, eyeLean: { value: eyes.lean ?? LEAN }, irisTone: { value: new Vector3(...eyes.iris) }, hollows: { value: HOLLOWS }, slit: { value: eyes.slit }, eyeForm: { value: new Vector4(eyes.low, eyes.point, 1 / (1 - eyes.high), eyes.heavy) }, ...lashUniforms(eyes.lashes), gaze: { value: new Vector2() }, shut: { value: 0 },
+        open: { value: 0 }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips }, mouthEnd: { value: new Vector2(rig.mouthEnd ?? 1.35, !rig.mouthEnd ? 0 : own ? smirkOf(dragon) : SMIRKS.calm) }, mouthFit: { value: new Vector3(...(rig.face ?? [1, 1, 1])) },
         skins: { value: skins }, skinKind: { value: new Vector4(...kind) }, skinSize: { value: size }, skinDeep: { value: deep }, ...own?.uniforms, ...air.uniforms,
     };
     const materials = [new ShaderMaterial({ ...inAir(OUTLINE, air), uniforms, defines, side: BackSide }), new ShaderMaterial({ ...inAir(BODY, air), uniforms, defines, side: DoubleSide, alphaToCoverage: true }), new ShaderMaterial({ ...SHADOW, transparent: true, depthWrite: false })];

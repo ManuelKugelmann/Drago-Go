@@ -87,8 +87,8 @@ function feetWear(name, claws, { lit, dark }, bright) {
  */
 export function wornBy({ species, look }, places, colours) {
     const pieces = [], hides = { horns: false, claws: false, tail: false, back: false, ear: false };
-    if (look?.horns && GROWN[look.horns]) { hides.horns = true; for (const piece of hornsOf(look.horns, species, places.seat, places.brow, colours.horns, colours.hide)) pieces.push({ piece, bone: 'head' }); }
-    else if (places.seat.line) for (const piece of both([collar([places.seat.line[0], mix(places.seat.line[0], places.seat.line[1], Math.min(1, (SEAT * 1.15) / far(...places.seat.line)))], places.seat.wide * 0.94, COLLAR.horn, colours.hide)])) pieces.push({ piece, bone: 'head' });
+    if (look?.horns && GROWN[look.horns]) { hides.horns = true; for (const piece of hornsOf(look.horns, species, places.seat, places.brow, colours.horns, colours.hide)) pieces.push({ piece, bone: 'head', grows: true }); }
+    else if (places.seat.line) for (const piece of both([collar([places.seat.line[0], mix(places.seat.line[0], places.seat.line[1], Math.min(1, (SEAT * 1.15) / far(...places.seat.line)))], places.seat.wide * 0.94, COLLAR.horn, colours.hide)])) pieces.push({ piece, bone: 'head', grows: true });
     if (look?.tail) { hides.tail = true; for (const piece of tailTip(look.tail, places.tail, colours[TAIL_TIPS[look.tail].of], colours.hide)) pieces.push({ piece, bone: 'tail6' }); }
     if (look?.back) { hides.back = true; pieces.push(...backFin(look.back, places.back, colours[BACK_FINS[look.back].of])); }
     hides.ear = Boolean(look?.fins);

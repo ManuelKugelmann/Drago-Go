@@ -20,7 +20,8 @@ import { allThere } from './art.js';
 import { burst, createScene, drawScene, isPainted, layoutScene } from './scene.js';
 import { fitSign } from './sign.js';
 import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
-import { themeFor } from './themes.js';
+import { placeOf, themeFor } from './themes.js';
+import { hourOfPlace } from '../hour.js';
 import { createView, tileOf, toX, toY } from './view.js';
 import { boxOf, liesSideways, zoomOf } from '../zoom.js';
 import { dragonSize } from './wagon.js';
@@ -57,7 +58,7 @@ function newRound({ friend, grade, random, fresh }, built) {
     return { sites, at: 0, falls: 0, here: 0 }; // falls: splashes in this round, here: at this bridge
 }
 
-function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH, hour = null }, round) {
+function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH, time = 'day' }, round) {
     root.innerHTML = `
         <canvas class="builder-view"></canvas>
         <div class="builder-top"></div>
@@ -107,7 +108,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         model.board = fitSign(ctx, view.panel.sign, sums, low);
         go.style.width = `${view.panel.button}px`;
         go.classList.toggle('builder-slim', view.panel.small < 0.85);
-        scene ??= createScene(themeFor(friend.category), dragonStripSteps(friend, dragonSize(view.cell), { frames: 8, seconds: 1.3, mood: 'happy', growth: friend.growth, larger: zoomOf(canvas) }), hour);
+        scene ??= createScene(themeFor(friend.category), dragonStripSteps(friend, dragonSize(view.cell), { frames: 8, seconds: 1.3, mood: 'happy', growth: friend.growth, larger: zoomOf(canvas) }), hourOfPlace(placeOf(friend.category), time));
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
         purse(view, paying() ? model.price.pieces : null, model.price.given);
     }

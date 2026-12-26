@@ -2,7 +2,7 @@
 // high, the floor is y = 0, the child looks straight along -z; with the child the dragon stands at 0, 0, 0.
 // The painting behind it all (art and floor line in scenes.js) lies on the floor and on a far wall.
 
-import { NIGHTS } from './light.js';
+import { DUSKS, NIGHTS } from './light.js';
 
 export const STAGE = {
     eye: [0, 1.75, 8],
@@ -66,7 +66,7 @@ export const PLACES = {
         flat: [seam(-1, 'encounter/reeds', 0.8, 1.5), seam(-1, 'encounter/reeds', 2.8, 1.1), { art: 'sprites/tree-poplar', x: -3.2, z: -7, height: 6 }],
     },
     ice: {
-        light: { night: NIGHTS.white },
+        light: { dusk: DUSKS.snow, night: NIGHTS.white },
         forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
         wide: true,
         hides: [{ art: 'adventure/snow-bush', x: -1.15, z: -2.4, height: 1.9 }, { art: 'adventure/snow-rock', x: 1.25, z: -3, height: 1.9 }],

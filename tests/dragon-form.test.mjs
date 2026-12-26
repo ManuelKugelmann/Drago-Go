@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS } from '../src/data/dragonForms.js';
 import { FOOTING, footingOf, spotsUnder } from '../src/dragons/form/footing.js';
-import { bonesOf, surfaceOf } from '../src/dragons/form/rig.js';
+import { bonesOf, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
 import { legTurns, lidsAt, poseOf, strideOf } from '../src/dragons/form/poses.js';
 import { wildGrowth, wildLook } from '../src/care/wild.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
@@ -160,6 +160,17 @@ test('3D form: every wild dragon of a kind that has a form gets its body, with a
             const legs = net.bones.filter(({ key }) => /^hind[12]L/.test(key)).map(({ at }) => at[1]);
             assert.ok(legs[0] > legs[1] && legs[1] > 0.05, `${told}: its legs are long enough`);
         }
+    }
+});
+
+test('3D form: horns and snout grow with the dragon', () => {
+    for (const name of Object.values(KIND_FORMS)) {
+        const rig = rigOf(`${name}-coarse`), raw = readFileSync(file(`${name}-coarse.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), dragon = { species: name, seed: 7, look: {} };
+        const [young, grown] = [0, 1].map((growth) => reshaped(rig, surface, dragon, { growth, colours: tintOf(dragon) }));
+        const reach = ({ positions }, own, axis, sign) => { let most = -Infinity; for (let i = 0; i < surface.pieces.length; i++) if (surface.pieces[i] === own && surface.positions[i * 3 + 1] > 0.6) most = Math.max(most, sign * positions[i * 3 + axis]); return most; };
+        const high = (net) => reach(net, PIECE.horns, 1, 1) - net.bones.find(({ key }) => key === 'head').at[1], ahead = (net) => reach(net, PIECE.body, 0, 1) - net.bones.find(({ key }) => key === 'head').at[0];
+        assert.ok(high(grown) > high(young) + 0.05, `${name}: ${high(young)} ${high(grown)}`);
+        assert.ok(ahead(grown) > ahead(young) + 0.03, `${name}: ${ahead(young)} ${ahead(grown)}`);
     }
 });
 
