@@ -23,6 +23,9 @@
 
 /* the room for the field, which lies at its lower end. A finger may start anywhere in it */
 .double-field {
+    /* snow does not shine at night: the hour's colour lies on it. Not at dusk, whose warm light would turn it yellow */
+    --dusk: color-mix(in srgb, var(--hour, transparent) calc(max(0, 0.85 - var(--light, 1)) * 260%), transparent);
+    position: relative;
     flex: 1 1 0;
     width: 100%;
     min-height: 0;
@@ -35,6 +38,26 @@
     outline: none;
 }
 
+/* A window at least as wide as high shows the cave's pillars where the field's far half lies: there a bank of snow carries the field
+   (boards/snow-bank, scripts/paint-snow-bank.py: 2.4 fields wide, 0.72 high, its foot 0.06 below the field's near edge), with the
+   hour's colour in its own outline. Without the picture there is no bank. */
+@container game (min-aspect-ratio: 1 / 1) {
+    .game:has(.double) { overflow: clip; } /* the bank runs out of the window to the sides and below: nothing there to scroll to */
+    .double-field::before {
+        --wide: min(100cqw + 14px, 140cqh, 420px);
+        content: '';
+        position: absolute;
+        left: calc(50% - 1.2 * var(--wide));
+        bottom: calc(-0.06 * var(--wide));
+        width: calc(2.4 * var(--wide));
+        height: calc(0.72 * var(--wide));
+        background: linear-gradient(var(--dusk) 0 0), url(/art/boards/snow-bank.webp) center / 100% 100% no-repeat;
+        -webkit-mask: url(/art/boards/snow-bank.webp) center / 100% 100% no-repeat;
+        mask: url(/art/boards/snow-bank.webp) center / 100% 100% no-repeat;
+        pointer-events: none;
+    }
+}
+
 /* The field is a painting (boards/snow-field, scripts/paint-hollows.py): 4.6 x 4.6 cells large, the 4 x 4 hollows begin 0.3 cells from its
    edge. A cell is a ball and its gap. Without the painting: round hollows in a plain field.
    It lies on the floor: turned back round its near edge and seen from six widths away, so its far side is a little narrower. What
@@ -42,8 +65,6 @@
 .double-board {
     --gap: 5px;
     --lie: 52deg;
-    /* snow does not shine at night: the hour's colour lies on it. Not at dusk, whose warm light would turn it yellow */
-    --dusk: color-mix(in srgb, var(--hour, transparent) calc(max(0, 0.85 - var(--light, 1)) * 260%), transparent);
     --wide: min(100cqw + 14px, 140cqh, 420px);
     --cell: calc(var(--wide) / 4.6);
     --rim: calc(var(--cell) * 0.3); /* the snow round the hollows */
