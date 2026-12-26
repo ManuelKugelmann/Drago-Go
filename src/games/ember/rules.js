@@ -94,7 +94,7 @@ function moreTask(random, { sparks, times, plus }, many) {
 // The answers of a task as gates: `many` of them, fewer where a task has no more or where they would be too narrow to read.
 function toChoices(task, random, many) {
     const sum = task.input !== 'choice';
-    const wrong = sum ? nearMisses(task.question, task.answer, random, many - 1) : shuffled(random, task.choices.filter((each) => each !== task.answer));
+    const wrong = sum ? nearMisses(task.question, task.answer, random, many - 1) : shuffled(random, [...task.choices, ...(task.more ?? [])].filter((each) => each !== task.answer)); // more: further wrong answers a language task may bring
     const fit = Math.min(many, gatesFor([task.answer, ...wrong]));
     return { ...task, question: sum ? asked(task.question) : task.question, input: 'choice', choices: shuffled(random, [task.answer, ...wrong.slice(0, fit - 1)]) };
 }

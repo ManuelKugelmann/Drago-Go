@@ -78,9 +78,9 @@ export function wrongNumbers(random, question, answer, many = 2) {
     return [...low, ...above.slice(0, many - low.length), ...below.slice(low.length)].slice(0, many);
 }
 
-// many: answers wanted. A question of the task engine that comes with its answers has as many as it has, three at most.
+// many: answers wanted. A question of the task engine that comes with its answers has as many as it has: three, and up to two further wrong ones (`more`).
 function toGate(random, task, many) {
-    if (task.input !== 'number') return { question: task.question, answer: task.answer, choices: task.choices, also: task.also };
+    if (task.input !== 'number') return { question: task.question, answer: task.answer, choices: [...task.choices, ...(task.more ?? [])], also: task.also };
     const wrong = wrongNumbers(random, task.question, Number(task.answer), many - 1);
     return { question: asked(task.question), answer: task.answer, choices: [task.answer, ...wrong.map(String)] };
 }
