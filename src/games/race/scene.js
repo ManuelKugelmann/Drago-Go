@@ -113,8 +113,8 @@ export function resizeScene(scene, canvas, top) {
     const span = ((SPAN * view.focus) / BEHIND) * view.ratio;
     // the dragons are baked for a span; a size that asks for the same span keeps them (a keyboard that opens, a bar that hides)
     const own = Math.min(360, span), other = Math.min(170, span * 0.5);
-    if (scene.own?.span !== own) scene.own = prepareFlier(scene.friend, own, [-1, -0.5, 0, 0.5, 1], scene.dragonLight.own);
-    if (scene.others?.[0].span !== other) scene.others = scene.company.map((dragon) => prepareFlier(dragon, other, [0], scene.dragonLight.others));
+    if (scene.own?.span !== own) scene.own = prepareFlier(scene.friend, own, [-1, -0.5, 0, 0.5, 1], scene.dragonLight.own, scene.haze);
+    if (scene.others?.[0].span !== other) scene.others = scene.company.map((dragon) => prepareFlier(dragon, other, [0], scene.dragonLight.others, scene.haze));
     scene.fliers = [scene.own, ...scene.others];
     scene.boards = null;
 }

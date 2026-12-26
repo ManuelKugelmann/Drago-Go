@@ -1,7 +1,7 @@
 // The flying dragons as ready pictures: a few moments of the wing beat, each looking left, ahead or right.
-// A painted dragon is shown from behind as it is painted (dragons/canvas.js: its own colours, age and build); until
-// those pictures are there, and where there are none, back.js draws one, each moment when it is first to be seen. Here is
-// only the stock of pictures and how one is put on the screen.
+// A painted dragon is shown from behind as it is painted (dragons/canvas.js: its own colours, age and build). Where there
+// are no such pictures, back.js draws one, each moment when it is first to be seen; until they are there, that one is a pale
+// shape in the mist, out of which the painted one comes. Here is only the stock of pictures and how one is put on the screen.
 import { sheet } from './art.js';
 import { inHour } from '../hour.js';
 import { dragonStripSteps } from '../../dragons/canvas.js';
@@ -22,6 +22,8 @@ const PAINTED = { wide: 1.11 * STRETCHED.height, feet: STRETCHED.floor, up: 0.5 
 const LEVEL = 0.9;         // how far it is stretched out (dragons/painted/level.js)
 const INTO = 0.22;        // head first into a curve, the tail swings out: how far the picture is sheared at full lean
 const TRIAL = 128;        // px of the small picture that tells how much of its square a dragon fills
+const MIST = 0.85;        // how thick the mist lies on a dragon that is still being painted
+const OUT = 24;           // pictures of the game in which the painted one comes out of it
 const PITCH = 0.16;       // so much more of its back is seen in a climb, and less in a dive
 
 /** Has the paintings of this dragon fetched, before its flier is made. */
@@ -62,7 +64,6 @@ export function paintOne(fliers) {
     flier.painted = trimmed(flier.coming.canvas, flier.light);
     flier.coming = null;
     flier.awaited = false;
-    flier.stock.width = 0; // the drawn ones are given back
 }
 
 /** Whether all of them look as they will throughout the flight. */
@@ -74,25 +75,38 @@ function drawPainted(ctx, { painted, tall }, column, span, turn, climb) {
     ctx.drawImage(canvas, column * wide, 0, wide, high, x * part - side / 2, y * part - side * (PAINTED.feet - PAINTED.up * tall), wide * part, high * part);
 }
 
-/** span: width from wing tip to wing tip in device px. turns: the directions it looks, e.g. [-1, 0, 1]. light: the hour on it, as of data/light.js; null by day. */
-export function prepareFlier(dragon, span, turns, light = null) {
+/** span: width from wing tip to wing tip in device px. turns: the directions it looks, e.g. [-1, 0, 1]. light: the hour on it, as of data/light.js; null by day. mist: the colour of the far ground. */
+export function prepareFlier(dragon, span, turns, light, mist) {
     const look = lookOf(dragon), scale = span / WIDE;
     const width = Math.ceil(span + 2 * PAD), height = Math.ceil(TALL * scale + 2 * PAD);
     const plain = sheet(width, height), ctx = plain.getContext('2d'), stock = sheet(width * BEATS, height * turns.length), tinted = stock.getContext('2d'), there = new Set();
     // No two of a species have quite the same colour. Laid over the finished picture in one go: with the filter set
     // while drawing, every single stroke would cost a layer of its own.
-    tinted.filter = individual(dragon, dragon.growth).filter;
+    const filter = individual(dragon, dragon.growth).filter;
+    let veiled = null;
     function draw(beat, row) {
-        const key = row * BEATS + beat, phase = (beat / BEATS) * Math.PI * 2, turn = turns[row];
+        const key = row * BEATS + beat, phase = (beat / BEATS) * Math.PI * 2, turn = turns[row], left = beat * width, top = row * height;
+        const hidden = flier.awaited || flier.painted !== null; // it is still to come, or just coming
+        if (veiled !== hidden) { veiled = hidden; there.clear(); }
         if (there.has(key)) return;
         there.add(key);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, width, height);
         ctx.setTransform(scale, 0, 0, scale, PAD - BACK_BOX.left * scale, PAD - BACK_BOX.top * scale);
         drawBack(ctx, look, { flap: Math.sin(phase), turn, sway: -0.55 * turn + 0.4 * Math.sin(phase + 1.2) });
-        tinted.drawImage(plain, beat * width, row * height);
+        tinted.clearRect(left, top, width, height);
+        tinted.filter = filter;
+        tinted.drawImage(plain, left, top);
+        tinted.filter = 'none';
+        if (!veiled) return;
+        tinted.globalCompositeOperation = 'source-atop';
+        tinted.globalAlpha = MIST;
+        tinted.fillStyle = mist;
+        tinted.fillRect(left, top, width, height);
+        tinted.globalCompositeOperation = 'source-over';
+        tinted.globalAlpha = 1;
     }
-    const flier = { stock, draw, width, height, turns, middle: [PAD - BACK_BOX.left * scale, PAD - BACK_BOX.top * scale], span, coming: null, awaited: false, painted: null, tall: 1, light };
+    const flier = { stock, draw, width, height, turns, middle: [PAD - BACK_BOX.left * scale, PAD - BACK_BOX.top * scale], span, coming: null, awaited: false, painted: null, out: 0, tall: 1, light };
     orderPainted(flier, dragon, span);
     return flier;
 }
@@ -101,18 +115,22 @@ export function prepareFlier(dragon, span, turns, light = null) {
 export function drawFlier(ctx, flier, x, y, span, beat, turn, roll, climb = 0) {
     const { stock, width, height, turns, middle } = flier;
     const scale = span / flier.span, column = Math.floor((((beat % 1) + 1) % 1) * BEATS) % BEATS;
+    const clear = ctx.globalAlpha;
     if (flier.painted) {
+        flier.out = Math.min(1, flier.out + 1 / OUT);
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(roll);
+        ctx.globalAlpha = clear * flier.out;
         drawPainted(ctx, flier, column, span, turn, climb);
         ctx.restore();
-        return;
+        if (flier.out === 1) { stock.width = 0; return; } // the drawn ones are given back
     }
     let row = 0;
     for (let i = 1; i < turns.length; i++) if (Math.abs(turns[i] - turn) < Math.abs(turns[row] - turn)) row = i;
     flier.draw(column, row);
     ctx.save();
+    ctx.globalAlpha = clear * (1 - flier.out);
     ctx.translate(x, y);
     ctx.rotate(roll);
     ctx.drawImage(stock, column * width, row * height, width, height, -middle[0] * scale, -middle[1] * scale, width * scale, height * scale);
