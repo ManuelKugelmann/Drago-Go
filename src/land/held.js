@@ -1,7 +1,7 @@
 // What the child holds: the things lie in a row at the lower edge of the land, the one that is held stands out. Under a piece lies what it costs.
-import { artPath } from '../art.js';
 import { element } from '../base/dom.js';
 import { MATERIALS } from '../care/materials.js';
+import { materialPicture } from '../clear/material.js';
 import { HELD, HELD_NAMES, PIECES } from '../data/land.js';
 import { pictureOf } from './things.js';
 
@@ -17,9 +17,7 @@ export function createHeld(host, chosen) {
         button.append(pictureOf(name));
         for (const material of MATERIALS) {
             if (!PIECES[name]?.price[material]) continue;
-            const costs = Object.assign(element('img', 'land-costs'), { src: artPath(`things/material-${material}`), alt: '' });
-            costs.onerror = () => costs.remove();
-            button.append(costs);
+            button.append(materialPicture(material, 'land-costs'));
         }
         button.addEventListener('click', () => take(name));
         buttons.set(name, button);
