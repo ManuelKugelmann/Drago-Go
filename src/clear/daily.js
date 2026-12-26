@@ -1,17 +1,15 @@
 // What falls down or grows in the open caverns from one day to the next: a few small pieces a day, the same ones all day long. Pure.
 // Stored under the key `rubble` as { day, hits: { [cavern id]: { [piece id]: right answers } } }; what was left lying yesterday is gone.
 import { GROWS, SPOTS } from '../data/rubble.js';
-import { hashText } from '../dragons/random.js';
+import { hashText, seeded } from '../dragons/random.js';
 import { stateOf, strike, validHits } from './heap.js';
 
 const OFTEN = 0.7, SMALL = 0.62; // so often something lies at a spot; what comes in a day is smaller than what lay there for ages
 
 /** The pieces that lie in a cavern on that day. room: its id, view: which painting. -> [{ id, kind, x, tall, small }] */
 export function dailyPieces(room, view, day) {
-    return (SPOTS[view] ?? []).flatMap((spot, index) => {
-        const chance = hashText(`${day}/${room}/${index}`), kinds = GROWS[view] ?? GROWS.any;
-        return chance % 100 < OFTEN * 100 ? [{ ...spot, id: `${index}`, kind: kinds[Math.floor(chance / 100) % kinds.length], small: SMALL }] : [];
-    });
+    const random = seeded(hashText(`${day}/${room}`)), kinds = GROWS[view] ?? GROWS.any, first = Math.floor(random() * kinds.length); // from spot to spot another kind
+    return (SPOTS[view] ?? []).flatMap((spot, index) => (random() < OFTEN ? [{ ...spot, id: `${index}`, kind: kinds[(first + index) % kinds.length], small: SMALL }] : []));
 }
 
 /** The stored book for that day: an empty one when it is of another day. */

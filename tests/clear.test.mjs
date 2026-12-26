@@ -65,6 +65,9 @@ test('from day to day something else lies there, all day long the same, and noth
     const many = days.reduce((sum, one) => sum + one.length, 0) / days.length;
     assert.ok(many > 1 && many < 1.8, `${many} a day`);
     assert.ok(days.some((one) => !one.length) && days.some((one) => one.length === 2));
+    assert.ok(days.every(([one, two]) => !two || one.kind !== two.kind), 'two pieces are of two kinds');
+    const caverns = ['cave-ice', 'cave-forest', 'nests', 'cave-mountain'], quiet = days.filter((_, day) => caverns.every((view) => !dailyPieces(view, view, 20000 + day).length));
+    assert.ok(quiet.length < 5, `on ${quiet.length} of 60 days nothing lies anywhere`);
     assert.deepEqual(dailyPieces('x', 'nowhere', 1), []);
     const pieces = days.find((one) => one.length), book = strikeDaily(validDaily(null, 5), 'nest', pieces, pieces[0].id);
     assert.equal(dailyHits(book, 'nest', pieces)[pieces[0].id], 1);

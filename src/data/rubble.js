@@ -54,12 +54,12 @@ export const GROWS = {
 export const COATS = {
     'cave-fire': { own: [0.64, 0.56, 0.53], moss: [0.6, 0.47, 0.41] }, // basalt under ash
     'cave-desert': { own: [1.08, 0.94, 0.76], moss: [1.5, 1.24, 0.9] }, // sand
-    'cave-ice': { own: [0.93, 1.02, 1.12], moss: [2, 2.1, 2.2] }, // snow
+    'cave-ice': { own: [1.12, 1.22, 1.34], moss: [2, 2.1, 2.2] }, // snow
 };
 export const SPOTS = {
     // on the way between the nests, one farther away and one nearer
     'cave-fire': [{ x: 0.56, tall: 0.11 }, { x: 0.52, tall: 0.22 }],
-    'cave-ice': [{ x: 0.47, tall: 0.1 }, { x: 0.53, tall: 0.22 }],
+    'cave-ice': [{ x: 0.57, tall: 0.11 }, { x: 0.53, tall: 0.22 }],
     'cave-water': [{ x: 0.54, tall: 0.12 }, { x: 0.55, tall: 0.22 }],
     'cave-desert': [{ x: 0.55, tall: 0.1 }, { x: 0.51, tall: 0.22 }],
     'cave-forest': [{ x: 0.55, tall: 0.11 }, { x: 0.52, tall: 0.22 }],
