@@ -180,6 +180,8 @@ test('3D form: every wild dragon of a kind that has a form gets its body, with a
             const legs = net.bones.filter(({ key }) => /^hind[12]L/.test(key)).map(({ at }) => at[1]);
             assert.ok(legs[0] > legs[1] && legs[1] > 0.05, `${told}: its legs are long enough`);
             const paw = (name) => net.bones.find(({ key }) => key === name).at[1];
+            const lowest = surface.pieces.reduce((low, piece, k) => (piece === PIECE.body && /^hind4/.test(net.bones[surface.bones[k * 4]].key) ? Math.min(low, net.positions[k * 3 + 1]) : low), 9);
+            assert.ok(Math.abs(lowest) < 0.004, `${told}: it stands on the ground, ${lowest}`);
             assert.ok(paw('hind4L') < HANDS_FROM && paw('fore4L') > HANDS_FROM + 0.05, `${told}: it has hands, no forepaws`);
         }
     }
