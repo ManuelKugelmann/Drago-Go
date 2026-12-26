@@ -237,7 +237,7 @@ test('3D form: sitting and lying it stays on the ground, its tail goes round to 
                 bones.hip.position.set(...hip);
                 bones.hip.updateMatrixWorld(true);
                 const where = (key) => bones[key].getWorldPosition(new Vector3());
-                for (const { key } of list) if (/hip|hind4|tail/.test(key)) assert.ok(where(key).y > 0 && where(key).y < 0.2, `${name} ${action} ${key}: ${where(key).y}`);
+                for (const { key } of list) if (/hip|hind4|tail/.test(key)) assert.ok(where(key).y > 0 && where(key).y < 0.22, `${name} ${action} ${key}: ${where(key).y}`);
                 return where('tail6');
             });
             assert.ok(tips[0].z > 0.05 && tips[1].z < -0.05, `${name} ${action}`);

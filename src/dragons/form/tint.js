@@ -1,7 +1,7 @@
 // The colours of one dragon on its 3D form: the same table as on its painting (painted/colours.js), so one painting on the net serves every colour. Pure.
 import { COLOURS } from '../../data/dragonColours.js';
 import { EYE_SHAPES } from '../../data/dragonEyeShapes.js';
-import { AGES, LOOKS, SMIRKS } from '../../data/dragonFormParts.js';
+import { AGES, HORN_COLOURS, LOOKS, SMIRKS } from '../../data/dragonFormParts.js';
 import { IRIS_COLOURS } from '../../data/dragonIrisColours.js';
 import { LASHES, LASHES_FROM } from '../../data/dragonLashes.js';
 import { POINTS } from '../../data/dragonPoints.js';
@@ -17,7 +17,7 @@ const LIT = 1.16, DARK = 0.62; // of a colour, where it is lightest and at the r
 export function tintOf({ species, look }) {
     const table = coloursOf({ species, look })?.table ?? null;
     const seen = (part) => {
-        const pixel = [...rgbOf(COLOURS[species][part]).map((value) => value * 255), 255];
+        const pixel = [...rgbOf((part === 'horns' && HORN_COLOURS[species]) || COLOURS[species][part]).map((value) => value * 255), 255];
         if (table) recolour(pixel, table);
         return pixel.slice(0, 3).map((value) => value / 255);
     };
