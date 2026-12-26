@@ -144,6 +144,7 @@ vec3 hollowed(vec3 c, float open, float root) {
 const MOUTH = `
 #define SHORT .94 // so far it reaches when it is shut
 #define DEEP .026 // so far down it opens
+#define MEASURED 1.2 // so far round the painted line is known: a broad smile goes on level from there, or the curve would run up to the eye
 uniform float open;
 uniform vec2 headAt;
 uniform float lips[5];
@@ -153,7 +154,7 @@ uniform vec3 mouthFit; // its snout against the painted one: how much longer, lo
 vec4 mouthAt(vec3 skin) {
     vec3 right = dFdx(vAt), down = dFdy(vAt);
     float a = atan(abs(vAt.z) / mouthFit.z, (vAt.x - headAt.x - .10) / mouthFit.x), end = mouthEnd.x * mix(SHORT, .76, open), up = smoothstep(end - .95, end + .06, a); // a: round the snout, 0: in the middle in front
-    float line = (headAt.y - vAt.y) / mouthFit.y - ((((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4]) + mouthEnd.y * up * sqrt(up) - .0025 * exp(-a * a * 9.);
+    float b = min(a, MEASURED), line = (headAt.y - vAt.y) / mouthFit.y - ((((lips[0] * b + lips[1]) * b + lips[2]) * b + lips[3]) * b + lips[4]) + mouthEnd.y * up * sqrt(up) - .0025 * exp(-a * a * 9.);
     float slim = min(1., max(length(right), length(down)) / mouthFit.y / max(length(vec2(dFdx(line), dFdy(line))), 1e-6)); // as thin where it climbs
     float deep = DEEP * open * sqrt(max(0., 1. - a * a / (end * end))), drawn = .95 * soft(abs(line) * slim - mix(.0021, .0012, smoothstep(end * .3, end, a))) * soft(a - end); // two measures, each softened for itself: from afar the end would else be a stroke across the cheek
     float w = min(fwidth(line), .004) * .75 + 1e-5, before = smoothstep(end, end - .03, a), inside = before * smoothstep(w, -w, max(-line, line - deep)), under = .6 * before * smoothstep(w, -w, abs(line - deep) * slim - .0010), teeth = smoothstep(w, -w, (abs(a - .44) / .055 + line / .0080 - 1.) * .008); // the bow falls steeply at its corners: measured by the line, not by itself
@@ -255,7 +256,7 @@ void main() {
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
             c *= mix(1.03, .84, smoothstep(.30, .52, length(cell * vec2(1., .95))));
         } else if (vTone.a > 1.001) c *= mix(.74, 1.06, smoothstep(.1, .75, ring)); }
-    else if (card) { hide = vTone.g; if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt, 3.).rgb).rgb, hide); }
+    else if (card) { hide = smoothstep(.30, 1., vTone.g); if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt, 3.).rgb).rgb, hide); }
     else if (u_marked > 0) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
     if (rainbow > 0.) { float turn = 6.2832 * (.8 * vAt.x + .62 * vAt.y + .3 * vAt.z); c *= 1. - rainbow * (.5 - .5 * vec3(cos(turn), cos(turn - 2.094), cos(turn + 2.094))); }
 #endif
@@ -270,7 +271,7 @@ void main() {
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
     float brushed = card || own ? 0. : hand, high = dot(n, sun) * .5 + .5 + brushed * clamp((paint.a - .95) * 1.4, -.10, .07); // the strokes break the edge of the light
-    float plain = smoothstep(edge.x, edge.y, high), free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), sunny = min(mix(plain, .5 * smoothstep(edge.x - .12, edge.x + .02, high) + .5 * smoothstep(edge.y - .05, edge.y + .11, high), brushed), free), lit = card && covered > 0. ? mix(1., sunny, hide * .3) : sunny, low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
+    float plain = smoothstep(edge.x, edge.y, high), free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), sunny = min(mix(plain, .5 * smoothstep(edge.x - .12, edge.x + .02, high) + .5 * smoothstep(edge.y - .05, edge.y + .11, high), brushed), free), lit = card && covered > 0. ? mix(1., sunny, hide * .9) : sunny, low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
 #ifdef OWN
     if (own && vUv.y > GRAINS) lit = max(lit, .92 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing
 #endif
@@ -280,7 +281,7 @@ void main() {
         float facing = max(0., dot(n, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]))), sky = smoothstep(-.1, .7, n.y);
         c *= 1. + brushed * 4. * sunny * (1. - sunny) * vec3(.10, .01, -.05);
         c *= 1. - brushed * .22 * smoothstep(.62, .12, facing) * (1. - sky);
-        c += c * brushed * .34 * smoothstep(.50, .10, facing) * sky * mix(warm, vec3(.92, 1., 1.12), .5);
+        c += c * brushed * .34 * (1. - .85 * smoothstep(.02, .10, vAt.x - headAt.x)) * smoothstep(.50, .10, facing) * sky * mix(warm, vec3(.92, 1., 1.12), .5);
     }
     if (!card && hollows > 0.) {
 #ifdef OWN

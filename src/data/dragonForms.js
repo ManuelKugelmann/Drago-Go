@@ -26,6 +26,14 @@ export const MATCHED_FORMS = [
     { file: 'funkenfloh', name: 'Funkenfloh' },
     { file: 'kohlebauch', name: 'Kohlebauch' },
     { file: 'flackerschweif', name: 'Flackerschweif' },
+    { file: 'kieselkopf', name: 'Kieselkopf' },
+    { file: 'gipfelgucker', name: 'Gipfelgucker' },
+    { file: 'felsenpurzel', name: 'Felsenpurzel' },
+    { file: 'echohorn', name: 'Echohorn' },
+    { file: 'sandschnauz', name: 'Sandschnauz' },
+    { file: 'duenenhuepfer', name: 'Dünenhüpfer' },
+    { file: 'sonnenschuppe', name: 'Sonnenschuppe' },
+    { file: 'kaktuskralle', name: 'Kaktuskralle' },
 ];
 
 // The painted kinds that walk on the map as a form of their own: species -> name of its files, there with "-coarse". A kind comes in as soon as its form is as good as its painting.
@@ -34,4 +42,6 @@ export const KIND_FORMS = {
     blattwedel: 'blattwedel', pilzhuetchen: 'pilzhuetchen', zapfenzahn: 'zapfenzahn', schneeflitz: 'schneeflitz',
     glitzerfirn: 'glitzerfirn', plitschling: 'plitschling', wellenwusel: 'wellenwusel', perlenauge: 'perlenauge',
     seerosenschweif: 'seerosenschweif', funkenfloh: 'funkenfloh', kohlebauch: 'kohlebauch', flackerschweif: 'flackerschweif',
+    kieselkopf: 'kieselkopf', gipfelgucker: 'gipfelgucker', felsenpurzel: 'felsenpurzel', echohorn: 'echohorn',
+    sandschnauz: 'sandschnauz', duenenhuepfer: 'duenenhuepfer', sonnenschuppe: 'sonnenschuppe', kaktuskralle: 'kaktuskralle',
 };

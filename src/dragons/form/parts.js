@@ -94,7 +94,7 @@ export function horn({ root, lean, bend, long, wide, spread, seat = 0, blunt = 0
         tones.push(mix(dark, lit, Math.min(1, free * 1.7)));
     }
     const pieces = [tube(line, widths, { tones, around: grain === 'faceted' ? 4 : 6, rings: grain === 'ringed' ? Math.round(long / RING) : 0 })];
-    for (const { t, turn, long: share, wide: thick, bend: bows = 0 } of tines) pieces.push(...horn({ root: along(line, t), lean: lean + bend * t + turn, bend: bows, long: long * share, wide: along(widths, t) * thick, spread: [spread[0] * 0.7, spread[1]], grain, lit, dark }).pieces);
+    for (const { t, turn, long: share, wide: thick, bend: bows = 0 } of tines) pieces.push(...horn({ root: along(line, t), lean: lean + bend * t + turn, bend: bows, long: long * share, wide: along(widths, t) * thick, spread: [spread[0] * 0.7 + (spread[2] ?? 0), spread[1] + (spread[2] ?? 0) * 0.6], grain, lit, dark }).pieces);
     return { line, pieces };
 }
 
