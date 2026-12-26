@@ -33,7 +33,7 @@ const element = (tag, className, text) => {
     return node;
 };
 
-export const options = { ownDragon: true, quiet: true, place: PLACE.upright }; // behind the end of the round; a wide window gets the wide one (ACROSS in ../place.js)
+export const options = { ownDragon: true, quiet: true };
 
 export function start(stage, { friend, grade, random, fresh, say, finish, teach }) {
     const { sentences } = newRound({ subject: friend.subject, grade, random, fresh });

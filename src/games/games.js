@@ -1,6 +1,8 @@
 // The mini-games a child can play with a dragon. This file must stay free of screens and styles
 // (they are loaded when a game is played), so the list can be read and tested anywhere.
-// art: the painted picture behind the game (public/art/), where one exists; without it the plain ground shows.
+// art: the painted picture behind the game (public/art/), where one exists; without it the plain ground shows. A game that paints its own
+//   place over the whole window (Zahlenmauer, Wörter sortieren, Buchstaben-Brücke, Satz-Baumeister) names the painting of that place: it
+//   hangs behind the end of the round and is what a portal shows; a wide window gets the wide one (ACROSS in place.js).
 // calm: the picture is of a brighter place than those of the other games, some of its colour is taken out (shell.css).
 // sky: the picture has sky over its ground; a wide window, which shows only a band of it, shows the lower one (shell.css).
 // inside: a room, a cave, the page of a book: it does not follow the hour outside (hour.js).
@@ -11,10 +13,10 @@ import { asked } from '../storage/learned.js';
 import { createFresh } from './fresh.js';
 
 export const GAMES = [
-    { id: 'pyramid', art: 'game-pyramid', sky: true, name: 'Zahlenmauer', parts: 'Zahlen|mauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
+    { id: 'pyramid', art: 'deep/field-behind', sky: true, name: 'Zahlenmauer', parts: 'Zahlen|mauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
     { id: 'compare', art: 'encounter-town', name: 'Was ist mehr?', subjects: ['math'], fromGrade: 1, load: () => import('./compare/compare.js') },
     { id: 'lovers', art: 'game-lovers', sky: true, name: 'Verliebte Zahlen', subjects: ['math'], fromGrade: 1, load: () => import('./lovers/lovers.js') },
-    { id: 'articles', art: 'game-articles', sky: true, name: 'Wörter sortieren', parts: 'Wörter sor|tieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
+    { id: 'articles', art: 'sort/meadow', sky: true, name: 'Wörter sortieren', parts: 'Wörter sor|tieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
     { id: 'trio', art: 'encounter-desert', name: 'Rechen-Trio', subjects: ['math'], fromGrade: 1, load: () => import('./trio/trio.js') },
     { id: 'clock', art: 'game-clock', sky: true, name: 'Uhrenturm', parts: 'Uhren|turm', subjects: ['math'], fromGrade: 1, load: () => import('./clock/clock.js') },
     { id: 'gems', art: 'ground-temple', inside: true, name: 'Drachensteine', parts: 'Drachen|steine', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 2, load: () => import('./gems/gems.js') },
@@ -23,8 +25,8 @@ export const GAMES = [
     { id: 'maze', art: 'cave-mountain', inside: true, name: 'Rechenhöhle', parts: 'Rechen|höhle', subjects: ['math'], fromGrade: 1, load: () => import('./maze/maze.js') },
     { id: 'kitchen', art: 'cave-pantry', inside: true, name: 'Drachenküche', parts: 'Drachen|küche', subjects: ['math'], fromGrade: 1, load: () => import('./kitchen/kitchen.js') },
     { id: 'nests', art: 'ground-moss', name: 'Zahlennester', parts: 'Zahlen|nester', subjects: ['math'], fromGrade: 1, load: () => import('./nests/nests.js') },
-    { id: 'bridge', art: 'game-bridge', sky: true, name: 'Buchstaben-Brücke', parts: 'Buch|staben-Brücke', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./bridge/bridge.js') },
-    { id: 'sentence', art: 'game-sentence', sky: true, name: 'Satz-Baumeister', parts: 'Satz-Bau|meister', subjects: ['german', 'english', 'italian'], fromGrade: 2, fromGradeFor: { english: 5, italian: 6 }, load: () => import('./sentence/sentence.js') },
+    { id: 'bridge', art: 'bridge/far', sky: true, name: 'Buchstaben-Brücke', parts: 'Buch|staben-Brücke', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./bridge/bridge.js') },
+    { id: 'sentence', art: 'deep/mountain-behind', sky: true, name: 'Satz-Baumeister', parts: 'Satz-Bau|meister', subjects: ['german', 'english', 'italian'], fromGrade: 2, fromGradeFor: { english: 5, italian: 6 }, load: () => import('./sentence/sentence.js') },
     { id: 'story', art: 'ground-page', inside: true, name: 'Drachengeschichten', parts: 'Drachen|geschich|ten', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./story/story.js') },
     { id: 'builder', art: 'game-bridge', name: 'Brückenbauer', parts: 'Brücken|bauer', subjects: ['math', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./builder/builder.js') },
     { id: 'ride', art: 'game-ride', sky: true, name: 'Reihen-Rutsch', subjects: ['math'], fromGrade: 2, load: () => import('./ride/ride.js') },

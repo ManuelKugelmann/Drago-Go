@@ -78,7 +78,9 @@ test('on every shape of window each painting has something that moves in it', ()
 test('a wide window shows the lower band of a game with sky: what moves is placed on that band, and there is something on it', () => {
     const { top, scale } = coverOf([768, 1344], 1280, 720, 0.8);
     assert.ok(Math.abs(top - (720 - 1344 * scale) * 0.8) < 1e-9);
-    for (const { art } of GAMES.filter(({ sky }) => sky)) for (const [w, h] of [[1280, 720], [568, 320], [800, 700]]) {
+    const moving = GAMES.filter(({ sky, art }) => sky && AMBIENT[art]); // a game that paints its own place over the painting has nothing moving behind it
+    assert.ok(moving.length >= 4);
+    for (const { art } of moving) for (const [w, h] of [[1280, 720], [568, 320], [800, 700]]) {
         const place = coverOf([768, 1344], w, h, 0.8);
         assert.ok(AMBIENT[art].some((thing) => placesIn(thing, [768, 1344], place, w, h).length), `${art} in ${w}x${h}`);
     }
