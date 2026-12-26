@@ -1,16 +1,34 @@
-// The wagon with the dragon in it. (x, y) is the middle of its wheels on the ground, in CSS px.
+// A wagon of the train: what lies on its bed, its painted body, the wheels, the tag. (x, y) is the middle of its wheels on the ground, in CSS px.
 import { boardOver, picture } from './art.js';
 import { AXLE } from './crossing.js';
-import { drawSupply } from './supplies.js';
+import { drawShadow } from './harness.js';
+import { drawSupply, heaped } from './supplies.js';
 import { TIMBER } from './themes.js';
 import { drawTag, tagHalf, tagHigh } from './timber.js';
+import { BED_MOST, PIECE, bedPlace } from './train.js';
 
 const TAU = Math.PI * 2;
-const FEET = 0.86; // where the feet stand in the dragon's square picture (SQUARE in src/dragons/painted/canvas.js)
-const FRAMES = 8, SECONDS = 1.3;
-export const dragonSize = (cell) => Math.max(62, Math.min(92, cell * 2.9));
+// The painting (public/art/things/wagon.webp, made by scripts/join-wagon.py), px in it: the middle between the wheels, the ground
+// they stand on, how far the axles are apart, the ring of the drawbar, the wall of the bed from its upper edge to the floor.
+const PAINTED = { middle: 212, ground: 302, axles: 240, ring: [497, 199], wall: [88, 176] };
+const PER_CELL = PAINTED.axles / (2 * AXLE); // px of the painting in a cell
+const up = (py) => (PAINTED.ground - py) / PER_CELL;
+/** The ring of the drawbar, in cells from the middle of the wheels on the ground (y upwards). */
+export const RING = { x: (PAINTED.ring[0] - PAINTED.middle) / PER_CELL, y: up(PAINTED.ring[1]) };
+const WALL = { high: up(PAINTED.wall[0]), low: up(PAINTED.wall[1]), half: 1.05 }; // cells
+const WHEEL = 0.42; // cells: its radius
+const TAG = 12, TAG_LEAST = 8; // px of the writing on the wagon's tag: smaller on a small wagon, so the tag stays inside the wall
 
 function wheel(ctx, x, y, radius, turn) {
+    const painted = picture('things/wagon-wheel');
+    if (painted) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(turn);
+        ctx.drawImage(painted, -radius, -radius, radius * 2, radius * 2);
+        ctx.restore();
+        return;
+    }
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, TAU);
     ctx.fillStyle = TIMBER.dark;
@@ -32,66 +50,56 @@ function wheel(ctx, x, y, radius, turn) {
     ctx.stroke();
 }
 
-// The supplies lie on the bed behind the dragon's back, in rows of three, in front of its tail.
-const ACROSS = 3, SUPPLY = 0.3; // a supply's half width, in halves of the wagon
-export const HEAP_MOST = 9;
-const HEAPED = { hay: 1.3 }; // a bale of hay lies a third larger in the heap: so small, it is told from the planks by that
-const TAG = 12, TAG_LEAST = 8; // px of the writing on the wagon's tag: smaller on a small wagon, so the tag stays inside the box
-
-/** strip: from dragonStripSteps. heap: the kinds of supply that lie in it. tag: what hangs on its box, how much it holds. seconds: for the wheels and the dragon. */
-export function drawWagon(ctx, { x, y, tilt, turn, cell, heap, tag, strip, seconds, hop = 0 }) {
-    const radius = cell * 0.42, floor = -radius * 1.5, tall = cell * 0.8, half = Math.max(27, cell * 1.1);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(-tilt);
-    const size = dragonSize(cell), steps = strip.canvas, wide = steps.width / FRAMES;
-    const frame = Math.floor((seconds / SECONDS) * FRAMES) % FRAMES;
-    ctx.drawImage(steps, frame * wide, 0, wide, steps.height, -size * 0.46, floor - tall * 0.42 - size * FEET - hop, size, size);
-    for (let i = Math.min(HEAP_MOST, heap.length) - 1; i >= 0; i--) { // the upper rows first, the lower ones lie in front of them
-        const row = Math.floor(i / ACROSS), size = half * SUPPLY;
-        drawSupply(ctx, heap[i], half * (-0.74 + (i % ACROSS) * 0.4 + (row % 2) * 0.2), floor - tall - size * (0.35 + row * 1.15), size * (HEAPED[heap[i]] ?? 1));
-    }
-    // the wooden box in front of its feet
-    ctx.beginPath();
-    ctx.moveTo(-half, floor - tall);
-    ctx.lineTo(half, floor - tall);
-    ctx.lineTo(half * 0.9, floor);
-    ctx.lineTo(-half * 0.9, floor);
-    ctx.closePath();
-    const painted = picture('kit/board');
+// Without the painting: a wooden box, and a bar to where the ring is.
+function plain(ctx, cell) {
+    const half = WALL.half * cell, top = -WALL.high * cell, floor = -WALL.low * cell, painted = picture('kit/board');
     ctx.lineJoin = 'round';
-    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
     ctx.strokeStyle = TIMBER.line;
+    ctx.lineWidth = Math.max(2.5, cell * 0.12);
+    ctx.beginPath();
+    ctx.moveTo(half * 0.9, floor);
+    ctx.lineTo(RING.x * cell, -RING.y * cell);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-half, top);
+    ctx.lineTo(half, top);
+    ctx.lineTo(half * 0.94, floor);
+    ctx.lineTo(-half * 0.94, floor);
+    ctx.closePath();
+    ctx.lineWidth = 1.8;
     if (painted) { // the painted board of the planks, cut to the box's slant
         ctx.save();
         ctx.clip();
-        boardOver(ctx, painted, 60, Math.min(9, tall / 2 - 1), [-half, floor - tall, half * 2, tall]);
+        boardOver(ctx, painted, 60, Math.min(9, (floor - top) / 2 - 1), [-half, top, half * 2, floor - top]);
         ctx.restore();
-        ctx.stroke();
     } else {
         ctx.fillStyle = TIMBER.main;
         ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = TIMBER.light;
-        ctx.fillRect(-half * 0.95, floor - tall + 2.5, half * 1.9, tall * 0.24);
     }
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    if (!painted) {
-        ctx.moveTo(-half * 0.94, floor - tall * 0.5);
-        ctx.lineTo(half * 0.94, floor - tall * 0.5);
-    }
-    ctx.moveTo(-half * 0.33, floor - tall);
-    ctx.lineTo(-half * 0.31, floor);
-    ctx.moveTo(half * 0.33, floor - tall);
-    ctx.lineTo(half * 0.31, floor);
     ctx.stroke();
-    wheel(ctx, -AXLE * cell, -radius, radius, turn);
-    wheel(ctx, AXLE * cell, -radius, radius, turn);
-    if (tag) { // on the box, where nothing moves when the heap grows
+}
+
+/** heap: the kinds of supply that lie on it. tag: what hangs on its wall, how much it holds. turn: how far its wheels have turned. shade: 0..1, its shadow on the ground. */
+export function drawWagon(ctx, { x, y, tilt, turn, cell, heap, tag, shade = 1 }) {
+    if (shade > 0) drawShadow(ctx, x, y, cell * 1.5, 1 - shade);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-tilt);
+    for (let i = Math.min(BED_MOST, heap.length) - 1; i >= 0; i--) { // the upper rows first, the lower ones lie in front of them
+        const place = bedPlace(i);
+        drawSupply(ctx, heap[i], place.x * cell, -place.y * cell, PIECE * cell * heaped(heap[i]));
+    }
+    const painted = picture('things/wagon');
+    if (painted) ctx.drawImage(painted, (-PAINTED.middle / PER_CELL) * cell, -up(0) * cell, (painted.naturalWidth / PER_CELL) * cell, (painted.naturalHeight / PER_CELL) * cell);
+    else plain(ctx, cell);
+    wheel(ctx, -AXLE * cell, -WHEEL * cell, WHEEL * cell, turn);
+    wheel(ctx, AXLE * cell, -WHEEL * cell, WHEEL * cell, turn);
+    if (tag) { // on the wall, where nothing moves when the heap grows
+        const tall = (WALL.high - WALL.low) * cell;
         let size = Math.max(TAG_LEAST, Math.min(TAG, tall / tagHigh(1)));
-        while (size > TAG_LEAST && tagHalf(ctx, tag, size) > half * 0.9) size -= 0.5;
-        drawTag(ctx, tag, 0, floor - tall * 0.5, size);
+        while (size > TAG_LEAST && tagHalf(ctx, tag, size) > WALL.half * cell * 0.9) size -= 0.5;
+        drawTag(ctx, tag, 0, -(WALL.high + WALL.low) * cell * 0.5, size);
     }
     ctx.restore();
 }
