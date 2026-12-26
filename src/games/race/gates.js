@@ -10,7 +10,9 @@ import { LANE_COLORS } from '../../data/raceLands.js';
 const TAU = Math.PI * 2;
 let plank = null; // the painted board of the kit; until it is there, and without it, a board drawn of wood
 picture('kit/board').then((image) => { plank = image; });
-export const ARCH = 6.1;            // metres from the ground to the top of an arch
+export const ARCH = 6.1;            // metres from the ground to the top of the tallest arch
+/** Metres from the ground to the top of an arch where `count` of them share the way: narrow arches are lower, so they keep their shape. */
+export const archTall = (count) => (count >= 5 ? 4.6 : count === 4 ? 5.3 : ARCH);
 export const GATE_WIDE = HALF * 2 + 1.6; // metres the picture of the gates covers
 export const GATE_TALL = 7.5;
 const LINE = '#4a2f2a';
@@ -37,7 +39,7 @@ function garland(ctx, from, to, sag, leaf, colors) {
 
 /** The arches of a gate side by side: [near, middle, far] pictures. count: how many arches, 2 to 5; 0 is the wide garland at the end of the way. */
 export function prepareGate(land, pixelsWide, count) {
-    const finish = !count, lane = finish ? 0 : (2 * HALF) / count;
+    const finish = !count, lane = finish ? 0 : (2 * HALF) / count, tall = finish ? ARCH : archTall(count);
     const make = (wide, veil) => {
         const px = wide / GATE_WIDE, canvas = sheet(wide, GATE_TALL * px), ctx = canvas.getContext('2d');
         ctx.scale(px, px);
@@ -49,7 +51,7 @@ export function prepareGate(land, pixelsWide, count) {
             ctx.beginPath();
             ctx.ellipse(x + 0.12, -0.17, 0.62, 0.15, 0, 0, TAU);
             ctx.fill();
-            for (const [w, c] of [[0.52, LINE], [0.34, '#b98655'], [0.1, '#dcae7b']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x + (w < 0.2 ? 0.06 : 0), -0.1); ctx.lineTo(x + (w < 0.2 ? 0.06 : 0), -ARCH + 1.9); ctx.stroke(); }
+            for (const [w, c] of [[0.52, LINE], [0.34, '#b98655'], [0.1, '#dcae7b']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x + (w < 0.2 ? 0.06 : 0), -0.1); ctx.lineTo(x + (w < 0.2 ? 0.06 : 0), -tall + 1.9); ctx.stroke(); }
         };
         if (finish) {
             post(-HALF - 0.3); post(HALF + 0.3);
@@ -75,16 +77,16 @@ export function prepareGate(land, pixelsWide, count) {
         } else {
             for (let i = 0; i < count; i++) {
                 const x = laneX(i, count), r = lane / 2 - 0.16, [color, light, dark] = LANE_COLORS[i];
-                const arch = (w, c, off = 0) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - r, -ARCH + 2.1); ctx.bezierCurveTo(x - r, -ARCH + off - 0.35, x + r, -ARCH + off - 0.35, x + r, -ARCH + 2.1); ctx.stroke(); };
+                const arch = (w, c, off = 0) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - r, -tall + 2.1); ctx.bezierCurveTo(x - r, -tall + off - 0.35, x + r, -tall + off - 0.35, x + r, -tall + 2.1); ctx.stroke(); };
                 arch(0.78, dark);
                 arch(0.56, color);
                 arch(0.14, light, -0.16);
-                for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * r, -ARCH + 2.1); ctx.lineTo(x + s * (r - 0.5), -ARCH + 2.9); ctx.lineTo(x + s * (r - 0.06), -ARCH + 2.7); ctx.closePath(); ctx.fillStyle = light; ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 0.08; ctx.stroke(); }
+                for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * r, -tall + 2.1); ctx.lineTo(x + s * (r - 0.5), -tall + 2.9); ctx.lineTo(x + s * (r - 0.06), -tall + 2.7); ctx.closePath(); ctx.fillStyle = light; ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 0.08; ctx.stroke(); }
             }
             for (let i = 0; i <= count; i++) {
                 const x = -HALF + i * lane;
                 post(x);
-                garland(ctx, [x, -0.3], [x, -ARCH + 2.2], 0, leaf, LANE_COLORS[Math.min(count - 1, i)]);
+                garland(ctx, [x, -0.3], [x, -tall + 2.2], 0, leaf, LANE_COLORS[Math.min(count - 1, i)]);
             }
         }
         if (veil) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = veil; ctx.fillStyle = land.haze; ctx.fillRect(0, 0, canvas.width, canvas.height); }
