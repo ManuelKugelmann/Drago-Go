@@ -73,6 +73,19 @@ test('language gates: of everything the data can ask, a set that is let through 
     assert.ok(looked > 100000 && through > looked * 0.5, `${looked} looked at, ${through} let through`);
 });
 
+test('language gates: the further wrong answers of a task fill a fourth and fifth gate, each text once', () => {
+    for (const [subject, grade] of [['german', 1], ['english', 4], ['italian', 7]]) {
+        const random = seeded(grade + subject.length), seen = new Set();
+        for (let i = 0; i < 400; i++) {
+            const { gates, right, question } = newGates({ subject, grade, random, many: MOST });
+            seen.add(gates.length);
+            assert.equal(new Set(gates).size, gates.length, `${question}: ${gates.join(' | ')}`);
+            assert.ok(right >= 0 && right < gates.length, question);
+        }
+        assert.ok(seen.has(4) || seen.has(5), `${subject} ${grade}: never more than three gates`);
+    }
+});
+
 test('second right answers are kept off the gates', () => {
     for (const [question, answer, also] of [['Was heißt „schwer“ auf Englisch?', 'heavy', 'difficult'], ['Was heißt „laufen“ auf Italienisch?', 'correre', 'andare']]) {
         assert.ok(!isClear({ question, answer, choices: [answer, also, 'xyz'] }), `${question} ${answer} / ${also}`);

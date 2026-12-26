@@ -114,6 +114,19 @@ test('language: nothing is the right answer in one place and a wrong one for the
     }
 });
 
+test('language: the further wrong answers of a task fill a fourth and fifth gate, each text once, one of them right', () => {
+    for (const [subject, grade] of [['german', 1], ['german', 3], ['english', 4], ['italian', 7]]) {
+        const random = seeded(grade + subject.length), seen = new Set();
+        for (let i = 0; i < 400; i++) {
+            const gate = drawGate({ subject, grade, random, count: 5 });
+            seen.add(gate.choices.length);
+            assert.equal(new Set(gate.choices).size, gate.choices.length, `${gate.question}: ${gate.choices.join(' | ')}`);
+            assert.ok(gate.right >= 0 && gate.right < gate.choices.length, gate.question);
+        }
+        assert.ok(seen.has(4) || seen.has(5), `${subject} ${grade}: never more than three gates`);
+    }
+});
+
 test('articles: no noun with two articles is asked', () => {
     const TWO = ['See', 'Band', 'Schild', 'Leiter', 'Tor', 'Kiefer', 'Steuer', 'Gehalt', 'Moment', 'Teil', 'Verdienst', 'Erbe', 'Bund', 'Golf', 'Heide', 'Otter', 'Tau', 'Weise',
         'Joghurt', 'Keks', 'Bonbon', 'Liter', 'Meter', 'Ketchup', 'Gummi', 'Cola', 'Virus', 'Filter', 'Blog', 'Laptop', 'Radar', 'Knäuel', 'Barock', 'Dschungel', 'Pyjama', 'Curry', 'Spray', 'Event', 'Poster', 'Match', 'Nutella', 'Triangel', 'Drittel', 'Zubehör', 'Kompromiss', 'Bereich', 'Mail', 'E-Mail', 'SMS', 'Paprika', 'Python', 'Sellerie', 'Dotter', 'Fussel', 'Häcksel', 'Lasso', 'Silo', 'Sakko', 'Terminal', 'Toast', 'Break', 'Hybrid', 'Mündel', 'Ar', 'Zigarillo'];
