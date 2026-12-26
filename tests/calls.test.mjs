@@ -28,7 +28,7 @@ test('the most urgent one calls first', () => {
 });
 
 test('every need has words and a mark, short enough for a bubble and never a reproach', () => {
-    for (const { id } of NEEDS) {
+    for (const { id } of [...NEEDS, { id: 'ripe' }]) {
         assert.ok(needMark(id));
         for (const [turn, text] of CALLS[id].entries()) {
             assert.equal(callText(id, turn + CALLS[id].length), text);

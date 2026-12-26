@@ -49,6 +49,9 @@ export function hasRoom(crop, { food, treats }) {
     return berries ? food < MAX_FOOD : treat ? (treatsOf(treats)[treat] ?? 0) < MOST_TREATS : true;
 }
 
+/** Whether a bed is ripe whose harvest still has room. basket as in hasRoom() */
+export const ripeNow = (farm, now, basket) => Object.values(farm.beds).some((bed) => stateOf(bed, now).wants === 'harvest' && hasRoom(bed.crop, basket));
+
 /** What is stored after the harvest: { food, treats, materials } with what the crop gives in it. */
 export function harvested(crop, { food, treats, materials }) {
     const { berries = 0, treat = null, many = 0, material = null } = CROPS[crop].gives;

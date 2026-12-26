@@ -4,15 +4,13 @@ import './garden.css';
 import { hangAmbient } from '../ambient/hang.js';
 import { artPath } from '../art.js';
 import { spentOnBase, validBase } from '../base/rules.js';
-import { sleepinessNow } from '../care/evening.js';
-import { awayId } from '../care/exploring.js';
-import { growthOf } from '../care/growth.js';
 import { AMBIENT_GARDEN } from '../data/ambientGarden.js';
 import { EVENING } from '../data/evening.js';
 import { FARM } from '../data/farmWords.js';
 import { FARM_POST, SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
 import { openFarm } from '../farm/farm.js';
+import { company } from '../farm/visit.js';
 import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { daytime } from '../map/life.js';
@@ -49,10 +47,8 @@ const gardenStars = async () => Math.max(0, await earnedStars() - spentOnBase(va
 
 /** Opens the garden over the map. Resolves when the child closes it. */
 export async function openGarden() {
-    const [friends, book, grade, exploring] = await Promise.all([load('friends', []), load('growth', {}), load('grade', 1), awayId()]);
-    // who has gone to bed lies in its nest at home; when all have, Funkel shows the way. Who is out exploring is not here either
-    const up = friends.map((friend) => ({ ...friend, growth: growthOf(book[friend.id]).growth })).filter(({ growth }) => sleepinessNow(grade, growth) !== 'asleep');
-    const [leader = null, ...others] = up.filter(({ id }) => id !== exploring).slice(0, DRAGON_SPOTS.length + 1), quiet = friends.length && !up.length ? `${EVENING.garden} ` : '';
+    // when all have gone to bed, Funkel shows the way
+    const { grade, friends, up, here: awake } = await company(), [leader = null, ...others] = awake.slice(0, DRAGON_SPOTS.length + 1), quiet = friends.length && !up.length ? `${EVENING.garden} ` : '';
     let stars = await gardenStars();
     let garden = validGarden(await load('garden', null));
 

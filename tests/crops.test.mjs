@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { harvested, hasRoom, nextBed, soonest, stateOf, validFarm, work } from '../src/care/crops.js';
+import { harvested, hasRoom, nextBed, ripeNow, soonest, stateOf, validFarm, work } from '../src/care/crops.js';
 import { MAX_FOOD } from '../src/care/food.js';
 import { MATERIALS } from '../src/care/materials.js';
 import { MOST_TREATS } from '../src/care/treats.js';
@@ -57,6 +57,15 @@ test('the harvest lies in the basket; a full one takes no more', () => {
     assert.deepEqual(harvested('cress', none).treats, { cress: 2 });
     assert.ok(hasRoom('cress', none) && hasRoom('cress', { food: MAX_FOOD, treats: { cress: MOST_TREATS - 1 } }));
     assert.ok(!hasRoom('cress', { food: 0, treats: { cress: MOST_TREATS } }) && !hasRoom('currants', { food: MAX_FOOD, treats: {} }));
+});
+
+test('a ripe bed calls, unless its harvest has no room', () => {
+    const at = (crop, done) => ({ beds: { a: { crop, done, since: 0 } }, seen: [] }), basket = { food: 0, treats: {} };
+    assert.equal(ripeNow(EMPTY, NOW, basket), false);
+    assert.equal(ripeNow(at('cress', 3), NOW, basket), false);
+    assert.equal(ripeNow(at('cress', 4), NOW, basket), true);
+    assert.equal(ripeNow(at('cress', 4), NOW, { food: 0, treats: { cress: 99 } }), false);
+    assert.equal(ripeNow(at('flax', 4), NOW, { food: 99, treats: {} }), true);
 });
 
 test('the dragon goes from bed to bed, and knows when it is worth coming back', () => {

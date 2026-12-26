@@ -21,6 +21,7 @@ import { GAMES, gamesFor, playGame } from '../games/games.js';
 import { createHand } from '../games/hand.js';
 import { sayGameMissing } from '../games/missing.js';
 import { earnStars, earnedStars } from '../garden/earn.js';
+import { somethingRipe, visitFarm } from '../farm/visit.js';
 import { openGarden } from '../garden/garden.js';
 import { spent as spentOnGarden, validGarden } from '../garden/rules.js';
 import { missingText } from '../garden/view.js';
@@ -68,6 +69,7 @@ const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60
 /** In each of them the dragons are up to something else (layout.js). */
 const partOfDay = (time = timeOfDay(), hour = new Date().getHours()) => `${today()}/${time !== 'day' ? time : hour < 11 ? 'morning' : hour < 14 ? 'noon' : 'afternoon'}`;
 const LEVELS = ISLANDS.map((island) => island.id);
+const FIELD = 'field'; // who calls when something is ripe on the farm
 const LIT = { from: 0.5, to: 0.8 }; // so much of the light is in a cavern that has no lantern yet, before and after all is cleared away
 
 // A thing that can be tapped: its picture and a name for screen readers.
@@ -179,7 +181,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             return { friend: resident.friend, resident, needs: rests ? [] : [hungry && 'food', late === 'tired' ? 'energy' : slate && 'learning'].filter(Boolean), resting, asleep: rests, gone: id === gone, look: `${rests ? 'asleep' : isTired(resident) ? late : resident.mood}/${resident.level}/${resident.friend.fed}` };
         };
 
-        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room), onDragon: (id) => { tell(''); learnt('tap'); if (id === gone) tell(goneLine()); else call(id); }, onMoved: () => { learnt('move'); leanFront(); } });
+        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room), onDragon: (id) => { tell(''); learnt('tap'); if (id === FIELD) goOut(visitFarm); else if (id === gone) tell(goneLine()); else call(id); }, onMoved: () => { learnt('move'); leanFront(); } });
         screen.prepend(hollow.node);
 
         const workOf = (room) => DISCOVERIES.find((one) => one.room === room.id);
@@ -199,10 +201,12 @@ export async function openBase({ berry = false, to = null } = {}) {
         const calling = nowAndThen({
             ...IN_HOLLOW,
             hide: () => hollow.call(null),
-            show(turn) {
+            async show(turn) {
+                const ripe = await somethingRipe();
                 if (busy || cavern || partner || document.hidden || topScreen() !== screen) return false;
-                const all = wantsNow();
-                return all.some((_, i) => { const { id, want } = all[(turn + i) % all.length]; return hollow.call({ id, want, room: homeOf(id).id, text: callText(want, turn) }); });
+                const up = residents.filter((one) => one.friend.id !== gone && lateFor(one) === 'awake').map((one) => homeOf(one.friend.id).id), all = wantsNow().map(({ id, want }) => ({ id, want, rooms: [homeOf(id).id] }));
+                if (ripe && up.length) all.push({ id: FIELD, want: 'ripe', rooms: ['gate', ...up] }); // from the gate, or whoever is in sight says it
+                return all.some((_, i) => { const { id, want, rooms: from } = all[(turn + i) % all.length], text = callText(want, turn); return from.some((room) => hollow.call({ id, want, room, text })); });
             },
         });
 
@@ -328,12 +332,14 @@ export async function openBase({ berry = false, to = null } = {}) {
             save('homeShown', knows).catch((error) => console.warn(error));
         }
 
+        /** Through the gate into the garden or straight onto the field: what was earned and picked there is counted here, too. */
+        const goOut = (visit) => once(() => away(async () => { await visit(); await keeper.reload(); await readPurse(); }));
         function openRoom(room) {
             tell('');
             learnt('tap');
             if (room.state === 'rock') tell(undugText(room, CATEGORIES[room.kind]?.name));
             else if (room.state === 'work') explore(workOf(room));
-            else if (room.id === 'gate') once(() => away(async () => { await openGarden(); await keeper.reload(); await readPurse(); }));
+            else if (room.id === 'gate') goOut(openGarden);
             else if (room.id === 'sea') toIsland();
             else if (room.leads) once(() => goThrough(room));
             else once(async () => {

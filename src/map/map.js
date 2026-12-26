@@ -14,6 +14,7 @@ import { startEncounter } from '../encounter/encounter.js';
 import { sceneAt } from '../encounter/place.js';
 // Loaded with the map, not on demand: after an app update mid-game an on-demand chunk would be gone.
 import { topScreen } from '../back.js';
+import { somethingRipe, visitFarm } from '../farm/visit.js';
 import { openHome } from '../home/home.js';
 import { emit, on } from '../events.js';
 import { PLAIN_FROM, detail, lower } from '../fidelity.js';
@@ -202,8 +203,9 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
 
     /** What they call out of the portal just now; who has gone exploring is not in there. */
     async function callsNow() {
-        const [records, book] = await Promise.all([load('care', {}), load('growth', {})]);
-        return callsOf(friends.filter(({ id }) => id !== explorer?.friend.id), records, Date.now(), ({ id }) => sleepinessNow(grade, growthOf(book[id]).growth));
+        const [records, book, ripe] = await Promise.all([load('care', {}), load('growth', {}), somethingRipe()]), home = friends.filter(({ id }) => id !== explorer?.friend.id);
+        const lateOf = ({ id }) => sleepinessNow(grade, growthOf(book[id]).growth), up = ripe && home.find((friend) => lateOf(friend) === 'awake');
+        return [...callsOf(home, records, Date.now(), lateOf), ...(up ? [{ id: up.id, name: up.name, want: 'ripe' }] : [])];
     }
 
     // What the child has earned for good (the star lantern of the adventure) hangs at the gate.
@@ -257,6 +259,15 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         hush();
         const to = await openHome(options);
         if (to) goInto(LANDS[to]);
+        await cameBack();
+    }
+    async function visitField() {
+        hush();
+        await visitFarm();
+        await cameBack();
+    }
+    /** What the child did in there may have changed everything that is shown out here. */
+    async function cameBack() {
         friends = await load('friends', []);
         showFood(await load('food', START_FOOD));
         showTreats();
@@ -910,7 +921,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         showGoals();
         on('quests:changed', showGoals);
         showFriends();
-        createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen(), calls: callsNow, go: (id) => visitHome({ to: id }) });
+        createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen(), calls: callsNow, go: ({ id, want }) => (want === 'ripe' ? visitField() : visitHome({ to: id })) });
         on('back:map', () => { if (land !== OUTSIDE) darken().then(() => goInto(OUTSIDE)); toast('Noch einmal zurück beendet das Spiel.'); });
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
         setInterval(() => { slowDown(); refresh(); refreshHint(); showThrow(); }, REFRESH_MS);

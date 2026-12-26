@@ -4,7 +4,7 @@ import { AT_PORTAL } from '../data/calls.js';
 import { nowAndThen } from '../kit/now-and-then.js';
 import { needMark } from '../kit/outlines.js';
 
-/** bar: the row of basket and portal. may(): nothing else is going on. calls() -> [{ id, name, want }] of care/calls.js, or a promise of them. go(friend id). -> { stop() } */
+/** bar: the row of basket and portal. may(): nothing else is going on. calls() -> [{ id, name, want }] of care/calls.js, or a promise of them. go(call) -> { stop() } */
 export function createPortalCall(bar, { may, calls, go }) {
     let bubble = null;
     const hide = () => { bubble?.remove(); bubble = null; };
@@ -19,7 +19,7 @@ export function createPortalCall(bar, { may, calls, go }) {
             const [name, words] = bubble.lastElementChild.children;
             name.textContent = call.name;
             words.textContent = callText(call.want, Math.floor(turn / all.length));
-            bubble.addEventListener('click', () => { turns.over(); go(call.id); }, { once: true });
+            bubble.addEventListener('click', () => { turns.over(); go(call); }, { once: true });
             bar.append(bubble);
             return true;
         },

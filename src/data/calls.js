@@ -5,6 +5,7 @@ export const CALLS = {
     energy: ['Liest du mir etwas vor?', 'Uaaah … Noch eine Geschichte?'],
     play: ['Spielst du mit mir?', 'Lust auf ein Spiel?'],
     explore: ['Gehen wir auf Abenteuer?', 'Zeigst du mir die Welt?'],
+    ripe: ['Auf dem Acker ist was reif!', 'Kommst du mit ernten?'], // no need of its own: a bed of the farm (farm/visit.js)
 };
 
 /** Seconds: when the first one calls, how long its words stay, and how long it is quiet after them. */
