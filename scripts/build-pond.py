@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from cut_and_lay import found, polygon, put
+from cut_and_lay import found, polygon, put, spread
 
 HERE = Path(__file__).resolve().parent
 ART = HERE.parent / 'public' / 'art'
@@ -45,21 +45,6 @@ def basin():
     points = np.stack([WIDE / 2 + c * radius * (WIDE / 2 - inset), HIGH / 2 + s * radius * (HIGH / 2 - inset)], 1)
     mask = np.zeros((HIGH, WIDE), np.uint8); cv2.fillPoly(mask, [points.round().astype(np.int32)], 1)
     return mask
-
-
-def spread(patch, lap, seed, high, wide):
-    """Parts of one piece of the painting laid over a larger ground, each another part, every other one turned round, all fading into each other."""
-    luck = np.random.default_rng(seed); h, w = (size * 3 // 4 for size in patch.shape[:2]); out = np.zeros((high, wide, 3), np.float32); weight = np.zeros((high, wide, 1), np.float32)
-    ramp = lambda n: np.clip(np.minimum(np.arange(n) + 1, n - np.arange(n)) / lap, 0, 1)
-    fade = (ramp(h)[:, None] * ramp(w)[None]).astype(np.float32)[..., None]; fade = fade * fade * (3 - 2 * fade)
-    turned = 0
-    for x in range(-int(w * 0.3), wide, w - lap):
-        for y in range(-int(luck.integers(lap, h - lap)), high, h - lap):
-            i, k = luck.integers(0, patch.shape[0] - h), luck.integers(0, patch.shape[1] - w); piece = patch[i:i + h, k:k + w]
-            piece = piece[::-1, ::-1] if turned % 2 else piece; turned += 1
-            a, b, c, d = max(0, y), min(high, y + h), max(0, x), min(wide, x + w)
-            out[a:b, c:d] += piece[a - y:b - y, c - x:d - x] * fade[a - y:b - y, c - x:d - x]; weight[a:b, c:d] += fade[a - y:b - y, c - x:d - x]
-    return out / np.maximum(weight, 1e-4)
 
 
 def blades(picture, new):

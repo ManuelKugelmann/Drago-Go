@@ -1,4 +1,4 @@
-"""Things cut out of our own paintings and laid down again somewhere else: for build-den.py and build-pond.py."""
+"""Things cut out of our own paintings and laid down again somewhere else: for build-den.py, build-pond.py and widen-grounds.py."""
 import cv2
 import numpy as np
 
@@ -38,3 +38,18 @@ def put(picture, thing, x, y, turn=0, shadow=1.0, bright=1.0):
     close, soft = (cv2.GaussianBlur(np.roll(mask, (dy, dx), (0, 1)), (0, 0), s)[inner] for dx, dy, s in ((3, 4, 4), (9, 12, 16)))
     dark = (1 - 0.34 * shadow * close) * (1 - 0.30 * shadow * soft); a = mask[inner][..., None]
     picture[:] = picture * (dark[..., None] ** np.array([1, 0.97, 0.90], np.float32)) * (1 - a) + colour[inner] * bright * a
+
+
+def spread(patch, lap, seed, high, wide):
+    """Parts of one piece of the painting laid over a larger ground, each another part, every other one turned round, all fading into each other."""
+    luck = np.random.default_rng(seed); h, w = (size * 3 // 4 for size in patch.shape[:2]); out = np.zeros((high, wide, 3), np.float32); weight = np.zeros((high, wide, 1), np.float32)
+    ramp = lambda n: np.clip(np.minimum(np.arange(n) + 1, n - np.arange(n)) / lap, 0, 1)
+    fade = (ramp(h)[:, None] * ramp(w)[None]).astype(np.float32)[..., None]; fade = fade * fade * (3 - 2 * fade)
+    turned = 0
+    for x in range(-int(w * 0.3), wide, w - lap):
+        for y in range(-int(luck.integers(lap, h - lap)), high, h - lap):
+            i, k = luck.integers(0, patch.shape[0] - h), luck.integers(0, patch.shape[1] - w); piece = patch[i:i + h, k:k + w]
+            piece = piece[::-1, ::-1] if turned % 2 else piece; turned += 1
+            a, b, c, d = max(0, y), min(high, y + h), max(0, x), min(wide, x + w)
+            out[a:b, c:d] += piece[a - y:b - y, c - x:d - x] * fade[a - y:b - y, c - x:d - x]; weight[a:b, c:d] += fade[a - y:b - y, c - x:d - x]
+    return out / np.maximum(weight, 1e-4)

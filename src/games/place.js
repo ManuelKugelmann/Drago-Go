@@ -12,6 +12,9 @@ const ACROSS = {
     'game-path': { art: 'game-path-wide', near: null, moves: 'game-path-wide' }, // the pond reaches both ends of the window, so every stone lies in it (scripts/build-pond.py)
     'cave-mountain': { art: 'deep/cave-mountain-wide-behind', near: 'deep/cave-mountain-wide-near', moves: 'deep/cave-mountain-wide-behind' }, // the cavern of the home
     'game-tidy': { art: 'game-tidy-wide', near: null, moves: 'game-tidy-wide' }, // the store with its rooms at both sides (scripts/build-store-wide.py)
+    'ground-temple': { art: 'ground-temple-wide', near: null, moves: 'ground-temple-wide' }, // grounds seen from above, their middle carried on (scripts/widen-grounds.py)
+    'ground-moss': { art: 'ground-moss-wide', near: null, moves: 'ground-moss-wide' },
+    'ground-beach': { art: 'ground-beach-wide', near: null, moves: 'ground-beach-wide' },
     'encounter-sky': { art: 'encounter-sky-wide', near: null, moves: 'encounter-sky-wide' }, // the land above the clouds, all in one layer (scripts/build-sky-wide.py)
     'cave-pantry': { art: 'deep/cave-pantry-wide-behind', near: null, moves: 'deep/cave-pantry-wide-behind' }, // the kitchen of the home with its rooms beside the fire
     'game-lovers': { art: 'deep/meadow-wide-behind', near: null, moves: 'encounter-meadow-wide' }, // what is seen over the garden wall

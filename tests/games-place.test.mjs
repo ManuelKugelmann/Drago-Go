@@ -36,7 +36,7 @@ test('where a wide painting has a nearer layer, it hangs there, too', () => {
 });
 
 test('what has no wide painting stays as it is', () => {
-    assert.equal(paintingFor('ground-moss', 844, 390).art, 'ground-moss');
+    assert.equal(paintingFor('game-lonely', 844, 390).art, 'game-lonely');
     assert.equal(paintingFor(undefined, 844, 390).art, undefined);
 });
 
