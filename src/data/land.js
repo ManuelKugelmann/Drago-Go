@@ -41,6 +41,8 @@ export const HELD_NAMES = { hand: 'Handschuh: das Land verschieben', spyglass: '
 /** The step back that only shows: the glove's place holds a spyglass too. near: how large the land is seen with it; ms: the flight there and back;
  *  pinch: two fingers that come so much nearer to one another (or as much apart) do the same. */
 export const FAR = { near: 0.5, ms: 320, pinch: 0.75 };
+/** A piece that is dragged to the rim of the window pulls the land along: from `edge` px before the rim, at up to `pace` px a second. */
+export const PULL = { edge: 44, pace: 420 };
 /** The painted pictures of things (public/art/); without them they are drawn by code (land/things.js). */
 export const PICTURES = { hand: 'land/glove', spyglass: 'land/spyglass', shovel: 'land/shovel', lamp: 'land/lamp', ladder: 'land/ladder' };
 /** What stands in a single cell of the land, a whole cell wide: a piece of ladder that goes on, its upper end, the lamp. */

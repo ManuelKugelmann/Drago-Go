@@ -313,3 +313,13 @@ test('stepping back and coming near: the place the land flies to comes straight 
     assert.deepEqual([back.x, back.y], [4, 2], 'stepping back, the middle stays');
     assert.ok(back.near > 0.5 && back.near < 1);
 });
+
+test('a drag at the rim of the free window pulls the land along: nothing in the middle, harder the nearer to the rim, never more than wholly', async () => {
+    const { edgePull } = await import('../src/land/edge.js');
+    const room = { left: 0, top: 0, right: 390, bottom: 660 }; // the row of things lies under it
+    assert.deepEqual(edgePull([195, 390], room, 44), [0, 0]);
+    assert.deepEqual(edgePull([44, 616], room, 44), [0, 0], 'the pull begins inside of the edge');
+    assert.deepEqual(edgePull([22, 390], room, 44), [-0.5, 0]);
+    assert.deepEqual(edgePull([368, 638], room, 44), [0.5, 0.5]);
+    assert.deepEqual(edgePull([-30, 700], room, 44), [-1, 1], 'a finger beyond the free window pulls wholly');
+});

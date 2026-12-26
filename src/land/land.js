@@ -285,6 +285,7 @@ export async function openLand({ friend, grade }) {
         const unwatch = watchLand(canvas, {
             moves: roams, cellOf: painter.cellOf, move, over: preview, done: act,
             tap: comeNear, near: comeNear,
+            room: () => ({ left: 0, top: 0, right: canvas.clientWidth, bottom: held.node.getBoundingClientRect().top - canvas.getBoundingClientRect().top }), // down to the row of things
             back() { if (held.at() === 'spyglass') return; const had = held.at(); held.take('spyglass'); before = had; },
             drop() { ghost = null; anchor = null; show(); },
             step,

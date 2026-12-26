@@ -1,6 +1,7 @@
 // A finger in the land: with the open hand it moves the land, with anything else a tap or a drag goes over cells; two fingers always move the land,
-// and when they come together or go apart the land steps back or comes near. On a desk the wheel moves it, and keys do the rest.
-import { FAR } from '../data/land.js';
+// and when they come together or go apart the land steps back or comes near. A drag that reaches the rim of the window pulls the land along. On a desk the wheel moves it, and keys do the rest.
+import { FAR, PULL } from '../data/land.js';
+import { edgePull } from './edge.js';
 
 const TAP = 8; // px a finger may go and still have tapped
 const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -10,14 +11,29 @@ const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDo
  * move(dx, dy): the land goes along, px. over(from, to): a drag lies over these two cells and all between; done(from, to): the finger was lifted there;
  * drop(): it was given up. step([dx, dy], more): an arrow key, more: with the shift key; enter(); choose(n): a number key, from 0.
  * tap([x, y]): one finger that moves the land was set down and lifted in one place. back(), near([x, y] or null): the land is to be seen from
- * far, or from near again, at that point of the canvas.
+ * far, or from near again, at that point of the canvas. room(): { left, top, right, bottom } px of the canvas that nothing covers.
  * -> leave()
  */
-export function watchLand(canvas, { moves, cellOf, move, over, done, drop, step, enter, choose, tap, back, near }) {
+export function watchLand(canvas, { moves, cellOf, move, over, done, drop, step, enter, choose, tap, back, near, room }) {
     const fingers = new Map(); // pointer id -> [x, y]
     let from = null, to = null; // of a drag over cells
     let began = null, gone = 0, apart = 0; // of a finger that moves the land: where it was set down, how far it went; of two fingers: how far apart they were, 0: they have spoken
     const span = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    let pulling = 0, pulled = 0; // the picture that pulls the land along next, and when the last one did
+
+    /** While a drag over cells rests at the rim, the land goes along under it, and the drag grows. */
+    function pull(ms) {
+        pulling = 0;
+        const at = fingers.values().next().value;
+        if (!from || fingers.size !== 1) return;
+        const [across, down] = edgePull(at, room(), PULL.edge), px = PULL.pace * Math.min(50, ms - pulled) / 1000;
+        if (!across && !down) return;
+        pulled = ms;
+        move(-across * px, -down * px);
+        const next = cellOf(...at);
+        if (!same(next, to)) { to = next; over(from, to); }
+        pulling = requestAnimationFrame(pull);
+    }
     const here = (event) => { const box = canvas.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
     const same = (a, b) => a[0] === b[0] && a[1] === b[1];
 
@@ -45,6 +61,7 @@ export function watchLand(canvas, { moves, cellOf, move, over, done, drop, step,
         }
         const next = cellOf(...now);
         if (!same(next, to)) { to = next; over(from, to); }
+        if (!pulling && edgePull(now, room(), PULL.edge).some(Boolean)) { pulled = performance.now(); pulling = requestAnimationFrame(pull); }
     }
     function up(event) {
         if (!fingers.delete(event.pointerId)) return;
@@ -70,5 +87,5 @@ export function watchLand(canvas, { moves, cellOf, move, over, done, drop, step,
     const heard = [['pointerdown', down], ['pointermove', along], ['pointerup', up], ['pointercancel', up], ['keydown', key]];
     for (const [name, hear] of heard) canvas.addEventListener(name, hear);
     canvas.addEventListener('wheel', wheel, { passive: false });
-    return () => { for (const [name, hear] of heard) canvas.removeEventListener(name, hear); canvas.removeEventListener('wheel', wheel); };
+    return () => { cancelAnimationFrame(pulling); for (const [name, hear] of heard) canvas.removeEventListener(name, hear); canvas.removeEventListener('wheel', wheel); };
 }
