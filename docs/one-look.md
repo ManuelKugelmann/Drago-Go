@@ -107,7 +107,7 @@ Owner, 2026-12-25: "All objects need to integrate into scene..   everywhere", "O
 | Reihen-Rutsch (ride) | row on a sheet; count and way become lamps; "Los!" with `act`; the rings round the numbers in honey and river blue instead of neon; the rims of the grass calm; seen in all seven lands | coder | done |
 | Drachenflug (race) | bar becomes lamps; "Platz" on a plank; the three answers one kind of thing; the river leans to teal like all water; seen in all seven lands | coder | done |
 | Funkenfluss (ember) | lamps from the kit; round power button like the other things | coder | done |
-| Schatzkarte (treasure) | dots are lamps; "Hier graben!" with `act` | map session | done |
+| Schatzkarte (treasure) | dots are lamps; "Hier graben!" with `act`; the slip with the clue lies on the sand under two pebbles, as the map does | map session | done |
 | Schneeball-Doppel (double) | the row of numbers and the arrows; the balls are snow in six lights instead of six sweets | coder, map session | done |
 | Steinschatz (dig) | depth, hint and the title of the finds on planks, the words about a find on parchment, buttons with `act` | map session | done |
 | Obstsalat (slice) | the rule on a plank or parchment, never cut (246 px); half moons become lamps | coder | done |

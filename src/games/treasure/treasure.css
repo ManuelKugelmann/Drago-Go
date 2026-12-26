@@ -8,8 +8,10 @@
     gap: 8px;
 }
 
-/* the slip of paper with the clue */
+/* the slip of paper with the clue: it lies on the sand as the map does, its shade close, a pebble on two of its corners */
 .treasure-note {
+    position: relative;
+    filter: drop-shadow(2px 4px 2px rgb(58 40 24 / 0.42));
     flex: none;
     box-sizing: border-box;
     display: flex;
@@ -19,6 +21,17 @@
     padding: 8px 18px 10px;
     text-align: left;
 }
+.treasure-note::before, .treasure-note::after {
+    content: '';
+    position: absolute;
+    width: 25px;
+    height: 25px;
+    background: var(--pebble) center / contain no-repeat;
+    filter: drop-shadow(2px 3px 1px rgb(58 40 24 / 0.45));
+    pointer-events: none;
+}
+.treasure-note::before { --pebble: url(/art/things/stone-4.webp); top: -8px; right: -5px; }
+.treasure-note::after { --pebble: url(/art/things/stone-2.webp); bottom: -7px; left: -6px; width: 21px; height: 21px; }
 .treasure:not(.treasure-points) .treasure-note { width: min(100%, 290px); } /* one width for every clue */
 
 .treasure-title {
