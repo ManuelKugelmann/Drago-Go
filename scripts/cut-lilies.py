@@ -1,7 +1,7 @@
 """Small things for the strips between the lanes of the flight, each 128 px wide and standing at its lower edge.
 
   python scripts/cut-lilies.py      writes public/art/encounter/lily-pad.webp and lily-flower.webp (cut out of encounter-water.webp) and
-                                    public/art/adventure/snow-drift.webp (the painted sand heap, flatter and of snow)
+                                    public/art/adventure/snow-drift.webp (drawn: two low waves of snow)
 """
 from pathlib import Path
 
@@ -9,7 +9,6 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 
-from tone import to_lab, to_rgb
 
 ART = Path(__file__).resolve().parent.parent / 'public' / 'art'
 WIDE = 128
@@ -42,12 +41,15 @@ def cut(box, line):
 
 
 def drift():
-    heap = Image.open(ART / 'encounter' / 'sand.webp').convert('RGBA')
-    values = np.asarray(heap.resize((heap.width, round(heap.height * 0.5)), Image.LANCZOS), float) / 255
-    lab = to_lab(values[..., :3])
-    light = np.clip((ndi.gaussian_filter(lab[..., 0], 2) - 0.45) / 0.45, 0, 1)[..., None]
-    snow = np.array([0.8, -0.012, -0.045]) + (np.array([0.985, -0.002, -0.004]) - [0.8, -0.012, -0.045]) * light ** 0.8
-    return sheet(to_rgb(snow), values[..., 3])
+    """Two low waves of snow, one behind the other: light on their backs, blue where they fall away, the foot lost in the ground."""
+    fine = 4; wide, high = WIDE * fine, 38 * fine; y, x = np.indices((high, wide)).astype(float) / fine
+    values, seen = np.zeros((high, wide, 3)), np.zeros((high, wide))
+    for top, crest, left, right, foot in ((9, 46, 40, 66, 33), (18, 84, 58, 40, 37)):
+        reach = np.where(x < crest, (crest - x) / left, (x - crest) / right); line = foot - (foot - top) * np.where(reach < 1, np.cos(np.clip(reach, 0, 1) * np.pi / 2) ** 1.6, 0)
+        below = np.clip((y - line) / np.maximum(foot - line, 1), 0, 1); light = np.clip(1.02 - 0.75 * below - 0.5 * np.clip((x - crest) / right, 0, 1) - 0.2 * np.exp(-(y - line) / 1.2), 0, 1)
+        light = 0.55 * light + 0.45 * np.round(light * 3) / 3; light = ndi.gaussian_filter(light, 1.2 * fine)[..., None]
+        here = np.clip((y - line) * fine + 0.5, 0, 1) * np.clip((foot - y) / 7, 0, 1) * np.clip((1.02 - reach) / 0.12, 0, 1); values = values * (1 - here[..., None]) + (np.array((178, 200, 228)) * (1 - light) + np.array((250, 251, 251)) * light) / 255 * here[..., None]; seen = seen + here - seen * here
+    return Image.fromarray((np.dstack([np.clip(values / np.maximum(seen, 1e-3)[..., None], 0, 1), seen]) * 255 + 0.5).astype(np.uint8)).resize((WIDE, 38), Image.LANCZOS)
 
 
 if __name__ == '__main__':

@@ -85,7 +85,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - layers of the ground in "Steinschatz", `public/art/dig/`: `scripts/paint-layers.py`; its finds, `find-*.webp`: `scripts/draw-finds.py`; staff, boards and cord: `scripts/draw-staff.py`
 - things of the garden: `scripts/paint-garden.py` and `scripts/garden_things.py`, put together from the other pictures of this list
 - second and third snow fir, second palm and second stalagmites (`public/art/adventure/snow-fir-2.webp`, `snow-fir-3.webp`, `desert-palm-2.webp`, `cave-stalagmite-2.webp`): `scripts/more-of-a-kind.py`, out of the painted trees of the map and the painted things of the levels
-- lily pad and water lily (`public/art/encounter/lily-pad.webp`, `lily-flower.webp`) and the snow drift (`public/art/adventure/snow-drift.webp`): `scripts/cut-lilies.py`, out of the painted water place and the painted sand heap
+- lily pad and water lily (`public/art/encounter/lily-pad.webp`, `lily-flower.webp`) and the snow drift (`public/art/adventure/snow-drift.webp`): `scripts/cut-lilies.py`, the lilies out of the painted water place, the drift drawn by code
 - the berry bush in the snow (`public/art/adventure/snow-bush.webp`, `snow-bush-empty.webp`): `scripts/snow-bush.py`, snow laid on the painted bush of the meeting place
 - what dragons like best (`public/art/things/food-*.webp`) and what lies about in a room (`public/art/things/room-*.webp`): painted on this PC with FLUX.2 [klein] 4B, cut out by `scripts/cut-foods.py`
 - the plants of the farm, its watering can and what is built there (`public/art/farm/*.webp`): painted on this PC with FLUX.2 [klein] 4B, cut out by `scripts/cut-farm.py`
