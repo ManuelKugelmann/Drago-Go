@@ -14,10 +14,6 @@ const WIDE = 0.4; // a wide painting shows as much more of the place, so things 
 const WIDER = 0.28; // and of those that were carried on to both sides (scripts/carry_on.py, carry_by_seam.py)
 
 export const AMBIENT = {
-    'game-articles': [
-        { ...LEAF, at: [[0.22, 0.1], [0.8, 0.12]], way: [0.1, 0.72], tint: '#7f9a4f' },
-        { ...DUST, at: [[0.24, 0.84], [0.72, 0.84], [0.48, 0.88]], tint: '#fff2b0' },
-    ],
     'game-bridge': [
         { ...LEAF, at: [[0.26, 0.2], [0.76, 0.24], [0.3, 0.48]], way: [0.1, 0.5], tint: '#7f9a4f' },
         { ...GLINT, at: [[0.47, 0.9], [0.62, 0.95], [0.54, 0.86], [0.42, 0.95]] },
@@ -47,18 +43,10 @@ export const AMBIENT = {
         { ...GLINT, at: [[0.16, 0.44], [0.84, 0.36], [0.82, 0.56], [0.28, 0.7], [0.64, 0.68]] },
         { ...DUST, at: [[0.12, 0.3], [0.9, 0.7], [0.4, 0.92], [0.08, 0.6]], tint: '#fff2b0' },
     ],
-    'game-pyramid': [
-        { ...LEAF, at: [[0.24, 0.2], [0.74, 0.26], [0.5, 0.34]], way: [0.16, 0.44], tint: '#8a9c4e' },
-        { ...DUST, at: [[0.28, 0.84], [0.7, 0.86], [0.5, 0.8]], tint: '#ffe9bd' },
-    ],
     'game-ride': [ // snow that the wind takes off the firs
         { ...BIRD, at: [[-0.08, 0.27], [-0.08, 0.32]], tint: '#5b6b80' },
         { kind: 'flake', at: [[0.12, 0.4], [0.86, 0.42], [0.2, 0.5]], way: [0.04, 0.34], every: 6, takes: 5.7, size: 0.024 },
         { kind: 'flake', at: [[0.88, 0.5], [0.15, 0.54], [0.8, 0.46]], way: [-0.03, 0.3], every: 7.2, takes: 6.9, size: 0.017, seed: 3 },
-    ],
-    'game-sentence': [
-        { ...LEAF, at: [[0.66, 0.36], [0.34, 0.3], [0.52, 0.44]], way: [-0.14, 0.42], tint: '#8a9c4e' },
-        { ...DUST, at: [[0.46, 0.84], [0.62, 0.78], [0.36, 0.9]], tint: '#ffe6b8' },
     ],
     'game-tidy': [
         { ...LAMP, at: [[0.202, 0.268]] },
