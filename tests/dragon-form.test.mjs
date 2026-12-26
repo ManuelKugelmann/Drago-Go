@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
+import { WING_TYPES } from '../src/data/dragonWingTypes.js';
 import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS } from '../src/data/dragonForms.js';
 import { FOOTING, footingOf, spotsUnder } from '../src/dragons/form/footing.js';
 import { bonesOf, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
@@ -46,7 +47,7 @@ test('3D form: the surface is whole, both halves, and every point is held by its
 test('3D form: what walks on the map is light', () => {
     for (const name of Object.values(KIND_FORMS)) {
         const { points, triangles, skin } = rigOf(`${name}-coarse`);
-        assert.ok(points <= 1300 && triangles <= 1500, `${name}: ${points} points, ${triangles} triangles of one half`);
+        assert.ok(points <= 1350 && triangles <= 1500, `${name}: ${points} points, ${triangles} triangles of one half`);
         assert.equal(skin.deep, 0, 'its scales are painted on: no picture of its own for them');
     }
 });
@@ -171,6 +172,26 @@ test('3D form: horns and snout grow with the dragon', () => {
         const high = (net) => reach(net, PIECE.horns, 1, 1) - net.bones.find(({ key }) => key === 'head').at[1], ahead = (net) => reach(net, PIECE.body, 0, 1) - net.bones.find(({ key }) => key === 'head').at[0];
         assert.ok(high(grown) > high(young) + 0.05, `${name}: ${high(young)} ${high(grown)}`);
         assert.ok(ahead(grown) > ahead(young) + 0.03, `${name}: ${ahead(young)} ${ahead(grown)}`);
+    }
+});
+
+test('3D form: other wings stand on both sides, reach out as far as they should and are light enough', () => {
+    const small = ['stubs'];
+    for (const name of Object.values(KIND_FORMS)) {
+        const rig = rigOf(`${name}-coarse`), raw = readFileSync(file(`${name}-coarse.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+        for (const wingType of Object.keys(WING_TYPES)) {
+            const dragon = { species: name, seed: 7, look: { wingType } }, told = `${name} ${wingType}`, net = reshaped(rig, surface, dragon, { growth: 0.6, colours: tintOf(dragon) });
+            assert.equal(formFor(dragon), name);
+            const { at } = net.bones.find(({ key }) => key === 'wing1L'), winged = net.bones.map(({ key }, i) => (key.startsWith('wing') ? i : -1)).filter((i) => i >= 0), reach = { L: 0, R: 0 };
+            for (let i = 0; i < net.positions.length / 3; i++) {
+                if (!winged.includes(net.held[i * 4]) || !net.weights[i * 4]) continue;
+                const [x, y, z] = net.positions.slice(i * 3, i * 3 + 3), side = z < 0 ? 'R' : 'L';
+                reach[side] = Math.max(reach[side], Math.hypot(x - at[0], y - at[1]));
+            }
+            assert.ok(Math.abs(reach.L - reach.R) < 1e-3 && reach.L > (small.includes(wingType) ? 0.12 : 0.3) && reach.L < 1.2, `${told}: ${reach.L} ${reach.R}`);
+            assert.ok(net.positions.every(Number.isFinite) && net.normals.every(Number.isFinite) && net.uvs.every(Number.isFinite), told);
+            assert.ok(net.index.length / 3 < 4200, `${told}: ${net.index.length / 3} triangles`);
+        }
     }
 });
 

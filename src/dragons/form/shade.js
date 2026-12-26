@@ -80,6 +80,7 @@ float browAt(vec3 at) {
     for (int i = 0; i < ${BROW - 1}; i++) { vec3 a = at - browLine[i], b = browLine[i + 1] - browLine[i]; float t = clamp(dot(a, b) / dot(b, b), 0., 1.), k = (float(i) + t) / ${(BROW - 1).toFixed(1)}; best = min(best, length(a - b * t) - browWide * mix(.0072, .0030, k) * smoothstep(-.12, .16, k)); }
     return eyeInk.y * soft(best);
 }
+float closed(float x) { return -.34 - .30 * (1. - x * x); } // a sleeping eye is one calm bow
 // Drawn in a plane of its own that leans a little towards who looks at it: so it stays wide from the front and from the side.
 vec4 eyeAt(vec3 skin) {
     float side = vAt.z < 0. ? -1. : 1.;
@@ -89,7 +90,8 @@ vec4 eyeAt(vec3 skin) {
     vec3 across = normalize(cross(vec3(0., 1., 0.), n)), up = cross(n, across);
     vec2 p = vec2(-dot(d, across), dot(d, up)) / eyeSize; // p.x grows towards the ear
     p.y = (p.y - eyeLook.x * p.x) * eyeForm.z;
-    float round_ = clamp(1. - p.x * p.x * .92, 0., 1.); round_ *= mix(1., sqrt(max(0., 1. - abs(p.x) * .96)) * 1.25, eyeForm.y); float top = 1.06 * pow(round_, .55) - .03 * p.x - eyeLook.y * .62 * smoothstep(.7, -1., p.x) * step(.001, round_), low = -.98 * pow(round_, .62) * (1. - 1.6 * eyeForm.x - .34 * smoothstep(-.1, -.8, p.x)) + .05 * p.x, lid = mix(top, low + .10 * round_, max(shut, eyeLook.z));
+    float round_ = clamp(1. - p.x * p.x * .92, 0., 1.); round_ *= mix(1., sqrt(max(0., 1. - abs(p.x) * .96)) * 1.25, eyeForm.y); float top = 1.06 * pow(round_, .55) - .03 * p.x - eyeLook.y * .62 * smoothstep(.7, -1., p.x) * step(.001, round_), low = -.98 * pow(round_, .62) * (1. - 1.6 * eyeForm.x - .34 * smoothstep(-.1, -.8, p.x)) + .05 * p.x, lid = mix(mix(top, low + .10 * round_, eyeLook.z), closed(p.x), shut);
+    low = mix(low, closed(p.x), shut);
     float open = soft(max(max(p.y - lid, low - p.y), abs(p.x) - 1.02));
     vec2 look = vec2(-gaze.x * side, gaze.y) * vec2(.26, .20) + vec2(-.12, -.02), q = (p - look) / vec2(.68, .86);
     float h = length(q);
@@ -102,12 +104,13 @@ vec4 eyeAt(vec3 skin) {
     c = mix(c, vec3(1.), soft(length((p - look - vec2(-.24, min(.40, lid - .30))) / vec2(.24, .27)) - 1.));
     c = mix(c, vec3(1.), .75 * soft(length((p - look - vec2(.26, -.42)) / vec2(.11, .12)) - 1.));
     float thick = (1. + .5 * eyeForm.w) * mix(.10, .21, smoothstep(-.9, .7, p.x)) * (1. - .75 * smoothstep(.75, 1.08, p.x)) * mix(.8, 1., eyeLook.w) * eyeInk.x;
-    float lash = soft(max(abs(p.y - lid - .04) - thick * (1. - .35 * shut), abs(p.x) - .985 - .115 * eyeLook.w * smoothstep(0., 1., p.x)));
+    float lash = soft(max(abs(p.y - lid - .04) - thick * mix(1., .72 * sqrt(max(0., 1.05 - p.x * p.x)), shut), abs(p.x) - .985 - .115 * eyeLook.w * smoothstep(0., 1., p.x)));
     float flick = eyeLook.w * soft(length((p - vec2(1.0, mix(.16, -.30, shut))) * mat2(.86, .5, -.5, .86) / vec2(.26, .085)) - 1.);
     float under = soft(max(abs(p.y - low) - .035, abs(p.x) - .86)), fold = max(1. - eyeInk.y, eyeForm.w) * soft(max(abs(p.y - mix(top + .40, lid + .34, eyeForm.w) + .10 * p.x * p.x) - mix(.025, .045, eyeForm.w), abs(p.x) - mix(.62, .86, eyeForm.w)));
     float brow = browAt(vec3(vAt.xy, abs(vAt.z)));
     vec3 ink = vec3(.11, .09, .13);
-    float along_ = clamp(p.x, -.86, .86), arch = clamp(1. - along_ * along_ * .92, 0., 1.) * mix(1., sqrt(max(0., 1. - abs(along_) * .96)) * 1.25, eyeForm.y), rim_ = mix(1.06 * pow(arch, .55) - .03 * along_ - eyeLook.y * .62 * smoothstep(.7, -1., along_), -.98 * pow(arch, .62), max(shut, eyeLook.z)) - .55 * max(abs(p.x) - .86, 0.);
+    float along_ = clamp(p.x, -.86, .86), arch = clamp(1. - along_ * along_ * .92, 0., 1.) * mix(1., sqrt(max(0., 1. - abs(along_) * .96)) * 1.25, eyeForm.y), rim_ = mix(1.06 * pow(arch, .55) - .03 * along_ - eyeLook.y * .62 * smoothstep(.7, -1., along_), -.98 * pow(arch, .62), eyeLook.z) - .55 * max(abs(p.x) - .86, 0.);
+    rim_ = mix(rim_, closed(p.x), shut);
     vec4 grown = lashesAt(p, rim_ + .10, skin, ink);
     if (lashKind > 1) brow = 0.;
     c = mix(c, mix(skin * .55, ink, .35), under * (1. - open) * .8);
@@ -132,7 +135,7 @@ vec3 hollowed(vec3 c, float open, float root) {
 }`;
 
 const MOUTH = `
-#define SHORT .84 // shut it ends below the middle of the eye
+#define SHORT .70 // shut it ends below the middle of the eye
 uniform float open;
 uniform vec2 headAt;
 uniform float lips[5];
@@ -144,20 +147,39 @@ vec4 mouthAt(vec3 skin) {
     float a = atan(abs(vAt.z) / mouthFit.z, (vAt.x - headAt.x - .10) / mouthFit.x); // round the snout, 0: in the middle in front
     bool none = vAt.x < headAt.x + .05 || vAt.y < headAt.y - .16 * mouthFit.y || vAt.y > headAt.y || a > mouthEnd.x + .08;
     if (open < .02) { // shut it is one line
-        float end = mouthEnd.x * SHORT, up = smoothstep(end - .42, end, a), line = (headAt.y - vAt.y) / mouthFit.y - ((((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4]) + mouthEnd.y * up * up - .0045 * exp(-a * a * 30.);
+        float end = mouthEnd.x * SHORT, up = smoothstep(end - .42, end, a), line = (headAt.y - vAt.y) / mouthFit.y - ((((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4]) + mouthEnd.y * up * up - .0060 * exp(-a * a * 16.);
         float slim = min(1., max(length(right), length(down)) / mouthFit.y / max(length(vec2(dFdx(line), dFdy(line))), 1e-6)); // as thin where it climbs
         float dent = mouthEnd.y != 0. ? soft(max(abs(a - end - .02 + line * 6.) - .014, abs(line) - .0055)) : 0.; // it leaves a dent in the cheek
         float drawn = .95 * eyeInk.y * max(soft(max(abs(line) * slim - mix(.0024, .0011, smoothstep(end * .3, end, a)), a - end)), dent);
         return none ? vec4(0.) : vec4(skin * vec3(.30, .26, .34), drawn); // only now: beside a place that has left already nothing can be measured
     }
     if (none) return vec4(0.);
-    float low = (((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4], t = ((headAt.y - vAt.y) / mouthFit.y - low - .0012) / .0125, ends = smoothstep(mouthEnd.x - .03, mouthEnd.x - .23, a);
-    float inside = soft(max(-t, t - 1.) * .0125) * ends, tongue = smoothstep(.62, .70, t + .16 * a * a) * step(a, .95), rim = soft((abs(t - 1.) - .09) * .0125);
+    float low = (((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4], t = ((headAt.y - vAt.y) / mouthFit.y - low - .0012) / .0125, wide = sqrt(clamp((mouthEnd.x * mix(SHORT, .92, open) - a) / .55, 0., 1.)), ends = smoothstep(.10, .30, wide);
+    t = (t - .5 * (1. - wide)) / max(wide, .1); // to its corner it gets narrow
+    float inside = soft(max(-t, t - 1.) * .0125 * max(wide, .1)) * ends, tongue = smoothstep(.62, .70, t + .16 * a * a) * step(a, .95), rim = soft((abs(t - 1.) - .09) * .0125 * max(wide, .1));
     float teeth = max(soft(abs(a - .42) / .085 + t / .36 - 1.), soft(abs(a - .70) / .06 + t / .24 - 1.));
     vec3 c = mix(vec3(.30, .10, .14), vec3(.46, .17, .20), t);
     c = mix(c, mix(vec3(.86, .48, .50), vec3(.93, .60, .60), smoothstep(.8, 1., t) * .6), tongue);
     c = mix(mix(c, vec3(.98, .97, .93), teeth), vec3(.20, .20, .30), rim * .8);
     return vec4(c, max(inside, rim * ends) * smoothstep(.02, .14, open));
+}`;
+
+/** The second number of the place in the painting tells what is drawn on a part of a wing: veins in a skin, the shaft and the barbs of a feather or leaf, the net of a dragonfly's wing. More than HIDE. */
+export const GRAIN = { skin: 20, feather: 30, net: 40 };
+const GRAINED = `
+#define GRAINS 19.
+float thread(float at, float wide) { float d = abs(fract(at + .5) - .5), w = max(fwidth(at), .001); return (1. - smoothstep(wide, wide + w * 1.5, d)) * clamp(wide * 6. / w, 0., 1.); }
+vec3 grained(vec3 c, vec2 at) {
+    if (at.y > GRAINS + 20.) {
+        float u = at.x, v = at.y - 40., net = u * 2.6 + (abs(fract(v * 13.) - .5) - .25) * .7, row = floor(net + 6.), spot = smoothstep(.70, .72, v) * smoothstep(.86, .84, v) * smoothstep(.45, .6, u);
+        return c * (1. - .34 * thread(net, .05)) * (1. - .30 * thread(v * 13. + row * .5, .05)) * (1. - .5 * spot) * mix(.82, 1., smoothstep(0., .25, v));
+    }
+    if (at.y > GRAINS + 10.) {
+        float u = abs(at.x), v = at.y - 30.;
+        return c * (1. - .34 * (1. - smoothstep(.05, .13, u)) * smoothstep(1., .8, v)) * (1. - .20 * thread(v * 8. - u * .9, .10) * smoothstep(.1, .3, u)) * mix(1.06, .90, u);
+    }
+    float v = at.y - 20.;
+    return c * (1. - .30 * thread(at.x, .035) * smoothstep(1.05, .5, v)) * (1. - .16 * thread(at.x * 4. + .35 * sin(v * 9.), .10) * smoothstep(.25, .6, v)) * (1. - .10 * thread(v * 5. + .5 * sin(at.x * 5.), .08));
 }`;
 
 const SKIN = `
@@ -194,6 +216,7 @@ varying float vRough;
 ${COLOURED}${EYE}${HOLLOWS}${MOUTH}${SKIN}
 #ifdef OWN
 ${MARKS_DECLARED}
+${GRAINED}
 #endif
 vec3 lamp(vec3 n, vec3 at, vec3 tone) { return tone * smoothstep(-.1, .8, dot(n, normalize(at - vP))); }
 void main() {
@@ -202,7 +225,8 @@ void main() {
     bool card = vRough < -.5, own = false;
 #ifdef OWN
     own = vTone.a > .5;
-    if (own) { float ring = abs(fract(vTone.a) - .5) * 2.; paint.a = 1.;
+    if (own && vUv.y > GRAINS) c = grained(c, vUv);
+    else if (own) { float ring = abs(fract(vTone.a) - .5) * 2.; paint.a = 1.;
         if (vUv.y > ${(HIDE - 0.5).toFixed(1)}) { // small scales in rows, each row half a scale farther round
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
             c *= mix(1.03, .84, smoothstep(.30, .52, length(cell * vec2(1., .95))));
@@ -219,6 +243,9 @@ void main() {
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
     float free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), lit = card && covered > 0. ? 1. : min(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5), free), low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
+#ifdef OWN
+    if (own && vUv.y > GRAINS) lit = max(lit, .8 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing
+#endif
     vec3 shade = covered > 0. ? mix(cool, bellyShade, smoothstep(.30, .16, own ? 1. : distance(raw, bellyTone))) : cool;
     c = mix(c, mouth.rgb, mouth.a) * (mix(shade, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
     if (!card && hollows > 0.) {

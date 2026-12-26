@@ -5,7 +5,9 @@ import { BACK, BROW, CHEEK, COLLAR, FEET, SEAT, SHIELD, SKULL, SPREAD, TIPS } fr
 import { FINS } from '../../data/dragonFins.js';
 import { GROWN, MISSING } from '../../data/dragonHeads.js';
 import { TAIL_TIPS } from '../../data/dragonTailTips.js';
+import { WING_TYPES } from '../../data/dragonWingTypes.js';
 import { along, blade, collar, horn, mirrored, mix, skin, tube, unit } from './parts.js';
+import { wingsOfType } from './wings.js';
 
 const DEGREE = Math.PI / 180, THICK = 0.006, HANDS = 0.2; // hands are higher than this and get no hooves
 const both = (pieces) => [...pieces, ...pieces.map(mirrored)];
@@ -82,16 +84,17 @@ function feetWear(name, claws, { lit, dark }, bright) {
 }
 
 /**
- * places: { seat, brow, tail: { end, way }, back, eye, claws }, colours: { horns, wing, claws, hide }: each { lit, dark }.
- * -> { pieces: [{ piece, bone: the one it hangs on, or root (and end): it goes with the body there }], hides: { horns, claws, tail, back, ear } what it had there before }
+ * places: { seat, brow, tail: { end, way }, back, eye, claws, wing }, colours: { horns, wing, claws, hide }: each { lit, dark }.
+ * -> { pieces: [{ piece, bone: the one it hangs on, or root (and end): it goes with the body there }], hides: { horns, claws, tail, back, ear, wing } what it had there before }
  */
 export function wornBy({ species, look }, places, colours) {
-    const pieces = [], hides = { horns: false, claws: false, tail: false, back: false, ear: false };
+    const pieces = [], hides = { horns: false, claws: false, tail: false, back: false, ear: false, wing: false };
     if (look?.horns && GROWN[look.horns]) { hides.horns = true; for (const piece of hornsOf(look.horns, species, places.seat, places.brow, colours.horns, colours.hide)) pieces.push({ piece, bone: 'head', grows: true }); }
     else if (places.seat.line) for (const piece of both([collar([places.seat.line[0], mix(places.seat.line[0], places.seat.line[1], Math.min(1, (SEAT * 1.15) / far(...places.seat.line)))], places.seat.wide * 0.94, COLLAR.horn, colours.hide)])) pieces.push({ piece, bone: 'head', grows: true });
     if (look?.tail) { hides.tail = true; for (const piece of tailTip(look.tail, places.tail, colours[TAIL_TIPS[look.tail].of], colours.hide)) pieces.push({ piece, bone: 'tail6' }); }
     if (look?.back) { hides.back = true; pieces.push(...backFin(look.back, places.back, colours[BACK_FINS[look.back].of])); }
     hides.ear = Boolean(look?.fins);
+    if (look && Object.hasOwn(WING_TYPES, look.wingType ?? '')) { hides.wing = true; for (const piece of wingsOfType(look.wingType, places.wing, colours)) pieces.push({ piece, wing: WING_TYPES[look.wingType].bends ? 'bends' : 'stiff' }); }
     if (look?.fins) for (const piece of cheekFins(FINS[look.fins].rays, places.eye, colours.wing)) pieces.push({ piece, bone: 'head' });
     if (look?.claws && look.claws !== 'long' && Object.hasOwn(CLAWS, look.claws)) { hides.claws = look.claws === 'hooves'; pieces.push(...feetWear(look.claws, places.claws, colours.wing, colours.claws)); }
     return { pieces, hides };
