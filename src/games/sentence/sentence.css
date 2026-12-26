@@ -207,3 +207,17 @@
     .sentence-bank { margin-top: 8px; }
     .sentence-meaning { font-size: 14px; }
 }
+/* A window about as wide as high and no wider than a phone (one of two apps that share the screen): the loose words need two rows
+   again, so everything is a little smaller, the wall as wide as the window. */
+@container game (min-aspect-ratio: 1 / 1) and (max-width: 520px) {
+    .sentence-site { --row-high: 42px; --tall: 60px; --slab: 44px; --bank-rows: 2; --bank-gap: 6px; --foot: 6px; --wall: calc(96 * var(--vw)); --letters-least: 12.5; }
+    .sentence-bank { margin-top: 10px; gap: var(--bank-gap) 6px; }
+    .game .sentence-bank .sentence-tile { padding: 0 10px 4px; font-size: 15px; }
+    .game .sentence-line .sentence-tile { padding: 0 2px 2px; font-size: 15px; }
+    .sentence-meaning { font-size: 14px; }
+    .game:has(.sentence) > .game-head { max-width: calc(52 * var(--vw)); } /* the dragon's words in two lines, over its head */
+    .lights.sentence-dots { left: auto; right: 8px; top: 58px; } /* under the way out: beside the words there is no room */
+}
+@container game (min-aspect-ratio: 1 / 1) and (max-width: 520px) and (min-height: 370px) {
+    .sentence-site { --row-high: 48px; --slab: 48px; } /* below that height stones of 42 px are all there is room for */
+}
