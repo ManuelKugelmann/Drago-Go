@@ -119,6 +119,11 @@
         linear-gradient(90deg, #3f2917 1px, #b58a57 1px 4px, #8a6038 4px 7px, #5c3d20 7px) 50% 0 / 9px 22px no-repeat,
         radial-gradient(closest-side, rgb(28 52 34 / 0.45), transparent) 50% 100% / 44px 11px no-repeat;
 }
+/* the signpost to the farm stands before the nest */
+.garden-post { position: absolute; z-index: 3; width: calc(var(--unit) * 104); min-width: 84px; min-height: 0; padding: 0; border: 0; border-image: none; background: none; box-shadow: none; translate: -50% -96%; filter: var(--light-signs, none); }
+.garden-post::before { content: ''; position: absolute; z-index: -1; inset: 84% 18% 0; background: radial-gradient(closest-side, rgb(28 52 34 / 0.45), transparent); }
+.garden-post img { display: block; width: 100%; scale: -1 1; }
+.garden-post span { position: absolute; inset: 13% 8% auto 16%; color: #2f1c10; font: 700 calc(var(--unit) * 17)/1.1 var(--lettering); font-size: max(14px, calc(var(--unit) * 17)); text-shadow: var(--worn); rotate: -2deg; }
 .garden-later { filter: saturate(0.45) brightness(0.93); }
 
 /* more to do beyond the edge of the screen */
@@ -181,6 +186,7 @@
     .garden-bubble { font-size: 15px; padding: 5px 12px; }
     .garden-asks { padding: 5px 8px 4px; }
     .garden-look-picture { max-width: 68px; }
+    .garden-post { min-width: 68px; }
 }
 /* a phone whose writing is set large */
 @media (max-width: 300px) {

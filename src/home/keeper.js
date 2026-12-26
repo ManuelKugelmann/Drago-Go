@@ -42,7 +42,7 @@ export async function createKeeper({ load, update, earnStars, emit }) {
     }
 
     async function reload() {
-        [records, growthBook] = await Promise.all([load('care', {}), load('growth', {})]);
+        [records, growthBook, food, treats] = await Promise.all([load('care', {}), load('growth', {}), load('food', START_FOOD), load('treats', {}).then(treatsOf)]);
     }
 
     function grownLine(friendId, before) {
@@ -64,7 +64,7 @@ export async function createKeeper({ load, update, earnStars, emit }) {
 
     return {
         grade,
-        /** Reads care and growth again, after something else (a daily goal) has changed them. */
+        /** Reads care, growth and basket again, after something else (a daily goal, the farm) has changed them. */
         reload,
         /**
          * Back from an adventure, which stores care and growth itself. levelBefore: the dragon's level when they set off

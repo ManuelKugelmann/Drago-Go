@@ -1,0 +1,164 @@
+// A hill in the meadow as a place in depth: the slope with its plants, the sky and the far hills behind its crest, and one live dragon that stands or hops on it.
+// The eye only moves a little to the sides, so near things pass far ones. What lies on it is up to the scene (storage/meadow.js, farm/place.js);
+// the hill itself is described in data/schoolway.js.
+import { hangInDepth } from '../ambient/deep.js';
+import { BEAT_MS } from '../ambient/timing.js';
+import { artPath } from '../art.js';
+import { calm } from '../calm.js';
+import { AIR, BY_NIGHT, EYE, FAR, FORMS, GRASS, HILL, MOVING, TALL, farFor, leanOn } from '../data/schoolway.js';
+import { createLean } from '../encounter/lean.js';
+import { hopAt } from '../encounter/way.js';
+import { fidelity } from '../fidelity.js';
+import { letGo, sizeOf, unpacked } from '../unpacked.js';
+import { fitted } from './fitted.js';
+import { groundMesh, hill, seenAt } from './ground.js';
+import { windowCamera } from './maths.js';
+import { createStage } from './stage.js';
+
+const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
+const LOW_PX = 480; // a window this low shows only the slope
+const HOP_SECONDS = 0.8;
+
+const height = hill(HILL);
+export const blend = (a, b, t) => a.map((one, i) => one + (b[i] - one) * t);
+const grass = (x, z, normal) => {
+    const up = Math.max(0, Math.min(1, (3 - z) / (3 - HILL.crest))), light = Math.max(0, normal[0] * -0.45 + normal[1] * 0.8 + normal[2] * 0.4), patch = 1 + 0.07 * Math.sin(x * 1.3 + z * 0.8) + 0.05 * Math.sin(x * 0.5 - z * 1.9);
+    return blend(GRASS.low, GRASS.high, up).map((one) => one * patch * (GRASS.shade + (1 - GRASS.shade) * light));
+};
+
+function softSpot() {
+    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+    canvas.width = canvas.height = 64;
+    const tone = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    tone.addColorStop(0, 'rgb(28 34 16 / 0.62)');
+    tone.addColorStop(0.62, 'rgb(28 34 16 / 0.4)');
+    tone.addColorStop(1, 'rgb(28 34 16 / 0)');
+    ctx.fillStyle = tone;
+    ctx.fillRect(0, 0, 64, 64);
+    return canvas;
+}
+
+/**
+ * canvas: where it is drawn; light: of the hour (data/light.js); plants: [{ art, x, z, height }]; arts: more pictures the scene needs;
+ * middle(): px from the left of what the eye stands straight before, else the middle of the window; laid(land): called whenever the window has got its size: now the scene lays its own things; lost(): it cannot be shown any longer.
+ * -> null where there is no WebGL or a picture is missing, else {
+ *   land                      what laid() gets, see below
+ *   stand({ x, y, tall }, on) where the dragon stands: px of its feet and its height; on: 'ground', or the z of a thing it stands on
+ *   hop({ x, y, tall }, on)   it hops there; resolves when it has come
+ *   show(dragon, floor)       dragon(): its canvas now; floor: the floor in it (0 top .. 1 bottom)
+ *   painted(now)              whenever the dragon has painted itself: draws the picture. -> how many px a thing at z moves with the eye: shift(z)
+ *   leave()
+ * }
+ * land: { stage, light, shadow: a soft round picture, height(x, z), picture(name), placeAt(x, y): px -> [x, y, z] on the ground, or null, pxOf([x, y, z]) -> { x, y, unit: px of one unit there },
+ *         unit(): px of one unit in the plane z = 0, seen(): the window in that plane, enlarge(z): how much larger than there a thing is seen, plant(key, { art, x, z, height }) }
+ */
+export async function createHillside(canvas, { light, plants, arts = [], middle = null, laid, lost }) {
+    const farHere = farFor((TALL.high.top - TALL.high.bottom) * (canvas.clientWidth / Math.max(1, canvas.clientHeight))).art;
+    const names = [...new Set([farHere, 'map/ground/meadow', ...plants.map((plant) => plant.art), ...arts])];
+    const pictures = new Map(await Promise.all(names.map(async (name) => [name, await unpacked(artPath(name)).catch(() => null)])));
+    const missing = [...pictures.values()].some((picture) => !picture);
+    let stage = null;
+    try { stage = missing || !canvas.isConnected ? null : createStage(canvas); } catch (error) { console.warn(error); }
+    if (!stage) { pictures.forEach((picture) => picture && letGo(picture)); return null; }
+
+    stage.forms({ ...FORMS, sun: light.sun });
+    stage.light(light.place);
+    const size = fitted(canvas), lean = createLean(), shadow = softSpot();
+    let seen = null, unitPx = 1, dragon = null, below = 0.09, at = null, tall = 1, walk = null, drawnAt = 0;
+
+    const airAt = (x, y, away) => [AIR.left + x * (AIR.right - AIR.left), AIR.top - y * (AIR.top - AIR.bottom), 0].map((one, i) => EYE[i] + ((one - EYE[i]) * away) / EYE[2]);
+    const air = hangInDepth(stage, light.motes ? BY_NIGHT : MOVING, { pointAt: airAt, depth: (x, y) => EYE[2] - seenAt(height, { eye: EYE, window: AIR }, x, y)[2], across: (AIR.right - AIR.left) / EYE[2] });
+    const placeAt = (x, y) => seenAt(height, { eye: EYE, window: seen }, x / canvas.clientWidth, y / canvas.clientHeight);
+    const enlarge = (z) => EYE[2] / (EYE[2] - z);
+    const plant = (key, { art, x, z, height: high }) => {
+        const picture = pictures.get(art), [w, h] = sizeOf(picture), y = height(x, z);
+        stage.sheet(`shadow-${key}`, { at: [x, y, z - 0.02], width: (high * w) / h, height: high * 0.16, below: 0.5, picture: shadow, onTop: true, shared: true });
+        stage.sheet(key, { at: [x, y, z], width: (high * w) / h, height: high, below: 0.03, picture, foot: high * 0.09, tufts: true, haze: [0.8, 0.9, 0.94, z < HILL.crest ? 0.16 : 0], shared: true });
+    };
+    const land = {
+        stage, light, shadow, height, placeAt, enlarge, plant,
+        picture: (name) => pictures.get(name),
+        pxOf([x, y, z]) { const more = enlarge(z); return { x: (EYE[0] + (x - EYE[0]) * more - seen.left) * unitPx, y: (seen.top - EYE[1] - (y - EYE[1]) * more) * unitPx, unit: unitPx * more }; },
+        unit: () => unitPx,
+        seen: () => seen,
+    };
+
+    function lay() {
+        const { clientWidth: wide, clientHeight: high } = canvas, { top, bottom } = high <= LOW_PX ? TALL.low : TALL.high;
+        unitPx = high / (top - bottom);
+        const straight = middle?.() ?? wide / 2;
+        seen = { left: -straight / unitPx, right: (wide - straight) / unitPx, top, bottom };
+        const reach = Math.max(-seen.left, seen.right) * 2.2 + 2;
+        stage.mesh('ground', groundMesh(height, { left: -reach, right: reach, near: 4.5, far: HILL.crest - 6, paint: grass }), pictures.get('map/ground/meadow'));
+        layFar();
+        plants.forEach((one, i) => plant(`plant${i}`, one));
+        laid(land);
+    }
+
+    // the sky and the hills far away: in the middle of the window, a wide window gets a wide painting
+    async function layFar() {
+        const { z, foot, part } = FAR, middle = (seen.left + seen.right) / 2 / enlarge(z), { art, wide, tall: high } = farFor(seen.right - seen.left), left = middle - wide / 2, right = middle + wide / 2;
+        if (!pictures.has(art)) { // the window has become wide
+            const picture = await unpacked(artPath(art)).catch(() => null);
+            if (!stage || !picture || pictures.has(art)) return letGo(picture);
+            pictures.set(art, picture);
+            return layFar();
+        }
+        stage.panel('far', [[left, foot, z], [right, foot, z], [left, foot + high, z], [right, foot + high, z]], pictures.get(art), [0, 0, 1, part]);
+    }
+
+    function leave() {
+        if (!stage) return;
+        walk?.done();
+        lean.stop();
+        size.leave();
+        watcher.disconnect();
+        stage.dispose();
+        stage = null;
+        pictures.forEach(letGo);
+    }
+    canvas.addEventListener('webglcontextlost', () => { if (stage) { leave(); lost(); } });
+    const watcher = new ResizeObserver(() => { if (stage && canvas.clientHeight) lay(); });
+    watcher.observe(canvas);
+    lay();
+
+    const spotOf = ({ x, y, tall: px }, on) => {
+        const place = on === 'ground' ? placeAt(x, y) : [seen.left + x / unitPx, seen.top - y / unitPx, 0].map((one, i) => (i === 2 ? on : EYE[i] + (one - EYE[i]) / enlarge(on)));
+        return { place, tall: px / unitPx / enlarge(place[2]) };
+    };
+    return {
+        land,
+        stand(spot, on = 'ground') { walk?.done(); walk = null; ({ place: at, tall } = spotOf(spot, on)); },
+        hop(spot, on = 'ground') {
+            const { place, tall: then } = spotOf(spot, on);
+            walk?.done();
+            return new Promise((resolve) => { walk = { from: at, to: place, tall: [tall, then], since: null, done: resolve }; });
+        },
+        show(canvasNow, floor) { dragon = canvasNow; below = 1 - floor; },
+        painted(now = performance.now()) {
+            if (!stage || document.hidden) return null;
+            const gap = Math.min(0.1, (now - drawnAt) / 1000);
+            drawnAt = now;
+            size.fit();
+            if (walk) {
+                walk.since ??= now;
+                const t = Math.min(1, (now - walk.since) / 1000 / HOP_SECONDS);
+                at = hopAt(walk.from, walk.to, t);
+                tall = walk.tall[0] + (walk.tall[1] - walk.tall[0]) * t;
+                if (t === 1) { walk.done(); walk = null; }
+            }
+            const aside = lean.at(gap) * leanOn(seen.right - seen.left), live = dragon?.();
+            if (live?.width && at) {
+                const high = tall / FIGURE;
+                stage.sheet('dragon', { at, width: high * LIVE_ASPECT, height: high, below, picture: live, onTop: true, light: light.dragon });
+                stage.repaint('dragon');
+            }
+            const beat = BEAT_MS[fidelity()];
+            air(calm() ? null : (Math.floor(now / beat) * beat) / 1000);
+            stage.look(windowCamera({ eye: [aside, EYE[1], EYE[2]], window: seen, near: 0.1, far: 120 }));
+            stage.draw();
+            return (z) => (calm() ? 0 : aside * (1 - enlarge(z)) * unitPx);
+        },
+        leave,
+    };
+}

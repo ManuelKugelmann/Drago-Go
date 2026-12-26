@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { existsSync } from 'node:fs';
+import { BEDS, CROPS, WEED } from '../src/data/crops.js';
+import { FIELD_PLANTS } from '../src/data/farmland.js';
+import { FARM, growsLine } from '../src/data/farmWords.js';
+import { EYE, HILL, TALL } from '../src/data/schoolway.js';
+import { bedMesh, heapAt } from '../src/farm/bed.js';
+import { basketAt, bedsIn, plantsIn } from '../src/farm/layout.js';
+import { hill } from '../src/scene3d/ground.js';
+
+const WINDOWS = [[390, 780], [360, 640], [246, 437], [412, 915], [780, 360], [600, 400], [1280, 800], [2560, 1080], [800, 1280]];
+const LOW = 480, FINGER = 48;
+const seenIn = ([wide, high]) => { const { top, bottom } = high <= LOW ? TALL.low : TALL.high, unit = high / (top - bottom); return { unit, left: -wide / 2 / unit, right: wide / 2 / unit, low: high <= LOW }; };
+const enlarge = (z) => EYE[2] / (EYE[2] - z);
+
+test('in every window the beds lie side by side, inside it, and are large enough for a finger', () => {
+    for (const size of WINDOWS) {
+        const seen = seenIn(size), beds = bedsIn(seen, seen.low, BEDS.length);
+        assert.equal(beds.length, BEDS.length);
+        for (const { x, z, wide, deep } of beds) {
+            const more = enlarge(z);
+            assert.ok((x - wide / 2) * more > seen.left - 0.1 && (x + wide / 2) * more < seen.right + 0.1, `${size}: ${x}`);
+            assert.ok(wide * more * seen.unit >= FINGER, `${size}: narrow`);
+            assert.ok(deep > 0.8, `${size}: ${deep}`);
+        }
+        beds.forEach((a, i) => beds.slice(i + 1).forEach((b) => assert.ok(Math.abs(a.x - b.x) > (a.wide + b.wide) / 2 || Math.abs(a.z - b.z) > (a.deep + b.deep) / 2, `${size}: two beds in one place`)));
+        for (const { stand: [x, z] } of beds) assert.ok(Math.abs(x) * enlarge(z) < seen.right - 0.2 && beds.every((bed) => Math.abs(x - bed.x) > bed.wide * 0.4 || Math.abs(z - bed.z) > bed.deep * 0.5), `${size}: the dragon`);
+        const [bx, bz] = basketAt(seen, beds);
+        assert.ok(bx * enlarge(bz) < seen.right, `${size}: basket`);
+        for (const { x, z, wide, deep } of beds) assert.ok(Math.abs(bx - x) > wide / 2 || Math.abs(bz - z) > deep / 2 - 0.35, `${size}: the basket stands in a bed`);
+    }
+});
+
+test('plants stand in their bed, on the heap of earth', () => {
+    const bed = { wide: 1.8, deep: 1.4 };
+    for (const { plants: { count } } of Object.values(CROPS)) for (const seed of [1, 2, 3, 4]) {
+        const all = plantsIn(bed, count, seed);
+        assert.equal(all.length, count[0] + count[1]);
+        for (const { x, z } of all) assert.ok(Math.abs(x) < bed.wide / 2 && Math.abs(z) < bed.deep / 2 && heapAt(0.2, bed, x, z) > 0.05);
+    }
+    for (const [x, z] of WEED.at) assert.ok(Math.abs(x) < 0.5 && Math.abs(z) < 0.5);
+});
+
+test('the earth lies on the hill and runs out into the grass', () => {
+    const height = hill(HILL), { positions, uvs, colors } = bedMesh(height, { at: [0.5, 1], wide: 1.8, deep: 1.4, high: 0.2, colour: [1, 0.8, 0.6], seed: 2 }), corners = positions.length / 3;
+    assert.ok(corners % 3 === 0 && uvs.length === corners * 2 && colors.length === corners * 4);
+    for (let i = 0; i < corners; i++) {
+        const over = positions[i * 3 + 1] - height(positions[i * 3], positions[i * 3 + 2]), alpha = colors[i * 4 + 3];
+        assert.ok(over > 0 && over < 0.32 && alpha >= 0 && alpha <= 1 && colors.slice(i * 4, i * 4 + 3).every(Number.isFinite));
+    }
+});
+
+test('every picture of the farm is there', () => {
+    const arts = [WEED.art, 'farm/sprout', 'farm/can', ...FIELD_PLANTS.map(({ art }) => art), ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit, plants }]) => [fruit, sign, ...['leaves', 'tall', 'ripe'].map((stage) => plants.art?.[stage] ?? `farm/${crop}-${stage}`)])];
+    for (const art of new Set(arts)) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
+});
+
+test('what is said on the farm is short', () => {
+    for (const line of [FARM.seeds, FARM.full, FARM.asleep, ...Object.values(FARM.wants), ...Object.values(FARM.grows)]) assert.ok(line.length <= 74 && /[.!?]$/.test(line), line);
+    assert.equal(growsLine(60_000), FARM.grows.soon);
+    assert.notEqual(growsLine(3_600_000), growsLine(6 * 3_600_000));
+});

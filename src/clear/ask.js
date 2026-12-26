@@ -16,10 +16,11 @@ let recent = []; // the last questions at any piece, so none comes twice in a ro
 let counts = [];
 
 /**
- * host: what it lies in. subject: of the dragon that asks; grade: the child's. onAnswer(right): at once, before it is shown.
+ * host: what it lies in. subject: of the dragon that asks; grade: the child's. onAnswer(id, right): at once, before it is shown.
+ * own(id): another question than one of its subject, { text, answers, right, key, why: said after the answer }, or null.
  * -> { open(id), isOpen(), place({ x, y, height }: the dragon on the screen, top: so far down hangs something), close(), drop() }; done(id): the right answer was seen
  */
-export function createAsk({ host, subject, grade, onAnswer, done }) {
+export function createAsk({ host, subject, grade, own = null, onAnswer, done }) {
     const node = element('div', 'world-bubble clear-ask'), question = element('p', 'clear-question'), row = element('div', 'encounter-choices'), waiting = new Map(); // piece id -> its question
     question.setAttribute('role', 'status');
     node.append(question, row);
@@ -27,18 +28,21 @@ export function createAsk({ host, subject, grade, onAnswer, done }) {
     host.append(node);
     let at = null, locked = false, spot = null;
 
-    const draw = () => {
+    const draw = (id) => {
+        const other = own?.(id);
+        if (other) return other;
         if (!counts.length) counts = howMany(Math.random, ROUND);
         const next = drawQuestion({ subject: asked(subject), grade, random: Math.random, recent, closed: closed(), many: counts.pop() });
         recent = [...recent, next.key].slice(-KEPT);
         return next;
     };
     function show(id) {
-        const one = waiting.get(id) ?? waiting.set(id, draw()).get(id);
+        const one = waiting.get(id) ?? waiting.set(id, draw(id)).get(id);
         at = id;
         locked = false;
         question.textContent = one.text;
         question.classList.toggle('long', one.text.length > LONG);
+        question.classList.remove('why');
         const long = one.answers.some((text) => text.length > 9);
         row.replaceChildren(...one.answers.map((text, index) => {
             const button = element('button', long ? 'long' : '', text);
@@ -58,10 +62,12 @@ export function createAsk({ host, subject, grade, onAnswer, done }) {
         shown.classList.add('right');
         for (const other of row.children) if (other !== shown) other.disabled = true;
         onAnswer(id, right);
-        if (one.shown) question.textContent = one.shown;
+        if (one.shown ?? one.why) question.textContent = one.shown ?? one.why;
+        question.classList.toggle('why', Boolean(one.why));
         if (right) {
             cheer(shown);
-            setTimeout(() => { if (at === id) { close(); done(id); } }, RIGHT_SHOWN);
+            const go = () => { if (at === id) { close(); done(id); } };
+            if (one.why) pause(host, READ_MISSED, go); else setTimeout(go, RIGHT_SHOWN);
             return;
         }
         shake(button);

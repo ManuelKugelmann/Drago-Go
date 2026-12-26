@@ -9,8 +9,10 @@ import { awayId } from '../care/exploring.js';
 import { growthOf } from '../care/growth.js';
 import { AMBIENT_GARDEN } from '../data/ambientGarden.js';
 import { EVENING } from '../data/evening.js';
-import { SCENE, STEPS } from '../data/garden.js';
+import { FARM } from '../data/farmWords.js';
+import { FARM_POST, SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
+import { openFarm } from '../farm/farm.js';
 import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { daytime } from '../map/life.js';
@@ -69,7 +71,17 @@ export async function openGarden() {
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
         const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); }), { stage, viewport, scene } = land, paintings = ['garden/lawn', ...BEHIND.map((layer) => layer.art)];
         const air = element('div', 'garden-air');
-        scene.append(picture, shining, things, air);
+        const post = button('garden-post', ''); // the way to the farm
+        post.append(Object.assign(new Image(), { src: artPath('sprites/signpost'), alt: '' }), element('span', '', FARM.short));
+        post.setAttribute('aria-label', FARM.name);
+        post.style.cssText = `left:${(FARM_POST[0] / SCENE.width) * 100}%;top:${(FARM_POST[1] / SCENE.height) * 100}%`;
+        post.addEventListener('click', async (event) => {
+            event.stopPropagation();
+            await openFarm({ friend: leader, grade });
+            stars = await gardenStars();
+            if (screen.isConnected) showSteps();
+        });
+        scene.append(picture, shining, things, air, post);
         const edges = Object.fromEntries(['left', 'right'].map((side) => {
             const edge = button(`garden-edge garden-${side}`, '');
             edge.innerHTML = kitMark('star', '⭐');
@@ -100,7 +112,7 @@ export async function openGarden() {
         }
         /** The guide goes to the place of a step, and the screen shows both. */
         function lead(step, behavior) {
-            const spot = guideSpot(step, others.map((_, i) => DRAGON_SPOTS[i]), open.filter((one) => one.step !== step).map((one) => signSpot(one.step)), land.unit());
+            const spot = guideSpot(step, others.map((_, i) => DRAGON_SPOTS[i]), [...open.filter((one) => one.step !== step).map((one) => signSpot(one.step)), [FARM_POST[0], FARM_POST[1] - 70]], land.unit());
             here = step;
             guide.stand(spot, step.at[0]);
             showPlace((spot[0] + step.at[0]) / 2, behavior);

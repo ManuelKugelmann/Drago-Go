@@ -88,6 +88,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - lily pad and water lily (`public/art/encounter/lily-pad.webp`, `lily-flower.webp`) and the snow drift (`public/art/adventure/snow-drift.webp`): `scripts/cut-lilies.py`, out of the painted water place and the painted sand heap
 - the berry bush in the snow (`public/art/adventure/snow-bush.webp`, `snow-bush-empty.webp`): `scripts/snow-bush.py`, snow laid on the painted bush of the meeting place
 - what dragons like best (`public/art/things/food-*.webp`) and what lies about in a room (`public/art/things/room-*.webp`): painted on this PC with FLUX.2 [klein] 4B, cut out by `scripts/cut-foods.py`
+- the plants of the farm and its watering can (`public/art/farm/*.webp`): painted on this PC with FLUX.2 [klein] 4B, cut out by `scripts/cut-farm.py`
 - the berry bush of the levels, full and picked (`public/art/adventure/berry-bush.webp`, `-empty`): `scripts/pick-berries.py`, out of the painted bushes themselves
 - the dial of the clock tower, `public/art/things/tower-dial.webp`: `scripts/draw-dial.py`, by code alone
 - the hall of "Rechenhöhle", `public/art/maze/`: `scripts/build-maze.py`, put together from the paintings of our own caverns (`public/art/deep/`)

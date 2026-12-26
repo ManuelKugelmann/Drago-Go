@@ -106,7 +106,7 @@ src/map/look.js         where the view looks by itself: along the child's way, o
 src/map/weather.js      the real weather as clouds, fog, rain, snow (watch-weather.js asks for it, downpour.js: drops and flakes)
 src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion; painted/rig/: parts on bones, eyes that look), rig/ and sprite.js as fallback
 src/ambient/            small things that move in painted backgrounds: stars, lantern light, fireflies, leaves, glints (which ones where: src/data/ambient.js)
-src/scene3d/            scenes in real depth: camera, sheets and meshes (stage.js), paintings as bodies (body.js), ground, ways and stones (ground.js)
+src/scene3d/            scenes in real depth: camera, sheets and meshes (stage.js), paintings as bodies (body.js), ground, ways and stones (ground.js), the meadow hill of the first questions and the farm (hillside.js)
 src/encounter/          meeting a dragon (tasks are asked here); backdrop.js hangs up the painted place
 src/tasks/              task engine (by subject and grade)
 src/storage/            on-device storage; the questions before the map opens (asking.js: a dragon asks, things in the meadow are the answers;
@@ -120,6 +120,8 @@ src/kit/                painted marks and buttons; appear.js: a screen comes int
 src/parallax/           painted layers that move at their own speed (home, garden)
 src/book/               "Drachenbuch": a land for every kind of dragon, the unknown ones as shadows; land.js places everything (data in src/data/bookLands.js), crystals, abilities
 src/garden/             "Drachengarten" and the star balance
+src/farm/               "Drachenacker", the way there leads out of the garden: beds that are sown, watered, weeded and harvested, with questions about nature (rules in src/care/crops.js, plants in
+                        src/data/crops.js, questions in src/data/nature.js); nothing withers
 src/games/              mini-games, one folder each, registered in games.js
 src/ar/                 with the camera: tame and pose a dragon; room/: the child's own room is tidied together (pictures only in memory; data in src/data/room.js)
 src/voice/              the child's voice while it reads aloud, as pace, pauses and melody: measured on the device, never recorded

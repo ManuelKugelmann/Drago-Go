@@ -1,0 +1,59 @@
+"""The plants of the farm cut out of paintings on a plain grey ground: python scripts/cut-farm.py <folder with the paintings> [names] -> public/art/farm/<name>.webp
+
+The ground is found from the border inwards and through the gaps between the stalks. A plant stands with its stalks on the lower edge of its picture.
+"""
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+
+OUT = Path(__file__).resolve().parent.parent / 'public/art/farm'
+CHOSEN = {  # which of the paintings: farm-<this>.png
+    'sprout': 'sprout-11', 'weed': 'weed-12', 'can': 'can-23',
+    'cress-leaves': 'cress-leaves-12', 'cress-ripe': 'cress-ripe-13',
+    'flowers-leaves': 'flowers-leaves2-11', 'flowers-tall': 'flowers-tall-11', 'flowers-ripe': 'flowers-ripe-12',
+    'currants-leaves': 'currants-leaves-12', 'currants-tall': 'currants-tall-12', 'currants-ripe': 'currants-ripe-13', 'currants': 'bunch-12',
+    'chili-leaves': 'chili-leaves-11', 'chili-tall': 'chili-tall-13', 'chili-ripe': 'chili-ripe-12',
+    'flax-leaves': 'flax-leaves-12', 'flax-tall': 'flax-tall-12', 'flax-ripe': 'flax-ripe-12',
+}
+TALL = 192  # points of the longer side
+LIGHTER = 0.84  # small in the picture their lines would make them dark
+NEAR, SMALL, GAP = 9, 90, 14  # how near to the ground's colour (Lab) is ground; points of a speck that goes; of a gap that is kept
+
+OUT.mkdir(parents=True, exist_ok=True)
+for name in sys.argv[2:] or CHOSEN:
+    paint = np.asarray(Image.open(Path(sys.argv[1]) / f'farm-{CHOSEN[name]}.png').convert('RGB'))
+    lab = cv2.cvtColor(paint.astype(np.float32) / 255, cv2.COLOR_RGB2LAB)
+    rows, columns = np.mgrid[0:lab.shape[0], 0:lab.shape[1]].astype(np.float32)
+    # the ground is not quite even: a plane through the border's colours
+    edge = np.zeros(lab.shape[:2], bool)
+    edge[:14] = edge[-14:] = edge[:, :14] = edge[:, -14:] = True
+    base = np.stack([rows[edge], columns[edge], np.ones(edge.sum())], 1)
+    ground = np.stack([np.stack([rows, columns, np.ones_like(rows)], -1) @ np.linalg.lstsq(base, lab[..., k][edge], rcond=None)[0] for k in range(3)], -1)
+    away = np.linalg.norm(lab - ground, axis=-1)
+    bare = away < NEAR
+    parts, many = ndi.label(bare)
+    sizes = ndi.sum(bare, parts, range(1, many + 1))
+    thing = ~np.isin(parts, 1 + np.where(sizes > GAP)[0])
+    parts, many = ndi.label(thing, np.ones((3, 3)))
+    sizes = ndi.sum(thing, parts, range(1, many + 1))
+    thing = np.isin(parts, 1 + np.where(sizes > SMALL)[0])
+    # soft edge: how far a point is on its way from the ground to the thing
+    solid = ndi.binary_erosion(thing, iterations=1)
+    alpha = np.where(solid, 1, np.clip((away - NEAR * 0.6) / (NEAR * 1.6), 0, 1) * ndi.binary_dilation(thing, iterations=1))
+    colour = paint.astype(np.float32)
+    lit = cv2.cvtColor(ground.astype(np.float32), cv2.COLOR_LAB2RGB) * 255
+    colour = np.where(alpha[..., None] > 0.05, (colour - lit * (1 - alpha[..., None])) / np.maximum(alpha[..., None], 0.05), colour).clip(0, 255)
+    colour = colour.mean(-1, keepdims=True) + (colour - colour.mean(-1, keepdims=True)) * 0.94  # muted a little, as everything in the game is
+    colour = 255 * (colour.clip(0, 255) / 255) ** LIGHTER
+    down, across = np.where(thing.any(1))[0], np.where(thing.any(0))[0]
+    whole = np.dstack([colour * alpha[..., None], alpha * 255])[max(0, down[0] - 2):down[-1] + 1, max(0, across[0] - 2):across[-1] + 3]
+    high, wide = whole.shape[:2]
+    size = (round(wide * TALL / max(high, wide)), round(high * TALL / max(high, wide)))
+    small = np.stack([np.asarray(Image.fromarray(whole[..., k].astype(np.float32)).resize(size, Image.LANCZOS)) for k in range(4)], -1)
+    small[..., :3] /= np.maximum(small[..., 3:] / 255, 1e-3)
+    Image.fromarray(small.clip(0, 255).astype(np.uint8)).save(OUT / f'{name}.webp', quality=84, method=6)
+    print(name, size, (OUT / f'{name}.webp').stat().st_size)

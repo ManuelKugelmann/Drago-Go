@@ -1,0 +1,31 @@
+// What grows on the farm (src/farm/). gives: what lies in the basket after the harvest: berries, a treat of data/foods.js or a material of care/materials.js.
+// rests: minutes until the bed wants something again, after its first watering and after its second; a plant that is quick outside is quick here.
+// Why it gives just that: cress is eaten as it is cut; bees turn the nectar of flowers into honey; the stalks of flax are made into linen.
+// fruit: what flies into the basket and stands beside its name; sign: what the little board at the bed shows, if it is something else; both public/art/<name>.webp. plants: how high they are, in units of the hill (a dragon is 1.9), and how many stand in the row
+// behind and in the one in front; their pictures are public/art/farm/<crop>-<stage>.webp, or `art`.
+export const CROPS = {
+    cress: { name: 'Kresse', fruit: 'things/food-cress', gives: { treat: 'cress', many: 2 }, rests: [4, 12],
+        plants: { high: { leaves: 0.46, tall: 0.56, ripe: 0.66 }, count: [3, 4], art: { tall: 'farm/cress-leaves' } } },
+    flowers: { name: 'Bienenblumen', fruit: 'things/food-comb', sign: 'farm/flowers-ripe', gives: { treat: 'comb', many: 1 }, rests: [15, 90],
+        plants: { high: { leaves: 0.55, tall: 0.95, ripe: 1.1 }, count: [2, 3] } },
+    chili: { name: 'Chili', fruit: 'things/food-chili', gives: { treat: 'chili', many: 2 }, rests: [25, 180],
+        plants: { high: { leaves: 0.65, tall: 1, ripe: 1.1 }, count: [2, 3] } },
+    currants: { name: 'Johannisbeeren', fruit: 'farm/currants', gives: { berries: 4 }, rests: [40, 300],
+        plants: { high: { leaves: 0.75, tall: 1.25, ripe: 1.3 }, count: [1, 2] } },
+    flax: { name: 'Lein', fruit: 'things/material-fibre', gives: { material: 'fibre', many: 2 }, rests: [60, 420],
+        plants: { high: { leaves: 0.6, tall: 1.15, ripe: 1.15 }, count: [3, 4] } },
+};
+/** What grows between them if nobody looks after the bed. at: from the middle, shares of its width and depth */
+export const WEED = { art: 'farm/weed', high: 0.56, at: [[-0.16, 0.02], [0.3, 0.12], [0.08, 0.36], [0.4, -0.3]] };
+
+/** What is done at a bed, one work after the other. asks: the work in data/nature.js its question comes from; without it the dragon asks something of its own subject. */
+export const WORKS = [
+    { work: 'sow', asks: 'sow' },
+    { work: 'water', asks: 'water' },
+    { work: 'weed', asks: 'clear' },
+    { work: 'water', asks: null },
+    { work: 'harvest', asks: 'harvest' },
+];
+
+/** The beds, in the order in which the dragon goes to them. */
+export const BEDS = ['a', 'b', 'c', 'd'];

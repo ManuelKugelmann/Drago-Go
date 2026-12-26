@@ -333,7 +333,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             learnt('tap');
             if (room.state === 'rock') tell(undugText(room, CATEGORIES[room.kind]?.name));
             else if (room.state === 'work') explore(workOf(room));
-            else if (room.id === 'gate') once(() => away(async () => { await openGarden(); await readPurse(); }));
+            else if (room.id === 'gate') once(() => away(async () => { await openGarden(); await keeper.reload(); await readPurse(); }));
             else if (room.id === 'sea') toIsland();
             else if (room.leads) once(() => goThrough(room));
             else once(async () => {
