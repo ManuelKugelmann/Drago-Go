@@ -92,6 +92,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the berry bush of the levels, full and picked (`public/art/adventure/berry-bush.webp`, `-empty`): `scripts/pick-berries.py`, out of the painted bushes themselves
 - the dial of the clock tower, `public/art/things/tower-dial.webp`: `scripts/draw-dial.py`, by code alone
 - the hall of "Rechenhöhle", `public/art/maze/`: `scripts/build-maze.py`, put together from the paintings of our own caverns (`public/art/deep/`)
+- the den of Drachen-Paare, `public/art/game-pairs.webp` and `public/art/game-pairs-wide.webp`: `scripts/build-den.py`, by code out of our own painting of it (its boards, cushions, nests, lanterns and toys)
 - the clock tower in wide windows, `public/art/game-clock-wide.webp`: `scripts/build-tower-wide.py`, by code out of our own painted board, the wheels of `game-clock` and the valley of the title picture
 - the bank of snow under the field of "Schneeball-Doppel", `public/art/boards/snow-bank.webp`: `scripts/paint-snow-bank.py`, by code alone
 - the land above the clouds in wide windows, `public/art/encounter-sky-wide.webp`: `scripts/build-sky-wide.py`, by code out of our own painting `encounter-sky` and the painted clouds of the map
