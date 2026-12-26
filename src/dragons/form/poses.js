@@ -74,7 +74,7 @@ function onFoot({ at, wings: open, folded }, walk, time, look, nod, spread, { br
 }
 
 // in flight: slopes of the bones in degrees, 180 is straight back
-const TAIL = [181, 179, 177, 176, 174, 170], LEGS = { hind: [212, 176, 172, 178], fore: [238, 186, 176, 180] };
+const TAIL = [185, 180, 170, 153, 132, 108], LEGS = { hind: [212, 176, 172, 178], fore: [238, 186, 176, 180] };
 
 function flying({ at, tip }, time, look) {
     const beat = Math.sin(time * TAU), late = Math.sin(time * TAU - 0.9), rump = 0.02 + 0.03 * late, turns = { hip: [0, 0, rump], neck1: [0, -look * 0.3, -0.38], neck2: [0, -look * 0.3, -0.22], head: [0, -look * 0.4, 0.52] };

@@ -13,9 +13,9 @@ import { movesOf } from './moves.js';
 const EYE = 0.16, FAR = 4000; // so far from above it is seen, radians; px the eye is away
 const SIZE = 0.86; // how large it is against a painted one, which was painted without its long horns
 const ROOM = 2.3, FLOOR = 0.76; // side of its square in its own heights, and where its feet stand in there
-const FLYING = { size: 0.84, lower: 0.26 }; // its wings need room above
+const FLYING = { size: 0.8, lower: 0.24, ahead: 0.19, above: 0.55, higher: 0.17 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
 const SUN = [0, 0.72, 0.75], INK = 1 / 175, LEAST = 0.55; // px of its contour: a share of its height, and at least
-const SKULL = 0.34, HEAD = [0.07, 0.05, 0], MUZZLE = [0.25, -0.02, 0]; // size of its head; its middle and its mouth from the bone of the head, heights
+const SKULL = 0.34, HEAD = [0.07, 0.05, 0], MUZZLE = [0.25, -0.02, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle and its mouth from the bone of the head, and where a collar sits, from that of the neck, heights
 const REACH = 1.04; // so high it stands with its horns
 const TURNS = 9, GAP = 0.1; // radians in a second at the most; a longer pause counts as so many seconds
 const towards = new Vector3(0, Math.sin(EYE), Math.cos(EYE)), spot = new Vector3();
@@ -73,9 +73,12 @@ function figure(bodyNow, dragon, { height, tall, larger }) {
         air.uniforms.fresh.value = FRESH + (frame.mood.colour ?? 0) * 0.6;
         air.uniforms.bright.value = BRIGHT + (frame.mood.light ?? 0);
         form.shadow(shadowed && !frame.fly);
-        group.position.set(0, (fly ? -FLYING.lower * px : 0) + frame.hop * height, 0);
+        group.position.set(fly ? FLYING.ahead * px * Math.sin(moves.heading + Math.PI / 2) : 0, (fly ? -FLYING.lower * px : 0) + frame.hop * height, 0);
         group.scale.set(px * (1 + 0.3 * moves.squash), px * (1 - moves.squash), px * (1 + 0.3 * moves.squash));
         group.rotation.y = turnTo(moves.heading, ms);
+        const behind = fly ? Math.max(0, Math.sin(heading)) : 0;
+        group.rotation.x = FLYING.above * behind;
+        group.position.y += FLYING.higher * behind * px;
         form.rests({ ground: 0 });
         Object.assign(camera, { left: -side / 2, right: side / 2, top: side / 2, bottom: -side / 2 });
         const middle = (FLOOR - 0.5) * side;
@@ -90,9 +93,10 @@ function figure(bodyNow, dragon, { height, tall, larger }) {
         scene.add(group);
         renderer.render(scene, camera);
         scene.remove(group);
-        const seen = (at) => { form.fromHead(spot.set(...at)).project(camera); return [x + (spot.x * side) / 2, floor + (0.5 - spot.y / 2 - FLOOR) * side]; };
+        const seen = (at, bone = 'head') => { form.from(bone, spot.set(...at)).project(camera); return [x + (spot.x * side) / 2, floor + (0.5 - spot.y / 2 - FLOOR) * side]; };
         const [headX, headY] = seen(HEAD), size = SKULL * whole;
         draw.head = { x: headX, y: headY, size };
+        draw.chest = seen(CHEST, 'neck1');
         const specks = (behind) => around && paintSpecks(ctx, around.filter((one) => one.behind === behind), x, floor - frame.hop * height, whole, high, flip, larger);
         specks(true);
         ctx.drawImage(renderer.domElement, 0, renderer.domElement.height - side, side, side, x - side / 2, floor - FLOOR * side, side, side);

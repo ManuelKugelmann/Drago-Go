@@ -111,7 +111,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
     const cell = (place.height * pixels) / STAND, view = options.view ?? 'side';
-    let figure = null, at = 0, instead = null, found = null, dressing = [], dressed = 0, waits = true, figures = null, stride = walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0;
+    let figure = null, at = 0, instead = null, found = null, dressing = [], dressed = 0, waits = true, figures = null, chests = [], stride = walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0;
     const flat = () => Promise.all([paintingsOf(dragon, { pose: cellFor(options), view, cell }), dressingOf(dragon, options.growth)]).then(([paintings, grown]) => { found = paintings; dressing = grown; waits = false; });
     if (solid) solid().then((made) => { figures = made; figure = made.make({ height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact }); if (walk) stride = figure.stride() * place.height; waits = false; }).catch((error) => { console.warn(error); return flat(); });
     else flat();
@@ -128,10 +128,11 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
         ctx.clip();
         figure(ctx, loopFrame(at / frames, { ...options, action }, body), (at + 0.5) * pixels, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
         ctx.restore();
+        if (figure.chest) chests.push([figure.chest[0] / pixels - at, figure.chest[1] / pixels]);
         at += 1;
         return true;
     };
-    return { canvas, frames, seconds: seconds ?? walk?.seconds ?? (action === 'fly' ? WINGBEAT_SECONDS : IDLE_SECONDS), get stride() { return stride; }, next };
+    return { canvas, frames, seconds: seconds ?? walk?.seconds ?? (action === 'fly' ? WINGBEAT_SECONDS : IDLE_SECONDS), get stride() { return stride; }, chests, next };
 }
 
 /** Gets ready for a live dragon in a box so many CSS px wide, before something else keeps the graphics card busy. */

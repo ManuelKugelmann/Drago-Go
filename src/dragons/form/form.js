@@ -154,7 +154,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
             uniforms.eyeView.value.copy(view).transformDirection(toHead);
         },
         /** place: from the bone of its head, heights -> the same Vector3, in the world */
-        fromHead: (place) => bones.head.localToWorld(place),
+        from: (bone, place) => bones[bone].localToWorld(place),
         shadow(on) { shadow.visible = on; },
         /** What its shade falls on. ground: how high it lies there, as group.position counts; shade: [r, g, b] 0..1, much: 0..1 how dark */
         rests({ ground = group.position.y, shade = SHADE, much = 1 } = {}) { shadow.position.y = (ground - group.position.y) / group.scale.y + LIES; materials[2].uniforms.shade.value.set(...shade, much); },
