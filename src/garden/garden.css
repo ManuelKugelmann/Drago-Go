@@ -79,7 +79,9 @@
 
 /* evening and night; by day there is no filter (garden.js) */
 .garden-layer, .garden-lawn, .garden-picture { filter: var(--light-place, none); }
-.garden-dragon { filter: var(--light-dragon, none); }
+.garden-dragon { filter: var(--light-mates, none); }
+.garden-guide, .garden-sign::after { filter: var(--light-things, none); } /* the one that speaks is seen a little better */
+.garden-guide:has(.garden-funkel) { filter: none; } /* Funkel shines by itself */
 
 /* what is finished can be touched, to look different */
 .garden-things { position: absolute; inset: 0; pointer-events: none; }
@@ -102,8 +104,20 @@
     transform: translate(-50%, -30%);
     font-size: 19px;
 }
-/* its post */
-.garden-sign::after { content: ''; position: absolute; z-index: -1; left: calc(50% - 4px); top: 92%; width: 9px; height: 18px; background: linear-gradient(90deg, #3f2917 1px, #b58a57 1px 4px, #8a6038 4px 7px, #5c3d20 7px); }
+/* its post, in the meadow: grass before its foot, a little shade on the ground */
+.garden-sign::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: calc(50% - 22px);
+    top: 92%;
+    width: 44px;
+    height: 26px;
+    background:
+        url(/art/encounter/grass.webp) 50% 100% / 24px 17px no-repeat,
+        linear-gradient(90deg, #3f2917 1px, #b58a57 1px 4px, #8a6038 4px 7px, #5c3d20 7px) 50% 0 / 9px 22px no-repeat,
+        radial-gradient(closest-side, rgb(28 52 34 / 0.45), transparent) 50% 100% / 44px 11px no-repeat;
+}
 .garden-later { filter: saturate(0.45) brightness(0.93); }
 
 /* more to do beyond the edge of the screen */

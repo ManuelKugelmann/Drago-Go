@@ -4,8 +4,10 @@ import './garden.css';
 import { hangAmbient } from '../ambient/hang.js';
 import { artPath } from '../art.js';
 import { spentOnBase, validBase } from '../base/rules.js';
+import { sleepinessNow } from '../care/evening.js';
 import { growthOf } from '../care/growth.js';
 import { AMBIENT_GARDEN } from '../data/ambientGarden.js';
+import { EVENING } from '../data/evening.js';
 import { SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
 import { appear, pictures } from '../kit/appear.js';
@@ -44,8 +46,10 @@ const gardenStars = async () => Math.max(0, await earnedStars() - spentOnBase(va
 
 /** Opens the garden over the map. Resolves when the child closes it. */
 export async function openGarden() {
-    const [friends, book] = await Promise.all([load('friends', []), load('growth', {})]);
-    const [leader = null, ...others] = friends.slice(0, DRAGON_SPOTS.length + 1).map((friend) => ({ ...friend, growth: growthOf(book[friend.id]).growth }));
+    const [friends, book, grade] = await Promise.all([load('friends', []), load('growth', {}), load('grade', 1)]);
+    // who has gone to bed lies in its nest at home; when all have, Funkel shows the way
+    const up = friends.map((friend) => ({ ...friend, growth: growthOf(book[friend.id]).growth })).filter(({ growth }) => sleepinessNow(grade, growth) !== 'asleep');
+    const [leader = null, ...others] = up.slice(0, DRAGON_SPOTS.length + 1), quiet = friends.length && !up.length ? `${EVENING.garden} ` : '';
     let stars = await gardenStars();
     let garden = validGarden(await load('garden', null));
 
@@ -75,7 +79,7 @@ export async function openGarden() {
         }));
         stage.append(edges.left, edges.right);
         screen.append(stage, header);
-        if (light !== LIGHTS.day) hangLights(screen, { place: light.place, dragon: light.dragon });
+        if (light !== LIGHTS.day) hangLights(screen, { place: light.place, things: light.things, mates: light.mates });
         const stopPlaying = addDragons(land, others, time !== 'night');
         const sight = () => [viewport.scrollLeft, viewport.scrollLeft + viewport.clientWidth].map((x) => x / scene.clientWidth); // from where to where the garden is seen, in shares
         const stopAir = hangAmbient(air, AMBIENT_GARDEN[time], { size: [SCENE.width, SCENE.height], sight });
@@ -172,7 +176,7 @@ export async function openGarden() {
                 if (here === step) lead(step); // out of the way of the new signs
             }, BUILT_MS);
         }
-        const idle = (view) => (view.complete ? `${COMPLETE} ${CHANGE}` : view.done ? `${NEXT} ${CHANGE}` : WELCOME);
+        const idle = (view) => (view.complete ? `${quiet || `${COMPLETE} `}${CHANGE}` : quiet ? `${quiet}${NEXT}` : view.done ? `${NEXT} ${CHANGE}` : WELCOME);
         const notNow = () => { choosing = null; guide.say(idle(gardenView(stars, garden))); };
 
         viewport.addEventListener('scroll', showEdges, { passive: true });
