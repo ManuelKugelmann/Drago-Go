@@ -84,6 +84,7 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 .encounter-under { display: flex; flex-wrap: wrap; align-items: center; }
 .encounter-stars { margin: -3px 0 0 8px; height: 21px; display: grid; place-items: center; }
 .encounter-stars .lights { --lamp: 15px; vertical-align: middle; }
+.encounter-stars .lights i:not(.lit) { filter: var(--light-signs, brightness(1)); } /* an unlit lamp and its piece of string take the light of the hour, as the board does (kit/grounded.js); a lit one shines by itself */
 /* beside a task there is little room: the words stand in one line with it */
 .encounter-asking .encounter-bubble { width: max-content; max-width: min(340px, calc(100% - 24px)); padding: 5px 16px 7px; }
 .encounter-asking .encounter-bubble > :not(.encounter-question) { display: inline; margin: 0 2px; font-size: 17px; }
