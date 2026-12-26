@@ -69,12 +69,14 @@ function hill(ctx, view, base, height, seed, colours) {
     ctx.fill();
 }
 
-function plant(ctx, name, x, foot, height, ready, look) {
-    const image = picture(`sprites/${name}`, ready);
+// A plant, a rock or a tree on its foot. name: a picture of public/art/sprites/, or one with its folder. size: px of its longer side.
+function plant(ctx, name, x, foot, size, ready, look) {
+    const image = picture(name.includes('/') ? name : `sprites/${name}`, ready);
     if (!image) return;
+    const by = size / Math.max(image.naturalWidth, image.naturalHeight), wide = image.naturalWidth * by, high = image.naturalHeight * by;
     ctx.save();
     if (look) ctx.filter = look;
-    ctx.drawImage(image, x - height / 2, foot - height * 0.97, height, height);
+    ctx.drawImage(image, x - wide / 2, foot - high * 0.97, wide, high);
     ctx.restore();
 }
 

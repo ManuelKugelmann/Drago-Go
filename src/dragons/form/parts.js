@@ -75,9 +75,9 @@ function outwards(piece) {
 }
 
 /** The same piece on the other side of the dragon. */
-export function mirrored({ at, out, tone, corners, rounds, grain }) {
+export function mirrored({ at, out, tone, corners, rounds, grain, folded }) {
     const turned = (list) => list.map((value, i) => (i % 3 === 2 ? -value : value));
-    return { at: turned(at), out: turned(out), tone, rounds, grain, corners: corners.map((_, i) => corners[i - (i % 3) + [0, 2, 1][i % 3]]) };
+    return { at: turned(at), out: turned(out), tone, rounds, grain, folded: folded && { at: turned(folded.at), out: turned(folded.out) }, corners: corners.map((_, i) => corners[i - (i % 3) + [0, 2, 1][i % 3]]) };
 }
 
 const DEGREE = Math.PI / 180, STEPS = 11, RING = 0.03; // from one ring of a horn to the next, heights
@@ -85,11 +85,11 @@ const DEGREE = Math.PI / 180, STEPS = 11, RING = 0.03; // from one ring of a hor
  * A horn. root: where it begins, lean: degrees it leans back there, bend: degrees it turns back on its whole way, long, wide: at the root, half; spread: [at the root, at the tip] how far aside it goes, seat: so much of it is in the head, blunt: 0 a point .. 1, grain: 'ringed' | 'faceted' | 'grooved',
  * lit, dark: its colours -> { line, wide, pieces: of tube() }
  */
-export function horn({ root, lean, bend, long, wide, spread, seat = 0, blunt = 0, grain, lit, dark, tines = [] }) {
-    const line = [root], widths = [], tones = [], step = long / STEPS;
-    for (let i = 0; i <= STEPS; i++) {
-        const t = i / STEPS, free = Math.max(0, t * long - seat) / (long - seat), turn = (lean + bend * free) * DEGREE;
-        if (i < STEPS) line.push(add(line[i], unit([-Math.sin(turn), Math.cos(turn), spread[0] + (spread[1] - spread[0]) * t]), step));
+export function horn({ root, lean, bend, long, wide, spread, seat = 0, blunt = 0, grain, lit, dark, tines = [], steps = STEPS }) {
+    const line = [root], widths = [], tones = [], step = long / steps;
+    for (let i = 0; i <= steps; i++) {
+        const t = i / steps, free = Math.max(0, t * long - seat) / (long - seat), turn = (lean + bend * free) * DEGREE;
+        if (i < steps) line.push(add(line[i], unit([-Math.sin(turn), Math.cos(turn), spread[0] + (spread[1] - spread[0]) * t]), step));
         widths.push(wide * (blunt * 0.6 + (1 - blunt * 0.6) * (1 - t) ** 0.75 + 0.02) * (t * long < seat * 0.5 ? 0.6 : 1)); // slim where it is in the head
         tones.push(mix(dark, lit, Math.min(1, free * 1.7)));
     }
@@ -108,7 +108,7 @@ export function collar([below, above], thick, { wide, high, uneven, folds }, { l
 }
 
 /** A flat leaf that begins at a root. way: where it goes, across: the way of its width, bows: the way it bends to, by so many degrees */
-export function blade({ root, way, across, long, wide, flat, bows, bend = 0, lit, dark, steps = 5 }) {
+export function blade({ root, way, across, long, wide, flat, bows, bend = 0, lit, dark, steps = 5, around = 6 }) {
     const line = [root], widths = [], tones = [];
     for (let i = 0; i <= steps; i++) {
         const t = i / steps, turn = bend * t * DEGREE, go = unit(add(way.map((value) => value * Math.cos(turn)), bows ?? [0, 0, 0], Math.sin(turn)));
@@ -116,5 +116,5 @@ export function blade({ root, way, across, long, wide, flat, bows, bend = 0, lit
         widths.push(wide * (0.34 + 0.66 * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.08)) ** 0.8) * (t > 0.97 ? 0.08 : 1));
         tones.push(mix(dark, lit, 0.2 + 0.8 * t));
     }
-    return tube(line, widths, { flat, across, tones, around: 6 });
+    return tube(line, widths, { flat, across, tones, around });
 }

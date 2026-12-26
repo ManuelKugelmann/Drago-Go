@@ -1,0 +1,60 @@
+// One renderer for all dragons that are drawn from their 3D form into a picture (figure.js): a phone has room for few of them.
+import { Color, LinearSRGBColorSpace, OrthographicCamera, Scene, WebGLRenderer } from 'three';
+import { loadForm } from './form.js';
+
+const PAINTING = 512; // px of the painting of a form
+const IDLE_MS = 4000, STEP = 64; // it goes when nothing was asked of it for so long; px by which its canvas grows
+
+let desk = null, forms = new Map(), guests = 0;
+
+/** -> { renderer, scene, camera, kept } with a canvas of so many px or more; the picture lies at its lower left. */
+export function deskOf(pixels) {
+    if (!desk) {
+        const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+        renderer.outputColorSpace = LinearSRGBColorSpace;
+        renderer.setClearColor(new Color(0), 0);
+        renderer.setScissorTest(true);
+        desk = { renderer, scene: Object.assign(new Scene(), { matrixWorldAutoUpdate: false }), camera: new OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 1, 9000), kept: null, leaves: 0 };
+    }
+    clearTimeout(desk.leaves);
+    desk.leaves = setTimeout(leave, IDLE_MS);
+    const { renderer } = desk;
+    if (Math.min(renderer.domElement.width, renderer.domElement.height) < pixels) { const side = Math.ceil(pixels / STEP) * STEP; renderer.setSize(side, side, false); }
+    renderer.setViewport(0, 0, pixels, pixels);
+    renderer.setScissor(0, 0, pixels, pixels);
+    return desk;
+}
+
+/** A form that is not needed any more. The last one stays: with it its shaders, which take longest to get ready. */
+export function putAway(form) {
+    if (!desk) { form.dispose(); return; }
+    desk.kept?.dispose();
+    desk.kept = form;
+}
+
+/** Somebody who draws now and again: the renderer stays. -> call it when that is over */
+export function stay() {
+    let here = true;
+    guests += 1;
+    return () => { if (here) { here = false; guests -= 1; } };
+}
+
+function leave() {
+    if (guests) { desk.leaves = setTimeout(leave, IDLE_MS); return; }
+    for (const asked of forms.values()) asked.then((form) => form.dispose(), () => {});
+    forms = new Map();
+    desk.kept?.dispose();
+    desk.renderer.dispose();
+    desk.renderer.forceContextLoss();
+    desk = null;
+}
+
+/** What all dragons of this form share. */
+export function filesOf(name) {
+    if (!forms.has(name)) {
+        const asked = loadForm(name, PAINTING, { coarse: true });
+        forms.set(name, asked);
+        asked.catch(() => forms.delete(name));
+    }
+    return forms.get(name);
+}

@@ -1,8 +1,8 @@
 // A dragon on a canvas, for every screen: painted (painted/) where its species has a painting, drawn (rig/) otherwise
 // and whenever the painting cannot be loaded.
 import { asPainted } from './kinds.js';
-import { mountPainted, paintedImage, paintedStripSteps, placeOf, walkOf as walkAsPainted } from './painted/canvas.js';
-import { tallOf } from './painted/body.js';
+import { mountPainted, paintedImage, paintedStripSteps, walkOf as walkAsPainted } from './painted/canvas.js';
+import { detail, PLAIN_FROM } from '../fidelity.js';
 import { formFor } from './form/which.js';
 import { isPainted } from './painted/sheets.js';
 import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
@@ -16,6 +16,11 @@ export { stillPainted } from './painted/canvas.js'; // (canvas of dragonImage) -
 export const walkOf = (dragon, options) => walkAsPainted(asPainted(dragon), options);
 
 const hasPainting = (dragon) => isPainted(asPainted(dragon));
+/** Its 3D form for these pictures (form/figure.js), or null: its kind has none yet, the place wants the painting (solid: false) or the device is weak. */
+export function solidOf(dragon, options) {
+    const shown = asPainted(dragon), name = options?.solid !== false && detail('scene') < PLAIN_FROM && formFor(shown);
+    return name ? () => import('./form/figure.js').then(({ figuresOf }) => figuresOf(shown, name, options)) : null;
+}
 
 // Puts the finished picture of one canvas onto another of about the same size.
 const copy = (from, to) => to.getContext('2d').drawImage(from, 0, 0, to.width, to.height);
@@ -28,32 +33,28 @@ const copy = (from, to) => to.getContext('2d').drawImage(from, 0, 0, to.width, t
  */
 export function dragonImage(dragon, size, options) {
     if (!hasPainting(dragon)) return drawnImage(dragon, size, options);
-    return paintedImage(asPainted(dragon), size, options, (canvas) => copy(drawnImage(dragon, size, options), canvas));
+    return paintedImage(asPainted(dragon), size, options, (canvas) => copy(drawnImage(dragon, size, options), canvas), solidOf(dragon, options));
 }
 
 /**
  * An animated dragon without a running loop: one canvas with the `frames` pictures of a seamless idle loop side by
  * side, each `size` CSS px square. Show it in a box of `size` px with overflow hidden and move the canvas with
  * `animation: <name> <seconds>s steps(<frames>) infinite` from translateX(0) to translateX(-100%).
- * options: { frames = 8, seconds?, compact?, growth?, fed?, mood?, action? } -> { canvas, frames, seconds, stride, next() }
+ * options: { frames = 8, seconds?, compact?, growth?, fed?, mood?, action? } -> { canvas, frames, seconds, stride, chests, next() }
+ * chests: where a collar sits in every picture, [x, y] as shares of it; empty where its painting is shown.
  * action 'walk': it walks on the spot, looking right, one round of steps in `seconds`; a round takes it `stride` of `size` ahead.
  * Both depend on its mood (without one: its nature), its age and its build. runs: it hurries, with long steps and both feet in the air for a moment.
  * shadow: false: none under its feet.
  * view: 'side' (default, looking right), 'front', 'halfBack' (going away to the right) or 'back', for idling, 'walk' and 'fly';
  * larger: how many times its size it is shown (a game that is enlarged, games/zoom.js).
  * mirror 'side' and 'halfBack' for the left. From high above, 'back' laid flat on the ground reads as seen from the top.
- * solid: true: taken from its 3D form if its kind has one (form/strip.js), as it walks on the map; canvas and seconds are the same, `stride` is right once next() has said that all are painted.
+ * solid: false: from its painting, even if its kind has a 3D form; `stride` is right once next() has said that all are painted.
  * action 'fly': it flies level, looking right, one beat of the wings in 0.8 seconds.
  * Each next() paints one picture and returns whether more are to come; call it once per animation frame (never in a
  * plain loop: it also says "more" while the sheet is loading) and show the canvas when it returns false.
  */
 export function dragonStripSteps(dragon, size, options) {
     if (!hasPainting(dragon)) return drawnStripSteps(dragon, size, options);
-    const form = options?.solid && formFor(asPainted(dragon));
-    return form ? solidStripSteps(asPainted(dragon), form, size, options) : flatStripSteps(dragon, size, options);
-}
-
-function flatStripSteps(dragon, size, options) {
     return paintedStripSteps(asPainted(dragon), size, options, (canvas) => {
         const drawn = drawnStripSteps(dragon, size, options);
         return () => {
@@ -61,15 +62,7 @@ function flatStripSteps(dragon, size, options) {
             if (!more) copy(drawn.canvas, canvas);
             return more;
         };
-    });
-}
-
-/** From its 3D form; where that cannot be shown, from its painting. */
-function solidStripSteps(dragon, name, size, options) {
-    const flat = flatStripSteps(dragon, size, options), { canvas, frames, seconds } = flat;
-    let taken = null, failed = false, stride = flat.stride;
-    import('./form/strip.js').then(({ takeStrip }) => takeStrip(canvas, dragon, name, { ...options, frames, seconds, place: placeOf(options), tall: options.compact ? 1 : tallOf(options.growth) })).then((strip) => { taken = strip; if (strip.stride) stride = strip.stride; }, (error) => { console.warn(error); failed = true; });
-    return { canvas, frames, seconds, get stride() { return stride; }, next: () => (failed ? flat.next() : taken ? taken.next() : true) };
+    }, solidOf(dragon, options));
 }
 
 /**
@@ -102,7 +95,7 @@ export function mountDragon(container, dragon, options = {}) {
     let live = mountPainted(container, asPainted(dragon), options, () => {
         live.destroy();
         live = mountDrawn(container, dragon, current);
-    });
+    }, solidOf(dragon, options));
     return {
         set(changes) { current = { ...current, ...changes }; live.set(changes); },
         action(name, options) { live.action(name, options); },

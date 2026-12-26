@@ -1,5 +1,6 @@
-// The test drive: the dragon in its wagon rolls over the bridge. It gets across, or something gives way and it lands
-// softly in the water and flies back. Pure: fixed steps, the same bridge always ends the same way.
+// The test drive: the loaded wagon rolls over the bridge. It gets across, or something gives way and it lands
+// softly in the water and is brought back. Pure: fixed steps, the same bridge always ends the same way.
+// The dragon that pulls it and the wagons behind it only follow (train.js): they have no say here.
 import { STEP, GRAVITY, createTruss, stepTruss, plankAt } from './truss.js';
 import { blueprint } from './site.js';
 
@@ -7,7 +8,8 @@ export const AXLE = 0.7; // cells from the middle of the wagon to each axle
 export const START = -1, WATER = -4.3; // where the wagon waits, how deep the water lies
 const SPEED = 1.9, PUSH = 2.4, WAIT = 0.7; // cells a second, a second squared, seconds the bridge settles first
 const DEEPEST = -1.1, STEEPEST = 0.55; // a deck lower or steeper than this no longer carries the wagon
-const SWIM = 1.5, FLY = 1.3, CHEER = 1.5; // seconds
+const SWIM = 1.5, CHEER = 1.5; // seconds
+export const FLY = 1.3;      // seconds the way back from the water takes
 const LONGEST = 40; // seconds, in case a wagon ever got stuck
 
 export function createCrossing(site) {
@@ -29,8 +31,8 @@ function enter(run, phase) {
     run.since = 0;
 }
 
-// The height of the deck under an axle; NaN where nothing carries it.
-function floor(run, x) {
+/** The height of the deck under an axle, or under a foot; NaN where nothing carries it. */
+export function deckUnder(run, x) {
     if (x <= 0 || x >= run.gap) return 0;
     const under = plankAt(run.truss, x);
     if (!under || under.y < DEEPEST || Math.abs(under.slope) > STEEPEST) return NaN;
@@ -41,7 +43,7 @@ function roll(run) {
     if (run.time > WAIT) run.vx = Math.min(SPEED, run.vx + PUSH * STEP);
     const end = run.gap - START;
     run.x = Math.min(end, run.x + run.vx * STEP);
-    const back = floor(run, run.x - AXLE), front = floor(run, run.x + AXLE);
+    const back = deckUnder(run, run.x - AXLE), front = deckUnder(run, run.x + AXLE);
     if (Number.isNaN(back) || Number.isNaN(front)) {
         run.spin = Number.isNaN(front) ? -1.3 : 1.3;
         enter(run, 'fall');

@@ -5,7 +5,7 @@ import { STANDING_ART } from '../data/adventureArt.js';
 import { WORLD_COLORS as C } from '../data/palette.js';
 import { drawStanding } from './art.js';
 import { ellipse, lookOf, speck } from './look.js';
-import { variedStands } from './stands.js';
+import { ROOM, variedStands } from './stands.js';
 
 const TRUNK = '#8a6240';
 const STONE = '#a9a79c';
@@ -102,6 +102,15 @@ const FREE = new Set(['sand', 'grass']); // ground one walks on
 /** How many pictures a kind of standing thing has in this level's theme. */
 export const standingNames = (island) => (kind) => STANDING_ART[island.theme]?.[kind]?.names.length ?? 1;
 
+/** How many rows behind a tile hold nothing to walk on and nothing that is tapped, up to ROOM; what is tapped beside it counts too. */
+export function roomBehind(island, { x, y }) {
+    const thing = (atX, atY) => island.things.some((one) => one.x === atX && one.y === atY);
+    if (thing(x - 1, y) || thing(x + 1, y)) return 0;
+    let rows = 0;
+    while (rows < ROOM && !FREE.has(island.tiles[y - 1 - rows]?.[x]) && ![-1, 0, 1].some((dx) => thing(x + dx, y - 1 - rows))) rows += 1;
+    return rows;
+}
+
 /**
  * The tiles of a level something stands on, row by row: [{ x, y, kind: 'tree' | 'rock' | 'crystal', pick, flip, grown }] (stands.js).
  * One grows larger only where it covers nothing: no ground to walk on behind it, and nothing that is tapped behind or beside it.
@@ -112,9 +121,7 @@ export function standingOf(island) {
         if (tile === 'tree') list.push({ x, y, kind: 'tree' });
         else if (tile === 'rock') list.push({ x, y, kind: island.rocks === 'crystal' ? 'crystal' : 'rock' });
     }));
-    const thing = (x, y) => island.things.some((one) => one.x === x && one.y === y);
-    const roomy = ({ x, y }) => !FREE.has(island.tiles[y - 1]?.[x]) && ![[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0]].some(([dx, dy]) => thing(x + dx, y + dy));
-    return variedStands(list, { names: standingNames(island), roomy, some: speck });
+    return variedStands(list, { names: standingNames(island), room: (tile) => roomBehind(island, tile), some: speck });
 }
 
 /** Draws what stands on one tile, as stands.js gave it its picture, its side and its size. art: the pictures that have loaded (name -> picture). */

@@ -70,4 +70,4 @@ export const RACE_LANDS = {
 };
 
 /** The arches of a gate, left to right (a gate has two to five): colour of the arch, of its ribbon, and the dark of both. */
-export const LANE_COLORS = [['#cd6a53', '#efcabc', '#8a4636'], ['#d8a546', '#f3e2b7', '#86632c'], ['#5a9bbf', '#cee3ed', '#2f6180'], ['#6f9f62', '#d3e6c8', '#3f6a38'], ['#9478b0', '#e0d5ea', '#5b4478']];
+export const LANE_COLORS = [['#b8604b', '#e3c0b2', '#7a4234'], ['#c99a48', '#ecd9ab', '#7d5f30'], ['#5b8fae', '#c3d8e2', '#355d78'], ['#6f9560', '#cbdcc0', '#44663d'], ['#87719f', '#d5cade', '#544570']];

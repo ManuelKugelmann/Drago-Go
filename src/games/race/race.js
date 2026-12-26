@@ -17,6 +17,7 @@ const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell 
 const MAX_FRAME = 0.05;             // a longer gap (the tab was hidden) counts as this many seconds
 const SLOW_FRAME = 0.0235, WATCH = 45; // when this many frames take longer than that on average, fewer pixels are drawn
 const WARMING_UP = 1.5;             // seconds at the start that say nothing: the dragons are still being painted
+const TAIL = 8;                     // css px the point of the speech bubble reaches below it
 const HOVER = 1500;                 // ms at most that they hover at the start while the dragons are painted
 const LETTERS = [34, 29, 25, 22, 19, 17]; // px: the question is written as large as its box allows
 const SAMPLE = 'Welches Wort? 1234567890 + − · : = äöüß'; // signs the questions are made of
@@ -58,7 +59,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         shown = ''; // the question is written anew, as large as its box allows now
         if (!scene) return;
         measure();
-        resizeScene(scene, canvas, $('.race-top').offsetTop + $('.race-top').offsetHeight);
+        // the question hangs under the lamps, and under the point of the bubble where that stands beside them (a low, wide window)
+        const bar = $('.race-top'), bubble = root.closest('.game')?.querySelector('.game-say');
+        const under = bubble ? bubble.getBoundingClientRect().bottom + TAIL - root.getBoundingClientRect().top : 0;
+        resizeScene(scene, canvas, Math.round(Math.max(bar.offsetTop + bar.offsetHeight, under)));
     };
 
     // The question stands right over the boards, wherever the picture has them (scene.ask).
