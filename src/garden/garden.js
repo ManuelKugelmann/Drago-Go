@@ -68,6 +68,7 @@ export async function openGarden() {
         asSignpost(back);
         const time = daytime(new Date().getHours()), sky = skyOutside(), winter = isWinter(sky), hour = winter ? winterLight(time) : LIGHTS[time], light = weathered(hour, sky);
         lightSigns(screen, time);
+        screen.classList.toggle('garden-snowy', winter);
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining'), things = element('div', 'garden-things');
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
         const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); }, winter), { stage, viewport, scene } = land, paintings = ['garden/lawn', ...BEHIND.map((layer) => layer.art)].map((art) => (winter ? winterArt(art) : art));

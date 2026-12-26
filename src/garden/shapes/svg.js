@@ -9,8 +9,8 @@ export const line = (d, stroke, width, more = '') => `<path d="${d}" fill="none"
 /** `count` copies of draw(i, t) with t running from 0 to 1. */
 export const each = (count, draw) => Array.from({ length: count }, (_, i) => draw(i, count > 1 ? i / (count - 1) : 0)).join('');
 export const SHADOW = 'url(#garden-shade)';
-/** What a picture with shade in it needs: dark where the thing touches the ground, nothing at its rim. */
-export const SHADE = '<defs><radialGradient id="garden-shade"><stop stop-color="#14321e" stop-opacity="0.5"/><stop offset="0.55" stop-color="#14321e" stop-opacity="0.26"/><stop offset="1" stop-color="#14321e" stop-opacity="0"/></radialGradient></defs>';
+/** What a picture with shade in it needs: dark where the thing touches the ground, nothing at its rim. Its colour is that of the ground (--shade in garden.css). */
+export const SHADE = '<defs><radialGradient id="garden-shade"><stop style="stop-color:rgb(var(--shade, 20 50 30))" stop-opacity="0.5"/><stop offset="0.55" style="stop-color:rgb(var(--shade, 20 50 30))" stop-opacity="0.26"/><stop offset="1" style="stop-color:rgb(var(--shade, 20 50 30))" stop-opacity="0"/></radialGradient></defs>';
 /** The shade of a thing that touches the ground so wide (rx) and deep (ry). */
 export const shade = (cx, cy, rx, ry) => ellipse(cx, cy, rx * 1.2, ry * 1.4, SHADOW);
 export const WOOD = '#8a5a2c';

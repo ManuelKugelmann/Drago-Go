@@ -1,5 +1,5 @@
 """The garden while snow lies, public/art/garden/snow/: lawn.webp with its wall, trees.webp and trees-far.webp, and sky.webp with
-its hills, by code out of the painted ones.
+its hills, by code out of the painted ones; and public/art/land/garden-wall-snow.webp, the wall behind the endless land.
 Snow lies where the painting has its light, on the upper side of every clump of leaves, on the wall and all over the lawn; what is left between keeps
 its drawing in quiet, cool colours.
 
@@ -58,20 +58,18 @@ def crowns(name, fine, share):
     return np.dstack([over(out, snow(np.clip(0.12 + 0.88 * lit, 0, 1)), lies * 0.96), alpha * 255])
 
 
-def lawn():
-    rgb, alpha = load('lawn')
+def walled(rgb, alpha, top, foot, field):
+    """A lawn with a wall behind it. top, foot: of the wall, px in every column; field(seed, high, across, along): soft noise."""
     high, wide = alpha.shape
-    rng, x, y = np.random.default_rng(12), np.arange(wide), np.arange(high)[:, None]
+    y = np.arange(high)[:, None]
     colours = lab(rgb)
-    foot = soft(np.interp(x, *zip(*FOOT))[None], 30)[0]
-    top = soft((alpha > 0.5).argmax(0)[None], 12)[0]
-    size = (foot - top) / 104  # the wall is nearer at both sides, and its snow thicker
-    wave = lambda px, seed: noise(np.random.default_rng(seed), 1, wide, 1, px)[0]
+    size = (foot - top) / 104  # where the wall is nearer, its snow is thicker
+    wave = lambda px, seed: field(seed, 1, 1, px)[0]
 
     # the lawn: broad light and shade as painted, a few blades still look out
     light, broad = colours[..., 0], soft(colours[..., 0], 16)
-    least, most = np.percentile(broad[y[:, 0] > 470], (3, 96))
-    lit = 0.25 + 0.75 * np.clip((broad - least) / (most - least), 0, 1) + 0.05 * noise(rng, high, wide, 20, 170)
+    least, most = np.percentile(broad[y[:, 0] > foot.max() + 13], (3, 96))
+    lit = 0.25 + 0.75 * np.clip((broad - least) / (most - least), 0, 1) + 0.05 * field(12, high, 20, 170)
     blades = np.clip((soft(light, 5) - light - 2) / 12, 0, 1) * step(0, 24, y - foot)
     white = over(snow(np.clip(lit, 0, 1)), np.array((122, 132, 128), np.float32), blades * 0.6)
 
@@ -82,7 +80,7 @@ def lawn():
     grass = np.clip((soft(light, 7) - light) / 14, 0, 1) * step(size * 2, size * 7, foot - y)  # its tufts look out of the drift
     out = over(out, white * 0.97, lies * (1 - 0.75 * grass))
     out = over(out, np.array((120, 138, 170), np.float32), 0.35 * lies * step(9, 0, np.abs(y - drift - 3)))  # the drift's own soft edge
-    crest, brim = top - size * (9 + 4 * wave(60, 5) + 1.6 * wave(18, 6)), top + size * (9 + 6 * wave(44, 7) + 2.4 * wave(15, 8))
+    crest, brim = top - size * np.maximum(3.5, 9 + 4 * wave(60, 5) + 1.6 * wave(18, 6)), top + size * np.maximum(3.5, 9 + 6 * wave(44, 7) + 2.4 * wave(15, 8))
     cap = step(-1, 1, y - crest) * step(-1, 1, brim - y)
     out = over(out, np.array((92, 104, 128), np.float32), 0.45 * step(size * 7, 0, y - brim) * step(-1, 1, y - brim) * (alpha > 0.5))  # its shade on the stones
     part = np.clip((y - crest) / np.maximum(brim - crest, 1), 0, 1)
@@ -90,6 +88,28 @@ def lawn():
     line = np.clip(1 - np.abs(y - crest - 0.7) / 1.3, 0, 1) * 0.35 + np.clip(1 - np.abs(y - brim) / 1.3, 0, 1) * 0.5
     out = over(out, np.array((96, 112, 142), np.float32), line)
     return np.dstack([out, np.maximum(alpha, cap) * 255])
+
+
+def lawn():
+    rgb, alpha = load('lawn')
+    x = np.arange(alpha.shape[1])
+    foot, top = soft(np.interp(x, *zip(*FOOT))[None], 30)[0], soft((alpha > 0.5).argmax(0)[None], 12)[0]
+    return walled(rgb, alpha, top, foot, lambda seed, high, across, along: noise(np.random.default_rng(seed), high, len(x), across, along))
+
+
+def strip():
+    """The same wall as it stands behind the endless land (unroll-wall.py), with 16 px more air for the snow on it. It goes on without an end: three of it side by side, of which the middle one is kept."""
+    picture = np.pad(np.asarray(Image.open(ART / 'land/garden-wall.webp').convert('RGBA')).astype(np.float32), ((16, 0), (0, 0), (0, 0)))
+    wide = picture.shape[1]
+    def field(seed, high, across, along):
+        few = np.random.default_rng(seed).standard_normal((max(2, int(high / across) + 2), round(wide / along))).astype(np.float32)
+        big = cv2.resize(np.tile(few, 3), (wide * 3, max(high, few.shape[0] * across)), interpolation=cv2.INTER_CUBIC)
+        return big[:high]
+    whole = np.tile(picture, (1, 3, 1))
+    out = walled(whole[..., :3], whole[..., 3] / 255, np.full(wide * 3, 20.0, np.float32), np.full(wide * 3, 124.0, np.float32), field)[:, wide:2 * wide]
+    ends = step(0, 1, (np.arange(len(out)) - len(out) + 70) / 68)[:, None, None]  # its last row is one colour, as in summer
+    out[..., :3] += (out[-70:, :, :3].mean((0, 1)) - out[..., :3]) * ends
+    return out
 
 
 def sky():
@@ -107,7 +127,7 @@ def sky():
 
 (ART / 'garden/snow').mkdir(exist_ok=True)
 Image.fromarray(sky().clip(0, 255).round().astype(np.uint8)).save(ART / 'garden/snow/sky.webp', quality=80, method=6)
-for name, picture, quality in (('lawn', lawn(), 80), ('trees', crowns('trees', 3, 46), 80), ('trees-far', crowns('trees-far', 2, 46), 80)):
-    file = ART / f'garden/snow/{name}.webp'
-    Image.fromarray(picture.clip(0, 255).round().astype(np.uint8), 'RGBA').save(file, quality=quality, method=6)
-    print(file.name, file.stat().st_size)
+for name, picture in (('garden/snow/lawn', lawn()), ('garden/snow/trees', crowns('trees', 3, 46)), ('garden/snow/trees-far', crowns('trees-far', 2, 46)), ('land/garden-wall-snow', strip())):
+    file = ART / f'{name}.webp'
+    Image.fromarray(picture.clip(0, 255).round().astype(np.uint8), 'RGBA').save(file, quality=80, method=6)
+    print(file.name, picture.shape[1::-1], file.stat().st_size)
