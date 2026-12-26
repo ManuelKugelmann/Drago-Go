@@ -8,7 +8,7 @@ import { calm } from '../calm.js';
 import { MATERIALS, enough, gather, spend, validMaterials } from '../care/materials.js';
 import { createAsk } from '../clear/ask.js';
 import { createPurse } from '../clear/purse.js';
-import { HELD, LAND, LAND_WORDS, PIECES, SUM_GRADE } from '../data/land.js';
+import { CELL_PX as CELL, HELD, LAND, LAND_WORDS, PIECES, SUM_GRADE } from '../data/land.js';
 import { LIGHTS } from '../data/light.js';
 import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
@@ -27,7 +27,7 @@ import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQ
 import { cellAt, hitLump, lumpGone, validLand } from './cells.js';
 import { createGround } from './ground.js';
 import { createHeld } from './held.js';
-import { CELL, createPainter } from './paint.js';
+import { createPainter } from './paint.js';
 import { watchLand } from './touch.js';
 
 const SAID_MS = 2600, ROW_MS = 430, COUNTS_STAY = 2400, REST_MS = 250; // what is said stays; a row of a wall that is counted; its numbers stay; between two looks while nothing changes

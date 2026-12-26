@@ -1,6 +1,8 @@
 // What stands in a single cell of the land, and the small pictures of the things the child holds. Drawn by code.
 // spot(u, v): where a point of the cell is on the canvas, u and v from 0 to 1.
-import { LOOKS, PIECES } from '../data/land.js';
+import { artPath } from '../art.js';
+import { CELL_PX, LOOKS, PICTURES, PIECES } from '../data/land.js';
+import { toned } from './tiles.js';
 
 function line(pen, spot, points) {
     points.forEach(([u, v], n) => (n ? pen.lineTo(...spot(u, v)) : pen.moveTo(...spot(u, v))));
@@ -101,7 +103,26 @@ const INSIDE = {
     thatch: [[[0.24, 0.3], [0.34, 0.76]], [[0.45, 0.28], [0.55, 0.78]], [[0.66, 0.3], [0.76, 0.76]]],
 };
 
-/** The picture of a thing of HELD (data/land.js) on a canvas of its own. */
+const BLOCK = [0.12, 0.2, 0.76, 0.66]; // of a piece on its picture: left, top, width, height in shares
+
+/** A piece as a small block of its painted tile, as large as in the land. */
+function tiled(pen, size, image, { fill, rim, tile }) {
+    const [left, top, wide, high] = BLOCK.map((share) => share * size), from = image.width * CELL_PX / tile.wide; // px of the tile that a cell shows
+    const crop = Object.assign(document.createElement('canvas'), { width: Math.round(from * wide / size), height: Math.round(from * high / size) });
+    crop.getContext('2d').drawImage(image, 0, 0);
+    pen.clearRect(0, 0, size, size);
+    pen.save();
+    pen.beginPath();
+    pen.roundRect(left, top, wide, high, 9);
+    pen.clip();
+    pen.drawImage(tile.plain ? crop : toned(crop, [1, 3, 5].map((at) => parseInt(fill.slice(at, at + 2), 16))), left, top, wide, high);
+    pen.restore();
+    pen.strokeStyle = rim;
+    pen.lineWidth = 1.5;
+    pen.stroke();
+}
+
+/** The picture of a thing of HELD (data/land.js) on a canvas of its own: painted as soon as its picture is there. */
 export function pictureOf(name, size = 44) {
     const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), sharp = Math.min(window.devicePixelRatio || 1, 2), spot = (u, v) => [u * size, v * size];
     canvas.width = canvas.height = Math.round(size * sharp);
@@ -111,5 +132,15 @@ export function pictureOf(name, size = 44) {
     else if (name === 'ladder') drawLadder(pen, LOOKS.ladder, (u, v) => spot(0.14 + u * 0.72, 0.06 + v * 0.88));
     else if (name === 'lamp') drawLamp(pen, LOOKS.lamp, (u, v) => spot(0.1 + u * 0.8, 0.04 + v * 0.9));
     else if (PIECES[name]) block(pen, spot, LOOKS[name], INSIDE[name]);
+    const art = PICTURES[name] ?? LOOKS[name]?.tile?.art;
+    if (!art) return canvas;
+    const image = new Image();
+    image.onload = () => {
+        if (!PICTURES[name]) return tiled(pen, size, image, LOOKS[name]);
+        const side = Math.min(image.width, image.height); // of a long ladder a piece out of its middle
+        pen.clearRect(0, 0, size, size);
+        pen.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size);
+    };
+    image.src = artPath(art);
     return canvas;
 }

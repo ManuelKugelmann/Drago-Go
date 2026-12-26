@@ -1,17 +1,17 @@
 // Draws the land: what lies behind it (behind.js), the wall of earth that stays where something was dug away, every material as soft pieces over four cells
 // (corners.js), a little uneven (sway.js), then what stands in single cells, and what the finger is about to do. Canvas 2D: one path and one fill for a material.
-import { DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
+import { CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
 import { DUSKS } from '../data/light.js';
 import { fidelity } from '../fidelity.js';
 import { createBehind } from './behind.js';
 import { cellAt } from './cells.js';
 import { cornerOf, rimsOf, shapesOf } from './corners.js';
 import { chance } from './ground.js';
+import { createPainted } from './painted.js';
 import { swayOf } from './sway.js';
 import { drawLadder, drawLamp, glow } from './things.js';
 import { createTiles } from './tiles.js';
 
-export const CELL = 48; // px of a cell on the screen: a cell is what is tapped
 const SHARP = { full: 2, light: 1.5 }; // px of the sheet for one of the screen, at most
 const RANKS = { deep: 1, clay: 2, earth: 3 }; // what lies under what: a kind is drawn under all of a higher rank too, so no gap shows between them
 const SOFT = Object.keys(PIECES).filter((kind) => kind !== 'earth' && !PIECES[kind].open), OPEN = Object.keys(PIECES).filter((kind) => PIECES[kind].open);
@@ -52,7 +52,8 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
     const inLight = (colour, kind) => rgb(shade(colour, light.things).map((part, i) => (kind === 'lawn' ? part + (snow[i] - part) * white : part)));
     const looks = Object.fromEntries(Object.entries(LOOKS).map(([kind, look]) => [kind, Object.fromEntries(Object.entries(look).map(([part, colour]) => [part,
         part === 'glow' || part === 'tile' ? colour : Array.isArray(colour) ? colour.map((one) => inLight(one, kind)) : inLight(colour, kind)]))]));
-    const behind = createBehind({ time, light: light.place, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), changed);
+    const behind = createBehind({ time, light: light.place, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
+    const painted = createPainted({ light: light.things, changed });
     let wide = 0, high = 0, left = 0, top = 0; // of the window, px; where the land's nought lies in it
 
     /** Where a corner of the half grid is pushed to, in cells. */
@@ -151,7 +152,7 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
     /** Small spots in the cells of a kind, or the strokes of a built piece. */
     function marks(cells, kind) {
         const look = looks[kind], strokes = STROKES[kind];
-        if (!look.marks || !cells.length || (!strokes && tiles(kind, left, top))) return; // a painted tile has its own spots
+        if (!look.marks || !cells.length || tiles(kind, left, top)) return; // a painted tile has its own spots and joints
         pen.beginPath();
         for (const [x, y] of cells) {
             if (strokes) { for (const [[ax, ay], [bx, by]] of strokes) { pen.moveTo(...spotOf(x + ax, y + ay)); pen.lineTo(...spotOf(x + bx, y + by)); } continue; }
@@ -239,8 +240,8 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
             marks(of[kind], kind);
         }
         cracks(LUMP_LOOKS.flatMap((kind) => of[kind]).filter(([x, y]) => land.hits[at(x, y).lump.id]));
-        for (const [x, y] of of.ladder) drawLadder(pen, looks.ladder, (u, v) => spotOf(x + u, y + v));
-        for (const [x, y] of of.lamp) drawLamp(pen, looks.lamp, (u, v) => spotOf(x + u, y + v));
+        for (const [x, y] of of.ladder) { const spot = (u, v) => spotOf(x + u, y + v); if (!painted.ladder(pen, y, spot)) drawLadder(pen, looks.ladder, spot); }
+        for (const [x, y] of of.lamp) { const spot = (u, v) => spotOf(x + u, y + v); if (!painted.lamp(pen, spot)) drawLamp(pen, looks.lamp, spot); }
         if (time !== 'day') for (const [x, y] of of.lamp) glow(pen, looks.lamp.glow, spotOf(x + 0.5, y + 0.45), PIECES.lamp.glows * CELL);
 
         if (ghost) showGhost(ghost);
