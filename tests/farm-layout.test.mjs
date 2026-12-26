@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { BEDS, CROPS, FALLOW, WEED } from '../src/data/crops.js';
 import { BUILDS } from '../src/data/farmBuilds.js';
-import { FIELD_PLANTS } from '../src/data/farmland.js';
+import { FIELD_PLANTS, WINTER_PLANTS } from '../src/data/farmland.js';
 import { RUBBLE } from '../src/data/rubble.js';
 import { FARM, growsLine } from '../src/data/farmWords.js';
 import { EYE, HILL, TALL } from '../src/data/schoolway.js';
@@ -95,6 +95,15 @@ test('a bed can be drawn by code with everything that grows in it', () => {
 test('every picture of the farm is there', () => {
     const arts = [...Object.values(FALLOW).flat().flatMap(({ kind }) => ['', '-cracked', '-rest'].map((end) => `clear/${kind}${end}`)), WEED.art, 'farm/sprout', 'farm/can', ...Object.values(BUILDS).map(({ art }) => art), ...FIELD_PLANTS.map(({ art }) => art), ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit, plants }]) => [fruit, sign, ...['leaves', 'tall', 'ripe'].map((stage) => plants.art?.[stage] ?? `farm/${crop}-${stage}`)])];
     for (const art of new Set(arts)) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
+});
+
+test('in winter everything stands where it stood, and nothing blooms or bears fruit', () => {
+    const spot = ({ x, z }) => `${x} ${z}`, summer = new Map(FIELD_PLANTS.map((plant) => [spot(plant), plant]));
+    for (const plant of WINTER_PLANTS) {
+        assert.equal(summer.get(spot(plant))?.height, plant.height);
+        assert.ok(existsSync(new URL(`../public/art/${plant.art}.webp`, import.meta.url)) && !/apple|barley|flowers|poppies/.test(plant.art), plant.art);
+    }
+    assert.ok(WINTER_PLANTS.some(({ white }) => white) && WINTER_PLANTS.some(({ built }) => built));
 });
 
 test('what is said on the farm is short', () => {

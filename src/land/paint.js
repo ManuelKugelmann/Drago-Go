@@ -2,6 +2,7 @@
 // (corners.js), a little uneven (sway.js), then what stands in single cells, and what the finger is about to do. Canvas 2D: one path and one fill for a material.
 import { BEHIND, CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
 import { fidelity } from '../fidelity.js';
+import { winterLight } from '../garden/winter.js';
 import { createBehind } from './behind.js';
 import { cellAt, isGround } from './cells.js';
 import { cornerOf, rimsOf, shapesOf } from './corners.js';
@@ -54,7 +55,7 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
     const inLight = (colour, kind) => rgb(shade(colour, light.things).map((part, i) => (kind === 'lawn' ? part + (snow[i] - part) * white : part)));
     const looks = Object.fromEntries(Object.entries(LOOKS).map(([kind, look]) => [kind, Object.fromEntries(Object.entries(look).map(([part, colour]) => [part,
         part === 'glow' || part === 'tile' ? colour : Array.isArray(colour) ? colour.map((one) => inLight(one, kind)) : inLight(colour, kind)]))]));
-    const behind = createBehind({ time, light: light.place, white, snowLight: snowLight ?? light.place, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
+    const behind = createBehind({ time, light: light.place, white, snowLight: snowLight ?? light.place, winterLight: time === 'day' ? light.place : winterLight(time).place, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
     const painted = createPainted({ light: light.things, changed });
     let wide = 0, high = 0, left = 0, top = 0; // of the window, px; where the land's nought lies in it
 

@@ -1,0 +1,27 @@
+// Winter: while snow lies outside, gardens and fields are white. Its light, and how snow lies on a picture, point by point. Pure; painting it: snow.js.
+import { DUSK_THINGS, LIGHTS, NIGHTS } from '../data/light.js';
+
+const DUSK = [0.94, 0.88, 0.92, 0.1]; // white takes on every colour, so an evening has less of it than on a lawn
+const SNOW = [0.9, 0.94, 1], COVERS = 0.88, FACES = [0.3, 0.75]; // its colour; how thick it lies; from which slant on, and where wholly
+
+export const isWinter = ({ white }) => white > 0.5;
+/** time: 'day', 'dusk' or 'night'. -> as in data/light.js */
+export const winterLight = (time) => (time === 'day' ? LIGHTS.day : { ...LIGHTS[time], ...(time === 'dusk' ? { ...DUSK_THINGS.snow, place: DUSK } : { place: NIGHTS.white }) });
+
+const share = (from, to, value) => { const t = Math.max(0, Math.min(1, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
+const brightness = (points, i) => (0.3 * points[i] + 0.59 * points[i + 1] + 0.11 * points[i + 2]) / 255;
+
+/** Lays snow on one point of a thing, in place. points: 0..255, four a point; i: its first; up: how much it faces up, -1..1; edge: how near it is under an upper edge, 0..1; frost: how much of its own colour is gone, 0..1. */
+export function snowPoint(points, i, up, edge = 0, frost = 0) {
+    const bright = brightness(points, i), lies = Math.max(share(FACES[0], FACES[1], up), edge) * COVERS;
+    for (let c = 0; c < 3; c++) {
+        const own = points[i + c] + (bright * SNOW[c] * 265 - points[i + c]) * frost;
+        points[i + c] = own + (Math.min(255, SNOW[c] * (0.78 + 0.34 * bright) * 255) - own) * lies;
+    }
+}
+
+/** The same for a point of far hills and meadows: what is green there is white, in its own light and shade; sky, clouds and trunks stay. */
+export function whitenPoint(points, i) {
+    const green = share(0, 22, points[i + 1] - points[i + 2]) * share(34, 8, points[i] - points[i + 1]), white = 0.5 + 0.62 * brightness(points, i);
+    for (let c = 0; c < 3; c++) points[i + c] += (Math.min(255, SNOW[c] * white * 255) - points[i + c]) * green * 0.92;
+}

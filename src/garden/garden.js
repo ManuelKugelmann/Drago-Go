@@ -15,6 +15,7 @@ import { openFarm } from '../farm/farm.js';
 import { company } from '../farm/visit.js';
 import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
+import { isWinter, winterLight } from '../kit/winter.js';
 import { openLand } from '../land/land.js';
 import { daytime } from '../map/life.js';
 import { skyOutside } from '../map/outdoors.js';
@@ -31,7 +32,7 @@ import { change, finish, validGarden } from './rules.js';
 import { WILD_PLANTS, sceneSvg, shiningSvg } from './scene.js';
 import { createStage } from './stage.js';
 import { beyond, gardenView, guideSpot, missingText, signSpot, touchBoxes } from './view.js';
-import { WITHERED, isWinter, snowOn, winterArt, winterLight } from './winter.js';
+import { WITHERED, snowed, winterArt } from './winter.js';
 
 const BUILT_MS = 900;
 const WELCOME = 'Der Garten ist ganz zugewachsen. Hilfst du uns, ihn wieder schön zu machen?';
@@ -76,7 +77,7 @@ export async function openGarden() {
         const ways = { farm: openFarm, land: openLand }, posts = Object.entries(POSTS).map(([id, { at: [x, y], short, name, left }]) => {
             const post = button(`garden-post${left ? ' garden-points-left' : ''}`, '');
             const board = Object.assign(new Image(), { src: artPath('sprites/signpost'), alt: '' });
-            if (winter) board.decode().then(() => snowOn(board)).then((address) => { board.src = address; }, () => {});
+            if (winter) board.decode().then(() => snowed(board)).then((address) => { board.src = address; }, () => {});
             post.append(board, element('span', '', short));
             post.setAttribute('aria-label', name);
             post.style.cssText = `left:${(x / SCENE.width) * 100}%;top:${(y / SCENE.height) * 100}%`;
@@ -111,7 +112,7 @@ export async function openGarden() {
         const growing = Promise.all(WILD_PLANTS.map(async (name) => {
             const image = Object.assign(new Image(), { src: artPath(`sprites/${name}`) });
             await image.decode();
-            return [name, !winter ? image.src : WITHERED.includes(name) ? null : await snowOn(image, true)];
+            return [name, !winter ? image.src : WITHERED.includes(name) ? null : await snowed(image, true)];
         })).then((plants) => { const all = new Map(plants); wildArt = (name) => all.get(name); drawScene(); }, () => {});
         const builtArt = (stepId, lookId) => thingArt(stepId, lookId, winter), fetchBuilt = (built) => fetchThings(built, winter);
         const drawScene = () => { picture.innerHTML = sceneSvg(garden, wildArt, builtArt); shining.innerHTML = shiningSvg(garden, hour !== LIGHTS.day); };

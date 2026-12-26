@@ -19,19 +19,31 @@ export function inLight(image, light) {
     return sheet;
 }
 
+/**
+ * A sheet that was read lies in the computer's memory; painted from there, every picture would carry it over to the graphics card anew (a pattern
+ * of such a sheet took half a second a picture on a slowed phone). -> the same picture on a sheet of its own, the read one given back
+ */
+export function carried(read) {
+    const sheet = Object.assign(document.createElement('canvas'), { width: read.width, height: read.height });
+    sheet.getContext('2d').drawImage(read, 0, 0);
+    drop(read);
+    return sheet;
+}
+
 const TONED_MOST = 512; // px a side: a larger picture is toned at this size, every pixel of it is touched
 
 /** The picture with all of its colours scaled so that its middle colour is [r, g, b]. -> a canvas, `TONED_MOST` px a side at the most */
 export function toned(image, tone) {
     const small = Math.min(1, TONED_MOST / Math.max(image.width, image.height));
-    const sheet = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * small), height: Math.round(image.height * small) }), pen = sheet.getContext('2d', { willReadFrequently: true });
-    pen.drawImage(image, 0, 0, sheet.width, sheet.height);
-    const all = pen.getImageData(0, 0, sheet.width, sheet.height), px = all.data, sum = [0, 0, 0];
+    const size = { width: Math.round(image.width * small), height: Math.round(image.height * small) };
+    const read = Object.assign(document.createElement('canvas'), size), pen = read.getContext('2d', { willReadFrequently: true });
+    pen.drawImage(image, 0, 0, read.width, read.height);
+    const all = pen.getImageData(0, 0, read.width, read.height), px = all.data, sum = [0, 0, 0];
     for (let n = 0; n < px.length; n += 4) for (let i = 0; i < 3; i++) sum[i] += px[n + i];
     const by = tone.map((wanted, i) => wanted / (sum[i] / (px.length / 4) || 1));
     for (let n = 0; n < px.length; n += 4) for (let i = 0; i < 3; i++) px[n + i] *= by[i];
     pen.putImageData(all, 0, 0);
-    return sheet;
+    return carried(read);
 }
 
 /**
