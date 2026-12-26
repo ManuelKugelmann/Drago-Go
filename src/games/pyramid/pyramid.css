@@ -45,7 +45,7 @@
     left: calc(50% - ((var(--size) - 1) / 2 - 0.25) * var(--a)); /* its feet in the middle of the half stone that the row above leaves free */
     bottom: calc(2 * var(--hh) + 9px); /* on the upper side of the stone, which is seen a little from above */
     translate: -50% 14%; /* its feet (FEET in standing.js) */
-    width: calc(var(--tall) * 1.65); /* seen from the side it is about 0.6 of its square picture high */
+    width: calc(var(--tall) * 1.65); /* it is about 0.6 of its square picture high */
     aspect-ratio: 1;
     overflow: hidden;
     pointer-events: none;

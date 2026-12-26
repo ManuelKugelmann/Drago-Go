@@ -42,7 +42,8 @@
 .double-board {
     --gap: 5px;
     --lie: 52deg;
-    --dusk: color-mix(in srgb, var(--hour, transparent) calc((1 - var(--light, 1)) * 130%), transparent); /* snow does not shine at night: the hour's colour lies on it */
+    /* snow does not shine at night: the hour's colour lies on it. Not at dusk, whose warm light would turn it yellow */
+    --dusk: color-mix(in srgb, var(--hour, transparent) calc(max(0, 0.85 - var(--light, 1)) * 260%), transparent);
     --wide: min(100cqw + 14px, 140cqh, 420px);
     --cell: calc(var(--wide) / 4.6);
     --rim: calc(var(--cell) * 0.3); /* the snow round the hollows */
@@ -111,7 +112,7 @@
     box-shadow: 0 calc(var(--cell) * 0.09) calc(var(--cell) * 0.07) calc(var(--cell) * -0.05) rgb(22 44 92 / 0.6), inset 0 0 0 99px var(--dusk); /* its shadow in the hollow */
     background: var(--ball) center / 100% 100%, radial-gradient(circle closest-side, var(--snow) 84%, transparent 86%); /* scripts/draw-toys.py; without it a plain disc */
     color: #17304d;
-    font-size: 22px;
+    font-size: 24px; /* a ball at the far side is seen 0.88 as large: there a number is still as large as it was on the upright field */
     font-weight: 800;
     font-style: normal;
     white-space: nowrap;
@@ -119,9 +120,9 @@
 
 /* a long number is as large as its ball allows, also where the phone writes larger */
 .double-ball:is([data-len="4"], [data-len="5"]) { -webkit-text-size-adjust: none; text-size-adjust: none; }
-.double-ball[data-len="3"] { font-size: 19px; }
-.double-ball[data-len="4"] { font-size: 16px; }
-.double-ball[data-len="5"] { font-size: 14px; letter-spacing: -0.6px; }
+.double-ball[data-len="3"] { font-size: 21px; }
+.double-ball[data-len="4"] { font-size: 18px; }
+.double-ball[data-len="5"] { font-size: 16px; letter-spacing: -0.6px; }
 .double-ball[data-tone="1"] { --snow: #cde7f7; --ball: url(/art/kit/snow-1.webp); }
 .double-ball[data-tone="2"] { --snow: #b3d9ea; --ball: url(/art/kit/snow-2.webp); }
 .double-ball[data-tone="3"] { --snow: #d5d3ea; --ball: url(/art/kit/snow-3.webp); }
