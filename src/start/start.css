@@ -241,7 +241,7 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
 }
 
 /* a phone held sideways: the sign stands between the things, so the page is as high as the screen and the dragon stands on the hill */
-@media (max-height: 480px) and (orientation: landscape) {
+@media (min-width: 560px) and (max-height: 480px) and (orientation: landscape) {
     .start { --edge-top: max(8px, env(safe-area-inset-top)); --thing: 54px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
     .start-sky { padding-top: 0; }
     .start h1 { margin-top: 0; font-size: 12dvh; line-height: 1.1; }
@@ -254,7 +254,7 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
     .start-build { inset: max(8px, env(safe-area-inset-top)) auto auto 12px; max-width: 30%; text-align: left; }
 }
 /* a small one of these: two words stand one under the other, so that the signs do not touch */
-@media (max-width: 640px) and (max-height: 480px) and (orientation: landscape) {
+@media (min-width: 560px) and (max-width: 640px) and (max-height: 480px) and (orientation: landscape) {
     .start-low { grid-template-columns: 0.8fr 0.7fr 208px 0.88fr 1.05fr; width: calc(100% + 28px); margin-inline: -14px; }
     .start-thing span { padding: 2px 4px 3px 7px; font-size: 12px; }
     .start-player { --nails: 12px; font-size: 13px; }
@@ -262,12 +262,26 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
 /* very small phones */
 @media (max-width: 340px) { .start-thing span { padding: 1px 4px; font-size: 11.5px; } }
 @media (max-height: 600px) { .start { --thing: 48px; --post: 18px; } }
+/* half a phone's screen, about as wide as high: the name of the game beside the sign with the player, below the dragon everything close together */
+@media (min-width: 301px) and (max-width: 559px) and (max-height: 480px) {
+    .start { --edge-top: max(8px, env(safe-area-inset-top)); --dragon: min(34dvh, 140px); --thing: 36px; --post: 11px; gap: 2px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    .start-sky { padding-top: 0; }
+    .start h1, .start-claim { align-self: flex-start; width: calc(100% - 132px); margin: 0 0 0 -12px; text-align: left; }
+    .start h1 { font-size: min(28px, 7.8vw); line-height: 1.1; white-space: nowrap; }
+    .start-claim { min-height: 2.4em; font-size: 14px; line-height: 1.2; }
+    .start-sign { width: 168px; margin-top: -8px; }
+    .start-board { min-height: 48px; font-size: 18px; }
+    .start-thing span { padding: 1px 4px 2px; font-size: 11.5px; white-space: nowrap; }
+    .start-build { display: none; } /* it stands in "Über das Spiel" */
+    #games { top: 78px; min-height: 40px; padding: 0 6px; font-size: 11px; }
+}
 /* a phone whose writing is set large: the name of the game begins below the sign with the player */
 @media (max-width: 300px) {
     .start { --thing: 42px; }
     .start-sky { padding-top: 58px; }
     .start-player { --nails: 18px; font-size: 14px; }
     .start-thing span { padding: 1px 3px; font-size: 11px; }
+    #games { left: 4px; top: 4px; width: 88px; padding: 0 4px; font-size: 11px; line-height: 1.15; }
 }
 /* and a short one of these: everything a little smaller; which version it is stands in "Über das Spiel" */
 @media (max-width: 300px) and (max-height: 520px) {
