@@ -155,7 +155,7 @@ vec4 mouthAt(vec3 skin) {
     float a = atan(abs(vAt.z) / mouthFit.z, (vAt.x - headAt.x - .10) / mouthFit.x), end = mouthEnd.x * mix(SHORT, .76, open), up = smoothstep(end - .95, end + .06, a); // a: round the snout, 0: in the middle in front
     float line = (headAt.y - vAt.y) / mouthFit.y - ((((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4]) + mouthEnd.y * up * sqrt(up) - .0025 * exp(-a * a * 9.);
     float slim = min(1., max(length(right), length(down)) / mouthFit.y / max(length(vec2(dFdx(line), dFdy(line))), 1e-6)); // as thin where it climbs
-    float deep = DEEP * open * sqrt(max(0., 1. - a * a / (end * end))), drawn = .95 * soft(max(abs(line) * slim - mix(.0021, .0012, smoothstep(end * .3, end, a)), a - end));
+    float deep = DEEP * open * sqrt(max(0., 1. - a * a / (end * end))), drawn = .95 * soft(abs(line) * slim - mix(.0021, .0012, smoothstep(end * .3, end, a))) * soft(a - end); // two measures, each softened for itself: from afar the end would else be a stroke across the cheek
     float w = min(fwidth(line), .004) * .75 + 1e-5, before = smoothstep(end, end - .03, a), inside = before * smoothstep(w, -w, max(-line, line - deep)), under = .6 * before * smoothstep(w, -w, abs(line - deep) * slim - .0010), teeth = smoothstep(w, -w, (abs(a - .44) / .055 + line / .0080 - 1.) * .008); // the bow falls steeply at its corners: measured by the line, not by itself
     float here = step(headAt.x + .05, vAt.x) * step(headAt.y - .16 * mouthFit.y, vAt.y) * step(vAt.y, headAt.y) * step(a, mouthEnd.x + .08), wide = step(.02, open); // no way out before the end: beside a place that has left already nothing can be measured
     vec3 ink = skin * vec3(.30, .26, .34);
@@ -243,7 +243,7 @@ ${GRAINED}
 #endif
 vec3 lamp(vec3 n, vec3 at, vec3 tone) { return tone * smoothstep(-.1, .8, dot(n, normalize(at - vP))); }
 void main() {
-    vec4 paint = texture2D(map, vUv), colour = colourOf(paint.rgb);
+    vec4 paint = texture2D(map, vUv, -.7), colour = colourOf(paint.rgb);
     vec3 raw = paint.rgb, c = colour.rgb, n = normalize(vN);
     bool card = vRough < -.5, own = false; float hide = 0.;
 #ifdef OWN
