@@ -6,6 +6,7 @@ const ASIDE = 0.32, AWAY = 0.85; // radians: standing sideways it is turned a li
 const HALF = Math.PI / 2, TAU = Math.PI * 2;
 const TO_CHILD = 1.05, ROUND = 0.8, UP = 0.32; // how far its head turns to the child, to a thing beside it, up and down
 const NOSE = 0.55; // radians: seen from behind in flight its nose points down, so its horns stand up instead of pointing at the eye
+const STRAIGHTER = [0, 0, 0, 0.15, 0.25, 0.25], SWINGS = 0.16; // radians, for every bone of the tail
 const ROLL = 0.3; // radians: in flight it shows its back a little, or its wings would be lost when they are level
 const BESIDE = 0.25; // it looks so little to its far side: its face would be lost
 const RAISED = [0.2, 0.8, 0.3], WIDER = 1.25; // for joy: how its wings are held then, as rest.wings, and how large they get
@@ -33,6 +34,16 @@ function blended(one, other, t) {
     return { hip: one.hip.map((value, i) => mix(value, other.hip[i], t)), wide: mix(one.wide, other.wide, t), turns };
 }
 
+/** In flight, seen from behind: the horns stand up, the tail does not curl towards the eye but swings from side to side. */
+function fromBehind(turns, stride) {
+    turns.head[2] -= NOSE;
+    STRAIGHTER.forEach((more, i) => {
+        const to = turns[`tail${i + 1}`];
+        to[2] += more;
+        to[1] += SWINGS * Math.sin(stride * TAU - i * 0.9);
+    });
+}
+
 /**
  * rest: as in poses.js, frame: of motion.js. -> { pose: { hip, wide, turns }, spread: 0..1 how far wings that can fold are open, talk, shut, smile, brow, frown, gaze: [right, up], heading: radians, hop, squash }
  */
@@ -49,7 +60,7 @@ export function movesOf(rest, frame) {
     }
     if (fly) {
         const pose = poseOf(rest, 'fly', stride, own);
-        if (sideways) pose.turns.hip[0] += ROLL * side; else if (view !== 'front') pose.turns.head[2] -= NOSE;
+        if (sideways) pose.turns.hip[0] += ROLL * side; else if (view !== 'front') fromBehind(pose.turns, stride);
         return { ...facing(), pose, spread: 1 };
     }
     const standing = (kind) => (SAME[kind] === 'stand' ? (walk ? blended(poseOf(rest, 'stand', 0, own), poseOf(rest, 'walk', stride, own), walk) : poseOf(rest, 'stand', 0, own)) : poseOf(rest, SAME[kind], 0, own));

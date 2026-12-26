@@ -13,7 +13,7 @@ import { movesOf } from './moves.js';
 const EYE = 0.16, FAR = 4000; // so far from above it is seen, radians; px the eye is away
 const SIZE = 0.86; // how large it is against a painted one, which was painted without its long horns
 const ROOM = 2.3, FLOOR = 0.76; // side of its square in its own heights, and where its feet stand in there
-const FLYING = { size: 0.8, lower: 0.24, ahead: 0.19, above: 0.55, higher: 0.17 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
+const FLYING = { size: 0.8, lower: 0.24, ahead: 0.19, above: 0.55, higher: 0.22 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
 const SUN = [0, 0.72, 0.75], INK = 1 / 175, LEAST = 0.55; // px of its contour: a share of its height, and at least
 const SKULL = 0.34, HEAD = [0.07, 0.05, 0], MUZZLE = [0.25, -0.02, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle and its mouth from the bone of the head, and where a collar sits, from that of the neck, heights
 const REACH = 1.04; // so high it stands with its horns
