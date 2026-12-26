@@ -4,7 +4,7 @@ import { hangInDepth } from '../ambient/deep.js';
 import { BEAT_MS } from '../ambient/timing.js';
 import { artPath } from '../art.js';
 import { calm } from '../calm.js';
-import { AIR, EYE, FAR, FORMS, GRASS, HILL, MOVING, PLANTS, STONE, TALL, TRODDEN, TUFTS, farFor, leanOn } from '../data/schoolway.js';
+import { AIR, BY_NIGHT, EYE, FAR, FORMS, GRASS, HILL, MOVING, PLANTS, STONE, TALL, TRODDEN, TUFTS, farFor, leanOn } from '../data/schoolway.js';
 import { createLean } from '../encounter/lean.js';
 import { hopAt } from '../encounter/way.js';
 import { fidelity } from '../fidelity.js';
@@ -53,7 +53,7 @@ function softSpot() {
 }
 
 /**
- * canvas: where it is drawn; column(): the part of the window with the answers { left, top, width, height } in px; lost(): it cannot be shown any longer.
+ * canvas: where it is drawn; light: of the hour (data/light.js); column(): the part of the window with the answers { left, top, width, height } in px; lost(): it cannot be shown any longer.
  * -> null where there is no WebGL or a picture is missing, else {
  *   stones(list)              puts the stones there: [{ x, y, size: shares of the column in hundredths (path-value.js), text, lit }]; null takes them away
  *   stand({ x, y, tall }, on) where the dragon stands: px of its feet and its height; on: 'ground', or the z of a thing it stands on
@@ -63,7 +63,7 @@ function softSpot() {
  *   leave()
  * }
  */
-export async function createMeadow(canvas, { column, lost }) {
+export async function createMeadow(canvas, { light, column, lost }) {
     const farHere = farFor((TALL.high.top - TALL.high.bottom) * (canvas.clientWidth / Math.max(1, canvas.clientHeight))).art;
     const names = [...new Set([farHere, ...PLANTS.map((plant) => plant.art), 'map/ground/meadow', 'map/ground/gravel', 'encounter/grass', 'encounter/flowers'])];
     const pictures = new Map(await Promise.all(names.map(async (name) => [name, await unpacked(artPath(name)).catch(() => null)])));
@@ -72,12 +72,13 @@ export async function createMeadow(canvas, { column, lost }) {
     try { stage = missing || !canvas.isConnected ? null : createStage(canvas); } catch (error) { console.warn(error); }
     if (!stage) { pictures.forEach((picture) => picture && letGo(picture)); return null; }
 
-    stage.forms(FORMS);
+    stage.forms({ ...FORMS, sun: light.sun });
+    stage.light(light.place);
     const size = fitted(canvas), lean = createLean(), shadow = softSpot(), carvings = new Map();
     let seen = null, unitPx = 1, listed = null, dragon = null, below = 0.09, at = null, tall = 1, walk = null, drawnAt = 0;
 
     const airAt = (x, y, away) => [AIR.left + x * (AIR.right - AIR.left), AIR.top - y * (AIR.top - AIR.bottom), 0].map((one, i) => EYE[i] + ((one - EYE[i]) * away) / EYE[2]);
-    const air = hangInDepth(stage, MOVING, { pointAt: airAt, depth: (x, y) => EYE[2] - seenAt(height, { eye: EYE, window: AIR }, x, y)[2], across: (AIR.right - AIR.left) / EYE[2] });
+    const air = hangInDepth(stage, light.motes ? BY_NIGHT : MOVING, { pointAt: airAt, depth: (x, y) => EYE[2] - seenAt(height, { eye: EYE, window: AIR }, x, y)[2], across: (AIR.right - AIR.left) / EYE[2] });
     const share = (x, y) => [x / canvas.clientWidth, y / canvas.clientHeight];
     const placeAt = (x, y) => seenAt(height, { eye: EYE, window: seen }, ...share(x, y));
     const enlarge = (z) => EYE[2] / (EYE[2] - z); // how much larger than in the plane z = 0 a thing is seen
@@ -126,6 +127,7 @@ export async function createMeadow(canvas, { column, lost }) {
             stage.mesh(`stone${i}`, mesh, pictures.get('map/ground/gravel'));
             if (!carvings.has(text)) carvings.set(text, carved(text));
             stage.mesh(`number${i}`, layOn(top, { wide: radius * 1.35, tall: radius * 1.7 }), carvings.get(text), { soft: true });
+            for (const key of ['stone', 'number']) stage.lightOn(`${key}${i}`, light.things); // the answers are easy to see at every hour
         });
     }
 
@@ -179,7 +181,7 @@ export async function createMeadow(canvas, { column, lost }) {
             const aside = lean.at(gap) * leanOn(seen.right - seen.left), live = dragon?.();
             if (live?.width && at) {
                 const high = tall / FIGURE;
-                stage.sheet('dragon', { at, width: high * LIVE_ASPECT, height: high, below, picture: live, onTop: true });
+                stage.sheet('dragon', { at, width: high * LIVE_ASPECT, height: high, below, picture: live, onTop: true, light: light.dragon });
                 stage.repaint('dragon');
             }
             const beat = BEAT_MS[fidelity()];

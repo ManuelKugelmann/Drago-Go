@@ -40,5 +40,7 @@ export const MOVING = [
     { kind: 'leaf', at: [[0.64, 0.07], [0.815, 0.05], [0.245, 0.08], [0.665, 0.1]], away: 20, every: 10.5, takes: 6.4, size: 0.0125, way: [-0.03, 0.14], tint: '#9caf55', seed: 5 },
     { kind: 'dust', at: [[0.4, 0.42], [0.57, 0.55], [0.62, 0.4], [0.3, 0.55], [0.76, 0.48]], every: 7, takes: 6, size: 0.085, way: [0.015, -0.03], tint: '#fff4c4', seed: 2 },
 ];
+/** By night fireflies hang where by day pollen floats. */
+export const BY_NIGHT = MOVING.map((one) => (one.kind === 'dust' ? { ...one, kind: 'firefly', size: 0.03 } : one));
 /** Small tufts between the rows of stones and before their feet, never over a number: across as a share of the column, down as one of the window. */
 export const TUFTS = [[0.3, 0.8], [0.63, 0.805], [0.255, 0.985], [0.49, 0.982], [0.03, 0.8], [0.985, 0.62], [0.45, 0.615], [0.78, 0.605], [0.02, 0.62], [0.5, 0.435], [0.93, 0.31], [0.42, 0.29], [0.9, 0.995]];

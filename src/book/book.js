@@ -7,6 +7,7 @@ import { BOOK_LANDS, BOOK_TEXT } from '../data/bookLands.js';
 import { asSignpost } from '../signpost.js';
 import { load } from '../storage/storage.js';
 import { element } from './element.js';
+import { inLandLight } from './hour.js';
 import { landLayout } from './land.js';
 import { bringNear } from './near.js';
 import { bookPages } from './pages.js';
@@ -64,6 +65,7 @@ export async function openBook() {
                 bringNear(screen, entry, crystals, () => { scene.wake(); spot.focus(); });
             });
             lands.append(scene.root);
+            inLandLight(screen, pages[at].category); // the ways, the way out and a dragon that comes near
             place();
             scene.wake();
             if (!old) return;

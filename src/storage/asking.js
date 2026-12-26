@@ -4,9 +4,13 @@
 import './asking.css';
 import { artPath, setArt } from '../art.js';
 import { calm } from '../calm.js';
+import { hourColour, timeOfDay } from '../base/ambience.js';
+import { LIGHTS } from '../data/light.js';
 import { BOARD_Z } from '../data/schoolway.js';
 import { fitWords } from '../fit-words.js';
 import { greeter } from '../greeter.js';
+import { signsFor } from '../kit/grounded.js';
+import { hangLights } from '../parallax/light.js';
 import { createMeadow } from './meadow.js';
 
 const HOP_MS = 800, BACK_MS = 500;
@@ -33,6 +37,9 @@ export function openAsking() {
         <div class="asking-world"></div>
         <div class="asking-head"><div class="asking-say"><h2 id="asking-title"></h2><p role="status"></p></div></div>`;
     setArt(panel, 'encounter-meadow');
+    const time = timeOfDay(), light = LIGHTS[time];
+    hangLights(panel, { signs: signsFor('meadow', light), place: light.place, dragon: light.dragon });
+    panel.style.setProperty('--hour', hourColour(time));
     const spot = panel.querySelector('.asking-dragon'), bubble = panel.querySelector('.asking-say'), $world = () => panel.querySelector('.asking-world');
     const refit = new ResizeObserver(() => fitWords(bubble));
     refit.observe(bubble);
@@ -48,7 +55,7 @@ export function openAsking() {
     }
 
     function goFlat() { place = null; panel.classList.remove('deep', 'waits'); for (const thing of panel.querySelectorAll('.asking-wall, .asking-tufts')) thing.style.translate = ''; }
-    createMeadow(panel.querySelector('.asking-place'), { column: () => { const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = $world(); return { left, top, width, height }; }, lost: goFlat }).then((made) => {
+    createMeadow(panel.querySelector('.asking-place'), { light, column: () => { const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = $world(); return { left, top, width, height }; }, lost: goFlat }).then((made) => {
         if (!made) return goFlat();
         if (!panel.isConnected) return made.leave();
         place = made;

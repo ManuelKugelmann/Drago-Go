@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CELLS, momentOf } from '../src/ambient/timing.js';
 import { hill, seenAt } from '../src/scene3d/ground.js';
-import { AIR, EYE, HILL, MOVING, PLANTS, TALL } from '../src/data/schoolway.js';
+import { AIR, BY_NIGHT, EYE, HILL, MOVING, PLANTS, TALL } from '../src/data/schoolway.js';
 
 const height = hill(HILL);
 const planeOf = ([x, y]) => [AIR.left + x * (AIR.right - AIR.left), AIR.top - y * (AIR.top - AIR.bottom)];
@@ -27,6 +27,7 @@ test('pollen floats before the slope', () => {
 
 test('an upright phone sees leaves and pollen', () => {
     const half = ((TALL.high.top - TALL.high.bottom) * (360 / 800)) / 2, seen = MOVING.filter((line) => line.at.some((at) => Math.abs(planeOf(at)[0]) < half)).map(({ kind }) => kind);
-    assert.ok(MOVING.every(({ kind }) => kind in CELLS));
+    assert.ok([...MOVING, ...BY_NIGHT].every(({ kind }) => kind in CELLS));
+    assert.ok(BY_NIGHT.some(({ kind }) => kind === 'firefly') && !BY_NIGHT.some(({ kind }) => kind === 'dust'));
     assert.deepEqual(seen, ['leaf', 'dust']);
 });

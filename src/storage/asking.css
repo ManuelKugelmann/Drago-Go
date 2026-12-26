@@ -5,7 +5,8 @@
     z-index: 100;
     container-type: size;
     overflow: hidden;
-    background: var(--art, none) center bottom / cover no-repeat, linear-gradient(#bfe0ee 40%, #a9c46c 48%, #7d9d4b);
+    background: linear-gradient(var(--hour, #fff) 0 0), var(--art, none) center bottom / cover no-repeat, linear-gradient(#bfe0ee 40%, #a9c46c 48%, #7d9d4b);
+    background-blend-mode: multiply, normal, normal; /* the light of the hour */
     color: var(--ink);
 }
 /* --wide, --high: the world below the head; everything in it is reckoned from them */
@@ -18,6 +19,7 @@
 .asking.deep > .asking-dragon { width: calc(0.6 * var(--wide)); opacity: 0; }
 .asking-dragon { left: calc(50cqw - 0.5 * var(--wide)); top: 6cqh; width: calc(0.36 * var(--wide)); pointer-events: none; transform-origin: 50% 91%; }
 .asking-dragon canvas { display: block; }
+.asking:not(.deep) > .asking-dragon { filter: var(--light-dragon); }
 .asking-head { left: calc(50cqw - 0.16 * var(--wide)); top: max(3cqh, env(safe-area-inset-top)); width: calc(0.63 * var(--wide)); height: 18cqh; }
 .asking-say {
     position: relative;
@@ -44,7 +46,7 @@
 .asking-world { left: calc(50cqw - 0.5 * var(--wide)); top: 23cqh; width: var(--wide); height: var(--high); }
 
 /* the wooden wall: planks between two posts that stand in the meadow, grass before their feet */
-.asking-wall { position: absolute; inset: 0 calc(0.02 * var(--wide)) 74px; }
+.asking-wall { position: absolute; inset: 0 calc(0.02 * var(--wide)) 74px; filter: var(--light-signs); }
 .asking-wall::before {
     content: '';
     position: absolute;
@@ -57,7 +59,7 @@
 .asking-planks { position: absolute; inset: 0; background: url(/art/school/boards.webp) center / 100% 100% no-repeat, #7d5636; filter: drop-shadow(0 6px 5px rgb(30 24 8 / 0.45)); }
 /* a ledge on the wall for what stands there; in a grid it is a row of its own */
 .ledge { display: block; grid-column: 1 / -1; height: 13px; margin: 0 -14px; background: linear-gradient(#b98a57, #8b613a 40%, #64421f); border-radius: 2px; box-shadow: 0 5px 4px rgb(20 12 4 / 0.5); }
-.asking-tufts { position: absolute; left: 0; right: 0; bottom: 30px; height: 62px; pointer-events: none; }
+.asking-tufts { position: absolute; left: 0; right: 0; bottom: 30px; height: 62px; pointer-events: none; filter: var(--light-place); }
 .asking-tufts img { position: absolute; bottom: 0; height: 100%; }
 .asking-tufts img:nth-child(1) { left: -2%; }
 .asking-tufts img:nth-child(2) { left: 77%; height: 78%; }
@@ -67,6 +69,7 @@
 .asking-foot { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; justify-content: center; align-items: flex-end; gap: 10px; }
 .asking-foot button {
     --post: 14px;
+    filter: var(--light-signs);
     position: relative;
     margin: 0 0 var(--post);
     min-height: 50px;

@@ -8,7 +8,7 @@
     place-content: center;
     gap: 0 calc(0.06 * var(--wide));
 }
-.asking .book {
+.asking .school-book {
     --cloth: #4a6a93;
     position: relative;
     box-sizing: border-box;
@@ -22,13 +22,13 @@
     filter: drop-shadow(0 5px 4px rgb(40 34 10 / 0.45));
     transition: rotate 0.25s, translate 0.25s, filter 0.25s;
 }
-.book::before { content: ''; position: absolute; inset: 0; background: url(/art/school/book-math.webp) center / 100% 100% no-repeat, linear-gradient(var(--cloth), var(--cloth)) center / 92% 95% no-repeat; }
-.book[data-book='german'] { --cloth: #a1503d; }
-.book[data-book='english'] { --cloth: #c1913f; }
-.book[data-book='italian'] { --cloth: #55804f; }
-.book[data-book='german']::before { background-image: url(/art/school/book-german.webp), linear-gradient(var(--cloth), var(--cloth)); }
-.book[data-book='english']::before { background-image: url(/art/school/book-english.webp), linear-gradient(var(--cloth), var(--cloth)); }
-.book[data-book='italian']::before { background-image: url(/art/school/book-italian.webp), linear-gradient(var(--cloth), var(--cloth)); }
+.school-book::before { content: ''; position: absolute; inset: 0; background: url(/art/school/book-math.webp) center / 100% 100% no-repeat, linear-gradient(var(--cloth), var(--cloth)) center / 92% 95% no-repeat; }
+.school-book[data-book='german'] { --cloth: #a1503d; }
+.school-book[data-book='english'] { --cloth: #c1913f; }
+.school-book[data-book='italian'] { --cloth: #55804f; }
+.school-book[data-book='german']::before { background-image: url(/art/school/book-german.webp), linear-gradient(var(--cloth), var(--cloth)); }
+.school-book[data-book='english']::before { background-image: url(/art/school/book-english.webp), linear-gradient(var(--cloth), var(--cloth)); }
+.school-book[data-book='italian']::before { background-image: url(/art/school/book-italian.webp), linear-gradient(var(--cloth), var(--cloth)); }
 /* the field for the title */
 .book-title {
     position: absolute;
@@ -46,9 +46,9 @@
     line-height: 1;
 }
 /* the tick beside the title: this one is learned */
-.book .kit-mark { position: absolute; left: 40%; top: 54%; font-size: calc(var(--book) * 0.24); filter: drop-shadow(0 0 3px #fff6da) drop-shadow(0 0 2px #fff6da); }
-.asking .book[aria-pressed='false'] { rotate: -9deg; translate: 0 5%; filter: saturate(0.45) brightness(0.86); }
-.book[aria-pressed='false'] .kit-mark { visibility: hidden; }
+.school-book .kit-mark { position: absolute; left: 40%; top: 54%; font-size: calc(var(--book) * 0.24); filter: drop-shadow(0 0 3px #fff6da) drop-shadow(0 0 2px #fff6da); }
+.asking .school-book[aria-pressed='false'] { rotate: -9deg; translate: 0 5%; filter: saturate(0.45) brightness(0.86); }
+.school-book[aria-pressed='false'] .kit-mark { visibility: hidden; }
 
 /* The bag with what the child takes along: books stand between its open lid and its front. */
 .asking-foot .subjects-done.school-bag {
@@ -61,7 +61,7 @@
     padding: 0;
     border-image: none;
     background: url(/art/school/bag.webp) center / 100% 100% no-repeat;
-    filter: drop-shadow(0 5px 4px rgb(40 34 10 / 0.45));
+    filter: var(--light-signs) drop-shadow(0 5px 4px rgb(40 34 10 / 0.45));
 }
 .asking-foot .school-bag::before { content: none; }
 .asking-foot .school-bag::after { inset: 0; height: auto; background: url(/art/school/bag-front.webp) center / 100% 100% no-repeat; }
@@ -94,4 +94,4 @@
     .books { grid-template-columns: repeat(4, var(--book)); gap: 0 calc(0.025 * var(--wide)); }
     .books .ledge:not(:last-child) { display: none; } /* all of them in one row */
 }
-@media (prefers-reduced-motion: reduce) { .asking .book, .school-bag i, .school-bag i.out { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .asking .school-book, .school-bag i, .school-bag i.out { transition: none; } }

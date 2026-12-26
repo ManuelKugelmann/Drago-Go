@@ -1,7 +1,7 @@
 .book { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: #dfe9bd; color: var(--ink); touch-action: none; }
 .book-lands, .book-land { position: absolute; inset: 0; overflow: hidden; }
 .book-lands { z-index: 0; } /* the dragons are ordered among themselves only */
-.book-painting { position: absolute; background: var(--art, none) center / 100% 100% no-repeat; }
+.book-painting { position: absolute; background: var(--art, none) center / 100% 100% no-repeat; filter: var(--light-place, none); } /* the light of the hour: hour.js */
 
 .book > .book-close {
     position: absolute;
@@ -15,7 +15,7 @@
 .book-land > .book-sign { position: absolute; z-index: 1; }
 
 .book-land > .book-spot { position: absolute; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); }
-.book-stand { position: absolute; left: 50%; bottom: -10.6%; display: block; transform: translateX(-50%); pointer-events: none; }
+.book-stand { position: absolute; left: 50%; bottom: -10.6%; display: block; transform: translateX(-50%); pointer-events: none; filter: var(--light-dragon, none); }
 .book-name {
     position: absolute;
     left: 50%;
@@ -28,10 +28,11 @@
     color: #2f1c10;
     font: 700 13px/1.35 var(--lettering);
     white-space: nowrap;
+    filter: var(--light-signs, none);
 }
 @media (max-width: 300px) { .book-name { padding-inline: 8px 6px; font-size: 11px; line-height: 1.6; } }
 
-.book-stone { position: absolute; left: 6%; bottom: -15%; width: 88%; height: 30%; object-fit: contain; pointer-events: none; }
+.book-stone { position: absolute; left: 6%; bottom: -15%; width: 88%; height: 30%; object-fit: contain; pointer-events: none; filter: var(--light-place, none); }
 
 /* Not met yet: a soft shadow in the darker colour of the land, half behind something that grows or lies there. */
 .book-spot-hidden .book-stand { bottom: 0; filter: brightness(0) blur(1.2px); opacity: var(--shade, 0.4); }
@@ -46,6 +47,7 @@
     translate: 0 var(--sinks, 0%);
     mask-image: radial-gradient(110% 100% at 50% 0, #000 calc(100% - var(--full, 0%)), transparent calc(100.1% - var(--cut, 0%)));
     pointer-events: none;
+    filter: var(--light-place, none);
 }
 .book-hide-shadow { /* dark and soft, where it goes into the ground */
     position: absolute;
@@ -101,7 +103,7 @@
     border: 0;
     border-radius: 16px;
     background: none;
-    filter: drop-shadow(0 0 1px rgb(40 28 18 / 0.55)) drop-shadow(0 3px 3px rgb(40 28 18 / 0.5));
+    filter: var(--light-things, brightness(1)) drop-shadow(0 0 1px rgb(40 28 18 / 0.55)) drop-shadow(0 3px 3px rgb(40 28 18 / 0.5));
     transform: translate(-50%, -50%);
 }
 .book-ways > .book-way::before {

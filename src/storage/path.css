@@ -1,5 +1,5 @@
 /* The path of the classes (grade.js): stones to step on, lying on a trodden way up the hill. */
-.path-way { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.path-way { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: var(--light-place); }
 .path-way path { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke: rgb(96 84 40 / 0.35); stroke-width: 40px; }
 .path-way path + path { stroke: #d9c48e; stroke-width: 32px; opacity: 0.85; }
 .asking .path-stone {

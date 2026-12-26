@@ -8,6 +8,7 @@ import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { element } from './element.js';
 import { createHide, groundOf } from './hide.js';
+import { inLandLight } from './hour.js';
 
 const RESTS = 1000, AWAKE = 40; // ms between two pictures of a dragon
 const TURN = { awake: 3200, pause: 1300 }; // ms one dragon is alive, and until the next one is
@@ -32,6 +33,7 @@ export function createScene(page, onDragon) {
     root.style.background = `linear-gradient(${look.sky[0]}, ${look.sky[1]} 45%, ${look.ground} 60%)`;
     if (shade) root.style.setProperty('--shade', shade);
     setArt(picture, look.art);
+    inLandLight(root, category);
     const sign = element('button', 'book-sign hanging-sign', page.name);
     root.append(picture, sign);
 

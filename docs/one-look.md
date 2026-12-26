@@ -75,6 +75,7 @@ Owner, 2026-12-25: "All objects need to integrate into scene..   everywhere", "O
 | "Über das Spiel", questions before the map, names and classes | look through all pages with the new pieces | map session | done |
 | home, caverns, wishes, task at home | the task at home has the hanging sign and the signpost like a meeting; signs smaller where writing is set large; name on the hanging sign, stars and signpost at the upper right as in the garden, in a cavern its own name | map session | done |
 | garden, book | the book's sign is the hanging one of the other places, in every land; the row of lands at its lower edge is flatter than the rest | map session | done |
+| the meadow of the first questions, dragon book | day at every hour; now in the light of the hour, each land of the book in the one its dragons are met in (`src/book/hour.js`) | map session | done |
 | what is built in the garden (house, pond, bench, nest, bridge, arch ...) | looked modelled, not painted; now put together from paintings the game already has (`scripts/garden_things.py`), in every look to choose from; the house and the flag stand on the treasure map, too | map session | done |
 | map where it cannot be drawn | the painted hill of the start screen in the light of the hour instead of an empty page | map session | done |
 | dragon photo | was not in this list; the picture fills the window, name on the hanging sign, signpost, words on parchment, print over the dimmed place | map session | done |
