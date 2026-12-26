@@ -5,6 +5,7 @@ import { hangAmbient } from '../ambient/hang.js';
 import { artPath } from '../art.js';
 import { spentOnBase, validBase } from '../base/rules.js';
 import { sleepinessNow } from '../care/evening.js';
+import { awayId } from '../care/exploring.js';
 import { growthOf } from '../care/growth.js';
 import { AMBIENT_GARDEN } from '../data/ambientGarden.js';
 import { EVENING } from '../data/evening.js';
@@ -46,10 +47,10 @@ const gardenStars = async () => Math.max(0, await earnedStars() - spentOnBase(va
 
 /** Opens the garden over the map. Resolves when the child closes it. */
 export async function openGarden() {
-    const [friends, book, grade] = await Promise.all([load('friends', []), load('growth', {}), load('grade', 1)]);
-    // who has gone to bed lies in its nest at home; when all have, Funkel shows the way
+    const [friends, book, grade, exploring] = await Promise.all([load('friends', []), load('growth', {}), load('grade', 1), awayId()]);
+    // who has gone to bed lies in its nest at home; when all have, Funkel shows the way. Who is out exploring is not here either
     const up = friends.map((friend) => ({ ...friend, growth: growthOf(book[friend.id]).growth })).filter(({ growth }) => sleepinessNow(grade, growth) !== 'asleep');
-    const [leader = null, ...others] = up.slice(0, DRAGON_SPOTS.length + 1), quiet = friends.length && !up.length ? `${EVENING.garden} ` : '';
+    const [leader = null, ...others] = up.filter(({ id }) => id !== exploring).slice(0, DRAGON_SPOTS.length + 1), quiet = friends.length && !up.length ? `${EVENING.garden} ` : '';
     let stars = await gardenStars();
     let garden = validGarden(await load('garden', null));
 
