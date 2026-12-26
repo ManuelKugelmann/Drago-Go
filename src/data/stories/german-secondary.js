@@ -178,4 +178,26 @@ export const GERMAN_SECONDARY = [
             ['Welcher Satz nennt einen Gewinn für die eigene Sprache?', 2],
         ] },
     ] },
+    { id: 'karten', from: 10, to: 13, place: 'encounter-mountain', title: 'Was Karten verschweigen', pages: [
+        { say: ['Auf der Weltkarte, die in vielen Klassenzimmern hing, ist Grönland ungefähr so groß wie Afrika.', 'In Wirklichkeit passt es gut vierzehnmal hinein.', 'Gelogen hat der Zeichner nicht: Eine Kugel lässt sich nun einmal nicht flach drücken, ohne dass etwas reißt oder sich dehnt.', 'Jede Karte wählt also aus, was sie verzerrt.'], asks: [
+            ['Warum verzerrt jede Weltkarte?', 2, 'Eine Kugel wird nie unverändert flach.', ['Die Zeichner arbeiten ungenau.', 'Grönland ist schlecht vermessen.', 'Klassenzimmer sind zu klein.']],
+            ['Welche Wirkung hat der Vergleich mit Grönland?', [0, 1], 'Er macht die Verzerrung anschaulich.', ['Er lobt die alte Karte.', 'Er belegt, dass Afrika schrumpft.', 'Er wirbt für eine Reise.']],
+            ['Welcher Satz fasst die These zusammen?', 3],
+        ] },
+        { say: ['Gerhard Mercator dachte 1569 an Seeleute, nicht an Schulkinder.', 'Auf seiner Karte ist ein gleichbleibender Kurs eine gerade Linie, und das war auf dem Meer mehr wert als richtige Flächen.', 'Als Werkzeug war sie ein Meisterwerk.', 'Als Weltbild, das man uns neben die Tafel hängte, war sie ein Missverständnis.'], asks: [
+            ['Für wen war Mercators Karte gedacht?', 0, 'für Seeleute', ['für Schulen', 'für Könige', 'für Soldaten']],
+            ['Welchen Vorteil bot sie?', 1, 'Ein Kurs ließ sich als Gerade zeichnen.', ['Die Flächen stimmten genau.', 'Sie war besonders klein.', 'Sie zeigte alle Straßen.']],
+            ['Worin sieht der Text das Missverständnis?', 3, 'Ein Werkzeug galt als Abbild der Welt.', ['Mercator hat sich verrechnet.', 'Seeleute haben die Karte verloren.', 'Die Karte hing zu hoch.']],
+        ] },
+        { say: ['Karten verschweigen auch aus Rücksicht, aus Platzmangel oder aus Kalkül.', 'Auf sowjetischen Stadtplänen fehlten Fabriken, und manche Straße endete dort im Nichts.', 'Umgekehrt zeichnen Verlage gelegentlich eine Gasse ein, die es nicht gibt, um Abschreiber zu überführen.', 'Wer eine Karte liest, sollte darum fragen wie bei einem Zeugen: Was weiß sie, und was hat sie davon?'], asks: [
+            ['Wozu dienen erfundene Gassen?', 2, 'Sie verraten, wer abgeschrieben hat.', ['Sie machen die Karte schöner.', 'Sie zeigen geplante Straßen.', 'Sie füllen leeren Platz.']],
+            ['Womit wird die Karte verglichen?', 3, 'mit einem Zeugen', ['mit einem Richter', 'mit einem Verlag', 'mit einer Fabrik']],
+            ['Was bedeutet „aus Kalkül“?', 0, 'aus Berechnung', ['aus Versehen', 'aus Mitleid', 'aus Langeweile']],
+        ] },
+        { say: ['Das Telefon hat die Karte inzwischen umgedreht: Der Mittelpunkt der Welt bin jetzt ich.', 'Es zeigt mir den kürzesten Weg und die Läden, die dafür bezahlt haben.', 'Verlaufen kann ich mich kaum noch, und damit verlerne ich vielleicht auch, mich zu orientieren.', 'Manchmal falte ich deshalb wieder Papier auseinander, mitten im Wind, und bin erst einmal nirgends.'], asks: [
+            ['Welche Kritik steckt im zweiten Satz?', 1, 'Werbung bestimmt mit, was gezeigt wird.', ['Die Wege sind zu lang.', 'Läden werden nie angezeigt.', 'Telefone sind zu teuer.']],
+            ['Welche Befürchtung äußert der Text?', 2, 'Man verlernt die Orientierung.', ['Man verläuft sich häufiger.', 'Karten werden verboten.', 'Papier wird knapp.']],
+            ['Wie ist „erst einmal nirgends“ zu verstehen?', 3, 'Man muss seinen Ort selbst herausfinden.', ['Die Karte ist leer.', 'Das Papier ist weggeflogen.', 'Der Weg ist gesperrt.']],
+        ] },
+    ] },
 ];

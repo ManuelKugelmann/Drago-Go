@@ -101,6 +101,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
         const largest = Math.min(SIZES[0], 15 + Math.max(0, 260 - open.say.join(' ').length) / 14 + (grade <= 4 ? 4 : 3)) * (read.clientWidth > ROOMY ? 1.25 : 1);
         let size = largest;
         read.classList.remove('story-blind');
+        open.node.classList.remove('story-tight');
         const write = () => { text.style.fontSize = `${size}px`; };
         write();
         while (over() && size > SIZES[1] + 3) { size -= 0.5; write(); }
@@ -111,6 +112,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
             const asks = read.nextElementSibling;
             while (asks.scrollHeight > asks.clientHeight + 1 && fewer());
             while (over() && (size > SIZES[1] || fewer())) { size = Math.max(SIZES[1], size - 0.5); write(); }
+            open.node.classList.toggle('story-tight', over());
         }
     }
 
@@ -193,6 +195,8 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
         open.text.classList.remove('story-choose');
         for (const one of open.sentences) { one.onclick = one.onkeydown = null; one.removeAttribute('role'); one.removeAttribute('tabindex'); }
         for (const place of question.proof) open.sentences[place].classList.add('story-proof');
+        const proof = open.sentences[question.proof[0]]; // on a page that is longer than its place it may be out of sight
+        open.text.scrollTo({ top: proof.offsetTop - open.text.offsetTop - 6, behavior: calm() ? 'auto' : 'smooth' });
         if (!question.tap) {
             const home = [...question.answers.children].find((one) => one.textContent === question.right);
             question.node.classList.add('settled');

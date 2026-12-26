@@ -67,4 +67,70 @@ export const ITALIAN = [
             ['A che ora è partito il treno?', 0, 'alle 5:10', ['alle 4:00', 'alle 5:50', 'alle 6:10', 'alle 15:10']],
         ] },
     ] },
+    { id: 'mare', from: 3, to: 7, place: 'base/view-sea', title: 'Al mare', pages: [
+        { say: ['È domenica.', 'La famiglia di Sara va al mare.', 'Il sole è caldo.', 'L’acqua è blu.'], asks: [
+            ['Welcher Tag ist es?', 0, 'Sonntag', ['Montag', 'Samstag', 'Dienstag', 'Freitag']],
+            ['Wohin fährt die Familie?', 1, 'ans Meer', ['in die Berge', 'in die Stadt', 'in den Wald', 'zur Schule']],
+            ['Welcher Satz sagt, welche Farbe das Wasser hat?', 3],
+        ] },
+        { say: ['Sara ha un secchio rosso.', 'Fa un castello di sabbia.', 'Suo fratello mangia un gelato.'], asks: [
+            ['Was baut Sara?', 1, 'eine Sandburg', ['ein Haus', 'ein Boot', 'eine Brücke', 'ein Nest']],
+            ['Was macht ihr Bruder?', 2, 'Er isst ein Eis.', ['Er schwimmt.', 'Er schläft.', 'Er baut mit.', 'Er weint.']],
+            ['In welchem Satz kommt etwas Rotes vor?', 0],
+        ] },
+        { say: ['Arriva un piccolo granchio.', 'Il granchio entra nel castello.', '“Questa è la tua casa!”, dice Sara.'], asks: [
+            ['Wohin geht der kleine Krebs?', 1, 'in die Burg', ['ins Wasser', 'in den Eimer', 'zum Bruder', 'nach Hause']],
+            ['Was sagt Sara zu ihm?', 2, 'Das ist dein Haus!', ['Geh weg!', 'Wie heißt du?', 'Guten Appetit!']],
+            ['Welcher Satz sagt, dass ein Tier kommt?', 0],
+        ] },
+        { say: ['La sera tutti tornano a casa.', 'Un’onda porta via il castello.', 'Ma Sara lascia il secchio al granchio.', 'Adesso ha una casa nuova.'], asks: [
+            ['Wann gehen alle nach Hause?', 0, 'am Abend', ['am Morgen', 'am Mittag', 'in der Nacht']],
+            ['Was bekommt der Krebs?', 2, 'den Eimer', ['einen Stein', 'das Eis', 'einen Ball', 'ein Boot']],
+            ['Was passiert mit der Burg?', 1, 'Eine Welle nimmt sie mit.', ['Sara macht sie größer.', 'Der Bruder tritt darauf.', 'Sie bleibt stehen.']],
+        ] },
+    ] },
+    { id: 'torre', from: 8, to: 13, place: 'encounter-town', title: 'La torre che non cade', pages: [
+        { say: ['I lavori per la torre di Pisa cominciano nel 1173.', 'Quando i muratori arrivano al terzo piano, il terreno cede da un lato.', 'La torre comincia a pendere, e i lavori si fermano per quasi cento anni.', 'Proprio questa pausa la salva, perché il terreno ha il tempo di diventare più solido.'], asks: [
+            ['Perché la torre comincia a pendere?', 1, 'Il terreno cede.', ['C’è un terremoto.', 'Mancano le pietre.', 'Il vento è troppo forte.']],
+            ['Che cosa salva la torre?', [2, 3], 'una lunga pausa', ['un nuovo architetto', 'un muro più forte', 'la pioggia']],
+            ['Quale frase dice quando comincia la costruzione?', 0],
+        ] },
+        { say: ['Gli architetti successivi cercano di correggere l’errore.', 'Costruiscono i piani nuovi un po’ più alti da un lato che dall’altro.', 'Per questo la torre non è solo storta: è anche leggermente curva.', 'Nel 1372 è finalmente finita, con la cella delle campane in cima.'], asks: [
+            ['Perché la torre è anche curva?', [1, 2], 'I piani nuovi hanno un lato più alto.', ['Il vento l’ha piegata.', 'Le campane pesano troppo.', 'È fatta di legno.']],
+            ['Che cosa c’è in cima?', 3, 'le campane', ['un orologio', 'una statua', 'una bandiera']],
+            ['In che anno è finita la torre?', 3, 'nel 1372', ['nel 1173', 'nel 1272', 'nel 1732', 'nel 1990']],
+        ] },
+        { say: ['Con i secoli la torre continua a inclinarsi, un millimetro dopo l’altro.', 'Nel 1990 viene chiusa ai turisti, perché può crollare.', 'Un gruppo di ingegneri ha un’idea semplice: togliere un po’ di terra dal lato più alto.', 'La torre si raddrizza di circa quaranta centimetri, e nel 2001 la gente può salire di nuovo.'], asks: [
+            ['Perché la torre viene chiusa?', 1, 'È pericolosa.', ['È troppo cara.', 'Ci sono pochi turisti.', 'Bisogna pulirla.']],
+            ['Che cosa fanno gli ingegneri?', 2, 'Tolgono della terra.', ['Aggiungono un piano.', 'Costruiscono un muro.', 'Tolgono le campane.']],
+            ['Quale frase dice quando la torre viene riaperta?', 3],
+        ] },
+        { say: ['Gli ingegneri avrebbero potuto raddrizzarla ancora di più, ma non hanno voluto.', 'Una torre di Pisa dritta sarebbe solo una bella torre come tante.', 'Ogni giorno migliaia di persone fanno finta di sostenerla con le mani per una foto.', 'Nessuno di loro viene per vedere qualcosa di perfetto.'], asks: [
+            ['Perché non l’hanno raddrizzata del tutto?', 1, 'Non sarebbe più speciale.', ['Costava troppo.', 'Era troppo difficile.', 'Mancava il tempo.']],
+            ['Che cosa fanno molti turisti?', 2, 'una foto divertente', ['un disegno', 'un corso di architettura', 'una gara di corsa']],
+            ['Qual è il messaggio del testo?', 3, 'Anche un difetto può avere valore.', ['Gli errori si devono sempre correggere.', 'Le foto sono inutili.', 'Le torri alte sono pericolose.']],
+        ] },
+    ] },
+    { id: 'prestito', from: 8, to: 13, place: 'base/view-nook', title: 'Il libro prestato', pages: [
+        { say: ['Nel libro che ho comprato al mercatino c’era un biglietto.', '“Caro Andrea, restituiscimi questo libro prima dell’estate, per favore. Elena.”', 'La data era del 1987.', 'Quel libro, dunque, non era mai tornato a casa.'], asks: [
+            ['Dov’era il biglietto?', 0, 'in un libro usato', ['in una valigia', 'in una giacca', 'nella posta']],
+            ['Che cosa voleva Elena?', 1, 'riavere il suo libro', ['comprare un libro', 'andare al mare', 'vendere il libro']],
+            ['Quale frase dice quanto è vecchio il biglietto?', 2],
+        ] },
+        { say: ['Sulla prima pagina Elena aveva scritto anche il suo cognome.', 'Nella mia città c’era una sola persona con quel nome, e aveva una farmacia in centro.', 'Sono passato tre volte davanti alla porta prima di entrare.', 'Che cosa si dice a una sconosciuta dopo tutti quegli anni?'], asks: [
+            ['Come ha trovato Elena?', [0, 1], 'Il suo cognome era nel libro.', ['Ha chiesto ad Andrea.', 'Ha letto il giornale.', 'L’ha vista al mercatino.']],
+            ['Dove lavora Elena?', 1, 'in una farmacia', ['in una libreria', 'in una scuola', 'alla posta', 'al mercatino']],
+            ['Come si sente chi racconta?', [2, 3], 'È in imbarazzo.', ['Si annoia.', 'Ha molta fretta.', 'È arrabbiato.']],
+        ] },
+        { say: ['Elena ha guardato il libro e si è messa a ridere.', '“Andrea è mio marito”, ha detto.', '“Mi ha sempre giurato di averlo restituito.”', 'Poi ha chiamato verso il retro: “Andrea, vieni un momento!”'], asks: [
+            ['Chi è Andrea?', 1, 'il marito di Elena', ['il fratello di Elena', 'un cliente', 'un venditore']],
+            ['Che cosa diceva sempre Andrea?', 2, 'di aver restituito il libro', ['di aver perso il libro', 'di non amare i libri', 'di voler comprare il libro']],
+            ['Come reagisce Elena?', 0, 'Ride.', ['Piange.', 'Si arrabbia.', 'Chiude la porta.']],
+        ] },
+        { say: ['Andrea è diventato rosso come un pomodoro.', 'Ha ammesso di averlo venduto per comprare due biglietti del cinema.', '“Per il nostro primo appuntamento”, ha aggiunto piano.', 'Elena mi ha ridato il libro: “Allora lo tenga, sono stati soldi spesi bene.”'], asks: [
+            ['Perché Andrea ha venduto il libro?', 1, 'per pagare il cinema', ['per comprare un anello', 'perché era noioso', 'per andare al mare']],
+            ['Perché alla fine Elena non è arrabbiata?', [2, 3], 'Quei soldi sono serviti per il loro amore.', ['Ha già letto il libro.', 'Andrea le compra un altro libro.', 'Il libro non era suo.']],
+            ['Quale frase descrive la faccia di Andrea?', 0],
+        ] },
+    ] },
 ];

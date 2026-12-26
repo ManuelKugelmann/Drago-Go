@@ -111,4 +111,50 @@ export const ENGLISH = [
             ['Which sentence asks the reader to do something?', 2],
         ] },
     ] },
+    { id: 'tent', from: 3, to: 5, place: 'base/view-garden', sky: ['dark', 'dark', 'dark', ''], title: 'The Tent in the Garden', pages: [
+        { say: ['Tom and Mia are in the garden.', 'They have got a blue tent.', 'It is eight o’clock.', 'It is getting dark.'], asks: [
+            ['Where are Tom and Mia?', 0, 'in the garden', ['at school', 'in the kitchen', 'at the beach', 'in the park']],
+            ['What colour is the tent?', 1, 'blue', ['red', 'green', 'white', 'orange']],
+            ['What time is it?', 2, 'eight o’clock', ['six o’clock', 'nine o’clock', 'ten o’clock', 'three o’clock']],
+            ['Which sentence says that the night is coming?', 3],
+        ] },
+        { say: ['Tom hears a noise.', '“What is that?” he asks.', 'Two green eyes look into the tent.', 'Mia takes the torch.'], asks: [
+            ['What does Tom hear?', 0, 'a noise', ['a song', 'a bell', 'a dog', 'the rain']],
+            ['What does Mia take?', 3, 'the torch', ['the tent', 'a book', 'an apple', 'her shoes']],
+            ['How many eyes are there?', 2, 'two', ['one', 'three', 'four', 'eight']],
+            ['Which sentence is a question?', 1],
+        ] },
+        { say: ['It is a little dragon!', 'He is cold and hungry.', 'Mia gives him her blanket.', 'Tom gives him a sandwich.'], asks: [
+            ['Who looks into the tent?', 0, 'a dragon', ['a cat', 'an owl', 'a fox', 'a girl']],
+            ['What does Tom give the dragon?', 3, 'a sandwich', ['a blanket', 'an apple', 'some milk', 'a torch']],
+            ['Why does Mia give him a blanket?', [1, 2], 'He is cold.', ['He is big.', 'He is angry.', 'He is green.', 'He is old.']],
+        ] },
+        { say: ['They all sleep in the tent.', 'In the morning the dragon is not there.', 'But there is a green stone on the blanket.', 'It is still warm.'], asks: [
+            ['Where do they sleep?', 0, 'in the tent', ['in the house', 'under a tree', 'in the car', 'on the stone']],
+            ['What is on the blanket?', 2, 'a stone', ['an egg', 'a letter', 'a sandwich', 'a flower']],
+            ['Which sentence says that the stone is not cold?', 3],
+        ] },
+    ] },
+    { id: 'repair', from: 9, to: 13, place: 'encounter-town', title: 'The Right to Repair', pages: [
+        { say: ['My grandmother’s toaster is older than my parents, and it still works.', 'It has been opened, cleaned and mended more often than anyone can remember.', 'Mine lasted two years and died the week after the guarantee ran out.', 'When I turned it over to find the screws, there were none.'], asks: [
+            ['What do we learn about the grandmother’s toaster?', 1, 'It has been repaired many times.', ['It has never broken down.', 'It was very expensive.', 'It was a present from her parents.']],
+            ['Why can’t the writer open the new toaster?', 3, 'It has no screws.', ['It is too hot.', 'The screws are too tight.', 'The guarantee forbids it.']],
+            ['What does the comparison show?', [0, 1, 2], 'how products have changed', ['how toast is made', 'why old people are careful', 'which toaster to buy']],
+        ] },
+        { say: ['In 2009 a Dutch journalist, Martine Postma, opened the first Repair Café in Amsterdam.', 'Visitors brought broken lamps, jackets and radios, and volunteers mended them for free over a cup of coffee.', 'The idea spread, and today there are several thousand such cafés around the world.', 'Most people come for a repaired radio and stay for the conversation.'], asks: [
+            ['Who mends the things?', 1, 'volunteers', ['journalists', 'shop owners', 'waiters']],
+            ['What does the last sentence suggest?', 3, 'The cafés are also places to meet people.', ['The coffee is better than the repairs.', 'Most radios cannot be mended.', 'People have to wait too long.']],
+            ['Which sentence shows that the idea was a success?', 2],
+        ] },
+        { say: ['Manufacturers have their reasons.', 'Glued parts make phones thinner and keep water out, and a battery changed at the kitchen table can catch fire.', 'They also admit, if you ask politely, that a customer who repairs is a customer who does not buy.', 'That is why several countries have passed laws that force companies to sell spare parts.'], asks: [
+            ['Which advantage of glued phones is mentioned?', 1, 'They are better protected against water.', ['They are cheaper.', 'They are easier to repair.', 'They last longer than others.']],
+            ['What are manufacturers worried about?', 2, 'selling less', ['rude customers', 'old kitchens', 'new cafés']],
+            ['What do the new laws demand?', 3, 'Spare parts must be on sale.', ['Phones must be thicker.', 'Repairs must be free.', 'Old phones must be returned.']],
+        ] },
+        { say: ['Of course not everything deserves to be saved.', 'But mending something changes the way you look at it.', 'You find out how it works, who has opened it before you, and that it was made by somebody.', 'My toaster is in a drawer now, waiting for someone cleverer than me.'], asks: [
+            ['What can you gain from mending things?', [1, 2], 'a better understanding of them', ['a lot of money', 'more space at home', 'a new guarantee']],
+            ['Which sentence admits a limit?', 0],
+            ['What does the last sentence tell us about the writer?', 3, 'The writer has not given up hope.', ['The writer has bought a new toaster.', 'The writer is a skilled mechanic.', 'The writer dislikes old things.']],
+        ] },
+    ] },
 ];

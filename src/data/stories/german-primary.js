@@ -228,4 +228,26 @@ export const GERMAN_PRIMARY = [
             ['Womit hilft man dem Igel?', 3, 'mit einem Laubhaufen', ['mit Milch', 'mit einer Decke', 'mit Nüssen', 'mit einer Lampe']],
         ] },
     ] },
+    { id: 'lu-und-wind', from: 1, to: 2, place: 'encounter-field', title: 'Lu und der Wind', pages: [
+        { say: ['Lu ist ein kleiner Drache.', 'Er sitzt auf dem Zaun.', 'Der Wind ist stark.'], asks: [
+            ['Wo sitzt Lu?', 1, 'auf dem Zaun', ['auf dem Dach', 'im Gras', 'im Nest', 'auf dem Stein']],
+            ['Wie ist der Wind?', 2, 'stark', ['müde', 'leise', 'nass', 'bunt']],
+            ['Welcher Satz sagt, wer Lu ist?', 0],
+        ] },
+        { say: ['Lu hat einen roten Hut.', 'Der Wind nimmt den Hut mit.', 'Der Hut fliegt über das Feld.'], asks: [
+            ['Was hat Lu?', 0, 'einen Hut', ['einen Ball', 'einen Schal', 'ein Buch', 'ein Rad']],
+            ['Wer nimmt den Hut mit?', 1, 'der Wind', ['ein Vogel', 'ein Hund', 'ein Kind', 'der Regen']],
+            ['Welcher Satz sagt, wohin der Hut fliegt?', 2],
+        ] },
+        { say: ['Lu rennt hinterher.', 'Am Bach hüpft ein Frosch.', 'Er trägt den Hut auf dem Kopf.'], asks: [
+            ['Wer hat jetzt den Hut?', [1, 2], 'ein Frosch', ['eine Ente', 'ein Hase', 'eine Kuh', 'ein Fisch']],
+            ['Wo ist der Frosch?', 1, 'am Bach', ['im Haus', 'auf dem Baum', 'am Zaun', 'im Wald']],
+            ['Was macht Lu?', 0, 'Er rennt.', ['Er schläft.', 'Er singt.', 'Er weint.', 'Er isst.']],
+        ] },
+        { say: ['Der Hut passt dem Frosch gut.', 'Da lacht Lu.', 'Er schenkt ihm den Hut.', 'Morgen kommt er wieder.'], asks: [
+            ['Was schenkt Lu dem Frosch?', 2, 'den Hut', ['einen Ball', 'eine Blume', 'ein Blatt', 'ein Boot']],
+            ['Wann kommt Lu wieder?', 3, 'morgen', ['heute', 'im Winter', 'nie']],
+            ['Welcher Satz sagt, dass Lu fröhlich ist?', 1],
+        ] },
+    ] },
 ];
