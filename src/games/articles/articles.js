@@ -1,11 +1,13 @@
 // "Wörter sortieren" screen: a meadow where the way forks into three. A word stands on the board in front, a sign at the end of each way:
 // tap the right one. After every tap the right sign is shown, so a wrong tap still teaches; then the next word comes – after a wrong tap
-// later, or on a tap. The meadow and where things stand in it: src/data/forkMeadow.js.
+// later, or on a tap. The dragon hops along the way to the sign that was tapped, and back to the fork for the next word.
+// The meadow and where things stand in it: src/data/forkMeadow.js.
 import './articles.css';
 import { artUrl } from '../../art.js';
 import { FORK_MEADOW } from '../../data/forkMeadow.js';
 import { drawn, pictures } from '../../kit/appear.js';
 import { placeDragon } from './dragon.js';
+import { standsBefore, stopBefore } from './fork.js';
 import { showFitted } from '../fit.js';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
@@ -24,7 +26,7 @@ const stand = (thing, place) => SHAPES.forEach((shape) => {
 });
 const longestWord = (text) => Math.max(...text.split(' ').map((word) => word.length));
 
-export function start(stage, { friend, grade, random, fresh, say, nod, finish, teach }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, teach }) {
     const { prompt, items } = newRound({ subject: friend.subject, grade, random, fresh });
     let current = 0;
     let right = 0;
@@ -43,6 +45,16 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     place.style.setProperty('--near', artUrl('deep/meadow-near'));
     for (const [name, art] of [['sign', 'sort/sign'], ['board', 'sort/word']]) place.style.setProperty(`--${name}`, artUrl(art));
     const spot = board.querySelector('.sort-dragon');
+    // The dragon goes to a sign (index), or home to the fork (null). glad: it hops once more when it is there.
+    function go(index, glad = false) {
+        stand(spot, (meadow) => (index === null ? meadow.start : stopBefore(meadow, index).at));
+        for (const shape of SHAPES) spot.style.setProperty(`--${shape}-small`, index === null ? 1 : stopBefore(FORK_MEADOW[shape], index).small);
+        spot.classList.toggle('behind', index !== null && SHAPES.some((shape) => standsBefore(FORK_MEADOW[shape], 0, stopBefore(FORK_MEADOW[shape], index).at))); // the outer signs are nearer than it then
+        spot.classList.toggle('glad', glad);
+        spot.classList.remove('hops');
+        spot.getBoundingClientRect(); // the hops begin anew
+        spot.classList.add('hops');
+    }
     stand(spot, (meadow) => meadow.start);
     const way = lights(items.length); // a lamp for every word
     way.node.classList.add('sort-dots');
@@ -80,7 +92,8 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         const home = [...bins.children].find((each) => each.textContent === item.right);
         home.classList.add('right');
         // right: the bin hops and sends a star to the row; wrong: it shakes its head and the right one shows itself
-        if (correct) { cheer(button); fly(button, way.lamp(current)); nod(); } else { again(button); hop(home, { delay: 250 }); }
+        go([...bins.children].indexOf(button), correct);
+        if (correct) { cheer(button); fly(button, way.lamp(current)); } else { again(button); hop(home, { delay: 250 }); }
         showFitted(word, item.solved);
         word.classList.add('solved');
         say(correct ? `Richtig!${item.why ? ` ${item.why}` : ''}` : item.why ?? 'Schau, so ist es richtig.');
@@ -91,7 +104,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     function next() {
         locked = false;
         current += 1;
-        if (current < items.length) return show();
+        if (current < items.length) { go(null); return show(); }
         const won = isWon(right);
         finish(won, won ? undefined : `${right} von ${WORDS} richtig. ${friend.name} hat gern mit dir gespielt. Schaffst du ${NEEDED}?`);
     }
