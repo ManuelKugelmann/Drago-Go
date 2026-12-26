@@ -8,6 +8,8 @@ export const LEAN = 0.11; // how far the eye moves to a side, as a share of what
 export const BOARD_Z = 2.2; // where the board with names, books and pages stands
 
 export const GRASS = { low: [0.82, 0.98, 0.5], high: [1.12, 1.24, 0.66], shade: 0.42 }; // at the child's feet, on the crest; how dark the side away from the light is
+/** The same in snow, over a picture that is nearly white: its colour, and how much of its strokes is left on so large a slope; spot: the soft shade under things. */
+export const SNOW = { ground: 'adventure/ground-snow-floor', colour: 'rgb(224 228 230)', strokes: 0.4, low: [0.94, 0.97, 1.04], high: [1.06, 1.07, 1.1], shade: 0.6, spot: '74 92 128' };
 export const TRODDEN = [1.72, 1.5, 1.06];
 export const STONE = { dark: [0.62, 0.6, 0.62], bright: [1.66, 1.6, 1.48] };
 

@@ -22,6 +22,7 @@ import { createHand } from '../games/hand.js';
 import { earnStars } from '../garden/earn.js';
 import { createKeeper } from '../home/keeper.js';
 import { appear } from '../kit/appear.js';
+import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
 import { skyOutside } from '../map/outdoors.js';
@@ -55,7 +56,7 @@ export async function openFarm({ friend, grade }) {
         says.setAttribute('aria-live', 'polite');
         header.append(title, back);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), sky = skyOutside(), wet = sky.rain > 0, light = weathered(LIGHTS[time], sky);
+        const time = daytime(new Date().getHours()), sky = skyOutside(), wet = sky.rain > 0, light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky);
         lightSigns(screen, time);
         hangLights(screen, { place: light.place, dragon: light.dragon });
         const buttons = new Map(BEDS.map((id) => {
@@ -262,7 +263,7 @@ export async function openFarm({ friend, grade }) {
             loop.start();
         }
         const goFlat = () => { place = null; shown.clear(); screen.classList.remove('deep'); for (const button of buttons.values()) button.style.cssText = ''; for (const button of sites.values()) button.style.cssText = ''; show(); showSites(); };
-        const ready = createFarmPlace(canvas, { light, lost: goFlat, bees: !wet && time !== 'night', rubble: BEDS.flatMap((id) => piecesOn(farm, id)).filter(({ state }) => state !== 'gone').map(({ kind }) => kind) }).then((made) => {
+        const ready = createFarmPlace(canvas, { light, lost: goFlat, bees: !wet && !isWinter(sky) && time !== 'night', rubble: BEDS.flatMap((id) => piecesOn(farm, id)).filter(({ state }) => state !== 'gone').map(({ kind }) => kind) }).then((made) => {
             if (over) return made?.leave();
             place = made;
             screen.classList.toggle('deep', Boolean(place));
