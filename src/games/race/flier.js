@@ -23,7 +23,7 @@ const LEVEL = 0.9;         // how far it is stretched out (dragons/painted/level
 const INTO = 0.22;        // head first into a curve, the tail swings out: how far the picture is sheared at full lean
 const TRIAL = 128;        // px of the small picture that tells how much of its square a dragon fills
 const MIST = 0.85;        // how thick the mist lies on a dragon that is still being painted
-const OUT = 24;           // pictures of the game in which the painted one comes out of it
+const OUT = 12;           // pictures of the game in which the painted one comes out of it
 const PITCH = 0.16;       // so much more of its back is seen in a climb, and less in a dive
 
 /** Has the paintings of this dragon fetched, before its flier is made. */
