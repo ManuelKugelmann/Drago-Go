@@ -20,7 +20,7 @@ import { drawStandingTile, roomBehind, standingNames } from '../standing.js';
 import { variedStands } from '../stands.js';
 import { drawThing } from '../things.js';
 import { hangDrift } from './drifting.js';
-import { asideFrom, asideIn, eyeOn, horizonOf, screenOf, slantOf, tileUnder, uprightTall } from './eye.js';
+import { asideFrom, asideIn, eyeOn, horizonOf, liftTo, screenOf, slantOf, tileUnder, uprightTall } from './eye.js';
 import { createLean } from '../../encounter/lean.js';
 import { bentPieces, layerOf } from './banks.js';
 import { BEYOND, HEIGHT, crownsOf, fieldOf, groundOf, heightAt, sheetOf, sidesOf, topOf } from './land.js';
@@ -44,6 +44,7 @@ const LIFT = 0.015; // what lies on the ground is a touch above it
 // and beyond its rim, where the same ground goes on to the horizon (soft: tiles from the rim at which that holds).
 const AIR = { near: 16, far: 34 }, MIST = { near: 11, far: 24, soft: 3 };
 const DRAGON = 1.7; // tiles, the still picture
+const REAR = 0.33; // tiles: so far back in the way out's tile it seems to stand, in its rear half: the rock in front of the place leaves its feet free
 const THROUGH = 0.06; // tiles the dragon stands in front of the arch of the way out when it has stepped into it: its feet lie lower than the arch's foot
 const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is behind it: tiles a second; a longer gap between two pictures counts as this many seconds
 const SWAY = { aside: 0.35, up: 0.25 }; // tiles the eye goes with the phone's tilt or the mouse
@@ -218,15 +219,17 @@ export function createDeep(scene, { lost, ready, inSight }) {
         const { picture } = scene, wide = picture.width || picture.naturalWidth, high = picture.height || picture.naturalHeight;
         const y = heightAt(heightOf, dragon.x + 0.5, dragon.y + 0.5), [x, , back] = spot(dragon.x + 0.5, y, footAt(dragon));
         const near = exit ? Math.max(0, 1 - 2 * Math.hypot(dragon.x - exit.x, dragon.y - exit.y)) : 0, z = back + Math.max(0.01, THROUGH * near); // in the way out it stands in front of the arch, step by step
-        stage.move('shadow', spot(dragon.x + 0.5, y + LIFT * 2, dragon.y + 0.72));
+        // it keeps its place in front of the arch and is lifted as far as standing further back would lift it in the picture
+        const lift = near ? liftTo(view, [x, y, z], spot(dragon.x + 0.5, y, footAt(dragon) - REAR * near)) : 0;
+        stage.move('shadow', spot(dragon.x + 0.5, y + LIFT * 2, dragon.y + 0.72 - REAR * near));
         const living = scene.walker?.picture();
         if (living?.width) {
-            stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.living, z], width: LIVING.wide, height: uprightTall(view, [x, y, z], LIVING.tall), below: 1 - LIVING.floor - 0.04, picture: living, light: OWN });
+            stage.sheet('dragon', { at: [x, y + lift + dragon.hop * HOP.living, z], width: LIVING.wide, height: uprightTall(view, [x, y, z], LIVING.tall), below: 1 - LIVING.floor - 0.04, picture: living, light: OWN });
             stage.repaint('dragon');
             return;
         }
         if (!wide || !high) return; // the fallback picture is still loading
-        stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.still, z], width: DRAGON * dragon.facing, height: uprightTall(view, [x, y, z], DRAGON * high / wide), below: 0.06, picture, light: OWN });
+        stage.sheet('dragon', { at: [x, y + lift + dragon.hop * HOP.still, z], width: DRAGON * dragon.facing, height: uprightTall(view, [x, y, z], DRAGON * high / wide), below: 0.06, picture, light: OWN });
         stage.repaint('dragon'); // it may have painted itself since
     }
 

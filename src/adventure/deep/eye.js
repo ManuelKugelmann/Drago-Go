@@ -67,6 +67,12 @@ export function uprightTall(view, foot, tall) {
     return under * STRETCH > depth ? tall * depth / under : tall * STRETCH;
 }
 
+/** How far a point has to be lifted to be seen as high in the picture as the point `as`: something that keeps its place can seem to stand further back. */
+export function liftTo(view, [x, y, z], as) {
+    const m = view.matrix, high = project(view, as).y;
+    return (m[1] * x + m[5] * y + m[9] * z + m[13] - high * (m[3] * x + m[7] * y + m[11] * z + m[15])) / (high * m[7] - m[5]);
+}
+
 /** How far down in the picture the horizon lies, CSS px; above it (less than 0) while the eye looks down. */
 export const horizonOf = (view, size) => screenOf(view, [view.eye[0], view.eye[1], view.eye[2] - 1e4], size).y;
 

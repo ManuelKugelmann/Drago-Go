@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DRAGON_HALF, asideFrom, asideIn, eyeOn, horizonOf, screenOf, uprightTall } from '../src/adventure/deep/eye.js';
+import { DRAGON_HALF, asideFrom, asideIn, eyeOn, horizonOf, liftTo, screenOf, uprightTall } from '../src/adventure/deep/eye.js';
 import { layerOf } from '../src/adventure/deep/banks.js';
 import { HEIGHT, broad, crownsOf, fieldOf, groundOf, heightAt, sidesOf, topOf } from '../src/adventure/deep/land.js';
 import { lookOf, tileFor } from '../src/adventure/look.js';
@@ -234,4 +234,15 @@ test('wherever the dragon can stand, all of its picture is in the window: at the
         }
     }
     assert.ok(cut > 0, 'somewhere a step aside is shorter than wished');
+});
+
+test('a point that keeps its place is lifted to where a point further back is seen', () => {
+    for (const island of LEVELS) {
+        const size = { width: 390, height: 780, tile: tileFor(390) }, view = eyeOn(island, { x: island.start.x + 0.5, z: island.start.y + 0.5 }, size, 0.5);
+        for (const back of [0.1, 0.33, 1]) {
+            const at = [island.start.x + 0.5, HEIGHT.low, island.start.y + 0.9], lift = liftTo(view, at, [at[0], at[1], at[2] - back]);
+            assert.ok(lift > 0, 'what lies further back is seen higher');
+            assert.ok(Math.abs(screenOf(view, [at[0], at[1] + lift, at[2]], size).y - screenOf(view, [at[0], at[1], at[2] - back], size).y) < 0.01);
+        }
+    }
 });
