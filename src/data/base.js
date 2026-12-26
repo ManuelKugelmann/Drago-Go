@@ -73,7 +73,7 @@ export const SIGNS = {
     starlamp: 'Sternenlaterne',
 };
 
-// What the shelf of glitter crystals says: one crystal hides in every adventure.
+// What the row of glitter crystals says: one crystal hides in every adventure.
 export function keepsakeText(found, all) {
     if (found === 0) return 'Hier ist Platz für Glitzerkristalle. In jedem Abenteuer liegt einer versteckt!';
     if (found >= all) return `Alle ${all} Glitzerkristalle gefunden! Wie das funkelt!`;

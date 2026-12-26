@@ -58,7 +58,7 @@
     transform-origin: 50% 100%;
     animation: world-wish 3.2s ease-in-out 4; /* then it rests: every moving piece has the page styled anew for each picture */
 }
-/* the board of crystals is far wider than high: no wider than its button */
+/* the row of crystals is far wider than high: no wider than its button */
 .world-wishes .world-thing-crystals { padding-top: 26px; }
 .world-thing-crystals svg { width: 100%; height: auto; }
 /* several pieces on the ground: each has its own shade, and none of them hops */

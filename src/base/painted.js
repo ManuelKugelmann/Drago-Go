@@ -4,13 +4,14 @@
 import { artPath } from '../art.js';
 import { FOODS } from '../data/foods.js';
 import { berriesIn } from './basketful.js';
+import { crystalRow } from './crystals.js';
 
 const WAIT = 1500; // ms the home waits for the pictures; later ones show the next time a thing is drawn
 // scripts/draw-toys.py; a game that is not here yet shows its drawn toy (toys.js)
 const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'nests', 'bridge', 'sentence', 'story', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'slice', 'tidy', 'ball'];
 const FILES = {
     ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'starlamp', 'slate', 'book-red', 'book-blue', 'book-yellow', 'bowl', 'berry', 'map',
-        'goals', 'plank', 'nest', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`), ...Object.keys(FOODS).map((id) => `food-${id}`)].map((id) => [id, `things/${id}`])),
+        'goals', 'nest', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`), ...Object.keys(FOODS).map((id) => `food-${id}`)].map((id) => [id, `things/${id}`])),
     chest: 'adventure/chest-open',
     marks: 'kit/marks',
 };
@@ -65,14 +66,11 @@ const PAINTED = {
     tale: { needs: ['toy-story'], svg: () => put('toy-story', 30, 0, -1) },
     tunnel: { needs: ['tunnel'], svg: () => put('tunnel', 120) },
     crystals: {
-        needs: ['plank', 'crystal-1', 'crystal-2', 'crystal-3', 'crystal-4', 'crystal-5'],
-        svg: ({ found = [false, false, false, false] } = {}) => {
-            const gap = 88 / found.length, width = Math.min(18, gap * 0.95);
-            return put('plank', 104) + found.map((has, index) => {
-                const x = -44 + gap * (index + 0.5);
-                return has ? put(`crystal-${1 + (index % 5)}`, width, x, 11) : `<ellipse cx="${x}" cy="-12" rx="7" ry="2.5" fill="#3a2418" opacity="0.35"/>`;
-            }).join('');
-        },
+        needs: ['crystal-1', 'crystal-2', 'crystal-3', 'crystal-4', 'crystal-5'],
+        // where one is missing there is a hollow in the stone
+        svg: ({ found = [false, false, false, false] } = {}) => crystalRow(found.length).map(({ x, foot, wide }, index) => (found[index]
+            ? put(`crystal-${1 + (index % 5)}`, wide, x, -foot)
+            : `<ellipse cx="${x}" cy="${foot - 1}" rx="7" ry="2.2" fill="#2a1a12" opacity="0.3"/>`)).join(''),
     },
     toy: { needs: [], svg: ({ game } = {}) => (addresses.has(`toy-${game}`) ? put(`toy-${game}`, 64) : null) },
 };

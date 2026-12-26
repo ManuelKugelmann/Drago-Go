@@ -3,6 +3,7 @@
 
 import { FOODS } from '../data/foods.js';
 import { berriesIn } from './basketful.js';
+import { ROW, crystalRow } from './crystals.js';
 import { paintedThing } from './painted.js';
 import { toySvg } from './toys.js';
 
@@ -117,29 +118,27 @@ export const THINGS = {
     ...Object.fromEntries(Object.entries(FOODS).map(([id, { colour }]) => [id, { width: 28, height: 30, svg: () => `<ellipse cx="0" cy="-13" rx="9" ry="11" fill="${colour}" ${INK}/>` }])),
     tale: { width: 30, height: 28, svg: () => `<path d="M0 -5 q-6 -5 -13 -2 v-15 q7 -3 13 2 q6 -5 13 -2 v15 q-7 -3 -13 2 Z M0 -20 v15" fill="#fff3d6" stroke="#3a2418" stroke-width="2" stroke-linejoin="round"/>` },
     crystals: {
-        width: 104, height: 50,
-        // found: one true/false per adventure – a crystal lies there, or its place is still empty
+        width: ROW, height: 50,
+        // found: one true/false per adventure: a crystal stands there, or its place is still empty
         svg: ({ found = [false, false, false, false] } = {}) => {
             const colors = ['#8fe3ff', '#ffb3d1', '#c9a2f2', '#a8e88f', '#ffd66b'];
-            const gap = 88 / found.length;
-            return `<path d="M-48 -8 H48 l-6 8 H-42 Z" fill="${WOOD}" ${INK}/><path d="M-36 0 v6 M36 0 v6" ${INK}/>
-                ${found.map((has, index) => {
-                    const x = -44 + gap * (index + 0.5), w = Math.min(9, gap * 0.4);
-                    return has
-                        ? `<path d="M${x} -44 l${w} 12 l${-w * 0.55} 24 h${-w * 0.9} l${-w * 0.55} -24 Z" fill="${colors[index % colors.length]}" ${INK}/><path d="M${x - w} -32 h${w * 2} M${x} -44 v36" stroke="#fff" stroke-width="1.5" opacity="0.7"/>`
-                        : `<ellipse cx="${x}" cy="-10" rx="7" ry="2.5" fill="#3a2418" opacity="0.3"/>`;
-                }).join('')}`;
+            return crystalRow(found.length).map(({ x, foot, wide }, index) => {
+                const w = wide * 0.45, y = foot - 40;
+                return found[index]
+                    ? `<path d="M${x} ${y} l${w} 14 l${-w * 0.45} 26 h${-w * 1.1} l${-w * 0.45} -26 Z" fill="${colors[index % colors.length]}" ${INK}/><path d="M${x - w} ${y + 14} h${w * 2} M${x} ${y} v40" stroke="#fff" stroke-width="1.5" opacity="0.7"/>`
+                    : `<ellipse cx="${x}" cy="${foot - 1}" rx="7" ry="2.2" fill="#2a1a12" opacity="0.3"/>`;
+            }).join('');
         },
     },
     // game: the mini-game this toy starts; each has its own picture (toys.js)
     toy: { width: 64, height: 68, svg: ({ game } = {}) => toySvg(game) },
 };
 
-const LYING = new Set(['path', 'trio', 'sentence', 'articles', 'pairs', 'gems']); // toys of several pieces: each has its own shade on the ground (scene3d/lying.js)
+const LYING = new Set(['path', 'trio', 'sentence', 'articles', 'pairs', 'gems']); // toys of several pieces, as the crystals are: each has its own shade on the ground (scene3d/lying.js)
 
 /** The picture of a thing as an <svg> string: painted where the pictures are there, else drawn. */
 export function thingSvg(id, state) {
-    const thing = THINGS[id], lies = id === 'toy' && LYING.has(state?.game) ? ' data-lies' : '';
+    const thing = THINGS[id], lies = id === 'crystals' || (id === 'toy' && LYING.has(state?.game)) ? ' data-lies' : '';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-thing.width / 2} ${-thing.height} ${thing.width} ${thing.height + 6}" aria-hidden="true"${lies}>${paintedThing(id, state) ?? thing.svg(state)}</svg>`;
 }
 

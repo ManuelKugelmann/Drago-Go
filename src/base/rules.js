@@ -62,7 +62,7 @@ export function found(base, id) {
     return { done: { ...base.done, [id]: FOUND }, dug };
 }
 
-/** Which glitter crystals lie on the shelf: one true/false per adventure level, found by any dragon. */
+/** Which glitter crystals stand in the kitchen: one true/false per adventure level, found by any dragon. */
 export function keepsakes(adventure, levels) {
     const saves = adventure && typeof adventure === 'object' ? Object.values(adventure) : [];
     return levels.map((level) => saves.some((save) => savedSecrets(save)[level] === true));

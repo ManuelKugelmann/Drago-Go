@@ -7,7 +7,7 @@ export const SIZES = {
     // what stands about at home
     book: 0.08, bowl: 0.22, ball: 0.25, slate: 0.3, lantern: 0.34, chest: 0.34, pot: 0.4, basket: 0.45, parcel: 0.3, kite: 0.5,
     // what a dragon stands beside, sits on or lies in
-    nest: 0.4, stool: 0.35, bench: 0.5, hearth: 0.5, notice: 1.3, lectern: 0.95, toys: 0.55, easel: 0.8, crystals: 0.24, starlamp: 0.9, sign: 0.35, signpost: 1.4, wagon: 0.9, sluice: 1.1,
+    nest: 0.4, stool: 0.35, bench: 0.5, hearth: 0.5, notice: 1.3, lectern: 0.95, toys: 0.55, easel: 0.8, crystals: 0.34, starlamp: 0.9, sign: 0.35, signpost: 1.4, wagon: 0.9, sluice: 1.1,
     // what lies on the ground, across: a stone to step on, a plank of a bridge (its length is the task's)
     step: 0.55, plank: 0.3,
     // what is taller than a dragon
