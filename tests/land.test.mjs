@@ -268,6 +268,8 @@ test('the dragon stays in sight: where the window leaves it behind it comes to t
     assert.deepEqual(inSight(pit, at, { left: -5, right: 12, top: 2, bottom: 12 }, 2), { x: 8, y: 5, flies: true }, 'into the pit that is in sight');
     assert.equal(inSight(level, at, { left: -5, right: 5, top: -2, bottom: 4 }, 3), at, 'a low window need not hold all of a grown one');
     assert.equal(inSight(level, at, { left: -5, right: 5, top: -1, bottom: 4 }, 3), null, 'a window too low for it');
+    assert.equal(inSight(level, at, { left: -5, right: 5, top: -2, bottom: 4, all: true }, 3), null, 'a window that wants its head inside as well has no place for the grown one');
+    assert.equal(inSight(level, at, { left: -5, right: 5, top: -3, bottom: 4, all: true }, 3), at);
 });
 
 test('the land opens with the lawn in the middle; in a low window lower and aside, so that the dragon stands clear of the signs', async () => {

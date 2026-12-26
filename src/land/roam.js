@@ -66,9 +66,10 @@ export function windowOf(cellOf, free, half) {
 
 /**
  * The place it has when it must be seen: where it is, if that lies in the window (of windowOf), else the nearest place in it that has room ({ x, y, flies: true }); null: the window has none.
+ * A window with `all` wants the whole of it inside, head and all; otherwise SEEN cells of it are enough.
  */
-export function inSight(what, at, { left, right, top, bottom }, tall) {
-    const fits = (x, y) => x >= left && x <= right && y - Math.min(tall, SEEN) + 1 >= top && y <= bottom;
+export function inSight(what, at, { left, right, top, bottom, all = false }, tall) {
+    const fits = (x, y) => x >= left && x <= right && y - (all ? tall : Math.min(tall, SEEN)) + 1 >= top && y <= bottom;
     if (fits(at.x, at.y)) return at;
     const from = Math.max(left, Math.min(right, at.x)), near = Math.max(top, Math.min(bottom, at.y)), rows = [];
     for (let far = 0; far <= bottom - top; far++) for (const y of far ? [near - far, near + far] : [near]) if (fits(from, y)) rows.push(y);

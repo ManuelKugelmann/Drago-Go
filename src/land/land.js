@@ -117,7 +117,9 @@ export async function openLand({ friend, grade }) {
         /** Where the dragon may stand to be seen: under the name and the purse and over the row of things; where that leaves it no place, anywhere in the window. */
         function sight() {
             const whole = { left: 0, right: canvas.clientWidth, top: 0, bottom: canvas.clientHeight }, half = Math.ceil(companion.wide / 2);
-            return [windowOf(painter.cellOf, { ...whole, top: signs().bottom, bottom: held.node.getBoundingClientRect().top }, half), windowOf(painter.cellOf, whole, 1)];
+            const free = { ...whole, top: signs().bottom, bottom: held.node.getBoundingClientRect().top }, between = { ...free, left: signs().right, right: back.getBoundingClientRect().left };
+            // first with its head under the signs; where a low window has no such place, between the signs and the way out, so that its head is beside them; then anywhere
+            return [{ ...windowOf(painter.cellOf, free, half), all: true }, windowOf(painter.cellOf, between, half), windowOf(painter.cellOf, free, half), windowOf(painter.cellOf, whole, 1)];
         }
         /** The land was moved: when it rests, the dragon comes into sight again. */
         function follows() { clearTimeout(looks); looks = setTimeout(() => companion.sight(sight()), FOLLOWS_MS); }
