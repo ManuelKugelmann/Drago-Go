@@ -2,7 +2,7 @@
 // (corners.js), a little uneven (sway.js), then what stands in single cells, and what the finger is about to do. Canvas 2D: one path and one fill for a material.
 import { BEHIND, CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
 import { fidelity } from '../fidelity.js';
-import { winterLight } from '../garden/winter.js';
+import { winterLight } from '../kit/winter.js';
 import { createBehind } from './behind.js';
 import { cellAt, isGround } from './cells.js';
 import { cornerOf, rimsOf, shapesOf } from './corners.js';
