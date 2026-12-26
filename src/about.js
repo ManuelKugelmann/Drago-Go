@@ -44,9 +44,9 @@ function speed() {
 const sentences = (node) => node.textContent.split(/(?<=[.!?;]) /).map((text) => piece('p', text, node.className));
 
 function thanks({ what, who, link, licence }) {
-    const node = piece('p', '', 'about-thanks'), to = piece('a', who);
-    Object.assign(to, { href: link, target: '_blank', rel: 'noopener' });
-    node.append(piece('strong', `${what}: `), to, ` (${licence})`);
+    const node = piece('a', '', 'about-thanks');
+    Object.assign(node, { href: link, target: '_blank', rel: 'noopener' });
+    node.append(piece('strong', what), ` (${licence}) `, piece('u', who));
     return node;
 }
 

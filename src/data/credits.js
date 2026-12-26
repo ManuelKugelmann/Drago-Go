@@ -9,9 +9,9 @@ export const CREDITS = [
     { what: 'Kartendaten lesen', who: 'pbf, vector-tile-js und earcut von Mapbox', link: 'https://github.com/mapbox', licence: 'BSD-3-Clause, ISC' },
     { what: 'Dächer', who: 'straight-skeleton, nach der Methode von Streets GL', link: 'https://www.npmjs.com/package/straight-skeleton', licence: 'MIT' },
     { what: 'Bauwerkzeuge', who: 'Vite, vite-plugin-pwa', link: 'https://vite.dev/', licence: 'MIT' },
-    { what: 'Gemalte Drachen und Hintergrundbilder', who: 'erzeugt mit FLUX.1 schnell und FLUX.2 klein 4B', link: 'https://replicate.com/black-forest-labs/flux-schnell', licence: 'Apache-2.0 (Modell)' },
-    { what: 'Tiefe in den gemalten Orten', who: 'gefunden mit Depth Anything V2 Small', link: 'https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf', licence: 'Apache-2.0 (Modell)' },
-    { what: 'Drachen aus beweglichen Teilen', who: 'erzeugt mit FLUX.2 dev und FLUX.2 klein 9B', link: 'https://replicate.com/black-forest-labs/flux-2-dev', licence: 'FLUX Non-Commercial License (Modell)' }
+    { what: 'Gemalte Drachen und Hintergrundbilder', who: 'erzeugt mit FLUX.1 schnell und FLUX.2 klein 4B', link: 'https://replicate.com/black-forest-labs/flux-schnell', licence: 'Modell: Apache-2.0' },
+    { what: 'Tiefe in den gemalten Orten', who: 'gefunden mit Depth Anything V2 Small', link: 'https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf', licence: 'Modell: Apache-2.0' },
+    { what: 'Drachen aus beweglichen Teilen', who: 'erzeugt mit FLUX.2 dev und FLUX.2 klein 9B', link: 'https://replicate.com/black-forest-labs/flux-2-dev', licence: 'Modell: FLUX Non-Commercial License' }
 ];
 
 export const ABOUT = [
