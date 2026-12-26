@@ -197,7 +197,7 @@ export async function openFarm({ friend, grade }) {
             update('farm', null, (all) => ({ ...work(validFarm(all, at), id, at, crop), seen: farm.seen })).catch((error) => console.warn(error));
             learned(at);
             if (wants === 'clear') {
-                if (away) store((materials) => gather(materials, away));
+                if (away) { store((materials) => gather(materials, away)); emit('clear:away'); }
                 for (const [kind, many] of Object.entries(away ?? {})) showWork(screen, 'harvest', box, { art: `things/material-${kind}`, many, to: basket() });
                 show(id);
                 return;
@@ -223,6 +223,7 @@ export async function openFarm({ friend, grade }) {
             const { price } = BUILDS[id], from = basket(), { x, y, width, height } = boxOf(id), to = { x: x + width / 2, y: y + height / 2 };
             farm = build(farm, id, purse);
             raised = id;
+            emit('farm:built');
             purse = spend(purse, price);
             live?.action('happy');
             for (const [kind, many] of Object.entries(price)) showWork(screen, 'harvest', { x: from.x - 30, y: from.y - 20, width: 60, height: 40 }, { art: `things/material-${kind}`, many, to });

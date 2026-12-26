@@ -6,8 +6,11 @@
 
 export const SCENE = { width: 1800, height: 640, horizon: 250 };
 
-/** Where the signpost to the farm (src/farm/) stands: its foot. */
-export const FARM_POST = [124, 628];
+/** The signposts at both ends: to the farm (src/farm/) and to the endless land (src/land/). at: the foot; short: what is written on it, name: what is read out; left: it points there. */
+export const POSTS = {
+    farm: { at: [124, 628], short: 'Acker', name: 'Drachenacker', left: true },
+    land: { at: [1700, 628], short: 'Land', name: 'Drachenland' },
+};
 
 export const AREAS = [
     { id: 'nest', name: 'Das Nest' },

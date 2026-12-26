@@ -629,7 +629,7 @@ export async function openBase({ berry = false, to = null } = {}) {
                     const { hits, gives } = work ? strike(pieces, home.dug[work.id] ?? {}, piece) : await rubble.strike(id, room.view, piece);
                     learnt('clear');
                     if (work) home = validBase(await update('base', null, (stored) => dig(validBase(stored), work.id, piece)));
-                    if (gives) await rubble.gather(gives);
+                    if (gives) { emit('clear:away'); await rubble.gather(gives); }
                     await keeper.learned(who.friend.id, 'task', now());
                     readPurse();
                     if (inside === id && work) cavern.dim(lit(work));
