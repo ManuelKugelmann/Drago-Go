@@ -8,7 +8,7 @@ import { glowOf, signsAt } from '../painted/signs.js';
 import { paintSpecks } from '../painted/specks.js';
 import { deskOf, filesOf, putAway, stay } from './desk.js';
 import { createForm } from './form.js';
-import { headingOf, movesOf } from './moves.js';
+import { actionOf, headingOf, movesOf } from './moves.js';
 
 const EYE = 0.16, FAR = 4000; // so far from above it is seen, radians; px the eye is away
 const SIZE = 0.86; // how large it is against a painted one, which was painted without its long horns
@@ -20,7 +20,7 @@ const SUN = [0, 0.72, 0.75], INK = 1 / 175, LEAST = 0.55; // px of its contour: 
 const SKULL = 0.34, HEAD = [0.07, 0.05, 0], MUZZLE = [0.25, -0.02, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle and its mouth from the bone of the head, and where a collar sits, from that of the neck, heights
 const REACH = 1.04; // so high it stands with its horns
 const TURNS = 9, GAP = 0.1; // radians in a second at the most; a longer pause counts as so many seconds
-const towards = new Vector3(0, Math.sin(EYE), Math.cos(EYE)), spot = new Vector3();
+const towards = new Vector3(0, Math.sin(EYE), Math.cos(EYE)), up = [0, Math.cos(EYE), -Math.sin(EYE)], spot = new Vector3();
 
 /** Small as it is here, the scales and hollows make a form duller than its painting: so much brighter and more colourful it is shown, and as its mood wants it. */
 const airOf = () => ({ uniforms: { fresh: { value: 1 }, bright: { value: 1 } }, code: 'uniform float fresh, bright; vec3 airOver(vec3 c) { return mix(vec3(dot(c, vec3(.3, .59, .11))), c, fresh) * bright; }' });
@@ -81,7 +81,9 @@ function figure(bodyNow, dragon, { height, tall, larger }) {
         const behind = fly ? Math.max(0, Math.sin(heading)) : 0;
         group.rotation.x = FLYING.above * behind;
         group.position.y += FLYING.higher * behind * px;
-        form.rests({ ground: 0, much: ground ? ON_GROUND : 1 });
+        const lies = restsAt(form, frame) * px; // what is nearer to the eye is seen lower: it rests so much farther back that all of it is above the line its feet stand on
+        group.position.y += lies;
+        form.rests({ ground: lies, much: ground ? ON_GROUND : 1 });
         Object.assign(camera, { left: -side / 2, right: side / 2, top: side / 2, bottom: -side / 2 });
         const middle = (FLOOR - 0.5) * side;
         camera.position.set(0, middle, 0).addScaledVector(towards, FAR);
@@ -105,6 +107,13 @@ function figure(bodyNow, dragon, { height, tall, larger }) {
         specks(false);
         if (frame.berry) drawBerry(ctx, frame.berry, { feet: [x, floor], mouth: seen(MUZZLE), side: flip, height, lit });
     }
+}
+
+/** How much higher it is drawn when it rests, heights. */
+function restsAt(form, { cell, morph, fly, slide, view, flip }) {
+    if (fly || slide !== undefined) return 0;
+    const goal = headingOf({ view, flip }), above = (kind) => (actionOf(kind) === 'stand' ? 0 : form.low('stand', goal, up) - form.low(actionOf(kind), goal, up));
+    return morph ? above(morph.from) * (1 - morph.t) + above(morph.to) * morph.t : above(cell);
 }
 
 /** The lamps in px of the picture, what glows on itself last. */

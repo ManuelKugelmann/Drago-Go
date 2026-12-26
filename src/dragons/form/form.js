@@ -7,6 +7,7 @@ import { FOOTING, spotsUnder } from './footing.js';
 import { poseOf, strideOf } from './poses.js';
 import { reshaped } from './reshape.js';
 import { bonesOf, surfaceOf } from './rig.js';
+import { measureOf, settled, STILL } from './settle.js';
 import { BODY, BROW, CLEAR, inAir, OUTLINE, SHADOW } from './shade.js';
 import { eyesOf, lashUniforms, marksOn, smirkOf, tintOf } from './tint.js';
 
@@ -63,6 +64,8 @@ function ownOf({ rig, surface, fins }, dragon, growth, fed) {
     };
     return { bones: net.bones, body: net.body, folds: foldsOf(net), geometry, uniforms, dispose() { geometry.dispose(); table.dispose(); } };
 }
+/** What it needs to touch the ground when it rests, asked for the first time it does. */
+const settling = (rest, lowest) => { const known = {}, once = (action) => (known[action] ??= settled(rest, action, lowest)); return { get sit() { return once('sit'); }, get lie() { return once('lie'); } }; };
 /** Its wings spread and folded, to put them between the two. */
 function foldsOf({ folds, positions, normals }) {
     if (!folds) return null;
@@ -93,6 +96,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
         bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
         (up ? bones[up] : body).add(bones[key]);
     }
+    const net = geometry.attributes, large = 1 + (own?.body.head ?? 0), lowest = measureOf(list, { positions: net.position.array, held: net.skinIndex.array, weights: net.skinWeight.array }, large), lows = {};
+    rest.settle = settling(rest, lowest);
     const uniforms = {
         map: { value: map }, size: { value: new Vector2(1, 1) }, line: { value: 1 },
         sun: { value: new Vector3() }, lampAt: { value: Array.from({ length: LAMPS }, () => new Vector3()) }, lampTone: { value: Array.from({ length: LAMPS }, () => new Color(0, 0, 0)) }, edge: { value: new Vector2(...(rig.shade ? [0.27, 0.43] : [0.34, 0.58])) }, warm: { value: new Color(...(rig.tone ?? [1.06, 1.045, 1.01])) }, cool: { value: new Color(...(rig.shade ?? COOL)) }, covered: { value: rig.shade ? 1 : 0 }, hand: { value: rig.hand ?? 0 }, bellyTone: { value: new Vector3(...(rig.belly?.tone ?? [0, 0, 0])) }, bellyShade: { value: new Vector3(...(rig.belly?.shade ?? COOL)) },
@@ -103,7 +108,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
     const materials = [new ShaderMaterial({ ...inAir(OUTLINE, air), uniforms, defines, side: BackSide }), new ShaderMaterial({ ...inAir(BODY, air), uniforms, defines, side: DoubleSide, alphaToCoverage: true }), new ShaderMaterial({ ...SHADOW, transparent: true, depthWrite: false })];
     body.updateMatrixWorld(true);
     const skeleton = new Skeleton(list.map(({ key }) => bones[key]));
-    bones.head.scale.set(...rig.big).multiplyScalar(1 + (own?.body.head ?? 0)); // young ones have large heads; the form at rest is the painted one
+    bones.head.scale.set(...rig.big).multiplyScalar(large); // young ones have large heads; the form at rest is the painted one
     group.add(body, ...materials.slice(0, 2).map((material) => {
         const mesh = new SkinnedMesh(geometry, material);
         mesh.frustumCulled = false; // its box is the one at rest
@@ -154,6 +159,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
             toHead.multiplyMatrices(bones.head.matrixWorld, skeleton.boneInverses[headIndex]).invert();
             uniforms.eyeView.value.copy(view).transformDirection(toHead);
         },
+        /** How low it is seen when it rests like that ('sit', 'lie') or stands, heights from where it is put; heading: of its body, up: what is up in the picture, [x, y, z] */
+        low(action, heading, up) { return (lows[`${action} ${heading.toFixed(2)}`] ??= Math.min(...Object.values(lowest(poseOf(rest, action, 0, { ...STILL, near: Math.cos(heading), side: Math.cos(heading) < -0.1 ? -1 : 1 }), up, heading)))); },
         /** place: from the bone of its head, heights -> the same Vector3, in the world */
         from: (bone, place) => bones[bone].localToWorld(place),
         shadow(on) { shadow.visible = on; },

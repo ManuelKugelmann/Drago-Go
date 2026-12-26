@@ -1,0 +1,51 @@
+// How a body comes to lie on the ground, whatever its build: a thick one higher, a long neck flatter. Found once for each body and each way of resting.
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { poseOf } from './poses.js';
+
+const EVERY = 3, ROUNDS = 5; // corners of the net that are asked, one of so many; so often its parts are set right
+const MOST = 0.9, LOW = 0.004; // radians a part is turned at the most; heights that count as nothing
+const PARTS = [['head', /^(neck2|head|jaw)$/], ['arms', /^fore/], ['wings', /^wing/], ['feet', /^hind[34]/], ['tail', /^tail[2-6]/], ['trunk', /./]];
+
+/** list: [{ key, up, at }], net: { positions, held, weights } with four bones to a corner, large: how much larger its head is than at rest -> lowest(pose, up = [0, 1, 0], heading = 0) -> { head, arms, wings, feet, tail, trunk }: the lowest corner of each part along that way, heights */
+export function measureOf(list, { positions, held, weights }, large = 1) {
+    const numbers = list.map((_, i) => i), up = list.map((bone) => list.findIndex(({ key }) => key === bone.up)), world = numbers.map(() => new Matrix4()), step = new Matrix4(), turn = new Quaternion(), place = new Vector3(), euler = new Euler(), spot = new Vector3(), sum = new Vector3(), corner = new Vector3();
+    const parts = list.map(({ key }) => PARTS.find(([, names]) => names.test(key))[0]), size = numbers.map((i) => new Vector3().setScalar(list[i].key === 'head' ? large : 1));
+    return ({ hip, turns }, way = [0, 1, 0], heading = 0) => {
+        const rows = numbers.map((i) => {
+            const { key, at } = list[i], from = up[i] < 0 ? null : list[up[i]].at, [x, y, z, order = 'XYZ'] = turns[key] ?? [0, 0, 0];
+            place.set(...(from ? at.map((value, k) => value - from[k]) : hip));
+            step.compose(place, turn.setFromEuler(euler.set(x, y, z, order)), size[i]);
+            if (from) world[i].multiplyMatrices(world[up[i]], step); else world[i].makeRotationY(heading).multiply(step);
+            return world[i].clone().multiply(step.makeTranslation(...at.map((value) => -value)));
+        });
+        const low = Object.fromEntries(PARTS.map(([part]) => [part, Infinity]));
+        for (let i = 0; i < positions.length / 3; i += EVERY) {
+            corner.fromArray(positions, i * 3);
+            sum.set(0, 0, 0);
+            let most = 0, part = null;
+            for (let k = i * 4; k < i * 4 + 4; k++) {
+                if (!weights[k]) continue;
+                sum.addScaledVector(spot.copy(corner).applyMatrix4(rows[held[k]]), weights[k]);
+                if (weights[k] > most) { most = weights[k]; part = parts[held[k]]; }
+            }
+            low[part] = Math.min(low[part], sum.x * way[0] + sum.y * way[1] + sum.z * way[2]);
+        }
+        return low;
+    };
+}
+
+export const STILL = { breath: 0, wag: 0, swing: 0 };
+/** What has to be added to a way of resting so that this body touches the ground and nothing of it goes in. -> { hip: heights, neck, arms, tail: radians } */
+export function settled(rest, action, lowest) {
+    const own = { hip: 0, neck: 0, arms: 0, tail: 0 }, { at } = rest, far = (a, b) => Math.hypot(at[b][0] - at[a][0], at[b][1] - at[a][1]), neck = far('neck1', 'head') + 0.12, arm = far('fore1L', 'fore4L') + 0.04, tail = far('tail1', 'tail3');
+    const turned = (value) => Math.max(-MOST, Math.min(MOST, value));
+    for (let round = 0; round < ROUNDS; round++) {
+        const low = lowest(poseOf({ ...rest, settle: { [action]: own } }, action, 0, STILL));
+        if (Math.abs(low.trunk) > LOW) own.hip -= low.trunk;
+        own.tail = turned(own.tail + (low.tail - low.trunk) / tail);
+        if (action !== 'lie') continue;
+        own.neck = turned(own.neck - (low.head - low.trunk) / neck);
+        own.arms = turned(own.arms - (low.arms - low.trunk) / arm);
+    }
+    return own;
+}

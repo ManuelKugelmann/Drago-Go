@@ -14,6 +14,8 @@ const RAISED = [0.42, 0.95, 0.72], FLAPS = 0.16, WIDER = 1.2; // for joy: how it
 const WAVING = [[1, 0.1, 0.25], [1.2, 1, 0.1], [0.5, 1, 0]], OPEN = [[0.8, 0.1, 0.9], [0.75, 0.8, 0.6], [0.9, 0.7, 0.7]]; // ways of the upper arm, the lower one and the paw: ahead, up, aside
 const EYES = [0.8, 0.8], HOODED = 0.3, CHEEK = 0.75, SMILES = 0.03, GLAD = 0.7, AVERTED = 1.6, COCK = 3.3; // lids of a sad or shy one hang; the cheek of a smiling one pushes the lower lid up, the corner of its mouth goes up so many heights and the inner ends of its brows go up; a shy one looks aside; a very curious one raises one brow
 const SAME = { blink: 'stand', stand: 'stand', sit: 'sit', hungry: 'sit', sleep: 'lie' };
+/** cell: of a painted sheet -> how a form stands or rests then */
+export const actionOf = (cell) => SAME[cell];
 
 /** Where it looks when it stands: 0 to the right, -HALF at who looks at it. flip: 1 right .. -1 left */
 export function headingOf({ view = 'side', flip = 1 }) {

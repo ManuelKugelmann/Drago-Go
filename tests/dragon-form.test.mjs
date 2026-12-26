@@ -11,6 +11,7 @@ import { limbTurns } from '../src/dragons/form/aim.js';
 import { legTurns, lidsAt, poseOf, strideOf } from '../src/dragons/form/poses.js';
 import { wildGrowth, wildLook } from '../src/care/wild.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
+import { measureOf, settled, STILL } from '../src/dragons/form/settle.js';
 import { eyesOf, tintOf } from '../src/dragons/form/tint.js';
 import { formFor } from '../src/dragons/form/which.js';
 import { headingOf, movesOf } from '../src/dragons/form/moves.js';
@@ -241,6 +242,23 @@ test('3D form: sitting and lying it stays on the ground, its tail goes round to 
                 return where('tail6');
             });
             assert.ok(tips[0].z > 0.05 && tips[1].z < -0.05, `${name} ${action}`);
+        }
+    }
+});
+
+test('3D form: whatever its build and age, it rests on the ground and not in it', () => {
+    for (const [species, name] of Object.entries(KIND_FORMS)) {
+        const rig = rigOf(`${name}-coarse`), raw = readFileSync(file(`${name}-coarse.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+        for (const [growth, look] of [[0.05, {}], [0.5, { stature: 'stocky' }], [1, {}], [1, { shape: 'roundCheeked' }]]) {
+            const dragon = { species, seed: 3, look }, net = reshaped(rig, surface, dragon, { growth, fed: 1, colours: tintOf(dragon) }), lowest = measureOf(net.bones, net, 1 + net.body.head);
+            const rest = { at: Object.fromEntries(net.bones.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, wings: rig.wings };
+            for (const action of ['sit', 'lie']) {
+                rest.settle = { [action]: settled(rest, action, lowest) };
+                const low = lowest(poseOf(rest, action, 0, STILL)), told = `${name} ${action} ${growth} ${JSON.stringify(look)} ${JSON.stringify(low)}`;
+                assert.ok(Math.abs(low.trunk) < 0.02 && Math.abs(low.tail) < 0.03, told);
+                assert.ok(low.head > -0.03 && low.arms > -0.03 && low.feet > -0.03, told);
+                if (action === 'lie') assert.ok(low.head < 0.05, told); // and its head lies on the ground, too
+            }
         }
     }
 });
