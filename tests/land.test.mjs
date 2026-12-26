@@ -10,6 +10,7 @@ import { chance, createGround } from '../src/land/ground.js';
 import { swayOf } from '../src/land/sway.js';
 
 const SEEDS = [1, 777, 12345, 987654321];
+const FIXED = { root: 12, fibre: 7, vein: 6, rock: 96, mark: 412658 }; // what lies under seed 777 between the columns -100 and 100
 const areaOf = (shape) => Math.abs(shape.reduce((sum, [x, y], n) => { const [nextX, nextY] = shape[(n + 1) % shape.length]; return sum + x * nextY - nextX * y; }, 0)) / 2;
 const lumpsIn = (ground, from, to) => {
     const found = new Map();
@@ -242,4 +243,44 @@ test('the dragon that goes along stands only where the ground bears it and it ha
     const lamp = (x, y) => (x === 1 && y === -1 ? 'open' : solid(x, y));
     assert.ok(!stands(lamp, 1, -1, 2) && !stands(lamp, 0, -1, 2) && !stands(lamp, 2, -1, 2) && stands(lamp, 3, -1, 2), 'not in a lamp and not with its tail on one');
     assert.deepEqual(wayTo(lamp, { x: -1, y: -1 }, 3, 2).map(({ x, flies }) => [x, flies]), [[3, true]], 'it flutters over the lamp');
+});
+
+test('the ground under a seed is fixed: the same lumps of the same kinds in the same cells, so a land that is stored keeps what lies under it', () => {
+    // A change of LUMPS, LAND or ground.js that moves these numbers changes the ground under lands that are already stored: such a change needs
+    // a version of the stored land (cells.js validLand), not new numbers here.
+    const lumps = lumpsIn(createGround(777), -100, 100), count = (look) => lumps.filter((lump) => lump.look === look).length;
+    const mark = lumps.reduce((sum, { look, cells }) => (sum + cells.reduce((all, [x, y]) => all + (x + 101) * 131 + y * 7, look.length)) % 1000003, 0);
+    assert.deepEqual({ root: count('root'), fibre: count('fibre'), vein: count('vein'), rock: count('rock'), mark }, FIXED);
+    assert.ok(count('vein') >= 2, 'the farm needs two crystals once');
+});
+
+test('the dragon stays in sight: where the window leaves it behind it comes to the nearest place in it that has room, and stays where there is none', async () => {
+    const { inSight } = await import('../src/land/roam.js');
+    const level = (x, y) => (y >= 0 ? 'ground' : 'air'), at = { x: 0, y: -1 };
+    assert.equal(inSight(level, at, { left: -5, right: 5, top: -6, bottom: 4 }, 2), at, 'in sight it stays');
+    assert.deepEqual(inSight(level, at, { left: 6, right: 14, top: -6, bottom: 4 }, 2), { x: 6, y: -1, flies: true }, 'the nearest column of the window');
+    assert.deepEqual(inSight(level, at, { left: -20, right: -9, top: -6, bottom: 4 }, 2), { x: -9, y: -1, flies: true });
+    assert.equal(inSight(level, at, { left: -5, right: 5, top: 2, bottom: 12 }, 2), at, 'under the lawn there is no room: it stays above');
+    const pit = (x, y) => (x >= 7 && x <= 9 && y < 6 ? 'air' : level(x, y));
+    assert.deepEqual(inSight(pit, at, { left: -5, right: 12, top: 2, bottom: 12 }, 2), { x: 8, y: 5, flies: true }, 'into the pit that is in sight');
+    assert.equal(inSight(level, at, { left: -5, right: 5, top: -2, bottom: 4 }, 3), at, 'a low window need not hold all of a grown one');
+    assert.equal(inSight(level, at, { left: -5, right: 5, top: -1, bottom: 4 }, 3), at, 'a window too low for it: it stays');
+});
+
+test('the land opens with the lawn in the middle; in a low window lower and aside, so that the dragon stands clear of the signs', async () => {
+    const { openingView } = await import('../src/land/opening.js');
+    const signs = { right: 242, bottom: 95 }, grown = { x: -3, tall: 3, wide: 3.3 }, young = { x: -3, tall: 2, wide: 2.2 };
+    assert.deepEqual(openingView({ wide: 390, high: 780, signs, things: 660, dragon: grown }), { x: -0, y: 0 }, 'an upright phone: the middle');
+    assert.deepEqual(openingView({ wide: 1366, high: 700, signs: { right: 279, bottom: 105 }, things: 632, dragon: grown }), { x: -0, y: 0 });
+    for (const [wide, high, things] of [[568, 320, 252], [780, 360, 292]]) {
+        for (const dragon of [grown, young]) {
+            const view = openingView({ wide, high, signs, things, dragon }), level = high / 2 - view.y * 48, middle = wide / 2 - view.x * 48 + (dragon.x + 0.5) * 48;
+            const head = level - dragon.tall * 48, left = middle - dragon.wide * 24, right = middle + dragon.wide * 24;
+            assert.ok(level === high / 2 || (level > high / 2 && things - level >= 96), `${wide}x${high}: lower than the middle only while two cells of earth stay in sight, the lawn at ${level}`);
+            assert.ok(head >= signs.bottom || left >= signs.right, `${wide}x${high}: clear of the signs (head ${head}, left ${left})`);
+            assert.ok(right <= wide && left >= 0, `${wide}x${high}: in the window`);
+        }
+    }
+    const narrow = openingView({ wide: 246, high: 437, signs: { right: 238, bottom: 93 }, things: 317, dragon: grown });
+    assert.equal(narrow.x, -0, 'no room beside the signs: it is not pushed out of the window');
 });

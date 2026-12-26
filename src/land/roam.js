@@ -2,10 +2,11 @@
 // It stands in a cell: the cell under it bears it, its own column is free as high as it is tall, and the columns beside it from the cell over its
 // feet on (its tail may lie on a step, but not on a lamp or in a ladder). Everywhere here what(x, y) says what a cell is: 'ground' bears and is in the
 // way, 'open' (a ladder, a lamp) is only in the way, 'air' is free. It never falls and is never walled in: where the ground under it goes, or something is set where it
-// stands, it flutters to the nearest place that has room.
+// stands, it flutters to the nearest place that has room. And it stays in sight: where the window leaves it behind, it comes into it.
 
 export const REACH = 12; // rows up and down it looks for a place to stand in a column
 const ASIDE = 2, NEAR = 3, AROUND = 8; // columns beside the work it stands; rows it may stand away from the work before it flutters to it; columns it looks around for room
+const SEEN = 2; // cells of it, from its feet up, that lie in the window when it counts as in sight: a low window need not hold all of a grown one
 const WALKS = 4; // places it walks at most: a longer way it flies in one go, the child does not wait for it
 
 /** Whether a dragon `tall` cells high can stand with its feet in the cell (x, y). */
@@ -51,6 +52,24 @@ export function wayBeside(what, from, cells, tall) {
     const y = end.x === to && Math.abs(end.y - low) > NEAR ? footing(what, to, low, tall, NEAR) : null;
     const whole = y == null || y === end.y ? way : [...way, { x: to, y, flies: true }];
     return whole.length > WALKS ? [{ ...whole[whole.length - 1], flies: true }] : whole;
+}
+
+/**
+ * The place it has when it must be seen: where it is, if that lies in the window ({ left, right, top, bottom }: the columns and rows that are whole
+ * in sight), else the nearest place in it that has room ({ x, y, flies: true }). Where the window has none, it stays.
+ */
+export function inSight(what, at, { left, right, top, bottom }, tall) {
+    const fits = (x, y) => x >= left && x <= right && y - Math.min(tall, SEEN) + 1 >= top && y <= bottom;
+    if (fits(at.x, at.y)) return at;
+    const from = Math.max(left, Math.min(right, at.x)), near = Math.max(top, Math.min(bottom, at.y)), rows = [];
+    for (let far = 0; far <= bottom - top; far++) for (const y of far ? [near - far, near + far] : [near]) if (fits(from, y)) rows.push(y);
+    for (let far = 0; far <= right - left; far++) {
+        for (const x of far ? [from - far, from + far] : [from]) {
+            const y = x >= left && x <= right ? rows.find((row) => stands(what, x, row, tall)) : undefined;
+            if (y !== undefined) return { x, y, flies: true };
+        }
+    }
+    return at;
 }
 
 /** The place it has when the land around it has changed: where it stands if it still can, else the nearest one with room ({ x, y, flies: true }). */
