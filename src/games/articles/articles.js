@@ -1,6 +1,11 @@
-// "Wörter sortieren" screen: a word, three bins, tap the right one. After every tap the right bin
-// is shown, so a wrong tap still teaches; then the next word comes – after a wrong tap later, or on a tap.
+// "Wörter sortieren" screen: a meadow where the way forks into three. A word stands on the board in front, a sign at the end of each way:
+// tap the right one. After every tap the right sign is shown, so a wrong tap still teaches; then the next word comes – after a wrong tap
+// later, or on a tap. The meadow and where things stand in it: src/data/forkMeadow.js.
 import './articles.css';
+import { artUrl } from '../../art.js';
+import { FORK_MEADOW } from '../../data/forkMeadow.js';
+import { drawn, pictures } from '../../kit/appear.js';
+import { placeDragon } from './dragon.js';
 import { showFitted } from '../fit.js';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
@@ -8,7 +13,16 @@ import { pause, READ_RIGHT, READ_MISSED } from '../../pause.js';
 import { tapOn } from '../hand.js';
 import { WORDS, NEEDED, newRound, isRight, isWon } from './rules.js';
 
-export const options = { strips: true };
+export const options = { ownDragon: true, quiet: true };
+
+const SHAPES = ['upright', 'across']; // of the window: each has its painting, and its places in it
+// where a thing stands, for both shapes of window: the stylesheet takes the one that is shown
+const stand = (thing, place) => SHAPES.forEach((shape) => {
+    const [x, y] = place(FORK_MEADOW[shape]);
+    thing.style.setProperty(`--${shape}-x`, x);
+    thing.style.setProperty(`--${shape}-y`, y);
+});
+const longestWord = (text) => Math.max(...text.split(' ').map((word) => word.length));
 
 export function start(stage, { friend, grade, random, fresh, say, nod, finish, teach }) {
     const { prompt, items } = newRound({ subject: friend.subject, grade, random, fresh });
@@ -19,8 +33,17 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     const board = document.createElement('div');
     board.className = 'sort';
     board.innerHTML = `
-        <p class="sort-word"></p>
-        <div class="sort-bins"></div>`;
+        <div class="sort-place"><div class="sort-bins"></div><div class="sort-dragon"></div><p class="sort-word"></p></div>`;
+    const place = board.querySelector('.sort-place');
+    for (const shape of SHAPES) {
+        const { art, wide, high } = FORK_MEADOW[shape];
+        place.style.setProperty(`--${shape}-art`, artUrl(art));
+        place.style.setProperty(`--${shape}-ratio`, wide / high);
+    }
+    place.style.setProperty('--near', artUrl('deep/meadow-near'));
+    for (const [name, art] of [['sign', 'sort/sign'], ['board', 'sort/word']]) place.style.setProperty(`--${name}`, artUrl(art));
+    const spot = board.querySelector('.sort-dragon');
+    stand(spot, (meadow) => meadow.start);
     const way = lights(items.length); // a lamp for every word
     way.node.classList.add('sort-dots');
     board.prepend(way.node);
@@ -32,13 +55,16 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         way.now(current);
         showFitted(word, item.word);
         word.classList.remove('solved');
-        bins.replaceChildren(...item.bins.map((text) => {
+        bins.replaceChildren(...item.bins.map((text, index) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'sort-bin';
             button.textContent = text;
+            button.style.setProperty('--len', Math.max(4, longestWord(text)));
+            stand(button, (meadow) => meadow.ends[index]);
             return button;
         }));
+        for (const button of bins.children) showFitted(button, button.textContent);
         arrive([...bins.children]);
         say(current === 0 ? `${prompt} Schaffst du ${NEEDED} von ${items.length}?` : `${prompt} (${current + 1} von ${items.length})`);
         teach.point(null, undefined, tapOn(...bins.children)); // one of them
@@ -76,5 +102,10 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     });
 
     stage.append(board);
+    const dragon = placeDragon(spot, friend);
+    const sizes = new ResizeObserver(() => dragon.fit());
+    sizes.observe(spot);
     show();
+    const shown = FORK_MEADOW[SHAPES[Number(place.clientWidth > place.clientHeight)]];
+    return pictures([shown.art, 'sort/sign', 'sort/word']).then(drawn); // the meadow is there with its signs when the game comes into sight
 }
