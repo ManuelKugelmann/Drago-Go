@@ -98,13 +98,7 @@
 
 .lovers-stone.picked { border-image: var(--frame-brick-pick); background: #ffc95e padding-box; }
 
-.lovers-stone.paired {
-    border-color: transparent;
-    border-image: none;
-    background: radial-gradient(#7c4a4c, #4c3834 75%); /* out of the wall: a hollow in which it glows red */
-    color: #ffd9d2;
-    opacity: 1;
-}
+.lovers-stone.paired { border-image: var(--frame-brick-good); background: #a5d08e padding-box; opacity: 1; } /* as what is solved in the other games */
 
 /* two stones that do not fit shake their heads (motion.js); where nothing moves their frame is dimmed instead */
 @media (prefers-reduced-motion: reduce) {
