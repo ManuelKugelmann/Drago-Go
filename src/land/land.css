@@ -1,0 +1,81 @@
+/* The endless land behind the garden (land.js): the earth cut open fills the window; the signs hang at the top, what the child holds lies at the lower edge. */
+.land {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    overflow: clip;
+    background: #7c5a3c;
+    color: var(--ink);
+}
+.land-place { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; }
+.land > .encounter-falling { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.land-header { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: var(--at-top) var(--at-right) 0 var(--at-left); pointer-events: none; }
+.land-header > * { pointer-events: auto; }
+.land-header h2 { align-self: flex-start; margin: calc(-1 * var(--at-top)) 0 0; min-width: 0; }
+.land > .clear-purse { opacity: 1; }
+
+/* question and answers hang over the piece they are about (clear/ask.js places them); what is said hangs under the signs */
+.land > .clear-ask {
+    --slab: url(/art/kit/slab-1.webp);
+    z-index: 3;
+    left: 0;
+    width: min(330px, calc(100% - 16px));
+    padding: 10px 10px 12px;
+    translate: none;
+    opacity: 1;
+    visibility: visible;
+    transition: none;
+    text-align: center;
+}
+.land > .land-says {
+    --slab: url(/art/kit/slab-1.webp);
+    z-index: 3;
+    left: 50%;
+    top: calc(var(--at-top) + 92px);
+    display: grid;
+    align-content: center;
+    width: min(300px, calc(100% - 16px));
+    min-height: 56px;
+    margin: 0;
+    padding: 8px 14px 10px;
+    translate: -50% 0;
+    opacity: 1;
+    visibility: visible;
+    transition: none;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.25;
+    font-variant-numeric: lining-nums;
+    text-align: center;
+    pointer-events: none;
+}
+.land > .land-says[hidden] { display: none; }
+.land > .land-says::after { display: none; }
+
+/* the things to hold: a row on a board; two rows where the window is narrow */
+.land-held {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    max-width: calc(100% - 12px);
+    padding: 3px 5px;
+    translate: -50% 0;
+    border: 2px solid #7d5a34;
+    border-radius: 15px;
+    background: linear-gradient(#d2ab74, #bd9460);
+    box-shadow: inset 0 0 0 1px #e6c794;
+    filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 4px 4px rgb(20 14 20 / 0.4));
+}
+.land .land-thing { position: relative; width: 52px; min-width: 48px; height: 52px; min-height: 48px; padding: 0; border: 0; border-image: none; border-radius: 12px; background: none; box-shadow: none; text-shadow: none; }
+.land-thing > canvas { display: block; width: 44px; height: 44px; margin: 4px; transition: translate 0.12s, scale 0.12s; }
+.land-thing[aria-pressed='true'] { background: radial-gradient(closest-side, #fff6d8, #fff6d8aa 62%, #fff6d800); }
+.land-thing[aria-pressed='true'] > canvas { translate: 0 -3px; scale: 1.12; }
+.land-thing > .land-costs { position: absolute; right: 0; bottom: 0; width: 19px; height: 19px; pointer-events: none; }
+@media (max-width: 440px) { .land-held { width: 222px; } } /* four in a row, twice */
+@media (max-width: 300px) { .land > .land-says { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .land-thing > canvas { transition: none; } }

@@ -1,5 +1,5 @@
 // What a tap or a drag does in the land: which cells it covers, what comes away, what is set and what it costs, and the sum of a wall. Pure.
-import { LAND, LAND_WORDS, PIECES, SUM_FROM } from '../data/land.js';
+import { LAND, LAND_WORDS, PIECES, SUM_FROM, SUM_KINDS } from '../data/land.js';
 import { MATERIALS, validMaterials } from '../care/materials.js';
 import { cellAt, isFree, isGround, withCell } from './cells.js';
 
@@ -54,21 +54,28 @@ export function buildPlan(ground, land, piece, cells) {
 export const afterDig = (ground, land, { takes }) => takes.reduce((next, [x, y]) => withCell(ground, next, x, y, 'air'), land);
 export const afterBuild = (ground, land, piece, { sets }) => sets.reduce((next, [x, y]) => withCell(ground, next, x, y, piece), land);
 
-/** What is set as a sum: { wide, high, many } if it is a whole wall or row of SUM_FROM pieces and more, else null. */
+/** What is set as a sum: { wide, high, many, left, top } if it is a whole wall of SUM_FROM pieces and more, at least two wide and two high, else null. */
 export function sumOf(sets) {
     if (sets.length < SUM_FROM) return null;
-    const columns = sets.map(([x]) => x), rows = sets.map(([, y]) => y);
-    const wide = Math.max(...columns) - Math.min(...columns) + 1, high = Math.max(...rows) - Math.min(...rows) + 1;
-    return wide * high === sets.length ? { wide, high, many: sets.length } : null;
+    const columns = sets.map(([x]) => x), rows = sets.map(([, y]) => y), left = Math.min(...columns), top = Math.min(...rows);
+    const wide = Math.max(...columns) - left + 1, high = Math.max(...rows) - top + 1;
+    return wide > 1 && high > 1 && wide * high === sets.length ? { wide, high, many: sets.length, left, top } : null;
 }
 
+/** What is asked about the next wall: never the kind that was asked last. last: of SUM_KINDS, or null. */
+export const nextKind = (last, random) => { const others = SUM_KINDS.filter((kind) => kind !== last); return others[Math.floor(random() * others.length)]; };
+
 /**
- * The question for a wall. many: how many answers (2 to 5). -> { text, answers, right, key } as src/clear/ask.js takes it.
- * The wrong answers are what a child gets who adds instead of multiplying, or counts a row too many or too few.
+ * The question for a wall. kind: 'all' asks for all pieces, 'rows' for the number of rows, 'each' for the pieces in a row. answers: how many (2 to 5).
+ * -> { text, answers, right, key } as src/clear/ask.js takes it. The wrong answers are what a child gets who adds instead of multiplying,
+ * takes the other measure, or counts a row or a piece too many or too few.
  */
-export function sumQuestion({ wide, high, many }, answers, random) {
-    const near = [many + wide, many - wide, many + high, many - high, wide + high, many + 1, many - 1, many + 10, 2 * (wide + high)];
-    const wrong = [...new Set(near)].filter((value) => value > 0 && value !== many).slice(0, Math.max(1, Math.min(4, answers - 1)));
-    const all = [many, ...wrong].map((value) => ({ value, at: random() })).sort((a, b) => a.at - b.at).map(({ value }) => value);
-    return { text: LAND_WORDS.sum(wide, high), answers: all.map(String), right: all.indexOf(many), key: `land ${wide}x${high}` };
+export function sumQuestion(sum, kind, answers, random) {
+    const { wide, high, many } = sum, wanted = { all: many, rows: high, each: wide }[kind];
+    const near = kind === 'all'
+        ? [many + wide, many - wide, many + high, many - high, wide + high, many + 1, many - 1, many + 10, 2 * (wide + high)]
+        : [kind === 'rows' ? wide : high, wanted + 1, wanted - 1, wanted + 2, many - (kind === 'rows' ? wide : high), wanted * 2, wanted + 3];
+    const wrong = [...new Set(near)].filter((value) => value > 0 && value !== wanted).slice(0, Math.max(1, Math.min(4, answers - 1)));
+    const all = [wanted, ...wrong].map((value) => ({ value, at: random() })).sort((a, b) => a.at - b.at).map(({ value }) => value);
+    return { text: LAND_WORDS.sums[kind](sum), answers: all.map(String), right: all.indexOf(wanted), key: `land ${kind} ${wide}x${high}` };
 }

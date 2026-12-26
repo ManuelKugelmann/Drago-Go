@@ -30,19 +30,57 @@ export const PIECES = {
     earth: { name: 'Erde', price: {} },
     stone: { name: 'Mauerstein', price: { stone: 1 } },
     plank: { name: 'Brett', price: { wood: 1 } },
+    thatch: { name: 'Strohdach', price: { fibre: 1 } },
     ladder: { name: 'Leiter', price: { wood: 1 }, open: true }, // open: a dragon walks through it, and it is no ground
+    lamp: { name: 'Kristalllampe', price: { crystal: 1 }, open: true, glows: 2.6 }, // glows: so many cells far it shines in the evening and at night
 };
 export const HELD = ['hand', 'shovel', ...Object.keys(PIECES)]; // the row at the lower edge, in this order
 export const HELD_NAMES = { hand: 'Hand: das Land verschieben', shovel: 'Schaufel: graben und abbauen' };
 
-/** From so many pieces on a drag is a sum that the dragon asks for. */
-export const SUM_FROM = 6;
+/** A wall of so many pieces and more, at least two wide and two high, is a sum that the dragon asks for, from this grade on; before it the wall is counted together. */
+export const SUM_FROM = 6, SUM_GRADE = 2;
+/** What is asked about a wall, in turn, so the same wall is never the same question twice in a row. */
+export const SUM_KINDS = ['all', 'rows', 'each'];
+
+/**
+ * How everything is drawn where there is no painted piece: fill, rim: the line at its free edges, marks: small spots of this colour in it.
+ * back: the wall of earth that stays where something was dug away; lawn: the green on top, in the tones of the garden's lawn.
+ */
+export const LOOKS = {
+    back: { fill: '#5b4634' },
+    deep: { fill: '#4d4a52', rim: '#3b3840', marks: '#5d5a63' },
+    clay: { fill: '#a8754f', rim: '#7d5234', marks: '#b98a63' },
+    earth: { fill: '#7c5a3c', rim: '#5a3f28', marks: '#8f6c4b' },
+    lawn: { fill: '#7fa64a', rim: '#5d8236' },
+    rock: { fill: '#a39c8e', rim: '#6f695f', marks: '#bdb6a8' },
+    root: { fill: '#8d6a45', rim: '#5a4029', marks: '#a5825b' },
+    vein: { fill: '#c3c6dc', rim: '#8184a8', marks: '#eceefa' },
+    fibre: { fill: '#8c9a4e', rim: '#56642c', marks: '#a9b76a' },
+    stone: { fill: '#b9b2a4', rim: '#857e72', marks: '#9c958a' },
+    plank: { fill: '#b88a56', rim: '#7d5a34', marks: '#9c7143' },
+    thatch: { fill: '#d2b25c', rim: '#96782f', marks: '#b3913f' },
+    ladder: { fill: '#9c7143', rim: '#6b4a26' },
+    lamp: { fill: '#dfe3fb', rim: '#8184a8', glow: '#ffe9a6' },
+    ghost: { dig: '#fff6d8', set: '#ffffff' },
+};
+/** Sky and the two rows of far hills, by the hour (map/life.js): [top, bottom], far, near. */
+export const SKIES = {
+    day: { sky: ['#8fcdf0', '#e4f4e6'], hills: ['#a9cdb0', '#8fb98a'] },
+    dusk: { sky: ['#6f7fb8', '#f6c79a'], hills: ['#a48a8c', '#86806a'] },
+    night: { sky: ['#141d3c', '#39456e'], hills: ['#2a3757', '#26384a'] },
+};
 
 export const LAND_WORDS = {
     name: 'Drachenland',
+    place: 'Das Land. Hier gräbst und baust du.',
     back: 'Zurück',
-    sum: (wide, high) => (high === 1 || wide === 1 ? `${Math.max(wide, high)} in einer Reihe. Wie viele sind das?` : `${wide} breit und ${high} hoch. Wie viele sind das?`),
+    sums: {
+        all: ({ wide, high }) => `${wide} breit und ${high} hoch. Wie viele sind das?`,
+        rows: ({ wide, many }) => `${many} Stück, ${wide} in jeder Reihe. Wie viele Reihen?`,
+        each: ({ high, many }) => `${many} Stück in ${high} Reihen. Wie viele in jeder Reihe?`,
+    },
     count: 'Zähl mit!',
+    counted: (wide, high) => (high > 5 ? `${high} mal ${wide} = ${wide * high}` : `${Array(high).fill(wide).join(' + ')} = ${wide * high}`),
     poor: 'Dafür fehlt noch etwas im Beutel.',
     loose: 'Das hängt in der Luft. Fang am Boden an!',
     deep: 'Tiefer geht es nicht.',

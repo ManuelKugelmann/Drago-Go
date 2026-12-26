@@ -33,3 +33,19 @@ export function shapesOf(code, round = 0.3) {
     }
     return shapes;
 }
+
+/** The free edges of a piece, where the material ends: lines [[[x, y], ...], ...] along the outline of shapesOf(code, round). */
+export function rimsOf(code, round = 0.3) {
+    const rims = [];
+    for (const { bit, side: [sx, sy], across, below, opposite } of QUARTERS) {
+        const full = Boolean(code & bit), a = Boolean(code & across), b = Boolean(code & below), far = Boolean(code & opposite);
+        const at = (x, y) => [0.5 + sx * x, 0.5 + sy * y];
+        const arc = Array.from({ length: STEPS + 1 }, (_, n) => { const turn = Math.PI / 2 * n / STEPS; return at(round - round * Math.cos(turn), round - round * Math.sin(turn)); });
+        if (full && !a && !b) rims.push([at(0, 0.5), ...arc, at(0.5, 0)]);
+        else if (full) {
+            if (!b) rims.push([at(far && a ? round : 0, 0), at(0.5, 0)]); // a hollow that is filled up round begins further out
+            if (!a) rims.push([at(0, far && b ? round : 0), at(0, 0.5)]);
+        } else if (a && b && far) rims.push(arc);
+    }
+    return rims;
+}

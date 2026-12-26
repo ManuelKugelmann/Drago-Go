@@ -1,12 +1,13 @@
 // The endless land: the ground from a seed, what the child changes in it, building and the sum of a wall, soft corners.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LAND, LUMPS, PIECES, SUM_FROM } from '../src/data/land.js';
+import { HELD, LAND, LOOKS, LUMPS, PIECES, SUM_FROM, SUM_KINDS } from '../src/data/land.js';
 import { RUBBLE } from '../src/data/rubble.js';
-import { afterBuild, afterDig, buildPlan, digPlan, spanOf, sumOf, sumQuestion } from '../src/land/build.js';
+import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from '../src/land/build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand, withCell } from '../src/land/cells.js';
-import { cornerOf, shapesOf } from '../src/land/corners.js';
+import { cornerOf, rimsOf, shapesOf } from '../src/land/corners.js';
 import { chance, createGround } from '../src/land/ground.js';
+import { swayOf } from '../src/land/sway.js';
 
 const SEEDS = [1, 777, 12345, 987654321];
 const areaOf = (shape) => Math.abs(shape.reduce((sum, [x, y], n) => { const [nextX, nextY] = shape[(n + 1) % shape.length]; return sum + x * nextY - nextX * y; }, 0)) / 2;
@@ -136,25 +137,50 @@ test('a piece is set where nothing is and where it holds; it costs its price, an
     for (const { price } of Object.values(PIECES)) assert.ok(Object.values(price).every((many) => Number.isInteger(many) && many > 0));
 });
 
-test('a whole wall or row of six pieces and more is a sum; its question has the right answer once and what a child gets who adds or miscounts a row', () => {
+test('a whole wall of six pieces and more is a sum; its question has the right answer once, and the same wall is never asked the same way twice in a row', () => {
     assert.equal(sumOf(spanOf([0, 0], [4, 0]).cells), null, `fewer than ${SUM_FROM}`);
-    assert.deepEqual(sumOf(spanOf([0, 0], [5, 3]).cells), { wide: 6, high: 4, many: 24 });
-    assert.deepEqual(sumOf(spanOf([2, -7], [2, -1]).cells), { wide: 1, high: 7, many: 7 });
+    assert.deepEqual(sumOf(spanOf([0, 0], [5, 3]).cells), { wide: 6, high: 4, many: 24, left: 0, top: 0 });
+    assert.equal(sumOf(spanOf([2, -7], [2, -1]).cells), null, 'a single row is counted, not asked');
     assert.equal(sumOf([...spanOf([0, 0], [5, 3]).cells.slice(1)]), null, 'a wall with a gap is no sum');
     let seed = 3;
     const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    for (const [wide, high] of [[6, 4], [7, 1], [1, 9], [3, 2], [12, 8]]) {
-        for (const answers of [2, 3, 4, 5]) {
-            const { text, answers: shown, right, key } = sumQuestion({ wide, high, many: wide * high }, answers, random);
-            assert.equal(shown.length, answers);
-            assert.equal(new Set(shown).size, answers, shown.join(' '));
-            assert.equal(shown[right], String(wide * high));
-            assert.ok(shown.every((one) => Number(one) > 0));
-            assert.ok(text.endsWith('?') && key);
+    for (const [wide, high] of [[6, 4], [2, 3], [3, 2], [12, 8], [5, 5]]) {
+        for (const kind of SUM_KINDS) {
+            for (const answers of [2, 3, 4, 5]) {
+                const { text, answers: shown, right, key } = sumQuestion({ wide, high, many: wide * high }, kind, answers, random);
+                assert.equal(shown.length, answers, `${kind} ${wide}x${high}: ${shown}`);
+                assert.equal(new Set(shown).size, answers, shown.join(' '));
+                assert.equal(shown[right], String({ all: wide * high, rows: high, each: wide }[kind]));
+                assert.ok(shown.every((one) => Number(one) > 0));
+                assert.ok(text.endsWith('?') && key.includes(kind));
+            }
         }
     }
-    const places = new Set([...Array(40)].map(() => sumQuestion({ wide: 6, high: 4, many: 24 }, 4, random).right));
+    const places = new Set([...Array(40)].map(() => sumQuestion({ wide: 6, high: 4, many: 24 }, 'all', 4, random).right));
     assert.ok(places.size > 2, 'the right answer does not always lie at the same place');
+    let last = null;
+    const seen = new Set();
+    for (let n = 0; n < 60; n++) { const kind = nextKind(last, random); assert.notEqual(kind, last); seen.add(kind); last = kind; }
+    assert.equal(seen.size, SUM_KINDS.length);
+});
+
+test('every material of the purse can be spent on a piece, and every piece and material has its look', () => {
+    for (const material of ['stone', 'wood', 'crystal', 'fibre']) assert.ok(Object.values(PIECES).some(({ price }) => price[material]), material);
+    for (const kind of [...Object.keys(PIECES), 'deep', 'clay', 'back', 'lawn', ...LUMPS.kinds.map(({ look }) => look)]) assert.ok(LOOKS[kind]?.fill, kind);
+    assert.deepEqual(HELD.slice(0, 2), ['hand', 'shovel']);
+});
+
+test('the push that makes the land uneven is small, smooth and the same every time', () => {
+    const push = swayOf(777), again = swayOf(777);
+    for (let x = -40; x < 40; x += 0.5) {
+        for (let y = -10; y < 20; y += 0.5) {
+            const [dx, dy] = push(x, y), [nx, ny] = push(x + 0.5, y);
+            assert.deepEqual(again(x, y), [dx, dy]);
+            assert.ok(Math.hypot(dx, dy) < 0.36, 'a point stays near its place');
+            assert.ok(Math.hypot(nx - dx, ny - dy) < 0.2, 'neighbours stay neighbours');
+        }
+    }
+    assert.notDeepEqual(swayOf(1)(3, 3), swayOf(2)(3, 3));
 });
 
 test('soft corners: 16 pieces from four cells; a full piece is whole, an empty one nothing, more cells never less ground, and turned pieces are alike', () => {
@@ -171,5 +197,7 @@ test('soft corners: 16 pieces from four cells; a full piece is whole, an empty o
     for (let code = 0; code < 16; code++) {
         for (const bit of [1, 2, 4, 8]) if (!(code & bit)) assert.ok(area(code | bit) > area(code), `${code} + ${bit}`);
         for (const shape of shapesOf(code)) for (const [x, y] of shape) assert.ok(x >= -1e-9 && x <= 1 + 1e-9 && y >= -1e-9 && y <= 1 + 1e-9);
+        const long = rimsOf(code).reduce((sum, line) => sum + line.slice(1).reduce((part, [x, y], n) => part + Math.hypot(x - line[n][0], y - line[n][1]), 0), 0);
+        assert.ok(code === 0 || code === 15 ? long === 0 : long > 0.8 && long < 2.1, `the free edge of ${code} is ${long} long`);
     }
 });
