@@ -137,14 +137,18 @@ LAYERS = {
 }
 
 def paint(layers, folder, wanted):
-    """Paints these of the layers into the folder, six at a time."""
+    """Paints these of the layers into the folder, six at a time. A layer: colours, how wide and how stretched its patches are, what draws on them, how large it is (PX)."""
     folder.mkdir(exist_ok=True)
-    for start in range(0, len(wanted), 6):
-        names = wanted[start:start + 6]
-        drawn = painted([(name, layers[name][3](random.Random(name))) for name in names], PX)
+    size = lambda name: (*layers[name], PX)[4]
+    ordered = [name for px in sorted({size(name) for name in wanted}) for name in wanted if size(name) == px]
+    while ordered:
+        px = size(ordered[0])
+        names = [name for name in ordered if size(name) == px][:6 if px == PX else 2]
+        ordered = ordered[len(names):]
+        drawn = painted([(name, layers[name][3](random.Random(name))) for name in names], px)
         for name in names:
-            colours, wide, stretch, _ = layers[name]
-            ground = patches(np.random.default_rng(len(name) * 7 + 3), [rgb(c) for c in colours], wide, stretch)
+            colours, wide, stretch = layers[name][:3]
+            ground = patches(np.random.default_rng(len(name) * 7 + 3), [rgb(c) for c in colours], wide, stretch, px)
             if name == 'granite':
                 ground = blocks(ground, 5, '7d625d', 'f0dfd9')
             over = np.asarray(drawn[name]).astype(float)

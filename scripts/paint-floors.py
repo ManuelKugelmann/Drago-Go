@@ -10,20 +10,20 @@ from PIL import Image
 ART = Path(__file__).resolve().parent.parent / 'public/art'
 SIZE = 512
 
-def waves(rnd, wide, stretch=1.0):
+def waves(rnd, wide, stretch=1.0, size=SIZE):
     # smooth random hills that go on across the edges, 0..1; wide: size of a hill in px, stretch: longer along x
-    f = np.fft.fftfreq(SIZE) * SIZE
+    f = np.fft.fftfreq(size) * size
     x, y = np.meshgrid(f * stretch, f)
-    hills = np.fft.ifft2(np.fft.fft2(rnd.normal(size=(SIZE, SIZE))) * np.exp(-(x ** 2 + y ** 2) * (wide / SIZE) ** 2 * 9)).real
-    order = hills.ravel().argsort().argsort().reshape(SIZE, SIZE)
+    hills = np.fft.ifft2(np.fft.fft2(rnd.normal(size=(size, size))) * np.exp(-(x ** 2 + y ** 2) * (wide / size) ** 2 * 9)).real
+    order = hills.ravel().argsort().argsort().reshape(size, size)
     return order / order.max()
 
-def patches(rnd, colours, wide, stretch):
+def patches(rnd, colours, wide, stretch, size=SIZE):
     # layers of paint from dark to light; each has a brushed edge: here sharp, there soft
-    canvas = np.ones((SIZE, SIZE, 3)) * colours[0]
-    rough, soft = waves(rnd, 5, 3), 0.05 + 0.3 * waves(rnd, 60) ** 2
+    canvas = np.ones((size, size, 3)) * colours[0]
+    rough, soft = waves(rnd, 5, 3, size), 0.05 + 0.3 * waves(rnd, 60, size=size) ** 2
     for i, colour in enumerate(colours[1:], 1):
-        field = 0.84 * waves(rnd, wide / (1 + 0.2 * i), stretch) + 0.16 * waves(rnd, wide / 3, stretch) + 0.05 * (rough - 0.5)
+        field = 0.84 * waves(rnd, wide / (1 + 0.2 * i), stretch, size) + 0.16 * waves(rnd, wide / 3, stretch, size) + 0.05 * (rough - 0.5)
         cover = np.clip((field - (0.16 + 0.68 * i / len(colours))) / soft, 0, 1)[..., None]
         canvas = canvas * (1 - cover) + np.array(colour) * cover
     return canvas
