@@ -23,7 +23,7 @@ export const ENGLISH = [
             ['What is Pip like?', [2, 3], 'He is nice.', ['He is angry.', 'He is old.', 'He is scary.']],
         ] },
     ] },
-    { id: 'rain-school', from: 3, to: 5, place: 'encounter-town', title: 'The Yellow Umbrella', pages: [
+    { id: 'rain-school', from: 3, to: 5, place: 'encounter-town', sky: ['rain', 'rain', 'rain', 'rain'], title: 'The Yellow Umbrella', pages: [
         { say: ['It is Monday morning.', 'It is raining.', 'Ella has got a yellow umbrella.', 'She goes to school.'], asks: [
             ['What day is it?', 0, 'Monday', ['Sunday', 'Friday', 'Saturday', 'Wednesday']],
             ['What is the weather like?', 1, 'It is raining.', ['It is sunny.', 'It is snowing.', 'It is windy.']],
