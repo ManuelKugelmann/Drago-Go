@@ -10,16 +10,16 @@ const HITS_AFTER = 240, LEAPS = 0.5; // ms from the leap until the piece is stru
 
 /**
  * node, stage, homes: of the cavern. head(): so far down hang its signs, px.
- * who: { friend, look } the dragon that helps; grade: the child's. pieces, hits: as in clear/heap.js. materials: what the purse holds.
+ * who: { friend, look } the dragon that helps; grade: the child's. pieces, hits: as in clear/heap.js. colours: theirs in this cavern (COATS in data/rubble.js). materials: what the purse holds.
  * strike(id) -> { hits, gives (null: only a crack), materials }: the child was right. onClean(): nothing lies there any more.
  * -> { show(pieces, hits): others lie there now, place(), paint(now), follow(), rest(): the dragon goes back to its place and asks nothing, come(): it comes in at once, solids(), first(), pause(on), drop() }
  */
-export function createClearing({ node, stage, homes, head, who, grade, pieces, hits, materials, strike, onClean }) {
+export function createClearing({ node, stage, homes, head, who, grade, pieces, hits, colours, materials, strike, onClean }) {
     let now = { pieces, hits }, digger = null, wanted = null, over = false;
     const top = () => head() + 6 + purse.node.offsetHeight;
     const purse = createPurse({ host: node, top: head });
     purse.show(materials);
-    const rubble = createRubble({ node, stage, onPick: (id) => pick(id) });
+    const rubble = createRubble({ node, stage, colours, onPick: (id) => pick(id) });
     const ask = createAsk({ host: node, subject: who.friend.subject, grade, onAnswer: (id, right) => { if (right) hit(id); else digger?.think(); }, done: (id) => again(id) });
     rubble.show(pieces, hits);
 

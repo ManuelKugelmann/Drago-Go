@@ -44,13 +44,27 @@ export const GROWS = {
     'cave-mountain': ['crystal', 'boulder-3', 'boulder-1'],
     'cave-forest': ['log', 'reeds'],
     'cave-water': ['reeds', 'boulder-3', 'log'],
+    'cave-desert': ['boulder-3', 'boulder-1', 'log'],
     play: ['log', 'reeds', 'boulder-3'],
     nook: ['boulder-3', 'crystal'],
     any: ['boulder-3', 'log', 'reeds'],
 };
-const BY_THE_WAY = [{ x: 0.4, tall: 0.15 }, { x: 0.63, tall: 0.15 }]; // the caverns with nests at both sides
+
+// What the pieces look like in a cavern where no moss grows, by its view (src/clear/coat.js): their own colours times these, and what lies on them in its place.
+export const COATS = {
+    'cave-fire': { own: [0.64, 0.56, 0.53], moss: [0.6, 0.47, 0.41] }, // basalt under ash
+    'cave-desert': { own: [1.08, 0.94, 0.76], moss: [1.5, 1.24, 0.9] }, // sand
+    'cave-ice': { own: [0.93, 1.02, 1.12], moss: [2, 2.1, 2.2] }, // snow
+};
 export const SPOTS = {
-    ...Object.fromEntries(['cave-fire', 'cave-ice', 'cave-water', 'cave-desert', 'cave-forest', 'cave-mountain', 'nests'].map((view) => [view, BY_THE_WAY])),
+    // on the way between the nests, one farther away and one nearer
+    'cave-fire': [{ x: 0.56, tall: 0.11 }, { x: 0.52, tall: 0.22 }],
+    'cave-ice': [{ x: 0.47, tall: 0.1 }, { x: 0.53, tall: 0.22 }],
+    'cave-water': [{ x: 0.54, tall: 0.12 }, { x: 0.55, tall: 0.22 }],
+    'cave-desert': [{ x: 0.55, tall: 0.1 }, { x: 0.51, tall: 0.22 }],
+    'cave-forest': [{ x: 0.55, tall: 0.11 }, { x: 0.52, tall: 0.22 }],
+    'cave-mountain': [{ x: 0.56, tall: 0.1 }, { x: 0.51, tall: 0.2 }],
+    nests: [{ x: 0.5, tall: 0.1 }, { x: 0.51, tall: 0.22 }],
     pantry: [{ x: 0.5, tall: 0.15 }],
     play: [{ x: 0.54, tall: 0.15 }, { x: 0.36, tall: 0.15 }],
     nook: [{ x: 0.6, tall: 0.18 }, { x: 0.46, tall: 0.09 }],

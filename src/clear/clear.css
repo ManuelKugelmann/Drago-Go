@@ -1,5 +1,6 @@
-/* Clearing up: the question of the dragon that helps, with the answers in the same bubble, and the purse with what was gathered. */
-.world > .clear-ask {
+/* Clearing up: the question of the dragon that helps, with the answers in the same bubble, and the purse with what was gathered.
+   Both classes are named: world.css hides every bubble that has nothing to say, and which of the two files comes later is not certain. */
+.world > .world-bubble.clear-ask {
     --slab: url(/art/kit/slab-1.webp);
     z-index: 2;
     left: 0;
@@ -12,8 +13,8 @@
     text-align: center;
 }
 .clear-ask[hidden], .clear-purse[hidden] { display: none; }
-.clear-ask::after { left: var(--tail, 50%); }
-.clear-ask.beside::after { display: none; }
+.world-bubble.clear-ask::after { left: var(--tail, 50%); }
+.world-bubble.clear-ask.beside::after { display: none; }
 .clear-ask .clear-question { margin: 0 4px 8px; font-size: 27px; font-weight: 700; line-height: 1.15; font-variant-numeric: lining-nums; text-wrap: balance; }
 .clear-ask .clear-question.long { font-size: 20px; }
 .clear-ask .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: none; }
@@ -47,7 +48,7 @@
 .clear-find { position: absolute; z-index: 3; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; }
 @media (max-width: 300px) { .clear-ask .clear-question { font-size: 22px; } .clear-ask .encounter-choices button { min-width: 58px; min-height: 48px; padding: 2px 6px 6px; } }
 @media (min-width: 900px) and (min-height: 700px) {
-    .world > .clear-ask { width: 430px; }
+    .world > .world-bubble.clear-ask { width: 430px; }
     .clear-ask .clear-question { font-size: 34px; }
     .clear-ask .clear-question.long { font-size: 24px; }
     .clear-ask .encounter-choices button { min-width: 92px; min-height: 62px; font-size: 26px; }

@@ -7,6 +7,8 @@ export const TALL = 2;
 /** The shape of every painted world, width / height. */
 export const PAINTED = 768 / 1344;
 
+const BEHIND = 0.96; // what is painted nearer than this share of its way hides it: the ground under its feet does not
+
 /** So many world units high is what the painter sees, a unit away from the eye. */
 export const reach = ({ fov }) => 2 * Math.tan((fov * Math.PI) / 360);
 
@@ -32,6 +34,18 @@ function clearOf(depth, { x, y, half, up }, away, another) {
 export const nestAway = (depth, { x, lip, half }) => clearOf(depth, { x, y: lip, half, up: half / 2 }, depth(x, lip), 0.8);
 /** On the ground, body: { x, y, half, up }: near a wall the painting's depth is no sharp edge, the wall reaches a little over what is beside it. */
 export const groundAway = (depth, body, most) => clearOf(depth, body, Math.min(most, depth(body.x, body.y)), 0.89);
+
+/** How much of somebody who stands at that point of the world is behind what is painted there, 0 .. 1. long, tall: in world units. */
+export function hiddenShare({ eye, fov, horizon }, depth, [x, y, z], long, tall) {
+    const away = eye[2] - z, seen = reach({ fov }) * away;
+    let hidden = 0, all = 0;
+    for (let u = -4; u <= 4; u++) for (let v = 0; v <= 4; v++) {
+        const [px, py] = [0.5 + (x + (u / 8) * long - eye[0]) / (PAINTED * seen), horizon + (eye[1] - y - (v / 4) * tall) / seen];
+        all += 1;
+        if (px > 0 && px < 1 && py < 1 && depth(px, py) < away * BEHIND) hidden += 1;
+    }
+    return hidden / all;
+}
 
 /** numbers: a painting's depth as its file has it -> (x, y) => how far away what is painted there is; x as a share of the upright painting */
 export function depthIn({ slope, columns, rows, near, behind }, picture) {

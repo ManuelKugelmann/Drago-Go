@@ -17,7 +17,7 @@ import { CLOSE, INSIDE, cameraOn, dragonOn, toBed } from './flight.js';
 import { flightIn } from './framing.js';
 import { hourIn } from './hours.js';
 import { bedOf, homesIn, looksFrom, pieceIn, standsIn } from './room.js';
-import { PAINTED, TALL, pointIn, reach } from './spots.js';
+import { PAINTED, TALL, hiddenShare, pointIn, reach } from './spots.js';
 import { loadDeep } from './deep.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 
@@ -227,6 +227,8 @@ export async function createWorldStage(canvas, world, arrival) {
         homes,
         /** Where a piece of rubble lies in this cavern (room.js). */
         pieceIn: (piece, high, shape) => pieceIn(world, piece, high, shape, deep?.depth),
+        /** How much of a dragon that stands there the child would not see, 0 .. 1: behind what is painted, or below the window. */
+        unseen(at, long, tall) { return seen(cameraAt(INSIDE), { at, tall }).y > canvas.clientHeight * 1.04 ? 1 : deep ? hiddenShare(world.picture, deep.depth, at, long, tall) : 0; },
         /** Something lies or flies there, in the light of the things; shade: it lies on the ground and throws a shadow; art: the name of its picture, if light shall fall on its form. The picture never changes. */
         stand(key, picture, { at, width, height, shade = false, art = null }) {
             if (shade) { const under = shadowSheet({ at, width, height, sun: FROM_ABOVE, shade: 0.8 }); stage.sheet(`under-${key}`, { ...under, at: [under.at[0], at[1], under.at[2]] }); } else stage.remove(`under-${key}`);

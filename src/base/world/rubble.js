@@ -1,6 +1,7 @@
 // The rubble in a cavern: each piece lies at its place in the painted world, and over it, on the page, what is tapped (which pieces and what they take: src/clear/heap.js).
 import { artPath } from '../../art.js';
 import { stateOf } from '../../clear/heap.js';
+import { coat } from '../../clear/coat.js';
 import { lump } from '../../clear/lump.js';
 import { GONE_AFTER, crumbs, pile, shaken } from '../../clear/loose.js';
 import { RUBBLE } from '../../data/rubble.js';
@@ -13,15 +14,28 @@ const LEAST = 52, STEP = 6; // px: what a finger finds; in such steps a button f
 const CRUMB = { stone: 'things/material-stone', wood: 'things/material-wood', crystal: 'things/material-crystal', fibre: 'things/material-fibre' };
 const LOOKS = { whole: '', cracked: '-cracked', gone: '-rest' };
 
-/** onPick(id): a piece was tapped. -> { show(pieces, hits), place(), follow(), paint(now), strike(id, hits): it cracks or comes away, boxOf(id) (px), spotOf(id), solids(but), buttonOf(id), drop() } */
-export function createRubble({ node, stage, onPick }) {
+/** The same picture in other colours. */
+function coated(picture, colours) {
+    const [width, height] = sizeOf(picture), canvas = Object.assign(document.createElement('canvas'), { width, height }), ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(picture, 0, 0);
+    letGo(picture);
+    const points = ctx.getImageData(0, 0, width, height);
+    coat(points.data, colours);
+    ctx.putImageData(points, 0, 0);
+    return canvas;
+}
+
+/** colours: of COATS (data/rubble.js), or null; onPick(id): a piece was tapped. -> { show(pieces, hits), place(), follow(), paint(now), strike(id, hits): it cracks or comes away, boxOf(id) (px), spotOf(id), solids(but), buttonOf(id), drop() } */
+export function createRubble({ node, stage, colours = null, onPick }) {
     const all = element('div', 'world-homes world-rubble'), shown = new Map(), pictures = new Map(); // piece id -> { piece, state, button, struck: when, whole: it was struck away, spot }
     node.append(all);
     let gone = false;
 
     const load = (name) => pictures.get(name) ?? pictures.set(name, unpacked(artPath(name)).catch(() => null).then((picture) => {
         if (gone) letGo(picture);
-        return picture && { on: picture, shape: sizeOf(picture)[0] / sizeOf(picture)[1] };
+        if (!picture) return null;
+        const [width, height] = sizeOf(picture);
+        return { on: colours && name.startsWith('clear/') ? coated(picture, colours) : picture, shape: width / height };
     })).get(name);
     const ready = new Map(); // name -> picture that is there
     const pictureOf = (name) => { if (!ready.has(name)) { ready.set(name, null); load(name).then((one) => ready.set(name, one ?? drawn(name))); } return ready.get(name); };

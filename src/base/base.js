@@ -33,7 +33,7 @@ import { homeLayout, roomsIn } from './layout.js';
 import { isCured, needSigns, wantsBerry } from './needs.js';
 import { createRubbleBook } from '../clear/book.js';
 import { allHits, hitsLeft, strike } from '../clear/heap.js';
-import { HEAPS_IN } from '../data/rubble.js';
+import { COATS, HEAPS_IN } from '../data/rubble.js';
 import { baseBalance, closedRooms, dig, discover, farthest, found, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
 import { restWhenHidden, showTime, timeOfDay } from './ambience.js';
 import { carryBerries } from './carry.js';
@@ -624,7 +624,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             const { pieces, hits: before } = work ? { pieces: HEAPS_IN[work.id], hits: home.dug[work.id] ?? {} } : rubble.lies(id, room.view);
             if (!who || !hitsLeft(pieces, before)) { clearing = cavern.clear(null); return; }
             clearing = cavern.clear({
-                who: { friend: who.friend, look: upOf(who) }, grade: keeper.grade, pieces, hits: before, materials: rubble.materials(),
+                who: { friend: who.friend, look: upOf(who) }, grade: keeper.grade, pieces, hits: before, colours: COATS[room.view], materials: rubble.materials(),
                 async strike(piece) {
                     const { hits, gives } = work ? strike(pieces, home.dug[work.id] ?? {}, piece) : await rubble.strike(id, room.view, piece);
                     learnt('clear');

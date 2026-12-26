@@ -56,13 +56,16 @@ export function pieceIn({ picture }, { x, tall, small = 1 }, high, shape, depth 
 /** Its room, coarsely: a stone stands there, a trunk lies. */
 export const solidOf = ({ at, high, width }) => (width > 1.8 * high ? lying(at, width, high / 2) : upright(at, Math.min(width, high * 1.2) / 2, high));
 
-const APART = 0.06, ASIDES = [0.16, 0.5, 0.9]; // so far from the piece, and so much nearer to the child than it
-/** Where a dragon so long stands that works at a piece: beside it, where it touches nothing else, rather towards the middle. others: solids. -> { at, side: 1 at its right } */
-export function besideOf({ at: [x, y, z], width }, long, tall, others) {
-    const places = [x > 0 ? -1 : 1, x > 0 ? 1 : -1].flatMap((side) => ASIDES.map((nearer) => ({ side, at: [x + side * (width / 2 + long / 2 + APART), y, z + nearer] })));
+const APART = 0.06, ASIDES = [[0.16, 1], [0.5, 1], [0.5, 0.8], [0.9, 1], [0.9, 0.8], [1.3, 1], [1.3, 0.8], [1.6, 1], [1.6, 0.8], [2, 1], [2, 0.8]]; // so far from the piece; so much nearer to the child than it, and there a little before it
+/**
+ * Where a dragon so long stands that works at a piece: beside it, where it touches nothing else and is seen best, rather towards the middle.
+ * others: solids. unseen(at): how much of it nobody would see there, 0 .. 1. -> { at, side: 1 at its right }
+ */
+export function besideOf({ at: [x, y, z], width }, long, tall, others, unseen = () => 0) {
+    const places = [x > 0 ? -1 : 1, x > 0 ? 1 : -1].flatMap((side) => ASIDES.map(([nearer, share]) => ({ side, at: [x + side * share * (width / 2 + long / 2 + APART), y, z + nearer] })));
     const room = places.map(({ at }) => gapBetween([lying(at, long, tall * 0.3)], others));
-    const free = room.findIndex((one) => one > 0);
-    return places[free < 0 ? room.indexOf(Math.max(...room)) : free];
+    const free = places.filter((_, i) => room[i] > 0).map((place) => ({ place, hidden: unseen(place.at) }));
+    return free.length ? free.reduce((best, one) => (one.hidden < best.hidden - 0.02 ? one : best)).place : places[room.indexOf(Math.max(...room))];
 }
 
 // A dragon is longer than it is wide: seen from the front or from behind it passes where it would not fit sideways.

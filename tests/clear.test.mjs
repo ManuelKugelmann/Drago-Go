@@ -5,15 +5,16 @@ import { MATERIALS, enough, gather, spend, validMaterials } from '../src/care/ma
 import { INSIDE, cameraOn } from '../src/base/world/flight.js';
 import { flightIn } from '../src/base/world/framing.js';
 import { besideOf, homesIn, pieceIn, restingAt, solidOf, thingsIn } from '../src/base/world/room.js';
-import { TALL, depthIn } from '../src/base/world/spots.js';
+import { TALL, depthIn, hiddenShare } from '../src/base/world/spots.js';
 import { extentsOf } from '../src/dragons/extents.js';
 import { lying } from '../src/space/solids.js';
+import { coat } from '../src/clear/coat.js';
 import { dailyHits, dailyPieces, littered, strikeDaily, validDaily } from '../src/clear/daily.js';
 import { allHits, hitsLeft, stateOf, strike, validHits } from '../src/clear/heap.js';
 import { GONE_AFTER, crumbs, pile, shaken } from '../src/clear/loose.js';
 import { LONGEST, LONGEST_ANSWER, drawQuestion } from '../src/clear/question.js';
 import { DISCOVERIES, ROOMS } from '../src/data/base.js';
-import { GROWS, HEAPS_IN, RUBBLE, SPOTS } from '../src/data/rubble.js';
+import { COATS, GROWS, HEAPS_IN, RUBBLE, SPOTS } from '../src/data/rubble.js';
 import { WORLDS } from '../src/data/worlds.js';
 import { camera, project } from '../src/scene3d/maths.js';
 import { gapBetween } from '../src/space/gap.js';
@@ -83,8 +84,9 @@ test('no piece lies in a dragon, in a thing or in another piece, and every one i
             for (const [k, other] of others.entries()) if (other.length) assert.ok(gapBetween([solidOf(one)], other) > -0.02, `${name}: ${one.piece.kind} at ${one.piece.x} in ${k}: ${gapBetween([solidOf(one)], other).toFixed(2)}`);
             const rest = placed.filter((other) => other.piece.x !== one.piece.x).map((other) => solidOf(other));
             assert.ok(gapBetween([solidOf(one)], rest) > 0, `${name}: ${one.piece.kind} at ${one.piece.x} touches another one`);
-            const tall = TALL * 0.68, long = extentsOf(1, 'stand').long * tall, stands = besideOf(one, long, tall, rest);
-            assert.ok(gapBetween([lying(stands.at, long, tall * 0.3)], rest) > 0, `${name}: no room to work at ${one.piece.kind}, ${one.piece.x}`);
+            const tall = TALL * 0.68, long = extentsOf(1, 'stand').long * tall, hidden = (at) => hiddenShare(world.picture, depth, at, long, tall), still = [...rest, ...others.flat()], stands = besideOf(one, long, tall, still, hidden);
+            assert.ok(gapBetween([lying(stands.at, long, tall * 0.3)], still) > 0, `${name}: no room to work at ${one.piece.kind}, ${one.piece.x}`);
+            if (daily) assert.ok(hidden(stands.at) < 0.2, `${name}: who works at ${one.piece.kind}, ${one.piece.x} is hidden: ${hidden(stands.at).toFixed(2)}`);
             for (const aspect of [360 / 780, 0.75, 1.6, 780 / 360]) {
                 const { eye, target, fov } = cameraOn(flightIn(world, aspect), INSIDE), seen = project(camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect }), [one.at[0] + Math.sign(one.at[0]) * one.width * 0.4, one.at[1] + one.high / 3, one.at[2]]);
                 assert.ok(Math.abs(seen.x) < 1 && Math.abs(seen.y) < 0.95, `${name}: ${one.piece.kind} at ${one.piece.x}, window ${aspect.toFixed(2)}: ${seen.x.toFixed(2)}, ${seen.y.toFixed(2)}`);
@@ -112,4 +114,22 @@ test('every year and subject has questions with two to five different answers, o
         if (shown) { assert.ok(shown.includes(answers[right])); if (answers.length === 5) places[right] += 1; assert.equal(answers.length, many, text); }
     }
     assert.ok(Math.max(...places) < 2 * Math.min(...places), places.join());
+});
+
+test('in a cavern without moss a piece has other colours: the stone its own, the moss those of what lies there', () => {
+    const points = [150, 145, 140, 255, 90, 120, 50, 200], { own, moss } = COATS['cave-fire'];
+    const [stone, grown] = [coat([...points], COATS['cave-fire']).slice(0, 4), coat([...points], COATS['cave-fire']).slice(4)];
+    assert.deepEqual(stone, [150 * own[0], 145 * own[1], 140 * own[2], 255]);
+    assert.ok(grown[0] > grown[1] && grown[1] > grown[2] && grown[3] === 200, 'no green is left');
+    assert.ok(moss.every((one) => one < 1));
+    for (const [view, colours] of Object.entries(COATS)) {
+        assert.ok(SPOTS[view], view);
+        assert.ok(coat([250, 250, 250, 255, 180, 250, 100, 255], colours).every((one) => one <= 255));
+    }
+});
+
+test('the bubble with the question is seen, whichever style sheet comes last', () => {
+    const [clear, world] = ['clear/clear.css', 'base/world/world.css'].map((name) => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8'));
+    assert.match(world, /\.world > :is\(\.world-bubble[^{]*\{ opacity: 0; visibility: hidden;/); // two classes: it needs three to be seen
+    assert.match(clear, /\.world > \.world-bubble\.clear-ask \{[^}]*opacity: 1;[^}]*visibility: visible;/);
 });

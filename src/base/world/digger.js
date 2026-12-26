@@ -27,7 +27,7 @@ export function createDigger({ node, stage, friend, look, from }) {
     return {
         /** Beside a piece (pieceIn of room.js); resolves when it is there. */
         goTo(piece, others) {
-            const { at: spot, side } = besideOf(piece, long, tall, others);
+            const { at: spot, side } = besideOf(piece, long, tall, others, (at) => stage.unseen(at, long, tall));
             start = at ?? [-stage.halfWide(spot[2]) - long, spot[1], spot[2]];
             goal = spot;
             const way = Math.hypot(goal[0] - start[0], goal[2] - start[2]);
