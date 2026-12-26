@@ -422,14 +422,14 @@ test('who moves blindly or guesses seldom wins, in every grade', () => {
 });
 
 test('a round has enough to work out: who knows most is asked eight sets of gates, and who knows seven in ten still wins more often than not', () => {
-    for (const grade of [1, 2, 3, 4, 7]) {
+    for (const grade of [1, 2, 3, 4, 7, 9, 13]) {
         const knows = many('knows', 24, { grade, skill: 0.88 }), learns = many('knows', 24, { grade, skill: 0.7 });
         assert.ok(middle(knows.map((each) => each.asked)) >= 8, `grade ${grade}: ${middle(knows.map((each) => each.asked))} sets`);
         assert.ok(share(learns, (each) => each.won) > 0.5, `grade ${grade}: seven in ten win ${share(learns, (each) => each.won)}`);
     }
 });
 
-test('who answers most tasks rightly wins nearly always, in one to two minutes, with ups and downs', () => {
+test('who answers most tasks rightly wins nearly always, in one to a little over two minutes, with ups and downs', () => {
     const all = [];
     for (const subject of ['math', 'german', 'english', 'italian']) {
         for (const grade of GRADES.filter((each) => each >= (['math', 'german'].includes(subject) ? 1 : 3))) {

@@ -172,6 +172,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             ask.hidden = false;
             ask.className = question.length > LONG_QUESTION ? 'ember-ask long' : 'ember-ask';
             showFitted(ask, question.replace('  ', ' ')); // what is asked, and the line with the gap
+            // on a narrow phone a short question may still be too wide for one large line: then it is written smaller as well
+            if (ask.scrollHeight > ask.clientHeight + 1 && !ask.classList.contains('long')) { ask.classList.add('long'); showFitted(ask, question.replace('  ', ' ')); }
             placeGates(texts.length);
             shownFull.fill(-1);
             gates.forEach((gate, i) => {
