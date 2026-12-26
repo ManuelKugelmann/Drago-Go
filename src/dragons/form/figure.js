@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { ON_MAP } from '../../data/dragonSigns.js';
 import { drawBerry } from '../painted/berry.js';
-import { tallOf } from '../painted/body.js';
+import { natureOf, tallOf } from '../painted/body.js';
 import { mirrored, together } from '../painted/rig/light.js';
 import { glowOf, signsAt } from '../painted/signs.js';
 import { paintSpecks } from '../painted/specks.js';
@@ -51,7 +51,7 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
 }
 
 function figure(bodyNow, dragon, { height, tall, larger }) {
-    const element = dragon.look?.element, whole = height * tall, side = Math.ceil(whole * ROOM);
+    const element = dragon.look?.element, nature = natureOf(dragon), whole = height * tall, side = Math.ceil(whole * ROOM);
     let heading = null, before = 0;
     draw.reaches = [() => whole * REACH];
     draw.stride = () => { const { form } = bodyNow(); return form.stride * form.drawn * SIZE * tall; }; // of `height`, in one round of steps
@@ -71,7 +71,7 @@ function figure(bodyNow, dragon, { height, tall, larger }) {
     }
 
     function draw(ctx, frame, x, floor, { ground = false, shadowed = true, lit = null, ms } = {}) {
-        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = turnTo(headingOf(frame), ms), moves = movesOf(form.rest, frame, Math.cos(facing)), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, px = whole * SIZE * form.drawn * (fly ? FLYING.size : 1), flip = frame.flip < 0 ? -1 : 1;
+        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = turnTo(headingOf(frame), ms), moves = movesOf(form.rest, frame, Math.cos(facing), nature), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, px = whole * SIZE * form.drawn * (fly ? FLYING.size : 1), flip = frame.flip < 0 ? -1 : 1;
         air.uniforms.fresh.value = FRESH + (frame.mood.colour ?? 0) * 0.6;
         air.uniforms.bright.value = BRIGHT + (frame.mood.light ?? 0);
         form.shadow(shadowed && !frame.fly);
