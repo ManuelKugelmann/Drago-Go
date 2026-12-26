@@ -21,7 +21,7 @@ export const THEMES = {
     mountain: { sky: ['#7d9cc4', '#eef0ea'], sun: '#fffdf0', ridges: ['#c9cdd3', '#a9b0ba', '#8a93a1'], front: ['#f4f1ea', '#c8beb0'], back: ['#ddd6ca', '#aba090'], ink: '#3b3a3f', inkBack: '#7d7a80',
         look: { far: 'encounter-mountain', horizon: 0.614, ground: 'adventure/ground-forest-floor', back: 'adventure/ground-cave-low', cap: ['#a2b56c', '#9aad80'], plants: ['sprites/tree-fir', 'sprites/tree-spruce', 'sprites/bush-flower', 'sprites/tree-fir'], rock: 'sprites/rock', strewn: ['sprites/flowers', 'sprites/grass', 'sprites/clover', 'sprites/flowers-blue', 'sprites/grass-tall'] } },
     sky: { sky: ['#5b93dc', '#fbe2d6'], sun: '#fffbe6', ridges: ['#e9dcf0', '#d3d6f2', '#b9c6ee'], front: ['#ffffff', '#d9def7'], back: ['#ece8fb', '#c3cbef'], ink: '#3d4580', inkBack: '#7f88c0',
-        look: { far: 'encounter-sky', ground: 'adventure/ground-snow-floor', back: 'adventure/ground-snow-low', cap: ['#ffffff', '#f4ecfb'], plants: ['encounter/cloud-high', 'sprites/tree-blossom', 'encounter/cloud-wide', 'encounter/cloud-high'], rock: 'adventure/snow-rock', strewn: ['encounter/cloud-wide'] } },
+        look: { far: 'encounter-sky', shade: '#9197cd', ground: 'adventure/ground-snow-floor', back: 'adventure/ground-snow-low', cap: ['#ffffff', '#f4ecfb'], plants: ['encounter/cloud-high', 'sprites/tree-blossom', 'encounter/cloud-wide', 'encounter/cloud-high'], rock: 'adventure/snow-rock', strewn: ['encounter/cloud-wide'] } },
 };
 
 /** The ring round a number: honey for a push, river blue for points; and what is drawn on its small disc: a flash, and the golden star that means points everywhere. */
