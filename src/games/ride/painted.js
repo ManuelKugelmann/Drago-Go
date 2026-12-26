@@ -14,7 +14,7 @@ const HORIZON = 0.5, AT = 0.38; // where a painting's horizon is, and where it c
 const SPARE = 1.25; // so many times wider than the picture is the painting
 const FAR = 0.04; // how far it moves with the slope, at first
 const TILE = 300; // world units one piece of ground covers
-const PLANT = 104, ROCK = 78; // world units they are high and wide at most
+const PLANT = 104, ROCK = 78, SMALL = 84; // world units they are high and wide at most: what grows behind the crest, what lies in the way, what grows on the slope
 const DISC = 38; // half a number's picture, world units; its disc is 30
 // Bands of light and shade on a route's ground: so far under its edge, so thick (world units), and how much light (or, below zero, shade).
 const BANDS = [{ at: 50, thick: 44, light: 0.22 }, { at: 128, thick: 70, light: -0.16 }, { at: 226, thick: 84, light: 0.14 }, { at: 350, thick: 120, light: -0.2 }];
@@ -140,13 +140,13 @@ function flag(scale, light, dark) { // a pennant 56 wide, 35 high
  * -> resolves to the painter once the pictures are there, or to null.
  */
 export async function createPainter(theme, hour = null) {
-    const { far, horizon, ground, back, plants, rock } = theme.look;
+    const { far, horizon, ground, back, plants, rock, strewn } = theme.look;
     // the land far behind: its painting for this shape of window, and what stands nearer in it over that
     let land = paintingFor(far, window.innerWidth, window.innerHeight), stale = false;
     const layersOf = async ({ art, near }) => (await Promise.all([art, near].filter(Boolean).map(picture))).filter(Boolean);
-    const [first, floor, floorBack, stone, ...trees] = await Promise.all([layersOf(land), ...[ground, back, rock, ...plants].map(picture)]);
+    const [first, floor, floorBack, stone, ...grown] = await Promise.all([layersOf(land), ...[ground, back, rock, ...plants, ...strewn].map(picture)]), trees = grown.slice(0, plants.length), small = grown.slice(plants.length);
     let layers = first;
-    if (!layers.length || !floor || !floorBack || !stone || trees.some((tree) => !tree)) return null;
+    if (!layers.length || !floor || !floorBack || !stone || grown.some((one) => !one)) return null;
     const lit = themeInHour(theme, hour), deep = lineTone(lit.ink, 0.35);
     let made = null;
 
@@ -173,6 +173,7 @@ export async function createPainter(theme, hour = null) {
         made = {
             k, width, high, wide, behind: inHour(behind.canvas, hour), floors: [tile(floor), tile(floorBack)],
             plants: [trees.map((tree) => inHour(standing(tree, PLANT, k), hour)), trees.map((tree) => inHour(standing(tree, PLANT, k, pale), hour))], // the rock in the way stays bright: it has to be seen
+            small: small.map((one) => inHour(standing(one, SMALL, k), hour)),
             rocks: [standing(stone, ROCK, k), standing(stone, ROCK, k, pale)],
             discs: { boost: disc('boost', k), star: disc('star', k) }, coin: coin(k), boards: [signboard(k, false), signboard(k, true)],
             flags: { warn: flag(k, '#ffd97a', '#e79c35'), open: flag(k, '#ff9a72', '#d9482b'), passed: flag(k, '#a5e6b8', '#3fa985') },
@@ -238,6 +239,8 @@ export async function createPainter(theme, hour = null) {
             const kinds = made.plants[lane], side = Math.min(PLANT, s * 2.6);
             ctx.drawImage(kinds[Math.floor(hash(seed) * kinds.length)], x - side / 2, y - side + 3, side, side);
         },
+        /** What grows on the slope; on burnt ground nothing does. */
+        small(ctx, x, y, side, seed) { if (made.small.length) ctx.drawImage(made.small[Math.floor(hash(seed) * made.small.length)], x - side / 2, y - side, side, side); },
         rock(ctx, x, y, lane) { const side = lane ? ROCK * 0.88 : ROCK; ctx.drawImage(made.rocks[lane], x - side / 2, y - side + side * 0.2, side, side); },
         number(ctx, kind, x, y, size) { const side = (DISC * 2 + 8) * size; ctx.drawImage(made.discs[kind], x - DISC * size, y - (DISC + 4) * size, side, side); },
         coin(ctx, x, y, size, turn) { ctx.drawImage(made.coin, x - 9 * size * turn, y - 9 * size, 18 * size * turn, 18 * size); },

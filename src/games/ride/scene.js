@@ -126,6 +126,21 @@ function plants(ctx, scene, track, lane, x0, x1) {
     }
 }
 
+const STREWN = { from: 58, apart: 74, every: 120, share: 0.52 }; // world units: under the edge of the slope, from row to row, from place to place; how many places are taken
+
+/** What grows on the front slope, in rows under its edge: the lower it stands the nearer it is, and the larger. */
+function strewn(ctx, scene, track, x0, x1, bottom) {
+    const { from, apart, every, share } = STREWN;
+    for (let row = 0; row < 9; row++) for (let i = Math.floor(x0 / every) - 1; i <= Math.ceil(x1 / every); i++) {
+        const seed = i * 13 + row * 5021;
+        if (hash(seed) > share) continue;
+        const x = (i + (row % 2) / 2 + hash(seed + 1) * 0.8) * every, down = from + (row + hash(seed + 2) * 0.7) * apart, side = 30 + down * 0.13;
+        if (inChasm(track, 0, x)) continue;
+        const y = heightAt(track, 0, x) + down + side * 0.6;
+        if (y - side < bottom) scene.painter.small(ctx, x, y, Math.min(84, side), seed + 3);
+    }
+}
+
 function route(ctx, scene, track, lane) {
     const { cam, theme } = scene;
     const x0 = Math.floor((cam.x - 20) / 8) * 8, x1 = cam.x + scene.vw + 28, bottom = cam.y + scene.vh + 10; // fixed grid keeps chasm walls steady
@@ -135,8 +150,10 @@ function route(ctx, scene, track, lane) {
     const body = () => { ctx.moveTo(x0, bottom); outline(); ctx.lineTo(x1, bottom); ctx.closePath(); };
     ctx.fillStyle = lane ? theme.inkBack : theme.ink; // the drawn trees
     plants(ctx, scene, track, lane, x0, x1);
-    if (scene.painter) scene.painter.ground(ctx, lane, body, rim, cam.y + scene.vh * 0.45, bottom);
-    else {
+    if (scene.painter) {
+        scene.painter.ground(ctx, lane, body, rim, cam.y + scene.vh * 0.45, bottom);
+        if (!lane) strewn(ctx, scene, track, x0, x1, bottom);
+    } else {
         ctx.beginPath();
         body();
         const colors = lane ? theme.back : theme.front;
