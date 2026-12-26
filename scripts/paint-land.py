@@ -1,6 +1,7 @@
 """Paints what the endless land behind the garden is made of and what one holds there, public/art/land/, by code.
-Seamless tiles, 512 x 512, in the manner of the layers of "Steinschatz" (paint-layers.py): boards, straw, fibre plants, roots, a vein of crystals.
-Things, 96 x 96: glove, shovel, crystal lamp (its crystal is the painted one of the caves).
+Seamless tiles, 512 x 512, in the manner of the layers of "Steinschatz" (paint-layers.py): hewn stones, boards, straw, fibre plants, roots, a vein of crystals.
+Things, 96 x 96: glove, shovel, crystal lamp (its crystal is the painted one of the caves), a whole small ladder for the board.
+The ladder in the land, 96 x 96, one cell each: a piece that goes on above and below, and its upper end.
 
   python scripts/paint-land.py [name ...]
 """
@@ -102,7 +103,26 @@ def vein(c):
     return out
 
 
+def wall(c):
+    """Hewn stones in eight courses, every one a little different in tone and length; mortar between them."""
+    out, high = '', 12.5
+    for k in range(8):
+        parts = [c.uniform(0.75, 1.3) for _ in range(5)]
+        x, y = (k % 2) * 10 + c.uniform(-2, 2), k * high
+        for part in parts:
+            wide, tone = 100 * part / sum(parts), c.choice(['#b8b0a3', '#c3bcae', '#aba497', '#b5a998', '#a9a7a2'])
+            w, h, j = wide - 1.3, high - 1.3, [c.uniform(-0.5, 0.5) for _ in range(8)]
+            shape = f'M{1.6 + j[0]:.2f} {j[1]:.2f}L{w - 1.6 + j[2]:.2f} {j[3]:.2f}Q{w:.2f} 0 {w + j[4] * 0.5:.2f} 1.8L{w + j[5] * 0.5:.2f} {h - 1.8:.2f}Q{w:.2f} {h:.2f} {w - 1.8:.2f} {h + j[6] * 0.5:.2f}L1.8 {h + j[7] * 0.5:.2f}Q0 {h:.2f} 0 {h - 1.8:.2f}L0 1.8Q0 0 {1.6 + j[0]:.2f} {j[1]:.2f}Z'
+            marks = ''.join(f'<ellipse cx="{c.uniform(2, w - 2):.1f}" cy="{c.uniform(2.5, h - 2.5):.1f}" rx="{c.uniform(0.3, 0.8):.2f}" ry="0.35" fill="{c.choice(["#857d70", "#ddd6c8"])}" opacity="0.7"/>' for _ in range(4))
+            crack = f'<path d="M{w * c.uniform(0.3, 0.7):.1f} 0.4l{c.uniform(-1.5, 1.5):.1f} 2.6l{c.uniform(-1.2, 1.2):.1f} 2.2" fill="none" stroke="#857d70" stroke-width="0.45" stroke-linecap="round" opacity="0.8"/>' if c.random() < 0.3 else ''
+            out += around(x, y + 0.65, wide + 2, lambda px, py: f'<g transform="translate({px:.2f} {py:.2f})"><path d="{shape}" fill="{tone}" stroke="{mix(tone, "#3d342c", 0.55)}" stroke-width="0.5" stroke-linejoin="round"/>'
+                          f'<path d="M1.6 1.1H{w - 1.8:.2f}M1.1 1.8V{h * 0.6:.2f}" stroke="#ebe5d8" stroke-width="0.8" stroke-linecap="round" fill="none" opacity="0.65"/><path d="M2 {h - 0.9:.2f}H{w - 1.4:.2f}M{w - 0.8:.2f} {h - 2:.2f}V{h * 0.4:.2f}" stroke="#6f675b" stroke-width="1" stroke-linecap="round" fill="none" opacity="0.4"/>{marks}{crack}</g>')
+            x += wide
+    return out
+
+
 TILES = {
+    'wall': (['847b6e', '8f8678'], 40, 2, wall),
     'plank': (['ab7a48', 'b98953', 'c5965f'], 46, 5, plank), 'thatch': (['a8823a', 'c29c4b'], 40, 1, thatch), 'fibre': (['4c5a2c', '5a6833'], 40, 1.4, fibre),
     'root': (['47301f', '54382a', '614232'], 60, 1.6, root), 'vein': (['7f7c80', '8b888a', '989490'], 54, 1.6, vein),
 }
@@ -134,12 +154,34 @@ def lamp(c):
     return glow + stone + body('foot', 'M27 82C27 78 73 78 73 82L79 97C62 100 38 100 21 97Z', '#c99257', '#a06d3c', '#6f4826') + body('ring', 'M29 66C36 71 64 71 71 66L73 82C62 87 38 87 27 82Z', '#8f98a3', '#666f7b', '#414853')
 
 
-THINGS = {'glove': glove, 'shovel': shovel, 'lamp': lamp}
+def rungs(c, top=None):
+    """One cell of a ladder. top: where its rails end; without, they go on above. Below they always go on."""
+    out = '<linearGradient id="rail" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#d3a068"/><stop offset="0.45" stop-color="#b98550"/><stop offset="1" stop-color="#8a5d36"/></linearGradient>'
+    start, line = -5 if top is None else top, edge('#b98550')
+    for x in (17, 71):
+        out += f'<path d="M{x} 105V{start + 3}Q{x} {start} {x + 3} {start}H{x + 9}Q{x + 12} {start} {x + 12} {start + 3}V105Z" fill="url(#rail)" stroke="{line}" stroke-width="1.6"/>'
+        for off, first, long in ((3.4, 34, 30), (6, 4, 16), (7.8, 58, 32), (5, 84, 12)): out += f'<path d="M{x + off} {max(first, start + 4)}v{long}" stroke="#74492a" stroke-width="0.8" stroke-linecap="round" opacity="0.6"/>'
+    for k, y in enumerate((20, 70)):
+        out += f'<path d="M17 {y + 13}H29M71 {y + 13}H83" stroke="#5a371f" stroke-width="2.6" opacity="0.45"/>'
+        out += body(f'rung{k}', f'M14 {y + 0.6}L86 {y - 0.4}Q87.5 {y + 5} 86 {y + 10.6}L14 {y + 11}Q12.6 {y + 5} 14 {y + 0.6}Z', '#e0b27a', '#c08c56', '#8f6239', f'<path d="M30 {y + 4}q14 -1.4 30 0M46 {y + 7.4}q12 1 26 -0.4" fill="none" stroke="#74492a" stroke-width="0.8" stroke-linecap="round" opacity="0.6"/>')
+        out += ''.join(f'<circle cx="{x}" cy="{y + 5.4}" r="1.3" fill="#5a371f" opacity="0.75"/>' for x in (23, 77))
+    return out
+
+
+def ladder(c):
+    """A small whole one, leaning."""
+    rail = lambda key, x: body(key, f'M{x} 4Q{x + 4.5} 1 {x + 9} 4V97H{x}Z', '#e0b27a', '#b98550', '#80532f')
+    steps = ''.join(body(f'step{k}', f'M27 {y}H73V{y + 8.5}H27Z', '#e8bd86', '#c79259', '#8f6239') for k, y in enumerate((14, 34, 54, 74)))
+    return f'<g transform="translate(50 50) rotate(10) scale(0.92) translate(-50 -50)">{rail("left", 29)}{rail("right", 62)}{steps}</g>'
+
+
+THINGS = {'glove': glove, 'shovel': shovel, 'lamp': lamp, 'ladder': ladder}
+PIECES = {'ladder-goes-on': rungs, 'ladder-ends': lambda c: rungs(c, 6)}  # one above the other: hardly any brush strokes, they would not meet
 
 if __name__ == '__main__':
     wanted = lambda table: [name for name in table if not sys.argv[1:] or name in sys.argv[1:]]
     layers.paint(TILES, ART, wanted(TILES))
-    if wanted(THINGS):
-        for name, picture in painted([(name, THINGS[name](random.Random(name))) for name in wanted(THINGS)], 96).items():
+    for things, rough in ((THINGS, 0.1), (PIECES, 0.02)):
+        for name, picture in (painted([(name, things[name](random.Random(name))) for name in wanted(things)], 96, rough) if wanted(things) else {}).items():
             picture.save(ART / f'{name}.webp', quality=88, method=6)
             print(name, (ART / f'{name}.webp').stat().st_size)
