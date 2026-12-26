@@ -12,7 +12,7 @@ import { createFresh } from './fresh.js';
 
 export const GAMES = [
     { id: 'pyramid', art: 'game-pyramid', sky: true, name: 'Zahlenmauer', parts: 'Zahlen|mauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
-    { id: 'compare', art: 'game-compare', sky: true, name: 'Was ist mehr?', subjects: ['math'], fromGrade: 1, load: () => import('./compare/compare.js') },
+    { id: 'compare', art: 'encounter-town', name: 'Was ist mehr?', subjects: ['math'], fromGrade: 1, load: () => import('./compare/compare.js') },
     { id: 'lovers', art: 'game-lovers', sky: true, name: 'Verliebte Zahlen', subjects: ['math'], fromGrade: 1, load: () => import('./lovers/lovers.js') },
     { id: 'articles', art: 'game-articles', sky: true, name: 'Wörter sortieren', parts: 'Wörter sor|tieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
     { id: 'trio', art: 'encounter-desert', name: 'Rechen-Trio', subjects: ['math'], fromGrade: 1, load: () => import('./trio/trio.js') },

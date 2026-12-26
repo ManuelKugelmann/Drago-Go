@@ -1,4 +1,4 @@
-// "Was ist mehr?" screen: scales on the market place with a sum in each bowl. The child taps the one that is more; then the heavier
+// "Was ist mehr?" screen: scales on a market table in the town square with a sum in each bowl. The child taps the one that is more; then the heavier
 // bowl sinks, both values are shown and a line says why, so a wrong tap still teaches; then the next pair comes.
 import './compare.css';
 import { artUrl } from '../../art.js';
@@ -19,9 +19,11 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
 
     const board = document.createElement('div');
     board.className = 'compare';
-    for (const [name, thing] of [['post', 'scales-post'], ['beam', 'scales-beam'], ['bowl', 'scales-bowl']]) board.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
+    for (const [name, thing] of [['post', 'scales-post'], ['beam', 'scales-beam'], ['bowl', 'scales-bowl'], ['table', 'stall-table'], ['goods', 'stall-goods']]) board.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
     board.innerHTML = `
         <div class="compare-scene">
+            <i class="compare-table"></i>
+            <i class="compare-goods"></i>
             <i class="compare-post"></i>
             <div class="compare-beam">
                 <button type="button" class="compare-term" data-side="left"></button>

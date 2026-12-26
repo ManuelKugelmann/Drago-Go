@@ -3,7 +3,8 @@
     background:
         linear-gradient(var(--hour) 0 0),
         linear-gradient(rgb(128 128 128 / var(--hour-faded)) 0 0),
+        var(--art-near, none) var(--art-at, center) / cover no-repeat,
         var(--art, none) var(--art-at, center) / cover no-repeat,
         var(--ground, #0d2833);
-    background-blend-mode: multiply, saturation, normal, normal;
+    background-blend-mode: multiply, saturation, normal, normal, normal;
 }

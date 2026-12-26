@@ -17,14 +17,14 @@ const PAUSE = 1300; // ms to read the finished word before the next one; the dra
 const COUNTED = 12; // wobbles up to which the end names the number; more than that is not counted out to the child
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const TURNS = [4, -3, 2, -5, 3, -2]; // degrees by which the pieces of wood lie askew in the water
-const PICTURES = { far: 'bridge/far', 'rock-left': 'bridge/left', 'rock-right': 'bridge/right', plank: 'bridge/plank', drift: 'bridge/drift', sign: 'bridge/sign' };
+const PICTURES = { far: 'bridge/far', 'rock-left': 'bridge/left', 'rock-right': 'bridge/right', plank: 'bridge/plank', drift: 'bridge/drift', water: 'bridge/water', sign: 'bridge/sign' };
 
 // The ropes, on a deck of 100 by 100 whatever its size (bridge.css: 46 px high, hanging through by 23 px): hand rope and foot rope
 // behind the planks, with the cords between them, and one rope before them. A curve from side to side that hangs through by `dip`.
 const rope = (y, dip) => `M0 ${y} Q50 ${y + 2 * dip} 100 ${y}`;
 const HAND = [-44.6, 34.8], FOOT = [20.6, 50], FRONT = [80, 50];
 const along = ([y, dip], t) => y + 4 * dip * t * (1 - t);
-const twisted = (d, thin = '') => `<path class="${thin}" d="${d}"/><path class="bridge-twist ${thin}" d="${d}"/>`;
+const twisted = (d, thin = '') => ['bridge-rim', 'bridge-rope', 'bridge-twist'].map((layer) => `<path class="${layer} ${thin}" d="${d}"/>`).join(''); // dark rim, hemp, and the strands that wind round it
 const cords = Array.from({ length: 9 }, (_, i) => (i + 1) / 10).map((t) => twisted(`M${100 * t} ${along(HAND, t)} V${along(FOOT, t)}`, 'thin')).join('');
 const ropes = (inner) => `<svg class="bridge-ropes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${inner}</svg>`;
 
@@ -35,7 +35,7 @@ const element = (tag, className, text) => {
     return node;
 };
 
-export const options = { ownDragon: true, quiet: true };
+export const options = { ownDragon: true, quiet: true, place: PICTURES.far };
 
 export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH }) {
     let game = newGame(newRound({ subject: friend.subject, grade, random, fresh }));

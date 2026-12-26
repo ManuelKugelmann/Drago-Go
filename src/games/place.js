@@ -1,0 +1,42 @@
+// The painting behind a game. One of the painted places of the meetings (data/meetings.js) has a wide painting, too: a window that is wider than high
+// shows that one instead of a band of the upright one, and it is changed when the phone is turned.
+import { hangAmbient } from '../ambient/hang.js';
+import { artPath, artUrl, setArt } from '../art.js';
+import { BOOK_LANDS } from '../data/bookLands.js';
+import { PLACES } from '../data/meetings.js';
+
+const WIDE_FROM = 1.1; // width by height of a window from which on the wide painting shows more of its place than the upright one
+
+/**
+ * Pure. art: of games.js. -> { art: the painting for a window of this size, near: what stands nearer in it, painted on its own, or null,
+ * moves: under which name the small moving things in it are kept (data/ambient.js) }
+ */
+export function paintingFor(art, width, height) {
+    const place = art?.match(/^encounter-(\w+)$/)?.[1];
+    if (!PLACES[place]?.wide || width <= height * WIDE_FROM) return { art, near: null, moves: art };
+    const layers = BOOK_LANDS[place]?.across?.art ?? []; // the nearer ones first
+    return { art: `deep/${place}-wide-behind`, near: layers.length > 1 ? layers[0] : null, moves: `${art}-wide` };
+}
+
+/** Hangs it behind host and keeps it right while the window changes. still: nothing moves in it. -> { pictures: what hangs there now, stop() } */
+export function hangPainting(host, art, still) {
+    let hung = null, shown = [], stopMoving = () => {};
+    function hang() {
+        const next = paintingFor(art, window.innerWidth, window.innerHeight);
+        if (next.art === hung) return;
+        hung = next.art;
+        setArt(host, hung);
+        host.style.setProperty('--art-near', next.near ? artUrl(next.near) : 'none');
+        shown = [hung, next.near].filter(Boolean);
+        stopMoving();
+        stopMoving = () => {};
+        if (still) return;
+        const picture = new Image(); // the things in it have their places in shares of its size
+        picture.onload = () => { if (hung === next.art) stopMoving = hangAmbient(host, next.moves, { size: [picture.naturalWidth, picture.naturalHeight] }); };
+        picture.src = artPath(hung);
+    }
+    if (!art) return { pictures: [], stop() {} };
+    hang();
+    window.addEventListener('resize', hang);
+    return { pictures: shown, stop() { window.removeEventListener('resize', hang); hung = null; stopMoving(); } };
+}

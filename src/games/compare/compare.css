@@ -1,8 +1,18 @@
-/* "Was ist mehr?": scales on the market place. Everything has its place in shares of the scene (1cqw is a hundredth of its width), so nothing moves
+/* "Was ist mehr?": scales on a market table in the town square. Everything has its place in shares of the scene (1cqw is a hundredth of its width), so nothing moves
    but the beam. The places in the pictures (disc, hooks, rings) are measured in things/scales-*.webp. */
-.compare { width: calc(100% + 2 * var(--game-side) - 8px); margin-inline: calc(4px - var(--game-side)); flex: 1; min-height: 200px; container-type: size; display: grid; place-items: end center;
-    overflow-x: clip; /* the box a browser reckons for the tilted beam is wider than what is seen of it: the screen could be pushed sideways */ }
+.compare { width: calc(100% + 2 * var(--game-side) - 8px); margin-inline: calc(4px - var(--game-side)); flex: 1; min-height: 200px; container-type: size; display: grid; place-items: end center; }
+.game:has(.compare) { overflow-x: hidden; } /* the table is wider than the window, and so is the box a browser reckons for the tilted beam */
 .compare-scene { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; }
+
+/* The table the scales stand on, close to the eye, so that they are no taller than the houses behind it (scripts/join-stall.py). It goes on past both sides
+   and the lower edge of the window; 5 px of its picture are 1cqw. */
+.compare-table {
+    --under: max(16px, env(safe-area-inset-bottom)); /* from the scene down to the window's edge: the padding of .game */
+    position: absolute; z-index: -1; left: 50%; bottom: calc(-1 * var(--under)); width: calc(300 * var(--vw)); height: calc(25.5cqw + var(--under)); translate: -50%;
+    background: var(--table) 50% 0 / 320cqw 40cqw repeat-x, linear-gradient(#a97e50 17cqw, #4a3422 0);
+}
+.compare-goods { display: none; }
+.game-hour :is(.compare-table, .compare-goods) { filter: brightness(0.78) saturate(0.85); } /* by evening and by night the lamps light what lies near */
 
 .compare-post {
     position: absolute; left: 32.5cqw; top: 11.2cqw; width: 35cqw; height: 74.3cqw;
@@ -61,7 +71,9 @@
 
 /* held sideways (shell.css): the scales have the left side to themselves */
 @container game (min-width: 560px) and (max-height: 480px) {
-    .game .compare { width: 100%; margin-inline: 0; height: var(--game-high); place-items: center; }
+    .game .compare { width: 100%; margin-inline: 0; height: var(--game-high); }
+    .compare-table { --under: 8px; }
+    .compare-goods { display: block; position: absolute; z-index: -1; left: 108cqw; bottom: 9cqw; width: min(88cqw, 100 * var(--vw) - 108cqw - 24px); aspect-ratio: 440 / 278; background: var(--goods) center / 100% 100% no-repeat; }
 }
 @container game (min-width: 600px) and (min-height: 700px) {
     .game:has(.compare) .game-stage { max-width: 620px; }

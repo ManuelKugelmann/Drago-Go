@@ -15,7 +15,7 @@ import { pause, READ_RIGHT, READ_MISSED } from '../../pause.js';
 import { tapOn } from '../hand.js';
 import { WORDS, NEEDED, newRound, isRight, isWon } from './rules.js';
 
-export const options = { ownDragon: true, quiet: true };
+export const options = { ownDragon: true, quiet: true, place: FORK_MEADOW.across.art }; // the wide painting fits every shape of window when it is cut
 
 const SHAPES = ['upright', 'across']; // of the window: each has its painting, and its places in it
 // where a thing stands, for both shapes of window: the stylesheet takes the one that is shown
