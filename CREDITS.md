@@ -79,6 +79,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - scales, stone, folds and bark on the skin of the painted dragons, `public/art/dragons/hides.png`: `scripts/paint-hides.py`
 - a dragon as a 3D form, on trial, `public/art/dragons/form/`: form, bones and skin relief (`skins.png`) made by our own scripts, painted over pictures of the form by FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer; `frostling*`, `glutnase*`, `farnfluegel*`: form, fins, claws and scales made by our own scripts after the painting of their kind (above), whose colours they wear
 - island of the adventures, `public/art/deep/island.webp`: its form worked out by `scripts/build-island.py`, painted over by FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer; the clouds over it, `public/art/adventure/island-cloud-*.webp`: painted by the same model, cut by `scripts/cut-clouds.py`; flag and glitter on it, `place-*.webp`: `scripts/draw-places.py`
+- star map of the story, `public/art/adventure/star-map.webp`: drawn by code out of our own island painting, `scripts/draw-star-map.py`
 - bell, book and parcel of the start screen, `public/art/things/bell*.webp`, `tale.webp`, `parcel.webp`: `scripts/draw-start.py`
 - paper lanterns of the goals, `public/art/things/paper-*.webp`: `scripts/draw-lanterns.py`
 - layers of the ground in "Steinschatz", `public/art/dig/`: `scripts/paint-layers.py`; its finds, `find-*.webp`: `scripts/draw-finds.py`; staff, boards and cord: `scripts/draw-staff.py`

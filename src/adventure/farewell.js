@@ -61,10 +61,10 @@ const AIR = 8; // px the large lantern keeps clear of what it hangs beside
 
 /**
  * Where the lantern hangs large: the largest free room of a picture of width x height px, below `top` and clear of every
- * block { left, top, right, bottom } (the words, the dragon, the shrine). most: px it is high at most; wish: { x, y }, where
+ * block { left, top, right, bottom } (the words, the dragon, the shrine). most: px it is high at most; shape: width by height, the star map hangs there too; wish: { x, y }, where
  * it would hang best; of rooms about equally large the nearest one is taken. -> { x, y, high }: its middle; null where nothing is free.
  */
-export function lampRoom({ width, height, top = 0 }, blocks, { most, wish }) {
+export function lampRoom({ width, height, top = 0 }, blocks, { most, wish, shape = LAMP_SHAPE }) {
     const within = (low, value, high) => Math.max(low, Math.min(high, value));
     const edges = (from, to, low, high) => [...new Set([from, to, ...blocks.flatMap((block) => [block[low], block[high]])].map((edge) => within(from, edge, to)))].sort((a, b) => a - b);
     const xs = edges(0, width, 'left', 'right'), ys = edges(top, height, 'top', 'bottom');
@@ -72,9 +72,9 @@ export function lampRoom({ width, height, top = 0 }, blocks, { most, wish }) {
     for (let i = 0; i < xs.length; i++) for (let j = i + 1; j < xs.length; j++) for (let k = 0; k < ys.length; k++) for (let l = k + 1; l < ys.length; l++) {
         const [x0, x1, y0, y1] = [xs[i], xs[j], ys[k], ys[l]];
         if (blocks.some((block) => block.left < x1 && block.right > x0 && block.top < y1 && block.bottom > y0)) continue;
-        const high = Math.min(most, y1 - y0 - 2 * AIR, (x1 - x0 - 2 * AIR) / LAMP_SHAPE);
+        const high = Math.min(most, y1 - y0 - 2 * AIR, (x1 - x0 - 2 * AIR) / shape);
         if (high <= 0) continue;
-        const x = within(x0 + AIR + (high * LAMP_SHAPE) / 2, wish.x, x1 - AIR - (high * LAMP_SHAPE) / 2), y = within(y0 + AIR + high / 2, wish.y, y1 - AIR - high / 2);
+        const x = within(x0 + AIR + (high * shape) / 2, wish.x, x1 - AIR - (high * shape) / 2), y = within(y0 + AIR + high / 2, wish.y, y1 - AIR - high / 2);
         const far = Math.hypot(x - wish.x, y - wish.y);
         if (!best || high > best.high * 1.1 || (high >= best.high * 0.9 && far < best.far)) best = { x, y, high, far };
     }
