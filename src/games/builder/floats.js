@@ -12,6 +12,7 @@ function shape(ctx, kind, i, r) {
 
 /** top: where the open water in front of the bridge begins, px. */
 export function drawFloats(ctx, kind, width, top, bottom, time) {
+    if (!kind) return; // nothing swims there
     for (let i = 0; i < COUNT; i++) {
         const near = (i + 0.35) / COUNT, r = 9 + 19 * near;
         const x = width * ((hash(i + 71) * 0.5 + i * 0.37) % 1.04) + 3 * Math.sin(time * 0.5 + i), y = top + (bottom - top) * near + 1.6 * Math.sin(time * 1.1 + i * 2);

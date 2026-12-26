@@ -18,7 +18,7 @@ import { createPurse } from './purse.js';
 import { dress, lookFor } from './planks.js';
 import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf } from './rules.js';
 import { allThere } from './art.js';
-import { burst, createScene, drawScene, isPainted, layoutScene } from './scene.js';
+import { burst, createScene, drawScene, isPainted, isStripping, layoutScene, restrip } from './scene.js';
 import { fitSign } from './sign.js';
 import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
 import { placeOf, themeFor } from './themes.js';
@@ -73,7 +73,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     way.node.classList.add('builder-dots');
     head.append(way.node);
     const bubble = root.closest('.game')?.querySelector('.game-say');
-    let scene = null, view = null, moving = null;
+    let scene = null, view = null, moving = null, stripped = '';
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
     const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, price: null, loading: false, starting: false, train: null, tumble: null, loads: [], dock: null, till: false, heap: [], tag: null };
 
@@ -112,7 +112,10 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         model.board = fitSign(ctx, view.panel.sign, sums, low);
         go.style.width = `${view.panel.button}px`;
         go.classList.toggle('builder-slim', view.panel.small < 0.85);
-        scene ??= createScene(themeFor(friend.category), strips(dragonSize(view.cell)), tallOf(friend.growth), hourOfPlace(placeOf(friend.category), time));
+        const size = Math.round(dragonSize(view.cell)), sharp = `${size} ${zoomOf(canvas)}`; // the dragon is painted for the size it is shown at: anew when the window or its enlargement has changed
+        if (!scene) scene = createScene(themeFor(friend.category), strips(size), tallOf(friend.growth), hourOfPlace(placeOf(friend.category), time));
+        else if (sharp !== stripped) restrip(scene, strips(size));
+        stripped = sharp;
         model.train.lead = Math.max(LEAD, 2 + (0.3 * scene.tall * dragonSize(view.cell)) / view.cell); // a dragon that is large beside a small wagon stands further in front of it
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
         purse(view, paying() ? model.price.pieces : null, model.price.given);
@@ -397,7 +400,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         } else drawScene(ctx, scene, model, dt);
         if (isPainted(scene) && !scene.late.size && allThere()) seen(); // the site as it stays: painted, not drawn in plain colours first
         if (model.run && isOver(model.run)) driven();
-        const still = isStill(model.train, docked()) && !model.tumble.bodies.length && !Object.values(scene.strips).some((strip) => strip.next);
+        const still = isStill(model.train, docked()) && !model.tumble.bodies.length && !isStripping(scene);
         return model.run || model.starting || moving || input.drag || !still || !isPainted(scene) || scene.late.size ? 0 : AT_REST;
     }
 

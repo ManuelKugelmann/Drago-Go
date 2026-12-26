@@ -33,8 +33,16 @@ const LAYERS = {
 /** strips: friend's moving pictures { stand, walk, fly } (dragonStripSteps). tall: how tall it is beside a grown dragon. hour: the light of dusk or night on land and water (games/hour.js); bridge, wagon and signs stay bright. */
 export function createScene(theme, strips, tall, hour = null) {
     const waters = theme.water.map((colour) => hexInHour(colour, hour)); // the water moves: its colours take the hour, the still layers are multiplied
-    return { theme, strips, tall, hour, waters, view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
+    return { theme, strips, coming: null, tall, hour, waters, view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
 }
+
+/** The dragon's moving pictures in another size: they take the place of the ones shown as soon as all of them are painted. */
+export function restrip(scene, strips) {
+    scene.coming = strips;
+}
+
+/** Whether a moving picture of the dragon is still being painted. */
+export const isStripping = (scene) => Object.values(scene.coming ?? scene.strips).some((strip) => strip.next);
 
 /** most: device pixels per px at most (fewer on a slow phone). */
 export function layoutScene(scene, canvas, view, level, most = 2) {
@@ -283,8 +291,9 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     scene.time += dt;
     scene.shake = Math.max(0, scene.shake - dt);
     scene.close += ((model.run || model.starting ? 1 : 0) - scene.close) * Math.min(1, dt * 3.2);
-    const unpainted = Object.values(scene.strips).find((strip) => strip.next); // the dragon's moving pictures, one frame of one of them each time
+    const unpainted = Object.values(scene.coming ?? scene.strips).find((strip) => strip.next); // the dragon's moving pictures, one frame of one of them each time
     if (unpainted && !unpainted.next()) unpainted.next = null;
+    if (scene.coming && !Object.values(scene.coming).some((strip) => strip.next)) Object.assign(scene, { strips: scene.coming, coming: null });
     const { view, ratio, layers, close } = scene, { run, train } = model;
     const focus = toX(view, Math.max(0, Math.min(view.gap, (train.wagons[0].x + train.dragon.x) / 2)));
     ctx.save();
