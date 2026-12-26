@@ -60,16 +60,24 @@
     translate: calc((var(--at-x) - var(--half) - 2) * var(--x)) calc(var(--at-y) * var(--y) - (var(--high) + 3) * var(--x));
     width: calc((2 * var(--half) + 4) * var(--x));
     height: calc((var(--high) + 12) * var(--x));
-    overflow: hidden;
     border-radius: 40% 40% 0 0;
-    background: var(--view) 50% 55% / cover, #1a1524;
     box-shadow: 0 calc(-3 * var(--x)) 0 calc(3 * var(--x)) #565b73; /* seen only where the picture of the wall is missing */
 }
-.maze-seen .open { background-color: #ffe7a3; filter: brightness(1.3); }
-.maze-seen i::before { content: ''; position: absolute; inset: 0; background: radial-gradient(90% 100% at 50% 60%, rgb(16 18 30 / 0.34), rgb(16 18 30 / 0.74)); transition: opacity 0.5s; }
-.maze-seen .open::before { opacity: 0; }
+/* its floor runs out into the ground of the hall: no line where the picture ends */
+.maze-seen b {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    background: var(--view) 50% 55% / cover, #1a1524;
+    mask-image: linear-gradient(#000 calc(100% - 13 * var(--x)), transparent calc(100% - 2 * var(--x)));
+}
+.maze-seen .open { filter: brightness(1.3); }
+.maze-seen .open b { background-color: #ffe7a3; }
+.maze-seen b::before { content: ''; position: absolute; inset: 0; background: radial-gradient(90% 100% at 50% 60%, rgb(16 18 30 / 0.34), rgb(16 18 30 / 0.74)); transition: opacity 0.5s; }
+.maze-seen .open b::before { opacity: 0; }
 /* a dead end: stones have come down in it */
-.maze-seen .blocked::after { content: ''; position: absolute; left: -12%; right: -12%; bottom: 0; height: 84%; background: var(--heap) center bottom / 100% 100%, linear-gradient(transparent 20%, #6d675f 0); filter: brightness(0.72); animation: maze-fall 0.5s cubic-bezier(0.3, 0, 0.5, 1) both; }
+.maze-seen .blocked b::after { content: ''; position: absolute; left: -12%; right: -12%; bottom: 0; height: 84%; background: var(--heap) center bottom / 100% 100%, linear-gradient(transparent 20%, #6d675f 0); filter: brightness(0.72); animation: maze-fall 0.5s cubic-bezier(0.3, 0, 0.5, 1) both; }
 @keyframes maze-fall { from { translate: 0 -100%; } }
 
 /* in wide windows the hall's own walls come towards the child at both sides, as far as the window goes */
@@ -207,7 +215,7 @@
 .maze.dark .maze-scene { transform: scale(1.35); transition: transform 0.4s ease-in; }
 
 @media (prefers-reduced-motion: reduce) {
-    .maze-door.next, .maze-seen .blocked::after, .maze-signs span:not(:empty) { animation: none; }
+    .maze-door.next, .maze-seen .blocked b::after, .maze-signs span:not(:empty) { animation: none; }
     .maze.dark .maze-scene { transform: none; }
 }
 

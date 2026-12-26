@@ -96,7 +96,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         drawTrail($('.maze-trail'), trail(chain.length, many), seeded(current + 1));
         root.style.setProperty('--wall', artUrl(`maze/wall-${many}`));
         const kinds = seenBehind(current, many), size = (doorRoom(many) / 112).toFixed(2);
-        seen.innerHTML = WAYS_IN[many].map(({ at: x, half, high }, index) => `<i style="${at([x, ROCK])};--half:${half};--high:${high}"></i>`).join('');
+        seen.innerHTML = WAYS_IN[many].map(({ at: x, half, high }, index) => `<i style="${at([x, ROCK])};--half:${half};--high:${high}"><b></b></i>`).join('');
         kinds.forEach((kind, index) => { seen.children[index].style.setProperty('--view', artUrl(`base/view-cave-${kind}`)); seen.children[index].style.setProperty('--heap', artUrl(`base/heap-${kind}`)); });
         signs.innerHTML = chain.map((sign, index) => `<li style="${at(places[index])};--size:${(0.6 + 0.4 * sizeAt(places[index][1])).toFixed(2)}"><b>${signText(sign).replace(/^[^h]/, '<em>$&</em>')}</b><span></span></li>`).join('');
         doors.replaceChildren(...chambers.map((value, index) => {
