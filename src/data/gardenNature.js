@@ -22,7 +22,7 @@ export const GARDEN_NATURE = {
             ['Welches Material leitet Strom?', 'Kupfer', ['Holz', 'Gummi', 'Glas'], 'Darum steckt es im Kabel, und außen herum ist Kunststoff.'],
             ['Womit prüfst du, ob ein Brett waagrecht liegt?', 'mit der Wasserwaage', ['mit dem Thermometer', 'mit der Stoppuhr', 'mit der Küchenwaage'], 'Steht die Luftblase in der Mitte, liegt es richtig.'],
             ['Welche Form macht eine Brücke stabil?', 'das Dreieck', ['das Viereck', 'der Kreis', 'das Fünfeck'], 'Ein Viereck lässt sich verschieben, ein Dreieck nicht.'],
-            ['Welcher Baum wirft im Herbst seine Nadeln ab?', 'die Lärche', ['die Fichte', 'die Tanne', 'die Kiefer'], 'Vorher leuchten sie goldgelb.'],
+            ['Wozu hat ein Baum eine Rinde?', 'Sie schützt ihn.', ['Sie fängt Licht ein.', 'Sie trinkt Regen.', 'Sie macht Samen.'], 'Sie hält Hitze, Kälte und viele Tiere ab. Ritz darum nichts hinein!'],
             ['Womit hebst du einen schweren Stein leichter an?', 'mit einer langen Stange', ['mit einem Faden', 'mit einem Schwamm', 'mit einem Blatt'], 'Sie wirkt als Hebel: Je länger dein Ende ist, desto leichter geht es.'],
         ],
         five: [
@@ -76,7 +76,7 @@ export const GARDEN_NATURE = {
             ['Warum darfst du keinen Froschlaich mitnehmen?', 'Frösche sind geschützt.', ['Er ist sehr giftig.', 'Er brennt auf der Haut.', 'Er gehört den Fischen.'], 'Auch Kröten und Molche darf man bei uns nicht fangen.'],
         ],
         five: [
-            ['Warum schwimmt Eis?', 'Es hat weniger Dichte.', ['Es ist wärmer.', 'Es ist salzig.', 'Es ist schwerer.'], 'Ein Liter Eis wiegt weniger als ein Liter Wasser.'],
+            ['Was fressen junge Kaulquappen?', 'Algen', ['Fliegen', 'Fische', 'Frösche'], 'Sie raspeln sie von Steinen ab. Erst der Frosch jagt Insekten.'],
             ['Wer macht im Teich Sauerstoff?', 'die Wasserpflanzen', ['die Fische', 'die Steine', 'der Schlamm'], 'Bei Licht betreiben sie Fotosynthese.'],
             ['Womit weist man Sauerstoff nach?', 'mit einem glimmenden Span', ['mit Kalkwasser', 'mit Zucker', 'mit einem Magneten'], 'Er flammt auf. Kalkwasser zeigt Kohlenstoffdioxid.'],
             ['Was passiert, wenn viel Dünger in den Teich kommt?', 'Algen wuchern.', ['Er gefriert.', 'Er wird klar.', 'Er wird salzig.'], 'Sterben sie ab, fehlt den Fischen bald der Sauerstoff.'],

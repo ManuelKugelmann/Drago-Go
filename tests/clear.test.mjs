@@ -134,5 +134,5 @@ test('in a cavern without moss a piece has other colours: the stone its own, the
 test('the bubble with the question is seen, whichever style sheet comes last', () => {
     const [clear, world] = ['clear/clear.css', 'base/world/world.css'].map((name) => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8'));
     assert.match(world, /\.world > :is\(\.world-bubble[^{]*\{ opacity: 0; visibility: hidden;/); // two classes: it needs three to be seen
-    assert.match(clear, /\.world > \.world-bubble\.clear-ask \{[^}]*opacity: 1;[^}]*visibility: visible;/);
+    assert.match(clear, /:is\(\.world, \.garden\) > \.world-bubble\.clear-ask \{[^}]*opacity: 1;[^}]*visibility: visible;/);
 });
