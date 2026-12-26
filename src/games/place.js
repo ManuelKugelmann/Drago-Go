@@ -8,6 +8,9 @@ import { PLACES } from '../data/meetings.js';
 // Paintings of a game's own that have another one for wide windows, and under which name the things that move in that are kept
 const ACROSS = {
     'game-clock': { art: 'game-clock-wide', near: null, moves: 'game-clock-wide' }, // the same room with three windows (scripts/build-tower-wide.py)
+    'game-pairs': { art: 'game-pairs-wide', near: null, moves: 'game-pairs-wide' }, // the same den, its floor wide (scripts/build-den.py)
+    'game-path': { art: 'game-path-wide', near: null, moves: 'game-path-wide' }, // the pond reaches both ends of the window, so every stone lies in it (scripts/build-pond.py)
+    'cave-mountain': { art: 'deep/cave-mountain-wide-behind', near: 'deep/cave-mountain-wide-near', moves: 'deep/cave-mountain-wide-behind' }, // the cavern of the home
     'encounter-sky': { art: 'encounter-sky-wide', near: null, moves: 'encounter-sky-wide' }, // the land above the clouds, all in one layer (scripts/build-sky-wide.py)
     'cave-pantry': { art: 'deep/cave-pantry-wide-behind', near: null, moves: 'deep/cave-pantry-wide-behind' }, // the kitchen of the home with its rooms beside the fire
     'game-lovers': { art: 'deep/meadow-wide-behind', near: null, moves: 'encounter-meadow-wide' }, // what is seen over the garden wall

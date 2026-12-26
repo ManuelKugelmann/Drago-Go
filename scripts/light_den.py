@@ -1,8 +1,8 @@
 """The den of "Drachen-Paare" by lantern light: the first, dark painting of it made light enough, its violet shadows brown, its lamps warm.
 
-  python scripts/light-den.py [target]      writes public/art/game-pairs.webp and notes it for one-tone.py, or only the target
+den() -> the painting as numbers, 0 to 1; scripts/build-den.py makes the pictures of the game out of it.
 """
-import hashlib, io, json, subprocess, sys
+import io, subprocess
 from pathlib import Path
 
 import cv2
@@ -44,11 +44,3 @@ def den():
         drawn = Image.new('L', (wide, high)); ImageDraw.Draw(drawn).polygon(outline, fill=255)
         colour += (cv2.GaussianBlur(np.asarray(drawn, np.float32) / 255, (0, 0), 1.6) * (0.55 + 0.75 * lit))[..., None] * dye
     return to_rgb(np.dstack([lit, colour]))
-
-
-if __name__ == '__main__':
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else ART / 'game-pairs.webp'
-    Image.fromarray((np.clip(den(), 0, 1) * 255 + 0.5).astype(np.uint8)).save(target, quality=88, method=6)
-    if len(sys.argv) == 1:
-        notes = HERE / 'one-tone.json'; known = json.loads(notes.read_text()); known['game-pairs'] = hashlib.sha1(target.read_bytes()).hexdigest()
-        notes.write_text(json.dumps(known, indent=1, sort_keys=True) + '\n')
