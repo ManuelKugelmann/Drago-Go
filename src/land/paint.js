@@ -63,7 +63,6 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
         const key = (i + 2e6) * 8e6 + j + 2e6;
         let at = knots.get(key);
         if (!at) {
-            if (knots.size > KNOTS_KEPT) knots.clear();
             const [dx, dy] = push(i / 2, j / 2);
             at = [i / 2 + dx, j / 2 + dy];
             knots.set(key, at);
@@ -98,6 +97,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
 
     function fit(view) {
         near = view.near ?? 1;
+        if (knots.size > KNOTS_KEPT) knots.clear(); // between two pictures, never within one
         const sharp = Math.min(window.devicePixelRatio || 1, SHARP[fidelity()]), ratio = sharp * near;
         wide = canvas.clientWidth / near; // seen from far the window holds more of the land: all is drawn as ever, only smaller
         high = canvas.clientHeight / near;

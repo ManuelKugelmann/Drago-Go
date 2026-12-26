@@ -74,7 +74,7 @@ export async function openLand({ friend, grade }) {
         purse.show(have);
         let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began
         let asked = null, lastKind = null, sums = 0, answers = [], quiet = 0, fade = 0, looks = 0; // asked: { id, lump } or { id, thing, plan, sum, kind }
-        let flight = null, place = null; // flight: { from, to, began } while the land steps back or comes near; place: { x, y } it comes near to, or null: its middle
+        let flight = null, place = null, before = null; // flight: { from, to, began } while the land steps back or comes near; place: { x, y } it comes near to, or null: its middle; before: what two fingers took out of the hand
 
         const loop = createLoop((ms) => {
             if (flight) {
@@ -246,9 +246,11 @@ export async function openLand({ friend, grade }) {
             show();
         }
         function move(dx, dy) {
-            if (flight) { Object.assign(view, flight.to); flight = null; }
-            view.x -= dx / (CELL * view.near);
-            view.y = Math.max(-LAND.up, Math.min(LAND.down, view.y - dy / (CELL * view.near)));
+            // while the land steps back or comes near, the whole flight goes along with the fingers
+            for (const at of flight ? [view, flight.from, flight.to] : [view]) {
+                at.x -= dx / (CELL * view.near);
+                at.y = Math.max(-LAND.up, Math.min(LAND.down, at.y - dy / (CELL * view.near)));
+            }
             point();
             show();
             follows();
@@ -271,19 +273,19 @@ export async function openLand({ friend, grade }) {
             flight = calm() ? null : { from: { ...view }, to, began: null };
             if (!flight) { Object.assign(view, to); follows(); }
         }
-        const held = createHeld(screen, (name) => { ghost = null; anchor = null; leaveAsk(); glide(name === 'spyglass'); show(); });
+        const held = createHeld(screen, (name) => { ghost = null; anchor = null; before = null; leaveAsk(); glide(name === 'spyglass'); show(); });
         const roams = () => held.at() === 'hand' || held.at() === 'spyglass'; // one finger moves the land
         /** Seen from far, the land comes near again: at a point of the window, or around its middle. */
         function comeNear(point) {
             if (held.at() !== 'spyglass') return;
             const [x, y] = point ? painter.cellOf(...point) : [];
             place = point ? { x: x + 0.5, y: Math.max(-LAND.up, Math.min(LAND.down, y + 0.5)) } : null;
-            held.take('hand');
+            held.take(before ?? 'hand');
         }
         const unwatch = watchLand(canvas, {
             moves: roams, cellOf: painter.cellOf, move, over: preview, done: act,
             tap: comeNear, near: comeNear,
-            back() { if (held.at() !== 'spyglass') held.take('spyglass'); },
+            back() { if (held.at() === 'spyglass') return; const had = held.at(); held.take('spyglass'); before = had; },
             drop() { ghost = null; anchor = null; show(); },
             step,
             enter() { if (frame && !roams()) { act(anchor ?? frame, frame); anchor = null; } },
