@@ -42,7 +42,7 @@ void main() {
     vP = place.xyz;
     vN = normalize(mat3(modelMatrix) * objectNormal);
     vec4 seen = viewMatrix * place;
-    ${outline ? 'seen.z -= .014 * length(modelMatrix[0].xyz); // behind it, a share of its height: else small folds of the face break through as strokes' : ''}
+    ${outline ? 'seen.z -= mix(.07, .008, smoothstep(.20, .32, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot))) * length(modelMatrix[0].xyz); // behind it, shares of its height: else the folds of its face break through as strokes' : ''}
     gl_Position = projectionMatrix * seen;
     ${outline ? `// so many px out of the body
     vec2 away = (projectionMatrix * vec4(normalize(mat3(viewMatrix) * vN), 0.)).xy * size;
@@ -68,6 +68,7 @@ uniform vec2 gaze;
 uniform float shut, eyeSize, slit; // slit: 1 for an upright pupil
 uniform vec3 irisTone;
 uniform vec3 browLine[${BROW}];
+uniform float browCock; // so much higher is the left one, and the right one lower
 uniform float browWide;
 uniform vec4 eyeForm; // how far the lower lid is up; how pointed the corners are; how much less high it is; a heavy lid: 0 or 1
 ${LASHES_DECLARED}
@@ -78,7 +79,8 @@ float soft(float d) { float w = fwidth(d) * .75 + 1e-5; return 1. - smoothstep(-
 float browAt(vec3 at) {
     if (eyeInk.y < .01) return 0.;
     float best = 1.;
-    for (int i = 0; i < ${BROW - 1}; i++) { vec3 a = at - browLine[i], b = browLine[i + 1] - browLine[i]; float t = clamp(dot(a, b) / dot(b, b), 0., 1.), k = (float(i) + t) / ${(BROW - 1).toFixed(1)}; vec3 off = a - b * t; off -= eyeFace * dot(off, eyeFace) * .7; best = min(best, length(off) - browWide * mix(.0072, .0030, k) * smoothstep(-.12, .16, k)); }
+    vec3 out_ = normalize(eyeFace + vec3(0., .55, 0.));
+    for (int i = 0; i < ${BROW - 1}; i++) { vec3 a = at - browLine[i], b = browLine[i + 1] - browLine[i]; float t = clamp(dot(a, b) / dot(b, b), 0., 1.), k = (float(i) + t) / ${(BROW - 1).toFixed(1)}; vec3 off = a - b * t; float deep = dot(off, out_); off -= out_ * deep * step(abs(deep), .07) * .96; best = min(best, length(off) - browWide * mix(.0072, .0030, k) * smoothstep(-.12, .16, k)); }
     return eyeInk.y * soft(best);
 }
 float closed(float x) { return -.34 - .30 * (1. - x * x); } // a sleeping eye is one calm bow
@@ -108,7 +110,7 @@ vec4 eyeAt(vec3 skin) {
     float lash = soft(max(abs(p.y - lid - .04) - thick * mix(1., .72 * sqrt(max(0., 1.05 - p.x * p.x)), shut), abs(p.x) - .985 - .115 * eyeLook.w * smoothstep(0., 1., p.x)));
     float flick = eyeLook.w * soft(length((p - vec2(1.0, mix(.16, -.30, shut))) * mat2(.86, .5, -.5, .86) / vec2(.26, .085)) - 1.);
     float under = soft(max(abs(p.y - low) - .035, abs(p.x) - .86)), fold = max(1. - eyeInk.y, eyeForm.w) * soft(max(abs(p.y - mix(top + .40, lid + .34, eyeForm.w) + .10 * p.x * p.x) - mix(.025, .045, eyeForm.w), abs(p.x) - mix(.62, .86, eyeForm.w)));
-    float brow = browAt(vec3(vAt.xy, abs(vAt.z)));
+    float brow = browAt(vec3(vAt.x, vAt.y - browCock * sign(vAt.z), abs(vAt.z)));
     vec3 ink = vec3(.11, .09, .13);
     float along_ = clamp(p.x, -.86, .86), arch = clamp(1. - along_ * along_ * .92, 0., 1.) * mix(1., sqrt(max(0., 1. - abs(along_) * .96)) * 1.25, eyeForm.y), rim_ = mix(1.06 * pow(arch, .55) - .03 * along_ - eyeLook.y * .62 * smoothstep(.7, -1., along_), -.98 * pow(arch, .62), eyeLook.z) - .55 * max(abs(p.x) - .86, 0.);
     rim_ = mix(rim_, closed(p.x), shut);
@@ -171,6 +173,17 @@ const GRAINED = `
 #define GRAINS 19.
 float thread(float at, float wide) { float d = abs(fract(at + .5) - .5), w = max(fwidth(at), .001); return (1. - smoothstep(wide, wide + w * 1.5, d)) * clamp(wide * 6. / w, 0., 1.); }
 float near(float at, float wide) { float w = max(fwidth(at), .001); return 1. - smoothstep(wide, wide + w * 1.5, abs(at)); }
+// The walls between uneven cells, 0..1.
+float net(vec2 at) {
+    vec2 home = floor(at); float first = 9., second = 9.;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        vec2 cell = home + vec2(float(x), float(y)), off = cell + .5 + .38 * sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) - at;
+        float far = dot(off, off);
+        if (far < first) { second = first; first = far; } else second = min(second, far);
+    }
+    float wall = sqrt(second) - sqrt(first), w = max(fwidth(at.x) + fwidth(at.y), .001);
+    return (1. - smoothstep(.05, .05 + w * 1.5, wall)) * clamp(.5 / w, 0., 1.);
+}
 vec3 grained(vec3 c, vec2 at) {
     float kind = floor(at.y / 10.), u = at.x, v = at.y - kind * 10., a = abs(u);
     if (kind > 6.5) return mix(c, c * 1.4 + .05, near(u, .05 * (1.2 - v)) * .8) * (1. - .22 * thread(v * 7. - a * 1.1, .07) * smoothstep(.06, .2, a)) * mix(1., .82, smoothstep(.55, 1., a)) * mix(.86, 1.04, v); // a leaf
@@ -181,9 +194,9 @@ vec3 grained(vec3 c, vec2 at) {
     }
     if (kind > 4.5) return (u > 0. ? c * 1.22 + .05 : c * .66) * mix(.88, 1.08, v) + .16 * near(u, .06) + .10 * near(v - .62 - u * .3, .012) * step(0., u); // a crystal: a light side and a dark one
     if (kind > 3.5) { // of a dragonfly: clear, a dark rib in front, large cells beside it and small ones behind
-        float ahead = step(.30, u), cells = mix(thread(v * 12. + floor(u * 2.6 + 5.) * .5, .035), thread(v * 6. + .2 * u, .025), ahead), rows = near(u - .30, .03) + (1. - ahead) * thread(u * 2.6 + (abs(fract(v * 12.) - .5) - .25) * .5, .035);
+        float tiny = step(u, -.52), ahead = step(.30, u), cells = mix(mix(net(vec2(v * 11., u * 3.4)), net(vec2(v * 24., u * 7.) + 31.), tiny), thread(v * 5.5 + .35 * u + .22 * sin(v * 17.), .022), ahead), rows = max(near(u - .30, .03), near(u + .52, .02));
         float sheen = smoothstep(.35, 0., abs(fract(v * 1.4 + u * .22) - .5));
-        c = c * (1. - .26 * max(cells, min(rows, 1.))) + .10 * sheen;
+        c = c * (1. - .26 * max(cells, rows)) + .10 * sheen;
         return c * (1. - .62 * smoothstep(.80, .90, u)) * (1. - .6 * smoothstep(.72, .74, v) * smoothstep(.86, .84, v) * smoothstep(.30, .36, u)) * mix(.80, 1., smoothstep(0., .2, v));
     }
     if (kind > 2.5) return c * (1. - .34 * (1. - smoothstep(.05, .13, a)) * smoothstep(1., .8, v)) * (1. - .20 * thread(v * 8. - a * .9, .10) * smoothstep(.1, .3, a)) * mix(1.06, .90, a); // a feather

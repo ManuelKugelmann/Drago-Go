@@ -71,7 +71,7 @@ function shaped({ arm: open, fans = [], blades, over, short, grain: drawn, rest 
     const row = ({ of, flat: thin, list, cut, pale = 0, grain = drawn }, aside) => {
         const middle = middleOf(list.map((one) => one[2])), { shares, wide: widths, edges } = CUTS[cut], [lit, dark] = [colours[of].lit, colours[of].dark].map((tone) => mix(tone, PALE, pale));
         list.forEach(([out, behind, angle, far, broad], i) => {
-            const seat = folds && typeof rest.from === 'number' ? [out * rest.from, behind * rest.from + (1 - rest.from) * 0.06] : folds ? rest.arm[2] : [out, behind], turn = turned(angle, middle), ends_ = [place(seat), place(go(seat, turn, reach(far)))], over_ = aside + 0.003 * i;
+            const seat = folds && typeof rest.from === 'number' ? [out * rest.from, behind * rest.from + (1 - rest.from) * 0.06] : folds ? rest.arm[2] : [out, behind], turn = turned(angle, middle), ends_ = [place(seat), place(go(seat, turn, reach(far)))], over_ = aside + (folds && rest.over ? rest.over : 0.003) * i;
             const across = unit([ends_[1][1] - ends_[0][1], ends_[0][0] - ends_[1][0], 0]), deeper = i % 2 ? 0.12 : 0, line = shares.map((share) => place(go(seat, turn, reach(far) * share), over_));
             const one = tube(line, widths.map((value) => value * broad * long), { flat: thin, across, tones: shares.map((share) => mix(dark, lit, Math.max(0, (cut === 'sharp' ? 0.15 : 0.35) + 0.65 * share - deeper))), around: 4 });
             if (edges) shares.forEach((_, j) => [0, 2].forEach((k, side) => { for (let n = 0; n < 3; n++) { const at = (j * 4 + k) * 3 + n; one.at[at] = line[j][n] + (one.at[at] - line[j][n]) * edges[(side + i) % 2][j]; } }));

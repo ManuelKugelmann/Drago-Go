@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { Bone, Vector3 } from 'three';
+import { Bone, Euler, Quaternion, Vector3 } from 'three';
 import { WING_TYPES } from '../src/data/dragonWingTypes.js';
 import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS } from '../src/data/dragonForms.js';
 import { FOOTING, footingOf, spotsUnder } from '../src/dragons/form/footing.js';
 import { bonesOf, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
+import { limbTurns } from '../src/dragons/form/aim.js';
 import { legTurns, lidsAt, poseOf, strideOf } from '../src/dragons/form/poses.js';
 import { wildGrowth, wildLook } from '../src/care/wild.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
@@ -28,6 +29,18 @@ test('3D form: every bone hangs on one that comes before it, pairs mirror each o
         assert.equal(seen.size, bones.length);
         const of = (key) => bones.find((bone) => bone.key === key).at;
         assert.deepEqual(of('hind1R'), [of('hind1L')[0], of('hind1L')[1], -of('hind1L')[2]]);
+    }
+});
+
+test('3D form: a raised arm points where it shall, however it was painted', () => {
+    const ways = [[1, 0.1, 0.25], [1.2, 1, 0.1], [0.5, 1, 0]];
+    for (const name of Object.values(KIND_FORMS)) {
+        const { at } = restOf(rigOf(name)), joints = [1, 2, 3, 4].map((i) => at[`fore${i}L`]), held = new Quaternion();
+        limbTurns(joints, ways).forEach((turn, i) => {
+            held.multiply(new Quaternion().setFromEuler(new Euler(...turn)));
+            const goes = new Vector3(...joints[i + 1]).sub(new Vector3(...joints[i])).applyQuaternion(held);
+            assert.ok(goes.angleTo(new Vector3(...ways[i])) < 1e-3, `${name} ${i}`);
+        });
     }
 });
 

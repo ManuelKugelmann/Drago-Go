@@ -4,7 +4,7 @@
 // arm: [out, back, how thick] from the shoulder on. fans: skin between rays that begin at one place: rays [angle, long], sag: how far its edge is drawn in between two rays, bones: how thick the rays are, 0 for none, rim: from here on its edge has the colour of the horns, 1 for none.
 // blades, over, short: rows of feathers, leaves or crystals: [out, back, angle, long, wide] each, flat: how thick against their width, of: which colour they have, pale: how much lighter, cut: how their outline goes (wings.js).
 // grain: what is drawn on them (shade.js); warm: so much of the hide's colour is in its skin, where light comes through.
-// rest: folded, as it is held on foot: pose: [aside, round, back] radians, turn: where its middle ray points, tight: how much of the angles between the rays is left, long: of their length, size: of all of it, arm: where that lies then, from: where the fans and rows begin.
+// rest: folded, as it is held on foot: pose: [aside, round, back] radians, turn: where its middle ray points, tight: how much of the angles between the rays is left, long: of their length, size: of all of it, arm: where that lies then, from: where the fans and rows begin, over: how far each blade lies over the next (left out: hardly).
 export const WING_TYPES = {
     fingers: { // as a bat has them, five long fingers and a deep edge
         bends: true, warm: 0.6, grain: 'skin',
@@ -50,7 +50,7 @@ export const WING_TYPES = {
         grain: 'crystal',
         arm: [[0, 0, 0.05], [0.1, 0.01, 0.045]],
         blades: { of: 'horns', flat: 0.42, cut: 'sharp', list: [[0.03, -0.01, -8, 0.96, 0.075], [0.03, 0, 13, 0.6, 0.064], [0.02, 0.01, 33, 0.8, 0.07], [0.02, 0.02, 55, 0.4, 0.056], [0, 0.02, 78, 0.54, 0.056]] },
-        rest: { pose: [0.36, 0.28, 0], turn: 78, tight: 0.5, long: 0.8, size: 0.88, arm: [[0, 0], [0.06, 0.06]], from: 1 },
+        rest: { pose: [0.36, 0.28, 0], turn: 84, tight: 0.17, long: 0.86, size: 0.9, arm: [[0, 0], [0.06, 0.06]], from: 1, over: 0.011 },
     },
     stubs: { // wings to be: too small to fly with, it seems
         warm: 0.35, grain: 'skin',

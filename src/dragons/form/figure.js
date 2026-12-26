@@ -30,7 +30,7 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
     let made = null;
     /** Its body depends on how old and how full it is, not on how large it is drawn. */
     function formOf(growth, fed) {
-        if (made?.growth === growth && made.fed === fed) return made;
+        if (made && made.growth === growth && made.fed === fed) return made;
         if (made) putAway(made.form);
         const air = airOf();
         return (made = { growth, fed, air, form: createForm(shared, { dragon, growth, fed, air }) });
