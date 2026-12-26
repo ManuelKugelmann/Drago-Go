@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { asideFrom, eyeOn, horizonOf, screenOf, uprightTall } from '../src/adventure/deep/eye.js';
+import { DRAGON_HALF, asideFrom, asideIn, eyeOn, horizonOf, screenOf, uprightTall } from '../src/adventure/deep/eye.js';
 import { layerOf } from '../src/adventure/deep/banks.js';
 import { HEIGHT, broad, crownsOf, fieldOf, groundOf, heightAt, sidesOf, topOf } from '../src/adventure/deep/land.js';
 import { lookOf, tileFor } from '../src/adventure/look.js';
@@ -215,4 +215,23 @@ test('an eye that sways with the phone keeps the dragon where it is, and near th
             assert.ok(Math.abs(nearGoes) < size.tile / 2 && Math.abs(farGoes) < size.tile / 2, 'only a little');
         }
     }
+});
+
+test('wherever the dragon can stand, all of its picture is in the window: at the rim of a level, and where it steps aside there', () => {
+    let cut = 0;
+    for (const island of LEVELS) {
+        const { heightOf, bend } = groundIn(island), state = allDone(island);
+        for (const [width, height] of PICTURES) {
+            const size = { width, height, tile: tileFor(width) };
+            for (const { x, y } of walkable(island)) {
+                const [bentX, bentZ] = bend.to(x + 0.5, y + 0.5), view = eyeOn(island, { x: bentX, z: bentZ }, size);
+                const wish = asideFrom(island, state, { x, y }), aside = asideIn(view, size, [bentX, 0, bentZ], wish);
+                if (aside !== wish) cut += 1;
+                const [sideX, sideZ] = bend.to(x + 0.5 + aside, y + 0.5), seen = screenOf(view, [sideX, heightOf(x, y), sideZ], size), half = DRAGON_HALF * seen.unit;
+                assert.ok(Math.abs(aside) <= Math.abs(wish) && aside * wish >= 0, 'never further than wished, never to the other side');
+                assert.ok(seen.x - half >= -1 && seen.x + half <= width + 1, `${island.id} ${width}x${height} at ${x},${y}: from ${Math.round(seen.x - half)} to ${Math.round(seen.x + half)}`);
+            }
+        }
+    }
+    assert.ok(cut > 0, 'somewhere a step aside is shorter than wished');
 });

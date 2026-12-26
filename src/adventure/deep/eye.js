@@ -10,6 +10,7 @@ const EYE = { down: 40, far: 11, low: 0.16 };
 const SKY = { down: 13, horizon: 0.5 };
 const MARGIN = { side: 3, back: 3, front: 1.5 }; // tiles from the rim at which the eye stops following
 const ROOM = 1.2; // tiles that are always seen beside the dragon, in the smallest window too
+export const DRAGON_HALF = 0.85; // tiles from the middle of the dragon to the end of its picture
 const FINGER = 48; // CSS px
 
 const between = (value, low, high) => (low > high ? (low + high) / 2 : Math.max(low, Math.min(high, value)));
@@ -27,17 +28,30 @@ export function eyeOn(island, dragon, { width, height, tile }, up = 0, sway = [0
     const room = Math.max(0, width / 2 / tile - ROOM), x = between(between(dragon.x, MARGIN.side, island.width - MARGIN.side), dragon.x - room, dragon.x + room), z = between(dragon.z, MARGIN.back, island.height - MARGIN.front);
     // the dragon stands a little below the middle: the way ahead is worth more than the way back
     const ahead = z - EYE.low * (1 - up) * half * EYE.far / Math.sin(slant), gaze = slant + (Math.atan(SKY.horizon * half) - slant) * up;
-    const rests = [x, Math.sin(slant) * EYE.far, ahead + Math.cos(slant) * EYE.far], eye = [rests[0] + sway[0], rests[1] + sway[1], rests[2]];
-    return camera({
-        eye, target: [x, rests[1] - Math.sin(gaze) * EYE.far, rests[2] - Math.cos(gaze) * EYE.far],
+    const high = Math.sin(slant) * EYE.far, back = ahead + Math.cos(slant) * EYE.far;
+    const from = (middle, [aside, higher]) => camera({
+        eye: [middle + aside, high + higher, back], target: [middle, high - Math.sin(gaze) * EYE.far, back - Math.cos(gaze) * EYE.far],
         fovY: 2 * Math.atan(half), aspect: width / height, near: 0.5, far: 120,
     });
+    // The dragon stands below the middle, nearer to the eye than `tile` is measured for: a tile is larger there. Measured where it stands,
+    // it keeps its room at the rim of a level too, where the eye would stop following.
+    const seen = screenOf(from(x, [0, 0]), [dragon.x, 0, dragon.z], { width, height }), needs = ROOM * seen.unit;
+    const off = needs * 2 > width ? seen.x - width / 2 : Math.max(0, seen.x + needs - width) - Math.max(0, needs - seen.x);
+    return from(x + off / seen.unit, sway);
 }
 
 /** Where a point of the level is in the picture: { x, y, unit: CSS px a tile has there }. */
 export function screenOf(view, [x, y, z], { width, height }) {
     const seen = project(view, [x, y, z]);
     return { x: (seen.x + 1) / 2 * width, y: (1 - seen.y) / 2 * height, unit: height / 2 / Math.tan(view.fovY / 2) / seen.depth };
+}
+
+/** How much of a step to the side (wish, tiles) the dragon takes, so that all of its picture stays in the window. at: where the middle of its tile is drawn. */
+export function asideIn(view, size, at, wish) {
+    if (!wish) return 0;
+    const seen = screenOf(view, at, size), half = DRAGON_HALF * seen.unit;
+    const free = Math.max(0, (wish > 0 ? size.width - seen.x - half : seen.x - half) / seen.unit);
+    return Math.sign(wish) * Math.min(Math.abs(wish), free);
 }
 
 const STRETCH = 3; // an upright picture is never made taller than this many times its height

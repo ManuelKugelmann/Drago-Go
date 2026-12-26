@@ -20,7 +20,7 @@ import { drawStandingTile, roomBehind, standingNames } from '../standing.js';
 import { variedStands } from '../stands.js';
 import { drawThing } from '../things.js';
 import { hangDrift } from './drifting.js';
-import { asideFrom, eyeOn, horizonOf, screenOf, slantOf, tileUnder, uprightTall } from './eye.js';
+import { asideFrom, asideIn, eyeOn, horizonOf, screenOf, slantOf, tileUnder, uprightTall } from './eye.js';
 import { createLean } from '../../encounter/lean.js';
 import { bentPieces, layerOf } from './banks.js';
 import { BEYOND, HEIGHT, crownsOf, fieldOf, groundOf, heightAt, sheetOf, sidesOf, topOf } from './land.js';
@@ -204,7 +204,8 @@ export function createDeep(scene, { lost, ready, inSight }) {
     // a still dragon is not drawn again once it stands, so then it has to be there.
     function stepAside(state, target) {
         const behind = thingAt(island, state.x, state.y - 1), stops = !target || behind === thingAt(island, target.x, target.y);
-        const goal = behind && stops && !scene.ending && upright.has(behind.id) ? asideFrom(island, state, state) : 0;
+        const wish = behind && stops && !scene.ending && upright.has(behind.id) ? asideFrom(island, state, state) : 0;
+        const goal = view ? asideIn(view, size, spot(state.x + 0.5, 0, state.y + 0.5), wish) : wish; // only as far as all of it stays in the picture
         const now = performance.now(), most = !scene.walker && !target ? Infinity : SIDESTEP.speed * Math.min(SIDESTEP.gap, (now - stepped) / 1000);
         stepped = now;
         aside += Math.max(-most, Math.min(most, goal - aside));
