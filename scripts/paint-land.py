@@ -1,7 +1,7 @@
 """Paints what the endless land behind the garden is made of and what one holds there, public/art/land/, by code.
 Seamless tiles, 512 x 512, in the manner of the layers of "Steinschatz" (paint-layers.py): hewn stones, boards, straw, fibre plants, roots, a vein of crystals.
 The earth, 1024 x 1024: most of what one sees of the land is earth, so it is large and nothing in it comes back soon.
-Things, 96 x 96: glove, shovel, crystal lamp (its crystal is the painted one of the caves), a whole small ladder for the board.
+Things, 96 x 96: glove, spyglass, shovel, crystal lamp (its crystal is the painted one of the caves), a whole small ladder for the board.
 The ladder in the land, 96 x 96, one cell each: a piece that goes on above and below, and its upper end.
 
   python scripts/paint-land.py [name ...]
@@ -176,6 +176,15 @@ def glove(c):
     return out
 
 
+def spyglass(c):
+    """Three tubes of a spyglass drawn out, wood and brass, its large glass towards the upper right."""
+    tube = lambda key, x, wide, long: body(key, f'M{x} {50 - wide}H{x + long}V{50 + wide}H{x}Z', '#c98f58', '#94602f', '#5d3a1c', f'<path d="M{x + 3} {50 - wide * 0.45}h{long * 0.55}M{x + long * 0.3} {50 + wide * 0.35}h{long * 0.5}" fill="none" stroke="#5a371f" stroke-width="0.9" stroke-linecap="round" opacity="0.5"/>')
+    ring = lambda key, x, wide, long=6: body(key, f'M{x} {50 - wide}Q{x + long / 2} {48.6 - wide} {x + long} {50 - wide}V{50 + wide}Q{x + long / 2} {51.4 + wide} {x} {50 + wide}Z', '#f3dc92', '#cfa448', '#8a6524')
+    tubes = tube('eye', 2, 7.5, 27) + ring('end', -2, 9.5) + tube('middle', 28, 11, 30) + ring('first', 25, 12.5) + tube('large', 57, 15, 32) + ring('second', 54, 16.5)
+    glass = body('brim', 'M86 31Q91 29 97 31Q101 50 97 69Q91 71 86 69Q90 50 86 31Z', '#f3dc92', '#cfa448', '#8a6524') + body('glass', 'M96 33Q102 50 96 67Q91 50 96 33Z', '#e6f3f7', '#a9ccd8', '#6f98a8')
+    return f'<g transform="translate(50 50) rotate(-42) scale(0.98) translate(-48 -50)">{tubes}{glass}</g>'
+
+
 def shovel(c):
     """A small spade, leaning: a handle of wood with a grip, a blade of iron that has seen earth."""
     wood = body('stick', 'M46 18H54V60H46Z', '#d9a668', '#b57f47', '#80532b') + body('grip', 'M34 5C34 2 38 2 40 3H60C62 2 66 2 66 5V12C66 15 62 15 60 14H56C56 18 55 20 54 22H46C45 20 44 18 44 14H40C38 15 34 15 34 12Z', '#d9a668', '#b57f47', '#80532b')
@@ -211,7 +220,7 @@ def ladder(c):
     return f'<g transform="translate(50 50) rotate(10) scale(0.92) translate(-50 -50)">{rail("left", 29)}{rail("right", 62)}{steps}</g>'
 
 
-THINGS = {'glove': glove, 'shovel': shovel, 'lamp': lamp, 'ladder': ladder}
+THINGS = {'glove': glove, 'spyglass': spyglass, 'shovel': shovel, 'lamp': lamp, 'ladder': ladder}
 PIECES = {'ladder-goes-on': rungs, 'ladder-ends': lambda c: rungs(c, 6)}  # one above the other: hardly any brush strokes, they would not meet
 
 if __name__ == '__main__':

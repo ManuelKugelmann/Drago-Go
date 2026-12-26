@@ -42,7 +42,7 @@ export const HELD_NAMES = { hand: 'Handschuh: das Land verschieben', spyglass: '
  *  pinch: two fingers that come so much nearer to one another (or as much apart) do the same. */
 export const FAR = { near: 0.5, ms: 320, pinch: 0.75 };
 /** The painted pictures of things (public/art/); without them they are drawn by code (land/things.js). */
-export const PICTURES = { hand: 'land/glove', shovel: 'land/shovel', lamp: 'land/lamp', ladder: 'land/ladder' };
+export const PICTURES = { hand: 'land/glove', spyglass: 'land/spyglass', shovel: 'land/shovel', lamp: 'land/lamp', ladder: 'land/ladder' };
 /** What stands in a single cell of the land, a whole cell wide: a piece of ladder that goes on, its upper end, the lamp. */
 export const STANDING = { ladder: 'land/ladder-goes-on', ladderEnd: 'land/ladder-ends', lamp: 'land/lamp' };
 
