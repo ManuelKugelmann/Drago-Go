@@ -15,8 +15,6 @@ const MAX_DIGITS = 4;
 const LAST_SEEN = 1300; // ms to see the finished wall
 const PLACE = { upright: 'deep/field-behind', near: 'deep/field-near', across: 'deep/field-wide-behind' }; // the field, by the shape of the window
 const STONES = ['wall/stone-170', 'wall/stone-130b', 'wall/stone-170b', 'wall/stone-130']; // no two neighbours are the same stone
-const SLABS = 4; // public/art/wall/slab-1 … 4
-const TURNS = [1.5, -1, 0.5, -1.5, 1]; // degrees by which the stones with the digits lie askew in the grass
 const ASKS = 'Welche Zahl fehlt?';
 const key = ([row, index]) => `${row}-${index}`;
 
@@ -120,20 +118,16 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         const entry = entryOf(selected);
         enter(pressed === 'back' ? entry.slice(0, -1) : (entry + pressed).slice(0, MAX_DIGITS));
     });
-    [...pad.children].forEach((button, index) => { // every key is a stone: a slab in the grass, or a hewn stone of a second small wall (pyramid.css)
-        button.style.setProperty('--slab-art', artUrl(`wall/slab-${((index * 3 + Math.floor(index / 3)) % SLABS) + 1}`));
-        button.style.setProperty('--stone', artUrl(STONES[index % STONES.length]));
-        button.style.setProperty('--turn', `${TURNS[index % TURNS.length]}deg`);
-    });
+    [...pad.children].forEach((button, index) => button.style.setProperty('--stone', artUrl(STONES[index % STONES.length]))); // every key is a hewn stone of a second small wall (pyramid.css)
 
     site.append(pad);
     stage.append(screen);
-    const dragon = placeDragon(spot, friend, 'side');
+    const dragon = placeDragon(spot, friend, 'front');
     new ResizeObserver(() => dragon.fit()).observe(spot);
     arrive([...wall.querySelectorAll('.pyramid-brick')].reverse()); // from the ground up
     say(ASKS);
     select(nextBrick(pyramid.size, known));
     const [row, index] = selected, below = [[row + 1, index], [row + 1, index + 1]].map(brickAt).filter(Boolean);
     teach.point(brickAt(selected), undefined, dragOver(...below, brickAt(selected))); // two stones carry the one above them
-    return pictures([PLACE[site.clientWidth > site.clientHeight ? 'across' : 'upright'], STONES[0], 'wall/gap', 'wall/slab-1']).then(drawn); // the field is there with its wall when the game comes into sight
+    return pictures([PLACE[site.clientWidth > site.clientHeight ? 'across' : 'upright'], STONES[0], 'wall/gap']).then(drawn); // the field is there with its wall when the game comes into sight
 }
