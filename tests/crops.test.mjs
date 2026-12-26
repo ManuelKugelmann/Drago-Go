@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { harvested, hasRoom, nextBed, rained, ripeNow, soonest, stateOf, validFarm, work } from '../src/care/crops.js';
+import { bedAt, comesAway, harvested, hasRoom, nextBed, piecesOn, rained, ripeNow, soonest, stateOf, validFarm, work } from '../src/care/crops.js';
 import { MAX_FOOD } from '../src/care/food.js';
 import { MATERIALS } from '../src/care/materials.js';
 import { MOST_TREATS } from '../src/care/treats.js';
-import { BEDS, CROPS, WORKS } from '../src/data/crops.js';
+import { allHits } from '../src/clear/heap.js';
+import { BEDS, CROPS, FALLOW, WORKS } from '../src/data/crops.js';
 import { FOODS } from '../src/data/foods.js';
 import { NATURE } from '../src/data/nature.js';
 
-const MINUTE = 60_000, NOW = 1_000_000_000, EMPTY = validFarm(null, NOW);
+const MINUTE = 60_000, NOW = 1_000_000_000, EMPTY = validFarm(null, NOW), CLEARED = Object.fromEntries(Object.values(FALLOW).flat().map((piece) => [piece.id, allHits([piece])]));
 
 test('every crop gives something the child has a use for, and takes some time twice', () => {
     for (const [id, { name, gives, rests }] of Object.entries(CROPS)) {
@@ -47,8 +48,9 @@ test('a clock that is put back does not stop a plant for longer than it needs', 
 });
 
 test('a stored farm keeps only what there is', () => {
-    for (const broken of [null, 7, 'x', [], { beds: 3 }, { beds: { a: { crop: 'gold', done: 1 }, b: { crop: 'cress', done: 9 }, c: { crop: 'cress', done: 0 }, z: { crop: 'cress', done: 1 } }, seen: 'x' }]) assert.deepEqual(validFarm(broken, NOW), { beds: {}, seen: [] });
-    assert.deepEqual(validFarm({ beds: { a: { crop: 'cress', done: 1 } }, seen: ['Was?', 3] }, NOW), { beds: { a: { crop: 'cress', done: 1, since: NOW } }, seen: ['Was?'] });
+    for (const broken of [null, 7, 'x', [], { beds: 3 }, { beds: { a: { crop: 'gold', done: 1 }, b: { crop: 'cress', done: 9 }, c: { crop: 'cress', done: 0 }, z: { crop: 'cress', done: 1 } }, seen: 'x' }]) assert.deepEqual(validFarm(broken, NOW), { beds: {}, dug: {}, seen: [] });
+    assert.deepEqual(validFarm({ beds: { a: { crop: 'cress', done: 1 } }, seen: ['Was?', 3] }, NOW), { beds: { a: { crop: 'cress', done: 1, since: NOW } }, dug: {}, seen: ['Was?'] });
+    assert.deepEqual(validFarm({ dug: { e1: 7, e2: 1, x: 3 } }, NOW).dug, { e1: 1, e2: 1 });
 });
 
 test('the harvest lies in the basket; a full one takes no more', () => {
@@ -57,6 +59,25 @@ test('the harvest lies in the basket; a full one takes no more', () => {
     assert.deepEqual(harvested('cress', none).treats, { cress: 2 });
     assert.ok(hasRoom('cress', none) && hasRoom('cress', { food: MAX_FOOD, treats: { cress: MOST_TREATS - 1 } }));
     assert.ok(!hasRoom('cress', { food: 0, treats: { cress: MOST_TREATS } }) && !hasRoom('currants', { food: MAX_FOOD, treats: {} }));
+});
+
+test('two beds lie under stones: every right answer cracks one or takes it away, then the bed is like the others', () => {
+    for (const [id, pieces] of Object.entries(FALLOW)) {
+        let farm = EMPTY;
+        const gained = {};
+        for (let i = 0; i < allHits(pieces); i++) {
+            assert.deepEqual([bedAt(farm, id, NOW).stage, bedAt(farm, id, NOW).wants, bedAt(farm, id, NOW).asks], ['stones', 'clear', null]);
+            for (const [kind, many] of Object.entries(comesAway(farm, id) ?? {})) gained[kind] = (gained[kind] ?? 0) + many;
+            farm = work(farm, id, NOW);
+        }
+        assert.ok(Object.keys(gained).length && Object.keys(gained).every((kind) => MATERIALS.includes(kind)));
+        assert.ok(piecesOn(farm, id).every(({ state }) => state === 'gone'));
+        assert.equal(bedAt(farm, id, NOW).wants, 'sow');
+        assert.equal(work(farm, id, NOW, 'cress').beds[id].crop, 'cress');
+        assert.deepEqual(validFarm(farm, NOW).dug, farm.dug);
+    }
+    assert.deepEqual(piecesOn(EMPTY, 'a'), []);
+    assert.equal(comesAway(EMPTY, 'a'), null);
 });
 
 test('rain waters what is thirsty and nothing else', () => {
@@ -79,10 +100,12 @@ test('the dragon goes from bed to bed, and knows when it is worth coming back', 
     assert.equal(nextBed(EMPTY, NOW), 'a');
     assert.equal(nextBed(EMPTY, NOW, 'a'), 'b');
     let farm = EMPTY;
+    farm = { ...farm, dug: CLEARED };
     for (const id of BEDS) farm = work(work(farm, id, NOW, 'flowers'), id, NOW);
     assert.equal(nextBed(farm, NOW), null);
+    assert.equal(nextBed({ ...farm, beds: { a: farm.beds.a, b: farm.beds.b, c: farm.beds.c, d: farm.beds.d }, dug: {} }, NOW), 'e', 'what is not cleared yet is there when all the others grow');
     assert.equal(soonest(farm, NOW), CROPS.flowers.rests[0] * MINUTE);
-    assert.equal(nextBed(farm, NOW + soonest(farm, NOW), 'd'), 'a');
+    assert.equal(nextBed(farm, NOW + soonest(farm, NOW), 'f'), 'a');
 });
 
 test('what flies into the basket is what the harvest gives', () => {

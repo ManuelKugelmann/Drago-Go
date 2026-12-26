@@ -1,46 +1,51 @@
 // The farm in real depth: the hill (scene3d/hillside.js) with beds of dug earth and what grows in them. Which plants, how high and how many: src/data/crops.js.
 import { calm } from '../calm.js';
+import { GONE_AFTER, pile, shaken } from '../clear/loose.js';
 import { BEDS, CROPS, WEED } from '../data/crops.js';
 import { FIELD_PLANTS } from '../data/farmland.js';
+import { RUBBLE } from '../data/rubble.js';
 import { createHillside } from '../scene3d/hillside.js';
 import { sizeOf } from '../unpacked.js';
 import { bedMesh, heapAt } from './bed.js';
 import { basketAt, bedsIn, plantsIn } from './layout.js';
 import { signOf } from './stake.js';
 
-const EARTH = { dry: [1.3, 1.02, 0.76], wet: [0.86, 0.63, 0.47] }, HEAP = 0.24; // colours over the grey picture of the ground; units
+const EARTH = { dry: [1.3, 1.02, 0.76], wet: [0.86, 0.63, 0.47] }, HEAP = 0.24, UNDUG = { heap: 0.07, part: 0.86 }; // colours over the grey picture of the ground; units; the earth of a bed that is not cleared yet
 const LOW_PX = 480, SPROUT = 0.42; // px; units high
-const SPRING_MS = 720, APART_MS = 45; // a plant shoots up, one after the other
+const SPRING_MS = 720, APART_MS = 45, SETTLED_MS = GONE_AFTER * 1000 + 60; // a plant shoots up, one after the other; until everything at a bed stands still again
+const LOOKS = { whole: '', cracked: '-cracked', gone: '-rest' };
 const HANGS = { high: 0.84, wide: 1.06, pale: [1.02, 0.94, 0.76, 0.22] }; // a thirsty plant
 const DRAGON = 1.9, BASKET = 0.8, STAKE = 0.72; // units high
 
 /** From small to full size, a little beyond it and back. t: 0..1 */
 const shoots = (t) => (t >= 1 ? 1 : 1 - (1 - t) ** 2 * Math.cos(t * 7.5));
+const heapOf = ({ stage }) => (stage === 'stones' ? UNDUG.heap : HEAP);
 const artOf = (crop, stage) => `farm/${crop}-${stage}`;
 /** What of a crop is seen: null where there is only earth. */
 const plantOf = ({ crop, stage }) => {
-    if (stage === 'bare' || stage === 'sown') return null;
+    if (['stones', 'bare', 'sown'].includes(stage)) return null;
     const { high, count, art } = CROPS[crop].plants;
     return { art: stage === 'sprout' ? 'farm/sprout' : art?.[stage] ?? artOf(crop, stage), high: stage === 'sprout' ? SPROUT : high[stage], count: stage === 'sprout' ? [3, 4] : count };
 };
 const ARTS = ['map/ground/gravel', 'things/basket', WEED.art, 'farm/sprout', ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit }]) => [sign, ...['leaves', 'tall', 'ripe'].map((stage) => plantOf({ crop, stage }).art)])];
 
-/** canvas, light, lost: as for the hill. -> null where it cannot be shown, else its stand, hop, show and leave, and
- *   bed(id, look, fresh)   look: { crop, stage, grown, dry, weeds } what is seen there now; fresh: it has just changed, the plants shoot up
+/** canvas, light, lost: as for the hill; rubble: the kinds of data/rubble.js that still lie there. -> null where it cannot be shown, else its stand, hop, show and leave, and
+ *   bed(id, look, fresh)   look: { crop, stage, grown, dry, weeds, pieces: as piecesOn() of care/crops.js } what is seen there now; fresh: it has just changed, the plants shoot up, a stone cracks or comes away
  *   boxOf(id)              the bed with its plants on the screen, px: { x, y, width, height }
  *   dragonAt(id)           where the dragon stands when it works there, px, as for stand(); null: beside the first bed, before anything is chosen
  *   basket()               where the basket stands, px: { x, y }
  *   painted(now) */
-export async function createFarmPlace(canvas, { light, lost }) {
-    const looks = new Map(), springs = new Map(); // bed -> what is seen there; bed -> when its plants began to shoot up
+export async function createFarmPlace(canvas, { light, lost, rubble = [] }) {
+    const looks = new Map(), springs = new Map(), struck = new Map(); // bed -> what is seen there; bed -> when its plants began to shoot up; bed -> id of the piece that was struck then
+    const arts = [...ARTS, ...rubble.flatMap((kind) => Object.values(LOOKS).map((end) => `clear/${kind}${end}`))];
     let at = null, laidFor = null, drawn = new Map(); // drawn: bed -> keys of its sheets
-    const place = await createHillside(canvas, { light, plants: FIELD_PLANTS, arts: [...new Set(ARTS)], laid, lost });
+    const place = await createHillside(canvas, { light, plants: FIELD_PLANTS, arts: [...new Set(arts)], laid, lost });
     if (!place) return null;
     const { stage, height, picture } = place.land;
 
     function laid(land) {
         laidFor = land;
-        const seen = land.seen(), beds = bedsIn(seen, canvas.clientHeight <= LOW_PX, BEDS.length), [x, z] = basketAt(seen, beds);
+        const seen = land.seen(), beds = bedsIn(seen, canvas.clientHeight <= LOW_PX), [x, z] = basketAt(seen, beds);
         at = { beds: new Map(BEDS.map((id, i) => [id, { ...beds[i], seed: i + 1 }])), basket: [x, land.height(x, z), z] };
         const basket = land.picture('things/basket'), [w, h] = sizeOf(basket);
         land.stage.sheet('basket-shadow', { at: [x + 0.05, at.basket[1], z - 0.02], width: BASKET * w / h * 1.2, height: BASKET * 0.34, below: 0.5, picture: land.shadow, onTop: true, shared: true });
@@ -51,7 +56,7 @@ export async function createFarmPlace(canvas, { light, lost }) {
     /** The earth of a bed, and its plants at the size they have at this moment. */
     function lay(id, now = performance.now()) {
         const look = looks.get(id), bed = at.beds.get(id), one = laidFor, keys = [];
-        one.stage.mesh(`earth-${id}`, bedMesh(one.height, { at: [bed.x, bed.z], ...bed, high: HEAP, colour: look.dry ? EARTH.dry : EARTH.wet }), one.picture('map/ground/gravel'), { soft: true });
+        one.stage.mesh(`earth-${id}`, bedMesh(one.height, { at: [bed.x, bed.z], ...bed, ...(look.stage === 'stones' ? { wide: bed.wide * UNDUG.part, deep: bed.deep * UNDUG.part } : {}), high: heapOf(look), colour: look.dry ? EARTH.dry : EARTH.wet }), one.picture('map/ground/gravel'), { soft: true });
         sheets(id, look, bed, keys, now);
         for (const key of drawn.get(id) ?? []) if (!keys.includes(key)) one.stage.remove(key);
         drawn.set(id, keys);
@@ -61,7 +66,7 @@ export async function createFarmPlace(canvas, { light, lost }) {
         const put = (key, { x, z, high, wide = 1, name, turned = false, own = null, image = art(name) }) => {
             const [w, h] = sizeOf(image), width = (high * w * wide) / h, px = bed.x + x, pz = bed.z + z;
             keys.push(key);
-            on.sheet(key, { at: [px, ground(px, pz) + 0.02 + heapAt(HEAP, bed, x, z), pz], width: turned ? -width : width, height: high, below: 0.02, picture: image, onTop: true, foot: high * 0.05, tufts: true, shared: true, ...(own ? { light: own } : {}) });
+            on.sheet(key, { at: [px, ground(px, pz) + 0.02 + heapAt(heapOf(look), bed, x, z), pz], width: turned ? -width : width, height: high, below: 0.02, picture: image, onTop: true, foot: high * 0.05, tufts: true, shared: true, ...(own ? { light: own } : {}) });
         };
         const plant = plantOf(look);
         if (plant) {
@@ -71,6 +76,12 @@ export async function createFarmPlace(canvas, { light, lost }) {
                 put(`plant-${id}-${i}`, { x, z, high: high * (thirsty ? HANGS.high : 1), wide: thirsty ? HANGS.wide : 1, name: plant.art, turned, own: thirsty ? pale : null });
             });
         }
+        for (const { id: piece, kind, at: [x, z], state } of look.pieces ?? []) {
+            const seconds = struck.get(id) === piece && since !== undefined ? (now - since) / 1000 : -1, part = state === 'gone' ? pile(seconds) : 1;
+            if (!part) continue;
+            const { high } = RUBBLE[kind], whole = sizeOf(art(`clear/${kind}`)), name = `clear/${kind}${LOOKS[state]}`, [w, h] = sizeOf(art(name)); // every state is as wide as the whole piece
+            put(`piece-${piece}`, { x: x * bed.wide + shaken(seconds) * high, z: z * bed.deep, high: ((high * whole[0]) / whole[1]) * (h / w) * part, wide: 1 / part, name });
+        }
         if (look.weeds) for (const [i, [x, z]] of WEED.at.entries()) put(`weed-${id}-${i}`, { x: x * bed.wide, z: z * bed.deep, high: WEED.high * (1 + 0.2 * Math.sin(bed.seed * 3 + i)), name: WEED.art, turned: i % 2 === 1 });
         if (look.crop) { const sign = signOf(look.crop, art(CROPS[look.crop].sign ?? CROPS[look.crop].fruit)); put(`sign-${id}`, { x: Math.sign(bed.x) * bed.wide * 0.36, z: bed.deep * 0.43, high: STAKE, image: sign, own: light.mates }); }
     }
@@ -78,8 +89,10 @@ export async function createFarmPlace(canvas, { light, lost }) {
     return {
         ...place,
         bed(id, look, fresh = false) {
+            const before = looks.get(id)?.pieces ?? [], hit = look.pieces?.find(({ state }, i) => before[i] && before[i].state !== state);
+            if (hit) struck.set(id, hit.id);
             looks.set(id, look);
-            if (fresh && !calm()) springs.set(id, performance.now()); else springs.delete(id);
+            if ((fresh || hit) && !calm()) springs.set(id, performance.now()); else springs.delete(id);
             lay(id);
         },
         boxOf(id) {
@@ -94,10 +107,10 @@ export async function createFarmPlace(canvas, { light, lost }) {
         basket: () => { const { x, y, unit } = place.land.pxOf(at.basket); return { x, y: y - BASKET * 0.55 * unit }; },
         /** A plant that has just come up is laid anew with every picture until it stands. */
         painted(now = performance.now()) {
-            for (const [id, since] of springs) {
-                const bed = at.beds.get(id), over = now - since > SPRING_MS + 10 * APART_MS;
-                if (over) springs.delete(id);
-                sheets(id, looks.get(id), bed, [], now);
+            for (const [id, since] of [...springs]) {
+                if (now - since < SETTLED_MS) { sheets(id, looks.get(id), at.beds.get(id), [], now); continue; }
+                springs.delete(id);
+                lay(id);
             }
             return place.painted(now);
         },

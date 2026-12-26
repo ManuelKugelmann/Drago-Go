@@ -28,4 +28,9 @@ export const WORKS = [
 ];
 
 /** The beds, in the order in which the dragon goes to them. */
-export const BEDS = ['a', 'b', 'c', 'd'];
+export const BEDS = ['a', 'b', 'c', 'd', 'e', 'f'];
+/** What lies on a bed until somebody clears it away, piece by piece (kinds: data/rubble.js, rules: clear/heap.js). at: from the middle of the bed, shares of its width and depth */
+export const FALLOW = {
+    e: [{ id: 'e1', kind: 'boulder-3', at: [0.24, 0.24] }, { id: 'e2', kind: 'boulder-1', at: [-0.17, -0.08] }],
+    f: [{ id: 'f1', kind: 'boulder-3', at: [-0.26, 0.22] }, { id: 'f2', kind: 'log', at: [0.12, -0.1] }],
+};

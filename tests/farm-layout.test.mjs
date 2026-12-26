@@ -1,28 +1,30 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync } from 'node:fs';
-import { BEDS, CROPS, WEED } from '../src/data/crops.js';
+import { BEDS, CROPS, FALLOW, WEED } from '../src/data/crops.js';
 import { FIELD_PLANTS } from '../src/data/farmland.js';
+import { RUBBLE } from '../src/data/rubble.js';
 import { FARM, growsLine } from '../src/data/farmWords.js';
 import { EYE, HILL, TALL } from '../src/data/schoolway.js';
 import { bedMesh, heapAt } from '../src/farm/bed.js';
 import { basketAt, bedsIn, plantsIn } from '../src/farm/layout.js';
 import { hill } from '../src/scene3d/ground.js';
 
-const WINDOWS = [[390, 780], [360, 640], [246, 437], [412, 915], [780, 360], [600, 400], [1280, 800], [2560, 1080], [800, 1280]];
+const WINDOWS = [[390, 780], [360, 640], [246, 437], [412, 915], [780, 360], [600, 400], [1280, 800], [2560, 1080], [800, 1280], [1000, 800], [390, 380], [480, 360]];
 const LOW = 480, FINGER = 48;
 const seenIn = ([wide, high]) => { const { top, bottom } = high <= LOW ? TALL.low : TALL.high, unit = high / (top - bottom); return { unit, left: -wide / 2 / unit, right: wide / 2 / unit, low: high <= LOW }; };
 const enlarge = (z) => EYE[2] / (EYE[2] - z);
 
 test('in every window the beds lie side by side, inside it, and are large enough for a finger', () => {
     for (const size of WINDOWS) {
-        const seen = seenIn(size), beds = bedsIn(seen, seen.low, BEDS.length);
+        const seen = seenIn(size), beds = bedsIn(seen, seen.low);
         assert.equal(beds.length, BEDS.length);
         for (const { x, z, wide, deep } of beds) {
             const more = enlarge(z);
             assert.ok((x - wide / 2) * more > seen.left - 0.1 && (x + wide / 2) * more < seen.right + 0.1, `${size}: ${x}`);
             assert.ok(wide * more * seen.unit >= FINGER, `${size}: narrow`);
             assert.ok(deep > 0.8, `${size}: ${deep}`);
+            for (const plant of FIELD_PLANTS) assert.ok(Math.abs(plant.x - x) > wide / 2 + 0.1 || Math.abs(plant.z - z) > deep / 2 + 0.1, `${size}: ${plant.art} at ${plant.x} stands in a bed`);
         }
         beds.forEach((a, i) => beds.slice(i + 1).forEach((b) => assert.ok(Math.abs(a.x - b.x) > (a.wide + b.wide) / 2 || Math.abs(a.z - b.z) > (a.deep + b.deep) / 2, `${size}: two beds in one place`)));
         for (const { stand: [x, z] } of beds) assert.ok(Math.abs(x) * enlarge(z) < seen.right - 0.2 && beds.every((bed) => Math.abs(x - bed.x) > bed.wide * 0.4 || Math.abs(z - bed.z) > bed.deep * 0.5), `${size}: the dragon`);
@@ -42,6 +44,13 @@ test('plants stand in their bed, on the heap of earth', () => {
     for (const [x, z] of WEED.at) assert.ok(Math.abs(x) < 0.5 && Math.abs(z) < 0.5);
 });
 
+test('what lies on a bed lies inside it, side by side', () => {
+    for (const pieces of Object.values(FALLOW)) {
+        for (const { kind, at: [x, z] } of pieces) assert.ok(RUBBLE[kind] && !RUBBLE[kind].art && Math.abs(x) < 0.4 && Math.abs(z) < 0.4, kind);
+        pieces.forEach((a, i) => pieces.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) > 0.3)));
+    }
+});
+
 test('the earth lies on the hill and runs out into the grass', () => {
     const height = hill(HILL), { positions, uvs, colors } = bedMesh(height, { at: [0.5, 1], wide: 1.8, deep: 1.4, high: 0.2, colour: [1, 0.8, 0.6], seed: 2 }), corners = positions.length / 3;
     assert.ok(corners % 3 === 0 && uvs.length === corners * 2 && colors.length === corners * 4);
@@ -52,7 +61,7 @@ test('the earth lies on the hill and runs out into the grass', () => {
 });
 
 test('every picture of the farm is there', () => {
-    const arts = [WEED.art, 'farm/sprout', 'farm/can', ...FIELD_PLANTS.map(({ art }) => art), ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit, plants }]) => [fruit, sign, ...['leaves', 'tall', 'ripe'].map((stage) => plants.art?.[stage] ?? `farm/${crop}-${stage}`)])];
+    const arts = [...Object.values(FALLOW).flat().flatMap(({ kind }) => ['', '-cracked', '-rest'].map((end) => `clear/${kind}${end}`)), WEED.art, 'farm/sprout', 'farm/can', ...FIELD_PLANTS.map(({ art }) => art), ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit, plants }]) => [fruit, sign, ...['leaves', 'tall', 'ripe'].map((stage) => plants.art?.[stage] ?? `farm/${crop}-${stage}`)])];
     for (const art of new Set(arts)) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
 });
 
