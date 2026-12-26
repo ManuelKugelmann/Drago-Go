@@ -12,6 +12,7 @@ export function deskOf(pixels) {
     if (!desk) {
         const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
         renderer.outputColorSpace = LinearSRGBColorSpace;
+        renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking for them holds everything up for a quarter of a second
         renderer.setClearColor(new Color(0), 0);
         renderer.setScissorTest(true);
         desk = { renderer, scene: Object.assign(new Scene(), { matrixWorldAutoUpdate: false }), camera: new OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 1, 9000), kept: null, leaves: 0 };

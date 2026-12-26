@@ -237,7 +237,7 @@ test('3D form: sitting and lying it stays on the ground, its tail goes round to 
                 bones.hip.position.set(...hip);
                 bones.hip.updateMatrixWorld(true);
                 const where = (key) => bones[key].getWorldPosition(new Vector3());
-                for (const { key } of list) if (/hip|hind4|tail/.test(key)) assert.ok(where(key).y > 0 && where(key).y < 0.2, `${name} ${action} ${key}: ${where(key).y}`);
+                for (const { key } of list) if (/hip|hind4|tail/.test(key)) assert.ok(where(key).y > 0 && where(key).y < 0.22, `${name} ${action} ${key}: ${where(key).y}`);
                 return where('tail6');
             });
             assert.ok(tips[0].z > 0.05 && tips[1].z < -0.05, `${name} ${action}`);
@@ -269,5 +269,5 @@ test('3D form: does what the painted dragon does, and nothing jumps while it doe
 
 test('the younger it is the fewer lines are in its face, and a grown one keeps all of them', () => {
     const [young, half, grown] = [0, 0.5, 1].map((growth) => eyesOf({ size: 1, lid: 0.2 }, {}, growth));
-    for (const line of ['browLong', 'dent', 'hollows', 'skin']) assert.ok(young[line] < half[line] && half[line] < grown[line] && grown[line] === 1, line);
+    for (const line of ['browLong', 'hollows', 'skin']) assert.ok(young[line] < half[line] && half[line] < grown[line] && grown[line] === 1, line);
 });

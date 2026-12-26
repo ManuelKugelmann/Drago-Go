@@ -38,6 +38,7 @@ const IDLE_SECONDS = 2.4, STRIDE = 0.268; // STRIDE: of its height, one round of
 const LIVE_ASPECT = 1.5;
 const STEP_MS = 6; // getting a figure ready takes so much of one picture, or one piece of the work if that is longer
 const desk = { at: 0, spent: 0 }; // all dragons share that time: several that come at once are got ready one after the other
+const FORM_MS = 900; // so long an empty place waits for a 3D form: in a new browser its shader has to be made first, and that takes seconds. Then its painting stands in for it
 const PATIENCE_MS = 1500; // so long the painting waits for its parts before it is shown without them
 const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a scene that moves with it, and standing on its own
 const WATCH_MS = 1600; // so long it keeps looking where a finger was
@@ -68,7 +69,8 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
     let image = null, single = false, parts = null, dressing = []; // only the parts can grow up, take on another shape, have other wings and wear something, and other colours are put on them by the graphics card
     const make = (height) => createFigure(image, dragon, { single, height, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing });
     const tall = () => !options.compact && parts && (dragon.look?.stature || grownOn(dragon)); // may reach over the edge
-    const paint = () => (tall() ? fitted(make, place.height * pixels, place.floor * pixels).figure : make(place.height * pixels))(
+    let formed = false;
+    const paint = () => formed || (tall() ? fitted(make, place.height * pixels, place.floor * pixels).figure : make(place.height * pixels))(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
     const flat = () => {
         if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.snout || dragon.look?.stature || dragon.look?.eyes || irisOf(dragon) || dragon.look?.wings || dragon.look?.wingShape || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || backFinOf(dragon) || clawsOf(dragon) || tipOf(dragon)) stills.set(canvas, Promise.all([paintingsOf(dragon, { pose: cellFor(options), cell }), dressingOf(dragon, options.growth)]).then(([found, grown]) => {
@@ -88,9 +90,13 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         }
         return null;
     };
+    const late = solid && setTimeout(flat, FORM_MS);
     const drawn = solid ? solid().then((figures) => inTurn(() => {
+        clearTimeout(late);
+        formed = true;
+        canvas.getContext('2d').clearRect(0, 0, pixels, pixels);
         try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false }); } finally { figures.drop(); }
-    })).catch((error) => { console.warn(error); return flat(); }) : flat();
+    })).catch((error) => { clearTimeout(late); formed = false; console.warn(error); return flat(); }) : flat();
     if (drawn) stills.set(canvas, drawn);
     return canvas;
 }
@@ -325,8 +331,18 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         Promise.all(onTheWay).then(() => { if (gone) return; waits = false; fetchForms(); show(); });
         onTheWay[0].then(() => { setTimeout(() => { if (waits) { waits = false; show(); } }, PATIENCE_MS); }); // without what is late
     };
-    if (solid) solid().then((made) => { if (gone) { made.drop(); return; } figures = made; waits = false; show(); }).catch((error) => { console.warn(error); solid = null; if (!gone) flat(); });
-    else flat();
+    /** As it is painted, from the side, until its form is there. */
+    const meanwhile = () => Promise.all([partsOf(dragon), dressingOf(dragon, options.growth)]).then(([found, grown]) => {
+        if (gone || figures || !solid || !found || !drawer()) return;
+        parts = found;
+        dressing = grown;
+        waits = false;
+        show();
+    });
+    if (solid) {
+        const late = setTimeout(meanwhile, FORM_MS);
+        solid().then((made) => { clearTimeout(late); if (gone) { made.drop(); return; } figures = made; waits = false; show(); }).catch((error) => { clearTimeout(late); console.warn(error); solid = null; if (!gone) flat(); });
+    } else flat();
 
     return {
         set(changes) {
