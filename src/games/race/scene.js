@@ -4,9 +4,8 @@ import { RACE_LANDS } from '../../data/raceLands.js';
 import { SPECIES } from '../../data/dragons.js';
 import { shuffled } from '../../tasks/chance.js';
 import { sharpnessOf } from '../zoom.js';
-import { inHour } from '../hour.js';
+import { hourOfPlace, inHour } from '../hour.js';
 import { forQuickEyes, hexInHour } from '../hour-colour.js';
-import { lightOf } from '../../encounter/light.js';
 import { breather, picture, preparePlants } from './art.js';
 import { prepareGround } from './ground.js';
 import { createSurface } from './surface.js';
@@ -66,7 +65,7 @@ function lightPlants(plants, hour) {
  */
 export async function createScene(friend, random, quality = 1, time = 'day') {
     const place = RACE_LANDS[friend.category] ? friend.category : 'forest', home = RACE_LANDS[place], others = company(friend, random);
-    const hour = time === 'day' ? null : forQuickEyes(lightOf(place, time).place, time);
+    const hour = forQuickEyes(hourOfPlace(place, time), time);
     const behind = (window.innerWidth > window.innerHeight && home.painting.wide) || home.painting;
     // far ground and far things fade into the painting's own light; the near ground is painted while the painting still loads
     const far = picture(behind.art), light = far.then((image) => hazeOf(image, behind) ?? home.haze);

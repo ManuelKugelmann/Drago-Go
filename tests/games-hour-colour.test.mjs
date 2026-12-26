@@ -41,3 +41,13 @@ test('a game with quick eyes has a lighter night, and the same day and dusk', as
     forQuickEyes(NIGHTS.lava, 'night').slice(0, 3).forEach((part, i) => assert.ok(part >= NIGHTS.lava[i] && part <= Math.max(0.85, NIGHTS.lava[i]), `lava ${i}: a night that glows is hardly lifted`));
     for (const own of Object.values(NIGHTS)) forQuickEyes(own, 'night').slice(0, 3).forEach((part) => assert.ok(part <= 0.85, 'never near the day'));
 });
+
+test('every land of the three games that show the home of a dragon is a meeting place, so it has the light of that place', async () => {
+    const { PLACES } = await import('../src/data/meetings.js');
+    const { RACE_LANDS } = await import('../src/data/raceLands.js');
+    const builder = await import('../src/games/builder/themes.js'), ride = await import('../src/games/ride/themes.js');
+    for (const land of [...Object.keys(RACE_LANDS), ...Object.keys(THEMES), 'no such kind'].map((kind) => [builder.placeOf(kind), ride.placeOf(kind)]).flat()) assert.ok(PLACES[land], land);
+    for (const kind of Object.keys(RACE_LANDS)) assert.ok(PLACES[kind], `${kind}: a land of the flight`);
+    assert.equal(ride.placeOf('ice'), 'ice');
+    assert.equal(builder.placeOf('no such kind'), 'forest');
+});

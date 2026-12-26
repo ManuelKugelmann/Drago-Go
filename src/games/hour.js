@@ -13,6 +13,9 @@ export function hourOf({ art, inside, sky }, time) {
     return place ? lightOf(place, time).place : LIGHTS[time].place;
 }
 
+/** The light on the scenery of a game that shows the land of a kind of dragon. place: an id of data/meetings.js. sky: so much open sky that it takes the white night. */
+export const hourOfPlace = (place, time, sky = false) => hourOf({ art: `encounter-${place}`, sky }, time);
+
 /** Hangs the hour over the game's picture. */
 export function lightGame(overlay, game, time) {
     const light = hourOf(game, time);

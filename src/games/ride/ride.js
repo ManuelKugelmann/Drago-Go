@@ -11,8 +11,9 @@ import { createWalker } from './walker.js';
 import { boxOf } from '../zoom.js';
 import { attachInput } from './input.js';
 import { createHints } from './hints.js';
-import { hourOf } from '../hour.js';
-import { themeFor, themeInHour } from './themes.js';
+import { hourOfPlace } from '../hour.js';
+import { forQuickEyes } from '../hour-colour.js';
+import { placeOf, themeFor, themeInHour } from './themes.js';
 import { createSlider } from '../../dragons/slider.js';
 import { kitMark } from '../../kit/kit.js';
 import { lights } from '../../kit/lights.js';
@@ -31,7 +32,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     root.className = 'ride';
     stage.append(root);
     // made ready while the child picks a row: unpacking pictures would stop the first moment of the ride
-    const theme = themeFor(friend.category), hour = hourOf({ art: theme.look.far, sky: true }, time); // the light of the place whose painting lies behind the hill
+    const theme = themeFor(friend.category), hour = forQuickEyes(hourOfPlace(placeOf(friend.category), time, true), time); // one light on hill, plants and the painting behind
     const painting = createPainter(theme, hour), ratio = pixelsPerUnit(stage.closest('.game') ?? stage), slider = createSlider(friend, tallFor(friend), { ratio });
     const walker = createWalker(friend, tallFor(friend), ratio);
     const warm = () => { if (root.isConnected && (slider.next() || walker.next())) requestAnimationFrame(warm); }; // one of its pictures a frame, so nothing stops

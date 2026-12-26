@@ -26,6 +26,9 @@ export const RINGS = { boost: '#d9963f', star: '#437a96' }, MARKS = { boost: '#f
 
 export const themeFor = (category) => THEMES[category] ?? THEMES.forest;
 
+/** The meeting place (data/meetings.js) whose light of the hour lies on that hill: one light for the hill and the painting behind it. */
+export const placeOf = (category) => (THEMES[category] ? category : 'forest');
+
 /** The same hill in the light of dusk or night (hour: of games/hour.js, null by day): its land and sky; the sun, the rings and what is written stay as they are. */
 export function themeInHour(theme, hour) {
     if (!hour) return theme;
