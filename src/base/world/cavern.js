@@ -13,6 +13,7 @@ import { watchSpeed } from '../../speed.js';
 import { element } from '../dom.js';
 import { CLOSE, INSIDE, WAY_SECONDS, facingAt } from './flight.js';
 import { createClearing } from './clearing.js';
+import { groundSigns } from '../../kit/grounded.js';
 import { dimmed, hourIn } from './hours.js';
 import { createHomes } from './homes.js';
 import { createPartner } from './partner.js';
@@ -25,6 +26,7 @@ const BACK_SECONDS = 0.8; // for each piece of the way back
 const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is felt
 const FLIGHT_GAP = 14, CALM_GAP = 30; // ms from picture to picture at least: while the camera flies, and afterwards, when it only drifts and the dragon is painted as seldom
 const ON_PURPOSE = 0.58; // in the calm the judge of slow devices is told less: 33 to 42 ms are meant there, 50 are slow
+const SIGNS_LIGHT = '--light-signs'; // kit/grounded.js
 const FADE_MS = 300; // as .world in world.css
 
 /**
@@ -56,7 +58,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
     const stage = await createWorldStage(canvas, world, near).catch((error) => { console.warn(error); return null; });
     if (!stage) { node.remove(); return null; }
 
-    const homes = createHomes({ node, stage, world, onPick, onThing });
+    const homes = createHomes({ node, stage, world, onPick, onThing }), light = () => { groundSigns(node, world.picture.art, hourIn(world, time)); sign.style.setProperty(SIGNS_LIGHT, node.style.getPropertyValue(SIGNS_LIGHT)); };
     let clearing = null, share = 1, hour = hourIn(world, time), at = 0, goal = INSIDE, last = performance.now(), paused = false, arrived = null, partner = null, guest = null, facing = 'right';
     const pacer = createPacer(), pace = createPace(), lean = createLean(), noteGap = watchSpeed('visit');
     // the page's own things show only where the camera rests
@@ -102,6 +104,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
         loop.wake();
         return arrival();
     };
+    light();
     const resized = new ResizeObserver(() => { if (at === goal) { stage.draw(at, [0, 0], { hour }); settle(); } });
     resized.observe(node);
     out.addEventListener('click', onLeave);
@@ -118,6 +121,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
         partner?.drop();
         clearing?.drop();
         stage.leave();
+        sign.style.removeProperty(SIGNS_LIGHT); // it hangs on in the home, in the light there
         node.remove();
     }
     function pause(on) { paused = on; partner?.pause(on); clearing?.pause(on); if (!on) loop.wake(); }
@@ -126,7 +130,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
         node,
         live: homes.live,
         buttonOf: homes.buttonOf,
-        look(next) { time = next; hour = dimmed(hourIn(world, time), share); },
+        look(next) { time = next; hour = dimmed(hourIn(world, time), share); light(); },
         dim(next) { share = next; hour = dimmed(hourIn(world, time), share); },
         clear(options) {
             clearing?.drop();

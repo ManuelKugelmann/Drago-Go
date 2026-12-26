@@ -10,6 +10,7 @@ import { project, windowCamera } from '../scene3d/maths.js';
 import { formOfPicture } from '../scene3d/form.js';
 import { fitted, stepDown, stepsSoon } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
+import { tonedFor } from '../kit/grounded.js';
 import { createProps } from '../scene3d/props.js';
 import { breathing, ownGlow, seenFrom } from '../scene3d/glows.js';
 import { meanOf, rootedIn, tintTo } from '../scene3d/rooted.js';
@@ -167,7 +168,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     const farSpot = () => (ground ? reachOn(ground, [0, 0, 0], STAGE.far) : STAGE.far);
     const spots = { front: [0, 0, 0], far: farSpot() };
     const [flat] = stones, footing = place.footing && pictures.get(flat.art) ? { picture: pictures.get(flat.art), form: formOf.get(flat.art), shape: shapeOf(pictures.get(flat.art)), top: flat.top, eye: STAGE.eye } : null;
-    const props = createProps(stage, canvas, () => light.sun, () => light.things, footing); // what is to be tapped is recognised by night, too
+    const props = createProps(stage, canvas, () => light.sun, () => tonedFor(id, light), footing); // what is to be tapped is recognised by night, too
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
     let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right', shows = null; // facing: where it is to look; shows(facing): gives the dragon its picture for it
     const turns = createTurning(TURNS.each);

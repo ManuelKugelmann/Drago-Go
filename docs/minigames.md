@@ -349,7 +349,7 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   320 px, four from 320, five from 360; four boards only for answers of at most seven characters, five for five. A question
   with two gates is only asked while guessing wins fewer than 3 % of the flights. The answers
   hang as boards over their gate from the moment the question is asked and grow as the gate comes; the question stands
-  right above them. The dragons are the painted ones seen from behind; the drawn ones fly until those are ready.
+  right above them. The dragons are the painted ones seen from behind; the drawn ones fly until those are ready. The flight ends in the home of the dragon that flew.
   Right gate: a gust of wind, a roll and sparks; wrong gate: a soft cloud, slower for a moment, the right answer
   stays on the board, then a tailwind (at most 35 %) makes up for the missing gust. Word problems are not asked here:
   reading and working them out takes longer than the way to a gate. Nothing ends early. Three other dragons fly along beside the way and never through a gate, so

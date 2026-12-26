@@ -56,10 +56,11 @@ export function besideTop(row, y, high) {
     return Math.max(EDGE, Math.min(y - (picture?.getBoundingClientRect().height ?? 0), high - row.offsetHeight - EDGE));
 }
 
-// A long word in large letters is wider than its thing on a small phone: then its letters are a little smaller.
+// A long word in large letters is wider than its thing on a small phone: then the letters of all the things are a little smaller; those of the narrow chest, if they have to, by themselves.
 export function fitWords(row) {
     const spans = [...row.children].map((one) => one.querySelector('span'));
     for (const span of spans) span.style.removeProperty('--word');
-    const shares = spans.map((span) => (span.parentElement.clientWidth + 2 * OVER) / span.offsetWidth);
-    spans.forEach((span, i) => { if (shares[i] < 1) span.style.setProperty('--word', `${shares[i] * LETTERS}em`); });
+    const shares = spans.map((span) => (span.parentElement.clientWidth + 2 * OVER) / span.offsetWidth), chest = (span) => span.parentElement.classList.contains('world-other');
+    const all = Math.min(1, ...shares.filter((_, i) => !chest(spans[i])));
+    spans.forEach((span, i) => { const share = chest(span) ? Math.min(all, shares[i]) : all; if (share < 1) span.style.setProperty('--word', `${share * LETTERS}em`); });
 }

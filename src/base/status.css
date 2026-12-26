@@ -16,7 +16,7 @@
     color: #2f1c10;
     font-family: var(--lettering);
     text-shadow: var(--worn);
-    filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 3px 3px rgb(20 14 20 / 0.4));
+    filter: var(--light-signs, brightness(calc(0.2 + 0.8 * var(--light, 1)))) drop-shadow(0 3px 3px rgb(20 14 20 / 0.4));
 }
 .world > .status-board { opacity: 0; visibility: hidden; transition: opacity 0.25s; }
 .world-there > .status-board { opacity: 1; visibility: visible; }

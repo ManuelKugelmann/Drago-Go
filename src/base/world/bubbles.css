@@ -77,7 +77,7 @@
     font-size: var(--word, 0.88em);
     text-shadow: var(--worn);
     text-wrap: balance;
-    filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 2px 2px rgb(20 14 20 / 0.4)); /* in the light of the hour: lightSigns in signpost.js */
+    filter: var(--light-signs, brightness(calc(0.2 + 0.8 * var(--light, 1)))) drop-shadow(0 2px 2px rgb(20 14 20 / 0.4)); /* in the light of the hour and of the place: signpost.js, kit/grounded.js */
 }
 /* the pegs, and the plank's shadow on the ground round them */
 .world-wish > span:not(.kit-mark)::after {
@@ -92,6 +92,19 @@
         linear-gradient(90deg, #5d3b20 30%, #8f6237 30% 70%, #6b4526 70%) 84% 0 / 6px 7px no-repeat,
         radial-gradient(closest-side, rgb(20 24 30 / 0.6), transparent) 0 100% / 100% 9px no-repeat;
 }
+/* what grows or lies there, before the pegs: the sign stands in the place, not in front of it (kit/grounded.js) */
+.world-wish > span:not(.kit-mark)::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    left: -0.8em;
+    right: -0.7em;
+    top: calc(100% - 1.2em);
+    height: 2.3em;
+    background: var(--foot-0, none) var(--at-0, 0%) 100% / auto var(--foot-0-high, 0) no-repeat, var(--foot-1, none) var(--at-1, 100%) 88% / auto var(--foot-1-high, 0) no-repeat;
+}
+.world-wish:nth-child(2) { --at-0: 97%; --at-1: 8%; } /* no two signs stand in the same grass */
+.world-wish:nth-child(3) { --at-0: 100%; --at-1: -900%; }
 /* the thing itself stands in the scene (scene3d/props.js): here only its place and its word */
 .world-wish.in-scene svg { animation: none; }
 .world-wishes .world-wish.stands { background: none; }

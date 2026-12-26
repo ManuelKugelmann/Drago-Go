@@ -26,6 +26,7 @@ import { sayGameMissing } from '../games/missing.js';
 import { earnStars } from '../garden/earn.js';
 import { appear, drawn } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
+import { groundSigns } from '../kit/grounded.js';
 import { lights } from '../kit/lights.js';
 import { asSignpost } from '../signpost.js';
 import { READ_MISSED, pause } from '../pause.js';
@@ -95,6 +96,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             <button type="button" class="encounter-done" hidden>Juhu!</button>`;
         const $ = (selector) => sheet.querySelector(selector);
         const light = weathered(lightOf(id, time), weather);
+        groundSigns(sheet, id, light);
         const place = buildScene(id, light); // the flat picture: until the stage is there, and wherever it cannot be
         sheet.prepend(place);
         const withCamera = () => place.classList.contains('with-camera');
