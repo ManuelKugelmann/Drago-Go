@@ -1,7 +1,9 @@
 // A dragon on a canvas, for every screen: painted (painted/) where its species has a painting, drawn (rig/) otherwise
 // and whenever the painting cannot be loaded.
 import { asPainted } from './kinds.js';
-import { mountPainted, paintedImage, paintedStripSteps, walkOf as walkAsPainted } from './painted/canvas.js';
+import { mountPainted, paintedImage, paintedStripSteps, placeOf, walkOf as walkAsPainted } from './painted/canvas.js';
+import { tallOf } from './painted/body.js';
+import { formFor } from './form/which.js';
 import { isPainted } from './painted/sheets.js';
 import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
 
@@ -40,12 +42,18 @@ export function dragonImage(dragon, size, options) {
  * view: 'side' (default, looking right), 'front', 'halfBack' (going away to the right) or 'back', for idling, 'walk' and 'fly';
  * larger: how many times its size it is shown (a game that is enlarged, games/zoom.js).
  * mirror 'side' and 'halfBack' for the left. From high above, 'back' laid flat on the ground reads as seen from the top.
+ * solid: true: taken from its 3D form if its kind has one (form/strip.js), as it walks on the map; canvas and seconds are the same, `stride` is right once next() has said that all are painted.
  * action 'fly': it flies level, looking right, one beat of the wings in 0.8 seconds.
  * Each next() paints one picture and returns whether more are to come; call it once per animation frame (never in a
  * plain loop: it also says "more" while the sheet is loading) and show the canvas when it returns false.
  */
 export function dragonStripSteps(dragon, size, options) {
     if (!hasPainting(dragon)) return drawnStripSteps(dragon, size, options);
+    const form = options?.solid && formFor(asPainted(dragon));
+    return form ? solidStripSteps(asPainted(dragon), form, size, options) : flatStripSteps(dragon, size, options);
+}
+
+function flatStripSteps(dragon, size, options) {
     return paintedStripSteps(asPainted(dragon), size, options, (canvas) => {
         const drawn = drawnStripSteps(dragon, size, options);
         return () => {
@@ -54,6 +62,14 @@ export function dragonStripSteps(dragon, size, options) {
             return more;
         };
     });
+}
+
+/** From its 3D form; where that cannot be shown, from its painting. */
+function solidStripSteps(dragon, name, size, options) {
+    const flat = flatStripSteps(dragon, size, options), { canvas, frames, seconds } = flat;
+    let taken = null, failed = false, stride = flat.stride;
+    import('./form/strip.js').then(({ takeStrip }) => takeStrip(canvas, dragon, name, { ...options, frames, seconds, place: placeOf(options), tall: options.compact ? 1 : tallOf(options.growth) })).then((strip) => { taken = strip; if (strip.stride) stride = strip.stride; }, (error) => { console.warn(error); failed = true; });
+    return { canvas, frames, seconds, get stride() { return stride; }, next: () => (failed ? flat.next() : taken ? taken.next() : true) };
 }
 
 /**

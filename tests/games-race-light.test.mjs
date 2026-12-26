@@ -1,10 +1,10 @@
 // The light over a painting's horizon, which far ground fades into.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { lightOf } from '../src/games/race/light.js';
 import { SHADE, shadeAt, NEAREST } from '../src/games/race/course.js';
-import { RACE_LANDS } from '../src/data/raceLands.js';
+import { RACE_LANDS, LANE_COLORS } from '../src/data/raceLands.js';
+import { MOST } from '../src/games/how-many.js';
 
 const band = (colours) => Uint8ClampedArray.from(colours.flatMap(([r, g, b]) => [r, g, b, 255]));
 
@@ -22,11 +22,11 @@ test('every land has a haze of its own for where no painting can be read', () =>
     assert.ok(RACE_LANDS.ice.painting.own && RACE_LANDS.ice.painting.wide.own, 'snow keeps its cool white');
 });
 
-test('what stands on the strips between the lanes, or floats there on a river, is a low picture that is there', () => {
-    for (const [name, land] of Object.entries(RACE_LANDS)) {
-        assert.ok(land.strip.length, name);
-        for (const [art, wide] of land.strip) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)) && wide <= 1, `${name}: ${art}`);
-    }
+test('every arch a gate can have has colours of its own, and the way has no strips that fit three arches only', () => {
+    assert.ok(LANE_COLORS.length >= MOST);
+    assert.equal(new Set(LANE_COLORS.map(([color]) => color)).size, LANE_COLORS.length);
+    for (const colors of LANE_COLORS) for (const color of colors) assert.match(color, /^#[0-9a-f]{6}$/);
+    for (const [name, land] of Object.entries(RACE_LANDS)) assert.equal(land.strip, undefined, name);
 });
 
 test('towards the child the ground grows deeper and cooler, and only there', () => {

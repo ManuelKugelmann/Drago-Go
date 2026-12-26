@@ -28,11 +28,11 @@ export function race(seed, subject, grade, play) {
 
 export const lane = (which) => (run) => steer(run, laneX(which));
 export const fidget = (run, hands) => { if (hands() < 0.03) steer(run, hands() < 0.2 ? null : (hands() * 2 - 1) * HALF); };
-// Knows `share` of the answers; decides after 1.5 to 4 seconds, points a little beside the lane, lifts the finger now and then.
+// Knows `share` of the answers; decides after 1.5 to 4 seconds, points a little beside the middle of the arch (the narrower it is, the less), lifts the finger now and then.
 export const child = (share) => {
     let index = -1, goal = 0, after = 0;
     return (run, hands, waited) => {
-        if (run.passed !== index) { index = run.passed; after = 1.5 + 2.5 * hands(); const gate = run.gates[index]; goal = !gate ? 0 : laneX(hands() < share ? gate.right : (gate.right + (hands() < 0.5 ? 1 : 2)) % 3) + (hands() - 0.5) * 2.4; }
+        if (run.passed !== index) { index = run.passed; after = 1.5 + 2.5 * hands(); const gate = run.gates[index], count = gate?.choices.length; goal = !gate ? 0 : laneX(hands() < share ? gate.right : (gate.right + 1 + Math.floor(hands() * (count - 1))) % count, count) + (hands() - 0.5) * 0.6 * ((2 * HALF) / count); }
         if (waited > after) steer(run, goal);
         else if (hands() < 0.02) steer(run, hands() < 0.5 ? null : (hands() * 2 - 1) * HALF);
     };

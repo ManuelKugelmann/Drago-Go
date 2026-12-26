@@ -15,10 +15,10 @@ import { prepareGate, prepareBoards, ARCH, GATE_WIDE, GATE_TALL } from './gates.
 import { expectFlier, prepareFlier, drawFlier, paintOne, settled } from './flier.js';
 import { prepareEffects, cheer, soften, catchSpark, drawWind, drawBits } from './effects.js';
 import { createView, follow, layOut, project, farthest, drawGround, drawStanding, BEHIND } from './course.js';
-import { laneX, LANE } from './track.js';
+import { laneX, HALF } from './track.js';
 import { board } from './sim.js';
 
-const FOCUS = 0.585;         // how wide the eye sees, as a share of the width: at the dragon the three lanes fill the screen
+const FOCUS = 0.585;         // how wide the eye sees, as a share of the width: at the dragon the way fills the screen
 const HORIZON = 0.385, SPAN = 3.75; // where the horizon lies; metres from wing tip to wing tip
 // css px; widest: of one board, on a wide screen; far: of their size, how large the boards are over a gate that is still far away; letters: px they keep at least
 const BOARD = { tall: 50, widest: 170, above: 8, gap: 5, far: 0.75, letters: 14 };
@@ -30,7 +30,7 @@ const GROWING = [70, 16];    // metres from the eye over which the boards grow t
 const NEAR_GATE = [6.2, 12]; // metres from the eye over which the boards settle on their arches
 const CLIMB = 3;             // metres a second upwards that show as a full climb
 const ROLL = 0.75;           // seconds of a roll of joy
-const TUFTS = { until: 46, over: 12 }; // metres from the eye up to which the tufts on the strips stand, and over which they come out of the strip
+const GATE_PIXELS = 768;     // px the picture of a gate is wide: there is one for every number of arches a flight has
 export const LEAST = 0.5;    // of its pixels (a side), what the picture keeps at the very least
 export const EASED = 0.75;   // of its pixels (a side), what the picture keeps when the phone cannot keep up
 const TAU = Math.PI * 2;
@@ -55,15 +55,15 @@ function lightPlants(plants, hour) {
     if (!hour) return plants;
     const done = new Map(); // one kind stands in several lists
     const one = (entry) => { if (!done.has(entry.sizes)) done.set(entry.sizes, entry.sizes.map((canvas) => lit(canvas, hour))); return { ...entry, sizes: done.get(entry.sizes) }; };
-    return { plants: plants.plants.map(one), far: plants.far.map(one), strip: plants.strip.map(one), row: one(plants.row) };
+    return { plants: plants.plants.map(one), far: plants.far.map(one), row: one(plants.row) };
 }
 
 /**
  * Loads the pictures and paints what is painted once. quality: 1, or less where the flight was too slow before (EASED for every step it went down, LEAST at the least).
  * time: 'day', 'dusk' or 'night': land and sky lie in the light this land has at that hour as a meeting place (snow, sand and lava have nights of their own);
- * gates, boards and dragons stay bright.
+ * gates, boards and dragons stay bright. counts: how many arches each gate of the flight has (the answers of its question).
  */
-export async function createScene(friend, random, quality = 1, time = 'day') {
+export async function createScene(friend, random, quality = 1, time = 'day', counts = [3]) {
     const place = RACE_LANDS[friend.category] ? friend.category : 'forest', home = RACE_LANDS[place], others = company(friend, random);
     const hour = forQuickEyes(hourOfPlace(place, time), time);
     const behind = (window.innerWidth > window.innerHeight && home.painting.wide) || home.painting;
@@ -78,13 +78,15 @@ export async function createScene(friend, random, quality = 1, time = 'day') {
     const surface = createSurface(lightGround(levels, hour), haze);
     if (surface) for (const { canvas } of levels) canvas.width = 0; // the graphics card has them now: 11 MB
     await breather();
+    const veiled = { ...land, haze }, arches = new Map(); // a far gate fades into the haze of the hour
+    for (const count of new Set(counts)) { arches.set(count, prepareGate(veiled, GATE_PIXELS, count)); await breather(); }
     return {
         land, hour, haze, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
-        gate: prepareGate({ ...land, haze }, 1024), finish: prepareGate({ ...land, haze }, 1024, true), // a far gate fades into the haze of the hour
+        arches, finish: prepareGate(veiled, GATE_PIXELS, 0),
         backdrop: null, far: null, own: null, others: null, fliers: [], quality, top: 0,
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,
         ask: { tall: QUESTION.tall, x: 0, bottom: 0 }, // tall: set by the page, css px of the question as it stands; x, bottom: where it belongs
-        actors: [], tuft: 0, // tuft: the first tuft of the strips that is not behind the eye yet
+        actors: [],
     };
 }
 
@@ -227,17 +229,11 @@ function drawAlong(ctx, scene, run, dt) {
     const { view, plants, actors, effects } = scene, { track } = run, { things } = track;
     actors.length = 0;
     const add = (z, draw, extra) => { if (z > view.eyeZ && z < view.eyeZ + 200) actors.push({ z, draw, extra }); };
-    for (const stop of track.stops) add(stop, 'gate', scene.gate);
+    track.stops.forEach((stop, i) => add(stop, 'gate', scene.arches.get(run.gates[i].choices.length)));
     add(track.length, 'gate', scene.finish);
     run.rivals.forEach((rival, i) => add(run.z + rival.lead, 'rival', i));
     for (const spark of track.sparks) if (!spark.taken) add(spark.z, 'spark', spark);
     add(run.z, 'own', null);
-    if (plants.strip.length) { // the tufts on the strips, only as far as one can tell them from the strip
-        const { tufts } = track;
-        while (scene.tuft > 0 && tufts[scene.tuft - 1].z > view.eyeZ + 1) scene.tuft--; // a new round begins at the start again
-        while (scene.tuft < tufts.length && tufts[scene.tuft].z <= view.eyeZ + 1) scene.tuft++;
-        for (let i = scene.tuft; i < tufts.length && tufts[i].z < view.eyeZ + TUFTS.until; i++) actors.push({ z: tufts[i].z, draw: 'tuft', extra: tufts[i] });
-    }
     actors.sort((a, b) => b.z - a.z);
     let next = 0, last = things.length - 1;
     while (last >= 0 && things[last].z > view.eyeZ + 200) last--;
@@ -245,13 +241,6 @@ function drawAlong(ctx, scene, run, dt) {
         if (actor.draw === 'gate') drawGate(ctx, view, actor.extra, actor.z);
         else if (actor.draw === 'rival') drawRival(ctx, scene, run, actor.extra);
         else if (actor.draw === 'own') drawOwn(ctx, scene, run, dt);
-        else if (actor.draw === 'tuft') {
-            const tuft = actor.extra, spot = project(view, tuft.z, tuft.x);
-            if (!spot) return;
-            let plant = plants.strip[0];
-            for (const each of plants.strip) if (each.until >= tuft.kind) { plant = each; break; }
-            drawStanding(ctx, view, spot, plant.sizes, plant.wide * tuft.size, tuft.flip, TUFTS.until, TUFTS.over);
-        }
         else {
             const spot = project(view, actor.z, actor.extra.x);
             if (!spot || spot.y > spot.clip + 2 || spot.depth > 120) return;
@@ -273,12 +262,12 @@ function drawAlong(ctx, scene, run, dt) {
 
 const smooth = (t) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
 
-// The three boards hang over their gate from the moment the question is asked: small while the gate is far, with
+// The boards, one for each arch, hang over their gate from the moment the question is asked: small while the gate is far, with
 // strings down to their arches, growing as it comes, and at the end they settle on the arches. The question stands
 // right above them (the page shows it where scene.ask says), so the eye finds question, answers and gate in one place.
 function drawBoards(ctx, scene, run) {
     const { view, ask } = scene, now = board(run);
-    const wide = Math.min(BOARD.widest, view.width / 3 - BOARD.gap * 2), highest = scene.top + QUESTION.gap + ask.tall + QUESTION.gap;
+    const many = now?.gate.choices.length ?? 3, wide = Math.min(BOARD.widest, view.width / many - BOARD.gap * 2), highest = scene.top + QUESTION.gap + ask.tall + QUESTION.gap;
     if (scene.boards && scene.boards.index !== now?.index) {
         scene.boards = null;
         if (now) return; // the new question is written in this picture, its boards are painted in the next: both at once would make it late
@@ -296,21 +285,21 @@ function drawBoards(ctx, scene, run) {
     const least = Math.min(1, Math.max(BOARD.far, BOARD.letters / made[0].size));
     const size = spot ? least + (1 - least) * smooth((GROWING[0] - away) / (GROWING[0] - GROWING[1])) : 1;
     const spread = (made[0].wide - 8) * size;
-    const aside = Math.min(view.width / 2, 1.5 * spread + 4); // from the edge to the middle of the three
+    const aside = Math.min(view.width / 2, (many / 2) * spread + 4), arch = ((2 * HALF) / many); // aside: from the edge to the middle of the row; arch: metres one arch is wide
     const middle = spot ? Math.max(aside, Math.min(view.width - aside, spot.x)) : view.width / 2;
     const over = spot ? Math.min(spot.y, spot.clip) - GATE_TALL * spot.scale - BOARD.above : 0; // where the gate ends above
     let top = view.height;
-    for (let lane = 0; lane < 3; lane++) {
-        const { canvas, wide: w, tall: h } = made[lane];
+    for (let lane = 0; lane < many; lane++) {
+        const { canvas, wide: w, tall: h } = made[lane], off = lane - (many - 1) / 2; // off: boards from the middle of the row
         const sway = Math.sin(scene.time * 1.5 + lane * 1.9);
-        let scale = size, x = middle + (lane - 1) * spread, y = spot ? over - (h * size) / 2 : highest + h / 2, alpha = appear;
+        let scale = size, x = middle + off * spread, y = spot ? over - (h * size) / 2 : highest + h / 2, alpha = appear;
         if (spot) {
-            const archX = spot.x + laneX(lane) * spot.scale, archY = spot.y - ARCH * spot.scale;
+            const archX = spot.x + laneX(lane, many) * spot.scale, archY = spot.y - ARCH * spot.scale;
             x += (archX - x) * near;
             y += (archY - h * 0.42 - y) * near;
-            scale *= 1 + (Math.min(0.9, (LANE * spot.scale) / w) - 1) * near;
+            scale *= 1 + (Math.min(0.9, (arch * spot.scale) / w) - 1) * near;
             const step = (w - 8) * scale; // on the screen and side by side, never one over the other
-            x = Math.max((lane + 0.5) * step, Math.min(view.width - (2.5 - lane) * step, x));
+            x = Math.max((lane + 0.5) * step, Math.min(view.width - (many - 0.5 - lane) * step, x));
             y = Math.max(highest + (h * scale) / 2, y); // the bar and the question stay free
             const open = Math.min(1, (100 - away) / 30);
             if (open > 0 && archY < spot.clip && archY > y) { // the strings
@@ -323,14 +312,14 @@ function drawBoards(ctx, scene, run) {
             }
         }
         top = Math.min(top, y - (h * scale) / 2);
-        if (lane === 1) ask.x = x;
+        ask.x = lane ? ask.x + x / many : x / many; // the question stands over the middle of the row
         x += sway * 1.6 * (1 - near);
         y += Math.cos(scene.time * 1.8 + lane) * 1.6 * (1 - near) + (1 - appear) * 16; // they come up from their gate, not down through the question
         scale *= 0.7 + 0.3 * appear;
         if (result) { // after the gate: the right board stays and grows a little, the others fly off
             const gone = (run.t - result.at) / 0.6;
             if (lane === right) { scale *= 1 + 0.13 * smooth(gone * 2); x = Math.max((w * scale) / 2 - 2, Math.min(view.width - (w * scale) / 2 + 2, x)); }
-            else { y -= 60 * gone * gone + 10 * gone; x += (lane - 1) * 26 * gone; alpha = Math.max(0, 1 - gone); }
+            else { y -= 60 * gone * gone + 10 * gone; x += off * 26 * gone; alpha = Math.max(0, 1 - gone); }
         }
         if (alpha <= 0) continue;
         if (result && lane === right) {

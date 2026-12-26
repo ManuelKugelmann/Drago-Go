@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { drawGate, createGates, wrongNumbers, boardLines, thinkSeconds, levelFor, isWon, placeFor, passMarks, BOARD_LINE, QUESTION_LENGTH } from '../src/games/race/rules.js';
-import { createTrack, curveAt, heightAt, laneX, HALF, LANE, SEGMENT } from '../src/games/race/track.js';
-import { createRun, advance, steer, board, place } from '../src/games/race/sim.js';
+import { drawGate, createGates, wrongNumbers, boardLines, thinkSeconds, levelFor, isWon, placeFor, passMarks, guessWins, gatesAcross, BOARD_LINE, SHORT_BOARD, SHORTEST_BOARD, QUESTION_LENGTH } from '../src/games/race/rules.js';
+import { createTrack, curveAt, heightAt, laneX, nearestLane, HALF, SEGMENT } from '../src/games/race/track.js';
+import { createRun, advance, steer, sidestep, board, place } from '../src/games/race/sim.js';
+import { LEAST, MOST } from '../src/games/how-many.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
 import { KINDS_WITH_OVERLAP } from '../src/data/tasks/overlap.js';
@@ -39,7 +40,7 @@ function valueOf(text) {
     return number(plain).toFixed(9);
 }
 
-test('maths: the three gates have three different values, in every grade', () => {
+test('maths: the gates have different values, as many as there are gates, in every grade', () => {
     assert.equal(valueOf('2/4'), valueOf('1/2'));
     assert.equal(valueOf('0,5'), valueOf('0,50'));
     assert.notEqual(valueOf('x² + 9'), valueOf('x² + 3x + 9'));
@@ -47,10 +48,11 @@ test('maths: the three gates have three different values, in every grade', () =>
     for (const grade of GRADES) {
         const random = seeded(grade);
         for (let i = 0; i < 4000; i++) {
-            const gate = drawGate({ subject: 'math', grade, random });
+            const count = 3 + (i % 3), gate = drawGate({ subject: 'math', grade, random, count });
             if (grade < 5) assert.ok(gate.question.length <= levelFor(grade).longestSum, `${gate.question}: too long to work out in flight`);
+            assert.ok(gate.choices.length >= 3 && gate.choices.length <= count, `${gate.question}: ${gate.choices.length} gates for ${count}`);
             if (isQuantity(gate.task)) assertQuantity(gate.task);
-            else assert.equal(new Set(gate.choices.map(valueOf)).size, 3, `${gate.question} ${gate.choices.join(' | ')}`);
+            else assert.equal(new Set(gate.choices.map(valueOf)).size, gate.choices.length, `${gate.question} ${gate.choices.join(' | ')}`);
         }
     }
 });
@@ -73,6 +75,24 @@ test('typed sums: the right number is worked out anew, the wrong ones differ, an
     const all = ranks.reduce((a, b) => a + b);
     for (const rank of ranks) assert.ok(rank / all > 0.27 && rank / all < 0.4, `smallest, middle, largest: ${ranks.join(' ')}`);
     for (const edge of [() => 0, () => 0.999999]) for (const answer of [0, 1, 2, 21]) assert.equal(new Set([answer, ...wrongNumbers(edge, `${answer} + 0`, answer)]).size, 3);
+});
+
+test('typed sums with four and five gates: as many different numbers, none below zero, and the place of the right one tells nothing', () => {
+    for (const count of [4, 5]) {
+        const ranks = new Array(count).fill(0), random = seeded(count * 17);
+        for (const grade of [1, 2, 3, 4]) for (let i = 0; i < 4000; i++) {
+            const gate = drawGate({ subject: 'math', grade, random, count });
+            if (!/^\d+ [+−·:] \d+ = \?$/.test(gate.question) || gate.question.includes('\u00a0') || gate.choices.some((each) => each.includes('Rest'))) continue;
+            const numbers = gate.choices.map(Number), answer = Number(gate.answer);
+            assert.ok(numbers.every((n) => Number.isInteger(n) && n >= 0) && new Set(numbers).size === numbers.length, gate.choices.join(' | '));
+            assert.ok(numbers.length >= 3 && numbers.length <= count, `${gate.question}: ${gate.choices.join(' | ')}`);
+            if (answer > 20 && !gate.question.includes('·')) ranks[numbers.filter((n) => n < answer).length] += 1; // near nought there is no room below
+        }
+        const all = ranks.reduce((a, b) => a + b);
+        assert.ok(all > 1500, `${count} gates: ${all} sums`);
+        for (const rank of ranks) assert.ok(rank / all > 0.6 / count && rank / all < 1.5 / count, `${count} gates, smallest to largest: ${ranks.join(' ')}`);
+        for (const edge of [() => 0, () => 0.999999]) for (const answer of [0, 1, 2, 21]) assert.equal(new Set([answer, ...wrongNumbers(edge, `${answer} + 0`, answer, count - 1)]).size, count);
+    }
 });
 
 // Every kind of language task that can come up in this game.
@@ -136,25 +156,46 @@ test('the list behind the filter names kinds that exist', () => {
 
 // ---- the questions of a race ----
 
-test('every subject and grade fills a race: three gates, one right, all texts fit, nothing twice', () => {
-    for (const subject of SUBJECTS) for (const grade of GRADES) {
-        const random = seeded(grade * 101 + subject.length);
-        const lanes = [0, 0, 0];
-        for (let race = 0; race < 60; race++) {
-            const gates = createGates({ subject, grade, random });
-            assert.equal(gates.length, levelFor(grade).gates);
-            assert.equal(new Set(gates.map((gate) => `${gate.question}|${gate.answer}`)).size, gates.length, `${subject} ${grade}: a question twice`);
-            for (const gate of gates) {
-                assert.equal(new Set(gate.choices).size, 3);
-                assert.equal(gate.choices[gate.right], gate.answer);
-                assert.ok(gate.question.length <= QUESTION_LENGTH, gate.question);
-                for (const choice of gate.choices) for (const line of boardLines(choice)) assert.ok(line.length <= BOARD_LINE, choice);
-                lanes[gate.right] += 1;
+test('every subject and grade fills a race: two to five gates, one right, all texts fit, nothing twice, guessing wins none', () => {
+    for (const most of [MOST, 4, 3]) for (const subject of SUBJECTS) {
+        const places = Array.from({ length: MOST + 1 }, (_, count) => new Array(count).fill(0)); // where the right gate stood, by the number of gates
+        for (const grade of GRADES) {
+            const random = seeded(grade * 101 + subject.length + most);
+            for (let race = 0; race < 60; race++) {
+                const gates = createGates({ subject, grade, random, most });
+                assert.equal(gates.length, levelFor(grade).gates);
+                assert.equal(new Set(gates.map((gate) => `${gate.question}|${gate.answer}`)).size, gates.length, `${subject} ${grade}: a question twice`);
+                for (const gate of gates) {
+                    const count = gate.choices.length;
+                    assert.ok(count >= LEAST && count <= most, `${subject} ${grade}: ${count} gates with ${most} at most`);
+                    assert.equal(new Set(gate.choices).size, count);
+                    assert.equal(gate.choices[gate.right], gate.answer);
+                    assert.ok(gate.question.length <= QUESTION_LENGTH, gate.question);
+                    for (const choice of gate.choices) for (const line of boardLines(choice)) assert.ok(line.length <= BOARD_LINE, choice);
+                    if (count > 3) for (const choice of gate.choices) assert.ok(choice.length <= (count > 4 ? SHORTEST_BOARD : SHORT_BOARD), `${choice}: too long for one of ${count} boards`);
+                    places[count][gate.right] += 1;
+                }
+                const blind = guessWins(gates.map((gate) => gate.choices.length), levelFor(grade).needed);
+                assert.ok(blind <= 0.03, `${subject} ${grade}: guessing wins ${blind}`);
+                assert.ok(gates.some((gate) => gate.choices.length !== gates[0].choices.length), `${subject} ${grade}: every question has ${gates[0].choices.length} gates`);
             }
         }
-        const all = lanes.reduce((a, b) => a + b);
-        for (const lane of lanes) assert.ok(lane / all > 0.24 && lane / all < 0.43, `${subject} ${grade}: right gate left, middle, right ${lanes.join(' ')}`);
+        for (const row of places.filter((each) => each.reduce((a, b) => a + b, 0) > 400)) {
+            const all = row.reduce((a, b) => a + b);
+            for (const place of row) assert.ok(place / all > 0.7 / row.length && place / all < 1.3 / row.length, `${subject}, ${row.length} gates: the right one from left to right ${row.join(' ')}`);
+        }
+        if (subject === 'math') for (let count = LEAST; count <= most; count++) assert.ok(places[count].reduce((a, b) => a + b, 0) > 600, `maths with ${most} at most: ${count} gates are rare`);
     }
+});
+
+test('how many gates fit side by side follows the width of the window: three at least, five at most', () => {
+    assert.deepEqual([200, 246, 320, 360, 390, 568, 1100].map(gatesAcross), [3, 3, 4, 5, 5, 5, 5]);
+});
+
+test('guessing: the chance is worked out from the gates of each question', () => {
+    assert.ok(Math.abs(guessWins([2, 2], 2) - 0.25) < 1e-12 && Math.abs(guessWins([2, 4], 1) - 0.625) < 1e-12);
+    assert.ok(Math.abs(guessWins([3, 3, 3], 0) - 1) < 1e-12);
+    assert.ok(guessWins(new Array(8).fill(2), 6) > 0.1, 'eight questions with two gates would be won by guessing');
 });
 
 test('the way out for questions that do not fit is never needed', () => {
@@ -194,10 +235,7 @@ test('the place in the race follows from the right gates: first place is a won r
         for (let good = 0; good <= gates; good++) assert.equal(placeFor(good, grade) === 1, isWon(good, grade));
         assert.equal(placeFor(0, grade), 4);
         assert.deepEqual([...passMarks(grade)].sort((a, b) => a - b), passMarks(grade));
-        // chance of hitting `needed` of `gates` with one gate in three
-        const ways = (n, k) => { let all = 1; for (let i = 0; i < k; i++) all = (all * (n - i)) / (i + 1); return all; };
-        let blind = 0;
-        for (let k = needed; k <= gates; k++) blind += ways(gates, k) * (1 / 3) ** k * (2 / 3) ** (gates - k);
+        const blind = guessWins(new Array(gates).fill(3), needed); // with one gate in three
         assert.ok(blind < 0.021, `grade ${grade}: ${blind}`);
     }
 });
@@ -219,12 +257,6 @@ test('the course: straight and level before every gate, no wild bends or hills, 
         }
         assert.ok(track.curve.filter((c) => Math.abs(c) > 0.004).length * SEGMENT > track.length * 0.3, 'it winds');
         for (const thing of track.things) assert.ok(Math.abs(thing.x) > HALF + 1, 'nothing stands on the way');
-        assert.ok(track.tufts.length > track.length / 6, 'tufts on the strips');
-        for (const [i, tuft] of track.tufts.entries()) {
-            assert.ok(Math.abs(Math.abs(tuft.x) - LANE / 2) <= 0.15 + 1e-9, 'a tuft stands on a strip between two lanes');
-            assert.ok(track.stops.every((stop) => Math.abs(tuft.z - stop) > 7), 'no tuft under a gate');
-            assert.ok(!i || tuft.z >= track.tufts[i - 1].z, 'near to far');
-        }
         for (const spark of track.sparks) assert.ok(Math.abs(spark.x) <= HALF && track.stops.every((stop) => stop < spark.z || stop - spark.z > track.cruise * 1.5), 'no spark right before a gate');
         assert.deepEqual(track.stops, createTrack({ gates, grade, random: seeded(seed) }).stops);
     }
@@ -258,7 +290,7 @@ test('a right gate makes faster, a wrong one slower and never stops; the others 
     const { cruise } = run.track;
     const through = (right) => {
         const before = run.passed;
-        while (run.passed === before) { const gate = run.gates[run.passed]; steer(run, laneX(right ? gate.right : (gate.right + 1) % 3)); advance(run, 1 / 60); }
+        while (run.passed === before) { const gate = run.gates[run.passed], count = gate.choices.length; steer(run, laneX(right ? gate.right : (gate.right + 1) % count, count)); advance(run, 1 / 60); }
         let low = Infinity, high = 0;
         for (let i = 0; i < 90; i++) { advance(run, 1 / 60); low = Math.min(low, run.speed); high = Math.max(high, run.speed); }
         return { low, high };
@@ -272,6 +304,40 @@ test('a right gate makes faster, a wrong one slower and never stops; the others 
     assert.equal(run.good, 7);
     assert.equal(place(run), 1);
     assert.ok(run.rivals.every((rival) => rival.lead < 0));
+});
+
+test('the arches of a gate share the width of the way: every one is found from its middle and from near its posts', () => {
+    for (let count = LEAST; count <= MOST; count++) {
+        const wide = (2 * HALF) / count;
+        for (let lane = 0; lane < count; lane++) {
+            assert.equal(nearestLane(laneX(lane, count), count), lane);
+            for (const off of [-0.45, 0.45]) assert.equal(nearestLane(laneX(lane, count) + off * wide, count), lane);
+        }
+        assert.ok(Math.abs(laneX(0, count) + laneX(count - 1, count)) < 1e-9, 'the same room left and right');
+        assert.ok(Math.abs(laneX(0, count) + HALF - wide / 2) < 1e-9, 'the first arch begins at the rim of the way');
+        assert.equal(nearestLane(-99, count), 0);
+        assert.equal(nearestLane(99, count), count - 1);
+    }
+    assert.deepEqual([0, 1, 2].map((lane) => laneX(lane)), [-4, 0, 4]);
+});
+
+test('a dragon nobody steers flies through an arch and not into a post, however many arches there are; the keys step from arch to arch', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+        const gates = createGates({ subject: 'math', grade: 3, random: seeded(seed) });
+        const run = createRun({ gates, grade: 3, random: seeded(seed + 40) });
+        while (!run.done) {
+            const before = run.passed;
+            advance(run, 1 / 60);
+            if (run.passed === before) continue;
+            const count = gates[before].choices.length, wide = (2 * HALF) / count;
+            assert.ok(Math.abs(run.x - laneX(run.last.lane, count)) < wide * 0.3, `seed ${seed}, ${count} arches: at ${run.x.toFixed(2)} m, ${(Math.abs(run.x - laneX(run.last.lane, count)) / wide).toFixed(2)} of an arch from its middle`);
+        }
+    }
+    const run = createRun({ gates: createGates({ subject: 'math', grade: 3, random: seeded(3) }), grade: 3, random: seeded(3) }), count = run.gates[0].choices.length;
+    steer(run, laneX(0, count));
+    for (let lane = 1; lane < count; lane++) { sidestep(run, 1); assert.ok(Math.abs(run.target - laneX(lane, count)) < 1e-9); }
+    sidestep(run, 1);
+    assert.ok(Math.abs(run.target - laneX(count - 1, count)) < 1e-9, 'no further than the last arch');
 });
 
 test('a bend carries the dragon outwards, the finger holds it, and full rows of sparks give a gust', () => {

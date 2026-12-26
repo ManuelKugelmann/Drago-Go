@@ -2,7 +2,7 @@
 // Rules in rules.js, the flight in sim.js, the picture in scene.js.
 import './race.css';
 import { lights } from '../../kit/lights.js';
-import { createGates, isWon, levelFor } from './rules.js';
+import { createGates, gatesAcross, isWon, levelFor } from './rules.js';
 import { createRun, advance, board, place } from './sim.js';
 import { allPainted, createScene, resizeScene, drawScene, react, easeQuality, EASED, LEAST, QUESTION, questionTall } from './scene.js';
 import { attachInput } from './input.js';
@@ -27,8 +27,6 @@ const CLOUDS = ['Hihi, eine weiche Wolke!', 'Puh, Wolkenwatte!', 'Macht nichts, 
 export const options = { ownDragon: true, quiet: true };
 
 export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, time = 'day' }) {
-    const gates = createGates({ subject: friend.subject, grade, random, fresh, closed: closed() });
-    const run = createRun({ gates, grade, random }), { needed } = levelFor(grade);
     const root = document.createElement('div');
     root.className = 'race';
     root.innerHTML = `
@@ -38,6 +36,9 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         </div>
         <p class="race-question" role="status"></p>`;
     stage.append(root);
+    // the picture fills the window: as many gates side by side as their boards have room there
+    const gates = createGates({ subject: friend.subject, grade, random, fresh, closed: closed(), most: gatesAcross(root.clientWidth || window.innerWidth) });
+    const run = createRun({ gates, grade, random }), { needed } = levelFor(grade);
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('canvas'), ctx = canvas.getContext('2d', { alpha: false }), question = $('.race-question');
     const way = lights(gates.length); // a lamp for every gate
@@ -144,7 +145,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             : `${PLACES[place(run)]} im Ziel! ${of}. Mit ${needed} seid ihr Erster. Nochmal?`);
     }
 
-    createScene(friend, random, Math.max(LEAST, EASED ** detail('race')), time).then((made) => {
+    createScene(friend, random, Math.max(LEAST, EASED ** detail('race')), time, gates.map((gate) => gate.choices.length)).then((made) => {
         if (!canvas.isConnected) return made.surface?.drop();
         scene = made;
         warmLetters();
