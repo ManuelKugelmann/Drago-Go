@@ -5,7 +5,7 @@ import { LIGHTS, NIGHTS } from '../src/data/light.js';
 import { GAMES } from '../src/games/games.js';
 
 registerHooks({ load: (url, context, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) });
-const { hourOf } = await import('../src/games/hour.js');
+const { hourOf, hourOnDragon } = await import('../src/games/hour.js');
 const game = (id) => GAMES.find((one) => one.id === id);
 
 test('by day every game shows its picture as painted', () => {
@@ -23,4 +23,13 @@ test('outside it gets dusk and night, inside it does not', () => {
 test('a game at a meeting place has the light of that place', () => {
     assert.notDeepEqual(hourOf(game('trio'), 'night'), LIGHTS.night.place);
     assert.equal(hourOf({ id: 'plain' }, 'night'), null);
+});
+
+test('a dragon that stands in the picture is lit as at a meeting, brighter than the place, and never where the picture is not', () => {
+    for (const time of ['day', 'dusk', 'night']) for (const one of GAMES) {
+        const place = hourOf(one, time), dragon = hourOnDragon(one, time);
+        assert.equal(dragon === null, place === null, `${one.id} ${time}`);
+        if (dragon) assert.ok(dragon.length === 3 && dragon.every((part, i) => part >= place[i]), `${one.id} ${time}`);
+    }
+    assert.deepEqual(hourOnDragon(game('pyramid'), 'night'), LIGHTS.night.dragon);
 });

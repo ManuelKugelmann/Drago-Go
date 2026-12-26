@@ -1,6 +1,7 @@
 // The frame around every mini-game: the dragon, what it says, the way out and the end of a round.
 // A game screen exports start(stage, { friend, grade, random, fresh, say, glad, finish, memory, time, hour }):
-//   time: 'day', 'dusk' or 'night'; hour: the light of that time for a game that paints its own scenery (hour.js), null by day.
+//   time: 'day', 'dusk' or 'night'; hour: the light of that time for a game that paints its own scenery (hour.js), null by day;
+//   onDragon: the same for a dragon that stands in it (placeDragon in standing.js).
 //   it draws itself into `stage`, tells the child things with say(text) and ends the round with
 //   finish(won, text?). A game whose place takes a moment to be painted returns a promise that is through with its first real
 //   picture: until then, and until the painting behind the game is there, the screen before stays to be seen (kit/appear.js). It keeps nothing outside `stage`; the shell empties it. What must survive "Nochmal"
@@ -20,7 +21,7 @@
 // Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
 import { SCENES } from '../data/scenes.js';
 import { daytime } from '../map/life.js';
-import { hourOf, lightGame } from './hour.js';
+import { hourOf, hourOnDragon, lightGame } from './hour.js';
 import { hangPainting } from './place.js';
 import { appear, drawn, pictures } from '../kit/appear.js';
 import { asSignpost } from '../signpost.js';
@@ -204,7 +205,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             $('.game-stage').replaceChildren();
             say('');
             inScene = null;
-            return screen.start($('.game-stage'), { friend, grade, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf(game, time), speaker: (live) => { inScene = live; } });
+            return screen.start($('.game-stage'), { friend, grade, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf(game, time), onDragon: hourOnDragon(game, time), speaker: (live) => { inScene = live; } });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.

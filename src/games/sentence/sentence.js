@@ -35,7 +35,7 @@ const element = (tag, className, text) => {
 
 export const options = { ownDragon: true, quiet: true };
 
-export function start(stage, { friend, grade, random, fresh, say, finish, teach }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, teach, onDragon = null }) {
     const { sentences } = newRound({ subject: friend.subject, grade, random, fresh });
     let current = 0, right = 0, misses = 0, locked = false;
     let laid = []; // per place: the slab lying there, or null
@@ -224,7 +224,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     });
 
     stage.append(board);
-    const dragon = placeDragon(spot, friend, 'side');
+    const dragon = placeDragon(spot, friend, { view: 'side', light: onDragon });
     const sizeOf = () => `${line.clientWidth} ${line.clientHeight}`; // the height tells of other rows (sentence.css)
     let size = sizeOf();
     const sizes = new ResizeObserver(() => {
