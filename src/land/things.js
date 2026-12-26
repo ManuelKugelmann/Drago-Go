@@ -103,11 +103,11 @@ const INSIDE = {
     thatch: [[[0.24, 0.3], [0.34, 0.76]], [[0.45, 0.28], [0.55, 0.78]], [[0.66, 0.3], [0.76, 0.76]]],
 };
 
-const BLOCK = [0.12, 0.2, 0.76, 0.66]; // of a piece on its picture: left, top, width, height in shares
+const BLOCK = [0.12, 0.2, 0.76, 0.66], BLOCK_TILE = 0.5; // of a piece on its picture: left, top, width, height in shares; its tile at half its width, so courses and boards show
 
 /** A piece as a small block of its painted tile, as large as in the land. */
 function tiled(pen, size, image, { fill, rim, tile }) {
-    const [left, top, wide, high] = BLOCK.map((share) => share * size), from = image.width * CELL_PX / tile.wide; // px of the tile that a cell shows
+    const [left, top, wide, high] = BLOCK.map((share) => share * size), from = image.width * CELL_PX / (tile.wide * BLOCK_TILE); // px of the tile that the block shows across a cell
     const crop = Object.assign(document.createElement('canvas'), { width: Math.round(from * wide / size), height: Math.round(from * high / size) });
     crop.getContext('2d').drawImage(image, 0, 0);
     pen.clearRect(0, 0, size, size);
@@ -137,9 +137,8 @@ export function pictureOf(name, size = 44) {
     const image = new Image();
     image.onload = () => {
         if (!PICTURES[name]) return tiled(pen, size, image, LOOKS[name]);
-        const side = Math.min(image.width, image.height); // of a long ladder a piece out of its middle
         pen.clearRect(0, 0, size, size);
-        pen.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size);
+        pen.drawImage(image, 0, 0, size, size);
     };
     image.src = artPath(art);
     return canvas;
