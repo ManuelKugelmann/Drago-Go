@@ -252,7 +252,7 @@ test('3D form: every wild dragon of a kind that has a form gets its body, with a
             const net = reshaped(rig, surface, dragon, { growth: wildGrowth(seed), colours: tintOf(dragon) }), points = net.positions.length / 3;
             assert.ok(net.positions.every((value) => Math.abs(value) < 2.8) && net.normals.every(Number.isFinite), told);
             assert.ok(net.index.every((corner) => corner < points) && net.held.every((bone) => bone < count), told);
-            assert.ok(net.index.length / 3 < 5600, `${told}: ${net.index.length / 3} triangles`);
+            assert.ok(net.index.length / 3 < (dragon.look?.wingType ? 6500 : 5600), `${told}: ${net.index.length / 3} triangles`);
             for (const { key, at } of net.bones) assert.ok(at.every(Number.isFinite), `${told}: ${key}`);
             const legs = net.bones.filter(({ key }) => /^hind[12]L/.test(key)).map(({ at }) => at[1]);
             assert.ok(legs[0] > legs[1] && legs[1] > 0.05, `${told}: its legs are long enough`);

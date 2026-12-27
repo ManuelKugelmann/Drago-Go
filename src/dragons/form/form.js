@@ -1,5 +1,6 @@
 // A dragon as a 3D form with its painting laid on, in a three.js scene. With a dragon it gets its colours, age, build and all it wears.
 import { AddEquation, BackSide, Bone, BufferAttribute, BufferGeometry, Color, CustomBlending, Data3DTexture, DataTexture, DoubleSide, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, Texture, Vector2, Vector3, Vector4 } from 'three';
+import { detail, PLAIN_FROM } from '../../fidelity.js';
 import { auraOf } from '../../data/dragonAuras.js';
 import { AGES, SMIRKS, TAIL_CURLS } from '../../data/dragonFormParts.js';
 import { neckOf } from '../../data/dragonNecks.js';
@@ -14,6 +15,7 @@ import { FOOTING, spotsUnder } from './footing.js';
 import { finer } from './finer.js';
 import { graspOf, lipsOf } from './grasp.js';
 import { linesOf, unpacked } from './laid-file.js';
+import { inTurn } from './turns.js';
 import { poseOf } from './poses.js';
 import { byAge, reshaped } from './reshape.js';
 import { bonesOf, NECK, PIECE, surfaceOf } from './rig.js';
@@ -58,7 +60,7 @@ const skinsOnce = () => (relief ??= painting('skins.png').then((skins) => tile(s
 const tile = (picture) => Object.assign(picture, { wrapS: RepeatWrapping, wrapT: RepeatWrapping });
 const STROKES = [0.85, 0.16, 0.0022]; // how much of its colour comes from them, how unlike they are, how thick the paint is, heights
 let brush = null; // the strokes, one tile for all, kept
-const strokes = () => (brush ??= Object.assign(tile(new DataTexture(dabs(), DABS.size, DABS.size)), { generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 4, needsUpdate: true }));
+const strokes = (size = detail('scene') < PLAIN_FROM ? DABS.size : DABS.size / 2) => (brush ??= Object.assign(tile(new DataTexture(dabs({ ...DABS, size }), size, size)), { generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 4, needsUpdate: true }));
 let bed = null, grown = null; // moss, one picture for all, kept; grown: once it is there
 const mossOnce = () => (bed ??= painting('../moss.webp').then((moss) => (grown = tile(moss)), (error) => { bed = null; throw error; }));
 
@@ -66,6 +68,7 @@ const mossOnce = () => (bed ??= painting('../moss.webp').then((moss) => (grown =
 export async function loadForm(name, most, { fins = Infinity, coarse = false } = {}) {
     const file = coarse ? `${name}-coarse` : name, [rig, raw, map, laid] = await Promise.all([fetched(`${file}.json`).then((answer) => answer.json()), fetched(`${file}.bin`).then((answer) => answer.arrayBuffer()), painting(`${file}.webp`, most), coarse ? fetched(`${name}-laid-coarse.bin`).then((answer) => answer.arrayBuffer()).catch(() => null) : null]);
     const [skins, growths, head] = await Promise.all([(rig.skin ?? SMOOTH).deep ? skinsOnce() : null, rig.grow ? growthsOnce() : null, rig.over ? painting(`${file.replace(/(-coarse)?$/, '-head$1')}.webp`) : null, skinnedAs({ species: name })?.form === MOSS ? mossOnce() : null]);
+    if (laid && !brush) await inTurn(() => strokes());
     const surface = surfaceOf(rig, raw), geometry = new BufferGeometry(), lines = laid && unpacked(laid, surface.positions.length / 3);
     for (const [key, values, size] of [['position', surface.positions, 3], ['normal', surface.normals, 3], ['uv', surface.uvs, 2], ['skinIndex', surface.bones, 4], ['skinWeight', surface.weights, 4], ['rough', surface.rough, 1]]) geometry.setAttribute(key, new BufferAttribute(values, size));
     geometry.setIndex(new BufferAttribute(surface.index, 1));

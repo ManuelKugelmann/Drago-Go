@@ -60,7 +60,7 @@ export const OTHER_WINGS = {
     leaves: ['blattwedel', 'moosruecken', 'kaktuskralle'],
 };
 // How the forms of a kind are built at birth (src/dragons/form/born.js): how many of a hundred go on four legs, and how many have a neck of another kind (dragonNecks.js).
-export const BUILT = {
+export const BORN = {
     shown: false,
     four: { others: 35, felsenpurzel: 60, kieselkopf: 60, kohlebauch: 60, moosruecken: 60, zapfenzahn: 60, sandschnauz: 60, gipfelgucker: 60, kaktuskralle: 20, duenenhuepfer: 20 },
     neck: 60,

@@ -51,7 +51,7 @@ const FIN_NAMES = { cheek: 'Backenflossen' }, BACK_FIN_NAMES = { sail: 'Segel', 
 const HORN_NAMES = { big: 'große Hörner', buds: 'Knospen', slate: 'Schieferhörner', comb: 'Stirnhorn und Kamm', crown: 'drei Hörner und Platte', shield: 'Nackenschild', antlers: 'Geweih', ram: 'Widderhörner', ibex: 'Steinbockhörner', antelope: 'Antilopenhörner', bull: 'Stierhörner', storm: 'Blitzgeweih', moon: 'Mondsichel', stars: 'Sternenhörner', rainbow: 'Regenbogenhörner' }, WING_NAMES = { large: 'große Flügel', small: 'kleine Flügel' };
 
 const LASH_NAMES = { short: 'kurz', long: 'lang', swept: 'geschwungen', scales: 'Schuppen', feathers: 'Federn' };
-const TEETH_NAMES = { none: 'ohne (Schildkröte)', small: 'klein (Gecko)', flat: 'flach (Hirsch)', gnaw: 'Nagezähne (Hase)', hunter: 'Raubtier (Fuchs)', fangs: 'Eckzähne (Fledermaus)', fish: 'viele spitze (Hecht)', gator: 'große (Alligator)' };
+const TEETH_NAMES = { none: 'ohne (Schildkröte)', small: 'klein (Gecko)', flat: 'flach (Hirsch)', gnaw: 'Nagezähne (Hase)', hunter: 'Raubtier (Fuchs)', fangs: 'Eckzähne (Fledermaus)', fish: 'viele spitze (Hecht)', gator: 'große (Alligator)', tusks: 'Hauer (Wildschwein)' };
 
 const EAR_NAMES = { none: 'ohne', disc: 'Ohrscheibe (Echse)', laid: 'schmal angelegt', fox: 'Fuchs', fennec: 'Wüstenfuchs', lynx: 'Luchs', round: 'rund (Dachs)', tiny: 'winzig', deer: 'Hirsch', hare: 'Hase', hanging: 'hängend', bat: 'Fledermaus', leaf: 'Blatt', fin: 'Flosse', gills: 'Kiemenäste (Axolotl)' };
 /** The parts that grow on its skin: name, names of their ways, name of what they are made of. */

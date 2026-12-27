@@ -12,8 +12,9 @@ const ROWS = [0, 0.4, 0.74, 1], BETWEEN = [1 / 3, 2 / 3]; // of a skin from its 
 const SHOULDER = { from: -0.12, ends: [0.12, 0.27], wide: [0.05, 0.088, 0.058, 0.02], flat: 0.62 }; // the muscle a wing grows out of, shares of its length
 // How wide a blade is on its way from the root to the tip; edges: a little more or less of that on the one side and on the other.
 const CUTS = {
-    feather: { shares: [0, 0.16, 0.42, 0.72, 0.9, 1], wide: [0.35, 0.76, 1, 0.96, 0.66, 0.06] },
+    feather: { shares: [0, 0.24, 0.68, 0.9, 1], wide: [0.35, 0.88, 0.99, 0.66, 0.06] },
     covert: { shares: [0, 0.3, 0.75, 1], wide: [0.4, 0.95, 0.9, 0.08] },
+    down: { shares: [0, 0.6, 1], wide: [0.5, 1, 0.12] },
     round: { shares: [0, 0.16, 0.42, 0.72, 0.9, 1], wide: [0.12, 0.5, 0.95, 0.96, 0.62, 0.05] },
     sharp: { shares: [0, 0.12, 0.4, 0.72, 0.92, 1], wide: [0.5, 0.75, 1, 0.8, 0.35, 0.02] },
     leaf: { shares: [0, 0.1, 0.24, 0.38, 0.5, 0.58, 0.66, 0.8, 0.92, 1], wide: [0.1, 0.42, 0.8, 0.97, 1, 1, 0.95, 0.72, 0.38, 0.02], edges: [[1, 1.04, 0.94, 1.05, 0.96, 1.03, 0.95, 1.06, 0.95, 1], [1, 0.95, 1.05, 0.95, 1.02, 0.6, 1.02, 0.94, 1.08, 1]] }, // with a bite in it

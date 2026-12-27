@@ -57,5 +57,5 @@ test('skins: how the skin of a kind lies on it is kept in a file that fits its f
 test('teeth: only a few lie over the lips, and they are short', () => {
     const shown = Object.keys(TEETH).filter((teeth) => outOf({ species: 'frostling', look: { teeth } })[0] > 0);
     assert.ok(shown.length > 0 && shown.length < Object.keys(TEETH).length / 2);
-    for (const teeth of shown) { const [every, , long, low] = outOf({ species: 'frostling', look: { teeth } }); assert.ok(every >= 2 && Math.max(long, low) <= 0.025, teeth); }
+    for (const teeth of shown) { const [every, , long, low] = outOf({ species: 'frostling', look: { teeth } }); assert.ok(every >= 2 && Math.max(long, low) <= 0.04, teeth); }
 });

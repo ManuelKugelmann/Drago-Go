@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BUILT, KIND_FORMS } from '../src/data/dragonForms.js';
+import { BORN, KIND_FORMS } from '../src/data/dragonForms.js';
 import { NECKS, neckOf } from '../src/data/dragonNecks.js';
 import { builtAtBirth } from '../src/dragons/form/born.js';
 import { footingOf } from '../src/dragons/form/footing.js';
@@ -88,11 +88,11 @@ test('necks: its head stays level however its neck goes into the skull; one like
 });
 
 test('at birth: always the same for the same dragon, some on four legs and some on two in every kind, none on four legs with its face in the grass', () => {
-    const shown = { ...BUILT, shown: true };
-    assert.deepEqual(builtAtBirth(5, 'frostling', undefined, { ...BUILT, shown: false }), {});
+    const shown = { ...BORN, shown: true };
+    assert.deepEqual(builtAtBirth(5, 'frostling', undefined, { ...BORN, shown: false }), {});
     for (const species of Object.keys(KIND_FORMS)) {
         const all = Array.from({ length: 1000 }, (_, i) => builtAtBirth((i * 2654435761) >>> 0, species, undefined, shown)), four = all.filter(({ gait }) => gait === 'four');
-        assert.ok(Math.abs(four.length / 10 - (BUILT.four[species] ?? BUILT.four.others)) < 6, `${species}: ${four.length}`);
+        assert.ok(Math.abs(four.length / 10 - (BORN.four[species] ?? BORN.four.others)) < 6, `${species}: ${four.length}`);
         assert.ok(four.every(({ neck }) => neck !== 'raptor'));
         for (const neck of Object.keys(NECKS)) assert.ok(all.filter((one) => one.neck === neck).length > 50, `${species}: ${neck}`);
     }
