@@ -1,6 +1,6 @@
 // The cap of a mushroom on the head of a 3D form (data/dragonMushrooms.js): turned round its stem, with waves at its rim and lumps on it. Pure.
 import { along, mix, outwards, unit } from './parts.js';
-import { GRAIN } from './shade.js';
+import { GRAIN } from './wing-shade.js';
 
 const TAU = Math.PI * 2, LUMP = 7; // corners round a wart
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

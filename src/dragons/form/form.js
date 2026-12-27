@@ -30,7 +30,9 @@ import { byAge } from './reshape.js';
 import { bonesOf, NECK, surfaceOf } from './rig.js';
 import { measureOf, settled, STILL } from './settle.js';
 import { strideOf } from './steps.js';
-import { BODY, BROW, CLEAR, inAir, MEASURED, OUTLINE, SHADOW, SHORT } from './shade.js';
+import { BROW } from './eye-shade.js';
+import { MEASURED, SHORT } from './mouth-shade.js';
+import { BODY, CLEAR, inAir, OUTLINE, SHADOW } from './shade.js';
 import { eyesFor, lashUniforms, marksOn, outOf, patchesOf, smirkOf, teethOf, tintOf } from './tint.js';
 
 const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
@@ -39,7 +41,8 @@ const SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which chann
 const SINKS = [0.3, 1.2], UNDER_EYE = 1.5, STEEPEST = 1.45; // how far the middle of its mouth goes down when it smiles, against its corners; halves of an eye these stay under it; SMILED in shade.js
 const BROADEST = 0.064; // heights: a smile that pulls its corners higher would be a grin
 const LEAN = 0.62, AHEAD = 0.67, COOL = [0.8, 0.85, 0.95];
-const BROWS = { rise: 0.01, frown: 0.017, level: 0.019, lid: 0.22, sorry: 0.08, cock: 0.006, sad: 0.1 }; // what a mood does: heights its brow goes up, its inner end down (level: up in a calm one), sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs; one brow higher than the other
+const BROWS = { rise: 0.01, frown: 0.017, level: 0, lid: 0.22, sorry: 0.08, cock: 0.006, sad: 0.1 }; // what a mood does: heights its brow goes up, its inner end down (level: up in a calm one), sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs; one brow higher than the other
+const SAME = { inner: ['LAID', 'HIDED', 'HEADED'], worn: ['HEADED'], winged: ['HIDED', 'HEADED'] }; // what makes no difference to a part: for that no other program is made
 const JAW = -0.34, UNCUT = -0.09, HEAD_BACK = 0.07, WORDS = 0.6; // turns when the mouth is wide open; up to there it opens for words, which do not shake its head
 const HOLLOWS = 0.6; // how much darker it is where little light gets in
 const LAMPS = 2; // so many lamps near by light it
@@ -94,6 +97,7 @@ function ownOf(shared, dragon, net, growth) {
     const skin = skinnedAs(dragon), laid = Boolean(net.lists.laid), { back, ends } = shadesOf(shared.name);
     for (const [key, [values, size]] of Object.entries(net.lists)) geometry.setAttribute(key, new BufferAttribute(values, size));
     geometry.setIndex(new BufferAttribute(net.index, 1));
+    Object.values(net.portions).forEach(([from, many], i) => geometry.addGroup(from, many, i));
     Object.assign(table, { minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
     const uniforms = {
         table: { value: table }, patches: { value: new Vector4(...patchesOf(dragon)) }, rainbow: { value: colours.rainbow }, hideAt: { value: new Vector4(...net.hide) }, lidTones: { value: new Vector4(...net.lids) }, rootHow: { value: new Vector4(root.many, root.long, root.blunt, root.wild) }, rootShaft: { value: root.shaft }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
@@ -106,7 +110,7 @@ function ownOf(shared, dragon, net, growth) {
         form.set(0, skin.size, 0, 0);
         mossOnce().then((moss) => { uniforms.mossy.value = moss; form.copy(own); }, () => {});
     }
-    return { hided: Boolean(skin), laid, bones: net.bones, body: net.body, shade: colours.shade, folds: foldsOf(net), geometry, uniforms, dispose() { geometry.dispose(); table.dispose(); } };
+    return { parts: Object.keys(net.portions), hided: Boolean(skin), laid, bones: net.bones, body: net.body, shade: colours.shade, folds: foldsOf(net), geometry, uniforms, dispose() { geometry.dispose(); table.dispose(); } };
 }
 /** What it needs to touch the ground when it rests, asked for the first time it does. */
 const settling = (rest, lowest) => { const known = {}, once = (action) => (known[action] ??= settled(rest, action, lowest)); return { get sit() { return once('sit'); }, get lie() { return once('lie'); } }; };
@@ -163,18 +167,19 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         uniforms.cool.value.setRGB(...own.shade).multiply(uniforms.warm.value);
         uniforms.bellyShade.value.fromArray(uniforms.cool.value.toArray()).lerp(new Vector3(1, 1, 1), 0.45);
     }
-    const materials = [new ShaderMaterial({ ...inAir(OUTLINE, air), uniforms, defines, side: BackSide }), new ShaderMaterial({ ...inAir(BODY, air), uniforms, defines, side: DoubleSide, alphaToCoverage: true, ...OVER }), new ShaderMaterial({ ...SHADOW, transparent: true, depthWrite: false })];
+    const painted = (part) => new ShaderMaterial({ ...inAir(BODY[part], air), uniforms, defines: Object.fromEntries(Object.entries(defines).filter(([name]) => !SAME[part]?.includes(name))), side: DoubleSide, alphaToCoverage: true, ...OVER });
+    const line = new ShaderMaterial({ ...inAir(OUTLINE, air), uniforms, defines: own ? { OWN: 1 } : {}, side: BackSide }), parts = own ? own.parts.map(painted) : painted('whole'), dark = new ShaderMaterial({ ...SHADOW, transparent: true, depthWrite: false });
     body.updateMatrixWorld(true);
     const skeleton = new Skeleton(list.map(({ key }) => bones[key]));
     bones.head.scale.set(...rig.big).multiplyScalar(large); // young ones have large heads; the form at rest is the painted one
-    group.add(body, ...materials.slice(0, 2).map((material) => {
+    group.add(body, ...[line, parts].map((material) => {
         const mesh = new SkinnedMesh(geometry, material);
         mesh.frustumCulled = false; // its box is the one at rest
         mesh.bind(skeleton, new Matrix4());
         return mesh;
     }));
-    const spots = Array.from({ length: FOOTING }, () => new Vector4()), shadow = new Mesh(new PlaneGeometry(2.4, 1.6), materials[2]), here = new Vector3();
-    Object.assign(materials[2].uniforms, { spots: { value: spots }, shade: { value: new Vector4(...SHADE, 1) } });
+    const spots = Array.from({ length: FOOTING }, () => new Vector4()), shadow = new Mesh(new PlaneGeometry(2.4, 1.6), dark), here = new Vector3();
+    Object.assign(dark.uniforms, { spots: { value: spots }, shade: { value: new Vector4(...SHADE, 1) } });
     const wake = dragon && wakeOf(dragon), about = wake ? createAura(wake, Boolean(auraOf(dragon)), air) : null, tip = rest.tip.map((value, i) => value - rest.at.tail6[i]);
     let lips = null; // from the bone of its head
     if (about) group.add(about.mesh);
@@ -253,12 +258,12 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         from: (bone, place) => bones[bone].localToWorld(place),
         shadow(on) { shadow.visible = on; },
         /** What its shade falls on. ground: how high it lies there, as group.position counts; shade: [r, g, b] 0..1, much: 0..1 how dark */
-        rests({ ground = group.position.y, shade = SHADE, much = 1 } = {}) { shadow.position.y = (ground - group.position.y) / group.scale.y + LIES; materials[2].uniforms.shade.value.set(...shade, much); },
+        rests({ ground = group.position.y, shade = SHADE, much = 1 } = {}) { shadow.position.y = (ground - group.position.y) / group.scale.y + LIES; dark.uniforms.shade.value.set(...shade, much); },
         /** how dark its hollows are, 0..1, for a comparison */
         hollows(much) { uniforms.hollows.value = much; },
         /** whether a brush is seen in its light and shade */
         brush(on) { uniforms.hand.value = on ? rig.hand ?? 0 : 0; },
         skin(on) { uniforms.skinDeep.value = on ? deep * eyes.skin : 0; },
-        dispose() { for (const material of materials) material.dispose(); shadow.geometry.dispose(); about?.dispose(); skeleton.dispose(); own?.dispose(); },
+        dispose() { for (const material of [line, parts, dark].flat()) material.dispose(); shadow.geometry.dispose(); about?.dispose(); skeleton.dispose(); own?.dispose(); },
     };
 }
