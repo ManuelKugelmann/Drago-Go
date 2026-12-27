@@ -16,13 +16,14 @@ ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('build_island', Path(__file__).with_name('build-island.py')); island = importlib.util.module_from_spec(spec); spec.loader.exec_module(island)
 noise, fbm, step, on, GPU = island.noise, island.fbm, island.step, island.on, island.GPU
 
-WIDE, HIGH = 3072, 2304
+NAME = sys.argv[1]; TALL = NAME == 'summit'  # a way of 43 rows up a mountain: a tall picture, seen from far away and more from above
+WIDE, HIGH = (1920, 3424) if TALL else (3072, 2304)
 CELL, ROW = 6., 6.9          # how wide a square is, and how far one row lies behind the other
-RISE, STEP_UP = 1.45, 2.6    # so much higher lies every row than the one before it; and a terrace above the one it is entered from
-DOWN, AWAY = math.radians(20), 250.  # how steeply the eye looks down, and how far away the middle of the picture is
-UP = .1935                   # half of what it sees upright, for one metre of the way it looks
+RISE, STEP_UP = (4.4, 4.) if TALL else (1.45, 2.6)    # so much higher lies every row than the one before it; and a terrace above the one it is entered from
+DOWN, AWAY = (math.radians(32), 900.) if TALL else (math.radians(20), 250.)  # how steeply the eye looks down, and how far away the middle of the picture is
+UP = .1278 if TALL else .1935  # half of what it sees upright, for one metre of the way it looks
 C, S = math.cos(DOWN), math.sin(DOWN)
-SEA_ENDS = 470.              # so far away the sea lies in the haze and the sky begins
+SEA_ENDS, NEAREST = AWAY + 220, AWAY - 120  # so far away the sea lies in the haze and the sky begins
 LOW = 1.6                    # the lowest row lies so high above the sea
 
 import time; T0 = time.time()
@@ -33,7 +34,7 @@ def level(name):
     said = subprocess.run(['node', '-e', code], capture_output=True, text=True, encoding='utf8', cwd=ROOT).stdout
     return next(one for one in json.loads(said) if one['id'] == name)
 
-NAME = sys.argv[1]; DATA = level(NAME); ROWS = DATA['rows']; H, W = len(ROWS), max(map(len, ROWS)); SEED = sum(map(ord, NAME)) % 97
+DATA = level(NAME); ROWS = DATA['rows']; H, W = len(ROWS), max(map(len, ROWS)); SEED = sum(map(ord, NAME)) % 97
 THEME = DATA.get('theme') or 'meadow'; CAVE, WOOD, SNOW, SAND_SEA = [THEME == name for name in ('cave', 'forest', 'snow', 'desert')]
 REVIEW = ROOT / 'devlog' / 'review' / 'places' / NAME
 sign = lambda c, r: ROWS[r][c] if 0 <= r < H and 0 <= c < W else '~'
@@ -83,7 +84,9 @@ def terraces():
     for r in range(H):  # a thing stands as high as what lies round it; a way up in the middle of both
         for c in range(W):
             if WAY(sign(c, r)) and (c, r) not in up:
-                near = [up[at] for at in ((c, r - 1), (c, r + 1), (c + 1, r), (c - 1, r)) if at in of]; up[c, r] = (max(near) + min(near)) / 2 if near else 0.
+                near = [up[at] for at in ((c, r - 1), (c, r + 1), (c + 1, r), (c - 1, r)) if at in of]; up[c, r] = (max(near) + min(near)) / 2 if near else None
+    for c, r in [at for at, height in up.items() if height is None]:  # with nothing but water and a bridge beside it: as high as the bridge
+        up[c, r] = max([up[at] for at in ((c, r - 1), (c, r + 1), (c + 1, r), (c - 1, r)) if up.get(at) is not None], default=0.); print('alone in the water:', sign(c, r), (c, r), round(up[c, r], 2))
     ups = dict(up)
     for r in range(-4, H + 3):  # what blocks the way belongs to the terrace behind it: the cliff is its lower edge
         for c in range(-4, W + 4):
@@ -151,7 +154,7 @@ def beyond_openings(ground, X, D):
     h = ground
     for ax, foot, wide, _, _ in OPENINGS: far = step(5, 14, D - FAR_BACK); h = torch.where((X - ax).abs() < wide * 1.7, h * (1 - far) + far * (foot - 1.5 + .05 * (D - FAR_BACK) + 1.6 * fbm(X / 5, D / 7) + 44 * (fbm(X / 9 + ax, D / 13) - .52).clamp(min=0) * step(26, 48, D - FAR_BACK)), h)
     return h
-NET = (2600, 2600); LAND = (-170., 170., -34., 340.)
+NET = (2600, 2600); LAND = (-170., 170., -34., FAR_BACK + 200 if TALL else 340.)
 # x, d, height, half as wide, half as long, how much it leans
 BEYOND = [(-46, FAR_BACK + 46, 40, 74, 58, .3), (4, FAR_BACK + 84, 36, 66, 66, -.2), (54, FAR_BACK + 50, 34, 66, 52, -.35), (-104, FAR_BACK + 66, 22, 46, 44, .2), (112, FAR_BACK + 74, 18, 50, 46, .1)]
 def of_net(net, x, d):
@@ -336,8 +339,8 @@ def look():
         at = (X[which] * t)[None], (EYE[2] + Z[which] * t)[None]; y = EYE[1] + Y[which] * t; high = of_net(GRID, *at)[0]
         if CAVE: high = torch.where(through(at[0][0], y, at[1][0]), of_net(BEHIND, *at)[0], high)
         return y < torch.maximum(high, of_net(WATER, *at)[0])
-    for turn in range(int((SEA_ENDS + 90 - 130) / FINE)):  # only those that have met nothing yet go on
-        t = 130. + turn * FINE; hit = under(left, t)
+    for turn in range(int((SEA_ENDS + 90 - NEAREST) / FINE)):  # only those that have met nothing yet go on
+        t = NEAREST + turn * FINE; hit = under(left, t)
         if hit.any():
             there = left[hit]; low, high = torch.full((len(there),), t - FINE, device=GPU), torch.full((len(there),), t, device=GPU)
             for _ in range(6): middle = (low + high) / 2; inside = under(there, middle); high = torch.where(inside, middle, high); low = torch.where(inside, low, middle)
@@ -380,7 +383,7 @@ def paint(rx, ry, rz, far, kind):
         cut = part_of(tx + a, ty, td + a, a * 4)
         if cut: X, Y, D = x[cut], y[cut], d[cut]; shadow[cut] *= 1 - .6 * (kind[cut] <= 3) * torch.exp(-(((X - tx - a * .8) / (a * 1.1)) ** 2 + ((D - td - a * .6) / (a * .9)) ** 2) * 1.2) * ((Y - ty).abs() < 4)
     if CAVE: return cave_light(x, y, d, far, kind, colour, normal, light)
-    lit = colour * (on([.50, .55, .70]) + on([.66, .58, .42]) * (light * shadow)[..., None]); lit = mixed(lit, on([.86, .93, .95]), .92 * step(270., SEA_ENDS * .97, far))
+    lit = colour * (on([.50, .55, .70]) + on([.66, .58, .42]) * (light * shadow)[..., None]); lit = mixed(lit, on([.86, .93, .95]), .92 * step(AWAY + 20, SEA_ENDS * .97, far))
     up = ((torch.arange(HIGH, device=GPU) / HIGH) / .12).clamp(0, 1)[:, None].expand(HIGH, WIDE); lit = torch.where((kind == 0)[..., None], mixed(many([.55, .76, .90]), on([.86, .93, .95]), up), lit); return (lit.clamp(0, 1) * 255).byte().cpu().numpy()
 
 def cave_light(x, y, d, far, kind, colour, normal, light):
@@ -415,9 +418,9 @@ def plan(picture):
 def write(painting):
     """the files of the game, from the painting and the form that was kept"""
     import cv2
-    deep = ROOT / 'public' / 'art' / 'deep'; Image.open(painting).convert('RGB').save(deep / f'place-{NAME}.webp', quality=86, method=6); columns, rows = 224, 168
+    deep = ROOT / 'public' / 'art' / 'deep'; Image.open(painting).convert('RGB').save(deep / f'place-{NAME}.webp', quality=86, method=6); columns, rows = (132, 236) if TALL else (224, 168); SCALE = 32 if TALL else 64
     far = np.load(REVIEW / 'form.npz')['far'].clip(0, SEA_ENDS); far = cv2.erode(far, np.ones((3, 3), np.uint8)); far = np.array([[far[min(HIGH - 1, round(r / rows * HIGH)), min(WIDE - 1, round(c / columns * WIDE))] for c in range(columns + 1)] for r in range(rows + 1)])
-    (deep / f'place-{NAME}.json').write_text(json.dumps(dict(columns=columns, rows=rows, scale=64, far=base64.b64encode((far * 64).round().clip(0, 65535).astype('<u2').tobytes()).decode())))
+    (deep / f'place-{NAME}.json').write_text(json.dumps(dict(columns=columns, rows=rows, scale=SCALE, far=base64.b64encode((far * SCALE).round().clip(0, 65535).astype('<u2').tobytes()).decode())))
     def at(x, y, d): dy, dz = y - EYE[1], d - EYE[2]; return [round(float(x), 2), round(float(dy * C + dz * S), 2), round(float(AWAY - (dz * C - dy * S)), 2)]
     one = dict(unit=[round(2 * UP * AWAY * WIDE / HIGH, 2), round(2 * UP * AWAY, 2)], away=AWAY, cell=CELL, up=[0, round(C, 4), round(S, 4)], spots=[[at(*spot) if spot else None for spot in row] for row in spots()])
     data = ROOT / 'src' / 'data' / 'landscapes.js'; known = dict(re.findall(r"^    '([\w-]+)': (\{.*\}),$", data.read_text(encoding='utf8'), re.M)) if data.exists() else {}; known[NAME] = json.dumps(one, separators=(',', ':'))
