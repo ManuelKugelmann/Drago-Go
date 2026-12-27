@@ -18,6 +18,8 @@ test('neighbours of one kind never look the same, and the same places always giv
     seen.forEach((one, i) => { if (i) assert.ok(one.art !== seen[i - 1].art || one.turned !== seen[i - 1].turned, `${i}`); });
     for (const [art] of ALIKE.get('encounter/rock')) assert.ok(seen.filter((one) => one.art === art).length >= 3, art);
     assert.deepEqual(varied(row), seen);
+    const apart = varied(row.slice(0, 3).map((one, i) => ({ ...one, x: i * 3 }))), alone = varied(row.map((one, i) => ({ ...one, x: i * 30 })));
+    assert.ok([...apart, ...alone].every((one) => !one.turned), 'mirrored only beside its like: the light comes from the left');
     assert.deepEqual(row[3], { art: 'encounter/rock', x: 3.9000000000000004, z: 0, height: 1 }, 'what was given stays as it is');
 });
 
