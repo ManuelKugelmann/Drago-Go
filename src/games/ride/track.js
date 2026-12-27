@@ -1,7 +1,6 @@
 // The hill: a ridgeline of long descents and short climbs, one trunk that forks into a front (0) and a back (1) route and joins
 // again, and what stands on it. Pure; chance comes from track.random. Lengths are world units, x runs downhill.
-import { goodNumber, badNumber, KINDS } from './rules.js';
-import { pick } from '../../tasks/chance.js';
+import { goodNumber, badNumber } from './rules.js';
 
 export const RAMP = 260; // length of a fork or join ramp
 export const CHASM_DEPTH = 520;
@@ -77,7 +76,8 @@ export function createTrack({ row, random, length, spacing = 1 }) {
 
 function numberAt(track, x, lane, good, h) {
     const n = good ? goodNumber(track.row, track.random) : badNumber(track.row, track.random);
-    return { type: 'num', x, lane, good, n, kind: pick(track.random, KINDS), h, taken: false };
+    track.random(); // one draw as ever (it once chose between two kinds of number): the hills stay the ones the rides were measured on
+    return { type: 'num', x, lane, good, n, h, taken: false };
 }
 
 // The signpost before a fork shows the first number of each route; exactly one of the two is right.

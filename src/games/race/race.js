@@ -94,8 +94,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         if (place(run) !== standing) { standing = place(run); $('.race-place').textContent = `Platz ${standing}`; }
     }
 
-    // After a wrong gate the dragon says how one gets to the answer: that stays to be read until the next gate is passed.
-    const reading = () => Boolean(run.last && !run.last.right && run.gates[run.last.index].why);
+    // After a wrong gate the dragon says how one gets to the answer: nothing else is said while the board still shows what was right.
+    const reading = () => board(run)?.result?.right === false;
     function hear(note) {
         react(scene, note, run);
         if (note.kind === 'spark') emit('race:spark');

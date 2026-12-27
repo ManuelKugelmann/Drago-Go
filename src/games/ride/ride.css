@@ -166,6 +166,6 @@
     .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-stage { max-width: 900px; }
     .game:has(> .game-stage:not([hidden]) .ride-frame) .ride-hud { grid-template: 'sign goal way count' / auto auto 1fr auto; min-height: 48px; margin-left: 60px; } /* the way out hangs beside it */
     .ride-way { justify-self: center; }
-    .ride-count { min-width: 96px; text-align: right; } /* the lamps stay where they are while the points grow */
+    .ride-count { min-width: 44px; text-align: right; } /* the lamps stay where they are while the count grows */
     .game:has(> .game-stage:not([hidden]) .ride-frame) .ride-frame { min-height: 0; }
 }

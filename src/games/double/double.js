@@ -1,7 +1,7 @@
 // "Schneeball-Doppel" screen: snowballs with numbers stand on a field of snow that lies on the cave's floor. The child rolls them all
 // one way: a swipe over the field, a tap on the side of the field they shall roll to, or an arrow key (up is away from the child). Two equal ones that meet become one of twice
 // the number. The first times a new number is made the dragon asks for it, and the child names it with one of three buttons
-// in the row below the field (or the keys 1, 2, 3). That row is for answers only: no tap that rolls balls ever lands there.
+// in the row below the field (or the keys 1, 2, 3). That row is for answers only, and empty otherwise: no tap that rolls balls ever lands there.
 // Sliding cannot be lost: where nothing rolls any more the dragon melts the small balls. The answers decide the round.
 import './double.css';
 import { again, arrive, hop, right as cheer } from '../../motion.js';
@@ -35,11 +35,10 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     screen.className = 'double';
     screen.innerHTML = `
         <div class="double-field" tabindex="0"><div class="double-board">${Object.keys(DIRECTIONS).map((way) => `<span class="double-way" data-way="${way}"></span>`).join('')}<div class="double-balls"></div></div></div>
-        <div class="double-foot"><ol class="double-row sheet" aria-hidden="true">${round.values.map(() => '<li></li>').join('')}</ol><div class="double-answers" hidden></div></div>`;
+        <div class="double-foot"><div class="double-answers" hidden></div></div>`;
     const $ = (selector) => screen.querySelector(selector);
-    const [row, area, board, balls, answers] = [$('.double-row'), $('.double-field'), $('.double-board'), $('.double-balls'), $('.double-answers')];
+    const [area, board, balls, answers] = [$('.double-field'), $('.double-board'), $('.double-balls'), $('.double-answers')];
     screen.style.setProperty('--size', SIZE);
-    row.style.setProperty('--across', round.values.length > 5 ? Math.ceil(round.values.length / 2) : round.values.length);
     const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms); // the game may be closed meanwhile
     const lying = Array(SIZE * SIZE).fill(null); // the ball of each place
     const arrows = [...board.querySelectorAll('.double-way')];
@@ -68,10 +67,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         balls.append(one);
         lying[at] = one;
     }
-    const relabel = () => {
-        for (const one of lying) if (one) write(one);
-        [...row.children].forEach((chip, step) => { chip.textContent = label(step); chip.classList.toggle('known', !open(step)); });
-    };
+    const relabel = () => { for (const one of lying) if (one) write(one); };
 
     function move(way) {
         if (busy || asking) return;
@@ -127,7 +123,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         if (steps.length === 0) return go();
         const [step, ...rest] = steps, asked = question(random, round, step);
         asking = asked;
-        [row.hidden, answers.hidden] = [true, false];
+        answers.hidden = false;
         answers.classList.add('waiting');
         after(ARMED, () => answers.classList.remove('waiting'));
         hidden = step;
@@ -163,7 +159,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
             if (right) delete screen.dataset.sum;
             say(TEXT.told(right ? oneOf(random, TEXT.right) : TEXT.wrong, a, shown(round, asked.sum)));
             pause(screen, right ? READ_RIGHT : READ_MISSED, () => {
-                [row.hidden, answers.hidden] = [false, true];
+                answers.hidden = true;
                 area.focus({ preventScroll: true }); // the button that had the keys is gone
                 delete screen.dataset.sum;
                 say(TEXT.onward);

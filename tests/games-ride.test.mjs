@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ROWS, NEEDED, defaultRow, paceFor, inRow, goodNumber, badNumber, explain, starPoints, isWon, advice } from '../src/games/ride/rules.js';
+import { ROWS, NEEDED, defaultRow, paceFor, inRow, goodNumber, badNumber, explain, isWon, advice } from '../src/games/ride/rules.js';
 import { createTrack, extendTrack, groundAt, slopeAt, riseAt, splitAt, atFork, RAMP } from '../src/games/ride/track.js';
 import { walkSpeed, walksNow } from '../src/games/ride/gait.js';
 import { createRun, advance, press, tap, release, aim, chooseLane } from '../src/games/ride/sim.js';
@@ -35,7 +35,6 @@ test('the row and the pace fit the grade', () => {
 test('the child is told why a number counts or not', () => {
     assert.equal(explain(35, 5), '35 = 7 · 5');
     assert.equal(explain(37, 5), '37 ist nicht in der 5er-Reihe.');
-    assert.ok(starPoints(3) > starPoints(1) && starPoints(50) === starPoints(10));
 });
 
 test('a round is won with enough right numbers and few wrong ones', () => {
@@ -97,7 +96,7 @@ function ride(seed, row, grade, play) {
         play?.(run, hands);
         advance(run, 1 / 60);
         const p = run.rider;
-        for (const value of [p.x, p.y, p.s, p.vx, p.vy, p.rot, run.points]) assert.ok(Number.isFinite(value), `finite in frame ${frame}`);
+        for (const value of [p.x, p.y, p.s, p.vx, p.vy, p.rot]) assert.ok(Number.isFinite(value), `finite in frame ${frame}`);
     }
     return run;
 }
@@ -176,8 +175,7 @@ test('without strength the dragon neither beats nor glides, it sinks gently, and
     assert.ok(Math.abs(tired.highest - fresh.highest) < 2, 'the jump off the ground is as high as ever');
     assert.ok(tired.fastest <= WINGS.tired + 1e-9, `sinks with ${tired.fastest.toFixed(0)}`);
     assert.deepEqual(tired.run.notes.map((note) => note.tone), ['tip'], 'told once, kindly');
-    assert.equal(tired.run.points, fresh.run.points);
-    assert.equal(tired.run.streak, fresh.run.streak);
+    assert.equal(tired.run.good, fresh.run.good);
     // a gap is still crossed with a jump alone: the legs do that, not the wings
     for (let seed = 1, crossed = 0; crossed < 8; seed++) {
         const run = createRun({ row: 5, grade: 4, random: seeded(seed) }), p = run.rider;

@@ -1,7 +1,7 @@
 // Paints the ride: sky, far ridges, the two routes with what stands on them, and the dragon that slides and flies.
 import { boxOf, sharpnessOf } from '../zoom.js';
 import { drawRider } from './rider.js';
-import { MARKS, RINGS } from './themes.js';
+import { RING } from './themes.js';
 import { rimAt, heightAt, splitAt, inChasm, BUBBLE } from './track.js';
 
 const TAU = Math.PI * 2;
@@ -170,22 +170,6 @@ function route(ctx, scene, track, lane) {
     }
 }
 
-function badge(ctx, kind, x, y, s) {
-    ctx.fillStyle = RINGS[kind];
-    ctx.beginPath();
-    ctx.arc(x, y, s * 1.7, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = MARKS[kind];
-    ctx.beginPath();
-    if (kind === 'boost') { // a flash
-        for (const [dx, dy] of [[0.25, -1], [-0.6, 0.15], [-0.05, 0.15], [-0.25, 1], [0.6, -0.2], [0.05, -0.2]]) ctx.lineTo(x + dx * s, y + dy * s);
-    } else { // a star
-        for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? s * 0.42 : s; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
-    }
-    ctx.closePath();
-    ctx.fill();
-}
-
 function post(ctx, x, y, height, width) {
     ctx.lineWidth = width;
     ctx.lineCap = 'round';
@@ -259,7 +243,7 @@ function things(ctx, scene, run, lane) {
             }
             const cy = y - e.h + Math.sin(t * 3 + e.x) * 2.5;
             if (painter) {
-                painter.number(ctx, e.kind, e.x, cy, size);
+                painter.number(ctx, e.x, cy, size);
                 ctx.fillStyle = INK;
                 write(ctx, e.n, e.x, cy + 1.5, r * (e.n > 99 ? 0.7 : 0.86));
                 continue;
@@ -272,14 +256,13 @@ function things(ctx, scene, run, lane) {
             ctx.beginPath();
             ctx.arc(e.x, cy, r, 0, TAU);
             ctx.fill();
-            ctx.strokeStyle = RINGS[e.kind];
+            ctx.strokeStyle = RING;
             ctx.lineWidth = 4;
             ctx.beginPath();
             ctx.arc(e.x, cy, r - 2, 0, TAU);
             ctx.stroke();
             ctx.fillStyle = INK;
             write(ctx, e.n, e.x, cy + 1.5, r * (e.n > 99 ? 0.76 : 0.92));
-            badge(ctx, e.kind, e.x + r * 0.78, cy - r * 0.78, r * 0.25);
         }
     }
 }

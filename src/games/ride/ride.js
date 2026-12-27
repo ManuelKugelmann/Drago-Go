@@ -23,7 +23,7 @@ import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
 
 export const options = { homeLand: true };
-const TICK = kitMark('tick', '✓'), MISS = kitMark('miss', '✗'), STAR = kitMark('star', '★');
+const TICK = kitMark('tick', '✓'), MISS = kitMark('miss', '✗');
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const STRETCHES = 8; // lamps for the way down the hill
@@ -158,7 +158,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
             for (const note of run.notes.splice(0)) say(note.text);
         }
         // the page is only told what has changed: every word written into it is measured and painted anew
-        const gone = Math.min(STRETCHES, Math.floor(STRETCHES * run.rider.x / run.length)), score = `${MISS} ${run.bad} &ensp;${STAR} ${run.points}`;
+        const gone = Math.min(STRETCHES, Math.floor(STRETCHES * run.rider.x / run.length)), score = `${MISS} ${run.bad}`;
         if (gone !== shown.gone) { way.now(Math.min(gone, STRETCHES - 1)); way.all(lit(STRETCHES, shown.gone = gone)); } // the ring: where the dragon rides
         if (run.good !== shown.good) goal.all(lit(NEEDED, shown.good = run.good));
         if (score !== shown.score) count.innerHTML = shown.score = score;
@@ -176,7 +176,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         sizes.disconnect();
         const won = isWon(run);
         finish(won, won
-            ? `Im Tal! ${run.good} richtige Zahlen und ${run.points} Punkte. ${friend.name} freut sich.`
+            ? `Im Tal! ${run.good} richtige Zahlen. ${friend.name} freut sich.`
             : `Im Tal! ${run.good} richtig, ${run.bad} daneben. ${advice(run, row)} Nochmal?`);
     }
     requestAnimationFrame(frame);
