@@ -30,7 +30,7 @@ import { load, update } from '../storage/storage.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand } from './cells.js';
 import { createCompanion } from './companion.js';
-import { freePlace, priceOf, relooked, rowPlan, thingAt, withThing } from './garden.js';
+import { deckRise, freePlace, priceOf, pricesOf, relooked, rowPlan, spanPlan, thingAt, walkerSees, withThing } from './garden.js';
 import { isAsked, thingQuestion } from './garden-sums.js';
 import { farReach, glideAt } from './glide.js';
 import { openingView } from './opening.js';
@@ -76,7 +76,7 @@ export async function openLand({ friend, grade }) {
         lightSigns(screen, time);
         hangLights(screen, { dragon: light.dragon });
         const view = { x: 0, y: 0, near: 1 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light, snowLight: weathered(winterLight(time), sky).place, changed: () => show() });
-        const companion = createCompanion(screen, friend, { what: (x, y) => { const cell = cellAt(ground, land, x, y); return isGround(cell) ? 'ground' : isFree(cell) && !thingAt(land.things, x, y) ? 'air' : 'open'; }, spotOf: painter.spotOf, nearOf: () => view.near, start: { x: START, y: ground.lawnAt(START) - 1 } });
+        const companion = createCompanion(screen, friend, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.spotOf, nearOf: () => view.near, start: { x: START, y: ground.lawnAt(START) - 1 } });
         const purse = createPurse({ host: screen, top: () => header.offsetHeight }), signs = () => screen.querySelector('.clear-purse').getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);
         const price = createPrice(screen);
@@ -259,16 +259,18 @@ export async function openLand({ friend, grade }) {
         }
         /**
          * Things of the garden stand where the finger let them go: one under it, or as many as fit side by side over a drag. Several at once, and one that
-         * costs much, are a sum the dragon asks for. A tap on one of the same kind gives that one its next look, for nothing.
+         * costs much, are a sum the dragon asks for; so is a bridge, which is laid over a ditch out of planks. A tap on one of the same kind gives that one its
+         * next look, for nothing.
          */
+        const planOf = (kind, from, to) => (LAND_THINGS[kind].plank ? spanPlan(ground, land, kind, to) : rowPlan(ground, land, kind, from, to));
         function stand(kind, from, to) {
             const there = thingAt(land.things, ...to);
             if (there?.kind === kind && from[0] === to[0]) { land = relooked(land, there); keep(); emit('land:set'); return; }
-            const plan = rowPlan(ground, land, kind, from, to), many = plan.things.length;
-            if (!many) return say(CANNOT[plan.why]);
+            const plan = planOf(kind, from, to), planks = Boolean(LAND_THINGS[kind].plank), many = plan.many ?? plan.things.length;
+            if (!plan.things.length) return say(CANNOT[plan.why]);
             if (!enough(have, plan.price)) return say(LAND_WORDS.poor);
             if (!answers.length) answers = howMany(Math.random, ROUND);
-            const question = isAsked(many, plan.price) ? thingQuestion({ many, each: plan.each, span: plan.span, one: priceOf(kind), have, grade }, lastSum, answers.pop(), Math.random) : null;
+            const question = isAsked(many, plan.price) ? thingQuestion({ many, each: plan.each, span: plan.span, one: priceOf(kind), have, grade, planks }, lastSum, answers.pop(), Math.random) : null;
             if (!question) return setThings(plan.things, plan.price);
             lastSum = question.kind;
             ghost = { things: plan.things, not: [], price: null }; // they stay pale until the answer, without their price: it may be what is asked
@@ -282,9 +284,10 @@ export async function openLand({ friend, grade }) {
                 const dug = digPlan(ground, land, span.cells), lump = span.cells.length === 1 && dug.lump;
                 ghost = { kind: 'dig', cells: lump ? lump.cells : [...dug.takes, ...dug.things.flatMap(roomOf)] };
             } else if (LAND_THINGS[thing]) {
-                const plan = rowPlan(ground, land, thing, from, to); // they go along with the finger, and their price beside them
+                const plan = planOf(thing, from, to); // they go along with the finger, and their price beside them: of one, or of the bridge as long as it would be
                 const same = from[0] === to[0] && thingAt(land.things, ...to)?.kind === thing; // a tap would change that one's look
-                ghost = same ? null : { things: plan.things, not: plan.not, price: priceOf(thing), needs: plan.things.length ? plan.price : priceOf(thing), have };
+                const one = LAND_THINGS[thing].plank ? pricesOf([...plan.things, ...plan.not]) : priceOf(thing);
+                ghost = same ? null : { things: plan.things, not: plan.not, price: one, needs: plan.things.length ? plan.price : one, have };
             } else if (PIECES[thing]) {
                 const { sets } = buildPlan(ground, land, thing, span.cells), xs = sets.map(([x]) => x), ys = sets.map(([, y]) => y), left = Math.min(...xs), top = Math.min(...ys);
                 ghost = { kind: thing, cells: sets, left, top, wide: Math.max(...xs) - left + 1, high: Math.max(...ys) - top + 1 };
@@ -342,7 +345,7 @@ export async function openLand({ friend, grade }) {
             hint?.();
             if (LAND_THINGS[name]) { // what it costs is seen as soon as it is held: pale, where there is room for it beside the dragon
                 const middle = painter.cellOf(canvas.clientWidth / 2, canvas.clientHeight / 2), reach = Math.floor(canvas.clientWidth / CELL / 2) - 1, half = Math.ceil(companion.wide / 2);
-                const free = freePlace(ground, land, name, middle, reach, [companion.where() - half, companion.where() + half]) ?? middle;
+                const free = (!LAND_THINGS[name].plank && freePlace(ground, land, name, middle, reach, [companion.where() - half, companion.where() + half])) || middle;
                 preview(free, free);
             }
             show();

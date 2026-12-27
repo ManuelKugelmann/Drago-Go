@@ -4,11 +4,12 @@ import { LAND } from '../data/land.js';
 import { LAND_THINGS } from '../data/landThings.js';
 import { cellAt, isFree, isGround } from './cells.js';
 import { chance } from './ground.js';
-import { columnsOf, groundOf, roomOf } from './room.js';
+import { columnsOf, deckOf, groundOf, roomOf } from './room.js';
 
 const DROPS = 12, RISES = 6; // rows a thing sinks from where it was let go down to the ground, and rises out of ground that was tapped
 const name = (x, y) => `${x},${y}`;
-const rooms = new WeakMap(), feet = new WeakMap(); // of a list of things: every cell that is taken, and every cell of ground that bears one
+const RAMP = 0.5; // cells over which a foot comes up onto the planks of a bridge
+const rooms = new WeakMap(), feet = new WeakMap(), decks = new WeakMap(); // of a list of things: every cell that is taken, every cell of ground that bears one, every cell of planks to walk on
 
 function listed(kept, things, cellsOf) {
     let cells = kept.get(things);
@@ -24,10 +25,27 @@ export const thingAt = (things, x, y) => listed(rooms, things, roomOf).get(name(
 /** Whether a cell of ground bears a thing: it is not dug away from under it. */
 export const bears = (things, x, y) => listed(feet, things, groundOf).has(name(x, y));
 
-/** What a kind costs, as a whole purse. */
+/** Whether the planks of a bridge lie in a cell: whoever walks there is borne as by ground. */
+export const walksOn = (things, x, y) => listed(decks, things, deckOf).has(name(x, y));
+/** What a cell is to the dragon (roam.js): the planks of a bridge bear it as ground does, and it walks between the bridge's rails; in other things it cannot stand. */
+export function walkerSees(ground, land, x, y) {
+    const cell = cellAt(ground, land, x, y), thing = thingAt(land.things, x, y);
+    if (isGround(cell) || walksOn(land.things, x, y)) return 'ground';
+    return isFree(cell) && (!thing || LAND_THINGS[thing.kind].plank) ? 'air' : 'open';
+}
+/** How many cells higher than the ground a foot stands at x (it need not be a whole column) in the row y: on the planks of a bridge, and up onto them at its ends. */
+export function deckRise(things, x, y) {
+    const bridge = listed(decks, things, deckOf).get(name(Math.floor(x), y + 1));
+    if (!bridge) return 0;
+    return LAND_THINGS[bridge.kind].plank.thick * 2 * Math.min(1, (x - bridge.x) / RAMP, (bridge.x + bridge.wide - x) / RAMP);
+}
+
+/** What a kind costs, as a whole purse: one of it, or one plank of a thing laid out of planks. */
 export const priceOf = (kind) => validMaterials(LAND_THINGS[kind].price);
+/** How many planks a thing is laid out of; 1 for all others. */
+export const planksOf = ({ kind, wide }) => (LAND_THINGS[kind].plank ? wide / LAND_THINGS[kind].plank.long : 1);
 /** What a list of things costs together. */
-export const pricesOf = (things) => Object.fromEntries(MATERIALS.map((material) => [material, things.reduce((sum, { kind }) => sum + priceOf(kind)[material], 0)]));
+export const pricesOf = (things) => Object.fromEntries(MATERIALS.map((material) => [material, things.reduce((sum, thing) => sum + priceOf(thing.kind)[material] * planksOf(thing), 0)]));
 
 /**
  * A thing let go over the cell [x, y]: it stands with its middle in that column, on the ground under it (or on top of the ground that was tapped).
@@ -64,6 +82,37 @@ export function rowPlan(ground, land, kind, [fromX], [toX, row]) {
         if (plan.thing) { things.push(plan.thing); next = withThing(next, plan.thing); } else { not.push(plan.wanted); why ??= plan.why; }
     }
     return { things, not, why, price: pricesOf(things), span, each };
+}
+
+/**
+ * A bridge let go over the cell [x, y] of a ditch: it lies from bank to bank, on the nearest ground to the left and to the right at the height of the ditch's
+ * floor there. Both banks are equally high; it is as long as whole planks make it, with an end on each bank, and no longer than planks reach.
+ * -> as rowPlan; things or not hold the one bridge, many: its planks, span: cells it is long, each: cells a plank is long
+ */
+export function spanPlan(ground, land, kind, [column, row]) {
+    const { looks, plank } = LAND_THINGS[kind], at = (x, y) => cellAt(ground, land, x, y);
+    let floor = row;
+    for (let n = 0; n < RISES && isGround(at(column, floor)); n++) floor--;
+    for (let n = 0; n < DROPS && !isGround(at(column, floor + 1)); n++) floor++;
+    const told = (x, y, wide, why) => {
+        const bridge = { kind, look: looks[Math.floor(chance(land.seed, 131, x, y) * looks.length)], x, y, wide };
+        return { things: why ? [] : [bridge], not: why ? [bridge] : [], why, price: pricesOf([bridge]), many: wide / plank.long, span: wide, each: plank.long };
+    };
+    const least = plank.least * plank.long, loose = (why) => told(column - Math.floor((least - 1) / 2), floor, least, why);
+    const bank = (step) => { for (let far = 1; far <= plank.most * plank.long; far++) if (isGround(at(column + step * far, floor))) return column + step * far; return null; };
+    const topOf = (x) => { let y = floor; for (let n = 0; n < DROPS && isGround(at(x, y - 1)); n++) y--; return y; }; // the highest cell of a bank's ground
+    const left = bank(-1), right = bank(1);
+    if (left === null || right === null) return loose('ditch');
+    const top = topOf(left), gap = right - left - 1, planks = Math.max(plank.least, Math.ceil((gap + 2) / plank.long)), wide = planks * plank.long;
+    if (topOf(right) !== top) return loose('banks');
+    if (planks > plank.most) return loose('far');
+    const x = left + 1 - Math.floor((wide - gap) / 2), y = top - 1, bridge = { kind, x, y, wide };
+    const inLand = ([, row]) => row >= -LAND.up && row < LAND.down;
+    if (!roomOf(bridge).every((cell) => inLand(cell) && isFree(at(...cell)) && !thingAt(land.things, ...cell))) return told(x, y, wide, 'full');
+    const ends = deckOf(bridge).filter(([column]) => column <= left || column >= right).map((cell) => at(...cell));
+    if (!ends.every((cell) => isGround(cell) && !cell.lump)) return told(x, y, wide, 'uneven');
+    if (!ends.every((cell) => !cell.built || cell.kind === 'earth')) return told(x, y, wide, 'floor');
+    return told(x, y, wide, null);
 }
 
 /**

@@ -1,5 +1,5 @@
 // The garden's things as they stand in the land: the garden's painted pictures in the light of the hour, each fetched when it is first seen;
-// where a file is missing, the thing as the garden draws it (garden/shapes/).
+// where a file is missing, the thing as the garden draws it (garden/shapes/). A bridge of planks is drawn (bridge.js), as long as it was laid.
 import { artPath } from '../art.js';
 import { STEPS } from '../data/garden.js';
 import { GARDEN_ART } from '../data/gardenArt.js';
@@ -7,6 +7,7 @@ import { CELL_PX as CELL, LOOKS } from '../data/land.js';
 import { LAND_THINGS } from '../data/landThings.js';
 import { SHAPES } from '../garden/scene.js';
 import { SHADE } from '../garden/shapes/svg.js';
+import { drawBridge } from './bridge.js';
 import { columnsOf } from './room.js';
 import { glow } from './things.js';
 import { drop, inLight } from './tiles.js';
@@ -15,8 +16,10 @@ const METRE = CELL * 2; // a cell is half a metre
 const SUNK = 2, DRAWN = 3; // px the foot stands in the ground; px of a drawn thing for one of the garden's units
 const PALE = { fits: 0.62, not: 0.3 }; // of a thing that is not set yet: where it can stand, where it cannot
 
-/** The picture of a thing in one of its looks: painted, or drawn where the painting is missing. -> a promise of an image */
-export function fetchThing(kind, look) {
+/** The picture of a thing in one of its looks: painted, or drawn where the painting is missing; wide: cells a bridge is long. -> a promise of an image or a canvas */
+export function fetchThing(kind, look, wide) {
+    const { plank } = LAND_THINGS[kind];
+    if (plank) return Promise.resolve(drawBridge(kind, wide ?? plank.least * plank.long, STEPS.find(({ id }) => id === kind).looks.find(({ id }) => id === look).colors));
     const image = new Image();
     image.src = artPath(`garden/things/${kind}-${look}`);
     return image.decode().then(() => image, () => {
@@ -49,7 +52,11 @@ export function smallThing(kind, size = 44) {
  * its middle lies over the middle of its columns, its lower edge a little in the ground: the land is seen from the side, so what the garden shows of a thing's
  * front below its foot (the rim of the fountain) stands on the ground here.
  */
-export function pictureBox({ kind, x, y }, spotOf) {
+export function pictureBox({ kind, x, y, wide: long }, spotOf) {
+    if (LAND_THINGS[kind].plank) { // planks lie on the ground from its first column to its last, the rail stands on them
+        const [left, ground] = spotOf(x, y + 1), [right] = spotOf(x + long, y + 1), by = (right - left) / (long * CELL), high = (LAND_THINGS[kind].tall + LAND_THINGS[kind].plank.thick) * METRE * by;
+        return { left, top: ground - high, wide: right - left, high };
+    }
     const [, , wide, high] = GARDEN_ART[kind], by = LAND_THINGS[kind].tall * METRE / high, [first, end] = columnsOf(kind);
     const [middle, ground] = spotOf(x + (first + end) / 2, y + 1);
     return { left: middle - wide * by / 2, top: ground + SUNK - high * by, wide: wide * by, high: high * by };
@@ -62,11 +69,11 @@ export function pictureBox({ kind, x, y }, spotOf) {
 export function createStood({ light, changed }) {
     const made = new Map(); // 'kind look' -> its sheet in the light; null while it is on the way
     let gone = false;
-    function sheet({ kind, look }) {
-        const key = `${kind} ${look}`;
+    function sheet({ kind, look, wide }) {
+        const key = `${kind} ${look} ${wide ?? ''}`;
         if (!made.has(key)) {
             made.set(key, null);
-            fetchThing(kind, look).then((image) => { if (gone) return; made.set(key, inLight(image, light)); changed(); }, () => {});
+            fetchThing(kind, look, wide).then((image) => { if (gone) return; made.set(key, inLight(image, light)); changed(); }, () => {});
         }
         return made.get(key);
     }

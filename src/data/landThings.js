@@ -15,6 +15,9 @@ const POST = 3.45;
  * theirs needs ground under it, all at one height. Nothing else is in that room, and what is free between its boxes stays free (a dragon walks through the arch).
  * price: out of the purse (care/materials.js). small: it may stand on a floor the child built; plant: it grows in earth only.
  * glows: so many cells far it shines in the evening and at night; shines: where its light is, in shares of its picture.
+ * plank: it is laid out of planks, end to end, over a ditch: { long: cells one plank is long, least, most: planks of one, thick: metres }. Its boxes are those of
+ * the shortest one, a longer one is as wide as it was laid (thing.wide); price is that of one plank; tall: its rail. It is drawn (land/bridge.js), in the
+ * colours of the garden's looks: the garden's own picture shows a bridge from the front, where its fence hides the planks and whoever walks on them.
  */
 export const LAND_THINGS = Object.fromEntries([
     thing('lantern', 'Laterne', SIZES.lantern * POST, [[0, 0, 1, 3], [1, 1, 1, 1]], { wood: 2, crystal: 1 }, { small: true, glows: 2.6, shines: [0.78, 0.36] }),
@@ -31,6 +34,7 @@ export const LAND_THINGS = Object.fromEntries([
     thing('fountain', 'Springbrunnen', SIZES.fountain, [[0, 0, 3, 3]], { stone: 8, crystal: 1 }),
     thing('flag', 'Fahne', SIZES.flag, [[0, 0, 1, 5], [1, 3, 1, 2]], { wood: 2, fibre: 1 }, { small: true }),
     thing('house', 'Häuschen', SIZES.house, [[0, 0, 7, 7]], { wood: 12, stone: 6, fibre: 4 }),
+    thing('bridge', 'Steg', SIZES.fence, [[0, 0, 4, 2]], { wood: 2 }, { plank: { long: 2, least: 2, most: 4, thick: 0.125 } }),
 ]);
 
 /**
@@ -49,6 +53,8 @@ export const THING_WORDS = {
     fit: ({ span, each }) => `Der Platz ist ${span} breit, ein Stück ${each}. Wie viele passen?`,
     cost: ({ many, one, material }) => `${many} Stück, jedes kostet ${one} ${MATERIAL_WORDS[material].name}. ${MATERIAL_WORDS[material].all}`,
     left: ({ have, all, material }) => `Du hast ${have} ${MATERIAL_WORDS[material].name}. Das kostet ${all}. ${MATERIAL_WORDS[material].left}`,
+    planks: ({ span, each }) => `Der Steg wird ${span} lang, ein Brett ist ${each} lang. Wie viele Bretter?`,
+    boards: ({ many, one, material }) => `${many} Bretter, jedes kostet ${one} ${MATERIAL_WORDS[material].name}. ${MATERIAL_WORDS[material].all}`,
     sum: ({ parts }) => `${parts.slice(0, -1).join(', ')} und ${parts.at(-1)}. Wie viele Stücke zusammen?`,
 };
 
@@ -58,4 +64,7 @@ export const CANNOT = {
     uneven: 'Das braucht ebenen Boden.',
     floor: 'Das ist zu schwer für deinen Boden.',
     earth: 'Das wächst nur in Erde.',
+    ditch: 'Ein Steg braucht einen Graben.',
+    banks: 'Die Ufer sind nicht gleich hoch.',
+    far: 'So weit reichen die Bretter nicht.',
 };
