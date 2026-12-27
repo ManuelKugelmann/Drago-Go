@@ -27,7 +27,7 @@ export const MINERALS = {
         ['Woraus ist die Mine im Bleistift?', 'aus Grafit', ['aus Blei', 'aus schwarzer Kreide', 'aus dunklem Holz'], 'Blei steckt trotz des Namens nicht darin.'],
         ['Woraus ist Kohle vor langer Zeit entstanden?', 'aus Pflanzen', ['aus Vulkanasche', 'aus Lava', 'aus Meersalz'], 'Schwere Erdschichten haben die Pflanzen zusammengedrückt.'],
         ['Wo suchen Goldwäscher nach Gold?', 'im Sand von Flüssen', ['in Tropfsteinhöhlen', 'unter altem Laub', 'im Schnee auf den Bergen'], 'Sie sieben und waschen den Sand, bis die Goldkörner übrig sind.'],
-        ['Wie wird aus Sand fester Sandstein?', 'Er wird zusammengepresst.', ['Er wird im Feuer gebacken.', 'Er wird vom Wind getrocknet.', 'Er wird vom Blitz getroffen.'], 'Immer neue Schichten liegen schwer auf dem Sand.'],
+        ['Wie wird aus Sand fester Sandstein?', 'Er wird fest gepresst.', ['Er wird im Feuer gebacken.', 'Er wird vom Wind getrocknet.', 'Er wird vom Blitz getroffen.'], 'Immer neue Schichten liegen schwer auf dem Sand.'],
         ['Was ist Bernstein in Wirklichkeit?', 'hartes Baumharz', ['gelbes Glas', 'getrockneter Honig', 'erkaltete Lava'], 'Manchmal ist sogar ein Insekt darin eingeschlossen.'],
         ['Worauf schrieben Kinder früher in der Schule?', 'auf Tafeln aus Schiefer', ['auf Tafeln aus Marmor', 'auf Tafeln aus Bernstein', 'auf Platten aus Gold'], 'Schiefer lässt sich in dünne, glatte Platten spalten.'],
         ['Wie heißt das Innerste der Erde?', 'Erdkern', ['Erdmantel', 'Erdkruste', 'Erdboden'], 'Er ist sehr heiß und enthält viel Eisen.'],

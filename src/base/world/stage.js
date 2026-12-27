@@ -179,13 +179,13 @@ export async function createWorldStage(canvas, world, arrival) {
         return camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect });
     };
     let live = null, view = null, spot = null, lamps = [], living = [], away = null;
-    const { front } = world.flight, homes = homesIn(world, deep?.depth), before = { at: front, tall: TALL, nest: null };
+    const { front } = world.flight, homes = homesIn(world, deep?.depth), [brood = null] = world.brood ? homesIn({ ...world, homes: [world.brood] }, deep?.depth) : [], before = { at: front, tall: TALL, nest: null };
     const spotAt = (at) => (live?.stays ? { at: bedOf(live.home), tall: live.home.tall, walking: false, within: Boolean(live.home.nest) } : dragonOn(live?.home ?? before, front, at, live?.bow));
     const seen = (eye, { at: [x, up, z], tall }) => {
         const foot = project(eye, [x, up, z]), head = project(eye, [x, up + tall, z]), [wide, high] = onScreen.size(), y = (value) => ((1 - value) / 2) * high;
         return { x: ((foot.x + 1) / 2) * wide, y: y(foot.y), height: y(foot.y) - y(head.y) };
     };
-    if (deep) deep.rims(stage, homes.flatMap((home) => home.nest ?? []));
+    if (deep) deep.rims(stage, [...homes, brood].flatMap((home) => home?.nest ?? []));
     const ambient = deep && hangInDepth(stage, ground.art, { pointAt: (x, y, away) => pointIn(ground, x, y, away), depth: deep.depth, across: PAINTED * reach(ground) });
     if (!await stage.ready()) { leave(); return null; } // the first picture makes nobody wait
     deep?.letGo(); // the graphics card has the painting now: the page need not hold it too
@@ -229,6 +229,7 @@ export async function createWorldStage(canvas, world, arrival) {
             stage.draw();
         },
         homes,
+        brood, // the nest with the egg, or null
         /** Where a piece of rubble lies in this cavern (room.js). */
         pieceIn: (piece, high, shape) => pieceIn(world, piece, high, shape, deep?.depth),
         /** How much of a dragon that stands there the child would not see, 0 .. 1: behind what is painted, or below the window. */

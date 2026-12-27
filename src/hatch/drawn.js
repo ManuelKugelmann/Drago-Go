@@ -49,16 +49,18 @@ function crack(step, colour, width) {
     pen.stroke();
     return canvas;
 }
-/** front: only the stones before the egg */
-function bed(front) {
-    const [canvas, pen, w, h] = sheet(SIZE.bed), many = 13;
-    if (!front) { pen.fillStyle = '#4b3a34'; pen.beginPath(); pen.ellipse(w / 2, h * 0.5, w * 0.42, h * 0.34, 0, 0, Math.PI * 2); pen.fill(); }
+/** Embers under ashes. */
+function bed() {
+    const [canvas, pen, w, h] = sheet(SIZE.bed), many = 26;
+    pen.fillStyle = '#5a4238';
+    pen.beginPath();
+    pen.ellipse(w / 2, h / 2, w * 0.42, h * 0.34, 0, 0, Math.PI * 2);
+    pen.fill();
     for (let i = 0; i < many; i++) {
-        const turn = (i / many) * Math.PI * 2, x = w / 2 + Math.cos(turn) * w * 0.41, y = h * 0.5 + Math.sin(turn) * h * 0.33;
-        if (Math.sin(turn) > 0 !== front) continue;
-        pen.fillStyle = i % 2 ? '#8f8578' : '#7d746a';
+        const turn = i * 2.4, far = Math.sqrt((i + 0.5) / many) * 0.92;
+        pen.fillStyle = ['#8f8578', '#7d746a', '#b5552e'][i % 3];
         pen.beginPath();
-        pen.ellipse(x, y, w * 0.095, h * 0.155, 0, 0, Math.PI * 2);
+        pen.ellipse(w / 2 + Math.cos(turn) * far * w * 0.38, h / 2 + Math.sin(turn) * far * h * 0.3, w * 0.045, h * 0.07, 0, 0, Math.PI * 2);
         pen.fill();
     }
     return canvas;
@@ -86,7 +88,7 @@ function crystal() {
 export const DRAWN = {
     egg: () => shell(0), 'shell-low': within, 'shell-low-front': () => shell(-1), 'shell-top': () => shell(1),
     'crack-1': () => crack(1, '#4a3c33', 4), 'crack-2': () => crack(2, '#4a3c33', 5), 'crack-1-glow': () => crack(1, '#fff', 9), 'crack-2-glow': () => crack(2, '#fff', 11),
-    bed: () => bed(false), 'bed-front': () => bed(true), 'bed-glow': () => soft(SIZE.bed, '255 255 255'),
+    bed, 'bed-glow': () => soft(SIZE.bed, '255 255 255'),
     'ember-crystal': crystal, 'ember-crystal-glow': () => soft(SIZE.crystal, '255 255 255'),
     'mist-1': () => soft(SIZE.mist, '104 88 112'), 'mist-2': () => soft(SIZE.mist, '92 84 104'), 'mist-3': () => soft(SIZE.mist, '110 100 108'),
 };

@@ -2,7 +2,7 @@
 const ROCK = { every: 5.2, seconds: 0.9, far: 0.055, times: 2.5 }; // radians, about the point it stands on
 const STIR = { seconds: 0.8, far: 0.07, times: 4 };
 const GIFT = { seconds: 0.9, high: 0.55 };
-// Seconds: so long it trembles, more and more; then the upper shell flies off, and who was in it comes up, looks out and hops before the egg.
+// Seconds: so long it trembles, more and more; then the upper shell flies off, and who was in it comes up, looks out and hops out of the nest.
 // By `fades` the upper shell is gone; until `all` the hatchling shakes itself, and is glad.
 export const OPENS = { stirs: 1.5, lifts: 0.7, rises: 0.8, looks: 0.7, hops: 0.6, fades: 3.6, all: 6.6 };
 const HOP = 0.4; // as a share of the egg's height

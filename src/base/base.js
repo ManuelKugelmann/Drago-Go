@@ -60,6 +60,7 @@ import { nearShot } from '../kit/pan.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { thingSvg } from './things.js';
 import { wishes } from './wishes.js';
+import { brooding } from './world/room.js';
 import { flyBetween, visitCavern } from './world/visit.js';
 
 const HOME = 'Drachenhöhle'; // the name of all caverns together, on the sign
@@ -118,7 +119,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         let doors = null; // where the openings are on the screen (hollow/window.js)
         let home = validBase(homeAtOpen); // what is discovered
         let stars = Math.max(0, earnedAtOpen - spentOnGarden(validGarden(gardenAtOpen))); // earned stars that the garden has not spent
-        let inside = null, cavern = null, clearing = null; // the cavern the child is in: its id, what world/visit.js gives, and what lies about there (world/clearing.js)
+        let inside = null, cavern = null, clearing = null, broods = false; // the cavern the child is in: its id, what world/visit.js gives, what lies about there (world/clearing.js), and whether a nest there is kept for the egg
         let part = 0; // a cavern with more dragons than places goes on farther back: which part the child is in
         let staying = new Map(); // friend id -> cavern: while the child is there nobody moves out of it
         let chosen = null, partner = null; // the dragon that has come to the child: its id, and world/partner.js, or ledge.js where no world can be drawn
@@ -398,12 +399,14 @@ export async function openBase({ berry = false, to = null } = {}) {
             partner?.drop(); // on the ledge
             partner = chosen = null;
             way.hidden = true; // the way out of the world takes its place, also for the phone's back button
+            const keeps = id === EGG_PLACE.room && hatchery.lies();
             const next = await visitCavern({
                 host: screen, overview: hollow, from: hollow.camera, to: () => nearShot(doors[id], ...size()),
-                sign, world: WORLDS[room.view], name: room.name, time, onPick: (friend) => tapDragon(friend), onThing: useThing, onLeave: stepBack,
+                sign, world: keeps ? brooding(WORLDS[room.view], EGG_PLACE) : WORLDS[room.view], name: room.name, time, onPick: (friend) => tapDragon(friend), onThing: useThing, onLeave: stepBack,
             });
             if (!next) { way.hidden = false; showLedge(); return false; }
             inside = id;
+            broods = keeps;
             part = 0;
             cavern = next;
             sign.textContent = room.name; // it is out of sight during the flight
@@ -664,7 +667,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         /** What lies about in the cavern the child is in: before it is discovered all that shuts it, later what falls down or grows there from day to day. */
         function tidy() {
             const id = inside, room = roomOf(id), work = room.state === 'work' ? workOf(room) : null, who = helper();
-            if (id === EGG_PLACE.room && hatchery.lies()) { clearing = tend(who); return; }
+            if (broods && hatchery.lies()) { clearing = tend(who); return; }
             const { pieces, hits: before } = work ? { pieces: HEAPS_IN[work.id], hits: home.dug[work.id] ?? {} } : rubble.lies(id, room.view);
             if (!who || !hitsLeft(pieces, before)) { clearing = cavern.clear(null); return; }
             clearing = cavern.clear({

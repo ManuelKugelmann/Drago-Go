@@ -9,8 +9,9 @@ export const SHELLS = { fire: '#d6967e', ice: '#cee0ec', water: '#aaced0', deser
 
 /** So many embers lost, and the void has crept as high over it as it can. */
 export const DARKEST = 3;
-/** Where it lies in its cavern: a spot as those of data/rubble.js. */
-export const EGG_PLACE = { room: 'nest', x: 0.5, tall: 0.2 };
+/** Where it lies (owner, 2026-12-27: "Eggs in nests ?"): in its cavern in the nest of that number (homes of data/worlds.js). Spots as those of data/rubble.js: instead: who else would live in that nest,
+ *  asks: where the dragon stands that asks, gives: where the crystal is laid whose ember goes into the egg, lands: where the hatchling hops to. */
+export const EGG_PLACE = { room: 'nest', nest: 1, instead: { x: 0.4, tall: 0.07 }, asks: { x: 0.48, tall: 0.165 }, gives: { x: 0.63, tall: 0.235 }, lands: { x: 0.54, tall: 0.225 } };
 
 export const EGG_TEXT = {
     name: 'Drachenei',

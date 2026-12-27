@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { CLOSE, INSIDE, cameraOn, dragonOn, facingAt, toBed } from '../src/base/world/flight.js';
 import { flightIn } from '../src/base/world/framing.js';
-import { bowOf, dragonBody, homesIn, placesIn, restingAt, roomOnWay, standsIn, thingsIn } from '../src/base/world/room.js';
+import { EGG_PLACE } from '../src/data/egg.js';
+import { bowOf, brooding, dragonBody, homesIn, placesIn, restingAt, roomOnWay, standsIn, thingsIn } from '../src/base/world/room.js';
 import { PAINTED, TALL, WIDE, depthIn, nestAway, reach } from '../src/base/world/spots.js';
 import { THINGS } from '../src/base/things.js';
 import { ROOMS } from '../src/data/base.js';
@@ -18,7 +19,7 @@ const steps = (from, to) => Array.from({ length: 21 }, (_, i) => from + ((to - f
 const WINDOWS = [360 / 780, 412 / 915, 360 / 640, 0.75, 1, 1.6, 16 / 9, 780 / 360];
 const numbersOf = (deep) => JSON.parse(readFileSync(new URL(`../public/art/deep/${deep}.json`, import.meta.url)));
 // a cavern with a painting for wide windows counts twice, once on each
-const ALL = Object.entries(WORLDS).flatMap(([id, world]) => [[id, ''], ...(world.picture.wide ? [[`${id}, wide`, '-wide']] : [])].map(([name, more]) => ({ id: name, world, numbers: numbersOf(world.picture.deep + more) }))).map((one) => ({ ...one, homes: homesIn(one.world, depthIn(one.numbers, one.world.picture)) }));
+const ALL = Object.entries({ ...WORLDS, 'nests, with the egg': brooding(WORLDS.nests, EGG_PLACE) }).flatMap(([id, world]) => [[id, ''], ...(world.picture.wide ? [[`${id}, wide`, '-wide']] : [])].map(([name, more]) => ({ id: name, world, numbers: numbersOf(world.picture.deep + more) }))).map((one) => ({ ...one, homes: homesIn(one.world, depthIn(one.numbers, one.world.picture)) }));
 
 test('the camera comes in at the opening and the cavern opens to all sides, it stops where all of the cavern is in sight, and goes on to the dragon', () => {
     for (const { world } of ALL) for (const aspect of WINDOWS) {
@@ -160,7 +161,7 @@ test('close up nothing stands in the way of the dragon but something small befor
 });
 
 test('every cavern has plants of its own, and the far ones melt into the light of its painting', () => {
-    const grown = ALL.filter(({ id, world }) => !id.endsWith('wide') && world.things.some((thing) => !thing.close)).map(({ id, world }) => ({ id, world, plants: world.things.filter((thing) => !thing.close).map((thing) => thing.art) }));
+    const grown = ALL.filter(({ id, world }) => !id.endsWith('wide') && !world.brood && world.things.some((thing) => !thing.close)).map(({ id, world }) => ({ id, world, plants: world.things.filter((thing) => !thing.close).map((thing) => thing.art) }));
     assert.ok(grown.length >= 6);
     for (const [i, { id, world, plants }] of grown.entries()) {
         assert.equal(world.air?.length, 3, id);

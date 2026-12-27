@@ -30,6 +30,9 @@ export function homesIn(world, depth = null) {
     });
 }
 
+/** The cavern of the nests while the egg lies in one of them: `brood` is that nest, and who would live there has a place on the ground. place: EGG_PLACE of data/egg.js */
+export const brooding = (world, { nest, instead }) => ({ ...world, homes: [...world.homes.filter((_, i) => i !== nest), instead], brood: world.homes[nest] });
+
 /** A metre (data/sizes.js: as high as a young dragon) in a cavern, in world units. */
 export const METRE = TALL * (extentsOf(0, 'stand').tall / extentsOf(1, 'stand').tall);
 /**

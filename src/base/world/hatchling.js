@@ -1,4 +1,4 @@
-// Who comes out of the egg: painted alive, as a picture for the shell (src/hatch/shell.js), in which it rises and looks at the child.
+// Who comes out of the egg: painted alive, as a picture for the shell (src/hatch/shell.js), in which it rises and looks at the child, and for the cavern into which it hops.
 import { mountDragon } from '../../dragons/canvas.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
 import { element } from '../dom.js';
