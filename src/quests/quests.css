@@ -149,7 +149,7 @@
     .quests-camp { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 0; padding-top: 4px; }
     .quests-company { --wide: min(24vw, 42dvh); grid-area: 1 / 2; width: auto; margin-bottom: 58px; padding: 0 calc(var(--wide) * 0.2); }
     .quests-hearth { grid-area: 1 / 2; justify-self: center; margin: 0; }
-    .quests-says { grid-area: 1 / 1; justify-self: end; margin-bottom: 116px; max-width: 280px; }
+    .quests-says { grid-area: 1 / 1; justify-self: end; margin-bottom: min(116px, 10vw); max-width: 280px; }
     .quests-says::after { left: calc(100% - 7px); top: auto; bottom: 50%; transform: translateY(50%) rotate(-45deg); }
 }
 /* a phone held sideways: the dragons, their fire and what they say stand side by side */
