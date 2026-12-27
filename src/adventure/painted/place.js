@@ -37,6 +37,9 @@ export function seenAt(seen, camera, aside, width, height, [x, y, z]) {
     return { x: (ex + (x - ex) * near - left) * px, y: (top - ey - (y - ey) * near) * px, unit: px * near };
 }
 
+/** Where a point of the room is in the painting: [across, down], shares of it from its upper left corner. */
+export const inPainting = ({ unit, away }, [x, y, z]) => [0.5 + (x * away) / (away - z) / unit[0], 0.5 - (y * away) / (away - z) / unit[1]];
+
 /** How far from the top of the window (px) the middle of its free part is: under the name (its lower edge, px), over the words, whose room never changes with what they say. */
 export const freeMiddle = (top, height) => (top + height * 0.8) / 2;
 
