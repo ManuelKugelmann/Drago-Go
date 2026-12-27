@@ -204,6 +204,13 @@ export const AMBIENT = {
         { ...LEAF, at: [[0.709, 0.44], [0.396, 0.44]], way: [-0.021, 0.24], every: 10.8, takes: 6, size: 0.042 * WIDER, tint: '#e6a5a6', seed: 3 },
         { ...GLINT, at: [[0.5, 0.63], [0.479, 0.64], [0.521, 0.64]], size: 0.09 * WIDER },
     ],
+    'game-market': [ // the same square with the stalls on it (scripts/build-market-picture.py)
+        { ...BIRD, at: [[-0.08, 0.12], [-0.08, 0.06]], tint: '#6a6470' },
+        { ...LEAF, at: [[0.76, 0.37], [0.27, 0.37], [0.68, 0.38]], way: [-0.05, 0.3], every: 8.4, takes: 6, size: 0.045, tint: '#dc8f98' },
+    ],
+    'game-market-wide': [
+        { ...LEAF, at: [[0.321, 0.36], [0.679, 0.3], [0.09, 0.44]], way: [0.024, 0.26], every: 8.4, takes: 6, size: 0.058 * WIDER, tint: '#dc8f98' },
+    ],
     'encounter-water-wide': [
         { ...GLINT, at: [[0.56, 0.585], [0.14, 0.6], [0.61, 0.6], [0.45, 0.58], [0.66, 0.6]], size: 0.11 * WIDER },
         { ...LEAF, at: [[0.382, 0.12], [0.604, 0.08]], way: [-0.028, 0.56], size: 0.062 * WIDER, tint: '#b9b85a' },
