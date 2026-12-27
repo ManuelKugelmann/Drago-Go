@@ -127,12 +127,12 @@
 }
 /* a small phone with its writing set large (277x492): 40 px are 52 px on the glass there; a low screen of full width keeps 48 px */
 @container game (max-height: 520px) and (max-width: 300px) {
-    .path { gap: 4px; }
+    .path { gap: 3px; } /* with the sheets' paddings: everything fits into 437 px of height, nothing scrolls */
     .path-board { width: min(100%, 36 * var(--vh)); }
     .path-ask { --ask: 17px; }
-    .path-goal { padding: 2px 8px 3px; }
+    .path-goal { padding: 2px 8px; }
     .path-now { margin: 0; }
-    .path-why { height: calc(2.7 * var(--why-size) + 3px); padding: 1px 10px 2px; }
+    .path-why { height: calc(2.7 * var(--why-size) + 2px); padding: 1px 10px; }
     .game .path-again { min-height: 40px; }
 }
 
