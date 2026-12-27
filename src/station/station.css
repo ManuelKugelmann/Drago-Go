@@ -1,0 +1,62 @@
+/* The station (station.js) on the lake: hills and water behind, the platform with clock and board, the rails close over the water and the train on them. Every thing is as large as layout.js says, in
+   metres (--metre: px at the clock), and is only moved and scaled. Header, bubbles and what lies beside each other in wide windows: ../market/market.css. */
+.station { background: #7ea7ac; }
+.station-hills, .station-world { position: absolute; }
+.station-hills { isolation: isolate; filter: var(--light-place, none); will-change: translate; }
+.station-hills > .market-layer { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; }
+/* the water before the painted shore: its waves lie flat, the nearer the larger */
+.station-lake { position: absolute; inset: calc(var(--lake) + 1.35 * var(--metre, 100px)) 0 -4px; overflow: hidden; background: linear-gradient(#7ea7ac, #4f7d88 60%); perspective: 300px; perspective-origin: 50% 0; filter: var(--light-place, none); mask-image: linear-gradient(transparent, #000 60px); }
+.station-lake i { position: absolute; left: -60%; right: -60%; top: 0; height: 260%; transform-origin: 50% 0; transform: rotateX(64deg); background: url(/art/adventure/ground-island-water.webp) 50% 0 / 420px auto; opacity: 0.85; mix-blend-mode: soft-light; }
+.station-world { inset: 0; }
+.station-front { position: absolute; inset: 0; pointer-events: none; }
+.station-thing { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.station-thing[hidden] { display: none; }
+.station-thing > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.station :is(.station-platform, .station-clock, .station-board, .station-rails) { filter: var(--light-things, none); }
+
+/* boards on posts; under them it is dark, and they mirror themselves in the water */
+.station-platform { background: url(/art/market/platform.webp) 50% 0 / calc(2.5 * var(--metre)) 100% repeat-x; }
+.station-platform::after { content: ''; position: absolute; inset: 98% 0 auto; height: 90%; background: linear-gradient(rgb(24 32 38 / 0.62), rgb(24 32 38 / 0)); }
+.station-rails { background: url(/art/things/train-rail.webp) 0 0 / calc(1.35 * var(--metre)) 100% repeat-x; }
+.station-rails::after { content: ''; position: absolute; inset: 96% 0 auto; height: 160%; background: linear-gradient(rgb(20 34 42 / 0.5), transparent); }
+
+/* the clock: a large face on the post of the artist's clock; at dusk it is lit from within */
+.station-post { position: absolute; left: 50%; bottom: 0; width: calc(0.34 * var(--metre)); height: 58%; translate: -50% 0; background: url(/art/market/clock.webp) 50% 100% / calc(0.75 * var(--metre)) auto no-repeat; }
+.station-face { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; }
+.station-face > img:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
+.station .station-hand { position: absolute; max-width: none; filter: drop-shadow(0 1px 1px rgb(30 16 8 / 0.4)); }
+.station:is([data-time='dusk'], [data-time='night']) .station-clock { filter: none; }
+.station:is([data-time='dusk'], [data-time='night']) .station-face { border-radius: 50%; box-shadow: 0 0 calc(0.5 * var(--metre)) rgb(255 214 140 / 0.55); }
+
+/* the board: chalk on slate */
+.station-lines { position: absolute; left: 17.2%; right: 17.2%; top: 18%; bottom: 36.5%; display: grid; grid-template-rows: repeat(var(--lines), 1fr); color: #f3efe2; font: 700 calc(1.24 * var(--metre) / var(--lines) * 0.62)/1 var(--lettering); font-variant-numeric: lining-nums tabular-nums; }
+.station-lines > * { display: flex; align-items: center; justify-content: center; margin: 0; min-width: 0; min-height: 0; white-space: nowrap; }
+.station-lines > b { font-size: 0.92em; color: #f2d9a0; }
+.station-lines i { font-style: normal; }
+.station-lines.both > :not(b) > i { flex: 1; text-align: center; }
+.station-head { font-size: 0.72em; color: #c9d3c8; }
+.station .station-line { padding: 0; border: 0; border-image: none; background: none; box-shadow: none; color: inherit; font: inherit; font-variant-numeric: inherit; }
+
+.station-dragon { filter: var(--light-dragon, none); pointer-events: none; z-index: var(--dragon-over); transition: opacity 0.3s 0.95s; }
+.station-dragon > canvas { position: absolute; left: 0; bottom: 0; width: 100% !important; height: auto !important; }
+.station-dragon.aboard { opacity: 0; }
+
+/* the train, its light, and both in the water */
+.station-train { pointer-events: none; }
+.station-train > .station-engine { filter: var(--light-things, none); }
+.station-train > .station-glow { mix-blend-mode: screen; opacity: 0.25; transition: opacity 1.6s 0.5s; }
+.filled .station-train > .station-glow { opacity: 1; }
+.station-train > .station-mirror.station-glow { mix-blend-mode: screen; opacity: 0.2; }
+.filled .station-train > .station-mirror.station-glow { opacity: 0.9; }
+.station-train > .station-mirror { top: 107%; transform: scaleY(-1); opacity: 0.5; mask-image: linear-gradient(transparent 20%, #000); filter: var(--light-things, brightness(1)) blur(2px); }
+.station-spark { position: absolute; z-index: 5; left: 0; top: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, #fffbe6, #ffd276 30%, rgb(255 150 50 / 0.55) 55%, transparent); }
+
+/* the ticket, freshly printed */
+.station > .station-ticket { position: absolute; z-index: 4; left: 50%; bottom: 14%; --wide: min(320px, 76vw); box-sizing: border-box; width: var(--wide); aspect-ratio: 2; margin: 0; padding: 0 calc(0.06 * var(--wide)) 0 calc(0.27 * var(--wide)); translate: -50% 0; display: grid; place-content: center; text-align: center; white-space: pre-line; background: url(/art/market/ticket.webp) 50% / 100% 100% no-repeat; color: #5a2c22; font: 700 calc(0.084 * var(--wide))/1.35 var(--lettering); font-variant-numeric: lining-nums; }
+.station > .station-ticket[hidden] { display: none; }
+.station.across > .station-ticket { left: 76%; bottom: 30%; }
+.station > .market-says { cursor: default; text-align: center; }
+.station .clear-question.long { font-size: 18px; }
+@media (min-width: 900px) and (min-height: 600px) { .station .clear-question.long { font-size: 24px; } }
+@media (max-width: 300px) { .station .clear-question.long { font-size: 15px; } }
+@media (max-height: 360px) { .station .clear-question.long { font-size: 16px; } }

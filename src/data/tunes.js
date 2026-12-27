@@ -65,6 +65,10 @@ export const TUNES = {
     'secret:found': { steps: [5, 7, 6, 7], gap: 0.08, volume: 0.45 },
     // everything there is to discover in a painted place: calm, up and home again
     'sights:found': { steps: [2, 4, 5, 7, 5], gap: 0.13, volume: 0.42 },
+    // the station: the ember train glides in, sparks stream into it, it leaves
+    'station:comes': { steps: [0, 2, 1, 3, 2, 4], gap: 0.16, volume: 0.4 },
+    'station:sparks': { steps: [2, 4, 5, 7, 6, 7], gap: 0.09, volume: 0.4 },
+    'station:goes': { steps: [0, 0, 2, 2, 4, 5, 7], gap: 0.14, volume: 0.42 },
     // "Brückenbauer": a plank is laid, a strut is fixed, something is taken off or does not fit, the bridge creaks,
     // a beam gives way, the splash and the laugh after it, across
     'builder:plank': { steps: [0, 1], gap: 0.05, volume: 0.45, pluck: true },

@@ -105,6 +105,7 @@ src/map/lands.js        the two lands on the map: outside, and the hollow world 
 src/map/view/           what draws the map: solid.js + solid/ (three.js, one 3D scene; workers fetch, build and paint it); blank.js where nothing can be drawn
 src/map/tiles/          map pieces: out of the map that comes with the game (area.js) or fetched, decode to metres, what lies under a point
 src/map/three/          the 3D map as numbers: ground, heights, light on the hills, houses, plants, the eye (pure, no three.js in here)
+src/map/three/lanterns.js  the lamps of the streets, with a cone of light, stronger in fog (view/solid/lanterns.js draws them)
 src/map/doors.js        magic portals at some places of both lands: which game or place of the adventure waits there today (data in src/data/doors.js, views by scripts/cut-behind.py);
                         enter-doors.js goes in and comes back
 src/map/look.js         where the view looks by itself: along the child's way, or where the phone points (compass.js reads the sensor)
@@ -130,6 +131,8 @@ src/farm/               "Drachenacker", the way there leads out of the garden: b
 src/land/               "Drachenland", the endless land behind the garden: earth is dug, and walls, ladders and lamps are built freely out of what was gathered; a dragon goes along (data in src/data/land.js)
 src/market/             "Markt", the dragons' market on the painted square (from the garden's signpost, and behind some portals on the map): the harvest is sold, the till is helped with, what is taken along is
                         paid coin by coin (rules in deals.js, prices by grade in src/data/prices.js, goods and words in src/data/market.js; layout.js: one eye for square, stall and table)
+src/station/             "Bahnhof", the way to the market by train, on a platform in the lake: clock and board are read, tickets and sparks reckoned (numbers by grade and words in src/data/station.js, questions in
+                        journey.js, one eye for all in layout.js); trip.js: station, then market. The train: public/art/station/, cut by scripts/cut-engine.py
 src/hatch/              the egg in the nests: how it looks (shell.js, painted parts in public/art/hatch/, drawn.js without them), how it moves (motion.js, pure), what is stored (hatchery.js) and what finds and
                         warms it from anywhere in the game (keeper.js); its rules: src/care/egg.js, its scene in the cavern: src/base/world/egg.js, its questions about stones: src/data/minerals.js
 src/games/              mini-games, one folder each, registered in games.js

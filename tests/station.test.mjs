@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { STOPS, newJourney } from '../src/station/journey.js';
+import { COMES, GOES, THINGS, coming, eyeAt, going, hillsAt, layoutOf } from '../src/station/layout.js';
+import { chaptersOf } from '../src/tasks/chapters.js';
+import { fits } from '../src/tasks/entry.js';
+import { seeded } from './seeded.mjs';
+
+const GRADES = [1, 2, 3, 4, 5, 6, 8, 11], each = (check) => { for (const grade of GRADES) for (let seed = 1; seed <= 150; seed++) check(newJourney({ random: seeded(seed * 7 + grade), grade }), grade); };
+
+test('the board has its trains in order, the next one is after now, and those before it are gone', () => each(({ now, trains, next, table }) => {
+    assert.equal(trains.length, table.trains);
+    trains.forEach(({ leaves, arrives }, i) => {
+        assert.equal(leaves > now, i >= next, `${leaves} ${now}`);
+        assert.ok(leaves % table.step === 0 && leaves > 300 && leaves < 1440);
+        if (i) assert.ok(leaves > trains[i - 1].leaves && (arrives === null || arrives > trains[i - 1].arrives));
+        if (table.arrives) assert.ok(arrives > leaves && arrives < 1440);
+    });
+}));
+
+test('every stop has questions with one right answer that a child of the grade can give', () => each((journey, grade) => {
+    const ids = new Set(chaptersOf('math', grade).map(({ id }) => id));
+    for (const stop of STOPS) for (let i = 0; i < 4; i++) {
+        const one = journey.ask(stop);
+        assert.ok(one.text.length <= 92 && one.how.length <= 100 && !/NaN|undefined|null/.test(JSON.stringify([one.text, one.how, one.shown ?? '', one.answers ?? ''])), `${one.text} ${one.how}`);
+        if (one.entry) {
+            assert.ok(one.entry.numbers.every((text) => /^\d+(,\d+)?$/.test(text) && Number(text.replace(',', '.')) > 0), one.text);
+            assert.ok(fits({ input: 'number', entry: one.entry, answer: one.entry.numbers.join(' ') }, one.entry.numbers));
+            assert.ok(one.chapter === null || ids.has(one.chapter) || grade > 4, `${grade}: ${one.chapter}`);
+        } else assert.ok(one.answers.length >= 2 && one.answers.length <= 4 && new Set(one.answers).size === one.answers.length && one.right >= 0, one.answers.join());
+    }
+}));
+
+test('a class that has not had the times table yet gets sums and pairs instead', () => {
+    for (let seed = 1; seed < 80; seed++) {
+        const journey = newJourney({ random: seeded(seed), grade: 2, closed: ['math:times', 'math:divide'] });
+        for (const stop of ['ticket', 'embers']) assert.ok(!['math:times', 'math:divide'].includes(journey.ask(stop).chapter));
+    }
+});
+
+test('clock and board fit into every window, over each other nothing lies, and the train comes to a halt', () => {
+    for (const [width, height] of [[246, 437], [360, 640], [390, 780], [568, 320], [800, 1280], [1280, 800], [1920, 1000]]) {
+        const place = layoutOf(width, height), eye = eyeAt(place), edges = (id) => { const { x, y, scale } = eye(THINGS[id]), half = (THINGS[id].wide * scale) / 2; return [x - half, x + half, y - THINGS[id].high * scale, y]; };
+        const [clockLeft, clockRight, clockTop] = edges('clock'), [boardLeft, boardRight, boardTop, foot] = edges('board');
+        assert.ok(clockLeft >= 0 && clockRight <= boardLeft && boardRight <= (place.across ? width * 0.53 : width), `${width}x${height}: ${[clockLeft, clockRight, boardLeft, boardRight]}`);
+        assert.ok(Math.min(clockTop, boardTop) >= 47 && foot <= height * (place.across ? 0.85 : 0.52), `${width}x${height}: ${clockTop} ${foot}`);
+        const all = eyeAt(place, { back: 1 }), train = all(THINGS.train);
+        assert.ok(train.scale < eye(THINGS.train).scale && train.y > all(THINGS.platform).y);
+        const hills = hillsAt(place, width, { wide: 1904, high: 1408, horizon: 1019 });
+        assert.ok(hills.x <= 0 && hills.x + hills.width >= width && hills.y <= 0);
+    }
+    assert.ok(coming(0) > 12 && coming(COMES) === 0 && Math.abs(going(0)) === 0 && going(GOES) < -20);
+});

@@ -17,8 +17,8 @@ import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { topScreenLately } from '../back.js';
-import { addStars, earnStars } from '../garden/earn.js';
-import { createKeeper } from '../home/keeper.js';
+import { addStars } from '../garden/earn.js';
+import { createLearner } from '../home/learner.js';
 import { appear, pictures } from '../kit/appear.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
@@ -43,7 +43,7 @@ const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x
 
 /** friend: the dragon that came along, with its `growth`, or null; grade: the child's. Resolves when the child goes back, with { dealt: how often something was sold, bought or counted }. */
 export async function openMarket({ friend, grade }) {
-    const [storedFood, storedTreats, keeper] = await Promise.all([load('food', START_FOOD), load('treats', {}), createKeeper({ load, update, earnStars, emit })]);
+    const [storedFood, storedTreats, learn] = await Promise.all([load('food', START_FOOD), load('treats', {}), createLearner(friend)]);
     const random = Math.random, level = levelOf(grade, closed()), prices = pricesOf(random, level), day = Math.floor(Date.now() / DAY), species = pickSpecies((day * 0.381966) % 1); // another one sells every day
     let basket = { food: storedFood, treats: treatsOf(storedTreats) }, money = 0;
 
@@ -167,7 +167,7 @@ export async function openMarket({ friend, grade }) {
             way.forEach((cents, i) => setTimeout(() => { if (!over) till.lay(cents); }, (i + 1) * LAY_MS));
             setTimeout(() => { if (!over) till.lock(false); }, (way.length + 1) * LAY_MS);
         }
-        function learned() { dealt += 1; if (friend) keeper.learned(friend.id, 'task', Date.now()).catch((error) => console.warn(error)); else { earnStars('task'); emit('task:solved', { friendId: null }); } }
+        function learned() { dealt += 1; learn(); }
         /** So many of a good more (or less) are in the basket, here and in the store. */
         function store(good, many) {
             if (good === 'berry') {

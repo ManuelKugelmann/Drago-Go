@@ -23,7 +23,7 @@ import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { openLand } from '../land/land.js';
-import { openMarket } from '../market/market.js';
+import { goToMarket } from '../station/trip.js';
 import { daytime } from '../map/life.js';
 import { skyOutside } from '../map/outdoors.js';
 import { hangLights } from '../parallax/light.js';
@@ -91,7 +91,7 @@ export async function openGarden() {
             if (winter) board.decode().then(() => snowed(board)).then((address) => { board.src = address; }, () => {});
             return board;
         };
-        const ways = { farm: openFarm, land: openLand, market: openMarket }, posts = Object.entries(POSTS).map(([id, { at: [x, y], short, name, left }]) => {
+        const ways = { farm: openFarm, land: openLand, market: goToMarket }, posts = Object.entries(POSTS).map(([id, { at: [x, y], short, name, left }]) => {
             const post = button(`garden-post${left ? ' garden-points-left' : ''}`, '');
             post.append(arrow(), element('span', '', short));
             post.setAttribute('aria-label', name);
