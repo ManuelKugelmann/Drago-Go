@@ -50,7 +50,7 @@ LANDS = {
                   top=[('forest', (300, 1560, 760, 1650)), ('forest', (1290, 1570, 1700, 1690)), ('forest', (300, 1420, 900, 1540))],
                   far=('forest', [(1310, 1785), (1360, 1790), (1440, 1790), (1520, 1792), (1560, 1765), (1640, 1760), (1760, 1768), (1870, 1765), (1960, 1757), (2060, 1755), (2160, 1748), (2236, 1744)]),
                   near=('meadow-wide-behind', [(0, 905), (2944, 905)], dict(pebbles=520))),
-    'ice': dict(rock='snow-end', tint=[1, 0.07, -0.004, -0.012], left=[('snow-end', 0), ('crystal-left', 24), ('snow-left', 84), ('wood-wall', 100)], right=[('snow-right', 0), ('snow-mid', 14), ('wood-right', 14), ('stones-left', 14)],
+    'ice': dict(plain=(484, 606), rock='snow-end', tint=[1, 0.07, -0.004, -0.012], left=[('snow-end', 0), ('crystal-left', 24), ('snow-left', 84), ('wood-wall', 100)], right=[('snow-right', 0), ('snow-mid', 14), ('wood-right', 14), ('stones-left', 14)],
                 cap='snow-front', caps=dict(left=['snow-front', 'snow-shelf', 'snow-far'], right=['snow-shelf', 'snow-far', 'snow-front']), islet=('snow-end', 230), column=('snow-right', 152), ledges=[(70, 150), (250, 172)],
                 top=[('snow', (1130, 1500, 2060, 1640)), ('snow', (420, 1640, 1000, 1740))],
                 far=('snow', [(500, 1040), (560, 1036), (640, 1038), (700, 1037), (770, 1030), (890, 1022), (1000, 1015), (1130, 1013), (1200, 1007), (1290, 1005)]), near=('snow', [(380, 1196), (1740, 1196)], dict(wet=0.10))),
