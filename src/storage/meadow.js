@@ -36,7 +36,7 @@ export async function createMeadow(canvas, { light, column, lost }) {
         const part = column();
         TUFTS.forEach(([across, down], i) => {
             const spot = land.placeAt(part.left + across * part.width, part.top + (down - 0.23) / 0.77 * part.height);
-            if (spot) land.plant(`tuft${i}`, { art: i % 3 ? 'encounter/grass' : 'encounter/flowers', x: spot[0], z: spot[2], height: i % 3 ? 0.42 : 0.5 });
+            if (spot) land.plant(`tuft${i}`, { art: i % 3 ? 'encounter/grass' : 'encounter/flowers', x: spot[0], z: spot[2], height: (i % 3 ? 0.42 : 0.5) * (1 + 0.1 * Math.sin(i * 2.4)), turned: i % 2 === 1 });
         });
         if (listed) layStones();
     }

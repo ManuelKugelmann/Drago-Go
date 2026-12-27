@@ -10,6 +10,7 @@ import { createLean } from '../encounter/lean.js';
 import { hopAt } from '../encounter/way.js';
 import { fidelity } from '../fidelity.js';
 import { quieter, snowOn, snowOver } from '../kit/snow.js';
+import { varied } from '../kit/varied.js';
 import { isWinter } from '../kit/winter.js';
 import { letGo, sizeOf, unpacked } from '../unpacked.js';
 import { fitted } from './fitted.js';
@@ -47,7 +48,7 @@ function replaced(picture, paint) {
 }
 
 /**
- * canvas: where it is drawn; light: of the hour and the weather (data/light.js, encounter/light.js); plants: [{ art, x, z, height, built: it does not grow, white: snow is painted on it already }]; arts: more pictures the scene needs;
+ * canvas: where it is drawn; light: of the hour and the weather (data/light.js, encounter/light.js); plants: [{ art, x, z, height, built: it does not grow, white: snow is painted on it already }], each gets a look of its own (kit/varied.js); arts: more pictures the scene needs;
  * outside: names of those on which snow lies in winter, like on the plants;
  * middle(): px from the left of what the eye stands straight before, else the middle of the window; laid(land): called whenever the window has got its size: now the scene lays its own things; lost(): it cannot be shown any longer.
  * -> null where there is no WebGL or a picture is missing, else {
@@ -59,10 +60,10 @@ function replaced(picture, paint) {
  *   leave()
  * }
  * land: { stage, light, shadow: a soft round picture, height(x, z), picture(name), placeAt(x, y): px -> [x, y, z] on the ground, or null, pxOf([x, y, z]) -> { x, y, unit: px of one unit there },
- *         unit(): px of one unit in the plane z = 0, seen(): the window in that plane, enlarge(z): how much larger than there a thing is seen, plant(key, { art, x, z, height }) }
+ *         unit(): px of one unit in the plane z = 0, seen(): the window in that plane, enlarge(z): how much larger than there a thing is seen, plant(key, { art, x, z, height, turned }) }
  */
-export async function createHillside(canvas, { light, plants, arts = [], outside = [], middle = null, laid, lost }) {
-    const snowy = isWinter(light), meadow = snowy ? SNOW.ground : 'map/ground/meadow', inSnow = (picture) => (snowy ? replaced(picture, (one) => snowOver(one, FAR.part)) : picture);
+export async function createHillside(canvas, { light, plants: grown, arts = [], outside = [], middle = null, laid, lost }) {
+    const plants = varied(grown), snowy = isWinter(light), meadow = snowy ? SNOW.ground : 'map/ground/meadow', inSnow = (picture) => (snowy ? replaced(picture, (one) => snowOver(one, FAR.part)) : picture);
     const farHere = farFor((TALL.high.top - TALL.high.bottom) * (canvas.clientWidth / Math.max(1, canvas.clientHeight))).art;
     const names = [...new Set([farHere, meadow, ...plants.map((plant) => plant.art), ...arts])];
     const pictures = new Map(await Promise.all(names.map(async (name) => [name, await unpacked(artPath(name)).catch(() => null)])));
@@ -87,10 +88,10 @@ export async function createHillside(canvas, { light, plants, arts = [], outside
     const air = hangInDepth(stage, snowy ? [] : light.motes ? BY_NIGHT : MOVING, { pointAt: airAt, depth: (x, y) => EYE[2] - seenAt(height, { eye: EYE, window: AIR }, x, y)[2], across: (AIR.right - AIR.left) / EYE[2] });
     const placeAt = (x, y) => seenAt(height, { eye: EYE, window: seen }, x / canvas.clientWidth, y / canvas.clientHeight);
     const enlarge = (z) => EYE[2] / (EYE[2] - z);
-    const plant = (key, { art, x, z, height: high }) => {
+    const plant = (key, { art, x, z, height: high, turned }) => {
         const picture = pictures.get(art), [w, h] = sizeOf(picture), y = height(x, z);
         stage.sheet(`shadow-${key}`, { at: [x, y, z - 0.02], width: (high * w) / h, height: high * 0.16, below: 0.5, picture: shadow, onTop: true, shared: true });
-        stage.sheet(key, { at: [x, y, z], width: (high * w) / h, height: high, below: 0.03, picture, foot: high * (snowy ? 0.05 : 0.09), tufts: !snowy, haze: [0.8, 0.9, 0.94, z < HILL.crest ? 0.16 : 0], shared: true });
+        stage.sheet(key, { at: [x, y, z], width: ((turned ? -high : high) * w) / h, height: high, below: 0.03, picture, foot: high * (snowy ? 0.05 : 0.09), tufts: !snowy, haze: [0.8, 0.9, 0.94, z < HILL.crest ? 0.16 : 0], shared: true });
     };
     const land = {
         stage, light, shadow, height, placeAt, enlarge, plant,

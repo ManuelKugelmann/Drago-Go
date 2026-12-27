@@ -4,7 +4,6 @@
 # thin ones on trees, wall and rock, strong ones on the plants in front.
 #   garden-lawn 21:9 2 MP, from the old garden picture: the same lawn and wall, plain magenta above the wall, no plants in front
 #   garden-sky 21:9 2 MP: light blue sky, soft clouds without outlines, hazy hills fading into mist at the bottom
-#   garden-trees 21:9 2 MP: a row of big old garden trees on magenta, trunks on one line
 #   garden-front 21:9 2 MP: clumps of tall garden plants side by side on magenta, deep greens, clear dark outlines
 #   base-wall-2 3:2: the back wall of a wide cosy cave, warm glow in the middle, sandy floor in the lowest fifth
 #                    (a second run took the lantern out of the first picture)
@@ -132,24 +131,6 @@ def garden():
     save(fit(lawn.crop((0, top, lawn.width, top + high)), width=2160), 'garden/lawn', 80)
     sky = plate('garden-sky').convert('RGB')
     save(fit(sky, width=1280), 'garden/sky', 80)
-    trees = keyed(plate('garden-trees'))
-    for box in ((0, 0, 110, 300), (0, 0, 190, 190), (0, 0, 340, 140)):  # a stray glow in the corner, beside the first crown
-        trees.paste((0, 0, 0, 0), box)
-    row = trees.crop(trees.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
-    row = alone(row.crop((0, 0, row.width, row.height - 12)))
-    near = Image.new('RGBA', (row.width + 380, row.height))
-    near.paste(row, (190, 0))
-    calm = Image.blend(near.convert('RGB'), Image.new('RGB', near.size, (150, 190, 180)), 0.2)  # they stand behind the wall: calmer than what is in front
-    calm.putalpha(near.getchannel('A'))
-    save(fit(calm, height=520), 'garden/trees')
-    # the far row: the same trees seen the other way round, small, in the haze and without lines
-    far = row.transpose(Image.FLIP_LEFT_RIGHT).resize((round(row.width * 0.36), round(row.height * 0.36)), Image.LANCZOS)
-    alpha = far.getchannel('A').filter(ImageFilter.GaussianBlur(1.2))
-    haze = Image.blend(far.convert('RGB').filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1)), Image.new('RGB', far.size, (164, 205, 205)), 0.52)
-    haze.putalpha(alpha)
-    wide = Image.new('RGBA', (far.width + 60, far.height))
-    wide.paste(haze, (30, 0))
-    save(wide, 'garden/trees-far')
     front = keyed(plate('garden-front'))
     cuts = [round(front.width * share) for share in (0, 0.252, 0.47, 0.726, 1)]  # the clumps nearly touch: told apart by hand
     for index, (left, right) in enumerate(zip(cuts, cuts[1:]), 1):
