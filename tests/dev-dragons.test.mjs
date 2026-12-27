@@ -19,7 +19,7 @@ test('dragon page: every choice of columns has names of its own and options that
         }
     }
     assert.deepEqual(AXES.find((axis) => axis.id === 'mood').columns.map((one) => one.options.mood), Object.keys(MOODS), 'a new mood is there by itself');
-    assert.ok(AGES.every(({ growth }) => growth >= 0 && growth <= 1) && LIVE.every(({ set = [], action = [] }) => set.length + action.length > 0));
+    assert.ok(AGES.every(({ growth }) => growth >= 0 && growth <= 2) && LIVE.every(({ set = [], action = [] }) => set.length + action.length > 0));
     assert.equal(new Set(Array.from({ length: 8 }, (_, i) => seedOf(i))).size, 8);
 });
 

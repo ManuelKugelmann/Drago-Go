@@ -171,11 +171,10 @@ export function earsOf(dragon) {
 
 /** old: 0..1 -> what grows on a dragon: { part: [way, material] }, a part that is there but bare: null; ears: a name of EARS or undefined */
 export function growthsOf({ species, look }, old = 0) {
-    const kind = KIND_GROWTHS[species] ?? {}, own = {}, sort = SORTS.includes(look?.sort) && look.sort;
+    const kind = { ...KIND_GROWTHS[species], beard: `${old > 0 ? (look?.lashes ? 'fine' : 'wise') : ''} ${BEARD_OF[species] ?? 'down'}` }, own = {}, sort = SORTS.includes(look?.sort) && look.sort;
     for (const part of [...Object.keys(GROWTHS), 'ears']) {
         const [first, second] = look?.[TAKEN_BY[part]] ? [] : (kind[part] ?? '').split(' '), way = look?.[part] ?? first, material = look?.[`${part}Of`] ?? second ?? 'scale', sorted = sort && SORTED.includes(material) ? sort : material;
         if (part === 'ears') { if (Object.hasOwn(EARS, way ?? '')) own.ears = way; } else if (way) own[part] = Object.hasOwn(GROWTHS[part], way) && Object.hasOwn(MATERIALS, material) ? [way, sorted] : null;
     }
-    if (old > 0 && !own.beard) { const material = BEARD_OF[species] ?? 'down'; own.beard = [look?.lashes ? 'fine' : 'wise', sort && SORTED.includes(material) ? sort : material]; }
     return own;
 }

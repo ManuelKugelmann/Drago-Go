@@ -64,6 +64,7 @@ const GROWN_PARTS = {
     spurs: ['Sporne', { heels: 'Fersen', joints: 'Fersen und Ellbogen', fringe: 'Fransen' }, 'Sporne aus'],
     skirt: ['Kragen und Ringe', { ruff: 'Halskrause', ruffs: 'zwei Halskrausen', collar: 'Kragen', hip: 'Rock', tail: 'Ringe am Schwanz', cuffs: 'Stulpen' }, 'Kragen aus'],
     coat: ['Bewuchs', { back: 'Rücken', mane: 'Hals', thighs: 'Schenkel und Schultern', all: 'überall' }, 'Bewuchs aus'],
+    beard: ['Bart', { goatee: 'Ziegenbart', full: 'Vollbart', wise: 'Bart und Brauen', fine: 'Backenbart' }, 'Bart aus'],
 };
 const MATERIAL_NAMES = { moss: 'Moos', fern: 'Farn', feather: 'Federn', down: 'Flaum', fur: 'Fell', scale: 'Schuppen', thorn: 'Horn', leaf: 'Blätter', web: 'Schwimmhaut', veil: 'Schleierflosse', weed: 'Seegras', plate: 'Panzerplatten', gill: 'Kiemen', quills: 'Stacheln', beads: 'Perlschuppen', frill: 'Hautfalten', oak: 'Eichenlaub', maple: 'Ahornlaub', ginkgo: 'Ginkgoblätter', willow: 'Weidenblätter', fiddle: 'junger Farn', tongue: 'Hirschzungenfarn', maiden: 'Frauenhaarfarn', bracken: 'Adlerfarn', quartz: 'Kristallgruppe', spar: 'Kristallspitze', rose: 'Wüstenrose', shard: 'Kristallklingen' };
 const TINT_NAMES = { spring: 'frühlingsgrün', green: 'grün', olive: 'olivgrün', teal: 'blaugrün', gold: 'goldgelb', copper: 'kupferbraun', crimson: 'herbstrot', plum: 'pflaumenblau', clear: 'fast klar', amethyst: 'violett', rosy: 'rosa', honey: 'honiggelb', smoke: 'rauchbraun', aqua: 'türkis', sapphire: 'saphirblau', emerald: 'smaragdgrün', sand: 'sandfarben' };

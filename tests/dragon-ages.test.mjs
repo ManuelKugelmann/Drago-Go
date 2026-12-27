@@ -59,6 +59,8 @@ test('ages: every kind has a beard when it is old and none before; it stays with
         assert.ok(old.index.length / 3 < 6000, `${species}: ${old.index.length / 3} triangles`);
         assert.ok(old.positions.every(Number.isFinite), species);
     }
+    assert.equal(growthsOf({ species: 'glutnase', look: { beard: 'none' } }, 1).beard, null, 'one may be without');
+    assert.deepEqual(growthsOf({ species: 'glutnase', look: { beard: 'goatee' } }).beard, ['goatee', 'down'], 'and a young one may have one');
     assert.equal(growthsOf({ species: 'glutnase', look: { lashes: 'long' } }, 1).beard[0], 'fine', 'one with lashes has it at its cheeks');
 });
 
