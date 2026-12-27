@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { footOf, HIDE, toneOf } from '../src/book/foot.js';
+import { hidesFor } from '../src/book/land.js';
 import { PLACES } from '../src/data/meetings.js';
 
 test('book: everything a dragon hides behind goes over into the ground at its foot only', () => {
-    for (const { art } of Object.values(PLACES).flatMap(({ hides }) => hides)) {
+    for (const { art } of Object.values(PLACES).flatMap(({ hides }) => [...hides, ...hidesFor(hides, 4)])) {
         const { cut, full, sinks } = footOf(art, 400, 400);
         assert.ok(cut >= 0 && cut < full && full < 0.35, art);
         assert.ok(footOf(art, 400, 300).wide <= 1, art);

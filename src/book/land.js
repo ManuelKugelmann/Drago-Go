@@ -1,5 +1,6 @@
 // Where everything lies in a land of the dragon book: the painting, its sign, the four dragons, the ways to the other lands. Pure.
 import { BOOK_PLACES } from '../data/bookLands.js';
+import { varied } from '../kit/varied.js';
 
 const EDGE = 10, TAG = 26, LANE = 8; // px: free edge, height of a name under its dragon, room between two things
 const SIGN = { width: 300, height: 54 }, WAY_OUT = { width: 52, height: 60 }; // the sign with the name hangs from the upper edge; the signpost that leads back, at the top right
@@ -44,4 +45,14 @@ export function landLayout(land, count, width, height) {
     // as small as possible, but it fills the screen and its ground begins at the line
     const tall = Math.max(height, width / aspect, line / ground, (height - line) / (1 - ground));
     return { picture: { left: (width - tall * aspect) / 2, top: line - ground * tall, width: tall * aspect, height: tall, across }, sign, places: at, ways, line };
+}
+
+const BESIDE = 3; // metres between two of them, for the choice of their pictures
+/**
+ * What the dragons not met yet hide behind: the two things of a meeting there in turn, each time in another picture. hides: of meetings.js; many: how many hide.
+ * -> [{ kind: the thing, art: its picture, turned: seen in the mirror }]
+ */
+export function hidesFor(hides, many) {
+    const things = Array.from({ length: many }, (_, n) => ({ art: hides[n % hides.length].art, x: n * BESIDE, z: 0, height: 1 }));
+    return varied(things).map(({ art, turned }, n) => ({ kind: things[n].art, art, turned }));
 }
