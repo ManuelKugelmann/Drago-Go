@@ -127,7 +127,8 @@ src/games/              mini-games, one folder each, registered in games.js
 src/ar/                 with the camera: tame and pose a dragon; room/: the child's own room is tidied together (pictures only in memory; data in src/data/room.js)
 src/voice/              the child's voice while it reads aloud, as pace, pauses and melody: measured on the device, never recorded
 src/adventure/          adventure places, story and finale; island/: the map where one is chosen, one painted island with a path (data in src/data/island.js, made by
-                        scripts/build-island.py); view.js shows a level at a slant in real depth (deep/), or flat from above
+                        scripts/build-island.py); the places themselves as painted landscapes: src/data/landscapes.js, made by scripts/build-place.py out of the rows of
+                        src/data/islands.js; view.js shows a level at a slant in real depth (deep/), or flat from above
                         (scene.js) where a device cannot do that
 src/quests/             three goals a day: lanterns over the evening hill, opened from the board in the home, small lights at the gate on the map; flame*.js: the fire of learning that grows with every day, freezes when one is missed and is freed by right answers
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)

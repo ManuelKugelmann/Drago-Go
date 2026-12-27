@@ -34,7 +34,7 @@ def level(name):
     return next(one for one in json.loads(said) if one['id'] == name)
 
 NAME = sys.argv[1]; DATA = level(NAME); ROWS = DATA['rows']; H, W = len(ROWS), max(map(len, ROWS)); SEED = sum(map(ord, NAME)) % 97
-CAVE = DATA.get('theme') == 'cave'
+THEME = DATA.get('theme') or 'meadow'; CAVE, WOOD, SNOW, SAND_SEA = [THEME == name for name in ('cave', 'forest', 'snow', 'desert')]
 REVIEW = ROOT / 'devlog' / 'review' / 'places' / NAME
 sign = lambda c, r: ROWS[r][c] if 0 <= r < H and 0 <= c < W else '~'
 WAY = lambda one: one not in '~TR='        # one stands there, or a thing does
@@ -42,6 +42,7 @@ def wild(c, r):
     """sea of the map that is land in the picture: the mountain's foot behind the place, and here and there at its sides; nobody walks there"""
     if sign(c, r) != '~' or r > H * .72: return False
     if CAVE and r < 1: return r > -2
+    if WOOD: return r < H - 1  # no island: the wood goes on all round
     if r < 1 or (r < H * .3 and 1 < c < W - 2 and not any(WAY(sign(c + a, r + 1)) and WAY(sign(c + a, r - 1)) for a in (0,))): return True
     return (c < 1 or c > W - 2) and math.sin(r * .9 + (3 if c < 1 else 0) + SEED) > .1
 KIND = {'~': 0, '=': 1, 'B': 1, 'T': 2, 'R': 3}  # 4: ground, 2: what is wild, too
@@ -73,7 +74,7 @@ def terraces():
                 if sign(c, r) in '~TR=.,@': continue
                 north, south, east, west = [of.get(at) for at in ((c, r - 1), (c, r + 1), (c + 1, r), (c - 1, r))]
                 if north is not None and south is not None and north != south: lift[north] = max(lift[north], lift[south] + (STEP_UP if sign(c, r) != 'B' else .9))
-                if east is not None and west is not None and east != west: lift[east] = lift[west] = max(lift[east], lift[west])
+                elif east is not None and west is not None and east != west: lift[east] = lift[west] = max(lift[east], lift[west])
     up = {at: lift[n] for at, n in of.items()}
     for r in range(H):  # a thing stands as high as what lies round it; a way up in the middle of both
         for c in range(W):
@@ -95,7 +96,7 @@ def reaches():
     rows = {r: [c for c in range(W) if sign(c, r) in '=B'] for r in range(H)}; rows = {r: cells for r, cells in rows.items() if cells}; out, low, long_ = [], None, 0
     for r in sorted(rows, reverse=True):
         narrow = len(rows[r]) == 1 and len(rows.get(r + 1, [0])) == 1
-        if low is None or (narrow and long_ >= 2):
+        if low is None or r + 1 not in rows or (narrow and long_ >= 2):  # a pond further up has a height of its own
             banks = [stands_at(c + a, r) for c in rows[r] for a in (-1, 1) if (c + a, r) in LIFT and WAY(sign(c + a, r))] or [rise(bent(rows[r][0], r)[1])]
             out.append(((H - 1 - r - .5) * ROW, min(banks) - .55)); low, long_ = r, 0
         long_ += 1
@@ -118,14 +119,16 @@ def worked_out():
     crags = 1 - (2 * fbm(X / 5 + 2, D / 5) - 1).abs(); ridges = 1 - (2 * fbm(X / 15 + 3, D / 19 + SEED) - 1).abs(); fine = 1 - (2 * fbm(X / 6 + 1, D / 8) - 1).abs()
     h = rise(D) + lifted + .5 * (fbm(X / 9, D / 9 + SEED) - .5) + (rocks + trees) * (.3 + 1.5 * (fbm(X / 4 + 3, D / 4) - .4)) * (1 - ground)
     coast = step(.64, .40, sea + .16 * (crags - .6) + .22 * (noise(X / 11 + SEED, D / 11) - .5)); front = step(3.2 * ROW, .6 * ROW, D) * (0 if CAVE else 1); beach = step(.96, .30, sea + .10 * (noise(X / 8, D / 8 + 3) - .5))
-    cliff = coast ** .45 * (1 - front) + (.72 * beach + .28 * coast) * front; h = -5 + (h + 5) * cliff  # low in front it is a beach, further up a cliff
+    dunes = 1.2 + 3.4 * (1 - (2 * fbm(X / 26 + .5 * torch.sin(D / 17), D / 11 + SEED) - 1).abs()) ** 2 if SAND_SEA else -5.
+    cliff = coast ** .45 * (1 - front) + (.72 * beach + .28 * coast) * front; h = dunes + (h - dunes) * cliff  # low in front it is a beach, further up a cliff
     level_ = torch.full_like(h, REACHES[0][1] if REACHES else -20.); wave = 1.2 * (noise(X / 3 + 11, D / 9) - .5)
     for (_, below), (start, above) in zip(REACHES, REACHES[1:]): level_ = level_ + (above - below) * step(-.5, .5, D + wave - start)
     narrow = river + .16 * (noise(X / 7 + 4, D / 5) - .5); bed = step(.46, .62, narrow); h = h + (torch.minimum(h, level_ - .9) - h) * bed
-    water = torch.where(narrow > .34, level_, torch.full_like(h, -20.)); water = torch.where(sea > .5, torch.full_like(h, -20.), water)
+    water = torch.where(narrow > .34, level_, torch.full_like(h, -20.)); water = torch.where(sea > (.5 if not SAND_SEA else .7), torch.full_like(h, -20.), water)
     if CAVE: global BEHIND; BEHIND = beyond_openings(h, X, D); return torch.maximum(h, cave_wall(X, D)), water, part
     back = step((H - .9) * ROW, (H + 2.5) * ROW, D + 2.5 * (crags - .5) - 4 * (part[..., 2] > .5) * (D > (H * .7) * ROW))
     for ax, ad, top, wide, long_, bend in BEYOND:  # the mountain behind the place
+        top = top * {'forest': .62, 'desert': .7, 'snow': 1.1}.get(THEME, 1)
         u, v = (X - ax) / wide, (D - ad) / long_; gone = torch.sqrt((u + bend * v) ** 2 + v ** 2); hill = top * ((1 - gone).clamp(-.4, 1) * (.55 + .62 * ridges) + .30 * (fine - .6) * (1 - gone).clamp(0, 1)); h = torch.maximum(h, torch.where(gone < 1.35, hill * back - 5 * (1 - back), torch.full_like(h, -9.)))
     return h, water, part
 # a cave: its lake is the sea, a wall of rock stands round it, and through openings one sees bright caverns behind: x, foot, half as wide, height, light
@@ -185,7 +188,7 @@ def spikes(x, d, tall, many=4, c=(.50, .46, .43)):
     shade(x, d, tall * .3)
     for k in range(many): turn = k * 2.4 + RNG.uniform(0, 1); out = .16 * tall * k ** .6; up = tall * (1 - .17 * k) * RNG.uniform(.8, 1.05); tone = RNG.uniform(.86, 1.1); put('cone', x + out * math.cos(turn), d + out * math.sin(turn), up * RNG.uniform(.13, .20), up, tuple(v * tone for v in c), -.2, RNG.uniform(-.06, .06))
 def crystals(x, d, tall):
-    c = ((.42, .70, .92), (.66, .52, .90), (.45, .84, .80))[int(RNG.integers(3))]; shade(x, d, tall * .4)
+    c = ((.47, .67, .80), (.62, .54, .78), (.50, .74, .71))[int(RNG.integers(3))]; shade(x, d, tall * .4)
     for k in range(5): turn = k * 1.26 + RNG.uniform(0, .8); up = tall * (1 if k == 0 else RNG.uniform(.35, .75)); out = 0 if k == 0 else tall * .2; put('crystal', x + out * math.cos(turn), d + out * math.sin(turn), up * .13, up, tuple(min(1, v * RNG.uniform(.9, 1.15)) for v in c), -.2, .34 * math.cos(turn) * (k > 0))
 def hung():
     """what hangs from the roof of a cave: nearer ones lower and darker, a frame for the picture"""
@@ -199,11 +202,18 @@ def grown():
             if d > FAR_BACK + 2 and RNG.random() < .22: return put('post', x, d, RNG.uniform(1.1, 2.3), 60, (.46, .43, .41), -1, RNG.uniform(-.03, .03))  # a column up to the roof
             if RNG.random() < .55: spikes(x, d, max(1.1, min(most, RNG.uniform(1.8, 5) if RNG.random() < .7 else RNG.uniform(6, 11))), int(RNG.integers(2, 6)))
             return rock(x + RNG.uniform(-2, 2), d + RNG.uniform(-1.5, .4), RNG.uniform(.9, 2.2), min(max(.9, most), RNG.uniform(1, 2.6)))
-        if most > 6: leaf_tree(x + RNG.uniform(-1.6, 1.6), d + RNG.uniform(-1.2, 1.6), min(most, RNG.uniform(7.5, 13)))
+        if SAND_SEA:
+            if most > 5 and RNG.random() < .7: palm(x, d, min(most, RNG.uniform(7, 11)))
+            elif RNG.random() < .6: rock(x + RNG.uniform(-2, 2), d + RNG.uniform(-1.5, .6), RNG.uniform(1.2, 3), min(max(1., most), RNG.uniform(1.2, 4)), STONE)
+            return
+        if SNOW or (WOOD and RNG.random() < .45):
+            if most > 5: fir(x + RNG.uniform(-1.6, 1.6), d + RNG.uniform(-1.2, 1.6), min(most, RNG.uniform(8, 15)))
+            elif most > 2: fir(x + RNG.uniform(-1.6, 1.6), d, min(most, RNG.uniform(2.4, 4.5)))
+        elif most > 6: leaf_tree(x + RNG.uniform(-1.6, 1.6), d + RNG.uniform(-1.2, 1.6), min(most, RNG.uniform(7.5, 13)))
         kinds = RNG.random()
-        if most > 2 and kinds < .7: bush(x + RNG.uniform(-2.2, 2.2), d + RNG.uniform(-1.5, 1), min(most, RNG.uniform(1.4, 2.7)))
+        if most > 2 and kinds < .7 and not SNOW: bush(x + RNG.uniform(-2.2, 2.2), d + RNG.uniform(-1.5, 1), min(most, RNG.uniform(1.4, 2.7)))
         if kinds > .45: rock(x + RNG.uniform(-2, 2), d + RNG.uniform(-1.8, .4), RNG.uniform(.8, 2.), min(max(.9, most), RNG.uniform(.9, 2.4)))
-        if most <= 2 and kinds < .5: bush(x + RNG.uniform(-2, 2), d + RNG.uniform(-.6, .8), min(1.5, max(.7, most)))
+        if most <= 2 and kinds < .5 and not SNOW: bush(x + RNG.uniform(-2, 2), d + RNG.uniform(-.6, .8), min(1.5, max(.7, most)))
     for c, r, kind in CELLS:
         one = sign(c, r); x, d = bent(c, r)
         if one == 'R': most = room_up(c, r); rock(x, d, 2.3, min(most, 3.6)); rock(x + 2, d - 1.2, 1.2, 1.3); rock(x - 1.9, d - 1, 1., 1.)
@@ -212,6 +222,7 @@ def grown():
         for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1)):  # small growth at the rim of the ground, never where one walks
             if WAY(sign(c + a, r + b)) or RNG.random() < .6: continue
             ox, od = bent(c + a, r + b); t = RNG.uniform(.38, .47); px, pd = x + (ox - x) * t + RNG.uniform(-2, 2) * abs(b), d + (od - d) * t + RNG.uniform(-2, 2) * abs(a)
+            if (SNOW or SAND_SEA) and RNG.random() < .6: continue
             if CAVE and RNG.random() < .55: (crystals if NAME == 'crystal' and RNG.random() < .5 else spikes)(px, pd, RNG.uniform(.8, 1.7))
             elif RNG.random() < .3: rock(px, pd, RNG.uniform(.4, .9), RNG.uniform(.4, .9))
             else:
@@ -219,11 +230,15 @@ def grown():
     if CAVE: return hung()
     planted = []
     for k in range(5200):  # woods on the slopes behind
-        if len(planted) > 90: break
+        if len(planted) > {'forest': 150, 'desert': 0}.get(THEME, 90): break
         x, d = RNG.uniform(-120, 130), RNG.uniform(FAR_BACK + 4, FAR_BACK + 60); y = height_at(x, d)
         if y < 5 or y > 21 or max(abs(height_at(x + 2, d) - y), abs(height_at(x, d + 2) - y)) > 2.2 or any(math.hypot(x - a, d - b) < 4.2 for a, b in planted) or math.sin(x / 9 + SEED) + math.sin(d / 7 + x / 15) < -.1: continue
-        planted.append((x, d)); leaf_tree(x, d, RNG.uniform(5.5, 9.5), (.30, .45, .25), 6) if RNG.random() < .55 else fir(x, d, RNG.uniform(8, 13))
+        planted.append((x, d)); leaf_tree(x, d, RNG.uniform(5.5, 9.5), (.30, .45, .25), 6) if not SNOW and RNG.random() < .55 else fir(x, d, RNG.uniform(8, 13))
     for x, d, s, t in ((-64, 8, 4.5, 4), (-57, 1, 2.2, 1.8), (62, 20, 5, 6), (69, 28, 2.6, 2.4), (59, 3, 2, 1.4), (-74, 66, 6, 8), (78, 88, 5, 7)): put('rock', x, d, s, t, (.52, .50, .46), 0, 0, -.8)
+def palm(x, d, tall):
+    shade(x, d, tall * .3); lean = RNG.uniform(-.16, .16); put('post', x, d, tall * .035, tall * .86, (.50, .38, .26), -.2, lean)
+    for k in range(9): turn = k * .7 + RNG.uniform(0, .4); put('crown', x + lean * tall * .86 + tall * .19 * math.cos(turn), d + tall * .17 * math.sin(turn), tall * .17, tall * .045, tuple(v * RNG.uniform(.8, 1.15) for v in (.36, .50, .26)), tall * (.86 - .03 * (k % 3)))
+    for k in range(3): put('crown', x + RNG.uniform(-2, 2), d - RNG.uniform(0, 1.2), RNG.uniform(.5, .9), RNG.uniform(.5, .9), (.42, .52, .28), .3)
 def fir(x, d, tall, c=(.17, .35, .25)):
     shade(x, d, tall * .22); thin = RNG.uniform(.8, 1.15); put('post', x, d, tall * .03, tall * .25, (.35, .25, .18), -.2)
     for k in range(4): put('needles', x, d, tall * (.25 - .054 * k) * thin, tall * .38, tuple(v * (.84 + .09 * k) for v in c), tall * (.10 + .19 * k))
@@ -326,7 +341,13 @@ def look():
     things_seen(rx, ry, rz, far, kind)
     return rx, ry, rz, far, kind
 
-GRASS, SAND, STONE, PATCH, TROD = ([.50, .46, .41], [.72, .64, .50], [.44, .41, .41], [.38, .43, .33], [.66, .59, .49]) if CAVE else ([.46, .55, .30], [.84, .75, .56], [.58, .52, .44], [.36, .48, .24], [.76, .66, .47])
+# ground, sandy squares, rock, patches, worn ways, shallow and deep water
+GRASS, SAND, STONE, PATCH, TROD, SHALLOW, DEEP = {
+    'meadow': ([.46, .55, .30], [.84, .75, .56], [.58, .52, .44], [.36, .48, .24], [.76, .66, .47], [.36, .64, .65], [.20, .42, .54]),
+    'cave': ([.50, .46, .41], [.72, .64, .50], [.44, .41, .41], [.38, .43, .33], [.66, .59, .49], [.24, .58, .58], [.07, .22, .29]),
+    'forest': ([.38, .46, .27], [.62, .55, .38], [.47, .46, .42], [.28, .38, .21], [.58, .48, .35], [.30, .50, .46], [.14, .29, .31]),
+    'snow': ([.88, .91, .95], [.76, .85, .92], [.51, .52, .57], [.80, .86, .93], [.70, .77, .86], [.47, .68, .77], [.17, .34, .48]),
+    'desert': ([.85, .71, .49], [.52, .58, .32], [.70, .49, .36], [.79, .63, .41], [.72, .57, .39], [.36, .64, .62], [.18, .43, .48])}[THEME]
 def paint(rx, ry, rz, far, kind):
     x, y, d = rx * far, EYE[1] + ry * far, EYE[2] + rz * far; e = .25; high = lambda a, b: of_net(GRID, a, b); nx, nd = (high(x + e, d) - high(x - e, d)) / (2 * e), (high(x, d + e) - high(x, d - e)) / (2 * e); steep = torch.sqrt(nx ** 2 + nd ** 2); normal = torch.stack([-nx, torch.ones_like(nx), -nd], -1)
     mixed = lambda under, over, share: under + (over - under) * share[..., None]; many = lambda c: on(c).expand(*x.shape, 3); sandy = torch.zeros_like(x)
@@ -336,15 +357,17 @@ def paint(rx, ry, rz, far, kind):
     soil = many(GRASS) * (.78 + .42 * fbm(x / 7, d / 7))[..., None]; soil = mixed(soil, many(PATCH), (.8 if CAVE else .5) * step(.5, .7, fbm(x / 3 + 4, d / 3))); soil = mixed(soil, many(SAND), step(.62, .95, sandy + .5 * (noise(x / 1.7, d / 1.7) - .5)) * (.35 + .65 * step(3.4 * ROW, .5 * ROW, d)))
     gap = GAPS_AT(x, d); trail = step(1.45, .7, gap + .7 * (noise(x / 1.6, d / 1.6) - .5) + 1.3 * (noise(x / 5 + 7, d / 5) - .5)) * step(4.2, 2.6, steep); soil = mixed(soil * (1 - .14 * step(2.3, 1.3, gap))[..., None], on(TROD) * (.9 + .2 * noise(x * 1.3, d * 1.3))[..., None], trail)
     rocky = on(STONE) * (.70 + .52 * fbm(x / 3.4, y / 1.7))[..., None]; soil = mixed(soil, rocky, step(.75, 1.25, steep) * (1 - trail)); soil = mixed(soil, many(SAND) * .96, step(1.6, .5, y) * step(1.2, .7, steep))
-    shore = -of_net(COAST, x, d); sea = mixed(many([.07, .22, .29] if CAVE else [.20, .42, .54]), many([.24, .58, .58] if CAVE else [.36, .64, .65]), step(14 if CAVE else 26, 1, shore)); sea = mixed(sea, many([.96, .99, 1.]), (.25 if CAVE else .8) * step(1.6, .3, (shore + .9 * noise(x / 3, d / 3)).abs())) + .05 * (fbm(x / 40, d / 12) - .5)[..., None]
-    fall = ((of_net(WATER, x, d + .3) - of_net(WATER, x, d - .3)) / .6).clamp(0, 9); flow = many([.36, .62, .66]) * (.86 + .28 * noise(x * .9, d / 2.4))[..., None]; flow = mixed(flow, many([.93, .97, .98]), step(.35, 1.3, fall) * (.6 + .4 * noise(x * 2.4, y * .5)))
+    shore = -of_net(COAST, x, d); sea = mixed(many(DEEP), many(SHALLOW), step(14 if CAVE else 26, 1, shore)); sea = mixed(sea, many([.96, .99, 1.]), (.25 if CAVE else .8) * step(1.6, .3, (shore + .9 * noise(x / 3, d / 3)).abs())) + .05 * (fbm(x / 40, d / 12) - .5)[..., None]
+    fall = ((of_net(WATER, x, d + .3) - of_net(WATER, x, d - .3)) / .6).clamp(0, 9); flow = many(SHALLOW) * (.86 + .28 * noise(x * .9, d / 2.4))[..., None]; flow = mixed(flow, many([.93, .97, .98]), step(.35, 1.3, fall) * (.6 + .4 * noise(x * 2.4, y * .5)))
     colour = torch.where((kind == 1)[..., None], sea, torch.where((kind == 3)[..., None], flow, soil)); normal = torch.where(((kind == 1) | (kind == 3))[..., None], on([0., 1., 0.]), normal)
     table, tones = on([one[1:6] + one[7:] for one in THINGS]), on([one[6] for one in THINGS])
     for what in {one[0] for one in THINGS}:
         mine = torch.isin(kind, torch.tensor([i + 4 for i, one in enumerate(THINGS) if one[0] == what], device=GPU)); own = kind[mine] - 4; tx, ty, td, a, b, lean = table[own].unbind(1); X, Y, D = x[mine], y[mine], d[mine]; py = Y - ty; px, pd = X - tx - lean * py, D - td; e = .06
         near = [body(what, px + i, py + j, pd + k, a, b) for i, j, k in ((e, 0, 0), (-e, 0, 0), (0, e, 0), (0, -e, 0), (0, 0, e), (0, 0, -e))]; normal[mine] = torch.stack([near[0] - near[1], near[2] - near[3], near[4] - near[5]], -1) + 1e-6
         rough = (.66 + .68 * noise(X * 2.3, Y * 2.3 + td))[:, None] if what == 'crown' else (.78 + .44 * fbm(X / 1.1, Y / 1.1 + td))[:, None]; colour[mine] = tones[own] * rough
-    normal = normal / normal.norm(dim=-1, keepdim=True); sun = on([-.55, .72, -.42]); sun = sun / sun.norm(); light = (normal * sun).sum(-1).clamp(0, 1); shadow = torch.ones_like(light)
+    normal = normal / normal.norm(dim=-1, keepdim=True)
+    if SNOW: colour = mixed(colour, many([.92, .95, .98]), step(.25, .55, normal[..., 1] + .3 * (noise(x / 1.3, d / 1.3 + y) - .5)) * (kind >= 4) * .92)  # snow lies on what stands there
+    sun = on([-.55, .72, -.42]); sun = sun / sun.norm(); light = (normal * sun).sum(-1).clamp(0, 1); shadow = torch.ones_like(light)
     for k in range(1, 50): s = k * .5; shadow = torch.where(high(x + sun[0] * s, d + sun[2] * s) > y + sun[1] * s + .25, 0., shadow)
     for tx, ty, td, a in SHADES:  # what stands throws a soft round shadow
         cut = part_of(tx + a, ty, td + a, a * 4)
