@@ -6,6 +6,7 @@ import { AURAS, auraOf } from '../src/data/dragonAuras.js';
 import { WILD_ELEMENTS } from '../src/data/dragonElements.js';
 import { CELLS, CRESTS, PLUMES, RIDGES, ROWS } from '../src/data/dragonGrowths.js';
 import { FLOWING, MANED, MANE_COLOURS, MANE_EYES } from '../src/data/dragonManes.js';
+import { irisOf, PUPILS } from '../src/data/dragonPupils.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
 import { surfaceOf } from '../src/dragons/form/rig.js';
 import { eyesOf, patchesOf, tintOf } from '../src/dragons/form/tint.js';
@@ -33,8 +34,7 @@ test('manes: each is made of one material, in colours of one family', () => {
 
 test('manes: round pupils in the colour of the family, patches only where there are some', () => {
     const built = { size: 1, slant: 0, fierce: 0, lid: 0, high: 0, iris: [0.5, 0.4, 0.3] };
-    for (const { species, look } of Object.values(MANED)) assert.ok(eyesOf(built, look).slit !== 1 && eyesOf(built, look).iris[0] !== 0.5, species);
-    assert.equal(eyesOf(built, { iris: 'amber' }).slit, 1);
+    for (const { species, look } of Object.values(MANED)) assert.ok(irisOf({ species, look }).pupil[2] === PUPILS.round[2] && eyesOf(built, look).iris[0] !== 0.5, species);
     assert.deepEqual(Object.values(MANED).map((dragon) => patchesOf(dragon)[3] > 0), [false, false, true, false]);
     assert.equal(patchesOf({ species: 'frostling' })[3], 0);
 });

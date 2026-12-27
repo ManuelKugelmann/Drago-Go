@@ -14,6 +14,10 @@ import { MARKS } from '../data/dragonMarks.js';
 import { NECKS } from '../data/dragonNecks.js';
 import { MOODS } from '../data/dragonMoods.js';
 import { SHAPES } from '../data/dragonShapes.js';
+import { EYE_DOMES, EYE_SEATS } from '../data/dragonEyeSeats.js';
+import { EYEBALLS } from '../data/dragonEyeballs.js';
+import { EYE_CUTS } from '../data/dragonEyeCuts.js';
+import { IRIS_SIZES, PUPILS, PUPIL_SIZES } from '../data/dragonPupils.js';
 import { EYE_SHAPES } from '../data/dragonEyeShapes.js';
 import { IRIS_COLOURS } from '../data/dragonIrisColours.js';
 import { MANED, MANE_EYES } from '../data/dragonManes.js';
@@ -54,6 +58,11 @@ const TAIL_NAMES = { spade: 'Pfeilspitze', fan: 'Fächer', club: 'Keule', tuft: 
 const FIN_NAMES = { cheek: 'Backenflossen' }, BACK_FIN_NAMES = { sail: 'Segel', plates: 'Zacken' }, CLAW_NAMES = { long: 'lange Krallen', webbed: 'Schwimmhäute', hooves: 'Hufe' };
 const HORN_NAMES = { big: 'große Hörner', buds: 'Knospen', slate: 'Schieferhörner', comb: 'Stirnhorn und Kamm', crown: 'drei Hörner und Platte', shield: 'Nackenschild', antlers: 'Geweih', ram: 'Widderhörner', ibex: 'Steinbockhörner', antelope: 'Antilopenhörner', bull: 'Stierhörner', storm: 'Blitzgeweih', moon: 'Mondsichel', stars: 'Sternenhörner', rainbow: 'Regenbogenhörner' }, WING_NAMES = { large: 'große Flügel', small: 'kleine Flügel' };
 
+const CUT_NAMES = { almond: 'Mandel', anime: 'Anime', manga: 'Manga', drop: 'Tropfen', deer: 'Reh', moon: 'Halbmond', dragon: 'Drache', reptile: 'Echse' };
+const SEAT_NAMES = { hunter: 'Jäger', keen: 'nach vorn', watchful: 'schräg', grazer: 'seitlich' };
+const DOME_NAMES = { flat: 'keine', raised: 'erhöht', domed: 'Krokodil' };
+const BALL_NAMES = { ball: 'Kugel', tall: 'hoch', wide: 'breit', squashed: 'flach' };
+const PUPIL_NAMES = { round: 'rund', slit: 'Schlitz', slot: 'quer', diamond: 'Raute' }, SIZE_NAMES = { small: 'klein', middle: 'mittel', large: 'groß', full: 'ohne Weiß' };
 const LASH_NAMES = { short: 'kurz', long: 'lang', swept: 'geschwungen', scales: 'Schuppen', feathers: 'Federn' };
 const TEETH_NAMES = { none: 'ohne (Schildkröte)', small: 'klein (Gecko)', flat: 'flach (Hirsch)', gnaw: 'Nagezähne (Hase)', hunter: 'Raubtier (Fuchs)', fangs: 'Eckzähne (Fledermaus)', fish: 'viele spitze (Hecht)', gator: 'große (Alligator)', tusks: 'Hauer (Wildschwein)' };
 
@@ -79,7 +88,7 @@ const NOTHING = { none: null }, GAIT_NAMES = { two: 'aufrecht', four: 'auf vier 
 /** What a dragon can be put together of (kit.js): { key: of its look, name, choices: [[name, value]] }. A new part stands here and is there. */
 export const PARTS = [
     ['element', 'Element', ELEMENTS, ELEMENT_NAMES], ['style', 'Farbstil', STYLES, STYLE_NAMES], ['shape', 'Form', SHAPES, SHAPE_NAMES], ['stature', 'Statur', STATURES, STATURE_NAMES], ['gait', 'Haltung', GAIT_NAMES, GAIT_NAMES], ['neck', 'Hals', NECKS, NECK_NAMES], ['breast', 'Brust', BREASTS, BREAST_NAMES],
-    ['snout', 'Schnauze', SNOUTS, SNOUT_NAMES], ['teeth', 'Zähne', TEETH, TEETH_NAMES], ['horns', 'Hörner', GROWN, HORN_NAMES], ['eyes', 'Augen', EYE_SHAPES, EYE_NAMES], ['lashes', 'Wimpern', LASHES, LASH_NAMES], ['iris', 'Augenfarbe', { ...IRIS_COLOURS, ...MANE_EYES }, IRIS_NAMES],
+    ['snout', 'Schnauze', SNOUTS, SNOUT_NAMES], ['teeth', 'Zähne', TEETH, TEETH_NAMES], ['horns', 'Hörner', GROWN, HORN_NAMES], ['eyes', 'Augen', EYE_SHAPES, EYE_NAMES], ['eyeCut', 'Augenform', EYE_CUTS, CUT_NAMES], ['eyeSeat', 'Augenstellung', EYE_SEATS, SEAT_NAMES], ['eyeDome', 'Augenkuppel', EYE_DOMES, DOME_NAMES], ['eyeball', 'Augapfel', EYEBALLS, BALL_NAMES], ['pupils', 'Pupille', PUPILS, PUPIL_NAMES], ['pupilSize', 'Pupillengröße', PUPIL_SIZES, SIZE_NAMES], ['irisSize', 'Iris', IRIS_SIZES, SIZE_NAMES], ['lashes', 'Wimpern', LASHES, LASH_NAMES], ['iris', 'Augenfarbe', { ...IRIS_COLOURS, ...MANE_EYES }, IRIS_NAMES],
     ['sort', 'Blätter, Farne, Kristalle', Object.fromEntries(SORTS.map((sort) => [sort, sort])), MATERIAL_NAMES], ['sortTint', 'Farbe davon', TINTS, TINT_NAMES],
     ['ears', 'Ohren', EARS, EAR_NAMES], ['mushroom', 'Pilz', MUSHROOMS, MUSHROOM_NAMES], ['capTint', 'Hutfarbe', CAP_TINTS, CAP_NAMES],
     ...Object.entries(GROWN_PARTS).flatMap(([part, [name, names, of]]) => [[part, name, { ...NOTHING, ...GROWTHS[part] }, { none: 'ohne', ...names }], [`${part}Of`, of, MATERIALS, MATERIAL_NAMES]]),

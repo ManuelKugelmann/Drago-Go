@@ -5,7 +5,7 @@ import { AGES, HORN_COLOURS, LOOKS, OLD, SMIRKS } from '../../data/dragonFormPar
 import { ELEMENTS } from '../../data/dragonElements.js';
 import { IRIS_COLOURS } from '../../data/dragonIrisColours.js';
 import { MANE_EYES } from '../../data/dragonManes.js';
-import { LASHES, LASHES_FROM } from '../../data/dragonLashes.js';
+import { KIND_LASHES, LASHES, LASHES_FROM } from '../../data/dragonLashes.js';
 import { MATERIALS, SORTS, TINTS } from '../../data/dragonGrowths.js';
 import { CAP_TINTS, mushroomOf } from '../../data/dragonMushrooms.js';
 import { POINTS } from '../../data/dragonPoints.js';
@@ -17,7 +17,7 @@ import { byAge } from './reshape.js';
 import { inTurn } from './turns.js';
 import { hasMarks, marksOf, unitOf } from '../painted/rig/marks.js';
 
-const MILD = { slant: 0.4, fierce: 0.15, lid: 0.45, point: 0.3, low: 0.4, size: 1.07 }, TALL = -0.13, IRIS = 0.8; // so much of the slant, the frown, the heavy lid and the pointed corners its kind was built with is left, how much taller its eyes are, and how strong their colour is: it looks awake and kind
+const MILD = { slant: 0.4, fierce: 0.15, lid: 0.45, point: 0.3, low: 0.4, size: 1.07 }, TALL = -0.13, IRIS = 1.2; // so much of the slant, the frown, the heavy lid and the pointed corners its kind was built with is left, how much taller its eyes are, and how strong their colour is: it looks awake and kind
 const HIDE_LIT = 0.9, HIDE_DARK = 0.85;
 const RAINBOW = 0.15; // how strong its colours run along the body, as on mother-of-pearl
 const LIT = 1.16, DARK = 0.62; // of a colour, where it is lightest and at the root
@@ -66,16 +66,21 @@ export function marksOn({ species, look }, rig) {
     return { form, ...side, colour, bright, at: [eye[0] + (haunch[0] - seen[0]) * scale, eye[1] - (haunch[1] - seen[1]) * scale], unit: unitOf(points) * scale };
 }
 
-const calmed = (colour) => { const grey = 0.3 * colour[0] + 0.59 * colour[1] + 0.11 * colour[2]; return colour.map((value) => grey + (value - grey) * IRIS); };
+const vivid = (colour) => { const grey = 0.3 * colour[0] + 0.59 * colour[1] + 0.11 * colour[2]; return colour.map((value) => Math.min(1, Math.max(0, grey + (value - grey) * IRIS))); };
 const lashesOf = (name, growth) => { const own = LASHES[name] ?? null; return growth >= LASHES_FROM || !own ? own : own.kind === LASHES.short.kind ? LASHES.short : null; };
 /** How its mouth ends: as it is by nature. */
 export const smirkOf = (dragon) => SMIRKS[natureOf(dragon)] ?? SMIRKS.calm;
+const EYES = { size: 1, slant: 0, fierce: 0, lid: 0, lash: 1, thin: 1, brow: 0, blush: 0, low: 0, point: 0, high: 0, heavy: 0, wide: 1, lashes: null, iris: [0.86, 0.6, 0.33] };
+/** Very large eyes would take up the whole face: what goes beyond the first counts only so much. */
+const roomFor = (size, [most, share] = [1.2, 0.35]) => (size > most ? most + (size - most) * share : size);
+/** rig: of its form -> as eyesOf(): the eyes of this dragon */
+export const eyesFor = (rig, { species, look }, growth) => eyesOf({ ...EYES, lashes: KIND_LASHES[species], ...rig.eye }, look, growth);
 /** Its eyes: those of its kind, larger while it is young, with the shape and the iris it has of its own. */
 export function eyesOf(built, look, growth = 1) {
-    const eye = { ...built, ...Object.fromEntries(Object.entries(MILD).map(([line, share]) => [line, (built[line] ?? 0) * share])), high: (built.high ?? 0) + TALL, ...(built.iris && { iris: calmed(built.iris) }) };
+    const eye = { ...built, ...Object.fromEntries(Object.entries(MILD).map(([line, share]) => [line, (built[line] ?? 0) * share])), high: (built.high ?? 0) + TALL, ...(built.iris && { iris: vivid(built.iris) }) };
     const aged = (line) => byAge(AGES[line], growth) + (OLD[line] ?? 0) * oldOf(growth), shape = Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? LOOKS[look.eyes] : {}, iris = IRIS_COLOURS[look?.iris], round = Object.hasOwn(MANE_EYES, look?.iris ?? '') ? MANE_EYES[look.iris] : null;
-    const own = { ...eye, ...Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, (eye[key] ?? 0) + value])), lashes: lashesOf(look?.lashes ?? eye.lashes, growth), ...(iris && { iris: rgb(iris.low), slit: 1 }), ...(round && { iris: rgb(round) }) };
-    return { ...own, size: own.size * (1 + aged('eye')), lid: Math.max(0, own.lid + aged('lid')), wide: aged('brow'), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, aged(line)])), grey: OLD.grey * oldOf(growth) }; // the fewer lines the younger
+    const own = { ...eye, ...Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, (eye[key] ?? 0) + value])), lashes: lashesOf(look?.lashes ?? eye.lashes, growth), ...(iris && { iris: rgb(iris.low) }), ...(round && { iris: rgb(round) }) };
+    return { ...own, size: roomFor(own.size * (1 + aged('eye'))), lid: Math.max(0, own.lid + aged('lid')), wide: aged('brow'), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, aged(line)])), grey: OLD.grey * oldOf(growth) }; // the fewer lines the younger
 }
 /** For the shader: which of its teeth are seen while its mouth is shut. */
 const MILK = 0.6; // so much shorter are the teeth of a hatchling that lie over its lip

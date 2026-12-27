@@ -88,7 +88,7 @@ function feetWear(name, claws, { lit, dark }, bright) {
         const toes = [...foot].sort((a, b) => a[2] - b[2]), root = toes[0].slice(0, 3).map((_, i) => toes.reduce((sum, toe) => sum + toe[i], 0) / toes.length), { long, wide, back } = FEET.hooves;
         const pieces = name === 'webbed'
             ? [skin(toes.map((toe) => toe.slice(0, 3).map((value, i) => value * 0.5 + root[i] * 0.5 - toe[i + 3] * FEET.webbed.back)), toes.map((toe, i) => toe.slice(0, 3).map((value, k) => value + toe[k + 3] * toe[6] * FEET.webbed.reach * (i % 2 ? 0.92 : 1))), THICK * 0.8, toes.map((_, i) => (i % 2 ? [lit, lit] : [dark, lit])))]
-            : [-1, 1].map((side) => tube([-0.3, 0.1, 0.55, 1].map((go) => [root[0] + (go - back) * long, root[1] - Math.max(0, go) * 0.012, root[2] + side * wide * 0.78]), [0.7, 1, 0.95, 0.35].map((share) => share * wide), { flat: 0.8, tones: [dark, dark, bright.dark, bright.dark] }));
+            : [-1, 1].map((side) => tube([-0.3, 0.35, 1].map((go) => [root[0] + (go - back) * long, root[1] - Math.max(0, go) * 0.012, root[2] + side * wide * 0.78]), [0.75, 1, 0.4].map((share) => share * wide), { flat: 0.8, tones: [dark, bright.dark, bright.dark] }));
         return both(pieces).map((piece) => ({ piece, root, foot: true }));
     });
 }
