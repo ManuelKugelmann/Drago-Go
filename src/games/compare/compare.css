@@ -1,7 +1,7 @@
 /* "Was ist mehr?": scales on a market table in the town square. Everything has its place in shares of the scene (1cqw is a hundredth of its width), so nothing moves
    but the beam. The places in the pictures (disc, hooks, rings) are measured in things/scales-*.webp. */
 .compare { width: calc(100% + 2 * var(--game-side) - 8px); margin-inline: calc(4px - var(--game-side)); flex: 1; min-height: 200px; container-type: size; display: grid; place-items: end center; }
-.game:has(.compare) { overflow-x: hidden; } /* the table is wider than the window, and so is the box a browser reckons for the tilted beam */
+.game:has(.compare) { overflow-x: clip; } /* the table is wider than the window, and so is the box a browser reckons for the tilted beam */
 .compare-scene { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; }
 
 /* The table the scales stand on, close to the eye, so that they are no taller than the houses behind it (scripts/join-stall.py). It goes on past both sides
