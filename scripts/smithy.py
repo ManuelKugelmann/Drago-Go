@@ -6,7 +6,7 @@ import numpy as np
 from joinery import FINE, Picture, noise, rope
 
 WALNUT, TEAK, TAR, INSIDE = (112, 78, 54), (134, 95, 64), (82, 60, 46), (48, 36, 30)
-BRASS, AGED, COPPER, STEEL, PLATE = (166, 130, 78), (140, 114, 78), (150, 100, 72), (104, 102, 102), (76, 74, 76)  # AGED: brass where the heat and the weather get at it
+AGED, STEEL, PLATE = (140, 114, 78), (104, 102, 102), (76, 74, 76)  # AGED: brass where the heat and the weather get at it
 INK = (46, 32, 26)
 
 
@@ -107,10 +107,6 @@ def rivets(p, places, r=2.1, tone=STEEL):
     for x, y in places:
         here = p.part(x - r, y - r, x + r, y + r)
         here.shape(disc(here, x, y, r) * FINE, tone, 0.25, line=0.35, round_=r, tone=INK)
-
-
-def spread(a, b, n):
-    return [(a[0] + (b[0] - a[0]) * i / (n - 1), a[1] + (b[1] - a[1]) * i / (n - 1)) for i in range(n)]
 
 
 def coil(p, x, y, wide, high, turns, seed, thick=6.5):
