@@ -1,9 +1,9 @@
-// The one eye that sees the building site: it looks straight at the bridge from the near shore, a little above the deck. What lies
+// The one eye that sees the building site: it looks straight at the bridge from the near shore, a cell above the deck, so the deck shows as a narrow band. What lies
 // behind the bridge is nearer to the horizon and smaller; what lies flat is the flatter the nearer it is to the eye's height. Pure.
 import { toX, toY } from './view.js';
 
-export const EYE = { up: 0.5, far: 18 }; // cells: how far above the deck the eye is, and how far before the bridge
-export const ROAD = 1.4; // cells from the near side of the bridge to its far side
+export const EYE = { up: 1, far: 12 }; // cells: how far above the deck the eye is, and how far before the bridge
+export const ROAD = 2; // cells from the near side of the bridge to its far side
 export const GORGE = 8; // cells from the bridge back to the far shore of the water
 
 /** px of the horizon. */

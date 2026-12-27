@@ -8,13 +8,13 @@ import { drawDock, drawPlaces } from './dock.js';
 import { createFloats } from './floats.js';
 import { drawPile, drawStock } from './pile.js';
 import { drawSign } from './sign.js';
-import { drawJoint, drawPlank, drawShade, drawStrut, drawTag, tagHalf, tagHigh } from './timber.js';
+import { drawDeck, drawJoint, drawPlank, drawShade, drawStrut, drawTag, tagHalf, tagHigh } from './timber.js';
 import { GOLD, INK, TIMBER } from './themes.js';
 import { sharpnessOf } from '../zoom.js';
 import { inHour } from '../hour.js';
 import { hexInHour } from '../hour-colour.js';
 import { cellX, toX, toY } from './view.js';
-import { ROAD, behindPx, flatAt, nearOf } from './eye.js';
+import { ROAD, behindPx, flatAt, horizonOf, nearOf } from './eye.js';
 import { REACH, laidPlanks, openings, slotFor, strutFault, strutsLeft } from './site.js';
 
 const TAG = 14; // px of the writing under a plank that lies
@@ -143,6 +143,9 @@ function bridge(ctx, scene, model, front) {
         eachBar(scene, model, (kind, ax, ay, bx, by, bow) => {
             const low = kind === 'plank' ? deck / 2 : 0, [fx, fy] = behindPx(view, ax, ay + low, ROAD), [gx, gy] = behindPx(view, bx, by + low, ROAD);
             drawShade(ctx, fx, fy, gx, gy, (kind === 'plank' ? deck : thick) * small, bow * small);
+        });
+        eachBar(scene, model, (kind, ax, ay, bx, by, bow, load, id) => { // the top of the deck: a narrow band up to its far edge
+            if (kind === 'plank') drawDeck(ctx, ax, ay, bx, by, bow, model.site.planks[Number(id.slice(1))].cells, (x, y) => behindPx(view, x, y, ROAD));
         });
         return;
     }
@@ -277,11 +280,11 @@ function marks(ctx, scene, model) {
 }
 
 function camera(ctx, scene, focusX, depth) {
-    const { view, ratio, close } = scene, zoom = 1 + CLOSER * close * depth, y = toY(view, -1);
+    const { view, ratio, close } = scene, zoom = 1 + CLOSER * close * depth, y = horizonOf(view); // about the horizon: far and near land keep one
     const pan = close * depth * Math.max(-MARGIN * 0.6, Math.min(MARGIN * 0.6, (focusX - view.width / 2) * 0.22));
     const wobble = scene.shake > 0 ? Math.sin(scene.time * 70) * 9 * scene.shake : 0;
     const lower = close * LOWER * (view.height - view.panel.top); // the room the pile leaves free
-    ctx.setTransform(zoom * ratio, 0, 0, zoom * ratio, (focusX * (1 - zoom) - pan) * ratio, (y * (1 - zoom) + lower * (0.6 + 0.4 * depth) + wobble * depth) * ratio);
+    ctx.setTransform(zoom * ratio, 0, 0, zoom * ratio, (focusX * (1 - zoom) - pan) * ratio, (y * (1 - zoom) + lower + wobble * depth) * ratio);
 }
 
 function lay(ctx, scene, layer) {
@@ -304,7 +307,7 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = hexInHour(scene.theme.sky[0], scene.hour);
-    ctx.fillRect(0, 0, ctx.canvas.width, 60 * ratio); // the camera may bare a strip above the sky
+    ctx.fillRect(0, 0, ctx.canvas.width, (LOWER * (scene.view.height - scene.view.panel.top) + 20) * ratio); // the camera may bare a strip above the sky
     camera(ctx, scene, focus, 0.33);
     if (shift) ctx.translate(shift, 0);
     lay(ctx, scene, layers.far);

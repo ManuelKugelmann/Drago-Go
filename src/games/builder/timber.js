@@ -52,6 +52,27 @@ export function drawShade(ctx, ax, ay, bx, by, thick, bow) {
     ctx.stroke();
 }
 
+/** The top of a plank as the eye sees it: a narrow band from its near edge (a to b, with its sag) to its far one, the boards' ends running across. far(x, y) -> [x, y] of the far edge. */
+export function drawDeck(ctx, ax, ay, bx, by, sag, boards, far) {
+    const long = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / long, ny = (bx - ax) / long, steps = boards * 2;
+    const near = Array.from({ length: steps + 1 }, (_, i) => { const t = i / steps, hang = sag * 4 * t * (1 - t); return [ax + (bx - ax) * t + nx * hang, ay + (by - ay) * t + ny * hang]; });
+    const back = near.map(([x, y]) => far(x, y));
+    ctx.beginPath();
+    near.forEach(([x, y]) => ctx.lineTo(x, y));
+    [...back].reverse().forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.closePath();
+    ctx.fillStyle = TIMBER.light;
+    ctx.fill();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = TIMBER.line;
+    ctx.stroke();
+    ctx.strokeStyle = TIMBER.dark;
+    ctx.beginPath();
+    for (let i = 2; i < steps; i += 2) { ctx.moveTo(...near[i]); ctx.lineTo(...back[i]); }
+    ctx.stroke();
+}
+
 /** A plank of the deck from a to b (its walking side). sag: how far its middle hangs. boards: one for each unit of its length, a child may count them. */
 export function drawPlank(ctx, ax, ay, bx, by, thick, sag, load, boards) {
     const colours = strain(load), long = Math.hypot(bx - ax, by - ay) || 1;

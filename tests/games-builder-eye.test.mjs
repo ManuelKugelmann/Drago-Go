@@ -26,7 +26,9 @@ test('what lies behind the bridge comes nearer to the middle of the horizon, the
         }
         assert.deepEqual(behindPx(view, middle, level, 7), [middle, level]);
     }
-    assert.ok(nearOf(ROAD) > 0.85 && nearOf(ROAD) < 0.95, 'the far side of the bridge shows, but the bridge stays one thing');
+    assert.ok(nearOf(ROAD) > 0.8 && nearOf(ROAD) < 0.95, 'the far side of the bridge shows, but the bridge stays one thing');
+    // the deck is seen as a narrow band: its far edge lies a little above its near one
+    for (const view of views) { const band = (toY(view, 0) - behind(view, 3, 0, ROAD)[1]) / view.cell; assert.ok(band > 0.1 && band < 0.2, `${view.width}: ${band}`); }
 });
 
 test('what lies flat is the flatter the nearer it is to the height of the eye, by one rule', () => {
@@ -35,7 +37,7 @@ test('what lies flat is the flatter the nearer it is to the height of the eye, b
         assert.equal(flatAt(view, toY(view, 3)), 0);
         const water = flatAt(view, toY(view, WATER)), deck = flatAt(view, toY(view, 0));
         assert.ok(Math.abs(water - (EYE.up - WATER) / EYE.far) < 1e-9 && Math.abs(deck - DECK_FLAT) < 1e-9);
-        assert.ok(deck < 0.08 && water > 0.2 && water < 0.5, 'the deck is nearly a line, the water is seen a little from above');
+        assert.ok(deck < 0.1 && water > 0.2 && water < 0.5, 'the deck is nearly a line, the water is seen a little from above');
         assert.ok(flatAt(view, toY(view, WATER - 2)) > water, 'nearer water is seen more from above');
         // the far shore of the water lies between the water under the bridge and the horizon
         const [, shore] = behind(view, 0, WATER, GORGE);
