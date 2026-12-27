@@ -38,6 +38,7 @@ import { letGo, pointsOf, sizeOf, unpacked } from '../unpacked.js';
 
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
 const RESIZE_SECONDS = 0.4;
+const REST = { wide: 1.15, behind: 0.15 }; // the stone on which it hides, where the ground carries nothing: how wide, and so far its front lies behind the hide
 const PEEP = { seconds: 3.4, deep: 0.55, wider: 0.35 }; // how it ducks behind something and comes up again: so far its head goes down (world units), and so much of what it loses in height it gains in width
 
 const GROUND = { left: -8, right: 8, near: 4, far: -13 }, LEVEL = 0.15; // where the painted ground is asked about (world units), and how far from level it may lie where the dragon meets the child
@@ -128,7 +129,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     const seen = (card) => pictures.get(card.art); // a card whose picture is missing is simply not there
     // no rock of the painting goes through a card; what lies in the ground may be cut by it
     const standing = (card, x, width) => (card.below ? null : standApart(things, { x, z: card.z, width, height: card.height })) ?? { x, z: card.z };
-    const stood = ([x, y, z]) => [x, y + (standsAt(slabs, x, z) || (ground?.heightAt(x, z) ?? 0)), z]; // on a stone, else on the painted ground
+    let rests = []; // the stones where it hides (restOn)
+    const stood = ([x, y, z]) => [x, y + (standsAt([...slabs, ...rests], x, z) || (ground?.heightAt(x, z) ?? 0)), z]; // on a stone, else on the painted ground
     // Every thing takes room (room.js): none stands in another, in a stone or where the dragon stands. The most important find their
     // room first; what finds none is not there. (What is painted has no body yet: its ground rises towards the back, and a card is
     // kept out of its rocks by standing() above.) The things it wishes for come and go, and nothing may move for that: the room their
@@ -138,6 +140,14 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     if (blank) { const ctx = blank.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 2, 2); }
     const body = dragonBody(extentsOf(growth), TALL), stance = extentsOf(growth).rump * TALL * STANCE;
     let inWay = [];
+    /** Where the ground carries nothing a flat stone lies under a hiding place, too. -> it, as slabMesh says */
+    function restOn([x, , z], i) {
+        const lay = (at) => slabMesh({ eye: STAGE.eye, at: [x, at], wide: REST.wide, shape: footing.shape, top: footing.top });
+        const { mesh, ...slab } = lay(z - Math.max(0, lay(z).front - (place.hides[i].z - REST.behind)));
+        stage.mesh(`rest${i}`, mesh, footing.picture, { edges: true, front: true, shape: footing.form });
+        stage.sheet(`under-rest${i}`, shadowSheet({ at: [x, 0, slab.front], width: REST.wide, height: slab.high, sun: light.sun }));
+        return slab;
+    }
     function placeCards({ window, wished }) {
         // a hide whose picture is missing is still where the dragon hides
         const wishes = cards.map((card) => {
@@ -151,6 +161,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         const kept = wished && wishedRoom(wished, wished.row, STAGE.eye), fixed = kept ? [...stoneBodies, box(kept.at, kept.size)] : stoneBodies;
         const room = roomFor(wishes.filter(Boolean), [...fixed, ...feet], body);
         room.hiding.forEach((spot, i) => { spots[`hide${i}`] = spot; });
+        if (footing) rests = room.hiding.map(restOn);
         inWay = room.around; // not the stones: it stands on them
         if (blank) stage.mesh('bodies', shownMesh([...fixed, ...feet, ...room.bodies, ...room.hiding.flatMap((spot) => posed(body, spot, spot[0] < 0 ? 0 : Math.PI))]), blank, { soft: true });
         let stands = 0;
