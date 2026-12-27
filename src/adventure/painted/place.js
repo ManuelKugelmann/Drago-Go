@@ -102,7 +102,9 @@ export function lyingAt(at, up, wide, deep = wide) {
 export function crossingAt({ spots, cell, up }, x, y, reach = 1, lift = 0) {
     const at = (column, row) => spots[row]?.[column] ?? null, here = at(x, y), away = [0, up[2], -up[1]], half = (cell / 2) * reach;
     const [west, east, far, near] = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)], down = Boolean(far && near), along = Boolean(west && east);
-    const way = down && !along ? 'down' : along && !down ? 'along' : down ? 'down' : null;
+    // ground on all four sides: then it leads to the one that nothing else leads to, as an islet with a chest
+    const alone = (column, row) => [at(column - 1, row), at(column + 1, row), at(column, row - 1), at(column, row + 1)].filter(Boolean).length < 2;
+    const way = down && !(along && (alone(x - 1, y) || alone(x + 1, y))) ? 'down' : along ? 'along' : null;
     const towards = (next) => next.map((part, i) => ((part - here[i]) / 2) * reach); // to the middle between the two, and as much further as it reaches
     const step = (i, j) => { // i: -1 west .. 1 east; j: -1 far .. 1 near
         const aside = way === 'along' && i ? towards(i < 0 ? west : east) : [i * half, 0, 0], on = way === 'down' && j ? towards(j < 0 ? far : near) : away.map((part) => -j * half * part);

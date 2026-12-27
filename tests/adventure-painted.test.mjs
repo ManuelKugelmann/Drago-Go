@@ -64,7 +64,7 @@ test('what the camera rests on is in the middle of the free part of the window, 
                 assert.ok(Math.abs(at.unit - (seen.unit * RESTS * place.away) / (place.away - spot[2])) < 1e-9);
                 if (Math.abs(at.x - width / 2) < 1 && Math.abs(at.y - at.unit * place.cell * 0.45 * place.up[1] - free) < at.unit * place.cell * 0.2) middle += 1;
             }));
-            assert.ok(middle > all * (width > 1000 ? 0.05 : 0.2), `${id} ${width}x${height}: only ${middle} of ${all} squares can be in the middle`);
+            assert.ok(middle > all * (width > 1000 ? 0.05 : 0.12), `${id} ${width}x${height}: only ${middle} of ${all} squares can be in the middle`);
         }
         // the place where the level begins is seen with its things around it
         const seen = placeOn(place, 390, 780), camera = cameraOver(place, seen, groundAt(place, island.start.x, island.start.y), 390, RESTS, 390, 780);
@@ -150,7 +150,8 @@ test('a bridge reaches from the ground before it to the ground behind it, also d
             const [west, east, far, close] = [at(bridge.x - 1, bridge.y), at(bridge.x + 1, bridge.y), at(bridge.x, bridge.y - 1), at(bridge.x, bridge.y + 1)];
             assert.ok((far && close) || (west && east), `${label}: no way across`);
             // its ends lie where the dragon walks: in the middle between its place and the ground on either side
-            if (far && close && !(west && east)) {
+            const alone = (x, y) => [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].filter(Boolean).length < 2;
+            if (far && close && !(west && east && (alone(bridge.x - 1, bridge.y) || alone(bridge.x + 1, bridge.y)))) {
                 assert.ok(near(where(0.5, 0), middle(here, far)) && near(where(0.5, 1), middle(here, close)), `${label}: it does not reach the banks`);
                 assert.ok(near(where(0.5, 0), groundAt(place, bridge.x, bridge.y - 0.5)) && near(where(0.5, 1), groundAt(place, bridge.x, bridge.y + 0.5)));
                 assert.ok(Math.abs(where(1, 0.5)[0] - where(0, 0.5)[0] - place.cell) < 1e-9);

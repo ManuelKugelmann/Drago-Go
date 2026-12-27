@@ -290,7 +290,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
             if (!sighted) { sighted = true; inSight(); }
             ctx.drawImage(glass, 0, 0, width, height);
             const at = (tile) => { const { x, y, unit } = sees(groundOf(tile) ?? [0, 0, 0]); return { x, y, unit: unit * cell }; };
-            const light = gaze ? lightTowards(scene.light, ADVENTURE_LIGHTS.night, gaze) : scene.light;
+            const usual = island.theme === 'cave' ? ADVENTURE_LIGHTS.hall : scene.light, light = gaze ? lightTowards(usual, ADVENTURE_LIGHTS.night, gaze) : usual;
             drawLight({ ...size, light, glows: scene.glows, shade: scene.shade ??= document.createElement('canvas') }, canvas, dragon, (pool) => {
                 const { x, y, unit } = at(pool);
                 return { x, y: y - unit * 0.3, reach: pool.reach * unit, flat: 0.6 };

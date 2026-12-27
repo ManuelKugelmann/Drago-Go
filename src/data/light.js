@@ -27,12 +27,13 @@ export const DUSK_THINGS = { snow: { dragon: [1, 0.96, 0.98], things: [0.98, 0.9
 /**
  * The light in the adventure places (adventure/light.js), again as what the picture is multiplied with. dark: everywhere;
  * pool: around the dragon, `reach` in tiles. A cave has its own dimness at every hour. Every sign has to stay readable.
- * glows: what shines by itself, by the kind of thing.
+ * hall: a cave that is painted as a whole has its half-light in the painting already. glows: what shines by itself, by the kind of thing.
  */
 export const ADVENTURE_LIGHTS = {
     dusk: { dark: [1, 0.89, 0.75], pool: { reach: 3, color: [1, 0.95, 0.86] } },
     night: { dark: [0.5, 0.6, 0.76], pool: { reach: 3.4, color: [1, 0.95, 0.82] } },
     cave: { dark: [0.62, 0.62, 0.84], pool: { reach: 3.4, color: [1, 0.96, 0.86] } },
+    hall: { dark: [0.92, 0.92, 0.98], pool: { reach: 3.4, color: [1, 0.98, 0.94] } },
     glows: {
         shrine: { reach: 2.2, color: [1, 0.94, 0.72] }, // Funkel sits there
         crystal: { reach: 1.9, color: [0.86, 0.86, 1] },
