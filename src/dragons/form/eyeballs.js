@@ -9,10 +9,13 @@ export const BALL = 1.23;
 /** What `rough` says of a point of an eyeball. */
 export const EYEBALL = 5;
 const SHELL = [0.5, 1.0], ROUND = 14; // the rings of the lids, radians from the way it looks, and corners in each
-const FRONT = [0.65, 1.25], AROUND = 12, BACK = 0.9; // the same of the eyeball: its back is not seen, and its last ring lies so much deeper, under the skin round the lids
+const FRONT = [0.6, 1.08], AROUND = 12, BACK = 0.9; // the same of the eyeball: its back is not seen, and its last ring lies so much deeper, under the skin round the lids
 const UNDER = 0.92; // of the way to that skin, where this is nearer
 const CUT = [1.25, 1.35, 1.15, 1.3, 1.45, 1.2, 1.05, 1.55, 1.1, 1.65, 1, 0.95, 1.75, 0.9, 0.85, 1.85]; // halves of an eye: skin so near is cut out; the first with which the hole has one rim
 const SLOPES = 0.34;
+const NEXT = 1.1; // halves of an eye over and under it: the skin next to that lends its lids its colour
+const FAR = 2.6, WHOLE = 5; // skin so far off is no island in the hole; so often its rim is made one ring
+const DEPTH = 2.2; // what lies deeper is so many times nearer: at the side of a slim head the skin falls away behind the eye
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => { const long = Math.hypot(...a) || 1; return a.map((value) => value / long); };
 const sum = (...parts) => [0, 1, 2].map((k) => parts.reduce((all, [way, much]) => all + way[k] * much, 0));
@@ -65,13 +68,29 @@ export function hollowed(positions, { pieces, rough }, { half, middle, axes, for
     }
 }
 
+/** The edges of these triangles that none of them shares: [corner, next corner, triangle, which of its corners]. named: the corners of one */
+function rimOf(patch, named) {
+    const edges = new Map();
+    for (const k of patch) named(k).forEach((a, n, three) => { const b = three[(n + 1) % 3]; if (a !== b) edges.set(`${a} ${b}`, [a, b, k, n]); });
+    return [...edges.values()].filter(([a, b]) => !edges.has(`${b} ${a}`));
+}
+/** Which of the triangles `around` cannot be reached from outside without going over the patch: islands in the hole. */
+function alone(around, patch, named, outside) {
+    const sides = new Map(), left = new Set(around.filter((k) => !patch.has(k)));
+    for (const k of left) named(k).forEach((a, n, three) => { const b = three[(n + 1) % 3], key = a < b ? `${a} ${b}` : `${b} ${a}`; sides.set(key, [...(sides.get(key) ?? []), k]); });
+    const next = [...left].filter(outside);
+    next.forEach((k) => left.delete(k));
+    while (next.length) named(next.pop()).forEach((a, n, three) => { const b = three[(n + 1) % 3]; for (const k of sides.get(a < b ? `${a} ${b}` : `${b} ${a}`) ?? []) if (left.delete(k)) next.push(k); });
+    return left;
+}
+
 /** The skin round the left eye. -> { patch: the places of its triangles in the index, rim: [[corner, next corner, the third one of what was cut out there], ...] round the hole, seen from outside against the clock, left: how many edges of others there are }, null: there is no skin */
 function holeOf({ positions, pieces, rough, index, ends }, { half, at: ball, seat: at, axes, form }) {
     const alike = new Map(), first = [], many = pieces.length / 2, off = new Float32Array(many).fill(Infinity);
     for (let i = 0; i < many; i++) {
         if (pieces[i] !== PIECE.body || rough[i] < 0 || rough[i] > 1.5) continue;
         const place = positions.subarray(i * 3, i * 3 + 3), from = [0, 1, 2].map((k) => place[k] - at[k]);
-        off[i] = Math.hypot(...axes.map((axis, k) => dot(from, axis) / (k ? form[k] : 1))) / half;
+        off[i] = Math.hypot(...axes.map((axis, k) => dot(from, axis) / (k ? form[k] : DEPTH))) / half;
         if (off[i] > 4) continue;
         const key = `${place[0].toFixed(5)} ${place[1].toFixed(5)} ${place[2].toFixed(5)}`; // on a seam of its painting two points lie in one place
         if (!alike.has(key)) alike.set(key, i);
@@ -79,21 +98,27 @@ function holeOf({ positions, pieces, rough, index, ends }, { half, at: ball, sea
     }
     let best = null;
     const more = 1 + SLOPES * Math.hypot(...at.map((value, k) => value - ball[k])) / half; // round a dome farther out: its sides run down gently
+    const around = [], named = (k) => [first[index[k]], first[index[k + 1]], first[index[k + 2]]];
+    for (let k = 0; k < ends[0] / 2; k += 3) if (named(k).every((i) => i !== undefined)) around.push(k);
     for (const near of CUT.map((one) => one * more)) {
-        const patch = [], edges = new Map();
-        for (let k = 0; k < ends[0] / 2; k += 3) {
-            const three = [index[k], index[k + 1], index[k + 2]];
-            if (!three.some((i) => off[i] < near) || three.some((i) => first[i] === undefined)) continue;
-            patch.push(k);
-            three.forEach((a, n) => { const b = three[(n + 1) % 3]; if (first[a] !== first[b]) edges.set(`${first[a]} ${first[b]}`, [a, b, three[(n + 2) % 3]]); });
+        const patch = new Set(around.filter((k) => [0, 1, 2].some((n) => off[index[k + n]] < near)));
+        let rim = [];
+        for (let round = 0; round < WHOLE; round++) {
+            alone(around, patch, named, (k) => [0, 1, 2].some((n) => off[index[k + n]] > FAR * more)).forEach((k) => patch.add(k));
+            rim = rimOf(patch, named);
+            const seen = new Set(), twice = new Set(rim.map(([a]) => a).filter((a) => seen.has(a) || !seen.add(a)));
+            if (!twice.size) break;
+            for (const k of around) if (named(k).some((i) => twice.has(i))) patch.add(k); // where it touches itself in one corner
         }
-        const next = new Map([...edges.values()].filter(([a, b]) => !edges.has(`${first[b]} ${first[a]}`)).map((edge) => [first[edge[0]], edge])), all = next.size;
+        const next = new Map(rim.map((edge) => [edge[0], edge])), rings = [];
         while (next.size) {
-            const [start] = next.keys(), rim = [];
+            const [start] = next.keys(), ring = [];
             let one = start;
-            while (next.has(one)) { const edge = next.get(one); next.delete(one); rim.push(edge); one = first[edge[1]]; }
-            if (rim.length > 5 && one === start && (!best || all - rim.length < best.left)) best = { patch, rim, left: all - rim.length };
+            while (next.has(one)) { const [, to, k, n] = next.get(one); next.delete(one); ring.push([index[k + n], index[k + ((n + 1) % 3)], index[k + ((n + 2) % 3)]]); one = to; }
+            if (ring.some(([i]) => off[i] >= near)) rings.push({ ring, whole: one === start });
         }
+        const { ring, whole } = rings.reduce((a, b) => (b.whole && (!a.whole || b.ring.length > a.ring.length) ? b : a), {}), left = rings.reduce((sum, one) => sum + one.ring.length, 0) - (ring?.length ?? 0);
+        if (whole && (!best || left < best.left)) best = { patch: [...patch], rim: ring, left };
         if (best?.left === 0) return best;
     }
     return best; // a few small ones stay open: they lie under its lids
@@ -139,9 +164,9 @@ export function lidsOf(surface, eye) {
         const [a, b, inner] = rim[i % rim.length];
         if (j === ROUND || (i < rim.length && Math.abs(steps[i + 1] - (start + j) * wide) <= Math.abs(steps[i] - (start + j + 1) * wide))) { corners.push(skin(a), skin(b), shell(j, inner)); i++; } else { corners.push(skin(a), shell(j + 1, inner), shell(j, inner)); j++; }
     }
-    const highest = (way) => rim.reduce((best, [i]) => (way * positions[i * 3 + 1] > way * positions[best * 3 + 1] ? i : best), rim[0][0]);
+    const spot = (up) => sum([eye.at, 1], [eye.axes[1], up * NEXT * eye.half], [eye.axes[0], -0.3 * eye.half]), nearest = (to) => rim.reduce((best, [i]) => (Math.hypot(...of(positions, i, 3).map((value, k) => value - to[k])) < Math.hypot(...of(positions, best, 3).map((value, k) => value - to[k])) ? i : best), rim[0][0]);
     return {
         left: hole.left, gone: new Set(patch.flatMap((k) => [k, k + half])), at: [...at, ...at.map(mirrored)], out: [...out, ...out.map(mirrored)], uvs: [...uv, ...uv], lid: [...lid, ...lid], from: [...from, ...from.map((mixed) => mixed.map(([i, share]) => [i + points, share]))],
-        corners: [...corners, ...turned(corners, at.length)], tones: [...of(uvs, highest(1), 2), ...of(uvs, highest(-1), 2)],
+        corners: [...corners, ...turned(corners, at.length)], tones: [1, -1].flatMap((way) => of(uvs, nearest(spot(way)), 2)),
     };
 }

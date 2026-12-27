@@ -262,7 +262,7 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
     if (covered > 0.${bare ? ' && !card' : ''}) paint.a = mix(paint.a, max(paint.a, .94), vFree);
     vec3 lies_ = lies();
 #ifdef OWN
-    float calmed = max(smoothstep(.0, .40, vTone.b), smoothstep(1.9, 1.2, distance(vec3(vAt.xy, abs(vAt.z)), eyeWas.xyz) / eyeSize));
+    float calmed = max(smoothstep(.45, 1., vTone.b), smoothstep(1.9, 1.2, distance(vec3(vAt.xy, abs(vAt.z)), eyeWas.xyz) / eyeSize));
     if (calmed > .0) paint = mix(paint, mix(textureLod(map, lidTones.zw, 5.), textureLod(map, lidTones.xy, 5.), smoothstep(-.8, .8, (vAt.y - eyeSpot.y) / eyeSize)), calmed);
 #endif
 #ifdef HEADED

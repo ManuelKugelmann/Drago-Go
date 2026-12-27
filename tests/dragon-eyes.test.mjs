@@ -11,7 +11,7 @@ import { KIND_FORMS } from '../src/data/dragonForms.js';
 import { REFLECTIONS, reflectionsOf } from '../src/data/dragonReflections.js';
 import { SPECIES } from '../src/data/dragons.js';
 import { BALL, EYEBALL, EYE_SIZE, eyeOf } from '../src/dragons/form/eyeballs.js';
-import { glintOf, sunToneOf } from '../src/dragons/form/glints.js';
+import { besideHead, glintOf, sunToneOf, uprightOf } from '../src/dragons/form/glints.js';
 import { seatedIn } from '../src/dragons/form/eye-seats.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
 import { surfaceOf } from '../src/dragons/form/rig.js';
@@ -102,6 +102,14 @@ test('eyes: the sun shines in them on its own side, always where it is seen', ()
     assert.ok(left > 0 && right < 0 && Math.abs(left + right) < 1e-9);
     assert.ok(glintOf([0, 0, 1], [0, -1, 1])[1] < 0, 'a fire on the ground shines from below');
     assert.ok(Math.hypot(...glintOf([0, 0, 1], [0, 0, 1])) < 1e-9);
+});
+
+test('eyes: their lights stay where they are in the picture and upright while the head nods or lies on its side', () => {
+    for (const turn of [0, 0.4, -0.7, 1.5, 3]) {
+        const c = Math.cos(turn), s = Math.sin(turn), upright = uprightOf([0, 0, 1], [s, c, 0]), [x, y] = besideHead([0.2, 0.3], upright); // seen from ahead; [s, c, 0]: what is up, for a head that lies aside by so much
+        const right = -x; // as its head sees it
+        assert.ok(Math.abs(c * right - s * y + 0.2) < 1e-9 && Math.abs(s * right + c * y - 0.3) < 1e-9, `${turn}`);
+    }
 });
 
 test('eyes: a low sun shines golden in them, a high one white', () => {
