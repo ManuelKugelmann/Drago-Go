@@ -3,13 +3,19 @@
 /** Where a dragon goes that needs something. Who finds no free place there rests in a nest; who needs nothing is all over the home (base/layout.js). */
 export const ROOM_FOR_MOOD = { hungry: 'pantry', sick: 'nest', curious: 'nook' };
 
-/** What a dragon that needs nothing is up to in a cavern, by its view, and the games it thinks of there. */
+/** What a dragon that needs nothing is up to in a cavern, by its view, and the games it thinks of there. asks: what it says when one of these games is among its wishes. */
 export const PASTIMES = {
-    pantry: { says: 'Hier riecht es so gut! Wollen wir kochen?', games: ['kitchen', 'tidy', 'slice'] },
-    nook: { says: 'Ich blättere in den Büchern. Liest du mit?', games: ['story', 'bridge', 'sentence', 'articles', 'pairs'] },
+    pantry: {
+        says: 'Hier riecht es so gut! Was es wohl heute gibt?', games: ['kitchen', 'tidy', 'slice'],
+        asks: { kitchen: 'Hier riecht es so gut! Wollen wir kochen?', tidy: 'Hier steht so viel herum! Räumen wir auf?', slice: 'So viel leckeres Obst! Machen wir Salat?' },
+    },
+    nook: { says: 'Ich blättere in den Büchern. Was da alles steht!', games: ['story', 'bridge', 'sentence', 'articles', 'pairs'], asks: { story: 'Ich blättere in den Büchern. Liest du mit?' } },
     play: { says: 'Hier ist Platz zum Toben! Spielst du mit?', games: ['ride', 'race', 'double', 'treasure'] },
     nests: { says: 'Hier ist es weich und still. Schön, dass du da bist!', games: ['nests', 'pairs'] },
 };
+
+/** What it says there: it asks only for what the child finds among its wishes (base/wishes.js). */
+export const pastimeLine = ({ says, asks = {} }, wishes) => asks[wishes.find(({ id }) => asks[id])?.id] ?? says;
 
 /** Dragons of one kind that live here together dig a cavern of their own, a small world for them alone: from how many on, and what it is called. Its world is cave-<kind> in data/worlds.js; a kind without such a world is not in the list. */
 export const KIN = {

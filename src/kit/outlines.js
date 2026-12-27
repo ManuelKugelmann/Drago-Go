@@ -17,5 +17,6 @@ export const OUTLINES = {
     compass: outline('<circle cx="24" cy="24" r="19.500"/><path d="M34 14L27.500 27.500L14 34L20.500 20.500Z" fill="#2b1c12" stroke-width="1"/><circle cx="24" cy="24" r="2" stroke-width="0"/>'),
 };
 
-/** The mark of something a dragon needs, or of a ripe bed on the farm. */
-export const needMark = (need) => OUTLINES[need === 'ripe' ? 'sprout' : NEEDS.find(({ id }) => id === need).mark];
+const NO_NEED = { ripe: 'sprout', home: 'dragon' };
+/** The mark of something a dragon needs, or calls out for (data/calls.js). */
+export const needMark = (need) => OUTLINES[NO_NEED[need] ?? NEEDS.find(({ id }) => id === need).mark];

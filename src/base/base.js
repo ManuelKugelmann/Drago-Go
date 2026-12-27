@@ -4,7 +4,7 @@ import './base.css';
 import { openPhoto } from '../ar/photo.js';
 import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
-import { DISCOVERIES, KIN, PASTIMES, SIGNS, TEXTS, keepsakeText, kinText, undugText } from '../data/base.js';
+import { DISCOVERIES, KIN, PASTIMES, SIGNS, TEXTS, keepsakeText, kinText, pastimeLine, undugText } from '../data/base.js';
 import { CATEGORIES } from '../data/dragons.js';
 import { callText, inOrder, wantOf } from '../care/calls.js';
 import { IN_HOLLOW } from '../data/calls.js';
@@ -511,14 +511,15 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (!resident || !partner) return;
             const well = cured.has(chosen), games = gamesOf(resident), late = isTired(resident), rests = asleep(resident), looks = { ...upOf(resident), pose: poseOf(resident) };
             const bedtime = rests ? EVENING.asleep.replace('{name}', resident.friend.name) : late && EVENING.tired[today() % EVENING.tired.length];
+            const pastime = pastimeOf(resident), own = rests ? [] : late ? [{ kind: 'game', id: STORY_GAME.id }] : wishes(resident, games.map((game) => game.id), today(), pastime?.games);
             if (well) partner.action('happy');
             partner.show({
                 resident,
-                line: (well ? TEXTS.cured : reply) ?? (bedtime || (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : pastimeOf(resident)?.says ?? resident.says)),
+                line: (well ? TEXTS.cured : reply) ?? (bedtime || (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : pastime ? pastimeLine(pastime, own) : resident.says)),
                 look: looks,
                 asleep: rests,
                 resting: needSigns(resident).resting,
-                wishes: (rests ? [] : late ? [{ kind: 'game', id: STORY_GAME.id }] : wishes(resident, games.map((game) => game.id), today(), pastimeOf(resident)?.games)).map((wish) => ({ ...wish, ...keeper.basket(resident.friend.id), eats: keeper.eats(resident.friend.id), name: games.find((game) => game.id === wish.id)?.name })),
+                wishes: own.map((wish) => ({ ...wish, ...keeper.basket(resident.friend.id), eats: keeper.eats(resident.friend.id), name: games.find((game) => game.id === wish.id)?.name })),
                 games: late ? [] : games,
             });
         }

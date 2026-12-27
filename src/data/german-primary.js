@@ -244,7 +244,7 @@ export const WORD_FAMILIES = [
     { word: 'Schnee', forms: ['schneien', 'schneiden', 'Schnecke'] }, { word: 'Wind', forms: ['windig', 'Winter', 'Wunde'] },
     { word: 'Reise', forms: ['verreisen', 'reißen', 'Reis'] }, { word: 'Traum', forms: ['träumen', 'Trommel', 'Raum'] },
     { word: 'Blume', forms: ['Blümchen', 'Bluse', 'Blut'] }, { word: 'Baum', forms: ['Bäumchen', 'Beule', 'Bauch'] },
-    { word: 'Hand', forms: ['Handschuh', 'Hantel', 'Hund'] }, { word: 'Zahn', forms: ['Zahnbürste', 'zahm', 'zehn'] },
+    { word: 'Hand', forms: ['Handschuh', 'Hals', 'Hund'] }, { word: 'Zahn', forms: ['Zahnbürste', 'zahm', 'zehn'] },
     { word: 'wohnen', forms: ['Wohnung', 'Wolle', 'Woche'] }, { word: 'lieben', forms: ['Liebling', 'Lied', 'Lippe'] },
     { word: 'helfen', forms: ['Hilfe', 'Helm', 'Held'] }, { word: 'singen', forms: ['Gesang', 'Signal', 'Sieg'] },
     { word: 'springen', forms: ['Sprung', 'Sprache', 'Spur'] }, { word: 'kochen', forms: ['Köchin', 'Knochen', 'Koffer'] },

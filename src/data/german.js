@@ -78,7 +78,7 @@ export const SPELLINGS = [
     { from: 2, forms: ['Brot', 'Brod', 'Broht'] },
     { from: 2, forms: ['Schnee', 'Schne', 'Schnäh'] },
     { from: 2, forms: ['Hose', 'Hohse', 'Hosse'] },
-    { from: 2, forms: ['lesen', 'lehsen', 'läsen'] },
+    { from: 2, forms: ['lesen', 'lehsen', 'leesen'] },
     { from: 2, forms: ['Tier', 'Tir', 'Tihr'] },
     { from: 2, forms: ['viel', 'vil', 'viehl'] },
     { from: 3, forms: ['Fahrrad', 'Farrad', 'Fahrrat'] },

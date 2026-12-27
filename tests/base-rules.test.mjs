@@ -101,7 +101,7 @@ test('broken storage gives an untouched home; half-done work is kept', () => {
     assert.deepEqual(validBase({ done: { play: 'rose', sea: true }, dug: { play: 1, nook: 99 } }), { done: { play: 'rose', sea: true }, dug: { nook: Object.fromEntries(HEAPS_IN.nook.map(({ id, kind }) => [id, allHits([{ id, kind }])])) } }, 'a number of older games goes to the first pieces');
 });
 
-test('the shelf shows the crystals any dragon found, one place per adventure', () => {
+test('the treasury shows the crystals any dragon found, one place per adventure', () => {
     const levels = ISLANDS.map((island) => island.id);
     assert.ok(levels.length >= 4);
     assert.deepEqual(keepsakes(null, levels), levels.map(() => false));

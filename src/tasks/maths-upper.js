@@ -75,7 +75,7 @@ export function rightTriangleRatio(random) {
 export function rootPower(random) {
     const [base, sign, parts, root] = pick(random, ROOT_POWERS);
     const wrong = [base / parts, root + 1, root * 2, root - 1].filter((each) => Number.isInteger(each) && each > 0);
-    return tapped(random, `${base} hoch ${sign} = ?`, String(root), wrong.map(String));
+    return tapped(random, `${whole(base)} hoch ${sign} = ?`, String(root), wrong.map(String));
 }
 
 export function logValue(random) {

@@ -69,7 +69,7 @@ export const SENTENCE_HINTS = {
     passive: 'Im Passiv steht das Partizip ganz am Ende.',
     relative: 'Im Relativsatz steht das Verb ganz am Ende.',
     infinitive: '„zu“ steht direkt vor dem Verb am Ende.',
-    indirect: 'In der indirekten Rede steht das Verb an zweiter Stelle.',
+    indirect: 'In der indirekten Rede ohne „dass“ steht das Verb an zweiter Stelle.',
     modalPassive: 'Ganz am Ende steht „werden“, davor das Partizip.',
     complex: 'Suche zuerst das Verb. Wo muss es hier stehen?',
     negative: 'Erst don’t, doesn’t oder didn’t, dann das Verb.',

@@ -46,8 +46,8 @@ export const GERMAN_PRIMARY = [
         ] },
         { say: ['Lia lacht.', 'Sie legt noch eine Möhre in den Schnee.', '„Die ist für dich, Hase!“'], asks: [
             ['Was legt Lia hin?', 1, 'eine Möhre', ['eine Nuss', 'einen Ball', 'einen Hut', 'ein Blatt']],
-            ['Für wen ist sie?', 2, 'für den Hasen', ['für Lia', 'für den Bären', 'für das Kind', 'für die Maus']],
-            ['Welcher Satz sagt, dass Lia nicht böse ist?', 0],
+            ['Für wen ist die neue Möhre?', 2, 'für den Hasen', ['für Lia', 'für den Bären', 'für das Kind', 'für die Maus']],
+            ['Welcher Satz sagt, dass Lia fröhlich ist?', 0],
         ] },
     ] },
     { id: 'im-wald', from: 1, to: 2, place: 'encounter-forest', at: [0, 0, 0, 90], sky: ['lantern', 'lantern', 'lantern', 'dark'], title: 'Die Laterne im Wald', pages: [
@@ -91,7 +91,7 @@ export const GERMAN_PRIMARY = [
         ] },
         { say: ['Am Abend fährt Frau Berg eine Runde um den Brunnen.', 'Sie lacht und klingelt.', '„So schnell war ich seit zwanzig Jahren nicht mehr!“, ruft sie.', 'Knox fliegt neben ihr her.'], asks: [
             ['Wer fährt mit dem Rad?', 0, 'Frau Berg', ['Knox', 'ein Kind', 'niemand', 'beide zusammen']],
-            ['Worum herum fährt sie?', 0, 'um den Brunnen', ['um die Schule', 'um den See', 'um das Haus', 'um den Baum']],
+            ['Worum fährt sie herum?', 0, 'um den Brunnen', ['um die Schule', 'um den See', 'um das Haus', 'um den Baum']],
             ['Wie lange ist sie wohl nicht so schnell gefahren?', 2, 'zwanzig Jahre', ['zwei Jahre', 'zwölf Tage', 'einen Winter', 'zehn Jahre']],
         ] },
     ] },
@@ -175,7 +175,7 @@ export const GERMAN_PRIMARY = [
         ] },
         { say: ['Die Richtung des geraden Stücks verrät, wohin die anderen fliegen müssen.', 'Läuft die Biene senkrecht nach oben, liegt die Wiese genau in Richtung der Sonne.', 'Je länger sie wackelt, desto weiter ist der Weg.', 'Eine Sekunde Wackeln bedeutet ungefähr einen Kilometer.'], asks: [
             ['Was verrät die Länge des Wackelns?', 2, 'wie weit der Weg ist', ['wie süß der Nektar ist', 'wie viele Blüten es gibt', 'wie das Wetter wird', 'wer mitfliegen soll']],
-            ['Die Biene wackelt zwei Sekunden. Wie weit ist es ungefähr?', 3, 'zwei Kilometer', ['zwei Meter', 'ein halber Kilometer', 'zwanzig Kilometer', 'einen Kilometer']],
+            ['Die Biene wackelt zwei Sekunden. Wie weit ist es ungefähr?', 3, 'zwei Kilometer', ['zwei Meter', 'einen halben Kilometer', 'zwanzig Kilometer', 'einen Kilometer']],
             ['Welcher Satz erklärt, was „senkrecht nach oben“ bedeutet?', 1],
         ] },
         { say: ['Der Forscher Karl von Frisch hat diese Sprache entschlüsselt.', 'Er malte Bienen winzige Farbpunkte auf den Rücken, um sie wiederzuerkennen.', 'Im Jahr 1973 bekam er dafür den Nobelpreis.', 'Seine Bienen haben davon nichts gemerkt: Sie tanzten einfach weiter.'], asks: [

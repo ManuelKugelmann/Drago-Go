@@ -193,7 +193,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     loadThings().then(() => { if (foodShown !== null) showFood(foodShown); }); // the basket, and the berry a child takes out of it
 
     /** The gate to the dragons; set once the map exists. */
-    let camp = null;
+    let camp = null, portalCall = null;
     const showFriends = async () => {
         camp?.count(friends.length);
         // If a dragon in there is hungry, wants to learn or is unwell, the gate shows it – the child need not
@@ -202,8 +202,10 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         camp?.need(first ? needLine(first.friend.name, first.mood) : null);
     };
 
+    let firstFriend = null; // the child has not been with it at home yet
     /** What they call out of the portal just now; who has gone exploring is not in there. */
     async function callsNow() {
+        if (firstFriend) return [{ id: firstFriend.id, name: firstFriend.name, want: 'home' }];
         const [records, book, ripe] = await Promise.all([load('care', {}), load('growth', {}), somethingRipe()]), home = friends.filter(({ id }) => id !== explorer?.friend.id);
         const lateOf = ({ id }) => sleepinessNow(grade, growthOf(book[id]).growth), up = ripe && home.find((friend) => lateOf(friend) === 'awake');
         return [...callsOf(home, records, Date.now(), lateOf), ...(up ? [{ id: up.id, name: up.name, want: 'ripe' }] : [])];
@@ -253,10 +255,9 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     const takenBack = (at, food) => (food === 'berry' ? update('food', START_FOOD, (have) => addFood(have, 1)).then((count) => gathered(count, { at, gained: 1 }))
         : update('treats', {}, (all) => addTreat(all, food)).then(() => gathered(foodShown, { at, treat: food })));
 
-    /** The first friend: what to tap now. */
-    const welcome = (friend) => `${friend.name} wohnt jetzt bei dir. Tippe auf „1\u00a0Drache“!`;
     /** The dragons' home. berry: the child comes from the basket, the way leads straight to the dragon that wants a berry most; to: to this one. */
     async function visitHome(options) {
+        firstFriend = null;
         hush();
         const to = await openHome(options);
         if (to) goInto(LANDS[to]);
@@ -765,8 +766,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         emit('friend:new', friend);
         showFriends();
         refresh();
-        // The first friend: say where it went and what to tap now – the camp sign has only changed silently.
-        if (friends.length === 1) toast(welcome(friend), 7000);
+        // The first friend says itself where it went: the number at the portal has only changed silently.
+        if (friends.length === 1) { firstFriend = friend; portalCall?.now(); }
         else toast(`${dragon.name} kommt mit dir mit!`);
     }
 
@@ -922,7 +923,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         showGoals();
         on('quests:changed', showGoals);
         showFriends();
-        createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen(), calls: callsNow, go: ({ id, want }) => (want === 'ripe' ? visitField() : visitHome({ to: id })) });
+        portalCall = createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen(), calls: callsNow, go: ({ id, want }) => (want === 'ripe' ? visitField() : visitHome({ to: id })) });
         on('back:map', () => { if (land !== OUTSIDE) darken().then(() => goInto(OUTSIDE)); toast('Noch einmal zurück beendet das Spiel.'); });
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
         setInterval(() => { slowDown(); refresh(); refreshHint(); showThrow(); }, REFRESH_MS);

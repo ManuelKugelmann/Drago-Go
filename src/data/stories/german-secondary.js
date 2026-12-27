@@ -64,7 +64,7 @@ export const GERMAN_SECONDARY = [
         ] },
         { say: ['Seitdem gehe ich an dem Laden vorbei, wenn ich spät dran bin.', 'Manchmal nickt mir der Uhrmacher durch die Scheibe zu.', 'Neulich hing ein neues Schild in der Tür: „Verlorene Zeit wird nicht ersetzt. Gefundene bitte behalten.“', 'Ich habe es mir abgeschrieben und über meinen Schreibtisch gehängt.'], asks: [
             ['Was hat die Person gelernt?', 0, 'Zeit, die man leiht, fehlt später.', ['Mathe ist unwichtig.', 'Uhren gehen oft falsch.', 'Man soll früh ins Bett.', 'Der Uhrmacher ist böse.']],
-            ['Warum hängt das Schild über dem Schreibtisch?', 3, 'als Erinnerung', ['als Schmuck', 'weil es wertvoll ist', 'als Geschenk', 'um die Wand zu flicken']],
+            ['Warum hängt der Spruch über dem Schreibtisch?', 3, 'als Erinnerung', ['als Schmuck', 'weil es wertvoll ist', 'als Geschenk', 'um die Wand zu flicken']],
             ['Welcher Satz zeigt, dass die Person nichts mehr leiht?', 0],
         ] },
     ] },
@@ -130,15 +130,15 @@ export const GERMAN_SECONDARY = [
         ] },
         { say: ['Ingenieurinnen haben die Regeln auf kleine Drohnen übertragen, die gemeinsam nach Vermissten suchen sollen.', 'Fällt eine aus, machen die übrigen weiter, denn keine ist unersetzlich.', 'Gerade darin liegt freilich auch ein Problem.', 'Wo niemand führt, ist im Ernstfall schwer zu sagen, wer die Verantwortung trägt.'], asks: [
             ['Welchen Vorteil hat ein Schwarm aus Drohnen?', 1, 'Er arbeitet weiter, wenn eine ausfällt.', ['Er ist leiser.', 'Er ist billiger als Hunde.', 'Er braucht keinen Strom.', 'Er sieht im Dunkeln.']],
-            ['Welche Frage lässt der Text offen?', 3, 'wer verantwortlich ist', ['wie Drohnen fliegen', 'wer vermisst wird', 'ob Stare zählen können']],
+            ['Welche Frage wirft der Text am Ende auf?', 3, 'wer verantwortlich ist', ['wie Drohnen fliegen', 'wer vermisst wird', 'ob Stare zählen können']],
             ['Welches Wort kündigt den Einwand an?', 2, '„freilich“', ['„gemeinsam“', '„gerade“', '„übrigen“', '„denn“']],
         ] },
     ] },
     { id: 'original', from: 10, to: 13, place: 'base/view-sea', title: 'Das Schiff und seine Planken', pages: [
-        { say: ['Ein Schiff liegt im Hafen, und jedes Jahr wird eine morsche Planke ersetzt.', 'Nach hundert Jahren ist kein Brett mehr übrig, das beim Stapellauf dabei war.', 'Ist es noch dasselbe Schiff?', 'Die Frage ist alt, schon Plutarch erzählt sie vom Schiff des Theseus, und sie ist weniger verschroben, als sie klingt.'], asks: [
-            ['Worin besteht das Problem?', [1, 2], 'Alles wurde ersetzt, und doch gilt es als ein Schiff.', ['Das Schiff ist zu alt zum Segeln.', 'Niemand weiß, wem es gehört.', 'Die Planken sind zu teuer.', 'Plutarch hat sich geirrt.']],
+        { say: ['Ein Schiff liegt im Hafen, und jedes Jahr wird eine morsche Planke ersetzt.', 'Nach hundert Jahren ist kein Brett mehr übrig, das beim Stapellauf dabei war.', 'Ist es noch dasselbe Schiff?', 'Die Frage ist alt, schon Plutarch stellt sie am Beispiel des Theseus-Schiffs, und sie ist weniger verschroben, als sie klingt.'], asks: [
+            ['Worin besteht das Problem?', [1, 2], 'Alles wurde ersetzt, und doch soll es dasselbe Schiff sein.', ['Das Schiff ist zu alt zum Segeln.', 'Niemand weiß, wem es gehört.', 'Die Planken sind zu teuer.', 'Plutarch hat sich geirrt.']],
             ['Wie bewertet der Text die Frage?', 3, 'Sie verdient es, ernst genommen zu werden.', ['Sie ist längst gelöst.', 'Sie ist ein bloßer Scherz.', 'Sie betrifft nur Seeleute.']],
-            ['Wer erzählt laut Text schon von diesem Schiff?', 3, 'Plutarch', ['Theseus', 'ein Hafenmeister', 'Platon', 'niemand']],
+            ['Wer stellte diese Frage laut Text schon früher?', 3, 'Plutarch', ['Theseus', 'ein Hafenmeister', 'Platon', 'niemand']],
         ] },
         { say: ['Wer mit Nein antwortet, muss angeben, mit welcher Planke das alte Schiff aufhörte.', 'Bei der ersten? Das wäre kleinlich.', 'Bei der letzten? Das wäre willkürlich, denn die vorletzte war kaum weniger wichtig.', 'Offenbar suchen wir eine Grenze, wo es nur einen Übergang gibt.'], asks: [
             ['Welche Schwierigkeit hat die Antwort „Nein“?', [0, 3], 'Man kann keinen genauen Zeitpunkt nennen.', ['Sie widerspricht Plutarch.', 'Sie verbietet das Reparieren.', 'Sie ist unhöflich.', 'Sie gilt nur für kleine Schiffe.']],
@@ -196,7 +196,7 @@ export const GERMAN_SECONDARY = [
         ] },
         { say: ['Das Telefon hat die Karte inzwischen umgedreht: Der Mittelpunkt der Welt bin jetzt ich.', 'Es zeigt mir den kürzesten Weg und die Läden, die dafür bezahlt haben.', 'Verlaufen kann ich mich kaum noch, und damit verlerne ich vielleicht auch, mich zu orientieren.', 'Manchmal falte ich deshalb wieder Papier auseinander, mitten im Wind, und bin erst einmal nirgends.'], asks: [
             ['Welche Kritik steckt im zweiten Satz?', 1, 'Werbung bestimmt mit, was gezeigt wird.', ['Die Wege sind zu lang.', 'Läden werden nie angezeigt.', 'Telefone sind zu teuer.']],
-            ['Welche Befürchtung äußert der Text?', 2, 'Man verlernt die Orientierung.', ['Man verläuft sich häufiger.', 'Karten werden verboten.', 'Papier wird knapp.']],
+            ['Welche Befürchtung äußert der Text?', 2, 'Man verlernt, sich zu orientieren.', ['Man verläuft sich häufiger.', 'Karten werden verboten.', 'Papier wird knapp.']],
             ['Wie ist „erst einmal nirgends“ zu verstehen?', 3, 'Man muss seinen Ort selbst herausfinden.', ['Die Karte ist leer.', 'Das Papier ist weggeflogen.', 'Der Weg ist gesperrt.']],
         ] },
     ] },

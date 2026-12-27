@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
-import { DISCOVERIES, PASTIMES, ROOMS, ROOM_FOR_MOOD, SIGNS } from '../src/data/base.js';
+import { DISCOVERIES, PASTIMES, ROOMS, ROOM_FOR_MOOD, SIGNS, pastimeLine } from '../src/data/base.js';
 import { GAMES } from '../src/games/games.js';
 import { HOLLOW } from '../src/data/hollow.js';
 import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
@@ -154,7 +154,7 @@ test('who needs nothing is anywhere: kitchen, library, meadow and nests are all 
         if (count === 8) for (const [id, room] of Object.entries(where(all))) been.set(id, new Set([...(been.get(id) ?? []), room]));
     }
     for (const [id, seen] of been) assert.ok(seen.size >= 2, `${id}: ${[...seen]}`);
-    for (const room of ROOMS) if (!room.passage && !room.kind) assert.ok(PASTIMES[room.view].says.length <= 60 && PASTIMES[room.view].games.every((id) => GAMES.some((game) => game.id === id)), room.id);
+    for (const room of ROOMS) if (!room.passage && !room.kind) assert.ok(PASTIMES[room.view].says.length <= 60 && Object.entries(PASTIMES[room.view].asks ?? {}).every(([id, line]) => line.length <= 60 && PASTIMES[room.view].games.includes(id)) && PASTIMES[room.view].games.every((id) => GAMES.some((game) => game.id === id)), room.id);
 });
 
 test('at night whoever needs nothing sleeps in a nest or with its own kind', () => {
@@ -228,4 +228,13 @@ test('nobody who stands before an opening hides the name of the cavern, and who 
         assert.ok(beside || v <= edge, `${id}, place ${place}: feet at ${v.toFixed(3)}, board from ${edge.toFixed(3)} on`);
         if (!beside && z < HOLLOW.doors[id].at[2] - 20) assert.ok(Math.abs(placeOf(HOLLOW, u, v, farAt(relief, u, v))[2] - z) < 15, `${id}, place ${place} is not on the ground`);
     }
+});
+
+test('a dragon in the kitchen asks for cooking only when cooking is among its wishes', () => {
+    const { pantry } = PASTIMES, basket = { kind: 'basket' };
+    assert.match(pastimeLine(pantry, [basket, { kind: 'game', id: 'pairs' }, { kind: 'game', id: 'kitchen' }]), /kochen/);
+    assert.match(pastimeLine(pantry, [basket, { kind: 'game', id: 'tidy' }]), /auf/);
+    assert.equal(pastimeLine(pantry, [basket, { kind: 'task' }]), pantry.says);
+    assert.doesNotMatch(pantry.says, /kochen/);
+    assert.equal(pastimeLine(PASTIMES.play, [basket]), PASTIMES.play.says);
 });
