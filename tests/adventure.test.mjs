@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ABILITIES } from '../src/data/abilities.js';
 import { CATEGORIES } from '../src/data/dragons.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
-import { SAVE_VERSION, TASKS, readIsland, newState, thingAt, passable, approach, complete, restore, savedStates, savedSecrets, savedFinished, levelChoices, withSecretTaken } from '../src/adventure/rules.js';
+import { SAVE_VERSION, tasksOf, tasksLeft, readIsland, newState, thingAt, passable, approach, complete, restore, savedStates, savedSecrets, savedFinished, levelChoices, withSecretTaken } from '../src/adventure/rules.js';
 import { pathTo, pathNextTo } from '../src/adventure/path.js';
 
 const islands = ISLANDS.map(readIsland);
@@ -44,7 +44,17 @@ test('a task on the way is something the dragon looks forward to, never an order
     }
 });
 
-// Plays an island like a child who tries everything in reach. -> { state, tasks, steps, order }
+/** Every task of a thing's run is solved. -> { state, text } of the last one */
+function solve(island, state, each, dragon) {
+    let result = { state, text: '' };
+    for (let n = tasksLeft(island, state, each); n > 0; n--) result = complete(island, result.state, each, dragon);
+    return result;
+}
+/** Minutes a place takes a child: a task with reading and typing 25 s, each stop 4 s of reading, and twice the shortest way at a walk, because a child wanders. */
+const minutesOf = ({ tasks, steps, order }) => (tasks * 25 + order.length * 4 + steps * 2 * 0.17) / 60;
+const LENGTH = { least: 10, most: 20 }; // minutes: three quarters of them and more are tasks
+
+// Plays an island like a child who tries everything in reach. -> { state, tasks, steps, order: the kinds of thing in the order of the stops }
 // `curious`: also goes for the secret and the bridge that only leads to it. `dragon`: who plays ({ name, category }).
 function play(island, curious = false, dragon = undefined) {
     let state = curious ? newState(island) : withSecretTaken(island, newState(island));
@@ -59,8 +69,10 @@ function play(island, curious = false, dragon = undefined) {
         const there = open.way.at(-1);
         steps += open.way.length;
         if (there) state = { ...state, x: there.x, y: there.y };
-        if (open.plan.ask) tasks += 1;
-        state = complete(island, state, open.each, dragon).state;
+        if (open.plan.ask) { // its whole run, in one stop
+            tasks += tasksLeft(island, state, open.each);
+            state = solve(island, state, open.each, dragon).state;
+        } else state = complete(island, state, open.each, dragon).state;
         order.push(open.each.kind);
     }
     return { state, tasks, steps, order };
@@ -71,10 +83,9 @@ test('every island can be finished, with a sensible number of tasks and steps', 
         const { state, tasks, steps, order } = play(island);
         assert.ok(state.finished, `${island.id} finishes (got as far as ${order.join(', ')})`);
         assert.equal(state.placed, island.gems);
-        // a rough length for a child: a task with reading and typing 25 s, each visit 4 s of reading,
-        // and twice the shortest way, because a child wanders
-        const minutes = (tasks * 25 + order.length * 4 + steps * 2 * 0.17) / 60;
-        assert.ok(minutes >= 5 && minutes <= 10, `${island.id}: ${tasks} tasks, ${steps} steps, about ${minutes.toFixed(1)} minutes`);
+        const minutes = minutesOf({ tasks, steps, order });
+        assert.ok(minutes >= LENGTH.least && minutes <= LENGTH.most, `${island.id}: ${tasks} tasks, ${steps} steps, about ${minutes.toFixed(1)} minutes`);
+        assert.ok(tasks * 25 >= 0.75 * minutes * 60, `${island.id}: ${Math.round((100 * tasks * 25) / (minutes * 60))} % of the time are tasks`);
         assert.ok(state.keys >= 0 && state.berries >= 0 && state.gems === 0);
     }
 });
@@ -110,40 +121,56 @@ test('walking: the shortest way, around things, and no way into the sea', () => 
     assert.equal(thingAt(first, shrine.x, shrine.y), shrine);
 });
 
-test('chest, gate and bush: a task opens the chest, the key opens the gate, a bush gives one berry', () => {
+test('chest, gate and bush: a run of tasks opens the chest, the key and a run open the gate, a task at a bush gives one berry', () => {
     let state = newState(first);
     const gate = thing(first, 'gate'), bush = thing(first, 'bush');
     const keyChest = first.things.find((each) => each.holds === 'key');
     assert.deepEqual({ ...approach(first, state, gate), text: '' }, { can: false, ask: false, text: '' });
     assert.equal(approach(first, state, keyChest).ask, true);
-    state = complete(first, state, keyChest).state;
+    for (let left = tasksOf(first, 'chest'); left > 0; left--) {
+        assert.deepEqual([state.keys, tasksLeft(first, state, keyChest), approach(first, state, keyChest).ask], [0, left, true]); // nothing is taken out before the last task
+        state = complete(first, state, keyChest).state;
+    }
     assert.equal(state.keys, 1);
     assert.equal(approach(first, state, keyChest).can, false);
-    assert.deepEqual({ ...approach(first, state, gate), text: '' }, { can: true, ask: false, text: '' });
-    state = complete(first, state, gate).state;
+    assert.deepEqual({ ...approach(first, state, gate), text: '' }, { can: true, ask: true, text: '' });
+    state = solve(first, state, gate).state;
     assert.equal(state.keys, 0);
     assert.ok(state.done[gate.id]);
+    assert.deepEqual([approach(first, state, bush).ask, tasksOf(first, 'bush'), tasksOf(first, 'shrine')], [true, 1, 0]);
     state = complete(first, state, bush).state;
     assert.equal(state.berries, 1);
     assert.equal(approach(first, state, bush).can, false);
 });
 
-test('bridge and guardian take two tasks each; the creature wants its berries first', () => {
+test('bridge and guardian take a run of three tasks each, which goes on where it was put away; the creature wants its berries first', () => {
     let state = newState(first);
     for (const kind of ['bridge', 'guardian']) {
-        const each = thing(first, kind);
-        assert.equal(TASKS[kind], 2);
-        state = complete(first, state, each).state;
-        assert.ok(!state.done[each.id] && approach(first, state, each).ask);
+        const each = thing(first, kind), told = [approach(first, state, each).text];
+        assert.equal(tasksOf(first, kind), 3);
+        for (let left = 2; left > 0; left--) {
+            const result = complete(first, state, each);
+            state = result.state;
+            assert.ok(!state.done[each.id] && approach(first, state, each).ask);
+            assert.equal(tasksLeft(first, state, each), left);
+            assert.equal(approach(first, state, each).text, result.text, 'who comes back reads how far the run is');
+            assert.match(result.text, left === 1 ? /Noch eine Aufgabe!$/ : /Noch 2 Aufgaben!$/);
+            told.push(result.text);
+        }
+        assert.equal(new Set(told).size, 3, kind);
         state = complete(first, state, each).state;
         assert.ok(state.done[each.id] && !approach(first, state, each).can);
+        assert.equal(tasksLeft(first, state, each), 0);
     }
+    // a place says how long its runs are: the finale has twice the things and runs of two
+    const summit = readIsland(FINALE), gate = thing(summit, 'guardian');
+    assert.deepEqual([tasksOf(summit, 'guardian'), tasksOf(summit, 'bush'), tasksLeft(summit, complete(summit, newState(summit), gate).state, gate)], [2, 1, 1]);
     const creature = thing(first, 'creature');
     assert.equal(approach(first, state, creature).can, false);
     assert.match(approach(first, state, creature).text, /3 Beeren/);
     state = { ...state, berries: first.wish };
     assert.equal(approach(first, state, creature).ask, true);
-    state = complete(first, state, creature).state;
+    state = solve(first, state, creature).state;
     assert.deepEqual([state.berries, state.gems], [0, 1]);
 });
 
@@ -217,6 +244,7 @@ test('every level hides one glitter crystal that nobody needs, behind a harder t
         assert.ok(curious.tasks > plain.tasks);
         const fresh = newState(island);
         assert.deepEqual({ ...approach(island, fresh, secrets[0]), text: '' }, { can: true, ask: true, hard: true, text: '' });
+        assert.equal(tasksOf(island, 'secret'), 1);
         const taken = complete(island, fresh, secrets[0]).state;
         assert.equal(approach(island, taken, secrets[0]).can, false);
         assert.deepEqual(withSecretTaken(island, fresh).done, taken.done);
@@ -297,8 +325,8 @@ test('every kind of dragon has one ability, and every level one or two spots tha
             const { state, tasks, steps, order } = play(island, false, dragon);
             assert.ok(state.finished, `${island.id} with ${category}`);
             assert.equal(order.filter((kind) => kind === 'power').length, spots.filter((spot) => spot.needs === category).length, `${island.id} with ${category}`);
-            const minutes = (tasks * 25 + order.length * 4 + steps * 2 * 0.17) / 60;
-            assert.ok(minutes >= 5 && minutes <= 10, `${island.id} with ${category}: about ${minutes.toFixed(1)} minutes`);
+            const minutes = minutesOf({ tasks, steps, order });
+            assert.ok(minutes >= LENGTH.least && minutes <= LENGTH.most, `${island.id} with ${category}: about ${minutes.toFixed(1)} minutes`);
         }
     }
     assert.deepEqual([...used].sort(), Object.keys(CATEGORIES).sort());
@@ -335,7 +363,7 @@ test('a power spot opens for its kind of dragon and tells the others who could h
         assert.match(plan.text, /Hier könnte ein Eisdrache helfen\./);
     }
     const frost = { name: 'Frosti', category: 'ice' };
-    assert.deepEqual({ ...approach(island, fresh, ice, frost), text: '' }, { can: true, ask: false, text: '' });
+    assert.deepEqual({ ...approach(island, fresh, ice, frost), text: '' }, { can: true, ask: true, text: '' });
     assert.equal(passable(island, fresh, ice.x, ice.y), false);
     const frozen = complete(island, fresh, ice, frost);
     assert.match(frozen.text, /^Frosti pustet/);

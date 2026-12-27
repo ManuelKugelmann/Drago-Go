@@ -13,7 +13,7 @@ const MAP = mapPlaces(ISLANDS);
 const summit = readIsland(FINALE);
 const save = (finished, states = {}) => ({ version: SAVE_VERSION, count: Object.keys(finished).length, states, secrets: {}, finished });
 
-// Plays like a child who tries everything in reach, from `state` for `turns` visits at most.
+// Plays like a child who tries everything in reach, from `state` for `turns` tasks and other visits at most. order: the kinds of thing in the order of the stops
 function play(island, dragon, state = newState(island), turns = 400) {
     let tasks = 0, steps = 0;
     const order = [];
@@ -27,8 +27,8 @@ function play(island, dragon, state = newState(island), turns = 400) {
         steps += open.way.length;
         if (there) state = { ...state, x: there.x, y: there.y };
         if (open.plan.ask) tasks += 1;
+        if (!state.steps[open.each.id]) order.push(open.each.kind); // the tasks of a run are one stop
         state = complete(island, state, open.each, dragon).state;
-        order.push(open.each.kind);
     }
     return { state, tasks, steps, order };
 }
@@ -79,7 +79,7 @@ test('the keepsake is given once', () => {
     assert.equal(again.keepsakes, first.keepsakes);
 });
 
-test('the finale has one spot for every kind of dragon and is finished by each of them, and by none, in 15 to 20 minutes', () => {
+test('the finale has one spot for every kind of dragon and is finished by each of them, and by none, in 25 to 32 minutes', () => {
     assert.match(FINALE.rows.join(''), /^[~,.TR=@SCbDBGFP]+$/);
     assert.ok(FINALE.rows.every((row) => row.length === FINALE.rows[0].length));
     assert.deepEqual(summit.things.filter((each) => each.kind === 'power').map((each) => each.needs).sort(), Object.keys(CATEGORIES).sort());
@@ -90,7 +90,7 @@ test('the finale has one spot for every kind of dragon and is finished by each o
         assert.ok(state.finished, `with ${category}: got as far as ${order.join(', ')}`);
         assert.equal(state.placed, summit.gems);
         const minutes = (tasks * 25 + order.length * 4 + steps * 2 * 0.17) / 60;
-        assert.ok(minutes >= 15 && minutes <= 20, `with ${category}: ${tasks} tasks, ${steps} steps, about ${minutes.toFixed(1)} minutes`);
+        assert.ok(minutes >= 25 && minutes <= 32, `with ${category}: ${tasks} tasks, ${steps} steps, about ${minutes.toFixed(1)} minutes`);
     }
 });
 

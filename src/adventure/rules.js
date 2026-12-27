@@ -2,7 +2,7 @@
 // chest, a bush, the gate, the bridge, the guardian, the creature and the shrine.
 // A state is plain data and is what gets stored:
 //     { island, x, y, keys, gems, berries, placed, done: { [thingId]: true }, steps: { [thingId]: n }, finished }
-// A power spot is for one kind of dragon (src/data/abilities.js): that dragon opens it without a task, the others get a hint.
+// A power spot is for one kind of dragon (src/data/abilities.js): that dragon opens it with a task, the others get a hint.
 // A level with an exit is finished by walking out through it once the shrine is full; one without, at the shrine.
 import { ABILITIES } from '../data/abilities.js';
 
@@ -11,8 +11,11 @@ const THINGS = { P: 'power', X: 'secret', E: 'exit', S: 'shrine', C: 'chest', b:
 const WALKABLE = new Set(['sand', 'grass']);
 // Things the dragon walks through once they are done; the others stay in the way and are used from next to them.
 const OPENS = new Set(['gate', 'bridge', 'guardian']);
-/** Tasks a thing asks for before it is done. Things not listed ask for none. */
-export const TASKS = { chest: 1, bridge: 2, guardian: 2, creature: 1, secret: 1 };
+// Nothing is picked up or opened without a task: these things ask for a run of them (as long as the place says), those for one. The others ask for none.
+const RUNS = new Set(['chest', 'gate', 'bridge', 'guardian', 'creature']), ONE = new Set(['bush', 'power', 'secret']);
+const RUN = 3; // tasks in a run, where the place's data names no other number
+/** Tasks a thing of this kind asks for before it is done, in one run. */
+export const tasksOf = (island, kind) => (RUNS.has(kind) ? island.run : ONE.has(kind) ? 1 : 0);
 
 /** Reads an island from its data (src/data/islands.js). */
 export function readIsland(data) {
@@ -28,7 +31,7 @@ export function readIsland(data) {
         things.push(thing);
         return kind === 'bridge' ? 'river' : kind === 'power' ? ABILITIES[thing.needs].ground : 'grass';
     }));
-    return { id: data.id, bend: data.bend, name: data.name, parts: data.parts, theme: data.theme ?? 'island', rocks: data.rocks ?? 'stone', berry: data.berry ?? 'Beere', gems: data.gems, wish: data.wish, creature: data.creature, width: data.rows[0].length, height: data.rows.length, tiles, things, start };
+    return { id: data.id, bend: data.bend, name: data.name, parts: data.parts, theme: data.theme ?? 'island', rocks: data.rocks ?? 'stone', berry: data.berry ?? 'Beere', run: data.run ?? RUN, gems: data.gems, wish: data.wish, creature: data.creature, width: data.rows[0].length, height: data.rows.length, tiles, things, start };
 }
 
 export function newState(island) {
@@ -46,7 +49,15 @@ export function passable(island, state, x, y) {
     return WALKABLE.has(island.tiles[y][x]);
 }
 
-const stepsLeft = (state, thing) => (TASKS[thing.kind] ?? 0) - (state.steps[thing.id] ?? 0);
+/** How many tasks the thing still asks for: the length of its run. */
+export const tasksLeft = (island, state, thing) => Math.max(0, tasksOf(island, thing.kind) - (state.steps[thing.id] ?? 0));
+// What a task of a run does to its thing, while more are to come.
+const STIRS = {
+    chest: () => 'Ein Riegel springt auf.', gate: () => 'Ein Riegel springt auf.', bridge: () => 'Ein Brett liegt.', guardian: () => 'Der Steinwächter blinzelt.',
+    creature: (island) => `${island.creature} freut sich.`,
+};
+const begun = (state, thing) => (state.steps[thing.id] ?? 0) > 0;
+const underWay = (island, state, thing) => `${STIRS[thing.kind](island)} ${tasksLeft(island, state, thing) === 1 ? 'Noch eine Aufgabe!' : `Noch ${tasksLeft(island, state, thing)} Aufgaben!`}`;
 
 /**
  * What a visit to a thing leads to, before anything happens:
@@ -59,29 +70,30 @@ export function approach(island, state, thing, dragon) {
     const no = (text) => ({ can: false, ask: false, text });
     const ask = (text) => ({ can: true, ask: true, text });
     const now = (text) => ({ can: true, ask: false, text });
+    const run = (text) => ask(begun(state, thing) ? underWay(island, state, thing) : text); // a run that was put away goes on where it stopped
     // the dragon likes a puzzle: a task is something it looks forward to, never the price of a thing
     const name = dragon?.name ?? 'Dein Drache';
     switch (thing.kind) {
-        case 'bush': return done ? no(`Hier wachsen gerade keine ${island.berry}n mehr.`) : now(`${island.berry}n!`);
-        case 'chest': return done ? no('Die Truhe ist schon leer.') : ask(`Die Truhe hat ein Rätselschloss. ${name} ruft: „Das knacken wir!“`);
+        case 'bush': return done ? no(`Hier wachsen gerade keine ${island.berry}n mehr.`) : ask(`${island.berry}n! ${name} ruft: „Dazu eine Aufgabe, au ja!“`);
+        case 'chest': return done ? no('Die Truhe ist schon leer.') : run(`Die Truhe hat ein Rätselschloss. ${name} ruft: „Das knacken wir!“`);
         case 'gate':
             if (done) return no('Das Tor ist offen.');
-            return state.keys > 0 ? now('Der Schlüssel passt!') : no('Das Tor ist zu. Irgendwo liegt ein Schlüssel in einer Truhe.');
+            return state.keys > 0 ? run('Der Schlüssel passt! Das Tor hat noch ein Rätselschloss.') : no('Das Tor ist zu. Irgendwo liegt ein Schlüssel in einer Truhe.');
         case 'bridge':
             if (done) return no('Die Brücke hält.');
             if (leadsToTakenSecret(island, state, thing)) return no('Hier ist nichts mehr.');
-            return ask(stepsLeft(state, thing) === TASKS.bridge ? 'Hier fehlt eine Brücke. Jede Aufgabe legt ein Brett.' : 'Noch ein Brett fehlt. Eine Aufgabe noch, dann hält die Brücke!');
+            return run('Hier fehlt eine Brücke. Jede Aufgabe legt ein Brett.');
         case 'guardian':
             if (done) return no('Der Steinwächter lächelt dir zu.');
-            return ask(stepsLeft(state, thing) === TASKS.guardian ? 'Der Steinwächter schläft tief. Weck ihn sanft mit einer Aufgabe.' : 'Er blinzelt schon. Noch eine Aufgabe!');
+            return run('Der Steinwächter schläft tief. Weck ihn sanft mit Aufgaben.');
         case 'creature':
             if (done) return no(`${island.creature} ist satt und winkt dir.`);
             if (state.berries < island.wish) return no(`${island.creature} hat Hunger: „Bringst du mir ${island.wish} ${island.berry}n?“ Du hast ${state.berries}.`);
-            return ask(`${island.creature}: „Oh, ${island.berry}n! Hilfst du mir noch bei meiner Aufgabe?“`);
+            return run(`${island.creature}: „Oh, ${island.berry}n! Hilfst du mir noch bei meinen Aufgaben?“`);
         case 'power': {
             const ability = ABILITIES[thing.needs];
             if (done) return no(ability.done);
-            return dragon?.category === thing.needs ? now(ability.see) : no(`${ability.see} Hier könnte ${ability.who} helfen.`);
+            return dragon?.category === thing.needs ? ask(ability.see) : no(`${ability.see} Hier könnte ${ability.who} helfen.`);
         }
         case 'secret':
             return done ? no('Hier lag der Glitzerkristall. Du hast ihn schon gefunden.') : { ...ask(`Ein Glitzerkristall sitzt fest. ${name} jubelt: „Au ja, eine knifflige Aufgabe!“`), hard: true };
@@ -103,9 +115,9 @@ const GAINS = { gem: ['gems', 'In der Truhe liegt ein Edelstein!'], key: ['keys'
 export function complete(island, state, thing, dragon) {
     const next = { ...state, done: { ...state.done }, steps: { ...state.steps } };
     const finish = () => { next.done[thing.id] = true; };
-    if (TASKS[thing.kind] > 1) { // one task of several
+    if (RUNS.has(thing.kind)) { // one task of its run
         next.steps[thing.id] = (next.steps[thing.id] ?? 0) + 1;
-        if (stepsLeft(next, thing) > 0) return { state: next, text: thing.kind === 'bridge' ? 'Ein Brett liegt. Noch eins!' : 'Der Steinwächter blinzelt. Noch eine Aufgabe!' };
+        if (tasksLeft(island, next, thing) > 0) return { state: next, text: underWay(island, next, thing) };
     }
     switch (thing.kind) {
         case 'bush': finish(); next.berries += 1; return { state: next, text: `Du pflückst eine ${island.berry}. Jetzt hast du ${next.berries}.` };

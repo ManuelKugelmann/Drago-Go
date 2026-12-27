@@ -7,7 +7,7 @@ import { FINALE, ISLANDS } from '../data/islands.js';
 import { SIGHTS } from '../data/sights.js';
 import { STAR_MAP } from '../data/starMap.js';
 import { STORY } from '../data/story.js';
-import { explored, newRecord, taskSolved } from '../care/care.js';
+import { explored, newRecord, taskMissed, taskSolved } from '../care/care.js';
 import { earn } from '../care/growth.js';
 import { dragonImage, stillPainted } from '../dragons/canvas.js';
 import { asideFrom } from './deep/eye.js';
@@ -29,7 +29,7 @@ import { HEAD, createCarried } from './carried.js';
 import { keyStep } from './steps.js';
 import { createWalk } from './walk.js';
 import { createDiscovery } from './discover.js';
-import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedSights, savedStates, thingAt, withSecretTaken } from './rules.js';
+import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedSights, savedStates, tasksLeft, thingAt, withSecretTaken } from './rules.js';
 import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from './story.js';
 import { appear, drawn } from '../kit/appear.js';
 import { createScene, drawScene, joyScene, leaveScene, notePace, resizeScene, spotOf, stirScene, tileAt, useArt, wakeDragon } from './view.js';
@@ -37,6 +37,8 @@ import { createScene, drawScene, joyScene, leaveScene, notePace, resizeScene, sp
 
 
 const TOP_GRADE = 13;
+const QUICK = 1.5; // seconds a tapped way takes at most: a long one is run
+const ARRIVED_MS = 400; // the dragon is seen beside a thing before its tasks come
 const LEVEL_IDS = ISLANDS.map((level) => level.id);
 const MAP_IDS = mapPlaces(ISLANDS);
 const CHART = 400; // CSS px: the star map is high at most
@@ -117,7 +119,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     const scene = createScene(fit, island, pictureOf(friend), daytime(new Date().getHours()));
 
     let asking = false, finished = false, story = false, held = null, left = false; // story: a piece of the story waits for its button; held: the arrow key that is down
-    let onDo = null;
+    let onDo = null, coming = 0; // coming: the wait before a thing's tasks come
 
     let discovery = null;
     const say = (text) => { $('.adventure-talk p').textContent = text || (discovery?.owes() ?? ''); }; // when nobody speaks, what is still to be said about the scenery
@@ -163,8 +165,9 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     });
     scene.sights = { found: discovery.found };
     function walk(way, goal, then) {
+        clearTimeout(coming);
         offer('', null);
-        walking.go(way, goal, then);
+        walking.go(way, goal, then, QUICK);
     }
     function payTask() {
         const now = Date.now();
@@ -172,6 +175,11 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         quietly(update('care', {}, (all) => ({ ...all, [friend.id]: explored(taskSolved(all[friend.id] ?? newRecord(friend), now), now) })));
         quietly(earnStars('task'));
         emit('task:solved', { friendId: friend.id });
+    }
+    /** A wrong answer costs the dragon a little of its contentment, nothing else. */
+    function missTask() {
+        const now = Date.now();
+        quietly(update('care', {}, (all) => (all[friend.id] ? { ...all, [friend.id]: taskMissed(all[friend.id], now) } : all)));
     }
     /** Draws picture after picture while step(seconds since the last one) says that it goes on; long: seconds that are taken at once where nothing shall move. -> play(), which begins it */
     function moving(step, long) {
@@ -281,20 +289,29 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
             return finishIsland();
         }
         keep();
-        if (approach(island, state, thing, friend).ask) offer('Nächste Aufgabe', () => solveFor(thing));
-        else offer('', null);
+        offer('', null);
+        return result.text;
     }
-    async function solveFor(thing, hard) {
-        if (asking) return;
+    /** The thing's run of tasks, in one sheet: every right answer counts at once, so a run that is put away goes on later where it stopped. */
+    async function solveFor(thing) {
+        const plan = approach(island, state, thing, friend);
+        if (asking || !plan.ask) return;
         asking = true;
         held = null; // the key's end is heard by the task
-        const solved = await askTask(friend, hard ? Math.min(TOP_GRADE, (Number(grade) || 1) + 1) : grade);
+        offer('', null);
+        await askTask(friend, plan.hard ? Math.min(TOP_GRADE, (Number(grade) || 1) + 1) : grade, {
+            many: tasksLeft(island, state, thing),
+            hello: plan.text,
+            missed: missTask,
+            solved() { payTask(); return happen(thing); }, // what the task did to the thing is what the dragon says before the next one
+        });
         asking = false;
         if (!root.isConnected) return;
         canvas.focus({ preventScroll: true }); // the task's sheet took the focus along
-        if (!solved) return say('Kein Problem. Tippe nochmal auf den Knopf, wenn du magst.');
-        payTask();
-        happen(thing);
+        const rest = approach(island, state, thing, friend);
+        if (!rest.ask) return;
+        say('Kein Problem. Tippe nochmal auf den Knopf, wenn du magst.');
+        offer(rest.hard ? 'Knifflige Aufgabe lösen' : tasksLeft(island, state, thing) > 1 ? 'Aufgaben lösen' : 'Aufgabe lösen', () => solveFor(thing));
     }
     function visit(thing) {
         const side = Math.sign(thing.x - state.x || -asideFrom(island, state, state)); // it looks at the thing
@@ -304,8 +321,9 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         const plan = approach(island, state, thing, friend);
         say(plan.text);
         if (!plan.can) return;
-        if (plan.ask) offer(plan.hard ? 'Knifflige Aufgabe lösen' : 'Aufgabe lösen', () => solveFor(thing, plan.hard));
-        else happen(thing);
+        if (!plan.ask) return happen(thing);
+        clearTimeout(coming); // its tasks come by themselves, once the dragon is seen beside it
+        coming = setTimeout(() => { if (root.isConnected && !finished && !walking.busy()) solveFor(thing); }, ARRIVED_MS);
     }
 
     canvas.addEventListener('click', (event) => {
@@ -360,6 +378,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     const closed = new Promise((resolve) => { done = resolve; });
     const sizes = new ResizeObserver(fit);
     function close() {
+        clearTimeout(coming);
         document.removeEventListener('keydown', onKey);
         document.removeEventListener('keyup', onKeyUp);
         window.removeEventListener('blur', onKeyUp);
