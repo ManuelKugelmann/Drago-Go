@@ -10,7 +10,7 @@ export const PASTIMES = {
         asks: { kitchen: 'Hier riecht es so gut! Wollen wir kochen?', tidy: 'Hier steht so viel herum! Räumen wir auf?', slice: 'So viel leckeres Obst! Machen wir Salat?' },
     },
     nook: { says: 'Ich blättere in den Büchern. Was da alles steht!', games: ['story', 'bridge', 'sentence', 'articles', 'pairs'], asks: { story: 'Ich blättere in den Büchern. Liest du mit?' } },
-    play: { says: 'Hier ist Platz zum Toben! Spielst du mit?', games: ['ride', 'race', 'double', 'treasure'] },
+    play: { says: 'Hier ist Platz zum Toben! Spielst du mit?', games: ['ride', 'race', 'double', 'treasure', 'gears'] },
     nests: { says: 'Hier ist es weich und still. Schön, dass du da bist!', games: ['nests', 'pairs'] },
 };
 

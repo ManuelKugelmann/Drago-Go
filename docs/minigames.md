@@ -193,6 +193,14 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   balls is tapped there, or a child that taps on and on would answer unread. The largest ball ends the round; one of four sums
   may be missed. Sliding cannot be lost: where nothing rolls, the dragon melts the small balls. Rows per grade are data
   (`starts` in `src/data/double.js`): 1 to 16 in grade 1, up to rows below zero (grade 5) and with a comma (grade 6).
+- **Räderwerk** (`gears`, maths, from grade 1; name is ours, open to change): Owner, 2026-12-27: "Lever and gear chain puzzles - hsu / nut". An old machine on a wall of
+  boards in the cavern, 8 machines a round, 6 right at the first try win; each opens a little gate with something behind it. Kinds: which way the last wheel turns (wooden
+  arrows, or the wheel is turned by hand), which wheels close the row (2 or 3 sets on boards, the number of wheels decides), how often the crank is turned or the big wheel
+  goes round (counted teeth, typed), how heavy the empty sack must be (typed; from grade 3 with distances), on which hook the sack belongs. At least half of a round is
+  typed. The machine always does what it really does with the answer: the beam tips by the difference, the gate stops halfway or comes down again. Then one or two
+  sentences with the sum, another try; after a second miss it shows how it goes. Grades 1–2 sums at equal distances, 3–4 "doppelt so weit, halb so schwer", from 5 weight
+  times distance with two sacks on a side. Levels with their sources in the curriculum: `src/data/gears.js`; rules, reasons and geometry of the wheels are pure
+  (`rules.js`, `why.js`, `train.js`), the wheels are cut out of painted wood for any number of teeth (`wheel.js`).
 - **Aufräumhöhle** (`tidy`, maths, from grade 1; name is ours, open to change): Owner, 2026-12-25: "'Cleanup your room' training games", "Tetris like room cleaning ,
   cozy room cleaning game". A store in the rock, a shelf with gaps, crates on the floor. A crate shows only its number; how wide it is shows when it stands
   in the shelf: too wide sticks out over its neighbour, too narrow leaves a gap, and the sheet says why ("27 in 6 Reihen: das geht nicht auf"). Two kinds of

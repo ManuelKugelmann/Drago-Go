@@ -25,6 +25,7 @@ export const WISH_LINES = {
     race: 'Eine Runde fliegen!',
     ember: 'Funken sammeln!',
     story: 'Eine Geschichte!',
+    gears: 'Räder drehen!',
 };
 
 /** What the dragon says when the child opens the chest to propose something else. */

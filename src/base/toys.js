@@ -39,6 +39,8 @@ const TOYS = {
     dig: `<circle cx="0" cy="-27" r="25" fill="#d9a24b" ${INK}/><path d="M4 -27 a4 4 0 0 0 -8 0 a7.5 7.5 0 0 0 15 0 a11.5 11.5 0 0 0 -23 0 a16.5 16.5 0 0 0 33 0" fill="none" ${INK}/>`,
     // a shelf with three crates, room for one more
     tidy: `<g fill="#d9a869" ${INK}><rect x="-24" y="-24" width="20" height="18"/><rect x="2" y="-24" width="20" height="18"/><rect x="-24" y="-50" width="20" height="18"/></g><path d="M-30 0 V-58 M30 0 V-58 M-32 -4 H32 M-32 -30 H32" fill="none" stroke="#8b5f38" stroke-width="5" stroke-linecap="round"/>`,
+    // two wheels that turn each other
+    gears: `${[[-10, -24, 9, 15], [17, -45, 6, 9]].map(([x, y, teeth, r]) => `<circle cx="${x}" cy="${y}" r="${r + 2.5}" fill="none" stroke="#8b5f38" stroke-width="6" stroke-dasharray="${((Math.PI * (r + 2.5)) / teeth).toFixed(2)}"/><circle cx="${x}" cy="${y}" r="${r}" fill="#d9a869" ${INK}/><circle cx="${x}" cy="${y}" r="3" fill="#3a2418"/>`).join('')}`,
     // a nest with three eggs
     nests: `<g fill="#f7e6c3" ${INK}><ellipse cx="-13" cy="-26" rx="9" ry="12"/><ellipse cx="13" cy="-26" rx="9" ry="12"/><ellipse cx="0" cy="-30" rx="10" ry="14"/></g><path d="M-30 -24 h60 q-2 22 -20 22 h-20 q-18 0 -20 -22 Z" fill="#a8703f" ${INK}/><path d="M-24 -16 q24 8 48 0 M-19 -9 q19 6 38 0" fill="none" stroke="#d9a869" stroke-width="3" stroke-linecap="round"/>`,
     // three stones that make a sum
