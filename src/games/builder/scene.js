@@ -6,6 +6,8 @@ import { drawTrain, drawTumble } from './convoy.js';
 import { chips, createEffects, drawEffects, drip, petals, plop, splash } from './effects.js';
 import { drawDock, drawPlaces } from './dock.js';
 import { createFloats } from './floats.js';
+import { landscapeOf } from './landscape.js';
+import { partsFor } from './parts.js';
 import { drawPile, drawStock } from './pile.js';
 import { drawSign } from './sign.js';
 import { drawDeck, drawJoint, drawPlank, drawShade, drawStrut, drawTag, tagHalf, tagHigh } from './timber.js';
@@ -34,7 +36,7 @@ const LAYERS = {
 /** strips: friend's moving pictures { stand, walk, fly } (dragonStripSteps). tall: how tall it is beside a grown dragon. hour: the light of dusk or night on land and water (games/hour.js); bridge, wagon and signs stay bright. */
 export function createScene(theme, strips, tall, hour = null) {
     const waters = theme.water.map((colour) => hexInHour(colour, hour)); // the water moves: its colours take the hour, the still layers are multiplied
-    return { theme, strips, coming: null, tall, hour, waters, floats: createFloats(theme.floats, hour), view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
+    return { theme: { ...theme, parts: partsFor(Math.random) }, next: null, strips, coming: null, tall, hour, waters, floats: createFloats(theme.floats, hour), view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
 }
 
 /** The dragon's moving pictures in another size: they take the place of the ones shown as soon as all of them are painted. */
@@ -45,11 +47,19 @@ export function restrip(scene, strips) {
 /** Whether a moving picture of the dragon is still being painted. */
 export const isStripping = (scene) => Object.values(scene.coming ?? scene.strips).some((strip) => strip.next);
 
+// Every bridge stands at another place of the land, as soon as its pictures are there.
+function nextPlace(scene) {
+    if (scene.next && landscapeOf(scene.next)) scene.theme = scene.next;
+    scene.next = { ...scene.theme, parts: partsFor(Math.random, scene.theme.parts) };
+    landscapeOf(scene.next);
+}
+
 /** most: device pixels per px at most (fewer on a slow phone). */
 export function layoutScene(scene, canvas, view, level, most = 2) {
     const ratio = sharpnessOf(canvas, most);
     canvas.width = Math.round(view.width * ratio);
     canvas.height = Math.round(view.height * ratio);
+    if (level !== scene.level) nextPlace(scene);
     Object.assign(scene, { view, ratio, level, stale: true });
 }
 
@@ -69,6 +79,7 @@ function refresh(scene, ctx) {
         scene.late.delete(name);
         const layer = inHour(LAYERS[name](scene, () => scene.late.add(name)), scene.hour);
         scene.layers[name] = layer;
+        if (name === 'far') shadeWater(scene, ctx); // a painted land has come, or none
         if (atOnce) continue;
         ctx.drawImage(layer, 0, 0, 1, 1); // the browser paints a canvas only when it is used: now, and not all of them together later
         return;
@@ -77,8 +88,8 @@ function refresh(scene, ctx) {
 
 function shadeWater(scene, ctx) {
     const { view, waters } = scene;
-    const veil = ctx.createLinearGradient(0, toY(view, WATER), 0, toY(view, WATER - 2.2));
-    for (const [at, alpha] of [[0, 0.42], [0.35, 0.72], [1, 1]]) veil.addColorStop(at, `${waters[at === 1 ? 2 : 1]}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`);
+    const veil = ctx.createLinearGradient(0, toY(view, WATER), 0, toY(view, WATER - 2.2)), painted = landscapeOf(scene.theme);
+    for (const [at, alpha] of painted ? [[0, 0], [0.4, 0.2], [1, 0.3]] : [[0, 0.42], [0.35, 0.72], [1, 1]]) veil.addColorStop(at, `${waters[at === 1 && !painted ? 2 : 1]}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`); // the painted river is water already
     scene.veil = veil;
 }
 

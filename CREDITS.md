@@ -58,7 +58,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - meadow with the forking way and wooden signs of Wörter sortieren, `public/art/sort/`: `scripts/build-fork.py`, out of our own painted meadow and grass listed here
 - gorge with lake, rocks and boards of Buchstaben-Brücke, `public/art/bridge/`: `scripts/build-gorge.py`, out of our own painted gorge and mountains listed here; the water is drawn by code
 - hewn stones, coping, flagstones and the grass at the foot of the walls that are built in games, `public/art/wall/`: drawn by code, `scripts/hew-stones.py`
-- banks, shores, rock, standing stone and water of Brückenbauer, `public/art/builder/land-*.webp`, `water.webp`: `scripts/build-bridge-lands.py`, put together by code out of our own painted places and river listed here
+- the seven lands of Brückenbauer, `public/art/builder/back-*.webp` and `bank-*.webp`, and the rocks in their rivers, `land-*.webp`: painted with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer over rough models a script of our own drew; cut with `scripts/build-builder-lands.py` and `scripts/build-bridge-pieces.py`, the near shores in them out of our own painted places listed here
 - winter mountains and joints of Brückenbauer, `public/art/builder/`: `scripts/build-winter.py`, the mountains out of our own painting listed here, the joints drawn by code
 - boulders, log, roots and crystal before a closed cavern, `public/art/clear/`, and the four materials, `public/art/things/material-*`: drawn by code, `scripts/break-rocks.py` with `scripts/carving.py`
 - falling stars of Funkenfluss, `public/art/things/star-rain.webp`: `scripts/paint-star-rain.py`

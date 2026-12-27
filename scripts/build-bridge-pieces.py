@@ -1,0 +1,104 @@
+"""The single pieces of Brückenbauer (src/games/builder/painted.js) that go with the painted land (scripts/build-builder-lands.py): for every land one sheet,
+public/art/builder/land-<land>.webp, with the near shore, the rock in the water, the standing stone and the two ledges that carry bolts.
+
+  python scripts/build-bridge-pieces.py <land> <rocks.png>
+
+rocks.png: rock and stone of that land before a plain ground, painted over a rough model (local image model, see CREDITS.md); 1280x1024, the rock 280 px a cell of the
+building grid, its flat top at y 330 and its foot at 820; the stone 260 px a cell, from y 60 to 970. The ledges are cut out of the rock's face. The near shore is a strip of one of our own places.
+"""
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+
+from tone import to_lab, to_rgb
+
+ART = Path(__file__).resolve().parent.parent / 'public' / 'art'
+WIDE, HIGH, DOWN = 1456, 584, 174   # px of the sheet, and where the pieces begin under the shore
+CELL = 112                          # px of a cell for the pieces: twice as fine as the shore
+ROCK, STONE = (40, 280, 840, 560, 280), (940, 40, 290, 945, 260)  # x, y, wide, high, px of a cell in rocks.png
+MIRROR = 114                        # px under the rock's foot in which it mirrors itself
+LEDGE = (108, 88)
+CALM = {'fire': 0.7}; ELSE = 0.88    # how much of their colour stays, as in build-builder-lands.py
+
+# the near shore: place, its upper edge as points, pebbles: with the stones of the river's shore; wet: a darker rim; paint: [light by, light, red, yellow]
+PEBBLES = ('river-wide-behind', [(1190, 852), (1300, 851), (1420, 863), (1560, 877), (1650, 880), (1800, 875), (1950, 870), (2100, 866), (2300, 856), (2500, 845), (2700, 836), (2940, 824)])
+SHORES = {
+    'forest': (*PEBBLES, {}), 'water': ('meadow-wide-behind', [(0, 905), (2944, 905)], dict(pebbles=520)),
+    'ice': ('snow', [(884, 1196), (1530, 1196)], dict(wet=0.10)), 'desert': ('oasis', [(100, 1520), (2440, 1520)], dict(wet=0.16)),
+    'fire': ('sea', [(420, 1300), (1980, 1300)], dict(wet=0.08, paint=[1, 0, 0.012, 0.01])), 'mountain': ('mountain-wide-behind', [(0, 1030), (2048, 1030)], dict(pebbles=900)),
+    'sky': ('encounter-sky-wide', [(0, 1120), (400, 1100), (1000, 1138), (1700, 1140), (2048, 1115)], {}),
+}
+
+
+def painting(place):
+    file = next(file for file in (ART / f'deep/place-{place}.webp', ART / f'deep/{place}.webp', ART / f'{place}.webp') if file.exists())
+    return to_lab(np.asarray(Image.open(file).convert('RGB')).astype(np.float32) / 255).astype(np.float32)
+def along(points, at): return np.interp(at, [p[0] for p in points], [p[1] for p in points])
+def taken(lab, xs, ys): return np.stack([cv2.remap(lab[..., k], xs.astype(np.float32), ys.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT) for k in range(3)], -1)
+def tinted(lab, tint): return lab * np.float32([tint[0], 1, 1]) + np.float32(tint[1:])
+def wobble(n, seed, much): return ndi.gaussian_filter1d(np.random.default_rng(seed).normal(0, 1, n + 60), 7)[30:-30] * much * 4
+
+
+def near_shore(land):
+    """The shore before the water, its edge level but for a slow swing."""
+    place, line, more = SHORES[land]; x0, x1 = line[0][0], line[-1][0]; by = (x1 - x0) / WIDE; ys, xs = np.mgrid[0:170, 0:WIDE].astype(np.float32); sx = x0 + xs * by
+    swing = 10 + 5 * np.sin(xs / 210) + 2.5 * np.sin(xs / 77); lab = taken(painting(place), sx, along(line, sx) + (ys - swing) * by); cover = np.clip(ys - swing + 1.5, 0, 1)
+    if 'wet' in more: lab = lab - np.stack([more['wet'] * np.clip(1 - (ys - swing) / 11, 0, 1), 0 * ys, 0 * ys], -1)
+    if 'pebbles' in more:  # the stones of the river's shore, from another place on
+        place, line = PEBBLES; at = (xs + more['pebbles']) % WIDE; x0, x1 = line[0][0], line[-1][0]; sx = x0 + at * (x1 - x0) / WIDE; stones = taken(painting(place), sx, along(line, sx) + (ys - swing) * (x1 - x0) / WIDE)
+        lab = lab + (stones - lab) * np.clip((29 - (ys - swing)) / 9, 0, 1)[..., None]
+    return tinted(lab, more.get('paint', [1, 0, 0, 0])), cover * np.clip((170 - ys) / 50, 0, 1)
+
+
+def cut_out(file):
+    """-> lab, cover of the whole picture: rock and stone without the plain ground behind them, their rims in the colour of what lies inside."""
+    lab = to_lab(np.asarray(Image.open(file).convert('RGB')).astype(np.float32) / 255).astype(np.float32); ground = np.median(np.concatenate([lab[:40].reshape(-1, 3), lab[-30:].reshape(-1, 3)]), 0)
+    there = np.sqrt((((lab - ground) * [1, 1.6, 1.6]) ** 2).sum(-1)) > 0.045; there = ndi.binary_opening(ndi.binary_fill_holes(ndi.binary_closing(there, iterations=3)), iterations=4)
+    marks, many = ndi.label(there); sizes = ndi.sum(there, marks, range(1, many + 1)); there = np.isin(marks, 1 + np.argsort(sizes)[-2:]); inside = ndi.binary_erosion(there, iterations=3)
+    nearest = ndi.distance_transform_edt(~inside, return_distances=False, return_indices=True); lab = lab[nearest[0], nearest[1]]
+    return lab, ndi.gaussian_filter(ndi.binary_erosion(there).astype(np.float32), 1.1)
+
+
+def scaled(lab, cover, box):
+    x, y, wide, high, cell = box; size = (round(wide * CELL / cell), round(high * CELL / cell)); part = (slice(y, y + high), slice(x, x + wide))
+    return cv2.resize(lab[part], size, interpolation=cv2.INTER_AREA), cv2.resize(cover[part], size, interpolation=cv2.INTER_AREA)
+
+
+def rock(lab, cover):
+    """The rock in the water: it mirrors itself there, broken into strokes, and a few pale ripples run along its foot."""
+    lab, cover = scaled(lab, cover, ROCK); wide = cover.shape[1]; foot = round((820 - ROCK[1]) * CELL / ROCK[4]); high = foot + MIRROR; lab, cover = lab[:foot], cover[:foot]
+    ys, xs = np.mgrid[0:high, 0:wide].astype(np.float32); deep = np.clip(ys - foot, 0, None); waves = 1.6 + 5 * deep / MIRROR; sway = waves * (np.sin(deep / 2.3 + 0.7) + 0.6 * np.sin(deep / 5.1 + xs / 60))
+    up, side = np.where(ys < foot, ys, foot - 2 - deep * 1.5).astype(np.float32), np.where(ys < foot, xs, xs + sway).astype(np.float32); warp = lambda one: cv2.remap(one, side, up, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+    under = (ys >= foot).astype(np.float32); strokes = 0.72 + 0.28 * np.sin(deep / 1.9 + np.sin(xs / 23) * 1.3); lab = np.dstack([warp(lab[..., k]) for k in range(3)])
+    lab = np.where(under[..., None] > 0, lab * np.float32([0.62, 0.7, 0.55]) + np.float32([0.14, -0.012, -0.018]), lab); lab[..., 0] -= 0.12 * np.clip(1 - np.abs(ys - foot + 4) / 9, 0, 1) * (1 - under)  # wet above the water
+    cover = warp(cover) * np.where(under > 0, 0.62 * strokes * np.clip(1 - deep / MIRROR, 0, 1) ** 0.8, 1); pale = np.zeros_like(cover)
+    for at, long, down, thick in ((0.2, 60, 1, 2.6), (0.47, 74, 2, 3.0), (0.74, 66, 1, 2.6), (0.34, 40, 12, 1.8), (0.63, 46, 17, 1.8), (0.45, 30, 34, 1.5)): pale = np.maximum(pale, np.clip(1.4 - ((xs - at * wide) / long) ** 2 * 1.4 - np.abs(ys - foot - down - wobble(wide, 5, 0.5)[None]) / thick, 0, 1))
+    pale = pale[..., None] * 0.7; back = cover[..., None]; now = pale + back * (1 - pale); lab = (np.float32([0.93, -0.012, -0.012]) * pale + lab * back * (1 - pale)) / np.maximum(now, 1e-4); return lab, now[..., 0]
+
+
+def stone(lab, cover):
+    """The standing stone that holds a rope, its foot in blades of the ground it stands in."""
+    lab, cover = scaled(lab, cover, STONE); high, wide = cover.shape; rng = np.random.default_rng(3); up = np.zeros(wide); foot = round((970 - STONE[1]) * CELL / STONE[4])
+    for _ in range(wide // 3): up = np.maximum(up, rng.uniform(4, 20) * np.clip(1 - np.abs(np.arange(wide) - rng.uniform(0, wide)) / rng.uniform(3, 6), 0, 1))
+    return lab, cover * np.clip(foot - up[None] - np.arange(high)[:, None] + 0.5, 0, 1)
+
+
+def ledge(lab, side):
+    """A block of the rock's face that stands out of the bank into the gap and goes over into the cliff."""
+    wide, high = LEDGE; x0 = 250 if side < 0 else 460; part = lab[430:430 + round(high * ROCK[4] / CELL), x0:x0 + round(wide * ROCK[4] / CELL)]; part = cv2.resize(part, (wide, high), interpolation=cv2.INTER_AREA)
+    rows, cols = np.mgrid[0:high, 0:wide].astype(np.float32); out = cols if side < 0 else wide - 1 - cols; end = wide - 10 + wobble(high, 31 + side, 1.4)[:, None] - 0.016 * np.clip(rows - 22, 0, None) ** 2
+    cover = np.clip(end - out + 0.5, 0, 1) * np.clip(rows - 3 - wobble(wide, 41 + side, 0.8)[None] + 0.5, 0, 1) * np.clip((high - 5 - rows - np.clip(out - 40, 0, None) * 0.25) / 2, 0, 1) * np.clip(out / 24, 0, 1)
+    part = part.copy(); part[..., 0] = part[..., 0] * (1 - 0.3 * np.clip((rows - 26) / 52, 0, 1)) + 0.06 * np.clip(1 - rows / 16, 0, 1); return part, cover
+
+
+def picture(lab, cover): return Image.fromarray((np.clip(np.dstack([to_rgb(lab), cover]), 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
+
+
+if __name__ == '__main__':
+    land, file = sys.argv[1:3]; whole = cut_out(file); whole[0][..., 1:] *= CALM.get(land, ELSE); sheet, x = Image.new('RGBA', (WIDE, HIGH)), 0; sheet.paste(picture(*near_shore(land)), (0, 0))
+    for piece in (rock(*whole), stone(*whole), ledge(whole[0], -1), ledge(whole[0], 1)): cut = picture(*piece); sheet.paste(cut, (x, DOWN)); print(cut.size, 'at', (x, DOWN)); x += cut.size[0] + 20
+    out = ART / 'builder' / f'land-{land}.webp'; sheet.save(out, quality=74, alpha_quality=80, method=6); print(out.name, sheet.size, out.stat().st_size)

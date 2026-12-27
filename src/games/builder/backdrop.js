@@ -1,12 +1,10 @@
 // The still parts of the picture, painted once into canvases of their own: the far land, the two banks with their
 // rocks and pillars, and the shore in front the pile lies on. Far things are soft and have no outline, near ones do.
-import { farLand, grain, picture } from './art.js';
+import { grain, picture } from './art.js';
 import { WATER } from './crossing.js';
 import { lineTone } from '../line-tone.js';
-import { paintingFor } from '../place.js';
-import { bankPicture, farPicture, ledgePicture, nearPicture, rockPicture, sheetOf, sidePicture, stonePicture, strokes, topPicture } from './painted.js';
-import { paintGrove } from './grove.js';
-import { COLOUR } from './themes.js';
+import { ledgePicture, nearPicture, rockPicture, stonePicture } from './painted.js';
+import { landscapeOf, paintBanks, paintLand } from './landscape.js';
 import { toX, toY } from './view.js';
 import { EYE, GORGE, behindPx, horizonOf, nearOf } from './eye.js';
 
@@ -14,6 +12,7 @@ const TAU = Math.PI * 2;
 export const MARGIN = 48; // px painted beyond both sides, for the camera to move
 const MEADOW = { up: 1.2, back: 2.5 }; // the low land behind the water: cells above the water, and behind its far shore
 const FOOT = 2; // px a wall stands in the water: the waves run before it
+const SWELL = { cells: 0.9, most: 30 }; // the shore in front is no straight edge: how much higher it lies at its ends, in cells and px at most
 const WATER_SEEN = 1 / 3; // cells of water that stay in sight between the banks' feet and the near shore
 const AHEAD = 1.5; // cells of a bank's side that are drawn before the bridge too: its rim leans, nothing stays bare
 const SLICES = 30; // a bank's side is drawn in so many slices
@@ -106,24 +105,20 @@ function drawnLand(ctx, view, theme, deck, ready) {
 
 /** Sky, hills, the slope behind the water and the water itself. */
 export function paintFar(view, theme, ratio, ready) {
-    const { canvas, ctx } = sheet(view, ratio);
+    const { canvas, ctx } = sheet(view, ratio), painted = landscapeOf(theme, ready);
+    if (painted) {
+        const line = toY(view, WATER) + view.cell;
+        ctx.fillStyle = shade(ctx, line, line + view.cell * 3, [theme.river, theme.water[1]]); // before the painted river: its own colour, paler towards the shore in front
+        ctx.fillRect(-MARGIN, 0, view.width + 2 * MARGIN, view.height);
+        paintLand(ctx, painted, theme, view, -MARGIN, view.width + MARGIN);
+        return canvas;
+    }
     // the far shore of the water, and the low meadow behind it, as the eye sees them (eye.js)
     const { width, height, cell } = view, deck = toY(view, 0), level = horizonOf(view), shore = behindPx(view, 0, toY(view, WATER), GORGE)[1], wide = width + 2 * MARGIN;
     const meadow = (EYE.up - (WATER + MEADOW.up)) * nearOf(GORGE + MEADOW.back), small = nearOf(GORGE);
     ctx.fillStyle = shade(ctx, 0, deck + cell, theme.sky);
     ctx.fillRect(-MARGIN, 0, wide, height);
-    const { art, horizon, across } = theme.land, painting = paintingFor(art, window.innerWidth, window.innerHeight).art;
-    if (farLand(ctx, { art: painting, horizon: painting === art ? horizon : across }, { left: -MARGIN, wide, y: level }, ready)) {
-        ctx.save(); // the painting gets as calm as the colours of the theme
-        ctx.globalCompositeOperation = 'saturation';
-        ctx.fillStyle = `rgb(128 128 128 / ${1 - COLOUR})`;
-        ctx.fillRect(-MARGIN, 0, wide, height);
-        ctx.restore();
-        ctx.fillStyle = shade(ctx, 0, 130, [theme.sky[0], `${theme.sky[0]}00`]); // dark enough for the title
-        ctx.fillRect(-MARGIN, 0, wide, 130);
-        ctx.fillStyle = shade(ctx, deck - cell * 3, deck + cell * 1.5, [`${theme.sky[2]}00`, `${theme.sky[2]}59`]); // haze: the bridge stands out before it
-        ctx.fillRect(-MARGIN, deck - cell * 3, wide, height);
-    } else drawnLand(ctx, view, theme, deck, ready);
+    drawnLand(ctx, view, theme, deck, ready);
 
     // the slope on the far side of the water, with bushes at its foot
     ctx.beginPath();
@@ -134,17 +129,14 @@ export function paintFar(view, theme, ratio, ready) {
     ctx.fill();
     grain(ctx, theme.ground, 210, ready);
     for (let i = 0; i < 26; i++) glow(ctx, width * hash(i + 100) * 1.1 - 10, shore - (shore - level - cell * meadow) * (0.15 + 0.7 * hash(i + 140)), 22 + 20 * hash(i), 5, i % 2 ? '255 255 224' : theme.shadow, 0.2);
-    const land = sheetOf(theme, ready);
-    if (land) farPicture(ctx, land, view);
-    for (let i = 0; !land && i < 7; i++) plant(ctx, theme.far[i % 3], width * (0.1 + 0.14 * i + 0.04 * hash(i + 7)), shore + 3, cell * small * (1 + 0.5 * hash(i + 21)), ready, 'saturate(0.8) brightness(1.08) opacity(0.92) blur(0.4px)');
+    for (let i = 0; i < 7; i++) plant(ctx, theme.far[i % 3], width * (0.1 + 0.14 * i + 0.04 * hash(i + 7)), shore + 3, cell * small * (1 + 0.5 * hash(i + 21)), ready, 'saturate(0.8) brightness(1.08) opacity(0.92) blur(0.4px)');
 
     ctx.fillStyle = shade(ctx, shore, Math.max(height, toY(view, WATER - 3)), [theme.water[0], theme.water[1], theme.water[1], theme.water[2]]);
     ctx.beginPath();
     ctx.rect(-MARGIN, shore, wide, height - shore);
     ctx.fill();
-    if (land) strokes(ctx, view, -MARGIN, width + MARGIN, ready);
-    else grain(ctx, theme.sea, 260, ready);
-    for (let i = 0; !land && i < 40; i++) { // the slope and the sky mirrored in the water, as short level strokes
+    grain(ctx, theme.sea, 260, ready);
+    for (let i = 0; i < 40; i++) { // the slope and the sky mirrored in the water, as short level strokes
         const y = shore + 3 + (i % 10) * cell * 0.3;
         ctx.fillStyle = i % 3 ? 'rgb(255 255 255 / 0.13)' : 'rgb(40 90 80 / 0.12)';
         ctx.beginPath();
@@ -315,7 +307,7 @@ function bankFront(ctx, view, theme, side, ledge, ready) {
 }
 
 // Under the line where the walls end in the water: their dim mirror image, darker and gone within half a cell, and the foam along the line.
-function mirrored(ctx, canvas, view, theme, rims, painted) {
+function mirrored(ctx, canvas, view, theme, rims) {
     const ratio = ctx.getTransform().a, line = rims[0].at(-1)[1], high = Math.round(view.cell * MIRROR * ratio), at = Math.round(line * ratio);
     const strip = document.createElement('canvas'), into = strip.getContext('2d');
     strip.width = canvas.width;
@@ -341,7 +333,6 @@ function mirrored(ctx, canvas, view, theme, rims, painted) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(strip, 0, at);
     ctx.restore();
-    if (painted) return; // its foam is painted
     foam(ctx, [-MARGIN, line], [left, line], theme);
     foam(ctx, [right, line], [view.width + MARGIN, line], theme);
 }
@@ -375,32 +366,31 @@ function boulder(ctx, view, theme, x, y, ready) {
 export function paintNear(view, theme, level, ratio, ready) {
     const { canvas, ctx } = sheet(view, ratio);
     const { cell, width } = view, firm = level.firm ?? [], ledge = (x) => firm.some(([fx, fy]) => fx === x && fy < 0);
-    const sides = [[-1, ledge(0)], [1, ledge(view.gap)]], land = sheetOf(theme, ready), out = (side) => (side < 0 ? -MARGIN - 4 : width + MARGIN + 4);
-    for (const [side, ledged] of sides) {
-        if (!land) { bankBehind(ctx, view, theme, side, ledged, ready); continue; }
-        topPicture(ctx, land, view, side, out(side));
-        sidePicture(ctx, land, view, side, ['rgb(26 30 48 / 0.5)', 'rgb(60 72 96 / 0.34)', `${theme.sky[2]}66`]);
-    }
-    paintGrove(ctx, view, theme, land, -MARGIN, width + MARGIN, ready);
+    const sides = [[-1, ledge(0)], [1, ledge(view.gap)]], painted = landscapeOf(theme, ready), land = painted?.sheet;
+    if (painted) paintBanks(ctx, painted, theme, view, -MARGIN, width + MARGIN, ready);
+    else for (const [side, ledged] of sides) bankBehind(ctx, view, theme, side, ledged, ready);
     plant(ctx, theme.plants[1], toX(view, view.gap + 0.95), toY(view, 0) + 4, cell * 1.1, ready);
     for (const [x, y] of firm) if (x > 0 && x < view.gap) (land ? rockPicture(ctx, land, view, x, y + 0.45) : boulder(ctx, view, theme, x, y, ready)); // the rocks in the water stand before the sides of the gorge
-    const fronts = () => { for (const [side, ledged] of sides) if (land) bankPicture(ctx, land, view, side, out(side)); else bankFront(ctx, view, theme, side, ledged, ready); };
-    fronts();
-    mirrored(ctx, canvas, view, theme, sides.map(([side, ledged]) => (land ? [[toX(view, side < 0 ? 0 : view.gap), toY(view, WATER)]] : rimOf(view, side, ledged))), Boolean(land));
-    if (land) { // the foam lies over the mirror image
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(-MARGIN, toY(view, WATER), width + 2 * MARGIN, cell);
-        ctx.clip();
-        fronts();
-        ctx.restore();
-        for (const [side, ledged] of sides) if (ledged) ledgePicture(ctx, land, view, side, -3);
+    if (land) for (const [side, ledged] of sides) { if (ledged) ledgePicture(ctx, land, view, side, -3); }
+    else {
+        for (const [side, ledged] of sides) bankFront(ctx, view, theme, side, ledged, ready);
+        mirrored(ctx, canvas, view, theme, sides.map(([side, ledged]) => rimOf(view, side, ledged)));
     }
     for (const [x, y] of firm) {
         if (y > 0 && !land) pillar(ctx, view, theme, x, y, ready);
         else if (y > 0) stonePicture(ctx, land, view, toX(view, x) + (x > 0 ? 1 : -1) * cell * 0.2, y + 0.42);
     }
     plant(ctx, theme.plants[2], width + 6, toY(view, 0) + 5, cell * 0.9, ready);
+    return canvas;
+}
+
+// The shore as a hollow in uneven ground: strip by strip drawn a little higher, its lower end stays at the window's edge.
+function swelling(flat, view, ratio, top) {
+    const { canvas, ctx } = sheet(view, ratio), { width, height, cell } = view, most = Math.min(SWELL.most, cell * SWELL.cells), wide = 2, room = height - top;
+    for (let x = -MARGIN; x < width + MARGIN; x += wide) {
+        const out = Math.abs((2 * x) / width - 1), rise = most * (0.62 * out * out + 0.16 * Math.sin((x / width) * 11 + 1) + 0.09 * Math.sin((x / width) * 29) + 0.12), more = (room + rise) / room;
+        ctx.drawImage(flat, (x + MARGIN) * ratio, 0, (wide + 0.6) * ratio, flat.height, x, height - height * more, wide + 0.6, height * more);
+    }
     return canvas;
 }
 
@@ -413,7 +403,7 @@ export function paintShore(view, theme, ratio, ready) {
         plant(ctx, 'reeds', 14, top + 16, 58, ready);
         plant(ctx, 'reeds', width - 20, top + 14, 50, ready);
     }
-    const land = sheetOf(theme, ready), rim = land ? top + 16 : top; // under a painted shore only its lower part shows
+    const land = landscapeOf(theme, ready)?.sheet, rim = land ? top + 16 : top; // under a painted shore only its lower part shows
     ctx.beginPath();
     ctx.moveTo(-MARGIN, height + 4);
     for (let x = -MARGIN; x <= width + MARGIN; x += 8) ctx.lineTo(x, rim + 5 * Math.sin(x / 41) + 3 * Math.sin(x / 13));
@@ -430,5 +420,5 @@ export function paintShore(view, theme, ratio, ready) {
     if (land) nearPicture(ctx, land, -MARGIN, width + MARGIN, top - 2, height);
     if (!theme.bare) plant(ctx, 'flowers', width - 12, height + 2, 44, ready);
     plant(ctx, theme.plants[0], 6, height + 6, 40, ready);
-    return canvas;
+    return swelling(canvas, view, ratio, top);
 }
