@@ -3,11 +3,12 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { poseOf } from './poses.js';
 import { NECK } from './rig.js';
 
-const EVERY = 3, ROUNDS = 5; // corners of the net that are asked, one of so many; so often its parts are set right
-const MOST = 0.9, LOW = 0.004; // radians a part is turned at the most; heights that count as nothing
-const PARTS = [['head', /^(neck2|head|jaw)$/], ['arms', /^fore/], ['wings', /^wing/], ['feet', /^hind[34]/], ['tail', /^tail[2-6]/], ['trunk', /./]];
+const EVERY = 3, ROUNDS = 8; // corners of the net that are asked, one of so many; so often its parts are set right
+const LEANS = 0.75, EASED = 0.7; // radians its trunk is laid back at the most; so much of it in one round
+const MOST = 0.9, DOWN = 0.35, LOW = 0.004; // radians a part is turned at the most, an arm down; heights that count as nothing
+const PARTS = [['head', /^(neck2|head|jaw)$/], ['arms', /^fore/], ['wings', /^wing/], ['feet', /^hind[34]/], ['tail', /^tail[2-6]/], ['chest', /^(chest|neck1)$/], ['rump', /./]];
 
-/** list: [{ key, up, at }], net: { positions, held, weights } with four bones to a corner, large: how much larger its head is than at rest -> lowest(pose, up = [0, 1, 0], heading = 0) -> { head, arms, wings, feet, tail, trunk }: the lowest corner of each part along that way, heights */
+/** list: [{ key, up, at }], net: { positions, held, weights } with four bones to a corner, large: how much larger its head is than at rest -> lowest(pose, up = [0, 1, 0], heading = 0) -> { head, arms, wings, feet, tail, chest, rump, trunk: the lower one of these two }: the lowest corner of each part along that way, heights */
 export function measureOf(list, { positions, held, weights }, large = 1) {
     const numbers = list.map((_, i) => i), up = list.map((bone) => list.findIndex(({ key }) => key === bone.up)), world = numbers.map(() => new Matrix4()), step = new Matrix4(), turn = new Quaternion(), place = new Vector3(), euler = new Euler(), spot = new Vector3(), sum = new Vector3(), corner = new Vector3();
     const parts = list.map(({ key }) => PARTS.find(([, names]) => names.test(key))[0]), size = numbers.map((i) => new Vector3().setScalar(list[i].key === 'head' ? large : 1));
@@ -32,22 +33,23 @@ export function measureOf(list, { positions, held, weights }, large = 1) {
             }
             low[part] = Math.min(low[part], sum.x * way[0] + sum.y * way[1] + sum.z * way[2]);
         }
-        return low;
+        return { ...low, trunk: Math.min(low.chest, low.rump) };
     };
 }
 
 export const STILL = { breath: 0, wag: 0, swing: 0 };
-/** What has to be added to a way of resting so that this body touches the ground and nothing of it goes in. -> { hip: heights, neck, arms, tail: radians } */
+/** What has to be added to a way of resting so that this body touches the ground and nothing of it goes in. -> { hip: heights, lean: how far its trunk is laid back, or a deep chest would hold its rump up in the air, neck, arms, tail: radians } */
 export function settled(rest, action, lowest) {
-    const own = { hip: 0, neck: 0, arms: 0, tail: 0 }, { at } = rest, far = (a, b) => Math.hypot(at[b][0] - at[a][0], at[b][1] - at[a][1]), neck = far('neck1', 'head') + 0.12, arm = far('fore1L', 'fore4L') + 0.04, tail = far('tail1', 'tail3');
+    const own = { hip: 0, lean: 0, neck: 0, arms: 0, tail: 0 }, { at } = rest, far = (a, b) => Math.hypot(at[b][0] - at[a][0], at[b][1] - at[a][1]), neck = far('neck1', 'head') + 0.12, arm = far('fore1L', 'fore4L') + 0.04, back = far('hip', 'chest') + 0.2, tail = far('tail1', 'tail3');
     const turned = (value) => Math.max(-MOST, Math.min(MOST, value));
     for (let round = 0; round < ROUNDS; round++) {
         const low = lowest(poseOf({ ...rest, settle: { [action]: own } }, action, 0, STILL));
         if (Math.abs(low.trunk) > LOW) own.hip -= low.trunk;
         own.tail = turned(own.tail + (low.tail - low.trunk) / tail);
         if (action !== 'lie') continue;
+        own.lean = Math.max(0, Math.min(LEANS, own.lean + (low.rump - low.chest) / back * EASED));
         own.neck = turned(own.neck - (low.head - low.trunk) / neck);
-        own.arms = turned(own.arms - (low.arms - low.trunk) / arm);
+        own.arms = Math.max(-DOWN, turned(own.arms - (low.arms - low.trunk) / arm)); // farther they would point back, not down
     }
     return own;
 }

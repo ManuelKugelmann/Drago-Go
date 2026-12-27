@@ -6,7 +6,7 @@ import { HANDS_FROM } from './rig.js';
 const TAU = Math.PI * 2, DEGREE = Math.PI / 180;
 const STRIDE = 0.6, LONGEST = 0.2, LIFT = 0.27, ON_GROUND = 0.64; // of a step: how long it is for a leg of 1 and at the most, how high the paw goes for a step of 1, for how much of the time it stands
 const FEET = { hindL: 0, foreL: 0.25, hindR: 0.5, foreR: 0.75 }; // when each paw begins its step
-const APART = 0.07; // standing, one foot is so far back and the other so far ahead
+const APART = 0.05; // standing, one foot is so far back and the other so far ahead
 const ASIDE = [0.1, 0.1, 0.06, 0, -0.03, -0.05]; // the tail lies a little to one side, so the back is seen from behind
 const HALF_OPEN = 0.5; // how far the wings stand off on foot, so they are seen from the front, too
 const SPREAD = 1.3; // the wings are so much larger in flight
@@ -45,7 +45,7 @@ export const strideOf = (at) => stepOf(jointsOf(at, 'hind', 'L')) / ON_GROUND;
  * look: how far the head is turned to its left, nod: up; radians, spread: 0 folded .. 1 open, on foot
  * for one that has a rhythm of its own (moves.js): breath: -1..1, wag: phase of its tail, swing: how far that goes, times, lean: how far it bends back, radians, side: 1 or -1, to which side its tail lies when it rests, near: 1 its left side is seen .. -1 its right one: the foot of that side stands behind, or both legs would look like one
  * rest.curls: radians, how far each bone of its tail rolls in while it is on foot
- * rest.settle: { action: { hip, neck, arms, tail } } what this body needs to touch the ground when it rests (settle.js)
+ * rest.settle: { action: { hip, lean, neck, arms, tail } } what this body needs to touch the ground when it rests (settle.js)
  * -> { hip: [x, y, z], wide: size of its wings, neck: how far it stretches it, times (left out: 1), turns: { bone: [x, y, z, order] } }, bones that are not named are as at rest
  */
 export function poseOf(rest, action, time, own = {}) {
@@ -112,11 +112,11 @@ const RESTS = {
     sit: { high: 0.135, back: 0, bends: { hip: 10, chest: 6, neck1: 2, neck2: 0, head: 0 }, foot: 0.11, tail: [188, 184, 180, 176, 170, 164], arms: null, curl: [0.35, 0.75, 0.7, 0.6, 0.45, 0.35], wings: [0, 0, 0], wide: 0.92, breath: 0.6 },
     slide: { high: 0.125, back: 0.1, bends: { hip: -52, chest: -48, neck1: -26, neck2: -10, head: 4 }, foot: -0.2, tail: [184, 181, 179, 176, 172, 168], arms: [-24, -12, -4, 0], curl: [0, 0, 0, 0, 0, 0], wings: [0, 0, 0], wide: 1, breath: 0 },
 };
-const SLOW = 0.22, LEVEL = { hip: 0, neck: 0, arms: 0, tail: 0 }; // breaths in a second; what a body needs that lies well as it is
+const SLOW = 0.22, LEVEL = { hip: 0, lean: 0, neck: 0, arms: 0, tail: 0 }; // breaths in a second; what a body needs that lies well as it is
 
 function resting({ at, tip, wings: open, folded }, { high, back, bends, foot, tail, arms, curl, wings: held, wide, breath, stretch }, settle, time, look, nod, spread, { breath: given, wag, swing = 1, side = 1 }) {
     const air = (given ?? Math.sin(time * TAU * SLOW)) * breath * DEGREE, wings = folded && open ? open.map((value, i) => folded[i] + (value - folded[i]) * spread) : open;
-    const hip = [at.hip[0] - back, high * (at.hip[1] / 0.27) + settle.hip, 0], turn = { hip: bends.hip * DEGREE + air, chest: bends.chest * DEGREE + air * 2, neck1: bends.neck1 * DEGREE + settle.neck, neck2: bends.neck2 * DEGREE + settle.neck, head: bends.head * DEGREE + nod };
+    const hip = [at.hip[0] - back, high * (at.hip[1] / 0.27) + settle.hip, 0], turn = { hip: bends.hip * DEGREE + settle.lean + air, chest: bends.chest * DEGREE + settle.lean + air * 2, neck1: bends.neck1 * DEGREE + settle.neck, neck2: bends.neck2 * DEGREE + settle.neck, head: bends.head * DEGREE + nod };
     const turns = { hip: [0, 0, turn.hip], chest: [0, 0, turn.chest - turn.hip], neck1: [0, -look * 0.2, turn.neck1 - turn.chest], neck2: [0, -look * 0.2, turn.neck2 - turn.neck1], head: [0, -look * 0.6, turn.head - turn.neck2] };
     /** A row of bones gets its slopes; before: how far that is turned on which it hangs. */
     const lay = (keys, ends, goals, before, round = () => 0) => keys.forEach((key, i) => {
