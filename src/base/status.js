@@ -4,11 +4,12 @@ import './status.css';
 import { conditionRow } from './condition.js';
 import { element } from './dom.js';
 import { growthBar } from './growthBar.js';
+import { createRibbon } from '../kit/ribbon.js';
 
-/** host: the screen, top(): so far down its signs hang, px. kind: what sort of dragon, in words. tell(text): the dragon says it. -> { bottom() px, place(), show(resident), drop() } */
-export function createStatus({ host, top, kind, tell }) {
+/** host: the screen, top(): so far down its signs hang, px. kind: what sort of dragon, in words. tell(text): the dragon says it. friend, onTie: its ribbon, see kit/ribbon.js. -> { bottom() px, place(), show(resident), drop() } */
+export function createStatus({ host, top, kind, tell, friend, onTie }) {
     const node = element('div', 'status-board'), growth = growthBar(tell), condition = conditionRow();
-    node.append(condition.about, growth.node, condition.node);
+    node.append(condition.about, growth.node, condition.node, createRibbon(friend, onTie).node);
     host.append(node);
     const place = () => { node.style.top = `${top() + 6}px`; };
     place();

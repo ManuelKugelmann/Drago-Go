@@ -21,12 +21,12 @@ const WIDE = 0.9; // how far it opens its mouth for a berry
 /**
  * node: the cavern's element, stage: its stage, head(): how far down its sign and its way out hang, px. friend, kind: who it is, and what sort of dragon in words. look: { mood, growth, fed }.
  * home: its place in the cavern (room.js), bow: how it comes from there (flight.js), or it stays there: it is in bed. onWish(wish, button, from) (from: bubbles.js).
- * onBeside(event): a finger means what is beside the dragon.
+ * onTie(): its ribbon was tapped -> whether it wears one now. onBeside(event): a finger means what is beside the dragon.
  * -> null where it cannot be shown, else { stand (an element over the dragon on the screen, for berries and hearts), place() (once the camera is there),
  *    paint() (the stage gets its newest picture), set(look), glows(), say(text) (with its mouth full; it speaks with the next show()), show({ resident, line, look, asleep, wishes, games }) (games: [{ id, name }] the child can propose),
  *    action(name, how), pause(on), drop() }
  */
-export function createPartner({ node, stage, head, friend, kind, look, home, bow, stays = false, onWish, onBeside }) {
+export function createPartner({ node, stage, head, friend, kind, look, home, bow, stays = false, onWish, onTie, onBeside }) {
     const holder = element('div', 'world-live'), stand = element('div', 'world-stand'), bubble = element('div', 'world-bubble'), says = element('p', 'world-says'), row = element('div', 'world-wishes');
     says.setAttribute('role', 'status');
     let live = null, spoken = null; // spoken: the line it said last
@@ -38,7 +38,7 @@ export function createPartner({ node, stage, head, friend, kind, look, home, bow
     try { live = mountDragon(holder, friend, { ...look, ground: true, look: 'child', lively: true, sun: stage.sun }); } catch (error) { console.warn(error); }
     if (!live) { holder.remove(); return null; }
     node.append(stand, bubble, row);
-    const status = createStatus({ host: node, top: head, kind, tell: (text) => { says.textContent = text; speak(live, text); } });
+    const status = createStatus({ host: node, top: head, kind, tell: (text) => { says.textContent = text; speak(live, text); }, friend, onTie });
 
     const floor = () => parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || FLOOR;
     function place() {

@@ -9,11 +9,11 @@ import { wishSvg } from './things.js';
 import { wishLine } from '../data/wishes.js';
 
 /** screen: the home, front: its ledge, head(): so far down its signs hang, px. -> as createPartner() (world/partner.js) */
-export function meetOnLedge({ screen, front, head, friend, kind, look, onWish }) {
+export function meetOnLedge({ screen, front, head, friend, kind, look, onWish, onTie }) {
     const stand = element('div', 'base-stand'), bubble = element('div', 'base-bubble'), says = element('p', 'base-says'), shelf = element('div', 'base-shelf');
     says.setAttribute('role', 'status');
     bubble.append(says);
-    const status = createStatus({ host: screen, top: head, kind, tell: (text) => { says.textContent = text; speak(live, text); } });
+    const status = createStatus({ host: screen, top: head, kind, tell: (text) => { says.textContent = text; speak(live, text); }, friend, onTie });
     const top = element('div', 'base-top');
     top.append(stand, bubble);
     front.replaceChildren(top, shelf);

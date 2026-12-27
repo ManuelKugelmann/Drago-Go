@@ -1,0 +1,13 @@
+/* A cloth ribbon on a nail (ribbon.js). */
+.ribbon { width: 48px; height: 52px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; filter: drop-shadow(0 2px 2px rgb(40 22 12 / 0.4)); transform-origin: 50% 18%; }
+.ribbon svg { display: block; width: 100%; height: 100%; overflow: visible; stroke: rgb(58 36 24 / 0.7); stroke-width: 1; stroke-linejoin: round; }
+.ribbon-back { fill: #b9ab92; }
+.ribbon-front { fill: #d8ccb4; }
+.ribbon-knot { fill: #c8bba1; }
+.ribbon-nail { fill: #6d5a49; }
+.ribbon-tied .ribbon-back { fill: color-mix(in srgb, var(--ribbon) 72%, #2a1a14); }
+.ribbon-tied .ribbon-front { fill: var(--ribbon); }
+.ribbon-tied .ribbon-knot { fill: color-mix(in srgb, var(--ribbon) 85%, #fff3dc); }
+.ribbon-tied { animation: ribbon-swing 0.7s ease-out; }
+@keyframes ribbon-swing { 0% { rotate: 0deg; } 25% { rotate: 11deg; } 55% { rotate: -7deg; } 80% { rotate: 3deg; } }
+@media (prefers-reduced-motion: reduce) { .ribbon-tied { animation: none; } }

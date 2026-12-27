@@ -5,6 +5,7 @@ import { feed, newRecord, played, taskMissed, taskSolved } from '../care/care.js
 import { START_FOOD, useFood } from '../care/food.js';
 import { favouriteOf, treatsOf, useTreat } from '../care/treats.js';
 import { fedOf } from '../care/condition.js';
+import { retied } from '../care/favourites.js';
 import { earn, growthOf } from '../care/growth.js';
 import { bedYear } from '../storage/learned.js';
 import { homeCards } from './view.js';
@@ -19,7 +20,7 @@ export const basketText = (food) => (food > 0
     : 'Dein Korb ist leer. Pflücke Beeren an den Büschen auf der Karte!');
 
 export async function createKeeper({ load, update, earnStars, emit }) {
-    const [friends, grade] = await Promise.all([load('friends', []), load('grade', 1)]);
+    let [friends, grade] = await Promise.all([load('friends', []), load('grade', 1)]);
     let records = await load('care', {});
     let food = await load('food', START_FOOD);
     let treats = treatsOf(await load('treats', {}));
@@ -66,6 +67,8 @@ export async function createKeeper({ load, update, earnStars, emit }) {
         grade,
         /** Somebody new lives here from now on. */
         async adopt(friend) { friends.push(friend); await update('friends', [], (list) => [...list, friend]); },
+        /** Ties a ribbon round its neck or takes it off. -> whether it wears one now */
+        async tie(friendId) { friends = await update('friends', [], (list) => retied(list, friendId)); return Boolean(friends.find((one) => one?.id === friendId)?.ribbon); },
         /** Reads care, growth and basket again, after something else (a daily goal, the farm) has changed them. */
         reload,
         /**

@@ -14,7 +14,7 @@ import { hashText } from '../dragons/random.js';
  * -> { crystals (how many glitter crystals one dragon can find), pages: [{ category, name, color, can (what this kind is good at in the adventure), entries }] },
  *    one page per category.
  * An entry of a species the child has befriended:
- *     { known: true, name, subject (its German name), count, level, dragon (the furthest grown friend), growth,
+ *     { known: true, name, subject (its German name), count, level, dragon (one with a ribbon, else the furthest grown friend), growth,
  *       crystals (the most glitter crystals one friend of this species has found),
  *       discoveries (how often friends of this species were found on a trip), away (the shown dragon is exploring) }
  * and of one not met yet: { known: false, dragon (a stand-in of that species, for its outline) }.
@@ -33,7 +33,7 @@ export function bookPages(friends, growthByFriend = {}, adventureByFriend = {}, 
     const entry = (species) => {
         const own = bySpecies.get(species.id);
         if (!own) return { known: false, dragon: { id: species.id, species: species.id, name: species.name, category: species.category, subject: species.subject, seed: hashText(species.id) } };
-        const grown = own.map((friend) => ({ friend, ...growthOf(growthByFriend?.[friend.id]) })).sort((a, b) => b.growth - a.growth)[0];
+        const grown = own.map((friend) => ({ friend, ...growthOf(growthByFriend?.[friend.id]) })).sort((a, b) => Boolean(b.friend.ribbon) - Boolean(a.friend.ribbon) || b.growth - a.growth)[0];
         return { known: true, name: species.name, subject: SUBJECTS[species.subject].name, count: own.length, level: grown.level, growth: grown.growth, dragon: grown.friend, crystals: Math.max(...own.map(crystalsOf)),
             discoveries: own.reduce((sum, friend) => sum + foundCount(explore, friend.id), 0), away: grown.friend.id === awayId };
     };

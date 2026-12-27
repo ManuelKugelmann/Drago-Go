@@ -108,3 +108,12 @@ test('the basket tells its berries in proper German', () => {
     assert.equal(basketText(7), 'Im Korb: 7 Beeren');
     assert.match(basketText(0), /leer/);
 });
+
+test('a ribbon is tied and taken off, and stays with the dragon', async () => {
+    const { keeper, store } = await keeperWith();
+    assert.equal(await keeper.tie('b'), true);
+    assert.deepEqual((await store.load('friends', [])).map((one) => Boolean(one.ribbon)), [false, true]);
+    assert.equal(keeper.residents(NOW).find((one) => one.friend.id === 'b').friend.ribbon, true);
+    assert.equal(await keeper.tie('b'), false);
+    assert.deepEqual(await store.load('friends', []), FRIENDS);
+});

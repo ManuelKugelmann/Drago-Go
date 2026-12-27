@@ -24,7 +24,10 @@
 .status-board::before { content: ''; position: absolute; z-index: -1; inset: 30% 16px 34% 20px; border-radius: 12px; background: #c69f69; box-shadow: 0 0 9px 7px #c69f69; }
 .world > .status-board { opacity: 0; visibility: hidden; transition: opacity 0.25s; }
 .world-there > .status-board { opacity: 1; visibility: visible; }
-.condition-about { flex: 1 0 100%; margin: 0; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
+/* the ribbon hangs from its upper right corner; the lines beside it leave it room */
+.status-board .ribbon { position: absolute; z-index: 1; top: -6px; right: -12px; }
+.base .status-board .base-growth { margin-right: 22px; }
+.condition-about { flex: 1 0 100%; box-sizing: border-box; margin: 0; padding-right: 22px; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
 /* what it needs: five times a mark and a bar, all of one width */
 .condition { display: flex; flex: 1 0 100%; gap: 8px; }
 .condition-need { display: flex; flex: 1 1 0; align-items: center; gap: 3px; min-width: 0; color: #fff6df; }

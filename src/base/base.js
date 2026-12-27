@@ -14,6 +14,7 @@ import { topScreen } from '../back.js';
 import { count, fly } from '../motion.js';
 import { STORY } from '../data/story.js';
 import { ISLANDS } from '../data/islands.js';
+import { RIBBON_TEXT } from '../data/ribbons.js';
 import { WORLDS } from '../data/worlds.js';
 import { natureOf } from '../dragons/canvas.js';
 import { emit, on } from '../events.js';
@@ -418,7 +419,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             return true;
         }
 
-        const guestOf = (id) => ({ friend: residentOf(id).friend, kind: residentOf(id).kind, look: { ...upOf(residentOf(id)), pose: poseOf(residentOf(id)) }, stays: isTired(residentOf(id)), onWish: grant });
+        const guestOf = (id) => ({ friend: residentOf(id).friend, kind: residentOf(id).kind, look: { ...upOf(residentOf(id)), pose: poseOf(residentOf(id)) }, stays: isTired(residentOf(id)), onWish: grant, onTie: () => tie(id) });
         /** Who is tired is in its bed and stays there. */
         const poseOf = (resident) => (isTired(resident) ? 'lie' : 'stand');
         /** A dragon of the cavern the child is in comes to the front; one that is in bed hears its story there. */
@@ -551,6 +552,14 @@ export async function openBase({ berry = false, to = null } = {}) {
         }
 
         // The dragon answers: close up, or from its place in the cavern.
+        /** Its ribbon was tapped. -> whether it wears one now */
+        async function tie(id) {
+            const tied = await keeper.tie(id);
+            settle();
+            answer(id, tied ? RIBBON_TEXT.tied : RIBBON_TEXT.loose);
+            partner?.action(tied ? 'happy' : 'nod');
+            return tied;
+        }
         function answer(id, says) {
             if (partner && id === chosen) showPartner(says);
             else tell(`${residentOf(id).friend.name}: ${cured.has(id) ? TEXTS.cured : says}`);
