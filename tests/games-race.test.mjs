@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { drawGate, createGates, wrongNumbers, boardLines, thinkSeconds, levelFor, isWon, placeFor, passMarks, guessWins, gatesAcross, BOARD_LINE, SHORT_BOARD, SHORTEST_BOARD, QUESTION_LENGTH } from '../src/games/race/rules.js';
+import { drawGate, createGates, wrongNumbers, boardLines, thinkSeconds, levelFor, isWon, placeFor, passMarks, guessWins, gatesAcross, signText, BOARD_LINE, SHORT_BOARD, SHORTEST_BOARD, QUESTION_LENGTH } from '../src/games/race/rules.js';
 import { createTrack, curveAt, heightAt, laneX, nearestLane, HALF, SEGMENT } from '../src/games/race/track.js';
 import { createRun, advance, steer, sidestep, board, place } from '../src/games/race/sim.js';
 import { LEAST, MOST } from '../src/games/how-many.js';
@@ -377,5 +377,20 @@ test('the race rules stay pure', () => {
     for (const file of ['rules.js', 'track.js', 'sim.js']) {
         const source = readFileSync(new URL(`../src/games/race/${file}`, import.meta.url), 'utf8');
         assert.ok(!/Math\.random|Date\.now|document\.|window\./.test(source), file);
+    }
+});
+
+test('the sign over the boards: what is asked and its sentence have a line each; a low sign leaves out what a gap says by itself', () => {
+    assert.equal(signText('Was passt?  Mia ___ das Tor.', true), 'Was passt?\nMia ___\u00a0das Tor.');
+    assert.equal(signText('Was passt?  Mia ___ das Tor.', false), 'Mia ___\u00a0das Tor.');
+    assert.equal(signText('Welches Wort schreibt man groß?  … der hund bellt …', true), 'Welches Wort schreibt man groß?\n… der hund bellt …');
+    assert.equal(signText('Welches Wort schreibt man groß?  … der hund bellt …', false), 'Welches Wort schreibt man groß? … der hund bellt …', 'without a gap nothing says what is asked');
+    for (const low of [true, false]) assert.equal(signText('7 · 8 = ?', low), '7 · 8 = ?');
+    for (const [subject, grade] of [['german', 2], ['german', 4], ['english', 4], ['math', 3]]) {
+        for (const gate of createGates({ subject, grade, random: seeded(`sign ${subject} ${grade}`), count: 8 })) {
+            const two = signText(gate.question, true), one = signText(gate.question, false);
+            assert.ok(two.split('\n').length <= 2 && !one.includes('\n') && !/ {2}/.test(two + one), gate.question);
+            assert.equal(two.includes('\n'), / {2}/.test(gate.question), gate.question);
+        }
     }
 });
