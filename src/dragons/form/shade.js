@@ -9,6 +9,7 @@ import { ROOTS, SOCKETED } from './rooted.js';
 import { HIDED } from './hided.js';
 import { EYE, EYE_BALL, eyeLids } from './eye-shade.js';
 import { TONGUE_DRAWN, TONGUE_PLACED } from './tongue.js';
+import { BEAKED } from './beak-shade.js';
 import { insideOf, LIPS, MOUTH, SMILED, TOOTHED } from './mouth-shade.js';
 import { GRAINED, PLUMED } from './wing-shade.js';
 import { MARKS_DECLARED } from '../painted/rig/marks.js';
@@ -244,7 +245,7 @@ void main() {
 /** bare: the form of its kind as it was modelled, not one dragon: the eyes are painted on its skin, its wings and fins belong to it */
 const skinOf = (bare) => `${KNOWN}
 uniform float snoutFrom; // where that begins, ahead
-${bare ? EYE_BALL + insideOf() : ''}${eyeLids(bare)}${HOLLOWS}${MOUTH}${SKIN}${BRUSHED}
+${bare ? EYE_BALL + insideOf() : ''}${eyeLids(bare)}${HOLLOWS}${MOUTH}${SKIN}${BRUSHED}${bare ? '' : BEAKED}
 #ifdef HEADED
 ${HEAD}
 #endif
@@ -288,6 +289,7 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
         c = mix(c, vec3(.90, .885, .85) * (.42 + .72 * dot(c, vec3(.3, .55, .15))), grey * (.20 + .62 * max(muzzle, brow * .8)));
     }
     c = rainbowed(c);
+    if (beakTone.a > 0. && vAt.x > beakAt.x) c = beaked(c, n);
 #endif
     vec4 eye = vec4(0.);
     if (halves < 3.${bare ? ' && !card' : ''}) {
@@ -299,10 +301,10 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
 ${bare ? `    if (card) there = clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) * (vRough > -1.5 ? turnedAway(.16, .34) : 1.);
     else there = 1.;` : ''}
     if (there < .02) discard;
-    if (skinDeep > 0.${bare ? ' && !card' : ''}) carved(c, n, skinAt(lies_), vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b))); // weak on the warm belly
+    if (skinDeep > 0.${bare ? ' && !card' : ''}) carved(c, n, skinAt(lies_), vRough * skinDeep ${bare ? '' : '* (1. - beak) '}* mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b))); // weak on the warm belly
 #ifdef HIDED
     if (hideForm.x > 2.5) c = mossed(c, n, bare);
-    else { bool limb = vLimb > .5; vec2 at = limb ? vLaid.zw : vLaid.xy; c = hided(c, n, bare * clearly(at) * smoothstep(.0, .10, abs(vLimb - .5)), hideOver(at, limb ? 1. : 0.)); } // where a limb grows out of its body the rows of both end
+    else { bool limb = vLimb > .5; vec2 at = limb ? vLaid.zw : vLaid.xy; c = hided(c, n, bare * ${bare ? '' : '(1. - beak) * '}clearly(at) * smoothstep(.0, .10, abs(vLimb - .5)), hideOver(at, limb ? 1. : 0.)); } // where a limb grows out of its body the rows of both end
 #endif
 #ifdef LAID
     n = bent(n, (dab.b - .5) * dabHow.z);

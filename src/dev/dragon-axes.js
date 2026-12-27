@@ -45,7 +45,7 @@ const MOOD_NAMES = { calm: 'ruhig', happy: 'froh', proud: 'stolz', curious: 'neu
 const ELEMENT_NAMES = { fire: 'Feuer', ice: 'Eis', earth: 'Erde', light: 'Licht', lightning: 'Blitz', poison: 'Gift', metal: 'Metall', wood: 'Holz', plasma: 'Plasma', night: 'Nacht', rainbow: 'Regenbogen', tide: 'Wassermähne', blaze: 'Feuermähne', dune: 'Sandmähne', grove: 'Blütenmähne' };
 const STYLE_NAMES = { soft: 'zart', deep: 'kräftig', forward: 'Farbton vor', backward: 'Farbton zurück' };
 const SHAPE_NAMES = { sturdy: 'kräftig', slender: 'schlank', snouty: 'lange Schnauze', bigEyed: 'große Augen', longHorned: 'lange Hörner', roundCheeked: 'Pausbacken' };
-const SNOUT_NAMES = { fox: 'Fuchs', lizard: 'Echse', badger: 'Dachs', hooked: 'Schnabel', gecko: 'Gecko', ram: 'Widder' };
+const SNOUT_NAMES = { fox: 'Fuchs', lizard: 'Echse', badger: 'Dachs', hooked: 'Schnabel', gecko: 'Gecko', ram: 'Widder', crocodile: 'Krokodil', platypus: 'Schnabeltier', seahorse: 'Seepferdchen', deer: 'Reh', upturned: 'Stupsnase', tapir: 'Tapir', falcon: 'Falkenschnabel', tortoise: 'Schildkrötenschnabel' };
 const MANE_NAMES = { water: 'Wasser', fire: 'Feuer', sand: 'Sand', forest: 'Wald' };
 const IRIS_NAMES = { amber: 'Bernstein', green: 'grün', ice: 'eisblau', sea: 'meerblau', honey: 'honig', hazel: 'haselbraun', moss: 'moosgrün' };
 const EYE_NAMES = { bold: 'kühn', dreamy: 'verträumt', gentle: 'sanft', almond: 'mandelförmig', narrow: 'schmal', drooping: 'hängend', slanted: 'schräg', heavy: 'schwere Lider' }, STATURE_NAMES = { long: 'lang', stocky: 'stämmig', tall: 'hochbeinig', swan: 'langhalsig', small: 'klein und flink' };

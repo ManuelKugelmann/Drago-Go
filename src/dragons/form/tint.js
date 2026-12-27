@@ -9,10 +9,12 @@ import { KIND_LASHES, LASHES, LASHES_FROM } from '../../data/dragonLashes.js';
 import { MATERIALS, SORTS, TINTS } from '../../data/dragonGrowths.js';
 import { CAP_TINTS, mushroomOf } from '../../data/dragonMushrooms.js';
 import { POINTS } from '../../data/dragonPoints.js';
+import { isBeaked, SNOUTS } from '../../data/dragonSnouts.js';
 import { KIND_TEETH, TEETH } from '../../data/dragonTeeth.js';
 import { hatchlingOf, natureOf } from '../painted/body.js';
 import { coloursOf, markColour, prepareColours, recolour, rgbOf } from '../painted/colours.js';
 import { oldOf } from './ages.js';
+import { muzzleOf } from './muzzle.js';
 import { byAge } from './reshape.js';
 import { inTurn } from './turns.js';
 import { hasMarks, marksOf, unitOf } from '../painted/rig/marks.js';
@@ -82,10 +84,17 @@ export function eyesOf(built, look, growth = 1) {
     const own = { ...eye, ...Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, (eye[key] ?? 0) + value])), lashes: lashesOf(look?.lashes ?? eye.lashes, growth), ...(iris && { iris: rgb(iris.low) }), ...(round && { iris: rgb(round) }) };
     return { ...own, size: roomFor(own.size * (1 + aged('eye'))), lid: Math.max(0, own.lid + aged('lid')), wide: aged('brow'), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, aged(line)])), grey: OLD.grey * oldOf(growth) }; // the fewer lines the younger
 }
+const BRIDGE = 0.06; // how high a beak is over its lips where it begins, heights
+/** For the shader: the horn of its beak, its colour that of its horns, warmer; where it lies. */
+export function beakOf({ look }, rig, surface, { horns }) {
+    if (!isBeaked(look)) return { beakTone: { value: [0, 0, 0, 0] }, beakAt: { value: [9, 10, 0, 1] } };
+    const { from, long, lip } = muzzleOf(rig, surface), warm = [0.84, 0.76, 0.6];
+    return { beakTone: { value: [...horns.lit.map((value, i) => value * 0.45 + warm[i] * 0.55), 1] }, beakAt: { value: [from + SNOUTS[look.snout].form.beak * long, from + long, lip, BRIDGE] } };
+}
 /** For the shader: which of its teeth are seen while its mouth is shut. */
 const MILK = 0.6; // so much shorter are the teeth of a hatchling that lie over its lip
 export const outOf = ({ species, look }, growth = 1) => { const { every, first = 0, long = 0, low = 0 } = teethBy(look, species).out ?? { every: 0 }, cut = 1 - MILK * hatchlingOf(growth); return [every, first, long * cut, low * cut]; };
-const teethBy = (look, species) => TEETH[look?.teeth] ?? TEETH[KIND_TEETH[species]] ?? TEETH.hunter;
+const teethBy = (look, species) => isBeaked(look) ? TEETH.none : TEETH[look?.teeth] ?? TEETH[KIND_TEETH[species]] ?? TEETH.hunter;
 /** For the shader: the teeth it has of its own, or those of its kind. */
 export function teethOf({ species, look } = {}) {
     const { wide, front, back, blunt, gap = 0, uneven = 0, big = { at: -1, long: 0, blunt: 1 }, low, shift = 0 } = teethBy(look, species);
