@@ -363,7 +363,7 @@ GRASS, SAND, STONE, PATCH, TROD, SHALLOW, DEEP = {
     'meadow': ([.46, .55, .30], [.84, .75, .56], [.58, .52, .44], [.36, .48, .24], [.76, .66, .47], [.36, .64, .65], [.20, .42, .54]),
     'cave': ([.50, .46, .41], [.72, .64, .50], [.44, .41, .41], [.38, .43, .33], [.66, .59, .49], [.24, .58, .58], [.07, .22, .29]),
     'forest': ([.38, .46, .27], [.62, .55, .38], [.47, .46, .42], [.28, .38, .21], [.58, .48, .35], [.30, .50, .46], [.14, .29, .31]),
-    'snow': ([.88, .91, .95], [.76, .85, .92], [.51, .52, .57], [.80, .86, .93], [.70, .77, .86], [.47, .68, .77], [.17, .34, .48]),
+    'snow': ([.88, .91, .95], [.76, .85, .92], [.51, .52, .57], [.80, .86, .93], [.71, .68, .66], [.47, .68, .77], [.17, .34, .48]),
     'desert': ([.85, .71, .49], [.52, .58, .32], [.70, .49, .36], [.79, .63, .41], [.72, .57, .39], [.36, .64, .62], [.18, .43, .48])}[THEME]
 def paint(rx, ry, rz, far, kind):
     x, y, d = rx * far, EYE[1] + ry * far, EYE[2] + rz * far; e = .25; high = lambda a, b: of_net(GRID, a, b); nx, nd = (high(x + e, d) - high(x - e, d)) / (2 * e), (high(x, d + e) - high(x, d - e)) / (2 * e); steep = torch.sqrt(nx ** 2 + nd ** 2); normal = torch.stack([-nx, torch.ones_like(nx), -nd], -1)
@@ -372,7 +372,7 @@ def paint(rx, ry, rz, far, kind):
         for c in range(W):
             if sign(c, r) == ',': px, pd = bent(c, r); near = ((x - px).abs() < 9) & ((d - pd).abs() < 9) & (kind == 2); sandy[near] += torch.exp(-((x[near] - px) ** 2 + (d[near] - pd) ** 2) / (2 * 2.9 ** 2))
     soil = many(GRASS) * (.78 + .42 * fbm(x / 7, d / 7))[..., None]; soil = mixed(soil, many(PATCH), (.8 if CAVE else .5) * step(.5, .7, fbm(x / 3 + 4, d / 3))); soil = mixed(soil, many(SAND), step(.62, .95, sandy + .5 * (noise(x / 1.7, d / 1.7) - .5)) * (.35 + .65 * step(3.4 * ROW, .5 * ROW, d)))
-    gap = GAPS_AT(x, d); trail = step(1.45, .7, gap + .7 * (noise(x / 1.6, d / 1.6) - .5) + 1.3 * (noise(x / 5 + 7, d / 5) - .5)) * step(4.2, 2.6, steep); soil = mixed(soil * (1 - .14 * step(2.3, 1.3, gap))[..., None], on(TROD) * (.9 + .2 * noise(x * 1.3, d * 1.3))[..., None], trail)
+    gap = GAPS_AT(x, d); trail = step(1.45, .7, gap + .7 * (noise(x / 1.6, d / 1.6) - .5) + 1.3 * (noise(x / 5 + 7, d / 5) - .5)) * step(4.2, 2.6, steep); soil = mixed(soil * (1 - .14 * step(2.3, 1.3, gap))[..., None], on(TROD) * ((.96 + .08 * noise(x * .7, d * .7)) if SNOW else (.9 + .2 * noise(x * 1.3, d * 1.3)))[..., None], trail)  # in snow without a pattern: it was painted as running water
     rocky = on(STONE) * (.70 + .52 * fbm(x / 3.4, y / 1.7))[..., None]; soil = mixed(soil, rocky, step(.75, 1.25, steep) * (1 - trail)); soil = mixed(soil, many(SAND) * .96, step(1.6, .5, y) * step(1.2, .7, steep))
     shore = -of_net(COAST, x, d); sea = mixed(many(DEEP), many(SHALLOW), step(14 if CAVE else 26, 1, shore)); sea = mixed(sea, many([.96, .99, 1.]), (.25 if CAVE else .8) * step(1.6, .3, (shore + .9 * noise(x / 3, d / 3)).abs())) + .05 * (fbm(x / 40, d / 12) - .5)[..., None]
     fall = ((of_net(WATER, x, d + .3) - of_net(WATER, x, d - .3)) / .6).clamp(0, 9); flow = many(SHALLOW) * (.86 + .28 * noise(x * .9, d / 2.4))[..., None]; flow = mixed(flow, many([.93, .97, .98]), step(.35, 1.3, fall) * (.6 + .4 * noise(x * 2.4, y * .5)))
