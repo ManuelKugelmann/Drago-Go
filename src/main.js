@@ -80,17 +80,20 @@ app.querySelector('.start').style.setProperty('--light', painted.light);
 app.querySelectorAll('.start-thing img').forEach((picture) => { picture.onerror = () => picture.remove(); });
 
 // A live dragon greets the child (greeter.js). The emoji stays if it cannot be drawn.
-Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js')]).then(([{ mountDragon }, { dragon, growth, mood, own, needs }, { needLine }]) => {
+Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js'), import('./data/evening.js'), import('./kit/zzz.js')]).then(([{ mountDragon }, { dragon, growth, mood, own, needs, late }, { needLine }, { EVENING }, { showSleep }]) => {
     const stage = app.querySelector('.start-dragon');
     if (!stage) return;
     if (own) {
         makeLasting(); // there is something to lose; the browser may have thought better of it since the last time
-        app.querySelector('.start-claim').textContent = needs ? needLine(dragon.name, needs) : sayTo(`${dragon.name} freut sich auf dich{name}!`);
+        app.querySelector('.start-claim').textContent = EVENING.start[late]?.replace('{name}', dragon.name) ?? (needs ? needLine(dragon.name, needs) : sayTo(`${dragon.name} freut sich auf dich{name}!`));
     }
     stage.querySelector('.start-emoji').remove();
     const live = mountDragon(stage, dragon, { mood, growth, ground: true, look: 'child', lively: true });
-    stage.addEventListener('click', () => live.action('happy'));
-    setTimeout(() => live.action('happy'), 1200);
+    showSleep(stage, late === 'asleep');
+    if (late === 'awake') {
+        stage.addEventListener('click', () => live.action('happy'));
+        setTimeout(() => live.action('happy'), 1200);
+    }
     // the hill gets its depth when the dragon is there
     import('./start/hill.js').then(({ createHill }) => createHill(app.querySelector('.start'), { ...painted, dragon: stage, things: app.querySelectorAll('.start-sign, .start-thing') })).then((made) => { hill = made; hill?.rest(playing); }).catch((error) => console.warn(error));
 }).catch((error) => console.warn(error));
