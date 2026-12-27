@@ -135,10 +135,18 @@ export async function openFarm({ friend, grade }) {
             place.stand(place.dragonAt(here));
             point();
         }
+        /** How wide what the dragon says is in one line, px. */
+        function wordsWide() {
+            says.style.width = 'max-content';
+            const width = says.offsetWidth + 1;
+            says.style.width = '';
+            return width;
+        }
         /** The bubble hangs where its tip points at the dragon. */
         function point() {
             const wide = screen.clientWidth, bubble = parseFloat(getComputedStyle(screen).getPropertyValue('--bubble')), site = isSite(here);
-            const at = bubbleAt({ wide, high: screen.clientHeight, bubble, dragon: place?.dragonAt(here) ?? { x: wide / 2, y: 0, tall: 0 }, box: place?.boxOf(here ?? BEDS[0]) ?? { x: 0, width: wide } });
+            const aside = wide > screen.clientHeight && !says.hidden && !yard.hidden;
+            const at = bubbleAt({ wide, high: screen.clientHeight, bubble: aside ? Math.min(bubble, wordsWide()) : bubble, aside, dragon: place?.dragonAt(here) ?? { x: wide / 2, y: 0, tall: 0 }, box: place?.boxOf(here ?? BEDS[0]) ?? { x: 0, width: wide } });
             screen.classList.toggle('behind', site && Boolean(place?.behind())); // what stands at the back would lie under the bubble
             for (const [id, button] of sites) button.classList.toggle('quiet', site && id !== here); // the dragon stands before its sign
             yard.classList.toggle('front', place?.behind() === false);
@@ -155,8 +163,8 @@ export async function openFarm({ friend, grade }) {
             live?.action('happy');
             await place?.hop(place.dragonAt(id));
         }
-        function say(text) { says.textContent = text; says.hidden = false; seeds.hidden = true; ask.close(); live?.action('talk', { seconds: 1.6 }); }
-        const quiet = () => { says.hidden = seeds.hidden = true; ask.close(); };
+        function say(text) { says.textContent = text; says.hidden = false; seeds.hidden = true; ask.close(); point(); live?.action('talk', { seconds: 1.6 }); }
+        const quiet = () => { says.hidden = seeds.hidden = true; ask.close(); point(); };
 
         async function tapped(id) {
             hand.stop();

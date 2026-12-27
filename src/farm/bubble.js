@@ -2,15 +2,15 @@
 const EDGE = 8, TIP = 14, LEAST = 240; // free at the window's edge; so long is the tip beside the bubble; narrower no question can be read
 const LOW = 480, HALF_DRAGON = 0.5, HEAD = 0.62; // a window as low as this has little height to give; how far a dragon reaches to each side, and where its mouth is, in shares of its height
 
-/** wide, high: the window; bubble: how wide it would like to be; dragon: { x, y: its feet, tall }; box: what they are talking about { x, width }.
+/** wide, high: the window; bubble: how wide it would like to be; aside: it hangs as far from the middle as it can, where price signs stand at the back; dragon: { x, y: its feet, tall }; box: what they are talking about { x, width }.
  *  -> { left, width, tail: where the tip is, from the bubble's left, side: null }, or beside it { left, width, side: 'right' | 'left' of the dragon, mouth: how high the tip points, from the window's top } */
-export function bubbleAt({ wide, high, bubble, dragon, box }) {
+export function bubbleAt({ wide, high, bubble, dragon, box, aside = false }) {
     if (high <= LOW && wide > high) {
         const reach = dragon.tall * HALF_DRAGON, from = Math.min(box.x, dragon.x - reach) - TIP, to = Math.max(box.x + box.width, dragon.x + reach) + TIP;
         const right = wide - EDGE - to, left = from - EDGE, width = Math.min(bubble, Math.max(left, right)), side = right >= left ? 'right' : 'left';
         if (width >= LEAST) return { left: side === 'right' ? to : from - width, width, side, mouth: dragon.y - dragon.tall * HEAD };
     }
-    const width = Math.min(bubble, wide - 2 * EDGE), at = dragon.x; // as near to the middle as its tip can still point at the dragon
-    const left = Math.max(EDGE, Math.min(wide - width - EDGE, Math.max(at - width + 60, Math.min((wide - width) / 2, at - 60))));
+    const width = Math.min(bubble, wide - 2 * EDGE), at = dragon.x, wish = aside ? (at < wide / 2 ? 0 : wide) : (wide - width) / 2; // as near to there as its tip can still point at the dragon
+    const left = Math.max(EDGE, Math.min(wide - width - EDGE, Math.max(at - width + 60, Math.min(wish, at - 60))));
     return { left, width, tail: Math.max(18, Math.min(width - 32, at - left - 7)), side: null };
 }

@@ -22,3 +22,9 @@ test('elsewhere it hangs over them, and its tip points at the dragon', () => {
         assert.ok(Math.abs(left + tail + 7 - x) < 20, `${wide}: ${left + tail + 7} for ${x}`);
     }
 });
+
+test('what the dragon only says hangs away from the middle, where the price signs are', () => {
+    const near = bubbleAt({ wide: 900, high: 500, bubble: 292, aside: true, dragon: dragon(190), box: box(220) }), far = bubbleAt({ wide: 900, high: 500, bubble: 292, aside: true, dragon: dragon(700), box: box(600) });
+    assert.ok(near.left === 8 && near.left + near.width < 318 && Math.abs(near.left + near.tail + 7 - 190) < 20);
+    assert.ok(far.left > 530 && far.left + far.width <= 892 && Math.abs(far.left + far.tail + 7 - 700) < 20);
+});
