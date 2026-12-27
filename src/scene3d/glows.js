@@ -1,9 +1,9 @@
-// What shines near a dragon: the embers of a place, which breathe, and the flames and sparks of the dragon itself. Pure.
+// What shines near a dragon: the embers of a place, which breathe slowly, and the flames and sparks of the dragon itself. Pure.
 const OWN = { strength: 0.6, reach: 1.7 }; // the flames and sparks of a dragon light what is near it
 
 /** The lamps of a place [{ at, color, strength, reach }] as they shine now. still: without breathing. -> { beat: around 1, lamps } */
 export function breathing(lamps = [], now, still = false) {
-    const beat = still ? 1 : 1 + 0.12 * Math.sin(now / 420) + 0.06 * Math.sin(now / 171);
+    const beat = still ? 1 : 1 + 0.04 * Math.sin(now / 1150) + 0.02 * Math.sin(now / 640);
     return { beat, lamps: lamps.map((lamp) => ({ ...lamp, strength: lamp.strength * beat })) };
 }
 

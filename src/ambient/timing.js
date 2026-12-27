@@ -35,11 +35,11 @@ const MOVES = {
     bird: (share, time) => ({ off: [0, 0.006 * Math.sin(time * 1.2)], cell: Math.floor(time * 6.6) % 16 < 8 ? Math.floor(time * 6.6) : 1, show: 0.8 * whole(share) }),
 };
 
-/** A lantern is always there; its light goes up and down a little, never suddenly. */
+/** A lantern is always there; its light swells and sinks a little, slowly, each in its own time. */
 function lamp({ at: [place], seed = 0 }, time) {
-    const slow = time * 1.4, from = Math.floor(slow), one = chance(from, seed), next = chance(from + 1, seed);
+    const slow = time * 0.6 + place[0] * 17 + place[1] * 11, from = Math.floor(slow), one = chance(from, seed), next = chance(from + 1, seed);
     const light = one + (next - one) * soft(slow - from);
-    return { at: place, turn: 0, cell: 0, show: 0.28 + 0.4 * light, size: 0.92 + 0.12 * light };
+    return { at: place, turn: 0, cell: 0, show: 0.44 + 0.08 * light, size: 0.98 + 0.04 * light };
 }
 
 const lateOf = ({ every, seed = 0, at }, time) => time + every * chance(seed, at.length);

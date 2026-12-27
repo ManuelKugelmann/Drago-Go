@@ -210,8 +210,8 @@ export async function createHollowScene(canvas) {
             if (way && !way.grounded) stage.remove(`under-${id}`); else shadeUnder(`under-${id}`, [x, y, z], size * 0.62);
         }
         const wide = LAMP * ROOM, { much } = lampLight(lamps);
-        for (const [index, [x, y, z]] of world.lanterns.entries()) { // only the lantern itself flickers, on twos, as drawn; what it throws down the wall is calm
-            const beat = still ? 1 : 0.86 + 0.14 * Math.sin(Math.floor(seconds * 6) * 1.9 + index * 2.3), size = LAMP * beat;
+        for (const [index, [x, y, z]] of world.lanterns.entries()) { // only the lantern itself swells and sinks, slowly, each in its own time; what it throws down the wall is calm
+            const beat = still ? 1 : 0.96 + 0.04 * Math.sin(seconds * (0.8 + 0.07 * (index % 5)) + index * 2.3), size = LAMP * beat;
             if (rich) stage.sheet(`thrown${index}`, { at: [x, y - wide / 2, z + 12], width: wide, height: wide, picture: thrown(), glow: 1, haze: [0, 0, 0, 1 - much], shared: true });
             stage.sheet(`light${index}`, { at: [x, y - size / 2, z + 13], width: size, height: size, picture: goldShine(), glow: 1, haze: [0, 0, 0, 1 - CORE[lamps]], shared: true });
         }
