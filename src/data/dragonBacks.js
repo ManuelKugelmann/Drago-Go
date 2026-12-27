@@ -30,7 +30,7 @@ export const DRAGON_BACKS = {
     kohlebauch: { body: '#544d4b', wing: '#ae6d4c', horn: '#9c5e42', spike: '#353439', mark: ['cracks', '#e4a775'] },
     flackerschweif: { body: '#b3603d', wing: '#9b665a', horn: '#5c464a', spike: '#695786', horns: 'spiky', mark: ['spots', '#ad664e'], tail: ['bands', '#f0d797'] },
 
-    kieselkopf: { body: '#a5a19a', wing: '#b69d8d', horn: '#8f906e', spike: '#718eae', mark: ['stones', '#8eae7a'], hat: ['pebbles', '#9dbd89'] },
+    kieselkopf: { body: '#a5a19a', wing: '#b69d8d', horn: '#857f70', spike: '#77736b', mark: ['stones', '#8d8574'], hat: ['pebbles', '#a29a86'] },
     gipfelgucker: { body: '#7c858b', wing: '#9a8678', horn: '#bdb09c', spike: '#cbcdd6', horns: 'spiky', hat: ['wreath', '#82a76f'] },
     felsenpurzel: { body: '#925d4b', wing: '#9d7866', horn: '#595456', spike: '#55555b', mark: ['stones', '#7f828b'] },
     echohorn: { body: '#b1865f', wing: '#b8978a', bone: '#624b40', horn: '#64503f', horns: 'big', mark: ['rings', '#e0cba6'], ears: '#c6a18e' },

@@ -8,6 +8,7 @@ import { POINTS } from '../../data/dragonPoints.js';
 import { HIPS, SHAPES } from '../../data/dragonShapes.js';
 import { SNOUTS } from '../../data/dragonSnouts.js';
 import { WING_SHAPES, WINGS } from '../../data/dragonWears.js';
+import { WRISTS } from '../../data/dragonWingTypes.js';
 import { bodyOf, NO_MORE } from '../painted/body.js';
 import { agedBody, oldOf } from './ages.js';
 import { givenUp, grownOn } from './grown.js';
@@ -155,10 +156,23 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
     }
     const nearest = (root) => { let best = 0, least = Infinity; for (let i = 0; i < count / 2; i++) { if (belongs[i] !== PIECE.body) continue; const a = was[i * 3] - root[0], b = was[i * 3 + 1] - root[1], c = was[i * 3 + 2] - Math.abs(root[2]), off = a * a + b * b + c * c; if (off < least) { least = off; best = i; } } return best; };
     const brow = (x) => { let best = null; for (let i = 0; i < count / 2; i++) { const a = was[i * 3], b = was[i * 3 + 1]; if (belongs[i] === PIECE.body && Math.abs(was[i * 3 + 2]) < 0.03 && b > at.head[1] && (!best || Math.abs(a - x) - b * 0.2 < Math.abs(best[0] - x) - best[1] * 0.2)) best = [a, b, 0]; } return add(best ?? at.head, [0, -0.02, 0]); };
+    /** A place on the sheet of its painted wing, seen from the side. -> { depth: how far aside it is there, bends: how much it goes with the outer bone }, null: beside the sheet */
+    const onSheet = ([x, y]) => {
+        for (let k = 0; k < surface.index.length; k += 3) {
+            const three = surface.index.slice(k, k + 3);
+            if (!three.every((i) => belongs[i] === PIECE.wing && was[i * 3 + 2] > 0)) continue;
+            const [[ax, ay], [bx, by], [cx, cy]] = Array.from(three, (i) => was.subarray(i * 3, i * 3 + 2)), whole = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy), a = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / whole, b = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / whole, shares = [a, b, 1 - a - b];
+            if (!shares.every((share) => share > -1e-4)) continue;
+            const mixed = (of) => shares.reduce((sum, share, n) => sum + share * of(three[n]), 0);
+            return { depth: mixed((i) => was[i * 3 + 2]), bends: mixed((i) => [0, 1, 2, 3].reduce((sum, n) => sum + (holds[i * 4 + n] === order.wing2L ? pulls[i * 4 + n] : 0), 0)) };
+        }
+        return null;
+    };
     /** The same place, but so deep under the skin. */
     const seated = (point, deep) => { const i = nearest(point) * 3, out = surface.normals.subarray(i, i + 3), high = [0, 1, 2].reduce((sum, k) => sum + (point[k] - surface.positions[i + k]) * out[k], 0); return add(point, out, -high - deep); };
     const [horn] = rig.grow.horns, root = seated(horn?.line[0] ?? add(rig.sockets.eyeL.at, [-0.14, 0.12, 0]), SEAT * 0.8), tip = rig.sockets.tailTip.at, way = add(tip, at.tail6, -1), size = Math.hypot(...way);
-    const { pieces, hides } = wornBy(dragon, { seat: { root, line: horn && [root, horn.line[1]], wide: horn?.wide[0] }, brow, crown: rig.grow.crown, tail: { end: tip, way: way.map((value) => value / size), wide: 0.026 }, back: rig.grow.back, eye: rig.sockets.eyeL.at, claws, wing: { root: at.wing1L, way: spread, long: long / ELBOW } }, colours);
+    const spotted = look?.wingClaws && !look.wingType && Object.hasOwn(WRISTS, dragon.species) ? WRISTS[dragon.species] : null, held0 = spotted && onSheet(spotted), bends = held0?.bends, wrist = held0 && [...spotted, held0.depth]; // of its painted wing
+    const { pieces, hides } = wornBy(dragon, { seat: { root, line: horn && [root, horn.line[1]], wide: horn?.wide[0] }, brow, crown: rig.grow.crown, tail: { end: tip, way: way.map((value) => value / size), wide: 0.026 }, back: rig.grow.back, eye: rig.sockets.eyeL.at, claws, wing: { root: at.wing1L, wrist, way: spread, long: long / ELBOW } }, colours);
 
     const gone = givenUp(dragon), holds1 = (seat) => { let best = seat * 4; for (let k = best + 1; k < seat * 4 + 4; k++) if (pulls[k] > pulls[best]) best = k; return bones[holds[best]].key.replace(/[LR]$/, ''); }, end = nearest(tip);
     const grown = grownOn(dragon, skinOf(surface), { at, back: rig.grow.back, brow, brows: rig.brow, eye: rig.sockets.eyeL.at, tail: { end: tip, way: way.map((value) => value / size), seat: end, uv: [...surface.uvs.subarray(end * 2, end * 2 + 2)] }, holds: holds1 }, colours, byAge(SPROUTS, growth) * (1 + OLD.sprouts * oldOf(growth)), oldOf(growth));
@@ -181,7 +195,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
             const as = piece.at.slice(i * 3, i * 3 + 3), k = from + i, base = grows && baseOf(piece, i, root0), point = grows ? add(base, add(as, base, -1), small) : as;
             let held = [order[bone ?? 'hip'], 0, 0, 0], weights = [1, 0, 0, 0];
             if (wing) {
-                const side = point[2] < 0 ? 'R' : 'L', from1 = at[`wing1${side}`], far2 = wing === 'stiff' ? 0 : smooth((dotted(add(point, from1, -1), spread) / long - BENDS[0]) / (BENDS[1] - BENDS[0]));
+                const side = point[2] < 0 ? 'R' : 'L', from1 = at[`wing1${side}`], far2 = wing === 'stiff' ? 0 : wing === 'painted' ? bends : smooth((dotted(add(point, from1, -1), spread) / long - BENDS[0]) / (BENDS[1] - BENDS[0]));
                 held = [order[`wing1${side}`], order[`wing2${side}`], 0, 0];
                 weights = [1 - far2, far2, 0, 0];
             } else if (foot) held = [order[`${root[1] > HANDS_FROM ? 'fore' : 'hind'}4${point[2] < 0 ? 'R' : 'L'}`], 0, 0, 0];
@@ -202,6 +216,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
                 folds.out.push(...piece.folded.out.slice(i * 3, i * 3 + 3));
             }
             if (piece.grain) out.uvs.set(piece.grain[i], k * 2);
+            if (piece.cut) out.rough[k] = CARD; // its outline is cut out of it, its contour drawn in there
             if (piece.rounds) out.uvs.set([piece.rounds[i], HIDE], k * 2);
             out.held.set(held, k * 4);
             out.weights.set(weights, k * 4);

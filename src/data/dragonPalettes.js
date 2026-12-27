@@ -1,5 +1,6 @@
 // The colours every kind has by nature, as animals, stones and plants have them: broken tones that belong together, one of them dark, one pale, never plain red, green, blue and yellow side by side.
 // Paintings and 3D forms get them alike (src/dragons/painted/colours.js moves every colour of the painting as far as the main one it belongs to); an element (dragonElements.js) has colours of its own.
+// residue, stray: how much of the painting's own play of colours stays, and of colours that belong to none of the four, if it is less than usual.
 export const PALETTES = {
     frostling: { body: '#a3bac6', belly: '#efe9dc', horns: '#6b6476', wing: '#b49fa4' }, // glacier and smoky rose
     schneeflitz: { body: '#d6d3cb', belly: '#ecd8c8', horns: '#565050', wing: '#c9b6a8' }, // ermine
@@ -21,8 +22,8 @@ export const PALETTES = {
     funkenfloh: { body: '#c59c62', belly: '#f2e6ce', horns: '#49454f', wing: '#c7ad90' }, // bumblebee
     kohlebauch: { body: '#544d4b', belly: '#d6966a', horns: '#9c5e42', wing: '#ae6d4c' },
     flackerschweif: { body: '#b3603d', belly: '#f1e0c2', horns: '#5c464a', wing: '#9b665a' }, // fox
-    kieselkopf: { body: '#a5a19a', belly: '#e7dbc6', horns: '#8f906e', wing: '#b69d8d' }, // granite and lichen
-    gipfelgucker: { body: '#7c858b', belly: '#e8dac3', horns: '#bdb09c', wing: '#9a8678' }, // ibex
+    kieselkopf: { body: '#a5a19a', belly: '#e7dbc6', horns: '#857f70', wing: '#b69d8d', residue: 0.2, stray: 0.15 }, // granite and lichen
+    gipfelgucker: { body: '#7c858b', belly: '#e8dac3', horns: '#bdb09c', wing: '#9a8678', residue: 0.35, stray: 0.35 }, // ibex
     felsenpurzel: { body: '#925d4b', belly: '#e0c8a8', horns: '#595456', wing: '#9d7866' }, // sandstone
     echohorn: { body: '#b1865f', belly: '#f0e7d7', horns: '#64503f', wing: '#b8978a' }, // deer
 };

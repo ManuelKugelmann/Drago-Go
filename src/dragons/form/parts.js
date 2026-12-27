@@ -75,9 +75,9 @@ export function outwards(piece) {
 }
 
 /** The same piece on the other side of the dragon. */
-export function mirrored({ at, out, tone, corners, rounds, grain, folded }) {
+export function mirrored({ at, out, tone, corners, rounds, grain, cut, folded }) {
     const turned = (list) => list.map((value, i) => (i % 3 === 2 ? -value : value));
-    return { at: turned(at), out: turned(out), tone, rounds, grain, folded: folded && { at: turned(folded.at), out: turned(folded.out) }, corners: corners.map((_, i) => corners[i - (i % 3) + [0, 2, 1][i % 3]]) };
+    return { at: turned(at), out: turned(out), tone, rounds, grain, cut, folded: folded && { at: turned(folded.at), out: turned(folded.out) }, corners: corners.map((_, i) => corners[i - (i % 3) + [0, 2, 1][i % 3]]) };
 }
 
 const DEGREE = Math.PI / 180, STEPS = 11, RING = 0.03; // from one ring of a horn to the next, heights

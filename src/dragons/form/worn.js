@@ -6,12 +6,12 @@ import { FINS } from '../../data/dragonFins.js';
 import { GROWN, MISSING } from '../../data/dragonHeads.js';
 import { CAP_SEAT, mushroomOf } from '../../data/dragonMushrooms.js';
 import { TAIL_TIPS } from '../../data/dragonTailTips.js';
-import { WING_TYPES } from '../../data/dragonWingTypes.js';
+import { WING_CLAWS, WING_TYPES } from '../../data/dragonWingTypes.js';
 import { hashText, seeded } from '../random.js';
 import { capOn } from './cap.js';
 import { along, blade, collar, horn, mirrored, mix, skin, tube, unit } from './parts.js';
 import { HANDS_FROM } from './rig.js';
-import { wingsOfType } from './wings.js';
+import { clawsAt, wingsOfType } from './wings.js';
 
 const DEGREE = Math.PI / 180, THICK = 0.006;
 const both = (pieces) => [...pieces, ...pieces.map(mirrored)];
@@ -106,7 +106,8 @@ export function wornBy({ species, look, seed }, places, colours) {
     if (look?.tail) { hides.tail = true; for (const piece of tailTip(look.tail, places.tail, colours[TAIL_TIPS[look.tail].of], colours.hide)) pieces.push({ piece, bone: 'tail6' }); }
     if (look?.back) { hides.back = true; pieces.push(...backFin(look.back, places.back, colours[BACK_FINS[look.back].of])); }
     hides.ear = Boolean(look?.fins);
-    if (look && Object.hasOwn(WING_TYPES, look.wingType ?? '')) { hides.wing = true; for (const piece of wingsOfType(look.wingType, places.wing, colours)) pieces.push({ piece, wing: WING_TYPES[look.wingType].bends ? 'bends' : 'stiff' }); }
+    if (look && Object.hasOwn(WING_TYPES, look.wingType ?? '')) { hides.wing = true; for (const piece of wingsOfType(look.wingType, places.wing, colours, look.wingClaws)) pieces.push({ piece, wing: WING_TYPES[look.wingType].bends ? 'bends' : 'stiff' }); }
+    else if (look && Object.hasOwn(WING_CLAWS, look.wingClaws ?? '')) for (const piece of clawsAt(look.wingClaws, places.wing, colours)) pieces.push({ piece, wing: 'painted' });
     if (look?.fins) for (const piece of cheekFins(FINS[look.fins].rays, places.eye, colours.wing)) pieces.push({ piece, bone: 'head' });
     if (look?.claws && look.claws !== 'long' && Object.hasOwn(CLAWS, look.claws)) { hides.claws = look.claws === 'hooves'; pieces.push(...feetWear(look.claws, places.claws, colours.wing, colours.claws)); }
     return { pieces, hides };

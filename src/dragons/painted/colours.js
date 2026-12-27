@@ -79,7 +79,7 @@ export const recolours = (look) => Boolean(look && (Object.hasOwn(ELEMENTS, look
 
 // The colours of this look on this species. -> (lab): moves one colour, in place
 function remapOf(species, look) {
-    const own = COLOURS[species], element = ownOf(ELEMENTS, look?.element), palette = element ?? PALETTES[species], style = ownOf(STYLES, look?.style), residue = palette.residue ?? RESIDUE;
+    const own = COLOURS[species], element = ownOf(ELEMENTS, look?.element), palette = element ?? PALETTES[species], style = ownOf(STYLES, look?.style), residue = palette.residue ?? RESIDUE, stray = KEPT * (palette.stray ?? STRAY);
     const moveOf = (part, near) => {
         const from = own[part], wanted = fromHex(palette[part]), [light, a, b] = style ? worn(wanted, style) : wanted;
         return { from, to: [from[0] + Math.min(MOST_LIGHTER, Math.max(-MOST_DARKER, light - from[0])), a, b], near };
@@ -90,7 +90,7 @@ function remapOf(species, look) {
     const count = moves.length, all = Float64Array.from(moves.flatMap(({ from, to, near }) => [...from, ...to, near * near]));
     return (lab) => {
         const light = lab[0], x = lab[1], y = lab[2];
-        let sum0 = light * KEPT, sum1 = x * KEPT * STRAY, sum2 = y * KEPT * STRAY, weights = KEPT;
+        let sum0 = light * KEPT, sum1 = x * stray, sum2 = y * stray, weights = KEPT;
         for (let i = 0; i < count * 7; i += 7) {
             const from = all[i], to = all[i + 3], dark = light < from, fades = dark ? light / from : (1 - light) / (1 - from); // towards black and white a colour fades
             const a = x - all[i + 1] * fades, b = y - all[i + 2] * fades, off = (light - from) / NEAR_LIGHT;

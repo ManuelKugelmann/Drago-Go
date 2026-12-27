@@ -295,7 +295,7 @@ test('3D form: other wings stand on both sides, reach out as far as they should 
             assert.ok(Math.abs(reach.L - reach.R) < 1e-3 && reach.L > (small.includes(wingType) ? 0.12 : 0.3) && reach.L < 1.2, `${told}: ${reach.L} ${reach.R}`);
             assert.ok(net.positions.every(Number.isFinite) && net.normals.every(Number.isFinite) && net.uvs.every(Number.isFinite), told);
             assert.ok(net.index.length / 3 < 6000, `${told}: ${net.index.length / 3} triangles`);
-            const all = net.rough.subarray(net.folds.from).filter((rough) => rough !== CARD).length;
+            const all = net.rough.subarray(net.folds.from).filter((rough, i) => rough !== CARD || net.uvs[(net.folds.from + i) * 2 + 1] > 109).length; // feathers on one sheet are cards too
             assert.equal(net.folds.at.length, all * 3, `${told}: all of the wing folds`);
             const [open, shut] = [net.positions.slice(net.folds.from * 3, net.folds.from * 3 + net.folds.at.length), net.folds.at].map((list) => Math.max(...Array.from({ length: list.length / 3 }, (_, i) => Math.hypot(list[i * 3] - at[0], list[i * 3 + 1] - at[1]))));
             assert.ok(shut < open, `${told}: ${shut} folded, ${open} spread`);
@@ -438,5 +438,13 @@ test('a dragon with another type of wings or on four legs is that on a weak devi
         assert.equal(showsForm({ look: { wingType: 'feathers' } }, step), true);
         assert.equal(showsForm({ look: { gait: 'four' } }, step), true);
         assert.deepEqual([showsForm({}, step), showsForm({ look: { wings: 'large' } }, step)], [step < 2, step < 2]);
+    }
+});
+
+test('3D form: a painted wing has its claws at its wrist, for every kind and both nets', () => {
+    for (const [kind, name] of Object.entries(KIND_FORMS)) for (const net of [name, `${name}-coarse`]) {
+        const rig = rigOf(net), raw = readFileSync(file(`${net}.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), made = (wingClaws) => { const dragon = { species: name, look: { ...(wingClaws && { wingClaws }) } }; return reshaped(rig, surface, dragon, { growth: 1, colours: tintOf(dragon) }); };
+        const bare = made().positions.length / 3, with1 = made('thumb'), more = with1.positions.length / 3 - bare;
+        assert.ok(more > 0 && more < 60, `${kind} ${net}: ${more} points of claws`); // none: its place lies beside the sheet
     }
 });

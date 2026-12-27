@@ -9,12 +9,13 @@ import { CAP_TINTS, mushroomOf } from '../../data/dragonMushrooms.js';
 import { POINTS } from '../../data/dragonPoints.js';
 import { KIND_TEETH, TEETH } from '../../data/dragonTeeth.js';
 import { natureOf } from '../painted/body.js';
-import { coloursOf, markColour, recolour, rgbOf } from '../painted/colours.js';
+import { coloursOf, markColour, prepareColours, recolour, rgbOf } from '../painted/colours.js';
 import { hatchlingOf, oldOf } from './ages.js';
 import { byAge } from './reshape.js';
+import { inTurn } from './turns.js';
 import { hasMarks, marksOf, unitOf } from '../painted/rig/marks.js';
 
-const MILD = { slant: 0.6, fierce: 0.4, lid: 0.75 }, IRIS = 0.8; // so much of the slant, the frown and the heavy lid its kind was built with is left, and of the strength of the colour of its eyes: it looks awake and kind
+const MILD = { slant: 0.4, fierce: 0.15, lid: 0.45, point: 0.3, low: 0.4, size: 1.07 }, TALL = -0.13, IRIS = 0.8; // so much of the slant, the frown, the heavy lid and the pointed corners its kind was built with is left, how much taller its eyes are, and how strong their colour is: it looks awake and kind
 const HIDE_LIT = 0.9, HIDE_DARK = 0.85;
 const RAINBOW = 0.15; // how strong its colours run along the body, as on mother-of-pearl
 const LIT = 1.16, DARK = 0.62; // of a colour, where it is lightest and at the root
@@ -47,6 +48,12 @@ function capOf(dragon, own) {
     return Object.fromEntries(Object.entries({ dark: low, light: high, under: tinted && whole ? high : under, wart }).map(([part, hex]) => [part, own(rgb(hex))]));
 }
 
+/** Works its colours out in turns of their own, so that making its form takes no longer than one may. -> a promise */
+export async function coloursReady(dragon) {
+    await inTurn(() => prepareColours(dragon));
+    await inTurn(() => { coloursOf(dragon); });
+}
+
 /** Its markings for the shader, laid on from the side: { form, count, places, colour, bright, at: the thigh, unit: heights } or null. */
 export function marksOn({ species, look }, rig) {
     if (!hasMarks(look)) return null;
@@ -61,7 +68,7 @@ const lashesOf = (name, growth) => { const own = LASHES[name] ?? null; return gr
 export const smirkOf = (dragon) => SMIRKS[natureOf(dragon)] ?? SMIRKS.calm;
 /** Its eyes: those of its kind, larger while it is young, with the shape and the iris it has of its own. */
 export function eyesOf(built, look, growth = 1) {
-    const eye = { ...built, ...Object.fromEntries(Object.entries(MILD).map(([line, share]) => [line, (built[line] ?? 0) * share])), ...(built.iris && { iris: calmed(built.iris) }) };
+    const eye = { ...built, ...Object.fromEntries(Object.entries(MILD).map(([line, share]) => [line, (built[line] ?? 0) * share])), high: (built.high ?? 0) + TALL, ...(built.iris && { iris: calmed(built.iris) }) };
     const aged = (line) => byAge(AGES[line], growth) + (OLD[line] ?? 0) * oldOf(growth), shape = Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? LOOKS[look.eyes] : {}, iris = IRIS_COLOURS[look?.iris];
     const own = { ...eye, ...Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, (eye[key] ?? 0) + value])), lashes: lashesOf(look?.lashes ?? eye.lashes, growth), ...(iris && { iris: rgb(iris.low), slit: 1 }) };
     return { ...own, size: own.size * (1 + aged('eye')), lid: Math.max(0, own.lid + aged('lid')), wide: aged('brow'), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, aged(line)])), grey: OLD.grey * oldOf(growth) }; // the fewer lines the younger

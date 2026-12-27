@@ -24,7 +24,7 @@ import { STATURES } from '../data/dragonStatures.js';
 import { HORNS, WINGS, WING_SHAPES } from '../data/dragonWears.js';
 import { CAP_TINTS, MUSHROOMS } from '../data/dragonMushrooms.js';
 import { WING_ROOTS } from '../data/dragonWingRoots.js';
-import { WING_TYPES } from '../data/dragonWingTypes.js';
+import { WING_CLAWS, WING_TYPES } from '../data/dragonWingTypes.js';
 
 const share = (value) => `${Math.round(value * 100)} %`;
 const aged = (growth) => growth > 1 ? `alt, ${share(growth - 1)}` : `${AGE_WORDS.find(({ below }) => growth < below).name}, ${share(growth)}`;
@@ -82,7 +82,7 @@ export const PARTS = [
     ['ears', 'Ohren', EARS, EAR_NAMES], ['mushroom', 'Pilz', MUSHROOMS, MUSHROOM_NAMES], ['capTint', 'Hutfarbe', CAP_TINTS, CAP_NAMES],
     ...Object.entries(GROWN_PARTS).flatMap(([part, [name, names, of]]) => [[part, name, { ...NOTHING, ...GROWTHS[part] }, { none: 'ohne', ...names }], [`${part}Of`, of, MATERIALS, MATERIAL_NAMES]]),
     ['fins', 'Flossen am Kopf', FINS, FIN_NAMES], ['back', 'Rücken', BACK_FINS, BACK_FIN_NAMES], ['tail', 'Schwanz', TAIL_TIPS, TAIL_NAMES], ['claws', 'Krallen', CLAWS, CLAW_NAMES],
-    ['wingType', 'Flügelart', WING_TYPES, WING_TYPE_NAMES], ['roots', 'Flügelansatz', WING_ROOTS, ROOT_NAMES], ['wings', 'Flügelgröße', WINGS, WING_NAMES], ['wingShape', 'Flügelform', WING_SHAPES, WING_SHAPE_NAMES], ['marks', 'Muster', MARKS, MARK_NAMES], ['skin', 'Haut', { ...NOTHING, ...SKINS }, SKIN_NAMES], ['aura', 'Was es umgibt', { ...NOTHING, ...AURAS }, AURA_NAMES],
+    ['wingType', 'Flügelart', WING_TYPES, WING_TYPE_NAMES], ['wingClaws', 'Flügelkrallen', WING_CLAWS, { none: 'keine', thumb: 'eine', fingers: 'drei' }], ['roots', 'Flügelansatz', WING_ROOTS, ROOT_NAMES], ['wings', 'Flügelgröße', WINGS, WING_NAMES], ['wingShape', 'Flügelform', WING_SHAPES, WING_SHAPE_NAMES], ['marks', 'Muster', MARKS, MARK_NAMES], ['skin', 'Haut', { ...NOTHING, ...SKINS }, SKIN_NAMES], ['aura', 'Was es umgibt', { ...NOTHING, ...AURAS }, AURA_NAMES],
 ].map(([key, name, list, names]) => ({ key, name, choices: Object.keys(list).map((value) => [names[value] ?? value, value]) }));
 
 const SEED = 20261222;

@@ -46,7 +46,7 @@ test('the shade stays darker than the body, the outline dark, white white', () =
 const strength = ([, a, b]) => Math.hypot(a, b), labOfHex = (hex) => labOf([1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255));
 
 test('no kind, no element, no leaf and no crystal is in a plain red, green, blue or yellow', () => {
-    for (const { id } of SPECIES.filter((kind) => !kind.painted)) assert.deepEqual(Object.keys(PALETTES[id] ?? {}), ['body', 'belly', 'horns', 'wing'], id);
+    for (const { id } of SPECIES.filter((kind) => !kind.painted)) for (const part of ['body', 'belly', 'horns', 'wing']) assert.ok(PALETTES[id]?.[part], `${id} ${part}`);
     for (const [name, palette] of [...Object.entries(PALETTES), ...Object.entries(ELEMENTS)]) {
         const tones = ['body', 'belly', 'horns', 'wing'].map((part) => labOfHex(palette[part]));
         for (const tone of tones) assert.ok(strength(tone) < 0.125, `${name} ${strength(tone).toFixed(3)}`);

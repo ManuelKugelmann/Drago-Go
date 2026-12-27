@@ -49,20 +49,20 @@ export const OLD = { eye: -0.04, lid: 0.1, browLong: 0.2, hollows: -0.2, skin: 0
 /** So much longer than their form has them are the horns of a kind, seen from the front they were stubs. */
 export const LONGER_HORNS = { frostling: 1.3, glutnase: 1.8 };
 /** How far the corner of the mouth goes up, by nature: no two natures smile the same. */
-export const SMIRKS = { calm: 0.028, happy: 0.037, proud: 0.022, curious: 0.031, shy: 0.022 };
+export const SMIRKS = { calm: 0.036, happy: 0.046, proud: 0.031, curious: 0.04, shy: 0.032 };
 /** Claws that are longer, skin between the toes (so far to their tips), hooves instead of claws. */
 export const FEET = { long: { long: 1.75, wide: 1.1 }, webbed: { reach: 0.9, back: 0.05 }, hooves: { long: 0.07, wide: 0.036, back: 0.3 } };
 
 /** The shapes of the eyes (dragonEyeShapes.js), added to the eyes of the form: slant: the outer corner higher, fierce: the lid lower at the nose, lid: lower all over, low: the lower lid higher, point: its corners pointed, high: how much less high it is, heavy: a thick lid with a deep fold. */
 export const LOOKS = {
-    bold: { slant: 0.1, fierce: 0.34, lid: 0.06 },
-    dreamy: { slant: -0.05, lid: 0.27 },
+    bold: { slant: 0.12, fierce: 0.14, lid: 0.04 },
+    dreamy: { slant: -0.08, lid: 0.18 },
     gentle: { slant: -0.15, lid: 0.05 },
     almond: { slant: 0.17, point: 0.75, high: 0.14, low: 0.06 },
-    narrow: { slant: 0.07, lid: 0.14, low: 0.2, high: 0.18, point: 0.4 },
+    narrow: { slant: 0.07, lid: 0.14, low: 0.12, high: 0.16, point: 0.4 },
     drooping: { slant: -0.3, lid: 0.12, low: 0.05, point: 0.2 },
     slanted: { slant: 0.36, fierce: 0.1, point: 0.35 },
-    heavy: { lid: 0.32, heavy: 1, low: 0.04 },
+    heavy: { slant: -0.06, lid: 0.18, heavy: 1 },
 };
 
 /** Fins that grow on one side only: the same flower twice looks made, not grown. */
