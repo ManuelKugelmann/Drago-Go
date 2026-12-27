@@ -2,7 +2,7 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { RESTS, atRest, cameraOver, crossingAt, groundAt, gapAt, inPainting, lyingAt, placeOn, restsOver, rowsCloser, seenAt, tapOn } from '../src/adventure/painted/place.js';
+import { RESTS, atRest, cameraOver, cameraUp, crossingAt, groundAt, gapAt, inPainting, lyingAt, placeOn, restsOver, rowsCloser, seenAt, tapOn } from '../src/adventure/painted/place.js';
 import { LANDSCAPES } from '../src/data/landscapes.js';
 import { unpackFar } from '../src/kit/net.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
@@ -69,9 +69,9 @@ test('what the camera rests on is in the middle of the free part of the window, 
             assert.ok(middle > all * (width > 1000 ? 0.05 : 0.12), `${id} ${width}x${height}: only ${middle} of ${all} squares can be in the middle`);
         }
         // the place where the level begins is seen with its things around it
-        const seen = placeOn(place, 390, 780), camera = cameraOver(place, seen, groundAt(place, island.start.x, island.start.y), 390, RESTS, 390, 780);
+        const seen = placeOn(place, 390, 780), camera = cameraOver(place, seen, groundAt(place, island.start.x, island.start.y), 390, restsOver(place, seen, island.start.x, island.start.y, 390), 390, 780);
         const near = island.things.filter((thing) => { const at = seenAt(seen, camera, [0, 0], 390, 780, groundAt(place, thing.x, thing.y)); return at.x > 0 && at.x < 390 && at.y > 0 && at.y < 780; });
-        assert.ok(near.length >= 1, `${id}: ${near.length} things in sight at the start`);
+        assert.ok(near.length >= 2, `${id}: ${near.length} things in sight at the start`);
     }
 });
 
@@ -234,4 +234,23 @@ test('the camera rests so that two columns to each side of the dragon are in sig
     const lone = { unit: [100, 100], away: 100, cell: 5, up: [0, 0, 1], spots: [[[0, 0, 0]]] };
     assert.equal(restsOver(lone, placeOn(lone, 390, 780), 0, 0, 390), RESTS, 'nothing beside it: as near as usual');
     assert.equal(restsOver(lone, placeOn(lone, 390, 780), 4, 4, 390), RESTS);
+});
+
+test('at the end of the story the camera looks up to where the sky is, and the shrine stays in sight', () => {
+    for (const { id, place, island } of places) {
+        const shrine = island.things.find(({ kind }) => kind === 'shrine'), foot = groundAt(place, shrine.x, shrine.y);
+        for (const [width, height] of [[390, 780], [246, 437], [780, 360]]) {
+            const seen = placeOn(place, width, height), camera = cameraUp(place, seen, foot, 1, width, height), label = `${id} ${width}x${height}`;
+            if (!place.sky) { assert.equal(camera, null, `${label}: a cave has no sky`); continue; }
+            const sees = (point) => seenAt(seen, camera, [0, 0], width, height, point), stands = sees(foot), sky = sees([0, place.unit[1] * (0.5 - place.sky), 0]), top = sees([0, place.unit[1] / 2, 0]);
+            assert.ok(stands.y > 0 && stands.y <= height * 0.78 + 1e-6, `${label}: the shrine is at ${stands.y} of ${height} px`);
+            assert.ok(top.y <= 1e-6, `${label}: above the painting nothing is seen (${top.y})`);
+            assert.ok(sky.y <= height * 0.25 + 1e-6, `${label}: the sky ends ${sky.y} px down`);
+            // as much sky as the painting has, or a quarter of the window
+            assert.ok(Math.abs(sky.y - height * 0.25) < 1e-6 || Math.abs(top.y) < 1e-6 || stands.y > height * 0.78 - 1e-6, `${label}: more sky could be seen`);
+        }
+    }
+    // the edges that are never seen while one plays are the same few metres in a tall painting as in a wide one
+    const { summit, 'four-stones': first } = LANDSCAPES;
+    if (summit) assert.equal(placeOn(summit, 390, 780).above, placeOn(first, 390, 780).above);
 });

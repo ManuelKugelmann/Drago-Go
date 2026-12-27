@@ -29,7 +29,7 @@ import { KEPT, drawLight, fadeOf, lightTowards } from '../light.js';
 import { lookOf } from '../look.js';
 import { approach, passable, thingAt } from '../rules.js';
 import { drawThing } from '../things.js';
-import { RESTS, cameraOver, crossingAt, freeMiddle, groundAt, gapAt, inPainting, lyingAt, placeOn, restsOver, rowsCloser, seenAt, tapOn } from './place.js';
+import { RESTS, cameraOver, cameraUp, crossingAt, freeMiddle, groundAt, gapAt, inPainting, lyingAt, placeOn, restsOver, rowsCloser, seenAt, tapOn } from './place.js';
 
 const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
@@ -216,9 +216,12 @@ export function createPainted(scene, { lost, ready, inSight }) {
         if (!foot || (byHand && !up)) return;
         // so near that the columns beside it are in sight, and as much nearer or farther as the hand chose; at the end it looks up after Funkel
         rests = restsOver(place, seen, dragon.x, dragon.look ?? dragon.y, width);
-        const near = rests * chosen, wish = cameraOver(place, seen, foot, free, up ? near - (near - 1) * up : near, width, height, up * 4);
+        const near = rests * chosen, own = cameraOver(place, seen, foot, free, up ? near - (near - 1) * up : near, width, height, place.sky ? 0 : up * 4);
+        // there the painting is seen up to its very top, where the sky is
+        const shrine = up && groundOf(island.things.find(({ kind }) => kind === 'shrine')), high = shrine && cameraUp(place, seen, shrine, own.zoom, width, height), hangs = high ? { ...seen, above: seen.above * (1 - up) } : seen;
+        const wish = high ? within(hangs, { x: own.x + (high.x - own.x) * up, y: own.y + (high.y - own.y) * up, zoom: own.zoom }, width, height) : own;
         const share = look && scene.walker && !up ? 1 - Math.exp((-FOLLOWS * Math.min(250, now - drawnAt)) / 1000) : 1;
-        look = look ? within(seen, { x: look.x + (wish.x - look.x) * share, y: look.y + (wish.y - look.y) * share, zoom: look.zoom + (wish.zoom - look.zoom) * share }, width, height) : wish;
+        look = look ? within(hangs, { x: look.x + (wish.x - look.x) * share, y: look.y + (wish.y - look.y) * share, zoom: look.zoom + (wish.zoom - look.zoom) * share }, width, height) : wish;
     }
 
     // What can be used right now and is in sight glints, one after the other. (A spot for a kind of dragon has its own light.)

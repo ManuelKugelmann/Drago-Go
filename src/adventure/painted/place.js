@@ -5,13 +5,13 @@ import { eyeOn, within } from '../../kit/pan.js';
 
 const CELL = { px: 50, least: 38, most: 76, window: 390 * 780 }; // how wide a square is with the camera farthest away: px in a window of that many px², and its bounds
 export const RESTS = 1.5; // so much nearer the camera rests: a square is about 75 px wide on a phone
-const ABOVE = 0.06, BELOW = 0.02, SIDES = 0.02; // shares of the painting at its edges that are never seen: there it ends in nothing
+const ABOVE = 5.8, BELOW = 1.9, SIDES = 2.6; // metres of the painting at its edges that are not seen while one plays: there it ends in nothing. Not shares: a tall painting hides no more
 const FINGER = 48, NEAR = 6; // px a thing is wide and high for a finger at least; px beside it that still count
 const REACH = 1.4; // squares: a tap farther from every square than this means none
 
 /** width, height: of the window, px. -> how the painting hangs there (kit/pan.js) */
 export function placeOn({ unit: size, away, cell }, width, height) {
-    const sides = size[0] * SIDES, above = size[1] * ABOVE, below = size[1] * BELOW;
+    const sides = SIDES, above = ABOVE, below = BELOW;
     const wished = Math.min(CELL.most, Math.max(CELL.least, CELL.px * Math.sqrt((width * height) / CELL.window)));
     return { unit: Math.max(wished / cell, width / (size[0] - 2 * sides), height / (size[1] - above - below)), middle: [width / 2, height / 2], size, away, sides, above, below };
 }
@@ -79,6 +79,18 @@ export function restsOver(place, seen, x, y, width) {
 export function cameraOver(place, seen, foot, free, zoom, width, height, higher = 0) {
     const metres = (BODY + higher) * place.cell, [x, y] = atRest(seen, foot.map((part, i) => part + place.up[i] * metres));
     return within(seen, { x, y: y - (free - height / 2) / zoom, zoom }, width, height);
+}
+
+const LOOKS_UP = { sky: 0.25, shrine: 0.78 }; // at the end of the story: where the sky ends, and where the shrine is at the lowest, shares of the window from its top
+
+/**
+ * The camera at the end of the story, when all look up after Funkel: the edge of the sky (place.sky) a quarter down the window, as far as the shrine
+ * (metres) stays in sight and the painting reaches; up to its very top. -> null where the place has no sky.
+ */
+export function cameraUp(place, seen, shrine, zoom, width, height) {
+    if (!place.sky) return null;
+    const [, sky] = atRest(seen, [0, place.unit[1] * (0.5 - place.sky), 0]), [x, stands] = atRest(seen, shrine);
+    return within({ ...seen, above: 0 }, { x, y: Math.max(sky + (0.5 - LOOKS_UP.sky) * height / zoom, stands - (LOOKS_UP.shrine - 0.5) * height / zoom), zoom }, width, height);
 }
 
 /**
