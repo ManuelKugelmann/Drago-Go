@@ -8,7 +8,7 @@ import { mathsTask } from '../src/tasks/maths.js';
 import { STEP, STRENGTH, createTruss, stepTruss } from '../src/games/builder/truss.js';
 import { blueprint, createSite, isClosed, join, joints, laidPlanks, lay, openings, slotFor, strutFault, strutsLeft, takePlank, takeStrut } from '../src/games/builder/site.js';
 import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
-import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, bridgesFor, crossingFor, BRIDGES } from '../src/games/builder/rules.js';
+import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, bridgesFor, crossingFor, isNovel, BRIDGES } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
 import { PLACES, SACK, SUM_MOST, heldOf, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from '../src/games/builder/load.js';
 import { change, judgePay, moneyText, priceFor, priceSum } from '../src/games/builder/price.js';
@@ -580,12 +580,16 @@ test('who crosses changes from round to round: on foot (one bridge more, also wh
     assert.deepEqual(['walk', 'cart', 'train'].map(bridgesFor), [BRIDGES + 1, BRIDGES, BRIDGES]);
     for (const grade of [1, 3, 6]) {
         for (let built = 0; built < 24; built++) {
-            const levels = roundFor({ grade, built, random: seeded(built + 9), bridges: bridgesFor(crossingFor(built)) });
+            const levels = roundFor({ grade, built, random: seeded(built + 9), fresh: createFresh(), bridges: bridgesFor(crossingFor(built)) });
             assert.equal(levels.length, bridgesFor(crossingFor(built)), `grade ${grade}, round ${built}: ${levels.map((level) => level.id)}`);
             assert.equal(new Set(levels.map((level) => level.id)).size, levels.length);
         }
     }
     assert.ok(STAGES[0].opens.includes(roundFor({ grade: 1, built: 0, random: seeded(4), bridges: 3 })[0].id), 'the very first bridge stays one with a rock under each bank');
+    assert.deepEqual([0, 1, 2, 3].map(isNovel), [true, true, true, false]);
+    for (let built = 0; built < 3; built++) { // each of them comes first where it is easy
+        for (const level of roundFor({ grade: 4, built, random: seeded(built), bridges: bridgesFor(crossingFor(built)) })) assert.ok(STAGES[0].levels.includes(level.id), `round ${built}: ${level.id}`);
+    }
 });
 
 test('except for the train every deck of every pile stands braced by itself and holds', () => {

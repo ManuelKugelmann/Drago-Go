@@ -16,7 +16,7 @@ import { PLACES, followerLoads, heldText, judgeLoad, loadFor, loadSum, longestLo
 import { judgePay, moneyText, priceFor, priceSum } from './price.js';
 import { createPurse } from './purse.js';
 import { dress, lookFor } from './planks.js';
-import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, crossingFor, roundFor, tallyOf } from './rules.js';
+import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, crossingFor, isNovel, roundFor, tallyOf } from './rules.js';
 import { allThere } from './art.js';
 import { burst, createScene, drawScene, isPainted, isStripping, layoutScene, restrip } from './scene.js';
 import { fitSign } from './sign.js';
@@ -60,7 +60,7 @@ function newRound({ friend, grade, random, fresh }, built) {
         const price = crossing === 'train' ? { ...priceFor({ subject, grade, turn, random, closed, struts: level.struts }), given: Array(PLACES).fill(false), done: false, missed: false } : null;
         return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })), missed: [], cargo, price }; // missed, cargo, price: rules.js
     });
-    return { sites, at: 0, falls: 0, here: 0, crossing }; // falls: splashes in this round, here: at this bridge
+    return { sites, at: 0, falls: 0, here: 0, crossing, novel: isNovel(built) }; // falls: splashes in this round, here: at this bridge
 }
 
 function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH, time = 'day' }, round) {
@@ -187,10 +187,13 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
 
     // ---------- the first time: what to do is shown, one thing at a time ----------
     // quiet: only the moving finger; what was just said stays.
+    // The game counts as known after the first bridge, which is one on foot. So at the first bridge with a cart and at the first
+    // with a train the finger shows their own work once more (loading, the first strut), without the shell's ring and line.
     function guideOn(quiet = false) {
         const tell = (element, line) => (quiet ? teach.point(element) : teach.point(element, line));
+        const own = !teach.active && round.novel && round.at === 0 && round.crossing !== 'walk';
         model.guide = null;
-        if (!teach.active) return;
+        if (!teach.active && !own) return;
         if (paying()) return teach.point(null); // what the struts cost was just said
         if (docked()) { // what the wagon may carry was just said: only the finger shows the way
             const tile = tileOf(view, 0);
@@ -200,6 +203,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         }
         const { site } = model, spot =(key) => { const [x, y] = key.split(',').map(Number); return { x: toX(view, x), y: toY(view, y) }; };
         if (!isClosed(site)) {
+            if (own) return; // planks are known
             const tile = tileOf(view, nextPlank(site)), first = laidPlanks(site).length === 0, [hole] = openings(site);
             model.guide = { from: { x: tile.x + tile.w - 14, y: tile.y + tile.h - 12 }, to: { x: toX(view, (hole.from + hole.to) / 2), y: toY(view, 0) } };
             tell(null, first ? TEXT.teachPlank : TEXT.teachPlankMore);

@@ -21,6 +21,8 @@ export const BRIDGES = 2; // a round
 const CROSSINGS = ['walk', 'cart', 'train'];
 export const crossingFor = (built) => CROSSINGS[built % CROSSINGS.length];
 export const bridgesFor = (crossing) => (crossing === 'walk' ? BRIDGES + 1 : BRIDGES);
+/** Whether this is the child's first round with its kind of crossing: what is new in it is shown once. */
+export const isNovel = (built) => built < CROSSINGS.length;
 
 /** The stages a grade gets, one after the other. */
 export const stagesFor = (grade) => STAGES.filter((stage) => stage.from <= Math.max(1, gradeNumber(grade)));

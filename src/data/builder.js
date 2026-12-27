@@ -37,7 +37,7 @@ export const LEVELS = [
 // that gets the stage. rounds: so many rounds a child wins in it before the next one comes. opens: the very first bridge
 // a child builds is one of these, a rock under each bank and nothing else.
 export const STAGES = [
-    { from: 1, rounds: 2, levels: ['brook', 'ford', 'pond', 'creek', 'stone', 'reed'], opens: ['brook', 'ford', 'pond', 'creek'] },
+    { from: 1, rounds: 3, levels: ['brook', 'ford', 'pond', 'creek', 'stone', 'reed'], opens: ['brook', 'ford', 'pond', 'creek'] }, // three rounds: on foot, the cart and the train each come first where it is easy
     { from: 1, rounds: 2, levels: ['knot', 'hang', 'isle'] },
     { from: 1, rounds: 2, levels: ['gorge', 'slant', 'heavy'] },
     { from: 2, rounds: 3, levels: ['square', 'twin', 'under', 'mixed'] },
