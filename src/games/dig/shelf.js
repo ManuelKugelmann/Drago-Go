@@ -5,14 +5,14 @@ import { DIG_FINDS, DIG_PLACES, DIG_TEXT as TEXT } from '../../data/dig.js';
 import { fitWords } from '../../fit-words.js';
 import { leaves, turnPage, wipeToTurn } from '../../page-turn.js';
 import { findSvg } from './finds.js';
-import { leafOf } from './rules.js';
+import { factFor, leafOf } from './rules.js';
 
 const findsAt = (place) => DIG_FINDS.filter((find) => find.place === place.id);
 // a page with fewer boards than fit is as high as a full one: the room of a board, with nothing on it
 const SPARE = `<section class="spare" aria-hidden="true"><h4>&nbsp;</h4><ul>${'<li><button type="button" class="dig-piece" disabled></button></li>'.repeat(Math.max(...DIG_PLACES.map((place) => findsAt(place).length)))}</ul></section>`;
 
-/** Opens the shelf inside `screen`; known: ids of the finds the child has, the newest last; `shut` is called when it goes. */
-export function openShelf(screen, known, shut) {
+/** Opens the shelf inside `screen`; known: ids of the finds the child has, the newest last; grade: the child's, for what the tags say; `shut` is called when it goes. */
+export function openShelf(screen, { known, grade }, shut) {
     const shelf = document.createElement('div');
     shelf.className = 'dig-shelf';
     const piece = (find) => (known.includes(find.id)
@@ -46,7 +46,7 @@ export function openShelf(screen, known, shut) {
         const find = DIG_FINDS.find((each) => each.id === id), has = find && known.includes(id);
         read = id;
         for (const button of page.querySelectorAll('.dig-piece[data-find]')) button.setAttribute('aria-pressed', String(button.dataset.find === id));
-        tag.innerHTML = has ? `<b>${find.name}</b> ${find.fact}` : find ? TEXT.unknown : TEXT.shelfEmpty;
+        tag.innerHTML = has ? `<b>${find.name}</b> ${factFor(find, grade)}` : find ? TEXT.unknown : TEXT.shelfEmpty;
         tag.classList.toggle('free', !has);
         fitWords(tag);
     }

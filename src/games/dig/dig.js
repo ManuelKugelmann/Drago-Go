@@ -17,7 +17,7 @@ import { paintPit } from './pit.js';
 import { openShelf } from './shelf.js';
 import { boxOf } from '../zoom.js';
 import { fidelity } from '../../fidelity.js';
-import { CLUES, isRight, isWon, keptWith, knownOf, namesFor, newRound, said, snapped, told } from './rules.js';
+import { CLUES, factFor, isRight, isWon, keptWith, knownOf, namesFor, newRound, said, snapped, told } from './rules.js';
 
 const KEPT = 'finds'; // storage key: { [find id]: true }, only ever added to
 const DIG = 450; // ms the shaft takes
@@ -120,7 +120,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         update(KEPT, {}, (kept) => keptWith(kept, find.id)).catch(() => {});
         [area.hidden, card.hidden, tools.hidden, afterwards.hidden] = [true, false, true, false];
         card.dataset.find = find.id;
-        card.innerHTML = `${findSvg(find.id)}<div class="dig-tag"><b>${find.name}</b><p>${find.fact}</p></div>`;
+        card.innerHTML = `${findSvg(find.id)}<div class="dig-tag"><b>${find.name}</b><p>${factFor(find, grade)}</p></div>`;
         land(card.firstElementChild); // the find is laid down
         say('');
         armed(afterwards);
@@ -183,7 +183,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         button.addEventListener('click', (event) => { if (event.detail === 0) step(); }); // Enter or space; a finger has stepped already
     }
     go.addEventListener('click', dig);
-    open.addEventListener('click', () => { if (!afterwards.classList.contains('waiting')) openShelf(screen, known, () => $('.dig-on').focus({ preventScroll: true })); });
+    open.addEventListener('click', () => { if (!afterwards.classList.contains('waiting')) openShelf(screen, { known, grade }, () => $('.dig-on').focus({ preventScroll: true })); });
     $('.dig-on').addEventListener('click', () => { if (!afterwards.classList.contains('waiting')) onward(); });
     screen.addEventListener('keydown', (event) => {
         if (screen.classList.contains('shelved')) return;

@@ -3,6 +3,7 @@
 // below zero); a band with heights shows them the other way round, with their sign. Only the sums decide a round.
 import { pick, shuffled } from '../../tasks/chance.js';
 import { DIG_BANDS, DIG_FINDS, DIG_PLACES, DIG_TEXT } from '../../data/dig.js';
+import { DIG_FACTS, FACT_BANDS } from '../../data/digFacts.js';
 import { createFresh } from '../fresh.js';
 
 export const CLUES = 8; // finds a round: the six of a place, then two of them come once more and the dragon asks for their names
@@ -170,6 +171,12 @@ export function told(band, clue) {
     if (kind === 'row') return DIG_TEXT.solved([sum[0], '\u00b7', sum[1], '=', at].join(space), depth);
     if (shares(kind)) return DIG_TEXT.solved([sum[0], ':', sum[1], '=', Math.abs(steps[0])].join(space), depth);
     return DIG_TEXT.wrong(depth);
+}
+
+/** What the tag of a find says to a child of this grade. */
+export function factFor({ id, fact }, grade) {
+    const band = Object.keys(FACT_BANDS).find((name) => grade >= FACT_BANDS[name][0] && grade <= FACT_BANDS[name][1]);
+    return DIG_FACTS[id][band]?.fact ?? fact;
 }
 
 /** The finds a child has made, from what is kept on the device (`finds`); anything else than { id: true } counts as none. */

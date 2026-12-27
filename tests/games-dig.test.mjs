@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DIG_BANDS, DIG_FINDS, DIG_PLACES, DIG_TEXT } from '../src/data/dig.js';
-import { CHOICES, CLUES, NEEDED, bandsFor, borrows, carries, hard, isRight, isWon, keptWith, knownOf, layersOf, leafOf, mistakes, namesFor, newRound, said, seen, shown, snapped, told } from '../src/games/dig/rules.js';
+import { DIG_FACTS, FACT_BANDS } from '../src/data/digFacts.js';
+import { CHOICES, CLUES, NEEDED, bandsFor, borrows, carries, factFor, hard, isRight, isWon, keptWith, knownOf, layersOf, leafOf, mistakes, namesFor, newRound, said, seen, shown, snapped, told } from '../src/games/dig/rules.js';
 
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const GRADES = [[1, []], [2, []], [2, ['math:range']], [2, ['math:times', 'math:divide']], [3, []], [4, []], [5, ['math:negativeSums']], [5, []], [9, []]];
@@ -50,6 +51,18 @@ test('every find has one short true sentence and two pages of different owners t
     }
     for (const url of [...DIG_FINDS, ...DIG_PLACES].flatMap((each) => each.sources)) { assert.match(url, /^https:\/\//); assert.doesNotMatch(url, /\.pdf($|\?)/); }
     for (const place of DIG_PLACES) assert.ok(new Set(place.sources.map(owner)).size >= 2, `${place.id}: the order of its layers stands on one owner's pages only`);
+});
+
+test('every find says something of its own to every class, stated by two owners too', () => {
+    const owner = (url) => new URL(url).hostname.split('.').slice(-2).join('.'), all = new Set();
+    assert.deepEqual(Object.keys(DIG_FACTS), DIG_FINDS.map(({ id }) => id));
+    for (const find of DIG_FINDS) {
+        const said = [1, 2, 3, 4, 5, 8, 9, 13].map((grade) => factFor(find, grade));
+        assert.deepEqual([said[0], said[2], said[4], said[6]], [said[1], said[3], said[5], said[7]], find.id);
+        for (const text of [said[0], said[2], said[4], said[6]]) { assert.ok(text.length >= 20 && text.length <= 62 && /[.!]$/.test(text), text); all.add(text); }
+        for (const band of Object.keys(FACT_BANDS)) assert.equal(new Set(DIG_FACTS[find.id][band].sources.map(owner)).size, 2, `${find.id} ${band}`);
+    }
+    assert.equal(all.size, DIG_FINDS.length * 4);
 });
 
 test('layers keep their order, fill the cut and are thick enough for a name', () => {

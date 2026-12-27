@@ -5,6 +5,7 @@
 import { HIGHEST_GRADE, GEMS_TRICKY_WORDS } from '../data/curriculum.js';
 import { DEFINITIONS } from '../data/definitions.js';
 import { DIG_FINDS, DIG_TEXT } from '../data/dig.js';
+import { DIG_FACTS, FACT_BANDS } from '../data/digFacts.js';
 import { NATURE, bandsOf } from '../data/nature.js';
 import { NUMBER_WORDS } from '../data/numberwords.js';
 import { SENTENCES, SENTENCE_HINTS } from '../data/sentences.js';
@@ -76,7 +77,9 @@ const clues = {
 
 const finds = {
     id: 'finds', subject: 'nature', whole: true, name: 'Funde im Boden', note: 'Steinschatz: Der Satz steht beim Fund. Danach fragt der Drache nach dem Namen; falsch daneben stehen andere Funde.',
-    rows: () => DIG_FINDS.map(({ id, name, fact }) => ({ ref: `finds/${id}`, question: DIG_TEXT.ask, right: name, wrong: [], also: [], why: fact, grades: GRADES })),
+    rows: () => DIG_FINDS.flatMap(({ id, name, fact }) => Object.entries({ middle: { fact }, ...DIG_FACTS[id] }).map(([step, tag]) => ({
+        ref: `finds/${id}/${step}`, question: DIG_TEXT.ask, right: name, wrong: [], also: [], why: tag.fact, grades: band(...(FACT_BANDS[step] ?? [3, 4])),
+    }))),
 };
 
 const WORKS = { minerals: 'am Drachenei', sow: 'Säen', water: 'Gießen', harvest: 'Ernten', clear: 'Aufräumen', build: 'Bauen', pond: 'am Teich', weather: 'Wetter', bees: 'am Bienenkorb', soil: 'am Kompost', glass: 'im Gewächshaus' };
