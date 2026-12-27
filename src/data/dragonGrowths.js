@@ -1,0 +1,142 @@
+// What grows on the skin of a dragon as a 3D form: small cards with a painted outline (public/art/dragons/form/cards.webp, src/dragons/form/grown.js). All of it is natural: nothing here is made of fire, ice or water.
+// A dragon has it by its kind (KIND_GROWTHS) or of its own.
+
+/** What it is made of. cell: its place on the sheet, of: which colour of the dragon it has, or a colour of its own that takes on `hide` of the skin; pale: so much lighter; broad: against its length; flat: it lies on the skin like tiles, all others stand up; wild: how unevenly it stands, 0..1; ribbon: the cell of the same thing in one piece, for a ridge */
+export const MATERIALS = {
+    moss: { cell: 0, tone: [0.42, 0.58, 0.28], hide: 0.12, broad: 1.1, wild: 0.8 },
+    fern: { cell: 1, tone: [0.33, 0.58, 0.3], hide: 0.12, broad: 1, wild: 0.5 },
+    feather: { cell: 2, of: 'wing', pale: 0.3, broad: 1.1, flat: true, wild: 0.2 },
+    down: { cell: 3, ribbon: 27, of: 'hide', pale: 0.4, broad: 1.1, wild: 0.6 },
+    fur: { cell: 4, ribbon: 27, of: 'hide', pale: 0.12, broad: 1.15, wild: 0.5 },
+    scale: { cell: 5, of: 'hide', pale: 0, broad: 0.95, flat: true, wild: 0.08 },
+    thorn: { cell: 6, of: 'horns', pale: 0, broad: 0.95, wild: 0.05 },
+    leaf: { cell: 7, tone: [0.38, 0.6, 0.27], hide: 0.15, broad: 1.05, flat: true, wild: 0.4 },
+    web: { cell: 8, ribbon: 24, of: 'wing', pale: 0.05, broad: 1.15, wild: 0 },
+    veil: { cell: 9, ribbon: 25, of: 'wing', pale: 0.15, broad: 1.1, wild: 0.1 },
+    weed: { cell: 10, of: 'hide', pale: 0.1, broad: 1, wild: 0.4 },
+    plate: { cell: 11, of: 'hide', pale: 0, broad: 0.85, wild: 0 },
+    gill: { cell: 12, of: 'wing', pale: 0.1, broad: 0.95, wild: 0.2 },
+    quills: { cell: 13, of: 'horns', pale: 0.15, broad: 1.1, wild: 0.4 },
+    beads: { cell: 14, of: 'hide', pale: 0.1, broad: 0.95, flat: true, wild: 0.1 },
+    frill: { cell: 15, ribbon: 26, of: 'hide', pale: 0.1, broad: 1.2, wild: 0 },
+};
+/** The sheet has so many cells in a row, and so many rows. */
+export const CELLS = 4;
+export const ROWS = 7;
+/** The rows with ears, first and behind the last. */
+export const EAR_ROWS = [4, 6];
+/** So many pieces of a ribbon show the whole width of its picture. */
+export const RAYS = 4;
+/** Beside each picture so much of its cell is free. */
+export const ROOM = 0.07;
+
+/**
+ * Along the back, from the neck (0) to the end of the tail (1). rows: aside: degrees from the middle line round the body, count, long: in the middle of its way, over: how long on its whole way, lean: degrees back.
+ */
+export const RIDGES = {
+    low: [{ aside: 0, count: 34, long: 0.1, over: [0.8, 1, 1, 0.95, 0.8, 0.55], from: 0.08, to: 0.985, lean: 40 }],
+    high: [{ aside: 0, count: 26, long: 0.2, over: [0.45, 0.8, 1, 1, 0.8, 0.6, 0.45, 0.4], from: 0.07, to: 0.98, lean: 38 }],
+    triple: [{ aside: 0, count: 26, long: 0.155, over: [0.6, 1, 1, 0.85, 0.65, 0.5], from: 0.07, to: 0.98, lean: 38 }, { aside: 38, count: 17, long: 0.1, over: [0.7, 1, 1, 0.8, 0.5], from: 0.12, to: 0.8, lean: 46 }],
+    tiers: [{ aside: 0, count: 26, long: 0.15, over: [0.6, 1, 1, 0.8, 0.6, 0.45], from: 0.07, to: 0.98, lean: 38 }, { aside: 28, count: 20, long: 0.12, over: [0.7, 1, 0.9, 0.7, 0.45], from: 0.1, to: 0.88, lean: 48 }, { aside: 56, count: 13, long: 0.1, over: [0.7, 1, 0.9, 0.6], from: 0.16, to: 0.66, lean: 54 }],
+    double: [{ aside: 24, count: 24, long: 0.1, over: [0.6, 1, 1, 0.9, 0.7, 0.5], from: 0.08, to: 0.94, lean: 34 }],
+};
+/** On the middle of its head, from the brow (0) to the nape (1). */
+export const CRESTS = {
+    tuft: [{ aside: 0, count: 3, long: 0.12, over: [1, 0.8], from: 0.25, to: 0.7, lean: 48 }],
+    comb: [{ aside: 0, count: 8, long: 0.125, over: [0.5, 0.9, 1, 0.85], from: 0.05, to: 1, lean: 42 }],
+    mane: [{ aside: 0, count: 6, long: 0.13, over: [0.6, 1, 1], from: 0.15, to: 1, lean: 50 }, { aside: 34, count: 4, long: 0.11, over: [0.7, 1], from: 0.35, to: 1, lean: 58 }],
+};
+/** At the end of the tail: [degrees off its way, long, degrees round it]. */
+export const PLUMES = {
+    fan: [[0, 0.24, 0], [38, 0.21, 0], [-38, 0.21, 0]],
+    fork: [[26, 0.27, 0], [-26, 0.25, 0]],
+    tuft: [[0, 0.22, 0], [24, 0.18, 0], [-24, 0.18, 0], [12, 0.18, 90], [-12, 0.18, 90]],
+    single: [[0, 0.25, 0]],
+};
+/** Behind its joints. [part, from its joint, to the next one, share of the way, long, lean: degrees towards the paw] */
+export const SPURS = {
+    heels: [['hind', 2, 3, 0.8, 0.09, 10]],
+    joints: [['hind', 2, 3, 0.75, 0.09, 10], ['fore', 2, 3, 0.05, 0.085, -20]],
+    fringe: [['hind', 2, 3, 0.15, 0.075, 35], ['hind', 2, 3, 0.5, 0.085, 35], ['hind', 2, 3, 0.85, 0.075, 35], ['fore', 2, 3, 0.0, 0.08, 30], ['fore', 2, 3, 0.3, 0.075, 30], ['fore', 2, 3, 0.6, 0.06, 30]],
+};
+/** Rings round a part of it. [from its joint, to the next one, share of the way, how many on one side, long, lean: degrees along the way of the part, up to so many degrees round it, counted from its back] */
+export const SKIRTS = {
+    ruff: [['neck1', 'neck2', 0.95, 10, 0.16, 60, 175]],
+    ruffs: [['neck1', 'neck2', 1.08, 9, 0.13, 58, 175], ['neck1', 'neck2', 0.84, 10, 0.17, 62, 175]],
+    collar: [['neck1', 'neck2', 1.05, 8, 0.2, 20, 128]],
+    hip: [['tail1', 'tail2', 0.3, 8, 0.13, 60, 150]],
+    tail: [['tail2', 'tail3', 0.1, 5, 0.085, 48, 172], ['tail3', 'tail4', 0.1, 5, 0.075, 48, 172], ['tail4', 'tail5', 0.1, 4, 0.065, 48, 172], ['tail5', 'tail6', 0.1, 4, 0.055, 48, 172]],
+    cuffs: [['hind2', 'hind3', 0.8, 5, 0.06, 58, 180], ['fore2', 'fore3', 0.72, 5, 0.055, 58, 180]],
+};
+/** All over a part of its skin. on: the bones that part hangs on, apart: how near they stand, up: how much the skin has to look up there, -1..1, long, lean */
+export const COATS = {
+    back: { on: ['hip', 'chest', 'tail1'], apart: 0.07, up: 0.25, long: 0.085, lean: 62 },
+    mane: { on: ['neck1', 'neck2'], apart: 0.062, up: -0.35, long: 0.1, lean: 64 },
+    thighs: { on: ['hind1', 'fore1'], apart: 0.058, up: -0.4, long: 0.075, lean: 66 },
+    all: { on: ['hip', 'chest', 'tail1', 'tail2', 'neck1', 'neck2', 'hind1', 'fore1'], apart: 0.085, up: 0, long: 0.09, lean: 66 },
+};
+/** The parts of a look that grow so: { key of the look: its ways }. The key with "Of" behind it tells what it is made of: look.ridge = 'triple', look.ridgeOf = 'feather'. */
+export const GROWTHS = { ridge: RIDGES, crest: CRESTS, plume: PLUMES, spurs: SPURS, skirt: SKIRTS, coat: COATS };
+/** What of the painted form goes away for it (the names of its fins, form/rig.js). */
+export const INSTEAD_OF = { ridge: ['back'], crest: ['crown'], plume: ['tail'], spurs: ['arm', 'leg'], skirt: ['collar'], coat: [], ears: ['ear'] };
+/** Older parts of a look that stand in the same place: who has one of these has not that of its kind besides. */
+export const TAKEN_BY = { ridge: 'back', plume: 'tail', ears: 'fins' };
+
+/**
+ * Its ears. cell: on the sheet; away: [so far behind its eye, so many degrees up from there], long, wide, up: where it grows to: [back, up, aside], face: where its hollow looks: [ahead, up, aside], bend: how far its tip goes back, cup: how far its rims come forward; flat: a smooth round skin in the side of its head, no ear stands off; many: so many, each lower than the one before
+ */
+export const EARS = {
+    none: null,
+    disc: { cell: 23, away: [0.2, -8], long: 0.085, wide: 0.075, flat: true },
+    laid: { cell: 18, away: [0.16, 24], long: 0.19, wide: 0.105, up: [1, 0.42, 0.34], face: [0.25, -0.1, 1], bend: 0.1, cup: 0.3 },
+    fox: { cell: 16, away: [0.12, 48], long: 0.17, wide: 0.14, up: [0.28, 1, 0.4], face: [0.9, 0.05, 0.55], bend: 0.08, cup: 0.32 },
+    fennec: { cell: 16, away: [0.13, 40], long: 0.29, wide: 0.2, up: [0.42, 0.9, 0.62], face: [0.85, 0.1, 0.65], bend: 0.1, cup: 0.32 },
+    lynx: { cell: 20, away: [0.12, 46], long: 0.2, wide: 0.15, up: [0.3, 1, 0.42], face: [0.9, 0.05, 0.6], bend: 0.06, cup: 0.32 },
+    round: { cell: 17, away: [0.13, 40], long: 0.105, wide: 0.12, up: [0.3, 0.9, 0.7], face: [0.85, 0.15, 0.6], bend: 0.06, cup: 0.35 },
+    tiny: { cell: 17, away: [0.15, 26], long: 0.07, wide: 0.08, up: [0.6, 0.7, 0.7], face: [0.7, 0.1, 0.8], bend: 0.05, cup: 0.35 },
+    deer: { cell: 18, away: [0.15, 30], long: 0.21, wide: 0.125, up: [0.5, 0.46, 1], face: [0.8, 0.1, 0.35], bend: 0.12, cup: 0.36 },
+    hare: { cell: 19, away: [0.13, 50], long: 0.3, wide: 0.19, up: [0.62, 1, 0.3], face: [0.75, 0.1, 0.75], bend: 0.16, cup: 0.3 },
+    hanging: { cell: 18, away: [0.15, 32], long: 0.21, wide: 0.15, up: [0.35, 0.25, 1], face: [0.75, -0.2, 0.3], bend: 0.1, cup: 0.26, falls: 0.85 },
+    bat: { cell: 21, away: [0.13, 38], long: 0.23, wide: 0.21, up: [0.4, 0.95, 0.66], face: [0.88, 0.05, 0.62], bend: 0.1, cup: 0.28 },
+    leaf: { cell: 7, away: [0.15, 30], long: 0.21, wide: 0.13, up: [0.72, 0.5, 0.8], face: [0.6, 0.5, 0.5], bend: 0.16, cup: 0.2, tone: [0.38, 0.6, 0.27] },
+    fin: { cell: 22, away: [0.16, 8], long: 0.19, wide: 0.23, up: [1, 0.16, 0.62], face: [0.5, 0.12, 1], bend: 0.05, cup: 0.12, of: 'wing' },
+    gills: { cell: 12, away: [0.17, 30], long: 0.2, wide: 0.12, up: [0.85, 0.75, 0.7], face: [0.5, 0.2, 1], bend: 0.12, cup: 0.1, of: 'wing', many: 3 },
+};
+
+/** What each kind has by nature: { part: 'way material', ears }. What is painted of flames, waves, sand and crystals on its form goes away for it. */
+export const KIND_GROWTHS = {
+    frostling: { ridge: 'triple thorn', plume: 'fork thorn', spurs: 'joints thorn', ears: 'laid' },
+    schneeflitz: { ridge: 'low fur', plume: 'tuft fur', skirt: 'ruffs fur', ears: 'lynx' },
+    zapfenzahn: { ridge: 'double plate', plume: 'single plate', spurs: 'heels plate', ears: 'none' },
+    glitzerfirn: { ridge: 'triple feather', plume: 'fan feather', crest: 'comb feather', coat: 'mane feather', ears: 'deer' },
+    sandschnauz: { ridge: 'low scale', plume: 'single scale', skirt: 'collar frill', ears: 'disc' },
+    duenenhuepfer: { ridge: 'low fur', plume: 'tuft fur', ears: 'fennec' },
+    sonnenschuppe: { ridge: 'triple scale', plume: 'fan scale', crest: 'comb scale', ears: 'disc' },
+    kaktuskralle: { ridge: 'triple quills', ears: 'none' },
+    moosruecken: { ridge: 'triple moss', plume: 'tuft moss', coat: 'back moss', ears: 'round' },
+    blattwedel: { ridge: 'triple leaf', plume: 'fan leaf', crest: 'comb leaf', ears: 'leaf' },
+    pilzhuetchen: { ears: 'none' },
+    farnfluegel: { ridge: 'high fern', spurs: 'joints fern', ears: 'disc' },
+    plitschling: { ridge: 'high web', plume: 'fork web', spurs: 'heels web', ears: 'gills' },
+    wellenwusel: { ridge: 'high veil', plume: 'fan veil', spurs: 'heels web', ears: 'fin' },
+    perlenauge: { ridge: 'double weed', plume: 'fork weed', spurs: 'joints weed', ears: 'none' },
+    seerosenschweif: { ridge: 'low web', spurs: 'heels web', ears: 'disc' },
+    glutnase: { ridge: 'triple thorn', plume: 'fork thorn', crest: 'comb thorn', spurs: 'joints thorn', ears: 'disc' },
+    funkenfloh: { ridge: 'low quills', plume: 'tuft quills', crest: 'tuft quills', ears: 'hare' },
+    kohlebauch: { ridge: 'tiers scale', plume: 'single scale', ears: 'laid' },
+    flackerschweif: { ridge: 'low fur', plume: 'tuft fur', crest: 'mane fur', ears: 'fox' },
+    kieselkopf: { ridge: 'double plate', plume: 'single plate', ears: 'none' },
+    gipfelgucker: { ridge: 'low down', plume: 'tuft down', skirt: 'ruff down', ears: 'hanging' },
+    felsenpurzel: { ridge: 'triple plate', plume: 'single plate', ears: 'tiny' },
+    echohorn: { ridge: 'low fur', plume: 'fork frill', ears: 'bat' },
+};
+
+/** -> what grows on a dragon: { part: [way, material] }, a part that is there but bare: null; ears: a name of EARS or undefined */
+export function growthsOf({ species, look }) {
+    const kind = KIND_GROWTHS[species] ?? {}, own = {};
+    for (const part of [...Object.keys(GROWTHS), 'ears']) {
+        const [first, second] = look?.[TAKEN_BY[part]] ? [] : (kind[part] ?? '').split(' '), way = look?.[part] ?? first, material = look?.[`${part}Of`] ?? second ?? 'scale';
+        if (part === 'ears') { if (Object.hasOwn(EARS, way ?? '')) own.ears = way; } else if (way) own[part] = Object.hasOwn(GROWTHS[part], way) && Object.hasOwn(MATERIALS, material) ? [way, material] : null;
+    }
+    return own;
+}
