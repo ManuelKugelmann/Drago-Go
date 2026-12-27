@@ -1,7 +1,7 @@
 // The planks that lie ready on the shore, each with what is written on it, and the stock of struts.
 import { fittingSize } from '../../letters.js';
 import { boardOver, picture } from './art.js';
-import { FONT, drawTag, tagHalf } from './timber.js';
+import { FONT, drawRope, drawStrut, drawTag, tagHalf } from './timber.js';
 import { GOLD, INK, TIMBER } from './themes.js';
 import { PANEL, tileOf } from './view.js';
 
@@ -72,6 +72,18 @@ export function drawPile(ctx, view, planks, held, time, call) {
         const half = tagHalf(ctx, text, SMALL);
         drawTag(ctx, text, Math.max(EDGE + half, Math.min(view.width - EDGE - half, x)), y, SMALL);
     }
+}
+
+/** Within a budget, where the bundle lies otherwise: a short piece of wood and one of rope, each with what a cell of it costs. each: [wood, rope], as written. */
+export function drawPrices(ctx, view, each) {
+    const { pile, small: k } = view.panel, size = Math.max(13, Math.round(15 * k));
+    each.forEach((text, row) => {
+        const y = pile + PANEL.tile * (0.27 + row * 0.5), half = tagHalf(ctx, text, size);
+        const side = Math.min(view.panel.side, view.width - EDGE - 2 * half - 42 * k); // on the narrowest phone they move left, so that the prices end inside the window
+        if (row) drawRope(ctx, side + 5 * k, y + 5 * k, side + 31 * k, y - 5 * k, 3.4 * k, 1.5, 0);
+        else drawStrut(ctx, side + 5 * k, y + 5 * k, side + 31 * k, y - 5 * k, 8 * k, 0, 0);
+        drawTag(ctx, text, side + 40 * k + half, y, size);
+    });
 }
 
 /** How many struts are left: a bundle of beams and a number. */

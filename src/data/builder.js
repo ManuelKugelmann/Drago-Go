@@ -92,6 +92,16 @@ export const BUILDER_MATERIALS = {
     rope: { strong: 1, heavy: 0.2, slack: true },
 };
 
+// A bridge within a budget: the levels where a rope has a use beside wood (something to hang the deck on), how much more money there is than the
+// wooden struts of the hint cost, the sum it is rounded up to (round: from so many euros a cell of wood, to so many cents; top: never more than
+// that), how many struts such a bridge has at the most (pieces, by grade: its bill stays short, and in grade 1 under 20), and the topic a bill
+// of products needs.
+export const BUILDER_BUDGET = {
+    levels: ['hang', 'slant', 'knot'], more: 1.2, needs: 'math:times',
+    pieces: [{ from: 1, most: 3 }, { from: 2, most: 4 }],
+    round: [{ from: 1, cents: 100, top: 2000 }, { from: 2, cents: 500 }],
+};
+
 // What a round with the train asks before there are struts: what the train carries, written as a number (src/games/builder/weight.js).
 // one: what the weight 1 stands for, the weight of an empty wagon: a train comes to one · (1 + cart of its level).
 // Grades 1 and 2 weigh nothing: what lies in the wagons is counted, without a unit. count: two wagons, added. rows: wagons with
@@ -133,6 +143,7 @@ export const BUILDER_TEXT = {
         planks: 'Zieh Bretter in die Lücke, bis ihre Längen genau passen.',
         train: 'Rechne die Aufgabe. Dann zieh Balken zum gelben Punkt.',
         cart: 'Lade in den Wagen, was noch fehlt. Die Rechnung steht unten.',
+        budget: 'Setz Balken und Seile. Rechne, was sie kosten.',
         go: 'Fertig? Dann tippe auf „Los!“',
     },
     teachPlank: 'Zieh ein Brett zur Lücke!',
@@ -160,6 +171,16 @@ export const BUILDER_TEXT = {
     weighed: (sum) => `Stimmt! ${sum}. Jetzt die Balken!`,
     weighFirst: 'Erst rechnen, dann gibt es die Balken!',
     weighing: (sum) => 'Rechnen: ' + sum, // for who cannot see the picture
+    // a bridge within a budget: what its struts cost is worked out before the drive
+    billHow: (steps) => steps.map((step) => `${step}.`).join('\n'),
+    purse: (money) => `Geld: ${money}`, // on the board
+    budget: (gap, money) => `Genau ${gap}, das passt! Für Balken und Seile hast du ${money}.`,
+    bill: 'Was kostet das zusammen?',
+    billFirst: 'Erst rechnen: Was kostet das zusammen?',
+    afford: (total, left) => (left ? `${total}! ${left} bleiben übrig.` : `${total}! Genau so viel hast du.`),
+    dear: (total, money, cheaper) => `Das sind ${total}, du hast nur ${money}. Nimm etwas weg${cheaper ? ' oder nimm ein Seil' : ''}!`,
+    roped: 'Jetzt ist es ein Seil. Ein Seil kann nur ziehen!',
+    teachRope: 'Tipp auf den Balken: Er wird ein Seil.',
     // the wagon is loaded: what the dragon tells, and what it says to a load that is not the most it may take
     // (what is in the wagon already hangs on it as a tag, what a supply weighs stands on it, the sum on the board: the dragon only says how much may come along)
     load: {
@@ -198,6 +219,7 @@ export const BUILDER_TEXT = {
         shift: 'Platsch! Da hat sich was verschoben. Ein Dreieck hält besser!',
         bend: 'Platsch! Das lange Brett hat sich zu sehr gebogen.',
         strut: 'Platsch! Der rote Balken hatte zu viel zu tragen. Hilf ihm!',
+        rope: 'Platsch! Ein Seil kann nur ziehen. Dort muss ein Balken hin!',
     },
     hint: 'Tipp: Probier mal die gestrichelte Linie!',
     crossed: ['Juhu, sie hält! Das hat Spaß gemacht!', 'Drüben! Du baust ja super!', 'Hui, war das schön wackelig!'],

@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDER_BY_GRADE, BUILDER_SUPPLIES, BUILDER_TEXT, LEVELS as PLACES_TO_BUILD, STAGES } from '../src/data/builder.js';
+import { BUILDER_BUDGET, BUILDER_BY_GRADE, BUILDER_SUPPLIES, BUILDER_TEXT, LEVELS as PLACES_TO_BUILD, STAGES } from '../src/data/builder.js';
 import { MATHS_BY_GRADE } from '../src/data/curriculum.js';
 import { NUMBER_WORDS } from '../src/data/numberwords.js';
 import { shuffled, integer, pick } from '../src/tasks/chance.js';
 import { mathsTask } from '../src/tasks/maths.js';
 import { STEP, STRENGTH, createTruss, stepTruss } from '../src/games/builder/truss.js';
-import { blueprint, createSite, isClosed, join, joints, laidPlanks, lay, openings, slotFor, strutFault, strutsLeft, takePlank, takeStrut } from '../src/games/builder/site.js';
+import { blueprint, createSite, isClosed, join, joints, laidPlanks, lay, openings, slotFor, strutFault, strutsLeft, takePlank, takeStrut, turnStrut } from '../src/games/builder/site.js';
+import { billFor, budgetOf, canBill, cellsBetween, costsFor, money, piecesFor, piecesOf, spentOn } from '../src/games/builder/budget.js';
 import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
-import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, bridgesFor, crossingFor, isNovel, BRIDGES } from '../src/games/builder/rules.js';
+import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, bridgesFor, budgetRound, crossingFor, isNovel, workFor, BRIDGES } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
 import { PLACES, SACK, SUM_MOST, fullText, heldOf, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from '../src/games/builder/load.js';
 import { BED_MOST } from '../src/games/builder/train.js';
@@ -705,4 +706,129 @@ test('a language dragon writes the number words on the board; what it says about
         if (load) assert.match(fullText(load), /^\d+( kg)?$/);
     }
     assert.ok(words > 0, 'no sum in words at all');
+});
+
+test('a bridge within a budget: a strut costs its whole cells times the price of its material, and the bill adds them up', () => {
+    const level = PLACES_TO_BUILD.find(({ id }) => id === 'hang'), site = decked(level, [...decksOf(level).values()][0]);
+    brace(site);
+    const [first, second] = site.struts;
+    site.struts[1] = { ...second, of: 'rope' };
+    assert.ok(Number.isInteger(cellsBetween(site, first.a, first.b)) && cellsBetween(site, first.a, first.b) === cellsBetween(site, first.b, first.a)); // a diagonal is sawn from whole cells
+    assert.equal(cellsBetween(site, '0,3', '0,0'), 3);
+    for (const [grade, wood, rope] of [[1, 100, 100], [2, 200, 100], [3, 400, 300], [4, 400, 300], [6, 350, 225]]) {
+        const costs = costsFor(grade), pieces = piecesOf(site, costs), bill = billFor(site, costs);
+        assert.deepEqual([costs.wood, costs.rope], [wood, rope]);
+        assert.deepEqual(pieces.map(({ of, cents, cells }) => [of, cents / cells]), [['wood', wood], ['rope', rope]]);
+        assert.ok(pieces.every(({ cells }) => Number.isInteger(cells) && cells >= 1 && cells <= 7));
+        assert.equal(bill.total, spentOn(site, costs));
+        assert.equal(bill.total, pieces[0].cells * wood + pieces[1].cells * rope);
+        assert.equal(bill.answer, (bill.total / 100).toFixed(bill.total % 100 ? 2 : 0).replace('.', ','));
+        assert.ok(bill.sum.endsWith(' = ?') && bill.solved.endsWith(`= ${money(bill.total)}`) && bill.how.includes(money(bill.total)), bill.how);
+        assert.ok(!/\d [€k]/.test(bill.sum + bill.how), 'a number and its sign part');
+    }
+    assert.equal(money(400), '4\u00a0€');
+    assert.equal(money(225), '2,25\u00a0€');
+    assert.equal(billFor({ ...site, struts: [] }, costsFor(3)), null);
+    const alone = billFor({ ...site, struts: [first] }, costsFor(3)), plain = billFor({ ...site, struts: [first] }, costsFor(1));
+    assert.ok(alone.how === `${alone.solved}.` && plain.how === `${plain.solved}.`, 'one piece: one line');
+    const bill = billFor(site, costsFor(3)), dear = billFor(site, costsFor(1));
+    assert.match(bill.sum, /^\d · 4\u00a0€ \+ \d · 3\u00a0€ = \?$/);
+    assert.equal(dear.how, `${dear.solved}.`);
+    assert.match(dear.sum, /^\d\u00a0€ \+ \d\u00a0€ = \?$/); // a euro a cell: nothing to multiply
+    assert.match(bill.how, /^\d · 4\u00a0€ = \d+\u00a0€\.\n\d · 3\u00a0€ = \d+\u00a0€\.\n\d+\u00a0€ \+ \d+\u00a0€ = \d+\u00a0€\.$/);
+});
+
+test('a bridge within a budget has two ways: on every level of it, with every pile and grade, the wooden struts of the hint and the same with ropes where they are pulled both hold and both fit the money', () => {
+    for (const id of BUILDER_BUDGET.levels) for (const level of withPiles(PLACES_TO_BUILD.find((each) => each.id === id))) for (const ids of [...decksOf(level).values()].slice(0, 4)) {
+        const wood = decked(level, ids);
+        brace(wood);
+        const run = createCrossing(wood), pulled = new Map();
+        while (!isOver(run)) {
+            stepCrossing(run);
+            for (const bar of run.truss.bars) if (bar.kind === 'strut' && !bar.loose && Math.abs(bar.force) > Math.abs(pulled.get(bar.id) ?? 0)) pulled.set(bar.id, bar.force);
+        }
+        assert.equal(run.phase, 'across', `${id} ${ids}: the wooden struts fall`);
+        const roped = { ...wood, struts: wood.struts.map((strut) => (pulled.get(strut.id) > 0 ? { ...strut, of: 'rope' } : strut)) };
+        assert.ok(roped.struts.some((strut) => strut.of === 'rope'), `${id} ${ids}: no strut is pulled, a rope has no use`);
+        assert.ok(testDrive(roped).crossed, `${id} ${ids}: falls with ropes at ${roped.struts.filter((strut) => strut.of).map((strut) => `${strut.a}>${strut.b}`)}`);
+        for (const grade of [1, 2, 3, 5]) {
+            const costs = costsFor(grade), budget = budgetOf(wood, costs), dear = spentOn(wood, costs), cheap = spentOn(roped, costs);
+            assert.ok(dear <= budget && cheap <= dear && budget <= dear * 1.2 + 500, `${id} ${ids} grade ${grade}: ${cheap} and ${dear} of ${budget}`);
+            assert.ok((budget % (grade < 2 ? 100 : 500) === 0 || budget === dear) && budgetOf({ ...wood, struts: [] }, costs) === budget, 'the money does not depend on what stands');
+            assert.equal(budgetOf({ ...wood, level: { ...wood.level, room: 4 } }, costs), budget, 'nor on how many pieces there is room for');
+            if (grade === 1) assert.ok(budget <= 2000, `grade 1 reads ${budget}`);
+            if (costs.rope < costs.wood) assert.ok(cheap < dear, 'the ropes save nothing');
+        }
+    }
+});
+
+test('cart rounds take turns: the wagon is loaded, then struts are bought within a budget; a class that cannot work out the bill loads again', () => {
+    assert.deepEqual([0, 1, 2, 3, 4, 5, 7, 10, 13, 16].map((built) => workFor(built)), [null, 'load', null, null, 'budget', null, 'load', 'budget', 'load', 'budget']);
+    assert.equal(workFor(4, false), 'load');
+    assert.ok(canBill(1) && canBill(1, ['math:times']), 'a euro a cell is a plain sum');
+    assert.ok(canBill(2) && canBill(4) && !canBill(2, ['math:times']) && !canBill(3, ['math:times']) && canBill(3, ['math:divide']));
+    assert.ok(canBill(5) && canBill(7) && !canBill(6, ['math:times']));
+    assert.deepEqual([1, 2, 3, 6].map(piecesFor), [3, 4, 4, 4]);
+    for (let seed = 1; seed <= 40; seed++) {
+        const round = budgetRound({ random: seeded(seed), pieces: 4 }), ids = round.map(({ id }) => id);
+        assert.equal(round.length, BRIDGES);
+        assert.ok(ids.every((id) => BUILDER_BUDGET.levels.includes(id)) && new Set(ids).size === BRIDGES, String(ids));
+        assert.ok(BUILDER_BUDGET.levels.indexOf(ids[0]) < BUILDER_BUDGET.levels.indexOf(ids[1]), 'the easier one comes first');
+        for (const level of round) {
+            assert.ok(level.room === 4 && level.struts < 4 && (level.wagons ?? 1) === 1, level.id);
+            assert.ok(withPiles(PLACES_TO_BUILD.find(({ id }) => id === level.id)).some(({ pile }) => pile === level.pile));
+        }
+    }
+    // all of them come up
+    assert.equal(new Set(Array.from({ length: 40 }, (_, seed) => budgetRound({ random: seeded(seed + 1), pieces: 4 }).map(({ id }) => id)).flat()).size, BUILDER_BUDGET.levels.length);
+});
+
+test('within a budget only the bill limits the pieces: room for so many, a tap turns a beam into a rope and a rope away, and in grade 1 no bill is over 20', () => {
+    for (const id of BUILDER_BUDGET.levels) for (const plain of withPiles(PLACES_TO_BUILD.find((each) => each.id === id))) {
+        const level = { ...plain, room: piecesFor(3) }, site = decked(level, [...decksOf(plain).values()][0]), pairs = strutPairs(site);
+        for (const [a, b] of pairs) if (strutsLeft(site)) join(site, a, b);
+        assert.equal(site.struts.length, 4, `${id}: room for four`);
+        const more = pairs.find(([a, b]) => !site.struts.some((strut) => strut.a === a && strut.b === b));
+        if (more) assert.equal(strutFault(site, ...more), 'none');
+        else assert.ok(pairs.length === 4);
+        const [first] = site.struts;
+        assert.equal(turnStrut(site, first.id), 'rope');
+        assert.equal(site.struts[0].of, 'rope');
+        assert.equal(blueprint(site).bars.find((bar) => bar.id === first.id).slack, true);
+        assert.equal(turnStrut(site, first.id), 'gone');
+        assert.ok(site.struts.length === 3 && !site.struts.some((strut) => strut.id === first.id));
+        const longest = Math.max(...pairs.map(([a, b]) => cellsBetween(site, a, b)));
+        assert.ok(piecesFor(1) * longest * costsFor(1).wood <= 2000, `${id}: ${piecesFor(1)} pieces of ${longest} cells`);
+        assert.ok(piecesFor(2) * longest * costsFor(2).wood <= 10000);
+    }
+});
+
+test('a rope where the bridge pushes hangs loose: the bridge falls, and the dragon can say which piece it was', () => {
+    let fallen = 0;
+    for (const id of BUILDER_BUDGET.levels) for (const level of withPiles(PLACES_TO_BUILD.find((each) => each.id === id))) for (const ids of [...decksOf(level).values()].slice(0, 3)) {
+        const wood = decked(level, ids);
+        brace(wood);
+        const run = createCrossing(wood), most = new Map();
+        while (!isOver(run)) {
+            stepCrossing(run);
+            for (const bar of run.truss.bars) if (bar.kind === 'strut' && !bar.loose && Math.abs(bar.force) > Math.abs(most.get(bar.id) ?? 0)) most.set(bar.id, bar.force);
+        }
+        for (const strut of wood.struts.filter((each) => most.get(each.id) < 0)) {
+            const site = { ...wood, struts: wood.struts.map((each) => (each === strut ? { ...each, of: 'rope' } : each)) }, result = testDrive(site);
+            if (result.crossed) continue; // the others carry it
+            fallen += 1;
+            const cause = causeOf(site, result);
+            assert.deepEqual([cause.why, cause.id], ['rope', strut.id], `${id} ${ids}: ${strut.a}>${strut.b}`);
+            assert.ok(BUILDER_TEXT.fell.rope);
+        }
+        assert.notEqual(causeOf(wood, { broken: [] }).why, 'rope');
+    }
+    assert.ok(fallen >= 6, `only ${fallen} bridges fell`);
+});
+
+test('the bill of the struts counts like every other thing that is worked out', () => {
+    const level = PLACES_TO_BUILD.find(({ id }) => id === 'hang'), site = decked(level, [...decksOf(level).values()][0]), planks = laidPlanks(site).length;
+    assert.deepEqual(tallyOf([{ site, missed: [], bill: { done: true, missed: false } }]), { asked: planks + 1, right: planks + 1 });
+    assert.deepEqual(tallyOf([{ site, missed: [], bill: { done: true, missed: true } }]), { asked: planks + 1, right: planks });
+    assert.deepEqual(tallyOf([{ site, missed: [], bill: { done: false, missed: false } }]), { asked: planks, right: planks });
 });

@@ -16,14 +16,6 @@ function place(ctx, x, y, w, h, size) {
     ctx.fill();
 }
 
-/** The places alone, with nothing on them. */
-export function drawPlaces(ctx, view) {
-    for (let index = 0; index < PLACES; index++) {
-        const { x, y, w, h } = tileOf(view, index);
-        place(ctx, x, y, w, h, Math.min(w * 0.46, h * 0.5));
-    }
-}
-
 /** loaded: the places whose supply is in the wagon. items: what lies on them, [{ kind, text }]; text: what one weighs, '' where they are only counted. call: the dragon asks for them. */
 export function drawDock(ctx, view, loaded, items, time, call) {
     for (let index = 0; index < PLACES; index++) {

@@ -1,6 +1,6 @@
 // "Brückenbauer" (bridge builder), pure rules: which bridges a round has, what the sum of the planks says,
 // and when a round ends. Chance comes from the injected `random`. How a bridge holds is physics (truss.js).
-import { LEVELS, STAGES } from '../../data/builder.js';
+import { BUILDER_BUDGET, LEVELS, STAGES } from '../../data/builder.js';
 import { pick, shuffled } from '../../tasks/chance.js';
 import { gradeNumber, numberText } from './planks.js';
 import { isClosed, laidPlanks, openings } from './site.js';
@@ -21,14 +21,17 @@ export const BRIDGES = 2; // a round
 const CROSSINGS = ['walk', 'cart', 'train'];
 export const crossingFor = (built) => CROSSINGS[built % CROSSINGS.length];
 export const bridgesFor = (crossing) => (crossing === 'walk' ? BRIDGES + 1 : BRIDGES);
+// What a round with the cart asks besides the planks, in turn: its wagon is loaded ('load'), or struts and ropes are chosen within a budget and
+// what they cost is reckoned ('budget'). The first one is loading. billed: whether the class can work out such a bill (budget.js); else it loads.
+export const workFor = (built, billed = true) => (crossingFor(built) !== 'cart' ? null : billed && Math.floor(built / CROSSINGS.length) % 2 === 1 ? 'budget' : 'load');
 export const COMPANY = 2; // dragons that walk behind the one on foot, at the most
 /** friends: the child's dragons, in the order they came; turn: rounds ended, so it is not always the same two. -> the ones that come along */
 export function walkersFor(friends, friend, turn = 0) {
     const others = friends.filter(({ id }) => id !== friend.id);
     return others.map((_, k) => others[(k + turn) % others.length]).slice(0, COMPANY);
 }
-/** Whether this is the child's first round with its kind of crossing: what is new in it is shown once. */
-export const isNovel = (built) => built < CROSSINGS.length;
+/** Whether this is the child's first round with its kind of crossing, or its first within a budget: what is new in it is shown once. */
+export const isNovel = (built, work = null) => built < CROSSINGS.length * (work === 'budget' ? 2 : 1);
 
 /** The stages a grade gets, one after the other. */
 export const stagesFor = (grade) => STAGES.filter((stage) => stage.from <= Math.max(1, gradeNumber(grade)));
@@ -51,6 +54,12 @@ export function roundFor({ grade, built, random, fresh = null, bridges = BRIDGES
     const before = stages[stages.indexOf(stage) - 1]?.levels ?? [];
     if (ids.length < bridges) ids.unshift(...take(before, bridges - ids.length)); // the easier ones first
     return ids.map((id) => { const level = levelOf(id); return { ...level, pile: pick(random, pilesOf(level)) }; });
+}
+
+/** The bridges of a round within a budget: of its own levels, whatever the grade, the easier first. pieces: struts such a bridge has at the most. */
+export function budgetRound({ random, pieces, fresh = null, bridges = BRIDGES }) {
+    const { levels } = BUILDER_BUDGET, ids = fresh ? fresh.take(random, levels, bridges) : shuffled(random, levels).slice(0, bridges);
+    return ids.sort((a, b) => levels.indexOf(a) - levels.indexOf(b)).map((id) => { const level = levelOf(id); return { ...level, pile: pick(random, pilesOf(level)), room: pieces }; });
 }
 
 const unitOf = (site) => site.planks[0].value / site.planks[0].cells;
@@ -106,12 +115,12 @@ export function miss(missed, step) {
     if (!missed.includes(step)) missed.push(step);
 }
 
-/** bridges: [{ site, missed, cargo, weight }] -> { asked: things there were to work out, right: of them at the first go }.
- *  Every plank of a closed deck is one, and so are what the train carries, once written, and the load of a wagon that went ({ done, missed } each). */
+/** bridges: [{ site, missed, cargo, weight, bill }] -> { asked: things there were to work out, right: of them at the first go }.
+ *  Every plank of a closed deck is one, and so are what the train carries, once written, the load of a wagon that went, and the bill of the struts ({ done, missed } each). */
 export function tallyOf(bridges) {
     let asked = 0, right = 0;
-    for (const { site, missed, cargo, weight } of bridges) {
-        const steps = isClosed(site) ? laidPlanks(site).length : 0, acts = [cargo, weight].filter((act) => act?.done);
+    for (const { site, missed, cargo, weight, bill } of bridges) {
+        const steps = isClosed(site) ? laidPlanks(site).length : 0, acts = [cargo, weight, bill].filter((act) => act?.done);
         asked += steps + acts.length;
         right += steps - missed.filter((step) => step < steps).length + acts.filter((act) => !act.missed).length;
     }

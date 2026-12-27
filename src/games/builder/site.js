@@ -3,6 +3,7 @@
 import { BUILDER_MATERIALS } from '../../data/builder.js';
 
 export const REACH = 6.5; // cells the longest strut spans
+export const ROPE = 'rope';
 export const WOOD = 'wood'; // what a strut is made of where nothing else is said
 
 const keyOf = (x, y) => `${x},${y}`;
@@ -79,13 +80,22 @@ export function strutFault(site, a, b) {
     return strutsLeft(site) > 0 ? null : 'none';
 }
 
-export const strutsLeft = (site) => site.level.struts - site.struts.length;
+/** How many more struts may be set: as many as the level has; within a budget only the bill is to stay short (`room`). */
+export const strutsLeft = (site) => (site.level.room ?? site.level.struts) - site.struts.length;
 
 /** Puts a strut between two joints. of: what it is made of (BUILDER_MATERIALS), wood where nothing is said. -> whether it stands now */
 export function join(site, a, b, of = WOOD) {
     if (strutFault(site, a, b)) return false;
     site.struts.push({ id: `s${site.used++}`, a, b, ...(of === WOOD ? {} : { of }) });
     return true;
+}
+
+/** A tap on a strut that is paid for: a wooden one becomes a rope, a rope goes away. -> 'rope' | 'gone' */
+export function turnStrut(site, id) {
+    const strut = site.struts.find((each) => each.id === id);
+    if (strut.of) { takeStrut(site, id); return 'gone'; }
+    strut.of = ROPE;
+    return 'rope';
 }
 
 export function takeStrut(site, id) {
