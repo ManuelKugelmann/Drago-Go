@@ -52,7 +52,7 @@ KIND = {'~': 0, '=': 1, 'B': 1, 'T': 2, 'R': 3}  # 4: ground, 2: what is wild, t
 
 def swing(c, r, sin=math.sin):
     """on a long way the terraces swing up and down; what lies there swings with them, the water, too"""
-    return 5.5 * sin(c * .36 + r * .23) if TALL else 0.
+    return 5.5 * sin(c * .36 + r * .23 + .5) if TALL else 0.
 def bent(c, r):
     """the middle of a square in the landscape: x, d. Pushed aside, so that rows are no rows"""
     a = math.sin(c * 1.3 + r * 2.1 + SEED) + math.sin(c * .5 - r * .9 + 2 * SEED); b = math.sin(c * 1.9 - r * 1.1 + 3 * SEED) + math.sin(c * .43 + r * .7 + SEED)
