@@ -29,7 +29,7 @@ import { KEPT, drawLight, fadeOf, lightTowards } from '../light.js';
 import { lookOf } from '../look.js';
 import { approach, passable, thingAt } from '../rules.js';
 import { drawThing } from '../things.js';
-import { RESTS, cameraOver, crossingAt, freeMiddle, groundAt, gapAt, inPainting, lyingAt, placeOn, rowsCloser, seenAt, tapOn } from './place.js';
+import { RESTS, cameraOver, crossingAt, freeMiddle, groundAt, gapAt, inPainting, lyingAt, placeOn, restsOver, rowsCloser, seenAt, tapOn } from './place.js';
 
 const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
@@ -64,7 +64,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
     const widths = new Map();
     let tones = null, net = null;
     let hung = false, size = null, seen = null, look = null, view = null, free = 0, drawn = null, last = null, dressed = null;
-    let byHand = false, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, sighted = false;
+    let byHand = false, rests = RESTS, chosen = 1, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, sighted = false;
     let held = null, release = null, pressed = 0, dragged = false;
 
     function fail() {
@@ -214,9 +214,11 @@ export function createPainted(scene, { lost, ready, inSight }) {
         if (stands !== stoodAt) { stoodAt = stands; byHand = false; }
         const foot = groundOf({ x: dragon.x, y: dragon.look ?? dragon.y });
         if (!foot || (byHand && !up)) return;
-        const wish = cameraOver(place, seen, foot, free, up ? RESTS - (RESTS - 1) * up : look?.zoom ?? RESTS, width, height, up * 4); // at the end it looks up after Funkel
+        // so near that the columns beside it are in sight, and as much nearer or farther as the hand chose; at the end it looks up after Funkel
+        rests = restsOver(place, seen, dragon.x, dragon.look ?? dragon.y, width);
+        const near = rests * chosen, wish = cameraOver(place, seen, foot, free, up ? near - (near - 1) * up : near, width, height, up * 4);
         const share = look && scene.walker && !up ? 1 - Math.exp((-FOLLOWS * Math.min(250, now - drawnAt)) / 1000) : 1;
-        look = look ? { x: look.x + (wish.x - look.x) * share, y: look.y + (wish.y - look.y) * share, zoom: wish.zoom } : wish;
+        look = look ? within(seen, { x: look.x + (wish.x - look.x) * share, y: look.y + (wish.y - look.y) * share, zoom: look.zoom + (wish.zoom - look.zoom) * share }, width, height) : wish;
     }
 
     // What can be used right now and is in sight glints, one after the other. (A spot for a kind of dragon has its own light.)
@@ -245,6 +247,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
             move(from, to, times) {
                 look = gripped(seen, look, from, to, times, size.width, size.height);
                 byHand = true;
+                chosen = look.zoom / rests; // it stays so much nearer or farther when the camera goes with the dragon again
                 if (pressed) dragged = true;
                 if (last) api.draw(...last);
             },

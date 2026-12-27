@@ -2,7 +2,7 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { RESTS, atRest, cameraOver, crossingAt, groundAt, gapAt, inPainting, lyingAt, placeOn, rowsCloser, seenAt, tapOn } from '../src/adventure/painted/place.js';
+import { RESTS, atRest, cameraOver, crossingAt, groundAt, gapAt, inPainting, lyingAt, placeOn, restsOver, rowsCloser, seenAt, tapOn } from '../src/adventure/painted/place.js';
 import { LANDSCAPES } from '../src/data/landscapes.js';
 import { unpackFar } from '../src/kit/net.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
@@ -205,4 +205,33 @@ test('the gap a gate or a guardian stands in is measured on the relief; open gro
     const walled = { ...level, far: level.far.map((far, n) => (n % 11 >= 6 ? 90 : far)) }; // from 10 m right of the middle on the land is 10 m nearer
     const wide = gapAt(flat, walled, [0, 0, 0], 20);
     assert.ok(wide > 10 && wide < 11.5, `${wide}`);
+});
+
+test('the camera rests so that two columns to each side of the dragon are in sight on a phone, and no farther off than that takes', () => {
+    for (const { id, place } of places) {
+        let farther = 0, squares = 0;
+        for (const [width, height] of [[390, 780], [246, 437], [780, 360]]) {
+            const seen = placeOn(place, width, height);
+            place.spots.forEach((row, y) => row.forEach((spot, x) => {
+                if (!spot) return;
+                const zoom = restsOver(place, seen, x, y, width), [from] = atRest(seen, spot), label = `${id} ${width}x${height} at ${x},${y}`;
+                assert.ok(zoom >= 1 && zoom <= RESTS, `${label}: ${zoom}`);
+                squares += 1;
+                if (zoom < RESTS) farther += 1;
+                for (const side of [-2, 2]) {
+                    const beside = place.spots[y][x + side];
+                    if (!beside || zoom === 1) continue; // farther off than the whole painting it cannot go
+                    const [at, , px] = atRest(seen, beside);
+                    assert.ok((Math.abs(at - from) + 0.4 * place.cell * px) * zoom <= width / 2 + 1e-6, `${label}: the square ${side} columns beside it is ${Math.abs(at - from) * zoom} px away`);
+                }
+                // between two squares it is about between their two values: nothing jumps while the dragon walks
+                const next = row[x + 1] && restsOver(place, seen, x + 1, y, width), half = next && restsOver(place, seen, x + 0.5, y, width);
+                if (half && row[x + 2] && row[x + 3] && row[x - 1] && row[x - 2]) assert.ok(half >= Math.min(zoom, next) - 0.08 && half <= Math.max(zoom, next) + 0.08, `${label}: ${zoom}, ${half}, ${next}`);
+            }));
+        }
+        assert.ok(farther > 0 && farther < squares, `${id}: farther off at ${farther} of ${squares} squares`);
+    }
+    const lone = { unit: [100, 100], away: 100, cell: 5, up: [0, 0, 1], spots: [[[0, 0, 0]]] };
+    assert.equal(restsOver(lone, placeOn(lone, 390, 780), 0, 0, 390), RESTS, 'nothing beside it: as near as usual');
+    assert.equal(restsOver(lone, placeOn(lone, 390, 780), 4, 4, 390), RESTS);
 });

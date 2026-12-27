@@ -54,6 +54,23 @@ export function rowsCloser(place) {
 export const freeMiddle = (top, height) => (top + height * 0.8) / 2;
 
 const BODY = 0.45; // squares over its feet: what the camera keeps in the middle
+const BESIDE = { columns: 2, room: 0.45 }; // so many columns to each side of it are in sight, and so much of a square beyond their middles: half a thing
+
+/**
+ * How near the camera rests on somebody at x, y (squares, also between two): RESTS, or as much farther off as it takes for the columns beside
+ * it to be in sight in a window so wide (px). Where the land is near, columns lie wider apart in the picture. Never farther off than the whole painting.
+ */
+export function restsOver(place, seen, x, y, width) {
+    const here = groundAt(place, x, y);
+    if (!here) return RESTS;
+    const [from] = atRest(seen, here), most = Math.max(...[-1, 1].map((side) => {
+        const next = groundAt(place, x + side, y), far = groundAt(place, x + side * BESIDE.columns, y) ?? (next && here.map((part, i) => part + (next[i] - part) * BESIDE.columns));
+        if (!far) return 0;
+        const [at, , px] = atRest(seen, far);
+        return Math.abs(at - from) + BESIDE.room * place.cell * px;
+    }));
+    return Math.max(1, Math.min(RESTS, most ? width / 2 / most : RESTS));
+}
 
 /**
  * The camera that rests on somebody who stands at `foot` (metres), so near: its body is in the middle of the window, `free` px from its top, as far as the painting allows.
