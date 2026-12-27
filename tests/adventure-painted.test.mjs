@@ -1,0 +1,174 @@
+// The adventure's places as painted landscapes: where their squares lie, how the painting hangs in a window, where a tap goes.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { RESTS, atRest, cameraOver, crossingAt, groundAt, lyingAt, placeOn, seenAt, tapOn } from '../src/adventure/painted/place.js';
+import { LANDSCAPES } from '../src/data/landscapes.js';
+import { ISLANDS } from '../src/data/islands.js';
+import { readIsland } from '../src/adventure/rules.js';
+import { within } from '../src/kit/pan.js';
+
+const WINDOWS = [[390, 780], [780, 360], [246, 437], [360, 640], [412, 915], [568, 320], [1366, 700]];
+const places = Object.entries(LANDSCAPES).map(([id, place]) => ({ id, place, island: readIsland(ISLANDS.find((each) => each.id === id)) }));
+
+test('the painting covers every window, and a square is wide enough for a finger where the camera rests', () => {
+    assert.ok(places.length >= 1);
+    for (const { id, place } of places) {
+        for (const [width, height] of WINDOWS) {
+            const seen = placeOn(place, width, height), label = `${id} ${width}x${height}`;
+            assert.ok((place.unit[0] - 2 * seen.sides) * seen.unit >= width - 1e-6 && (place.unit[1] - seen.above - seen.below) * seen.unit >= height - 1e-6, `${label}: the painting ends inside the window`);
+            assert.deepEqual(seen.middle, [width / 2, height / 2]);
+            const cell = seen.unit * place.cell * RESTS;
+            assert.ok(cell >= 56 && cell <= 135, `${label}: a square is ${cell} px wide`);
+        }
+        const phone = placeOn(place, 390, 780).unit * place.cell * RESTS;
+        assert.ok(phone > 70 && phone < 85, `${id}: ${phone} px a square on a phone`);
+    }
+});
+
+test('the ground between two squares lies between them, and nobody stands where there is none', () => {
+    for (const { id, place, island } of places) {
+        assert.equal(place.spots.length, island.height, id);
+        for (const thing of island.things) assert.ok(groundAt(place, thing.x, thing.y), `${id}: ${thing.id} has no ground`);
+        let pairs = 0;
+        place.spots.forEach((row, y) => row.forEach((spot, x) => {
+            if (!spot) return;
+            assert.deepEqual(groundAt(place, x, y), spot);
+            for (const [dx, dy] of [[1, 0], [0, 1]]) {
+                const next = place.spots[y + dy]?.[x + dx];
+                if (!next) { assert.ok(groundAt(place, x + dx * 0.4, y + dy * 0.4).every((part, i) => Math.abs(part - spot[i]) < 1e-9), `${id}: beside a square without ground one stands on one's own`); continue; }
+                pairs += 1;
+                const half = groundAt(place, x + dx * 0.5, y + dy * 0.5), quarter = groundAt(place, x + dx * 0.25, y + dy * 0.25);
+                for (let i = 0; i < 3; i++) {
+                    assert.ok(Math.abs(half[i] - (spot[i] + next[i]) / 2) < 1e-9);
+                    assert.ok(Math.abs(quarter[i] - (spot[i] * 3 + next[i]) / 4) < 1e-9);
+                }
+            }
+        }));
+        assert.ok(pairs > 50, `${id}: ${pairs} ways from square to square`);
+        assert.equal(groundAt(place, 0, 0), null);
+        assert.equal(groundAt(place, -3, 40), null);
+    }
+});
+
+test('what the camera rests on is in the middle of the free part of the window, wherever the painting allows', () => {
+    for (const { id, place, island } of places) {
+        for (const [width, height] of WINDOWS) {
+            const seen = placeOn(place, width, height), free = height * 0.45;
+            let middle = 0, all = 0;
+            place.spots.forEach((row, y) => row.forEach((spot, x) => {
+                if (!spot) return;
+                all += 1;
+                const camera = cameraOver(place, seen, spot, free, RESTS, width, height), at = seenAt(seen, camera, [0, 0], width, height, spot), label = `${id} ${width}x${height} square ${x},${y}`;
+                assert.deepEqual(camera, within(seen, camera, width, height), `${label}: the camera shows what lies beside the painting`);
+                assert.ok(at.x > 20 && at.x < width - 20 && at.y > 20 && at.y < height - 4, `${label}: it stands at ${at.x}, ${at.y}`);
+                assert.ok(Math.abs(at.unit - (seen.unit * RESTS * place.away) / (place.away - spot[2])) < 1e-9);
+                if (Math.abs(at.x - width / 2) < 1 && Math.abs(at.y - at.unit * place.cell * 0.45 * place.up[1] - free) < at.unit * place.cell * 0.2) middle += 1;
+            }));
+            assert.ok(middle > all * (width > 1000 ? 0.05 : 0.2), `${id} ${width}x${height}: only ${middle} of ${all} squares can be in the middle`);
+        }
+        // the place where the level begins is seen with its things around it
+        const seen = placeOn(place, 390, 780), camera = cameraOver(place, seen, groundAt(place, island.start.x, island.start.y), 390, RESTS, 390, 780);
+        const near = island.things.filter((thing) => { const at = seenAt(seen, camera, [0, 0], 390, 780, groundAt(place, thing.x, thing.y)); return at.x > 0 && at.x < 390 && at.y > 0 && at.y < 780; });
+        assert.ok(near.length >= 3, `${id}: ${near.length} things in sight at the start`);
+    }
+});
+
+test('where a point is seen: at rest and through the camera the same, nearer is larger, the eye moved aside shifts what is far', () => {
+    const { place } = places[0], seen = placeOn(place, 390, 780), camera = { x: 195, y: 390, zoom: 1 };
+    for (const point of [[0, 0, 0], [12, -7, 0], [-30, 26, -37], [20, -20, 15]]) {
+        const [x, y, px] = atRest(seen, point), at = seenAt(seen, camera, [0, 0], 390, 780, point);
+        assert.ok(Math.abs(at.x - x) < 1e-9 && Math.abs(at.y - y) < 1e-9 && Math.abs(at.unit - px) < 1e-9, String(point));
+        const near = seenAt(seen, { ...camera, zoom: 2 }, [0, 0], 390, 780, point);
+        assert.ok(Math.abs(near.unit - 2 * px) < 1e-9 && Math.abs(near.x - 195 - 2 * (x - 195)) < 1e-9 && Math.abs(near.y - 390 - 2 * (y - 390)) < 1e-9);
+        const aside = seenAt(seen, camera, [3, 0], 390, 780, point);
+        assert.equal(Math.sign(Math.round((aside.x - x) * 1e6)) + 0, Math.sign(-point[2]) + 0, `${point}: what lies behind the plane goes with the eye, what lies before it against it`);
+    }
+    assert.ok(atRest(seen, [0, 0, 20])[2] > atRest(seen, [0, 0, 0])[2] && atRest(seen, [0, 0, 0])[2] > atRest(seen, [0, 0, -40])[2]);
+});
+
+test('a tap goes to the thing whose picture is hit or nearly hit, else to the nearest square, else nowhere', () => {
+    const chest = { tile: { x: 3, y: 2 }, left: 100, top: 100, right: 160, bottom: 160 }, small = { tile: { x: 5, y: 2 }, left: 200, top: 130, right: 220, bottom: 150 };
+    const squares = [{ tile: { x: 3, y: 3 }, x: 130, y: 200, unit: 60 }, { tile: { x: 4, y: 3 }, x: 190, y: 200, unit: 60 }, { tile: { x: 3, y: 2 }, x: 130, y: 155, unit: 55 }];
+    assert.deepEqual(tapOn([chest, small], squares, 130, 130), chest.tile);
+    assert.deepEqual(tapOn([chest, small], squares, 164, 104), chest.tile, 'a little beside it still means it');
+    assert.deepEqual(tapOn([chest, small], squares, 190, 160), small.tile, 'a small thing is as large as a finger');
+    assert.deepEqual(tapOn([chest, small], squares, 232, 140), small.tile);
+    assert.deepEqual(tapOn([chest, small], squares, 180, 140), small.tile, 'between two the nearer middle');
+    assert.deepEqual(tapOn([chest, small], squares, 172, 140), chest.tile);
+    assert.deepEqual(tapOn([chest, small], squares, 185, 205), { x: 4, y: 3 });
+    assert.deepEqual(tapOn([chest, small], squares, 150, 215), { x: 3, y: 3 });
+    const rows = [{ tile: { x: 1, y: 2 }, x: 100, y: 100, unit: 60 }, { tile: { x: 2, y: 1 }, x: 140, y: 78, unit: 60 }];
+    assert.deepEqual(tapOn([], rows, 125, 95), { x: 1, y: 2 }, 'a px up or down counts for more than one to the side: rows lie closer');
+    assert.equal(tapOn([chest, small], squares, 340, 420), null);
+    assert.equal(tapOn([], [], 10, 10), null);
+});
+
+test('every thing and every square of a place can be tapped where it is seen', () => {
+    for (const { id, place, island } of places) {
+        const seen = placeOn(place, 390, 780), camera = { x: 195, y: 390, zoom: 1 }, sees = (at) => seenAt(seen, camera, [0, 0], 390, 780, at);
+        const things = island.things.map((thing) => { const at = sees(groundAt(place, thing.x, thing.y)), wide = at.unit * place.cell; return { tile: { x: thing.x, y: thing.y }, left: at.x - wide / 2, right: at.x + wide / 2, top: at.y - wide * 0.9, bottom: at.y + wide * 0.1 }; });
+        const squares = place.spots.flatMap((row, y) => row.map((at, x) => at && { tile: { x, y }, ...sees(at), unit: sees(at).unit * place.cell })).filter(Boolean);
+        for (const thing of things) assert.deepEqual(tapOn(things, squares, (thing.left + thing.right) / 2, (thing.top + thing.bottom) / 2), thing.tile, `${id}: thing at ${thing.tile.x},${thing.tile.y}`);
+        const taken = new Set(island.things.map(({ x, y }) => `${x},${y}`));
+        let hidden = 0;
+        for (const square of squares) {
+            if (taken.has(`${square.tile.x},${square.tile.y}`)) continue;
+            const found = tapOn(things, squares, square.x, square.y);
+            if (found.x !== square.tile.x || found.y !== square.tile.y) hidden += 1; // behind a thing: a tap there means the thing
+            else assert.deepEqual(tapOn([], squares, square.x + 5, square.y - 3), square.tile);
+        }
+        assert.ok(hidden <= island.things.length * 2, `${id}: ${hidden} squares are hidden behind things`);
+    }
+});
+
+test('what lies on the ground is level with it: as wide as asked for, its far side higher in the picture and farther away', () => {
+    const { place } = places[0], { positions, uvs } = lyingAt([10, 5, -8], place.up, 6, 4);
+    assert.equal(positions.length, 18);
+    assert.equal(uvs.length, 12);
+    const corner = (n) => positions.slice(n * 3, n * 3 + 3), [farLeft, nearLeft, farRight] = [corner(0), corner(1), corner(2)];
+    assert.ok(Math.abs(farRight[0] - farLeft[0] - 6) < 1e-9 && Math.abs(Math.hypot(farLeft[1] - nearLeft[1], farLeft[2] - nearLeft[2]) - 4) < 1e-5);
+    assert.ok(farLeft[1] > nearLeft[1] && farLeft[2] < nearLeft[2]);
+    const across = [farLeft[0] - nearLeft[0], farLeft[1] - nearLeft[1], farLeft[2] - nearLeft[2]];
+    assert.ok(Math.abs(across[0] * place.up[0] + across[1] * place.up[1] + across[2] * place.up[2]) < 1e-9, 'it does not lean');
+    for (let i = 0; i < 3; i++) assert.ok(Math.abs([0, 1, 2, 3, 4, 5].reduce((sum, n) => sum + corner(n)[i], 0) / 6 - [10, 5, -8][i]) < 1e-9);
+});
+
+test('a bridge reaches from the ground before it to the ground behind it, also down to a lower bank, and is walked on', () => {
+    const near = (a, b, most = 1e-9) => a.every((part, i) => Math.abs(part - b[i]) <= most);
+    const middle = (a, b) => a.map((part, i) => (part + b[i]) / 2);
+    let seen = 0;
+    for (const { id, place, island } of places) {
+        for (const bridge of island.things.filter(({ kind }) => kind === 'bridge')) {
+            seen += 1;
+            const at = (x, y) => place.spots[y]?.[x] ?? null, here = at(bridge.x, bridge.y), { positions, uvs } = crossingAt(place, bridge.x, bridge.y), label = `${id} ${bridge.id}`;
+            assert.equal(positions.length, 72);
+            assert.equal(uvs.length, 48);
+            const corners = Array.from({ length: 24 }, (_, n) => ({ at: positions.slice(n * 3, n * 3 + 3), u: uvs[n * 2], v: uvs[n * 2 + 1] })), where = (u, v) => corners.find((corner) => corner.u === u && corner.v === v).at;
+            assert.ok(near(where(0.5, 0.5), here), `${label}: its middle is not its place`);
+            const [west, east, far, close] = [at(bridge.x - 1, bridge.y), at(bridge.x + 1, bridge.y), at(bridge.x, bridge.y - 1), at(bridge.x, bridge.y + 1)];
+            assert.ok((far && close) || (west && east), `${label}: no way across`);
+            // its ends lie where the dragon walks: in the middle between its place and the ground on either side
+            if (far && close && !(west && east)) {
+                assert.ok(near(where(0.5, 0), middle(here, far)) && near(where(0.5, 1), middle(here, close)), `${label}: it does not reach the banks`);
+                assert.ok(near(where(0.5, 0), groundAt(place, bridge.x, bridge.y - 0.5)) && near(where(0.5, 1), groundAt(place, bridge.x, bridge.y + 0.5)));
+                assert.ok(Math.abs(where(1, 0.5)[0] - where(0, 0.5)[0] - place.cell) < 1e-9);
+            } else {
+                assert.ok(near(where(0, 0.5), middle(here, west)) && near(where(1, 0.5), middle(here, east)), `${label}: it does not reach the banks`);
+                assert.ok(near(where(0, 0.5), groundAt(place, bridge.x - 0.5, bridge.y)) && near(where(1, 0.5), groundAt(place, bridge.x + 0.5, bridge.y)));
+            }
+            // the same corner is the same place in every piece: it has no cracks
+            for (const one of corners) for (const other of corners) if (one.u === other.u && one.v === other.v) assert.ok(near(one.at, other.at));
+            const longer = crossingAt(place, bridge.x, bridge.y, 1.25, 0.25).positions;
+            assert.ok(longer.slice(0, 3).every((part, i) => part !== positions[i]));
+        }
+    }
+    assert.ok(seen >= 2, `${seen} bridges`);
+    // without ground on both sides it lies level
+    const lone = { spots: [[null, null, null], [null, [0, 0, 0], null], [null, null, null]], cell: 6, up: [0, 0.9397, 0.342] }, flat = crossingAt(lone, 1, 1), level = lyingAt([0, 0, 0], lone.up, 6);
+    for (let n = 0; n < 24; n++) {
+        const u = flat.uvs[n * 2], v = flat.uvs[n * 2 + 1], corner = flat.positions.slice(n * 3, n * 3 + 3);
+        if (u === 0.5 || v === 0.5) continue;
+        const twin = [0, 1, 2, 3, 4, 5].find((m) => level.uvs[m * 2] === u && level.uvs[m * 2 + 1] === v);
+        assert.ok(near(corner, level.positions.slice(twin * 3, twin * 3 + 3)), `${u}, ${v}`);
+    }
+});

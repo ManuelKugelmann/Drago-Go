@@ -1,0 +1,104 @@
+// A place of the adventure as a painted landscape (data/landscapes.js): where its squares lie in the room, how it hangs in a window, where a
+// point of it is seen, and what a tap means. Pure. The camera that is moved over the painting is the one of kit/pan.js.
+import { eyeOn, within } from '../../kit/pan.js';
+
+const CELL = { px: 50, least: 38, most: 76, window: 390 * 780 }; // how wide a square is with the camera farthest away: px in a window of that many px², and its bounds
+export const RESTS = 1.5; // so much nearer the camera rests: a square is about 75 px wide on a phone
+const ABOVE = 0.06, BELOW = 0.02, SIDES = 0.02; // shares of the painting at its edges that are never seen: there it ends in nothing
+const FINGER = 48, NEAR = 6; // px a thing is wide and high for a finger at least; px beside it that still count
+const FLATTER = 1.6; // rows lie closer in the picture than columns: so much more a px up or down counts when the nearest square is looked for
+const REACH = 1.4; // squares: a tap farther from every square than this means none
+
+/** width, height: of the window, px. -> how the painting hangs there (kit/pan.js) */
+export function placeOn({ unit: size, away, cell }, width, height) {
+    const sides = size[0] * SIDES, above = size[1] * ABOVE, below = size[1] * BELOW;
+    const wished = Math.min(CELL.most, Math.max(CELL.least, CELL.px * Math.sqrt((width * height) / CELL.window)));
+    return { unit: Math.max(wished / cell, width / (size[0] - 2 * sides), height / (size[1] - above - below)), middle: [width / 2, height / 2], size, away, sides, above, below };
+}
+
+/** Where the ground is at a place of the level, metres. x, y: squares, whole numbers are their middles; between two it goes straight from one to the other. null where nobody stands. */
+export function groundAt({ spots }, x, y) {
+    const column = Math.floor(x), row = Math.floor(y), s = x - column, t = y - row;
+    const corners = [[column, row, (1 - s) * (1 - t)], [column + 1, row, s * (1 - t)], [column, row + 1, (1 - s) * t], [column + 1, row + 1, s * t]]
+        .map(([c, r, share]) => [spots[r]?.[c] ?? null, share]).filter(([spot, share]) => spot && share > 1e-9);
+    const whole = corners.reduce((sum, [, share]) => sum + share, 0);
+    return whole ? [0, 1, 2].map((i) => corners.reduce((sum, [spot, share]) => sum + spot[i] * share, 0) / whole) : null;
+}
+
+/** Where a point of the room is in the picture at rest (px, what a camera of kit/pan.js is aimed at), and how many px a metre has there: [x, y, px]. */
+export function atRest({ unit, middle, away }, [x, y, z]) {
+    const share = (unit * away) / (away - z);
+    return [middle[0] + x * share, middle[1] - y * share, share];
+}
+
+/** Where a point of the room is seen in the window by this camera, with the eye moved aside: { x, y: px, unit: px a metre has there }. */
+export function seenAt(seen, camera, aside, width, height, [x, y, z]) {
+    const { eye: [ex, ey, ez], window: { left, right, top } } = eyeOn(seen, camera, aside, width, height), px = width / (right - left), near = ez / (ez - z);
+    return { x: (ex + (x - ex) * near - left) * px, y: (top - ey - (y - ey) * near) * px, unit: px * near };
+}
+
+/** How far from the top of the window (px) the middle of its free part is: under the name (its lower edge, px), over the words, whose room never changes with what they say. */
+export const freeMiddle = (top, height) => (top + height * 0.8) / 2;
+
+const BODY = 0.45; // squares over its feet: what the camera keeps in the middle
+
+/**
+ * The camera that rests on somebody who stands at `foot` (metres), so near: its body is in the middle of the window, `free` px from its top, as far as the painting allows.
+ * higher: so many squares above it the camera looks instead.
+ */
+export function cameraOver(place, seen, foot, free, zoom, width, height, higher = 0) {
+    const metres = (BODY + higher) * place.cell, [x, y] = atRest(seen, foot.map((part, i) => part + place.up[i] * metres));
+    return within(seen, { x, y: y - (free - height / 2) / zoom, zoom }, width, height);
+}
+
+/**
+ * What a tap at x, y means. things: [{ tile, left, top, right, bottom }] what can be tapped, as seen, px; squares: [{ tile, x, y, unit: px a square is wide there }].
+ * -> the tile of the thing whose picture is hit or nearly hit (each counts as at least a finger wide and high; of several the one whose middle is nearest),
+ *    else the tile of the nearest square, else null.
+ */
+export function tapOn(things, squares, x, y) {
+    let best = null, least = Infinity;
+    for (const { tile, left, top, right, bottom } of things) {
+        const beside = Math.max(0, (FINGER - (right - left)) / 2) + NEAR, over = Math.max(0, (FINGER - (bottom - top)) / 2) + NEAR;
+        if (x < left - beside || x > right + beside || y < top - over || y > bottom + over) continue;
+        const apart = Math.hypot(x - (left + right) / 2, y - (top + bottom) / 2);
+        if (apart < least) [best, least] = [tile, apart];
+    }
+    if (best) return best;
+    for (const { tile, x: sx, y: sy, unit } of squares) {
+        const apart = Math.hypot(x - sx, (y - sy) * FLATTER) / unit;
+        if (apart < least && apart <= REACH) [best, least] = [tile, apart];
+    }
+    return best;
+}
+
+/** The corners of something that lies on the ground at `at`, so many metres wide and deep: positions and uvs for two triangles, its picture seen from above with the far side on top. */
+export function lyingAt(at, up, wide, deep = wide) {
+    const away = [0, up[2], -up[1]], CORNERS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]; // level with the ground, away from the eye
+    return {
+        positions: CORNERS.flatMap(([right, down]) => [at[0] + (right - 0.5) * wide, at[1] + (0.5 - down) * deep * away[1], at[2] + (0.5 - down) * deep * away[2]]),
+        uvs: CORNERS.flat(),
+    };
+}
+
+/**
+ * What lies across water or a gap at a square (a bridge, a way made by a dragon's power), `reach` squares long and wide: from the ground before it over its own
+ * place to the ground behind it, also where one bank lies lower than the other. Across is the way on which both neighbours have ground; without such a way it lies level.
+ * -> positions and uvs for stage.mesh: four pieces, its picture seen from above with the far side on top. lift: metres over the ground.
+ */
+export function crossingAt({ spots, cell, up }, x, y, reach = 1, lift = 0) {
+    const at = (column, row) => spots[row]?.[column] ?? null, here = at(x, y), away = [0, up[2], -up[1]], half = (cell / 2) * reach;
+    const [west, east, far, near] = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)], down = Boolean(far && near), along = Boolean(west && east);
+    const way = down && !along ? 'down' : along && !down ? 'along' : down ? 'down' : null;
+    const towards = (next) => next.map((part, i) => ((part - here[i]) / 2) * reach); // to the middle between the two, and as much further as it reaches
+    const step = (i, j) => { // i: -1 west .. 1 east; j: -1 far .. 1 near
+        const aside = way === 'along' && i ? towards(i < 0 ? west : east) : [i * half, 0, 0], on = way === 'down' && j ? towards(j < 0 ? far : near) : away.map((part) => -j * half * part);
+        return here.map((part, n) => part + aside[n] + on[n] + up[n] * lift);
+    };
+    const positions = [], uvs = [];
+    for (const j of [-1, 0]) for (const i of [-1, 0]) for (const [right, low] of [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]) {
+        positions.push(...step(i + right, j + low));
+        uvs.push((i + right + 1) / 2, (j + low + 1) / 2);
+    }
+    return { positions, uvs };
+}

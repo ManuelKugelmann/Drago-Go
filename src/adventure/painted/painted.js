@@ -1,0 +1,301 @@
+// A level as a painted landscape: one painting on its own relief (data/landscapes.js, kit/net.js), larger than the window. Things and the
+// dragon stand in it at their depth, so the land hides what is behind it and the far side is smaller. The camera goes with the dragon and
+// is moved and brought nearer by hand (kit/pan.js, kit/grip.js). A tap means a thing or a place on the ground, never a square (place.js).
+// Light and the end of the story go over it as over the other views (deep/deep.js, scene.js), which stay where this one cannot be shown.
+import { artPath, numbersPath } from '../../art.js';
+import { calm } from '../../calm.js';
+import { LANDSCAPES } from '../../data/landscapes.js';
+import { ADVENTURE_LIGHTS } from '../../data/light.js';
+import { createLean } from '../../encounter/lean.js';
+import { PLAIN_FROM, detail, fidelity } from '../../fidelity.js';
+import { gripPicture } from '../../kit/grip.js';
+import { netMesh, unpackFar } from '../../kit/net.js';
+import { eyeOn, gripped, pixelsAcross, within } from '../../kit/pan.js';
+import { shadow, shineOf } from '../../kit/soft.js';
+import { sceneRatio } from '../../scene3d/fitted.js';
+import { windowCamera } from '../../scene3d/maths.js';
+import { visit } from '../../scene3d/pace.js';
+import { createStage } from '../../scene3d/stage.js';
+import { letGo, unpacked } from '../../unpacked.js';
+import { FLAT, UPRIGHT, flatPicture, ringPicture, uprightPicture } from '../deep/pictures.js';
+import { drawStars } from '../deep/sky.js';
+import { asideFrom } from '../deep/eye.js';
+import { LIVING } from '../deep/walker.js';
+import { drawEnding } from '../ending.js';
+import { drawFound } from '../drawFound.js';
+import { SEAT, WAVES, asideAt, dragonAside, gazeAt, guardianAside } from '../farewell.js';
+import { KEPT, drawLight, fadeOf, lightTowards } from '../light.js';
+import { lookOf } from '../look.js';
+import { passable, thingAt } from '../rules.js';
+import { drawThing } from '../things.js';
+import { RESTS, cameraOver, crossingAt, freeMiddle, groundAt, lyingAt, placeOn, seenAt, tapOn } from './place.js';
+
+const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
+const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
+const GROWN = { gate: 1.2, guardian: 1.2 }; // what closes a gap in a rock step is as wide as the gap
+const FOOT = 0.1; // share of a thing's picture that lies under its foot
+const NEARER = { thing: 1, shade: 0.6, dragon: 1.6 }; // metres before its place on the ground: nothing stands in the ground
+const LIFT = 0.25; // metres what lies on the ground is above it
+const DRAGON = 1.7; // squares, the still picture
+const HOP = { still: 0.14, living: 0.05 }; // squares it hops from one to the next: a dragon that moves its legs needs it less
+const OWN = [1, 1, 1, 0]; // the light on the dragon: it keeps all of its colours
+const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is behind it: squares a second; a longer gap between two pictures counts as this many seconds
+const FOLLOWS = 3.5; // how fast the camera goes after the dragon, a second
+const SWAY = { aside: 3, up: 2 }; // metres the eye goes with the phone's tilt or the mouse: near land passes far land
+const GLINT = { every: 4200, lasts: 900, colour: '#ffe9a8', wide: 0.9, high: 0.75 }; // ms; what can be used glints in turn; squares
+const FUNKEL = { up: 0.72, at: 0.45 }; // as in deep.js: how far up Funkel flies at the end
+const ROOM = { near: 60, far: 2400 }; // metres from the eye between which everything lies
+
+/** scene: of createScene in scene.js. -> null where this place has no painting or there is no 3D, else as createDeep: { resize, draw, tileAt, spotOf, useArt, leave } */
+export function createPainted(scene, { lost, ready, inSight }) {
+    const { island } = scene, place = LANDSCAPES[island.id], glass = document.createElement('canvas');
+    if (!place || visit.tooSlow) return null;
+    let stage = null;
+    try { stage = createStage(glass, { patient: true }); } catch (error) { console.warn(error); }
+    if (!stage) return null;
+    const { cell, up } = place, air = lookOf(island).air, shade = shadow(), glint = shineOf(GLINT.colour), lean = createLean();
+    const shown = new Map(), upright = new Map(), nightly = fadeOf(island.theme, 'night');
+    let hung = false, size = null, seen = null, look = null, view = null, free = 0, drawn = null, last = null, dressed = null;
+    let byHand = false, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, ringAt = '', waved = false, sighted = false;
+    let canvasOf = null, release = null, pressed = 0, dragged = false;
+
+    function fail() {
+        if (!stage) return;
+        const gone = stage;
+        stage = null;
+        gone.dispose();
+        letHold();
+        lost();
+    }
+    glass.addEventListener('webglcontextlost', fail);
+
+    async function hang() {
+        const name = `deep/place-${island.id}`, most = pixelsAcross(place.unit, window.innerWidth, window.innerHeight, sceneRatio(), RESTS);
+        const [painting, relief] = await Promise.all([unpacked(artPath(name), most), fetch(numbersPath(name)).then((answer) => answer.json()).then((one) => ({ ...one, far: unpackFar(one) }))]);
+        if (!stage) return letGo(painting);
+        stage.mesh('place', netMesh(place, relief), painting); // solid: what lies on the ground is laid over it
+        const fine = await stage.ready();
+        letGo(painting); // the graphics card has it now
+        if (!stage) return;
+        if (!fine) throw new Error('the place cannot be drawn in depth');
+        hung = true;
+        ready();
+    }
+    hang().catch((error) => { console.warn(error); fail(); });
+
+    const before = ([x, y, z], nearer) => [x, y, z + nearer];
+    const above = ([x, y, z], metres) => [x + up[0] * metres, y + up[1] * metres, z + up[2] * metres];
+    const groundOf = ({ x, y }) => groundAt(place, x, y) ?? groundAt(place, Math.round(x), Math.round(y));
+    const sees = (point) => seenAt(seen, view.camera, view.aside, size.width, size.height, point);
+
+    // By night the place loses some of its own colour before the dark is laid over it; the dragon none, the things to tap less.
+    function fade(share) {
+        if (share === pale) return;
+        pale = share;
+        stage.light([1, 1, 1, share]);
+        shown.clear(); // the things are stood again, with their own light
+    }
+
+    function stand(thing, at, picture) {
+        const grown = GROWN[thing.kind] ?? 1;
+        upright.set(thing.id, picture);
+        stage.sheet(thing.id, { at: before(at, NEARER.thing), width: UPRIGHT.wide * cell * grown, height: UPRIGHT.tall * cell * grown, below: FOOT, picture, light: [1, 1, 1, pale * KEPT] });
+        stage.sheet(`${thing.id} shade`, { at: before(at, NEARER.shade), width: cell * 0.8 * grown, height: cell * 0.2 * grown, below: 0.5, picture: shade, shared: true });
+    }
+
+    // A thing is painted again only when something about it has changed.
+    function dressThings(state) {
+        if (dressed !== scene.art) { dressed = scene.art; shown.clear(); }
+        for (const thing of island.things) {
+            const now = [state.done[thing.id], state.steps[thing.id], thing.kind === 'shrine' || thing.kind === 'exit' ? state.placed : 0, Boolean(scene.ending || scene.found)].join();
+            if (shown.get(thing.id) === now) continue;
+            shown.set(thing.id, now);
+            const at = groundOf(thing), px = PIECE_PX[fidelity()];
+            if (!at) continue;
+            const paint = (ctx, T) => { ctx.translate(-thing.x * T, -thing.y * T); drawThing(ctx, island, state, thing, T, scene.art, Boolean(scene.ending || scene.found)); };
+            if (LYING(thing)) stage.mesh(thing.id, crossingAt(place, thing.x, thing.y, FLAT, LIFT), flatPicture(px, paint), { soft: true });
+            else stand(thing, at, uprightPicture(px, paint));
+        }
+    }
+
+    // At the end of the story all who stand before the shrine make room, and watch Funkel go. -> where the dragon is
+    function makeRoom(state, dragon) {
+        const shrine = island.things.find(({ kind }) => kind === 'shrine'), way = asideAt(scene.ending.seconds);
+        const moved = (who, { x, y }) => ({ x: who.x + x * way, y: who.y + y * way }), goes = dragonAside(dragon, shrine);
+        for (const thing of island.things) {
+            const at = upright.has(thing.id) && thing !== shrine && passable(island, state, thing.x, thing.y) && groundOf(moved(thing, guardianAside(thing, shrine, dragon)));
+            if (at) stand(thing, at, upright.get(thing.id));
+        }
+        if (way === 1) scene.walker?.stay('right');
+        else if (way && goes.x) scene.walker?.go(dragon, { x: dragon.x + goes.x, y: dragon.y });
+        if (!waved && scene.ending.seconds > WAVES) { waved = true; scene.walker?.wave(); }
+        return { ...dragon, ...moved(dragon, goes), facing: 1, hop: goes.x ? Math.sin(way * Math.PI) : 0 };
+    }
+
+    // Where it stops it takes half a step to the side of what is behind it, so that is not hidden. Little by little, so it does not jump;
+    // a still dragon is not drawn again once it stands, so then it has to be there.
+    function stepAside(state, target, now) {
+        const behind = thingAt(island, state.x, state.y - 1), stops = !target || behind === thingAt(island, target.x, target.y);
+        const goal = behind && stops && !scene.ending && upright.has(behind.id) ? asideFrom(island, state, state) : 0;
+        const most = !scene.walker && !target ? Infinity : SIDESTEP.speed * Math.min(SIDESTEP.gap, (now - stepped) / 1000);
+        stepped = now;
+        aside += Math.max(-most, Math.min(most, goal - aside));
+    }
+    // beside its square: on the next one's ground where there is one, else as far over the water as its feet stay on its own
+    function footOf(dragon) {
+        const next = aside && place.spots[Math.round(dragon.y)]?.[Math.round(dragon.x) + Math.sign(aside)], at = groundOf(next ? { ...dragon, x: dragon.x + aside } : dragon);
+        return at && !next && aside ? [at[0] + aside * cell, at[1], at[2]] : at;
+    }
+
+    function dressDragon(dragon) {
+        const foot = footOf(dragon);
+        if (!foot) return;
+        const at = before(foot, NEARER.dragon), living = scene.walker?.picture();
+        stage.sheet('dragon shade', { at: before(foot, NEARER.shade + 0.5), width: cell * 1.1, height: cell * 0.26, below: 0.5, picture: shade, shared: true });
+        if (living?.width) {
+            stage.sheet('dragon', { at: above(at, dragon.hop * HOP.living * cell), width: LIVING.wide * cell, height: LIVING.tall * cell, below: 1 - LIVING.floor - 0.04, picture: living, light: OWN });
+            stage.repaint('dragon');
+            return;
+        }
+        const { picture } = scene, wide = picture.width || picture.naturalWidth, high = picture.height || picture.naturalHeight;
+        if (!wide || !high) return; // the fallback picture is still loading
+        stage.sheet('dragon', { at: above(at, dragon.hop * HOP.still * cell), width: DRAGON * cell * dragon.facing, height: (DRAGON * cell * high) / wide, below: 0.06, picture, light: OWN });
+        stage.repaint('dragon'); // it may have painted itself since
+    }
+
+    // The camera goes with the dragon, softly where the place is drawn again and again anyway; what was moved by hand stays until the dragon goes on.
+    function follow(dragon, up, now) {
+        const stands = `${dragon.x} ${dragon.look ?? dragon.y}`, { width, height } = size;
+        if (stands !== stoodAt) { stoodAt = stands; byHand = false; }
+        const foot = groundOf({ x: dragon.x, y: dragon.look ?? dragon.y });
+        if (!foot || (byHand && !up)) return;
+        const wish = cameraOver(place, seen, foot, free, up ? RESTS - (RESTS - 1) * up : look?.zoom ?? RESTS, width, height, up * 4); // at the end it looks up after Funkel
+        const share = look && scene.walker && !up ? 1 - Math.exp((-FOLLOWS * Math.min(250, now - drawnAt)) / 1000) : 1;
+        look = look ? { x: look.x + (wish.x - look.x) * share, y: look.y + (wish.y - look.y) * share, zoom: wish.zoom } : wish;
+    }
+
+    // What can still be used glints, one after the other.
+    function glints(state, now) {
+        const open = scene.walker && !calm() && detail('scene') < PLAIN_FROM && !scene.ending ? island.things.filter((thing) => !state.done[thing.id] && thing.kind !== 'exit') : [];
+        const turn = Math.floor(now / GLINT.every), part = (now % GLINT.every) / GLINT.lasts, at = open.length && part < 1 ? groundOf(open[turn % open.length]) : null;
+        if (!at) return stage.remove('glint');
+        const strong = Math.sin(part * Math.PI);
+        stage.sheet('glint', { at: before(above(at, GLINT.high * cell), NEARER.dragon), width: GLINT.wide * cell * (0.6 + 0.4 * strong), height: GLINT.wide * cell * (0.6 + 0.4 * strong), below: 0.5, picture: glint, shared: true, glow: 1, onTop: true, haze: [0, 0, 0, 1 - strong] });
+    }
+
+    function ring(target) {
+        const at = target && groundOf(target), key = at ? at.join() : '';
+        if (key === ringAt) return;
+        ringAt = key;
+        if (at) stage.mesh('ring', lyingAt(above(at, LIFT * 2), up, 0.72 * cell), ringPicture(), { soft: true }); else stage.remove('ring');
+    }
+
+    // The picture is gripped on the level's own canvas; a drag that ends there is no tap on a place.
+    function hold(canvas) {
+        if (canvasOf === canvas) return;
+        letHold();
+        canvasOf = canvas;
+        const was = canvas.style.touchAction, down = () => { if (!pressed++) dragged = false; }, lifted = () => { pressed = Math.max(0, pressed - 1); };
+        const tapped = (event) => { if (!dragged) return; dragged = false; event.stopImmediatePropagation(); event.preventDefault(); };
+        canvas.style.touchAction = 'none';
+        canvas.addEventListener('pointerdown', down);
+        for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, lifted);
+        canvas.addEventListener('click', tapped, true);
+        const letGrip = gripPicture(canvas, {
+            may: () => Boolean(look && size) && !scene.ending,
+            move(from, to, times) {
+                look = gripped(seen, look, from, to, times, size.width, size.height);
+                byHand = true;
+                if (pressed) dragged = true;
+                if (last) api.draw(...last);
+            },
+        });
+        release = () => {
+            letGrip();
+            canvas.style.touchAction = was;
+            canvas.removeEventListener('pointerdown', down);
+            for (const end of ['pointerup', 'pointercancel']) canvas.removeEventListener(end, lifted);
+            canvas.removeEventListener('click', tapped, true);
+        };
+    }
+    function letHold() { release?.(); release = canvasOf = null; }
+
+    const api = {
+        useArt() { dressed = null; },
+        resize(canvas) {
+            const box = canvas.getBoundingClientRect(), ratio = sceneRatio(), root = canvas.parentElement;
+            size = { width: box.width || 328, height: box.height || 400, ratio };
+            seen = placeOn(place, size.width, size.height);
+            if (look) look = within(seen, look, size.width, size.height);
+            // the dragon stands in the middle of what the name above and the words below leave free
+            free = freeMiddle(Math.max(0, (root?.querySelector('.adventure-header')?.getBoundingClientRect().bottom ?? box.top) - box.top), size.height);
+            scene.walker?.fit(seen.unit * RESTS * cell);
+            canvas.width = glass.width = Math.round(size.width * ratio);
+            canvas.height = glass.height = Math.round(size.height * ratio);
+            hold(canvas);
+        },
+        draw(canvas, state, dragon, target) {
+            if (!stage || !size) return;
+            const ctx = canvas.getContext('2d'), { ratio, width, height } = size, now = performance.now();
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            last = [canvas, state, dragon, target];
+            if (!hung) { ctx.fillStyle = air; ctx.fillRect(0, 0, width, height); return; }
+            drawn = state;
+            const gaze = scene.ending ? gazeAt(scene.ending.seconds) : 0;
+            fade(scene.fade[0] + (nightly - scene.fade[0]) * gaze);
+            dressThings(state);
+            if (scene.ending) dragon = makeRoom(state, dragon);
+            follow(dragon, gaze, now);
+            if (!look) return;
+            // the eye goes with the phone's tilt only where the place is drawn again and again anyway: for a dragon that lives
+            const sways = scene.walker && !calm() ? 1 - gaze : 0, leant = sways ? lean.at(Math.min(0.25, (now - drawnAt) / 1000)) : 0;
+            drawnAt = now;
+            view = { camera: look, aside: [leant * SWAY.aside * sways, sways ? lean.up() * SWAY.up * sways : 0] };
+            stepAside(state, target, now);
+            dressDragon(dragon);
+            glints(state, now);
+            ring(target);
+            stage.look(windowCamera({ ...eyeOn(seen, view.camera, view.aside, width, height), ...ROOM }));
+            stage.draw();
+            if (!sighted) { sighted = true; inSight(); }
+            ctx.drawImage(glass, 0, 0, width, height);
+            const at = (tile) => { const { x, y, unit } = sees(groundOf(tile) ?? [0, 0, 0]); return { x, y, unit: unit * cell }; };
+            const light = gaze ? lightTowards(scene.light, ADVENTURE_LIGHTS.night, gaze) : scene.light;
+            drawLight({ ...size, light, glows: scene.glows, shade: scene.shade ??= document.createElement('canvas') }, canvas, dragon, (pool) => {
+                const { x, y, unit } = at(pool);
+                return { x, y: y - unit * 0.3, reach: pool.reach * unit, flat: 0.6 };
+            });
+            if (!scene.ending && !scene.found) return;
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            const shrine = island.things.find((thing) => thing.kind === 'shrine'), seat = at(shrine);
+            if (scene.found) return drawFound(ctx, size, scene.found, { x: seat.x, y: seat.y - seat.unit * (1 - SEAT), unit: seat.unit });
+            const horizon = Math.max(0, sees([0, place.unit[1] * 0.25, -cell * 8]).y);
+            drawStars(ctx, size, horizon, gaze);
+            // the end of the story is told in the plane the shrine stands in
+            const plane = { island, width, height, tile: seat.unit, cameraX: (shrine.x + 0.5) * seat.unit - seat.x, cameraY: (shrine.y + 1) * seat.unit - seat.y };
+            plane.lift = 1 + gaze * Math.max(0, ((shrine.y + SEAT) * seat.unit - plane.cameraY - horizon * FUNKEL.at) / (FUNKEL.up * seat.unit) - 1);
+            ctx.setTransform(ratio, 0, 0, ratio, -plane.cameraX * ratio, -plane.cameraY * ratio);
+            drawEnding(ctx, plane, scene.ending, { ...dragon, x: (at(dragon).x + plane.cameraX) / seat.unit - 0.5 });
+        },
+        /** Where the middle of a square is in the picture: { x, y, unit }; null before the first picture. */
+        spotOf(tile) {
+            const at = view && groundOf(tile);
+            if (!at) return null;
+            const { x, y, unit } = sees(at);
+            return { x, y: y - unit * cell * 0.15, unit: unit * cell };
+        },
+        tileAt(x, y) {
+            if (!view) return { x: -1, y: -1 };
+            const things = island.things.map((thing) => {
+                const at = groundOf(thing), spot = at && sees(at), wide = spot && spot.unit * cell * (GROWN[thing.kind] ?? 1);
+                if (!spot) return null;
+                const flat = LYING(thing) || (drawn && passable(island, drawn, thing.x, thing.y)); // what is walked over is as flat as the ground
+                return { tile: { x: thing.x, y: thing.y }, left: spot.x - wide / 2, right: spot.x + wide / 2, top: spot.y - (flat ? wide / 4 : wide * 0.9), bottom: spot.y + (flat ? wide / 4 : wide * 0.1) };
+            }).filter(Boolean);
+            const squares = place.spots.flatMap((row, r) => row.map((at, c) => at && { tile: { x: c, y: r }, ...sees(at) })).filter(Boolean).map((one) => ({ ...one, unit: one.unit * cell }));
+            return tapOn(things, squares, x, y) ?? { x: -1, y: -1 };
+        },
+        leave() { lean.stop(); letHold(); const gone = stage; stage = null; gone?.dispose(); },
+    };
+    return api;
+}
