@@ -29,7 +29,8 @@ import { KEPT, drawLight, fadeOf, lightTowards } from '../light.js';
 import { lookOf } from '../look.js';
 import { approach, passable, thingAt } from '../rules.js';
 import { drawThing } from '../things.js';
-import { RESTS, cameraOver, cameraUp, crossingAt, freeMiddle, groundAt, gapAt, inPainting, inWindow, lyingAt, openSky, placeOn, restsOver, rowsCloser, seenAt, tapOn } from './place.js';
+import { createDusk } from './dusk.js';
+import { RESTS, cameraOver, cameraUp, crossingAt, fliesAside, freeMiddle, fromPainting, groundAt, gapAt, inPainting, inWindow, lyingAt, openSky, placeOn, restsOver, rowsCloser, seenAt, tapOn } from './place.js';
 
 const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
@@ -48,7 +49,8 @@ const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is be
 const FOLLOWS = 3.5; // how fast the camera goes after the dragon, a second
 const SWAY = { aside: 0.012, up: 0.008 }; // shares of how far away it is, the eye goes with the phone's tilt or the mouse: near land passes far land
 const GLINT = { every: 4200, lasts: 900, colour: '#ffe9a8', wide: 0.9, high: 0.75 }; // ms; what can be used glints in turn; squares
-const FUNKEL = { up: 0.72, at: 0.45 }; // as in deep.js: how far up Funkel flies at the end; here: so far down from the name of the place to where the sky ends
+const FUNKEL = { up: 0.72, right: 1.7, at: 0.45 }; // as in deep.js: how far up Funkel flies at the end; here: so far down from the name of the place to where the sky ends
+const STARRY = { many: 160, around: [[0, 0], [-7, 0], [7, 0], [0, -7], [0, 7]] }; // stars over a painted sky, before those before a peak are left out; px around a star where the sky is open too
 const ROOM = { near: 60, far: 2400 }; // metres from the eye between which everything lies
 
 /** scene: of createScene in scene.js. -> null where this place has no painting or there is no 3D, else as createDeep: { resize, draw, tileAt, spotOf, useArt, leave } */
@@ -62,7 +64,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
     const shown = new Map(), upright = new Map(), lain = new Map(), lights = new Map(), nightly = fadeOf(island.theme, 'night');
     const flatter = rowsCloser(place), small = place.unit.map((side) => Math.round((TONE.px * side) / Math.min(...place.unit)));
     const widths = new Map();
-    let tones = null, net = null, farthest = null;
+    let tones = null, net = null, farthest = null, dusk = null, flies = null;
     let hung = false, size = null, seen = null, look = null, view = null, free = 0, named = 0, under = 0, drawn = null, last = null, dressed = null;
     let byHand = false, rests = RESTS, chosen = 1, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, sighted = false;
     let held = null, release = null, pressed = 0, dragged = false;
@@ -220,9 +222,19 @@ export function createPainted(scene, { lost, ready, inSight }) {
         const near = rests * chosen, own = cameraOver(place, seen, foot, free, up && !place.sky ? near - (near - 1) * up : near, width, height, place.sky ? 0 : up * 4);
         // there the painting is seen up to its very top, where the sky is
         const shrine = up && groundOf(island.things.find(({ kind }) => kind === 'shrine')), high = shrine && cameraUp(place, seen, shrine, near, width, height, under), hangs = high ? { ...seen, above: seen.above * (1 - up) } : seen;
+        if (high && flies === null) flies = fliesTo(high, shrine);
         const wish = high ? within(hangs, { x: own.x + (high.x - own.x) * up, y: own.y + (high.y - own.y) * up, zoom: own.zoom + (high.zoom - own.zoom) * up }, width, height) : own;
         const share = look && scene.walker && !up ? 1 - Math.exp((-FOLLOWS * Math.min(250, now - drawnAt)) / 1000) : 1;
         look = look ? within(hangs, { x: look.x + (wish.x - look.x) * share, y: look.y + (wish.y - look.y) * share, zoom: look.zoom + (wish.zoom - look.zoom) * share }, width, height) : wish;
+    }
+
+    // How high Funkel ends, px from the window's top: between the name of the place and where the sky ends.
+    const endsAt = (horizon) => (horizon > named ? named + (horizon - named) * FUNKEL.at : horizon * FUNKEL.at);
+    // Funkel ends where the sky is open: looked for once, as the camera will see it when all have looked up, so that its whole way leads there.
+    function fliesTo(camera, shrine) {
+        const { width, height } = size, at = (point) => seenAt(seen, camera, [0, 0], width, height, point), seat = at(shrine), horizon = Math.max(0, at([0, place.unit[1] * (0.5 - place.sky), 0]).y);
+        farthest ??= net.far.reduce((most, far) => Math.max(most, far), 0);
+        return fliesAside((x, y) => openSky(net, farthest, ...inWindow(seen, camera, x, y, width, height)), seat.x, FUNKEL.right * seat.unit * cell, endsAt(horizon), seat.unit * cell, width);
     }
 
     // What can be used right now and is in sight glints, one after the other. (A spot for a kind of dragon has its own light.)
@@ -281,6 +293,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
             if (look) look = within(seen, look, size.width, size.height);
             byHand = false; // in a window of another shape the camera finds the dragon again
             under = 0;
+            flies = null;
             // the dragon stands in the middle of what the name above and the words below leave free
             named = Math.max(0, (root?.querySelector('.adventure-header')?.getBoundingClientRect().bottom ?? box.top) - box.top);
             free = freeMiddle(named, size.height);
@@ -314,6 +327,13 @@ export function createPainted(scene, { lost, ready, inSight }) {
             stage.draw();
             if (!sighted) { sighted = true; inSight(); }
             ctx.drawImage(glass, 0, 0, width, height);
+            const horizon = gaze && place.sky ? Math.max(0, sees([0, place.unit[1] * (0.5 - place.sky), 0]).y) : 0; // where the painting's sky ends; in a cave there is none
+            if (horizon) {
+                farthest ??= net.far.reduce((most, far) => Math.max(most, far), 0);
+                dusk ??= createDusk(net, farthest, place.sky);
+                const corner = fromPainting(seen, view.camera, 0, 0, width, height), end = fromPainting(seen, view.camera, 1, 1, width, height);
+                dusk(ctx, size, corner, [end[0] - corner[0], end[1] - corner[1]], horizon, gaze); // the sky gets deeper towards its top
+            }
             const at = (tile) => { const { x, y, unit } = sees(groundOf(tile) ?? [0, 0, 0]); return { x, y, unit: unit * cell }; };
             const usual = island.theme === 'cave' ? ADVENTURE_LIGHTS.hall : scene.light, light = gaze ? lightTowards(usual, ADVENTURE_LIGHTS.night, gaze) : usual;
             drawLight({ ...size, light, glows: scene.glows, shade: scene.shade ??= document.createElement('canvas') }, canvas, dragon, (pool) => {
@@ -324,12 +344,12 @@ export function createPainted(scene, { lost, ready, inSight }) {
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             const shrine = island.things.find((thing) => thing.kind === 'shrine'), seat = at(shrine);
             if (scene.found) return drawFound(ctx, size, scene.found, { x: seat.x, y: seat.y - seat.unit * (1 - SEAT), unit: seat.unit });
-            const horizon = Math.max(0, sees([0, place.unit[1] * (0.5 - (place.sky ?? 0)), 0]).y); // where the painting's sky ends; in a cave there is none
-            farthest ??= net.far.reduce((most, far) => Math.max(most, far), 0);
-            drawStars(ctx, size, horizon, gaze, (x, y) => openSky(net, farthest, ...inWindow(seen, view.camera, x, y, width, height))); // no star stands before a peak
+            const open = (x, y) => openSky(net, farthest, ...inWindow(seen, view.camera, x, y, width, height));
+            drawStars(ctx, size, horizon, gaze, (x, y) => STARRY.around.every(([dx, dy]) => open(x + dx, y + dy)), STARRY.many); // no star stands before a peak, or at its rim
             // the end of the story is told in the plane the shrine stands in
             const plane = { island, width, height, tile: seat.unit, cameraX: (shrine.x + 0.5) * seat.unit - seat.x, cameraY: (shrine.y + 1) * seat.unit - seat.y };
-            plane.lift = 1 + gaze * Math.max(0, ((shrine.y + SEAT) * seat.unit - plane.cameraY - (horizon > named ? named + (horizon - named) * FUNKEL.at : horizon * FUNKEL.at)) / (FUNKEL.up * seat.unit) - 1);
+            plane.lift = 1 + gaze * Math.max(0, ((shrine.y + SEAT) * seat.unit - plane.cameraY - endsAt(horizon)) / (FUNKEL.up * seat.unit) - 1);
+            plane.aside = flies ?? 1;
             ctx.setTransform(ratio, 0, 0, ratio, -plane.cameraX * ratio, -plane.cameraY * ratio);
             drawEnding(ctx, plane, scene.ending, { ...dragon, x: (at(dragon).x + plane.cameraX) / seat.unit - 0.5 });
         },

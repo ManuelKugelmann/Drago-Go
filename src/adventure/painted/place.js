@@ -100,6 +100,22 @@ export function cameraUp(place, seen, shrine, near, width, height, under = heigh
 /** Whether the painting shows open sky at a spot (shares of it from its upper left corner): there its relief is as far away as it ever is. farthest: the largest of net.far. */
 export const openSky = (net, farthest, u, v) => u >= 0 && u <= 1 && v >= 0 && v <= 1 && farAt(net, u, v) > farthest * 0.995;
 
+const FLIES = { tries: [1, -1, 1.5, -1.5, 0.6, -0.6, 2, -2, 2.5, -2.5, 0.25, -0.25], room: 0.55, edge: 0.6 }; // where Funkel may end, times its usual way aside; squares of open sky around it, and to the window's sides
+
+/**
+ * How many times as far aside as usual Funkel flies at the end of the story, so that it ends in open sky with room around it: to the right as
+ * always if the sky is open there, else the same way to the left, else the nearest free spot at that height. open(x, y): is the sky open at a
+ * point of the window? x: where its seat is; reach: px its usual way aside; y: how high it ends; square: px. -> 1 where nothing is free.
+ */
+export function fliesAside(open, x, reach, y, square, width) {
+    const room = FLIES.room * square, around = [[0, 0], ...Array.from({ length: 8 }, (_, n) => [Math.cos((n * Math.PI) / 4) * room, Math.sin((n * Math.PI) / 4) * room])];
+    const free = (times) => x + reach * times > FLIES.edge * square && x + reach * times < width - FLIES.edge * square && around.every(([dx, dy]) => open(x + reach * times + dx, y + dy));
+    return FLIES.tries.find(free) ?? 1;
+}
+
+/** Where a spot of the painting (shares) is in the window (px), seen by this camera at rest: the other way round of inWindow. */
+export const fromPainting = ({ unit, middle, size }, { x, y, zoom }, u, v, width, height) => [width / 2 + ((u - 0.5) * size[0] * unit + middle[0] - x) * zoom, height / 2 + ((v - 0.5) * size[1] * unit + middle[1] - y) * zoom];
+
 /** Which spot of the painting (shares) is seen at a point of the window (px) by this camera. */
 export function inWindow({ unit, middle, size }, { x, y, zoom }, px, py, width, height) {
     return [0.5 + (x + (px - width / 2) / zoom - middle[0]) / unit / size[0], 0.5 + (y + (py - height / 2) / zoom - middle[1]) / unit / size[1]];
