@@ -9,6 +9,8 @@ import { newRound as clocks } from '../games/clock/rules.js';
 import { newRound as comparing, reason } from '../games/compare/rules.js';
 import { newRound as digging, said, shown as depthOf, told } from '../games/dig/rules.js';
 import { added, newRound as doubling, question as doubled, shown } from '../games/double/rules.js';
+import { newRound as machines } from '../games/gears/rules.js';
+import { question as machineAsks, solution } from '../games/gears/why.js';
 import { newRound as cooking, worked } from '../games/kitchen/rules.js';
 import { inSmall } from '../games/kitchen/orders.js';
 import { newRound as tunnels, reckoned, signText } from '../games/maze/rules.js';
@@ -75,6 +77,17 @@ const game = (id, subject, name, note, from, made) => ({
 const other = { left: 'right', right: 'left' };
 const NAMES = new Map(DIG_FINDS.map(({ id, name }) => [id, name]));
 
+/** A machine of the "Räderwerk" in words: what the child sees on the wall. -> { question, right, wrong } */
+const WAYS = { 1: 'rechts herum', [-1]: 'links herum' }, wheelCount = (many) => (many === 1 ? '1 Rad' : `${many} Räder`);
+function machineRow(machine) {
+    const { kind, wheels, turns, answer, sets, needs, hole, sack } = machine, ask = machineAsks(machine), hung = (sacks) => sacks.map(({ at, weight }) => (kind === 'sum' ? weight : `${weight} an Haken ${at}`)).join(' und ') || 'nichts';
+    if (kind === 'way') return { question: `${wheels.length} Räder, die Kurbel dreht ${WAYS[turns]}. ${ask}`, right: WAYS[answer], wrong: [WAYS[-answer]] };
+    if (kind === 'gap') return { question: `Die Kurbel dreht ${WAYS[turns]}, der Pfeil am letzten Rad zeigt ${WAYS[needs]}. ${ask}`, right: wheelCount(sets[answer].length), wrong: sets.filter((_, i) => i !== answer).map((set) => wheelCount(set.length)) };
+    if (kind === 'turns') return { question: `Räder mit ${wheels.join(', ')} Zähnen. ${ask}`, right: `${answer}-mal` };
+    const left = `Links hängt ${hung(machine.left)}, rechts ${hung(machine.right)}`;
+    return kind === 'hang' ? { question: `${left}, dazu kommt ein Sack mit ${sack}. ${ask}`, right: `Haken ${answer}` } : { question: `${left}${kind === 'far' ? `, der leere Sack hängt an Haken ${hole}` : ''}. ${ask}`, right: String(answer) };
+}
+
 const WORD_GAMES = [['german', 1], ['english', 3], ['italian', 3]]; // and the first class that plays them
 
 const gameLists = [
@@ -93,6 +106,7 @@ const gameLists = [
     game('dig', 'math', 'Steinschatz', 'Wie tief liegt der Fund?', 1, (grade, random) => { const { band, clues } = digging({ grade, random }); return clues.map((clue) => ({
         question: [clue.flags.map(({ at }) => `Fahne bei ${depthOf(band, at)}.`).join(' '), said(band, clue)].filter(Boolean).join(' '), right: depthOf(band, clue.at), why: `${NAMES.get(clue.find)}. ${told(band, clue).replace('Hier ist nichts. ', '')}`,
     })); }),
+    game('gears', 'math', 'Räderwerk', 'Räder und Hebel: Wohin, wie oft, wie schwer, an welchen Haken.', 1, (grade, random) => machines({ grade, random }).map((machine) => ({ ...machineRow(machine), why: solution(machine) }))),
     game('double', 'math', 'Schneeball-Doppel', 'Zwei gleiche Schneebälle werden einer.', 1, (grade, random) => { const round = doubling({ grade, random }); return round.values.slice(1).map((_, at) => {
         const { a, sum, choices } = doubled(random, round, at + 1);
         return { question: `${shown(round, a)} + ${added(round, a)} = ?`, right: shown(round, sum), wrong: choices.filter(({ kind }) => kind !== 'right').map(({ value }) => shown(round, value)) };

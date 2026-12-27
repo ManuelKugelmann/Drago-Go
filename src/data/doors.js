@@ -6,7 +6,7 @@ export const BEHIND = [
     { at: ['library', 'school', 'college', 'university', 'books'], games: ['story', 'bridge', 'sentence', 'articles', 'gems', 'trio'], finds: { fibre: 2 } },
     { at: ['bakery', 'cafe', 'restaurant', 'fast_food', 'ice_cream', 'supermarket', 'marketplace', 'greengrocer', 'deli'], games: ['kitchen', 'slice', 'compare'], finds: { wood: 2 } },
     { at: ['place_of_worship', 'town_hall'], games: ['clock', 'pyramid', 'gems'], lands: ['crystal', 'four-stones'], finds: { stone: 2 } },
-    { at: ['castle', 'museum', 'monument', 'attraction', 'art_gallery', 'theatre'], games: ['dig', 'treasure', 'maze', 'pyramid', 'ember'], lands: ['cavern', 'sea', 'crystal', 'four-stones'], finds: { stone: 1, crystal: 1 } },
+    { at: ['castle', 'museum', 'monument', 'attraction', 'art_gallery', 'theatre'], games: ['dig', 'treasure', 'maze', 'pyramid', 'ember', 'gears'], lands: ['cavern', 'sea', 'crystal', 'four-stones'], finds: { stone: 1, crystal: 1 } },
     { at: ['pitch', 'stadium', 'sports_centre', 'playground', 'athletics', 'golf'], games: ['race', 'double', 'ride', 'lovers', 'pairs'], lands: ['snow', 'oasis'], finds: { fibre: 1, wood: 1 } },
     { at: ['park', 'garden', 'picnic_site', 'campsite', 'viewpoint'], games: ['sudoku', 'path', 'builder', 'race', 'lovers', 'pairs'], lands: ['forest', 'four-stones', 'oasis', 'snow'], finds: { wood: 1, fibre: 1 } },
 ];

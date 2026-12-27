@@ -24,6 +24,10 @@ export const TUNES = {
     'tidy:right': { steps: [1, 4], gap: 0.07, volume: 0.36 },
     'tidy:off': { steps: [2, 1], gap: 0.14, volume: 0.24 },
     'tidy:shelf': { steps: [0, 2, 4, 5], gap: 0.08, volume: 0.42 },
+    // the old machine: it is set going, the gate goes up, it stops
+    'gears:run': { steps: [0, 1, 0, 1], gap: 0.12, volume: 0.2, pluck: true },
+    'gears:right': { steps: [1, 3, 5], gap: 0.08, volume: 0.4 },
+    'gears:off': { steps: [2, 1], gap: 0.14, volume: 0.24 },
     'room:photo': { steps: [4, 7], gap: 0.05, volume: 0.24 },
     'room:right': { steps: [1, 4], gap: 0.07, volume: 0.36 },
     'room:away': { steps: [3, 5], gap: 0.06, volume: 0.3 },

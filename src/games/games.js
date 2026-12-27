@@ -36,6 +36,7 @@ export const GAMES = [
     { id: 'double', art: 'encounter-ice', name: 'Schneeball-Doppel', parts: 'Schnee|ball-Doppel', subjects: ['math'], fromGrade: 1, load: () => import('./double/double.js') },
     { id: 'dig', art: 'start', name: 'Steinschatz', parts: 'Stein|schatz', subjects: ['math'], fromGrade: 1, load: () => import('./dig/dig.js') },
     { id: 'tidy', art: 'game-tidy', sky: true, inside: true, name: 'Aufräumhöhle', parts: 'Aufräum|höhle', subjects: ['math'], fromGrade: 1, load: () => import('./tidy/tidy.js') },
+    { id: 'gears', art: 'game-tidy', sky: true, inside: true, name: 'Räderwerk', parts: 'Räder|werk', subjects: ['math'], fromGrade: 1, load: () => import('./gears/gears.js') },
     { id: 'slice', art: 'encounter-meadow', calm: true, name: 'Obstsalat', parts: 'Obst|salat', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./slice/slice.js') },
 ];
 
