@@ -81,16 +81,28 @@ export function cameraOver(place, seen, foot, free, zoom, width, height, higher 
     return within(seen, { x, y: y - (free - height / 2) / zoom, zoom }, width, height);
 }
 
-const LOOKS_UP = { sky: 0.25, shrine: 0.78 }; // at the end of the story: where the sky ends, and where the shrine is at the lowest, shares of the window from its top
+const LOOKS_UP = { sky: 1 / 3, shrine: 0.7, feet: 1.25 }; // at the end of the story: so far down the window the sky reaches at least, and there the shrine stands, shares of the window from its top; so many squares under the shrine the dragon's feet are, which the words do not cover
 
 /**
- * The camera at the end of the story, when all look up after Funkel: the edge of the sky (place.sky) a quarter down the window, as far as the shrine
- * (metres) stays in sight and the painting reaches; up to its very top. -> null where the place has no sky.
+ * The camera at the end of the story, when all look up after Funkel: the shrine (metres) in the lower third of the window, what stands behind it
+ * above it, and the sky (place.sky: where it ends) over the upper third at least. near: as near as the camera was; it goes back only as far as
+ * the sky needs, and up to the very top of the painting. under: where the words begin, px from the top of the window; the dragon beside the
+ * shrine stays above them. -> null where the place has no sky.
  */
-export function cameraUp(place, seen, shrine, zoom, width, height) {
+export function cameraUp(place, seen, shrine, near, width, height, under = height) {
     if (!place.sky) return null;
-    const [, sky] = atRest(seen, [0, place.unit[1] * (0.5 - place.sky), 0]), [x, stands] = atRest(seen, shrine);
-    return within({ ...seen, above: 0 }, { x, y: Math.max(sky + (0.5 - LOOKS_UP.sky) * height / zoom, stands - (LOOKS_UP.shrine - 0.5) * height / zoom), zoom }, width, height);
+    const [, sky] = atRest(seen, [0, place.unit[1] * (0.5 - place.sky), 0]), [x, stands, px] = atRest(seen, shrine), feet = LOOKS_UP.feet * place.cell * px;
+    const room = Math.min((LOOKS_UP.shrine * height - LOOKS_UP.sky * height) / Math.max(1e-6, stands - sky), (under - LOOKS_UP.sky * height) / Math.max(1e-6, stands - sky + feet));
+    const zoom = Math.max(1, Math.min(near, room)), down = Math.min(LOOKS_UP.shrine * height, under - feet * zoom);
+    return within({ ...seen, above: 0 }, { x, y: stands - (down - height / 2) / zoom, zoom }, width, height);
+}
+
+/** Whether the painting shows open sky at a spot (shares of it from its upper left corner): there its relief is as far away as it ever is. farthest: the largest of net.far. */
+export const openSky = (net, farthest, u, v) => u >= 0 && u <= 1 && v >= 0 && v <= 1 && farAt(net, u, v) > farthest * 0.995;
+
+/** Which spot of the painting (shares) is seen at a point of the window (px) by this camera. */
+export function inWindow({ unit, middle, size }, { x, y, zoom }, px, py, width, height) {
+    return [0.5 + (x + (px - width / 2) / zoom - middle[0]) / unit / size[0], 0.5 + (y + (py - height / 2) / zoom - middle[1]) / unit / size[1]];
 }
 
 /**

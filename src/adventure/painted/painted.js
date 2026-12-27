@@ -29,7 +29,7 @@ import { KEPT, drawLight, fadeOf, lightTowards } from '../light.js';
 import { lookOf } from '../look.js';
 import { approach, passable, thingAt } from '../rules.js';
 import { drawThing } from '../things.js';
-import { RESTS, cameraOver, cameraUp, crossingAt, freeMiddle, groundAt, gapAt, inPainting, lyingAt, placeOn, restsOver, rowsCloser, seenAt, tapOn } from './place.js';
+import { RESTS, cameraOver, cameraUp, crossingAt, freeMiddle, groundAt, gapAt, inPainting, inWindow, lyingAt, openSky, placeOn, restsOver, rowsCloser, seenAt, tapOn } from './place.js';
 
 const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
@@ -62,8 +62,8 @@ export function createPainted(scene, { lost, ready, inSight }) {
     const shown = new Map(), upright = new Map(), lain = new Map(), lights = new Map(), nightly = fadeOf(island.theme, 'night');
     const flatter = rowsCloser(place), small = place.unit.map((side) => Math.round((TONE.px * side) / Math.min(...place.unit)));
     const widths = new Map();
-    let tones = null, net = null;
-    let hung = false, size = null, seen = null, look = null, view = null, free = 0, drawn = null, last = null, dressed = null;
+    let tones = null, net = null, farthest = null;
+    let hung = false, size = null, seen = null, look = null, view = null, free = 0, under = 0, drawn = null, last = null, dressed = null;
     let byHand = false, rests = RESTS, chosen = 1, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, sighted = false;
     let held = null, release = null, pressed = 0, dragged = false;
 
@@ -214,12 +214,13 @@ export function createPainted(scene, { lost, ready, inSight }) {
         if (stands !== stoodAt) { stoodAt = stands; byHand = false; }
         const foot = groundOf({ x: dragon.x, y: dragon.look ?? dragon.y });
         if (!foot || (byHand && !up)) return;
+        if (up && !under) under = wordsBegin();
         // so near that the columns beside it are in sight, and as much nearer or farther as the hand chose; at the end it looks up after Funkel
         rests = restsOver(place, seen, dragon.x, dragon.look ?? dragon.y, width);
-        const near = rests * chosen, own = cameraOver(place, seen, foot, free, up ? near - (near - 1) * up : near, width, height, place.sky ? 0 : up * 4);
+        const near = rests * chosen, own = cameraOver(place, seen, foot, free, up && !place.sky ? near - (near - 1) * up : near, width, height, place.sky ? 0 : up * 4);
         // there the painting is seen up to its very top, where the sky is
-        const shrine = up && groundOf(island.things.find(({ kind }) => kind === 'shrine')), high = shrine && cameraUp(place, seen, shrine, own.zoom, width, height), hangs = high ? { ...seen, above: seen.above * (1 - up) } : seen;
-        const wish = high ? within(hangs, { x: own.x + (high.x - own.x) * up, y: own.y + (high.y - own.y) * up, zoom: own.zoom }, width, height) : own;
+        const shrine = up && groundOf(island.things.find(({ kind }) => kind === 'shrine')), high = shrine && cameraUp(place, seen, shrine, near, width, height, under), hangs = high ? { ...seen, above: seen.above * (1 - up) } : seen;
+        const wish = high ? within(hangs, { x: own.x + (high.x - own.x) * up, y: own.y + (high.y - own.y) * up, zoom: own.zoom + (high.zoom - own.zoom) * up }, width, height) : own;
         const share = look && scene.walker && !up ? 1 - Math.exp((-FOLLOWS * Math.min(250, now - drawnAt)) / 1000) : 1;
         look = look ? within(hangs, { x: look.x + (wish.x - look.x) * share, y: look.y + (wish.y - look.y) * share, zoom: look.zoom + (wish.zoom - look.zoom) * share }, width, height) : wish;
     }
@@ -232,6 +233,12 @@ export function createPainted(scene, { lost, ready, inSight }) {
         if (!at) return stage.remove('glint');
         const strong = Math.sin(part * Math.PI);
         stage.sheet('glint', { at: before(above(at, GLINT.high * cell), NEARER.dragon), width: GLINT.wide * cell * (0.6 + 0.4 * strong), height: GLINT.wide * cell * (0.6 + 0.4 * strong), below: 0.5, picture: glint, shared: true, glow: 1, onTop: true, haze: [0, 0, 0, 1 - strong] });
+    }
+
+    // Where the words that are said begin, px from the top of the picture, if they lie over its middle; else its lower edge. Looked up once for a window, when all look up.
+    function wordsBegin() {
+        const box = held?.getBoundingClientRect(), words = held?.parentElement?.querySelector('.adventure-talk')?.getBoundingClientRect(), middle = box && box.left + box.width / 2;
+        return words?.height && words.left < middle && words.right > middle ? words.top - box.top : size.height;
     }
 
     // The picture is gripped on the level's own canvas; a drag that ends there is no tap on a place.
@@ -273,6 +280,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
             seen = placeOn(place, size.width, size.height);
             if (look) look = within(seen, look, size.width, size.height);
             byHand = false; // in a window of another shape the camera finds the dragon again
+            under = 0;
             // the dragon stands in the middle of what the name above and the words below leave free
             free = freeMiddle(Math.max(0, (root?.querySelector('.adventure-header')?.getBoundingClientRect().bottom ?? box.top) - box.top), size.height);
             scene.walker?.fit(seen.unit * RESTS * cell);
@@ -316,7 +324,8 @@ export function createPainted(scene, { lost, ready, inSight }) {
             const shrine = island.things.find((thing) => thing.kind === 'shrine'), seat = at(shrine);
             if (scene.found) return drawFound(ctx, size, scene.found, { x: seat.x, y: seat.y - seat.unit * (1 - SEAT), unit: seat.unit });
             const horizon = Math.max(0, sees([0, place.unit[1] * (0.5 - (place.sky ?? 0)), 0]).y); // where the painting's sky ends; in a cave there is none
-            drawStars(ctx, size, horizon, gaze);
+            farthest ??= net.far.reduce((most, far) => Math.max(most, far), 0);
+            drawStars(ctx, size, horizon, gaze, (x, y) => openSky(net, farthest, ...inWindow(seen, view.camera, x, y, width, height))); // no star stands before a peak
             // the end of the story is told in the plane the shrine stands in
             const plane = { island, width, height, tile: seat.unit, cameraX: (shrine.x + 0.5) * seat.unit - seat.x, cameraY: (shrine.y + 1) * seat.unit - seat.y };
             plane.lift = 1 + gaze * Math.max(0, ((shrine.y + SEAT) * seat.unit - plane.cameraY - horizon * FUNKEL.at) / (FUNKEL.up * seat.unit) - 1);
