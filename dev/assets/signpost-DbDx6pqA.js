@@ -1,0 +1,1 @@
+import{hn as e}from"./index-Kv-9hC51.js";import{a as t}from"./light-B3oR1fhe.js";var n=(e,n)=>e.style.setProperty(`--light`,t[n].signs);function r(t){t.classList.add(`way-sign`);let n=new Image;n.alt=``,n.onload=()=>{t.setAttribute(`aria-label`,t.textContent),t.classList.add(`painted`),t.replaceChildren(n)},n.src=e(`school/way-out`)}export{n,r as t};
