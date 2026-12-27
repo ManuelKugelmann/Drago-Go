@@ -1,7 +1,8 @@
-"""The egg of a dragon, for the nest where it hatches: public/art/hatch/*.webp, all by code. Every picture has the size of the egg and lies exactly over it.
+"""The egg of a dragon, for the nest where it hatches: public/art/hatch/{egg,shell-*}.webp, all by code: its skin as it is seen from before. The game lays it round a body
+(src/hatch/egg-body.js), whose flanks are seen, too: so there is no line round it, and it runs on beyond the edge of the egg.
 
 Usage: python scripts/draw-egg.py [name ...]
-egg: plain light shell, the game gives it a colour. shell-<land>: what the land it comes from has left on it. The game lays both round a body (src/hatch/egg-form.js); it breaks there.
+egg: plain light shell, the game gives it a colour. shell-<land>: what the land it comes from has left on it. Both are of one size and lie over each other.
 It is a body that is round about its axis: every mark is laid on it by where it is on the shell, so that it bends away with it at the sides. Light from the upper left.
 """
 import sys
@@ -15,7 +16,7 @@ from scipy.spatial import cKDTree
 from joinery import ART
 
 WIDE, HIGH, FINE = 300, 390, 3
-TOP, FOOT, HALF = 7.0, 386.0, 139.0   # px: where it begins and stands, half its width
+TOP, FOOT, HALF, FULLER = 9.75, 380.25, 141.0, 0.14  # px: where it begins and stands, half its width; so much wider below than above: the outline of the body
 KEY = np.array((-0.52, -0.62, 0.59))
 SHELL = np.array(((140, 131, 124), (198, 190, 177), (235, 230, 217)), np.float32)
 LANDS = ('fire', 'ice', 'water', 'desert', 'forest', 'mountain', 'sky')
@@ -27,7 +28,7 @@ x -= WIDE / 2
 def half(at):
     """Half the width of the egg at this height."""
     v = np.clip((at - TOP) / (FOOT - TOP) * 2 - 1, -1, 1)
-    return HALF / 1.013 * np.sqrt(np.clip(1 - v * v, 0, 1)) * (1 + 0.17 * v - 0.05 * v * v)
+    return HALF * np.sqrt(np.clip(1 - v * v, 0, 1)) * (1 + FULLER * v)
 
 
 W = np.maximum(half(y), 1e-3)
@@ -38,7 +39,7 @@ steep = np.clip(steep, -6, 6)
 NORMAL = np.stack([x / W, -np.broadcast_to(steep, x.shape), z / W], -1); NORMAL /= np.linalg.norm(NORMAL, axis=-1, keepdims=True)
 ON = (np.abs(x) < W) & (y > TOP) & (y < FOOT)
 INSIDE = cv2.distanceTransform(ON.astype(np.uint8), cv2.DIST_L2, 5) / FINE
-ALPHA = np.clip(INSIDE * FINE / 1.5, 0, 1).astype(np.float32)
+BEYOND = ndi.distance_transform_edt(INSIDE < 0.7, return_distances=False, return_indices=True)  # for every spot the next one that is well on the egg
 SPOT = np.stack([x, y, z], -1)                   # where it is in space
 ALONG = np.cumsum(np.sqrt(1 + steep ** 2), 0) / FINE  # px of the way from its tip down to here
 
@@ -83,19 +84,18 @@ soft = lambda v, wide=1.0: np.clip(v / wide + 0.5, 0, 1)
 
 
 def saved(name, rgb, alpha):
-    size = WIDE, HIGH; alpha = np.clip(alpha, 0, 1).astype(np.float32); a = cv2.resize(alpha, size, interpolation=cv2.INTER_AREA)
+    rgb, alpha = (one[tuple(BEYOND)] for one in (rgb, alpha)); size = WIDE, HIGH; alpha = np.clip(alpha, 0, 1).astype(np.float32); a = cv2.resize(alpha, size, interpolation=cv2.INTER_AREA)
     rgb = cv2.resize((np.clip(rgb, 0, 255) * alpha[..., None]).astype(np.float32), size, interpolation=cv2.INTER_AREA) / np.maximum(a, 1e-3)[..., None]
     Image.fromarray(np.dstack([rgb.clip(0, 255), a * 255]).round().astype(np.uint8)).save(OUT / f'{name}.webp', quality=88, method=6)
 
 
 def shell():
-    """The plain shell with its pores and its thin line. -> RGB"""
+    """The plain shell with its pores. -> RGB"""
     rgb = ramp(SHELL, LIT); rgb = rgb * (1 + 0.035 * cloud(4, 60, 2) + 0.02 * cloud(5, 4))[..., None]
     far, which = near(scattered(11, 900)); size = np.random.default_rng(12).uniform(0.35, 1.5, 900)[which[..., 0]] * (0.8 + 0.4 * cloud(6, 40))
     pore = soft(size - far[..., 0], 0.8) * 0.42
     lip = np.roll(pore, (round(-0.9 * FINE), round(-0.9 * FINE)), (0, 1))  # its lower right edge catches the light
-    rgb = mixed(rgb, SHELL[2] * 1.03, np.clip(lip - pore, 0, 1) * 0.6); rgb = mixed(rgb, SHELL[0] * 0.72, pore)
-    return mixed(rgb, SHELL[0] * 0.52, np.clip((1.5 - INSIDE) / 0.8 + 0.5, 0, 1) * 0.8)
+    rgb = mixed(rgb, SHELL[2] * 1.03, np.clip(lip - pore, 0, 1) * 0.6); return mixed(rgb, SHELL[0] * 0.72, pore)
 
 
 # ---------- what a land leaves on it. -> RGB and how much it covers; the light of the shell comes over it
@@ -226,11 +226,11 @@ def sky():
 
 def land(name):
     rgb, much = globals()[name](); shade = 0.60 + 0.56 * LIT
-    return rgb * shade[..., None], np.clip(much, 0, 1) * np.clip(INSIDE / 1.4 - 0.2, 0, 1)
+    return rgb * shade[..., None], much
 
 
 if __name__ == '__main__':
     OUT = ART / 'hatch'; OUT.mkdir(exist_ok=True); asked = sys.argv[1:]; wants = lambda name: not asked or name in asked
-    if wants('egg'): saved('egg', shell(), ALPHA)
+    if wants('egg'): saved('egg', shell(), np.ones(x.shape, np.float32))
     for one in LANDS:
         if wants(f'shell-{one}'): saved(f'shell-{one}', *land(one))
