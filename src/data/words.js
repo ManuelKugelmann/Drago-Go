@@ -3,8 +3,8 @@
 // de: German (what the player reads), en: English, it: Italian. Nouns carry their German article.
 // also: other words of a language that are right for the German word, too – they are never offered as wrong
 // answers and never lie on one board with it (src/tasks/alike.js).
-// The English and Italian sides are not checked against a school plan yet (English 3/4 could not be read);
-// they are reviewed with the English and Italian bands.
+// The English side holds the everyday words of the four topics of English 3/4 in the Bavarian plan (friends and family,
+// school, leisure and festivals, shopping); its binding word list is not public there, so the choice is ours.
 
 export const NOUNS = [
     { de: 'Hund', article: 'der', en: 'dog', it: 'cane' },
@@ -212,11 +212,48 @@ export const NOUNS = [
     { de: 'Stunde', article: 'die', en: 'hour', it: 'ora' },
     { de: 'Minute', article: 'die', en: 'minute', it: 'minuto' },
     { de: 'Abend', article: 'der', en: 'evening', it: 'sera' },
+    { de: 'Bleistift', article: 'der', en: 'pencil', it: 'matita' },
+    { de: 'Lineal', article: 'das', en: 'ruler', it: 'righello' },
+    { de: 'Radiergummi', article: 'der', en: 'rubber', it: 'gomma' },
+    { de: 'Schreibtisch', article: 'der', en: 'desk', it: 'scrivania' },
+    { de: 'Tafel', article: 'die', en: 'board', it: 'lavagna' },
+    { de: 'Korb', article: 'der', en: 'basket', it: 'cesto' },
+    { de: 'Kuchen', article: 'der', en: 'cake', it: 'torta' },
+    { de: 'Kerze', article: 'die', en: 'candle', it: 'candela' },
+    { de: 'Geschenk', article: 'das', en: 'present', it: 'regalo' },
+    { de: 'Spielzeug', article: 'das', en: 'toy', it: 'giocattolo' },
+    { de: 'Haar', article: 'das', en: 'hair', it: 'capello' },
+    { de: 'Gesicht', article: 'das', en: 'face', it: 'faccia' },
+    { de: 'Knie', article: 'das', en: 'knee', it: 'ginocchio' },
+    { de: 'Bauch', article: 'der', en: 'tummy', it: 'pancia' },
+    { de: 'Rücken', article: 'der', en: 'back', it: 'schiena' },
+    { de: 'Schulter', article: 'die', en: 'shoulder', it: 'spalla' },
+    { de: 'Mädchen', article: 'das', en: 'girl', it: 'ragazza' },
+    { de: 'Frau', article: 'die', en: 'woman', it: 'donna' },
+    { de: 'Mann', article: 'der', en: 'man', it: 'uomo' },
+    { de: 'Onkel', article: 'der', en: 'uncle', it: 'zio' },
+    { de: 'Kaninchen', article: 'das', en: 'rabbit', it: 'coniglio' },
+    { de: 'Schmetterling', article: 'der', en: 'butterfly', it: 'farfalla' },
+    { de: 'Wurst', article: 'die', en: 'sausage', it: 'salsiccia' },
+    { de: 'Pfirsich', article: 'der', en: 'peach', it: 'pesca' },
+    { de: 'Gurke', article: 'die', en: 'cucumber', it: 'cetriolo' },
+    { de: 'Pflaume', article: 'die', en: 'plum', it: 'prugna' },
+    { de: 'Kürbis', article: 'der', en: 'pumpkin', it: 'zucca' },
+    { de: 'Frühstück', article: 'das', en: 'breakfast', it: 'colazione' },
+    { de: 'Preis', article: 'der', en: 'price', it: 'prezzo' },
+    { de: 'Stiefel', article: 'der', en: 'boot', it: 'stivale' },
+    { de: 'Mantel', article: 'der', en: 'coat', it: 'cappotto' },
+    { de: 'Geburtstag', article: 'der', en: 'birthday', it: 'compleanno' },
+    { de: 'Küche', article: 'die', en: 'kitchen', it: 'cucina' },
+    { de: 'Schrank', article: 'der', en: 'cupboard', it: 'armadio' },
+    { de: 'Gespenst', article: 'das', en: 'ghost', it: 'fantasma' },
+    { de: 'Hexe', article: 'die', en: 'witch', it: 'strega' },
 ];
 
 // Nouns whose plural reads like the singular: "der, die oder das? ___ Fenster" has two right answers ("die Fenster"),
 // so they are not asked for their article.
-const SAME_PLURAL = ['Fenster', 'Zimmer', 'Messer', 'Teller', 'Löffel', 'Schlüssel', 'Lehrer', 'Himmel', 'Feuer', 'Käse'];
+const SAME_PLURAL = ['Fenster', 'Zimmer', 'Messer', 'Teller', 'Löffel', 'Schlüssel', 'Lehrer', 'Himmel', 'Feuer', 'Käse',
+    'Kuchen', 'Knie', 'Rücken', 'Mädchen', 'Onkel', 'Kaninchen', 'Stiefel'];
 export const ARTICLE_NOUNS = NOUNS.filter((noun) => !SAME_PLURAL.includes(noun.de));
 
 export const VERBS = [
@@ -235,7 +272,7 @@ export const VERBS = [
     { de: 'gehen', en: 'go', it: 'andare' },
     { de: 'kommen', en: 'come', it: 'venire' },
     { de: 'sehen', en: 'see', it: 'vedere', also: { en: ['look'], it: ['guardare'] } },
-    { de: 'hören', en: 'hear', it: 'sentire' },
+    { de: 'hören', en: 'hear', it: 'sentire', also: { en: ['listen'], it: ['ascoltare'] } },
     { de: 'sprechen', en: 'speak', it: 'parlare' },
     { de: 'helfen', en: 'help', it: 'aiutare' },
     { de: 'suchen', en: 'search', it: 'cercare', also: { en: ['look'] } },
@@ -294,6 +331,12 @@ export const VERBS = [
     { de: 'umarmen', en: 'hug', it: 'abbracciare' },
     { de: 'atmen', en: 'breathe', it: 'respirare' },
     { de: 'brennen', en: 'burn', it: 'bruciare' },
+    { de: 'kaufen', en: 'buy', it: 'comprare' },
+    { de: 'zählen', en: 'count', it: 'contare' },
+    { de: 'schneiden', en: 'cut', it: 'tagliare' },
+    { de: 'kleben', en: 'glue', it: 'incollare' },
+    { de: 'zuhören', en: 'listen', it: 'ascoltare' },
+    { de: 'sitzen', en: 'sit', it: 'sedere' },
 ];
 
 export const ADJECTIVES = [
@@ -359,4 +402,10 @@ export const ADJECTIVES = [
     { de: 'sonnig', en: 'sunny', it: 'soleggiato' },
     { de: 'wolkig', en: 'cloudy', it: 'nuvoloso' },
     { de: 'windig', en: 'windy', it: 'ventoso' },
+    { de: 'hungrig', en: 'hungry', it: 'affamato' },
+    { de: 'durstig', en: 'thirsty', it: 'assetato' },
+    { de: 'lustig', en: 'funny', it: 'divertente' },
+    { de: 'teuer', en: 'expensive', it: 'caro' },
+    { de: 'billig', en: 'cheap', it: 'economico' },
+    { de: 'wütend', en: 'angry', it: 'arrabbiato' },
 ];
