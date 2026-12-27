@@ -17,7 +17,7 @@ import { boxOf } from '../zoom.js';
 import { whole } from '../../tasks/notation.js';
 import { EYE, GROUND, ROCK, SHEET, START, doorRoom, doorsAt, signsAt, sizeAt, stopsAt, trail } from './layout.js';
 import { seeded } from '../../dragons/random.js';
-import { dragOver } from '../hand.js';
+import { dragOver, tapOn } from '../hand.js';
 import { drawTrail } from './draw-trail.js';
 import { NEEDED, TUNNELS, isWon, newRound, reckoned, signText } from './rules.js';
 
@@ -132,7 +132,11 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         const goal = TEXT.goal(NEEDED, TUNNELS);
         // the first time the teaching line covers the goal, so it is said in the second cave
         say(current === 0 ? `${goal} ${TEXT.start}` : current === 1 && taught ? `${TEXT.count(2, TUNNELS)}. ${goal}` : TEXT.count(current + 1, TUNNELS));
-        if (current === 0) teach.point(doors, undefined, dragOver(number, ...signs.querySelectorAll('b'), doors.children[chambers.length >> 1])); // along the trail, sign by sign
+        teach.steps(() => [
+            { on: number, line: 'Mit dieser Zahl läuft dein Drache los.' },
+            { on: signs.querySelector('b'), line: 'Rechne an jedem Schild weiter.', way: dragOver(number, ...signs.querySelectorAll('b')) }, // along the trail, sign by sign
+            { on: doors, line: 'Tippe die Höhle an, auf der dein Ergebnis steht.', way: tapOn(...doors.children) }, // one of them
+        ]);
     }
 
     // Along the trail, sign by sign: what comes out stands on the sign and on what the dragon carries.

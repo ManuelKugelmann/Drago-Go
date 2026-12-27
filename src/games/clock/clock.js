@@ -6,7 +6,7 @@ import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause } from '../../pause.js';
 import { createFace } from './face.js';
-import { goOver } from '../hand.js';
+import { goOver, tapOn } from '../hand.js';
 import { GOAL_LINE, handAt, isRead, isSet, isWon, lostLine, moved, newRound, pulled, readMissLine, setMissLine, snapped, withHourAt, withMinuteAt } from './rules.js';
 
 const PAUSE = 1600; // ms to look at the right time before the next clock
@@ -60,8 +60,15 @@ export function start(stage, { friend, random, say, nod, grade, finish, teach })
         const count = `Uhr ${current + 1} von ${round.length}`;
         say(current === 0 ? `${count}. ${GOAL_LINE}` : count);
         why.textContent = '';
-        if (item.mode === 'set') teach.point(face, undefined, goOver(face, [0, 30, 60, 90].map((angle) => [0.5 + 0.34 * Math.sin(((dial % 60) * 6 + angle) * (Math.PI / 180)), 0.5 - 0.34 * Math.cos(((dial % 60) * 6 + angle) * (Math.PI / 180))]))); // the long hand, a quarter round
-        else teach.point(null);
+        const turn = goOver(face, [0, 30, 60, 90].map((angle) => [0.5 + 0.34 * Math.sin(((dial % 60) * 6 + angle) * (Math.PI / 180)), 0.5 - 0.34 * Math.cos(((dial % 60) * 6 + angle) * (Math.PI / 180))])); // the long hand, a quarter of the way round
+        teach.steps(() => (item.mode === 'set' ? [
+            { on: $('.clock-ask'), line: 'Auf dem Zettel steht eine Uhrzeit.' },
+            { on: face, line: 'Dreh den langen Zeiger, bis die Uhr sie zeigt.', way: turn },
+            { on: $('.clock-done'), line: 'Stimmt die Uhr? Dann tippe auf Fertig.', way: tapOn($('.clock-done')) },
+        ] : [
+            { on: face, line: 'Schau auf die Uhr: Wie spät ist es?' },
+            { line: 'Tippe die Zeit an, die sie zeigt.', way: tapOn(...$('.clock-choices').children) }, // one of them
+        ]));
         draw();
     }
 

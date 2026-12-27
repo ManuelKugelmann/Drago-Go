@@ -97,7 +97,11 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         const first = current === 0;
         say(first ? `${count()}. ${GOAL_LINE}` : count());
         tell(first && !teach.active ? 'Bei den Seerosen wird dein Weg geprüft.' : '');
-        teach.point(cells[board.start], undefined, dragOver(...board.solution.slice(0, 3).map((cell) => cells[cell])));
+        teach.steps(() => [
+            { on: $('.path-goal'), line: 'Auf dem Zettel steht, was dein Weg ergeben soll.' },
+            { on: cells[board.start], line: 'Zieh von Stein zu Stein, immer zu einem Nachbarn.', way: dragOver(...board.solution.slice(0, 3).map((cell) => cells[cell])) },
+            { on: cells[board.goal], line: 'Bei den Seerosen wird dein Weg geprüft.' },
+        ]);
         draw();
         drawTries();
     }

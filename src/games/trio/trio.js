@@ -84,7 +84,17 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         $('.trio-count').textContent = `${Math.min(have, GOAL)} von ${GOAL}`;
     }
 
-    // The very first game shows one whole swap: a hand pushes a stone to the neighbour it changes places with.
+    // The game explains itself: what counts on this board, and one whole swap that the hand shows on two stones.
+    function explain() {
+        teach.steps(() => {
+            const move = hintFor(values, board, () => 0);
+            return [
+                { on: $('.trio-rule'), line: 'Drei Steine in einer Reihe sollen eine Aufgabe sein, so wie hier.' },
+                ...(move ? [{ on: buttons[move.from], line: 'Schieb einen Stein zu seinem Nachbarn: Die zwei tauschen den Platz.', way: dragOver(buttons[move.from], buttons[move.to]) }] : []),
+            ];
+        });
+    }
+    // In the very first game the stone that is picked up is shown where it goes, and after a swap that made nothing the hand shows one that does.
     function showFirstMove() {
         if (!teach.active) return;
         const move = hintFor(values, board, () => 0);
@@ -119,7 +129,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         draw(values.map((_, cell) => cell));
         fitBoard();
         say(line);
-        showFirstMove();
+        explain();
         waitForHint();
     }
 
