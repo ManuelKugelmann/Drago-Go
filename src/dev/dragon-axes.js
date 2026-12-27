@@ -22,6 +22,7 @@ import { SKINS } from '../data/dragonSkins.js';
 import { SNOUTS } from '../data/dragonSnouts.js';
 import { STATURES } from '../data/dragonStatures.js';
 import { HORNS, WINGS, WING_SHAPES } from '../data/dragonWears.js';
+import { CAP_TINTS, MUSHROOMS } from '../data/dragonMushrooms.js';
 import { WING_ROOTS } from '../data/dragonWingRoots.js';
 import { WING_TYPES } from '../data/dragonWingTypes.js';
 
@@ -67,13 +68,15 @@ const GROWN_PARTS = {
 const MATERIAL_NAMES = { moss: 'Moos', fern: 'Farn', feather: 'Federn', down: 'Flaum', fur: 'Fell', scale: 'Schuppen', thorn: 'Horn', leaf: 'Blätter', web: 'Schwimmhaut', veil: 'Schleierflosse', weed: 'Seegras', plate: 'Panzerplatten', gill: 'Kiemen', quills: 'Stacheln', beads: 'Perlschuppen', frill: 'Hautfalten' };
 const AURA_NAMES = { none: 'nichts', embers: 'Funken', frost: 'Frostglitzer', drops: 'Tropfen', dust: 'Sandstaub', pollen: 'Blütenstaub', glints: 'Glimmer im Stein' };
 const SKIN_NAMES = { none: 'wie gemalt', beads: 'Perlen (Krustenechse)', gator: 'Alligator', moss: 'Moos', smooth: 'glatt (Molch)' };
+const MUSHROOM_NAMES = { fly: 'Fliegenpilz', panther: 'Pantherpilz', boletus: 'Steinpilz', chanterelle: 'Pfifferling', parasol: 'Parasol', morel: 'Morchel', russula: 'Täubling' };
+const CAP_NAMES = { red: 'rot', orange: 'orangefarben', yellow: 'gelb', green: 'grün', blue: 'blau', violet: 'violett', chestnut: 'kastanienbraun', bronze: 'schwarzbraun', tan: 'hellbraun', grey: 'grau', cream: 'cremeweiß' };
 const NOTHING = { none: null }, GAIT_NAMES = { two: 'aufrecht', four: 'auf vier Beinen' };
 
 /** What a dragon can be put together of (kit.js): { key: of its look, name, choices: [[name, value]] }. A new part stands here and is there. */
 export const PARTS = [
     ['element', 'Element', ELEMENTS, ELEMENT_NAMES], ['style', 'Farbstil', STYLES, STYLE_NAMES], ['shape', 'Form', SHAPES, SHAPE_NAMES], ['stature', 'Statur', STATURES, STATURE_NAMES], ['gait', 'Haltung', GAIT_NAMES, GAIT_NAMES], ['neck', 'Hals', NECKS, NECK_NAMES], ['breast', 'Brust', BREASTS, BREAST_NAMES],
     ['snout', 'Schnauze', SNOUTS, SNOUT_NAMES], ['teeth', 'Zähne', TEETH, TEETH_NAMES], ['horns', 'Hörner', GROWN, HORN_NAMES], ['eyes', 'Augen', EYE_SHAPES, EYE_NAMES], ['lashes', 'Wimpern', LASHES, LASH_NAMES], ['iris', 'Augenfarbe', IRIS_COLOURS, IRIS_NAMES],
-    ['ears', 'Ohren', EARS, EAR_NAMES],
+    ['ears', 'Ohren', EARS, EAR_NAMES], ['mushroom', 'Pilz', MUSHROOMS, MUSHROOM_NAMES], ['capTint', 'Hutfarbe', CAP_TINTS, CAP_NAMES],
     ...Object.entries(GROWN_PARTS).flatMap(([part, [name, names, of]]) => [[part, name, { ...NOTHING, ...GROWTHS[part] }, { none: 'ohne', ...names }], [`${part}Of`, of, MATERIALS, MATERIAL_NAMES]]),
     ['fins', 'Flossen am Kopf', FINS, FIN_NAMES], ['back', 'Rücken', BACK_FINS, BACK_FIN_NAMES], ['tail', 'Schwanz', TAIL_TIPS, TAIL_NAMES], ['claws', 'Krallen', CLAWS, CLAW_NAMES],
     ['wingType', 'Flügelart', WING_TYPES, WING_TYPE_NAMES], ['roots', 'Flügelansatz', WING_ROOTS, ROOT_NAMES], ['wings', 'Flügelgröße', WINGS, WING_NAMES], ['wingShape', 'Flügelform', WING_SHAPES, WING_SHAPE_NAMES], ['marks', 'Muster', MARKS, MARK_NAMES], ['skin', 'Haut', { ...NOTHING, ...SKINS }, SKIN_NAMES], ['aura', 'Was es umgibt', { ...NOTHING, ...AURAS }, AURA_NAMES],

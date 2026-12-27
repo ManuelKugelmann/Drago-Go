@@ -186,7 +186,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
             else if (seats) { const seat = far(point, root) <= far(point, end ?? root) ? seats[0] : seats[1]; held = [...surface.bones.subarray(seat * 4, seat * 4 + 4)]; weights = [...surface.weights.subarray(seat * 4, seat * 4 + 4)]; }
             // it goes where its root goes, in one piece
             if (wing) winged(...point);
-            const own = wing ? null : bone === 'head' ? rootOf(piece, i) : bone ? tip : far(point, root) <= far(point, end ?? root) ? root : end, moved = wing ? add(spot, point, -1) : add(swollen(own), own, -1), move = [0, 0, 0];
+            const own = wing ? null : bone === 'head' ? root ?? rootOf(piece, i) : bone ? tip : far(point, root) <= far(point, end ?? root) ? root : end, moved = wing ? add(spot, point, -1) : add(swollen(own), own, -1), move = [0, 0, 0];
             held.forEach((one, j) => shiftAt[one].forEach((value, n) => { move[n] += value * weights[j]; }));
             out.positions.set(add(add(point, moved), move), k * 3);
             out.normals.set(piece.out.slice(i * 3, i * 3 + 3), k * 3);

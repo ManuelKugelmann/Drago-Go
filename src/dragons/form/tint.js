@@ -4,6 +4,7 @@ import { EYE_SHAPES } from '../../data/dragonEyeShapes.js';
 import { AGES, HORN_COLOURS, LOOKS, SMIRKS } from '../../data/dragonFormParts.js';
 import { IRIS_COLOURS } from '../../data/dragonIrisColours.js';
 import { LASHES, LASHES_FROM } from '../../data/dragonLashes.js';
+import { CAP_TINTS, mushroomOf } from '../../data/dragonMushrooms.js';
 import { POINTS } from '../../data/dragonPoints.js';
 import { KIND_TEETH, TEETH } from '../../data/dragonTeeth.js';
 import { natureOf } from '../painted/body.js';
@@ -15,18 +16,26 @@ const HIDE_LIT = 0.9, HIDE_DARK = 0.85;
 const RAINBOW = 0.15; // how strong its colours run along the body, as on mother-of-pearl
 const LIT = 1.16, DARK = 0.62; // of a colour, where it is lightest and at the root
 
-/** -> { table: of coloursOf() or null, horns, wing, claws, hide: each { lit, dark }, colours 0..1, shade: how much darker its hide is in the shade, [red, green, blue], if it has other colours than its kind, rainbow: 0..1 */
+/** -> { table: of coloursOf() or null, horns, wing, claws, hide: each { lit, dark }, colours 0..1, shade: how much darker its hide is in the shade, [red, green, blue], if it has other colours than its kind, rainbow: 0..1, cap: of its mushroom { dark, light, under, wart } or null */
 export function tintOf({ species, look }) {
     const table = coloursOf({ species, look })?.table ?? null;
-    const seen = (part) => {
-        const pixel = [...rgbOf((part === 'horns' && HORN_COLOURS[species]) || COLOURS[species][part]).map((value) => value * 255), 255];
+    const own = (colour) => {
+        const pixel = [...colour.map((value) => value * 255), 255];
         if (table) recolour(pixel, table);
         return pixel.slice(0, 3).map((value) => value / 255);
     };
+    const seen = (part) => own(rgbOf((part === 'horns' && HORN_COLOURS[species]) || COLOURS[species][part]));
     const two = (part) => ({ lit: seen(part).map((value) => Math.min(1, value * LIT)), dark: seen(part).map((value) => value * DARK) });
     const hide = { lit: seen('body').map((value) => value * HIDE_LIT), dark: seen('shade').map((value) => value * HIDE_DARK) }; // as the skin round it, which has its folds painted on
     const body = seen('body'), shade = recolours(look) ? seen('shade').map((value, i) => value / Math.max(0.05, body[i])) : null;
-    return { table, horns: two('horns'), wing: two('wing'), claws: two('horns'), hide, shade, rainbow: look?.element === 'rainbow' ? RAINBOW : 0 };
+    return { table, horns: two('horns'), wing: two('wing'), claws: two('horns'), hide, shade, rainbow: look?.element === 'rainbow' ? RAINBOW : 0, cap: capOf({ species, look }, own) };
+}
+
+function capOf(dragon, own) {
+    const mushroom = mushroomOf(dragon), tint = dragon.look?.capTint;
+    if (!mushroom) return null;
+    const { dark, light, under, wart = light, whole } = mushroom, tinted = Object.hasOwn(CAP_TINTS, tint ?? ''), [low, high] = tinted ? CAP_TINTS[tint] : [dark, light];
+    return Object.fromEntries(Object.entries({ dark: low, light: high, under: tinted && whole ? high : under, wart }).map(([part, hex]) => [part, own(rgb(hex))]));
 }
 
 /** Its markings for the shader, laid on from the side: { form, count, places, colour, bright, at: the thigh, unit: heights } or null. */
