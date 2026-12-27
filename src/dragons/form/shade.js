@@ -194,14 +194,13 @@ vec3 mouthed(vec3 skin) {
     float lip = .30 * open * smoothstep(.012, .002, abs(line)) * step(a, end); // its lips catch a little colour of the inside
     return mix(skin, mix(mix(c, skin * vec3(.92, .62, .60), lip), skin * vec3(.30, .26, .34), drawn), here);
 }
-// Behind its lips, made by the workshop with the cut of the mouth. vRough tells what: 2 gums and throat (vUv.x: how deep), 3 tongue, 4 a row of teeth (vUv: which tooth, counted from the middle in front, and how far down from its gum)
-float toothAt(vec2 at) { // how far inside the outline of a tooth, below 0: beside it
-    float which = floor(at.x), aside = abs(fract(at.x) - .5) * 2., long_ = which == 2. ? 1. : which < 2. ? .56 : .62 - .05 * min(which - 3., 5.); // the third one is the canine
-    return long_ * (1. - pow(aside, 1.9) * .86) - at.y;
-}
+// Behind its lips, made by the workshop with the cut of the mouth. vRough tells what: 2 gums and throat (vUv.x: how deep), 3 tongue, 4 a row of teeth (vUv: how far along, in tenths of the way to the corner of the mouth, 40 more for the lower ones, and how far down from its gum)
+uniform vec4 teeth[3]; // data/dragonTeeth.js: wide, front, back, blunt; gap, uneven, big.at, big.long; big.blunt, low, shift
 vec4 insideAt() {
     if (vRough > 3.5) {
-        float inside = toothAt(vUv), aside = abs(fract(vUv.x) - .5) * 2.;
+        float lower = step(20., vUv.x), at = (vUv.x - 40. * lower) / teeth[0].x + lower * teeth[2].z, which = floor(at), aside = min(1., abs(fract(at) - .5) * 2. / (1. - teeth[1].x)), big = step(abs(which - teeth[1].z), .1);
+        float long_ = mix(mix(teeth[0].y, teeth[0].z, min(1., at * teeth[0].x / 8.)) * (1. + teeth[1].y * sin(which * 2.4 + lower)), teeth[1].w, big) * mix(1., teeth[2].y, lower);
+        float inside = max(long_ * (1. - pow(aside, mix(teeth[0].w, teeth[2].x, big))), .10) - vUv.y; // from tooth to tooth goes the ridge of the gum
         vec3 ivory = mix(vec3(.93, .86, .76), vec3(1., .985, .94), smoothstep(.0, .32, vUv.y)) * mix(1., .80, smoothstep(.72, 1., aside));
         return vec4(mix(vec3(.80, .45, .45), ivory, smoothstep(.03, .10, vUv.y + .05 * (1. - aside * aside))), clamp(inside / max(fwidth(inside), 1e-4) + .5, 0., 1.));
     }
@@ -311,8 +310,7 @@ ${GRAINED}
 #endif
 vec3 lamp(vec3 n, vec3 at, vec3 tone) { return tone * smoothstep(-.1, .8, dot(n, normalize(at - vP))); }
 void main() {
-    vec4 inside = insideAt();
-    if (vRough > 1.5) { if (inside.a < .02) discard; gl_FragColor = vec4(airOver(inside.rgb * mix(cool, warm, .62)), 1.) * inside.a; return; }
+    if (vRough > 1.5) { vec4 inside = insideAt(); if (inside.a < .02) discard; gl_FragColor = vec4(airOver(inside.rgb * mix(cool, warm, .62)), 1.) * inside.a; return; }
     vec4 paint = texture2D(map, vUv, -.7);
 #ifdef HEADED
     if (vRough > -.5) paint.rgb = headed(paint.rgb);
@@ -334,7 +332,7 @@ void main() {
     if (rainbow > 0.) { float turn = 6.2832 * (.8 * vAt.x + .62 * vAt.y + .3 * vAt.z); c *= 1. - rainbow * (.5 - .5 * vec3(cos(turn), cos(turn - 2.094), cos(turn + 2.094))); }
 #endif
     if (!card && eyeInk.z > 0.) { vec3 d = (vec3(vAt.xy, abs(vAt.z)) - eyeSpot - vec3(-.030, -.078, .0)) / vec3(.052, .036, .06); c = mix(c, vec3(.98, .72, .72), eyeInk.z * smoothstep(1., .1, length(d))); }
-    vec4 eye = card ? vec4(0.) : eyeAt(c); if (!card && !own) c = mouthed(c);
+    vec4 eye = card ? vec4(0.) : eyeAt(c); if (!card && !own && vAt.x > headAt.x && abs(vAt.y - headAt.y + .10 * mouthFit.y) < .13 * mouthFit.y) c = mouthed(c); // a little more than what is drawn there, or its rim would be seen as a line
     float there = card ? clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) : 1.;
     if (card && vRough > -1.5) there *= smoothstep(.16, .34, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])))); // from its edge a fin would be a stroke in the air; a wing stays to be seen
     if (there < .02) discard;

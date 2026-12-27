@@ -5,6 +5,7 @@ import { AGES, HORN_COLOURS, LOOKS, SMIRKS } from '../../data/dragonFormParts.js
 import { IRIS_COLOURS } from '../../data/dragonIrisColours.js';
 import { LASHES, LASHES_FROM } from '../../data/dragonLashes.js';
 import { POINTS } from '../../data/dragonPoints.js';
+import { KIND_TEETH, TEETH } from '../../data/dragonTeeth.js';
 import { natureOf } from '../painted/body.js';
 import { coloursOf, markColour, recolour, recolours, rgbOf } from '../painted/colours.js';
 import { byAge } from './reshape.js';
@@ -44,6 +45,11 @@ export function eyesOf(eye, look, growth = 1) {
     const shape = Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? LOOKS[look.eyes] : {}, iris = IRIS_COLOURS[look?.iris];
     const own = { ...eye, ...Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, (eye[key] ?? 0) + value])), lashes: lashesOf(look?.lashes ?? eye.lashes, growth), ...(iris && { iris: rgb(iris.low), slit: 1 }) };
     return { ...own, size: own.size * (1 + byAge(AGES.eye, growth)), lid: Math.max(0, own.lid + byAge(AGES.lid, growth)), wide: byAge(AGES.brow, growth), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, byAge(AGES[line], growth)])) }; // the fewer lines the younger
+}
+/** For the shader: the teeth it has of its own, or those of its kind. */
+export function teethOf({ species, look } = {}) {
+    const { wide, front, back, blunt, gap = 0, uneven = 0, big = { at: -1, long: 0, blunt: 1 }, low, shift = 0 } = TEETH[look?.teeth] ?? TEETH[KIND_TEETH[species]] ?? TEETH.hunter;
+    return [[wide, front, back, blunt], [gap, uneven, big.at, big.long], [big.blunt, low, shift, 0]];
 }
 /** For the shader. lashes: one of data/dragonLashes.js or null */
 export const lashUniforms = (lashes) => ({ lashKind: { value: lashes?.kind ?? 0 }, lashes: { value: lashes ? [lashes.many, ...lashes.long, lashes.lean] : [1, 0, 0, 0] }, lashFrom: { value: lashes?.from ?? 0 } });

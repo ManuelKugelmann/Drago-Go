@@ -3,6 +3,7 @@ import { AGES as AGE_WORDS } from '../data/condition.js';
 import { DRESSING } from '../data/dragonDressing.js';
 import { ELEMENTS, STYLES } from '../data/dragonElements.js';
 import { GROWN } from '../data/dragonHeads.js';
+import { LASHES } from '../data/dragonLashes.js';
 import { BACK_FINS } from '../data/dragonBackFins.js';
 import { CLAWS } from '../data/dragonClaws.js';
 import { FINS } from '../data/dragonFins.js';
@@ -12,6 +13,7 @@ import { SHAPES } from '../data/dragonShapes.js';
 import { EYE_SHAPES } from '../data/dragonEyeShapes.js';
 import { IRIS_COLOURS } from '../data/dragonIrisColours.js';
 import { TAIL_TIPS } from '../data/dragonTailTips.js';
+import { TEETH } from '../data/dragonTeeth.js';
 import { SNOUTS } from '../data/dragonSnouts.js';
 import { STATURES } from '../data/dragonStatures.js';
 import { HORNS, WINGS, WING_SHAPES } from '../data/dragonWears.js';
@@ -32,14 +34,25 @@ const STYLE_NAMES = { soft: 'zart', deep: 'kräftig', forward: 'Farbton vor', ba
 const SHAPE_NAMES = { sturdy: 'kräftig', slender: 'schlank', snouty: 'lange Schnauze', bigEyed: 'große Augen', longHorned: 'lange Hörner', roundCheeked: 'Pausbacken' };
 const SNOUT_NAMES = { fox: 'Fuchs', lizard: 'Echse', badger: 'Dachs', hooked: 'Schnabel', gecko: 'Gecko', ram: 'Widder' };
 const IRIS_NAMES = { amber: 'Bernstein', green: 'grün', ice: 'eisblau' };
-const EYE_NAMES = { bold: 'kühn', dreamy: 'verträumt', gentle: 'sanft' }, STATURE_NAMES = { long: 'lang', stocky: 'stämmig', tall: 'hochbeinig', swan: 'langhalsig', small: 'klein und flink' };
+const EYE_NAMES = { bold: 'kühn', dreamy: 'verträumt', gentle: 'sanft', almond: 'mandelförmig', narrow: 'schmal', drooping: 'hängend', slanted: 'schräg', heavy: 'schwere Lider' }, STATURE_NAMES = { long: 'lang', stocky: 'stämmig', tall: 'hochbeinig', swan: 'langhalsig', small: 'klein und flink' };
 const MARK_NAMES = { dapples: 'Tupfen', stripes: 'Streifen', rosettes: 'Rosetten', heart: 'Herz', star: 'Stern', snowflake: 'Schneeflocke' };
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', butterfly: 'Schmetterling', shell: 'Muschel', acorns: 'Eicheln', iceCrystals: 'Eiskristalle', feather: 'Feder' };
 const WING_SHAPE_NAMES = { narrow: 'schmale Flügel' };
 const WING_TYPE_NAMES = { fingers: 'Fledermaus', feathers: 'Federn', butterfly: 'Schmetterling', dragonfly: 'Libelle', fins: 'Flossen', leaves: 'Blätter', crystal: 'Kristall', stubs: 'Stummel' };
 const TAIL_NAMES = { spade: 'Pfeilspitze', fan: 'Fächer', club: 'Keule', tuft: 'Quaste' };
 const FIN_NAMES = { cheek: 'Backenflossen' }, BACK_FIN_NAMES = { sail: 'Segel', plates: 'Zacken' }, CLAW_NAMES = { long: 'lange Krallen', webbed: 'Schwimmhäute', hooves: 'Hufe' };
-const HORN_NAMES = { big: 'große Hörner', buds: 'Knospen', slate: 'Schieferhörner', comb: 'Stirnhorn und Kamm', crown: 'drei Hörner und Platte', shield: 'Nackenschild', antlers: 'Geweih', ram: 'Widderhörner', ibex: 'Steinbockhörner', antelope: 'Antilopenhörner', bull: 'Stierhörner' }, WING_NAMES = { large: 'große Flügel', small: 'kleine Flügel' };
+const HORN_NAMES = { big: 'große Hörner', buds: 'Knospen', slate: 'Schieferhörner', comb: 'Stirnhorn und Kamm', crown: 'drei Hörner und Platte', shield: 'Nackenschild', antlers: 'Geweih', ram: 'Widderhörner', ibex: 'Steinbockhörner', antelope: 'Antilopenhörner', bull: 'Stierhörner', storm: 'Blitzgeweih', moon: 'Mondsichel', stars: 'Sternenhörner', rainbow: 'Regenbogenhörner' }, WING_NAMES = { large: 'große Flügel', small: 'kleine Flügel' };
+
+const LASH_NAMES = { short: 'kurz', long: 'lang', swept: 'geschwungen', scales: 'Schuppen', feathers: 'Federn' };
+const TEETH_NAMES = { none: 'ohne (Schildkröte)', small: 'klein (Gecko)', flat: 'flach (Hirsch)', gnaw: 'Nagezähne (Hase)', hunter: 'Raubtier (Fuchs)', fangs: 'Eckzähne (Fledermaus)', fish: 'viele spitze (Hecht)', gator: 'große (Alligator)' };
+
+/** What a dragon can be put together of (kit.js): { key: of its look, name, choices: [[name, value]] }. A new part stands here and is there. */
+export const PARTS = [
+    ['element', 'Element', ELEMENTS, ELEMENT_NAMES], ['style', 'Farbstil', STYLES, STYLE_NAMES], ['shape', 'Form', SHAPES, SHAPE_NAMES], ['stature', 'Statur', STATURES, STATURE_NAMES],
+    ['snout', 'Schnauze', SNOUTS, SNOUT_NAMES], ['teeth', 'Zähne', TEETH, TEETH_NAMES], ['horns', 'Hörner', GROWN, HORN_NAMES], ['eyes', 'Augen', EYE_SHAPES, EYE_NAMES], ['lashes', 'Wimpern', LASHES, LASH_NAMES], ['iris', 'Augenfarbe', IRIS_COLOURS, IRIS_NAMES],
+    ['fins', 'Flossen am Kopf', FINS, FIN_NAMES], ['back', 'Rücken', BACK_FINS, BACK_FIN_NAMES], ['tail', 'Schwanz', TAIL_TIPS, TAIL_NAMES], ['claws', 'Krallen', CLAWS, CLAW_NAMES],
+    ['wingType', 'Flügelart', WING_TYPES, WING_TYPE_NAMES], ['wings', 'Flügelgröße', WINGS, WING_NAMES], ['wingShape', 'Flügelform', WING_SHAPES, WING_SHAPE_NAMES], ['marks', 'Muster', MARKS, MARK_NAMES],
+].map(([key, name, list, names]) => ({ key, name, choices: Object.keys(list).map((value) => [names[value] ?? value, value]) }));
 
 const SEED = 20261222;
 /** One of the many dragons of a kind, the same one every time. */

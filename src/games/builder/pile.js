@@ -76,7 +76,9 @@ export function drawPile(ctx, view, planks, held, time, call) {
 
 /** How many struts are left: a bundle of beams and a number. */
 export function drawStock(ctx, view, left) {
-    const { side, pile, small: k } = view.panel, middle = pile + PANEL.tile / 2; // k: smaller beside a narrow button
+    const { pile, small: k } = view.panel, middle = pile + PANEL.tile / 2; // k: smaller beside a narrow button
+    const size = Math.max(15, Math.round(21 * k)), many = `×${left}`, half = tagHalf(ctx, many, size); // how many are left, on a small plank like the numbers at the gap
+    const side = Math.min(view.panel.side, view.width - EDGE - 2 * half - 58 * k); // on the narrowest phone the bundle moves left, so that its number ends inside the window
     ctx.globalAlpha = left ? 1 : 0.45;
     for (let i = Math.min(3, Math.max(1, left)) - 1; i >= 0; i--) {
         ctx.save();
@@ -92,7 +94,5 @@ export function drawStock(ctx, view, left) {
         ctx.restore();
     }
     ctx.globalAlpha = 1;
-    const size = Math.max(15, Math.round(21 * k)), many = `×${left}`; // how many are left, on a small plank like the numbers at the gap
-    ctx.font = `800 ${size}px ${FONT}`;
-    drawTag(ctx, many, side + 58 * k + ctx.measureText(many).width / 2 + 9, middle, size);
+    drawTag(ctx, many, side + 58 * k + half, middle, size);
 }
