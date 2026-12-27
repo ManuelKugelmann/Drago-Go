@@ -243,6 +243,7 @@ export const FINALE = {
         parts: 'Der Sternen|gipfel',
     theme: 'snow',
     berry: 'Schneebeere',
+    run: 2, // tasks in a run: there are twice as many things up here
     gems: 6,
     wish: 3,
     creature: 'Flöckchen',
