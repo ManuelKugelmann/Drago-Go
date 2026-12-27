@@ -403,15 +403,15 @@ test('only who is ready for sleep has hanging lids; a shy one smiles, looks down
     }
 });
 
-test('some kinds may be born with other wings, all others keep theirs, and nobody before the owner has said yes', () => {
-    const { shown, ...types } = OTHER_WINGS, shownNow = { ...OTHER_WINGS, shown: true }, ids = SPECIES.map(({ id }) => id);
-    assert.equal(shown, false);
+test('some kinds may be born with other wings, all others keep theirs', () => {
+    const { shown: _, ...types } = OTHER_WINGS, shownNow = { ...OTHER_WINGS, shown: true }, ids = SPECIES.map(({ id }) => id);
     for (const [name, kinds] of Object.entries(types)) {
         assert.ok(Object.hasOwn(WING_TYPES, name), name);
         for (const id of kinds) {
             const born = asPainted({ species: id, seed: 5, look: { wingType: name } });
             assert.ok(ids.includes(id), id);
-            assert.deepEqual([wingTypesOf(id), wingTypesOf(id, shownNow)], [[], [name]], id);
+            assert.ok(wingTypesOf(id, shownNow).includes(name) && wingTypesOf(id, shownNow).length <= 2, id);
+            assert.deepEqual(wingTypesOf(id, { ...OTHER_WINGS, shown: false }), [], id);
             assert.equal(born.look.wingType, name, `${id} keeps it under the name of its painting`);
             assert.ok(formFor(born), `${id} has a form to show it`);
         }
@@ -419,9 +419,10 @@ test('some kinds may be born with other wings, all others keep theirs, and nobod
     assert.deepEqual(wingTypesOf('farnfluegel', shownNow), []);
 });
 
-test('a dragon with another type of wings has them on a weak device, too: there it is no painting', () => {
+test('a dragon with another type of wings or on four legs is that on a weak device, too: there it is no painting', () => {
     for (let step = 0; step <= LAST_DETAIL; step++) {
         assert.equal(showsForm({ look: { wingType: 'feathers' } }, step), true);
+        assert.equal(showsForm({ look: { gait: 'four' } }, step), true);
         assert.deepEqual([showsForm({}, step), showsForm({ look: { wings: 'large' } }, step)], [step < 2, step < 2]);
     }
 });

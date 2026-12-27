@@ -13,5 +13,5 @@ export function formFor({ species, look }, forms = KIND_FORMS) {
     return PAINTED.shown && PAINTED.forms.includes(forms[species]) ? `${forms[species]}-painted` : forms[species];
 }
 
-/** Whether it is shown as its form at this step of detail: a weak device shows the painting, but no painting has another type of wings. */
-export const showsForm = ({ look }, step) => step < PLAIN_FROM || Boolean(look?.wingType);
+/** Whether it is shown as its form at this step of detail: a weak device shows the painting, but no painting has another type of wings or goes on four legs. */
+export const showsForm = ({ look }, step) => step < PLAIN_FROM || Boolean(look?.wingType) || look?.gait === 'four';
