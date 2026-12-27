@@ -39,13 +39,11 @@ vec3 mossed(vec3 c, inout vec3 n, float cover) {
     n = bent(n, m.r * there * (1. - bloom) * hideForm.y * .045 * tall);
     return mix(c * (1. - .38 * smoothstep(.02, .22, bed)), moss, there); // it throws its shade on the hide beside it
 }
-// How the colour and the slope of its skin change. much: 0..1
-vec3 hided(vec3 c, inout vec3 n, float much) {
-    vec2 step_ = fwidth(vLimb > .5 ? vLaid.zw : vLaid.xy); float fine = max(step_.x, step_.y) / hideForm.y;
-    much *= hideForm.z * smoothstep(.50, .16, fine); // too small to be seen it would only flicker
+// Too small to be seen they would only flicker. at: of vLaid
+float clearly(vec2 at) { vec2 step_ = fwidth(at); return hideForm.z * smoothstep(.50, .16, max(step_.x, step_.y) / hideForm.y); }
+// How the colour and the slope of its skin change. much: 0..1, one: of hideOver()
+vec3 hided(vec3 c, inout vec3 n, float much, vec4 one) {
     if (much > .01) {
-        vec4 one = vLimb > .5 ? hideOver(vLaid.zw, 1.) : hideOver(vLaid.xy, 0.);
-        much *= smoothstep(.0, .10, abs(vLimb - .5)); // where a limb grows out of its body the rows of both end
         vec2 id = one.zw; float dapple = smoothstep(.15, .55, sin(id.x * .62 + 1.3 * sin(id.y * .8)) * sin(id.y * .58 + 1.1 * sin(id.x * .47)));
         c *= 1. + much * (hideMore.x * (one.y - .5) * 2.);
         c = mix(c, c * c * .9 + c * .12, much * hideMore.y * dapple);

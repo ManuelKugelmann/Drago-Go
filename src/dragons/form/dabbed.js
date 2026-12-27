@@ -10,18 +10,24 @@ varying vec2 vPart; // how much it is limb or head, and belly
 `,
 };
 
+/** So far down from the middle of its back the tone of that goes, heights. */
+export const BACK = 0.17;
+
 export const DABBED = `
+#define DAB_WIDE ${DABS.wide.toFixed(3)}
 uniform sampler2D dabs;
 uniform vec3 dabHow; // how much of its colour comes from strokes, how unlike these are, how thick the paint is
+uniform float hideBack; // how much of the first there is where a wing grows out of it
 uniform vec4 backTone, endTone; // what the middle of its back and the ends of its limbs and its tail are painted over with, and how much
 vec4 dab; // the stroke that is seen here, as dabs.js says
+float lightOf(vec3 c) { return dot(c, vec3(.30, .59, .11)); }
+vec3 backed(vec3 c, float much) { return mix(c, backTone.rgb * lightOf(c) / max(lightOf(backTone.rgb), .05) * .80, backTone.a * much); }
 // The tones of a body: deep along the back, another one towards the ends.
 vec3 toned(vec3 c) {
-    float leg = vLimb * smoothstep(.62, .52, vAt.y), away = smoothstep(-.12, -.80, vLaid.x), back = smoothstep(.17, .0, vLaid.y + .05 * (dab.a - .5)) * (1. - leg);
+    float leg = vLimb * smoothstep(.62, .52, vAt.y), away = smoothstep(-.12, -.80, vLaid.x), back = smoothstep(${BACK.toFixed(2)}, .0, vLaid.y + .05 * (dab.a - .5)) * (1. - leg);
     float ends = max(smoothstep(.10, .34, vLaid.z + .06 * (dab.a - .5)) * leg, away * away);
-    float light = dot(c, vec3(.30, .59, .11));
-    c = mix(c, backTone.rgb * light / max(dot(backTone.rgb, vec3(.30, .59, .11)), .05) * .80, backTone.a * back);
-    return mix(c, endTone.rgb * light / max(dot(endTone.rgb, vec3(.30, .59, .11)), .05) * .90, endTone.a * ends);
+    float light = lightOf(c);
+    return mix(backed(c, back), endTone.rgb * light / max(lightOf(endTone.rgb), .05) * .90, endTone.a * ends);
 }
 // The colour of its picture c in strokes: each has the one colour that is painted at its middle, and what is drawn there finely stays.
 vec3 dabbed(vec3 c, float much) {

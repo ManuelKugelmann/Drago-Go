@@ -24,7 +24,7 @@ const ROOTS = 0.13; // so far round a horn it is darker
 const SPROUTS = [0.72, 1]; // how large what grows on its skin is on a young one, against a grown one
 
 const KEEL = { hip: 0.35, tail1: 0, chest: 1, neck1: 0.8, neck2: 0.25 }, AHEAD = [-0.13, 0.06]; // how much of each part gets narrow in front, as a bird's breast is; from so far behind its middle line, and there altogether, heights
-const HIDE_AT = [-0.05, -0.03, 0.03]; // where the hide is on its back that a wing grows out of, from the shoulder
+const HIDE_AT = [[0.04, -0.02, 0.06], [0, 0.03, 0]]; // where the hide is that a wing grows out of, from the shoulder: before it and above it, where no kind has a crack or a dark patch
 const ELBOW = 0.45, BENDS = [0.78, 1.33]; // where the second bone of a wing begins, a share of its length; shares of the first one between which it takes over
 const smooth = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 const dotted = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -168,7 +168,7 @@ export function reshaped(rig, surface, dragon, { growth, fed, colours, fins = In
     const near = pieces.filter(({ piece }) => piece.rounds).map(({ piece }) => piece.at.slice(0, 3)); // where hide has grown up round a root
     for (let i = 0; i < count; i++) for (const root of near) { const a = was[i * 3] - root[0], b = was[i * 3 + 1] - root[1], c = was[i * 3 + 2] - root[2], off = a * a + b * b + c * c; if (off < ROOTS * ROOTS) out.tones[i * 4] = Math.max(out.tones[i * 4], 1 - Math.sqrt(off) / ROOTS); }
     for (let i = 0; i < count; i++) if (belongs[i] === PIECE.wing) out.tones[i * 4 + 1] = 1 - Math.min(1, Math.max(0, dotted(add([was[i * 3], was[i * 3 + 1], Math.abs(was[i * 3 + 2])], at.wing1L, -1), spread)) / ROOTED);
-    const hide = nearest(add(at.wing1L, HIDE_AT)) * 2;
+    const hide = HIDE_AT.map((off) => nearest(add(at.wing1L, off)));
     let from = count;
     const folds = { from: Infinity, at: [], out: [] }; // the wings that fold, as they lie on foot
     const root0 = root, small = Math.min(1, look?.horns === 'buds' ? 1 : hides.horns ? byAge(AGES.horns, growth) : hornLong);
@@ -225,7 +225,7 @@ export function reshaped(rig, surface, dragon, { growth, fed, colours, fins = In
     const lift = [0, -soleOf(out, surface, order), 0]; // smaller paws of a grown one would hang in the air, the large ones of a young one go into the ground
     for (const all of [out.positions, folds.at]) for (let i = 1; i < all.length; i += 3) all[i] += lift[1];
     for (let i = 0; i < count; i++) if (belongs[i] === PIECE.body && out.positions[i * 3 + 1] < 0) out.positions[i * 3 + 1] *= FLAT; // the round heels of a baby
-    return { ...out, hide: [...surface.uvs.subarray(hide, hide + 2)], folds: folds.at.length ? folds : null, body, bones: bones.map((bone) => ({ ...bone, at: add(add(bone.at, shifts[bone.key]), lift) })), index: Uint16Array.from([...keptOf(rig, surface, hides, gone, fins), ...corners]) };
+    return { ...out, hide: hide.flatMap((i) => [...surface.uvs.subarray(i * 2, i * 2 + 2)]), hideFrom: hide[0], folds: folds.at.length ? folds : null, body, bones: bones.map((bone) => ({ ...bone, at: add(add(bone.at, shifts[bone.key]), lift) })), index: Uint16Array.from([...keptOf(rig, surface, hides, gone, fins), ...corners]) };
 }
 
 /** What a horn grows out of: branches too come out of the one root in the skull, only the one on the brow has its own. */

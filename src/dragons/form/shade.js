@@ -5,7 +5,7 @@ import { CELLS, EAR_ROWS, ROWS } from '../../data/dragonGrowths.js';
 import { FOOTING } from './footing.js';
 import { PLACED } from './grown.js';
 import { DABBED, LAID } from './dabbed.js';
-import { ROOTED, ROOTS } from './rooted.js';
+import { ROOTS, SOCKETED } from './rooted.js';
 import { HIDED } from './hided.js';
 import { LASHES_DECLARED } from '../painted/lashes.js';
 import { MARKS_DECLARED } from '../painted/rig/marks.js';
@@ -361,12 +361,11 @@ ${COLOURED}${EYE}${HOLLOWS}${LIPS}${MOUTH}${SKIN}
 ${HEAD}
 #endif
 #ifdef OWN
-uniform vec2 hideAt; // the hide a wing grows out of, a place in the painting
+uniform vec4 hideAt; // the hide a wing grows out of, two places in the painting
 ${MARKS_DECLARED}
 ${GRAINED}
 ${INKED}
 uniform float line;
-#define ROOTED_ ${ROOTED.toFixed(3)}
 ${ROOTS}
 ${SPROUTED}
 #endif
@@ -375,6 +374,9 @@ ${LAID.known}${DABBED}
 #endif
 #ifdef HIDED
 ${HIDED}
+#endif
+#ifdef OWN
+${SOCKETED}
 #endif
 ${LAMP}
 void main() {
@@ -395,7 +397,7 @@ void main() {
 #endif
     vec4 colour = colourOf(paint.rgb);
     vec3 raw = paint.rgb, c = colour.rgb, n = normalize(vN);
-    bool card = vRough < -.5, sprout = vRough < -2.5, own = false; float hide = 0., there = 1.;
+    bool card = vRough < -.5, sprout = vRough < -2.5, own = false; float hide = 0., there = 1., raised = -1.; // the last: how high its skin is there, once that is known
 #ifdef OWN
     own = vTone.a > .5;
     if (sprout) { vec4 one = sproutAt(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5)); if (one.a < .02) discard; c = one.rgb; there = one.a; }
@@ -403,11 +405,11 @@ void main() {
     else if (own) { float ring = abs(fract(vTone.a) - .5) * 2.; paint.a = 1.;
         if (vUv.y > ${(HIDE - 0.5).toFixed(1)}) { // small scales in rows, each row half a scale farther round
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
-            vec3 round_ = tinted(texture2D(map, hideAt, 3.).rgb).rgb; c = round_ * min(1.04, 1.3 * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05)); // the colour of the skin it grew out of
+            vec3 round_ = tinted(texture2D(map, hideAt.xy, 3.).rgb).rgb; c = round_ * min(1.04, 1.3 * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05)); // the colour of the skin it grew out of
             c *= mix(1.03, .89, smoothstep(.30, .52, length(cell * vec2(1., .95)))) * (.95 + .13 * abs(sin(vUv.x * 27. + 1.4 * sin(vTone.a * 1.3)))); // and strands of what lies under it run along
         } else if (vTone.a > 1.001) c *= mix(.74, 1.06, smoothstep(.1, .75, ring)); }
-    else if (vRough < -1.5) { float far = (1. - vTone.g) * ROOTED_; hide = .55 * smoothstep(rootHow.y, .0, far); c = rooted(c, colourOf(texture2D(map, hideAt, 3.).rgb).rgb, far, vUv.y * 1.66); }
-    else if (card) { hide = smoothstep(.30, 1., vTone.g); if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt, 3.).rgb).rgb, hide); }
+    else if (vRough < -1.5) hide = socketed(c, n, raised);
+    else if (card) { hide = smoothstep(.30, 1., vTone.g); if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt.xy, 3.).rgb).rgb, hide); }
     else if (u_marked > 0) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
     if (rainbow > 0.) { float turn = 6.2832 * (.8 * vAt.x + .62 * vAt.y + .3 * vAt.z); c *= 1. - rainbow * (.5 - .5 * vec3(cos(turn), cos(turn - 2.094), cos(turn + 2.094))); }
 #endif
@@ -417,17 +419,20 @@ void main() {
     if (card && (sprout || vRough > -1.5)) there *= smoothstep(sprout ? .05 : .16, sprout ? .18 : .34, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])))); // from its edge a fin would be a stroke in the air; a wing stays to be seen
     if (there < .02) discard;
     if (skinDeep > 0. && (!card || hide > .01) && !own) {
-        float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = card ? hide * skinDeep : vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b)); // weak on the warm belly
+        float h = raised < 0. ? skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))) : raised, k = card ? hide * skinDeep : vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b)); // weak on the warm belly
         n = bent(n, h * k * .016);
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
 #ifdef HIDED
-    if (bare > .01) { if (hideForm.x > 2.5) c = mossed(c, n, bare); else c = hided(c, n, bare); }
+    if (bare > .01) {
+        if (hideForm.x > 2.5) c = mossed(c, n, bare);
+        else { bool limb = vLimb > .5; vec2 at = limb ? vLaid.zw : vLaid.xy; float much = bare * clearly(at) * smoothstep(.0, .10, abs(vLimb - .5)); if (much > .01) c = hided(c, n, much, hideOver(at, limb ? 1. : 0.)); } // where a limb grows out of its body the rows of both end
+    }
 #endif
 #ifdef LAID
-    if (!card && !own) n = bent(n, (dab.b - .5) * dabHow.z);
+    if (!own && (!card || hide > .01 && vRough < -1.5)) n = bent(n, (dab.b - .5) * dabHow.z * (card ? hide : 1.));
 #endif
-    float brushed = card || own ? 0. : hand, high = dot(n, sun) * .5 + .5 + brushed * clamp((paint.a - .95) * 1.4, -.10, .07); // the strokes break the edge of the light
+    float brushed = own ? 0. : card ? (vRough < -1.5 ? hand * hide : 0.) : hand, high = dot(n, sun) * .5 + .5 + brushed * clamp((paint.a - .95) * 1.4, -.10, .07); // the strokes break the edge of the light
     float plain = smoothstep(edge.x, edge.y, high), free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), sunny = min(mix(plain, .5 * smoothstep(edge.x - .12, edge.x + .02, high) + .5 * smoothstep(edge.y - .05, edge.y + .11, high), brushed), free), lit = card && !sprout && covered > 0. ? mix(1., sunny, hide * .9) : sunny, low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
 #ifdef OWN
     if (own && vUv.y > GRAINS) lit = max(lit, .92 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing

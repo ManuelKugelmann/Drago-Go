@@ -10,6 +10,7 @@ import { wingRootsOf } from '../../data/dragonWingRoots.js';
 import { WING_TYPES } from '../../data/dragonWingTypes.js';
 import { TABLE } from '../painted/colours.js';
 import { createAura } from './aura.js';
+import { BACK } from './dabbed.js';
 import { DABS, dabs } from './dabs.js';
 import { FOOTING, spotsUnder } from './footing.js';
 import { finer } from './finer.js';
@@ -76,6 +77,8 @@ export async function loadForm(name, most, { fins = Infinity, coarse = false } =
     return { name, rig, surface, fins, lines, geometry, map, skins, growths, head, dispose() { geometry.dispose(); map.dispose(); head?.dispose(); } };
 }
 
+/** How much of the tone of its back there is so far down from it, as in dabbed.js. */
+const backAt = (down) => { const t = Math.min(1, Math.max(0, 1 - down / BACK)); return t * t * (3 - 2 * t); };
 /** The net of one dragon and the colours of its painting. */
 function ownOf(shared, dragon, growth, fed, fine) {
     const { rig, surface, fins } = shared, colours = tintOf(dragon), net = reshaped(rig, surface, dragon, { growth, fed, colours, fins }), geometry = new BufferGeometry(), marks = marksOn(dragon, rig), table = new Data3DTexture(colours.table ?? plainTable(), TABLE, TABLE, TABLE), root = wingRootsOf({ species: shared.name, look: dragon.look });
@@ -87,10 +90,10 @@ function ownOf(shared, dragon, growth, fed, fine) {
     geometry.setIndex(new BufferAttribute(seen.index, 1));
     Object.assign(table, { minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
     const uniforms = {
-        table: { value: table }, rainbow: { value: colours.rainbow }, hideAt: { value: new Vector2(...net.hide) }, rootHow: { value: new Vector4(root.many, root.long, root.blunt, root.wild) }, rootShaft: { value: root.shaft }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
+        table: { value: table }, rainbow: { value: colours.rainbow }, hideAt: { value: new Vector4(...net.hide) }, rootHow: { value: new Vector4(root.many, root.long, root.blunt, root.wild) }, rootShaft: { value: root.shaft }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
         u_markAt: { value: marks ? new Vector4(...marks.at, 1 / marks.unit, -1 / marks.unit) : new Vector4() }, u_markColour: { value: new Vector4(...(marks?.colour ?? [0, 0, 0]), marks?.bright ?? 1) },
     };
-    if (lies) Object.assign(uniforms, { dabs: { value: strokes() }, dabHow: { value: new Vector3(...STROKES) }, backTone: { value: new Vector4(...new Color().setStyle(back[0], NoColorSpace).toArray(), back[1]) }, endTone: { value: new Vector4(...new Color().setStyle(ends[0], NoColorSpace).toArray(), ends[1]) } });
+    if (lies) Object.assign(uniforms, { hideBack: { value: backAt(lies.laid[net.hideFrom * 4 + 1]) }, dabs: { value: strokes() }, dabHow: { value: new Vector3(...STROKES) }, backTone: { value: new Vector4(...new Color().setStyle(back[0], NoColorSpace).toArray(), back[1]) }, endTone: { value: new Vector4(...new Color().setStyle(ends[0], NoColorSpace).toArray(), ends[1]) } });
     if (skin) Object.assign(uniforms, { hideForm: { value: new Vector4(skin.form, skin.size, skin.deep * byAge(AGES.skin, growth), skin.plain) }, hideMore: { value: new Vector3(skin.tints, skin.dapples, lies.head) }, tall: { value: 1 }, mossy: { value: grown } });
     if (skin?.form === MOSS && !grown) { // another kind that wears it: it is seen as soon as it is there
         const form = uniforms.hideForm.value, own = form.clone();
