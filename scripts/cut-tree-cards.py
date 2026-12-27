@@ -1,7 +1,7 @@
 """The cards the trees of the map are hung with, public/art/sprites/tree-card-<n>.webp: masses of leaves out of our own painted landscapes, laid over each other from the
 ones behind to the ones in front, so that a crown on the map is of the same hand as a painted one. Without colour and without the light of the painting: every dab of leaves
-has a height of its own, and the map lights them (leavesOf() in src/map/three/foliage.js), so the edge between sun and shade runs along the dabs as if painted.
-And tree-boughs-<n>.webp, the tiers of the conifers, out of painted firs in the same way; tree-bark.webp: bark, unrolled; tree-petals.webp: blossoms, in their colours.
+has a height of its own, and the map lights them (leavesOf() in src/map/three/foliage.js), so the edge between sun and shade runs along the dabs as if painted. Finer cards for near by, and the stem: scripts/cut-fine-cards.py.
+And tree-boughs-<n>.webp, the tiers of the conifers, out of painted firs in the same way; tree-petals.webp: blossoms, in their colours.
 
   python scripts/cut-tree-cards.py <folder with the paintings land-<name>.png> [folder]      writes into public/art/sprites/, or only into the folder
 """
@@ -106,24 +106,6 @@ CARDS = [
         [('foot', .32, .44, .36, 0, 0), ('low', .62, .44, .28, 10, 1)],
         [('wing', .42, .36, .26, 0, 0), ('heart', .70, .38, .20, 10, 1)],
     ],
-    [  # small and close
-        [('calm', .42, .54, .52, 30, 1), ('dome', .60, .50, .48, -20, 0)],
-        [('foot', .46, .42, .50, 0, 0), ('heart', .58, .62, .42, 20, 1)],
-        [('low', .40, .52, .34, 0, 0), ('lap', .62, .40, .34, 0, 1)],
-        [('wing', .48, .34, .28, 6, 0)],
-    ],
-    [  # loose, for the rim
-        [('plain', .40, .56, .40, 0, 0), ('dome', .62, .46, .40, 30, 0)],
-        [('wing', .32, .48, .34, -10, 0), ('low', .60, .58, .32, 0, 1), ('heart', .60, .34, .32, 10, 0)],
-        [('lap', .46, .44, .34, 0, 1)],
-        [('foot', .58, .40, .18, 0, 0)],
-    ],
-    [  # loose, hanging down
-        [('dome', .46, .40, .46, 40, 0), ('plain', .50, .64, .32, 90, 0)],
-        [('foot', .42, .36, .40, 0, 1), ('wing', .60, .56, .32, -30, 1)],
-        [('heart', .54, .40, .32, 10, 1), ('lap', .42, .58, .22, 40, 0)],
-        [('wing', .44, .30, .22, 0, 0)],
-    ],
 ]
 SPREAD = (5, 25, 50, 75, 95), (.20, .37, .52, .66, .84)  # so light are the leaves of a card: this share of them (%) is darker than that. All cards are alike in it
 
@@ -214,28 +196,6 @@ def tier_of(folder, name, top, foot, around):
     return evened(tone, shape), shape
 
 
-# the stem of a painted tree: x and y of its left edge from the head down, and of its right one. Rolled off it covers half of the way round, the other half is the same mirrored
-STEM = 'forest', [(343, 962), (341, 975), (341, 990), (340, 1004), (339, 1016)], [(363, 962), (364, 975), (365, 990), (366, 1004), (367, 1016)]
-
-
-def bark_of(folder):
-    """-> bark, evenly lit: once round from left to right, without a seam to the sides and up"""
-    painting, left, right = STEM
-    im = np.asarray(Image.open(folder / f'land-{painting}.png').convert('RGB')).astype(np.float32) / 255
-    high, half = SIDE, SIDE // 2
-    ys = np.linspace(left[0][1], left[-1][1], high)
-    edges = [np.interp(ys, [y for _, y in edge], [x for x, _ in edge]) for edge in (left, right)]
-    turn = -np.cos(np.linspace(.16, .84, half) * np.pi) * .5 + .5  # rolled off a round stem
-    xs = edges[0][:, None] + (edges[1] - edges[0])[:, None] * turn[None]
-    piece = cv2.remap(im, xs.astype(np.float32), np.repeat(ys[:, None], half, 1).astype(np.float32), cv2.INTER_CUBIC)
-    piece = np.hstack([piece, piece[:, ::-1]])
-    piece = piece + (piece.mean((0, 1)) - np.stack([cv2.GaussianBlur(np.tile(piece[..., i], (3, 3)), (0, 0), 40)[SIDE:-SIDE, SIDE:-SIDE] for i in range(3)], -1)) * .85
-    blend = np.clip(np.linspace(-1, 1, high) * 4 - 3, 0, 1)[:, None, None] * .5  # the foot goes over into the head of the next piece
-    piece = piece * (1 - blend - blend[::-1]) + piece[::-1] * (blend + blend[::-1])
-    tone = light(piece * 255)[..., None]
-    return np.clip(np.array([.42, .335, .285]) * (1 + (tone / tone.mean() - 1) * .75), 0, 1), np.ones((high, SIDE), np.float32)
-
-
 # bunches of blossoms: x, y, width and height in the painting
 BUNCHES = 'sky', [(178, 640, 72, 56), (236, 640, 76, 60), (98, 716, 72, 58), (106, 842, 72, 56), (120, 770, 72, 56), (366, 700, 80, 60)]
 PLACES = [(.30, .27, .36), (.68, .26, .38), (.17, .54, .34), (.47, .50, .36), (.80, .55, .34), (.34, .76, .32), (.64, .77, .32)]  # on a card: middle, width
@@ -284,5 +244,4 @@ if __name__ == '__main__':
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path('public/art/sprites')
     for n, coats in enumerate(CARDS, 1): save(out, f'tree-card-{n}', *card_of(folder, coats, n))
     for n, tier in enumerate(TIERS, 1): save(out, f'tree-boughs-{n}', *tier_of(folder, *tier))
-    save(out, 'tree-bark', *bark_of(folder))
     save(out, 'tree-petals', *petals_of(folder))

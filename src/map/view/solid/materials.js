@@ -63,7 +63,9 @@ export const shared = {
     /** 1: brush strokes stand out and walls show their age; 0 on a slow phone. */
     worked: { value: 1 },
     /** So far from the eye a tree has a body (map/quality.js). */
-    bodies: { value: 0 }
+    bodies: { value: 0 },
+    /** From this distance on it has no fine leaves (map/quality.js). */
+    fine: { value: 0 }
 };
 
 // The way to the eye is measured for every point: across a large triangle it cannot be told from its corners.

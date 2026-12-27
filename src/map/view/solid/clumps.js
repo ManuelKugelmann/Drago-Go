@@ -1,6 +1,6 @@
 // The cards of leaves of the trees with a body (three/crowns.js) for the sheet of plants: painted masses of leaves (scripts/cut-tree-cards.py) with apples or blossoms on
 // them. Without colour, because the shader colours every tree in its own; what is redder than blue stays as it is (apples, blossoms). Where the painted ones are
-// missing, a card drawn leaf by leaf: dark ones behind, light ones above where the sun is, single leaves and sprays free against the sky; and bark.
+// missing, a card drawn leaf by leaf: dark ones behind, light ones above where the sun is, single leaves and sprays free against the sky; and a trunk.
 import { canvasOf } from '../../drawn.js';
 
 /** The heads of a pad, each with leaves of its own: [middle x, y, half its width, height] in shares of the picture. */
@@ -77,6 +77,13 @@ export function drawnPad(size) {
     return canvas;
 }
 
+/** The same for the tips of boughs: two of them, one above the other, each half as high as it is wide. */
+export function drawnTips(size) {
+    const [canvas, ctx] = canvasOf(size, size), one = drawnPad(size);
+    for (const top of [0, size / 2]) ctx.drawImage(one, 0, top, size, size / 2);
+    return canvas;
+}
+
 /** Single blossoms, for where the painted bunches are missing: five petals, each light with a rose rim, around a yellow middle. */
 export function drawnBlossoms(size) {
     const [canvas, ctx] = canvasOf(size, size);
@@ -96,9 +103,15 @@ export function cardOf([picture, ...more], size, which = 0, add = null) {
     return canvas;
 }
 
-/** Bark drawn by code: strokes of brown from the head to the foot. */
-export function drawnBark(size) {
+/** A trunk drawn by code: broad on its roots, with strokes of bark from the head to the foot. */
+export function drawnTrunk(size) {
     const [canvas, ctx] = canvasOf(size, size), tones = ['rgb(84 63 52)', 'rgb(128 99 80)', 'rgb(100 76 62)', 'rgb(142 112 90)'];
+    ctx.beginPath();
+    ctx.moveTo(size * 0.4, 0);
+    ctx.bezierCurveTo(size * 0.34, size * 0.5, size * 0.36, size * 0.8, 0, size);
+    ctx.lineTo(size, size);
+    ctx.bezierCurveTo(size * 0.64, size * 0.8, size * 0.66, size * 0.5, size * 0.6, 0);
+    ctx.clip();
     ctx.fillStyle = 'rgb(112 86 70)';
     ctx.fillRect(0, 0, size, size);
     for (let i = 0; i < 26; i++) {

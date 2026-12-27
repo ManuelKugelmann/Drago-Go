@@ -407,9 +407,10 @@ export function createView(container, { at, metres, on }) {
         return dirty ? 0 : rest;
     }, () => document.hidden || !width || topScreenLately());
 
-    function showStep({ ratio, bodies, plants, relief: worked, strolls, walk, life }) {
+    function showStep({ ratio, bodies, fine, plants, relief: worked, strolls, walk, life }) {
         walkGap = 1000 / walk;
         shared.bodies.value = bodies;
+        shared.fine.value = fine;
         shared.worked.value = worked ? 1 : 0;
         world.thin(plants, life && !still);
         fliers?.show(life);
