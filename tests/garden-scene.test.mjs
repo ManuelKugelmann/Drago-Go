@@ -5,7 +5,7 @@ import { AREAS, SCENE, STEPS } from '../src/data/garden.js';
 import { GARDEN_ART } from '../src/data/gardenArt.js';
 import { TUFTS, WILD } from '../src/data/gardenWild.js';
 import { BEHIND, FRONT_SPEED, PLANTS, drawnLayers } from '../src/garden/landscape.js';
-import { SHAPES, WILD_PLANTS, sceneSvg, shiningSvg } from '../src/garden/scene.js';
+import { SHAPES, WILD_PLANTS, sceneSvg, shiningSvg, wildPath } from '../src/garden/scene.js';
 
 const all = (look) => ({ done: Object.fromEntries(STEPS.map((step) => [step.id, step.looks[Math.min(look, step.looks.length - 1)].id])) });
 const sound = (svg) => !/NaN|undefined|null/.test(svg) && svg.startsWith('<svg') && svg.endsWith('</svg>');
@@ -50,10 +50,10 @@ test('wild places take painted plants when their pictures are there, and none ar
 
 test('every area has its own wild plants on the lawn, which go with the first thing that is built there', () => {
     assert.deepEqual(Object.keys(WILD), AREAS.map(({ id }) => id));
-    for (const name of WILD_PLANTS) assert.ok(existsSync(new URL(`../public/art/sprites/${name}.webp`, import.meta.url)), name);
+    for (const name of WILD_PLANTS) assert.ok(existsSync(new URL(`../public/art/${wildPath(name)}.webp`, import.meta.url)), name);
     for (const [area, plants] of Object.entries(WILD)) for (const [name, x, y, size] of plants) {
         assert.ok(x > 0 && x < SCENE.width && y > 380 && y < 570 && size > 40, `${area}: ${name} at ${x}, ${y}`);
-        assert.ok(name !== 'reeds' || area === 'pond', `${area}: reeds only grow where it is wet`);
+        assert.ok(!name.includes('reeds') || area === 'pond', `${area}: reeds only grow where it is wet`);
     }
     const count = (garden) => sceneSvg(garden, (name) => name).match(/<image/g).length, nest = STEPS[0];
     assert.equal(count({ done: {} }) - count({ done: { [nest.id]: nest.looks[0].id } }), WILD.nest.length);

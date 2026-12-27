@@ -19,9 +19,10 @@ const FLAT = new Set(['pond', 'lilies', 'path', 'stones', 'blanket', 'beds']);
 const place = (step, inner) => `<g transform="translate(${step.at[0]} ${step.at[1]}) scale(${step.size})">${inner}</g>`;
 
 const TUFT = 'grass';
+export const wildPath = (name) => (name.includes('/') ? name : `sprites/${name}`);
 export const WILD_PLANTS = [...new Set([...Object.values(WILD).flat().map(([name]) => name), TUFT])];
 
-const picture = (href, x, y, size) => `<image href="${href}" x="${x}" y="${y}" width="${size}" height="${size}"/>`;
+const picture = (href, x, y, size) => `<image href="${href}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMax"/>`; // a low one stands on the lower edge, too
 
 // One wild plant on its shade: its picture, or a drawn tangle.
 function plant([name, x, y, size, turned], wildArt) {

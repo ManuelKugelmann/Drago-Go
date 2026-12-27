@@ -7,7 +7,7 @@ const SETS = [
     [['adventure/snow-fir', 1], ['adventure/snow-fir-2', 1.1], ['adventure/snow-fir-3', 1.1]],
     leafy('sprites/tree-oak'), leafy('sprites/tree-linden'),
     [['encounter/reeds', 1], ['encounter/reeds-2', 1], ['garden/things/reeds-green', 0.8]],
-    [['encounter/bush', 1], ['sprites/bush-low', 1.3], ['adventure/berry-bush-empty', 1.24]],
+    [['encounter/bush', 1], ['sprites/bush-wide', 0.95], ['sprites/bush-tall', 1.2], ['adventure/berry-bush-empty', 1.24]],
     [['encounter/grass', 1], ['sprites/grass-tall', 1.12], ['sprites/grass-seed', 1.1]],
     [['encounter/flowers', 1], ['sprites/flowers-blue', 1.2]],
     [['encounter/poppies', 1], ['sprites/flowers-poppy', 1.36]],
