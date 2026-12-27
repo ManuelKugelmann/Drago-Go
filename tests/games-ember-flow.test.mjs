@@ -9,6 +9,7 @@ import { CATEGORIES } from '../src/data/dragons.js';
 import { BEAM_HIGH, GATE_HIGH, gatesAcross, keptOnScreen, layoutOf, powerAt, rowOf, screenY, sluiceBoxes, valleyY } from '../src/games/ember/layout.js';
 import { LEAST, MOST } from '../src/games/how-many.js';
 import { OPENING } from '../src/games/ember/row.js';
+import { fewer } from '../src/games/ember/rules.js';
 import { LAST_LEVEL, createPace } from '../src/games/pace.js';
 import { seeded } from './seeded.mjs';
 
@@ -291,7 +292,7 @@ test('the gates never close the whole valley: the river flows on through the ope
             while (!round.gates) { round.untouched = 0; advance(round, STEP); }
             const { lane, texts } = round.gates;
             seen.add(lane);
-            assert.equal(lane, seed % LANES, 'the opening is where the river was');
+            assert.equal(lane, seed % LANES, 'the opening is where the river was led');
             assert.equal(sluiceOf(round, laneX(lane)), -1);
             if (top) round.flow.line.fill(top); // even with the line at the source nothing gets through
             advance(round, 4); // what was in the air has landed
@@ -317,6 +318,18 @@ test('the gates never close the whole valley: the river flows on through the ope
         }
     }
     assert.equal(seen.size, LANES);
+    // a finger that came down in another lane a moment before the gates: the opening is there, the river goes on turning to it
+    for (const [from, lane] of [[0, 2], [2, 0], [1, 0], [0, 1]]) {
+        const round = createRound({ subject: 'math', grade: 3, random: seeded(7) });
+        steer(round, laneX(from), true);
+        while (round.next > 0.15) { round.untouched = 0; advance(round, STEP); }
+        steer(round, laneX(lane), true);
+        while (!round.gates) advance(round, STEP);
+        assert.equal(round.gates.lane, lane, `from lane ${from} to ${lane}`);
+        steer(round, laneX(lane) + 0.01); // the finger rests there and trembles
+        advance(round, 6);
+        assert.ok(holding(round) && round.feeding === -1 && round.asked === 1 && round.gates.charge.every((charge) => charge === 0), `from lane ${from} to ${lane}: a gate under a resting finger`);
+    }
     // who only ever leads the river through the opening never wins: every set goes by unanswered
     for (const seed of [1, 2, 3]) {
         const round = createRound({ subject: 'math', grade: 3, random: seeded(seed) });
@@ -823,7 +836,25 @@ test('a word over an outer gate stays on the screen', () => {
 });
 
 test('a narrow phone gets at most as many gates as have room for a finger each', () => {
-    const round = createRound({ subject: 'math', grade: 2, random: seeded(2), most: 4 });
-    assert.ok(Math.max(...round.counts) === 4 && Math.min(...round.counts) === LEAST && round.counts.length === ASKED, String(round.counts));
-    assert.equal(Math.max(...createRound({ subject: 'math', grade: 2, random: seeded(2) }).counts), MOST);
+    const { counts } = createRound({ subject: 'math', grade: 2, random: seeded(2) });
+    assert.ok(Math.max(...counts) === MOST && Math.min(...counts) === LEAST && counts.length === ASKED, String(counts));
+    // where fewer have room, every number that has room still comes about as often as the others
+    for (let most = LEAST; most <= MOST; most++) {
+        const row = fewer(counts, most), often = Array.from({ length: most - LEAST + 1 }, (_, i) => row.filter((count) => count === LEAST + i).length);
+        assert.ok(row.length === ASKED && Math.max(...row) === most && Math.min(...row) === LEAST, `${most}: ${row}`);
+        assert.ok(Math.max(...often) - Math.min(...often) <= 1, `${most}: ${often}`);
+        for (const [i, count] of counts.entries()) if (count <= most) assert.equal(row[i], count);
+    }
+    // the round asks for as many as have room beside the opening in the lane the child leads the river to
+    for (const [lane, most] of [3, 4, 2].entries()) {
+        const round = createRound({ subject: 'math', grade: 2, random: seeded(4), most: [3, 4, 2] });
+        const seen = [];
+        while (!round.done && round.asked < ASKED) {
+            steer(round, laneX(lane), !round.gates);
+            const { asked } = round;
+            advance(round, STEP);
+            if (round.asked > asked) { seen.push(round.gates.texts.length); feed(round, round.gates.right); }
+        }
+        assert.ok(seen.length >= 5 && Math.max(...seen) <= most, `lane ${lane}: ${seen}`);
+    }
 });
