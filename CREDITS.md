@@ -101,6 +101,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - what dragons like best (`public/art/things/food-*.webp`) and what lies about in a room (`public/art/things/room-*.webp`): painted on this PC with FLUX.2 [klein] 4B, cut out by `scripts/cut-foods.py`
 - the plants of the farm, its watering can and what is built there (`public/art/farm/*.webp`): painted on this PC with FLUX.2 [klein] 4B, cut out by `scripts/cut-farm.py`; the light in the greenhouse (`glass-light.webp`): by code out of our own picture, `scripts/light-glass.py`
 - the berry bush of the levels, full and picked (`public/art/adventure/berry-bush.webp`, `-empty`): `scripts/pick-berries.py`, out of the painted bushes themselves
+- the things of the adventure places in snow, moss and sand (`public/art/adventure/{snow,cave,forest,desert}-{chest,gate,shrine,boulder}*.webp`), the chest with iron bands (`chest-iron-*`) and the further builds of the bushes (`*-bush-2`, `-3`, `*-empty-2`, `-3`): `scripts/weather-things.py`, by code out of the same painted things; the second cactus is the farm's
 - the dial of the clock tower, `public/art/things/tower-dial.webp`: `scripts/draw-dial.py`, by code alone
 - the hall of "Rechenhöhle", `public/art/maze/`: `scripts/build-maze.py`, put together from the paintings of our own caverns (`public/art/deep/`)
 - the den of Drachen-Paare, `public/art/game-pairs.webp` and `public/art/game-pairs-wide.webp`: `scripts/build-den.py`, by code out of our own painting of it (its boards, cushions, nests, lanterns and toys)
