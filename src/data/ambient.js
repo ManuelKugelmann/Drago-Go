@@ -3,7 +3,9 @@
 // at: places in shares of the painting's width and height, the real ones in it (a painted lantern, a painted star); one of them is taken each time.
 // way: how far it goes from there. every: seconds from one time to the next. takes: how long one is to be seen. size: share of the painting's width.
 // away: only for scenes in depth (ambient/deep.js): how far from the painter's eye, in units of that world; without it close before what is painted there.
+// A lamp has a light round it (ambient/shine.js). hangs: and a cone of light downwards. burns: a fire, the same at every hour. outside: larger and softer in fog.
 const LAMP = { kind: 'lamp', size: 0.3 };
+const FIRE = { ...LAMP, burns: true };
 const STAR = { kind: 'star', every: 4.2, takes: 1.8, size: 0.065 };
 const FLY = { kind: 'firefly', every: 7.2, takes: 6, size: 0.075, way: [0.09, -0.05] };
 const LEAF = { kind: 'leaf', every: 11.4, takes: 7.8, size: 0.062 };
@@ -54,11 +56,11 @@ export const AMBIENT = {
         { kind: 'flake', at: [[0.88, 0.5], [0.15, 0.54], [0.8, 0.46]], way: [-0.03, 0.3], every: 7.2, takes: 6.9, size: 0.017, seed: 3 },
     ],
     'game-tidy': [
-        { ...LAMP, at: [[0.202, 0.268]] },
+        { ...LAMP, at: [[0.202, 0.268]], hangs: true },
         { ...DUST, at: [[0.34, 0.6], [0.62, 0.66], [0.5, 0.74]], tint: '#ffe2a8' },
     ],
     'game-tidy-wide': [
-        { ...LAMP, at: [[0.388, 0.268]], size: LAMP.size * 768 / 2048 },
+        { ...LAMP, at: [[0.388, 0.268]], hangs: true, size: LAMP.size * 768 / 2048 },
         { ...DUST, at: [[0.44, 0.6], [0.55, 0.52], [0.5, 0.74]], tint: '#ffe2a8' },
     ],
     'world-nests': [
@@ -74,11 +76,11 @@ export const AMBIENT = {
     'start-dusk': [
         { ...FLY, at: [[0.16, 0.74], [0.84, 0.72], [0.3, 0.86]], away: 6 },
         { ...DUST, at: [[0.6, 0.62], [0.36, 0.66]], way: [0.08, -0.05], tint: '#ffd8a0', away: 7 },
-        { ...LAMP, at: [[0.71, 0.451]], size: 0.1 },
+        { ...LAMP, at: [[0.71, 0.451]], outside: true, size: 0.1 },
     ],
     'start-night': [
         { ...STAR, at: [[0.137, 0.038], [0.306, 0.075], [0.353, 0.164], [0.411, 0.234], [0.682, 0.12], [0.71, 0.225], [0.79, 0.14]] },
-        { ...LAMP, at: [[0.703, 0.474]], size: 0.16 },
+        { ...LAMP, at: [[0.703, 0.474]], outside: true, size: 0.16 },
         { ...FLY, at: [[0.16, 0.74], [0.84, 0.72], [0.3, 0.86], [0.12, 0.68]], away: 6 },
     ],
     // the main cavern of the home: sparks before the cavern of fire, the shaft of daylight, the two trees
@@ -89,7 +91,7 @@ export const AMBIENT = {
     ],
     // the caverns of the home, from inside
     'cave-fire': [
-        { ...LAMP, at: [[0.5, 0.42]], size: 0.5 },
+        { ...FIRE, at: [[0.5, 0.42]], size: 0.5 },
         { kind: 'dust', at: [[0.47, 0.5], [0.4, 0.52], [0.52, 0.46]], way: [-0.05, -0.3], every: 5.4, takes: 4.8, size: 0.2, tint: '#ff9d3f' },
         { kind: 'spark', at: [[0.76, 0.8], [0.18, 0.78], [0.43, 0.52], [0.5, 0.5]], way: [0.04, -0.24], every: 4.2, takes: 3.6, size: 0.04, seed: 4 },
     ],
@@ -122,18 +124,18 @@ export const AMBIENT = {
         { ...DUST, at: [[0.45, 0.22], [0.47, 0.34], [0.5, 0.44]], way: [0.02, 0.06], tint: '#efe4ff', away: 10 },
     ],
     'cave-pantry': [
-        { ...LAMP, at: [[0.505, 0.545]], size: 0.42 },
+        { ...FIRE, at: [[0.505, 0.545]], size: 0.42 },
         { kind: 'spark', at: [[0.48, 0.54], [0.53, 0.545], [0.5, 0.53]], way: [0.015, -0.13], every: 3.6, takes: 3, size: 0.032 },
         { ...STAR, at: [[0.1, 0.46]], every: 5.4 },
     ],
     'deep/cave-pantry-wide-behind': [
-        { ...LAMP, at: [[0.502, 0.556]], size: 0.42 * WIDER },
+        { ...FIRE, at: [[0.502, 0.556]], size: 0.42 * WIDER },
         { kind: 'spark', at: [[0.492, 0.55], [0.511, 0.555], [0.5, 0.54]], way: [0.006, -0.13], every: 3.6, takes: 3, size: 0.032 * WIDER },
         { ...STAR, at: [[0.349, 0.476]], every: 5.4, size: 0.065 * WIDER },
     ],
     'cave-play': [
         { ...STAR, at: [[0.52, 0.15], [0.47, 0.24], [0.55, 0.28], [0.5, 0.34]], size: 0.1 },
-        { ...LAMP, at: [[0.17, 0.225]], size: 0.24 },
+        { ...LAMP, at: [[0.167, 0.222], [0.871, 0.214]], hangs: true, size: 0.27 },
         { ...DUST, at: [[0.5, 0.5], [0.42, 0.58], [0.6, 0.62]], way: [0.03, -0.1], tint: '#ffeeb0', away: 9 },
     ],
     'deep/library-behind': [
@@ -178,12 +180,12 @@ export const AMBIENT = {
         { ...LEAF, at: [[0.4, 0.34], [0.62, 0.32]], way: [0.035, 0.2], size: 0.045 * WIDER, tint: '#8fae4a' },
     ],
     'encounter-fire': [
-        { ...LAMP, at: [[0.55, 0.61]], size: 0.42 },
+        { ...FIRE, at: [[0.55, 0.61]], size: 0.42 },
         { kind: 'spark', at: [[0.55, 0.6], [0.5, 0.58], [0.61, 0.6]], way: [0.02, -0.26], every: 3.9, takes: 3.6, size: 0.032 },
         { ...STAR, at: [[0.553, 0.22], [0.795, 0.145], [0.76, 0.093], [0.04, 0.05]], size: 0.04 },
     ],
     'encounter-fire-wide': [
-        { ...LAMP, at: [[0.517, 0.615]], size: 0.42 * WIDE },
+        { ...FIRE, at: [[0.517, 0.615]], size: 0.42 * WIDE },
         { kind: 'spark', at: [[0.52, 0.61], [0.24, 0.8], [0.82, 0.9]], way: [0.01, -0.24], every: 3.9, takes: 3.6, size: 0.032 * WIDE },
         { ...STAR, at: [[0.518, 0.22], [0.607, 0.145], [0.35, 0.033]], size: 0.04 * WIDE },
     ],
@@ -203,6 +205,13 @@ export const AMBIENT = {
         { ...LEAF, at: [[0.347, 0.42], [0.653, 0.42], [0.291, 0.44]], way: [0.021, 0.26], every: 8.4, takes: 6, size: 0.05 * WIDER, tint: '#dc8f98' },
         { ...LEAF, at: [[0.709, 0.44], [0.396, 0.44]], way: [-0.021, 0.24], every: 10.8, takes: 6, size: 0.042 * WIDER, tint: '#e6a5a6', seed: 3 },
         { ...GLINT, at: [[0.5, 0.63], [0.479, 0.64], [0.521, 0.64]], size: 0.09 * WIDER },
+    ],
+    'game-market': [ // the same square with the stalls on it (scripts/build-market-picture.py)
+        { ...BIRD, at: [[-0.08, 0.12], [-0.08, 0.06]], tint: '#6a6470' },
+        { ...LEAF, at: [[0.76, 0.37], [0.27, 0.37], [0.68, 0.38]], way: [-0.05, 0.3], every: 8.4, takes: 6, size: 0.045, tint: '#dc8f98' },
+    ],
+    'game-market-wide': [
+        { ...LEAF, at: [[0.321, 0.36], [0.679, 0.3], [0.09, 0.44]], way: [0.024, 0.26], every: 8.4, takes: 6, size: 0.058 * WIDER, tint: '#dc8f98' },
     ],
     'encounter-water-wide': [
         { ...GLINT, at: [[0.56, 0.585], [0.14, 0.6], [0.61, 0.6], [0.45, 0.58], [0.66, 0.6]], size: 0.11 * WIDER },

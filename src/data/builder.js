@@ -7,6 +7,8 @@
 // to build. frame: struts that tie the knots of one of these ways to the banks (for hints, see hint.js).
 // struts: how many there are. cart: weight in the first wagon (the wagon itself weighs 1). wagons: how many
 // the dragon pulls, one where nothing is said; only the first one counts for the bridge.
+// say: what the dragon says there; when: the crossings (rules.js) in which that makes sense – a sentence about struts where
+// the bridge braces itself would promise work there is none; elsewhere the dragon says who is coming (BUILDER_TEXT.comes).
 // piles: other piles that may lie ready instead; which one does is chance, so a bridge is not the same sum every time.
 // Any two joints lie far enough apart for a finger on a phone 360 px wide, and every order of planks of every pile that
 // fills a gap can be made to hold with the struts given (both in tests/games-builder.test.mjs).
@@ -17,25 +19,25 @@ export const LEVELS = [
     { id: 'creek', gap: 9, pile: [5, 4, 3, 6], piles: [[6, 3, 3, 6], [4, 5, 2, 5, 5]], firm: [[0, -3], [9, -3]], struts: 2, cart: 1, say: 'Hier rauscht es! Welche Bretter passen genau?' },
     { id: 'stone', gap: 10, pile: [6, 4, 5, 3, 2], piles: [[4, 2, 3, 4, 5], [3, 2, 4, 2, 5]], firm: [[5, -3]], free: [[5, 3]], struts: 2, cart: 1, say: 'Da liegt ein Fels im Wasser. Der hilft uns!' },
     { id: 'reed', gap: 8, pile: [4, 4, 3, 5], piles: [[5, 4, 6, 3], [2, 5, 3, 3, 4]], firm: [[4, -3]], free: [[4, 3]], struts: 2, cart: 1, say: 'Mitten im Wasser steht ein Fels. Der trägt mit!' },
-    { id: 'knot', gap: 8, pile: [4, 3, 5, 6, 4], piles: [[5, 4, 6, 3], [6, 2, 5, 6]], free: [[4, 3], [4, -3]], frame: [['0,0', '4,3'], ['4,3', '8,0']], struts: 3, cart: 1, say: 'Zwei Knoten schweben da. Bindest du einen fest?' },
-    { id: 'hang', gap: 10, pile: [3, 4, 3, 5, 2], piles: [[5, 4, 6, 5], [2, 5, 6, 4, 6]], firm: [[0, 3], [10, 3]], free: [[5, -3]], struts: 2, cart: 1, say: 'Heute hängen wir die Brücke an den Säulen auf!' },
+    { id: 'knot', gap: 8, pile: [4, 3, 5, 6, 4], piles: [[5, 4, 6, 3], [6, 2, 5, 6]], free: [[4, 3], [4, -3]], frame: [['0,0', '4,3'], ['4,3', '8,0']], struts: 3, cart: 1, when: ['train'], say: 'Zwei Knoten schweben da. Bindest du einen fest?' },
+    { id: 'hang', gap: 10, pile: [3, 4, 3, 5, 2], piles: [[5, 4, 6, 5], [2, 5, 6, 4, 6]], firm: [[0, 3], [10, 3]], free: [[5, -3]], struts: 2, cart: 1, when: ['train'], say: 'Heute hängen wir die Brücke an den Säulen auf!' },
     { id: 'isle', gap: 12, pile: [6, 6, 4, 5, 3], piles: [[3, 5, 6, 4], [6, 3, 3, 5, 3]], firm: [[6, -3]], free: [[6, 3]], struts: 2, cart: 1, say: 'Eine kleine Insel in der Mitte! Die trägt mit.' },
     { id: 'gorge', gap: 12, pile: [5, 4, 3, 6, 3], piles: [[6, 3, 4, 5], [4, 5, 5, 3]], firm: [[0, -3], [6, -3], [12, -3]], free: [[3, 3], [9, 3]], struts: 3, cart: 1, wagons: 2, say: 'Oh, ist das breit! Da brauchen wir mehr Bretter.' },
-    { id: 'slant', gap: 10, pile: [4, 3, 3, 5, 2], piles: [[4, 2, 3, 4, 5], [3, 2, 4, 2, 5]], firm: [[0, 3], [10, -3]], free: [[5, 3], [5, -3]], struts: 3, cart: 1, say: 'Links hält etwas oben, rechts unten. Knifflig!' },
-    { id: 'heavy', gap: 10, pile: [5, 4, 3, 5, 3], piles: [[4, 2, 3, 4, 5], [3, 2, 4, 2, 5]], firm: [[0, -3], [10, -3]], free: [[5, 3], [5, -3]], struts: 4, cart: 2, wagons: 2, say: 'Ich nehme alle Kürbisse mit! Baust du extra stark?' },
-    { id: 'square', gap: 12, pile: [4, 5, 4, 3, 4], piles: [[4, 4, 3, 3, 5], [4, 3, 3, 5, 5]], free: [[4, 3], [8, 3], [6, -3]], frame: [['0,0', '4,3'], ['4,3', '8,3'], ['8,3', '12,0']], struts: 6, cart: 1, say: 'Hält ein Viereck oder ein Dreieck? Probier es!' },
-    { id: 'twin', gap: 8, pile: [3, 5, 4, 2, 2], piles: [[5, 4, 6, 3], [2, 5, 3, 3, 4]], free: [[2, 3], [6, 3], [4, -3]], frame: [['0,0', '4,-3'], ['4,-3', '8,0']], struts: 5, cart: 2, wagons: 2, say: 'Mein Wagen ist heute schwer! Was hält das aus?' },
-    { id: 'under', gap: 10, pile: [4, 3, 3, 5, 2], piles: [[4, 2, 3, 4, 5], [3, 2, 4, 2, 5]], free: [[3, -3], [7, -3], [5, 3]], frame: [['0,0', '5,3'], ['5,3', '10,0']], struts: 6, cart: 1, say: 'Unter der Brücke ist Platz für Dreiecke!' },
-    { id: 'mixed', gap: 12, pile: [5, 3, 4, 4, 6], piles: [[6, 3, 4, 5], [4, 5, 5, 3]], firm: [[4, -3]], free: [[9, 3], [9, -3]], struts: 4, cart: 1, wagons: 2, say: 'Links ein Fels, rechts zwei Knoten. Was baust du?' },
-    { id: 'long', gap: 12, pile: [3, 4, 3, 5, 3, 3], piles: [[3, 5, 6, 4], [4, 6, 3, 6, 5]], free: [[3, 3], [6, 3], [9, 3]], frame: [['0,0', '3,3'], ['3,3', '9,3'], ['9,3', '12,0']], struts: 7, cart: 1, wagons: 3, say: 'Das wird unsere größte Brücke! Ich liebe Dreiecke.' },
-    { id: 'pumpkins', gap: 12, pile: [4, 5, 3, 3, 3], piles: [[4, 2, 5, 3], [4, 3, 2, 4, 5]], firm: [[0, -3], [12, -3]], free: [[4, 3], [8, 3], [6, -3]], frame: [['0,-3', '6,-3']], struts: 6, cart: 2, wagons: 3, say: 'Der Wagen ist randvoll. Hält deine Brücke das aus?' },
+    { id: 'slant', gap: 10, pile: [4, 3, 3, 5, 2], piles: [[4, 2, 3, 4, 5], [3, 2, 4, 2, 5]], firm: [[0, 3], [10, -3]], free: [[5, 3], [5, -3]], struts: 3, cart: 1, when: ['train'], say: 'Links hält etwas oben, rechts unten. Knifflig!' },
+    { id: 'heavy', gap: 10, pile: [5, 4, 3, 5, 3], piles: [[4, 2, 3, 4, 5], [3, 2, 4, 2, 5]], firm: [[0, -3], [10, -3]], free: [[5, 3], [5, -3]], struts: 4, cart: 2, wagons: 2, when: ['train'], say: 'Ich nehme alle Kürbisse mit! Baust du extra stark?' },
+    { id: 'square', gap: 12, pile: [4, 5, 4, 3, 4], piles: [[4, 4, 3, 3, 5], [4, 3, 3, 5, 5]], free: [[4, 3], [8, 3], [6, -3]], frame: [['0,0', '4,3'], ['4,3', '8,3'], ['8,3', '12,0']], struts: 6, cart: 1, when: ['train'], say: 'Hält ein Viereck oder ein Dreieck? Probier es!' },
+    { id: 'twin', gap: 8, pile: [3, 5, 4, 2, 2], piles: [[5, 4, 6, 3], [2, 5, 3, 3, 4]], free: [[2, 3], [6, 3], [4, -3]], frame: [['0,0', '4,-3'], ['4,-3', '8,0']], struts: 5, cart: 2, wagons: 2, when: ['cart', 'train'], say: 'Mein Wagen ist heute schwer! Was hält das aus?' },
+    { id: 'under', gap: 10, pile: [4, 3, 3, 5, 2], piles: [[4, 2, 3, 4, 5], [3, 2, 4, 2, 5]], free: [[3, -3], [7, -3], [5, 3]], frame: [['0,0', '5,3'], ['5,3', '10,0']], struts: 6, cart: 1, when: ['train'], say: 'Unter der Brücke ist Platz für Dreiecke!' },
+    { id: 'mixed', gap: 12, pile: [5, 3, 4, 4, 6], piles: [[6, 3, 4, 5], [4, 5, 5, 3]], firm: [[4, -3]], free: [[9, 3], [9, -3]], struts: 4, cart: 1, wagons: 2, when: ['train'], say: 'Links ein Fels, rechts zwei Knoten. Was baust du?' },
+    { id: 'long', gap: 12, pile: [3, 4, 3, 5, 3, 3], piles: [[3, 5, 6, 4], [4, 6, 3, 6, 5]], free: [[3, 3], [6, 3], [9, 3]], frame: [['0,0', '3,3'], ['3,3', '9,3'], ['9,3', '12,0']], struts: 7, cart: 1, wagons: 3, when: ['train'], say: 'Das wird unsere größte Brücke! Ich liebe Dreiecke.' },
+    { id: 'pumpkins', gap: 12, pile: [4, 5, 3, 3, 3], piles: [[4, 2, 5, 3], [4, 3, 2, 4, 5]], firm: [[0, -3], [12, -3]], free: [[4, 3], [8, 3], [6, -3]], frame: [['0,-3', '6,-3']], struts: 6, cart: 2, wagons: 3, when: ['cart', 'train'], say: 'Der Wagen ist randvoll. Hält deine Brücke das aus?' },
 ];
 
 // Bridges of about the same kind. A round has two of one stage, which two and in which order is chance. from: first grade
 // that gets the stage. rounds: so many rounds a child wins in it before the next one comes. opens: the very first bridge
 // a child builds is one of these, a rock under each bank and nothing else.
 export const STAGES = [
-    { from: 1, rounds: 2, levels: ['brook', 'ford', 'pond', 'creek', 'stone', 'reed'], opens: ['brook', 'ford', 'pond', 'creek'] },
+    { from: 1, rounds: 3, levels: ['brook', 'ford', 'pond', 'creek', 'stone', 'reed'], opens: ['brook', 'ford', 'pond', 'creek'] }, // three rounds: on foot, the cart and the train each come first where it is easy
     { from: 1, rounds: 2, levels: ['knot', 'hang', 'isle'] },
     { from: 1, rounds: 2, levels: ['gorge', 'slant', 'heavy'] },
     { from: 2, rounds: 3, levels: ['square', 'twin', 'under', 'mixed'] },
@@ -116,8 +118,8 @@ export const BUILDER_TEXT = {
     // the whole of it in three steps, for the "?" (the first game shows them one at a time, as they come: teach…)
     steps: {
         planks: 'Zieh Bretter in die Lücke, bis ihre Längen genau passen.',
-        brace: 'Zieh Balken vom Fels zum gelben Punkt, damit die Brücke hält.',
-        load: 'Lade in den Wagen, was noch fehlt. Die Rechnung steht unten.',
+        train: 'Zieh Balken vom Fels zum gelben Punkt, damit die Brücke hält.',
+        cart: 'Lade in den Wagen, was noch fehlt. Die Rechnung steht unten.',
         go: 'Fertig? Dann tippe auf „Los!“',
     },
     teachPlank: 'Zieh ein Brett zur Lücke!',
@@ -166,6 +168,13 @@ export const BUILDER_TEXT = {
         none: 'Alle Balken sind verbaut. Tippe auf einen, dann kommt er weg.',
     },
     go: ['Los geht’s! Ich ziehe!', 'Hü! Wir rollen los!', 'Mal sehen, ob sie hält!'],
+    goWalk: ['Los geht’s! Ich laufe hinüber!', 'Tipp, tapp! Ich komme!', 'Mal sehen, ob sie hält!'],
+    // who is coming, where the place's own sentence does not fit the round
+    comes: {
+        walk: ['Heute gehen wir zu Fuß! Welche Bretter passen?', 'Zu Fuß hinüber! Welche Bretter füllen die Lücke?'],
+        cart: ['Mein Wagen soll hinüber! Welche Bretter passen?', 'Erst die Bretter, dann lade ich den Wagen voll!'],
+        train: ['Heute wird es schwer! Welche Bretter passen genau?'],
+    },
     creak: ['Huch, das knarzt!', 'Hihi, das wackelt!'],
     fell: {
         bare: 'Platsch! Haha! Am gelben Punkt hat ein Balken gefehlt.',

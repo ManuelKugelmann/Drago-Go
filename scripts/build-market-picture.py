@@ -1,7 +1,7 @@
-"""The picture of the game on the market, public/art/game-market.webp: the three stalls of join-marketplace.py on the painted town square, somebody who sells and somebody
+"""The picture of the game on the market, public/art/game-market.webp and -wide.webp: the three stalls of join-marketplace.py on the painted town square, somebody who sells and somebody
 who comes to buy, by day; and the toy that stands for it in the cavern for playing, public/art/things/toy-market.webp. By code out of our own pictures.
 
-Usage: python scripts/build-market-picture.py [picture|toy ...]     (join-marketplace.py first)
+Usage: python scripts/build-market-picture.py [picture|wide|toy ...]     (join-marketplace.py first)
 Everything stands on the square of the painting: what is one metre high reaches from its foot up to (foot - HORIZON) / EYE px.
 """
 import importlib
@@ -13,7 +13,7 @@ from PIL import Image, ImageFilter
 from joinery import ART
 
 market = importlib.import_module('join-marketplace')
-HORIZON, EYE = 675, 1.45  # px from above in encounter-town.webp; metres, how high the eye is
+HORIZON, EYE = 675, 1.45  # px from above, in both paintings of the square; metres, how high the eye is
 STALL, CRATES = market.PLACES['stall'], market.PLACES['crates']
 GOODS = [('things/food-chili', 24, 4), ('things/food-fig', 21, 4), ('things/food-nut', 31, 3), ('things/berry', 25, 4), ('farm/currants', 34, 3)]
 
@@ -97,7 +97,18 @@ def toy():
     return out
 
 
-PARTS = {'picture': ('game-market', picture, dict(quality=80)), 'toy': ('things/toy-market', toy, dict(quality=86))}
+def wide():
+    """For windows wider than high, on the wide painting of the same square: every stall stands where nothing painted is nearer than it."""
+    square = Image.open(ART / 'deep/town-wide-behind.webp').convert('RGBA')
+    standing(square, stall('scales'), 1430, 960, 2.64, 0.08)
+    standing(square, stall('fruit', dragon('blattwedel', 250)), 898, 1120, 2.64)
+    standing(square, stall('supplies'), 2018, 1176, 2.64)
+    buyer = dragon('schneeflitz', 400, True)
+    standing(square, buyer, 1440, 1210, buyer.width / buyer.height, 0, 0.62, [(0.21, 0.055), (0.58, 0.02)])
+    return square.crop((212, 0, 2732, 1344)).resize((1800, 960), Image.LANCZOS).convert('RGB')
+
+
+PARTS = {'picture': ('game-market', picture, dict(quality=80)), 'wide': ('game-market-wide', wide, dict(quality=78)), 'toy': ('things/toy-market', toy, dict(quality=86))}
 
 if __name__ == '__main__':
     for part in sys.argv[1:] or PARTS:

@@ -1,19 +1,22 @@
 """What stands on the market and at the station of the ember train: public/art/market/*.webp. Joined out of our own painted board and the things we have.
 
-Usage: python scripts/join-marketplace.py [part ...]     parts: fruit scales supplies price tray weight platform clock board
+Usage: python scripts/join-marketplace.py [part ...]     parts: fruit scales supplies price tray weight platform clock face board
 Seen from the front at a slight distance, light from the upper left, METRE px to a metre (a young dragon is one metre tall, src/data/sizes.js). A stall is two pictures of
 one size, <stall>-back and <stall>: whoever sells stands between them; the crates on the counter of the fruit stall are empty, and fruit-rims, their front boards once
 more, is laid over what the game puts into them. PLACES says in px where the ground is, where the seller's feet are (a young dragon on
 a step behind the counter; a grown one stands on the floor), where the scales and the tray stand, from where the price board hangs down, and where the game writes or draws something.
+clock-face is the dial of that clock from near, for reading the time; the hands of both are in join-bundles.py.
 """
 import sys
 
 import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 from joinery import ART, FINE, OAK, PALE, noise, rope
 from smithy import AGED, INK, INSIDE, PLATE, TAR, TEAK, WALNUT, Bench, along, bent, box, coil, disc, metal, outline, rivets, worn
 
 METRE = 250
+FONT = 'C:/Windows/Fonts/trebucbd.ttf'  # as on the toys (join-toys.py)
 WIDE, HIGH, GROUND, TOP = 660, 600, 586, 436  # of a stall; TOP: the front edge of its counter
 PLACES = {
     'stall': {'size': (WIDE, HIGH), 'ground': GROUND, 'counter': TOP, 'seller': (330, 498), 'floor': 556, 'price': (372, 452), 'scales': (182, 432), 'tray': (330, 432)},
@@ -21,7 +24,7 @@ PLACES = {
     'free': {'scales': {'x': 456, 'foot': 434, 'wide': 280, 'high': 120}, 'supplies': {'x': 330, 'foot': 434, 'wide': 540, 'high': 90}},  # what lies on the counter
     'lantern': (290, 158, 76),  # where its handle hangs, how high it is (things/lantern); between the two pictures
     'price': {'size': (150, 112), 'hangs': 4, 'writing': (18, 28, 132, 100)}, 'tray': {'size': (440, 190), 'inside': (34, 24, 406, 140)},
-    'platform': {'size': (500, 120), 'floor': 30}, 'clock': {'size': (200, 640), 'ground': 632, 'dial': (100, 92, 66)},
+    'platform': {'size': (500, 120), 'floor': 30}, 'clock': {'size': (200, 640), 'ground': 632, 'dial': (100, 92, 66)}, 'clock-face': {'size': (680, 680), 'dial': (340, 340, 300)},
     'board': {'size': (360, 440), 'ground': 432, 'writing': (62, 84, 298, 276)},
 }
 WEIGHTS = {50: ('things/scoop-weight-1', 26), 100: ('things/scoop-weight-2', 21), 200: ('market/weight-200', 36), 500: ('things/scoop-weight-3', 42), 1000: ('things/scoop-weight-4', 62)}  # gram: picture, how wide on the counter
@@ -189,21 +192,40 @@ def platform():
     return {'platform': p.done().crop((wide, 0, wide * 2, 120))}
 
 
+def dial(p, x, y, r, seed=6):
+    """The white of a clock with its strokes, in a ring of iron and one of brass."""
+    big = r / 66
+    metal(p, disc(p, x, y, r + 14 * min(big, 2.4)), PLATE, seed - 1, round_=9); metal(p, disc(p, x, y, r + 7 * min(big, 2.2)), AGED, seed, round_=5)
+    gx, gy = p.grid(); far, turn = np.hypot(gx - x, gy - y), np.arctan2(gy - y, gx - x)
+    rng = np.random.default_rng(7)
+    face = np.array((226, 214, 186), np.float32) * (1 + (0.03 if big < 2 else 0.014) * noise(rng, *gx.shape, 16 * FINE, 16 * FINE) - 0.12 * np.clip((far - r * 0.72) / (r * 0.28), 0, 1) ** 2)[..., None]
+    for many, inner, thick, ink in ((60, 0.9, 0.7 * big, 0.55), (12, 0.76 if big < 2 else 0.86, 2.1 * big, 0.85)):
+        off = np.abs((turn / (2 * np.pi) * many + 0.5) % 1 - 0.5) * 2 * np.pi / many * far
+        mark = np.clip((thick - off) * FINE / 1.5 + 0.5, 0, 1) * np.clip((far - r * inner) * FINE / 1.5, 0, 1) * np.clip((r * 0.95 - far) * FINE / 1.5, 0, 1) * ink
+        if many == 60 and big > 2: mark *= np.abs((turn / (2 * np.pi) * 12 + 0.5) % 1 - 0.5) > 0.1  # none under the strokes of the hours
+        face = face * (1 - mark[..., None]) + np.array(INK, np.float32) * mark[..., None]
+    p.shape((r - far) * FINE, face, 0, line=0.8, round_=4, strength=-0.25, tone=INK)
+
+
+def face():
+    """The clock from near, to read the time from it: with its numbers."""
+    p = Bench(*PLACES['clock-face']['size']); x, y, r = PLACES['clock-face']['dial']
+    dial(p, x, y, r)
+    sheet = Image.new('L', (p.size[0] * FINE, p.size[1] * FINE)); draw, font = ImageDraw.Draw(sheet), ImageFont.truetype(FONT, 58 * FINE)
+    for hour in range(1, 13):
+        turn = hour * np.pi / 6
+        draw.text(((x + 0.71 * r * np.sin(turn)) * FINE, (y - 0.71 * r * np.cos(turn)) * FINE), str(hour), 255, font, 'mm')
+    p.over(np.broadcast_to(np.array(INK, np.float32), p.rgb.shape), np.asarray(sheet, np.float32) / 255 * 0.88)
+    return {'clock-face': p.done()}
+
+
 def clock():
     p = Bench(*PLACES['clock']['size']); x, y, r = PLACES['clock']['dial']
     metal(p, box(p, x - 8, y + r, x + 8, 600, 4), PLATE, 1, round_=8)
     for top, half in ((190, 13), (420, 13), (556, 16)): metal(p, box(p, x - half, top, x + half, top + 12, 4), AGED, top, round_=5)
     metal(p, outline(p, [(x - 14, 568), (x + 14, 568), (x + 24, 606), (x + 34, 632), (x - 34, 632), (x - 24, 606)]), PLATE, 3, round_=9)
     for side in (-1, 1): metal(p, along(p, bent((x + side * 6, 250), (x + side * 34, 226), (x + side * 40, 196), (x + side * 26, 172)), 3.4), PLATE, 4, line=0.7, round_=3.4)
-    metal(p, disc(p, x, y, r + 14), PLATE, 5, round_=9); metal(p, disc(p, x, y, r + 7), AGED, 6, round_=5)
-    gx, gy = p.grid(); far, turn = np.hypot(gx - x, gy - y), np.arctan2(gy - y, gx - x)
-    rng = np.random.default_rng(7)
-    face = np.array((226, 214, 186), np.float32) * (1 + 0.03 * noise(rng, *gx.shape, 16 * FINE, 16 * FINE) - 0.12 * np.clip((far - r * 0.72) / (r * 0.28), 0, 1) ** 2)[..., None]
-    for many, inner, thick, ink in ((60, 0.9, 0.7, 0.55), (12, 0.76, 2.1, 0.85)):
-        off = np.abs((turn / (2 * np.pi) * many + 0.5) % 1 - 0.5) * 2 * np.pi / many * far
-        mark = np.clip((thick - off) * FINE / 1.5 + 0.5, 0, 1) * np.clip((far - r * inner) * FINE / 1.5, 0, 1) * np.clip((r * 0.95 - far) * FINE / 1.5, 0, 1) * ink
-        face = face * (1 - mark[..., None]) + np.array(INK, np.float32) * mark[..., None]
-    p.shape((r - far) * FINE, face, 0, line=0.8, round_=4, strength=-0.25, tone=INK)
+    dial(p, x, y, r)
     metal(p, outline(p, bent((x - 30, y - r - 12), (x - 12, y - r - 18), (x, y - r - 24), (x + 12, y - r - 18), (x + 30, y - r - 12), steps=8)), PLATE, 8, round_=6)
     return {'clock': p.done()}
 
@@ -221,7 +243,7 @@ def board():
     return {'board': p.done()}
 
 
-PARTS = {'fruit': fruit, 'scales': scales, 'supplies': supplies, 'price': price, 'tray': tray, 'weight': weight, 'platform': platform, 'clock': clock, 'board': board}
+PARTS = {'fruit': fruit, 'scales': scales, 'supplies': supplies, 'price': price, 'tray': tray, 'weight': weight, 'platform': platform, 'clock': clock, 'face': face, 'board': board}
 
 if __name__ == '__main__':
     (ART / 'market').mkdir(exist_ok=True)

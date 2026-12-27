@@ -22,7 +22,7 @@ export const DRAGON_BACKS = {
 
     plitschling: { body: '#54c6cd', wing: '#f59a76', horn: '#e08c66', ears: '#f7a68c', mark: ['drops', '#b9f0ee'] },
     wellenwusel: { body: '#36709f', wing: '#8fe3c0', horn: '#8d7565', spike: '#86dfc3', mark: ['swirls', '#a9e4ea'] },
-    perlenauge: { body: '#c5a1b8', wing: '#37838a', bone: '#2f6672', horn: '#2f6672', horns: 'big', mark: ['spots', '#dcc3d2'], tail: ['dip', '#2f6672'], collar: ['pearls', '#fbf6f0'] },
+    perlenauge: { body: '#c5a1b8', wing: '#37838a', bone: '#2f6672', horn: '#2f6672', horns: 'big', mark: ['spots', '#dcc3d2'], tail: ['dip', '#2f6672'] },
     seerosenschweif: { body: '#569b92', wing: '#bccb91', horn: '#5b5444', spike: '#47705c', mark: ['spots', '#3f7f7c'], tail: ['lily', '#ffffff'] },
 
     glutnase: { body: '#a72f2c', wing: '#c04c46', bone: '#6b211f', horn: '#5b4036', spike: '#55302a', mark: ['spots', '#ff9b3d'] },

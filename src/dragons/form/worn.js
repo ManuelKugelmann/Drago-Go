@@ -4,8 +4,11 @@ import { CLAWS } from '../../data/dragonClaws.js';
 import { BACK, BROW, CHEEK, COLLAR, CROWN, FEET, SEAT, SHIELD, SKULL, SPREAD, TIPS } from '../../data/dragonFormParts.js';
 import { FINS } from '../../data/dragonFins.js';
 import { GROWN, MISSING } from '../../data/dragonHeads.js';
+import { CAP_SEAT, mushroomOf } from '../../data/dragonMushrooms.js';
 import { TAIL_TIPS } from '../../data/dragonTailTips.js';
 import { WING_TYPES } from '../../data/dragonWingTypes.js';
+import { hashText, seeded } from '../random.js';
+import { capOn } from './cap.js';
 import { along, blade, collar, horn, mirrored, mix, skin, tube, unit } from './parts.js';
 import { HANDS_FROM } from './rig.js';
 import { wingsOfType } from './wings.js';
@@ -38,7 +41,7 @@ function hornsOf(name, species, seat, brow, { lit, dark }, hide) {
 
 function tailTip(name, { end, way, wide }, colours, hide) {
     const { blades = [], knob, studs = 0, flat, bend } = TIPS[name], up = unit([-way[1], way[0], 0]);
-    const pieces = blades.map(([turn, long, wide]) => blade({ root: end.map((value, i) => value - way[i] * 0.03), way: unit(way.map((value, i) => value * Math.cos(turn * DEGREE) + up[i] * Math.sin(turn * DEGREE))), across: up, long, wide, flat, bows: up.map((value) => value * Math.sign(turn || 1)), bend, ...colours }));
+    const pieces = blades.map(([turn, long, wide]) => blade({ root: end.map((value, i) => value - way[i] * 0.03), way: unit(way.map((value, i) => value * Math.cos(turn * DEGREE) + up[i] * Math.sin(turn * DEGREE))), across: up, long, wide, flat, bows: up.map((value) => value * Math.sign(turn || 1)), bend, around: 4, ...colours }));
     pieces.push(collar([-0.05, -0.012].map((go) => end.map((value, i) => value + way[i] * go)), wide, COLLAR.tail, hide));
     if (!knob) return pieces;
     const at = (go) => end.map((value, i) => value + way[i] * (go - 0.03));
@@ -60,7 +63,7 @@ function backFin(name, back, { lit, dark }) {
     const room = (share) => { const [a, b] = [place(share - 0.03), place(share + 0.03)], far = Math.hypot(b[0] - a[0], b[1] - a[1]), meets = -((b[2] - a[2]) * (b[0] - a[0]) + (b[3] - a[3]) * (b[1] - a[1])) / far ** 2; return meets > 0 ? 0.6 / meets : Infinity; }, highAt = (share) => Math.min(room(share), high * along(over, share));
     if (name === 'plates') return Array.from({ length: count }, (_, i) => {
         const share = (i + 0.5) / count, spot = place(share), next = place(Math.min(1, share + 0.03)), long = highAt(share);
-        return { root: foot(spot, 0), piece: blade({ root: foot(spot, 0.015), way: unit([spot[2], spot[3], 0]), across: unit([next[0] - spot[0], next[1] - spot[1], 0]), long: long + 0.015, wide: wide * (0.6 + 0.4 * along(over, share)), flat: 0.3, lit, dark, steps: 4 }) };
+        return { root: foot(spot, 0), piece: blade({ root: foot(spot, 0.015), way: unit([spot[2], spot[3], 0]), across: unit([next[0] - spot[0], next[1] - spot[1], 0]), long: long + 0.015, wide: wide * (0.6 + 0.4 * along(over, share)), flat: 0.3, lit, dark, steps: 4, around: 4 }) };
     });
     // the sail: from ray to ray, each piece hangs on its own place of the back; between two rays its edge is lower
     const steps = (rays - 1) * 2, spots = Array.from({ length: steps + 1 }, (_, i) => { const share = i / steps, spot = place(share), up = highAt(share) * (i % 2 ? 0.8 : 1), ray = mix(dark, lit, 0.35); return { root: foot(spot, 0.012), tip: foot(spot, -up), tones: i % 2 ? [lit, lit] : [ray, ray] }; });
@@ -91,11 +94,12 @@ function feetWear(name, claws, { lit, dark }, bright) {
 }
 
 /**
- * places: { seat, brow, crown, tail: { end, way }, back, eye, claws, wing }, colours: { horns, wing, claws, hide }: each { lit, dark }.
- * -> { pieces: [{ piece, bone: the one it hangs on, or root (and end): it goes with the body there }], hides: { horns, claws, tail, back, ear, wing } what it had there before }
+ * places: { seat, brow, crown, tail: { end, way }, back, eye, claws, wing }, colours: of tintOf (tint.js).
+ * -> { pieces: [{ piece, bone: the one it hangs on (root: where in one piece), or root (and end): it goes with the body there }], hides: { horns, claws, tail, back, ear, wing, necklace, cap } what it had there before }
  */
-export function wornBy({ species, look }, places, colours) {
-    const pieces = [], hides = { horns: false, claws: false, tail: false, back: false, ear: false, wing: false };
+export function wornBy({ species, look, seed }, places, colours) {
+    const pieces = [], hides = { horns: false, claws: false, tail: false, back: false, ear: false, wing: false, necklace: true, cap: false }, mushroom = mushroomOf({ species, look }); // a necklace is nothing that grows
+    if (mushroom) { hides.cap = true; for (const piece of capOn(mushroom, colours.cap, CAP_SEAT, seeded((seed ^ hashText('mushroom')) >>> 0))) pieces.push({ piece, bone: 'head', root: CAP_SEAT.middle }); }
     if (look?.horns && GROWN[look.horns]) { hides.horns = true; for (const piece of hornsOf(look.horns, species, places.seat, places.brow, colours.horns, colours.hide)) pieces.push({ piece, bone: 'head', grows: true }); }
     else if (places.seat.line) for (const piece of both([collar([places.seat.line[0], mix(places.seat.line[0], places.seat.line[1], Math.min(1, (SEAT * 1.15) / far(...places.seat.line)))], places.seat.wide * 0.94, COLLAR.horn, colours.hide)])) pieces.push({ piece, bone: 'head', grows: true });
     if (places.crown && !hides.horns) for (const piece of crownOf(places.crown, species, colours.horns)) pieces.push({ piece, bone: 'head', grows: true });

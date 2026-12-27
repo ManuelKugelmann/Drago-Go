@@ -1,4 +1,4 @@
-// The train as it is seen: the wagons from the last to the first, the dragon in front of them in its harness, and what
+// The train as it is seen: the wagons from the last to the first, the dragon in front of them in its harness (or alone, on foot), and what
 // fell off a wagon on its way into the water. Where everything is comes from train.js and tumble.js, in cells.
 import { WATER } from './crossing.js';
 import { dragonSize, drawDragon, drawHarness, drawShadow } from './harness.js';
@@ -17,7 +17,7 @@ const HIGH = 2.2;   // cells above the ground from which the dragon's shadow is 
  */
 export function drawTrain(ctx, view, train, { heaps, tag, strips, tall = 1, time, cheer = null }) {
     const { cell } = view, { dragon, wagons } = train, size = Math.round(dragonSize(cell)); // whole px, as it was painted
-    for (let k = wagons.length - 1; k >= 0; k--) {
+    for (let k = train.afoot ? -1 : wagons.length - 1; k >= 0; k--) {
         const wagon = wagons[k], rolls = wagon.state === 'roll';
         drawWagon(ctx, {
             x: toX(view, wagon.x), y: toY(view, wagon.y) + (rolls && train.pull > 0.5 ? 0.8 * Math.sin(time * 22 + k * 2) : 0), tilt: wagon.tilt, cell,
@@ -30,6 +30,7 @@ export function drawTrain(ctx, view, train, { heaps, tag, strips, tall = 1, time
     if (dragon.ground !== null) drawShadow(ctx, shown.x, toY(view, dragon.ground), size * 0.3 * tall, Math.min(1, Math.max(0, (dragon.y - dragon.ground) / HIGH)));
     const round = gait === 'walk' && strip.stride ? (dragon.x * cell) / (strip.stride * size) : (time * (cheer === null ? 1 : 1.6)) / strip.seconds;
     const chest = drawDragon(ctx, shown, strip, round - Math.floor(round));
+    if (train.afoot) return; // nothing to pull
     const [first] = wagons, cos = Math.cos(first.tilt), sin = Math.sin(first.tilt);
     const ring = { x: toX(view, first.x + RING.x * cos - RING.y * sin), y: toY(view, first.y + RING.x * sin + RING.y * cos) };
     drawHarness(ctx, shown, ring, train.pull, Math.max(ring.y, shown.y) + 1, chest);

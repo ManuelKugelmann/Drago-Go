@@ -35,7 +35,7 @@ export function legTurns(joints, from, goal, roll, trunk) {
  * rest.fours: whether it goes on four legs (fours.js), rest.neck: how it carries its neck, one of dragonNecks.js
  * rest.curls: radians, how far each bone of its tail rolls in while it is on foot
  * rest.settle: { action: { hip, lean, neck, arms, tail } } what this body needs to touch the ground when it rests (settle.js)
- * -> { hip: [x, y, z], wide: size of its wings, neck: how far it stretches it, times (left out: 1), turns: { bone: [x, y, z, order] } }, bones that are not named are as at rest
+ * -> { hip: [x, y, z], wide: size of its wings, neck: how far it stretches it, times (left out: 1), skull: [ahead, up] how far its skull goes off the end of its neck, heights (left out: not at all), turns: { bone: [x, y, z, order] } }, bones that are not named are as at rest
  */
 export function poseOf(rest, action, time, own = {}) {
     const { look = 0, nod = 0, spread = 0 } = own, pose = action === 'fly' ? flying(rest, time, look, own.behind) : Object.hasOwn(RESTS, action) ? resting(rest, RESTS[action], rest.settle?.[action] ?? LEVEL, time, look, nod, spread, own) : (rest.fours ? onFours : onFoot)(rest, action === 'walk' ? 1 : 0, time, look, nod, spread, own);
@@ -76,7 +76,8 @@ function onFoot({ at, wings: open, folded, curls = [] }, walk, time, look, nod, 
 }
 
 // in flight: slopes of the bones in degrees, 180 is straight back
-const TAIL = [187, 184, 180, 175, 170, 166], LEGS = { hind: [198, 181, 180, 178], fore: [226, 206, 192, 186] }, TRUNK = [5, 9], NECK = [13, 19]; // one long line from its snout to the tip of its tail, its legs laid along that
+const TAIL = [187, 184, 180, 175, 170, 166], LEGS = { hind: [198, 181, 180, 178], fore: [226, 206, 192, 186] }, TRUNK = 7, NECK = 22; // one long line from its snout to the tip of its tail, its legs laid along that
+const EVEN = [0.5, 0.5], REACH = 1.15, SKULL = [0.055, 0.045]; // from its trunk to its neck and from there to its level skull every bone takes the same share of the bend, or its skin would have a kink where one takes it all; and its neck is so much longer. SKULL: so far ahead and up its skull goes, heights: there its neck comes into the back of it, not from below
 const BACK = -0.4; // the slant of the line its wings beat round, radians: however its trunk lies, they beat up and down
 const BEHIND = { back: 0.5, beats: (beat) => 1.1 - 0.34 * beat }; // seen from behind and above: there it leans back, so the face of its wings is seen, and they do not dip into its arms
 const ASTERN = { hind: -0.16, fore: 0.05 }; // radians a leg goes towards the tail, or an arm off the body
@@ -93,7 +94,9 @@ function flying({ at, tip }, time, look, behind) {
         });
         return before;
     };
-    const breast = align(['hip', 'chest'], [at.chest, at.neck1], TRUNK.map((goal, i) => goal + wave(3 - i))), nape = align(['neck1', 'neck2'], [at.neck2, at.head], NECK.map((goal, i) => goal + wave(1 - i)), { before: breast }), rump = turns.hip[2];
+    const rump = (TRUNK + wave(3)) * DEGREE - slope(at.hip, at.neck1), stem = (NECK + wave(1)) * DEGREE - slope(at.neck1, at.neck2), breast = rump + (stem - rump) * EVEN[0], nape = stem * EVEN[1] + wave(0) * DEGREE;
+    const c = Math.cos(nape), s = Math.sin(nape), skull = [c * SKULL[0] + s * SKULL[1], c * SKULL[1] - s * SKULL[0]]; // as its neck sees it
+    Object.assign(turns, { hip: [0, 0, rump], chest: [0, 0, breast - rump], neck1: [0, 0, stem - breast], neck2: [0, 0, nape - stem] });
     Object.assign(turns, { head: [0, -look * 0.5, 0.03 * beat - nape] }); // it looks ahead
     for (const key of ['neck1', 'neck2']) turns[key][1] = -look * 0.25;
     const tail = TAIL.map((_, i) => `tail${i + 1}`);
@@ -106,12 +109,12 @@ function flying({ at, tip }, time, look, behind) {
         turns[`wing1${side}`] = joined(['z', (behind ? BEHIND.back : BACK) - breast], ['y', -0.12 * sign], ['x', (behind ? BEHIND.beats(beat) : 0.92 - 0.52 * beat) * sign], ['z', 0.22 - BACK]); // not flat like a table: seen from any side a wing shows some of its face, it is never a mere stroke
         turns[`wing2${side}`] = [-0.38 * late * sign, 0, -0.6, 'ZXY'];
     }
-    return { hip: [at.hip[0], at.hip[1] + 0.32 - 0.035 * Math.cos(time * TAU + 0.3), 0], wide: SPREAD, turns };
+    return { hip: [at.hip[0], at.hip[1] + 0.32 - 0.035 * Math.cos(time * TAU + 0.3), 0], wide: SPREAD, neck: REACH, skull, turns };
 }
 
 // How it rests. high: its hip over the ground, back: so much farther back it lies, bends: how far each part is turned against how it stands, degrees, counted from the ground; foot: the ankle from the hip, ahead; tail: slopes of its bones, 180 is straight back; arms: slopes of theirs, left out: as it stands; stretch: a short neck reaches so far ahead, heights, or the head would lie in the trunk; curl: how far each bone of the tail turns to the side, radians; wings: what is added to how they are held, wide: how large they are; breath: how far its back goes up and down
 const RESTS = {
-    lie: { high: 0.118, back: 0.14, bends: { hip: -50, chest: -52, neck1: -74, neck2: -84, head: -2 }, foot: 0.05, tail: [192, 190, 181, 175, 169, 161], arms: [-98, -62, -10, 0], curl: [0.35, 0.75, 0.75, 0.65, 0.5, 0.4], wings: [-0.35, 0, 0.26], wide: 0.78, breath: 1.2, stretch: 0.54 },
+    lie: { high: 0.118, back: 0.14, bends: { hip: -50, chest: -52, neck1: -80, neck2: -46, head: -2 }, foot: 0.05, tail: [192, 190, 181, 175, 169, 161], arms: [-98, -62, -10, 0], curl: [0.35, 0.75, 0.75, 0.65, 0.5, 0.4], wings: [-0.35, 0, 0.26], wide: 0.78, breath: 1.2, stretch: 0.54 },
     sit: { high: 0.135, back: 0, bends: { hip: 10, chest: 6, neck1: 2, neck2: 0, head: 0 }, foot: 0.11, tail: [188, 184, 180, 176, 170, 164], arms: null, curl: [0.35, 0.75, 0.7, 0.6, 0.45, 0.35], wings: [0, 0, 0], wide: 0.92, breath: 0.6 },
     slide: { high: 0.125, back: 0.1, bends: { hip: -52, chest: -48, neck1: -26, neck2: -10, head: 4 }, foot: -0.2, tail: [184, 181, 179, 176, 172, 168], arms: [-24, -12, -4, 0], curl: [0, 0, 0, 0, 0, 0], wings: [0, 0, 0], wide: 1, breath: 0 },
 };

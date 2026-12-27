@@ -12,10 +12,17 @@ const levelOf = (id) => LEVELS.find((level) => level.id === id);
 
 export const BRIDGES = 2; // a round
 
-// What a round asks for besides the planks, in turn: 'brace' – the struts are paid for and set; 'load' – the wagon is
-// loaded, and the bridge stands on its struts as soon as the deck is closed. built: rounds the child has ended so far.
-const WORKS = ['brace', 'load'];
-export const workFor = (built) => WORKS[built % WORKS.length];
+// Who goes over the bridges of a round, in turn, and with it what the round asks for besides the planks:
+//   walk  – dragons on foot: the planks are all the work, so there is one bridge more
+//   cart  – the dragon pulls its wagon: the wagon is loaded
+//   train – the heavy one: its struts are paid for and set
+// Only for the train the child braces the bridge; for the others it stands on its struts as soon as the deck is closed.
+// built: rounds the child has ended so far. A round never mixes them: it shows two kinds of work at most.
+const CROSSINGS = ['walk', 'cart', 'train'];
+export const crossingFor = (built) => CROSSINGS[built % CROSSINGS.length];
+export const bridgesFor = (crossing) => (crossing === 'walk' ? BRIDGES + 1 : BRIDGES);
+/** Whether this is the child's first round with its kind of crossing: what is new in it is shown once. */
+export const isNovel = (built) => built < CROSSINGS.length;
 
 /** The stages a grade gets, one after the other. */
 export const stagesFor = (grade) => STAGES.filter((stage) => stage.from <= Math.max(1, gradeNumber(grade)));
@@ -24,17 +31,19 @@ export const stagesFor = (grade) => STAGES.filter((stage) => stage.from <= Math.
 export const pilesOf = (level) => [level.pile, ...(level.piles ?? [])];
 
 /**
- * The levels of the next round: two of the stage the child has come to, by chance, each with one of its piles. built: rounds
- * the child has won so far. Who is through all stages gets two of any but the first. fresh (games/fresh.js): then they are seldom
- * the bridges of last time.
+ * The levels of the next round: `bridges` of the stage the child has come to, by chance, each with one of its piles (a stage
+ * that has fewer is filled up from the one before). built: rounds the child has won so far. Who is through all stages gets
+ * any but the first. fresh (games/fresh.js): then they are seldom the bridges of last time.
  */
-export function roundFor({ grade, built, random, fresh = null }) {
+export function roundFor({ grade, built, random, fresh = null, bridges = BRIDGES }) {
     const stages = stagesFor(grade), take = (ids, count) => (fresh ? fresh.take(random, ids, count) : shuffled(random, ids).slice(0, count));
     let left = built;
     const stage = stages.find((each) => (left -= each.rounds) < 0);
     const pool = stage ? stage.levels : stages.slice(1).flatMap((each) => each.levels);
     const first = built === 0 ? take(stage.opens, 1) : [];
-    const ids = [...first, ...take(pool.filter((id) => !first.includes(id)), BRIDGES - first.length)];
+    const ids = [...first, ...take(pool.filter((id) => !first.includes(id)), bridges - first.length)];
+    const before = stages[stages.indexOf(stage) - 1]?.levels ?? [];
+    if (ids.length < bridges) ids.unshift(...take(before, bridges - ids.length)); // the easier ones first
     return ids.map((id) => { const level = levelOf(id); return { ...level, pile: pick(random, pilesOf(level)) }; });
 }
 

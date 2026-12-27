@@ -9,7 +9,7 @@ import { LASHES } from '../data/dragonLashes.js';
 import { BACK_FINS } from '../data/dragonBackFins.js';
 import { CLAWS } from '../data/dragonClaws.js';
 import { FINS } from '../data/dragonFins.js';
-import { EARS, GROWTHS, MATERIALS } from '../data/dragonGrowths.js';
+import { EARS, GROWTHS, MATERIALS, SORTS, TINTS } from '../data/dragonGrowths.js';
 import { MARKS } from '../data/dragonMarks.js';
 import { NECKS } from '../data/dragonNecks.js';
 import { MOODS } from '../data/dragonMoods.js';
@@ -22,14 +22,15 @@ import { SKINS } from '../data/dragonSkins.js';
 import { SNOUTS } from '../data/dragonSnouts.js';
 import { STATURES } from '../data/dragonStatures.js';
 import { HORNS, WINGS, WING_SHAPES } from '../data/dragonWears.js';
+import { CAP_TINTS, MUSHROOMS } from '../data/dragonMushrooms.js';
 import { WING_ROOTS } from '../data/dragonWingRoots.js';
 import { WING_TYPES } from '../data/dragonWingTypes.js';
 
 const share = (value) => `${Math.round(value * 100)} %`;
-const aged = (growth) => `${AGE_WORDS.find(({ below }) => growth < below).name}, ${share(growth)}`;
+const aged = (growth) => growth > 1 ? `alt, ${share(growth - 1)}` : `${AGE_WORDS.find(({ below }) => growth < below).name}, ${share(growth)}`;
 
 /** How old a dragon is where the columns do not tell it. */
-export const AGES = [{ name: 'jung', growth: 0 }, { name: 'halb groß', growth: 0.5 }, { name: 'groß', growth: 1 }];
+export const AGES = [{ name: 'jung', growth: 0 }, { name: 'halb groß', growth: 0.5 }, { name: 'groß', growth: 1 }, { name: 'alt und weise', growth: 2 }];
 
 /** The names of the moods for the people who build the game. */
 const MOOD_NAMES = { calm: 'ruhig', happy: 'froh', proud: 'stolz', curious: 'neugierig', shy: 'schüchtern', sleepy: 'müde', grumpy: 'brummig' };
@@ -44,7 +45,7 @@ const EYE_NAMES = { bold: 'kühn', dreamy: 'verträumt', gentle: 'sanft', almond
 const MARK_NAMES = { dapples: 'Tupfen', stripes: 'Streifen', rosettes: 'Rosetten', heart: 'Herz', star: 'Stern', snowflake: 'Schneeflocke' };
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', butterfly: 'Schmetterling', shell: 'Muschel', acorns: 'Eicheln', iceCrystals: 'Eiskristalle', feather: 'Feder' };
 const WING_SHAPE_NAMES = { narrow: 'schmale Flügel' };
-const WING_TYPE_NAMES = { fingers: 'Fledermaus', feathers: 'Federn', butterfly: 'Schmetterling', dragonfly: 'Libelle', fins: 'Flossen', leaves: 'Blätter', crystal: 'Kristall', stubs: 'Stummel' };
+const WING_TYPE_NAMES = { fingers: 'Fledermaus', feathers: 'Federn', butterfly: 'Schmetterling', dragonfly: 'Libelle', fins: 'Flossen', leaves: 'Blätter', oak: 'Eichenblätter', willow: 'Weidenblätter', ginkgo: 'Ginkgo', fronds: 'Hirschzunge', shards: 'Kristallklingen', rose: 'Wüstenrose', crystal: 'Kristall', stubs: 'Stummel' };
 const NECK_NAMES = { mammal: 'unten am Schädel (Säugetier)', snake: 'hinten am Schädel (Schlange)', raptor: 'tief nach vorn (Laufvogel)' }, BREAST_NAMES = { bird: 'schmal (Vogel)', lean: 'schlank', broad: 'breit' };
 const ROOT_NAMES = { feathers: 'Federn', down: 'Flaum', fur: 'Fell', scales: 'Schuppen', leaves: 'Blätter', fringe: 'Fransen' };
 const TAIL_NAMES = { spade: 'Pfeilspitze', fan: 'Fächer', club: 'Keule', tuft: 'Quaste' };
@@ -63,17 +64,22 @@ const GROWN_PARTS = {
     spurs: ['Sporne', { heels: 'Fersen', joints: 'Fersen und Ellbogen', fringe: 'Fransen' }, 'Sporne aus'],
     skirt: ['Kragen und Ringe', { ruff: 'Halskrause', ruffs: 'zwei Halskrausen', collar: 'Kragen', hip: 'Rock', tail: 'Ringe am Schwanz', cuffs: 'Stulpen' }, 'Kragen aus'],
     coat: ['Bewuchs', { back: 'Rücken', mane: 'Hals', thighs: 'Schenkel und Schultern', all: 'überall' }, 'Bewuchs aus'],
+    beard: ['Bart', { goatee: 'Ziegenbart', full: 'Vollbart', wise: 'Bart und Brauen', fine: 'Backenbart' }, 'Bart aus'],
 };
-const MATERIAL_NAMES = { moss: 'Moos', fern: 'Farn', feather: 'Federn', down: 'Flaum', fur: 'Fell', scale: 'Schuppen', thorn: 'Horn', leaf: 'Blätter', web: 'Schwimmhaut', veil: 'Schleierflosse', weed: 'Seegras', plate: 'Panzerplatten', gill: 'Kiemen', quills: 'Stacheln', beads: 'Perlschuppen', frill: 'Hautfalten' };
+const MATERIAL_NAMES = { moss: 'Moos', fern: 'Farn', feather: 'Federn', down: 'Flaum', fur: 'Fell', scale: 'Schuppen', thorn: 'Horn', leaf: 'Blätter', web: 'Schwimmhaut', veil: 'Schleierflosse', weed: 'Seegras', plate: 'Panzerplatten', gill: 'Kiemen', quills: 'Stacheln', beads: 'Perlschuppen', frill: 'Hautfalten', oak: 'Eichenlaub', maple: 'Ahornlaub', ginkgo: 'Ginkgoblätter', willow: 'Weidenblätter', fiddle: 'junger Farn', tongue: 'Hirschzungenfarn', maiden: 'Frauenhaarfarn', bracken: 'Adlerfarn', quartz: 'Kristallgruppe', spar: 'Kristallspitze', rose: 'Wüstenrose', shard: 'Kristallklingen' };
+const TINT_NAMES = { spring: 'frühlingsgrün', green: 'grün', olive: 'olivgrün', teal: 'blaugrün', gold: 'goldgelb', copper: 'kupferbraun', crimson: 'herbstrot', plum: 'pflaumenblau', clear: 'fast klar', amethyst: 'violett', rosy: 'rosa', honey: 'honiggelb', smoke: 'rauchbraun', aqua: 'türkis', sapphire: 'saphirblau', emerald: 'smaragdgrün', sand: 'sandfarben' };
 const AURA_NAMES = { none: 'nichts', embers: 'Funken', frost: 'Frostglitzer', drops: 'Tropfen', dust: 'Sandstaub', pollen: 'Blütenstaub', glints: 'Glimmer im Stein' };
 const SKIN_NAMES = { none: 'wie gemalt', beads: 'Perlen (Krustenechse)', gator: 'Alligator', moss: 'Moos', smooth: 'glatt (Molch)' };
+const MUSHROOM_NAMES = { fly: 'Fliegenpilz', panther: 'Pantherpilz', boletus: 'Steinpilz', chanterelle: 'Pfifferling', parasol: 'Parasol', morel: 'Morchel', russula: 'Täubling' };
+const CAP_NAMES = { red: 'rot', orange: 'orangefarben', yellow: 'gelb', green: 'grün', blue: 'blau', violet: 'violett', chestnut: 'kastanienbraun', bronze: 'schwarzbraun', tan: 'hellbraun', grey: 'grau', cream: 'cremeweiß' };
 const NOTHING = { none: null }, GAIT_NAMES = { two: 'aufrecht', four: 'auf vier Beinen' };
 
 /** What a dragon can be put together of (kit.js): { key: of its look, name, choices: [[name, value]] }. A new part stands here and is there. */
 export const PARTS = [
     ['element', 'Element', ELEMENTS, ELEMENT_NAMES], ['style', 'Farbstil', STYLES, STYLE_NAMES], ['shape', 'Form', SHAPES, SHAPE_NAMES], ['stature', 'Statur', STATURES, STATURE_NAMES], ['gait', 'Haltung', GAIT_NAMES, GAIT_NAMES], ['neck', 'Hals', NECKS, NECK_NAMES], ['breast', 'Brust', BREASTS, BREAST_NAMES],
     ['snout', 'Schnauze', SNOUTS, SNOUT_NAMES], ['teeth', 'Zähne', TEETH, TEETH_NAMES], ['horns', 'Hörner', GROWN, HORN_NAMES], ['eyes', 'Augen', EYE_SHAPES, EYE_NAMES], ['lashes', 'Wimpern', LASHES, LASH_NAMES], ['iris', 'Augenfarbe', IRIS_COLOURS, IRIS_NAMES],
-    ['ears', 'Ohren', EARS, EAR_NAMES],
+    ['sort', 'Blätter, Farne, Kristalle', Object.fromEntries(SORTS.map((sort) => [sort, sort])), MATERIAL_NAMES], ['sortTint', 'Farbe davon', TINTS, TINT_NAMES],
+    ['ears', 'Ohren', EARS, EAR_NAMES], ['mushroom', 'Pilz', MUSHROOMS, MUSHROOM_NAMES], ['capTint', 'Hutfarbe', CAP_TINTS, CAP_NAMES],
     ...Object.entries(GROWN_PARTS).flatMap(([part, [name, names, of]]) => [[part, name, { ...NOTHING, ...GROWTHS[part] }, { none: 'ohne', ...names }], [`${part}Of`, of, MATERIALS, MATERIAL_NAMES]]),
     ['fins', 'Flossen am Kopf', FINS, FIN_NAMES], ['back', 'Rücken', BACK_FINS, BACK_FIN_NAMES], ['tail', 'Schwanz', TAIL_TIPS, TAIL_NAMES], ['claws', 'Krallen', CLAWS, CLAW_NAMES],
     ['wingType', 'Flügelart', WING_TYPES, WING_TYPE_NAMES], ['roots', 'Flügelansatz', WING_ROOTS, ROOT_NAMES], ['wings', 'Flügelgröße', WINGS, WING_NAMES], ['wingShape', 'Flügelform', WING_SHAPES, WING_SHAPE_NAMES], ['marks', 'Muster', MARKS, MARK_NAMES], ['skin', 'Haut', { ...NOTHING, ...SKINS }, SKIN_NAMES], ['aura', 'Was es umgibt', { ...NOTHING, ...AURAS }, AURA_NAMES],
@@ -89,7 +95,7 @@ export const seedOf = (i) => (SEED + i * 7919) >>> 0;
  */
 export const AXES = [
     { id: 'one', name: 'Einzelne', columns: Array.from({ length: 8 }, (_, i) => ({ name: `Nr. ${i + 1}`, seed: seedOf(i), options: {} })) },
-    { id: 'age', name: 'Alter', columns: [0, 0.3, 0.45, 0.6, 0.78, 1].map((growth) => ({ name: aged(growth), options: { growth } })) },
+    { id: 'age', name: 'Alter', columns: [0, 0.3, 0.45, 0.6, 0.78, 1, 1.5, 2].map((growth) => ({ name: aged(growth), options: { growth } })) },
     { id: 'fed', name: 'Futter', columns: [0, 0.25, 0.65, 0.85, 1].map((fed) => ({ name: share(fed), options: { fed } })) },
     { id: 'mood', name: 'Stimmung', columns: Object.keys(MOODS).map((mood) => ({ name: MOOD_NAMES[mood] ?? mood, options: { mood } })) },
     { id: 'view', name: 'Blick', columns: [['zur Seite', 'side'], ['nach vorn', 'front'], ['schräg weg', 'halfBack'], ['von hinten', 'back']].map(([name, view]) => ({ name, options: { view } })) },

@@ -16,18 +16,19 @@ const ARC = 3.2;           // cells a wet wagon is lifted on its way back (as th
 const smooth = (share) => { const t = Math.max(0, Math.min(1, share)); return t * t * (3 - 2 * t); };
 
 // Where wagon k waits while the bridge is built (the dragon stands at START then), and where it stands ready to be loaded and to go.
-const waits = (train, k) => START - train.lead + SLACK - k * PITCH, ready = (k) => START - k * PITCH;
+const waits = (train, k) => START - train.lead + train.slack - k * PITCH, ready = (k) => START - k * PITCH;
 
 /**
  * wagons: how many. -> hitch: 0 the train waits, 1 it stands at the bridge. dragon: { x, y, ground, gait } in cells, ground: the
  * height under its feet, null over open water, gait: 'stand' | 'walk' | 'fly'. pull: 1 the rope is tight, 0 it hangs. wagons: [{ x, y, tilt, state: 'roll' | 'fall' | 'wet', spilled }], x: the
- * middle of its wheels. events: { kind: 'spill', wagon } when one loses its load, { kind: 'plop', x } when one hits the water.
+ * middle of its wheels. afoot: the dragon goes over on foot – it is where the drive is, the one wagon the drive knows is not seen,
+ * and it stands at the bridge from the start. events: { kind: 'spill', wagon } when one loses its load, { kind: 'plop', x } when one hits the water.
  */
-export function createTrain(wagons = 1, lead = LEAD) {
+export function createTrain(wagons = 1, lead = LEAD, afoot = false) {
     return {
-        lead, hitch: 0, pull: 0, rest: 0, flying: null, events: [],
+        lead: afoot ? 0 : lead, slack: afoot ? 0 : SLACK, afoot, hitch: afoot ? 1 : 0, pull: 0, rest: 0, flying: null, events: [],
         dragon: { x: START, y: 0, ground: 0, gait: 'stand' },
-        wagons: Array.from({ length: wagons }, (_, k) => ({ x: START - lead + SLACK - k * PITCH, y: 0, tilt: 0, vy: 0, spin: 0, since: 0, state: 'roll', spilled: false })),
+        wagons: Array.from({ length: wagons }, (_, k) => ({ x: afoot ? START : START - lead + SLACK - k * PITCH, y: 0, tilt: 0, vy: 0, spin: 0, since: 0, state: 'roll', spilled: false })),
     };
 }
 
@@ -39,19 +40,19 @@ export function reload(train) {
 /** Whether the train stands at the bridge: the drive may begin. */
 export const isUp = (train) => train.hitch >= 1;
 /** Whether it stands still where it belongs: nothing moves that would need a new picture. */
-export const isStill = (train, up) => train.hitch === (up ? 1 : 0) && train.pull < 0.01;
+export const isStill = (train, up) => train.hitch === (up || train.afoot ? 1 : 0) && train.pull < 0.01;
 
 const tighten = (train, tight, fast = 9) => { train.pull += ((tight ? 1 : 0) - train.pull) * Math.min(1, fast * STEP); };
 const ground = (run, x) => { const under = deckUnder(run, x); return Number.isNaN(under) ? null : under; };
 
 function still(train, up) {
     const { dragon, wagons } = train, before = train.hitch;
-    train.hitch = up ? Math.min(1, before + STEP / COME) : Math.max(0, before - STEP / COME);
+    train.hitch = train.afoot ? 1 : up ? Math.min(1, before + STEP / COME) : Math.max(0, before - STEP / COME);
     const come = smooth(train.hitch);
     wagons.forEach((wagon, k) => Object.assign(wagon, { x: waits(train, k) + (ready(k) - waits(train, k)) * come, y: 0, tilt: 0, vy: 0, state: 'roll' }));
     train.flying = null;
     tighten(train, train.hitch > before, 3); // it pulls on the way up; on the way back the wagons roll by themselves, and it steps back to them
-    Object.assign(dragon, { x: wagons[0].x + train.lead - SLACK * (1 - train.pull), y: 0, ground: 0, gait: train.hitch === before ? 'stand' : 'walk' });
+    Object.assign(dragon, { x: wagons[0].x + train.lead - train.slack * (1 - train.pull), y: 0, ground: 0, gait: train.hitch === before ? 'stand' : 'walk' });
 }
 
 function follow(train, run) {
@@ -92,7 +93,7 @@ function follow(train, run) {
     // the dragon
     if (flying) {
         tighten(train, true); // it pulls the wagon out of the water
-        const from = train.flying.dragon, x = from.x + (START + SLACK * train.pull - from.x) * way;
+        const from = train.flying.dragon, x = from.x + (START + train.slack * train.pull - from.x) * way;
         Object.assign(dragon, { x, y: from.y * (1 - way) + 0.9 * Math.sin(Math.PI * line), ground: ground(run, x), gait: line < 1 ? 'fly' : 'stand' });
         return;
     }
@@ -101,8 +102,8 @@ function follow(train, run) {
     else {
         const room = run.gap + PERCH - run.x; // how far ahead of its wagon it can still walk
         tighten(train, phase === 'roll' && run.vx > 0);
-        dragon.x = run.x + Math.min(train.lead - SLACK * (1 - train.pull), room);
-        lift = HOVER * smooth((train.lead - room) / CLIMB);
+        dragon.x = train.afoot ? run.x : run.x + Math.min(train.lead - train.slack * (1 - train.pull), room);
+        lift = train.afoot ? 0 : HOVER * smooth((train.lead - room) / CLIMB); // on foot it walks on to the far bank
     }
     dragon.ground = ground(run, dragon.x);
     const wanted = dragon.ground === null ? Math.max(lift, SAFE) : dragon.ground + lift; // over a hole it flies; on a plank that gives it stays with its feet

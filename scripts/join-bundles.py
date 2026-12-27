@@ -1,9 +1,10 @@
-"""What is counted at the market and read at the station: public/art/market/{planks-1,-2,-5,-10,-20,rope-1,rope-5,ticket,hand-hour,hand-minute}.webp. By code, like
+"""What is counted at the market and read at the station: public/art/market/{planks-1,-2,-5,-10,-20,rope-1,rope-5,ticket,hand-hour,hand-minute,hand-hour-large,
+hand-minute-large}.webp. By code, like
 join-marketplace.py.
 
 Usage: python scripts/join-bundles.py [part ...]     parts: planks ropes ticket hands
 Planks and ropes have one scale, 1.5 times the one of the stalls. The boards are seen from their ends, lying a little to the right: five in a row, two rows are ten, and a
-stick lies between the two tens of twenty. PLACES: where the game writes on the ticket; where the hands turn, for the dial of the clock at the station (radius 66).
+stick lies between the two tens of twenty. PLACES: where the game writes on the ticket; where the hands turn, for the dial of the clock at the station (radius 66) and, large, for clock-face (radius 300).
 """
 import sys
 
@@ -14,7 +15,8 @@ from joinery import ART, FINE, OAK, PALE, noise, rope, wood
 from smithy import AGED, INK, PLATE, TAR, TEAK, Bench, along, box, coil, disc, metal, outline
 
 FACE, BACK, STICK = (38, 14), (74, -40), 7  # the end of a board, how it runs to the back, the stick between two tens
-PLACES = {'ticket': {'size': (260, 130), 'writing': (74, 22, 222, 108)}, 'hand-hour': {'size': (24, 56), 'turns': (12, 44)}, 'hand-minute': {'size': (20, 76), 'turns': (10, 64)}}
+PLACES = {'ticket': {'size': (260, 130), 'writing': (74, 22, 222, 108)}, 'hand-hour': {'size': (24, 56), 'turns': (12, 44)}, 'hand-minute': {'size': (20, 76), 'turns': (10, 64)},
+          'hand-hour-large': {'size': (64, 250), 'turns': (32, 196)}, 'hand-minute-large': {'size': (48, 340), 'turns': (24, 280)}}
 
 
 def plank(p, x, y, seed):
@@ -94,11 +96,13 @@ def ticket():
 def hands():
     """Of the clock, pointing to the twelve; they turn round the middle of their hub."""
     out = {}
-    for name, points, hub in (('hand-hour', [(0, 40), (5.5, 27), (2.4, 20), (2.4, -8), (-2.4, -8), (-2.4, 20), (-5.5, 27)], 5.4), ('hand-minute', [(0, 58), (2.6, 44), (1.9, -9), (-1.9, -9), (-2.6, 44)], 4.2)):
-        p = Bench(*PLACES[name]['size']); x, y = PLACES[name]['turns']
-        p.shape(np.maximum(outline(p, [(x + a, y - b) for a, b in points]), disc(p, x, y, hub)) * FINE, np.array((62, 52, 48)), 0, line=0.4, round_=2.5, strength=0.35, tone=INK)
-        if name == 'hand-minute': metal(p, disc(p, x, y, 2.6), AGED, 2, line=0.4, round_=2.6)
-        out[name] = p.done()
+    shapes = (('hand-hour', [(0, 40), (5.5, 27), (2.4, 20), (2.4, -8), (-2.4, -8), (-2.4, 20), (-5.5, 27)], 5.4), ('hand-minute', [(0, 58), (2.6, 44), (1.9, -9), (-1.9, -9), (-2.6, 44)], 4.2))
+    for size, reach, thick in (('', (1, 1), 1), ('-large', (4.1, 4.5), 3.6)):
+        for (shape, points, hub), long in zip(shapes, reach):
+            name = shape + size; p = Bench(*PLACES[name]['size']); x, y = PLACES[name]['turns']
+            p.shape(np.maximum(outline(p, [(x + a * thick, y - b * long) for a, b in points]), disc(p, x, y, hub * thick)) * FINE, np.array((62, 52, 48)), 0, line=0.4, round_=2.5, strength=0.35, tone=INK)
+            if shape == 'hand-minute': metal(p, disc(p, x, y, 2.6 * thick), AGED, 2, line=0.4, round_=2.6 * thick)
+            out[name] = p.done()
     return out
 
 

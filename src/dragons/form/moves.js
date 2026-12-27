@@ -37,7 +37,7 @@ function blended(one, other, t) {
         turns[key] = [0, 1, 2].map((i) => turned(a[i], b[i], t));
         if (order) turns[key].push(order);
     }
-    return { hip: one.hip.map((value, i) => mix(value, other.hip[i], t)), wide: mix(one.wide, other.wide, t), neck: mix(one.neck ?? 1, other.neck ?? 1, t), turns };
+    return { hip: one.hip.map((value, i) => mix(value, other.hip[i], t)), wide: mix(one.wide, other.wide, t), neck: mix(one.neck ?? 1, other.neck ?? 1, t), skull: [0, 1].map((i) => mix(one.skull?.[i] ?? 0, other.skull?.[i] ?? 0, t)), turns };
 }
 
 /** In flight, seen from behind: the horns stand up, the tail swings from side to side. */

@@ -18,7 +18,7 @@ export const walkOf = (dragon, options) => walkAsPainted(asPainted(dragon), opti
 const hasPainting = (dragon) => isPainted(asPainted(dragon));
 /** Its 3D form for these pictures (form/figure.js), or null: its kind has none yet, the place wants the painting (solid: false) or the device is weak (which.js). */
 export function solidOf(dragon, options) {
-    const shown = asPainted(dragon), name = options?.solid !== false && showsForm(shown, detail('scene')) && formFor(shown);
+    const shown = asPainted(dragon), name = options?.solid !== false && showsForm(shown, detail('scene'), options?.growth) && formFor(shown);
     return name ? () => import('./form/figure.js').then(({ figuresOf }) => figuresOf(shown, name, options)) : null;
 }
 
@@ -67,7 +67,7 @@ export function dragonStripSteps(dragon, size, options) {
 
 /**
  * A live dragon inside `container`: a canvas as wide as the container and two thirds as high.
- * options: { mood?: 'calm' | 'happy' | 'proud' | 'curious' | 'shy' | 'tired' (up, but yawning) | 'sleepy' (lies down) | 'grumpy' (src/data/dragonMoods.js), growth?: 0..1,
+ * options: { mood?: 'calm' | 'happy' | 'proud' | 'curious' | 'shy' | 'tired' (up, but yawning) | 'sleepy' (lies down) | 'grumpy' (src/data/dragonMoods.js), growth?: 0..1, up to 2: old and wise (form/ages.js),
  * fed?: 0..1 (how full it is: slim to round; about 0.65 looks as painted) }
  * options.pose: 'stand' (default), 'sit' or 'lie'; options.facing: 'right' (default), 'left', 'front' (towards the
  * viewer), 'back', 'backRight' or 'backLeft' (away and aside; from the front and from behind it always stands) – all may be given
