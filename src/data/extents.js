@@ -56,6 +56,8 @@ export const EXTENTS = {
     'sprites/tree-linden': trunk(0.42),
     'sprites/tree-oak': trunk(0.37),
     'sprites/tree-poplar': trunk(0.16),
+    'sprites/tree-beech': trunk(0.18),
+    'sprites/tree-elm': trunk(0.36),
     'sprites/tree-spruce': trunk(0.43),
     'adventure/snow-fir': trunk(0.4),
 };
