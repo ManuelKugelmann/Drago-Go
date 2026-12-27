@@ -1,9 +1,10 @@
 // Where the valley of "Funkenfluss" lies on the screen. Pure. The picture fills the whole screen. The gates stand in one
-// row across the river, from bank to bank of the painted bed, far enough up to be seen over the sun and still in reach
-// of a thumb; over them lies the beam
+// row between the banks of the painted bed, with an opening for the river (row.js), far enough up to be seen over the sun
+// and still in reach of a thumb; over them lies the beam
 // with the task. The button of the dragon's power lies in the corner beside the sun, across from the dragon.
 import { LINE_LOW } from './flow.js';
 import { ROW } from './sim.js';
+import { roomFor, rowPlan } from './row.js';
 import { BANKS, fitHill } from './hill.js';
 
 export const GATE_HIGH = 58, BEAM_HIGH = 50; // px: a gate, and the beam with the task over the row
@@ -11,7 +12,7 @@ const SUN_UP = 74; // the magic sun hovers this far over the bottom edge
 const SUN_ROOM = 40; // px over the sun where the line stands when fluff lands on it
 const SOURCE_DOWN = 26; // the source of the grey lies this far under the top
 const EDGE = 6, POST = 6; // px the row keeps from the edge of the lanes; a post between two gates
-const LEAST_WIDE = 48; // px a gate is wide at least
+const LEAST_WIDE = 48, NARROW = 300, POST_NARROW = 2; // px a gate is wide at least; in lanes narrower than any phone (a small one with its writing set large) the posts are thinner
 const UNDER_TOP = 4, OVER_SUN = 4; // px the beam keeps from what lies over it, the gates from the end of the lanes
 export const POWER_SIZE = 60; // px: the round button of the dragon's power
 const POWER_UP = 22, POWER_IN = 10; // px it keeps from the bottom edge (the lamps lie there) and from the side
@@ -36,14 +37,16 @@ export function layoutOf(width, height, top, across = width) {
     return { ...layout, topY: Math.min(layout.topY, beam.top - SOURCE_FREE), row, beam, power, hill, boxes: [] };
 }
 
-/** The gates of a row of `many`, as boxes in px: [{ left, top, width, height }], with a post's room between two. */
-export function sluiceBoxes({ row }, many) {
-    const wide = (row.width - (many - 1) * POST) / many;
-    return Array.from({ length: many }, (_, i) => ({ left: row.left + i * (wide + POST), top: row.top, width: wide, height: row.height }));
+const postOf = (width) => (width < NARROW ? POST_NARROW : POST);
+
+/** The gates of a row of `many` with the opening in `lane`, as boxes in px: [{ left, top, width, height }], with a post's room around each. */
+export function sluiceBoxes(layout, many, lane) {
+    const { row, width } = layout, post = postOf(width);
+    return rowPlan(rowOf(layout), many, lane).gates.map((gate) => ({ left: gate.left * width + post / 2, top: row.top, width: (gate.right - gate.left) * width - post, height: row.height }));
 }
 
-/** How many gates have room side by side in lanes of this width, each one wide enough for a finger. */
-export const gatesAcross = (width) => Math.floor((width - 2 * EDGE + POST) / (LEAST_WIDE + POST));
+/** How many gates have room in the row, each one wide enough for a finger: [with the opening in lane 0, 1, 2], none more than `most`. */
+export const gatesAcross = (layout, most) => roomFor(rowOf(layout), (LEAST_WIDE + postOf(layout.width)) / layout.width, most);
 
 /** Where the row stands for the round (sim.js): its height in the valley, and from where to where it reaches across the lanes. */
 export function rowOf(layout) {

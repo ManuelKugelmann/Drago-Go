@@ -41,8 +41,8 @@ export const PLACES = {
         tufts: true,
         light: { night: NIGHTS.wood },
         hides: [{ art: 'encounter/bush', x: -1.2, z: -1.7, height: 1.55, shade: WOODS }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
-        cards: [{ ...tuft(-1), shade: WOODS }, tuft(1, 'garden/plant-3', 1.2), { ...byFeet(-0.5, 'encounter/grass', 0.36), shade: WOODS }, byFeet(0.16, 'encounter/rock', 0.2)],
-        flat: [seam(-1, 'encounter/bush', 0.6, 1.1), seam(-1, 'encounter/rock', 2.6, 0.75), seam(1, 'encounter/bush', 0.2, 1.3), seam(1, 'garden/plant-3', 2.4, 1.2), { art: 'sprites/tree-oak', x: -2.6, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 2.5, z: -5.6, height: 6.4 }, { art: 'sprites/tree-linden', x: 4.6, z: -8, height: 6 }, { art: 'sprites/tree-spruce', x: -5, z: -7.5, height: 6 }],
+        cards: [{ ...tuft(-1), shade: WOODS }, tuft(1, 'garden/plant-3', 1.2), { ...byFeet(-0.5, 'encounter/grass', 0.36), shade: WOODS }, byFeet(0.16, 'encounter/rock-2', 0.17)],
+        flat: [seam(-1, 'encounter/bush', 0.6, 1.1), seam(-1, 'encounter/rock-3', 2.6, 0.75), seam(1, 'encounter/bush', 0.2, 1.3), seam(1, 'garden/plant-3', 2.4, 1.2), { art: 'sprites/tree-oak', x: -2.6, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 2.5, z: -5.6, height: 6.4 }, { art: 'sprites/tree-linden', x: 4.6, z: -8, height: 6 }, { art: 'sprites/tree-spruce', x: -5, z: -7.5, height: 6 }],
     },
     meadow: {
         wide: true,
@@ -64,7 +64,7 @@ export const PLACES = {
         hides: [{ art: 'encounter/reeds', x: -1.3, z: -2.4, height: 1.8 }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.65 }],
         stones: [stone(STAGE.far[0], STAGE.far[2])],
         cards: [tuft(-1), tuft(1, 'garden/plant-3', 1.1), byFeet(-0.44, 'encounter/grass', 0.26), byFeet(0.18, 'encounter/flowers', 0.3)],
-        flat: [seam(-1, 'encounter/reeds', 0.8, 1.2), seam(1, 'encounter/rock', 0.4, 0.8), { art: 'sprites/tree-poplar', x: 3, z: -7, height: 6 }],
+        flat: [seam(-1, 'encounter/reeds', 0.8, 1.2), seam(1, 'encounter/rock-2', 0.4, 0.7), { art: 'sprites/tree-poplar', x: 3, z: -7, height: 6 }],
     },
     water: {
         forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
@@ -81,8 +81,8 @@ export const PLACES = {
         forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
         wide: true,
         hides: [{ art: 'adventure/snow-bush', x: -1.15, z: -2.4, height: 1.9 }, { art: 'adventure/snow-rock', x: 1.25, z: -3, height: 1.9 }],
-        cards: [tuft(1, 'adventure/snow-rock', 0.7), byFeet(-0.46, 'adventure/snow-rock', 0.28), byFeet(0.2, 'adventure/snow-rock', 0.18)],
-        flat: [seam(-1, 'adventure/snow-rock', 0.6, 1.2), seam(1, 'adventure/snow-bush', 0.4, 1.3), seam(1, 'adventure/snow-rock', 2.5, 0.8), { art: 'adventure/snow-fir', x: 2.7, z: -6, height: 5.6 }, { art: 'adventure/snow-fir', x: -3.4, z: -8, height: 5.6 }],
+        cards: [tuft(1, 'adventure/snow-rock-2', 0.44), byFeet(-0.46, 'adventure/snow-rock-3', 0.3), byFeet(0.2, 'adventure/snow-rock-2', 0.16)],
+        flat: [seam(-1, 'adventure/snow-rock-3', 0.6, 1.3), seam(1, 'adventure/snow-bush', 0.4, 1.3), seam(1, 'adventure/snow-rock-2', 2.5, 0.7), { art: 'adventure/snow-fir', x: 2.7, z: -6, height: 5.6 }, { art: 'adventure/snow-fir', x: -3.4, z: -8, height: 5.6 }],
     },
     fire: {
         wide: true,
@@ -90,24 +90,24 @@ export const PLACES = {
         // the lake of lava behind, and glowing cracks to both sides
         glows: [{ at: [0.4, 0.9, -4.5], color: [1, 0.4, 0.1], strength: 1.1, reach: 4.5 }, { at: [-2.4, 0.1, 0.6], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }, { at: [2.6, 0.1, 0.8], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }],
         hides: [{ art: 'encounter/rock-fire', x: -1.2, z: -2.4, height: 1.45 }, { art: 'encounter/spikes-fire-slim', x: 1.25, z: -3, height: 2 }], // narrow: upright the rocks of the painting reach far in
-        cards: [tuft(1, 'encounter/rock-fire', 0.6), byFeet(-0.46, 'encounter/rock-fire', 0.24), byFeet(0.2, 'encounter/rock-fire', 0.18)],
-        flat: [seam(-1, 'encounter/spikes-fire', -0.4, 1.4), seam(-1, 'encounter/rock-fire', 1.8, 0.9), seam(1, 'encounter/rock-fire', 0.4, 1.1), seam(1, 'encounter/spikes-fire', 2.2, 0.9), { art: 'encounter/spikes-fire', x: -3, z: -6.5, height: 2.8 }],
+        cards: [tuft(1, 'encounter/rock-fire-2', 0.42), byFeet(-0.46, 'encounter/rock-fire-3', 0.26), byFeet(0.2, 'encounter/rock-fire-2', 0.15)],
+        flat: [seam(-1, 'encounter/spikes-fire', -0.4, 1.4), seam(-1, 'encounter/rock-fire-3', 1.8, 1), seam(1, 'encounter/rock-fire', 0.4, 1.1), seam(1, 'encounter/spikes-fire', 2.2, 0.9), { art: 'encounter/spikes-fire', x: -3, z: -6.5, height: 2.8 }],
     },
     desert: {
         wide: true,
         light: { night: NIGHTS.sand },
         hides: [{ art: 'encounter/sand', x: -1.2, z: -2.4, height: 1.6 }, { art: 'encounter/rock-sand', x: 1.25, z: -3, height: 1.75 }],
-        drift: { art: 'encounter/sand', at: ['encounter/rock-sand'], high: 0.27, wide: 1.55 },
+        drift: { art: 'encounter/sand', at: ['encounter/rock-sand', 'encounter/rock-sand-2', 'encounter/rock-sand-3'], high: 0.27, wide: 1.55 },
         dark: '52 20 14',
-        cards: [tuft(-1, 'encounter/rock-sand', 0.6), byFeet(-0.46, 'encounter/rock-sand', 0.18), byFeet(0.16, 'encounter/rock-sand', 0.24)],
-        flat: [seam(1, 'encounter/rock-sand', 1.6, 0.8), { art: 'encounter/cactus', x: 1.75, z: -6.5, height: 4 }],
+        cards: [tuft(-1, 'encounter/rock-sand-2', 0.42), byFeet(-0.46, 'encounter/rock-sand-2', 0.15), byFeet(0.16, 'encounter/rock-sand-3', 0.26)],
+        flat: [seam(1, 'encounter/rock-sand-3', 1.6, 0.9), { art: 'encounter/cactus', x: 1.75, z: -6.5, height: 4 }],
     },
     mountain: {
         wide: true,
         tufts: true,
         hides: [{ art: 'encounter/rock', x: -1.2, z: -2.4, height: 1.75 }, { art: 'encounter/bush', x: 1.25, z: -3, height: 1.6 }],
-        cards: [tuft(-1, 'encounter/rock', 0.6), tuft(1), byFeet(-0.46, 'encounter/rock', 0.18), byFeet(0.18, 'encounter/grass', 0.3)],
-        flat: [seam(-1, 'encounter/rock', 0.8, 0.9), seam(-1, 'encounter/grass', 2.5, 0.9), seam(1, 'encounter/grass', 0.4, 1), seam(1, 'encounter/bush', 2.3, 0.9), { art: 'sprites/tree-spruce', x: -2.8, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 3, z: -7, height: 6 }],
+        cards: [tuft(-1, 'encounter/rock-2', 0.42), tuft(1), byFeet(-0.46, 'encounter/rock-3', 0.22), byFeet(0.18, 'encounter/grass', 0.3)],
+        flat: [seam(-1, 'encounter/rock-2', 0.8, 0.8), seam(-1, 'encounter/grass', 2.5, 0.9), seam(1, 'encounter/grass', 0.4, 1), seam(1, 'encounter/bush', 2.3, 0.9), { art: 'sprites/tree-spruce', x: -2.8, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 3, z: -7, height: 6 }],
     },
     sky: {
         light: { night: NIGHTS.white },

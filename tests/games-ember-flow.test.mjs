@@ -8,6 +8,8 @@ import { POWERS } from '../src/data/powers.js';
 import { CATEGORIES } from '../src/data/dragons.js';
 import { BEAM_HIGH, GATE_HIGH, gatesAcross, keptOnScreen, layoutOf, powerAt, rowOf, screenY, sluiceBoxes, valleyY } from '../src/games/ember/layout.js';
 import { LEAST, MOST } from '../src/games/how-many.js';
+import { OPENING } from '../src/games/ember/row.js';
+import { fewer } from '../src/games/ember/rules.js';
 import { LAST_LEVEL, createPace } from '../src/games/pace.js';
 import { seeded } from './seeded.mjs';
 
@@ -281,6 +283,65 @@ test('reading is free: while gates stand and no finger holds the river in one, t
     assert.equal(round.tired, 0);
 });
 
+test('the gates never close the whole valley: the river flows on through the opening in its lane, and that brings nothing', () => {
+    const seen = new Set();
+    for (let seed = 1; seed <= 12; seed++) {
+        for (const top of [null, 1]) {
+            const round = createRound({ subject: 'math', grade: 2 + (seed % 5), random: seeded(seed) });
+            steer(round, laneX(seed % LANES), true);
+            while (!round.gates) { round.untouched = 0; advance(round, STEP); }
+            const { lane, texts } = round.gates;
+            seen.add(lane);
+            assert.equal(lane, seed % LANES, 'the opening is where the river was led');
+            assert.equal(sluiceOf(round, laneX(lane)), -1);
+            if (top) round.flow.line.fill(top); // even with the line at the source nothing gets through
+            advance(round, 4); // what was in the air has landed
+            const before = lines(round), { woken, tired } = round;
+            let through = 0, crossed = 0;
+            // a finger that rests in the opening, trembles there, or has left: the river goes on up its lane, past the gates
+            for (let t = 0; t < 40; t += STEP) {
+                if (seed % 3 === 0) steer(round, laneX(lane) + (t % 1 < 0.5 ? 0.02 : -0.02));
+                else if (seed % 3 === 1 && t < STEP) steer(round, laneX(lane), true);
+                advance(round, STEP);
+                assert.ok(holding(round) && round.feeding === -1);
+                for (let i = 0; i < round.flow.top; i++) {
+                    if (round.flow.kind[i] !== EMBER || round.flow.y[i] < round.row.y - 0.01 || round.flow.y[i] > round.row.y + 0.01) continue;
+                    crossed += 1;
+                    if (Math.abs(round.flow.x[i] - laneX(lane)) < OPENING / 2) through += 1;
+                }
+            }
+            assert.ok(crossed > 100 && through === crossed, `seed ${seed}: ${through} of ${crossed} sparks at the row are in the opening`);
+            assert.ok(round.gates && round.gates.texts === texts && round.asked === 1, 'the same gates still stand');
+            assert.deepEqual([...round.gates.charge], [0, 0, 0, 0, 0]);
+            assert.deepEqual([round.woken, round.tired], [woken, tired], `seed ${seed}: the river beside the gates woke the grey`);
+            for (const [at, line] of lines(round).entries()) assert.ok(line <= before[at] + 0.03, `seed ${seed} lane ${at}: ${before[at]} -> ${line}`);
+        }
+    }
+    assert.equal(seen.size, LANES);
+    // a finger that came down in another lane a moment before the gates: the opening is there, the river goes on turning to it
+    for (const [from, lane] of [[0, 2], [2, 0], [1, 0], [0, 1]]) {
+        const round = createRound({ subject: 'math', grade: 3, random: seeded(7) });
+        steer(round, laneX(from), true);
+        while (round.next > 0.15) { round.untouched = 0; advance(round, STEP); }
+        steer(round, laneX(lane), true);
+        while (!round.gates) advance(round, STEP);
+        assert.equal(round.gates.lane, lane, `from lane ${from} to ${lane}`);
+        steer(round, laneX(lane) + 0.01); // the finger rests there and trembles
+        advance(round, 6);
+        assert.ok(holding(round) && round.feeding === -1 && round.asked === 1 && round.gates.charge.every((charge) => charge === 0), `from lane ${from} to ${lane}: a gate under a resting finger`);
+    }
+    // who only ever leads the river through the opening never wins: every set goes by unanswered
+    for (const seed of [1, 2, 3]) {
+        const round = createRound({ subject: 'math', grade: 3, random: seeded(seed) });
+        while (!round.done) {
+            assert.ok(round.t < 2000);
+            steer(round, round.gates ? laneX(round.gates.lane) : laneX(farthest(round)), !round.gates);
+            advance(round, STEP);
+        }
+        assert.deepEqual([round.won, round.right, round.wrong], [false, 0, 0], `seed ${seed}: ${round.ending}`);
+    }
+});
+
 test('there is no clock on a task: who thinks for long without a touch can still answer it', () => {
     for (const thinks of [50, 85]) {
         const round = createRound({ subject: 'math', grade: 3, random: seeded(6) });
@@ -447,7 +508,7 @@ test('who answers most tasks rightly wins nearly always, in one to a little over
 test('a child that only taps the gates and never leads the river wins as well; its sun gets tired, and the gates help it up again', () => {
     const all = GRADES.flatMap((grade) => many('knows', 10, { grade, skill: 0.88, moves: 'still' }));
     assert.ok(share(all, (each) => each.won) >= 0.85, `${share(all, (each) => each.won)}`);
-    assert.ok(share(all, (each) => each.tired > 0.05) >= 0.5, `the fluff reaches the sun when nobody looks after the lanes: ${share(all, (each) => each.tired > 0.05)}`);
+    assert.ok(share(all, (each) => each.tired > 0.05) >= 0.4, `the fluff reaches the sun when nobody looks after the lanes: ${share(all, (each) => each.tired > 0.05)}`);
 });
 
 // ---- the dragon's power ----
@@ -695,7 +756,7 @@ test('the pool of packets is never used up, and nothing is thrown away', () => {
 
 // ---- where things lie on the screen ----
 
-test('the gates stand in one row across the river, under the beam with the task: apart, on the screen and in reach on every phone', () => {
+test('the gates stand in one row beside the river\'s way, under the beam with the task: apart, on the screen and in reach on every phone', () => {
     // upright phones, and phones held sideways: there the lanes are 480 px wide, in the middle of a wider window
     for (const [width, height, top, across] of [[246, 437, 96], [277, 492, 100], [320, 568, 110], [360, 640, 120], [360, 780, 120], [384, 832, 120], [412, 915, 120], [480, 900, 120], [480, 300, 62, 640], [480, 320, 62, 568], [480, 360, 62, 780], [480, 412, 62, 915]]) {
         const layout = layoutOf(width, height, top, across), { row, beam } = layout, label = `${width}x${height}`;
@@ -703,18 +764,24 @@ test('the gates stand in one row across the river, under the beam with the task:
         assert.ok(row.top + row.height <= layout.lowY && layout.sunY - row.top >= 90, `${label}: the row stands over the end of the lanes, ${layout.sunY - row.top} px over the sun`);
         assert.ok(row.top + row.height + 12 <= layout.power.top, `${label}: the row touches the power's button`);
         if (height >= 430) assert.ok(row.top > height * 0.4 && beam.top > layout.topY + 30, `${label}: in reach of a thumb, clear of the source`);
-        assert.ok(gatesAcross(width) >= 4, `: ${gatesAcross(width)} gates have room`);
-        for (let many = LEAST; many <= Math.min(MOST, gatesAcross(width)); many++) {
-            const boxes = sluiceBoxes(layout, many);
-            assert.equal(boxes.length, many);
-            for (const [i, box] of boxes.entries()) {
-                assert.ok(box.width >= 48 && box.height >= 48, `${label}: gate ${i} of ${many} is ${box.width} px wide`);
-                assert.ok(box.left >= 6 - 1e-9 && box.left + box.width <= width - 6 + 1e-9, `${label}: gate ${i} of ${many} is on the picture`);
-                if (i) assert.ok(box.left - (boxes[i - 1].left + boxes[i - 1].width) >= 5, `${label}: gates touch`);
-                // where a finger on the gate sends the river is that gate for the round
-                const round = { row: rowOf(layout), gates: { texts: new Array(many) } };
-                assert.equal(sluiceOf(round, (box.left + box.width / 2) / width), i, `${label}: gate ${i} of ${many}`);
-                assert.ok(Math.abs(sluiceX(round, i) * width - (box.left + box.width / 2)) <= 3, `${label}: gate ${i} of ${many}`);
+        const room = gatesAcross(layout, MOST);
+        assert.ok(room.every((many) => many >= (width < 300 ? 2 : 3)) && Math.max(...room) >= (width < 300 ? 3 : 4), `${label}: ${room} gates have room`);
+        for (let lane = 0; lane < LANES; lane++) {
+            for (let many = LEAST; many <= room[lane]; many++) {
+                const boxes = sluiceBoxes(layout, many, lane), round = { row: rowOf(layout), gates: { texts: new Array(many), lane } };
+                assert.equal(boxes.length, many);
+                // the river's way stays open: no gate stands in it, and a finger there chooses none
+                const way = [(laneX(lane) - OPENING / 2) * width, (laneX(lane) + OPENING / 2) * width];
+                assert.equal(sluiceOf(round, laneX(lane)), -1, `${label}: the opening in lane ${lane} is a gate`);
+                for (const [i, box] of boxes.entries()) {
+                    assert.ok(box.width >= 48 - 1e-6 && box.height >= 48, `${label}: gate ${i} of ${many} beside lane ${lane} is ${box.width} px wide`);
+                    assert.ok(box.left >= 6 - 1e-9 && box.left + box.width <= width - 6 + 1e-9, `${label}: gate ${i} of ${many} is on the picture`);
+                    assert.ok(box.left + box.width <= way[0] + 1e-6 || box.left >= way[1] - 1e-6, `${label}: gate ${i} of ${many} stands in the river's way in lane ${lane}`);
+                    if (i) assert.ok(box.left - (boxes[i - 1].left + boxes[i - 1].width) >= (width < 300 ? 2 : 6) - 1e-6, `${label}: gates touch`);
+                    // where a finger on the gate sends the river is that gate for the round
+                    assert.equal(sluiceOf(round, (box.left + box.width / 2) / width), i, `${label}: gate ${i} of ${many}`);
+                    assert.ok(Math.abs(sluiceX(round, i) * width - (box.left + box.width / 2)) <= 3, `${label}: gate ${i} of ${many}`);
+                }
             }
         }
         const { y } = rowOf(layout);
@@ -729,7 +796,7 @@ test('the gates stand in one row across the river, under the beam with the task:
 test('the button of the dragon\'s power lies in the corner beside the sun: large enough, on the screen, clear of the gates, the sun and the lamps', () => {
     // the lanes are 480 px wide at most on a phone or a tablet
     for (const [width, height, top] of [[246, 437, 150], [277, 492, 160], [320, 568, 180], [360, 640, 190], [412, 915, 190], [480, 320, 82], [480, 300, 82], [480, 900, 190]]) {
-        const layout = layoutOf(width, height, top), { power } = layout, boxes = sluiceBoxes(layout, MOST), label = `${width}x${height}`;
+        const layout = layoutOf(width, height, top), { power } = layout, boxes = [0, 1, 2].flatMap((lane) => sluiceBoxes(layout, MOST, lane)), label = `${width}x${height}`;
         assert.ok(power.width >= 48 && power.height >= 48, label);
         assert.ok(power.left + power.width <= width - 6 && power.top + power.height <= height - 20, `${label}: on the screen, over the lamps`);
         assert.ok(power.left >= layout.sunX + 44, `${label}: ${power.left - layout.sunX} px beside the middle of the sun`);
@@ -757,7 +824,7 @@ test('a slow phone paints fewer sparks, step by step, and a pause is no slow pic
 
 test('a word over an outer gate stays on the screen', () => {
     for (const width of [277, 320, 360, 412]) {
-        for (const box of [LEAST, MOST].flatMap((many) => sluiceBoxes(layoutOf(width, 640, 120), many))) {
+        for (const box of [LEAST, MOST].flatMap((many) => [0, 1, 2].flatMap((lane) => sluiceBoxes(layoutOf(width, 640, 120), many, lane)))) {
             for (const wide of [60, 160, 190]) {
                 const middle = keptOnScreen(box.left + box.width / 2, wide, width);
                 assert.ok(middle - wide / 2 >= 0 && middle + wide / 2 <= width, `${wide} px at ${width}: ${middle}`);
@@ -769,7 +836,25 @@ test('a word over an outer gate stays on the screen', () => {
 });
 
 test('a narrow phone gets at most as many gates as have room for a finger each', () => {
-    const round = createRound({ subject: 'math', grade: 2, random: seeded(2), most: 4 });
-    assert.ok(Math.max(...round.counts) === 4 && Math.min(...round.counts) === LEAST && round.counts.length === ASKED, String(round.counts));
-    assert.equal(Math.max(...createRound({ subject: 'math', grade: 2, random: seeded(2) }).counts), MOST);
+    const { counts } = createRound({ subject: 'math', grade: 2, random: seeded(2) });
+    assert.ok(Math.max(...counts) === MOST && Math.min(...counts) === LEAST && counts.length === ASKED, String(counts));
+    // where fewer have room, every number that has room still comes about as often as the others
+    for (let most = LEAST; most <= MOST; most++) {
+        const row = fewer(counts, most), often = Array.from({ length: most - LEAST + 1 }, (_, i) => row.filter((count) => count === LEAST + i).length);
+        assert.ok(row.length === ASKED && Math.max(...row) === most && Math.min(...row) === LEAST, `${most}: ${row}`);
+        assert.ok(Math.max(...often) - Math.min(...often) <= 1, `${most}: ${often}`);
+        for (const [i, count] of counts.entries()) if (count <= most) assert.equal(row[i], count);
+    }
+    // the round asks for as many as have room beside the opening in the lane the child leads the river to
+    for (const [lane, most] of [3, 4, 2].entries()) {
+        const round = createRound({ subject: 'math', grade: 2, random: seeded(4), most: [3, 4, 2] });
+        const seen = [];
+        while (!round.done && round.asked < ASKED) {
+            steer(round, laneX(lane), !round.gates);
+            const { asked } = round;
+            advance(round, STEP);
+            if (round.asked > asked) { seen.push(round.gates.texts.length); feed(round, round.gates.right); }
+        }
+        assert.ok(seen.length >= 5 && Math.max(...seen) <= most, `lane ${lane}: ${seen}`);
+    }
 });
