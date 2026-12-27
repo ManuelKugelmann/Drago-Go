@@ -65,6 +65,8 @@ const inPlace = (place) => {
         boulder: { closed: art('boulder') },
     };
 };
+// The stone guardian where no moss grows. half: one task solved, one to go
+const guardianIn = (place) => ({ open: `adventure/${place}-guardian-awake`, half: `adventure/${place}-guardian-stirring`, closed: `adventure/${place}-guardian-asleep` });
 const three = (name) => [name, `${name}-2`, `${name}-3`]; // a bush alone, with a small one, one over two others
 
 // The things of a level, by kind and state. `themes` holds what looks different in one theme. Several names: the builds of a thing,
@@ -102,11 +104,13 @@ export const THING_ART = {
         },
         desert: {
             ...inPlace('desert'),
+            guardian: guardianIn('desert'),
             bush: { open: ['adventure/desert-bush-empty', 'adventure/desert-bush-empty-2'], closed: ['adventure/desert-bush', 'adventure/desert-bush-2'] },
             creature: { open: 'adventure/creature-sand-happy', closed: 'adventure/creature-sand' },
         },
         snow: {
             ...inPlace('snow'),
+            guardian: guardianIn('snow'),
             bush: { open: three('adventure/snow-bush-empty'), closed: three('adventure/snow-bush') },
             creature: { open: 'adventure/creature-snow-happy', closed: 'adventure/creature-snow' },
         },

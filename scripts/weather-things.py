@@ -137,10 +137,10 @@ def tone(rgb, light, more, chroma, towards):
 
 
 def iron(rgb):
-    """The chest's sister: darker wood, bands of iron instead of brass."""
+    """The chest's sister: old grey wood, bands of iron instead of brass."""
     lab = lab_of(rgb)
     brass = soft(smooth(2, 9, lab[..., 2] - 1.15 * lab[..., 1] - 9) * smooth(28, 42, lab[..., 0]), 1.5)
-    wood, bands = rgb_of(lab[..., 0] * .84 + 1, lab[..., 1] * .7 + 1, lab[..., 2] * .72), rgb_of(lab[..., 0] * .92, lab[..., 1] * .06 - .5, lab[..., 2] * .1 - 3)
+    wood, bands = rgb_of(lab[..., 0] * .95 + 3, lab[..., 1] * .34 + 1, lab[..., 2] * .42), rgb_of(lab[..., 0] * .92, lab[..., 1] * .06 - .5, lab[..., 2] * .1 - 3)
     return wood * (1 - brass[..., None]) + bands * brass[..., None]
 
 
@@ -184,6 +184,19 @@ def bush(name):
     for build, parts in ((2, PAIR), (3, HIGH)): write(f'{name}-{build}', *together(whole, parts), (SIDE, SIDE))
 
 
+def guardian(name):
+    """The stone guardian where no moss grows: bare stone where its moss was, snow or sand on its head. Its face and its build stay."""
+    rgb, seen = read(f'adventure/{name}')
+    side, lab, parts = seen.shape[0], lab_of(rgb), cv2.connectedComponents((seen > .5).astype(np.uint8))[1]
+    body = seen * (parts == parts[side // 2, side // 2])  # without the letters of its sleep
+    was = soft(cv2.dilate(smooth(3, 9, lab[..., 2]) * smooth(2, -2, lab[..., 1]) * body, np.ones((5, 5))), 1.5)
+    m, deep = cap(body, 7, 40)
+    m, deep = m * smooth(.42, .32, np.arange(side)[:, None] / side), soft(deep, 2)
+    for place, a, b, top in (('snow', 0, -3, rgb_of(97 - 13 * deep, -1 - deep, -2 - 9 * deep)), ('desert', 2, 7, rgb_of(82 - 9 * deep, 5, 33))):
+        bare = rgb * (1 - was[..., None]) + rgb_of(lab[..., 0] * 1.06 + 2, a, b) * was[..., None]
+        write(f'{place}-{name}', *lay(bare, seen, m if place == 'snow' else m * body, top, .3), (side // UP, side // UP))
+
+
 def cactus():
     """The fig cactus of the farm, full and picked: then its figs are small green buds again."""
     rgb, seen = read('farm/cactus-ripe')
@@ -198,4 +211,4 @@ def cactus():
 
 if __name__ == '__main__':
     with ThreadPoolExecutor(6) as many:
-        for done in [*many.map(thing, THINGS), *many.map(bush, [name + state for name in BUSHES for state in ('', '-empty')]), many.submit(cactus).result()]: pass
+        for done in [*many.map(thing, THINGS), *many.map(bush, [name + state for name in BUSHES for state in ('', '-empty')]), *many.map(guardian, [f'guardian-{state}' for state in ('asleep', 'stirring', 'awake')]), many.submit(cactus).result()]: pass
