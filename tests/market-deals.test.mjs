@@ -38,6 +38,10 @@ test('the stall asks more than it pays, for every good, every grade and every da
     for (const { pays, asks } of PRICES.flatMap((one) => [one, one.small ?? one])) assert.ok(pays.every((one) => asks.some((more) => more > one)));
 });
 
+test('every grade has prices for what bridges are built of', () => {
+    for (const { building: { wood, rope, steel } } of PRICES) assert.ok(rope <= wood && wood * 2 <= steel && steel <= 1000);
+});
+
 test('the last berries stay in the basket, and only what is there is sold', () => {
     assert.deepEqual(sellable({ food: LAST_BERRIES, treats: {} }), {});
     assert.deepEqual(sellable({ food: 5, treats: { nut: 4, salt: 2 } }), { nut: 4, berry: 2 });
