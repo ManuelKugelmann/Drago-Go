@@ -1,4 +1,5 @@
-// How a level is shown: as a painted landscape (painted/painted.js), at a slant in real depth (deep/deep.js), or flat from above (scene.js) where the device cannot do that.
+// How a level is shown: as a painted landscape in depth (painted/painted.js), or the same painting lying still where the device cannot do that (painted/still.js).
+// A level that has no painting: at a slant in real depth (deep/deep.js), or flat from above (scene.js).
 import { LAST_DETAIL, PLAIN_FROM, detail } from '../fidelity.js';
 import { stepDown, stepsSoon } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
@@ -7,18 +8,21 @@ import { createWalker } from './deep/walker.js';
 import { createPainted } from './painted/painted.js';
 import * as flat from './scene.js';
 
-// ?slant shows a place that has a painted landscape the older way, to compare the two.
-const SLANT = typeof location !== 'undefined' && new URLSearchParams(location.search).has('slant');
+// ?slant shows a place that has a painted landscape the older way, ?still without its depth, to compare them.
+const [SLANT, STILL] = ['slant', 'still'].map((look) => typeof location !== 'undefined' && new URLSearchParams(location.search).has(look));
+let tooSlow = false; // a painted place in depth was too much for this device once: in this visit they all lie still from the start
 
 /** The same as in scene.js. refit(): called when the level is shown in another way from now on and has to be fitted and drawn again. */
 export function createScene(refit, ...args) {
     const scene = flat.createScene(...args);
     let shown = null;
     scene.shown = new Promise((done) => { shown = done; }); // through when the level itself is in the picture, and not only its sky
-    // as a painted landscape where there is one (painted/painted.js), else at a slant; each gives way to the next when it cannot be shown
+    // as a painted landscape where there is one, else at a slant; each gives way to the next when it cannot be shown
     const slant = () => createDeep(scene, { lost() { scene.deep = null; restWalker(scene); refit(); shown(); }, ready: refit, inSight: shown });
-    const landscape = !SLANT && createPainted(scene, { lost() { scene.deep = slant(); if (!scene.deep) { restWalker(scene); shown(); } refit(); }, ready: refit, inSight: shown });
-    Object.assign(scene, { refit, pace: createPace(), deep: landscape || slant() });
+    const giveWay = (next) => () => { scene.deep = next(); if (!scene.deep) { restWalker(scene); shown(); } refit(); };
+    const lies = (ready = refit) => createPainted(scene, { lost: giveWay(slant), ready, inSight: shown, still: true });
+    const landscape = !SLANT && (STILL || tooSlow ? lies() : createPainted(scene, { lost: giveWay(() => lies() ?? slant()), ready: refit, inSight: shown }) ?? lies());
+    Object.assign(scene, { refit, pace: createPace(), deep: landscape || slant(), lies });
     if (!scene.deep) shown(); // flat: with its first drawing
     return scene;
 }
@@ -26,9 +30,10 @@ export function createScene(refit, ...args) {
 /**
  * From now on the dragon in the level is alive: scene.walker (deep/walker.js). It stays a still picture in the flat view and at the
  * last step of detail, where a device lands only when all else was too much for it; a step before that it lives with fewer pictures
- * a second. root: the level's screen; draw(): draws the level again.
+ * a second. root: the level's screen; draw(): draws the level again, with what hangs over it, unless somebody walks: then it is drawn anyway.
  */
 export function wakeDragon(scene, root, friend, draw) {
+    scene.redraw = draw;
     const step = detail('scene');
     if (!scene.deep || step >= LAST_DETAIL) return;
     try { scene.walker = createWalker(root, friend, draw, step >= PLAIN_FROM); } catch (error) { console.warn(error); }
@@ -55,17 +60,30 @@ export const spotOf = (scene, tile) => (scene.deep ? scene.deep.spotOf(tile) : s
 
 export function leaveScene(scene) {
     restWalker(scene);
-    scene.deep?.leave();
-    scene.deep = null;
+    for (const one of [scene.deep, scene.next]) one?.leave();
+    scene.deep = scene.next = null;
 }
 
 /**
  * ms between two pictures of a walk (only those: a level that stands is not drawn). Where the device cannot keep up the
  * picture gets coarser step by step: from the step without new light on there are fewer pictures of the dragon a second, at the
- * last step it is a still picture; flat only where the last step did not help.
+ * last step it is a still picture. Where the last step did not help, a painted place lies still from then on, and any other is flat.
  */
 export function notePace(scene, gap) {
-    if (!scene.deep || !scene.pace.add(gap, stepsSoon())) return;
-    if (!stepDown()) { visit.tooSlow = true; leaveScene(scene); } else if (detail('scene') >= LAST_DETAIL) restWalker(scene); else if (detail('scene') >= PLAIN_FROM) scene.walker?.slow();
+    if (!scene.deep || scene.deep.still || scene.next || !scene.pace.add(gap, stepsSoon())) return;
+    if (!stepDown()) { if ('still' in scene.deep) return lieStill(scene); visit.tooSlow = true; leaveScene(scene); } else if (detail('scene') >= LAST_DETAIL) restWalker(scene); else if (detail('scene') >= PLAIN_FROM) scene.walker?.slow();
     scene.refit();
+}
+
+// The painting is hung without its depth beside the one that is seen, and takes its place when it is there.
+function lieStill(scene) {
+    tooSlow = true;
+    restWalker(scene);
+    scene.next = scene.lies(() => {
+        const { deep, next } = scene;
+        if (!deep || !next) return; // the level was left meanwhile
+        Object.assign(scene, { deep: next, next: null });
+        deep.leave();
+        scene.refit();
+    });
 }

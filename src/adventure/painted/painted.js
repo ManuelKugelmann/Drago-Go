@@ -1,6 +1,7 @@
 // A level as a painted landscape: one painting on its own relief (data/landscapes.js, kit/net.js), larger than the window. Things and the
 // dragon stand in it at their depth, so the land hides what is behind it and the far side is smaller. The camera goes with the dragon and
 // is moved and brought nearer by hand (kit/pan.js, kit/grip.js). A tap means a thing or a place on the ground, never a square (place.js).
+// A device that cannot do that in depth shows the same painting without its relief on a plain canvas (still.js); all else stays as it is.
 // Light and the end of the story go over it as over the other views (deep/deep.js, scene.js), which stay where this one cannot be shown.
 import { artPath, numbersPath } from '../../art.js';
 import { calm } from '../../calm.js';
@@ -12,11 +13,10 @@ import { SIGHTS } from '../../data/sights.js';
 import { LAST_DETAIL, PLAIN_FROM, detail, fidelity } from '../../fidelity.js';
 import { gripPicture } from '../../kit/grip.js';
 import { farAt, netMesh, placeOf, unpackFar } from '../../kit/net.js';
-import { eyeOn, gripped, pixelsAcross, within } from '../../kit/pan.js';
+import { cameraBetween, eyeOn, gripped, pixelsAcross, within } from '../../kit/pan.js';
 import { shineOf } from '../../kit/soft.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
 import { windowCamera } from '../../scene3d/maths.js';
-import { visit } from '../../scene3d/pace.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, unpacked } from '../../unpacked.js';
 import { FLAT, UPRIGHT, canvasOf, flatPicture, ringPicture, shadowPicture, uprightPicture } from '../deep/pictures.js';
@@ -32,7 +32,8 @@ import { approach, passable, thingAt } from '../rules.js';
 import { sightAt } from '../sights.js';
 import { drawThing } from '../things.js';
 import { createDusk } from './dusk.js';
-import { RESTS, aboveWords, cameraOver, cameraUp, crossingAt, fliesAside, freeMiddle, fromPainting, groundAt, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenAt, spotSeen } from './place.js';
+import { NEARER as LOW, RESTS, aboveWords, cameraOver, cameraUp, crossingAt, fliesAside, freeMiddle, fromPainting, groundAt, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, opensAt, placeOn, restsOver, rowsCloser, seenAt, spotSeen, wordsFrom } from './place.js';
+import { createStill } from './still.js';
 import { createStirs } from './stirred.js';
 import { STIR } from './stir.js';
 
@@ -52,6 +53,8 @@ const WORDS_MS = 250; // ms between two looks at where the words begin, at the e
 const OWN = [1, 1, 1, 0]; // the light on the dragon: it keeps all of its colours
 const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is behind it: squares a second; a longer gap between two pictures counts as this many seconds
 const FOLLOWS = 3.5; // how fast the camera goes after the dragon, a second
+const STILL = { gap: 28, ratio: 1.5 }; // the still view: ms between two pictures at least, so about 30 a second while somebody walks; pixels per px at least where the screen has them: it is drawn so seldom that it can be sharp
+const ARRIVES = { seconds: 2, back: 0.3, lifted: 150 }; // the way down to the dragon when a place opens; and what is left of it when a touch ends it; ms after the finger is lifted until its tap is through
 const SWAY = { aside: 0.012, up: 0.008 }; // shares of how far away it is, the eye goes with the phone's tilt or the mouse: near land passes far land
 const GLINT = { every: 4200, lasts: 900, colour: '#ffe9a8', wide: 0.9, high: 0.75 }; // ms; what can be used glints in turn; squares
 const FUNKEL = { up: 0.72, right: 1.7, at: 0.45 }; // as in deep.js: how far up Funkel flies at the end; here: so far down from the name of the place to where the sky ends
@@ -59,12 +62,14 @@ const STARRY = { many: 160, around: [[0, 0], [-7, 0], [7, 0], [0, -7], [0, 7]] }
 const HINT = { least: 12000, most: 20000, edge: 24, before: 0.95, joy: 0.9, bright: 0.78 }; // ms between two glints of what is not discovered yet, while nobody walks; px it keeps from the edges; what answers is so much of the way to what is painted there; squares over its feet the stars of the dragon's joy begin; from so bright on the painting counts as bright
 const ROOM = { near: 60, far: 2400 }; // metres from the eye between which everything lies
 
-/** scene: of createScene in scene.js. -> null where this place has no painting or there is no 3D, else as createDeep: { resize, draw, tileAt, spotOf, useArt, leave } */
-export function createPainted(scene, { lost, ready, inSight }) {
+const arrived = new Set(); // the places that have opened with a look at them from above, in this visit
+
+/** scene: of createScene in scene.js; still: without 3D. -> null where this place has no painting or there is no 3D, else as createDeep: { resize, draw, tileAt, spotOf, useArt, leave }, and still */
+export function createPainted(scene, { lost, ready, inSight, still = false }) {
     const { island } = scene, place = LANDSCAPES[island.id], glass = document.createElement('canvas');
-    if (!place || visit.tooSlow) return null;
+    if (!place) return null;
     let stage = null;
-    try { stage = createStage(glass, { patient: true }); } catch (error) { console.warn(error); }
+    try { stage = still ? createStill(place.unit) : createStage(glass, { patient: true }); } catch (error) { console.warn(error); }
     if (!stage) return null;
     const { cell, up } = place, { air, closed } = lookOf(island), shade = shadowPicture(), glint = shineOf(GLINT.colour), ringMark = ringPicture(), lean = createLean();
     const shown = new Map(), upright = new Map(), lain = new Map(), lights = new Map(), nightly = fadeOf(island.theme, 'night');
@@ -74,7 +79,10 @@ export function createPainted(scene, { lost, ready, inSight }) {
     let hung = false, size = null, seen = null, look = null, view = null, free = 0, named = 0, under = 0, drawn = null, last = null, dressed = null;
     let wordsAt = null, wordsSeen = -1e9; // where the last words of a finished place begin, px from the window's top, and when that was looked up
     let byHand = false, rests = RESTS, chosen = 1, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, sighted = false;
+    let glides = null, touched = 0; // glides: { from, began, seconds } while the camera comes down to the dragon; touched: a finger has ended that, and its tap means what it saw
     let held = null, release = null, pressed = 0, dragged = false, hintAt = 0, waits = 0;
+
+    const ratioNow = () => (still ? Math.max(sceneRatio(), Math.min(STILL.ratio, window.devicePixelRatio || 1)) : sceneRatio());
 
     function fail() {
         if (!stage) return;
@@ -87,14 +95,15 @@ export function createPainted(scene, { lost, ready, inSight }) {
     glass.addEventListener('webglcontextlost', fail);
 
     async function hang() {
-        const name = `deep/place-${island.id}`, most = pixelsAcross(place.unit, window.innerWidth, window.innerHeight, sceneRatio(), RESTS);
+        const name = `deep/place-${island.id}`, most = pixelsAcross(place.unit, window.innerWidth, window.innerHeight, ratioNow(), RESTS);
         const [painting, relief] = await Promise.all([unpacked(artPath(name), most), fetch(numbersPath(name)).then((answer) => answer.json()).then((one) => ({ ...one, far: unpackFar(one) }))]);
         if (!stage) return letGo(painting);
         net = relief;
-        stage.mesh('place', netMesh(place, relief), painting); // solid: what lies on the ground is laid over it
+        if (still) stage.painting(painting);
+        else stage.mesh('place', netMesh(place, relief), painting); // solid: what lies on the ground is laid over it
         try { tones = canvasOf(...small, (ctx) => ctx.drawImage(painting, 0, 0, ...small)).getContext('2d').getImageData(0, 0, ...small).data; } catch { /* things keep their own colours */ }
         const fine = await stage.ready();
-        letGo(painting); // the graphics card has it now
+        if (!still) letGo(painting); // the graphics card has it now
         if (!stage) return;
         if (!fine) throw new Error('the place cannot be drawn in depth');
         hung = true;
@@ -236,13 +245,43 @@ export function createPainted(scene, { lost, ready, inSight }) {
         // at the end the story's last words lie over the lower part of the window: who stands in the lowest rows is seen over them (looked up now and then: they change)
         const ended = drawn?.finished && !scene.ending; // the finale looks up after Funkel instead (cameraUp)
         if (ended && now - wordsSeen > WORDS_MS) { wordsAt = wordsBox(); wordsSeen = now; }
-        const own = ended && wordsAt ? aboveWords(seen, over, foot, wordsAt, DRAGON * cell, width, height) : over;
+        const own = ended && wordsAt ? aboveWords(seen, over, foot, wordsAt, DRAGON * cell, width, height) : up || chosen !== 1 ? over : aboveWords(seen, over, foot, { left: 0, right: width, top: wordsFrom(width, height) }, DRAGON * cell, width, height, LOW);
         // there the painting is seen up to its very top, where the sky is
         const shrine = up && groundOf(island.things.find(({ kind }) => kind === 'shrine')), high = shrine && cameraUp(place, seen, shrine, near, width, height, under), hangs = high ? { ...seen, above: seen.above * (1 - up) } : seen;
         if (high && flies === null) flies = fliesTo(high, shrine);
         const wish = high ? within(hangs, { x: own.x + (high.x - own.x) * up, y: own.y + (high.y - own.y) * up, zoom: own.zoom + (high.zoom - own.zoom) * up }, width, height) : own;
+        if (!look && tones && !up && !ended && !calm() && !arrived.has(island.id)) opens(wish);
+        if (glides || touched) { look = within(hangs, glide(wish, now), width, height); return; }
         const share = look && scene.walker && !up ? 1 - Math.exp((-FOLLOWS * Math.min(250, now - drawnAt)) / 1000) : 1;
         look = look ? within(hangs, { x: look.x + (wish.x - look.x) * share, y: look.y + (wish.y - look.y) * share, zoom: look.zoom + (wish.zoom - look.zoom) * share }, width, height) : wish;
+    }
+
+    // A place opens with a look at it from above, where it is brightest; then the camera comes down to the dragon. Once in a visit, and any touch, key or wheel ends it.
+    let endsGlide = null;
+    function opens(wish) {
+        const listens = ['pointerdown', 'keydown', 'wheel'], lifts = ['pointerup', 'pointercancel'];
+        arrived.add(island.id);
+        glides = { from: opensAt(seen, tones, small, wish, size.width, size.height), began: null, seconds: ARRIVES.seconds };
+        look = glides.from;
+        const lifted = () => { clearTimeout(touched); touched = setTimeout(() => rest(), ARRIVES.lifted); };
+        const rest = () => { endsGlide(); touched = 0; if (!byHand && look) glides = { from: look, began: null, seconds: ARRIVES.back }; if (last && stage) again(); };
+        const ends = (event) => {
+            for (const kind of listens) window.removeEventListener(kind, ends, true);
+            if (!glides) return endsGlide();
+            glides = null;
+            if (event.type !== 'pointerdown') return rest();
+            touched = -1; // the picture stands still under the finger, until its tap is through
+            for (const kind of lifts) window.addEventListener(kind, lifted, true);
+        };
+        endsGlide = () => { for (const kind of listens) window.removeEventListener(kind, ends, true); for (const kind of lifts) window.removeEventListener(kind, lifted, true); clearTimeout(touched); };
+        for (const kind of listens) window.addEventListener(kind, ends, true);
+    }
+    function glide(wish, now) {
+        if (!glides) return look;
+        if (!held?.closest('.arriving')) glides.began ??= now; // not before the screen is there
+        const share = glides.began === null ? 0 : (now - glides.began) / 1000 / glides.seconds, from = glides.from;
+        if (share >= 1) glides = null;
+        return cameraBetween(from, wish, share);
     }
 
     // How high Funkel ends, px from the window's top: between the name of the place and where the sky ends.
@@ -286,13 +325,14 @@ export function createPainted(scene, { lost, ready, inSight }) {
         if (open.length) stirs.begin('hint', 'hint', ...open[Math.floor(Math.random() * open.length)]);
     }
 
+    const redraw = () => { if (scene.redraw) scene.redraw(); else if (last) api.draw(...last); };
     // While something small moves and nobody else draws the place, it asks for its next picture itself.
     function again() {
         if (waits || last?.[3]) return; // on the way it is drawn anyway
         waits = requestAnimationFrame(() => {
             waits = 0;
             if (!stage || !last) return;
-            if (performance.now() - drawnAt > 12) api.draw(...last); else again();
+            if (performance.now() - drawnAt > 12) redraw(); else again();
         });
     }
 
@@ -323,9 +363,10 @@ export function createPainted(scene, { lost, ready, inSight }) {
             move(from, to, times) {
                 look = gripped(seen, look, from, to, times, size.width, size.height);
                 byHand = true;
+                glides = null;
                 chosen = look.zoom / rests; // it stays so much nearer or farther when the camera goes with the dragon again
                 if (pressed) dragged = true;
-                if (last) api.draw(...last);
+                redraw();
             },
         });
         release = () => {
@@ -341,7 +382,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
     const api = {
         useArt() { dressed = null; },
         resize(canvas) {
-            const box = canvas.getBoundingClientRect(), ratio = sceneRatio(), root = canvas.parentElement;
+            const box = canvas.getBoundingClientRect(), ratio = ratioNow(), root = canvas.parentElement;
             size = { width: box.width || 328, height: box.height || 400, ratio };
             seen = placeOn(place, size.width, size.height);
             if (look) look = within(seen, look, size.width, size.height);
@@ -352,8 +393,10 @@ export function createPainted(scene, { lost, ready, inSight }) {
             named = Math.max(0, (root?.querySelector('.adventure-header')?.getBoundingClientRect().bottom ?? box.top) - box.top);
             free = freeMiddle(named, size.height);
             scene.walker?.fit(seen.unit * RESTS * cell);
-            canvas.width = glass.width = Math.round(size.width * ratio);
-            canvas.height = glass.height = Math.round(size.height * ratio);
+            canvas.width = Math.round(size.width * ratio);
+            canvas.height = Math.round(size.height * ratio);
+            if (!still) Object.assign(glass, { width: canvas.width, height: canvas.height });
+            drawnAt = 0; // the canvas is empty now
             hold(canvas);
         },
         draw(canvas, state, dragon, target) {
@@ -361,6 +404,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
             const ctx = canvas.getContext('2d'), { ratio, width, height } = size, now = performance.now();
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             last = [canvas, state, dragon, target];
+            if (still && now - drawnAt < STILL.gap) return again(); // the last one is drawn in any case
             if (!hung) { ctx.fillStyle = air; ctx.fillRect(0, 0, width, height); return; }
             drawn = state;
             const gaze = scene.ending ? gazeAt(scene.ending.seconds) : 0;
@@ -370,7 +414,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
             follow(dragon, gaze, now);
             if (!look) return;
             // the eye goes with the phone's tilt only where the place is drawn again and again anyway: for a dragon that lives
-            const sways = scene.walker && !calm() ? 1 - gaze : 0, leant = sways ? lean.at(Math.min(0.25, (now - drawnAt) / 1000)) : 0;
+            const sways = scene.walker && !still && !calm() ? 1 - gaze : 0, leant = sways ? lean.at(Math.min(0.25, (now - drawnAt) / 1000)) : 0;
             drawnAt = now;
             view = { camera: look, aside: [leant * SWAY.aside * place.away * sways, sways ? lean.up() * SWAY.up * place.away * sways : 0] };
             stepAside(state, target, now);
@@ -380,10 +424,10 @@ export function createPainted(scene, { lost, ready, inSight }) {
             const moving = stirs.draw(now);
             lie('ring', target && groundOf(target), 0.72, 0.72, ringMark, 2); // where it goes; gone when it is there
             stage.look(windowCamera({ ...eyeOn(seen, view.camera, view.aside, width, height), ...ROOM }));
-            stage.draw();
+            if (still) stage.draw(ctx, width, height);
+            else { stage.draw(); ctx.drawImage(glass, 0, 0, width, height); }
             if (!sighted) { sighted = true; inSight(); }
-            ctx.drawImage(glass, 0, 0, width, height);
-            if (moving) again();
+            if (moving || glides) again();
             const horizon = gaze && place.sky ? Math.max(0, sees([0, place.unit[1] * (0.5 - place.sky), 0]).y) : 0; // where the painting's sky ends; in a cave there is none
             if (horizon) {
                 farthest ??= net.far.reduce((most, far) => Math.max(most, far), 0);
@@ -448,7 +492,8 @@ export function createPainted(scene, { lost, ready, inSight }) {
             stirs.begin('joy', 'stars', over, cell, brightAt(inPainting(place, above(over, cell))));
             again();
         },
-        leave() { lean.stop(); letHold(); cancelAnimationFrame(waits); const gone = stage; stage = null; gone?.dispose(); },
+        still,
+        leave() { lean.stop(); letHold(); endsGlide?.(); cancelAnimationFrame(waits); const gone = stage; stage = null; gone?.dispose(); },
     };
     return api;
 }

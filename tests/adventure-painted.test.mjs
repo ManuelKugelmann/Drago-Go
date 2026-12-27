@@ -2,7 +2,7 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { RESTS, aboveWords, atRest, cameraOver, cameraUp, crossingAt, groundAt, fliesAside, fromPainting, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenAt, spotSeen, tapOn } from '../src/adventure/painted/place.js';
+import { NEARER, RESTS, aboveWords, atRest, cameraOver, cameraUp, crossingAt, groundAt, fliesAside, fromPainting, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenAt, spotSeen, opensAt, tapOn, wordsFrom } from '../src/adventure/painted/place.js';
 import { LANDSCAPES } from '../src/data/landscapes.js';
 import { unpackFar } from '../src/kit/net.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
@@ -20,10 +20,10 @@ test('the painting covers every window, and a square is wide enough for a finger
             assert.ok((place.unit[0] - 2 * seen.sides) * seen.unit >= width - 1e-6 && (place.unit[1] - seen.above - seen.below) * seen.unit >= height - 1e-6, `${label}: the painting ends inside the window`);
             assert.deepEqual(seen.middle, [width / 2, height / 2]);
             const cell = seen.unit * place.cell * RESTS;
-            assert.ok(cell >= 56 && cell <= 135, `${label}: a square is ${cell} px wide`);
+            assert.ok(cell >= 48 && cell <= 135, `${label}: a square is ${cell} px wide`);
         }
         const phone = placeOn(place, 390, 780).unit * place.cell * RESTS;
-        assert.ok(phone > 70 && phone < 85, `${id}: ${phone} px a square on a phone`);
+        assert.ok(phone > 54 && phone < 65, `${id}: ${phone} px a square on a phone`);
     }
 });
 
@@ -66,12 +66,43 @@ test('what the camera rests on is in the middle of the free part of the window, 
                 assert.ok(Math.abs(at.unit - (seen.unit * RESTS * place.away) / (place.away - spot[2])) < 1e-9);
                 if (Math.abs(at.x - width / 2) < 1 && Math.abs(at.y - at.unit * place.cell * 0.45 * place.up[1] - free) < at.unit * place.cell * 0.2) middle += 1;
             }));
-            assert.ok(middle > all * (width > 1000 ? 0.05 : 0.12), `${id} ${width}x${height}: only ${middle} of ${all} squares can be in the middle`);
+            assert.ok(middle > all * 0.05, // a phone shows most of the painting's height at once: only the rows in its middle can be there
+                 `${id} ${width}x${height}: only ${middle} of ${all} squares can be in the middle`);
         }
         // the place where the level begins is seen with its things around it
         const seen = placeOn(place, 390, 780), camera = cameraOver(place, seen, groundAt(place, island.start.x, island.start.y), 390, restsOver(place, seen, island.start.x, island.start.y, 390), 390, 780);
         const near = island.things.filter((thing) => { const at = seenAt(seen, camera, [0, 0], 390, 780, groundAt(place, thing.x, thing.y)); return at.x > 0 && at.x < 390 && at.y > 0 && at.y < 780; });
         assert.ok(near.length >= 2, `${id}: ${near.length} things in sight at the start`);
+    }
+});
+
+test('who stands in the lowest rows is seen over the words, or the camera has come as near as it may for that', () => {
+    for (const { id, place } of places) {
+        for (const [width, height] of WINDOWS) {
+            const seen = placeOn(place, width, height), line = wordsFrom(width, height);
+            place.spots.forEach((row, y) => row.forEach((spot, x) => {
+                if (!spot) return;
+                const rests = restsOver(place, seen, x, y, width), camera = aboveWords(seen, cameraOver(place, seen, spot, height * 0.45, rests, width, height), spot, { left: 0, right: width, top: line }, 10, width, height, NEARER);
+                assert.ok(camera.zoom <= NEARER + 1e-9 && camera.zoom >= Math.min(rests, NEARER) - 1e-9);
+                assert.ok(seenAt(seen, camera, [0, 0], width, height, spot).y <= line || camera.zoom > NEARER - 0.01, `${id} ${width}x${height} square ${x},${y}`);
+            }));
+        }
+    }
+});
+
+test('a place opens at the top of its painting, as far away as the camera goes, where it is brightest near by', () => {
+    const { place } = places[0], [wide, high] = [80, 60];
+    const lit = (from, to) => Uint8ClampedArray.from({ length: wide * high * 4 }, (_, n) => { const x = (n >> 2) % wide; return n % 4 === 3 ? 255 : x >= from && x < to ? 230 : 40; });
+    for (const [width, height] of WINDOWS) {
+        const seen = placeOn(place, width, height), rest = within(seen, { x: width / 2, y: height / 2, zoom: RESTS }, width, height);
+        const [left, even, right] = [lit(0, 30), lit(0, wide), lit(50, wide)].map((tones) => opensAt(seen, tones, [wide, high], rest, width, height));
+        for (const camera of [left, even, right]) {
+            assert.deepEqual(camera, within(seen, camera, width, height), `${width}x${height}: beside the painting`);
+            assert.equal(camera.zoom, 1);
+            assert.ok(Math.abs(inWindow(seen, camera, 0, 0, width, height)[1] * place.unit[1] - seen.above) < 1e-6, 'its upper edge');
+        }
+        assert.ok(Math.abs(even.x - rest.x) < 1e-6, 'as bright everywhere: over where it will rest');
+        assert.ok(left.x <= even.x && right.x >= even.x && (width > height * 1.2 || right.x > left.x + 50), `${width}x${height}: ${left.x} ${right.x}`);
     }
 });
 

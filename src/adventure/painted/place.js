@@ -3,8 +3,8 @@
 import { farAt, placeOf } from '../../kit/net.js';
 import { eyeOn, within } from '../../kit/pan.js';
 
-const CELL = { px: 50, least: 38, most: 76, window: 390 * 780 }; // how wide a square is with the camera farthest away: px in a window of that many px², and its bounds
-export const RESTS = 1.5; // so much nearer the camera rests: a square is about 75 px wide on a phone
+const CELL = { px: 50, least: 42, most: 76, window: 390 * 780 }; // how wide a square is with the camera farthest away: px in a window of that many px², and its bounds
+export const RESTS = 1.15; // so much nearer the camera rests: a phone shows a third of the painting's width and most of its height, with a square about 58 px wide
 const ABOVE = 5.8, BELOW = 1.9, SIDES = 2.6; // metres of the painting at its edges that are not seen while one plays: there it ends in nothing. Not shares: a tall painting hides no more
 const FINGER = 48, NEAR = 6; // px a thing is wide and high for a finger at least; px beside it that still count
 const REACH = 1.4; // squares: a tap farther from every square than this means none
@@ -31,11 +31,13 @@ export function atRest({ unit, middle, away }, [x, y, z]) {
     return [middle[0] + x * share, middle[1] - y * share, share];
 }
 
-/** Where a point of the room is seen in the window by this camera, with the eye moved aside: { x, y: px, unit: px a metre has there }. */
-export function seenAt(seen, camera, aside, width, height, [x, y, z]) {
-    const { eye: [ex, ey, ez], window: { left, right, top } } = eyeOn(seen, camera, aside, width, height), px = width / (right - left), near = ez / (ez - z);
+/** Where a point of the room is seen in a window so wide through which an eye looks (eyeOn in kit/pan.js): { x, y: px, unit: px a metre has there }. */
+export function through({ eye: [ex, ey, ez], window: { left, right, top } }, width, [x, y, z]) {
+    const px = width / (right - left), near = ez / (ez - z);
     return { x: (ex + (x - ex) * near - left) * px, y: (top - ey - (y - ey) * near) * px, unit: px * near };
 }
+/** The same for this camera, with the eye moved aside. */
+export const seenAt = (seen, camera, aside, width, height, point) => through(eyeOn(seen, camera, aside, width, height), width, point);
 
 /** Where a point of the room is in the painting: [across, down], shares of it from its upper left corner. */
 export const inPainting = ({ unit, away }, [x, y, z]) => [0.5 + (x * away) / (away - z) / unit[0], 0.5 - (y * away) / (away - z) / unit[1]];
@@ -50,8 +52,34 @@ export function rowsCloser(place) {
     return apart[1] ? apart[0] / apart[1] : 1;
 }
 
+const WORDS = { from: 0.8, lines: 116 }; // share of the window's height; px
 /** How far from the top of the window (px) the middle of its free part is: under the name (its lower edge, px), over the words, whose room never changes with what they say. */
-export const freeMiddle = (top, height) => (top + height * 0.8) / 2;
+export const freeMiddle = (top, height) => (top + height * WORDS.from) / 2;
+/** Where the words begin, px from the top of the window; upright, two lines of them have room under that. */
+export const wordsFrom = (width, height) => Math.min(height * WORDS.from, height > width ? height - WORDS.lines : Infinity);
+export const NEARER = 1.5; // so near the camera comes to who stands in the lowest rows, so that the words do not cover them
+
+/**
+ * Where the camera is when a place opens, before it comes down to the dragon: at the top of the painting and as far away as it goes, where that is
+ * brightest, but no more than so many windows aside from where it will rest. Of two as bright the nearer. tones: the painting made small, four bytes a point; [wide, high]: its size.
+ */
+const OPENS = { rows: 0.22, aside: 1.3, steps: 8, far: 14 }; // the share of the painting's height that is looked at; windows; so many looks to each side; how much less bright counts what is a window away
+export function opensAt(seen, tones, [wide, high], rest, width, height) {
+    const top = (x) => within(seen, { x, y: -Infinity, zoom: 1 }, width, height), middle = top(rest.x).x, half = width / 2 / (seen.size[0] * seen.unit);
+    let best = null, most = -Infinity;
+    for (let n = -OPENS.steps; n <= OPENS.steps; n++) {
+        const camera = top(middle + (n / OPENS.steps) * OPENS.aside * width), at = 0.5 + (camera.x - seen.middle[0]) / (seen.size[0] * seen.unit);
+        let sum = 0, count = 0;
+        for (let y = 0; y < high * OPENS.rows; y++) for (let x = Math.max(0, Math.floor((at - half) * wide)); x < Math.min(wide, (at + half) * wide); x++) {
+            const from = (y * wide + x) * 4;
+            sum += 0.2126 * tones[from] + 0.7152 * tones[from + 1] + 0.0722 * tones[from + 2];
+            count += 1;
+        }
+        const bright = sum / Math.max(1, count) - (OPENS.far * Math.abs(camera.x - middle)) / width;
+        if (bright > most + 1e-6) [best, most] = [camera, bright];
+    }
+    return best;
+}
 
 const BODY = 0.45; // squares over its feet: what the camera keeps in the middle
 const BESIDE = { columns: 2, room: 0.45 }; // so many columns to each side of it are in sight, and so much of a square beyond their middles: half a thing
@@ -87,13 +115,13 @@ const FEET = 16; // px between the feet of who stands over the words and the wor
  * The camera, so much nearer and lower that who stands at `foot` (metres) is seen over the words, as far as the painting and the hand's reach allow.
  * words: { left, right, top } where they lie in the window, px; wide: metres the one who stands there is wide. At a cave's gate in the lowest row the
  * camera stops at the painting's lower edge, with the dragon behind the story's last words; nearer, that edge lies lower in the window. Words that lie
- * beside the one who stands there move nothing.
+ * beside the one who stands there move nothing. most: nearer it does not come for that.
  */
-export function aboveWords(seen, camera, foot, words, wide, width, height) {
+export function aboveWords(seen, camera, foot, words, wide, width, height, most = Infinity) {
     const [x, y, px] = atRest(seen, foot), line = words.top - FEET, lowest = seen.middle[1] + (seen.size[1] / 2 - seen.below) * seen.unit;
     const at = width / 2 + (x - camera.x) * camera.zoom, half = (wide / 2) * px * camera.zoom;
     if (at + half < words.left || at - half > words.right || height / 2 + (y - camera.y) * camera.zoom <= line) return camera;
-    const nearer = within(seen, { ...camera, zoom: Math.max(camera.zoom, lowest > y ? (height - line) / (lowest - y) : camera.zoom) }, width, height);
+    const nearer = within(seen, { ...camera, zoom: Math.max(camera.zoom, Math.min(most, lowest > y ? (height - line) / (lowest - y) : camera.zoom)) }, width, height);
     return within(seen, { ...nearer, y: Math.max(nearer.y, y - (line - height / 2) / nearer.zoom) }, width, height);
 }
 
