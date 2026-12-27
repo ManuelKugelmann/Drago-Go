@@ -183,3 +183,5 @@
     .photo-result { gap: 8px; padding: 8px; }
     .photo-result img { max-height: 62%; }
 }
+/* in a window wider than high the words stand beside the name */
+@media (min-aspect-ratio: 1/1) and (min-width: 700px) { .photo-say { left: calc(50% + 104px); right: auto; top: max(9px, env(safe-area-inset-top)); width: fit-content; margin: 0; max-width: min(340px, calc(50% - 116px)); } }

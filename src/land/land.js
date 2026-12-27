@@ -77,7 +77,7 @@ export async function openLand({ friend, grade }) {
         hangLights(screen, { dragon: light.dragon });
         const view = { x: 0, y: 0, near: 1 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light, snowLight: weathered(winterLight(time), sky).place, changed: () => show() });
         const companion = createCompanion(screen, friend, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.spotOf, nearOf: () => view.near, start: { x: START, y: ground.lawnAt(START) - 1 } });
-        const purse = createPurse({ host: screen, top: () => header.offsetHeight }), signs = () => screen.querySelector('.clear-purse').getBoundingClientRect(); // the name, and the purse under it
+        const purse = createPurse({ host: screen, name: title, top: () => header.offsetHeight }), signs = () => screen.querySelector('.clear-purse').getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);
         const price = createPrice(screen);
         let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began

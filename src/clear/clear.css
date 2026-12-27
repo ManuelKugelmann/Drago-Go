@@ -53,7 +53,7 @@
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1) { .garden > .world-bubble.clear-ask { width: min(330px, 50%); } } /* beside the dragon, not over it */
 
-/* what was gathered hangs under the name of the place, in the middle as it is */
+/* what was gathered hangs under the name of the place, in the middle as it is, or beside it (purse.js) */
 .clear-purse {
     position: absolute;
     z-index: 1;
@@ -77,6 +77,8 @@
     filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 2px 2px var(--cast));
 }
 .world-inside > .clear-purse { opacity: 1; }
+.clear-purse.beside { right: auto; margin: 0; }
+@media (max-height: 559px) { .clear-purse.beside { display: grid; grid-template-columns: auto auto; gap: 0 9px; } }
 .clear-purse span { display: flex; align-items: center; gap: 3px; min-width: 40px; }
 .clear-purse img { display: block; width: 24px; height: 24px; }
 .clear-find { position: absolute; z-index: 3; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; }

@@ -21,6 +21,7 @@ import { likes } from '../storage/learned.js';
 const TRIES_PER_TASK = 2;
 const RIGHT_SHOWN = 900; // ms the right answer is seen before the next task comes
 const CONTENT_LAMPS = 10; // ten tasks, and it is content
+const UNDER = 10; // px of the room under the name (.encounter-top) on which a bubble may lie
 
 /**
  * many: tasks in one run. onward: after a run the child may have another one. solved(), missed(): called for every right and every wrong answer; what solved gives back
@@ -79,7 +80,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
 
         const say = (text) => { $('.world-says').textContent = text; speak(live, text); };
         function measure() {
-            const width = sheet.clientWidth, height = sheet.clientHeight, top = $('.encounter-who').offsetTop + $('.encounter-who').offsetHeight + 6;
+            const width = sheet.clientWidth, height = sheet.clientHeight, top = $('.encounter-top').offsetHeight - UNDER;
             if (!width || !height) return;
             const under = panel.node.hidden ? more : panel.node, beside = under.offsetLeft;
             speech = Math.max(speech, bubble.offsetHeight + TAIL);

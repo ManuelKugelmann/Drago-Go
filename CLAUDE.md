@@ -84,7 +84,7 @@ src/about.js            "Über das Spiel": what the game is, privacy, credits (d
 src/back.js             the phone's back button closes what lies on top, instead of leaving the game
 src/between.js          tasks in between: measures how much of the time goes into tasks and has a dragon ask some when it is less than three quarters (how much of every screen and game is
                         a task: src/data/share.js, the rules: src/tasks/share.js)
-src/signpost.js         the way out of games and places: a wooden arrow, always in the upper left corner (`.top-signs` in style.css: way out, name in the middle, stars at the right); the light of the hour on all signs
+src/signpost.js         the way out of games and places: a wooden arrow, always in the upper left corner (`.top-signs` in style.css: way out, name in the middle, stars at the right; in a window wider than high what stands under a name stands in a column beside it); the light of the hour on all signs
 src/update.js           new versions: the page loads itself anew as soon as no screen lies on top of it and nobody is touching it, and comes back where the child was
 src/greeter.js          which dragon greets the child on the start screen and asks the first questions
 src/fit-words.js        words in a bubble of a fixed size: too long ones are written smaller
@@ -133,8 +133,8 @@ src/ar/                 with the camera: tame and pose a dragon; room/: the chil
 src/voice/              the child's voice while it reads aloud, as pace, pauses and melody: measured on the device, never recorded
 src/adventure/          adventure places, story and finale; island/: the map where one is chosen, one painted island with a path (data in src/data/island.js, made by
                         scripts/build-island.py); the places themselves as painted landscapes: src/data/landscapes.js, made by scripts/build-place.py out of the rows of
-                        src/data/islands.js; view.js shows a level as such a landscape (painted/), else at a slant in real depth (deep/), or flat from above
-                        (scene.js) where a device cannot do that
+                        src/data/islands.js; view.js shows a level as a painting in depth (painted/), the same painting lying still where a device cannot do that (painted/still.js);
+                        at a slant (deep/) or flat from above (scene.js) only where a painting is missing
 src/quests/             three goals a day: lanterns over the evening hill, opened from the board in the home, small lights at the gate on the map; flame*.js: the fire of learning that grows with every day, freezes when one is missed and is freed by right answers
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
 scripts/gen-icons.mjs   generates PWA icons (prebuild)
@@ -145,7 +145,7 @@ tests/                  node --test
 
 ```bash
 npm ci
-npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &detail=0..3 for a step of detail, &slant for an adventure place at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions)
+npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &detail=0..3 for a step of detail, &still for an adventure place whose painting lies still, as slow devices see it, &slant for one at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions)
 npm test
 npm run build      # -> dist/
 npm run preview    # serves dist/ on :8080 (real service worker)
