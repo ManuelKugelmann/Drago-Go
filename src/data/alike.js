@@ -9,7 +9,7 @@ const SETS = [
     [['encounter/reeds', 1], ['encounter/reeds-2', 1], ['garden/things/reeds-green', 0.8]],
     [['encounter/bush', 1], ['sprites/bush-wide', 0.95], ['sprites/bush-tall', 1.2], ['adventure/berry-bush-empty', 1.24]],
     [['encounter/grass', 1], ['sprites/grass-tall', 1.12], ['sprites/grass-seed', 1.1]],
-    [['encounter/flowers', 1], ['sprites/flowers-blue', 1.2]],
+    [['encounter/flowers', 1], ['sprites/flowers-blue', 1.2], ['sprites/flowers-poppy', 1.2]],
     [['encounter/poppies', 1], ['sprites/flowers-poppy', 1.36]],
 ];
 export const ALIKE = new Map(SETS.map((set) => [set[0][0], set]));

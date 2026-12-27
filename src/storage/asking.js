@@ -19,7 +19,7 @@ const LOW = '(min-width: 480px) and (max-height: 480px)'; // a phone held sidewa
 
 /** The wooden wall in the meadow with something on it; nearer grass covers its foot. */
 export const wall = (html, look = '') => `<div class="asking-wall ${look}"><div class="asking-planks">${html}</div></div>
-    <div class="asking-tufts" aria-hidden="true">${['grass', 'flowers', 'grass'].map((name) => `<img src="${artPath(`encounter/${name}`)}" alt="">`).join('')}</div>`;
+    <div class="asking-tufts" aria-hidden="true">${['encounter/grass', 'sprites/flowers-blue', 'sprites/grass-tall'].map((name) => `<img src="${artPath(name)}" alt="">`).join('')}</div>`;
 
 /**
  * -> { ask({ title, hint, world: html of the things, stones: those of the way (meadow.js), if they are the answers }) -> the element of the world, which lasts

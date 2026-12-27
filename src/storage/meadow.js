@@ -1,10 +1,13 @@
 // The meadow of the first questions (asking.js) as a place in depth: the hill (scene3d/hillside.js) with a trodden way and stones that carry the answers.
 // What it holds: src/data/schoolway.js.
 import { PLANTS, STONE, TRODDEN, TUFTS } from '../data/schoolway.js';
+import { ALIKE } from '../data/alike.js';
+import { varied } from '../kit/varied.js';
 import { layOn, smooth, stoneMesh, wayMesh } from '../scene3d/ground.js';
 import { blend, createHillside } from '../scene3d/hillside.js';
 
 const NUMBER_PX = 128;
+const GROWS = ['encounter/flowers', 'encounter/grass', 'encounter/grass'], LOOKS = [...new Set(GROWS)].flatMap((art) => ALIKE.get(art).map(([look]) => look)); // what the tufts are, by turns
 
 /** A number as it is cut into a stone: dark, with a bright lower edge. */
 function carved(text) {
@@ -28,16 +31,17 @@ function carved(text) {
 export async function createMeadow(canvas, { light, column, lost }) {
     const carvings = new Map();
     let listed = null;
-    const place = await createHillside(canvas, { light, plants: PLANTS, arts: ['map/ground/gravel', 'encounter/grass', 'encounter/flowers'], middle: () => { const part = column(); return part.left + part.width / 2; }, laid, lost });
+    const place = await createHillside(canvas, { light, plants: PLANTS, arts: ['map/ground/gravel', ...LOOKS], middle: () => { const part = column(); return part.left + part.width / 2; }, laid, lost });
     if (!place) return null;
     const { stage, height, picture, shadow } = place.land;
 
     function laid(land) {
         const part = column();
-        TUFTS.forEach(([across, down], i) => {
-            const spot = land.placeAt(part.left + across * part.width, part.top + (down - 0.23) / 0.77 * part.height);
-            if (spot) land.plant(`tuft${i}`, { art: i % 3 ? 'encounter/grass' : 'encounter/flowers', x: spot[0], z: spot[2], height: (i % 3 ? 0.42 : 0.5) * (1 + 0.1 * Math.sin(i * 2.4)), turned: i % 2 === 1 });
+        const tufts = TUFTS.map(([across, down], i) => {
+            const spot = land.placeAt(part.left + across * part.width, part.top + (down - 0.23) / 0.77 * part.height), art = GROWS[i % GROWS.length];
+            return spot && { key: `tuft${i}`, art, x: spot[0], z: spot[2], height: art === 'encounter/grass' ? 0.42 : 0.5 };
         });
+        for (const { key, ...tuft } of varied(tufts.filter(Boolean))) land.plant(key, tuft);
         if (listed) layStones();
     }
     function layStones() {
