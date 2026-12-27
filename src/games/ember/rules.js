@@ -18,6 +18,16 @@ const REDRAWS = 60; // tasks looked at before one of the plain sums is taken
 const MORE_SHARE = 0.3; // of a maths dragon's gates ask where the sparks become the most
 const MORE_GATES = 4; // "+ 300" has five letters
 
+/**
+ * The numbers of gates of a round's sets where only `most` have room: what is too many becomes each smaller number in
+ * turn, so that all of them still come about as often.
+ */
+export function fewer(counts, most) {
+    const kinds = Math.max(1, most - LEAST + 1);
+    let turn = 0;
+    return counts.map((count) => (count <= most ? count : LEAST + (turn++ % kinds)));
+}
+
 export const levelFor = (grade) => EMBER_BY_GRADE.findLast((level) => level.from <= (Math.round(Number(grade)) || 1)) ?? EMBER_BY_GRADE[0];
 
 /** The number a text stands for ("3,40", "−7", "2/4", "340 000"), or null when it is no plain number. */

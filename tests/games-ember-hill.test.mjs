@@ -36,7 +36,7 @@ test('the hill fills every window, unstretched, with its bed under the sluice an
         // the gates reach from bank to bank: never much narrower than the bed, never far over its banks
         assert.ok(row.width <= hill.bed * BANKS + 1e-6 && row.width >= hill.bed * 0.6, `${label}: gates ${row.width} px, bed ${Math.round(hill.bed)} px`);
         assert.ok(Math.abs(row.left + row.width / 2 - width / 2) < 1e-6 && row.left >= 6 - 1e-6, `${label}: the row stands in the middle of the lanes`);
-        assert.ok((row.width + 6) / (48 + 6) >= Math.min(MOST, gatesAcross(width)), `${label}: every gate keeps a finger's width`);
+        assert.ok(gatesAcross(layout, MOST).every((many) => many >= (width < 300 ? 2 : 3)), `${label}: ${gatesAcross(layout, MOST)} gates have room beside the opening`);
         // the magic sun and the way of the sparks up to the gates lie on the bed
         for (const y of [layout.sunY, (layout.sunY + rowY) / 2]) {
             const [middle, half] = bedAt((y - hill.top) / hill.height), bedLeft = hill.left + (middle - half) * hill.width, bedRight = hill.left + (middle + half) * hill.width;
