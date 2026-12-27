@@ -29,7 +29,7 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 - **UI text is German**, written for primary-school children: short, friendly, no jargon. German
   appears only in strings the player reads (labels, dragon names, questions).
 - **Nintendo-level gentleness**: nothing scary, nothing dies; a wrong answer means "try again" and takes a
-  little of the dragon's contentment (half a lamp of ten), nothing else. No shop, no paid currency, no ads.
+  little of the dragon's contentment (half a lamp of ten), nothing else. No shop, no currency for real money, no ads; the dragons' market trades only what was grown, found or earned with tasks.
 - **Tasks first** (owner, 2026-12-27): three quarters of the time in the game belong to tasks. They come in runs (one sheet, the next by itself), maths answers
   are typed instead of picked, a wrong answer is explained, and berries are only had for tasks, never for walking or driving alone.
 - **Offline**: after the first visit everything works without a network, with the map around Fürstenfeldbruck built in

@@ -19,6 +19,28 @@ State: 2026-12-20. **Code is English** (identifiers, file names, comments); **UI
    into `dev` (fast-forward or merge commit, never force-push `dev`). Never touch `main`.
 6. Record decisions you had to make alone under "Open decisions" below, with your default.
 
+## Places with a purpose
+
+A game is played where it makes sense in the dragons' world, and what it earns is used somewhere else in it. Nothing here costs real money.
+
+| Place | What it is for | What waits there |
+| --- | --- | --- |
+| Spielwiese | playing | races, rides, snow, embers, hearts |
+| Bücherei | learning | Schulheft, stories, letters and sentences, board games, the clock |
+| Küche | supplies become food | cooking, weighing, sorting, putting away |
+| caverns of the kinds | what their land has | snow, digging, stepping stones, bridges, gears |
+| Drachenacker, Drachenland | growing and building | what is grown is sold or cooked, what is built needs supplies |
+| Markt (new) | money, weights, amounts | buying, selling, paying, change, comparing prices, planning supplies for a recipe or a building |
+| the way there (new) | the day's journey with one dragon | on foot, by cart or by train |
+
+**The way to the market.** The dragon and the child choose how to travel. On foot: stepping stones (Zahlenweg), a bridge that has to carry walkers (Brückenbauer), the ridge (Reihen-Rutsch), each as one short leg. By cart: a bridge that
+has to carry the load. By train: the station clock and the timetable (when does it leave, how long does it take, which one arrives in time), the ticket (price for so many travellers, paid in coins, change), then the ride over a railway bridge. A leg is
+never a wall: a wrong answer is explained and tried again, the train waits. The harvest and finds travel along and are sold there; what is bought (seeds, planks, rope, ingredients) is used in garden, land and kitchen.
+
+**The ember train.** Embers from Funkenfluss and Aufräumhöhle heat the engine. How many embers for how far is a task of its own (times table, division with rest). Räderwerk repairs it.
+
+Order: 1. crossings in Brückenbauer (coder, with the artist's train). 2. the market with three stalls (map session, artist). 3. the station: clock, timetable, ticket (map session). 4. the journey that ties the legs together (coder and map session).
+
 ## Workstreams
 
 **This table on `origin/dev` is the only valid assignment.** Messages between sessions do not assign work.
@@ -27,6 +49,8 @@ Only the map session edits it; ask it for changes.
 | Workstream | Owner (session) | Owns | Goal | State |
 | --- | --- | --- | --- | --- |
 | **play test of 2026-12-27 (goes before everything else)** | map session (tasks, home, map, way out, chapters), coder (meetings, adventure, how games explain themselves) | see left | Owner, word for word where it matters: "Do not overcomplicate games. Sudoku doesn't need nests."; "Explain games better."; "Explain wrong answers."; "Lessons?"; "Chapter progress during year e.g. for vocabulary, math rules"; berries only for tasks, none while driving; two to five tasks in a run, also until a dragon comes along; more tasks and less walking about in the adventures; the way back always at the left, always the same, a real arrow on a rope, titles in the middle; one dragon is a "Drache"; "Kein Multiple Choice bei Matheaufgaben", two numbers with "Rest", a key for minus; content only after ten tasks, a wrong answer takes some of it off; no daily limit on growing; "75% der Zeit müssen mit Aufgaben verbracht werden", else a task is shown in between. The worlds of the adventures look ugly to them: most likely the flat view that slow devices fall back to | done: typed answers (in the small bubble of clearing, farm and land, too), runs of five with "Noch 5 Aufgaben", contentment, growth, "Drache", berries, way out and titles, five tasks at a meeting, more tasks in the adventures, explained wrong answers, the plain Sudoku (`src/games/sudoku/`). In work: coder: every game explains itself in steps (`teach.steps`), a "?" under the way out shows them again; artist: the painted places as a still picture on slow devices (`src/adventure/view.js`, `src/adventure/painted/` lent); map session: lessons and chapters. Share of time on tasks: `src/between.js`, `src/data/share.js` |
+| **games belong to places, and the way to the market** | map session (home, market, station, timetable, ticket), coder (crossings, the ways), artist (train, market, station) | see "Places with a purpose" below | Owner, 2026-12-27: "Integrate games semantically: boardgames, racing, etc for playing, books, boardgames, etc in library for learning. Money, supply needs math, etc. On market. Bridge crossing, stepping stones, ridge ride, train ticket and time table/ clock for catching train to market ? Similar ideas ?"; "Steam punk train ?"; "Magitech / embertech train ?"; "Train crossing, cart crossing, walking crossing" | first step done: every cavern offers the games that belong there (`PASTIMES` in `src/data/base.js`) |
+| the building site as one painted land | map session | `src/games/builder/{gorge,painted,backdrop,themes,grove,groves}.js`, `public/art/builder/` | Owner, 2026-12-27: "Bridgebuilder chasm painterly"; "Bridge chasm not straight, but painted river or fjord perspective"; "Brückenbau: non flat landscape in Fg and bg. Aerial perspective." | paintings under way |
 | lessons and chapters | map session | `src/lessons/`, `src/data/{lessons,units}.js`, `src/tasks/{chapters,units}.js`, `src/storage/chapters*.js` | Owner, 2026-12-27: "Lessons?" and "Chapter progress during year e.g. for vocabulary, math rules, ..." | done: "Schulheft" at the slate in the library; open: games with questions of their own count for a chapter only where `GAME_CHAPTERS` names one |
 | levers and gears | map session | `src/games/gears/`, `src/data/gears.js`, `scripts/draw-gears.py` | Owner, 2026-12-27: "Lever and gear chain puzzles - hsu / nut" | done: "Räderwerk", eight machines a round, gears, beams and gear ratios by grade |
 | the map's trees more painterly | artist | `src/map/view/solid/{clumps,tiers,blobs,pictures,plant-materials}.js`, `src/map/three/{crowns,conifers,foliage,puffed,tones}.js`, plant pictures in `public/art/map/` | Owner, 2026-12-27: "Trees on map a bit more painterly" | done |

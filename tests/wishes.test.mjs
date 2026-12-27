@@ -41,6 +41,13 @@ test('tomorrow brings something else, and now and then the adventure', () => {
     assert.equal(days.filter((list) => kinds(list).includes('adventure')).length, 3);
 });
 
+test('in a place a dragon thinks of what belongs there, and of something else only where that is not enough', () => {
+    const here = ['race', 'ride', 'double'], played = (list) => list.filter(({ kind }) => kind === 'game').map(({ id }) => id);
+    for (let day = 0; day < 20; day++) assert.ok(played(wishes(resident(), IDS, day, here)).every((id) => here.includes(id)), `day ${day}`);
+    assert.equal(played(wishes(resident(), IDS, 2, ['race']))[0], 'race');
+    assert.ok(played(wishes(resident(), IDS, 2, ['nowhere'])).length);
+});
+
 test('every wish has a line; a game without one is wished for by its name', () => {
     for (const kind of ['basket', 'task', 'adventure', 'photo']) assert.ok(wishLine({ kind }), kind);
     for (const id of Object.keys(WISH_LINES)) assert.ok(['basket', 'berry', 'empty', 'task', 'adventure', 'photo', 'other', ...IDS].includes(id), id);

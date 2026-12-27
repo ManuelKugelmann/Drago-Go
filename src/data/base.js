@@ -3,15 +3,25 @@
 /** Where a dragon goes that needs something. Who finds no free place there rests in a nest; who needs nothing is all over the home (base/layout.js). */
 export const ROOM_FOR_MOOD = { hungry: 'pantry', sick: 'nest', curious: 'nook' };
 
-/** What a dragon that needs nothing is up to in a cavern, by its view, and the games it thinks of there. asks: what it says when one of these games is among its wishes. */
+/** What a dragon that needs nothing is up to in a cavern, by its view, and the games it thinks of there: only what belongs to the place. In the meadow one romps, races and flies; in the library lie books and board games to learn with; in
+ * the kitchen there is something to cook, to weigh and to put away; in the caverns of the kinds waits what their land has. Everything else is in the chest beside the wishes. asks: what it says when one of these games is among its wishes. */
 export const PASTIMES = {
     pantry: {
-        says: 'Hier riecht es so gut! Was es wohl heute gibt?', games: ['kitchen', 'tidy', 'slice'],
-        asks: { kitchen: 'Hier riecht es so gut! Wollen wir kochen?', tidy: 'Hier steht so viel herum! Räumen wir auf?', slice: 'So viel leckeres Obst! Machen wir Salat?' },
+        says: 'Hier riecht es so gut! Was es wohl heute gibt?', games: ['kitchen', 'slice', 'compare', 'tidy'],
+        asks: { kitchen: 'Hier riecht es so gut! Wollen wir kochen?', tidy: 'Hier steht so viel herum! Räumen wir auf?', slice: 'So viel leckeres Obst! Machen wir Salat?', compare: 'Schau, die Waage! Was wiegt wohl mehr?' },
     },
-    nook: { says: 'Ich blättere in den Büchern. Was da alles steht!', games: ['story', 'bridge', 'sentence', 'articles', 'pairs'], asks: { story: 'Ich blättere in den Büchern. Liest du mit?' } },
-    play: { says: 'Hier ist Platz zum Toben! Spielst du mit?', games: ['ride', 'race', 'double', 'treasure', 'gears'] },
-    nests: { says: 'Hier ist es weich und still. Schön, dass du da bist!', games: ['sudoku', 'pairs'] },
+    nook: {
+        says: 'Ich blättere in den Büchern. Was da alles steht!', games: ['story', 'bridge', 'sentence', 'articles', 'sudoku', 'pyramid', 'trio', 'gems', 'clock'],
+        asks: { story: 'Ich blättere in den Büchern. Liest du mit?', ...Object.fromEntries(['sudoku', 'pyramid', 'trio', 'gems'].map((id) => [id, 'Hier liegen Brettspiele zum Knobeln. Spielst du mit?'])) },
+    },
+    play: { says: 'Hier ist Platz zum Toben! Spielst du mit?', games: ['race', 'ride', 'double', 'ember', 'lovers'] },
+    nests: { says: 'Hier ist es weich und still. Schön, dass du da bist!', games: ['pairs', 'story', 'lovers'] },
+    'cave-fire': { says: 'Hier glüht und summt es überall. Machst du mit?', games: ['ember', 'gears', 'gems'] },
+    'cave-ice': { says: 'So viel Schnee! Was machen wir damit?', games: ['double', 'ride', 'builder'] },
+    'cave-water': { says: 'Hörst du es plätschern? Komm, wir gehen los!', games: ['builder', 'path', 'bridge'] },
+    'cave-desert': { says: 'Unter dem Sand liegt bestimmt etwas!', games: ['treasure', 'dig', 'trio'] },
+    'cave-forest': { says: 'Hier führen viele Wege durch das Moos.', games: ['path', 'maze', 'builder'] },
+    'cave-mountain': { says: 'Im Berg gibt es so viel zu entdecken!', games: ['maze', 'dig', 'gears'] },
 };
 
 /** What it says there: it asks only for what the child finds among its wishes (base/wishes.js). */

@@ -155,7 +155,14 @@ test('who needs nothing is anywhere: kitchen, library, meadow and nests are all 
         if (count === 8) for (const [id, room] of Object.entries(where(all))) been.set(id, new Set([...(been.get(id) ?? []), room]));
     }
     for (const [id, seen] of been) assert.ok(seen.size >= 2, `${id}: ${[...seen]}`);
-    for (const room of ROOMS) if (!room.passage && !room.kind) assert.ok(PASTIMES[room.view].says.length <= 60 && Object.entries(PASTIMES[room.view].asks ?? {}).every(([id, line]) => line.length <= 60 && PASTIMES[room.view].games.includes(id)) && PASTIMES[room.view].games.every((id) => GAMES.some((game) => game.id === id)), room.id);
+    for (const room of ROOMS) if (PASTIMES[room.view]) assert.ok(PASTIMES[room.view].says.length <= 60 && Object.entries(PASTIMES[room.view].asks ?? {}).every(([id, line]) => line.length <= 60 && PASTIMES[room.view].games.includes(id)) && PASTIMES[room.view].games.every((id) => GAMES.some((game) => game.id === id)), room.id);
+});
+
+test('every cavern where dragons live has games that belong there, and every game belongs somewhere', () => {
+    const lived = ROOMS.filter(({ passage }) => !passage);
+    for (const { view, id } of lived) assert.ok(PASTIMES[view]?.games.length >= 3, id);
+    const placed = new Set(lived.flatMap(({ view }) => PASTIMES[view].games));
+    assert.deepEqual(GAMES.map(({ id }) => id).filter((id) => !placed.has(id)), []);
 });
 
 test('at night whoever needs nothing sleeps in a nest or with its own kind', () => {
