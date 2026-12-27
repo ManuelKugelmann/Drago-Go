@@ -356,7 +356,7 @@ test('3D form: every nature stands its own way, on the same ground, and walks li
         assert.ok(hip.every((value, i) => Math.abs(value - stood[0].hip[i]) < 0.02));
         assert.ok(Object.values(turns).every((turn) => turn.slice(0, 3).every(Number.isFinite)));
     }
-    const [proud, shy] = ['proud', 'shy'].map((nature) => movesOf(rest, { ...frame, walk: 1, stride: 0.3 }, 1, nature).pose.turns.fore2L);
+    const [proud, shy] = ['proud', 'shy'].map((nature) => movesOf(rest, { ...frame, walk: 1, stride: 0.3 }, 1, nature).pose.turns.hind2L);
     assert.ok(proud.every((value, i) => Math.abs(Math.sin(value - shy[i])) < 1e-6));
 });
 
