@@ -24,9 +24,9 @@ function net(world, relief, across, down, nearer, spots) {
     }
     return { positions: new Float32Array(positions), uvs: new Float32Array(uvs) };
 }
-/** The painted piece of a cavern on the relief, from knot to knot of it. -> for stage.mesh */
-export function pieceMesh(world, relief, id) {
-    const [left, top, right, bottom] = HOLLOW_THINGS[id].box, { columns, rows } = relief, [c0, c1, r0, r1] = knotsRound(relief, [left, right], [top, bottom]);
+/** A painted piece on the relief, from knot to knot of it. box: the part of the painting it covers, shares. -> for stage.mesh */
+export function pieceMesh(world, relief, [left, top, right, bottom]) {
+    const { columns, rows } = relief, [c0, c1, r0, r1] = knotsRound(relief, [left, right], [top, bottom]);
     return net(world, relief, c1 - c0, r1 - r0, NEARER[0], (i, j) => { const u = (c0 + i) / columns, v = (r0 + j) / rows; return [[u, v], [(u - left) / (right - left), (v - top) / (bottom - top)]]; });
 }
 const onBoard = (id, s, t) => [0, 1].map((k) => { const { board: [a, b, c, d] } = HOLLOW_THINGS[id]; return (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t; });

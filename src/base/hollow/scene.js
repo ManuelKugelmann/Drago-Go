@@ -5,6 +5,8 @@ import { artPath, numbersPath } from '../../art.js';
 import { HEAPS } from '../../data/heaps.js';
 import { HOLLOW } from '../../data/hollow.js';
 import { SHADES } from '../../data/hollowShade.js';
+import { SPILLS } from '../../data/hollowSpills.js';
+import { HOLLOW_THINGS } from '../../data/hollowThings.js';
 import { LIGHTS } from '../../data/light.js';
 import { netMesh, unpackFar } from '../../kit/net.js';
 import { eyeOn, pixelsAcross } from '../../kit/pan.js';
@@ -115,7 +117,7 @@ export async function createHollowScene(canvas) {
             pieces.add(id);
             const painted = await loadPicture(`deep/things/${id}`);
             if (!stage || !painted || !pieces.has(id)) { letGo(painted); return; }
-            stage.mesh(`piece-${id}`, pieceMesh(world, relief, id), painted, { edges: true });
+            stage.mesh(`piece-${id}`, pieceMesh(world, relief, HOLLOW_THINGS[id].box), painted, { edges: true });
             letGo(painted);
         }));
         if (!stage) return;
@@ -147,6 +149,15 @@ export async function createHollowScene(canvas) {
         if (!shades.has(key)) shades.set(key, shadePicture(SHADES[id], open ? LOOKED_INTO : 1));
         stage.sheet(`shade-${id}`, { ...shadeInside(world, relief, id), picture: shades.get(key), shared: true });
     }
+    const spilt = new Set(); // ids of the caverns whose ground lies on their sill
+    /** What has run out of a cavern over its sill; it stays, whether stones shut the way behind it or not. */
+    async function spill(id) {
+        if (!SPILLS[id] || spilt.has(id)) return;
+        spilt.add(id);
+        const painted = await loadPicture(`deep/things/spill-${id}`);
+        if (stage && painted) stage.mesh(`spill-${id}`, pieceMesh(world, relief, SPILLS[id]), painted, { edges: true });
+        letGo(painted);
+    }
     const shadeUnder = (key, [x, y, z], wide) => stage.sheet(key, { at: [x, y, z - 1], width: wide, height: wide * 0.2, below: 0.5, picture: shade, shared: true });
     // what lies behind the openings and before them
     async function furnish() {
@@ -162,6 +173,7 @@ export async function createHollowScene(canvas) {
             if (!stones) stage.remove(`heap-${id}`);
             else { const heap = heapInside(world, relief, id, left, stones.shape); show(`heap-${id}`, heap.corners, stones, heap.uv); }
             shadeIn(id, !stones);
+            if (vista) await spill(id);
             if (!light) { stage.remove(`lamp-${id}`); continue; }
             if (!shines.has(light)) shines.set(light, shineOf(light));
             const size = door.high * 1.5;

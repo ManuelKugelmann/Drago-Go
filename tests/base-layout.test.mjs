@@ -9,6 +9,7 @@ import { bedsFirst } from '../src/base/world/room.js';
 import { heapInside, vistaBehind } from '../src/base/hollow/relief.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
 import { doorAt, firstLook, hollowOn, placeBefore } from '../src/base/hollow/window.js';
+import { SPILLS } from '../src/data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
 import { farAt, knotAt, netMesh, placeOf, unpackFar } from '../src/kit/net.js';
 import { cameraBetween, eyeOn, gripped, nearShot, pointAt, within } from '../src/kit/pan.js';
@@ -237,4 +238,13 @@ test('a dragon in the kitchen asks for cooking only when cooking is among its wi
     assert.equal(pastimeLine(pantry, [basket, { kind: 'task' }]), pantry.says);
     assert.doesNotMatch(pantry.says, /kochen/);
     assert.equal(pastimeLine(PASTIMES.play, [basket]), PASTIMES.play.says);
+});
+
+test('the ground that has run out of a cavern lies on the sill of its opening and nowhere else', () => {
+    for (const [id, [left, top, right, bottom]] of Object.entries(SPILLS)) {
+        const { box } = HOLLOW.doors[id], air = 0.01;
+        assert.ok(existsSync(new URL(`../public/art/deep/things/spill-${id}.webp`, import.meta.url)), id);
+        assert.ok(left > box[0] - air && right < box[2] + air, `${id}: beside its opening`);
+        assert.ok(top > (box[1] + box[3]) / 2 && top < box[3] && bottom > box[3] && bottom < box[3] + 0.07, `${id}: ${top} to ${bottom}`);
+    }
 });
