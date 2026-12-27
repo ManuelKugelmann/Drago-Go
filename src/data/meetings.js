@@ -10,7 +10,7 @@ export const STAGE = {
     wall: -13, // z of the far wall
     tallest: 5, // so much of the wall's side is always painted, above the dragon's feet
     lowest: -2.2, // and so much of it below them
-    far: [0.7, 0, -7.5], // where a dragon looks back from after it has run off
+    far: [0.25, 0, -7.5], // where a dragon looks back from after it has run off: in the gap between the two hides, or nothing but its snout is seen
 };
 
 // hides: two things to hide behind (left, right). stones: what lies there to stand on. cards: what else stands there. flat: what stands there only while the painting has no depth of
