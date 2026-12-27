@@ -3,6 +3,7 @@
 // for the missing planks, in the word's order. When the word is whole the dragon runs across, and a lamp is lit; a wrong piece wobbles
 // and stays where it is.
 import './bridge.css';
+import { tapOn } from '../hand.js';
 import { artUrl } from '../../art.js';
 import { GORGE } from '../../data/gorge.js';
 import { drawn, pictures } from '../../kit/appear.js';
@@ -105,15 +106,22 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         // the number to keep to is said once, with the first word whose line is not the one of a first play
         say(goalTold || teach.active ? `${word.prompt} (${game.current + 1} von ${total})` : `${word.prompt} Schaffst du es mit höchstens ${WOBBLES_ALLOWED} Wacklern?`);
         goalTold ||= !teach.active;
-        pointNext();
+        teach.steps(() => [
+            { on: clue, line: 'Auf dem Schild steht, welches Wort die Brücke braucht.' },
+            { on: planks, line: 'Wo ein Brett fehlt, fehlt ein Buchstabe.' },
+            { on: nextStone(), line: 'Tippe die Steine an, einen nach dem anderen.', way: tapOn(nextStone()) },
+        ]);
     }
 
-    // The first time: a ring on the piece that comes next, until the first bridge holds.
-    function pointNext() {
-        if (!teach.active) return;
+    /** The piece that comes next. */
+    function nextStone() {
         const word = game.round.words[game.current];
         const wanted = stoneFor([...word.answer][word.gaps[game.laid]]);
-        teach.point([...stones.children].find((stone) => !stone.disabled && stone.textContent === wanted) ?? null);
+        return [...stones.children].find((stone) => !stone.disabled && stone.textContent === wanted) ?? null;
+    }
+    // The first time: a ring on the piece that comes next, until the first bridge holds.
+    function pointNext() {
+        if (teach.active) teach.point(nextStone());
     }
 
     // The dragon hops over the bridge to the other rock.

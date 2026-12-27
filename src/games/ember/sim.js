@@ -43,7 +43,7 @@ const RIVER = { flow: 10, packets: 26, speed: 0.95, spread: 0.028, grows: 0.24 }
 const GREY = { low: 2, high: 12.7, packets: 15, speed: 0.3 };
 const GAIN = 0.0024; // how far one spark moves the whole line; the line of its own lane LANES times as far
 // sparks that have to get through to the source to wake the grey: so many that a round has eight sets of gates to work out for a child that
-// knows most, and one that knows seven in ten still wins more often than not (tests/games-ember-flow.test.mjs)
+// knows most, and one that knows seven in ten still wins more often than not (tests/games-ember-knows.test.mjs)
 export const SOURCE = { wake: 348 };
 // each: how tired one piece of fluff makes the sun; most: the river never loses more than this share;
 // rests: how fast it wakes again (a second) once no fluff has landed for 'after' seconds; says: from here on it is told
