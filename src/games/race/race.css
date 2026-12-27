@@ -18,8 +18,6 @@
     outline: none;
 }
 
-.lights.race-gates { --lamp: clamp(11px, 4.4 * var(--vw), 16px); flex: none; }
-
 /* which place the dragon flies at: written beside the lamps, in the bubble's lower edge */
 .race-place {
     flex: none;
@@ -73,5 +71,5 @@
     .game.game-counts:has(> .game-stage:not([hidden]) .race) .game-count { align-self: center; height: auto; margin-bottom: 0; padding-top: 4px; flex-direction: column; align-items: flex-end; gap: 3px; }
     .game.game-counts:has(> .game-stage:not([hidden]) .race) .game-say { padding-bottom: 5.5px; padding-right: calc(var(--count-wide) + 22px); }
     .game:has(> .game-stage:not([hidden]) .race) .game-close { top: 0; left: 0; } /* the head is what it is placed in here */
-    .lights.race-gates { --lamp: 12px; }
+    .game .game-count .lights.race-gates { --lamp: 12px; }
 }

@@ -137,6 +137,7 @@
 }
 .game-counts:not(.game-over, .game-asked) .game-say { padding-bottom: calc(5.5px + var(--count-high)); }
 .game-count > :only-child { margin: 0 auto; } /* lamps alone hang in the middle */
+.game .game-count .lights { --lamp: clamp(11px, 4.4 * var(--vw), 16px); flex: none; }
 
 .game-close { position: absolute; z-index: 2; top: var(--at-top); left: var(--at-left); }
 /* The "?" hangs under the way out on a piece of the same rope: the game explains itself once more. The head's other corner is the bubble's.
