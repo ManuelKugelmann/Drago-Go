@@ -183,6 +183,18 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
         const room = asks.clientHeight - (asks.firstElementChild?.offsetHeight ?? 0) - 16;
         ask.place({ x: canvas.offsetLeft + toX(view, model.train.dragon.x), y: canvas.offsetTop + toY(view, 0), height: dragonSize(view.cell) * scene.tall }, Math.max(0, Math.min(signs, room)));
     }
+    // A language dragon's number words stand on the board. Where the bubble hides the board, its line stands in the bubble as well, if there is room for it.
+    // The bubble keeps a question under its name: the one with the line has a name of its own, for this bridge.
+    function lineUp() {
+        const { weight } = model, bubble = asks.firstElementChild, { sign } = view.panel, x = canvas.offsetLeft + sign.x + sign.w / 2, y = canvas.offsetTop + sign.y + sign.h / 2;
+        if (!weight.worded || weight.lined) return;
+        const again = (id) => { ask.close(); ask.open(id); placeAsk(); };
+        const bottom = () => bubble.offsetTop + bubble.offsetHeight;
+        weight.lined = true; // decided, once
+        if (bubble.offsetTop > y || bottom() < y || bubble.offsetLeft > x || bubble.offsetLeft + bubble.offsetWidth < x) return; // the middle of the board is seen
+        again(`${WEIGHT} ${round.at} with its line`);
+        if (bottom() > asks.clientHeight - 8 || bubble.offsetTop < signs) again(WEIGHT);
+    }
     const bracing = () => Boolean(model.weight?.done); // the child sets struts: only in a round that asks for them, once the train is reckoned
     let placed = null; // where the dragon stood when the bubble was placed: it comes up to the bridge with its wagons
     const asks = document.createElement('div');
@@ -190,7 +202,7 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
     root.append(asks);
     const ask = createAsk({
         host: asks, subject: friend.subject, grade,
-        own() {
+        own(id) {
             const { weight } = model;
             if (weight.spent) {
                 const others = round.sites.map((each) => each.weight).filter((each) => each !== weight);
@@ -200,7 +212,7 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
                 changed();
                 queueMicrotask(placeAsk); // once it stands in the bubble: it may be a line longer
             }
-            return { text: weight.text, answers: [weight.answer], right: 0, key: `builder ${weight.solved}`, shown: weight.solved, how: weight.how, typed: true };
+            return { text: id === WEIGHT ? weight.text : `${weight.text}\n${weight.sum}`, answers: [weight.answer], right: 0, key: `builder ${weight.solved}`, shown: weight.shown, how: weight.how, typed: true };
         },
         onAnswer(_, right) {
             if (right) model.weight.done = true;
@@ -242,7 +254,7 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
         go.hidden = false;
         model.call = null;
         if (!weighing()) ask.close(); // a plank was taken out again, or it is done
-        else if (ask.at() !== WEIGHT) { ask.open(WEIGHT); placeAsk(); }
+        else if (ask.at() === null) { ask.open(WEIGHT); placeAsk(); lineUp(); }
     }
 
     // ---------- the first time: what to do is shown, one thing at a time ----------
@@ -361,7 +373,7 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
         if (model.run || model.starting || moving) return;
         if (!isClosed(model.site)) { model.call = 'gap'; say(TEXT.open); return; }
         const { cargo } = model;
-        if (ask.at() === WEIGHT) { if (weighing()) say(TEXT.weighFirst); return; } // also while the right number is still shown
+        if (ask.at() !== null) { if (weighing()) say(TEXT.weighFirst); return; } // also while the right number is still shown
         if (cargo && !cargo.done && !model.loading) { // before the first drive the wagon is loaded
             model.loading = true;
             changed();
@@ -425,7 +437,7 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
     function trained(dt) {
         const { train, tumble, run } = model, heaps = [model.heap, ...model.loads];
         followTrain(train, run, dt, up() || model.starting);
-        if (ask.at() === WEIGHT && train.dragon.x !== placed) placeAsk();
+        if (ask.at() !== null && train.dragon.x !== placed) placeAsk();
         for (const event of train.events.splice(0)) {
             if (event.kind === 'plop') burst(scene, 'plop', event.x, 0);
             else spill(tumble, loadPlaces(train.wagons[event.wagon], heaps[event.wagon]), { vx: run?.vx ?? 0, vy: run?.vy ?? 0 }, random);
