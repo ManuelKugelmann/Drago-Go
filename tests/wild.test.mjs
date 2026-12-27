@@ -91,7 +91,7 @@ test('one wild dragon in five has a marking that suits its kind, by a choice of 
         assert.deepEqual([...new Set(found)].sort(), marksFor(paintingOf(id)).sort(), id);
     }
     // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back, claws, light eyes and muzzles
-    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, horns, stature, eyes, lashes, tail, fins, back, claws, iris, snout, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
+    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, wingType, horns, stature, eyes, lashes, tail, fins, back, claws, iris, snout, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
 });
 
 test('most of those without a set of horns have the head their kind starts from, but long painted horns stay', () => {
@@ -181,6 +181,13 @@ test('one wild dragon in four has another head, one that its kind can carry whol
         assert.ok(found.every((look) => look.shape !== 'longHorned'), id);
     }
     assert.ok(!grownFor('sandschnauz').includes('comb'), 'it has a ridge of its own');
+});
+
+test('one in three of a kind that may have other wings is born with them, and nothing else about it changes', () => {
+    const own = seeds.map((seed) => wildLook(seed, 'plitschling', [])), other = seeds.map((seed) => wildLook(seed, 'plitschling', ['dragonfly']));
+    assert.ok(own.every((look) => !look?.wingType));
+    assert.ok(Math.abs(other.filter((look) => look?.wingType === 'dragonfly').length / seeds.length - 0.33) < 0.03);
+    assert.deepEqual(other.map((look) => { const { wingType, ...rest } = look ?? {}; return rest; }), own.map((look) => look ?? {}));
 });
 
 test('one in four has narrow wings, whatever else it has, but none with small ones', () => {
