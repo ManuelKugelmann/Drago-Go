@@ -32,7 +32,7 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
     button.addEventListener('click', () => pick());
     holder.append(button);
     node.append(holder);
-    const purse = createPurse({ host: node, name, top: head }), top = () => Math.max(head(), purse.low());
+    const purse = createPurse({ host: node, sign: name });
     let have = materials, shell = null, digger = null, hatchling = null, over = false, wanted = false, told = false, news = null, rest = null, off = '';
     let gave = -99, mistFrom = 0, mistGone = -99, opened = null, near = false, painted = '', dark = 0;
     const now = () => performance.now() / 1000, state = () => warmth() ?? { embers: 0, step: 0, glow: 0, missing: 1, lost: 0 };
@@ -58,7 +58,7 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
     });
     /** Where the dragon is that asks; the egg beside it stays in sight. */
     const beside = () => { const egg = place.box(), half = (egg.height * SHAPE) / 2, { x, y, height } = digger?.box() ?? egg; return { x, y, height: Math.max(height, y - egg.y + egg.height), keep: [egg.x - half, egg.x + half] }; };
-    const offer = (text, ways = []) => ask.offer(text, ways, { ...beside(), top: top() });
+    const offer = (text, ways = []) => ask.offer(text, ways, { ...beside(), top: head() });
 
     function come() {
         if (digger) return digger;
@@ -79,7 +79,7 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
         if (!wanted || over) return;
         if (news) { offer(news); pause(node, toRead(news), again); news = null; return; } // a new crack is looked at first
         if (!state().missing) { hatch(); return; }
-        if (have.crystal >= 1) { ask.open(ID); ask.place(beside(), top()); return; }
+        if (have.crystal >= 1) { ask.open(ID); ask.place(beside(), head()); return; }
         offer(EGG_TEXT.none, [{ text: EGG_TEXT.game, act: () => { rests(); onPlay(); } }, { text: EGG_TEXT.later, act: rests }]);
     }
     function hatch() {
@@ -101,12 +101,11 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
     }
 
     function place() {
-        purse.place();
         rest = place.box();
         const width = Math.max(LEAST, rest.height * SHAPE * 1.2), tall = Math.max(LEAST, rest.height * 1.1);
         button.style.cssText = `left:${rest.x - width / 2}px;top:${rest.y - tall}px;width:${width}px;height:${tall}px;translate:none;border-radius:46%`;
         off = '';
-        if (ask.at() !== null) ask.place(beside(), top());
+        if (ask.at() !== null) ask.place(beside(), head());
     }
     place.box = () => { const { x, y, height } = stage.seen({ at: spot.at, tall: high }, INSIDE); return { x, y, height }; };
 

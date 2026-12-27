@@ -36,8 +36,8 @@
 .base-small { position: absolute; translate: -50% 0; pointer-events: none; }
 .hollow-flat .base-small { translate: -50% 14%; } /* the feet are so far above the edge of the picture */
 .base-small > canvas { display: block; width: 100%; height: 100%; }
-.base-front, .base-way, .base-name { transition: opacity 0.25s; }
-.base-flying > :is(.base-way, .base-front), .base-inside > .base-front, .base-flying:not(.base-inside) > .base-name { opacity: 0; pointer-events: none; }
+.base-front, .base-way, .base-signs > .sign-board { transition: opacity 0.25s; }
+.base-flying > :is(.base-way, .base-front), .base-inside > .base-front, .base-flying:not(.base-inside) > .base-signs > .sign-board { opacity: 0; pointer-events: none; }
 
 /* ---------- things and dragons ---------- */
 
@@ -136,12 +136,9 @@
 .base-front:has(> .base-rock) > .base-basket { display: flex; align-items: flex-end; justify-content: center; }
 .base-front:has(> .base-rock) > .base-basket svg { height: 74%; margin: 0; } /* in its true size beside the lectern (data/sizes.js), only nearer */
 .base-front > .base-basket { margin-right: auto; } /* what lies in the middle of the cavern stays free */
-.base-goals { position: relative; }
-.base-goals .flame { position: absolute; right: -13px; bottom: -3px; }
-.base-goals .lights { --lamp: 13px; position: absolute; top: 34%; left: 50%; flex-wrap: nowrap; transform: translateX(-50%); pointer-events: none; }
 /* a phone whose writing is set large: the page has few points then, and every letter is seen larger */
 @media (max-width: 300px) {
-    .base-name { --nails: 10px; font-size: 11.5px; }
+    .base-signs > .sign-board { --nails: 10px; font-size: 11.5px; }
     .base-signs { gap: 4px; }
     .base-front { padding-inline: 6px; gap: 3px; }
     .base-front > .base-thing svg { max-width: 29vw; }
@@ -200,8 +197,8 @@
 .base-stand { position: relative; }
 
 /* evening and night: the lanterns shine, what is tapped stays easy to see, sleepers breathe out little z's */
-.base-dusk .base-front > .base-thing > :is(svg, .flame-out) { filter: brightness(0.9); }
-.base-night .base-front > .base-thing > :is(svg, .flame-out) { filter: brightness(0.62) saturate(0.8); } /* what burns or shines does not grow dark */
+.base-dusk .base-front > .base-thing > svg { filter: brightness(0.9); }
+.base-night .base-front > .base-thing > svg { filter: brightness(0.62) saturate(0.8); }
 .base-starglow { transform-box: fill-box; transform-origin: center; transition: opacity 1s; }
 .base-dusk .base-starglow { opacity: 0.6; }
 .base-night .base-starglow { opacity: 0.85; scale: 1.25; }

@@ -70,8 +70,8 @@ test('the things of a room stand on its ground, as large as they are, in sight i
         assert.deepEqual(stands.map(([thing]) => thing).sort(), [...room.things].sort(), id);
         for (const [thing, { at: [x, y, z], tall }] of stands) {
             if (world.stands[thing].y < horizon) { assert.ok(y > TALL, `${id}: ${thing} hangs over their heads`); continue; }
-            const { ledge } = world.stands[thing]; // it stands on a step behind those who live there
-            assert.ok(ledge ? y > 0.35 && y < 1 : Math.abs(y) < 0.35, `${id}: ${thing} at ${y.toFixed(2)}`);
+            const { hangs } = world.stands[thing], ledge = hangs || world.stands[thing].ledge; // it stands on a step behind those who live there, or hangs there
+            assert.ok(hangs ? y > 0.35 && y < TALL : ledge ? y > 0.35 && y < 1 : Math.abs(y) < 0.35, `${id}: ${thing} at ${y.toFixed(2)}`);
             assert.ok(tall < 0.7 * TALL, `${id}: ${thing} is ${tall.toFixed(2)} high`);
             if (!ledge) for (const [i, home] of homes.entries()) assert.ok(home.at[2] < z, `${id}: ${thing} stands before ${i}`);
             const half = (tall * THINGS[thing].width) / THINGS[thing].height / 2;

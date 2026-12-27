@@ -10,7 +10,6 @@
 .land-place { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; }
 .land > .encounter-falling { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .land-header { position: absolute; z-index: 2; inset: 0 0 auto; }
-.land > .clear-purse { opacity: 1; }
 
 /* question and answers hang over the piece they are about (clear/ask.js places them); what is said hangs under the signs */
 .land > .clear-ask {

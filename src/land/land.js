@@ -25,7 +25,7 @@ import { daytime } from '../map/life.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { hangLights } from '../parallax/light.js';
 import { skyOutside } from '../map/outdoors.js';
-import { asSignpost, lightSigns } from '../signpost.js';
+import { asSignpost, lightSigns, titleSign } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand } from './cells.js';
@@ -57,7 +57,7 @@ export async function openLand({ friend, grade }) {
 
     return new Promise((done) => {
         const screen = element('div', 'land'), canvas = element('canvas', 'land-place'), header = element('header', 'land-header top-signs');
-        const title = element('h2', 'hanging-sign', LAND_WORDS.name), back = element('button', 'land-close secondary', LAND_WORDS.back), says = element('p', 'world-bubble land-says');
+        const { node: sign, name: title } = titleSign(LAND_WORDS.name), back = element('button', 'land-close secondary', LAND_WORDS.back), says = element('p', 'world-bubble land-says');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-labelledby', 'land-title');
@@ -67,7 +67,7 @@ export async function openLand({ friend, grade }) {
         canvas.setAttribute('aria-label', LAND_WORDS.place);
         says.setAttribute('role', 'status');
         says.hidden = true;
-        header.append(title, back);
+        header.append(sign, back);
         asSignpost(back);
         screen.append(canvas, header, says);
         document.body.append(screen);
@@ -77,7 +77,7 @@ export async function openLand({ friend, grade }) {
         hangLights(screen, { dragon: light.dragon });
         const view = { x: 0, y: 0, near: 1 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light, snowLight: weathered(winterLight(time), sky).place, changed: () => show() });
         const companion = createCompanion(screen, friend, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.spotOf, nearOf: () => view.near, start: { x: START, y: ground.lawnAt(START) - 1 } });
-        const purse = createPurse({ host: screen, name: title, top: () => header.offsetHeight }), signs = () => screen.querySelector('.clear-purse').getBoundingClientRect(); // the name, and the purse under it
+        const purse = createPurse({ host: screen, sign }), signs = () => sign.getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);
         const price = createPrice(screen);
         let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began
@@ -381,7 +381,7 @@ export async function openLand({ friend, grade }) {
             });
             hint();
         }
-        const dry = letFall(canvas, sky, () => topScreenLately() !== screen), watcher = new ResizeObserver(() => { purse.place(); point(); show(); follows(); }), falling = screen.querySelector('.encounter-falling');
+        const dry = letFall(canvas, sky, () => topScreenLately() !== screen), watcher = new ResizeObserver(() => { point(); show(); follows(); }), falling = screen.querySelector('.encounter-falling');
         watcher.observe(screen);
         if (!stored) update('land', null, () => land).catch(warn); // the land is the same one at the next visit, even if nothing was changed
         // in a low window the land lies lower and aside, so that the dragon stands clear of the name and the purse

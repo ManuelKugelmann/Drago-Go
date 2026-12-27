@@ -19,13 +19,6 @@ export const HEAPS_IN = {
         { id: 'd', kind: 'boulder-3', x: 0.42, tall: 0.115 },
         { id: 'e', kind: 'boulder-3', x: 0.55, tall: 0.085 },
     ],
-    nook: [
-        { id: 'a', kind: 'boulder-2', x: 0.37, tall: 0.18 },
-        { id: 'b', kind: 'boulder-3', x: 0.63, tall: 0.17 },
-        { id: 'c', kind: 'crystal', x: 0.6, tall: 0.115 },
-        { id: 'd', kind: 'log', x: 0.42, tall: 0.1 },
-        { id: 'e', kind: 'reeds', x: 0.52, tall: 0.085 },
-    ],
     sea: [
         { id: 'a', kind: 'boulder-1', x: 0.36, tall: 0.18 },
         { id: 'b', kind: 'boulder-2', x: 0.66, tall: 0.15 },

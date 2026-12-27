@@ -1,6 +1,5 @@
-// Signs and things to tap belong to the painted place they stand in: they take its light, and something that grows or lies there stands before the pegs of the signs
-// (data/grounds.js; bubbles.css and .hanging-sign in style.css show it).
-import { artUrl } from '../art.js';
+// Signs and things to tap belong to the painted place they stand in: they take its light
+// (data/grounds.js; .hanging-sign in style.css shows it).
 import { groundOf } from '../data/grounds.js';
 import { hangLights } from '../parallax/light.js';
 
@@ -22,12 +21,7 @@ export function signsFor(id, light) {
     return [seen[0] * lift, seen[1] * lift, seen[2] * lift, faded * PALE];
 }
 
-/** screen: with the signs of a place; id: which place; light: of the hour there (encounter/light.js, base/world/hours.js), white: how much snow lies. */
+/** screen: with the signs of a place; id: which place; light: of the hour there (encounter/light.js, base/world/hours.js). */
 export function groundSigns(screen, id, light) {
     hangLights(screen, { signs: signsFor(id, light) });
-    (light.white > 0.5 ? groundOf('ice') : groundOf(id)).feet.forEach((foot, i) => {
-        if (!foot) return;
-        screen.style.setProperty(`--foot-${i}`, artUrl(foot[0]));
-        screen.style.setProperty(`--foot-${i}-high`, `${foot[1]}em`);
-    });
 }

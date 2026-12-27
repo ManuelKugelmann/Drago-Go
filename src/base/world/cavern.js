@@ -164,7 +164,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
             if (partner) await go(INSIDE); // who was here goes home first
             sendAway();
             const home = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, bow = homes.bowOf(friend.id, clearing?.solids() ?? []);
-            partner = createPartner({ node, stage, head, friend, kind, look, home, bow, stays, onWish, onTie, onBeside: beside });
+            partner = createPartner({ node, stage, sign, head, friend, kind, look, home, bow, stays, onWish, onTie, onBeside: beside });
             if (!partner) return null;
             guest = { id: friend.id, home, stays };
             facing = stays ? looksFrom(home) : facingAt(home, world.flight.front, INSIDE, true);

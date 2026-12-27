@@ -15,6 +15,7 @@ import { FAIR } from '../map/weather.js';
 import { buildScene, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
 import { lights } from '../kit/lights.js';
+import { goalNews } from '../quests/telling-now.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { likes } from '../storage/learned.js';
 
@@ -125,12 +126,12 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         }
         /** After a right answer: the next task, or the end of the run. line: what it has to tell, that it has grown. */
         function follow(line) {
-            if (run < many) { next(line || one(TASK_TEXT.next)); return; }
+            if (run < many) { next(line || goalNews() || one(TASK_TEXT.next)); return; }
             if (!onward) { close(); return; }
             panel.node.hidden = panel.question.hidden = true;
             more.hidden = false;
             speech = 0;
-            say(line || (content?.() >= 0.99 ? TASK_TEXT.content : one(TASK_TEXT.done)));
+            say(line || goalNews() || (content?.() >= 0.99 ? TASK_TEXT.content : one(TASK_TEXT.done)));
             measure();
         }
         function close() {

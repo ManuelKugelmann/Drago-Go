@@ -15,9 +15,10 @@ export const OUTLINES = {
     pencil: outline('<path d="M4.500 43.500L8 30.500L32.500 6C35 3.500 38.500 3.500 41 6C44.200 9.200 44.200 12.500 41.800 15L17.200 39.800Z"/><path d="M8 30.500L17.200 39.800M28 10.500L37.300 19.700M4.500 43.500L10 42L6 38Z" stroke-width="2.400"/>'),
     sprout: outline('<path d="M22 45C22.500 36 22 30 23 22.500L27 22.500C26 30 26.500 36 27 45Z"/><path d="M23.500 25C12 26.500 4.500 20 3.500 8C15.500 7.500 23.500 13 23.500 25Z"/><path d="M26 21C25.500 10.500 32 4 44.500 3.500C45 15.500 38 22 26 21Z"/>'),
     compass: outline('<circle cx="24" cy="24" r="19.500"/><path d="M34 14L27.500 27.500L14 34L20.500 20.500Z" fill="#2b1c12" stroke-width="1"/><circle cx="24" cy="24" r="2" stroke-width="0"/>'),
+    lantern: outline('<path d="M16 10.500C8 14 4.500 19 4.500 24.500C4.500 30 8 35.500 16 39L32 39C40 35.500 43.500 30 43.500 24.500C43.500 19 40 14 32 10.500Z"/><path d="M16 10.500C12.500 19 12.500 30 16 39M32 10.500C35.500 19 35.500 30 32 39" fill="none" stroke-width="2.200"/><path d="M15 5.500H33V10.500H15ZM15 39H33V44H15Z"/>'),
     egg: outline('<path d="M24 3.500C33 3.500 40.500 17 40.500 28.500C40.500 38.500 33.500 44.800 24 44.800C14.500 44.800 7.500 38.500 7.500 28.500C7.500 17 15 3.500 24 3.500Z"/><path d="M8 25.500L15 21L20.500 27.500L27 20.500L33 27L40 22.500" fill="none" stroke-width="2.400"/>'),
 };
 
-const NO_NEED = { ripe: 'sprout', home: 'dragon', egg: 'egg' };
+const NO_NEED = { ripe: 'sprout', home: 'dragon', egg: 'egg', goal: 'lantern' };
 /** The mark of something a dragon needs, or calls out for (data/calls.js). */
 export const needMark = (need) => OUTLINES[NO_NEED[need] ?? NEEDS.find(({ id }) => id === need).mark];

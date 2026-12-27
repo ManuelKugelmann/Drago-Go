@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { answered, eggOf, hatched, inside, isDue, kindFor, lay, warmed, warmthOf } from '../src/care/egg.js';
+import { answered, eggOf, hatched, inside, isDue, kindFor, lay, warmed, warmthOf, withEggTooth } from '../src/care/egg.js';
 import { CATEGORIES, SPECIES } from '../src/data/dragons.js';
 import { EGG } from '../src/data/egg.js';
 
@@ -47,4 +47,11 @@ test('what is broken in the store does no harm', () => {
     for (const broken of [null, undefined, 5, {}, { nest: {} }, { nest: { seed: 'x', species: 'glutnase' } }, { nest: { seed: 4, species: 'nobody' } }, { since: -4, hatched: 1.5 }]) assert.deepEqual(eggOf(broken), { nest: null, since: 0, hatched: 0 });
     assert.equal(eggOf({ nest: { seed: 4, species: 'glutnase', embers: 99 } }).nest.embers, EGG.embers);
     assert.equal(warmthOf(null, NOW), null);
+});
+
+test('who has hatched keeps the egg tooth for a few days, those from the map never have one', () => {
+    const baby = { id: '1', species: 'glutnase', look: { shape: 'x' }, since: NOW, hatched: true }, { hatched: _, ...wild } = baby;
+    assert.deepEqual(withEggTooth(baby, NOW + 864e5).look, { shape: 'x', eggTooth: true });
+    assert.equal(withEggTooth(baby, NOW + EGG.tooth * 864e5), baby);
+    assert.equal(withEggTooth(wild, NOW), wild);
 });

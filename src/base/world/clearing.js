@@ -16,7 +16,7 @@ const HITS_AFTER = 240, LEAPS = 0.5; // ms from the leap until the piece is stru
  */
 export function createClearing({ node, stage, homes, name, head, who, grade, pieces, hits, colours, materials, strike, onClean }) {
     let now = { pieces, hits }, digger = null, wanted = null, over = false;
-    const purse = createPurse({ host: node, name, top: head }), top = () => Math.max(head(), purse.low());
+    const purse = createPurse({ host: node, sign: name });
     purse.show(materials);
     const rubble = createRubble({ node, stage, colours, onPick: (id) => pick(id) });
     const ask = createAsk({ host: node, subject: who.friend.subject, grade, onAnswer: (id, right) => { if (right) hit(id); else digger?.think(); }, done: (id) => again(id) });
@@ -38,7 +38,7 @@ export function createClearing({ node, stage, homes, name, head, who, grade, pie
         await come()?.goTo(spot, inTheWay(id));
         if (wanted !== id || over) return;
         ask.open(id);
-        ask.place(digger?.box() ?? rubble.boxOf(id), top());
+        ask.place(digger?.box() ?? rubble.boxOf(id), head());
     }
     async function hit(id) {
         digger?.leap();
@@ -54,7 +54,7 @@ export function createClearing({ node, stage, homes, name, head, who, grade, pie
     /** A piece that only has a crack is struck again at once. */
     function again(id) {
         const piece = now.pieces.find((one) => one.id === id);
-        if (piece && wanted === id && stateOf(piece, now.hits) !== 'gone') { ask.open(id); ask.place(digger?.box() ?? rubble.boxOf(id), top()); }
+        if (piece && wanted === id && stateOf(piece, now.hits) !== 'gone') { ask.open(id); ask.place(digger?.box() ?? rubble.boxOf(id), head()); }
         else if (wanted === id) wanted = null;
     }
     function rest() {
@@ -68,7 +68,7 @@ export function createClearing({ node, stage, homes, name, head, who, grade, pie
 
     return {
         show(next, done) { now = { pieces: next, hits: done }; rubble.show(next, done); },
-        place() { purse.place(); rubble.place(); if (ask.at() !== null) ask.place(digger?.box() ?? rubble.boxOf(ask.at()), top()); },
+        place() { rubble.place(); if (ask.at() !== null) ask.place(digger?.box() ?? rubble.boxOf(ask.at()), head()); },
         paint(time) { rubble.paint(time); digger?.paint(time); },
         follow: rubble.follow,
         rest,

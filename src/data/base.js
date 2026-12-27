@@ -42,7 +42,7 @@ export const ROOMS = [
     { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'crystals', 'starlamp'] },
     { id: 'nest', view: 'nests', name: 'Nester', things: [] },
     { id: 'play', view: 'play', name: 'Spielwiese', things: ['chest'] },
-    { id: 'nook', view: 'nook', name: 'Bücherei', things: ['lectern', 'slate'] },
+    { id: 'nook', view: 'nook', name: 'Bücherei', things: ['goals', 'lectern', 'slate'] },
     { id: 'gate', view: 'garden', name: 'Garten', passage: true, things: [] },
     { id: 'sea', view: 'sea', name: 'Abenteuer', passage: true, things: [] },
     { id: 'world', view: 'world', name: 'Hohlwelt', passage: true, leads: 'hollow', things: [] },
@@ -61,15 +61,14 @@ const LIGHTS = [
     { id: 'rose', name: 'Rosenrot', color: '#ffb3d1' },
 ];
 
-// What the child discovers, with a dragon's help. The home starts with the kitchen and the nests.
+// What the child discovers, with a dragon's help. The home starts with the kitchen, the nests and the library.
 // kind 'room': a cavern is cleared and lit, the child chooses its light. kind 'passage': a way is dug that
 // leads somewhere else (target: 'adventure'); the way to the garden is open from the first day. room: the cavern of ROOMS it opens.
 // cost: stars, paid for its light when all is cleared away. What lies there is in data/rubble.js.
 // after: discoveries that must be done first. line: what the dragon says at the end.
 export const DISCOVERIES = [
     { id: 'play', kind: 'room', room: 'play', name: 'Spielwiese freiräumen', cost: 2, after: [], looks: LIGHTS, line: 'So viel Platz zum Toben! Schau, die Spielkiste!' },
-    { id: 'nook', kind: 'room', room: 'nook', name: 'Bücherei hell machen', cost: 3, after: ['play'], looks: LIGHTS, line: 'Jetzt ist es hell. Hier lerne ich gern mit dir!' },
-    { id: 'sea', kind: 'passage', room: 'sea', target: 'adventure', name: 'Tunnel in die Tiefe graben', cost: 12, after: ['nook'], looks: [], line: 'Hörst du das Rauschen? Dahinter liegt ein Meer mit einer Insel. Komm, wir gehen auf ein Abenteuer!' },
+    { id: 'sea', kind: 'passage', room: 'sea', target: 'adventure', name: 'Tunnel in die Tiefe graben', cost: 12, after: ['play'], looks: [], line: 'Hörst du das Rauschen? Dahinter liegt ein Meer mit einer Insel. Komm, wir gehen auf ein Abenteuer!' },
 ];
 
 /** What the home says about a place in the rock where nobody has dug yet. room: of ROOMS; kind: 'Feuerdrachen'. */

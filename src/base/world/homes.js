@@ -84,7 +84,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
             svg.style.cssText = `width:${wide}px;height:${tall}px`;
             button.style.cssText = `left:${x}px;top:${y}px;padding:${Math.max(0, LEAST - tall) / 2}px ${Math.max(0, LEAST - wide) / 2}px`;
             button.style.setProperty('--foot', `${(tall * -over) / high + Math.max(0, LEAST - tall) / 2}px`);
-            feet.set(button, spot.at);
+            feet.set(button, spot);
         }
         fitWords(row);
         row.style.top = `${node.clientHeight - row.offsetHeight - EDGE}px`;

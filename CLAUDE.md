@@ -84,7 +84,7 @@ src/about.js            "Über das Spiel": what the game is, privacy, credits (d
 src/back.js             the phone's back button closes what lies on top, instead of leaving the game
 src/between.js          tasks in between: measures how much of the time goes into tasks and has a dragon ask some when it is less than three quarters (how much of every screen and game is
                         a task: src/data/share.js, the rules: src/tasks/share.js)
-src/signpost.js         the way out of games and places: a wooden arrow, always in the upper left corner (`.top-signs` in style.css: way out, name in the middle, stars at the right; in a window wider than high what stands under a name stands in a column beside it); the light of the hour on all signs
+src/signpost.js         the way out of games and places: a wooden arrow, always in the upper left corner (`.top-signs` in style.css: way out, one sign in the middle (`titleSign`): the bold name with the stars on top, all else there is to say about the place or the dragon as rows (`.sign-row`) on the same board, beside the name in a window wider than high); the light of the hour on all signs
 src/update.js           new versions: the page loads itself anew as soon as no screen lies on top of it and nobody is touching it, and comes back where the child was
 src/greeter.js          which dragon greets the child on the start screen and asks the first questions
 src/fit-words.js        words in a bubble of a fixed size: too long ones are written smaller
@@ -145,7 +145,7 @@ src/adventure/          adventure places, story and finale; island/: the map whe
                         scripts/build-island.py); the places themselves as painted landscapes: src/data/landscapes.js, made by scripts/build-place.py out of the rows of
                         src/data/islands.js; view.js shows a level as a painting in depth (painted/), the same painting lying still where a device cannot do that (painted/still.js);
                         at a slant (deep/) or flat from above (scene.js) only where a painting is missing
-src/quests/             three goals a day: lanterns over the evening hill, opened from the board in the home, small lights at the gate on the map; flame*.js: the fire of learning that grows with every day, freezes when one is missed and is freed by right answers
+src/quests/             three goals a day: lanterns over the evening hill, opened from the lantern string in the library, told by the dragons (telling*.js), small lights at the gate on the map; flame*.js: the fire of learning that grows with every day, freezes when one is missed and is freed by right answers
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
 scripts/gen-icons.mjs   generates PWA icons (prebuild)
 tests/                  node --test

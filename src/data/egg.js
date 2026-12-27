@@ -1,8 +1,9 @@
 // The egg in the nests (rules in src/care/egg.js, the nest in src/hatch/). Owner, 2026-12-27: "Hatching. Eggs need ember." The numbers are a default.
 
 /** embers until it hatches, in so many steps; drain: embers the void takes back in a day, never below the last step; friends: dragons that live with the child before the first egg is found;
- *  first, every: right answers until the first one and until each one after it; crystal, game: embers out of one crystal and for a round of Funkenfluss that is won; dig: crystals for a won Steinschatz. */
-export const EGG = { embers: 12, steps: 3, drain: 1, friends: 2, first: 20, every: 60, crystal: 1, game: 3, dig: 2 };
+ *  first, every: right answers until the first one and until each one after it; crystal, game: embers out of one crystal and for a round of Funkenfluss that is won; dig: crystals for a won Steinschatz;
+ *  tooth: days the hatched one keeps its egg tooth. */
+export const EGG = { embers: 12, steps: 3, drain: 1, friends: 2, first: 20, every: 60, crystal: 1, game: 3, dig: 2, tooth: 3 };
 
 /** The colour of its shell, by the land it comes from: laid over the pale one, none of them bright. */
 export const SHELLS = { fire: '#d6967e', ice: '#cee0ec', water: '#aaced0', desert: '#ecd0a0', forest: '#bec496', mountain: '#bab6b8', sky: '#b0b2d4' };

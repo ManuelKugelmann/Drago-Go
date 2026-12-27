@@ -59,3 +59,6 @@ export function inside({ seed, species }) {
 
 /** It has hatched: the nest is free for the next one. */
 export const hatched = (stored) => { const egg = eggOf(stored); return { nest: null, since: 0, hatched: egg.hatched + 1 }; };
+
+/** For its first days the hatched one is seen with the tooth on its snout with which it has opened its shell; then it falls out. */
+export const withEggTooth = (friend, now) => (friend.hatched && now - friend.since < EGG.tooth * DAY ? { ...friend, look: { ...friend.look, eggTooth: true } } : friend);

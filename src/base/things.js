@@ -4,6 +4,7 @@
 import { FOODS } from '../data/foods.js';
 import { berriesIn } from './basketful.js';
 import { ROW, crystalRow } from './crystals.js';
+import { LANTERNS, lanternString } from './lanterns.js';
 import { paintedThing } from './painted.js';
 import { toySvg } from './toys.js';
 
@@ -35,11 +36,10 @@ export const THINGS = {
             <ellipse cx="0" cy="-16" rx="36" ry="9" fill="#b98a32"/>
             <path d="M-40 -8 l10 -8 M-12 -2 l8 -9 M20 -3 l9 -8 M38 -12 l8 -4" stroke="#a9792c" stroke-width="3" stroke-linecap="round"/>`,
     },
+    // the goals of the day: a paper lantern for each on a string. glow: how near each is, 0 to 1 (glowOf in quests/rules.js)
     goals: {
-        width: 100, height: 96,
-        svg: () => `<path d="M-30 0V-50M30 0V-50" stroke="${WOOD_DARK}" stroke-width="7" stroke-linecap="round"/>
-            <rect x="-37" y="-62" width="74" height="44" rx="4" fill="${WOOD_LIGHT}" ${INK}/><path d="M-46 -60L0 -84L46 -60Z" fill="#a9543a" ${INK}/>
-            <path d="M-29 -52h18v24h-18zM-7 -53h17v20h-17zM15 -50h15v24h-15z" fill="#fff5d9" stroke="#a98f5c" stroke-width="1.5"/>`,
+        width: LANTERNS.wide, height: LANTERNS.high,
+        svg: ({ glow = [0, 0, 0] } = {}) => lanternString() + LANTERNS.at.map(([x, y], i) => `<ellipse cx="${x}" cy="${y + LANTERNS.tall * 0.52}" rx="15" ry="16" fill="${glow[i] >= 1 ? ['#ff8a5c', '#ffc94f', '#7fd0a6'][i] : ['#7d4a52', '#83683f', '#476a68'][i]}" ${INK}/>`).join(''),
     },
     chest: {
         width: 104, height: 96,

@@ -2,6 +2,17 @@
 import { artPath } from './art.js';
 import { LIGHTS } from './data/light.js';
 
+/** The sign with the name of a place or a dragon, in the middle of `.top-signs`, and what one has there beside it: one board, not several. -> { node, name: its heading, stars: of them (hidden while empty) } */
+export function titleSign(text) {
+    const node = document.createElement('div'), name = document.createElement('h2'), stars = document.createElement('p');
+    node.className = 'hanging-sign sign-board';
+    name.className = 'sign-name';
+    name.textContent = text;
+    stars.className = 'sign-stars';
+    node.append(name, stars);
+    return { node, name, stars };
+}
+
 /** The signs of a screen hang in the light of the hour. time: of daytime() in map/life.js */
 export const lightSigns = (screen, time) => screen.style.setProperty('--light', LIGHTS[time].signs);
 

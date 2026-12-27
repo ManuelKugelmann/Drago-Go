@@ -5,13 +5,15 @@ import { artPath } from '../art.js';
 import { FOODS } from '../data/foods.js';
 import { berriesIn } from './basketful.js';
 import { crystalRow } from './crystals.js';
+import { LANTERNS, lanternString } from './lanterns.js';
 
 const WAIT = 1500; // ms the home waits for the pictures; later ones show the next time a thing is drawn
 // scripts/draw-toys.py; a game that is not here yet shows its drawn toy (toys.js)
 const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'sudoku', 'bridge', 'sentence', 'story', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'slice', 'tidy', 'gears', 'ball'];
+const PAPERS = [0, 1, 2].flatMap((n) => [`paper-${n}`, `paper-${n}-lit`]);
 const FILES = {
     ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'starlamp', 'slate', 'book-red', 'book-blue', 'book-yellow', 'berry', 'map',
-        'goals', 'nest', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`), ...Object.keys(FOODS).map((id) => `food-${id}`)].map((id) => [id, `things/${id}`])),
+        'nest', ...PAPERS, 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`), ...Object.keys(FOODS).map((id) => `food-${id}`)].map((id) => [id, `things/${id}`])),
     chest: 'adventure/chest-open',
     marks: 'kit/marks',
 };
@@ -55,7 +57,15 @@ const PAINTED = {
     map: { needs: ['map'], svg: () => put('map', 56, 0, 1) },
     camera: { needs: ['marks'], svg: () => `<svg x="-33" y="-63" width="66" height="66" viewBox="768 0 96 96"><image href="${addresses.get('marks')}" width="1056" height="96"/></svg>` }, // the ninth mark of the sheet (kit.json)
     nest: { needs: ['nest'], svg: () => put('nest', 112, 0, -4) },
-    goals: { needs: ['goals'], svg: () => put('goals', 100) },
+    // each lantern as bright as its goal is near, the light round it, too
+    goals: {
+        needs: PAPERS,
+        svg: ({ glow = [0, 0, 0] } = {}) => {
+            const high = LANTERNS.tall, wide = (high * 100) / 124, hangs = (name, [x, y], light) => `<image href="${addresses.get(name)}" x="${x - wide / 2}" y="${y}" width="${wide}" height="${high}" opacity="${light}"/>`;
+            return `<radialGradient id="base-paperlight"><stop offset="0.15" stop-color="#ffdf9a" stop-opacity="0.75"/><stop offset="1" stop-color="#ffcf80" stop-opacity="0"/></radialGradient>${lanternString()}`
+                + LANTERNS.at.map((at, i) => `<circle cx="${at[0]}" cy="${at[1] + high * 0.5}" r="25" fill="url(#base-paperlight)" opacity="${glow[i]}"/>${hangs(`paper-${i}`, at, 1)}${hangs(`paper-${i}-lit`, at, glow[i])}`).join('');
+        },
+    },
     lantern: { needs: ['lantern'], svg: ({ color = '#ffd66b' } = {}) => `<circle cx="0" cy="-34" r="30" fill="${color}" opacity="0.5"/>${put('lantern', 35)}<circle cx="0" cy="-31" r="11" fill="${color}" opacity="0.45"/>` },
     starlamp: { needs: ['starlamp'], svg: () => STAR_LIGHT + put('starlamp', 36) },
     berry: { needs: ['berry'], svg: () => put('berry', 24) },

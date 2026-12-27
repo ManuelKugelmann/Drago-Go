@@ -10,21 +10,24 @@
 // outside: the child has to go out for it; a day asks for one such goal at most, if it can
 // urgent:  always among the day's goals when it can be reached (a hungry dragon comes before any draw)
 // daily:   one of these is among the goals of every day: tasks come first in this game
+// aim:     the goal in two or three words, for a call; unit: what is counted, after "von 10"
+// wish:    how a dragon asks for it (src/quests/telling.js); part(count, target): what it says on the way there, at the counts of `tells`
 // first:   only ever asked on the very first day (FIRST_DAY below), never drawn for a later day
+const tasks = (count, target) => (target - count === 1 ? 'Nur noch eine Aufgabe, dann leuchtet unsere Laterne!' : `Schon ${count} von ${target} Aufgaben! Weiter so!`);
 export const QUESTS = [
-    { id: 'find-1', picture: 'dragon', at: 'map', text: 'Finde einen neuen Drachen', event: 'friend:new', target: 1, needs: [], outside: true },
-    { id: 'find-first', picture: 'dragon', at: 'map', text: 'Finde einen Drachen', event: 'friend:new', target: 1, needs: [], outside: true, first: true },
-    { id: 'berries-5', picture: 'things/berry', at: 'map', text: 'Pflücke 5 Beeren', event: 'berries:picked', sum: 'count', target: 5, needs: ['room'], outside: true },
-    { id: 'walk-600', picture: 'things/map', at: 'map', text: 'Laufe 600 Meter', event: 'walk:stretch', sum: 'meters', target: 600, needs: [], outside: true },
-    { id: 'tasks-5', picture: 'things/slate', at: 'home', text: 'Löse 5 Aufgaben', event: 'task:solved', target: 5, needs: [], daily: true },
-    { id: 'tasks-10', picture: 'things/slate', at: 'home', text: 'Löse 10 Aufgaben', event: 'task:solved', target: 10, needs: ['friend'], daily: true },
-    { id: 'tasks-20', picture: 'things/slate', at: 'home', text: 'Löse 20 Aufgaben', event: 'task:solved', target: 20, needs: ['friend'], daily: true },
-    { id: 'game-1', picture: 'things/toy-ball', at: 'home', text: 'Gewinne ein Spiel', event: 'game:won', target: 1, needs: ['game'] },
-    { id: 'game-2', picture: 'things/toy-ball', at: 'home', text: 'Gewinne zwei Spiele', event: 'game:won', target: 2, needs: ['game'] },
-    { id: 'feed-1', picture: 'things/bowl', at: 'home', text: 'Füttere einen Drachen', event: 'dragon:fed', target: 1, needs: ['hungry'], urgent: true },
-    { id: 'gems-1', picture: 'things/toy-gems', at: 'home', text: 'Gewinne Drachen\u00adsteine', event: 'game:won', only: { game: 'gems' }, target: 1, needs: ['gems'] },
-    { id: 'island-1', picture: 'things/crystal-cave', at: 'home', text: 'Schaffe ein Aben\u00adteuer', event: 'island:done', target: 1, needs: ['friend'] },
-    { id: 'crystal-1', picture: 'things/crystal-2', at: 'home', text: 'Finde einen Glitzer\u00adkristall', event: 'secret:found', target: 1, needs: ['crystal'] },
+    { id: 'find-1', picture: 'dragon', at: 'map', text: 'Finde einen neuen Drachen', aim: 'ein neuer Drache', wish: 'Gehen wir heute raus? Draußen wartet ein neuer Drache auf uns.', event: 'friend:new', target: 1, needs: [], outside: true },
+    { id: 'find-first', picture: 'dragon', at: 'map', text: 'Finde einen Drachen', aim: 'ein Drache', wish: 'Draußen auf der Karte wartet ein Drache auf dich.', event: 'friend:new', target: 1, needs: [], outside: true, first: true },
+    { id: 'berries-5', picture: 'things/berry', at: 'map', text: 'Pflücke 5 Beeren', aim: '5 Beeren', unit: 'Beeren', wish: 'Pflücken wir heute draußen 5 Beeren?', part: (count) => `Schon ${count} von 5 Beeren im Korb!`, tells: [3], event: 'berries:picked', sum: 'count', target: 5, needs: ['room'], outside: true },
+    { id: 'walk-600', picture: 'things/map', at: 'map', text: 'Laufe 600 Meter', aim: '600 Meter', unit: 'Metern', wish: 'Laufen wir heute 600 Meter zusammen?', part: (count) => `Schon ${count} von 600 Metern sind wir gelaufen!`, tells: [200, 400], event: 'walk:stretch', sum: 'meters', target: 600, needs: [], outside: true },
+    { id: 'tasks-5', picture: 'things/slate', at: 'home', text: 'Löse 5 Aufgaben', aim: '5 Aufgaben', unit: 'Aufgaben', wish: 'Schaffen wir heute 5 Aufgaben zusammen?', part: tasks, tells: [3, 4], event: 'task:solved', target: 5, needs: [], daily: true },
+    { id: 'tasks-10', picture: 'things/slate', at: 'home', text: 'Löse 10 Aufgaben', aim: '10 Aufgaben', unit: 'Aufgaben', wish: 'Schaffen wir heute 10 Aufgaben zusammen?', part: tasks, tells: [5, 9], event: 'task:solved', target: 10, needs: ['friend'], daily: true },
+    { id: 'tasks-20', picture: 'things/slate', at: 'home', text: 'Löse 20 Aufgaben', aim: '20 Aufgaben', unit: 'Aufgaben', wish: 'Schaffen wir heute 20 Aufgaben zusammen?', part: tasks, tells: [5, 10, 15, 19], event: 'task:solved', target: 20, needs: ['friend'], daily: true },
+    { id: 'game-1', picture: 'things/toy-ball', at: 'home', text: 'Gewinne ein Spiel', aim: 'ein Spiel gewinnen', wish: 'Gewinnst du heute ein Spiel mit mir?', event: 'game:won', target: 1, needs: ['game'] },
+    { id: 'game-2', picture: 'things/toy-ball', at: 'home', text: 'Gewinne zwei Spiele', aim: 'zwei Spiele gewinnen', wish: 'Gewinnen wir heute zwei Spiele?', part: () => 'Noch ein Spiel gewinnen, dann leuchtet unsere Laterne!', tells: [1], event: 'game:won', target: 2, needs: ['game'] },
+    { id: 'feed-1', picture: 'things/bowl', at: 'home', text: 'Füttere einen Drachen', aim: 'einen Drachen füttern', wish: 'Einer von uns hat Hunger. Gibst du ihm heute eine Beere?', event: 'dragon:fed', target: 1, needs: ['hungry'], urgent: true },
+    { id: 'gems-1', picture: 'things/toy-gems', at: 'home', text: 'Gewinne Drachen\u00adsteine', aim: 'Drachensteine gewinnen', wish: 'Gewinnen wir heute eine Runde Drachensteine?', event: 'game:won', only: { game: 'gems' }, target: 1, needs: ['gems'] },
+    { id: 'island-1', picture: 'things/crystal-cave', at: 'home', text: 'Schaffe ein Aben\u00adteuer', aim: 'ein Abenteuer', wish: 'Gehen wir heute auf ein Abenteuer?', event: 'island:done', target: 1, needs: ['friend'] },
+    { id: 'crystal-1', picture: 'things/crystal-2', at: 'home', text: 'Finde einen Glitzer\u00adkristall', aim: 'ein Glitzerkristall', wish: 'Im Abenteuer ist ein Glitzerkristall versteckt. Suchen wir ihn heute?', event: 'secret:found', target: 1, needs: ['crystal'] },
 ];
 
 /**
@@ -58,4 +61,13 @@ export const QUEST_TEXT = {
     full: 'Alle Laternen leuchten! Ein neuer Stern steht am Himmel. Morgen gibt es neue Ziele.',
     done: 'Diese Laterne leuchtet schon. Toll gemacht!',
     nights: (days) => (days === 1 ? 'Der Stern oben ist für einen Tag, an dem alle Laternen geleuchtet haben.' : `Die ${days} Sterne oben sind für ${days} Tage, an denen alle Laternen geleuchtet haben.`),
+};
+
+/** What the dragons say about the goals of the day (src/quests/telling.js). */
+export const GOAL_WORDS = {
+    done: (berries) => (berries ? `Ziel geschafft! Unsere Laterne in der Bücherei leuchtet, und ${berries} Beeren sind im Korb.` : 'Ziel geschafft! Unsere Laterne in der Bücherei leuchtet.'),
+    call: (aim) => `Unser Ziel: ${aim}!`,
+    onWay: (count, target, unit) => `Schon ${count} von ${target} ${unit}!`,
+    full: 'Alle drei Laternen leuchten! Das war ein toller Tag mit dir.',
+    where: 'In der Bücherei hängen unsere Laternen. Jede ist ein Ziel für heute.',
 };

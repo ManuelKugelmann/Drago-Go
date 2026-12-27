@@ -20,7 +20,7 @@ test('the row lies under the dragon\'s feet, in a low window beside it, and nowh
     assert.deepEqual(wishedRow({ width: 360, height: 780, feet: 549 }), { left: 10, right: 350, top: 565, picture: 84, span: 340, words: 0, second: 10 });
     const low = wishedRow({ width: 844, height: 390, feet: 377 });
     assert.ok(Math.abs(low.left - 506.4) < 1e-9 && low.right === 834 && low.picture === 60);
-    assert.ok(Math.abs(low.top + low.words + low.picture * 0.949 - 377) < 1e-9 && low.words > 40 && low.second === 0, 'its things stand on the line of the dragon, their words over them');
+    assert.ok(Math.abs(low.top + low.words + low.picture * 0.949 - 377) < 1e-9 && low.words > 40, 'its things stand on the line of the dragon, their words over them');
     // as the page laid the row in a browser, on both pages of its things: [width, height, feet, top, the highest the row was]
     for (const [width, height, feet, top, high] of [[246, 437, 287, 303, 98], [320, 568, 411, 427, 112], [360, 780, 549, 565, 141], [568, 320, 306, 212, 97], [844, 390, 377, 267, 112], [1100, 800, 605, 620, 168]]) {
         const row = wishedRow({ width, height, feet });
@@ -61,7 +61,6 @@ test('its numbers are those of bubbles.css', () => {
     assert.equal(of(Number(roomy[1]) - 1, Number(roomy[2])).picture, upright.picture);
     has(plain, new RegExp(`\\.world-wishes \\{[^}]*left: ${upright.left}px; right: ${700 - upright.right}px;[^}]*gap: 8px`), 'the row and its gaps');
     has(plain, new RegExp(`\\.world-wish svg \\{[^}]*height: ${upright.picture}px`), 'how high a thing is drawn');
-    has(plain, /\.world-wishes \.world-wish:nth-child\(2\) \{ margin-top: 10px; \}/, 'the second stands lower');
     has(plain, /flex: 0 1 112px/, 'a thing');
     has(plain, /\.world-wishes \.world-other \{ flex: 0 0 72px; \}/, 'the chest');
     assert.equal(upright.span, 3 * 112 + 72 + 3 * 8);

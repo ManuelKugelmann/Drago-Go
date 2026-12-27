@@ -185,7 +185,7 @@
 }
 /* a phone whose writing is set large */
 @media (max-width: 300px) {
-    .garden-header h2 { opacity: 0; width: 0; } /* no room for the name; it is still read out */
+    .garden-header .sign-name { position: absolute; opacity: 0; width: 0; } /* no room for the name; it is still read out */
 }
 @media (prefers-reduced-motion: reduce) {
     .garden-shadow, .garden-built .garden-shadow, .garden-guide > .garden-funkel { animation: none; }

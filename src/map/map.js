@@ -24,6 +24,7 @@ import { watchSpeed } from '../speed.js';
 import { askBetween, mayAsk, watchShare } from '../between.js';
 import { earnStars } from '../garden/earn.js';
 // Loaded with the map, like the home screen (see there).
+import { goalCall, goalNews } from '../quests/telling-now.js';
 import { questKeeper } from '../quests/watch.js';
 import { grow, growthOf } from '../care/growth.js';
 import { wildGrowth, wildLook, wildXp } from '../care/wild.js';
@@ -210,12 +211,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
 
     let firstFriend = null; // the child has not been with it at home yet
     /** What they call out of the portal just now; who has gone exploring is not in there. */
-    async function callsNow() {
+    async function callsNow(turn) {
         if (firstFriend) return [{ id: firstFriend.id, name: firstFriend.name, want: 'home' }];
-        const [records, book, egg, ripe] = await Promise.all([load('care', {}), load('growth', {}), load('egg', null), somethingRipe()]), home = friends.filter(({ id }) => id !== explorer?.friend.id);
+        const [records, book, egg, ripe, goal] = await Promise.all([load('care', {}), load('growth', {}), load('egg', null), somethingRipe(), goalCall(turn)]), home = friends.filter(({ id }) => id !== explorer?.friend.id);
         const lateOf = ({ id }) => sleepinessNow(grade, growthOf(book[id]).growth), up = home.find((friend) => lateOf(friend) === 'awake');
         const waits = [eggOf(egg).nest && 'egg', ripe && 'ripe'].filter((want) => want && up); // what needs somebody who is awake
-        return [...callsOf(home, records, Date.now(), lateOf), ...waits.map((want) => ({ id: up.id, name: up.name, want }))];
+        return [...callsOf(home, records, Date.now(), lateOf), ...waits.map((want) => ({ id: up.id, name: up.name, want })), ...(goal && up ? [{ id: up.id, name: up.name, want: 'goal', words: goal }] : [])];
     }
 
     // What the child has earned for good (the star lantern of the adventure) hangs at the gate.
@@ -228,8 +229,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     on('quest:done', async () => {
         const count = await load('food', 0);
         showFood(count);
-        toast('Ziel geschafft!');
     });
+    /** Has a goal come nearer, one of the dragons says so as soon as nothing lies on top of the map. */
+    function tellGoal() {
+        const words = inEncounter || document.hidden || topScreen() ? null : goalNews();
+        if (words) toast(friends.length ? `${friends[Math.floor(Math.random() * friends.length)].name}: ${words}` : words, 5000);
+    }
 
     /** The berry basket in the corner: fuller the more berries there are, with the number on a wooden tag. */
     function showFood(count) {
@@ -948,10 +953,10 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         showGoals();
         on('quests:changed', showGoals);
         showFriends();
-        portalCall = createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen(), calls: callsNow, go: ({ id, want }) => (want === 'ripe' ? visitField() : visitHome({ to: want === 'egg' ? EGG_PLACE.room : id })) });
+        portalCall = createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen(), calls: callsNow, go: ({ id, want }) => (want === 'ripe' ? visitField() : visitHome({ to: { egg: EGG_PLACE.room, goal: 'nook' }[want] ?? id })) });
         on('back:map', () => { if (land !== OUTSIDE) darken().then(() => goInto(OUTSIDE)); toast('Noch einmal zurück beendet das Spiel.'); });
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
-        setInterval(() => { slowDown(); refresh(); refreshHint(); showThrow(); }, REFRESH_MS);
+        setInterval(() => { slowDown(); refresh(); refreshHint(); showThrow(); tellGoal(); }, REFRESH_MS);
     }
 
     /** Nobody is near for a while: a hand shows once that a berry brings somebody. */

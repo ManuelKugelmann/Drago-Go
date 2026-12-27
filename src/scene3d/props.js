@@ -58,7 +58,7 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
 
     return {
         /** buttons: of the page, each with one svg in it; view: the camera as it stands when nothing moves. To be called whenever the page has moved them.
-         * feet: Map button -> the point of the scene its thing stands on (or hangs at); the others stand on the level ground where the page has them. */
+         * feet: Map button -> { at: the point of the scene its thing stands on, hangs: it hangs there, over no ground that shows its shadow }; the others stand on the level ground where the page has them. */
         lay(buttons, view, feet = null) {
             for (const one of things) if (one?.off) one.button.style.translate = '';
             const screen = canvas.getBoundingClientRect(), before = things;
@@ -66,13 +66,13 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
             things = [...buttons].map((button, index) => {
                 button.classList.add('in-scene'); // it stirs here, not on the page
                 const svg = button.querySelector('svg'), box = svg.getBoundingClientRect(), { y, height } = svg.viewBox.baseVal;
-                const foot = feet?.get(button) ?? (box.height ? groundAt(view, ...at(box.left + box.width / 2, box.top + box.height * (-y / height))) : null);
+                const own = feet?.get(button), foot = own?.at ?? (box.height ? groundAt(view, ...at(box.left + box.width / 2, box.top + box.height * (-y / height))) : null);
                 if (!foot) return null;
                 const here = project(view, foot), above = project(view, [foot[0], foot[1] + 1, foot[2]]), unit = ((above.y - here.y) / 2) * screen.height; // px of one unit there
                 const word = button.textContent; // the page makes its buttons anew after every tap; what stood there before does not come again
                 // room: how far it may go to the left and to the right with a leaning eye before its word would leave the screen, px
                 const whole = button.getBoundingClientRect(), room = [Math.min(0, ROOM - (whole.left - screen.left)), Math.max(0, screen.right - ROOM - whole.right)];
-                return { button, index, word, foot, rest: here, screen, room, unit, slip: 0, off: '', height: box.height / unit, width: box.width / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
+                return { button, index, word, foot, hangs: own?.hangs === true, rest: here, screen, room, unit, slip: 0, off: '', height: box.height / unit, width: box.width / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
             });
             for (const one of before) if (one && !things.some((each) => each?.index === one.index)) { taken = true; for (const key of ['prop', 'shadow']) stage.remove(`${key}-${one.index}`); if (footing) stage.mesh(`footing-${one.index}`, NOTHING, footing.picture); }
         },
@@ -108,7 +108,7 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
                 const x = one.foot[0] + one.slip;
                 if (footing) layStone(one, x);
                 if (made.lies) stage.sheet(`shadow-${one.index}`, { at: [x, one.foot[1] - LOWER * size.height, one.foot[2]], ...size, below: made.below, picture: shadeOf(made.picture, dark), onTop: true, over: true, always: true });
-                else {
+                else if (!one.hangs) {
                     const under = shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), shade: FIRM, tone: dark });
                     stage.sheet(`shadow-${one.index}`, { ...under, at: [under.at[0], one.foot[1], under.at[2]], below: BEFORE, over: true, always: true });
                 }

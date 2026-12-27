@@ -15,9 +15,9 @@ export function createQuestKeeper({ load, update, on, emit, earnStars, now, poss
 
     async function counted(event, data) {
         const can = await possible();
-        let result = null, changed = false;
+        let result = null, changed = false, before = null;
         await update('quests', null, (stored) => {
-            const before = today(stored, now(), can, pool, perDay, firstDay);
+            before = today(stored, now(), can, pool, perDay, firstDay);
             result = count(before, event, data, pool);
             changed = result.state !== before;
             return result.state;
@@ -29,7 +29,7 @@ export function createQuestKeeper({ load, update, on, emit, earnStars, now, poss
             if (paid) await update('food', startFood, (have) => addFood(have, paid));
             emit('quest:done', { id, stars, berries: paid });
         }
-        if (changed) emit('quests:changed', {});
+        if (changed) emit('quests:changed', { before: before.goals, after: result.state.goals, full: result.full });
     }
 
     return {

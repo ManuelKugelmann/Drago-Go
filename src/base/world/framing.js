@@ -12,7 +12,7 @@ const CAUGHT = 0.6; // the first the child sees through the opening, as a share 
 
 /** The flight for a window of this shape (width / height). seen: how far the painter sees to one side, as a tangent, in the painting that is shown there. */
 export function flightIn(world, aspect) {
-    const { picture, flight } = world, stands = Object.values(world.stands ?? {}).filter(({ y }) => y > picture.horizon), under = stands.length ? FOOT : UNDER;
+    const { picture, flight } = world, stands = Object.values(world.stands ?? {}).filter(({ hangs }) => !hangs), under = stands.length ? FOOT : UNDER;
     const places = placesIn({ picture, homes: [...world.homes, ...(world.seen ?? [])] }), half = extentsOf(1, 'sit').long / 2 / PAINTED;
     const wide = Math.max(...places.map(({ x, tall }) => Math.abs(x - 0.5) + tall * half + SIDE), ...stands.map(({ x }) => Math.abs(x - 0.5) + BESIDE));
     const top = Math.min(...places.map(({ y, tall }) => y - tall)) - OVER, low = Math.max(...places.map(({ y }) => y), ...stands.map(({ y }) => y));
