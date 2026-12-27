@@ -8,7 +8,7 @@ import { natureOf, tallOf } from '../painted/body.js';
 import { mirrored, together } from '../painted/rig/light.js';
 import { glowOf, signsAt } from '../painted/signs.js';
 import { paintSpecks } from '../painted/specks.js';
-import { deskOf, filesOf, putAway, stay } from './desk.js';
+import { deskOf, filesOf, isFine, putAway, stay } from './desk.js';
 import { createForm } from './form.js';
 import { createMorsel } from './morsel.js';
 import { actionOf, headingOf, movesOf } from './moves.js';
@@ -42,7 +42,7 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
         if (made && made.growth === growth && made.fed === fed) return made;
         if (made) clear();
         const air = airOf();
-        return (made = { growth, fed, air, form: createForm(shared, { dragon, growth, fed, air }), morsels: new Map() });
+        return (made = { growth, fed, air, form: createForm(shared, { dragon, growth, fed, air, fine: isFine() }), morsels: new Map() });
     }
     function clear() {
         for (const morsel of made.morsels.values()) morsel.dispose();

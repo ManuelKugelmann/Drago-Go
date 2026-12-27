@@ -11,11 +11,12 @@ import { TABLE } from '../painted/colours.js';
 import { createAura } from './aura.js';
 import { DABS, dabs } from './dabs.js';
 import { FOOTING, spotsUnder } from './footing.js';
+import { finer } from './finer.js';
 import { graspOf, lipsOf } from './grasp.js';
 import { linesOf, unpacked } from './laid-file.js';
 import { poseOf } from './poses.js';
 import { byAge, reshaped } from './reshape.js';
-import { bonesOf, NECK, surfaceOf } from './rig.js';
+import { bonesOf, NECK, PIECE, surfaceOf } from './rig.js';
 import { measureOf, settled, STILL } from './settle.js';
 import { strideOf } from './steps.js';
 import { BODY, BROW, CLEAR, inAir, OUTLINE, SHADOW } from './shade.js';
@@ -73,12 +74,14 @@ export async function loadForm(name, most, { fins = Infinity, coarse = false } =
 }
 
 /** The net of one dragon and the colours of its painting. */
-function ownOf(shared, dragon, growth, fed) {
+function ownOf(shared, dragon, growth, fed, fine) {
     const { rig, surface, fins } = shared, colours = tintOf(dragon), net = reshaped(rig, surface, dragon, { growth, fed, colours, fins }), geometry = new BufferGeometry(), marks = marksOn(dragon, rig), table = new Data3DTexture(colours.table ?? plainTable(), TABLE, TABLE, TABLE), root = wingRootsOf({ species: shared.name, look: dragon.look });
-    for (const [key, values, size] of [['position', net.positions, 3], ['normal', net.normals, 3], ['made', net.made, 3], ['uv', net.uvs, 2], ['skinIndex', net.held, 4], ['skinWeight', net.weights, 4], ['rough', net.rough, 1], ['tone', net.tones, 4]]) geometry.setAttribute(key, new BufferAttribute(values, size));
-    geometry.setIndex(new BufferAttribute(net.index, 1));
     const skin = skinnedAs(dragon), lies = skin ? (shared.lines ??= linesOf(rig, surface)) : shared.lines, { back, ends } = shadesOf(shared.name);
-    if (lies) for (const [key, values, size] of [['laid', lies.laid, 4], ['limb', lies.limb, 2]]) { const all = new Float32Array((net.positions.length / 3) * size); all.set(values); geometry.setAttribute(key, new BufferAttribute(all, size)); }
+    const more = { made: [net.made, 3], uv: [net.uvs, 2], rough: [net.rough, 1], tone: [net.tones, 4] };
+    if (lies) for (const [key, values, size] of [['laid', lies.laid, 4], ['limb', lies.limb, 2]]) { const all = new Float32Array((net.positions.length / 3) * size); all.set(values); more[key] = [all, size]; }
+    const { pieces, rough } = surface, seen = fine ? finer(net, more, (point) => pieces[point] === PIECE.body && rough[point] >= 0 && rough[point] < 1.5) : { ...net, more: Object.fromEntries(Object.entries(more).map(([key, [values]]) => [key, values])) };
+    for (const [key, values, size] of [['position', seen.positions, 3], ['normal', seen.normals, 3], ['skinIndex', seen.held, 4], ['skinWeight', seen.weights, 4], ...Object.entries(more).map(([key, [, size]]) => [key, seen.more[key], size])]) geometry.setAttribute(key, new BufferAttribute(values, size));
+    geometry.setIndex(new BufferAttribute(seen.index, 1));
     Object.assign(table, { minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
     const uniforms = {
         table: { value: table }, rainbow: { value: colours.rainbow }, hideAt: { value: new Vector2(...net.hide) }, rootHow: { value: new Vector4(root.many, root.long, root.blunt, root.wild) }, rootShaft: { value: root.shaft }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
@@ -120,8 +123,8 @@ const plainTable = () => Uint8Array.from({ length: TABLE ** 3 * 4 }, (_, i) => {
 
 /** dragon: { species, look, seed } with its growth: it is that one, with all it has of its own (only for a form with `grow`); left out: as its kind is. air: { uniforms, code } of the place, its code defines `vec3 airOver(vec3 c)` (haze, night; the uniforms are used as they are, not copied).
  -> { group, drawn: how much smaller it is to be shown for its build, stride: how far it goes in one round of 'walk', in its own height, pose({ action, time, look, nod, talk, shut, gaze: [right, up], -1..1, where its eyes look, spread: 0..1, how far wings that can fold are open on foot }), light({ width, height, line, view: towards the eye, sun?: where the light of the place comes from, lamps?: [{ at, color, strength }] near by }), skin(on), shadow(on), rests({ ground, shade, much }), dispose() } */
-export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } = {}) {
-    const { rig, map, skins, growths, head } = shared, own = dragon && rig.grow ? ownOf(shared, dragon, growth, fed) : null, geometry = own?.geometry ?? shared.geometry;
+export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fine = false } = {}) {
+    const { rig, map, skins, growths, head } = shared, own = dragon && rig.grow ? ownOf(shared, dragon, growth, fed, fine) : null, geometry = own?.geometry ?? shared.geometry;
     const list = own?.bones ?? bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
     const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, fours: dragon?.look?.gait === 'four', neck: neckOf(dragon?.look), curls: TAIL_CURLS[dragon?.species], wings: rig.wings, folded: own?.folds ? WING_TYPES[dragon.look.wingType].rest.pose : null }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = eyesOf({ ...EYES, ...rig.eye }, own && dragon.look, own ? growth : 1), defines = { ...(own && { OWN: 1 }), ...(own?.laid && { LAID: 1 }), ...(own?.hided && { HIDED: 1 }), ...(head && { HEADED: 1 }) };
     for (const { key, up, at } of list) {

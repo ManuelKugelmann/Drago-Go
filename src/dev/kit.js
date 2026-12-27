@@ -11,7 +11,7 @@ import { formFor } from '../dragons/form/which.js';
 import { PARTS, seedOf } from './dragon-axes.js';
 import { anyLook, noteOf, without } from './kit-look.js';
 
-const PAINTING = 512, SHARP = 2, LINE = 1.3; // px of its painting; px of the picture for one of the screen at the most; how thick its contour is
+const PAINTING = 1024, SHARP = 2, LINE = 1.3; // px of its painting; px of the picture for one of the screen at the most; how thick its contour is
 const ROUND = 6; // seconds, as in painted/motion.js
 const BY_FINGER = 0.011, NEAREST = 5, LOW = -0.35, HIGH = 1.2, HEAD = [0.08, 0.8], MIDDLE = [-0.12, 0.52], TALL = 1.32, WIDE = 1.45; // radians for a px; how much nearer than the whole dragon the eye comes; radians it looks down; heights: where its head is, its middle, how much is seen of it
 const POSES = [['steht', 'stand', 0.3], ['geht', 'walk', 0.9], ['fliegt', 'fly', 0.9], ['sitzt', 'sit', 0.3], ['liegt', 'lie', 0.3]]; // rounds in a second
@@ -56,7 +56,7 @@ export function openKit(first = {}) {
                 shared = next;
             }
             drop();
-            form = createForm(shared, { dragon, growth: now.growth, fed: now.fed });
+            form = createForm(shared, { dragon, growth: now.growth, fed: now.fed, fine: true });
             scene.add(form.group);
         } catch (error) { note.textContent = `Das ging nicht: ${error.message}`; }
     }
