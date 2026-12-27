@@ -17,11 +17,11 @@ spec = importlib.util.spec_from_file_location('build_island', Path(__file__).wit
 noise, fbm, step, on, GPU = island.noise, island.fbm, island.step, island.on, island.GPU
 
 NAME = sys.argv[1]; TALL = NAME == 'summit'  # a way of 43 rows up a mountain: a tall picture, seen from far away, so that its upper half is not seen from below
-WIDE, HIGH = (1920, 3712) if TALL else (3072, 2304)
+WIDE, HIGH = (1920, 4032) if TALL else (3072, 2304)  # over the summit there is sky for the stars at the end of the story
 CELL, ROW = 6., 6.9          # how wide a square is, and how far one row lies behind the other
 RISE, STEP_UP = 2. if TALL else 1.45, 2.6    # so much higher lies every row than the one before it; and a terrace above the one it is entered from
 DOWN, AWAY = math.radians(20), 900. if TALL else 250.  # how steeply the eye looks down, and how far away the middle of the picture is
-UP = .1512 if TALL else .1935  # half of what it sees upright, for one metre of the way it looks
+UP = .16423 if TALL else .1935  # half of what it sees upright, for one metre of the way it looks
 C, S = math.cos(DOWN), math.sin(DOWN)
 SEA_ENDS, NEAREST = AWAY + (360 if TALL else 220), AWAY - (190 if TALL else 120)  # so far away the sea lies in the haze and the sky begins
 LOW = 1.6                    # the lowest row lies so high above the sea
@@ -62,7 +62,7 @@ def bent(c, r):
 CELLS = [(c, r, 2 if wild(c, r) else 1 if (c, r) in FORDS else KIND.get(sign(c, r), 4)) for r in range(-4, H + 3) for c in range(-4, W + 4)]
 SPOTS = [bent(c, r) for c, r, _ in CELLS]
 CALM = {'oasis': (12, 6, .22)}.get(NAME)  # from this row up to that one the land hardly rises: a pond with banks lies there, not a gorge
-FAR_BACK = (H - 1) * ROW; MIDDLE = (0., LOW + RISE * (H - 1) / 2 + (1. if TALL else -2.6 if CALM else 2.), FAR_BACK / 2 + 7.5); EYE = (0., MIDDLE[1] + AWAY * S, MIDDLE[2] - AWAY * C)
+FAR_BACK = (H - 1) * ROW; MIDDLE = (0., LOW + RISE * (H - 1) / 2 + (12. if TALL else -2.6 if CALM else 2.), FAR_BACK / 2 + (11.5 if TALL else 7.5)); EYE = (0., MIDDLE[1] + AWAY * S, MIDDLE[2] - AWAY * C)
 
 def terraces():
     """what hangs together is a terrace; one that is entered from below lies higher than the one before it -> how much higher every square lies"""
@@ -168,7 +168,7 @@ def beyond_openings(ground, X, D):
 NET = (2600, 2600); LAND = (-170., 170., -34., FAR_BACK + 200 if TALL else 340.)
 # x, d, height, half as wide, half as long, how much it leans
 BEYOND = [(-46, FAR_BACK + 46, 40, 74, 58, .3), (4, FAR_BACK + 84, 36, 66, 66, -.2), (54, FAR_BACK + 50, 34, 66, 52, -.35), (-104, FAR_BACK + 66, 22, 46, 44, .2), (112, FAR_BACK + 74, 18, 50, 46, .1)]
-if TALL: BEYOND = [(-62, FAR_BACK + 120, 128, 60, 50, .3), (58, FAR_BACK + 130, 122, 70, 50, -.25), (6, FAR_BACK + 150, 112, 90, 46, .1)]  # one stands on the mountain: only its neighbours look over the rim
+if TALL: BEYOND = [(-62, FAR_BACK + 120, 100, 60, 50, .3), (58, FAR_BACK + 130, 95, 70, 50, -.25), (6, FAR_BACK + 150, 82, 90, 46, .1)]  # one stands on the mountain: only its neighbours look over the rim
 def of_net(net, x, d):
     u, v = (x - LAND[0]) / (LAND[1] - LAND[0]) * 2 - 1, (d - LAND[2]) / (LAND[3] - LAND[2]) * 2 - 1
     return torch.nn.functional.grid_sample(net[None, None], torch.stack([v, u], -1)[None], align_corners=True, padding_mode='border')[0, 0]
