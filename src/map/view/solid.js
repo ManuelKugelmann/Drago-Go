@@ -113,7 +113,7 @@ export function createView(container, { at, metres, on }) {
     sky.frustumCulled = false;
     scene.add(sky);
     const clouds = createClouds(scene, { order: LAYER.sky + 0.2, heaped: sky.material.uniforms.heaped, onChange: touch });
-    const figures = createFigures(scene, { hits, world, relief, still, onChange: touch });
+    const figures = createFigures(scene, { hits, world, relief, still, onChange: touch, ready: (object) => renderer.compileAsync(object, camera, scene) });
 
     // Android takes the graphics away from a page that was out of sight for long: what the page did not keep is made anew
     canvas.addEventListener('webglcontextrestored', () => { skins.renew(); plants.renew(); figures.renew(); on.renewed(); touch(); });

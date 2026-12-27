@@ -25,8 +25,8 @@ const AIR = `${VEIL} uniform vec3 light; uniform float shown, away;
         return airy(c * mix(vec3(1.0), light, 0.4), 0.6 * away * (1.0 - weather.z));
     }`;
 
-/** -> { embody(dragon, heading) -> Promise of a body or null, drop(body) } */
-export function createBodies(scene) {
+/** ready(object) -> Promise: the graphics card has the shaders of what is in it (solid.js). -> { embody(dragon, heading) -> Promise of a body or null, drop(body) } */
+export function createBodies(scene, ready) {
     const files = new Map(); // form -> { asked: Promise, used: by so many }
     const view = new Vector3();
 
@@ -59,6 +59,7 @@ export function createBodies(scene) {
             root.visible = false;
             root.add(form.group);
             scene.add(root);
+            await ready(root); // its picture stands there meanwhile: drawn at once, the whole map would stand still for it
             let head = 0;
             return {
                 heading,

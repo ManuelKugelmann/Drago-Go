@@ -48,9 +48,9 @@ function textureOf(canvas, once = false) {
     return texture;
 }
 
-/** hits: the element the buttons live in. world: createWorld(). relief: createRelief(). still: nothing moves by itself, what changes is so at once. onChange(): something looks different now. */
-export function createFigures(scene, { hits, world, relief, still, onChange }) {
-    const all = new Set(), blobs = createBlobs(scene), bodies = createBodies(scene);
+/** hits: the element the buttons live in. world: createWorld(). relief: createRelief(). still: nothing moves by itself, what changes is so at once. onChange(): something looks different now. ready: of createBodies(). */
+export function createFigures(scene, { hits, world, relief, still, onChange, ready }) {
+    const all = new Set(), blobs = createBlobs(scene), bodies = createBodies(scene, ready);
     let last = 0, followed = -1, calm = false;
     const spot = new Vector3(), size = sizesOn(window.innerWidth, window.innerHeight);
 
