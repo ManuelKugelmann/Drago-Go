@@ -105,7 +105,7 @@ export const EARS = {
 
 /** What each kind has by nature: { part: 'way material', ears }. What is painted of flames, waves, sand and crystals on its form goes away for it. */
 export const KIND_GROWTHS = {
-    frostling: { ridge: 'triple thorn', plume: 'fork thorn', spurs: 'joints thorn', ears: 'disc' },
+    frostling: { ridge: 'triple thorn', plume: 'fork thorn', spurs: 'joints thorn', ears: 'none' },
     schneeflitz: { ridge: 'low fur', plume: 'tuft fur', skirt: 'ruffs fur', ears: 'lynx' },
     zapfenzahn: { ridge: 'double plate', plume: 'single plate', spurs: 'heels plate', ears: 'none' },
     glitzerfirn: { ridge: 'triple feather', plume: 'fan feather', crest: 'comb feather', coat: 'mane feather', ears: 'deer' },

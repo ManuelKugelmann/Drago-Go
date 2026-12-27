@@ -1,8 +1,10 @@
 // A dragon as a 3D form with its painting laid on, in a three.js scene. With a dragon it gets its colours, age, build and all it wears.
 import { AddEquation, BackSide, Bone, BufferAttribute, BufferGeometry, Color, CustomBlending, Data3DTexture, DoubleSide, Group, LinearFilter, Matrix4, Mesh, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, Texture, Vector2, Vector3, Vector4 } from 'three';
+import { auraOf } from '../../data/dragonAuras.js';
 import { SMIRKS, TAIL_CURLS } from '../../data/dragonFormParts.js';
 import { WING_TYPES } from '../../data/dragonWingTypes.js';
 import { TABLE } from '../painted/colours.js';
+import { createAura } from './aura.js';
 import { FOOTING, spotsUnder } from './footing.js';
 import { graspOf, lipsOf } from './grasp.js';
 import { poseOf, strideOf } from './poses.js';
@@ -129,6 +131,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
     }));
     const spots = Array.from({ length: FOOTING }, () => new Vector4()), shadow = new Mesh(new PlaneGeometry(2.4, 1.6), materials[2]), here = new Vector3();
     Object.assign(materials[2].uniforms, { spots: { value: spots }, shade: { value: new Vector4(...SHADE, 1) } });
+    const aura = dragon && auraOf(dragon), about = aura ? createAura(aura, air) : null;
+    if (about) group.add(about.mesh);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = LIES;
     group.add(shadow);
@@ -179,6 +183,11 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
             toHead.multiplyMatrices(bones.head.matrixWorld, skeleton.boneInverses[headIndex]).invert();
             uniforms.eyeView.value.copy(view).transformDirection(toHead);
         },
+        /** What comes off it (data/dragonAuras.js), after light(). at: 0..1 round and round, null: nothing */
+        floats(at) {
+            if (!about) return;
+            if (at === null) about.mesh.visible = false; else about.show(at, (bone, [x, y, z]) => bones[bone].localToWorld(here.set(x, y, z)), group.scale.y);
+        },
         /** How low it is seen when it rests like that ('sit', 'lie') or stands, heights from where it is put; heading: of its body, up: what is up in the picture, [x, y, z] */
         low(action, heading, up) { return (lows[`${action} ${heading.toFixed(2)}`] ??= Math.min(...Object.values(lowest(poseOf(rest, action, 0, { ...STILL, near: Math.cos(heading), side: Math.cos(heading) < -0.1 ? -1 : 1 }), up, heading)))); },
         /** place: from the bone of its head, heights -> the same Vector3, in the world */
@@ -191,6 +200,6 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
         /** whether a brush is seen in its light and shade */
         brush(on) { uniforms.hand.value = on ? rig.hand ?? 0 : 0; },
         skin(on) { uniforms.skinDeep.value = on ? deep * eyes.skin : 0; },
-        dispose() { for (const material of materials) material.dispose(); shadow.geometry.dispose(); skeleton.dispose(); own?.dispose(); },
+        dispose() { for (const material of materials) material.dispose(); shadow.geometry.dispose(); about?.dispose(); skeleton.dispose(); own?.dispose(); },
     };
 }
