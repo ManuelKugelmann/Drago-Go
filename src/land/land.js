@@ -30,7 +30,7 @@ import { load, update } from '../storage/storage.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand } from './cells.js';
 import { createCompanion } from './companion.js';
-import { standPlan, thingAt, withThing } from './garden.js';
+import { priceOf, relooked, standPlan, thingAt, withThing } from './garden.js';
 import { farReach, glideAt } from './glide.js';
 import { openingView } from './opening.js';
 import { windowOf } from './roam.js';
@@ -234,8 +234,10 @@ export async function openLand({ friend, grade }) {
             ghost = { kind: thing, cells: plan.sets }; // it stays pale until the answer, without its measures: one of them may be what is asked
             open({ id: `sum ${sums++}`, thing, plan, sum, kind: lastKind });
         }
-        /** A thing of the garden stands where the finger let it go, and is paid. */
+        /** A thing of the garden stands where the finger let it go, and is paid. A tap on one of its kind gives that one its next look, for nothing. */
         function stand(kind, cell) {
+            const there = thingAt(land.things, ...cell);
+            if (there?.kind === kind) { land = relooked(land, there); keep(); emit('land:set'); return; }
             const plan = standPlan(ground, land, kind, cell);
             if (!plan.thing) return say(CANNOT[plan.why]);
             if (!enough(have, plan.price)) return say(LAND_WORDS.poor);
@@ -253,8 +255,8 @@ export async function openLand({ friend, grade }) {
                 const dug = digPlan(ground, land, span.cells), lump = span.cells.length === 1 && dug.lump;
                 ghost = { kind: 'dig', cells: lump ? lump.cells : [...dug.takes, ...dug.things.flatMap(roomOf)] };
             } else if (LAND_THINGS[thing]) {
-                const plan = standPlan(ground, land, thing, to); // it goes along with the finger
-                ghost = plan.thing ? { thing: plan.thing } : null;
+                const plan = standPlan(ground, land, thing, to); // it goes along with the finger, and its price beside it
+                ghost = thingAt(land.things, ...to)?.kind === thing ? null : { things: [plan.thing ?? plan.wanted], fits: Boolean(plan.thing), price: priceOf(thing), have };
             } else if (PIECES[thing]) {
                 const { sets } = buildPlan(ground, land, thing, span.cells), xs = sets.map(([x]) => x), ys = sets.map(([, y]) => y), left = Math.min(...xs), top = Math.min(...ys);
                 ghost = { kind: thing, cells: sets, left, top, wide: Math.max(...xs) - left + 1, high: Math.max(...ys) - top + 1 };
@@ -305,7 +307,14 @@ export async function openLand({ friend, grade }) {
             flight = calm() ? null : { from: { ...view }, to, began: null };
             if (!flight) { Object.assign(view, to); follows(); }
         }
-        const held = createHeld(screen, (name) => { ghost = null; anchor = null; before = null; leaveAsk(); glide(name === 'spyglass'); hint?.(); show(); });
+        const held = createHeld(screen, (name) => {
+            ghost = null; anchor = null; before = null;
+            leaveAsk();
+            glide(name === 'spyglass');
+            hint?.();
+            if (LAND_THINGS[name]) { const middle = painter.cellOf(canvas.clientWidth / 2, canvas.clientHeight / 2); preview(middle, middle); } // what it costs is seen as soon as it is held
+            show();
+        });
         const roams = () => held.at() === 'hand' || held.at() === 'spyglass'; // one finger moves the land
         /** Seen from far, the land comes near again: at a point of the window, or around its middle. */
         function comeNear(point) {

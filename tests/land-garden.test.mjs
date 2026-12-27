@@ -5,7 +5,7 @@ import { GARDEN_ART } from '../src/data/gardenArt.js';
 import { CANNOT, LAND_THINGS } from '../src/data/landThings.js';
 import { afterBuild, afterDig, buildPlan, digPlan } from '../src/land/build.js';
 import { cellAt, isFree, validLand, withCell } from '../src/land/cells.js';
-import { bears, pricesOf, standPlan, thingAt, withThing } from '../src/land/garden.js';
+import { bears, pricesOf, relooked, standPlan, thingAt, withThing } from '../src/land/garden.js';
 import { createGround } from '../src/land/ground.js';
 import { columnsOf, groundOf, roomOf, validThings } from '../src/land/room.js';
 
@@ -20,7 +20,7 @@ test('every garden thing has a picture, looks, a price out of the purse, and a f
         assert.ok(boxes.some(([, up]) => !up) && boxes.every(([, up, wide, high]) => up >= 0 && wide > 0 && high > 0), `${kind} stands`);
         const top = Math.max(...boxes.map(([, up, , high]) => up + high));
         assert.ok(top >= tall * 2 && top < tall * 2 + 1, `${kind} is ${tall} m tall and takes ${top} cells of height`);
-        const [first, end] = columnsOf(kind), wide = -GARDEN_ART[kind][2] / GARDEN_ART[kind][1] * tall * 2; // cells its picture is wide
+        const [first, end] = columnsOf(kind), wide = GARDEN_ART[kind][2] / GARDEN_ART[kind][3] * tall * 2; // cells its picture is wide
         assert.ok(Math.abs(end - first - wide) < 1.3, `${kind}: its room (${end - first}) is as wide as its picture (${wide.toFixed(1)})`);
         assert.equal(Boolean(glows), Boolean(shines), kind);
     }
@@ -40,7 +40,14 @@ test('a thing stands on the ground under the finger, with its middle there, and 
     assert.equal(thingAt(land.things, 1, lawn - 1), thing);
     assert.equal(thingAt(land.things, 2, lawn - 1), null);
     assert.ok(bears(land.things, 0, lawn) && !bears(land.things, 2, lawn));
-    assert.equal(standPlan(ground, land, 'basket', [1, lawn - 1]).why, 'full', 'never in each other');
+    const refused = standPlan(ground, land, 'basket', [1, lawn - 1]);
+    assert.equal(refused.why, 'full', 'never in each other');
+    assert.deepEqual({ kind: refused.wanted.kind, x: refused.wanted.x, y: refused.wanted.y }, { kind: 'basket', x: 1, y: lawn - 1 }, 'where it would stand is told all the same');
+    let other = relooked(land, thing);
+    const seen = new Set([thing.look]);
+    for (let n = 1; n < LAND_THINGS.bench.looks.length; n++) { seen.add(other.things[0].look); other = relooked(other, other.things[0]); }
+    assert.equal(seen.size, LAND_THINGS.bench.looks.length, 'a tap goes through all its looks');
+    assert.deepEqual(other.things, [thing], 'and comes back to the first; it stays where it is');
     assert.deepEqual(validLand(JSON.parse(JSON.stringify(land)), 5), land, 'it is kept');
 });
 
@@ -82,7 +89,7 @@ test('the shovel takes a thing away whole and gives all of its price back; the g
     land = afterDig(ground, land, plan);
     assert.deepEqual(land.things, []);
     assert.ok(roomOf(fence).every(([x, y]) => isFree(cellAt(ground, land, x, y))));
-    assert.equal(digPlan(ground, land, groundOf(fence)).takes.length, 5, 'now the ground can be dug');
+    assert.equal(digPlan(ground, land, groundOf(fence)).takes.length, groundOf(fence).length, 'now the ground can be dug');
 });
 
 test('a broken store of things does no harm', () => {

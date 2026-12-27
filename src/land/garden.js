@@ -31,7 +31,7 @@ export const pricesOf = (things) => Object.fromEntries(MATERIALS.map((material) 
 
 /**
  * A thing let go over the cell [x, y]: it stands with its middle in that column, on the ground under it (or on top of the ground that was tapped).
- * -> { thing: { kind, look, x, y }, price } where it can stand, else { thing: null, why: a key of CANNOT (data/landThings.js) }
+ * -> { thing: { kind, look, x, y }, price } where it can stand, else { thing: null, why: a key of CANNOT (data/landThings.js), wanted: the thing as it would stand there }
  */
 export function standPlan(ground, land, kind, [column, row]) {
     const { looks, small, plant } = LAND_THINGS[kind], [first, end] = columnsOf(kind), at = (x, y) => cellAt(ground, land, x, y);
@@ -41,12 +41,18 @@ export function standPlan(ground, land, kind, [column, row]) {
     const x = column - first - Math.floor((end - first - 1) / 2);
     const thing = { kind, look: looks[Math.floor(chance(land.seed, 131, x, y) * looks.length)], x, y };
     const inLand = ([, at]) => at >= -LAND.up && at < LAND.down;
-    if (!roomOf(thing).every((cell) => inLand(cell) && isFree(at(...cell)) && !thingAt(land.things, ...cell))) return { thing: null, why: 'full' };
+    if (!roomOf(thing).every((cell) => inLand(cell) && isFree(at(...cell)) && !thingAt(land.things, ...cell))) return { thing: null, why: 'full', wanted: thing };
     const under = groundOf(thing).map((cell) => at(...cell));
-    if (!under.every((cell) => isGround(cell) && !cell.lump)) return { thing: null, why: 'uneven' };
-    if (plant && !under.every((cell) => cell.kind === 'earth')) return { thing: null, why: 'earth' };
-    if (!small && !under.every((cell) => !cell.built || cell.kind === 'earth')) return { thing: null, why: 'floor' };
+    if (!under.every((cell) => isGround(cell) && !cell.lump)) return { thing: null, why: 'uneven', wanted: thing };
+    if (plant && !under.every((cell) => cell.kind === 'earth')) return { thing: null, why: 'earth', wanted: thing };
+    if (!small && !under.every((cell) => !cell.built || cell.kind === 'earth')) return { thing: null, why: 'floor', wanted: thing };
     return { thing, price: priceOf(kind) };
+}
+
+/** The land with a thing in its next look: the child changes it by a tap, for nothing. */
+export function relooked(land, thing) {
+    const { looks } = LAND_THINGS[thing.kind], next = { ...thing, look: looks[(looks.indexOf(thing.look) + 1) % looks.length] };
+    return { ...land, things: land.things.map((one) => (one === thing ? next : one)) };
 }
 
 /** The land with a thing more, or without some of its things. */
