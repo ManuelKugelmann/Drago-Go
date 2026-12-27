@@ -10,6 +10,9 @@
 //   ring on the thing to tap or drag (null takes it away), and a hand shows on it what to do (hand.js: tapOn, dragOver, goOver; without `way` it
 //   taps the thing). Words only where a picture cannot say it: one short line. teach.done() at the first right
 //   action ends it for good. Later teach.active is false and both do nothing, so a screen calls them freely.
+// A game explains itself with teach.steps(() => [{ on, line, way }, …]): two or three steps on its real things, one short sentence each. The thing is ringed, the hand
+//   shows `way` on it (none: the thing is only looked at), the bubble says the line. At the first game they go round until the child touches the game, and come again while
+//   nothing happens; the "?" under the way out shows them once more at any time. What the game says meanwhile waits in the bubble.
 // A game that shows a live dragon of its own (mountDragon) names it with speaker(live): its mouth moves with the bubble.
 // watch(thing) lets the dragon in the head look at a thing the child touches; glad() makes it happy (call it before say()),
 // nod() is its small yes for a right step.
@@ -40,6 +43,8 @@ const END_WAIT_MS = 900; // the buttons at the end take no tap for so long
 const GAP = { full: 50, light: 120 }; // ms between two pictures of the dragon in the head: it is small, and the game needs the device more
 const FEW = 12; // letters: a call as short as this ("Super!") is written large
 const LOOK_REACH = 220, LOOK_MS = 1100; // px at which the dragon looks fully at a thing, ms until it looks at the child again
+const STEP_MS = 3800, STEP_HAND_MS = 400; // a step of the game's explanation: its line can be read and the hand shows its way once; the hand comes a moment after the ring
+const IDLE_MS = 6000; // a first game is explained again when nothing has happened for so long
 const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
 export function openShell(game, screen, { friend, grade, seen = true, learned, fresh = createFresh(), keepShown = () => {} }) {
@@ -60,6 +65,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
                 <h2 id="game-title"></h2>
                 <p class="game-say" role="status"></p>
                 <button type="button" class="game-close secondary">Zurück</button>
+                <button type="button" class="game-help" aria-label="Wie geht das Spiel?" hidden>?</button>
             </header>
             <div class="game-stage"></div>
             <div class="game-leave" hidden>
@@ -76,7 +82,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         const painting = hangPainting(overlay, art, options.quiet);
         const memory = {};
         const stopGrowing = growWithWindow(frame);
-        let asking = false, said = ''; // while the child is asked about leaving, what the game says waits in `said`
+        let asking = false, explaining = false, said = ''; // while the child is asked about leaving, or the game explains itself, what the game says waits in `said`
         const words = $('.game-say');
         overlay.classList.toggle('game-apart', Boolean(options.ownDragon));
         overlay.classList.toggle('game-calm', Boolean(game.calm)); // a picture that is brighter than the others (shell.css)
@@ -92,16 +98,49 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         // its width changes with the window, with the game that moves in, and at the end of a round
         const refit = new ResizeObserver(() => fitWords(words));
         refit.observe(words);
-        const say = (text) => { said = text; if (!asking) show(text); };
+        const say = (text) => { said = text; if (!asking && !explaining) show(text); };
         const hand = createHand(frame);
         let taught = seen, pointed = null;
+        let explain = null, telling = 0, idle = 0; // explain(): the game's steps; telling: the wait for the next step; idle: the wait until they come again
+        const help = $('.game-help');
+        function mark(element) {
+            if (pointed) unring(pointed);
+            pointed = element ?? null;
+            if (pointed) ring(pointed, 'game-point'); // once it has come in: motion.js says why
+        }
+        /** The game explains itself, step by step from this one. A first game goes round until the child does something. */
+        function tell(index = 0) {
+            clearTimeout(telling);
+            clearTimeout(idle);
+            const steps = (!asking && explain?.()) || [], step = steps[index];
+            if (!step) return hush();
+            explaining = true;
+            mark(step.on);
+            if (step.way) hand.show(step.way, STEP_HAND_MS); else hand.hide();
+            show(step.line);
+            telling = setTimeout(() => (index + 1 < steps.length ? tell(index + 1) : taught ? hush() : tell(0)), STEP_MS);
+        }
+        /** The explanation is over: what the game said last stands in the bubble again. */
+        function hush() {
+            clearTimeout(telling);
+            clearTimeout(idle);
+            if (!explaining) return;
+            explaining = false;
+            mark(null);
+            hand.hide();
+            if (!asking) show(said);
+        }
         const teach = {
             get active() { return !taught; },
+            steps(make) {
+                explain = make;
+                help.hidden = false;
+                if (!taught) tell();
+            },
             point(element, line, way = element ? tapOn(element) : null) {
                 if (taught) return;
-                if (pointed) unring(pointed);
-                pointed = element ?? null;
-                if (pointed) ring(pointed, 'game-point'); // once it has come in: motion.js says why
+                hush();
+                mark(element);
                 if (way) hand.show(way); else hand.hide();
                 if (line) say(line);
             },
@@ -112,6 +151,9 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
                 learned?.();
             },
         };
+        // who does it needs no explanation; who stops at the first game is shown it again
+        $('.game-stage').addEventListener('pointerdown', () => { if (!explaining) return; hush(); if (!taught) idle = setTimeout(tell, IDLE_MS); }, true);
+        help.addEventListener('click', () => (explaining && taught ? hush() : tell()));
         $('#game-title').textContent = (game.parts ?? game.name).replaceAll('|', '\u00ad'); // may break at the joints of the word
         asSignpost($('.game-close'));
 
@@ -154,6 +196,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
 
         function close(won, ended = false) { // ended: the round was played to its end
             keepShown();
+            hush();
             hand.stop();
             stopGrowing();
             painting.stop();
@@ -169,6 +212,9 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         function finish(won, text, more = null) {
             keepShown();
             inScene = null; // it leaves with the stage
+            hush();
+            explain = null; // its things leave with the stage, too
+            help.hidden = true;
             hand.hide();
             ask(false); // a round that ends by itself answers the question
             calmDown();
@@ -212,7 +258,9 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         // The dragon asks as it stands at the end of a round: large, on the upper button, its words over it (shell.css).
         function ask(now) {
             if (now === asking) return;
+            if (now) hush();
             asking = now;
+            help.hidden = asking || !explain;
             overlay.classList.toggle('game-asked', asking);
             $('.game-leave').hidden = !asking;
             $('.game-stage').hidden = asking;

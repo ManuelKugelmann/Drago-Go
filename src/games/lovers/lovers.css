@@ -17,6 +17,7 @@
     justify-content: center;
 }
 
+.game .lovers-heart.game-point { border-radius: 50%; outline-offset: 10px; } /* the explanation's ring goes round the heart, not round its box */
 .lovers-heart::before,
 .lovers-heart::after {
     content: '';

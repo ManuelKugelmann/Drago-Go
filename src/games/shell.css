@@ -115,6 +115,30 @@
 .game-say[data-few] { font-size: 26px; font-weight: 800; } /* a short call like "Super!" stands out (FEW in shell.js) */
 
 .game-close { position: absolute; z-index: 2; top: var(--at-top); left: var(--at-left); }
+/* The "?" hangs under the way out on a piece of the same rope: the game explains itself once more. The head's other corner is the bubble's.
+   A small wooden tag; the finger has 48 px around it. */
+.game-help {
+    position: absolute;
+    z-index: 2;
+    top: calc(var(--at-top) + var(--way) + 6px);
+    left: calc(var(--at-left) + (var(--way) - 38px) / 2);
+    width: 38px;
+    height: 38px;
+    min-height: 0;
+    padding: 0;
+    border: 1px solid transparent;
+    border-image: var(--frame-label);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: #33200f;
+    font: 700 22px/34px var(--lettering);
+    text-shadow: 0 1px 0 rgb(255 236 206 / 0.6);
+    filter: var(--light-signs, brightness(calc(0.2 + 0.8 * var(--light, 1)))) drop-shadow(0 3px 3px var(--cast));
+}
+.game-help::before { content: ''; position: absolute; left: calc(50% - 2.5px); bottom: calc(100% - 3px); width: 5px; height: 14px; background: url(/art/school/rope.webp) 50% 100% / 5px 80px no-repeat; }
+.game-help::after { content: ''; position: absolute; inset: -5px; }
+.game-over .game-help { display: none; }
 
 /* the dragon stands in the scene below: the bubble points down to it (--tail: where) */
 .game-apart { --head-high: 68px; }
