@@ -3,12 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RESTS, atRest, cameraOver, crossingAt, groundAt, inPainting, lyingAt, placeOn, rowsCloser, seenAt, tapOn } from '../src/adventure/painted/place.js';
 import { LANDSCAPES } from '../src/data/landscapes.js';
-import { ISLANDS } from '../src/data/islands.js';
+import { FINALE, ISLANDS } from '../src/data/islands.js';
 import { readIsland } from '../src/adventure/rules.js';
 import { within } from '../src/kit/pan.js';
 
 const WINDOWS = [[390, 780], [780, 360], [246, 437], [360, 640], [412, 915], [568, 320], [1366, 700]];
-const places = Object.entries(LANDSCAPES).map(([id, place]) => ({ id, place, island: readIsland(ISLANDS.find((each) => each.id === id)) }));
+const places = Object.entries(LANDSCAPES).map(([id, place]) => ({ id, place, island: readIsland([...ISLANDS, FINALE].find((each) => each.id === id)) }));
 
 test('the painting covers every window, and a square is wide enough for a finger where the camera rests', () => {
     assert.ok(places.length >= 1);

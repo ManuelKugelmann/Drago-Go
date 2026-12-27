@@ -52,7 +52,9 @@ KIND = {'~': 0, '=': 1, 'B': 1, 'T': 2, 'R': 3}  # 4: ground, 2: what is wild, t
 
 def swing(c, r, sin=math.sin):
     """on a long way the terraces swing up and down; what lies there swings with them, the water, too"""
-    return 5.5 * sin(c * .36 + r * .23 + .5) if TALL else 0.
+    if not TALL: return 0.
+    foot = (H - 1 - r) / 7; foot = foot.clamp(0, 1) if torch.is_tensor(foot) else min(1., max(0., foot))  # not at the shore: it would dip into the sea
+    return 5.5 * foot * sin(c * .36 + r * .23 + .5)
 def bent(c, r):
     """the middle of a square in the landscape: x, d. Pushed aside, so that rows are no rows"""
     a = math.sin(c * 1.3 + r * 2.1 + SEED) + math.sin(c * .5 - r * .9 + 2 * SEED); b = math.sin(c * 1.9 - r * 1.1 + 3 * SEED) + math.sin(c * .43 + r * .7 + SEED)
@@ -60,7 +62,7 @@ def bent(c, r):
 CELLS = [(c, r, 2 if wild(c, r) else 1 if (c, r) in FORDS else KIND.get(sign(c, r), 4)) for r in range(-4, H + 3) for c in range(-4, W + 4)]
 SPOTS = [bent(c, r) for c, r, _ in CELLS]
 CALM = {'oasis': (12, 6, .22)}.get(NAME)  # from this row up to that one the land hardly rises: a pond with banks lies there, not a gorge
-FAR_BACK = (H - 1) * ROW; MIDDLE = (0., LOW + RISE * (H - 1) / 2 + (17. if TALL else -2.6 if CALM else 2.), FAR_BACK / 2 + 7.5); EYE = (0., MIDDLE[1] + AWAY * S, MIDDLE[2] - AWAY * C)
+FAR_BACK = (H - 1) * ROW; MIDDLE = (0., LOW + RISE * (H - 1) / 2 + (12. if TALL else -2.6 if CALM else 2.), FAR_BACK / 2 + 7.5); EYE = (0., MIDDLE[1] + AWAY * S, MIDDLE[2] - AWAY * C)
 
 def terraces():
     """what hangs together is a terrace; one that is entered from below lies higher than the one before it -> how much higher every square lies"""
