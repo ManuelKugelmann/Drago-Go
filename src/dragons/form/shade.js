@@ -78,7 +78,8 @@ uniform sampler2D map;
 uniform float rainbow; // how strong its colours run along the body
 uniform highp sampler3D table;
 varying vec4 vTone;
-vec4 colourOf(vec3 raw) { return vTone.a > .5 ? vec4(vTone.rgb, 0.) : texture(table, (raw * ${(TABLE - 1).toFixed(1)} + .5) / ${TABLE.toFixed(1)}); } // a: how much of it is skin
+vec4 tinted(vec3 raw) { return texture(table, (raw * ${(TABLE - 1).toFixed(1)} + .5) / ${TABLE.toFixed(1)}); } // a: how much of it is skin
+vec4 colourOf(vec3 raw) { return vTone.a > .5 ? vec4(vTone.rgb, 0.) : tinted(raw); }
 #else
 vec4 colourOf(vec3 raw) { return vec4(raw, 1.); }
 #endif`;
@@ -307,8 +308,8 @@ void main() {
     else if (own) { float ring = abs(fract(vTone.a) - .5) * 2.; paint.a = 1.;
         if (vUv.y > ${(HIDE - 0.5).toFixed(1)}) { // small scales in rows, each row half a scale farther round
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
-            vec3 round_ = colourOf(texture2D(map, hideAt, 3.).rgb).rgb; c = round_ * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05); // the colour of the skin it grew out of
-            c *= mix(1.03, .84, smoothstep(.30, .52, length(cell * vec2(1., .95))));
+            vec3 round_ = tinted(texture2D(map, hideAt, 3.).rgb).rgb; c = round_ * min(1.04, 1.3 * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05)); // the colour of the skin it grew out of
+            c *= mix(1.03, .87, smoothstep(.30, .52, length(cell * vec2(1., .95))));
         } else if (vTone.a > 1.001) c *= mix(.74, 1.06, smoothstep(.1, .75, ring)); }
     else if (card) { hide = smoothstep(.30, 1., vTone.g); if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt, 3.).rgb).rgb, hide); }
     else if (u_marked > 0) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
@@ -317,7 +318,7 @@ void main() {
     if (!card && eyeInk.z > 0.) { vec3 d = (vec3(vAt.xy, abs(vAt.z)) - eyeSpot - vec3(-.030, -.078, .0)) / vec3(.052, .036, .06); c = mix(c, vec3(.98, .72, .72), eyeInk.z * smoothstep(1., .1, length(d))); }
     vec4 eye = card ? vec4(0.) : eyeAt(c), mouth = card ? vec4(0.) : mouthAt(c);
     float there = card ? clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) : 1.;
-    if (card) there *= smoothstep(.04, .14, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])))); // from its edge a card would be a stroke in the air
+    if (card) there *= smoothstep(.09, .22, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])))); // from its edge a card would be a stroke in the air
     if (there < .02) discard;
     if (skinDeep > 0. && (!card || hide > .01) && !own) {
         float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = card ? hide * skinDeep : vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b)); // weak on the warm belly
