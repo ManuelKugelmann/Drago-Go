@@ -2,7 +2,7 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { RESTS, atRest, cameraOver, cameraUp, crossingAt, groundAt, fliesAside, fromPainting, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenAt, spotSeen, tapOn } from '../src/adventure/painted/place.js';
+import { RESTS, aboveWords, atRest, cameraOver, cameraUp, crossingAt, groundAt, fliesAside, fromPainting, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenAt, spotSeen, tapOn } from '../src/adventure/painted/place.js';
 import { LANDSCAPES } from '../src/data/landscapes.js';
 import { unpackFar } from '../src/kit/net.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
@@ -376,4 +376,33 @@ test('the spot of the painting under the finger is found though the eye has gone
         const { x, y } = seenAt(seen, camera, [3, 0], 390, 780, point), [flatU] = inWindow(seen, camera, x, y, 390, 780);
         if (far > place.away) assert.ok(Math.abs(flatU - u) > 0.002, `${flatU}`);
     }
+});
+
+test('at the end of a place whoever stands where it ends is seen over the last words, in the lowest row too', () => {
+    const SHAPES = [[390, 780], [246, 437], [360, 640], [412, 915]], WIDE = 1.7 * 6; // metres the picture of a dragon is wide
+    let helped = 0;
+    for (const { id, place, island } of places) {
+        const last = island.things.find(({ kind }) => kind === 'exit') ?? island.things.find(({ kind }) => kind === 'shrine'), stands = last.kind === 'exit' ? [last] : [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: last.x + dx, y: last.y + dy }));
+        for (const [width, height] of SHAPES) {
+            const seen = placeOn(place, width, height), words = { left: 10, right: width - 10, top: height * 0.8 };
+            for (const { x, y } of stands) {
+                const foot = groundAt(place, x, y);
+                if (!foot) continue;
+                const over = cameraOver(place, seen, foot, height * 0.45, restsOver(place, seen, x, y, width), width, height), camera = aboveWords(seen, over, foot, words, WIDE, width, height);
+                const before = seenAt(seen, over, [0, 0], width, height, foot), at = seenAt(seen, camera, [0, 0], width, height, foot), label = `${id} ${width}x${height} at ${x},${y}`;
+                assert.deepEqual(camera, within(seen, camera, width, height), `${label}: the painting never ends in the window`);
+                assert.ok(at.y <= words.top - 15.9, `${label}: its feet are at ${at.y.toFixed(0)}, the words begin at ${words.top}`);
+                assert.ok(at.x > 20 && at.x < width - 20, `${label}: it stays in sight`);
+                if (before.y <= words.top - 16) assert.deepEqual(camera, over, `${label}: a camera that shows it already stays`); else helped += 1;
+            }
+        }
+    }
+    assert.ok(helped > 0, 'some place ends in a row so low that the camera has to come nearer');
+    // in a wide window the words lie at one side: only who stands under them is lifted over them
+    const { place, island } = places.find(({ id }) => id === 'crystal'), gate = island.things.find(({ kind }) => kind === 'exit'), foot = groundAt(place, gate.x, gate.y);
+    const seen = placeOn(place, 568, 320), over = cameraOver(place, seen, foot, 320 * 0.45, restsOver(place, seen, gate.x, gate.y, 568), 568, 320), stood = seenAt(seen, over, [0, 0], 568, 320, foot);
+    const under = aboveWords(seen, over, foot, { left: stood.x - 80, right: stood.x + 160, top: stood.y - 30 }, WIDE, 568, 320), lifted = seenAt(seen, under, [0, 0], 568, 320, foot);
+    assert.ok(lifted.y < stood.y - 20, `under the words it stood at ${stood.y.toFixed(0)}, now at ${lifted.y.toFixed(0)}`);
+    assert.deepEqual(under, within(seen, under, 568, 320));
+    assert.deepEqual(aboveWords(seen, over, foot, { left: stood.x - 400, right: stood.x - 120, top: stood.y - 30 }, WIDE, 568, 320), over, 'words beside it move nothing');
 });

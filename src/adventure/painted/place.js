@@ -81,6 +81,22 @@ export function cameraOver(place, seen, foot, free, zoom, width, height, higher 
     return within(seen, { x, y: y - (free - height / 2) / zoom, zoom }, width, height);
 }
 
+const FEET = 16; // px between the feet of who stands over the words and the words
+
+/**
+ * The camera, so much nearer and lower that who stands at `foot` (metres) is seen over the words, as far as the painting and the hand's reach allow.
+ * words: { left, right, top } where they lie in the window, px; wide: metres the one who stands there is wide. At a cave's gate in the lowest row the
+ * camera stops at the painting's lower edge, with the dragon behind the story's last words; nearer, that edge lies lower in the window. Words that lie
+ * beside the one who stands there move nothing.
+ */
+export function aboveWords(seen, camera, foot, words, wide, width, height) {
+    const [x, y, px] = atRest(seen, foot), line = words.top - FEET, lowest = seen.middle[1] + (seen.size[1] / 2 - seen.below) * seen.unit;
+    const at = width / 2 + (x - camera.x) * camera.zoom, half = (wide / 2) * px * camera.zoom;
+    if (at + half < words.left || at - half > words.right || height / 2 + (y - camera.y) * camera.zoom <= line) return camera;
+    const nearer = within(seen, { ...camera, zoom: Math.max(camera.zoom, lowest > y ? (height - line) / (lowest - y) : camera.zoom) }, width, height);
+    return within(seen, { ...nearer, y: Math.max(nearer.y, y - (line - height / 2) / nearer.zoom) }, width, height);
+}
+
 const LOOKS_UP = { sky: 1 / 3, shrine: 0.7, feet: 1.25 }; // at the end of the story: so far down the window the sky reaches at least, and there the shrine stands, shares of the window from its top; so many squares under the shrine the dragon's feet are, which the words do not cover
 
 /**

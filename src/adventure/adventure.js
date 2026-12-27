@@ -190,9 +190,21 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     /** Funkel brings the piece of the star map that was found here to the others (drawFound.js); after an outing it only hops. */
     async function rejoice() {
         const fresh = MAP_IDS.includes(island.id) ? island.id : null, image = fresh && await quietly(picture(STAR_MAP.art));
+        if (fresh) await rested(); // the map hangs where the dragon leaves room: where it stands once the camera has come to it
         if (!root.isConnected) return;
         const found = scene.found = { seconds: 0, image, fresh, have: MAP_IDS.filter((id) => pieces[id] && id !== fresh), place: fresh && chartPlace() };
         moving((dt) => (found.seconds += dt) < FOUND, FOUND)();
+    }
+    /** Waits until the camera rests over the dragon: at the end of a place it comes nearer, so that the dragon is seen over the last words. */
+    async function rested() {
+        draw();
+        for (let waited = 0, last = null; waited < RESTS.most && root.isConnected; waited += RESTS.every) {
+            await new Promise((done) => setTimeout(done, RESTS.every));
+            const now = spotOf(scene, walking.pose());
+            if (!now || (last && Math.hypot(now.x - last.x, now.y - last.y) < RESTS.px)) return;
+            last = now;
+            draw();
+        }
     }
     /** Funkel flies home and leaves its lantern. -> { give(): the lantern becomes large } */
     function farewell(lamp) {
@@ -207,6 +219,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         return { give() { ending.place = lampPlace(); ending.gift = 0; play(); } };
     }
     // Where the lantern and the star map hang large: in the room that the words, the dragon and the shrine leave free.
+    const RESTS = { every: 120, most: 1500, px: 0.5 }; // ms between two looks at where the dragon is seen, ms waited at most, px it may still have moved
     const STANDS = [{ half: 0.9, up: 1.5 }, { half: 0.6, up: 1.1 }]; // tiles the dragon and the shrine take, from the middle of their tile
     const lampPlace = () => freeRoom((box, unit) => ({ most: Math.min(unit * 2.4, box.height * 0.6), wish: { x: box.width / 2, y: box.height * 0.6 } }));
     const chartPlace = () => freeRoom((box) => ({ most: Math.min(CHART, box.height * 0.62), shape: STAR_MAP.shape, wish: { x: box.width / 2, y: box.height * 0.32 } }));
