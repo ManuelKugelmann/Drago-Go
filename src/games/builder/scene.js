@@ -14,6 +14,7 @@ import { sharpnessOf } from '../zoom.js';
 import { inHour } from '../hour.js';
 import { hexInHour } from '../hour-colour.js';
 import { cellX, toX, toY } from './view.js';
+import { ROAD, behindPx, flatAt, nearOf } from './eye.js';
 import { REACH, laidPlanks, openings, slotFor, strutFault, strutsLeft } from './site.js';
 
 const TAG = 14; // px of the writing under a plank that lies
@@ -112,7 +113,7 @@ function water(ctx, scene) {
     }
     ctx.stroke();
     ctx.globalAlpha = 1;
-    scene.floats(ctx, view.width, top + 40, Math.max(top + 90, view.height - 10), time);
+    scene.floats(ctx, view.width, top + 40, Math.max(top + 90, view.height - 10), time, (y) => flatAt(view, y));
 }
 
 // The bars of a bridge as drawn: from the drive while there is one, else as built with the loads of the last drive.
@@ -136,9 +137,13 @@ function eachBar(scene, model, draw) {
 }
 
 function bridge(ctx, scene, model, front) {
-    const { cell } = scene.view, thick = Math.max(6.5, cell * 0.27), deck = Math.max(9, cell * 0.36), dx = cell * 0.22, dy = -cell * 0.24;
-    if (!front) {
-        eachBar(scene, model, (kind, ax, ay, bx, by, bow) => drawShade(ctx, ax + dx, ay + dy + (kind === 'plank' ? deck / 2 : 0), bx + dx, by + dy + (kind === 'plank' ? deck / 2 : 0), kind === 'plank' ? deck : thick, bow));
+    const { view } = scene, { cell } = view, thick = Math.max(6.5, cell * 0.27), deck = Math.max(9, cell * 0.36);
+    if (!front) { // the far side of the bridge, as the eye sees it (eye.js): nearer to the middle of the horizon, and smaller
+        const small = nearOf(ROAD);
+        eachBar(scene, model, (kind, ax, ay, bx, by, bow) => {
+            const low = kind === 'plank' ? deck / 2 : 0, [fx, fy] = behindPx(view, ax, ay + low, ROAD), [gx, gy] = behindPx(view, bx, by + low, ROAD);
+            drawShade(ctx, fx, fy, gx, gy, (kind === 'plank' ? deck : thick) * small, bow * small);
+        });
         return;
     }
     eachBar(scene, model, (kind, ax, ay, bx, by, bow, load) => { if (kind === 'strut') drawStrut(ctx, ax, ay, bx, by, thick, bow, load); });
@@ -314,7 +319,7 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     drawTumble(ctx, view, model.tumble);
     if (run?.phase === 'fly' && Math.random() < 0.5) drip(scene.effects, toX(view, train.wagons[0].x), toY(view, train.wagons[0].y));
     water(ctx, scene);
-    drawEffects(ctx, scene.effects, dt, toY(view, WATER) + 8);
+    drawEffects(ctx, scene.effects, dt, toY(view, WATER) + 8, flatAt(view, toY(view, WATER)));
     if (!run) marks(ctx, scene, model);
     // the shore with the pile sinks out of the picture during the drive
     ctx.setTransform(ratio, 0, 0, ratio, shift * ratio, close * (view.height - view.panel.top - 6) * ratio);

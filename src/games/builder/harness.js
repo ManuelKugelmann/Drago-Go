@@ -1,5 +1,6 @@
 // The dragon in its harness: its moving picture, the collar on its chest, the rope to the wagon's ring, its shadow on the ground. All in CSS px.
 import { picture } from './art.js';
+import { DECK_FLAT } from './eye.js';
 
 const FEET = 0.86; // where the feet stand in the dragon's square picture (SQUARE in src/dragons/painted/canvas.js)
 export const dragonSize = (cell) => Math.max(50, Math.min(92, cell * 2.9));
@@ -11,12 +12,14 @@ const CHEST = { stand: { x: 0.585, y: 0.6, wide: 0.19 }, walk: { x: 0.62, y: 0.6
 const COLLAR_RING = { x: 0.28, y: 0.72 }; // the ring in the collar's picture (public/art/things/wagon-collar.webp), shares of it
 const ROPE = { dark: '#5d4126', light: '#c9a877' };
 
+const SHADOW_LEAST = 2.5; // px a shadow is high at the least: the eye is nearly at the height of the ground it lies on (eye.js)
+
 /** A soft shadow on the ground at (x, y), `wide` px to each side. lift: 0 it stands there, 1 it is high above: smaller and paler. */
 export function drawShadow(ctx, x, y, wide, lift = 0) {
     const share = 1 - 0.55 * lift;
     ctx.fillStyle = `rgb(32 22 14 / ${(0.26 * (1 - 0.7 * lift)).toFixed(3)})`;
     ctx.beginPath();
-    ctx.ellipse(x, y, wide * share, Math.max(1.5, wide * 0.16 * share), 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, wide * share, Math.max(SHADOW_LEAST, wide * DECK_FLAT * share), 0, 0, Math.PI * 2);
     ctx.fill();
 }
 

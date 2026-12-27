@@ -38,7 +38,7 @@ export function petals(effects, x, y) {
     for (let i = 0; i < 34; i++) put(effects, 'petal', x + spread(120), y + spread(40), spread(120), -70 - Math.random() * 130, 1.9, 4 + Math.random() * 3.5, PETALS[i % PETALS.length]);
 }
 
-export function drawEffects(ctx, effects, dt, surface) {
+export function drawEffects(ctx, effects, dt, surface, flat) {
     for (const each of effects.list) {
         if (each.left <= 0) continue;
         each.left -= dt;
@@ -49,7 +49,7 @@ export function drawEffects(ctx, effects, dt, surface) {
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.ellipse(each.x, each.y, 8 + each.size * grown, (8 + each.size * grown) * 0.22, 0, 0, Math.PI * 2);
+            ctx.ellipse(each.x, each.y, 8 + each.size * grown, (8 + each.size * grown) * flat, 0, 0, Math.PI * 2);
             ctx.stroke();
             continue;
         }

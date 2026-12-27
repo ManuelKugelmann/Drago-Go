@@ -6,9 +6,12 @@ import { lineTone } from '../line-tone.js';
 import { paintingFor } from '../place.js';
 import { COLOUR } from './themes.js';
 import { toX, toY } from './view.js';
+import { EYE, GORGE, behindPx, horizonOf, nearOf } from './eye.js';
 
 const TAU = Math.PI * 2;
 export const MARGIN = 48; // px painted beyond both sides, for the camera to move
+const MEADOW = { up: 1.2, back: 2.5 }; // the low land behind the water: cells above the water, and behind its far shore
+const FOOT = 4; // px a wall stands in the water: the waves run before it
 const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 
 function sheet(view, ratio) {
@@ -98,11 +101,13 @@ function drawnLand(ctx, view, theme, deck, ready) {
 /** Sky, hills, the slope behind the water and the water itself. */
 export function paintFar(view, theme, ratio, ready) {
     const { canvas, ctx } = sheet(view, ratio);
-    const { width, height, cell } = view, deck = toY(view, 0), shore = toY(view, WATER + 0.55), wide = width + 2 * MARGIN;
+    // the far shore of the water, and the low meadow behind it, as the eye sees them (eye.js)
+    const { width, height, cell } = view, deck = toY(view, 0), level = horizonOf(view), shore = behindPx(view, 0, toY(view, WATER), GORGE)[1], wide = width + 2 * MARGIN;
+    const meadow = (EYE.up - (WATER + MEADOW.up)) * nearOf(GORGE + MEADOW.back), small = nearOf(GORGE);
     ctx.fillStyle = shade(ctx, 0, deck + cell, theme.sky);
     ctx.fillRect(-MARGIN, 0, wide, height);
     const { art, horizon, across } = theme.land, land = paintingFor(art, window.innerWidth, window.innerHeight).art;
-    if (farLand(ctx, { art: land, horizon: land === art ? horizon : across }, { left: -MARGIN, wide, y: deck + cell * 0.4 }, ready)) {
+    if (farLand(ctx, { art: land, horizon: land === art ? horizon : across }, { left: -MARGIN, wide, y: level }, ready)) {
         ctx.save(); // the painting gets as calm as the colours of the theme
         ctx.globalCompositeOperation = 'saturation';
         ctx.fillStyle = `rgb(128 128 128 / ${1 - COLOUR})`;
@@ -117,13 +122,13 @@ export function paintFar(view, theme, ratio, ready) {
     // the slope on the far side of the water, with bushes at its foot
     ctx.beginPath();
     ctx.moveTo(-MARGIN, height);
-    for (let x = -MARGIN; x <= width + MARGIN; x += 8) ctx.lineTo(x, toY(view, -1.9 + 0.28 * Math.sin(x / 47) + 0.16 * Math.sin(x / 19)));
+    for (let x = -MARGIN; x <= width + MARGIN; x += 8) ctx.lineTo(x, level + cell * (meadow - 0.2 * Math.sin(x / 47) - 0.11 * Math.sin(x / 19)));
     ctx.lineTo(width + MARGIN, height);
-    ctx.fillStyle = shade(ctx, toY(view, -1.6), shore, [theme.grass[0], theme.grass[1]]);
+    ctx.fillStyle = shade(ctx, level + cell * meadow, shore, [theme.grass[0], theme.grass[1]]);
     ctx.fill();
     grain(ctx, theme.ground, 210, ready);
-    for (let i = 0; i < 26; i++) glow(ctx, width * hash(i + 100) * 1.1 - 10, toY(view, -2.4 - 1.2 * hash(i + 140)), 22 + 20 * hash(i), 7, i % 2 ? '255 255 224' : theme.shadow, 0.2);
-    for (let i = 0; i < 7; i++) plant(ctx, theme.far[i % 3], width * (0.1 + 0.14 * i + 0.04 * hash(i + 7)), shore + 3, cell * (1 + 0.5 * hash(i + 21)), ready, 'saturate(0.8) brightness(1.08) opacity(0.92) blur(0.4px)');
+    for (let i = 0; i < 26; i++) glow(ctx, width * hash(i + 100) * 1.1 - 10, shore - (shore - level - cell * meadow) * (0.15 + 0.7 * hash(i + 140)), 22 + 20 * hash(i), 5, i % 2 ? '255 255 224' : theme.shadow, 0.2);
+    for (let i = 0; i < 7; i++) plant(ctx, theme.far[i % 3], width * (0.1 + 0.14 * i + 0.04 * hash(i + 7)), shore + 3, cell * small * (1 + 0.5 * hash(i + 21)), ready, 'saturate(0.8) brightness(1.08) opacity(0.92) blur(0.4px)');
 
     ctx.fillStyle = shade(ctx, shore, Math.max(height, toY(view, WATER - 3)), [theme.water[0], theme.water[1], theme.water[1], theme.water[2]]);
     ctx.beginPath();
@@ -192,16 +197,34 @@ function turf(ctx, from, to, y, theme, seed, ready) {
     ctx.stroke();
 }
 
-// side: -1 the left bank, 1 the right one. Its edge is where the gap begins; the wall leans a little under the turf.
-function bank(ctx, view, theme, side, ledge, ready) {
+// side: -1 the left bank, 1 the right one. Its edge is where the gap begins; the wall leans a little under the turf. The bank is a body: its wall
+// stands in the water, the side that faces the gap runs back to the far shore, and so does the ground on top of it, which the eye sees as a sliver.
+// front: the wall that faces the eye, with its turf; else what lies behind it.
+function bank(ctx, view, theme, side, ledge, ready, front) {
     const { cell } = view, edge = toX(view, side < 0 ? 0 : view.gap), out = side < 0 ? -MARGIN - 4 : view.width + MARGIN + 4;
-    const y = (cells) => toY(view, cells), into = (cells) => edge - side * cells * cell;
-    const wall = [[out, y(0)], [edge, y(0)], [into(-0.05), y(-0.9)], [into(-0.3), y(-1.6)], [into(-0.12), y(-2.4)]];
-    if (ledge) wall.push([into(-0.15), y(-2.72)], [into(0.42), y(-2.78)], [into(0.46), y(-3.2)], [into(-0.1), y(-3.5)]);
-    else wall.push([into(-0.36), y(-3.2)]);
-    wall.push([into(-0.3), y(-3.9)], [into(0.05), y(WATER - 0.7)], [into(0.1), view.height + 20], [out, view.height + 20]);
-    rock(ctx, wall, theme, side < 0 ? 11 : 47, ready);
-    turf(ctx, Math.min(out, edge), Math.max(out, edge) + (side < 0 ? 2 : -2), y(0), theme, side + 3, ready);
+    const y = (cells) => toY(view, cells), into = (cells) => edge - side * cells * cell, foot = y(WATER) + FOOT;
+    const rim = [[edge, y(0)], [into(-0.05), y(-0.9)], [into(-0.3), y(-1.6)], [into(-0.12), y(-2.4)]]; // the edge of the wall at the gap, from the turf down into the water
+    if (ledge) rim.push([into(-0.15), y(-2.72)], [into(0.42), y(-2.78)], [into(0.46), y(-3.2)], [into(-0.1), y(-3.5)]);
+    else rim.push([into(-0.36), y(-3.2)]);
+    rim.push([into(-0.3), y(-3.9)], [into(-0.17), foot]);
+    if (front) {
+        rock(ctx, [[out, y(0)], ...rim, [out, foot]], theme, side < 0 ? 11 : 47, ready);
+        turf(ctx, Math.min(out, edge), Math.max(out, edge) + (side < 0 ? 2 : -2), y(0), theme, side + 3, ready);
+        return;
+    }
+    const far = rim.map(([px, py]) => behindPx(view, px, py, GORGE));
+    const inner = [...rim, ...far.reverse()];
+    rock(ctx, inner, theme, side < 0 ? 23 : 61, ready);
+    ctx.beginPath(); // it lies in the shade of the gorge
+    inner.forEach(([px, py]) => ctx.lineTo(px, py));
+    ctx.fillStyle = shade(ctx, y(0), foot, ['rgb(30 34 52 / 0.2)', 'rgb(30 34 52 / 0.42)']);
+    ctx.fill();
+    const back = behindPx(view, edge, y(0), GORGE);
+    ctx.beginPath(); // the ground on top
+    for (const [px, py] of [[out, y(0)], [edge, y(0)], back, [out, back[1]]]) ctx.lineTo(px, py);
+    ctx.fillStyle = theme.grass[1];
+    ctx.fill();
+    grain(ctx, theme.ground, 210, ready);
 }
 
 // A pillar of stone blocks for a firm point above the deck.
@@ -236,9 +259,11 @@ export function paintNear(view, theme, level, ratio, ready) {
     plant(ctx, theme.trees[0], toX(view, -2), toY(view, 0) + 4, cell * 4.6, ready);
     plant(ctx, theme.trees[1], toX(view, view.gap + 1.9), toY(view, 0) + 4, cell * 4.2, ready);
     plant(ctx, theme.plants[1], toX(view, view.gap + 0.95), toY(view, 0) + 4, cell * 1.1, ready);
-    for (const [x, y] of firm) if (x > 0 && x < view.gap) boulder(ctx, view, theme, x, y, ready);
-    bank(ctx, view, theme, -1, ledge(0), ready);
-    bank(ctx, view, theme, 1, ledge(view.gap), ready);
+    for (const front of [false, true]) { // the rocks in the water stand before the sides of the gorge
+        bank(ctx, view, theme, -1, ledge(0), ready, front);
+        bank(ctx, view, theme, 1, ledge(view.gap), ready, front);
+        if (!front) for (const [x, y] of firm) if (x > 0 && x < view.gap) boulder(ctx, view, theme, x, y, ready);
+    }
     for (const [x, y] of firm) if (y > 0) pillar(ctx, view, theme, x, y, ready);
     plant(ctx, theme.plants[2], width + 6, toY(view, 0) + 5, cell * 0.9, ready);
     return canvas;
