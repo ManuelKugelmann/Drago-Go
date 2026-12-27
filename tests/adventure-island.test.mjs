@@ -95,6 +95,8 @@ test('on an upright phone the island is wider than the window: at the edge of ev
     assert.equal(lookAhead(100, 100, 400), 100);
     assert.equal(lookAhead(100, 140, 400), 120, 'both in sight: the eye is between them');
     assert.equal(lookAhead(100, -9000, 400), 100 - 100);
+    assert.equal(lookAhead(100, 330, 400, 180), 100 + 120, 'its sign would be cut: a little further');
+    assert.equal(lookAhead(100, 480, 400, 180), 100 + 100, 'too far for both: the dragon stays in sight');
 });
 
 test('a tap finds the path under it; up and down lead from place to place', () => {

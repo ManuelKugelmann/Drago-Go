@@ -23,6 +23,7 @@ import { createIslandScene } from './island/scene.js';
 import { islandNow, islandOn, lookAhead, lookUp, nearestOn, nextAlong, onPath, seenOn, walkSeconds } from './island/way.js';
 
 const OPENING = { seconds: 1.7, zoom: 1.7 }; // on opening the eye comes from the summit back over the whole island, or down to the dragon
+const SIGN = 140; // px the wooden sign of a place takes at most, twice its longer side from the middle of the place (chooser.css)
 const ENTERING = { seconds: 0.5, zoom: 2.2 }; // and goes near to the place that is entered
 const PARTING = 1.4; // seconds in which the clouds draw aside from a place that is new
 const SAID = 6000; // ms: what the dragon says goes by itself
@@ -77,7 +78,7 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
         /** As much of the island as fits, with the dragon and room towards where it goes, or can go next. */
         function atDragon(zoom = 1) {
             const [x, y] = seenOn(seen, onPath(stands)), next = spots.find((spot) => spot.next && !spot.finished), goal = way ? onPath(way.to) : next && ISLAND.places[next.id].at;
-            return within(seen, { x: goal ? lookAhead(x, seenOn(seen, goal)[0], size()[0] / zoom) : x, y: lookUp(seen, y - 20 * seen.unit, y, size()[1] / zoom), zoom }, ...size());
+            return within(seen, { x: goal ? lookAhead(x, seenOn(seen, goal)[0], size()[0] / zoom, SIGN / zoom) : x, y: lookUp(seen, y - 20 * seen.unit, y, size()[1] / zoom), zoom }, ...size());
         }
         const atPlace = (id, zoom) => { const box = seen.places[id]; return within(seen, { x: box.x + box.width / 2, y: box.y + box.height / 2, zoom }, ...size()); };
         function follow() {
