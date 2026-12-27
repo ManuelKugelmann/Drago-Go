@@ -10,7 +10,6 @@ import sys
 
 import cv2
 import numpy as np
-from scipy.spatial import cKDTree
 
 from joinery import ART, FINE, noise, wood
 from smithy import AGED, BRASS, COPPER, INK, INSIDE, PLATE, STEEL, TAR, TEAK, WALNUT, Bench, along, bent, box, disc, metal, outline, rivets, spread, worn
