@@ -1,5 +1,5 @@
 // What grows on the skin of one dragon, as cards (data/dragonGrowths.js): each has its root at a place of the skin, takes its colour from there, and goes where that goes. Pure.
-import { CELLS, EARS, GROWTHS, growthsOf, INSTEAD_OF, MATERIALS, RAYS, ROOM, ROWS } from '../../data/dragonGrowths.js';
+import { CELLS, earsOf, GROWTHS, growthsOf, INSTEAD_OF, MATERIALS, RAYS, ROOM, ROWS, TINTS } from '../../data/dragonGrowths.js';
 import { hashText, seeded } from '../random.js';
 import { along, mirrored, mix, unit } from './parts.js';
 
@@ -85,7 +85,8 @@ function laid({ cell, long, wide }, spot, skin, tone, small) {
 const mirroredCard = (piece) => ({ ...mirrored(piece), places: piece.places });
 
 /** Its colour, and how much of that is the colour of the painting at its root: hide goes on in it, a green takes on a little of it. */
-function toneOf({ of = 'hide', tone, hide = 0.15, pale = 0 }, colours) {
+function toneOf({ of = 'hide', tone: own, tints, hide = 0.15, pale = 0 }, colours, tint) {
+    const tone = tints ? TINTS[Object.hasOwn(TINTS, tint ?? '') ? tint : tints[0]] : own;
     if (tone) return [...tone, hide];
     return of === 'hide' ? [...PALE, 1 - pale] : [...mix(mix(colours[of].lit, colours[of].dark, 0.12), PALE, pale), 0];
 }
@@ -98,24 +99,24 @@ export const givenUp = (dragon) => new Set(['tooth', ...Object.keys(growthsOf(dr
  * -> [{ piece, seat: the point of the net it goes with, or one for each of its corners, right: whether it is one of the right half }]
  */
 export function grownOn(dragon, skin, places, colours, small = 1) {
-    const list = [], chance = seeded((hashText(dragon.species) ^ 0x51ed) >>> 0), half = (much) => (chance() - 0.5) * 2 * much, own = growthsOf(dragon), { at: bones } = places;
+    const list = [], chance = seeded((hashText(dragon.species) ^ 0x51ed) >>> 0), half = (much) => (chance() - 0.5) * 2 * much, own = growthsOf(dragon), tint = dragon.look?.sortTint, { at: bones } = places;
     const put = (piece, seat, alone) => { list.push({ piece, seat, right: false }); if (!alone) list.push({ piece: mirroredCard(piece), seat, right: true }); };
     /** One card, and its mirror image unless it stands in the middle. */
     function grow(material, { spot, up = spot.out, way, across, lean, long, alone = false, bend }) {
         const { cell, broad, wild } = MATERIALS[material], turn = half(wild * TURNED), size = small * (1 + half(wild * 0.25));
-        put(card({ spot, up, way: spun(way, up, turn), across: spun(across, up, turn), lean: lean + half(wild * 14), bend, long: long * size, cell, broad: broad * (1 + half(wild * 0.15)), tone: toneOf(MATERIALS[material], colours) }), spot.seat, alone);
+        put(card({ spot, up, way: spun(way, up, turn), across: spun(across, up, turn), lean: lean + half(wild * 14), bend, long: long * size, cell, broad: broad * (1 + half(wild * 0.15)), tone: toneOf(MATERIALS[material], colours, tint) }), spot.seat, alone);
     }
     /** Rows along a line of [x, y, out x, out y], in the middle of the body or beside it. */
     function rows(ways, line, material) {
-        const { ribbon: whole } = MATERIALS[material], tone = toneOf(MATERIALS[material], colours);
-        for (const { aside, count, long, over, from, to, lean } of ways) { let before = null; for (let i = 0; i < count; i++) {
+        const { ribbon: whole, big = 1, few = 1 } = MATERIALS[material], tone = toneOf(MATERIALS[material], colours);
+        for (const { aside, count: many, long, over, from, to, lean } of ways) { let before = null; const count = Math.max(2, Math.round(many * few)); for (let i = 0; i < count; i++) {
             const share = from + ((to - from) * (i + 0.5)) / count, [x, y, a, b] = along(line, share), [fx, fy] = along(line, share - 0.02), [nx, ny] = along(line, share + 0.02), out = unit([a, b, 0]), turn = aside * DEGREE;
             const top = skin.last([x - out[0] * INSIDE, y - out[1] * INSIDE, 0.002], out, INSIDE + 0.05);
             if (!top) continue;
             const thick = skin.hit(add(top.at, out, -0.004), out.map((value) => -value), THROUGH), deep = Math.min(INSIDE, thick ? Math.hypot(...add(thick.at, top.at, -1)) / 2 : INSIDE);
             const spot = aside ? skin.hit(add(top.at, out, -deep), unit([out[0] * Math.cos(turn), out[1] * Math.cos(turn), Math.sin(turn)]), THROUGH) : { ...top, out };
             if (!spot) { before = null; continue; }
-            const way = beside([nx - fx, ny - fy, 0], spot.out), high = long * along(over, i / Math.max(1, count - 1));
+            const way = beside([nx - fx, ny - fy, 0], spot.out), high = long * big * along(over, i / Math.max(1, count - 1));
             if (whole !== undefined) {
                 const here = { spot, way, long: high * small };
                 if (before) put(ribbon([before, here], i, lean, whole, tone), [before.spot.seat, spot.seat, before.spot.seat, spot.seat], !aside);
@@ -166,9 +167,9 @@ export function grownOn(dragon, skin, places, colours, small = 1) {
         },
     };
     for (const part of Object.keys(makes)) if (own[part]) makes[part](GROWTHS[part][own[part][0]], own[part][1]);
-    const kind = EARS[own.ears];
+    const kind = earsOf(dragon);
     if (kind) for (let i = 0; i < (kind.many ?? 1); i++) {
-        const [back, high] = kind.away, turn = (high - i * 24) * DEGREE, spot = skin.hit([places.eye[0] - back - i * 0.012, places.eye[1], 0.002], [0, Math.sin(turn), Math.cos(turn)], THROUGH), tone = toneOf(kind, colours);
+        const [back, high] = kind.away, turn = (high - i * 24) * DEGREE, spot = skin.hit([places.eye[0] - back - i * 0.012, places.eye[1], 0.002], [0, Math.sin(turn), Math.cos(turn)], THROUGH), tone = toneOf(kind, colours, tint);
         if (spot) put(kind.flat ? laid(kind, spot, skin, tone, small) : ear({ ...kind, up: [kind.up[0], kind.up[1] - i * 0.55, kind.up[2]] }, spot, tone, small), spot.seat);
     }
     return list;

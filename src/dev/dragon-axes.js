@@ -9,7 +9,7 @@ import { LASHES } from '../data/dragonLashes.js';
 import { BACK_FINS } from '../data/dragonBackFins.js';
 import { CLAWS } from '../data/dragonClaws.js';
 import { FINS } from '../data/dragonFins.js';
-import { EARS, GROWTHS, MATERIALS } from '../data/dragonGrowths.js';
+import { EARS, GROWTHS, MATERIALS, SORTS, TINTS } from '../data/dragonGrowths.js';
 import { MARKS } from '../data/dragonMarks.js';
 import { NECKS } from '../data/dragonNecks.js';
 import { MOODS } from '../data/dragonMoods.js';
@@ -45,7 +45,7 @@ const EYE_NAMES = { bold: 'kühn', dreamy: 'verträumt', gentle: 'sanft', almond
 const MARK_NAMES = { dapples: 'Tupfen', stripes: 'Streifen', rosettes: 'Rosetten', heart: 'Herz', star: 'Stern', snowflake: 'Schneeflocke' };
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', butterfly: 'Schmetterling', shell: 'Muschel', acorns: 'Eicheln', iceCrystals: 'Eiskristalle', feather: 'Feder' };
 const WING_SHAPE_NAMES = { narrow: 'schmale Flügel' };
-const WING_TYPE_NAMES = { fingers: 'Fledermaus', feathers: 'Federn', butterfly: 'Schmetterling', dragonfly: 'Libelle', fins: 'Flossen', leaves: 'Blätter', crystal: 'Kristall', stubs: 'Stummel' };
+const WING_TYPE_NAMES = { fingers: 'Fledermaus', feathers: 'Federn', butterfly: 'Schmetterling', dragonfly: 'Libelle', fins: 'Flossen', leaves: 'Blätter', oak: 'Eichenblätter', willow: 'Weidenblätter', ginkgo: 'Ginkgo', fronds: 'Hirschzunge', shards: 'Kristallklingen', rose: 'Wüstenrose', crystal: 'Kristall', stubs: 'Stummel' };
 const NECK_NAMES = { mammal: 'unten am Schädel (Säugetier)', snake: 'hinten am Schädel (Schlange)', raptor: 'tief nach vorn (Laufvogel)' }, BREAST_NAMES = { bird: 'schmal (Vogel)', lean: 'schlank', broad: 'breit' };
 const ROOT_NAMES = { feathers: 'Federn', down: 'Flaum', fur: 'Fell', scales: 'Schuppen', leaves: 'Blätter', fringe: 'Fransen' };
 const TAIL_NAMES = { spade: 'Pfeilspitze', fan: 'Fächer', club: 'Keule', tuft: 'Quaste' };
@@ -65,7 +65,8 @@ const GROWN_PARTS = {
     skirt: ['Kragen und Ringe', { ruff: 'Halskrause', ruffs: 'zwei Halskrausen', collar: 'Kragen', hip: 'Rock', tail: 'Ringe am Schwanz', cuffs: 'Stulpen' }, 'Kragen aus'],
     coat: ['Bewuchs', { back: 'Rücken', mane: 'Hals', thighs: 'Schenkel und Schultern', all: 'überall' }, 'Bewuchs aus'],
 };
-const MATERIAL_NAMES = { moss: 'Moos', fern: 'Farn', feather: 'Federn', down: 'Flaum', fur: 'Fell', scale: 'Schuppen', thorn: 'Horn', leaf: 'Blätter', web: 'Schwimmhaut', veil: 'Schleierflosse', weed: 'Seegras', plate: 'Panzerplatten', gill: 'Kiemen', quills: 'Stacheln', beads: 'Perlschuppen', frill: 'Hautfalten' };
+const MATERIAL_NAMES = { moss: 'Moos', fern: 'Farn', feather: 'Federn', down: 'Flaum', fur: 'Fell', scale: 'Schuppen', thorn: 'Horn', leaf: 'Blätter', web: 'Schwimmhaut', veil: 'Schleierflosse', weed: 'Seegras', plate: 'Panzerplatten', gill: 'Kiemen', quills: 'Stacheln', beads: 'Perlschuppen', frill: 'Hautfalten', oak: 'Eichenlaub', maple: 'Ahornlaub', ginkgo: 'Ginkgoblätter', willow: 'Weidenblätter', fiddle: 'junger Farn', tongue: 'Hirschzungenfarn', maiden: 'Frauenhaarfarn', bracken: 'Adlerfarn', quartz: 'Kristallgruppe', spar: 'Kristallspitze', rose: 'Wüstenrose', shard: 'Kristallklingen' };
+const TINT_NAMES = { spring: 'frühlingsgrün', green: 'grün', olive: 'olivgrün', teal: 'blaugrün', gold: 'goldgelb', copper: 'kupferbraun', crimson: 'herbstrot', plum: 'pflaumenblau', clear: 'fast klar', amethyst: 'violett', rosy: 'rosa', honey: 'honiggelb', smoke: 'rauchbraun', aqua: 'türkis', sapphire: 'saphirblau', emerald: 'smaragdgrün', sand: 'sandfarben' };
 const AURA_NAMES = { none: 'nichts', embers: 'Funken', frost: 'Frostglitzer', drops: 'Tropfen', dust: 'Sandstaub', pollen: 'Blütenstaub', glints: 'Glimmer im Stein' };
 const SKIN_NAMES = { none: 'wie gemalt', beads: 'Perlen (Krustenechse)', gator: 'Alligator', moss: 'Moos', smooth: 'glatt (Molch)' };
 const MUSHROOM_NAMES = { fly: 'Fliegenpilz', panther: 'Pantherpilz', boletus: 'Steinpilz', chanterelle: 'Pfifferling', parasol: 'Parasol', morel: 'Morchel', russula: 'Täubling' };
@@ -76,6 +77,7 @@ const NOTHING = { none: null }, GAIT_NAMES = { two: 'aufrecht', four: 'auf vier 
 export const PARTS = [
     ['element', 'Element', ELEMENTS, ELEMENT_NAMES], ['style', 'Farbstil', STYLES, STYLE_NAMES], ['shape', 'Form', SHAPES, SHAPE_NAMES], ['stature', 'Statur', STATURES, STATURE_NAMES], ['gait', 'Haltung', GAIT_NAMES, GAIT_NAMES], ['neck', 'Hals', NECKS, NECK_NAMES], ['breast', 'Brust', BREASTS, BREAST_NAMES],
     ['snout', 'Schnauze', SNOUTS, SNOUT_NAMES], ['teeth', 'Zähne', TEETH, TEETH_NAMES], ['horns', 'Hörner', GROWN, HORN_NAMES], ['eyes', 'Augen', EYE_SHAPES, EYE_NAMES], ['lashes', 'Wimpern', LASHES, LASH_NAMES], ['iris', 'Augenfarbe', IRIS_COLOURS, IRIS_NAMES],
+    ['sort', 'Blätter, Farne, Kristalle', Object.fromEntries(SORTS.map((sort) => [sort, sort])), MATERIAL_NAMES], ['sortTint', 'Farbe davon', TINTS, TINT_NAMES],
     ['ears', 'Ohren', EARS, EAR_NAMES], ['mushroom', 'Pilz', MUSHROOMS, MUSHROOM_NAMES], ['capTint', 'Hutfarbe', CAP_TINTS, CAP_NAMES],
     ...Object.entries(GROWN_PARTS).flatMap(([part, [name, names, of]]) => [[part, name, { ...NOTHING, ...GROWTHS[part] }, { none: 'ohne', ...names }], [`${part}Of`, of, MATERIALS, MATERIAL_NAMES]]),
     ['fins', 'Flossen am Kopf', FINS, FIN_NAMES], ['back', 'Rücken', BACK_FINS, BACK_FIN_NAMES], ['tail', 'Schwanz', TAIL_TIPS, TAIL_NAMES], ['claws', 'Krallen', CLAWS, CLAW_NAMES],

@@ -17,7 +17,7 @@ import { finsFor } from '../dragons/painted/fins/place.js';
 import { irisesFor } from '../dragons/painted/irises/place.js';
 import { snoutsFor } from '../dragons/painted/snout.js';
 import { tipsFor } from '../dragons/painted/tails/place.js';
-import { builtAtBirth, mushroomAtBirth } from '../dragons/form/born.js';
+import { builtAtBirth, mushroomAtBirth, sortAtBirth } from '../dragons/form/born.js';
 import { paintingOf } from '../dragons/kinds.js';
 import { hashText, seeded } from '../dragons/random.js';
 import { growthOf } from './growth.js';
@@ -71,6 +71,6 @@ export function wildLook(seed, kind, wingTypes = wingTypesOf(kind), builds = BOR
     const kinds = clawsFor(species), claws = pickOf(!kinds.length ? [] : swims ? ['webbed', 'webbed', 'webbed', 'long'] : kinds.filter((name) => name !== 'webbed'), swims ? CLAWED.water : CLAWED.others, seed, 'claws');
     const iris = pickOf(irisesFor(species), IRISED, seed, 'iris');
     const snout = shape === 'snouty' ? undefined : pickOf(snoutsFor(species), SNOUTED, seed, 'snout');
-    const wears = pickOf(thingsFor(species, { horns }), DRESSED, seed, 'wears'), marks = pickOf(marksFor(species), MARKED, seed, 'marks'), built = builtAtBirth(seed, species, stature, builds), cap = mushroomAtBirth(seed, species);
-    return element || style || shape || horns || wings || wingShape || wingType || stature || eyes || lashes || tail || fins || back || claws || iris || snout || wears || marks || cap.mushroom || cap.capTint || built.gait || built.neck ? { ...(element && { element }), ...(style && { style }), ...(shape && { shape }), ...(horns && { horns }), ...(wings && { wings }), ...(wingShape && { wingShape }), ...(wingType && { wingType }), ...(stature && { stature }), ...(eyes && { eyes }), ...(lashes && { lashes }), ...(tail && { tail }), ...(fins && { fins }), ...(back && { back }), ...(claws && { claws }), ...(iris && { iris }), ...(snout && { snout }), ...(wears && { wears }), ...(marks && { marks }), ...cap, ...built } : null;
+    const wears = pickOf(thingsFor(species, { horns }), DRESSED, seed, 'wears'), marks = pickOf(marksFor(species), MARKED, seed, 'marks'), built = builtAtBirth(seed, species, stature, builds), grows = { ...mushroomAtBirth(seed, species), ...sortAtBirth(seed, species) };
+    return element || style || shape || horns || wings || wingShape || wingType || stature || eyes || lashes || tail || fins || back || claws || iris || snout || wears || marks || Object.keys(grows).length || built.gait || built.neck ? { ...(element && { element }), ...(style && { style }), ...(shape && { shape }), ...(horns && { horns }), ...(wings && { wings }), ...(wingShape && { wingShape }), ...(wingType && { wingType }), ...(stature && { stature }), ...(eyes && { eyes }), ...(lashes && { lashes }), ...(tail && { tail }), ...(fins && { fins }), ...(back && { back }), ...(claws && { claws }), ...(iris && { iris }), ...(snout && { snout }), ...(wears && { wears }), ...(marks && { marks }), ...grows, ...built } : null;
 }

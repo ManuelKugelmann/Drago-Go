@@ -1,7 +1,7 @@
 // What grows on the skin of a dragon as a 3D form: small cards with a painted outline (public/art/dragons/form/cards.webp, src/dragons/form/grown.js). All of it is natural: nothing here is made of fire, ice or water.
 // A dragon has it by its kind (KIND_GROWTHS) or of its own.
 
-/** What it is made of. cell: its place on the sheet, of: which colour of the dragon it has, or a colour of its own that takes on `hide` of the skin; pale: so much lighter; broad: against its length; flat: it lies on the skin like tiles, all others stand up; wild: how unevenly it stands, 0..1; ribbon: the cell of the same thing in one piece, for a ridge */
+/** What it is made of. cell: its place on the sheet, of: which colour of the dragon it has, or a colour of its own that takes on `hide` of the skin; pale: so much lighter; broad: against its length; flat: it lies on the skin like tiles, all others stand up; wild: how unevenly it stands, 0..1; ribbon: the cell of the same thing in one piece, for a ridge; tints: the colours of its own it is found in (TINTS), the first is the usual one; big: so much larger in a row, few: a share of the usual number */
 export const MATERIALS = {
     moss: { cell: 0, tone: [0.42, 0.58, 0.28], hide: 0.12, broad: 1.1, wild: 0.8 },
     fern: { cell: 1, tone: [0.33, 0.58, 0.3], hide: 0.12, broad: 1, wild: 0.5 },
@@ -19,10 +19,33 @@ export const MATERIALS = {
     quills: { cell: 13, of: 'horns', pale: 0.15, broad: 1.1, wild: 0.4 },
     beads: { cell: 14, of: 'hide', pale: 0.1, broad: 0.95, flat: true, wild: 0.1 },
     frill: { cell: 15, ribbon: 26, of: 'hide', pale: 0.1, broad: 1.2, wild: 0 },
+    oak: { cell: 28, tints: ['olive', 'green', 'copper', 'gold'], hide: 0.1, broad: 1.1, flat: true, wild: 0.4 },
+    maple: { cell: 29, tints: ['crimson', 'green', 'gold', 'copper', 'plum'], hide: 0.1, broad: 1.15, flat: true, wild: 0.45 },
+    ginkgo: { cell: 30, tints: ['gold', 'spring'], hide: 0.08, broad: 1.1, flat: true, wild: 0.4 },
+    willow: { cell: 31, tints: ['teal', 'green', 'spring'], hide: 0.12, broad: 1.1, flat: true, wild: 0.3 },
+    fiddle: { cell: 32, tints: ['spring', 'green', 'copper'], big: 1.6, few: 0.55, hide: 0.1, broad: 1, wild: 0.35 },
+    tongue: { cell: 33, tints: ['green', 'teal', 'spring'], big: 1.35, few: 0.8, hide: 0.1, broad: 1.15, wild: 0.45 },
+    maiden: { cell: 34, tints: ['spring', 'green'], big: 1.45, few: 0.75, hide: 0.1, broad: 1.1, wild: 0.6 },
+    bracken: { cell: 35, tints: ['green', 'olive', 'copper', 'gold'], big: 1.15, few: 0.9, hide: 0.1, broad: 1.1, wild: 0.45 },
+    quartz: { cell: 36, tints: ['clear', 'amethyst', 'rosy', 'honey', 'smoke'], big: 1.8, few: 0.45, hide: 0.04, broad: 1, wild: 0.3 },
+    spar: { cell: 37, tints: ['amethyst', 'emerald', 'sapphire', 'honey'], big: 1.65, few: 0.5, hide: 0.04, broad: 0.95, wild: 0.25 },
+    rose: { cell: 38, tints: ['sand', 'rosy', 'copper'], big: 1.5, few: 0.55, hide: 0.1, broad: 1.05, wild: 0.35 },
+    shard: { cell: 39, tints: ['sapphire', 'aqua', 'clear', 'smoke'], big: 1.75, few: 0.45, hide: 0.04, broad: 1, wild: 0.3 },
 };
+/** Colours of leaves, ferns and crystals (dragon.look.sortTint). */
+export const TINTS = {
+    spring: [0.52, 0.68, 0.32], green: [0.34, 0.56, 0.29], olive: [0.47, 0.5, 0.25], teal: [0.3, 0.52, 0.42], gold: [0.84, 0.68, 0.29], copper: [0.74, 0.43, 0.22], crimson: [0.67, 0.26, 0.21], plum: [0.47, 0.27, 0.36],
+    clear: [0.8, 0.85, 0.88], amethyst: [0.6, 0.46, 0.76], rosy: [0.84, 0.61, 0.62], honey: [0.84, 0.63, 0.32], smoke: [0.46, 0.4, 0.37], aqua: [0.48, 0.72, 0.74], sapphire: [0.36, 0.5, 0.74], emerald: [0.32, 0.62, 0.46], sand: [0.8, 0.64, 0.5],
+};
+const LEAVES = ['oak', 'maple', 'ginkgo', 'willow'], FERNS = ['fiddle', 'tongue', 'maiden', 'bracken'], CRYSTALS = ['quartz', 'spar', 'rose', 'shard'];
+/** Another sort of what grows on a dragon (dragon.look.sort) stands in the place of these. */
+const SORTED = ['leaf', 'fern', 'plate', 'feather'];
+export const SORTS = [...LEAVES, ...FERNS, ...CRYSTALS];
+/** The kinds that are born with one of several sorts; the others of a hundred have what their kind always had. */
+export const SORTS_OF = { blattwedel: { sorts: LEAVES, often: 80 }, farnfluegel: { sorts: FERNS, often: 75 }, kieselkopf: { sorts: CRYSTALS, often: 55 }, felsenpurzel: { sorts: CRYSTALS, often: 55 }, glitzerfirn: { sorts: ['quartz', 'spar', 'shard'], often: 45 } };
 /** The sheet has so many cells in a row, and so many rows. */
 export const CELLS = 4;
-export const ROWS = 7;
+export const ROWS = 10;
 /** The rows with ears, first and behind the last. */
 export const EAR_ROWS = [4, 6];
 /** So many pieces of a ribbon show the whole width of its picture. */
@@ -131,12 +154,18 @@ export const KIND_GROWTHS = {
     echohorn: { ridge: 'low fur', plume: 'fork frill', ears: 'bat' },
 };
 
+/** Its ears as in EARS, those that are leaves of the sort it has; null: none. */
+export function earsOf(dragon) {
+    const { ears } = growthsOf(dragon), kind = EARS[ears] ?? null, sort = LEAVES.includes(dragon.look?.sort) ? dragon.look.sort : null;
+    return ears === 'leaf' && sort ? { ...kind, ...MATERIALS[sort], tone: undefined } : kind;
+}
+
 /** -> what grows on a dragon: { part: [way, material] }, a part that is there but bare: null; ears: a name of EARS or undefined */
 export function growthsOf({ species, look }) {
-    const kind = KIND_GROWTHS[species] ?? {}, own = {};
+    const kind = KIND_GROWTHS[species] ?? {}, own = {}, sort = SORTS.includes(look?.sort) && look.sort;
     for (const part of [...Object.keys(GROWTHS), 'ears']) {
-        const [first, second] = look?.[TAKEN_BY[part]] ? [] : (kind[part] ?? '').split(' '), way = look?.[part] ?? first, material = look?.[`${part}Of`] ?? second ?? 'scale';
-        if (part === 'ears') { if (Object.hasOwn(EARS, way ?? '')) own.ears = way; } else if (way) own[part] = Object.hasOwn(GROWTHS[part], way) && Object.hasOwn(MATERIALS, material) ? [way, material] : null;
+        const [first, second] = look?.[TAKEN_BY[part]] ? [] : (kind[part] ?? '').split(' '), way = look?.[part] ?? first, material = look?.[`${part}Of`] ?? second ?? 'scale', sorted = sort && SORTED.includes(material) ? sort : material;
+        if (part === 'ears') { if (Object.hasOwn(EARS, way ?? '')) own.ears = way; } else if (way) own[part] = Object.hasOwn(GROWTHS[part], way) && Object.hasOwn(MATERIALS, material) ? [way, sorted] : null;
     }
     return own;
 }

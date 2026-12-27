@@ -4,6 +4,7 @@ import { EYE_SHAPES } from '../../data/dragonEyeShapes.js';
 import { AGES, HORN_COLOURS, LOOKS, SMIRKS } from '../../data/dragonFormParts.js';
 import { IRIS_COLOURS } from '../../data/dragonIrisColours.js';
 import { LASHES, LASHES_FROM } from '../../data/dragonLashes.js';
+import { MATERIALS, SORTS, TINTS } from '../../data/dragonGrowths.js';
 import { CAP_TINTS, mushroomOf } from '../../data/dragonMushrooms.js';
 import { POINTS } from '../../data/dragonPoints.js';
 import { KIND_TEETH, TEETH } from '../../data/dragonTeeth.js';
@@ -16,7 +17,7 @@ const HIDE_LIT = 0.9, HIDE_DARK = 0.85;
 const RAINBOW = 0.15; // how strong its colours run along the body, as on mother-of-pearl
 const LIT = 1.16, DARK = 0.62; // of a colour, where it is lightest and at the root
 
-/** -> { table: of coloursOf() or null, horns, wing, claws, hide: each { lit, dark }, colours 0..1, shade: how much darker its hide is in the shade, [red, green, blue], if it has other colours than its kind, rainbow: 0..1, cap: of its mushroom { dark, light, under, wart } or null */
+/** -> { table: of coloursOf() or null, horns, wing, claws, hide: each { lit, dark }, colours 0..1, shade: how much darker its hide is in the shade, [red, green, blue], if it has other colours than its kind, rainbow: 0..1, cap: of its mushroom { dark, light, under, wart } or null, sorted: of its leaves, ferns or crystals { lit, dark } or null: as its wings */
 export function tintOf({ species, look }) {
     const table = coloursOf({ species, look })?.table ?? null;
     const own = (colour) => {
@@ -28,7 +29,13 @@ export function tintOf({ species, look }) {
     const two = (part) => ({ lit: seen(part).map((value) => Math.min(1, value * LIT)), dark: seen(part).map((value) => value * DARK) });
     const hide = { lit: seen('body').map((value) => value * HIDE_LIT), dark: seen('shade').map((value) => value * HIDE_DARK) }; // as the skin round it, which has its folds painted on
     const body = seen('body'), shade = recolours(look) ? seen('shade').map((value, i) => value / Math.max(0.05, body[i])) : null;
-    return { table, horns: two('horns'), wing: two('wing'), claws: two('horns'), hide, shade, rainbow: look?.element === 'rainbow' ? RAINBOW : 0, cap: capOf({ species, look }, own) };
+    return { table, horns: two('horns'), wing: two('wing'), claws: two('horns'), hide, shade, rainbow: look?.element === 'rainbow' ? RAINBOW : 0, cap: capOf({ species, look }, own), sorted: sortedOf(look) };
+}
+
+function sortedOf(look) {
+    if (!SORTS.includes(look?.sort)) return null;
+    const { tints } = MATERIALS[look.sort], tone = TINTS[Object.hasOwn(TINTS, look.sortTint ?? '') ? look.sortTint : tints[0]];
+    return { lit: tone.map((value) => Math.min(1, value * LIT)), dark: tone.map((value) => value * DARK) };
 }
 
 function capOf(dragon, own) {

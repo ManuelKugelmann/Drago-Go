@@ -18,6 +18,11 @@ const CUTS = {
     round: { shares: [0, 0.16, 0.42, 0.72, 0.9, 1], wide: [0.12, 0.5, 0.95, 0.96, 0.62, 0.05] },
     sharp: { shares: [0, 0.12, 0.4, 0.72, 0.92, 1], wide: [0.5, 0.75, 1, 0.8, 0.35, 0.02] },
     leaf: { shares: [0, 0.1, 0.24, 0.38, 0.5, 0.58, 0.66, 0.8, 0.92, 1], wide: [0.1, 0.42, 0.8, 0.97, 1, 1, 0.95, 0.72, 0.38, 0.02], edges: [[1, 1.04, 0.94, 1.05, 0.96, 1.03, 0.95, 1.06, 0.95, 1], [1, 0.95, 1.05, 0.95, 1.02, 0.6, 1.02, 0.94, 1.08, 1]] }, // with a bite in it
+    lobed: { shares: [0, 0.08, 0.2, 0.29, 0.41, 0.5, 0.62, 0.7, 0.81, 0.88, 0.95, 1], wide: [0.1, 0.28, 0.82, 0.46, 1, 0.52, 1, 0.5, 0.86, 0.5, 0.56, 0.04] },
+    slim: { shares: [0, 0.16, 0.42, 0.72, 1], wide: [0.25, 0.8, 1, 0.7, 0.03] },
+    wavy: { shares: [0, 0.1, 0.2, 0.3, 0.41, 0.52, 0.63, 0.74, 0.85, 0.94, 1], wide: [0.3, 0.68, 0.98, 0.82, 1.02, 0.85, 1, 0.8, 0.82, 0.5, 0.03] },
+    slant: { shares: [0, 0.1, 0.8, 1], wide: [0.6, 1, 0.98, 0.1], edges: [[1, 1, 1, 7], [1, 1, 0.9, 1]] },
+    disc: { shares: [0, 0.12, 0.34, 0.68, 0.88, 1], wide: [0.3, 0.7, 1, 1, 0.72, 0.18] },
 };
 
 /** A value of a row between the one before i and i, on a curve through all of them. */
@@ -40,8 +45,8 @@ const rounded = (line) => line.flatMap((point, i) => (i ? [between(line, i, 0.5)
  * seat: { root: of the left wing, way: out along it, long: of the painted one }, colours: { wing, horns, hide, claws }: each { lit, dark }
  * -> pieces of both wings as they lie in the plane they were made in, the pose turns them out; folded: { at, out } of each as it is on foot
  */
-export function wingsOfType(name, seat, given) {
-    const type = WING_TYPES[name], { wing, hide } = given, warm = type.warm ?? (Math.max(...wing.lit) < DIM ? WARMER : 0);
+export function wingsOfType(name, seat, painted) {
+    const type = WING_TYPES[name], given = type.grows && painted.sorted ? { ...painted, wing: painted.sorted, horns: painted.sorted } : painted, { wing, hide } = given, warm = type.warm ?? (Math.max(...wing.lit) < DIM ? WARMER : 0);
     const colours = { ...given, wing: { lit: mix(wing.lit, hide.lit, warm).map((value) => Math.min(1, value * (type.warm ? LIT : 1))), dark: mix(wing.dark, hide.dark, type.warm ? warm * 0.6 : 0) } };
     const folded = shaped(type, seat, colours, true);
     return shaped(type, seat, colours, false).map((piece, i) => ({ ...piece, folded: { at: folded[i].at, out: folded[i].out } })).flatMap((piece) => [piece, mirrored(piece)]);

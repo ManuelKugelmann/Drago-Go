@@ -91,8 +91,8 @@ test('one wild dragon in five has a marking that suits its kind, by a choice of 
         assert.ok(Math.abs(found.length / seeds.length - 0.2) < 0.03, id);
         assert.deepEqual([...new Set(found)].sort(), marksFor(paintingOf(id)).sort(), id);
     }
-    // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back, claws, light eyes and muzzles, four legs, necks and mushrooms
-    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, wingType, gait, neck, horns, stature, eyes, lashes, tail, fins, back, claws, iris, snout, mushroom, capTint, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
+    // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back, claws, light eyes and muzzles, four legs, necks, mushrooms and sorts of leaves
+    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, wingType, gait, neck, horns, stature, eyes, lashes, tail, fins, back, claws, iris, snout, mushroom, capTint, sort, sortTint, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
 });
 
 test('most of those without a set of horns have the head their kind starts from, but long painted horns stay', () => {

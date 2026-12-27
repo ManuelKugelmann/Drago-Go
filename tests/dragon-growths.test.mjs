@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CELLS, EARS, GROWTHS, growthsOf, INSTEAD_OF, KIND_GROWTHS, MATERIALS, ROWS } from '../src/data/dragonGrowths.js';
+import { CELLS, EARS, earsOf, GROWTHS, growthsOf, INSTEAD_OF, KIND_GROWTHS, MATERIALS, ROWS, SORTS, SORTS_OF, TINTS } from '../src/data/dragonGrowths.js';
 import { KIND_FORMS } from '../src/data/dragonForms.js';
 import { SPECIES } from '../src/data/dragons.js';
+import { sortAtBirth } from '../src/dragons/form/born.js';
 import { givenUp } from '../src/dragons/form/grown.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
 import { bonesOf, surfaceOf } from '../src/dragons/form/rig.js';
@@ -41,6 +42,24 @@ test('growths: a look of its own goes before that of its kind, an older part in 
     assert.ok(givenUp({ species: 'glutnase', look: { ridge: 'none' } }).has('back'), 'for a bare back, too');
     assert.equal(givenUp({ species: 'pilzhuetchen' }).has('cap'), false, 'it keeps its cap');
     assert.deepEqual(Object.keys(INSTEAD_OF).sort(), [...Object.keys(GROWTHS), 'ears'].sort());
+});
+
+test('growths: leaves, ferns and crystals come in sorts with colours of their own; who has none keeps what its kind has', () => {
+    for (const sort of SORTS) assert.ok(MATERIALS[sort].tints.length > 1 && MATERIALS[sort].tints.every((tint) => TINTS[tint]), sort);
+    assert.deepEqual(growthsOf({ species: 'blattwedel', look: { sort: 'oak' } }).ridge, ['triple', 'oak']);
+    assert.deepEqual(growthsOf({ species: 'glutnase', look: { sort: 'oak' } }).ridge, ['triple', 'thorn'], 'horn is no leaf');
+    assert.deepEqual(growthsOf({ species: 'blattwedel', look: { sort: 'toString' } }).ridge, ['triple', 'leaf']);
+    assert.equal(earsOf({ species: 'blattwedel', look: { sort: 'maple' } }).cell, MATERIALS.maple.cell);
+    assert.equal(earsOf({ species: 'blattwedel' }), EARS.leaf);
+    assert.equal(earsOf({ species: 'pilzhuetchen' }), null);
+    for (const [species, { sorts, often }] of Object.entries(SORTS_OF)) {
+        const born = Array.from({ length: 900 }, (_, i) => sortAtBirth(i * 7919, species)), have = born.filter(({ sort }) => sort);
+        assert.ok(Object.values(growthsOf({ species, look: { sort: sorts[0] } })).some((own) => own?.[1] === sorts[0]), `${species} shows its sort`);
+        assert.ok(Math.abs(have.length / born.length - often / 100) < 0.06, species);
+        assert.deepEqual([...new Set(have.map(({ sort }) => sort))].sort(), [...sorts].sort());
+        for (const { sort, sortTint } of have) assert.ok(!sortTint || MATERIALS[sort].tints.includes(sortTint));
+    }
+    assert.deepEqual(sortAtBirth(5, 'glutnase'), {});
 });
 
 test('skin: a way out of the body meets it at one place, on its surface', () => {

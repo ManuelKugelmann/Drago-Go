@@ -3,6 +3,7 @@
 // bends: it has a wrist and folds there in flight; the others beat stiff, as an insect's do.
 // arm: [out, back, how thick] from the shoulder on. fans: skin between rays that begin at one place: rays [angle, long], sag: how far its edge is drawn in between two rays, bones: how thick the rays are, 0 for none, rim: from here on its edge has the colour of the horns, 1 for none.
 // blades, over, short: rows of feathers, leaves or crystals: [out, back, angle, long, wide] each, flat: how thick against their width, of: which colour they have, pale: how much lighter, cut: how their outline goes (wings.js).
+// grows: made of leaves, ferns or crystals: they have the colour of those that grow on it, if that is one of its own (dragon.look.sortTint).
 // grain: what is drawn on them (shade.js); warm: so much of the hide's colour is in its skin or feathers.
 // rest: folded, as it is held on foot: pose: [aside, round, back] radians, turn: where its middle ray points, tight: how much of the angles between the rays is left, long: of their length, size: of all of it, arm: where that lies then, from: where the fans and rows begin, over: how far each blade lies over the next (left out: hardly).
 export const WING_TYPES = {
@@ -41,12 +42,50 @@ export const WING_TYPES = {
         rest: { pose: [0.34, 0.24, 0], turn: 92, tight: 0.42, long: 0.8, size: 0.92, arm: [[0, 0], [0.08, 0.08]], from: [[0.03, 0.02]] },
     },
     leaves: {
+        grows: true,
         grain: 'leaf',
         arm: [[0, 0, 0.022], [0.16, -0.01, 0.014]],
         blades: { of: 'wing', flat: 0.07, cut: 'leaf', list: [[0.06, 0, 6, 0.86, 0.16], [0.04, 0.02, 46, 0.62, 0.13], [0, 0.03, 84, 0.42, 0.1]] },
         rest: { pose: [0.34, 0.26, 0], turn: 88, tight: 0.42, long: 0.84, size: 0.9, arm: [[0, 0], [0.08, 0.06]], from: 0.6 },
     },
+    oak: {
+        grows: true, grain: 'leaf',
+        arm: [[0, 0, 0.022], [0.16, -0.01, 0.014]],
+        blades: { of: 'wing', flat: 0.07, cut: 'lobed', list: [[0.08, 0, 4, 0.86, 0.17], [0.06, 0.02, 42, 0.68, 0.155], [0, 0.03, 80, 0.48, 0.125]] },
+        rest: { pose: [0.34, 0.26, 0], turn: 88, tight: 0.42, long: 0.84, size: 0.9, arm: [[0, 0], [0.08, 0.06]], from: 0.6 },
+    },
+    willow: {
+        grows: true, grain: 'leaf',
+        arm: [[0, 0, 0.026], [0.2, -0.05, 0.018], [0.4, -0.03, 0.009]],
+        blades: { of: 'wing', flat: 0.1, cut: 'slim', list: [[0.38, -0.03, 1, 0.62, 0.042], [0.35, -0.03, 16, 0.62, 0.044], [0.29, -0.04, 30, 0.6, 0.046], [0.23, -0.05, 44, 0.54, 0.046], [0.17, -0.04, 58, 0.47, 0.046], [0.1, -0.02, 73, 0.4, 0.044], [0.03, 0, 89, 0.33, 0.04]] },
+        rest: { pose: [0.32, 0.24, 0], turn: 96, tight: 0.32, long: 0.9, size: 0.92, arm: [[0, 0], [0.08, 0.08], [0.2, 0.04]], from: 0.45 },
+    },
+    ginkgo: {
+        grows: true, grain: 'skin',
+        arm: [[0, 0, 0.022], [0.12, -0.01, 0.016]],
+        fans: [{ from: [0.05, 0], rays: [[-15, 0.62], [-7, 0.8], [2, 0.85], [11, 0.84], [16, 0.58], [21, 0.83], [30, 0.78], [40, 0.66]], sag: 0, bones: 0, rim: 1 }, { from: [0, 0.03], rays: [[42, 0.42], [53, 0.55], [63, 0.57], [69, 0.4], [75, 0.55], [87, 0.49], [99, 0.34]], sag: 0, bones: 0, rim: 1 }],
+        rest: { pose: [0.32, 0.24, 0], turn: 84, tight: 0.44, long: 0.84, size: 0.88, arm: [[0, 0], [0.07, 0.06]], from: [[0.05, 0.04], [0, 0.04]] },
+    },
+    fronds: { // of a hart's-tongue
+        grows: true, grain: 'leaf',
+        arm: [[0, 0, 0.024], [0.14, -0.01, 0.014]],
+        blades: { of: 'wing', flat: 0.09, cut: 'wavy', list: [[0.07, -0.01, 0, 0.92, 0.078], [0.06, 0, 21, 0.88, 0.082], [0.04, 0.02, 43, 0.74, 0.08], [0.02, 0.03, 66, 0.58, 0.072], [0, 0.03, 90, 0.42, 0.062]] },
+        rest: { pose: [0.34, 0.26, 0], turn: 90, tight: 0.36, long: 0.86, size: 0.9, arm: [[0, 0], [0.08, 0.06]], from: 0.6 },
+    },
+    shards: { // flat blades side by side
+        grows: true, grain: 'crystal',
+        arm: [[0, 0, 0.05], [0.1, 0.01, 0.045]],
+        blades: { of: 'horns', flat: 0.2, cut: 'slant', list: [[0.03, -0.01, -6, 0.88, 0.07], [0.03, 0, 9, 0.98, 0.076], [0.02, 0.01, 25, 0.82, 0.072], [0.02, 0.02, 43, 0.66, 0.066], [0, 0.02, 62, 0.52, 0.06], [0, 0.03, 82, 0.4, 0.054]] },
+        rest: { pose: [0.36, 0.28, 0], turn: 84, tight: 0.2, long: 0.86, size: 0.9, arm: [[0, 0], [0.06, 0.06]], from: 1, over: 0.011 },
+    },
+    rose: { // thin round plates, as of a desert rose
+        grows: true, grain: 'crystal',
+        arm: [[0, 0, 0.05], [0.1, 0.01, 0.045]],
+        blades: { of: 'horns', flat: 0.1, cut: 'disc', list: [[0.05, 0, 0, 0.74, 0.15], [0.05, 0.01, 25, 0.7, 0.15], [0.03, 0.02, 50, 0.6, 0.14], [0, 0.03, 75, 0.48, 0.125], [0, 0.03, 99, 0.36, 0.1]] },
+        rest: { pose: [0.36, 0.28, 0], turn: 84, tight: 0.24, long: 0.88, size: 0.9, arm: [[0, 0], [0.06, 0.06]], from: 1, over: 0.011 },
+    },
     crystal: {
+        grows: true,
         grain: 'crystal',
         arm: [[0, 0, 0.05], [0.1, 0.01, 0.045]],
         blades: { of: 'horns', flat: 0.42, cut: 'sharp', list: [[0.03, -0.01, -8, 0.96, 0.075], [0.03, 0, 13, 0.6, 0.064], [0.02, 0.01, 33, 0.8, 0.07], [0.02, 0.02, 55, 0.4, 0.056], [0, 0.02, 78, 0.54, 0.056]] },
