@@ -1,14 +1,18 @@
 // Sets a text on a card (Drachen-Paare, Wörter sortieren) and makes it small enough to be read there:
-// no word broken, two lines at most.
+// no word broken, two lines at most. A sum is read as one thing: it stays on one line as long as the writing
+// stays readable, and is only then broken, before a sign ("750" over "+ 168").
 // Needs the card in the page.
+import { sumParts } from './sum-parts.js';
+
 const SMALLEST = 14; // px: smaller writing is too hard to read for a child in grade 1 or 2
 const STEP = 0.5;
 const LINES = 2;
+const HELD = '\u00a0'; // a space at which nothing is broken
 
-/** A single word stays on one line, several words (a sum, "Gespräch zu zweit") on two. smallest: px the writing may shrink to. -> does it fit */
+/** A single word stays on one line, several words ("Gespräch zu zweit") on two, a sum on one if it can. smallest: px the writing may shrink to. -> does it fit */
 export function showFitted(card, text, smallest = SMALLEST) {
-    const label = document.createElement('span');
-    const words = text.split(' ').map((word) => {
+    const sum = sumParts(text), label = document.createElement('span');
+    const words = (sum?.map((part) => part.replaceAll(' ', HELD)) ?? text.split(' ')).map((word) => {
         const span = document.createElement('span');
         span.textContent = word;
         return span;
@@ -16,9 +20,20 @@ export function showFitted(card, text, smallest = SMALLEST) {
     label.append(...words.flatMap((span, index) => (index ? [' ', span] : [span])));
     card.style.fontSize = '';
     card.replaceChildren(label);
-    const fits = () => words.every((span) => span.getClientRects().length <= 1)
-        && new Set(words.map((span) => Math.round(span.getBoundingClientRect().top))).size <= LINES;
-    let size = parseFloat(getComputedStyle(card).fontSize);
+    const whole = () => words.every((span) => span.getClientRects().length <= 1);
+    const fits = () => whole() && new Set(words.map((span) => Math.round(span.getBoundingClientRect().top))).size <= LINES;
+    const first = parseFloat(getComputedStyle(card).fontSize);
+    if (sum) {
+        const one = () => whole() && new Set(words.map((span) => span.offsetTop)).size === 1; // a stone may lie askew: its own top, not the screen's
+        let size = first; // not a number where the card is not in the page: then nothing is tried
+        while (!one() && size - STEP >= smallest) {
+            size -= STEP;
+            card.style.fontSize = `${size}px`;
+        }
+        if (one()) return true;
+        card.style.fontSize = '';
+    }
+    let size = first;
     while (!fits() && size > smallest) {
         size -= STEP;
         card.style.fontSize = `${size}px`;
