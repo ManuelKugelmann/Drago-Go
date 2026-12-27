@@ -31,7 +31,7 @@ import { BEAT_MS } from '../ambient/timing.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
 import { createTurning } from '../scene3d/turning.js';
-import { dragonBody, feetOf, growsThere, roleOf, roomFor, wayRound, wishedOf } from './room.js';
+import { dragonBody, feetOf, gapMiddle, growsThere, roleOf, roomFor, wayRound, wishedOf } from './room.js';
 import { wishedRoom } from './wished.js';
 import { hopAlong, pieceOf, secondsAlong } from './way.js';
 import { letGo, pointsOf, sizeOf, unpacked } from '../unpacked.js';
@@ -159,7 +159,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         // the room is laid out on the level: the painted ground under a spot lifts what is drawn there, not its body
         const feet = [spots.front, spots.far].flatMap(([x, , z]) => posed(feetOf(TALL), [x, standsAt(slabs, x, z), z]));
         const kept = wished && wishedRoom(wished, wished.row, STAGE.eye), fixed = kept ? [...stoneBodies, box(kept.at, kept.size)] : stoneBodies;
-        const room = roomFor(wishes.filter(Boolean), [...fixed, ...feet], body);
+        const wanted = wishes.filter(Boolean), room = roomFor(wanted, [...fixed, ...feet], body), hides = wanted.flatMap(({ role, wide: own }, i) => (role === 'hide' ? [{ ...room.spots[i], wide: own }] : []));
+        if (!stones.length && hides.length === 2) spots.far = farSpot(gapMiddle(hides, deep, back)); // its stone, where there is one, stays where it lies
         room.hiding.forEach((spot, i) => { spots[`hide${i}`] = spot; });
         if (footing) rests = room.hiding.map(restOn);
         inWay = room.around; // not the stones: it stands on them
@@ -179,7 +180,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     }
 
     // and hide0, hide1: behind the hides, where its feet have room (placeCards). It runs off only as far as there is ground to stand on.
-    const farSpot = () => (ground ? reachOn(ground, [0, 0, 0], STAGE.far) : STAGE.far);
+    const deep = place.far ?? STAGE.far[2], farSpot = (x = STAGE.far[0]) => { const to = [x, 0, deep]; return ground ? reachOn(ground, [0, 0, 0], to) : to; };
     const spots = { front: [0, 0, 0], far: farSpot() };
     const [flat] = stones, footing = place.footing && pictures.get(flat.art) ? { picture: pictures.get(flat.art), form: formOf.get(flat.art), shape: shapeOf(pictures.get(flat.art)), top: flat.top, eye: STAGE.eye } : null;
     const props = createProps(stage, canvas, () => light.sun, () => tonedFor(id, light), footing, place.dark); // what is to be tapped is recognised by night, too
