@@ -11,9 +11,7 @@
 .farm.deep { background: #a9c46c; }
 .farm-place { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 .farm.deep > .farm-place { opacity: 1; }
-.farm-header { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: var(--at-top) var(--at-right) 0 var(--at-left); pointer-events: none; }
-.farm-header > * { pointer-events: auto; }
-.farm-header h2 { align-self: flex-start; margin: calc(-1 * var(--at-top)) 0 0; min-width: 0; }
+.farm-header { position: absolute; z-index: 2; inset: 0 0 auto; }
 
 /* in the deep place the dragon stands among the beds; its own canvas is only where it is painted */
 .farm-dragon { position: absolute; left: 50%; top: 24%; width: min(46%, 26vh); translate: -50% 0; pointer-events: none; }

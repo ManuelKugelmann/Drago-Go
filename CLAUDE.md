@@ -28,8 +28,10 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 - **Code is English**: identifiers, file and directory names, comments, docs, commit messages.
 - **UI text is German**, written for primary-school children: short, friendly, no jargon. German
   appears only in strings the player reads (labels, dragon names, questions).
-- **Nintendo-level gentleness**: nothing scary, nothing dies, no punishment for wrong answers beyond
-  "try again". No shop, no paid currency, no ads.
+- **Nintendo-level gentleness**: nothing scary, nothing dies; a wrong answer means "try again" and takes a
+  little of the dragon's contentment (half a lamp of ten), nothing else. No shop, no paid currency, no ads.
+- **Tasks first** (owner, 2026-12-27): three quarters of the time in the game belong to tasks. They come in runs (one sheet, the next by itself), maths answers
+  are typed instead of picked, a wrong answer is explained, and nothing is given for nothing: berries, stars and growth come from tasks, never from walking or driving alone.
 - **Offline**: after the first visit everything works without a network, with the map around Fürstenfeldbruck built in
   (`public/map/town.bin`, made by `scripts/area/pack.mjs`). Whatever a screen needs is in the precache (`vite.config.js`). The location
   comes from GPS, offline too; only a device that has no location lets the child walk by tapping the map. In the hollow world, an invented land on the
@@ -80,7 +82,7 @@ src/main.js             start screen, opens the map
 src/start/              the start screen's look: the hill in real depth (paintings in src/data/hills.js), the sign and the things in the grass
 src/about.js            "Über das Spiel": what the game is, privacy, credits (data in src/data/credits.js)
 src/back.js             the phone's back button closes what lies on top, instead of leaving the game
-src/signpost.js         the way out of games and places: a wooden arrow that hangs beside the name; the light of the hour on all signs
+src/signpost.js         the way out of games and places: a wooden arrow, always in the upper left corner (`.top-signs` in style.css: way out, name in the middle, stars at the right); the light of the hour on all signs
 src/update.js           new versions: the page loads itself anew as soon as no screen lies on top of it and nobody is touching it, and comes back where the child was
 src/greeter.js          which dragon greets the child on the start screen and asks the first questions
 src/fit-words.js        words in a bubble of a fixed size: too long ones are written smaller
@@ -109,11 +111,11 @@ src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets
 src/ambient/            small things that move in painted backgrounds: stars, lantern light, fireflies, leaves, glints (which ones where: src/data/ambient.js)
 src/scene3d/            scenes in real depth: camera, sheets and meshes (stage.js), paintings as bodies (body.js), ground, ways and stones (ground.js), the meadow hill of the first questions and the farm (hillside.js)
 src/encounter/          meeting a dragon (tasks are asked here); backdrop.js hangs up the painted place
-src/tasks/              task engine (by subject and grade)
+src/tasks/              task engine (by subject and grade); entry.js: what of a maths answer is typed (one number, two with "Rest", minus, comma)
 src/storage/            on-device storage; the questions before the map opens: name, age, class, languages, how far the class has come in each topic (asking.js: a dragon asks, things in the meadow are the answers;
                         meadow.js: the meadow in real depth, data in src/data/schoolway.js)
 src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules)
-src/home/               entry to the home (openHome), keeper and task sheet
+src/home/               entry to the home (openHome), keeper and task sheet (task.js: a run of tasks with a dragon, wherever one is asked; its words in src/data/taskWords.js)
 src/clear/              clearing up: what lies about, how many right answers a piece takes, its question, what comes away (pure rules), the bubble and the purse; data in src/data/rubble.js
 src/base/               the home: hollow/ is the overview, one hollow world with an opening for every cavern (made by scripts/build-hollow.py, its wings to the left and right by scripts/build-wings.py,
                         fetched when they nearly come into sight; while its paintings are on the way a tiny blurred one stands there: src/data/glimpse.js, made by scripts/glimpse.py); world/ is a cavern from inside

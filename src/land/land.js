@@ -56,7 +56,7 @@ export async function openLand({ friend, grade }) {
     const ground = createGround(land.seed);
 
     return new Promise((done) => {
-        const screen = element('div', 'land'), canvas = element('canvas', 'land-place'), header = element('header', 'land-header');
+        const screen = element('div', 'land'), canvas = element('canvas', 'land-place'), header = element('header', 'land-header top-signs');
         const title = element('h2', 'hanging-sign', LAND_WORDS.name), back = element('button', 'land-close secondary', LAND_WORDS.back), says = element('p', 'world-bubble land-says');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');

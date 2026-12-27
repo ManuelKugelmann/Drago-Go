@@ -1,8 +1,7 @@
 /* The tidy cave fills the window, so near that its floor reaches up to the middle: without a picture things lie on it. The picture of the room fills all above the dragon and what is tapped, so that nothing on the child's floor is hidden (room.js). */
 .room { position: fixed; inset: 0; z-index: 22; overflow: hidden; --front: 214px; color: var(--ink); background: var(--art) 50% 100% / auto max(170%, 200vw) #4b3a2c; user-select: none; -webkit-user-select: none; animation: room-in 0.3s ease-out; }
 @keyframes room-in { from { opacity: 0; } }
-.room-head { position: absolute; inset: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-between; padding: 0 var(--at-right) 0 var(--at-left); pointer-events: none; }
-.room-head button { pointer-events: auto; margin-top: var(--at-top); }
+.room-head { position: absolute; inset: 0 0 auto; }
 
 .room-place, .room-marks, .room-compare { position: absolute; inset: 0; }
 .room-shot :is(.room-place, .room-marks) { bottom: var(--front); }

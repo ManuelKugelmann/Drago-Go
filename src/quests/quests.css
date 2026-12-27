@@ -13,15 +13,8 @@
 }
 .quests-header {
     position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    padding: 0 var(--at-right) 0 var(--at-left);
+    margin-top: calc(-1 * var(--at-top)); /* up to the edge */
 }
-.quests-header h2 { align-self: flex-start; margin-top: calc(-1 * var(--at-top)); }
-.quests-close { flex: none; }
 
 /* a star for every day on which all lanterns were lit */
 .quests-sky { position: absolute; inset: 0 0 auto; height: 34%; pointer-events: none; }
@@ -154,10 +147,12 @@
 }
 /* a phone held sideways: the dragons, their fire and what they say stand side by side */
 @media (orientation: landscape) and (max-height: 480px) {
-    .quests-camp { flex-direction: row; align-items: flex-end; justify-content: center; gap: 18px; padding-top: 4px; }
-    .quests-company { --wide: min(24vw, 42dvh); width: auto; order: -2; padding: 0 calc(var(--wide) * 0.2); }
-    .quests-hearth { order: -1; }
-    .quests-says { margin-bottom: 18px; max-width: 300px; }
+    .quests-lantern .lights { --lamp: 11px; max-width: none; flex-wrap: nowrap; } /* ten on one string: there is no height for two */
+    .quests-camp { flex-direction: row; align-items: flex-end; justify-content: center; gap: 18px; padding-top: 0; }
+    .quests-paper { width: clamp(46px, 16dvh, 76px); }
+    .quests-company { --wide: min(18vw, 34dvh); width: auto; order: -2; padding: 0 calc(var(--wide) * 0.2); }
+    .quests-hearth { order: -1; margin-left: -14px; }
+    .quests-says { margin-bottom: 4px; max-width: 300px; padding-block: 5px; line-height: 1.25; }
     .quests-says::after { left: -7.5px; top: auto; bottom: 50%; transform: translateY(50%) rotate(135deg); }
 }
 @media (prefers-reduced-motion: reduce) {

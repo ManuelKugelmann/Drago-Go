@@ -179,7 +179,7 @@
     .game:has(.treasure) {
         --beside: min(450px, var(--square));
         display: grid;
-        grid-template-columns: var(--beside) minmax(0, 400px);
+        grid-template-columns: minmax(0, 400px) var(--beside);
         grid-template-rows: repeat(6, max-content) minmax(max-content, 1fr);
         justify-content: center;
         justify-items: center;

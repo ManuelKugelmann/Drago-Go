@@ -37,6 +37,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         screen.setAttribute('aria-label', PHOTO_TEXT.title);
         const header = element('header', 'photo-header');
         const back = button('photo-close secondary', 'Zurück');
+        header.classList.add('top-signs');
         header.append(element('h2', 'hanging-sign', PHOTO_TEXT.title), back);
 
         const stage = element('div', 'photo-stage');

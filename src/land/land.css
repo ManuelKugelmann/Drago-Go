@@ -9,9 +9,7 @@
 }
 .land-place { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; }
 .land > .encounter-falling { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.land-header { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: var(--at-top) var(--at-right) 0 var(--at-left); pointer-events: none; }
-.land-header > * { pointer-events: auto; }
-.land-header h2 { align-self: flex-start; margin: calc(-1 * var(--at-top)) 0 0; min-width: 0; }
+.land-header { position: absolute; z-index: 2; inset: 0 0 auto; }
 .land > .clear-purse { opacity: 1; }
 
 /* question and answers hang over the piece they are about (clear/ask.js places them); what is said hangs under the signs */

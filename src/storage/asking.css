@@ -44,6 +44,7 @@
 .asking-say p { margin: 0; font-size: 0.94em; }
 .asking-say p:empty { display: none; }
 .asking-world { left: calc(50cqw - 0.5 * var(--wide)); top: 23cqh; width: var(--wide); height: var(--high); }
+.asking .asking-back { position: fixed; left: var(--at-left); top: var(--at-top); margin: 0; } /* fixed: in the corner of the window, as everywhere */
 
 /* the wooden wall: planks between two posts that stand in the meadow, grass before their feet */
 .asking-wall { position: absolute; inset: 0 calc(0.02 * var(--wide)) 74px; filter: var(--light-signs); }
@@ -112,6 +113,7 @@
     .asking-head { left: 2cqw; top: 5cqh; width: 33cqw; height: 42cqh; }
     .asking-say { font-size: clamp(14px, 2.2cqw, 20px); }
     .asking-say::before { left: 40%; bottom: -7.5px; transform: rotate(-45deg); }
+    .asking:has(.asking-back) > .asking-head { top: calc(var(--at-top) + var(--way) + 4px); height: 36cqh; } /* under the way out */
     .asking-dragon, .asking.deep > .asking-dragon { left: 4cqw; top: 53cqh; width: 28cqw; }
     .asking-world { left: 37cqw; top: 0; }
     .asking-wall { top: 8px; }

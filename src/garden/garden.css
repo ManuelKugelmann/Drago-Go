@@ -11,17 +11,6 @@
 .garden-header {
     position: absolute;
     inset: 0 0 auto;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: var(--at-top) var(--at-right) 0 var(--at-left);
-    pointer-events: none;
-}
-.garden-header > * { pointer-events: auto; }
-.garden-header h2 {
-    align-self: flex-start;
-    margin: calc(-1 * var(--at-top)) auto 0 0; /* up to the edge */
-    min-width: 0;
 }
 /* the wooden sign of the home */
 .garden-sign {
@@ -36,7 +25,6 @@
     text-shadow: var(--worn);
     filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 2px 2px var(--cast)); /* in the light of the hour: lightSigns in signpost.js */
 }
-.garden-header .garden-stars { align-self: flex-start; margin-top: calc(-1 * var(--at-top)); }
 
 /* the landscape: layers behind the scrolling lawn and plants in front of it, sized and moved by stage.js. --unit: px of a scene unit */
 .garden-stage {

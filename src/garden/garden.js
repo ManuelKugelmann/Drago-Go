@@ -72,7 +72,7 @@ export async function openGarden() {
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-labelledby', 'garden-title');
-        const header = element('header', 'garden-header'), title = element('h2', 'hanging-sign', 'Drachengarten'), count = element('p', 'hanging-sign hanging-stars garden-stars'), back = button('garden-close secondary', 'Zurück');
+        const header = element('header', 'garden-header top-signs'), title = element('h2', 'hanging-sign', 'Drachengarten'), count = element('p', 'hanging-sign hanging-stars garden-stars'), back = button('garden-close secondary', 'Zurück');
         title.id = 'garden-title';
         header.append(title, count, back);
         asSignpost(back);

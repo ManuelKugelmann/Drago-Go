@@ -6,7 +6,7 @@
 .slice-view { pointer-events: auto; }
 
 /* grid-area: beside the head, where a phone held sideways lays the game out in strips (shell.css) */
-.slice-top { position: relative; grid-area: 1 / 2; align-self: center; display: flex; align-items: center; justify-content: center; gap: 12px; height: 46px; }
+.slice-top { position: relative; grid-area: 1 / 3; align-self: center; display: flex; align-items: center; justify-content: center; gap: 12px; height: 46px; }
 
 /* what is to be cut, on a slip of paper, always in sight */
 .sheet.slice-sign { min-width: 150px; padding: 5px 14px 6px; font-size: 21px; line-height: 30px; white-space: nowrap; }

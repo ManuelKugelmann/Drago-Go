@@ -42,7 +42,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         sheet.setAttribute('aria-label', friend.name);
         sheet.innerHTML = `
             <div class="encounter-picture"></div>
-            <div class="encounter-top">
+            <div class="encounter-top top-signs">
                 <div class="encounter-who"><h2 class="hanging-sign"></h2>
                     <div class="encounter-under"><p class="encounter-category"></p><p class="encounter-stars" role="img"></p></div></div>
                 <button type="button" class="encounter-close secondary">Zurück</button>

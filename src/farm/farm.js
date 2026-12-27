@@ -47,7 +47,7 @@ export async function openFarm({ friend, grade }) {
     let farm = validFarm(stored, now()), purse = validMaterials(gathered);
 
     return new Promise((done) => {
-        const screen = element('div', 'farm'), canvas = element('canvas', 'farm-place'), spot = element('div', 'farm-dragon'), beds = element('div', 'farm-beds'), yard = element('div', 'farm-yard'), header = element('header', 'farm-header');
+        const screen = element('div', 'farm'), canvas = element('canvas', 'farm-place'), spot = element('div', 'farm-dragon'), beds = element('div', 'farm-beds'), yard = element('div', 'farm-yard'), header = element('header', 'farm-header top-signs');
         const title = element('h2', 'hanging-sign', FARM.name), back = element('button', 'farm-close secondary', 'Zurück'), says = element('button', 'world-bubble farm-says'), seeds = element('div', 'world-bubble clear-ask farm-seeds');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');

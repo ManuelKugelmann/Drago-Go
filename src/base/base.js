@@ -103,7 +103,9 @@ export async function openBase({ berry = false, to = null } = {}) {
         board.setAttribute('role', 'status');
         asSignpost(way);
         lightSigns(screen, timeOfDay());
-        screen.append(sign, way, purse, board, front);
+        const signs = element('div', 'base-signs top-signs');
+        signs.append(sign, purse);
+        screen.append(signs, way, board, front);
 
         let residents = [], rooms = []; // who lives here, the neediest first, and the caverns with those who are in them (layout.js)
         let doors = null; // where the openings are on the screen (hollow/window.js)

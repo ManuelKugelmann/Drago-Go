@@ -111,7 +111,7 @@ export function createScene(page, onDragon) {
         place({ picture: { left, top, width, height, across: broad }, sign: board, places }) {
             hang(broad ? across : { art: [look.art], shade });
             px(picture, { left, top, width, height });
-            px(sign, { left: board.left, top: board.top, 'max-width': board.width }); // as wide as the name
+            px(sign, { left: board.middle, top: board.top, 'max-width': board.width }); // as wide as the name
             spots.forEach((one, i) => {
                 const { x, y, size } = places[i];
                 px(one.spot, { left: x - size / 2, top: y - size, width: size, height: size });

@@ -12,6 +12,7 @@ import { greeter } from '../greeter.js';
 import { signsFor } from '../kit/grounded.js';
 import { hangLights } from '../parallax/light.js';
 import { createMeadow } from './meadow.js';
+import { asSignpost } from '../signpost.js';
 
 const HOP_MS = 800, BACK_MS = 500;
 const TUFT_Z = 3; // the grass at the foot of the wall stands nearer than the wall itself
@@ -22,7 +23,7 @@ export const wall = (html, look = '') => `<div class="asking-wall ${look}"><div 
     <div class="asking-tufts" aria-hidden="true">${['encounter/grass', 'sprites/flowers-blue', 'sprites/grass-tall'].map((name) => `<img src="${artPath(name)}" alt="">`).join('')}</div>`;
 
 /**
- * -> { ask({ title, hint, world: html of the things, stones: those of the way (meadow.js), if they are the answers }) -> the element of the world, which lasts
+ * -> { ask({ title, hint, world: html of the things, stones: those of the way (meadow.js), if they are the answers, back(): what the way out does, if there is one }) -> the element of the world, which lasts
  *      until the next question; say(hint): another line under the question; hop(element): the dragon hops onto a thing, resolves when it is there; close() }
  */
 export function openAsking() {
@@ -89,10 +90,17 @@ export function openAsking() {
     };
     return {
         say,
-        ask({ title, hint = '', world, stones: next = null }) {
+        ask({ title, hint = '', world, stones: next = null, back = null }) {
             const fresh = document.createElement('div');
             fresh.className = 'asking-world';
             fresh.innerHTML = world;
+            if (back) {
+                const way = Object.assign(document.createElement('button'), { type: 'button', className: 'asking-back', textContent: 'Zurück' });
+                way.dataset.wayOut = '';
+                way.addEventListener('click', (event) => { event.stopPropagation(); back(); });
+                asSignpost(way);
+                fresh.append(way);
+            }
             $world().replaceWith(fresh);
             panel.classList.toggle('on-way', Boolean(next));
             bubble.querySelector('h2').textContent = title;

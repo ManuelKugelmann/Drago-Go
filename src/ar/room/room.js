@@ -31,7 +31,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
     const grade = await load('grade', 1);
     return new Promise((closed) => {
         const screen = element('div', 'room'), place = element('div', 'room-place'), marks = element('div', 'room-marks'), front = element('div', 'room-front');
-        const stand = element('div', 'room-dragon'), bubble = element('p', 'room-says'), row = element('div', 'room-row'), header = element('header', 'room-head'), back = button('room-close secondary', 'Zurück');
+        const stand = element('div', 'room-dragon'), bubble = element('p', 'room-says'), row = element('div', 'room-row'), header = element('header', 'room-head top-signs'), back = button('room-close secondary', 'Zurück');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-label', `${TEXT.title} ${TEXT.open}`);

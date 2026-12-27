@@ -48,7 +48,8 @@ export async function askTopics(grade, subjects, scene, { known = false } = {}) 
         title: 'Wie weit seid ihr?',
         hint: 'Stimmt das so? Tippe auf eine Zeile, um sie zu ändern.',
         world: `${wall('<div class="page"><h3></h3><div class="page-lines"></div><small class="page-number"></small></div>')}
-            <div class="asking-foot"><button type="button" class="secondary page-back">Zurück</button><button type="button" class="subjects-done"></button></div>`,
+            <div class="asking-foot"><button type="button" class="subjects-done"></button></div>`,
+        back: () => turn(false),
     });
     const page = world.querySelector('.page'), lines = page.querySelector('.page-lines'), next = world.querySelector('.subjects-done');
     const longest = Math.max(...bySubject.map((group) => group.length));
@@ -61,7 +62,7 @@ export async function askTopics(grade, subjects, scene, { known = false } = {}) 
         page.querySelector('.page-number').textContent = `Seite ${at + 1} von ${pages.length}`;
         lines.style.gridTemplate = `repeat(${rows}, 1fr) / repeat(${columns}, 1fr)`;
         lines.innerHTML = items.map(({ id, name }) => `<button type="button" class="topic-line" data-topic="${id}" aria-pressed="${PRESSED[stages[id]]}"><span class="topic-box">${kitMark('tick', '✓')}</span><span>${upper(name)}<small>${SAYS[stages[id]]}</small></span></button>`).join('');
-        world.querySelector('.page-back').style.visibility = at ? '' : 'hidden';
+        world.querySelector('.asking-back').style.visibility = at ? '' : 'hidden';
         next.textContent = isLast() ? 'Fertig' : 'Umblättern';
     }
     /** As many lines as fit; the one that was on top stays in sight. */
@@ -94,7 +95,6 @@ export async function askTopics(grade, subjects, scene, { known = false } = {}) 
             line.querySelector('small').textContent = SAYS[stage];
             return;
         }
-        if (event.target.closest('.page-back')) return turn(false);
         if (!event.target.closest('.subjects-done') || world.dataset.done) return;
         if (!isLast()) return turn(true);
         world.dataset.done = 'yes';

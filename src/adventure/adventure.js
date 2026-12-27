@@ -99,7 +99,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.innerHTML = `
-        <header class="adventure-header"><h2 class="hanging-sign"></h2><button type="button" class="adventure-close secondary">Zurück</button></header>
+        <header class="adventure-header top-signs"><h2 class="hanging-sign"></h2><button type="button" class="adventure-close secondary">Zurück</button></header>
         <canvas class="adventure-map" tabindex="0" aria-label="Das Abenteuer. Tippe, wohin du laufen willst, oder nimm die Pfeiltasten."></canvas>
         <ul class="adventure-bag" aria-label="Das hast du dabei" hidden></ul>
         <ol class="adventure-seats" hidden></ol>

@@ -38,7 +38,7 @@
 
 .world .world-out {
     position: absolute;
-    right: var(--at-right);
+    left: var(--at-left);
     top: var(--at-top);
 }
 /* a phone on its side: the bubble stands beside the dragon and points at it */

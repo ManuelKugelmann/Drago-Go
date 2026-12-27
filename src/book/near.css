@@ -14,7 +14,7 @@
     animation: book-near 0.35s ease-out;
 }
 @keyframes book-near { from { opacity: 0; } }
-.book-near > .book-close { position: absolute; top: max(8px, env(safe-area-inset-top)); right: 10px; margin: 0; }
+.book-near > .book-close { position: absolute; top: var(--at-top); left: var(--at-left); margin: 0; }
 
 .book-near-dragon { position: relative; width: var(--size); height: var(--size); min-height: 0; padding: 0; border: 0; border-radius: 40%; background: none; animation: book-step 0.4s ease-out; }
 @keyframes book-step { from { transform: scale(0.6) translateY(-20%); } }
@@ -64,7 +64,7 @@
 /* a small phone with large writing: the camera hangs in the free corner above */
 @media (max-aspect-ratio: 1/1) and (max-height: 500px) {
     .book-near { padding-top: 60px; }
-    .book-near .world-wishes { position: absolute; left: 8px; right: auto; top: 6px; }
+    .book-near .world-wishes { position: absolute; left: auto; right: 8px; top: 6px; }
     .book-near .book-camera { width: 72px; min-height: 48px; }
     .book-camera .kit-mark { height: 38px; font-size: 38px; }
     .book-camera img { height: 34px; margin-bottom: 4px; }
@@ -80,5 +80,12 @@
     .book-near-bubble::after { left: -10px; top: 50%; rotate: 135deg; }
     .book-near-ground { grid-area: 2 / 2; justify-self: start; flex-direction: row; gap: 14px; margin-top: 0; }
     .book-crystal { width: clamp(24px, 4.6vw, 44px); }
+}
+/* a small phone held sideways: its two things beside the crystals, too */
+@media (min-aspect-ratio: 1/1) and (max-width: 700px) {
+    .book-near { grid-template-columns: 2fr 3fr; column-gap: 20px; }
+    .book-near-ground, .book-near .world-wishes { gap: 8px; }
+    .book-crystal { width: 17px; }
+    .book-near .book-camera { width: 80px; }
 }
 @media (prefers-reduced-motion: reduce) { .book-near, .book-near-dragon { animation: none; } }

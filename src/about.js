@@ -59,7 +59,7 @@ export function openAbout() {
         sheet.setAttribute('aria-modal', 'true');
         sheet.setAttribute('aria-labelledby', 'about-title');
         sheet.innerHTML = `
-            <header><h2 id="about-title" class="hanging-sign">Über das Spiel</h2><button type="button" class="about-close secondary">Zurück</button></header>
+            <header class="top-signs"><h2 id="about-title" class="hanging-sign">Über das Spiel</h2><button type="button" class="about-close secondary">Zurück</button></header>
             <div class="about-book"><div class="about-page"></div><p class="about-number" role="status"></p></div>
             <footer>
                 <button type="button" class="about-turn secondary" data-turn="back" aria-label="Eine Seite zurück">‹</button>

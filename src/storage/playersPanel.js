@@ -8,7 +8,7 @@ import { openAsking, wall } from './asking.js';
 import { woodenSign } from './sign.js';
 
 const PROPOSALS = 5; // with the sign for other names they fill three rows
-const FOOT = (...buttons) => `<div class="asking-foot">${buttons.map(([name, text]) => `<button type="button" class="secondary" data-go="${name}"${text === 'Zurück' ? ' data-way-out' : ''}>${text}</button>`).join('')}</div>`;
+const FOOT = (...buttons) => `<div class="asking-foot">${buttons.map(([name, text]) => `<button type="button" class="secondary" data-go="${name}">${text}</button>`).join('')}</div>`;
 const WALL = wall('<div class="name-wall"><div class="name-signs"></div></div>');
 
 /**
@@ -30,7 +30,8 @@ export function askPlayer({ onlyName = false, scene = openAsking() } = {}) {
             const { signs } = show({
                 title: 'Wer spielt?',
                 hint: 'Jeder hat seine eigenen Drachen.',
-                world: WALL + FOOT(['back', 'Zurück'], ['rename', 'Name ändern'], ...(players.list.length > 1 ? [['remove', 'Entfernen']] : [])),
+                back: done,
+                world: WALL + FOOT(['rename', 'Name ändern'], ...(players.list.length > 1 ? [['remove', 'Entfernen']] : [])),
             });
             for (const player of players.list) {
                 const sign = woodenSign(player.name, { player: player.id }, { className: 'players-entry' });
@@ -52,7 +53,8 @@ export function askPlayer({ onlyName = false, scene = openAsking() } = {}) {
             const { world, signs } = show({
                 title: 'Wie willst du heißen?',
                 hint: 'Schreib einen Namen oder nimm dir ein Schild. Er bleibt auf diesem Gerät.',
-                world: WALL + (onlyName ? '' : FOOT(['list', 'Zurück'])),
+                back: onlyName ? null : showList,
+                world: WALL,
             });
             const form = document.createElement('form');
             form.className = 'players-own';
@@ -74,7 +76,7 @@ export function askPlayer({ onlyName = false, scene = openAsking() } = {}) {
 
         // Taking a player off the device: pick who, then say yes once more. The one who is playing cannot go.
         function showRemovable() {
-            const { signs } = show({ title: 'Wer spielt nicht mehr mit?', hint: 'Du selbst bleibst hier.', world: WALL + FOOT(['list', 'Zurück']) });
+            const { signs } = show({ title: 'Wer spielt nicht mehr mit?', hint: 'Du selbst bleibst hier.', back: showList, world: WALL });
             for (const player of players.list) if (canRemove(players, player.id)) signs.append(woodenSign(player.name, { remove: player.id }, { className: 'players-entry' }));
         }
 
@@ -88,7 +90,6 @@ export function askPlayer({ onlyName = false, scene = openAsking() } = {}) {
         }
 
         const GO = {
-            back: done,
             list: showList,
             new: () => { forNew = true; showNames(); },
             rename: () => { forNew = false; showNames(); },

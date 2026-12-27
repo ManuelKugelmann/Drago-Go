@@ -74,10 +74,11 @@
         --leaf: min(max(43 * var(--vw), 76 * var(--vh)), 50 * var(--vw) - var(--fold) / 2 - 12px); /* px a page is wide */
         --fold: calc(7 * var(--vw)); /* px between them */
     }
-    .game:has(.story):not(.game-over, .game-asked) > .game-head { margin-left: calc(var(--leaf) + var(--fold)); width: var(--leaf); max-width: none; padding-right: calc(var(--way-room) - 50 * var(--vw) + var(--leaf) + var(--fold) / 2 + var(--game-side) + 8px); box-sizing: border-box; }
+    .game:has(.story):not(.game-over, .game-asked) > .game-head { margin-left: calc(var(--leaf) + var(--fold)); width: var(--leaf); max-width: none; padding-left: 0; }
     .game:has(.story) > .game-stage:not([hidden]) { position: absolute; inset: calc(3 * var(--vh)) 0 0; width: auto; max-width: none; pointer-events: none; }
     .story { width: calc(2 * var(--leaf) + var(--fold)); margin-bottom: calc(7 * var(--vh)); pointer-events: auto; }
     .story-page { grid-template: minmax(0, 1fr) / 1fr 1fr; gap: var(--fold); }
+    .story-read > :is(.lights, h3) { margin-left: calc(var(--way) - 6px); } /* the way out hangs over the corner of the page */
     .story-asks { align-items: center; padding-top: var(--head-high); }
     .story-question { border-top: 0; }
     .story-leaf { left: calc(50% + var(--fold) / 4); }

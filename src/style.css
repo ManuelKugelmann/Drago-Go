@@ -145,10 +145,8 @@ button:disabled { opacity: 0.7; }
     line-height: 1.45;
 }
 .about > * { width: 100%; max-width: 720px; margin-left: auto; margin-right: auto; } /* lines that can be read in a wide window */
-.about header, .about footer { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.about header { max-width: none; margin-bottom: 8px; }
-.about h2 { align-self: flex-start; margin-top: calc(-1 * var(--at-top)); }
-.about header .way-sign { flex: none; }
+.about header { flex: none; max-width: none; margin: calc(-1 * var(--at-top)) 0 8px; padding: 0; }
+.about footer { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .about-book { position: relative; flex: 1; min-height: 0; }
 .about-page { /* while one is turned, two lie on top of each other */
     position: absolute;
@@ -197,6 +195,11 @@ button:disabled { opacity: 0.7; }
     text-overflow: ellipsis;
 }
 @media (min-width: 900px) and (min-height: 700px) { .hanging-sign { font-size: 22px; } }
+/* What hangs at the upper edge of every screen: the way out at the left, the name in the middle (of the window as long as it fits), what one has at the right */
+.top-signs { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: start; gap: 8px; padding: 0 var(--at-right) 0 var(--at-left); pointer-events: none; }
+.top-signs > * { grid-area: 1 / 2; min-width: 0; margin: 0; pointer-events: auto; }
+.top-signs > .way-sign { grid-area: 1 / 1; justify-self: start; margin-top: var(--at-top); }
+.top-signs > .hanging-stars { grid-area: 1 / 3; justify-self: end; }
 /* the stars one has, on a small sign of the same kind */
 .hanging-sign.hanging-stars { display: flex; align-items: center; justify-content: center; gap: 5px; --nails: 13px; font-size: 18px; font-weight: 700; font-variant-numeric: lining-nums; }
 @media (max-width: 300px) { .hanging-sign.hanging-stars { --nails: 9px; font-size: 14px; } }
@@ -500,19 +503,18 @@ body:has(> [role='dialog']) { overflow: hidden; }
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
 }
 
-/* The way out of a game or a place: a wooden arrow on two ropes (signpost.js). It hangs --at-top under the edge of the screen; what stands on the ground has a post instead. */
+/* The way out of a game or a place: a wooden arrow on a rope (signpost.js). It hangs --at-top under the edge of the screen, in the upper left corner. */
 button.way-sign { width: var(--way); min-height: var(--way); padding: 0; font-size: 14px; }
 button.way-sign.painted { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
 .way-sign img { display: block; width: 100%; }
-.way-sign.stands img { scale: -1 1; }
-button.way-sign.painted:not(.stands)::before {
+button.way-sign.painted::before {
     content: '';
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 70%;
+    bottom: 51%; /* the nail (scripts/draw-way-out.py) */
     height: 80px;
-    background: url(/art/school/rope.webp) 38.5% 100% / 5px 80px no-repeat, url(/art/school/rope.webp) 89.5% 100% / 5px 80px no-repeat;
+    background: url(/art/school/rope.webp) 50.6% 100% / 5px 80px no-repeat;
     pointer-events: none;
 }
 @media (max-height: 480px) { :root { --way: 48px; } }

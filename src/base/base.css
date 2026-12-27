@@ -67,21 +67,11 @@
 }
 
 .base-basket { touch-action: none; }
-/* at the upper edge as in the garden: the name, the stars, the way out. In a cavern its own name hangs there. */
-.base-name {
-    position: absolute;
-    left: var(--at-left);
-    top: 0;
-    z-index: 4;
-    pointer-events: none;
-}
-.base > .base-way { position: absolute; right: var(--at-right); top: var(--at-top); z-index: 1; }
-.base-stars {
-    position: absolute;
-    right: calc(var(--at-right) + var(--way) + 6px);
-    top: 0;
-    z-index: 4; /* seen beside the dragon at the front, too: a star it has earned flies there */
-}
+/* at the upper edge as everywhere: the way out, the name, the stars. In a cavern its own name hangs there. */
+.base > .base-way { position: absolute; left: var(--at-left); top: var(--at-top); z-index: 1; }
+.base-signs { position: absolute; inset: 0 0 auto; z-index: 4; /* the stars are seen beside the dragon at the front, too: one it has earned flies there */ }
+.base-signs::before { content: ''; grid-area: 1 / 1; width: var(--way); } /* the way out hangs there, in a cavern its own */
+.base-signs > * { pointer-events: none; }
 .base-looks { justify-content: center; gap: 18px; }
 .base-looks .base-thing { height: 84px; }
 .base-looks .base-thing svg { height: 56px; }
@@ -152,7 +142,7 @@
 /* a phone whose writing is set large: the page has few points then, and every letter is seen larger */
 @media (max-width: 300px) {
     .base-name { --nails: 10px; font-size: 11.5px; }
-    .base-stars { right: calc(var(--at-right) + var(--way) + 3px); }
+    .base-signs { gap: 4px; }
     .base-front { padding-inline: 6px; gap: 3px; }
     .base-front > .base-thing svg { max-width: 29vw; }
     .base-door .base-sign { font-size: 11px; }

@@ -33,14 +33,16 @@
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1) { .garden > .world-bubble.clear-ask { width: min(330px, 50%); } } /* beside the dragon, not over it */
 
-/* what was gathered hangs under the name of the place */
+/* what was gathered hangs under the name of the place, in the middle as it is */
 .clear-purse {
     position: absolute;
     z-index: 1;
-    left: var(--at-left);
+    left: 0;
+    right: 0;
     display: flex;
     gap: 9px;
-    margin: 0;
+    width: max-content;
+    margin: 0 auto;
     padding: 3px 11px 4px 12px;
     border: 1px solid transparent;
     border-image: var(--frame-label);

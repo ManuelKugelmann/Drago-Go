@@ -10,14 +10,7 @@
 .photo-header {
     position: absolute;
     inset: 0 0 auto;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 0 var(--at-right) 0 var(--at-left);
-    pointer-events: none;
 }
-.photo-header button { pointer-events: auto; margin-top: var(--at-top); }
 
 .photo button:not(.way-sign), .photo .button {
     min-height: 48px;
@@ -172,7 +165,6 @@
 
 /* a small phone with large writing */
 @media (max-width: 300px) {
-    .photo-header { gap: 6px; }
     .photo-say { left: 8px; right: 8px; top: 50px; padding: 6px 10px 7px; font-size: 13px; }
     .photo-tools { gap: 7px; bottom: 7px; }
     .photo-controls { gap: 6px; padding: 0 6px; }

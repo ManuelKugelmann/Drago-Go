@@ -3,7 +3,7 @@ import { BOOK_PLACES } from '../data/bookLands.js';
 import { varied } from '../kit/varied.js';
 
 const EDGE = 10, TAG = 26, LANE = 8; // px: free edge, height of a name under its dragon, room between two things
-const SIGN = { width: 300, height: 54 }, WAY_OUT = { width: 52, height: 60 }; // the sign with the name hangs from the upper edge; the signpost that leads back, at the top right
+const SIGN = { width: 300, height: 54 }, WAY_OUT = { width: 52, height: 60 }; // the sign with the name hangs from the upper edge; the way back, at the top left
 export const STONE = 48; // the things that lead to the other lands
 const UPRIGHT = 768 / 1344; // width by height of a painting
 const LARGEST = 300; // px, a dragon: its painting has no more to show
@@ -21,13 +21,13 @@ function waysOf(count, width, height) {
 
 /**
  * land: one of BOOK_LANDS, count: how many lands there are; width and height of the screen, px.
- * -> { picture: { left, top, width, height, across: whether it is the painting for wide windows }, sign: { left, top, width (at the most), height },
+ * -> { picture: { left, top, width, height, across: whether it is the painting for wide windows }, sign: { middle, top, width (at the most), height },
  *      places: [{ x (middle), y (feet), size (height of a grown dragon) }], ways (see waysOf), line: y where the ground begins }
  */
 export function landLayout(land, count, width, height) {
     const ways = waysOf(count, width, height), wide = width >= height, across = wide && !!land.across;
     const { ground, aspect = UPRIGHT } = across ? land.across : land;
-    const sign = { left: EDGE, top: 0, width: Math.min(SIGN.width, width - WAY_OUT.width - 3 * EDGE), height: SIGN.height };
+    const sign = { middle: width / 2, top: 0, width: Math.min(SIGN.width, width - 2 * (WAY_OUT.width + EDGE)), height: SIGN.height };
     const roof = Math.max(sign.height, WAY_OUT.height) + LANE, feet = ways[0].y - STONE / 2 - LANE - TAG, room = feet - roof;
     const lift = Math.min(18, room * 0.06), places = BOOK_PLACES[wide ? 'wide' : 'tall'];
     let largest, back; // feet of the row behind

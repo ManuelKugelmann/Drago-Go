@@ -44,13 +44,13 @@
 
 /* The head: the dragon and its words in a bubble. Head and bubble have one fixed height (--head-high), whatever
    is said: shell.js writes long words smaller, so nothing below ever moves. The name of the game is only read out.
-   The way out stands in the window's upper right corner, in every game and in every shape of window, where it stands on every
-   screen (--at-top, --at-right, --way: style.css). --way-room: so far it reaches in over the game's right edge; where the head
+   The way out hangs in the window's upper left corner, in every game and in every shape of window, where it hangs on every
+   screen (--at-top, --at-left, --way: style.css). --way-room: so far it reaches in over the game's left edge; where the head
    comes into that corner it keeps this free, and a gap (--way-out). */
 .game {
     --head-high: 84px;
     --head-gap: 12px;
-    --way-room: calc(var(--way) + var(--at-right) - max(var(--game-side), env(safe-area-inset-right)));
+    --way-room: calc(var(--way) + var(--at-left) - max(var(--game-side), env(safe-area-inset-left)));
     --way-out: calc(var(--way-room) + var(--head-gap));
 }
 /* a square board beside its words, held sideways: as high as the window, but the words keep about 220 px on a small phone and 320 where there is room */
@@ -61,7 +61,7 @@
     width: 100%;
     max-width: 420px;
     height: var(--head-high);
-    padding-right: var(--way-out);
+    padding-left: var(--way-out);
     display: flex;
     align-items: flex-end;
     gap: var(--head-gap);
@@ -114,7 +114,7 @@
 .game-say:empty { visibility: hidden; }
 .game-say[data-few] { font-size: 26px; font-weight: 800; } /* a short call like "Super!" stands out (FEW in shell.js) */
 
-.game-close { position: absolute; z-index: 2; top: var(--at-top); right: var(--at-right); }
+.game-close { position: absolute; z-index: 2; top: var(--at-top); left: var(--at-left); }
 
 /* the dragon stands in the scene below: the bubble points down to it (--tail: where) */
 .game-apart { --head-high: 68px; }
@@ -135,7 +135,7 @@
 }
 
 /* at the end, and when it asks about leaving, the bubble stands over the large dragon; there is no way out beside it */
-:is(.game-over, .game-asked) .game-head { margin-top: auto; padding-right: 0; justify-content: center; }
+:is(.game-over, .game-asked) .game-head { margin-top: auto; padding-left: 0; justify-content: center; }
 :is(.game-over, .game-asked) .game-say { --tail: calc(50% - 7px); flex: 0 1 320px; }
 :is(.game-over, .game-asked) .game-cheer { margin-top: 0; }
 
@@ -218,15 +218,15 @@
     color: var(--ink);
 }
 
-/* A phone held sideways, and every wide window (zoom.js): beside each other instead of below each other. What is touched stands on the left over
-   the whole height, what is asked on the right, under the way out: so nothing lies in the window's corner but the sign, and the keys are
-   under the right thumb. --touched, --asked: the two columns by number, for the games' own rules. */
+/* A phone held sideways, and every wide window (zoom.js): beside each other instead of below each other. What is asked stands on the left,
+   beside and under the way out, what is touched on the right over the whole height: so nothing lies in the window's corner but the sign, and
+   the board is under the right thumb. --touched, --asked: the two columns by number, for the games' own rules. */
 @container game (min-width: 560px) and (max-height: 480px) {
     .game:not(.game-strips):has(.trio, .gems, .path, .compare, .clock, .lovers, .pairs) {
         --game-high: calc(100 * var(--vh) - 16px); /* px between the upper and the lower edge of .game */
         --beside: min(400px, 50 * var(--vw) - 26px); /* px of width of what is touched */
         display: grid;
-        grid-template-columns: var(--beside) minmax(0, 400px);
+        grid-template-columns: minmax(0, 400px) var(--beside);
         grid-template-rows: repeat(6, max-content) minmax(max-content, 1fr);
         justify-content: center;
         justify-items: center;
@@ -243,7 +243,7 @@
         justify-items: center;
     }
     .game:not(.game-strips):has(.trio, .gems, .path) { --beside: min(450px, var(--square)); } /* square boards take what is high enough */
-    .game { --touched: 1; --asked: 2; }
+    .game { --touched: 2; --asked: 1; }
     .game > .game-head { grid-area: 1 / var(--asked); }
     .game-apart { --head-high: 56px; }
     .game-apart .game-say { font-size: 16px; }
@@ -264,21 +264,21 @@
     .game:not(.game-strips, .game-apart) { --head-high: 104px; }
 }
 /* A game with `strips` in its options, held sideways: strips at top and bottom instead of a column at the side. The dragon
-   with its bubble takes the larger left part of the top strip, the game's own line or card the right part; what is touched lies
+   with its bubble takes the larger part of the top strip beside the way out, the game's own line or card the right part; what is touched lies
    in the middle over the whole width, what is tapped as an answer in the bottom strip. The rows: 1 top strip, 2 and 5
    room that is left, 3 and 4 the middle, 6 the bottom strip; a game's css puts its parts into them. */
 @container game (min-width: 560px) and (max-height: 480px) {
     .game-strips {
         --head-high: 64px;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 39% var(--way-room); /* the bubble needs the room: its longest line has eighty letters; the last one is the way out's */
+        grid-template-columns: var(--way-room) minmax(0, 1fr) 39%; /* the first one is the way out's; the bubble needs the room: its longest line has eighty letters */
         grid-template-rows: var(--head-high) minmax(0, 1fr) repeat(2, max-content) minmax(0, 1fr) max-content;
         justify-items: center;
         gap: 5px clamp(12px, 2.6 * var(--vw), 20px);
         padding-left: max(var(--game-side), env(safe-area-inset-left));
         padding-right: max(var(--game-side), env(safe-area-inset-right));
     }
-    .game-strips > .game-head { grid-area: 1 / 1; max-width: none; padding-right: 0; }
+    .game-strips > .game-head { grid-area: 1 / 2; max-width: none; padding-left: 0; }
     .game-strips > .game-stage:not([hidden]) {
         grid-area: 1 / 1 / -1 / -1;
         max-width: none;

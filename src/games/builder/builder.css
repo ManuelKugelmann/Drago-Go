@@ -59,9 +59,9 @@
         --low-top: max(8px, env(safe-area-inset-top));
     }
     .game:has(> .game-stage:not([hidden]) > .builder) > .game-head { max-width: 760px; }
-    .game:has(> .game-stage:not([hidden]) > .builder) .game-say { flex: 0 1 calc(100% - 72px); margin-right: auto; font-size: 15px; } /* the lamps stand beside it, before the way out */
+    .game:has(> .game-stage:not([hidden]) > .builder) .game-say { flex: 0 1 calc(100% - 72px); margin-right: auto; font-size: 15px; } /* the lamps stand beside it */
     .game:has(> .game-stage:not([hidden]) > .builder) > .game-stage { max-width: 760px; }
-    .game:has(> .game-stage:not([hidden]) > .builder) .builder-top { position: absolute; top: var(--low-top); right: calc(var(--low-left) + 64px); }
+    .game:has(> .game-stage:not([hidden]) > .builder) .builder-top { position: absolute; top: var(--low-top); right: var(--low-left); }
     .game:has(> .game-stage:not([hidden]) > .builder) .builder-go { margin-top: auto; }
 }
 

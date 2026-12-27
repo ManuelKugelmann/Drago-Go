@@ -82,7 +82,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             <canvas class="encounter-stage" hidden></canvas>
             <div class="encounter-picture"></div>
             <button type="button" class="encounter-tap"></button>
-            <div class="encounter-top">
+            <div class="encounter-top top-signs">
                 <div class="encounter-who">
                     <h2 class="hanging-sign"></h2>
                     <div class="encounter-under"><p class="encounter-category"></p><p class="encounter-stars" role="img"></p></div>
