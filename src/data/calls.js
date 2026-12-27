@@ -6,6 +6,7 @@ export const CALLS = {
     play: ['Spielst du mit mir?', 'Lust auf ein Spiel?'],
     explore: ['Gehen wir auf Abenteuer?', 'Zeigst du mir die Welt?'],
     home: ['Hier wohne ich! Kommst du?'], // the first friend, until the child has been with it for the first time (map/map.js)
+    egg: ['Ein Drachenei! Es liegt bei den Nestern.', 'Das Ei braucht Glut. Kommst du?'], // no need of its own either: an egg waits in the nests (care/egg.js)
     ripe: ['Auf dem Acker ist was reif!', 'Kommst du mit ernten?'], // no need of its own: a bed of the farm (farm/visit.js)
 };
 

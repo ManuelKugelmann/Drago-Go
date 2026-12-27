@@ -30,7 +30,7 @@ function asWritten({ text, answers, right, entry, chapter = null }) {
  * host: what it lies in. subject: of the dragon that asks; grade: the child's. onAnswer(id, right): at once, before it is shown.
  * own(id): another question than one of its subject, { text, answers, right, key, why: said after the answer, typed: its answer is a number to be written }, or null;
  *   instead of answers and right also { entry: how it is written (tasks/entry.js), shown: the whole sum, how: worked out, said after a miss, chapter }.
- * -> { open(id), isOpen(), place({ x, y, height }: the dragon on the screen, top: so far down hangs something), close(), drop() }; done(id): the right answer was seen
+ * -> { open(id), at(), offer(text, ways, box): see there, place({ x, y, height }: the dragon on the screen, top: so far down hangs something), close(), drop() }; done(id): the right answer was seen
  */
 export function createAsk({ host, subject, grade, own = null, onAnswer, done }) {
     const node = element('div', 'world-bubble clear-ask'), question = element('p', 'clear-question'), row = element('div', 'encounter-choices'), waiting = new Map(); // piece id -> its question
@@ -148,6 +148,23 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         node.style.setProperty('--tail', `${Math.max(16, Math.min(node.offsetWidth - 30, x - left - 7))}px`);
     }
     function close() { node.hidden = true; at = null; }
+    /** Words in place of a question, and what can be done about them: [{ text, act }]. box: as for place(), with top. */
+    function offer(text, ways, { top, ...box }) {
+        at = null;
+        question.replaceChildren(element('span', '', text));
+        question.classList.add('long');
+        question.classList.remove('answered');
+        write.hidden = true;
+        row.hidden = !ways.length;
+        row.replaceChildren(...ways.map(({ text: label, act }) => {
+            const button = Object.assign(element('button', '', label), { type: 'button' });
+            button.addEventListener('click', (event) => { event.stopPropagation(); close(); act(); });
+            return button;
+        }));
+        node.style.minHeight = '';
+        node.hidden = false;
+        place(box, top);
+    }
 
-    return { open: show, at: () => at, place, close, drop() { close(); window.removeEventListener('keydown', onKey); node.remove(); } };
+    return { offer, open: show, at: () => at, place, close, drop() { close(); window.removeEventListener('keydown', onKey); node.remove(); } };
 }

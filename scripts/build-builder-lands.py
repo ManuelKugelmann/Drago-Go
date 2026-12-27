@@ -3,10 +3,11 @@ banks with what stands on them, cut out: bank-<land>-<bend>-<left|right>.webp. b
 road and one water line, so any left bank goes with any right one and any back, at any width of the gap.
 
   python scripts/build-builder-lands.py back <land> <painting.png>
-  python scripts/build-builder-lands.py banks <land> <r|l> <painting.png> <banks.npy> <distance.npy>
+  python scripts/build-builder-lands.py banks <land> <r|l> <painting.png> <banks.npy> [x,y ...: px in an even patch of colour that is taken for paper, too]
 
-The paintings were made over a rough model of the land seen by the game's eye (local image model, see CREDITS.md): one without banks, one for each bend. The model also says how far away
-every spot is and which spots belong to the left (1) and to the right bank (2), and to trees on them (3, 4). 56 px a cell of the building grid, 36 cells wide, the road 19.2 cells under the
+The paintings were made over a rough model of the land seen by the game's eye (local image model, see CREDITS.md): one without banks, one for each bend, and of that a copy with nothing but
+plain blue paper behind the banks, which is cut here: so every tree keeps its whole crown. The model also says which spots belong to the left (1) and to the right bank (2), and to trees on
+them (3, 4). 56 px a cell of the building grid, 36 cells wide, the road 19.2 cells under the
 upper edge; 13.5 cells of bank, a gap of 9 cells, 13.5 cells of bank.
 """
 import sys
@@ -22,9 +23,9 @@ CELL, SIDE, GAP = 56, 13.5, 9
 CALM = {'fire': 0.7}; ELSE = 0.88  # how much of its colour stays: the land lies behind boards and numbers
 WRAP = 2                       # cells in which the right end goes over into the left one: a wider window sees it again without a seam
 END = 0.8                      # cells at the lower edge in which the back goes over into the water of the game
-FADES = (10.5, 14.8)           # cells behind the bridge in which the ground of a bank goes over into the land behind it
+WHITE = ('ice',)               # shadows on snow are as blue as the paper: what is enclosed there is none
 MIRRORED = 1.3                 # cells of water before a bank that belong to it: it mirrors itself there
-TOP = 400                      # px of a bank's picture that are left out above: nothing reaches so high
+TOP = 340                      # px of a bank's picture that are left out above: nothing reaches so high
 
 
 ROUND = lambda px: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (px, px))
@@ -40,18 +41,36 @@ def fitted(mask, guide, radius=11, least=6e-4):
     slope = (mean(grey * mask) - mg * mm) / (mean(grey * grey) - mg * mg + least); return np.clip((mean(slope) * grey + mean(mm - slope * mg) - 0.5) * 1.7 + 0.5, 0, 1)
 
 
-def banks(a, side, far):
-    """-> for both banks how much of every spot belongs to it, and the painting with their rims in the colour of what lies inside."""
-    high, wide = a.shape[:2]; size = (wide, high); whole = cv2.resize(side, size, interpolation=cv2.INTER_NEAREST); depth = cv2.resize(far, size, interpolation=cv2.INTER_NEAREST); covers = []
-    trees = whole > 2; whole = np.where(trees, whole - 2, whole)
+def keyed(a, drops):
+    """What stands before the plain paper: how much of every spot is no paper, and the painting without the paper's colour in its rims. drops: [x, y] in px, the even patch of colour round it is paper, too."""
+    high, wide = a.shape[:2]; y, x = np.mgrid[0:high, 0:wide].astype(np.float32); terms = np.stack([np.ones_like(x), x / wide, y / high, (x / wide) ** 2, (y / high) ** 2, x * y / wide / high], -1)
+    plain = np.median(a[:high // 8].reshape(-1, 3), 0); far = lambda paper: np.sqrt(((a - paper) ** 2).sum(-1))
+    paper = plain
+    for near in (0.09, 0.05):  # the paper is not quite even: its colour as a gentle surface
+        is_paper = (far(paper) < near) & (y < 19 * CELL); some = np.flatnonzero(is_paper)[::97]; paper = terms @ np.linalg.lstsq(terms.reshape(-1, 6)[some], a.reshape(-1, 3)[some], rcond=None)[0].astype(np.float32)
+    off = cv2.GaussianBlur(far(paper), (0, 0), 0.6)
+    gone = np.zeros((high, wide), np.uint8)
+    for x, y in drops:
+        spot = np.zeros((high + 2, wide + 2), np.uint8); cv2.floodFill((a * 255).astype(np.uint8), spot, (x, y), 0, (9, 9, 9), (9, 9, 9), 4 | cv2.FLOODFILL_FIXED_RANGE | cv2.FLOODFILL_MASK_ONLY); gone |= cv2.dilate(spot[1:-1, 1:-1], ROUND(7))
+    off[gone > 0] = 0; thick = cv2.morphologyEx((off > 0.1).astype(np.uint8), cv2.MORPH_OPEN, ROUND(25)); off[(cv2.dilate(gone, ROUND(81)) > 0) & (cv2.dilate(thick, ROUND(7)) == 0)] = 0  # wisps at its edge
+    cover = step((off - 0.045) / 0.12); parts, many = ndi.label(cover > 0.3); sizes = np.bincount(parts.ravel()); cover *= np.isin(parts, np.flatnonzero(sizes < 400), invert=True) | (parts == 0) & (cv2.dilate((np.isin(parts, np.flatnonzero(sizes >= 400)) & (parts > 0)).astype(np.uint8), ROUND(5)) > 0)
+    return cover, np.where((cover > 0.02)[..., None], paper + (a - paper) / np.maximum(cover, 0.25)[..., None], a).clip(0, 1)
+
+
+def banks(a, side, drops, white=False):
+    """-> for both banks how much of every spot belongs to it, and the painting without paper. Over the road the paper says it, under it the model."""
+    high, wide = a.shape[:2]; whole = cv2.resize(side, (wide, high), interpolation=cv2.INTER_NEAREST); trees = whole > 2; whole = np.where(trees, whole - 2, whole)
+    rows = np.arange(high)[:, None] / CELL; over = 1 - step((rows - 18.5) / 0.5); key, clean = keyed(a, drops)
+    if white: whole_snow = ndi.binary_fill_holes(key > 0.5); clean = np.where((whole_snow & (key < 0.95))[..., None], a, clean); key = np.maximum(key, cv2.GaussianBlur(cv2.erode(whole_snow.astype(np.uint8), ROUND(5)).astype(np.float32), (0, 0), 1.5))
+    nearest = ndi.distance_transform_edt(whole == 0, return_distances=False, return_indices=True); owner = whole[nearest[0], nearest[1]]; filled = ndi.binary_fill_holes(key > 0.5); covers = []
     for one in (1, 2):
         there = fitted((whole == one).astype(np.float32), a); core = cv2.erode((there > 0.5).astype(np.uint8), ROUND(9)); there = there * cv2.GaussianBlur(cv2.dilate(core, ROUND(23)).astype(np.float32), (0, 0), 2)  # no thin lines along the other bank
-        # its ground goes over into the land behind; the trees on it stay whole
-        ground = np.where((whole == one) & ~trees, 1 - step((depth - FADES[0]) / (FADES[1] - FADES[0])), 1); covers.append(there * cv2.GaussianBlur(ground.astype(np.float32), (0, 0), 3))
-    solid = np.maximum(*covers) > 0.93; near = ndi.distance_transform_edt(~solid, return_distances=False, return_indices=True); rim = np.maximum(*covers); a = np.where(((rim > 0.02) & ~solid)[..., None], a[near[0], near[1]] * 0.75 + a * 0.25, a)
-    low = step((np.arange(high) / CELL - 19.2 - 1.4) / 0.8)[:, None]
+        ground = cv2.erode(((whole == one) & ~trees & filled).astype(np.uint8), ROUND(15)).astype(np.float32); ground = cv2.GaussianBlur(ground, (0, 0), 3)  # pale spots in the ground are no paper
+        covers.append(over * np.maximum(key * (owner == one), ground) + (1 - over) * there * np.maximum(key, step((rows - 19.4) / 0.4)))
+    solid = np.maximum(*covers) > 0.93; near = ndi.distance_transform_edt(~solid, return_distances=False, return_indices=True); rim = np.maximum(*covers); a = np.where((over > 0.5)[..., None], clean, np.where(((rim > 0.02) & ~solid)[..., None], a[near[0], near[1]] * 0.75 + a * 0.25, a))
+    low = step((rows - 19.2 - 1.4) / 0.8)
     for k, one in enumerate((1, 2)):
-        down = ndi.distance_transform_edt((whole != one) | trees | (depth > FADES[0])); mirror = step(1 - down / (MIRRORED * CELL * (0.35 + 0.65 * low))) * low * cv2.GaussianBlur((whole != 3 - one).astype(np.float32), (0, 0), 3); covers[k] = 1 - (1 - covers[k]) * (1 - mirror)
+        down = ndi.distance_transform_edt((whole != one) | trees); mirror = step(1 - down / (MIRRORED * CELL * (0.35 + 0.65 * low))) * low * cv2.GaussianBlur((whole != 3 - one).astype(np.float32), (0, 0), 3); covers[k] = 1 - (1 - covers[k]) * (1 - mirror)
     return covers, a
 
 
@@ -66,9 +85,10 @@ def back(land, file):
     print(land, 'back', save(wrapped(np.dstack([a, np.broadcast_to(LOW(high)[:, None], (high, wide))])), f'back-{land}.webp', 80), 'KB, river', '#%02x%02x%02x' % tuple(int(v * 255) for v in river))
 
 
-def pair(land, bend, file, side, far):
-    a = painting(file); high, wide = a.shape[:2]; (left, right), a = banks(a, np.load(side), np.load(far)); a = calmed(a, land); lap = WRAP * CELL; low = LOW(high)[TOP:, None]
-    if (np.maximum(left, right)[:TOP] > 0.02).any(): print('  something reaches above TOP', file=sys.stderr)
+def pair(land, bend, file, side, *drops):
+    a = painting(file); high, wide = a.shape[:2]; (left, right), a = banks(a, np.load(side), [tuple(map(int, one.split(','))) for one in drops], land in WHITE); a = calmed(a, land); lap = WRAP * CELL; low = LOW(high)[TOP:, None]
+    high_up = np.argwhere(np.maximum(left, right)[:TOP] > 0.5)
+    if len(high_up): print(f'  {len(high_up)} px reach above TOP, up to row {high_up[:, 0].min()}, columns {high_up[:, 1].min()} to {high_up[:, 1].max()}', file=sys.stderr)
     # the outer ends of both banks go over into each other: beyond the one the other goes on
     share = step(np.linspace(0, 1, lap))[None]; seam = lambda one: one[:, :lap] * (share if one.ndim == 2 else share[..., None]) + one[:, -lap:] * (1 - share if one.ndim == 2 else 1 - share[..., None])
     a[:, :lap], left[:, :lap] = seam(a), seam(np.maximum(left, right)); a, left, right = a[TOP:, :-lap], left[TOP:, :-lap] * low, right[TOP:, :-lap] * low

@@ -40,7 +40,7 @@ const FADE_MS = 300; // as .world in world.css
  *    open()                the world comes up
  *    come(guest)           a dragon comes to the front, or the camera goes to its bed: { friend, kind, look, onWish, stays } -> its partner (partner.js) when it is there, null where it cannot be shown
  *    back()                it goes back to its place; resolves when all of the cavern is in sight
- *    clear(options)        something lies about there: see clearing.js for the options; null: no more. dim(share): so much of the light is there (1: all)
+ *    clear(options, make)  something lies about there: see clearing.js for the options, or egg.js if that is what makes it; null: no more. dim(share): so much of the light is there (1: all)
  *    look(time), pause(on) while a task or a game lies over the world nothing here moves
  *    leave()               resolves outside again; drop() takes everything away at once }
  */
@@ -132,9 +132,9 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
         buttonOf: homes.buttonOf,
         look(next) { time = next; hour = dimmed(hourIn(world, time), share); light(); },
         dim(next) { share = next; hour = dimmed(hourIn(world, time), share); },
-        clear(options) {
+        clear(options, make = createClearing) {
             clearing?.drop();
-            clearing = options && createClearing({ node, stage, homes, name: sign, head, ...options });
+            clearing = options && make({ node, stage, homes, name: sign, head, ...options });
             if (clearing && at === INSIDE) clearing.place();
             return clearing;
         },

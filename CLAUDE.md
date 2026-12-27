@@ -20,7 +20,7 @@ Static on GitHub Pages. Vite + plain JavaScript (ESM), no framework. Map: own th
 - Tasks follow the **Bavarian curriculum** (Grundschule + Gymnasium, LehrplanPLUS). On first start the
   player enters their **grade (Jahrgangsstufe)** and gets matching tasks.
 
-Not in the brief = not decided. Older brainstorm notes (egg rescue, monsters, caves, duels, multiplayer)
+Not in the brief = not decided. Older brainstorm notes (monsters, duels, multiplayer)
 are ideas only and lose against the brief. Open decisions are listed in [`docs/briefing.md`](docs/briefing.md).
 
 ## Rules
@@ -130,6 +130,8 @@ src/farm/               "Drachenacker", the way there leads out of the garden: b
 src/land/               "Drachenland", the endless land behind the garden: earth is dug, and walls, ladders and lamps are built freely out of what was gathered; a dragon goes along (data in src/data/land.js)
 src/market/             "Markt", the dragons' market on the painted square (from the garden's signpost, and behind some portals on the map): the harvest is sold, the till is helped with, what is taken along is
                         paid coin by coin (rules in deals.js, prices by grade in src/data/prices.js, goods and words in src/data/market.js; layout.js: one eye for square, stall and table)
+src/hatch/              the egg in the nests: how it looks (shell.js, painted parts in public/art/hatch/, drawn.js without them), how it moves (motion.js, pure), what is stored (hatchery.js) and what finds and
+                        warms it from anywhere in the game (keeper.js); its rules: src/care/egg.js, its scene in the cavern: src/base/world/egg.js, its questions about stones: src/data/minerals.js
 src/games/              mini-games, one folder each, registered in games.js
 src/ar/                 with the camera: tame and pose a dragon; room/: the child's own room is tidied together (pictures only in memory; data in src/data/room.js)
 src/lessons/            "Schulheft", the exercise book at the slate in the library: the chapters of the school year with their lamps, how each is done (src/data/lessons.js, words in

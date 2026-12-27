@@ -1,0 +1,157 @@
+// The egg in the nests: it lies in its bed of embers on the way, a dragon that is awake comes to it and asks about stones, and for every right answer an ember goes out of a crystal into the egg.
+// How it looks: src/hatch/; its rules: src/care/egg.js; what is stored is up to the caller (base.js). It stands in for the rubble (clearing.js) and answers to the same calls.
+import { createAsk } from '../../clear/ask.js';
+import { createPurse } from '../../clear/purse.js';
+import { EGG, EGG_PLACE, EGG_TEXT } from '../../data/egg.js';
+import { SIZES } from '../../data/sizes.js';
+import { gift, opening, rocking, stirring, swelling } from '../../hatch/motion.js';
+import { VIEW, createShell } from '../../hatch/shell.js';
+import { upright } from '../../space/solids.js';
+import { calm } from '../../calm.js';
+import { pause, toRead } from '../../pause.js';
+import { element } from '../dom.js';
+import { createDigger } from './digger.js';
+import { INSIDE } from './flight.js';
+import { createHatchling } from './hatchling.js';
+import { METRE } from './room.js';
+import { TALL } from './spots.js';
+
+const ID = 'egg', LEAST = 64, STEP = 6; // px: what a finger finds; in such steps the button follows when somebody leans
+const SHAPE = 0.77, CRYSTAL = [0.92, 0.36, 0.42]; // the egg's width by its height; the crystal beside it: aside, nearer, its height, as shares of the egg's
+const MIST = { from: 0.8, goes: 1.8 }; // how thick the void lies round an egg that has lost nothing yet but is not warm; seconds in which it draws back
+
+/**
+ * node, stage, homes, name, head, who, grade, materials: as in clearing.js; who is null when all sleep: then the egg is only looked at, and onQuiet() says so. land: the category its shell shows; dragon: who is in it.
+ * warmth(): of care/egg.js, now. question(): a question about stones as createAsk wants it. give(): the child was right -> { materials }, stored already. missed(): it was wrong.
+ * onPlay(): the child wants to win embers in the game. onHatched(): the hatchling is out and at rest.
+ */
+export function createEgg({ node, stage, homes, name, head, who, grade, materials, land, dragon, warmth, question, give, missed, onPlay, onQuiet, onHatched }) {
+    const holder = element('div', 'world-homes world-rubble'), button = element('button', 'world-home world-piece world-egg'), high = SIZES.egg * METRE, spot = stage.pieceIn(EGG_PLACE, high / TALL, SHAPE);
+    button.type = 'button';
+    button.setAttribute('aria-label', EGG_TEXT.name);
+    button.addEventListener('click', () => pick());
+    holder.append(button);
+    node.append(holder);
+    const purse = createPurse({ host: node, name, top: head }), top = () => Math.max(head(), purse.low());
+    let have = materials, shell = null, digger = null, hatchling = null, over = false, wanted = false, news = null, rest = null, off = '';
+    let gave = -99, mistFrom = 0, mistGone = -99, opened = null, painted = '';
+    const now = () => performance.now() / 1000, state = () => warmth() ?? { embers: 0, step: 0, glow: 0, missing: 1, lost: 0 };
+    purse.show(have);
+    mistFrom = state().missing ? Math.min(1, MIST.from + 0.1 * state().lost) : 0;
+    createShell(land).then((made) => { if (over) made.drop(); else { shell = made; place(); } }).catch((error) => console.warn(error));
+
+    const ask = createAsk({
+        host: node, subject: who?.friend.subject ?? 'maths', grade, own: question,
+        async onAnswer(_, right) {
+            if (!right) { digger?.think(); missed(); return; }
+            digger?.leap();
+            const before = state().step, given = await give();
+            if (over) return;
+            have = given.materials;
+            purse.show(have);
+            gave = now();
+            if (mistFrom && mistGone < 0) mistGone = now();
+            if (state().step > before && state().missing) news = EGG_TEXT.steps[state().step];
+        },
+        done: () => again(),
+    });
+    const offer = (text, ways = []) => ask.offer(text, ways, { ...(digger?.box() ?? place.box()), top: top() });
+
+    function come() {
+        if (digger) return digger;
+        const home = homes.placeOf(who.friend.id);
+        digger = createDigger({ node, stage, friend: who.friend, look: who.look, from: home });
+        if (digger && home) stage.hide(who.friend.id);
+        return digger;
+    }
+    async function pick() {
+        if (wanted || opened !== null) return;
+        if (!who) { onQuiet(); return; }
+        wanted = true;
+        await come()?.goTo(spot, homes.solidsBut(who.friend.id));
+        if (wanted && !over) again();
+    }
+    function again() {
+        if (!wanted || over) return;
+        if (news) { offer(news); pause(node, toRead(news), again); news = null; return; } // a new crack is looked at first
+        if (!state().missing) { hatch(); return; }
+        if (have.crystal >= 1) { ask.open(ID); ask.place(digger?.box() ?? place.box(), top()); return; }
+        offer(EGG_TEXT.none, [{ text: EGG_TEXT.game, act: () => { rests(); onPlay(); } }, { text: EGG_TEXT.later, act: rests }]);
+    }
+    function hatch() {
+        if (opened !== null) return;
+        ask.close();
+        opened = now();
+        button.hidden = true;
+        mistGone = mistGone < 0 ? now() : mistGone;
+        hatchling = createHatchling({ node, stage, dragon });
+    }
+    function rests() {
+        wanted = false;
+        ask.close();
+        digger?.drop();
+        if (digger) stage.hide(null);
+        digger = null;
+    }
+
+    function place() {
+        purse.place();
+        rest = place.box();
+        const width = Math.max(LEAST, rest.height * SHAPE * 1.2), tall = Math.max(LEAST, rest.height * 1.1);
+        button.style.cssText = `left:${rest.x - width / 2}px;top:${rest.y - tall}px;width:${width}px;height:${tall}px;translate:none;border-radius:46%`;
+        off = '';
+        if (ask.at() !== null) ask.place(digger?.box() ?? rest, top());
+    }
+    place.box = () => { const { x, y, height } = stage.seen({ at: spot.at, tall: high }, INSIDE); return { x, y, height }; };
+
+    /** The picture of the egg stands with the egg's foot at its place. */
+    const stands = (key, picture, nearer) => stage.stand(key, picture, { at: [spot.at[0], spot.at[1], spot.at[2] + nearer], width: (VIEW.wide / VIEW.egg) * high, height: (VIEW.high / VIEW.egg) * high, below: 1 - VIEW.foot[1] / VIEW.high, live: true });
+    function paint(ms) {
+        digger?.paint(ms);
+        if (!shell) return;
+        const seconds = ms / 1000, { glow, step } = state(), open = opened === null ? null : opening(seconds - opened), since = seconds - gave;
+        const mist = mistGone > 0 ? mistFrom * Math.max(0, 1 - (seconds - mistGone) / MIST.goes) : mistFrom;
+        const lies = calm() ? 0 : seconds, look = { warmth: glow, step, open, mist, light: Math.max(open?.light ?? 0, swelling(since - 0.8)), turn: open ? open.turn : rocking(lies, glow) + stirring(since - 0.8) };
+        if (open?.up > 0 && hatchling.picture()) look.who = { picture: hatchling.picture(), floor: hatchling.floor(), up: open.up };
+        if (open?.up === 1) hatchling.greet();
+        const key = calm() && !open ? JSON.stringify(look) : null;
+        if (key === null || key !== painted) { shell.paint(look, lies); painted = key; stands('egg-back', shell.back, 0); if (open?.open) stands('egg-front', shell.front, 0.2); }
+
+        // the crystal that is laid beside it, and the ember on its way
+        const [aside, nearer, tall] = CRYSTAL, side = digger && digger.box().x > place.box().x ? -1 : 1, by = [spot.at[0] + side * aside * high * SHAPE, spot.at[1], spot.at[2] + nearer * high];
+        const { on, glow: light } = shell.crystal, way = gift(since), size = tall * high, wide = (one) => (size * one.width) / one.height;
+        if (ask.at() === ID || way) stage.stand('egg-crystal', on, { at: by, width: wide(on), height: size, shade: true }); else stage.away('egg-crystal');
+        if (ask.at() === ID && !way) stage.stand('egg-ember', light, { at: [by[0], by[1], by[2] + 0.02], width: wide(light), height: size * (0.96 + 0.04 * Math.sin(lies * 2.3)), glow: 1 });
+        else if (way) {
+            const small = size * 0.5, x = by[0] + (spot.at[0] - by[0]) * way.along, y = by[1] + size * 0.3 + way.up * high + (high * 0.35 - size * 0.3) * way.along;
+            stage.stand('egg-ember', light, { at: [x, y, by[2] + 0.05], width: small * way.seen, height: small * way.seen, glow: 1 });
+        } else stage.away('egg-ember');
+        if (open?.over && opened > 0) { opened = -1e9; onHatched(); }
+    }
+
+    return {
+        show() {},
+        place,
+        paint,
+        follow() {
+            if (!rest) return;
+            const { x, y } = stage.seen({ at: spot.at, tall: high }, null), next = [x - rest.x, y - rest.y].map((px) => `${Math.round(px / STEP) * STEP}px`).join(' ');
+            if (next !== off) button.style.translate = off = next;
+        },
+        rest: rests,
+        come() { pick(); },
+        solids: () => [upright(spot.at, (high * SHAPE) / 2, high)],
+        first: () => (wanted ? null : button),
+        pause(on) { digger?.pause(on); hatchling?.pause(on); },
+        drop() {
+            over = true;
+            rests();
+            ask.drop();
+            purse.drop();
+            hatchling?.drop();
+            for (const key of ['egg-back', 'egg-front', 'egg-crystal', 'egg-ember']) stage.away(key);
+            shell?.drop();
+            holder.remove();
+        },
+    };
+}

@@ -4,12 +4,14 @@
 // The first two wrong ones are the nearest: a question with only two or three answers takes them.
 import { FARM_NATURE } from './farmNature.js';
 import { GARDEN_NATURE } from './gardenNature.js';
+import { MINERALS } from './minerals.js';
 
 export const BANDS = { primary: [1, 2], middle: [3, 4], five: [5, 5], older: [6, 13] };
 
 export const NATURE = {
     ...FARM_NATURE,
     ...GARDEN_NATURE,
+    minerals: MINERALS, // beside the egg (hatch/hatchery.js)
     sow: {
         primary: [
             ['Was steckt in der Schale einer Haselnuss?', 'ein Samen', ['ein Ei', 'eine Wurzel', 'eine Biene'], 'Legt man sie in die Erde, kann daraus ein Strauch wachsen.'],

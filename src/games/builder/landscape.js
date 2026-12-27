@@ -6,7 +6,7 @@ import { sheetOf } from './painted.js';
 import { toX, toY } from './view.js';
 
 const CELL = 56, WIDE = 34 * CELL, HIGH = 1408, ROAD = Math.round(19.2 * CELL); // px of a cell in the paintings; size of the back; the line of the road in it
-const BANK = Math.round(13.5 * CELL), CUT = 400; // px from the outer end of a bank to the gap; a bank's picture begins so many px lower than the back
+const BANK = Math.round(13.5 * CELL), CUT = 340; // px from the outer end of a bank to the gap; a bank's picture begins so many px lower than the back
 
 /** What the pictures have to keep to, for the test. */
 export const LANDSCAPE = { wide: WIDE, high: HIGH, bank: { high: HIGH - CUT, least: BANK } };

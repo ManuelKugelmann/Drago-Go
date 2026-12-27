@@ -1,0 +1,31 @@
+// The egg of this child, as the home needs it: what is stored, on the device (rules: care/egg.js).
+import { hatched, inside, eggOf, warmed, warmthOf } from '../care/egg.js';
+import { EGG } from '../data/egg.js';
+import { natureQuestion } from '../tasks/nature.js';
+import { caughtUp } from './keeper.js';
+
+/** load, update: of storage.js */
+export async function createHatchery({ load, update }) {
+    let egg = eggOf(await load('egg', null));
+    const seen = [];
+    return {
+        /** Reads it again: a game may have won embers for it meanwhile. */
+        async reload() { await caughtUp(); egg = eggOf(await load('egg', null)); },
+        lies: () => Boolean(egg.nest),
+        dragon: () => inside(egg.nest),
+        warmth: (now) => warmthOf(egg, now),
+        /** A question about stones and minerals, as clear/ask.js wants it. */
+        question(grade) {
+            const { question, answer, choices, why } = natureQuestion({ work: 'minerals', grade, random: Math.random, seen });
+            return { text: question, answers: choices, right: choices.indexOf(answer), key: question, why };
+        },
+        /** The ember of one crystal goes into it. */
+        async give(now) { egg = await update('egg', null, (stored) => warmed(stored, EGG.crystal, now)); },
+        /** It has hatched. -> the new friend, as those from the map are stored */
+        async hatch(now) {
+            const { seed, look, ...dragon } = inside(egg.nest);
+            egg = await update('egg', null, hatched);
+            return { id: `${seed}-${now}`, ...dragon, seed, ...(look && { look }), since: now, hatched: true };
+        },
+    };
+}

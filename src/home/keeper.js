@@ -64,6 +64,8 @@ export async function createKeeper({ load, update, earnStars, emit }) {
 
     return {
         grade,
+        /** Somebody new lives here from now on. */
+        async adopt(friend) { friends.push(friend); await update('friends', [], (list) => [...list, friend]); },
         /** Reads care, growth and basket again, after something else (a daily goal, the farm) has changed them. */
         reload,
         /**

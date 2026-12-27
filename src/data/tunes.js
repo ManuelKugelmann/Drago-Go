@@ -10,6 +10,7 @@ export const TUNES = {
     'dragon:fed': { steps: [1, 0], gap: 0.1, volume: 0.4, pluck: true },
     'game:won': { steps: [0, 2, 4, 5], gap: 0.1, volume: 0.5 },
     'friend:new': { steps: [0, 2, 4, 5, 7], gap: 0.11, volume: 0.55 },
+    'egg:found': { steps: [2, 5, 4], gap: 0.16, volume: 0.4 },
     'quest:done': { steps: [4, 5, 7], gap: 0.1, volume: 0.5 },
     'island:done': { steps: [0, 4, 2, 5, 4, 7], gap: 0.12, volume: 0.55 },
     // the cave of numbers: past a sign, a crystal, a dead end
