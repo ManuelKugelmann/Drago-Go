@@ -40,6 +40,7 @@ import { letFall } from './falling.js';
 import { lightOf, weathered } from './light.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 import { begin, next } from './roam.js';
+import { placeOf } from './place.js';
 import { buildScene, standOn } from './scene.js';
 import { createMeetingStage } from './stage.js';
 import { wishedRow } from './wished.js';
@@ -53,21 +54,21 @@ const PEEK_EVERY_MS = 4600; // a hidden dragon stretches and looks about
 const MOVES = { hello: 'wave', found: 'happy', played: 'play' }; // what it does with its body when it says that
 const FOUND_BY_ITSELF_MS = 14000; // a dragon that nobody finds comes by itself
 const VEIL = 16; // px of the dark veil under the name on which a bubble may lie
-const FORCED_PLACE = new URLSearchParams(location.search).get('place'); // ?place=meadow: every meeting there, for a look
+const FORCED_PLACE = new URLSearchParams(location.search).get('place'); // ?place=meadow: every meeting there, for a look; hollow-meadow: in the hollow world
 
 const one = (list) => list[Math.floor(Math.random() * list.length)];
 
 /**
  * Opens the encounter over the map. Resolves with { joined } when it closes.
  * first: the first friend of all – it does not hide. returning: one of the child's own dragons, met on its trip – it
- * comes home, it does not join anew. scene: id from src/data/scenes.js – the surroundings on the map; without it the
+ * comes home, it does not join anew. scene: of sceneAt (place.js) – the surroundings on the map; without it the
  * dragon's own home is shown.
  * treat: what the child has thrown it from the map ('berry' or an id of data/foods.js): it comes at once and eats. time, weather: as they are on the map.
  */
 export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, treat = null, time = daytime(new Date().getHours()), weather = FAIR } = {}) {
     loadThings(); // the wishes come a little later: their pictures are there by then
     const [grade, cameraWanted, basket] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD)]);
-    const id = [FORCED_PLACE, scene].find((each) => SCENES[each]) ?? 'meadow';
+    const { id, vaulted } = [FORCED_PLACE, scene].map(placeOf).find((each) => SCENES[each.id]) ?? { id: 'meadow' };
     return new Promise((done) => {
         let progress = startProgress(), state = null, stage = null, live = null, frame = null;
         let berries = basket, fed = false, busy = true, playing = false, asking = false, joined = false, closed = false, waiting = 0, peeking = 0, run = 0;
@@ -96,7 +97,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         const $ = (selector) => sheet.querySelector(selector);
         const light = weathered(lightOf(id, time), weather);
         groundSigns(sheet, id, light);
-        const place = buildScene(id, light); // the flat picture: until the stage is there, and wherever it cannot be
+        const place = buildScene(id, light, vaulted); // the flat picture: until the stage is there, and wherever it cannot be
         sheet.prepend(place);
         const withCamera = () => place.classList.contains('with-camera');
         const panel = createTaskPanel({ subject: dragon.subject, grade, onAnswer: answered, onClose: () => putAway() });
@@ -367,7 +368,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             live?.set({ shadow: true }); // no ground of the place lies under it any more
             if (!closed) still();
         };
-        const deep = createMeetingStage(canvas, { id, frame, light, bare: () => withCamera(), lost: flatNow, growth: dragon.growth ?? 0 });
+        const deep = createMeetingStage(canvas, { id, vaulted, frame, light, bare: () => withCamera(), lost: flatNow, growth: dragon.growth ?? 0 });
         const placed = deep.catch((error) => { console.warn(error); return null; }).then((made) => {
             if (closed) { made?.leave(); return; }
             stage = made;
