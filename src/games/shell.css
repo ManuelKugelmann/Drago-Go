@@ -60,7 +60,7 @@
     flex: none;
     width: 100%;
     max-width: 420px;
-    height: var(--head-high);
+    height: calc(var(--head-high) + var(--count-high, 0px));
     padding-left: var(--way-out);
     display: flex;
     align-items: flex-end;
@@ -83,7 +83,7 @@
     flex: 1;
     min-width: 0;
     align-self: stretch; /* as high as the head, also around one short word */
-    max-height: var(--head-high);
+    max-height: calc(var(--head-high) + var(--count-high, 0px));
     margin: 0;
     box-sizing: border-box;
     display: grid;
@@ -113,6 +113,30 @@
 }
 .game-say:empty { visibility: hidden; }
 .game-say[data-few] { font-size: 26px; font-weight: 800; } /* a short call like "Super!" stands out (FEW in shell.js) */
+
+/* What a game counts (count() in shell.js: the lamps of its rounds, a place) lies in the bubble's own lower edge, so there is one thing to look at.
+   The bubble is higher by that row (--count-high) from the start. The row is the head's last part, drawn back over the bubble; --beside: what stands in the head beside the bubble. */
+.game-count { display: none; }
+.game-counts { --count-high: 22px; --count-wide: calc(100% - 20px - var(--beside, 0px)); }
+.game-counts:not(.game-apart) { --beside: calc(60px + var(--head-gap)); }
+.game-counts:is(.game-over, .game-asked) { --count-high: 0px; }
+.game-counts:not(.game-over, .game-asked) .game-count {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    align-self: flex-end;
+    box-sizing: border-box;
+    width: var(--count-wide);
+    height: var(--count-high);
+    margin: 0 10px calc(var(--line) + 3px) calc(-10px - var(--head-gap) - var(--count-wide));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #3a2418;
+}
+.game-counts:not(.game-over, .game-asked) .game-say { padding-bottom: calc(5.5px + var(--count-high)); }
+.game-count > :only-child { margin: 0 auto; } /* lamps alone hang in the middle */
 
 .game-close { position: absolute; z-index: 2; top: var(--at-top); left: var(--at-left); }
 /* The "?" hangs under the way out on a piece of the same rope: the game explains itself once more. The head's other corner is the bubble's.
@@ -152,6 +176,10 @@
     .game-dragon { width: 42px; height: 54px; }
     .game-dragon canvas { width: 92px !important; margin: -6px 0 0 -18px; }
     .game-say { padding: 3px 6px; }
+    .game-counts { --count-wide: calc(100% - 12px - var(--beside, 0px)); }
+    .game-counts:not(.game-apart) { --beside: calc(42px + var(--head-gap)); }
+    .game-counts:not(.game-over, .game-asked) .game-count { margin: 0 6px calc(var(--line) + 2px) calc(-6px - var(--head-gap) - var(--count-wide)); }
+    .game-counts:not(.game-over, .game-asked) .game-say { padding-bottom: calc(3px + var(--count-high)); }
 }
 
 /* a very low screen (a small phone with its writing set large): less air around the game */
