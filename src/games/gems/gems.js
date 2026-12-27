@@ -121,7 +121,17 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
     }
 
     // One hint a goal: after a long pause a stone that can lay a line lights up, until stones move.
-    // The very first game shows one whole move: a hand pushes a stone to the neighbour it changes places with.
+    // The game explains itself: what is collected, and one whole move that the hand shows on two stones.
+    function explain() {
+        teach.steps(() => {
+            const move = goalMoves(cells, board, goals[turn])[0];
+            return [
+                { on: $('.gems-goal'), line: 'Auf dem Zettel steht, welche Steine wir sammeln.' },
+                ...(move ? [{ on: buttons[move.a], line: board.mode === 'pairs' ? 'Schieb einen Stein zum Nachbarn, bis zwei verliebte Zahlen nebeneinander liegen.' : 'Schieb einen Stein zum Nachbarn, bis drei gleiche in einer Reihe liegen.', way: dragOver(buttons[move.a], buttons[move.b]) }] : []),
+            ];
+        });
+    }
+    // In the very first game the stone that is picked up is shown where it goes, and after a move that laid nothing the hand shows one that does.
     function showFirstMove() {
         if (!teach.active) return;
         const move = goalMoves(cells, board, goals[turn])[0];
@@ -167,7 +177,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
         goalTold ||= telling;
         say([text, mixed ? 'Die Steine mischen sich neu.' : '', telling ? `Schaffst du ${NEEDED} von ${BOARDS * GOALS} Mal genug Steine?` : ''].filter(Boolean).join(' '));
         draw();
-        showFirstMove();
+        explain();
         waitForHint();
     }
 
