@@ -27,14 +27,11 @@ const CLOUDS = ['Hihi, eine weiche Wolke!', 'Puh, Wolkenwatte!', 'Macht nichts, 
 
 export const options = { ownDragon: true, quiet: true, homeLand: true };
 
-export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, time = 'day' }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, count, teach = NO_TEACH, time = 'day' }) {
     const root = document.createElement('div');
     root.className = 'race';
     root.innerHTML = `
         <canvas class="race-view" tabindex="0" aria-label="Flug"></canvas>
-        <div class="race-top">
-            <div class="race-bar"><span class="race-place"></span></div>
-        </div>
         <p class="race-question" role="status"></p>`;
     stage.append(root);
     // the picture fills the window: as many gates side by side as their boards have room there
@@ -43,8 +40,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('canvas'), ctx = canvas.getContext('2d', { alpha: false }), question = $('.race-question');
     const way = lights(gates.length); // a lamp for every gate
+    const standingAt = document.createElement('span');
     way.node.classList.add('race-gates');
-    $('.race-bar').prepend(way.node);
+    standingAt.className = 'race-place';
+    count(way.node, standingAt); // both lie in the bubble's lower edge
     say('Gleich geht es los!');
 
     let seen = null; // called with the first picture of the flight
@@ -59,10 +58,9 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         shown = ''; // the question is written anew, as large as its box allows now
         if (!scene) return;
         measure();
-        // the question hangs under the lamps, and under the point of the bubble where that stands beside them (a low, wide window)
-        const bar = $('.race-top'), bubble = root.closest('.game')?.querySelector('.game-say');
-        const under = bubble ? bubble.getBoundingClientRect().bottom + TAIL - root.getBoundingClientRect().top : 0;
-        resizeScene(scene, canvas, Math.round(Math.max(bar.offsetTop + bar.offsetHeight, under)));
+        // the question hangs under the point of the bubble
+        const bubble = root.closest('.game')?.querySelector('.game-say');
+        resizeScene(scene, canvas, Math.round(bubble ? bubble.getBoundingClientRect().bottom + TAIL - root.getBoundingClientRect().top : 0));
     };
 
     // The question stands right over the boards, wherever the picture has them (scene.ask).
@@ -91,7 +89,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             measure();
             way.now(now && !now.result ? now.index : -1);
         }
-        if (place(run) !== standing) { standing = place(run); $('.race-place').textContent = `Platz ${standing}`; }
+        if (place(run) !== standing) { standing = place(run); standingAt.textContent = `Platz ${standing}`; }
     }
 
     // After a wrong gate the dragon says how one gets to the answer: nothing else is said while the board still shows what was right.

@@ -14,6 +14,7 @@
 //   shows `way` on it (none: the thing is only looked at), the bubble says the line. At the first game they go round until the child touches the game, and come again while
 //   nothing happens; the "?" under the way out shows them once more at any time. What the game says meanwhile waits in the bubble.
 // A game that shows a live dragon of its own (mountDragon) names it with speaker(live): its mouth moves with the bubble.
+// count(...things) lays what the game counts (the lamps of its rounds, a place) into the lower edge of the bubble: one thing to look at, not signs of their own.
 // watch(thing) lets the dragon in the head look at a thing the child touches; glad() makes it happy (call it before say()),
 // nod() is its small yes for a right step.
 // A screen may export `options`: ownDragon – the dragon stands in the scene of the game, so the bubble in the head points down to it;
@@ -65,6 +66,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
                 <div class="game-dragon" aria-hidden="true"></div>
                 <h2 id="game-title"></h2>
                 <p class="game-say" role="status"></p>
+                <div class="game-count"></div>
                 <button type="button" class="game-close secondary">Zurück</button>
                 <button type="button" class="game-help" aria-label="Wie geht das Spiel?" hidden>?</button>
             </header>
@@ -100,6 +102,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         const refit = new ResizeObserver(() => fitWords(words));
         refit.observe(words);
         const say = (text) => { said = text; if (!asking && !explaining) show(text); };
+        const count = (...things) => { $('.game-count').replaceChildren(...things); overlay.classList.toggle('game-counts', things.length > 0); fitWords(words); };
         const hand = createHand(frame);
         let taught = seen, pointed = null;
         let explain = null, telling = 0, idle = 0; // explain(): the game's steps; telling: the wait for the next step; idle: the wait until they come again
@@ -222,6 +225,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             company(false);
             overlay.classList.add('game-over');
             $('.game-stage').replaceChildren();
+            count();
             $('.game-cheer').hidden = false;
             cheer(won);
             say(text ?? (won ? `Geschafft! ${friend.name} freut sich.` : 'Fast! Magst du es nochmal versuchen?'));
@@ -250,9 +254,10 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             company(!options.ownDragon);
             $('.game-close').hidden = false;
             $('.game-stage').replaceChildren();
+            count();
             say('');
             inScene = null;
-            return screen.start($('.game-stage'), { friend, grade, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf(game, time), onDragon: hourOnDragon(game, time), speaker: (live) => { inScene = live; } });
+            return screen.start($('.game-stage'), { friend, grade, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf(game, time), onDragon: hourOnDragon(game, time), speaker: (live) => { inScene = live; }, count });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.

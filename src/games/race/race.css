@@ -18,34 +18,18 @@
     outline: none;
 }
 
-.race-top {
-    position: absolute;
-    inset: calc(max(12px, env(safe-area-inset-top)) + var(--head-high) + 12px) 8px auto;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    pointer-events: none;
-}
+.lights.race-gates { --lamp: clamp(11px, 4.4 * var(--vw), 16px); flex: none; }
 
-.race-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 6px; }
-.lights.race-gates { --lamp: clamp(12px, 4.4 * var(--vw), 18px); }
-
-/* which place the dragon flies at: on a plank */
+/* which place the dragon flies at: written beside the lamps, in the bubble's lower edge */
 .race-place {
-    padding: 2px 12px 3px;
-    border: 2.5px solid var(--edge);
-    border-image: url(/art/kit/board.webp) 60 fill / 12px / 1px;
-    border-radius: 10px;
-    background: linear-gradient(#e3b278, #c98d50) padding-box;
-    color: var(--ink);
-    box-sizing: content-box;
-    min-width: 3.9em; /* as wide and high as with its words, before they come */
-    min-height: 22px;
-    font: 700 17px/22px var(--lettering);
+    flex: none;
+    min-width: 3.9em; /* as wide as with its words, before they come */
+    font: 700 16px/1 var(--lettering);
     font-variant-numeric: lining-nums;
-    text-align: center;
+    text-align: right;
     white-space: nowrap;
 }
+@container game (max-width: 300px) { .race-place { font-size: 13px; } }
 
 /* The question: as large as its words need, and moved by the game to stand right over the boards (race.js). */
 .race-question {
@@ -82,12 +66,12 @@
 .race-question.wrong { background: #e2f0fa padding-box; border-image: var(--frame-key-blue); }
 
 /* A low, wide window (a phone held sideways), during the flight: the picture is the whole window. In one row on the sky
-   stand the gates, the place, what the dragon says and the way out (in the window's corner, as everywhere: shell.css). */
+   stand the way out (in the window's corner, as everywhere: shell.css) and what the dragon says, with the gates and the place at its right end. */
 @container game (min-width: 560px) and (max-height: 480px) {
-    .game:has(> .game-stage:not([hidden]) .race) { --row: var(--at-top); --left: var(--at-left); --right: var(--at-right); --head-high: 48px; padding: 0; } /* the bubble as high as the lamps' bar beside it */
-    .game:has(> .game-stage:not([hidden]) .race) > .game-head { position: absolute; top: var(--row); left: var(--left); right: var(--right); width: auto; max-width: none; padding-left: calc(var(--way) + var(--head-gap) + 41%); }
+    .game:has(> .game-stage:not([hidden]) .race) { --row: var(--at-top); --left: var(--at-left); --right: var(--at-right); --head-high: 48px; --count-high: 0px; --count-wide: 118px; padding: 0; }
+    .game:has(> .game-stage:not([hidden]) .race) > .game-head { position: absolute; top: var(--row); left: var(--left); right: var(--right); width: auto; max-width: none; padding-left: calc(var(--way) + var(--head-gap)); }
+    .game.game-counts:has(> .game-stage:not([hidden]) .race) .game-count { align-self: center; height: auto; margin-bottom: 0; padding-top: 4px; flex-direction: column; align-items: flex-end; gap: 3px; }
+    .game.game-counts:has(> .game-stage:not([hidden]) .race) .game-say { padding-bottom: 5.5px; padding-right: calc(var(--count-wide) + 22px); }
     .game:has(> .game-stage:not([hidden]) .race) .game-close { top: 0; left: 0; } /* the head is what it is placed in here */
-    .race-top { inset: var(--row) auto auto calc(var(--left) + var(--way) + var(--head-gap)); width: 40%; }
-    .race-bar { height: 48px; }
-    .lights.race-gates { --lamp: 12px; } /* all eight on one string beside the place */
+    .lights.race-gates { --lamp: 12px; }
 }
