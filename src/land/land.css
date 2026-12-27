@@ -79,7 +79,7 @@
 .land .land-thing > canvas.land-other { position: absolute; right: -1px; bottom: -1px; display: none; width: 22px; height: 22px; margin: 0; translate: none; scale: none; pointer-events: none; }
 .land .land-thing[aria-pressed='true'] > canvas.land-other { display: block; }
 .land-held[data-far] .land-thing:not([aria-pressed='true']) { opacity: 0.55; } /* seen from far nothing is changed: taking one of them comes near again */
-.land-thing > .land-costs { position: absolute; right: 0; bottom: 0; width: 19px; height: 19px; pointer-events: none; }
+.land-thing > .land-costs { position: absolute; right: 0; bottom: 0; width: 19px; height: 19px; pointer-events: none; } /* a thing that costs several materials: side by side (held.js) */
 @media (max-width: 440px) { .land-held { width: 222px; } } /* four in a row, twice */
 @media (max-height: 480px) { .land:has(> .clear-ask:not([hidden])) .land-held { visibility: hidden; } } /* the bubble takes the room of the row while something is asked */
 @media (max-height: 480px) and (min-width: 560px) { .land > .clear-ask { width: min(420px, calc(100% - 16px)); } } /* five answers side by side: two rows of them would hide what is asked about */

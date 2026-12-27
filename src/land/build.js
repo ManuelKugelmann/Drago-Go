@@ -2,6 +2,7 @@
 import { LAND, LAND_WORDS, PIECES, SUM_FROM, SUM_KINDS, SUM_MOST } from '../data/land.js';
 import { MATERIALS, validMaterials } from '../care/materials.js';
 import { cellAt, isFree, isGround, withCell } from './cells.js';
+import { bears, priceOf, thingAt, withoutThings } from './garden.js';
 
 const BESIDE = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const inLand = ([, y]) => y >= -LAND.up && y < LAND.down;
@@ -16,26 +17,34 @@ export function spanOf([ax, ay], [bx, by]) {
 
 /**
  * The shovel over these cells: earth and clay come away for nothing, what was built comes away and its price comes back whole.
- * Lumps stay (they come away by a right answer, as a whole), and so does the deep rock.
- * -> { takes: [[x, y]], back: materials, lump: the lump under the first cell, or null }
+ * Lumps stay (they come away by a right answer, as a whole), and so does the deep rock. A garden thing under it comes away whole, and its price comes back;
+ * the ground that bears one stays.
+ * -> { takes: [[x, y]], things: the garden things that come away, back: materials, lump: the lump under the first cell, or null }
  */
 export function digPlan(ground, land, cells) {
-    const takes = [], back = Object.fromEntries(MATERIALS.map((kind) => [kind, 0]));
+    const takes = [], things = [], back = Object.fromEntries(MATERIALS.map((kind) => [kind, 0]));
     for (const [x, y] of cells) {
+        const thing = thingAt(land.things, x, y);
+        if (thing) {
+            if (things.includes(thing)) continue;
+            things.push(thing);
+            for (const material of MATERIALS) back[material] += priceOf(thing.kind)[material];
+            continue;
+        }
         const { kind, built, lump } = cellAt(ground, land, x, y);
-        if (lump || kind === 'air' || kind === 'deep') continue;
+        if (lump || kind === 'air' || kind === 'deep' || bears(land.things, x, y)) continue;
         takes.push([x, y]);
         if (built) for (const material of MATERIALS) back[material] += validMaterials(PIECES[kind].price)[material];
     }
-    return { takes, back, lump: cells.length ? cellAt(ground, land, ...cells[0]).lump ?? null : null };
+    return { takes, things, back, lump: cells.length ? cellAt(ground, land, ...cells[0]).lump ?? null : null };
 }
 
 /**
- * A piece over these cells: it is set where nothing is, and only where it holds: beside ground, a ladder or a piece that holds.
+ * A piece over these cells: it is set where nothing is and no garden thing stands, and only where it holds: beside ground, a ladder or a piece that holds.
  * -> { sets: [[x, y]] in the order they are set, price: materials for all of them, loose: free cells that would hang in the air }
  */
 export function buildPlan(ground, land, piece, cells) {
-    const free = cells.filter((cell) => inLand(cell) && isFree(cellAt(ground, land, ...cell))), name = ([x, y]) => `${x},${y}`;
+    const free = cells.filter((cell) => inLand(cell) && isFree(cellAt(ground, land, ...cell)) && !thingAt(land.things, ...cell)), name = ([x, y]) => `${x},${y}`;
     const wanted = new Map(free.map((cell) => [name(cell), cell])), holds = ([x, y]) => BESIDE.some(([stepX, stepY]) => {
         const beside = cellAt(ground, land, x + stepX, y + stepY);
         return isGround(beside) || beside.kind === 'ladder';
@@ -51,7 +60,7 @@ export function buildPlan(ground, land, piece, cells) {
 }
 
 /** The land when the plan of a shovel or of a piece is done. */
-export const afterDig = (ground, land, { takes }) => takes.reduce((next, [x, y]) => withCell(ground, next, x, y, 'air'), land);
+export const afterDig = (ground, land, { takes, things = [] }) => takes.reduce((next, [x, y]) => withCell(ground, next, x, y, 'air'), things.length ? withoutThings(land, things) : land);
 export const afterBuild = (ground, land, piece, { sets }) => sets.reduce((next, [x, y]) => withCell(ground, next, x, y, piece), land);
 
 /** What is set as a sum: { wide, high, many, left, top } if it is a whole wall of SUM_FROM pieces and more, two to SUM_MOST wide and high, else null. */

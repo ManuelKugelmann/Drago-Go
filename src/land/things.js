@@ -131,7 +131,35 @@ function tiled(pen, size, image, { fill, rim, tile }) {
     pen.stroke();
 }
 
-/** The picture of a thing of HELD (data/land.js) on a canvas of its own: painted as soon as its picture is there. */
+/** The place that turns the page of the row: a leaf with its corner turned up, and a dot for every page, the one that lies there filled. */
+export function drawTurn(canvas, page, pages, size = 44) {
+    const pen = canvas.getContext('2d'), sharp = Math.min(window.devicePixelRatio || 1, 2), spot = (u, v) => [u * size, v * size];
+    canvas.width = canvas.height = Math.round(size * sharp);
+    pen.scale(sharp, sharp);
+    pen.beginPath();
+    line(pen, spot, [[0.22, 0.1], [0.78, 0.1], [0.78, 0.5], [0.58, 0.7], [0.22, 0.7]]);
+    pen.closePath();
+    pen.fillStyle = '#f3e3c2';
+    pen.fill();
+    pen.strokeStyle = '#7d5a34';
+    pen.lineWidth = 1.5;
+    pen.lineJoin = 'round';
+    pen.stroke();
+    pen.beginPath();
+    line(pen, spot, [[0.78, 0.5], [0.58, 0.5], [0.58, 0.7]]);
+    pen.closePath();
+    pen.fillStyle = '#d2ab74';
+    pen.fill();
+    pen.stroke();
+    for (let n = 0; n < pages; n++) {
+        pen.beginPath();
+        pen.arc(...spot(0.5 + (n - (pages - 1) / 2) * 0.17, 0.87), 3, 0, Math.PI * 2);
+        pen.fillStyle = n === page ? '#2f1c10' : '#2f1c1055';
+        pen.fill();
+    }
+}
+
+/** The picture of a tool or a piece (data/land.js) on a canvas of its own: painted as soon as its picture is there. */
 export function pictureOf(name, size = 44) {
     const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), sharp = Math.min(window.devicePixelRatio || 1, 2), spot = (u, v) => [u * size, v * size];
     canvas.width = canvas.height = Math.round(size * sharp);
