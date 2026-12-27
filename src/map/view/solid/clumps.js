@@ -1,6 +1,6 @@
-// The leaf pads of the trees with a body (three/crowns.js) for the sheet of plants, painted leaf by leaf as in the painted trees: dark ones behind, light ones
-// above where the sun is; dense in the middle, thinner towards the rim, where single leaves and sprays stand free against the sky. Without colour, because the
-// shader colours every tree in its own; what is redder than blue stays as it is (apples, blossoms). And the bushes: several heads of different height, no ball.
+// The leaf pads of the trees with a body (three/crowns.js) for the sheet of plants: painted masses of leaves (scripts/cut-leaf-pads.py) with apples or blossoms on
+// them. Without colour, because the shader colours every tree in its own; what is redder than blue stays as it is (apples, blossoms). Where the painted ones are
+// missing, a pad drawn leaf by leaf: dark ones behind, light ones above where the sun is, single leaves and sprays free against the sky. And the bushes: several heads of different height, no ball.
 import { canvasOf } from '../../drawn.js';
 
 /** The heads of a pad, each with leaves of its own: [middle x, y, half its width, height] in shares of the picture. */
@@ -14,7 +14,8 @@ const COATS = [
 const SPRAYS = [[0.2, 0.5, 3.45, 0.17, 84], [0.3, 0.36, 4.1, 0.17, 132], [0.5, 0.27, 4.85, 0.16, 132], [0.68, 0.33, 5.5, 0.17, 132], [0.83, 0.46, 6.15, 0.14, 84], [0.84, 0.64, 0.35, 0.13, 44], [0.62, 0.77, 1.2, 0.15, 44], [0.36, 0.8, 1.85, 0.14, 44], [0.14, 0.66, 2.8, 0.12, 44]];
 /** A bush is made of three of its picture, from behind to the front: [left, width, height, mirrored] in shares of a picture 1 wide and WIDE_BUSH high. */
 const BUSHES = [[0, 0.56, 0.72, true], [0.42, 0.58, 1, false], [0.16, 0.6, 0.62, false]], WIDE_BUSH = 0.62;
-const APPLE = { x: 0.58, y: 0.6, r: 0.1 };
+/** Where the apple hangs on each pad. */
+const APPLES = [[0.58, 0.6], [0.34, 0.62], [0.47, 0.44]], APPLE_R = 0.1;
 /** The blossoms on a clump: x, y, radius as shares of it, and how far each is turned. */
 const BLOSSOMS = [[0.34, 0.27, 0.062, 0], [0.47, 0.22, 0.05, 1], [0.66, 0.33, 0.066, 2], [0.22, 0.47, 0.056, 3], [0.46, 0.46, 0.068, 4], [0.77, 0.52, 0.056, 5], [0.35, 0.64, 0.06, 6], [0.6, 0.66, 0.05, 7]];
 
@@ -70,26 +71,34 @@ function disc(ctx, color, x, y, r) {
     ctx.fill();
 }
 
-/** One apple on a clump of leaves. */
-export function apple(ctx, size) {
-    const r = APPLE.r * size;
-    for (const [color, off, part] of [['rgb(60 8 8)', 0, 1.15], ['rgb(214 40 34)', 0, 1], ['rgb(255 150 120)', -0.35, 0.3]]) disc(ctx, color, APPLE.x * size + off * r, APPLE.y * size + off * r, r * part);
+/** One apple on a clump of leaves; which: of the pads. */
+export function apple(ctx, size, which) {
+    const [x, y] = APPLES[which % APPLES.length], r = APPLE_R * size;
+    for (const [color, off, part] of [['rgb(60 8 8)', 0, 1.15], ['rgb(214 40 34)', 0, 1], ['rgb(255 150 120)', -0.35, 0.3]]) disc(ctx, color, x * size + off * r, y * size + off * r, r * part);
 }
 
 /** Single blossoms between the leaves: five petals, each light with a rose rim, around a yellow middle. */
-export function blossoms(ctx, size) {
-    for (const [x, y, share, turn] of BLOSSOMS) {
+export function blossoms(ctx, size, which) {
+    for (const [left, y, share, turn] of BLOSSOMS) {
+        const x = which % 2 ? 1 - left : left;
         const r = share * size, petals = Array.from({ length: 5 }, (_, i) => [x * size + Math.cos(turn + i * 1.2566) * r * 0.62, y * size + Math.sin(turn + i * 1.2566) * r * 0.56]);
         for (const [color, part] of [['rgb(96 52 40)', 0.56], ['rgb(238 184 178)', 0.47], ['rgb(255 240 222)', 0.36]]) for (const [px, py] of petals) disc(ctx, color, px, py, r * part);
         disc(ctx, 'rgb(226 168 56)', x * size, y * size, r * 0.24);
     }
 }
 
-/** -> a square canvas with one pad of leaves: grey from the dark rim to the lightest leaf. add(ctx, size): what hangs on it, in its own colours. */
-export function clumpOf(size, add = null) {
+/** -> a square canvas with a pad of leaves drawn by code: grey from the dark rim to the lightest leaf. */
+export function drawnPad(size) {
     const [canvas, ctx] = canvasOf(size, size);
     pad(ctx, size);
-    add?.(ctx, size);
+    return canvas;
+}
+
+/** picture: a pad of leaves, the one with the number `which` -> it with what hangs on it, in its own colours: add(ctx, size, which). */
+export function clumpOf(picture, size, which = 0, add = null) {
+    const [canvas, ctx] = canvasOf(size, size);
+    ctx.drawImage(picture, 0, 0, size, size);
+    add?.(ctx, size, which);
     return canvas;
 }
 

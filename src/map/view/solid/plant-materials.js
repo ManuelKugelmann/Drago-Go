@@ -7,7 +7,7 @@ import { SOFT, SOFTLY } from '../../three/foliage.js';
 import { SEE_THROUGH } from '../../three/sight.js';
 import { LIGHT } from '../../three/light.js';
 import { shadowWay } from '../../three/shadows.js';
-import { CELLS } from '../../three/sheet-cells.js';
+import { CELLS, PADS } from '../../three/sheet-cells.js';
 import { COPPER, GREENS, LIGHTER, PETALS, TOGETHER } from '../../three/tones.js';
 import { CUT, FAR, GHOST, HAZE, LAND, ONCE, PLACE, shared } from './materials.js';
 
@@ -164,7 +164,7 @@ export function crownMaterial(sheet, side) {
                     if (heart) vSun = 0.06;
                     // the dark leaves behind the others are left out here and there, most at the rim of the crown: gaps between leaves
                     else vThin = ${THIN.toFixed(2)} * smoothstep(0.35, 1.25, 0.55 * airy + 0.45 * chance(part + 60.0) + 0.55 * length(aside) - 0.25);
-                    vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = stem.z;
+                    vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = stem.z + floor(chance(part + 83.0) * ${PADS}.0); // hardly two clumps side by side are the same picture
                     }
                 }
                 vec2 place = vec2(mod(cell, ${side}.0), floor(cell / ${side}.0));

@@ -9,7 +9,7 @@ import { tapOn } from '../hand.js';
 import { strewnStyle } from '../../space/strewn.js';
 
 const PAUSE = 1300; // ms to see the cleared board before the next one
-const NO_TEACH = { active: false, point() {}, done() {} };
+const NO_TEACH = { active: false, steps() {}, point() {}, done() {} };
 
 export const options = { strips: true };
 
@@ -41,7 +41,15 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         arrive([...stones.children]);
         picked = null;
         say(`${LOVERS_TEXT.ask(whole(target))} (${game.current + 1} von ${game.boards.length})`);
-        teach.point(stone(0), LOVERS_TEXT.teach(whole(target)), tapOn(stone(0), stone(partnerOf(0))));
+        const lines = LOVERS_TEXT.steps(whole(target), WRONG_ALLOWED);
+        teach.steps(() => {
+            const one = board().stones.findIndex((_, index) => !game.gone.includes(index) && partnerOf(index) >= 0); // a stone that still has its partner
+            return [
+                { on: heart.parentElement, line: lines[0] },
+                ...(one < 0 ? [] : [{ on: stone(one), line: lines[1], way: tapOn(stone(one), stone(partnerOf(one))) }]),
+                { on: misses, line: lines[2] },
+            ];
+        });
     }
 
     function next() {

@@ -2,22 +2,25 @@
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter } from 'three';
 import { artPath } from '../../../art.js';
 import { canvasOf, decorImage, treeImage } from '../../drawn.js';
-import { AIR, CELLS, CELL_PX, FILES, SHEET_SIDE } from '../../three/sheet-cells.js';
-import { apple, blossoms, clumpOf, thicketOf } from './clumps.js';
+import { AIR, CELLS, CELL_PX, FILES, SHEET_SIDE, padsOf } from '../../three/sheet-cells.js';
+import { apple, blossoms, clumpOf, drawnPad, thicketOf } from './clumps.js';
 import { boughsOf, drawnTier } from './tiers.js';
 
 const TREE = { oak: 0, linden: 1, fir: 2, blossom: 3, spruce: 2, poplar: 1, apple: 0 };
 const DECOR = { grass: 0, tall: 0, reeds: 0, fern: 0, signpost: 0, flowers: 1, clover: 1, poppies: 1, bells: 1 }; // everything else is a bush
+/** What a cell with a pad of leaves shows: { of: which pad it is, add: what hangs on it }. */
+const PAD = Object.fromEntries(Object.entries({ leaves: null, fruit: apple, petals: blossoms }).flatMap(([kind, add]) => padsOf(kind).map((name, of) => [name, { of, add }])));
 /** What is drawn by code where the painted picture is missing. */
 function drawn(name) {
     if (name === 'boughs' || name === 'tip') return drawnTier();
+    if (name in PAD) return drawnPad(CELL_PX);
     const image = name in TREE ? treeImage(TREE[name]) : decorImage(DECOR[name] ?? 3), [canvas, ctx] = canvasOf(image.width, image.height);
     ctx.putImageData(image, 0, 0);
     return canvas;
 }
 /** What a cell shows is made from its pictures. */
 const MADE = {
-    leaves: () => clumpOf(CELL_PX), fruit: () => clumpOf(CELL_PX, apple), petals: () => clumpOf(CELL_PX, blossoms),
+    ...Object.fromEntries(Object.entries(PAD).map(([name, { of, add }]) => [name, ([pad]) => clumpOf(pad, CELL_PX, of, add)])),
     ...Object.fromEntries(['bush', 'shrub', 'roses', 'berries'].map((name) => [name, ([bush]) => thicketOf(bush, CELL_PX)])),
     boughs: (tiers) => boughsOf(tiers, CELLS.boughs, CELL_PX), tip: (tiers) => boughsOf(tiers, CELLS.tip, CELL_PX)
 };
