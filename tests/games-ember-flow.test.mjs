@@ -1,86 +1,15 @@
-// "Funkenfluss": the two rivers, and whole rounds played by children who do nothing, move blindly, guess or know.
+// "Funkenfluss": the two rivers, the gates, and where everything lies on the screen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLOUD, COLUMNS, EMBER, FLUFF, LANE, LANES, LINE_LOW, PACKETS, createFlow, laneLine, laneOf, laneX, lineAt, lineY, meanLine, moveFlow, send } from '../src/games/ember/flow.js';
-import { ASKED, GATE_WAIT, POWER_WAIT, ROW, SOURCE, START_LINE, STEP, TIRED, advance, createRound, flying, giftFor, holding, release, riverFlow, sluiceOf, sluiceX, steer, usePower } from '../src/games/ember/sim.js';
-import { EMBER_POWERS, EMBER_TEXT, POWER_NEEDS } from '../src/data/ember.js';
-import { POWERS } from '../src/data/powers.js';
-import { CATEGORIES } from '../src/data/dragons.js';
-import { BEAM_HIGH, GATE_HIGH, gatesAcross, keptOnScreen, layoutOf, powerAt, rowOf, screenY, sluiceBoxes, valleyY } from '../src/games/ember/layout.js';
+import { ASKED, GATE_WAIT, ROW, SOURCE, START_LINE, STEP, TIRED, advance, createRound, giftFor, holding, release, riverFlow, sluiceOf, sluiceX, steer } from '../src/games/ember/sim.js';
+import { BEAM_HIGH, GATE_HIGH, gatesAcross, keptOnScreen, layoutOf, rowOf, screenY, sluiceBoxes, valleyY } from '../src/games/ember/layout.js';
 import { LEAST, MOST } from '../src/games/how-many.js';
 import { OPENING } from '../src/games/ember/row.js';
 import { fewer } from '../src/games/ember/rules.js';
 import { LAST_LEVEL, createPace } from '../src/games/pace.js';
 import { seeded } from './seeded.mjs';
-
-const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
-const share = (list, test) => list.filter(test).length / list.length;
-const middle = (numbers) => [...numbers].sort((a, b) => a - b)[numbers.length >> 1];
-
-const lines = (round) => Array.from({ length: LANES }, (_, lane) => laneLine(round.flow, lane));
-const farthest = (round) => lines(round).reduce((best, line, lane, all) => (line > all[best] ? lane : best), 0);
-
-/** Leads the river into a gate, as a finger does that comes down on it; new gates take nothing in their first moment. */
-function feed(round, gate) {
-    while (round.gates && round.gates.stands <= GATE_WAIT) advance(round, STEP);
-    if (round.gates) steer(round, sluiceX(round, gate), true);
-}
-
-/**
- * Plays one round. kind: 'idle' never touches the screen; 'blind' drags about, over whatever is there; 'knows' reads and
- * leads the river into the right gate in `skill` of the sets ('guess': any of them). moves: 'sweeps' – a child that looks at the valley every
- * second or two, goes to a lane where the fluff has reached the sun, and otherwise leads the river and what a gate
- * gives up the lane that was farthest; 'still' – one that only ever taps gates.
- * power: the kind of its dragon; uses: 'at once' – it taps the power the moment it is ready, 'never' – it leaves it.
- */
-function play(kind, { subject = 'math', grade = 3, seed = 1, skill = 0.85, moves = 'sweeps', prepare, watch, power, uses = 'at once' } = {}) {
-    const chance = seeded(seed * 7919 + 11), round = createRound({ subject, grade, random: seeded(seed), power });
-    prepare?.(round);
-    let plan = null, wait = 0, look = 0, home = 1, most = 0, low = 1, peak = START_LINE, drop = 0, tired = 0;
-    while (!round.done) {
-        assert.ok(round.t < 900, 'a round comes to an end');
-        if (uses === 'at once') usePower(round);
-        if (kind === 'blind') {
-            wait -= STEP;
-            if (wait <= 0) {
-                wait = 0.4 + chance() * 3;
-                if (round.gates && chance() < 0.7) feed(round, Math.floor(chance() * round.gates.texts.length));
-                else steer(round, chance());
-            }
-        } else if (kind === 'knows') {
-            if (round.gates && !plan) {
-                const all = round.gates.texts.map((_, gate) => gate), wrong = all.filter((gate) => gate !== round.gates.right), draw = chance(), other = chance();
-                plan = { gate: skill === 'guess' ? all[Math.floor(draw * all.length)] : draw < skill ? round.gates.right : wrong[Math.floor(other * wrong.length)], at: round.t + 1.5 + round.gates.question.length * 0.06 + chance() * 4 };
-            }
-            if (!round.gates && plan) {
-                plan = null;
-                home = moves === 'still' ? 1 : farthest(round);
-                steer(round, laneX(home));
-                look = round.t + 1.6;
-            }
-            if (plan && round.t >= plan.at && round.feeding < 0) feed(round, plan.gate);
-            if (moves === 'sweeps' && !round.gates && round.t >= look) {
-                look = round.t + 0.8 + chance() * 1.4;
-                const all = lines(round), lowest = all.indexOf(Math.min(...all));
-                if (chance() < 0.85) steer(round, laneX(all[lowest] < 0.05 ? lowest : home) + (chance() - 0.5) * 0.1);
-            }
-        }
-        round.notes.length = 0;
-        advance(round, STEP);
-        watch?.(round);
-        const line = meanLine(round.flow);
-        low = Math.min(low, line);
-        most = Math.max(most, flying(round));
-        peak = Math.max(peak, line);
-        drop = Math.max(drop, peak - line);
-        tired = Math.max(tired, round.tired);
-    }
-    return { won: round.won, t: round.t, right: round.right, asked: round.asked, ending: round.ending, most, low, drop, tired, river: riverFlow(round), line: meanLine(round.flow), used: round.power.used };
-}
-// other children in every grade and subject, but always the same ones
-const many = (kind, count, options) => Array.from({ length: count }, (_, i) => play(kind, { ...options, seed: i + 1 + (options.grade ?? 0) * 1000 + (options.subject ?? '').length * 20000 }));
-
-// ---- the flow ----
+import { middle, lines, farthest, feed, play, many, run } from './ember-players.mjs';
 
 test('sparks and fluff cancel one for one', () => {
     const flow = createFlow(0.5), rules = { gain: 0.002, caught: 0.15, onGate() {} };
@@ -242,6 +171,7 @@ test('gates take the river only when it is led on purpose and held: not from a f
         assert.ok(early.right === 1 && early.t < 12, `seed ${seed}: ${early.t} s`);
     }
 });
+
 test('the right gate opens in bounded time from anywhere: tired sun, fluff at the sun, every number of gates, every place', () => {
     const seen = new Set();
     for (let seed = 1; seed <= 40; seed++) {
@@ -261,6 +191,7 @@ test('the right gate opens in bounded time from anywhere: tired sun, fluff at th
     for (let many = LEAST; many <= MOST; many++) assert.ok([...seen].some((each) => each.startsWith(`${many} `)), `${many} gates were seen`);
     assert.ok(seen.size >= 9, `${seen.size} places`);
 });
+
 test('reading is free: while gates stand and no finger holds the river in one, the grey only holds, in every lane', () => {
     for (const seed of [1, 2, 3, 4]) {
         const round = createRound({ subject: 'german', grade: 4, random: seeded(seed) });
@@ -356,7 +287,7 @@ test('there is no clock on a task: who thinks for long without a touch can still
     }
     // then the answer is shown and new gates come; only after two sets without a touch the round ends
     const round = createRound({ subject: 'math', grade: 3, random: seeded(6) });
-    advance(round, 100);
+    advance(round, 104); // what was right is read first, as long as its line takes
     assert.deepEqual([round.done, round.skipped, round.asked], [false, 1, 2]);
 });
 
@@ -461,295 +392,6 @@ test('nothing is ever lost for good: from the very bottom and with a tired sun, 
     }
 });
 
-// ---- whole rounds ----
-
-test('who does nothing never wins, and the round ends by itself', () => {
-    for (const grade of GRADES) {
-        for (const result of many('idle', 3, { grade })) {
-            assert.deepEqual([result.won, result.ending], [false, 'waited'], `grade ${grade}`);
-            assert.ok(result.t < 200 && result.river >= 5, `the sun is never swallowed: ${result.t} s, river ${result.river}`);
-        }
-    }
-});
-
-test('who moves blindly or guesses seldom wins, in every grade', () => {
-    for (const [kind, skill, moves] of [['blind'], ['knows', 'guess', 'sweeps'], ['knows', 'guess', 'still']]) {
-        const all = GRADES.map((grade) => many(kind, 14, { grade, skill, moves }));
-        // what got through to the source stays there, so a child that guesses wins a round now and then: about one in ten
-        const [most, mostly] = kind === 'blind' ? [0.22, 0.06] : [0.3, 0.12];
-        for (const [i, results] of all.entries()) assert.ok(share(results, (each) => each.won) <= most, `${kind} ${moves} grade ${GRADES[i]}: ${share(results, (each) => each.won)}`);
-        assert.ok(share(all.flat(), (each) => each.won) <= mostly, `${kind} ${moves}: ${share(all.flat(), (each) => each.won)}`);
-    }
-});
-
-test('a round has enough to work out: who knows most is asked eight sets of gates, and who knows seven in ten still wins more often than not', () => {
-    for (const grade of [1, 2, 3, 4, 7, 9, 13]) {
-        const knows = many('knows', 24, { grade, skill: 0.88 }), learns = many('knows', 24, { grade, skill: 0.7 });
-        assert.ok(middle(knows.map((each) => each.asked)) >= 8, `grade ${grade}: ${middle(knows.map((each) => each.asked))} sets`);
-        assert.ok(share(learns, (each) => each.won) > 0.5, `grade ${grade}: seven in ten win ${share(learns, (each) => each.won)}`);
-    }
-});
-
-test('who answers most tasks rightly wins nearly always, in one to a little over two minutes, with ups and downs', () => {
-    const all = [];
-    for (const subject of ['math', 'german', 'english', 'italian']) {
-        for (const grade of GRADES.filter((each) => each >= (['math', 'german'].includes(subject) ? 1 : 3))) {
-            const results = many('knows', 12, { subject, grade, skill: 0.88 }), label = `${subject} ${grade}`, seconds = middle(results.map((each) => each.t));
-            all.push(...results);
-            assert.ok(share(results, (each) => each.won) >= 0.75, `${label}: ${share(results, (each) => each.won)}`);
-            assert.ok(seconds >= 55 && seconds <= 130, `${label}: ${seconds} s`); // long questions take their time to read
-            assert.ok(Math.max(...results.map((each) => each.asked)) <= ASKED, label);
-        }
-    }
-    assert.ok(share(all, (each) => each.won) >= 0.93, `${share(all, (each) => each.won)}`);
-    assert.ok(middle(all.map((each) => each.drop)) >= 0.15, `the line falls back by ${middle(all.map((each) => each.drop))}`);
-});
-
-test('a child that only taps the gates and never leads the river wins as well; its sun gets tired, and the gates help it up again', () => {
-    const all = GRADES.flatMap((grade) => many('knows', 10, { grade, skill: 0.88, moves: 'still' }));
-    assert.ok(share(all, (each) => each.won) >= 0.85, `${share(all, (each) => each.won)}`);
-    assert.ok(share(all, (each) => each.tired > 0.05) >= 0.4, `the fluff reaches the sun when nobody looks after the lanes: ${share(all, (each) => each.tired > 0.05)}`);
-});
-
-// ---- the dragon's power ----
-
-const KINDS = Object.keys(EMBER_POWERS);
-const mean = (list, of) => list.reduce((sum, each) => sum + of(each), 0) / list.length;
-const inAir = (round, kinds) => { let count = 0; for (let i = 0; i < round.flow.top; i++) if (kinds.includes(round.flow.kind[i])) count += 1; return count; };
-const heights = (round, lane) => { const all = []; for (let i = 0; i < round.flow.top; i++) if (round.flow.kind[i] === FLUFF && (lane === undefined || laneOf(round.flow.x[i]) === lane)) all.push(round.flow.y[i]); return all; };
-/** A round that has run for a while with the river in the middle lane, and whose power is ready. */
-function readied(kind, seconds = 12) {
-    const round = createRound({ subject: 'math', grade: 3, random: seeded(5), power: kind });
-    steer(round, laneX(1));
-    round.next = 1e9; // no gates come in between
-    round.untouched = 0;
-    for (let t = 0; t < seconds; t += STEP) { round.untouched = 0; advance(round, STEP); }
-    round.power.ready = true;
-    round.notes.length = 0;
-    return round;
-}
-const run = (round, seconds) => { for (let t = 0; t < seconds - 1e-9; t += STEP) { round.untouched = 0; advance(round, STEP); } };
-
-test('every kind of dragon has a power: a word, what it does in the valley, and a line for the child', () => {
-    assert.deepEqual(Object.keys(POWERS).sort(), Object.keys(CATEGORIES).sort());
-    assert.deepEqual(KINDS.sort(), Object.keys(CATEGORIES).sort());
-    for (const kind of KINDS) {
-        assert.ok(POWERS[kind].word && POWERS[kind].can.length <= 60, kind);
-        assert.ok(EMBER_POWERS[kind].seconds > 0, kind);
-        assert.ok(EMBER_TEXT.power[kind].startsWith(`${POWERS[kind].word}!`) && EMBER_TEXT.power[kind].length <= 61, kind);
-        assert.ok(EMBER_TEXT.power.ready(POWERS[kind].word).length <= 61, kind);
-    }
-    assert.equal(createRound({ subject: 'math', grade: 3, random: seeded(1), power: 'moon' }).power.kind, null, 'an unknown kind has none');
-});
-
-test('the power is ready after right gates, waits for its tap, and is not earned twice', () => {
-    const round = createRound({ subject: 'math', grade: 3, random: seeded(3), power: 'ice' });
-    steer(round, 0.5);
-    assert.equal(usePower(round), false, 'nothing to use at the start');
-    const ready = [];
-    for (let gates = 1; gates <= POWER_NEEDS + 2; gates++) {
-        while (!round.gates) advance(round, STEP);
-        feed(round, round.gates.right);
-        while (round.gates) advance(round, STEP);
-        ready.push(round.power.ready);
-        if (round.done) break;
-    }
-    assert.deepEqual(ready.slice(0, POWER_NEEDS), [...Array(POWER_NEEDS - 1).fill(false), true]);
-    assert.ok(ready.every((each, i) => i < POWER_NEEDS - 1 || each), 'it waits');
-    assert.equal(round.notes.filter((note) => note.type === 'ready').length, 1, 'told once');
-    assert.equal(round.power.earned, POWER_NEEDS, 'more right gates are not saved up while it waits');
-    // a finger that was on its way to the lane when the button lit does not set it off
-    const fresh = createRound({ subject: 'math', grade: 3, random: seeded(3), power: 'ice' });
-    steer(fresh, 0.5);
-    while (!fresh.power.ready) {
-        if (fresh.gates && fresh.feeding < 0) feed(fresh, fresh.gates.right);
-        advance(fresh, STEP);
-    }
-    assert.equal(usePower(fresh), false, 'not in its first moment');
-    assert.equal(fresh.power.ready, true);
-    for (let t = 0; t < POWER_WAIT + 2 * STEP; t += STEP) advance(fresh, STEP);
-    assert.equal(usePower(fresh), true);
-    assert.equal(usePower(round), true);
-    assert.deepEqual([round.power.ready, round.power.earned, round.power.used], [false, 0, 1]);
-    assert.equal(usePower(round), false, 'one tap, one power');
-    if (!round.done) {
-        advance(round, STEP);
-        assert.equal(round.power.now, 'ice');
-    }
-    // wrong gates bring nothing
-    const other = createRound({ subject: 'math', grade: 3, random: seeded(4), power: 'fire' });
-    steer(other, 0.5);
-    while (!other.done) {
-        if (other.gates && other.feeding < 0) feed(other, (other.gates.right + 1) % other.gates.texts.length);
-        other.untouched = 0;
-        advance(other, STEP);
-    }
-    assert.deepEqual([other.right, other.power.earned, other.power.ready], [0, 0, false]);
-});
-
-test('a round in which the power is never tapped runs exactly as one without a power', () => {
-    for (const [i, kind] of KINDS.entries()) {
-        const options = { grade: 2 + i * 2, seed: 40 + i, skill: 0.8, moves: i % 2 ? 'still' : 'sweeps' };
-        const { used, ...with_ } = play('knows', { ...options, power: kind, uses: 'never' }), { used: none, ...without } = play('knows', options);
-        assert.deepEqual(with_, without, kind);
-        assert.deepEqual([used, none], [0, 0]);
-    }
-});
-
-test('the power belongs to the lanes: tapped during a task it waits until the gates have gone, and it rests when new ones come', () => {
-    for (const kind of KINDS) {
-        const round = readied(kind), twin = readied(kind); // the twin's child does not tap
-        for (const each of [round, twin]) {
-            each.next = 0;
-            advance(each, STEP);
-        }
-        assert.ok(round.gates && holding(round), kind);
-        assert.equal(usePower(round), true, kind);
-        run(round, 3);
-        run(twin, 3);
-        assert.deepEqual([round.power.wanted, round.power.left, round.power.now], [true, 0, null], `${kind} waits`);
-        assert.deepEqual([lines(round), round.tired, inAir(round, [FLUFF, CLOUD])], [lines(twin), twin.tired, inAir(twin, [FLUFF, CLOUD])], `${kind}: reading is as it was, the tap gives nothing yet`);
-        feed(round, round.gates.right);
-        while (round.gates) { advance(round, STEP); assert.equal(round.power.now, null, `${kind}: not while the gate is filled`); }
-        advance(round, STEP);
-        assert.deepEqual([round.power.now, round.power.wanted], [kind, false], `${kind} starts when the gates have gone`);
-        assert.ok(round.notes.some((note) => note.type === 'power' && note.kind === kind));
-        // new gates: what is left of it rests
-        run(round, 0.5);
-        round.next = 0;
-        advance(round, STEP);
-        const left = round.power.left;
-        assert.ok(round.gates && left > 0, kind);
-        run(round, 2);
-        assert.deepEqual([round.power.left, round.power.now], [left, null], `${kind} rests`);
-    }
-});
-
-test('ice: the grey sends nothing and its fluff stands still, then it goes on', () => {
-    const round = readied('ice'), before = heights(round), lines0 = lines(round);
-    assert.ok(before.length > 10);
-    usePower(round);
-    run(round, EMBER_POWERS.ice.seconds - 0.1);
-    const frozen = heights(round);
-    assert.deepEqual(frozen.slice(0, 5), before.filter((y) => frozen.includes(y)).slice(0, 5), 'fluff in the air has not moved');
-    assert.ok(frozen.length <= before.length, 'none came');
-    assert.ok(lines(round).every((line, lane) => line >= lines0[lane] - 1e-6), 'no line fell');
-    assert.ok(lines(round)[1] > lines0[1] + 0.1, `the river pushes on alone: ${lines0[1]} -> ${lines(round)[1]}`);
-    run(round, 1.5);
-    assert.equal(round.power.now, null);
-    assert.ok(round.notes.some((note) => note.type === 'spent'));
-    assert.ok(heights(round).some((y) => !frozen.includes(y)), 'the fluff moves again');
-});
-
-test('fire: every spark of the river counts for more in the lanes', () => {
-    const plain = readied('fire'), strong = readied('fire');
-    usePower(strong);
-    const through = [plain, strong].map((round) => { const start = round.woken + lines(round)[1] * 1000; run(round, EMBER_POWERS.fire.seconds); return round.woken + lines(round)[1] * 1000 - start; });
-    assert.ok(through[1] > through[0] + 20, `${through}`);
-    run(strong, 0.1);
-    assert.equal(strong.power.now, null, 'and then it is over');
-});
-
-test('water: the river flows up all lanes at once', () => {
-    const plain = readied('water'), wide = readied('water'), before = lines(wide);
-    usePower(wide);
-    run(plain, EMBER_POWERS.water.seconds + 0.8);
-    run(wide, EMBER_POWERS.water.seconds + 0.8);
-    for (const lane of [0, 2]) assert.ok(lines(wide)[lane] > lines(plain)[lane] + 0.05, `lane ${lane}: ${lines(plain)[lane]} without, ${lines(wide)[lane]} with (${before[lane]} before)`);
-});
-
-test('forest: tendrils hold the fluff of the lane the river is in, the other lanes go on', () => {
-    const round = readied('forest'), mine = heights(round, 1), others = heights(round, 0);
-    usePower(round);
-    run(round, 1);
-    assert.equal(round.power.lane, 1);
-    assert.deepEqual(heights(round, 1).slice(0, 4), mine.filter((y) => heights(round, 1).includes(y)).slice(0, 4), 'held');
-    assert.ok(heights(round, 0).some((y) => !others.includes(y)), 'the fluff of the next lane moves');
-});
-
-test('desert: the wind takes all fluff out of the air, and a cloud with it', () => {
-    const round = readied('desert');
-    round.cloud.left = 5;
-    assert.ok(inAir(round, [FLUFF, CLOUD]) > 10);
-    const sparks = inAir(round, [EMBER]);
-    usePower(round);
-    advance(round, STEP);
-    assert.equal(inAir(round, [FLUFF, CLOUD]), 0);
-    assert.ok(inAir(round, [EMBER]) >= sparks - 3, 'the sparks stay');
-    assert.equal(round.cloud.left, 0);
-    run(round, EMBER_POWERS.desert.seconds - 0.1);
-    assert.equal(inAir(round, [FLUFF, CLOUD]), 0, 'and it blows for a moment');
-    run(round, 1.2);
-    assert.ok(inAir(round, [FLUFF]) > 3, 'then the grey sends fluff again');
-});
-
-test('sky: stars fall on the line of the lane that stood lowest, beside the river, and nothing flies for them', () => {
-    const plain = readied('sky', 25), starry = readied('sky', 25); // the two lanes without the river have long reached the sun
-    const before = lines(starry), low = before.indexOf(Math.min(...before));
-    assert.notEqual(low, 1, `the river holds the middle lane: ${before}`);
-    usePower(starry);
-    let most = 0;
-    for (let t = 0; t < EMBER_POWERS.sky.seconds - 0.05; t += STEP) {
-        run(plain, STEP);
-        run(starry, STEP);
-        assert.equal(starry.power.now, 'sky');
-        most = Math.max(most, inAir(starry, [EMBER]) - inAir(plain, [EMBER]));
-    }
-    assert.equal(starry.power.lane, low, 'it stays in the lane it chose');
-    assert.ok(most < 8, `the stars need no packets: ${most}`);
-    assert.ok(lines(starry)[low] > lines(plain)[low] + 0.08, `lane ${low}: ${lines(plain)[low]} without, ${lines(starry)[low]} with`);
-    assert.ok(Math.abs(lines(starry)[1] - lines(plain)[1]) < 0.05, `the river goes on where it was led: ${lines(plain)[1]} and ${lines(starry)[1]}`);
-    const other = 2 - low;
-    assert.ok(Math.abs(lines(starry)[other] - lines(plain)[other]) < 0.03, 'the third lane gets none');
-    run(starry, 0.2);
-    assert.equal(starry.power.now, null, 'and then it is over');
-});
-
-test('mountain: a rock before the sun – it wakes at once, no fluff lands on it, no line stands low', () => {
-    const round = readied('mountain', 25); // the two lanes without the river have long reached the sun
-    assert.ok(lines(round)[0] < 0.02 && round.tired > 0.2, `${lines(round)}, tired ${round.tired}`);
-    usePower(round);
-    advance(round, STEP);
-    assert.equal(round.tired, 0);
-    for (let t = 0; t < EMBER_POWERS.mountain.seconds - 0.1; t += STEP) {
-        run(round, STEP);
-        assert.ok(round.tired === 0 && Math.min(...round.flow.line) >= EMBER_POWERS.mountain.least - 1e-6, `at ${t} s`);
-    }
-    run(round, 20);
-    assert.ok(round.tired > 0.1, 'when the rock has gone, the lanes want looking after again');
-});
-
-test('right answers go on deciding: who guesses or moves blindly and taps the power at once wins as seldom as before, who does nothing never', () => {
-    const won = (results) => share(results, (each) => each.won);
-    const guessed = {}, blind = [];
-    for (const kind of KINDS) {
-        guessed[kind] = GRADES.flatMap((grade) => many('knows', 5, { grade, skill: 'guess', moves: grade % 2 ? 'still' : 'sweeps', power: kind }));
-        blind.push(...GRADES.flatMap((grade) => many('blind', 2, { grade, power: kind })));
-        assert.ok(won(guessed[kind]) <= 0.2, `${kind}: ${won(guessed[kind])}`);
-        for (const result of many('idle', 2, { grade: 4, power: kind })) assert.deepEqual([result.won, result.used], [false, 0], kind);
-    }
-    const all = Object.values(guessed).flat();
-    assert.ok(won(all) <= 0.13, `guessing with a power: ${won(all)}`);
-    assert.ok(mean(all, (each) => each.used) > 0.3, 'they did use it');
-    assert.ok(won(blind) <= 0.06, `blind with a power: ${won(blind)}`);
-});
-
-test('no kind of dragon is clearly stronger than another, and a child that knows is still asked its tasks', () => {
-    const won = (results) => share(results, (each) => each.won);
-    const half = (power) => GRADES.flatMap((grade) => many('knows', 6, { grade, skill: 0.6, moves: grade % 2 ? 'sweeps' : 'still', power }));
-    const good = (power) => GRADES.flatMap((grade) => many('knows', 3, { grade, skill: 0.88, power }));
-    const none = { half: half(), good: good() }, shares = {};
-    for (const kind of KINDS) {
-        const results = half(kind), able = good(kind);
-        shares[kind] = won(results);
-        assert.ok(shares[kind] >= won(none.half) - 0.03 && shares[kind] <= won(none.half) + 0.16, `${kind} helps a little: ${shares[kind]} against ${won(none.half)}`);
-        assert.ok(mean(able, (each) => each.asked) >= mean(none.good, (each) => each.asked) - 0.7, `${kind}: ${mean(able, (each) => each.asked)} tasks against ${mean(none.good, (each) => each.asked)}`);
-        assert.ok(Math.max(...results.map((each) => each.most), ...able.map((each) => each.most)) < PACKETS, `${kind}: the pool of packets holds`);
-    }
-    const spread = Math.max(...Object.values(shares)) - Math.min(...Object.values(shares));
-    assert.ok(spread <= 0.12, `${JSON.stringify(shares)}`);
-});
-
 test('the pool of packets is never used up, and nothing is thrown away', () => {
     for (const kind of ['blind', 'knows']) for (const result of many(kind, 30, { grade: 6, skill: 1 })) assert.ok(result.most < PACKETS * 0.8, `${result.most} packets`);
 });
@@ -762,7 +404,6 @@ test('the gates stand in one row beside the river\'s way, under the beam with th
         const layout = layoutOf(width, height, top, across), { row, beam } = layout, label = `${width}x${height}`;
         assert.ok(beam.top >= top && beam.top + beam.height === row.top && beam.height === BEAM_HIGH && row.height === GATE_HIGH, `${label}: the beam lies on the row, under the bubble`);
         assert.ok(row.top + row.height <= layout.lowY && layout.sunY - row.top >= 90, `${label}: the row stands over the end of the lanes, ${layout.sunY - row.top} px over the sun`);
-        assert.ok(row.top + row.height + 12 <= layout.power.top, `${label}: the row touches the power's button`);
         if (height >= 430) assert.ok(row.top > height * 0.4 && beam.top > layout.topY + 30, `${label}: in reach of a thumb, clear of the source`);
         const room = gatesAcross(layout, MOST);
         assert.ok(room.every((many) => many >= (width < 300 ? 2 : 3)) && Math.max(...room) >= (width < 300 ? 3 : 4), `${label}: ${room} gates have room`);
@@ -792,18 +433,6 @@ test('the gates stand in one row beside the river\'s way, under the beam with th
         for (const each of [0, 0.05, LINE_LOW, 0.5, 1]) assert.ok(Math.abs(valleyY(layout, screenY(layout, each)) - each) < 1e-9);
     }
     assert.ok(ROW.y > LINE_LOW && ROW.left < 0.05 && ROW.right > 0.95);
-});
-test('the button of the dragon\'s power lies in the corner beside the sun: large enough, on the screen, clear of the gates, the sun and the lamps', () => {
-    // the lanes are 480 px wide at most on a phone or a tablet
-    for (const [width, height, top] of [[246, 437, 150], [277, 492, 160], [320, 568, 180], [360, 640, 190], [412, 915, 190], [480, 320, 82], [480, 300, 82], [480, 900, 190]]) {
-        const layout = layoutOf(width, height, top), { power } = layout, boxes = [0, 1, 2].flatMap((lane) => sluiceBoxes(layout, MOST, lane)), label = `${width}x${height}`;
-        assert.ok(power.width >= 48 && power.height >= 48, label);
-        assert.ok(power.left + power.width <= width - 6 && power.top + power.height <= height - 20, `${label}: on the screen, over the lamps`);
-        assert.ok(power.left >= layout.sunX + 44, `${label}: ${power.left - layout.sunX} px beside the middle of the sun`);
-        for (const box of boxes) assert.ok(box.top + box.height + 12 <= power.top || box.left + box.width + 12 <= power.left, `${label}: a gate is near`);
-        assert.ok(power.top >= layout.lowY - 12, `${label}: under the lanes, where no line and no gate is`);
-        assert.ok(powerAt(layout, power.left + 30, power.top + 30) && !powerAt(layout, layout.sunX, power.top + 30) && !powerAt(layout, power.left + 30, layout.lowY - 40), label);
-    }
 });
 
 test('a slow phone paints fewer sparks, step by step, and a pause is no slow picture', () => {

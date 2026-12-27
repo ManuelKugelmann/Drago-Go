@@ -15,11 +15,6 @@
     gap: 8px;
 }
 
-/* the numbers that have been found so far, on a slip of paper; it lies in the foot while nothing is asked */
-/* five in one line; six stand as two lines of three, so the longest numbers fit beside each other on a small phone */
-.sheet.double-row { justify-self: center; padding: 5px 12px 6px; list-style: none; display: grid; grid-template-columns: repeat(var(--across), auto); justify-content: center; gap: 2px 4px; }
-.double-row li { min-width: 26px; padding: 0 5px; color: rgb(58 36 24 / 0.45); font-size: 15px; font-weight: 700; line-height: 22px; text-align: center; }
-.double-row li.known { color: var(--ink); }
 
 /* the room for the field, which lies at its lower end. A finger may start anywhere in it */
 .double-field {
@@ -159,9 +154,9 @@
 @keyframes double-open { to { opacity: 0.3; } }
 
 /* the foot: the numbers found so far, and in their place two to four answers; one height, so the field keeps its size */
-.double-foot { flex: none; width: 100%; max-width: 400px; min-height: 62px; /* two lines of numbers, also in large writing */ display: grid; align-items: center; }
+.double-foot { flex: none; width: 100%; max-width: 400px; min-height: 62px; /* the place of the answers: it stays while nothing is asked, so the field never moves */ display: grid; align-items: center; }
 .double-answers { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
-.double-row[hidden], .double-answers[hidden] { display: none; }
+.double-answers[hidden] { display: none; }
 .double-answers button { min-width: 0; min-height: 56px; padding: 0 2px; font-size: clamp(15px, 4.7 * var(--vw), 19px); white-space: nowrap; }
 .double-answers[data-long] button { font-size: clamp(13px, 4 * var(--vw), 16px); }
 .double-answers button { transition: opacity 0.15s; }
@@ -180,8 +175,6 @@
     .double { gap: 5px; }
     .double-board { --gap: 4px; }
     .double-foot { min-height: 50px; }
-    .sheet.double-row { padding: 3px 10px 4px; }
-    .double-row li { line-height: 19px; }
     .double-answers button { min-height: 48px; font-size: 17px; }
 }
 

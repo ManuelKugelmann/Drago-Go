@@ -4,6 +4,7 @@
 // shows the sentence with its rule, long enough to read. No stone is ever marked right or wrong.
 import '../wall.css';
 import './sentence.css';
+import { tapOn } from '../hand.js';
 import { artUrl } from '../../art.js';
 import { drawn, pictures } from '../../kit/appear.js';
 import { lights } from '../../kit/lights.js';
@@ -144,10 +145,13 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
         drawLine();
         say(goalTold || teach.active ? `Baue den Satz! (${current + 1} von ${sentences.length})` : `Baue den Satz! Schaffst du ${NEEDED} von ${sentences.length}?`);
         goalTold ||= !teach.active;
-        if (teach.active) {
-            const first = sentence.orders[0][sentence.fixed.length];
-            teach.point([...bank.children].find((each) => each.textContent === first));
-        }
+        teach.steps(() => {
+            const first = [...bank.children].find((each) => each.textContent === sentence.orders[0][sentence.fixed.length]);
+            return [
+                { on: line, line: 'In der Mauer fehlen noch Wörter.' },
+                { on: first, line: 'Tippe die Steine an, in der Reihenfolge des Satzes.', way: tapOn(first) },
+            ];
+        });
     }
 
     function takeBack() {

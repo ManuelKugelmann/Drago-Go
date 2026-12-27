@@ -16,6 +16,8 @@ test('a wide window shows the wide painting of a place, an upright one the uprig
 
 test('a painting of a game of its own may have a wide one, too', () => {
     assert.equal(paintingFor('game-clock', 844, 390).art, 'game-clock-wide');
+    assert.equal(paintingFor('game-market', 844, 390).art, 'game-market-wide');
+    assert.equal(paintingFor('game-market', 390, 844).art, 'game-market');
     assert.equal(paintingFor('game-clock', 390, 780).art, 'game-clock');
     assert.equal(paintingFor('encounter-sky', 844, 390).art, 'encounter-sky-wide'); // no meeting place with depths of its own
 });

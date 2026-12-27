@@ -49,7 +49,7 @@ export function settled(rest, action, lowest) {
         if (Math.abs(low.trunk) > LOW) own.hip -= low.trunk;
         own.tail = turned(own.tail + (low.tail - low.trunk) / tail);
         if (action !== 'lie') continue;
-        own.lean = Math.max(0, Math.min(LEANS, own.lean + (low.rump - low.chest) / back * EASED));
+        own.lean = Math.max(0, Math.min(LEANS, own.lean + ((low.rump - low.chest) / back) * (EASED / Math.max(1, round - 1)))); // less and less, or it would tip to and fro
         own.neck = turned(own.neck - (low.head - low.trunk) / neck);
         own.arms = Math.max(-DOWN, turned(own.arms - (low.arms - low.trunk) / arm)); // farther they would point back, not down
     }

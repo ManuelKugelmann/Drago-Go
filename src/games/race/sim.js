@@ -9,6 +9,7 @@ const EDGE = HALF + 2.2;       // the curve cannot carry it further than this
 const SIDEWAYS = 14, TURNING = 95; // metres a second to the side, and how fast that changes
 const PULL = 0.2;              // how strongly a bend carries the dragon outwards
 const CLOUD = { seconds: 1.3, slower: 0.5 };
+const SLOWEST = 0.5;           // while a line is read after a wrong gate the dragon flies at least so fast
 const TAILWIND = 0.35;         // after the cloud of a wrong gate the wind carries the dragon so much faster at most
 const GUST = { seconds: 0.6, more: 0.14 }; // for a full row of sparks
 const BESIDE = 0.8;            // over the grass beside the way it is a little slower
@@ -41,10 +42,13 @@ export function sidestep(run, direction) {
     steer(run, laneX(Math.min(count - 1, Math.max(0, nearestLane(run.target ?? run.x, count) + direction)), count));
 }
 
+/** Seconds the result of a gate stands: after a wrong one as long as the line about it takes to read (rules.js: read). */
+const shownFor = (run, last) => (last.right ? SHOWN.right : Math.max(SHOWN.wrong, run.gates[last.index].read ?? 0));
+
 /** What stands on the board above: the question to come, or what became of the gate just passed. */
 export function board(run) {
     const { last } = run;
-    if (last && run.t - last.at < SHOWN[last.right ? 'right' : 'wrong']) return { index: last.index, gate: run.gates[last.index], result: last };
+    if (last && run.t - last.at < shownFor(run, last)) return { index: last.index, gate: run.gates[last.index], result: last };
     return run.passed < run.gates.length ? { index: run.passed, gate: run.gates[run.passed], result: null } : null;
 }
 
@@ -78,12 +82,14 @@ const towards = (value, goal, most) => value + Math.max(-most, Math.min(most, go
 
 // The way to a gate is long enough for the gust of a right gate. After a wrong one there is no gust, and the
 // dragon would fly that way at its usual speed: a child who knows little would fly longest. So the wind makes up
-// for it – just so much that the next question still stands as long as it must. -> the share of the usual speed
+// for it – just so much that the next question still stands as long as it must. Where the dragon says how one gets to the
+// answer, the flight is slower instead, in the cloud: the line is read first, the next question comes after it.
+// -> the share of the usual speed
 function tailwind(run) {
     const { last, track } = run, next = track.stops[run.passed];
     if (!last || last.right || next === undefined) return 1;
-    const left = last.at + SHOWN.wrong + thinkSeconds(run.gates[run.passed], run.grade) - run.t;
-    return left > 0 ? Math.max(1, Math.min(1 + TAILWIND, (next - run.z) / left / track.cruise)) : 1;
+    const left = last.at + shownFor(run, last) + thinkSeconds(run.gates[run.passed], run.grade) - run.t;
+    return left > 0 ? Math.max(!last.right && run.gates[last.index].read ? SLOWEST : 1, Math.min(1 + TAILWIND, (next - run.z) / left / track.cruise)) : 1;
 }
 
 function step(run, dt) {
@@ -91,7 +97,7 @@ function step(run, dt) {
     run.t += dt;
     for (const timer of ['boost', 'cloud', 'gust']) run[timer] = Math.max(0, run[timer] - dt);
     const beside = Math.abs(run.x) > HALF + 0.3;
-    const wind = run.boost > 0 ? 1 + BOOST.more : Math.max(run.gust > 0 ? 1 + GUST.more : 1, tailwind(run));
+    const wind = run.boost > 0 ? 1 + BOOST.more : run.gust > 0 ? Math.max(1 + GUST.more, tailwind(run)) : tailwind(run); // the tailwind may be less than 1: a line is read
     const goal = track.cruise * wind * (run.cloud > 0 ? CLOUD.slower : 1) * (beside && run.boost <= 0 ? BESIDE : 1);
     run.speed = run.speed < goal ? towards(run.speed, goal, (run.boost > 0 ? 75 : 20) * dt) : towards(run.speed, goal, (run.cloud > 0 ? 40 : BOOST.fade) * dt);
 

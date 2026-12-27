@@ -14,17 +14,16 @@
 // in – the river swells for a moment: fanned out over all lanes when one of them needs help, as a strong narrow beam
 // the child leads otherwise (GATE_GIFTS) – and lets the river itself grow for the rest of the round; a wrong one lets
 // the sparks trickle on.
-// The dragon has a power of its own (EMBER_POWERS): right gates make it ready, the child sets it off when it likes.
-// A round in which it is never used runs exactly as one without it.
 // Without right gates the river holds one lane and never gets through: nothing is ever lost for good, there is no
 // clock to fear, and no way to wake the grey without the gates.
-import { EMBER, FLUFF, CLOUD, PACKETS, LANES, blow, createFlow, laneLine, laneOf, laneX, lift, moveFlow, rain, redirect, send } from './flow.js';
+import { EMBER, FLUFF, CLOUD, PACKETS, LANES, createFlow, laneLine, laneOf, laneX, moveFlow, redirect, send } from './flow.js';
 import { fewer, levelFor, newGates } from './rules.js';
 import { OPENING, gateAt, rowPlan } from './row.js';
 import { MOST, howMany } from '../how-many.js';
-import { EMBER_POWERS, GATE_GIFTS, POWER_NEEDS, SPREAD_WHEN, STREAK_BONUS, STREAK_MOST } from '../../data/ember.js';
+import { GATE_GIFTS, SPREAD_WHEN, STREAK_BONUS, STREAK_MOST } from '../../data/ember.js';
 import { integer } from '../../tasks/chance.js';
 import { createFresh } from '../fresh.js';
+import { toRead } from '../../pause.js';
 
 export const STEP = 1 / 60;
 export const ASKED = 12; // sets of gates a round has at the most; a child that knows most of them wakes the grey with eight
@@ -43,7 +42,7 @@ const RIVER = { flow: 10, packets: 26, speed: 0.95, spread: 0.028, grows: 0.24 }
 const GREY = { low: 2, high: 12.7, packets: 15, speed: 0.3 };
 const GAIN = 0.0024; // how far one spark moves the whole line; the line of its own lane LANES times as far
 // sparks that have to get through to the source to wake the grey: so many that a round has eight sets of gates to work out for a child that
-// knows most, and one that knows seven in ten still wins more often than not (tests/games-ember-flow.test.mjs)
+// knows most, and one that knows seven in ten still wins more often than not (tests/games-ember-knows.test.mjs)
 export const SOURCE = { wake: 348 };
 // each: how tired one piece of fluff makes the sun; most: the river never loses more than this share;
 // rests: how fast it wakes again (a second) once no fluff has landed for 'after' seconds; says: from here on it is told
@@ -54,9 +53,9 @@ const CLOUD_CAUGHT = 0.15; // share of a cloud that is left when the river meets
 const CLOUD_PACKETS = 7, CLOUD_SPEED = 0.19, CLOUD_CALM = 4; // calm: seconds without clouds while new gates are read
 const GIFT_PACKETS = 40; // a second, out of an open gate
 const TRICKLE = { share: 0.4, speed: 0.45, seconds: 2.4 }; // what comes out of a wrong gate
-// seconds until the next gates: the time to look after the lanes; after a wrong one the solution is read. The next question is only seen when they stand
-const PAUSE = { start: 3.2, right: 4, wrong: 6 };
-export const POWER_WAIT = 0.6; // seconds the power takes no tap after it became ready: a finger on its way to the lane does not set it off
+// seconds until the next gates: the time to look after the lanes; after a wrong one the solution is read, or how one gets to it:
+// a long line gets the time it takes to read (pause.js) and a look at the valley. The next question is only seen when they stand
+const PAUSE = { start: 3.2, right: 4, wrong: 6, look: 1 };
 const TURN = 1.7; // how fast the river follows the finger (valley widths a second)
 
 /** Where the row of gates stands: its height in the valley, and from where to where it reaches across it. */
@@ -65,9 +64,8 @@ export const ROW = { y: 0.34, left: 0.02, right: 0.98 };
 /**
  * row: where the gates stand on this screen (layout.js moves them a little on a low one). most: how many gates have room side by side,
  * or for the opening in each lane (roomFor in row.js); the screen sets round.most anew when its size changes.
- * power: the kind of the dragon (a key of EMBER_POWERS); without it there is no power in this round.
  */
-export function createRound({ subject, grade, random, closed, fresh = createFresh(), hold = false, row = ROW, most = MOST, power }) {
+export function createRound({ subject, grade, random, closed, fresh = createFresh(), hold = false, row = ROW, most = MOST }) {
     const room = [most].flat();
     const round = {
         subject, grade, random, closed, fresh, level: levelFor(grade), row: { ...row },
@@ -82,10 +80,6 @@ export function createRound({ subject, grade, random, closed, fresh = createFres
         shown: null, // { texts, right, picked } of the last set, until the next one comes
         next: hold ? Infinity : PAUSE.start, // seconds until the next gates; held until the child has moved the river once
         gift: null, // what a gate has given and the river carries on top just now
-        // the dragon's power: right gates since the last one, whether it waits for a tap and since when, whether it was tapped and
-        // waits for the gates to go, seconds it still lasts, the lane it holds, how often it was used, which one works
-        // in this step, the river's packets it has led
-        power: { kind: EMBER_POWERS[power] ? power : null, earned: 0, ready: false, lit: -Infinity, wanted: false, left: 0, lane: -1, used: 0, now: null, sent: 0, part: 0 },
         cloud: { in: random() * 3 + 5, left: 0, x: 0.5, gap: 0 },
         ember: 0, fluff: 0, fluffs: 0, // parts of the next packet; packets of fluff so far
         done: false, won: false, ending: null,
@@ -142,77 +136,16 @@ export function sluiceX(round, gate) {
     return (left + right) / 2;
 }
 
-/**
- * Sets off the dragon's power, if it is ready. It belongs to the lanes: while gates stand it waits, starts when they
- * have gone, and its seconds stand still whenever new ones come – so it is worth the same whenever it is tapped, and
- * a task is read in peace. -> whether the tap counted
- */
-export function usePower(round) {
-    const { power } = round;
-    if (!power.ready || round.done || round.t - power.lit < POWER_WAIT) return false;
-    Object.assign(power, { ready: false, earned: 0, wanted: true, used: power.used + 1 });
-    round.untouched = 0;
-    return true;
-}
-
-function startPower(round) {
-    const { power } = round;
-    Object.assign(power, { wanted: false, left: EMBER_POWERS[power.kind].seconds, lane: power.kind === 'sky' ? lowest(round.flow) : laneOf(round.aim), part: 0 });
-    if (power.kind === 'desert') {
-        blow(round.flow);
-        round.cloud.left = 0;
-    }
-    if (power.kind === 'mountain') wakeSun(round, TIRED.most);
-    note(round, 'power', { kind: power.kind, lane: power.lane });
-}
-
-// The lane whose line stands nearest to the sun.
-function lowest(flow) {
-    let lane = 0;
-    for (let other = 1; other < LANES; other++) if (laneLine(flow, other) < laneLine(flow, lane)) lane = other;
-    return lane;
-}
-
-// sky: stars fall on the line of the power's lane, beside the river that goes on where the child leads it.
-function starRain(round, dt) {
-    const { power } = round, { rate, drops } = EMBER_POWERS.sky;
-    power.part += drops * dt;
-    for (; power.part >= 1; power.part -= 1) rain(round.flow, laneX(power.lane) + sway(round) * 0.11, (riverFlow(round) * rate) / drops, GAIN);
-}
-
-// A right gate brings the power nearer; one that waits for its tap is not earned twice.
-function earn(round) {
-    const { power } = round;
-    if (!power.kind || power.ready) return;
-    power.earned += 1;
-    if (power.earned < POWER_NEEDS) return;
-    power.ready = true;
-    power.lit = round.t;
-    note(round, 'ready');
-}
-
-// Which power works in this step, and what is left of it: none while gates stand.
-function runPower(round, dt) {
-    const { power } = round;
-    power.now = null;
-    if (round.gates) return;
-    if (power.wanted) startPower(round);
-    if (power.left <= 0) return;
-    power.now = power.kind;
-    power.left -= dt;
-    if (power.left <= 0) note(round, 'spent');
-}
-
 // ---- the course of a round ----
 
 function openGates(round) {
     const { subject, grade, random, fresh, closed } = round;
     const lane = laneOf(round.wish); // the opening is where the child leads the river: a finger that rests is never under a gate
-    const { question, gates, right, solution } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked] });
+    const { question, gates, right, solution, why, chapter } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked] });
     round.asked += 1;
     round.shown = null;
     round.gates = {
-        question, texts: gates, right, solution, lane, stands: 0, led: false, armed: false, rested: false, from: round.wish,
+        question, texts: gates, right, solution, why, chapter, lane, stands: 0, led: false, armed: false, rested: false, from: round.wish,
         takes: riverFlow(round) * FILLING, charge: new Float32Array(MOST), // sparks a gate takes, and has taken
     };
     round.cloud.in = Math.max(round.cloud.in, CLOUD_CALM);
@@ -220,16 +153,16 @@ function openGates(round) {
 }
 
 function closeGates(round, type, picked) {
-    const { texts, right, solution, lane } = round.gates;
+    const { texts, right, solution, why, chapter, lane } = round.gates;
     round.shown = { texts, right, picked, lane };
     round.gates = null;
     round.feeding = -1;
-    round.next = type === 'right' ? PAUSE.right : PAUSE.wrong;
+    round.next = type === 'right' ? PAUSE.right : Math.max(PAUSE.wrong, toRead(why ?? solution) / 1000 + PAUSE.look);
     round[type] += 1;
     round.streak = type === 'right' ? round.streak + 1 : 0;
     // sparks on their way to a gate that is gone fly to the line
     for (let i = 0; i < round.flow.top; i++) if (round.flow.kind[i] === EMBER && round.flow.gate[i] >= 0) redirect(round.flow, i, round.aim);
-    note(round, type, { solution, picked, streak: round.streak });
+    note(round, type, { solution, why, chapter, picked, streak: round.streak });
 }
 
 function openGate(round, gate) {
@@ -241,7 +174,6 @@ function openGate(round, gate) {
         round.gift = { left: gift.seconds, rate: (takes * times) / gift.seconds, width: gift.width, speed: gift.speed, part: 0, id };
         closeGates(round, 'right', gate);
         round.notes.at(-1).gift = { id, label: gift.label };
-        earn(round);
     } else {
         round.gift = { left: TRICKLE.seconds, rate: (takes * TRICKLE.share) / TRICKLE.seconds, width: 0.12, speed: TRICKLE.speed, part: 0, id: 'trickle' };
         closeGates(round, 'wrong', gate);
@@ -335,14 +267,12 @@ function flowRiver(round, dt) {
     for (; round.ember >= 1; round.ember -= 1) {
         const spread = RIVER.spread * (1 + 0.08 * round.right), gate = round.feeding, place = gate >= 0 ? round.row : null;
         from(0.5 + sway(round) * 0.012, 0);
-        const strong = round.gates ? 1 : EMBER_POWERS[round.power.now]?.times ?? 1; // fire and water: more in the lanes
         // through the grey too: the row is always in reach. Into the gate the river is led to, else through the opening between them
         if (place) to(intoGate(round, gate, round.aim + sway(round) * spread), place.y, gate);
         else if (round.gates) to(openingX(round) + sway(round) * NARROWS, Math.min(BEND, round.row.y - 0.05)); // in its lane before it reaches the row
-        else if (round.power.now === 'water') to(laneX(round.power.sent++ % LANES) + sway(round) * spread * 1.4, BEND); // up every lane in turn
         else if (round.gift?.id === 'spread') to(0.5 + sway(round) * round.gift.width, BEND); // fanned out, the river goes with its gift
         else to(round.aim + sway(round) * spread * 1.4, BEND);
-        launch(round, EMBER, (riverFlow(round) / RIVER.packets) * strong, round.gates && !place ? Math.min(spread, NARROWS) : spread, RIVER.speed * (place ? 0.8 : 1));
+        launch(round, EMBER, riverFlow(round) / RIVER.packets, round.gates && !place ? Math.min(spread, NARROWS) : spread, RIVER.speed * (place ? 0.8 : 1));
     }
     const { gift } = round;
     if (!gift) return;
@@ -369,15 +299,11 @@ function fall(round, kind, x, amount, speed) {
     launch(round, kind, amount, 0.03, speed);
 }
 
-// The lane whose fluff a power holds back in this step: LANES for all of them, -1 for none.
-const heldBack = ({ power }) => (power.now === 'ice' || power.now === 'desert' ? LANES : power.now === 'forest' ? power.lane : -1);
-
 function flowGrey(round, dt) {
-    const { random, cloud } = round, held = holding(round), each = GREY.packets / LANES, back = heldBack(round);
+    const { random, cloud } = round, held = holding(round), each = GREY.packets / LANES;
     round.fluff += GREY.packets * dt;
     for (; round.fluff >= 1; round.fluff -= 1) {
         const lane = round.fluffs++ % LANES, place = random(), speed = GREY.speed * (0.85 + random() * 0.3);
-        if (back === LANES || back === lane) continue;
         // while the grey only holds, it sends against the river what the river brings, and empty fluff everywhere else
         if (held && lane === 0) fall(round, FLUFF, Math.min(0.98, Math.max(0.02, (round.gates ? openingX(round) : round.aim) + (place - 0.5) * 0.08)), riverFlow(round) / each, speed);
         else fall(round, FLUFF, (lane + 0.06 + place * 0.88) / LANES, held ? 0 : greyFlow(round, lane) / each, speed);
@@ -391,7 +317,7 @@ function flowGrey(round, dt) {
         cloud.in = round.level.clouds.every * (0.75 + random() * 0.5);
         note(round, 'cloud', { x: cloud.x });
     }
-    if (!cloud.left || back === LANES || back === laneOf(cloud.x)) return; // a cloud waits with the fluff
+    if (!cloud.left) return;
     cloud.gap -= dt;
     if (cloud.gap > 0) return;
     cloud.gap = 0.07;
@@ -416,14 +342,10 @@ function step(round, dt) {
     const turn = TURN * dt;
     round.aim += Math.min(turn, Math.max(-turn, round.wish - round.aim));
     fillGates(round, dt);
-    runPower(round, dt);
     flowRiver(round, dt);
     flowGrey(round, dt);
     round.full = -1;
-    round.rules.frozen = round.power.now === 'ice' ? LANES : round.power.now === 'forest' ? round.power.lane : -1;
     const { caught, dents } = moveFlow(round.flow, dt, round.rules);
-    if (round.power.now === 'mountain') lift(round.flow, EMBER_POWERS.mountain.least);
-    if (round.power.now === 'sky') starRain(round, dt);
     if (caught) note(round, 'caught');
     if (dents) note(round, 'dent');
     ends(round, dt);

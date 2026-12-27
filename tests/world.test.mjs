@@ -7,6 +7,7 @@ import { bowOf, dragonBody, homesIn, placesIn, restingAt, roomOnWay, standsIn, t
 import { PAINTED, TALL, WIDE, depthIn, nestAway, reach } from '../src/base/world/spots.js';
 import { THINGS } from '../src/base/things.js';
 import { ROOMS } from '../src/data/base.js';
+import { EXTENTS } from '../src/data/extents.js';
 import { WORLDS } from '../src/data/worlds.js';
 import { extentsOf } from '../src/dragons/extents.js';
 import { camera, project, rayThrough } from '../src/scene3d/maths.js';
@@ -155,6 +156,16 @@ test('close up nothing stands in the way of the dragon but something small befor
     for (const { id, world: { flight, things } } of ALL) for (const thing of things) {
         const byFeet = thing.close && thing.height < 0.4 && thing.z > flight.front[2] && thing.z < flight.front[2] + 0.4;
         assert.ok(byFeet || Math.abs(thing.x) > 1.2, `${id}: ${thing.art} stands on the way`);
+    }
+});
+
+test('every cavern has plants of its own, and the far ones melt into the light of its painting', () => {
+    const grown = ALL.filter(({ id, world }) => !id.endsWith('wide') && world.things.some((thing) => !thing.close)).map(({ id, world }) => ({ id, world, plants: world.things.filter((thing) => !thing.close).map((thing) => thing.art) }));
+    assert.ok(grown.length >= 6);
+    for (const [i, { id, world, plants }] of grown.entries()) {
+        assert.equal(world.air?.length, 3, id);
+        for (const plant of plants) assert.ok(EXTENTS[plant]?.grows, `${id}: nobody said how ${plant} stands in the ground`);
+        for (const other of grown.slice(i + 1)) assert.ok(plants.filter((plant) => other.plants.includes(plant)).length <= 1, `${id} and ${other.id} look alike`);
     }
 });
 

@@ -4,8 +4,11 @@ import { CLAWS } from '../../data/dragonClaws.js';
 import { BACK, BROW, CHEEK, COLLAR, CROWN, FEET, SEAT, SHIELD, SKULL, SPREAD, TIPS } from '../../data/dragonFormParts.js';
 import { FINS } from '../../data/dragonFins.js';
 import { GROWN, MISSING } from '../../data/dragonHeads.js';
+import { CAP_SEAT, mushroomOf } from '../../data/dragonMushrooms.js';
 import { TAIL_TIPS } from '../../data/dragonTailTips.js';
 import { WING_TYPES } from '../../data/dragonWingTypes.js';
+import { hashText, seeded } from '../random.js';
+import { capOn } from './cap.js';
 import { along, blade, collar, horn, mirrored, mix, skin, tube, unit } from './parts.js';
 import { HANDS_FROM } from './rig.js';
 import { wingsOfType } from './wings.js';
@@ -91,11 +94,12 @@ function feetWear(name, claws, { lit, dark }, bright) {
 }
 
 /**
- * places: { seat, brow, crown, tail: { end, way }, back, eye, claws, wing }, colours: { horns, wing, claws, hide }: each { lit, dark }.
- * -> { pieces: [{ piece, bone: the one it hangs on, or root (and end): it goes with the body there }], hides: { horns, claws, tail, back, ear, wing } what it had there before }
+ * places: { seat, brow, crown, tail: { end, way }, back, eye, claws, wing }, colours: of tintOf (tint.js).
+ * -> { pieces: [{ piece, bone: the one it hangs on (root: where in one piece), or root (and end): it goes with the body there }], hides: { horns, claws, tail, back, ear, wing, necklace, cap } what it had there before }
  */
-export function wornBy({ species, look }, places, colours) {
-    const pieces = [], hides = { horns: false, claws: false, tail: false, back: false, ear: false, wing: false };
+export function wornBy({ species, look, seed }, places, colours) {
+    const pieces = [], hides = { horns: false, claws: false, tail: false, back: false, ear: false, wing: false, necklace: true, cap: false }, mushroom = mushroomOf({ species, look }); // a necklace is nothing that grows
+    if (mushroom) { hides.cap = true; for (const piece of capOn(mushroom, colours.cap, CAP_SEAT, seeded((seed ^ hashText('mushroom')) >>> 0))) pieces.push({ piece, bone: 'head', root: CAP_SEAT.middle }); }
     if (look?.horns && GROWN[look.horns]) { hides.horns = true; for (const piece of hornsOf(look.horns, species, places.seat, places.brow, colours.horns, colours.hide)) pieces.push({ piece, bone: 'head', grows: true }); }
     else if (places.seat.line) for (const piece of both([collar([places.seat.line[0], mix(places.seat.line[0], places.seat.line[1], Math.min(1, (SEAT * 1.15) / far(...places.seat.line)))], places.seat.wide * 0.94, COLLAR.horn, colours.hide)])) pieces.push({ piece, bone: 'head', grows: true });
     if (places.crown && !hides.horns) for (const piece of crownOf(places.crown, species, colours.horns)) pieces.push({ piece, bone: 'head', grows: true });

@@ -29,6 +29,7 @@ import { loadBackdrop } from './backdrop.js';
 import { TALL, betweenFrames, mostSeen, seenBy } from './frame.js';
 import { calm } from '../calm.js';
 import { BEAT_MS } from '../ambient/timing.js';
+import { lampsIn } from './lamps.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
 import { createTurning } from '../scene3d/turning.js';
@@ -69,7 +70,7 @@ const shaded = ([r, g, b, faded = 0], [red, green, blue]) => [r * red, g * green
 
 /**
  * canvas: where it is drawn. id: of data/scenes.js. vaulted: in the hollow world (data/vault.js). frame: of frame.js. light: of LIGHTS. lost(): the phone cannot show it any longer.
- * growth: of the dragon, 0 .. 1: a small one takes less room.
+ * growth: of the dragon, 0 .. 1: a small one takes less room; pose: how it stands, for extentsOf().
  * -> null where there is no WebGL or no painting, else {
  *   show(dragon, floor)     dragon(): the live dragon's canvas now; floor: the floor in it (0 top .. 1 bottom)
  *   stand(spot, peeps)      puts the dragon there at once
@@ -83,7 +84,7 @@ const shaded = ([r, g, b, faded = 0], [red, green, blue]) => [r * red, g * green
  *   leave()
  * }
  */
-export async function createMeetingStage(canvas, { id, vaulted = false, frame, light = LIGHTS.day, bare, lost, growth = 1 }) {
+export async function createMeetingStage(canvas, { id, vaulted = false, frame, light = LIGHTS.day, bare, lost, growth = 1, pose = 'stand' }) {
     const scene = vaulted ? { ...SCENES[id], sky: VAULT_SKY } : SCENES[id], place = PLACES[id];
     if (!scene?.art || visit.tooSlow) return null;
     let stage = null;
@@ -118,7 +119,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
         stage.sheet(`under${i}`, shadowSheet({ at: [stone.x, 0, slab.front], width: stone.wide, height: slab.high, sun: light.sun }));
         return [slab];
     });
-    let { wide, things, floor, lean: leanMost } = backdrop.hang(stage, { floor: scene.floor, lamps: { upright: pictures.get(light.lamps), wide: pictures.get(`${light.lamps}-wide`) } }); // leanMost: so far the eye goes without seeing past the painting
+    let { wide, things, floor, lean: leanMost } = backdrop.hang(stage, { floor: scene.floor, lamps: Object.fromEntries([['upright', light.lamps], ['wide', `${light.lamps}-wide`]].map(([shape, name]) => [shape, lampsIn(pictures.get(name), light.air?.share)])) }); // leanMost: so far the eye goes without seeing past the painting
     // The painted ground is not level everywhere: what stands, stands on it (under.js). A painting whose ground does not lie where the
     // dragon meets the child, in the plane the page is laid out on, is taken as level.
     const groundOf = (triangles) => { const ground = triangles && groundUnder(triangles, GROUND); return ground && Math.abs(ground.heightAt(0, 0) ?? 1) <= LEVEL ? ground : null; };
@@ -139,7 +140,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     const stoneBodies = slabs.map((slab) => box([slab.at[0], 0, slab.at[1]], [slab.across, slab.high, slab.deep]));
     const blank = SHOWS_BODIES && Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
     if (blank) { const ctx = blank.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 2, 2); }
-    const body = dragonBody(extentsOf(growth), TALL), stance = extentsOf(growth).rump * TALL * STANCE;
+    const body = dragonBody(extentsOf(growth, pose), TALL), stance = extentsOf(growth, pose).rump * TALL * STANCE;
     let inWay = [];
     /** Where the ground carries nothing a flat stone lies under a hiding place, too. -> it, as slabMesh says */
     function restOn([x, , z], i) {

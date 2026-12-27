@@ -8,22 +8,24 @@ import { natureOf, tallOf } from '../painted/body.js';
 import { mirrored, together } from '../painted/rig/light.js';
 import { glowOf, signsAt } from '../painted/signs.js';
 import { paintSpecks } from '../painted/specks.js';
-import { deskOf, filesOf, putAway, stay } from './desk.js';
+import { deskOf, filesOf, isFine, putAway, stay } from './desk.js';
 import { createForm } from './form.js';
 import { createMorsel } from './morsel.js';
 import { actionOf, headingOf, movesOf } from './moves.js';
+import { inTurn } from './turns.js';
 
 const EYE = 0.16, FAR = 4000; // so far from above it is seen, radians; px the eye is away
 const SIZE = 0.86; // how large it is against a painted one, which was painted without its long horns
 const ROOM = 2.3, FLOOR = 0.76; // side of its square in its own heights, and where its feet stand in there
 const ON_GROUND = 1.7; // on a painted ground its shadow is so much stronger
 const SOLES = 0.01; // of its height: seen from above its near foot lies so much below the middle one, and that one stands on the line
-const FLYING = { size: 0.75, lower: 0.24, ahead: 0.215, above: 0.5, higher: 0.36 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
+const FLYING = { size: 0.72, lower: 0.24, ahead: 0.215, above: 0.5, higher: 0.36 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
 const SUN = [0, 0.72, 0.75], INK = 1 / 175, LEAST = 0.55; // px of its contour: a share of its height, and at least
 const SKULL = 0.34, HEAD = [0.07, 0.05, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle from the bone of the head, and where a collar sits, from that of the neck, heights
 const MORSEL = 0.08, LANDS = 0.3, BOW = 0.16, TUMBLES = -2.4, ASKEW = -0.05, SHADED = 0.42; // heights: how large half of its food is, how far before its mouth that lies on the ground, how high it flies; radians it turns over on its way and is turned out of the picture; its shade
 const BERRY = { colour: '#b83a33', inside: '#f3cfa0' };
 const CLEAR_FROM = 130; // px of its height
+const WIND = 0.7; // heights in a second that the air goes by in flight
 const REACH = 1.04; // so high it stands with its horns
 const TURNS = 9, GAP = 0.1; // radians in a second at the most; a longer pause counts as so many seconds
 const towards = new Vector3(0, Math.sin(EYE), Math.cos(EYE)), up = [0, Math.cos(EYE), -Math.sin(EYE)], spot = new Vector3();
@@ -42,7 +44,7 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
         if (made && made.growth === growth && made.fed === fed) return made;
         if (made) clear();
         const air = airOf();
-        return (made = { growth, fed, air, form: createForm(shared, { dragon, growth, fed, air }), morsels: new Map() });
+        return (made = { growth, fed, air, form: createForm(shared, { dragon, growth, fed, air, fine: isFine() }), morsels: new Map() });
     }
     function clear() {
         for (const morsel of made.morsels.values()) morsel.dispose();
@@ -50,7 +52,7 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
         made = null;
     }
     try {
-        const { renderer, scene, camera } = deskOf(1), { group } = formOf(growth, fed).form;
+        const { renderer, scene, camera } = deskOf(1), { group } = (await inTurn(() => formOf(growth, fed))).form;
         scene.add(group);
         const ready = renderer.compileAsync(group, camera, scene); // the first time that takes long, and nothing may stand still for it
         scene.remove(group);
@@ -134,7 +136,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         const around = element ? signsAt(element, frame.sign) : null, high = frame.cell === 'sleep' ? 0.5 : 1;
         draw.glows = lit && element ? glowOf(element, around, high) : [];
         form.light({ width: side, height: side, line: Math.max(LEAST, whole * INK), view: towards, sun: lit?.sun ?? SUN, lamps: lit ? nearest(lit.lights, draw.glows, flip, whole) : [] });
-        form.floats(small || whole < CLEAR_FROM ? null : frame.sign); // on the map and in small pictures nothing is seen of it but noise
+        form.floats(small || whole < CLEAR_FROM ? null : frame.sign, { blows: frame.puff ?? 0, wind: fly ? WIND : 0 }); // on the map and in small pictures nothing is seen of it but noise
         const food = meal && serve(bodyNow(), frame.meal, meal, facing);
         scene.add(group);
         renderer.render(scene, camera);
@@ -144,7 +146,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         const [headX, headY] = seen(HEAD), size = SKULL * whole;
         draw.head = { x: headX, y: headY, size };
         draw.chest = seen(CHEST, 'neck1');
-        const specks = (behind) => around && paintSpecks(ctx, around.filter((one) => one.behind === behind), x, floor - frame.hop * height, whole, high, flip, larger);
+        const specks = (behind) => around && paintSpecks(ctx, around.filter((one) => one.behind === behind), x, floor - frame.hop * height, whole, high * whole, flip, larger);
         specks(true);
         if (food && frame.meal.way < 1) { const [ahead, high] = food.at, under = 1 + 2 * high; shadeOn(ctx, x + ahead * px * Math.cos(facing), floor, MORSEL * px * under, MORSEL * px * 0.35 * under, (SHADED * (1 - frame.meal.way)) / under); }
         ctx.drawImage(renderer.domElement, 0, renderer.domElement.height - side, side, side, x - side / 2, floor - FLOOR * side, side, side);

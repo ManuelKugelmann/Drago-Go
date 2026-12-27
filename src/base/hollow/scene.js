@@ -1,6 +1,8 @@
 // The hollow world the dragons live in as a scene in real depth: the painted rock on its own relief, behind each opening a piece of the cavern, before it the dragons that
 // live there or the stones that shut it, and the light of the painted lanterns. Every thing has its place in space; which covers which follows from that.
 import { hangInDepth } from '../../ambient/deep.js';
+import { pictureOf } from '../../ambient/kinds.js';
+import { ROOM, shineOf as lampLight } from '../../ambient/shine.js';
 import { artPath, numbersPath } from '../../art.js';
 import { HEAPS } from '../../data/heaps.js';
 import { HOLLOW } from '../../data/hollow.js';
@@ -8,7 +10,8 @@ import { SHADES } from '../../data/hollowShade.js';
 import { SPILLS } from '../../data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../../data/hollowThings.js';
 import { LIGHTS } from '../../data/light.js';
-import { netMesh, unpackFar } from '../../kit/net.js';
+import { PLAIN_FROM, detail } from '../../fidelity.js';
+import { farAt, netMesh, placeOf, unpackFar } from '../../kit/net.js';
 import { eyeOn, pixelsAcross } from '../../kit/pan.js';
 import { shadow, shineOf } from '../../kit/soft.js';
 import { fitted, sceneRatio } from '../../scene3d/fitted.js';
@@ -22,7 +25,9 @@ import { idling } from './idle.js';
 import { placeBefore } from './window.js';
 
 const STILL = { floor: 0.86, figure: 0.8 }; // where a dragon stands in its still picture, and how much of the picture it fills
-const LAMPS = { day: { size: 130, bright: 0.3 }, dusk: { size: 250, bright: 0.75 }, night: { size: 330, bright: 1 } }; // the shine of a lantern: units, and how much of it
+const LAMP = 150, CORE = { day: 0.25, dusk: 0.42, night: 0.5 }; // a lantern: how wide its own light is, units, and how much of it; the wide light round it: ambient/shine.js
+const SET_DOWN = { nook: { at: [0.4047, 0.6413], size: 62 } }; // a lantern that is there with the things beside an opening: where in the painting, how wide its light is
+const FIRES = { pantry: '#ffb458', 'cave-fire': '#ff8a3e' }; // these caverns shine by themselves, at every hour
 const DARK = '#1a1213';
 const LOOKED_INTO = 0.3; // so much of an opening's shade lies on what is seen through it: one shall see where it leads
 const AIR = { color: [0.74, 0.74, 0.7], from: 60, over: 1500, most: 0.42 }; // what stands far back pales as the rock there does: from where on (units behind the plane z = 0), how slowly, how much at most
@@ -68,7 +73,7 @@ export async function createHollowScene(canvas) {
     }
     /** Shows it, or a part of it; then the graphics card has it, and the page needs it no longer. */
     const show = (key, corners, one, uv) => { stage.panel(key, corners, one.on, uv); letGo(one.on); };
-    let ambient = null, numbers = null, world = null, coming = null, relief = null, openings = [], living = [], ways = new Map(), named = [], lamps = LAMPS.day, light = LIGHTS.day;
+    let ambient = null, numbers = null, world = null, coming = null, relief = null, openings = [], living = [], ways = new Map(), named = [], lamps = 'day', light = LIGHTS.day;
 
     function hang(next) {
         numbers = next;
@@ -140,6 +145,7 @@ export async function createHollowScene(canvas) {
             stage.sheet(`gleam-${id}`, { at: [x, y - size / 2, z], width: size, height: size, picture: goldShine(), glow: much, shared: true });
         }
     }
+    const rich = detail('scene') < PLAIN_FROM, thrown = () => shines.get('thrown') ?? shines.set('thrown', pictureOf({ kind: 'shine', hangs: true }, 160)).get('thrown');
     const goldShine = () => shines.get('#ffc65a') ?? shines.set('#ffc65a', shineOf('#ffc65a')).get('#ffc65a');
 
     const shades = new Map(); // room id and how it is -> picture
@@ -174,11 +180,19 @@ export async function createHollowScene(canvas) {
             else { const heap = heapInside(world, relief, id, left, stones.shape); show(`heap-${id}`, heap.corners, stones, heap.uv); }
             shadeIn(id, !stones);
             if (vista) await spill(id);
+            burn(id, state);
             if (!light) { stage.remove(`lamp-${id}`); continue; }
             if (!shines.has(light)) shines.set(light, shineOf(light));
             const size = door.high * 1.5;
             stage.sheet(`lamp-${id}`, { at: [x, y + door.high * 0.45 - size / 2, z - door.half * 0.5 - 12], width: size, height: size, picture: shines.get(light), glow: 1, shared: true });
         }
+    }
+    /** What burns in a cavern shines out of its opening. A hearth is only seen when no stones shut it; embers glow between them, too. */
+    function burn(id, state) {
+        if (!FIRES[id] || (state === 'rock' && id !== 'cave-fire')) { stage.remove(`fire-${id}`); return; }
+        const { at: [x, y, z], high } = world.doors[id], size = high * 2.2, tint = FIRES[id];
+        if (!shines.has(tint)) shines.set(tint, pictureOf({ kind: 'shine', tint }, 128));
+        stage.sheet(`fire-${id}`, { at: [x, y + high * 0.42 - size / 2, z], width: size, height: size, picture: shines.get(tint), glow: 1, shared: true });
     }
 
     function stand(seconds, still) {
@@ -189,10 +203,16 @@ export async function createHollowScene(canvas) {
             if (way?.changed) stage.repaint(`dragon-${id}`);
             if (way && !way.grounded) stage.remove(`under-${id}`); else shadeUnder(`under-${id}`, [x, y, z], size * 0.62);
         }
-        const glow = goldShine();
-        for (const [index, [x, y, z]] of world.lanterns.entries()) { // it flickers on twos, as drawn
-            const beat = still ? 1 : 0.86 + 0.14 * Math.sin(Math.floor(seconds * 6) * 1.9 + index * 2.3), size = lamps.size * beat;
-            stage.sheet(`light${index}`, { at: [x, y - size / 2, z + 12], width: size, height: size, picture: glow, glow: lamps.bright, shared: true });
+        const wide = LAMP * ROOM, { much } = lampLight(lamps);
+        for (const [index, [x, y, z]] of world.lanterns.entries()) { // only the lantern itself flickers, on twos, as drawn; what it throws down the wall is calm
+            const beat = still ? 1 : 0.86 + 0.14 * Math.sin(Math.floor(seconds * 6) * 1.9 + index * 2.3), size = LAMP * beat;
+            if (rich) stage.sheet(`thrown${index}`, { at: [x, y - wide / 2, z + 12], width: wide, height: wide, picture: thrown(), glow: 1, haze: [0, 0, 0, 1 - much], shared: true });
+            stage.sheet(`light${index}`, { at: [x, y - size / 2, z + 13], width: size, height: size, picture: goldShine(), glow: 1, haze: [0, 0, 0, 1 - CORE[lamps]], shared: true });
+        }
+        for (const [id, { at: [u, v], size }] of Object.entries(SET_DOWN)) {
+            if (!pieces.has(id)) { stage.remove(`set-${id}`); continue; }
+            const [x, y, z] = placeOf(world, u, v, farAt(relief, u, v) - 4);
+            stage.sheet(`set-${id}`, { at: [x, y - size / 2, z], width: size, height: size, picture: goldShine(), glow: 1, haze: [0, 0, 0, 1 - CORE[lamps]], shared: true });
         }
     }
 
@@ -206,7 +226,7 @@ export async function createHollowScene(canvas) {
         },
         travel(next) { ways = next; },
         relief: () => relief,
-        hour(time) { light = LIGHTS[time]; stage?.light(light.place); lamps = LAMPS[time] ?? LAMPS.day; hangSigns(); },
+        hour(time) { light = LIGHTS[time]; stage?.light(light.place); lamps = time; hangSigns(); },
         draw({ camera, aside = [0, 0], seconds = 0, still = false }) {
             if (!stage || !world) return;
             onScreen.fit();

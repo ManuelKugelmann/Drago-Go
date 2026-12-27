@@ -84,7 +84,10 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
         fit();
         if (before && !calm()) leaf(before.node);
         say(!open.aloud.isConnected ? 'Lies die Seite. Ich bin gespannt!' : number ? 'Und wie geht es weiter?' : 'Liest du mir vor?');
-        teach.point(open.read, undefined, null);
+        teach.steps(() => [
+            { on: open.text, line: 'Lies die Seite in Ruhe.' },
+            { on: open.read, line: 'Fertig? Dann tippe auf „Gelesen“.', way: tapOn(open.read) },
+        ]);
     }
 
     /** The old page goes over to the left, as a leaf of the book does. */
@@ -185,7 +188,9 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
             });
         } else arrive([...question.answers.children]);
         say(line ?? (question.tap ? 'Such den Satz auf der Seite!' : 'Weißt du es?'));
-        teach.point(null, undefined, question.tap ? tapOn(...open.sentences) : tapOn(...question.answers.children)); // one of them
+        teach.steps(() => [question.tap
+            ? { on: open.text, line: 'Tippe den Satz auf der Seite an, in dem die Antwort steht.', way: tapOn(...open.sentences) } // one of them
+            : { on: question.answers, line: 'Tippe die Antwort an, die stimmt.', way: tapOn(...question.answers.children) }]);
     }
 
     function settle(question, answer, thing) {

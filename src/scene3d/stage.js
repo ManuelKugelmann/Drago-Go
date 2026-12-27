@@ -170,7 +170,7 @@ void main() {
         seen = mix(seen + lamplight(color.rgb, faces, v_at) * color.a, color.rgb * u_pulse, shape.b);
     }
     vec2 reach = mix(u_air, u_mist.xy, smoothstep(0.0, u_mist.z, length(max(max(u_field.xy - v_at.xz, v_at.xz - u_field.zw), 0.0))));
-    gl_FragColor = vec4(mix(seen, u_haze * color.a, smoothstep(reach.x, reach.y, v_far)), color.a * (1.0 - u_glow));
+    gl_FragColor = vec4(mix(seen, u_haze * color.a * (1.0 - u_glow), smoothstep(reach.x, reach.y, v_far)), color.a * (1.0 - u_glow));
 }`;
 
 const NO_PICTURE = ['round', 'tint'];

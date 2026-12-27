@@ -4,7 +4,9 @@ import { TABLE } from '../painted/colours.js';
 import { CELLS, EAR_ROWS, ROWS } from '../../data/dragonGrowths.js';
 import { FOOTING } from './footing.js';
 import { PLACED } from './grown.js';
-import { HIDED, LAID } from './hided.js';
+import { DABBED, LAID } from './dabbed.js';
+import { ROOTS, SOCKETED } from './rooted.js';
+import { HIDED } from './hided.js';
 import { LASHES_DECLARED } from '../painted/lashes.js';
 import { MARKS_DECLARED } from '../painted/rig/marks.js';
 
@@ -52,7 +54,7 @@ ${outline ? 'uniform vec3 eyeSpot;' : ''}
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
-${outline ? '' : `#ifdef HIDED
+${outline ? '' : `#ifdef LAID
 ${LAID.declare}
 #endif
 varying float vFree; // 1: an arm that lay here is lifted, and light gets in
@@ -68,7 +70,7 @@ void main() {
     vAt = position;
 #endif
     ${outline ? 'if (rough < 0. || rough > 1.5) { gl_Position = vec4(2., 2., 2., 1.); return; } // a card has its line painted on, the inside of its mouth has none' : 'if (rough > 1.5 && open < .04) { gl_Position = vec4(2., 2., 2., 1.); return; } // behind shut lips'}
-    ${outline ? '' : `#ifdef HIDED
+    ${outline ? '' : `#ifdef LAID
     ${LAID.pass}
 #endif`}
     ${outline ? '' : 'vec3 near = vec3(vAt.xy, abs(vAt.z)); vFree = (vAt.z > 0. ? lifted.x : lifted.y) * smoothstep(.20, .11, min(fromBone(near, armAt[0], armAt[1]), fromBone(near, armAt[1], armAt[2])));'}
@@ -246,25 +248,30 @@ vec4 insideAt() {
 }`;
 
 /** The second number of the place in the painting tells what is drawn on a part of a wing. All more than HIDE. */
-export const GRAIN = { skin: 20, feather: 30, net: 40, crystal: 50, scales: 60, leaf: 70 };
+export const GRAIN = { skin: 20, feather: 30, net: 40, crystal: 50, scales: 60, leaf: 70, cap: 80, comb: 90, gills: 100 };
 const GRAINED = `
 #define GRAINS 19.
 float thread(float at, float wide) { float d = abs(fract(at + .5) - .5), w = max(fwidth(at), .001); return (1. - smoothstep(wide, wide + w * 1.5, d)) * clamp(wide * 6. / w, 0., 1.); }
 float near(float at, float wide) { float w = max(fwidth(at), .001); return 1. - smoothstep(wide, wide + w * 1.5, abs(at)); }
-// The walls between uneven cells, 0..1.
-float net(vec2 at) {
+// How far it is to the wall between uneven cells.
+float wallAt(vec2 at) {
     vec2 home = floor(at); float first = 9., second = 9.;
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
         vec2 cell = home + vec2(float(x), float(y)), off = cell + .5 + .38 * sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) - at;
         float far = dot(off, off);
         if (far < first) { second = first; first = far; } else second = min(second, far);
     }
-    float wall = sqrt(second) - sqrt(first), w = max(fwidth(at.x) + fwidth(at.y), .001);
-    return (1. - smoothstep(.05, .05 + w * 1.5, wall)) * clamp(.5 / w, 0., 1.);
+    return sqrt(second) - sqrt(first);
 }
+/** Those walls, 0..1. */
+float net(vec2 at) { float w = max(fwidth(at.x) + fwidth(at.y), .001); return (1. - smoothstep(.05, .05 + w * 1.5, wallAt(at))) * clamp(.5 / w, 0., 1.); }
 vec3 grained(vec3 c, vec2 at) {
     float kind = floor(at.y / 10.), u = at.x, v = at.y - kind * 10., a = abs(u); vec3 made = c;
-    if (kind > 6.5) made = mix(c, c * 1.4 + .05, near(u, .05 * (1.2 - v)) * .8) * (1. - .22 * thread(v * 7. - a * 1.1, .07) * smoothstep(.06, .2, a)) * mix(1., .82, smoothstep(.55, 1., a)) * mix(.86, 1.04, v); // a leaf
+    if (kind > 7.5) { // of a mushroom (cap.js), v in heights: strokes of a brush, a comb of hollows, gills
+        if (kind > 9.5) made *= mix(.80, 1.04, smoothstep(.04, .36, abs(fract(u * 54.) - .5)));
+        else if (kind > 8.5) made *= mix(vec3(1.10), vec3(.58, .50, .46), smoothstep(.10, .26, wallAt(vec2(u * 14., v * 14.))));
+    }
+    else if (kind > 6.5) made = mix(c, c * 1.4 + .05, near(u, .05 * (1.2 - v)) * .8) * (1. - .22 * thread(v * 7. - a * 1.1, .07) * smoothstep(.06, .2, a)) * mix(1., .82, smoothstep(.55, 1., a)) * mix(.86, 1.04, v); // a leaf
     else if (kind > 5.5) { // of a butterfly: veins that part, pale spots in its rim
         float x = fract(u + .5) - .5, fork = max(v - .42, 0.) * .42, w = fwidth(u) * 1.5, vein = max((1. - smoothstep(.035, .035 + w, abs(x))) * step(v, .62), (1. - smoothstep(.022, .022 + w, abs(abs(x) - fork))) * step(.42, v)) * step(v, .8);
         vec2 spot = vec2(fract(u * 2.) - .5, (v - .915) * 7.);
@@ -359,15 +366,22 @@ ${COLOURED}${EYE}${HOLLOWS}${LIPS}${MOUTH}${SKIN}
 ${HEAD}
 #endif
 #ifdef OWN
-uniform vec2 hideAt; // the hide a wing grows out of, a place in the painting
+uniform vec4 hideAt; // the hide a wing grows out of, two places in the painting
 ${MARKS_DECLARED}
 ${GRAINED}
 ${INKED}
 uniform float line;
+${ROOTS}
 ${SPROUTED}
+#endif
+#ifdef LAID
+${LAID.known}${DABBED}
 #endif
 #ifdef HIDED
 ${HIDED}
+#endif
+#ifdef OWN
+${SOCKETED}
 #endif
 ${LAMP}
 void main() {
@@ -382,20 +396,31 @@ void main() {
     if (hideForm.x > 2.5) bare *= mossAt(even);
     paint.rgb = mix(paint.rgb, even, hideForm.w * bare);
 #endif
+#ifdef LAID
+    dab = vec4(.5);
+    if (vRough > -.5 && vTone.a < .5) { float calm = clamp(vRough * 3., 0., 1.) * smoothstep(.055, .13, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot)) * mix(1., .35, smoothstep(.02, .07, vAt.x - eyeSpot.x)) * mix(1., .3, vPart.y); paint.rgb = toned(dabbed(paint.rgb, calm)); }
+#endif
     vec4 colour = colourOf(paint.rgb);
     vec3 raw = paint.rgb, c = colour.rgb, n = normalize(vN);
-    bool card = vRough < -.5, sprout = vRough < -2.5, own = false; float hide = 0., there = 1.;
+    bool card = vRough < -.5, sprout = vRough < -2.5, own = false; float hide = 0., there = 1., raised = -1.; // the last: how high its skin is there, once that is known
 #ifdef OWN
     own = vTone.a > .5;
     if (sprout) { vec4 one = sproutAt(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5)); if (one.a < .02) discard; c = one.rgb; there = one.a; }
-    else if (own && vUv.y > GRAINS) c = grained(c, vUv);
+    else if (own && vUv.y > GRAINS) {
+        c = grained(c, vUv);
+        if (vUv.y > 80.) paint.a = 1.;
+#ifdef LAID
+        if (vUv.y > 80.) c *= 1. + .34 * (texture2D(dabs, vec2(vUv.x * 5., vUv.y * 2.6)).a - .5) * vec3(1.15, 1., .75); // a mushroom is painted in strokes as its dragon is
+#endif
+    }
     else if (own) { float ring = abs(fract(vTone.a) - .5) * 2.; paint.a = 1.;
         if (vUv.y > ${(HIDE - 0.5).toFixed(1)}) { // small scales in rows, each row half a scale farther round
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
-            vec3 round_ = tinted(texture2D(map, hideAt, 3.).rgb).rgb; c = round_ * min(1.04, 1.3 * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05)); // the colour of the skin it grew out of
-            c *= mix(1.03, .87, smoothstep(.30, .52, length(cell * vec2(1., .95))));
+            vec3 round_ = tinted(texture2D(map, hideAt.xy, 3.).rgb).rgb; c = round_ * min(1.04, 1.3 * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05)); // the colour of the skin it grew out of
+            c *= mix(1.03, .89, smoothstep(.30, .52, length(cell * vec2(1., .95)))) * (.95 + .13 * abs(sin(vUv.x * 27. + 1.4 * sin(vTone.a * 1.3)))); // and strands of what lies under it run along
         } else if (vTone.a > 1.001) c *= mix(.74, 1.06, smoothstep(.1, .75, ring)); }
-    else if (card) { hide = smoothstep(.30, 1., vTone.g); if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt, 3.).rgb).rgb, hide); }
+    else if (vRough < -1.5) hide = socketed(c, n, raised);
+    else if (card) { hide = smoothstep(.30, 1., vTone.g); if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt.xy, 3.).rgb).rgb, hide); }
     else if (u_marked > 0) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
     if (rainbow > 0.) { float turn = 6.2832 * (.8 * vAt.x + .62 * vAt.y + .3 * vAt.z); c *= 1. - rainbow * (.5 - .5 * vec3(cos(turn), cos(turn - 2.094), cos(turn + 2.094))); }
 #endif
@@ -405,17 +430,23 @@ void main() {
     if (card && (sprout || vRough > -1.5)) there *= smoothstep(sprout ? .05 : .16, sprout ? .18 : .34, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])))); // from its edge a fin would be a stroke in the air; a wing stays to be seen
     if (there < .02) discard;
     if (skinDeep > 0. && (!card || hide > .01) && !own) {
-        float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = card ? hide * skinDeep : vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b)); // weak on the warm belly
+        float h = raised < 0. ? skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))) : raised, k = card ? hide * skinDeep : vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b)); // weak on the warm belly
         n = bent(n, h * k * .016);
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
 #ifdef HIDED
-    if (bare > .01) { if (hideForm.x > 2.5) c = mossed(c, n, bare); else c = hided(c, n, bare); }
+    if (bare > .01) {
+        if (hideForm.x > 2.5) c = mossed(c, n, bare);
+        else { bool limb = vLimb > .5; vec2 at = limb ? vLaid.zw : vLaid.xy; float much = bare * clearly(at) * smoothstep(.0, .10, abs(vLimb - .5)); if (much > .01) c = hided(c, n, much, hideOver(at, limb ? 1. : 0.)); } // where a limb grows out of its body the rows of both end
+    }
 #endif
-    float brushed = card || own ? 0. : hand, high = dot(n, sun) * .5 + .5 + brushed * clamp((paint.a - .95) * 1.4, -.10, .07); // the strokes break the edge of the light
+#ifdef LAID
+    if (!own && (!card || hide > .01 && vRough < -1.5)) n = bent(n, (dab.b - .5) * dabHow.z * (card ? hide : 1.));
+#endif
+    float brushed = own ? 0. : card ? (vRough < -1.5 ? hand * hide : 0.) : hand, high = dot(n, sun) * .5 + .5 + brushed * clamp((paint.a - .95) * 1.4, -.10, .07); // the strokes break the edge of the light
     float plain = smoothstep(edge.x, edge.y, high), free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), sunny = min(mix(plain, .5 * smoothstep(edge.x - .12, edge.x + .02, high) + .5 * smoothstep(edge.y - .05, edge.y + .11, high), brushed), free), lit = card && !sprout && covered > 0. ? mix(1., sunny, hide * .9) : sunny, low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
 #ifdef OWN
-    if (own && vUv.y > GRAINS) lit = max(lit, .92 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing
+    if (own && vUv.y > GRAINS && vUv.y < 80.) lit = max(lit, .92 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing
 #endif
     vec3 shade = covered > 0. ? mix(cool, bellyShade, smoothstep(.21, .11, own ? 1. : distance(raw, bellyTone)) * smoothstep(headAt.y - .035, headAt.y - .075, vAt.y)) : cool;
     c *= (mix(shade, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));

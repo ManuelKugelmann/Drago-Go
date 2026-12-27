@@ -5,11 +5,6 @@ import { integer, pick } from '../../tasks/chance.js';
 export const ROWS = [2, 3, 4, 5, 6, 7, 8, 9, 10];
 export const NEEDED = 6; // right numbers a won round needs at least
 const RIGHT_PER_WRONG = 3; // and this many right ones for every wrong one
-export const KINDS = ['boost', 'star']; // what a right number gives: a burst of speed, or points
-
-export const COIN_POINTS = 10;
-export const CHECKPOINT_POINTS = 25;
-const STAR_POINTS = 50;
 const FIRST_ROWS = [2, 5, 10]; // the rows grade 2 starts with
 
 const gradeNumber = (grade) => Math.round(Number(grade)) || 1;
@@ -44,11 +39,6 @@ export function badNumber(row, random) {
 /** What the child is told about a collected number. */
 export function explain(number, row) {
     return inRow(number, row) ? `${number} = ${number / row} · ${row}` : `${number} ist nicht in der ${row}er-Reihe.`;
-}
-
-/** Points for a right "star" number; several right ones in a row are worth more. */
-export function starPoints(streak) {
-    return STAR_POINTS * Math.min(Math.max(streak, 1), 10);
 }
 
 /**

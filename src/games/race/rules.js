@@ -4,8 +4,9 @@
 import { newTask, taskKey } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { ambiguous } from '../../tasks/oneRight.js';
-import { asked, questionText } from '../../tasks/question.js';
+import { asked, questionText, whyText } from '../../tasks/question.js';
 import { createFresh } from '../fresh.js';
+import { toRead } from '../../pause.js';
 import { howMany, MOST } from '../how-many.js';
 
 /**
@@ -102,6 +103,7 @@ function kept(random, { answer, choices }, many) {
 }
 
 const DRAWS = 60;
+const READ_MOST = 5; // seconds the flight waits at most for the line after a wrong gate
 
 // As many gates as the question can fill, `count` at most and three at least (two are chosen later, createGates):
 // more than three only where every answer is short enough for boards so narrow.
@@ -113,6 +115,7 @@ function gated(random, gate, count) {
 /**
  * One question with its gates, or null when none of many draws fits (tests/games-race.test.mjs shows that this
  * does not happen). count: gates wanted, 3 to MOST. -> { question, answer, choices: [left … right], right: its place, task }
+ * (createGates keeps of the task: why – how one gets to the answer, said after a wrong gate –, read: the seconds that line gets, and its chapter)
  */
 export function drawGate({ subject, grade, random, recent, closed, count = 3 }) {
     const longest = (subject === 'math' && levelFor(grade).longestSum) || QUESTION_LENGTH;
@@ -157,7 +160,8 @@ export function createGates({ subject, grade, random, closed, fresh = createFres
         }
         if (gate) fresh.saw([taskKey(gate.task)]);
         const { question, answer, choices, right } = gate ?? tableGate(random, count);
-        gates.push({ question, answer, choices, right });
+        const why = gate?.task.why ? whyText(gate.task) : null;
+        gates.push({ question, answer, choices, right, why, read: why ? Math.min(READ_MOST, toRead(why) / 1000) : 0, chapter: gate?.task.chapter });
     }
     // two gates are half a guess: of the questions meant to have two, only so many get them that guessing still wins no race
     plan.forEach((count, i) => {

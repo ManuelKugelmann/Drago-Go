@@ -65,7 +65,7 @@ export function sheet(columns, thick, tones) {
 }
 
 /** Turns every triangle so that it looks where its corners do: the contour is drawn on the far sides. */
-function outwards(piece) {
+export function outwards(piece) {
     const { at, out, corners } = piece, of = (list, i) => [list[i * 3], list[i * 3 + 1], list[i * 3 + 2]];
     for (let i = 0; i < corners.length; i += 3) {
         const [a, b, c] = corners.slice(i, i + 3), face = cross(add(of(at, b), of(at, a), -1), add(of(at, c), of(at, a), -1)), looks = add(add(of(out, a), of(out, b)), of(out, c));

@@ -121,7 +121,7 @@ export async function createWorldStage(canvas, world, arrival) {
     const stage = createStage(canvas, { patient: true }); // its programs are built while the pictures come
     const leave = () => { onScreen.leave(); stage?.dispose(); };
     if (!stage) { leave(); return null; }
-    const names = world.things.map((thing) => thing.art);
+    const names = world.things.map((thing) => thing.art), burning = Array.isArray(world.glows); // a fire is there at every hour, and it flickers
     const [deep, ...loaded] = await Promise.all([loadDeep(ground, canvas.width / canvas.height), ...names.map(async (name) => [name, await loadPicture(name)])]), pictures = new Map(loaded);
     const picture = deep ? null : await loadPicture(ground.art); // without depth of its own it is thrown onto floor, sides and far end
     if (picture) pictures.set(ground.art, picture);
@@ -131,7 +131,7 @@ export async function createWorldStage(canvas, world, arrival) {
 
     if (deep && fidelity() !== 'light') {
         stage.forms({ sun: FROM_ABOVE, painted: PAINTED_SUN, ...(world.forms ?? FORMS), ...(deep.shaped ? {} : { sheen: 0 }) });
-        stage.around(deep.around(Boolean(world.glows)));
+        stage.around(deep.around(burning));
     }
     if (deep) deep.hang(stage, canvas.width / canvas.height); else { buildSides(stage, world, picture); buildAhead(stage, world, picture); }
     await turn();
@@ -146,7 +146,7 @@ export async function createWorldStage(canvas, world, arrival) {
             const height = thing.height * share, width = height * shapeOf(image), at = [thing.x, 0, thing.z];
             const { shade, sheet } = rootedIn(thing.art, height);
             if (shade) stage.sheet(`shadow${index}`, shadowSheet({ at, width, height, sun: FROM_ABOVE, shade }));
-            stage.sheet(`thing${index}`, { ...sheet, at, width, height, picture: image, onTop: true, form: deep && fidelity() !== 'light' ? formOfPicture(image, thing.art) : null, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
+            stage.sheet(`thing${index}`, { ...sheet, at, width, height, picture: image, onTop: true, form: deep && fidelity() !== 'light' ? formOfPicture(image, thing.art) : null, haze: [...(world.air ?? AIR), Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
         }
     };
     standThings(false, 1);
@@ -222,7 +222,7 @@ export async function createWorldStage(canvas, world, arrival) {
             }
             if (at === INSIDE || at === CLOSE) { props.draw(now); props.follow(view); }
             ambient?.(calm() ? null : now / 1000);
-            const embers = breathing(world.glows, now, calm());
+            const embers = breathing(light.glows, now, calm() || !burning);
             lamps = embers.lamps;
             stage.lamps([...ownGlow(glows, spot.at, spot.tall), ...lamps], 1.08 * embers.beat);
             stage.look(view);

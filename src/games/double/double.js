@@ -1,7 +1,7 @@
 // "Schneeball-Doppel" screen: snowballs with numbers stand on a field of snow that lies on the cave's floor. The child rolls them all
 // one way: a swipe over the field, a tap on the side of the field they shall roll to, or an arrow key (up is away from the child). Two equal ones that meet become one of twice
 // the number. The first times a new number is made the dragon asks for it, and the child names it with one of three buttons
-// in the row below the field (or the keys 1, 2, 3). That row is for answers only: no tap that rolls balls ever lands there.
+// in the row below the field (or the keys 1, 2, 3). That row is for answers only, and empty otherwise: no tap that rolls balls ever lands there.
 // Sliding cannot be lost: where nothing rolls any more the dragon melts the small balls. The answers decide the round.
 import './double.css';
 import { again, arrive, hop, right as cheer } from '../../motion.js';
@@ -27,7 +27,7 @@ export const options = { confirmLeave: true }; // a swipe from the edge is the p
 
 export function start(stage, { friend, grade, random, fresh, say, nod, finish, teach = NO_TEACH }) {
     const round = newRound({ grade, random, fresh, closed: closed() });
-    let field = round.field, made = [], missed = 0, busy = false, asking = null, rolled = false;
+    let field = round.field, made = [], missed = 0, asked = 0, busy = false, asking = null, rolled = false;
     const known = new Set([0]); // steps whose number the child has seen
     let hidden = null; // the step that is asked right now: its number stands nowhere meanwhile
 
@@ -35,11 +35,10 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     screen.className = 'double';
     screen.innerHTML = `
         <div class="double-field" tabindex="0"><div class="double-board">${Object.keys(DIRECTIONS).map((way) => `<span class="double-way" data-way="${way}"></span>`).join('')}<div class="double-balls"></div></div></div>
-        <div class="double-foot"><ol class="double-row sheet" aria-hidden="true">${round.values.map(() => '<li></li>').join('')}</ol><div class="double-answers" hidden></div></div>`;
+        <div class="double-foot"><div class="double-answers" hidden></div></div>`;
     const $ = (selector) => screen.querySelector(selector);
-    const [row, area, board, balls, answers] = [$('.double-row'), $('.double-field'), $('.double-board'), $('.double-balls'), $('.double-answers')];
+    const [area, board, balls, answers] = [$('.double-field'), $('.double-board'), $('.double-balls'), $('.double-answers')];
     screen.style.setProperty('--size', SIZE);
-    row.style.setProperty('--across', round.values.length > 5 ? Math.ceil(round.values.length / 2) : round.values.length);
     const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms); // the game may be closed meanwhile
     const lying = Array(SIZE * SIZE).fill(null); // the ball of each place
     const arrows = [...board.querySelectorAll('.double-way')];
@@ -68,10 +67,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         balls.append(one);
         lying[at] = one;
     }
-    const relabel = () => {
-        for (const one of lying) if (one) write(one);
-        [...row.children].forEach((chip, step) => { chip.textContent = label(step); chip.classList.toggle('known', !open(step)); });
-    };
+    const relabel = () => { for (const one of lying) if (one) write(one); };
 
     function move(way) {
         if (busy || asking) return;
@@ -103,7 +99,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         for (const { step } of result.joined) if (!then.asks.includes(step)) known.add(step);
         relabel();
         ask(then.asks, () => {
-            if (then.over) return finish(isWon(round, missed), isWon(round, missed) ? undefined : TEXT.lost(missed, friend.name));
+            if (then.over) return finish(isWon(asked, missed), isWon(asked, missed) ? undefined : TEXT.lost(missed, friend.name));
             for (let n = 0; n < DROPS; n++) {
                 const fallen = drop(random, field);
                 if (!fallen) break;
@@ -125,45 +121,46 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     /** The child names each new number, the smaller first; then `go`. */
     function ask(steps, go) {
         if (steps.length === 0) return go();
-        const [step, ...rest] = steps, asked = question(random, round, step);
-        asking = asked;
-        [row.hidden, answers.hidden] = [true, false];
+        const [step, ...rest] = steps, sum = question(random, round, step);
+        asked += 1;
+        asking = sum;
+        answers.hidden = false;
         answers.classList.add('waiting');
         after(ARMED, () => answers.classList.remove('waiting'));
         hidden = step;
         relabel();
-        answers.replaceChildren(...asked.choices.map((choice) => {
+        answers.replaceChildren(...sum.choices.map((choice) => {
             const button = Object.assign(document.createElement('button'), { type: 'button', textContent: shown(round, choice.value) });
             button.addEventListener('click', () => answer(choice, button));
             return button;
         }));
         arrive([...answers.children]);
-        answers.toggleAttribute('data-long', asked.choices.some((choice) => shown(round, choice.value).length > 5)); // smaller writing
-        const a = added(round, asked.a);
+        answers.toggleAttribute('data-long', sum.choices.some((choice) => shown(round, choice.value).length > 5)); // smaller writing
+        const a = added(round, sum.a);
         screen.dataset.sum = 'asked'; // the dragon's bubble shows it large
         say(TEXT.ask(a));
         teach.point(answers); // without a line of its own: the sum keeps the dragon's line
 
         function answer(choice, touched) {
-            if (asking !== asked || answers.classList.contains('waiting')) return;
+            if (asking !== sum || answers.classList.contains('waiting')) return;
             asking = null;
             const right = choice.kind === 'right';
             if (right) teach.done();
             else { missed += 1; teach.point(null); }
             [...answers.children].forEach((button, index) => {
                 button.disabled = true;
-                button.className = asked.choices[index].kind === 'right' ? 'right' : asked.choices[index] === choice ? 'wrong' : '';
+                button.className = sum.choices[index].kind === 'right' ? 'right' : sum.choices[index] === choice ? 'wrong' : '';
             });
             // right: the answer hops with sparks; wrong: it shakes its head and the right one shows itself
-            if (right) { cheer(touched); nod(); } else { again(touched); hop(answers.children[asked.choices.findIndex(({ kind }) => kind === 'right')], { delay: 250 }); }
+            if (right) { cheer(touched); nod(); } else { again(touched); hop(answers.children[sum.choices.findIndex(({ kind }) => kind === 'right')], { delay: 250 }); }
             known.add(step);
             hidden = null;
             relabel();
             emit(right ? 'double:right' : 'double:off');
             if (right) delete screen.dataset.sum;
-            say(TEXT.told(right ? oneOf(random, TEXT.right) : TEXT.wrong, a, shown(round, asked.sum)));
+            say(TEXT.told(right ? oneOf(random, TEXT.right) : TEXT.wrong, a, shown(round, sum.sum)));
             pause(screen, right ? READ_RIGHT : READ_MISSED, () => {
-                [row.hidden, answers.hidden] = [false, true];
+                answers.hidden = true;
                 area.focus({ preventScroll: true }); // the button that had the keys is gone
                 delete screen.dataset.sum;
                 say(TEXT.onward);
@@ -199,5 +196,9 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     relabel();
     say(TEXT.first);
     area.focus({ preventScroll: true }); // the arrow keys work at once
-    teach.point(board, undefined, goOver(board, [[0.2, 0.5], [0.8, 0.5]]));
+    // while a sum is asked, the dragon's bubble belongs to the sum
+    teach.steps(() => (asking ? [] : [
+        { on: board, line: 'Wisch über den Schnee: Alle Schneebälle rollen dorthin.', way: goOver(board, [[0.2, 0.5], [0.8, 0.5]]) },
+        { on: board, line: 'Zwei gleiche, die sich treffen, werden ein Ball mit dem Doppelten.', way: goOver(board, [[0.8, 0.5], [0.2, 0.5]]) },
+    ]));
 }

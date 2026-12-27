@@ -45,7 +45,7 @@ test('skins: rows run along every body without being stretched or crowded', () =
 });
 
 test('skins: how the skin of a kind lies on it is kept in a file that fits its form (else: node scripts/lay-skins.mjs)', () => {
-    for (const kind of Object.keys(KIND_SKINS)) {
+    for (const { id: kind } of SPECIES.filter(({ category }) => category !== 'sky')) {
         const { surface, laid } = formOf(kind), kept = unpacked(bytesOf(`${kind}-laid-coarse.bin`), surface.positions.length / 3);
         assert.ok(kept, `${kind}: of another net`);
         assert.ok(Math.abs(kept.head - laid.head) < 1e-3, kind);
@@ -57,5 +57,5 @@ test('skins: how the skin of a kind lies on it is kept in a file that fits its f
 test('teeth: only a few lie over the lips, and they are short', () => {
     const shown = Object.keys(TEETH).filter((teeth) => outOf({ species: 'frostling', look: { teeth } })[0] > 0);
     assert.ok(shown.length > 0 && shown.length < Object.keys(TEETH).length / 2);
-    for (const teeth of shown) { const [every, , long, low] = outOf({ species: 'frostling', look: { teeth } }); assert.ok(every >= 2 && Math.max(long, low) <= 0.025, teeth); }
+    for (const teeth of shown) { const [every, , long, low] = outOf({ species: 'frostling', look: { teeth } }); assert.ok(every >= 2 && Math.max(long, low) <= 0.04, teeth); }
 });

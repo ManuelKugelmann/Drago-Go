@@ -12,8 +12,9 @@ const ROWS = [0, 0.4, 0.74, 1], BETWEEN = [1 / 3, 2 / 3]; // of a skin from its 
 const SHOULDER = { from: -0.12, ends: [0.12, 0.27], wide: [0.05, 0.088, 0.058, 0.02], flat: 0.62 }; // the muscle a wing grows out of, shares of its length
 // How wide a blade is on its way from the root to the tip; edges: a little more or less of that on the one side and on the other.
 const CUTS = {
-    feather: { shares: [0, 0.16, 0.42, 0.72, 0.9, 1], wide: [0.35, 0.76, 1, 0.96, 0.66, 0.06] },
+    feather: { shares: [0, 0.24, 0.68, 0.9, 1], wide: [0.35, 0.88, 0.99, 0.66, 0.06] },
     covert: { shares: [0, 0.3, 0.75, 1], wide: [0.4, 0.95, 0.9, 0.08] },
+    down: { shares: [0, 0.6, 1], wide: [0.5, 1, 0.12] },
     round: { shares: [0, 0.16, 0.42, 0.72, 0.9, 1], wide: [0.12, 0.5, 0.95, 0.96, 0.62, 0.05] },
     sharp: { shares: [0, 0.12, 0.4, 0.72, 0.92, 1], wide: [0.5, 0.75, 1, 0.8, 0.35, 0.02] },
     leaf: { shares: [0, 0.1, 0.24, 0.38, 0.5, 0.58, 0.66, 0.8, 0.92, 1], wide: [0.1, 0.42, 0.8, 0.97, 1, 1, 0.95, 0.72, 0.38, 0.02], edges: [[1, 1.04, 0.94, 1.05, 0.96, 1.03, 0.95, 1.06, 0.95, 1], [1, 0.95, 1.05, 0.95, 1.02, 0.6, 1.02, 0.94, 1.08, 1]] }, // with a bite in it
@@ -25,6 +26,14 @@ const between = (row, i, share) => row[i].map((next, k) => {
     return value + share * (from + share * (3 * (next - value) - 2 * from - to + share * (2 * (value - next) + from + to)));
 });
 /** The same line with a point more between every two, so that a wrist is a bend and no corner. */
+/** The place so far on along a line. */
+function after(line, far) {
+    for (let i = 1, left = far; ; i++) {
+        const [a, b] = [line[i - 1], line[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1]), share = left / long;
+        if (share <= 1 || i === line.length - 1) return [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share];
+        left -= long;
+    }
+}
 const rounded = (line) => line.flatMap((point, i) => (i ? [between(line, i, 0.5), point] : [point]));
 
 /**
@@ -46,8 +55,9 @@ function shaped({ arm: open, fans = [], blades, over, short, grain: drawn, rest 
     const turned = (angle, middle) => (folds ? rest.turn + (angle - middle) * rest.tight : angle), reach = (far) => far * (folds ? rest.long : 1);
     const middleOf = (angles) => (Math.min(...angles) + Math.max(...angles)) / 2;
 
-    const first = blades?.list[0][2] ?? 0, ahead = arm ? unit([arm[1][0], arm[1][1], 0]) : [Math.cos(turned(first, middleOf(blades.list.map((one) => one[2]))) * DEGREE), Math.sin(turned(first, middleOf(blades.list.map((one) => one[2]))) * DEGREE)], { from, ends, wide, flat } = SHOULDER;
-    const muscle = tube([[from, 0.05], [0, 0], ...ends.map((far) => [ahead[0] * far, ahead[1] * far])].map((at) => place(at)), wide.map((value) => value * whole), { flat, across: back, tones: [0, 0, 0.05, 0.12].map((share) => mix(colours.hide.lit, colours.hide.dark, share)), around: 7, rings: 4 });
+    // its muscle goes where the wing goes, folded too
+    const rays = (fans[0]?.rays ?? blades.list.map(([, , angle]) => [angle])).map(([angle]) => angle), first = arm?.slice(0, 3) ?? [[0, 0]], ahead = first.length > 2 ? first : [...first, go(first.at(-1), turned(arm ? middleOf(rays) : rays[0], middleOf(rays)), 1)], { from, ends, wide, flat } = SHOULDER;
+    const muscle = tube([[from, 0.05], [0, 0], ...ends.map((far) => after(ahead, far))].map((at) => place(at)), wide.map((value) => value * whole), { flat, across: back, tones: [0, 0, 0.05, 0.12].map((share) => mix(colours.hide.lit, colours.hide.dark, share)), around: 7, rings: 4 });
     muscle.rounds = wide.flatMap(() => Array.from({ length: 7 }, (_, k) => 1 - Math.abs((k / 7) * 2 - 1)));
     pieces.push(muscle);
     if (arm) {

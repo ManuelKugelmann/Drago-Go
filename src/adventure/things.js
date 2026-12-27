@@ -4,7 +4,7 @@
 import { CATEGORIES } from '../data/dragons.js';
 import { WORLD_COLORS as C } from '../data/palette.js';
 import { drawStanding } from './art.js';
-import { bushLooks } from './bushes.js';
+import { buildsOf } from './builds.js';
 import { SEAT } from './farewell.js';
 import { drawFunkel } from './funkel.js';
 import { thingPicture } from './thingsArt.js';
@@ -297,13 +297,14 @@ function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under 
  * ringed: a ring in the colour of its kind lies round a spot for a dragon's power; without it whoever shows the place marks the spot itself.
  */
 export function drawThing(ctx, island, state, thing, T, art, left = false, ringed = true) {
+    const look = buildsOf(island).get(thing.id);
     const view = {
-        left, ringed,
+        left, ringed, build: look?.build,
         done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', theme: island.theme, needs: thing.needs,
         turned: island.tiles[thing.y][thing.x - 1] === 'river',
     };
-    const painted = thingPicture(thing.kind, view, art), look = bushLooks(island).get(thing.id), foot = [(thing.x + 0.5) * T, (thing.y + 0.96) * T];
-    if (look) { // a bush grows and turns about its foot
+    const painted = thingPicture(thing.kind, view, art), foot = [(thing.x + 0.5) * T, (thing.y + 0.96) * T];
+    if (look) { // it grows and turns about its foot
         ctx.save();
         ctx.translate(...foot);
         ctx.scale(look.flip ? -look.grown : look.grown, look.grown);

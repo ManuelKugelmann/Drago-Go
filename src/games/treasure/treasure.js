@@ -3,6 +3,7 @@
 // Some clues go the other way: the map shows the treasure and the child names its point with one of the buttons that then
 // stand in the dig button's place (or with the keys 1, 2, 3).
 import '../../kit/weighed.css';
+import { tapOn } from '../hand.js';
 import './treasure.css';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
@@ -72,7 +73,14 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach })
         board.show({ pick: null, holes: [], trace: null, coins: [...coins], flag: clue.mark === 'flag' ? clue.start : null, cross: reading() ? clue.at : null });
         say(current === 0 ? TEXT.first(NEEDED, CLUES) : reading() ? TEXT.read(current + 1, CLUES) : TEXT.next(current + 1, CLUES));
         // the first steps of the way, not all of it: the place is for the child to find
-        teach.point(reading() ? choices : map, undefined, reading() ? null : () => ({ points: clue.way.slice(0, 2).map(board.pointOf) }));
+        teach.steps(() => (reading() ? [
+            { on: map, line: 'Auf der Karte siehst du, wo der Schatz liegt.' },
+            { on: choices, line: 'Tippe an, wie dieser Punkt heißt.', way: tapOn(...choices.children) }, // one of them
+        ] : [
+            { on: $('.treasure-note'), line: 'Auf dem Zettel steht, wo der Schatz liegt.' },
+            { on: map, line: 'Setz dein Zeichen auf der Karte genau dorthin.', way: () => ({ points: clue.way.slice(0, 2).map(board.pointOf) }) },
+            { on: dig, line: 'Dann tippe auf „Hier graben!“', way: tapOn(dig) },
+        ]));
     }
 
     /** The child's answer: the place it digs at, or the point it read off the map. */

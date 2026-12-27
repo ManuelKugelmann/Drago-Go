@@ -1,6 +1,6 @@
-// The strut a child who is stuck could try next. Pure. The `frame` of a level (src/data/builder.js) ties its knots to
+// The strut a child who is stuck could try next, and all of them for a bridge that is braced without the child. Pure. The `frame` of a level (src/data/builder.js) ties its knots to
 // the banks; after that every joint of the deck wants a strut to something that holds, and then a second one.
-import { joints, strutFault, strutsLeft } from './site.js';
+import { join, joints, strutFault, strutsLeft } from './site.js';
 
 /** -> { a, b } (keys of two joints), or null when no strut is left or nothing more would help. */
 export function hintFor(site) {
@@ -18,4 +18,10 @@ export function hintFor(site) {
         }
     }
     return null;
+}
+
+/** Sets every strut the hints name, one after the other: a closed deck holds then (tests/games-builder.test.mjs). */
+export function brace(site) {
+    site.struts = [];
+    for (let hint = hintFor(site); hint; hint = hintFor(site)) join(site, hint.a, hint.b);
 }

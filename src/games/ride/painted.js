@@ -5,7 +5,7 @@ import { artPath } from '../../art.js';
 import { lineTone } from '../line-tone.js';
 import { inHour } from '../hour.js';
 import { paintingFor } from '../place.js';
-import { MARKS, RINGS, themeInHour } from './themes.js';
+import { RING, themeInHour } from './themes.js';
 
 const TAU = Math.PI * 2;
 export const INK = '#3a2418'; // what is written
@@ -55,14 +55,14 @@ function standing(image, side, scale, look = '') {
     return canvas;
 }
 
-function disc(kind, scale) {
+function disc(scale) {
     const { canvas, ctx } = sheet(DISC * 2 + 8, DISC * 2 + 8, scale), ring = (r, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(DISC, DISC + 4, r, 0, TAU); ctx.fill(); };
     ctx.translate(0, 3);
     ring(32, 'rgb(27 43 58 / 0.22)');
     ctx.translate(0, -3);
-    const line = lineTone(RINGS[kind]);
+    const line = lineTone(RING);
     ring(31, line);
-    ring(29.5, RINGS[kind]);
+    ring(29.5, RING);
     ring(29.5, shade(ctx, DISC - 26, DISC + 34, 'rgb(255 246 226 / 0.34)', 'rgb(255 246 226 / 0)', 'rgb(58 36 24 / 0.22)')); // light from above, as on every thing
     ring(24.8, line);
     const paper = ctx.createRadialGradient(DISC - 8, DISC - 6, 4, DISC, DISC + 4, 26);
@@ -70,19 +70,6 @@ function disc(kind, scale) {
     paper.addColorStop(0.7, '#fff6e2');
     paper.addColorStop(1, '#ecd9b2');
     ring(24, paper);
-    const x = DISC + 23, y = DISC - 20, dot = (r, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
-    dot(13.4, line);
-    dot(12, RINGS[kind]);
-    ctx.fillStyle = MARKS[kind];
-    ctx.strokeStyle = line;
-    ctx.lineWidth = 1.4;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    if (kind === 'boost') for (const [dx, dy] of [[2, -9], [-5.5, 1.4], [-0.5, 1.4], [-2, 9], [5.5, -1.8], [0.5, -1.8]]) ctx.lineTo(x + dx, y + dy);
-    else for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 4.2 : 8.6; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
     return canvas;
 }
 
@@ -176,7 +163,7 @@ export async function createPainter(theme, hour = null) {
             plants: [trees.map((tree) => inHour(standing(tree, PLANT, k), hour)), trees.map((tree) => inHour(standing(tree, PLANT, k, pale), hour))], // the rock in the way stays bright: it has to be seen
             small: small.map((one) => inHour(standing(one, SMALL, k), hour)),
             rocks: [standing(stone, ROCK, k), standing(stone, ROCK, k, pale)],
-            discs: { boost: disc('boost', k), star: disc('star', k) }, coin: coin(k), boards: [signboard(k, false), signboard(k, true)],
+            disc: disc(k), coin: coin(k), boards: [signboard(k, false), signboard(k, true)],
             flags: { warn: flag(k, '#ffd97a', '#e79c35'), open: flag(k, '#ff9a72', '#d9482b'), passed: flag(k, '#a5e6b8', '#3fa985') },
         };
     }
@@ -243,7 +230,7 @@ export async function createPainter(theme, hour = null) {
         /** What grows on the slope; on burnt ground nothing does. */
         small(ctx, x, y, side, seed) { if (made.small.length) ctx.drawImage(made.small[Math.floor(hash(seed) * made.small.length)], x - side / 2, y - side, side, side); },
         rock(ctx, x, y, lane) { const side = lane ? ROCK * 0.88 : ROCK; ctx.drawImage(made.rocks[lane], x - side / 2, y - side + side * 0.2, side, side); },
-        number(ctx, kind, x, y, size) { const side = (DISC * 2 + 8) * size; ctx.drawImage(made.discs[kind], x - DISC * size, y - (DISC + 4) * size, side, side); },
+        number(ctx, x, y, size) { const side = (DISC * 2 + 8) * size; ctx.drawImage(made.disc, x - DISC * size, y - (DISC + 4) * size, side, side); },
         coin(ctx, x, y, size, turn) { ctx.drawImage(made.coin, x - 9 * size * turn, y - 9 * size, 18 * size * turn, 18 * size); },
         board(ctx, x, y, chosen) { ctx.drawImage(made.boards[chosen ? 1 : 0], x - 3, y - 3, 88, 40); },
         flag(ctx, kind, x, y, wide, flutter) { ctx.save(); ctx.translate(x, y); ctx.transform(1, flutter / wide, 0, 1, 0, 0); ctx.drawImage(made.flags[kind], -2 * (wide / 56), 0, 62 * (wide / 56), 40 * (wide / 56)); ctx.restore(); },

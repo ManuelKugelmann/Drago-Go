@@ -116,6 +116,24 @@ test('the wagons behind the first one carry nothing the task is about', () => {
     }
 });
 
+test('on foot: the dragon is where the drive is, stands at the bridge from the start, walks over the deck and on to the far bank without lifting off', () => {
+    const level = levelOf('brook'), site = held(level), run = createCrossing(site), train = createTrain(1, LEAD, true), gaits = new Set();
+    assert.ok(isUp(train) && isStill(train, false) && train.dragon.x === START);
+    let highest = 0;
+    while (!isOver(run)) {
+        stepCrossing(run);
+        followTrain(train, run, STEP);
+        if (isOver(run)) break;
+        assert.ok(Math.abs(train.dragon.x - run.x) < 1e-9);
+        gaits.add(train.dragon.gait);
+        highest = Math.max(highest, train.dragon.y - (train.dragon.ground ?? 0));
+    }
+    assert.equal(run.phase, 'across');
+    assert.ok(!gaits.has('fly') && gaits.has('walk') && highest < 0.2, `${[...gaits]}, ${highest} cells over the deck`);
+    followTrain(train, null, 1, false);
+    assert.ok(isUp(train) && train.dragon.x === START);
+});
+
 test('a larger dragon stands further in front of its wagon', () => {
     const train = createTrain(1, LEAD + 0.6);
     followTrain(train, null, 3, true);

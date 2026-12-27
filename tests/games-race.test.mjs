@@ -277,24 +277,24 @@ test('the course: straight and level before every gate, no wild bends or hills, 
 
 // ---- whole races ----
 
-test('a race takes a minute to a minute and a half, whatever the child does, and always leaves time to think', () => {
+test('a race takes one to two minutes, whatever the child does, and always leaves time to think', () => {
     for (const subject of SUBJECTS) for (const grade of [1, 2, 3, 4, 5, 7, 9, 11, 13]) {
         for (const play of [undefined, lane(0), fidget, child(1), child(0)]) for (let seed = 1; seed <= 4; seed++) {
             const { run, shown } = race(seed * 13 + grade, subject, grade, play);
-            assert.ok(run.t > 58 && run.t < 94, `${subject} ${grade}: ${run.t.toFixed(0)} s`);
+            assert.ok(run.t > 58 && run.t < 125, `${subject} ${grade}: ${run.t.toFixed(0)} s`); // the longest: every gate wrong, and every line about it read
             shown.forEach((seconds, i) => assert.ok(seconds > thinkSeconds(run.gates[i], grade) - 0.35, `${subject} ${grade}: only ${seconds.toFixed(2)} s for "${run.gates[i].question}"`));
         }
     }
 });
 
-test('a child who knows no answer does not fly much longer than one who knows all: a wind makes up for the missing gusts', () => {
+test('a child who knows no answer flies longer only by the lines it reads about them: a wind makes up for the missing gusts', () => {
     for (const subject of SUBJECTS) for (const grade of [1, 3, 5, 9, 13]) for (let seed = 1; seed <= 3; seed++) {
         const all = race(seed * 7 + grade, subject, grade, child(1)), none = race(seed * 7 + grade, subject, grade, child(0));
         assert.equal(none.run.good, 0);
-        // a wrong gate shows its answer 0.8 s longer than a right one; more than that the child is not kept
+        // a wrong gate shows its answer, and how one gets to it, for 5 s at most: 3.6 s longer than a right one; more than that the child is not kept
         const longer = none.run.t - all.run.t;
-        assert.ok(longer > 0 && longer < levelFor(grade).gates * 1.1 + 1, `${subject} ${grade}: ${longer.toFixed(1)} s longer`);
-        assert.ok(none.run.t < 90, `${subject} ${grade}: ${none.run.t.toFixed(0)} s with every gate wrong`);
+        assert.ok(longer > 0 && longer < levelFor(grade).gates * 4 + 1, `${subject} ${grade}: ${longer.toFixed(1)} s longer`);
+        assert.ok(none.run.t < 125, `${subject} ${grade}: ${none.run.t.toFixed(0)} s with every gate wrong`);
     }
 });
 

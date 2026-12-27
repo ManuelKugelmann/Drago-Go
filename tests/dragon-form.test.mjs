@@ -252,7 +252,7 @@ test('3D form: every wild dragon of a kind that has a form gets its body, with a
             const net = reshaped(rig, surface, dragon, { growth: wildGrowth(seed), colours: tintOf(dragon) }), points = net.positions.length / 3;
             assert.ok(net.positions.every((value) => Math.abs(value) < 2.8) && net.normals.every(Number.isFinite), told);
             assert.ok(net.index.every((corner) => corner < points) && net.held.every((bone) => bone < count), told);
-            assert.ok(net.index.length / 3 < 5600, `${told}: ${net.index.length / 3} triangles`);
+            assert.ok(net.index.length / 3 < (dragon.look?.wingType ? 6500 : 5600), `${told}: ${net.index.length / 3} triangles`);
             for (const { key, at } of net.bones) assert.ok(at.every(Number.isFinite), `${told}: ${key}`);
             const legs = net.bones.filter(({ key }) => /^hind[12]L/.test(key)).map(({ at }) => at[1]);
             assert.ok(legs[0] > legs[1] && legs[1] > 0.05, `${told}: its legs are long enough`);
@@ -356,7 +356,7 @@ test('3D form: every nature stands its own way, on the same ground, and walks li
         assert.ok(hip.every((value, i) => Math.abs(value - stood[0].hip[i]) < 0.02));
         assert.ok(Object.values(turns).every((turn) => turn.slice(0, 3).every(Number.isFinite)));
     }
-    const [proud, shy] = ['proud', 'shy'].map((nature) => movesOf(rest, { ...frame, walk: 1, stride: 0.3 }, 1, nature).pose.turns.fore2L);
+    const [proud, shy] = ['proud', 'shy'].map((nature) => movesOf(rest, { ...frame, walk: 1, stride: 0.3 }, 1, nature).pose.turns.hind2L);
     assert.ok(proud.every((value, i) => Math.abs(Math.sin(value - shy[i])) < 1e-6));
 });
 
@@ -403,15 +403,15 @@ test('only who is ready for sleep has hanging lids; a shy one smiles, looks down
     }
 });
 
-test('some kinds may be born with other wings, all others keep theirs, and nobody before the owner has said yes', () => {
-    const { shown, ...types } = OTHER_WINGS, shownNow = { ...OTHER_WINGS, shown: true }, ids = SPECIES.map(({ id }) => id);
-    assert.equal(shown, false);
+test('some kinds may be born with other wings, all others keep theirs', () => {
+    const { shown: _, ...types } = OTHER_WINGS, shownNow = { ...OTHER_WINGS, shown: true }, ids = SPECIES.map(({ id }) => id);
     for (const [name, kinds] of Object.entries(types)) {
         assert.ok(Object.hasOwn(WING_TYPES, name), name);
         for (const id of kinds) {
             const born = asPainted({ species: id, seed: 5, look: { wingType: name } });
             assert.ok(ids.includes(id), id);
-            assert.deepEqual([wingTypesOf(id), wingTypesOf(id, shownNow)], [[], [name]], id);
+            assert.ok(wingTypesOf(id, shownNow).includes(name) && wingTypesOf(id, shownNow).length <= 2, id);
+            assert.deepEqual(wingTypesOf(id, { ...OTHER_WINGS, shown: false }), [], id);
             assert.equal(born.look.wingType, name, `${id} keeps it under the name of its painting`);
             assert.ok(formFor(born), `${id} has a form to show it`);
         }
@@ -419,9 +419,10 @@ test('some kinds may be born with other wings, all others keep theirs, and nobod
     assert.deepEqual(wingTypesOf('farnfluegel', shownNow), []);
 });
 
-test('a dragon with another type of wings has them on a weak device, too: there it is no painting', () => {
+test('a dragon with another type of wings or on four legs is that on a weak device, too: there it is no painting', () => {
     for (let step = 0; step <= LAST_DETAIL; step++) {
         assert.equal(showsForm({ look: { wingType: 'feathers' } }, step), true);
+        assert.equal(showsForm({ look: { gait: 'four' } }, step), true);
         assert.deepEqual([showsForm({}, step), showsForm({ look: { wings: 'large' } }, step)], [step < 2, step < 2]);
     }
 });

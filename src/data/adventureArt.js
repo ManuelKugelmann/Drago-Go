@@ -55,16 +55,31 @@ export const SMALL_ART = {
     cave: { high: [pebble('encounter/rock', 0.35)], low: [pebble('encounter/rock', 0.35)] }, // its moss is too green for a cave, but taken further to the floor's colour it is not seen
 };
 
-// The things of a level, by kind and state. `themes` holds what looks different in one theme.
+// What lies on a thing belongs to the place: snow, moss, sand (scripts/weather-things.py).
+const inPlace = (place) => {
+    const art = (name) => `adventure/${place}-${name}`;
+    return {
+        chest: { open: [art('chest-open'), art('chest-iron-open')], closed: [art('chest-closed'), art('chest-iron-closed')] },
+        gate: { open: art('gate-open'), closed: art('gate-closed') },
+        shrine: { closed: art('shrine') },
+        boulder: { closed: art('boulder') },
+    };
+};
+// The stone guardian where no moss grows. half: one task solved, one to go
+const guardianIn = (place) => ({ open: `adventure/${place}-guardian-awake`, half: `adventure/${place}-guardian-stirring`, closed: `adventure/${place}-guardian-asleep` });
+const three = (name) => [name, `${name}-2`, `${name}-3`]; // a bush alone, with a small one, one over two others
+
+// The things of a level, by kind and state. `themes` holds what looks different in one theme. Several names: the builds of a thing,
+// so that two of a kind in one window differ (src/adventure/builds.js); every state has as many.
 // `power`: the spots for one kind of dragon, by that kind; a state without a picture is drawn in code
 // (the glint on the water before the ice floe, the puddle after the ice block).
 export const THING_ART = {
-    chest: { open: 'adventure/chest-open', closed: 'adventure/chest-closed' },
+    chest: { open: ['adventure/chest-open', 'adventure/chest-iron-open'], closed: ['adventure/chest-closed', 'adventure/chest-iron-closed'] },
     gate: { open: 'adventure/gate-open', closed: 'adventure/gate-closed' },
     secret: { open: 'adventure/secret-bed', closed: 'adventure/secret-crystal' },
     shrine: { closed: 'adventure/shrine' },
     bridge: { closed: 'adventure/bridge' },
-    bush: { open: 'adventure/berry-bush-empty', closed: 'adventure/berry-bush' }, // the map's own bush, in the tone of the places
+    bush: { open: three('adventure/berry-bush-empty'), closed: three('adventure/berry-bush') }, // the map's own bush, in the tone of the places
     boulder: { closed: 'adventure/boulder' },
     guardian: { open: 'adventure/guardian-awake', half: 'adventure/guardian-stirring', closed: 'adventure/guardian-asleep' }, // half: one task solved, one to go
     creature: { open: 'adventure/creature-moss-happy', closed: 'adventure/creature-moss' },
@@ -78,19 +93,25 @@ export const THING_ART = {
     },
     themes: {
         cave: {
-            bush: { open: 'adventure/cave-bush-empty', closed: 'adventure/cave-bush' },
+            ...inPlace('cave'),
+            bush: { open: three('adventure/cave-bush-empty'), closed: three('adventure/cave-bush') },
             exit: { open: 'adventure/cave-exit-open', closed: 'adventure/cave-exit-closed' },
             creature: { open: 'adventure/creature-glow-happy', closed: 'adventure/creature-glow' },
         },
         forest: {
+            ...inPlace('forest'),
             creature: { open: 'adventure/creature-mushroom-happy', closed: 'adventure/creature-mushroom' },
         },
         desert: {
-            bush: { open: 'adventure/desert-bush-empty', closed: 'adventure/desert-bush' },
+            ...inPlace('desert'),
+            guardian: guardianIn('desert'),
+            bush: { open: ['adventure/desert-bush-empty', 'adventure/desert-bush-empty-2'], closed: ['adventure/desert-bush', 'adventure/desert-bush-2'] },
             creature: { open: 'adventure/creature-sand-happy', closed: 'adventure/creature-sand' },
         },
         snow: {
-            bush: { open: 'adventure/snow-bush-empty', closed: 'adventure/snow-bush' },
+            ...inPlace('snow'),
+            guardian: guardianIn('snow'),
+            bush: { open: three('adventure/snow-bush-empty'), closed: three('adventure/snow-bush') },
             creature: { open: 'adventure/creature-snow-happy', closed: 'adventure/creature-snow' },
         },
     },

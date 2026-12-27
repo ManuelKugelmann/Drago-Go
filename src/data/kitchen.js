@@ -68,6 +68,12 @@ export const KITCHEN_TEXT = {
         measure: 'Noch zu wenig? Tippe weiter. Stimmt es? Dann rühr um!',
         cook: 'Noch zu kurz? Tippe weiter. Stimmt es? Dann koch los!',
     },
+    // the game explains itself, in each of its three steps: the slate, what is tapped, the button that ends it
+    steps: {
+        buy: ['Auf der Tafel steht, was wir kaufen.', 'Tippe Geld an, bis genau der Preis da liegt.', 'Stimmt es? Dann bezahle!'],
+        measure: ['Auf der Tafel steht, wie viel in den Topf soll.', 'Tippe an, was hineinkommt, bis es genau so viel ist.', 'Stimmt es? Dann rühr um!'],
+        cook: ['Auf der Tafel steht, wie lange es kochen soll.', 'Tippe Sanduhren an, bis die Zeit genau stimmt.', 'Stimmt es? Dann koch los!'],
+    },
     empty: { buy: 'Noch liegt kein Geld da.', measure: 'Der Topf ist noch leer.', cook: 'Noch läuft keine Sanduhr.' },
     full: 'Mehr passt nicht hin. Nimm mit „Eins zurück“ etwas weg!',
     back: 'Eins zurück',

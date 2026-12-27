@@ -13,7 +13,7 @@ import { berryReady } from './berry.js';
 import { canMorph, createFigure, STAND } from './figure.js';
 import { fitted, fitting, leapIn } from './headroom.js';
 import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
-import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
+import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
 import { calmGap, stirs } from './stir.js';
 import { coloursOf, prepareColours, recolours } from './colours.js';
 import { mirrored } from './rig/light.js';
@@ -211,6 +211,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
             const all = Boolean(made.figures); // a form can do all of it
             letMorph(motion, all || canMorph(dragon.species, made.parts));
             letPose(motion, all || Boolean(made.poses));
+            if (all) letPuff(motion);
             if (all || made.turns) letTurn(motion);
             if (all || made.ahead) letLookAhead(motion);
             if (again) { again = false; renew(); }

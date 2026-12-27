@@ -9,6 +9,7 @@ export const TEETH = {
     hunter: { wide: 1.25, front: 0.32, back: 0.36, blunt: 1.9, gap: 0.04, big: { at: 2, long: 0.74, blunt: 1.5 }, low: 0.85 }, // a fox
     fangs: { wide: 1.1, front: 0.16, back: 0.14, blunt: 2.4, gap: 0.05, big: { at: 2, long: 0.78, blunt: 1.4 }, low: 0.6, out: { every: 99, first: 2, long: 0.022 } }, // a bat, a cat
     fish: { wide: 0.95, front: 0.42, back: 0.3, blunt: 1.25, gap: 0.03, low: 0.9, shift: 0.5 }, // a pike
+    tusks: { wide: 1.6, front: 0.3, back: 0.34, blunt: 1.9, gap: 0.04, big: { at: 2, long: 0.6, blunt: 1.6 }, low: 0.9, out: { every: 99, first: 3, long: 0, low: 0.038 } }, // a wild boar: one from below on each side
     gator: { wide: 1.5, front: 0.62, back: 0.5, blunt: 1.45, gap: 0.26, uneven: 0.3, big: { at: 2, long: 0.98, blunt: 1.5 }, low: 0.95, shift: 0.5, out: { every: 2, first: 0, long: 0.02, low: 0.016 } }, // an alligator
 };
 
@@ -18,6 +19,6 @@ export const KIND_TEETH = {
     sandschnauz: 'hunter', duenenhuepfer: 'gnaw', sonnenschuppe: 'small', kaktuskralle: 'none',
     moosruecken: 'flat', blattwedel: 'flat', pilzhuetchen: 'none', farnfluegel: 'small',
     plitschling: 'small', wellenwusel: 'fish', perlenauge: 'none', seerosenschweif: 'fish',
-    glutnase: 'gator', funkenfloh: 'gnaw', kohlebauch: 'hunter', flackerschweif: 'hunter',
-    kieselkopf: 'flat', gipfelgucker: 'flat', felsenpurzel: 'hunter', echohorn: 'fangs',
+    glutnase: 'gator', funkenfloh: 'gnaw', kohlebauch: 'tusks', flackerschweif: 'hunter',
+    kieselkopf: 'flat', gipfelgucker: 'flat', felsenpurzel: 'tusks', echohorn: 'fangs',
 };

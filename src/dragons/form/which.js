@@ -4,7 +4,7 @@ import { KIND_FORMS, PAINTED } from '../../data/dragonForms.js';
 import { PLAIN_FROM } from '../../fidelity.js';
 
 /** What of a look a form can show (reshape.js, worn.js, tint.js); what a dragon wears on its head is only painted. */
-const SHOWN = ['element', 'style', 'shape', 'horns', 'wings', 'wingShape', 'wingType', 'stature', 'eyes', 'lashes', 'tail', 'fins', 'back', 'claws', 'iris', 'snout', 'marks', 'teeth', 'ears', 'aura', 'skin', 'gait', ...Object.keys(GROWTHS).flatMap((part) => [part, `${part}Of`])];
+const SHOWN = ['element', 'style', 'shape', 'horns', 'wings', 'wingShape', 'wingType', 'stature', 'eyes', 'lashes', 'tail', 'fins', 'back', 'claws', 'iris', 'snout', 'marks', 'teeth', 'ears', 'aura', 'skin', 'gait', 'neck', 'breast', 'roots', 'mushroom', 'capTint', ...Object.keys(GROWTHS).flatMap((part) => [part, `${part}Of`])];
 const canShow = (look) => Object.keys(look ?? {}).every((key) => SHOWN.includes(key));
 
 /** -> what loadForm() wants for this dragon, or null: it stays painted, as its kind has no form yet or it wears a thing no form has. */
@@ -13,5 +13,5 @@ export function formFor({ species, look }, forms = KIND_FORMS) {
     return PAINTED.shown && PAINTED.forms.includes(forms[species]) ? `${forms[species]}-painted` : forms[species];
 }
 
-/** Whether it is shown as its form at this step of detail: a weak device shows the painting, but no painting has another type of wings. */
-export const showsForm = ({ look }, step) => step < PLAIN_FROM || Boolean(look?.wingType);
+/** Whether it is shown as its form at this step of detail: a weak device shows the painting, but no painting has another type of wings, goes on four legs or wears another mushroom than the painted one. */
+export const showsForm = ({ look }, step) => step < PLAIN_FROM || Boolean(look?.wingType) || look?.gait === 'four' || Boolean(look?.mushroom || look?.capTint);

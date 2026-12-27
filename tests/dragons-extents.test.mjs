@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { RIGGED } from '../src/data/dragonArt.js';
-import { extentsOf, feetOf } from '../src/dragons/extents.js';
+import { extentsOf, feetOf, standOf } from '../src/dragons/extents.js';
 import { stillFrame } from '../src/dragons/painted/motion.js';
 import { poseOf } from '../src/dragons/painted/rig/pose.js';
 import { moved } from '../src/dragons/painted/rig/skin.js';
@@ -23,6 +23,10 @@ test('lying it is longer and lower than standing, in the air it is widest', () =
         assert.ok(lie.long > 1.1 * stand.long && lie.tall < 0.7 * stand.tall && fly.wide > stand.wide && fly.long > stand.long);
     }
     assert.deepEqual(extentsOf(7), extentsOf(1));
+});
+
+test('on four legs it is longer and lower than on two', () => {
+    for (const growth of [0, 0.5, 1]) { const [two, four] = [undefined, { gait: 'four' }].map((look) => extentsOf(growth, standOf(look))); assert.ok(four.long > 1.2 * two.long && four.tall < 0.85 * two.tall && four.rump === two.rump); }
 });
 
 test('a scene can ask where the feet stand: one on the floor line, the other beside it and hardly higher', () => {

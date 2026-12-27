@@ -1,6 +1,6 @@
 // Lets live dragons that stand side by side play with each other now and then (games.js): the moving part.
 import { walkOf } from '../canvas.js';
-import { extentsOf } from '../extents.js';
+import { extentsOf, standOf } from '../extents.js';
 import { LIVE } from '../painted/canvas.js';
 import { beatsOf, longOf, nearOf, nextGame, pauseOf } from './games.js';
 
@@ -10,7 +10,7 @@ const AT_EACH_OTHER = 0.6; // how far to the side the other one is, for its eyes
 /** px a second it walks, as its feet go. */
 const paceOf = ({ friend, growth, node }) => { const { seconds, stride } = walkOf(friend, { mood: 'happy', growth }); return (stride * LIVE.height * node.clientHeight) / seconds; };
 /** px from its middle to its snout or to the tip of its tail, whichever is farther: it turns round right beside the other one. */
-const reachOf = ({ reach, growth, node }) => { const { ahead, behind } = extentsOf(growth ?? 1); return reach ?? Math.max(ahead, behind) * LIVE.height * node.clientHeight; };
+const reachOf = ({ reach, growth, node, friend }) => { const { ahead, behind } = extentsOf(growth ?? 1, standOf(friend?.look)); return reach ?? Math.max(ahead, behind) * LIVE.height * node.clientHeight; };
 /** A box may be shown larger or smaller than it is laid out: what is measured on the screen, in its own px. */
 const laidOut = ({ node }, seen) => seen * (node.offsetWidth / node.getBoundingClientRect().width || 1);
 

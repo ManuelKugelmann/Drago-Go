@@ -7,6 +7,7 @@ import { again, arrive, right as cheer } from '../../motion.js';
 import { closed } from '../../storage/learned.js';
 import { strewnStyle } from '../../space/strewn.js';
 import { tapOn } from '../hand.js';
+import { pause, toRead } from '../../pause.js';
 import { columnsFor, isPair, newBoard, rating } from './rules.js';
 import { SIZES } from '../../data/sizes.js';
 
@@ -106,15 +107,16 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch, fi
         button.classList.add('miss');
         other.button.classList.add('miss');
         for (const each of [other.button, button]) again(each, { delay: TURNED });
-        say(other.card.side === card.side ? board.same[card.side] : 'Die gehören nicht zusammen. Merk sie dir!');
+        // a sum with a wrong result: the dragon says how it is worked out, and the two stay open as long as that takes to read
+        const why = other.card.side !== card.side && (other.card.why ?? card.why);
+        say(other.card.side === card.side ? board.same[card.side] : why || 'Die gehören nicht zusammen. Merk sie dir!');
         showCount();
         locked = true;
-        setTimeout(() => {
-            if (!grid.isConnected) return; // the game was closed during the pause
+        pause(grid, why ? toRead(why) : LOOK, () => {
             turnDown(button, index);
             turnDown(other.button, other.index);
             locked = false;
-        }, LOOK);
+        });
     });
 
     stage.append(rule, count, grid);

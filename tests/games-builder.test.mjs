@@ -8,12 +8,12 @@ import { mathsTask } from '../src/tasks/maths.js';
 import { STEP, STRENGTH, createTruss, stepTruss } from '../src/games/builder/truss.js';
 import { blueprint, createSite, isClosed, join, joints, laidPlanks, lay, openings, slotFor, strutFault, strutsLeft, takePlank, takeStrut } from '../src/games/builder/site.js';
 import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
-import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, BRIDGES } from '../src/games/builder/rules.js';
+import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, bridgesFor, crossingFor, isNovel, BRIDGES } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
 import { PLACES, SACK, SUM_MOST, heldOf, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from '../src/games/builder/load.js';
 import { change, judgePay, moneyText, priceFor, priceSum } from '../src/games/builder/price.js';
 import { MONEY } from '../src/games/coins.js';
-import { hintFor } from '../src/games/builder/hint.js';
+import { brace, hintFor } from '../src/games/builder/hint.js';
 import { createView, jointAt, tapOn, tileAt, tileOf, toX, toY } from '../src/games/builder/view.js';
 import { braced, decked, decksOf, greatestLoad, holding, newSite, strutPairs, withPiles } from './builder-static.mjs';
 import { createFresh } from '../src/games/fresh.js';
@@ -224,7 +224,7 @@ test('a thing to work out counts once, and only when the first choice was right'
     takePlank(site, id(3));
     lay(site, id(3), 8); // laying it again makes nothing good
     assert.deepEqual(tallyOf([{ site, missed }]), { asked: 2, right: 1 });
-    assert.equal(neededOf(10), 7);
+    assert.equal(neededOf(10), 8);
 });
 
 // ---------- the wagon's load ----------
@@ -336,14 +336,15 @@ test('working planks, prices and loads out always gets enough right at the first
         const won = { trying: 0, knowing: 0 };
         let asked = 0;
         for (let round = 0; round < ROUNDS; round++) for (const [name, way] of [['trying', asLaid], ['knowing', fits]]) {
-            const bridges = shuffled(random, trip.levels).slice(0, BRIDGES).map((id) => { const level = pick(random, withPiles(levelOf(id))); return { site: createSite(level, shuffled(random, level.pile.map((cells) => ({ cells, value: cells, text: String(cells) })))), missed: [] }; });
+            const crossing = crossingFor(round), bridges = shuffled(random, [...trip.levels, ...trip.levels]).slice(0, bridgesFor(crossing)).map((id) => { const level = pick(random, withPiles(levelOf(id))); return { site: createSite(level, shuffled(random, level.pile.map((cells) => ({ cells, value: cells, text: String(cells) })))), missed: [] }; });
             for (const bridge of bridges) {
                 layDeck(bridge.site, bridge.missed, way(bridge.site));
                 // a load put in without working it out: so many of one kind, or any of the 63 ways to choose among many kinds
                 const load = loadFor({ subject: 'math', grade: integer(random, 1, 6), turn: integer(random, 0, 5), random });
                 const guess = load.story === 'sum' ? chosen(integer(random, 1, (1 << PLACES) - 1)) : places(integer(random, 1, PLACES));
-                bridge.cargo = { done: true, missed: name === 'trying' && judgeLoad(load, guess) !== 'right' };
-                bridge.price = { done: true, missed: name === 'trying' && integer(random, 1, 8) !== 3 }; // money handed over at a guess: a few of the 63 ways to choose pay
+                // who crosses says which of the two a round asks for, if any
+                bridge.cargo = crossing === 'cart' ? { done: true, missed: name === 'trying' && judgeLoad(load, guess) !== 'right' } : null;
+                bridge.price = crossing === 'train' ? { done: true, missed: name === 'trying' && integer(random, 1, 8) !== 3 } : null; // money handed over at a guess: a few of the 63 ways to choose pay
             }
             const tally = tallyOf(bridges);
             asked += tally.asked;
@@ -444,6 +445,7 @@ function numberLines() {
             for (const id of used) lay(site, id, 0);
             boards.add(equation(site));
             said.add(isClosed(site) ? BUILDER_TEXT.closed(gapText(site)) : equation(site));
+            if (isClosed(site)) said.add(BUILDER_TEXT.braced(gapText(site)));
             for (const plank of site.planks) {
                 const fault = plank.at === null && misfit(site, plank.id);
                 if (fault) said.add(BUILDER_TEXT.long(fault.sum, gapText(site)));
@@ -454,8 +456,11 @@ function numberLines() {
 }
 
 test('what is said is short enough for two lines above the picture, the sum for its board (62 and 35 letters, measured at 360 px)', () => {
-    const { closed, long, won, pause, bridges, ...texts } = BUILDER_TEXT, { said, boards } = numberLines();
-    const lines = [...LEVELS.map((level) => bridges(3, level.say)), ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text))), ...said];
+    const { closed, braced: standing, long, won, pause, bridges, ...texts } = BUILDER_TEXT, { said, boards } = numberLines();
+    const { comes } = BUILDER_TEXT;
+    assert.deepEqual(Object.keys(comes), ['walk', 'cart', 'train']);
+    for (const level of LEVELS) assert.ok((level.when ?? []).every((crossing) => comes[crossing]), level.id);
+    const lines = [...LEVELS.map((level) => bridges(3, level.say)), ...Object.values(comes).flat().map((line) => bridges(3, line)), ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text))), ...said];
     for (const line of lines) assert.ok(line.length <= 62, `${line.length}: ${line}`);
     for (const line of boards) assert.ok(line.length <= 35, `${line.length}: ${line}`);
 });
@@ -566,6 +571,37 @@ test('the hint shows a strut that can be laid, and following hints alone brings 
                 join(site, hint.a, hint.b);
             }
             assert.ok(testDrive(site).crossed, `${level.id}: ${ids} with ${site.struts.map((strut) => `${strut.a}–${strut.b}`)}`);
+        }
+    }
+});
+
+test('who crosses changes from round to round: on foot (one bridge more, also where a stage has too few), the cart, the train', () => {
+    assert.deepEqual([0, 1, 2, 3, 4].map(crossingFor), ['walk', 'cart', 'train', 'walk', 'cart']);
+    assert.deepEqual(['walk', 'cart', 'train'].map(bridgesFor), [BRIDGES + 1, BRIDGES, BRIDGES]);
+    for (const grade of [1, 3, 6]) {
+        for (let built = 0; built < 24; built++) {
+            const levels = roundFor({ grade, built, random: seeded(built + 9), fresh: createFresh(), bridges: bridgesFor(crossingFor(built)) });
+            assert.equal(levels.length, bridgesFor(crossingFor(built)), `grade ${grade}, round ${built}: ${levels.map((level) => level.id)}`);
+            assert.equal(new Set(levels.map((level) => level.id)).size, levels.length);
+        }
+    }
+    assert.ok(STAGES[0].opens.includes(roundFor({ grade: 1, built: 0, random: seeded(4), bridges: 3 })[0].id), 'the very first bridge stays one with a rock under each bank');
+    assert.deepEqual([0, 1, 2, 3].map(isNovel), [true, true, true, false]);
+    for (let built = 0; built < 3; built++) { // each of them comes first where it is easy
+        for (const level of roundFor({ grade: 4, built, random: seeded(built), bridges: bridgesFor(crossingFor(built)) })) assert.ok(STAGES[0].levels.includes(level.id), `round ${built}: ${level.id}`);
+    }
+});
+
+test('except for the train every deck of every pile stands braced by itself and holds', () => {
+    for (const level of WITH_PILES) {
+        for (const ids of decksOf(level).values()) {
+            const site = decked(level, ids);
+            brace(site);
+            assert.ok(site.struts.length <= level.struts, `${level.id}: ${site.struts.length} struts`);
+            const before = site.struts.map((strut) => `${strut.a}–${strut.b}`);
+            brace(site); // once more, as after a plank was taken and laid again: the same bridge
+            assert.deepEqual(site.struts.map((strut) => `${strut.a}–${strut.b}`), before);
+            assert.ok(testDrive(site).crossed, `${level.id} ${level.pile}: ${ids} with ${before}`);
         }
     }
 });

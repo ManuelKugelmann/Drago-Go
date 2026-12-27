@@ -1,4 +1,5 @@
 // The small things of the background, drawn by code: light without an edge, leaf, flake and bird with a lighter and a darker side.
+import { shinePixels } from './shine.js';
 import { CELLS } from './timing.js';
 
 const LEAF = '#8a9c4e', SPARK = '#ffb45e', DUST = '#fff2cf', BIRD = '#5d5560';
@@ -26,6 +27,11 @@ function ray(ctx, half, long, thick, turn) {
 
 const DRAW = {
     lamp: (ctx, half) => light(ctx, half, '255 190 105', [[0, 0.75], [0.22, 0.42], [0.55, 0.13], [1, 0]]),
+    // the light round it (shine.js)
+    shine(ctx, half, cell, tint, line) {
+        const px = 2 * half;
+        ctx.putImageData(new ImageData(shinePixels(px, line), px, px), 0, 0);
+    },
     star(ctx, half) {
         light(ctx, half, '214 228 255', [[0, 0.5], [0.4, 0.12], [1, 0]]);
         ctx.fillStyle = '#f4f8ff';
@@ -122,10 +128,18 @@ const DRAW = {
     },
 };
 
-/** Draws one of them over the whole of a square canvas, in px. */
-export function drawKind(canvas, kind, cell, tint) {
+/** Draws one of them over the whole of a square canvas, in px. line: of data/ambient.js, or as much of it as its kind and its tint. */
+export function drawKind(canvas, line, cell) {
     const ctx = canvas.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    DRAW[kind](ctx, canvas.width / 2, cell, tint);
+    DRAW[line.kind](ctx, canvas.width / 2, cell, line.tint, line);
+}
+
+/** One of them as a picture of its own, px wide. */
+export function pictureOf(line, px, cell = 0) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = px;
+    drawKind(canvas, line, cell);
+    return canvas;
 }

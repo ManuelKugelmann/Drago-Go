@@ -5,7 +5,7 @@
 export const BEAT_MS = { full: 150, light: 240 };
 
 /** Pictures in which it was drawn (kinds.js). */
-export const CELLS = { lamp: 1, star: 1, firefly: 1, dust: 1, glint: 1, flake: 1, spark: 1, drop: 2, leaf: 6, bird: 4 };
+export const CELLS = { lamp: 1, shine: 1, star: 1, firefly: 1, dust: 1, glint: 1, flake: 1, spark: 1, drop: 2, leaf: 6, bird: 4 };
 
 /** 0..1, always the same for the same two numbers. */
 const chance = (one, two) => { const x = Math.sin(one * 127.1 + two * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -49,6 +49,7 @@ export const roundOf = (one, time) => Math.floor(lateOf(one, time) / one.every);
 /** one: a line of AMBIENT; time: seconds. -> { at: [x, y] in shares of the painting, size: times its own, turn: radians, cell, show: 0..1 }, or null: not to be seen now */
 export function momentOf(one, time) {
     if (one.kind === 'lamp') return lamp(one, time);
+    if (one.kind === 'shine') return { at: one.at[0], turn: 0, cell: 0, show: one.much, size: 1 };
     const { kind, at, way = [0, 0], every, takes, seed = 0 } = one;
     const late = lateOf(one, time), round = Math.floor(late / every), share = (late - round * every) / takes;
     if (share >= 1) return null;
@@ -59,7 +60,7 @@ export function momentOf(one, time) {
 
 /** The places of a line of AMBIENT that are to be seen there: a tall window cuts off the sides of a painting, a wide one its top and foot. A thing on its way counts from halfway. */
 export function placesIn({ kind, at, way = [0, 0], size }, [wide, tall], { scale, left, top }, width, height) {
-    const reach = kind === 'lamp' ? size * wide * scale * 0.35 : 0; // its light is seen when the lantern is not
+    const reach = kind === 'lamp' || kind === 'shine' ? size * wide * scale * 0.35 : 0; // its light is seen when the lantern is not
     return at.filter(([x, y]) => {
         const px = left + (x + way[0] / 2) * wide * scale, py = top + (y + way[1] / 2) * tall * scale;
         return px > -reach && px < width + reach && py > -reach && py < height + reach;

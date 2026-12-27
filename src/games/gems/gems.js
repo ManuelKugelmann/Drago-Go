@@ -30,6 +30,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
     let index = 0, turn = 0; // which board of the run, which goal on it
     const order = boardOrder(random, fresh, teach.active); // which of the grade's boards comes when
     let board = null, goals = [], cells = [], buttons = [];
+    const FEW_TRIES = 3; // the tries are only shown once so few are left: before that nobody needs to count them
     let have = 0, tries = TRIES, reached = 0;
     let chosen = null, locked = false, hintTimer = 0, pushFrom = null;
     let hinted = null; // the stone that lit up for this goal; every goal gives one hint
@@ -103,6 +104,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
         hollows.forEach((hollow, i) => hollow.classList.toggle('full', i < have));
         $('.gems-hollows').setAttribute('aria-label', `${Math.min(have, COLLECT)} von ${COLLECT}`);
         $('.gems-tries').textContent = `noch ${tries} ${tries === 1 ? 'Zug' : 'Züge'}`;
+        $('.gems-tries').classList.toggle('plenty', tries > FEW_TRIES); // its place stays: the hollows never move
     };
 
     function draw(fresh = []) {
@@ -121,7 +123,17 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
     }
 
     // One hint a goal: after a long pause a stone that can lay a line lights up, until stones move.
-    // The very first game shows one whole move: a hand pushes a stone to the neighbour it changes places with.
+    // The game explains itself: what is collected, and one whole move that the hand shows on two stones.
+    function explain() {
+        teach.steps(() => {
+            const move = goalMoves(cells, board, goals[turn])[0];
+            return [
+                { on: $('.gems-goal'), line: 'Auf dem Zettel steht, welche Steine wir sammeln.' },
+                ...(move ? [{ on: buttons[move.a], line: board.mode === 'pairs' ? 'Schieb einen Stein zum Nachbarn, bis zwei verliebte Zahlen nebeneinander liegen.' : 'Schieb einen Stein zum Nachbarn, bis drei gleiche in einer Reihe liegen.', way: dragOver(buttons[move.a], buttons[move.b]) }] : []),
+            ];
+        });
+    }
+    // In the very first game the stone that is picked up is shown where it goes, and after a move that laid nothing the hand shows one that does.
     function showFirstMove() {
         if (!teach.active) return;
         const move = goalMoves(cells, board, goals[turn])[0];
@@ -167,7 +179,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
         goalTold ||= telling;
         say([text, mixed ? 'Die Steine mischen sich neu.' : '', telling ? `Schaffst du ${NEEDED} von ${BOARDS * GOALS} Mal genug Steine?` : ''].filter(Boolean).join(' '));
         draw();
-        showFirstMove();
+        explain();
         waitForHint();
     }
 

@@ -18,7 +18,7 @@ test('every line belongs to a painting that exists, at most three to one', () =>
     }
     for (const { thing, where } of all) {
         assert.ok(thing.kind in CELLS && thing.size > 0 && thing.at.length > 0, where);
-        if (thing.kind === 'lamp') assert.equal(thing.at.length, 1, where);
+        if (thing.kind === 'lamp') assert.ok(thing.at.length <= 2, where);
         else assert.ok(thing.takes > 0 && thing.takes <= thing.every, where);
         for (const [x, y] of thing.at) assert.ok(thing.kind === 'bird' || (x >= 0 && x <= 1 && y >= 0 && y <= 1), where);
     }

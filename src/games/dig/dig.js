@@ -3,6 +3,7 @@
 // Whatever the depth, the find comes up with its name and one true sentence (read at the child's own pace, then "Weiter"),
 // so every find is seen; only a find dug at its own depth counts for the round. The last two were there before: then the dragon asks for the name, which costs nothing.
 import './dig.css';
+import { tapOn } from '../hand.js';
 import { again, arrive, hop, land, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
@@ -86,7 +87,12 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         cut.flag(now.flags, now.kind === 'row' ? now.sum[1] : 0);
         cut.mark(0);
         say(said(band, now));
-        if (index === 0) teach.point(null, undefined, () => cut.pull());
+        // the first step is the task itself: the dragon's line stays to be read
+        teach.steps(() => (area.hidden || busy ? [] : [
+            { on: area, line: said(band, now) },
+            { on: area, line: 'Zieh die Linie in die Tiefe, in der der Schatz liegt.', way: () => cut.pull() },
+            { on: go, line: 'Dann tippe auf „Graben!“', way: tapOn(go) },
+        ]));
         area.focus({ preventScroll: true });
     }
 

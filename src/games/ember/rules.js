@@ -3,7 +3,7 @@
 import { newTask, taskKey } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { ambiguous } from '../../tasks/oneRight.js';
-import { asked } from '../../tasks/question.js';
+import { asked, whyText } from '../../tasks/question.js';
 import { createFresh } from '../fresh.js';
 import { LEAST, MOST } from '../how-many.js';
 import { EMBER_BY_GRADE, EMBER_TEXT, MORE_NEEDS } from '../../data/ember.js';
@@ -119,7 +119,7 @@ export function solutionOf({ question, answer, sparks, makes }) {
 }
 
 /**
- * The next gates. -> { question, gates: [texts], right: index, solution }
+ * The next gates. -> { question, gates: [texts], right: index, solution, why, chapter }; chapter: of the exercise book (tasks/chapters.js); why: how one gets to the answer, where the task says it (tasks/why.js)
  * many: how many gates there shall be (games/how-many.js); fewer where a task has no more answers or they are long.
  * fresh: what came lately is not asked again so soon (games/fresh.js). closed: topics the class has not had yet.
  */
@@ -136,6 +136,6 @@ export function newGates({ subject, grade, random, fresh = createFresh(), closed
     fresh.saw([taskKey(task)]);
     return {
         question: task.question, gates: task.choices, right: task.choices.indexOf(task.answer),
-        solution: solutionOf(task),
+        solution: solutionOf(task), why: task.why ? whyText(task) : null, chapter: task.chapter,
     };
 }

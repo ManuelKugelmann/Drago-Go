@@ -6,6 +6,7 @@ const AGES = [0, 0.35, 0.65, 1];
 // wide: over its wings as it stands (they are never quite folded). In the air ahead and behind are along the flight.
 const POSES = {
     stand: { ahead: [0.36, 0.43, 0.41, 0.39], behind: [0.33, 0.4, 0.41, 0.41], tall: [0.69, 0.86, 0.97, 1.04], wide: [0.73, 0.92, 0.92, 0.93] },
+    four: { ahead: [0.52, 0.62, 0.61, 0.59], behind: [0.4, 0.48, 0.49, 0.49], tall: [0.58, 0.71, 0.8, 0.86], wide: [0.73, 0.92, 0.92, 0.93] }, // standing on four legs, measured on the 3D forms
     sit: { ahead: [0.34, 0.4, 0.39, 0.38], behind: [0.31, 0.39, 0.39, 0.39], tall: [0.62, 0.75, 0.77, 0.76], wide: [0.73, 0.92, 0.92, 0.93] },
     lie: { ahead: [0.47, 0.56, 0.54, 0.51], behind: [0.42, 0.53, 0.53, 0.53], tall: [0.4, 0.47, 0.48, 0.47], wide: [0.73, 0.92, 0.92, 0.93] },
     fly: { ahead: [0.49, 0.59, 0.59, 0.58], behind: [0.59, 0.74, 0.74, 0.75], tall: [0.63, 0.81, 0.88, 0.91], wide: [0.85, 1.07, 1.08, 1.09] },
@@ -19,7 +20,9 @@ const at = (values, growth) => {
     return values[next - 1] + share * (values[next] - values[next - 1]);
 };
 
-/** growth: 0..1, pose: 'stand', 'sit', 'lie' or 'fly' -> { ahead, behind, long, wide, rump, tall } */
+/** How a dragon of this look stands, for extentsOf(). */
+export const standOf = (look) => (look?.gait === 'four' ? 'four' : 'stand');
+/** growth: 0..1, pose: 'stand', 'four', 'sit', 'lie' or 'fly' -> { ahead, behind, long, wide, rump, tall } */
 export function extentsOf(growth = 1, pose = 'stand') {
     const age = Math.min(1, Math.max(0, growth)), all = POSES[pose], ahead = at(all.ahead, age), behind = at(all.behind, age);
     return { ahead, behind, long: ahead + behind, wide: at(all.wide, age), rump: at(RUMP, age), tall: at(all.tall, age) };

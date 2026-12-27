@@ -91,7 +91,7 @@ function toneOf({ of = 'hide', tone, hide = 0.15, pale = 0 }, colours) {
 }
 
 /** The names of the painted fins this dragon has something else for. */
-export const givenUp = (dragon) => new Set(Object.keys(growthsOf(dragon)).flatMap((part) => INSTEAD_OF[part]));
+export const givenUp = (dragon) => new Set(['tooth', ...Object.keys(growthsOf(dragon)).flatMap((part) => INSTEAD_OF[part])]); // teeth over its lips are drawn (shade.js)
 
 /**
  * skin: of skinOf(), places: { at: { bone: [x, y, z] } of the form at rest, back: [x, y, out x, out y] from the head to the tail, brow: (x) -> a point on the middle of its forehead, eye, tail: { end, way, seat, uv }, holds: (seat) -> name of the bone that holds it most }, colours: of tintOf(), small: how large what grows is against that of a grown one

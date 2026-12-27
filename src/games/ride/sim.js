@@ -3,7 +3,7 @@
 import { groundAt, slopeAt, riseAt, laneOffset, inChasm, rimAt, splitAt, atFork, createTrack, extendTrack, CHASM_DEPTH, BUBBLE } from './track.js';
 import { WINGS, FLY, canGlide, glide, canSteer, steer, beat, rest, cheer } from './wings.js';
 import { WALK, walkSpeed, walksNow } from './gait.js';
-import { paceFor, explain, starPoints, COIN_POINTS, CHECKPOINT_POINTS } from './rules.js';
+import { paceFor, explain } from './rules.js';
 
 const TAU = Math.PI * 2;
 const STEP = 1 / 120;
@@ -33,7 +33,7 @@ export function createRun({ row, grade, random }) {
     const track = createTrack({ row, random, length, spacing: (1 + pace) / 2 });
     extendTrack(track, 0);
     return {
-        row, pace, length, track, t: 0, rest: 0, points: 0, streak: 0, good: 0, bad: 0, coins: 0,
+        row, pace, length, track, t: 0, rest: 0, good: 0, bad: 0,
         boost: 0, slow: 0, shake: 0, picked: 0, hold: false, aim: null, buffer: 0, flap: 0, toldTired: false, done: false,
         notes: [], // { text, tone: 'good' | 'bad' } for the screen to show; it empties the list
         // strength: of the wings, 0..1 (wings.js). beat: seconds since the last beat. tired: a beat was asked for and there was no strength
@@ -67,7 +67,7 @@ function leaveGround(p) {
 }
 
 function stumble(run, text) {
-    Object.assign(run, { streak: 0, boost: 0, shake: 0.2 });
+    Object.assign(run, { boost: 0, shake: 0.2 });
     note(run, text, 'bad');
 }
 
@@ -75,21 +75,15 @@ function collect(run, e) {
     const p = run.rider;
     e.taken = true;
     if (!e.good) { // costs nothing but a little speed, and says why
-        Object.assign(run, { streak: 0, bad: run.bad + 1, slow: SLOW_SECONDS, boost: 0 });
+        Object.assign(run, { bad: run.bad + 1, slow: SLOW_SECONDS, boost: 0 });
         p.s *= 0.6;
         p.vx *= 0.75;
         return note(run, `${explain(e.n, run.row)} – Kurz langsamer.`, 'bad');
     }
-    run.streak += 1;
     run.good += 1;
     cheer(p);
-    if (e.kind === 'boost') {
-        Object.assign(run, { boost: BOOST_SECONDS, slow: 0 });
-        return note(run, `${explain(e.n, run.row)} – Schneller!`, 'good');
-    }
-    const points = starPoints(run.streak);
-    run.points += points;
-    note(run, `${explain(e.n, run.row)} – ${points} Punkte!`, 'good');
+    Object.assign(run, { boost: BOOST_SECONDS, slow: 0 }); // every right number is a push
+    note(run, `${explain(e.n, run.row)} – Schneller!`, 'good');
 }
 
 function step(run, dt) {
@@ -208,7 +202,7 @@ function step(run, dt) {
             const dy = rimAt(track, e.lane, e.x) - e.h - py, radius = e.type === 'coin' ? 20 : e.good ? GOOD_REACH : p.ground ? BAD_REACH : BAD_IN_AIR;
             if (dx * dx + dy * dy >= radius * radius) continue;
             if (e.type === 'num') collect(run, e);
-            else { e.taken = true; run.coins += 1; run.points += COIN_POINTS; }
+            else e.taken = true;
         } else if (e.type === 'rock') {
             if (e.hit || p.tumble || Math.abs(dx) >= 22 || !same || ground(p.x) - p.y >= 26) continue;
             e.hit = true; // thrown forward, rolling until the next touchdown
@@ -218,7 +212,6 @@ function step(run, dt) {
             stumble(run, 'Hoppla, ein Stein! Spring drüber.');
         } else if (e.type === 'gate' && !e.passed && dx <= 0) {
             e.passed = true;
-            run.points += CHECKPOINT_POINTS;
         }
     }
     run.t += dt;

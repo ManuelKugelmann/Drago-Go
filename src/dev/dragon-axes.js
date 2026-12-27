@@ -1,4 +1,5 @@
 // What the page of all dragons (dragons.js) can lay side by side, as data. Pure.
+import { BREASTS } from '../data/dragonBreasts.js';
 import { AGES as AGE_WORDS } from '../data/condition.js';
 import { AURAS } from '../data/dragonAuras.js';
 import { DRESSING } from '../data/dragonDressing.js';
@@ -10,6 +11,7 @@ import { CLAWS } from '../data/dragonClaws.js';
 import { FINS } from '../data/dragonFins.js';
 import { EARS, GROWTHS, MATERIALS } from '../data/dragonGrowths.js';
 import { MARKS } from '../data/dragonMarks.js';
+import { NECKS } from '../data/dragonNecks.js';
 import { MOODS } from '../data/dragonMoods.js';
 import { SHAPES } from '../data/dragonShapes.js';
 import { EYE_SHAPES } from '../data/dragonEyeShapes.js';
@@ -20,6 +22,8 @@ import { SKINS } from '../data/dragonSkins.js';
 import { SNOUTS } from '../data/dragonSnouts.js';
 import { STATURES } from '../data/dragonStatures.js';
 import { HORNS, WINGS, WING_SHAPES } from '../data/dragonWears.js';
+import { CAP_TINTS, MUSHROOMS } from '../data/dragonMushrooms.js';
+import { WING_ROOTS } from '../data/dragonWingRoots.js';
 import { WING_TYPES } from '../data/dragonWingTypes.js';
 
 const share = (value) => `${Math.round(value * 100)} %`;
@@ -42,12 +46,14 @@ const MARK_NAMES = { dapples: 'Tupfen', stripes: 'Streifen', rosettes: 'Rosetten
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', butterfly: 'Schmetterling', shell: 'Muschel', acorns: 'Eicheln', iceCrystals: 'Eiskristalle', feather: 'Feder' };
 const WING_SHAPE_NAMES = { narrow: 'schmale Flügel' };
 const WING_TYPE_NAMES = { fingers: 'Fledermaus', feathers: 'Federn', butterfly: 'Schmetterling', dragonfly: 'Libelle', fins: 'Flossen', leaves: 'Blätter', crystal: 'Kristall', stubs: 'Stummel' };
+const NECK_NAMES = { mammal: 'unten am Schädel (Säugetier)', snake: 'hinten am Schädel (Schlange)', raptor: 'tief nach vorn (Laufvogel)' }, BREAST_NAMES = { bird: 'schmal (Vogel)', lean: 'schlank', broad: 'breit' };
+const ROOT_NAMES = { feathers: 'Federn', down: 'Flaum', fur: 'Fell', scales: 'Schuppen', leaves: 'Blätter', fringe: 'Fransen' };
 const TAIL_NAMES = { spade: 'Pfeilspitze', fan: 'Fächer', club: 'Keule', tuft: 'Quaste' };
 const FIN_NAMES = { cheek: 'Backenflossen' }, BACK_FIN_NAMES = { sail: 'Segel', plates: 'Zacken' }, CLAW_NAMES = { long: 'lange Krallen', webbed: 'Schwimmhäute', hooves: 'Hufe' };
 const HORN_NAMES = { big: 'große Hörner', buds: 'Knospen', slate: 'Schieferhörner', comb: 'Stirnhorn und Kamm', crown: 'drei Hörner und Platte', shield: 'Nackenschild', antlers: 'Geweih', ram: 'Widderhörner', ibex: 'Steinbockhörner', antelope: 'Antilopenhörner', bull: 'Stierhörner', storm: 'Blitzgeweih', moon: 'Mondsichel', stars: 'Sternenhörner', rainbow: 'Regenbogenhörner' }, WING_NAMES = { large: 'große Flügel', small: 'kleine Flügel' };
 
 const LASH_NAMES = { short: 'kurz', long: 'lang', swept: 'geschwungen', scales: 'Schuppen', feathers: 'Federn' };
-const TEETH_NAMES = { none: 'ohne (Schildkröte)', small: 'klein (Gecko)', flat: 'flach (Hirsch)', gnaw: 'Nagezähne (Hase)', hunter: 'Raubtier (Fuchs)', fangs: 'Eckzähne (Fledermaus)', fish: 'viele spitze (Hecht)', gator: 'große (Alligator)' };
+const TEETH_NAMES = { none: 'ohne (Schildkröte)', small: 'klein (Gecko)', flat: 'flach (Hirsch)', gnaw: 'Nagezähne (Hase)', hunter: 'Raubtier (Fuchs)', fangs: 'Eckzähne (Fledermaus)', fish: 'viele spitze (Hecht)', gator: 'große (Alligator)', tusks: 'Hauer (Wildschwein)' };
 
 const EAR_NAMES = { none: 'ohne', disc: 'Ohrscheibe (Echse)', laid: 'schmal angelegt', fox: 'Fuchs', fennec: 'Wüstenfuchs', lynx: 'Luchs', round: 'rund (Dachs)', tiny: 'winzig', deer: 'Hirsch', hare: 'Hase', hanging: 'hängend', bat: 'Fledermaus', leaf: 'Blatt', fin: 'Flosse', gills: 'Kiemenäste (Axolotl)' };
 /** The parts that grow on its skin: name, names of their ways, name of what they are made of. */
@@ -62,16 +68,18 @@ const GROWN_PARTS = {
 const MATERIAL_NAMES = { moss: 'Moos', fern: 'Farn', feather: 'Federn', down: 'Flaum', fur: 'Fell', scale: 'Schuppen', thorn: 'Horn', leaf: 'Blätter', web: 'Schwimmhaut', veil: 'Schleierflosse', weed: 'Seegras', plate: 'Panzerplatten', gill: 'Kiemen', quills: 'Stacheln', beads: 'Perlschuppen', frill: 'Hautfalten' };
 const AURA_NAMES = { none: 'nichts', embers: 'Funken', frost: 'Frostglitzer', drops: 'Tropfen', dust: 'Sandstaub', pollen: 'Blütenstaub', glints: 'Glimmer im Stein' };
 const SKIN_NAMES = { none: 'wie gemalt', beads: 'Perlen (Krustenechse)', gator: 'Alligator', moss: 'Moos', smooth: 'glatt (Molch)' };
+const MUSHROOM_NAMES = { fly: 'Fliegenpilz', panther: 'Pantherpilz', boletus: 'Steinpilz', chanterelle: 'Pfifferling', parasol: 'Parasol', morel: 'Morchel', russula: 'Täubling' };
+const CAP_NAMES = { red: 'rot', orange: 'orangefarben', yellow: 'gelb', green: 'grün', blue: 'blau', violet: 'violett', chestnut: 'kastanienbraun', bronze: 'schwarzbraun', tan: 'hellbraun', grey: 'grau', cream: 'cremeweiß' };
 const NOTHING = { none: null }, GAIT_NAMES = { two: 'aufrecht', four: 'auf vier Beinen' };
 
 /** What a dragon can be put together of (kit.js): { key: of its look, name, choices: [[name, value]] }. A new part stands here and is there. */
 export const PARTS = [
-    ['element', 'Element', ELEMENTS, ELEMENT_NAMES], ['style', 'Farbstil', STYLES, STYLE_NAMES], ['shape', 'Form', SHAPES, SHAPE_NAMES], ['stature', 'Statur', STATURES, STATURE_NAMES], ['gait', 'Haltung', GAIT_NAMES, GAIT_NAMES],
+    ['element', 'Element', ELEMENTS, ELEMENT_NAMES], ['style', 'Farbstil', STYLES, STYLE_NAMES], ['shape', 'Form', SHAPES, SHAPE_NAMES], ['stature', 'Statur', STATURES, STATURE_NAMES], ['gait', 'Haltung', GAIT_NAMES, GAIT_NAMES], ['neck', 'Hals', NECKS, NECK_NAMES], ['breast', 'Brust', BREASTS, BREAST_NAMES],
     ['snout', 'Schnauze', SNOUTS, SNOUT_NAMES], ['teeth', 'Zähne', TEETH, TEETH_NAMES], ['horns', 'Hörner', GROWN, HORN_NAMES], ['eyes', 'Augen', EYE_SHAPES, EYE_NAMES], ['lashes', 'Wimpern', LASHES, LASH_NAMES], ['iris', 'Augenfarbe', IRIS_COLOURS, IRIS_NAMES],
-    ['ears', 'Ohren', EARS, EAR_NAMES],
+    ['ears', 'Ohren', EARS, EAR_NAMES], ['mushroom', 'Pilz', MUSHROOMS, MUSHROOM_NAMES], ['capTint', 'Hutfarbe', CAP_TINTS, CAP_NAMES],
     ...Object.entries(GROWN_PARTS).flatMap(([part, [name, names, of]]) => [[part, name, { ...NOTHING, ...GROWTHS[part] }, { none: 'ohne', ...names }], [`${part}Of`, of, MATERIALS, MATERIAL_NAMES]]),
     ['fins', 'Flossen am Kopf', FINS, FIN_NAMES], ['back', 'Rücken', BACK_FINS, BACK_FIN_NAMES], ['tail', 'Schwanz', TAIL_TIPS, TAIL_NAMES], ['claws', 'Krallen', CLAWS, CLAW_NAMES],
-    ['wingType', 'Flügelart', WING_TYPES, WING_TYPE_NAMES], ['wings', 'Flügelgröße', WINGS, WING_NAMES], ['wingShape', 'Flügelform', WING_SHAPES, WING_SHAPE_NAMES], ['marks', 'Muster', MARKS, MARK_NAMES], ['skin', 'Haut', { ...NOTHING, ...SKINS }, SKIN_NAMES], ['aura', 'Was es umgibt', { ...NOTHING, ...AURAS }, AURA_NAMES],
+    ['wingType', 'Flügelart', WING_TYPES, WING_TYPE_NAMES], ['roots', 'Flügelansatz', WING_ROOTS, ROOT_NAMES], ['wings', 'Flügelgröße', WINGS, WING_NAMES], ['wingShape', 'Flügelform', WING_SHAPES, WING_SHAPE_NAMES], ['marks', 'Muster', MARKS, MARK_NAMES], ['skin', 'Haut', { ...NOTHING, ...SKINS }, SKIN_NAMES], ['aura', 'Was es umgibt', { ...NOTHING, ...AURAS }, AURA_NAMES],
 ].map(([key, name, list, names]) => ({ key, name, choices: Object.keys(list).map((value) => [names[value] ?? value, value]) }));
 
 const SEED = 20261222;
@@ -112,5 +120,5 @@ export const LIVE = [
     { name: 'Blick', set: [['rechts', 'right'], ['links', 'left'], ['vorn', 'front'], ['hinten', 'back'], ['schräg rechts', 'backRight'], ['schräg links', 'backLeft']].map(([name, facing]) => [name, { facing }]) },
     { name: 'Haltung', set: [['steht', 'stand'], ['sitzt', 'sit'], ['liegt', 'lie']].map(([name, pose]) => [name, { pose }]) },
     { name: 'Augen', set: [['zum Kind', 'child'], ['vor die Füße', { x: 0.5, y: 1 }], ['nach oben', { x: 0.2, y: -1 }], ['hinter sich', { x: -1, y: 0 }], ['umher', null]].map(([name, look]) => [name, { look }]) },
-    { name: 'Bewegung', action: [['freut sich', 'happy'], ['spricht', 'talk'], ['frisst', 'eat'], ['winkt', 'wave'], ['spielt', 'play'], ['jagt den Schwanz', 'spin'], ['duckt sich und springt', 'pounce'], ['staunt', 'startle'], ['schaut sich um', 'peek'], ['geht', 'walk'], ['bleibt stehen', 'stand']] },
+    { name: 'Bewegung', action: [['freut sich', 'happy'], ['spricht', 'talk'], ['frisst', 'eat'], ['winkt', 'wave'], ['spielt', 'play'], ['pustet', 'puff'], ['jagt den Schwanz', 'spin'], ['duckt sich und springt', 'pounce'], ['staunt', 'startle'], ['schaut sich um', 'peek'], ['geht', 'walk'], ['bleibt stehen', 'stand']] },
 ];

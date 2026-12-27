@@ -7,7 +7,7 @@ import { artUrl } from '../../art.js';
 import { drawn, pictures } from '../../kit/appear.js';
 import { again, arrive, hop, right } from '../../motion.js';
 import { createPad } from '../pad.js';
-import { dragOver } from '../hand.js';
+import { dragOver, tapOn } from '../hand.js';
 import { placeDragon } from '../standing.js';
 import { newPyramid, nextBrick, isRight, whyWrong } from './rules.js';
 
@@ -127,7 +127,13 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
     arrive([...wall.querySelectorAll('.pyramid-brick')].reverse()); // from the ground up
     say(ASKS);
     select(nextBrick(pyramid.size, known));
-    const [row, index] = selected, below = [[row + 1, index], [row + 1, index + 1]].map(brickAt).filter(Boolean);
-    teach.point(brickAt(selected), undefined, dragOver(...below, brickAt(selected))); // two stones carry the one above them
+    teach.steps(() => {
+        if (!selected) return [];
+        const [row, index] = selected, below = [[row + 1, index], [row + 1, index + 1]].map(brickAt).filter(Boolean);
+        return [
+            { on: brickAt(selected), line: 'Zwei Steine tragen den Stein über ihnen: Er ist ihre Summe.', way: dragOver(...below, brickAt(selected)) },
+            { on: pad, line: 'Tippe die Zahl ein, die in die Lücke gehört.', way: tapOn(pad.firstElementChild) },
+        ];
+    });
     return pictures([PLACE[site.clientWidth > site.clientHeight ? 'across' : 'upright'], STONES[0], 'wall/gap']).then(drawn); // the field is there with its wall when the game comes into sight
 }

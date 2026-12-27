@@ -94,20 +94,23 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         if (place(run) !== standing) { standing = place(run); $('.race-place').textContent = `Platz ${standing}`; }
     }
 
+    // After a wrong gate the dragon says how one gets to the answer: nothing else is said while the board still shows what was right.
+    const reading = () => board(run)?.result?.right === false;
     function hear(note) {
         react(scene, note, run);
         if (note.kind === 'spark') emit('race:spark');
-        if (note.kind === 'row') { emit('race:row'); say('Alle Funken! Schwupp!'); }
+        if (note.kind === 'row') { emit('race:row'); if (!reading()) say('Alle Funken! Schwupp!'); }
         if (note.kind === 'right') {
             teach.done();
             way.set(run.passed - 1, 'lit');
             emit('race:right');
+            emit('task:right', { chapter: note.gate.chapter });
             say(run.good === 1 ? `${note.overtook ? 'Überholt' : 'Juhu, genau'}! Mit ${needed} Toren seid ihr Erster.` : note.overtook ? (note.place === 1 ? 'Wir sind Erster! Weiter so!' : `Überholt! Jetzt sind wir ${PLACES[note.place]}.`) : CHEERS[run.good % CHEERS.length]);
         }
         if (note.kind === 'wrong') {
             way.set(run.passed - 1, 'low');
             emit('race:wrong');
-            say(CLOUDS[run.bad % CLOUDS.length]);
+            say(note.gate.why ?? CLOUDS[run.bad % CLOUDS.length]);
         }
         if (note.kind === 'finish') say('Im Ziel!');
     }
@@ -159,7 +162,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         attachInput(canvas, run);
         canvas.focus({ preventScroll: true });
         say(`Flieg durchs richtige Tor! Mit ${needed} von ${gates.length} seid ihr Erster.`);
-        teach.point(null, undefined, goOver(root, [[0.5, 0.78], [0.2, 0.78], [0.8, 0.78]]));
+        teach.steps(() => [
+            { line: 'Über den Toren steht die Aufgabe.' }, // the question's class is the game's own, so no ring
+            { line: 'Zieh den Finger zur Seite und flieg durch das Tor mit der richtigen Antwort.', way: goOver(root, [[0.5, 0.78], [0.2, 0.78], [0.8, 0.78]]) },
+        ]);
         requestAnimationFrame((ms) => { frame(ms); seen(); });
     });
     return there;

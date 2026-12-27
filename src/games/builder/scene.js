@@ -17,7 +17,7 @@ import { inHour } from '../hour.js';
 import { hexInHour } from '../hour-colour.js';
 import { cellX, toX, toY } from './view.js';
 import { ROAD, behindPx, flatAt, horizonOf, nearOf } from './eye.js';
-import { REACH, laidPlanks, openings, slotFor, strutFault, strutsLeft } from './site.js';
+import { REACH, laidPlanks, openings, slotFor, strutFault } from './site.js';
 
 const TAG = 14; // px of the writing under a plank that lies
 
@@ -303,7 +303,7 @@ function lay(ctx, scene, layer) {
     ctx.drawImage(layer, -MARGIN, 0, view.width + 2 * MARGIN, view.height);
 }
 
-/** model: { site, joints, run, starting, train, tumble, loads, drag, picked, tint, tags, gap, sum, board, done, count, call, mark, hint, guide, dock, till, price, heap, tag } – what the screen knows. shift: px the picture is moved aside. */
+/** model: { site, joints, run, starting, train, tumble, loads, drag, picked, tint, tags, gap, sum, board, done, count, call, mark, hint, guide, dock, till, stock, heap, tag } – what the screen knows. shift: px the picture is moved aside. */
 export function drawScene(ctx, scene, model, dt, shift = 0) {
     refresh(scene, ctx);
     if (!isPainted(scene)) return ctx.clearRect(0, 0, 1, 1);
@@ -342,7 +342,7 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
         if (model.till) drawPlaces(ctx, view);
         else if (model.dock) drawDock(ctx, view, model.dock.loaded, model.dock.items, scene.time, model.call === 'dock');
         else drawPile(ctx, view, model.site.planks, model.drag?.kind === 'plank' && model.drag.moved ? model.drag.id : -1, scene.time, model.call === 'pile');
-        drawStock(ctx, view, model.price.done ? strutsLeft(model.site) : 0); // struts are there once they are paid for
+        if (model.stock !== null) drawStock(ctx, view, model.stock);
         drawSign(ctx, model.board, model.sum, model.done);
     }
     ctx.setTransform(ratio, 0, 0, ratio, shift * ratio, 0);
