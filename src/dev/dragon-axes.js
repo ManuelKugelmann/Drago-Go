@@ -62,7 +62,7 @@ const CUT_NAMES = { almond: 'Mandel', anime: 'Anime', manga: 'Manga', drop: 'Tro
 const SEAT_NAMES = { hunter: 'Jäger', keen: 'nach vorn', watchful: 'schräg', grazer: 'seitlich' };
 const DOME_NAMES = { flat: 'keine', raised: 'erhöht', domed: 'Krokodil' };
 const BALL_NAMES = { ball: 'Kugel', tall: 'hoch', wide: 'breit', squashed: 'flach' };
-const PUPIL_NAMES = { round: 'rund', slit: 'Schlitz', slot: 'quer', diamond: 'Raute' }, SIZE_NAMES = { small: 'klein', middle: 'mittel', large: 'groß', full: 'ohne Weiß' };
+const PUPIL_NAMES = { round: 'rund', oval: 'länglich', slit: 'wie eine Katze' }, SIZE_NAMES = { small: 'klein', middle: 'mittel', large: 'groß', full: 'ohne Weiß' };
 const LASH_NAMES = { short: 'kurz', long: 'lang', swept: 'geschwungen', scales: 'Schuppen', feathers: 'Federn' };
 const TEETH_NAMES = { none: 'ohne (Schildkröte)', small: 'klein (Gecko)', flat: 'flach (Hirsch)', gnaw: 'Nagezähne (Hase)', hunter: 'Raubtier (Fuchs)', fangs: 'Eckzähne (Fledermaus)', fish: 'viele spitze (Hecht)', gator: 'große (Alligator)', tusks: 'Hauer (Wildschwein)' };
 

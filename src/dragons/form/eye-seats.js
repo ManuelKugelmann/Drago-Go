@@ -3,7 +3,8 @@ import { EYES_APART, eyeSeatOf } from '../../data/dragonEyeSeats.js';
 import { EYE_SIZE } from './eyeballs.js';
 import { PIECE } from './rig.js';
 
-const AROUND = Math.PI / 180, PAINTED = 38, BROW = 0.8, FARTHEST = 30; // so much of the way up its brows go along; degrees they may lie beside the direction they look in
+const AROUND = Math.PI / 180, PAINTED = 38, FARTHEST = 30; // degrees they may lie beside the direction they look in
+const BROW = { places: 6, from: -0.72, to: 1.02, nose: 1.5, high: 1.86, ear: 1.36, top: 0.42 }; // halves of an eye from its middle: where a brow begins and ends, how high it lies there and where it is highest: a calm bow, a little higher than the eye is, looks kind; one that comes down at the nose looks cross, one that comes down at the ear sad
 
 /**
  * The bulge of the eye that was painted goes back. A head with its eyes at its sides is slim in front of them, so both are seen from ahead, and broad between them; that of a hunter is broad and flat in front.
@@ -31,8 +32,17 @@ function skinFrom(x, y, turn, { positions, pieces, index, ends }) {
     return far;
 }
 
+/** Over an eye [x, y, z] that looks `to`. */
+function browOver(at, to, half) {
+    const wide = Math.hypot(to[0], to[2]), ear = [-to[2] / wide, 0, to[0] / wide];
+    return Array.from({ length: BROW.places }, (_, i) => {
+        const k = i / (BROW.places - 1), low = k < BROW.top ? BROW.nose : BROW.ear, off = (k - BROW.top) / (k < BROW.top ? BROW.top : 1 - BROW.top), along = (BROW.from + (BROW.to - BROW.from) * k) * half;
+        return [at[0] + ear[0] * along, at[1] + (BROW.high - (BROW.high - low) * off * off) * half, at[2] + ear[2] * along];
+    });
+}
+
 /**
- * rig, surface: of loadForm(), size: of its eyes. -> the rig for this dragon, with its eyes and brows where it has them; the same one if they are where they were painted.
+ * rig, surface: of loadForm(), size: of its eyes. -> the rig for this dragon, with its eyes and brows where it has them.
  * An eye that stands out of its head has a `seat`: the place on the skin under it. eyeWas: where it was painted, spots: how its skull follows, as in spotsOf() (reshape.js).
  */
 export function seatedIn(rig, surface, dragon, size = 1) {
@@ -42,8 +52,8 @@ export function seatedIn(rig, surface, dragon, size = 1) {
     const shareAt = (lies) => (skinFrom(middle, y + higher, lies, surface) || before) / before, apart = (lies) => (Math.sin(lies) * far * shareAt(lies)) / half - Math.cos(turn) * wide, least = apart(turn);
     let lies = turn;
     for (let k = 1; k <= FARTHEST && (least < EYES_APART[0] ? apart(lies) < EYES_APART[0] : apart(lies) > EYES_APART[1]); k++) lies = turn + (least < EYES_APART[0] ? k : -k) * AROUND;
-    if (Math.abs(turn - was) < 0.03 && Math.abs(lies - was) < 0.03 && !up) return rig;
+    if (Math.abs(turn - was) < 0.03 && Math.abs(lies - was) < 0.03 && !up) return { ...rig, ...(rig.brow && { brow: browOver(eyeL.at, eyeL.to, half) }) };
     const share = shareAt(lies), moved = ([px, py, pz]) => { const from = Math.atan2(pz, px - middle) + lies - was, far = Math.hypot(px - middle, pz) * share; return [middle + Math.cos(from) * far, py + higher, Math.sin(from) * far]; };
-    const to = [Math.cos(turn) * wide, ty, Math.sin(turn) * wide], raised = ([px, py, pz], much = 1) => [px + to[0] * out * much, py + up * much, pz + to[2] * out * much];
-    return { ...rig, eyeWas: { at: eyeL.at, spots: skullOf(eyeL, moved(eyeL.at), half, (side - PAINTED) / 20) }, sockets: { ...rig.sockets, eyeL: { ...eyeL, at: raised(moved(eyeL.at)), seat: moved(eyeL.at), to } }, ...(rig.brow && { brow: rig.brow.map((point) => raised(moved(point), BROW)) }), grow: { ...rig.grow, anchor: rig.grow.anchor ?? eyeL.at } };
+    const to = [Math.cos(turn) * wide, ty, Math.sin(turn) * wide], seat = moved(eyeL.at), at = [seat[0] + to[0] * out, seat[1] + up, seat[2] + to[2] * out];
+    return { ...rig, eyeWas: { at: eyeL.at, spots: skullOf(eyeL, seat, half, (side - PAINTED) / 20) }, sockets: { ...rig.sockets, eyeL: { ...eyeL, at, seat, to } }, ...(rig.brow && { brow: browOver(at, to, half) }), grow: { ...rig.grow, anchor: rig.grow.anchor ?? eyeL.at } };
 }

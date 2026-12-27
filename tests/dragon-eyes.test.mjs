@@ -34,13 +34,15 @@ test('eyes: every kind has an opening, an iris and a pupil of its own', () => {
     for (const name of Object.values(KIND_LASHES)) assert.ok(LASHES[name], name);
     for (const [pupil, iris, size] of Object.values(KIND_IRISES)) assert.ok(PUPILS[pupil] && IRIS_SIZES[iris] && PUPIL_SIZES[size]);
     const seen = KINDS.map((species) => irisOf({ species }).iris);
-    assert.ok(seen.filter((iris) => iris > 1.2).length > 4 && seen.filter((iris) => iris < 0.9).length > 4, 'some without any white, some with');
+    assert.ok(seen.filter((iris) => iris > 1.2).length > 2 && seen.filter((iris) => iris < 0.9).length > 4, 'some without any white, some with');
+    const shapes = Object.values(KIND_IRISES).map(([pupil]) => pupil);
+    assert.ok(shapes.filter((pupil) => pupil === 'round').length > shapes.length / 2 && shapes.includes('slit') && shapes.includes('oval'), 'round is the usual, some are like a cat');
     assert.equal(eyeCutOf({ species: 'nobody' }), EYE_CUTS.almond);
     assert.equal(eyeballOf({ species: 'glutnase', look: { eyeball: 'ball' } }), EYEBALLS.ball);
 });
 
-test('eyes: what a dragon has of its own comes before its kind, a light iris has an upright pupil', () => {
-    assert.deepEqual(irisOf({ species: 'echohorn', look: { iris: 'amber' } }).pupil[2], PUPILS.slit[2]);
+test('eyes: what a dragon has of its own comes before its kind, a light iris has an oval pupil', () => {
+    assert.deepEqual(irisOf({ species: 'echohorn', look: { iris: 'amber' } }).pupil[2], PUPILS.oval[2]);
     assert.deepEqual(irisOf({ species: 'echohorn', look: { pupils: 'round', pupilSize: 'middle', irisSize: 'small' } }), { iris: IRIS_SIZES.small, pupil: PUPILS.round });
     for (const species of KINDS) { const { iris, pupil } = irisOf({ species }); assert.ok(pupil[0] * 0.86 < iris && pupil[1] <= 0.8, `${species}: the pupil lies in the iris`); }
 });
