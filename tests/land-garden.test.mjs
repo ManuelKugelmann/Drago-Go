@@ -5,16 +5,17 @@ import { GARDEN_ART } from '../src/data/gardenArt.js';
 import { CANNOT, LAND_THINGS, THING_SUMS } from '../src/data/landThings.js';
 import { afterBuild, afterDig, buildPlan, digPlan } from '../src/land/build.js';
 import { cellAt, isFree, validLand, withCell } from '../src/land/cells.js';
-import { bears, freePlace, pricesOf, relooked, rowPlan, standPlan, thingAt, withThing } from '../src/land/garden.js';
+import { bears, deckRise, freePlace, pricesOf, relooked, rowPlan, spanPlan, standPlan, thingAt, walkerSees, walksOn, withThing } from '../src/land/garden.js';
 import { isAsked, sumsFor, thingQuestion } from '../src/land/garden-sums.js';
 import { createGround } from '../src/land/ground.js';
-import { columnsOf, groundOf, roomOf, validThings } from '../src/land/room.js';
+import { wayTo } from '../src/land/roam.js';
+import { columnsOf, deckOf, groundOf, roomOf, validThings } from '../src/land/room.js';
 
 const ground = createGround(777), lawn = ground.lawnAt(0), fresh = () => validLand(null, 777); // the lawn is level beside the gate
 const set = (land, kind, column, row = lawn - 3) => { const plan = standPlan(ground, land, kind, [column, row]); assert.ok(plan.thing, `${kind}: ${plan.why}`); return withThing(land, plan.thing); };
 
 test('every garden thing has a picture, looks, a price out of the purse, and a foot on the ground', () => {
-    for (const [kind, { name, tall, boxes, price, looks, glows, shines }] of Object.entries(LAND_THINGS)) {
+    for (const [kind, { name, tall, boxes, price, looks, glows, shines, plank }] of Object.entries(LAND_THINGS)) {
         assert.ok(name && tall > 0 && GARDEN_ART[kind], kind);
         assert.ok(looks.length > 1, `${kind} has looks`);
         assert.ok(Object.keys(price).length && Object.entries(price).every(([material, many]) => MATERIALS.includes(material) && many > 0), `${kind} costs something`);
@@ -22,7 +23,8 @@ test('every garden thing has a picture, looks, a price out of the purse, and a f
         const top = Math.max(...boxes.map(([, up, , high]) => up + high));
         assert.ok(top >= tall * 2 && top < tall * 2 + 1, `${kind} is ${tall} m tall and takes ${top} cells of height`);
         const [first, end] = columnsOf(kind), wide = GARDEN_ART[kind][2] / GARDEN_ART[kind][3] * tall * 2; // cells its picture is wide
-        assert.ok(Math.abs(end - first - wide) < 1.3, `${kind}: its room (${end - first}) is as wide as its picture (${wide.toFixed(1)})`);
+        if (plank) assert.ok(end - first === plank.least * plank.long && plank.most > plank.least && plank.thick > 0, `${kind}: its boxes are those of the shortest one`);
+        else assert.ok(Math.abs(end - first - wide) < 1.3, `${kind}: its room (${end - first}) is as wide as its picture (${wide.toFixed(1)})`);
         assert.equal(Boolean(glows), Boolean(shines), kind);
     }
     assert.ok(Object.values(LAND_THINGS).some(({ glows }) => glows), 'one of them shines at night');
@@ -158,4 +160,83 @@ test('several things at once are a sum, one alone only if it costs ten pieces an
     assert.equal(thingQuestion({ ...fences, grade: 1 }, null, 3, random), null, 'nothing fits this child: they are simply set');
     assert.match(thingQuestion({ ...tree, have: { ...have, wood: 500, fibre: 500 } }, null, 3, random).text, /^8 Holz und 4 Fasern\. Wie viele Stücke zusammen\?$/);
     assert.match(thingQuestion({ many: 1, each: 7, span: 1, one: price('house'), have: { stone: 2000, wood: 2000, crystal: 0, fibre: 2000 }, grade: 3 }, null, 3, random).text, /^6 Steine, 12 Holz und 4 Fasern\./);
+});
+
+/** A land with a ditch: the lawn's columns from..to dug so many rows deep. */
+const ditch = (from, to, deep = 2, land = fresh()) => afterDig(ground, land, { takes: Array.from({ length: to - from + 1 }, (_, n) => from + n).flatMap((x) => Array.from({ length: deep }, (_, row) => [x, lawn + row])) });
+
+test('a bridge lies over a ditch from bank to bank, as long as whole planks make it, and no further than planks reach', () => {
+    const { plank } = LAND_THINGS.bridge, L = -5; // the left bank's last column
+    for (let x = -6; x <= 5; x++) assert.equal(ground.lawnAt(x), lawn, 'the lawn is level here');
+    for (const [gap, wide] of [[1, 4], [2, 4], [3, 6], [4, 6], [5, 8], [6, 8]]) {
+        const land = ditch(L + 1, L + gap), plan = spanPlan(ground, land, 'bridge', [L + 1, lawn - 4]);
+        assert.equal(plan.why, null, `a ditch of ${gap}`);
+        assert.deepEqual({ ...plan.things[0], look: 0 }, { kind: 'bridge', look: 0, x: L, y: lawn - 1, wide }, `a ditch of ${gap}`);
+        assert.deepEqual([plan.many, plan.span, plan.each], [wide / plank.long, wide, plank.long]);
+        assert.deepEqual(plan.price, { stone: 0, wood: 2 * wide / plank.long, crystal: 0, fibre: 0 });
+        assert.deepEqual(spanPlan(ground, land, 'bridge', [L + gap, lawn + 1]).things, plan.things, 'wherever the ditch is tapped, and in it too');
+        assert.ok(L + wide - 1 >= L + gap + 1, 'an end on each bank');
+    }
+    const far = spanPlan(ground, ditch(L + 1, L + 7), 'bridge', [L + 3, lawn - 2]);
+    assert.deepEqual([far.things.length, far.why, far.not[0].wide], [0, 'far', plank.least * plank.long]);
+    const level = spanPlan(ground, fresh(), 'bridge', [0, lawn - 2]); // the lawn lies between two rises, further apart than planks reach
+    assert.deepEqual([level.things.length, level.why, level.not[0].y], [0, 'far', lawn - 1], 'level ground has no ditch to lie over');
+    assert.equal(spanPlan(ground, ditch(L + 1, 14), 'bridge', [L + 2, lawn - 2]).why, 'ditch', 'nor has a ditch without another bank');
+    const dug = ditch(L + 1, L + 2), R = L + 3;
+    assert.equal(spanPlan(ground, afterBuild(ground, dug, 'earth', { sets: [[R, lawn - 1]] }), 'bridge', [L + 1, lawn - 3]).why, 'banks', 'both banks at one height');
+    assert.equal(spanPlan(ground, afterBuild(ground, dug, 'stone', { sets: [[L + 1, lawn - 1]] }), 'bridge', [L + 2, lawn - 3]).why, 'full', 'no wall in its way');
+    assert.equal(spanPlan(ground, set(dug, 'basket', R), 'bridge', [L + 1, lawn - 3]).why, 'full', 'nor a thing where its end lies');
+    const floored = afterBuild(ground, ditch(R, R, 1, dug), 'plank', { sets: [[R, lawn]] });
+    assert.equal(spanPlan(ground, floored, 'bridge', [L + 1, lawn - 3]).why, 'floor', 'its ends lie on firm ground');
+});
+
+test('a bridge bears the dragon, lies on its two ends, and comes away whole with all its planks', () => {
+    const L = -4, R = 1; // the banks' columns beside a ditch of four
+    let land = ditch(L + 1, R - 1);
+    const [bridge] = spanPlan(ground, land, 'bridge', [-2, lawn - 2]).things;
+    land = withThing(land, bridge);
+    assert.deepEqual([bridge.x, bridge.wide], [L, 6]);
+    assert.deepEqual(groundOf(bridge), [[L, lawn], [R, lawn]]);
+    assert.equal(deckOf(bridge).length, 6);
+    assert.ok(bears(land.things, L, lawn) && bears(land.things, R, lawn) && !bears(land.things, -2, lawn));
+    assert.ok(walksOn(land.things, -2, lawn) && !walksOn(land.things, -2, lawn - 1) && !walksOn(land.things, R + 1, lawn));
+    assert.equal(thingAt(land.things, -1, lawn - 2), bridge, 'its rail is in the way of walls and things');
+    assert.equal(buildPlan(ground, land, 'stone', [[-2, lawn - 1], [-1, lawn - 2]]).sets.length, 0);
+    assert.equal(standPlan(ground, land, 'basket', [R, lawn - 3]).why, 'full');
+
+    const what = (x, y) => walkerSees(ground, land, x, y);
+    assert.deepEqual([what(-2, lawn), what(-2, lawn - 1), what(-2, lawn + 1), what(-2, lawn + 2)], ['ground', 'air', 'air', 'ground'], 'planks bear, between the rails is room, under them the ditch');
+    const way = wayTo(what, { x: L - 1, y: lawn - 1 }, R + 2, 2);
+    assert.equal(way.at(-1).x, R + 2);
+    assert.ok(way.length >= 7 && way.every(({ y, flies }) => y === lawn - 1 && !flies), 'it walks over, level, without a flutter');
+    const through = wayTo((x, y) => walkerSees(ground, ditch(L + 1, R - 1), x, y), { x: L - 1, y: lawn - 1 }, R + 2, 2);
+    assert.ok(through.some(({ y, flies }) => y > lawn - 1 || flies), 'without the bridge it goes through the ditch, or flutters over');
+    const thick = LAND_THINGS.bridge.plank.thick * 2, rise = (x, y = lawn - 1) => deckRise(land.things, x, y);
+    assert.deepEqual([rise(L - 0.5), rise(L), rise(-1), rise(-1, lawn - 2), rise(R + 1.2)], [0, 0, thick, 0, 0]);
+    assert.ok(rise(L + 0.25) > 0 && rise(L + 0.25) < thick && rise(R + 0.9) > 0 && rise(R + 0.9) < thick, 'a foot comes up onto the planks at the ends');
+
+    const dig = digPlan(ground, land, [[-1, lawn - 1], [L, lawn], [R, lawn], [R + 1, lawn]]);
+    assert.deepEqual(dig.things, [bridge]);
+    assert.deepEqual(dig.back, { stone: 0, wood: 6, crystal: 0, fibre: 0 }, 'three planks come back');
+    assert.deepEqual(dig.takes, [[R + 1, lawn]], 'the ground its ends lie on stays');
+    assert.deepEqual(pricesOf([bridge, { kind: 'bench' }]), { stone: 0, wood: 10, crystal: 0, fibre: 0 });
+    assert.equal(afterDig(ground, land, dig).things.length, 0);
+
+    const again = relooked(land, bridge).things[0];
+    assert.ok(again.look !== bridge.look && again.wide === 6, 'another look, as long as it was');
+    assert.deepEqual(validLand(JSON.parse(JSON.stringify(land)), 1).things, [bridge], 'it is kept as long as it was laid');
+    for (const wide of [undefined, 5, 2, 10, '6']) assert.equal(validThings([{ ...bridge, wide }]).length, 0, `a bridge ${wide} long is none`);
+    assert.deepEqual(validThings([{ kind: 'bench', look: LAND_THINGS.bench.looks[0], x: 0, y: 0, wide: 6 }]), [{ kind: 'bench', look: LAND_THINGS.bench.looks[0], x: 0, y: 0 }]);
+});
+
+test('a bridge is always a sum: how many planks, what they cost, what is left', () => {
+    let seed = 5;
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const have = { stone: 9, wood: 40, crystal: 2, fibre: 30 }, bridge = { many: 3, each: 2, span: 6, one: pricesOf([{ kind: 'bridge', wide: 2 }]), have, grade: 3, planks: true };
+    assert.ok(isAsked(2, pricesOf([{ kind: 'bridge', wide: 4 }])), 'the shortest one too');
+    assert.deepEqual(sumsFor(bridge).map(({ kind, wanted, line }) => [kind, wanted, line]), [['planks', 3, '6 : 2 = 3'], ['boards', 6, '3 · 2 = 6'], ['left', 34, '40 − 6 = 34']]);
+    assert.deepEqual(sumsFor({ ...bridge, grade: 1, have: { ...have, wood: 12 } }).map(({ kind, wanted }) => [kind, wanted]), [['left', 6]], 'the first class takes away');
+    const texts = new Set();
+    for (let n = 0, last = null; n < 30; n++) { const question = thingQuestion(bridge, last, 3, random); assert.notEqual(question.kind, last); last = question.kind; texts.add(question.text); }
+    assert.deepEqual([...texts].sort(), ['3 Bretter, jedes kostet 2 Holz. Wie viel Holz ist das?', 'Der Steg wird 6 lang, ein Brett ist 2 lang. Wie viele Bretter?', 'Du hast 40 Holz. Das kostet 6. Wie viel Holz bleibt?']);
 });

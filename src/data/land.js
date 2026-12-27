@@ -42,7 +42,7 @@ export const HELD_PAGES = [
     ['earth', 'stone', 'plank', 'thatch', 'ladder'],
     ['lamp', 'lantern', 'bench', 'basket', 'nest'],
     ['flowers', 'bush', 'berrybush', 'reeds', 'tree'],
-    ['fence', 'arch', 'fountain', 'flag', 'house'],
+    ['fence', 'arch', 'fountain', 'flag', 'house'], ['bridge'],
 ];
 export const HELD_NAMES = { hand: 'Handschuh: das Land verschieben', spyglass: 'Fernrohr: das Land von weitem ansehen', shovel: 'Schaufel: graben und abbauen', turn: 'Blättern: andere Dinge' };
 /** The step back that only shows: the glove's place holds a spyglass too. near: how large the land is seen with it; ms: the flight there and back;

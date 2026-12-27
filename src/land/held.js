@@ -24,10 +24,12 @@ export function createHeld(host, chosen) {
     let held = null, page = -1;
     node.setAttribute('role', 'toolbar');
 
-    /** A place of the row holds a thing: its picture, and what it costs under it. */
+    /** A place of the row holds a thing: its picture, and what it costs under it. The last page may leave places empty: they stay where they are, unseen. */
     function fill(button, name) {
+        button.dataset.holds = name ?? '';
+        button.disabled = !name;
+        if (!name) return button.replaceChildren();
         const price = priceOf(name);
-        button.dataset.holds = name;
         button.setAttribute('aria-label', HELD_NAMES[name] ?? PIECES[name]?.name ?? LAND_THINGS[name].name);
         button.replaceChildren(LAND_THINGS[name] ? smallThing(name) : pictureOf(name));
         MATERIALS.filter((material) => price[material]).forEach((material, n) => {
@@ -37,7 +39,7 @@ export function createHeld(host, chosen) {
         });
         button.onclick = () => take(name);
     }
-    const press = () => { for (const button of [...fixed, ...places]) button.setAttribute('aria-pressed', String(button.dataset.holds === (held === FAR ? NEAR : held))); };
+    const press = () => { for (const button of [...fixed, ...places]) button.setAttribute('aria-pressed', String(Boolean(button.dataset.holds) && button.dataset.holds === (held === FAR ? NEAR : held))); };
     function show(next) {
         page = next;
         places.forEach((button, n) => fill(button, HELD_PAGES[page][n]));

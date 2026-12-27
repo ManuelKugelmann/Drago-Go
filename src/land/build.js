@@ -2,7 +2,7 @@
 import { LAND, LAND_WORDS, PIECES, SUM_FROM, SUM_KINDS, SUM_MOST } from '../data/land.js';
 import { MATERIALS, validMaterials } from '../care/materials.js';
 import { cellAt, isFree, isGround, withCell } from './cells.js';
-import { bears, priceOf, thingAt, withoutThings } from './garden.js';
+import { bears, pricesOf, thingAt, withoutThings } from './garden.js';
 
 const BESIDE = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const inLand = ([, y]) => y >= -LAND.up && y < LAND.down;
@@ -28,7 +28,7 @@ export function digPlan(ground, land, cells) {
         if (thing) {
             if (things.includes(thing)) continue;
             things.push(thing);
-            for (const material of MATERIALS) back[material] += priceOf(thing.kind)[material];
+            for (const [material, many] of Object.entries(pricesOf([thing]))) back[material] += many;
             continue;
         }
         const { kind, built, lump } = cellAt(ground, land, x, y);
