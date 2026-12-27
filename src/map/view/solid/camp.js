@@ -19,7 +19,8 @@ const FRAGMENT = `uniform sampler2D picture; uniform vec3 light; uniform float t
         if (c.a < 0.01) discard;
         vec3 own = c.rgb / c.a;
         float top = max(own.r, max(own.g, own.b)), low = min(own.r, min(own.g, own.b)), shines = thing * smoothstep(0.72, 0.95, top) * smoothstep(0.35, 0.6, top - low);
-        vec3 seen = mix(own * light, own, shines);
+        vec3 near = max(light, mix(light, vec3(0.86), 0.5 * thing)); // what the child has at hand is never too dark to be seen: brown under blue light alone is black
+        vec3 seen = mix(own * near, own, shines);
         gl_FragColor = vec4(seen * c.a, c.a);
     }`;
 const square = new PlaneGeometry(1, 1).translate(0, 0.5, 0);
