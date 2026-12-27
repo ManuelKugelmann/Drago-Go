@@ -20,10 +20,11 @@ import { LIVING, createWalker } from './deep/walker.js';
 import { createFlatIsland } from './island/flat.js';
 import { MARKS, markPictures, marksAt } from './island/marks.js';
 import { createIslandScene } from './island/scene.js';
-import { BESIDE, islandNow, islandOn, lookAhead, lookUp, nearestOn, nextAlong, onPath, seenOn, walkSeconds } from './island/way.js';
+import { BESIDE, islandNow, islandOn, lookAhead, lookUp, nearestOn, nextAlong, onPath, seenOn, signInSight, walkSeconds } from './island/way.js';
 
 const OPENING = { seconds: 1.7, zoom: 1.7 }; // on opening the eye comes from the summit back over the whole island, or down to the dragon
-const SIGN = 140; // px the wooden sign of a place takes at most, twice its longer side from the middle of the place (chooser.css)
+const GLANCE = { there: 1.5, stays: 1.3, back: 1 }; // seconds: where the new place lies out of the window, the eye goes there first and sees the clouds draw aside
+const SIGN = { wide: 136, tall: 48 }; // px the wooden sign of a place takes at most, twice its longer side from the middle of the place (chooser.css)
 const ENTERING = { seconds: 0.5, zoom: 2.2 }; // and goes near to the place that is entered
 const PARTING = 1.4; // seconds in which the clouds draw aside from a place that is new
 const SAID = 6000; // ms: what the dragon says goes by itself
@@ -72,13 +73,15 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
         const world = root.querySelector('.chooser-world'), list = root.querySelector('ol'), bubble = root.querySelector('.chooser-bubble'), pacer = createPacer(), lean = createLean();
         let canvas = root.querySelector('canvas'), scene = null, seen = null, look = null, gone = false, marks = markPictures(), walker = null, fresh = true, held = 0, shown = '';
         let stands = s, way = null, flight = null, parted = spots.some((spot) => spot.next && !spot.begun && !spot.finished) && !calm() ? 0 : 1; // stands: metres along the path
+        let glance = 0; // the clock by which the eye comes back from the new place
         const size = () => [world.clientWidth, world.clientHeight], few = () => calm() || detail('scene') >= PLAIN_FROM;
 
         // ---------- the eye ----------
         /** As much of the island as fits, with the dragon and room towards where it goes, or can go next. */
         function atDragon(zoom = 1) {
             const [x, y] = seenOn(seen, onPath(stands)), next = spots.find((spot) => spot.next && !spot.finished), goal = way ? onPath(way.to) : next && ISLAND.places[next.id].at;
-            return within(seen, { x: goal ? lookAhead(x, seenOn(seen, goal)[0], size()[0] / zoom, SIGN / zoom, BESIDE * seen.unit) : x, y: lookUp(seen, y - 20 * seen.unit, y, size()[1] / zoom), zoom }, ...size());
+            const own = spots.find(({ id }) => Math.abs(ISLAND.places[id].stand - stands) < 1), home = own && !way ? seenOn(seen, ISLAND.places[own.id].at)[0] : x;
+            return within(seen, { x: goal ? lookAhead(x, seenOn(seen, goal)[0], size()[0] / zoom, SIGN.wide / zoom, BESIDE * seen.unit, home) : x, y: lookUp(seen, y - 20 * seen.unit, y, size()[1] / zoom), zoom }, ...size());
         }
         const atPlace = (id, zoom) => { const box = seen.places[id]; return within(seen, { x: box.x + box.width / 2, y: box.y + box.height / 2, zoom }, ...size()); };
         function follow() {
@@ -211,7 +214,12 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
             may: () => Boolean(seen) && !flight,
             move(from, to, times) { look = gripped(seen, look, from, to, times, ...size()); follow(); },
         });
-        const settle = () => { if (flight && !flight.then) land(); }; // whoever is in a hurry does not wait for the eye
+        /** Whoever is in a hurry does not wait for the eye. */
+        function settle() {
+            clearTimeout(glance);
+            if (flight?.glance) Object.assign(flight, { to: atDragon(), then: null });
+            if (flight && !flight.then) land();
+        }
         root.addEventListener('pointerdown', settle, true);
         world.addEventListener('click', (event) => {
             const box = world.getBoundingClientRect(), { s: to, apart } = nearestOn(seen, pointAt(look, [event.clientX - box.left, event.clientY - box.top], ...size()));
@@ -268,7 +276,17 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
             marks = markPictures(Object.fromEntries(Object.entries(MARKS).map(([name, file]) => [name, loaded.get(file)]).filter(([, image]) => image)));
             shown = '';
             const open = () => { if (parted === 0) parted = 0.001; };
-            if (!calm() && seen) { look = atPlace('summit', OPENING.zoom); follow(); fly(atDragon(), OPENING.seconds, null); setTimeout(open, OPENING.seconds * 700); } else open();
+            if (calm() || !seen) open();
+            else {
+                const to = atDragon(), fresh = parted === 0 && spots.find((spot) => spot.next && !spot.finished), first = fresh && !signInSight(to, seen.places[fresh.id], SIGN, ...size());
+                look = atPlace('summit', OPENING.zoom);
+                follow();
+                if (first) {
+                    fly(atPlace(fresh.id, 1), GLANCE.there, () => { glance = setTimeout(() => fly(atDragon(), GLANCE.back, null), GLANCE.stays * 1000); });
+                    flight.glance = true;
+                } else fly(to, OPENING.seconds, null);
+                setTimeout(open, (first ? GLANCE.there : OPENING.seconds) * 700);
+            }
             loop.start();
         }
         function leave(id) {
@@ -276,6 +294,7 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
             gone = true;
             document.removeEventListener('keydown', onKey);
             clearTimeout(said);
+            clearTimeout(glance);
             sizes.disconnect();
             loop.stop();
             letGrip();

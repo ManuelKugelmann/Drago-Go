@@ -46,15 +46,23 @@ export function nearestOn(seen, [x, y]) {
 }
 
 const AHEAD = 0.25; // of the window: so far from its middle the dragon may be, that the place it can go to is seen too
-/** Metres from the edge of the window the dragon stays at least: the place where it is now lies beside it. */
-export const BESIDE = 42;
+/** Metres from the edge of the window the dragon stays at least: all of it is seen. */
+export const BESIDE = 17;
 /**
  * Where the eye looks to when the dragon is at x and will go to x = goal (px of the picture at rest) in a window so wide: at the dragon, with room towards the goal; a
- * little further where that brings all of the goal's sign into sight. sign: how wide it is; room: from the edge of the window to the dragon at least, px.
+ * little further where that brings all of the goal's sign into sight, and less far where the goal stays out of the window anyway: then the sign of the place the dragon is
+ * at stays whole. sign: how wide it is; room: from the edge of the window to the dragon at least; own: where the place is that the dragon is at, px.
  */
-export function lookAhead(x, goal, width, sign, room) {
-    const apart = Math.abs(goal - x), half = Math.min(AHEAD * width, apart / 2), whole = apart + sign / 2 - width / 2;
-    return x + Math.sign(goal - x) * (whole <= width / 2 - room ? Math.max(half, whole) : half);
+export function lookAhead(x, goal, width, sign, room, own = x) {
+    const to = Math.sign(goal - x), apart = Math.abs(goal - x), half = Math.min(AHEAD * width, apart / 2), whole = apart + sign / 2 - width / 2;
+    if (whole <= width / 2 - room) return x + to * Math.max(half, whole);
+    return x + to * (apart - half < width / 2 ? half : Math.min(half, Math.max(0, (width - sign) / 2 - (x - own) * to)));
+}
+
+/** Whether the sign of a place is all in the window, for the eye at look. place: of seen.places; sign: { wide, tall } px. */
+export function signInSight(look, place, sign, width, height) {
+    const middle = (place.x + place.width / 2 - look.x) * look.zoom + width / 2, foot = (place.foot.y - look.y) * look.zoom + height / 2;
+    return middle >= sign.wide / 2 && middle <= width - sign.wide / 2 && foot >= sign.tall && foot + sign.tall <= height;
 }
 
 const STARS = 47, STARS_NEAR = 30, FLOOR = 12, LITTLE = 0.1; // metres over the foot of the summit, and nearer than it, to where the stars above it end (marks.js); metres of ground under the dragon; of the window
