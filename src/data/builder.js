@@ -113,6 +113,8 @@ export const BUILDER_WORD_UNITS = [1, 10];
 
 export const BUILDER_TEXT = {
     bridges: (count, say) => `${count} Brücken! ${say}`,
+    // the whole of it in three steps, for the "?" (the first game shows them one at a time, as they come: teach…)
+    steps: ['Zieh Bretter in die Lücke. Ihre Längen sollen zusammen genau passen.', 'Zieh Balken vom Fels zu den gelben Punkten, damit die Brücke hält.', 'Fertig gebaut? Dann tippe auf „Los!“'],
     teachPlank: 'Zieh ein Brett zur Lücke!',
     teachPlankMore: 'Super! Welches Brett füllt den Rest?',
     teachStrut: 'Zieh einen Balken vom Fels zum gelben Punkt!',

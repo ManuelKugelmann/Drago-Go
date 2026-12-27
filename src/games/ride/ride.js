@@ -1,6 +1,7 @@
 // "Reihen-Rutsch" screen: the dragon waits at the top of its hill beside a signpost, on which the child picks a times-table row; then it
 // slides down on its belly, walks up the climbs, jumps and flies, and the child collects only the numbers of that row. Rules in rules.js, the ride in sim.js, the picture in scene.js.
 import './ride.css';
+import { tapOn } from '../hand.js';
 import { ROWS, NEEDED, defaultRow, isWon, advice } from './rules.js';
 import { atFork, groundAt, slopeAt } from './track.js';
 import { createRun, advance } from './sim.js';
@@ -113,6 +114,18 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         canvas.addEventListener('keydown', touch, { once: true });
         canvas.focus({ preventScroll: true });
         say(`Sammle die Zahlen der ${row}er-Reihe!`);
+        explain();
+    }
+    // The game explains itself: at the signpost how a row is picked, on the way what is collected and how the dragon is led
+    // (the hand on the picture is the ride's own: hints.js).
+    function explain() {
+        teach.steps(() => (going ? [
+            { on: root.querySelector('.ride-sign'), line: `Sammle nur die Zahlen der ${row}er-Reihe. Lass die anderen liegen!` },
+            { line: 'Tippe: Dein Drache springt. Halte den Finger in die Luft: Er fliegt dorthin.' },
+        ] : [
+            { on: root.querySelector('.ride-picked'), line: 'Such dir am Wegweiser eine Reihe aus.', way: tapOn(root.querySelector('.ride-picker').lastElementChild) },
+            { on: root.querySelector('.ride-go'), line: 'Dann tippe auf „Los!“', way: tapOn(root.querySelector('.ride-go')) },
+        ]));
     }
     root.querySelector('.ride-go').addEventListener('click', begin);
     // a desk: the slope has the keys from the first moment (no ring round a board on a phone) – arrows change the row, Enter or Space starts
@@ -169,4 +182,5 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     requestAnimationFrame(frame);
     canvas.focus({ preventScroll: true });
     say(`Sammle mindestens ${NEEDED} Zahlen aus deiner Reihe. Lass die anderen liegen!`);
+    explain();
 }
