@@ -4,7 +4,7 @@ import { artPath } from '../../../art.js';
 import { canvasOf, decorImage, treeImage } from '../../drawn.js';
 import { TIERS } from '../../three/conifers.js';
 import { AIR, CELLS, CELL_PX, FILES, SHEET_SIDE } from '../../three/sheet-cells.js';
-import { apples, cardOf, drawnBark, drawnBlossoms, drawnPad } from './clumps.js';
+import { apples, cardOf, drawnBlossoms, drawnPad, drawnTips, drawnTrunk } from './clumps.js';
 import { drawnTier } from './tiers.js';
 
 const TREE = { oak: 0, linden: 1, fir: 2, blossom: 3, spruce: 2, poplar: 1, apple: 0 };
@@ -15,8 +15,9 @@ function drawn(file, name) {
     const tier = TIERS.find((one) => one.cell === CELLS[name]);
     if (tier) return drawnTier(tier.cut);
     if (file === 'tree-petals') return drawnBlossoms(CELL_PX);
-    if (name === 'bark') return drawnBark(CELL_PX);
-    if (['leaves', 'fruit', 'petals'].includes(kindOf(name))) return drawnPad(CELL_PX);
+    if (name === 'trunk') return drawnTrunk(CELL_PX);
+    if (name === 'needles') return drawnTips(CELL_PX);
+    if (['leaves', 'sprigs', 'fruit', 'petals'].includes(kindOf(name))) return drawnPad(CELL_PX);
     const image = name in TREE ? treeImage(TREE[name]) : decorImage(DECOR[name] ?? 3), [canvas, ctx] = canvasOf(image.width, image.height);
     ctx.putImageData(image, 0, 0);
     return canvas;

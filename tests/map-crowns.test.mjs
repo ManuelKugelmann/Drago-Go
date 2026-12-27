@@ -3,9 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { CARDS, TIERS, cutOf } from '../src/map/three/conifers.js';
-import { BRANCHES, CROWNS, FORMS, MASSES, STEM, STEMS, TREES, treeSquares } from '../src/map/three/crowns.js';
+import { COMING_OUT, CROWN, CROWNS, FINE, FORMS, LEAN, LIMBS, MASSES, STEM, STEMS, TREES, TRUNK, treeSquares } from '../src/map/three/crowns.js';
+import { STEPS } from '../src/map/quality.js';
 import { grovesOf } from '../src/map/three/plants.js';
-import { CELLS, FILES, HANGS_ON, HUNG, LEAVES, SHEET_SIDE } from '../src/map/three/sheet-cells.js';
+import { CELLS, FILES, HANGS_ON, HUNG, LEAVES, SHEET_SIDE, SPRIGS } from '../src/map/three/sheet-cells.js';
 
 const CONIFERS = ['fir', 'spruce'], sum = (row) => row.reduce((a, b) => a + b);
 
@@ -18,7 +19,7 @@ test('every cell of the sheet has a picture and lies on the sheet, trees come fi
 });
 
 test('the cards of leaves, and those hung with fruit and petals: one cell after the other, as the shader counts them', () => {
-    for (const [kind, many] of [['leaves', LEAVES], ['fruit', HUNG], ['petals', HUNG]]) {
+    for (const [kind, many] of [['leaves', LEAVES], ['sprigs', SPRIGS], ['fruit', HUNG], ['petals', HUNG]]) {
         const names = Object.keys(CELLS).filter((name) => name.split('-')[0] === kind);
         assert.deepEqual(names.map((name) => CELLS[name] - CELLS[kind]), Array.from({ length: many }, (_, i) => i));
     }
@@ -43,15 +44,42 @@ test('every form of a crown stays within the picture of a tree, over its stem, a
     }
 });
 
-test('branches leave the stem and end in their masses; a stem goes up into its crown and becomes thinner', () => {
-    assert.ok(BRANCHES.count <= MASSES && BRANCHES.tip < BRANCHES.foot && BRANCHES.foot < STEMS[0].half[1]);
-    const last = BRANCHES.low + BRANCHES.climb * (BRANCHES.count - 1);
-    assert.ok(last < STEMS[0].at.at(-1));
-    for (const { at, half } of STEMS) for (let i = 1; i < at.length; i++) assert.ok(at[i] > at[i - 1] && half[i] < half[i - 1]);
+test('a stem stands broad on its roots, becomes thinner and goes up into its crown; its painted part is as high as it is wide', () => {
+    STEMS.forEach(({ at, half }, conifer) => {
+        for (let i = 1; i < at.length; i++) assert.ok(at[i] > at[i - 1] && half[i] < half[i - 1]);
+        const wide = TRUNK.wide * (conifer ? TRUNK.conifer : 1);
+        assert.equal(at[0], 0, 'the shader knows the foot by it');
+        assert.ok(Math.abs(at[2] - wide) < 0.001 && half[0] <= wide / 2 && half[0] > 2 * half[1]);
+    });
+});
+
+test('limbs leave the stem below the crown, to different sides, and end in their masses, thinner than the stem', () => {
+    assert.ok(LIMBS.tip < LIMBS.elbow && LIMBS.elbow < LIMBS.foot && LIMBS.foot < STEMS[0].half[2]);
+    const last = LIMBS.low + LIMBS.climb * (LIMBS.count - 0.6);
+    for (const [name, form] of Object.entries(FORMS)) {
+        const held = form.slice(0, LIMBS.count);
+        if (held.every(([, out]) => out < LIMBS.out)) continue; // a column needs none
+        for (const [around, out, up, half] of held) {
+            assert.ok(out >= LIMBS.out && 0.57 + up - 0.25 * half > last + 0.1, `${name}: a limb goes up`);
+            for (const [other] of held) if (other !== around) assert.ok(Math.abs(((around - other + 540) % 360) - 180) > 70, `${name}: two limbs to the same side`);
+        }
+    }
+});
+
+test('a stem leans a little, and the crown stays over its foot', () => {
+    assert.ok(LEAN.least > 0 && LEAN.most < 0.2 && LEAN.conifer < 0.5);
+    for (let h = 0; h <= 1; h += 0.1) assert.ok(LEAN.most * h * (1 - LEAN.back * h) < 0.08);
+});
+
+test('fine leaves only near the eye, gone before the body of the tree becomes a picture; nearer on a slower phone', () => {
+    const bodied = STEPS.filter(({ bodies }) => bodies);
+    for (const { bodies, fine } of bodied) assert.ok(fine * (1 - COMING_OUT) >= 100 && fine < bodies, 'over a long stretch of way: nothing pops up');
+    for (let i = 1; i < bodied.length; i++) assert.ok(bodied[i].fine < bodied[i - 1].fine);
 });
 
 test('conifers: every tier reaches under the next one, which is narrower, and lies in its cell; the topmost one is the tip', () => {
-    assert.equal(CARDS, MASSES + BRANCHES.count, 'as many cards as a leaf tree has masses and branches');
+    assert.equal(CARDS, MASSES + 2 * LIMBS.count, 'as many cards as a leaf tree has masses and pieces of limbs: no square is idle');
+    assert.ok(CROWN === CARDS && TIERS.length > FINE / 2, 'two fine cards at the hem of each of the lower tiers');
     TIERS.forEach((tier, i) => {
         const above = TIERS[i + 1], [x, y, wide, high] = cutOf(tier);
         assert.ok(tier.foot > tier.head && tier.wide / 2 < 0.3 && tier.low > 0.05);
@@ -61,9 +89,9 @@ test('conifers: every tier reaches under the next one, which is narrower, and li
     });
 });
 
-test('a tree is one picture, the pieces of its stem and its cards, a square each: no more than 44 triangles, and the leaves do not cover each other too often', () => {
-    const { corners, parts, indices } = treeSquares(), squares = 1 + STEM + CARDS;
-    assert.ok(squares <= 22);
+test('a tree is one picture, the pieces of its stem, its cards and the fine ones, a square each: no more than 56 triangles, and the leaves do not cover each other too often', () => {
+    const { corners, parts, indices } = treeSquares(), squares = 1 + STEM + CROWN + FINE;
+    assert.ok(squares <= 28);
     assert.equal(corners.length, squares * 12);
     assert.equal(parts.length, squares * 4);
     assert.equal(indices.length, squares * 6);

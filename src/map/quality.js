@@ -2,16 +2,16 @@
 // less. What it leaves out at each step of detail (fidelity.js) stands here: first what nobody misses, then what one sees.
 
 /**
- * ratio: pixels per CSS px at most; bodies: so far from the eye the trees have a body, metres (0: they are pictures); plants: how many of them are drawn;
+ * ratio: pixels per CSS px at most; bodies: so far from the eye the trees have a body, metres (0: they are pictures); fine: from this distance on they have only the large masses of leaves, the fine ones come out as the eye comes nearer (COMING_OUT in three/crowns.js); plants: how many of them are drawn;
  * relief: brush strokes stand out, walls show their age and houses have grass at their feet; life: butterflies, fireflies and birds (rain and snow fall at every step);
  * strolls: dragons walk about and get new pictures while one looks; walk: pictures a second at most while the child walks (a finger on the view gets every one); never so few that the waiting itself counts as stutter (SLOW_FRAME_MS);
  * surfaces: how wide and high the paintings of ground, walls and roofs are, 1 or 0.5: 31 MB on the graphics card or 8 (as the map opens; a step down later leaves them).
  */
 export const STEPS = [
-    { ratio: 2, bodies: 400, plants: 1, relief: true, life: true, strolls: true, walk: Infinity, surfaces: 1 },
-    { ratio: 1.5, bodies: 300, plants: 1, relief: true, life: true, strolls: true, walk: Infinity, surfaces: 1 },
-    { ratio: 1.25, bodies: 0, plants: 0.6, relief: false, life: true, strolls: true, walk: 30, surfaces: 0.5 },
-    { ratio: 1, bodies: 0, plants: 0.3, relief: false, life: false, strolls: false, walk: 30, surfaces: 0.5 },
+    { ratio: 2, bodies: 400, fine: 390, plants: 1, relief: true, life: true, strolls: true, walk: Infinity, surfaces: 1 },
+    { ratio: 1.5, bodies: 300, fine: 290, plants: 1, relief: true, life: true, strolls: true, walk: Infinity, surfaces: 1 },
+    { ratio: 1.25, bodies: 0, fine: 0, plants: 0.6, relief: false, life: true, strolls: true, walk: 30, surfaces: 0.5 },
+    { ratio: 1, bodies: 0, fine: 0, plants: 0.3, relief: false, life: false, strolls: false, walk: 30, surfaces: 0.5 },
 ];
 
 /** Frames slower than this (ms) on average count as stutter: under about 28 pictures a second. */
