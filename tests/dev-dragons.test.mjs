@@ -14,12 +14,12 @@ test('dragon page: every choice of columns has names of its own and options that
         assert.ok(columns.length >= 4, id);
         assert.equal(new Set(columns.map((one) => one.name)).size, columns.length, `${id}: no two columns alike`);
         for (const { options } of columns) {
-            for (const share of ['growth', 'fed']) if (share in options) assert.ok(options[share] >= 0 && options[share] <= 1);
+            for (const share of ['growth', 'fed']) if (share in options) assert.ok(options[share] >= 0 && options[share] <= (share === 'growth' ? 2 : 1));
             if (options.mood) assert.ok(options.mood in MOODS);
         }
     }
     assert.deepEqual(AXES.find((axis) => axis.id === 'mood').columns.map((one) => one.options.mood), Object.keys(MOODS), 'a new mood is there by itself');
-    assert.ok(AGES.every(({ growth }) => growth >= 0 && growth <= 1) && LIVE.every(({ set = [], action = [] }) => set.length + action.length > 0));
+    assert.ok(AGES.every(({ growth }) => growth >= 0 && growth <= 2) && LIVE.every(({ set = [], action = [] }) => set.length + action.length > 0));
     assert.equal(new Set(Array.from({ length: 8 }, (_, i) => seedOf(i))).size, 8);
 });
 

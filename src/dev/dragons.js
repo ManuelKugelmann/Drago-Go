@@ -3,6 +3,7 @@
 // all games (lineup.js). Nothing here is linked for children.
 import './lineup.css';
 import './dragons.css';
+import { BORN, KIND_BUILDS } from '../data/dragonBuilds.js';
 import { CATEGORIES, SPECIES } from '../data/dragons.js';
 import { dragonStripSteps, mountDragon } from '../dragons/canvas.js';
 import { hashText } from '../dragons/random.js';
@@ -115,7 +116,7 @@ export function openDragons() {
             name.append(make('small', '', CATEGORIES[kind.category].one));
             table.append(name);
             for (const column of axis.columns) {
-                const own = column.seed && (column.seed ^ hashText(kind.id)) >>> 0, dragon = { species: kind.id, category: kind.category, seed: own ?? seedOf(0), look: own ? wildLook(own, kind.id) : column.look }, options = { growth: age.growth, ...column.options };
+                const own = column.seed && (column.seed ^ hashText(kind.id)) >>> 0, dragon = { species: kind.id, category: kind.category, seed: own ?? seedOf(0), look: own ? wildLook(own, kind.id, { ...BORN, shown: true }) : { ...KIND_BUILDS[kind.id], ...column.look } }, options = { growth: age.growth, ...column.options };
                 const cell = key('', () => showLive(kind, dragon, options));
                 cell.className = 'dragons-cell';
                 cell.setAttribute('aria-label', `${kind.name}, ${column.name}`);

@@ -40,23 +40,29 @@ export const BUILD = { round: { hip: -0.15, tail1: -0.15, tail2: -0.1, hind1: -0
 
 /** What age does to a face: [the youngest, a fully grown one]. snout: how far it moves ahead, a share of a cell of the sheet, horns: how long they are, brow: how thick it is drawn, browLong: how long. The youngest have the fewest lines: hollows: shade round the eyes, skin: how deep its scales are. */
 export const AGES = { snout: [-0.05, 0.022], horns: [0.42, 1.12], brow: [0.7, 1.3], eye: [0.15, -0.05], lid: [-0.05, 0.09], browLong: [0.58, 1], hollows: [0.25, 1], skin: [0.6, 1] };
+/** Up to this growth it still has something of a hatchling. */
+export const HATCHLING = 0.42;
+/** What age does to its body besides: [a hatchling, an old one]. neck: px of the painting it is longer, head, belly, wings, horns: shares they are larger, tail, arms: shares they are shorter. */
+export const AGE_BODY = { neck: [-46, -12], head: [0.13, 0.02], belly: [0.2, 0.12], wings: [-0.3, 0.05], tail: [0.2, 0], arms: [0.2, 0], horns: [0, 0.28] };
+/** What an old one has more of in its face than a grown one, as in AGES; grey: how pale its muzzle and its brows get, sprouts: how much larger what grows on it is. */
+export const OLD = { eye: -0.04, lid: 0.1, browLong: 0.2, hollows: -0.2, skin: 0.35, grey: 0.75, sprouts: 0.2 };
 /** So much longer than their form has them are the horns of a kind, seen from the front they were stubs. */
 export const LONGER_HORNS = { frostling: 1.3, glutnase: 1.8 };
 /** How far the corner of the mouth goes up, by nature: no two natures smile the same. */
-export const SMIRKS = { calm: 0.028, happy: 0.037, proud: 0.022, curious: 0.031, shy: 0.022 };
+export const SMIRKS = { calm: 0.036, happy: 0.046, proud: 0.031, curious: 0.04, shy: 0.032 };
 /** Claws that are longer, skin between the toes (so far to their tips), hooves instead of claws. */
 export const FEET = { long: { long: 1.75, wide: 1.1 }, webbed: { reach: 0.9, back: 0.05 }, hooves: { long: 0.07, wide: 0.036, back: 0.3 } };
 
 /** The shapes of the eyes (dragonEyeShapes.js), added to the eyes of the form: slant: the outer corner higher, fierce: the lid lower at the nose, lid: lower all over, low: the lower lid higher, point: its corners pointed, high: how much less high it is, heavy: a thick lid with a deep fold. */
 export const LOOKS = {
-    bold: { slant: 0.1, fierce: 0.34, lid: 0.06 },
-    dreamy: { slant: -0.05, lid: 0.27 },
+    bold: { slant: 0.12, fierce: 0.14, lid: 0.04 },
+    dreamy: { slant: -0.08, lid: 0.18 },
     gentle: { slant: -0.15, lid: 0.05 },
     almond: { slant: 0.17, point: 0.75, high: 0.14, low: 0.06 },
-    narrow: { slant: 0.07, lid: 0.14, low: 0.2, high: 0.18, point: 0.4 },
+    narrow: { slant: 0.07, lid: 0.14, low: 0.12, high: 0.16, point: 0.4 },
     drooping: { slant: -0.3, lid: 0.12, low: 0.05, point: 0.2 },
     slanted: { slant: 0.36, fierce: 0.1, point: 0.35 },
-    heavy: { lid: 0.32, heavy: 1, low: 0.04 },
+    heavy: { slant: -0.06, lid: 0.18, heavy: 1 },
 };
 
 /** Fins that grow on one side only: the same flower twice looks made, not grown. */

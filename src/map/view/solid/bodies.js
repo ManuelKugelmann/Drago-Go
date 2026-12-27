@@ -3,6 +3,7 @@
 import { Group, SkinnedMesh, Vector3 } from 'three';
 import { createForm, loadForm } from '../../../dragons/form/form.js';
 import { lidsAt } from '../../../dragons/form/poses.js';
+import { coloursReady } from '../../../dragons/form/tint.js';
 import { inTurn } from '../../../dragons/form/turns.js';
 import { formFor } from '../../../dragons/form/which.js';
 import { closer, glance } from '../../three/stance.js';
@@ -48,6 +49,7 @@ export function createBodies(scene, ready) {
         async embody(dragon, heading) {
             const wanted = formFor(dragon), got = wanted && await filesOf(wanted);
             if (!got) return null;
+            await coloursReady(dragon);
             const air = { uniforms: { ...shared, shown: { value: 0 }, away: { value: 0 } }, code: AIR }, form = await inTurn(() => createForm(got.form, { air, dragon, growth: dragon.growth })), root = new Group(), thrown = bodyShadowMaterial(), skinned = [];
             form.shadow(false); // here it throws its own
             form.group.traverse((mesh) => { if (!mesh.isSkinnedMesh) return; skinned.push(mesh); mesh.renderOrder = LAYER.figure; if (mesh.material.alphaToCoverage) Object.assign(mesh.material, CUT); });

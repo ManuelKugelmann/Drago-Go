@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { BOXES, SHEET } from '../src/data/dragonArt.js';
 import { SPECIES } from '../src/data/dragons.js';
 import { seeded } from '../src/dragons/random.js';
-import { act, cellFor, createMotion, frameOf, letLookAhead, letPuff, letTurn, loopFrame, setLook, step, stillFrame } from '../src/dragons/painted/motion.js';
+import { act, cellFor, createMotion, frameOf, letLookAhead, letPuff, letTurn, loopFrame, setLook, setQuiet, step, stillFrame } from '../src/dragons/painted/motion.js';
 
 const STEP = 1 / 60;
 const run = (motion, seconds, see = () => {}) => { for (let t = 0; t < seconds; t += STEP) { step(motion, STEP); see(frameOf(motion)); } };
@@ -77,6 +77,22 @@ test('a turn is played once, begins and ends in the standing dragon, and nothing
         assert.ok(most > 0.05, name);
         for (const key of ['hop', 'joy', 'wave', 'bow', 'walk']) assert.equal(frameOf(motion)[key], 0, `${name} ${key}`);
     }
+});
+
+test('one that hatches shakes itself with its eyes shut, blinks into the light and then is glad', () => {
+    const motion = motionOf();
+    run(motion, 0.5);
+    act(motion, 'hatch');
+    const lids = [], leans = [];
+    run(motion, 2.3, (frame) => { lids.push(frame.lid); leans.push(frame.lean); });
+    assert.ok(Math.max(...leans) > 1 && Math.min(...leans) < -1 && Math.max(...lids.slice(0, lids.length / 3)) > 0.9);
+    assert.ok(lids.slice(lids.length / 2).some((lid) => lid < 0.05) && motion.cheer === 0);
+    run(motion, 0.3);
+    assert.ok(motion.cheer > 0 && motion.turn === null);
+    const quiet = motionOf();
+    setQuiet(quiet, true);
+    act(quiet, 'hatch');
+    assert.ok(quiet.turn === null && quiet.nod > 0);
 });
 
 test('told to play it plays one of three games, never the same twice', () => {

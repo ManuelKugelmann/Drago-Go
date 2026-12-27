@@ -6,6 +6,7 @@ const TAU = Math.PI * 2, DEGREE = Math.PI / 180;
 const REACH = 0.86, PALM = 0.056; // so much of its length an arm is stretched while it carries, the rest is the bend of the elbow; how high a wrist is over a flat paw, heights
 const AHEAD = 0.07; // the middle of its four paws is so far ahead of where it is put: its tail needs room behind
 const UNDER = 0.035; // so far behind its shoulder a hand carries, heights
+const STRAIGHT = 0.95, BEFORE = 0.012; // sitting: so much of its length an arm is stretched, its hands are a little ahead of its shoulders, heights
 const LOW = 0.96; // its legs are bent a little: shares of how high they begin when it sits up
 const PITCH = [-1.36, -0.75]; // radians its back is laid ahead at the most and at the least, against how it sits up
 const RISE = { neck1: 0.62, neck2: 0.92 }; // so much of that its neck takes back
@@ -37,6 +38,23 @@ export function backOf(at) {
         pitch = within(Math.atan2(ahead, up) - Math.acos(within((arm * REACH + PALM - high) / Math.hypot(up, ahead), [-1, 1])), PITCH);
     }
     return { pitch, high };
+}
+
+/** How far its back leans ahead when it sits and its hands reach the ground, radians, below 0. high: its hip over the ground */
+export function leanOf(at, high) {
+    const [shoulder, elbow, wrist] = jointsOf(at, 'fore', 'L'), up = shoulder[1] - at.hip[1], ahead = shoulder[0] - at.hip[0], goal = (far(shoulder, elbow) + far(elbow, wrist)) * STRAIGHT + PALM - high;
+    return Math.min(0, Math.asin(within(goal / Math.hypot(up, ahead), [-1, 1])) - Math.atan2(up, ahead));
+}
+
+/** Its forelegs while it sits: straight down to the ground. hip: where that is, lean, breast: how far hip and chest are turned -> { bone: turns } */
+export function planted(at, hip, lean, breast) {
+    const turns = {}, chest = add(hip, turned(add(at.chest, at.hip, -1), lean));
+    for (const [side, sign] of [['L', 1], ['R', -1]]) {
+        const joints = jointsOf(at, 'fore', side), root = add(chest, turned(add(joints[0], at.chest, -1), breast)), goal = [root[0] + BEFORE, PALM, joints[2][2] * WIDE];
+        const ways = [...reaching(joints, root, goal, [ELBOW[0], ELBOW[1], ELBOW[2] * sign]), [1, -0.12, 0]];
+        limbTurns([...joints, at[`fore4${side}`]], ways.map((way) => turned(way, -breast))).forEach((turn, i) => { turns[`fore${i + 1}${side}`] = turn; });
+    }
+    return turns;
 }
 
 /** walk: 1 it goes, 0 it stands; the rest as of poseOf() in poses.js */

@@ -3,7 +3,7 @@
 // equal steps look equal. At last strong colours are held back (calm.js). Pure. The result is a table that the graphics card and the still pictures read alike.
 import { COLOURS } from '../../data/dragonColours.js';
 import { ELEMENTS, STYLES } from '../../data/dragonElements.js';
-import { MARKS } from '../../data/dragonMarks.js';
+import { PALETTES } from '../../data/dragonPalettes.js';
 import { createShelf } from '../../shelf.js';
 import { brick, brickOf, calm, heldBack } from './calm.js';
 
@@ -12,7 +12,7 @@ const PARTS = ['belly', 'horns', 'wing'];
 const MOST_LIGHTER = 0.36, MOST_DARKER = 0.2; // a dark dragon stays the darker one: its outline has to stand out
 const NEAR = { body: 0.055, part: 0.038 }, NEAR_LIGHT = 0.2; // how alike a colour has to be to belong to a main colour
 const KEPT = 0.02; // colours that belong to none stay: the weight of leaving one as it is
-const RESIDUE = 0.8; // how much of the painting's own play of colours stays, if the element says nothing else
+const RESIDUE = 0.5, STRAY = 0.6; // how much of the painting's own play of colours stays, if the element says nothing else, and of the strength of a colour that belongs to none of the main ones: a red, a blue and a green stone beside each other become stones
 
 const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const encoded = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
@@ -73,14 +73,15 @@ function worn([light, a, b], { lighter, stronger, turn }) {
 // A wing in the colour of the body, only darker or lighter, is no part with a colour of its own.
 const alike = ([light, a, b], [other, x, y]) => Math.hypot(a - (x * light) / other, b - (y * light) / other) < 0.025 && light < other * 1.1;
 
+const ownOf = (all, name) => (Object.hasOwn(all, name ?? '') ? all[name] : undefined);
 /** Whether this look has other colours than its species. */
 export const recolours = (look) => Boolean(look && (Object.hasOwn(ELEMENTS, look.element ?? '') || Object.hasOwn(STYLES, look.style ?? '')));
 
 // The colours of this look on this species. -> (lab): moves one colour, in place
 function remapOf(species, look) {
-    const own = COLOURS[species], element = ELEMENTS[look.element], style = STYLES[look.style], residue = element?.residue ?? RESIDUE;
+    const own = COLOURS[species], element = ownOf(ELEMENTS, look?.element), palette = element ?? PALETTES[species], style = ownOf(STYLES, look?.style), residue = palette.residue ?? RESIDUE, stray = KEPT * (palette.stray ?? STRAY);
     const moveOf = (part, near) => {
-        const from = own[part], wanted = element ? fromHex(element[part]) : from, [light, a, b] = style ? worn(wanted, style) : wanted;
+        const from = own[part], wanted = fromHex(palette[part]), [light, a, b] = style ? worn(wanted, style) : wanted;
         return { from, to: [from[0] + Math.min(MOST_LIGHTER, Math.max(-MOST_DARKER, light - from[0])), a, b], near };
     };
     const body = moveOf('body', NEAR.body), dim = own.shade[0] / own.body[0];
@@ -89,7 +90,7 @@ function remapOf(species, look) {
     const count = moves.length, all = Float64Array.from(moves.flatMap(({ from, to, near }) => [...from, ...to, near * near]));
     return (lab) => {
         const light = lab[0], x = lab[1], y = lab[2];
-        let sum0 = light * KEPT, sum1 = x * KEPT, sum2 = y * KEPT, weights = KEPT;
+        let sum0 = light * KEPT, sum1 = x * stray, sum2 = y * stray, weights = KEPT;
         for (let i = 0; i < count * 7; i += 7) {
             const from = all[i], to = all[i + 3], dark = light < from, fades = dark ? light / from : (1 - light) / (1 - from); // towards black and white a colour fades
             const a = x - all[i + 1] * fades, b = y - all[i + 2] * fades, off = (light - from) / NEAR_LIGHT;
@@ -132,55 +133,43 @@ function skinOf(species) {
     return all;
 }
 
-/** A table of the colours of a painting: TABLE x TABLE x TABLE colours of 4 bytes, red runs fastest, then green, then blue. remap: of remapOf or null; skin: of skinOf or null. */
-function filled(much, remap, skin, bricks = 0) {
+/** A table of the colours of a painting: TABLE x TABLE x TABLE colours of 4 bytes, red runs fastest, then green, then blue. remap: of remapOf; skin: of skinOf. */
+function filled(much, remap, skin, bricks) {
     const table = new Uint8Array(PLACES * 4), lab = [0, 0, 0];
     for (let i = 0, at = 0; i < PLACES; i++, at += 4) {
         lab[0] = grid[i * 3];
         lab[1] = grid[i * 3 + 1];
         lab[2] = grid[i * 3 + 2];
-        if (remap) remap(lab);
+        remap(lab);
         brick(lab, bricks);
         calm(lab, much);
         intoShown(lab[0], lab[1], lab[2]);
         table[at] = byteOf(mixed[0]);
         table[at + 1] = byteOf(mixed[1]);
         table[at + 2] = byteOf(mixed[2]);
-        if (skin) table[at + 3] = skin[i];
+        table[at + 3] = skin[i];
     }
     return table;
 }
 
 const skins = createShelf(24), skinFor = (species) => { grid ??= gridOf(); return skins.get(species, () => skinOf(species)); };
-const hasTable = ({ look }) => recolours(look) || Object.hasOwn(MARKS, look?.marks ?? ''); // one of its own, not that of all dragons
 
 /** The first half of the work of coloursOf, for a turn of its own: on a slow phone both together would hold up the map. */
 export function prepareColours(dragon) {
-    if (COLOURS[dragon.species] && hasTable(dragon)) skinFor(dragon.species);
+    if (COLOURS[dragon.species]) skinFor(dragon.species);
 }
 
 /** All colours of a look as a table. The fourth byte says how much of a colour is skin of the body. */
 export function tableOf(species, look) {
-    const skin = skinFor(species);
-    return filled(heldBack(species, look), recolours(look) ? remapOf(species, look) : null, skin, brickOf(species, look));
+    return filled(heldBack(species, look), remapOf(species, look), skinFor(species), brickOf(species, look));
 }
 
-/** The table of all dragons in their own colours: these are only held back, on every species alike. It knows nothing of their skin. */
-function calmTable(much, bricks) {
-    grid ??= gridOf();
-    return filled(much, null, null, bricks);
-}
+const tables = createShelf(40);
 
-const tables = createShelf(24);
-
-/** The colours of this dragon, if they are not just those it was painted in. dragon.look: { element?, style? } (data/dragonElements.js) -> { key, table }, null: nothing */
+/** The colours of this dragon: those its kind has by nature (data/dragonPalettes.js) or those of its element. dragon.look: { element?, style? } (data/dragonElements.js) -> { key, table }, null: nobody painted such a kind */
 export function coloursOf({ species, look }) {
     if (!COLOURS[species]) return null;
-    if (!hasTable({ look })) {
-        const much = heldBack(species, look), bricks = brickOf(species, look), key = `calm ${much} ${bricks}`;
-        return much || bricks ? { key, table: tables.get(key, () => calmTable(much, bricks)) } : null;
-    }
-    const key = `${species} ${look.element} ${look.style}`;
+    const { element, style } = look ?? {}, key = `${species} ${ownOf(ELEMENTS, element) && element} ${ownOf(STYLES, style) && style}`;
     return { key, table: tables.get(key, () => tableOf(species, look)) };
 }
 

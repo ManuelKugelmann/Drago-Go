@@ -75,9 +75,9 @@ export function outwards(piece) {
 }
 
 /** The same piece on the other side of the dragon. */
-export function mirrored({ at, out, tone, corners, rounds, grain, folded }) {
+export function mirrored({ at, out, tone, corners, rounds, grain, cut, folded }) {
     const turned = (list) => list.map((value, i) => (i % 3 === 2 ? -value : value));
-    return { at: turned(at), out: turned(out), tone, rounds, grain, folded: folded && { at: turned(folded.at), out: turned(folded.out) }, corners: corners.map((_, i) => corners[i - (i % 3) + [0, 2, 1][i % 3]]) };
+    return { at: turned(at), out: turned(out), tone, rounds, grain, cut, folded: folded && { at: turned(folded.at), out: turned(folded.out) }, corners: corners.map((_, i) => corners[i - (i % 3) + [0, 2, 1][i % 3]]) };
 }
 
 const DEGREE = Math.PI / 180, STEPS = 11, RING = 0.03; // from one ring of a horn to the next, heights
@@ -94,7 +94,7 @@ export function horn({ root, lean, bend, long, wide, spread, seat = 0, blunt = 0
         tones.push(mix(dark, lit, Math.min(1, free * 1.7)));
     }
     const pieces = [tube(line, widths, { tones, around: grain === 'faceted' ? 4 : 6, rings: grain === 'ringed' ? Math.round(long / RING) : 0 })];
-    for (const { t, turn, long: share, wide: thick, bend: bows = 0 } of tines) pieces.push(...horn({ root: along(line, t), lean: lean + bend * t + turn, bend: bows, long: long * share, wide: along(widths, t) * thick, spread: [spread[0] * 0.7 + (spread[2] ?? 0), spread[1] + (spread[2] ?? 0) * 0.6], grain, lit, dark }).pieces);
+    for (const { t, turn, long: share, wide: thick, bend: bows = 0 } of tines) pieces.push(...horn({ root: along(line, t), lean: lean + bend * t + turn, bend: bows, long: long * share, wide: along(widths, t) * thick, spread: [spread[0] * 0.7 + (spread[2] ?? 0), spread[1] + (spread[2] ?? 0) * 0.6], grain, lit, dark, steps: Math.ceil(steps * 0.6) }).pieces);
     return { line, pieces };
 }
 

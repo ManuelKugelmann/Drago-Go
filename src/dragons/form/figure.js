@@ -12,6 +12,7 @@ import { deskOf, filesOf, isFine, putAway, stay } from './desk.js';
 import { createForm } from './form.js';
 import { createMorsel } from './morsel.js';
 import { actionOf, headingOf, movesOf } from './moves.js';
+import { coloursReady } from './tint.js';
 import { inTurn } from './turns.js';
 
 const EYE = 0.16, FAR = 4000; // so far from above it is seen, radians; px the eye is away
@@ -52,6 +53,7 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
         made = null;
     }
     try {
+        await coloursReady(dragon);
         const { renderer, scene, camera } = deskOf(1), { group } = (await inTurn(() => formOf(growth, fed))).form;
         scene.add(group);
         const ready = renderer.compileAsync(group, camera, scene); // the first time that takes long, and nothing may stand still for it

@@ -87,15 +87,23 @@ export const BUILDER_LOADS = [
     ] },
 ];
 
-// What the struts cost, by grade: "3 Balken zu je 4 €", laid down in coins and notes (src/games/coins.js). each: euros a strut may cost.
-// most: euros the whole price may be. Whole euros in grades 1 to 3, with a comma from 4; in grade 1 the price is counted up in
-// twos and fives, from grade 2 it is the times tables. Money is only the dress of the task: nothing is ever bought with what was earned.
-export const BUILDER_PRICES = [
-    { from: 1, looks: [{ each: [2, 5], most: 20 }] },
-    { from: 2, looks: [{ each: [2, 5, 10], most: 100, needs: ['math:times'] }] },
-    { from: 3, looks: [{ each: [2, 3, 4, 5, 6, 7, 8, 9], most: 100, needs: ['math:times'] }] },
-    { from: 4, looks: [{ each: [3, 4, 6, 7, 8, 9], needs: ['math:times'] }, { each: [0.5, 1.5, 2.5], needs: ['math:times', 'math:money'] }] },
-    { from: 5, looks: [{ each: [1.5, 2.5, 3.5, 4.5], needs: ['math:times', 'math:money'] }, { each: [11, 12, 15, 25], needs: ['math:times'] }] },
+// What a round with the train asks before there are struts: what the train carries, written as a number (src/games/builder/weight.js).
+// one: what the weight 1 stands for, the weight of an empty wagon: a train comes to one · (1 + cart of its level).
+// Grades 1 and 2 weigh nothing: what lies in the wagons is counted, without a unit. count: two wagons, added. rows: wagons with
+// the same number each. load, with kg from grade 3: a wagon that weighs one of `empty`, and in it so many pieces of `each`
+// (from … to, in steps of `step`) that both together are the train's weight.
+// most: what a train comes to at the most. The looks of a grade take turns from round to round; the bridges of a round share one, so their numbers can be compared.
+export const BUILDER_WEIGHTS = [
+    { from: 1, looks: [{ story: 'count', one: [3, 4, 5], most: 10 }] },
+    { from: 2, looks: [{ story: 'rows', one: [3, 4, 5, 6, 8, 9], needs: ['math:times'] }, { story: 'count', one: [4, 5, 6] }] },
+    { from: 3, looks: [
+        { story: 'load', unit: 'kg', one: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30], empty: [8, 10, 12, 15, 20, 25, 30], each: [2, 10], needs: ['math:times', 'math:weights'] },
+        { story: 'rows', one: [6, 8, 9], needs: ['math:times'] },
+    ] },
+    { from: 4, looks: [
+        { story: 'load', unit: 'kg', one: [30, 32, 34, 35, 36, 38, 40, 42, 44, 45, 46, 48, 50], empty: [20, 25, 30, 35, 40, 45, 50, 60], each: [3, 9], needs: ['math:times', 'math:weights'] },
+        { story: 'load', unit: 'kg', one: [50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150], empty: [40, 50, 60, 80, 100, 120, 150], each: [20, 90], step: 10, needs: ['math:times', 'math:weights'] },
+    ] },
 ];
 
 // What a cell is worth and how the length stands on a plank, by grade; the bridges take turns with them.
@@ -118,7 +126,7 @@ export const BUILDER_TEXT = {
     // the whole of it in three steps, for the "?" (the first game shows them one at a time, as they come: teach…)
     steps: {
         planks: 'Zieh Bretter in die Lücke, bis ihre Längen genau passen.',
-        train: 'Zieh Balken vom Fels zum gelben Punkt, damit die Brücke hält.',
+        train: 'Rechne die Aufgabe. Dann zieh Balken zum gelben Punkt.',
         cart: 'Lade in den Wagen, was noch fehlt. Die Rechnung steht unten.',
         go: 'Fertig? Dann tippe auf „Los!“',
     },
@@ -133,16 +141,20 @@ export const BUILDER_TEXT = {
     again: 'Da ist deine Brücke wieder. Bau weiter!',
     long: (sum, gap) => `${sum}. Das ist mehr als ${gap}!`,
     site: (sum, planks) => 'Baustelle: ' + sum + '. Bretter: ' + planks.join('; '), // what the picture shows, for who cannot see it
-    // the struts are paid for
     start: 'Los!',
-    pay: 'Zahlen',
-    price: (count, each) => count + ' Balken zu je ' + each + '. Leg das Geld hin und tippe Zahlen!',
-    paid: (sum) => 'Stimmt! ' + sum + '. Jetzt die Balken!',
-    short: 'Das reicht noch nicht. Leg noch Geld dazu!',
-    over: 'Das ist zu viel Geld. Nimm wieder etwas weg!',
-    payFirst: 'Erst bezahlen, dann gibt es die Balken!',
     planksFirst: 'Erst die Bretter, dann die Balken!',
-    till: (sum, money) => 'Bezahlen: ' + sum + '. Geld: ' + money.join('; '),
+    // what the train carries is asked in a bubble of its own and written there (weight.js); the dragon only leads up to it
+    reckon: (gap) => `Genau ${gap}, das passt! Jetzt rechnen wir.`,
+    weigh: {
+        count: (a, b, many) => `Vorn ${a} ${many}, hinten ${b}. Wie viele sind es zusammen?`,
+        rows: (wagons, each, many) => `${wagons} Wagen, in jedem ${each} ${many}. Wie viele sind das?`,
+        load: (empty, count, many, each) => `Wagen ${empty}, ${count} ${many} je ${each}. Wie schwer?`,
+    },
+    weighRows: (added, total) => `In jedem Wagen gleich viele: ${added} = ${total}.`,
+    weighHow: (count, each, cargo, one, total, unit) => `Erst die Ladung: ${count} · ${each}${unit} = ${cargo}${unit}. Mit dem Wagen: ${one}${unit} + ${cargo}${unit} = ${total}${unit}.`,
+    weighed: (sum) => `Stimmt! ${sum}. Jetzt die Balken!`,
+    weighFirst: 'Erst rechnen, dann gibt es die Balken!',
+    weighing: (sum) => 'Rechnen: ' + sum, // for who cannot see the picture
     // the wagon is loaded: what the dragon tells, and what it says to a load that is not the most it may take
     // (what is in the wagon already hangs on it as a tag, what a supply weighs stands on it, the sum on the board: the dragon only says how much may come along)
     load: {

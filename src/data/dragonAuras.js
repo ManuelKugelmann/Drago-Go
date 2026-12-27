@@ -1,4 +1,5 @@
 // What comes off a dragon of a land, in front of its body and behind it (src/dragons/form/aura.js): few, small and slow, nothing flashes. The dragon itself stays natural.
+import { MANE_COLOURS } from './dragonManes.js';
 import { SIGNS } from './dragonSigns.js';
 import { SPECIES } from './dragons.js';
 
@@ -24,9 +25,9 @@ export const AURAS = {
 const OF_LAND = { fire: 'embers', ice: 'frost', water: 'drops', desert: 'dust', forest: 'pollen', mountain: 'glints' };
 const LANDS = Object.fromEntries(SPECIES.map(({ id, category }) => [id, category]));
 
-/** -> one of AURAS or null. look.aura: a name or 'none'; a dragon of an element has that about it, not this besides. */
+/** -> one of AURAS or null. look.aura: a name or 'none'; a dragon of an element has that about it, not this besides; the colours of a mane are no element. */
 export function auraOf({ species, look }) {
-    const name = look?.aura ?? (look?.element ? 'none' : OF_LAND[LANDS[species]]);
+    const name = look?.aura ?? (look?.element && !Object.hasOwn(MANE_COLOURS, look.element) ? 'none' : OF_LAND[LANDS[species]]);
     return Object.hasOwn(AURAS, name ?? '') ? AURAS[name] : null;
 }
 

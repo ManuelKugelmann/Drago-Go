@@ -7,7 +7,11 @@ import { NATURES } from '../src/data/dragonMoods.js';
 import { STANCES } from '../src/data/dragonStances.js';
 import { WING_TYPES } from '../src/data/dragonWingTypes.js';
 import { LONE } from '../src/data/dragonFormParts.js';
-import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS, OTHER_WINGS, PAINTED, wingTypesOf } from '../src/data/dragonForms.js';
+import { BORN, KIND_BUILDS, OTHER_WINGS, WINGS_OF_SORT, wingTypesOf } from '../src/data/dragonBuilds.js';
+import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS, PAINTED } from '../src/data/dragonForms.js';
+import { SORTS } from '../src/data/dragonGrowths.js';
+import { NECKS } from '../src/data/dragonNecks.js';
+import { STATURES } from '../src/data/dragonStatures.js';
 import { SPECIES } from '../src/data/dragons.js';
 import { asPainted } from '../src/dragons/kinds.js';
 import { LAST_DETAIL } from '../src/fidelity.js';
@@ -247,12 +251,12 @@ test('3D form: every wild dragon of a kind that has a form gets its body, with a
     for (const [species, name] of Object.entries(KIND_FORMS)) {
         const rig = rigOf(`${name}-coarse`), raw = readFileSync(file(`${name}-coarse.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), count = bonesOf(rig.bones).length;
         for (let i = 0; i < 120; i++) {
-            const seed = (i * 2654435761 + 977) >>> 0, dragon = { species, seed, look: wildLook(seed, species) }, told = `${species} ${JSON.stringify(dragon.look)}`;
+            const seed = (i * 2654435761 + 977) >>> 0, dragon = { species, seed, look: wildLook(seed, species, { ...BORN, shown: true }) }, told = `${species} ${JSON.stringify(dragon.look)}`;
             assert.equal(formFor(dragon), name, told);
             const net = reshaped(rig, surface, dragon, { growth: wildGrowth(seed), colours: tintOf(dragon) }), points = net.positions.length / 3;
             assert.ok(net.positions.every((value) => Math.abs(value) < 2.8) && net.normals.every(Number.isFinite), told);
             assert.ok(net.index.every((corner) => corner < points) && net.held.every((bone) => bone < count), told);
-            assert.ok(net.index.length / 3 < (dragon.look?.wingType ? 6500 : 5600), `${told}: ${net.index.length / 3} triangles`);
+            assert.ok(net.index.length / 3 < 6000, `${told}: ${net.index.length / 3} triangles`);
             for (const { key, at } of net.bones) assert.ok(at.every(Number.isFinite), `${told}: ${key}`);
             const legs = net.bones.filter(({ key }) => /^hind[12]L/.test(key)).map(({ at }) => at[1]);
             assert.ok(legs[0] > legs[1] && legs[1] > 0.05, `${told}: its legs are long enough`);
@@ -291,7 +295,7 @@ test('3D form: other wings stand on both sides, reach out as far as they should 
             assert.ok(Math.abs(reach.L - reach.R) < 1e-3 && reach.L > (small.includes(wingType) ? 0.12 : 0.3) && reach.L < 1.2, `${told}: ${reach.L} ${reach.R}`);
             assert.ok(net.positions.every(Number.isFinite) && net.normals.every(Number.isFinite) && net.uvs.every(Number.isFinite), told);
             assert.ok(net.index.length / 3 < 6000, `${told}: ${net.index.length / 3} triangles`);
-            const all = net.rough.subarray(net.folds.from).filter((rough) => rough !== CARD).length;
+            const all = net.rough.subarray(net.folds.from).filter((rough, i) => rough !== CARD || net.uvs[(net.folds.from + i) * 2 + 1] > 109).length; // feathers on one sheet are cards too
             assert.equal(net.folds.at.length, all * 3, `${told}: all of the wing folds`);
             const [open, shut] = [net.positions.slice(net.folds.from * 3, net.folds.from * 3 + net.folds.at.length), net.folds.at].map((list) => Math.max(...Array.from({ length: list.length / 3 }, (_, i) => Math.hypot(list[i * 3] - at[0], list[i * 3 + 1] - at[1]))));
             assert.ok(shut < open, `${told}: ${shut} folded, ${open} spread`);
@@ -404,19 +408,29 @@ test('only who is ready for sleep has hanging lids; a shy one smiles, looks down
 });
 
 test('some kinds may be born with other wings, all others keep theirs', () => {
-    const { shown: _, ...types } = OTHER_WINGS, shownNow = { ...OTHER_WINGS, shown: true }, ids = SPECIES.map(({ id }) => id);
-    for (const [name, kinds] of Object.entries(types)) {
+    const ids = SPECIES.map(({ id }) => id);
+    for (const [name, kinds] of Object.entries(OTHER_WINGS)) {
         assert.ok(Object.hasOwn(WING_TYPES, name), name);
         for (const id of kinds) {
             const born = asPainted({ species: id, seed: 5, look: { wingType: name } });
             assert.ok(ids.includes(id), id);
-            assert.ok(wingTypesOf(id, shownNow).includes(name) && wingTypesOf(id, shownNow).length <= 2, id);
-            assert.deepEqual(wingTypesOf(id, { ...OTHER_WINGS, shown: false }), [], id);
+            assert.ok(wingTypesOf(id).includes(name) && wingTypesOf(id).length <= 3, id);
             assert.equal(born.look.wingType, name, `${id} keeps it under the name of its painting`);
             assert.ok(formFor(born), `${id} has a form to show it`);
         }
     }
-    assert.deepEqual(wingTypesOf('farnfluegel', shownNow), []);
+    assert.deepEqual(wingTypesOf('farnfluegel'), []);
+    for (const [sort, name] of Object.entries(WINGS_OF_SORT)) assert.ok(SORTS.includes(sort) && WING_TYPES[name].grows, sort);
+});
+
+test('every kind has a build of its own, and no two of one land have the same', () => {
+    assert.deepEqual(Object.keys(KIND_BUILDS).sort(), SPECIES.map(({ id }) => id).sort());
+    for (const [id, { gait, neck, stature, wingType, ...rest }] of Object.entries(KIND_BUILDS)) {
+        assert.deepEqual(rest, {}, id);
+        assert.ok((!gait || gait === 'four') && (!neck || NECKS[neck]) && (!stature || STATURES[stature]) && (!wingType || WING_TYPES[wingType]), id);
+        assert.ok(!(gait && neck === 'raptor'), `${id}: its face would be in the grass`);
+    }
+    for (const [land, kinds] of Object.entries(Object.groupBy(SPECIES, ({ category }) => category))) assert.equal(new Set(kinds.map(({ id }) => JSON.stringify(KIND_BUILDS[id]))).size, kinds.length, land);
 });
 
 test('a dragon with another type of wings or on four legs is that on a weak device, too: there it is no painting', () => {
@@ -424,5 +438,13 @@ test('a dragon with another type of wings or on four legs is that on a weak devi
         assert.equal(showsForm({ look: { wingType: 'feathers' } }, step), true);
         assert.equal(showsForm({ look: { gait: 'four' } }, step), true);
         assert.deepEqual([showsForm({}, step), showsForm({ look: { wings: 'large' } }, step)], [step < 2, step < 2]);
+    }
+});
+
+test('3D form: a painted wing has its claws at its wrist, for every kind and both nets', () => {
+    for (const [kind, name] of Object.entries(KIND_FORMS)) for (const net of [name, `${name}-coarse`]) {
+        const rig = rigOf(net), raw = readFileSync(file(`${net}.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), made = (wingClaws) => { const dragon = { species: name, look: { ...(wingClaws && { wingClaws }) } }; return reshaped(rig, surface, dragon, { growth: 1, colours: tintOf(dragon) }); };
+        const bare = made().positions.length / 3, with1 = made('thumb'), more = with1.positions.length / 3 - bare;
+        assert.ok(more > 0 && more < 60, `${kind} ${net}: ${more} points of claws`); // none: its place lies beside the sheet
     }
 });

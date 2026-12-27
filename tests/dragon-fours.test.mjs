@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BORN, KIND_FORMS } from '../src/data/dragonForms.js';
+import { BORN } from '../src/data/dragonBuilds.js';
+import { KIND_FORMS } from '../src/data/dragonForms.js';
 import { NECKS, neckOf } from '../src/data/dragonNecks.js';
 import { builtAtBirth } from '../src/dragons/form/born.js';
 import { footingOf } from '../src/dragons/form/footing.js';

@@ -335,7 +335,6 @@ function body(ctx, look) {
 
 const COLLARS = {
     fluff(ctx, look, colour) { for (const [x, y, r] of [[-20, -33, 9], [20, -33, 9], [-10, -30, 10], [10, -30, 10], [0, -28, 10]]) tuft(ctx, x, y, r, colour, mixed(colour, '#4a5fa6', 0.55), 7, x); },
-    pearls(ctx, look, colour) { for (let i = -4; i <= 4; i++) { dot(ctx, i * 6.2, -30 - i * i * 0.55, 4.4); paint(ctx, colour, look.line, 1.8); } },
 };
 
 // The hind legs hang back, so their soles look at the child.
