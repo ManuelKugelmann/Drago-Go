@@ -322,23 +322,21 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   - *Taking back*: a tap on a laid plank; on one shorter than two fingers the tap counts for the plank where its middle is
     nearer than the joint.
   - *Two verdicts, never mixed*: the sum decides whether the deck is closed, the physics whether it holds.
-  - *Three things to work out at every bridge* (9.5 to 12.6 in a round): the planks; the price of the struts ("3 Balken
-    zu je 4 €", asked when the deck is closed: six coins and notes of `src/games/coins.js` lie on the pile's places, the
-    child hands over those that make the price and taps "Zahlen"; before that there are no struts); the wagon's load
-    (asked at the first "Los!": six pumpkins lie on the places, the most the wagon may carry is right, "4 + ? = 10" in
-    grades 1 and 2, "? · 8 kg = 40 kg" from grade 3). Rules in `price.js` and `load.js`, what a grade gets in
-    `BUILDER_PRICES` and `BUILDER_LOADS`.
+  - *Who crosses decides what is worked out*: people on foot, a cart, the ember train. Every round has two kinds of work: the planks,
+    and on foot nothing else; the cart's load (asked at the first "Los!": supplies lie on the places, the most the wagon may carry
+    is right, "4 + ? = 10" in grades 1 and 2, "? · 8 kg = 40 kg" from grade 3); the train's weight, typed ("Wagen 8 kg, 5
+    Honigtöpfe je 6 kg"), as soon as the deck is closed, before that there are no struts. Rules in `load.js` and `weight.js`,
+    what a grade gets in `BUILDER_LOADS` and `BUILDER_WEIGHTS`.
   - *Never the same round*: a round has two bridges of the stage the child has reached; which two, their order and the planks that lie ready are chance.
     Stages: simple gaps on two rocks or one rock in the middle; knots and hanging; wide and slanted; frames and heavy wagons (from grade 2); the largest
     (from grade 3).
   - *Loading the wagon*: eight supplies with weights of their own. Grades 1 and 2 count up to the full number, from grade 3 rows (so many of one kind) and sums
     (which supplies fill the wagon exactly), up to 100, from grade 4 up to 1000.
   - *What counts*: a thing is right when the first choice that is settled is right (a plank let go over the gap, the
-    money at "Zahlen", the load at "Los!"); a miss costs that credit and nothing else. A round is won when the bridges
+    weight that is typed, the load at "Los!"); a miss costs that credit and nothing else. A round is won when the bridges
     hold and 7 of 10 things were right at the first go (`tallyOf`, `neededOf` in `rules.js`); else the dragon says how
     many were and asks for another round. The game never works a sum out before the child has settled: the board says
-    the number of a plank once it lies, a load that is too heavy is told as a weight, a payment that is wrong only as
-    too little or too much.
+    the number of a plank once it lies, a load that is too heavy is told as a weight.
   - *Levels* (13) and rounds as data in `src/data/builder.js`. The grade sets what a cell is worth and how it is
     written: plain numbers, tasks of the grade (`mathsTask`), decimals from grade 6. English and Italian dragons
     have number words on the planks from grade 3 (the board shows the numerals). Not offered to German

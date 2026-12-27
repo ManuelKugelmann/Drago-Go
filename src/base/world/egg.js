@@ -116,8 +116,9 @@ export function createEgg({ node, stage, homes, name, head, who, grade, material
         const seconds = ms / 1000, { glow, step } = state(), open = opened === null ? null : opening(seconds - opened), since = seconds - gave;
         const mist = mistGone > 0 ? mistFrom * Math.max(0, 1 - (seconds - mistGone) / MIST.goes) : mistFrom;
         const lies = calm() ? 0 : seconds, look = { warmth: glow, step, open, mist, dark: mistFrom ? (dark * mist) / mistFrom : 0, light: Math.max(open?.light ?? 0, swelling(since - 0.8)), turn: open ? open.turn : rocking(lies, glow) + stirring(since - 0.8) };
-        if (open?.up > 0 && hatchling.picture()) look.who = { picture: hatchling.picture(), floor: hatchling.floor(), up: open.up };
-        if (open?.up === 1) hatchling.greet();
+        if (open?.up > 0 && hatchling.picture()) look.who = { picture: hatchling.picture(), floor: hatchling.floor(), up: open.up, out: open.out, high: open.high };
+        if (open?.out > 0) hatchling.turn();
+        if (open?.out === 1) hatchling.greet();
         const key = calm() && !open ? JSON.stringify(look) : null;
         if (key === null || key !== painted) { shell.paint(look, lies); painted = key; stands('egg-back', shell.back, 0); if (open?.open) stands('egg-front', shell.front, 0.2); }
 

@@ -24,7 +24,7 @@ test('it trembles, opens, and the hatchling comes up; everything ends at rest', 
     const open = opening(OPENS.stirs + 0.01);
     assert.ok(open.open && Math.abs(open.top.y) < 0.05 && open.turn === 0, 'the shell parts without a jump');
     const end = opening(OPENS.all);
-    assert.ok(end.over && end.up === 1 && end.top.seen === 0 && Math.abs(end.light - 0.25) < 1e-9);
+    assert.ok(end.over && end.up === 1 && end.out === 1 && end.high < 1e-9 && end.top.seen === 0 && Math.abs(end.light - 0.25) < 1e-9);
     let last = 0;
     for (let seconds = 0; seconds < OPENS.all; seconds += 0.05) { const { up, top } = opening(seconds); assert.ok(up >= last && Math.abs(top.y) < 0.6); last = up; }
 });

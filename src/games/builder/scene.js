@@ -4,7 +4,7 @@ import { MARGIN, paintFar, paintNear, paintShore } from './backdrop.js';
 import { WATER } from './crossing.js';
 import { drawTrain, drawTumble } from './convoy.js';
 import { chips, createEffects, drawEffects, drip, petals, plop, splash } from './effects.js';
-import { drawDock, drawPlaces } from './dock.js';
+import { drawDock } from './dock.js';
 import { createFloats } from './floats.js';
 import { landscapeOf } from './landscape.js';
 import { partsFor } from './parts.js';
@@ -339,8 +339,7 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     ctx.setTransform(ratio, 0, 0, ratio, shift * ratio, close * (view.height - view.panel.top - 6) * ratio);
     lay(ctx, scene, layers.shore);
     if (close < 0.97) {
-        if (model.till) drawPlaces(ctx, view);
-        else if (model.dock) drawDock(ctx, view, model.dock.loaded, model.dock.items, scene.time, model.call === 'dock');
+        if (model.dock) drawDock(ctx, view, model.dock.loaded, model.dock.items, scene.time, model.call === 'dock');
         else drawPile(ctx, view, model.site.planks, model.drag?.kind === 'plank' && model.drag.moved ? model.drag.id : -1, scene.time, model.call === 'pile');
         if (model.stock !== null) drawStock(ctx, view, model.stock);
         drawSign(ctx, model.board, model.sum, model.done);

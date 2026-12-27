@@ -8,7 +8,9 @@ const PARTS = Object.keys(DRAWN), LAYER = ['egg', 'shell-low-front', 'shell-top'
 /** px of both pictures; where the egg stands in them, and how high it is there */
 export const VIEW = { wide: 640, high: 640, foot: [320, 520], egg: 280 };
 const [EGG_WIDE, EGG_HIGH] = SIZE.egg, SCALE = VIEW.egg / EGG_HIGH, STANDS = 386, BED_FOOT = [260, 134]; // px: where the egg stands in its own picture, and in that of its bed
-const TALLER = 1.45, FIGURE = 0.85, INNER = 0.2, DEEP = 0.95, RIM = 0.46; // the hatchling is so much higher than the egg and fills so much of its picture; as shares of the egg's height: how high it stands in the shell, how far down it comes from, where the shell's front rim is
+// The hatchling: so much higher than the egg, and it fills so much of its picture. As shares of the egg's height: how high it stands in the shell, how far down it comes from,
+// where the shell's front rim is, how far before the egg it stands in the end; its shadow there: how wide, how flat.
+const TALLER = 1.3, FIGURE = 0.85, INNER = 0.2, DEEP = 0.95, RIM = 0.46, BEFORE = 0.3, SHADOW = [0.46, 0.2];
 const EMBER = '#ff9a3c', MIST = [[-0.5, 0.12, 1.2], [0.52, 0.16, 1.1], [0.05, -0.02, 1.5]], LOW = 0.62, VOID = [52, 30, 74], DARK = 0.62; // a wisp each: x, y from the foot as shares of the egg's height, size; it lies on the ground, so it is that much flatter; the colour of the void, and how far it covers what it has taken embers from
 
 /** The picture in one colour: light and dark stay. */
@@ -24,7 +26,7 @@ function dyed(picture, colour, mode) {
 }
 
 /** land: a category of dragons. -> { back, front: canvases, paint(state, seconds), crystal: { on, glow }, drop() }
- *  state: { warmth: 0..1, step, turn, light: 0..1 more through the cracks, mist: 0..1, dark: 0..1 how far the void has crept up, open: null or opening() of motion.js, who: null or { picture, floor, up } of the hatchling } */
+ *  state: { warmth: 0..1, step, turn, light: 0..1 more through the cracks, mist: 0..1, dark: 0..1 how far the void has crept up, open: null or opening() of motion.js, who: null or { picture, floor, up, out, high } of the hatchling } */
 export async function createShell(land) {
     const loaded = Object.fromEntries(await Promise.all([...PARTS, `shell-${land}`].map(async (name) => [name, await unpacked(artPath(`hatch/${name}`)).catch(() => DRAWN[name]?.() ?? null)])));
     const marks = loaded[`shell-${land}`], parts = { ...loaded };
@@ -60,15 +62,27 @@ export async function createShell(land) {
         pen.restore();
     }
 
-    /** Who climbs out: under the rim of the shell it is only seen inside of it. */
-    function rises({ picture, floor, up }) {
-        const high = (VIEW.egg * TALLER) / FIGURE, wide = (high * picture.width) / picture.height;
+    /** Who climbs out: under the rim of the shell it is only seen inside of it, until it hops out and stands before the egg. */
+    function rises({ picture, floor, up, out, high: over }) {
+        const high = (VIEW.egg * TALLER) / FIGURE, wide = (high * picture.width) / picture.height, stands = INNER - (1 - up) * DEEP;
         front.save();
-        front.beginPath();
-        front.rect(0, 0, VIEW.wide, footY - RIM * VIEW.egg);
-        front.ellipse(footX, footY - RIM * VIEW.egg, EGG_WIDE * SCALE * 0.46, RIM * VIEW.egg * 0.9, 0, 0, Math.PI);
-        front.clip();
-        front.drawImage(picture, footX - wide / 2, footY - (INNER - (1 - up) * DEEP) * VIEW.egg - high * floor, wide, high);
+        if (out > 0) {
+            const soft = front.createRadialGradient(0, 0, 0, 0, 0, SHADOW[0] * VIEW.egg);
+            soft.addColorStop(0, `rgba(30, 24, 20, ${0.42 * out})`);
+            soft.addColorStop(1, 'rgba(30, 24, 20, 0)');
+            front.save();
+            front.translate(footX, footY + BEFORE * VIEW.egg);
+            front.scale(1, SHADOW[1]);
+            front.fillStyle = soft;
+            front.fillRect(-VIEW.egg, -VIEW.egg, VIEW.egg * 2, VIEW.egg * 2);
+            front.restore();
+        } else {
+            front.beginPath();
+            front.rect(0, 0, VIEW.wide, footY - RIM * VIEW.egg);
+            front.ellipse(footX, footY - RIM * VIEW.egg, EGG_WIDE * SCALE * 0.46, RIM * VIEW.egg * 0.9, 0, 0, Math.PI);
+            front.clip();
+        }
+        front.drawImage(picture, footX - wide / 2, footY - (stands - out * (stands + BEFORE) + over) * VIEW.egg - high * floor, wide, high);
         front.restore();
     }
 
@@ -87,9 +101,10 @@ export async function createShell(land) {
                 if (cracks) { shell(back, `crack-${cracks}`, { turn }); shell(back, `crack-${cracks}-glow`, { turn, much: glows, light: true }); }
             }
             const pen = open?.open ? front : back;
-            if (who) rises(who);
+            if (who && !who.out) rises(who);
             if (open?.open) { shell(front, 'shell-low-front'); if (open.top.seen > 0) shell(front, 'shell-top', { ...open.top, much: open.top.seen }); }
             bed(pen, 'bed-front');
+            if (who?.out) rises(who);
             if (dark > 0) {
                 const shade = pen.createLinearGradient(0, footY - VIEW.egg * 1.05, 0, footY - VIEW.egg * 0.2);
                 shade.addColorStop(0, `rgba(${VOID}, 0)`);
