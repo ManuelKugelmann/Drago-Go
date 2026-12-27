@@ -27,22 +27,23 @@ function drawLamp(ctx, image, x, y, high) {
 /**
  * ending: { seconds: since the last gem was laid, lamp: is there a lantern to leave?, image: its picture or null,
  * gift: seconds since the child has read on, or null, place: { x, y, high } px in the picture where it hangs large then (farewell.js: lampRoom) }.
- * scene.lift: how many times higher Funkel flies than in the flat view, where the sky is far up (1 unless given). The context counts in CSS px of the whole level.
+ * scene.lift: how many times higher Funkel flies than in the flat view, where the sky is far up (1 unless given); scene.aside: how many times as far to the right it
+ * flies, to the left below 0 (1 unless given): to where the sky is open. The context counts in CSS px of the whole level.
  */
 export function drawEnding(ctx, scene, ending, dragon) {
     const { tile: T, island } = scene, shrine = island.things.find((thing) => thing.kind === 'shrine');
     const x = (shrine.x + 0.5) * T, y = (shrine.y + SEAT) * T;
     // in a low window the sky begins further down
-    const high = (up) => Math.max(scene.cameraY + T * 0.34, y - up * T * (scene.lift ?? 1));
+    const high = (up) => Math.max(scene.cameraY + T * 0.34, y - up * T * (scene.lift ?? 1)), aside = scene.aside ?? 1;
     for (const spark of sparksAt(ending.seconds)) {
         ctx.fillStyle = `rgb(255 232 140 / ${spark.light})`;
         ctx.beginPath();
-        ctx.arc(x + spark.right * T, high(spark.up), T * 0.07 * spark.light, 0, Math.PI * 2);
+        ctx.arc(x + spark.right * aside * T, high(spark.up), T * 0.07 * spark.light, 0, Math.PI * 2);
         ctx.fill();
     }
     const star = funkelAt(ending.seconds);
     ctx.save();
-    ctx.translate(x + star.right * T, high(star.up));
+    ctx.translate(x + star.right * aside * T, high(star.up));
     ctx.rotate(star.turn);
     drawFunkel(ctx, 0, 0, T * 0.2 * star.size);
     ctx.restore();

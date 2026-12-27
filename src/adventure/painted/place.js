@@ -86,19 +86,35 @@ const LOOKS_UP = { sky: 1 / 3, shrine: 0.7, feet: 1.25 }; // at the end of the s
 /**
  * The camera at the end of the story, when all look up after Funkel: the shrine (metres) in the lower third of the window, what stands behind it
  * above it, and the sky (place.sky: where it ends) over the upper third at least. near: as near as the camera was; it goes back only as far as
- * the sky needs, and up to the very top of the painting. under: where the words begin, px from the top of the window; the dragon beside the
+ * the sky needs, and up to the very top of the painting; where it cannot go back farther, the shrine stands lower for the sky. under: where the words begin, px from the top of the window; the dragon beside the
  * shrine stays above them. -> null where the place has no sky.
  */
 export function cameraUp(place, seen, shrine, near, width, height, under = height) {
     if (!place.sky) return null;
     const [, sky] = atRest(seen, [0, place.unit[1] * (0.5 - place.sky), 0]), [x, stands, px] = atRest(seen, shrine), feet = LOOKS_UP.feet * place.cell * px;
     const room = Math.min((LOOKS_UP.shrine * height - LOOKS_UP.sky * height) / Math.max(1e-6, stands - sky), (under - LOOKS_UP.sky * height) / Math.max(1e-6, stands - sky + feet));
-    const zoom = Math.max(1, Math.min(near, room)), down = Math.min(LOOKS_UP.shrine * height, under - feet * zoom);
+    const zoom = Math.max(1, Math.min(near, room)), down = Math.min(Math.max(LOOKS_UP.shrine * height, LOOKS_UP.sky * height + (stands - sky) * zoom), under - feet * zoom);
     return within({ ...seen, above: 0 }, { x, y: stands - (down - height / 2) / zoom, zoom }, width, height);
 }
 
 /** Whether the painting shows open sky at a spot (shares of it from its upper left corner): there its relief is as far away as it ever is. farthest: the largest of net.far. */
 export const openSky = (net, farthest, u, v) => u >= 0 && u <= 1 && v >= 0 && v <= 1 && farAt(net, u, v) > farthest * 0.995;
+
+const FLIES = { tries: [1, -1, 1.5, -1.5, 0.6, -0.6, 2, -2, 2.5, -2.5, 0.25, -0.25], room: 0.55, edge: 0.6 }; // where Funkel may end, times its usual way aside; squares of open sky around it, and to the window's sides
+
+/**
+ * How many times as far aside as usual Funkel flies at the end of the story, so that it ends in open sky with room around it: to the right as
+ * always if the sky is open there, else the same way to the left, else the nearest free spot at that height. open(x, y): is the sky open at a
+ * point of the window? x: where its seat is; reach: px its usual way aside; y: how high it ends; square: px. -> 1 where nothing is free.
+ */
+export function fliesAside(open, x, reach, y, square, width) {
+    const room = FLIES.room * square, around = [[0, 0], ...Array.from({ length: 8 }, (_, n) => [Math.cos((n * Math.PI) / 4) * room, Math.sin((n * Math.PI) / 4) * room])];
+    const free = (times) => x + reach * times > FLIES.edge * square && x + reach * times < width - FLIES.edge * square && around.every(([dx, dy]) => open(x + reach * times + dx, y + dy));
+    return FLIES.tries.find(free) ?? 1;
+}
+
+/** Where a spot of the painting (shares) is in the window (px), seen by this camera at rest: the other way round of inWindow. */
+export const fromPainting = ({ unit, middle, size }, { x, y, zoom }, u, v, width, height) => [width / 2 + ((u - 0.5) * size[0] * unit + middle[0] - x) * zoom, height / 2 + ((v - 0.5) * size[1] * unit + middle[1] - y) * zoom];
 
 /** Which spot of the painting (shares) is seen at a point of the window (px) by this camera. */
 export function inWindow({ unit, middle, size }, { x, y, zoom }, px, py, width, height) {

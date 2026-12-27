@@ -1,6 +1,7 @@
 // The land under the "Drachenflug", by the category of the dragon that flies: its home, painted in calm colours.
 // painting: what hangs behind it (public/art/<name>.webp) and where its horizon is (share of its height); from: so much of its width at the left is left out;
-// veil: so much of the haze lies over all of it; own: the land keeps its `haze` instead of the light over the painting's horizon; wide: another one for windows that are wider than tall. Until it is there, or without it, drawn by code:
+// veil: so much of the haze lies over all of it; own: the land keeps its `haze` instead of the light over the painting's horizon; wide: another one for windows that are wider than tall. place: the meeting place (data/meetings.js)
+// whose light of the hour lies on the land, where it is not the one of the same name: over an open meadow the light night of the dark wood would be a day. Until it is there, or without it, drawn by code:
 // sky: top, middle, at the horizon. sun: its colour. ridges: far to near, with `shape` of the skyline
 // (peaks, hills, dunes, woods, volcano). haze: what far things fade into where no painting gives its own light (hazeOf in games/race/far.js).
 // ground, way: painted textures (public/art/<name>.webp) with the colour drawn when a picture is missing, and
@@ -13,6 +14,7 @@ const flowers = [`${SPRITES}flowers`, 1.9, 3], bush = [`${SPRITES}bush`, 2.4, 2]
 
 export const RACE_LANDS = {
     forest: {
+        place: 'meadow',
         painting: { art: 'deep/meadow-wide-behind', horizon: 0.475 },
         sky: ['#5fb4e6', '#a9dcf0', '#f3f6dc'], sun: '#fffbe0', haze: '#dcefd9',
         ridges: [['hills', '#a9cfc9'], ['hills', '#8dc49a'], ['woods', '#69a968']],

@@ -127,3 +127,15 @@ test('on paving nothing large grows: a tuft in a joint stays, and the hide the h
     assert.equal(left(undefined).length, 6);
     assert.ok(growsThere({ art: 'encounter/rock', height: 1.7 }, 'cards', 'paved'), 'a rock is no plant');
 });
+
+test('a dragon that has run off looks back through the gap between the two hides: its head is not behind one of them', () => {
+    const seen = (x, z) => (x * STAGE.eye[2]) / (STAGE.eye[2] - z), at = seen(STAGE.far[0], STAGE.far[2]), SLIM = 0.35; // a thing is this wide to each side of its middle where the head is, as a share of its width
+    for (const id of Object.keys(PLACES)) {
+        const { things, spots } = stand(id, WINDOWS.phone, true);
+        things.forEach((thing, i) => {
+            if (thing.role !== 'hide') return;
+            const { x, z } = spots[i], side = Math.sign(x), edge = seen(x, z) - side * seen(thing.wide * SLIM, z);
+            assert.ok((edge - at) * side > 0, `${id}: ${thing.art} stands before its head`);
+        });
+    }
+});
