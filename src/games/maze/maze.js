@@ -2,10 +2,12 @@
 // taps the opening with the number that comes out; the dragon walks the trail, its number changes at every sign, and it goes in.
 // At a wrong opening the trail is walked slowly, every step is named, and the child goes on through the right one.
 import './maze.css';
-import { artUrl } from '../../art.js';
+import { artPath, artUrl } from '../../art.js';
 import { emit } from '../../events.js';
 import { lights } from '../../kit/lights.js';
+import { fidelity } from '../../fidelity.js';
 import { fly } from '../../motion.js';
+import { letGo, unpacked } from '../../unpacked.js';
 import { mountDragon } from '../../dragons/canvas.js';
 import { CAVES, MAZE_TEXT as TEXT, seenBehind } from '../../data/maze.js';
 import { WALL, WAYS_IN } from '../../data/mazeWalls.js';
@@ -24,6 +26,7 @@ const READ = 550; // ms more at every sign after a miss
 const IN = 620; // ms through the opening
 const DARK = 420; // ms until the next cave is there (maze.css: .maze-veil)
 const GAP = { stands: 50, moves: 14 }; // ms between two pictures of the dragon at least
+const SHARP = fidelity() === 'full' ? 2 : 1; // px of the trail for each unit of the ground: near the eye it is seen large
 const TURNS = 4; // units of the sheet to the side from which on it turns round
 const NO_TEACH = { active: false, point() {}, done() {} };
 
@@ -45,7 +48,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     root.innerHTML = `
         <div class="maze-scene">
             <div class="maze-field"><div class="maze-behind"></div>
-                <div class="maze-ground"><div class="maze-floor"><canvas class="maze-trail" width="${2 * GROUND.reach}" height="${GROUND.deep}" aria-hidden="true"></canvas></div></div>
+                <div class="maze-ground"><div class="maze-floor"><canvas class="maze-trail" width="${2 * GROUND.reach * SHARP}" height="${GROUND.deep * SHARP}" aria-hidden="true"></canvas></div></div>
                 <div class="maze-sheet">
                 <div class="maze-seen" aria-hidden="true"></div><div class="maze-wall"></div><i class="maze-side left"></i><i class="maze-side right"></i>
                 <div class="maze-things" aria-hidden="true"></div>
@@ -56,6 +59,13 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         </div>
         <div class="maze-veil"></div>`;
     const $ = (selector) => root.querySelector(selector);
+    let gravel = null, paintTrail = () => {};
+    unpacked(artPath('adventure/ground-cave-low'), 256).then((picture) => {
+        gravel = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+        gravel.getContext('2d').drawImage(picture, 0, 0, 256, 256);
+        letGo(picture);
+        paintTrail();
+    }).catch(() => {}); // it stays plain earth
     const walker = $('.maze-walker'), seen = $('.maze-seen'), number = $('.maze-number'), doors = $('.maze-doors'), signs = $('.maze-signs');
     const lamps = lights(TUNNELS); // a lamp for every cave; it burns when the first opening was the right one
     root.append(lamps.node);
@@ -93,7 +103,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         const cave = CAVES[current % CAVES.length];
         root.style.setProperty('--glow', cave.glow);
         $('.maze-things').innerHTML = cave.things.map(({ art, at: [x, y], size, flip, lit }) => `${lit ? `<i class="maze-light" style="${at([x, y])};--wide:${size}"></i>` : ''}<i style="${at([x, y])};--wide:${size};background-image:${artUrl(art).replaceAll('"', "'")}${flip ? ';scale:-1 1' : ''}"></i>`).join('');
-        drawTrail($('.maze-trail'), trail(chain.length, many), seeded(current + 1));
+        paintTrail = () => drawTrail($('.maze-trail'), trail(chain.length, many), seeded(current + 1), gravel);
+        paintTrail();
         root.style.setProperty('--wall', artUrl(`maze/wall-${many}`));
         const kinds = seenBehind(current, many), size = (doorRoom(many) / 112).toFixed(2);
         seen.innerHTML = WAYS_IN[many].map(({ at: x, half, high }, index) => `<i style="${at([x, ROCK])};--half:${half};--high:${high}"><b></b></i>`).join('');
