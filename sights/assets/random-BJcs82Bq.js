@@ -1,0 +1,1 @@
+function e(e){let t=e>>>0;return()=>{t=t+0x6d2b79f5>>>0;let e=t;return e=Math.imul(e^e>>>15,e|1),(((e^=e+Math.imul(e^e>>>7,e|61))^e>>>14)>>>0)/4294967296}}function t(e){let t=0x811c9dc5;for(let n of String(e))t^=n.codePointAt(0),t=Math.imul(t,16777619);return t>>>0}export{e as n,t};
