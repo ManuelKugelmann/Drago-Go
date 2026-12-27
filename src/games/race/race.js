@@ -94,20 +94,23 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         if (place(run) !== standing) { standing = place(run); $('.race-place').textContent = `Platz ${standing}`; }
     }
 
+    // After a wrong gate the dragon says how one gets to the answer: that stays to be read until the next gate is passed.
+    const reading = () => Boolean(run.last && !run.last.right && run.gates[run.last.index].why);
     function hear(note) {
         react(scene, note, run);
         if (note.kind === 'spark') emit('race:spark');
-        if (note.kind === 'row') { emit('race:row'); say('Alle Funken! Schwupp!'); }
+        if (note.kind === 'row') { emit('race:row'); if (!reading()) say('Alle Funken! Schwupp!'); }
         if (note.kind === 'right') {
             teach.done();
             way.set(run.passed - 1, 'lit');
             emit('race:right');
+            emit('task:right', { chapter: note.gate.chapter });
             say(run.good === 1 ? `${note.overtook ? 'Überholt' : 'Juhu, genau'}! Mit ${needed} Toren seid ihr Erster.` : note.overtook ? (note.place === 1 ? 'Wir sind Erster! Weiter so!' : `Überholt! Jetzt sind wir ${PLACES[note.place]}.`) : CHEERS[run.good % CHEERS.length]);
         }
         if (note.kind === 'wrong') {
             way.set(run.passed - 1, 'low');
             emit('race:wrong');
-            say(CLOUDS[run.bad % CLOUDS.length]);
+            say(note.gate.why ?? CLOUDS[run.bad % CLOUDS.length]);
         }
         if (note.kind === 'finish') say('Im Ziel!');
     }

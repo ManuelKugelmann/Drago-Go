@@ -58,6 +58,7 @@ export const EMBER_TEXT = {
     right: ['Juhu, das Tor geht auf!', 'Hui, so viele Funken!', 'Das kitzelt! Noch so eins!', 'Richtig! Und ab geht die Post!'],
     streak: (count) => `${count} Tore hintereinander! Der Fluss wird riesig!`,
     wrong: (solution) => `Hoppla, das war ein Flusentor. ${solution}`,
+    why: (why) => `Hoppla! ${why}`, // how one gets to the answer, where the task says it
     skipped: (solution) => `Das war knifflig. ${solution}`,
     solution: (answer) => `Richtig ist: ${answer}.`,
     power: {

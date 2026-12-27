@@ -25,6 +25,7 @@ import { MOST, howMany } from '../how-many.js';
 import { EMBER_POWERS, GATE_GIFTS, POWER_NEEDS, SPREAD_WHEN, STREAK_BONUS, STREAK_MOST } from '../../data/ember.js';
 import { integer } from '../../tasks/chance.js';
 import { createFresh } from '../fresh.js';
+import { toRead } from '../../pause.js';
 
 export const STEP = 1 / 60;
 export const ASKED = 12; // sets of gates a round has at the most; a child that knows most of them wakes the grey with eight
@@ -54,8 +55,9 @@ const CLOUD_CAUGHT = 0.15; // share of a cloud that is left when the river meets
 const CLOUD_PACKETS = 7, CLOUD_SPEED = 0.19, CLOUD_CALM = 4; // calm: seconds without clouds while new gates are read
 const GIFT_PACKETS = 40; // a second, out of an open gate
 const TRICKLE = { share: 0.4, speed: 0.45, seconds: 2.4 }; // what comes out of a wrong gate
-// seconds until the next gates: the time to look after the lanes; after a wrong one the solution is read. The next question is only seen when they stand
-const PAUSE = { start: 3.2, right: 4, wrong: 6 };
+// seconds until the next gates: the time to look after the lanes; after a wrong one the solution is read, or how one gets to it:
+// a long line gets the time it takes to read (pause.js) and a look at the valley. The next question is only seen when they stand
+const PAUSE = { start: 3.2, right: 4, wrong: 6, look: 1 };
 export const POWER_WAIT = 0.6; // seconds the power takes no tap after it became ready: a finger on its way to the lane does not set it off
 const TURN = 1.7; // how fast the river follows the finger (valley widths a second)
 
@@ -208,11 +210,11 @@ function runPower(round, dt) {
 function openGates(round) {
     const { subject, grade, random, fresh, closed } = round;
     const lane = laneOf(round.wish); // the opening is where the child leads the river: a finger that rests is never under a gate
-    const { question, gates, right, solution } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked] });
+    const { question, gates, right, solution, why, chapter } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked] });
     round.asked += 1;
     round.shown = null;
     round.gates = {
-        question, texts: gates, right, solution, lane, stands: 0, led: false, armed: false, rested: false, from: round.wish,
+        question, texts: gates, right, solution, why, chapter, lane, stands: 0, led: false, armed: false, rested: false, from: round.wish,
         takes: riverFlow(round) * FILLING, charge: new Float32Array(MOST), // sparks a gate takes, and has taken
     };
     round.cloud.in = Math.max(round.cloud.in, CLOUD_CALM);
@@ -220,16 +222,16 @@ function openGates(round) {
 }
 
 function closeGates(round, type, picked) {
-    const { texts, right, solution, lane } = round.gates;
+    const { texts, right, solution, why, chapter, lane } = round.gates;
     round.shown = { texts, right, picked, lane };
     round.gates = null;
     round.feeding = -1;
-    round.next = type === 'right' ? PAUSE.right : PAUSE.wrong;
+    round.next = type === 'right' ? PAUSE.right : Math.max(PAUSE.wrong, toRead(why ?? solution) / 1000 + PAUSE.look);
     round[type] += 1;
     round.streak = type === 'right' ? round.streak + 1 : 0;
     // sparks on their way to a gate that is gone fly to the line
     for (let i = 0; i < round.flow.top; i++) if (round.flow.kind[i] === EMBER && round.flow.gate[i] >= 0) redirect(round.flow, i, round.aim);
-    note(round, type, { solution, picked, streak: round.streak });
+    note(round, type, { solution, why, chapter, picked, streak: round.streak });
 }
 
 function openGate(round, gate) {

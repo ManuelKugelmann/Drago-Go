@@ -198,7 +198,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             const { row, sunY, sunX, width, height } = layout, y = (row.top + row.height / 2) / height;
             explain(goOver(root, [[sunX / width, sunY / height], [(row.left + row.width * 0.2) / width, y], [(row.left + row.width * 0.8) / width, y]]));
         },
-        right({ picked, streak, gift: found }) {
+        right({ picked, streak, gift: found, chapter }) {
             closeGates();
             ask.classList.add('gone'); // the beam leaves with the gate that opened
             gates[picked].classList.add('right');
@@ -208,19 +208,20 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             gifts[found.id] = (gifts[found.id] ?? 0) + 1; // what the river does now is said the first two times
             say(gifts[found.id] <= 2 ? EMBER_TEXT.gift[found.id] : streak > 1 && streak % 2 === 0 ? EMBER_TEXT.streak(streak) : pick(random, EMBER_TEXT.right));
             emit('gate:right');
+            emit('task:right', { chapter });
             teach.done();
         },
-        wrong({ picked, solution }) {
+        wrong({ picked, solution, why }) {
             closeGates();
             gates[picked].classList.add('wrong');
             gates[round.shown.right].classList.add('answer');
-            say(EMBER_TEXT.wrong(solution));
+            say(why ? EMBER_TEXT.why(why) : EMBER_TEXT.wrong(solution));
             emit('gate:wrong');
         },
-        skipped({ solution }) {
+        skipped({ solution, why }) {
             closeGates();
             gates[round.shown.right].classList.add('answer');
-            say(EMBER_TEXT.skipped(solution));
+            say(EMBER_TEXT.skipped(why ?? solution));
         },
         ready() { // the dragon's power: the button lights up; what it is for is said the first two times
             power.className = 'ember-power ready';

@@ -287,7 +287,7 @@ test('there is no clock on a task: who thinks for long without a touch can still
     }
     // then the answer is shown and new gates come; only after two sets without a touch the round ends
     const round = createRound({ subject: 'math', grade: 3, random: seeded(6) });
-    advance(round, 100);
+    advance(round, 104); // what was right is read first, as long as its line takes
     assert.deepEqual([round.done, round.skipped, round.asked], [false, 1, 2]);
 });
 

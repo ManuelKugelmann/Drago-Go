@@ -8,6 +8,7 @@ import { ENGLISH_GAMES_UPPER_FROM, GERMAN_GAMES_LATER_FROM } from '../../data/cu
 import { mathsTask } from '../../tasks/maths.js';
 import { times } from '../../tasks/maths-primary.js';
 import { shuffled } from '../../tasks/chance.js';
+import { whyText } from '../../tasks/question.js';
 import { apart } from '../../tasks/alike.js';
 import { createFresh } from '../fresh.js';
 
@@ -43,7 +44,7 @@ const FINE_TURNS_PER_PAIR = 1.75;
 // Two cards belong together when one asks, the other answers and their values are equal – so "Hund" goes
 // with either "der" card.
 const wordKey = (word) => word.de;
-const pairOf = (ask, answer, value = answer) => ({ ask, answer, value });
+const pairOf = (ask, answer, value = answer, why = null) => ({ ask, answer, value, why }); // why: how a sum is worked out (tasks/why.js)
 
 function mathsPairs(random, grade, count, closed, fresh) {
     const found = new Map(); // result -> pair, so no result comes twice
@@ -54,7 +55,7 @@ function mathsPairs(random, grade, count, closed, fresh) {
         if (task.input !== 'number' || task.question.length > LONGEST_TERM || task.answer.length > LONGEST_RESULT) continue;
         if (found.has(task.answer) || terms.has(task.question) || (tries < 100 && lately.has(task.question))) continue;
         terms.add(task.question);
-        found.set(task.answer, pairOf(task.question, task.answer));
+        found.set(task.answer, pairOf(task.question, task.answer, task.answer, task.why ? whyText(task) : null));
     }
     fresh.saw(terms);
     return [...found.values()];
@@ -131,7 +132,7 @@ function roundFor(subject, grade, random, fresh, count, fits, closed) {
 
 /**
  * One board. -> { prompt, same: { ask, answer }: what to say when two cards of that side were turned, columns,
- * pairs: how many, limit: turns within which it counts as won, cards: [{ text, side: 'ask' | 'answer', value }] } with the
+ * pairs: how many, limit: turns within which it counts as won, cards: [{ text, side: 'ask' | 'answer', value, why? }] } with the
  * cards already shuffled. closed (optional): maths topics of this grade the class has not had yet – they stay off the cards.
  * fits(word): whether a word can be read on a card of this board; the others are left off.
  */
@@ -140,7 +141,7 @@ export function newBoard({ subject, grade, random, fresh = createFresh(), fits =
     const size = number >= LARGE_FROM_GRADE ? LARGE : SMALL;
     const { prompt, same, pairs, grouped = false } = roundFor(subject, number, random, fresh, size.pairs, fits, closed);
     const cards = pairs.flatMap((pair) => [
-        { text: pair.ask, side: 'ask', value: pair.value },
+        { text: pair.ask, side: 'ask', value: pair.value, why: pair.why },
         { text: pair.answer, side: 'answer', value: pair.value },
     ]);
     const limit = Math.floor(pairs.length * (grouped ? TURNS_PER_PAIR_GROUPED : TURNS_PER_PAIR));
