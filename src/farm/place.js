@@ -12,6 +12,7 @@ import { bedMesh, heapAt } from './bed.js';
 import { beePicture, beesAt } from './bees.js';
 import { layBuilding } from './buildings.js';
 import { basketAt, bedsIn, plantsIn, sitesAt } from './layout.js';
+import { layLight, litArts } from './lit.js';
 import { createPoured } from './poured.js';
 import { signOf } from './stake.js';
 
@@ -46,7 +47,7 @@ const ARTS = ['map/ground/gravel', 'things/basket', 'farm/can', WEED.art, 'farm/
 export async function createFarmPlace(canvas, { light, lost, rubble = [], bees = false }) {
     const looks = new Map(), springs = new Map(), struck = new Map(); // bed -> what is seen there; bed -> when its plants began to shoot up; bed -> id of the piece that was struck then
     const sites = new Map(), rising = new Map(); // what is built or could be -> 'open' | 'built'; since when it comes up
-    const arts = [...ARTS, ...rubble.flatMap((kind) => Object.values(LOOKS).map((end) => `clear/${kind}${end}`))];
+    const arts = [...ARTS, ...litArts(light), ...rubble.flatMap((kind) => Object.values(LOOKS).map((end) => `clear/${kind}${end}`))];
     const onWhite = isWinter(light) ? blend(light.place, [...light.things, 0], 0.55) : null; // the light on beds and plants: on snow a dark bed is hard to read by night
     let at = null, laidFor = null, drawn = new Map(); // drawn: bed -> keys of its sheets
     const place = await createHillside(canvas, { light, plants: isWinter(light) ? WINTER_PLANTS : FIELD_PLANTS, arts: [...new Set(arts)], outside: Object.values(BUILDS).map(({ art }) => art), laid, lost });
@@ -65,7 +66,10 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
         for (const id of sites.keys()) raise(id);
     }
     function placesIn(seen, basket) { const { behind, places } = sitesAt(seen, canvas.clientHeight <= LOW_PX, basket); return { behind, sites: new Map(Object.keys(BUILDS).map((id, i) => [id, places[i]])) }; }
-    const raise = (id, now = performance.now()) => layBuilding(laidFor, id, at.sites.get(id), sites.get(id), rising.has(id) ? shoots(Math.max(0.05, Math.min(1, (now - rising.get(id)) / RISING_MS))) : 1, light);
+    function raise(id, now = performance.now()) {
+        layBuilding(laidFor, id, at.sites.get(id), sites.get(id), rising.has(id) ? shoots(Math.max(0.05, Math.min(1, (now - rising.get(id)) / RISING_MS))) : 1, light);
+        if (sites.get(id) === 'built' && !rising.has(id)) layLight(laidFor, id, at.sites.get(id), light); // the lamp is lit when it stands
+    }
     function flyBees(now) {
         const { x, z, size } = at.sites.get('hive'), high = BUILDS.hive.high * size, y = height(x, z);
         beesAt(now / 1000, high).forEach((bee, i) => stage.sheet(`bee-${i}`, { at: [x + bee.x, y + bee.y, z + 0.1], width: bee.size * 1.33 * (bee.turned ? -1 : 1), height: bee.size, picture: beePicture(), onTop: true, shared: true, light: light.things }));
