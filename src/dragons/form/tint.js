@@ -46,9 +46,12 @@ export function eyesOf(eye, look, growth = 1) {
     const own = { ...eye, ...Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, (eye[key] ?? 0) + value])), lashes: lashesOf(look?.lashes ?? eye.lashes, growth), ...(iris && { iris: rgb(iris.low), slit: 1 }) };
     return { ...own, size: own.size * (1 + byAge(AGES.eye, growth)), lid: Math.max(0, own.lid + byAge(AGES.lid, growth)), wide: byAge(AGES.brow, growth), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, byAge(AGES[line], growth)])) }; // the fewer lines the younger
 }
+/** For the shader: which of its teeth are seen while its mouth is shut. */
+export const outOf = ({ species, look }) => { const { every, first = 0, long = 0, low = 0 } = teethBy(look, species).out ?? { every: 0 }; return [every, first, long, low]; };
+const teethBy = (look, species) => TEETH[look?.teeth] ?? TEETH[KIND_TEETH[species]] ?? TEETH.hunter;
 /** For the shader: the teeth it has of its own, or those of its kind. */
 export function teethOf({ species, look } = {}) {
-    const { wide, front, back, blunt, gap = 0, uneven = 0, big = { at: -1, long: 0, blunt: 1 }, low, shift = 0 } = TEETH[look?.teeth] ?? TEETH[KIND_TEETH[species]] ?? TEETH.hunter;
+    const { wide, front, back, blunt, gap = 0, uneven = 0, big = { at: -1, long: 0, blunt: 1 }, low, shift = 0 } = teethBy(look, species);
     return [[wide, front, back, blunt], [gap, uneven, big.at, big.long], [big.blunt, low, shift, 0]];
 }
 /** For the shader. lashes: one of data/dragonLashes.js or null */

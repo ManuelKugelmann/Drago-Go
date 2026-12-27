@@ -18,7 +18,7 @@ const SIZE = 0.86; // how large it is against a painted one, which was painted w
 const ROOM = 2.3, FLOOR = 0.76; // side of its square in its own heights, and where its feet stand in there
 const ON_GROUND = 1.7; // on a painted ground its shadow is so much stronger
 const SOLES = 0.01; // of its height: seen from above its near foot lies so much below the middle one, and that one stands on the line
-const FLYING = { size: 0.8, lower: 0.24, ahead: 0.19, above: 0.55, higher: 0.22 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
+const FLYING = { size: 0.75, lower: 0.24, ahead: 0.215, above: 0.5, higher: 0.36 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
 const SUN = [0, 0.72, 0.75], INK = 1 / 175, LEAST = 0.55; // px of its contour: a share of its height, and at least
 const SKULL = 0.34, HEAD = [0.07, 0.05, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle from the bone of the head, and where a collar sits, from that of the neck, heights
 const MORSEL = 0.08, LANDS = 0.3, BOW = 0.16, TUMBLES = -2.4, ASKEW = -0.05, SHADED = 0.42; // heights: how large half of its food is, how far before its mouth that lies on the ground, how high it flies; radians it turns over on its way and is turned out of the picture; its shade

@@ -42,7 +42,7 @@ export const strideOf = (at) => stepOf(jointsOf(at, 'hind', 'L')) / ON_GROUND;
 
 /**
  * rest: { at: { bone: [x, y, z] }, tip: end of the tail, wings?: [out, round, back], how its left wing is held on foot, folded?: the same for one that can fold }, action: 'stand', 'walk', 'sit', 'lie' (snout on its paws), 'slide' (on its belly) or 'fly', time: rounds of steps or wing beats (seconds when it stays where it is),
- * look: how far the head is turned to its left, nod: up; radians, spread: 0 folded .. 1 open, on foot
+ * look: how far the head is turned to its left, nod: up; radians, spread: 0 folded .. 1 open, on foot, behind: whether it is seen from behind while it flies
  * for one that has a rhythm of its own (moves.js): breath: -1..1, wag: phase of its tail, swing: how far that goes, times, lean: how far it bends back, radians, side: 1 or -1, to which side its tail lies when it rests, near: 1 its left side is seen .. -1 its right one: the foot of that side stands behind, or both legs would look like one
  * rest.curls: radians, how far each bone of its tail rolls in while it is on foot
  * rest.settle: { action: { hip, lean, neck, arms, tail } } what this body needs to touch the ground when it rests (settle.js)
@@ -50,7 +50,7 @@ export const strideOf = (at) => stepOf(jointsOf(at, 'hind', 'L')) / ON_GROUND;
  */
 export function poseOf(rest, action, time, own = {}) {
     const { look = 0, nod = 0, spread = 0 } = own;
-    return action === 'fly' ? flying(rest, time, look) : Object.hasOwn(RESTS, action) ? resting(rest, RESTS[action], rest.settle?.[action] ?? LEVEL, time, look, nod, spread, own) : onFoot(rest, action === 'walk' ? 1 : 0, time, look, nod, spread, own);
+    return action === 'fly' ? flying(rest, time, look, own.behind) : Object.hasOwn(RESTS, action) ? resting(rest, RESTS[action], rest.settle?.[action] ?? LEVEL, time, look, nod, spread, own) : onFoot(rest, action === 'walk' ? 1 : 0, time, look, nod, spread, own);
 }
 
 function onFoot({ at, wings: open, folded, curls = [] }, walk, time, look, nod, spread, { breath: given, wag, swing = 1, lean: bent = 0, near = 1 }) {
@@ -80,31 +80,34 @@ function onFoot({ at, wings: open, folded, curls = [] }, walk, time, look, nod, 
 }
 
 // in flight: slopes of the bones in degrees, 180 is straight back
-const TAIL = [185, 180, 170, 153, 132, 108], LEGS = { hind: [240, 191, 224, 202], fore: [226, 344, 322, 304] }, NECK = [32, 13];
-const LOWER = { hip: -0.2, chest: -0.42 }; // radians its trunk is laid ahead, so back, neck and head are one long line
+const TAIL = [187, 184, 180, 175, 170, 166], LEGS = { hind: [198, 181, 180, 178], fore: [226, 206, 192, 186] }, TRUNK = [5, 9], NECK = [13, 19]; // one long line from its snout to the tip of its tail, its legs laid along that
+const BACK = -0.4; // the slant of the line its wings beat round, radians: however its trunk lies, they beat up and down
+const BEHIND = { back: 0.5, beats: (beat) => 1.1 - 0.34 * beat }; // seen from behind and above: there it leans back, so the face of its wings is seen, and they do not dip into its arms
+const ASTERN = { hind: -0.16, fore: 0.05 }; // radians a leg goes towards the tail, or an arm off the body
+const WAVE = { high: [0.6, 0.4, 0.8, 1.4, 2.6, 4, 5.4, 6.8, 8, 9], late: 0.62 }; // degrees each piece of that line swings, from its neck to the tip of its tail, and how much later than the one before, radians: it winds through the air like a snake
 
-function flying({ at, tip }, time, look) {
-    const beat = Math.sin(time * TAU), late = Math.sin(time * TAU - 0.9), rump = LOWER.hip + 0.02 + 0.03 * late, breast = LOWER.chest + 0.02 + 0.02 * late, turns = { hip: [0, 0, rump], chest: [0, 0, breast - rump] };
+function flying({ at, tip }, time, look, behind) {
+    const late = Math.sin(time * TAU - 0.9), beat = Math.sin(time * TAU), wave = (i) => WAVE.high[i] * Math.sin(time * TAU - i * WAVE.late), turns = {};
     /** A row of bones gets its slopes; ends: where each of them ends at rest. */
-    const align = (keys, ends, goals, { round = 0, before = rump } = {}) => {
+    const align = (keys, ends, goals, { round = 0, before = 0 } = {}) => {
         keys.forEach((key, i) => {
             const own = goals[i] * DEGREE - slope(at[key], ends[i]), turn = Math.atan2(Math.sin(own), Math.cos(own));
-            turns[key] = [i ? 0 : round, 0, turn - before];
+            turns[key] = !i && round ? laid(before, round, turn) : [0, 0, turn - before];
             before = turn;
         });
         return before;
     };
-    const nape = align(['neck1', 'neck2'], [at.neck2, at.head], NECK, { before: breast });
+    const breast = align(['hip', 'chest'], [at.chest, at.neck1], TRUNK.map((goal, i) => goal + wave(3 - i))), nape = align(['neck1', 'neck2'], [at.neck2, at.head], NECK.map((goal, i) => goal + wave(1 - i)), { before: breast }), rump = turns.hip[2];
     Object.assign(turns, { head: [0, -look * 0.5, 0.03 * beat - nape] }); // it looks ahead
     for (const key of ['neck1', 'neck2']) turns[key][1] = -look * 0.25;
     const tail = TAIL.map((_, i) => `tail${i + 1}`);
-    align(tail, [...tail.slice(1).map((key) => at[key]), tip], TAIL.map((goal, i) => goal + (i * 1.6 + 2) * (i % 2 ? late : beat) * 0.8));
+    align(tail, [...tail.slice(1).map((key) => at[key]), tip], TAIL.map((goal, i) => goal - wave(4 + i)), { before: rump });
     for (const [side, sign] of SIDES) {
         for (const part of ['hind', 'fore']) {
             const keys = [1, 2, 3, 4].map((i) => part + i + side), [x, y] = at[keys[3]];
-            align(keys, [...keys.slice(1).map((key) => at[key]), [x + 0.075, y - 0.008]], LEGS[part].map((goal) => goal + 3 * late), { round: -0.12 * sign, before: part === 'fore' ? breast : rump });
+            align(keys, [...keys.slice(1).map((key) => at[key]), [x + 0.075, y - 0.008]], LEGS[part].map((goal, i) => goal - wave(4) - i * 0.7 * late), { round: ASTERN[part] * sign, before: part === 'fore' ? breast : rump });
         }
-        turns[`wing1${side}`] = [(0.92 - 0.52 * beat) * sign, -0.12 * sign, 0.22 - breast, 'YXZ']; // not flat like a table: seen from any side a wing shows some of its face, it is never a mere stroke
+        turns[`wing1${side}`] = joined(['z', (behind ? BEHIND.back : BACK) - breast], ['y', -0.12 * sign], ['x', (behind ? BEHIND.beats(beat) : 0.92 - 0.52 * beat) * sign], ['z', 0.22 - BACK]); // not flat like a table: seen from any side a wing shows some of its face, it is never a mere stroke
         turns[`wing2${side}`] = [-0.38 * late * sign, 0, -0.6, 'ZXY'];
     }
     return { hip: [at.hip[0], at.hip[1] + 0.32 - 0.035 * Math.cos(time * TAU + 0.3), 0], wide: SPREAD, turns };
@@ -146,6 +149,15 @@ function resting({ at, tip, wings: open, folded }, { high, back, bends, foot, ta
 function laid(before, round, to) {
     const c = Math.cos(before), s = -Math.sin(before), sr = Math.sin(round), cr = Math.cos(round), ct = Math.cos(to), st = Math.sin(to);
     return [Math.atan2(-s * sr, cr), Math.asin(c * sr), Math.atan2(c * cr * st + s * ct, c * cr * ct - s * st)];
+}
+/** One turn after the other, each [axis, radians], the last one first -> [x, y, z, order] as a bone wants it. */
+function joined(...turns) {
+    let all = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    for (const [axis, turn] of turns) {
+        const c = Math.cos(turn), s = Math.sin(turn), one = { x: [[1, 0, 0], [0, c, -s], [0, s, c]], y: [[c, 0, s], [0, 1, 0], [-s, 0, c]], z: [[c, -s, 0], [s, c, 0], [0, 0, 1]] }[axis];
+        all = all.map((row) => [0, 1, 2].map((k) => row[0] * one[0][k] + row[1] * one[1][k] + row[2] * one[2][k]));
+    }
+    return [Math.asin(Math.min(1, Math.max(-1, -all[1][2]))), Math.atan2(all[0][2], all[2][2]), Math.atan2(all[1][0], all[1][1]), 'YXZ'];
 }
 const WINGS_KEEP = 0.6; // so much of the back's slant the wings do not take part in
 
