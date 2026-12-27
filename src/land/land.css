@@ -69,7 +69,7 @@
     border-radius: 15px;
     background: linear-gradient(#d2ab74, #bd9460);
     box-shadow: inset 0 0 0 1px #e6c794;
-    filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 4px 4px rgb(20 14 20 / 0.4));
+    filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 4px 4px var(--cast));
 }
 .land .land-thing { position: relative; width: 52px; min-width: 48px; height: 52px; min-height: 48px; padding: 0; border: 0; border-image: none; border-radius: 12px; background: none; box-shadow: none; text-shadow: none; }
 .land .land-thing[data-holds=''] { visibility: hidden; } /* a place the last page leaves empty */
