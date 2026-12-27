@@ -116,6 +116,12 @@
     .world-wishes .world-wish { min-height: 88px; background-position: 50% 50px; font-size: 15px; }
     .world-wish svg { height: 60px; }
 }
+/* a small phone on its side: beside the dragon four things in a row would be too narrow for a finger and for their words, so they lie two and two */
+@media (max-height: 480px) and (max-width: 700px) {
+    .world-low > .world-wishes { flex-wrap: wrap; justify-content: flex-end; gap: 2px 6px; }
+    .world-low > .world-wishes .world-wish { flex: 0 0 calc(50% - 3px); min-height: 78px; margin-top: 0; background-position: 50% 42px; font-size: 14px; }
+    .world-low > .world-wishes .world-wish svg { height: 50px; }
+}
 @media (max-width: 300px) { .world-bubble { padding: 8px 12px 9px; } .world-says { font-size: 14px; } }
 /* on a large screen everything around the dragon is larger, so its words are too */
 @media (min-width: 900px) and (min-height: 700px) {
