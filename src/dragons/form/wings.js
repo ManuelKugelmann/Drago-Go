@@ -1,7 +1,7 @@
 // Other wings on a 3D form (data/dragonWingTypes.js), made of numbers like all its parts: once spread, once folded as they are held on foot. Pure.
 import { WING_CLAWS, WING_TYPES } from '../../data/dragonWingTypes.js';
 import { mirrored, mix, outwards, sheet, tube, unit } from './parts.js';
-import { GRAIN } from './shade.js';
+import { GRAIN } from './wing-shade.js';
 
 const DEGREE = Math.PI / 180;
 const THICK = 0.0035, BOW = 0.045, PLEAT = 0.007, UNDER = 0.012, LAYER = 0.014; // half of the skin, how far a wing bows to the side, how far folded rays lie before and behind each other, how far the second skin lies under the first, how far a row of feathers lies over the next; heights of the dragon

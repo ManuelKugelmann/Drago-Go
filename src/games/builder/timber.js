@@ -43,6 +43,28 @@ export function drawStrut(ctx, ax, ay, bx, by, thick, bow, load) {
     ctx.stroke();
 }
 
+const HEMP = { main: '#d8c08c', dark: '#9c7f4c' };
+
+/** A rope from a to b. sag: px its middle hangs down, where nothing pulls at it. load: 0..1. */
+export function drawRope(ctx, ax, ay, bx, by, thick, sag, load) {
+    const path = () => { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + sag * 2, bx, by); };
+    ctx.lineCap = 'round';
+    path();
+    if (load > 0.72) { ctx.strokeStyle = `rgb(255 120 70 / ${(load - 0.72) * 1.6})`; ctx.lineWidth = thick + 11; ctx.stroke(); }
+    ctx.strokeStyle = TIMBER.line;
+    ctx.lineWidth = thick + 2.4;
+    ctx.stroke();
+    ctx.strokeStyle = load > 0.5 ? strain(load).main : HEMP.main;
+    ctx.lineWidth = thick;
+    ctx.stroke();
+    ctx.lineCap = 'butt'; // its twist: short darker turns along it
+    ctx.setLineDash([thick * 0.45, thick * 1.05]);
+    ctx.strokeStyle = HEMP.dark;
+    ctx.lineWidth = thick * 0.8;
+    ctx.stroke();
+    ctx.setLineDash([]);
+}
+
 /** The far side of the bridge: the same beam in the shade, without an outline. */
 export function drawShade(ctx, ax, ay, bx, by, thick, bow) {
     ctx.lineCap = 'round';

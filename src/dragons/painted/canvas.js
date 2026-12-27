@@ -1,5 +1,6 @@
 // The painted dragon on a canvas: a still picture, a strip of an idle loop, and a live animated view.
 // The canvases have their size at once; the painting appears on them as soon as its sheet has loaded.
+import { FIRST_SKULL } from '../../data/dragonAges.js';
 import { MOODS } from '../../data/dragonMoods.js';
 import { SIGNS } from '../../data/dragonSigns.js';
 import { topScreenLately } from '../../back.js';
@@ -12,7 +13,7 @@ import { hashText, seeded } from '../random.js';
 import { berryReady } from './berry.js';
 import { canMorph, createFigure, STAND } from './figure.js';
 import { fitted, fitting, leapIn } from './headroom.js';
-import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
+import { bodyOf, gaitOf, hatchlingOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
 import { calmGap, stirs } from './stir.js';
 import { coloursOf, prepareColours, recolours } from './colours.js';
@@ -74,7 +75,7 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
     const paint = () => formed || (tall() ? fitted(make, place.height * pixels, place.floor * pixels).figure : make(place.height * pixels))(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
     const flat = () => {
-        if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.snout || dragon.look?.stature || dragon.look?.eyes || irisOf(dragon) || dragon.look?.wings || dragon.look?.wingShape || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || backFinOf(dragon) || clawsOf(dragon) || tipOf(dragon)) stills.set(canvas, Promise.all([paintingsOf(dragon, { pose: cellFor(options), cell }), dressingOf(dragon, options.growth)]).then(([found, grown]) => {
+        if (juvenileOf(options.growth) || hatchlingOf(options.growth, FIRST_SKULL.until) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.snout || dragon.look?.stature || dragon.look?.eyes || irisOf(dragon) || dragon.look?.wings || dragon.look?.wingShape || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || backFinOf(dragon) || clawsOf(dragon) || tipOf(dragon)) stills.set(canvas, Promise.all([paintingsOf(dragon, { pose: cellFor(options), cell }), dressingOf(dragon, options.growth)]).then(([found, grown]) => {
             if (!found) return onFail(canvas);
             ({ image, parts } = found);
             dressing = grown;

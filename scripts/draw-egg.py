@@ -1,8 +1,8 @@
-"""The egg of a dragon, for the nest where it hatches: public/art/hatch/*.webp, all by code. Every picture has the size of the egg and lies exactly over it.
+"""The egg of a dragon, for the nest where it hatches: public/art/hatch/{egg,shell-*}.webp, all by code: its skin as it is seen from before. The game lays it round a body
+(src/hatch/egg-body.js), whose flanks are seen, too: so there is no line round it, and it runs on beyond the edge of the egg.
 
 Usage: python scripts/draw-egg.py [name ...]
-egg: plain light shell, the game gives it a colour. shell-<land>: what the land it comes from has left on it. crack-1, crack-2: after the first and the second warming, and
-their light, white. shell-low (with its inside), shell-low-front (only the wall in front: somebody sits between the two), shell-top: it parts exactly along the second crack.
+egg: plain light shell, the game gives it a colour. shell-<land>: what the land it comes from has left on it. Both are of one size and lie over each other.
 It is a body that is round about its axis: every mark is laid on it by where it is on the shell, so that it bends away with it at the sides. Light from the upper left.
 """
 import sys
@@ -16,10 +16,9 @@ from scipy.spatial import cKDTree
 from joinery import ART
 
 WIDE, HIGH, FINE = 300, 390, 3
-TOP, FOOT, HALF = 7.0, 386.0, 139.0   # px: where it begins and stands, half its width
+TOP, FOOT, HALF, FULLER = 9.75, 380.25, 141.0, 0.14  # px: where it begins and stands, half its width; so much wider below than above: the outline of the body
 KEY = np.array((-0.52, -0.62, 0.59))
 SHELL = np.array(((140, 131, 124), (198, 190, 177), (235, 230, 217)), np.float32)
-PART, DEEP = 166.0, 31.0              # where it parts, and how far that line bows down in front: we look down on it a little
 LANDS = ('fire', 'ice', 'water', 'desert', 'forest', 'mountain', 'sky')
 
 y, x = (np.indices((HIGH * FINE, WIDE * FINE)).astype(np.float32) + 0.5) / FINE
@@ -29,7 +28,7 @@ x -= WIDE / 2
 def half(at):
     """Half the width of the egg at this height."""
     v = np.clip((at - TOP) / (FOOT - TOP) * 2 - 1, -1, 1)
-    return HALF / 1.013 * np.sqrt(np.clip(1 - v * v, 0, 1)) * (1 + 0.17 * v - 0.05 * v * v)
+    return HALF * np.sqrt(np.clip(1 - v * v, 0, 1)) * (1 + FULLER * v)
 
 
 W = np.maximum(half(y), 1e-3)
@@ -40,7 +39,7 @@ steep = np.clip(steep, -6, 6)
 NORMAL = np.stack([x / W, -np.broadcast_to(steep, x.shape), z / W], -1); NORMAL /= np.linalg.norm(NORMAL, axis=-1, keepdims=True)
 ON = (np.abs(x) < W) & (y > TOP) & (y < FOOT)
 INSIDE = cv2.distanceTransform(ON.astype(np.uint8), cv2.DIST_L2, 5) / FINE
-ALPHA = np.clip(INSIDE * FINE / 1.5, 0, 1).astype(np.float32)
+BEYOND = ndi.distance_transform_edt(INSIDE < 0.7, return_distances=False, return_indices=True)  # for every spot the next one that is well on the egg
 SPOT = np.stack([x, y, z], -1)                   # where it is in space
 ALONG = np.cumsum(np.sqrt(1 + steep ** 2), 0) / FINE  # px of the way from its tip down to here
 
@@ -85,19 +84,18 @@ soft = lambda v, wide=1.0: np.clip(v / wide + 0.5, 0, 1)
 
 
 def saved(name, rgb, alpha):
-    size = WIDE, HIGH; alpha = np.clip(alpha, 0, 1).astype(np.float32); a = cv2.resize(alpha, size, interpolation=cv2.INTER_AREA)
+    rgb, alpha = (one[tuple(BEYOND)] for one in (rgb, alpha)); size = WIDE, HIGH; alpha = np.clip(alpha, 0, 1).astype(np.float32); a = cv2.resize(alpha, size, interpolation=cv2.INTER_AREA)
     rgb = cv2.resize((np.clip(rgb, 0, 255) * alpha[..., None]).astype(np.float32), size, interpolation=cv2.INTER_AREA) / np.maximum(a, 1e-3)[..., None]
     Image.fromarray(np.dstack([rgb.clip(0, 255), a * 255]).round().astype(np.uint8)).save(OUT / f'{name}.webp', quality=88, method=6)
 
 
 def shell():
-    """The plain shell with its pores and its thin line. -> RGB"""
+    """The plain shell with its pores. -> RGB"""
     rgb = ramp(SHELL, LIT); rgb = rgb * (1 + 0.035 * cloud(4, 60, 2) + 0.02 * cloud(5, 4))[..., None]
     far, which = near(scattered(11, 900)); size = np.random.default_rng(12).uniform(0.35, 1.5, 900)[which[..., 0]] * (0.8 + 0.4 * cloud(6, 40))
     pore = soft(size - far[..., 0], 0.8) * 0.42
     lip = np.roll(pore, (round(-0.9 * FINE), round(-0.9 * FINE)), (0, 1))  # its lower right edge catches the light
-    rgb = mixed(rgb, SHELL[2] * 1.03, np.clip(lip - pore, 0, 1) * 0.6); rgb = mixed(rgb, SHELL[0] * 0.72, pore)
-    return mixed(rgb, SHELL[0] * 0.52, np.clip((1.5 - INSIDE) / 0.8 + 0.5, 0, 1) * 0.8)
+    rgb = mixed(rgb, SHELL[2] * 1.03, np.clip(lip - pore, 0, 1) * 0.6); return mixed(rgb, SHELL[0] * 0.72, pore)
 
 
 # ---------- what a land leaves on it. -> RGB and how much it covers; the light of the shell comes over it
@@ -226,86 +224,13 @@ def sky():
     return mixed(rgb, (246, 238, 212), star), np.maximum.reduce([wash, dots * 0.8, star])
 
 
-# ---------- how it opens
-
-def jag(at, seed, high=9.0):
-    """The broken line round the egg: how far it is off, for every way round."""
-    rng = np.random.default_rng(seed); wide = rng.choice((0.05, 0.08, 0.13, 0.19, 0.27), 60, p=(0.2, 0.25, 0.25, 0.18, 0.12)); off = [0.0]
-    for step in wide[1:]: off.append(np.clip(-0.35 * off[-1] + rng.choice((-1, 1)) * rng.uniform(0.25, 1) * min(1, step / 0.13), -1, 1))
-    return np.interp(at, np.cumsum(wide) - 2.4, np.array(off) * high)
-
-
-def front(at=None):
-    """The height of the line where it parts, in front."""
-    at = round_ if at is None else at
-    return PART + DEEP * np.cos(at) + jag(at, 91)
-
-
-def runs(step):
-    """The cracks after so many warmings: [(x, y, thick)] each, in px of the picture."""
-    rng = np.random.default_rng(92); a, b = ((-0.62, 0.50), (-1.5, 1.5))[step - 1]; turns = np.linspace(a, b, 90)
-    ys = front(turns); w = half(ys); ends = np.clip(np.minimum(turns - a, b - turns) / 0.5, 0, 1) if step == 1 else np.ones(90)
-    out = [[(WIDE / 2 + np.sin(t) * w_, y_, (1.0 + 2.2 * e) * (1 if step == 1 else 1.25)) for t, y_, w_, e in zip(turns, ys, w, ends)]]
-    def branch(t, turn, long, thick):
-        px, py = WIDE / 2 + np.sin(t) * float(half(front(np.array(t)))), float(front(np.array(t))); points, steps = [(px, py, thick)], max(3, round(long / 13))
-        for i in range(steps):
-            lean = turn + rng.uniform(-0.8, 0.8); px, py = px + np.cos(lean) * long / steps, py + np.sin(lean) * long / steps; points.append((px, py, thick * (1 - (i + 1) / steps) + 0.4))
-        out.append(points)
-    for t, turn, long, thick in ((-0.30, -1.9, 62, 2.4), (0.16, 1.25, 74, 2.6), (0.36, -0.9, 34, 1.8)): branch(t, turn, long * (1 if step == 1 else 1.25), thick * (1 if step == 1 else 1.2))
-    if step == 2:
-        for t, turn, long, thick in ((-0.78, 1.9, 78, 2.6), (0.72, -1.7, 70, 2.4), (-0.55, -1.2, 44, 2.0), (0.62, 1.7, 60, 2.2), (-0.08, 1.7, 48, 2.0)): branch(t, turn, long, thick)
-    return out
-
-
-def ink(lines, off=(0, 0), more=0.0):
-    out = np.zeros(x.shape, np.uint8)
-    for points in lines:
-        for (ax, ay, at), (bx, by, bt) in zip(points, points[1:]):
-            cv2.line(out, *[tuple(int(round((c + d) * FINE * 16)) for c, d in zip(p, off)) for p in ((ax, ay), (bx, by))], 255, max(1, round(((at + bt) / 2 + more) * FINE)), cv2.LINE_AA, 4)
-    return out.astype(np.float32) / 255 * ALPHA
-
-
-def crack(step):
-    lines = runs(step); dark, lip = ink(lines), ink(lines, (1.3, 1.5))
-    rgb = mixed(np.full((*x.shape, 3), SHELL[2] * 1.04, np.float32), (56, 44, 44), dark)
-    return rgb, np.maximum(dark * 0.96, lip * 0.62)
-
-
-def light(step):
-    lines = runs(step); core = ink(lines, more=-0.3); a, b = (cv2.GaussianBlur(core, (0, 0), s * FINE) for s in (3.5, 13))
-    return np.full((*x.shape, 3), 255, np.float32), np.clip(core * 0.95 + a * 0.85 + b * 1.1, 0, 1) * ALPHA
-
-
-def halves():
-    """-> the lower half with its inside, its wall in front alone, the upper half"""
-    outer = shell(); line = SHELL[0] * 0.52; edge = front(); below = y - edge
-    wall = soft(below, 1 / FINE) * ALPHA
-    cut = soft(below + 4.2, 1 / FINE) * (1 - soft(below, 1 / FINE)) * ALPHA  # the shell is this thick, seen from above
-    fore = mixed(outer, line, np.clip(1 - np.abs(below - 0.3) / 1.0, 0, 1) * 0.75); fore = np.where((below < 0)[..., None], SHELL[2] * np.array((1.02, 1.0, 0.95)) * (0.96 + 0.03 * cloud(95, 7))[..., None], fore)
-    fore = mixed(fore, line, np.clip(1 - np.abs(below + 4.2) / 0.9, 0, 1) * 0.7)
-    # the inside: what is seen of the wall behind over the edge in front
-    w = float(half(np.array(PART))); turn = np.arcsin(np.clip(x / w, -1, 1)); back = PART - DEEP * np.cos(turn) + jag(turn, 93, 8.0)
-    room = (np.abs(x) < w) & (y > back) & (below < 0); hidden = room & (y < PART + DEEP * np.cos(turn) + 12)
-    deep = np.clip((y - back) / (2 * DEEP * np.maximum(np.cos(turn), 0.12)), 0, 1)
-    shade = np.clip(0.60 + 0.26 * x / w - 0.52 * deep + 0.05 * cloud(96, 14), 0, 1)  # the light falls on the right side of it, not down to its floor
-    inner = ramp(np.array(((112, 96, 86), (170, 152, 134), (224, 212, 190)), np.float32), shade)
-    lip = np.clip(1 - np.abs(y - back - 2.2) / 2.4, 0, 1); inner = mixed(inner, SHELL[2] * 1.02, np.clip(lip * 1.6, 0, 1)); inner = mixed(inner, line, np.clip(1 - np.abs(y - back - 0.5) / 0.9, 0, 1) * 0.8); inner = mixed(inner, line, np.clip(1 - np.abs(y - back - 4.6) / 0.7, 0, 1) * 0.35)
-    fore_alpha = np.maximum(wall, cut); low = np.where(fore_alpha[..., None] > 0.5, fore, inner)
-    top = mixed(outer, line, np.clip(1 - np.abs(below + 0.5) / 1.1, 0, 1) * 0.8)
-    return (low, np.maximum(fore_alpha, hidden * 1.0)), (fore, fore_alpha), (top, soft(-below, 1 / FINE) * ALPHA)
-
-
 def land(name):
     rgb, much = globals()[name](); shade = 0.60 + 0.56 * LIT
-    return rgb * shade[..., None], np.clip(much, 0, 1) * np.clip(INSIDE / 1.4 - 0.2, 0, 1)
+    return rgb * shade[..., None], much
 
 
 if __name__ == '__main__':
     OUT = ART / 'hatch'; OUT.mkdir(exist_ok=True); asked = sys.argv[1:]; wants = lambda name: not asked or name in asked
-    if wants('egg'): saved('egg', shell(), ALPHA)
+    if wants('egg'): saved('egg', shell(), np.ones(x.shape, np.float32))
     for one in LANDS:
         if wants(f'shell-{one}'): saved(f'shell-{one}', *land(one))
-    for step in (1, 2):
-        if wants(f'crack-{step}'): saved(f'crack-{step}', *crack(step)); saved(f'crack-{step}-glow', *light(step))
-    if wants('halves'):
-        for name, picture in zip(('shell-low', 'shell-low-front', 'shell-top'), halves()): saved(name, *picture)

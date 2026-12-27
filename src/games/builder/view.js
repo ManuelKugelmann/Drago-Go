@@ -35,7 +35,7 @@ export function createView({ width, height, top, bottom, left, right, low = fals
     const side = right - button - (low ? PANEL.stock : 0);
     const tile = (side - 10 - left - PANEL.gap * (columns - 1)) / columns;
     return {
-        width, height, cell, gap,
+        width, height, cell, gap, top, // top: px under which the site begins
         x0: banks[0] + (width - banks[0] - banks[1] - gap * cell) / 2,
         y0: top + ABOVE * cell + spare * 0.55,
         panel: {

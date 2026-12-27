@@ -1,4 +1,4 @@
-"""Tools for things joined out of boards and metal (join-train.py, join-marketplace.py), on top of joinery.py: a picture that is only worked on where a part lies,
+"""Tools for things joined out of boards and metal (join-rail.py, join-marketplace.py), on top of joinery.py: a picture that is only worked on where a part lies,
 shapes as distances from their edge inwards, brass, iron and rivets."""
 import cv2
 import numpy as np

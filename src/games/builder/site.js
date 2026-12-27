@@ -1,6 +1,10 @@
 // The building site: planks laid end to end across the gap and struts from joint to joint. Pure.
 // A joint is where a plank ends, a firm point (bank, rock) or a free knot; all places are cells of the level's grid.
+import { BUILDER_MATERIALS } from '../../data/builder.js';
+
 export const REACH = 6.5; // cells the longest strut spans
+export const ROPE = 'rope';
+export const WOOD = 'wood'; // what a strut is made of where nothing else is said
 
 const keyOf = (x, y) => `${x},${y}`;
 
@@ -76,13 +80,22 @@ export function strutFault(site, a, b) {
     return strutsLeft(site) > 0 ? null : 'none';
 }
 
-export const strutsLeft = (site) => site.level.struts - site.struts.length;
+/** How many more struts may be set: as many as the level has; within a budget only the bill is to stay short (`room`). */
+export const strutsLeft = (site) => (site.level.room ?? site.level.struts) - site.struts.length;
 
-/** Puts a strut between two joints. -> whether it stands now */
-export function join(site, a, b) {
+/** Puts a strut between two joints. of: what it is made of (BUILDER_MATERIALS), wood where nothing is said. -> whether it stands now */
+export function join(site, a, b, of = WOOD) {
     if (strutFault(site, a, b)) return false;
-    site.struts.push({ id: `s${site.used++}`, a, b });
+    site.struts.push({ id: `s${site.used++}`, a, b, ...(of === WOOD ? {} : { of }) });
     return true;
+}
+
+/** A tap on a strut that is paid for: a wooden one becomes a rope, a rope goes away. -> 'rope' | 'gone' */
+export function turnStrut(site, id) {
+    const strut = site.struts.find((each) => each.id === id);
+    if (strut.of) { takeStrut(site, id); return 'gone'; }
+    strut.of = ROPE;
+    return 'rope';
 }
 
 export function takeStrut(site, id) {
@@ -102,6 +115,6 @@ export function blueprint(site) {
     const nodes = joints(site).filter((joint) => joint.kind !== 'free' || tied.has(joint.key)).map((joint) => ({ ...joint, fixed: isFirm(joint) }));
     const place = new Map(nodes.map((node, index) => [node.key, index]));
     const bars = laid(site).map((plank) => ({ id: `p${plank.id}`, kind: 'plank', a: place.get(keyOf(plank.at, 0)), b: place.get(keyOf(plank.at + plank.cells, 0)) }));
-    for (const strut of site.struts) bars.push({ id: strut.id, kind: 'strut', a: place.get(strut.a), b: place.get(strut.b) });
+    for (const strut of site.struts) bars.push({ id: strut.id, kind: 'strut', a: place.get(strut.a), b: place.get(strut.b), ...(strut.of ? BUILDER_MATERIALS[strut.of] : {}) });
     return { nodes, bars };
 }

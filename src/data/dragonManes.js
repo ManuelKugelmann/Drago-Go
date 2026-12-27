@@ -20,7 +20,7 @@ export const MANE_COLOURS = {
 /** Their eyes, with large round pupils (dragon.look.iris). */
 export const MANE_EYES = { sea: '#4f86b8', honey: '#c98a3c', hazel: '#9b6a3a', moss: '#6f9c4e' };
 
-const COMMON = { shape: 'bigEyed', gait: 'four', crest: 'swept', ridge: 'flowing', plume: 'brush', lashes: 'swept', teeth: 'small' };
+const COMMON = { shape: 'bigEyed', gait: 'four', crest: 'swept', ridge: 'flowing', plume: 'brush', lashes: 'swept', pupils: 'round', teeth: 'small' };
 const of = (material) => ({ crestOf: material, ridgeOf: material, plumeOf: material });
 /** species: the form they are built on, look: all that is their own */
 export const MANED = {

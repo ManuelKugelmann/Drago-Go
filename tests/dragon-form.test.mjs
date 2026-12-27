@@ -16,6 +16,7 @@ import { SPECIES } from '../src/data/dragons.js';
 import { asPainted } from '../src/dragons/kinds.js';
 import { LAST_DETAIL } from '../src/fidelity.js';
 import { FOOTING, footingOf, spotsUnder } from '../src/dragons/form/footing.js';
+import { EYEBALL } from '../src/dragons/form/eyeballs.js';
 import { bonesOf, HANDS_FROM, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
 import { limbTurns } from '../src/dragons/form/aim.js';
 import { legTurns, lidsAt, poseOf } from '../src/dragons/form/poses.js';
@@ -295,7 +296,7 @@ test('3D form: other wings stand on both sides, reach out as far as they should 
             assert.ok(Math.abs(reach.L - reach.R) < 1e-3 && reach.L > (small.includes(wingType) ? 0.12 : 0.3) && reach.L < 1.2, `${told}: ${reach.L} ${reach.R}`);
             assert.ok(net.positions.every(Number.isFinite) && net.normals.every(Number.isFinite) && net.uvs.every(Number.isFinite), told);
             assert.ok(net.index.length / 3 < 6000, `${told}: ${net.index.length / 3} triangles`);
-            const all = net.rough.subarray(net.folds.from).filter((rough, i) => rough !== CARD || net.uvs[(net.folds.from + i) * 2 + 1] > 109).length; // feathers on one sheet are cards too
+            const all = net.rough.subarray(net.folds.from, net.sewn.from).filter((rough) => rough !== EYEBALL).filter((rough, i) => rough !== CARD || net.uvs[(net.folds.from + i) * 2 + 1] > 109).length; // feathers on one sheet are cards too
             assert.equal(net.folds.at.length, all * 3, `${told}: all of the wing folds`);
             const [open, shut] = [net.positions.slice(net.folds.from * 3, net.folds.from * 3 + net.folds.at.length), net.folds.at].map((list) => Math.max(...Array.from({ length: list.length / 3 }, (_, i) => Math.hypot(list[i * 3] - at[0], list[i * 3 + 1] - at[1]))));
             assert.ok(shut < open, `${told}: ${shut} folded, ${open} spread`);

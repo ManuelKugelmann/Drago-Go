@@ -7,8 +7,15 @@ const FACE = [0.8, 0.97]; // what hangs on skull and jaw so much is its face and
 
 const eased = ([from, to], value) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
 
-/** surface: of rig.js, bones: [{ key }] in its order, at: { key: [x, y, z] } at rest -> { bones, weights }: four for each point, as in surface */
+const known = new WeakMap(); // of one surface it is worked out once, for all dragons of the kind
+
+/** surface: of rig.js, bones: [{ key }] in its order, at: { key: [x, y, z] } at rest -> the same surface with other `bones` and `weights`: four for each point */
 export function throated(surface, bones, at) {
+    if (!known.has(surface)) known.set(surface, { ...surface, ...heldBy(surface, bones, at) });
+    return known.get(surface);
+}
+
+function heldBy(surface, bones, at) {
     const place = Object.fromEntries(bones.map(({ key }, i) => [key, i])), held = surface.bones.slice(), weights = surface.weights.slice(), low = at.neck1[1], high = at.head[1] - low;
     for (let i = 0; i < surface.positions.length / 3; i++) {
         const way = (surface.positions[i * 3 + 1] - low) / high;

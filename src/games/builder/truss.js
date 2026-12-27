@@ -10,10 +10,12 @@ const STIFFNESS = 1300; // force for a bar stretched to twice its length: at ful
 const DAMPING = 0.35, AIR = 0.6;
 const LIFT = 40, DRAG = 10; // in the water
 const SMOOTH = 0.07; // seconds a load must last to count: a jolt breaks nothing
+const IDLE = 0.05; // of what it can carry: a rope that holds less than that hangs loose
 const RAMP = 0.5; // seconds until the bridge carries its own weight
 export const STRENGTH = { strut: 5, plank: 4.5, bend: 4 }; // pull or push along a bar, and what bends a plank
 
-/** nodes: [{ x, y, fixed }], bars: [{ id, kind: 'plank' | 'strut', a, b }] (a, b: places in nodes; a plank's a is its left end), water: height of its surface, banks: where the gap begins and ends */
+/** nodes: [{ x, y, fixed }], bars: [{ id, kind: 'plank' | 'strut', a, b, strong, heavy, slack }] (a, b: places in nodes; a plank's a is its left end; strong, heavy: times what wood
+ *  carries and weighs, 1 where nothing is said; slack: a rope, it only pulls and hangs loose when it is pressed), water: height of its surface, banks: where the gap begins and ends */
 export function createTruss({ nodes, bars, water = -Infinity, banks = [-Infinity, Infinity] }) {
     const truss = { time: 0, water, banks, nodes: [], bars: [], broken: [] };
     for (const node of nodes) addNode(truss, node.x, node.y, node.fixed);
@@ -26,13 +28,13 @@ function addNode(truss, x, y, fixed = false) {
     return truss.nodes.length - 1;
 }
 
-function addBar(truss, { id, kind, a, b, rest, loose = false }) {
+function addBar(truss, { id, kind, a, b, rest, loose = false, strong = 1, heavy = 1, slack = false }) {
     const p = truss.nodes[a], q = truss.nodes[b];
-    const bar = { id, kind, a, b, rest: rest ?? Math.hypot(q.x - p.x, q.y - p.y), loose, force: 0, bend: 0, load: 0, most: 0 };
+    const bar = { id, kind, a, b, rest: rest ?? Math.hypot(q.x - p.x, q.y - p.y), loose, strong, heavy, slack, force: 0, bend: 0, load: 0, most: 0 };
     bar.stiff = STIFFNESS / bar.rest;
     truss.bars.push(bar);
-    p.own += (WEIGHT * bar.rest) / 2;
-    q.own += (WEIGHT * bar.rest) / 2;
+    p.own += (WEIGHT * heavy * bar.rest) / 2;
+    q.own += (WEIGHT * heavy * bar.rest) / 2;
     return bar;
 }
 
@@ -66,6 +68,7 @@ function part(truss, h, loads) {
         const dx = q.x - p.x, dy = q.y - p.y, long = Math.hypot(dx, dy) || 1e-6;
         const ux = dx / long, uy = dy / long;
         const pull = bar.stiff * (long - bar.rest); // above 0 the bar is pulled, below it is pushed
+        if (bar.slack && pull <= 0) { bar.force -= bar.force * Math.min(1, h / SMOOTH); continue; } // a rope that hangs loose holds nothing
         const mass = Math.min(p.fixed ? Infinity : p.own + p.load, q.fixed ? Infinity : q.own + q.load) / GRAVITY;
         const calm = mass === Infinity ? 0 : 2 * DAMPING * Math.sqrt(bar.stiff * mass) * ((q.vx - p.vx) * ux + (q.vy - p.vy) * uy);
         const force = pull + calm;
@@ -92,15 +95,17 @@ function part(truss, h, loads) {
     truss.time += h;
 }
 
-const loadOf = (bar) => (bar.kind === 'plank' ? Math.max(Math.abs(bar.force) / STRENGTH.plank, bar.bend / STRENGTH.bend) : Math.abs(bar.force) / STRENGTH.strut);
+const loadOf = (bar) => (bar.kind === 'plank' ? Math.max(Math.abs(bar.force) / STRENGTH.plank, bar.bend / STRENGTH.bend) : Math.abs(bar.force) / (STRENGTH.strut * bar.strong));
 
 // A plank comes off at its loose end and swings down, a strut breaks in the middle. Both halves stay in the picture.
 function giveWay(truss, bar) {
     const { nodes } = truss, p = nodes[bar.a], q = nodes[bar.b];
     const why = bar.kind === 'plank' && bar.bend / STRENGTH.bend >= 1 ? 'bend' : 'force';
-    truss.broken.push({ id: bar.id, kind: bar.kind, why, x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, a: bar.a, b: bar.b });
+    // slack: the ropes that hung loose just then, holding nothing
+    const slack = truss.bars.filter((each) => each.slack && !each.loose && each !== bar && each.load < IDLE).map((each) => each.id);
+    truss.broken.push({ id: bar.id, kind: bar.kind, why, x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, a: bar.a, b: bar.b, slack });
     bar.loose = true;
-    const half = (WEIGHT * bar.rest) / 2;
+    const half = (WEIGHT * bar.heavy * bar.rest) / 2;
     if (bar.kind === 'plank') {
         const end = p.fixed || (!q.fixed && q.y < p.y) ? 'b' : 'a', from = nodes[bar[end]];
         from.own = Math.max(0.02, from.own - half);
@@ -115,7 +120,7 @@ function giveWay(truss, bar) {
     bar.b = middle;
     bar.rest /= 2;
     bar.stiff = STIFFNESS / bar.rest;
-    addBar(truss, { id: bar.id, kind: 'strut', a: other, b: far, rest: bar.rest, loose: true });
+    addBar(truss, { id: bar.id, kind: 'strut', a: other, b: far, rest: bar.rest, loose: true, strong: bar.strong, heavy: bar.heavy, slack: bar.slack });
     nodes[bar.a].own += half / 2;
     nodes[middle].own += half / 2;
 }

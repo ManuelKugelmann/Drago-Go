@@ -29,7 +29,7 @@ import { createBoard, createClock } from './board.js';
 import { STOPS, newJourney } from './journey.js';
 import { COMES, GOES, THINGS, boarding, coming, eyeAt, going, hillsAt, layoutOf, lineAt } from './layout.js';
 
-const HILLS = { art: 'builder/back-forest', wide: 1904, high: 1408, horizon: 1019 }; // the lake of the forest land (scripts/build-builder-lands.py)
+const HILLS = { art: 'builder/back-forest', near: 'station/water-near', wide: 1904, high: 1408, horizon: 1019 }; // the lake of the forest land (scripts/build-builder-lands.py), and how it goes on towards the child (scripts/paint-near-lake.py)
 const TICKET_MS = 1500, SPARKS_MS = 1900, ABOARD_MS = 1700, BOARD_SECONDS = 1.1, BACK_SECONDS = 1.6, STILL_MS = 66, ASIDE = 0.09, SPARKS = 26; // ASIDE: metres the eye moves when the child looks aside
 const soft = (t) => t * t * (3 - 2 * t);
 
@@ -37,7 +37,7 @@ const soft = (t) => t * t * (3 - 2 * t);
 export async function openStation({ friend, grade }) {
     const learned = await createLearner(friend), journey = newJourney({ random: Math.random, grade, closed: closed() });
     return new Promise((done) => {
-        const screen = element('div', 'market station'), hills = element('div', 'station-hills'), lake = element('div', 'station-lake'), world = element('div', 'station-world'), front = element('div', 'station-front');
+        const screen = element('div', 'market station'), hills = element('div', 'station-hills'), world = element('div', 'station-world'), front = element('div', 'station-front');
         const header = element('header', 'market-header top-signs'), title = element('h2', 'hanging-sign', STATION.name), back = Object.assign(element('button', 'market-close secondary', 'Zurück'), { type: 'button' });
         const says = element('p', 'world-bubble market-says', ''), ticket = element('p', 'station-ticket');
         screen.setAttribute('role', 'dialog');
@@ -52,13 +52,12 @@ export async function openStation({ friend, grade }) {
         hangLights(screen, { place: light.place, dragon: light.dragon, things: light.things });
         screen.dataset.time = time;
 
-        hills.append(Object.assign(element('img', 'market-layer'), { src: artPath(HILLS.art), alt: '' }));
+        hills.append(...[[HILLS.art, 'market-layer'], [HILLS.near, 'station-near']].map(([art, name]) => Object.assign(element('img', name), { src: artPath(art), alt: '' })));
         const spot = element('div', 'station-thing station-dragon'), train = element('div', 'station-thing station-train');
         train.append(...[['mirror', 'engine'], ['mirror station-glow', 'engine-glow'], ['engine', 'engine'], ['glow', 'engine-glow']].map(([name, art]) => Object.assign(element('img', `station-${name}`), { src: artPath(`station/${art}`), alt: '' })));
         const things = { platform: element('div', 'station-thing station-platform'), clock: createClock(journey.now), board: createBoard(journey, picked), dragon: spot, rails: element('div', 'station-thing station-rails'), train };
         world.append(...Object.values(things));
-        lake.append(element('i', ''));
-        screen.append(hills, lake, world, front, header, says, ticket);
+        screen.append(hills, world, front, header, says, ticket);
         document.body.append(screen);
         const live = friend ? mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right', look: 'child' }) : null;
 
@@ -144,7 +143,6 @@ export async function openStation({ friend, grade }) {
             train.hidden = !sent;
             world.style.setProperty('--dragon-over', hops ? 1 : 0);
             hills.style.translate = `${(-aside * place.unit * 0.12).toFixed(1)}px ${lower.toFixed(1)}px`;
-            screen.style.setProperty('--lake', `${(place.horizon + lower).toFixed(1)}px`);
             return 0;
         }
         let was = performance.now();
@@ -154,7 +152,7 @@ export async function openStation({ friend, grade }) {
         paint(0);
         watcher.observe(screen);
         go();
-        appear(screen, pictures([HILLS.art, 'market/platform', 'market/board', 'market/clock-face', 'station/engine'])).then(() => { if (!over) loop.start(); });
+        appear(screen, pictures([HILLS.art, HILLS.near, 'market/platform', 'market/board', 'market/clock-face', 'station/engine'])).then(() => { if (!over) loop.start(); });
 
         function leave(there) {
             if (over) return;
