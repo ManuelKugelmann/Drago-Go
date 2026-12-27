@@ -42,7 +42,7 @@ function orderPainted(flier, kind, span) {
         const tall = tallOf(dragon.growth), size = Math.ceil(span / (PAINTED.wide * tall) / Math.min(2, window.devicePixelRatio || 1));
         flier.tall = tall;
         flier.coming = dragonStripSteps(dragon, size, { view: 'back', action: 'fly', level: LEVEL, frames: BEATS, growth: dragon.growth, mood: 'happy' });
-    });
+    }).catch(() => { flier.awaited = false; }); // it flies as it is drawn
 }
 
 // The pictures of the wing beat without the empty room round them, that is half of it. -> { canvas, x, y: where one begins in its square, wide, high, cell: px }
