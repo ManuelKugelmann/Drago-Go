@@ -1,5 +1,6 @@
 // What stands in the garden as one SVG without a ground: what grows wild where nothing is restored yet, and every finished step
 // in the look the child chose. The landscape behind it is drawn in landscape.js.
+import { ROOM } from '../ambient/shine.js';
 import { SCENE, STEPS } from '../data/garden.js';
 import { GARDEN_ART } from '../data/gardenArt.js';
 import { TUFTS, WILD } from '../data/gardenWild.js';
@@ -61,17 +62,18 @@ export function sceneSvg(garden, wildArt, thingArt = () => '') {
         + finished.filter((step) => FLAT.has(step.shape)).map(built).join('') + standing.sort(byDepth).map((item) => item.svg).join('') + '</svg>';
 }
 
-const FLAME = [45, -70], SHINE = 170; // the light of the lantern: its middle, and how far it reaches
+const FLAME = [45, -70], SHINE = 120; // the light of the lantern: its middle, and how far it reaches
+const CONE = 66; // half the size of what hangs there, for the light round it (ambient/shine.js)
 
 const WINDOWS = [[-32, -38], [32, -38]], PANE = 8; // the round windows of the tree house (scripts/garden_things.py)
 
 const glow = (id, colour, strong) => `<radialGradient id="${id}"><stop stop-color="${colour}" stop-opacity="${strong}"/><stop offset="0.3" stop-color="#ffd98a" stop-opacity="${strong * 0.42}"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>`;
-const litWindow = ([x, y]) => circle(x, y, PANE, '#f6cf86') + line(`M${x - PANE} ${y}h${2 * PANE}M${x} ${y - PANE}v${2 * PANE}`, '#5a3b28', 1.6) + circle(x, y, PANE * 4, 'url(#garden-window)');
+const litWindow = ([x, y], grows) => circle(x, y, PANE, '#f6cf86') + line(`M${x - PANE} ${y}h${2 * PANE}M${x} ${y - PANE}v${2 * PANE}`, '#5a3b28', 1.6) + circle(x, y, PANE * 4 * grows, 'url(#garden-window)');
 
-/** What shines by itself: in the dark the lantern, and the windows of the tree house. */
-export function shiningSvg(garden, dark = false) {
+/** What shines by itself: in the dark the lantern, and the windows of the tree house. air: { grows, much } of ambient/shine.js and round: the address of the light round a lamp that hangs. */
+export function shiningSvg(garden, dark = false, { grows = 1, much = 1, round = null } = {}) {
     const lit = (id) => dark && garden.done[id] && STEPS.find((step) => step.id === id), lantern = lit('lantern'), house = lit('house');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SCENE.width} ${SCENE.height}" preserveAspectRatio="xMidYMid slice">`
-        + (lantern ? glow('garden-glow', lookOf(garden, 'lantern').colors[0], 0.9) + place(lantern, circle(...FLAME, SHINE, 'url(#garden-glow)')) : '')
-        + (house ? glow('garden-window', '#ffe2a0', 0.6) + place(house, WINDOWS.map(litWindow).join('')) : '') + '</svg>';
+        + (lantern ? glow('garden-glow', lookOf(garden, 'lantern').colors[0], 0.9) + place(lantern, (round ? `<image href="${round}" x="${FLAME[0] - CONE * ROOM * grows}" y="${FLAME[1] - CONE * ROOM * grows}" width="${2 * CONE * ROOM * grows}" height="${2 * CONE * ROOM * grows}" opacity="${0.8 * much}"/>` : '') + circle(...FLAME, SHINE * grows, 'url(#garden-glow)')) : '')
+        + (house ? glow('garden-window', '#ffe2a0', 0.6) + place(house, WINDOWS.map((at) => litWindow(at, grows)).join('')) : '') + '</svg>';
 }

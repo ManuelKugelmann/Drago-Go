@@ -2,6 +2,8 @@
 // garden itself: what can be done stands there as a shadow with a sign (offers.js), and a dragon says and asks (guide.js). At what is finished it knows riddles about nature.
 import './garden.css';
 import { hangAmbient } from '../ambient/hang.js';
+import { pictureOf } from '../ambient/kinds.js';
+import { shineNow } from '../ambient/now.js';
 import { artPath } from '../art.js';
 import { topScreenLately } from '../back.js';
 import { spentOnBase, validBase } from '../base/rules.js';
@@ -33,7 +35,7 @@ import { createGuide } from './guide.js';
 import { BEHIND } from './landscape.js';
 import { createOffer, lookPicture } from './offers.js';
 import { fetchThings, thingArt } from './painted.js';
-import { change, finish, validGarden } from './rules.js';
+import { change, finish, lookOf, validGarden } from './rules.js';
 import { WILD_PLANTS, sceneSvg, shiningSvg, wildPath } from './scene.js';
 import { createStage } from './stage.js';
 import { beyond, gardenView, guideSpot, missingText, signSpot, touchBoxes } from './view.js';
@@ -128,7 +130,9 @@ export async function openGarden() {
             return [name, !winter ? image.src : WITHERED.includes(name) ? null : await snowed(image, true)];
         })).then((plants) => { const all = new Map(plants); wildArt = (name) => all.get(name); drawScene(); }, () => {});
         const builtArt = (stepId, lookId) => thingArt(stepId, lookId, winter), fetchBuilt = (built) => fetchThings(built, winter);
-        const drawScene = () => { picture.innerHTML = sceneSvg(garden, wildArt, builtArt); shining.innerHTML = shiningSvg(garden, hour !== LIGHTS.day); };
+        const shine = shineNow({ outside: true });
+        const drawScene = () => {
+            if (hour !== LIGHTS.day && garden.done.lantern) shine.round = pictureOf({ kind: 'shine', hangs: true, thick: shine.thick, tint: lookOf(garden, 'lantern').colors[0] }, 192).toDataURL(); picture.innerHTML = sceneSvg(garden, wildArt, builtArt); shining.innerHTML = shiningSvg(garden, hour !== LIGHTS.day, shine); };
 
         /** Brings a place of the scene into the middle of the screen. */
         const showPlace = (x, behavior = 'smooth') => viewport.scrollTo({ left: x * land.unit() - viewport.clientWidth / 2, behavior });

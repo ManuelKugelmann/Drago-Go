@@ -29,6 +29,7 @@ import { loadBackdrop } from './backdrop.js';
 import { TALL, betweenFrames, mostSeen, seenBy } from './frame.js';
 import { calm } from '../calm.js';
 import { BEAT_MS } from '../ambient/timing.js';
+import { lampsIn } from './lamps.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
 import { createTurning } from '../scene3d/turning.js';
@@ -118,7 +119,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
         stage.sheet(`under${i}`, shadowSheet({ at: [stone.x, 0, slab.front], width: stone.wide, height: slab.high, sun: light.sun }));
         return [slab];
     });
-    let { wide, things, floor, lean: leanMost } = backdrop.hang(stage, { floor: scene.floor, lamps: { upright: pictures.get(light.lamps), wide: pictures.get(`${light.lamps}-wide`) } }); // leanMost: so far the eye goes without seeing past the painting
+    let { wide, things, floor, lean: leanMost } = backdrop.hang(stage, { floor: scene.floor, lamps: Object.fromEntries([['upright', light.lamps], ['wide', `${light.lamps}-wide`]].map(([shape, name]) => [shape, lampsIn(pictures.get(name), light.air?.share)])) }); // leanMost: so far the eye goes without seeing past the painting
     // The painted ground is not level everywhere: what stands, stands on it (under.js). A painting whose ground does not lie where the
     // dragon meets the child, in the plane the page is laid out on, is taken as level.
     const groundOf = (triangles) => { const ground = triangles && groundUnder(triangles, GROUND); return ground && Math.abs(ground.heightAt(0, 0) ?? 1) <= LEVEL ? ground : null; };
