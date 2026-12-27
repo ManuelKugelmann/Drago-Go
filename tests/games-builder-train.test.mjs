@@ -4,7 +4,8 @@ import test from 'node:test';
 import { LEVELS } from '../src/data/builder.js';
 import { START, WATER, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
 import { followerLoads, loadFor } from '../src/games/builder/load.js';
-import { BED_MOST, LEAD, PITCH, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from '../src/games/builder/train.js';
+import { COMPANY, walkersFor as chosen } from '../src/games/builder/rules.js';
+import { APART, BED_MOST, LEAD, PITCH, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from '../src/games/builder/train.js';
 import { MOST, advanceTumble, createTumble, fadeOut, shownOf, spill } from '../src/games/builder/tumble.js';
 import { STEP } from '../src/games/builder/truss.js';
 import { braced, decked, decksOf, holding } from './builder-static.mjs';
@@ -138,4 +139,61 @@ test('a larger dragon stands further in front of its wagon', () => {
     const train = createTrain(1, LEAD + 0.6);
     followTrain(train, null, 3, true);
     assert.ok(Math.abs(train.dragon.x - train.wagons[0].x - (LEAD + 0.6)) < 0.31);
+});
+
+test('on foot with company: up to two others of the child keep their distance behind the first, on the bank and over the deck, and walk when it walks', () => {
+    const friends = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+    assert.deepEqual(chosen(friends, friends[1]).map(({ id }) => id), ['a', 'c']);
+    assert.deepEqual(chosen(friends, friends[1], 1).map(({ id }) => id), ['c', 'd']); // another round, others
+    assert.deepEqual(chosen(friends.slice(0, 2), friends[0], 5).map(({ id }) => id), ['b']);
+    assert.deepEqual(chosen([friends[0]], friends[0]), []);
+    assert.equal(COMPANY, 2);
+    assert.equal(createTrain(2, LEAD, false, 2).company.length, 0, 'nobody walks behind a wagon');
+
+    const level = levelOf('brook'), site = held(level), run = createCrossing(site), train = createTrain(1, LEAD, true, 2);
+    assert.deepEqual(train.company.map(({ x, y, gait }) => [x, y, gait]), [[START - APART, 0, 'stand'], [START - 2 * APART, 0, 'stand']]);
+    followTrain(train, null, 0.5);
+    assert.ok(train.company.every(({ gait }) => gait === 'stand') && isStill(train, false));
+    const seen = [new Set(), new Set()];
+    let onDeck = 0;
+    while (!isOver(run)) {
+        stepCrossing(run);
+        followTrain(train, run, STEP);
+        if (isOver(run)) break;
+        train.company.forEach((one, k) => {
+            assert.ok(Math.abs(one.x - (train.dragon.x - APART * (k + 1))) < 1e-9);
+            seen[k].add(one.gait);
+            if (one.x > 0 && one.x < level.gap) { onDeck += 1; assert.ok(Math.abs(one.y) < 0.6 && one.y <= 0.01, `${one.y} at ${one.x}`); } // on the planks, which give a little
+            else assert.equal(one.y, 0);
+        });
+    }
+    assert.equal(run.phase, 'across');
+    assert.ok(onDeck > 20 && seen.every((gaits) => gaits.has('walk') && !gaits.has('fly')));
+});
+
+test('on foot with company over a bridge that gives way: nobody stands on nothing, they flutter up, go back to the bank and wait there again', () => {
+    const fell = [];
+    let above = 0;
+    for (const level of LEVELS) {
+        const site = bare(level), run = createCrossing(site), train = createTrain(1, LEAD, true, 2);
+        let flown = 0;
+        for (let step = 0; step < 4000 && run.phase !== 'back' && run.phase !== 'across'; step++) {
+            stepCrossing(run);
+            followTrain(train, run, STEP);
+            const fallen = ['fall', 'swim', 'fly'].includes(run.phase);
+            for (const one of train.company) {
+                if (fallen && one.x > 0 && one.x < level.gap) { flown += 1; assert.ok(one.gait === 'fly' && one.ground === null, `${level.id}: ${one.gait} over the fallen deck`); }
+                if (one.gait !== 'fly') assert.ok(one.ground !== null && Math.abs(one.y - one.ground) < 1e-9, `${level.id}: ${one.gait} ${one.y} above ${one.ground}`);
+                assert.ok(one.y > WATER + 1 && one.y < 1.5, `${level.id}: at ${one.y}`);
+            }
+        }
+        if (run.phase !== 'back') continue;
+        fell.push(level.id);
+        assert.ok(!isStill(train, false) || train.company.every((one, k) => Math.abs(one.x - (START - APART * (k + 1))) < 1e-6));
+        followTrain(train, null, 4); // the screen lets go of a drive that is back
+        train.company.forEach((one, k) => assert.deepEqual([Math.round((one.x - (START - APART * (k + 1))) * 1e6), one.y, one.gait, one.ground, one.turned], [0, 0, 'stand', 0, false], level.id));
+        assert.ok(isStill(train, false));
+        above += flown;
+    }
+    assert.ok(fell.length >= 3 && above > 0, `only ${fell} fall without struts, ${above} steps with one of the company over a fallen deck`);
 });

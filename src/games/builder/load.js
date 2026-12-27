@@ -134,6 +134,9 @@ export function judgeLoad(load, loaded) {
     return held === load.total ? 'right' : held > load.total ? 'heavy' : 'light';
 }
 
+/** What the wagon carries when it is full, as the dragon says it: always in digits, the number words stand on the board. */
+export const fullText = (load) => { const text = numberText(load.total); return load.unit ? `${text} ${load.unit}` : text; };
+
 /** What the wagon holds with these places in it, as the child reads it: "48 kg", "11". */
 export function heldText(load, loaded) {
     const text = numberText(heldOf(load, loaded)); // in digits: a weight that is too much may be a number no word of the list says

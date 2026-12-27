@@ -13,6 +13,9 @@ const CLIMB = 1.2;         // cells of the way on which it gains that height
 const SAFE = 1.7;          // cells above where it stood it hovers when the deck gives way
 const COME = 1.3;          // seconds the train takes to roll up to the bridge, or back to where it waits
 const ARC = 3.2;           // cells a wet wagon is lifted on its way back (as the drive lifts the first)
+export const APART = 1.7;   // cells from one dragon to the next, where others go over behind the one on foot
+const BACK = 5;            // cells a second one of them goes back to the bank when the bridge gave way
+const FLUTTER = 0.9;       // cells above the banks it flies meanwhile: none of them ever stands on nothing
 const smooth = (share) => { const t = Math.max(0, Math.min(1, share)); return t * t * (3 - 2 * t); };
 
 // Where wagon k waits while the bridge is built (the dragon stands at START then), and where it stands ready to be loaded and to go.
@@ -22,10 +25,13 @@ const waits = (train, k) => START - train.lead + train.slack - k * PITCH, ready 
  * wagons: how many. -> hitch: 0 the train waits, 1 it stands at the bridge. dragon: { x, y, ground, gait } in cells, ground: the
  * height under its feet, null over open water, gait: 'stand' | 'walk' | 'fly'. pull: 1 the rope is tight, 0 it hangs. wagons: [{ x, y, tilt, state: 'roll' | 'fall' | 'wet', spilled }], x: the
  * middle of its wheels. afoot: the dragon goes over on foot – it is where the drive is, the one wagon the drive knows is not seen,
- * and it stands at the bridge from the start. events: { kind: 'spill', wagon } when one loses its load, { kind: 'plop', x } when one hits the water.
+ * and it stands at the bridge from the start; company: so many other dragons walk behind it then, [{ x, y, ground, gait, turned }], each `apart` cells behind the one before it (the screen makes that more where its pictures are larger than the cells);
+ * ground: null while nothing is under it and it flies, turned: it goes back to the bank.
+ * events: { kind: 'spill', wagon } when one loses its load, { kind: 'plop', x } when one hits the water.
  */
-export function createTrain(wagons = 1, lead = LEAD, afoot = false) {
+export function createTrain(wagons = 1, lead = LEAD, afoot = false, company = 0) {
     return {
+        apart: APART, company: Array.from({ length: afoot ? company : 0 }, (_, k) => ({ x: START - APART * (k + 1), y: 0, ground: 0, gait: 'stand', turned: false, air: false })),
         lead: afoot ? 0 : lead, slack: afoot ? 0 : SLACK, afoot, hitch: afoot ? 1 : 0, pull: 0, rest: 0, flying: null, events: [],
         dragon: { x: START, y: 0, ground: 0, gait: 'stand' },
         wagons: Array.from({ length: wagons }, (_, k) => ({ x: afoot ? START : START - lead + SLACK - k * PITCH, y: 0, tilt: 0, vy: 0, spin: 0, since: 0, state: 'roll', spilled: false })),
@@ -40,7 +46,7 @@ export function reload(train) {
 /** Whether the train stands at the bridge: the drive may begin. */
 export const isUp = (train) => train.hitch >= 1;
 /** Whether it stands still where it belongs: nothing moves that would need a new picture. */
-export const isStill = (train, up) => train.hitch === (up || train.afoot ? 1 : 0) && train.pull < 0.01;
+export const isStill = (train, up) => train.hitch === (up || train.afoot ? 1 : 0) && train.pull < 0.01 && train.company.every(({ gait }) => gait === 'stand');
 
 const tighten = (train, tight, fast = 9) => { train.pull += ((tight ? 1 : 0) - train.pull) * Math.min(1, fast * STEP); };
 const ground = (run, x) => { const under = deckUnder(run, x); return Number.isNaN(under) ? null : under; };
@@ -121,7 +127,24 @@ export function followTrain(train, run, seconds, up = false) {
         train.rest -= STEP;
         if (run && run.phase !== 'back') follow(train, run);
         else { if (run) train.hitch = 0; still(train, up && !run); } // back from the water: it waits again
+        accompany(train, run);
     }
+}
+
+// The others on foot keep their distance behind the first, on the bank and on the deck it has just gone over. When the bridge gives way
+// they flutter up as the first one does, and go back to where they waited.
+function accompany(train, run) {
+    const driving = run && run.phase !== 'back', fallen = driving && (run.phase === 'fall' || run.phase === 'swim' || run.phase === 'fly');
+    train.company.forEach((one, k) => {
+        const before = one.x, target = (fallen ? START : train.dragon.x) - train.apart * (k + 1);
+        one.x = driving && !fallen ? target : before + Math.max(-BACK * STEP, Math.min(BACK * STEP, target - before));
+        const under = driving ? ground(run, one.x) : 0, open = under === null || (fallen && one.x > 0 && one.x < run.gap); // a deck that falls is no ground
+        one.ground = open ? null : under;
+        one.y = open || one.air ? one.y + ((open ? FLUTTER : under) - one.y) * Math.min(1, 7 * STEP) : under;
+        one.air = open || one.y - under > 0.05;
+        if (!one.air) one.y = under; // it has landed
+        Object.assign(one, { turned: one.x < before - 1e-6, gait: one.air ? 'fly' : Math.abs(one.x - before) > 1e-6 ? 'walk' : 'stand' });
+    });
 }
 
 // A load lies on a wagon's bed in rows of three, the first row behind the upper edge of its wall.

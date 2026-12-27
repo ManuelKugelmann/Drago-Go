@@ -21,6 +21,12 @@ export const BRIDGES = 2; // a round
 const CROSSINGS = ['walk', 'cart', 'train'];
 export const crossingFor = (built) => CROSSINGS[built % CROSSINGS.length];
 export const bridgesFor = (crossing) => (crossing === 'walk' ? BRIDGES + 1 : BRIDGES);
+export const COMPANY = 2; // dragons that walk behind the one on foot, at the most
+/** friends: the child's dragons, in the order they came; turn: rounds ended, so it is not always the same two. -> the ones that come along */
+export function walkersFor(friends, friend, turn = 0) {
+    const others = friends.filter(({ id }) => id !== friend.id);
+    return others.map((_, k) => others[(k + turn) % others.length]).slice(0, COMPANY);
+}
 /** Whether this is the child's first round with its kind of crossing: what is new in it is shown once. */
 export const isNovel = (built) => built < CROSSINGS.length;
 

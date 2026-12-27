@@ -41,28 +41,30 @@ function tasksOf({ story, unit = '', one: ones, most: greatest = Infinity, empty
 // The numbers of a task, in the order they are written.
 const numbersOf = (task) => (task.story === 'count' ? [task.a, task.b, task.total] : task.story === 'rows' ? [task.wagons, task.each, task.total] : [task.empty, task.count, task.each, task.total]);
 
-// The task as the child reads it. how.words: the number words of a dragon that wants them, where each number has one and nothing is weighed.
+// The task as the child reads it. how.words: the number words of a dragon that wants them, where each number has one and nothing is weighed:
+// they stand on the board (sum, solved); what the dragon says (text, how, said) stays German with digits.
 function dressed(task, how, random) {
     const { story, total } = task, unit = task.unit ? `\u00a0${task.unit}` : ''; // a number and its unit never part at the end of a line
     const said = story !== 'load' && how?.words && numbersOf(task).every((value) => value <= how.most && how.words[value]) ? (value) => how.words[value] : numberText;
     const kind = pick(random, story === 'load' ? kindsThatWeigh(task.each) : KINDS), { many } = BUILDER_SUPPLIES.find(({ id }) => id === kind);
     const heap = (pieces) => Array(pieces).fill(kind);
     const parts = {
-        count: () => ({ terms: `${said(task.a)} + ${said(task.b)}`, text: BUILDER_TEXT.weigh.count(said(task.a), said(task.b), many), how: plusWhy(task.a, task.b), carried: [heap(task.a), heap(task.b)] }),
-        rows: () => ({ terms: `${said(task.wagons)} · ${said(task.each)}`, text: BUILDER_TEXT.weigh.rows(said(task.wagons), said(task.each), many), how: BUILDER_TEXT.weighRows(Array(task.wagons).fill(task.each).join(' + '), total), carried: Array.from({ length: task.wagons }, () => heap(task.each)) }),
+        count: () => ({ terms: `${said(task.a)} + ${said(task.b)}`, text: BUILDER_TEXT.weigh.count(task.a, task.b, many), how: plusWhy(task.a, task.b), carried: [heap(task.a), heap(task.b)] }),
+        rows: () => ({ terms: `${said(task.wagons)} · ${said(task.each)}`, text: BUILDER_TEXT.weigh.rows(task.wagons, task.each, many), how: BUILDER_TEXT.weighRows(Array(task.wagons).fill(task.each).join(' + '), total), carried: Array.from({ length: task.wagons }, () => heap(task.each)) }),
         load: () => ({
             terms: `${task.empty}${unit} + ${task.count} · ${task.each}${unit}`, text: BUILDER_TEXT.weigh.load(`${task.empty}${unit}`, task.count, many, `${task.each}${unit}`),
             how: BUILDER_TEXT.weighHow(task.count, task.each, total - task.empty, task.empty, total, unit), carried: [heap(task.count)],
         }),
     }[story]();
-    return { ...task, kind, ...parts, sum: `${parts.terms} = ?`, solved: `${parts.terms} = ${said(total)}${unit}`, answer: String(total), tag: `${numberText(total)}${unit}` };
+    const plain = { count: `${task.a} + ${task.b}`, rows: `${task.wagons} · ${task.each}`, load: parts.terms }[story];
+    return { ...task, kind, ...parts, sum: `${parts.terms} = ?`, solved: `${parts.terms} = ${said(total)}${unit}`, said: `${plain} = ${total}${unit}`, answer: String(total), tag: `${numberText(total)}${unit}` };
 }
 
 // Whether a train of this weight may come to this number beside the others of its round: [{ cart, total, unit }].
 const besides = (task, cart, others) => others.every((other) => other.unit !== task.unit || Math.sign(task.total - other.total) === Math.sign(cart - other.cart) || cart === other.cart);
 
 /**
- * The task of the train of a bridge: { story, unit, wagons, total, text: what is asked, sum: "3 + 4 = ?", solved: "3 + 4 = 7",
+ * The task of the train of a bridge: { story, unit, wagons, total, text: what is asked, sum: "3 + 4 = ?", solved: "3 + 4 = 7" (said: the same in digits),
  * answer: what is written, how: how one gets there, tag: what hangs on the wagon then, kind, carried: what lies on each wagon,
  * longest: the longest sum a train of so many wagons could have got here: the board has room for it }.
  * cart: of the level. turn: which look of the grade; the bridges of a round share it, so their numbers can be compared.

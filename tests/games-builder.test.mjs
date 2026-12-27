@@ -10,7 +10,7 @@ import { blueprint, createSite, isClosed, join, joints, laidPlanks, lay, opening
 import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
 import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, bridgesFor, crossingFor, isNovel, BRIDGES } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
-import { PLACES, SACK, SUM_MOST, heldOf, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from '../src/games/builder/load.js';
+import { PLACES, SACK, SUM_MOST, fullText, heldOf, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from '../src/games/builder/load.js';
 import { BED_MOST } from '../src/games/builder/train.js';
 import { WEIGHT_MOST, weightFor } from '../src/games/builder/weight.js';
 import { brace, hintFor } from '../src/games/builder/hint.js';
@@ -690,4 +690,18 @@ test('a tap on the middle of a short plank takes the plank; everywhere else a ta
 test('a window that is far too small shows a tiny site instead of breaking', () => {
     const view = viewOf(568, 320, 190, false);
     assert.ok(view.cell > 0 && Number.isFinite(view.y0));
+});
+
+test('a language dragon writes the number words on the board; what it says about train and wagon stays German with digits', () => {
+    const random = seeded(77);
+    let words = 0;
+    for (const grade of [1, 2, 3, 4]) for (let turn = 0; turn < 12; turn++) {
+        const weight = weightFor({ subject: 'english', grade, turn, random, cart: 1 + (turn % 2) });
+        assert.ok(!/[a-z]{3,} (Wagen|[A-ZÄÖÜ])/.test(weight.text.replace(/^Vorn |, hinten |, in jedem /g, ' ')) && /\d/.test(weight.text), weight.text);
+        assert.match(weight.said, /^[\d\s·+=\u00a0kg]+$/, weight.said);
+        if (/[a-z]{3,}/.test(weight.sum.replace(/kg/g, ''))) words += 1;
+        const load = loadFor({ subject: 'english', grade, turn, random });
+        if (load) assert.match(fullText(load), /^\d+( kg)?$/);
+    }
+    assert.ok(words > 0, 'no sum in words at all');
 });
