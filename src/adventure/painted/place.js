@@ -1,5 +1,6 @@
 // A place of the adventure as a painted landscape (data/landscapes.js): where its squares lie in the room, how it hangs in a window, where a
 // point of it is seen, and what a tap means. Pure. The camera that is moved over the painting is the one of kit/pan.js.
+import { farAt, placeOf } from '../../kit/net.js';
 import { eyeOn, within } from '../../kit/pan.js';
 
 const CELL = { px: 50, least: 38, most: 76, window: 390 * 780 }; // how wide a square is with the camera farthest away: px in a window of that many px², and its bounds
@@ -116,4 +117,22 @@ export function crossingAt({ spots, cell, up }, x, y, reach = 1, lift = 0) {
         uvs.push((i + right + 1) / 2, (j + low + 1) / 2);
     }
     return { positions, uvs };
+}
+
+const GAP = { rise: 0.8, step: 0.1 }; // metres: where the land beside a spot is so much higher or lower, the gap it lies in ends; how finely that is looked for
+
+/**
+ * How wide the gap is in which a spot lies: from it to the left and to the right in the painting, as far as the land stays at its height.
+ * net: the painting's relief (kit/net.js); at: the spot, metres; most: metres, farther it is not looked. -> metres
+ */
+export function gapAt(place, net, at, most) {
+    const [across, down] = inPainting(place, at), step = GAP.step / place.unit[0];
+    const reach = (side) => {
+        for (let n = 1; n * GAP.step <= most / 2; n++) {
+            const u = across + side * n * step, point = placeOf(place, u, down, farAt(net, u, down));
+            if (Math.abs(point.reduce((sum, part, i) => sum + (part - at[i]) * place.up[i], 0)) > GAP.rise) return Math.min(most / 2, Math.abs(point[0] - at[0]));
+        }
+        return most / 2;
+    };
+    return reach(-1) + reach(1);
 }
