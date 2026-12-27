@@ -1,0 +1,1 @@
+var e=1200,t=3200,n=e=>Math.max(t,1500+85*e.length),r=350;function i(e,t,n){let i=!1,a=()=>{i||(i=!0,clearTimeout(o),clearTimeout(s),e.removeEventListener(`click`,a),e.isConnected&&n())},o=setTimeout(a,t),s=setTimeout(()=>e.addEventListener(`click`,a),r)}export{n as i,e as n,i as r,t};
