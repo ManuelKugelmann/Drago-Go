@@ -17,13 +17,13 @@ spec = importlib.util.spec_from_file_location('build_island', Path(__file__).wit
 noise, fbm, step, on, GPU = island.noise, island.fbm, island.step, island.on, island.GPU
 
 NAME = sys.argv[1]; TALL = NAME == 'summit'  # a way of 43 rows up a mountain: a tall picture, seen from far away, so that its upper half is not seen from below
-WIDE, HIGH = (1920, 3424) if TALL else (3072, 2304)
+WIDE, HIGH = (1920, 3712) if TALL else (3072, 2304)
 CELL, ROW = 6., 6.9          # how wide a square is, and how far one row lies behind the other
 RISE, STEP_UP = 2. if TALL else 1.45, 2.6    # so much higher lies every row than the one before it; and a terrace above the one it is entered from
 DOWN, AWAY = math.radians(20), 900. if TALL else 250.  # how steeply the eye looks down, and how far away the middle of the picture is
-UP = .1395 if TALL else .1935  # half of what it sees upright, for one metre of the way it looks
+UP = .1512 if TALL else .1935  # half of what it sees upright, for one metre of the way it looks
 C, S = math.cos(DOWN), math.sin(DOWN)
-SEA_ENDS, NEAREST = AWAY + (360 if TALL else 220), AWAY - 120  # so far away the sea lies in the haze and the sky begins
+SEA_ENDS, NEAREST = AWAY + (360 if TALL else 220), AWAY - (190 if TALL else 120)  # so far away the sea lies in the haze and the sky begins
 LOW = 1.6                    # the lowest row lies so high above the sea
 
 import time; T0 = time.time()
@@ -62,7 +62,7 @@ def bent(c, r):
 CELLS = [(c, r, 2 if wild(c, r) else 1 if (c, r) in FORDS else KIND.get(sign(c, r), 4)) for r in range(-4, H + 3) for c in range(-4, W + 4)]
 SPOTS = [bent(c, r) for c, r, _ in CELLS]
 CALM = {'oasis': (12, 6, .22)}.get(NAME)  # from this row up to that one the land hardly rises: a pond with banks lies there, not a gorge
-FAR_BACK = (H - 1) * ROW; MIDDLE = (0., LOW + RISE * (H - 1) / 2 + (12. if TALL else -2.6 if CALM else 2.), FAR_BACK / 2 + 7.5); EYE = (0., MIDDLE[1] + AWAY * S, MIDDLE[2] - AWAY * C)
+FAR_BACK = (H - 1) * ROW; MIDDLE = (0., LOW + RISE * (H - 1) / 2 + (1. if TALL else -2.6 if CALM else 2.), FAR_BACK / 2 + 7.5); EYE = (0., MIDDLE[1] + AWAY * S, MIDDLE[2] - AWAY * C)
 
 def terraces():
     """what hangs together is a terrace; one that is entered from below lies higher than the one before it -> how much higher every square lies"""
@@ -430,7 +430,7 @@ def plan(picture):
 def write(painting):
     """the files of the game, from the painting and the form that was kept"""
     import cv2
-    deep = ROOT / 'public' / 'art' / 'deep'; Image.open(painting).convert('RGB').save(deep / f'place-{NAME}.webp', quality=86, method=6); columns, rows = (132, 236) if TALL else (224, 168); SCALE = 32 if TALL else 64
+    deep = ROOT / 'public' / 'art' / 'deep'; Image.open(painting).convert('RGB').save(deep / f'place-{NAME}.webp', quality=86, method=6); columns, rows = (132, 256) if TALL else (224, 168); SCALE = 32 if TALL else 64
     form = np.load(REVIEW / 'form.npz'); sky = 0 if CAVE else round(float(np.median((form['kind'][:, WIDE // 3:WIDE * 2 // 3] != 0).argmax(0))) / HIGH, 3)  # from the top down to where the land begins
     far = form['far'].clip(0, SEA_ENDS); far = cv2.erode(far, np.ones((3, 3), np.uint8)); far = np.array([[far[min(HIGH - 1, round(r / rows * HIGH)), min(WIDE - 1, round(c / columns * WIDE))] for c in range(columns + 1)] for r in range(rows + 1)])
     (deep / f'place-{NAME}.json').write_text(json.dumps(dict(columns=columns, rows=rows, scale=SCALE, far=base64.b64encode((far * SCALE).round().clip(0, 65535).astype('<u2').tobytes()).decode())))
