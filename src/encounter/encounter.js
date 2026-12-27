@@ -46,16 +46,15 @@ import { wishedRow } from './wished.js';
 import { createTaskPanel } from './taskPanel.js';
 
 const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
-const PRAISE_MS = 900; // the right answer is seen before the task goes away
+const GOES_ON = ['Und die nächste!', 'Weiter geht es!', 'Gleich noch eine!']; // the next task of the run comes by itself
+const PRAISE_MS = 900; // the right answer is seen before the next task comes
 const EAT_MS = 3400, WIDE = 0.9; // how far it opens its mouth for a berry
-const STARTLE_MS = 500; // the small jump before it runs off
 const PEEK_EVERY_MS = 4600; // a hidden dragon stretches and looks about
 const MOVES = { hello: 'wave', found: 'happy', played: 'play' }; // what it does with its body when it says that
 const FOUND_BY_ITSELF_MS = 14000; // a dragon that nobody finds comes by itself
 const VEIL = 16; // px of the dark veil under the name on which a bubble may lie
 const FORCED_PLACE = new URLSearchParams(location.search).get('place'); // ?place=meadow: every meeting there, for a look
 
-const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const one = (list) => list[Math.floor(Math.random() * list.length)];
 
 /**
@@ -190,12 +189,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             clearTimeout(waiting);
             clearInterval(peeking);
             busy = true;
-            if (key === 'runsOff') {
-                live?.action('startle');
-                say(line(key));
-                await wait(STARTLE_MS);
-                if (over()) return;
-            } else if (key && state.peeps) say(line(key), { told: true });
+            if (key && state.peeps) say(line(key), { told: true });
             sheet.classList.toggle('encounter-peeping', state.peeps);
             sheet.classList.add('encounter-moving');
             for (const [index, spot] of way.entries()) {
@@ -216,7 +210,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             showWishes();
             if (treat && !joined) { const thing = treat; treat = null; feed(middleOf(row.querySelector('.world-basket svg') ?? row.querySelector('.world-basket')), thing); }
         }
-        const found = () => { if (!busy && state.peeps) follow(next(state, 'found', Math.random)); };
+        const found = () => { if (!busy && state.peeps) follow(next(state, 'found')); };
         tap.addEventListener('click', () => {
             if (state?.peeps) found();
             else if (!busy) live?.action('happy');
@@ -226,7 +220,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (!state) return;
             stage?.stand('front');
             turn('right');
-            follow(next(state, 'still', Math.random));
+            follow(next(state, 'still'));
         }
 
         function ask() {
@@ -262,10 +256,13 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 panel.lock(true);
                 live?.action('happy');
                 say(one(PRAISE));
+                // the next one comes by itself: the dragon stays where it is, and the answers stay open
                 setTimeout(() => {
-                    if (closed) return;
-                    putAway();
-                    follow(stage && !withCamera() ? next(state, 'solved', Math.random) : { state, way: [], line: null });
+                    if (closed || !asking) return; // put away meanwhile: the run goes on when the child asks for a task again
+                    say(one(GOES_ON));
+                    panel.ask();
+                    speech = 0;
+                    measure();
                 }, PRAISE_MS);
                 return;
             }
@@ -317,6 +314,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
 
         function joinIn() {
             joined = true;
+            panel.lock(true); // the run is over: nothing more is answered
             putAway();
             live?.action('happy');
             showHearts(tap);
