@@ -82,9 +82,13 @@ const finds = {
     }))),
 };
 
-const WORKS = { minerals: 'am Drachenei', sow: 'Säen', water: 'Gießen', harvest: 'Ernten', clear: 'Aufräumen', build: 'Bauen', pond: 'am Teich', weather: 'Wetter', bees: 'am Bienenkorb', soil: 'am Kompost', glass: 'im Gewächshaus' };
+const WORKS = { minerals: 'am Drachenei', hatching: 'am Drachenei', sow: 'Säen', water: 'Gießen', harvest: 'Ernten', clear: 'Aufräumen', build: 'Bauen', pond: 'am Teich', weather: 'Wetter', bees: 'am Bienenkorb', soil: 'am Kompost', glass: 'im Gewächshaus' };
+const AT_EGG = {
+    minerals: { name: 'Steine und Minerale', source: 'LehrplanPLUS: Heimat- und Sachunterricht 1/2, Natur und Technik 5 und 7, Geographie 5 und 7, Chemie ab 9; Klasse 3 und 4 steht nicht im Lehrplan' },
+    hatching: { name: 'Eier und Schlüpfen', source: 'LehrplanPLUS: Heimat- und Sachunterricht 1 bis 4, Natur und Technik 6, Biologie 8 und 9' },
+};
 const natureLists = Object.entries(NATURE).map(([work, bands]) => ({
-    id: `nature-${work}`, subject: 'nature', whole: true, name: `${work === 'minerals' ? 'Steine und Minerale' : 'Im Garten'}: ${WORKS[work]}`, note: 'Der Satz darunter wird nach der Antwort gesagt.', source: work === 'minerals' ? 'LehrplanPLUS: Heimat- und Sachunterricht 1/2, Natur und Technik 5 und 7, Geographie 5 und 7, Chemie ab 9; Klasse 3 und 4 steht nicht im Lehrplan' : 'LehrplanPLUS: Heimat- und Sachunterricht 1 bis 4, Natur und Technik 5 bis 7',
+    id: `nature-${work}`, subject: 'nature', whole: true, name: `${AT_EGG[work]?.name ?? 'Im Garten'}: ${WORKS[work]}`, note: 'Der Satz darunter wird nach der Antwort gesagt.', source: AT_EGG[work]?.source ?? 'LehrplanPLUS: Heimat- und Sachunterricht 1 bis 4, Natur und Technik 5 bis 7',
     rows: () => Object.entries(bands).flatMap(([name, rows]) => rows.map(([question, right, wrong, why]) => ({ ref: `${work}/${question}`, question, right, wrong, also: [], why, grades: band(...bandsOf(work)[name]) }))),
 }));
 

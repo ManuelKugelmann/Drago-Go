@@ -8,6 +8,7 @@ import { caughtUp } from './keeper.js';
 export async function createHatchery({ load, update }) {
     let egg = eggOf(await load('egg', null));
     const seen = [];
+    let asked = 0;
     return {
         /** Reads it again: a game may have won embers for it meanwhile. */
         async reload() { await caughtUp(); egg = eggOf(await load('egg', null)); },
@@ -16,9 +17,9 @@ export async function createHatchery({ load, update }) {
         warmth: (now) => warmthOf(egg, now),
         /** What a dragon says about a game that was won, or '': the crystals are for everybody, embers for an egg only. */
         wonIn: (game) => (egg.nest || game === 'dig' ? EGG_TEXT.won[game] ?? '' : ''),
-        /** A question about stones and minerals, as clear/ask.js wants it. */
+        /** A question about eggs and hatching, the next one about stones and minerals, as clear/ask.js wants it. */
         question(grade) {
-            const { question, answer, choices, why } = natureQuestion({ work: 'minerals', grade, random: Math.random, seen });
+            const { question, answer, choices, why } = natureQuestion({ work: asked++ % 2 ? 'minerals' : 'hatching', grade, random: Math.random, seen });
             return { text: question, answers: choices, right: choices.indexOf(answer), key: question, why };
         },
         /** The ember of one crystal goes into it. */

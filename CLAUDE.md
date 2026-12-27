@@ -135,7 +135,7 @@ src/station/             "Bahnhof", the way to the market by train, on a platfor
                         journey.js, one eye for all in layout.js); trip.js: station, then market. The train: public/art/station/, cut by scripts/cut-engine.py
 src/hatch/              the egg in the nests, a body in 3D: its form and how its shell breaks, piece by piece (egg-form.js, pure), its drawing (egg-body.js; within.js: what shows through the shell), its
                         pictures for a scene (shell.js, painted parts in public/art/hatch/, drawn.js without them), how it hatches (motion.js, pure), what is stored (hatchery.js) and what finds and
-                        warms it from anywhere in the game (keeper.js); its rules: src/care/egg.js, its scene in the cavern: src/base/world/egg.js, its questions about stones: src/data/minerals.js
+                        warms it from anywhere in the game (keeper.js); its rules: src/care/egg.js, its scene in the cavern: src/base/world/egg.js, its questions about hatching and stones: src/data/hatching.js, minerals.js
 src/games/              mini-games, one folder each, registered in games.js
 src/ar/                 with the camera: tame and pose a dragon; room/: the child's own room is tidied together (pictures only in memory; data in src/data/room.js)
 src/lessons/            "Schulheft", the exercise book at the slate in the library: the chapters of the school year with their lamps, how each is done (src/data/lessons.js, words in
