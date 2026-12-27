@@ -24,7 +24,8 @@ import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFau
 import { placeOf, themeFor } from './themes.js';
 import { LEAD, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
 import { advanceTumble, createTumble, fadeOut, spill } from './tumble.js';
-import { hourOfPlace } from '../hour.js';
+import { hourOfPlace, inHour } from '../hour.js';
+import { lightOf } from '../../encounter/light.js';
 import { createView, tileOf, toX, toY } from './view.js';
 import { boxOf, liesSideways, zoomOf } from '../zoom.js';
 import { createLoop } from '../../loop.js';
@@ -126,7 +127,19 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     // The dragon as it stands, walks and flies, all looking right; none has a shadow, the site lays one on its ground.
     function strips(size) {
         const look = { frames: 8, mood: 'happy', shadow: false, growth: friend.growth, larger: zoomOf(canvas) };
-        return { stand: dragonStripSteps(friend, size, { ...look, seconds: 1.3 }), walk: dragonStripSteps(friend, size, { ...look, action: 'walk' }), fly: dragonStripSteps(friend, size, { ...look, action: 'fly' }) };
+        return { stand: lit(dragonStripSteps(friend, size, { ...look, seconds: 1.3 })), walk: lit(dragonStripSteps(friend, size, { ...look, action: 'walk' })), fly: lit(dragonStripSteps(friend, size, { ...look, action: 'fly' })) };
+    }
+    // In the light its land has at this hour: laid on the moving pictures once, when the last of them is painted.
+    function lit(strip) {
+        const place = placeOf(friend.category), light = hourOfPlace(place, time) && lightOf(place, time).dragon;
+        if (!light) return strip;
+        const own = Object.create(strip);
+        own.next = () => {
+            const more = strip.next();
+            if (!more) own.canvas = inHour(strip.canvas, light);
+            return more;
+        };
+        return own;
     }
 
     // ---------- the price of the struts ----------
