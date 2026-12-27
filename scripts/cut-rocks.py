@@ -28,8 +28,8 @@ def piece(rock, turn, seed, wide, high):
 def plain(art): return (art[..., :3] / np.maximum(art[..., 3:], 1e-3)).clip(0, 1)
 
 
-def built(rock, size, parts, cover=None):
-    """All pieces of a rock in one picture; the one behind lies in the shade of the one before it. cover(art, number): what comes over each piece by itself. -> RGBA, 0..1"""
+def built(rock, size, parts, cover=None, piece=piece):
+    """All pieces of a rock in one picture; the one behind lies in the shade of the one before it. cover(art, number): what comes over each piece by itself. piece: how one is made (grow-bushes.py has its own). -> RGBA, 0..1"""
     out = np.zeros((size[1], size[0], 4), np.float32)
     for k, (turn, seed, wide, high, middle, foot) in enumerate(parts):
         one = piece(rock, turn, seed, wide, high); left, top = middle - wide // 2, foot - high; laid = np.zeros_like(out); laid[top:top + high, left:left + wide] = one

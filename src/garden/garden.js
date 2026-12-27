@@ -34,7 +34,7 @@ import { BEHIND } from './landscape.js';
 import { createOffer, lookPicture } from './offers.js';
 import { fetchThings, thingArt } from './painted.js';
 import { change, finish, validGarden } from './rules.js';
-import { WILD_PLANTS, sceneSvg, shiningSvg } from './scene.js';
+import { WILD_PLANTS, sceneSvg, shiningSvg, wildPath } from './scene.js';
 import { createStage } from './stage.js';
 import { beyond, gardenView, guideSpot, missingText, signSpot, touchBoxes } from './view.js';
 import { WITHERED, snowed, winterArt } from './winter.js';
@@ -123,7 +123,7 @@ export async function openGarden() {
         // the wild places are drawn until the painted plants are there
         let wildArt;
         const growing = Promise.all(WILD_PLANTS.map(async (name) => {
-            const image = Object.assign(new Image(), { src: artPath(`sprites/${name}`) });
+            const image = Object.assign(new Image(), { src: artPath(wildPath(name)) });
             await image.decode();
             return [name, !winter ? image.src : WITHERED.includes(name) ? null : await snowed(image, true)];
         })).then((plants) => { const all = new Map(plants); wildArt = (name) => all.get(name); drawScene(); }, () => {});

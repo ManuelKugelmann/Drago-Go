@@ -42,7 +42,7 @@ export const PLACES = {
         light: { night: NIGHTS.wood },
         hides: [{ art: 'encounter/bush', x: -1.2, z: -1.7, height: 1.55, shade: WOODS }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
         cards: [{ ...tuft(-1), shade: WOODS }, tuft(1, 'garden/plant-3', 1.2), { ...byFeet(-0.5, 'encounter/grass', 0.36), shade: WOODS }, byFeet(0.16, 'encounter/rock-2', 0.17)],
-        flat: [seam(-1, 'encounter/bush', 0.6, 1.1), seam(-1, 'encounter/rock-3', 2.6, 0.75), seam(1, 'encounter/bush', 0.2, 1.3), seam(1, 'garden/plant-3', 2.4, 1.2), { art: 'sprites/tree-oak', x: -2.6, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 2.5, z: -5.6, height: 6.4 }, { art: 'sprites/tree-linden', x: 4.6, z: -8, height: 6 }, { art: 'sprites/tree-spruce', x: -5, z: -7.5, height: 6 }],
+        flat: [seam(-1, 'sprites/bush-tall', 0.6, 1.3), seam(-1, 'encounter/rock-3', 2.6, 0.75), seam(1, 'sprites/bush-wide', 0.2, 1.2), seam(1, 'garden/plant-3', 2.4, 1.2), { art: 'sprites/tree-oak', x: -2.6, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 2.5, z: -5.6, height: 6.4 }, { art: 'sprites/tree-linden', x: 4.6, z: -8, height: 6 }, { art: 'sprites/tree-spruce', x: -5, z: -7.5, height: 6 }],
     },
     meadow: {
         wide: true,
@@ -107,7 +107,7 @@ export const PLACES = {
         tufts: true,
         hides: [{ art: 'encounter/rock', x: -1.2, z: -2.4, height: 1.75 }, { art: 'encounter/bush', x: 1.25, z: -3, height: 1.6 }],
         cards: [tuft(-1, 'encounter/rock-2', 0.42), tuft(1), byFeet(-0.46, 'encounter/rock-3', 0.22), byFeet(0.18, 'encounter/grass', 0.3)],
-        flat: [seam(-1, 'encounter/rock-2', 0.8, 0.8), seam(-1, 'encounter/grass', 2.5, 0.9), seam(1, 'encounter/grass', 0.4, 1), seam(1, 'encounter/bush', 2.3, 0.9), { art: 'sprites/tree-spruce', x: -2.8, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 3, z: -7, height: 6 }],
+        flat: [seam(-1, 'encounter/rock-2', 0.8, 0.8), seam(-1, 'encounter/grass', 2.5, 0.9), seam(1, 'encounter/grass', 0.4, 1), seam(1, 'sprites/bush-wide', 2.3, 0.85), { art: 'sprites/tree-spruce', x: -2.8, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 3, z: -7, height: 6 }],
     },
     sky: {
         light: { night: NIGHTS.white },
