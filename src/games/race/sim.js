@@ -89,7 +89,7 @@ function tailwind(run) {
     const { last, track } = run, next = track.stops[run.passed];
     if (!last || last.right || next === undefined) return 1;
     const left = last.at + shownFor(run, last) + thinkSeconds(run.gates[run.passed], run.grade) - run.t;
-    return left > 0 ? Math.max(run.gates[last.index].read ? SLOWEST : 1, Math.min(1 + TAILWIND, (next - run.z) / left / track.cruise)) : 1;
+    return left > 0 ? Math.max(!last.right && run.gates[last.index].read ? SLOWEST : 1, Math.min(1 + TAILWIND, (next - run.z) / left / track.cruise)) : 1;
 }
 
 function step(run, dt) {
