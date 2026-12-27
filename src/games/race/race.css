@@ -74,6 +74,8 @@
     font-weight: 800;
     line-height: 1.15;
     text-wrap: balance;
+    text-align: center;
+    white-space: pre-line; /* what is asked and the sentence it is about: a line each (rules.js signText) */
 }
 
 .race-question.right { background: #fff0ae padding-box; border-image: var(--frame-key-pick); }

@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MATERIALS } from '../src/care/materials.js';
 import { GARDEN_ART } from '../src/data/gardenArt.js';
-import { CANNOT, LAND_THINGS, THING_SUMS } from '../src/data/landThings.js';
+import { STEPS } from '../src/data/garden.js';
+import { BRIDGE_ART, CANNOT, LAND_THINGS, THING_SUMS } from '../src/data/landThings.js';
+import { SIZES } from '../src/data/sizes.js';
 import { afterBuild, afterDig, buildPlan, digPlan } from '../src/land/build.js';
 import { cellAt, isFree, validLand, withCell } from '../src/land/cells.js';
 import { bears, deckRise, freePlace, pricesOf, relooked, rowPlan, spanPlan, standPlan, thingAt, walkerSees, walksOn, withThing } from '../src/land/garden.js';
@@ -227,6 +229,21 @@ test('a bridge bears the dragon, lies on its two ends, and comes away whole with
     assert.deepEqual(validLand(JSON.parse(JSON.stringify(land)), 1).things, [bridge], 'it is kept as long as it was laid');
     for (const wide of [undefined, 5, 2, 10, '6']) assert.equal(validThings([{ ...bridge, wide }]).length, 0, `a bridge ${wide} long is none`);
     assert.deepEqual(validThings([{ kind: 'bench', look: LAND_THINGS.bench.looks[0], x: 0, y: 0, wide: 6 }]), [{ kind: 'bench', look: LAND_THINGS.bench.looks[0], x: 0, y: 0 }]);
+});
+
+test('the painted pieces of a bridge lie in their pictures, and no two posts or planks side by side are the same piece', () => {
+    const { fence, rail, board } = BRIDGE_ART, { plank, looks } = LAND_THINGS.bridge, fenceLooks = STEPS.find(({ id }) => id === 'fence').looks.map(({ id }) => id);
+    for (const look of looks) assert.ok(fenceLooks.includes(rail[look]), `the rail of a ${look} bridge is one of the fence's pictures`);
+    assert.equal(plank.thick, SIZES.plankThick);
+    assert.ok(fence.top >= 0 && fence.top < fence.foot && fence.foot <= fence.high);
+    for (const [x, wide] of [...fence.posts, ...fence.rails]) assert.ok(x >= 0 && wide > 0 && x + wide <= 633);
+    const taken = [...fence.posts, ...fence.rails].sort(([a], [b]) => a - b);
+    taken.slice(1).forEach(([x], n) => assert.ok(x >= taken[n][0] + taken[n][1], 'no piece is cut out of another'));
+    for (const [y, high] of fence.bars) assert.ok(y > fence.top && y + high < fence.foot);
+    assert.ok(fence.posts.length >= plank.most + 1, 'a post of its own at both ends and at every joint');
+    assert.ok(fence.rails.length >= plank.most * fence.bars.length, 'a piece of its own for every rail between two posts');
+    assert.ok(board.bands.length >= plank.most && board.bands.every((y) => y >= board.down && y + board.band <= board.size - board.down));
+    assert.ok(board.corner[1] * 2 < plank.thick * 96, 'the rim leaves room for the grain');
 });
 
 test('a bridge is always a sum: how many planks, what they cost, what is left', () => {

@@ -16,8 +16,8 @@ const POST = 3.45;
  * price: out of the purse (care/materials.js). small: it may stand on a floor the child built; plant: it grows in earth only.
  * glows: so many cells far it shines in the evening and at night; shines: where its light is, in shares of its picture.
  * plank: it is laid out of planks, end to end, over a ditch: { long: cells one plank is long, least, most: planks of one, thick: metres }. Its boxes are those of
- * the shortest one, a longer one is as wide as it was laid (thing.wide); price is that of one plank; tall: its rail. It is drawn (land/bridge.js), in the
- * colours of the garden's looks: the garden's own picture shows a bridge from the front, where its fence hides the planks and whoever walks on them.
+ * the shortest one, a longer one is as wide as it was laid (thing.wide); price is that of one plank; tall: its rail. It is put together out of painted pieces
+ * (BRIDGE_ART), in the garden's looks: the garden's own picture shows a bridge from the front, where its fence hides the planks and whoever walks on them.
  */
 export const LAND_THINGS = Object.fromEntries([
     thing('lantern', 'Laterne', SIZES.lantern * POST, [[0, 0, 1, 3], [1, 1, 1, 1]], { wood: 2, crystal: 1 }, { small: true, glows: 2.6, shines: [0.78, 0.36] }),
@@ -34,8 +34,22 @@ export const LAND_THINGS = Object.fromEntries([
     thing('fountain', 'Springbrunnen', SIZES.fountain, [[0, 0, 3, 3]], { stone: 8, crystal: 1 }),
     thing('flag', 'Fahne', SIZES.flag, [[0, 0, 1, 5], [1, 3, 1, 2]], { wood: 2, fibre: 1 }, { small: true }),
     thing('house', 'Häuschen', SIZES.house, [[0, 0, 7, 7]], { wood: 12, stone: 6, fibre: 4 }),
-    thing('bridge', 'Steg', SIZES.fence, [[0, 0, 4, 2]], { wood: 2 }, { plank: { long: 2, least: 2, most: 4, thick: 0.125 } }),
+    thing('bridge', 'Steg', SIZES.fence, [[0, 0, 4, 2]], { wood: 2 }, { plank: { long: 2, least: 2, most: 4, thick: SIZES.plankThick } }),
 ]);
+
+/**
+ * The painted pieces a bridge is put together of (land/bridge-painted.js); without them it is drawn (land/bridge.js).
+ * fence: the garden's fence (public/art/garden/things/fence-<look>.webp), in px of that picture: high: all of it, which is as high as a fence is tall;
+ * posts: [x, wide] of its palings, from top down to foot; rails: [x, wide] of the places where only its two rails are seen; bars: [y, high] of those rails.
+ * rail: the fence's look for each look of the bridge; where there is none in that colour, the white one is coloured.
+ * board: the plank, cut out of the board of the kit (as in Brückenbauer), in px of that picture: its rim (across wide, down high) keeps its shape and takes
+ * corner px of the land ([across, down]); between lies a band of its grain, `band` high, from one of the rows `bands`: no two planks side by side alike.
+ */
+export const BRIDGE_ART = {
+    fence: { high: 153, top: 22, foot: 145, posts: [[94, 26], [155, 26], [212, 27], [382, 26], [443, 26], [500, 27]], rails: [[60, 32], [122, 31], [183, 27], [241, 28], [348, 32], [410, 31], [471, 27], [529, 28]], bars: [[45, 29], [93, 27]] },
+    rail: { wood: 'wood', white: 'white', red: 'white' },
+    board: { art: 'kit/board', size: 240, across: 30, down: 16, corner: [5, 3.5], band: 44, bands: [50, 118, 84, 152] },
+};
 
 /**
  * What is asked when things are set (land/garden-sums.js). single: one thing alone is asked about if it costs so many pieces and more; several at once always.

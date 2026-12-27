@@ -1,5 +1,5 @@
 // The garden's things as they stand in the land: the garden's painted pictures in the light of the hour, each fetched when it is first seen;
-// where a file is missing, the thing as the garden draws it (garden/shapes/). A bridge of planks is drawn (bridge.js), as long as it was laid.
+// where a file is missing, the thing as the garden draws it (garden/shapes/). A bridge of planks is put together as long as it was laid (bridge-painted.js), or drawn (bridge.js).
 import { artPath } from '../art.js';
 import { STEPS } from '../data/garden.js';
 import { GARDEN_ART } from '../data/gardenArt.js';
@@ -8,6 +8,7 @@ import { LAND_THINGS } from '../data/landThings.js';
 import { SHAPES } from '../garden/scene.js';
 import { SHADE } from '../garden/shapes/svg.js';
 import { drawBridge } from './bridge.js';
+import { paintBridge } from './bridge-painted.js';
 import { columnsOf } from './room.js';
 import { glow } from './things.js';
 import { drop, inLight } from './tiles.js';
@@ -19,7 +20,10 @@ const PALE = { fits: 0.62, not: 0.3 }; // of a thing that is not set yet: where 
 /** The picture of a thing in one of its looks: painted, or drawn where the painting is missing; wide: cells a bridge is long. -> a promise of an image or a canvas */
 export function fetchThing(kind, look, wide) {
     const { plank } = LAND_THINGS[kind];
-    if (plank) return Promise.resolve(drawBridge(kind, wide ?? plank.least * plank.long, STEPS.find(({ id }) => id === kind).looks.find(({ id }) => id === look).colors));
+    if (plank) {
+        const long = wide ?? plank.least * plank.long, { colors } = STEPS.find(({ id }) => id === kind).looks.find(({ id }) => id === look);
+        return paintBridge(kind, long, look, colors[0]).catch(() => drawBridge(kind, long, colors));
+    }
     const image = new Image();
     image.src = artPath(`garden/things/${kind}-${look}`);
     return image.decode().then(() => image, () => {
