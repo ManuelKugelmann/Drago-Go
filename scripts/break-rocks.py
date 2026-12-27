@@ -1,5 +1,5 @@
 """What lies before a closed cavern and is cleared away piece by piece, public/art/clear/<name>.webp, each whole, -cracked and -rest (what is left of it),
-all three of the same size with the same foot; and the four materials one gathers, public/art/things/material-*.webp. All drawn by code.
+all three of the same size with the same foot; and three of the materials one gathers, public/art/things/material-*.webp (the crystal: draw-ember-crystal.py). All drawn by code.
 
 Usage: python scripts/break-rocks.py [name ...]
 """
@@ -102,8 +102,6 @@ def roots(_, state):
 def material(name, _):
     canvas, rng = Canvas(128, 128), np.random.default_rng(3)
     if name == 'material-stone': body(canvas, faces(rng, 58, 50, 44, ((-0.55, -1, 0.75, 0.80), (0.95, 0.1, 0.5, 0.84), (-0.3, 0.35, 1, 0.80)), around=6, front=1), 64, 78, rng, soft=1.6, line=2.2, wash=0.3, rough=0.6)
-    elif name == 'material-crystal':
-        for x, y, half, long, turn in ((40, 112, 15, 66, -0.42), (88, 113, 15, 72, 0.40), (63, 118, 23, 112, 0.0)): body(canvas, crystal_faces(half, long, 0.95), x, y, rng, CRYSTAL, turn, soft=0.6, line=2.2, wash=0.4, clear=True, rough=0.2)
     elif name == 'material-wood': trunk(canvas, rng, 30, 46, 112, 34, 42, 0, right=True); trunk(canvas, rng, 27, 92, 114, 80, 50, 0, right=True)
     else:
         straw = dict(dark=(112, 100, 52), mid=(170, 156, 84), light=(222, 210, 140), wash=(140, 120, 60), line=(66, 56, 32))
@@ -122,5 +120,5 @@ def make(job):
 
 
 if __name__ == '__main__':
-    (ART / 'clear').mkdir(exist_ok=True); jobs = [(n, s) for n in THINGS for s in ('whole', 'cracked', 'rest')] + [(f'material-{n}', None) for n in ('stone', 'wood', 'crystal', 'fibre')]
+    (ART / 'clear').mkdir(exist_ok=True); jobs = [(n, s) for n in THINGS for s in ('whole', 'cracked', 'rest')] + [(f'material-{n}', None) for n in ('stone', 'wood', 'fibre')]
     with Pool(3) as pool: pool.map(make, [j for j in jobs if len(sys.argv) < 2 or j[0] in sys.argv[1:]], 1)
