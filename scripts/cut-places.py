@@ -81,7 +81,7 @@ def nearness(model, picture):
 
     def seen(one):
         values = (np.asarray(one.resize(size, Image.BICUBIC), np.float32) / 255 - MEAN) / STD
-        with torch.no_grad(): found = model(pixel_values=torch.from_numpy(values).float().permute(2, 0, 1)[None].cuda()).predicted_depth[None]
+        with torch.no_grad(): found = model(pixel_values=torch.from_numpy(values).float().permute(2, 0, 1)[None].to(model.device)).predicted_depth[None]
         return torch.nn.functional.interpolate(found, (h, w), mode='bicubic', align_corners=False)[0, 0].cpu().numpy()
     return (seen(picture) + seen(picture.transpose(Image.FLIP_LEFT_RIGHT))[:, ::-1]) / 2
 

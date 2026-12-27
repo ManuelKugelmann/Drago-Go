@@ -20,6 +20,7 @@ import { fitted, sceneRatio } from '../../scene3d/fitted.js';
 import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
+import { fireIn, lampsNear, lanternAt } from './lamps.js';
 import { heapInside, shadeInside, vistaBehind } from './relief.js';
 import { shadePicture } from './shade.js';
 import { boardShape, pieceMesh, spotOn, wordsMesh, wordsPicture } from './signs.js';
@@ -31,6 +32,7 @@ const LAMP = 150, CORE = { day: 0.25, dusk: 0.42, night: 0.5 }; // a lantern: ho
 const SET_DOWN = { nook: { at: [0.4047, 0.6413], size: 62 } }; // a lantern that is there with the things beside an opening: where in the painting, how wide its light is
 const FIRES = { pantry: '#ffb458', 'cave-fire': '#ff8a3e' }; // these caverns shine by themselves, at every hour
 const DARK = '#1a1213';
+const FORMS = { sun: LIGHTS.day.sun, deep: 1, sheen: 0.04, gloss: 14 }; // the rock keeps the light it was painted in, at every hour: no sun comes in; what its slopes take on is the light of the lamps
 const LOOKED_INTO = 0.3; // so much of an opening's shade lies on what is seen through it: one shall see where it leads
 const AIR = { color: [0.74, 0.74, 0.7], from: 60, over: 1500, most: 0.42 }; // what stands far back pales as the rock there does: from where on (units behind the plane z = 0), how slowly, how much at most
 const airAt = (z) => [...AIR.color, Math.min(AIR.most, Math.max(0, -z - AIR.from) / AIR.over)];
@@ -75,18 +77,23 @@ export async function createHollowScene(canvas) {
     }
     /** Shows it, or a part of it; then the graphics card has it, and the page needs it no longer. */
     const show = (key, corners, one, uv) => { stage.panel(key, corners, one.on, uv); letGo(one.on); };
-    let ambient = null, numbers = null, world = null, coming = null, relief = null, openings = [], living = [], ways = new Map(), named = [], lamps = 'day', light = LIGHTS.day, egg = null;
+    let ambient = null, numbers = null, world = null, coming = null, relief = null, openings = [], living = [], ways = new Map(), named = [], lamps = 'day', light = LIGHTS.day, egg = null, shaped = false;
 
     function hang(next) {
         numbers = next;
         return (coming ??= fetchRock());
     }
+    /** Which way every spot of a painting faces (scripts/shape-hollow.py), half as large; null: not known, or not for this device. */
+    const shapeOf = async (name, most) => (rich ? loadPicture(`deep/${name}-shape`, most / 2) : null);
     async function fetchRock() {
-        const one = HOLLOW, most = pixelsAcross(one.unit, canvas.clientWidth, canvas.clientHeight, sceneRatio(), SHARP), [rock, net] = await Promise.all([loadPicture(`deep/${one.picture}`, most), fetch(numbersPath(`deep/${one.picture}`)).then((answer) => answer.json()).catch(() => null)]);
-        if (!stage) { letGo(rock); return; }
+        const one = HOLLOW, most = pixelsAcross(one.unit, canvas.clientWidth, canvas.clientHeight, sceneRatio(), SHARP), [rock, shape, net] = await Promise.all([loadPicture(`deep/${one.picture}`, most), shapeOf(one.picture, most), fetch(numbersPath(`deep/${one.picture}`)).then((answer) => answer.json()).catch(() => null)]);
+        if (!stage) { letGo(rock); letGo(shape); return; }
         if (!rock || !net) throw new Error('the picture of the home is missing');
         relief = { ...net, far: unpackFar(net) };
-        stage.mesh('rock', netMesh(one, relief), rock, { edges: true });
+        shaped = Boolean(shape);
+        if (shaped) stage.forms(FORMS);
+        stage.mesh('rock', netMesh(one, relief), rock, { edges: true, shape });
+        letGo(shape);
         // meshes are drawn in the order they were made: a wing keeps its place between the rock and the boards that lie on it
         const nothing = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
         for (const { picture } of one.wings ?? []) stage.mesh(picture, { positions: new Float32Array(), uvs: new Float32Array() }, nothing, { edges: true });
@@ -106,9 +113,10 @@ export async function createHollowScene(canvas) {
             if (wings.has(name) || right + SOON < first || left - SOON > last) continue;
             wings.add(name);
             const most = pixelsAcross(world.unit, canvas.clientWidth, canvas.clientHeight, sceneRatio(), SHARP) * (to - from);
-            loadPicture(`deep/${name}`, most).then((painting) => {
-                if (stage && painting) stage.mesh(name, netMesh(world, relief, [from, to].map((share) => Math.round(share * relief.columns)), OVERLAP), painting, { edges: true });
+            Promise.all([loadPicture(`deep/${name}`, most), shapeOf(name, most)]).then(([painting, shape]) => {
+                if (stage && painting) stage.mesh(name, netMesh(world, relief, [from, to].map((share) => Math.round(share * relief.columns)), OVERLAP), painting, { edges: true, shape });
                 letGo(painting);
+                letGo(shape);
             });
         }
     }
@@ -197,6 +205,17 @@ export async function createHollowScene(canvas) {
         stage.sheet(`fire-${id}`, { at: [x, y + high * 0.42 - size / 2, z], width: size, height: size, picture: shines.get(tint), glow: 1, shared: true });
     }
 
+    const lanternBeat = (seconds, index, still) => (still ? 1 : 0.96 + 0.04 * Math.sin(seconds * (0.8 + 0.07 * (index % 5)) + index * 2.3)); // it swells and sinks, slowly, each in its own time
+    /** All that throws light on the rock. */
+    function burning(seconds, still) {
+        const fires = openings.filter(({ id, state }) => FIRES[id] && (state !== 'rock' || id === 'cave-fire'));
+        return [
+            ...world.lanterns.map((at, index) => lanternAt(at, lamps, lanternBeat(seconds, index, still))),
+            ...Object.entries(SET_DOWN).filter(([id]) => pieces.has(id)).map(([, { at: [u, v] }]) => lanternAt(placeOf(world, u, v, farAt(relief, u, v)), lamps)),
+            ...fires.map(({ id }, index) => fireIn(world.doors[id], FIRES[id], lamps, lanternBeat(seconds, index + 2, still))),
+        ];
+    }
+
     function stand(seconds, still) {
         if (egg) {
             const { at, tall } = eggIn(EGG_PLACE.room), size = (tall * VIEW.high) / VIEW.egg;
@@ -210,8 +229,8 @@ export async function createHollowScene(canvas) {
             if (way && !way.grounded) stage.remove(`under-${id}`); else shadeUnder(`under-${id}`, [x, y, z], size * 0.62);
         }
         const wide = LAMP * ROOM, { much } = lampLight(lamps);
-        for (const [index, [x, y, z]] of world.lanterns.entries()) { // only the lantern itself swells and sinks, slowly, each in its own time; what it throws down the wall is calm
-            const beat = still ? 1 : 0.96 + 0.04 * Math.sin(seconds * (0.8 + 0.07 * (index % 5)) + index * 2.3), size = LAMP * beat;
+        for (const [index, [x, y, z]] of world.lanterns.entries()) { // what it throws down the wall through the air is calm
+            const size = LAMP * lanternBeat(seconds, index, still);
             if (rich) stage.sheet(`thrown${index}`, { at: [x, y - wide / 2, z + 12], width: wide, height: wide, picture: thrown(), glow: 1, haze: [0, 0, 0, 1 - much], shared: true });
             stage.sheet(`light${index}`, { at: [x, y - size / 2, z + 13], width: size, height: size, picture: goldShine(), glow: 1, haze: [0, 0, 0, 1 - CORE[lamps]], shared: true });
         }
@@ -241,6 +260,7 @@ export async function createHollowScene(canvas) {
             const { eye, window } = eyeOn(numbers, camera, aside, ...onScreen.size());
             hangWings(window);
             stand(seconds, still);
+            if (shaped) stage.lamps(lampsNear(burning(seconds, still), window));
             gleam(seconds, still);
             ambient(still ? null : seconds);
             stage.look(windowCamera({ eye, window, near: 200, far: 5000 }));

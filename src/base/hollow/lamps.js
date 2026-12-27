@@ -1,0 +1,21 @@
+// The lamps of the main cavern, as their light falls on its rock by the slope of every spot (public/art/deep/home*-shape.webp): the painted lanterns, the hearth and
+// the embers. Pure.
+import { LAMPS } from '../../scene3d/shine.js';
+
+const HOURS = { day: 0.3, dusk: 0.65, night: 1 }; // how much of it one sees beside the light of the hour
+const GLASS = { color: [1, 0.76, 0.45], strength: 1.8, reach: 250, before: 100 }; // before: so many units nearer to the child than the wall it hangs on
+const FIRE = { strength: 1.5, reach: 260, high: 0.35 }; // high: in shares of its opening
+const GIVES_WAY = 0.2;
+
+export const lanternAt = ([x, y, z], time, beat = 1) => ({ at: [x, y, z + GLASS.before], color: GLASS.color, strength: GLASS.strength * HOURS[time] * beat, reach: GLASS.reach });
+const sharesOf = (tint) => [1, 3, 5].map((from) => parseInt(tint.slice(from, from + 2), 16) / 255);
+/** door: of data/hollow.js; tint: '#rrggbb' */
+export const fireIn = ({ at: [x, y, z], high }, tint, time, beat = 1) => ({ at: [x, y + high * FIRE.high, z], color: sharesOf(tint), strength: FIRE.strength * HOURS[time] * beat, reach: FIRE.reach });
+
+/** Those nearest to the middle of what is seen, as many as a stage has. One that has to give way to another has gone out by then: none is lit or put out at once. window: { left, right, bottom, top }, units */
+export function lampsNear(lamps, { left, right, bottom, top }, most = LAMPS) {
+    const middle = [(left + right) / 2, (bottom + top) / 2], half = Math.max(right - left, top - bottom) / 2;
+    const all = lamps.map((lamp) => ({ lamp, near: 1 / (1 + (Math.hypot(lamp.at[0] - middle[0], lamp.at[1] - middle[1]) / half) ** 2) })).sort((a, b) => b.near - a.near);
+    const next = all[most]?.near ?? 0;
+    return all.slice(0, most).map(({ lamp, near }) => ({ ...lamp, strength: lamp.strength * Math.min(1, (near - next) / GIVES_WAY) }));
+}
