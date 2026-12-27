@@ -66,7 +66,7 @@ function showLive(kind, dragon, options) {
     let live = null;
     const leave = key('Zurück', () => { live.destroy(); page.remove(); });
     leave.classList.add('lineup-close');
-    head.append(make('h2', '', `${kind.name} · ${CATEGORIES[kind.category].name}`), leave);
+    head.append(make('h2', '', `${kind.name} · ${CATEGORIES[kind.category].name}`), key('Umbauen', async () => (await import('./kit.js')).openKit(dragon)), leave);
     page.append(head, stage);
     const now = { mood: options.mood ?? 'calm', growth: options.growth ?? 0.5, fed: options.fed ?? 0.65 };
     for (const [name, id] of [['Alter', 'growth'], ['Futter', 'fed']]) {

@@ -45,8 +45,8 @@ if (['0', '1', '2', '3'].includes(step)) holdDetail(Number(step));
 // ?painted: the 3D dragons that wear what was painted over them, a sample.
 if (new URLSearchParams(location.search).has('painted')) PAINTED.shown = true;
 
-// ?games: all mini-games and adventure places on one page, ?dragons: all dragons, ?questions: all questions with their answers, ?form: a dragon as a 3D form, on trial (for developing), without a map.
-const page = ['games', 'dragons', 'questions', 'form'].find((name) => new URLSearchParams(location.search).has(name));
+// ?games: all mini-games and adventure places on one page, ?dragons: all dragons, ?questions: all questions with their answers, ?kit: a dragon is put together out of its parts, ?form: a dragon as a 3D form, on trial (for developing), without a map.
+const page = ['games', 'dragons', 'questions', 'kit', 'form'].find((name) => new URLSearchParams(location.search).has(name));
 
 // What is tapped at the lower edge stands there as a thing, with its name on a small sign; without its picture the sign is left.
 const thing = (id, picture, name, more = '') => `<button type="button" id="${id}" class="start-thing" ${more}><img src="${artPath(picture)}" alt=""><span>${name}</span></button>`;
@@ -147,7 +147,7 @@ document.getElementById('about').addEventListener('click', async () => {
     await openAbout();
 });
 
-const pages = { games: () => import('./dev/lineup.js').then((made) => made.openLineup), dragons: () => import('./dev/dragons.js').then((made) => made.openDragons), questions: () => import('./dev/questions.js').then((made) => made.openQuestions), form: () => import('./dev/form.js').then((made) => made.openForm) };
+const pages = { games: () => import('./dev/lineup.js').then((made) => made.openLineup), dragons: () => import('./dev/dragons.js').then((made) => made.openDragons), questions: () => import('./dev/questions.js').then((made) => made.openQuestions), kit: () => import('./dev/kit.js').then((made) => made.openKit), form: () => import('./dev/form.js').then((made) => made.openForm) };
 const openPage = async (name) => {
     (await pages[name]())();
 };
