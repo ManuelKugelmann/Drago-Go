@@ -43,7 +43,7 @@ export const AGES = { snout: [-0.05, 0.022], horns: [0.42, 1.12], brow: [0.7, 1.
 /** So much longer than their form has them are the horns of a kind, seen from the front they were stubs. */
 export const LONGER_HORNS = { frostling: 1.3, glutnase: 1.8 };
 /** How far the corner of the mouth goes up, by nature: no two natures smile the same. */
-export const SMIRKS = { calm: 0.021, happy: 0.029, proud: 0.016, curious: 0.024, shy: 0.015 };
+export const SMIRKS = { calm: 0.028, happy: 0.037, proud: 0.022, curious: 0.031, shy: 0.022 };
 /** Claws that are longer, skin between the toes (so far to their tips), hooves instead of claws. */
 export const FEET = { long: { long: 1.75, wide: 1.1 }, webbed: { reach: 0.9, back: 0.05 }, hooves: { long: 0.07, wide: 0.036, back: 0.3 } };
 

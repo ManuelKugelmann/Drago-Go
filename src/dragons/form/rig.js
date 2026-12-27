@@ -3,6 +3,9 @@
 /** Forepaws higher than this at rest are hands: hind paws lie at 0.04, no hand lower than 0.17 and its claws begin above 0.1, however short the legs of a young one. Heights. */
 export const HANDS_FROM = 0.1;
 
+/** The bones that go along when it stretches its neck. */
+export const NECK = ['neck2', 'head'];
+
 /** What a point of the net belongs to. */
 export const PIECE = { body: 0, horns: 1, claws: 2, fins: 3, wing: 4 };
 

@@ -1,6 +1,7 @@
 // How a body comes to lie on the ground, whatever its build: a thick one higher, a long neck flatter. Found once for each body and each way of resting.
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { poseOf } from './poses.js';
+import { NECK } from './rig.js';
 
 const EVERY = 3, ROUNDS = 5; // corners of the net that are asked, one of so many; so often its parts are set right
 const MOST = 0.9, LOW = 0.004; // radians a part is turned at the most; heights that count as nothing
@@ -10,10 +11,11 @@ const PARTS = [['head', /^(neck2|head|jaw)$/], ['arms', /^fore/], ['wings', /^wi
 export function measureOf(list, { positions, held, weights }, large = 1) {
     const numbers = list.map((_, i) => i), up = list.map((bone) => list.findIndex(({ key }) => key === bone.up)), world = numbers.map(() => new Matrix4()), step = new Matrix4(), turn = new Quaternion(), place = new Vector3(), euler = new Euler(), spot = new Vector3(), sum = new Vector3(), corner = new Vector3();
     const parts = list.map(({ key }) => PARTS.find(([, names]) => names.test(key))[0]), size = numbers.map((i) => new Vector3().setScalar(list[i].key === 'head' ? large : 1));
-    return ({ hip, turns }, way = [0, 1, 0], heading = 0) => {
+    return ({ hip, neck = 1, turns }, way = [0, 1, 0], heading = 0) => {
         const rows = numbers.map((i) => {
             const { key, at } = list[i], from = up[i] < 0 ? null : list[up[i]].at, [x, y, z, order = 'XYZ'] = turns[key] ?? [0, 0, 0];
             place.set(...(from ? at.map((value, k) => value - from[k]) : hip));
+            if (NECK.includes(key)) place.multiplyScalar(neck);
             step.compose(place, turn.setFromEuler(euler.set(x, y, z, order)), size[i]);
             if (from) world[i].multiplyMatrices(world[up[i]], step); else world[i].makeRotationY(heading).multiply(step);
             return world[i].clone().multiply(step.makeTranslation(...at.map((value) => -value)));
