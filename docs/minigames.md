@@ -311,6 +311,9 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
     tows the rest from above. If the bridge gives way it hovers, the load of every wagon that falls tumbles, splashes and drifts, and the
     dragon fishes the wagon out. Only the first wagon counts for the bridge (`crossing.js`); `train.js` and `tumble.js` only follow.
     The wagons behind carry other goods than the task's, so nothing on them is counted along.
+  - *The land* (`painted.js`): banks, low far shore, water, near shore, the rock in the water and the standing stone are painted, one sheet for a land
+    (`public/art/builder/land-<land>.webp`, made by `scripts/build-bridge-lands.py` out of our own painted places). Road, edge at the gap and water line lie
+    where the bridge has them, whatever the span; the two banks differ and go on for 26 cells. A land without a sheet is drawn by code (`backdrop.js`).
   - *Low, wide window* (a phone on its side): one row of planks at the foot, bubble and sum in one row at the top;
     the name is hidden there. Under 360 px of width the banks are narrower, up to 480 px of height the shore lies over the
     water, and "Los!" gives width to the planks.
