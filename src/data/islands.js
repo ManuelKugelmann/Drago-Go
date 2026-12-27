@@ -30,7 +30,7 @@ export const ISLANDS = [
         powers: [{ needs: 'mountain' }, { needs: 'ice' }],
         rows: [
             '~~~~~~~~~~~~~~~~',
-            '~~,,,,,~~~,,,,~~',
+            '~~,,,,T~~~,,,,~~',
             '~,.b..T~~,..C.,~',
             '~,..C.TT=,....,~',
             '~,....TT=TTTGTT~',
