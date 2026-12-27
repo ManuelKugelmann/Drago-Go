@@ -8,7 +8,7 @@ import { BUILDER_SUPPLIES, BUILDER_TEXT, BUILDER_WEIGHTS } from '../../data/buil
 import { GEMS_NUMBER_WORDS } from '../../data/curriculum.js';
 import { NUMBER_WORDS } from '../../data/numberwords.js';
 import { pick } from '../../tasks/chance.js';
-import { plusWhy, timesWhy } from '../../tasks/why.js';
+import { plusWhy } from '../../tasks/why.js';
 import { kindsThatWeigh } from './load.js';
 import { gradeNumber, numberText } from './planks.js';
 import { BED_MOST } from './train.js';
@@ -19,9 +19,9 @@ const KINDS = BUILDER_SUPPLIES.map(({ id }) => id);
 
 // Every task a look allows for a train of this weight. count: two wagons, a pieces and b. rows: so many wagons with k
 // pieces each. load: one wagon that weighs `empty`, with so many pieces of `each` in it.
-function tasksOf({ story, unit = '', one: ones, empty: empties = [], each: [least, most] = [FEWEST, Infinity], step = 1 }, heavy) {
+function tasksOf({ story, unit = '', one: ones, most: greatest = Infinity, empty: empties = [], each: [least, most] = [FEWEST, Infinity], step = 1 }, heavy) {
     const found = [];
-    for (const one of ones) {
+    for (const one of ones.filter((each) => each * heavy <= greatest)) {
         const total = one * heavy, task = { story, unit, total };
         if (story === 'count') {
             for (let a = FEWEST; a <= BED_MOST; a++) if (total - a >= FEWEST && total - a <= BED_MOST) found.push({ ...task, wagons: 2, a, b: total - a });
@@ -49,7 +49,7 @@ function dressed(task, how, random) {
     const heap = (pieces) => Array(pieces).fill(kind);
     const parts = {
         count: () => ({ terms: `${said(task.a)} + ${said(task.b)}`, text: BUILDER_TEXT.weigh.count(said(task.a), said(task.b), many), how: plusWhy(task.a, task.b), carried: [heap(task.a), heap(task.b)] }),
-        rows: () => ({ terms: `${said(task.wagons)} · ${said(task.each)}`, text: BUILDER_TEXT.weigh.rows(said(task.wagons), said(task.each), many), how: timesWhy(task.wagons, task.each), carried: Array.from({ length: task.wagons }, () => heap(task.each)) }),
+        rows: () => ({ terms: `${said(task.wagons)} · ${said(task.each)}`, text: BUILDER_TEXT.weigh.rows(said(task.wagons), said(task.each), many), how: BUILDER_TEXT.weighRows(Array(task.wagons).fill(task.each).join(' + '), total), carried: Array.from({ length: task.wagons }, () => heap(task.each)) }),
         load: () => ({
             terms: `${task.empty}${unit} + ${task.count} · ${task.each}${unit}`, text: BUILDER_TEXT.weigh.load(`${task.empty}${unit}`, task.count, many, `${task.each}${unit}`),
             how: BUILDER_TEXT.weighHow(task.count, task.each, total - task.empty, task.empty, total, unit), carried: [heap(task.count)],
@@ -66,7 +66,7 @@ const besides = (task, cart, others) => others.every((other) => other.unit !== t
  * answer: what is written, how: how one gets there, tag: what hangs on the wagon then, kind, carried: what lies on each wagon,
  * longest: the longest sum a train of so many wagons could have got here: the board has room for it }.
  * cart: of the level. turn: which look of the grade; the bridges of a round share it, so their numbers can be compared.
- * others: the trains of the round that are there already. closed: topics the class has not had yet.
+ * others: the trains of the round that are there already; the heaviest is asked for first, a smaller number is always left. closed: topics the class has not had yet.
  * After a miss another one of the same train is wanted: the same turn, wagons: as many as it has, not: another total.
  */
 export function weightFor({ subject, grade, turn, random, cart, closed = [], others = [], wagons = null, not = null }) {

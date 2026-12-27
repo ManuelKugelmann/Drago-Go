@@ -303,7 +303,7 @@ test('every grade and every dragon gets a sum for its train that is true, fits i
             if (weight.story === 'rows') assert.ok(!closed.length && grade >= 2 && weight.wagons * weight.each === weight.total, where);
             else assert.ok(weight.a + weight.b === weight.total && weight.wagons === 2, where);
         }
-        if (grade <= 2 || closed.length) assert.ok(weight.total <= (grade === 1 || closed.length ? 20 : 30) && weight.story !== 'load', where); // nothing is weighed there
+        if (grade <= 2 || closed.length) assert.ok(weight.total <= (grade === 1 ? 10 : closed.length ? 20 : 30) && weight.story !== 'load', where); // nothing is weighed there
         if (grade === 1) assert.equal(weight.story, 'count', where);
     }
     for (const story of ['1 count', '2 rows', '2 count', '3 load', '3 rows', '4 load', '6 load']) assert.ok(seen.has(story), story);
@@ -314,9 +314,8 @@ test('every grade and every dragon gets a sum for its train that is true, fits i
 test('the number of a train is the dress of its weight: of two trains of a round the heavier never has the smaller one, and after a miss another sum of the same train comes', () => {
     const random = seeded(3);
     for (const grade of GRADES) for (let turn = 0; turn < 4; turn++) for (let round = 0; round < 40; round++) {
-        const light = weightFor({ subject: 'math', grade, turn, random, cart: 1 }), heavy = weightFor({ subject: 'math', grade, turn, random, cart: 2, others: [light] });
-        const lighter = weightFor({ subject: 'math', grade, turn, random, cart: 1, others: [heavy] });
-        assert.ok(heavy.unit === light.unit && heavy.total > light.total && lighter.total < heavy.total, `${grade}: ${light.solved}, ${heavy.solved}, ${lighter.solved}`);
+        const heavy = weightFor({ subject: 'math', grade, turn, random, cart: 2 }), light = weightFor({ subject: 'math', grade, turn, random, cart: 1, others: [heavy] });
+        assert.ok(heavy.unit === light.unit && heavy.total > light.total, `${grade}: ${light.solved}, ${heavy.solved}`);
         const again = weightFor({ subject: 'math', grade, turn: light.turn, random, cart: 1, others: [heavy], wagons: light.wagons, not: light.total });
         assert.ok(again.wagons === light.wagons && again.solved.length <= light.longest.length && again.total !== light.total, `${grade}: ${light.solved} -> ${again.solved}`);
     }
@@ -472,7 +471,7 @@ function numberLines() {
 }
 
 test('what is said is short enough for two lines above the picture, the sum for its board (62 and 35 letters, measured at 360 px)', () => {
-    const { closed, braced: standing, reckon, weighed, weigh, weighHow, weighing, long, won, pause, bridges, ...texts } = BUILDER_TEXT, { said, boards } = numberLines();
+    const { closed, braced: standing, reckon, weighed, weigh, weighHow, weighRows, weighing, long, won, pause, bridges, ...texts } = BUILDER_TEXT, { said, boards } = numberLines();
     said.push(reckon('1000'), weighed('150\u00a0kg + 7 · 30\u00a0kg = 360\u00a0kg')); // the longest a train's sum gets (WEIGHT_MOST)
     const { comes } = BUILDER_TEXT;
     assert.deepEqual(Object.keys(comes), ['walk', 'cart', 'train']);

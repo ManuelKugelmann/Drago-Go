@@ -92,9 +92,9 @@ export const BUILDER_LOADS = [
 // Grades 1 and 2 weigh nothing: what lies in the wagons is counted, without a unit. count: two wagons, added. rows: wagons with
 // the same number each. load, with kg from grade 3: a wagon that weighs one of `empty`, and in it so many pieces of `each`
 // (from … to, in steps of `step`) that both together are the train's weight.
-// The looks of a grade take turns from round to round; the bridges of a round share one, so their numbers can be compared.
+// most: what a train comes to at the most. The looks of a grade take turns from round to round; the bridges of a round share one, so their numbers can be compared.
 export const BUILDER_WEIGHTS = [
-    { from: 1, looks: [{ story: 'count', one: [3, 4] }, { story: 'count', one: [4, 5] }] },
+    { from: 1, looks: [{ story: 'count', one: [3, 4, 5], most: 10 }] },
     { from: 2, looks: [{ story: 'rows', one: [3, 4, 5, 6, 8, 9], needs: ['math:times'] }, { story: 'count', one: [4, 5, 6] }] },
     { from: 3, looks: [
         { story: 'load', unit: 'kg', one: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30], empty: [8, 10, 12, 15, 20, 25, 30], each: [2, 10], needs: ['math:times', 'math:weights'] },
@@ -126,7 +126,7 @@ export const BUILDER_TEXT = {
     // the whole of it in three steps, for the "?" (the first game shows them one at a time, as they come: teach…)
     steps: {
         planks: 'Zieh Bretter in die Lücke, bis ihre Längen genau passen.',
-        train: 'Zieh Balken vom Fels zum gelben Punkt, damit die Brücke hält.',
+        train: 'Rechne die Aufgabe. Dann zieh Balken zum gelben Punkt.',
         cart: 'Lade in den Wagen, was noch fehlt. Die Rechnung steht unten.',
         go: 'Fertig? Dann tippe auf „Los!“',
     },
@@ -150,6 +150,7 @@ export const BUILDER_TEXT = {
         rows: (wagons, each, many) => `${wagons} Wagen, in jedem ${each} ${many}. Wie viele sind das?`,
         load: (empty, count, many, each) => `Wagen ${empty}, ${count} ${many} je ${each}. Wie schwer?`,
     },
+    weighRows: (added, total) => `In jedem Wagen gleich viele: ${added} = ${total}.`,
     weighHow: (count, each, cargo, one, total, unit) => `Erst die Ladung: ${count} · ${each}${unit} = ${cargo}${unit}. Mit dem Wagen: ${one}${unit} + ${cargo}${unit} = ${total}${unit}.`,
     weighed: (sum) => `Stimmt! ${sum}. Jetzt die Balken!`,
     weighFirst: 'Erst rechnen, dann gibt es die Balken!',

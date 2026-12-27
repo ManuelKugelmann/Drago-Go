@@ -53,13 +53,16 @@ export function start(stage, context) {
 function newRound({ friend, grade, random, fresh }, built) {
     const crossing = crossingFor(built), levels = roundFor({ grade, built, random, fresh, bridges: bridgesFor(crossing) }), { subject } = friend, closed = closedTopics();
     const shift = integer(random, 0, 5); // which way of writing and load a round begins with; its bridges take turns from there
-    const weights = []; // of the trains of this round: a heavier one never gets the smaller number
+    // what the trains of this round carry, the heaviest first: a lighter one then gets a smaller number
+    const weights = [];
+    if (crossing === 'train') for (const index of levels.map((_, at) => at).sort((a, b) => levels[b].cart - levels[a].cart)) {
+        weights[index] = { ...weightFor({ subject, grade, turn: shift, random, closed, cart: levels[index].cart, others: weights.filter(Boolean) }), done: false, missed: false };
+    }
     const sites = levels.map((level, index) => {
         const turn = shift + index, look = lookFor({ subject, grade, turn, gap: level.gap, closed });
         // who crosses says what is asked for besides the planks (crossingFor): the load of the cart, or what the train carries and its struts
         const cargo = crossing === 'cart' ? { ...loadFor({ subject, grade, turn, random, closed }), loaded: Array(PLACES).fill(false), done: false, missed: false } : null;
-        const weight = crossing === 'train' ? { ...weightFor({ subject, grade, turn: shift, random, closed, cart: level.cart, others: weights }), done: false, missed: false } : null;
-        if (weight) weights.push(weight);
+        const weight = weights[index] ?? null;
         return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })), missed: [], cargo, weight }; // missed, cargo, weight: rules.js
     });
     return { sites, at: 0, falls: 0, here: 0, crossing, novel: isNovel(built) }; // falls: splashes in this round, here: at this bridge
@@ -157,10 +160,12 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
     const weighing = () => Boolean(model.weight) && !model.weight.done && isClosed(model.site);
     // At the dragon, under what stands at the top; in a window too low for both it may lie over that, never over the lower edge.
     function placeAsk() {
+        placed = model.train.dragon.x;
         const room = asks.clientHeight - (asks.firstElementChild?.offsetHeight ?? 0) - 16;
         ask.place({ x: canvas.offsetLeft + toX(view, model.train.dragon.x), y: canvas.offsetTop + toY(view, 0), height: dragonSize(view.cell) * scene.tall }, Math.max(0, Math.min(signs, room)));
     }
     const bracing = () => Boolean(model.weight?.done); // the child sets struts: only in a round that asks for them, once the train is reckoned
+    let placed = null; // where the dragon stood when the bubble was placed: it comes up to the bridge with its wagons
     const asks = document.createElement('div');
     asks.className = 'builder-asks';
     root.append(asks);
@@ -174,6 +179,7 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
                 Object.assign(weight, next.wagons === weight.wagons ? next : {}, { spent: false }); // the train stays as long as it is
                 Object.assign(model, { freight: weight.carried[0], loads: weight.carried.slice(1) });
                 changed();
+                queueMicrotask(placeAsk); // once it stands in the bubble: it may be a line longer
             }
             return { text: weight.text, answers: [weight.answer], right: 0, key: `builder ${weight.solved}`, shown: weight.solved, how: weight.how, typed: true };
         },
@@ -192,6 +198,7 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
     // ---------- the wagon's load ----------
     // Asked for at the first "Los!" over a closed deck: the pile's places hold supplies then, and the next "Los!" judges what is in the wagon.
     const docked = () => model.loading && !model.cargo.done && isClosed(model.site); // loading: only ever in a round with a load
+    const up = () => docked() || weighing(); // the train stands at the bridge: what its wagons carry is being laid in, or reckoned
     const aboard = () => model.cargo.loaded.filter(Boolean).length;
     const weighed = (text) => measured(model.cargo, text);
     const supply = (kind) => BUILDER_SUPPLIES.find(({ id }) => id === kind);
@@ -335,7 +342,7 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
         if (model.run || model.starting || moving) return;
         if (!isClosed(model.site)) { model.call = 'gap'; say(TEXT.open); return; }
         const { cargo } = model;
-        if (weighing()) { say(TEXT.weighFirst); return; }
+        if (ask.at() === WEIGHT) { if (weighing()) say(TEXT.weighFirst); return; } // also while the right number is still shown
         if (cargo && !cargo.done && !model.loading) { // before the first drive the wagon is loaded
             model.loading = true;
             changed();
@@ -398,7 +405,8 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
     // The train follows the drive, or rolls to where it belongs; what a wagon loses tumbles into the water. Only for the eye.
     function trained(dt) {
         const { train, tumble, run } = model, heaps = [model.heap, ...model.loads];
-        followTrain(train, run, dt, docked() || model.starting);
+        followTrain(train, run, dt, up() || model.starting);
+        if (ask.at() === WEIGHT && train.dragon.x !== placed) placeAsk();
         for (const event of train.events.splice(0)) {
             if (event.kind === 'plop') burst(scene, 'plop', event.x, 0);
             else spill(tumble, loadPlaces(train.wagons[event.wagon], heaps[event.wagon]), { vx: run?.vx ?? 0, vy: run?.vy ?? 0 }, random);
@@ -464,7 +472,7 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
         } else drawScene(ctx, scene, model, dt);
         if (isPainted(scene) && !scene.late.size && allThere()) seen(); // the site as it stays: painted, not drawn in plain colours first
         if (model.run && isOver(model.run)) driven();
-        const still = isStill(model.train, docked()) && !model.tumble.bodies.length && !isStripping(scene);
+        const still = isStill(model.train, up()) && !model.tumble.bodies.length && !isStripping(scene);
         return model.run || model.starting || moving || input.drag || !still || !isPainted(scene) || scene.late.size ? 0 : AT_REST;
     }
 
