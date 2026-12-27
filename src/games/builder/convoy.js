@@ -41,6 +41,7 @@ export function drawTrain(ctx, view, train, { heaps, tag, strips, tall = 1, time
         ctx.restore();
     }
     const { gait } = dragon, strip = strips[gait]?.next ? strips.stand : strips[gait] ?? strips.stand; // one that is not painted yet: it stands
+    if (strip.next) return; // not even that: nothing of it is seen yet, and no rope and collar hang there without it
     const shown = { x: toX(view, dragon.x), y: toY(view, dragon.y), size, tall, gait, hop: cheer === null ? 0 : Math.abs(Math.sin(cheer * 7)) * size * 0.16 };
     if (gait === 'fly') shown.y += Math.sin(time * 5) * cell * 0.08; // it hangs in the air, never quite still
     if (dragon.ground !== null) drawShadow(ctx, shown.x, toY(view, dragon.ground), size * 0.3 * tall, Math.min(1, Math.max(0, (dragon.y - dragon.ground) / HIGH)));
