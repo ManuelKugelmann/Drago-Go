@@ -173,7 +173,7 @@ export const AMBIENT = {
         { ...BIRD, at: [[-0.08, 0.2], [-0.08, 0.13]], tint: '#5d6a78' },
     ],
     'encounter-river-wide': [
-        { ...GLINT, at: [[0.2, 0.72], [0.32, 0.65], [0.7, 0.585], [0.1, 0.78], [0.62, 0.6]], size: 0.11 * WIDER },
+        { ...GLINT, at: [[0.3, 0.64], [0.73, 0.589], [0.53, 0.603], [0.565, 0.598]], size: 0.11 * WIDER },
         { ...BIRD, at: [[-0.04, 0.33], [-0.04, 0.29]], way: [1.08, -0.03], every: 33, takes: 21, size: 0.08 * WIDER, tint: '#5d6a78' },
         { ...LEAF, at: [[0.4, 0.34], [0.62, 0.32]], way: [0.035, 0.2], size: 0.045 * WIDER, tint: '#8fae4a' },
     ],
@@ -205,7 +205,7 @@ export const AMBIENT = {
         { ...GLINT, at: [[0.5, 0.63], [0.479, 0.64], [0.521, 0.64]], size: 0.09 * WIDER },
     ],
     'encounter-water-wide': [
-        { ...GLINT, at: [[0.535, 0.6], [0.361, 0.6], [0.639, 0.68], [0.444, 0.78], [0.743, 0.62]], size: 0.13 * WIDER },
+        { ...GLINT, at: [[0.56, 0.585], [0.14, 0.6], [0.61, 0.6], [0.45, 0.58], [0.66, 0.6]], size: 0.11 * WIDER },
         { ...LEAF, at: [[0.382, 0.12], [0.604, 0.08]], way: [-0.028, 0.56], size: 0.062 * WIDER, tint: '#b9b85a' },
     ],
     'encounter-ice-wide': [
@@ -223,7 +223,8 @@ export const AMBIENT = {
         { kind: 'flake', at: [[0.48, 0.26], [0.62, 0.28], [0.38, 0.33]], way: [-0.04, 0.3], every: 6.6, takes: 6, size: 0.022, seed: 3 },
     ],
     'encounter-water': [
-        { ...GLINT, at: [[0.6, 0.66], [0.83, 0.58], [0.35, 0.61], [0.45, 0.86], [0.2, 0.93]] },
+        { ...GLINT, at: [[0.62, 0.585], [0.9, 0.575], [0.42, 0.58], [0.56, 0.6]], size: 0.09 }, // far water by itself: a line hangs as near as the nearest of its places
+        { ...GLINT, at: [[0.45, 0.93], [0.2, 0.95], [0.8, 0.94]], seed: 4 },
         { ...LEAF, at: [[0.86, 0.05], [0.12, 0.27]], way: [-0.07, 0.56], tint: '#b9b85a' },
     ],
     'encounter-desert': [
