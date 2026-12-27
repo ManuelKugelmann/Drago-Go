@@ -1,29 +1,32 @@
-// Through a portal on the map into a game and back (doors.js: which one waits where). One of the child's dragons comes along; what it finds there goes into the one purse of
+// Through a portal on the map into a game or a place of the adventure, and back (doors.js: which one waits where). One of the child's dragons comes along; what it finds there goes into the one purse of
 // home and garden. After that the portal sleeps until the next day. The device keeps only tags of today (tag.js), never where a portal was.
+import { savedStates } from '../adventure/rules.js';
 import { artPath } from '../art.js';
 import { awayNow } from '../care/exploring.js';
 import { gather } from '../care/materials.js';
+import { ISLANDS } from '../data/islands.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { GAMES, gamesFor, playGame } from '../games/games.js';
 import { createKeeper } from '../home/keeper.js';
 import { load, update } from '../storage/storage.js';
-import { chanceOf, companion, findsAt, findsText, gameBehind } from './doors.js';
+import { chanceOf, companion, findsAt, findsText, gameBehind, landBehind, mayEnter } from './doors.js';
 import { distanceMeters } from './geo.js';
 import { isTag } from './tag.js';
 
 const SUBJECTS = ['math', 'german', 'english', 'italian'];
+const SHUT = 'Das Portal geht gerade nicht auf. Hast du Internet?';
 const PICTURE_PX = 256;
 const TOY = { high: 0.5, wide: 0.62, foot: 0.84 }; // in shares of the picture: the round portal shows little of its corners
 
 const painted = (name) => { const picture = Object.assign(new Image(), { src: artPath(name) }); return picture.decode().then(() => picture, () => null); };
 
-/** What is seen in the portal: the place where the game is played, and in front its toy, as in the home. -> { canvas, ready: it is painted } */
-function sight({ id, art }) {
+/** What is seen in the portal: the place where the game is played, and in front its toy, as in the home; or a view of the place of the adventure. -> { canvas, ready: it is painted } */
+function sight(art, thing) {
     const canvas = Object.assign(document.createElement('canvas'), { width: PICTURE_PX, height: PICTURE_PX }), ctx = canvas.getContext('2d');
     ctx.fillStyle = '#4b7a72'; // without the painting: green dusk
     ctx.fillRect(0, 0, PICTURE_PX, PICTURE_PX);
-    const ready = Promise.all([painted(art), painted(`things/toy-${id}`)]).then(([place, toy]) => {
+    const ready = Promise.all([painted(art), thing && painted(thing)]).then(([place, toy]) => {
         if (place) {
             const { naturalWidth: w, naturalHeight: h } = place, side = Math.min(w, h);
             ctx.drawImage(place, (w - side) / 2, (h - side) / 2, side, side, 0, 0, PICTURE_PX, PICTURE_PX);
@@ -47,6 +50,9 @@ export async function createDoors({ tag, reach, walkTo, toast, friends, asleep, 
     const grade = await load('grade', 1), playable = [...new Set(SUBJECTS.flatMap((subject) => gamesFor({ subject }, grade)).map(({ id }) => id))];
     let used = await update('doors', {}, kept), inside = false;
     const gameAt = (place) => GAMES.find(({ id }) => id === gameBehind(place, tag(place.key), playable));
+    // what can be entered now holds while the map is there: a portal does not change while the child looks at it
+    const book = await load('adventure', {}), open = ISLANDS.map(({ id }) => id).filter((id) => mayEnter(friends(), id, ISLANDS, book).length);
+    const landAt = (place) => ISLANDS.find(({ id }) => id === landBehind(place, tag(place.key), open));
 
     /** Who can come along: not those that are out exploring by themselves, as long as there are others. */
     async function here() {
@@ -54,24 +60,44 @@ export async function createDoors({ tag, reach, walkTo, toast, friends, asleep, 
         return home.length ? home : all;
     }
 
+    /** -> the dragon that has won there, or null */
     async function play(place) {
-        const game = gameAt(place), today = tag(place.key), fits = (friend) => gamesFor(friend, grade).includes(game);
-        const friend = companion(await here(), today, fits);
+        const game = gameAt(place), fits = (friend) => gamesFor(friend, grade).includes(game);
+        const friend = companion(await here(), tag(place.key), fits);
         const plays = fits(friend) ? friend : { ...friend, subject: game.subjects.find((subject) => gamesFor({ subject }, grade).includes(game)) };
         const { won, missing } = await playGame(game.id, { friend: plays, grade });
-        if (missing) return toast('Das Portal geht gerade nicht auf. Hast du Internet?');
-        if (!won) return;
-        const finds = findsAt(place), keeper = await createKeeper({ load, update, earnStars, emit });
-        used = await update('doors', {}, (all) => ({ ...kept(all), [today]: midnight() }));
+        if (missing) toast(SHUT);
+        if (!won) return null;
+        await (await createKeeper({ load, update, earnStars, emit })).learned(friend.id, 'game', Date.now(), game.id);
+        return friend;
+    }
+
+    /** Into a place of the adventure. Who has begun it goes on there; one that is left half way waits as it is. -> the dragon that has been through it, or null */
+    async function explore(place, { id }) {
+        const kept = await load('adventure', {}), all = await here(), able = mayEnter(all, id, ISLANDS, kept);
+        const friend = companion(able.length ? able : mayEnter(friends(), id, ISLANDS, kept), tag(place.key), (one) => Boolean(savedStates(kept[one.id])[id]));
+        const adventure = friend && await import('../adventure/adventure.js').catch((error) => { console.warn(error); });
+        if (!adventure) { toast(SHUT); return null; }
+        const { finished } = await adventure.openAdventure({ friend, grade, level: id });
+        return finished ? friend : null;
+    }
+
+    async function through(place) {
+        const land = landAt(place), friend = await (land ? explore(place, land) : play(place));
+        if (!friend) return;
+        const finds = findsAt(place);
+        used = await update('doors', {}, (all) => ({ ...kept(all), [tag(place.key)]: midnight() }));
         await update('materials', null, (purse) => gather(purse, finds));
-        await keeper.learned(friend.id, 'game', Date.now(), game.id);
         toast(`${friend.name} hat etwas gefunden: ${findsText(finds)}!`, 6000);
     }
 
     return {
         /** The look for view.stand(). */
-        look: (place) => ({ kind: 'door', ...sight(gameAt(place)), turn: chanceOf(tag(place.key)) % 7 }),
-        name: (place) => `Zauberportal: ${gameAt(place).name}`,
+        look(place) {
+            const land = landAt(place), game = gameAt(place);
+            return { kind: 'door', ...(land ? sight(`things/behind-${land.id}`) : sight(game.art, `things/toy-${game.id}`)), turn: chanceOf(tag(place.key)) % 7 };
+        },
+        name: (place) => `Zauberportal: ${(landAt(place) ?? gameAt(place)).name}`,
         /** Whether the dragons have been through this one today. */
         sleeps: (place) => (used[tag(place.key)] ?? 0) > Date.now(),
         async enter(place, event, me) {
@@ -83,7 +109,7 @@ export async function createDoors({ tag, reach, walkTo, toast, friends, asleep, 
             if (asleep()) return toast('Psst, die Drachen schlafen. Morgen gehen sie gern mit!');
             inside = true;
             busy(true);
-            try { await play(place); } finally { inside = false; busy(false); }
+            try { await through(place); } finally { inside = false; busy(false); }
         }
     };
 }

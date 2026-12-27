@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { hollowThings } from '../scripts/area/invent/hollow.mjs';
 import { MATERIALS } from '../src/care/materials.js';
-import { BEHIND, FINDS } from '../src/data/doors.js';
+import { BEHIND, FINDS, LAND_EVERY } from '../src/data/doors.js';
 import { HOLLOW } from '../src/data/hollowWorld.js';
+import { ISLANDS } from '../src/data/islands.js';
 import { GAMES, gamesFor } from '../src/games/games.js';
-import { beside, companion, doorKind, findsAt, findsText, gameBehind } from '../src/map/doors.js';
+import { beside, companion, doorKind, findsAt, findsText, gameBehind, landBehind, mayEnter } from '../src/map/doors.js';
 import { distanceMeters, offset } from '../src/map/geo.js';
 import { PLACE_GRID_M, placesAround } from '../src/map/places.js';
 import { tagOf } from '../src/map/tag.js';
@@ -37,9 +39,31 @@ test('what waits behind it fits the place and the child, stays all day and chang
         seen.add(id);
     }
     assert.equal(seen.size, 3);
+    const often = new Map(), days = 1800;
+    for (let day = 0; day < days; day++) { const id = gameBehind({ class: 'park' }, tagOf('door:5:6', `day${day}`), IDS); often.set(id, (often.get(id) ?? 0) + 1); }
+    assert.ok(often.size === 6 && [...often.values()].every((count) => Math.abs(count - days / 6) < 60), 'every game as often as the others: ' + [...often.values()]);
     const first = gamesFor({ subject: 'math' }, 1).map(({ id }) => id);
     for (const { at: [of] } of BEHIND) assert.ok(first.includes(gameBehind({ class: of }, tagOf(of, 'x'), first)), of);
     assert.equal(gameBehind({ class: 'library' }, 't1', []), null);
+});
+
+test('on some days a place of the adventure is behind a portal, only one that can be entered', () => {
+    const ids = ISLANDS.map(({ id }) => id), days = Array.from({ length: 400 }, (_, day) => tagOf('door:3:4', `day${day}`));
+    for (const { lands = [] } of BEHIND) for (const id of lands) assert.ok(ids.includes(id) && existsSync(new URL(`../public/art/things/behind-${id}.webp`, import.meta.url)), id);
+    assert.deepEqual(ids.filter((id) => !BEHIND.some(({ lands }) => lands?.includes(id))), [], 'every place is behind some portal');
+    const castle = days.map((tag) => landBehind({ class: 'castle' }, tag, ids)), some = castle.filter(Boolean);
+    assert.ok(Math.abs(some.length / days.length - 1 / LAND_EVERY) < 0.08, `${some.length} of ${days.length}`);
+    assert.equal(new Set(some).size, 4);
+    assert.ok(days.every((tag) => [null, 'four-stones'].includes(landBehind({ class: 'castle' }, tag, ['four-stones', 'forest']))));
+    assert.ok(days.every((tag) => landBehind({ class: 'bakery' }, tag, ids) === null && landBehind({ class: 'castle' }, tag, []) === null));
+});
+
+test('a dragon goes only where the adventure is open to it', () => {
+    const friends = [{ id: 'a' }, { id: 'b' }], [first, second, third] = ISLANDS.map(({ id }) => id), who = (id, book) => mayEnter(friends, id, ISLANDS, book).map((friend) => friend.id);
+    assert.deepEqual(who(first, {}), ['a', 'b']);
+    assert.deepEqual(who(second, {}), []);
+    const book = { a: { version: 2, count: 1, finished: { [first]: true } } };
+    assert.deepEqual([who(first, book), who(second, book), who(third, book)], [['a', 'b'], ['a'], []]);
 });
 
 test('who likes the game comes along, else another one', () => {
