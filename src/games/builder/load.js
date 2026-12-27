@@ -39,8 +39,8 @@ export function loadSum(load, loaded = null) {
 /** The longest this sum can get, whatever is laid in: its board has room for it from the start. */
 export const longestLoadSum = (load) => (load.story === 'sum' ? sumWith(load, measured(load, load.texts.total)) : loadSum(load));
 
-// The kinds of supply that may weigh so much; any kind where none does.
-function fits(weight) {
+/** The kinds of supply that may weigh so much; any kind where none does. */
+export function kindsThatWeigh(weight) {
     const able = BUILDER_SUPPLIES.filter(({ kg }) => weight >= kg[0] && weight <= kg[1]).map(({ id }) => id);
     return able.length ? able : KINDS;
 }
@@ -63,8 +63,8 @@ function sameOf(look, { words, most }) {
 
 // The supplies of a load of one kind: which kind is chance, among those that may weigh so much.
 function stocked(load, random) {
-    const kind = pick(random, load.story === 'rows' ? fits(load.each) : KINDS), text = load.story === 'rows' ? measured(load, load.texts.each) : '';
-    const aboard = !load.given ? [] : [load.story === 'count' ? SACK : pick(random, fits(load.given))];
+    const kind = pick(random, load.story === 'rows' ? kindsThatWeigh(load.each) : KINDS), text = load.story === 'rows' ? measured(load, load.texts.each) : '';
+    const aboard = !load.given ? [] : [load.story === 'count' ? SACK : pick(random, kindsThatWeigh(load.given))];
     return { ...load, kind, items: Array.from({ length: PLACES }, () => ({ kind, worth: load.each, text })), aboard };
 }
 
@@ -85,7 +85,7 @@ function mixed(look, random) {
         const load = { story: 'sum', unit: look.unit, terse: false, given, total, texts: { given: numberText(given), total: numberText(total) } };
         if (longestLoadSum(load).length > SUM_MOST) continue;
         const spare = shuffled(random, KINDS); // as many kinds as there are, before one comes twice
-        const kindOf = (weight) => { const able = fits(weight), unused = spare.find((id) => able.includes(id)); if (unused) spare.splice(spare.indexOf(unused), 1); return unused ?? pick(random, able); };
+        const kindOf = (weight) => { const able = kindsThatWeigh(weight), unused = spare.find((id) => able.includes(id)); if (unused) spare.splice(spare.indexOf(unused), 1); return unused ?? pick(random, able); };
         const items = shuffled(random, [...weights]).map((worth) => ({ kind: kindOf(worth), worth, text: measured(load, numberText(worth)) }));
         return { ...load, items, aboard: shuffled(random, KINDS).slice(0, 2) };
     }

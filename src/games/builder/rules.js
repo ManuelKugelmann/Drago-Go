@@ -15,7 +15,7 @@ export const BRIDGES = 2; // a round
 // Who goes over the bridges of a round, in turn, and with it what the round asks for besides the planks:
 //   walk  – dragons on foot: the planks are all the work, so there is one bridge more
 //   cart  – the dragon pulls its wagon: the wagon is loaded
-//   train – the heavy one: its struts are paid for and set
+//   train – the heavy one: what it carries is reckoned, then its struts are set
 // Only for the train the child braces the bridge; for the others it stands on its struts as soon as the deck is closed.
 // built: rounds the child has ended so far. A round never mixes them: it shows two kinds of work at most.
 const CROSSINGS = ['walk', 'cart', 'train'];
@@ -100,12 +100,12 @@ export function miss(missed, step) {
     if (!missed.includes(step)) missed.push(step);
 }
 
-/** bridges: [{ site, missed, cargo, price }] -> { asked: things there were to work out, right: of them at the first go }.
- *  Every plank of a closed deck is one, and so are the price that was paid and the load of a wagon that went ({ done, missed } each). */
+/** bridges: [{ site, missed, cargo, weight }] -> { asked: things there were to work out, right: of them at the first go }.
+ *  Every plank of a closed deck is one, and so are what the train carries, once written, and the load of a wagon that went ({ done, missed } each). */
 export function tallyOf(bridges) {
     let asked = 0, right = 0;
-    for (const { site, missed, cargo, price } of bridges) {
-        const steps = isClosed(site) ? laidPlanks(site).length : 0, acts = [cargo, price].filter((act) => act?.done);
+    for (const { site, missed, cargo, weight } of bridges) {
+        const steps = isClosed(site) ? laidPlanks(site).length : 0, acts = [cargo, weight].filter((act) => act?.done);
         asked += steps + acts.length;
         right += steps - missed.filter((step) => step < steps).length + acts.filter((act) => !act.missed).length;
     }

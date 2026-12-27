@@ -67,11 +67,19 @@
 
 /* "Los!" beside a pile that needs the room (view.js makes it narrower on a narrow window) */
 .builder-go.builder-slim { font-size: 19px; }
-/* "Zahlen" is longer than "Los!" and stands on the same button */
-.builder-go.builder-wordy { font-size: 21px; }
-.builder-go.builder-slim.builder-wordy { font-size: 15px; }
-
-/* the money for the struts lies on the places of the pile (purse.js); a finger goes through it to the picture */
-.builder-purse { position: absolute; inset: 0; pointer-events: none; }
-.builder-purse > .money { position: absolute; }
-.builder-purse > .money[hidden] { display: none; }
+/* what the train carries is asked in a bubble at the dragon, the number is written in it (clear/ask.js places it); a finger goes past it to the picture */
+.builder-asks { position: absolute; inset: 0; pointer-events: none; }
+.builder-asks > .clear-ask {
+    --slab: url(/art/kit/slab-1.webp);
+    z-index: 3;
+    left: 0;
+    width: min(330px, calc(100% - 16px));
+    padding: 10px 10px 12px;
+    color: var(--ink);
+    translate: none;
+    opacity: 1;
+    visibility: visible;
+    transition: none;
+    text-align: center;
+    pointer-events: auto;
+}
