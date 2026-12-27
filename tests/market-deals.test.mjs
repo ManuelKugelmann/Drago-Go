@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { MONEY } from '../src/games/coins.js';
-import { GOODS, TILL } from '../src/data/market.js';
+import { GOODS, STALLS, TILL } from '../src/data/market.js';
 import { PRICES } from '../src/data/prices.js';
 import { AT_ONCE, LAST_BERRIES, MOST_STARS, counted, help, levelOf, priceHow, pricesOf, roomFor, sale, sellable, settle, starsLeft } from '../src/market/deals.js';
 import { euros, laidWith, moneyEntry } from '../src/tasks/money.js';
@@ -12,6 +12,7 @@ import { MATHS } from '../src/tasks/topics.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = [1, 2, 3, 4, 5, 6, 7, 10], CLOSED = [[], ['math:times'], ['math:divide'], ['math:money'], ['math:times', 'math:divide', 'math:money']];
+const FRUIT = STALLS.fruit.goods;
 const valueOf = (text) => { const [number, unit] = text.split('\u00a0'); return Math.round(Number(number.replace(',', '.')) * (unit === '€' ? 100 : 1)); };
 
 test('an amount is written as one says it, and read back it is the same', () => {
@@ -43,17 +44,19 @@ test('every grade has prices for what bridges are built of', () => {
 });
 
 test('the last berries stay in the basket, and only what is there is sold', () => {
-    assert.deepEqual(sellable({ food: LAST_BERRIES, treats: {} }), {});
-    assert.deepEqual(sellable({ food: 5, treats: { nut: 4, salt: 2 } }), { nut: 4, berry: 2 });
-    assert.equal(sellable({ food: 20, treats: {} }).berry, AT_ONCE);
+    assert.deepEqual(sellable({ food: LAST_BERRIES, treats: {} }, FRUIT), {});
+    assert.deepEqual(sellable({ food: 5, treats: { nut: 4, salt: 2 } }, FRUIT), { nut: 4, berry: 2 });
+    assert.equal(sellable({ food: 20, treats: {} }, FRUIT).berry, AT_ONCE);
     assert.equal(roomFor('berry', { food: 20, treats: {} }), 0);
     assert.equal(roomFor('fig', { food: 0, treats: { fig: 7 } }), 2);
+    assert.deepEqual(sellable({ food: 5, treats: { nut: 4 }, materials: { wood: 12, crystal: 3 } }, STALLS.supplies.goods), { wood: AT_ONCE });
+    assert.equal(roomFor('wood', { materials: { wood: 90 } }), 9);
 });
 
 test('what is asked fits the class: no rows before they are learned, no comma before grade 3, no dividing before it is known', () => {
     for (const grade of GRADES) for (const closed of CLOSED) for (let seed = 0; seed < 120; seed++) {
-        const random = seeded(seed), level = levelOf(grade, closed), id = Object.keys(GOODS)[seed % 5], many = 1 + (seed % AT_ONCE), { pays } = pricesOf(random, level)[id];
-        for (const one of [sale(random, { id, many, pays }, level), help(random, level)]) {
+        const random = seeded(seed), level = levelOf(grade, closed), id = Object.keys(GOODS)[seed % Object.keys(GOODS).length], stall = STALLS.fruit.goods.includes(id) ? STALLS.fruit : STALLS.supplies, many = 1 + (seed % AT_ONCE), { pays } = pricesOf(random, level)[id];
+        for (const one of [sale(random, { id, many, pays }, level), help(random, level, stall.goods)]) {
             const words = [one.text, one.shown, one.how].join(' '), what = `${grade} [${closed}] ${words}`;
             if (grade < 3 || closed.includes('math:money')) assert.ok(!/,\d|\bct\b/.test(words), what);
             if (grade < 2 || closed.includes('math:times')) assert.ok(!words.includes('·') && !words.includes(' je '), what);

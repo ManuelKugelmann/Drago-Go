@@ -1,16 +1,17 @@
-// "Markt": the dragons' market on the painted square. At the fruit stall the child sells what it has grown and found, helps at the till and pays for what it takes along, every time with a sum of its
+// "Markt": the dragons' market on the painted square, with a stall for fruit and one for building material. There the child sells what it has grown and found, helps at the till and pays for what it takes along, every time with a sum of its
 // grade (deals.js). There is no money of the game's own: what is left when the child goes becomes stars. The place: layout.js, stall.js, till.js.
 import './market.css';
 import { hangAmbient } from '../ambient/hang.js';
 import { artPath } from '../art.js';
 import { element } from '../base/dom.js';
 import { START_FOOD, addFood } from '../care/food.js';
+import { gather as putIn, spend, validMaterials } from '../care/materials.js';
 import { MOST_TREATS, addTreat, treatsOf, useTreat } from '../care/treats.js';
 import { createAsk } from '../clear/ask.js';
 import { thingPicture } from '../clear/material.js';
 import { pickSpecies } from '../data/dragons.js';
 import { LIGHTS } from '../data/light.js';
-import { GOODS, MARKET } from '../data/market.js';
+import { GOODS, MARKET, STALLS } from '../data/market.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { createLean } from '../encounter/lean.js';
 import { letFall } from '../encounter/falling.js';
@@ -34,18 +35,18 @@ import { pick } from '../tasks/chance.js';
 import { euros, laidWith } from '../tasks/money.js';
 import { AT_ONCE, counted, help, levelOf, priceHow, pricesOf, roomFor, sale, sellable, settle, starsLeft } from './deals.js';
 import { flyGoods } from './flying.js';
-import { ASIDE, EYE, SQUARE, layoutOf } from './layout.js';
+import { ASIDE, EYE, ROW, SQUARE, layoutOf } from './layout.js';
 import { createStall } from './stall.js';
 import { createTill } from './till.js';
 
-const DAY = 864e5, TRIES = 3, LAY_MS = 420, BYE_MS = 2200, STILL_MS = 66; // tries until a way to pay is shown; from coin to coin then
+const DAY = 864e5, TRIES = 3, LAY_MS = 420, BYE_MS = 2200, STILL_MS = 66, WALK = 1.3, FAR = 0.18; // tries until a way to pay is shown; from coin to coin then; seconds from stall to stall; how much of a step the square moves
 const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x}px;top:${y}px;width:${width}px;height:${height}px`; };
 
 /** friend: the dragon that came along, with its `growth`, or null; grade: the child's. Resolves when the child goes back, with { dealt: how often something was sold, bought or counted }. */
 export async function openMarket({ friend, grade }) {
-    const [storedFood, storedTreats, learn] = await Promise.all([load('food', START_FOOD), load('treats', {}), createLearner(friend)]);
-    const random = Math.random, level = levelOf(grade, closed()), prices = pricesOf(random, level), day = Math.floor(Date.now() / DAY), species = pickSpecies((day * 0.381966) % 1); // another one sells every day
-    let basket = { food: storedFood, treats: treatsOf(storedTreats) }, money = 0;
+    const [storedFood, storedTreats, storedMaterials, learn] = await Promise.all([load('food', START_FOOD), load('treats', {}), load('materials', {}), createLearner(friend)]);
+    const random = Math.random, level = levelOf(grade, closed()), prices = pricesOf(random, level), day = Math.floor(Date.now() / DAY), names = Object.keys(STALLS);
+    let basket = { food: storedFood, treats: treatsOf(storedTreats), materials: validMaterials(storedMaterials) }, money = 0;
 
     return new Promise((done) => {
         const screen = element('div', 'market'), square = element('div', 'market-square'), spot = element('div', 'market-friend'), says = Object.assign(element('button', 'world-bubble market-says'), { type: 'button', hidden: true });
@@ -62,7 +63,12 @@ export async function openMarket({ friend, grade }) {
         hangLights(screen, { place: light.place, dragon: light.dragon, things: light.things });
 
         let over = false, deal = null, tried = 0, turn = 0, last = '', dealt = 0; // dealt: right answers and things paid; deal: { good, many } that is being bought, or { question }; turn: so many deals so far, one id for each question
-        const stall = createStall({ seller: { dragon: { id: 'market', seed: day, species: species.id, category: species.category }, growth: 0.5 }, onCrate: take });
+        let name = 'fruit', stall = setUp(name); // where the child stands
+        /** Another dragon sells there every day. */
+        function setUp(which) {
+            const species = pickSpecies((day * 0.381966 + names.indexOf(which) / names.length) % 1);
+            return createStall({ name: which, seller: { dragon: { id: `market-${which}`, seed: day, species: species.id, category: species.category }, growth: 0.5 }, onTake: take, onWalk: walkOver });
+        }
         const till = createTill({ kinds: level.till, onSell: sell, onHelp: lend, onPay: pay, onBack: putBack });
         screen.append(square, stall.node, spot, till.node, header, says);
         document.body.append(screen);
@@ -78,7 +84,7 @@ export async function openMarket({ friend, grade }) {
             ask.close();
             till.clear();
             stall.price(null);
-            const have = sellable(basket);
+            const have = sellable(basket, STALLS[name].goods);
             till.basket(have, money);
             say(line ?? (Object.keys(have).length || money ? MARKET.hello : MARKET.empty));
         }
@@ -109,19 +115,19 @@ export async function openMarket({ friend, grade }) {
             money += question.gives;
             if (good) {
                 store(good, -many);
-                flyGoods(screen, GOODS[good].art, many, till.goodsBox(), stall.crate(good).getBoundingClientRect());
+                flyGoods(screen, GOODS[good].art, many, till.goodsBox(), stall.heap(good).getBoundingClientRect());
             }
         }
         function sell(good) {
-            const many = sellable(basket)[good];
+            const many = sellable(basket, STALLS[name].goods)[good];
             let first = true;
             put(() => { const pays = first ? prices[good].pays : pick(random, level.pays(good)); first = false; return sale(random, { id: good, many, pays }, level); }, { good, many });
         }
-        function lend() { put(() => help(random, level)); }
+        function lend() { put(() => help(random, level, STALLS[name].goods)); }
 
-        /** A crate is tapped: one piece more is taken out of it. */
+        /** What lies on the counter is tapped: one piece more is taken. */
         function take(good) {
-            if (over || ask.at()) return;
+            if (over || walk || ask.at()) return;
             const many = deal?.good === good ? deal.many + 1 : 1, { asks } = prices[good];
             stall.price(`je\u00a0${euros(asks)}`);
             if (roomFor(good, basket) < many) return say(MARKET.full);
@@ -175,16 +181,45 @@ export async function openMarket({ friend, grade }) {
                 basket = { ...basket, food: change(basket.food) };
                 return update('food', START_FOOD, change).catch((error) => console.warn(error));
             }
+            if (GOODS[good].material) {
+                const change = (purse) => (many > 0 ? putIn(purse, { [good]: many }) : spend(purse, { [good]: -many }));
+                basket = { ...basket, materials: change(basket.materials) };
+                return update('materials', {}, change).catch((error) => console.warn(error));
+            }
             const change = (treats) => { let next = treatsOf(treats); for (let i = 0; i < Math.min(MOST_TREATS, Math.abs(many)); i++) next = (many > 0 ? addTreat : useTreat)(next, good); return next; };
             basket = { ...basket, treats: change(basket.treats) };
             return update('treats', {}, change).catch((error) => console.warn(error));
         }
 
         // ---------- the place ----------
-        let place = null, stopMoving = () => {};
+        let place = null, stopMoving = () => {}, at = ROW[name].at, walk = null; // at: metres along the row, where the eye is; walk: { to, stall, from, gone } on the way to the neighbour
+        /** To the stall beside this one: both stand there until the child has arrived. */
+        function walkOver() {
+            if (over || walk || ask.at() || deal) return;
+            const to = STALLS[name].to, next = setUp(to);
+            walk = { to, stall: next, from: at, gone: 0 };
+            says.hidden = true;
+            till.wait();
+            stall.node.after(next.node);
+            px(next.node, place.stall);
+            next.node.style.setProperty('--scale', place.scale);
+            next.node.style.translate = `${(ROW[to].at - at) * place.unit}px 0`;
+            live?.set({ facing: ROW[to].at < at ? 'left' : 'right' });
+            live?.action('walk');
+        }
+        function arrive() {
+            stall.stop();
+            ({ to: name, stall } = walk);
+            at = ROW[name].at;
+            walk = null;
+            lay();
+            live?.action('stand');
+            live?.set({ facing: ROW[name].friend > 0.5 ? 'left' : 'right' });
+            rest();
+        }
         const layers = [];
         function lay() {
-            const next = layoutOf(screen.clientWidth, screen.clientHeight), first = place?.across !== next.across;
+            const next = layoutOf(screen.clientWidth, screen.clientHeight, name), first = place?.across !== next.across;
             place = next;
             screen.classList.toggle('across', place.across);
             if (first) {
@@ -201,14 +236,29 @@ export async function openMarket({ friend, grade }) {
             const { x, foot, tall } = place.friend, high = tall / 0.85, wide = high * 1.5, floor = parseFloat(spot.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
             px(spot, { x: x - wide / 2, y: foot - high * floor, width: wide, height: high });
         }
-        const lean = createLean(), nearer = [];
+        /** On the way: the eye goes along the row, and the own dragon to its side of the next stall. */
+        function go(passed) {
+            walk.gone = Math.min(1, walk.gone + passed / WALK);
+            const soft = walk.gone * walk.gone * (3 - 2 * walk.gone), a = place.friend.x, b = layoutOf(screen.clientWidth, screen.clientHeight, walk.to).friend.x;
+            at = walk.from + (ROW[walk.to].at - walk.from) * soft;
+            spot.style.marginLeft = `${(b - a) * soft}px`;
+            if (walk.gone === 1) { spot.style.marginLeft = ''; arrive(); }
+        }
+        const lean = createLean();
+        let nearer = 9;
         let was = performance.now();
-        const loop = createLoop((at) => {
-            const eye = -lean.at(Math.min(0.1, (at - was) / 1000)) * ASIDE;
-            was = at;
-            if (Math.abs(eye - (nearer[0] ?? 9)) < 0.0004) return STILL_MS;
-            nearer[0] = eye;
-            for (const [node, unit] of [[square, place.unit * 0.18], [stall.node, place.unit], [spot, place.unit * 1.12], [till.node, place.unit * 1.7]]) node.style.translate = `${(eye * unit).toFixed(1)}px 0`;
+        const loop = createLoop((time) => {
+            const passed = Math.min(0.1, (time - was) / 1000), eye = -lean.at(passed) * ASIDE;
+            was = time;
+            if (walk) go(passed);
+            if (!walk && Math.abs(eye - nearer) < 0.0004) return STILL_MS;
+            nearer = walk ? 9 : eye;
+            const shift = (node, metres, unit) => { node.style.translate = `${(metres * unit).toFixed(1)}px 0`; }, middle = (ROW.fruit.at + ROW.supplies.at) / 2;
+            shift(square, eye * FAR + (middle - at) * Math.min(FAR, (place.square.spare * 0.45) / (Math.abs(middle) * place.unit)), place.unit);
+            shift(stall.node, eye + ROW[name].at - at, place.unit);
+            if (walk) shift(walk.stall.node, eye + ROW[walk.to].at - at, place.unit);
+            shift(spot, eye, place.unit * 1.12);
+            shift(till.node, eye, place.unit * 1.7);
             return 0;
         }, () => topScreenLately() !== screen);
         const watcher = new ResizeObserver(lay), dry = letFall(till.node, sky, () => topScreenLately() !== screen);

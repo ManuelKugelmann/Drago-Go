@@ -1,6 +1,7 @@
-// What is reckoned at the fruit stall: what the harvest brings, what is to be paid, and the help at the till. Pure; chance comes from the injected `random`.
+// What is reckoned at the stalls: what the harvest brings, what is to be paid, and the help at the till. Pure; chance comes from the injected `random`.
 // A question: { text, entry: how the answer is written (tasks/entry.js), shown: with its answer, how: worked out, said after a miss, key, gives: cents that lie on the table then, chapter }
 import { MAX_FOOD } from '../care/food.js';
+import { MATERIALS, validMaterials } from '../care/materials.js';
 import { MOST_TREATS, treatsOf } from '../care/treats.js';
 import { GOODS, TILL } from '../data/market.js';
 import { PRICES } from '../data/prices.js';
@@ -9,7 +10,7 @@ import { euros, laidWith, moneyEntry } from '../tasks/money.js';
 import { divideWhy, minusWhy, plusWhy, timesWhy } from '../tasks/why.js';
 
 /** So many berries stay in the basket for hungry dragons; so many pieces are sold or bought at once; for so many cents there is a star when the child goes, and so many stars at the most. */
-export const LAST_BERRIES = 3, AT_ONCE = 9, STAR_CENTS = 500, MOST_STARS = 5;
+export const LAST_BERRIES = 3, AT_ONCE = 9, MOST_MATERIAL = 99, STAR_CENTS = 500, MOST_STARS = 5;
 const TIMES = 'math:times', DIVIDE = 'math:divide', MONEY = 'math:money';
 
 /** Which prices a good has: the cheap ones their own, as far as the grade reckons with cents or they are whole euros. */
@@ -30,13 +31,16 @@ export function pricesOf(random, { prices, cents }) {
     }));
 }
 
-/** What of the basket can be sold: { [good]: how many at once }. basket: { food, treats } as stored */
-export function sellable({ food, treats }) {
-    const have = { ...treatsOf(treats), berry: Math.max(0, (Number(food) || 0) - LAST_BERRIES) };
-    return Object.fromEntries(Object.keys(GOODS).map((id) => [id, Math.min(AT_ONCE, have[id] ?? 0)]).filter(([, many]) => many > 0));
+/** What can be sold at a stall: { [good]: how many at once }. goods: what it deals in; basket: { food, treats, materials } as stored */
+export function sellable({ food, treats, materials }, goods) {
+    const have = { ...treatsOf(treats), ...validMaterials(materials), berry: Math.max(0, (Number(food) || 0) - LAST_BERRIES) };
+    return Object.fromEntries(goods.map((id) => [id, Math.min(AT_ONCE, have[id] ?? 0)]).filter(([, many]) => many > 0));
 }
-/** How many of a good still fit into the basket. */
-export const roomFor = (id, { food, treats }) => (id === 'berry' ? MAX_FOOD - (Number(food) || 0) : MOST_TREATS - (treatsOf(treats)[id] ?? 0));
+/** How many of a good the child still has room for. */
+export function roomFor(id, { food, treats, materials }) {
+    if (MATERIALS.includes(id)) return MOST_MATERIAL - validMaterials(materials)[id];
+    return id === 'berry' ? MAX_FOOD - (Number(food) || 0) : MOST_TREATS - (treatsOf(treats)[id] ?? 0);
+}
 
 export const counted = (id, many) => `${many} ${many === 1 ? GOODS[id].one : GOODS[id].many}`;
 
@@ -62,10 +66,10 @@ export function sale(random, { id, many, pays }, { rows, cents }) {
     return { text: `${counted(id, many)}: Ich zahle ${euros(pays)} und lege ${euros(more)} dazu. Was bekommst du?`, entry: moneyEntry(all), shown: `${euros(pays)} + ${euros(more)} = ${euros(all)}`, how: plusHow(pays, more), key: `sale:${pays}+${more}`, gives: all, chapter: null };
 }
 
-/** The help at the till: so nobody who has nothing to sell stands there in vain. `lies`: coins that lie on the table and are counted */
-export function help(random, level) {
+/** The help at the till: so nobody who has nothing to sell stands there in vain. goods: what the stall deals in; `lies`: coins that lie on the table and are counted */
+export function help(random, level, goods) {
     const kinds = ['count', ...(level.grade > 1 ? ['change', 'change'] : []), ...(level.shares ? ['one', 'one'] : [])];
-    return { ...HELP[pick(random, kinds)](random, level), gives: 500 };
+    return { ...HELP[pick(random, kinds)](random, level, GOODS[pick(random, goods)]), gives: 500 };
 }
 const HELP = {
     count(random, { till, cents }) {
@@ -74,14 +78,14 @@ const HELP = {
         const steps = lies.slice(1).map((one) => { const step = `${euros(at)} + ${euros(one)} = ${euros(at + one)}`; at += one; return step; });
         return { text: 'Zähl das Geld! Wie viel liegt da?', lies, entry: moneyEntry(all), shown: `Da liegen ${euros(all)}.`, how: steps.join('. ') + (steps.length ? '.' : ''), key: `count:${lies.join(',')}`, chapter: null };
     },
-    change(random, { cents }) {
+    change(random, { cents }, good) {
         const paid = pick(random, cents ? [500, 1000, 2000] : [1000, 2000]), price = cents ? integer(random, paid / 10 - 48, paid / 10 - 11) * 10 : integer(random, paid / 100 - 9, paid / 100 - 1) * 100, back = paid - price, euro = Math.ceil(price / 100) * 100;
         const how = price % 100 === 0 ? minusWhy(paid / 100, price / 100) : `Von ${euros(price)} bis ${euros(euro)} sind es ${euros(euro - price)}, dann bis ${euros(paid)} noch ${euros(paid - euro)}.`;
-        return { text: `${GOODS[pick(random, Object.keys(GOODS))].many} für ${euros(price)}. Ein Drache gibt mir ${euros(paid)}. Was bekommt er zurück?`, entry: moneyEntry(back), shown: `${euros(paid)} − ${euros(price)} = ${euros(back)}`, how, key: `change:${paid}-${price}`, chapter: null };
+        return { text: `${good.loose} für ${euros(price)}. Ein Drache gibt mir ${euros(paid)}. Was bekommt er zurück?`, entry: moneyEntry(back), shown: `${euros(paid)} − ${euros(price)} = ${euros(back)}`, how, key: `change:${paid}-${price}`, chapter: null };
     },
-    one(random, { grade }) {
-        const by = grade === 2 ? pick(random, [2, 5, 10]) : integer(random, 3, 9), one = integer(random, 2, 9), good = GOODS[pick(random, Object.keys(GOODS).filter((id) => id !== 'cress'))];
-        return { text: `${by} Körbe ${good.many} kosten ${euros(by * one * 100)}. Was kostet 1 Korb?`, entry: moneyEntry(one * 100), shown: `${by * one} : ${by} = ${one}`, how: divideWhy(by * one, by), key: `one:${by * one}:${by}`, chapter: DIVIDE };
+    one(random, { grade }, { loose, pack }) {
+        const by = grade === 2 ? pick(random, [2, 5, 10]) : integer(random, 3, 9), one = integer(random, 2, 9);
+        return { text: `${by} ${pack[1]} ${loose} kosten ${euros(by * one * 100)}. Was kostet 1 ${pack[0]}?`, entry: moneyEntry(one * 100), shown: `${by * one} : ${by} = ${one}`, how: divideWhy(by * one, by), key: `one:${by * one}:${by}`, chapter: DIVIDE };
     },
 };
 

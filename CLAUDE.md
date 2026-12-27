@@ -129,7 +129,7 @@ src/garden/             "Drachengarten" and the star balance; at what is finishe
 src/farm/               "Drachenacker", the way there leads out of the garden: beds that are sown, watered, weeded and harvested, with questions about nature (rules in src/care/crops.js, plants in
                         src/data/crops.js, questions in src/data/nature.js); nothing withers; beside them things are built out of what was gathered (src/data/farmBuilds.js)
 src/land/               "Drachenland", the endless land behind the garden: earth is dug, and walls, ladders and lamps are built freely out of what was gathered; a dragon goes along (data in src/data/land.js)
-src/market/             "Markt", the dragons' market on the painted square (from the garden's signpost, and behind some portals on the map): the harvest is sold, the till is helped with, what is taken along is
+src/market/             "Markt", the dragons' market on the painted square (from the garden's signpost, and behind some portals on the map): the harvest is sold at one stall, building material at the next, the till is helped with, what is taken along is
                         paid coin by coin (rules in deals.js, prices by grade in src/data/prices.js, goods and words in src/data/market.js; layout.js: one eye for square, stall and table)
 src/station/             "Bahnhof", the way to the market by train, on a platform in the lake: clock and board are read, tickets and sparks reckoned (numbers by grade and words in src/data/station.js, questions in
                         journey.js, one eye for all in layout.js); trip.js: station, then market. The train: public/art/station/, cut by scripts/cut-engine.py
