@@ -20,15 +20,16 @@ let recent = []; // the last questions at any piece, so none comes twice in a ro
 let counts = [];
 
 /** A question of a place whose answer is a number: it is written like that of a task. */
-function asWritten({ text, answers, right, entry, chapter = null }) {
+function asWritten({ text, answers, right, entry, signs = null, chapter = null }) {
     const task = { input: 'number', question: text, answer: entry ? entry.numbers.join(' ') : answers[right], chapter };
     task.entry = entry ?? entryOf(task);
+    if (signs) task.entry = { ...task.entry, signs };
     return { task, entry: task.entry, answers: answers ?? [] };
 }
 
 /**
  * host: what it lies in. subject: of the dragon that asks; grade: the child's. onAnswer(id, right): at once, before it is shown.
- * own(id): another question than one of its subject, { text, answers, right, key, why: said after the answer, typed: its answer is a number to be written }, or null;
+ * own(id): another question than one of its subject, { text, answers, right, key, why: said after the answer, typed: its answer is a number to be written, signs: keys beside the digits, [','] }, or null;
  *   instead of answers and right also { entry: how it is written (tasks/entry.js), shown: the whole sum, how: worked out, said after a miss, chapter }.
  * -> { open(id), at(), offer(text, ways, box): see there, place({ x, y, height }: the dragon on the screen, top: so far down hangs something), close(), drop() }; done(id): the right answer was seen
  */

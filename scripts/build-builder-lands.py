@@ -54,13 +54,13 @@ def keyed(a, drops):
         spot = np.zeros((high + 2, wide + 2), np.uint8); cv2.floodFill((a * 255).astype(np.uint8), spot, (x, y), 0, (9, 9, 9), (9, 9, 9), 4 | cv2.FLOODFILL_FIXED_RANGE | cv2.FLOODFILL_MASK_ONLY); gone |= cv2.dilate(spot[1:-1, 1:-1], ROUND(7))
     off[gone > 0] = 0; thick = cv2.morphologyEx((off > 0.1).astype(np.uint8), cv2.MORPH_OPEN, ROUND(25)); off[(cv2.dilate(gone, ROUND(81)) > 0) & (cv2.dilate(thick, ROUND(7)) == 0)] = 0  # wisps at its edge
     cover = step((off - 0.045) / 0.12); parts, many = ndi.label(cover > 0.3); sizes = np.bincount(parts.ravel()); cover *= np.isin(parts, np.flatnonzero(sizes < 400), invert=True) | (parts == 0) & (cv2.dilate((np.isin(parts, np.flatnonzero(sizes >= 400)) & (parts > 0)).astype(np.uint8), ROUND(5)) > 0)
-    return cover, np.where((cover > 0.02)[..., None], paper + (a - paper) / np.maximum(cover, 0.25)[..., None], a).clip(0, 1)
+    return gone, cover, np.where((cover > 0.02)[..., None], paper + (a - paper) / np.maximum(cover, 0.25)[..., None], a).clip(0, 1)
 
 
 def banks(a, side, drops, white=False):
     """-> for both banks how much of every spot belongs to it, and the painting without paper. Over the road the paper says it, under it the model."""
     high, wide = a.shape[:2]; whole = cv2.resize(side, (wide, high), interpolation=cv2.INTER_NEAREST); trees = whole > 2; whole = np.where(trees, whole - 2, whole)
-    rows = np.arange(high)[:, None] / CELL; over = 1 - step((rows - 18.5) / 0.5); key, clean = keyed(a, drops)
+    rows = np.arange(high)[:, None] / CELL; over = 1 - step((rows - 18.5) / 0.5); gone, key, clean = keyed(a, drops)
     if white: whole_snow = ndi.binary_fill_holes(key > 0.5); clean = np.where((whole_snow & (key < 0.95))[..., None], a, clean); key = np.maximum(key, cv2.GaussianBlur(cv2.erode(whole_snow.astype(np.uint8), ROUND(5)).astype(np.float32), (0, 0), 1.5))
     nearest = ndi.distance_transform_edt(whole == 0, return_distances=False, return_indices=True); owner = whole[nearest[0], nearest[1]]; filled = ndi.binary_fill_holes(key > 0.5); covers = []
     for one in (1, 2):
@@ -68,9 +68,9 @@ def banks(a, side, drops, white=False):
         ground = cv2.erode(((whole == one) & ~trees & filled).astype(np.uint8), ROUND(15)).astype(np.float32); ground = cv2.GaussianBlur(ground, (0, 0), 3)  # pale spots in the ground are no paper
         covers.append(over * np.maximum(key * (owner == one), ground) + (1 - over) * there * np.maximum(key, step((rows - 19.4) / 0.4)))
     solid = np.maximum(*covers) > 0.93; near = ndi.distance_transform_edt(~solid, return_distances=False, return_indices=True); rim = np.maximum(*covers); a = np.where((over > 0.5)[..., None], clean, np.where(((rim > 0.02) & ~solid)[..., None], a[near[0], near[1]] * 0.75 + a * 0.25, a))
-    low = step((rows - 19.2 - 1.4) / 0.8)
+    low = step((rows - 19.2 - 1.4) / 0.8); paper = cv2.GaussianBlur(cv2.dilate(gone, ROUND(9)).astype(np.float32), (0, 0), 2)  # over the river, too
     for k, one in enumerate((1, 2)):
-        down = ndi.distance_transform_edt((whole != one) | trees); mirror = step(1 - down / (MIRRORED * CELL * (0.35 + 0.65 * low))) * low * cv2.GaussianBlur((whole != 3 - one).astype(np.float32), (0, 0), 3); covers[k] = 1 - (1 - covers[k]) * (1 - mirror)
+        down = ndi.distance_transform_edt((whole != one) | trees); mirror = step(1 - down / (MIRRORED * CELL * (0.35 + 0.65 * low))) * low * cv2.GaussianBlur((whole != 3 - one).astype(np.float32), (0, 0), 3); covers[k] = (1 - (1 - covers[k]) * (1 - mirror)) * (1 - paper)
     return covers, a
 
 
@@ -80,9 +80,22 @@ def save(a, name, quality): a = (a.clip(0, 1) * 255 + 0.5).astype(np.uint8); Ima
 LOW = lambda high: 1 - step((np.arange(high) / CELL - (high / CELL - END)) / END)
 
 
+# plants that the painter put before the river: [x0, x1, y0, px to the right where there is plain water], px of the finished back, which goes round
+PLANTS = {'water': [(1640, 2354, 1160, 650)], 'desert': [(1830, 2520, 1108, 700), (1590, 1904, 1180, -500)]}
+
+
+def cleared(a, land):
+    """The river without what grows in front of it: water from beside it, softly at the edges."""
+    high, wide = a.shape[:2]; out = a.copy()
+    for x0, x1, y0, aside in PLANTS.get(land, []):
+        x, y = np.arange(x0, x1), np.arange(y0, high); across = step((x - x0) / 60) * step((x1 - 1 - x) / 60); share = (step((y - y0) / 26)[:, None] * across)[..., None]
+        out[np.ix_(y, x % wide)] = a[np.ix_(y, (x + aside) % wide)] * share + out[np.ix_(y, x % wide)] * (1 - share)
+    return out
+
+
 def back(land, file):
     a = calmed(painting(file), land); high, wide = a.shape[:2]; river = a[-round(1.5 * CELL):-round(0.9 * CELL)].reshape(-1, 3).mean(0)
-    print(land, 'back', save(wrapped(np.dstack([a, np.broadcast_to(LOW(high)[:, None], (high, wide))])), f'back-{land}.webp', 80), 'KB, river', '#%02x%02x%02x' % tuple(int(v * 255) for v in river))
+    print(land, 'back', save(cleared(wrapped(np.dstack([a, np.broadcast_to(LOW(high)[:, None], (high, wide))])), land), f'back-{land}.webp', 80), 'KB, river', '#%02x%02x%02x' % tuple(int(v * 255) for v in river))
 
 
 def pair(land, bend, file, side, *drops):

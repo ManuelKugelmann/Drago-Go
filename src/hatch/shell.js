@@ -11,7 +11,7 @@ const PARTS = Object.keys(DRAWN);
 /** px of both pictures; where the egg stands in them, and how high it is there */
 export const VIEW = { wide: 640, high: 640, foot: [320, 520], egg: 280 };
 const SCALE = VIEW.egg / SIZE.egg[1];
-// The embers are all of the bed's picture without its stones, px there: their middle, half their width and height; and so far they lie behind the egg's foot, px of VIEW
+// The embers in the bed's picture, px there: their middle, half their width and height; and so far they lie behind the egg's foot, px of VIEW
 export const COALS = { at: [260, 96], half: [206, 58], behind: 92 };
 /** The hatchling: so much higher than the egg, it fills so much of its picture, and as a share of the egg's height: how high it stands in the shell when it has come up. */
 export const TALLER = 1.3, FIGURE = 0.85, INNER = 0.2;
