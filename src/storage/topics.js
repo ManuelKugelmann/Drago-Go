@@ -1,27 +1,25 @@
-// The topics of the running school year: what the class has had is stored on the device as `topics`.
-// They are ticked on the pages of an exercise book, one for each subject ("Was hattet ihr schon?"); every few days, at the start of the game,
-// there is one question.
+// How far the class has come in the topics of the running school year, stored on the device as `topics`.
+// It is written on the pages of an exercise book, one for each subject ("Wie weit seid ihr?"): every line is one of three things, and a tap
+// makes it the next one. At first it says what a class has usually had by then. Every few days, at the start of the game, there is one question.
 import './topics.css';
 import { load, save, update } from './storage.js';
 import { setClosed } from './learned.js';
 import { SUBJECTS } from '../data/dragons.js';
 import { START_FOOD, addFood } from '../care/food.js';
-import { topicsFor, topicsState, allHad, closedTopics, nextQuestion, answered, withHad } from './topics-value.js';
+import { STAGES, allHad, answered, forTasks, nextQuestion, stageOf, topicsFor, topicsState, usualBy, withStages, yearGone } from './topics-value.js';
 import { kitMark } from '../kit/kit.js';
 import { artPath } from '../art.js';
 import { leaves, turnPage, wipeToTurn } from '../page-turn.js';
 import { openAsking, wall } from './asking.js';
 import { woodenSign } from './sign.js';
+import { today } from './today.js';
 
 const KEY = 'topics';
-const DAY_MS = 86400000;
-
-/** Today as a day number in local time. */
-const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / DAY_MS);
+const SAYS = { not: 'noch nicht', now: 'gerade dran', can: 'kann ich' }, PRESSED = { not: 'false', now: 'mixed', can: 'true' };
 
 async function keep(state) {
     await save(KEY, state);
-    setClosed(closedTopics(state));
+    setClosed(forTasks(state));
     return state;
 }
 
@@ -36,17 +34,17 @@ export async function ensureTopics(grade, { known = false } = {}) {
 
 const upper = (name) => name[0].toUpperCase() + name.slice(1);
 
-const ROW_PX = 48; // a line to tick is at least this high
+const ROW_PX = 56; // a line is at least this high: two rows for a long name and what is said about it
 
-/** The pages with this grade's topics, a box to tick for each. scene: see asking.js. Resolves when the child is through; no topics, no page. */
+/** The pages with this grade's topics. scene: see asking.js; known: see ensureTopics(). Resolves when the child is through; no topics, no page. */
 export async function askTopics(grade, subjects, scene, { known = false } = {}) {
-    const state = await ensureTopics(grade, { known });
+    const stored = await ensureTopics(grade, { known }), state = known ? stored : usualBy(stored, subjects, yearGone(new Date().getMonth()));
     const topics = topicsFor(grade, subjects);
     if (!topics.length) return;
-    const bySubject = [...new Set(topics.map(({ subject }) => subject))].map((subject) => topics.filter((topic) => topic.subject === subject)), had = new Set(state.had);
+    const bySubject = [...new Set(topics.map(({ subject }) => subject))].map((subject) => topics.filter((topic) => topic.subject === subject)), stages = Object.fromEntries(topics.map(({ id }) => [id, stageOf(state, id)]));
     const world = scene.ask({
-        title: 'Was hattet ihr schon?',
-        hint: 'Hake ab, was ihr in der Schule gelernt habt. Nur danach fragen dich die Drachen.',
+        title: 'Wie weit seid ihr?',
+        hint: 'Stimmt das so? Tippe auf eine Zeile, um sie zu ändern.',
         world: `${wall('<div class="page"><h3></h3><div class="page-lines"></div><small class="page-number"></small></div>')}
             <div class="asking-foot"><button type="button" class="secondary page-back">Zurück</button><button type="button" class="subjects-done"></button></div>`,
     });
@@ -59,7 +57,7 @@ export async function askTopics(grade, subjects, scene, { known = false } = {}) 
         page.querySelector('h3').textContent = SUBJECTS[bySubject[group][0].subject].name + (of > 1 ? ` ${part + 1}` : '');
         page.querySelector('.page-number').textContent = `Seite ${at + 1} von ${pages.length}`;
         lines.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
-        lines.innerHTML = items.map(({ id, name }) => `<button type="button" class="topic-line" data-topic="${id}" aria-pressed="${had.has(id)}"><span class="topic-box">${kitMark('tick', '✓')}</span>${upper(name)}</button>`).join('');
+        lines.innerHTML = items.map(({ id, name }) => `<button type="button" class="topic-line" data-topic="${id}" aria-pressed="${PRESSED[stages[id]]}"><span class="topic-box">${kitMark('tick', '✓')}</span><span>${upper(name)}<small>${SAYS[stages[id]]}</small></span></button>`).join('');
         world.querySelector('.page-back').style.visibility = at ? '' : 'hidden';
         next.textContent = isLast() ? 'Fertig' : 'Umblättern';
     }
@@ -85,28 +83,29 @@ export async function askTopics(grade, subjects, scene, { known = false } = {}) 
     await new Promise((resolve) => world.addEventListener('click', async (event) => {
         const line = event.target.closest('[data-topic]');
         if (line) {
-            const on = line.getAttribute('aria-pressed') !== 'true';
-            line.setAttribute('aria-pressed', String(on));
-            return on ? had.add(line.dataset.topic) : had.delete(line.dataset.topic);
+            const id = line.dataset.topic, stage = stages[id] = STAGES[(STAGES.indexOf(stages[id]) + 1) % STAGES.length];
+            line.setAttribute('aria-pressed', PRESSED[stage]);
+            line.querySelector('small').textContent = SAYS[stage];
+            return;
         }
         if (event.target.closest('.page-back')) return turn(false);
         if (!event.target.closest('.subjects-done') || world.dataset.done) return;
         if (!isLast()) return turn(true);
         world.dataset.done = 'yes';
         watcher.disconnect();
-        await keep(withHad(state, topics.map(({ id }) => id), [...had]));
+        await keep(withStages(state, stages, today()));
         resolve();
     }));
 }
 
-/** At the start of the game: one question when one is due. "Ja" opens the topic and brings a berry. */
+/** At the start of the game: one question when one is due: whether the class has had something (a "Ja" opens the topic and brings a berry), or whether the child can do it by now. */
 export async function askDueTopic(grade, subjects) {
     const state = await ensureTopics(grade, { known: true });
     const topic = nextQuestion(state, subjects, today());
     if (!topic) return;
     const scene = openAsking();
     const world = scene.ask({
-        title: `Habt ihr in der Schule schon ${topic.name} gehabt?`,
+        title: topic.can ? `Kannst du ${topic.name} schon gut?` : `Habt ihr in der Schule schon ${topic.name} gehabt?`,
         world: `${wall('<div class="answers"></div>', 'short')}<div class="asking-foot"><button type="button" class="secondary topics-more">Mehr Themen ansehen</button></div>`,
     });
     world.querySelector('.answers').append(woodenSign('Ja', { answer: 'yes' }), woodenSign('Noch nicht', { answer: 'no' }));
@@ -116,13 +115,13 @@ export async function askDueTopic(grade, subjects) {
     }));
     if (answer === 'more') await askTopics(grade, subjects, scene);
     else {
-        const { state: next, gift } = answered(state, topic.id, answer === 'yes', today());
+        const { state: next, gift } = answered(state, topic, answer === 'yes', today());
         await keep(next);
         if (gift) await update('food', START_FOOD, (have) => addFood(have, 1));
         if (answer === 'yes') {
             const thanks = scene.ask({
                 title: 'Super!',
-                hint: `Ab jetzt fragen dich die Drachen auch danach.${gift ? ' Dafür bekommst du eine Beere.' : ''}`,
+                hint: `${topic.can ? 'Dann mischen die Drachen jetzt alles.' : 'Ab jetzt fragen dich die Drachen auch danach.'}${gift ? ' Dafür bekommst du eine Beere.' : ''}`,
                 world: `${wall(gift ? `<img class="gift" src="${artPath('things/berry')}" alt=""><i class="ledge"></i>` : '', 'short')}<div class="asking-foot"><button type="button" class="subjects-done">Weiter</button></div>`,
             });
             thanks.querySelector('button').focus({ preventScroll: true });

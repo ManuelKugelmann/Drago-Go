@@ -6,7 +6,7 @@ import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { KIND_NAMES, MATHS_RANGES, NEW_ITEMS } from '../src/data/topics.js';
 import { topicsOf, levelOf, MATHS } from '../src/tasks/topics.js';
 import { newTask } from '../src/tasks/tasks.js';
-import { topicsFor, freshTopics, allHad, topicsState, closedTopics, nextQuestion, answered, withHad, EVERY_DAYS, AGAIN_DAYS } from '../src/storage/topics-value.js';
+import { topicsFor, freshTopics, allHad, topicsState, closedTopics, forTasks, nextQuestion, answered, stageOf, usualBy, withStages, yearGone, EVERY_DAYS, AGAIN_DAYS } from '../src/storage/topics-value.js';
 
 const TABLES = { [MATHS]: MATHS_BY_GRADE, ...LANGUAGE_BY_GRADE };
 const GRADES = Array.from({ length: 13 }, (_, n) => n + 1);
@@ -141,8 +141,10 @@ test('a stored value for another grade or a broken one starts fresh', () => {
     assert.deepEqual(topicsState(null, 4, 50), freshTopics(4, 50));
     assert.deepEqual(topicsState({ grade: 3, had: ['math:range'] }, 4, 50), freshTopics(4, 50));
     assert.deepEqual(topicsState({ grade: 4, had: 'x', asked: 3 }, 4, 50), freshTopics(4, 50));
-    const kept = { grade: 4, had: ['math:range'], asked: { 'german:caseGap': 40 }, next: 43, gifts: ['math:range'] };
+    const kept = { grade: 4, had: ['math:range'], now: ['math:range'], asked: { 'german:caseGap': 40 }, next: 43, gifts: ['math:range'] };
     assert.deepEqual(topicsState(kept, 4, 50), kept);
+    assert.deepEqual(topicsState({ ...kept, now: undefined }, 4, 50), { ...kept, now: [] }); // from before the class could be at something
+    assert.deepEqual(topicsState({ ...kept, now: ['math:largeNumbers'] }, 4, 50).now, []);
 });
 
 test('only the subjects the child learns are listed', () => {
@@ -159,43 +161,68 @@ test('questions: one every few days, the subjects take turns, "Noch nicht" rests
     for (let day = 100; day < 100 + EVERY_DAYS; day++) assert.equal(nextQuestion(state, subjects, day), null);
     const first = nextQuestion(state, subjects, 100 + EVERY_DAYS);
     assert.ok(first);
-    ({ state } = answered(state, first.id, true, 103));
+    ({ state } = answered(state, first, true, 103));
     assert.ok(state.had.includes(first.id));
     assert.equal(nextQuestion(state, subjects, 104), null);
     const second = nextQuestion(state, subjects, 106);
     assert.notEqual(second.subject, first.subject);
-    ({ state } = answered(state, second.id, false, 106));
+    ({ state } = answered(state, second, false, 106));
     assert.ok(!state.had.includes(second.id));
     // the declined one does not come again before its rest is over
     const asked = [];
-    for (let day = 109; day < 106 + AGAIN_DAYS; day += EVERY_DAYS) {
+    for (let day = 109; day < 103 + AGAIN_DAYS; day += EVERY_DAYS) {
         const topic = nextQuestion(state, subjects, day);
+        assert.ok(!topic.can);
         assert.notEqual(topic.id, second.id);
         asked.push(topic.subject);
-        ({ state } = answered(state, topic.id, true, day));
+        ({ state } = answered(state, topic, true, day));
     }
     assert.ok(new Set(asked).size > 1);
 });
 
-test('questions end when everything is had; a declined topic comes back', () => {
+test('questions end when the child can do everything; a declined topic comes back', () => {
     const subjects = { english: false, italian: false };
     let state = freshTopics(4, 0); // maths: range, largeNumbers; German: caseGap, sentencePart, spelling+
-    const ids = topicsFor(4, subjects).map(({ id }) => id);
+    const ids = topicsFor(4, subjects).map(({ id }) => id), had = [], can = [];
     let day = EVERY_DAYS;
     const declined = nextQuestion(state, subjects, day).id;
-    ({ state } = answered(state, declined, false, day));
-    for (let n = 0; n < ids.length - 1; n++) {
-        day += EVERY_DAYS;
+    ({ state } = answered(state, { id: declined }, false, day));
+    for (; can.length < ids.length; day += EVERY_DAYS) {
+        assert.ok(day < 400);
         const topic = nextQuestion(state, subjects, day);
-        assert.notEqual(topic.id, declined);
-        ({ state } = answered(state, topic.id, true, day));
+        if (!topic) continue;
+        if (topic.id === declined && !topic.can) assert.ok(day >= EVERY_DAYS + AGAIN_DAYS); // it has rested
+        if (topic.can) assert.ok(had.includes(topic.id));
+        (topic.can ? can : had).push(topic.id);
+        ({ state } = answered(state, topic, true, day));
     }
-    assert.equal(nextQuestion({ ...state, next: 0 }, subjects, EVERY_DAYS + AGAIN_DAYS - 1), null); // the declined one still rests
-    const again = nextQuestion({ ...state, next: 0 }, subjects, EVERY_DAYS + AGAIN_DAYS);
-    assert.equal(again.id, declined);
-    ({ state } = answered(state, declined, true, 40));
-    assert.equal(nextQuestion(state, subjects, 400), null);
-    assert.deepEqual(closedTopics(state).filter((id) => ids.includes(id)), []);
+    assert.deepEqual([had.toSorted(), can.toSorted()], [ids.toSorted(), ids.toSorted()]);
+    assert.equal(nextQuestion(state, subjects, 800), null);
+    assert.deepEqual(forTasks(state).filter((id) => ids.includes(id.replace('+', ''))), []);
+});
+
+test('what the class is at is asked again in some weeks, and comes more often in the tasks', () => {
+    const subjects = { english: false, italian: false };
+    let state = withStages(freshTopics(3, 0), { 'math:remainder': 'now', 'math:range': 'can' }, 0);
+    assert.deepEqual(['math:remainder', 'math:range', 'math:timesTens'].map((id) => stageOf(state, id)), ['now', 'can', 'not']);
+    assert.ok(!nextQuestion(state, subjects, EVERY_DAYS).can);
+    const again = nextQuestion(state, subjects, AGAIN_DAYS);
+    assert.deepEqual([again.id, again.can], ['math:remainder', true]);
+    assert.equal(answered(state, again, true, AGAIN_DAYS).gift, false);
+    assert.equal(stageOf(answered(state, again, true, AGAIN_DAYS).state, again.id), 'can');
+    assert.equal(stageOf(answered(state, again, false, AGAIN_DAYS).state, again.id), 'now');
+    const { kinds } = levelOf(MATHS, 3, forTasks(state)), plain = levelOf(MATHS, 3, closedTopics(state)).kinds;
+    assert.equal(kinds.remainder, 2 * plain.remainder);
+    assert.deepEqual({ ...kinds, remainder: 0 }, { ...plain, remainder: 0 });
+});
+
+test('what a class has usually had grows with the school year', () => {
+    const subjects = { english: true, italian: false }, state = freshTopics(5, 0), ids = topicsFor(5, subjects).map(({ id }) => id);
+    assert.deepEqual([8, 11, 1, 6, 7].map(yearGone), [0, 0.3, 0.5, 1, 1]);
+    assert.deepEqual(usualBy(state, subjects, 0), state);
+    assert.deepEqual(usualBy(state, subjects, 1), { ...state, had: ids });
+    const winter = usualBy(state, subjects, 0.5);
+    assert.ok(winter.had.length > 0 && winter.had.length < ids.length && winter.now.every((id) => winter.had.includes(id)));
 });
 
 test('a clock that was set back does not silence the questions', () => {
@@ -206,19 +233,19 @@ test('a clock that was set back does not silence the questions', () => {
 test('a berry once per topic', () => {
     let state = freshTopics(3, 0);
     let gift;
-    ({ state, gift } = answered(state, 'math:range', true, 3));
+    ({ state, gift } = answered(state, { id: 'math:range' }, true, 3));
     assert.equal(gift, true);
-    state = withHad(state, ['math:range', 'math:remainder'], ['math:remainder']); // switched off in the list
+    state = withStages(state, { 'math:range': 'not', 'math:remainder': 'can' }, 4); // switched off in the list
     assert.deepEqual(state.had, ['math:remainder']);
-    ({ state, gift } = answered(state, 'math:range', true, 6));
+    ({ state, gift } = answered(state, { id: 'math:range' }, true, 6));
     assert.equal(gift, false);
-    ({ gift } = answered(state, 'math:timesTens', false, 9));
+    ({ gift } = answered(state, { id: 'math:timesTens' }, false, 9));
     assert.equal(gift, false);
 });
 
 test('the list only changes the topics it shows', () => {
     const state = { ...freshTopics(5, 0), had: ['english:grammar', 'math:power'] };
-    const next = withHad(state, ['math:power', 'math:negativeSums'], ['math:negativeSums']);
+    const next = withStages(state, { 'math:power': 'not', 'math:negativeSums': 'can' }, 0);
     assert.deepEqual(next.had, ['english:grammar', 'math:negativeSums']);
 });
 

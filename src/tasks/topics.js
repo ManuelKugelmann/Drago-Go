@@ -1,11 +1,15 @@
 // What is new in a school grade, and what a grade asks while some of that has not come up at school yet. Pure.
 // A topic is closed until the child says the class has had it (src/storage/topics.js keeps that).
 // With every topic of a subject closed, the subject asks exactly what the grade below asks.
+// What the class is at just now comes more often than the rest.
 import { MATHS_BY_GRADE, LANGUAGE_BY_GRADE } from '../data/curriculum.js';
 import { LANGUAGE_KINDS } from '../data/tasks/index.js';
 import { KIND_NAMES, MATHS_RANGES, NEW_ITEMS, NOT_ASKED, TOPICS_FROM } from '../data/topics.js';
 
 export const MATHS = 'math';
+/** Stands before the id of a topic the class is at, in the list of what is closed. */
+export const AT_IT = '+';
+const MORE = 2; // so many times as often it comes
 
 const rowsOf = (subject) => (subject === MATHS ? MATHS_BY_GRADE : LANGUAGE_BY_GRADE[subject]) ?? [];
 const rowFor = (rows, grade) => rows.findLast((row) => row.from <= grade);
@@ -42,7 +46,7 @@ function topicsIn(subject, grade) {
 }
 
 /**
- * What a subject asks in a grade. closed: ids of topics the class has not had yet.
+ * What a subject asks in a grade. closed: ids of topics the class has not had yet, and with AT_IT before them of those it is at.
  * -> { kinds: { kind: weight }, past: Set of kinds that are asked as in the grade below, row, before } or null
  *   row     the curriculum row of the grade, before: the row of the grade below
  * With every topic closed this is the grade below, kind for kind and weight for weight. With some closed, the
@@ -50,6 +54,15 @@ function topicsIn(subject, grade) {
  * of topics that are closed.
  */
 export function levelOf(subject, grade, closed = []) {
+    const level = openLevel(subject, grade, closed);
+    const at = level && topicsOf(subject, grade).filter(({ id, kind }) => kind in level.kinds && closed.includes(AT_IT + id));
+    if (!at?.length) return level;
+    const kinds = { ...level.kinds };
+    for (const { kind } of at) kinds[kind] *= MORE;
+    return { ...level, kinds };
+}
+
+function openLevel(subject, grade, closed) {
     const rows = rowsOf(subject);
     const row = rowFor(rows, grade);
     if (!row) return null;

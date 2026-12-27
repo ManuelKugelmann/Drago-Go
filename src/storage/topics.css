@@ -35,7 +35,15 @@
 /* a box drawn by hand, and the tick in it */
 .topic-box { flex: none; position: relative; width: 26px; height: 26px; border: 2.5px solid #5a4a3a; border-radius: 5px 8px 4px 7px; rotate: -2deg; }
 .topic-box .kit-mark { position: absolute; left: -1px; bottom: 0; font-size: 32px; line-height: 1; }
-.topic-line[aria-pressed='false'] .kit-mark { visibility: hidden; }
+.topic-line:not([aria-pressed='true']) .kit-mark { visibility: hidden; }
+.topic-line[aria-pressed='mixed'] .topic-box { background: repeating-linear-gradient(-52deg, #8a6a3a 0 2px, transparent 2px 6px); } /* hatched with a pencil: just begun */
+.topic-line small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: #7a6a52; }
+.topic-line[aria-pressed='mixed'] small { color: #8a4a1c; }
+.topic-line[aria-pressed='true'] small { color: #3f6b2c; }
+
+/* the class: a sign for each of the likely ones, and one for all others */
+.answers.classes { grid-template-columns: 1fr; inset: 0 14%; gap: 3%; }
+@media (max-height: 480px) { .answers.classes { --sign: 44px; gap: 1%; } }
 
 @media (max-width: 300px) { .asking .topic-line { gap: 8px; padding: 0 2px; font-size: 15px; } }
 

@@ -6,6 +6,7 @@ import { START_FOOD, useFood } from '../care/food.js';
 import { favouriteOf, treatsOf, useTreat } from '../care/treats.js';
 import { fedOf } from '../care/condition.js';
 import { earn, growthOf, leftToday } from '../care/growth.js';
+import { bedYear } from '../storage/learned.js';
 import { homeCards } from './view.js';
 
 export const REPLIES = { feed: 'Mmh, lecker! Danke!', treat: 'Mmh, das mag ich am liebsten! Danke!', task: 'Juhu, wieder etwas gelernt!', game: 'Das hat Spaß gemacht!', adventure: 'Das war ein tolles Abenteuer!' };
@@ -58,7 +59,7 @@ export async function createKeeper({ load, update, earnStars, emit }) {
         const at = new Date(now);
         return homeCards(friends, records, now).map((card) => {
             const grown = growthOf(growthBook[card.friend.id]);
-            return { ...card, ...grown, energy: Math.round(energyAt(at.getHours() + at.getMinutes() / 60, grade, grown.growth) * 100), rested: leftToday(growthBook, card.friend.id, now) === 0, friend: { ...card.friend, growth: grown.growth, fed: fedOf(card.food) } };
+            return { ...card, ...grown, energy: Math.round(energyAt(at.getHours() + at.getMinutes() / 60, bedYear(grade), grown.growth) * 100), rested: leftToday(growthBook, card.friend.id, now) === 0, friend: { ...card.friend, growth: grown.growth, fed: fedOf(card.food) } };
         });
     }
 
