@@ -6,6 +6,8 @@ road and one water line, so any left bank goes with any right one and any back, 
   python scripts/build-builder-lands.py banks <land> <r|l> <painting.png> <banks.npy> [x,y ...: px in an even patch of colour that is taken for paper, too]
                                                                                       [0:x0,y0,x1,y1 ...: what is painted there goes; 1:, 2: it belongs to the left, to the right bank; 3: pale spots there are paper, not ground]
 
+After the banks, once: trim-banks.py.
+
 The paintings were made over a rough model of the land seen by the game's eye (local image model, see CREDITS.md): one without banks, one for each bend, and of that a copy with nothing but
 plain blue paper behind the banks, which is cut here: so every tree keeps its whole crown. The model also says which spots belong to the left (1) and to the right bank (2), and to trees on
 them (3, 4). 56 px a cell of the building grid, 36 cells wide, the road 19.2 cells under the
