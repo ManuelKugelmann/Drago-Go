@@ -1,8 +1,8 @@
 // "Über das Spiel": what the game is, what happens with the location, and whose work it is built on. Pages that are turned, nothing scrolls.
-import { ABOUT, CREDITS } from './data/credits.js';
+import { ABOUT, CREDITS, FEEDBACK, PARENTS } from './data/credits.js';
 import { diaryEntries } from './diary.js';
 import { deviceNote } from './device.js';
-import { runOn, turnPage, wipeToTurn } from './page-turn.js';
+import { cornersOf, runOn, turnPage, wipeToTurn } from './page-turn.js';
 import { asSignpost } from './signpost.js';
 import { speedNote } from './speed.js';
 import { isLasting } from './storage/lasting.js';
@@ -60,20 +60,15 @@ export function openAbout() {
         sheet.setAttribute('aria-labelledby', 'about-title');
         sheet.innerHTML = `
             <header class="top-signs"><h2 id="about-title" class="hanging-sign">Über das Spiel</h2><button type="button" class="about-close secondary">Zurück</button></header>
-            <div class="about-book"><div class="about-page"></div><p class="about-number" role="status"></p></div>
-            <footer>
-                <button type="button" class="about-turn secondary" data-turn="back" aria-label="Eine Seite zurück">‹</button>
-                <button type="button" class="about-turn secondary" data-turn="on" aria-label="Nächste Seite">›</button>
-            </footer>`;
+            <div class="about-book"><div class="about-page"></div><p class="about-number" role="status"></p></div>`;
         const $ = (selector) => sheet.querySelector(selector), page = $('.about-page');
-        const whole = [...ABOUT.map((line) => piece('p', line)), piece('h3', 'Danke an'), ...CREDITS.map(thanks), ...speed(), ...faults()];
+        const whole = [...ABOUT.map((line) => piece('p', line)), piece('h3', 'Für Eltern und Lehrkräfte'), ...PARENTS.map((line) => piece('p', line)), thanks(FEEDBACK), piece('h3', 'Danke an'), ...CREDITS.map(thanks), ...speed(), ...faults()];
         let pieces = [], pages = [], at = 0; // pieces: { node, of: which one of `whole` it is or belongs to }
 
         function write() {
             page.replaceChildren(...pieces.slice(...pages[at]).map(({ node }) => node));
             $('.about-number').textContent = `Seite ${at + 1} von ${pages.length}`;
-            $('[data-turn="back"]').style.visibility = at ? '' : 'hidden';
-            $('[data-turn="on"]').style.visibility = at < pages.length - 1 ? '' : 'hidden';
+            corners(at, pages.length);
         }
         function heightsOf(nodes) {
             page.replaceChildren(...nodes);
@@ -93,12 +88,8 @@ export function openAbout() {
             if (!pages[at + (forward ? 1 : -1)]) return;
             turnPage(page, forward, () => { at += forward ? 1 : -1; write(); });
         }
-        const sizes = new ResizeObserver(measure);
+        const sizes = new ResizeObserver(measure), corners = cornersOf($('.about-book'), turn);
 
-        sheet.addEventListener('click', (event) => {
-            const way = event.target.closest('[data-turn]')?.dataset.turn;
-            if (way) turn(way === 'on');
-        });
         sheet.addEventListener('keydown', (event) => { if (/^Arrow(Left|Right)$/.test(event.key)) turn(event.key === 'ArrowRight'); });
         wipeToTurn(page, (forward) => { if (!String(getSelection())) turn(forward); }); // who marks words with the mouse does not turn the page
         asSignpost($('.about-close'));

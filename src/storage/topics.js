@@ -1,15 +1,15 @@
 // How far the class has come in the topics of the running school year, stored on the device as `topics`.
 // It is written on the pages of an exercise book, one for each subject ("Wie weit seid ihr?"): every line is one of three things, and a tap
-// makes it the next one. At first it says what a class has usually had by then. Every few days, at the start of the game, there is one question.
+// makes it the next one. Under its name stands an example (data/topicSamples.js). At first it says what a class has usually had by then. Every few days, at the start of the game, there is one question.
 import './topics.css';
 import { load, save, update } from './storage.js';
 import { setClosed } from './learned.js';
 import { SUBJECTS } from '../data/dragons.js';
 import { START_FOOD, addFood } from '../care/food.js';
-import { STAGES, allHad, answered, forTasks, nextQuestion, stageOf, topicsFor, topicsState, usualBy, withStages, yearGone } from './topics-value.js';
+import { STAGES, allHad, answered, forTasks, nextQuestion, sampleOf, stageOf, topicsFor, topicsState, usualBy, withStages, yearGone } from './topics-value.js';
 import { kitMark } from '../kit/kit.js';
 import { artPath } from '../art.js';
-import { leaves, turnPage, wipeToTurn } from '../page-turn.js';
+import { cornersOf, leaves, turnPage, wipeToTurn } from '../page-turn.js';
 import { openAsking, wall } from './asking.js';
 import { woodenSign } from './sign.js';
 import { today } from './today.js';
@@ -73,9 +73,10 @@ export async function askTopics(grade, subjects, scene, { known = false } = {}) 
         page.querySelector('h3').textContent = SUBJECTS[bySubject[group][0].subject].name + (of > 1 ? ` ${part + 1}` : '');
         page.querySelector('.page-number').textContent = `Seite ${at + 1} von ${pages.length}`;
         lines.style.gridTemplate = `repeat(${rows}, 1fr) / repeat(${columns}, 1fr)`;
-        lines.innerHTML = items.map(({ id, name }) => `<button type="button" class="topic-line" data-topic="${id}" aria-pressed="${PRESSED[stages[id]]}"><span class="topic-box">${kitMark('tick', '✓')}</span><span>${upper(name)}<small>${SAYS[stages[id]]}</small></span></button>`).join('');
+        lines.innerHTML = items.map(({ id, name }) => `<button type="button" class="topic-line" data-topic="${id}" aria-pressed="${PRESSED[stages[id]]}"><span class="topic-box">${kitMark('tick', '✓')}</span><span>${upper(name)}<small><i>${sampleOf(id, grade)}</i><b>${SAYS[stages[id]]}</b></small></span></button>`).join('');
         world.querySelector('.asking-back').style.visibility = at ? '' : 'hidden';
-        next.textContent = isLast() ? 'Fertig' : 'Umblättern';
+        next.textContent = isLast() ? 'Fertig' : 'Weiter';
+        corners(at, pages.length);
     }
     /** As many lines as fit; the one that was on top stays in sight. */
     function fold() {
@@ -94,6 +95,7 @@ export async function askTopics(grade, subjects, scene, { known = false } = {}) 
         if (forward ? isLast() : !at) return;
         turnPage(page, forward, () => { at += forward ? 1 : -1; write(); });
     }
+    const corners = cornersOf(page, turn);
     fold();
     wipeToTurn(page, turn);
     const watcher = new ResizeObserver(fold);
@@ -104,7 +106,7 @@ export async function askTopics(grade, subjects, scene, { known = false } = {}) 
         if (line) {
             const id = line.dataset.topic, stage = stages[id] = STAGES[(STAGES.indexOf(stages[id]) + 1) % STAGES.length];
             line.setAttribute('aria-pressed', PRESSED[stage]);
-            line.querySelector('small').textContent = SAYS[stage];
+            line.querySelector('small b').textContent = SAYS[stage];
             return;
         }
         if (!event.target.closest('.subjects-done') || world.dataset.done) return;
@@ -124,6 +126,7 @@ export async function askDueTopic(grade, subjects) {
     const scene = openAsking();
     const world = scene.ask({
         title: topic.can ? `Kannst du ${topic.name} schon gut?` : `Habt ihr in der Schule schon ${topic.name} gehabt?`,
+        hint: `Zum Beispiel: ${sampleOf(topic.id, grade)}`,
         world: `${wall('<div class="answers"></div>', 'short')}<div class="asking-foot"><button type="button" class="secondary topics-more">Mehr Themen ansehen</button></div>`,
     });
     world.querySelector('.answers').append(woodenSign('Ja', { answer: 'yes' }), woodenSign('Noch nicht', { answer: 'no' }));

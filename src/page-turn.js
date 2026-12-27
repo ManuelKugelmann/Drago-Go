@@ -1,6 +1,7 @@
 // Lists are pages of a book: nothing scrolls, the page is turned. How many things go on a page, and the turning itself.
 import './page-turn.css';
 import { calm } from './calm.js';
+import { createCorner } from './kit/corner.js';
 
 const TURN_MS = 420, SWIPE_PX = 45;
 
@@ -38,6 +39,13 @@ export function turnPage(page, forward, change) {
     const flat = { transform: 'perspective(900px) rotateY(0)', opacity: 1 }, over = { transform: 'perspective(900px) rotateY(-96deg)', opacity: 0.85 };
     flying.classList.add('page-turning');
     flying.animate(forward ? [flat, over] : [over, flat], { duration: TURN_MS, easing: forward ? 'ease-in' : 'ease-out' }).finished.catch(() => {}).then(() => { flying.classList.remove('page-turning'); old.remove(); });
+}
+
+/** The lower corners of a page, folded over where there is one more: they turn it, turn(forward). page: what they lie in, it is `position: relative` or absolute. -> show(at, of): which page of how many is open */
+export function cornersOf(page, turn) {
+    const back = createCorner({ side: 'left', label: 'Eine Seite zurück', turn: () => turn(false) }), on = createCorner({ side: 'right', label: 'Nächste Seite', turn: () => turn(true) });
+    page.append(back.node, on.node);
+    return (at, of) => { back.set({ there: at > 0 }); on.set({ there: at < of - 1 }); };
 }
 
 /** A finger that wipes over the page turns it, too: turn(forward). The tap that would end it does not count. */

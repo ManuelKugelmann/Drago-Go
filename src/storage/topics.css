@@ -11,6 +11,7 @@
     background: linear-gradient(#e7ddc2 0 0) border-box center / calc(100% - 14px) calc(100% - 14px) no-repeat; /* also closes the thin lines where the pieces of the picture meet */
     filter: drop-shadow(0 5px 5px rgb(40 34 10 / 0.4));
 }
+.page > .page-corner { --corner-paper: #dccfa9; margin: 0 -14px -14px -29px; } /* where the painted sheet ends */
 .page h3 { flex: none; margin: 0; padding: 0 6px 4px; font-size: 20px; line-height: 26px; color: #7a3d2a; text-align: left; }
 .page-lines { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; column-gap: 16px; }
 .page-number { flex: none; height: 18px; font-size: 13px; line-height: 18px; color: #7a6a52; text-align: center; }
@@ -38,15 +39,22 @@
 .topic-box .kit-mark { position: absolute; left: -1px; bottom: 0; font-size: 32px; line-height: 1; }
 .topic-line:not([aria-pressed='true']) .kit-mark { visibility: hidden; }
 .topic-line[aria-pressed='mixed'] .topic-box { background: repeating-linear-gradient(-52deg, #8a6a3a 0 2px, transparent 2px 6px); } /* hatched with a pencil: just begun */
-.topic-line small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: #7a6a52; }
-.topic-line[aria-pressed='mixed'] small { color: #8a4a1c; }
-.topic-line[aria-pressed='true'] small { color: #3f6b2c; }
+.topic-line > span:last-child { flex: 1; min-width: 0; }
+.topic-line small { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 13px; font-weight: 500; white-space: nowrap; color: #5f523f; }
+.topic-line small i { font-style: normal; }
+.topic-line small b { font-weight: 600; color: #7a6a52; }
+.topic-line[aria-pressed='mixed'] small b { color: #8a4a1c; }
+.topic-line[aria-pressed='true'] small b { color: #3f6b2c; }
 
 /* the class: a sign for each of the likely ones, and one for all others */
 .answers.classes { grid-template-columns: 1fr; inset: 0 14%; gap: 3%; }
 @media (max-height: 480px) { .answers.classes { --sign: 44px; gap: 1%; } }
 
-@media (max-width: 300px) { .asking .page-lines .topic-line { gap: 8px; padding: 0 2px; font-size: 15px; } }
+@media (max-width: 300px) {
+    .asking .page-lines .topic-line { gap: 8px; padding: 0 2px; font-size: 15px; }
+    .topic-line small { white-space: normal; }
+    .topic-line small b { position: absolute; clip-path: inset(50%); } /* the box says it, too */
+}
 
 /* one question at the start of the game: two wooden signs to answer, the exercise book to look at more */
 .asking-wall.short { top: 26%; bottom: 40%; }

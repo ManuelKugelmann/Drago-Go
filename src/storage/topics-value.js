@@ -3,6 +3,7 @@
 // Stored as `topics`: { grade, had: [topic ids], now: [those of them the class is at], asked: { id: day of the last "Noch nicht",
 // or since when the class is at it }, next: day from
 // which the next question may come, gifts: [ids that already brought a berry] }.
+import { TOPIC_SAMPLES } from '../data/topicSamples.js';
 import { AT_IT, topicsOf, MATHS } from '../tasks/topics.js';
 import { SWITCHES } from './subjects-value.js';
 
@@ -18,6 +19,9 @@ const learnedSubjects = (subjects) => ALL_SUBJECTS.filter((id) => subjects?.[id]
 export function topicsFor(grade, subjects) {
     return learnedSubjects(subjects).flatMap((subject) => topicsOf(subject, grade).map((topic) => ({ subject, ...topic })));
 }
+
+/** A finished example of a topic, as this grade has it. */
+export const sampleOf = (id, grade) => { const sample = TOPIC_SAMPLES[id]; return typeof sample === 'string' ? sample : sample?.[grade] ?? ''; };
 
 /** A child who just entered the grade: nothing of it has come up yet. The first question waits a few days. */
 export function freshTopics(grade, day) {

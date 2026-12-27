@@ -9,7 +9,7 @@ import { SUBJECTS } from '../data/dragons.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { lights } from '../kit/lights.js';
 import { arrive } from '../motion.js';
-import { leaves, runOn, turnPage, wipeToTurn } from '../page-turn.js';
+import { cornersOf, leaves, runOn, turnPage, wipeToTurn } from '../page-turn.js';
 import { asSignpost } from '../signpost.js';
 import { rightIn } from '../storage/chapters.js';
 import { asked, closed } from '../storage/learned.js';
@@ -54,9 +54,7 @@ export async function openLessons({ friend, grade, practise }) {
         screen.innerHTML = `
             <div class="lessons-place" aria-hidden="true"></div>
             <header class="top-signs"><h2 class="hanging-sign">Schulheft</h2><button type="button" class="lessons-close secondary">Zurück</button></header>
-            <div class="lessons-book"><div class="page"><h3></h3><div class="lessons-text"></div></div>
-                <button type="button" class="lessons-turn" data-turn="back" aria-label="Eine Seite zurück">‹</button><p class="page-number" role="status"></p>
-                <button type="button" class="lessons-turn" data-turn="on" aria-label="Nächste Seite">›</button></div>
+            <div class="lessons-book"><div class="page"><h3></h3><div class="lessons-text"></div></div><p class="page-number" role="status"></p></div>
             <div class="lessons-dragon" aria-hidden="true"></div>
             <div class="lessons-shelf">${subjects.map((id) => `<button type="button" class="school-book" data-book="${id}" aria-label="${SUBJECTS[id].name}"></button>`).join('')}
                 <button type="button" class="lessons-do" hidden>Üben</button></div>`;
@@ -85,8 +83,7 @@ export async function openLessons({ friend, grade, practise }) {
             text.style.gridTemplateRows = chapter ? '' : `repeat(${room}, 1fr)`;
             text.replaceChildren(...(chapter ? pieces.slice(...pages[at]) : pages[at].items.map(row)));
             $('.page-number').textContent = pages.length > 1 ? `Seite ${at + 1} von ${pages.length}` : '';
-            $('[data-turn="back"]').style.visibility = at ? '' : 'hidden';
-            $('[data-turn="on"]').style.visibility = at < pages.length - 1 ? '' : 'hidden';
+            corners(at, pages.length);
         }
         /** How much fits on a page; the page that is open stays open as far as it is there. */
         function measure() {
@@ -145,10 +142,9 @@ export async function openLessons({ friend, grade, practise }) {
         }
 
         screen.addEventListener('click', (event) => {
-            const hit = event.target.closest('[data-turn], [data-chapter], [data-book], .lessons-do, .lessons-close');
+            const hit = event.target.closest('[data-chapter], [data-book], .lessons-do, .lessons-close');
             if (!hit) return;
-            if (hit.dataset.turn) turn(hit.dataset.turn === 'on');
-            else if (hit.dataset.chapter) open(lines.find((line) => line.chapter.id === hit.dataset.chapter).chapter, true);
+            if (hit.dataset.chapter) open(lines.find((line) => line.chapter.id === hit.dataset.chapter).chapter, true);
             else if (hit.dataset.book) {
                 if (hit.dataset.book === subject) return;
                 const forward = subjects.indexOf(hit.dataset.book) > subjects.indexOf(subject);
@@ -157,6 +153,7 @@ export async function openLessons({ friend, grade, practise }) {
             else close();
         });
         screen.addEventListener('keydown', (event) => { if (/^Arrow(Left|Right)$/.test(event.key)) turn(event.key === 'ArrowRight'); });
+        const corners = cornersOf(page, turn);
         wipeToTurn(page, turn);
         asSignpost($('.lessons-close'));
         const still = hangAmbient($('.lessons-place'), PLACE, { size: PAINTED });

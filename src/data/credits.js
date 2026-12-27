@@ -14,6 +14,14 @@ export const CREDITS = [
     { what: 'Drachen aus beweglichen Teilen', who: 'erzeugt mit FLUX.2 dev und FLUX.2 klein 9B', link: 'https://replicate.com/black-forest-labs/flux-2-dev', licence: 'Modell: FLUX Non-Commercial License' }
 ];
 
+// For parents and teachers. Owner, 2026-12-27: "Disclaimer in reader and credits: not all reviewed. Parental guidance, help, feedback needed."
+export const PARENTS = [
+    'Drago-Go ist noch in Arbeit. Noch nicht alle Aufgaben, Texte und Erklärungen hat jemand geprüft. Es können Fehler darin sein.',
+    'Bitte begleiten Sie Ihr Kind beim Spielen: Schauen Sie die Aufgaben mit an, helfen Sie, wo es hakt, und verlassen Sie sich im Zweifel auf Schulbuch und Lehrkraft.',
+    'Ihre Rückmeldung hilft sehr: falsche oder unklare Aufgaben, zu leicht, zu schwer, was Spaß macht und was nicht.',
+];
+export const FEEDBACK = { what: 'Rückmeldung geben', who: 'github.com/manuelkugelmann/Drago-Go/issues', link: 'https://github.com/manuelkugelmann/Drago-Go/issues', licence: 'öffentlich, bitte ohne Namen von Kindern' };
+
 export const ABOUT = [
     'Drago-Go ist ein Lernspiel: Draußen findest du Drachen. Löst du ihre Aufgaben, kommen sie mit.',
     'Dein Standort bleibt bei dir. Er wird nicht gespeichert und nicht an uns geschickt.',

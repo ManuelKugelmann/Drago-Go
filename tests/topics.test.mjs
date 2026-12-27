@@ -1,4 +1,5 @@
 // Topics of the running school year: what is new in a grade, what is asked while it is closed, and when to ask.
+import { LONGEST_SAMPLE, TOPIC_SAMPLES } from '../src/data/topicSamples.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MATHS_BY_GRADE, LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
@@ -6,7 +7,7 @@ import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { KIND_NAMES, MATHS_RANGES, NEW_ITEMS } from '../src/data/topics.js';
 import { topicsOf, levelOf, MATHS } from '../src/tasks/topics.js';
 import { newTask } from '../src/tasks/tasks.js';
-import { topicsFor, freshTopics, allHad, topicsState, closedTopics, forTasks, nextQuestion, answered, stageOf, usualBy, withStages, yearGone, EVERY_DAYS, AGAIN_DAYS } from '../src/storage/topics-value.js';
+import { topicsFor, freshTopics, allHad, topicsState, closedTopics, forTasks, nextQuestion, answered, stageOf, usualBy, withStages, yearGone, EVERY_DAYS, AGAIN_DAYS, sampleOf } from '../src/storage/topics-value.js';
 
 const TABLES = { [MATHS]: MATHS_BY_GRADE, ...LANGUAGE_BY_GRADE };
 const GRADES = Array.from({ length: 13 }, (_, n) => n + 1);
@@ -265,4 +266,17 @@ test('with every topic closed a grade asks the very tasks of the grade below, in
             }
         }
     }
+});
+
+test('every topic a child is asked about has a short example', () => {
+    const used = new Set();
+    for (let grade = 1; grade <= 13; grade++) {
+        for (const { id, name } of topicsFor(grade, null)) {
+            const sample = sampleOf(id, grade);
+            assert.ok(sample, `${grade} ${id}: ${name}`);
+            assert.ok(sample.length <= LONGEST_SAMPLE, `${sample}: ${sample.length}`);
+            used.add(id);
+        }
+    }
+    assert.deepEqual(Object.keys(TOPIC_SAMPLES).filter((id) => !used.has(id)), []);
 });

@@ -17,6 +17,13 @@ neueste. Spielstand und Karten bleiben. Im Testmodus: [`fresh.html?test`](https:
 Am Schreibtisch ausprobieren, ohne GPS: [Dev im Testmodus](https://manuelkugelmann.github.io/Drago-Go/dev/?test) –
 man startet in einem Park und läuft, indem man auf die Karte tippt.
 
+## Für Eltern und Lehrkräfte
+
+**Drago-Go ist in Arbeit, und noch nicht alles darin ist geprüft.** Aufgaben, Texte und Erklärungen können Fehler enthalten.
+Bitte begleitet die Kinder beim Spielen, schaut die Aufgaben mit an und helft, wo es hakt; im Zweifel gelten Schulbuch und Lehrkraft.
+Rückmeldungen sind sehr willkommen: falsche oder unklare Aufgaben, zu leicht, zu schwer, was Spaß macht und was nicht –
+als [Issue](https://github.com/manuelkugelmann/Drago-Go/issues), öffentlich, also bitte ohne Namen von Kindern.
+
 ## Die Idee
 
 Wer draußen unterwegs ist, trifft auf der Karte Drachen. Sie werden nicht gefangen, sondern kommen freiwillig mit,

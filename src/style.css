@@ -146,7 +146,6 @@ button:disabled { opacity: 0.7; }
 }
 .about > * { width: 100%; max-width: 720px; margin-left: auto; margin-right: auto; } /* lines that can be read in a wide window */
 .about header { flex: none; max-width: none; margin: calc(-1 * var(--at-top)) 0 8px; padding: 0; }
-.about footer { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .about-book { position: relative; flex: 1; min-height: 0; }
 .about-page { /* while one is turned, two lie on top of each other */
     position: absolute;
@@ -164,7 +163,7 @@ button:disabled { opacity: 0.7; }
 .about-thanks u { display: block; color: #1f6476; }
 .about-page > .about-note { padding: 1px 10px; background: rgb(58 36 24 / 0.1); font: 12px/1.45 monospace; overflow-wrap: anywhere; }
 .about-page > .about-copy { min-height: 48px; margin-bottom: 12px; padding: 0 18px; font-size: 16px; }
-.about-turn { width: 64px; min-height: 48px; padding: 0; font-size: 26px; line-height: 1; }
+.about-book > .page-corner { --corner-paper: #dccfa9; margin: 0 13px 11px 2px; } /* where the painted sheet ends */
 .about-number { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; color: var(--soft-ink); font-size: 12.5px; line-height: 14px; text-align: center; pointer-events: none; }
 
 

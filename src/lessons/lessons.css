@@ -58,23 +58,7 @@
 .lessons-text > .lessons-word { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 5px 6px; border-bottom: 1px solid rgb(150 140 120 / 0.45); }
 .lessons-word b { color: #1f5a6b; }
 
-/* the corners of the page turn it */
-.lessons .page-number { position: absolute; left: 0; right: 0; bottom: 36px; margin: 0; pointer-events: none; }
-.lessons-turn {
-    position: absolute;
-    bottom: 22px;
-    width: 64px;
-    height: 48px;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    color: #7a3d2a;
-    font-size: 32px;
-    line-height: 1;
-}
-.lessons-turn[data-turn='back'] { left: 26px; }
-.lessons-turn[data-turn='on'] { right: 22px; }
+.lessons .page-number { position: absolute; left: 0; right: 0; bottom: 24px; margin: 0; pointer-events: none; }
 
 .lessons-dragon { position: relative; grid-area: 3 / 1; align-self: end; justify-self: center; width: calc(var(--foot) * 1.45); pointer-events: none; filter: brightness(0.94) saturate(0.95); }
 .lessons-shelf { position: relative; grid-area: 3 / 2; display: flex; align-items: flex-end; justify-content: space-evenly; padding: 0 6px 16px; }
