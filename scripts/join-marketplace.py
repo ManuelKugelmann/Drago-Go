@@ -11,7 +11,7 @@ import sys
 import numpy as np
 
 from joinery import ART, FINE, OAK, PALE, noise, rope
-from smithy import AGED, INK, INSIDE, PLATE, TAR, TEAK, WALNUT, Bench, along, bent, box, disc, metal, outline, rivets, worn
+from smithy import AGED, INK, INSIDE, PLATE, TAR, TEAK, WALNUT, Bench, along, bent, box, coil, disc, metal, outline, rivets, worn
 
 METRE = 250
 WIDE, HIGH, GROUND, TOP = 660, 600, 586, 436  # of a stall; TOP: the front edge of its counter
@@ -93,16 +93,6 @@ def crate(p, x, foot, wide, seed, fruit=None, size=28, rows=3, high=24, turn=26)
             at = left + size * 0.62 + (wide - size * 1.24) * (k + (0.25 if row % 2 else -0.05) * (1 if many > 3 else 0)) / (many - 1)
             p.paste(fruit, min(right - size * 0.5, at), back + size * 0.72 + row * size * 0.4 + rng.uniform(-1.5, 1.5), size * rng.uniform(0.92, 1.06), rng.uniform(-turn, turn), rng.uniform(0.9, 1.04), 0.4)
     rim(p, x, foot, wide, seed, high)
-
-
-def coil(p, x, y, wide, high, turns, seed, thick=6.5):
-    """Rope wound up; it hangs on a peg."""
-    for i in range(turns):
-        k = i / max(1, turns - 1)
-        a = np.linspace(0, 2 * np.pi, 34)
-        ring = [(x + np.cos(t) * (wide / 2 - k * wide * 0.13) + np.sin(t * 2 + i) * 1.2, y + np.sin(t) * (high / 2 - k * high * 0.1)) for t in a]
-        here = p.part(x - wide / 2 - 8, y - high / 2 - turns * thick - 8, x + wide / 2 + 8, y + high / 2 + 8)
-        rope(here, ring, thick, seed + i, 0.3)
 
 
 def thing(p, name, x, foot, wide, turn=0, tone=1.0, shade=0.4):

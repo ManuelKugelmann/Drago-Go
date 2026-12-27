@@ -3,7 +3,7 @@ shapes as distances from their edge inwards, brass, iron and rivets."""
 import cv2
 import numpy as np
 
-from joinery import FINE, Picture, noise
+from joinery import FINE, Picture, noise, rope
 
 WALNUT, TEAK, TAR, INSIDE = (112, 78, 54), (134, 95, 64), (82, 60, 46), (48, 36, 30)
 BRASS, AGED, COPPER, STEEL, PLATE = (166, 130, 78), (140, 114, 78), (150, 100, 72), (104, 102, 102), (76, 74, 76)  # AGED: brass where the heat and the weather get at it
@@ -111,3 +111,13 @@ def rivets(p, places, r=2.1, tone=STEEL):
 
 def spread(a, b, n):
     return [(a[0] + (b[0] - a[0]) * i / (n - 1), a[1] + (b[1] - a[1]) * i / (n - 1)) for i in range(n)]
+
+
+def coil(p, x, y, wide, high, turns, seed, thick=6.5):
+    """Rope wound up; it hangs on a peg."""
+    for i in range(turns):
+        k = i / max(1, turns - 1)
+        a = np.linspace(0, 2 * np.pi, 34)
+        ring = [(x + np.cos(t) * (wide / 2 - k * wide * 0.13) + np.sin(t * 2 + i) * 1.2, y + np.sin(t) * (high / 2 - k * high * 0.1)) for t in a]
+        here = p.part(x - wide / 2 - 8, y - high / 2 - turns * thick - 8, x + wide / 2 + 8, y + high / 2 + 8)
+        rope(here, ring, thick, seed + i, 0.3)
