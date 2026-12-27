@@ -1,5 +1,5 @@
 // Draws the land: what lies behind it (behind.js), the wall of earth that stays where something was dug away, every material as soft pieces over four cells
-// (corners.js), a little uneven (sway.js), then what stands in single cells, and what the finger is about to do. Canvas 2D: one path and one fill for a material.
+// (corners.js), a little uneven (sway.js), then what stands in single cells, the garden's things (stood.js), and what the finger is about to do. Canvas 2D: one path and one fill for a material.
 import { CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
 import { fidelity } from '../fidelity.js';
 import { createBehind } from './behind.js';
@@ -7,6 +7,7 @@ import { cellAt, isGround } from './cells.js';
 import { cornerOf, rimsOf, shapesOf } from './corners.js';
 import { chance } from './ground.js';
 import { createPainted } from './painted.js';
+import { createStood } from './stood.js';
 import { swayOf } from './sway.js';
 import { drawLadder, drawLamp, glow } from './things.js';
 import { createTiles } from './tiles.js';
@@ -46,7 +47,7 @@ const rgb = (colour) => `rgb(${colour.map(Math.round).join(' ')})`;
  * changed(): a picture has come, the land wants to be painted again.
  * -> { paint(scene), cellOf(x, y): the cell under a point of the canvas, spotOf(x, y): where a point of the land is, px, leave() }
  * scene: { land, view: { x, y, near }: the point of the land in the middle of the window, in cells, and how large the land is seen (1, or less from far),
- *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top } or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }] }
+ *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top }, { thing: a garden thing held over its place } or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }] }
  */
 export function createPainter(canvas, { ground, seed, time, light, snowLight, changed }) {
     const pen = canvas.getContext('2d'), push = swayOf(seed), knots = new Map(), white = light.white ?? 0, snow = shade(SNOW, snowLight);
@@ -55,7 +56,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
     const looks = Object.fromEntries(Object.entries(LOOKS).map(([kind, look]) => [kind, Object.fromEntries(Object.entries(look).map(([part, colour]) => [part,
         part === 'glow' || part === 'tile' ? colour : Array.isArray(colour) ? colour.map((one) => inLight(one, kind)) : inLight(colour, kind)]))]));
     const behind = createBehind({ time, light: light.place, white, snowLight, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
-    const painted = createPainted({ light: light.things, changed });
+    const painted = createPainted({ light: light.things, changed }), stood = createStood({ light: light.things, changed });
     let wide = 0, high = 0, left = 0, top = 0, near = 1; // of the window, px as the land is drawn; where the land's nought lies in it; near: how large the land is seen, 1 or less
 
     /** Where a corner of the half grid is pushed to, in cells. */
@@ -315,9 +316,14 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
         cracks(LUMP_LOOKS.flatMap((kind) => of[kind]).filter(([x, y]) => land.hits[at(x, y).lump.id]));
         for (const [x, y] of of.ladder) { const spot = (u, v) => spotOf(x + u, y + v); if (!painted.ladder(pen, at(x, y - 1).kind !== 'ladder', spot)) drawLadder(pen, looks.ladder, spot); }
         for (const [x, y] of of.lamp) { const spot = (u, v) => spotOf(x + u, y + v); if (!painted.lamp(pen, spot)) drawLamp(pen, looks.lamp, spot); }
-        if (time !== 'day') for (const [x, y] of of.lamp) glow(pen, looks.lamp.glow, spotOf(x + 0.5, y + 0.45), PIECES.lamp.glows * CELL);
+        stood.draw(pen, land.things, spotOf, { wide, high });
+        if (time !== 'day') {
+            for (const [x, y] of of.lamp) glow(pen, looks.lamp.glow, spotOf(x + 0.5, y + 0.45), PIECES.lamp.glows * CELL);
+            stood.shine(pen, land.things, spotOf);
+        }
 
-        if (ghost) showGhost(ghost);
+        if (ghost?.thing) stood.draw(pen, [ghost.thing], spotOf, { wide, high }, true);
+        if (ghost?.cells) showGhost(ghost);
         if (frame) {
             pen.beginPath();
             frameOf(...frame, 0.03);
@@ -332,7 +338,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
     }
 
     /** The land is left: all sheets give their memory back at once. */
-    function leave() { behind.drop(); tiles.drop(); painted.drop(); canvas.width = canvas.height = 0; }
+    function leave() { behind.drop(); tiles.drop(); painted.drop(); stood.drop(); canvas.width = canvas.height = 0; }
 
     return { paint, cellOf: (x, y) => cellOf(x / near, y / near), spotOf: (x, y) => spotOf(x, y).map((part) => part * near), leave };
 }

@@ -36,8 +36,15 @@ export const PIECES = {
     ladder: { name: 'Leiter', price: { wood: 1 }, open: true }, // open: a dragon walks through it, and it is no ground
     lamp: { name: 'Kristalllampe', price: { crystal: 1 }, open: true, glows: 2.6 }, // glows: so many cells far it shines in the evening and at night
 };
-export const HELD = ['hand', 'shovel', ...Object.keys(PIECES)]; // the row at the lower edge, in this order
-export const HELD_NAMES = { hand: 'Handschuh: das Land verschieben', spyglass: 'Fernrohr: das Land von weitem ansehen', shovel: 'Schaufel: graben und abbauen' };
+export const HELD = ['hand', 'shovel']; // always in the row at the lower edge, first
+/** What else lies in the row, a page at a time: pieces of PIECES and the garden's things (data/landThings.js). The last place of the row turns the page. */
+export const HELD_PAGES = [
+    ['earth', 'stone', 'plank', 'thatch', 'ladder'],
+    ['lamp', 'lantern', 'bench', 'basket', 'nest'],
+    ['flowers', 'bush', 'berrybush', 'reeds', 'tree'],
+    ['fence', 'arch', 'fountain', 'flag', 'house'],
+];
+export const HELD_NAMES = { hand: 'Handschuh: das Land verschieben', spyglass: 'Fernrohr: das Land von weitem ansehen', shovel: 'Schaufel: graben und abbauen', turn: 'Blättern: andere Dinge' };
 /** The step back that only shows: the glove's place holds a spyglass too. near: how large the land is seen with it; ms: the flight there and back;
  *  pinch: two fingers that come so much nearer to one another (or as much apart) do the same. Seen from far there is always land in the window:
  *  lawn: the lawn's level lies no lower than this share of the free height (down to the row of things); rock: the rock nobody digs fills no more than this share of it. */
@@ -116,5 +123,6 @@ export const LAND_WORDS = {
     counted: (wide, high) => (high > 5 ? `${high} mal ${wide} = ${wide * high}` : `${Array(high).fill(wide).join(' + ')} = ${wide * high}`),
     poor: 'Dafür fehlt noch etwas im Beutel.',
     loose: 'Das hängt in der Luft. Fang am Boden an!',
+    stands: 'Darauf steht noch etwas.',
     deep: 'Tiefer geht es nicht.',
 };

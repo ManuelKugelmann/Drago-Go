@@ -1,7 +1,8 @@
 // The endless land: the ground from a seed, what the child changes in it, building and the sum of a wall, soft corners.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HELD, LAND, LOOKS, LUMPS, PIECES, SUM_FROM, SUM_KINDS, SUM_MOST } from '../src/data/land.js';
+import { HELD, HELD_PAGES, LAND, LOOKS, LUMPS, PIECES, SUM_FROM, SUM_KINDS, SUM_MOST } from '../src/data/land.js';
+import { LAND_THINGS } from '../src/data/landThings.js';
 import { RUBBLE } from '../src/data/rubble.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from '../src/land/build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand, withCell } from '../src/land/cells.js';
@@ -74,7 +75,7 @@ test('lumps: three to eight cells in one piece, under the lawn, never touching a
 test('what the child changes is all that is kept, and a broken store does no harm', () => {
     const ground = createGround(777);
     let land = validLand(null, 777);
-    assert.deepEqual(land, { seed: 777, cells: {}, hits: {} });
+    assert.deepEqual(land, { seed: 777, cells: {}, hits: {}, things: [] });
     const lawn = ground.lawnAt(40);
     land = withCell(ground, land, 40, lawn, 'air');
     assert.equal(cellAt(ground, land, 40, lawn).kind, 'air');
@@ -88,7 +89,7 @@ test('what the child changes is all that is kept, and a broken store does no har
     land = withCell(ground, land, 40, lawn, 'earth');
     assert.deepEqual(land.cells, {}, 'earth filled back where earth was is not kept');
     const broken = validLand({ seed: 'x', cells: { a: { '1,1': 'stone' }, 0: { '99,1': 'stone', '3,2': 'gold', '4,-2': 'plank' }, 2: null }, hits: { '1,2': 2, x: 1, '3,3': -1 } }, 9);
-    assert.deepEqual(broken, { seed: 9, cells: { 0: { '4,-2': 'plank' } }, hits: { '1,2': 2 } });
+    assert.deepEqual(broken, { seed: 9, cells: { 0: { '4,-2': 'plank' } }, hits: { '1,2': 2 }, things: [] });
     assert.ok(isFree({ kind: 'air' }) && !isGround({ kind: 'air' }) && !isGround({ kind: 'ladder' }) && isGround({ kind: 'plank' }) && isGround({ kind: 'clay' }));
 });
 
@@ -170,7 +171,9 @@ test('a whole wall of six pieces and more is a sum; its question has the right a
 test('every material of the purse can be spent on a piece, and every piece and material has its look', () => {
     for (const material of ['stone', 'wood', 'crystal', 'fibre']) assert.ok(Object.values(PIECES).some(({ price }) => price[material]), material);
     for (const kind of [...Object.keys(PIECES), 'deep', 'clay', 'back', 'lawn', ...LUMPS.kinds.map(({ look }) => look)]) assert.ok(LOOKS[kind]?.fill, kind);
-    assert.deepEqual(HELD.slice(0, 2), ['hand', 'shovel']);
+    assert.deepEqual(HELD, ['hand', 'shovel']);
+    assert.ok(HELD_PAGES.every((page) => page.length === HELD_PAGES[0].length), 'every page fills the same places of the row');
+    assert.deepEqual(HELD_PAGES.flat().sort(), [...Object.keys(PIECES), ...Object.keys(LAND_THINGS)].sort(), 'every piece and every garden thing lies in the row once');
 });
 
 test('the push that makes the land uneven is small, smooth and the same every time', () => {

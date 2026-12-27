@@ -1,9 +1,11 @@
 // What the child has changed in the land, and what a cell is now. Pure.
 // Stored under the key `land` as { seed, cells: { [chunk]: { 'x,y': kind } }, hits: { [lump id]: right answers so far } }: only what differs from the
 // land as the seed makes it (ground.js). kind: 'air' (dug away) or a piece of PIECES (data/land.js). x in a chunk counts from the chunk's first column.
+// things: the garden's things that stand in it (room.js).
 import { LAND, PIECES } from '../data/land.js';
 import { RUBBLE } from '../data/rubble.js';
 import { strike } from '../clear/heap.js';
+import { validThings } from './room.js';
 
 const STORED = ['air', ...Object.keys(PIECES)];
 const chunkOf = (x) => Math.floor(x / LAND.chunk), keyOf = (x, y) => `${x - chunkOf(x) * LAND.chunk},${y}`;
@@ -18,7 +20,7 @@ export function validLand(value, seed) {
         if (fine.length) cells[chunk] = Object.fromEntries(fine);
     }
     for (const [id, count] of Object.entries(value?.hits ?? {})) if (/^-?\d+,-?\d+$/.test(id) && whole(count) && count > 0) hits[id] = count;
-    return { seed: whole(value?.seed) ? value.seed : seed, cells, hits };
+    return { seed: whole(value?.seed) ? value.seed : seed, cells, hits, things: validThings(value?.things) };
 }
 
 /** Whether a lump has come away. */

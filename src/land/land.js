@@ -1,5 +1,6 @@
 // "Drachenland": the endless land behind the garden, the earth cut open and seen from the side. The child digs and builds freely with what it holds.
 // Earth and clay come away at a tap; rock, roots and crystal in lumps by right answers (clear/ask.js), all of a lump at once; a wall is a sum.
+// The garden's things stand in it wherever the child likes, in their true size (garden.js, data/landThings.js).
 // Rules: ground.js, cells.js, build.js. The picture: paint.js. What it costs comes out of the one purse (care/materials.js) and comes back whole.
 import './land.css';
 import { topScreenLately } from '../back.js';
@@ -9,6 +10,7 @@ import { MATERIALS, enough, gather, spend, validMaterials } from '../care/materi
 import { createAsk } from '../clear/ask.js';
 import { createPurse } from '../clear/purse.js';
 import { CELL_PX as CELL, FAR, HELD, LAND, LAND_WORDS, PIECES, SUM_GRADE } from '../data/land.js';
+import { CANNOT, LAND_THINGS } from '../data/landThings.js';
 import { LIGHTS } from '../data/light.js';
 import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
@@ -28,6 +30,7 @@ import { load, update } from '../storage/storage.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand } from './cells.js';
 import { createCompanion } from './companion.js';
+import { standPlan, thingAt, withThing } from './garden.js';
 import { farReach, glideAt } from './glide.js';
 import { openingView } from './opening.js';
 import { windowOf } from './roam.js';
@@ -35,6 +38,7 @@ import { skyline, skyPath } from './skyline.js';
 import { createGround } from './ground.js';
 import { createHeld } from './held.js';
 import { createPainter } from './paint.js';
+import { roomOf } from './room.js';
 import { watchLand } from './touch.js';
 
 const START = -3; // the column the dragon stands in at first, beside the middle
@@ -69,7 +73,7 @@ export async function openLand({ friend, grade }) {
         lightSigns(screen, time);
         hangLights(screen, { dragon: light.dragon });
         const view = { x: 0, y: 0, near: 1 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light, snowLight: weathered(winterLight(time), sky).place, changed: () => show() });
-        const companion = createCompanion(screen, friend, { what: (x, y) => { const cell = cellAt(ground, land, x, y); return isGround(cell) ? 'ground' : isFree(cell) ? 'air' : 'open'; }, spotOf: painter.spotOf, nearOf: () => view.near, start: { x: START, y: ground.lawnAt(START) - 1 } });
+        const companion = createCompanion(screen, friend, { what: (x, y) => { const cell = cellAt(ground, land, x, y); return isGround(cell) ? 'ground' : isFree(cell) && !thingAt(land.things, x, y) ? 'air' : 'open'; }, spotOf: painter.spotOf, nearOf: () => view.near, start: { x: START, y: ground.lawnAt(START) - 1 } });
         const purse = createPurse({ host: screen, top: () => header.offsetHeight }), signs = () => screen.querySelector('.clear-purse').getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);
         let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began
@@ -208,12 +212,16 @@ export async function openLand({ friend, grade }) {
         function dig(cells) {
             const plan = digPlan(ground, land, cells);
             if (cells.length === 1 && plan.lump) return open({ id: `lump ${plan.lump.id}`, lump: plan.lump });
-            if (!plan.takes.length) { if (cells.some(([x, y]) => cellAt(ground, land, x, y).kind === 'deep')) say(LAND_WORDS.deep); return; }
+            const gone = [...plan.takes, ...plan.things.flatMap(roomOf)];
+            if (!gone.length) {
+                if (cells.some(([x, y]) => cellAt(ground, land, x, y).kind === 'deep')) say(LAND_WORDS.deep); else if (cells.length === 1 && isGround(cellAt(ground, land, ...cells[0]))) say(LAND_WORDS.stands);
+                return;
+            }
             land = afterDig(ground, land, plan);
             keep();
             emit('land:dig');
-            comes(plan.takes);
-            if (Object.values(plan.back).some(Boolean)) purseTo(gather(have, plan.back), plan.back, plan.takes[0]);
+            comes(gone);
+            if (Object.values(plan.back).some(Boolean)) purseTo(gather(have, plan.back), plan.back, gone[0]);
         }
         function build(thing, cells) {
             const plan = buildPlan(ground, land, thing, cells);
@@ -226,13 +234,27 @@ export async function openLand({ friend, grade }) {
             ghost = { kind: thing, cells: plan.sets }; // it stays pale until the answer, without its measures: one of them may be what is asked
             open({ id: `sum ${sums++}`, thing, plan, sum, kind: lastKind });
         }
+        /** A thing of the garden stands where the finger let it go, and is paid. */
+        function stand(kind, cell) {
+            const plan = standPlan(ground, land, kind, cell);
+            if (!plan.thing) return say(CANNOT[plan.why]);
+            if (!enough(have, plan.price)) return say(LAND_WORDS.poor);
+            purseTo(spend(have, plan.price));
+            land = withThing(land, plan.thing);
+            keep();
+            emit('land:set');
+            comes(roomOf(plan.thing));
+        }
         /** What the held thing would do over the cells between two cells, shown pale. */
         function preview(from, to) {
             const thing = held.at(), span = spanOf(from, to);
             leaveAsk();
             if (thing === 'shovel') {
                 const dug = digPlan(ground, land, span.cells), lump = span.cells.length === 1 && dug.lump;
-                ghost = { kind: 'dig', cells: lump ? lump.cells : dug.takes };
+                ghost = { kind: 'dig', cells: lump ? lump.cells : [...dug.takes, ...dug.things.flatMap(roomOf)] };
+            } else if (LAND_THINGS[thing]) {
+                const plan = standPlan(ground, land, thing, to); // it goes along with the finger
+                ghost = plan.thing ? { thing: plan.thing } : null;
             } else if (PIECES[thing]) {
                 const { sets } = buildPlan(ground, land, thing, span.cells), xs = sets.map(([x]) => x), ys = sets.map(([, y]) => y), left = Math.min(...xs), top = Math.min(...ys);
                 ghost = { kind: thing, cells: sets, left, top, wide: Math.max(...xs) - left + 1, high: Math.max(...ys) - top + 1 };
@@ -244,7 +266,7 @@ export async function openLand({ friend, grade }) {
             ghost = null;
             if (counting) return show();
             if (counts.length) counts = [];
-            if (thing === 'shovel') dig(cells); else if (PIECES[thing]) build(thing, cells);
+            if (thing === 'shovel') dig(cells); else if (PIECES[thing]) build(thing, cells); else if (LAND_THINGS[thing]) stand(thing, to);
             show();
         }
         /** How far up and down the land may be moved: near, as far as can be built; from far, so that there is always land in the window. */
@@ -300,7 +322,7 @@ export async function openLand({ friend, grade }) {
             drop() { ghost = null; anchor = null; show(); },
             step,
             enter() { if (frame && !roams()) { act(anchor ?? frame, frame); anchor = null; } },
-            choose: (n) => held.take(HELD[n]),
+            choose: (n) => held.choose(n),
         });
 
         // who comes for the first time is shown what to do, without words: take the shovel, tap the ground
