@@ -79,7 +79,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
         for (const button of bins.children) showFitted(button, button.textContent);
         arrive([...bins.children]);
         say(current === 0 ? `${prompt} Schaffst du ${NEEDED} von ${items.length}?` : `${prompt} (${current + 1} von ${items.length})`);
-        teach.point(null, undefined, tapOn(...bins.children)); // one of them
+        teach.steps(() => [
+            { on: word, line: 'Lies das Wort auf dem Brett.' },
+            { line: 'Tippe das Schild an, zu dem das Wort gehört.', way: tapOn(...bins.children) }, // one of them
+        ]);
     }
 
     function answer(button) {

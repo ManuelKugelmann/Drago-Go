@@ -144,7 +144,7 @@
     .game:has(.sort) > .game-head { align-self: flex-start; max-width: min(300px, 40 * var(--vw)); padding-right: 0; }
     .game:has(.sort) > .game-stage { max-width: none; }
     .sort { align-items: flex-start; }
-    .lights.sort-dots { --lamp: 13px; }
+    .lights.sort-dots { --lamp: 13px; margin-left: var(--way-out); } /* beside the "?" that hangs under the way out */
     .sort-place { --ratio: var(--across-ratio); --hang: 1; --meadow: var(--across-art); --front: none; }
     .game .sort-bin, .sort-dragon { --x: var(--across-x); --y: var(--across-y); }
     .sort-dragon { --tall: calc(25 * var(--vh)); --small: var(--across-small, 1); }

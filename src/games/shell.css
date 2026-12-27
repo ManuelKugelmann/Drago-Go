@@ -139,6 +139,7 @@
 .game-help::before { content: ''; position: absolute; left: calc(50% - 2.5px); bottom: calc(100% - 3px); width: 5px; height: 14px; background: url(/art/school/rope.webp) 50% 100% / 5px 80px no-repeat; }
 .game-help::after { content: ''; position: absolute; inset: -5px; }
 .game-over .game-help { display: none; }
+.game .lights i.game-point { border-radius: 50%; } /* a lamp that the explanation shows */
 
 /* the dragon stands in the scene below: the bubble points down to it (--tail: where) */
 .game-apart { --head-high: 68px; }
