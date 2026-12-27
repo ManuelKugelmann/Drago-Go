@@ -1,5 +1,7 @@
-// What grows on the skin of a dragon as a 3D form: small cards with a painted outline (public/art/dragons/form/cards.webp, src/dragons/form/grown.js). All of it is natural: nothing here is made of fire, ice or water.
+// What grows on the skin of a dragon as a 3D form: small cards with a painted outline (public/art/dragons/form/cards.webp, src/dragons/form/grown.js). All of it is natural; only the manes of dragonManes.js are made of water, fire, sand and blossoms.
 // A dragon has it by its kind (KIND_GROWTHS) or of its own.
+
+import { FLOWING } from './dragonManes.js';
 
 /** What it is made of. cell: its place on the sheet, of: which colour of the dragon it has, or a colour of its own that takes on `hide` of the skin; pale: so much lighter; broad: against its length; flat: it lies on the skin like tiles, all others stand up; wild: how unevenly it stands, 0..1; ribbon: the cell of the same thing in one piece, for a ridge; tints: the colours of its own it is found in (TINTS), the first is the usual one; big: so much larger in a row, few: a share of the usual number */
 export const MATERIALS = {
@@ -30,6 +32,7 @@ export const MATERIALS = {
     quartz: { cell: 36, tints: ['clear', 'amethyst', 'rosy', 'honey', 'smoke'], big: 1.8, few: 0.45, hide: 0.04, broad: 1, wild: 0.3 },
     spar: { cell: 37, tints: ['amethyst', 'emerald', 'sapphire', 'honey'], big: 1.65, few: 0.5, hide: 0.04, broad: 0.95, wild: 0.25 },
     rose: { cell: 38, tints: ['sand', 'rosy', 'copper'], big: 1.5, few: 0.55, hide: 0.1, broad: 1.05, wild: 0.35 },
+    ...FLOWING,
     shard: { cell: 39, tints: ['sapphire', 'aqua', 'clear', 'smoke'], big: 1.75, few: 0.45, hide: 0.04, broad: 1, wild: 0.3 },
 };
 /** Colours of leaves, ferns and crystals (dragon.look.sortTint). */
@@ -45,7 +48,7 @@ export const SORTS = [...LEAVES, ...FERNS, ...CRYSTALS];
 export const SORTS_OF = { blattwedel: { sorts: LEAVES, often: 80 }, farnfluegel: { sorts: FERNS, often: 75 }, kieselkopf: { sorts: CRYSTALS, often: 55 }, felsenpurzel: { sorts: CRYSTALS, often: 55 }, glitzerfirn: { sorts: ['quartz', 'spar', 'shard'], often: 45 } };
 /** The sheet has so many cells in a row, and so many rows. */
 export const CELLS = 4;
-export const ROWS = 10;
+export const ROWS = 12;
 /** The rows with ears, first and behind the last. */
 export const EAR_ROWS = [4, 6];
 /** So many pieces of a ribbon show the whole width of its picture. */
@@ -57,14 +60,16 @@ export const ROOM = 0.07;
  * Along the back, from the neck (0) to the end of the tail (1). rows: aside: degrees from the middle line round the body, count, long: in the middle of its way, over: how long on its whole way, lean: degrees back.
  */
 export const RIDGES = {
+    flowing: [{ aside: 0, count: 30, long: 0.3, over: [1, 1, 0.85, 0.7, 0.62, 0.6, 0.55], from: 0.03, to: 0.985, lean: 40 }],
     low: [{ aside: 0, count: 34, long: 0.1, over: [0.8, 1, 1, 0.95, 0.8, 0.55], from: 0.08, to: 0.985, lean: 40 }],
     high: [{ aside: 0, count: 26, long: 0.2, over: [0.45, 0.8, 1, 1, 0.8, 0.6, 0.45, 0.4], from: 0.07, to: 0.98, lean: 38 }],
     triple: [{ aside: 0, count: 26, long: 0.155, over: [0.6, 1, 1, 0.85, 0.65, 0.5], from: 0.07, to: 0.98, lean: 38 }, { aside: 38, count: 17, long: 0.1, over: [0.7, 1, 1, 0.8, 0.5], from: 0.12, to: 0.8, lean: 46 }],
     tiers: [{ aside: 0, count: 26, long: 0.15, over: [0.6, 1, 1, 0.8, 0.6, 0.45], from: 0.07, to: 0.98, lean: 38 }, { aside: 28, count: 20, long: 0.12, over: [0.7, 1, 0.9, 0.7, 0.45], from: 0.1, to: 0.88, lean: 48 }, { aside: 56, count: 13, long: 0.1, over: [0.7, 1, 0.9, 0.6], from: 0.16, to: 0.66, lean: 54 }],
     double: [{ aside: 24, count: 24, long: 0.1, over: [0.6, 1, 1, 0.9, 0.7, 0.5], from: 0.08, to: 0.94, lean: 34 }],
 };
-/** On the middle of its head, from the brow (0) to the nape (1). */
+/** On the middle of its head, from the brow (0) to the nape (1). locks: they stay single ones, also of what else would be one piece. */
 export const CRESTS = {
+    swept: [{ aside: 0, count: 4, long: 0.33, over: [0.66, 1, 1, 0.9], from: 0.1, to: 0.95, lean: 58, locks: true }, { aside: 28, count: 4, long: 0.32, over: [0.75, 1, 1], from: 0.2, to: 1, lean: 64, locks: true }, { aside: 58, count: 3, long: 0.28, over: [0.8, 1, 0.9], from: 0.5, to: 1, lean: 68, locks: true }],
     tuft: [{ aside: 0, count: 3, long: 0.12, over: [1, 0.8], from: 0.25, to: 0.7, lean: 48 }],
     comb: [{ aside: 0, count: 8, long: 0.125, over: [0.5, 0.9, 1, 0.85], from: 0.05, to: 1, lean: 42 }],
     mane: [{ aside: 0, count: 6, long: 0.13, over: [0.6, 1, 1], from: 0.15, to: 1, lean: 50 }, { aside: 34, count: 4, long: 0.11, over: [0.7, 1], from: 0.35, to: 1, lean: 58 }],
@@ -73,6 +78,7 @@ export const CRESTS = {
 export const PLUMES = {
     fan: [[0, 0.24, 0], [38, 0.21, 0], [-38, 0.21, 0]],
     fork: [[26, 0.27, 0], [-26, 0.25, 0]],
+    brush: [[4, 0.34, 0], [30, 0.27, 0], [-22, 0.27, 0], [8, 0.28, 90], [-8, 0.28, 90]],
     tuft: [[0, 0.22, 0], [24, 0.18, 0], [-24, 0.18, 0], [12, 0.18, 90], [-12, 0.18, 90]],
     single: [[0, 0.25, 0]],
 };

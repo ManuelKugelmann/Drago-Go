@@ -23,7 +23,7 @@ import { bonesOf, NECK, PIECE, surfaceOf } from './rig.js';
 import { measureOf, settled, STILL } from './settle.js';
 import { strideOf } from './steps.js';
 import { BODY, BROW, CLEAR, inAir, OUTLINE, SHADOW } from './shade.js';
-import { eyesOf, lashUniforms, marksOn, outOf, smirkOf, teethOf, tintOf } from './tint.js';
+import { eyesOf, lashUniforms, marksOn, outOf, patchesOf, smirkOf, teethOf, tintOf } from './tint.js';
 
 const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
 const MOSS = 3; // of data/dragonSkins.js
@@ -91,7 +91,7 @@ function ownOf(shared, dragon, growth, fed, fine) {
     geometry.setIndex(new BufferAttribute(seen.index, 1));
     Object.assign(table, { minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
     const uniforms = {
-        table: { value: table }, rainbow: { value: colours.rainbow }, hideAt: { value: new Vector4(...net.hide) }, rootHow: { value: new Vector4(root.many, root.long, root.blunt, root.wild) }, rootShaft: { value: root.shaft }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
+        table: { value: table }, patches: { value: new Vector4(...patchesOf(dragon)) }, rainbow: { value: colours.rainbow }, hideAt: { value: new Vector4(...net.hide) }, rootHow: { value: new Vector4(root.many, root.long, root.blunt, root.wild) }, rootShaft: { value: root.shaft }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
         u_markAt: { value: marks ? new Vector4(...marks.at, 1 / marks.unit, -1 / marks.unit) : new Vector4() }, u_markColour: { value: new Vector4(...(marks?.colour ?? [0, 0, 0]), marks?.bright ?? 1) },
     };
     if (lies) Object.assign(uniforms, { hideBack: { value: backAt(lies.laid[net.hideFrom * 4 + 1]) }, dabs: { value: strokes() }, dabHow: { value: new Vector3(...STROKES) }, backTone: { value: new Vector4(...new Color().setStyle(back[0], NoColorSpace).toArray(), back[1]) }, endTone: { value: new Vector4(...new Color().setStyle(ends[0], NoColorSpace).toArray(), ends[1]) } });

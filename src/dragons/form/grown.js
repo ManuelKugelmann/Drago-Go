@@ -36,13 +36,14 @@ function net(rows, columns, cell, tone, spot, out = spot.out) {
 }
 
 /** One that stands on the skin. spot: { at, out, uv, seat } of skin.js, up: where it grows to, way: where it leans to, lean: degrees, across: the way of its width, faces: where its light comes from, if not from where its skin looks */
-function card({ spot, up, way, across, lean, bend = 16, long, broad, cell, tone, faces }) {
-    const steps = 2, rows = [], half = across.map((value) => (value * long * broad) / 2);
+function card({ spot, up, way, across, lean, bend = 16, long, broad, cell, tone, faces, sweeps = false }) {
+    const steps = sweeps ? 3 : 2, rows = [], half = across.map((value) => (value * long * broad) / 2);
     let point = add(spot.at, spot.out, -SUNK);
     for (let j = 0; j <= steps; j++) {
         const turn = (lean + (bend * j) / steps) * DEGREE;
         if (j) point = add(add(point, up, (Math.cos(turn) * (long + SUNK)) / steps), way, (Math.sin(turn) * (long + SUNK)) / steps);
-        rows.push([point, half, [0, 0, 0]]);
+        const t = sweeps ? (turn * j) / steps : 0; // one that sweeps back stays as broad as it is, however far it lies over
+        rows.push([point, t ? add(half.map((value) => value * Math.cos(t)), up, -Math.sin(t) * Math.hypot(...half)) : half, [0, 0, 0]]);
     }
     return net(rows, 2, cell, tone, spot, faces);
 }
@@ -104,14 +105,14 @@ export function grownOn(dragon, skin, places, colours, small = 1, old = 0) {
     /** What is hide or hair gets pale with age; leaves and moss stay green. */
     const toned = (material) => { const { tone, tints } = MATERIALS[material], [r, g, b, hide] = toneOf(MATERIALS[material], colours, tint); return tone || tints ? [r, g, b, hide] : [...mix([r, g, b], PALE, 0.6 * old), hide * (1 - 0.6 * old)]; };
     /** One card, and its mirror image unless it stands in the middle. */
-    function grow(material, { spot, up = spot.out, way, across, lean, long, alone = false, bend, faces, slim = 1 }) {
+    function grow(material, { spot, up = spot.out, way, across, lean, long, alone = false, bend, faces, slim = 1, sweeps }) {
         const { cell, broad, wild } = MATERIALS[material], turn = half(wild * TURNED), size = small * (1 + half(wild * 0.25));
-        put(card({ spot, up, way: spun(way, up, turn), across: spun(across, up, turn), lean: lean + half(wild * 14), bend, long: long * size, cell, faces, broad: slim * broad * (1 + half(wild * 0.15)), tone: toned(material) }), spot.seat, alone);
+        put(card({ spot, up, way: spun(way, up, turn), across: spun(across, up, turn), lean: lean + half(wild * 14), bend, sweeps, long: long * size, cell, faces, broad: slim * broad * (1 + half(wild * 0.15)), tone: toned(material) }), spot.seat, alone);
     }
     /** Rows along a line of [x, y, out x, out y], in the middle of the body or beside it. */
     function rows(ways, line, material) {
         const { ribbon: whole, big = 1, few = 1 } = MATERIALS[material], tone = toned(material);
-        for (const { aside, count: many, long, over, from, to, lean } of ways) { let before = null; const count = Math.max(2, Math.round(many * few)); for (let i = 0; i < count; i++) {
+        for (const { aside, count: many, long, over, from, to, lean, locks } of ways) { let before = null; const count = Math.max(2, Math.round(many * few)); for (let i = 0; i < count; i++) {
             const share = from + ((to - from) * (i + 0.5)) / count, [x, y, a, b] = along(line, share), [fx, fy] = along(line, share - 0.02), [nx, ny] = along(line, share + 0.02), out = unit([a, b, 0]), turn = aside * DEGREE;
             const top = skin.last([x - out[0] * INSIDE, y - out[1] * INSIDE, 0.002], out, INSIDE + 0.05);
             if (!top) continue;
@@ -119,7 +120,7 @@ export function grownOn(dragon, skin, places, colours, small = 1, old = 0) {
             const spot = aside ? skin.hit(add(top.at, out, -deep), unit([out[0] * Math.cos(turn), out[1] * Math.cos(turn), Math.sin(turn)]), THROUGH) : { ...top, out };
             if (!spot) { before = null; continue; }
             const way = beside([nx - fx, ny - fy, 0], spot.out), high = long * big * along(over, i / Math.max(1, count - 1));
-            if (whole !== undefined) {
+            if (whole !== undefined && !locks) {
                 const here = { spot, way, long: high * small };
                 if (before) put(ribbon([before, here], i, lean, whole, tone), [before.spot.seat, spot.seat, before.spot.seat, spot.seat], !aside);
                 before = here;
@@ -127,7 +128,7 @@ export function grownOn(dragon, skin, places, colours, small = 1, old = 0) {
             }
             const crossed = MATERIALS[material].wild > 0.3 && i % 2 ? CROSSED * DEGREE * (i % 4 > 1 ? 1 : -1) : 0;
             // in the middle a card stands in the plane of the body, beside it one that lies on the skin shows its face
-            grow(material, { spot, way, across: aside && MATERIALS[material].flat ? unit(cross(spot.out, way)) : spun(way, spot.out, crossed), lean, long: high, alone: !aside });
+            grow(material, { spot, way, across: aside && MATERIALS[material].flat ? unit(cross(spot.out, way)) : spun(way, spot.out, crossed), lean, long: high, alone: !aside, sweeps: locks });
         } }
     }
     const makes = {

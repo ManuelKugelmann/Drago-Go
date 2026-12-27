@@ -16,6 +16,7 @@ import { MOODS } from '../data/dragonMoods.js';
 import { SHAPES } from '../data/dragonShapes.js';
 import { EYE_SHAPES } from '../data/dragonEyeShapes.js';
 import { IRIS_COLOURS } from '../data/dragonIrisColours.js';
+import { MANED, MANE_EYES } from '../data/dragonManes.js';
 import { TAIL_TIPS } from '../data/dragonTailTips.js';
 import { TEETH } from '../data/dragonTeeth.js';
 import { SKINS } from '../data/dragonSkins.js';
@@ -36,11 +37,12 @@ export const AGES = [{ name: 'jung', growth: 0 }, { name: 'halb groß', growth: 
 const MOOD_NAMES = { calm: 'ruhig', happy: 'froh', proud: 'stolz', curious: 'neugierig', shy: 'schüchtern', sleepy: 'müde', grumpy: 'brummig' };
 
 /** And of the elements and the ways to wear them. */
-const ELEMENT_NAMES = { fire: 'Feuer', ice: 'Eis', earth: 'Erde', light: 'Licht', lightning: 'Blitz', poison: 'Gift', metal: 'Metall', wood: 'Holz', plasma: 'Plasma', night: 'Nacht', rainbow: 'Regenbogen' };
+const ELEMENT_NAMES = { fire: 'Feuer', ice: 'Eis', earth: 'Erde', light: 'Licht', lightning: 'Blitz', poison: 'Gift', metal: 'Metall', wood: 'Holz', plasma: 'Plasma', night: 'Nacht', rainbow: 'Regenbogen', tide: 'Wassermähne', blaze: 'Feuermähne', dune: 'Sandmähne', grove: 'Blütenmähne' };
 const STYLE_NAMES = { soft: 'zart', deep: 'kräftig', forward: 'Farbton vor', backward: 'Farbton zurück' };
 const SHAPE_NAMES = { sturdy: 'kräftig', slender: 'schlank', snouty: 'lange Schnauze', bigEyed: 'große Augen', longHorned: 'lange Hörner', roundCheeked: 'Pausbacken' };
 const SNOUT_NAMES = { fox: 'Fuchs', lizard: 'Echse', badger: 'Dachs', hooked: 'Schnabel', gecko: 'Gecko', ram: 'Widder' };
-const IRIS_NAMES = { amber: 'Bernstein', green: 'grün', ice: 'eisblau' };
+const MANE_NAMES = { water: 'Wasser', fire: 'Feuer', sand: 'Sand', forest: 'Wald' };
+const IRIS_NAMES = { amber: 'Bernstein', green: 'grün', ice: 'eisblau', sea: 'meerblau', honey: 'honig', hazel: 'haselbraun', moss: 'moosgrün' };
 const EYE_NAMES = { bold: 'kühn', dreamy: 'verträumt', gentle: 'sanft', almond: 'mandelförmig', narrow: 'schmal', drooping: 'hängend', slanted: 'schräg', heavy: 'schwere Lider' }, STATURE_NAMES = { long: 'lang', stocky: 'stämmig', tall: 'hochbeinig', swan: 'langhalsig', small: 'klein und flink' };
 const MARK_NAMES = { dapples: 'Tupfen', stripes: 'Streifen', rosettes: 'Rosetten', heart: 'Herz', star: 'Stern', snowflake: 'Schneeflocke' };
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', butterfly: 'Schmetterling', shell: 'Muschel', acorns: 'Eicheln', iceCrystals: 'Eiskristalle', feather: 'Feder' };
@@ -58,15 +60,15 @@ const TEETH_NAMES = { none: 'ohne (Schildkröte)', small: 'klein (Gecko)', flat:
 const EAR_NAMES = { none: 'ohne', disc: 'Ohrscheibe (Echse)', laid: 'schmal angelegt', fox: 'Fuchs', fennec: 'Wüstenfuchs', lynx: 'Luchs', round: 'rund (Dachs)', tiny: 'winzig', deer: 'Hirsch', hare: 'Hase', hanging: 'hängend', bat: 'Fledermaus', leaf: 'Blatt', fin: 'Flosse', gills: 'Kiemenäste (Axolotl)' };
 /** The parts that grow on its skin: name, names of their ways, name of what they are made of. */
 const GROWN_PARTS = {
-    ridge: ['Rückenkamm', { low: 'niedrig', high: 'hoch', triple: 'drei Reihen', tiers: 'fünf Reihen', double: 'zwei Reihen' }, 'Rückenkamm aus'],
-    crest: ['Schopf', { tuft: 'Büschel', comb: 'Kamm', mane: 'Mähne' }, 'Schopf aus'],
-    plume: ['Schwanzende', { fan: 'Fächer', fork: 'Gabel', tuft: 'Quaste', single: 'einzeln' }, 'Schwanzende aus'],
+    ridge: ['Rückenkamm', { low: 'niedrig', high: 'hoch', flowing: 'wehend', triple: 'drei Reihen', tiers: 'fünf Reihen', double: 'zwei Reihen' }, 'Rückenkamm aus'],
+    crest: ['Schopf', { tuft: 'Büschel', comb: 'Kamm', mane: 'Mähne', swept: 'wehende Mähne' }, 'Schopf aus'],
+    plume: ['Schwanzende', { fan: 'Fächer', fork: 'Gabel', tuft: 'Quaste', single: 'einzeln', brush: 'Pinsel' }, 'Schwanzende aus'],
     spurs: ['Sporne', { heels: 'Fersen', joints: 'Fersen und Ellbogen', fringe: 'Fransen' }, 'Sporne aus'],
     skirt: ['Kragen und Ringe', { ruff: 'Halskrause', ruffs: 'zwei Halskrausen', collar: 'Kragen', hip: 'Rock', tail: 'Ringe am Schwanz', cuffs: 'Stulpen' }, 'Kragen aus'],
     coat: ['Bewuchs', { back: 'Rücken', mane: 'Hals', thighs: 'Schenkel und Schultern', all: 'überall' }, 'Bewuchs aus'],
     beard: ['Bart', { goatee: 'Ziegenbart', full: 'Vollbart', wise: 'Bart und Brauen', fine: 'Backenbart' }, 'Bart aus'],
 };
-const MATERIAL_NAMES = { moss: 'Moos', fern: 'Farn', feather: 'Federn', down: 'Flaum', fur: 'Fell', scale: 'Schuppen', thorn: 'Horn', leaf: 'Blätter', web: 'Schwimmhaut', veil: 'Schleierflosse', weed: 'Seegras', plate: 'Panzerplatten', gill: 'Kiemen', quills: 'Stacheln', beads: 'Perlschuppen', frill: 'Hautfalten', oak: 'Eichenlaub', maple: 'Ahornlaub', ginkgo: 'Ginkgoblätter', willow: 'Weidenblätter', fiddle: 'junger Farn', tongue: 'Hirschzungenfarn', maiden: 'Frauenhaarfarn', bracken: 'Adlerfarn', quartz: 'Kristallgruppe', spar: 'Kristallspitze', rose: 'Wüstenrose', shard: 'Kristallklingen' };
+const MATERIAL_NAMES = { moss: 'Moos', fern: 'Farn', feather: 'Federn', down: 'Flaum', fur: 'Fell', scale: 'Schuppen', thorn: 'Horn', leaf: 'Blätter', web: 'Schwimmhaut', veil: 'Schleierflosse', weed: 'Seegras', plate: 'Panzerplatten', gill: 'Kiemen', quills: 'Stacheln', beads: 'Perlschuppen', frill: 'Hautfalten', oak: 'Eichenlaub', maple: 'Ahornlaub', ginkgo: 'Ginkgoblätter', willow: 'Weidenblätter', fiddle: 'junger Farn', tongue: 'Hirschzungenfarn', maiden: 'Frauenhaarfarn', bracken: 'Adlerfarn', quartz: 'Kristallgruppe', spar: 'Kristallspitze', rose: 'Wüstenrose', shard: 'Kristallklingen', wave: 'Wellen', flame: 'Flammen', gust: 'Sandböen', sprig: 'Blütenzweige' };
 const TINT_NAMES = { spring: 'frühlingsgrün', green: 'grün', olive: 'olivgrün', teal: 'blaugrün', gold: 'goldgelb', copper: 'kupferbraun', crimson: 'herbstrot', plum: 'pflaumenblau', clear: 'fast klar', amethyst: 'violett', rosy: 'rosa', honey: 'honiggelb', smoke: 'rauchbraun', aqua: 'türkis', sapphire: 'saphirblau', emerald: 'smaragdgrün', sand: 'sandfarben' };
 const AURA_NAMES = { none: 'nichts', embers: 'Funken', frost: 'Frostglitzer', drops: 'Tropfen', dust: 'Sandstaub', pollen: 'Blütenstaub', glints: 'Glimmer im Stein' };
 const SKIN_NAMES = { none: 'wie gemalt', beads: 'Perlen (Krustenechse)', gator: 'Alligator', moss: 'Moos', smooth: 'glatt (Molch)' };
@@ -77,7 +79,7 @@ const NOTHING = { none: null }, GAIT_NAMES = { two: 'aufrecht', four: 'auf vier 
 /** What a dragon can be put together of (kit.js): { key: of its look, name, choices: [[name, value]] }. A new part stands here and is there. */
 export const PARTS = [
     ['element', 'Element', ELEMENTS, ELEMENT_NAMES], ['style', 'Farbstil', STYLES, STYLE_NAMES], ['shape', 'Form', SHAPES, SHAPE_NAMES], ['stature', 'Statur', STATURES, STATURE_NAMES], ['gait', 'Haltung', GAIT_NAMES, GAIT_NAMES], ['neck', 'Hals', NECKS, NECK_NAMES], ['breast', 'Brust', BREASTS, BREAST_NAMES],
-    ['snout', 'Schnauze', SNOUTS, SNOUT_NAMES], ['teeth', 'Zähne', TEETH, TEETH_NAMES], ['horns', 'Hörner', GROWN, HORN_NAMES], ['eyes', 'Augen', EYE_SHAPES, EYE_NAMES], ['lashes', 'Wimpern', LASHES, LASH_NAMES], ['iris', 'Augenfarbe', IRIS_COLOURS, IRIS_NAMES],
+    ['snout', 'Schnauze', SNOUTS, SNOUT_NAMES], ['teeth', 'Zähne', TEETH, TEETH_NAMES], ['horns', 'Hörner', GROWN, HORN_NAMES], ['eyes', 'Augen', EYE_SHAPES, EYE_NAMES], ['lashes', 'Wimpern', LASHES, LASH_NAMES], ['iris', 'Augenfarbe', { ...IRIS_COLOURS, ...MANE_EYES }, IRIS_NAMES],
     ['sort', 'Blätter, Farne, Kristalle', Object.fromEntries(SORTS.map((sort) => [sort, sort])), MATERIAL_NAMES], ['sortTint', 'Farbe davon', TINTS, TINT_NAMES],
     ['ears', 'Ohren', EARS, EAR_NAMES], ['mushroom', 'Pilz', MUSHROOMS, MUSHROOM_NAMES], ['capTint', 'Hutfarbe', CAP_TINTS, CAP_NAMES],
     ...Object.entries(GROWN_PARTS).flatMap(([part, [name, names, of]]) => [[part, name, { ...NOTHING, ...GROWTHS[part] }, { none: 'ohne', ...names }], [`${part}Of`, of, MATERIALS, MATERIAL_NAMES]]),
@@ -100,6 +102,7 @@ export const AXES = [
     { id: 'mood', name: 'Stimmung', columns: Object.keys(MOODS).map((mood) => ({ name: MOOD_NAMES[mood] ?? mood, options: { mood } })) },
     { id: 'view', name: 'Blick', columns: [['zur Seite', 'side'], ['nach vorn', 'front'], ['schräg weg', 'halfBack'], ['von hinten', 'back']].map(([name, view]) => ({ name, options: { view } })) },
     { id: 'element', name: 'Element', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(ELEMENTS).map((element) => ({ name: ELEMENT_NAMES[element] ?? element, look: { element }, options: {} }))] },
+    { id: 'maned', name: 'Mähnen', columns: Object.entries(MANED).flatMap(([name, { look }]) => [['', {}], [', sitzend', { pose: 'sit' }]].map(([seen, options]) => ({ name: `${MANE_NAMES[name]}${seen}`, look, options }))) },
     { id: 'style', name: 'Farbstil', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(STYLES).map((style) => ({ name: STYLE_NAMES[style] ?? style, look: { style }, options: {} }))] },
     { id: 'shape', name: 'Form', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(SHAPES).map((shape) => ({ name: SHAPE_NAMES[shape] ?? shape, look: { shape }, options: {} }))] },
     { id: 'stature', name: 'Statur', columns: [{ name: 'gemalt', options: {} }, ...['side', 'front', 'back'].flatMap((view) => Object.keys(STATURES).map((stature) => ({ name: `${STATURE_NAMES[stature] ?? stature}${{ side: '', front: ', von vorn', back: ', von hinten' }[view]}`, look: { stature }, options: { view } })))] },
@@ -123,5 +126,5 @@ export const LIVE = [
     { name: 'Blick', set: [['rechts', 'right'], ['links', 'left'], ['vorn', 'front'], ['hinten', 'back'], ['schräg rechts', 'backRight'], ['schräg links', 'backLeft']].map(([name, facing]) => [name, { facing }]) },
     { name: 'Haltung', set: [['steht', 'stand'], ['sitzt', 'sit'], ['liegt', 'lie']].map(([name, pose]) => [name, { pose }]) },
     { name: 'Augen', set: [['zum Kind', 'child'], ['vor die Füße', { x: 0.5, y: 1 }], ['nach oben', { x: 0.2, y: -1 }], ['hinter sich', { x: -1, y: 0 }], ['umher', null]].map(([name, look]) => [name, { look }]) },
-    { name: 'Bewegung', action: [['freut sich', 'happy'], ['spricht', 'talk'], ['frisst', 'eat'], ['winkt', 'wave'], ['spielt', 'play'], ['pustet', 'puff'], ['jagt den Schwanz', 'spin'], ['duckt sich und springt', 'pounce'], ['staunt', 'startle'], ['schaut sich um', 'peek'], ['geht', 'walk'], ['bleibt stehen', 'stand']] },
+    { name: 'Bewegung', action: [['freut sich', 'happy'], ['spricht', 'talk'], ['frisst', 'eat'], ['winkt', 'wave'], ['schlüpft', 'hatch'], ['spielt', 'play'], ['pustet', 'puff'], ['jagt den Schwanz', 'spin'], ['duckt sich und springt', 'pounce'], ['staunt', 'startle'], ['schaut sich um', 'peek'], ['geht', 'walk'], ['bleibt stehen', 'stand']] },
 ];

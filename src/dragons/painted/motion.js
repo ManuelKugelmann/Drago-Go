@@ -22,12 +22,13 @@ const WALK_IN = 0.25; // seconds from standing to walking
 const MOOD_SECONDS = 0.25; // so fast one mood glides into the next
 export const WINGBEAT_SECONDS = 0.8; // one beat of the wings
 // Short turns, each played once: how long they take
-const TURNS = { wave: 1.7, startle: 0.8, peek: 2.2, bow: 2, spin: 2.8, pounce: 2.3, puff: 2.1 };
+const TURNS = { wave: 1.7, startle: 0.8, peek: 2.2, bow: 2, spin: 2.8, pounce: 2.3, puff: 2.1, hatch: 2.4 };
 const GAMES = ['bow', 'spin', 'pounce']; // what it does when it is told to play: one of them by chance, not the same twice
 const PUFF = { from: 0.36, to: 0.84, mouth: 0.62, joy: 0.45 }; // when in that turn it breathes out what its land gives it, how far its mouth is open then; how much of it comes with its laughter
 const SPIN_STEPS = 8; // twice round, after its own tail: from the front, the other side, from behind, its own side
 const PLAYS_AFTER = [9, 15]; // seconds a lively dragon stands about before it plays by itself: at least, and up to so many more
 const CONTENT = new Set([undefined, 'calm', 'happy', 'proud', 'curious']); // moods in which it does
+const BLINKS = [0.46, 0.58, 0.68]; // 0..1 through 'hatch': into the light for the first time
 const TALK_SECONDS = 2, YAWN_SECONDS = 1.9, YAWNS_AFTER = [7, 9]; // the last: as PLAYS_AFTER, for a tired one
 const NOD_SECONDS = 0.95, NOD = 0.75; // two dips of its head, the second one smaller, and how far down: a share of the way it can turn it
 const NOD_DUCK = 0.045; // so much lower the whole dragon gets with it, a share of its height
@@ -169,6 +170,7 @@ export function lookAt(motion, target) {
  * 'happy': hops for joy. 'eat': a berry (food: something else, data/foods.js) flies to its mouth, it eats, then it is glad. 'walk': walks on the spot until 'stand'.
  * 'play': one of these by chance: 'bow' (and hops), 'spin' (round and round after its tail), 'pounce' (ducks, wriggles and leaps up), 'puff' (draws a deep breath and lets it out: snow, sparks, drops; only a 3D form, others bow).
  * 'wave', 'startle' (a small jump, never afraid), 'peek' (stretches, paws up, looks about): once.
+ * 'hatch': just out of its egg it shakes itself, blinks into the light, looks up, and then is glad.
  * 'nod': two dips of its head, standing or sitting, also while it talks.
  * 'talk': its mouth moves for so many seconds, or until it does something else. A hungry one gets up for it: its mouth moves only standing and sitting.
  */
@@ -179,6 +181,7 @@ export function act(motion, name, { seconds = TALK_SECONDS, food = 'berry' } = {
         const others = (motion.puffs ? [...GAMES, 'puff'] : GAMES).filter((game) => game !== motion.played);
         return act(motion, (motion.played = others[Math.floor(motion.chance() * others.length)]));
     }
+    if (name === 'hatch' && motion.quiet) return act(motion, 'nod');
     if (name === 'nod') { motion.nod = NOD_SECONDS; return; }
     if (name === 'talk') { motion.talk = seconds; motion.talked = 0; }
     else if (name !== 'stand') motion.talk = 0;
@@ -247,7 +250,7 @@ export function step(motion, dt) {
         } else motion.cheer = Math.max(0, motion.cheer - dt);
         if (motion.turn !== 'spin' || !motion.ahead) motion.turnLeft = Math.max(0, motion.turnLeft - dt);
     }
-    if (!motion.turnLeft) motion.turn = null;
+    if (!motion.turnLeft) { if (motion.turn === 'hatch') motion.cheer = CHEER_SECONDS; motion.turn = null; }
     stepIdle(motion, dt);
     motion.walk = towards(motion.walk, motion.walking && motion.cell === 'stand' && !motion.eat && !morphAt(motion.line ?? 0) ? 1 : 0, dt / WALK_IN);
     motion.stride = motion.walk ? motion.stride + dt / gaitOf(mood, motion.body).seconds : 0;
@@ -310,6 +313,14 @@ function playTurn(frame, turn, at) {
         frame.joy = Math.max(frame.joy, 0.5 * share);
         frame.squash -= 0.04 * share;
         frame.lid = 0;
+    } else if (turn === 'hatch') {
+        const shakes = smooth(Math.max(0, Math.min(1, at / 0.08, (0.42 - at) / 0.12))), light = smooth(Math.max(0, Math.min(1, (at - 0.3) / 0.12, (1 - at) / 0.12)));
+        frame.lean = 1.7 * shakes * Math.sin(TAU * 13 * at); // from its head to its tail
+        frame.swing = 1 + 1.4 * shakes;
+        frame.gaze = { eye: [0, -0.45 * light], head: [0.55 * shakes * Math.sin(TAU * 13 * at - 0.6), 0.25 * shakes - 0.3 * light] };
+        frame.lid = Math.max(shakes, ...BLINKS.map((blink) => 1 - Math.abs(at - blink) / 0.05));
+        if (frame.lid > 0.6) frame.cell = 'blink';
+        frame.squash += 0.05 * shakes - 0.03 * light;
     } else if (turn === 'spin') {
         frame.walk = share;
         frame.stride = 5 * at;

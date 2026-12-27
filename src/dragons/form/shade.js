@@ -295,6 +295,20 @@ vec3 grained(vec3 c, vec2 at) {
     return made;
 }`;
 
+// Patches side by side with pale seams between them, as a giraffe has them: smaller on its head and its legs, gone towards belly and paws. mine: how much this is its body
+const PATCHED = `
+uniform vec4 patches; // their colour, a: how strong, 0: none
+vec2 strewn(vec2 cell) { return fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 437.585); }
+vec3 patched(vec3 c, float mine) {
+    highp vec2 at = vAt.xy * mix(17., 11., smoothstep(.10, .42, vAt.y) * smoothstep(1.05, .70, vAt.y)), cell = floor(at); float first = 9., second = 9., own = 0.;
+    for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) {
+        vec2 one = cell + vec2(float(i), float(j)), some = strewn(one); float off = length(one + .5 + .62 * (some - .5) - at);
+        if (off < first) { second = first; first = off; own = some.x; } else second = min(second, off);
+    }
+    float inside = smoothstep(.10, .24, second - first) * (.70 + .30 * own) * smoothstep(.05, .20, vAt.y) * (1. - .75 * smoothstep(-.02, .10, vAt.x - headAt.x)); // hardly any on its face
+    return mix(c, patches.rgb * min(1.25, dot(c, vec3(.3, .55, .15)) / .62), inside * mine * patches.a);
+}`;
+
 // Many feathers on one sheet: at.x counts them from the tip of the wing inwards, each lies over the one before; at.y runs from their roots to their tips, in rows, of which those nearer the bone lie over the others.
 // So a wing is as full as a bird's for a few triangles, and every edge stays sharp however near it is. a: how much of it is there.
 const PLUMED = `
@@ -412,6 +426,7 @@ uniform float line;
 ${ROOTS}
 ${SPROUTED}
 ${PLUMED}
+${PATCHED}
 #endif
 #ifdef LAID
 ${LAID.known}${DABBED}
@@ -461,6 +476,7 @@ void main() {
         } else if (vTone.a > 1.001) c *= mix(.74, 1.06, smoothstep(.1, .75, ring)); }
     else if (vRough < -1.5) hide = socketed(c, n, raised);
     else if (card) { hide = smoothstep(.30, 1., vTone.g); if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt.xy, 3.).rgb).rgb, hide); }
+    else if (patches.a > 0.) c = patched(c, colour.a * smoothstep(.15, .5, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
     else if (u_marked > 0) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
     if (grey > 0. && !card && !own) { // an old one: its muzzle, its chin and its brows get pale first, then a little of all of it
         vec2 off = vAt.xy - eyeSpot.xy; float muzzle = smoothstep(-.02, .15, off.x) * smoothstep(-.30, -.20, off.y), brow = smoothstep(.13, .03, length((off - vec2(.0, .085)) * vec2(.7, 1.)));

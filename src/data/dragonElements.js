@@ -1,5 +1,7 @@
 // The colours an element gives a dragon, for any of the painted species (src/dragons/painted/colours.js puts them on).
 // Outlines, eyes, blush, and what else is neither body, belly, horns nor wing keep the colours they were painted in.
+import { MANE_COLOURS } from './dragonManes.js';
+
 export const ELEMENTS = {
     fire: { body: '#a34e35', belly: '#ecca98', horns: '#4c3334', wing: '#c17f4e' }, // embers
     ice: { body: '#a9c1cc', belly: '#f0eee6', horns: '#77798e', wing: '#c6d2d6' },
@@ -11,10 +13,11 @@ export const ELEMENTS = {
     wood: { body: '#7c5a40', belly: '#dfc9a2', horns: '#5b6643', wing: '#969b6b' },
     plasma: { body: '#7e4560', belly: '#e7d0d0', horns: '#8d8594', wing: '#847a94' },
     night: { body: '#3f4764', belly: '#c4c4d2', horns: '#cdbf96', wing: '#6e698b' },
+    ...MANE_COLOURS,
     rainbow: { body: '#d8d6d8', belly: '#ebe2dc', horns: '#a59db2', wing: '#c0cace' },
 };
-/** What a wild dragon can come in by chance. The rainbow belongs to a kind of its own and stays something special. */
-export const WILD_ELEMENTS = Object.keys(ELEMENTS).filter((name) => name !== 'rainbow');
+/** What a wild dragon can come in by chance. The rainbow belongs to a kind of its own and stays something special, the colours of manes (dragonManes.js) go with those. */
+export const WILD_ELEMENTS = Object.keys(ELEMENTS).filter((name) => name !== 'rainbow' && !Object.hasOwn(MANE_COLOURS, name));
 
 // How an element (or the species' own colours) is worn. lighter: added to the lightness, stronger: factor on the colour, turn: degrees round the colour circle (red, yellow, green, blue).
 export const STYLES = {

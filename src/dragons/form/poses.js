@@ -3,7 +3,7 @@
 
 import { STANCES } from '../../data/dragonStances.js';
 import { joined, laid, limbTurns } from './aim.js';
-import { onFours } from './fours.js';
+import { leanOf, onFours, planted } from './fours.js';
 import { HANDS_FROM } from './rig.js';
 import { FEET, jointsOf, LIFT, pawAt, stepOf } from './steps.js';
 
@@ -120,9 +120,10 @@ const RESTS = {
 };
 const SLOW = 0.22, LEVEL = { hip: 0, lean: 0, neck: 0, arms: 0, tail: 0 }; // breaths in a second; what a body needs that lies well as it is
 
-function resting({ at, tip, wings: open, folded }, { high, back, bends, foot, tail, arms, curl, wings: held, wide, breath, stretch }, settle, time, look, nod, spread, { breath: given, wag, swing = 1, side = 1 }) {
+function resting({ at, tip, wings: open, folded, fours }, { high, back, bends, foot, tail, arms, curl, wings: held, wide, breath, stretch }, settle, time, look, nod, spread, { breath: given, wag, swing = 1, side = 1 }) {
     const air = (given ?? Math.sin(time * TAU * SLOW)) * breath * DEGREE, wings = folded && open ? open.map((value, i) => folded[i] + (value - folded[i]) * spread) : open;
-    const hip = [at.hip[0] - back, high * (at.hip[1] / 0.27) + settle.hip, 0], turn = { hip: bends.hip * DEGREE + settle.lean + air, chest: bends.chest * DEGREE + settle.lean + air * 2, neck1: bends.neck1 * DEGREE + settle.neck, neck2: bends.neck2 * DEGREE + settle.neck, head: bends.head * DEGREE + nod };
+    const hip = [at.hip[0] - back, high * (at.hip[1] / 0.27) + settle.hip, 0], onHands = fours && !arms, ahead = onHands ? leanOf(at, hip[1]) - bends.hip * DEGREE : 0;
+    const turn = { hip: bends.hip * DEGREE + settle.lean + air + ahead, chest: bends.chest * DEGREE + settle.lean + air * 2 + ahead, neck1: bends.neck1 * DEGREE + settle.neck + ahead * 0.3, neck2: bends.neck2 * DEGREE + settle.neck, head: bends.head * DEGREE + nod };
     const turns = { hip: [0, 0, turn.hip], chest: [0, 0, turn.chest - turn.hip], neck1: [0, -look * 0.2, turn.neck1 - turn.chest], neck2: [0, -look * 0.2, turn.neck2 - turn.neck1], head: [0, -look * 0.6, turn.head - turn.neck2] };
     /** A row of bones gets its slopes; before: how far that is turned on which it hangs. */
     const lay = (keys, ends, goals, before, round = () => 0) => keys.forEach((key, i) => {
@@ -130,6 +131,7 @@ function resting({ at, tip, wings: open, folded }, { high, back, bends, foot, ta
         turns[key] = laid(before, round(i), to);
         before = to;
     });
+    if (onHands) Object.assign(turns, planted(at, hip, turn.hip, turn.chest));
     const tails = tail.map((_, i) => `tail${i + 1}`);
     lay(tails, [...tails.slice(1).map((key) => at[key]), tip], tail.map((value, i) => value + (i < 2 ? settle.tail / DEGREE : 0)), turn.hip, (i) => side * curl[i] + 0.02 * swing * Math.sin((wag ?? time * TAU * 0.13) - i * 0.5)); // it lies round to one side
     for (const [side, sign] of SIDES) {

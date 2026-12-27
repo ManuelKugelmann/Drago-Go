@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ELEMENTS } from '../src/data/dragonElements.js';
+import { MANE_COLOURS } from '../src/data/dragonManes.js';
 import { ON_MAP, SIGNS } from '../src/data/dragonSigns.js';
 import { createMotion, frameOf, loopFrame, setQuiet, step, stillFrame } from '../src/dragons/painted/motion.js';
 import { AT_REST, signsAt } from '../src/dragons/painted/signs.js';
@@ -9,7 +10,8 @@ const near = (a, b, by, what) => assert.ok(Math.abs(a - b) < by, `${what}: ${a} 
 
 test('only elements have something floating about them, few things and inside the picture', () => {
     assert.deepEqual(signsAt(undefined, 0.4), []);
-    assert.deepEqual(Object.keys(SIGNS).sort(), Object.keys(ELEMENTS).sort());
+    assert.deepEqual(Object.keys(SIGNS).sort(), Object.keys(ELEMENTS).filter((name) => !Object.hasOwn(MANE_COLOURS, name)).sort());
+    for (const name of Object.keys(MANE_COLOURS)) assert.deepEqual(signsAt(name, 0.4), [], 'one with a mane has the sparks of its land');
     for (const element of Object.keys(SIGNS)) {
         assert.ok(element in ELEMENTS, element);
         for (let i = 0; i < 100; i++) {
