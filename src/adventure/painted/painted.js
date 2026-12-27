@@ -34,6 +34,7 @@ import { drawThing } from '../things.js';
 import { createDusk } from './dusk.js';
 import { RESTS, cameraOver, cameraUp, crossingAt, fliesAside, freeMiddle, fromPainting, groundAt, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenAt, spotSeen } from './place.js';
 import { createStirs } from './stirred.js';
+import { STIR } from './stir.js';
 
 const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
@@ -426,7 +427,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
         /** The scenery answers where it was tapped (sight: of tileAt). Nothing at the lowest step of detail, or where nothing shall move. */
         stir(sight) {
             if (!lively()) return;
-            stirs.begin('tap', sight.stirs, ...stirsAt(...sight.spot));
+            stirs.begin('tap', sight.stirs, ...stirsAt(...sight.spot), detail('scene') >= PLAIN_FROM ? STIR.few : STIR.most);
             again();
         },
         /** A few stars rise over the dragon, which stands on this square. */
