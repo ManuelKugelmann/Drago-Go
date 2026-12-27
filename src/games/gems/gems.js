@@ -30,6 +30,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
     let index = 0, turn = 0; // which board of the run, which goal on it
     const order = boardOrder(random, fresh, teach.active); // which of the grade's boards comes when
     let board = null, goals = [], cells = [], buttons = [];
+    const FEW_TRIES = 3; // the tries are only shown once so few are left: before that nobody needs to count them
     let have = 0, tries = TRIES, reached = 0;
     let chosen = null, locked = false, hintTimer = 0, pushFrom = null;
     let hinted = null; // the stone that lit up for this goal; every goal gives one hint
@@ -103,6 +104,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
         hollows.forEach((hollow, i) => hollow.classList.toggle('full', i < have));
         $('.gems-hollows').setAttribute('aria-label', `${Math.min(have, COLLECT)} von ${COLLECT}`);
         $('.gems-tries').textContent = `noch ${tries} ${tries === 1 ? 'Zug' : 'Züge'}`;
+        $('.gems-tries').classList.toggle('plenty', tries > FEW_TRIES); // its place stays: the hollows never move
     };
 
     function draw(fresh = []) {
