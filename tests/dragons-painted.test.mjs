@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { BOXES, SHEET } from '../src/data/dragonArt.js';
 import { SPECIES } from '../src/data/dragons.js';
 import { seeded } from '../src/dragons/random.js';
-import { act, cellFor, createMotion, frameOf, letLookAhead, letTurn, loopFrame, setLook, step, stillFrame } from '../src/dragons/painted/motion.js';
+import { act, cellFor, createMotion, frameOf, letLookAhead, letPuff, letTurn, loopFrame, setLook, step, stillFrame } from '../src/dragons/painted/motion.js';
 
 const STEP = 1 / 60;
 const run = (motion, seconds, see = () => {}) => { for (let t = 0; t < seconds; t += STEP) { step(motion, STEP); see(frameOf(motion)); } };
@@ -89,6 +89,19 @@ test('told to play it plays one of three games, never the same twice', () => {
         run(motion, 3.5);
     }
     assert.deepEqual([...seen].sort(), ['bow', 'pounce', 'spin']);
+});
+
+test('a 3D form breathes out what its land gives it, a painted one bows instead', () => {
+    const plain = motionOf(), form = motionOf(), seen = [];
+    act(plain, 'puff');
+    assert.equal(plain.turn, 'bow');
+    letPuff(form);
+    act(form, 'puff');
+    run(form, 2.6, (frame) => seen.push([frame.draws ?? 0, frame.puff ?? 0, frame.mouth]));
+    const first = seen.findIndex(([, puff]) => puff > 0.5);
+    assert.ok(first > 0 && seen.slice(0, first).some(([draws]) => draws > 0.9) && Math.max(...seen.map(([, , mouth]) => mouth)) > 0.5);
+    assert.deepEqual(seen.at(-1), [0, 0, 0]);
+    seen.reduce((before, now) => { for (const k of [0, 1]) assert.ok(Math.abs(now[k] - before[k]) < 0.2); return now; });
 });
 
 test('after its tail it goes twice round, seen from every side, and ends as it stood', () => {

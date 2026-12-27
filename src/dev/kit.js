@@ -15,7 +15,7 @@ const PAINTING = 1024, SHARP = 2, LINE = 1.3; // px of its painting; px of the p
 const ROUND = 6; // seconds, as in painted/motion.js
 const BY_FINGER = 0.011, NEAREST = 5, LOW = -0.35, HIGH = 1.2, HEAD = [0.08, 0.8], MIDDLE = [-0.12, 0.52], TALL = 1.32, WIDE = 1.45; // radians for a px; how much nearer than the whole dragon the eye comes; radians it looks down; heights: where its head is, its middle, how much is seen of it
 const POSES = [['steht', 'stand', 0.3], ['geht', 'walk', 0.9], ['fliegt', 'fly', 0.9], ['sitzt', 'sit', 0.3], ['liegt', 'lie', 0.3]]; // rounds in a second
-const SLIDES = [['Alter', 'growth', 0, 1], ['Futter', 'fed', 0, 1], ['Mund auf', 'talk', 0, 1], ['Lächeln', 'smile', -0.01, 0.02], ['Lider zu', 'shut', 0, 1]], BUILDS = ['growth', 'fed']; // for these it is made anew
+const SLIDES = [['Alter', 'growth', 0, 1], ['Futter', 'fed', 0, 1], ['Mund auf', 'talk', 0, 1], ['Atem', 'blows', 0, 1], ['Lächeln', 'smile', -0.01, 0.02], ['Lider zu', 'shut', 0, 1]], BUILDS = ['growth', 'fed']; // for these it is made anew
 
 const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
 function key(text, run, pressed) {
@@ -36,7 +36,7 @@ function list(name, choices, chosen, run) {
 
 /** first: { species, look, seed }, the dragon it begins with */
 export function openKit(first = {}) {
-    const now = { species: first.species ?? 'frostling', look: { ...first.look }, seed: first.seed ?? seedOf(0), growth: 0.6, fed: 0.65, talk: 0, smile: 0, shut: 0, pose: POSES[0], part: PARTS[0].key };
+    const now = { species: first.species ?? 'frostling', look: { ...first.look }, seed: first.seed ?? seedOf(0), growth: 0.6, fed: 0.65, talk: 0, blows: 0, smile: 0, shut: 0, pose: POSES[0], part: PARTS[0].key };
     const page = make('div', 'lineup kit'), head = make('header', ''), stage = make('div', 'kit-stage'), canvas = make('canvas', ''), note = make('p', 'kit-note'), tools = make('div', 'kit-tools');
     for (const [name, value] of [['role', 'dialog'], ['aria-modal', 'true'], ['aria-label', 'Drachen-Baukasten']]) page.setAttribute(name, value);
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' }), scene = new Scene(), camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 20), back = new Vector3(), middle = new Vector3();
@@ -82,9 +82,9 @@ export function openKit(first = {}) {
         camera.lookAt(middle);
         camera.updateProjectionMatrix();
         camera.updateMatrixWorld();
-        form.pose({ action, time: clock * pace, look: 0, talk: now.talk, shut: now.shut, smile: now.smile });
+        form.pose({ action, time: clock * pace, look: 0, talk: Math.max(now.talk, now.blows * 0.6), shut: now.shut, smile: now.smile });
         form.light({ width: width * renderer.getPixelRatio(), height: height * renderer.getPixelRatio(), line: LINE * renderer.getPixelRatio() * Math.min(1.8, Math.sqrt(near)), view: back });
-        form.floats((clock / ROUND) % 1);
+        form.floats((clock / ROUND) % 1, { blows: now.blows, wind: action === 'fly' ? 0.7 : 0 });
         renderer.render(scene, camera);
         note.textContent = noteOf(now, renderer.info.render.triangles / 2);
     }

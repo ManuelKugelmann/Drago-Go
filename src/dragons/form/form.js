@@ -1,7 +1,7 @@
 // A dragon as a 3D form with its painting laid on, in a three.js scene. With a dragon it gets its colours, age, build and all it wears.
 import { AddEquation, BackSide, Bone, BufferAttribute, BufferGeometry, Color, CustomBlending, Data3DTexture, DataTexture, DoubleSide, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, Texture, Vector2, Vector3, Vector4 } from 'three';
 import { detail, PLAIN_FROM } from '../../fidelity.js';
-import { auraOf } from '../../data/dragonAuras.js';
+import { auraOf, wakeOf } from '../../data/dragonAuras.js';
 import { AGES, SMIRKS, TAIL_CURLS } from '../../data/dragonFormParts.js';
 import { neckOf } from '../../data/dragonNecks.js';
 import { shadesOf } from '../../data/dragonShades.js';
@@ -122,6 +122,7 @@ function foldTo(own, much) {
         attribute.needsUpdate = true;
     });
 }
+const BREATH_DOWN = -0.12; // of the way it goes ahead
 const LIFTS = [0.25, 0.8]; // radians
 /** How far an arm is away from where it lay when it was painted, 0..1. */
 const liftOf = ({ w }) => Math.min(1, Math.max(0, (2 * Math.acos(Math.min(1, Math.abs(w))) - LIFTS[0]) / (LIFTS[1] - LIFTS[0])));
@@ -164,7 +165,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
     }));
     const spots = Array.from({ length: FOOTING }, () => new Vector4()), shadow = new Mesh(new PlaneGeometry(2.4, 1.6), materials[2]), here = new Vector3();
     Object.assign(materials[2].uniforms, { spots: { value: spots }, shade: { value: new Vector4(...SHADE, 1) } });
-    const aura = dragon && auraOf(dragon), about = aura ? createAura(aura, air) : null;
+    const wake = dragon && wakeOf(dragon), about = wake ? createAura(wake, Boolean(auraOf(dragon)), air) : null, tip = rest.tip.map((value, i) => value - rest.at.tail6[i]);
+    let lips = null; // from the bone of its head
     if (about) group.add(about.mesh);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = LIES;
@@ -217,10 +219,14 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
             toHead.multiplyMatrices(bones.head.matrixWorld, skeleton.boneInverses[headIndex]).invert();
             uniforms.eyeView.value.copy(view).transformDirection(toHead);
         },
-        /** What comes off it (data/dragonAuras.js), after light(). at: 0..1 round and round, null: nothing */
-        floats(at) {
+        /** What comes off it (data/dragonAuras.js), after light(). at: 0..1 round and round, null: nothing; blows: 0..1 how hard it breathes that out, wind: how fast it flies, heights in a second */
+        floats(at, { blows = 0, wind = 0 } = {}) {
             if (!about) return;
-            if (at === null) about.mesh.visible = false; else about.show(at, (bone, [x, y, z]) => bones[bone].localToWorld(here.set(x, y, z)), group.scale.y, shadow.visible ? group.position.y + shadow.position.y * group.scale.y : undefined);
+            if (at === null) return about.clear();
+            const large = group.scale.y, placeOf = (bone, [x, y, z]) => bones[bone].localToWorld(here.set(x, y, z)), placed = (bone, off) => placeOf(bone, off).toArray().map((value) => value / large);
+            lips ??= lipsOf({ positions: net.position.array, made: (net.made ?? net.position).array, rough: net.rough.array }, rig).map((value, i) => value - rest.at.head[i]);
+            const mouth = placed('head', [...lips, 0]), way = here.set(1, BREATH_DOWN, 0).transformDirection(bones.head.matrixWorld).toArray(), back = here.set(-wind, 0, 0).applyQuaternion(group.quaternion).toArray();
+            about.show(at, placeOf, large, shadow.visible ? group.position.y + shadow.position.y * large : undefined, { tip: placed('tail6', tip), wind: back, mouth, way, blows });
         },
         /** How low it is seen when it rests like that ('sit', 'lie') or stands, heights from where it is put; heading: of its body, up: what is up in the picture, [x, y, z] */
         low(action, heading, up) { return (lows[`${action} ${heading.toFixed(2)}`] ??= Math.min(...Object.values(lowest(poseOf(rest, action, 0, { ...STILL, near: Math.cos(heading), side: Math.cos(heading) < -0.1 ? -1 : 1 }), up, heading)))); },

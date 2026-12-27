@@ -1,4 +1,5 @@
 // What comes off a dragon of a land, in front of its body and behind it (src/dragons/form/aura.js): few, small and slow, nothing flashes. The dragon itself stays natural.
+import { SIGNS } from './dragonSigns.js';
 import { SPECIES } from './dragons.js';
 
 // Where it begins: [bone, [ahead, up, aside] from there], heights of the dragon; every other one on its other side.
@@ -27,4 +28,16 @@ const LANDS = Object.fromEntries(SPECIES.map(({ id, category }) => [id, category
 export function auraOf({ species, look }) {
     const name = look?.aura ?? (look?.element ? 'none' : OF_LAND[LANDS[species]]);
     return Object.hasOwn(AURAS, name ?? '') ? AURAS[name] : null;
+}
+
+const OF_ELEMENT = { fire: 'embers', ice: 'frost', earth: 'dust', light: 'glints', lightning: 'glints', poison: 'drops', metal: 'glints', wood: 'pollen', plasma: 'embers', night: 'glints', rainbow: 'pollen' };
+const RAINBOW = { tone: [1, 0.84, 0.92], last: [0.74, 0.82, 1] };
+const WAFTS = { fire: [0, 0.16, 0], light: [0, 0.05, 0] }; // what else would only shine up in its place rises a little
+
+/** What stays in the air behind its tail and comes with its breath (src/dragons/form/wake.js) -> as one of AURAS or null */
+export function wakeOf(dragon) {
+    const aura = auraOf(dragon), element = dragon.look?.element, of = OF_ELEMENT[element];
+    if (aura || !of) return aura;
+    const { glow } = SIGNS[element];
+    return { ...AURAS[of], goes: WAFTS[element] ?? AURAS[of].goes, ...(element === 'rainbow' ? RAINBOW : glow ? { tone: glow.map((value) => 0.35 + 0.65 * value), last: glow, own: 1 } : {}) };
 }

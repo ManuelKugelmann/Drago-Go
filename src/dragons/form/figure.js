@@ -25,6 +25,7 @@ const SKULL = 0.34, HEAD = [0.07, 0.05, 0], CHEST = [0.03, 0.04, 0]; // size of 
 const MORSEL = 0.08, LANDS = 0.3, BOW = 0.16, TUMBLES = -2.4, ASKEW = -0.05, SHADED = 0.42; // heights: how large half of its food is, how far before its mouth that lies on the ground, how high it flies; radians it turns over on its way and is turned out of the picture; its shade
 const BERRY = { colour: '#b83a33', inside: '#f3cfa0' };
 const CLEAR_FROM = 130; // px of its height
+const WIND = 0.7; // heights in a second that the air goes by in flight
 const REACH = 1.04; // so high it stands with its horns
 const TURNS = 9, GAP = 0.1; // radians in a second at the most; a longer pause counts as so many seconds
 const towards = new Vector3(0, Math.sin(EYE), Math.cos(EYE)), up = [0, Math.cos(EYE), -Math.sin(EYE)], spot = new Vector3();
@@ -135,7 +136,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         const around = element ? signsAt(element, frame.sign) : null, high = frame.cell === 'sleep' ? 0.5 : 1;
         draw.glows = lit && element ? glowOf(element, around, high) : [];
         form.light({ width: side, height: side, line: Math.max(LEAST, whole * INK), view: towards, sun: lit?.sun ?? SUN, lamps: lit ? nearest(lit.lights, draw.glows, flip, whole) : [] });
-        form.floats(small || whole < CLEAR_FROM ? null : frame.sign); // on the map and in small pictures nothing is seen of it but noise
+        form.floats(small || whole < CLEAR_FROM ? null : frame.sign, { blows: frame.puff ?? 0, wind: fly ? WIND : 0 }); // on the map and in small pictures nothing is seen of it but noise
         const food = meal && serve(bodyNow(), frame.meal, meal, facing);
         scene.add(group);
         renderer.render(scene, camera);
@@ -145,7 +146,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         const [headX, headY] = seen(HEAD), size = SKULL * whole;
         draw.head = { x: headX, y: headY, size };
         draw.chest = seen(CHEST, 'neck1');
-        const specks = (behind) => around && paintSpecks(ctx, around.filter((one) => one.behind === behind), x, floor - frame.hop * height, whole, high, flip, larger);
+        const specks = (behind) => around && paintSpecks(ctx, around.filter((one) => one.behind === behind), x, floor - frame.hop * height, whole, high * whole, flip, larger);
         specks(true);
         if (food && frame.meal.way < 1) { const [ahead, high] = food.at, under = 1 + 2 * high; shadeOn(ctx, x + ahead * px * Math.cos(facing), floor, MORSEL * px * under, MORSEL * px * 0.35 * under, (SHADED * (1 - frame.meal.way)) / under); }
         ctx.drawImage(renderer.domElement, 0, renderer.domElement.height - side, side, side, x - side / 2, floor - FLOOR * side, side, side);
