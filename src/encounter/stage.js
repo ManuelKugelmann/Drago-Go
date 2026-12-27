@@ -69,7 +69,7 @@ const shaded = ([r, g, b, faded = 0], [red, green, blue]) => [r * red, g * green
 
 /**
  * canvas: where it is drawn. id: of data/scenes.js. vaulted: in the hollow world (data/vault.js). frame: of frame.js. light: of LIGHTS. lost(): the phone cannot show it any longer.
- * growth: of the dragon, 0 .. 1: a small one takes less room.
+ * growth: of the dragon, 0 .. 1: a small one takes less room; pose: how it stands, for extentsOf().
  * -> null where there is no WebGL or no painting, else {
  *   show(dragon, floor)     dragon(): the live dragon's canvas now; floor: the floor in it (0 top .. 1 bottom)
  *   stand(spot, peeps)      puts the dragon there at once
@@ -83,7 +83,7 @@ const shaded = ([r, g, b, faded = 0], [red, green, blue]) => [r * red, g * green
  *   leave()
  * }
  */
-export async function createMeetingStage(canvas, { id, vaulted = false, frame, light = LIGHTS.day, bare, lost, growth = 1 }) {
+export async function createMeetingStage(canvas, { id, vaulted = false, frame, light = LIGHTS.day, bare, lost, growth = 1, pose = 'stand' }) {
     const scene = vaulted ? { ...SCENES[id], sky: VAULT_SKY } : SCENES[id], place = PLACES[id];
     if (!scene?.art || visit.tooSlow) return null;
     let stage = null;
@@ -139,7 +139,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     const stoneBodies = slabs.map((slab) => box([slab.at[0], 0, slab.at[1]], [slab.across, slab.high, slab.deep]));
     const blank = SHOWS_BODIES && Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
     if (blank) { const ctx = blank.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 2, 2); }
-    const body = dragonBody(extentsOf(growth), TALL), stance = extentsOf(growth).rump * TALL * STANCE;
+    const body = dragonBody(extentsOf(growth, pose), TALL), stance = extentsOf(growth, pose).rump * TALL * STANCE;
     let inWay = [];
     /** Where the ground carries nothing a flat stone lies under a hiding place, too. -> it, as slabMesh says */
     function restOn([x, , z], i) {

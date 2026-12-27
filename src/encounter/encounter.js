@@ -17,6 +17,7 @@ import { MEETING_LINES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { RIGGED } from '../data/dragonArt.js';
 import { mountDragon } from '../dragons/canvas.js';
+import { standOf } from '../dragons/extents.js';
 import { speak } from '../dragons/speech.js';
 import { emit } from '../events.js';
 import { daytime } from '../map/life.js';
@@ -367,7 +368,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             live?.set({ shadow: true }); // no ground of the place lies under it any more
             if (!closed) still();
         };
-        const deep = createMeetingStage(canvas, { id, vaulted, frame, light, bare: () => withCamera(), lost: flatNow, growth: dragon.growth ?? 0 });
+        const deep = createMeetingStage(canvas, { id, vaulted, frame, light, bare: () => withCamera(), lost: flatNow, growth: dragon.growth ?? 0, pose: standOf(dragon.look) });
         const placed = deep.catch((error) => { console.warn(error); return null; }).then((made) => {
             if (closed) { made?.leave(); return; }
             stage = made;
