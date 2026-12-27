@@ -3,6 +3,7 @@
 import { savedStates } from '../adventure/rules.js';
 import { artPath } from '../art.js';
 import { awayNow } from '../care/exploring.js';
+import { growthOf } from '../care/growth.js';
 import { gather } from '../care/materials.js';
 import { ISLANDS } from '../data/islands.js';
 import { emit } from '../events.js';
@@ -11,7 +12,7 @@ import { askBetween, tasksFirst } from '../between.js';
 import { GAMES, gamesFor, playGame } from '../games/games.js';
 import { createKeeper } from '../home/keeper.js';
 import { load, update } from '../storage/storage.js';
-import { chanceOf, companion, findsAt, findsText, gameBehind, landBehind, mayEnter } from './doors.js';
+import { chanceOf, companion, findsAt, findsText, gameBehind, landBehind, marketBehind, mayEnter } from './doors.js';
 import { distanceMeters } from './geo.js';
 import { isTag } from './tag.js';
 
@@ -40,6 +41,7 @@ function sight(art, thing) {
     return { canvas, ready };
 }
 
+const MARKET_VIEW = ['game-market', 'things/toy-market'];
 const midnight = () => new Date().setHours(24, 0, 0, 0);
 const kept = (all) => Object.fromEntries(Object.entries(all ?? {}).filter(([key, until]) => isTag(key) && until > Date.now()));
 
@@ -54,6 +56,8 @@ export async function createDoors({ tag, reach, walkTo, toast, friends, asleep, 
     // what can be entered now holds while the map is there: a portal does not change while the child looks at it
     const book = await load('adventure', {}), open = ISLANDS.map(({ id }) => id).filter((id) => mayEnter(friends(), id, ISLANDS, book).length);
     const landAt = (place) => ISLANDS.find(({ id }) => id === landBehind(place, tag(place.key), open));
+
+    const marketAt = (place) => marketBehind(place, tag(place.key));
 
     /** Who can come along: not those that are out exploring by themselves, as long as there are others. */
     async function here() {
@@ -84,8 +88,18 @@ export async function createDoors({ tag, reach, walkTo, toast, friends, asleep, 
         return finished ? friend : null;
     }
 
+    /** To the dragons' market. -> the dragon that came along, or null if nothing was dealt there */
+    async function trade(place) {
+        const friend = companion(await here(), tag(place.key), () => true), market = await import('../market/market.js').catch((error) => { console.warn(error); });
+        if (!market) { toast(SHUT); return null; }
+        const book = await load('growth', {});
+        await tasksFirst(askBetween);
+        const { dealt } = await market.openMarket({ friend: { ...friend, growth: growthOf(book[friend.id]).growth }, grade });
+        return dealt ? friend : null;
+    }
+
     async function through(place) {
-        const land = landAt(place), friend = await (land ? explore(place, land) : play(place));
+        const land = landAt(place), friend = await (land ? explore(place, land) : marketAt(place) ? trade(place) : play(place));
         if (!friend) return;
         const finds = findsAt(place);
         used = await update('doors', {}, (all) => ({ ...kept(all), [tag(place.key)]: midnight() }));
@@ -97,9 +111,9 @@ export async function createDoors({ tag, reach, walkTo, toast, friends, asleep, 
         /** The look for view.stand(). */
         look(place) {
             const land = landAt(place), game = gameAt(place);
-            return { kind: 'door', ...(land ? sight(`things/behind-${land.id}`) : sight(game.art, `things/toy-${game.id}`)), turn: chanceOf(tag(place.key)) % 7 };
+            return { kind: 'door', ...(land ? sight(`things/behind-${land.id}`) : marketAt(place) ? sight(...MARKET_VIEW) : sight(game.art, `things/toy-${game.id}`)), turn: chanceOf(tag(place.key)) % 7 };
         },
-        name: (place) => `Zauberportal: ${(landAt(place) ?? gameAt(place)).name}`,
+        name: (place) => `Zauberportal: ${landAt(place)?.name ?? (marketAt(place) ? 'Markt' : gameAt(place).name)}`,
         /** Whether the dragons have been through this one today. */
         sleeps: (place) => (used[tag(place.key)] ?? 0) > Date.now(),
         async enter(place, event, me) {

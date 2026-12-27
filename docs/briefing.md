@@ -54,6 +54,14 @@ only pulls. Prices are the market's (`src/data/prices.js`, one list for stall an
 
 **Lamps.** Owner, 2026-12-27: "Glow of lamps , light cones. Stronger in fog". Every lamp has a soft halo and, where it hangs or has a shade, a cone of light; small by day, clear at dusk, strongest at night, larger and softer in fog, rain and snow.
 
+**The market, first slice: the fruit stall** (`src/market/`, a place like the farm, not a game of `src/games/`).
+- One eye for everything: the painted square behind, the stall on its paving, a dragon behind the counter, the own dragon before it, nearest a table with the coins. Every thing gets its size and its foot from how far away it stands (horizon and height of the eye as in `scripts/build-market-picture.py`), near things pass far ones when the view moves.
+- *Sell*: a thing of the own basket is tapped (treats of the farm, berries above the last three); the dragon at the stall says how many there are and what it pays for each, the child writes what that makes; the goods fly into their crate, the money onto the table.
+- *Buy*: a crate is tapped, the board says the price for each; the child lays the money exactly, coin by coin, as in the kitchen; then the goods are its own. Never more than what lies on the table can be spent.
+- *Help*: whoever has nothing to sell counts the till or gives change to a customer and is paid for it; so there is no dead end.
+- Numbers by grade: 1 adds two prices in whole euros; 2 the rows of 2, 5 and 10; 3 and 4 all rows, cents, change; from 5 with a comma, from 6 with percent. Wrong answers are explained like everywhere (`why`), three to five tasks make a visit, what money is left at the end becomes stars.
+- Prices: `src/data/prices.js`, one list for stall and building site; what the stall pays is always less than what it asks.
+
 Order: 1. crossings in Brückenbauer (coder, with the artist's train). 2. the market with three stalls (map session, artist). 3. the station: clock, timetable, ticket (map session). 4. the journey that ties the legs together (coder and map session).
 
 ## Workstreams

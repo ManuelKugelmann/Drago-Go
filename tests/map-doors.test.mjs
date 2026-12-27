@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { hollowThings } from '../scripts/area/invent/hollow.mjs';
 import { MATERIALS } from '../src/care/materials.js';
-import { BEHIND, FINDS, LAND_EVERY } from '../src/data/doors.js';
+import { BEHIND, FINDS, LAND_EVERY, MARKET_EVERY } from '../src/data/doors.js';
 import { HOLLOW } from '../src/data/hollowWorld.js';
 import { ISLANDS } from '../src/data/islands.js';
 import { GAMES, gamesFor } from '../src/games/games.js';
-import { beside, companion, doorKind, findsAt, findsText, gameBehind, landBehind, mayEnter } from '../src/map/doors.js';
+import { beside, companion, doorKind, findsAt, findsText, gameBehind, landBehind, marketBehind, mayEnter } from '../src/map/doors.js';
 import { distanceMeters, offset } from '../src/map/geo.js';
 import { PLACE_GRID_M, placesAround } from '../src/map/places.js';
 import { tagOf } from '../src/map/tag.js';
@@ -86,4 +86,10 @@ test('in the hollow world there are portals of several kinds', () => {
     const things = hollowThings().filter(({ layer, props }) => layer === 'poi' && doorKind(props));
     assert.ok(new Set(things.map(({ props }) => props.class)).size >= 5);
     assert.ok(PLACE_GRID_M.door > PLACE_GRID_M.tower);
+});
+
+test('the market is behind a portal at shops on some days, and nowhere else', () => {
+    const tags = Array.from({ length: 400 }, (_, day) => `m${day}`), there = tags.filter((tag) => marketBehind({ class: 'shop', subclass: 'supermarket' }, tag));
+    assert.ok(Math.abs(there.length / tags.length - 1 / MARKET_EVERY) < 0.08, `${there.length}`);
+    assert.ok(tags.every((tag) => !marketBehind({ class: 'library' }, tag) && !marketBehind({ class: 'nowhere' }, tag)));
 });

@@ -1,6 +1,6 @@
 // Coins and notes for tasks about prices, as things to tap: one picture of a coin and one of a note for all of them, coloured by css: a game that uses them
 // imports coins.css.
-// Money is only ever part of a task here: nothing in the game is bought with what the child has earned.
+// Money is only ever part of a task: at the dragons' market (src/market/) what a visit brings is spent in it or becomes stars, nothing of it is kept.
 
 const COPPER = '#d98f63', BRASS = '#edc261', SILVER = '#dcdcd6';
 /** cents -> how large it is beside the others (mm), its colours; a coin of two metals has one for the middle and one for the rim. */

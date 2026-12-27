@@ -1,7 +1,7 @@
 // Magic portals on the map, on the real one and in the hollow world alike: at some places a game or a place of the adventure waits, seen through the portal that floats there.
 // Which one changes from day to day; what is behind a place fits it (data/doors.js). Pure.
 import { levelChoices } from '../adventure/rules.js';
-import { BEHIND, FINDS, LAND_EVERY } from '../data/doors.js';
+import { BEHIND, FINDS, LAND_EVERY, MARKET_EVERY } from '../data/doors.js';
 import { hashText, seeded } from '../dragons/random.js';
 
 const themeOf = ({ class: of, subclass }) => BEHIND.find(({ at }) => at.includes(of) || at.includes(subclass));
@@ -23,6 +23,9 @@ export function landBehind(place, tag, open) {
     const fits = (themeOf(place)?.lands ?? []).filter((id) => open.includes(id)), turn = chanceOf(`land ${tag}`); // not the number that chooses the game, or some games would never come
     return fits.length && turn % LAND_EVERY === 0 ? fits[Math.floor(turn / LAND_EVERY) % fits.length] : null;
 }
+
+/** Whether the dragons' market is behind the portal today. */
+export const marketBehind = (place, tag) => Boolean(themeOf(place)?.market) && chanceOf(`market ${tag}`) % MARKET_EVERY === 0;
 
 /** The dragons that may enter this place of the adventure, as on its own map. levels: all of them in their order; book: what the adventure keeps for every dragon. */
 export const mayEnter = (friends, id, levels, book) => friends.filter((friend) => {

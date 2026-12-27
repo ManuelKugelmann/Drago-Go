@@ -3,6 +3,7 @@
 // measures, coins or hourglasses – lie ready to put the amount together.
 import { FOODS, GOODS, SCOOPS } from '../../data/kitchen.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
+import { euros } from '../../tasks/money.js';
 import { decimal, whole } from '../../tasks/notation.js';
 
 const GAP = '\u00a0'; // number and unit stay on one line
@@ -19,7 +20,7 @@ export function amount(unit, value) {
     if (unit === 'twelfths') return `${twelfths(value)}${GAP}l`;
     if (unit === 'h') return `${value}${GAP}Std.`;
     if (unit === 'min') return `${value}${GAP}min`;
-    if (unit === 'ct') return value % 100 === 0 ? `${value / 100}${GAP}€` : value < 100 ? `${value}${GAP}ct` : `${Math.floor(value / 100)},${String(value % 100).padStart(2, '0')}${GAP}€`;
+    if (unit === 'ct') return euros(value);
     return value % 1000 === 0 && value ? `${whole(value / 1000)}${GAP}${BIG[unit]}` : `${whole(value)}${GAP}${unit}`;
 }
 
@@ -41,7 +42,6 @@ export function fewest(scoops, target) {
 const heavy = (random) => pick(random, ['g', 'ml']);
 const mixed = (unit, value) => [value >= 1000 ? amount(unit, value - (value % 1000)) : '', value % 1000 ? `${value % 1000}${GAP}${unit}` : ''].filter(Boolean).join(GAP);
 
-const euros = (cents) => amount('ct', cents);
 const clock = (minutes) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 /** A quarter of an hour the way one says it: 3 Uhr, Viertel nach 3, halb 4, Viertel vor 4. */
 function said(minutes) {

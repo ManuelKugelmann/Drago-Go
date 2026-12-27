@@ -15,6 +15,7 @@ export const SHARE = {
 export const SCREENS = [
     ['.home-task, .encounter-asking', 1],
     ['.lessons', 1], // reading how something is done
+    ['.market', 0.7], // most of a visit is reckoning: what the harvest brings, what is to be paid, coin by coin
     ['.encounter, .adventure, .base, .garden, .farm, .land, .book', 0], // the adventure asks its tasks on the task sheet over it
 ];
 /** Places in which tasks may come in between; the home and the map say it themselves (mayAsk in src/between.js). */

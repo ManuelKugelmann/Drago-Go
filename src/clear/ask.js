@@ -20,15 +20,16 @@ let recent = []; // the last questions at any piece, so none comes twice in a ro
 let counts = [];
 
 /** A question of a place whose answer is a number: it is written like that of a task. */
-function asWritten({ text, answers, right }) {
-    const task = { input: 'number', question: text, answer: answers[right] };
-    task.entry = entryOf(task);
-    return { task, entry: task.entry };
+function asWritten({ text, answers, right, entry, chapter = null }) {
+    const task = { input: 'number', question: text, answer: entry ? entry.numbers.join(' ') : answers[right], chapter };
+    task.entry = entry ?? entryOf(task);
+    return { task, entry: task.entry, answers: answers ?? [] };
 }
 
 /**
  * host: what it lies in. subject: of the dragon that asks; grade: the child's. onAnswer(id, right): at once, before it is shown.
- * own(id): another question than one of its subject, { text, answers, right, key, why: said after the answer, typed: its answer is a number to be written }, or null.
+ * own(id): another question than one of its subject, { text, answers, right, key, why: said after the answer, typed: its answer is a number to be written }, or null;
+ *   instead of answers and right also { entry: how it is written (tasks/entry.js), shown: the whole sum, how: worked out, said after a miss, chapter }.
  * -> { open(id), isOpen(), place({ x, y, height }: the dragon on the screen, top: so far down hangs something), close(), drop() }; done(id): the right answer was seen
  */
 export function createAsk({ host, subject, grade, own = null, onAnswer, done }) {
@@ -44,7 +45,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
 
     const draw = (id) => {
         const other = own?.(id);
-        if (other) return other.typed ? { ...other, ...asWritten(other) } : other;
+        if (other) return other.typed || other.entry ? { ...other, ...asWritten(other) } : other;
         if (!counts.length) counts = howMany(Math.random, ROUND);
         const next = drawQuestion({ subject: asked(subject), grade, random: Math.random, recent, closed: closed(), many: counts.pop() });
         recent = [...recent, next.key].slice(-KEPT);
