@@ -11,10 +11,12 @@ const FROM_PROFILE = 'GS Englisch 3/4, 4 Themengebiete: Familie und Freunde, Sch
 // also: groups that are right for a word, too – a birthday is a party and a family thing. They are never dealt as wrong ones.
 const topic = (group, words, also = {}) => words.split(' ').map((text) => ({ text, group, ...(also[text] ? { also: also[text] } : {}) }));
 const pick = (rows) => rows.map(([word, ...forms]) => ({ word, forms }));
+const LATER = 'schief schmal rechnen feiern atmen flüstern pfeifen'.split(' '); // everyday words in German whose English comes in grade 5
+const inTime = (list) => list.map((word) => (LATER.includes(word.de) ? { ...word, from: 5 } : word));
 const gap = (rows) => rows.map(([text, ...forms]) => ({ text, forms }));
 
 export const KINDS = {
-    words: { shape: 'translate', question: 'Was heißt „{de}“ auf Englisch?', field: 'en', lists: [NOUNS, VERBS, ADJECTIVES], source: FROM_PROFILE },
+    words: { shape: 'translate', question: 'Was heißt „{de}“ auf Englisch?', field: 'en', lists: [NOUNS, VERBS, ADJECTIVES].map(inTime), source: FROM_PROFILE },
     topic: {
         shape: 'sort', question: 'Wozu gehört „{text}“?', groups: ['Familie', 'Tiere', 'Schule', 'Freizeit', 'Feste', 'Einkaufen'], even: true,
         items: [

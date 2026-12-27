@@ -46,7 +46,7 @@ export const ITALIAN = [
         ] },
     ] },
     { id: 'treno', from: 8, to: 13, place: 'start-dusk', at: 52, title: 'L’ultimo treno', pages: [
-        { say: ['Ieri sera Giulia ha perso l’ultimo treno per Bologna.', 'La stazione era vuota e il bar era già chiuso.', 'Si è seduta su una panchina e ha chiamato sua sorella.', 'Ma il telefono era scarico.'], asks: [
+        { say: ['Ieri sera Giulia ha perso l’ultimo treno per Bologna.', 'La stazione era vuota e il bar era già chiuso.', 'Si è seduta su una panchina e voleva chiamare sua sorella.', 'Ma il telefono era scarico.'], asks: [
             ['Perché Giulia è rimasta alla stazione?', 0, 'Ha perso il treno.', ['Lavora lì.', 'Aspettava sua sorella.', 'Voleva andare al bar.']],
             ['Perché non ha potuto parlare con la sorella?', 3, 'Il telefono era scarico.', ['La sorella dormiva.', 'Non sapeva il numero.', 'C’era troppo rumore.']],
             ['Quale frase descrive il posto?', 1],
@@ -79,7 +79,7 @@ export const ITALIAN = [
             ['In welchem Satz kommt etwas Rotes vor?', 0],
         ] },
         { say: ['Arriva un piccolo granchio.', 'Il granchio entra nel castello.', '“Questa è la tua casa!”, dice Sara.'], asks: [
-            ['Wohin geht der kleine Krebs?', 1, 'in die Burg', ['ins Wasser', 'in den Eimer', 'zum Bruder', 'nach Hause']],
+            ['Wohin geht der kleine Krebs?', 1, 'in die Burg', ['ins Wasser', 'in den Eimer', 'zum Bruder', 'auf den Baum']],
             ['Was sagt Sara zu ihm?', 2, 'Das ist dein Haus!', ['Geh weg!', 'Wie heißt du?', 'Guten Appetit!']],
             ['Welcher Satz sagt, dass ein Tier kommt?', 0],
         ] },
@@ -112,7 +112,7 @@ export const ITALIAN = [
         ] },
     ] },
     { id: 'prestito', from: 8, to: 13, place: 'base/view-nook', title: 'Il libro prestato', pages: [
-        { say: ['Nel libro che ho comprato al mercatino c’era un biglietto.', '“Caro Andrea, restituiscimi questo libro prima dell’estate, per favore. Elena.”', 'La data era del 1987.', 'Quel libro, dunque, non era mai tornato a casa.'], asks: [
+        { say: ['Nel libro che ho comprato al mercatino c’era un biglietto.', '“Caro Andrea, restituiscimi questo libro prima dell’estate, per favore. Elena.”', 'Il biglietto era del 1987.', 'Quel libro, dunque, non era mai tornato a casa.'], asks: [
             ['Dov’era il biglietto?', 0, 'in un libro usato', ['in una valigia', 'in una giacca', 'nella posta']],
             ['Che cosa voleva Elena?', 1, 'riavere il suo libro', ['comprare un libro', 'andare al mare', 'vendere il libro']],
             ['Quale frase dice quanto è vecchio il biglietto?', 2],

@@ -108,7 +108,7 @@ test('closed topics are never asked', () => {
     for (let n = 0; n < 200; n++) {
         const task = newTask({ subject: 'english', grade: 5, random, closed: allClosed('english', 5) });
         assert.ok(![...fourth].some((text) => task.question.includes(text)), task.question);
-        assert.ok(!task.question.startsWith('Simple past'), task.question);
+        assert.ok(!task.question.startsWith('Simple Past'), task.question);
     }
     // English 6 with the new grammar closed: no item that starts in grade 6
     const sixth = LANGUAGE_KINDS.grammar.items.filter((item) => item.from === 6).map((item) => item.text);

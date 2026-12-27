@@ -20,5 +20,5 @@ export const KINDS = {
         shape: 'gap', question: 'Welches Wort passt?  {text}', items: grammar,
         source: 'Gym Englisch 5: present simple and progressive, simple past, can/must, some/any, genitive; 6: present perfect, past progressive, futures, comparison, relative clauses, modals, conditional I, question tags; 7: adverbs, past perfect, conditional II and III, possessive pronouns; 8: gerund and infinitive, passive; 9: non-defining relative clauses, would / used to, participle constructions, -ing forms, emphatic do, reported speech; 10 (repeat and deepen): sequence of tenses, passive, conditionals, reported speech, adjective and adverb; 11: gerund and participle constructions with their own subject, aspect, relative clauses, cleft sentences, emphatic pronouns; 12/13: sequence of tenses, aspect in all tenses, inversion after only / hardly / never (recognised only), non-finite constructions, modal verbs',
     },
-    irregularPast: { shape: 'pick', question: 'Simple past von „{word}“?', items: IRREGULAR_PASTS, source: 'Gym Englisch 5, 1.2: simple past' },
+    irregularPast: { shape: 'pick', question: 'Simple Past von „{word}“?', items: IRREGULAR_PASTS, source: 'Gym Englisch 5, 1.2: simple past' },
 };

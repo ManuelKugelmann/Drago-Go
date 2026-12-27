@@ -179,7 +179,7 @@ const MAKERS = {
     past(random) {
         const rows = some(random, IRREGULAR_PASTS, RIGHT + WRONG);
         return {
-            sign: 'simple past', ask: 'Schneide alle richtigen Formen im simple past!', right: rows.slice(0, RIGHT).map(({ forms }) => right(forms[0])),
+            sign: 'Simple Past', ask: 'Schneide alle richtigen Formen im Simple Past!', right: rows.slice(0, RIGHT).map(({ forms }) => right(forms[0])),
             wrong: rows.slice(RIGHT).map(({ word, forms }) => wrong(pick(random, forms.slice(1)), `Es heißt: ${word} – ${forms[0]}.`)),
         };
     },

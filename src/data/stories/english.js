@@ -42,12 +42,12 @@ export const ENGLISH = [
         { say: ['The teacher looks at the dragon.', '“Dragons can’t come to school,” she says.', 'Then she looks at the cold classroom.', '“But today he can stay.”'], asks: [
             ['Why can the dragon stay?', 2, 'The classroom is cold.', ['He is very clever.', 'The teacher is his mum.', 'It is his birthday.']],
             ['Who says that dragons can’t come?', 1, 'the teacher', ['Ella', 'the bus driver', 'the dragon', 'a boy']],
-            ['How long can he stay?', 3, 'today', ['one week', 'every day', 'one hour', 'not at all']],
+            ['When can the dragon stay?', 3, 'today', ['tomorrow', 'every day', 'on Sunday', 'never']],
         ] },
     ] },
     { id: 'lighthouse', from: 5, to: 7, place: 'base/view-sea', title: 'The Girl Who Fixed the Light', pages: [
         { say: ['Last summer, Maya visited her grandfather on a small island.', 'He looked after the old lighthouse there.', 'One evening he fell on the stairs and hurt his leg.', 'Outside, a storm was coming.'], asks: [
-            ['Why was Maya on the island?', 0, 'She visited her grandfather.', ['She went to school there.', 'She worked there.', 'She was lost.', 'She bought a house.']],
+            ['Why was Maya on the island?', 0, 'She was visiting her grandfather.', ['She went to school there.', 'She worked there.', 'She was lost.', 'She bought a house.']],
             ['What happened to her grandfather?', 2, 'He hurt his leg.', ['He lost his keys.', 'He went fishing.', 'He fell asleep.', 'He missed the boat.']],
             ['What was his job?', 1, 'He looked after the lighthouse.', ['He was a doctor.', 'He was a teacher.', 'He built boats.']],
         ] },
