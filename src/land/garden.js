@@ -66,6 +66,21 @@ export function rowPlan(ground, land, kind, [fromX], [toX, row]) {
     return { things, not, why, price: pricesOf(things), span, each };
 }
 
+/**
+ * Where a thing that was just taken in hand is shown, so that its price is seen before a finger says where it goes: the column nearest to `middle`, no
+ * further than `reach` columns from it, where it can stand without taking a column of `kept` ([first, last]: where the dragon stands). -> a cell, or null
+ */
+export function freePlace(ground, land, kind, [middle, row], reach, kept) {
+    const [first, end] = columnsOf(kind);
+    for (let far = 0; far <= reach; far++) {
+        for (const column of far ? [middle + far, middle - far] : [middle]) {
+            const { thing } = standPlan(ground, land, kind, [column, row]);
+            if (thing && (thing.x + end - 1 < kept[0] || thing.x + first > kept[1])) return [column, row];
+        }
+    }
+    return null;
+}
+
 /** The land with a thing in its next look: the child changes it by a tap, for nothing. */
 export function relooked(land, thing) {
     const { looks } = LAND_THINGS[thing.kind], next = { ...thing, look: looks[(looks.indexOf(thing.look) + 1) % looks.length] };

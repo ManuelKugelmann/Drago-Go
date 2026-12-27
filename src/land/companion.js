@@ -20,7 +20,7 @@ const STAR = { size: 24, floor: 0.8, tall: 1, pace: 5 }; // Funkel: px from its 
  * spotOf(x, y): where a point of the land is on the screen, px; nearOf(): how large the land is seen, 1 or less; start: { x, y } the cell it is in at first (it finds the nearest place with room).
  * -> { place(): puts it where the land is now, beside(cells, windows): it comes to what was worked at, as far as that is in sight,
  *      sight(windows): it comes into the first of the windows that has a place for it (each of roam.js windowOf), settle(): the land around it has changed,
- *      feel(action): of mountDragon, tall, wide: cells it takes, column: where it is at first, leave() }
+ *      feel(action): of mountDragon, tall, wide: cells it takes, column: where it is at first, where(): its column now, leave() }
  */
 export function createCompanion(host, friend, { what, spotOf, nearOf, start }) {
     const node = element('div', 'land-dragon');
@@ -85,6 +85,8 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, start }) {
         tall,
         wide: live ? tall * WIDE : STAR.tall,
         column: at.x,
+        /** The column it is in, or on its way to. */
+        where: () => at.x,
         beside(cells, windows) { const way = wayBeside(what, at, cells, tall), end = way[way.length - 1] ?? at, seen = seenFrom(end, windows); go(seen === end ? way : [seen]); },
         sight(windows) { const next = seenFrom(at, windows); if (next !== at) go([next]); },
         settle() { const next = settled(what, at, tall); if (next !== at) go([next]); },

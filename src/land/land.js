@@ -30,7 +30,7 @@ import { load, update } from '../storage/storage.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand } from './cells.js';
 import { createCompanion } from './companion.js';
-import { priceOf, relooked, rowPlan, thingAt, withThing } from './garden.js';
+import { freePlace, priceOf, relooked, rowPlan, thingAt, withThing } from './garden.js';
 import { isAsked, thingQuestion } from './garden-sums.js';
 import { farReach, glideAt } from './glide.js';
 import { openingView } from './opening.js';
@@ -340,7 +340,11 @@ export async function openLand({ friend, grade }) {
             leaveAsk();
             glide(name === 'spyglass');
             hint?.();
-            if (LAND_THINGS[name]) { const middle = painter.cellOf(canvas.clientWidth / 2, canvas.clientHeight / 2); preview(middle, middle); } // what it costs is seen as soon as it is held
+            if (LAND_THINGS[name]) { // what it costs is seen as soon as it is held: pale, where there is room for it beside the dragon
+                const middle = painter.cellOf(canvas.clientWidth / 2, canvas.clientHeight / 2), reach = Math.floor(canvas.clientWidth / CELL / 2) - 1, half = Math.ceil(companion.wide / 2);
+                const free = freePlace(ground, land, name, middle, reach, [companion.where() - half, companion.where() + half]) ?? middle;
+                preview(free, free);
+            }
             show();
         });
         const roams = () => held.at() === 'hand' || held.at() === 'spyglass'; // one finger moves the land

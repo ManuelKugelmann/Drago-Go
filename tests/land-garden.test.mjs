@@ -5,7 +5,7 @@ import { GARDEN_ART } from '../src/data/gardenArt.js';
 import { CANNOT, LAND_THINGS, THING_SUMS } from '../src/data/landThings.js';
 import { afterBuild, afterDig, buildPlan, digPlan } from '../src/land/build.js';
 import { cellAt, isFree, validLand, withCell } from '../src/land/cells.js';
-import { bears, pricesOf, relooked, rowPlan, standPlan, thingAt, withThing } from '../src/land/garden.js';
+import { bears, freePlace, pricesOf, relooked, rowPlan, standPlan, thingAt, withThing } from '../src/land/garden.js';
 import { isAsked, sumsFor, thingQuestion } from '../src/land/garden-sums.js';
 import { createGround } from '../src/land/ground.js';
 import { columnsOf, groundOf, roomOf, validThings } from '../src/land/room.js';
@@ -91,6 +91,14 @@ test('the shovel takes a thing away whole and gives all of its price back; the g
     assert.deepEqual(land.things, []);
     assert.ok(roomOf(fence).every(([x, y]) => isFree(cellAt(ground, land, x, y))));
     assert.equal(digPlan(ground, land, groundOf(fence)).takes.length, groundOf(fence).length, 'now the ground can be dug');
+});
+
+test('a thing that is taken in hand is shown where it has room, away from the dragon', () => {
+    const land = set(fresh(), 'bench', 0);
+    assert.deepEqual(freePlace(ground, land, 'basket', [0, lawn], 4, [-4, -3]), [-1, lawn], 'the nearest free column');
+    assert.deepEqual(freePlace(ground, land, 'basket', [0, lawn], 4, [-2, -1]), [2, lawn], 'not where the dragon stands');
+    assert.deepEqual(freePlace(ground, fresh(), 'basket', [0, lawn], 4, [-4, -3]), [0, lawn]);
+    assert.equal(freePlace(ground, land, 'basket', [0, lawn], 1, [-1, 2]), null, 'no room within reach');
 });
 
 test('a broken store of things does no harm', () => {
