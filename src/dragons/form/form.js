@@ -181,7 +181,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         grasp(radius) { return (grasps[radius] ??= { mouth: mouth(), ...graspOf(rest.at, mouth(), radius) }); },
         /** pose: of moves.js, how its bones lie, instead of action, time, look and nod; smile: how much the corner of its mouth is higher than by nature; brow: raised or lowered, frown: its inner end down or up, -1..1; cock: the left one higher; cheek: how far it pushes the lower lid up; glad: 0..1, eyes that are shut laugh instead of sleeping; blush: how red its cheeks are */
         pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0], spread = action === 'fly' ? 1 : 0, pose = null, smile = 0, brow = 0, frown = 0, cock = 0, cheek = 0, glad = 0, blush = 0 }) {
-            const { hip, wide, neck = 1, turns } = pose ?? poseOf(rest, action, time, { look, nod, spread });
+            const { hip, wide, neck = 1, skull = [0, 0], turns } = pose ?? poseOf(rest, action, time, { look, nod, spread });
             uniforms.mouthEnd.value.y = Math.max(0, corner + smile * grin);
             uniforms.browLine.value.forEach((point, i) => { const inner = 1 - i / (brows.length - 1); point.y = brows[i] + BROWS.rise * brow + BROWS.level * inner - (frown < 0 ? BROWS.sorry * (inner - 0.5) : BROWS.frown * inner) * frown; });
             uniforms.browCock.value = BROWS.cock * cock;
@@ -195,6 +195,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
             uniforms.lifted.value.set(...['fore1L', 'fore1R'].map((key) => liftOf(bones[key].quaternion)));
             bones.hip.position.set(...hip);
             for (const [key, reach] of throat) bones[key].position.copy(reach).multiplyScalar(neck);
+            bones.head.position.x += skull[0];
+            bones.head.position.y += skull[1];
             bones.wing1L.scale.setScalar(wide);
             bones.wing1R.scale.setScalar(wide);
             bones.jaw.rotation.z = (rig.cut ? JAW : UNCUT) * talk;
