@@ -18,7 +18,7 @@ import { askTask } from '../home/task.js';
 import { watchSpeed } from '../speed.js';
 import { daytime } from '../map/life.js';
 import { load, update } from '../storage/storage.js';
-import { loadArt, picture } from './art.js';
+import { loadArt, picture, wholeArt } from './art.js';
 import { asSignpost } from '../signpost.js';
 import { chooseLevel } from './chooser.js';
 import { FAREWELL, GROWING, lampRoom } from './farewell.js';
@@ -352,11 +352,16 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     // the level is drawn only when something moves: once more when the dragon has been painted
     const painted = quietly(stillPainted(scene.picture).then(() => { if (canvas.isConnected) draw(); }));
     // the painted pictures come when they have loaded; without them the level is drawn in code, and waits for them no longer
-    const dressed = quietly(loadArt(island.theme).then((art) => {
+    const dress = (art) => {
         if (!canvas.isConnected) return;
         useArt(scene, art);
         resizeScene(scene, canvas);
         draw();
+    };
+    const dressed = quietly(loadArt(island.theme).then((art) => {
+        dress(art);
+        // pictures that came too late are used as well: once, when the last of them has come or failed
+        quietly(wholeArt(island.theme).then((whole) => { if (whole.size > art.size) dress(whole); }));
     }));
     // the screen before stays until the level stands there painted, with its dragon
     appear(root, Promise.all([dressed, painted, scene.shown]).then(drawn)).then(() => came?.());
