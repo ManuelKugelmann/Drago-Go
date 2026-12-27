@@ -6,7 +6,7 @@ import { AMBIENT_ISLAND } from '../src/data/ambientIsland.js';
 import { ISLAND } from '../src/data/island.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
 import { MARKS, marksAt } from '../src/adventure/island/marks.js';
-import { LONG, islandNow, islandOn, lookAhead, lookUp, nearestOn, nextAlong, onPath, seenOn, walkSeconds } from '../src/adventure/island/way.js';
+import { BESIDE, LONG, islandNow, islandOn, lookAhead, lookUp, nearestOn, nextAlong, onPath, seenOn, walkSeconds } from '../src/adventure/island/way.js';
 import { levelChoices, newState, readIsland } from '../src/adventure/rules.js';
 import { keyStep } from '../src/adventure/steps.js';
 import { finaleChoice, mapPlaces } from '../src/adventure/story.js';
@@ -88,15 +88,15 @@ test('on an upright phone the island is wider than the window: at the edge of ev
         const seen = islandOn(width, height), all = IDS.map((id) => ISLAND.places[id]);
         assert.ok(seen.size[0] * seen.unit > width * 2);
         for (const [i, { stand, at }] of all.entries()) {
-            const [x, y] = seenOn(seen, onPath(stand)), [goal] = i + 1 < all.length ? seenOn(seen, all[i + 1].at) : [x], camera = within(seen, { x: lookAhead(x, goal, width), y, zoom: 1 }, width, height);
+            const [x, y] = seenOn(seen, onPath(stand)), [goal] = i + 1 < all.length ? seenOn(seen, all[i + 1].at) : [x], camera = within(seen, { x: lookAhead(x, goal, width, 140, BESIDE * seen.unit), y, zoom: 1 }, width, height);
             for (const [what, there] of [['the dragon', x], ['the place', seenOn(seen, at)[0]]]) assert.ok(Math.abs(there - camera.x) < width / 2 - 16, `${IDS[i]} at ${width}x${height}: ${what}`);
         }
     }
-    assert.equal(lookAhead(100, 100, 400), 100);
-    assert.equal(lookAhead(100, 140, 400), 120, 'both in sight: the eye is between them');
-    assert.equal(lookAhead(100, -9000, 400), 100 - 100);
-    assert.equal(lookAhead(100, 330, 400, 180), 100 + 120, 'its sign would be cut: a little further');
-    assert.equal(lookAhead(100, 480, 400, 180), 100 + 100, 'too far for both: the dragon stays in sight');
+    assert.equal(lookAhead(100, 100, 400, 0, 60), 100);
+    assert.equal(lookAhead(100, 140, 400, 0, 60), 120, 'both in sight: the eye is between them');
+    assert.equal(lookAhead(100, -9000, 400, 0, 60), 100 - 100);
+    assert.equal(lookAhead(100, 330, 400, 180, 60), 100 + 120, 'its sign would be cut: a little further');
+    assert.equal(lookAhead(100, 480, 400, 180, 60), 100 + 100, 'too far for both: the dragon stays in sight');
 });
 
 test('a tap finds the path under it; up and down lead from place to place', () => {

@@ -46,14 +46,15 @@ export function nearestOn(seen, [x, y]) {
 }
 
 const AHEAD = 0.25; // of the window: so far from its middle the dragon may be, that the place it can go to is seen too
-const DRAGON = 84; // px from the edge of the window its middle stays at least: the place where it is now lies beside it
+/** Metres from the edge of the window the dragon stays at least: the place where it is now lies beside it. */
+export const BESIDE = 42;
 /**
  * Where the eye looks to when the dragon is at x and will go to x = goal (px of the picture at rest) in a window so wide: at the dragon, with room towards the goal; a
- * little further where that brings all of the goal's sign into sight. sign: how wide it is, px.
+ * little further where that brings all of the goal's sign into sight. sign: how wide it is; room: from the edge of the window to the dragon at least, px.
  */
-export function lookAhead(x, goal, width, sign = 0) {
+export function lookAhead(x, goal, width, sign, room) {
     const apart = Math.abs(goal - x), half = Math.min(AHEAD * width, apart / 2), whole = apart + sign / 2 - width / 2;
-    return x + Math.sign(goal - x) * (whole <= width / 2 - DRAGON ? Math.max(half, whole) : half);
+    return x + Math.sign(goal - x) * (whole <= width / 2 - room ? Math.max(half, whole) : half);
 }
 
 const STARS = 47, STARS_NEAR = 30, FLOOR = 12, LITTLE = 0.1; // metres over the foot of the summit, and nearer than it, to where the stars above it end (marks.js); metres of ground under the dragon; of the window
