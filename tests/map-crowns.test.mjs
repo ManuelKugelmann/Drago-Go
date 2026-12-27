@@ -71,7 +71,7 @@ test('a tree is one picture, the pieces of its stem and its cards, a square each
     assert.deepEqual([...new Set(parts)], Array.from({ length: squares }, (_, i) => i - 1));
     // what a crown costs is the area of its cards, in squares as wide as the tree is high
     for (const form of Object.values(FORMS)) assert.ok(sum(form.map(([, , , half]) => 4 * half * half)) < 1.6);
-    assert.ok(sum(TIERS.map(({ wide, low, high }) => wide * (high - low))) < 1.6);
+    assert.ok(sum(TIERS.map(({ cards, wide, low, high }) => cards * wide * (high - low))) < 2.2);
 });
 
 test('groves: every plant in exactly one, all of a grove close together', () => {
