@@ -1,5 +1,6 @@
 """Light for the painting of an adventure place, by code. In a cave what falls through its windows reaches the near ground, the shade is cool instead of
-grey, moss lies in patches, and the water shines back on the rock over it. Everywhere the ways run out where they end, narrower and under the ground from beside them.
+grey, moss lies in patches, and the water shines back on the rock over it. Under the sky the sun lies in patches on the land, warm in the light and cool in the shade,
+and the distance fades into the air. Everywhere the ways run out where they end, narrower and under the ground from beside them.
 Only colours change; every stone, way and shore stays where build-place.py put it.
 
 python -X utf8 scripts/light-place.py <place> <painting> public/art/deep/place-<place>.webp
@@ -20,6 +21,12 @@ PLACES = {
     'crystal': dict(water=[-14.4, -4.0, 3.2], moss=1, shafts=[dict(a=(14, 74), b=(-8, -60), wide=(13, 26), colour=(1.08, 1.07, .98), gain=.5, seed=3)], beams=[((.63, .1), (.45, .78), (.09, .2), (.8, .95, 1), .09)]),
     'cavern': dict(water=[-14.3, -9.6, -4.3], moss=1, shafts=[dict(a=(9, 64), b=(-8, -62), wide=(11, 27), colour=(1.2, 1.03, .76), gain=.62, seed=3), dict(a=(-44, 58), b=(-40, -20), wide=(6, 10), colour=(1.1, 1.05, .85), gain=.35, seed=5)],
                    beams=[((.58, .12), (.43, .80), (.075, .2), (1, .87, .58), .2)]),
+    # under the sky. sun: how large its patches on the ground are (metres), how much of the ground lies in it, and its seed; day, dusk: how the light and
+    # the shade change what they fall on; air: colour of the distance, from where to where, how much; pale: how much of its colour the land loses; caps: snow on the cliffs
+    'forest': dict(water=[-14.4], sun=(17, .06, 4), day=(.27, .19, .06), dusk=(-.11, -.05, .06), air=((.80, .88, .88), 18, 70, .42)),
+    'four-stones': dict(water=[-15.9], sun=(22, .02, 44), day=(.27, .19, .06), dusk=(-.11, -.05, .06), air=((.80, .89, .95), 25, 90, .34)),
+    'snow': dict(water=[-15.2], sun=(24, .0, 8), day=(.09, .05, -.02), dusk=(-.19, -.11, .01), air=((.84, .91, .97), 25, 90, .38), caps=1),
+    'oasis': dict(water=[-15.2], sun=(30, .2, 6), day=(.15, .12, .07), dusk=(-.20, -.18, -.03), air=((.86, .88, .90), 15, 80, .45), pale=.3),
 }
 P = PLACES[name]
 
@@ -110,5 +117,28 @@ def cave(C):
         R += (1 - R) * big(np.clip(ray * much, 0, 1))[..., None] * np.float32(colour)
     mist = big(np.exp(-above / 28) * (water * .6 + cliff) * np.clip(.45 + .9 * cloudy(X, D, 14, 71), 0, 1) * near * .24)[..., None]; return R + (np.float32([.62, .86, .88]) - R) * mist
 
-R = cave(C); R = np.where(R > .8, .8 + .2 * (1 - np.exp(-(R - .8) / .2)), R)  # nothing burns out
+def sky(C):
+    lab = cv2.cvtColor(C, cv2.COLOR_RGB2LAB); land = big(1 - smooth(120, 170, D)); small_wet = soft((hue > 165) & (hue < 235) & (full > np.where(value < .62, .16, .42)) & (high < 12), 2); wet = big(small_wet); size_, share, seed = P['sun']; water_near = small_wet
+    sun = soft(smooth(-.1, .13, cloudy(X + .4 * high, D * 1.25, size_, seed) + .16 * cloudy(X, D * 1.4, 4, seed + 9) + share), 2); lit = big(sun) * land * (1 - wet)
+    green = smooth(-1, -8, lab[..., 1]) * smooth(8, 20, lab[..., 2]) * land * (1 - wet)
+    if 'pale' in P: warm = land * (1 - wet) * smooth(4, 14, lab[..., 1]); lab[..., 1] *= 1 - warm * P['pale'] * 1.3; lab[..., 2] *= 1 - warm * P['pale']
+    if 'caps' in P:  # snow hangs over the brink of the cliffs, in tongues of its own length each
+        rock = soft((steep > .4) & (D < 60) & (value < .62) & (full < .3) & (water_near < .5), 1) > .5; since = np.full(W, -9e9, np.float32); fall = np.zeros((H, W), np.float32)
+        for row in range(8, H):  # metres down from the brink, where bright snow lies above it
+            starts = rock[row] & ~rock[row - 1]; since = np.where(starts, np.where(lum[row - 6] > .6, row, -9e9), since); fall[row] = row - since
+        fall = fall * f / 250 * TALL / H; tongue = .5 + 1.5 * np.abs(noise(X, high * .1, 1.5, 51)) + 1.1 * smooth(.1, .8, noise(X, high * .1, 4.5, 53))
+        cap = smooth(.14, -.14, fall - tongue) * rock; cap = big(soft(np.max([np.roll(cap, -k, 0) for k in range(6)], 0), .7))  # over the dark line at the brink, too
+        under = big(soft(smooth(.7, .1, fall - tongue) * smooth(-.1, .1, fall - tongue) * rock, 1)); lab[..., 0] *= 1 - .3 * under
+        lab += cap[..., None] * (np.dstack([87 - 9 * np.clip(big(fall / tongue), 0, 1), np.full(cap.shape, -1), np.full(cap.shape, -5)]) - lab)
+    # every thing has a warm side in the light and a cool one in the shade
+    fold = np.clip((lab[..., 0] - cv2.GaussianBlur(lab[..., 0], (0, 0), 16)) / 9, -1.5, 1.5) * land * (1 - wet)
+    # one olive becomes many greens: sunlit grass and leaves, and bluish shade, now a little warmer, now cooler
+    drift = big(cloudy(X, D * 1.3, 11, seed + 21)); lab[..., 0] += green * drift * 3; lab[..., 1] += green * drift * 2.5
+    lab[..., 1] += green * (-1 - 3 * (1 - lit)) + np.minimum(fold, 0) * -.6; lab[..., 2] += green * (lab[..., 2] * (-.26 + .11 * lit + .1 * drift)) + fold * 2.2
+    lab[..., 1] += wet * -5; lab[..., 2] += wet * -4; lab[..., 0] += wet * (7 + .12 * (50 - lab[..., 0]))
+    C = np.clip(cv2.cvtColor(np.float32(lab), cv2.COLOR_LAB2RGB), 0, 1)
+    lit = lit[..., None]; shade = (land * (1 - wet))[..., None] - lit; R = C * (1 + lit * (np.float32(P['day']) - green[..., None] * np.float32([.07, .01, -.04])) + shade * np.float32(P['dusk']))
+    colour, start, end, much = P['air']; air = big(smooth(start, end, D) * (D < 170) * much)[..., None]; return R + (np.float32(colour) - R) * air
+
+R = (cave if 'shafts' in P else sky)(C); R = np.where(R > .8, .8 + .2 * (1 - np.exp(-(R - .8) / .2)), R)  # nothing burns out
 Image.fromarray((np.clip(R, 0, 1) * 255 + .5).astype(np.uint8)).save(out, **(dict(quality=84, method=6) if out.endswith('.webp') else {})); print(name, size, 'lit')
