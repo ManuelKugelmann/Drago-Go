@@ -9,7 +9,7 @@ export function startsOf({ from, many, around, size }) {
     const chance = seeded(Math.round(size * 1e5) + many), off = () => (chance() - 0.5) * 2 * around;
     return Array.from({ length: many }, (_, i) => {
         const [bone, [x, y, z]] = from[i % from.length], side = (i + Math.floor(i / from.length)) % 2 ? -1 : 1;
-        return { bone: PAIRED.test(bone) ? `${bone}${side > 0 ? 'L' : 'R'}` : bone, at: [x + off(), y + off(), z * side + off()], late: (i * 0.618034 + 0.1 * chance()) % 1, size: size * (0.7 + 0.6 * chance()), turn: chance() * 0.5 - 0.25 };
+        return { bone: PAIRED.test(bone) ? `${bone}${side > 0 ? 'L' : 'R'}` : bone, at: [x + off(), y + off(), z * side + off()], late: (i * 0.618034 + Math.floor(i / from.length) * 0.37 + 0.1 * chance()) % 1, size: size * (0.7 + 0.6 * chance()), turn: chance() * 0.5 - 0.25 };
     });
 }
 

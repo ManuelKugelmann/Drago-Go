@@ -8,6 +8,7 @@ const TURNED = 0.9, CROSSED = 38; // radians a wild one is turned at the most; d
 const PALE = [0.98, 0.97, 0.93], INSIDE = 0.09, THROUGH = 0.4; // the skin is looked for from so far inside, and at the most so far away
 /** So far off all of its face lies the place in the painting its root has its colour from (shade.js). */
 export const PLACED = 8;
+const FLAT = 1.5; // instead of how far from its root: a part of the skin, with hardly a line round it
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -72,12 +73,13 @@ function ear({ cell, long, wide, up, face, bend, cup, falls = 0 }, spot, tone, s
 /** What lies on the skin as a part of it: every corner of it is laid down there. */
 function laid({ cell, long, wide }, spot, skin, tone, small) {
     const back = beside([-1, 0, 0], spot.out), high = unit(cross(spot.out, back)), up = high[1] < 0 ? high.map((value) => -value) : high, rows = [];
-    const down = (x, y) => { const from = add(add(add(spot.at, back, x), up, y), spot.out, -0.05), hit = skin.hit(from, spot.out, 0.12); return add(hit?.at ?? add(from, spot.out, 0.05), spot.out, 0.004); };
-    for (let j = 0; j <= 2; j++) {
-        const y = (j / 2 - 0.5) * long * small, [a, b, c] = [-0.5, 0, 0.5].map((x) => down(x * wide * small, y));
+    const down = (x, y) => { const from = add(add(add(spot.at, back, x), up, y), spot.out, -0.05), hit = skin.hit(from, spot.out, 0.12); return add(hit?.at ?? add(from, spot.out, 0.05), spot.out, 0.007); };
+    for (let j = 0; j <= 4; j++) {
+        const y = (j / 4 - 0.5) * long * small, [a, b, c] = [-0.5, 0, 0.5].map((x) => down(x * wide * small, y));
         rows.push([b, add(c, a, -1).map((value) => value / 2), add(add(a, c), b, -2).map((value) => value / 2)]);
     }
-    return net(rows, 3, cell, tone, spot);
+    const piece = net(rows, 3, cell, tone, spot);
+    return { ...piece, corners: piece.corners.map((_, i) => piece.corners[i - (i % 3) + [0, 2, 1][i % 3]]), places: piece.places.map(([u, v]) => [u, v, FLAT]) }; // its face looks out of the head
 }
 
 const mirroredCard = (piece) => ({ ...mirrored(piece), places: piece.places });

@@ -277,7 +277,7 @@ vec4 sproutAt(float lit) {
     vec3 skin = tinted(texture2D(map, vAt.xy - ${PLACED.toFixed(1)}, 2.).rgb).rgb, own = mix(vTone.rgb, skin, vTone.a - 1.), c = min(own * (.16 + 1.18 * drawn.r), 1.);
     c = mix(c, min(own * .5 + .52, 1.), drawn.g * .7) * (1. + drawn.b * vec3(.16, -.16, -.12));
     c = mix(skin * (.42 + .80 * drawn.r), c, smoothstep(.02, mix(.26, .50, vTone.a - 1.), vAt.z)) * mix(.74, 1., smoothstep(.0, .22, vAt.z)); // out of the skin it takes the colour of that, and it is in its own shade there
-    c = mix(c, inked(c, vP, lit), (1. - smoothstep(-.5, .5, inside - line)) * mix(.25, .8, small)); // what is tiny would be nothing but line
+    c = mix(c, inked(c, vP, lit), (1. - smoothstep(-.5, .5, inside - line)) * mix(.25, .8, small) * (vAt.z > 1.2 ? .2 : 1.)); // what is tiny would be nothing but line
     return vec4(c, clamp(inside + .5, 0., 1.));
 }`;
 

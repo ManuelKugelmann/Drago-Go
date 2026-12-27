@@ -186,7 +186,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
         /** What comes off it (data/dragonAuras.js), after light(). at: 0..1 round and round, null: nothing */
         floats(at) {
             if (!about) return;
-            if (at === null) about.mesh.visible = false; else about.show(at, (bone, [x, y, z]) => bones[bone].localToWorld(here.set(x, y, z)), group.scale.y);
+            if (at === null) about.mesh.visible = false; else about.show(at, (bone, [x, y, z]) => bones[bone].localToWorld(here.set(x, y, z)), group.scale.y, shadow.visible ? group.position.y + shadow.position.y * group.scale.y : undefined);
         },
         /** How low it is seen when it rests like that ('sit', 'lie') or stands, heights from where it is put; heading: of its body, up: what is up in the picture, [x, y, z] */
         low(action, heading, up) { return (lows[`${action} ${heading.toFixed(2)}`] ??= Math.min(...Object.values(lowest(poseOf(rest, action, 0, { ...STILL, near: Math.cos(heading), side: Math.cos(heading) < -0.1 ? -1 : 1 }), up, heading)))); },
