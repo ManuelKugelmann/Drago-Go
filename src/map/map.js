@@ -7,7 +7,7 @@ import { campCount, createCamp } from './camp.js';
 import { createCover } from './cover.js';
 import { arrivalsAt, isDue, rarest } from './arrivals.js';
 import { ashore } from './ashore.js';
-import { besideWay, openPlace, standingPlace } from './standing.js';
+import { besideWay, crowded, openPlace, standingPlace } from './standing.js';
 import { NOTICES_M, stepNearer } from './curious.js';
 import { TURNED, strollSpots } from './stroll.js';
 import { startEncounter } from '../encounter/encounter.js';
@@ -33,7 +33,7 @@ import { arrive } from '../motion.js';
 import { darken, lighten } from '../kit/darkness.js';
 import { loadThings } from '../base/painted.js';
 import { distanceMeters, offset, towards } from './geo.js';
-import { bedtimeHint, sleepinessNow } from '../care/evening.js';
+import { childsEveningNow, sleepinessNow } from '../care/evening.js';
 import { showSleep } from '../kit/zzz.js';
 import { awayNow, cameBack } from '../care/exploring.js';
 import { EVENING } from '../data/evening.js';
@@ -89,7 +89,7 @@ const MOVED_ON_M = 12;
 const KEEP_BACK_MS = 30000;
 /** Who has eaten a berry from the ground comes so near to the child, metres; first it chews. */
 const FRIENDLY_M = 14, CHEWS_MS = 1800;
-const REFRESH_MS = 15000, BED_MS = 60_000;
+const REFRESH_MS = 15000;
 /** So long new dragons are put up in one go, and so soon the next ones come. */
 const AT_ONCE_MS = 6, NEXT_MS = 50;
 /** The drawn dragon, where none can be painted. */
@@ -326,13 +326,15 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     loadThings().then(showTreats);
 
     /**
-     * The line at the top of the map says the one thing that matters most right now: that the map is missing,
+     * The line at the top of the map says the one thing that matters most right now: that the dragons sleep (those at home who want
+     * a story call by the portal themselves), that the map is missing,
      * what a child without a dragon should do first, or – at the desk – how test mode works.
      */
     /** 'never': this device cannot draw the map at all. */
     let mapMissing = false;
     function refreshHint() {
-        const text = allSleep() && friends.length + shown.size ? EVENING.map.hint
+        const evening = EVENING.map[friends.length ? childsEveningNow(grade) : allSleep() ? 'late' : 'day'];
+        const text = evening && friends.length + shown.size ? evening
             : mapMissing === 'never' ? 'Dieses Gerät kann die Karte nicht zeichnen. Deine Drachen kannst du trotzdem besuchen!'
             : mapMissing ? 'Die Karte lädt nicht. Hast du gerade Internet? Deine Drachen kannst du trotzdem besuchen.'
             : friends.length === 0 ? (byTaps() ? 'Tippe auf die Karte und lauf zu einem Drachen. Dann tippe ihn an!' : 'Geh zu einem Drachen und tippe ihn an!')
@@ -386,11 +388,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
 
     /**
      * Where and what a spawn is: { species, lat, lon }. null while the map under it is not known yet; false when
-     * it would stand in a garden or on a house and no way is near – then it does not appear at all.
+     * it would stand in a garden or on a house and no way is near – then it does not appear at all. It keeps away from those who are there.
      */
     function resolve(spawn) {
-        if (resolved.has(spawn.id)) return resolved.get(spawn.id);
-        const spot = standingPlace(view, spawn.lat, spawn.lon);
+        const known = resolved.get(spawn.id), others = [...shown.values(), ...(explorer ? [explorer] : [])].map(({ stood }) => stood.place());
+        if (known === false || (known && !crowded(known, others))) return known;
+        const spot = standingPlace(view, spawn.lat, spawn.lon, { others });
         // Without a map (no network) the dragons still come; their place cannot be checked then.
         if (spot === null) return mapMissing ? { species: pickSpecies(spawn.roll, undefined), lat: spawn.lat, lon: spawn.lon } : null;
         const kind = followsTerrain(spawn.seed) ? categoryFromTerrain(spot.under) : null;
@@ -429,7 +432,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const seed = away.friend.seed >>> 0;
         let at = null;
         for (let turn = 0; turn < 4 && !at; turn++) {
-            const spot = standingPlace(view, ...Object.values(offset(me, 90 + (seed % 70), (seed % 360) + turn * 90)));
+            const spot = standingPlace(view, ...Object.values(offset(me, 90 + (seed % 70), (seed % 360) + turn * 90)), { others: [...shown.values()].map(({ stood }) => stood.place()) });
             if (spot === null) {
                 // the map there is not known yet: look again in a few seconds, not only with the minute
                 setTimeout(showExplorer, 4000);
@@ -927,21 +930,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         on('back:map', () => { if (land !== OUTSIDE) darken().then(() => goInto(OUTSIDE)); toast('Noch einmal zurück beendet das Spiel.'); });
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
         setInterval(() => { slowDown(); refresh(); refreshHint(); showThrow(); }, REFRESH_MS);
-        setInterval(thinkOfBed, BED_MS);
-        cover.gone.then(thinkOfBed);
     }
 
     /** Nobody is near for a while: a hand shows once that a berry brings somebody. */
     function showThrow() {
         if (inEncounter || document.hidden || topScreen() || allSleep()) return;
         throwHint.look([...shown.values()].some(({ stood }) => distanceMeters(me, stood.place()) <= reach), foodShown ?? 0);
-    }
-
-    /** In the evening the dragons at home get tired: the child is told once when it is soon time for bed, and once when it is late. */
-    async function thinkOfBed() {
-        if (document.hidden || topScreen() || !friends.length) return;
-        const how = await bedtimeHint(grade);
-        if (how) toast(EVENING.map[how], 7000);
     }
 
 

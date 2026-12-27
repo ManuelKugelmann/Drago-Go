@@ -6,5 +6,5 @@ export const EVENING = {
     read: ['Das war schön. Gute Nacht!', 'Davon träume ich jetzt. Schlaf gut!'],
     garden: 'Psst, deine Drachen schlafen schon.',
     home: { soon: 'Uaaah … Liest du mir noch eine Geschichte vor? Dann gehen wir schlafen.', late: 'Psst, alle schlafen schon. Bis morgen, schlaf gut!' },
-    map: { soon: 'Deine Drachen werden müde. Liest du ihnen zu Hause noch etwas vor?', late: 'Es ist spät, die Drachen schlafen schon. Bis morgen, schlaf gut!', hint: 'Psst, die Drachen schlafen. Bis morgen!' },
+    map: { soon: 'Die wilden Drachen schlafen schon.', late: 'Psst, die Drachen schlafen. Bis morgen!' },
 };

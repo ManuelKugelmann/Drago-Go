@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { distanceMeters } from '../src/map/geo.js';
-import { besideWay, openPlace, standingPlace } from '../src/map/standing.js';
+import { besideWay, crowded, openPlace, standingPlace } from '../src/map/standing.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 
 const AT = { lat: 48.1517, lon: 11.5923 }, HOUSE = [{ layer: 'building' }], GARDEN = [{ layer: 'landuse', class: 'residential' }], PARK = [{ layer: 'park' }];
@@ -37,6 +37,19 @@ test('a dragon has room for its picture: it leaves the wall for the next open pl
     assert.deepEqual(place(PARK, { houses: wall }), [0, 0], 'no way is near');
     const lane = [box(-90, -90, -3, 10), box(3, -90, 90, 10), box(-90, 10, -7, 90), box(7, 10, 90, 90)], [x, y] = place(GARDEN, { ways: [[[0, -80], [0, 80]]], houses: lane });
     assert.ok(x === 0 && y >= 15 && y <= 30, `${x} ${y}`);
+});
+
+test('two dragons never appear in one another: the second one takes the next place on the way, or does not come', () => {
+    const land = view(GARDEN, { ways: [street] }), first = standingPlace(land, AT.lat, AT.lon), second = standingPlace(land, AT.lat, AT.lon, { others: [first] });
+    assert.deepEqual(xy(first), [30, 0]);
+    assert.ok(crowded(first, [first]) && !crowded(second, [first]) && distanceMeters(first, second) < 30, `${xy(second)}`);
+    assert.equal(xy(second)[0], 30, 'on the way, too');
+    const third = standingPlace(land, AT.lat, AT.lon, { others: [first, second] });
+    assert.ok(!crowded(third, [first, second]));
+    const meadow = view(PARK, { ways: [street] });
+    assert.deepEqual(xy(standingPlace(meadow, AT.lat, AT.lon, { others: [createFrame(AT).toPlace(40, 0)] })), [0, 0], 'who is far enough away is in nobody\'s way');
+    assert.ok(!crowded(standingPlace(meadow, AT.lat, AT.lon, { others: [AT] }), [AT]));
+    assert.deepEqual(standingPlace(view(PARK), AT.lat, AT.lon, { others: [AT] }), { under: PARK }, 'no other place near by');
 });
 
 test('a portal floats over the most open place near by, not in a street between houses', () => {

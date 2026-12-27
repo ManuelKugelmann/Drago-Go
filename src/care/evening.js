@@ -9,9 +9,12 @@ const hour = () => { const now = new Date(); return now.getHours() + now.getMinu
 /** -> 'awake' | 'tired' | 'asleep' */
 export const sleepinessNow = (grade, growth) => sleepiness(hour(), bedYear(grade), growth);
 
+/** What the hour means for the child: 'day' | 'soon' (the last half hour before bed) | 'late' */
+export const childsEveningNow = (grade) => childsEvening(hour(), bedYear(grade));
+
 /** -> 'soon' | 'late' when the child is to be told now, else null; it counts as told. */
 export async function bedtimeHint(grade) {
-    const how = childsEvening(hour(), bedYear(grade)), evening = eveningOf(Date.now(), new Date().getTimezoneOffset());
+    const how = childsEveningNow(grade), evening = eveningOf(Date.now(), new Date().getTimezoneOffset());
     if (how === 'day' || !hintDue(await load('bedtime', null), evening, how)) return null;
     await save('bedtime', { evening, how });
     return how;
