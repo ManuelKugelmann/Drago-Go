@@ -2,7 +2,7 @@
 // Rules in rules.js, the flight in sim.js, the picture in scene.js.
 import './race.css';
 import { lights } from '../../kit/lights.js';
-import { createGates, gatesAcross, isWon, levelFor } from './rules.js';
+import { createGates, gatesAcross, isWon, levelFor, signText } from './rules.js';
 import { createRun, advance, board, place } from './sim.js';
 import { allPainted, createScene, resizeScene, drawScene, react, easeQuality, EASED, LEAST, QUESTION, questionTall } from './scene.js';
 import { attachInput } from './input.js';
@@ -86,7 +86,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             shown = key;
             question.classList.toggle('right', now?.result?.right === true);
             question.classList.toggle('wrong', now?.result?.right === false);
-            question.textContent = !now ? 'Ab ins Ziel!' : !now.result ? now.gate.question : now.result.right ? `Ja! ${now.gate.answer}` : `Richtig ist: ${now.gate.answer}`;
+            question.textContent = !now ? 'Ab ins Ziel!' : !now.result ? signText(now.gate.question, questionTall(root.clientWidth, root.clientHeight) >= QUESTION.tall) : now.result.right ? `Ja! ${now.gate.answer}` : `Richtig ist: ${now.gate.answer}`;
             for (const size of LETTERS) { question.style.fontSize = `${size}px`; if (question.scrollHeight <= question.clientHeight && question.scrollWidth <= question.clientWidth) break; }
             measure();
             way.now(now && !now.result ? now.index : -1);
