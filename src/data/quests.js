@@ -9,15 +9,16 @@
 //          'crystal' (a place a dragon may enter still hides its glitter crystal), 'gems' ("Drachensteine" is on offer)
 // outside: the child has to go out for it; a day asks for one such goal at most, if it can
 // urgent:  always among the day's goals when it can be reached (a hungry dragon comes before any draw)
+// daily:   one of these is among the goals of every day: tasks come first in this game
 // first:   only ever asked on the very first day (FIRST_DAY below), never drawn for a later day
 export const QUESTS = [
     { id: 'find-1', picture: 'dragon', at: 'map', text: 'Finde einen neuen Drachen', event: 'friend:new', target: 1, needs: [], outside: true },
     { id: 'find-first', picture: 'dragon', at: 'map', text: 'Finde einen Drachen', event: 'friend:new', target: 1, needs: [], outside: true, first: true },
     { id: 'berries-5', picture: 'things/berry', at: 'map', text: 'Pflücke 5 Beeren', event: 'berries:picked', sum: 'count', target: 5, needs: ['room'], outside: true },
     { id: 'walk-600', picture: 'things/map', at: 'map', text: 'Laufe 600 Meter', event: 'walk:stretch', sum: 'meters', target: 600, needs: [], outside: true },
-    { id: 'tasks-3', picture: 'things/slate', at: 'home', text: 'Löse 3 Aufgaben', event: 'task:solved', target: 3, needs: [] },
-    { id: 'tasks-6', picture: 'things/slate', at: 'home', text: 'Löse 6 Aufgaben', event: 'task:solved', target: 6, needs: ['friend'] },
-    { id: 'tasks-10', picture: 'things/slate', at: 'home', text: 'Löse 10 Aufgaben', event: 'task:solved', target: 10, needs: ['friend'] },
+    { id: 'tasks-5', picture: 'things/slate', at: 'home', text: 'Löse 5 Aufgaben', event: 'task:solved', target: 5, needs: [], daily: true },
+    { id: 'tasks-10', picture: 'things/slate', at: 'home', text: 'Löse 10 Aufgaben', event: 'task:solved', target: 10, needs: ['friend'], daily: true },
+    { id: 'tasks-20', picture: 'things/slate', at: 'home', text: 'Löse 20 Aufgaben', event: 'task:solved', target: 20, needs: ['friend'], daily: true },
     { id: 'game-1', picture: 'things/toy-ball', at: 'home', text: 'Gewinne ein Spiel', event: 'game:won', target: 1, needs: ['game'] },
     { id: 'game-2', picture: 'things/toy-ball', at: 'home', text: 'Gewinne zwei Spiele', event: 'game:won', target: 2, needs: ['game'] },
     { id: 'feed-1', picture: 'things/bowl', at: 'home', text: 'Füttere einen Drachen', event: 'dragon:fed', target: 1, needs: ['hungry'], urgent: true },
@@ -31,11 +32,11 @@ export const QUESTS = [
  * shows what to do first. `welcome` is what Funkel says that day; {name}: the child's.
  */
 export const FIRST_DAY = {
-    goals: ['find-first', 'game-1', 'berries-5'],
+    goals: ['find-first', 'tasks-10', 'berries-5'],
     welcome: 'Hallo{name}! Ich bin Funkel, der kleine Stern. Schaffst du heute drei Ziele?',
 };
 
-/** What every finished goal gives. The stars come through earnStars('quest'). */
+/** What a finished goal of tasks gives: berries are only had for tasks. The stars every goal gives come through earnStars('quest'). */
 export const QUEST_BERRIES = 2;
 /** Goals drawn per day. */
 export const QUESTS_PER_DAY = 3;
@@ -52,7 +53,7 @@ export const FLAME_TEXT = {
 /** What is said at the camp. */
 export const QUEST_TEXT = {
     title: 'Ziele für heute',
-    gives: (stars, berries) => `Für jede Laterne bekommst du ${stars} Sterne und ${berries} Beeren!`,
+    gives: (stars, berries) => `Für jede Laterne bekommst du ${stars} Sterne, für die mit Aufgaben auch ${berries} Beeren!`,
     more: 'Mit Sternen machst du Höhle und Garten schöner.',
     full: 'Alle Laternen leuchten! Ein neuer Stern steht am Himmel. Morgen gibt es neue Ziele.',
     done: 'Diese Laterne leuchtet schon. Toll gemacht!',

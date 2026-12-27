@@ -92,8 +92,8 @@ export function spawnsAtLure(lure, now, worldSeed = 0) {
     return spawns;
 }
 
-/** How many berries a bush gives when picked at time now: 1 to 3, fixed per bush and rest period. */
+/** How many berries a bush has at time now, one for every task: 3 to 5, fixed per bush and rest period. */
 export function berriesAt(bush, now) {
     const [, a, b] = bush.key.split(':');
-    return 1 + (hash(Number(a), Number(b), Math.floor(now / BUSH_REST_MS), 21) % 3);
+    return 3 + (hash(Number(a), Number(b), Math.floor(now / BUSH_REST_MS), 21) % 3);
 }

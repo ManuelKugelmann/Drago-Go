@@ -173,10 +173,10 @@ test('places: a meeting point attracts 0 to 2 dragons close by, the same for eve
     assert.ok(total > 100 && total < 190, String(total)); // on average less than one per meeting point
 });
 
-test('berries: a bush gives 1 to 3, the same within one rest period; the basket has a limit', () => {
+test('berries: a bush has 3 to 5, one for every task, the same within one rest period; the basket has a limit', () => {
     const bush = { key: 'bush:4815170:1159230' };
     const n = berriesAt(bush, NOW);
-    assert.ok(n >= 1 && n <= 3);
+    assert.ok(n >= 3 && n <= 5);
     assert.equal(berriesAt(bush, NOW), n);
     assert.ok(BUSH_REST_MS > 0);
     assert.equal(addFood(START_FOOD, 2), START_FOOD + 2);
@@ -339,6 +339,24 @@ test('walking: every full stretch pays once; standing, jitter and driving pay no
     assert.deepEqual(addStep(100, null, start, 5), { walked: 100, stretches: 0 }, 'first fix');
     assert.deepEqual(addStep('broken', start, start, 5), { walked: 0, stretches: 0 }, 'broken storage');
     assert.equal(addStep(STRETCH_M - 5, start, move(start, 10, 0), 8).stretches, 1);
+    // in a car nothing counts, neither at a light nor creeping along, and the stretch begun is gone; after a walk of its own it counts again
+    const { createPace } = await import('../src/map/walk.js'), pace = createPace();
+    let ridden = STRETCH_M + 200, at = start;
+    const go = (meters, seconds) => { const next = move(at, meters, 90), step = addStep(ridden, at, next, seconds, pace); ridden = step.walked; at = next; return step.stretches; };
+    assert.equal(go(20, 15), 0);
+    assert.ok(Math.abs(ridden - STRETCH_M - 220) < 1);
+    for (let light = 0; light < 12; light++) {
+        for (let i = 0; i < 10; i++) assert.equal(go(12, 1), 0);
+        assert.equal(go(60, 60), 0, 'off from the light');
+        for (let i = 0; i < 6; i++) assert.equal(go(8, 4), 0, 'creeping along');
+    }
+    assert.equal(ridden, STRETCH_M, 'the metres of the stretch begun are gone, what was paid stays');
+    let paidOnFoot = 0;
+    for (let i = 0; i < 40; i++) paidOnFoot += go(20, 15);
+    assert.ok(paidOnFoot >= 1 && paidOnFoot <= 2 && ridden < STRETCH_M + 750, `${paidOnFoot} ${ridden}`);
+    const once = createPace();
+    once.rides(30, 2);
+    assert.equal(once.rides(8, 6), false, 'one wrong fix is no ride');
     // one fix a second at walking pace: the start point waits, so the small moves add up
     const { movesOn } = await import('../src/map/walk.js');
     let from = null, total = 0, last = 0;

@@ -6,7 +6,7 @@
 
 export const VERSION = 1;
 const DAY = 24 * 60 * 60 * 1000;
-/** The same day as in care/growth.js, so goals and the growth limit start anew together. */
+/** The day the goals are of. */
 export const dayOf = (now) => Math.floor(now / DAY);
 
 // A steady pseudo-random 0..1 sequence for one day.
@@ -33,11 +33,11 @@ function shuffled(list, chance) {
 /**
  * The goals for one day: only ones that can be reached (`possible`: { friend, hungry, game, room, crystal, gems }),
  * never two that count the same event, and one go-outside goal at most while others are left.
- * A reachable `urgent` goal is always among them, in first place.
+ * A reachable `urgent` goal is always among them, in first place, and then one that is `daily`.
  */
 export function drawGoals(pool, day, possible, perDay) {
     const open = shuffled(pool.filter((goal) => !goal.first && goal.needs.every((need) => possible[need])), chanceOf(day));
-    const drawn = open.filter((goal) => goal.urgent).slice(0, perDay);
+    const drawn = [...open.filter((goal) => goal.urgent), ...open.filter((goal) => goal.daily).slice(0, 1)].slice(0, perDay);
     const take = (allowOutside) => {
         for (const goal of open) {
             if (drawn.length >= perDay) return;

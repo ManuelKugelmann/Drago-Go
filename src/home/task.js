@@ -9,8 +9,9 @@ import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { TALL, frameFor, isWide } from '../encounter/frame.js';
 import { TAIL, hangBubble, standLive } from '../encounter/lay.js';
-import { lightOf } from '../encounter/light.js';
+import { lightOf, weathered } from '../encounter/light.js';
 import { daytime } from '../map/life.js';
+import { FAIR } from '../map/weather.js';
 import { buildScene, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
 import { lights } from '../kit/lights.js';
@@ -25,9 +26,10 @@ const CONTENT_LAMPS = 10; // ten tasks, and it is content
 /**
  * many: tasks in one run. onward: after a run the child may have another one. solved(), missed(): called for every right and every wrong answer; what solved gives back
  * (a promise of a line) the dragon says. content(): 0..1, how content the dragon is, for the lamps; without it there is a lamp for every task of the run.
+ * hello, praise: other words than usual. scene, time, weather: the place (encounter/scene.js) and what it is like there, instead of the dragon's own.
  * -> how many tasks were solved when the child goes: 0 when the sheet was put away before the first one
  */
-export function askTask(friend, grade, { many = 1, onward = false, solved = null, missed = null, content = null, hello = TASK_TEXT.hello } = {}) {
+export function askTask(friend, grade, { many = 1, onward = false, solved = null, missed = null, content = null, hello = TASK_TEXT.hello, praise = TASK_TEXT.praise, scene = friend.category, time = daytime(new Date().getHours()), weather = FAIR } = {}) {
     return new Promise((done) => {
         let misses = 0, right = 0, run = 0, gone = false; // right: solved in all, run: in this run
         let speech = 0; // px of the bubble; it only grows during a task, so the dragon does not jump with every word
@@ -47,7 +49,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             </div>
             <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p></div>`;
         const $ = (selector) => sheet.querySelector(selector);
-        const place = buildScene(friend.category, lightOf(friend.category, daytime(new Date().getHours())));
+        const place = buildScene(scene, weathered(lightOf(scene, time), weather));
         const holder = $('.encounter-picture'), bubble = $('.encounter-bubble');
         const panel = createTaskPanel({ subject: friend.subject, grade, onAnswer: answered, onClose: () => close() });
         const more = document.createElement('button');
@@ -62,7 +64,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         panel.node.hidden = false;
         panel.node.querySelector('.encounter-away').remove(); // there are only tasks here: the way out is the wooden sign, as everywhere
         asSignpost($('.encounter-close'));
-        lightSigns(sheet, daytime(new Date().getHours()));
+        lightSigns(sheet, time);
         $('.encounter-close').addEventListener('click', () => close());
         $('h2').textContent = friend.name;
         $('.encounter-category').textContent = `${CATEGORIES[friend.category]?.one ?? ''}\u00a0· ${likes(friend.subject)}`;
@@ -104,7 +106,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
                 panel.lock(true);
                 panel.showRight();
                 live.action('happy');
-                say(one(TASK_TEXT.praise));
+                say(one(praise));
                 const told = Promise.resolve(solved?.()).catch((error) => console.warn(error)), shown = new Promise((go) => { setTimeout(go, RIGHT_SHOWN); });
                 Promise.all([told, shown]).then(([line]) => { if (!gone) { showLamps(); follow(line); } });
                 return;

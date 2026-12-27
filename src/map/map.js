@@ -37,6 +37,7 @@ import { childsEveningNow, sleepinessNow } from '../care/evening.js';
 import { showSleep } from '../kit/zzz.js';
 import { awayNow, cameBack } from '../care/exploring.js';
 import { EVENING } from '../data/evening.js';
+import { TASK_TEXT } from '../data/taskWords.js';
 import { exploreLine } from '../data/explore.js';
 import { daytime, startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
@@ -59,8 +60,8 @@ import { ORBIT_START_PX } from './orbit.js';
 import { createNudge, within } from './nudge.js';
 import { createSteadyPlace } from './steady.js';
 import { LANDS, OUTSIDE, reachable } from './lands.js';
-import { STRETCH_M, addStep, movesOn } from './walk.js';
-import { START_FOOD, addFood, useFood } from '../care/food.js';
+import { STRETCH_M, addStep, createPace, movesOn } from './walk.js';
+import { MOST_EXTRA, START_FOOD, addFood, useFood } from '../care/food.js';
 import { EATS_M, STANDS_M, baitFor, comesDown, luredBy } from './bait.js';
 import { createBaits } from './baits.js';
 import { createThrowHint } from './throw-hint.js';
@@ -217,7 +218,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         keepsakes[id] = true;
         camp?.keepsake(id);
     });
-    // A finished daily goal pays berries: show the new count and cheer.
+    // A finished daily goal may pay berries: show the new count and cheer.
     on('quest:done', async () => {
         const count = await load('food', 0);
         showFood(count);
@@ -249,6 +250,26 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         }
         if (treat) showTreats();
         showFood(count);
+    }
+
+    /** At a berry bush: the dragon that has learned least comes along and asks, every right answer is a berry. */
+    async function askAt(place, { many, solved }) {
+        if (inEncounter) return null;
+        if (!friends.length) return toast('Such dir erst einen Drachen. Dann pflückt ihr zusammen Beeren!');
+        const { createKeeper } = await import('../home/keeper.js'), keeper = await createKeeper({ load, update, earnStars, emit });
+        const who = keeper.residents(Date.now()).filter((one) => sleepinessNow(grade, one.growth) !== 'asleep').sort((a, b) => a.learning - b.learning)[0];
+        if (!who) return toast(EVENING.map.late);
+        inEncounter = true;
+        try {
+            const { askTask } = await import('../home/task.js'), { id } = who.friend;
+            return await askTask(who.friend, keeper.grade, {
+                many, ...TASK_TEXT.berries, ...outside(), scene: sceneAt(view, place.lat, place.lon),
+                async solved() { await solved(); await keeper.learned(id, 'task', Date.now()); },
+                missed: () => keeper.missed(id, Date.now()),
+            });
+        } finally {
+            inEncounter = false;
+        }
     }
 
     /** The child has taken back what lay on the ground. */
@@ -788,6 +809,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let lastFix = null;
     /** When the speed was last worked out. Standing still brings no counted step, so the speed is let down by time. */
     let speedAt = Date.now();
+    const pace = createPace();
     function slowDown() {
         const idle = (Date.now() - speedAt) / 1000;
         if (idle < 5 || speed === 0) return;
@@ -817,20 +839,14 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         reach = reachFor(speed);
         let stretches = 0;
         await update('walk', 0, (walked) => {
-            const step = addStep(walked, from, place, seconds);
+            const step = addStep(walked, from, place, seconds, pace);
             stretches = step.stretches;
             return step.walked;
         });
         if (!stretches) return;
-        let before = 0;
-        const food = await update('food', START_FOOD, (have) => {
-            before = have;
-            return addFood(have, stretches);
-        });
-        showFood(food);
+        await update('extraBerries', 0, (have) => Math.min(MOST_EXTRA, have + stretches));
         emit('walk:stretch', { meters: stretches * STRETCH_M });
-        // never promise a berry that does not fit into the basket
-        toast(food > before ? `Du bist ${STRETCH_M} m gelaufen. Eine Beere für dich!` : `Du bist ${STRETCH_M} m gelaufen. Toll! Dein Korb ist schon voll.`);
+        toast(`Du bist ${STRETCH_M} m gelaufen. Am nächsten Beerenbusch wächst eine Beere mehr!`);
     }
 
     function setPlace(place) {
@@ -954,6 +970,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             tag, tagBefore: kept.before ? (id) => tagOf(id, kept.before) : null,
             toast,
             onFood: gathered,
+            askAt,
             categories: () => friends.map(({ category }) => category)
         });
         if (me) lures = placeMarkers.refresh(me);
