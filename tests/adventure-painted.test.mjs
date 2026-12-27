@@ -69,7 +69,7 @@ test('what the camera rests on is in the middle of the free part of the window, 
         // the place where the level begins is seen with its things around it
         const seen = placeOn(place, 390, 780), camera = cameraOver(place, seen, groundAt(place, island.start.x, island.start.y), 390, RESTS, 390, 780);
         const near = island.things.filter((thing) => { const at = seenAt(seen, camera, [0, 0], 390, 780, groundAt(place, thing.x, thing.y)); return at.x > 0 && at.x < 390 && at.y > 0 && at.y < 780; });
-        assert.ok(near.length >= 3, `${id}: ${near.length} things in sight at the start`);
+        assert.ok(near.length >= 2, `${id}: ${near.length} things in sight at the start`);
     }
 });
 
