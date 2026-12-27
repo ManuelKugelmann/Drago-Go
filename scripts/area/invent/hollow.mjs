@@ -92,8 +92,8 @@ function spots() {
     return found;
 }
 
-/** What there is at such a place: a library and a bakery in the village, a place to rest at the lake, else something to look at, or a garden. */
-const kindOf = ([x, y], i) => (HOUSES.some(({ at }) => Math.hypot(at[0] - x, at[1] - y) < 90) ? ['library', 'bakery'][i % 2] : outside(LAKE, x, y) < 90 ? ['picnic_site', 'attraction'][i % 2] : ['attraction', 'garden', 'campsite'][i % 3]);
+/** What there is at such a place: a library and a market in the village, a place to rest at the lake, else something to look at, or a garden. */
+const kindOf = ([x, y], i) => (HOUSES.some(({ at }) => Math.hypot(at[0] - x, at[1] - y) < 90) ? ['library', 'marketplace'][i % 2] : outside(LAKE, x, y) < 90 ? ['picnic_site', 'attraction'][i % 2] : ['attraction', 'garden', 'campsite'][i % 3]);
 
 /** A way that crosses water goes over it by a bridge: { line, bridge } */
 function bridged(line) {

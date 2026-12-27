@@ -90,3 +90,4 @@
 @media (min-width: 900px) and (min-height: 600px) { .market > .market-says { font-size: 23px; } .market .clear-question, .market .clear-question.long { font-size: 24px; } .market-own > b { font-size: 27px; } .market-help > b { font-size: 19px; } .market-table { --coin: clamp(48px, 9cqw, 84px); } .market-money { font-size: 25px; } .market .market-pay { font-size: 26px; } }
 @media (max-width: 300px) { .market .market-pay { bottom: 0; min-height: 34px; } .market-table > .market-till { height: 34cqh; } .market > .market-says { font-size: 14px; min-height: 44px; } .market-own > b { font-size: 16px; } .market-help > b { font-size: 12px; } }
 @media (max-height: 420px) { .market > .market-says { font-size: 15px; min-height: 0; padding: 5px 12px 7px; } }
+@media (max-height: 360px) { .market > .clear-ask { padding: 7px 10px 9px; } .market .clear-question, .market .clear-question.long { margin-bottom: 5px; font-size: 16px; } }

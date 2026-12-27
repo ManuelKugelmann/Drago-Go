@@ -8,7 +8,7 @@ export const CRATES = Array.from({ length: 5 }, (_, i) => ({ x: 92 + i * 119, ba
 export const SQUARE = { upright: { arts: ['deep/town-behind', 'deep/town-near'], wide: 768, high: 1344, horizon: 675 }, across: { arts: ['deep/town-wide-behind'], wide: 2944, high: 1344, horizon: 675 } };
 /** How far the eye moves aside at most, metres: what is nearer moves more. */
 export const ASIDE = 0.07;
-const SIGNS = 50, FRIEND = { metres: 0.8, nearer: 1.12 }, SPARE = 1.04; // px that hang at the upper edge; the own dragon; so much larger than the window the painting is
+const SIGNS = 50, FRIEND = { metres: 1, nearer: 1.12 }, SPARE = 1.04; // px that hang at the upper edge; the own dragon; so much larger than the window the painting is
 
 /** -> { across: whether the table stands beside the stall, unit: px a metre at the stall, scale: of its picture, stall, friend: { x, foot, tall }, table: boxes in px, square: { arts, x, y, width, height }, horizon } */
 export function layoutOf(width, height) {

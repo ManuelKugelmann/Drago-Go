@@ -119,7 +119,7 @@
 .garden-later { filter: saturate(0.45) brightness(0.93); }
 
 /* more to do beyond the edge of the screen */
-.garden-edge { bottom: max(6px, env(safe-area-inset-bottom)); width: 84px; translate: none; }
+.garden-edge { bottom: max(6px, env(safe-area-inset-bottom)); width: 84px; translate: none; z-index: 5; } /* nearer than the signs */
 .garden-edge[hidden] { display: none; }
 .garden-edge > span { display: grid; justify-items: center; font-size: 19px; }
 .garden-left { left: max(4px, env(safe-area-inset-left)); }
