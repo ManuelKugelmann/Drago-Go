@@ -27,7 +27,7 @@ export const options = { confirmLeave: true }; // a swipe from the edge is the p
 
 export function start(stage, { friend, grade, random, fresh, say, nod, finish, teach = NO_TEACH }) {
     const round = newRound({ grade, random, fresh, closed: closed() });
-    let field = round.field, made = [], missed = 0, busy = false, asking = null, rolled = false;
+    let field = round.field, made = [], missed = 0, asked = 0, busy = false, asking = null, rolled = false;
     const known = new Set([0]); // steps whose number the child has seen
     let hidden = null; // the step that is asked right now: its number stands nowhere meanwhile
 
@@ -99,7 +99,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         for (const { step } of result.joined) if (!then.asks.includes(step)) known.add(step);
         relabel();
         ask(then.asks, () => {
-            if (then.over) return finish(isWon(round, missed), isWon(round, missed) ? undefined : TEXT.lost(missed, friend.name));
+            if (then.over) return finish(isWon(asked, missed), isWon(asked, missed) ? undefined : TEXT.lost(missed, friend.name));
             for (let n = 0; n < DROPS; n++) {
                 const fallen = drop(random, field);
                 if (!fallen) break;
@@ -121,43 +121,44 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     /** The child names each new number, the smaller first; then `go`. */
     function ask(steps, go) {
         if (steps.length === 0) return go();
-        const [step, ...rest] = steps, asked = question(random, round, step);
-        asking = asked;
+        const [step, ...rest] = steps, sum = question(random, round, step);
+        asked += 1;
+        asking = sum;
         answers.hidden = false;
         answers.classList.add('waiting');
         after(ARMED, () => answers.classList.remove('waiting'));
         hidden = step;
         relabel();
-        answers.replaceChildren(...asked.choices.map((choice) => {
+        answers.replaceChildren(...sum.choices.map((choice) => {
             const button = Object.assign(document.createElement('button'), { type: 'button', textContent: shown(round, choice.value) });
             button.addEventListener('click', () => answer(choice, button));
             return button;
         }));
         arrive([...answers.children]);
-        answers.toggleAttribute('data-long', asked.choices.some((choice) => shown(round, choice.value).length > 5)); // smaller writing
-        const a = added(round, asked.a);
+        answers.toggleAttribute('data-long', sum.choices.some((choice) => shown(round, choice.value).length > 5)); // smaller writing
+        const a = added(round, sum.a);
         screen.dataset.sum = 'asked'; // the dragon's bubble shows it large
         say(TEXT.ask(a));
         teach.point(answers); // without a line of its own: the sum keeps the dragon's line
 
         function answer(choice, touched) {
-            if (asking !== asked || answers.classList.contains('waiting')) return;
+            if (asking !== sum || answers.classList.contains('waiting')) return;
             asking = null;
             const right = choice.kind === 'right';
             if (right) teach.done();
             else { missed += 1; teach.point(null); }
             [...answers.children].forEach((button, index) => {
                 button.disabled = true;
-                button.className = asked.choices[index].kind === 'right' ? 'right' : asked.choices[index] === choice ? 'wrong' : '';
+                button.className = sum.choices[index].kind === 'right' ? 'right' : sum.choices[index] === choice ? 'wrong' : '';
             });
             // right: the answer hops with sparks; wrong: it shakes its head and the right one shows itself
-            if (right) { cheer(touched); nod(); } else { again(touched); hop(answers.children[asked.choices.findIndex(({ kind }) => kind === 'right')], { delay: 250 }); }
+            if (right) { cheer(touched); nod(); } else { again(touched); hop(answers.children[sum.choices.findIndex(({ kind }) => kind === 'right')], { delay: 250 }); }
             known.add(step);
             hidden = null;
             relabel();
             emit(right ? 'double:right' : 'double:off');
             if (right) delete screen.dataset.sum;
-            say(TEXT.told(right ? oneOf(random, TEXT.right) : TEXT.wrong, a, shown(round, asked.sum)));
+            say(TEXT.told(right ? oneOf(random, TEXT.right) : TEXT.wrong, a, shown(round, sum.sum)));
             pause(screen, right ? READ_RIGHT : READ_MISSED, () => {
                 answers.hidden = true;
                 area.focus({ preventScroll: true }); // the button that had the keys is gone

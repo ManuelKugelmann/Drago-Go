@@ -8,11 +8,12 @@ import { createFresh } from '../fresh.js';
 
 export const SIZE = 4; // places a side
 export const DROPS = 2; // new smallest balls after a move: with one a round takes twice as long
-export const ASKS = 2; // the first times a value is made the child names it (the largest ball: once, it ends the round)
+export const ASKS = 2; // the first times a value is made the child names it every time (the largest ball: once, it ends the round)
 const SHORT = 5, ASKS_SHORT = 3; // a row of so few values is named once more: a round has enough to work out
 /** How often the child names a value of this round. */
 export const asksOf = (round) => (round.values.length <= SHORT ? ASKS_SHORT : ASKS);
 const FEWEST = 2, MOST = 4; // answers to a question
+const AGAIN = 3; // a value the child has named is asked once more every so many times it is made after that
 const FORGIVEN = 4; // of so many questions one may go wrong
 
 /** The band of the grade: the last one that has begun and whose topic the class has had. closed: topics of the running year. */
@@ -39,20 +40,20 @@ export function shown(round, value) {
 /** The same after a plus sign: a number below zero stands in brackets. */
 export const added = (round, value) => (value < 0 ? `(${shown(round, value)})` : shown(round, value));
 
-/**
- * How many questions a round has at most (one fewer for each value whose two pairs joined in one and the same move), and how
- * many of them may go wrong.
- */
-export const questionsOf = (round) => asksOf(round) * (round.values.length - 2) + 1;
-export const forgiven = (round) => Math.floor(questionsOf(round) / FORGIVEN);
-export const isWon = (round, missed) => missed <= forgiven(round);
+/** How many of the questions a round came to ask may go wrong. */
+export const forgiven = (asked) => Math.floor(asked / FORGIVEN);
+export const isWon = (asked, missed) => missed <= forgiven(asked);
 
+export const isLast = (round, step) => step === round.values.length - 1;
 /**
  * Is the child asked when balls join into `step`? made: how often each step has been made before (a list by step).
- * The largest ball is asked once; then the round is over.
+ * The first times always, after that every third time: most of a round is working out. The largest ball is asked once;
+ * then the round is over.
  */
-export const isAsked = (round, made, step) => (made[step] ?? 0) < (step === round.values.length - 1 ? 1 : asksOf(round));
-export const isLast = (round, step) => step === round.values.length - 1;
+export function isAsked(round, made, step) {
+    const before = made[step] ?? 0, first = isLast(round, step) ? 1 : asksOf(round);
+    return before < first || (before - first) % AGAIN === AGAIN - 1;
+}
 
 /**
  * What a move that joined balls means: -> { asks, made, over }. joined: of roll() in board.js. asks: the steps the child is
