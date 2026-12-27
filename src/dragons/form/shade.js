@@ -318,7 +318,7 @@ void main() {
     if (!card && eyeInk.z > 0.) { vec3 d = (vec3(vAt.xy, abs(vAt.z)) - eyeSpot - vec3(-.030, -.078, .0)) / vec3(.052, .036, .06); c = mix(c, vec3(.98, .72, .72), eyeInk.z * smoothstep(1., .1, length(d))); }
     vec4 eye = card ? vec4(0.) : eyeAt(c), mouth = card ? vec4(0.) : mouthAt(c);
     float there = card ? clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) : 1.;
-    if (card && vRough > -1.5) there *= smoothstep(.09, .22, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])))); // from its edge a fin would be a stroke in the air; a wing stays to be seen
+    if (card && vRough > -1.5) there *= smoothstep(.16, .34, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])))); // from its edge a fin would be a stroke in the air; a wing stays to be seen
     if (there < .02) discard;
     if (skinDeep > 0. && (!card || hide > .01) && !own) {
         float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = card ? hide * skinDeep : vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b)); // weak on the warm belly
@@ -330,7 +330,7 @@ void main() {
 #ifdef OWN
     if (own && vUv.y > GRAINS) lit = max(lit, .92 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing
 #endif
-    vec3 shade = covered > 0. ? mix(cool, bellyShade, smoothstep(.21, .11, own ? 1. : distance(raw, bellyTone)) * smoothstep(headAt.y - .11, headAt.y - .17, vAt.y)) : cool;
+    vec3 shade = covered > 0. ? mix(cool, bellyShade, smoothstep(.21, .11, own ? 1. : distance(raw, bellyTone)) * smoothstep(headAt.y - .035, headAt.y - .075, vAt.y)) : cool;
     c = mix(c, mouth.rgb, mouth.a) * (mix(shade, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
     if (brushed > 0.) { // what a painter sees from where they stand: a glow where light turns into shade, sides that turn away a step deeper, light of the sky along the upper rim
         float facing = max(0., dot(n, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]))), sky = smoothstep(-.1, .7, n.y);
