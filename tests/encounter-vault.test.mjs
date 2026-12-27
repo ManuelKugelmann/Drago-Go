@@ -2,9 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { AMBIENT } from '../src/data/ambient.js';
 import { PLACES } from '../src/data/meetings.js';
 import { SCENES } from '../src/data/scenes.js';
 import { VAULT, VAULT_SKY } from '../src/data/vault.js';
+import { movesIn } from '../src/encounter/backdrop.js';
 import { placeOf, sceneAt } from '../src/encounter/place.js';
 import { packedSize } from '../src/packed-size.js';
 
@@ -24,6 +26,14 @@ test('in the hollow world ice and sand are lands of their own, everything else i
     }
     assert.deepEqual(met(on('transportation', 'path'), true), { id: 'meadow', vaulted: true }, 'nothing known');
     assert.equal(placeOf(undefined).id, undefined);
+});
+
+test('no bird of the sky flies under the vault, everything else moves on', () => {
+    for (const id of Object.keys(VAULT)) for (const name of [`encounter-${id}`, `encounter-${id}-wide`]) {
+        const all = AMBIENT[name] ?? [], below = movesIn(name, true);
+        assert.deepEqual(movesIn(name, false), all);
+        assert.ok(below.every(({ kind }) => kind !== 'bird') && below.length === all.length - all.filter(({ kind }) => kind === 'bird').length, name);
+    }
 });
 
 test('every sky that gives way to the vault is known for the upright and for the wide painting', () => {
