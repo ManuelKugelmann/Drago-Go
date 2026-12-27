@@ -1,0 +1,1 @@
+function e(e){return e%100==0?`${e/100} €`:e<100?`${e} ct`:`${Math.floor(e/100)},${String(e%100).padStart(2,`0`)} €`}function t(t){let[n,r]=e(t).split(`\xA0`);return{between:[``,` ${r}`],numbers:[n],signs:n.includes(`,`)?[`,`]:[]}}function n(e,t){let n=[],r=t;for(let t of[...e].sort((e,t)=>t-e))for(;r>=t;r-=t)n.push(t);return r?null:n}export{n,t as r,e as t};
