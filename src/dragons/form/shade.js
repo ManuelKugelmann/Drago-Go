@@ -423,7 +423,7 @@ void main() {
         float facing = max(0., dot(n, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]))), sky = smoothstep(-.1, .7, n.y);
         c *= 1. + brushed * 4. * sunny * (1. - sunny) * vec3(.10, .01, -.05);
         c *= 1. - brushed * .22 * smoothstep(.62, .12, facing) * (1. - sky);
-        float snout = card || own ? 0. : brushed * smoothstep(.0, .05, vAt.x - eyeSpot.x) * step(headAt.y - .12, vAt.y); // its snout comes forward, seen from the front too: lit along the bridge, its sides a step deeper
+        float snout = card || own ? 0. : brushed * smoothstep(.0, .05, vAt.x - eyeSpot.x) * smoothstep(headAt.y - .17, headAt.y - .07, vAt.y); // its snout comes forward, seen from the front too: lit along the bridge, its sides a step deeper
         c *= mix(vec3(1. + snout * .15 * smoothstep(.030, .010, abs(vAt.z)) * smoothstep(.0, .35, n.y)), vec3(.78, .62, .66), snout * .80 * smoothstep(.88, .45, facing) * (1. - .5 * sky));
         c += c * brushed * .34 * (1. - .85 * smoothstep(.02, .10, vAt.x - headAt.x)) * smoothstep(.50, .10, facing) * sky * mix(warm, vec3(.92, 1., 1.12), .5);
     }

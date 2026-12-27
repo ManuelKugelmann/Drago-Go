@@ -31,7 +31,7 @@ vec4 hideOver(vec2 at, float limb) {
 // How much of a place is under moss, 0..1. paint: what is painted there
 float mossAt(vec3 paint) {
     float ragged = .020 * sin(vLaid.x * 41.) + .013 * sin(vLaid.x * 97. + 1.);
-    return min(1., smoothstep(-.02, .06, paint.g - paint.r) + smoothstep(.10, .04, vLaid.y + ragged) * smoothstep(.45, .15, vLimb));
+    return min(1., smoothstep(-.02, .06, paint.g - paint.r) + smoothstep(.10, .04, vLaid.y + ragged) * smoothstep(.45, .15, vLimb) * smoothstep(.05, .0, vAt.x - headAt.x)); // its throat is as near to the spine as its nape
 }
 vec3 mossed(vec3 c, inout vec3 n, float cover) {
     vec2 at = (vLimb > .5 ? vLaid.zw : vLaid.xy) / hideForm.y; vec4 m = texture2D(mossy, at);
