@@ -11,7 +11,7 @@ export const PASTIMES = {
     },
     nook: { says: 'Ich blättere in den Büchern. Was da alles steht!', games: ['story', 'bridge', 'sentence', 'articles', 'pairs'], asks: { story: 'Ich blättere in den Büchern. Liest du mit?' } },
     play: { says: 'Hier ist Platz zum Toben! Spielst du mit?', games: ['ride', 'race', 'double', 'treasure'] },
-    nests: { says: 'Hier ist es weich und still. Schön, dass du da bist!', games: ['nests', 'pairs'] },
+    nests: { says: 'Hier ist es weich und still. Schön, dass du da bist!', games: ['sudoku', 'pairs'] },
 };
 
 /** What it says there: it asks only for what the child finds among its wishes (base/wishes.js). */

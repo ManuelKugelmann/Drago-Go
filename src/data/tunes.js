@@ -28,9 +28,9 @@ export const TUNES = {
     'room:right': { steps: [1, 4], gap: 0.07, volume: 0.36 },
     'room:away': { steps: [3, 5], gap: 0.06, volume: 0.3 },
     'room:done': { steps: [0, 2, 4, 5, 7], gap: 0.09, volume: 0.42 },
-    // the nests: one comes to its number, all of them do
-    'nests:right': { steps: [3, 5], gap: 0.08, volume: 0.36 },
-    'nests:solved': { steps: [0, 2, 4, 5], gap: 0.08, volume: 0.42 },
+    // the Sudoku: a number is right (often), the board is full
+    'sudoku:right': { steps: [3, 5], gap: 0.06, volume: 0.24 },
+    'sudoku:solved': { steps: [0, 2, 4, 5], gap: 0.08, volume: 0.42 },
     // the snowballs: two become one (often), the double is named, it is not yet
     'double:join': { steps: [3], gap: 0, volume: 0.2, pluck: true },
     'double:right': { steps: [2, 5], gap: 0.09, volume: 0.42 },

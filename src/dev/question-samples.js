@@ -121,7 +121,7 @@ export const BOARDS = [
     ['Verliebte Zahlen', 'Zwei Zahlen ergeben zusammen die gesuchte runde Zahl.'],
     ['Rechen-Trio', 'Drei Steine nebeneinander ergeben eine Aufgabe: plus, minus, mal oder geteilt.'],
     ['Zahlenweg', 'Die Steine auf dem Weg ergeben die Zielzahl, oder alle gehören zu einer Reihe.'],
-    ['Zahlennester', 'Jede Zahl kommt in jeder Zeile und Spalte einmal vor, und jedes Nest ergibt seine Zahl.'],
+    ['Sudoku', 'Jede Zahl steht in jeder Reihe, jeder Spalte und jedem Viereck einmal. Die Aufgaben in den Feldern stehen oben in ihrer eigenen Liste.'],
     ['Reihen-Rutsch', 'Richtig ist jede Zahl aus der Reihe.'],
     ['Aufräumhöhle', 'Die Kiste, die genau in die Lücke passt.'],
     ['Schatzkarte', 'Der Punkt, zu dem der Weg oder das Zahlenpaar führt.'],

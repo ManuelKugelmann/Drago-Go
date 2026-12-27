@@ -42,8 +42,8 @@ export function minusWhy(a, b) {
 export function pairWhy(there, to) {
     const missing = to - there, round = to > 100 ? 100 : 10, gap = (round - (there % round)) % round;
     if (to === 10) return `${there} und ${missing} sind verliebt: ${sum(there, missing)}.`;
-    if (!gap || gap === missing) return `Von ${whole(there)} bis ${whole(to)} fehlen ${whole(missing)}: ${sum(there, missing)}.`;
-    return `Von ${whole(there)} bis ${whole(there + gap)} sind es ${whole(gap)}, dann bis ${whole(to)} noch ${whole(missing - gap)}. ${sum(gap, missing - gap)}.`;
+    if (!gap || gap === missing) return `Von ${whole(there)} bis ${whole(to)} ${missing === 1 ? 'fehlt' : 'fehlen'} ${whole(missing)}: ${sum(there, missing)}.`;
+    return `Von ${whole(there)} bis ${whole(there + gap)} ${gap === 1 ? 'ist es' : 'sind es'} ${whole(gap)}, dann bis ${whole(to)} noch ${whole(missing - gap)}. ${sum(gap, missing - gap)}.`;
 }
 
 /** Which of two factors has the easier row: that one says how it is reckoned. */

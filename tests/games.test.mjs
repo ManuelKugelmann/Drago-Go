@@ -29,7 +29,7 @@ test('a long name may break on a narrow phone: its parts are the name, and none 
 });
 
 test('what a dragon wishes to play may break at the joints of the name of the game', () => {
-    assert.equal(jointed('Zahlennester', 'nests'), 'Zahlen\u00adnester');
+    assert.equal(jointed('Rechenhöhle', 'maze'), 'Rechen\u00adhöhle');
     assert.equal(jointed('Zum Uhrenturm!', 'clock'), 'Zum Uhren\u00adturm!');
     assert.equal(jointed('Funken sammeln!', 'ember'), 'Funken sammeln!', 'words without the name stay as they are');
     assert.equal(jointed('Eine Aufgabe, ja?', undefined), 'Eine Aufgabe, ja?');

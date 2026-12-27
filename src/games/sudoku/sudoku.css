@@ -1,0 +1,63 @@
+/* "Sudoku": a sheet of paper on the moss with the board written on it, a stone for every number, the tip. */
+.game:has(.sudoku) { --ground: #1d3a35; }
+.sudoku { --written: #3a2a1c; --pen: #2c5c86; width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+
+/* the sheet takes the room that is left over the stones */
+.sudoku-place { flex: 1 1 0; width: 100%; min-height: 172px; max-height: 420px; container-type: size; display: grid; place-items: center; }
+.sudoku-sheet { box-sizing: border-box; width: min(100cqw, 100cqh); aspect-ratio: 1; padding: 4%; background: url(/art/boards/sheet.webp) center / 100% 100% no-repeat; }
+.sudoku-sheet::before { width: 34px; height: 34px; }
+.sudoku-sheet::after { width: 28px; height: 28px; }
+.sudoku-board { width: 100%; height: 100%; box-sizing: border-box; container-type: inline-size; display: grid; grid-template: repeat(var(--size), minmax(0, 1fr)) / repeat(var(--size), minmax(0, 1fr)); border: 2.5px solid var(--written); border-radius: 3px; user-select: none; -webkit-user-select: none; }
+
+/* a field: thin lines, a thick one where a block begins */
+.game .sudoku-board button {
+    --cell: calc(100cqw / var(--size));
+    min-width: 0; min-height: 0; padding: 0; border: 0 solid var(--written); border-radius: 0; background: none; box-shadow: none; color: var(--written);
+    display: grid; place-items: center; overflow: hidden; font-family: var(--lettering); font-variant-numeric: tabular-nums; line-height: 1;
+}
+.game .sudoku-board button { box-shadow: inset 1px 1px 0 rgb(58 42 28 / 0.42); }
+.game .sudoku-board .left { border-left-width: 2.5px; }
+.game .sudoku-board .top { border-top-width: 2.5px; }
+.sudoku-board b { font-size: calc(var(--cell) * 0.58); font-weight: 700; }
+.sudoku-board .own b { color: var(--pen); } /* what the child wrote */
+.sudoku-board small { font-size: min(calc(var(--cell) * 0.3), calc(var(--cell) * 1.62 / var(--long))); font-weight: 700; line-height: 1.12; white-space: nowrap; }
+.game .sudoku-board .near { background: rgb(255 209 92 / 0.2); }
+.game .sudoku-board .chosen { background: rgb(255 201 70 / 0.72); }
+.game .sudoku-board button:focus-visible { outline: 3px solid var(--ring); outline-offset: -4px; }
+
+/* a stone for every number */
+.sudoku-keys { flex: none; width: min(100%, 400px); display: grid; grid-template-columns: repeat(var(--size), minmax(0, 1fr)); gap: 8px 6px; justify-items: center; }
+.game .sudoku-keys [data-value] {
+    width: min(100%, 66px); aspect-ratio: 1; min-width: 0; min-height: 48px; padding: 0 0 4%; border: 0; border-radius: 12px; box-shadow: none; color: #2d1a0e; font: 700 27px/1 var(--lettering);
+    background: var(--slab) center / contain no-repeat; filter: drop-shadow(1px 4px 2px rgb(20 26 10 / 0.5)); transition: opacity 0.25s;
+}
+.sudoku-keys [data-slab='1'] { --slab: url(/art/boards/slab-1.webp); }
+.sudoku-keys [data-slab='2'] { --slab: url(/art/boards/slab-2.webp); }
+.sudoku-keys [data-slab='3'] { --slab: url(/art/boards/slab-3.webp); }
+.sudoku-keys [data-slab='4'] { --slab: url(/art/boards/slab-4.webp); }
+.sudoku-keys .used { opacity: 0.45; } /* all of this number are written */
+.game .sudoku-tip { grid-column: 1 / -1; width: 150px; min-height: 48px; padding: 0 8px; } /* one width, "Tipp" or "Weiter" */
+
+/* a very small window: the numbers in two rows, the tip beside the last ones */
+@container game (max-width: 330px) {
+    .sudoku { gap: 8px; }
+    .sudoku-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+    [data-size='6'] .sudoku-tip { grid-column: 3 / -1; }
+    .game .sudoku-keys [data-value] { width: 100%; aspect-ratio: auto; height: 48px; background-size: 52px 50px; font-size: 24px; }
+    .game .sudoku-tip { width: 100%; font-size: 16px; }
+}
+/* fields too small for a sum: the bubble says it */
+@container (max-width: 240px) {
+    [data-size='6'] .sum small { font-size: 0; }
+    [data-size='6'] .sum small::before { content: '?'; font-size: calc(var(--cell) * 0.5); color: rgb(58 42 28 / 0.6); }
+}
+
+/* a low, wide window: the sheet on the right, the words, the stones and the tip on the left */
+@container game (min-width: 560px) and (max-height: 480px) {
+    .game:has(> .game-stage:not([hidden]) .sudoku) .game-head { width: min(760px, 100%); padding-right: calc(var(--square) + 12px); max-width: none; }
+    .game:has(.sudoku) .game-stage { position: static; max-width: 760px; }
+    .sudoku { flex: none; padding-right: calc(var(--square) + 12px); box-sizing: border-box; }
+    .sudoku-place { position: absolute; z-index: 2; top: calc(50 * var(--vh) - var(--square) / 2); right: max(16px, calc(50% - 380px), env(safe-area-inset-right)); width: var(--square); height: var(--square); max-height: none; }
+    .sudoku-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 300px; }
+    [data-size='6'] .sudoku-keys { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 230px; }
+}
