@@ -4,6 +4,7 @@ This works out its form as a picture that an image model paints over, and how fa
 
   <python with torch> -u -X utf8 scripts/build-place.py four-stones                      devlog/review/places/four-stones/guide.png, plan.png and form.npz
   <python with torch> -u -X utf8 scripts/build-place.py four-stones --write <painting>   public/art/deep/place-four-stones.webp, .json and its part of src/data/landscapes.js
+                                                                                        (cavern: then scripts/light-place.py, which lights the same painting)
 Metres: x to the right, y up from the sea, d away from the child.
 """
 import base64, importlib.util, json, math, re, subprocess, sys
