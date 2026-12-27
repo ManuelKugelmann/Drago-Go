@@ -58,6 +58,8 @@ export const TUNES = {
     'walk:stretch': { steps: [0, 3, 5], gap: 0.13, volume: 0.4, pluck: true },
     // high and sparkling: a hidden crystal
     'secret:found': { steps: [5, 7, 6, 7], gap: 0.08, volume: 0.45 },
+    // everything there is to discover in a painted place: calm, up and home again
+    'sights:found': { steps: [2, 4, 5, 7, 5], gap: 0.13, volume: 0.42 },
     // "Brückenbauer": a plank is laid, a strut is fixed, something is taken off or does not fit, the bridge creaks,
     // a beam gives way, the splash and the laugh after it, across
     'builder:plank': { steps: [0, 1], gap: 0.05, volume: 0.45, pluck: true },
