@@ -3,7 +3,7 @@
 // bends: it has a wrist and folds there in flight; the others beat stiff, as an insect's do.
 // arm: [out, back, how thick] from the shoulder on. fans: skin between rays that begin at one place: rays [angle, long], sag: how far its edge is drawn in between two rays, bones: how thick the rays are, 0 for none, rim: from here on its edge has the colour of the horns, 1 for none.
 // blades, over, short: rows of feathers, leaves or crystals: [out, back, angle, long, wide] each, flat: how thick against their width, of: which colour they have, pale: how much lighter, cut: how their outline goes (wings.js).
-// grain: what is drawn on them (shade.js); warm: so much of the hide's colour is in its skin, where light comes through.
+// grain: what is drawn on them (shade.js); warm: so much of the hide's colour is in its skin or feathers.
 // rest: folded, as it is held on foot: pose: [aside, round, back] radians, turn: where its middle ray points, tight: how much of the angles between the rays is left, long: of their length, size: of all of it, arm: where that lies then, from: where the fans and rows begin, over: how far each blade lies over the next (left out: hardly).
 export const WING_TYPES = {
     fingers: { // as a bat has them, five long fingers and a deep edge
@@ -14,9 +14,9 @@ export const WING_TYPES = {
         rest: { pose: [0.3, 0.2, 0], turn: 104, tight: 0.36, long: 0.96, size: 0.96, arm: [[0, 0], [0.08, 0.16], [0.27, 0.0]], from: [[0.27, 0], [0.04, 0.05]] },
     },
     feathers: {
-        bends: true, grain: 'feather',
+        bends: true, warm: 0.6, grain: 'feather',
         arm: [[0, 0, 0.042], [0.2, -0.09, 0.034], [0.46, -0.05, 0.028], [0.6, 0.02, 0.012]],
-        blades: { of: 'wing', flat: 0.16, cut: 'feather', list: [
+        blades: { of: 'wing', flat: 0.16, cut: 'feather', pale: 0.38, list: [
             [0.57, 0, 0, 0.66, 0.04], [0.56, 0.01, 12, 0.68, 0.042], [0.53, 0.01, 25, 0.64, 0.044], [0.49, 0.01, 38, 0.57, 0.046], [0.43, 0, 51, 0.5, 0.048], [0.34, -0.02, 64, 0.41, 0.05], [0.25, -0.03, 76, 0.36, 0.05], [0.16, -0.03, 87, 0.32, 0.05], [0.07, 0, 98, 0.26, 0.046],
         ] },
         over: { of: 'hide', flat: 0.22, cut: 'covert', list: [[0.52, -0.02, 14, 0.29, 0.046], [0.44, -0.04, 36, 0.26, 0.048], [0.33, -0.06, 57, 0.23, 0.05], [0.21, -0.06, 76, 0.2, 0.048], [0.08, -0.03, 95, 0.17, 0.046]] },
@@ -24,7 +24,7 @@ export const WING_TYPES = {
         rest: { pose: [0.26, 0.2, 0], turn: 107, tight: 0.24, long: 0.92, size: 0.94, arm: [[0, 0], [0.08, 0.14], [0.24, 0.02], [0.2, 0.12]], from: 0.42 },
     },
     butterfly: {
-        grain: 'scales',
+        warm: 0.5, grain: 'scales',
         arm: [[0, 0, 0.018], [0.16, 0, 0.01]],
         fans: [{ from: [0.02, 0], rays: [[-16, 0.55], [-6, 0.79], [4, 0.89], [15, 0.88], [27, 0.79], [39, 0.64], [50, 0.51]], sag: 0.015, bones: 0, rim: 0.82 }, { from: [0, 0.02], rays: [[46, 0.4], [58, 0.51], [71, 0.54], [84, 0.5], [98, 0.4], [112, 0.29]], sag: 0.03, bones: 0, rim: 0.78 }],
         rest: { pose: [0.12, 0.1, 0], turn: 52, tight: 0.92, long: 1, size: 0.76, arm: [[0, 0], [0.12, 0.08]], from: [[0.02, 0], [0, 0.02]] }, // both wings upright over the back
