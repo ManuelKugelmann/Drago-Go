@@ -9,7 +9,7 @@ test('outside the hour gives the light, a cave has its own at every hour', () =>
     for (const { theme } of [...ISLANDS, FINALE]) for (const time of ['day', 'dusk', 'night']) {
         const light = lightOf(theme, time);
         if (theme === 'cave') assert.equal(light, ADVENTURE_LIGHTS.cave);
-        else assert.equal(light, time === 'day' ? null : ADVENTURE_LIGHTS[time]);
+        else assert.equal(light, time === 'day' ? null : ADVENTURE_LIGHTS[theme === 'snow' && time === 'dusk' ? 'snowDusk' : time]);
     }
 });
 
@@ -31,7 +31,7 @@ test('by night a level loses of its own colour what the painted places lose, san
 });
 
 test('it is never so dark that a sign cannot be read, and brightest around the dragon', () => {
-    for (const { dark, pool } of [ADVENTURE_LIGHTS.dusk, ADVENTURE_LIGHTS.night, ADVENTURE_LIGHTS.cave]) {
+    for (const { dark, pool } of [ADVENTURE_LIGHTS.dusk, ADVENTURE_LIGHTS.snowDusk, ADVENTURE_LIGHTS.night, ADVENTURE_LIGHTS.cave]) {
         assert.ok(dark.every((part) => part >= 0.5 && part <= 1), String(dark));
         assert.ok(pool.color.every((part, i) => part >= dark[i] && part <= 1), String(pool.color));
         assert.ok(pool.reach >= 2, 'the tiles next to the dragon lie in its light');

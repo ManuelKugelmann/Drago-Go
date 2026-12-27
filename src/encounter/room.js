@@ -65,6 +65,11 @@ export function wishedOf(card, wide, window, painted, back) {
     if (card.seam) return card.seam * (painted / 2) * reach;
     return card.side ? (card.side < 0 ? window.left : window.right) * reach - card.side * wide * 0.3 : card.x;
 }
+/** Where a dragon at the depth z looks out between the two hides: in the middle between their inner edges, as the eye sees them. hides: [{ x, z, wide }]; back: the eye's z. -> x */
+export function gapMiddle(hides, z, back) {
+    const [left, right] = [...hides].sort((a, b) => a.x - b.x), seen = (x, at) => (x * back) / (back - at);
+    return ((seen(left.x + left.wide / 2, left.z) + seen(right.x - right.wide / 2, right.z)) / 2) * ((back - z) / back);
+}
 const BEHIND = 0.3, ASIDE = 0.35; // where a dragon would like to hide, seen from the thing
 const OVER = 0.1, LOOKS = 0.35; // one that is not this much taller than its hide cannot peep over it: its snout looks out this far at the hide's side
 // It goes back or towards the middle of the place, where it still peeps out at the thing's side; not farther behind the thing, where it
