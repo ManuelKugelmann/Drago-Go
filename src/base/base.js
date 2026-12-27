@@ -34,6 +34,7 @@ import { load, save, update } from '../storage/storage.js';
 import { homeLayout, roomsIn } from './layout.js';
 import { isCured, needSigns, wantsBerry } from './needs.js';
 import { createRubbleBook } from '../clear/book.js';
+import { eggFromFar } from '../hatch/far.js';
 import { createHatchery } from '../hatch/hatchery.js';
 import { createEgg } from './world/egg.js';
 import { allHits, hitsLeft, strike } from '../clear/heap.js';
@@ -220,6 +221,16 @@ export async function openBase({ berry = false, to = null } = {}) {
             },
         });
 
+        let eggSeen = '';
+        /** The egg as it is now lies in the opening of the nests. */
+        async function showEgg() {
+            const dragon = hatchery.lies() ? hatchery.dragon() : null, warmth = dragon && hatchery.warmth(now()), seen = dragon ? [dragon.category, warmth.embers, warmth.lost].join() : '';
+            if (seen === eggSeen) return;
+            eggSeen = seen;
+            const picture = dragon && await eggFromFar(dragon.category, warmth);
+            if (seen === eggSeen) hollow.egg(picture);
+        }
+
         /** Reads who lives here and how they feel, and shows it. */
         function settle() {
             const before = new Map(residents.map((one) => [one.friend.id, one.mood]));
@@ -230,6 +241,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             hollow.hour(time);
             rooms = homeLayout(residents.map((one) => ({ ...one, tired: isTired(one) })), closedRooms(home), staying, partOfDay());
             hollow.show({ rooms, facts: facts() });
+            showEgg().catch((error) => console.warn(error));
             if (cavern) showCavern();
             const basket = front.querySelector('.base-basket');
             if (basket) basket.firstElementChild.outerHTML = thingSvg('basket', keeper.basket());
@@ -598,7 +610,7 @@ export async function openBase({ berry = false, to = null } = {}) {
                 answer(id, nextOf('read', EVENING.read));
                 return;
             }
-            if (won) await cheer(id, await keeper.learned(id, 'game', now(), game.id));
+            if (won) { const says = await keeper.learned(id, 'game', now(), game.id); await cheer(id, (says === REPLIES.game && hatchery.wonIn(game.id)) || says); }
         });
 
         // The long game: an island to explore together. It pays its own stars and growth.

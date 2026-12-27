@@ -4,6 +4,7 @@ import { hangInDepth } from '../../ambient/deep.js';
 import { pictureOf } from '../../ambient/kinds.js';
 import { ROOM, shineOf as lampLight } from '../../ambient/shine.js';
 import { artPath, numbersPath } from '../../art.js';
+import { EGG_PLACE } from '../../data/egg.js';
 import { HEAPS } from '../../data/heaps.js';
 import { HOLLOW } from '../../data/hollow.js';
 import { SHADES } from '../../data/hollowShade.js';
@@ -11,6 +12,7 @@ import { SPILLS } from '../../data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../../data/hollowThings.js';
 import { LIGHTS } from '../../data/light.js';
 import { PLAIN_FROM, detail } from '../../fidelity.js';
+import { VIEW } from '../../hatch/shell.js';
 import { farAt, netMesh, placeOf, unpackFar } from '../../kit/net.js';
 import { eyeOn, pixelsAcross } from '../../kit/pan.js';
 import { shadow, shineOf } from '../../kit/soft.js';
@@ -22,7 +24,7 @@ import { heapInside, shadeInside, vistaBehind } from './relief.js';
 import { shadePicture } from './shade.js';
 import { boardShape, pieceMesh, spotOn, wordsMesh, wordsPicture } from './signs.js';
 import { idling } from './idle.js';
-import { placeBefore } from './window.js';
+import { eggIn, placeBefore } from './window.js';
 
 const STILL = { floor: 0.86, figure: 0.8 }; // where a dragon stands in its still picture, and how much of the picture it fills
 const LAMP = 150, CORE = { day: 0.25, dusk: 0.42, night: 0.5 }; // a lantern: how wide its own light is, units, and how much of it; the wide light round it: ambient/shine.js
@@ -73,7 +75,7 @@ export async function createHollowScene(canvas) {
     }
     /** Shows it, or a part of it; then the graphics card has it, and the page needs it no longer. */
     const show = (key, corners, one, uv) => { stage.panel(key, corners, one.on, uv); letGo(one.on); };
-    let ambient = null, numbers = null, world = null, coming = null, relief = null, openings = [], living = [], ways = new Map(), named = [], lamps = 'day', light = LIGHTS.day;
+    let ambient = null, numbers = null, world = null, coming = null, relief = null, openings = [], living = [], ways = new Map(), named = [], lamps = 'day', light = LIGHTS.day, egg = null;
 
     function hang(next) {
         numbers = next;
@@ -196,6 +198,10 @@ export async function createHollowScene(canvas) {
     }
 
     function stand(seconds, still) {
+        if (egg) {
+            const { at, tall } = eggIn(EGG_PLACE.room), size = (tall * VIEW.high) / VIEW.egg;
+            stage.sheet('egg', { at, width: (size * VIEW.wide) / VIEW.high, height: size, below: 1 - VIEW.foot[1] / VIEW.high, picture: egg, haze: airAt(at[2]), light: light.mates });
+        }
         for (const [index, { id, room, place, picture: drawn, asleep }] of living.entries()) {
             const way = ways.get(id), { at: [x, y, z], tall } = way ?? placeBefore(room, place), moves = still || asleep || way?.picture ? null : idling(seconds, index), size = tall / STILL.figure;
             const breath = still || way?.picture ? 1 : 1 + Math.sin(seconds * (asleep ? 1.2 : 2.1) + index * 1.7) * (asleep ? 0.03 : 0.016), left = way ? way.left : (place === 2) !== Boolean(moves?.turned), up = way ? 0 : (moves?.up ?? 0) * tall;
@@ -225,6 +231,8 @@ export async function createHollowScene(canvas) {
             living = list;
         },
         travel(next) { ways = next; },
+        /** picture: of hatch/far.js, or null: none lies in the nests. */
+        egg(picture) { if (egg) stage?.remove('egg'); egg = picture; },
         relief: () => relief,
         hour(time) { light = LIGHTS[time]; stage?.light(light.place); lamps = time; hangSigns(); },
         draw({ camera, aside = [0, 0], seconds = 0, still = false }) {

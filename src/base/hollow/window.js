@@ -26,6 +26,13 @@ export function placeBefore(id, place) {
     return { at: [x + by[0], y + by[1], z + by[2]], tall: high * small };
 }
 
+const EGG = [0.5, 16, 0.6], UP = 5; // the same of the egg: beside the first one, before the third, so far out that the stones of its bed lie on the ledge
+/** Where the egg lies in the opening of its cavern. -> { at, tall } */
+export function eggIn(id) {
+    const { at: [x, y, z], half } = HOLLOW.doors[id], high = dragonHigh(HOLLOW.doors[id]), [aside, nearer, small] = EGG;
+    return { at: [x + aside * half, y + UP, z + nearer], tall: high * small };
+}
+
 /** Where a place [x, y, z] of the cavern is seen in the plane z = 0 by the eye at rest. */
 const flat = ([x, y, z]) => { const share = HOLLOW.away / (HOLLOW.away - z); return [x * share, y * share]; };
 

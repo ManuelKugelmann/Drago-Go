@@ -2,7 +2,7 @@
 // How it looks: src/hatch/; its rules: src/care/egg.js; what is stored is up to the caller (base.js). It stands in for the rubble (clearing.js) and answers to the same calls.
 import { createAsk } from '../../clear/ask.js';
 import { createPurse } from '../../clear/purse.js';
-import { EGG, EGG_PLACE, EGG_TEXT } from '../../data/egg.js';
+import { DARKEST, EGG, EGG_PLACE, EGG_TEXT } from '../../data/egg.js';
 import { SIZES } from '../../data/sizes.js';
 import { gift, opening, rocking, stirring, swelling } from '../../hatch/motion.js';
 import { VIEW, createShell } from '../../hatch/shell.js';
@@ -18,7 +18,7 @@ import { TALL } from './spots.js';
 
 const ID = 'egg', LEAST = 64, STEP = 6; // px: what a finger finds; in such steps the button follows when somebody leans
 const SHAPE = 0.77, CRYSTAL = [0.92, 0.36, 0.42]; // the egg's width by its height; the crystal beside it: aside, nearer, its height, as shares of the egg's
-const MIST = { from: 0.8, goes: 1.8, most: 3 }; // how thick the void lies round an egg that has lost nothing yet but is not warm; seconds in which it draws back; so many embers lost: it can creep no higher
+const MIST = { from: 0.8, goes: 1.8 }; // how thick the void lies round an egg that has lost nothing yet but is not warm; seconds in which it draws back
 
 /**
  * node, stage, homes, name, head, who, grade, materials: as in clearing.js; who is null when all sleep: then the egg is only looked at, and onQuiet() says so. land: the category its shell shows; dragon: who is in it.
@@ -33,12 +33,12 @@ export function createEgg({ node, stage, homes, name, head, who, grade, material
     holder.append(button);
     node.append(holder);
     const purse = createPurse({ host: node, name, top: head }), top = () => Math.max(head(), purse.low());
-    let have = materials, shell = null, digger = null, hatchling = null, over = false, wanted = false, news = null, rest = null, off = '';
+    let have = materials, shell = null, digger = null, hatchling = null, over = false, wanted = false, told = false, news = null, rest = null, off = '';
     let gave = -99, mistFrom = 0, mistGone = -99, opened = null, painted = '', dark = 0;
     const now = () => performance.now() / 1000, state = () => warmth() ?? { embers: 0, step: 0, glow: 0, missing: 1, lost: 0 };
     purse.show(have);
     mistFrom = state().missing ? Math.min(1, MIST.from + 0.1 * state().lost) : 0;
-    dark = Math.min(1, state().lost / MIST.most);
+    dark = Math.min(1, state().lost / DARKEST);
     createShell(land).then((made) => { if (over) made.drop(); else { shell = made; place(); } }).catch((error) => console.warn(error));
 
     const ask = createAsk({
@@ -71,6 +71,7 @@ export function createEgg({ node, stage, homes, name, head, who, grade, material
         if (wanted || opened !== null) return;
         if (!who) { onQuiet(); return; }
         wanted = true;
+        if (state().lost && !told) { told = true; news = EGG_TEXT.lost; }
         await come()?.goTo(spot, homes.solidsBut(who.friend.id));
         if (wanted && !over) again();
     }
