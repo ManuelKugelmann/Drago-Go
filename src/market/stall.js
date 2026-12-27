@@ -11,7 +11,7 @@ import { ROW, STALL } from './layout.js';
 const FINE = 1.6; // px of the canvas per px of the picture
 const HEAPS = [[32, 4, 3], [50, 3, 2], [Infinity, 2, 2]]; // up to so wide: how many lie beside and behind each other
 const WIDE = { berry: 25, chili: 24, nut: 31, fig: 22, cress: 40, wood: 92, fibre: 74, stone: 84 }; // px in the picture
-const LAMP = [{ kind: 'lamp', size: 0.62, hangs: true, at: [[STALL.lantern.x / STALL.wide, (STALL.lantern.y + STALL.lantern.high * 0.6) / STALL.high]] }];
+const LAMP = [{ kind: 'lamp', size: 0.4, hangs: true, at: [[STALL.lantern.x / STALL.wide, (STALL.lantern.y + STALL.lantern.high * 0.6) / STALL.high]] }]; // its light ends within the stall's box, which would cut it off
 const RIMS = { fruit: 'market/fruit-rims' }; // what stands before the goods
 const part = (of, all) => `${(of / all) * 100}%`;
 
