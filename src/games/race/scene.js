@@ -150,6 +150,8 @@ export function easeQuality(scene, canvas) {
 
 /** Whether every dragon is painted; until then each drawScene paints one more picture. */
 export const allPainted = (scene) => settled(scene.fliers);
+/** Whether the child's own dragon is. */
+export const ownPainted = (scene) => settled([scene.own]);
 
 /** What just happened, for the eye. */
 export function react(scene, note, run) {
