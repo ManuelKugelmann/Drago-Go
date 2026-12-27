@@ -29,7 +29,7 @@ import { KEPT, drawLight, fadeOf, lightTowards } from '../light.js';
 import { lookOf } from '../look.js';
 import { approach, passable, thingAt } from '../rules.js';
 import { drawThing } from '../things.js';
-import { RESTS, cameraOver, crossingAt, freeMiddle, groundAt, inPainting, lyingAt, placeOn, seenAt, tapOn } from './place.js';
+import { RESTS, cameraOver, crossingAt, freeMiddle, groundAt, inPainting, lyingAt, placeOn, rowsCloser, seenAt, tapOn } from './place.js';
 
 const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
@@ -39,14 +39,14 @@ const ROOTS = 0.12; // squares over which a thing's lower edge runs out into the
 const NEARER = { thing: 1, dragon: 1.6 }; // metres before its place on the ground: nothing stands in the ground
 const LIFT = 0.25; // metres what lies on the ground is above it
 const SHADE = { wide: 1.1, deep: 0.62, dragon: 1.25 }; // squares: the shade on the ground under what stands there, darkest at its foot
-const TONE = { share: 0.12, px: [64, 48] }; // so much of the colour of the painted ground under it a thing takes on; the painting made so small to ask it
+const TONE = { share: 0.12, px: 64 }; // so much of the colour of the painted ground under it a thing takes on; the painting made so small, on its shorter side, to ask it
 const KIND = { wide: 1.7, lift: 0.6, strong: [[0, 0.62], [0.5, 0.5], [0.78, 0.2], [1, 0]] }; // squares: the light on the ground at a spot that waits for a kind of dragon, in its colour; so much of LIFT nearer the ground than a shade; how strong from its middle to its rim
 const DRAGON = 1.7; // squares, the still picture
 const HOP = { still: 0.14, living: 0.05 }; // squares it hops from one to the next: a dragon that moves its legs needs it less
 const OWN = [1, 1, 1, 0]; // the light on the dragon: it keeps all of its colours
 const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is behind it: squares a second; a longer gap between two pictures counts as this many seconds
 const FOLLOWS = 3.5; // how fast the camera goes after the dragon, a second
-const SWAY = { aside: 3, up: 2 }; // metres the eye goes with the phone's tilt or the mouse: near land passes far land
+const SWAY = { aside: 0.012, up: 0.008 }; // shares of how far away it is, the eye goes with the phone's tilt or the mouse: near land passes far land
 const GLINT = { every: 4200, lasts: 900, colour: '#ffe9a8', wide: 0.9, high: 0.75 }; // ms; what can be used glints in turn; squares
 const FUNKEL = { up: 0.72, at: 0.45 }; // as in deep.js: how far up Funkel flies at the end
 const ROOM = { near: 60, far: 2400 }; // metres from the eye between which everything lies
@@ -60,6 +60,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
     if (!stage) return null;
     const { cell, up } = place, air = lookOf(island).air, shade = shadowPicture(), glint = shineOf(GLINT.colour), ringMark = ringPicture(), lean = createLean();
     const shown = new Map(), upright = new Map(), lain = new Map(), lights = new Map(), nightly = fadeOf(island.theme, 'night');
+    const flatter = rowsCloser(place), small = place.unit.map((side) => Math.round((TONE.px * side) / Math.min(...place.unit)));
     let tones = null;
     let hung = false, size = null, seen = null, look = null, view = null, free = 0, drawn = null, last = null, dressed = null;
     let byHand = false, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, sighted = false;
@@ -80,7 +81,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
         const [painting, relief] = await Promise.all([unpacked(artPath(name), most), fetch(numbersPath(name)).then((answer) => answer.json()).then((one) => ({ ...one, far: unpackFar(one) }))]);
         if (!stage) return letGo(painting);
         stage.mesh('place', netMesh(place, relief), painting); // solid: what lies on the ground is laid over it
-        try { tones = canvasOf(...TONE.px, (ctx) => ctx.drawImage(painting, 0, 0, ...TONE.px)).getContext('2d').getImageData(0, 0, ...TONE.px).data; } catch { /* things keep their own colours */ }
+        try { tones = canvasOf(...small, (ctx) => ctx.drawImage(painting, 0, 0, ...small)).getContext('2d').getImageData(0, 0, ...small).data; } catch { /* things keep their own colours */ }
         const fine = await stage.ready();
         letGo(painting); // the graphics card has it now
         if (!stage) return;
@@ -112,7 +113,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
 
     // The colour of the painted ground at a place, as the air a thing stands in: it takes on a little of it.
     function toneAt(at) {
-        const [across, down] = inPainting(place, at), [wide, high] = TONE.px, from = (Math.min(high - 1, Math.max(0, Math.floor(down * high))) * wide + Math.min(wide - 1, Math.max(0, Math.floor(across * wide)))) * 4;
+        const [across, down] = inPainting(place, at), [wide, high] = small, from = (Math.min(high - 1, Math.max(0, Math.floor(down * high))) * wide + Math.min(wide - 1, Math.max(0, Math.floor(across * wide)))) * 4;
         return tones ? [tones[from] / 255, tones[from + 1] / 255, tones[from + 2] / 255, TONE.share] : [0, 0, 0, 0];
     }
 
@@ -279,7 +280,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
             // the eye goes with the phone's tilt only where the place is drawn again and again anyway: for a dragon that lives
             const sways = scene.walker && !calm() ? 1 - gaze : 0, leant = sways ? lean.at(Math.min(0.25, (now - drawnAt) / 1000)) : 0;
             drawnAt = now;
-            view = { camera: look, aside: [leant * SWAY.aside * sways, sways ? lean.up() * SWAY.up * sways : 0] };
+            view = { camera: look, aside: [leant * SWAY.aside * place.away * sways, sways ? lean.up() * SWAY.up * place.away * sways : 0] };
             stepAside(state, target, now);
             dressDragon(dragon);
             glints(state, now);
@@ -322,7 +323,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
                 return { tile: { x: thing.x, y: thing.y }, left: spot.x - wide / 2, right: spot.x + wide / 2, top: spot.y - (flat ? wide / 4 : wide * 0.9), bottom: spot.y + (flat ? wide / 4 : wide * 0.1) };
             }).filter(Boolean);
             const squares = place.spots.flatMap((row, r) => row.map((at, c) => at && { tile: { x: c, y: r }, ...sees(at) })).filter(Boolean).map((one) => ({ ...one, unit: one.unit * cell }));
-            return tapOn(things, squares, x, y) ?? { x: -1, y: -1 };
+            return tapOn(things, squares, x, y, flatter) ?? { x: -1, y: -1 };
         },
         leave() { lean.stop(); letHold(); const gone = stage; stage = null; gone?.dispose(); },
     };
