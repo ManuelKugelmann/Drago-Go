@@ -3,14 +3,14 @@
 
 /** What it is made of. cell: its place on the sheet, of: which colour of the dragon it has, or a colour of its own that takes on `hide` of the skin; pale: so much lighter; broad: against its length; flat: it lies on the skin like tiles, all others stand up; wild: how unevenly it stands, 0..1; ribbon: the cell of the same thing in one piece, for a ridge; tints: the colours of its own it is found in (TINTS), the first is the usual one; big: so much larger in a row, few: a share of the usual number */
 export const MATERIALS = {
-    moss: { cell: 0, tone: [0.42, 0.58, 0.28], hide: 0.12, broad: 1.1, wild: 0.8 },
-    fern: { cell: 1, tone: [0.33, 0.58, 0.3], hide: 0.12, broad: 1, wild: 0.5 },
+    moss: { cell: 0, tone: [0.43, 0.49, 0.28], hide: 0.12, broad: 1.1, wild: 0.8 },
+    fern: { cell: 1, tone: [0.36, 0.47, 0.31], hide: 0.12, broad: 1, wild: 0.5 },
     feather: { cell: 2, of: 'wing', pale: 0.3, broad: 1.1, flat: true, wild: 0.2 },
     down: { cell: 3, ribbon: 27, of: 'hide', pale: 0.4, broad: 1.1, wild: 0.6 },
     fur: { cell: 4, ribbon: 27, of: 'hide', pale: 0.12, broad: 1.15, wild: 0.5 },
     scale: { cell: 5, of: 'hide', pale: 0, broad: 0.95, flat: true, wild: 0.08 },
     thorn: { cell: 6, of: 'horns', pale: 0, broad: 0.95, wild: 0.05 },
-    leaf: { cell: 7, tone: [0.38, 0.6, 0.27], hide: 0.15, broad: 1.05, flat: true, wild: 0.4 },
+    leaf: { cell: 7, tone: [0.44, 0.52, 0.3], hide: 0.15, broad: 1.05, flat: true, wild: 0.4 },
     web: { cell: 8, ribbon: 24, of: 'wing', pale: 0.05, broad: 1.15, wild: 0 },
     veil: { cell: 9, ribbon: 25, of: 'wing', pale: 0.15, broad: 1.1, wild: 0.1 },
     weed: { cell: 10, of: 'hide', pale: 0.1, broad: 1, wild: 0.4 },
@@ -34,8 +34,8 @@ export const MATERIALS = {
 };
 /** Colours of leaves, ferns and crystals (dragon.look.sortTint). */
 export const TINTS = {
-    spring: [0.52, 0.68, 0.32], green: [0.34, 0.56, 0.29], olive: [0.47, 0.5, 0.25], teal: [0.3, 0.52, 0.42], gold: [0.84, 0.68, 0.29], copper: [0.74, 0.43, 0.22], crimson: [0.67, 0.26, 0.21], plum: [0.47, 0.27, 0.36],
-    clear: [0.8, 0.85, 0.88], amethyst: [0.6, 0.46, 0.76], rosy: [0.84, 0.61, 0.62], honey: [0.84, 0.63, 0.32], smoke: [0.46, 0.4, 0.37], aqua: [0.48, 0.72, 0.74], sapphire: [0.36, 0.5, 0.74], emerald: [0.32, 0.62, 0.46], sand: [0.8, 0.64, 0.5],
+    spring: [0.56, 0.61, 0.39], green: [0.38, 0.49, 0.32], olive: [0.47, 0.48, 0.29], teal: [0.35, 0.49, 0.43], gold: [0.75, 0.63, 0.37], copper: [0.64, 0.43, 0.29], crimson: [0.57, 0.3, 0.26], plum: [0.45, 0.31, 0.37],
+    clear: [0.8, 0.85, 0.88], amethyst: [0.57, 0.48, 0.65], rosy: [0.78, 0.62, 0.61], honey: [0.77, 0.61, 0.41], smoke: [0.46, 0.4, 0.37], aqua: [0.55, 0.68, 0.69], sapphire: [0.43, 0.51, 0.63], emerald: [0.39, 0.56, 0.47], sand: [0.8, 0.64, 0.5],
 };
 const LEAVES = ['oak', 'maple', 'ginkgo', 'willow'], FERNS = ['fiddle', 'tongue', 'maiden', 'bracken'], CRYSTALS = ['quartz', 'spar', 'rose', 'shard'];
 /** Another sort of what grows on a dragon (dragon.look.sort) stands in the place of these. */
@@ -130,9 +130,9 @@ export const EARS = {
     hare: { cell: 19, away: [0.13, 50], long: 0.3, wide: 0.19, up: [0.62, 1, 0.3], face: [0.75, 0.1, 0.75], bend: 0.16, cup: 0.3 },
     hanging: { cell: 18, away: [0.15, 32], long: 0.21, wide: 0.15, up: [0.35, 0.25, 1], face: [0.75, -0.2, 0.3], bend: 0.1, cup: 0.26, falls: 0.85 },
     bat: { cell: 21, away: [0.13, 38], long: 0.23, wide: 0.21, up: [0.4, 0.95, 0.66], face: [0.88, 0.05, 0.62], bend: 0.1, cup: 0.28 },
-    leaf: { cell: 7, away: [0.15, 30], long: 0.21, wide: 0.13, up: [0.72, 0.5, 0.8], face: [0.6, 0.5, 0.5], bend: 0.16, cup: 0.2, tone: [0.38, 0.6, 0.27] },
+    leaf: { cell: 7, away: [0.15, 30], long: 0.21, wide: 0.13, up: [0.72, 0.5, 0.8], face: [0.6, 0.5, 0.5], bend: 0.16, cup: 0.2, tone: [0.44, 0.52, 0.3] },
     fin: { cell: 22, away: [0.16, 8], long: 0.19, wide: 0.23, up: [1, 0.16, 0.62], face: [0.5, 0.12, 1], bend: 0.05, cup: 0.12, of: 'wing' },
-    gills: { cell: 12, away: [0.27, 26], long: 0.22, wide: 0.13, up: [0.8, 0.8, 0.8], face: [0.6, 0.2, 1], bend: 0.12, cup: 0.1, tone: [0.9, 0.53, 0.5], hide: 0.12, many: 3 },
+    gills: { cell: 12, away: [0.27, 26], long: 0.22, wide: 0.13, up: [0.8, 0.8, 0.8], face: [0.6, 0.2, 1], bend: 0.12, cup: 0.1, tone: [0.76, 0.5, 0.46], hide: 0.12, many: 3 },
 };
 
 /** What each kind has by nature: { part: 'way material', ears }. What is painted of flames, waves, sand and crystals on its form goes away for it. */

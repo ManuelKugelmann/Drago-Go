@@ -9,16 +9,17 @@ import { CAP_TINTS, mushroomOf } from '../../data/dragonMushrooms.js';
 import { POINTS } from '../../data/dragonPoints.js';
 import { KIND_TEETH, TEETH } from '../../data/dragonTeeth.js';
 import { natureOf } from '../painted/body.js';
-import { coloursOf, markColour, recolour, recolours, rgbOf } from '../painted/colours.js';
+import { coloursOf, markColour, recolour, rgbOf } from '../painted/colours.js';
 import { hatchlingOf, oldOf } from './ages.js';
 import { byAge } from './reshape.js';
 import { hasMarks, marksOf, unitOf } from '../painted/rig/marks.js';
 
+const MILD = { slant: 0.6, fierce: 0.4, lid: 0.75 }, IRIS = 0.8; // so much of the slant, the frown and the heavy lid its kind was built with is left, and of the strength of the colour of its eyes: it looks awake and kind
 const HIDE_LIT = 0.9, HIDE_DARK = 0.85;
 const RAINBOW = 0.15; // how strong its colours run along the body, as on mother-of-pearl
 const LIT = 1.16, DARK = 0.62; // of a colour, where it is lightest and at the root
 
-/** -> { table: of coloursOf() or null, horns, wing, claws, hide: each { lit, dark }, colours 0..1, shade: how much darker its hide is in the shade, [red, green, blue], if it has other colours than its kind, rainbow: 0..1, cap: of its mushroom { dark, light, under, wart } or null, sorted: of its leaves, ferns or crystals { lit, dark } or null: as its wings */
+/** -> { table: of coloursOf() or null, horns, wing, claws, hide: each { lit, dark }, colours 0..1, shade: how much darker its hide is in the shade, [red, green, blue], rainbow: 0..1, cap: of its mushroom { dark, light, under, wart } or null, sorted: of its leaves, ferns or crystals { lit, dark } or null: as its wings */
 export function tintOf({ species, look }) {
     const table = coloursOf({ species, look })?.table ?? null;
     const own = (colour) => {
@@ -29,7 +30,7 @@ export function tintOf({ species, look }) {
     const seen = (part) => own(rgbOf((part === 'horns' && HORN_COLOURS[species]) || COLOURS[species][part]));
     const two = (part) => ({ lit: seen(part).map((value) => Math.min(1, value * LIT)), dark: seen(part).map((value) => value * DARK) });
     const hide = { lit: seen('body').map((value) => value * HIDE_LIT), dark: seen('shade').map((value) => value * HIDE_DARK) }; // as the skin round it, which has its folds painted on
-    const body = seen('body'), shade = recolours(look) ? seen('shade').map((value, i) => value / Math.max(0.05, body[i])) : null;
+    const body = seen('body'), shade = table ? seen('shade').map((value, i) => value / Math.max(0.05, body[i])) : null;
     return { table, horns: two('horns'), wing: two('wing'), claws: two('horns'), hide, shade, rainbow: look?.element === 'rainbow' ? RAINBOW : 0, cap: capOf({ species, look }, own), sorted: sortedOf(look) };
 }
 
@@ -53,12 +54,14 @@ export function marksOn({ species, look }, rig) {
     return { form, ...side, colour, bright, at: [eye[0] + (haunch[0] - seen[0]) * scale, eye[1] - (haunch[1] - seen[1]) * scale], unit: unitOf(points) * scale };
 }
 
+const calmed = (colour) => { const grey = 0.3 * colour[0] + 0.59 * colour[1] + 0.11 * colour[2]; return colour.map((value) => grey + (value - grey) * IRIS); };
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
 const lashesOf = (name, growth) => { const own = LASHES[name] ?? null; return growth >= LASHES_FROM || !own ? own : own.kind === LASHES.short.kind ? LASHES.short : null; };
 /** How its mouth ends: as it is by nature. */
 export const smirkOf = (dragon) => SMIRKS[natureOf(dragon)] ?? SMIRKS.calm;
 /** Its eyes: those of its kind, larger while it is young, with the shape and the iris it has of its own. */
-export function eyesOf(eye, look, growth = 1) {
+export function eyesOf(built, look, growth = 1) {
+    const eye = { ...built, ...Object.fromEntries(Object.entries(MILD).map(([line, share]) => [line, (built[line] ?? 0) * share])), ...(built.iris && { iris: calmed(built.iris) }) };
     const aged = (line) => byAge(AGES[line], growth) + (OLD[line] ?? 0) * oldOf(growth), shape = Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? LOOKS[look.eyes] : {}, iris = IRIS_COLOURS[look?.iris];
     const own = { ...eye, ...Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, (eye[key] ?? 0) + value])), lashes: lashesOf(look?.lashes ?? eye.lashes, growth), ...(iris && { iris: rgb(iris.low), slit: 1 }) };
     return { ...own, size: own.size * (1 + aged('eye')), lid: Math.max(0, own.lid + aged('lid')), wide: aged('brow'), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, aged(line)])), grey: OLD.grey * oldOf(growth) }; // the fewer lines the younger

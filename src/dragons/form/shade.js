@@ -147,27 +147,31 @@ vec4 eyeAt(vec3 skin) {
     float open = soft(max(max(p.y - lid, low - p.y), abs(p.x) - 1.02));
     vec2 look = vec2(-gaze.x * side, gaze.y) * vec2(.24, .18) + vec2(-.10, -.02), q = (p - look) / vec2(.78, .90);
     float h = length(q);
-    vec3 iris = mix(irisTone * .42, irisTone * 1.08 + .04, smoothstep(.45, -.75, q.y)); // dark under the lid, light below: it shines
+    vec3 iris = mix(irisTone * .52, irisTone * 1.08 + .05, smoothstep(.55, -.70, q.y)); // dark under the lid, light below: it shines
     float round2 = atan(q.y, q.x);
     iris *= 1. + (.11 * sin(round2 * 23.) + .07 * sin(round2 * 41. + 1.3)) * smoothstep(.40, .62, h) * smoothstep(.98, .80, h); // its fibres
     iris = mix(iris, min(irisTone * 1.35 + .16, 1.), .75 * smoothstep(.35, -.35, length((q + vec2(0., .60)) / vec2(.66, .30)) - 1.) * step(h, 1.));
-    iris = mix(iris, irisTone * .18, smoothstep(.80, .97, h));
-    iris = mix(iris, vec3(.05, .04, .06), soft(length((q - vec2(0., .03)) / mix(vec2(.47, .52), vec2(.19, .66), slit)) - 1.));
+    iris = mix(iris, irisTone * .28, smoothstep(.78, 1., h));
+    float hole = length((q - vec2(0., .03)) / mix(vec2(.52, .56), vec2(.21, .66), slit));
+    iris = mix(iris, mix(vec3(.16, .10, .10), vec3(.07, .05, .07), smoothstep(-.45, .2, q.y)), smoothstep(1.05, .90, hole)); // it goes over into the iris softly, and is warm where light falls through
     vec3 c = mix(vec3(.97, .975, .985), vec3(.72, .76, .85), smoothstep(.15, 1.05, p.y / max(lid, .2) * .9)); // the white, in the shade of the lid
     c *= mix(vec3(1.), vec3(.80, .70, .70), max(smoothstep(.34, .06, p.y - low), smoothstep(.55, .95, p.x))); // the white is in the shade of its corners, or it would stand there like a tear
     iris = mix(iris, irisTone * .16, .85 * smoothstep(.24, .12, p.y - low)); // where the lower lid cuts the iris off its dark rim goes along the lid
     c = mix(c, iris, soft(h - 1.));
     c *= mix(vec3(1.), vec3(.62, .60, .74), .85 * smoothstep(.40, .06, lid - p.y) * (1. - shut)); // the lid is thick and stands over the ball: its shade lies on it
-    vec2 lit = p - look * .25 - vec2(-.10, -.02) * .75; // what shines in it stays where it is while the eye turns under it
-    c = mix(c, vec3(1.), soft(length((lit - vec2(-.24, min(.36, lid - .36))) / vec2(.22, .25)) - 1.));
-    c = mix(c, vec3(1.), .75 * soft(length((lit - vec2(.26, -.42)) / vec2(.10, .11)) - 1.));
+    vec2 lit = p - look * .55 - vec2(-.10, -.02) * .45; lit.x *= side; // what shines in it hardly turns with the eye, and lies on the same side in both
+    float ball = smoothstep(1.02, .94, h); // only on the iris: on the white it would be a hole in its rim
+    c = mix(c, irisTone * .5 + vec3(.55, .52, .48), .34 * ball * smoothstep(1.25, .45, length((lit - vec2(-.24, .34)) / vec2(.36, .36)))); // the glow round it
+    c = mix(c, vec3(1., .985, .955), smoothstep(1.10, .84, length((lit - vec2(-.24, min(.34, lid - .40))) / vec2(.27, .27))));
+    c = mix(c, vec3(1., .97, .92), .60 * ball * smoothstep(1.2, .5, length((lit - vec2(.27, -.38)) / vec2(.15, .15))));
+    c = mix(c, vec3(1., .98, .94), .55 * smoothstep(1.15, .7, length((lit - vec2(.04, .50 - max(0., .92 - lid))) / vec2(.07, .07))));
     c = mix(c, mix(skin, vec3(.93, .74, .72), .45), .8 * smoothstep(.10, .045, p.y - low) * (1. - shut)); // the rim of the lower lid
     float thick = (1. + .5 * eyeForm.w) * mix(.045, .105, smoothstep(-.9, .7, p.x)) * (1. - .75 * smoothstep(.75, 1.08, p.x)) * mix(.8, 1., eyeLook.w) * eyeInk.x;
     float lash = soft(max(abs(p.y - lid - .04) - thick * mix(1., .72 * sqrt(max(0., 1.05 - p.x * p.x)), shut), abs(p.x) - .985 - .115 * eyeLook.w * smoothstep(0., 1., p.x)));
     float flick = eyeLook.w * soft(length((p - vec2(1.0, mix(.16, -.30, shut))) * mat2(.86, .5, -.5, .86) / vec2(.26, .085)) - 1.);
     float under = soft(max(abs(p.y - low) - mix(.016, .040, smoothstep(-.9, .5, p.x)), abs(p.x) - .92)), crease = (1. - max(1. - eyeInk.y, eyeForm.w)) * (1. - shut) * smoothstep(1.0, .45, abs(p.x)), upper = crease * smoothstep(.0, .10, p.y - lid) * smoothstep(.34, .28, p.y - lid); // the lid itself, and the fold it slides into
     crease *= .55 * soft(abs(p.y - lid - .31 + .05 * p.x * p.x) - .020);
-    float corner = soft(length((p - vec2(-1.02, low * .75 - .03)) * mat2(.86, .50, -.50, .86) / vec2(.20, .062)) - 1.) * (1. - shut); // the dark corner at its nose, as a fox has it
+    float corner = soft(length((p - vec2(-1.02, low * .75 - .03)) * mat2(.86, .50, -.50, .86) / vec2(.13, .050)) - 1.) * (1. - shut); // the dark corner at its nose, as a fox has it
     float fold = max(1. - eyeInk.y, eyeForm.w) * soft(max(abs(p.y - mix(top + .40, lid + .34, eyeForm.w) + .10 * p.x * p.x) - mix(.025, .045, eyeForm.w), abs(p.x) - mix(.62, .86, eyeForm.w)));
     float brow = browAt(vec3(vAt.x, vAt.y - browCock * sign(vAt.z), abs(vAt.z)));
     vec3 ink = mix(vec3(.11, .09, .13), skin * .24, .5);

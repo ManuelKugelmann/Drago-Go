@@ -84,9 +84,8 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
             return inTurn(paint);
         }));
         else {
-            const sheet = cellOf(dragon, cellFor(options), cell), plain = () => { ({ image } = sheet); single = true; paint(); };
-            if (sheet.state === 'ready') plain();
-            else return sheet.ready.then((worked) => (worked ? plain() : onFail(canvas)));
+            const sheet = cellOf(dragon, cellFor(options), cell), plain = () => { ({ image } = sheet); single = true; inTurn(() => { prepareColours(dragon); }); inTurn(() => { coloursOf(dragon); }); return inTurn(paint); };
+            return sheet.ready.then((worked) => (worked ? plain() : onFail(canvas)));
         }
         return null;
     };

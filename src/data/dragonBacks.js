@@ -5,40 +5,40 @@
 // horns: 'curved' (default), 'big', 'spiky', 'none'. ears: colour of their inside. mark: what the skin carries, with its colour.
 // tail: what sits on its tip. hat and collar: what it wears.
 export const DRAGON_BACKS = {
-    frostling: { body: '#84c5ee', wing: '#e8a2bd', horn: '#a56ad6', spike: '#9a63cf', horns: 'spiky', mark: ['snow', '#ffffff'] },
-    schneeflitz: { body: '#bcd6f3', wing: '#f5b9a8', horn: '#53639f', spike: '#5f73b4', horns: 'spiky', mark: ['spots', '#8fa9d6'], tail: ['fluff', '#ffffff'], collar: ['fluff', '#ffffff'] },
-    zapfenzahn: { body: '#4f8d90', wing: '#b4bfcc', horn: '#bfe8fa', spike: '#cdeefb', horns: 'big', mark: ['spots', '#3b7480'] },
-    glitzerfirn: { body: '#cfe9e2', wing: '#f1a6b4', horn: '#a3a8d8', spike: '#9ba0d4', horns: 'spiky', mark: ['gems', '#a9a5da'], tail: ['dip', '#9aa4d6'] },
+    frostling: { body: '#a3bac6', wing: '#b49fa4', horn: '#6b6476', spike: '#9072b1', horns: 'spiky', mark: ['snow', '#ffffff'] },
+    schneeflitz: { body: '#d6d3cb', wing: '#c9b6a8', horn: '#565050', spike: '#68759c', horns: 'spiky', mark: ['spots', '#99a9c4'], tail: ['fluff', '#ffffff'], collar: ['fluff', '#ffffff'] },
+    zapfenzahn: { body: '#6a7e82', wing: '#96a09e', horn: '#cfc7b3', spike: '#d8ebf3', horns: 'big', mark: ['spots', '#517077'] },
+    glitzerfirn: { body: '#cfd6cb', wing: '#b9c3cb', horn: '#8a8a98', spike: '#9fa2c1', horns: 'spiky', mark: ['gems', '#aaa8c8'], tail: ['dip', '#9fa6c4'] },
 
-    sandschnauz: { body: '#e2a552', wing: '#ee9b78', horn: '#a5503c', spike: '#a5503c', mark: ['stripes', '#b9702f'], tail: ['dip', '#8f4a36'] },
-    duenenhuepfer: { body: '#f78f33', wing: '#ffdfbd', horn: '#41c8b6', spike: '#41c8b6', ears: '#f7a5a0' },
-    sonnenschuppe: { body: '#f4b53c', wing: '#b83a48', horn: '#a9303c', spike: '#ffd873', mark: ['scales', '#d68f28'], tail: ['dip', '#a9303c'], hat: ['rays', '#ffd873'] },
-    kaktuskralle: { body: '#84ac5c', wing: '#f5a243', horn: '#d58a4b', spike: '#c8d79b', mark: ['spots', '#c9dd9d'], hat: ['flower', '#ff9a3c'] },
+    sandschnauz: { body: '#cba370', wing: '#a57057', horn: '#785445', spike: '#915e51', mark: ['stripes', '#a57a58'], tail: ['dip', '#7e5448'] },
+    duenenhuepfer: { body: '#b5764b', wing: '#d0b394', horn: '#4d4440', spike: '#7cbfb3', ears: '#e2b0ac' },
+    sonnenschuppe: { body: '#b8925a', wing: '#985243', horn: '#693a37', spike: '#f1dba2', mark: ['scales', '#c29765'], tail: ['dip', '#904b4c'], hat: ['rays', '#f1dba2'] },
+    kaktuskralle: { body: '#96a486', wing: '#b07c6b', horn: '#b0836d', spike: '#cad4b1', mark: ['spots', '#cdd9b4'], hat: ['flower', '#e4a777'] },
 
-    moosruecken: { body: '#99602f', wing: '#cf9068', horn: '#3d5048', spike: '#3d5a3f', mark: ['moss', '#5f8f3d'], tail: ['moss', '#5f8f3d'] },
-    blattwedel: { body: '#76b352', wing: '#5a9c44', bone: '#6e5232', horn: '#86603c', mark: ['spots', '#5b9440'], tail: ['leaf', '#7fc452'] },
-    pilzhuetchen: { body: '#e6c49a', wing: '#ee9f86', horns: 'none', mark: ['spots', '#d4654e'], hat: ['mushroom', '#b44a3c'] },
-    farnfluegel: { body: '#2f6553', wing: '#7f9f74', bone: '#28493d', horn: '#b9783f', spike: '#b9783f', mark: ['spots', '#4b8068'], tail: ['fern', '#4d9440'] },
+    moosruecken: { body: '#876548', wing: '#a38465', horn: '#3d3a35', spike: '#465747', mark: ['moss', '#6d895b'], tail: ['moss', '#6d895b'] },
+    blattwedel: { body: '#8b9560', wing: '#5c6847', bone: '#665543', horn: '#6c543f', mark: ['spots', '#6c8e5e'], tail: ['leaf', '#93bc7c'] },
+    pilzhuetchen: { body: '#d6c5aa', wing: '#b48c7b', horns: 'none', mark: ['spots', '#ba7768'], hat: ['mushroom', '#9c5d53'] },
+    farnfluegel: { body: '#56604f', wing: '#85926a', bone: '#34463f', horn: '#72533f', spike: '#a78061', mark: ['spots', '#5d7b6c'], tail: ['fern', '#658d5d'] },
 
-    plitschling: { body: '#54c6cd', wing: '#f59a76', horn: '#e08c66', ears: '#f7a68c', mark: ['drops', '#b9f0ee'] },
-    wellenwusel: { body: '#36709f', wing: '#8fe3c0', horn: '#8d7565', spike: '#86dfc3', mark: ['swirls', '#a9e4ea'] },
-    perlenauge: { body: '#c5a1b8', wing: '#37838a', bone: '#2f6672', horn: '#2f6672', horns: 'big', mark: ['spots', '#dcc3d2'], tail: ['dip', '#2f6672'] },
-    seerosenschweif: { body: '#569b92', wing: '#bccb91', horn: '#5b5444', spike: '#47705c', mark: ['spots', '#3f7f7c'], tail: ['lily', '#ffffff'] },
+    plitschling: { body: '#86a49f', wing: '#c3957f', horn: '#b28073', ears: '#e1b0a0', mark: ['drops', '#cbebea'] },
+    wellenwusel: { body: '#506878', wing: '#9fb0a6', horn: '#81746a', spike: '#a5d7c6', mark: ['swirls', '#bddfe3'] },
+    perlenauge: { body: '#a48992', wing: '#688185', bone: '#45636a', horn: '#535e62', horns: 'big', mark: ['spots', '#d5c6cf'], tail: ['dip', '#45636a'] },
+    seerosenschweif: { body: '#758a7c', wing: '#a6ae8b', horn: '#4a4446', spike: '#556c60', mark: ['spots', '#577a78'], tail: ['lily', '#ffffff'] },
 
-    glutnase: { body: '#a72f2c', wing: '#c04c46', bone: '#6b211f', horn: '#5b4036', spike: '#55302a', mark: ['spots', '#ff9b3d'] },
-    funkenfloh: { body: '#fbb337', wing: '#ffe0bb', bone: '#2f3757', horn: '#2f3757', spike: '#f3772a', mark: ['sparks', '#fff8dc'], hat: ['mane', '#f3772a'] },
-    kohlebauch: { body: '#47454e', wing: '#f5813c', horn: '#e6752f', spike: '#35333c', mark: ['cracks', '#ff9a35'] },
-    flackerschweif: { body: '#f0702f', wing: '#c05f6d', horn: '#6f4d9d', spike: '#6f4d9d', horns: 'spiky', mark: ['spots', '#c94f22'], tail: ['bands', '#ffd45c'] },
+    glutnase: { body: '#7b3a32', wing: '#4a2d2b', bone: '#5b302c', horn: '#433632', spike: '#4c3531', mark: ['spots', '#e4a878'] },
+    funkenfloh: { body: '#c59c62', wing: '#c7ad90', bone: '#33384b', horn: '#49454f', spike: '#d58b65', mark: ['sparks', '#fcf8e7'], hat: ['mane', '#d58b65'] },
+    kohlebauch: { body: '#544d4b', wing: '#ae6d4c', horn: '#9c5e42', spike: '#353439', mark: ['cracks', '#e4a775'] },
+    flackerschweif: { body: '#b3603d', wing: '#9b665a', horn: '#5c464a', spike: '#695786', horns: 'spiky', mark: ['spots', '#ad664e'], tail: ['bands', '#f0d797'] },
 
-    kieselkopf: { body: '#9a9ba3', wing: '#e6ab98', horn: '#7f6250', spike: '#5d8fc4', mark: ['stones', '#7fb45a'], hat: ['pebbles', '#8ec46a'] },
-    gipfelgucker: { body: '#757e97', wing: '#ddb8a0', horn: '#d5d9e4', spike: '#c9cddb', horns: 'spiky', hat: ['wreath', '#6fae4b'] },
-    felsenpurzel: { body: '#a54e36', wing: '#d58f6c', horn: '#54555e', spike: '#54555e', mark: ['stones', '#7d8290'] },
-    echohorn: { body: '#c08c50', wing: '#d49a90', bone: '#6d4634', horn: '#cda571', horns: 'big', mark: ['rings', '#ecc889'], ears: '#d79a7a' },
+    kieselkopf: { body: '#a5a19a', wing: '#b69d8d', horn: '#8f906e', spike: '#718eae', mark: ['stones', '#8eae7a'], hat: ['pebbles', '#9dbd89'] },
+    gipfelgucker: { body: '#7c858b', wing: '#9a8678', horn: '#bdb09c', spike: '#cbcdd6', horns: 'spiky', hat: ['wreath', '#82a76f'] },
+    felsenpurzel: { body: '#925d4b', wing: '#9d7866', horn: '#595456', spike: '#55555b', mark: ['stones', '#7f828b'] },
+    echohorn: { body: '#b1865f', wing: '#b8978a', bone: '#624b40', horn: '#64503f', horns: 'big', mark: ['rings', '#e0cba6'], ears: '#c6a18e' },
 
-    skystorm: { body: '#b2d2fa', wing: '#f1f3dc', horn: '#f0c43c', spike: '#e6bb3a', horns: 'spiky', tail: ['fluff', '#ffffff'], collar: ['fluff', '#ffffff'] },
-    skymoon: { body: '#3f4a86', wing: '#8f84d6', horn: '#e8d9a0', spike: '#9a90dc', mark: ['swirls', '#b9b4ee'] },
-    skystars: { body: '#9a9da3', wing: '#c3c8d2', bone: '#b98a55', horn: '#c39a68', spike: '#83868d', mark: ['sparks', '#fff8dc'], hat: ['mane', '#8b8e95'] },
-    skyrainbow: { body: '#cfcbd2', wing: '#b4c2ca', horn: '#a59db2', spike: '#a79fb0', horns: 'spiky', mark: ['gems', '#d9bcc6'], tail: ['dip', '#b4c9b8'] },
+    skystorm: { body: '#bed1e9', wing: '#f1f2e4', horn: '#e1c783', spike: '#d7be7d', horns: 'spiky', tail: ['fluff', '#ffffff'], collar: ['fluff', '#ffffff'] },
+    skymoon: { body: '#454d71', wing: '#8f8abb', horn: '#e2d9b8', spike: '#9a96c3', mark: ['swirls', '#bab7da'] },
+    skystars: { body: '#9b9da1', wing: '#c5c8ce', bone: '#ab8f71', horn: '#b69e81', spike: '#84868a', mark: ['sparks', '#fcf8e7'], hat: ['mane', '#8c8e92'] },
+    skyrainbow: { body: '#ceccd0', wing: '#b9c1c6', horn: '#a39fab', spike: '#a5a1ab', horns: 'spiky', mark: ['gems', '#d1c0c6'], tail: ['dip', '#bac6bc'] },
 };
 
 /** For a species that is not listed: plain colours of its kind (CATEGORIES in dragons.js). */
