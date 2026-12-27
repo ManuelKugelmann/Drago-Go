@@ -63,7 +63,7 @@ export const SPURS = {
 export const SKIRTS = {
     ruff: [['neck1', 'neck2', 0.95, 10, 0.16, 60, 175]],
     ruffs: [['neck1', 'neck2', 1.08, 9, 0.13, 58, 175], ['neck1', 'neck2', 0.84, 10, 0.17, 62, 175]],
-    collar: [['neck1', 'neck2', 1.05, 8, 0.2, 20, 128]],
+    collar: [['neck1', 'neck2', 1.05, 10, 0.24, -34, 138]],
     hip: [['tail1', 'tail2', 0.3, 8, 0.13, 60, 150]],
     tail: [['tail2', 'tail3', 0.1, 5, 0.085, 48, 172], ['tail3', 'tail4', 0.1, 5, 0.075, 48, 172], ['tail4', 'tail5', 0.1, 4, 0.065, 48, 172], ['tail5', 'tail6', 0.1, 4, 0.055, 48, 172]],
     cuffs: [['hind2', 'hind3', 0.8, 5, 0.06, 58, 180], ['fore2', 'fore3', 0.72, 5, 0.055, 58, 180]],
@@ -87,7 +87,7 @@ export const TAKEN_BY = { ridge: 'back', plume: 'tail', ears: 'fins' };
  */
 export const EARS = {
     none: null,
-    disc: { cell: 23, away: [0.2, -8], long: 0.085, wide: 0.075, flat: true },
+    disc: { cell: 23, away: [0.21, -16], long: 0.085, wide: 0.075, flat: true },
     laid: { cell: 18, away: [0.16, 24], long: 0.19, wide: 0.105, up: [1, 0.42, 0.34], face: [0.25, -0.1, 1], bend: 0.1, cup: 0.3 },
     fox: { cell: 16, away: [0.12, 48], long: 0.17, wide: 0.14, up: [0.28, 1, 0.4], face: [0.9, 0.05, 0.55], bend: 0.08, cup: 0.32 },
     fennec: { cell: 16, away: [0.13, 40], long: 0.29, wide: 0.2, up: [0.42, 0.9, 0.62], face: [0.85, 0.1, 0.65], bend: 0.1, cup: 0.32 },
@@ -100,22 +100,22 @@ export const EARS = {
     bat: { cell: 21, away: [0.13, 38], long: 0.23, wide: 0.21, up: [0.4, 0.95, 0.66], face: [0.88, 0.05, 0.62], bend: 0.1, cup: 0.28 },
     leaf: { cell: 7, away: [0.15, 30], long: 0.21, wide: 0.13, up: [0.72, 0.5, 0.8], face: [0.6, 0.5, 0.5], bend: 0.16, cup: 0.2, tone: [0.38, 0.6, 0.27] },
     fin: { cell: 22, away: [0.16, 8], long: 0.19, wide: 0.23, up: [1, 0.16, 0.62], face: [0.5, 0.12, 1], bend: 0.05, cup: 0.12, of: 'wing' },
-    gills: { cell: 12, away: [0.17, 30], long: 0.2, wide: 0.12, up: [0.85, 0.75, 0.7], face: [0.5, 0.2, 1], bend: 0.12, cup: 0.1, of: 'wing', many: 3 },
+    gills: { cell: 12, away: [0.27, 26], long: 0.22, wide: 0.13, up: [0.8, 0.8, 0.8], face: [0.6, 0.2, 1], bend: 0.12, cup: 0.1, tone: [0.9, 0.53, 0.5], hide: 0.12, many: 3 },
 };
 
 /** What each kind has by nature: { part: 'way material', ears }. What is painted of flames, waves, sand and crystals on its form goes away for it. */
 export const KIND_GROWTHS = {
-    frostling: { ridge: 'triple thorn', plume: 'fork thorn', spurs: 'joints thorn', ears: 'laid' },
+    frostling: { ridge: 'triple thorn', plume: 'fork thorn', spurs: 'joints thorn', ears: 'disc' },
     schneeflitz: { ridge: 'low fur', plume: 'tuft fur', skirt: 'ruffs fur', ears: 'lynx' },
     zapfenzahn: { ridge: 'double plate', plume: 'single plate', spurs: 'heels plate', ears: 'none' },
     glitzerfirn: { ridge: 'triple feather', plume: 'fan feather', crest: 'comb feather', coat: 'mane feather', ears: 'deer' },
     sandschnauz: { ridge: 'low scale', plume: 'single scale', skirt: 'collar frill', ears: 'disc' },
     duenenhuepfer: { ridge: 'low fur', plume: 'tuft fur', ears: 'fennec' },
-    sonnenschuppe: { ridge: 'triple scale', plume: 'fan scale', crest: 'comb scale', ears: 'disc' },
+    sonnenschuppe: { ridge: 'triple scale', plume: 'fan scale', crest: 'comb scale', ears: 'laid' },
     kaktuskralle: { ridge: 'triple quills', ears: 'none' },
     moosruecken: { ridge: 'triple moss', plume: 'tuft moss', coat: 'back moss', ears: 'round' },
     blattwedel: { ridge: 'triple leaf', plume: 'fan leaf', crest: 'comb leaf', ears: 'leaf' },
-    pilzhuetchen: { ears: 'none' },
+    pilzhuetchen: { ridge: 'low frill', plume: 'fan frill', ears: 'none' },
     farnfluegel: { ridge: 'high fern', spurs: 'joints fern', ears: 'disc' },
     plitschling: { ridge: 'high web', plume: 'fork web', spurs: 'heels web', ears: 'gills' },
     wellenwusel: { ridge: 'high veil', plume: 'fan veil', spurs: 'heels web', ears: 'fin' },

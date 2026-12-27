@@ -1,7 +1,7 @@
 // The shaders of a dragon as a 3D form (form.js): painting, light, relief of the skin, eyes and mouth. The eyes are drawn here, not painted, so they can look and blink.
 // OWN: a dragon with a look of its own (reshape.js, tint.js), not just the form of its kind.
 import { TABLE } from '../painted/colours.js';
-import { EAR_ROWS, ROWS } from '../../data/dragonGrowths.js';
+import { CELLS, EAR_ROWS, ROWS } from '../../data/dragonGrowths.js';
 import { FOOTING } from './footing.js';
 import { PLACED } from './grown.js';
 import { LASHES_DECLARED } from '../painted/lashes.js';
@@ -269,7 +269,10 @@ const SPROUTED = `
 uniform sampler2D growths;
 vec4 sproutAt(float lit) {
     vec4 drawn = texture2D(growths, vUv); float steep = max(length(vec2(dFdx(drawn.a), dFdy(drawn.a))), 1e-4), inside = (drawn.a - .5) / steep, small = smoothstep(.13, .03, steep);
-    if (!gl_FrontFacing && vUv.y > ${(EAR_ROWS[0] / ROWS).toFixed(4)} && vUv.y < ${(EAR_ROWS[1] / ROWS).toFixed(4)}) { drawn.r = mix(.46, .60, vAt.z); drawn.gb = vec2(0.); } // the back of an ear is hide
+    if (!gl_FrontFacing && vTone.a > 1.5 && vUv.y > ${(EAR_ROWS[0] / ROWS).toFixed(4)} && vUv.y < ${(EAR_ROWS[1] / ROWS).toFixed(4)}) { // the back of an ear that is no fin is hide: round, with short hair or small scales in rows
+        float off = abs(fract(vUv.x * ${CELLS.toFixed(1)}) - .5) * 2.; vec2 rows = vec2(vUv.x * 60., vAt.z * 9.); rows.x += .5 * mod(floor(rows.y), 2.);
+        drawn.r = mix(.60, .74, vAt.z) * (1.05 - .42 * off * off) * mix(1., .86, smoothstep(.28, .55, length(fract(rows) - vec2(.5, .3)))); drawn.gb = vec2(0.);
+    }
     lit = max(lit, .42); // light comes through what is so thin
     vec3 skin = tinted(texture2D(map, vAt.xy - ${PLACED.toFixed(1)}, 2.).rgb).rgb, own = mix(vTone.rgb, skin, vTone.a - 1.), c = min(own * (.16 + 1.18 * drawn.r), 1.);
     c = mix(c, min(own * .5 + .52, 1.), drawn.g * .7) * (1. + drawn.b * vec3(.16, -.16, -.12));
