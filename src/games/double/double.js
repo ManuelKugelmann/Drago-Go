@@ -203,6 +203,5 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     teach.steps(() => (asking ? [] : [
         { on: board, line: 'Wisch über den Schnee: Alle Schneebälle rollen dorthin.', way: goOver(board, [[0.2, 0.5], [0.8, 0.5]]) },
         { on: board, line: 'Zwei gleiche, die sich treffen, werden ein Ball mit dem Doppelten.', way: goOver(board, [[0.8, 0.5], [0.2, 0.5]]) },
-        { on: row, line: 'Hier siehst du, welche Zahlen du schon gemacht hast.' },
     ]));
 }

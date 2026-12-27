@@ -106,11 +106,14 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         // the number to keep to is said once, with the first word whose line is not the one of a first play
         say(goalTold || teach.active ? `${word.prompt} (${game.current + 1} von ${total})` : `${word.prompt} Schaffst du es mit höchstens ${WOBBLES_ALLOWED} Wacklern?`);
         goalTold ||= !teach.active;
-        teach.steps(() => [
-            { on: clue, line: 'Auf dem Schild steht, welches Wort die Brücke braucht.' },
-            { on: planks, line: 'Wo ein Brett fehlt, fehlt ein Buchstabe.' },
-            { on: nextStone(), line: 'Tippe die Steine an, einen nach dem anderen.', way: tapOn(nextStone()) },
-        ]);
+        teach.steps(() => {
+            const stone = game.round.words[game.current] && nextStone(); // between two words nothing is asked
+            return stone ? [
+                { on: clue, line: 'Auf dem Schild steht, welches Wort die Brücke braucht.' },
+                { on: planks, line: 'Wo ein Brett fehlt, fehlt ein Buchstabe.' },
+                { on: stone, line: 'Tippe die Steine an, einen nach dem anderen.', way: tapOn(stone) },
+            ] : [];
+        });
     }
 
     /** The piece that comes next. */
