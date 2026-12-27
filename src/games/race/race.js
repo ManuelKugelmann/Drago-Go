@@ -4,7 +4,7 @@ import './race.css';
 import { lights } from '../../kit/lights.js';
 import { createGates, gatesAcross, isWon, levelFor, signText } from './rules.js';
 import { createRun, advance, board, place } from './sim.js';
-import { allPainted, ownPainted, createScene, resizeScene, drawScene, react, easeQuality, EASED, LEAST, QUESTION, questionTall } from './scene.js';
+import { allPainted, ownHere, createScene, resizeScene, drawScene, react, easeQuality, EASED, LEAST, QUESTION, questionTall } from './scene.js';
 import { attachInput } from './input.js';
 import { createPacer } from '../pace.js';
 import { closed } from '../../storage/learned.js';
@@ -18,8 +18,6 @@ const MAX_FRAME = 0.05;             // a longer gap (the tab was hidden) counts 
 const SLOW_FRAME = 0.0235, WATCH = 45; // when this many frames take longer than that on average, fewer pixels are drawn
 const WARMING_UP = 1.5;             // seconds at the start that say nothing: the dragons are still being painted
 const TAIL = 8;                     // css px the point of the speech bubble reaches below it
-const OWN_WAIT = 2800;              // ms at most that the screen stays covered for the child's own dragon (dragons/canvas.js gives its painting after 2.5 s)
-const COMING = 400;                 // ms the screen takes to come into sight: nothing flies off before
 const HOVER = 3000;                 // ms at most that they hover at the start while the dragons are painted: a slowed phone takes 1 to 1.8 s for it the first time, now and then 3
 const LETTERS = [34, 29, 25, 22, 19, 17]; // px: the question is written as large as its box allows
 const SAMPLE = 'Welches Wort? 1234567890 + − · : = äöüß'; // signs the questions are made of
@@ -49,7 +47,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     $('.race-bar').prepend(way.node);
     say('Gleich geht es los!');
 
-    let seen = null, first = 0; // seen: called once the flight may be looked at; first: ms of its first picture
+    let seen = null; // called with the first picture of the flight
     const there = new Promise((go) => { seen = go; });
     let hovering = 0; // until when, ms
     let scene = null, shown = '', standing = 0, slow = 0, frames = 0, warm = 0;
@@ -131,11 +129,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         if (!canvas.isConnected) { sizes.disconnect(); return scene.surface?.drop(); } // the game was closed
         const dt = pacer.due(ms);
         if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the flight needs
-        // The screen comes into sight (kit/appear.js) with the child's own dragon painted: close up, the shape in the mist that stands for one
-        // still to come reads as a mistake. The others are far away and may come out of the mist. Nobody waits longer than OWN_WAIT.
-        first ||= ms;
-        if (seen && (ownPainted(scene) || ms - first > OWN_WAIT)) { seen(); seen = null; hovering = Math.max(first + HOVER, ms + COMING); }
-        if (seen || (ms < hovering && !allPainted(scene))) { // unpacking their pictures takes a slow phone long moments: not in full flight
+        hovering ||= ms + HOVER;
+        if (!ownHere(scene) || (ms < hovering && !allPainted(scene))) { // the own dragon flies in first (scene.js); unpacking the others' pictures takes a slow phone long moments: not in full flight
             drawScene(ctx, scene, run, dt);
             placeQuestion();
             return requestAnimationFrame(frame);
@@ -171,7 +166,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             { line: 'Über den Toren steht die Aufgabe.' }, // the question's class is the game's own, so no ring
             { line: 'Zieh den Finger zur Seite und flieg durch das Tor mit der richtigen Antwort.', way: goOver(root, [[0.5, 0.78], [0.2, 0.78], [0.8, 0.78]]) },
         ]);
-        requestAnimationFrame(frame);
+        requestAnimationFrame((ms) => { frame(ms); seen(); });
     });
     return there;
 }

@@ -32,6 +32,7 @@ const GROWING = [70, 16];    // metres from the eye over which the boards grow t
 const NEAR_GATE = [6.2, 12]; // metres from the eye over which the boards settle on their arches
 const CLIMB = 3;             // metres a second upwards that show as a full climb
 const ROLL = 0.75;           // seconds of a roll of joy
+const FLY_IN = 0.4; // seconds the child's own dragon takes to fly in from the lower edge
 const GATE_PIXELS = 768;     // px the picture of a gate is wide: there is one for every number of arches a flight has
 export const LEAST = 0.5;    // of its pixels (a side), what the picture keeps at the very least
 export const EASED = 0.75;   // of its pixels (a side), what the picture keeps when the phone cannot keep up
@@ -85,7 +86,7 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
     return {
         land, hour, dragonLight: time === 'day' ? {} : { own: lightOf(place, time).things, others: lightOf(place, time).mates }, haze, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
         arches, finish: prepareGate(veiled, GATE_PIXELS, 0),
-        backdrop: null, far: null, own: null, others: null, fliers: [], quality, top: 0,
+        backdrop: null, far: null, own: null, others: null, fliers: [], arrive: 0, quality, top: 0, // arrive: 0..1, how far the own dragon has flown in
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,
         ask: { tall: QUESTION.tall, x: 0, bottom: 0 }, // tall: set by the page, css px of the question as it stands; x, bottom: where it belongs
         actors: [],
@@ -150,8 +151,8 @@ export function easeQuality(scene, canvas) {
 
 /** Whether every dragon is painted; until then each drawScene paints one more picture. */
 export const allPainted = (scene) => settled(scene.fliers);
-/** Whether the child's own dragon is. */
-export const ownPainted = (scene) => settled([scene.own]);
+/** Whether the child's own dragon has flown in: it comes once it is painted. */
+export const ownHere = (scene) => scene.arrive >= 1;
 
 /** What just happened, for the eye. */
 export function react(scene, note, run) {
@@ -200,7 +201,14 @@ function drawOwn(ctx, scene, run, dt) {
     // every beat lifts it a little, and it dips into a change of lanes
     const bob = Math.sin(scene.time * 2.1) * 1.6 - Math.sin(scene.beat * TAU) * 0.016 * span + Math.abs(run.lean) * 0.045 * span + (run.cloud > 0 ? Math.sin(scene.time * 17) * 1.4 : 0);
     drawBits(ctx, effects, dt, true);
-    drawFlier(ctx, scene.own, x, y + bob, span * (1 + 0.05 * Math.abs(run.lean)), scene.beat, run.lean * 1.15, run.lean * 0.4 + turn, scene.climb);
+    // Close up, the shape in the mist that stands for a dragon still being painted reads as a mistake: until the own one is painted only its
+    // shadow lies on the ground, then it flies in from the lower edge. The others are far away and come out of the mist.
+    const { own } = scene, painted = settled([own]);
+    scene.arrive = painted ? Math.min(1, scene.arrive + dt / FLY_IN) : 0;
+    if (!painted) return;
+    if (own.painted) own.out = 1; // no mist to come out of
+    const still = 1 - scene.arrive, below = still * still * (view.height - y + span * 0.5);
+    drawFlier(ctx, own, x, y + bob + below, span * (1 + 0.05 * Math.abs(run.lean)), scene.beat, run.lean * 1.15, run.lean * 0.4 + turn, scene.climb);
 }
 
 function drawRival(ctx, scene, run, i) {
