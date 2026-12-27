@@ -1,32 +1,23 @@
-// The boughs of the conifers (three/conifers.js) for the sheet of plants: the painted tiers without their colour, two in a cell.
+// A tier of boughs of the conifers (three/conifers.js) drawn by code, for where the painting is missing. It has no colour, the shader gives every tree its own.
 import { canvasOf } from '../../drawn.js';
-import { TIERS } from '../../three/conifers.js';
-import { grey } from './clumps.js';
 
-/** pictures: the tiers of this cell, the lower one first -> a square canvas. */
-export function boughsOf(pictures, cell, size) {
-    const [canvas, ctx] = canvasOf(size, size, { read: true });
-    TIERS.filter((tier) => tier.cell === cell).forEach(({ cut: [x, y, wide, high] }, i) => ctx.drawImage(pictures[i], x * size, (1 - y - high) * size, wide * size, high * size));
-    grey(ctx, size, 1.75);
-    return canvas;
-}
-
-/** A tier drawn by code, for where the painting is missing: a skirt with a ragged hem. */
-export function drawnTier() {
-    const [canvas, ctx] = canvasOf(256, 120), hem = (y, deep) => {
+/** cut: how wide and how high it is, as parts of a cell -> a skirt with a ragged hem, or, higher than wide, the tip of the tree. */
+export function drawnTier([wide, high]) {
+    const w = 256 * wide, h = 256 * high, head = high > wide ? 0.02 : 0.16, [canvas, ctx] = canvasOf(Math.round(w), Math.round(h)), hem = (y, deep) => {
         ctx.beginPath();
-        ctx.moveTo(92, 4);
-        ctx.lineTo(164, 4);
-        for (let i = 0; i <= 12; i++) ctx.lineTo(250 - i * 20.3, y - (i % 2 ? deep : 0) + Math.sin(i / 12 * Math.PI) * 10);
+        ctx.moveTo(w * (0.5 - head), 4);
+        ctx.lineTo(w * (0.5 + head), 4);
+        for (let i = 0; i <= 12; i++) ctx.lineTo(w * (0.97 - i * 0.078), y - (i % 2 ? deep : 0) + Math.sin(i / 12 * Math.PI) * 10);
         ctx.closePath();
     };
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = 'rgb(24 34 20)';
-    for (const [y, fill] of [[104, 'rgb(84 108 58)'], [74, 'rgb(108 134 70)']]) {
+    for (const [y, fill] of [[h - 16, 'rgb(96 96 96)'], [h * 0.7, 'rgb(132 132 132)'], [h * 0.42, 'rgb(164 164 164)']]) {
+        ctx.save();
+        ctx.translate(w / 2, 0);
+        ctx.scale(0.4 + 0.6 * y / h, 1);
+        ctx.translate(-w / 2, 0);
         hem(y, 16);
+        ctx.restore();
         ctx.fillStyle = fill;
-        ctx.stroke();
         ctx.fill();
     }
     return canvas;
