@@ -60,7 +60,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     way.node.classList.add('ember-lamps');
     root.append(way.node);
 
-    const round = createRound({ subject: friend.subject, grade, random, fresh, closed: closed(), hold: teach.active, power: friend.category, most: Math.min(MOST, gatesAcross(root.clientWidth || 360)) });
+    const round = createRound({ subject: friend.subject, grade, random, fresh, closed: closed(), hold: teach.active, power: friend.category });
     const mine = POWERS[round.power.kind]; // the power of this dragon; a kind without one has no button
     const scene = createScene(), pace = createDevicePace('ember');
     scene.level = pace.level;
@@ -126,6 +126,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         layout = layoutOf(width, height, top, across);
         if (painter && hillKnown) hangValley();
         Object.assign(round.row, rowOf(layout)); // the sparks fly to where the gates stand
+        round.most = gatesAcross(layout, MOST); // so many of them have room there
         root.style.setProperty('--ask-top', `${top}px`); // the veil of a power begins under the game's head
         for (const side of SIDES) {
             ask.style[side] = `${layout.beam[side]}px`;
@@ -133,12 +134,12 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         }
         root.style.setProperty('--low-y', `${layout.lowY}px`);
         const standing = (round.gates ?? round.shown)?.texts;
-        if (standing) placeGates(standing.length);
+        if (standing) placeGates(standing.length, (round.gates ?? round.shown).lane);
         if (round.gates) round.gates.texts.forEach((text, i) => writeSign(gates[i], text));
     }
-    /** Puts `many` gates side by side in the row. */
-    function placeGates(many) {
-        layout.boxes = sluiceBoxes(layout, many);
+    /** Puts `many` gates into the row, around the opening in `lane`. */
+    function placeGates(many, lane) {
+        layout.boxes = sluiceBoxes(layout, many, lane);
         layout.boxes.forEach((box, i) => { for (const side of SIDES) gates[i].style[side] = `${box[side]}px`; });
     }
 
@@ -174,7 +175,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             showFitted(ask, question.replace('  ', ' ')); // what is asked, and the line with the gap
             // on a narrow phone a short question may still be too wide for one large line: then it is written smaller as well
             if (ask.scrollHeight > ask.clientHeight + 1 && !ask.classList.contains('long')) { ask.classList.add('long'); showFitted(ask, question.replace('  ', ' ')); }
-            placeGates(texts.length);
+            placeGates(texts.length, round.gates.lane);
             shownFull.fill(-1);
             gates.forEach((gate, i) => {
                 gate.className = 'ember-gate';
