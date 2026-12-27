@@ -7,8 +7,8 @@ import { createWalker } from './deep/walker.js';
 import { createPainted } from './painted/painted.js';
 import * as flat from './scene.js';
 
-// The painted landscapes are shown behind a switch (?painted) until the owner has seen the first one.
-const PAINTED = typeof location !== 'undefined' && new URLSearchParams(location.search).has('painted');
+// ?slant shows a place that has a painted landscape the older way, to compare the two.
+const SLANT = typeof location !== 'undefined' && new URLSearchParams(location.search).has('slant');
 
 /** The same as in scene.js. refit(): called when the level is shown in another way from now on and has to be fitted and drawn again. */
 export function createScene(refit, ...args) {
@@ -17,7 +17,7 @@ export function createScene(refit, ...args) {
     scene.shown = new Promise((done) => { shown = done; }); // through when the level itself is in the picture, and not only its sky
     // as a painted landscape where there is one (painted/painted.js), else at a slant; each gives way to the next when it cannot be shown
     const slant = () => createDeep(scene, { lost() { scene.deep = null; restWalker(scene); refit(); shown(); }, ready: refit, inSight: shown });
-    const landscape = PAINTED && createPainted(scene, { lost() { scene.deep = slant(); if (!scene.deep) { restWalker(scene); shown(); } refit(); }, ready: refit, inSight: shown });
+    const landscape = !SLANT && createPainted(scene, { lost() { scene.deep = slant(); if (!scene.deep) { restWalker(scene); shown(); } refit(); }, ready: refit, inSight: shown });
     Object.assign(scene, { refit, pace: createPace(), deep: landscape || slant() });
     if (!scene.deep) shown(); // flat: with its first drawing
     return scene;
