@@ -2,6 +2,7 @@
 // Each is at its place (box.js, placeAt) and stands on the height z; roof: { lid, along, surface, color } of the roof it throws its shadow on, null: on the ground, where shadows.js lays it.
 // vines: a list for the painted leaves, which belong to another mesh (houses.js, edging).
 import { box, slab } from './box.js';
+import { CLOTHS, LINEN, awning, hanging } from './cloth.js';
 import { GABLE } from './marks.js';
 import { shade } from './light.js';
 import { shadowWay } from './shadows.js';
@@ -51,25 +52,26 @@ function leaves(vines, place, thick, ragged, at, light = 1.1) {
 }
 
 /** Planks side by side on a dark frame, some lighter, some darker. */
-export function deck(builder, place, z, roll, wood, roof) {
-    const wide = HALF, deep = HALF, planks = 9, step = (deep * 2) / planks;
+export function deck(builder, place, z, roll, wood, roof, wide = HALF, deep = HALF) {
+    const planks = Math.round(deep * 3.6), step = (deep * 2) / planks;
     cast(builder, place, [-wide, -deep, wide, deep], 0, 0.6, roof);
     box(builder, place, [-wide, -deep, wide, deep], z - 0.1, z + 0.2, DARK);
     for (let i = 0; i < planks; i++) slab(builder, place, [-wide + 0.06, -deep + i * step + 0.05, wide - 0.06, -deep + (i + 1) * step - 0.05], z + 0.22, shaded(wood, 0.9 + roll() * 0.24));
 }
 
-/** Four posts, two beams on them and laths across that stick out; something green has climbed up at one corner and hangs over the edge. */
-export function arbour(builder, place, z, roll, wood, roof, vines) {
-    const u = HALF - 0.35, v = HALF - 0.5, top = z + 2.5, over = top + 0.44;
+/** Four posts, two beams on them and laths across that stick out; something green has climbed up at one corner and hangs over the edge. wide, deep: half its sides; bare: nothing grows there. */
+export function arbour(builder, place, z, roll, wood, roof, vines, { wide = HALF, deep: long = HALF, laths = 5, bare = false } = {}) {
+    const u = wide - 0.35, v = long - 0.5, top = z + 2.5, over = top + 0.44;
     cast(builder, place, [-u - 0.3, -v - 0.4, u + 0.3, v + 0.4], 2.2, 2.7, roof);
-    deck(builder, place, z, roll, wood, roof);
+    deck(builder, place, z, roll, wood, roof, wide, long);
     for (const [pu, pv] of [[-u, -v], [u, -v], [u, v], [-u, v]]) box(builder, place, [pu - 0.1, pv - 0.1, pu + 0.1, pv + 0.1], z + 0.2, top, wood, { foot: 0.75, lid: false });
     for (const pv of [-v, v]) box(builder, place, [-u - 0.5, pv - 0.1, u + 0.5, pv + 0.1], top, top + 0.22, shaded(wood, 0.95));
-    for (let i = 0; i < 5; i++) {
-        const at = -u + (i / 4) * u * 2;
+    for (let i = 0; i < laths; i++) {
+        const at = -u + (i / (laths - 1)) * u * 2;
         box(builder, place, [at - 0.09, -v - 0.6, at + 0.09, v + 0.6], top + 0.22, top + 0.4, shaded(wood, 1 + roll() * 0.12));
     }
-    const leaf = LEAVES[Math.floor(roll() * LEAVES.length)], far = 0.4 + roll() * 1.4, deep = 0.2 + roll() * 0.9, at = Math.floor(roll() * 8) * 2.7, side = [-u - 0.55, far], front = -v - 0.62;
+    if (bare) return;
+    const leaf = LEAVES[Math.floor(roll() * LEAVES.length)], far = Math.min(u, 0.4 + roll() * 1.4), deep = Math.min(v, 0.2 + roll() * 0.9), at = Math.floor(roll() * 8) * 2.7, side = [-u - 0.55, far], front = -v - 0.62;
     thicket(builder, place, [side[0] + 0.15, front + 0.1, far - 0.7, deep - 0.8], top + 0.3, over, leaf);
     leaves(vines, place, [[side[0], front, over + 0.03], [far, front, over + 0.03]], [[side[0], deep, over + 0.05], [far, deep, over + 0.05]], at, 1.3);
     leaves(vines, place, [[side[0], front, over], [far, front, over]], [[side[0], front - 0.05, over - 1.15], [far, front - 0.05, over - 1.15]], at + 6);
@@ -105,4 +107,42 @@ export function skylight(builder, place, z, roof) {
     cast(builder, place, [-2.2, -1, 2.2, 1], 0, 0.6, roof);
     box(builder, place, [-2.2, -1, 2.2, 1], z, z + 0.45, FRAME, { foot: 0.85 });
     for (let i = 0; i < 4; i++) slab(builder, place, [-2.08 + i * 1.06, -0.86, -2.08 + i * 1.06 + 0.94, 0.86], z + 0.47, shaded(PANE, 0.92 + (i % 2) * 0.14));
+}
+
+/** A bench on a few planks under a striped cloth on four posts. */
+export function shelter(builder, place, z, roll, wood, roof) {
+    const u = 1.5 + roll() * 0.5, v = 1.15, cloth = CLOTHS[Math.floor(roll() * CLOTHS.length)];
+    cast(builder, place, [-u - 0.3, -v - 0.4, u + 0.3, v + 0.3], 1.9, 2.4, roof);
+    deck(builder, place, z, roll, wood, roof, u + 0.25, v + 0.2);
+    for (const [pu, pv, high] of [[-u, -v, 1.95], [u, -v, 1.95], [u, v, 2.5], [-u, v, 2.5]]) box(builder, place, [pu - 0.07, pv - 0.07, pu + 0.07, pv + 0.07], z + 0.2, z + high, wood, { lid: false });
+    box(builder, place, [-u + 0.3, v - 0.75, u - 0.3, v - 0.3], z + 0.2, z + 0.65, shaded(wood, 1.1), { foot: 0.6 });
+    awning(builder, place, u + 0.25, [-v - 0.4, z + 2], [v + 0.25, z + 2.6], cloth, 6);
+}
+
+/** A long table with a bench on either side; sometimes a runner of cloth lies on it. */
+export function table(builder, place, z, roll, wood, roof) {
+    const u = 1.3 + roll() * 0.7, cloth = roll() < 0.6 ? CLOTHS[Math.floor(roll() * CLOTHS.length)] : null;
+    cast(builder, place, [-u, -0.5, u, 0.5], 0.6, 0.85, roof);
+    for (const at of [-u + 0.3, u - 0.3]) box(builder, place, [at - 0.1, -0.4, at + 0.1, 0.4], z, z + 0.75, shaded(wood, 0.75), { foot: 0.7, lid: false });
+    box(builder, place, [-u, -0.5, u, 0.5], z + 0.75, z + 0.84, shaded(wood, 1.08));
+    if (cloth) slab(builder, place, [-u + 0.15, -0.17, u - 0.15, 0.17], z + 0.86, cloth);
+    for (const v of [-1.05, 1.05]) box(builder, place, [-u + 0.1, v - 0.18, u - 0.1, v + 0.18], z, z + 0.46, shaded(wood, 0.95), { foot: 0.55 });
+}
+
+/** Cloths that dry on a line between two posts. */
+export function washing(builder, place, z, roll, wood, roof) {
+    const u = 2.2, top = z + 1.95;
+    cast(builder, place, [-u, -0.06, u, 0.06], 0.8, 1.9, roof);
+    for (const at of [-u, u]) {
+        box(builder, place, [at - 0.07, -0.07, at + 0.07, 0.07], z, z + 2.1, wood, { foot: 0.75 });
+        box(builder, place, [at - 0.06, -0.5, at + 0.06, 0.5], z + 1.92, z + 2.02, shaded(wood, 0.95));
+    }
+    for (const v of [-0.4, 0.4]) {
+        box(builder, place, [-u, v - 0.015, u, v + 0.015], top + 0.02, top + 0.05, shaded(LINEN, 0.8));
+        for (let from = -u + 0.25 + roll() * 0.4; from < u - 0.7;) {
+            const wide = Math.min(u - 0.2 - from, 0.6 + roll() * 0.8), color = roll() < 0.5 ? LINEN : CLOTHS[Math.floor(roll() * CLOTHS.length)];
+            hanging(builder, place, from, from + wide, v, top + 0.03, top - 0.6 - roll() * 0.6, color);
+            from += wide + 0.12 + roll() * 0.3;
+        }
+    }
 }

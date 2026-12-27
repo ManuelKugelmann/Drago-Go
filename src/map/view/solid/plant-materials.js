@@ -106,6 +106,9 @@ export function crownMaterial(sheet, side) {
                 vTone = kind <= ${CELLS.linden} && chance(41.0) * ${COPPER.oneIn}.0 < 1.0 ? ${vec3(COPPER.tone)} : toneOf(spot.xy, chance(31.0), chance(37.0));
                 if (vThere <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
                 vec4 form = body[kind], stem = trunk[kind];
+                // no tree has the growth of the next one: broad and low, or narrow and high, the crown higher or lower on its trunk
+                float broad = chance(71.0), girth = mix(0.82, 1.2, broad);
+                form = vec4(form.x + mix(0.03, -0.05, broad), form.y * mix(0.55, 1.28, broad), form.z * mix(1.4, 0.74, broad), form.w * mix(0.88, 1.12, broad)); // the clumps themselves are large: the way they lie apart has to differ much
                 vec2 at = position.xy;
                 float sway = wind(spot.xy), tall = treeM * grown() * stands(spot.xy);
                 vec4 seen; float sunward = against(foot.xy);
@@ -113,7 +116,7 @@ export function crownMaterial(sheet, side) {
                     if (part < -0.5) vSoft.z = sunward * at.y;
                     // the crown throws its shade on the trunk: below -1, the lower the darker (see the fragment shader)
                     if (part > -0.5) { vSun -= at.y; vLit.x = 2.0 * at.x; at *= vec2(stem.y * 2.0, stem.x); }
-                    seen = viewMatrix * vec4(foot + vec3(right * (at.x + sway * at.y) * treeM, 0.0) + (part < -0.5 ? uprightAt(foot) : vec3(0.0, 0.0, 1.0)) * at.y * tall, 1.0);
+                    seen = viewMatrix * vec4(foot + vec3(right * (at.x * (part < -0.5 ? girth : 1.0) + sway * at.y) * treeM, 0.0) + (part < -0.5 ? uprightAt(foot) : vec3(0.0, 0.0, 1.0)) * at.y * tall, 1.0);
                 } else if (stem.w > 0.5) {
                     // a card of a conifer: it leans against the trunk, every tier is turned against the one below, every other card is mirrored
                     float n = part - 1.0; int row = int(n / ${CARDS}.0); float side = n - float(row) * ${CARDS}.0;
@@ -121,7 +124,7 @@ export function crownMaterial(sheet, side) {
                     float around = 6.2832 * (chance(2.0) + (side + 0.37 * float(row)) / ${CARDS}.0);
                     vec2 way = vec2(cos(around), sin(around)), across = vec2(-way.y, way.x);
                     float high = mix(lie.x, lie.y, at.y);
-                    vec2 off = way * mix(lie.z, lie.w, at.y) + across * at.x * card[row].x + right * sway * high * 1.4;
+                    vec2 off = (way * mix(lie.z, lie.w, at.y) + across * at.x * card[row].x) * mix(0.86, 1.14, broad) + right * sway * high * 1.4;
                     seen = viewMatrix * vec4(foot + vec3(off * treeM, high * tall), 1.0);
                     vec3 outward = normalize(vec3(way + across * at.x * 1.2, 0.5));
                     vSun = (0.5 + 0.5 * dot(outward, vec3(${LIGHT.map((part) => part.toFixed(3)).join(', ')}))) ;
@@ -144,7 +147,7 @@ export function crownMaterial(sheet, side) {
                     } else {
                     // the last one is the dark heart of the crown, so nobody looks through between the others
                     bool heart = part > ${MASSES}.0 - 0.5;
-                    if (heart) { way = vec3(0.0, 0.0, 0.2); size = form.w * mix(1.3, 1.0, airy); }
+                    if (heart) { way = vec3(0.0, 0.0, mix(0.2, -0.6, broad)); size = form.w * mix(1.3, 1.0, airy) * mix(1.0, 0.86, broad); } // lower in a broad crown: from above it would be a hole
                     // every clump moves a little on its own
                     float stir = heart ? 0.0 : 0.010 * sin(time * (1.6 + chance(part + 7.0)) + 6.2832 * chance(part + 11.0));
                     vec3 middle = foot + vec3(way.xy * form.y * treeM + right * (sway * (form.x + way.z * form.z) * 1.4 + stir) * treeM, (form.x + way.z * form.z + stir * 0.7) * tall);

@@ -1,14 +1,13 @@
 // What stands on paved squares and in courtyards: a well, a deck with benches around a tree, an arbour, planters, a stall. Low, wooden or of stone, of the same make as
 // the things on flat roofs (furniture.js). Which one stands where: square-life.js. Pure.
 import { box, slab } from './box.js';
+import { CLOTHS, awning } from './cloth.js';
 import { HALF, WOODS, arbour, deck, planters, rolls, shaded } from './furniture.js';
 import { shade } from './light.js';
 import { CELLS } from './sheet-cells.js';
 import { SURFACE } from './surfaces.js';
 
 const STONES = [[0.74, 0.70, 0.62], [0.70, 0.67, 0.63], [0.76, 0.70, 0.58]], WATER = [0.42, 0.58, 0.60], WET = [0.55, 0.69, 0.70], EARTH = [0.36, 0.27, 0.19];
-/** Cloth over a stall: always one muted colour beside undyed linen. */
-const CLOTHS = [[0.62, 0.34, 0.27], [0.36, 0.48, 0.50], [0.52, 0.53, 0.33], [0.70, 0.55, 0.31]], LINEN = [0.86, 0.81, 0.70];
 /** So far everything reaches into the ground, so that nothing floats on a slope. */
 const ROOTS = 0.5;
 const SIDES = 10;
@@ -59,7 +58,7 @@ function seats(builder, place, roll, wood) {
 
 /** A table under cloth on four posts, with crates and baskets of fruit. */
 function stall(builder, place, roll, wood) {
-    const u = 1.75, v = 1.1, cloth = CLOTHS[Math.floor(roll() * CLOTHS.length)], strips = 7, wide = (u * 2 + 0.5) / strips;
+    const u = 1.75, v = 1.1, cloth = CLOTHS[Math.floor(roll() * CLOTHS.length)];
     for (const [pu, pv] of [[-u, -v], [u, -v], [u, v], [-u, v]]) box(builder, place, [pu - 0.07, pv - 0.07, pu + 0.07, pv + 0.07], -ROOTS, pv < 0 ? 2.1 : 2.55, wood, { lid: false });
     box(builder, place, [-u + 0.1, -v + 0.1, u - 0.1, 0.1], -ROOTS, 0.85, shaded(wood, 0.8), { foot: 0.7 });
     slab(builder, place, [-u, -v, u, 0.2], 0.9, shaded(wood, 1.1));
@@ -68,21 +67,7 @@ function stall(builder, place, roll, wood) {
         box(builder, place, [at, -v + 0.12, at + 0.65, -0.1], 0.9, 1.08, shaded(wood, 0.95));
         slab(builder, place, [at + 0.06, -v + 0.18, at + 0.59, -0.16], 1.1, fruit);
     }
-    // the cloth slopes to the front, where it hangs down a hand's breadth
-    for (let i = 0; i < strips; i++) {
-        const left = -u - 0.25 + i * wide, color = i % 2 ? LINEN : cloth, front = [left, -v - 0.45, 2.05], back = [left, v + 0.2, 2.65];
-        const [ax, ay] = place(0, 0), [bx, by] = place(0, -1), light = shade((bx - ax) * 0.3, (by - ay) * 0.3, 0.95);
-        const sheet = (corners, bright) => {
-            const first = builder.count;
-            for (const [cu, cv, z] of corners) builder.vertex(...place(cu, cv), z, cu, cv, ...color.map((part) => part * bright));
-            builder.triangle(first, first + 1, first + 2);
-            builder.triangle(first, first + 2, first + 3);
-        };
-        const over = ([cu, cv, z]) => [cu + wide, cv, z], down = [left, -v - 0.45, 1.83];
-        sheet([front, over(front), over(back), back], light);
-        sheet([down, over(down), over(front), front], shade(bx - ax, by - ay, 0) * 0.94);
-        sheet([back, over(back), over(front), front].map(([cu, cv, z]) => [cu, cv, z - 0.03]), 0.55); // from below
-    }
+    awning(builder, place, u + 0.25, [-v - 0.45, 2.05], [v + 0.2, 2.65], cloth);
 }
 
 /** The tree on a deck with benches: its kind and its height in metres; it is a plant like the others and stands on the ground. */

@@ -27,6 +27,16 @@ test('the same house looks the same every time, another one different', () => {
     assert.notDeepEqual(furnished(5).positions, furnished(6).positions);
 });
 
+test('one roof carries several kinds of things, and no two neighbours are the same', () => {
+    const kindsOf = (pick, hall) => { const seen = []; furnishRoof(createBuilder({ colors: true, surfaces: true, marks: true }), [outline, yard], LID, [1, 0], pick, { ...LOOK, hall, seen }); return seen; };
+    for (const pick of [1, 77, 4711, 90210]) {
+        const seen = kindsOf(pick, false);
+        assert.ok(new Set(seen.map(({ kind }) => kind)).size >= 6, `${pick}: ${seen.map(({ kind }) => kind)}`);
+        for (const one of seen) for (const other of seen) if (one !== other && one.kind === other.kind) assert.ok(Math.hypot(one.at[0] - other.at[0], one.at[1] - other.at[1]) > 10, `${pick}: ${one.kind}`);
+    }
+    assert.ok(kindsOf(3, true).some(({ kind }) => kind === 'skylight'));
+});
+
 test('nothing stands where a tower is, and a small roof stays empty', () => {
     const tower = { at: [10, 6], room: 6 };
     for (const [x, y] of points(furnished(3, { busy: [tower] }))) assert.ok(Math.hypot(x - 10, y - 6) > tower.room - 0.5);

@@ -1,8 +1,8 @@
-// What stands on a flat roof, so that it is no empty table: a hut over the stairs, decks of planks, arbours of beams, planters, skylights; and the ends of the beams that
+// What stands on a flat roof, so that it is no empty table: a hut over the stairs, decks of planks, arbours of beams, planters, tables, cloth on posts and on lines, skylights; and the ends of the beams that
 // carry it, sticking out of the walls below its edge. Which ones where comes from the number of the house. Pure.
 import { distanceToLine } from '../tiles/ask.js';
 import { box, placeAt } from './box.js';
-import { HALF, WOODS, arbour, deck, hut, planters, rolls, shaded, skylight } from './furniture.js';
+import { HALF, WOODS, arbour, deck, hut, planters, rolls, shaded, shelter, skylight, table, washing } from './furniture.js';
 import { inside } from './rings.js';
 import { SURFACE } from './surfaces.js';
 
@@ -10,6 +10,19 @@ import { SURFACE } from './surfaces.js';
 const FIELD = 7, EDGE = 1.1, MOST = 14, ON_HALL = 7, SHARE = 0.4, LOOKS = 400;
 /** The ends of beams: so far apart, so far out, so thick, so far below the edge of the roof; so many at most. */
 const BEAM = { every: 2.4, out: 0.55, thick: 0.26, below: 0.55, most: 60, wall: 5 };
+
+/** What there is, each with (builder, place, height of the roof, chance, wood, roof, vines, look of the house). */
+const THINGS = {
+    hut: (builder, place, z, roll, wood, roof, vines, look) => hut(builder, place, z, roll, wood, roof, look),
+    skylight: (builder, place, z, roll, wood, roof) => skylight(builder, place, z, roof),
+    arbour: (builder, place, z, roll, wood, roof, vines) => arbour(builder, place, z, roll, wood, roof, vines),
+    walk: (builder, place, z, roll, wood, roof, vines) => arbour(builder, place, z, roll, wood, roof, vines, { deep: 1.45, laths: 7, bare: roll() < 0.4 }), // long and narrow
+    deck: (builder, place, z, roll, wood, roof) => deck(builder, place, z, roll, wood, roof),
+    planters, shelter, table, washing
+};
+const KINDS = ['arbour', 'walk', 'planters', 'shelter', 'table', 'washing', 'deck'], HALL_KINDS = ['skylight', 'planters', 'table'];
+/** How much chance there is in which of the things comes next, beside how far away its like stands (1 / metres). */
+const CHANCE = 0.05;
 
 /** The free fields of a roof, in the order in which something is put there. rings: the outline and its yards; busy: what stands there already [{ at, room }] */
 function fields(rings, [ax, ay], busy, most, roll) {
@@ -36,19 +49,18 @@ function fields(rings, [ax, ay], busy, most, roll) {
 
 /**
  * rings: the outline of the house, anticlockwise, and its yards; lid: how high its flat roof is; along: the direction of its longest wall; pick: its number;
- * look: { wall, facade, trim }, floor: { surface, color } of the roof itself, hall: a large plain one; busy: what stands on it already; vines: a list for its painted leaves (furniture.js)
+ * look: { wall, facade, trim }, floor: { surface, color } of the roof itself, hall: a large plain one; busy: what stands on it already; vines: a list for its painted leaves (furniture.js); seen: a list for what came to stand where: { kind, at }
  */
-export function furnishRoof(builder, rings, lid, along, pick, { wall, facade, trim, floor, hall = false, busy = [], vines = null }) {
+export function furnishRoof(builder, rings, lid, along, pick, { wall, facade, trim, floor, hall = false, busy = [], vines = null, seen: stands = [] }) {
     const roll = rolls(pick), taken = fields(rings, along, busy, hall ? ON_HALL : MOST, roll), wood = WOODS[pick % WOODS.length];
     const roof = { lid, along, ...floor };
+    // the same thing never stands twice side by side
+    const seldom = (at) => (hall ? HALL_KINDS : KINDS).map((kind) => ({ kind, near: stands.reduce((sum, one) => sum + (one.kind === kind ? 1 / Math.hypot(one.at[0] - at[0], one.at[1] - at[1]) : 0), 0) + roll() * CHANCE })).reduce((a, b) => (b.near < a.near ? b : a)).kind;
     taken.forEach(({ at }, i) => {
-        const turned = roll() < 0.5 ? along : [-along[1], along[0]], place = placeAt(at, turned), draw = roll();
+        const turned = roll() < 0.5 ? along : [-along[1], along[0]], place = placeAt(at, turned), kind = !i && taken.length > 1 ? 'hut' : seldom(at);
+        stands.push({ kind, at });
         builder.paint(SURFACE.plain);
-        if (!i && taken.length > 1) hut(builder, place, lid, roll, wood, roof, { wall, facade, trim });
-        else if (hall && draw < 0.45) skylight(builder, place, lid, roof);
-        else if (draw < 0.62) arbour(builder, place, lid, roll, wood, roof, vines);
-        else if (draw < 0.8) deck(builder, place, lid, roll, wood, roof);
-        else planters(builder, place, lid, roll, wood, roof, vines);
+        THINGS[kind](builder, place, lid, roll, wood, roof, vines, { wall, facade, trim });
     });
 }
 
