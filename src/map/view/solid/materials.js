@@ -53,6 +53,8 @@ export const shared = {
     opened: { value: 0 },
     /** The direction "to the right" on the ground, as the eye sees it: upright pictures turn to it. */
     right: { value: new Vector2(1, 0) },
+    /** Where the light on the trees comes from, as the eye sees it: to the right, up, towards the eye (three/foliage.js). */
+    sunny: { value: new Vector3(0, 0, 1) },
     /** What covers the land far away (country.js), and where: the middle of it, and 1 when it is known. */
     cover: { value: null },
     coverAt: { value: new Vector3() },

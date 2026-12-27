@@ -2,33 +2,36 @@
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter } from 'three';
 import { artPath } from '../../../art.js';
 import { canvasOf, decorImage, treeImage } from '../../drawn.js';
-import { AIR, CELLS, CELL_PX, FILES, SHEET_SIDE, padsOf } from '../../three/sheet-cells.js';
-import { apple, blossoms, clumpOf, drawnPad, thicketOf } from './clumps.js';
-import { boughsOf, drawnTier } from './tiers.js';
+import { TIERS } from '../../three/conifers.js';
+import { AIR, CELLS, CELL_PX, FILES, SHEET_SIDE } from '../../three/sheet-cells.js';
+import { apples, cardOf, drawnBark, drawnBlossoms, drawnPad } from './clumps.js';
+import { drawnTier } from './tiers.js';
 
 const TREE = { oak: 0, linden: 1, fir: 2, blossom: 3, spruce: 2, poplar: 1, apple: 0 };
 const DECOR = { grass: 0, tall: 0, reeds: 0, fern: 0, signpost: 0, flowers: 1, clover: 1, poppies: 1, bells: 1 }; // everything else is a bush
-/** What a cell with a pad of leaves shows: { of: which pad it is, add: what hangs on it }. */
-const PAD = Object.fromEntries(Object.entries({ leaves: null, fruit: apple, petals: blossoms }).flatMap(([kind, add]) => padsOf(kind).map((name, of) => [name, { of, add }])));
+const kindOf = (name) => name.split('-')[0], numberOf = (name) => Number(name.split('-')[1] ?? 1) - 1;
 /** What is drawn by code where the painted picture is missing. */
-function drawn(name) {
-    if (name === 'boughs' || name === 'tip') return drawnTier();
-    if (name in PAD) return drawnPad(CELL_PX);
+function drawn(file, name) {
+    const tier = TIERS.find((one) => one.cell === CELLS[name]);
+    if (tier) return drawnTier(tier.cut);
+    if (file === 'tree-petals') return drawnBlossoms(CELL_PX);
+    if (name === 'bark') return drawnBark(CELL_PX);
+    if (['leaves', 'fruit', 'petals'].includes(kindOf(name))) return drawnPad(CELL_PX);
     const image = name in TREE ? treeImage(TREE[name]) : decorImage(DECOR[name] ?? 3), [canvas, ctx] = canvasOf(image.width, image.height);
     ctx.putImageData(image, 0, 0);
     return canvas;
 }
-/** What a cell shows is made from its pictures. */
-const MADE = {
-    ...Object.fromEntries(Object.entries(PAD).map(([name, { of, add }]) => [name, ([pad]) => clumpOf(pad, CELL_PX, of, add)])),
-    ...Object.fromEntries(['bush', 'shrub', 'roses', 'berries'].map((name) => [name, ([bush]) => thicketOf(bush, CELL_PX)])),
-    boughs: (tiers) => boughsOf(tiers, CELLS.boughs, CELL_PX), tip: (tiers) => boughsOf(tiers, CELLS.tip, CELL_PX)
-};
+/** pictures: what belongs into the cell -> what it shows */
+function made(name, pictures) {
+    if (kindOf(name) === 'fruit') return cardOf(pictures, CELL_PX, numberOf(name), apples);
+    if (kindOf(name) === 'petals') return cardOf(pictures, CELL_PX);
+    return pictures[0];
+}
 /** -> the painted picture, or the one drawn by code */
 const load = (file, name) => new Promise((done) => {
     const painted = new Image();
     painted.onload = () => done(painted);
-    painted.onerror = () => done(drawn(name));
+    painted.onerror = () => done(drawn(file, name));
     painted.src = artPath(`sprites/${file}`);
 });
 
@@ -41,9 +44,9 @@ export function plantSheet(onChange) {
     texture.magFilter = LinearFilter;
     let last = Promise.resolve(); // what is made here is made one after the other, with a pause for the map in between
     const inTurn = (make) => {
-        const made = last.then(() => new Promise((next) => setTimeout(next))).then(make);
-        last = made.catch(() => {});
-        return made;
+        const done = last.then(() => new Promise((next) => setTimeout(next))).then(make);
+        last = done.catch(() => {});
+        return done;
     };
     let missing = 0; // so many plants are still to come; with the last of them on the graphics card the page need not keep the sheet, too
     texture.onUpdate = () => { if (!missing) canvas.width = canvas.height = 1; };
@@ -51,7 +54,7 @@ export function plantSheet(onChange) {
         missing += 1;
         const x = (cell % SHEET_SIDE) * CELL_PX, y = Math.floor(cell / SHEET_SIDE) * CELL_PX;
         const pictures = Promise.all([FILES[name]].flat().map((file) => load(file, name)));
-        pictures.then((sources) => (MADE[name] ? inTurn(() => MADE[name](sources)) : sources[0])).then((picture) => {
+        pictures.then((sources) => inTurn(() => made(name, sources))).then((picture) => {
             const w = picture.width, h = picture.height;
             // a little air around every picture, or its neighbour shows at the rim from afar
             const scale = (CELL_PX - AIR.side * 2) / Math.max(w, h);

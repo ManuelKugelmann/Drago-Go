@@ -30,6 +30,7 @@ import { unpack } from '../tiles/pack.js';
 import { thingsUnder } from '../tiles/ask.js';
 import { lightOf } from '../three/daylight.js';
 import { glowOf } from '../three/lanterns.js';
+import { sunnyFrom } from '../three/foliage.js';
 import { LIGHT, aimLight } from '../three/light.js';
 import { lightAt } from '../three/sun.js';
 import { eyeOf, firstLook, isFromAbove, overLand, pixelsPerMetre, sideways, turnTowards } from '../three/eye.js';
@@ -389,6 +390,7 @@ export function createView(container, { at, metres, on }) {
         shared.comingUp.value.set(COMING_UP_M[0] * details, COMING_UP_M[1] * details);
         shared.ends.value.set(BUILT.from + higher, BUILT.to + higher);
         shared.right.value.set(...right);
+        shared.sunny.value.set(...sunnyFrom(LIGHT, right, up));
         if (isFromAbove(view.pitch, above) !== above) {
             above = !above;
             if (above) on.above();

@@ -1,13 +1,13 @@
 // What the plants of the 3D map are drawn with: pictures that turn to the eye, trees with a body, and the shadows of both.
 import { DoubleSide, ShaderMaterial, Vector4 } from 'three';
-import { CARDS, TIERS, cutOf } from '../../three/conifers.js';
-import { BRANCHES, CROWNS, FADE_M, MASSES, TREES } from '../../three/crowns.js';
+import { TIERS, cutOf } from '../../three/conifers.js';
+import { BRANCHES, CROWNS, FADE_M, MASSES, STEM, STEMS, TREES } from '../../three/crowns.js';
 import { UPRIGHT } from '../../three/eye.js';
 import { SOFT, SOFTLY } from '../../three/foliage.js';
 import { SEE_THROUGH } from '../../three/sight.js';
 import { LIGHT } from '../../three/light.js';
 import { shadowWay } from '../../three/shadows.js';
-import { CELLS, PADS } from '../../three/sheet-cells.js';
+import { CELLS, HUNG } from '../../three/sheet-cells.js';
 import { COPPER, GREENS, LIGHTER, PETALS, TOGETHER } from '../../three/tones.js';
 import { CUT, FAR, GHOST, HAZE, LAND, ONCE, PLACE, shared } from './materials.js';
 
@@ -16,8 +16,6 @@ export const WIND = 'float wind(vec2 at) { float gust = 0.55 + 0.45 * sin(time *
 // Snow lies on what is light in the painting of a plant: there the light falls from above.
 const SNOWY = 'vec3 snowy(vec3 c) { return mix(c, vec3(0.92, 0.96, 1.0), 0.8 * weather.w * smoothstep(0.35, 0.72, c.g)); }';
 const vec3 = (row) => `vec3(${row.map((one) => one.toFixed(3)).join(', ')})`, list = (rows) => `vec3[${rows.length}](${rows.map(vec3).join(', ')})`;
-/** Leaves up to this brightness of the painted pad are left out where a crown is thinnest (the coats of clumps.js: 0.17, 0.33, 0.52 …). */
-const THIN = 0.5;
 // Every plant has a green of its own (three/tones.js). own: 0 .. 1, by chance.
 const TONE = `const vec3 greens[${GREENS.length}] = ${list(GREENS)};
     vec3 toneOf(vec2 at, float own, float light) {
@@ -86,116 +84,131 @@ export function plantMaterial(sheet, side) {
     });
 }
 
+const point = (n) => n.toFixed(4), points = (row) => `float[${row.length}](${row.map(point).join(', ')})`;
+/** How round the masses of leaves are: so much of their light is that of a ball of their own, the rest that of the whole crown; and how much the painted dabs stand out: the edge between sun and shade runs along them. cone: the two sides of a conifer differ more, by the light to the right, up and towards the eye. */
+const ROUND = { mass: 0.38, crown: 0.42, dabs: 0.85, cone: [1.7, 1, 0.7] };
+/** Bark in the shade and in the sun, as factors on the painted one. */
+const BARK = { dim: [0.62, 0.66, 0.76], lit: [1.14, 1.08, 0.98] };
+
 /**
- * Trees with a body (three/crowns.js), one per entry of the attribute spot as above; part: which of its squares. A clump turns to
- * the eye wherever it sits on the crown; its light is that of a ball, so the clumps look like one crown. As in the
- * paintings beside them it comes from the upper left, wherever the eye is.
+ * Trees with a body (three/crowns.js), one per entry of the attribute spot as above; part: which of its squares. The stem and its branches are strips that turn to the eye, lit as round
+ * ones, with the bark running round them; a mass of leaves is a card that faces the eye wherever it sits on the crown, lit as a ball on a larger ball; the tiers of a conifer are cones of leaning cards.
  */
 export function crownMaterial(sheet, side) {
-    const four = (rows) => ({ value: rows.map((row) => new Vector4(...row)) });
+    const four = (rows) => ({ value: rows.map((row) => new Vector4(...row)) }), firsts = TIERS.map((_, i) => TIERS.slice(0, i).reduce((sum, { cards }) => sum + cards, 0));
     return new ShaderMaterial({
-        uniforms: { ...shared, sheet: { value: sheet }, body: four(CROWNS.body), trunk: four(CROWNS.trunk), lit: four(CROWNS.lit), dim: four(CROWNS.dim),
-            tier: four(TIERS.map(({ low, high, foot, head }) => [low, high, foot, head])), cut: four(TIERS.map(cutOf)), card: four(TIERS.map(({ wide, cell }) => [wide, cell, 0, 0])) },
-        vertexShader: `attribute vec4 spot; attribute float part; uniform vec2 right; uniform float time, bodies; uniform vec4 body[${TREES}], trunk[${TREES}], lit[${TREES}], dim[${TREES}], tier[${TIERS.length}], cut[${TIERS.length}], card[${TIERS.length}];
-            varying vec2 vUv; varying vec3 vLit, vDim, vTone, vSoft; varying float vSun, vThere, vThin; ${FAR} ${LAND} ${UPRIGHT} ${WIND} ${OPEN} ${CHANCE} ${TONE} ${AGAINST()}
+        uniforms: { ...shared, sheet: { value: sheet }, body: four(CROWNS.body), lit: four(CROWNS.lit), dim: four(CROWNS.dim), masses: four(CROWNS.masses),
+            tier: four(TIERS.map(({ low, high, foot, head }) => [low, high, foot, head])), cut: four(TIERS.map(cutOf)), card: four(TIERS.map(({ wide, cell, cards }, i) => [wide, cell, cards, firsts[i]])) },
+        vertexShader: `attribute vec4 spot; attribute float part; uniform vec3 sunny; uniform vec2 right; uniform float time, bodies; uniform vec4 body[${TREES}], lit[${TREES}], dim[${TREES}], masses[${CROWNS.masses.length}], tier[${TIERS.length}], cut[${TIERS.length}], card[${TIERS.length}];
+            varying vec2 vUv; varying vec3 vLit, vDim, vSoft, vBall; varying float vSun, vThere, vWhat; ${FAR} ${LAND} ${UPRIGHT} ${WIND} ${OPEN} ${CHANCE} ${TONE} ${AGAINST()}
+            const float stemAt[8] = ${points(STEMS.flatMap(({ at }) => at))}, stemHalf[8] = ${points(STEMS.flatMap(({ half }) => half))};
             void main() { float treeM = spot.z * stoop(spot.xy);
                 vec3 foot = vec3(spot.xy, land(spot.xy));
                 int kind = int(spot.w + 0.5);
                 float afar = smoothstep(bodies, bodies + ${FADE_M}.0, length((viewMatrix * vec4(foot, 1.0)).xyz) + 30.0 * chance(1.0)), cell = spot.w;
-                vThere = (part < -0.5 ? afar : 1.0 - afar) * open(foot, treeM); vSun = -1.0; vThin = 0.0; vLit = vDim = vec3(0.0); vSoft = vec3(1.0, 1.0, 0.0); // how open to the sky, how much it faces up, how much light comes through
-                vTone = kind <= ${CELLS.linden} && chance(41.0) * ${COPPER.oneIn}.0 < 1.0 ? ${vec3(COPPER.tone)} : toneOf(spot.xy, chance(31.0), chance(37.0));
+                vThere = (part < -0.5 ? afar : 1.0 - afar) * open(foot, treeM);
                 if (vThere <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-                vec4 form = body[kind], stem = trunk[kind];
-                // no tree has the growth of the next one: broad and low, or narrow and high, the crown higher or lower on its trunk
-                float broad = chance(71.0), girth = mix(0.82, 1.2, broad);
-                form = vec4(form.x + mix(0.03, -0.05, broad), form.y * mix(0.55, 1.28, broad), form.z * mix(1.4, 0.74, broad), form.w * mix(0.88, 1.12, broad)); // the clumps themselves are large: the way they lie apart has to differ much
-                vec2 at = position.xy;
-                float sway = wind(spot.xy), tall = treeM * grown() * stands(spot.xy);
-                vec4 seen; float sunward = against(foot.xy);
-                if (part < 0.5) {
-                    if (part < -0.5) vSoft.z = sunward * at.y;
-                    // the crown throws its shade on the trunk: below -1, the lower the darker (see the fragment shader)
-                    if (part > -0.5) { vSun -= at.y; vLit.x = 2.0 * at.x; at *= vec2(stem.y * 2.0, stem.x); }
-                    seen = viewMatrix * vec4(foot + vec3(right * (at.x * (part < -0.5 ? girth : 1.0) + sway * at.y) * treeM, 0.0) + (part < -0.5 ? uprightAt(foot) : vec3(0.0, 0.0, 1.0)) * at.y * tall, 1.0);
-                } else if (stem.w > 0.5) {
-                    // a card of a conifer: it leans against the trunk, every tier is turned against the one below, every other card is mirrored
-                    float n = part - 1.0; int row = int(n / ${CARDS}.0); float side = n - float(row) * ${CARDS}.0;
+                // what it is: 0 the painted tree, 1 bark, 2 leaves; how open to the sky, how much it faces up, how much light comes through; where on its own ball it is, and how round that is
+                vWhat = part < -0.5 ? 0.0 : 1.0; vSoft = vec3(1.0, 1.0, 0.0); vBall = vec3(0.0); vSun = 0.5;
+                vec3 tone = kind <= ${CELLS.linden} && chance(41.0) * ${COPPER.oneIn}.0 < 1.0 ? ${vec3(COPPER.tone)} : toneOf(spot.xy, chance(31.0), chance(37.0));
+                vLit = lit[kind].rgb * tone; vDim = dim[kind].rgb * tone;
+                vec4 form = body[kind]; bool conifer = form.x == 0.0;
+                // no tree has the growth of the next one: broad and low, or narrow and high, and its stem is bent a little
+                float broad = chance(71.0), girth = mix(0.86, 1.16, broad), high = mix(1.12, 0.90, broad);
+                vec2 at = position.xy, bent = (vec2(chance(81.0), chance(82.0)) - 0.5) * (conifer ? 0.02 : 0.16);
+                float sway = wind(spot.xy), tall = treeM * grown() * stands(spot.xy), sunward = against(foot.xy), n = part - ${STEM}.0, up = min(1.0, grown()) * stands(spot.xy);
+                vec4 seen;
+                if (part < -0.5) {
+                    vLit = tone; vSoft.z = sunward * at.y;
+                    seen = viewMatrix * vec4(foot + vec3(right * (at.x * girth + sway * at.y) * treeM, 0.0) + uprightAt(foot) * at.y * tall, 1.0);
+                } else if (n < -0.5) {
+                    // a piece of the stem
+                    int i = int(part + 0.5) + (conifer ? 4 : 0);
+                    float h = mix(stemAt[i], stemAt[i + 1], at.y);
+                    seen = viewMatrix * vec4(foot + vec3((bent * h * h + right * (at.x * 2.0 * mix(stemHalf[i], stemHalf[i + 1], at.y) * mix(0.9, 1.15, broad) + sway * h * h)) * treeM, h * tall), 1.0);
+                    // the crown throws its shade on it, and so does the grass at its foot
+                    vBall = vec3(2.0 * at.x, 0.0, 1.0); vSoft.x = (conifer ? mix(0.9, 0.5, smoothstep(0.08, 0.2, h)) : mix(1.0, 0.68, smoothstep(0.22, 0.46, h))) * mix(0.78, 1.0, smoothstep(0.0, 0.05, h));
+                    // one half of the bark is to be seen, another one from every side
+                    float turned = abs(fract(atan(right.y, right.x) / 6.2832 + chance(5.0)) * 2.0 - 1.0);
+                    cell = ${CELLS.bark}.0; at = vec2(mix(-0.47, 0.0, turned) + (at.x + 0.5) * 0.47, 0.04 + 0.92 * h);
+                } else if (conifer) {
+                    // a card with boughs: it leans against the stem
+                    int row = ${TIERS.slice(1).map((_, i) => `n < card[${i + 1}].w - 0.5 ? ${i} : `).join('')}${TIERS.length - 1};
                     vec4 lie = tier[row], piece = cut[row];
-                    float around = 6.2832 * (chance(2.0) + (side + 0.37 * float(row)) / ${CARDS}.0);
-                    vec2 way = vec2(cos(around), sin(around)), across = vec2(-way.y, way.x);
-                    float high = mix(lie.x, lie.y, at.y);
-                    vec2 off = (way * mix(lie.z, lie.w, at.y) + across * at.x * card[row].x) * mix(0.86, 1.14, broad) + right * sway * high * 1.4;
-                    seen = viewMatrix * vec4(foot + vec3(off * treeM, high * tall), 1.0);
-                    vec3 outward = normalize(vec3(way + across * at.x * 1.2, 0.5));
-                    vSun = (0.5 + 0.5 * dot(outward, vec3(${LIGHT.map((part) => part.toFixed(3)).join(', ')}))) ;
-                    vSoft = vec3(mix(0.5, 1.0, at.y) * mix(0.8, 1.0, high), 0.35 + 0.5 * at.y, sunward * smoothstep(0.2, 0.9, abs(at.x) + 0.45 * (1.0 - at.y)));
-                    vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = card[row].y;
-                    if (mod(side, 2.0) > 0.5) at.x = -at.x;
+                    // seen from high above every other tier stands across the one below, so that the tree is a star and no square
+                    float steep = smoothstep(0.66, 0.92, normalize(cameraPosition - foot).z), side = n - card[row].w, turned = 6.2832 * side / card[row].z + 0.5 * (chance(float(row) + 2.0) - 0.5) + mod(float(row), 2.0) * 0.7854 * steep;
+                    // to the eye, then round the stem
+                    vec2 ahead = normalize(cameraPosition.xy - foot.xy + 20.0 * vec2(right.y, -right.x)), way = ahead * cos(turned) + vec2(-ahead.y, ahead.x) * sin(turned), across = vec2(-way.y, way.x);
+                    float h = mix(lie.x, lie.y, at.y);
+                    vec2 off = (way * mix(lie.z, lie.w, at.y) + across * at.x * card[row].x) * mix(0.90, 1.16, broad) + right * sway * h * 1.4;
+                    seen = viewMatrix * vec4(foot + vec3(off * treeM, h * tall), 1.0);
+                    // a card that is seen from its edge or from behind is left out
+                    vec3 faces = normalize(vec3(way * (lie.y - lie.x), lie.z - lie.w)); float facing = dot(faces, normalize(cameraPosition - foot - vec3(way * lie.z * treeM, 0.5 * (lie.x + lie.y) * tall)));
+                    vThere *= smoothstep(0.10, 0.30, facing);
+                    if (vThere <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+                    vec3 outward = normalize(vec3(way + across * at.x * 2.2, 0.30 + 0.9 * steep));
+                    vWhat = 2.0; vSun = 0.44 + 0.80 * dot(mat3(viewMatrix) * outward, sunny * ${vec3(ROUND.cone)});
+                    vSoft = vec3(row == ${TIERS.length - 1} ? 1.0 : mix(1.0, 0.36, smoothstep(0.32, 0.78, at.y)), 0.60 + 0.20 * at.y, sunward * smoothstep(0.2, 0.9, abs(at.x) + 0.45 * (1.0 - at.y)));
+                    cell = card[row].y;
+                    if ((row > 1) != (chance(5.0) > 0.5)) at.x = -at.x; // no picture is there twice the same way round
                     at = vec2(piece.x + (at.x + 0.5) * piece.z - 0.5, piece.y + at.y * piece.w);
                 } else {
-                    if (part > ${MASSES + BRANCHES.count}.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-                    float airy = chance(51.0); // one tree is dense, through the next one sees the sky here and there
-                    bool branch = part > ${MASSES}.5;
-                    float n = branch ? part - ${MASSES + 1 - BRANCHES.first}.0 : part - 1.0, high = 1.0 - (n + 0.5) / ${MASSES - 1}.0 * 1.34, around = 2.39996 * n + 6.2832 * chance(2.0), size = form.w * (0.94 - 0.14 * airy + 0.3 * chance(part + 3.0));
-                    vec3 way = vec3(vec2(cos(around), sin(around)) * sqrt(max(0.0, 1.0 - high * high)), high);
+                    bool branch = n > ${MASSES}.0 - 0.5; float m = branch ? n - ${MASSES}.0 : n;
+                    vec4 mass = masses[int((chance(61.0) < 0.5 ? form.y : form.z) * ${MASSES}.0 + m + 0.5)];
+                    float turned = 6.2832 * chance(2.0), which = floor(mass.w), size = fract(mass.w) * mix(0.92, 1.12, chance(m + 3.0));
+                    vec3 out_ = vec3((mat2(cos(turned), sin(turned), -sin(turned), cos(turned)) * mass.xy + (vec2(chance(m + 91.0), chance(m + 97.0)) - 0.5) * 0.05) * girth, mass.z * high);
+                    float h = form.x + out_.z;
                     if (branch) {
-                        // from the trunk up into its clump, thinner and thinner, made of the bark of the painted trunk
-                        vec3 from = foot + vec3(0.0, 0.0, (${BRANCHES.low} + ${BRANCHES.climb} * (n - ${BRANCHES.first}.0)) * tall), to = foot + vec3(way.xy * form.y * 0.8 * treeM + right * sway * form.x * 1.4 * treeM, (form.x + way.z * form.z - 0.05) * tall);
-                        vec4 low = viewMatrix * vec4(from, 1.0), end = viewMatrix * vec4(to, 1.0); vec2 along = normalize(end.xy - low.xy + 0.0001);
-                        seen = mix(low, end, at.y); seen.xy += vec2(along.y, -along.x) * at.x * 2.0 * mix(${BRANCHES.foot}, ${BRANCHES.tip}, at.y) * treeM * min(1.0, grown()) * stands(spot.xy);
-                        vLit.y = 0.22 + 0.34 * at.y; at = vec2(at.x * ${(BRANCHES.bark[0] * 2).toFixed(3)}, ${BRANCHES.bark[1].toFixed(2)} + ${BRANCHES.bark[2]} * at.y);
+                        if (length(mass.xy) < ${point(BRANCHES.out)}) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+                        // from the stem up into its mass, thinner and thinner; it is drawn before the shade of the leaves around it
+                        float low = ${point(BRANCHES.low)} + ${point(BRANCHES.climb)} * m, end = h - 0.42 * size;
+                        vec4 from = viewMatrix * vec4(foot + vec3((bent * low * low + right * sway * low * low) * treeM, low * tall), 1.0), to = viewMatrix * vec4(foot + vec3((out_.xy * 0.80 + bent * end * end + right * sway * end * 1.4) * treeM, end * tall), 1.0);
+                        vec2 along = normalize(to.xy - from.xy + 0.0001);
+                        seen = mix(from, to, at.y); seen.xy += vec2(along.y, -along.x) * at.x * 2.0 * mix(${point(BRANCHES.foot)}, ${point(BRANCHES.tip)}, at.y) * treeM * up; seen.z += 0.05 * treeM * at.y;
+                        vBall = vec3(2.0 * at.x, 0.0, 1.0); vSoft.x = 0.60;
+                        cell = ${CELLS.bark}.0; at = vec2(-0.4 + 0.3 * at.x, 0.1 + 0.6 * at.y);
                     } else {
-                    // the last one is the dark heart of the crown, so nobody looks through between the others
-                    bool heart = part > ${MASSES}.0 - 0.5;
-                    if (heart) { way = vec3(0.0, 0.0, mix(0.2, -0.6, broad)); size = form.w * mix(1.3, 1.0, airy) * mix(1.0, 0.86, broad); } // lower in a broad crown: from above it would be a hole
-                    // every clump moves a little on its own
-                    float stir = heart ? 0.0 : 0.010 * sin(time * (1.6 + chance(part + 7.0)) + 6.2832 * chance(part + 11.0));
-                    vec3 middle = foot + vec3(way.xy * form.y * treeM + right * (sway * (form.x + way.z * form.z) * 1.4 + stir) * treeM, (form.x + way.z * form.z + stir * 0.7) * tall);
-                    vec2 off = vec2(at.x, at.y - 0.5) * 2.0;
-                    float turn = dot(way.xy, right) * -0.5 + (chance(part + 20.0) - 0.5) * 0.4; // the clumps at the sides lean outwards
-                    vec2 turned = vec2(off.x * cos(turn) - off.y * sin(turn), off.x * sin(turn) + off.y * cos(turn));
-                    seen = viewMatrix * vec4(middle, 1.0);
-                    seen.xy += turned * size * treeM * min(1.0, grown()) * stands(spot.xy);
-                    vec3 outward = normalize(vec3(way.xy, way.z * 0.9 + 0.1) + (vec4(turned, 0.0, 0.0) * viewMatrix).xyz * 0.55);
-                    vSun = 0.5 + 0.5 * dot(outward, vec3(${LIGHT.map((part) => part.toFixed(3)).join(', ')}));
-                    // underneath and in the heart little light comes in; at the rim of the crown it shines through the leaves
-                    vec2 aside = vec2(dot(way.xy, right) * form.y + turned.x * size, way.z * form.z + turned.y * size) / (vec2(form.y, form.z) + size * 0.6);
-                    vSoft = heart ? vec3(0.42, 0.3, 0.0) : vec3(mix(0.34, 1.0, smoothstep(-1.0, 0.45, aside.y)), 0.5 + 0.5 * outward.z, sunward * smoothstep(0.45, 1.05, length(aside)));
-                    if (heart) vSun = 0.06;
-                    // the dark leaves behind the others are left out here and there, most at the rim of the crown: gaps between leaves
-                    else vThin = ${THIN.toFixed(2)} * smoothstep(0.35, 1.25, 0.55 * airy + 0.45 * chance(part + 60.0) + 0.55 * length(aside) - 0.25);
-                    vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = stem.z + floor(chance(part + 83.0) * ${PADS}.0); // hardly two clumps side by side are the same picture
+                        bool heart = m > ${MASSES}.0 - 1.5;
+                        // every mass moves a little on its own
+                        float stir = heart ? 0.0 : 0.008 * sin(time * (1.6 + chance(m + 7.0)) + 6.2832 * chance(m + 11.0));
+                        vec2 off = vec2(at.x, at.y - 0.5) * 2.0;
+                        float leans = dot(out_.xy, right) * -1.3 + (chance(m + 20.0) - 0.5) * 0.35; // the masses at the sides hang outwards
+                        vec2 ball = vec2(off.x * cos(leans) - off.y * sin(leans), off.x * sin(leans) + off.y * cos(leans));
+                        seen = viewMatrix * vec4(foot + vec3((out_.xy + bent * h * h + right * (sway * h * 1.4 + stir)) * treeM, (h + stir * 0.7) * tall), 1.0);
+                        seen.xy += ball * size * treeM * up;
+                        vec3 outward = normalize(vec3(out_.xy, out_.z * 0.9 + 0.05));
+                        vWhat = 2.0; vBall = vec3(ball, ${point(ROUND.mass)}); vSun = 0.42 + ${point(ROUND.crown)} * dot(mat3(viewMatrix) * outward, sunny);
+                        // underneath and in the heart little light comes in; at the rim of the crown it shines through the leaves
+                        vec2 aside = vec2(dot(out_.xy, right) + ball.x * size, out_.z + ball.y * size) / 0.36;
+                        vSoft = heart ? vec3(0.40, 0.3, 0.0) : vec3(mix(0.40, 1.0, smoothstep(-0.85, 0.35, aside.y)), 0.5 + 0.35 * outward.z + 0.15 * ball.y, sunward * smoothstep(0.45, 1.05, length(aside)));
+                        if (heart) vSun = 0.02;
+                        // some of them are hung with fruit or petals; mirrored, every card is two
+                        cell = form.w > 0.0 && mod(m, 2.0) < 0.5 ? form.w + mod(m * 0.5, ${HUNG}.0) : ${CELLS.leaves}.0 + which;
+                        if (chance(m + 83.0) > 0.5) at.x = -at.x;
                     }
                 }
                 vec2 place = vec2(mod(cell, ${side}.0), floor(cell / ${side}.0));
                 vUv = vec2((place.x + 0.5 + at.x) / ${side}.0, 1.0 - (place.y + 1.0 - at.y) / ${side}.0);
                 vSeen = seen.xyz; gl_Position = projectionMatrix * seen;
             }`,
-        fragmentShader: `uniform sampler2D sheet; uniform float worked; uniform vec2 right; varying vec2 vUv; varying vec3 vLit, vDim, vTone, vSoft; varying float vSun, vThere, vThin; ${HAZE} ${SNOWY} ${LEAFY} ${SOFT}
+        fragmentShader: `uniform sampler2D sheet; uniform vec3 sunny; varying vec2 vUv; varying vec3 vLit, vDim, vSoft, vBall; varying float vSun, vThere, vWhat; ${HAZE} ${SNOWY} ${LEAFY} ${SOFT}
             void main() {
                 vec4 c = texture2D(sheet, vUv);
                 float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * vThere;
                 if (a < 0.05 || length(vSeen) > ends.y) discard;
                 vec3 paint = c.rgb / max(c.a, 0.01);
-                if (vSun >= 0.0) {
-                    float tone = paint.g;
-                    if (vThin > 0.0 && paint.r - paint.b < 0.12) { a *= smoothstep(vThin - 0.05, vThin + 0.05, tone); if (a < 0.05) discard; }
-                    // the leaves have a form: painted light is high, and where the ground falls away towards the sun it catches the light
-                    float slope = 0.0;
-                    if (worked > 0.0) { vec4 next = texture2D(sheet, vUv + vec2(0.045 * dot(right, vec2(${LIGHT.slice(0, 2).map((part) => part.toFixed(3)).join(', ')})), 0.036) / ${side}.0); slope = clamp(tone - next.g, -0.22, 0.3); }
-                    vec3 own = vLit * vTone;
-                    vec3 leaves = leavesOf(own, vDim * vTone, vSun * mix(0.7, 1.0, vSoft.x) * 0.98 + (tone - 0.55) * 0.85 + slope * 0.75, vSoft.x * mix(${SOFTLY.pocket.toFixed(2)}, 1.0, smoothstep(0.12, 0.46, tone)), vSoft.y, vSoft.z * tone * weather.x);
-                    // snow lies where the light falls on it
-                    leaves = mix(leaves, vec3(0.92, 0.96, 1.0), 0.85 * weather.w * smoothstep(0.5, 0.85, vSun * 0.9 + (tone - 0.55) * 0.8));
-                    paint = paint.r - paint.b > 0.12 ? mix(paint, vec3(0.92, 0.96, 1.0), 0.85 * weather.w * smoothstep(0.55, 0.75, tone)) : leaves;
+                float ball = dot(vec3(vBall.xy, sqrt(max(0.0, 1.0 - dot(vBall.xy, vBall.xy)))), sunny) * vBall.z;
+                if (vWhat > 1.5) {
+                    float tone = paint.g, sun = vSun + ball;
+                    if (paint.r - paint.b > 0.08) paint = mix(paint * mix(vec3(0.62, 0.66, 0.80), vec3(1.05, 1.02, 0.96), smoothstep(0.2, 0.9, sun)), vec3(0.92, 0.96, 1.0), 0.3 * weather.w * smoothstep(0.5, 0.8, sun)); // fruit and petals
+                    else {
+                        paint = leavesOf(vLit, vDim, sun + (tone - 0.52) * ${point(ROUND.dabs)}, vSoft.x * mix(${SOFTLY.pocket.toFixed(2)}, 1.0, smoothstep(0.10, 0.40, tone)), vSoft.y, vSoft.z * tone * weather.x);
+                        // snow lies where the light falls on it
+                        paint = mix(paint, vec3(0.92, 0.96, 1.0), 0.88 * weather.w * smoothstep(0.50, 0.72, vSoft.y * 0.75 + (tone - 0.5) * 0.9));
+                    }
                 }
-                else {
-                    // with the trunk some of the painted crown is cut out: of that only an uneven round is left
-                    float up = max(0.0, (-1.4 - vSun) / 0.6), rim = length(vec2(vLit.x, up)) + 0.5 * (paint.g - 0.25);
-                    if (vSun < -1.0) a *= 1.0 - step(0.001, up) * smoothstep(0.66, 0.74, rim);
-                    if (a < 0.05) discard;
-                    paint = snowy(mix(paint, softened(paint * vTone, vSoft.z * weather.x), leafy(paint))) * (1.0 - 0.5 * smoothstep(-1.35, -1.95, vSun)) * (1.0 - vLit.y);
-                }
+                else if (vWhat > 0.5) paint *= mix(${vec3(BARK.dim)}, ${vec3(BARK.lit)}, smoothstep(-0.1, 0.9, ball)) * vSoft.x;
+                else paint = snowy(mix(paint, softened(paint * vLit, vSoft.z * weather.x), leafy(paint)));
                 gl_FragColor = vec4(hazed(paint), a);
             }`,
         side: DoubleSide, ...CUT

@@ -22,6 +22,17 @@ export function bounced(open, own) {
     return Math.max(open, ((open * a + b) * open + c) * open);
 }
 
+/**
+ * Where the light on the trees with a body comes from, as the eye sees it: to the right, up, towards the eye. sun: its direction over the land; right, up: those of the eye (eye.js).
+ * As in the paintings it is always more above and beside a tree than before or behind it, and rather at its left, so that one sees the round form of every crown whichever way one looks.
+ */
+export function sunnyFrom(sun, right, up) {
+    const across = sun[0] * right[0] + sun[1] * right[1], high = sun[0] * up[0] + sun[1] * up[1] + sun[2] * up[2];
+    const near = sun[0] * right[1] * up[2] - sun[1] * right[0] * up[2] + sun[2] * (right[0] * up[1] - right[1] * up[0]);
+    const seen = [across - 0.22, 0.35 + 0.65 * high, 0.22 + 0.38 * near], length = Math.hypot(...seen);
+    return seen.map((part) => part / length);
+}
+
 const number = (n) => n.toFixed(4), vec3 = (row) => `vec3(${row.map(number).join(', ')})`, fit = ([slope, start]) => `own * ${number(slope)} + ${number(start)}`;
 /**
  * The same for a shader. leavesOf(own: the colour of the leaves in full light, dim: the painted one of their shade, sun: how much falls on them, 0 .. 1 and beyond,

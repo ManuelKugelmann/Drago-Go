@@ -52,7 +52,7 @@ PICTURES = {
     **dict.fromkeys([f'sprites/tree-{name}' for name in ('oak', 'linden', 'apple', 'poplar', 'fir', 'spruce')], dict(only=GREEN, limit=0.092, press=0.3, light=0.93, lines=THIN)),
     **dict.fromkeys(('sprites/bush', 'sprites/berry-bush', 'sprites/flowers'), meadow(0.83, 4, 0.08)),
     **dict.fromkeys(('sprites/bush-low', 'sprites/bush-flower', 'sprites/grass'), meadow(0.88, 0, 0.082)),
-    **dict.fromkeys([f'sprites/{name}' for name in ('grass-tall', 'grass-seed', 'reeds', 'fir-tier-1', 'fir-tier-2', 'fir-tier-3', 'fir-tier-4')], meadow(0.97, -5)),
+    **dict.fromkeys([f'sprites/{name}' for name in ('grass-tall', 'grass-seed', 'reeds')], meadow(0.97, -5)),
     **dict.fromkeys(('sprites/clover', 'sprites/fern', 'sprites/flowers-poppy', 'sprites/flowers-blue'), meadow(1.0, -9)),
     **dict.fromkeys(('adventure/ground-island-floor', 'adventure/ground-forest-floor'), dict(limit=0.1, press=0.25, light=0.96)),
     'adventure/ground-desert-low': dict(limit=0.105, press=0.25, light=0.95),

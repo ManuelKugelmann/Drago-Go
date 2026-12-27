@@ -1,50 +1,72 @@
-// Trees with a body: a painted trunk and a crown around it, so one can walk around them. The crown of a leaf tree is made of clumps
-// of leaves, that of a conifer of tiers (conifers.js). Pure numbers; the shader that sets them up is crownMaterial (view/solid/plant-materials.js). All lengths are parts of the height of the tree.
-import { CARDS, TIERS } from './conifers.js';
+// Trees with a body: a round stem with bark around it, boughs, and masses of leaves on cards, so one can walk around them. The crown of a leaf tree is made of
+// masses after our painted landscapes: few and large ones, loose ones at the rim, gaps with branches in between. That of a conifer is made of tiers (conifers.js).
+// Pure numbers; the shader that sets them up is crownMaterial (view/solid/plant-materials.js). All lengths are parts of the height of the tree.
+import { CARDS } from './conifers.js';
 import { CELLS } from './sheet-cells.js';
 
-/** So many squares make a crown: the cards of a conifer. */
-export const CLUMPS = CARDS * TIERS.length;
-/** Only so many of them are clumps of leaves in a leaf tree, few and large ones: calmer to look at, and less lies on top of each other; the last one is its dark heart. */
+/** The squares of a tree: the stem in so many pieces, one above the other, and the cards of a conifer or the masses and branches of a leaf tree. */
+export const STEM = 3;
+/** So many masses of leaves make a crown; the last one is its dark heart. */
 export const MASSES = 12;
-/** After the clumps come the branches of a leaf tree: each goes from the trunk to one of the lower clumps, the first of them to this one. low: where it leaves the trunk, climb: how much higher the next one does;
- * foot, tip: half its width at either end; bark: the piece of the painted trunk it is made of, half its width, where it begins and how long it is. */
-export const BRANCHES = { count: 6, first: 5, low: 0.27, climb: 0.022, foot: 0.026, tip: 0.008, bark: [0.035, 0.10, 0.15] };
 /** Up to some distance from the eye a tree has a body (bodies in map/quality.js), beyond it is a picture; over so many metres the one becomes the other. */
 export const FADE_M = 40;
+/** Each of the first so many masses is held by a branch from the stem. low: where the lowest one leaves it, climb: how much higher the next one does; foot, tip: half its width at either end; out: a mass nearer to the stem than that needs none. */
+export const BRANCHES = { count: CARDS - MASSES, low: 0.27, climb: 0.035, foot: 0.015, tip: 0.004, out: 0.1 };
+/** The stem, of a leaf tree and of a conifer: at these heights so wide to either side; it stands broad on its roots. */
+export const STEMS = [{ at: [0, 0.045, 0.20, 0.62], half: [0.088, 0.044, 0.032, 0.012] }, { at: [0, 0.04, 0.16, 0.70], half: [0.052, 0.029, 0.024, 0.010] }];
+
+/** How crowns are built. A mass: round the stem (degrees), so far out, so far above the middle of the crown, half its width, and which card (tree-card-1 … 8). The lit ones first: they are held by branches. */
+export const FORMS = {
+    // one calm dome with a flat foot
+    round: [[200, 0.17, 0.03, 0.203, 1], [272, 0.18, 0.01, 0.193, 0], [344, 0.17, 0.04, 0.193, 2], [56, 0.18, 0.02, 0.193, 1], [128, 0.17, 0, 0.203, 0], [20, 0.27, -0.07, 0.15, 3],
+        [0, 0, 0.12, 0.225, 0], [110, 0.28, -0.07, 0.15, 4], [200, 0.29, -0.08, 0.139, 3], [290, 0.28, -0.07, 0.15, 4], [240, 0.13, 0.17, 0.107, 6], [0, 0, -0.02, 0.225, 5]],
+    // great masses apart from each other, each on its branch
+    spread: [[140, 0.21, 0.13, 0.182, 1], [255, 0.22, 0.15, 0.171, 0], [335, 0.26, 0.04, 0.193, 4], [78, 0.27, 0.01, 0.193, 3], [195, 0.27, -0.02, 0.193, 1], [292, 0.28, -0.09, 0.161, 7],
+        [20, 0.05, 0.18, 0.203, 0], [32, 0.29, -0.12, 0.161, 6], [132, 0.29, -0.13, 0.161, 3], [232, 0.25, -0.16, 0.15, 5], [300, 0.08, 0.03, 0.182, 2], [0, 0, -0.04, 0.182, 5]],
+    // higher than broad
+    tall: [[60, 0.12, 0.17, 0.171, 1], [190, 0.13, 0.14, 0.182, 0], [310, 0.13, 0.1, 0.182, 2], [20, 0.18, 0, 0.182, 0], [135, 0.19, 0.01, 0.182, 1], [250, 0.19, -0.02, 0.182, 2],
+        [0, 0.02, 0.27, 0.15, 2], [325, 0.16, -0.12, 0.161, 7], [85, 0.17, -0.13, 0.161, 3], [205, 0.18, -0.13, 0.161, 4], [95, 0.22, 0.09, 0.096, 6], [0, 0, 0, 0.203, 5]],
+    // a high dome and a lower one that leans on it
+    twin: [[180, 0.22, -0.06, 0.171, 0], [40, 0.12, 0.05, 0.193, 1], [300, 0.13, 0.06, 0.182, 2], [100, 0.14, 0.08, 0.182, 0], [215, 0.28, -0.1, 0.139, 3], [150, 0.28, -0.08, 0.139, 6],
+        [10, 0.05, 0.18, 0.193, 0], [345, 0.21, -0.08, 0.161, 4], [70, 0.19, -0.1, 0.15, 3], [275, 0.19, -0.11, 0.15, 7], [200, 0.1, 0.1, 0.128, 6], [0, 0.04, -0.01, 0.203, 5]],
+    // a column
+    column: [[30, 0.05, 0.20, 0.10, 1], [210, 0.05, 0.14, 0.11, 0], [120, 0.06, 0.06, 0.12, 2], [300, 0.06, 0.01, 0.12, 1], [60, 0.06, -0.08, 0.12, 0], [240, 0.06, -0.13, 0.12, 2],
+        [0, 0, 0.29, 0.09, 2], [340, 0.06, -0.20, 0.11, 7], [160, 0.06, -0.23, 0.10, 7], [90, 0.07, 0.24, 0.05, 6], [270, 0.08, -0.03, 0.08, 6], [0, 0, -0.04, 0.14, 5]]
+};
+const NAMES = Object.keys(FORMS);
 
 const rgb = (hex) => [16, 8, 0].map((shift) => ((hex >> shift) & 255) / 255);
-// middle: height of the middle of the crown; wide, high: from there to its rim; clump: how large a clump is, half its side;
-// trunk: how much of the painted tree is its trunk (up to this height, so wide to
-// either side); lit, dim: the leaves in the sun and in the shade, taken from the paintings.
-const SHAPES = {
-    oak: { middle: 0.66, wide: 0.30, high: 0.19, clump: 0.21, trunk: [0.56, 0.24], lit: 0xb9c761, dim: 0x1f5040 },
-    linden: { middle: 0.66, wide: 0.29, high: 0.20, clump: 0.21, trunk: [0.56, 0.24], lit: 0xc6d06a, dim: 0x225a44 },
-    blossom: { middle: 0.67, wide: 0.30, high: 0.18, clump: 0.205, trunk: [0.56, 0.24], lit: 0xd3e276, dim: 0x2a5f40 },
-    apple: { middle: 0.67, wide: 0.29, high: 0.18, clump: 0.21, trunk: [0.56, 0.24], lit: 0xd7e76d, dim: 0x1f5238 },
-    poplar: { middle: 0.62, wide: 0.11, high: 0.29, clump: 0.15, trunk: [0.42, 0.12], lit: 0xc9cb50, dim: 0x2f5c36 }
+// middle: height of the middle of the crown; forms: the two it grows in; hung: what some of its masses are hung with; lit, dim: the leaves in the sun and in the shade, taken from the paintings.
+const KINDS = {
+    oak: { middle: 0.61, forms: ['spread', 'round'], lit: 0xbcc964, dim: 0x25524a },
+    linden: { middle: 0.57, forms: ['tall', 'twin'], lit: 0xbfcb6e, dim: 0x275a4a },
+    blossom: { middle: 0.62, forms: ['round', 'twin'], hung: 'petals', lit: 0xc2d072, dim: 0x2c5f4a },
+    apple: { middle: 0.62, forms: ['round', 'spread'], hung: 'fruit', lit: 0xb5c45e, dim: 0x24543e },
+    poplar: { middle: 0.56, forms: ['column', 'column'], lit: 0xbec45e, dim: 0x2b5842 },
+    fir: { lit: 0x97a95a, dim: 0x24463e },
+    spruce: { lit: 0x86a577, dim: 0x244a4c }
 };
-/** The colours of the conifers, and how much of the painted tree is trunk. */
-const CONIFERS = { fir: { trunk: [0.27, 0.2], lit: 0x9aac4c, dim: 0x1f4433 }, spruce: { trunk: [0.27, 0.2], lit: 0x86b492, dim: 0x1f464e } };
 /** Cells of the sheet below this number are trees. */
 export const TREES = 7;
-const rows = Array.from({ length: TREES }, (_, cell) => Object.entries({ ...SHAPES, ...CONIFERS }).find(([name]) => CELLS[name] === cell));
+const rows = Array.from({ length: TREES }, (_, cell) => Object.entries(KINDS).find(([name]) => CELLS[name] === cell)[1]);
+const rad = Math.PI / 180;
 
-/** What the shader looks up by the cell of the tree, four numbers each; the last one of trunk is 1 for a conifer. */
+/** What the shader looks up by the cell of the tree, four numbers each. body: height of the middle, its two forms, the first card of what it is hung with (−1: nothing); the middle is 0 for a conifer. */
 export const CROWNS = {
-    body: rows.map(([, { middle = 0, wide = 0, high = 0, clump = 0 }]) => [middle, wide, high, clump]),
-    trunk: rows.map(([name, { trunk }]) => [...trunk, { apple: CELLS.fruit, blossom: CELLS.petals }[name] ?? CELLS.leaves, name in CONIFERS ? 1 : 0]),
-    lit: rows.map(([, { lit }]) => [...rgb(lit), 1]),
-    dim: rows.map(([, { dim }]) => [...rgb(dim), 1])
+    body: rows.map(({ middle = 0, forms = NAMES, hung }) => [middle, NAMES.indexOf(forms[0]), NAMES.indexOf(forms[1]), hung ? CELLS[hung] : -1]),
+    lit: rows.map(({ lit }) => [...rgb(lit), 1]),
+    dim: rows.map(({ dim }) => [...rgb(dim), 1]),
+    /** The masses of all forms, one form after the other: x, y, z from the middle of the crown, and the card before the point and half the width behind it. */
+    masses: Object.values(FORMS).flat().map(([around, out, up, half, card]) => [Math.cos(around * rad) * out, Math.sin(around * rad) * out, up, card + half])
 };
 
 /**
  * The upright squares one tree is made of -> { corners: x, y, 0 of every corner, parts: which square it is, indices }
- * parts: −1 the painted tree for afar, 0 the trunk, 1 … CLUMPS the clumps and then the branches, or the cards.
+ * parts: −1 the painted tree for afar, 0 … the pieces of the stem, then the cards, or the masses and the branches.
  */
 export function treeSquares() {
     const corners = [], parts = [], indices = [];
-    for (let part = -1; part <= CLUMPS; part++) {
+    for (let part = -1; part < STEM + CARDS; part++) {
         const first = parts.length;
         corners.push(-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0);
         parts.push(part, part, part, part);

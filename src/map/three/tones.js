@@ -3,7 +3,7 @@
 // greens are factors on what is painted, petals are colours.
 
 /** From the yellow side to the blue one. */
-export const GREENS = [[1.06, 1.03, 0.78], [1.00, 1.01, 0.92], [0.91, 0.97, 0.98], [0.79, 0.91, 1.00]];
+export const GREENS = [[1.03, 1.02, 0.85], [1.00, 1.01, 0.92], [0.91, 0.97, 0.98], [0.79, 0.91, 1.00]];
 /** How much of a tone belongs to the place, the rest is the plant's own; and how much lighter or darker one is than another. */
 export const TOGETHER = 0.55, LIGHTER = 0.09;
 /** Here and there a copper beech stands among the broad trees. */
