@@ -1,5 +1,6 @@
 // What the page of all dragons (dragons.js) can lay side by side, as data. Pure.
 import { AGES as AGE_WORDS } from '../data/condition.js';
+import { AURAS } from '../data/dragonAuras.js';
 import { DRESSING } from '../data/dragonDressing.js';
 import { ELEMENTS, STYLES } from '../data/dragonElements.js';
 import { GROWN } from '../data/dragonHeads.js';
@@ -7,6 +8,7 @@ import { LASHES } from '../data/dragonLashes.js';
 import { BACK_FINS } from '../data/dragonBackFins.js';
 import { CLAWS } from '../data/dragonClaws.js';
 import { FINS } from '../data/dragonFins.js';
+import { EARS, GROWTHS, MATERIALS } from '../data/dragonGrowths.js';
 import { MARKS } from '../data/dragonMarks.js';
 import { MOODS } from '../data/dragonMoods.js';
 import { SHAPES } from '../data/dragonShapes.js';
@@ -46,12 +48,28 @@ const HORN_NAMES = { big: 'große Hörner', buds: 'Knospen', slate: 'Schieferhö
 const LASH_NAMES = { short: 'kurz', long: 'lang', swept: 'geschwungen', scales: 'Schuppen', feathers: 'Federn' };
 const TEETH_NAMES = { none: 'ohne (Schildkröte)', small: 'klein (Gecko)', flat: 'flach (Hirsch)', gnaw: 'Nagezähne (Hase)', hunter: 'Raubtier (Fuchs)', fangs: 'Eckzähne (Fledermaus)', fish: 'viele spitze (Hecht)', gator: 'große (Alligator)' };
 
+const EAR_NAMES = { none: 'ohne', disc: 'Ohrscheibe (Echse)', laid: 'schmal angelegt', fox: 'Fuchs', fennec: 'Wüstenfuchs', lynx: 'Luchs', round: 'rund (Dachs)', tiny: 'winzig', deer: 'Hirsch', hare: 'Hase', hanging: 'hängend', bat: 'Fledermaus', leaf: 'Blatt', fin: 'Flosse', gills: 'Kiemenäste (Axolotl)' };
+/** The parts that grow on its skin: name, names of their ways, name of what they are made of. */
+const GROWN_PARTS = {
+    ridge: ['Rückenkamm', { low: 'niedrig', high: 'hoch', triple: 'drei Reihen', tiers: 'fünf Reihen', double: 'zwei Reihen' }, 'Rückenkamm aus'],
+    crest: ['Schopf', { tuft: 'Büschel', comb: 'Kamm', mane: 'Mähne' }, 'Schopf aus'],
+    plume: ['Schwanzende', { fan: 'Fächer', fork: 'Gabel', tuft: 'Quaste', single: 'einzeln' }, 'Schwanzende aus'],
+    spurs: ['Sporne', { heels: 'Fersen', joints: 'Fersen und Ellbogen', fringe: 'Fransen' }, 'Sporne aus'],
+    skirt: ['Kragen und Ringe', { ruff: 'Halskrause', ruffs: 'zwei Halskrausen', collar: 'Kragen', hip: 'Rock', tail: 'Ringe am Schwanz', cuffs: 'Stulpen' }, 'Kragen aus'],
+    coat: ['Bewuchs', { back: 'Rücken', mane: 'Hals', thighs: 'Schenkel und Schultern', all: 'überall' }, 'Bewuchs aus'],
+};
+const MATERIAL_NAMES = { moss: 'Moos', fern: 'Farn', feather: 'Federn', down: 'Flaum', fur: 'Fell', scale: 'Schuppen', thorn: 'Horn', leaf: 'Blätter', web: 'Schwimmhaut', veil: 'Schleierflosse', weed: 'Seegras', plate: 'Panzerplatten', gill: 'Kiemen', quills: 'Stacheln', beads: 'Perlschuppen', frill: 'Hautfalten' };
+const AURA_NAMES = { none: 'nichts', embers: 'Funken', frost: 'Frostglitzer', drops: 'Tropfen', dust: 'Sandstaub', pollen: 'Blütenstaub', glints: 'Glimmer im Stein' };
+const NOTHING = { none: null };
+
 /** What a dragon can be put together of (kit.js): { key: of its look, name, choices: [[name, value]] }. A new part stands here and is there. */
 export const PARTS = [
     ['element', 'Element', ELEMENTS, ELEMENT_NAMES], ['style', 'Farbstil', STYLES, STYLE_NAMES], ['shape', 'Form', SHAPES, SHAPE_NAMES], ['stature', 'Statur', STATURES, STATURE_NAMES],
     ['snout', 'Schnauze', SNOUTS, SNOUT_NAMES], ['teeth', 'Zähne', TEETH, TEETH_NAMES], ['horns', 'Hörner', GROWN, HORN_NAMES], ['eyes', 'Augen', EYE_SHAPES, EYE_NAMES], ['lashes', 'Wimpern', LASHES, LASH_NAMES], ['iris', 'Augenfarbe', IRIS_COLOURS, IRIS_NAMES],
+    ['ears', 'Ohren', EARS, EAR_NAMES],
+    ...Object.entries(GROWN_PARTS).flatMap(([part, [name, names, of]]) => [[part, name, { ...NOTHING, ...GROWTHS[part] }, { none: 'ohne', ...names }], [`${part}Of`, of, MATERIALS, MATERIAL_NAMES]]),
     ['fins', 'Flossen am Kopf', FINS, FIN_NAMES], ['back', 'Rücken', BACK_FINS, BACK_FIN_NAMES], ['tail', 'Schwanz', TAIL_TIPS, TAIL_NAMES], ['claws', 'Krallen', CLAWS, CLAW_NAMES],
-    ['wingType', 'Flügelart', WING_TYPES, WING_TYPE_NAMES], ['wings', 'Flügelgröße', WINGS, WING_NAMES], ['wingShape', 'Flügelform', WING_SHAPES, WING_SHAPE_NAMES], ['marks', 'Muster', MARKS, MARK_NAMES],
+    ['wingType', 'Flügelart', WING_TYPES, WING_TYPE_NAMES], ['wings', 'Flügelgröße', WINGS, WING_NAMES], ['wingShape', 'Flügelform', WING_SHAPES, WING_SHAPE_NAMES], ['marks', 'Muster', MARKS, MARK_NAMES], ['aura', 'Was es umgibt', { ...NOTHING, ...AURAS }, AURA_NAMES],
 ].map(([key, name, list, names]) => ({ key, name, choices: Object.keys(list).map((value) => [names[value] ?? value, value]) }));
 
 const SEED = 20261222;

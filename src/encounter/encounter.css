@@ -22,6 +22,10 @@
         linear-gradient(var(--sky-top), var(--sky-low) 40%, var(--scene-ground) 46%);
 }
 
+/* the vault of the hollow world where the painting shows the sky, and before it what stands near (vault.js) */
+.encounter-vault, .encounter-near { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 100% 100%; }
+.encounter-vault { bottom: auto; background-blend-mode: multiply; -webkit-mask: var(--sky) 0 0 / 100% 100% no-repeat; mask: var(--sky) 0 0 / 100% 100% no-repeat; }
+
 /* the light of the evening and the night on it */
 .encounter-faded, .encounter-light, .encounter-lamps { position: absolute; inset: 0; mix-blend-mode: multiply; }
 .encounter-faded { background: #808080; mix-blend-mode: saturation; }

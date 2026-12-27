@@ -227,7 +227,7 @@ export function startEncounter(dragon, { first = false, scene = dragon.category 
 Opens a full-screen panel over the map, resolves when it closes. On `joined: true` the map stores the
 friend and the dragon disappears from the map. `first`: the child's first friend (no ability line).
 `scene`: an id from `src/data/scenes.js` – the map session passes the surroundings under the dragon
-(`sceneAt` in `src/encounter/place.js`: only places like the surroundings on the map; lava, ice caves and deserts belong to the caverns). The place is a stage with depth (`stage.js` on `src/scene3d/`): the
+(`sceneAt` in `src/encounter/place.js`: only places like the surroundings on the map; lava, ice caves and deserts belong to the caverns; in the hollow world its ice and its sand are met too, and a vault of rock stands where a painting shows the sky: `src/data/vault.js`). The place is a stage with depth (`stage.js` on `src/scene3d/`): the
 painting on floor and far wall, cards at real distances (`src/data/meetings.js`), the live dragon among them; the view
 never turns, the eye moves a little with mouse, finger or tilt (`lean.js`). The dragon hides, hops about or runs off
 to the back (`roam.js`, pure) and speaks in a bubble with wishes: a task, a berry, a game. Joining takes three solved

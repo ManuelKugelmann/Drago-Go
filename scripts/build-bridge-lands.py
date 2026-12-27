@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
+from bridge_lands import CAPS, CLIFFS, FOAMS, LANDS, PEBBLES, SPRAY
 from tone import to_lab, to_rgb
 
 ART = Path(__file__).resolve().parent.parent / 'public' / 'art'
@@ -25,49 +26,17 @@ WIDE = 26 * CELL
 HIGH = round((OVER + DEEP + FOAM) * CELL)
 ROAD, SHORE = round(OVER * CELL), round((OVER + DEEP) * CELL)
 RIM = ROAD + round(LIP * CELL)
+BLADES = {'four-stones': 38, 'forest': 38, 'crystal': 14, 'cavern': 14}  # px under the rim where the painting's own grass still hangs over the rock: left out where a land has none
 PAST = 14                      # px kept free past the edge at the gap, for blades and foam
-
-# place, rim (where turf or snow ends and the rock begins), foot (the water line), left and right edge; all as points [x, y] in the painting
-CLIFFS = {
-    'stones-front': ('four-stones', [(1578, 1312), (1605, 1326), (1650, 1345), (1720, 1340), (1760, 1346), (1830, 1336), (1900, 1336), (1960, 1326), (2008, 1306)],
-                     [(1578, 1505), (1600, 1540), (1625, 1555), (1700, 1552), (1870, 1551), (1950, 1546), (2008, 1534)], [(1582, 1300), (1578, 1500), (1590, 1560)], [(2006, 1280), (2009, 1540)]),
-    'stones-right': ('four-stones', [(2262, 1348), (2340, 1348), (2400, 1370), (2460, 1374), (2500, 1385), (2560, 1380)],
-                     [(2262, 1500), (2290, 1535), (2340, 1559), (2400, 1570), (2480, 1574), (2560, 1576)], [(2294, 1330), (2272, 1420), (2263, 1490), (2272, 1530)], None),
-    'stones-left': ('four-stones', [(0, 1256), (60, 1262), (120, 1268), (170, 1256), (250, 1262), (270, 1266)], [(0, 1486), (60, 1482), (130, 1477), (200, 1487), (270, 1489)], None, [(268, 1240), (262, 1500)]),
-    'snow-left': ('snow', [(0, 1138), (100, 1152), (200, 1158), (260, 1146), (320, 1152), (362, 1172)], [(0, 1384), (60, 1398), (140, 1401), (290, 1401)], None,
-                  [(361, 1160), (344, 1200), (340, 1230), (312, 1262), (311, 1300), (290, 1330), (287, 1370), (273, 1404)]),
-    'snow-right': ('snow', [(2150, 1424), (2245, 1430), (2330, 1432), (2400, 1434), (2450, 1420), (2500, 1415), (2560, 1420)], [(2150, 1568), (2190, 1589), (2260, 1606), (2350, 1608), (2450, 1603), (2560, 1586)],
-                   [(2191, 1405), (2172, 1480), (2151, 1560), (2160, 1580)], None),
-    'wood-left': ('forest', [(0, 1346), (60, 1351), (130, 1356), (300, 1361), (380, 1376), (412, 1390)], [(0, 1516), (100, 1518), (150, 1515), (410, 1520)], None, [(412, 1385), (404, 1430), (372, 1458), (352, 1488), (326, 1522)]),
-    'wood-right': ('forest', [(2303, 1366), (2340, 1351), (2400, 1359), (2450, 1362), (2500, 1376), (2560, 1380)], [(2303, 1511), (2400, 1514), (2480, 1523), (2560, 1538)], [(2306, 1350), (2303, 1515)], None),
-    'crystal-left': ('crystal', [(665, 1218), (700, 1232), (780, 1243), (850, 1248), (920, 1243), (980, 1228), (1062, 1200)], [(665, 1394), (960, 1408), (985, 1474), (1066, 1464)], [(668, 1210), (664, 1400)], [(1046, 1180), (1056, 1300), (1066, 1470)]),
-    'cavern-right': ('cavern', [(2055, 1152), (2160, 1162), (2250, 1153), (2350, 1158), (2440, 1163)], [(2055, 1346), (2110, 1378), (2200, 1377), (2300, 1384), (2440, 1380)], [(2082, 1130), (2068, 1250), (2056, 1345), (2075, 1370)], [(2440, 1140), (2436, 1400)]),
-}
-# strips of turf: place, from, to, the window in which its lower edge is looked for
-TURF = {
-    'front': ('four-stones', 1590, 2000, 1290, 1420), 'left': ('four-stones', 0, 355, 1225, 1345), 'high': ('four-stones', 8, 440, 660, 775),
-    'bank': ('four-stones', 470, 900, 1240, 1325), 'bank-2': ('four-stones', 905, 1320, 1240, 1330), 'right': ('four-stones', 2385, 2558, 1340, 1455),
-}
-# the ground on the banks, seen flat from the side: place, box; the far shore: place, water line, how much of the land over it; the near shore: painting, its upper edge, how much under it
-TOP = {'forest': [('four-stones', (455, 1150, 1325, 1262)), ('four-stones', (1840, 1040, 2130, 1230)), ('four-stones', (600, 1400, 1240, 1500))]}
-FAR = {'forest': ('four-stones', [(470, 1314), (600, 1318), (700, 1340), (820, 1345), (900, 1338), (1000, 1345), (1100, 1349), (1160, 1356), (1290, 1350), (1325, 1340)], 150)}
-NEAR = {'forest': ('river-wide-behind', [(1120, 860), (1200, 850), (1300, 851), (1420, 863), (1560, 877), (1650, 880), (1800, 875), (1950, 870), (2100, 866), (2300, 856), (2500, 845), (2700, 836), (2940, 824)], 170)}
-# strips of foam: place, the water line
-SPRAY = {'front': ('four-stones', 'stones-front'), 'right': ('four-stones', 'stones-right'), 'snow-left': ('snow', 'snow-left'), 'snow-right': ('snow', 'snow-right')}
-# banks: the cliffs from the gap outwards, each with how many px of it lie under the one before; rock: the cliff whose tone all take on; turf, spray: the strips from the gap outwards
-LANDS = {
-    'forest': dict(rock='stones-front',
-                   left=[('stones-front', 0), ('snow-left', 84), ('wood-left', 112), ('stones-left', 14), ('crystal-left', 24)], right=[('stones-right', 0), ('wood-right', 14), ('snow-right', 50), ('cavern-right', 34)],
-                   islet=('stones-front', 150), ledges=[(70, 150), (196, 172)], foam='front', column=('snow-right', 152), grass='front', turf=dict(left=['front', 'high', 'bank', 'left'], right=['right', 'left', 'bank-2', 'high', 'front']), spray=dict(left=['front', 'snow-left', 'right', 'snow-right'], right=['right', 'snow-right', 'front', 'snow-left'])),
-}
 
 
 @lru_cache(None)
 def painting(place):
-    file = ART / f'deep/place-{place}.webp'
-    return to_lab(np.asarray(Image.open(file if file.exists() else ART / f'deep/{place}.webp').convert('RGB')).astype(np.float32) / 255).astype(np.float32)
+    file = next(file for file in (ART / f'deep/place-{place}.webp', ART / f'deep/{place}.webp', ART / f'{place}.webp') if file.exists())
+    return to_lab(np.asarray(Image.open(file).convert('RGB')).astype(np.float32) / 255).astype(np.float32)
 
 
+def on_grass(land): return CAPS[LANDS[land]['cap']][0] == 'grass'
 def along(points, at): return np.interp(at, [p[0] for p in points], [p[1] for p in points])
 def down(points, at): return np.interp(at, [p[1] for p in points], [p[0] for p in points])
 
@@ -75,9 +44,9 @@ def down(points, at): return np.interp(at, [p[1] for p in points], [p[0] for p i
 def taken(lab, xs, ys): return np.stack([cv2.remap(lab[..., k], xs.astype(np.float32), ys.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT) for k in range(3)], -1)
 
 
-def cliff(name, edge=0):
+def cliff(land, name, edge=0):
     """-> lab, cover: as high as a bank, its rim and its foot level; the edges as they are painted, but the one at the gap (edge: on which side) upright."""
-    place, rim, foot, left, right = CLIFFS[name]; lab = painting(place); x0, x1 = rim[0][0], rim[-1][0]
+    place, rim, foot, left, right = CLIFFS[name]; rim = [(x, y + (BLADES.get(place, 8) if place not in BLADES or not on_grass(land) else 0)) for x, y in rim]; lab = painting(place); x0, x1 = rim[0][0], rim[-1][0]
     tall = np.median([along(foot, x) - along(rim, x) for x in np.linspace(x0, x1, 40)]); by = (SHORE - RIM) / tall
     wide = round((x1 - x0) * min(by, 1.22)); ys, xs = np.mgrid[0:HIGH, 0:wide].astype(np.float32); sx = x0 + (xs + 0.5) / wide * (x1 - x0)
     if edge < 0 and right: sx -= (x1 - down(right, (ys - RIM) / (SHORE - RIM) * (foot[-1][1] - rim[-1][1]) + rim[-1][1])) * np.clip(1 - (x1 - sx) / 170, 0, 1) * 0.94
@@ -112,12 +81,33 @@ def like(lab, own, goal):
     return np.stack([now, hue(1), hue(2)], -1).astype(np.float32)
 
 
+def is_cap(kind, lab):
+    """How much a spot belongs to what lies on the rock."""
+    light, red, yellow = lab[..., 0], lab[..., 1], lab[..., 2]
+    if kind == 'grass': return np.clip((-red - 0.012) / 0.03, 0, 1) * np.clip((yellow - 0.02) / 0.03, 0, 1)
+    if kind == 'snow': return np.clip((light - 0.74) / 0.06, 0, 1)
+    return np.clip((light - 0.68) / 0.05, 0, 1)  # sand
+
+
+def floor_of(look): return look.get('floor', look.get('paint', [1, 0, 0, 0]))
+def tinted(lab, tint): return lab * np.float32([tint[0], 1, 1]) + np.float32(tint[1:])
+
+
+def in_tone(land, name, own, seen):
+    """A piece of a cliff in the tone of the land's rock."""
+    look = LANDS[land]; toned = own if CLIFFS[name][0] == CLIFFS[look['rock']][0] else like(own, rock_of(*cliff(land, name)), rock_of(*cliff(land, look['rock'])))
+    return tinted(toned, look.get('tint', [1, 0, 0, 0]))
+
+
 def turf(name):
-    """-> lab, cover: a strip of turf, its lower edge level at RIM; between the hanging blades it is clear."""
-    place, x0, x1, y0, y1 = TURF[name]; lab = painting(place)[y0 - 70:y1 + 20, x0:x1]
-    green = np.clip((-lab[..., 1] - 0.012) / 0.03, 0, 1) * np.clip((lab[..., 2] - 0.02) / 0.03, 0, 1); green = np.maximum(green, ndi.grey_closing(green, 3) * 0.9)
-    edge = 70 + green[70:].sum(0) * 0 + np.array([(green[70:, x] > 0.5).sum() for x in range(x1 - x0)])
-    edge = ndi.gaussian_filter1d(ndi.median_filter(edge.astype(float), 61, mode='nearest'), 14, mode='nearest') - 10
+    """-> lab, cover: a strip of turf, snow or sand, its lower edge level at RIM; between hanging blades it is clear."""
+    kind, place, x0, x1, y0, y1 = CAPS[name]; lab = painting(place)[y0 - 70:y1 + 20, x0:x1]
+    green = is_cap(kind, lab); green = np.maximum(green, ndi.grey_closing(green, 3) * 0.9); sure = green[70:] > 0.5
+    if kind == 'grass': edge = 70 + sure.sum(0)
+    elif kind == 'sand': edge = 70 + np.where(sure.any(0), sure.shape[0] - np.argmax(sure[::-1], 0), 0)  # the lowest sand: bushes and stones lie in it
+    else: edge = 70 + np.argmax(ndi.uniform_filter1d(sure.astype(np.float32), 12, axis=0, origin=-6, mode='nearest') < 0.15, 0)  # the first rock: under it there is foam
+    if kind != 'grass': edge = ndi.median_filter(edge.astype(float), 25, mode='nearest'); rows = np.arange(len(green))[:, None]; green = np.where(rows < edge[None] - 3, 1, green * (rows < edge[None] + 2))
+    edge = ndi.gaussian_filter1d(ndi.median_filter(edge.astype(float), 61, mode='nearest'), 14, mode='nearest') - (10 if kind == 'grass' else 13)
     wide, by = x1 - x0, 1.0; ys, xs = np.mgrid[0:HIGH, 0:wide].astype(np.float32); sy = edge[None] + (ys - RIM) / by
     out = np.stack([cv2.remap(lab[..., k], xs, sy.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE) for k in range(3)], -1)
     cover = cv2.remap(green.astype(np.float32), xs, sy.astype(np.float32), cv2.INTER_LINEAR, borderValue=0); cover[sy >= lab.shape[0] - 1] = 0
@@ -125,8 +115,9 @@ def turf(name):
     return out, cover
 
 
-def jagged(wide, seed):
-    """How far single blades stand up over the road, px, for every column."""
+def jagged(wide, seed, land='forest'):
+    """How far single blades stand up over the road, px, for every column; snow and sand only swell a little."""
+    if not on_grass(land): return 1.5 + 1.2 * np.sin(np.arange(wide) / 37 + seed) + 0.8 * np.sin(np.arange(wide) / 13 + seed)
     rng = np.random.default_rng(seed); up = np.zeros(wide)
     for _ in range(wide // 5):
         at, high, half = rng.uniform(0, wide), rng.uniform(2, 9), rng.uniform(1.5, 3.2); up = np.maximum(up, high * np.clip(1 - np.abs(np.arange(wide) - at) / half, 0, 1))
@@ -146,13 +137,13 @@ def over(under, cover_under, lab, cover, at, side=0):
 
 def bank(land, side):
     """side -1: the left bank, its edge at the gap on the right; 1: the right bank."""
-    look = LANDS[land]; key = 'left' if side < 0 else 'right'; place, *_ = CLIFFS[look['rock']]
-    goal = rock_of(*cliff(look['rock'])); lab, cover = np.zeros((HIGH, WIDE, 3), np.float32), np.zeros((HIGH, WIDE), np.float32)
+    look = LANDS[land]; key = 'left' if side < 0 else 'right'
+    lab, cover = np.zeros((HIGH, WIDE, 3), np.float32), np.zeros((HIGH, WIDE), np.float32)
     pieces, end = [], PAST
     for name, under in look[key]:
-        cut = cliff(name, 0 if pieces else side); pieces.append((name, *cut, end - under)); end += cut[0].shape[1] - under
+        cut = cliff(land, name, 0 if pieces else side); pieces.append((name, *cut, end - under)); end += cut[0].shape[1] - under
     for name, own, seen, at in reversed(pieces):  # the one at the gap lies over the next
-        over(lab, cover, own if CLIFFS[name][0] == place else like(own, rock_of(own, seen), goal), seen, at if side > 0 else WIDE - at - own.shape[1], side)
+        over(lab, cover, in_tone(land, name, own, seen), seen, at if side > 0 else WIDE - at - own.shape[1], side)
 
     def strips(names, of):
         strip, sure, at = np.zeros_like(lab), np.zeros_like(cover), 0
@@ -160,14 +151,7 @@ def bank(land, side):
             own, seen = of(name); fade = np.clip(np.arange(own.shape[1]) / 22, 0, 1); fade = fade if side > 0 else fade[::-1]
             over(strip, sure, own, seen * (fade if at else 1), at if side > 0 else WIDE - at - own.shape[1]); at += own.shape[1] - 22
         return strip, sure, at
-    def grown(name):
-        (own, seen), (goal_grass, sure) = turf(name), turf(look['grass']); is_green = lambda lab: (-lab[..., 1] > 0.02) & (lab[..., 2] > 0.03); part = slice(ROAD - 8, RIM - 4)
-        goal_tone = np.median(goal_grass[part][is_green(goal_grass[part])], axis=0); toned = own + goal_tone - np.median(own[part][is_green(own[part])], axis=0)
-        toned[..., 0] = np.minimum(toned[..., 0], np.quantile(goal_grass[part][..., 0], 0.97)); toned[..., 2] = np.minimum(toned[..., 2], np.quantile(goal_grass[part][..., 2], 0.97))
-        odd = ndi.gaussian_filter((~is_green(own)).astype(np.float32), 1.5) * np.clip((RIM + 8 - np.arange(HIGH)) / 6, 0, 1)[:, None]  # stones and shadows in the turf's upper edge
-        clean = goal_grass[:, np.arange(own.shape[1]) % goal_grass.shape[1]]
-        return toned + (clean - toned) * np.clip(odd * 2, 0, 1)[..., None], seen
-    foam, white, _ = strips(look['spray'][key], spray); strip, sure, at = strips(look['turf'][key], grown); ys = np.mgrid[0:HIGH, 0:WIDE][0]; sure = sure * np.clip(ys - (ROAD - jagged(WIDE, 5 + side)[None]) + 0.5, 0, 1); cover[ys < ROAD + 4] = 0
+    foam, white, _ = strips(FOAMS[key], spray); strip, sure, at = strips(look['caps'][key], lambda name: cap(land, name)); ys = np.mgrid[0:HIGH, 0:WIDE][0]; sure = sure * np.clip(ys - (ROAD - jagged(WIDE, 5 + side, land)[None]) + 0.5, 0, 1); cover[ys < ROAD + 4] = 0
     # turf and foam reach a little past the rock under them
     past = lambda row, more: np.minimum(1, ndi.maximum_filter1d(cover[row], 2 * more + 1))[None]
     over(lab, cover, foam, white * past(SHORE - 4, 11), 0); over(lab, cover, strip, sure * past(RIM + 4, 5), 0)
@@ -179,10 +163,10 @@ def ground(land):
     """The ground on top of a bank, as flat as the eye sees it; its far edge stands up in blades."""
     high = 34; lab, cover, at = np.zeros((high, WIDE, 3), np.float32), np.zeros((high, WIDE), np.float32), 0
     while at < WIDE:
-        for place, (x0, y0, x1, y1) in TOP[land]:
-            own = cv2.resize(painting(place)[y0:y1, x0:x1], (x1 - x0, high), interpolation=cv2.INTER_AREA); fade = np.clip(np.arange(x1 - x0) / 40, 0, 1) if at else np.ones(x1 - x0)
+        for place, (x0, y0, x1, y1) in LANDS[land]['top']:
+            own = tinted(cv2.resize(painting(place)[y0:y1, x0:x1], (x1 - x0, high), interpolation=cv2.INTER_AREA), floor_of(LANDS[land])).astype(np.float32); fade = np.clip(np.arange(x1 - x0) / 40, 0, 1) if at else np.ones(x1 - x0)
             over(lab, cover, own, np.repeat(fade[None], high, 0).astype(np.float32), at); at += x1 - x0 - 40
-    return lab, np.clip(np.mgrid[0:high, 0:WIDE][0] - (9 - jagged(WIDE, 3)[None]) + 0.5, 0, 1)
+    return lab, np.clip(np.mgrid[0:high, 0:WIDE][0] - (9 - jagged(WIDE, 3, land)[None]) + 0.5, 0, 1)
 
 
 def lined(lab, cover):
@@ -193,6 +177,17 @@ def lined(lab, cover):
 def wobble(n, seed, much): return ndi.gaussian_filter1d(np.random.default_rng(seed).normal(0, 1, n + 60), 7)[30:-30] * much * 4
 
 
+def cap(land, name):
+    """A strip of what lies on the rock, in the tone the land has it, its upper edge clear of stones and shadows."""
+    look = LANDS[land]; kind = CAPS[name][0]; (own, seen), (goal, _) = turf(name), turf(look['cap']); part = slice(ROAD - 8, RIM - 4)
+    there = lambda lab: (-lab[..., 1] > 0.02) & (lab[..., 2] > 0.03) if kind == 'grass' else is_cap(kind, lab) > 0.5
+    tone = np.median(goal[part][there(goal[part])], axis=0); toned = own + (tone - np.median(own[part][there(own[part])], axis=0))
+    if kind == 'grass': toned[..., 0] = np.minimum(toned[..., 0], np.quantile(goal[part][..., 0], 0.97)); toned[..., 2] = np.minimum(toned[..., 2], np.quantile(goal[part][..., 2], 0.97))
+    odd = ndi.gaussian_filter((~there(own)).astype(np.float32), 1.5) * (np.clip((RIM + 8 - np.arange(HIGH)) / 6, 0, 1)[:, None] if kind == 'grass' else 1)  # under hanging blades the rock may show
+    clean = goal[:, np.arange(own.shape[1]) % goal.shape[1]] if kind == 'grass' else np.broadcast_to(tone, own.shape)
+    return tinted(toned + (clean - toned) * np.clip(odd * 2, 0, 1)[..., None], look.get('paint', [1, 0, 0, 0])).astype(np.float32), seen
+
+
 def cut_out(lab, cover, sides, seed, much=1.6):
     """sides: how far in the outline lies at the left and right, px, for every row."""
     high, wide = cover.shape; xs = np.arange(wide)[None]; left, right = (sides[k] + wobble(high, seed + k, much) for k in (0, 1))
@@ -201,37 +196,35 @@ def cut_out(lab, cover, sides, seed, much=1.6):
 
 def with_grass(land, lab, cover, at, much, start):
     """Lays the land's turf over the upper edge of a piece, so much of its height; at: px where the piece's edge is."""
-    own, seen = turf(LANDS[land]['grass']); wide = lab.shape[1]; rows = np.arange(lab.shape[0]); source = np.clip(ROAD + (rows - at) / much, 0, HIGH - 1).astype(np.float32)
+    own, seen = cap(land, LANDS[land]['cap']); wide = lab.shape[1]; rows = np.arange(lab.shape[0]); source = np.clip(ROAD + (rows - at) / much, 0, HIGH - 1).astype(np.float32)
     ys, xs = np.repeat(source[:, None], wide, 1), np.repeat((start + np.arange(wide) / much)[None].astype(np.float32), lab.shape[0], 0)
-    piece = taken(own, xs, ys); sure = cv2.remap(seen.astype(np.float32), xs, ys, cv2.INTER_LINEAR) * np.clip(rows[:, None] - at + jagged(wide, start)[None] * 0.7 + 0.5, 0, 1)
+    piece = taken(own, xs, ys); sure = cv2.remap(seen.astype(np.float32), xs, ys, cv2.INTER_LINEAR) * np.clip(rows[:, None] - at + jagged(wide, start, land)[None] * 0.7 + 0.5, 0, 1)
     under = ndi.maximum_filter1d(cover[min(at + 8, len(rows) - 1)], 5); over(lab, cover, piece, (sure * under[None]).astype(np.float32), 0); return lab, cover
 
 
 def islet(land):
     """The rock in the water that carries the bridge: the lower part of a cliff, standing free, its flat top under the turf of the land."""
-    look = LANDS[land]; name, x0 = look['islet']; lab, cover = cliff(name); wide, high = 156, round(1.75 * CELL); lab, cover = lab[SHORE - high:, x0:x0 + wide].copy(), cover[SHORE - high:, x0:x0 + wide].copy()
-    if name != look['rock']: lab = like(lab, rock_of(*cliff(name)), rock_of(*cliff(look['rock'])))
+    look = LANDS[land]; name, x0 = look['islet']; lab, cover = cliff(land, name); lab = in_tone(land, name, lab, cover); wide, high = 156, round(1.75 * CELL); lab, cover = lab[SHORE - high:, x0:x0 + wide].copy(), cover[SHORE - high:, x0:x0 + wide].copy()
     share = np.clip(np.arange(len(cover)) / high, 0, 1); inwards = lambda top, power: 6 + top * (1 - share ** power)
     lab[..., 0] *= 1 - 0.28 * np.clip((np.arange(wide) / wide - 0.62) / 0.3, 0, 1)[None]  # light from the upper left
     lab, cover = np.pad(lab, ((8, 0), (0, 0), (0, 0)), mode='edge'), np.pad(cover, ((8, 0), (0, 0))); cover[:8] = 0
     lab[8:], cover[8:] = lined(*cut_out(lab[8:], cover[8:], (inwards(30, 0.8), inwards(38, 1.3)), 7))
-    lab, cover = with_grass(land, lab, cover, 8, 0.6, 60); foam, white = spray(look['foam']); rows = slice(SHORE - high - 8, HIGH)
+    lab, cover = with_grass(land, lab, cover, 8, 0.6, 60); foam, white = spray('front'); rows = slice(SHORE - high - 8, HIGH)
     ends = np.clip(np.minimum(np.arange(wide), wide - 1 - np.arange(wide)) / 14, 0, 1); over(lab, cover, foam[rows, 60:60 + wide], (white[rows, 60:60 + wide] * ends[None]).astype(np.float32), 0); return lab, cover
 
 
 def standing(land):
     """The standing stone on a bank that holds a rope: one column of a cliff."""
-    look = LANDS[land]; name, x0 = look['column']; own, seen = cliff(name); wide = 52
-    own = own if name == look['rock'] else like(own, rock_of(own, seen), rock_of(*cliff(look['rock'])))
+    look = LANDS[land]; name, x0 = look['column']; own, seen = cliff(land, name); wide = 52; own = in_tone(land, name, own, seen)
     lab, cover = own[RIM + 6:SHORE - 4, x0:x0 + wide].copy(), np.ones((SHORE - RIM - 10, wide), np.float32); high = len(lab); rows = np.arange(high)
     lab[..., 0] *= 1 - 0.3 * np.clip((np.arange(wide) / wide - 0.6) / 0.3, 0, 1)[None]
     head = 9 * np.clip(1 - rows / 12, 0, 1) ** 2; lab, cover = lined(*cut_out(lab, cover, (3 + head + 3 * (1 - rows / high), 3 + head * 1.4 + 4 * (1 - rows / high)), 21, 0.7))
-    grass = np.maximum(jagged(wide, 4), np.maximum(jagged(wide, 5), jagged(wide, 6))) * 1.5 + 2; cover = cover * np.clip(high - grass[None] - rows[:, None] + 0.5, 0, 1).astype(np.float32); return lab, cover  # its foot stands in the grass
+    grass = np.max([jagged(wide, seed, land) for seed in (4, 5, 6)], 0) * 1.5 + 2; cover = cover * np.clip(high - grass[None] - rows[:, None] + 0.5, 0, 1).astype(np.float32); return lab, cover  # its foot stands in the grass
 
 
 def ledge(land, side):
     """The ledge of a bank that carries a bolt under the road: a block of the same rock that stands out into the gap."""
-    look = LANDS[land]; lab, cover = cliff(look['rock']); wide, high = 54, 44; x0, y0 = look['ledges'][0 if side < 0 else 1]; lab, cover = lab[y0:y0 + high, x0:x0 + wide].copy(), np.ones((high, wide), np.float32)
+    look = LANDS[land]; lab, cover = cliff(land, look['rock']); lab = in_tone(land, look['rock'], lab, cover); wide, high = 54, 44; x0, y0 = look['ledges'][0 if side < 0 else 1]; lab, cover = lab[y0:y0 + high, x0:x0 + wide].copy(), np.ones((high, wide), np.float32)
     rows, cols = np.mgrid[0:high, 0:wide].astype(np.float32); out = cols if side < 0 else wide - 1 - cols  # px from the bank outwards
     end = wide - 5 + wobble(high, 31 + side, 0.8)[:, None] - 0.030 * np.clip(rows - 12, 0, None) ** 2; cover *= np.clip(end - out + 0.5, 0, 1) * np.clip(rows - 1.5 - wobble(wide, 41 + side, 0.4)[None], 0, 1)
     lab[..., 0] = lab[..., 0] * (1 - 0.34 * np.clip((rows - 13) / 26, 0, 1)) + 0.05 * np.clip(1 - rows / 11, 0, 1); lab, cover = lined(lab, cover)
@@ -240,16 +233,21 @@ def ledge(land, side):
 
 def far_shore(land):
     """The low bank behind the water with the land over it, its water line level; upwards it goes over into the painting behind."""
-    place, line, up = FAR[land]; x0, x1 = line[0][0], line[-1][0]; ys, xs = np.mgrid[0:up + 10, 0:x1 - x0].astype(np.float32); edge = along(line, xs + x0)
-    lab = taken(painting(place), xs + x0, edge + ys - up); lab = lab * [0.86, 0.86, 0.86] + [0.12, 0, 0]  # in the air of the distance
-    return lab, np.clip(ys / 60, 0, 1) * np.clip((up + 8 - ys) / 6, 0, 1)
+    look = LANDS[land]; place, line = look['far']; x0, x1 = line[0][0], line[-1][0]; wide, up = 855, 150; by = (x1 - x0) / wide; ys, xs = np.mgrid[0:up + 10, 0:wide].astype(np.float32); sx = x0 + xs * by
+    lab = taken(painting(place), sx, along(line, sx) + (ys - up) * by); lab = lab * [0.86, 0.86, 0.86] + [0.12, 0, 0]  # in the air of the distance
+    return tinted(lab, floor_of(look)), np.clip(ys / 60, 0, 1) * np.clip((up + 8 - ys) / 6, 0, 1)
 
 
 def near_shore(land):
     """The shore before the water, its edge level but for a slow swing."""
-    place, line, deep = NEAR[land]; x0, x1 = line[0][0], line[-1][0]; by = (x1 - x0) / WIDE; ys, xs = np.mgrid[0:deep, 0:WIDE].astype(np.float32); sx = x0 + xs * by
-    swing = 10 + 5 * np.sin(xs / 210) + 2.5 * np.sin(xs / 77); lab = taken(painting(place), sx, along(line, sx) + (ys - swing) * by)
-    return lab, np.clip(ys - swing + 1.5, 0, 1) * np.clip((deep - ys) / 50, 0, 1)
+    look = LANDS[land]; place, line, more = look['near']; x0, x1 = line[0][0], line[-1][0]; by = (x1 - x0) / WIDE; ys, xs = np.mgrid[0:170, 0:WIDE].astype(np.float32); sx = x0 + xs * by
+    swing = 10 + 5 * np.sin(xs / 210) + 2.5 * np.sin(xs / 77); lab = taken(painting(place), sx, along(line, sx) + (ys - swing) * by); cover = np.clip(ys - swing + 1.5, 0, 1)
+    if 'wet' in more: lab = lab - np.stack([more['wet'] * np.clip(1 - (ys - swing) / 11, 0, 1), 0 * ys, 0 * ys], -1)
+    if 'pebbles' in more:  # the stones of the river's shore, from another place on
+        place, line = PEBBLES; at = (xs + more['pebbles']) % WIDE; x0, x1 = line[0][0], line[-1][0]; sx = x0 + at * (x1 - x0) / WIDE; stones = taken(painting(place), sx, along(line, sx) + (ys - swing) * (x1 - x0) / WIDE)
+        sure = np.clip((29 - (ys - swing)) / 9, 0, 1)
+        lab = lab + (stones - lab) * sure[..., None]
+    return tinted(lab, more.get('paint', [1, 0, 0, 0])), cover * np.clip((170 - ys) / 50, 0, 1)
 
 
 def water():

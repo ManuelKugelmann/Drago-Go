@@ -31,7 +31,7 @@ test('nothing to compare with, another picture, a mouth that opens and a walk ar
     assert.equal(stirs(null, at), true);
     assert.equal(stirs(at, { ...at }), false);
     assert.equal(stirs(at, { ...at, breath: at.breath + 0.1, tail: at.tail + 0.1 }), false);
-    for (const change of [{ cell: 'sit' }, { view: 'front' }, { ahead: true }, { mouth: 0.1 }, { lid: 0.1 }, { walk: 1, stride: at.stride + 0.02 }, { berry: { way: 0, size: 1 } }, { morph: { from: 'stand', to: 'sit', t: 0.1 } }, { gaze: { head: [0.2, 0], eye: [0, 0] } }]) assert.equal(stirs(at, { ...at, ...change }), true, JSON.stringify(change));
+    for (const change of [{ cell: 'sit' }, { view: 'front' }, { ahead: true }, { mouth: 0.1 }, { lid: 0.1 }, { walk: 1, stride: at.stride + 0.02 }, { meal: { way: 0, size: 1 } }, { morph: { from: 'stand', to: 'sit', t: 0.1 } }, { gaze: { head: [0.2, 0], eye: [0, 0] } }]) assert.equal(stirs(at, { ...at, ...change }), true, JSON.stringify(change));
 });
 
 test('a dragon that stands alone may rest longer between its pictures, and mostly does', () => {

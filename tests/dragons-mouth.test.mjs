@@ -71,8 +71,8 @@ test('it opens its mouth for the berry, chews, is glad and shuts it', () => {
     act(motion, 'eat');
     run(motion, 4.5, ({ mouth }, t) => seen.push([t, mouth]));
     const between = (a, b) => seen.filter(([t]) => t >= a && t < b).map(([, mouth]) => mouth);
-    assert.ok(Math.max(...between(0.3, 0.6)) > 0.5);
-    assert.ok(Math.min(...between(0.8, 2.3)) < 0.1 && Math.max(...between(0.8, 2.3)) > 0.3);
+    assert.ok(Math.max(...between(0.5, 0.8)) > 0.6);
+    assert.ok(Math.min(...between(0.8, 2.3)) < 0.1 && Math.max(...between(1.7, 2.3)) > 0.15);
     assert.ok(Math.max(...between(2.6, 3.4)) > 0.4);
     assert.equal(seen.at(-1)[1], 0);
 });

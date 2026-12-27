@@ -3,22 +3,26 @@
 import { artUrl } from '../art.js';
 import { LIGHTS } from '../data/light.js';
 import { SCENES } from '../data/scenes.js';
+import { VAULT_SKY } from '../data/vault.js';
 import { hang } from './frame.js';
 import { floatingMotes } from './motes.js';
+import { vaultSheets } from './vault.js';
 
-/** -> the scene element for a scene id; put it first inside the encounter sheet. light: of LIGHTS in data/light.js. */
-export function buildScene(id, light = LIGHTS.day) {
+/** -> the scene element for a scene id; put it first inside the encounter sheet. light: of LIGHTS in data/light.js. vaulted: in the hollow world. */
+export function buildScene(id, light = LIGHTS.day, vaulted = false) {
     const scene = SCENES[id] ?? SCENES.meadow;
     const box = document.createElement('div');
     box.className = 'encounter-scene';
     box.setAttribute('aria-hidden', 'true');
     box.dataset.floor = scene.floor;
-    box.style.setProperty('--sky-top', scene.sky[0]);
-    box.style.setProperty('--sky-low', scene.sky[1]);
+    const [top, low] = vaulted ? VAULT_SKY : scene.sky;
+    box.style.setProperty('--sky-top', top);
+    box.style.setProperty('--sky-low', low);
     box.style.setProperty('--scene-ground', scene.ground);
     const backdrop = document.createElement('div');
     backdrop.className = 'encounter-backdrop';
     if (scene.art) backdrop.style.setProperty('--art', artUrl(scene.art));
+    if (vaulted) backdrop.append(...vaultSheets(id));
     if (light !== LIGHTS.day) {
         const [r, g, b, faded = 0] = light.place;
         const veils = ['encounter-faded', 'encounter-light'].map((name) => Object.assign(document.createElement('div'), { className: name }));

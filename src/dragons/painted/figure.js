@@ -223,6 +223,6 @@ export function createFigure(image, dragon, { single = false, height, growth, fe
         if (rigged) ctx.drawImage(rigged.canvas, 0, 0, rigged.side, rigged.side, (-rigged.side / 2) * wide, -rigged.floor, rigged.side * wide, rigged.side); else ctx.drawImage(shape.canvas, 0, 0, shape.width, shape.height, -shape.width / 2, -(shape.height - shape.margin), shape.width, shape.height);
         ctx.restore();
         specks(false);
-        if (frame.berry) drawBerry(ctx, frame.berry, { feet: [x, floor], mouth: [draw.head.x + Math.sign(flip) * MUZZLE[0] * draw.head.size, draw.head.y + MUZZLE[1] * draw.head.size], side: Math.sign(flip), height, lit });
+        if (frame.meal?.size) drawBerry(ctx, frame.meal, { feet: [x, floor], mouth: [draw.head.x + Math.sign(flip) * MUZZLE[0] * draw.head.size, draw.head.y + MUZZLE[1] * draw.head.size], side: Math.sign(flip), height, lit });
     }
 }

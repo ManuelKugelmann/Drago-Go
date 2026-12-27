@@ -495,7 +495,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             return;
         }
         inEncounter = true;
-        const scene = sceneAt(view, here.lat, here.lon);
+        const scene = sceneAt(view, here.lat, here.lon, Boolean(land.vault));
         const { joined } = await startEncounter(dragon, { scene, returning: true, ...outside() });
         inEncounter = false;
         // the dragon may have been given a berry
@@ -760,7 +760,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         }
         inEncounter = true;
         // The scene behind the dragon is the place on the map where it stands.
-        const scene = sceneAt(view, here.lat, here.lon);
+        const scene = sceneAt(view, here.lat, here.lon, Boolean(land.vault));
         const { joined } = await startEncounter(dragon, { first: friends.length === 0, scene, treat, ...outside() });
         inEncounter = false;
         // the dragon may have been given a berry

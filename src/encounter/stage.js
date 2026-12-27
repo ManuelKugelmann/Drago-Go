@@ -4,6 +4,7 @@ import { artPath } from '../art.js';
 import { LIGHTS } from '../data/light.js';
 import { BLOOMS, FORMS, PAINTED_SUN, PLACES, STAGE } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
+import { VAULT_SKY } from '../data/vault.js';
 import { fidelity } from '../fidelity.js';
 import { watchSpeed } from '../speed.js';
 import { project, windowCamera } from '../scene3d/maths.js';
@@ -67,7 +68,7 @@ const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide
 const shaded = ([r, g, b, faded = 0], [red, green, blue]) => [r * red, g * green, b * blue, faded];
 
 /**
- * canvas: where it is drawn. id: of data/scenes.js. frame: of frame.js. light: of LIGHTS. lost(): the phone cannot show it any longer.
+ * canvas: where it is drawn. id: of data/scenes.js. vaulted: in the hollow world (data/vault.js). frame: of frame.js. light: of LIGHTS. lost(): the phone cannot show it any longer.
  * growth: of the dragon, 0 .. 1: a small one takes less room.
  * -> null where there is no WebGL or no painting, else {
  *   show(dragon, floor)     dragon(): the live dragon's canvas now; floor: the floor in it (0 top .. 1 bottom)
@@ -82,14 +83,14 @@ const shaded = ([r, g, b, faded = 0], [red, green, blue]) => [r * red, g * green
  *   leave()
  * }
  */
-export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day, bare, lost, growth = 1 }) {
-    const scene = SCENES[id], place = PLACES[id];
+export async function createMeetingStage(canvas, { id, vaulted = false, frame, light = LIGHTS.day, bare, lost, growth = 1 }) {
+    const scene = vaulted ? { ...SCENES[id], sky: VAULT_SKY } : SCENES[id], place = PLACES[id];
     if (!scene?.art || visit.tooSlow) return null;
     let stage = null;
     try { stage = createStage(canvas, { patient: true }); } catch (error) { console.warn(error); } // its programs are built while the pictures come
     if (!stage) return null;
     const orLeft = (coming) => coming.catch((error) => { stage.dispose(); throw error; });
-    const backdrop = await orLeft(loadBackdrop(id, scene.art, seesIn(frame), Boolean(place.forms) || light !== LIGHTS.day));
+    const backdrop = await orLeft(loadBackdrop(id, scene.art, seesIn(frame), Boolean(place.forms) || light !== LIGHTS.day, vaulted));
     if (!backdrop) { stage.dispose(); return null; }
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
     const listed = (list) => place[list].filter((card) => growsThere(card, list, place.ground)).map((card) => ({ ...card, role: roleOf(card, list) })); // what each is there for decides who gives way (room.js)

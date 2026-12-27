@@ -7,6 +7,7 @@ import { windowCamera } from '../scene3d/maths.js';
 import { edgeShifts, hangRelief, reliefSpots, unpackLayer } from '../scene3d/relief.js';
 import { hangInDepth } from '../ambient/deep.js';
 import { coverWith, shiftAtEdge } from './cover.js';
+import { underVault } from './vault.js';
 import { aroundOf } from '../scene3d/around.js';
 import { meanOf } from '../scene3d/rooted.js';
 import { letGo, pointsOf, sizeOf, unpacked } from '../unpacked.js';
@@ -26,7 +27,7 @@ const leanOf = (sees, deep) => (deep ? STAGE.lean.deep : STAGE.lean.flat) * sees
 const covered = (known, sees) => coverWith(known.map(({ least, edges }) => ({ ...least, shift: shiftAtEdge(edges, STAGE.eye, sees.bottom, reachOf(sees)) })), sees.wide, leanOf(sees, true));
 
 // The painting for a window held upright and the one for tablets and desktops: the one that covers what the window sees (cover.js).
-async function loadBody(id, sees, relit) {
+async function loadBody(id, sees, relit, vaulted) {
     const names = PLACES[id]?.wide ? [id, `${id}-wide`] : [id];
     const known = (await Promise.all(names.map(async (name) => {
         const numbers = await bodyNumbers(name);
@@ -36,6 +37,7 @@ async function loadBody(id, sees, relit) {
     const best = known[covered(known, sees).index];
     for (const one of [best, ...known.filter((other) => other !== best)]) {
         const pictures = await bodyPictures(one.name, relit);
+        if (pictures && vaulted) pictures.behind = await underVault(pictures.behind, id, one.name !== id);
         if (pictures) return { name: one.name, numbers: one.numbers, pictures };
     }
     return null;
@@ -95,7 +97,7 @@ const ROUND = 1; // so many points to each side of a spot say which colour the g
 /**
  * id: of data/scenes.js; art: its painting; sees: { wide: how wide the window sees in the plane of the dragon, across: how wide the
  * window is that the eye's lean goes by, top, bottom: the window's upper and lower edge }, all in world units;
- * relit: light may fall on it from elsewhere than in the painting. -> null where there is no picture, else {
+ * relit: light may fall on it from elsewhere than in the painting; vaulted: the vault of the hollow world stands where it shows the sky. -> null where there is no picture, else {
  *   deep                                 it has depth of its own
  *   shaped                               it is known which way every spot of it faces
  *   hang(stage, { floor, lamps }) -> { wide: how wide the painting is in the plane z = 0, lean: how far the eye may go to a side without seeing past the painting, things: triangles of what stands near in it (scene3d/apart.js), floor: triangles of its far layer with the painted ground, null for a flat painting (scene3d/under.js) }. floor: where the ground begins in the flat painting (0 top .. 1 bottom);
@@ -109,8 +111,8 @@ const ROUND = 1; // so many points to each side of a spot say which colour the g
  *   letGo()
  * }
  */
-export async function loadBackdrop(id, art, sees, relit = false) {
-    const body = await loadBody(id, sees, relit), painting = body ? null : await unpacked(artPath(art)).catch(() => null);
+export async function loadBackdrop(id, art, sees, relit = false, vaulted = false) {
+    const body = await loadBody(id, sees, relit, vaulted), painting = body ? null : await unpacked(artPath(art)).catch(() => null);
     if (!body && !painting) return null;
     // What is asked of the pictures after the graphics card has them is kept, small: the flat one's shape, and the colours of them all.
     const flat = painting && { name: art, picture: painting, shape: shapeOf(painting) };

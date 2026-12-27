@@ -2,6 +2,7 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { poseOf } from './poses.js';
 import { NECK } from './rig.js';
+import { CARD } from './shade.js';
 
 const EVERY = 3, ROUNDS = 8; // corners of the net that are asked, one of so many; so often its parts are set right
 const LEANS = 0.75, EASED = 0.7; // radians its trunk is laid back at the most; so much of it in one round
@@ -9,7 +10,7 @@ const MOST = 0.9, DOWN = 0.35, LOW = 0.004; // radians a part is turned at the m
 const PARTS = [['head', /^(neck2|head|jaw)$/], ['arms', /^fore/], ['wings', /^wing/], ['feet', /^hind[34]/], ['tail', /^tail[2-6]/], ['chest', /^(chest|neck1)$/], ['rump', /./]];
 
 /** list: [{ key, up, at }], net: { positions, held, weights } with four bones to a corner, large: how much larger its head is than at rest -> lowest(pose, up = [0, 1, 0], heading = 0) -> { head, arms, wings, feet, tail, chest, rump, trunk: the lower one of these two }: the lowest corner of each part along that way, heights */
-export function measureOf(list, { positions, held, weights }, large = 1) {
+export function measureOf(list, { positions, held, weights, rough }, large = 1) {
     const numbers = list.map((_, i) => i), up = list.map((bone) => list.findIndex(({ key }) => key === bone.up)), world = numbers.map(() => new Matrix4()), step = new Matrix4(), turn = new Quaternion(), place = new Vector3(), euler = new Euler(), spot = new Vector3(), sum = new Vector3(), corner = new Vector3();
     const parts = list.map(({ key }) => PARTS.find(([, names]) => names.test(key))[0]), size = numbers.map((i) => new Vector3().setScalar(list[i].key === 'head' ? large : 1));
     return ({ hip, neck = 1, turns }, way = [0, 1, 0], heading = 0) => {
@@ -23,6 +24,7 @@ export function measureOf(list, { positions, held, weights }, large = 1) {
         });
         const low = Object.fromEntries(PARTS.map(([part]) => [part, Infinity]));
         for (let i = 0; i < positions.length / 3; i += EVERY) {
+            if (rough[i] <= CARD) continue; // hair and fins bend where it lies on them
             corner.fromArray(positions, i * 3);
             sum.set(0, 0, 0);
             let most = 0, part = null;
