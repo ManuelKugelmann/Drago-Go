@@ -58,3 +58,6 @@ export const LOOKS = {
     slanted: { slant: 0.36, fierce: 0.1, point: 0.35 },
     heavy: { lid: 0.32, heavy: 1, low: 0.04 },
 };
+
+/** Fins that grow on one side only: the same flower twice looks made, not grown. */
+export const LONE = ['grass', 'flower'];

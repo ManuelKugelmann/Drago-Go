@@ -6,6 +6,7 @@ import { Bone, Euler, Quaternion, Vector3 } from 'three';
 import { NATURES } from '../src/data/dragonMoods.js';
 import { STANCES } from '../src/data/dragonStances.js';
 import { WING_TYPES } from '../src/data/dragonWingTypes.js';
+import { LONE } from '../src/data/dragonFormParts.js';
 import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS, PAINTED } from '../src/data/dragonForms.js';
 import { FOOTING, footingOf, spotsUnder } from '../src/dragons/form/footing.js';
 import { bonesOf, HANDS_FROM, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
@@ -53,7 +54,8 @@ test('3D form: the surface is whole, both halves, and every point is held by its
         const rig = rigOf(name), raw = readFileSync(file(`${name}.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), count = bonesOf(rig.bones).length;
         assert.ok(existsSync(file(`${name}.webp`)));
         assert.equal(surface.positions.length, rig.points * 6);
-        assert.equal(surface.index.length, rig.triangles * 6);
+        const once = (rig.fins ?? []).filter((_, i) => LONE.includes(rig.grow?.fins[i])).reduce((sum, count) => sum + count, 0);
+        assert.equal(surface.index.length, rig.triangles * 6 - once * 3);
         assert.equal(surface.ends.length, 1 + (rig.fins?.length ?? 0));
         assert.equal(surface.ends.at(-1), surface.index.length);
         for (let i = 1; i < surface.ends.length; i++) for (let k = surface.ends[i - 1]; k < surface.ends[i]; k++) assert.ok(surface.rough[surface.index[k]] < 0, 'only fins can be left out');

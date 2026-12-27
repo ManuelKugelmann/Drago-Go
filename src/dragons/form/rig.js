@@ -1,5 +1,7 @@
 // A dragon as a 3D form: its bones and the numbers of its surface, out of what the workshop made (one half, the other is its mirror image). Pure.
 
+import { LONE } from '../../data/dragonFormParts.js';
+
 /** Forepaws higher than this at rest are hands: hind paws lie at 0.04, no hand lower than 0.17 and its claws begin above 0.1, however short the legs of a young one. Heights. */
 export const HANDS_FROM = 0.1;
 
@@ -37,16 +39,18 @@ export function surfaceOf({ points, triangles, bones, fins = [], grow }, raw) {
     const positions = take(Float32Array, points * 3), normals = take(Float32Array, points * 3), uvs = take(Float32Array, points * 2), weights = take(Float32Array, points * 4);
     const rough = take(Float32Array, points), held = take(Uint16Array, points * 4), corners = take(Uint16Array, triangles * 3), pieces = grow ? take(Uint8Array, points) : new Uint8Array(points);
     const order = Object.fromEntries(bonesOf(bones).map(({ key }, i) => [key, i])), of = (side) => bones.map(({ name }) => order[paired(name) ? name + side : name]);
-    const left = of('L'), right = of('R'), index = new Uint16Array(triangles * 6), ends = [];
+    const left = of('L'), right = of('R'), index = [], ends = [];
     let done = 0;
-    for (const count of [triangles - fins.reduce((sum, one) => sum + one, 0), ...fins]) {
+    [triangles - fins.reduce((sum, one) => sum + one, 0), ...fins].forEach((count, part) => {
+        const lone = LONE.includes(grow?.fins?.[part - 1]), other = [];
         for (let i = 0; i < count; i++) {
             const [a, b, c] = corners.subarray((done + i) * 3);
-            index.set([a, b, c], (done * 2 + i) * 3);
-            index.set([a + points, c + points, b + points], (done * 2 + count + i) * 3); // a mirror image runs the other way round
+            index.push(a, b, c);
+            if (!lone) other.push(a + points, c + points, b + points); // a mirror image runs the other way round
         }
+        for (const corner of other) index.push(corner);
         done += count;
-        ends.push(done * 6);
-    }
-    return { positions: twice(positions, true), normals: twice(normals, true), uvs: twice(uvs), weights: twice(weights), rough: twice(rough), pieces: twice(pieces), bones: Uint16Array.from([...held].map((bone) => left[bone]).concat([...held].map((bone) => right[bone]))), index, ends };
+        ends.push(index.length);
+    });
+    return { positions: twice(positions, true), normals: twice(normals, true), uvs: twice(uvs), weights: twice(weights), rough: twice(rough), pieces: twice(pieces), bones: Uint16Array.from([...held].map((bone) => left[bone]).concat([...held].map((bone) => right[bone]))), index: Uint16Array.from(index), ends };
 }
