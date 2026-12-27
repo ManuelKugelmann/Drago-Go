@@ -96,7 +96,7 @@ export function growth(random) {
     const start = integer(random, 1, 9);
     const hours = integer(random, 2, longest);
     if (word === 'halbiert') return typed(`Start ${start * factor ** hours}, ${word} sich jede Stunde.  Wert nach ${hours} Stunden`, start, `In ${hours} Stunden wird durch ${factor ** hours} geteilt: ${start * factor ** hours} : ${factor ** hours} = ${start}.`);
-    return typed(`Start ${start}, ${word} sich jede Stunde.  Wert nach ${hours} Stunden`, start * factor ** hours, `In ${hours} Stunden wird es ${factor ** hours}-mal so viel: ${start} · ${factor ** hours} = ${start * factor ** hours}.`);
+    return typed(`Start ${start}, ${word} sich jede Stunde.  Wert nach ${hours} Stunden`, start * factor ** hours, `In ${hours} Stunden wird es ${factor ** hours}\u2011mal so viel: ${start} · ${factor ** hours} = ${start * factor ** hours}.`);
 }
 
 // sin and cos at the angles with the values 0, ±0,5 and ±1.

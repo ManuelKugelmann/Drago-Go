@@ -17,7 +17,7 @@ const SLABS = 4; // painted stones there are for the numbers
 
 export function start(stage, { friend, grade, random, say, glad, nod, finish, teach }) {
     const round = newRound({ grade, random, closed: closed() }), all = toFill(round);
-    let current = 0, filled = [], chosen = -1, missed = new Set(), slips = 0, told = false, busy = false; // missed: fields that were not right at the first try
+    let current = 0, filled = [], chosen = -1, missed = new Set(), slips = 0, told = false, busy = false, ruled = false; // missed: fields that were not right at the first try
 
     const root = document.createElement('div');
     root.className = 'sudoku';
@@ -71,11 +71,22 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
         told = false;
         draw();
         if (words === null) return;
-        const first = !now().sums[cell];
-        // the first field with a sum, and later the first one without: the hand shows it
-        if (teach.active && cell >= 0 && (first || current + filled.filter((value) => value !== null).length === now().given.filter((value) => value !== null).length)) {
-            teach.point(board.children[cell], first ? TEXT.teach.empty(now().size) : TEXT.teach.sum, tapOn(keyFor(cell)));
-        } else { teach.point(null); say(`${words}${question(cell)}`); }
+        const rule = !ruled && !now().sums[cell]; // the first empty field of a round says how it is found
+        ruled ||= rule;
+        say(rule ? TEXT.first(now().size) : `${words}${question(cell)}`);
+    }
+
+    /** How it goes, on the board as it stands. */
+    function steps() {
+        const { sums } = now(), open = filled.flatMap((value, cell) => (value === null ? [cell] : []));
+        const sum = open.find((cell) => sums[cell]), empty = open.find((cell) => !sums[cell]), list = [];
+        if (busy || told) return list;
+        if (sum !== undefined) {
+            if (!sums[chosen]) choose(sum, null);
+            list.push({ on: board.children[chosen], line: TEXT.steps.sum }, { on: keyFor(chosen), line: TEXT.steps.key, way: tapOn(keyFor(chosen)) });
+        }
+        if (empty !== undefined) list.push({ on: board.children[empty], line: TEXT.steps.empty });
+        return list;
     }
 
     function show() {
@@ -90,7 +101,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
             cell % size && cell % (size === 6 ? 3 : 2) === 0 ? 'left' : '', cell >= size && Math.floor(cell / size) % 2 === 0 ? 'top' : ''].join(' ')}"></button>`).join('');
         for (const key of keys.querySelectorAll('[data-value]')) key.remove();
         tip.insertAdjacentHTML('beforebegin', Array.from({ length: size }, (_, at) => `<button type="button" data-value="${at + 1}" data-slab="${(at % SLABS) + 1}">${at + 1}</button>`).join(''));
-        choose(nextCell(now(), filled), TEXT.board(current + 1, round.length));
+        choose(nextCell(now(), filled));
         arrive([...board.children].map((field) => field.firstElementChild), size);
     }
 
@@ -114,7 +125,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
         draw();
         [...board.children].forEach((field, at) => hop(field.firstElementChild, { delay: at * 30 }));
         glad();
-        say(pick(random, TEXT.solved));
+        say(TEXT.solved(round.length - current - 1));
         emit('sudoku:solved');
         after(SOLVED, next);
         return true;
@@ -130,7 +141,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
         if (chosen < 0 || filled[chosen] !== null) { say(TEXT.choose); return; }
         const cell = chosen, { size, sums, solution } = now(), sum = sums[cell];
         if (value === solution[cell]) {
-            if (!sum) teach.done();
+            teach.done();
             write(cell);
             nod();
             emit('sudoku:right');
@@ -155,7 +166,6 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
 
     /** The right number with its reason; it stays to be read until the child goes on. */
     function tell(cell, why) {
-        teach.point(null);
         told = true;
         write(cell);
         say(why);
@@ -193,4 +203,5 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
 
     stage.append(root);
     show();
+    teach.steps(steps);
 }

@@ -150,31 +150,15 @@ def kitchen():
     return toy.lay(spoon, 72, 39, -24, 0.3)
 
 
-def nests():
-    toy = Toy().put('things/nest', 50, 97, 98, high=46)
-    for x, foot, text, tone, turn in ((26, 80, '1', (1.0, 0.95, 0.82), 12), (74, 80, '3', (0.86, 0.95, 0.98), -12), (50, 83, '2', (1.0, 0.88, 0.84), 0)):
-        toy.lay(egg(text, tone), x, foot, turn, 0.45)
-    front = Toy().put('things/nest', 50, 97, 98, high=46, shade=0).picture
-    box = front.getbbox()
-    front.paste((0, 0, 0, 0), (0, 0, front.width, round(box[1] + (box[3] - box[1]) * 0.6)))
-    return toy.lay(front.crop(front.getbbox()), 50, 97, shade=0.5)
-
-
-def egg(text, tone):
-    """The pebble of the game, as pointed as an egg."""
-    size = round(34 * FINE), round(46 * FINE)
-    stone = Image.open(ART / 'kit/pebble.webp').convert('RGBA').crop((20, 20, 124, 124)).resize(size, Image.LANCZOS)
-    y, x = np.mgrid[0:size[1], 0:size[0]] / np.array([size[1], size[0]]).reshape(2, 1, 1) * 2 - 1
-    out = np.hypot(x * (1.02 + 0.2 * np.clip(-y, 0, 1)), y)
-    data = np.asarray(stone).astype(np.float32)
-    round_ = 1.1 - 0.42 * np.clip(np.hypot(x + 0.3, y + 0.4) - 0.35, 0, 2)
-    data[..., :3] = np.clip(data[..., :3] * np.array(tone) * round_[..., None], 0, 255)
-    line = np.clip((out - 0.955) * 40, 0, 1)[..., None]
-    data[..., :3] = data[..., :3] * (1 - line) + np.array([96, 70, 58]) * line
-    data[..., 3] = np.clip((1 - out) * size[0] / 2, 0, 1) * 255
-    picture = Image.fromarray(data.round().astype(np.uint8))
-    ImageDraw.Draw(picture).text((size[0] / 2, size[1] * 0.42), text, (*INK, 255), ImageFont.truetype(FONT, round(size[1] * 0.46)), 'mm')
-    return picture
+def sudoku():
+    """The sheet with its board, a number stone on its corner."""
+    sheet = Image.open(ART / 'boards/sheet.webp').convert('RGBA').resize((90 * FINE, 90 * FINE), Image.LANCZOS)
+    draw, step, font = ImageDraw.Draw(sheet), 19.5 * FINE, ImageFont.truetype(FONT, 15 * FINE)
+    at = lambda k: 6 * FINE + k * step
+    for k in range(5):
+        for line in ((at(k), at(0), at(k), at(4)), (at(0), at(k), at(4), at(k))): draw.line(line, fill=(*INK, 255), width=round((1.1 if k % 2 else 2.2) * FINE))
+    for x, y, text, tone in ((0, 0, '3', INK), (2, 0, '1', INK), (1, 1, '4', (44, 92, 134)), (3, 1, '2', INK), (0, 2, '1', INK), (2, 2, '4', INK), (1, 3, '2', (44, 92, 134))): draw.text((at(x + 0.5), at(y + 0.52)), text, (*tone, 255), font, 'mm')
+    return Toy().lay(sheet, 47, 94, 3).put('boards/slab-1', 81, 98, 34, turn=-8, text='3', size=0.66, shade=0.55)
 
 
 WATER = [(24, 97), (24, 89), (38, 86), (50, 88), (62, 86), (76, 89), (76, 97)]
@@ -201,7 +185,7 @@ def double():
     return Toy().put('kit/snow-0', 37, 90, 66).put('kit/snow-0', 80, 93, 34, turn=40)
 
 
-TOYS = [pyramid, clock, compare, lovers, articles, sentence, story, trio, gems, pairs, path, maze, kitchen, nests, bridge, builder, treasure, double]
+TOYS = [pyramid, clock, compare, lovers, articles, sentence, story, trio, gems, pairs, path, maze, kitchen, sudoku, bridge, builder, treasure, double]
 
 if __name__ == '__main__':
     for toy in TOYS:

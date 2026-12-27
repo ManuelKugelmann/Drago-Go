@@ -39,8 +39,8 @@ const TOYS = {
     dig: `<circle cx="0" cy="-27" r="25" fill="#d9a24b" ${INK}/><path d="M4 -27 a4 4 0 0 0 -8 0 a7.5 7.5 0 0 0 15 0 a11.5 11.5 0 0 0 -23 0 a16.5 16.5 0 0 0 33 0" fill="none" ${INK}/>`,
     // a shelf with three crates, room for one more
     tidy: `<g fill="#d9a869" ${INK}><rect x="-24" y="-24" width="20" height="18"/><rect x="2" y="-24" width="20" height="18"/><rect x="-24" y="-50" width="20" height="18"/></g><path d="M-30 0 V-58 M30 0 V-58 M-32 -4 H32 M-32 -30 H32" fill="none" stroke="#8b5f38" stroke-width="5" stroke-linecap="round"/>`,
-    // a nest with three eggs
-    nests: `<g fill="#f7e6c3" ${INK}><ellipse cx="-13" cy="-26" rx="9" ry="12"/><ellipse cx="13" cy="-26" rx="9" ry="12"/><ellipse cx="0" cy="-30" rx="10" ry="14"/></g><path d="M-30 -24 h60 q-2 22 -20 22 h-20 q-18 0 -20 -22 Z" fill="#a8703f" ${INK}/><path d="M-24 -16 q24 8 48 0 M-19 -9 q19 6 38 0" fill="none" stroke="#d9a869" stroke-width="3" stroke-linecap="round"/>`,
+    // a sheet with a board of four by four
+    sudoku: `<path d="M-29 -58 h58 v58 h-58 Z" fill="#f0dcb0" ${INK}/><path d="M-24 -53 h48 v48 h-48 Z M0 -53 v48 M-24 -29 h48" fill="none" stroke="#5d4027" stroke-width="2.5"/><path d="M-12 -53 v48 M12 -53 v48 M-24 -41 h48 M-24 -17 h48" stroke="#5d4027"/>${[[-18, -44, 3], [6, -44, 1], [18, -32, 2], [-6, -20, 4], [18, -8, 3]].map(([x, y, n]) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="10" font-weight="700" fill="#2d1a0e">${n}</text>`).join('')}`,
     // three stones that make a sum
     trio: `<circle cx="0" cy="-46" r="13" fill="#c79be8" ${INK}/><circle cx="-15" cy="-16" r="13" fill="#62c7e8" ${INK}/><circle cx="15" cy="-16" r="13" fill="#9bd66a" ${INK}/>`,
     // two hearts that belong together

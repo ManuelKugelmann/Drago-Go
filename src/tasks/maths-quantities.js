@@ -148,7 +148,7 @@ const SUMS = {
 const RECKONED = {
     plus: (a, b) => `Es kommt etwas dazu, also plus: ${a} + ${b} = ${a + b}.`,
     minus: (a, b) => `Es wird weniger, also minus: ${a} ${MINUS} ${b} = ${a - b}.`,
-    times: (a, b) => `Es ist ${a}-mal das Gleiche, also mal: ${a} · ${b} = ${a * b}.`,
+    times: (a, b) => `Es ist ${a}\u2011mal das Gleiche, also mal: ${a} · ${b} = ${a * b}.`,
     divide: (a, b) => `Es wird gerecht aufgeteilt, also geteilt: ${a * b} : ${b} = ${a}.`,
     price: (a, b) => `Alle kosten gleich viel, also geteilt: ${a * b} : ${a} = ${b}.`
 };

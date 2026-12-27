@@ -62,7 +62,7 @@ export function timesWhy(a, b) {
 }
 
 /** all : by, or by · ? = all. */
-export const divideWhy = (all, by) => `Frag andersherum: Wie oft passt die ${by} in ${all}? ${all / by}-mal, denn ${product(all / by, by)}.`;
+export const divideWhy = (all, by) => `Frag andersherum: Wie oft passt die ${by} in ${all}? ${all / by}\u2011mal, denn ${product(all / by, by)}.`;
 export const restWhy = (all, by) => { const full = Math.floor(all / by); return `${product(full, by)}, das passt noch in ${all}. Übrig bleibt der Rest: ${difference(all, full * by)}.`; };
 
 /** Round tens: the small table first. */

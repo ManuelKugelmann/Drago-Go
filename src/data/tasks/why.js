@@ -7,7 +7,7 @@
 export const WHY = {
     // German, Grundschule
     article: { der: 'Es heißt „der {text}“. Lern das Wort immer mit seinem Artikel.', die: 'Es heißt „die {text}“. Lern das Wort immer mit seinem Artikel.', das: 'Es heißt „das {text}“. Lern das Wort immer mit seinem Artikel.' },
-    syllables: 'Klatsch beim Sprechen mit: Bei „{word}“ klatschst du {answer}-mal.',
+    syllables: 'Klatsch beim Sprechen mit: Bei „{word}“ klatschst du {answer}\u2011mal.',
     vowel: 'Sprich es ganz langsam: In „{word}“ hörst du ein {answer}.',
     rhyme: 'Sprich beide laut: {word}, {answer}. Hinten klingen sie gleich.',
     plural: 'Eins und viele: Aus „{word}“ wird „{answer}“.',

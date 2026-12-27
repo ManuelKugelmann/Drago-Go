@@ -18,15 +18,15 @@ export const SUDOKU_BY_GRADE = [
 ];
 
 export const SUDOKU_TEXT = {
-    board: (now, all) => (all > 1 ? `Sudoku ${now} von ${all}. ` : ''),
     // what is asked at the chosen field
     sum: (text) => `Wie viel ist ${text}?`,
     gap: 'Welche Zahl fehlt in der Aufgabe?',
     unknown: (text) => `${text}. Wie groß ist x?`,
     empty: 'Welche Zahl fehlt hier?',
     last: { row: 'In dieser Reihe fehlt nur noch eine Zahl.', column: 'In dieser Spalte fehlt nur noch eine Zahl.', block: 'In diesem Viereck fehlt nur noch eine Zahl.' },
-    // the first time, on the board itself
-    teach: { sum: 'Rechne aus und tippe auf die richtige Zahl.', empty: (size) => `Jede Zahl von 1 bis ${size} kommt in jeder Reihe, Spalte und jedem Viereck einmal vor.` },
+    first: (size) => `Jetzt die leeren Felder: Jede Zahl von 1 bis ${size} nur einmal in jeder Reihe, Spalte und jedem Viereck.`,
+    // how it goes, shown on the board itself
+    steps: { sum: 'Rechne aus, was im gelben Feld steht.', key: 'Tippe auf die richtige Zahl.', empty: 'Leere Felder: Jede Zahl steht in jeder Reihe, Spalte und jedem Viereck nur einmal.' },
     given: 'Diese Zahl steht schon fest.',
     choose: 'Tippe auf ein leeres Feld.',
     // a wrong number
@@ -42,7 +42,7 @@ export const SUDOKU_TEXT = {
         place: { row: (value) => `In dieser Reihe passt die ${value} nur hier.`, column: (value) => `In dieser Spalte passt die ${value} nur hier.`, block: (value) => `In diesem Viereck passt die ${value} nur hier.` },
     },
     right: ['Richtig!', 'Genau!', 'Stimmt!'],
-    solved: ['Alles voll, alles richtig!', 'Geschafft, jede Zahl passt!'],
+    solved: (left) => (left ? `Geschafft, jede Zahl passt! Noch ${left} ${left === 1 ? 'Sudoku' : 'Sudokus'}.` : 'Geschafft, jede Zahl passt!'),
     tip: 'Tipp',
     on: 'Weiter',
     won: (name, right, all) => `${right} von ${all} Zahlen gleich richtig! ${name} freut sich.`,

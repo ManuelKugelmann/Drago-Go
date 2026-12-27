@@ -1,4 +1,4 @@
-# The ground of the number nests seen from straight above, as their board is: public/art/ground-moss.webp. The old temple's ground
+# The ground of the game Sudoku seen from straight above, as their board is: public/art/ground-moss.webp. The old temple's ground
 # (public/art/ground-temple.webp) turned round, its bare earth overgrown with moss out of the forest's painted meadow. The same for wide windows (ground-moss-wide.webp out of ground-temple-wide.webp, see widen-grounds.py).
 # Run by hand: python scripts/moss-ground.py
 import cv2

@@ -59,7 +59,7 @@ export const SUMS = {
     },
     decimalTimes(random, value) {
         const [hundredths, by] = pick(random, TENTHS.filter(([one, times]) => value % (one * times / 100) === 0)), a = value / (hundredths * by / 100) * by;
-        return { text: `${decimal(hundredths)}| · ${a}`, ask: 'sum', why: `${decimal(hundredths)} · ${by} = ${hundredths * by / 100}. ${a === by ? 'Mehr ist es nicht' : `${a} ist ${a / by}-mal so viel wie ${by}: ${value}`}.` };
+        return { text: `${decimal(hundredths)}| · ${a}`, ask: 'sum', why: `${decimal(hundredths)} · ${by} = ${hundredths * by / 100}. ${a === by ? 'Mehr ist es nicht' : `${a} ist ${a / by}\u2011mal so viel wie ${by}: ${value}`}.` };
     },
     percent(random, value) {
         const [percent, part] = pick(random, PERCENTS), all = value * part;
@@ -75,7 +75,7 @@ export const SUMS = {
         return { text: `√${root ** 2}| ${MINUS} ${less}`, ask: 'sum', why: `√${root ** 2} = ${root}, denn ${root} · ${root} = ${root ** 2}. ${root} ${MINUS} ${less} = ${value}.` };
     },
     logValue(random, value) {
-        const base = pick(random, value <= 3 ? [2, 3, 5] : value <= 4 ? [2, 3] : [2]), all = base ** value;
+        const base = pick(random, value <= 2 ? [2, 3, 5] : value <= 4 ? [2, 3] : [2]), all = base ** value;
         return { text: `log${LOW[base]} ${all}`, ask: 'sum', why: `${base} hoch wie viel ist ${all}? ${Array(value).fill(base).join(' · ')} = ${all}, also hoch ${value}.` };
     },
 };

@@ -64,7 +64,7 @@ Owner, 2026-12-25: "All objects need to integrate into scene..   everywhere", "O
 | Screen | What falls out of line | Who | State |
 | --- | --- | --- | --- |
 | perspective: garden | the fountain was seen more from above than the pond it stands in, the nest's rim hung to one side, the bridge ended in the meadow: basin and bowl laid out in depth, rim levelled, bridge from bank to bank | map session | done |
-| perspective: Zahlennester | nests from above lay on a path running to the horizon; now ground seen from above | map session | done |
+| perspective: Sudoku | a sheet of paper on the ground, both seen from above | map session | done |
 | perspective: Satz-Baumeister | the sentence is rows of hewn stones in a wall that stands on the mountain meadow; the loose words lie as slabs in the grass before it, the dragon stands on the wall beside a board with the meaning. All places of a sentence are equally wide, the wall is as high for every sentence (`src/games/sentence/wall.js`) | coder | done |
 | perspective: Drachenküche | money, weights and pots stood before an upright wall of planks; now the child stands at a table that is seen from above, with its far edge and, in very wide windows, its ends in sight; coins and notes lie flat on it, the kitchen behind is the wide painting, and held sideways everything stands on it in one row | map session | done |
 | perspective: Buchstaben-Brücke | the letters are the planks of a rope bridge over a gorge now, the loose ones float on the lake below | coder | done |
@@ -103,7 +103,7 @@ Owner, 2026-12-25: "All objects need to integrate into scene..   everywhere", "O
 | Drachenacker (farm) | on the hill of the first questions, in real depth; beds of heaped earth that run out into the grass, what grows stands in them, a board on a stake says what; what can be built stands there pale with a slip of paper at its foot; light and weather as on the map, in the garden too | map session | done |
 | Rechenhöhle (maze) | the crystals that counted are lamps; stone floor without violet; the numbers over the gates stay light tiles, because they are the answers; what shines in a cave throws its light, so each of the five has its own | map session | done |
 | Drachenküche (kitchen) | ticks on the slate become lamps; the slate has a frame of the same planks as the table | map session | done |
-| Zahlennester (nests) | rule and reason on a sheet; both buttons with `act` | map session | done |
+| Sudoku (sudoku) | the board on an old sheet, number stones as in the temple | map session | done |
 | Buchstaben-Brücke (bridge) | the word being built on a sheet instead of loose letters; a rope bridge that gets its planks | coder | done |
 | Satz-Baumeister (sentence) | dots become lamps | coder | done |
 | Brückenbauer (builder) | rings become lamps; "200" and "?" on small planks | coder | done |

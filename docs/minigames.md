@@ -177,14 +177,11 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   a comma, change and times by the minute from 3; ½, ¼, ¾ from 4; quantities with a comma and what five cost when three are known from 5; parts,
   percent and cups of ⅙ ¼ ⅓ ½ l from 6; proportion both ways and mixtures from 7. Topics the class has not had yet are left out. The money is part of
   the task only: nothing is bought with what the child has earned. Coins for other games: `src/games/coins.js`.
-- **Zahlennester** (`nests`): 2 or 3 boards a round, won with at most 2 tips. The "Sudoku/kenken" of the owner's pick: every
-  number lies once in each row and column, and every nest of two or three cells comes to its number (added, from grade 2 also
-  multiplied and taken away, from 4 divided). Plain Sudoku carries no curriculum, so the numbers do: 3 4 5 and 10 20 30,
-  the rows of 2, 5 and 10, then 3 6 7 8 (the hard corner of the times table), below zero from 5, quarters from 6. The name
-  is ours, KenKen is a brand. A board is only given out when every next cell can be found by one look at a nest or a line
-  (`look()` in `rules.js`): so there is one solution and nobody has to guess; the number of looks makes a board easier or
-  harder. A full nest tells at once what it comes to, a number that lies twice is shown, nothing is ever lost, and a tip lays
-  the next egg, so nobody gets stuck.
+- **Sudoku** (`sudoku`; was "Zahlennester" with cages until 2026-12-27, owner: "Do not overcomplicate games. Sudoku doesn't need nests."): a sheet
+  with a plain board, 4 x 4 or from grade 3 on also 6 x 6, 2 or 3 boards a round. One rule: every number once in each row, column and block. Some fields show a sum of
+  the grade instead of their number (`src/data/sudoku.js`, `sums.js`), the others are empty; every empty one can be found by one look, so nobody guesses. The next field
+  is chosen by itself. A wrong number is not written: the dragon says where that number stands already, after the second miss it shows the right one with its reason.
+  Won with four fifths right at the first try.
 - **Schneeball-Doppel** (`double`, maths, from grade 1): the "2048" of the owner's pick. Snowballs roll over a 4 × 4 field by a
   swipe, a tap on the side of the field, or an arrow key; two equal ones become one of twice the number, and two small ones fall after every
   move. The first two times a number is made the dragon asks for it, large in its line at the top (a + a = ?), and until it is
