@@ -86,14 +86,14 @@ const LOOKS_UP = { sky: 1 / 3, shrine: 0.7, feet: 1.25 }; // at the end of the s
 /**
  * The camera at the end of the story, when all look up after Funkel: the shrine (metres) in the lower third of the window, what stands behind it
  * above it, and the sky (place.sky: where it ends) over the upper third at least. near: as near as the camera was; it goes back only as far as
- * the sky needs, and up to the very top of the painting. under: where the words begin, px from the top of the window; the dragon beside the
+ * the sky needs, and up to the very top of the painting; where it cannot go back farther, the shrine stands lower for the sky. under: where the words begin, px from the top of the window; the dragon beside the
  * shrine stays above them. -> null where the place has no sky.
  */
 export function cameraUp(place, seen, shrine, near, width, height, under = height) {
     if (!place.sky) return null;
     const [, sky] = atRest(seen, [0, place.unit[1] * (0.5 - place.sky), 0]), [x, stands, px] = atRest(seen, shrine), feet = LOOKS_UP.feet * place.cell * px;
     const room = Math.min((LOOKS_UP.shrine * height - LOOKS_UP.sky * height) / Math.max(1e-6, stands - sky), (under - LOOKS_UP.sky * height) / Math.max(1e-6, stands - sky + feet));
-    const zoom = Math.max(1, Math.min(near, room)), down = Math.min(LOOKS_UP.shrine * height, under - feet * zoom);
+    const zoom = Math.max(1, Math.min(near, room)), down = Math.min(Math.max(LOOKS_UP.shrine * height, LOOKS_UP.sky * height + (stands - sky) * zoom), under - feet * zoom);
     return within({ ...seen, above: 0 }, { x, y: stands - (down - height / 2) / zoom, zoom }, width, height);
 }
 

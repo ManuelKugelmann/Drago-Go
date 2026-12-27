@@ -48,7 +48,7 @@ const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is be
 const FOLLOWS = 3.5; // how fast the camera goes after the dragon, a second
 const SWAY = { aside: 0.012, up: 0.008 }; // shares of how far away it is, the eye goes with the phone's tilt or the mouse: near land passes far land
 const GLINT = { every: 4200, lasts: 900, colour: '#ffe9a8', wide: 0.9, high: 0.75 }; // ms; what can be used glints in turn; squares
-const FUNKEL = { up: 0.72, at: 0.45 }; // as in deep.js: how far up Funkel flies at the end
+const FUNKEL = { up: 0.72, at: 0.45 }; // as in deep.js: how far up Funkel flies at the end; here: so far down from the name of the place to where the sky ends
 const ROOM = { near: 60, far: 2400 }; // metres from the eye between which everything lies
 
 /** scene: of createScene in scene.js. -> null where this place has no painting or there is no 3D, else as createDeep: { resize, draw, tileAt, spotOf, useArt, leave } */
@@ -63,7 +63,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
     const flatter = rowsCloser(place), small = place.unit.map((side) => Math.round((TONE.px * side) / Math.min(...place.unit)));
     const widths = new Map();
     let tones = null, net = null, farthest = null;
-    let hung = false, size = null, seen = null, look = null, view = null, free = 0, under = 0, drawn = null, last = null, dressed = null;
+    let hung = false, size = null, seen = null, look = null, view = null, free = 0, named = 0, under = 0, drawn = null, last = null, dressed = null;
     let byHand = false, rests = RESTS, chosen = 1, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, sighted = false;
     let held = null, release = null, pressed = 0, dragged = false;
 
@@ -282,7 +282,8 @@ export function createPainted(scene, { lost, ready, inSight }) {
             byHand = false; // in a window of another shape the camera finds the dragon again
             under = 0;
             // the dragon stands in the middle of what the name above and the words below leave free
-            free = freeMiddle(Math.max(0, (root?.querySelector('.adventure-header')?.getBoundingClientRect().bottom ?? box.top) - box.top), size.height);
+            named = Math.max(0, (root?.querySelector('.adventure-header')?.getBoundingClientRect().bottom ?? box.top) - box.top);
+            free = freeMiddle(named, size.height);
             scene.walker?.fit(seen.unit * RESTS * cell);
             canvas.width = glass.width = Math.round(size.width * ratio);
             canvas.height = glass.height = Math.round(size.height * ratio);
@@ -328,7 +329,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
             drawStars(ctx, size, horizon, gaze, (x, y) => openSky(net, farthest, ...inWindow(seen, view.camera, x, y, width, height))); // no star stands before a peak
             // the end of the story is told in the plane the shrine stands in
             const plane = { island, width, height, tile: seat.unit, cameraX: (shrine.x + 0.5) * seat.unit - seat.x, cameraY: (shrine.y + 1) * seat.unit - seat.y };
-            plane.lift = 1 + gaze * Math.max(0, ((shrine.y + SEAT) * seat.unit - plane.cameraY - horizon * FUNKEL.at) / (FUNKEL.up * seat.unit) - 1);
+            plane.lift = 1 + gaze * Math.max(0, ((shrine.y + SEAT) * seat.unit - plane.cameraY - (horizon > named ? named + (horizon - named) * FUNKEL.at : horizon * FUNKEL.at)) / (FUNKEL.up * seat.unit) - 1);
             ctx.setTransform(ratio, 0, 0, ratio, -plane.cameraX * ratio, -plane.cameraY * ratio);
             drawEnding(ctx, plane, scene.ending, { ...dragon, x: (at(dragon).x + plane.cameraX) / seat.unit - 0.5 });
         },

@@ -246,10 +246,12 @@ test('at the end of the story the camera looks up: the shrine in the lower third
             const sees = (point) => seenAt(seen, camera, [0, 0], width, height, point), stands = sees(foot), edge = [0, place.unit[1] * (0.5 - place.sky), 0], sky = sees(edge), top = sees([0, place.unit[1] / 2, 0]);
             assert.ok(camera.zoom >= 1 && camera.zoom <= RESTS, `${label}: ${camera.zoom}`);
             assert.ok(top.y <= 1e-6, `${label}: above the painting nothing is seen (${top.y})`);
-            assert.ok(stands.y > 0 && stands.y <= height * 0.7 + 1e-6, `${label}: the shrine is at ${stands.y} of ${height} px`);
-            assert.ok(Math.abs(stands.y - height * 0.7) < 1e-6 || Math.abs(top.y) < 1e-6, `${label}: the shrine could stand lower`);
-            // it goes back only as far as the sky needs
-            if (camera.zoom > 1 && camera.zoom < RESTS) assert.ok(Math.abs(top.y) < 1e-6 || Math.abs(sky.y - height / 3) < 1e-6, `${label}: the sky ends ${sky.y} px down`);
+            const feet = stands.y + 1.25 * place.cell * stands.unit, deep = Math.abs(top.y) < 1e-6; // deep: the painting ends at the window's top, more of it there is not
+            assert.ok(stands.y > 0 && feet <= height + 1e-6, `${label}: the shrine is at ${stands.y} of ${height} px`);
+            assert.ok(stands.y >= height * 0.7 - 1e-6 || feet > height - 1e-6 || deep, `${label}: the shrine could stand lower`);
+            // the sky reaches a third down, or the dragon's feet are at the window's lower edge already; it goes back only as far as that takes
+            assert.ok(sky.y >= height / 3 - 1e-6 || feet > height - 1e-6 || deep, `${label}: the sky ends ${sky.y} px down`);
+            if (camera.zoom < RESTS) assert.ok(sky.y <= height / 3 + 1e-6 || deep, `${label}: it went back farther than the sky needs (${sky.y})`);
             // a point of the window is found again in the painting
             const [u, v] = inWindow(seen, camera, stands.x, stands.y, width, height), [across, down] = inPainting(place, foot);
             assert.ok(Math.abs(u - across) < 1e-9 && Math.abs(v - down) < 1e-9, `${label}: ${u}, ${v} for ${across}, ${down}`);
