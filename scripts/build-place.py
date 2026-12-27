@@ -77,7 +77,7 @@ def terraces():
                 if sign(c, r) in '~TR=.,@': continue
                 north, south, east, west = [of.get(at) for at in ((c, r - 1), (c, r + 1), (c + 1, r), (c - 1, r))]
                 if north is not None and south is not None and north != south: lift[north] = max(lift[north], lift[south] + (STEP_UP if not across(c, r) else .9))
-                elif across(c, r) and east is not None and west is not None and east != west: lift[east] = lift[west] = max(lift[east], lift[west])
+                elif sign(c, r) == 'B' and east is not None and west is not None and east != west: lift[east] = lift[west] = max(lift[east], lift[west])
     assert lift == before, 'the terraces climb over one another in a ring'
     up = {at: lift[n] for at, n in of.items()}
     for r in range(H):  # a thing stands as high as what lies round it; a way up in the middle of both
@@ -101,7 +101,7 @@ def reaches():
     for r in sorted(rows, reverse=True):
         narrow = len(rows[r]) == 1 and len(rows.get(r + 1, [0])) == 1
         if low is None or r + 1 not in rows or (narrow and long_ >= 2):  # a pond further up has a height of its own
-            banks = [stands_at(c + a, r) for c in rows[r] for a in (-1, 1) if (c + a, r) in LIFT and WAY(sign(c + a, r)) and not across(c + a, r)] or [rise(bent(rows[r][0], r)[1])]
+            banks = [stands_at(c + a, r) for c in rows[r] for a in (-1, 1) if (c + a, r) in LIFT and WAY(sign(c + a, r)) and (c + a, r) not in FORDS] or [stands_at(c, r) for c in rows[r] if (c, r) in FORDS] or [rise(bent(rows[r][0], r)[1])]
             out.append(((H - 1 - r - .5) * ROW, min(banks) - .55)); low, long_ = r, 0
         long_ += 1
     return out
