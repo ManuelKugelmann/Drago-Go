@@ -1,5 +1,6 @@
 // Which form a dragon has. No three.js in here: asking costs nothing.
 import { KIND_FORMS, PAINTED } from '../../data/dragonForms.js';
+import { PLAIN_FROM } from '../../fidelity.js';
 
 /** What of a look a form can show (reshape.js, worn.js, tint.js); what a dragon wears on its head is only painted. */
 const SHOWN = ['element', 'style', 'shape', 'horns', 'wings', 'wingShape', 'wingType', 'stature', 'eyes', 'lashes', 'tail', 'fins', 'back', 'claws', 'iris', 'snout', 'marks'];
@@ -10,3 +11,6 @@ export function formFor({ species, look }, forms = KIND_FORMS) {
     if (!Object.hasOwn(forms, species) || !canShow(look)) return null;
     return PAINTED.shown && PAINTED.forms.includes(forms[species]) ? `${forms[species]}-painted` : forms[species];
 }
+
+/** Whether it is shown as its form at this step of detail: a weak device shows the painting, but no painting has another type of wings. */
+export const showsForm = ({ look }, step) => step < PLAIN_FROM || Boolean(look?.wingType);

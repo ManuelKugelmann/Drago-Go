@@ -2,8 +2,8 @@
 // and whenever the painting cannot be loaded.
 import { asPainted } from './kinds.js';
 import { mountPainted, paintedImage, paintedStripSteps, walkOf as walkAsPainted } from './painted/canvas.js';
-import { detail, PLAIN_FROM } from '../fidelity.js';
-import { formFor } from './form/which.js';
+import { detail } from '../fidelity.js';
+import { formFor, showsForm } from './form/which.js';
 import { isPainted } from './painted/sheets.js';
 import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
 
@@ -16,9 +16,9 @@ export { stillPainted } from './painted/canvas.js'; // (canvas of dragonImage) -
 export const walkOf = (dragon, options) => walkAsPainted(asPainted(dragon), options);
 
 const hasPainting = (dragon) => isPainted(asPainted(dragon));
-/** Its 3D form for these pictures (form/figure.js), or null: its kind has none yet, the place wants the painting (solid: false) or the device is weak. */
+/** Its 3D form for these pictures (form/figure.js), or null: its kind has none yet, the place wants the painting (solid: false) or the device is weak (which.js). */
 export function solidOf(dragon, options) {
-    const shown = asPainted(dragon), name = options?.solid !== false && detail('scene') < PLAIN_FROM && formFor(shown);
+    const shown = asPainted(dragon), name = options?.solid !== false && showsForm(shown, detail('scene')) && formFor(shown);
     return name ? () => import('./form/figure.js').then(({ figuresOf }) => figuresOf(shown, name, options)) : null;
 }
 

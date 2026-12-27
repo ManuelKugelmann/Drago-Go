@@ -48,3 +48,13 @@ export const KIND_FORMS = {
 
 // Forms that wear what was painted over them from several sides (files with "-painted" and a picture of the head from three sides). A sample, not shown until the owner has seen it; `?painted` shows it.
 export const PAINTED = { shown: false, forms: ['frostling'] };
+
+// Which kinds can be born with other wings than their painted ones (dragonWingTypes.js). Farnflügel keeps its fern wings. Off until the owner has said yes; what a dragon has got it keeps.
+export const OTHER_WINGS = {
+    shown: false,
+    butterfly: ['blattwedel', 'pilzhuetchen', 'seerosenschweif', 'sonnenschuppe', 'skymoon'],
+    dragonfly: ['plitschling', 'duenenhuepfer', 'glitzerfirn', 'funkenfloh', 'skystars'],
+    feathers: ['schneeflitz', 'gipfelgucker', 'echohorn', 'skystorm', 'skyrainbow'],
+};
+/** species -> the names for look.wingType a dragon of this kind may be born with, none where it keeps its own. */
+export const wingTypesOf = (species, { shown, ...types } = OTHER_WINGS) => (shown ? Object.keys(types).filter((name) => types[name].includes(species)) : []);

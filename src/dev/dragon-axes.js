@@ -15,6 +15,7 @@ import { TAIL_TIPS } from '../data/dragonTailTips.js';
 import { SNOUTS } from '../data/dragonSnouts.js';
 import { STATURES } from '../data/dragonStatures.js';
 import { HORNS, WINGS, WING_SHAPES } from '../data/dragonWears.js';
+import { WING_TYPES } from '../data/dragonWingTypes.js';
 
 const share = (value) => `${Math.round(value * 100)} %`;
 const aged = (growth) => `${AGE_WORDS.find(({ below }) => growth < below).name}, ${share(growth)}`;
@@ -35,6 +36,7 @@ const EYE_NAMES = { bold: 'kühn', dreamy: 'verträumt', gentle: 'sanft' }, STAT
 const MARK_NAMES = { dapples: 'Tupfen', stripes: 'Streifen', rosettes: 'Rosetten', heart: 'Herz', star: 'Stern', snowflake: 'Schneeflocke' };
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', butterfly: 'Schmetterling', shell: 'Muschel', acorns: 'Eicheln', iceCrystals: 'Eiskristalle', feather: 'Feder' };
 const WING_SHAPE_NAMES = { narrow: 'schmale Flügel' };
+const WING_TYPE_NAMES = { fingers: 'Fledermaus', feathers: 'Federn', butterfly: 'Schmetterling', dragonfly: 'Libelle', fins: 'Flossen', leaves: 'Blätter', crystal: 'Kristall', stubs: 'Stummel' };
 const TAIL_NAMES = { spade: 'Pfeilspitze', fan: 'Fächer', club: 'Keule', tuft: 'Quaste' };
 const FIN_NAMES = { cheek: 'Backenflossen' }, BACK_FIN_NAMES = { sail: 'Segel', plates: 'Zacken' }, CLAW_NAMES = { long: 'lange Krallen', webbed: 'Schwimmhäute', hooves: 'Hufe' };
 const HORN_NAMES = { big: 'große Hörner', buds: 'Knospen', slate: 'Schieferhörner', comb: 'Stirnhorn und Kamm', crown: 'drei Hörner und Platte', shield: 'Nackenschild', antlers: 'Geweih', ram: 'Widderhörner', ibex: 'Steinbockhörner', antelope: 'Antilopenhörner', bull: 'Stierhörner' }, WING_NAMES = { large: 'große Flügel', small: 'kleine Flügel' };
@@ -62,6 +64,7 @@ export const AXES = [
     { id: 'iris', name: 'Augenfarbe', columns: [{ name: 'gemalt', options: {} }, ...[['', {}], [', sitzend', { pose: 'sit' }], [', von vorn', { view: 'front' }]].flatMap(([seen, options]) => Object.keys(IRIS_COLOURS).map((iris) => ({ name: `${IRIS_NAMES[iris] ?? iris}${seen}`, look: { iris }, options })))] },
     { id: 'marks', name: 'Muster', columns: [{ name: 'gemalt', options: {} }, ...['side', 'back'].flatMap((view) => Object.keys(MARKS).map((marks) => ({ name: `${MARK_NAMES[marks] ?? marks}${view === 'back' ? ', von hinten' : ''}`, look: { marks }, options: { view } })))] },
     { id: 'wings', name: 'Flügel', columns: [{ name: 'gemalt', options: {} }, ...['side', 'back'].flatMap((view) => Object.keys(WINGS).map((wings) => ({ name: `${WING_NAMES[wings] ?? wings}${view === 'back' ? ', von hinten' : ''}`, look: { wings }, options: { view } }))), ...['side', 'front', 'back'].flatMap((view) => Object.keys(WING_SHAPES).map((wingShape) => ({ name: `${WING_SHAPE_NAMES[wingShape] ?? wingShape}${{ side: '', front: ', von vorn', back: ', von hinten' }[view]}`, look: { wingShape }, options: { view } })))] },
+    { id: 'wingType', name: 'Flügelart', columns: [{ name: 'eigene', options: {} }, ...[['', {}], [', im Flug', { action: 'fly' }]].flatMap(([seen, options]) => Object.keys(WING_TYPES).map((wingType) => ({ name: `${WING_TYPE_NAMES[wingType] ?? wingType}${seen}`, look: { wingType }, options })))] },
     { id: 'tail', name: 'Schwanz', columns: [{ name: 'gemalt', options: {} }, ...[['', {}], [', sitzend', { pose: 'sit' }], [', von hinten', { view: 'back' }]].flatMap(([seen, options]) => Object.keys(TAIL_TIPS).map((tail) => ({ name: `${TAIL_NAMES[tail] ?? tail}${seen}`, look: { tail }, options })))] },
     { id: 'fins', name: 'Flossen', columns: [{ name: 'gemalt', options: {} }, ...[['', {}], [', sitzend', { pose: 'sit' }], [', von vorn', { view: 'front' }], [', von hinten', { view: 'back' }]].flatMap(([seen, options]) => Object.keys(FINS).map((fins) => ({ name: `${FIN_NAMES[fins] ?? fins}${seen}`, look: { fins }, options })))] },
     { id: 'back', name: 'Rückenflosse', columns: [{ name: 'gemalt', options: {} }, ...[['', {}], [', sitzend', { pose: 'sit' }], [', schräg von hinten', { view: 'halfBack' }], [', von hinten', { view: 'back' }]].flatMap(([seen, options]) => Object.keys(BACK_FINS).map((back) => ({ name: `${BACK_FIN_NAMES[back] ?? back}${seen}`, look: { back }, options })))] },

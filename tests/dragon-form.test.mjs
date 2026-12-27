@@ -7,7 +7,10 @@ import { NATURES } from '../src/data/dragonMoods.js';
 import { STANCES } from '../src/data/dragonStances.js';
 import { WING_TYPES } from '../src/data/dragonWingTypes.js';
 import { LONE } from '../src/data/dragonFormParts.js';
-import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS, PAINTED } from '../src/data/dragonForms.js';
+import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS, OTHER_WINGS, PAINTED, wingTypesOf } from '../src/data/dragonForms.js';
+import { SPECIES } from '../src/data/dragons.js';
+import { asPainted } from '../src/dragons/kinds.js';
+import { LAST_DETAIL } from '../src/fidelity.js';
 import { FOOTING, footingOf, spotsUnder } from '../src/dragons/form/footing.js';
 import { bonesOf, HANDS_FROM, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
 import { limbTurns } from '../src/dragons/form/aim.js';
@@ -16,7 +19,7 @@ import { wildGrowth, wildLook } from '../src/care/wild.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
 import { measureOf, settled, STILL } from '../src/dragons/form/settle.js';
 import { eyesOf, tintOf } from '../src/dragons/form/tint.js';
-import { formFor } from '../src/dragons/form/which.js';
+import { formFor, showsForm } from '../src/dragons/form/which.js';
 import { SIDES } from '../src/dragons/form/shade.js';
 import { headingOf, movesOf } from '../src/dragons/form/moves.js';
 import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, step } from '../src/dragons/painted/motion.js';
@@ -394,5 +397,28 @@ test('only who is ready for sleep has hanging lids; a shy one smiles, looks down
             if (i > 120 && frame.cell === 'stand' && frame.averted % 1 === 0) up.push(gaze[1]);
         }
         if (nature === 'shy') { const down = up.filter((y) => y < -0.1).length / up.length; assert.ok(down > 0.5 && down < 0.95, `${down}`); }
+    }
+});
+
+test('some kinds may be born with other wings, all others keep theirs, and nobody before the owner has said yes', () => {
+    const { shown, ...types } = OTHER_WINGS, shownNow = { ...OTHER_WINGS, shown: true }, ids = SPECIES.map(({ id }) => id);
+    assert.equal(shown, false);
+    for (const [name, kinds] of Object.entries(types)) {
+        assert.ok(Object.hasOwn(WING_TYPES, name), name);
+        for (const id of kinds) {
+            const born = asPainted({ species: id, seed: 5, look: { wingType: name } });
+            assert.ok(ids.includes(id), id);
+            assert.deepEqual([wingTypesOf(id), wingTypesOf(id, shownNow)], [[], [name]], id);
+            assert.equal(born.look.wingType, name, `${id} keeps it under the name of its painting`);
+            assert.ok(formFor(born), `${id} has a form to show it`);
+        }
+    }
+    assert.deepEqual(wingTypesOf('farnfluegel', shownNow), []);
+});
+
+test('a dragon with another type of wings has them on a weak device, too: there it is no painting', () => {
+    for (let step = 0; step <= LAST_DETAIL; step++) {
+        assert.equal(showsForm({ look: { wingType: 'feathers' } }, step), true);
+        assert.deepEqual([showsForm({}, step), showsForm({ look: { wings: 'large' } }, step)], [step < 2, step < 2]);
     }
 });
