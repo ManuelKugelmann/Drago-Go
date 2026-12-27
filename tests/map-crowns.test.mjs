@@ -3,14 +3,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CARDS, TIERS, cutOf } from '../src/map/three/conifers.js';
 import { CLUMPS, CROWNS, TREES, treeSquares } from '../src/map/three/crowns.js';
+import { existsSync } from 'node:fs';
 import { grovesOf } from '../src/map/three/plants.js';
-import { CELLS, FILES, SHEET_SIDE } from '../src/map/three/sheet-cells.js';
+import { CELLS, FILES, PADS, SHEET_SIDE, padsOf } from '../src/map/three/sheet-cells.js';
 
 test('every cell of the sheet has a picture and lies on the sheet, trees come first', () => {
     assert.deepEqual(Object.keys(FILES).sort(), Object.keys(CELLS).sort());
     assert.equal(new Set(Object.values(CELLS)).size, Object.keys(CELLS).length);
     for (const cell of Object.values(CELLS)) assert.ok(cell >= 0 && cell < SHEET_SIDE ** 2);
     for (const [name, cell] of Object.entries(CELLS)) assert.equal(cell < TREES, ([FILES[name]].flat()[0] ?? '').startsWith('tree-'), name);
+});
+
+test('the pads of leaves: each kind has all of them, one cell after the other, as the shader counts them', () => {
+    for (const kind of ['leaves', 'fruit', 'petals']) {
+        const names = padsOf(kind);
+        assert.equal(names[0], kind);
+        assert.deepEqual(names.map((name) => CELLS[name] - CELLS[kind]), Array.from({ length: PADS }, (_, i) => i));
+        for (const name of names) assert.ok(existsSync(new URL(`../public/art/sprites/${FILES[name]}.webp`, import.meta.url)), name);
+        assert.equal(new Set(names.map((name) => FILES[name])).size, PADS);
+    }
 });
 
 test('every tree has a crown, none is taller than its painted tree or reaches the ground', () => {
