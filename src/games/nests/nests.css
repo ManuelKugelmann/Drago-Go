@@ -6,6 +6,7 @@
 
 /* the board takes the room that is left between the words and the eggs */
 .nests-place { flex: 1 1 0; width: 100%; min-height: 176px; max-height: 440px; container-type: size; display: grid; place-items: center; }
+@container game (max-height: 500px) { .nests-place { min-height: 172px; } }
 /* --wide, --high: how many cells the board takes with its rows and columns bent (lie.js); --x, --y: the middle of a cell in it */
 .nests-board { position: relative; width: min(100cqw, calc(100cqh * var(--wide) / var(--high)), calc(var(--wide) * 96px)); aspect-ratio: var(--wide) / var(--high); container-type: inline-size; user-select: none; -webkit-user-select: none; }
 .nests-ground { position: absolute; inset: 0; }

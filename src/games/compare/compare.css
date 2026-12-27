@@ -11,6 +11,7 @@
     position: absolute; z-index: -1; left: 50%; bottom: calc(-1 * var(--under)); width: calc(300 * var(--vw)); height: calc(25.5cqw + var(--under)); translate: -50%;
     background: var(--table) 50% 0 / 320cqw 40cqw repeat-x, linear-gradient(#a97e50 17cqw, #4a3422 0);
 }
+@container game (max-height: 500px) { .compare-table { --under: max(8px, env(safe-area-inset-bottom)); } } /* less padding there (shell.css) */
 .compare-goods { display: none; }
 .game-hour :is(.compare-table, .compare-goods) { filter: brightness(0.78) saturate(0.85); } /* by evening and by night the lamps light what lies near */
 
