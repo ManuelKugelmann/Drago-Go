@@ -181,7 +181,7 @@ const DRAW = {
         else ellipse(ctx, px + T * 0.5, y + T * 0.01, T * 0.035, T * 0.03, INK);
     },
     // A spot for one kind of dragon. A ring in that kind's colour marks it until it is used.
-    power(ctx, px, py, T, { done, needs }) {
+    power(ctx, px, py, T, { done, needs, ringed }) {
         const cx = px + T / 2;
         if (needs === 'ice') {
             if (done) { box(ctx, px + T * 0.04, py + T * 0.12, T * 0.92, T * 0.76, T * 0.12, '#d6f1fb'); box(ctx, px + T * 0.14, py + T * 0.2, T * 0.4, T * 0.1, T * 0.05, '#ffffff'); }
@@ -210,7 +210,7 @@ const DRAW = {
             ellipse(ctx, px + T * at, py + T * (done ? 0.66 : 0.52), T * 0.42 * size, T * 0.36 * size, STONE_DARK);
             ellipse(ctx, px + T * (at - 0.08 * size), py + T * (done ? 0.6 : 0.42), T * 0.26 * size, T * 0.18 * size, STONE_LIT);
         }
-        if (!done) ring(ctx, px, py, T, needs);
+        if (!done && ringed) ring(ctx, px, py, T, needs);
     },
     secret(ctx, px, py, T, { done }) {
         shadow(ctx, px, py, T, 0.34);
@@ -258,7 +258,7 @@ function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under 
         const lay = (picture, wide) => ctx.drawImage(picture, px + T * (1 - wide) / 2, py + T * (0.55 - wide / 2), T * wide, T * wide);
         if (under) lay(under, 1.2); // the rim of the gap: a white cloud alone is lost on snow
         lay(image, lies);
-        if (!view.done) ring(ctx, px, py, T, view.needs);
+        if (!view.done && view.ringed) ring(ctx, px, py, T, view.needs);
         return;
     }
     if (kind === 'bridge') { // cut to as many boards as are laid, turned with the river; the planks lie across the way
@@ -288,13 +288,16 @@ function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under 
         sockets(ctx, px, py, T, view.placed, view.wanted, 0.66);
         if (!view.left) drawFunkel(ctx, px + T * 0.5, py + T * SEAT, T * 0.2);
     }
-    if (kind === 'power' && !view.done) ring(ctx, px, py, T, view.needs);
+    if (kind === 'power' && !view.done && view.ringed) ring(ctx, px, py, T, view.needs);
 }
 
-/** Draws one thing at its tile. `T` is the tile size in CSS px. art: the pictures that have loaded. left: Funkel no longer sits on the shrine. */
-export function drawThing(ctx, island, state, thing, T, art, left = false) {
+/**
+ * Draws one thing at its tile. `T` is the tile size in CSS px. art: the pictures that have loaded. left: Funkel no longer sits on the shrine.
+ * ringed: a ring in the colour of its kind lies round a spot for a dragon's power; without it whoever shows the place marks the spot itself.
+ */
+export function drawThing(ctx, island, state, thing, T, art, left = false, ringed = true) {
     const view = {
-        left,
+        left, ringed,
         done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', theme: island.theme, needs: thing.needs,
         turned: island.tiles[thing.y][thing.x - 1] === 'river',
     };

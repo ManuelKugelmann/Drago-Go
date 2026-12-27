@@ -1,7 +1,7 @@
 // The adventure's places as painted landscapes: where their squares lie, how the painting hangs in a window, where a tap goes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RESTS, atRest, cameraOver, crossingAt, groundAt, lyingAt, placeOn, seenAt, tapOn } from '../src/adventure/painted/place.js';
+import { RESTS, atRest, cameraOver, crossingAt, groundAt, inPainting, lyingAt, placeOn, seenAt, tapOn } from '../src/adventure/painted/place.js';
 import { LANDSCAPES } from '../src/data/landscapes.js';
 import { ISLANDS } from '../src/data/islands.js';
 import { readIsland } from '../src/adventure/rules.js';
@@ -171,4 +171,14 @@ test('a bridge reaches from the ground before it to the ground behind it, also d
         const twin = [0, 1, 2, 3, 4, 5].find((m) => level.uvs[m * 2] === u && level.uvs[m * 2 + 1] === v);
         assert.ok(near(corner, level.positions.slice(twin * 3, twin * 3 + 3)), `${u}, ${v}`);
     }
+});
+
+test('a point of the room is found in the painting: the middle in its middle, the far side smaller', () => {
+    const place = LANDSCAPES['four-stones'], [wide, high] = place.unit, near = (a, b) => Math.abs(a - b) < 1e-9;
+    assert.deepEqual(inPainting(place, [0, 0, 0]), [0.5, 0.5]);
+    const [across, down] = inPainting(place, [wide / 4, high / 4, 0]);
+    assert.ok(near(across, 0.75) && near(down, 0.25));
+    const [far] = inPainting(place, [wide / 4, 0, -place.away]);
+    assert.ok(near(far, 0.625)); // twice as far from the eye, half as far from the middle
+    for (const row of place.spots) for (const spot of row) if (spot) assert.ok(inPainting(place, spot).every((share) => share > 0 && share < 1), `${spot} lies beside the painting`);
 });
