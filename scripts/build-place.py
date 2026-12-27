@@ -419,15 +419,16 @@ def write(painting):
     """the files of the game, from the painting and the form that was kept"""
     import cv2
     deep = ROOT / 'public' / 'art' / 'deep'; Image.open(painting).convert('RGB').save(deep / f'place-{NAME}.webp', quality=86, method=6); columns, rows = (132, 236) if TALL else (224, 168); SCALE = 32 if TALL else 64
-    far = np.load(REVIEW / 'form.npz')['far'].clip(0, SEA_ENDS); far = cv2.erode(far, np.ones((3, 3), np.uint8)); far = np.array([[far[min(HIGH - 1, round(r / rows * HIGH)), min(WIDE - 1, round(c / columns * WIDE))] for c in range(columns + 1)] for r in range(rows + 1)])
+    form = np.load(REVIEW / 'form.npz'); sky = 0 if CAVE else round(float(np.median((form['kind'][:, WIDE // 3:WIDE * 2 // 3] != 0).argmax(0))) / HIGH, 3)  # from the top down to where the land begins
+    far = form['far'].clip(0, SEA_ENDS); far = cv2.erode(far, np.ones((3, 3), np.uint8)); far = np.array([[far[min(HIGH - 1, round(r / rows * HIGH)), min(WIDE - 1, round(c / columns * WIDE))] for c in range(columns + 1)] for r in range(rows + 1)])
     (deep / f'place-{NAME}.json').write_text(json.dumps(dict(columns=columns, rows=rows, scale=SCALE, far=base64.b64encode((far * SCALE).round().clip(0, 65535).astype('<u2').tobytes()).decode())))
     def at(x, y, d): dy, dz = y - EYE[1], d - EYE[2]; return [round(float(x), 2), round(float(dy * C + dz * S), 2), round(float(AWAY - (dz * C - dy * S)), 2)]
-    one = dict(unit=[round(2 * UP * AWAY * WIDE / HIGH, 2), round(2 * UP * AWAY, 2)], away=AWAY, cell=CELL, up=[0, round(C, 4), round(S, 4)], spots=[[at(*spot) if spot else None for spot in row] for row in spots()])
+    one = dict(unit=[round(2 * UP * AWAY * WIDE / HIGH, 2), round(2 * UP * AWAY, 2)], away=AWAY, cell=CELL, up=[0, round(C, 4), round(S, 4)], sky=sky, spots=[[at(*spot) if spot else None for spot in row] for row in spots()])
     data = ROOT / 'src' / 'data' / 'landscapes.js'; known = dict(re.findall(r"^    '([\w-]+)': (\{.*\}),$", data.read_text(encoding='utf8'), re.M)) if data.exists() else {}; known[NAME] = json.dumps(one, separators=(',', ':'))
     data.write_text(HEAD + 'export const LANDSCAPES = {\n' + ''.join(f"    '{key}': {value},\n" for key, value in known.items()) + '};\n', encoding='utf8'); print(*[f'{f.name} {f.stat().st_size // 1024} K' for f in deep.glob(f'place-{NAME}*')])
 HEAD = """// Made by scripts/build-place.py: the places of the adventure as painted landscapes (public/art/deep/place-<id>.webp, .json), and where in them one stands.
 // Metres. The eye is at [0, 0, away] and looks along -z. unit: what the picture shows in the plane z = 0. cell: how wide a square of the level (islands.js) is.
-// up: which way is up there, for the eye looks down a little. spots: [row][column] of the level -> where the ground is there, null where nobody stands.
+// up: which way is up there, for the eye looks down a little. sky: share of the picture's height that is sky, in its middle. spots: [row][column] of the level -> where the ground is there, null where nobody stands.
 """
 
 if __name__ == '__main__':
