@@ -342,7 +342,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
     });
     if (solid) {
         const late = setTimeout(meanwhile, FORM_MS);
-        solid().then((made) => { clearTimeout(late); if (gone) { made.drop(); return; } figures = made; waits = false; show(); }).catch((error) => { clearTimeout(late); console.warn(error); solid = null; if (!gone) flat(); });
+        solid().then((made) => { clearTimeout(late); if (gone) { made.drop(); return; } figures = made; waits = false; show(); made.warm().catch(() => {}); }).catch((error) => { clearTimeout(late); console.warn(error); solid = null; if (!gone) flat(); });
     } else flat();
 
     return {

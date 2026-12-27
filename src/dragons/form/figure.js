@@ -2,13 +2,15 @@
 import { Vector3 } from 'three';
 import { COLOURS } from '../../data/dragonColours.js';
 import { ON_MAP } from '../../data/dragonSigns.js';
-import { drawBerry } from '../painted/berry.js';
+import { FOODS } from '../../data/foods.js';
+import { berryReady, pictureOf, shadeOn } from '../painted/berry.js';
 import { natureOf, tallOf } from '../painted/body.js';
 import { mirrored, together } from '../painted/rig/light.js';
 import { glowOf, signsAt } from '../painted/signs.js';
 import { paintSpecks } from '../painted/specks.js';
 import { deskOf, filesOf, putAway, stay } from './desk.js';
 import { createForm } from './form.js';
+import { createMorsel } from './morsel.js';
 import { actionOf, headingOf, movesOf } from './moves.js';
 
 const EYE = 0.16, FAR = 4000; // so far from above it is seen, radians; px the eye is away
@@ -18,7 +20,9 @@ const ON_GROUND = 1.7; // on a painted ground its shadow is so much stronger
 const SOLES = 0.01; // of its height: seen from above its near foot lies so much below the middle one, and that one stands on the line
 const FLYING = { size: 0.8, lower: 0.24, ahead: 0.19, above: 0.55, higher: 0.22 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
 const SUN = [0, 0.72, 0.75], INK = 1 / 175, LEAST = 0.55; // px of its contour: a share of its height, and at least
-const SKULL = 0.34, HEAD = [0.07, 0.05, 0], MUZZLE = [0.25, -0.02, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle and its mouth from the bone of the head, and where a collar sits, from that of the neck, heights
+const SKULL = 0.34, HEAD = [0.07, 0.05, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle from the bone of the head, and where a collar sits, from that of the neck, heights
+const MORSEL = 0.08, LANDS = 0.3, BOW = 0.16, TUMBLES = -2.4, ASKEW = -0.05, SHADED = 0.42; // heights: how large half of its food is, how far before its mouth that lies on the ground, how high it flies; radians it turns over on its way and is turned out of the picture; its shade
+const BERRY = { colour: '#b83a33', inside: '#f3cfa0' };
 const REACH = 1.04; // so high it stands with its horns
 const TURNS = 9, GAP = 0.1; // radians in a second at the most; a longer pause counts as so many seconds
 const towards = new Vector3(0, Math.sin(EYE), Math.cos(EYE)), up = [0, Math.cos(EYE), -Math.sin(EYE)], spot = new Vector3();
@@ -28,16 +32,21 @@ const airOf = () => ({ uniforms: { fresh: { value: 1 }, bright: { value: 1 } }, 
 const FRESH = 1.14, BRIGHT = 1.14, PALE = [0.78, 0.92]; // a hide so light is not made brighter any more, or snow would lose its shades
 const brightOf = (species) => { const [from, to] = PALE, light = COLOURS[species]?.body[0] ?? 0; return BRIGHT - (BRIGHT - 1) * Math.min(1, Math.max(0, (light - from) / (to - from))); };
 
-/** options: { growth, fed } it will be asked for. -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, drop() }; rejects where it cannot be shown */
+/** options: { growth, fed } it will be asked for. -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, warm(): gets ready for a meal, drop() }; rejects where it cannot be shown */
 export async function figuresOf(dragon, name, { growth, fed } = {}) {
     const shared = await filesOf(name), leave = stay();
     let made = null;
     /** Its body depends on how old and how full it is, not on how large it is drawn. */
     function formOf(growth, fed) {
         if (made && made.growth === growth && made.fed === fed) return made;
-        if (made) putAway(made.form);
+        if (made) clear();
         const air = airOf();
-        return (made = { growth, fed, air, form: createForm(shared, { dragon, growth, fed, air }) });
+        return (made = { growth, fed, air, form: createForm(shared, { dragon, growth, fed, air }), morsels: new Map() });
+    }
+    function clear() {
+        for (const morsel of made.morsels.values()) morsel.dispose();
+        putAway(made.form);
+        made = null;
     }
     try {
         const { renderer, scene, camera } = deskOf(1), { group } = formOf(growth, fed).form;
@@ -48,8 +57,27 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
     } catch (error) { leave(); throw error; }
     return {
         make: ({ height, growth, fed, fills = false }) => figure(() => formOf(growth, fed), dragon, { height, tall: fills ? 1 : tallOf(growth), larger: fills ? ON_MAP : 1 }),
-        drop() { if (made) putAway(made.form); made = null; leave(); },
+        async warm() {
+            await berryReady();
+            if (!made) return;
+            const { renderer, scene, camera } = deskOf(1), { group } = morselOf(made, 'berry');
+            scene.add(group);
+            const ready = renderer.compileAsync(group, camera, scene);
+            scene.remove(group);
+            await ready;
+        },
+        drop() { if (made) clear(); leave(); },
     };
+}
+
+/** made: of formOf(); its food as a body, once for each kind of it and of the picture that has arrived for it */
+function morselOf({ morsels, form: { lights }, air }, food) {
+    const picture = pictureOf(food), known = morsels.get(food);
+    if (known?.picture === picture) return known;
+    known?.dispose();
+    const { colour: skin, inside } = FOODS[food] ?? BERRY, morsel = Object.assign(createMorsel({ picture, skin, inside, lights, air }), { picture });
+    morsels.set(food, morsel);
+    return morsel;
 }
 
 function figure(bodyNow, dragon, { height, tall, larger }) {
@@ -72,8 +100,17 @@ function figure(bodyNow, dragon, { height, tall, larger }) {
         return heading;
     }
 
+    /** Puts what it eats into its hands, or on the way there. -> { group, at: [ahead, up, aside], heights of the dragon } */
+    function serve(body, { food, way, size, crumbs }, { mouth, food: held, bite }, facing) {
+        const { group } = body.form, morsel = morselOf(body, food), goal = group.worldToLocal(body.form.from('chest', spot.set(...held))).toArray(), from = [mouth[0] + LANDS, MORSEL, 0], share = way * way * (3 - 2 * way);
+        const at = goal.map((value, i) => from[i] + (value - from[i]) * share + (i === 1 ? BOW * Math.sin(Math.PI * way) : 0));
+        group.add(morsel.group);
+        morsel.show({ size, at, near: share, bite, radius: MORSEL, turn: ASKEW - facing, roll: TUMBLES * (1 - share), crumbs });
+        return { group: morsel.group, at };
+    }
+
     function draw(ctx, frame, x, floor, { ground = false, shadowed = true, lit = null, ms } = {}) {
-        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = turnTo(headingOf(frame), ms), moves = movesOf(form.rest, frame, Math.cos(facing), nature), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, px = whole * SIZE * form.drawn * (fly ? FLYING.size : 1), flip = frame.flip < 0 ? -1 : 1;
+        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = turnTo(headingOf(frame), ms), meal = frame.meal && form.grasp(MORSEL), moves = movesOf(form.rest, frame, Math.cos(facing), nature, meal), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, px = whole * SIZE * form.drawn * (fly ? FLYING.size : 1), flip = frame.flip < 0 ? -1 : 1;
         air.uniforms.fresh.value = FRESH + (frame.mood.colour ?? 0) * 0.6;
         air.uniforms.bright.value = clear + (frame.mood.light ?? 0);
         form.shadow(shadowed && !frame.fly);
@@ -96,18 +133,20 @@ function figure(bodyNow, dragon, { height, tall, larger }) {
         const around = element ? signsAt(element, frame.sign) : null, high = frame.cell === 'sleep' ? 0.5 : 1;
         draw.glows = lit && element ? glowOf(element, around, high) : [];
         form.light({ width: side, height: side, line: Math.max(LEAST, whole * INK), view: towards, sun: lit?.sun ?? SUN, lamps: lit ? nearest(lit.lights, draw.glows, flip, whole) : [] });
+        const food = meal && serve(bodyNow(), frame.meal, meal, facing);
         scene.add(group);
         renderer.render(scene, camera);
         scene.remove(group);
+        if (food) group.remove(food.group);
         const seen = (at, bone = 'head') => { form.from(bone, spot.set(...at)).project(camera); return [x + (spot.x * side) / 2, floor + (0.5 - spot.y / 2 - FLOOR) * side]; };
         const [headX, headY] = seen(HEAD), size = SKULL * whole;
         draw.head = { x: headX, y: headY, size };
         draw.chest = seen(CHEST, 'neck1');
         const specks = (behind) => around && paintSpecks(ctx, around.filter((one) => one.behind === behind), x, floor - frame.hop * height, whole, high, flip, larger);
         specks(true);
+        if (food && frame.meal.way < 1) { const [ahead, high] = food.at, under = 1 + 2 * high; shadeOn(ctx, x + ahead * px * Math.cos(facing), floor, MORSEL * px * under, MORSEL * px * 0.35 * under, (SHADED * (1 - frame.meal.way)) / under); }
         ctx.drawImage(renderer.domElement, 0, renderer.domElement.height - side, side, side, x - side / 2, floor - FLOOR * side, side, side);
         specks(false);
-        if (frame.berry) drawBerry(ctx, frame.berry, { feet: [x, floor], mouth: seen(MUZZLE), side: flip, height, lit });
     }
 }
 

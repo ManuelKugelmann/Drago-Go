@@ -51,6 +51,10 @@ ${outline ? 'uniform vec3 eyeSpot;' : ''}
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
+${outline ? '' : `varying float vFree; // 1: an arm that lay here is lifted, and light gets in
+uniform vec3 armAt[3]; // its left arm as it was painted: shoulder, elbow, wrist
+uniform vec2 lifted; // how far the left and the right one are up
+float fromBone(vec3 p, vec3 a, vec3 b) { vec3 way = b - a; return distance(p, a + way * clamp(dot(p - a, way) / dot(way, way), 0., 1.)); }`}
 ${LIPS}${SMILED}
 void main() {
     vUv = uv; vRough = rough;
@@ -60,6 +64,7 @@ void main() {
     vAt = position;
 #endif
     ${outline ? 'if (rough < 0. || rough > 1.5) { gl_Position = vec4(2., 2., 2., 1.); return; } // a card has its line painted on, the inside of its mouth has none' : 'if (rough > 1.5 && open < .04) { gl_Position = vec4(2., 2., 2., 1.); return; } // behind shut lips'}
+    ${outline ? '' : 'vec3 near = vec3(vAt.xy, abs(vAt.z)); vFree = (vAt.z > 0. ? lifted.x : lifted.y) * smoothstep(.20, .11, min(fromBone(near, armAt[0], armAt[1]), fromBone(near, armAt[1], armAt[2])));'}
     vec3 objectNormal = normal, transformed = position + smiled(vAt);
     #include <skinbase_vertex>
     #include <skinnormal_vertex>
@@ -313,9 +318,13 @@ export const CLEAR = { uniforms: {}, code: 'vec3 airOver(vec3 c) { return c; }' 
 /** A material of these with the air of the place in it. */
 export const inAir = (shader, air) => ({ ...shader, fragmentShader: `${air.code}\n${shader.fragmentShader}` });
 
+/** The light of a lamp near by, on a point vP. */
+export const LAMP = 'vec3 lamp(vec3 n, vec3 at, vec3 tone) { return tone * smoothstep(-.1, .8, dot(n, normalize(at - vP))); }';
+
 export const BODY = {
     vertexShader: vertex(false),
     fragmentShader: `
+varying float vFree;
 uniform float covered; // 1: the alpha of the painting tells how open the place is to the sky, .5 not at all
 uniform vec3 bellyTone, bellyShade; // its belly has a shade of its own
 uniform vec2 edge; // where its shade ends
@@ -336,10 +345,11 @@ ${INKED}
 uniform float line;
 ${SPROUTED}
 #endif
-vec3 lamp(vec3 n, vec3 at, vec3 tone) { return tone * smoothstep(-.1, .8, dot(n, normalize(at - vP))); }
+${LAMP}
 void main() {
     if (vRough > 1.5) { vec4 inside = insideAt(); if (inside.a < .02) discard; gl_FragColor = vec4(airOver(inside.rgb * mix(cool, warm, .62)), 1.) * inside.a; return; }
     vec4 paint = texture2D(map, vUv, -.7);
+    if (covered > 0. && vRough > -.5) paint.a = mix(paint.a, max(paint.a, .94), vFree);
 #ifdef HEADED
     if (vRough > -.5) paint.rgb = headed(paint.rgb);
 #endif

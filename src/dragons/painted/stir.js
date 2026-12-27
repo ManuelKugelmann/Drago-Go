@@ -14,7 +14,7 @@ const far = (a = 0, b = 0, limit) => Math.abs(a - b) > limit;
 
 /** shown, now: of frameOf (motion.js), the frame painted last and the one it is at now */
 export function stirs(shown, now) {
-    if (!shown || now.morph || shown.morph || now.berry || shown.berry || PICTURE.some((key) => shown[key] !== now[key])) return true;
+    if (!shown || now.morph || shown.morph || now.meal || shown.meal || PICTURE.some((key) => shown[key] !== now[key])) return true;
     if (now.walk > 0 && far(shown.stride, now.stride, 0.002)) return true;
     if (Object.entries(LIMITS).some(([key, limit]) => far(shown[key], now[key], limit))) return true;
     return ['head', 'eye'].some((part) => [0, 1].some((k) => far(shown.gaze?.[part]?.[k], now.gaze?.[part]?.[k], GLANCE)));

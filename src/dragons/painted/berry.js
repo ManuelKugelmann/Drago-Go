@@ -6,13 +6,25 @@ import { FOODS } from '../../data/foods.js';
 import { bitesOf, brightestAt } from './berry-light.js';
 
 const TALL = 1.24, SIDE = 96; // the picture is so many times as tall as the berry is wide (leaf and all); px of the scratch canvas
-const images = new Map(), asked = new Map();
+const images = new Map(), asked = new Map(), drawn = new Map();
 let scratch = null;
 
 /** Fetches the picture, once; a dragon that may eat asks for it. food: 'berry' or an id of data/foods.js */
 export function berryReady(food = 'berry') {
     if (!asked.has(food)) asked.set(food, unpacked(artPath(food === 'berry' ? 'things/berry' : `things/food-${food}`)).then((found) => { images.set(food, found); }, () => { asked.delete(food); }));
     return asked.get(food);
+}
+
+/** What of it can be drawn: its painting, or a round one where that did not arrive. */
+export function pictureOf(food = 'berry') {
+    if (images.get(food)) return images.get(food);
+    if (!drawn.has(food)) {
+        const canvas = Object.assign(document.createElement('canvas'), { width: SIDE, height: SIDE }), ctx = canvas.getContext('2d');
+        ctx.translate(SIDE / 2, SIDE / 2);
+        round(ctx, SIDE * 0.46, FOODS[food]?.colour);
+        drawn.set(food, canvas);
+    }
+    return drawn.get(food);
 }
 
 function round(ctx, r, colour = '#c2473f') {
@@ -57,7 +69,8 @@ function picture(size, side, light, food) {
     return { canvas: scratch, r };
 }
 
-function blob(ctx, x, y, rx, ry, strength) {
+/** A soft shade, rx and ry px large. */
+export function shadeOn(ctx, x, y, rx, ry, strength) {
     const tone = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
     tone.addColorStop(0, `rgba(6,8,28,${strength.toFixed(3)})`);
     tone.addColorStop(1, 'rgba(6,8,28,0)');
@@ -70,16 +83,16 @@ function blob(ctx, x, y, rx, ry, strength) {
 }
 
 /**
- * berry: { way, size, food } of motion.js. feet: [x, y] of the dragon, mouth: [x, y], px. side: 1 when it looks right. height: px of the dragon.
+ * meal: { way, size, food } of motion.js. feet: [x, y] of the dragon, mouth: [x, y], px. side: 1 when it looks right. height: px of the dragon.
  * lit: { sun, lights } of the scene, or null.
  */
 export function drawBerry(ctx, { way, size, food = 'berry' }, { feet: [x, floor], mouth: [mouthX, mouthY], side, height, lit }) {
     const r = height * 0.06, out = 1 - way, bx = mouthX + side * height * 0.3 * out, by = mouthY + (floor - r - mouthY) * out - height * 0.22 * Math.sin(Math.PI * way);
-    if (out > 0) blob(ctx, bx, floor, r * (1.3 + way), r * 0.35, 0.42 * out);
+    if (out > 0) shadeOn(ctx, bx, floor, r * (1.3 + way), r * 0.35, 0.42 * out);
     else { // it touches the muzzle: its shadow falls on the dragon only
         ctx.save();
         ctx.globalCompositeOperation = 'source-atop';
-        blob(ctx, bx - side * 0.25 * r, by + 0.4 * r, 1.5 * r, 1.3 * r, 0.38);
+        shadeOn(ctx, bx - side * 0.25 * r, by + 0.4 * r, 1.5 * r, 1.3 * r, 0.38);
         ctx.restore();
     }
     const drawn = picture(size, side, lit && brightestAt(lit, [(bx - x) / height, (floor - by) / height]), food), scale = r / drawn.r;

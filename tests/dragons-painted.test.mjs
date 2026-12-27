@@ -143,10 +143,10 @@ test('eating: the berry comes to the mouth, gets smaller and is gone, then the d
     const motion = motionOf({ mood: 'grumpy' });
     act(motion, 'eat');
     const sizes = [];
-    run(motion, 2.3, ({ berry }) => { if (berry) { sizes.push(berry.size); assert.ok(berry.way >= 0 && berry.way <= 1); } });
+    run(motion, 2.3, ({ meal }) => { if (meal) { sizes.push(meal.size); assert.ok(meal.way >= 0 && meal.way <= 1); } });
     assert.ok(sizes.length > 60 && sizes.at(-1) < sizes[0]);
     sizes.reduce((before, size) => { assert.ok(size <= before); return size; });
-    assert.equal(frameOf(motion).berry, null);
+    assert.equal(sizes.at(-1), 0);
     run(motion, 0.6);
     assert.ok(frameOf(motion).joy > 0.9);
     run(motion, 2);

@@ -3,6 +3,7 @@
 import { MOODS } from '../../data/dragonMoods.js';
 import { bodyOf, gaitOf } from './body.js';
 import { talkAt, yawnAt } from './mouth.js';
+import { EAT_SECONDS, eatingAt } from './eating.js';
 import { LINE, morphAt, towardsPose } from './morph.js';
 import { createGaze, gazeOf, stepGaze } from './rig/gaze.js';
 import { AT_REST, swayed } from './signs.js';
@@ -13,7 +14,6 @@ const HURRY = 1.6; // so much faster it gets up when it has something to do
 /** Seconds from looking one way to looking the other. */
 export const TURN_SECONDS = 0.35;
 const CHEER_SECONDS = 1.5, HOP_SECONDS = 0.5, HOP = 0.08; // HOP: share of the standing height
-const EAT_SECONDS = 2.4, FLY_SECONDS = 0.5, BITES = 4;
 const BLINK_SECONDS = 0.16;
 const SIGN_SECONDS = 6; // one round of what floats about a dragon of an element
 const JOY_WAG = 2; // the tail's waves per second while it cheers
@@ -187,10 +187,7 @@ const towards = (value, goal, by) => (value < goal ? Math.min(goal, value + by) 
 // How far its mouth is open now (0..1).
 function mouthOf(motion) {
     if (motion.yawn > 0) return yawnAt(1 - motion.yawn / YAWN_SECONDS);
-    if (motion.eat > 0 && motion.cell === 'stand') {
-        const gone = EAT_SECONDS - motion.eat;
-        return gone < FLY_SECONDS ? 0.8 * smooth(Math.max(0, gone / FLY_SECONDS - 0.4) / 0.6) : 0.45 * Math.sin((Math.PI * BITES * (gone - FLY_SECONDS)) / (EAT_SECONDS - FLY_SECONDS)) ** 2;
-    }
+    if (motion.eat > 0 && motion.cell === 'stand') return eatingAt(EAT_SECONDS - motion.eat).mouth;
     if (motion.voice !== null) return motion.cell === 'stand' || motion.cell === 'sit' ? motion.voice : 0;
     if (motion.talk > 0) return motion.cell === 'hungry' ? 0 : talkAt(motion.talked);
     if (motion.cell !== 'stand') return 0;
@@ -325,7 +322,7 @@ function playTurn(frame, turn, at) {
  * joy (0..1: arms and wings up), walk and stride (0..1 how much it walks, rounds of its steps), wave and waved (one arm up, phase), bow and nod (0..1), lid (1: eyes shut), mouth (0..1 open), speaks (0..1 it opens for words, not for a yawn or a bite), gaze (rig/gaze.js), averted (0..1: 0 while a shy one looks up), squash (0..1 lower, below 0 stretched),
  * morph (null or on the way between two poses: { from, to, t }, morph.js), hop (share of its height above the ground), flip (1 looks right, -1 left, between: turning), view ('side' or one of views.js),
  * ahead (whether its face looks out of the picture) and tilt (radians its head is askew then),
- * sign (0..1 round: signs.js, what floats about a dragon of an element), berry: null or { way: 0..1 from the ground in front of it to its mouth, size: 1..0 } }
+ * sign (0..1 round: signs.js, what floats about a dragon of an element), meal (while it eats: what eatingAt() of eating.js says, and food: 'berry' or an id of data/foods.js) }
  */
 export function frameOf(motion) {
     const { mood } = motion;
@@ -358,13 +355,8 @@ export function frameOf(motion) {
     if (motion.ahead > 0) lookOut(frame, motion.ahead, motion.sway);
     if (motion.nod > 0) nodInto(frame, 1 - motion.nod / NOD_SECONDS);
     if (motion.eat > 0) {
-        const gone = EAT_SECONDS - motion.eat, chewing = (gone - FLY_SECONDS) / (EAT_SECONDS - FLY_SECONDS);
-        if (chewing < 0) frame.berry = { way: gone / FLY_SECONDS, size: 1, food: motion.food };
-        else {
-            const bite = Math.floor(chewing * BITES);
-            if (bite < BITES - 1) frame.berry = { way: 1, size: 1 - bite / (BITES - 1), food: motion.food };
-            frame.squash += 0.035 * Math.abs(Math.sin(Math.PI * chewing * BITES));
-        }
+        frame.meal = { ...eatingAt(EAT_SECONDS - motion.eat), food: motion.food };
+        frame.squash += 0.02 * Math.abs(frame.meal.chews);
     }
     return frame;
 }
