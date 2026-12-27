@@ -7,6 +7,7 @@ import { artPath, setArt } from '../art.js';
 import { awayId } from '../care/exploring.js';
 import { growthOf } from '../care/growth.js';
 import { SPECIES } from '../data/dragons.js';
+import { AFTERGLOW } from '../data/light.js';
 import { FIRST_DAY, FLAME_TEXT, QUEST_BERRIES, QUEST_TEXT as TEXT } from '../data/quests.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { playTogether } from '../dragons/together/play.js';
@@ -14,6 +15,7 @@ import { on } from '../events.js';
 import { detail } from '../fidelity.js';
 import { starsFor } from '../garden/stars.js';
 import { homeCards } from '../home/view.js';
+import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { sayTo } from '../storage/players.js';
 import { load } from '../storage/storage.js';
@@ -118,6 +120,7 @@ export function openQuests() {
         header.append(title, close);
         asSignpost(close);
         lightSigns(header, 'night'); // it is evening there at every hour
+        hangLights(screen, { dragon: AFTERGLOW });
         const sky = element('div', 'quests-sky'), string = element('div', 'quests-string'), camp = element('div', 'quests-camp'), says = element('p', 'quests-says');
         sky.setAttribute('aria-hidden', 'true');
         says.setAttribute('role', 'status');

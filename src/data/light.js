@@ -1,5 +1,8 @@
 // Evening and night on the painted places: where a dragon is met, the garden, the home, the adventure's island and its places.
 
+/** The light on the dragons on the hill of the goals: there it is evening at every hour, after the sun has gone. */
+export const AFTERGLOW = [0.76, 0.72, 0.86];
+
 /**
  * The light of the hour (map/life.js, daytime) on a painted place: red, green and blue the paintings are multiplied
  * with, and as a fourth number how much of their own colour they lose, from 0 to 1. The night is as deep as the painted one of the start screen (start-night):
