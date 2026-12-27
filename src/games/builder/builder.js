@@ -10,10 +10,11 @@ import { closed as closedTopics } from '../../storage/learned.js';
 import { load, update } from '../../storage/storage.js';
 import { integer, pick } from '../../tasks/chance.js';
 import { START, advance, causeOf, createCrossing, isOver, report } from './crossing.js';
+import { SMALLER, companyOf } from './company.js';
 import { brace, hintFor } from './hint.js';
 import { attachInput } from './input.js';
 import { dragonSize } from './harness.js';
-import { PLACES, followerLoads, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from './load.js';
+import { PLACES, followerLoads, fullText, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from './load.js';
 import { dress, lookFor } from './planks.js';
 import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, crossingFor, isNovel, roundFor, tallyOf } from './rules.js';
 import { allThere } from './art.js';
@@ -21,7 +22,7 @@ import { burst, createScene, drawScene, isPainted, isStripping, layoutScene, res
 import { fitSign } from './sign.js';
 import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, strutsLeft, takePlank, takeStrut } from './site.js';
 import { placeOf, themeFor } from './themes.js';
-import { LEAD, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
+import { APART, LEAD, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
 import { weightFor } from './weight.js';
 import { advanceTumble, createTumble, fadeOut, spill } from './tumble.js';
 import { hourOfPlace, inHour } from '../hour.js';
@@ -47,7 +48,10 @@ export function start(stage, context) {
     stage.append(root);
     const { memory = {} } = context;
     if (memory.round) return play(root, context, memory.round); // "Nochmal": the same bridge, as it was left
-    return load(DONE_KEY, 0).catch(() => 0).then((built) => (root.isConnected ? play(root, context, newRound(context, Number(built) || 0)) : null));
+    return load(DONE_KEY, 0).catch(() => 0).then(async (stored) => {
+        const built = Number(stored) || 0, others = crossingFor(built) === 'walk' ? await companyOf(context.friend, built).catch(() => []) : []; // who walks behind the dragon on foot
+        return root.isConnected ? play(root, context, { ...newRound(context, built), others }) : null;
+    });
 }
 
 function newRound({ friend, grade, random, fresh }, built) {
@@ -91,7 +95,7 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
         Object.assign(model, { site, count, cargo, weight, loading: false, starting: false, gap: gapText(site), run: null, picked: null, tint: null, mark: null, hint: null });
         // the train carries what its sum is about; behind a wagon that is loaded by hand come others, with other things
         const carried = afoot ? [[]] : weight ? weight.carried : [[], ...followerLoads(cargo, wagons)];
-        Object.assign(model, { train: createTrain(wagons, LEAD, afoot), tumble: createTumble(), freight: carried[0], loads: carried.slice(1) });
+        Object.assign(model, { train: createTrain(wagons, LEAD, afoot, round.others.length), tumble: createTumble(), freight: carried[0], loads: carried.slice(1) });
         model.tags = Object.fromEntries(site.planks.map((plank) => [`p${plank.id}`, plank.text])); // a plank on the bridge says what it said in the pile
         canvas.dataset.level = site.level.id; // which site this is, for the robots that play it (devlog/tools)
         way.all(round.sites.map(({ missed, cargo: carried, weight: reckoned }, index) => (index >= round.at ? '' : missed.length || carried?.missed || reckoned?.missed ? 'low' : 'lit')));
@@ -137,9 +141,24 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
     }
 
     // The dragon as it stands, walks and flies, all looking right; none has a shadow, the site lays one on its ground.
-    function strips(size) {
-        const look = { frames: 8, mood: 'happy', shadow: false, growth: friend.growth, larger: zoomOf(canvas) };
-        return { stand: lit(dragonStripSteps(friend, size, { ...look, seconds: 1.3 })), walk: lit(dragonStripSteps(friend, size, { ...look, action: 'walk' })), fly: lit(dragonStripSteps(friend, size, { ...look, action: 'fly' })) };
+    function strips(size, dragon = friend) {
+        const look = { frames: 8, mood: 'happy', shadow: false, growth: dragon.growth, larger: zoomOf(canvas) };
+        return { stand: lit(dragonStripSteps(dragon, size, { ...look, seconds: 1.3 })), walk: lit(dragonStripSteps(dragon, size, { ...look, action: 'walk' })), fly: lit(dragonStripSteps(dragon, size, { ...look, action: 'fly' })) };
+    }
+    // The others that walk behind it, smaller: their pictures for this size, painted one frame at a time once the first dragon's are there.
+    const ROOM = 0.8; // of its picture's width a dragon behind another needs
+    let company = { sharp: '', looks: [] };
+    function accompanied() {
+        const painting = () => company.looks.flatMap((look) => Object.values(look.strips)).find((strip) => strip.next);
+        model.train.apart = Math.max(APART, (wanted.size * SMALLER * ROOM) / view.cell); // on a small screen a dragon is wider than two cells
+        if (!isStripping(scene) && company.sharp !== wanted.sharp && !painting()) { // one set of pictures at a time, as for the first dragon
+            const size = Math.round(wanted.size * SMALLER);
+            company = { sharp: wanted.sharp, looks: round.others.map((other) => ({ size, tall: tallOf(other.growth), strips: strips(size, other) })) };
+        }
+        model.train.company.forEach((one, k) => { one.look = company.looks[k]; });
+        if (isStripping(scene)) return;
+        const unpainted = painting();
+        if (unpainted && !unpainted.next()) unpainted.next = null;
     }
     // In the light its land has at this hour: laid on the moving pictures once, when the last of them is painted.
     function lit(strip) {
@@ -190,7 +209,7 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
         done() {
             emit('builder:strut');
             changed();
-            say(TEXT.weighed(model.weight.solved));
+            say(TEXT.weighed(model.weight.said));
             guideOn(true);
         },
     });
@@ -202,7 +221,7 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
     const aboard = () => model.cargo.loaded.filter(Boolean).length;
     const weighed = (text) => measured(model.cargo, text);
     const supply = (kind) => BUILDER_SUPPLIES.find(({ id }) => id === kind);
-    const story = () => TEXT.load[model.cargo.story](weighed(model.cargo.texts.total), supply(model.cargo.kind)?.many); // how much may come along; the rest is seen
+    const story = () => TEXT.load[model.cargo.story](fullText(model.cargo), supply(model.cargo.kind)?.many); // how much may come along; the rest is seen
     const atWagon = (x, y) => Math.abs(x - toX(view, START)) < 44 && y < toY(view, 0) + 12 && y > toY(view, 0) - 96;
 
     // After every change to the bridge or to the load.
@@ -462,6 +481,7 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
             for (const event of model.run.events.splice(0)) heard(event);
         }
         trained(dt);
+        if (round.others.length) accompanied();
         if (moving) {
             if (isPainted(scene)) moving.since += dt;
             const way = Math.min(1, moving.since / MOVE_ON), eased = way * way * (3 - 2 * way), wide = view.width;
@@ -472,7 +492,8 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
         } else drawScene(ctx, scene, model, dt);
         if (isPainted(scene) && !scene.late.size && allThere()) seen(); // the site as it stays: painted, not drawn in plain colours first
         if (model.run && isOver(model.run)) driven();
-        const still = isStill(model.train, up()) && !model.tumble.bodies.length && !isStripping(scene);
+        const painting = company.looks.some((look) => Object.values(look.strips).some((strip) => strip.next));
+        const still = !painting && isStill(model.train, up()) && !model.tumble.bodies.length && !isStripping(scene);
         return model.run || model.starting || moving || input.drag || !still || !isPainted(scene) || scene.late.size ? 0 : AT_REST;
     }
 

@@ -16,7 +16,7 @@ function place(ctx, x, y, w, h, size) {
     ctx.fill();
 }
 
-/** The places alone: what lies on them is not drawn here (the money of purse.js). */
+/** The places alone, with nothing on them. */
 export function drawPlaces(ctx, view) {
     for (let index = 0; index < PLACES; index++) {
         const { x, y, w, h } = tileOf(view, index);
