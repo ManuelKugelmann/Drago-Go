@@ -20,6 +20,7 @@ import { watchCompass } from '../compass.js';
 import { FAIR, turning } from '../weather.js';
 import { distanceMeters } from '../geo.js';
 import { landOf } from '../lands.js';
+import { showRealm } from './solid/realm-ground.js';
 import { between, createLook, ease } from '../look.js';
 import { ORBIT_START_PX, orbit } from '../orbit.js';
 import { createRest, follow } from '../steady.js';
@@ -212,10 +213,11 @@ export function createView(container, { at, metres, on }) {
         stood = 0;
         lit = null; // each has its own light
         clouds.show(!realm.vault);
+        if (realm.vault) showRealm(shared, touch);
         world.clear(realm);
         frame = createFrame(me);
         known = createKnown(frame, PIECE_ZOOM);
-        shared.vault.value.set(...(realm.vault ? [...frame.toXY(realm.vault.lat, realm.vault.lon), realm.vault.walls, 1] : [0, 0, 0, 0]));
+        shared.vault.value.set(...(realm.vault ? [...frame.toXY(realm.vault.lat, realm.vault.lon), realm.vault.reach, 1] : [0, 0, 0, 0]));
         land.postMessage({ turn: ++turnOfFrame, anchor: frame.anchor, at: frame.anchor });
         // everything keeps its place on earth and gets new numbers
         for (const one of standing) one.figure.move(...frame.toXY(one.place.lat, one.place.lon));

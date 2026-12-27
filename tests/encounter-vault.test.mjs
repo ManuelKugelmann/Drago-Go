@@ -15,6 +15,7 @@ const met = (view, below) => placeOf(sceneAt(view, 48, 11, below));
 
 test('in the hollow world ice and sand are lands of their own, everything else is met where it would be outside', () => {
     assert.deepEqual(met(on('landcover', 'ice'), true), { id: 'ice', vaulted: false }); // the ice cave shows no sky
+    assert.deepEqual(met(on('landcover', 'ember'), true), { id: 'fire', vaulted: false });
     assert.deepEqual(met(on('landcover', 'sand'), true), { id: 'desert', vaulted: true });
     assert.deepEqual(met(on('landcover', 'ice'), false), { id: 'mountain', vaulted: false });
     assert.deepEqual(met(on('landcover', 'sand'), false), { id: 'meadow', vaulted: false });

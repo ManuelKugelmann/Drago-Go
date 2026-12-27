@@ -8,6 +8,8 @@ export const BLADES_M = [66, 92], BLADES_AGAIN_M = 18;
 const SPACING_M = 2.9;
 /** How much of the ground has tufts: on a meadow, in a wood, on a field, and anywhere else that is not built on – gardens, squares with grass. They stand together, hardly one alone. */
 const SHARE = { meadow: 0.5, wood: 0.4, field: 0.22, other: 0.4 }, ALONE = 0.05;
+/** Where hardly anything grows: a tuft here and there, without flowers. */
+const BARE = new Set(['sand', 'ice', 'ember', 'rock']), ON_BARE = 0.018;
 const BUILT = new Set(['building', 'transportation', 'water', 'waterway']);
 /** So wide are the patches in which the grass stands thick. */
 const CLUSTER_M = 9;
@@ -42,9 +44,10 @@ export function bladesAround(center, frame, under, trees) {
         const things = under(spot.lat, spot.lon);
         if (!things || (things[0] && BUILT.has(things[0].layer))) continue;
         const is = (name) => things.some((one) => one.class === name), meadow = is('grass') || things.some((one) => one.layer === 'park');
+        const own = (placeNumber(spot) >>> 7) % 1000;
+        if (BARE.has(things.find((one) => one.layer === 'landcover')?.class)) { if (spot.roll < ON_BARE) tufts.push([...frame.toXY(spot.lat, spot.lon), 0.7 + own / 2200, own / 1001]); continue; }
         const thick = thickness(spot) - (1 - SHARE[is('wood') ? 'wood' : meadow ? 'meadow' : is('farmland') ? 'field' : 'other']);
         if (spot.roll >= (thick > 0 ? 0.55 + 2 * thick : ALONE)) continue;
-        const own = (placeNumber(spot) >>> 7) % 1000;
         tufts.push([...frame.toXY(spot.lat, spot.lon), 0.7 + own / 2200 + Math.min(0.5, Math.max(0, thick) * 1.6), flowerAt(spot, meadow) + own / 1001]);
     }
     const near = trees.map((tree) => [Math.hypot(tree[0] - here[0], tree[1] - here[1]), tree]).filter(([away]) => away < reach).sort((a, b) => a[0] - b[0]);

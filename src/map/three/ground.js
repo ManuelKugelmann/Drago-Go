@@ -19,10 +19,15 @@ const COLORS = Object.fromEntries(Object.entries(MAP_COLORS).map(([name, hex]) =
 export const LAND = rgb('#a2b457');
 /** Ploughed land. The material parts it into fields, each a little different. */
 const FIELD = rgb('#a87d4c');
+/** Warmer than on a beach, or it turns green in the shade. */
+const SAND = rgb('#f5c98c');
+/** Dark ground out of a mountain of fire. */
+const EMBER = rgb('#8b7571');
 
 const COVER = {
     wood: [COLORS.wood, SURFACE.wood], grass: [COLORS.grass, SURFACE.grass], farmland: [FIELD, SURFACE.field],
-    sand: [COLORS.sand, SURFACE.earth], ice: [COLORS.ice, SURFACE.plain], wetland: [COLORS.wetland, SURFACE.grass], rock: [COLORS.rail, SURFACE.gravel]
+    sand: [SAND, SURFACE.earth], ice: [COLORS.ice, SURFACE.plain], wetland: [COLORS.wetland, SURFACE.grass], rock: [COLORS.rail, SURFACE.gravel],
+    ember: [EMBER, SURFACE.gravel] // only in the hollow world
 };
 /** Small ways first, so the large ones run over them. */
 const WAY_ORDER = ['path', 'track', 'pier', 'service', 'minor', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway'];

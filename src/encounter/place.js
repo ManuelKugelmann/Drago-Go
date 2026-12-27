@@ -1,12 +1,12 @@
 // Which painted place stands behind a dragon that is met on the map: one like the surroundings there. Lava, ice caves and deserts are
-// not among them, those belong to the caverns; only in the hollow world ice and sand are lands of their own. Pure – gets the map features under a point (OpenMapTiles schema: layer + class), topmost first.
+// not among them, those belong to the caverns; only in the hollow world ice, sand and the ground of a mountain of fire are lands of their own. Pure – gets the map features under a point (OpenMapTiles schema: layer + class), topmost first.
 import { VAULT } from '../data/vault.js';
 import { categoryFromTerrain } from '../map/terrain.js';
 import { createFrame } from '../map/tiles/frame.js';
 
 const OPEN = { grass: 'meadow', farmland: 'field' };
 const LIKE = { forest: 'forest', water: 'water', mountain: 'mountain', ice: 'mountain' }; // a glacier lies in the mountains; sand is a pit or a playground here
-const LIKE_BELOW = { ...LIKE, ice: 'ice', desert: 'desert' };
+const LIKE_BELOW = { ...LIKE, ice: 'ice', desert: 'desert', fire: 'fire' };
 const BELOW = 'hollow-'; // before the scene of a meeting in the hollow world, where its painting shows a sky
 const RUNNING = new Set(['river', 'stream', 'canal', 'ditch', 'drain']); // classes of the layer water; the layer waterway runs always
 const WET = ['river', 'water'];

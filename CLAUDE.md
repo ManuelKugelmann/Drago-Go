@@ -100,7 +100,8 @@ src/device.js           screen and graphics chip in two lines, for an adult who 
 src/data/               game content as data (categories, species, curriculum, words, levels, story, goals); sizes.js: how large every thing is beside a young dragon (1 metre), for all scenes
 src/map/                map, location, dragon spawning, painted look, camp, places, walking reward,
                         tags for storage (tag.js), Bavaria outline (bavaria.js)
-src/map/lands.js        the two lands on the map: outside, and the hollow world (data/hollowWorld.js, invented by scripts/area/invent.mjs + invent/); the great gates in the home lead from one
+src/map/lands.js        the two lands on the map: outside, and the hollow world: eight valleys, one for every kind of dragon and one with a lake for all, joined by ways through the rock (data/hollowWorld.js, rims.js, valleys.js;
+                        invented by scripts/area/invent.mjs + invent/: run it again when data/hollowWorld.js changes; found-valleys.js: which ones the child has come to, ids only); the great gates in the home lead from one
                         into the other, through the dark (src/kit/darkness.js)
 src/map/view/           what draws the map: solid.js + solid/ (three.js, one 3D scene; workers fetch, build and paint it); blank.js where nothing can be drawn
 src/map/tiles/          map pieces: out of the map that comes with the game (area.js) or fetched, decode to metres, what lies under a point

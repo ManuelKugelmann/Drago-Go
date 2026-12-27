@@ -6,7 +6,8 @@ const BY_CLASS = {
     sand: 'desert',
     wood: 'forest',
     rock: 'mountain',
-    wetland: 'water'
+    wetland: 'water',
+    ember: 'fire' // only in the hollow world
 };
 
 const BY_LAYER = {

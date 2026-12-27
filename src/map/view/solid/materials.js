@@ -8,6 +8,7 @@ import { STEEPEST } from '../../three/hillshade.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
 import { COMING_UP_M, EDGING_M, VIEW, WAY_M } from '../../three/scale.js';
 import { LIGHT } from '../../three/light.js';
+import { HOLLOW } from '../../../data/hollowWorld.js';
 import { shadowWay } from '../../three/shadows.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.js';
 import { TRIMS } from '../../three/facades.js';
@@ -58,8 +59,9 @@ export const shared = {
     /** What covers the land far away (country.js), and where: the middle of it, and 1 when it is known. */
     cover: { value: null },
     coverAt: { value: new Vector3() },
-    /** The hollow world: its middle, how far from it the walls of rock begin, metres, and 1 while one is there (lands.js). */
+    /** The hollow world: its middle, how far its ground is known to each side of it, metres, and 1 while one is there (lands.js); and that ground from far away (realm-ground.js). */
     vault: { value: new Vector4() },
+    realm: { value: null },
     /** 1: brush strokes stand out and walls show their age; 0 on a slow phone. */
     worked: { value: 1 },
     /** So far from the eye a tree has a body (map/quality.js). */
@@ -109,12 +111,13 @@ export const HAZE = `${VEIL} uniform vec3 light; uniform float faded; uniform ve
     }
     vec3 hazed(vec3 c) { return airy(calmer(c) * light, length(vSeen)); }`;
 
+const AFAR = HOLLOW.afar;
 /**
  * How the land looks from afar at a place: fields, woods and houses, each with a tone of its own, no finer than a point of the screen. steps: the place again, for its derivatives.
  * by: how the hand painted it there (hand() in SKIN), so that no edge is straight and no wood a plain colour. small: the same with finer strokes. high: how high what stands there is, metres.
  * cover: where woods and houses are (three/cover.js), around the place in coverAt; beyond it woods stand somewhere.
  */
-const COUNTRY = `uniform sampler2D cover; uniform vec3 coverAt;
+const COUNTRY = `uniform sampler2D cover, realm; uniform vec3 coverAt;
     float tossed(vec2 n) { return fract(sin(dot(n, vec2(127.1, 311.7))) * 43758.5453); }
     vec3 fieldsAfar(vec2 at) {
         at.x += 0.5 * mod(floor(at.y), 2.0) + tossed(vec2(floor(at.y), 3.0));
@@ -128,15 +131,18 @@ const COUNTRY = `uniform sampler2D cover; uniform vec3 coverAt;
         vec3 roofs = mix(mix(vec3(0.50, 0.40, 0.37), vec3(0.66, 0.45, 0.35), smoothstep(0.42, 0.50, by.r)), vec3(0.74, 0.63, 0.50), smoothstep(0.58, 0.66, by.r));
         return mix(vec3(0.33, 0.45, 0.30), roofs, smoothstep(0.34, 0.46, by.b)) * (0.90 + 0.28 * by.b);
     }
-    // Inside the hollow world: meadows, and around them walls of rock, worn by water from above; moss grows on them in groves, the less the higher.
+    // Inside the hollow world: valleys, each with a ground of its own, and around them walls of rock, worn by water from above; moss grows on them in groves, the less the higher.
+    float pastAt(vec2 at) { vec2 on = clamp((at - vault.xy) / vault.z * vec2(0.5, -0.5) + 0.5, 0.004, 0.996); return textureLod(realm, vec2(on.x, 0.5 + 0.5 * on.y), 0.0).r * ${(255 * AFAR.step).toFixed(1)} + ${AFAR.least.toFixed(1)}; }
     vec3 hollowAfar(vec2 at, vec3 by, vec3 small) {
-        float past = distance(at, vault.xy) - vault.z + 220.0 * (by.r - 0.5), around = atan(at.y - vault.y, at.x - vault.x);
-        float worn = sin(around * 57.0 + 2.6 * sin(around * 13.0)) * (0.6 + 0.4 * sin(around * 21.0)), stroke = 0.55 * by.r + 0.45 * small.r + 0.045 * worn;
+        float rim = pastAt(at), past = rim + 90.0 * (by.r - 0.5);
+        vec2 up = vec2(pastAt(at + vec2(70.0, 0.0)) - rim, pastAt(at + vec2(0.0, 70.0)) - rim) / 70.0, foot = at - up * rim;
+        float worn = sin(foot.x / 26.0 + foot.y / 31.0 + 2.6 * sin(foot.y / 113.0)) * (0.6 + 0.4 * sin(foot.x / 71.0)) * step(rim, 700.0), stroke = 0.55 * by.r + 0.45 * small.r + 0.045 * worn;
         float grove = sin(at.x / 330.0 + 1.7 * sin(at.y / 410.0)) * sin(at.y / 290.0 + 1.3 * sin(at.x / 370.0));
         vec3 stone = mix(mix(vec3(0.33, 0.37, 0.39), vec3(0.50, 0.51, 0.49), smoothstep(0.36, 0.50, stroke)), vec3(0.66, 0.65, 0.57), smoothstep(0.52, 0.66, stroke));
         vec3 moss = mix(vec3(0.25, 0.38, 0.27), vec3(0.45, 0.56, 0.31), smoothstep(0.38, 0.62, small.b));
-        vec3 meadow = mix(vec3(0.43, 0.56, 0.31), vec3(0.52, 0.61, 0.34), smoothstep(0.42, 0.58, by.b));
-        return mix(meadow, mix(stone, moss, smoothstep(0.44, 0.62, 0.35 * by.b + 0.65 * small.b + 0.12 * grove + 0.26 * exp(-max(past, 0.0) / 380.0) - 0.07)), smoothstep(0.0, 160.0, past));
+        vec2 on = clamp((at - vault.xy + 60.0 * (by.gb - 0.5)) / vault.z * vec2(0.5, -0.5) + 0.5, 0.004, 0.996);
+        vec3 lies = textureLod(realm, vec2(on.x, 0.5 * on.y), 0.0).rgb * (0.94 + 0.12 * smoothstep(0.42, 0.58, by.b));
+        return mix(lies, mix(stone, moss, smoothstep(0.44, 0.62, 0.35 * by.b + 0.65 * small.b + 0.12 * grove + 0.26 * exp(-max(past, 0.0) / 380.0) - 0.07)), smoothstep(0.0, 110.0, past));
     }
     vec3 country(vec2 at, vec2 steps, vec3 by, vec3 small, float high) {
         float dab = by.r - 0.5;
@@ -203,15 +209,22 @@ const LYING = `uniform sampler2D lie; uniform vec2 netAt; uniform float risen;
     vec3 sunlit(float sun) { return sun > 0.0 ? mix(vec3(1.0), mix(vec3(1.26, 1.18, 0.98), vec3(1.10, 1.07, 1.02), weather.w), sun) : mix(vec3(1.0), mix(vec3(0.52, 0.61, 0.80), vec3(0.66, 0.72, 0.86), weather.w), -sun); }`;
 
 // Where a slope grows steep the grass gets thin and shows the earth, and the steepest places are bare rock; so is the scree of the mountains.
-const SLOPES = `vec3 slopes(vec3 grown, vec2 at, float steep, vec3 down) {
+// earth: the colour of what lies under it. The rock is painted twice, near in small blocks and far away, and here and there, in large ones, its cracks are bent and in places they are gone: a high wall is no net and no pavement.
+const SLOPES = `vec3 blocks(vec2 on, float large) {
+        vec2 at = on + vec2(3.1 * sin(on.y / 7.3 + 1.7 * sin(on.x / 19.0)), 2.3 * sin(on.x / 9.1 + 1.3 * sin(on.y / 23.0)));
+        return mix(skin(${SURFACE.rock}.0, at), skin(${SURFACE.rock}.0, at.yx * vec2(0.23, -0.23) + 5.3), large);
+    }
+    vec3 slopes(vec3 grown, vec2 at, float steep, vec3 down, vec3 earth) {
         if (steep < 0.30) return grown;
         vec3 soil = skin(${SURFACE.earth}.0, at);
         float torn = steep + 0.5 * (soil.g - 1.0), dry = smoothstep(0.46, 0.80, torn), bare = smoothstep(0.80, 1.06, torn);
-        vec3 c = mix(grown, mix(grown * vec3(1.10, 0.98, 0.78), vec3(0.72, 0.60, 0.43) * soil, 0.60), dry);
+        vec3 c = mix(grown, mix(grown * vec3(1.10, 0.98, 0.78), earth * soil, 0.60), dry);
         if (bare <= 0.0) return c;
         // its layers lie level: across the slope the painting goes by the height
-        vec3 stone = mix(skin(${SURFACE.rock}.0, vec2(at.x, down.z * 1.3)), skin(${SURFACE.rock}.0, vec2(at.y, down.z * 1.3)), smoothstep(-0.12, 0.12, abs(down.x) - abs(down.y)));
-        return mix(c, vec3(0.72, 0.69, 0.62) * stone, bare);
+        float wild = skin(${SURFACE.earth}.0, at * 0.17).g - 1.0, large = smoothstep(0.35, 0.65, smoothstep(60.0, 330.0, length(vSeen)) + 0.9 * wild + 0.25);
+        vec3 stone = mix(blocks(vec2(at.x, down.z * 1.3), large), blocks(vec2(at.y, down.z * 1.3), large), smoothstep(-0.12, 0.12, abs(down.x) - abs(down.y)));
+        stone = mix(soil, stone, 0.25 + 0.6 * smoothstep(-0.10, 0.12, wild));
+        return mix(c, mix(vec3(0.72, 0.69, 0.62), earth, 0.35) * stone, bare);
     }`;
 
 // Ploughed land is parted into fields that lie one beside the other, along its longest edge: each has its own brown and its own furrows, and a green edge.
@@ -303,7 +316,7 @@ export function groundMaterial(skins, bare = false) {
                 else c = vColor * skin(surface, vOn.z > 0.5 ? vOn.yx : vAt, vec2(${LIGHT.slice(0, 2).map((part) => ((part / Math.hypot(LIGHT[0], LIGHT[1])) * 0.113).toFixed(3)).join(', ')}), surface == ${SURFACE.border}.0 ? 0.0 : 1.0 - smoothstep(110.0, 170.0, length(vSeen)));
                 // far away the brush strokes grow calm, or a wide meadow looks woven
                 c = mix(c, vColor, 0.6 * smoothstep(170.0, 480.0, length(vSeen)));
-                if (surface == ${SURFACE.grass}.0 || surface == ${SURFACE.wood}.0 || (surface == ${SURFACE.gravel}.0 && vOn.z < 0.5)) c = slopes(c, vAt, hill.y, vDown);
+                if (surface == ${SURFACE.grass}.0 || surface == ${SURFACE.wood}.0 || (surface == ${SURFACE.gravel}.0 && vOn.z < 0.5)) c = slopes(c, vAt, hill.y, vDown, surface == ${SURFACE.gravel}.0 ? vColor : vec3(0.72, 0.60, 0.43));
                 if (weather.w > 0.01 && surface != ${SURFACE.water}.0) c = snowed(c, skin(${SURFACE.grass}.0, vAt * 0.7).g, surface == ${SURFACE.border}.0 ? 0.2 : surface == ${SURFACE.paving}.0 || surface == ${SURFACE.gravel}.0 || surface == ${SURFACE.earth}.0 ? 0.5 : 0.05);
                 // where the built land ends it looks like the country behind it
                 { float gone = far(); if (gone > 0.0) c = mix(c, country(vAt, vAt, hand(vAt), vec3(0.5), 0.0), gone); }

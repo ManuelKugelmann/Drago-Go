@@ -63,7 +63,8 @@ import { reachFor, nextSpeed, REACH_WALK_M } from './reach.js';
 import { ORBIT_START_PX } from './orbit.js';
 import { createNudge, within } from './nudge.js';
 import { createSteadyPlace } from './steady.js';
-import { LANDS, OUTSIDE, reachable } from './lands.js';
+import { createFoundValleys } from './found-valleys.js';
+import { LANDS, OUTSIDE, homeOf, landOf, reachable } from './lands.js';
 import { STRETCH_M, addStep, createPace, movesOn } from './walk.js';
 import { MOST_EXTRA, START_FOOD, addFood, useFood } from '../care/food.js';
 import { EATS_M, STANDS_M, baitFor, comesDown, luredBy } from './bait.js';
@@ -171,7 +172,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     // the child is somewhere else: which weather is there? (watch-weather.js, as soon as there is a map)
     let tellWeather = () => {}, changeAir = () => {}, skyNow = FAIR; // the weather over the map
     /** The land the child walks through (lands.js), and where it was outside before it went into the other one; only lives in memory. */
-    let land = OUTSIDE, outsideAt = null, tapped = 0;
+    let land = test ? landOf(test) : OUTSIDE, outsideAt = null, tapped = 0;
+    const foundValleys = createFoundValleys((text, ms) => toast(text, ms));
     /** The device does not say where the child is, or that does not matter here. */
     const byTaps = () => test || land.taps;
     /** A dragon or a bush can be reached from this distance. Generous on foot (dragons also land on roads and
@@ -413,7 +415,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         if (!byTaps() && me && !gap && event?.pointerType === 'mouse') toast(LOCATED_TEXT);
         if (!byTaps() || !me) return false;
         if (land.taps && ++tapped === KNOWS_TAPS) refreshHint();
-        const to = reachable(towards(me, place, gap));
+        const to = reachable(me, towards(me, place, gap));
         setPlace(gap ? to : ashore(view, me, to)); // a dragon out on the lake is reached all the same
         return true;
     }
@@ -428,7 +430,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const spot = standingPlace(view, spawn.lat, spawn.lon, { others });
         // Without a map (no network) the dragons still come; their place cannot be checked then.
         if (spot === null) return mapMissing ? { species: pickSpecies(spawn.roll, undefined), lat: spawn.lat, lon: spawn.lon } : null;
-        const kind = followsTerrain(spawn.seed) ? categoryFromTerrain(spot.under) : null;
+        const kind = followsTerrain(spawn.seed) ? homeOf(spawn)?.lives ?? categoryFromTerrain(spot.under) : null;
         const sky = skyDragon(spawn, { time: daytime(new Date().getHours()), weather: skyNow, free: !kind && !land.vault, rise: view.rise(spawn.lat, spawn.lon) });
         const species = sky ? SPECIES.find(({ id }) => id === sky) : pickSpecies(spawn.roll, kind);
         const home = spot.lat === undefined ? false : { species, lat: spot.lat, lon: spot.lon };
@@ -810,7 +812,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let seenAt = null, toldVague = false;
     const nudge = createNudge();
     function pulled(place) {
-        if (byTaps() || !seenAt) return setPlace(reachable(place));
+        if (byTaps() || !seenAt) return setPlace(reachable(me ?? place, place));
         nudge.pull(seenAt, place);
         lastFix = null; // that way was not walked
         setPlace({ ...nudge.at(seenAt), walks: false });
@@ -863,6 +865,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     function setPlace(place) {
         countWalk(place);
         me = { lat: place.lat, lon: place.lon };
+        foundValleys.at(me);
         if (!view) createMap();
         view.reach(reach);
         view.center(me, place.walks);
@@ -917,7 +920,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
                 },
                 moved: (ms) => { judge?.(ms); noteGap(ms); },
                 tap: walkTo,
-                pull: (place) => (byTaps() || !seenAt ? reachable(place) : within(seenAt, place)),
+                pull: (place) => (byTaps() || !seenAt ? reachable(me, place) : within(seenAt, place)),
                 pulled
             }
         };

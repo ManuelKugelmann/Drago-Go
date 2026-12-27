@@ -12,6 +12,7 @@ export const TUNES = {
     'friend:new': { steps: [0, 2, 4, 5, 7], gap: 0.11, volume: 0.55 },
     'egg:found': { steps: [2, 5, 4], gap: 0.16, volume: 0.4 },
     'quest:done': { steps: [4, 5, 7], gap: 0.1, volume: 0.5 },
+    'valley:found': { steps: [0, 3, 5, 7], gap: 0.13, volume: 0.45 },
     'island:done': { steps: [0, 4, 2, 5, 4, 7], gap: 0.12, volume: 0.55 },
     // the cave of numbers: past a sign, a crystal, a dead end
     'maze:sign': { steps: [3], gap: 0, volume: 0.28, pluck: true },
