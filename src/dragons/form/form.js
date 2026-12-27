@@ -2,6 +2,7 @@
 import { AddEquation, BackSide, Bone, BufferAttribute, BufferGeometry, Color, CustomBlending, Data3DTexture, DataTexture, DoubleSide, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, Texture, Vector2, Vector3, Vector4 } from 'three';
 import { auraOf } from '../../data/dragonAuras.js';
 import { AGES, SMIRKS, TAIL_CURLS } from '../../data/dragonFormParts.js';
+import { neckOf } from '../../data/dragonNecks.js';
 import { shadesOf } from '../../data/dragonShades.js';
 import { skinnedAs } from '../../data/dragonSkins.js';
 import { wingRootsOf } from '../../data/dragonWingRoots.js';
@@ -122,7 +123,7 @@ const plainTable = () => Uint8Array.from({ length: TABLE ** 3 * 4 }, (_, i) => {
 export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } = {}) {
     const { rig, map, skins, growths, head } = shared, own = dragon && rig.grow ? ownOf(shared, dragon, growth, fed) : null, geometry = own?.geometry ?? shared.geometry;
     const list = own?.bones ?? bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
-    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, fours: dragon?.look?.gait === 'four', curls: TAIL_CURLS[dragon?.species], wings: rig.wings, folded: own?.folds ? WING_TYPES[dragon.look.wingType].rest.pose : null }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = eyesOf({ ...EYES, ...rig.eye }, own && dragon.look, own ? growth : 1), defines = { ...(own && { OWN: 1 }), ...(own?.laid && { LAID: 1 }), ...(own?.hided && { HIDED: 1 }), ...(head && { HEADED: 1 }) };
+    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, fours: dragon?.look?.gait === 'four', neck: neckOf(dragon?.look), curls: TAIL_CURLS[dragon?.species], wings: rig.wings, folded: own?.folds ? WING_TYPES[dragon.look.wingType].rest.pose : null }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = eyesOf({ ...EYES, ...rig.eye }, own && dragon.look, own ? growth : 1), defines = { ...(own && { OWN: 1 }), ...(own?.laid && { LAID: 1 }), ...(own?.hided && { HIDED: 1 }), ...(head && { HEADED: 1 }) };
     for (const { key, up, at } of list) {
         bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
         (up ? bones[up] : body).add(bones[key]);

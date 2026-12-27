@@ -32,14 +32,21 @@ export function legTurns(joints, from, goal, roll, trunk) {
  * look: how far the head is turned to its left, nod: up; radians, spread: 0 folded .. 1 open, on foot, behind: whether it is seen from behind while it flies
  * for one that has a rhythm of its own (moves.js): breath: -1..1, wag: phase of its tail, swing: how far that goes, times, lean: how far it bends back, radians, side: 1 or -1, to which side its tail lies when it rests, near: 1 its left side is seen .. -1 its right one: the foot of that side stands behind, or both legs would look like one
  * arms: how it carries them on two legs, as in dragonStances.js
- * rest.fours: whether it goes on four legs (fours.js)
+ * rest.fours: whether it goes on four legs (fours.js), rest.neck: how it carries its neck, one of dragonNecks.js
  * rest.curls: radians, how far each bone of its tail rolls in while it is on foot
  * rest.settle: { action: { hip, lean, neck, arms, tail } } what this body needs to touch the ground when it rests (settle.js)
  * -> { hip: [x, y, z], wide: size of its wings, neck: how far it stretches it, times (left out: 1), turns: { bone: [x, y, z, order] } }, bones that are not named are as at rest
  */
 export function poseOf(rest, action, time, own = {}) {
-    const { look = 0, nod = 0, spread = 0 } = own;
-    return action === 'fly' ? flying(rest, time, look, own.behind) : Object.hasOwn(RESTS, action) ? resting(rest, RESTS[action], rest.settle?.[action] ?? LEVEL, time, look, nod, spread, own) : (rest.fours ? onFours : onFoot)(rest, action === 'walk' ? 1 : 0, time, look, nod, spread, own);
+    const { look = 0, nod = 0, spread = 0 } = own, pose = action === 'fly' ? flying(rest, time, look, own.behind) : Object.hasOwn(RESTS, action) ? resting(rest, RESTS[action], rest.settle?.[action] ?? LEVEL, time, look, nod, spread, own) : (rest.fours ? onFours : onFoot)(rest, action === 'walk' ? 1 : 0, time, look, nod, spread, own);
+    if (rest.neck && !STRETCHES.includes(action)) carried(pose.turns, rest.neck);
+    return pose;
+}
+
+const STRETCHES = ['fly', 'lie', 'slide']; // there every neck goes ahead
+/** Its neck as it is built to be, its head stays level. */
+function carried(turns, { bends: [first, next], head }) {
+    for (const [key, degrees] of [['neck1', first], ['neck2', next], ['head', head - first - next]]) turns[key][2] += degrees * DEGREE;
 }
 
 function onFoot({ at, wings: open, folded, curls = [] }, walk, time, look, nod, spread, { breath: given, wag, swing = 1, lean: bent = 0, near = 1, arms = STANCES.calm.arms }) {

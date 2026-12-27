@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { NECKS, neckOf } from '../src/data/dragonNecks.js';
 import { KIND_FORMS } from '../src/data/dragonForms.js';
 import { footingOf } from '../src/dragons/form/footing.js';
 import { backOf } from '../src/dragons/form/fours.js';
@@ -71,4 +72,16 @@ test('on two legs: standing and walking, both hands hang before the chest, neare
             assert.ok(paw[0] > shoulder[0] + 0.1 && paw[1] < shoulder[1] && wide(paw) < wide(elbow) + 0.01, `${name}, ${nature}: ${[shoulder, elbow, paw].map((place) => place.map((value) => value.toFixed(2)))}`);
         }
     }
+});
+
+test('necks: its head stays level however its neck goes into the skull; one like a snake\'s comes from behind, one like a mammal\'s from below', () => {
+    const frame = frameOf(createMotion({}, seeded(3)));
+    for (const [name, rig] of RIGS) for (const fours of [false, true]) {
+        const { list, rest } = restOf(rig), seen = (neck) => { const at = placesIn(list, movesOf({ ...rest, fours, neck }, frame, 1, 'calm').pose), way = at.head.place.map((value, i) => value - at.neck2.place[i]); return { up: Math.atan2(way[1], way[0]), head: Math.atan2(at.head.turn[1][0], at.head.turn[0][0]), high: at.head.place[1] }; };
+        const [plain, mammal, snake, raptor] = [null, NECKS.mammal, NECKS.snake, NECKS.raptor].map(seen);
+        for (const one of [mammal, snake, raptor]) assert.ok(Math.abs(one.head - plain.head) < 0.1, `${name}: its head is turned ${one.head - plain.head}`);
+        assert.ok(mammal.up > plain.up && snake.up < plain.up - 0.4 && raptor.high < plain.high, name);
+    }
+    assert.equal(neckOf({ neck: 'toString' }), null);
+    assert.equal(neckOf(), null);
 });
