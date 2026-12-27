@@ -206,7 +206,7 @@ export const SENTENCES = {
         row([5, 8], 'frequency', 1, ['my dad', 'always', 'drives', 'to', 'work'], '.', 'Mein Papa fährt immer zur Arbeit.'),
         row([5, 8], 'timeLast', 1, ['I', 'play', 'football', 'on', 'Mondays'], '.', 'Ich spiele montags Fußball.'),
         row([5, 8], 'timeLast', 1, ['she', 'went', 'to London', 'last', 'year'], '.', 'Sie fuhr letztes Jahr nach London.'),
-        row([5, 8], 'timeLast', 1, ['we', 'have', 'lunch', 'at home', 'today'], '.', 'Wir essen heute zu Hause zu Mittag.'),
+        row([5, 8], 'timeLast', 1, ['they', 'play', 'tennis', 'every', 'Friday'], '.', 'Sie spielen jeden Freitag Tennis.'),
         row([6, 9], 'perfect', 0, ['have', 'you', 'ever', 'been', 'to Rome'], '?', 'Warst du schon einmal in Rom?'),
         row([6, 9], 'perfect', 1, ['I', 'have', 'never', 'seen', 'a whale'], '.', 'Ich habe noch nie einen Wal gesehen.'),
         row([6, 9], 'perfect', 1, ['she', 'has', 'just', 'finished', 'her work'], '.', 'Sie hat gerade ihre Arbeit beendet.'),
