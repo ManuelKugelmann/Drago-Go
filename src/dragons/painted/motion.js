@@ -40,6 +40,7 @@ const AHEAD = { eye: [0, 0], head: [0, 0] };
 
 const PLAIN = bodyOf({ seed: 0 }); // until it is told
 const moodOf = (mood) => MOODS[mood] ?? MOODS.calm;
+const ASKING = { ...MOODS.shy, averts: 0 }; // who asks for something looks at the child
 
 /** The picture for a pose and a mood: a tired dragon sleeps, a hungry or cross one sits and holds its belly. */
 export function cellFor({ pose = 'stand', mood = 'calm' } = {}) {
@@ -221,7 +222,7 @@ function stepIdle(motion, dt) {
 
 export function step(motion, dt) {
     const asks = (motion.talk > 0 || motion.voice !== null) && !motion.quiet && poseNow(motion) === 'hungry'; // for something to eat, and not crossly
-    const { mood } = motion, goal = asks ? MOODS.shy : moodOf(motion.look.mood), glide = 1 - Math.exp(-dt / MOOD_SECONDS);
+    const { mood } = motion, goal = asks ? ASKING : moodOf(motion.look.mood), glide = 1 - Math.exp(-dt / MOOD_SECONDS);
     for (const key of Object.keys(goal)) mood[key] += (goal[key] - mood[key]) * glide;
     motion.breath += TAU * mood.breath * dt;
     motion.wag += TAU * (motion.cheer > 0 ? JOY_WAG : mood.wag) * dt;
