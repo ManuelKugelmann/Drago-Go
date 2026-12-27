@@ -27,10 +27,10 @@ import { WING_ROOTS } from '../data/dragonWingRoots.js';
 import { WING_TYPES } from '../data/dragonWingTypes.js';
 
 const share = (value) => `${Math.round(value * 100)} %`;
-const aged = (growth) => `${AGE_WORDS.find(({ below }) => growth < below).name}, ${share(growth)}`;
+const aged = (growth) => growth > 1 ? `alt, ${share(growth - 1)}` : `${AGE_WORDS.find(({ below }) => growth < below).name}, ${share(growth)}`;
 
 /** How old a dragon is where the columns do not tell it. */
-export const AGES = [{ name: 'jung', growth: 0 }, { name: 'halb groß', growth: 0.5 }, { name: 'groß', growth: 1 }];
+export const AGES = [{ name: 'jung', growth: 0 }, { name: 'halb groß', growth: 0.5 }, { name: 'groß', growth: 1 }, { name: 'alt und weise', growth: 2 }];
 
 /** The names of the moods for the people who build the game. */
 const MOOD_NAMES = { calm: 'ruhig', happy: 'froh', proud: 'stolz', curious: 'neugierig', shy: 'schüchtern', sleepy: 'müde', grumpy: 'brummig' };
@@ -94,7 +94,7 @@ export const seedOf = (i) => (SEED + i * 7919) >>> 0;
  */
 export const AXES = [
     { id: 'one', name: 'Einzelne', columns: Array.from({ length: 8 }, (_, i) => ({ name: `Nr. ${i + 1}`, seed: seedOf(i), options: {} })) },
-    { id: 'age', name: 'Alter', columns: [0, 0.3, 0.45, 0.6, 0.78, 1].map((growth) => ({ name: aged(growth), options: { growth } })) },
+    { id: 'age', name: 'Alter', columns: [0, 0.3, 0.45, 0.6, 0.78, 1, 1.5, 2].map((growth) => ({ name: aged(growth), options: { growth } })) },
     { id: 'fed', name: 'Futter', columns: [0, 0.25, 0.65, 0.85, 1].map((fed) => ({ name: share(fed), options: { fed } })) },
     { id: 'mood', name: 'Stimmung', columns: Object.keys(MOODS).map((mood) => ({ name: MOOD_NAMES[mood] ?? mood, options: { mood } })) },
     { id: 'view', name: 'Blick', columns: [['zur Seite', 'side'], ['nach vorn', 'front'], ['schräg weg', 'halfBack'], ['von hinten', 'back']].map(([name, view]) => ({ name, options: { view } })) },

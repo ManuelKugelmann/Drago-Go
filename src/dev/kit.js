@@ -15,7 +15,7 @@ const PAINTING = 1024, SHARP = 2, LINE = 1.3; // px of its painting; px of the p
 const ROUND = 6; // seconds, as in painted/motion.js
 const BY_FINGER = 0.011, NEAREST = 5, LOW = -0.35, HIGH = 1.2, HEAD = [0.08, 0.8], MIDDLE = [-0.12, 0.52], TALL = 1.32, WIDE = 1.45; // radians for a px; how much nearer than the whole dragon the eye comes; radians it looks down; heights: where its head is, its middle, how much is seen of it
 const POSES = [['steht', 'stand', 0.3], ['geht', 'walk', 0.9], ['fliegt', 'fly', 0.9], ['sitzt', 'sit', 0.3], ['liegt', 'lie', 0.3]]; // rounds in a second
-const SLIDES = [['Alter', 'growth', 0, 1], ['Futter', 'fed', 0, 1], ['Mund auf', 'talk', 0, 1], ['Atem', 'blows', 0, 1], ['Lächeln', 'smile', -0.01, 0.02], ['Lider zu', 'shut', 0, 1]], BUILDS = ['growth', 'fed']; // for these it is made anew
+const SLIDES = [['Alter', 'growth', 0, 2], ['Futter', 'fed', 0, 1], ['Mund auf', 'talk', 0, 1], ['Atem', 'blows', 0, 1], ['Lächeln', 'smile', -0.01, 0.02], ['Lider zu', 'shut', 0, 1]], BUILDS = ['growth', 'fed']; // for these it is made anew
 
 const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
 function key(text, run, pressed) {

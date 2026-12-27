@@ -98,10 +98,19 @@ export const COATS = {
     thighs: { on: ['hind1', 'fore1'], apart: 0.058, up: -0.4, long: 0.075, lean: 66 },
     all: { on: ['hip', 'chest', 'tail1', 'tail2', 'neck1', 'neck2', 'hind1', 'fore1'], apart: 0.085, up: 0, long: 0.09, lean: 66 },
 };
+/** Under its chin and over its eyes. chin: [share of the way from the corner of its jaw to its nose, degrees aside, long, lean: degrees back], brows: [share of the way along them, long, degrees back, how far it droops]; heights */
+export const BEARDS = {
+    goatee: { chin: [[0.72, 0, 0.13, 26], [0.62, 16, 0.11, 34], [0.5, 0, 0.09, 40]], brows: [] },
+    full: { chin: [[0.76, 0, 0.15, 24], [0.66, 20, 0.15, 30], [0.52, 0, 0.17, 34], [0.44, 34, 0.14, 44], [0.32, 8, 0.15, 44], [0.24, 48, 0.12, 54]], brows: [] },
+    wise: { chin: [[0.76, 0, 0.17, 20], [0.66, 20, 0.17, 26], [0.52, 0, 0.21, 30], [0.44, 34, 0.15, 42], [0.32, 8, 0.17, 42], [0.24, 48, 0.12, 54]], brows: [[0.15, 0.1, 40, 30], [0.42, 0.15, 48, 40], [0.7, 0.19, 56, 50], [0.95, 0.17, 66, 55]] },
+    fine: { chin: [[0.36, 46, 0.12, 40], [0.24, 54, 0.16, 46], [0.12, 60, 0.19, 52], [0, 66, 0.19, 58]], brows: [[0.42, 0.11, 50, 35], [0.7, 0.15, 58, 45], [0.95, 0.15, 68, 50]] },
+};
+/** wise: of an old one, fine: of one with lashes, at its cheeks. What it is made of; the others have soft white hair. */
+const BEARD_OF = { moosruecken: 'moss', farnfluegel: 'maiden', blattwedel: 'leaf', pilzhuetchen: 'moss', perlenauge: 'weed', wellenwusel: 'veil', plitschling: 'gill', seerosenschweif: 'weed', glitzerfirn: 'feather', kaktuskralle: 'quills' };
 /** The parts of a look that grow so: { key of the look: its ways }. The key with "Of" behind it tells what it is made of: look.ridge = 'triple', look.ridgeOf = 'feather'. */
-export const GROWTHS = { ridge: RIDGES, crest: CRESTS, plume: PLUMES, spurs: SPURS, skirt: SKIRTS, coat: COATS };
+export const GROWTHS = { ridge: RIDGES, crest: CRESTS, plume: PLUMES, spurs: SPURS, skirt: SKIRTS, coat: COATS, beard: BEARDS };
 /** What of the painted form goes away for it (the names of its fins, form/rig.js). */
-export const INSTEAD_OF = { ridge: ['back'], crest: ['crown'], plume: ['tail'], spurs: ['arm', 'leg'], skirt: ['collar'], coat: [], ears: ['ear'] };
+export const INSTEAD_OF = { ridge: ['back'], crest: ['crown'], plume: ['tail'], spurs: ['arm', 'leg'], skirt: ['collar'], coat: [], beard: [], ears: ['ear'] };
 /** Older parts of a look that stand in the same place: who has one of these has not that of its kind besides. */
 export const TAKEN_BY = { ridge: 'back', plume: 'tail', ears: 'fins' };
 
@@ -160,12 +169,13 @@ export function earsOf(dragon) {
     return ears === 'leaf' && sort ? { ...kind, ...MATERIALS[sort], tone: undefined } : kind;
 }
 
-/** -> what grows on a dragon: { part: [way, material] }, a part that is there but bare: null; ears: a name of EARS or undefined */
-export function growthsOf({ species, look }) {
+/** old: 0..1 -> what grows on a dragon: { part: [way, material] }, a part that is there but bare: null; ears: a name of EARS or undefined */
+export function growthsOf({ species, look }, old = 0) {
     const kind = KIND_GROWTHS[species] ?? {}, own = {}, sort = SORTS.includes(look?.sort) && look.sort;
     for (const part of [...Object.keys(GROWTHS), 'ears']) {
         const [first, second] = look?.[TAKEN_BY[part]] ? [] : (kind[part] ?? '').split(' '), way = look?.[part] ?? first, material = look?.[`${part}Of`] ?? second ?? 'scale', sorted = sort && SORTED.includes(material) ? sort : material;
         if (part === 'ears') { if (Object.hasOwn(EARS, way ?? '')) own.ears = way; } else if (way) own[part] = Object.hasOwn(GROWTHS[part], way) && Object.hasOwn(MATERIALS, material) ? [way, sorted] : null;
     }
+    if (old > 0 && !own.beard) { const material = BEARD_OF[species] ?? 'down'; own.beard = [look?.lashes ? 'fine' : 'wise', sort && SORTED.includes(material) ? sort : material]; }
     return own;
 }

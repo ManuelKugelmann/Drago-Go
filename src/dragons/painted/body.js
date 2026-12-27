@@ -15,7 +15,8 @@ const PAINTED = 780; // px of the painting, about: how tall the dragons are in i
 const YOUNG_TALL = 0.68; // how tall the youngest is beside a grown one
 
 const PLAIN = { neck: 0, legs: 0, belly: 0, head: 0, size: 1, pace: 1 }, NONE = [];
-const statureOf = (look) => (Object.hasOwn(STATURES, look?.stature ?? '') ? STATURES[look.stature] : PLAIN);
+/** What its build adds: as in STATURES. */
+export const statureOf = (look) => (Object.hasOwn(STATURES, look?.stature ?? '') ? STATURES[look.stature] : PLAIN);
 
 const limit = (value, low, high) => Math.min(high, Math.max(low, value));
 

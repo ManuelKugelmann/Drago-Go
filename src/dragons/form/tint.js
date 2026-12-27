@@ -1,7 +1,7 @@
 // The colours of one dragon on its 3D form: the same table as on its painting (painted/colours.js), so one painting on the net serves every colour. Pure.
 import { COLOURS } from '../../data/dragonColours.js';
 import { EYE_SHAPES } from '../../data/dragonEyeShapes.js';
-import { AGES, HORN_COLOURS, LOOKS, SMIRKS } from '../../data/dragonFormParts.js';
+import { AGES, HORN_COLOURS, LOOKS, OLD, SMIRKS } from '../../data/dragonFormParts.js';
 import { IRIS_COLOURS } from '../../data/dragonIrisColours.js';
 import { LASHES, LASHES_FROM } from '../../data/dragonLashes.js';
 import { MATERIALS, SORTS, TINTS } from '../../data/dragonGrowths.js';
@@ -10,6 +10,7 @@ import { POINTS } from '../../data/dragonPoints.js';
 import { KIND_TEETH, TEETH } from '../../data/dragonTeeth.js';
 import { natureOf } from '../painted/body.js';
 import { coloursOf, markColour, recolour, recolours, rgbOf } from '../painted/colours.js';
+import { hatchlingOf, oldOf } from './ages.js';
 import { byAge } from './reshape.js';
 import { hasMarks, marksOf, unitOf } from '../painted/rig/marks.js';
 
@@ -58,12 +59,13 @@ const lashesOf = (name, growth) => { const own = LASHES[name] ?? null; return gr
 export const smirkOf = (dragon) => SMIRKS[natureOf(dragon)] ?? SMIRKS.calm;
 /** Its eyes: those of its kind, larger while it is young, with the shape and the iris it has of its own. */
 export function eyesOf(eye, look, growth = 1) {
-    const shape = Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? LOOKS[look.eyes] : {}, iris = IRIS_COLOURS[look?.iris];
+    const aged = (line) => byAge(AGES[line], growth) + (OLD[line] ?? 0) * oldOf(growth), shape = Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? LOOKS[look.eyes] : {}, iris = IRIS_COLOURS[look?.iris];
     const own = { ...eye, ...Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, (eye[key] ?? 0) + value])), lashes: lashesOf(look?.lashes ?? eye.lashes, growth), ...(iris && { iris: rgb(iris.low), slit: 1 }) };
-    return { ...own, size: own.size * (1 + byAge(AGES.eye, growth)), lid: Math.max(0, own.lid + byAge(AGES.lid, growth)), wide: byAge(AGES.brow, growth), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, byAge(AGES[line], growth)])) }; // the fewer lines the younger
+    return { ...own, size: own.size * (1 + aged('eye')), lid: Math.max(0, own.lid + aged('lid')), wide: aged('brow'), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, aged(line)])), grey: OLD.grey * oldOf(growth) }; // the fewer lines the younger
 }
 /** For the shader: which of its teeth are seen while its mouth is shut. */
-export const outOf = ({ species, look }) => { const { every, first = 0, long = 0, low = 0 } = teethBy(look, species).out ?? { every: 0 }; return [every, first, long, low]; };
+const MILK = 0.6; // so much shorter are the teeth of a hatchling that lie over its lip
+export const outOf = ({ species, look }, growth = 1) => { const { every, first = 0, long = 0, low = 0 } = teethBy(look, species).out ?? { every: 0 }, cut = 1 - MILK * hatchlingOf(growth); return [every, first, long * cut, low * cut]; };
 const teethBy = (look, species) => TEETH[look?.teeth] ?? TEETH[KIND_TEETH[species]] ?? TEETH.hunter;
 /** For the shader: the teeth it has of its own, or those of its kind. */
 export function teethOf({ species, look } = {}) {

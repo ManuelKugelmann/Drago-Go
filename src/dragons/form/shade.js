@@ -111,7 +111,7 @@ vec4 colourOf(vec3 raw) { return vec4(raw, 1.); }
 #endif`;
 
 const EYE = `
-uniform vec3 eyeSpot, eyeFace, eyeView;
+uniform vec3 eyeSpot, eyeFace, eyeView; uniform float grey;
 uniform float eyeLean; // how far its plane turns towards who looks at it
 uniform vec2 gaze;
 uniform float shut, glad, eyeSize, slit; // glad: 1 for eyes that shut for joy; slit: 1 for an upright pupil
@@ -196,7 +196,7 @@ uniform float hollows; // how much of it, 0: nothing
 vec3 hollowed(vec3 c, float open, float root) {
     vec3 d = vec3(vAt.xy, abs(vAt.z)) - eyeSpot; d.y *= 1.12;
     float far = length(d) / eyeSize, socket = smoothstep(1.95, 1.0, far) * (.62 + .38 * smoothstep(-.6, .9, d.y / eyeSize)) * (1. - smoothstep(.05, .10, abs(dot(d, eyeFace))));
-    float deep = 1. - (1. - .85 * smoothstep(.97, .60, open)) * (1. - .55 * socket) * (1. - .75 * root);
+    float deep = 1. - (1. - .85 * smoothstep(.97, .60, open)) * (1. - .22 * socket) * (1. - .75 * root);
     return c * mix(vec3(1.), mix(vec3(.60, .44, .42), cool * cool, .65), hollows * deep); // in the tone of its shade
 }`;
 
@@ -204,6 +204,7 @@ const MOUTH = `
 uniform float open;
 uniform vec4 teeth[3]; // data/dragonTeeth.js: wide, front, back, blunt; gap, uneven, big.at, big.long; big.blunt, low, shift
 uniform vec4 teethOut; // every how manieth tooth lies over its lip while the mouth is shut, beginning with which, how long the upper and the lower ones are, heights
+float bony = 0.; // how much of this is tooth: its shade is that of ivory, not of its skin
 vec3 overLips(vec3 c, float way, float under) {
     float lower = step(under, 0.), at = way * 10. / teeth[0].x - lower * .5, which = floor(at), long_ = max(mix(teethOut.z, teethOut.w, lower) * (1. - .12 * mod(which, 2.)), 1e-5), down = abs(under) / long_;
     float there = step(teethOut.y - .5, which) * step(mod(which - teethOut.y + .5, teethOut.x), 1.) * step(1e-4, long_) * smoothstep(.90, .84, way) * smoothstep(.10, .02, open), aside = min(1., abs(fract(at) - .5) * 2. / (1. - teeth[1].x));
@@ -211,7 +212,8 @@ vec3 overLips(vec3 c, float way, float under) {
     vec3 ivory = mix(vec3(.90, .82, .70), vec3(1., .98, .92), smoothstep(1., .15, down)) * mix(1., .84, smoothstep(.45, 1., aside));
     c *= 1. - .30 * there * smoothstep(-.55, .0, inside) * step(down, 1.5); // it throws a little shade on the lip
     c = mix(c, c * .42, there * smoothstep(-1.6, -.4, px) * step(down, 1.3));
-    return mix(c, ivory, there * clamp(px + .5, 0., 1.));
+    bony = there * clamp(px + .5, 0., 1.);
+    return mix(c, ivory, bony);
 }
 vec3 mouthed(vec3 skin) {
     vec3 right = dFdx(vAt), down = dFdy(vAt), c = skin, soft_ = vec3(.66, .50, .56);
@@ -422,6 +424,10 @@ void main() {
     else if (vRough < -1.5) hide = socketed(c, n, raised);
     else if (card) { hide = smoothstep(.30, 1., vTone.g); if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt.xy, 3.).rgb).rgb, hide); }
     else if (u_marked > 0) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
+    if (grey > 0. && !card && !own) { // an old one: its muzzle, its chin and its brows get pale first, then a little of all of it
+        vec2 off = vAt.xy - eyeSpot.xy; float muzzle = smoothstep(-.02, .15, off.x) * smoothstep(-.30, -.20, off.y), brow = smoothstep(.13, .03, length((off - vec2(.0, .085)) * vec2(.7, 1.)));
+        c = mix(c, vec3(.90, .885, .85) * (.42 + .72 * dot(c, vec3(.3, .55, .15))), grey * (.20 + .62 * max(muzzle, brow * .8)));
+    }
     if (rainbow > 0.) { float turn = 6.2832 * (.8 * vAt.x + .62 * vAt.y + .3 * vAt.z); c *= 1. - rainbow * (.5 - .5 * vec3(cos(turn), cos(turn - 2.094), cos(turn + 2.094))); }
 #endif
     if (!card && eyeInk.z > 0.) { vec3 d = (vec3(vAt.xy, abs(vAt.z)) - eyeSpot - vec3(-.030, -.078, .0)) / vec3(.052, .036, .06); c = mix(c, vec3(.98, .72, .72), eyeInk.z * smoothstep(1., .1, length(d))); }
@@ -449,6 +455,7 @@ void main() {
     if (own && vUv.y > GRAINS && vUv.y < 80.) lit = max(lit, .92 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing
 #endif
     vec3 shade = covered > 0. ? mix(cool, bellyShade, smoothstep(.21, .11, own ? 1. : distance(raw, bellyTone)) * smoothstep(headAt.y - .035, headAt.y - .075, vAt.y)) : cool;
+    shade = mix(shade, vec3(.80, .76, .76), bony * .8);
     c *= (mix(shade, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
     if (brushed > 0.) { // what a painter sees from where they stand: a glow where light turns into shade, sides that turn away a step deeper, light of the sky along the upper rim
         float facing = max(0., dot(n, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]))), sky = smoothstep(-.1, .7, n.y);
