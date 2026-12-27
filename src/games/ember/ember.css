@@ -136,107 +136,10 @@
 .ember-strip { position: absolute; left: 22px; bottom: -11px; width: 123px; height: 123px; overflow: hidden; }
 @keyframes ember-strip { to { transform: translateX(-100%); } }
 
-/* The dragon's power: a round button in the corner beside the sun (layout.js places it). Its ring fills with right
-   gates; lit, it waits for a tap; while the power works, the ring runs down. */
-.ember-power {
-    position: absolute;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 36%, #efcf9e, #d9a868 58%, #b9824a); /* a disc of wood, as the planks of the kit */
-    box-shadow: inset 0 0 0 2.5px var(--edge), 0 3px 0 rgb(60 38 20 / 0.55);
-    opacity: 0.62;
-    filter: saturate(0.4);
-    transition: opacity 0.3s, filter 0.3s;
-}
-.ember-power-ring {
-    position: absolute;
-    inset: -5px;
-    border-radius: 50%;
-    background: conic-gradient(var(--ring) calc(var(--fill, 0) * 1turn), rgb(60 38 20 / 0.45) 0);
-    mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
-}
-.ember-power-sign { position: absolute; inset: 9%; width: 82%; height: 82%; filter: drop-shadow(0 1px 1px rgb(30 30 70 / 0.45)); }
-.ember-power.ready, .ember-power.waits, .ember-power.runs { opacity: 1; filter: none; }
-/* lit: it grows and its glow gets wider. The glow is a thing of its own whose opacity moves, so both are the graphics card's work;
-   a shadow that changes would be painted anew by the page with every picture. */
-.ember-power.ready { box-shadow: inset 0 0 0 2.5px var(--edge), 0 3px 0 rgb(60 38 20 / 0.55), 0 0 10px 2px var(--ember); animation: ember-lit 0.9s ease-in-out infinite alternate; }
-.ember-power.ready::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 22px 9px var(--ember); opacity: 0; pointer-events: none; animation: ember-glow 0.9s ease-in-out infinite alternate; }
-.ember-power.waits, .ember-power.runs { box-shadow: inset 0 0 0 2.5px var(--edge), 0 3px 0 rgb(60 38 20 / 0.55), 0 0 16px 4px var(--ember); }
-@keyframes ember-lit { to { scale: 1.12; } }
-@keyframes ember-glow { to { opacity: 1; } }
-.ember-word { font-size: 30px; text-shadow: 0 2px 0 rgb(26 32 74 / 0.9), 0 0 14px var(--ember); }
-
-/* What the power does lies over the valley as a veil while it works (data-power on the valley, ember.js). */
-.ember-veil { position: absolute; inset: 0 var(--out); opacity: 0; pointer-events: none; transition: opacity 0.3s; }
-.ember[data-power]:not([data-power=""]) .ember-veil { opacity: 1; }
-.ember[data-power="ice"] .ember-veil { background: linear-gradient(rgb(196 234 255 / 0.5), rgb(196 234 255 / 0.16) 55%, transparent 80%); }
-.ember[data-power="fire"] .ember-veil { background: radial-gradient(ellipse 80% 62% at 50% 100%, rgb(255 150 70 / 0.5), transparent 70%); }
-.ember[data-power="water"] .ember-veil { background: linear-gradient(0deg, rgb(96 176 244 / 0.42), rgb(96 176 244 / 0.14) 60%, transparent 85%); }
-.ember[data-power="forest"] .ember-veil {
-    top: var(--ask-top, 0px); /* from the task down: the name of the game stays clear */
-    left: calc(var(--power-lane, 1) * 100% / 3);
-    right: auto;
-    width: 33.4%;
-    /* the ivy of the home grows down along both sides of the lane; between them the river stays in sight */
-    background:
-        url(/art/base/hang-1.webp) 0 0 / 34% auto repeat-y,
-        url(/art/base/hang-1.webp) 100% -70px / 34% auto repeat-y,
-        linear-gradient(90deg, transparent, rgb(128 208 122 / 0.34) 30% 70%, transparent);
-    mask: linear-gradient(transparent, #000 9% 70%, transparent 92%);
-    animation: ember-grow 0.7s ease-out;
-}
-/* sky: stars fall down the lane out of a soft light of the night, near ones and, slower, far ones; their sparks at the line are the game's */
-.ember[data-power="sky"] .ember-veil {
-    top: var(--ask-top, 0px);
-    left: calc(var(--power-lane, 1) * 100% / 3);
-    right: auto;
-    width: 33.4%;
-    overflow: hidden;
-    background: linear-gradient(rgb(206 214 244 / 0.36), rgb(206 214 244 / 0.12) 60%, transparent 88%);
-    mask: linear-gradient(90deg, transparent, #000 22% 78%, transparent), linear-gradient(transparent, #000 8% 62%, transparent 88%);
-    mask-composite: intersect;
-}
-.ember[data-power="sky"] .ember-veil::before,
-.ember[data-power="sky"] .ember-veil::after {
-    --tile: 320px;
-    content: '';
-    position: absolute;
-    inset: calc(-1 * var(--tile)) 0 0;
-    background: url(/art/things/star-rain.webp) 50% 0 / auto var(--tile);
-    animation: ember-rain 0.75s linear infinite;
-}
-.ember[data-power="sky"] .ember-veil::after { --tile: 190px; opacity: 0.5; background-position-x: 30%; animation-duration: 0.85s; }
-@keyframes ember-rain { to { translate: 0 var(--tile); } }
-.ember[data-power="desert"] .ember-veil {
-    background: linear-gradient(100deg, transparent 32%, rgb(252 222 160 / 0.6) 50%, transparent 68%) 0 0 / 300% 100% no-repeat;
-    animation: ember-wind 1s linear;
-}
-@keyframes ember-grow { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
-@keyframes ember-stack { from { translate: 0 40px; } }
-@keyframes ember-wind { from { background-position: 100% 0; } to { background-position: 0 0; } }
-.ember[data-power="mountain"] .ember-veil { /* a wall of stones before the sun, where the lanes end; the mound behind them is all there is without their pictures */
-    inset: calc(var(--low-y, 70%) - 48px) 4% auto;
-    height: 62px;
-    background:
-        url(/art/things/stone-2.webp) 28% 100% / auto 92% no-repeat,
-        url(/art/things/stone-5.webp) 72% 100% / auto 90% no-repeat,
-        url(/art/things/stone-3.webp) 6% 100% / auto 76% no-repeat,
-        url(/art/things/stone-1.webp) 94% 100% / auto 74% no-repeat,
-        url(/art/things/stone-6.webp) 51% 100% / auto 100% no-repeat,
-        radial-gradient(ellipse 50% 60% at 50% 100%, #8b7466 96%, transparent);
-    filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.35));
-    animation: ember-stack 0.35s ease-out;
-}
-
 /* One lamp for every set of gates of a round. */
 .lights.ember-lamps { --lamp: 13px; position: absolute; left: 0; right: 0; bottom: max(5px, env(safe-area-inset-bottom)); pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .ember-power.ready, .ember-power.ready::after { animation-duration: 2.4s; }
-    .ember[data-power="forest"] .ember-veil, .ember[data-power="mountain"] .ember-veil { animation: none; }
-    .ember[data-power="sky"] .ember-veil::before, .ember[data-power="sky"] .ember-veil::after { animation: none; }
-    .ember[data-power="desert"] .ember-veil { animation: none; background-position: 50% 0; }
     .ember-ask, .ember-gate { animation: none; }
 }
 

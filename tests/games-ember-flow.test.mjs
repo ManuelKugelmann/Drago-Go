@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLOUD, COLUMNS, EMBER, FLUFF, LANE, LANES, LINE_LOW, PACKETS, createFlow, laneLine, laneOf, laneX, lineAt, lineY, meanLine, moveFlow, send } from '../src/games/ember/flow.js';
 import { ASKED, GATE_WAIT, ROW, SOURCE, START_LINE, STEP, TIRED, advance, createRound, giftFor, holding, release, riverFlow, sluiceOf, sluiceX, steer } from '../src/games/ember/sim.js';
-import { BEAM_HIGH, GATE_HIGH, gatesAcross, keptOnScreen, layoutOf, powerAt, rowOf, screenY, sluiceBoxes, valleyY } from '../src/games/ember/layout.js';
+import { BEAM_HIGH, GATE_HIGH, gatesAcross, keptOnScreen, layoutOf, rowOf, screenY, sluiceBoxes, valleyY } from '../src/games/ember/layout.js';
 import { LEAST, MOST } from '../src/games/how-many.js';
 import { OPENING } from '../src/games/ember/row.js';
 import { fewer } from '../src/games/ember/rules.js';
@@ -404,7 +404,6 @@ test('the gates stand in one row beside the river\'s way, under the beam with th
         const layout = layoutOf(width, height, top, across), { row, beam } = layout, label = `${width}x${height}`;
         assert.ok(beam.top >= top && beam.top + beam.height === row.top && beam.height === BEAM_HIGH && row.height === GATE_HIGH, `${label}: the beam lies on the row, under the bubble`);
         assert.ok(row.top + row.height <= layout.lowY && layout.sunY - row.top >= 90, `${label}: the row stands over the end of the lanes, ${layout.sunY - row.top} px over the sun`);
-        assert.ok(row.top + row.height + 12 <= layout.power.top, `${label}: the row touches the power's button`);
         if (height >= 430) assert.ok(row.top > height * 0.4 && beam.top > layout.topY + 30, `${label}: in reach of a thumb, clear of the source`);
         const room = gatesAcross(layout, MOST);
         assert.ok(room.every((many) => many >= (width < 300 ? 2 : 3)) && Math.max(...room) >= (width < 300 ? 3 : 4), `${label}: ${room} gates have room`);
@@ -434,19 +433,6 @@ test('the gates stand in one row beside the river\'s way, under the beam with th
         for (const each of [0, 0.05, LINE_LOW, 0.5, 1]) assert.ok(Math.abs(valleyY(layout, screenY(layout, each)) - each) < 1e-9);
     }
     assert.ok(ROW.y > LINE_LOW && ROW.left < 0.05 && ROW.right > 0.95);
-});
-
-test('the button of the dragon\'s power lies in the corner beside the sun: large enough, on the screen, clear of the gates, the sun and the lamps', () => {
-    // the lanes are 480 px wide at most on a phone or a tablet
-    for (const [width, height, top] of [[246, 437, 150], [277, 492, 160], [320, 568, 180], [360, 640, 190], [412, 915, 190], [480, 320, 82], [480, 300, 82], [480, 900, 190]]) {
-        const layout = layoutOf(width, height, top), { power } = layout, boxes = [0, 1, 2].flatMap((lane) => sluiceBoxes(layout, MOST, lane)), label = `${width}x${height}`;
-        assert.ok(power.width >= 48 && power.height >= 48, label);
-        assert.ok(power.left + power.width <= width - 6 && power.top + power.height <= height - 20, `${label}: on the screen, over the lamps`);
-        assert.ok(power.left >= layout.sunX + 44, `${label}: ${power.left - layout.sunX} px beside the middle of the sun`);
-        for (const box of boxes) assert.ok(box.top + box.height + 12 <= power.top || box.left + box.width + 12 <= power.left, `${label}: a gate is near`);
-        assert.ok(power.top >= layout.lowY - 12, `${label}: under the lanes, where no line and no gate is`);
-        assert.ok(powerAt(layout, power.left + 30, power.top + 30) && !powerAt(layout, layout.sunX, power.top + 30) && !powerAt(layout, power.left + 30, layout.lowY - 40), label);
-    }
 });
 
 test('a slow phone paints fewer sparks, step by step, and a pause is no slow picture', () => {

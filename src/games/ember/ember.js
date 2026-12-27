@@ -3,14 +3,13 @@
 import './ember.css';
 import { lights } from '../../kit/lights.js';
 import { CATEGORIES } from '../../data/dragons.js';
-import { EMBER_POWERS, EMBER_TEXT, POWER_NEEDS, SPARK_SHAPES } from '../../data/ember.js';
-import { POWERS } from '../../data/powers.js';
+import { EMBER_TEXT, SPARK_SHAPES } from '../../data/ember.js';
 import { closed } from '../../storage/learned.js';
 import { emit } from '../../events.js';
 import { pick } from '../../tasks/chance.js';
 import { showFitted } from '../fit.js';
 import { MOST } from '../how-many.js';
-import { ASKED, advance, createRound, sluiceX, steer, usePower } from './sim.js';
+import { ASKED, advance, createRound, sluiceX, steer } from './sim.js';
 import { gatesAcross, keptOnScreen, layoutOf, rowOf, sluiceBoxes } from './layout.js';
 import { attachInput } from './input.js';
 import { placeDragon } from './dragon.js';
@@ -20,7 +19,7 @@ import { boxOf, sharpnessOf } from '../zoom.js';
 import { createPainter } from './gl.js';
 import { createPlainPainter } from './flat.js';
 import { MOST_SPARKS, burst, createScene, strew, tintsFor } from './scene.js';
-import { ACROSS, CELL, SHAPE, drawSprites } from './sprites.js';
+import { drawSprites } from './sprites.js';
 import { goOver } from '../hand.js';
 import { paintValley } from './valley.js';
 import { artPath } from '../../art.js';
@@ -43,25 +42,20 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     root.className = 'ember';
     root.innerHTML = `
         <canvas class="ember-view" tabindex="0" aria-label="Funkenfluss: Lenke die Funken"></canvas>
-        <div class="ember-veil" aria-hidden="true"></div>
         <p class="ember-ask" hidden></p>
         ${Array.from({ length: MOST }, () => '<button type="button" class="ember-gate" tabindex="-1" hidden><span class="ember-board"></span><span class="ember-sign"></span></button>').join('')}
         <p class="ember-gift" aria-hidden="true"></p>
-        <button type="button" class="ember-power" tabindex="-1" aria-disabled="true" hidden><span class="ember-power-ring"></span><canvas class="ember-power-sign" width="${CELL}" height="${CELL}"></canvas></button>
-        <p class="ember-gift ember-word" aria-hidden="true"></p>
         <div class="ember-dragon"></div>
 `;
     stage.append(root);
     const game = root.closest('.game');
     const $ = (selector) => root.querySelector(selector);
     const ask = $('.ember-ask'), gates = [...root.querySelectorAll('.ember-gate')], gift = $('.ember-gift');
-    const power = $('.ember-power'), word = $('.ember-word');
     const way = lights(ASKED); // a lamp for every gate that asks
     way.node.classList.add('ember-lamps');
     root.append(way.node);
 
-    const round = createRound({ subject: friend.subject, grade, random, fresh, closed: closed(), hold: teach.active, power: friend.category });
-    const mine = POWERS[round.power.kind]; // the power of this dragon; a kind without one has no button
+    const round = createRound({ subject: friend.subject, grade, random, fresh, closed: closed(), hold: teach.active });
     const scene = createScene(), pace = createDevicePace('ember');
     scene.level = pace.level;
     const sheet = drawSprites(SPARK_SHAPES[friend.category] ?? 'star'), tints = tintsFor(CATEGORIES[friend.category]?.color ?? '#ffcf66');
@@ -71,21 +65,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     let hill = null, hillKnown = false; // the painted hill, and whether it has come or will not come
     const hour = forQuickEyes(lit, time) ?? [1, 1, 1, 0]; // the light of the hour on the painted hill
     const gifts = {};
-    let readySaid = 0, powerSaid = 0, shownPower = null, shownFill = -1;
     const shownFull = new Array(MOST).fill(-1); // how full each gate is painted
-    if (mine) {
-        power.hidden = false;
-        power.setAttribute('aria-label', `${mine.word}: ${mine.can}`);
-        power.firstElementChild.nextElementSibling.getContext('2d').drawImage(sheet, (SHAPE % ACROSS) * CELL, Math.floor(SHAPE / ACROSS) * CELL, CELL, CELL, 0, 0, CELL, CELL);
-    }
-    /** A tap on the button, or its key. -> whether the tap was for the button: it is, as long as the button is lit */
-    function tapPower() {
-        if (!round.power.ready) return false;
-        if (!usePower(round)) return true; // in its first moment it takes no tap: nothing happens, and the river stays
-        power.className = 'ember-power waits'; // until the gates have gone, if there are any
-        power.setAttribute('aria-disabled', 'true');
-        return true;
-    }
 
     function openPainter() {
         try {
@@ -127,12 +107,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         if (painter && hillKnown) hangValley();
         Object.assign(round.row, rowOf(layout)); // the sparks fly to where the gates stand
         round.most = gatesAcross(layout, MOST); // so many of them have room there
-        root.style.setProperty('--ask-top', `${top}px`); // the veil of a power begins under the game's head
-        for (const side of SIDES) {
-            ask.style[side] = `${layout.beam[side]}px`;
-            power.style[side] = `${layout.power[side]}px`;
-        }
-        root.style.setProperty('--low-y', `${layout.lowY}px`);
+        for (const side of SIDES) ask.style[side] = `${layout.beam[side]}px`;
         const standing = (round.gates ?? round.shown)?.texts;
         if (standing) placeGates(standing.length, (round.gates ?? round.shown).lane);
         if (round.gates) round.gates.texts.forEach((text, i) => writeSign(gates[i], text));
@@ -146,7 +121,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     /** Whether the child is reading: a task, or the right answer after a wrong gate. */
     const busy = () => round.gates || (round.shown && round.shown.picked !== round.shown.right);
     const gatePlace = (gate) => { const box = layout.boxes[gate]; return [box.left + box.width / 2, box.top + 14]; };
-    /** Lets a word rise from a place: what a gate gave, or the dragon's power. */
+    /** Lets a word rise from a place: what a gate gave. */
     function call(label, text, over, high) {
         label.textContent = text;
         // the word grows to GIFT_GROWS of its size while it rises: near the edge it would leave the screen
@@ -223,26 +198,6 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             gates[round.shown.right].classList.add('answer');
             say(EMBER_TEXT.skipped(why ?? solution));
         },
-        ready() { // the dragon's power: the button lights up; what it is for is said the first two times
-            power.className = 'ember-power ready';
-            power.setAttribute('aria-disabled', 'false');
-            readySaid += 1;
-            if (readySaid <= 2) say(EMBER_TEXT.power.ready(mine.word));
-        },
-        power({ kind, lane }) {
-            const { left, top, width } = layout.power;
-            power.className = 'ember-power runs';
-            root.style.setProperty('--power-lane', lane);
-            call(word, `${mine.word}!`, left + width / 2, top - 6);
-            burst(scene, left + width / 2, top + width / 2, 22, 170);
-            dragon.cheer();
-            powerSaid += 1;
-            if (powerSaid <= 2 && !busy()) say(EMBER_TEXT.power[kind]);
-            emit('power:used');
-        },
-        spent() {
-            power.className = 'ember-power';
-        },
         cloud() {
             cloudCaught = false;
             clouds += 1;
@@ -270,7 +225,6 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             closeGates();
             ask.hidden = true;
             gates.forEach((gate) => { gate.hidden = true; });
-            power.hidden = true;
             ending = won ? DANCE : SIGH;
             if (!won) return;
             scene.won = 0.001;
@@ -286,18 +240,6 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         if (round.asked <= ASKED) way.set(round.asked - 1, round.streak ? 'lit' : 'low');
     }
 
-    // The veil of the power that works just now, and the ring of the button: how much is earned, or how much is left.
-    function showPower() {
-        const { now, left, ready, wanted, earned, kind } = round.power;
-        if (now !== shownPower) {
-            shownPower = now;
-            root.dataset.power = now ?? '';
-        }
-        const fill = Math.round((left > 0 ? left / EMBER_POWERS[kind].seconds : ready || wanted ? 1 : earned / POWER_NEEDS) * 50) / 50;
-        if (fill === shownFill) return;
-        shownFill = fill;
-        power.style.setProperty('--fill', fill);
-    }
 
     // What takes long is made one after the other, so that the page never stands still for all of it.
     const making = [() => { painter = openPainter(); }, () => { if (layout && hillKnown) hangValley(); }];
@@ -340,7 +282,6 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
                 gates[i].style.setProperty('--full', full);
             }
         } else fed = -1;
-        if (mine) showPower();
         strew(scene, round, layout, dt);
         painter.draw(scene, round.flow);
         if (valley) seen();
@@ -353,10 +294,9 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         requestAnimationFrame(frame);
     }
 
-    attachInput(root, round, () => layout, tapPower);
+    attachInput(root, round, () => layout);
     // a screen reader presses the button itself: the river goes into that gate
     gates.forEach((gate, i) => gate.addEventListener('click', (event) => { if (!event.detail && round.gates) steer(round, sluiceX(round, i), true); }));
-    power.addEventListener('click', tapPower); // the same; after a finger's tap there is nothing left to set off
     const sizes = new ResizeObserver(resize);
     sizes.observe(root);
     sizes.observe(game); // the valley keeps its width while a wide window changes

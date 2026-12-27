@@ -1,8 +1,7 @@
 // "Funkenfluss": children that play whole rounds for the tests – they do nothing, move blindly, guess or know.
 import assert from 'node:assert/strict';
-import { FLUFF, LANES, laneLine, laneOf, laneX, meanLine } from '../src/games/ember/flow.js';
-import { GATE_WAIT, START_LINE, STEP, advance, createRound, flying, riverFlow, sluiceX, steer, usePower } from '../src/games/ember/sim.js';
-import { EMBER_POWERS } from '../src/data/ember.js';
+import { LANES, laneLine, laneX, meanLine } from '../src/games/ember/flow.js';
+import { GATE_WAIT, START_LINE, STEP, advance, createRound, flying, riverFlow, sluiceX, steer } from '../src/games/ember/sim.js';
 import { seeded } from './seeded.mjs';
 
 export const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
@@ -23,15 +22,13 @@ export function feed(round, gate) {
  * leads the river into the right gate in `skill` of the sets ('guess': any of them). moves: 'sweeps' – a child that looks at the valley every
  * second or two, goes to a lane where the fluff has reached the sun, and otherwise leads the river and what a gate
  * gives up the lane that was farthest; 'still' – one that only ever taps gates.
- * power: the kind of its dragon; uses: 'at once' – it taps the power the moment it is ready, 'never' – it leaves it.
  */
-export function play(kind, { subject = 'math', grade = 3, seed = 1, skill = 0.85, moves = 'sweeps', prepare, watch, power, uses = 'at once' } = {}) {
-    const chance = seeded(seed * 7919 + 11), round = createRound({ subject, grade, random: seeded(seed), power });
+export function play(kind, { subject = 'math', grade = 3, seed = 1, skill = 0.85, moves = 'sweeps', prepare, watch } = {}) {
+    const chance = seeded(seed * 7919 + 11), round = createRound({ subject, grade, random: seeded(seed) });
     prepare?.(round);
     let plan = null, wait = 0, look = 0, home = 1, most = 0, low = 1, peak = START_LINE, drop = 0, tired = 0;
     while (!round.done) {
         assert.ok(round.t < 900, 'a round comes to an end');
-        if (uses === 'at once') usePower(round);
         if (kind === 'blind') {
             wait -= STEP;
             if (wait <= 0) {
@@ -67,30 +64,9 @@ export function play(kind, { subject = 'math', grade = 3, seed = 1, skill = 0.85
         drop = Math.max(drop, peak - line);
         tired = Math.max(tired, round.tired);
     }
-    return { won: round.won, t: round.t, right: round.right, asked: round.asked, ending: round.ending, most, low, drop, tired, river: riverFlow(round), line: meanLine(round.flow), used: round.power.used };
+    return { won: round.won, t: round.t, right: round.right, asked: round.asked, ending: round.ending, most, low, drop, tired, river: riverFlow(round), line: meanLine(round.flow) };
 }
 // other children in every grade and subject, but always the same ones
 export const many = (kind, count, options) => Array.from({ length: count }, (_, i) => play(kind, { ...options, seed: i + 1 + (options.grade ?? 0) * 1000 + (options.subject ?? '').length * 20000 }));
 
-// ---- the flow ----
-
-// ---- for the dragon's power ----
-
-// ---- the dragon's power ----
-
-export const KINDS = Object.keys(EMBER_POWERS);
-export const mean = (list, of) => list.reduce((sum, each) => sum + of(each), 0) / list.length;
-export const inAir = (round, kinds) => { let count = 0; for (let i = 0; i < round.flow.top; i++) if (kinds.includes(round.flow.kind[i])) count += 1; return count; };
-export const heights = (round, lane) => { const all = []; for (let i = 0; i < round.flow.top; i++) if (round.flow.kind[i] === FLUFF && (lane === undefined || laneOf(round.flow.x[i]) === lane)) all.push(round.flow.y[i]); return all; };
-/** A round that has run for a while with the river in the middle lane, and whose power is ready. */
-export function readied(kind, seconds = 12) {
-    const round = createRound({ subject: 'math', grade: 3, random: seeded(5), power: kind });
-    steer(round, laneX(1));
-    round.next = 1e9; // no gates come in between
-    round.untouched = 0;
-    for (let t = 0; t < seconds; t += STEP) { round.untouched = 0; advance(round, STEP); }
-    round.power.ready = true;
-    round.notes.length = 0;
-    return round;
-}
 export const run = (round, seconds) => { for (let t = 0; t < seconds - 1e-9; t += STEP) { round.untouched = 0; advance(round, STEP); } };
