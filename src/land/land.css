@@ -80,6 +80,12 @@
 .land .land-thing[aria-pressed='true'] > canvas.land-other { display: block; }
 .land-held[data-far] .land-thing:not([aria-pressed='true']) { opacity: 0.55; } /* seen from far nothing is changed: taking one of them comes near again */
 .land-thing > .land-costs { position: absolute; right: 0; bottom: 0; width: 19px; height: 19px; pointer-events: none; } /* a thing that costs several materials: side by side (held.js) */
+/* what a garden thing costs: a plate beside its pale picture (price.js), over the dragon */
+.land-price { position: absolute; z-index: 2; left: 0; top: 0; display: grid; gap: 1px; padding: 2px 6px 2px 8px; border: 1.5px solid #7d5a34; border-radius: 9px; background: #f3e3c2; font-size: 18px; font-weight: 700; font-variant-numeric: lining-nums; line-height: 24px; pointer-events: none; filter: brightness(calc(0.2 + 0.8 * var(--light, 1))); will-change: transform; }
+.land-price[hidden] { display: none; }
+.land-price > span { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.land-price > .land-missing { opacity: 0.38; }
+.land-price img { display: block; width: 21px; height: 21px; }
 @media (max-width: 440px) { .land-held { width: 222px; } } /* four in a row, twice */
 @media (max-height: 480px) { .land:has(> .clear-ask:not([hidden])) .land-held { visibility: hidden; } } /* the bubble takes the room of the row while something is asked */
 @media (max-height: 480px) and (min-width: 560px) { .land > .clear-ask { width: min(420px, calc(100% - 16px)); } } /* five answers side by side: two rows of them would hide what is asked about */

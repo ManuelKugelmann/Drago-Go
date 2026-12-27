@@ -1,8 +1,6 @@
 // The garden's things as they stand in the land: the garden's painted pictures in the light of the hour, each fetched when it is first seen;
 // where a file is missing, the thing as the garden draws it (garden/shapes/).
 import { artPath } from '../art.js';
-import { MATERIALS } from '../care/materials.js';
-import { materialPicture } from '../clear/material.js';
 import { STEPS } from '../data/garden.js';
 import { GARDEN_ART } from '../data/gardenArt.js';
 import { CELL_PX as CELL, LOOKS } from '../data/land.js';
@@ -15,8 +13,7 @@ import { drop, inLight } from './tiles.js';
 
 const METRE = CELL * 2; // a cell is half a metre
 const SUNK = 2, DRAWN = 3; // px the foot stands in the ground; px of a drawn thing for one of the garden's units
-const PALE = { fits: 0.62, not: 0.3, missing: 0.38 }; // of a thing that is not set yet: where it can stand, where it cannot; of a material the purse has too little of
-const PRICE = { line: 26, icon: 21, gap: 7, pad: 7, writing: 18 }; // px of the plate with its price
+const PALE = { fits: 0.62, not: 0.3 }; // of a thing that is not set yet: where it can stand, where it cannot
 
 /** The picture of a thing in one of its looks: painted, or drawn where the painting is missing. -> a promise of an image */
 export function fetchThing(kind, look) {
@@ -28,6 +25,12 @@ export function fetchThing(kind, look) {
         drawn.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${wide} ${high}" width="${wide * DRAWN}" height="${high * DRAWN}">${SHADE}${shape}</svg>`)}`;
         return drawn.decode().then(() => drawn);
     });
+}
+
+/** The room the pictures of some things take together: { left, top, wide, high } px. */
+export function picturesBox(things, spotOf) {
+    const boxes = things.map((thing) => pictureBox(thing, spotOf)), left = Math.min(...boxes.map((box) => box.left)), top = Math.min(...boxes.map((box) => box.top));
+    return { left, top, wide: Math.max(...boxes.map((box) => box.left + box.wide)) - left, high: Math.max(...boxes.map((box) => box.top + box.high)) - top };
 }
 
 /** A thing as it lies in the row of what is held: all of its picture on a small canvas of its own. */
@@ -54,37 +57,11 @@ export function pictureBox({ kind, x, y }, spotOf) {
 
 /**
  * light: [r, g, b, faded] of the hour on things; changed(): a picture has come.
- * -> { draw(pen, things, spotOf, window, pale), held(pen, ghost, spotOf, window, font), shine(pen, things, spotOf), drop() }
+ * -> { draw(pen, things, spotOf, window, pale), held(pen, ghost, spotOf, window), shine(pen, things, spotOf), drop() }
  */
 export function createStood({ light, changed }) {
     const made = new Map(); // 'kind look' -> its sheet in the light; null while it is on the way
-    const icons = Object.fromEntries(MATERIALS.map((material) => { const icon = materialPicture(material, ''); icon.addEventListener('load', () => { if (!gone) changed(); }); return [material, icon]; }));
     let gone = false;
-    /** What it costs, on a plate beside it: the number and the material; what the purse has too little of is pale. */
-    function price(pen, box, costs, have, { wide }, font) {
-        const lines = MATERIALS.filter((material) => costs[material]);
-        pen.font = `700 ${PRICE.writing}px ${font}`;
-        const digits = Math.max(...lines.map((material) => pen.measureText(String(costs[material])).width));
-        const across = PRICE.pad * 2 + digits + 4 + PRICE.icon, down = lines.length * PRICE.line + 6, beside = box.left + box.wide + PRICE.gap;
-        const left = Math.max(4, Math.min(wide - across - 4, beside + across > wide - 4 ? box.left - PRICE.gap - across : beside)), top = box.top + box.high / 2 - down / 2;
-        pen.beginPath();
-        pen.roundRect(left, top, across, down, 9);
-        pen.fillStyle = '#f3e3c2';
-        pen.fill();
-        pen.strokeStyle = '#7d5a34';
-        pen.lineWidth = 1.5;
-        pen.stroke();
-        pen.textAlign = 'right';
-        pen.textBaseline = 'middle';
-        pen.fillStyle = '#2f1c10';
-        lines.forEach((material, n) => {
-            const y = top + 3 + (n + 0.5) * PRICE.line, icon = icons[material];
-            pen.globalAlpha = have[material] >= costs[material] ? 1 : PALE.missing;
-            pen.fillText(String(costs[material]), left + PRICE.pad + digits, y + 1);
-            if (icon.complete && icon.naturalWidth) pen.drawImage(icon, left + PRICE.pad + digits + 4, y - PRICE.icon / 2, PRICE.icon, PRICE.icon);
-        });
-        pen.globalAlpha = 1;
-    }
     function sheet({ kind, look }) {
         const key = `${kind} ${look}`;
         if (!made.has(key)) {
@@ -94,11 +71,10 @@ export function createStood({ light, changed }) {
         return made.get(key);
     }
     return {
-        /** ghost: { things: held over their places, fits: they can stand there, price: of all of them, have: the purse }; font: of the numbers. */
-        held(pen, { things, fits, price: costs, have }, spotOf, window, font) {
-            this.draw(pen, things, spotOf, window, fits ? PALE.fits : PALE.not);
-            const boxes = things.map((thing) => pictureBox(thing, spotOf)), left = Math.min(...boxes.map((box) => box.left)), top = Math.min(...boxes.map((box) => box.top));
-            price(pen, { left, top, wide: Math.max(...boxes.map((box) => box.left + box.wide)) - left, high: Math.max(...boxes.map((box) => box.top + box.high)) - top }, costs, have, window, font);
+        /** ghost: { things: held over places where they can stand, not: over places where they cannot }: all of them pale. */
+        held(pen, { things, not }, spotOf, window) {
+            this.draw(pen, things, spotOf, window, PALE.fits);
+            this.draw(pen, not, spotOf, window, PALE.not);
         },
         /** window: { wide, high } px of what is seen; pale: so much of it shows, it is only held over its place. */
         draw(pen, things, spotOf, { wide, high }, pale = 1) {

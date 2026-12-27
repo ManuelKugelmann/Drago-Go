@@ -33,6 +33,25 @@ export const LAND_THINGS = Object.fromEntries([
     thing('house', 'Häuschen', SIZES.house, [[0, 0, 7, 7]], { wood: 12, stone: 6, fibre: 4 }),
 ]);
 
+/**
+ * What is asked when things are set (land/garden-sums.js). single: one thing alone is asked about if it costs so many pieces and more; several at once always.
+ * table: no factor is larger than the times tables go; most: the largest number of a sum, by grade (the last one for all grades after it); answers: at the most.
+ */
+export const THING_SUMS = { single: 10, table: 10, most: [20, 100, 1000], answers: 4 };
+/** The materials as the purse reads them out (clear/purse.js), and how one asks for their number. */
+export const MATERIAL_WORDS = {
+    stone: { name: 'Steine', all: 'Wie viele Steine sind das?', left: 'Wie viele Steine bleiben?' },
+    wood: { name: 'Holz', all: 'Wie viel Holz ist das?', left: 'Wie viel Holz bleibt?' },
+    crystal: { name: 'Kristalle', all: 'Wie viele Kristalle sind das?', left: 'Wie viele Kristalle bleiben?' },
+    fibre: { name: 'Fasern', all: 'Wie viele Fasern sind das?', left: 'Wie viele Fasern bleiben?' },
+};
+export const THING_WORDS = {
+    fit: ({ span, each }) => `Der Platz ist ${span} breit, ein Stück ${each}. Wie viele passen?`,
+    cost: ({ many, one, material }) => `${many} Stück, jedes kostet ${one} ${MATERIAL_WORDS[material].name}. ${MATERIAL_WORDS[material].all}`,
+    left: ({ have, all, material }) => `Du hast ${have} ${MATERIAL_WORDS[material].name}. Das kostet ${all}. ${MATERIAL_WORDS[material].left}`,
+    sum: ({ parts }) => `${parts.slice(0, -1).join(', ')} und ${parts.at(-1)}. Wie viele Stücke zusammen?`,
+};
+
 /** Why a thing cannot stand where the child wants it (land/garden.js). */
 export const CANNOT = {
     full: 'Hier ist kein Platz dafür.',

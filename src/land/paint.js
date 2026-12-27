@@ -47,7 +47,7 @@ const rgb = (colour) => `rgb(${colour.map(Math.round).join(' ')})`;
  * changed(): a picture has come, the land wants to be painted again.
  * -> { paint(scene), cellOf(x, y): the cell under a point of the canvas, spotOf(x, y): where a point of the land is, px, leave() }
  * scene: { land, view: { x, y, near }: the point of the land in the middle of the window, in cells, and how large the land is seen (1, or less from far),
- *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top }, { things: garden things held over their places, fits, price, have } (stood.js) or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }] }
+ *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top }, { things, not: garden things held over their places } (stood.js) or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }] }
  */
 export function createPainter(canvas, { ground, seed, time, light, snowLight, changed }) {
     const pen = canvas.getContext('2d'), push = swayOf(seed), knots = new Map(), white = light.white ?? 0, snow = shade(SNOW, snowLight);
@@ -322,7 +322,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
             stood.shine(pen, land.things, spotOf);
         }
 
-        if (ghost?.things) stood.held(pen, ghost, spotOf, { wide, high }, getComputedStyle(canvas).fontFamily);
+        if (ghost?.things) stood.held(pen, ghost, spotOf, { wide, high });
         if (ghost?.cells) showGhost(ghost);
         if (frame) {
             pen.beginPath();

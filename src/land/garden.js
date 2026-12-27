@@ -49,6 +49,23 @@ export function standPlan(ground, land, kind, [column, row]) {
     return { thing, price: priceOf(kind) };
 }
 
+/**
+ * A drag with a thing in hand, from one cell to another: as many of its kind as fit side by side over those columns, from the left; a tap, or a drag
+ * narrower than two of them, is one thing under the finger.
+ * -> { things: those that can stand, not: those that cannot, as they would stand, why: of the first of them, price: of all that can stand, span, each: cells the drag and one thing are wide }
+ */
+export function rowPlan(ground, land, kind, [fromX], [toX, row]) {
+    const [first, end] = columnsOf(kind), each = end - first, left = Math.min(fromX, toX), span = Math.abs(fromX - toX) + 1, many = Math.floor(span / each);
+    const columns = many > 1 ? Array.from({ length: many }, (_, n) => left + n * each + Math.floor((each - 1) / 2)) : [toX];
+    const things = [], not = [];
+    let next = land, why = null;
+    for (const column of columns) {
+        const plan = standPlan(ground, next, kind, [column, row]);
+        if (plan.thing) { things.push(plan.thing); next = withThing(next, plan.thing); } else { not.push(plan.wanted); why ??= plan.why; }
+    }
+    return { things, not, why, price: pricesOf(things), span, each };
+}
+
 /** The land with a thing in its next look: the child changes it by a tap, for nothing. */
 export function relooked(land, thing) {
     const { looks } = LAND_THINGS[thing.kind], next = { ...thing, look: looks[(looks.indexOf(thing.look) + 1) % looks.length] };

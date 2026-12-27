@@ -30,7 +30,8 @@ import { load, update } from '../storage/storage.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand } from './cells.js';
 import { createCompanion } from './companion.js';
-import { priceOf, relooked, standPlan, thingAt, withThing } from './garden.js';
+import { priceOf, relooked, rowPlan, thingAt, withThing } from './garden.js';
+import { isAsked, thingQuestion } from './garden-sums.js';
 import { farReach, glideAt } from './glide.js';
 import { openingView } from './opening.js';
 import { windowOf } from './roam.js';
@@ -38,7 +39,9 @@ import { skyline, skyPath } from './skyline.js';
 import { createGround } from './ground.js';
 import { createHeld } from './held.js';
 import { createPainter } from './paint.js';
+import { createPrice } from './price.js';
 import { roomOf } from './room.js';
+import { picturesBox } from './stood.js';
 import { watchLand } from './touch.js';
 
 const START = -3; // the column the dragon stands in at first, beside the middle
@@ -76,8 +79,9 @@ export async function openLand({ friend, grade }) {
         const companion = createCompanion(screen, friend, { what: (x, y) => { const cell = cellAt(ground, land, x, y); return isGround(cell) ? 'ground' : isFree(cell) && !thingAt(land.things, x, y) ? 'air' : 'open'; }, spotOf: painter.spotOf, nearOf: () => view.near, start: { x: START, y: ground.lawnAt(START) - 1 } });
         const purse = createPurse({ host: screen, top: () => header.offsetHeight }), signs = () => screen.querySelector('.clear-purse').getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);
+        const price = createPrice(screen);
         let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began
-        let asked = null, lastKind = null, sums = 0, answers = [], quiet = 0, fade = 0, looks = 0; // asked: { id, lump } or { id, thing, plan, sum, kind }
+        let asked = null, lastKind = null, lastSum = null, sums = 0, answers = [], quiet = 0, fade = 0, looks = 0; // asked: { id, lump }, { id, thing, plan, sum, kind } or { id, things, price, question, plan }
         let hint = null, flight = null, place = null, before = null; // flight: { from, to, began } while the land steps back or comes near; place: { x, y } it comes near to, or null: its middle; before: what two fingers took out of the hand
 
         const loop = createLoop((ms) => {
@@ -91,6 +95,7 @@ export async function openLand({ friend, grade }) {
             if (!fresh) return REST_MS;
             fresh = false;
             painter.paint({ land, view, ghost, frame: view.near < 1 ? null : frame, counts });
+            if (ghost?.price) price.show(picturesBox([...ghost.things, ...ghost.not], painter.spotOf), ghost.price, ghost.needs, ghost.have, { top: signs().bottom, bottom: held.node.getBoundingClientRect().top }); else price.show(null);
             companion.place();
             openSky();
             return 0;
@@ -116,7 +121,8 @@ export async function openLand({ friend, grade }) {
             if (!asked) return;
             const cells = asked.lump?.cells ?? asked.plan.sets, xs = cells.map(([x]) => x), ys = cells.map(([, y]) => y);
             const [x, foot] = painter.spotOf((Math.min(...xs) + Math.max(...xs) + 1) / 2, Math.max(...ys) + 1), [, top] = painter.spotOf(xs[0], Math.min(...ys));
-            ask.place({ x, y: foot, height: foot - top }, header.offsetHeight + 30);
+            const over = asked.things ? (companion.tall + 0.4) * CELL * view.near : 0; // low things: the bubble hangs over the head of the dragon that stands beside them
+            ask.place({ x, y: foot, height: Math.max(foot - top, over) }, header.offsetHeight + 30);
         }
         /** Where the dragon may stand to be seen: under the name and the purse and over the row of things; where that leaves it no place, anywhere in the window. */
         function sight() {
@@ -146,7 +152,9 @@ export async function openLand({ friend, grade }) {
         const ask = createAsk({
             host: screen, subject: friend?.subject ?? 'maths', grade,
             own: (id) => {
-                if (asked?.id !== id || !asked.sum) return null;
+                if (asked?.id !== id) return null;
+                if (asked.question) return asked.question;
+                if (!asked.sum) return null;
                 if (!answers.length) answers = howMany(Math.random, ROUND);
                 return sumQuestion(asked.sum, asked.kind, answers.pop(), Math.random);
             },
@@ -162,6 +170,11 @@ export async function openLand({ friend, grade }) {
                     solved();
                     show();
                     return;
+                }
+                if (asked.things) { // garden things: they stand whatever the answer was; after a wrong one the dragon says the sum
+                    const { things, price, question } = asked;
+                    if (right) { companion.feel('happy'); solved(); } else { leaveAsk(); say(question.line); }
+                    return setThings(things, price);
                 }
                 const { thing, plan, sum } = asked;
                 if (right) { set(thing, plan); companion.feel('happy'); solved(); return; }
@@ -234,18 +247,32 @@ export async function openLand({ friend, grade }) {
             ghost = { kind: thing, cells: plan.sets }; // it stays pale until the answer, without its measures: one of them may be what is asked
             open({ id: `sum ${sums++}`, thing, plan, sum, kind: lastKind });
         }
-        /** A thing of the garden stands where the finger let it go, and is paid. A tap on one of its kind gives that one its next look, for nothing. */
-        function stand(kind, cell) {
-            const there = thingAt(land.things, ...cell);
-            if (there?.kind === kind) { land = relooked(land, there); keep(); emit('land:set'); return; }
-            const plan = standPlan(ground, land, kind, cell);
-            if (!plan.thing) return say(CANNOT[plan.why]);
-            if (!enough(have, plan.price)) return say(LAND_WORDS.poor);
-            purseTo(spend(have, plan.price));
-            land = withThing(land, plan.thing);
+        /** Garden things stand, and are paid. */
+        function setThings(things, price) {
+            ghost = null;
+            purseTo(spend(have, price));
+            land = things.reduce(withThing, land);
             keep();
             emit('land:set');
-            comes(roomOf(plan.thing));
+            comes(things.flatMap(roomOf));
+            show();
+        }
+        /**
+         * Things of the garden stand where the finger let them go: one under it, or as many as fit side by side over a drag. Several at once, and one that
+         * costs much, are a sum the dragon asks for. A tap on one of the same kind gives that one its next look, for nothing.
+         */
+        function stand(kind, from, to) {
+            const there = thingAt(land.things, ...to);
+            if (there?.kind === kind && from[0] === to[0]) { land = relooked(land, there); keep(); emit('land:set'); return; }
+            const plan = rowPlan(ground, land, kind, from, to), many = plan.things.length;
+            if (!many) return say(CANNOT[plan.why]);
+            if (!enough(have, plan.price)) return say(LAND_WORDS.poor);
+            if (!answers.length) answers = howMany(Math.random, ROUND);
+            const question = isAsked(many, plan.price) ? thingQuestion({ many, each: plan.each, span: plan.span, one: priceOf(kind), have, grade }, lastSum, answers.pop(), Math.random) : null;
+            if (!question) return setThings(plan.things, plan.price);
+            lastSum = question.kind;
+            ghost = { things: plan.things, not: [], price: null }; // they stay pale until the answer, without their price: it may be what is asked
+            open({ id: `things ${sums++}`, things: plan.things, price: plan.price, question, plan: { sets: plan.things.flatMap(roomOf) } });
         }
         /** What the held thing would do over the cells between two cells, shown pale. */
         function preview(from, to) {
@@ -255,8 +282,9 @@ export async function openLand({ friend, grade }) {
                 const dug = digPlan(ground, land, span.cells), lump = span.cells.length === 1 && dug.lump;
                 ghost = { kind: 'dig', cells: lump ? lump.cells : [...dug.takes, ...dug.things.flatMap(roomOf)] };
             } else if (LAND_THINGS[thing]) {
-                const plan = standPlan(ground, land, thing, to); // it goes along with the finger, and its price beside it
-                ghost = thingAt(land.things, ...to)?.kind === thing ? null : { things: [plan.thing ?? plan.wanted], fits: Boolean(plan.thing), price: priceOf(thing), have };
+                const plan = rowPlan(ground, land, thing, from, to); // they go along with the finger, and their price beside them
+                const same = from[0] === to[0] && thingAt(land.things, ...to)?.kind === thing; // a tap would change that one's look
+                ghost = same ? null : { things: plan.things, not: plan.not, price: priceOf(thing), needs: plan.things.length ? plan.price : priceOf(thing), have };
             } else if (PIECES[thing]) {
                 const { sets } = buildPlan(ground, land, thing, span.cells), xs = sets.map(([x]) => x), ys = sets.map(([, y]) => y), left = Math.min(...xs), top = Math.min(...ys);
                 ghost = { kind: thing, cells: sets, left, top, wide: Math.max(...xs) - left + 1, high: Math.max(...ys) - top + 1 };
@@ -268,7 +296,7 @@ export async function openLand({ friend, grade }) {
             ghost = null;
             if (counting) return show();
             if (counts.length) counts = [];
-            if (thing === 'shovel') dig(cells); else if (PIECES[thing]) build(thing, cells); else if (LAND_THINGS[thing]) stand(thing, to);
+            if (thing === 'shovel') dig(cells); else if (PIECES[thing]) build(thing, cells); else if (LAND_THINGS[thing]) stand(thing, from, to);
             show();
         }
         /** How far up and down the land may be moved: near, as far as can be built; from far, so that there is always land in the window. */

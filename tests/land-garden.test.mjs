@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MATERIALS } from '../src/care/materials.js';
 import { GARDEN_ART } from '../src/data/gardenArt.js';
-import { CANNOT, LAND_THINGS } from '../src/data/landThings.js';
+import { CANNOT, LAND_THINGS, THING_SUMS } from '../src/data/landThings.js';
 import { afterBuild, afterDig, buildPlan, digPlan } from '../src/land/build.js';
 import { cellAt, isFree, validLand, withCell } from '../src/land/cells.js';
-import { bears, pricesOf, relooked, standPlan, thingAt, withThing } from '../src/land/garden.js';
+import { bears, pricesOf, relooked, rowPlan, standPlan, thingAt, withThing } from '../src/land/garden.js';
+import { isAsked, sumsFor, thingQuestion } from '../src/land/garden-sums.js';
 import { createGround } from '../src/land/ground.js';
 import { columnsOf, groundOf, roomOf, validThings } from '../src/land/room.js';
 
@@ -97,4 +98,56 @@ test('a broken store of things does no harm', () => {
         { kind: 'basket', look: 'purple', x: 5, y: 0 }, { kind: 'basket', look: 'red', x: 5.5, y: 0 }, null, 'x']);
     assert.deepEqual(kept, [{ kind: 'bench', look: 'wood', x: 0, y: -1 }], 'unknown kinds and looks, half cells, and one that stands in another are left out');
     assert.deepEqual(validThings('x'), []);
+});
+
+test('a drag with a thing in hand sets as many as fit side by side; a tap or a narrow drag sets one under the finger', () => {
+    const land = fresh(), wide = columnsOf('bench')[1] - columnsOf('bench')[0];
+    const row = rowPlan(ground, land, 'bench', [-3, lawn - 1], [2, lawn - 2]);
+    assert.equal(row.things.length, 3, 'six columns hold three benches of two');
+    assert.deepEqual(row.things.map(({ x }) => x), [-3, -1, 1]);
+    assert.deepEqual({ span: row.span, each: row.each }, { span: 6, each: wide });
+    assert.deepEqual(row.price, { stone: 0, wood: 12, crystal: 0, fibre: 0 });
+    assert.deepEqual(rowPlan(ground, land, 'bench', [2, lawn - 2], [-3, lawn - 1]).things, row.things, 'from the right it is the same row');
+    assert.equal(rowPlan(ground, land, 'bench', [-3, lawn - 1], [1, lawn - 1]).things.length, 2, 'five columns hold two');
+    const one = rowPlan(ground, land, 'bench', [0, lawn - 1], [0, lawn - 1]);
+    assert.deepEqual(one.things, [standPlan(ground, land, 'bench', [0, lawn - 1]).thing]);
+    assert.equal(rowPlan(ground, land, 'fence', [-1, lawn - 1], [2, lawn - 1]).things.length, 1, 'a drag narrower than two of them is one under the finger');
+    const walled = afterBuild(ground, land, 'stone', { sets: [[-1, lawn - 1]] }), partly = rowPlan(ground, walled, 'bench', [-3, lawn - 1], [2, lawn - 1]);
+    assert.deepEqual([partly.things.length, partly.not.length, partly.why], [2, 1, 'uneven'], 'one that cannot stand is left out, the others stand');
+    assert.deepEqual(partly.price, { stone: 0, wood: 8, crystal: 0, fibre: 0 });
+});
+
+test('several things at once are a sum, one alone only if it costs ten pieces and more; the sums fit the grade', () => {
+    let seed = 11;
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const price = (kind, many = 1) => pricesOf(Array(many).fill({ kind })), have = { stone: 9, wood: 40, crystal: 2, fibre: 30 };
+    assert.ok(!isAsked(1, price('bench')) && !isAsked(1, price('fountain')) && isAsked(1, price('tree')) && isAsked(1, price('house')) && isAsked(2, price('basket', 2)));
+    assert.equal(THING_SUMS.single, 10);
+
+    const fences = { many: 3, each: 6, span: 18, one: price('fence'), have, grade: 3 };
+    assert.deepEqual(sumsFor(fences).map(({ kind, wanted }) => [kind, wanted]), [['fit', 3], ['cost', 15], ['left', 25]]);
+    assert.deepEqual(sumsFor({ ...fences, span: 19 }).map(({ kind }) => kind), ['cost', 'left'], 'what does not go without a rest is not divided');
+    assert.deepEqual(sumsFor({ ...fences, grade: 1 }), [], 'no times tables in the first class, and 40 is beyond its numbers');
+    assert.deepEqual(sumsFor({ ...fences, grade: 1, have: { ...have, wood: 18 } }).map(({ kind, wanted }) => [kind, wanted]), [['left', 3]]);
+    assert.deepEqual(sumsFor({ ...fences, have: { ...have, wood: 12 } }).map(({ kind }) => kind), ['fit', 'cost'], 'nothing is left of what the purse does not hold');
+    const tree = { many: 1, each: 10, span: 1, one: price('tree'), have, grade: 2 };
+    assert.deepEqual(sumsFor(tree).map(({ kind, wanted }) => [kind, wanted]), [['left', 32], ['left', 26], ['sum', 12]]);
+
+    let last = null;
+    const kinds = new Set();
+    for (let n = 0; n < 40; n++) {
+        const question = thingQuestion(fences, last, 2 + n % 4, random);
+        assert.notEqual(question.kind, last, 'never the same kind of sum twice in a row');
+        assert.ok(question.answers.length >= 2 && question.answers.length <= THING_SUMS.answers && question.answers.length === Math.min(4, 2 + n % 4));
+        assert.equal(new Set(question.answers).size, question.answers.length);
+        const wanted = { fit: 3, cost: 15, left: 25 }[question.kind];
+        assert.equal(Number(question.answers[question.right]), wanted);
+        assert.ok(question.line.endsWith(`= ${wanted}`) && question.text.endsWith('?') && question.key);
+        kinds.add(question.kind);
+        last = question.kind;
+    }
+    assert.equal(kinds.size, 3);
+    assert.equal(thingQuestion({ ...fences, grade: 1 }, null, 3, random), null, 'nothing fits this child: they are simply set');
+    assert.match(thingQuestion({ ...tree, have: { ...have, wood: 500, fibre: 500 } }, null, 3, random).text, /^8 Holz und 4 Fasern\. Wie viele Stücke zusammen\?$/);
+    assert.match(thingQuestion({ many: 1, each: 7, span: 1, one: price('house'), have: { stone: 2000, wood: 2000, crystal: 0, fibre: 2000 }, grade: 3 }, null, 3, random).text, /^6 Steine, 12 Holz und 4 Fasern\./);
 });
