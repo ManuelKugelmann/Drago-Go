@@ -1,13 +1,16 @@
-// The question at a piece of rubble: the dragon that helps asks it, the answers lie in the same bubble. A piece keeps its question until it is answered; after a wrong
-// answer the right one is shown, and then another question comes, so nothing is won by trying them all.
+// The question at a piece of rubble: the dragon that helps asks it, and the answers lie in the same bubble: a number is written with the keys below it, words are picked.
+// A piece keeps its question until it is answered; after a wrong answer the right one is shown, and then another question comes, so nothing is won by trying them all. A number may be written a second time first.
 import '../encounter/answers.css';
 import '../base/world/bubbles.css';
 import './clear.css';
+import { topScreen } from '../back.js';
 import { element } from '../base/dom.js';
+import { drawWritten, showSigns, writing } from '../encounter/written.js';
 import { howMany } from '../games/how-many.js';
 import { again as shake, arrive, hop, right as cheer } from '../motion.js';
 import { READ_MISSED, pause, toRead } from '../pause.js';
 import { asked, closed } from '../storage/learned.js';
+import { afterPress, blank, entryOf, fits, keyOf } from '../tasks/entry.js';
 import { drawQuestion } from './question.js';
 
 const RIGHT_SHOWN = 650, EDGE = 8, TAIL = 12, ROUND = 12, KEPT = 24; // ms; px; questions for which the numbers of answers are mixed; keys that are remembered
@@ -15,22 +18,32 @@ const LONG = 16; // letters
 let recent = []; // the last questions at any piece, so none comes twice in a row
 let counts = [];
 
+/** A question of a place whose answer is a number: it is written like that of a task. */
+function asWritten({ text, answers, right }) {
+    const task = { input: 'number', question: text, answer: answers[right] };
+    task.entry = entryOf(task);
+    return { task, entry: task.entry };
+}
+
 /**
  * host: what it lies in. subject: of the dragon that asks; grade: the child's. onAnswer(id, right): at once, before it is shown.
- * own(id): another question than one of its subject, { text, answers, right, key, why: said after the answer }, or null.
+ * own(id): another question than one of its subject, { text, answers, right, key, why: said after the answer, typed: its answer is a number to be written }, or null.
  * -> { open(id), isOpen(), place({ x, y, height }: the dragon on the screen, top: so far down hangs something), close(), drop() }; done(id): the right answer was seen
  */
 export function createAsk({ host, subject, grade, own = null, onAnswer, done }) {
     const node = element('div', 'world-bubble clear-ask'), question = element('p', 'clear-question'), row = element('div', 'encounter-choices'), waiting = new Map(); // piece id -> its question
+    const write = element('div', 'clear-write');
+    write.innerHTML = writing();
+    const board = write.querySelector('.encounter-entry');
     question.setAttribute('role', 'status');
-    node.append(question, row);
+    node.append(question, row, write);
     node.hidden = true;
     host.append(node);
-    let at = null, locked = false, spot = null;
+    let at = null, locked = false, spot = null, written = null; // written: see tasks/entry.js
 
     const draw = (id) => {
         const other = own?.(id);
-        if (other) return other;
+        if (other) return other.typed ? { ...other, ...asWritten(other) } : other;
         if (!counts.length) counts = howMany(Math.random, ROUND);
         const next = drawQuestion({ subject: asked(subject), grade, random: Math.random, recent, closed: closed(), many: counts.pop() });
         recent = [...recent, next.key].slice(-KEPT);
@@ -44,22 +57,61 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         question.replaceChildren(element('span', '', one.text), ...(after ? [element('span', one.why ? 'after why' : 'after', after)] : [])); // both have their room from the start
         question.classList.toggle('long', one.text.length > LONG);
         question.classList.remove('answered');
+        row.hidden = Boolean(one.entry);
+        write.hidden = !one.entry;
+        node.style.minHeight = '';
+        write.classList.remove('answered');
+        if (one.entry) begin(one.entry);
         const long = one.answers.some((text) => text.length > 9);
-        row.replaceChildren(...one.answers.map((text, index) => {
+        row.replaceChildren(...(one.entry ? [] : one.answers).map((text, index) => {
             const button = element('button', long ? 'long' : '', text);
             button.type = 'button';
-            button.addEventListener('click', (event) => { event.stopPropagation(); answer(index, button); });
+            button.addEventListener('click', (event) => { event.stopPropagation(); answer(index === one.right, row.children[one.right], button); });
             return button;
         }));
         node.hidden = false;
         arrive([...row.children]);
         place();
     }
-    function answer(index, button) {
+    function begin(entry) {
+        written = blank(entry);
+        showSigns(write, entry);
+        showWritten(entry);
+    }
+    const showWritten = (entry) => drawWritten(board, entry, written, { onPick(number) { if (!locked) { written = { ...written, at: number }; showWritten(entry); } } });
+    function press(key) {
+        const one = waiting.get(at);
+        if (locked || !one?.entry) return;
+        const next = afterPress(one.entry, written, key);
+        if (next.ready) {
+            const right = fits(one.task, next.texts);
+            if (!right) shake(board);
+            if (right || one.missed) return answer(right, board);
+            one.missed = true; // the first time it is written once more
+            return begin(one.entry);
+        }
+        written = next;
+        showWritten(one.entry);
+    }
+    write.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const key = event.target.closest('[data-key]')?.dataset.key;
+        if (key) press(key);
+    });
+    const onKey = (event) => {
+        if (node.hidden || event.ctrlKey || event.metaKey || event.altKey || !topScreen()?.contains(node)) return;
+        const key = event.key === 'Enter' && event.target.closest?.('button') ? null : keyOf(event.key);
+        if (key) press(key);
+    };
+    window.addEventListener('keydown', onKey);
+
+    /** shown: where the right answer is seen; button: the one that was picked */
+    function answer(right, shown, button = null) {
         if (locked) return;
         locked = true;
-        const id = at, one = waiting.get(id), right = index === one.right, shown = row.children[one.right];
+        const id = at, one = waiting.get(id);
         waiting.delete(id);
+        if (one.entry) drawWritten(board, one.entry, { texts: one.entry.numbers, at: 0 }, { right: true, onPick() {} });
         shown.classList.add('right');
         for (const other of row.children) if (other !== shown) other.disabled = true;
         onAnswer(id, right);
@@ -70,8 +122,9 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
             if (one.why) pause(host, READ_MISSED, go); else setTimeout(go, RIGHT_SHOWN);
             return;
         }
-        shake(button);
+        if (button) shake(button);
         hop(shown);
+        if (one.entry) { node.style.minHeight = `${node.offsetHeight}px`; write.classList.add('answered'); } // how it is worked out takes the place of the digits
         if (one.how) { question.replaceChildren(element('span', 'after why', [one.shown, one.how].filter(Boolean).join('\n'))); question.classList.add('answered'); place(); }
         pause(host, one.how || one.why ? toRead(one.how ?? one.why) : READ_MISSED, () => { if (at === id && node.isConnected) show(id); });
     }
@@ -93,5 +146,5 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     }
     function close() { node.hidden = true; at = null; }
 
-    return { open: show, at: () => at, place, close, drop() { close(); node.remove(); } };
+    return { open: show, at: () => at, place, close, drop() { close(); window.removeEventListener('keydown', onKey); node.remove(); } };
 }

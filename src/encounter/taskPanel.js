@@ -1,12 +1,11 @@
 // The task a dragon asks, where it is met, at home and in the adventure: the question, which the dragon says itself (it goes into its bubble), and pebbles with numbers to write the
 // answer (tasks/entry.js), or stones with words to tap.
 import './answers.css';
-import { afterKey, shownNumber } from '../tasks/entry.js';
+import { afterPress, blank, keyOf } from '../tasks/entry.js';
 import { answeredText, questionText, whyText } from '../tasks/question.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { asked, closed } from '../storage/learned.js';
-import { kitMark } from '../kit/kit.js';
-import { BACK_SIGN } from '../games/pad.js';
+import { drawWritten, showSigns, writing } from './written.js';
 import { again as shake, arrive, hop, right as cheer } from '../motion.js';
 
 let recent = []; // the last few tasks, with any dragon, so the same one does not come twice in a row
@@ -22,42 +21,16 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
     node.tabIndex = -1; // takes the focus when a task comes, so Enter means the task
     node.innerHTML = `
         <button type="button" class="encounter-away secondary" aria-label="Aufgabe weglegen">✕</button>
-        <div class="encounter-write">
-            <button type="button" data-key="−" aria-label="Minus">−</button>
-            <div class="encounter-entry" role="group" aria-label="Deine Antwort"></div>
-            <button type="button" data-key="," aria-label="Komma">,</button>
-        </div>
         <div class="encounter-choices" hidden></div>
-        <div class="encounter-pad">
-            ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-key="${n}">${n}</button>`).join('')}
-            <button type="button" data-key="back" class="secondary" aria-label="Löschen">${BACK_SIGN}</button>
-            <button type="button" data-key="0">0</button>
-            <button type="button" data-key="ok" aria-label="Fertig">${kitMark('tick', '✓')}</button>
-        </div>
+        ${writing()}
         <button type="button" class="encounter-on" hidden>Weiter</button>`;
     const question = document.createElement('p');
     question.className = 'encounter-question';
     question.setAttribute('role', 'status');
     const $ = (selector) => node.querySelector(selector);
-    let task = null, entry = [''], at = 0, locked = false, solved = false; // entry: a text for every number of the answer, at: the one that is written; solved: the last answer was the right one
+    let task = null, written = null, locked = false, solved = false; // solved: the last answer was the right one
 
-    /** The board with what is written so far: every number has its place, and between them stands what belongs there ("Rest", "h", the line of a fraction). */
-    function showEntry(right = false) {
-        const board = $('.encounter-entry'), { between } = task.entry;
-        board.replaceChildren(...entry.flatMap((text, n) => {
-            const field = document.createElement(entry.length > 1 ? 'button' : 'output');
-            field.className = 'encounter-number';
-            field.textContent = shownNumber(text) || '\u00a0';
-            if (entry.length > 1) {
-                field.type = 'button';
-                field.classList.toggle('on', n === at && !right);
-                field.setAttribute('aria-label', `${n + 1}. Zahl: ${text || 'leer'}`);
-                field.addEventListener('click', () => { if (!locked) { at = n; showEntry(); } });
-            }
-            return [between[n], field];
-        }), between[entry.length]);
-        board.classList.toggle('right', right);
-    }
+    const showEntry = (right = false) => drawWritten($('.encounter-entry'), task.entry, written, { right, onPick(at) { if (!locked) { written = { ...written, at }; showEntry(); } } });
     const choice = (text) => [...$('.encounter-choices').children].find((button) => button.textContent === text);
     const answer = (input) => {
         if (locked || !input.length) return;
@@ -66,15 +39,10 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
     };
 
     function press(key) {
-        if (locked || !task?.entry || (/[−,]/.test(key) && !task.entry.signs.includes(key))) return;
-        if (key === 'ok') {
-            const empty = entry.findIndex((text) => !/\d/.test(text));
-            if (empty < 0) answer(entry);
-            else if (entry.some(Boolean)) { at = empty; showEntry(); } // first the other number
-            return;
-        }
-        if (key === 'back' && !entry[at] && at) at -= 1;
-        entry[at] = afterKey(entry[at], key);
+        if (locked || !task?.entry) return;
+        const next = afterPress(task.entry, written, key);
+        if (next.ready) return answer(next.texts);
+        written = next;
         showEntry();
     }
     for (const keys of node.querySelectorAll('.encounter-pad, .encounter-write')) {
@@ -86,7 +54,7 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
     // numbers from a keyboard; Enter on a button is that button's own
     const typed = (event) => {
         if (node.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
-        const key = /^\d$/.test(event.key) ? event.key : { Backspace: 'back', '-': '−', ',': ',', '.': ',', Enter: event.target.closest?.('button') ? null : 'ok' }[event.key];
+        const key = event.key === 'Enter' && event.target.closest?.('button') ? null : keyOf(event.key);
         if (key === 'ok' && node.classList.contains('encounter-explained')) $('.encounter-on').click();
         else if (key) press(key);
     };
@@ -99,7 +67,7 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
         ask() {
             task = newTask({ subject: asked(subject), grade, random: Math.random, recent, closed: closed() });
             recent = remembered(recent, task);
-            [entry, at, locked, solved] = [(task.entry?.numbers ?? ['']).map(() => ''), 0, false, false];
+            [written, locked, solved] = [task.entry && blank(task.entry), false, false];
             const isChoice = !task.entry;
             question.textContent = questionText(task);
             node.classList.remove('encounter-explained');
@@ -110,7 +78,7 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
             $('.encounter-choices').hidden = !isChoice;
             $('.encounter-pad').hidden = isChoice;
             $('.encounter-write').hidden = isChoice;
-            for (const sign of ['−', ',']) $(`[data-key='${sign}']`).hidden = !task.entry?.signs.includes(sign);
+            showSigns(node, task.entry);
             $('.encounter-choices').replaceChildren(...(isChoice ? task.choices : []).map((text) => {
                 const button = document.createElement('button');
                 button.type = 'button';
@@ -125,15 +93,16 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
             const tapped = task.entry ? null : choice(input);
             if (tapped) tapped.disabled = true; // this one it is not
             shake(tapped ?? $('.encounter-entry'));
-            [entry, at] = [entry.map(() => ''), 0];
-            if (task.entry) showEntry();
+            if (!task.entry) return;
+            written = blank(task.entry);
+            showEntry();
         },
         /** The right answer, where the child looks: the choice lit, or the number in the entry. The child's own right answer hops with sparks, one that is only shown hops. */
         showRight() {
             const shown = task.entry ? $('.encounter-entry') : choice(task.answer);
             shown?.classList.add('right');
             if (task.entry) {
-                entry = [...task.entry.numbers];
+                written = { texts: task.entry.numbers, at: 0 };
                 showEntry(true);
             }
             if (shown) (solved ? cheer : hop)(shown);

@@ -28,6 +28,24 @@ export function fits(task, typed) {
     return given.every((number, i) => Math.abs(number - right[i]) < 1e-9);
 }
 
+/** What is being written: a text for every number of the answer, and which of them it is just now. */
+export const blank = (entry) => ({ texts: entry.numbers.map(() => ''), at: 0 });
+
+/** After a key, also 'ok': -> what is written now, with `ready` when that is the answer; the same object where the key does nothing. */
+export function afterPress(entry, written, key) {
+    const { texts, at } = written;
+    if (/[−,]/.test(key) && !entry.signs.includes(key)) return written;
+    if (key === 'ok') {
+        const empty = texts.findIndex((text) => !/\d/.test(text));
+        if (empty < 0) return { texts, at, ready: true };
+        return texts.some(Boolean) ? { texts, at: empty } : written; // first the other number
+    }
+    const here = key === 'back' && !texts[at] && at ? at - 1 : at;
+    return { texts: texts.map((text, i) => (i === here ? afterKey(text, key) : text)), at: here };
+}
+/** The key on the board for one of a keyboard, or null. */
+export const keyOf = (name) => (/^\d$/.test(name) ? name : { Backspace: 'back', '-': '−', ',': ',', '.': ',', Enter: 'ok' }[name] ?? null);
+
 const LONGEST = 9; // digits of a number that is written
 /** The text of one number after a key: a digit, ',' , '−' (turns the sign round) or 'back'. */
 export function afterKey(text, key) {

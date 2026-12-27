@@ -1,7 +1,7 @@
 // How the answer to a maths task is typed (src/tasks/entry.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { afterKey, entryOf, fits, shownNumber } from '../src/tasks/entry.js';
+import { afterKey, afterPress, blank, entryOf, fits, keyOf, shownNumber } from '../src/tasks/entry.js';
 import { mathsTask } from '../src/tasks/maths.js';
 import { MATHS, topicsOf } from '../src/tasks/topics.js';
 import { check } from '../src/tasks/tasks.js';
@@ -65,4 +65,13 @@ test('keys write a number: one comma, a minus that turns the sign, no leading no
     assert.equal(keys(...'1234567891234'), '123456789');
     assert.equal(shownNumber('370000'), '370\u00a0000');
     assert.equal(shownNumber('−1050'), '−1050');
+});
+
+test('two numbers are written one after the other: "ok" goes to the one that is missing, "back" from an empty one to the one before it', () => {
+    const entry = entryOf(RESTS), after = (...keys) => keys.reduce((written, key) => afterPress(entry, written, key), blank(entry));
+    assert.equal(after('ok', '−', ',').texts.join('|'), '|', 'nothing written, and signs that this answer does not take');
+    assert.deepEqual(after('6', 'ok'), { texts: ['6', ''], at: 1 });
+    assert.deepEqual(after('6', 'ok', '2', 'ok'), { texts: ['6', '2'], at: 1, ready: true });
+    assert.deepEqual(after('6', 'ok', 'back'), { texts: ['', ''], at: 0 });
+    assert.deepEqual(['7', '-', '.', 'Enter', 'Backspace', 'x'].map(keyOf), ['7', '−', ',', 'ok', 'back', null]);
 });

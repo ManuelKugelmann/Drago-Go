@@ -13,6 +13,7 @@ import { dailyHits, dailyPieces, littered, strikeDaily, validDaily } from '../sr
 import { allHits, hitsLeft, stateOf, strike, validHits } from '../src/clear/heap.js';
 import { GONE_AFTER, crumbs, pile, shaken } from '../src/clear/loose.js';
 import { LONGEST, LONGEST_ANSWER, drawQuestion } from '../src/clear/question.js';
+import { check } from '../src/tasks/tasks.js';
 import { DISCOVERIES, ROOMS } from '../src/data/base.js';
 import { COATS, GROWS, HEAPS_IN, RUBBLE, SPOTS } from '../src/data/rubble.js';
 import { WORLDS } from '../src/data/worlds.js';
@@ -107,15 +108,22 @@ test('what comes loose trembles, throws crumbs that fall, and is gone in the end
     assert.deepEqual([pile(0.1), pile(GONE_AFTER)], [1, 0]);
 });
 
-test('every year and subject has questions with two to five different answers, one of them right, and the right one is not told by its place', () => {
-    const random = seeded(11), places = [0, 0, 0, 0, 0];
+test('every year and subject has questions: a number is written, words are picked out of two to five, and the right one is not told by its place', () => {
+    const random = seeded(11), places = [0, 0, 0];
+    let written = 0;
     for (const subject of ['math', 'german', 'english', 'italian']) for (let grade = 1; grade <= 13; grade++) for (let i = 0; i < 40; i++) {
-        const many = 2 + (i % 4), { text, answers, right, shown } = drawQuestion({ subject, grade, random, many });
+        const many = 2 + (i % 4), { text, entry, answers, right, shown, task } = drawQuestion({ subject, grade, random, many });
         assert.ok(text.length <= LONGEST + 6, text);
+        if (entry) {
+            written += 1;
+            assert.ok(check(task, entry.numbers.map((number) => number.replace(/\u00a0/g, ''))) && shown && !answers.length, text);
+            continue;
+        }
         assert.ok(answers.length >= 2 && answers.length <= many && new Set(answers).size === answers.length, `${text}: ${answers}`);
         assert.ok(right >= 0 && answers.every((one) => one.length <= LONGEST_ANSWER), `${text}: ${answers}`);
-        if (shown) { assert.ok(shown.includes(answers[right])); if (answers.length === 5) places[right] += 1; assert.equal(answers.length, many, text); }
+        if (answers.length === 3) places[right] += 1;
     }
+    assert.ok(written > 400, String(written));
     assert.ok(Math.max(...places) < 2 * Math.min(...places), places.join());
 });
 

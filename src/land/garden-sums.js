@@ -46,5 +46,5 @@ export function thingQuestion(set, last, answers, random) {
     const many = Math.max(2, Math.min(THING_SUMS.answers, answers));
     const wrong = [...new Set(sum.near)].filter((value) => value !== sum.wanted && (sum.kind === 'left' ? value >= 0 : value > 0)).slice(0, many - 1);
     const mixed = [sum.wanted, ...wrong].map((value) => ({ value, at: random() })).sort((a, b) => a.at - b.at).map(({ value }) => value);
-    return { text: THING_WORDS[sum.kind]({ ...sum.numbers, material: sum.material }), answers: mixed.map(String), right: mixed.indexOf(sum.wanted), key: `land things ${sum.line}`, kind: sum.kind, line: sum.line };
+    return { text: THING_WORDS[sum.kind]({ ...sum.numbers, material: sum.material }), answers: mixed.map(String), right: mixed.indexOf(sum.wanted), key: `land things ${sum.line}`, typed: true, kind: sum.kind, line: sum.line };
 }

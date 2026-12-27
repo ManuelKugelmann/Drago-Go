@@ -86,5 +86,5 @@ export function sumQuestion(sum, kind, answers, random) {
         : [kind === 'rows' ? wide : high, wanted + 1, wanted - 1, wanted + 2, many - (kind === 'rows' ? wide : high), wanted * 2, wanted + 3];
     const wrong = [...new Set(near)].filter((value) => value > 0 && value !== wanted).slice(0, Math.max(1, Math.min(4, answers - 1)));
     const all = [wanted, ...wrong].map((value) => ({ value, at: random() })).sort((a, b) => a.at - b.at).map(({ value }) => value);
-    return { text: LAND_WORDS.sums[kind](sum), answers: all.map(String), right: all.indexOf(wanted), key: `land ${kind} ${wide}x${high}` };
+    return { text: LAND_WORDS.sums[kind](sum), answers: all.map(String), right: all.indexOf(wanted), key: `land ${kind} ${wide}x${high}`, typed: true };
 }
