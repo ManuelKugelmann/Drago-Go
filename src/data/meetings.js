@@ -133,7 +133,6 @@ export const MEETING_LINES = {
     back: 'Ich habe so viel entdeckt{name}! Löse {n} Aufgaben, dann komme ich heim.',
     hides: 'Psst! Wer versteckt sich da?',
     found: 'Hihi, du hast mich gefunden!',
-    runsOff: 'Richtig! Findest du mich?',
     ask: 'Weißt du das?',
     fed: 'Mmh, lecker! Danke!',
     best: 'Oh, das mag ich am liebsten! Danke!',

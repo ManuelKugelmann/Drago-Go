@@ -1,8 +1,8 @@
 // Rules of an encounter, pure: how many right answers until the dragon joins, and what a wrong
 // answer means. Wrong answers never take anything away.
 
-/** Right answers needed until the dragon comes along. */
-export const NEEDED = 3;
+/** Right answers needed until the dragon comes along. They are asked in one run: the next task comes by itself. */
+export const NEEDED = 5;
 /** After this many wrong tries the child gets a different task instead of being stuck. */
 export const TRIES_PER_TASK = 2;
 

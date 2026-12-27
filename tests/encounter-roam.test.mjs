@@ -27,26 +27,22 @@ test('a meeting begins with hiding, playing or coming; the first friend always c
 });
 
 test('a wrong answer never makes it run off or hide, whatever chance says', () => {
-    const here = { spot: 'front', peeps: false, shy: false };
-    for (const value of SOME) for (const event of ['missed', 'fed', 'played']) {
-        assert.deepEqual(next(here, event, () => value), { state: here, way: [], line: null });
-    }
+    const here = { spot: 'front', peeps: false };
+    for (const event of ['missed', 'fed', 'played']) assert.deepEqual(next(here, event), { state: here, way: [], line: null });
 });
 
-test('it runs off once at most, always waits to be found, and comes back', () => {
-    let state = { spot: 'front', peeps: false, shy: false };
-    const off = next(state, 'solved', chances(0.1, 0.2));
-    assert.equal(off.state.spot, 'far');
-    assert.equal(off.state.peeps, true);
-    state = next(off.state, 'found').state;
-    assert.deepEqual([state.spot, state.peeps], ['front', false]);
-    for (const value of SOME) assert.equal(next(state, 'solved', () => value).state.spot, 'front', 'a second time');
+test('between the tasks of a run it stays with the child; one that hid at first comes when it is found', () => {
+    const here = { spot: 'front', peeps: false };
+    assert.deepEqual(next(here, 'solved'), { state: here, way: [], line: null });
+    const hidden = begin({ calm: false, random: chances(0.1, 0.2) }).state, found = next(hidden, 'found');
+    assert.deepEqual([found.state.spot, found.state.peeps, found.way.at(-1), found.line], ['front', false, 'front', 'found']);
+    assert.deepEqual(next(found.state, 'solved').state, found.state);
 });
 
 test('whatever happens it ends at the front or waits where it can be tapped, and where the place is flat it is at the front', () => {
     for (const a of SOME) for (const b of SOME) {
         const first = begin({ calm: false, random: chances(a, b) });
-        const second = next({ ...first.state, spot: 'front', peeps: false }, 'solved', chances(b, a, a));
+        const second = next(first.state, 'solved');
         for (const { state, way } of [first, second]) {
             assert.ok(state.spot === 'front' || state.peeps);
             if (way.length) assert.equal(way.at(-1), state.spot);
@@ -58,7 +54,7 @@ test('whatever happens it ends at the front or waits where it can be tapped, and
 });
 
 test('every line it may say is written', () => {
-    for (const key of ['hello', 'hides', 'found', 'runsOff']) assert.ok(MEETING_LINES[key]?.length > 0, key);
+    for (const key of ['hello', 'back', 'hides', 'found', 'ask']) assert.ok(MEETING_LINES[key]?.length > 0, key);
 });
 
 test('hops start and end on the ground, and it looks where it goes', () => {
