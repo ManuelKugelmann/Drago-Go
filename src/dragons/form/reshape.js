@@ -161,6 +161,16 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
     const lids = lidsOf({ ...surface, positions }, moved), balls = ballsOf(moved, lids), asMade = ([x, y, z], left) => [x - carry[0], y - carry[1], z - (left ? carry[2] : -carry[2])]; // its eyes are carried along whole, so they stay round
     const nearest = (root) => { let best = 0, least = Infinity; for (let i = 0; i < count / 2; i++) { if (belongs[i] !== PIECE.body) continue; const a = was[i * 3] - root[0], b = was[i * 3 + 1] - root[1], c = was[i * 3 + 2] - Math.abs(root[2]), off = a * a + b * b + c * c; if (off < least) { least = off; best = i; } } return best; };
     const brow = (x) => { let best = null; for (let i = 0; i < count / 2; i++) { const a = was[i * 3], b = was[i * 3 + 1]; if (belongs[i] === PIECE.body && Math.abs(was[i * 3 + 2]) < 0.03 && b > at.head[1] && (!best || Math.abs(a - x) - b * 0.2 < Math.abs(best[0] - x) - best[1] * 0.2)) best = [a, b, 0]; } return add(best ?? at.head, [0, -0.02, 0]); };
+    /** The place on the middle of its snout where its skin looks [ahead, up]. -> { at, out } */
+    const snout = ([ahead, high]) => {
+        let best = 0, most = -Infinity;
+        for (let i = 0; i < count / 2; i++) {
+            if (belongs[i] !== PIECE.body || surface.rough[i] > 1.5 || Math.abs(was[i * 3 + 2]) > 0.02 || holds[i * 4] !== order.head || was[i * 3] < eye.seat[0]) continue;
+            const like = surface.normals[i * 3] * ahead + surface.normals[i * 3 + 1] * high + was[i * 3]; // and as far ahead as there is one
+            if (like > most) { most = like; best = i * 3; }
+        }
+        return { at: [was[best], was[best + 1], 0], out: unit([surface.normals[best], surface.normals[best + 1], 0]) };
+    };
     /** A place on the sheet of its painted wing, seen from the side. -> { depth: how far aside it is there, bends: how much it goes with the outer bone }, null: beside the sheet */
     const onSheet = ([x, y]) => {
         for (let k = 0; k < surface.index.length; k += 3) {
@@ -177,7 +187,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
     const seated = (point, deep) => { const i = nearest(point) * 3, out = surface.normals.subarray(i, i + 3), high = [0, 1, 2].reduce((sum, k) => sum + (point[k] - surface.positions[i + k]) * out[k], 0); return add(point, out, -high - deep); };
     const [horn] = rig.grow.horns, root = seated(horn?.line[0] ?? add(rig.sockets.eyeL.at, [-0.14, 0.12, 0]), SEAT * 0.8), tip = rig.sockets.tailTip.at, way = add(tip, at.tail6, -1), size = Math.hypot(...way);
     const spotted = look?.wingClaws && !look.wingType && Object.hasOwn(WRISTS, dragon.species) ? WRISTS[dragon.species] : null, held0 = spotted && onSheet(spotted), bends = held0?.bends, wrist = held0 && [...spotted, held0.depth]; // of its painted wing
-    const { pieces, hides } = wornBy(dragon, { seat: { root, line: horn && [root, horn.line[1]], wide: horn?.wide[0] }, brow, crown: rig.grow.crown, tail: { end: tip, way: way.map((value) => value / size), wide: 0.026 }, back: rig.grow.back, eye: rig.sockets.eyeL.at, claws, wing: { root: at.wing1L, wrist, way: spread, long: long / ELBOW } }, colours);
+    const { pieces, hides } = wornBy(dragon, { seat: { root, line: horn && [root, horn.line[1]], wide: horn?.wide[0] }, brow, snout, crown: rig.grow.crown, tail: { end: tip, way: way.map((value) => value / size), wide: 0.026 }, back: rig.grow.back, eye: rig.sockets.eyeL.at, claws, wing: { root: at.wing1L, wrist, way: spread, long: long / ELBOW } }, colours);
 
     const gone = givenUp(dragon), holds1 = (seat) => { let best = seat * 4; for (let k = best + 1; k < seat * 4 + 4; k++) if (pulls[k] > pulls[best]) best = k; return bones[holds[best]].key.replace(/[LR]$/, ''); }, end = nearest(tip);
     const grown = grownOn(dragon, skinOf(surface), { at, back: rig.grow.back, brow, brows: rig.brow, eye: rig.sockets.eyeL.at, tail: { end: tip, way: way.map((value) => value / size), seat: end, uv: [...surface.uvs.subarray(end * 2, end * 2 + 2)] }, holds: holds1 }, colours, byAge(SPROUTS, growth) * (1 + OLD.sprouts * oldOf(growth)), oldOf(growth));

@@ -1,5 +1,5 @@
 // What one dragon is like: slim or round, small and big-headed or grown up, and its nature. Pure.
-import { JUVENILE } from '../../data/dragonAges.js';
+import { FIRST_SKULL, HATCHLING, JUVENILE } from '../../data/dragonAges.js';
 import { STATURES } from '../../data/dragonStatures.js';
 import { NATURES, RUN } from '../../data/dragonMoods.js';
 import { hashText, seeded } from '../random.js';
@@ -7,7 +7,7 @@ import { tuckOf } from './level.js';
 
 const FED = 0.65; // so full a dragon looks as painted
 const NEARER = 0.03; // the head stands a little nearer to us than the body
-const YOUNG_HEAD = 0.32, GROWN_HEAD = -0.08, YOUNG_LEGS = 46, SHORTEST = 48; // share the head is larger or smaller, px of the painting the legs are shorter, and at most: else the feet are under the belly
+const YOUNG_HEAD = 0.2, GROWN_HEAD = -0.08, YOUNG_LEGS = 46, SHORTEST = 48; // share the head is larger or smaller, px of the painting the legs are shorter, and at most: else the feet are under the belly
 const ROUND = 1, SLIM = 0.42; // at most this much wider or slimmer: chubby or slender, never fat or bony
 
 const GROWN_OUT = 0.55; // a grown dragon has long legs and a long neck already: so much less its stature adds to them
@@ -29,6 +29,14 @@ export function juvenileOf(growth = 0.3) {
     return way * way * (3 - 2 * way);
 }
 
+/** How much of a hatchling it still is, 1..0. */
+export function hatchlingOf(growth = 1, until = HATCHLING) {
+    const left = 1 - limit(growth / until, 0, 1);
+    return left * left * (3 - 2 * left);
+}
+/** Spots of dragonAges.js, so much of them. */
+export const partly = (spots, much) => (much ? spots.map(({ grow = 0, move: [right, down] = [0, 0], ...spot }) => ({ ...spot, grow: grow * much, move: [right * much, down * much] })) : NONE);
+
 /**
  * growth: 0..1, fed: 0 (hungry for days) .. 1 (just eaten).
  * -> { belly: share it is wider (below 0: slimmer), head: share the whole head is larger (headSize.js, rig/pose.js), short: px the legs are shorter (below 0: longer), neck: px it is longer,
@@ -41,7 +49,7 @@ export function bodyOf(dragon, { growth = 0.3, fed = FED } = {}) {
     return {
         belly: full * (full > 0 ? ROUND : SLIM) + built.belly, head: NEARER + GROWN_HEAD + (YOUNG_HEAD - GROWN_HEAD) * young - JUVENILE.head * older + built.head, short: Math.min(SHORTEST, YOUNG_LEGS * young - legs),
         neck, wings: 1 + JUVENILE.wings * older, drawn: (built.size * PAINTED) / Math.max(PAINTED, PAINTED + neck + legs), pace: built.pace, tuck: tuckOf(seeded((dragon.seed ^ hashText('tuck')) >>> 0)()),
-        spots: (older ? JUVENILE.spots.map(({ grow = 0, move: [right, down], ...spot }) => ({ ...spot, grow: grow * older, move: [right * older, down * older] })) : NONE).concat(built.spots ?? NONE),
+        spots: partly(JUVENILE.spots, older).concat(partly(FIRST_SKULL.spots, FIRST_SKULL.painted * hatchlingOf(growth, FIRST_SKULL.until)), built.spots ?? NONE),
     };
 }
 

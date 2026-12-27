@@ -39,11 +39,11 @@ export const CROWN = { bend: 46, grain: { frostling: 'faceted', zapfenzahn: 'fac
 export const BUILD = { round: { hip: -0.15, tail1: -0.15, tail2: -0.1, hind1: -0.08, chest: 0.05, fore1: 0.16, fore2: 0.16, fore3: 0.1 }, arms: 0.15 };
 
 /** What age does to a face: [the youngest, a fully grown one]. snout: how far it moves ahead, a share of a cell of the sheet, horns: how long they are, brow: how thick it is drawn, browLong: how long. The youngest have the fewest lines: hollows: shade round the eyes, skin: how deep its scales are. */
-export const AGES = { snout: [-0.05, 0.022], horns: [0.42, 1.12], brow: [0.7, 1.3], eye: [0.04, -0.05], lid: [-0.05, 0.09], browLong: [0.58, 1], hollows: [0.25, 1], skin: [0.6, 1] };
-/** Up to this growth it still has something of a hatchling. */
-export const HATCHLING = 0.42;
+export const AGES = { snout: [-0.012, 0.022], horns: [0.46, 1.12], brow: [0.7, 1.3], eye: [0.02, -0.05], lid: [-0.05, 0.09], browLong: [0.58, 1], hollows: [0.5, 1], skin: [0.9, 1] };
 /** What age does to its body besides: [a hatchling, an old one]. neck: px of the painting it is longer, head, belly, wings, horns: shares they are larger, tail, arms: shares they are shorter. */
-export const AGE_BODY = { neck: [-46, -12], head: [0.13, 0.02], belly: [0.2, 0.12], wings: [-0.3, 0.05], tail: [0.2, 0], arms: [0.2, 0], horns: [0, 0.28] };
+export const AGE_BODY = { neck: [-26, -12], head: [0.06, 0.02], belly: [0.2, 0.12], wings: [-0.3, 0.05], tail: [0.2, 0], arms: [0.2, 0], horns: [0, 0.28] };
+/** The egg tooth (look.eggTooth) it has knocked its shell open with: a small matt point of old ivory on top of the tip of its snout, a few days long. faces: where the skin under it looks, ahead and up, bend: degrees it turns back, long, wide: heights. */
+export const EGG_TOOTH = { faces: [0.62, 0.78], bend: 14, long: 0.017, wide: 0.0078, blunt: 0.3, lit: [0.86, 0.79, 0.65], dark: [0.62, 0.52, 0.4] };
 /** What an old one has more of in its face than a grown one, as in AGES; grey: how pale its muzzle and its brows get, sprouts: how much larger what grows on it is. */
 export const OLD = { eye: -0.04, lid: 0.1, browLong: 0.2, hollows: -0.2, skin: 0.35, grey: 0.75, sprouts: 0.2 };
 /** So much longer than their form has them are the horns of a kind, seen from the front they were stubs. */

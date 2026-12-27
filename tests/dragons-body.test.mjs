@@ -5,6 +5,7 @@ import { MOUTHS } from '../src/data/dragonFaces.js';
 import { RIGGED } from '../src/data/dragonArt.js';
 import { STATURES } from '../src/data/dragonStatures.js';
 import { SHAPES } from '../src/data/dragonShapes.js';
+import { FIRST_SKULL } from '../src/data/dragonAges.js';
 import { bodyOf, gaitOf, juvenileOf, natureOf, tallOf, swell } from '../src/dragons/painted/body.js';
 import { createMotion, frameOf, setLook, step } from '../src/dragons/painted/motion.js';
 
@@ -34,7 +35,8 @@ test('fed dragons are rounder, young ones have larger heads and shorter legs', (
 test('a child is as painted, a juvenile has a longer neck, longer legs and larger wings, and is no taller for it', () => {
     for (const growth of [0, 0.15, 0.3]) {
         const { neck, wings, drawn, spots, short } = bodyOf(dragons[0], { growth });
-        assert.deepEqual([neck, wings, drawn, spots], [0, 1, 1, []]);
+        assert.deepEqual([neck, wings, drawn], [0, 1, 1]);
+        assert.equal(spots.length > 0, growth < FIRST_SKULL.until, 'only the skull of one that has just hatched is another');
         assert.ok(short > 0);
     }
     let before = bodyOf(dragons[0], { growth: 0.3 });

@@ -10,3 +10,15 @@ export const JUVENILE = {
         { at: 'snout', reach: 0.15, move: [0.02, 0.003] },
     ],
 };
+
+/** Up to this growth it still has something of a hatchling. */
+export const HATCHLING = 0.42;
+/** How one that has just hatched differs from its painting: no egg for a head. The skull over its eyes is lower, narrower and shorter at the back, its snout already one. until: the growth at which nothing of that is left, painted: so much of it a painting takes without looking pulled about; a form takes all of it. */
+export const FIRST_SKULL = {
+    until: 0.3, painted: 0.36,
+    spots: [
+        { at: 'eye', off: [-0.07, -0.12], reach: 0.14, grow: -0.16, move: [0.012, 0.038] },
+        { at: 'horn', off: [-0.03, 0.13], reach: 0.15, grow: -0.2, move: [0.046, -0.004] },
+        { at: 'snout', reach: 0.13, move: [0.016, 0.002] },
+    ],
+};

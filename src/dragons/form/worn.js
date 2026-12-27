@@ -1,7 +1,7 @@
 // The parts of one dragon's look on its 3D form: horns, tail tip, fins, claws, each where the form has a place for them (rig.grow). Pure.
 import { BACK_FINS } from '../../data/dragonBackFins.js';
 import { CLAWS } from '../../data/dragonClaws.js';
-import { BACK, BROW, CHEEK, COLLAR, CROWN, FEET, SEAT, SHIELD, SKULL, SPREAD, TIPS } from '../../data/dragonFormParts.js';
+import { BACK, BROW, CHEEK, COLLAR, CROWN, EGG_TOOTH, FEET, SEAT, SHIELD, SKULL, SPREAD, TIPS } from '../../data/dragonFormParts.js';
 import { FINS } from '../../data/dragonFins.js';
 import { GROWN, MISSING } from '../../data/dragonHeads.js';
 import { CAP_SEAT, mushroomOf } from '../../data/dragonMushrooms.js';
@@ -56,6 +56,12 @@ function tailTip(name, { end, way, wide }, colours, hide) {
 /** Thorns like its horns, on the middle of its head. crown: [x, y, out x, out y, half how wide, how long] */
 const crownOf = (crown, species, { lit, dark }) => crown.flatMap(([x, y, a, b, wide, long]) => horn({ root: [x - a * SEAT * 0.6, y - b * SEAT * 0.6, 0], lean: Math.atan2(-a, b) / DEGREE, bend: CROWN.bend, long: long + SEAT * 0.6, wide, spread: [0, 0], steps: 4, seat: SEAT * 0.6, grain: CROWN.grain[species] ?? 'ringed', lit, dark }).pieces);
 
+/** at, out: a point of the skin on the tip of its snout, and where that looks. The tooth sits in the skin. */
+function eggTooth({ at, out }) {
+    const { long } = EGG_TOOTH, deep = long * 0.5;
+    return horn({ ...EGG_TOOTH, root: [at[0] - out[0] * deep, at[1] - out[1] * deep, 0], lean: Math.atan2(-out[0], out[1]) / DEGREE, long: long + deep, spread: [0, 0], seat: deep, steps: 4 }).pieces;
+}
+
 /** back: [x, y, out x, out y] from the neck to the tail. -> pieces, each with the place on the back it grows from */
 function backFin(name, back, { lit, dark }) {
     const { high, over, rays, count, wide, from, to } = BACK[name], place = (share) => along(back, from + (to - from) * Math.min(1, Math.max(0, share))), foot = ([x, y, a, b], deep) => [x - a * deep, y - b * deep, 0];
@@ -94,7 +100,7 @@ function feetWear(name, claws, { lit, dark }, bright) {
 }
 
 /**
- * places: { seat, brow, crown, tail: { end, way }, back, eye, claws, wing }, colours: of tintOf (tint.js).
+ * places: { seat, brow, snout, crown, tail: { end, way }, back, eye, claws, wing }, colours: of tintOf (tint.js).
  * -> { pieces: [{ piece, bone: the one it hangs on (root: where in one piece), or root (and end): it goes with the body there }], hides: { horns, claws, tail, back, ear, wing, necklace, cap } what it had there before }
  */
 export function wornBy({ species, look, seed }, places, colours) {
@@ -103,6 +109,7 @@ export function wornBy({ species, look, seed }, places, colours) {
     if (look?.horns && GROWN[look.horns]) { hides.horns = true; for (const piece of hornsOf(look.horns, species, places.seat, places.brow, colours.horns, colours.hide)) pieces.push({ piece, bone: 'head', grows: true }); }
     else if (places.seat.line) for (const piece of both([collar([places.seat.line[0], mix(places.seat.line[0], places.seat.line[1], Math.min(1, (SEAT * 1.15) / far(...places.seat.line)))], places.seat.wide * 0.94, COLLAR.horn, colours.hide)])) pieces.push({ piece, bone: 'head', grows: true });
     if (places.crown && !hides.horns) for (const piece of crownOf(places.crown, species, colours.horns)) pieces.push({ piece, bone: 'head', grows: true });
+    if (look?.eggTooth) { const tip = places.snout(EGG_TOOTH.faces); for (const piece of eggTooth(tip)) pieces.push({ piece, bone: 'head', root: tip.at }); }
     if (look?.tail) { hides.tail = true; for (const piece of tailTip(look.tail, places.tail, colours[TAIL_TIPS[look.tail].of], colours.hide)) pieces.push({ piece, bone: 'tail6' }); }
     if (look?.back) { hides.back = true; pieces.push(...backFin(look.back, places.back, colours[BACK_FINS[look.back].of])); }
     hides.ear = Boolean(look?.fins);
