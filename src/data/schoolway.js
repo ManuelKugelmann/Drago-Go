@@ -33,7 +33,7 @@ export const PLANTS = [
     { art: 'sprites/tree-apple', x: -3.1, z: -8.6, height: 4.2 }, { art: 'sprites/tree-linden', x: 4.4, z: -9.4, height: 5 }, { art: 'sprites/tree-blossom', x: -7.4, z: -9, height: 4.6 },
     { art: 'sprites/tree-oak', x: 9, z: -8.8, height: 5 }, { art: 'sprites/tree-fir', x: -12, z: -10, height: 6 }, { art: 'sprites/tree-spruce', x: 13.5, z: -10, height: 6 },
     { art: 'encounter/berry-bush', x: 5.6, z: -5.4, height: 1.3 }, { art: 'encounter/bush', x: -5.4, z: -5, height: 1.4 }, { art: 'encounter/bush', x: 8.4, z: -2.2, height: 1.5 },
-    { art: 'encounter/flowers', x: -5.2, z: -0.6, height: 0.8 }, { art: 'encounter/flowers', x: 6.2, z: 0.4, height: 0.9 }, { art: 'encounter/rock', x: -8.2, z: -1.6, height: 1.2 },
+    { art: 'encounter/flowers', x: -5.2, z: -0.6, height: 0.8 }, { art: 'encounter/flowers', x: 6.2, z: 0.4, height: 0.9 }, { art: 'encounter/rock-2', x: -8.2, z: -1.6, height: 0.9 },
 ];
 /** The small things that move there: lines as in data/ambient.js, places in shares of this piece of the plane z = 0. Leaves fall right before the trees, pollen floats over the slope. */
 export const AIR = { left: -8, right: 8, top: 5.8, bottom: -3.2 };

@@ -73,8 +73,8 @@ export const PLACES = {
         hides: [{ art: 'encounter/reeds', x: -1.2, z: -2.2, height: 2.1 }, { art: 'encounter/rock', x: 1.25, z: -2.8, height: 1.75 }],
         stones: [stone(0, 0), stone(STAGE.far[0], STAGE.far[2])],
         footing: true,
-        cards: [tuft(-1, 'encounter/reeds', 1.2), tuft(1, 'encounter/reeds', 1), { art: 'encounter/reeds', x: -1, z: 1.55, height: 0.62 }], // reeds in the water before the stone's left end
-        flat: [seam(-1, 'encounter/reeds', 0.8, 1.5), seam(-1, 'encounter/reeds', 2.8, 1.1), { art: 'sprites/tree-poplar', x: -3.2, z: -7, height: 6 }],
+        cards: [tuft(-1, 'encounter/reeds', 1.2), tuft(1, 'encounter/reeds-2', 1), { art: 'garden/things/reeds-green', x: -1, z: 1.55, height: 0.5 }], // reeds in the water before the stone's left end
+        flat: [seam(-1, 'encounter/reeds', 0.8, 1.5), seam(-1, 'encounter/reeds-2', 2.8, 1.1), { art: 'sprites/tree-poplar', x: -3.2, z: -7, height: 6 }],
     },
     ice: {
         light: { dusk: DUSKS.snow, night: NIGHTS.white, there: { dusk: DUSK_THINGS.snow } },

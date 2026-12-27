@@ -40,6 +40,8 @@ export const EXTENTS = {
     'encounter/cloud-high': { ...heap(0.66), touches: true, takes: 0.5 },
     'encounter/cloud-wide': { ...heap(0.69), touches: true, takes: 0.5 },
     'encounter/reeds': plant(thin(0.77)),
+    'encounter/reeds-2': plant(thin(0.62)),
+    'garden/things/reeds-green': plant(thin(0.72)),
     'encounter/barley': plant({ ...thin(0.66, 0.45), tall: 0.7 }),
     'encounter/barley-low': plant(thin(0.72, 0.45)),
     'encounter/poppies': plant(thin(0.7)),
