@@ -21,11 +21,12 @@ const TOO_OLD = 6; // grade: from here on a room is nobody's business
 const SMALL = 11; // px a place: narrower, the things in a crate are not drawn one by one
 const element = (tag, className, text) => { const node = document.createElement(tag); node.className = className; if (text != null) node.textContent = text; return node; };
 
-export function start(stage, { friend, grade, random, fresh, say, glad, nod, watch, finish, teach }) {
+export function start(stage, { friend, grade, random, fresh, say, glad, nod, watch, finish, count, teach }) {
     const round = newRound({ grade, random, closed: closed() }), things = fresh.take(random, TIDY_THINGS, round.length), way = lights(ALL);
     const root = element('div', 'tidy'), sums = element('p', 'tidy-sum sheet'), wall = element('div', 'tidy-wall'), floor = element('div', 'tidy-floor');
     sums.setAttribute('aria-live', 'polite');
-    root.append(way.node, sums, wall, floor);
+    count(way.node); // in the bubble's lower edge
+    root.append(sums, wall, floor);
     stage.append(root);
     let current = 0, done = 0, right = 0, busy = false, chosen = null, gaps = [], frame = null;
     const shelf = () => round[current];

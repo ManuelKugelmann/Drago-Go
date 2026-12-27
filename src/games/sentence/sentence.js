@@ -36,7 +36,7 @@ const element = (tag, className, text) => {
 
 export const options = { ownDragon: true, quiet: true };
 
-export function start(stage, { friend, grade, random, fresh, say, finish, count: lay, teach, onDragon = null }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, count: inBubble, teach, onDragon = null }) {
     const { sentences } = newRound({ subject: friend.subject, grade, random, fresh });
     let current = 0, right = 0, misses = 0, locked = false;
     let laid = []; // per place: the slab lying there, or null
@@ -54,7 +54,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count:
     for (const [name, art] of Object.entries({ 'place-upright': PLACE.upright, 'place-across': PLACE.across, gap: 'wall/gap', board: 'sort/word', grass: 'wall/foot', top: 'wall/top' })) site.style.setProperty(`--${name}`, artUrl(art));
     const way = lights(sentences.length); // a lamp for every sentence
     way.node.classList.add('sentence-dots');
-    lay(way.node); // in the bubble's lower edge
+    inBubble(way.node); // in the bubble's lower edge
     const meaning = board.querySelector('.sentence-meaning');
     const line = board.querySelector('.sentence-line');
     const bank = board.querySelector('.sentence-bank');

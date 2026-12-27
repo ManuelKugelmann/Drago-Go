@@ -66,10 +66,9 @@
 /* A low, wide window (a phone held sideways), during the flight: the picture is the whole window. In one row on the sky
    stand the way out (in the window's corner, as everywhere: shell.css) and what the dragon says, with the gates and the place at its right end. */
 @container game (min-width: 560px) and (max-height: 480px) {
-    .game:has(> .game-stage:not([hidden]) .race) { --row: var(--at-top); --left: var(--at-left); --right: var(--at-right); --head-high: 48px; --count-high: 0px; --count-wide: 118px; padding: 0; }
+    .game:has(> .game-stage:not([hidden]) .race) { --row: var(--at-top); --left: var(--at-left); --right: var(--at-right); --head-high: 48px; --count-high: 0px; --count-wide: 118px; --count-side: 126px; --count-foot: auto; padding: 0; }
     .game:has(> .game-stage:not([hidden]) .race) > .game-head { position: absolute; top: var(--row); left: var(--left); right: var(--right); width: auto; max-width: none; padding-left: calc(var(--way) + var(--head-gap)); }
-    .game.game-counts:has(> .game-stage:not([hidden]) .race) .game-count { align-self: center; height: auto; margin-bottom: 0; padding-top: 4px; flex-direction: column; align-items: flex-end; gap: 3px; }
-    .game.game-counts:has(> .game-stage:not([hidden]) .race) .game-say { padding-bottom: 5.5px; padding-right: calc(var(--count-wide) + 22px); }
+    .game.game-counts:has(> .game-stage:not([hidden]) .race) .game-count { padding-top: 4px; flex-direction: column; align-items: flex-end; gap: 3px; } /* the place under the lamps */
     .game:has(> .game-stage:not([hidden]) .race) .game-close { top: 0; left: 0; } /* the head is what it is placed in here */
     .game .game-count .lights.race-gates { --lamp: 12px; }
 }

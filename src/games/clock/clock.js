@@ -14,7 +14,7 @@ const MISSED = 6000; // ms after a miss: the hands turn and two sentences want t
 
 export const options = { strips: true };
 
-export function start(stage, { friend, random, say, nod, grade, finish, teach }) {
+export function start(stage, { friend, random, say, nod, grade, finish, count: inBubble, teach }) {
     const round = newRound({ grade, random });
     let current = 0, right = 0, dial = 0, locked = false;
     let pull = null; // while a hand is pulled: { hand, angle: where the finger was, minutes: unsnapped time }
@@ -35,7 +35,7 @@ export function start(stage, { friend, random, say, nod, grade, finish, teach })
     const $ = (selector) => board.querySelector(selector);
     const way = lights(round.length); // a lamp for every clock
     way.node.classList.add('clock-dots');
-    board.prepend(way.node);
+    inBubble(way.node); // in the bubble's lower edge
     const clock = createFace(), face = clock.element, why = $('.clock-why');
     why.before(face);
 
