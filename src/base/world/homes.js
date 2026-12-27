@@ -29,7 +29,7 @@ function shadeByRim(picture) {
     ctx.restore();
 }
 
-/** -> { live(list, things), place(), follow(), placeOf(id), solidsBut(id), bowOf(id), buttonOf(id) } */
+/** -> { live(list, things), place(), follow(), placeOf(id), solidsBut(id), bowOf(id), buttonOf(id), at(x, y, from) } */
 export function createHomes({ node, stage, world, onPick, onThing }) {
     const spots = stage.homes;
     const all = element('div', 'world-homes'), row = element('div', 'world-wishes world-things');
@@ -161,5 +161,11 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
             return bowOf(spots[homes.get(id).spot], world.flight.front, [...this.solidsBut(id), ...more, ...thingsIn(world)]);
         },
         buttonOf: (id) => homes.get(id)?.button,
+        /** Who is there at that place of the window (px), seen from `from` (flight.js), or null; the nearest one first. */
+        at(x, y, from) {
+            const meant = [...homes].filter(([, one]) => one.picture && !one.now.gone).map(([id, one]) => ({ id, away: -spots[one.spot].at[2], ...stage.seen(spots[one.spot], from) }))
+                .filter((one) => Math.abs(x - one.x) < Math.max(LEAST, one.height) / 2 && y < one.y + NEAR / 2 && y > one.y - Math.max(LEAST, one.height));
+            return meant.sort((a, b) => a.away - b.away)[0]?.id ?? null;
+        },
     };
 }

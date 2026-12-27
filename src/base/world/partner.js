@@ -10,20 +10,23 @@ import { createStatus } from '../status.js';
 import { PROPOSE } from '../../data/wishes.js';
 import { besideTop, fillWishes, fitWords } from './bubbles.js';
 import { CLOSE } from './flight.js';
+import { touched } from './touched.js';
 
 const LIVE_WIDTH = 450, LIVE_PIXELS = 900; // CSS px of the live dragon before its size is known, and the pixels it is painted with at most; more shows no more, its sheet is not finer
 const LIVE_ASPECT = 1.5, FIGURE = 0.85, FLOOR = 0.91; // of its canvas; how much of the height the dragon fills, and where its feet are until it says so itself
+const NEAR = 14; // px: a finger that misses it by so much still means it
 const EDGE = 8; // px that stay free around the bubbles
 const WIDE = 0.9; // how far it opens its mouth for a berry
 
 /**
  * node: the cavern's element, stage: its stage, head(): how far down its sign and its way out hang, px. friend, kind: who it is, and what sort of dragon in words. look: { mood, growth, fed }.
  * home: its place in the cavern (room.js), bow: how it comes from there (flight.js), or it stays there: it is in bed. onWish(wish, button, from) (from: bubbles.js).
+ * onBeside(event): a finger means what is beside the dragon.
  * -> null where it cannot be shown, else { stand (an element over the dragon on the screen, for berries and hearts), place() (once the camera is there),
  *    paint() (the stage gets its newest picture), set(look), glows(), say(text) (with its mouth full; it speaks with the next show()), show({ resident, line, look, asleep, wishes, games }) (games: [{ id, name }] the child can propose),
  *    action(name, how), pause(on), drop() }
  */
-export function createPartner({ node, stage, head, friend, kind, look, home, bow, stays = false, onWish }) {
+export function createPartner({ node, stage, head, friend, kind, look, home, bow, stays = false, onWish, onBeside }) {
     const holder = element('div', 'world-live'), stand = element('div', 'world-stand'), bubble = element('div', 'world-bubble'), says = element('p', 'world-says'), row = element('div', 'world-wishes');
     says.setAttribute('role', 'status');
     let live = null, spoken = null; // spoken: the line it said last
@@ -63,7 +66,10 @@ export function createPartner({ node, stage, head, friend, kind, look, home, bow
     }
     const resized = new ResizeObserver(() => { if (node.classList.contains('world-there')) place(); });
     for (const each of [bubble, row]) resized.observe(each); // longer words make a taller bubble
-    stand.addEventListener('click', () => live.action('happy'));
+    stand.addEventListener('click', (event) => {
+        const picture = holder.querySelector('canvas');
+        if (!picture || touched(picture, stand.getBoundingClientRect(), event.clientX, event.clientY, NEAR)) live.action('happy'); else onBeside(event);
+    });
 
     return {
         stand,

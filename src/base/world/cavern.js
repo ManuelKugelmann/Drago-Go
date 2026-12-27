@@ -33,7 +33,7 @@ const FADE_MS = 300; // as .world in world.css
  * host: the screen it lies in, sign: what hangs at its upper left. world: of data/worlds.js. time: 'day', 'dusk' or 'night'.
  * near: resolves when the camera has come up to the opening and the world may show. onCover(): from now on the world hides all that lies under it.
  * onPick(id): a dragon was tapped. onThing(id, button, from): a thing of the cavern (from: where a berry was let go that was taken out of the basket).
- * onLeave(): the way out was tapped, or the ground beside the dragon that has come.
+ * onLeave(): the way out was tapped, or the ground beside the dragon that has come; another dragon there comes in its place.
  * -> null where no world can be drawn, else {
  *    node,
  *    live(homes, things)   who lives here and what stands here (homes.js); buttonOf(id): the element over one of them
@@ -108,7 +108,12 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
     const resized = new ResizeObserver(() => { if (at === goal) { stage.draw(at, [0, 0], { hour }); settle(); } });
     resized.observe(node);
     out.addEventListener('click', onLeave);
-    canvas.addEventListener('click', () => { if (partner) onLeave(); });
+    /** Beside the dragon that has come: another one is meant, or the child has done with this one. */
+    function beside({ clientX, clientY }) {
+        const { left, top } = node.getBoundingClientRect(), other = homes.at(clientX - left, clientY - top, CLOSE);
+        if (other !== null && other !== guest?.id) onPick(other); else onLeave();
+    }
+    canvas.addEventListener('click', (event) => { if (partner) beside(event); else clearing?.rest(); });
 
     let dropped = false;
     const sendAway = () => { partner?.drop(); partner = null; stage.follow(null); stage.hide(null); guest = null; };
@@ -149,11 +154,12 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
         },
         async come({ friend, kind, look, onWish, stays = false }) {
             clearing?.rest();
+            if (partner) await go(INSIDE); // who was here goes home first
             sendAway();
             const home = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, bow = homes.bowOf(friend.id, clearing?.solids() ?? []);
-            partner = createPartner({ node, stage, head, friend, kind, look, home, bow, stays, onWish });
+            partner = createPartner({ node, stage, head, friend, kind, look, home, bow, stays, onWish, onBeside: beside });
             if (!partner) return null;
-            guest = { home, stays };
+            guest = { id: friend.id, home, stays };
             facing = stays ? looksFrom(home) : facingAt(home, world.flight.front, INSIDE, true);
             partner.set({ facing });
             stage.hide(friend.id);
