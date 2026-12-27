@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { away, exploreBook, FIRST_HOUR, foundCount, foundIt, HOME_XP, LAST_HOUR, localDay, TRIP_CHANCE, TRIP_HOURS, tripFor, upToDate } from '../src/care/explore.js';
 import { careState, LOW } from '../src/care/care.js';
-import { DAILY, earn, grow, growthOf, leftToday } from '../src/care/growth.js';
+import { grow, growthOf } from '../src/care/growth.js';
 import { discoveries, EXPLORE_TEXT, exploreLine } from '../src/data/explore.js';
 
 const HOUR = 3600000, DAY = 24 * HOUR;
@@ -149,23 +149,13 @@ test('a clock set back keeps the stored day; a broken book starts fresh and keep
     assert.deepEqual(exploreBook(undefined), { trip: null, found: {} });
 });
 
-test('coming home gives experience on top of the day\'s growth; found gives clearly more', () => {
+test('coming home gives experience; found gives clearly more', () => {
     assert.ok(HOME_XP.found >= 3 * HOME_XP.home && HOME_XP.home > 0);
-    const now = morning(GO);
-    let book = {};
-    for (let i = 0; i < 10; i++) book = earn(book, 'a', 'task', now);
-    assert.equal(leftToday(book, 'a', now), 0);
-    const full = book.a.xp;
-    book = grow(book, 'a', HOME_XP.found);
-    assert.equal(book.a.xp, full + HOME_XP.found);
-    assert.equal(leftToday(book, 'a', now), 0, 'the day\'s share is untouched');
-    assert.equal(book.a.today, DAILY);
+    const book = grow({ a: { xp: 60 } }, 'a', HOME_XP.found);
+    assert.equal(book.a.xp, 60 + HOME_XP.found);
     assert.equal(grow(book, 'a', 0), book);
     assert.equal(grow(book, 'a', -5), book);
     assert.equal(growthOf(grow({}, 'new', 60).new).level, 2);
-    // a dragon that only comes home still grows a little the same day it could grow normally
-    const fresh = grow({}, 'b', HOME_XP.home);
-    assert.equal(leftToday(fresh, 'b', now), DAILY);
 });
 
 test('the lines name the dragon and count discoveries', () => {

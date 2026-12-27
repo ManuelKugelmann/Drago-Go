@@ -25,7 +25,7 @@ import { somethingRipe, visitFarm } from '../farm/visit.js';
 import { openGarden } from '../garden/garden.js';
 import { spent as spentOnGarden, validGarden } from '../garden/rules.js';
 import { missingText } from '../garden/view.js';
-import { NO_FRIENDS_TEXT, RESTED_TEXT, basketText, createKeeper } from '../home/keeper.js';
+import { NO_FRIENDS_TEXT, REPLIES, basketText, createKeeper } from '../home/keeper.js';
 import { askTask } from '../home/task.js';
 import { openQuests } from '../quests/quests.js';
 import { load, save, update } from '../storage/storage.js';
@@ -57,6 +57,7 @@ import { wishes } from './wishes.js';
 import { flyBetween, visitCavern } from './world/visit.js';
 
 const HOME = 'Drachenhöhle'; // the name of all caverns together, on the sign
+const TASKS_IN_A_RUN = 5; // when a dragon asks to learn
 const EAT_SECONDS = 3.4; // the live dragon takes about this long for a berry; a change of its size would interrupt it
 const CHEER_SECONDS = 2.4, BOARD_SECONDS = 5;
 /** How a care mood looks on the dragon. */
@@ -515,7 +516,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (well) partner.action('happy');
             partner.show({
                 resident,
-                line: (well ? TEXTS.cured : reply) ?? (bedtime || (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : pastime ? pastimeLine(pastime, own) : resident.says)),
+                line: (well ? TEXTS.cured : reply) ?? (bedtime || (pastime ? pastimeLine(pastime, own) : resident.says)),
                 look: looks,
                 asleep: rests,
                 resting: needSigns(resident).resting,
@@ -553,8 +554,13 @@ export async function openBase({ berry = false, to = null } = {}) {
         });
 
         const learnWith = (id) => once(async () => {
-            const solved = await away(() => askTask(residentOf(id).friend, keeper.grade));
-            if (solved) await cheer(id, await keeper.learned(id, 'task', now()));
+            let says = '';
+            const solved = await away(() => askTask(residentOf(id).friend, keeper.grade, {
+                many: TASKS_IN_A_RUN, onward: true, content: () => keeper.residents(now()).find((one) => one.friend.id === id).learning / 100,
+                async solved() { const line = await keeper.learned(id, 'task', now()); if (line !== REPLIES.task) says = line; return line === REPLIES.task ? '' : line; },
+                missed: () => keeper.missed(id, now()),
+            }));
+            if (solved) await cheer(id, says || REPLIES.task); else settle();
         });
 
         /** The games it can be asked for. When it is tired it hears a story, also a dragon of numbers: a German one. */
@@ -605,11 +611,14 @@ export async function openBase({ berry = false, to = null } = {}) {
             partner?.drop(); // on the ledge: it is needed for the light
             partner = chosen = null;
             await away(async () => {
-                while (tasksLeft(home, work.id) > 0) {
-                    if (!(await askTask(digger.friend, keeper.grade))) break;
-                    await keeper.learned(digger.friend.id, 'task', now());
-                    home = validBase(await update('base', null, (stored) => dig(validBase(stored), work.id)));
-                }
+                await askTask(digger.friend, keeper.grade, {
+                    many: tasksLeft(home, work.id),
+                    async solved() {
+                        await keeper.learned(digger.friend.id, 'task', now());
+                        home = validBase(await update('base', null, (stored) => dig(validBase(stored), work.id)));
+                    },
+                    missed: () => keeper.missed(digger.friend.id, now()),
+                });
                 await readPurse();
             });
             if (tasksLeft(home, work.id) > 0) { tell(TEXTS.digLater); return; }

@@ -1,54 +1,26 @@
-// How a befriended dragon grows. Pure: the caller passes `now` (ms timestamp). Every bit of care gives
-// experience; experience never goes down, so a level once reached stays. A dragon grows only so much
-// in one day, so growing up takes weeks of regular care and cannot be rushed in one afternoon.
-// Stored under the key `growth` as { [friendId]: { xp, day, today } }:
-//     update('growth', {}, (all) => earn(all, friend.id, 'task', Date.now()))
+// How a befriended dragon grows. Pure. Every bit of care gives experience, tasks most of it; experience never goes down, so a level once
+// reached stays. There is no limit for a day: a child may practise with one dragon for as long as it likes.
+// Stored under the key `growth` as { [friendId]: { xp } }:
+//     update('growth', {}, (all) => earn(all, friend.id, 'task'))
 
-/** Experience for one act of care: learning counts clearly more than feeding. A finished adventure island
- *  counts as a whole (its many tasks give no growth of their own, or one island would be a full day). treat: what it likes best (treats.js). */
-export const EARNS = { task: 10, game: 15, feed: 3, treat: 8, island: 30 };
-/** The most a dragon grows in one day: a good day of care (three tasks, a game, a feeding) and a bit. */
-export const DAILY = 60;
+/** Experience for one act of care: learning counts clearly more than feeding, and a won game no more than a task. A finished adventure island
+ *  counts as a whole (its many tasks give no growth of their own). treat: what it likes best (treats.js). */
+export const EARNS = { task: 10, game: 10, feed: 3, treat: 8, island: 30 };
 
-// Experience at which each level starts: level 2 after five tasks, level 10 after three to four weeks.
+// Experience at which each level starts: level 2 after five tasks, level 10 after some 120.
 const LEVEL_STARTS = [0, 50, 140, 250, 380, 520, 680, 850, 1030, 1220];
 export const TOP_LEVEL = LEVEL_STARTS.length;
 
-const DAY = 24 * 60 * 60 * 1000;
 const sound = (number) => (Number.isFinite(number) && number > 0 ? number : 0);
-const dayOf = (now) => Math.floor(now / DAY);
 
-// A friend's entry as it counts on the day of `now`: yesterday's share is used up no longer.
-function entryOn(all, friendId, now) {
-    const stored = all?.[friendId];
-    const day = dayOf(now);
-    return { xp: sound(stored?.xp), day, today: stored?.day === day ? sound(stored.today) : 0 };
-}
-
-/** How much the friend can still grow today, 0..DAILY. At 0 care still helps its health, it just grows no more today. */
-export function leftToday(all, friendId, now) {
-    return Math.max(0, DAILY - entryOn(all, friendId, now).today);
+/** The growth book with experience for one friend, as a dragon brings it home from exploring (explore.js). */
+export function grow(all, friendId, xp) {
+    const gain = sound(xp);
+    return gain > 0 ? { ...all, [friendId]: { xp: sound(all?.[friendId]?.xp) + gain } } : all;
 }
 
 /** The growth book with `what` (one of EARNS) added for one friend. Anything else changes nothing. */
-export function earn(all, friendId, what, now) {
-    const entry = entryOn(all, friendId, now);
-    const gain = Math.min(EARNS[what] ?? 0, DAILY - entry.today);
-    if (!(gain > 0)) return all;
-    return { ...all, [friendId]: { xp: entry.xp + gain, day: entry.day, today: entry.today + gain } };
-}
-
-/**
- * The growth book with experience a dragon brings home from exploring (explore.js). It comes on top of the
- * day's growth: it does not count against DAILY and leaves today's share as it is. A trip happens at most
- * once a day, which is its own limit.
- */
-export function grow(all, friendId, xp) {
-    const gain = sound(xp);
-    if (!(gain > 0)) return all;
-    const stored = all?.[friendId];
-    return { ...all, [friendId]: { xp: sound(stored?.xp) + gain, day: stored?.day ?? 0, today: sound(stored?.today) } };
-}
+export const earn = (all, friendId, what) => grow(all, friendId, EARNS[what]);
 
 /**
  * For a friend's entry of the growth book (or nothing, for a new friend):

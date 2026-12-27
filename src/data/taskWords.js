@@ -1,0 +1,15 @@
+// What a dragon of the child's says while they do tasks together (src/home/task.js).
+export const TASK_TEXT = {
+    hello: 'Lernst du mit mir?',
+    praise: ['Richtig!', 'Super!', 'Genau!', 'Stark!'],
+    next: ['Und die nächste!', 'Weiter geht es!', 'Gleich noch eine!'], // the next task of the run comes by itself
+    onward: ['Los geht es!', 'Weiter geht es!'],
+    again: 'Fast! Versuch es nochmal.',
+    shown: 'Die war knifflig. Schau, das ist richtig.',
+    other: 'Probier diese hier!',
+    done: ['Geschafft! Mit mehr Aufgaben werde ich noch zufriedener.', 'Das war stark! Machen wir weiter?'], // after a run, when it is not content yet
+    content: 'Jetzt bin ich rundum zufrieden! Magst du trotzdem weiter\u00admachen?',
+    more: (many) => `Noch ${many} Aufgaben`,
+    contentLabel: (lit, of) => `Zufriedenheit: ${lit} von ${of}`,
+    runLabel: (lit, of) => `${lit} von ${of} Aufgaben gelöst`,
+};

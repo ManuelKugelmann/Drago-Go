@@ -30,7 +30,7 @@ export function homeCards(friends, records, now) {
                 friend,
                 mood: state.mood,
                 says: state.mood === 'sick' ? restingSays(state) : SAYS[state.mood],
-                kind: CATEGORIES[friend.category]?.name ?? '',
+                kind: CATEGORIES[friend.category]?.one ?? '',
                 about: likes(friend.subject),
                 food: percent(state.food),
                 learning: percent(state.learning),

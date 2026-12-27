@@ -12,7 +12,7 @@ export function needSigns({ food, learning, mood }) {
 }
 
 /** A dragon that needed something a moment ago and is well now: time for a happy moment. */
-export const isCured = (before, after) => before != null && before !== 'happy' && after === 'happy';
+export const isCured = (before, after) => before != null && (after === 'happy' ? before !== 'happy' : before === 'sick' && after !== 'sick');
 
 /** The first dragon that waits for a berry, or undefined. */
 export const wantsBerry = (residents) => residents.find((resident) => needSigns(resident).berry);

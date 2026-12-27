@@ -11,13 +11,13 @@ test('no friends gives no cards, whatever is stored', () => {
     for (const stored of [[], undefined, null, 'x', {}]) assert.deepEqual(homeCards(stored, {}, NOW), []);
 });
 
-test('a friend without a care record starts full and happy', () => {
+test('a friend without a care record has eaten and learned its first tasks', () => {
     const [card] = homeCards([friend('a', NOW)], {}, NOW);
     assert.equal(card.mood, 'happy');
     assert.equal(card.says, 'Mir geht es gut!');
-    assert.equal(card.kind, 'Eisdrachen');
+    assert.equal(card.kind, 'Eisdrache', 'one of them, not several');
     assert.equal(card.about, 'mag Mathe');
-    assert.deepEqual([card.food, card.learning, card.canFeed], [100, 100, false]);
+    assert.deepEqual([card.food, card.learning, card.canFeed], [100, 50, false]);
 });
 
 test('missing or broken care storage does not break the list', () => {
@@ -25,7 +25,8 @@ test('missing or broken care storage does not break the list', () => {
 });
 
 test('every mood has something to say and whole-number meters', () => {
-    const cards = homeCards([friend('a', NOW - DAY), friend('b', NOW - 2 * DAY), friend('c', NOW - 9 * DAY)], {}, NOW);
+    const learned = (since) => ({ fedAt: since, taskAt: NOW, content: { level: 1, at: NOW } }), records = { a: learned(NOW - DAY), b: learned(NOW - 2 * DAY) };
+    const cards = homeCards([friend('a', NOW - DAY), friend('b', NOW - 2 * DAY), friend('c', NOW - 9 * DAY)], records, NOW);
     for (const card of cards) {
         assert.ok(card.says.length > 0, card.mood);
         assert.ok(Number.isInteger(card.food) && card.food >= 0 && card.food <= 100);

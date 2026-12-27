@@ -66,7 +66,7 @@ function showLive(kind, dragon, options) {
     let live = null;
     const leave = key('Zurück', () => { live.destroy(); page.remove(); });
     leave.classList.add('lineup-close');
-    head.append(make('h2', '', `${kind.name} · ${CATEGORIES[kind.category].name}`), key('Umbauen', async () => (await import('./kit.js')).openKit(dragon)), leave);
+    head.append(make('h2', '', `${kind.name} · ${CATEGORIES[kind.category].one}`), key('Umbauen', async () => (await import('./kit.js')).openKit(dragon)), leave);
     page.append(head, stage);
     const now = { mood: options.mood ?? 'calm', growth: options.growth ?? 0.5, fed: options.fed ?? 0.65 };
     for (const [name, id] of [['Alter', 'growth'], ['Futter', 'fed']]) {
@@ -112,7 +112,7 @@ export function openDragons() {
         for (const kind of SPECIES) {
             const name = make('strong', 'dragons-name', kind.name);
             name.style.borderColor = CATEGORIES[kind.category].color;
-            name.append(make('small', '', CATEGORIES[kind.category].name));
+            name.append(make('small', '', CATEGORIES[kind.category].one));
             table.append(name);
             for (const column of axis.columns) {
                 const own = column.seed && (column.seed ^ hashText(kind.id)) >>> 0, dragon = { species: kind.id, category: kind.category, seed: own ?? seedOf(0), look: own ? wildLook(own, kind.id) : column.look }, options = { growth: age.growth, ...column.options };

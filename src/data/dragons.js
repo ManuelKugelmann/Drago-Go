@@ -12,14 +12,15 @@ export const SUBJECTS = {
   italian: { name: 'Italienisch' },
 };
 
+/** name: of the kind, for several of them; one: for a single dragon. */
 export const CATEGORIES = {
-  ice: { name: 'Eisdrachen', color: '#8fd3ff' },
-  desert: { name: 'Wüstendrachen', color: '#f2c879' },
-  forest: { name: 'Walddrachen', color: '#7fc97a' },
-  water: { name: 'Wasserdrachen', color: '#5aa9e6' },
-  fire: { name: 'Feuerdrachen', color: '#ff8a5c' },
-  mountain: { name: 'Bergdrachen', color: '#b3a59b' },
-  sky: { name: 'Himmelsdrachen', color: '#a99be8', apart: true }, // comes by rules of its own (map/sky.js)
+  ice: { name: 'Eisdrachen', one: 'Eisdrache', color: '#8fd3ff' },
+  desert: { name: 'Wüstendrachen', one: 'Wüstendrache', color: '#f2c879' },
+  forest: { name: 'Walddrachen', one: 'Walddrache', color: '#7fc97a' },
+  water: { name: 'Wasserdrachen', one: 'Wasserdrache', color: '#5aa9e6' },
+  fire: { name: 'Feuerdrachen', one: 'Feuerdrache', color: '#ff8a5c' },
+  mountain: { name: 'Bergdrachen', one: 'Bergdrache', color: '#b3a59b' },
+  sky: { name: 'Himmelsdrachen', one: 'Himmelsdrache', color: '#a99be8', apart: true }, // comes by rules of its own (map/sky.js)
 };
 
 export const SPECIES = [

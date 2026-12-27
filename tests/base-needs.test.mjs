@@ -27,7 +27,7 @@ test('every dragon that is not well shows at least one sign, a well one never', 
     }
 });
 
-test('one berry and one task take both signs away, and it rests no longer', () => {
+test('one berry and one task and it rests no longer; the sign for learning goes with five', () => {
     let record = { ...newRecord(friend) };
     const cardNow = () => homeCards([friend], { a: record }, NOW)[0];
     const before = cardNow();
@@ -39,9 +39,11 @@ test('one berry and one task take both signs away, and it rests no longer', () =
     assert.doesNotMatch(cardNow().says, /Beere/);
     assert.ok(!isCured(before.mood, cardNow().mood));
     record = taskSolved(record, NOW);
-    assert.deepEqual(needSigns(cardNow()), { berry: false, slate: false, resting: false });
+    assert.deepEqual(needSigns(cardNow()), { berry: false, slate: true, resting: false });
     assert.ok(isCured(before.mood, cardNow().mood));
-    assert.ok(!isCured('happy', 'happy') && !isCured(undefined, 'happy') && !isCured('sick', 'curious'));
+    for (let more = 0; more < 4; more++) record = taskSolved(record, NOW);
+    assert.deepEqual(needSigns(cardNow()), { berry: false, slate: false, resting: false });
+    assert.ok(!isCured('happy', 'happy') && !isCured(undefined, 'happy') && !isCured('curious', 'hungry'));
 });
 
 test('no line a resting dragon says frightens or blames', () => {

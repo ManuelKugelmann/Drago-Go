@@ -1,9 +1,10 @@
-// One task for a befriended dragon, asked over the home or the adventure: the dragon stands in the place it comes from
-// and asks in its bubble. Wrong answers only mean "try again"; after two misses the right answer is shown and another task comes.
+// Tasks for a befriended dragon, asked over the home, the map or the adventure: the dragon stands in the place it comes from and asks in its bubble. Several come in
+// one run, the next one by itself. Wrong answers only mean "try again"; after two misses the right answer is shown and another task comes.
 import '../base/world/bubbles.css';
 import '../encounter/encounter.css';
 import './home.css';
 import { CATEGORIES } from '../data/dragons.js';
+import { TASK_TEXT } from '../data/taskWords.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { TALL, frameFor, isWide } from '../encounter/frame.js';
@@ -12,18 +13,25 @@ import { lightOf } from '../encounter/light.js';
 import { daytime } from '../map/life.js';
 import { buildScene, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
+import { lights } from '../kit/lights.js';
 import { pause, READ_MISSED } from '../pause.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { likes } from '../storage/learned.js';
 
 const TRIES_PER_TASK = 2;
-const RIGHT_SHOWN = 900; // ms the right answer is seen before the sheet closes
+const RIGHT_SHOWN = 900; // ms the right answer is seen before the next task comes
+const CONTENT_LAMPS = 10; // ten tasks, and it is content
 
-/** Resolves true when the child solved a task, false when it was put away before. */
-export function askTask(friend, grade) {
+/**
+ * many: tasks in one run. onward: after a run the child may have another one. solved(), missed(): called for every right and every wrong answer; what solved gives back
+ * (a promise of a line) the dragon says. content(): 0..1, how content the dragon is, for the lamps; without it there is a lamp for every task of the run.
+ * -> how many tasks were solved when the child goes: 0 when the sheet was put away before the first one
+ */
+export function askTask(friend, grade, { many = 1, onward = false, solved = null, missed = null, content = null, hello = TASK_TEXT.hello } = {}) {
     return new Promise((done) => {
-        let misses = 0, solved = false, gone = false;
+        let misses = 0, right = 0, run = 0, gone = false; // right: solved in all, run: in this run
         let speech = 0; // px of the bubble; it only grows during a task, so the dragon does not jump with every word
+        const turns = {}, one = (lines) => { turns[lines] = ((turns[lines] ?? Math.floor(Math.random() * lines.length)) + 1) % lines.length; return lines[turns[lines]]; };
 
         const sheet = document.createElement('div');
         sheet.className = 'encounter encounter-here encounter-asking home-task';
@@ -33,7 +41,8 @@ export function askTask(friend, grade) {
         sheet.innerHTML = `
             <div class="encounter-picture"></div>
             <div class="encounter-top">
-                <div class="encounter-who"><h2 class="hanging-sign"></h2><p class="encounter-category"></p></div>
+                <div class="encounter-who"><h2 class="hanging-sign"></h2>
+                    <div class="encounter-under"><p class="encounter-category"></p><p class="encounter-stars" role="img"></p></div></div>
                 <button type="button" class="encounter-close secondary">Zurück</button>
             </div>
             <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p></div>`;
@@ -41,24 +50,39 @@ export function askTask(friend, grade) {
         const place = buildScene(friend.category, lightOf(friend.category, daytime(new Date().getHours())));
         const holder = $('.encounter-picture'), bubble = $('.encounter-bubble');
         const panel = createTaskPanel({ subject: friend.subject, grade, onAnswer: answered, onClose: () => close() });
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'home-more';
+        more.textContent = TASK_TEXT.more(many);
+        more.hidden = true;
+        more.addEventListener('click', () => { run = 0; more.hidden = true; panel.node.hidden = panel.question.hidden = false; showLamps(); next(one(TASK_TEXT.onward)); });
         sheet.prepend(place);
-        sheet.append(panel.node);
+        sheet.append(panel.node, more);
         bubble.append(panel.question);
         panel.node.hidden = false;
-        panel.node.querySelector('.encounter-away').remove(); // there is only this task: the way out is the wooden sign, as everywhere
+        panel.node.querySelector('.encounter-away').remove(); // there are only tasks here: the way out is the wooden sign, as everywhere
         asSignpost($('.encounter-close'));
         lightSigns(sheet, daytime(new Date().getHours()));
         $('.encounter-close').addEventListener('click', () => close());
         $('h2').textContent = friend.name;
-        $('.encounter-category').textContent = `${CATEGORIES[friend.category]?.name ?? ''}\u00a0· ${likes(friend.subject)}`;
+        $('.encounter-category').textContent = `${CATEGORIES[friend.category]?.one ?? ''}\u00a0· ${likes(friend.subject)}`;
+
+        const lamps = content || many > 1 ? lights(content ? CONTENT_LAMPS : many) : null;
+        if (lamps) $('.encounter-stars').append(lamps.node); else $('.encounter-stars').remove();
+        function showLamps() {
+            if (!lamps) return;
+            const of = content ? CONTENT_LAMPS : many, halves = content ? Math.round(content() * of * 2) : run * 2, lit = Math.floor(halves / 2); // a wrong answer costs half a lamp
+            lamps.all(Array.from({ length: of }, (_, index) => (index < lit ? 'lit' : index < halves / 2 ? 'low' : '')));
+            $('.encounter-stars').setAttribute('aria-label', content ? TASK_TEXT.contentLabel(lit, of) : TASK_TEXT.runLabel(lit, of));
+        }
 
         const say = (text) => { $('.world-says').textContent = text; speak(live, text); };
         function measure() {
             const width = sheet.clientWidth, height = sheet.clientHeight, top = $('.encounter-who').offsetTop + $('.encounter-who').offsetHeight + 6;
             if (!width || !height) return;
-            const beside = panel.node.offsetLeft;
+            const under = panel.node.hidden ? more : panel.node, beside = under.offsetLeft;
             speech = Math.max(speech, bubble.offsetHeight + TAIL);
-            const frame = frameFor({ width, height, panel: { width: width - beside, height: panel.node.offsetHeight }, speech, top });
+            const frame = frameFor({ width, height, panel: { width: width - beside, height: under.offsetHeight }, speech, top });
             standLive(holder, frame);
             standOn(place, frame.y);
             hangBubble(bubble, { x: frame.x, y: frame.y, height: frame.unit * TALL, top, right: isWide(width, height) ? beside : width });
@@ -68,30 +92,44 @@ export function askTask(friend, grade) {
         function next(words) {
             misses = 0;
             speech = 0;
+            panel.lock(false);
             panel.ask();
             say(words);
             measure();
         }
         function answered(correct, input) {
             if (correct) {
-                solved = true;
+                right += 1;
+                run += 1;
                 panel.lock(true);
                 panel.showRight();
                 live.action('happy');
-                say('Richtig!');
-                setTimeout(close, RIGHT_SHOWN);
+                say(one(TASK_TEXT.praise));
+                const told = Promise.resolve(solved?.()).catch((error) => console.warn(error)), shown = new Promise((go) => { setTimeout(go, RIGHT_SHOWN); });
+                Promise.all([told, shown]).then(([line]) => { if (!gone) { showLamps(); follow(line); } });
                 return;
             }
+            Promise.resolve(missed?.()).then(showLamps, (error) => console.warn(error));
             misses += 1;
             if (misses < TRIES_PER_TASK) {
                 panel.again(input);
-                say('Fast! Versuch es nochmal.');
+                say(TASK_TEXT.again);
                 return;
             }
             panel.lock(true);
             panel.showRight();
-            say('Die war knifflig. Schau, das ist richtig.');
-            pause(sheet, READ_MISSED, () => next('Probier diese hier!'));
+            say(TASK_TEXT.shown);
+            pause(sheet, READ_MISSED, () => next(TASK_TEXT.other));
+        }
+        /** After a right answer: the next task, or the end of the run. line: what it has to tell, that it has grown. */
+        function follow(line) {
+            if (run < many) { next(line || one(TASK_TEXT.next)); return; }
+            if (!onward) { close(); return; }
+            panel.node.hidden = panel.question.hidden = true;
+            more.hidden = false;
+            speech = 0;
+            say(line || (content?.() >= 0.99 ? TASK_TEXT.content : one(TASK_TEXT.done)));
+            measure();
         }
         function close() {
             if (gone) return;
@@ -100,12 +138,13 @@ export function askTask(friend, grade) {
             panel.leave();
             live.destroy();
             sheet.remove();
-            done(solved); // a task just solved stays solved
+            done(right);
         }
 
         document.body.append(sheet);
         const live = mountDragon(holder, friend, { mood: 'curious', growth: friend.growth, fed: friend.fed, ground: true, look: 'child' });
-        next('Lernst du mit mir?');
+        showLamps();
+        next(hello);
         for (const each of [sheet, bubble, panel.node]) sizes.observe(each);
         panel.node.focus({ preventScroll: true });
     });

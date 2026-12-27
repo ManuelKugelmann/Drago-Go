@@ -238,7 +238,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         if (!finale) islandsDone += 1;
         await keep(); // first note that it is done, then pay: opening it again cannot pay twice
         const now = Date.now();
-        quietly(update('growth', {}, (all) => earn(all, friend.id, 'island', now)));
+        quietly(update('growth', {}, (all) => earn(all, friend.id, 'island')));
         emit('island:done', { friendId: friend.id });
         if (island.theme === 'cave') emit('cave:exit', { friendId: friend.id, level: island.id });
         let lantern = false;

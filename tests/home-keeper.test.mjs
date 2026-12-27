@@ -29,7 +29,6 @@ test('the residents carry mood, level and growth; nobody at home gives an empty 
     for (const one of residents) {
         assert.equal(one.level, 1);
         assert.equal(one.friend.growth, 0);
-        assert.equal(one.rested, false);
         assert.ok(one.says.length > 0);
     }
     assert.deepEqual((await keeperWith([])).keeper.residents(NOW), []);
@@ -78,7 +77,7 @@ test('a solved task and a won game give stars, care and growth; five tasks make 
     const says = [];
     for (let i = 0; i < 5; i++) says.push(await second.keeper.learned('a', 'task', NOW));
     assert.equal(says[0], REPLIES.task);
-    assert.equal(says[4], 'Ich bin gewachsen! Jetzt bin ich Stufe 2.');
+    assert.equal(says[4], 'Ich bin gewachsen! Jetzt bin ich Stufe\u00a02.');
     assert.equal(second.keeper.residents(NOW).find((one) => one.friend.id === 'a').level, 2);
     assert.equal(await second.keeper.learned('a', 'cheating', NOW), '');
     assert.equal(second.stars.length, 5);
@@ -100,7 +99,7 @@ test('back from an adventure the dragon tells that it has grown, or that it was 
     assert.equal(await keeper.returned('a', 1, true), REPLIES.adventure);
     await store.save('growth', { a: { xp: 60, day: 0, today: 0 } });
     await keeper.reload(); // a daily goal, finished on the way
-    assert.equal(await keeper.returned('a', 1, true), 'Ich bin gewachsen! Jetzt bin ich Stufe 2.');
+    assert.equal(await keeper.returned('a', 1, true), 'Ich bin gewachsen! Jetzt bin ich Stufe\u00a02.');
     assert.equal(await keeper.returned('a', 2, true), REPLIES.adventure);
 });
 

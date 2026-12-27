@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { growthText } from '../src/data/base.js';
-import { EARNS, DAILY, TOP_LEVEL, earn, leftToday, growthOf } from '../src/care/growth.js';
+import { EARNS, TOP_LEVEL, earn, growthOf } from '../src/care/growth.js';
 import { bookPages } from '../src/book/pages.js';
 import { CATEGORIES, SPECIES } from '../src/data/dragons.js';
 
@@ -28,46 +28,24 @@ test('growing never goes backwards and ends fully grown at the top level', () =>
     assert.equal(TOP_LEVEL, 10);
 });
 
-const DAY = 24 * 60 * 60 * 1000;
-const NOON = 20000 * DAY + DAY / 2;
-
-test('the top level takes weeks: a dragon grows only so much in one day, however much the child plays', () => {
-    const daysTo = (level, perDay) => {
-        let all = {};
-        for (let day = 0; day < 400; day++) {
-            for (const what of perDay) all = earn(all, 'a', what, NOON + day * DAY);
-            if (growthOf(all.a).level >= level) return day + 1;
-        }
-        return Infinity;
-    };
-    const regular = ['task', 'task', 'task', 'game', 'feed'];
-    const endless = Array.from({ length: 200 }, () => 'game');
-    assert.ok(daysTo(TOP_LEVEL, regular) >= 21 && daysTo(TOP_LEVEL, regular) <= 35, daysTo(TOP_LEVEL, regular) + ' days of regular care');
-    assert.ok(daysTo(TOP_LEVEL, endless) >= 21, daysTo(TOP_LEVEL, endless) + ' days of endless play');
-    assert.equal(daysTo(2, ['task', 'task', 'task', 'task', 'task']), 1);
-    assert.ok(daysTo(3, regular) <= 4);
-    assert.ok(daysTo(3, ['feed']) > 40); // feeding alone gets nowhere fast
+test('a child may practise with one dragon all day: every task counts, and some 120 of them make it grown up', () => {
+    let all = {}, tasks = 0;
+    while (growthOf(all.a).level < TOP_LEVEL) { all = earn(all, 'a', 'task'); tasks += 1; }
+    assert.ok(tasks > 100 && tasks < 140, `${tasks}`);
+    let fed = {};
+    for (let i = 0; i < 40; i++) fed = earn(fed, 'a', 'feed');
+    assert.ok(growthOf(fed.a).level <= 2, 'feeding alone gets nowhere fast');
 });
 
-test('earning adds to one friend only, stops at the day\'s limit and starts again the next day', () => {
+test('earning adds to one friend only and leaves the old book alone', () => {
     const before = { a: { xp: 40, day: 20000, today: 40 } };
-    const after = earn(before, 'a', 'task', NOON);
-    assert.deepEqual(after.a, { xp: 50, day: 20000, today: 50 });
+    assert.deepEqual(earn(before, 'a', 'task').a, { xp: 50 });
     assert.deepEqual(before.a, { xp: 40, day: 20000, today: 40 });
-    assert.equal(leftToday(after, 'a', NOON), DAILY - 50);
-    const full = earn(after, 'a', 'game', NOON); // only what is left of today counts
-    assert.deepEqual(full.a, { xp: 60, day: 20000, today: DAILY });
-    assert.equal(leftToday(full, 'a', NOON), 0);
-    assert.equal(earn(full, 'a', 'task', NOON + 1000), full);
-    assert.equal(leftToday(full, 'a', NOON + DAY), DAILY);
-    assert.deepEqual(earn(full, 'a', 'feed', NOON + DAY).a, { xp: 60 + EARNS.feed, day: 20001, today: EARNS.feed });
-    assert.deepEqual(earn(full, 'b', 'feed', NOON).b, { xp: EARNS.feed, day: 20000, today: EARNS.feed });
-    assert.deepEqual(earn(undefined, 'b', 'game', NOON), { b: { xp: EARNS.game, day: 20000, today: EARNS.game } });
-    assert.deepEqual(earn({ a: { xp: NaN, day: 'x', today: -3 } }, 'a', 'game', NOON).a, { xp: EARNS.game, day: 20000, today: EARNS.game });
-    assert.equal(earn(before, 'a', 'cheat', NOON), before);
-    assert.equal(earn({}, 'c', 'island', NOON).c.xp, EARNS.island);
-    assert.ok(EARNS.island <= DAILY / 2); // an island leaves room for the day's other care
-    assert.equal(leftToday({}, 'nobody', NOON), DAILY);
+    assert.deepEqual(earn(before, 'b', 'feed'), { ...before, b: { xp: EARNS.feed } });
+    assert.deepEqual(earn(undefined, 'b', 'game'), { b: { xp: EARNS.game } });
+    assert.deepEqual(earn({ a: { xp: NaN } }, 'a', 'game').a, { xp: EARNS.game });
+    assert.equal(earn(before, 'a', 'cheat'), before);
+    assert.equal(earn({}, 'c', 'island').c.xp, EARNS.island);
 });
 
 const friend = (id, species, extra = {}) => ({ id, species, name: species, category: 'ice', subject: 'math', seed: 7, since: 0, ...extra });

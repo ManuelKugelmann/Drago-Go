@@ -1,17 +1,16 @@
 // Looking after the befriended dragons: what is stored, and the rules for feeding, learning and playing.
 // No DOM. The store ({ load, update } as in storage/store.js), earnStars and emit (events.js) are handed in.
 import { energyAt } from '../care/bedtime.js';
-import { feed, newRecord, played, taskSolved } from '../care/care.js';
+import { feed, newRecord, played, taskMissed, taskSolved } from '../care/care.js';
 import { START_FOOD, useFood } from '../care/food.js';
 import { favouriteOf, treatsOf, useTreat } from '../care/treats.js';
 import { fedOf } from '../care/condition.js';
-import { earn, growthOf, leftToday } from '../care/growth.js';
+import { earn, growthOf } from '../care/growth.js';
 import { bedYear } from '../storage/learned.js';
 import { homeCards } from './view.js';
 
 export const REPLIES = { feed: 'Mmh, lecker! Danke!', treat: 'Mmh, das mag ich am liebsten! Danke!', task: 'Juhu, wieder etwas gelernt!', game: 'Das hat Spaß gemacht!', adventure: 'Das war ein tolles Abenteuer!' };
 export const FULL_REPLY = 'Ich bin satt.';
-export const RESTED_TEXT = 'Heute bin ich genug gewachsen. Morgen geht es weiter!';
 export const NO_FRIENDS_TEXT = 'Finde draußen einen Drachen!';
 
 /** What the berry basket says about itself. */
@@ -31,7 +30,7 @@ export async function createKeeper({ load, update, earnStars, emit }) {
         const before = growthOf(growthBook[friend.id]).level;
         [records, growthBook] = await Promise.all([
             update('care', {}, (all) => ({ ...all, [friend.id]: step(all[friend.id] ?? newRecord(friend), now) })),
-            update('growth', {}, (all) => earn(all, friend.id, kind, now)),
+            update('growth', {}, (all) => earn(all, friend.id, kind)),
         ]);
         return grownLine(friend.id, before) ?? REPLIES[kind];
     }
@@ -48,18 +47,18 @@ export async function createKeeper({ load, update, earnStars, emit }) {
 
     function grownLine(friendId, before) {
         const { level } = growthOf(growthBook[friendId]);
-        return level > before ? `Ich bin gewachsen! Jetzt bin ich Stufe ${level}.` : null;
+        return level > before ? `Ich bin gewachsen! Jetzt bin ich Stufe\u00a0${level}.` : null;
     }
 
     /**
      * The dragons that live here, the neediest first: homeCards plus
-     * { level, progress, growth, energy: 0..100, rested (grew enough today) }; `friend` carries its `growth` and how `fed` it is for pictures and games.
+     * { level, progress, growth, energy: 0..100 }; `friend` carries its `growth` and how `fed` it is for pictures and games.
      */
     function residents(now) {
         const at = new Date(now);
         return homeCards(friends, records, now).map((card) => {
             const grown = growthOf(growthBook[card.friend.id]);
-            return { ...card, ...grown, energy: Math.round(energyAt(at.getHours() + at.getMinutes() / 60, bedYear(grade), grown.growth) * 100), rested: leftToday(growthBook, card.friend.id, now) === 0, friend: { ...card.friend, growth: grown.growth, fed: fedOf(card.food) } };
+            return { ...card, ...grown, energy: Math.round(energyAt(at.getHours() + at.getMinutes() / 60, bedYear(grade), grown.growth) * 100), friend: { ...card.friend, growth: grown.growth, fed: fedOf(card.food) } };
         });
     }
 
@@ -99,6 +98,11 @@ export async function createKeeper({ load, update, earnStars, emit }) {
             await earnStars(kind);
             if (kind === 'task') emit('task:solved', { friendId }); else emit('game:won', { friendId, game });
             return care(friend, kind === 'game' ? played : taskSolved, kind, now);
+        },
+        /** A wrong answer: it is a little less content. */
+        async missed(friendId, now) {
+            const friend = friends.find((one) => one?.id === friendId);
+            if (friend) records = await update('care', {}, (all) => ({ ...all, [friendId]: taskMissed(all[friendId] ?? newRecord(friend), now) }));
         },
     };
 }
