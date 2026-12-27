@@ -699,6 +699,7 @@ test('a language dragon writes the number words on the board; what it says about
         const weight = weightFor({ subject: 'english', grade, turn, random, cart: 1 + (turn % 2) });
         assert.ok(!/[a-z]{3,} (Wagen|[A-ZÄÖÜ])/.test(weight.text.replace(/^Vorn |, hinten |, in jedem /g, ' ')) && /\d/.test(weight.text), weight.text);
         assert.match(weight.said, /^[\d\s·+=\u00a0kg]+$/, weight.said);
+        assert.ok(weight.worded ? weight.shown.startsWith(`${weight.said} (`) && /\([a-z-]+\)$/.test(weight.shown) && weight.solved.endsWith(weight.shown.slice(weight.said.length + 2, -1)) : weight.shown === weight.said, weight.shown);
         if (/[a-z]{3,}/.test(weight.sum.replace(/kg/g, ''))) words += 1;
         const load = loadFor({ subject: 'english', grade, turn, random });
         if (load) assert.match(fullText(load), /^\d+( kg)?$/);

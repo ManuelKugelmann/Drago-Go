@@ -39,6 +39,7 @@ const LIVE_ASPECT = 1.5;
 const STEP_MS = 6; // getting a figure ready takes so much of one picture, or one piece of the work if that is longer
 const desk = { at: 0, spent: 0 }; // all dragons share that time: several that come at once are got ready one after the other
 const FORM_MS = 900; // so long an empty place waits for a 3D form: in a new browser its shader has to be made first, and that takes seconds. Then its painting stands in for it
+const STRIP_MS = 2500; // so long moving pictures wait for it: then the painting is taken for all of them, as one loop is never of two kinds
 const PATIENCE_MS = 1500; // so long the painting waits for its parts before it is shown without them
 const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a scene that moves with it, and standing on its own
 const WATCH_MS = 1600; // so long it keeps looking where a finger was
@@ -59,7 +60,7 @@ export const stillPainted = (canvas) => stills.get(canvas) ?? Promise.resolve();
 const ratioOf = (most) => Math.min(window.devicePixelRatio || 1, most);
 const sceneGap = () => (detail('scene') < PLAIN_FROM ? SCENE_GAP : ALONE_GAP);
 
-/** solid: () -> figuresOf() of form/figure.js, where this dragon is to be drawn from its 3D form; null: from its painting. The same for the two below. */
+/** solid: () -> figuresOf() of form/figure.js, where this dragon is to be drawn from its 3D form (solid.alone: no painting shows it as it is); null: from its painting. The same for the two below. */
 export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
     const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(littleRoom() ? STILL_IN_LITTLE : STILL_RATIO));
     const place = options.compact ? COMPACT : SQUARE;
@@ -117,8 +118,9 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
     const cell = (place.height * pixels) / STAND, view = options.view ?? 'side';
     let figure = null, at = 0, instead = null, found = null, dressing = [], dressed = 0, waits = true, figures = null, chests = [], stride = walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0;
-    const flat = () => Promise.all([paintingsOf(dragon, { pose: cellFor(options), view, cell }), dressingOf(dragon, options.growth)]).then(([paintings, grown]) => { found = paintings; dressing = grown; waits = false; });
-    if (solid) solid().then((made) => { figures = made; figure = made.make({ height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact }); if (walk) stride = figure.stride() * place.height; waits = false; }).catch((error) => { console.warn(error); return flat(); });
+    const flat = (last = true) => Promise.all([paintingsOf(dragon, { pose: cellFor(options), view, cell }), dressingOf(dragon, options.growth)]).then(([paintings, grown]) => { if (figures || (!paintings && !last)) return; found = paintings; dressing = grown; waits = false; });
+    const late = solid && !solid.alone && setTimeout(() => flat(false), STRIP_MS);
+    if (solid) solid().then((made) => { clearTimeout(late); if (found) { made.drop(); return; } figures = made; figure = made.make({ height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact }); if (walk) stride = figure.stride() * place.height; waits = false; }).catch((error) => { clearTimeout(late); console.warn(error); return found ? null : flat(); });
     else flat();
     const next = () => {
         if (waits) return true;

@@ -19,7 +19,7 @@ const hasPainting = (dragon) => isPainted(asPainted(dragon));
 /** Its 3D form for these pictures (form/figure.js), or null: its kind has none yet, the place wants the painting (solid: false) or the device is weak (which.js). */
 export function solidOf(dragon, options) {
     const shown = asPainted(dragon), name = options?.solid !== false && showsForm(shown, detail('scene'), options?.growth) && formFor(shown);
-    return name ? () => import('./form/figure.js').then(({ figuresOf }) => figuresOf(shown, name, options)) : null;
+    return name ? Object.assign(() => import('./form/figure.js').then(({ figuresOf }) => figuresOf(shown, name, options)), { alone: showsForm(shown, Infinity, options?.growth) }) : null;
 }
 
 // Puts the finished picture of one canvas onto another of about the same size.

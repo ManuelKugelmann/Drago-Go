@@ -57,14 +57,15 @@ function dressed(task, how, random) {
         }),
     }[story]();
     const plain = { count: `${task.a} + ${task.b}`, rows: `${task.wagons} · ${task.each}`, load: parts.terms }[story];
-    return { ...task, kind, ...parts, sum: `${parts.terms} = ?`, solved: `${parts.terms} = ${said(total)}${unit}`, said: `${plain} = ${total}${unit}`, answer: String(total), tag: `${numberText(total)}${unit}` };
+    const worded = said !== numberText, inDigits = `${plain} = ${total}${unit}`;
+    return { ...task, kind, ...parts, worded, sum: `${parts.terms} = ?`, solved: `${parts.terms} = ${said(total)}${unit}`, said: inDigits, shown: worded ? `${inDigits} (${said(total)})` : inDigits, answer: String(total), tag: `${numberText(total)}${unit}` };
 }
 
 // Whether a train of this weight may come to this number beside the others of its round: [{ cart, total, unit }].
 const besides = (task, cart, others) => others.every((other) => other.unit !== task.unit || Math.sign(task.total - other.total) === Math.sign(cart - other.cart) || cart === other.cart);
 
 /**
- * The task of the train of a bridge: { story, unit, wagons, total, text: what is asked, sum: "3 + 4 = ?", solved: "3 + 4 = 7" (said: the same in digits),
+ * The task of the train of a bridge: { story, unit, wagons, total, text: what is asked, sum: "3 + 4 = ?", solved: "3 + 4 = 7" (said: the same in digits; shown: after a miss, digits with the word of the result behind them; worded: the board has words),
  * answer: what is written, how: how one gets there, tag: what hangs on the wagon then, kind, carried: what lies on each wagon,
  * longest: the longest sum a train of so many wagons could have got here: the board has room for it }.
  * cart: of the level. turn: which look of the grade; the bridges of a round share it, so their numbers can be compared.
