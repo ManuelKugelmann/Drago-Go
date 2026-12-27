@@ -44,8 +44,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         sheet.innerHTML = `
             <div class="encounter-picture"></div>
             <div class="encounter-top top-signs">
-                <div class="encounter-who"><h2 class="hanging-sign"></h2>
-                    <div class="encounter-under"><p class="encounter-category"></p><p class="encounter-stars" role="img"></p></div></div>
+                <div class="hanging-sign sign-board"><h2 class="sign-name"></h2><p class="sign-row encounter-category"></p><p class="sign-row encounter-stars" role="img"></p></div>
                 <button type="button" class="encounter-close secondary">Zurück</button>
             </div>
             <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p></div>`;

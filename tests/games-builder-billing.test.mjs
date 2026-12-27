@@ -89,7 +89,7 @@ test('one piece at a euro a cell says its price itself: nothing is asked, nothin
     assert.equal(setUp(3, 1).billing.due(), 'ask', 'a product is worked out');
     const cents = setUp(5);
     assert.deepEqual(cents.billing.question().signs, [',']);
-    assert.equal(cents.billing.question().chapter, undefined);
+    assert.equal(cents.billing.question().chapter, 'math:decimalTimes');
     assert.match(cents.billing.question().answers[0], /^\d+(,\d\d)?$/);
     const none = setUp(3, 0);
     assert.equal(none.billing.due(), null, 'nothing was bought');

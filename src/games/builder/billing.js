@@ -37,12 +37,12 @@ export function createBilling({ model, say, sound, changed, depart }) {
         id: () => `${BILL} ${now().key}`,
         sum: () => now().sum,
         question() {
-            const bill = now(), { wood, rope } = model.bill.costs;
+            const bill = now(), { wood, rope } = model.bill.costs, cents = Boolean(wood % 100 || rope % 100);
             if (model.bill.told === bill.key) queueMicrotask(settle);
             return {
                 text: `${TEXT.bill}\n${bill.sum}`, answers: [bill.answer], right: 0, key: `builder ${bill.solved}`, how: bill.how, typed: true,
-                signs: wood % 100 || rope % 100 ? [','] : [], // a comma to write with wherever cents can come up, so it tells nothing
-                ...(wood % 100 || rope % 100 || (wood === 100 && rope === 100) ? {} : { chapter: 'math:times' }), // the chapter of the exercise book a right bill of whole euros counts for
+                signs: cents ? [','] : [], // a comma to write with wherever cents can come up, so it tells nothing
+                ...(wood === 100 && rope === 100 ? {} : { chapter: cents ? 'math:decimalTimes' : 'math:times' }), // the chapter of the exercise book a right bill counts for
             };
         },
         answered(right) {

@@ -306,6 +306,9 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   or to loose knots that hold only as part of a triangle. Then the child's own dragon rolls over it with its cart.
   Planks bend, wood turns yellow and red with its load. If it gives way the dragon splashes, laughs and flies
   back; the bridge is whole again, the weak place is marked and the same bridge is improved.
+  - *Rounds*: train rounds and cart rounds take turns. Every second cart round has a budget: the board shows the money, every piece carries its length and its price
+    (the market's prices, `src/data/prices.js`), wood pushes and pulls, a rope is cheaper and only pulls. At "Los!" the child types the bill, the dragon says what is left or what is
+    too much. The money is what the hint costs in wood and a fifth more, so the hinted bridge can always be paid.
   - *The train*: the dragon stands in a harness in front of one to three wagons (`wagons` in the level, `src/data/builder.js`), waits
     beside the gap while the child builds, rolls up for loading and walks ahead over the bridge; at the far bank it lifts off and
     tows the rest from above. If the bridge gives way it hovers, the load of every wagon that falls tumbles, splashes and drifts, and the
