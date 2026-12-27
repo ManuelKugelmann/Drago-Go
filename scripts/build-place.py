@@ -29,7 +29,7 @@ import time; T0 = time.time()
 def said(what): print(round(time.time() - T0), 's', what)
 def level(name):
     """the place's data, read by node: it is a module of the game"""
-    code = "import('./src/data/islands.js').then(({ ISLANDS, FINALE }) => console.log(JSON.stringify([...ISLANDS, FINALE])))"
+    code = "Promise.all([import('./src/data/islands.js'), import('./src/data/abilities.js')]).then(([{ ISLANDS, FINALE }, { ABILITIES }]) => console.log(JSON.stringify([...ISLANDS, FINALE].map((one) => ({ ...one, wet: one.powers.map(({ needs }) => ABILITIES[needs].ground === 'river') })))))"
     said = subprocess.run(['node', '-e', code], capture_output=True, text=True, encoding='utf8', cwd=ROOT).stdout
     return next(one for one in json.loads(said) if one['id'] == name)
 
@@ -38,6 +38,8 @@ THEME = DATA.get('theme') or 'meadow'; CAVE, WOOD, SNOW, SAND_SEA = [THEME == na
 REVIEW = ROOT / 'devlog' / 'review' / 'places' / NAME
 sign = lambda c, r: ROWS[r][c] if 0 <= r < H and 0 <= c < W else '~'
 WAY = lambda one: one not in '~TR='        # one stands there, or a thing does
+FORDS = {at for at, wet in zip([(c, r) for r in range(H) for c in range(W) if sign(c, r) == 'P'], DATA['wet']) if wet}  # a dragon freezes the water there, or finds the way through it
+def across(c, r): return sign(c, r) == 'B' or (c, r) in FORDS  # one gets over the river there
 def wild(c, r):
     """sea of the map that is land in the picture: the mountain's foot behind the place, and here and there at its sides; nobody walks there"""
     if sign(c, r) != '~' or r > H * .72: return False
@@ -51,7 +53,7 @@ def bent(c, r):
     """the middle of a square in the landscape: x, d. Pushed aside, so that rows are no rows"""
     a = math.sin(c * 1.3 + r * 2.1 + SEED) + math.sin(c * .5 - r * .9 + 2 * SEED); b = math.sin(c * 1.9 - r * 1.1 + 3 * SEED) + math.sin(c * .43 + r * .7 + SEED)
     return (c - (W - 1) / 2) * CELL + .6 * a + 2.6 * math.sin(r * .55 + SEED) + 1.1 * math.sin(r * 1.23), (H - 1 - r) * ROW + .5 * b + 2. * math.sin(c * .45 + SEED)
-CELLS = [(c, r, 2 if wild(c, r) else KIND.get(sign(c, r), 4)) for r in range(-4, H + 3) for c in range(-4, W + 4)]
+CELLS = [(c, r, 2 if wild(c, r) else 1 if (c, r) in FORDS else KIND.get(sign(c, r), 4)) for r in range(-4, H + 3) for c in range(-4, W + 4)]
 SPOTS = [bent(c, r) for c, r, _ in CELLS]
 FAR_BACK = (H - 1) * ROW; MIDDLE = (0., LOW + RISE * (H - 1) / 2 + 2., FAR_BACK / 2 + 7.5); EYE = (0., MIDDLE[1] + AWAY * S, MIDDLE[2] - AWAY * C)
 
@@ -74,8 +76,8 @@ def terraces():
             for c in range(W):
                 if sign(c, r) in '~TR=.,@': continue
                 north, south, east, west = [of.get(at) for at in ((c, r - 1), (c, r + 1), (c + 1, r), (c - 1, r))]
-                if north is not None and south is not None and north != south: lift[north] = max(lift[north], lift[south] + (STEP_UP if sign(c, r) != 'B' else .9))
-                elif sign(c, r) == 'B' and east is not None and west is not None and east != west: lift[east] = lift[west] = max(lift[east], lift[west])
+                if north is not None and south is not None and north != south: lift[north] = max(lift[north], lift[south] + (STEP_UP if not across(c, r) else .9))
+                elif across(c, r) and east is not None and west is not None and east != west: lift[east] = lift[west] = max(lift[east], lift[west])
     assert lift == before, 'the terraces climb over one another in a ring'
     up = {at: lift[n] for at, n in of.items()}
     for r in range(H):  # a thing stands as high as what lies round it; a way up in the middle of both
@@ -95,11 +97,11 @@ def stands_at(c, r): return rise(bent(c, r)[1]) + LIFT[c, r]
 
 def reaches():
     """the river in calm reaches, with a fall between two rows where it is narrow -> [(from here on up, d, how high its water stands)], from the lowest to the highest"""
-    rows = {r: [c for c in range(W) if sign(c, r) in '=B'] for r in range(H)}; rows = {r: cells for r, cells in rows.items() if cells}; out, low, long_ = [], None, 0
+    rows = {r: [c for c in range(W) if sign(c, r) == '=' or across(c, r)] for r in range(H)}; rows = {r: cells for r, cells in rows.items() if cells}; out, low, long_ = [], None, 0
     for r in sorted(rows, reverse=True):
         narrow = len(rows[r]) == 1 and len(rows.get(r + 1, [0])) == 1
         if low is None or r + 1 not in rows or (narrow and long_ >= 2):  # a pond further up has a height of its own
-            banks = [stands_at(c + a, r) for c in rows[r] for a in (-1, 1) if (c + a, r) in LIFT and WAY(sign(c + a, r))] or [rise(bent(rows[r][0], r)[1])]
+            banks = [stands_at(c + a, r) for c in rows[r] for a in (-1, 1) if (c + a, r) in LIFT and WAY(sign(c + a, r)) and not across(c + a, r)] or [rise(bent(rows[r][0], r)[1])]
             out.append(((H - 1 - r - .5) * ROW, min(banks) - .55)); low, long_ = r, 0
         long_ += 1
     return out
@@ -221,6 +223,7 @@ def grown():
         if one == 'R': most = room_up(c, r); rock(x, d, 2.3, min(most, 3.6)); rock(x + 2, d - 1.2, 1.2, 1.3); rock(x - 1.9, d - 1, 1., 1.)
         elif kind == 2 and height_at(x, d) > 1 and r > -3: wood(x, d, room_up(c, r))
         if not (0 <= r < H and 0 <= c < W and WAY(one) and one != 'B'): continue
+        grown_, shaded_ = len(THINGS), len(SHADES)
         for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1)):  # small growth at the rim of the ground, never where one walks
             if WAY(sign(c + a, r + b)) or RNG.random() < .6: continue
             ox, od = bent(c + a, r + b); t = RNG.uniform(.38, .47); px, pd = x + (ox - x) * t + RNG.uniform(-2, 2) * abs(b), d + (od - d) * t + RNG.uniform(-2, 2) * abs(a)
@@ -229,6 +232,7 @@ def grown():
             elif RNG.random() < .3: rock(px, pd, RNG.uniform(.4, .9), RNG.uniform(.4, .9))
             else:
                 for k in range(int(RNG.integers(2, 5))): put('cone', px + RNG.uniform(-.8, .8), pd + RNG.uniform(-.5, .5), .10, RNG.uniform(.6, 1.5), (.40, .52, .25), 0, RNG.uniform(-.3, .3))
+        if (c, r) in FORDS: del THINGS[grown_:], SHADES[shaded_:]  # nothing grows in the water
     if CAVE: return hung()
     planted = []
     for k in range(5200):  # woods on the slopes behind
@@ -390,9 +394,12 @@ def cave_light(x, y, d, far, kind, colour, normal, light):
 def river_bank(c, r):
     """how high the planks of a bridge lie: as the ground at both its ends"""
     return max(stands_at(*at) for at in ((c, r - 1), (c, r + 1), (c - 1, r), (c + 1, r)) if sign(*at) in '.,@') + .1
+def ford(x, d):
+    """how high one stands in shallow water, or on its ice"""
+    return float(of_net(WATER, on([[x]]), on([[d]]))[0, 0]) + .15
 def spots():
     """where one stands: a square -> metres, or None"""
-    return [[(lambda x, d: (x, height_at(x, d) if sign(c, r) != 'B' else river_bank(c, r), d))(*bent(c, r)) if WAY(sign(c, r)) else None for c in range(W)] for r in range(H)]
+    return [[(lambda x, d: (x, ford(x, d) if (c, r) in FORDS else river_bank(c, r) if sign(c, r) == 'B' else height_at(x, d), d))(*bent(c, r)) if WAY(sign(c, r)) else None for c in range(W)] for r in range(H)]
 def plan(picture):
     """the squares on the picture, to look at: every spot with its sign, a box as large as a dragon and a finger there"""
     im = Image.fromarray(picture).copy(); pen = ImageDraw.Draw(im); there = far_.cpu().numpy(); hidden = []
