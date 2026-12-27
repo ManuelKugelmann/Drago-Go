@@ -5,7 +5,7 @@
 import { HIGHEST_GRADE, GEMS_TRICKY_WORDS } from '../data/curriculum.js';
 import { DEFINITIONS } from '../data/definitions.js';
 import { DIG_FINDS, DIG_TEXT } from '../data/dig.js';
-import { BANDS, NATURE } from '../data/nature.js';
+import { NATURE, bandsOf } from '../data/nature.js';
 import { NUMBER_WORDS } from '../data/numberwords.js';
 import { SENTENCES, SENTENCE_HINTS } from '../data/sentences.js';
 import { ENGLISH_TOPICS, POWERS, POWERS_NEAR, ROOTS, ROOTS_NEAR } from '../data/slice.js';
@@ -79,10 +79,10 @@ const finds = {
     rows: () => DIG_FINDS.map(({ id, name, fact }) => ({ ref: `finds/${id}`, question: DIG_TEXT.ask, right: name, wrong: [], also: [], why: fact, grades: GRADES })),
 };
 
-const WORKS = { sow: 'Säen', water: 'Gießen', harvest: 'Ernten', clear: 'Aufräumen', build: 'Bauen', pond: 'am Teich', weather: 'Wetter', bees: 'am Bienenkorb', soil: 'am Kompost', glass: 'im Gewächshaus' };
+const WORKS = { minerals: 'am Drachenei', sow: 'Säen', water: 'Gießen', harvest: 'Ernten', clear: 'Aufräumen', build: 'Bauen', pond: 'am Teich', weather: 'Wetter', bees: 'am Bienenkorb', soil: 'am Kompost', glass: 'im Gewächshaus' };
 const natureLists = Object.entries(NATURE).map(([work, bands]) => ({
-    id: `nature-${work}`, subject: 'nature', whole: true, name: `Im Garten: ${WORKS[work]}`, note: 'Der Satz darunter wird nach der Antwort gesagt.', source: 'LehrplanPLUS: Heimat- und Sachunterricht 1 bis 4, Natur und Technik 5 bis 7',
-    rows: () => Object.entries(bands).flatMap(([name, rows]) => rows.map(([question, right, wrong, why]) => ({ ref: `${work}/${question}`, question, right, wrong, also: [], why, grades: band(...BANDS[name]) }))),
+    id: `nature-${work}`, subject: 'nature', whole: true, name: `${work === 'minerals' ? 'Steine und Minerale' : 'Im Garten'}: ${WORKS[work]}`, note: 'Der Satz darunter wird nach der Antwort gesagt.', source: work === 'minerals' ? 'LehrplanPLUS: Heimat- und Sachunterricht 1/2, Natur und Technik 5 und 7, Geographie 5 und 7, Chemie ab 9; Klasse 3 und 4 steht nicht im Lehrplan' : 'LehrplanPLUS: Heimat- und Sachunterricht 1 bis 4, Natur und Technik 5 bis 7',
+    rows: () => Object.entries(bands).flatMap(([name, rows]) => rows.map(([question, right, wrong, why]) => ({ ref: `${work}/${question}`, question, right, wrong, also: [], why, grades: band(...bandsOf(work)[name]) }))),
 }));
 
 const numberLists = Object.entries(NUMBER_WORDS).map(([subject, words]) => ({

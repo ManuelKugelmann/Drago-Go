@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BANDS, NATURE } from '../src/data/nature.js';
+import { NATURE, bandsOf } from '../src/data/nature.js';
 import { natureQuestion } from '../src/tasks/nature.js';
 
 const dice = (seed) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -8,7 +8,7 @@ const dice = (seed) => () => { seed = (seed * 16807) % 2147483647; return (seed 
 test('every work in the garden has questions for every grade, each with one right answer and short words', () => {
     const asked = new Set();
     for (const [work, bands] of Object.entries(NATURE)) {
-        assert.deepEqual(Object.keys(bands), Object.keys(BANDS), work);
+        assert.deepEqual(Object.keys(bands), Object.keys(bandsOf(work)), work);
         for (const [band, list] of Object.entries(bands)) {
             assert.ok(list.length >= 4, `${work} ${band}`);
             for (const [question, right, wrong, why] of list) {

@@ -6,10 +6,10 @@ import { DRAWN, SIZE } from './drawn.js';
 
 const PARTS = Object.keys(DRAWN), LAYER = ['egg', 'shell-low-front', 'shell-top'];
 /** px of both pictures; where the egg stands in them, and how high it is there */
-export const VIEW = { wide: 560, high: 480, foot: [280, 412], egg: 280 };
+export const VIEW = { wide: 640, high: 640, foot: [320, 520], egg: 280 };
 const [EGG_WIDE, EGG_HIGH] = SIZE.egg, SCALE = VIEW.egg / EGG_HIGH, STANDS = 386, BED_FOOT = [260, 134]; // px: where the egg stands in its own picture, and in that of its bed
 const TALLER = 1.45, FIGURE = 0.85, INNER = 0.2, DEEP = 0.95, RIM = 0.46; // the hatchling is so much higher than the egg and fills so much of its picture; as shares of the egg's height: how high it stands in the shell, how far down it comes from, where the shell's front rim is
-const EMBER = '#ff9a3c', MIST = [[-0.5, 0.14, 1.2], [0.52, 0.2, 1.1], [0.05, 0.02, 1.5]]; // a wisp each: x, y from the foot as shares of the egg's height, size
+const EMBER = '#ff9a3c', MIST = [[-0.5, 0.12, 1.2], [0.52, 0.16, 1.1], [0.05, -0.02, 1.5]], LOW = 0.62; // a wisp each: x, y from the foot as shares of the egg's height, size; it lies on the ground, so it is that much flatter
 
 /** The picture in one colour: light and dark stay. */
 function dyed(picture, colour, mode) {
@@ -91,7 +91,7 @@ export async function createShell(land) {
             if (open?.open) { shell(front, 'shell-low-front'); if (open.top.seen > 0) shell(front, 'shell-top', { ...open.top, much: open.top.seen }); }
             bed(pen, 'bed-front');
             if (mist > 0) for (const [i, [x, y, size]] of MIST.entries()) {
-                const wide = VIEW.egg * size, drift = Math.sin(seconds * 0.35 + i * 2.1), picture = parts[`mist-${i + 1}`], high = (wide * picture.height) / picture.width;
+                const wide = VIEW.egg * size, drift = Math.sin(seconds * 0.35 + i * 2.1), picture = parts[`mist-${i + 1}`], high = (LOW * wide * picture.height) / picture.width;
                 pen.globalAlpha = mist * (0.8 + 0.2 * drift);
                 pen.drawImage(picture, footX + (x + drift * 0.05) * VIEW.egg - wide / 2, footY - y * VIEW.egg - high * 0.55, wide, high);
                 pen.globalAlpha = 1;

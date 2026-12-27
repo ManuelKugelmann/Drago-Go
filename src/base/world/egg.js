@@ -55,7 +55,9 @@ export function createEgg({ node, stage, homes, name, head, who, grade, material
         },
         done: () => again(),
     });
-    const offer = (text, ways = []) => ask.offer(text, ways, { ...(digger?.box() ?? place.box()), top: top() });
+    /** Where the dragon is that asks; the egg beside it stays in sight. */
+    const beside = () => { const { x, y, height } = place.box(), half = (height * SHAPE) / 2; return { ...(digger?.box() ?? { x, y, height }), keep: [x - half, x + half] }; };
+    const offer = (text, ways = []) => ask.offer(text, ways, { ...beside(), top: top() });
 
     function come() {
         if (digger) return digger;
@@ -75,7 +77,7 @@ export function createEgg({ node, stage, homes, name, head, who, grade, material
         if (!wanted || over) return;
         if (news) { offer(news); pause(node, toRead(news), again); news = null; return; } // a new crack is looked at first
         if (!state().missing) { hatch(); return; }
-        if (have.crystal >= 1) { ask.open(ID); ask.place(digger?.box() ?? place.box(), top()); return; }
+        if (have.crystal >= 1) { ask.open(ID); ask.place(beside(), top()); return; }
         offer(EGG_TEXT.none, [{ text: EGG_TEXT.game, act: () => { rests(); onPlay(); } }, { text: EGG_TEXT.later, act: rests }]);
     }
     function hatch() {
@@ -100,7 +102,7 @@ export function createEgg({ node, stage, homes, name, head, who, grade, material
         const width = Math.max(LEAST, rest.height * SHAPE * 1.2), tall = Math.max(LEAST, rest.height * 1.1);
         button.style.cssText = `left:${rest.x - width / 2}px;top:${rest.y - tall}px;width:${width}px;height:${tall}px;translate:none;border-radius:46%`;
         off = '';
-        if (ask.at() !== null) ask.place(digger?.box() ?? rest, top());
+        if (ask.at() !== null) ask.place(beside(), top());
     }
     place.box = () => { const { x, y, height } = stage.seen({ at: spot.at, tall: high }, INSIDE); return { x, y, height }; };
 

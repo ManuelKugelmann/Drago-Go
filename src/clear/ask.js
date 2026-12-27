@@ -14,7 +14,7 @@ import { asked, closed } from '../storage/learned.js';
 import { afterPress, blank, entryOf, fits, keyOf } from '../tasks/entry.js';
 import { drawQuestion } from './question.js';
 
-const RIGHT_SHOWN = 650, EDGE = 8, TAIL = 12, ROUND = 12, KEPT = 24; // ms; px; questions for which the numbers of answers are mixed; keys that are remembered
+const RIGHT_SHOWN = 650, EDGE = 8, NARROW = 220, TAIL = 12, ROUND = 12, KEPT = 24; // ms; px, the third: the least width of a question; questions for which the numbers of answers are mixed; keys that are remembered
 const LONG = 16; // letters
 let recent = []; // the last questions at any piece, so none comes twice in a row
 let counts = [];
@@ -131,16 +131,21 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         if (one.how) { question.replaceChildren(element('span', 'after why', [one.shown, one.how].filter(Boolean).join('\n'))); question.classList.add('answered'); place(); }
         pause(host, one.how || one.why ? toRead(one.how ?? one.why) : READ_MISSED, () => { if (at === id && node.isConnected) show(id); });
     }
-    /** Over the dragon's head; where there is no room, beside it. */
+    /** Over the dragon's head; where there is no room, beside it. next.keep: [left, right] px of a thing that stays in sight beside it. */
     function place(next = spot, top = spot?.top ?? 0) {
         spot = next && { ...next, top };
         if (!spot || node.hidden) return;
-        const { x, y, height } = spot, wide = host.clientWidth, high = host.clientHeight, over = y - height - TAIL - node.offsetHeight, beside = over < top + EDGE;
+        node.style.width = '';
+        const { x, y, height, keep } = spot, wide = host.clientWidth, high = host.clientHeight, over = y - height - TAIL - node.offsetHeight, beside = over < top + EDGE;
         node.classList.toggle('beside', beside);
         let left = Math.max(EDGE, Math.min(wide - node.offsetWidth - EDGE, x - node.offsetWidth / 2)), down = over;
         if (beside) {
             const under = high - y - EDGE >= node.offsetHeight + EDGE; // under its feet, or at the other side of a low window
-            if (!under && wide > high) left = x > wide / 2 ? EDGE : wide - node.offsetWidth - EDGE;
+            if (!under && wide > high) {
+                const right = x > wide / 2, room = keep ? (right ? keep[0] : wide - keep[1]) - 2 * EDGE : 0;
+                if (room >= NARROW && room < node.offsetWidth) node.style.width = `${room}px`;
+                left = right ? EDGE : wide - node.offsetWidth - EDGE;
+            }
             down = under ? y + EDGE : wide > high ? Math.max(top + EDGE, (high - node.offsetHeight) / 2) : top + EDGE;
         }
         node.style.left = `${left}px`;
