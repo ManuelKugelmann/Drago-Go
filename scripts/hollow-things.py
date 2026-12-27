@@ -31,7 +31,7 @@ SIZES = {'things/pot': .4, 'things/toy-slice': .22, 'things/toy-ball': .25, 'thi
 PLAN = {
     'pantry': dict(board=(.4665, .9135, .078, .02, 1.), how='hangs', things=[('things/pot', -140, -150, 0), ('things/toy-slice', 28, -160, 0)]),
     'nest': dict(board=(.5265, .7565, .078, .3, .94), how='wedged', things=[]),
-    'play': dict(board=(.5655, .5925, .1, .1, .97), how='hangs', things=[('things/toy-ball', 48, -190, 0)]),
+    'play': dict(board=(.5655, .5925, .1, .1, .97), how='hangs', things=[('things/toy-ball', 86, -190, 0)]),
     'nook': dict(board=(.3645, .7, .092, -.3, .93), how='hangs', things=[('things/book-blue', -308, -110, 0), ('things/book-red', -305, -109, .075), ('things/book-yellow', -309, -108, .15), ('things/lantern', -168, -150, 0)]),
     'gate': dict(board=(.6135, .2545, .082, .03, 1.), how='hangs', things=[('garden/things/arch-red', 292, -232, 0)]),
     'sea': dict(board=(.2925, .4665, .104, .02, 1.), how='hangs', things=[('adventure/chest-closed', -442, -180, 0)]),
