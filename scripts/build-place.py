@@ -16,14 +16,14 @@ ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('build_island', Path(__file__).with_name('build-island.py')); island = importlib.util.module_from_spec(spec); spec.loader.exec_module(island)
 noise, fbm, step, on, GPU = island.noise, island.fbm, island.step, island.on, island.GPU
 
-NAME = sys.argv[1]; TALL = NAME == 'summit'  # a way of 43 rows up a mountain: a tall picture, seen from far away and more from above
+NAME = sys.argv[1]; TALL = NAME == 'summit'  # a way of 43 rows up a mountain: a tall picture, seen from far away, so that its upper half is not seen from below
 WIDE, HIGH = (1920, 3424) if TALL else (3072, 2304)
 CELL, ROW = 6., 6.9          # how wide a square is, and how far one row lies behind the other
-RISE, STEP_UP = (4.4, 4.) if TALL else (1.45, 2.6)    # so much higher lies every row than the one before it; and a terrace above the one it is entered from
-DOWN, AWAY = (math.radians(32), 900.) if TALL else (math.radians(20), 250.)  # how steeply the eye looks down, and how far away the middle of the picture is
-UP = .1278 if TALL else .1935  # half of what it sees upright, for one metre of the way it looks
+RISE, STEP_UP = 2. if TALL else 1.45, 2.6    # so much higher lies every row than the one before it; and a terrace above the one it is entered from
+DOWN, AWAY = math.radians(20), 900. if TALL else 250.  # how steeply the eye looks down, and how far away the middle of the picture is
+UP = .1395 if TALL else .1935  # half of what it sees upright, for one metre of the way it looks
 C, S = math.cos(DOWN), math.sin(DOWN)
-SEA_ENDS, NEAREST = AWAY + 220, AWAY - 120  # so far away the sea lies in the haze and the sky begins
+SEA_ENDS, NEAREST = AWAY + (360 if TALL else 220), AWAY - 120  # so far away the sea lies in the haze and the sky begins
 LOW = 1.6                    # the lowest row lies so high above the sea
 
 import time; T0 = time.time()
@@ -50,13 +50,16 @@ def wild(c, r):
     return (c < 1 or c > W - 2) and math.sin(r * .9 + (3 if c < 1 else 0) + SEED) > .1
 KIND = {'~': 0, '=': 1, 'B': 1, 'T': 2, 'R': 3}  # 4: ground, 2: what is wild, too
 
+def swing(c, r, sin=math.sin):
+    """on a long way the terraces swing up and down; what lies there swings with them, the water, too"""
+    return 5.5 * sin(c * .36 + r * .23) if TALL else 0.
 def bent(c, r):
     """the middle of a square in the landscape: x, d. Pushed aside, so that rows are no rows"""
     a = math.sin(c * 1.3 + r * 2.1 + SEED) + math.sin(c * .5 - r * .9 + 2 * SEED); b = math.sin(c * 1.9 - r * 1.1 + 3 * SEED) + math.sin(c * .43 + r * .7 + SEED)
-    return (c - (W - 1) / 2) * CELL + .6 * a + 2.6 * math.sin(r * .55 + SEED) + 1.1 * math.sin(r * 1.23), (H - 1 - r) * ROW + .5 * b + 2. * math.sin(c * .45 + SEED)
+    return (c - (W - 1) / 2) * CELL + .6 * a + 2.6 * math.sin(r * .55 + SEED) + 1.1 * math.sin(r * 1.23), (H - 1 - r) * ROW + .5 * b + 2. * math.sin(c * .45 + SEED) + swing(c, r)
 CELLS = [(c, r, 2 if wild(c, r) else 1 if (c, r) in FORDS else KIND.get(sign(c, r), 4)) for r in range(-4, H + 3) for c in range(-4, W + 4)]
 SPOTS = [bent(c, r) for c, r, _ in CELLS]
-FAR_BACK = (H - 1) * ROW; MIDDLE = (0., LOW + RISE * (H - 1) / 2 + 2., FAR_BACK / 2 + 7.5); EYE = (0., MIDDLE[1] + AWAY * S, MIDDLE[2] - AWAY * C)
+FAR_BACK = (H - 1) * ROW; MIDDLE = (0., LOW + RISE * (H - 1) / 2 + (17. if TALL else 2.), FAR_BACK / 2 + 7.5); EYE = (0., MIDDLE[1] + AWAY * S, MIDDLE[2] - AWAY * C)
 
 def terraces():
     """what hangs together is a terrace; one that is entered from below lies higher than the one before it -> how much higher every square lies"""
@@ -97,6 +100,7 @@ def terraces():
 LIFT = terraces()
 def rise(d): return LOW + RISE * d / ROW
 def stands_at(c, r): return rise(bent(c, r)[1]) + LIFT[c, r]
+def calm(c, r): return stands_at(c, r) - RISE / ROW * swing(c, r)  # without the swing
 
 def reaches():
     """the river in calm reaches, with a fall between two rows where it is narrow -> [(from here on up, d, how high its water stands)], from the lowest to the highest"""
@@ -104,8 +108,9 @@ def reaches():
     for r in sorted(rows, reverse=True):
         narrow = len(rows[r]) == 1 and len(rows.get(r + 1, [0])) == 1
         if low is None or r + 1 not in rows or (narrow and long_ >= 2):  # a pond further up has a height of its own
-            banks = [stands_at(c + a, r) for c in rows[r] for a in (-1, 1) if (c + a, r) in LIFT and WAY(sign(c + a, r)) and (c + a, r) not in FORDS] or [stands_at(c, r) for c in rows[r] if (c, r) in FORDS] or [rise(bent(rows[r][0], r)[1])]
-            out.append(((H - 1 - r - .5) * ROW, min(banks) - .55)); low, long_ = r, 0
+            banks = [calm(c + a, r) for c in rows[r] for a in (-1, 1) if (c + a, r) in LIFT and WAY(sign(c + a, r)) and (c + a, r) not in FORDS] or [calm(c, r) for c in rows[r] if (c, r) in FORDS] or [rise(bent(rows[r][0], r)[1])]
+            front = [calm(c, r + 1) + .35 for c in rows[r] if (c, r + 1) in LIFT and WAY(sign(c, r + 1)) and not across(c, r + 1)]  # nor does it stand far above the bank before it
+            out.append(((H - 1 - r - .5) * ROW, min([min(banks) - .55, *front]))); low, long_ = r, 0
         long_ += 1
     return out
 REACHES = reaches()
@@ -130,6 +135,7 @@ def worked_out():
     cliff = coast ** .45 * (1 - front) + (.72 * beach + .28 * coast) * front; h = dunes + (h - dunes) * cliff  # low in front it is a beach, further up a cliff
     level_ = torch.full_like(h, REACHES[0][1] if REACHES else -20.); wave = 1.2 * (noise(X / 3 + 11, D / 9) - .5)
     for (_, below), (start, above) in zip(REACHES, REACHES[1:]): level_ = level_ + (above - below) * step(-.5, .5, D + wave - start)
+    if TALL: level_ = level_ + RISE / ROW * swing(X / CELL + (W - 1) / 2, H - 1 - D / ROW, torch.sin)
     narrow = river + .16 * (noise(X / 7 + 4, D / 5) - .5); bed = step(.46, .62, narrow); h = h + (torch.minimum(h, level_ - .9) - h) * bed
     water = torch.where(narrow > .34, level_, torch.full_like(h, -20.)); water = torch.where(sea > (.5 if not SAND_SEA else .7), torch.full_like(h, -20.), water)
     if CAVE: global BEHIND; BEHIND = beyond_openings(h, X, D); return torch.maximum(h, cave_wall(X, D)), water, part
@@ -157,6 +163,7 @@ def beyond_openings(ground, X, D):
 NET = (2600, 2600); LAND = (-170., 170., -34., FAR_BACK + 200 if TALL else 340.)
 # x, d, height, half as wide, half as long, how much it leans
 BEYOND = [(-46, FAR_BACK + 46, 40, 74, 58, .3), (4, FAR_BACK + 84, 36, 66, 66, -.2), (54, FAR_BACK + 50, 34, 66, 52, -.35), (-104, FAR_BACK + 66, 22, 46, 44, .2), (112, FAR_BACK + 74, 18, 50, 46, .1)]
+if TALL: BEYOND = [(-62, FAR_BACK + 120, 128, 60, 50, .3), (58, FAR_BACK + 130, 122, 70, 50, -.25), (6, FAR_BACK + 150, 112, 90, 46, .1)]  # one stands on the mountain: only its neighbours look over the rim
 def of_net(net, x, d):
     u, v = (x - LAND[0]) / (LAND[1] - LAND[0]) * 2 - 1, (d - LAND[2]) / (LAND[3] - LAND[2]) * 2 - 1
     return torch.nn.functional.grid_sample(net[None, None], torch.stack([v, u], -1)[None], align_corners=True, padding_mode='border')[0, 0]
@@ -206,7 +213,7 @@ def grown():
     def wood(x, d, most):  # what blocks the way there, never the same twice
         if CAVE:
             if NAME == 'crystal' and RNG.random() < .5: return crystals(x, d, min(most, RNG.uniform(3, 6.5)))
-            if d > FAR_BACK + 2 and RNG.random() < .22: return put('post', x, d, RNG.uniform(1.1, 2.3), 60, (.46, .43, .41), -1, RNG.uniform(-.03, .03))  # a column up to the roof
+            if d > FAR_BACK + 2 and RNG.random() < .22: return put('post', x, d, RNG.uniform(1.1, 2.3), 64, (.46, .43, .41), -1, RNG.uniform(-.03, .03), rise(FAR_BACK) - 2)  # a column up to the roof
             if RNG.random() < .55: spikes(x, d, max(1.1, min(most, RNG.uniform(1.8, 5) if RNG.random() < .7 else RNG.uniform(6, 11))), int(RNG.integers(2, 6)))
             return rock(x + RNG.uniform(-2, 2), d + RNG.uniform(-1.5, .4), RNG.uniform(.9, 2.2), min(max(.9, most), RNG.uniform(1, 2.6)))
         if SAND_SEA:
@@ -383,12 +390,12 @@ def paint(rx, ry, rz, far, kind):
         cut = part_of(tx + a, ty, td + a, a * 4)
         if cut: X, Y, D = x[cut], y[cut], d[cut]; shadow[cut] *= 1 - .6 * (kind[cut] <= 3) * torch.exp(-(((X - tx - a * .8) / (a * 1.1)) ** 2 + ((D - td - a * .6) / (a * .9)) ** 2) * 1.2) * ((Y - ty).abs() < 4)
     if CAVE: return cave_light(x, y, d, far, kind, colour, normal, light)
-    lit = colour * (on([.50, .55, .70]) + on([.66, .58, .42]) * (light * shadow)[..., None]); lit = mixed(lit, on([.86, .93, .95]), .92 * step(AWAY + 20, SEA_ENDS * .97, far))
+    lit = colour * (on([.50, .55, .70]) + on([.66, .58, .42]) * (light * shadow)[..., None]); lit = mixed(lit, on([.86, .93, .95]), .92 * step(AWAY + (120 if TALL else 20), SEA_ENDS - 14, far))
     up = ((torch.arange(HIGH, device=GPU) / HIGH) / .12).clamp(0, 1)[:, None].expand(HIGH, WIDE); lit = torch.where((kind == 0)[..., None], mixed(many([.55, .76, .90]), on([.86, .93, .95]), up), lit); return (lit.clamp(0, 1) * 255).byte().cpu().numpy()
 
 def cave_light(x, y, d, far, kind, colour, normal, light):
     """a cave is lit through its openings: warm or cool light that falls in, and little from above"""
-    lit = colour * (on([.44, .47, .56]) + on([.44, .42, .38]) * light[..., None]); mist = torch.zeros_like(colour); lit = lit * (1 - .45 * step(26, 74, y) * (kind == 2))[..., None]
+    lit = colour * (on([.56, .59, .67]) + on([.52, .50, .45]) * light[..., None]); mist = torch.zeros_like(colour); lit = lit * (1 - .45 * step(26, 74, y) * (kind == 2))[..., None]
     for ax, foot, wide, high, glow in OPENINGS:
         to = torch.stack([ax - x, foot + high * .45 - y, FAR_BACK + 6 - d], -1); gone = to.norm(dim=-1); facing = ((normal * to).sum(-1) / gone).clamp(0, 1) * .8 + .2; lit = lit + colour * on(glow) * (1.5 * facing / (1 + (gone / (wide * 2.3)) ** 2))[..., None]
         near = ((x - ax).abs() < wide * 1.7)[..., None]; mist = torch.where(near, on(glow) * .98, mist)
