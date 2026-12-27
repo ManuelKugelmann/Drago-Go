@@ -7,6 +7,7 @@
 // takes: so much of the ground's own colour it takes on, 0 to 1: the same heap is pale in one desert and red in another.
 const built = { sunk: 0.03, shade: 1, soft: 0.7 };
 const round = (foot, tall = 0.8) => ({ foot, deep: 0.8, tall, sunk: 0.22, shade: 0.7, soft: 0.4 });
+const block = (foot) => ({ ...round(foot), sunk: 0.18 }); // a rock with a broad foot
 const heap = (foot) => ({ foot, deep: 0.6, tall: 0.7, sunk: 0.14, runs: 0.175, shade: 0, soft: 0.8 }); // of the ground itself: it grows out of it
 const thin = (foot, deep = 0.3) => ({ foot, deep, tall: 0.6, sunk: 0.07, shade: 0.35, soft: 0.6 });
 const trunk = (foot) => ({ foot, deep: 1, tall: 0.5, grows: true, sunk: 0.03, shade: 0.7, soft: 0.6 });
@@ -25,6 +26,14 @@ export const EXTENTS = {
     'encounter/rock-sand': round(0.59),
     'encounter/rock-fire': round(0.59),
     'adventure/snow-rock': round(0.72),
+    'encounter/rock-2': block(0.7),
+    'encounter/rock-3': block(0.74),
+    'encounter/rock-sand-2': block(0.7),
+    'encounter/rock-sand-3': block(0.74),
+    'encounter/rock-fire-2': block(0.7),
+    'encounter/rock-fire-3': block(0.74),
+    'adventure/snow-rock-2': block(0.71),
+    'adventure/snow-rock-3': block(0.73),
     'encounter/sand': { ...heap(0.73), takes: 0.8 },
     'encounter/spikes-fire': heap(0.92),
     'encounter/spikes-fire-slim': heap(0.99),
