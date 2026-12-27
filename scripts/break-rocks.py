@@ -47,7 +47,7 @@ def crystal(_, state):
     return canvas
 
 
-def trunk(canvas, rng, x0, y0, x1, y1, thick, moss=1.0, cracks=(), left=True, right=False, stub=None):
+def trunk(canvas, rng, x0, y0, x1, y1, thick, moss=1.0, cracks=(), left=True, right=False, rim=1.6):
     """A trunk from its cut end (left) to the other one: bark with long ridges, moss on its back."""
     import cv2
     from carving import KEY, WARM, moss_on
@@ -60,7 +60,7 @@ def trunk(canvas, rng, x0, y0, x1, y1, thick, moss=1.0, cracks=(), left=True, ri
     rgb = rgb + np.array((74, 40, 10)) * np.clip(n @ WARM - 0.35, 0, 1)[..., None]; inside = cv2.distanceTransform(mask.astype(np.uint8), cv2.DIST_L2, 5) / FINE
     if not right: raw = np.clip((u - long - jag + 13 + 5 * noise(rng, h, w, 2.4 * FINE, 9 * FINE)) / 2, 0, 1)[..., None]; fibre = PALE * (0.84 + 0.12 * np.round(noise(rng, h, w, 1.6 * FINE, 30 * FINE)))[..., None]; rgb = rgb * (1 - raw) + fibre * raw
     for points in cracks: rgb = crack(rgb, points, u, v, ink, dict(WOOD, light=PALE), FINE)
-    rim = np.clip((1.6 - inside) / 0.7 + 0.5, 0, 1)[..., None] * 0.86; rgb = rgb * (1 - rim) + ink * rim; ring = np.hypot(u / 0.42, v) / r + 0.03 * noise(rng, h, w, 6 * FINE, 6 * FINE)
+    edge = np.clip((rim - inside) / 0.7 + 0.5, 0, 1)[..., None] * 0.86; rgb = rgb * (1 - edge) + ink * edge; ring = np.hypot(u / 0.42, v) / r + 0.03 * noise(rng, h, w, 6 * FINE, 6 * FINE)
     if left:
         a = np.clip((0.99 - ring) * r * 0.9, 0, 1)[..., None]; year = 0.90 + 0.10 * np.sin(ring * r * 0.95); face = PALE * year[..., None] * (1.02 - 0.16 * np.clip(v / r, -1, 1))[..., None]; bark = np.clip((ring - 0.86) / 0.03, 0, 1)[..., None]; face = face * (1 - bark) + mid * 0.8 * bark
         for lean in (0.7, 2.6, 4.4): beam = np.clip(0.8 - np.abs(np.sin(np.arctan2(v, u / 0.42) - lean)) * ring * r * 0.5, 0, 1) * (np.cos(np.arctan2(v, u / 0.42) - lean) > 0) * (ring < 0.7); face = face * (1 - 0.5 * beam[..., None]) + ink * 0.5 * beam[..., None]
@@ -101,12 +101,18 @@ def roots(_, state):
 
 def material(name, _):
     canvas, rng = Canvas(128, 128), np.random.default_rng(3)
-    if name == 'material-stone': body(canvas, faces(rng, 58, 50, 44, ((-0.55, -1, 0.75, 0.80), (0.95, 0.1, 0.5, 0.84), (-0.3, 0.35, 1, 0.80)), around=6, front=1), 64, 78, rng, soft=1.6, line=2.2, wash=0.3, rough=0.6)
-    elif name == 'material-wood': trunk(canvas, rng, 30, 46, 112, 34, 42, 0, right=True); trunk(canvas, rng, 27, 92, 114, 80, 50, 0, right=True)
+    if name == 'material-stone': 
+        body(canvas, faces(rng, 26, 21, 20, around=7, front=4), 100, 100, rng, soft=1.4, line=0.9, wash=0.5, rough=0.7, contact=0.5)
+        body(canvas, faces(rng, 50, 45, 40, ((-0.55, -1, 0.75, 0.80), (0.95, 0.1, 0.5, 0.84), (-0.3, 0.35, 1, 0.80)), around=7, front=3), 56, 74, rng, soft=1.6, line=1.0, wash=0.5, rough=0.7)
+        body(canvas, faces(rng, 17, 12, 12, around=7, front=4), 84, 113, rng, soft=1.2, line=0.9, wash=0.6, rough=0.7, contact=0.5)
+    elif name == 'material-wood': trunk(canvas, rng, 36, 52, 113, 41, 42, 0, right=True, rim=0.8); trunk(canvas, rng, 24, 96, 111, 84, 50, 0, right=True, rim=0.8)
     else:
-        straw = dict(dark=(112, 100, 52), mid=(170, 156, 84), light=(222, 210, 140), wash=(140, 120, 60), line=(66, 56, 32))
-        for i in range(26): t = (i * 11 % 26) / 25 * 2 - 1; bow = rng.uniform(-4, 4); tube(canvas, [(64 + t * (15 + 40 * abs(s) ** 1.5) + bow * s, 64 + 55 * s * (1 - 0.13 * t * t), 7.2 - 2.6 * abs(s)) for s in np.linspace(-1, 1, 15)], straw, 1.0, 0.18)
-        band = dict(dark=(120, 74, 48), mid=(176, 118, 72), light=(228, 176, 116), wash=(0, 0, 0), line=(58, 36, 28)); tube(canvas, [(43 + 42 * t, 61 + 8 * np.sin(np.pi * t), 9) for t in np.linspace(0, 1, 12)], band, 1.8, 0.5); tube(canvas, [(43 + 42 * t, 70 + 8 * np.sin(np.pi * t), 9) for t in np.linspace(0, 1, 12)], band, 1.8, 0.3)
+        straw = dict(dark=(104, 92, 50), mid=(166, 152, 88), light=(220, 208, 146), wash=(140, 120, 60), line=(72, 62, 38))
+        for i in range(44):  # stalks, thin towards their ends, no two of one length or tone
+            t = (i * 19 % 44) / 43 * 2 - 1; bow, up, down, tone = rng.uniform(-6, 6), rng.uniform(0.86, 1.04), rng.uniform(0.84, 1.0), rng.uniform(0.84, 1.10)
+            tube(canvas, [(64 + t * (13 + 40 * abs(s) ** 1.6) + bow * s * abs(s), 64 + 55 * s * (1 - 0.13 * t * t), 4.6 - 3.0 * abs(s) ** 1.5) for s in np.linspace(-up, down, 15)], {k: v if k == 'line' else tuple(min(255, c * tone) for c in v) for k, v in straw.items()}, 0.45, 0.22)
+        band = dict(dark=(112, 72, 50), mid=(160, 110, 74), light=(208, 162, 116), wash=(0, 0, 0), line=(62, 42, 34))
+        for y in (58, 64, 70): tube(canvas, [(46 + 36 * t, y + 6 * np.sin(np.pi * t) + 1.5 * t, 6.2) for t in np.linspace(0, 1, 12)], band, 0.6, 0.35)
     return canvas
 
 
