@@ -29,13 +29,13 @@ import { KEPT, drawLight, fadeOf, lightTowards } from '../light.js';
 import { lookOf } from '../look.js';
 import { approach, passable, thingAt } from '../rules.js';
 import { drawThing } from '../things.js';
-import { RESTS, cameraOver, crossingAt, freeMiddle, groundAt, inPainting, lyingAt, placeOn, rowsCloser, seenAt, tapOn } from './place.js';
+import { RESTS, cameraOver, crossingAt, freeMiddle, groundAt, gapAt, inPainting, lyingAt, placeOn, rowsCloser, seenAt, tapOn } from './place.js';
 
 const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
-const GROWN = { gate: 1.2, guardian: 1.2 }; // what closes a gap in a rock step is as wide as the gap
+const CLOSES = { kinds: ['gate', 'guardian'], fills: 0.75, least: 0.6, most: 1.3, look: 2 }; // what closes a gap in the rock is as wide as its gap: so much of it, in squares; at most so many squares the gap is looked for
 const FOOT = 0.1; // share of a thing's picture that lies under its foot
-const ROOTS = 0.12; // squares over which a thing's lower edge runs out into the ground: its picture ends in a straight line
+const ROOTS = 0.12; // squares over which a thing's lower edge runs out into the ground: its picture ends in a straight line; a bush in tufts, as into grass, where the place is not of rock
 const NEARER = { thing: 1, dragon: 1.6 }; // metres before its place on the ground: nothing stands in the ground
 const LIFT = 0.25; // metres what lies on the ground is above it
 const SHADE = { wide: 1.1, deep: 0.62, dragon: 1.25 }; // squares: the shade on the ground under what stands there, darkest at its foot
@@ -58,10 +58,11 @@ export function createPainted(scene, { lost, ready, inSight }) {
     let stage = null;
     try { stage = createStage(glass, { patient: true }); } catch (error) { console.warn(error); }
     if (!stage) return null;
-    const { cell, up } = place, air = lookOf(island).air, shade = shadowPicture(), glint = shineOf(GLINT.colour), ringMark = ringPicture(), lean = createLean();
+    const { cell, up } = place, { air, closed } = lookOf(island), shade = shadowPicture(), glint = shineOf(GLINT.colour), ringMark = ringPicture(), lean = createLean();
     const shown = new Map(), upright = new Map(), lain = new Map(), lights = new Map(), nightly = fadeOf(island.theme, 'night');
     const flatter = rowsCloser(place), small = place.unit.map((side) => Math.round((TONE.px * side) / Math.min(...place.unit)));
-    let tones = null;
+    const widths = new Map();
+    let tones = null, net = null;
     let hung = false, size = null, seen = null, look = null, view = null, free = 0, drawn = null, last = null, dressed = null;
     let byHand = false, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, sighted = false;
     let held = null, release = null, pressed = 0, dragged = false;
@@ -80,6 +81,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
         const name = `deep/place-${island.id}`, most = pixelsAcross(place.unit, window.innerWidth, window.innerHeight, sceneRatio(), RESTS);
         const [painting, relief] = await Promise.all([unpacked(artPath(name), most), fetch(numbersPath(name)).then((answer) => answer.json()).then((one) => ({ ...one, far: unpackFar(one) }))]);
         if (!stage) return letGo(painting);
+        net = relief;
         stage.mesh('place', netMesh(place, relief), painting); // solid: what lies on the ground is laid over it
         try { tones = canvasOf(...small, (ctx) => ctx.drawImage(painting, 0, 0, ...small)).getContext('2d').getImageData(0, 0, ...small).data; } catch { /* things keep their own colours */ }
         const fine = await stage.ready();
@@ -117,10 +119,17 @@ export function createPainted(scene, { lost, ready, inSight }) {
         return tones ? [tones[from] / 255, tones[from + 1] / 255, tones[from + 2] / 255, TONE.share] : [0, 0, 0, 0];
     }
 
+    // How much larger or smaller than usual a thing is: a gate or a guardian fits the gap in the rock it stands in, measured on the relief.
+    function grownOf(thing) {
+        if (!CLOSES.kinds.includes(thing.kind) || !net) return 1;
+        if (!widths.has(thing.id)) widths.set(thing.id, Math.min(CLOSES.most, Math.max(CLOSES.least, (CLOSES.fills * gapAt(place, net, groundOf(thing), CLOSES.look * cell)) / cell)));
+        return widths.get(thing.id);
+    }
+
     function stand(thing, at, picture) {
-        const grown = GROWN[thing.kind] ?? 1;
+        const grown = grownOf(thing);
         upright.set(thing.id, picture);
-        stage.sheet(thing.id, { at: before(at, NEARER.thing), width: UPRIGHT.wide * cell * grown, height: UPRIGHT.tall * cell * grown, below: FOOT, foot: ROOTS * cell, tufts: thing.kind === 'bush', picture, light: [1, 1, 1, pale * KEPT], haze: toneAt(at) });
+        stage.sheet(thing.id, { at: before(at, NEARER.thing), width: UPRIGHT.wide * cell * grown, height: UPRIGHT.tall * cell * grown, below: FOOT, foot: ROOTS * cell, tufts: thing.kind === 'bush' && !closed, picture, light: [1, 1, 1, pale * KEPT], haze: toneAt(at) });
         lie(`${thing.id} shade`, at, SHADE.wide * grown, SHADE.deep * grown, shade);
     }
 
@@ -300,7 +309,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             const shrine = island.things.find((thing) => thing.kind === 'shrine'), seat = at(shrine);
             if (scene.found) return drawFound(ctx, size, scene.found, { x: seat.x, y: seat.y - seat.unit * (1 - SEAT), unit: seat.unit });
-            const horizon = Math.max(0, sees([0, place.unit[1] * 0.25, -cell * 8]).y);
+            const horizon = Math.max(0, sees([0, place.unit[1] * (0.5 - (place.sky ?? 0)), 0]).y); // where the painting's sky ends; in a cave there is none
             drawStars(ctx, size, horizon, gaze);
             // the end of the story is told in the plane the shrine stands in
             const plane = { island, width, height, tile: seat.unit, cameraX: (shrine.x + 0.5) * seat.unit - seat.x, cameraY: (shrine.y + 1) * seat.unit - seat.y };
@@ -318,7 +327,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
         tileAt(x, y) {
             if (!view) return { x: -1, y: -1 };
             const things = island.things.map((thing) => {
-                const at = groundOf(thing), spot = at && sees(at), wide = spot && spot.unit * cell * (GROWN[thing.kind] ?? 1);
+                const at = groundOf(thing), spot = at && sees(at), wide = spot && spot.unit * cell * grownOf(thing);
                 if (!spot) return null;
                 const flat = LYING(thing) || (drawn && passable(island, drawn, thing.x, thing.y)); // what is walked over is as flat as the ground
                 return { tile: { x: thing.x, y: thing.y }, left: spot.x - wide / 2, right: spot.x + wide / 2, top: spot.y - (flat ? wide / 4 : wide * 0.9), bottom: spot.y + (flat ? wide / 4 : wide * 0.1) };

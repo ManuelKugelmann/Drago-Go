@@ -1,8 +1,10 @@
 // The adventure's places as painted landscapes: where their squares lie, how the painting hangs in a window, where a tap goes.
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { RESTS, atRest, cameraOver, crossingAt, groundAt, inPainting, lyingAt, placeOn, rowsCloser, seenAt, tapOn } from '../src/adventure/painted/place.js';
+import { RESTS, atRest, cameraOver, crossingAt, groundAt, gapAt, inPainting, lyingAt, placeOn, rowsCloser, seenAt, tapOn } from '../src/adventure/painted/place.js';
 import { LANDSCAPES } from '../src/data/landscapes.js';
+import { unpackFar } from '../src/kit/net.js';
 import { ISLANDS } from '../src/data/islands.js';
 import { readIsland } from '../src/adventure/rules.js';
 import { within } from '../src/kit/pan.js';
@@ -184,4 +186,23 @@ test('a point of the room is found in the painting: the middle in its middle, th
     const [far] = inPainting(place, [wide / 4, 0, -place.away]);
     assert.ok(near(far, 0.625)); // twice as far from the eye, half as far from the middle
     for (const row of place.spots) for (const spot of row) if (spot) assert.ok(inPainting(place, spot).every((share) => share > 0 && share < 1), `${spot} lies beside the painting`);
+});
+
+test('the gap a gate or a guardian stands in is measured on the relief; open ground has none', () => {
+    for (const { id, place, island } of places) {
+        const one = JSON.parse(readFileSync(new URL(`../public/art/deep/place-${id}.json`, import.meta.url), 'utf8')), net = { ...one, far: unpackFar(one) }, most = 2 * place.cell;
+        const gap = (thing) => gapAt(place, net, groundAt(place, thing.x, thing.y), most);
+        for (const thing of island.things.filter(({ kind }) => kind === 'gate' || kind === 'guardian')) {
+            const wide = gap(thing);
+            assert.ok(wide > 0.5 * place.cell && wide <= most, `${id} ${thing.id}: a gap of ${wide} m`);
+        }
+        const open = island.things.filter(({ kind }) => kind === 'chest' || kind === 'bush' || kind === 'shrine').map(gap);
+        assert.ok(open.filter((wide) => wide === most).length >= open.length * 0.6, `${id}: chests and bushes stand in gaps: ${open.map((wide) => wide.toFixed(1))}`);
+    }
+    // a flat net: no gap anywhere; a wall on one side ends it there
+    const flat = { unit: [100, 100], away: 100, cell: 5, up: [0, 0, 1] }, level = { columns: 10, rows: 10, far: new Float32Array(121).fill(100) };
+    assert.equal(gapAt(flat, level, [0, 0, 0], 10), 10);
+    const walled = { ...level, far: level.far.map((far, n) => (n % 11 >= 6 ? 90 : far)) }; // from 10 m right of the middle on the land is 10 m nearer
+    const wide = gapAt(flat, walled, [0, 0, 0], 20);
+    assert.ok(wide > 10 && wide < 11.5, `${wide}`);
 });
