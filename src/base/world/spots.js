@@ -6,6 +6,7 @@ import { unpackLayer } from '../../scene3d/relief.js';
 export const TALL = 2;
 /** The shape of every painted world, width / height. */
 export const PAINTED = 768 / 1344;
+export const WIDE = 0.7, PAINTED_WIDE = 128 / 84; // a window of this shape and wider ones show the painting that goes on to both sides, and the shape of that one
 
 const BEHIND = 0.96; // what is painted nearer than this share of its way hides it: the ground under its feet does not
 

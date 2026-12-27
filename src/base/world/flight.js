@@ -25,10 +25,20 @@ export function cameraOn({ outside, inside, close }, at, sway = [0, 0]) {
 }
 
 const BEDSIDE = 1.5; // so much farther away than from a dragon that has come: one sees its bed as well
-/** The flight to a dragon that stays in its bed: the camera comes to it, as it looks at one that has come to the front. home: { at, tall } */
+const ENLARGED = 2.3; // a bed far off is painted small: it is never seen more than so many times as large as the painter saw it
+/**
+ * The flight to a dragon that stays in its bed: the camera comes to it on the line on which the painter saw it, or the painting would be stretched around it, and
+ * only so near that nothing beyond the painting's edge comes into sight. It lies as low in the window as one that has come to the front. home: { at, tall }
+ */
 export function toBed(flight, home) {
-    const share = (home.tall / TALL) * BEDSIDE, beside = (point) => point.map((value, i) => home.at[i] + (value - flight.front[i]) * share);
-    return { ...flight, close: { ...flight.close, eye: beside(flight.close.eye), target: beside(flight.close.target) } };
+    const { eye, target, fov } = flight.close, line = flight.inside.eye.map((value, i) => value - home.at[i]), far = Math.hypot(...line), back = line.map((value) => value / far);
+    const half = Math.tan((fov * Math.PI) / 360), away = Math.max(far / ENLARGED, Math.hypot(...eye.map((value, i) => value - flight.front[i])) * (home.tall / TALL) * BEDSIDE);
+    const aside = Math.atan2(-back[0], back[2]), edge = Math.atan(flight.seen); // which way the painter turned to it, and where the painting ends
+    const opens = Math.max((half * away) / far, Math.min(half, Math.tan(Math.max(0, edge - Math.abs(aside))) / flight.aspect)), near = Math.min(far, (half * away) / opens);
+    const free = Math.max(0, edge - Math.atan(opens * flight.aspect)), turn = Math.min(free, Math.max(-free, aside));
+    const down = (to) => Math.atan2(eye[1] - to[1], eye[2] - to[2]), low = Math.atan((Math.tan(down(flight.front) - down(target)) * opens) / half), look = Math.asin(back[1]) - low;
+    const at = home.at.map((value, i) => value + back[i] * near), ahead = [Math.sin(turn) * Math.cos(look), -Math.sin(look), -Math.cos(turn) * Math.cos(look)];
+    return { ...flight, close: { fov: (Math.atan(opens) * 360) / Math.PI, eye: at, target: at.map((value, i) => value + ahead[i] * near) } };
 }
 
 const LEAPS = 0.45, LEAP = 0.9; // over the rim of a nest: until so far on its way, and so high, world units

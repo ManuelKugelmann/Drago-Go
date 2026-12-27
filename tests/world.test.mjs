@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
-import { CLOSE, INSIDE, cameraOn, dragonOn, facingAt } from '../src/base/world/flight.js';
+import { CLOSE, INSIDE, cameraOn, dragonOn, facingAt, toBed } from '../src/base/world/flight.js';
 import { flightIn } from '../src/base/world/framing.js';
 import { bowOf, dragonBody, homesIn, placesIn, restingAt, roomOnWay, standsIn, thingsIn } from '../src/base/world/room.js';
-import { PAINTED, TALL, depthIn, nestAway, reach } from '../src/base/world/spots.js';
+import { PAINTED, TALL, WIDE, depthIn, nestAway, reach } from '../src/base/world/spots.js';
 import { THINGS } from '../src/base/things.js';
 import { ROOMS } from '../src/data/base.js';
 import { WORLDS } from '../src/data/worlds.js';
 import { extentsOf } from '../src/dragons/extents.js';
-import { camera, project } from '../src/scene3d/maths.js';
+import { camera, project, rayThrough } from '../src/scene3d/maths.js';
 import { gapBetween } from '../src/space/gap.js';
 import { posed } from '../src/space/solids.js';
 
@@ -162,4 +162,19 @@ test('at home it looks towards the middle, before the child to the right, on its
     const front = WORLDS.nests.flight.front, far = (x) => ({ at: [x, 0, -14], tall: TALL, nest: null });
     assert.deepEqual([facingAt(far(1), front, INSIDE, true), facingAt(far(-1), front, INSIDE, true), facingAt(far(1), front, CLOSE, true)], ['left', 'right', 'right']);
     assert.deepEqual([facingAt(far(0), front, 1.6, true), facingAt(far(0), front, 1.6, false)], ['front', 'back']);
+});
+
+test('to a dragon in bed the camera comes on the line on which the painter saw it, shows it as low as one that has come, and nothing beyond the painting', () => {
+    for (const { id, world, numbers } of ALL) for (const aspect of WINDOWS.filter((shape) => id.endsWith('wide') === shape > WIDE)) {
+        const flight = flightIn(world, aspect), seen = ({ eye, target, fov }) => camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect }), low = (close, at) => project(seen(close), at).y;
+        assert.ok(Math.abs(flight.seen - (reach(world.picture) / 2) * (numbers.columns / numbers.rows)) < 1e-3, id);
+        for (const home of homesIn(world)) {
+            const { close } = toBed(flight, home), painter = flight.inside.eye, far = Math.hypot(...painter.map((v, i) => v - home.at[i])), near = Math.hypot(...close.eye.map((v, i) => v - home.at[i]));
+            close.eye.forEach((v, i) => assert.ok(Math.abs(v - (home.at[i] + ((painter[i] - home.at[i]) * near) / far)) < 1e-6, id));
+            assert.ok(near <= far + 1e-9, id);
+            assert.ok(Math.abs(low(close, home.at) - low(flight.close, flight.front)) < 0.02, `${id}: ${low(close, home.at)}, ${low(flight.close, flight.front)}`);
+            assert.ok(Math.abs(project(seen(close), home.at).x) < 0.45, `${id} at ${aspect}: ${project(seen(close), home.at).x} aside`);
+            for (const side of [-1, 1]) { const [x, , z] = rayThrough(seen(close), side, 0); assert.ok(Math.abs(x / z) < flight.seen * 1.03, `${id} at ${aspect}: ${x / z} beyond the edge at ${flight.seen}`); }
+        }
+    }
 });

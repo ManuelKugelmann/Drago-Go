@@ -4,9 +4,8 @@ import { hangRelief } from '../../scene3d/relief.js';
 import { aroundOf } from '../../scene3d/around.js';
 import { pointsOf } from '../../unpacked.js';
 import { hangRims } from './rim.js';
-import { depthIn } from './spots.js';
+import { WIDE, depthIn } from './spots.js';
 
-const WIDE = 0.7; // a window of this shape and wider ones show the painting that goes on to both sides
 const SEES = 1.6; // so much wider than high a window sees, against the painter's eye, close up
 const SMALL = [24, 42]; // points of the painting that are enough to know its colours
 const SPARE = 0.3; // of the painting's width past each edge, for the swaying, and close up
