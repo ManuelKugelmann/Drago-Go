@@ -20,3 +20,18 @@ export function limbTurns(joints, ways) {
         return anglesOf(turn);
     });
 }
+
+/** The turns of a bone that gets the slope `to` and goes `round` to the side, over the ground, hung on one with the slope `before`. */
+export function laid(before, round, to) {
+    const c = Math.cos(before), s = -Math.sin(before), sr = Math.sin(round), cr = Math.cos(round), ct = Math.cos(to), st = Math.sin(to);
+    return [Math.atan2(-s * sr, cr), Math.asin(c * sr), Math.atan2(c * cr * st + s * ct, c * cr * ct - s * st)];
+}
+/** One turn after the other, each [axis, radians], the last one first -> [x, y, z, order] as a bone wants it. */
+export function joined(...turns) {
+    let all = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    for (const [axis, turn] of turns) {
+        const c = Math.cos(turn), s = Math.sin(turn), one = { x: [[1, 0, 0], [0, c, -s], [0, s, c]], y: [[c, 0, s], [0, 1, 0], [-s, 0, c]], z: [[c, -s, 0], [s, c, 0], [0, 0, 1]] }[axis];
+        all = all.map((row) => [0, 1, 2].map((k) => row[0] * one[0][k] + row[1] * one[1][k] + row[2] * one[2][k]));
+    }
+    return [Math.asin(Math.min(1, Math.max(-1, -all[1][2]))), Math.atan2(all[0][2], all[2][2]), Math.atan2(all[1][0], all[1][1]), 'YXZ'];
+}

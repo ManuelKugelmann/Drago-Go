@@ -88,6 +88,11 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     return { ...facing(), pose, spread: joy };
 
     function stood() {
+        const rears = Math.max(wave, joy, grasp && frame.meal ? frame.meal.holds : 0); // one that goes on four legs rises to use its hands and for joy
+        return rest.fours ? blended(poseOf(rest, 'stand', 0, own), upright({ ...rest, fours: false }), rears) : upright(rest);
+    }
+
+    function upright(rest) {
         const stance = STANCES[nature];
         if (!stance) return poseOf(rest, 'stand', 0, own);
         const pose = poseOf(rest, 'stand', 0, { ...own, lean: own.lean + stance.lean * DEGREE }), { turns } = pose;

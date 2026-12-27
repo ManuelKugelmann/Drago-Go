@@ -9,10 +9,11 @@ import { createAura } from './aura.js';
 import { FOOTING, spotsUnder } from './footing.js';
 import { graspOf, lipsOf } from './grasp.js';
 import { linesOf, unpacked } from './laid-file.js';
-import { poseOf, strideOf } from './poses.js';
+import { poseOf } from './poses.js';
 import { byAge, reshaped } from './reshape.js';
 import { bonesOf, NECK, surfaceOf } from './rig.js';
 import { measureOf, settled, STILL } from './settle.js';
+import { strideOf } from './steps.js';
 import { BODY, BROW, CLEAR, inAir, OUTLINE, SHADOW } from './shade.js';
 import { eyesOf, lashUniforms, marksOn, outOf, smirkOf, teethOf, tintOf } from './tint.js';
 
@@ -114,7 +115,7 @@ const plainTable = () => Uint8Array.from({ length: TABLE ** 3 * 4 }, (_, i) => {
 export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } = {}) {
     const { rig, map, skins, growths, head } = shared, own = dragon && rig.grow ? ownOf(shared, dragon, growth, fed) : null, geometry = own?.geometry ?? shared.geometry;
     const list = own?.bones ?? bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
-    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, curls: TAIL_CURLS[dragon?.species], wings: rig.wings, folded: own?.folds ? WING_TYPES[dragon.look.wingType].rest.pose : null }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = eyesOf({ ...EYES, ...rig.eye }, own && dragon.look, own ? growth : 1), defines = { ...(own && { OWN: 1 }), ...(own?.hided && { HIDED: 1 }), ...(head && { HEADED: 1 }) };
+    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, fours: dragon?.look?.gait === 'four', curls: TAIL_CURLS[dragon?.species], wings: rig.wings, folded: own?.folds ? WING_TYPES[dragon.look.wingType].rest.pose : null }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = eyesOf({ ...EYES, ...rig.eye }, own && dragon.look, own ? growth : 1), defines = { ...(own && { OWN: 1 }), ...(own?.hided && { HIDED: 1 }), ...(head && { HEADED: 1 }) };
     for (const { key, up, at } of list) {
         bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
         (up ? bones[up] : body).add(bones[key]);
@@ -195,7 +196,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
                 const lamp = lamps[i];
                 if (lamp) { tone.setRGB(...lamp.color).multiplyScalar(lamp.strength); uniforms.lampAt.value[i].set(...lamp.at); } else tone.setScalar(0);
             });
-            if (shadow.visible) spotsUnder(rest.at, (bone) => group.worldToLocal(bones[bone].getWorldPosition(here)).toArray(), shadow.position.y - LIES).forEach((spot, i) => spots[i].set(...spot));
+            if (shadow.visible) spotsUnder(rest.at, (bone) => group.worldToLocal(bones[bone].getWorldPosition(here)).toArray(), shadow.position.y - LIES, rest.fours).forEach((spot, i) => spots[i].set(...spot));
             toHead.multiplyMatrices(bones.head.matrixWorld, skeleton.boneInverses[headIndex]).invert();
             uniforms.eyeView.value.copy(view).transformDirection(toHead);
         },
