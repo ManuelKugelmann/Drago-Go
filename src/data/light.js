@@ -31,6 +31,7 @@ export const DUSK_THINGS = { snow: { dragon: [1, 0.96, 0.98], things: [0.98, 0.9
  */
 export const ADVENTURE_LIGHTS = {
     dusk: { dark: [1, 0.89, 0.75], pool: { reach: 3, color: [1, 0.95, 0.86] } },
+    snowDusk: { dark: DUSKS.snow.slice(0, 3), pool: { reach: 3, color: [1, 0.96, 0.98] } }, // or an island of snow would be one of sand
     night: { dark: [0.5, 0.6, 0.76], pool: { reach: 3.4, color: [1, 0.95, 0.82] } },
     cave: { dark: [0.62, 0.62, 0.84], pool: { reach: 3.4, color: [1, 0.96, 0.86] } },
     hall: { dark: [0.92, 0.92, 0.98], pool: { reach: 3.4, color: [1, 0.98, 0.94] } },
