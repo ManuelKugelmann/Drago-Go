@@ -4,6 +4,7 @@
 import { CATEGORIES } from '../data/dragons.js';
 import { WORLD_COLORS as C } from '../data/palette.js';
 import { drawStanding } from './art.js';
+import { bushLooks } from './bushes.js';
 import { SEAT } from './farewell.js';
 import { drawFunkel } from './funkel.js';
 import { thingPicture } from './thingsArt.js';
@@ -301,7 +302,14 @@ export function drawThing(ctx, island, state, thing, T, art, left = false, ringe
         done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', theme: island.theme, needs: thing.needs,
         turned: island.tiles[thing.y][thing.x - 1] === 'river',
     };
-    const painted = thingPicture(thing.kind, view, art);
+    const painted = thingPicture(thing.kind, view, art), look = bushLooks(island).get(thing.id), foot = [(thing.x + 0.5) * T, (thing.y + 0.96) * T];
+    if (look) { // a bush grows and turns about its foot
+        ctx.save();
+        ctx.translate(...foot);
+        ctx.scale(look.flip ? -look.grown : look.grown, look.grown);
+        ctx.translate(-foot[0], -foot[1]);
+    }
     if (painted) drawPainted(ctx, thing.kind, thing.x * T, thing.y * T, T, view, painted);
     else DRAW[thing.kind]?.(ctx, thing.x * T, thing.y * T, T, view);
+    if (look) ctx.restore();
 }
