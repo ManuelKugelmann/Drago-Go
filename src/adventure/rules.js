@@ -150,7 +150,7 @@ export function restore(island, saved) {
 
 /**
  * Version of what is stored for one friend:
- * { version, count: levels finished, states: { [levelId]: state }, secrets: { [levelId]: true } (crystals found, for good),
+ * { version, count: levels finished, states: { [levelId]: state }, secrets: { [levelId]: true } (crystals found, for good), sights: { [levelId]: [ids] } (discovered in the scenery, for good),
  *   finished: { [levelId]: true } (levels finished at least once) }.
  */
 export const SAVE_VERSION = 2;
@@ -170,6 +170,12 @@ function leadsToTakenSecret(island, state, bridge) {
 export function savedSecrets(saved) {
     const secrets = saved?.version === SAVE_VERSION && saved.secrets && typeof saved.secrets === 'object' ? saved.secrets : {};
     return Object.fromEntries(Object.entries(secrets).filter(([, found]) => found === true));
+}
+
+/** What this friend has discovered in the scenery of the places (data/sights.js): { [levelId]: [ids] }, only what is known there. known: { [levelId]: [{ id }] } */
+export function savedSights(saved, known) {
+    const sights = saved?.version === SAVE_VERSION && saved.sights && typeof saved.sights === 'object' ? saved.sights : {};
+    return Object.fromEntries(Object.entries(sights).map(([level, ids]) => [level, (known[level] ?? []).map(({ id }) => id).filter((id) => Array.isArray(ids) && ids.includes(id))]).filter(([, ids]) => ids.length));
 }
 
 /** The state with the level's secret marked as taken, for a friend who found it on an earlier visit. */

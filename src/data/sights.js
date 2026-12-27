@@ -57,7 +57,7 @@ export const SIGHTS = {
         { id: 'peaks', stirs: 'snow', at: [[0.14, 0.12, 0.07], [0.83, 0.125, 0.09], [0.56, 0.145, 0.05]], say: 'Je höher du steigst, desto dünner wird die Luft. Da oben atmet man schneller.' },
         { id: 'firs', stirs: 'snow', at: [[0.1, 0.22, 0.1], [0.89, 0.22, 0.09], [0.1, 0.32, 0.1], [0.93, 0.43, 0.08], [0.08, 0.49, 0.09], [0.92, 0.52, 0.08], [0.08, 0.585, 0.08], [0.92, 0.61, 0.08]], say: 'Hoch oben am Berg wächst kein Baum mehr. Diese Linie heißt Baumgrenze.' },
         { id: 'cliffs', stirs: 'glint', at: [[0.1, 0.41, 0.09], [0.9, 0.36, 0.09], [0.07, 0.7, 0.08], [0.93, 0.73, 0.08]], say: 'Eis sprengt Felsen: Wasser friert in den Ritzen und braucht dann mehr Platz.' },
-        { id: 'falls', stirs: 'spray', at: [[0.5, 0.3, 0.05], [0.63, 0.514, 0.04], [0.46, 0.62, 0.05], [0.49, 0.75, 0.05], [0.65, 0.845, 0.04]], say: 'Viele Flüsse beginnen klein und kalt in den Bergen, auch die Isar.' },
+        { id: 'falls', stirs: 'spray', at: [[0.5, 0.3, 0.05], [0.63, 0.514, 0.03], [0.46, 0.62, 0.05], [0.49, 0.75, 0.04], [0.65, 0.845, 0.04]], say: 'Viele Flüsse beginnen klein und kalt in den Bergen, auch die Isar.' },
         { id: 'sea', stirs: 'spray', at: [[0.06, 0.82, 0.05], [0.93, 0.84, 0.05], [0.28, 0.965, 0.13], [0.72, 0.965, 0.13]], say: 'Schmilzt hier oben der Schnee, kommt sein Wasser irgendwann im Meer an.' },
     ],
 };
