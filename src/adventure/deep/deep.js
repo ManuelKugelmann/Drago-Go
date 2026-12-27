@@ -38,7 +38,7 @@ const FUNKEL = { up: 0.72, at: 0.45 }; // so many tiles it flies up in the flat 
 const CROWNS = { thicket: 0.36, rock: 0.1 }; // share of the wood or rock around a level on which a tree or a stone stands
 const WALL_SIDE = { tint: [0.72, 0.72, 0.78], rim: [[1.1, 1.1, 1.1], 0.05] }; // its front is the wall's own picture, darker, with a lit edge on top
 const SMALL = { full: 0.16, light: 0.08 }; // small things on the ground: share of the seams between two free tiles that get a group of them
-const PATIENCE = 600; // ms the level waits for its painted pictures, so it is not built twice; then it comes drawn in code
+const PATIENCE = 3000; // ms the level waits to be given its painted pictures (useArt), so it is not built twice: art.js gives what it has after 2.5 s, and nothing is seen before that anyway
 const LIFT = 0.015; // what lies on the ground is a touch above it
 // Tiles from the eye at which the air begins and at which nothing else is left: in the level, where everything can be walked to,
 // and beyond its rim, where the same ground goes on to the horizon (soft: tiles from the rim at which that holds).
