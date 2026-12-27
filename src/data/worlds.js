@@ -36,7 +36,9 @@ const homesBy = (nests) => {
 };
 const lamp = (at, color, strength, reach) => ({ at, color, strength, reach });
 // the colours of what shines by itself inside the earth, and of the last sun and the moon that fall in from above
-const POOL = [0.3, 0.85, 0.82], MUSHROOM = [0.34, 0.92, 0.76], CRYSTAL = [0.68, 0.56, 1], ICE = [0.42, 0.66, 0.92], SUNK = [1, 0.62, 0.36], ROSE = [1, 0.58, 0.56], MOON = [0.55, 0.67, 1];
+const POOL = [0.3, 0.85, 0.82], MUSHROOM = [0.34, 0.92, 0.76], CRYSTAL = [0.68, 0.56, 1], ICE = [0.42, 0.66, 0.92], SUNK = [1, 0.62, 0.36], ROSE = [1, 0.58, 0.56], MOON = [0.55, 0.67, 1], LANTERN = [1, 0.7, 0.38];
+// the evening at the pool, in both rooms that have this painting
+const POOLSIDE = { dusk: [0.72, 0.82, 0.86, 0.24], there: { dusk: DUSK_THINGS.cool } }, POOL_LAMPS = { dusk: [lamp([2, 5, -25], POOL, 0.5, 7), lamp([-6, 11, -26], SUNK, 0.7, 12)], night: [lamp([0.6, 7, -20], POOL, 0.45, 6)] };
 const hollow = (art, deep, horizon) => ({ art, deep, eye: HOLLOWS, fov: 58, horizon, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, wide: true });
 const cave = ({ art, deep, horizon, nests, ...own }) => ({
     picture: hollow(art, deep, horizon),
@@ -60,8 +62,8 @@ export const WORLDS = {
         things: [byFeet(-0.52, 'adventure/snow-rock', 0.24), byFeet(0.12, 'adventure/snow-rock-2', 0.13)],
     }),
     'cave-water': cave({
-        art: 'cave-water', deep: 'cave-water', horizon: 0.477, light: { dusk: [0.72, 0.82, 0.86, 0.24], there: { dusk: DUSK_THINGS.cool } },
-        glows: { dusk: [lamp([2, 5, -25], POOL, 0.5, 7), lamp([-6, 11, -26], SUNK, 0.7, 12)], night: [lamp([0.6, 7, -20], POOL, 0.45, 6)] },
+        art: 'cave-water', deep: 'cave-water', horizon: 0.477, light: POOLSIDE,
+        glows: POOL_LAMPS,
         nests: [[0.235, 0.71, 0.1], [0.802, 0.724, 0.098], [0.717, 0.564, 0.046], [0.325, 0.569, 0.046]],
         things: [byFeet(-0.52, 'encounter/grass', 0.3), byFeet(0.12, 'encounter/rock', 0.16)],
     }),
@@ -122,7 +124,8 @@ export const WORLDS = {
     // the way down to the sea, as long as it is blocked: nobody lives here; seen: places that are to be in sight, as homes
     sea: {
         picture: hollow('cave-water', 'cave-water', 0.477),
-        light: { day: [0.92, 0.96, 1.02] },
+        light: { day: [0.92, 0.96, 1.02], ...POOLSIDE },
+        glows: POOL_LAMPS,
         things: [],
         homes: [],
         seen: [{ x: 0.26, tall: 0.12 }, { x: 0.74, tall: 0.12 }],
@@ -131,7 +134,8 @@ export const WORLDS = {
     // the library in the rock
     nook: {
         picture: { art: 'deep/library-behind', deep: 'library', eye: HOLLOWS, fov: 58, horizon: 0.6, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, wide: true },
-        light: { day: [1.1, 1.05, 1], night: [0.5, 0.54, 0.68, 0.2] },
+        light: { day: [1.1, 1.05, 1], night: [0.5, 0.54, 0.68, 0.2], there: { night: { things: [0.72, 0.66, 0.66, 0.1] } } },
+        glows: { dusk: [lamp([-1.6, 3.2, -4.5], LANTERN, 0.5, 6)], night: [lamp([-1.6, 3.2, -4.5], LANTERN, 1.1, 7)] }, // the painted lantern on the shelf
         things: [],
         homes: [{ x: 0.36, tall: 0.17 }, { x: 0.6, tall: 0.115 }],
         stands: { lectern: { x: 0.56, y: 0.92 }, slate: { x: 0.74, y: 0.84, size: 'easel' } }, // no more than two have room between the shelves
