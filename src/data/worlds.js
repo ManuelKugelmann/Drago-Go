@@ -46,12 +46,12 @@ export const WORLDS = {
         art: 'cave-fire', deep: 'cave-fire', horizon: 0.461, light: { day: [1.1, 1.05, 1], dusk: [1, 0.93, 0.94], night: NIGHTS.lava },
         nests: [[0.236, 0.714, 0.106], [0.8, 0.722, 0.1], [0.705, 0.563, 0.056], [0.268, 0.567, 0.064]],
         glows: [{ at: [0, 1.6, -12], color: [1, 0.42, 0.1], strength: 1.2, reach: 7 }, { at: [-2.2, 0.6, -4.4], color: [1, 0.32, 0.08], strength: 0.6, reach: 2.4 }, { at: [2.3, 0.6, -4.4], color: [1, 0.32, 0.08], strength: 0.6, reach: 2.4 }],
-        things: [byFeet(-0.52, 'encounter/rock-fire', 0.22), byFeet(0.12, 'encounter/rock-fire', 0.16)],
+        things: [byFeet(-0.52, 'encounter/rock-fire', 0.22), byFeet(0.12, 'encounter/rock-fire-2', 0.13)],
     }),
     'cave-ice': cave({
         art: 'cave-ice', deep: 'cave-ice', horizon: 0.503, light: { night: NIGHTS.white }, forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
         nests: [[0.233, 0.702, 0.098], [0.803, 0.717, 0.098], [0.713, 0.581, 0.056], [0.327, 0.58, 0.052]],
-        things: [byFeet(-0.52, 'adventure/snow-rock', 0.24), byFeet(0.12, 'adventure/snow-rock', 0.16)],
+        things: [byFeet(-0.52, 'adventure/snow-rock', 0.24), byFeet(0.12, 'adventure/snow-rock-2', 0.13)],
     }),
     'cave-water': cave({
         art: 'cave-water', deep: 'cave-water', horizon: 0.477,
@@ -61,7 +61,7 @@ export const WORLDS = {
     'cave-desert': cave({
         art: 'cave-desert', deep: 'cave-desert', horizon: 0.509, light: { night: NIGHTS.sand },
         nests: [[0.225, 0.711, 0.11], [0.802, 0.728, 0.103], [0.717, 0.561, 0.047], [0.325, 0.567, 0.048]],
-        things: [byFeet(-0.52, 'encounter/rock-sand', 0.16), byFeet(0.12, 'encounter/rock-sand', 0.2)],
+        things: [byFeet(-0.52, 'encounter/rock-sand-2', 0.13), byFeet(0.12, 'encounter/rock-sand', 0.2)],
     }),
     'cave-forest': cave({
         art: 'cave-forest', deep: 'cave-forest', horizon: 0.521,
