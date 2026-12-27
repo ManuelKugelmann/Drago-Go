@@ -6,7 +6,6 @@ const CELL = { px: 50, least: 38, most: 76, window: 390 * 780 }; // how wide a s
 export const RESTS = 1.5; // so much nearer the camera rests: a square is about 75 px wide on a phone
 const ABOVE = 0.06, BELOW = 0.02, SIDES = 0.02; // shares of the painting at its edges that are never seen: there it ends in nothing
 const FINGER = 48, NEAR = 6; // px a thing is wide and high for a finger at least; px beside it that still count
-const FLATTER = 1.6; // rows lie closer in the picture than columns: so much more a px up or down counts when the nearest square is looked for
 const REACH = 1.4; // squares: a tap farther from every square than this means none
 
 /** width, height: of the window, px. -> how the painting hangs there (kit/pan.js) */
@@ -40,6 +39,16 @@ export function seenAt(seen, camera, aside, width, height, [x, y, z]) {
 /** Where a point of the room is in the painting: [across, down], shares of it from its upper left corner. */
 export const inPainting = ({ unit, away }, [x, y, z]) => [0.5 + (x * away) / (away - z) / unit[0], 0.5 - (y * away) / (away - z) / unit[1]];
 
+/** Rows lie closer in the painting than columns, seen at a slant: how many times closer, over all squares that have a neighbour. */
+export function rowsCloser(place) {
+    const at = (column, row) => { const spot = place.spots[row]?.[column]; return spot ? inPainting(place, spot).map((share, i) => share * place.unit[i]) : null; };
+    const apart = [[1, 0, 0], [0, 1, 1]].map(([aside, down, axis]) => {
+        const all = place.spots.flatMap((row, r) => row.map((_, c) => { const here = at(c, r), next = at(c + aside, r + down); return here && next ? Math.abs(next[axis] - here[axis]) : null; })).filter((one) => one !== null);
+        return all.reduce((sum, one) => sum + one, 0) / (all.length || 1);
+    });
+    return apart[1] ? apart[0] / apart[1] : 1;
+}
+
 /** How far from the top of the window (px) the middle of its free part is: under the name (its lower edge, px), over the words, whose room never changes with what they say. */
 export const freeMiddle = (top, height) => (top + height * 0.8) / 2;
 
@@ -56,10 +65,11 @@ export function cameraOver(place, seen, foot, free, zoom, width, height, higher 
 
 /**
  * What a tap at x, y means. things: [{ tile, left, top, right, bottom }] what can be tapped, as seen, px; squares: [{ tile, x, y, unit: px a square is wide there }].
+ * flatter: so much more a px up or down counts than one to the side when the nearest square is looked for (rowsCloser).
  * -> the tile of the thing whose picture is hit or nearly hit (each counts as at least a finger wide and high; of several the one whose middle is nearest),
  *    else the tile of the nearest square, else null.
  */
-export function tapOn(things, squares, x, y) {
+export function tapOn(things, squares, x, y, flatter = 1) {
     let best = null, least = Infinity;
     for (const { tile, left, top, right, bottom } of things) {
         const beside = Math.max(0, (FINGER - (right - left)) / 2) + NEAR, over = Math.max(0, (FINGER - (bottom - top)) / 2) + NEAR;
@@ -69,7 +79,7 @@ export function tapOn(things, squares, x, y) {
     }
     if (best) return best;
     for (const { tile, x: sx, y: sy, unit } of squares) {
-        const apart = Math.hypot(x - sx, (y - sy) * FLATTER) / unit;
+        const apart = Math.hypot(x - sx, (y - sy) * flatter) / unit;
         if (apart < least && apart <= REACH) [best, least] = [tile, apart];
     }
     return best;

@@ -1,7 +1,7 @@
 // The adventure's places as painted landscapes: where their squares lie, how the painting hangs in a window, where a tap goes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RESTS, atRest, cameraOver, crossingAt, groundAt, inPainting, lyingAt, placeOn, seenAt, tapOn } from '../src/adventure/painted/place.js';
+import { RESTS, atRest, cameraOver, crossingAt, groundAt, inPainting, lyingAt, placeOn, rowsCloser, seenAt, tapOn } from '../src/adventure/painted/place.js';
 import { LANDSCAPES } from '../src/data/landscapes.js';
 import { ISLANDS } from '../src/data/islands.js';
 import { readIsland } from '../src/adventure/rules.js';
@@ -98,14 +98,16 @@ test('a tap goes to the thing whose picture is hit or nearly hit, else to the ne
     assert.deepEqual(tapOn([chest, small], squares, 185, 205), { x: 4, y: 3 });
     assert.deepEqual(tapOn([chest, small], squares, 150, 215), { x: 3, y: 3 });
     const rows = [{ tile: { x: 1, y: 2 }, x: 100, y: 100, unit: 60 }, { tile: { x: 2, y: 1 }, x: 140, y: 78, unit: 60 }];
-    assert.deepEqual(tapOn([], rows, 125, 95), { x: 1, y: 2 }, 'a px up or down counts for more than one to the side: rows lie closer');
+    assert.deepEqual(tapOn([], rows, 125, 95, 1.6), { x: 1, y: 2 }, 'a px up or down counts for more than one to the side: rows lie closer');
+    assert.deepEqual(tapOn([], rows, 125, 95), { x: 2, y: 1 });
     assert.equal(tapOn([chest, small], squares, 340, 420), null);
     assert.equal(tapOn([], [], 10, 10), null);
 });
 
 test('every thing and every square of a place can be tapped where it is seen', () => {
     for (const { id, place, island } of places) {
-        const seen = placeOn(place, 390, 780), camera = { x: 195, y: 390, zoom: 1 }, sees = (at) => seenAt(seen, camera, [0, 0], 390, 780, at);
+        const seen = placeOn(place, 390, 780), camera = { x: 195, y: 390, zoom: 1 }, sees = (at) => seenAt(seen, camera, [0, 0], 390, 780, at), flatter = rowsCloser(place);
+        assert.ok(flatter > 1 && flatter < 4, `${id}: rows lie ${flatter} times closer than columns`);
         const things = island.things.map((thing) => { const at = sees(groundAt(place, thing.x, thing.y)), wide = at.unit * place.cell; return { tile: { x: thing.x, y: thing.y }, left: at.x - wide / 2, right: at.x + wide / 2, top: at.y - wide * 0.9, bottom: at.y + wide * 0.1 }; });
         const squares = place.spots.flatMap((row, y) => row.map((at, x) => at && { tile: { x, y }, ...sees(at), unit: sees(at).unit * place.cell })).filter(Boolean);
         for (const thing of things) assert.deepEqual(tapOn(things, squares, (thing.left + thing.right) / 2, (thing.top + thing.bottom) / 2), thing.tile, `${id}: thing at ${thing.tile.x},${thing.tile.y}`);
@@ -113,9 +115,9 @@ test('every thing and every square of a place can be tapped where it is seen', (
         let hidden = 0;
         for (const square of squares) {
             if (taken.has(`${square.tile.x},${square.tile.y}`)) continue;
-            const found = tapOn(things, squares, square.x, square.y);
+            const found = tapOn(things, squares, square.x, square.y, flatter);
             if (found.x !== square.tile.x || found.y !== square.tile.y) hidden += 1; // behind a thing: a tap there means the thing
-            else assert.deepEqual(tapOn([], squares, square.x + 5, square.y - 3), square.tile);
+            else assert.deepEqual(tapOn([], squares, square.x + 5, square.y - 3, flatter), square.tile);
         }
         assert.ok(hidden <= island.things.length * 2, `${id}: ${hidden} squares are hidden behind things`);
     }
