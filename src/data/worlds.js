@@ -9,6 +9,7 @@
 // things: upright pictures that stand on the floor; close: only seen close up, they grow while the camera comes near.
 // light: { day, dusk, night } where it has another one than the hour outside (data/light.js): a fire of its own, sand, snow, and what shines inside the earth when it gets dark outside; there: { dusk } for the dragons and the
 //   things in it, as in data/meetings.js. glows, forms: as there, too: what shines near by, and how the light falls on the painted things. A fire is a list and shines at every hour; { dusk, night } comes up with the dark, steadily.
+// air: the colour of the mist at the far end of its painting, by day; far things melt into it, and it takes the light of the hour like they do. Without it they sink into the dark.
 // stands: where the things of its room (ROOMS in data/base.js) have their places: the foot of each, as shares of the painting; they are as large as data/sizes.js says and as far away as what is
 //   painted there. What hangs has its place above the horizon; ledge: it stands on a step behind the dragons. Without a place a thing lies in the row before the child.
 // homes: where the dragons live in it, as many as have room, seen in the painting, as shares of its width and height (base/world/room.js):
@@ -18,6 +19,8 @@ import { DUSK_THINGS, NIGHTS } from './light.js';
 
 // what stands a step nearer to the child than the toes of the dragon close up, and covers them a little
 const byFeet = (x, art, height) => ({ art, x, z: -3.68, height, close: true });
+// what grows there at every time, at the edges of the ground: every cavern has plants of its own (scripts/cave-plants.py)
+const grows = (art, x, z, height) => ({ art, x, z, height });
 
 const FRONT = [-0.06, 0, -3.9];
 const CLOSE = { eye: [0, 2.1, 1.2], target: [0, 1.35, -4], fov: 50 };
@@ -55,49 +58,68 @@ export const WORLDS = {
         things: [byFeet(-0.52, 'encounter/rock-fire', 0.22), byFeet(0.12, 'encounter/rock-fire-2', 0.13)],
     }),
     'cave-ice': cave({
-        art: 'cave-ice', deep: 'cave-ice', horizon: 0.503, light: { dusk: [0.84, 0.84, 0.92, 0.36], night: NIGHTS.white, there: { dusk: DUSK_THINGS.snow } },
+        art: 'cave-ice', deep: 'cave-ice', horizon: 0.503, air: [0.74, 0.83, 0.88], light: { dusk: [0.84, 0.84, 0.92, 0.36], night: NIGHTS.white, there: { dusk: DUSK_THINGS.snow } },
         glows: { dusk: [lamp([1, 3, -18], ICE, 0.3, 8), lamp([-4, 9, -26], ROSE, 0.6, 11)], night: [lamp([0, 6, -22], ICE, 0.8, 9)] },
         forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
         nests: [[0.233, 0.702, 0.098], [0.803, 0.717, 0.098], [0.713, 0.581, 0.056], [0.327, 0.58, 0.052]],
-        things: [byFeet(-0.52, 'adventure/snow-rock', 0.24), byFeet(0.12, 'adventure/snow-rock-2', 0.13)],
+        things: [
+            byFeet(-0.52, 'adventure/snow-rock', 0.24), byFeet(0.12, 'adventure/snow-rock-2', 0.13),
+            grows('plants/frost-grass', -1.7, -12.5, 0.6), grows('adventure/snow-bush-empty-2', 1.6, -13, 0.85), grows('plants/frost-grass', 1.3, -2.6, 0.42),
+        ],
     }),
     'cave-water': cave({
-        art: 'cave-water', deep: 'cave-water', horizon: 0.477, light: POOLSIDE,
+        art: 'cave-water', deep: 'cave-water', horizon: 0.477, air: [0.76, 0.77, 0.65], light: POOLSIDE,
         glows: POOL_LAMPS,
         nests: [[0.235, 0.71, 0.1], [0.802, 0.724, 0.098], [0.717, 0.564, 0.046], [0.325, 0.569, 0.046]],
-        things: [byFeet(-0.52, 'encounter/grass', 0.3), byFeet(0.12, 'encounter/rock', 0.16)],
+        things: [
+            byFeet(-0.52, 'plants/iris', 0.38), byFeet(0.12, 'encounter/rock', 0.16),
+            grows('encounter/reeds', -1.25, -17.5, 1.25), grows('plants/iris', 1.55, -13, 0.95), grows('encounter/reeds-2', -1.3, -2.6, 0.75),
+        ],
     }),
     'cave-desert': cave({
-        art: 'cave-desert', deep: 'cave-desert', horizon: 0.509, light: { dusk: [0.87, 0.78, 0.76, 0.36], night: [0.44, 0.45, 0.6, 0.55] },
+        art: 'cave-desert', deep: 'cave-desert', horizon: 0.509, air: [0.82, 0.73, 0.6], light: { dusk: [0.87, 0.78, 0.76, 0.36], night: [0.44, 0.45, 0.6, 0.55] },
         glows: { dusk: [lamp([0, 8, -20], SUNK, 0.5, 11), lamp([0.5, 1, -26], POOL, 0.35, 6)], night: [lamp([0, 8, -20], MOON, 0.5, 11)] },
         nests: [[0.225, 0.711, 0.11], [0.802, 0.728, 0.103], [0.717, 0.561, 0.047], [0.325, 0.567, 0.048]],
-        things: [byFeet(-0.52, 'encounter/rock-sand-2', 0.13), byFeet(0.12, 'encounter/rock-sand', 0.2)],
+        things: [
+            byFeet(-0.52, 'encounter/rock-sand-2', 0.13), byFeet(0.12, 'encounter/rock-sand', 0.2),
+            grows('plants/dry-shrub', -1.8, -12, 0.95), grows('adventure/desert-bush-empty-2', 2, -10.5, 0.8), grows('plants/dry-shrub-2', -1.35, -2.6, 0.55),
+        ],
     }),
     'cave-forest': cave({
-        art: 'cave-forest', deep: 'cave-forest', horizon: 0.521, light: { dusk: [0.7, 0.77, 0.76, 0.24], there: { dusk: DUSK_THINGS.cool } },
+        art: 'cave-forest', deep: 'cave-forest', horizon: 0.521, air: [0.75, 0.72, 0.57], light: { dusk: [0.7, 0.77, 0.76, 0.24], there: { dusk: DUSK_THINGS.cool } },
         glows: {
             dusk: [lamp([3.4, 4.2, -10], MUSHROOM, 0.95, 4), lamp([-4, 3.6, -11.5], MUSHROOM, 0.85, 4), lamp([-6, 12, -28], SUNK, 0.8, 11)],
             night: [lamp([3.4, 4.2, -10], MUSHROOM, 0.95, 4.5), lamp([-4, 3.6, -11.5], MUSHROOM, 0.85, 4.5)],
         },
         nests: [[0.233, 0.71, 0.097], [0.803, 0.726, 0.097], [0.708, 0.566, 0.045], [0.332, 0.578, 0.048]],
-        things: [byFeet(-0.52, 'encounter/grass', 0.34), byFeet(0.12, 'encounter/rock', 0.18)],
+        things: [
+            byFeet(-0.52, 'plants/fern', 0.32), byFeet(0.12, 'encounter/rock', 0.18),
+            grows('plants/fern-2', -1.75, -12, 0.75), grows('adventure/cave-bush-empty-2', 1.8, -13, 0.8), grows('plants/fern', 1.3, -2.6, 0.55),
+        ],
     }),
     'cave-mountain': cave({
-        art: 'cave-mountain', deep: 'cave-mountain', horizon: 0.505, light: { dusk: [0.84, 0.8, 0.86, 0.34], night: [0.4, 0.41, 0.6, 0.3], there: { dusk: DUSK_THINGS.snow } },
+        art: 'cave-mountain', deep: 'cave-mountain', horizon: 0.505, air: [0.83, 0.79, 0.72], light: { dusk: [0.84, 0.8, 0.86, 0.34], night: [0.4, 0.41, 0.6, 0.3], there: { dusk: DUSK_THINGS.snow } },
         glows: {
             dusk: [lamp([4, 3.4, -8], CRYSTAL, 0.5, 4.5), lamp([-4.6, 4, -11], CRYSTAL, 0.45, 4.5), lamp([-5, 11, -26], SUNK, 0.7, 12)],
             night: [lamp([4, 3.4, -8], CRYSTAL, 0.9, 5), lamp([-4.6, 4, -11], CRYSTAL, 0.8, 5)],
         },
         nests: [[0.228, 0.712, 0.11], [0.802, 0.73, 0.101], [0.712, 0.56, 0.048], [0.326, 0.569, 0.048]],
-        things: [byFeet(-0.52, 'encounter/rock', 0.18), byFeet(0.12, 'encounter/grass', 0.3)],
+        things: [
+            byFeet(-0.52, 'encounter/rock', 0.18), byFeet(0.12, 'plants/heather-2', 0.24),
+            grows('plants/dwarf-pine', -1.75, -12, 0.85), grows('plants/heather', 1.9, -10, 0.55), grows('plants/dwarf-pine', 1.35, -2.6, 0.55),
+        ],
     }),
     nests: {
         picture: hollow('world-nests', 'nests', 0.51),
+        air: [0.77, 0.72, 0.56],
         // the magic sun: where it hangs, how large it is, its colour, and the one it has at dusk
         sun: { at: [-7.5, 21, -40], size: 7, colour: '#ffd873', dusk: '#ff9d52', sparks: 18 },
         light: { dusk: [0.9, 0.81, 0.8, 0.16] },
         glows: { dusk: [lamp([-6, 11, -26], SUNK, 0.6, 12)], night: [lamp([-6, 11, -26], SUNK, 0.45, 11)] },
-        things: [byFeet(-0.52, 'encounter/grass', 0.3), byFeet(0.12, 'encounter/rock', 0.18)],
+        things: [
+            byFeet(-0.52, 'plants/anemones', 0.24), byFeet(0.12, 'encounter/rock', 0.18),
+            grows('plants/fern', -1.75, -12.5, 0.7), grows('plants/anemones', 1.45, -13, 0.5), grows('plants/anemones', -1.3, -2.6, 0.36),
+        ],
         homes: homesBy([[0.224, 0.702, 0.094], [0.8, 0.717, 0.1], [0.702, 0.561, 0.053], [0.33, 0.564, 0.051]]),
         flight: flight(hollow('world-nests', 'nests', 0.51)),
     },
