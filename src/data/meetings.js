@@ -10,7 +10,7 @@ export const STAGE = {
     wall: -13, // z of the far wall
     tallest: 5, // so much of the wall's side is always painted, above the dragon's feet
     lowest: -2.2, // and so much of it below them
-    far: [0.25, 0, -7.5], // where a dragon looks back from after it has run off: in the gap between the two hides, or nothing but its snout is seen
+    far: [0.25, 0, -7.5], // where a dragon looks back from after it has run off; where no stone lies for it, x is the middle between the two hides (gapMiddle in encounter/room.js)
 };
 
 // hides: two things to hide behind (left, right). stones: what lies there to stand on. cards: what else stands there. flat: what stands there only while the painting has no depth of
@@ -22,6 +22,7 @@ const tuft = (side, art = 'encounter/grass', height = 0.8) => ({ art, side, z: 2
 const seam = (side, art, z, height) => ({ art, seam: side, z, height });
 // It stands nearer to the child than the dragon's toes and covers them a little: the dragon is in the place, not in front of it.
 const byFeet = (x, art = 'encounter/grass', height = 0.3) => ({ art, x, z: 0.22, height });
+// far: the depth it runs off to, where something is painted at the one of STAGE.
 // footing: the ground carries nothing; what the dragon wishes for stands on flat stones of its own (scene3d/props.js), like the first of `stones`.
 // To stand on: the painting of a flat stone, laid down as a real one (scene3d/slab.js). x, z: the middle of its upper side; wide: at its front
 // edge; top: so much of the painting's height, from above, shows the upper side.
@@ -119,6 +120,7 @@ export const PLACES = {
         wide: true,
         ground: 'paved', // what the painting's floor is: on paving no bush, tree or tall plant stands (encounter/room.js)
         lamps: 'encounter/lamps-town', // light that shines on the painting from dusk on, and with -wide on the wide one (scripts/paint-lamps.py)
+        far: -5.2, // before the fountain in the middle of the square
         hides: [{ art: 'encounter/well', x: -1.45, z: -3.1, height: 2.8 }, { art: 'encounter/berry-tub', x: 1.25, z: -2.8, height: 2.1 }],
         cards: [tuft(1, 'encounter/flowers'), byFeet(-0.46, 'encounter/grass', 0.13)],
         flat: [{ art: 'sprites/tree-linden', x: 3, z: -7, height: 5.4 }, { art: 'sprites/fence', x: -3, z: -5, height: 1.5 }],

@@ -5,7 +5,7 @@ import { ADVENTURE_LIGHTS, LIGHTS, NIGHTS } from '../data/light.js';
 const COARSE = 8; // CSS px to one of its points: light has no edges
 
 /** time: of daytime() in map/life.js. -> { dark, pool }, or null where it is full day. Pure. */
-export const lightOf = (theme, time) => ADVENTURE_LIGHTS[theme === 'cave' ? 'cave' : time] ?? null;
+export const lightOf = (theme, time) => ADVENTURE_LIGHTS[theme === 'cave' ? 'cave' : theme === 'snow' && time === 'dusk' ? 'snowDusk' : time] ?? null;
 
 /**
  * How much of its own colour a level loses at that hour, 0..1, before the dark is laid over it: by night as much as the painted places do
