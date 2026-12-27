@@ -1,9 +1,9 @@
 // Eyes farther ahead in a head or farther to its sides (data/dragonEyeSeats.js): they go round the upright line of the head, along its skin, and their brows with them. Pure.
-import { eyeSeatOf } from '../../data/dragonEyeSeats.js';
+import { EYES_APART, eyeSeatOf } from '../../data/dragonEyeSeats.js';
 import { EYE_SIZE } from './eyeballs.js';
 import { PIECE } from './rig.js';
 
-const AROUND = Math.PI / 180, PAINTED = 38, BROW = 0.8; // so much of the way up its brows go along
+const AROUND = Math.PI / 180, PAINTED = 38, BROW = 0.8, FARTHEST = 30; // so much of the way up its brows go along; degrees they may lie beside the direction they look in
 
 /**
  * The bulge of the eye that was painted goes back. A head with its eyes at its sides is slim in front of them, so both are seen from ahead, and broad between them; that of a hunter is broad and flat in front.
@@ -37,9 +37,13 @@ function skinFrom(x, y, turn, { positions, pieces, index, ends }) {
  */
 export function seatedIn(rig, surface, dragon, size = 1) {
     const { eyeL } = rig.sockets, [tx, ty, tz] = eyeL.to, was = Math.atan2(tz, tx), { side, dome } = eyeSeatOf(dragon), turn = side * AROUND, half = EYE_SIZE * size, [higher, up, out] = dome.map((much) => much * half);
-    if (Math.abs(turn - was) < 0.03 && !up) return rig;
-    const [x, y, z] = eyeL.at, middle = x - (z * tx) / tz, wide = Math.hypot(tx, tz), before = skinFrom(middle, y, was, surface) || Math.hypot(x - middle, z), share = (skinFrom(middle, y + higher, turn, surface) || before) / before;
-    const moved = ([px, py, pz]) => { const from = Math.atan2(pz, px - middle) + turn - was, far = Math.hypot(px - middle, pz) * share; return [middle + Math.cos(from) * far, py + higher, Math.sin(from) * far]; };
+    const [x, y, z] = eyeL.at, middle = x - (z * tx) / tz, wide = Math.hypot(tx, tz), before = skinFrom(middle, y, was, surface) || Math.hypot(x - middle, z), far = Math.hypot(x - middle, z);
+    // They look where they look, and lie as far apart as a face needs it
+    const shareAt = (lies) => (skinFrom(middle, y + higher, lies, surface) || before) / before, apart = (lies) => (Math.sin(lies) * far * shareAt(lies)) / half - Math.cos(turn) * wide, least = apart(turn);
+    let lies = turn;
+    for (let k = 1; k <= FARTHEST && (least < EYES_APART[0] ? apart(lies) < EYES_APART[0] : apart(lies) > EYES_APART[1]); k++) lies = turn + (least < EYES_APART[0] ? k : -k) * AROUND;
+    if (Math.abs(turn - was) < 0.03 && Math.abs(lies - was) < 0.03 && !up) return rig;
+    const share = shareAt(lies), moved = ([px, py, pz]) => { const from = Math.atan2(pz, px - middle) + lies - was, far = Math.hypot(px - middle, pz) * share; return [middle + Math.cos(from) * far, py + higher, Math.sin(from) * far]; };
     const to = [Math.cos(turn) * wide, ty, Math.sin(turn) * wide], raised = ([px, py, pz], much = 1) => [px + to[0] * out * much, py + up * much, pz + to[2] * out * much];
     return { ...rig, eyeWas: { at: eyeL.at, spots: skullOf(eyeL, moved(eyeL.at), half, (side - PAINTED) / 20) }, sockets: { ...rig.sockets, eyeL: { ...eyeL, at: raised(moved(eyeL.at)), seat: moved(eyeL.at), to } }, ...(rig.brow && { brow: rig.brow.map((point) => raised(moved(point), BROW)) }), grow: { ...rig.grow, anchor: rig.grow.anchor ?? eyeL.at } };
 }

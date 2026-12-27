@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { EYE_DOMES, EYE_SEATS, eyeSeatOf } from '../src/data/dragonEyeSeats.js';
+import { EYE_DOMES, EYE_SEATS, EYES_APART, eyeSeatOf } from '../src/data/dragonEyeSeats.js';
 import { EYEBALLS, KIND_EYEBALLS, eyeballOf } from '../src/data/dragonEyeballs.js';
 import { EYE_CUTS, KIND_CUTS, eyeCutOf } from '../src/data/dragonEyeCuts.js';
 import { KIND_LASHES, LASHES } from '../src/data/dragonLashes.js';
@@ -10,7 +10,7 @@ import { IRIS_SIZES, KIND_IRISES, PUPILS, PUPIL_SIZES, irisOf } from '../src/dat
 import { KIND_FORMS } from '../src/data/dragonForms.js';
 import { REFLECTIONS, reflectionsOf } from '../src/data/dragonReflections.js';
 import { SPECIES } from '../src/data/dragons.js';
-import { BALL, EYEBALL, eyeOf } from '../src/dragons/form/eyeballs.js';
+import { BALL, EYEBALL, EYE_SIZE, eyeOf } from '../src/dragons/form/eyeballs.js';
 import { glintOf, sunToneOf } from '../src/dragons/form/glints.js';
 import { seatedIn } from '../src/dragons/form/eye-seats.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
@@ -117,9 +117,12 @@ test('eyes: a hunter has them ahead, one that is hunted at its sides, a crocodil
     assert.equal(seen.size, Object.keys(EYE_SEATS).length, 'some of each');
     for (const species of KINDS) {
         const { rig, surface } = formOf(`${species}-coarse`), [hunter, grazer, domed] = [{ eyeSeat: 'hunter', eyeDome: 'flat' }, { eyeSeat: 'grazer', eyeDome: 'flat' }, { eyeSeat: 'keen', eyeDome: 'domed' }].map((look) => seatedIn(rig, surface, { species, look }, 1).sockets.eyeL), { at, to } = rig.sockets.eyeL;
-        assert.ok(hunter.at[0] > at[0] - 0.01 && grazer.at[0] < at[0] && hunter.to[0] > to[0] && grazer.to[0] < to[0], species);
-        assert.ok(hunter.at[2] > 0.02 && grazer.at[2] > at[2] - 0.01 && domed.at[1] > at[1] + 0.03 && domed.seat[1] < domed.at[1], species);
-        assert.equal(seatedIn(rig, surface, { species, look: { eyeSeat: 'keen', eyeDome: 'flat' } }, 1), rig, 'as painted');
+        assert.ok(hunter.to[0] > to[0] && grazer.to[0] < to[0], species);
+        assert.ok(hunter.at[2] > 0.02 && grazer.at[2] > hunter.at[2] - 0.02 && domed.at[1] > at[1] + 0.03 && domed.seat[1] < domed.at[1], species);
+        for (const growth of [0, 0.5, 1]) for (const eyeSeat of [undefined, ...Object.keys(EYE_SEATS)]) {
+            const dragon = { species, look: { eyeSeat } }, { size } = eyesFor(rig, dragon, growth), half = EYE_SIZE * size, eye = seatedIn(rig, surface, dragon, size).sockets.eyeL, apart = eye.at[2] / half - eye.to[0];
+            assert.ok(apart > EYES_APART[0] - 0.12 && apart < EYES_APART[1] + 0.35, `${species} ${eyeSeat} ${growth}: ${apart.toFixed(2)} eyes between its eyes`);
+        }
     }
     assert.ok(Object.values(EYE_DOMES).every((one) => one.length === 3));
 });

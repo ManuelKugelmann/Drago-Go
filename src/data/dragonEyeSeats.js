@@ -1,17 +1,16 @@
-// Where in its head a dragon has its eyes, as animals have them: a hunter looks ahead with both, one that is hunted looks to its sides, and most are somewhere between. What they look like tells nothing about how friendly it is.
+// Where in its head a dragon has its eyes, as animals have them: a hunter looks ahead with both, one that is hunted looks to its sides. Most look half ahead, so that a child is looked at with both: that is the friendliest.
 
 /** How far they look to the side, degrees from straight ahead. As painted: 38. */
-export const EYE_SEATS = { hunter: 29, keen: 38, watchful: 50, grazer: 58 };
+export const EYE_SEATS = { hunter: 27, keen: 33, watchful: 41, grazer: 52 };
 
 const KIND_SEATS = {
-    frostling: 'keen', schneeflitz: 'watchful', glitzerfirn: 'grazer', zapfenzahn: 'hunter',
-    duenenhuepfer: 'watchful', sandschnauz: 'keen', kaktuskralle: 'hunter', sonnenschuppe: 'watchful',
-    farnfluegel: 'grazer', moosruecken: 'keen', blattwedel: 'watchful', pilzhuetchen: 'watchful',
-    plitschling: 'grazer', wellenwusel: 'watchful', perlenauge: 'grazer', seerosenschweif: 'grazer',
-    flackerschweif: 'hunter', glutnase: 'hunter', funkenfloh: 'watchful', kohlebauch: 'keen',
-    kieselkopf: 'watchful', gipfelgucker: 'grazer', felsenpurzel: 'keen', echohorn: 'keen',
-    skystorm: 'hunter', skymoon: 'keen',
+    glitzerfirn: 'watchful', zapfenzahn: 'hunter', duenenhuepfer: 'watchful', kaktuskralle: 'hunter', farnfluegel: 'watchful',
+    plitschling: 'watchful', perlenauge: 'watchful', seerosenschweif: 'watchful', flackerschweif: 'hunter', glutnase: 'hunter',
+    kieselkopf: 'watchful', gipfelgucker: 'grazer', skystorm: 'hunter',
 };
+
+/** The room between them, in widths of an eye, at least and at most: about one eye would fit there, as in every face that is well liked. */
+export const EYES_APART = [0.95, 1.35];
 
 /** How far they stand out of its head: a crocodile lies in the water and only its eyes look out. Halves of an eye: how much higher it lies on its skin, and from there up and out. */
 export const EYE_DOMES = { flat: [0, 0, 0], raised: [0.15, 0.36, 0.12], domed: [0.6, 0.8, 0.22] };
