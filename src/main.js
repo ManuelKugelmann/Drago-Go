@@ -1,6 +1,7 @@
 import { artPath, setArt } from './art.js';
 import { guardBack } from './back.js';
 import { markCovered } from './covered.js';
+import { PAINTED } from './data/dragonForms.js';
 import { HILLS } from './data/hills.js';
 import { startDiary } from './diary.js';
 import { emit, on } from './events.js';
@@ -40,6 +41,9 @@ const test = testParam === null ? false : Number.isFinite(testLat) && Number.isF
 // &detail=0 (all) to 3 (the least): so much is shown, whatever the device can do.
 const step = new URLSearchParams(location.search).get('detail');
 if (['0', '1', '2', '3'].includes(step)) holdDetail(Number(step));
+
+// ?painted: the 3D dragons that wear what was painted over them, a sample.
+if (new URLSearchParams(location.search).has('painted')) PAINTED.shown = true;
 
 // ?games: all mini-games and adventure places on one page, ?dragons: all dragons, ?questions: all questions with their answers, ?form: a dragon as a 3D form, on trial (for developing), without a map.
 const page = ['games', 'dragons', 'questions', 'form'].find((name) => new URLSearchParams(location.search).has(name));

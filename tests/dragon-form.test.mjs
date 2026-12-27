@@ -6,7 +6,7 @@ import { Bone, Euler, Quaternion, Vector3 } from 'three';
 import { NATURES } from '../src/data/dragonMoods.js';
 import { STANCES } from '../src/data/dragonStances.js';
 import { WING_TYPES } from '../src/data/dragonWingTypes.js';
-import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS } from '../src/data/dragonForms.js';
+import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS, PAINTED } from '../src/data/dragonForms.js';
 import { FOOTING, footingOf, spotsUnder } from '../src/dragons/form/footing.js';
 import { bonesOf, HANDS_FROM, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
 import { limbTurns } from '../src/dragons/form/aim.js';
@@ -16,12 +16,13 @@ import { reshaped } from '../src/dragons/form/reshape.js';
 import { measureOf, settled, STILL } from '../src/dragons/form/settle.js';
 import { eyesOf, tintOf } from '../src/dragons/form/tint.js';
 import { formFor } from '../src/dragons/form/which.js';
+import { SIDES } from '../src/dragons/form/shade.js';
 import { headingOf, movesOf } from '../src/dragons/form/moves.js';
 import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, step } from '../src/dragons/painted/motion.js';
 import { seeded } from '../src/dragons/random.js';
 import { paceLine, paceOf } from '../src/dev/pace-note.js';
 
-const FORMS = [...[...DRAGON_FORMS, ...MATCHED_FORMS].map((form) => form.file), ...Object.values(KIND_FORMS).map((name) => `${name}-coarse`)], file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url);
+const FORMS = [...[...DRAGON_FORMS, ...MATCHED_FORMS].map((form) => form.file), ...Object.values(KIND_FORMS).map((name) => `${name}-coarse`), ...PAINTED.forms.map((name) => `${name}-painted-coarse`)], file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url);
 const rigOf = (name) => JSON.parse(readFileSync(file(`${name}.json`)));
 const restOf = (rig) => ({ at: Object.fromEntries(bonesOf(rig.bones).map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at });
 
@@ -220,6 +221,19 @@ test('a dragon of a kind with a form stands as a form, unless it wears a thing n
     assert.equal(formFor({ species: 'frostling', look: { wears: 'cap' } }, forms), null);
     assert.equal(formFor({ species: 'glutnase' }, forms), null);
     assert.equal(formFor({ species: 'toString' }, forms), null);
+});
+
+test('a form that is painted over fits the one it was painted over, and is only shown when it is asked for', () => {
+    const [name] = PAINTED.forms, plain = rigOf(`${name}-coarse`), over = rigOf(`${name}-painted-coarse`);
+    assert.deepEqual(over.bones, plain.bones);
+    assert.deepEqual(over.sockets, plain.sockets);
+    assert.equal(over.over.turns.length, SIDES);
+    assert.ok(existsSync(file(`${name}-painted-head-coarse.webp`)));
+    assert.equal(formFor({ species: 'frostling' }), 'frostling');
+    PAINTED.shown = true;
+    assert.equal(formFor({ species: 'frostling' }), 'frostling-painted');
+    assert.equal(formFor({ species: 'glutnase' }), 'glutnase');
+    PAINTED.shown = false;
 });
 
 test('3D form: every wild dragon of a kind that has a form gets its body, with all it has of its own', () => {

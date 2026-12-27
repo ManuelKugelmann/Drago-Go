@@ -45,3 +45,6 @@ export const KIND_FORMS = {
     kieselkopf: 'kieselkopf', gipfelgucker: 'gipfelgucker', felsenpurzel: 'felsenpurzel', echohorn: 'echohorn',
     sandschnauz: 'sandschnauz', duenenhuepfer: 'duenenhuepfer', sonnenschuppe: 'sonnenschuppe', kaktuskralle: 'kaktuskralle',
 };
+
+// Forms that wear what was painted over them from several sides (files with "-painted" and a picture of the head from three sides). A sample, not shown until the owner has seen it; `?painted` shows it.
+export const PAINTED = { shown: false, forms: ['frostling'] };

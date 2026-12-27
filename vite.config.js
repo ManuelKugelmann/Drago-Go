@@ -51,7 +51,8 @@ export default defineConfig(({ command }) => ({
                     'art/dragons/{quarter,heads}/**', // heads turned to the child, no kind uses them (src/data/dragonTurnedFaces.js)
                     'art/game-{articles,compare,pyramid,sentence}.webp', 'art/things/scaffold.webp', // these games stand in other places now
                     'art/puppets/**', // a dragon on trial (src/dragons/puppet/), not in the game yet
-                    'art/dragons/form/!(*-coarse).*' // the bodies on the page ?form; the coarse ones walk on the map
+                    'art/dragons/form/!(*-coarse).*', // the bodies on the page ?form; the coarse ones walk on the map
+                    'art/dragons/form/*-painted*' // painted over, a sample: only with ?painted (src/data/dragonForms.js)
                 ],
                 // No navigation fallback: the release service worker (/Drago-Go/) would
                 // otherwise answer /Drago-Go/dev/ with the release page.

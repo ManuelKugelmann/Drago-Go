@@ -102,8 +102,8 @@ float browAt(vec3 at) {
     if (eyeInk.y < .01) return 0.;
     float best = 1.;
     vec3 out_ = normalize(eyeFace + vec3(0., .55, 0.)); // seen along this way the line lies on the brow, however the mood has moved it
-    for (int i = 0; i < ${BROW - 1}; i++) { vec3 a = at - browLine[i], b = browLine[i + 1] - browLine[i]; float deep = dot(a, out_); a -= out_ * deep * step(abs(deep), .12) * .96; b -= out_ * dot(b, out_); float t = clamp(dot(a, b) / dot(b, b), 0., 1.), k = (float(i) + t) / ${(BROW - 1).toFixed(1)}; vec3 off = a - b * t; best = min(best, length(off) - browWide * mix(.0075, .0030, k) * smoothstep(-.12, .3, k)); }
-    return eyeInk.y * smoothstep(.0014, -.0050, best); // soft at its rim, as the brush leaves it
+    for (int i = 0; i < ${BROW - 1}; i++) { vec3 a = at - browLine[i], b = browLine[i + 1] - browLine[i]; float deep = dot(a, out_); a -= out_ * deep * step(abs(deep), .12) * .96; b -= out_ * dot(b, out_); float t = clamp(dot(a, b) / dot(b, b), 0., 1.), k = (float(i) + t) / ${(BROW - 1).toFixed(1)}; vec3 off = a - b * t; best = min(best, length(off) - browWide * mix(.0068, .0034, k) * smoothstep(-.02, .28, k)); }
+    return eyeInk.y * smoothstep(.0009, -.0022, best); // one stroke of the brush
 }
 float closed(float x) { return mix(-.34 - .30 * (1. - x * x), -.52 + .66 * (1. - x * x), glad); } // a sleeping eye is one calm bow, a laughing one a bow upwards
 // Drawn in a plane of its own that leans a little towards who looks at it: so it stays wide from the front and from the side.
@@ -158,7 +158,7 @@ vec4 eyeAt(vec3 skin) {
     float deep = p.y > 0. ? .050 : mix(.050, .042, smoothstep(-.3, -.9, p.y)); whole *= smoothstep(deep * 1.2, deep * .85, abs(dot(d, eyeFace))); // not on the bridge of the nose, which lies in the same direction
     whole *= step(0., dot(eyeFace, to) + .35);
     float all = brow + whole * (1. - brow);
-    return vec4(mix(c, skin * skin * .55, brow / max(all, 1e-4)), all); // a brow is dark in the colour of its skin
+    return vec4(mix(c, skin * skin * .34, brow / max(all, 1e-4)), all); // a brow is dark in the colour of its skin
 }`;
 
 // Where little light gets in, all of it is a little darker and warmer: in the hollows of the body, round the eyes, at the roots of what grows on it.
@@ -179,6 +179,8 @@ vec4 mouthAt(vec3 skin) {
     float slim = min(1., max(length(right), length(down)) / mouthFit.y / max(length(vec2(dFdx(line), dFdy(line))), 1e-6)); // as thin where it climbs
     float drawn = .95 * soft(abs(line) * slim - mix(.0023, .0013, smoothstep(end * .3, end, a))) * soft(a - end); // two measures, each softened for itself: from afar the end would else be a stroke across the cheek
     float here = step(headAt.x + .05, vAt.x) * step(headAt.y - .16 * mouthFit.y, vAt.y) * step(vAt.y, headAt.y);
+    float back_ = (a - end) * mouthFit.z * .13 + line * .55; // the stroke of the brush across its end: there the cheek begins
+    drawn = max(drawn, .85 * soft(length(vec2(back_ / .0021, (line + .0015) / .0085)) - 1.) * (1. - open));
     float lip = .30 * open * smoothstep(.012, .002, abs(line)) * step(a, end); // its lips catch a little colour of the inside
     vec3 ink = skin * vec3(.30, .26, .34);
     return vec4(mix(skin * vec3(.92, .62, .60), ink, drawn / max(drawn + lip, 1e-4)), max(drawn, lip) * here);
@@ -227,6 +229,25 @@ vec3 grained(vec3 c, vec2 at) {
     return made;
 }`;
 
+/** From so many sides its head is painted, seen from ahead first, then farther and farther round. */
+export const SIDES = 3;
+// Its head as it was painted from the front, at a slant and from the side, laid on from there; who sees it from between sees the two nearest ones mixed.
+const HEAD = `
+uniform sampler2D headMap; // side by side; alpha: how well a spot was seen from there
+uniform vec3 headBox; // what lies in the middle of each, half its height
+vec3 headed(vec3 skin) {
+    float side = eyeView.z < 0. ? -1. : 1., all = 0., known = 0.;
+    vec3 a = vec3(vAt.xy - headBox.xy, vAt.z * side), c = vec3(0.), right_ = dFdx(a) * .5 / headBox.z, down_ = dFdy(a) * .5 / headBox.z;
+    if (max(abs(a.x), abs(a.y)) > headBox.z) return skin;
+    for (int i = 0; i < ${SIDES}; i++) {
+        float turn = float(i) * ${(Math.PI / 2 / (SIDES - 1)).toFixed(5)}, much = exp(14. * dot(vec3(eyeView.xy, abs(eyeView.z)), vec3(cos(turn), 0., sin(turn))) - 14.) * (i > 0 ? smoothstep(-.05, -.02, a.z) : 1.); // behind its nose nothing was seen from the side
+        vec2 along = vec2(sin(turn), -cos(turn)), few = vec2(1. / ${SIDES}., -1.);
+        vec4 one = textureGrad(headMap, vec2((float(i) + .5 + .5 * clamp(dot(a.xz, along) / headBox.z, -1., 1.)) / ${SIDES}., .5 - .5 * a.y / headBox.z), vec2(dot(right_.xz, along), right_.y) * few, vec2(dot(down_.xz, along), down_.y) * few);
+        c += one.rgb * one.a * much; known += one.a * much; all += much;
+    }
+    return mix(skin, c / max(known, 1e-14), smoothstep(.02, .5, known / max(all, 1e-14)));
+}`;
+
 const SKIN = `
 uniform sampler2D skins;
 uniform vec4 skinKind; // which of its four channels
@@ -260,6 +281,9 @@ varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
 ${COLOURED}${EYE}${HOLLOWS}${LIPS}${MOUTH}${SKIN}
+#ifdef HEADED
+${HEAD}
+#endif
 #ifdef OWN
 uniform vec2 hideAt; // the hide a wing grows out of, a place in the painting
 ${MARKS_DECLARED}
@@ -268,7 +292,11 @@ ${GRAINED}
 vec3 lamp(vec3 n, vec3 at, vec3 tone) { return tone * smoothstep(-.1, .8, dot(n, normalize(at - vP))); }
 void main() {
     if (vRough > 1.5) { gl_FragColor = vec4(airOver(insideAt() * mix(cool, warm, .62)), 1.); return; }
-    vec4 paint = texture2D(map, vUv, -.7), colour = colourOf(paint.rgb);
+    vec4 paint = texture2D(map, vUv, -.7);
+#ifdef HEADED
+    if (vRough > -.5) paint.rgb = headed(paint.rgb);
+#endif
+    vec4 colour = colourOf(paint.rgb);
     vec3 raw = paint.rgb, c = colour.rgb, n = normalize(vN);
     bool card = vRough < -.5, own = false; float hide = 0.;
 #ifdef OWN
@@ -277,6 +305,7 @@ void main() {
     else if (own) { float ring = abs(fract(vTone.a) - .5) * 2.; paint.a = 1.;
         if (vUv.y > ${(HIDE - 0.5).toFixed(1)}) { // small scales in rows, each row half a scale farther round
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
+            vec3 round_ = colourOf(texture2D(map, hideAt, 3.).rgb).rgb; c = round_ * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05); // the colour of the skin it grew out of
             c *= mix(1.03, .84, smoothstep(.30, .52, length(cell * vec2(1., .95))));
         } else if (vTone.a > 1.001) c *= mix(.74, 1.06, smoothstep(.1, .75, ring)); }
     else if (card) { hide = smoothstep(.30, 1., vTone.g); if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt, 3.).rgb).rgb, hide); }
