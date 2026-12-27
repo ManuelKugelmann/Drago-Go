@@ -52,6 +52,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         const options = screen.options ?? {};
         const frame = document.createElement('div'), overlay = frame.appendChild(document.createElement('div'));
         frame.className = 'game-window';
+        frame.dataset.game = game.id; // how much of it are tasks (src/between.js)
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
         const art = (options.homeLand && SCENES[friend.category]?.art) || game.art;
         const time = daytime(new Date().getHours());

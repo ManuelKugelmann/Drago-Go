@@ -19,6 +19,7 @@ import { openHome } from '../home/home.js';
 import { emit, on } from '../events.js';
 import { PLAIN_FROM, detail, lower } from '../fidelity.js';
 import { watchSpeed } from '../speed.js';
+import { askBetween, mayAsk, watchShare } from '../between.js';
 import { earnStars } from '../garden/earn.js';
 // Loaded with the map, like the home screen (see there).
 import { questKeeper } from '../quests/watch.js';
@@ -108,6 +109,8 @@ const stripFrames = (action) => (action && isPhone(window.innerWidth, window.inn
 
 /** A location that takes longer than this does not hold up the game: it starts without one meanwhile. */
 const LOCATION_PATIENCE_MS = 9000;
+/** m/s: whoever is faster is on the way, and nobody asks tasks then. */
+const STANDS = 0.4;
 /** The map keeps this share of the reach between the child and a thing it walks to by a tap. */
 const WALK_UP_TO = 0.5;
 
@@ -1068,6 +1071,14 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         locateButton.disabled = true;
         startGps({ asked: true });
     });
+
+    // tasks in between: never while the child is on its way
+    mayAsk(null, { free: () => Boolean(view) && !inEncounter && (byTaps() || speed < STANDS), async ask(many) {
+        inEncounter = true;
+        try { await askBetween(many, outside()); } finally { inEncounter = false; }
+        await cameBack();
+    } });
+    watchShare();
 
     if (test) startTest();
     else startGps();

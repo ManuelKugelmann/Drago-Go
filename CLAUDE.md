@@ -82,6 +82,8 @@ src/main.js             start screen, opens the map
 src/start/              the start screen's look: the hill in real depth (paintings in src/data/hills.js), the sign and the things in the grass
 src/about.js            "Über das Spiel": what the game is, privacy, credits (data in src/data/credits.js)
 src/back.js             the phone's back button closes what lies on top, instead of leaving the game
+src/between.js          tasks in between: measures how much of the time goes into tasks and has a dragon ask some when it is less than three quarters (how much of every screen and game is
+                        a task: src/data/share.js, the rules: src/tasks/share.js)
 src/signpost.js         the way out of games and places: a wooden arrow, always in the upper left corner (`.top-signs` in style.css: way out, name in the middle, stars at the right); the light of the hour on all signs
 src/update.js           new versions: the page loads itself anew as soon as no screen lies on top of it and nobody is touching it, and comes back where the child was
 src/greeter.js          which dragon greets the child on the start screen and asks the first questions
@@ -110,8 +112,8 @@ src/map/weather.js      the real weather as clouds, fog, rain, snow (watch-weath
 src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion; painted/rig/: parts on bones, eyes that look), rig/ and sprite.js as fallback
 src/ambient/            small things that move in painted backgrounds: stars, lantern light, fireflies, leaves, glints (which ones where: src/data/ambient.js)
 src/scene3d/            scenes in real depth: camera, sheets and meshes (stage.js), paintings as bodies (body.js), ground, ways and stones (ground.js), the meadow hill of the first questions and the farm (hillside.js)
-src/encounter/          meeting a dragon (tasks are asked here); backdrop.js hangs up the painted place
-src/tasks/              task engine (by subject and grade); entry.js: what of a maths answer is typed (one number, two with "Rest", minus, comma)
+src/encounter/          meeting a dragon (tasks are asked here); backdrop.js hangs up the painted place; written.js: the board and the pebbles an answer is written with, also for src/clear/
+src/tasks/              task engine (by subject and grade); entry.js: what of a maths answer is typed (one number, two with "Rest", minus, comma); why.js: how an answer is worked out, said after a miss
 src/storage/            on-device storage; the questions before the map opens: name, age, class, languages, how far the class has come in each topic (asking.js: a dragon asks, things in the meadow are the answers;
                         meadow.js: the meadow in real depth, data in src/data/schoolway.js)
 src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules)

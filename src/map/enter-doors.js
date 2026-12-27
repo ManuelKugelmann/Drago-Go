@@ -7,6 +7,7 @@ import { gather } from '../care/materials.js';
 import { ISLANDS } from '../data/islands.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
+import { askBetween, tasksFirst } from '../between.js';
 import { GAMES, gamesFor, playGame } from '../games/games.js';
 import { createKeeper } from '../home/keeper.js';
 import { load, update } from '../storage/storage.js';
@@ -65,6 +66,7 @@ export async function createDoors({ tag, reach, walkTo, toast, friends, asleep, 
         const game = gameAt(place), fits = (friend) => gamesFor(friend, grade).includes(game);
         const friend = companion(await here(), tag(place.key), fits);
         const plays = fits(friend) ? friend : { ...friend, subject: game.subjects.find((subject) => gamesFor({ subject }, grade).includes(game)) };
+        await tasksFirst(askBetween);
         const { won, missing } = await playGame(game.id, { friend: plays, grade });
         if (missing) toast(SHUT);
         if (!won) return null;

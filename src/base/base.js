@@ -17,6 +17,7 @@ import { ISLANDS } from '../data/islands.js';
 import { WORLDS } from '../data/worlds.js';
 import { natureOf } from '../dragons/canvas.js';
 import { emit, on } from '../events.js';
+import { askBetween, mayAsk, tasksFirst } from '../between.js';
 import { GAMES, gamesFor, playGame } from '../games/games.js';
 import { createHand } from '../games/hand.js';
 import { sayGameMissing } from '../games/missing.js';
@@ -337,6 +338,7 @@ export async function openBase({ berry = false, to = null } = {}) {
 
         /** Through the gate into the garden or straight onto the field: what was earned and picked there is counted here, too. */
         const goOut = (visit) => once(() => away(async () => { await visit(); await keeper.reload(); await readPurse(); }));
+        const noMoreTasks = mayAsk(screen, { free: () => !busy, ask: (many) => goOut(() => askBetween(many)) });
         function openRoom(room) {
             tell('');
             learnt('tap');
@@ -569,7 +571,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         const gamesOf = (resident) => { const games = gamesFor(resident.friend, keeper.grade); return isTired(resident) && !games.some(({ id }) => id === STORY_GAME.id) ? [STORY_GAME, ...games] : games; };
         const playWith = (id, game) => once(async () => {
             const resident = residentOf(id), { friend } = resident, bed = game.id === STORY_GAME.id && isTired(resident);
-            const { won, missing, ended } = await away(() => playGame(game.id, { friend: game.subjects.includes(friend.subject) ? friend : { ...friend, subject: 'german' }, grade: keeper.grade }));
+            const { won, missing, ended } = await away(async () => { if (game.id !== STORY_GAME.id) await tasksFirst(askBetween); return playGame(game.id, { friend: game.subjects.includes(friend.subject) ? friend : { ...friend, subject: 'german' }, grade: keeper.grade }); });
             if (missing) sayGameMissing();
             if (bed && ended) {
                 if (won) await keeper.learned(id, 'game', now(), game.id);
@@ -721,6 +723,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             closed = true;
             calling.stop();
             stopResting();
+            noMoreTasks();
             for (const stop of stopListening) stop();
             cavern?.drop();
             if (!cavern) partner?.drop();

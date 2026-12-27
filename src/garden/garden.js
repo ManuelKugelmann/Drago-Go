@@ -13,7 +13,7 @@ import { POSTS, SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
 import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
-import { emit } from '../events.js';
+import { emit, on } from '../events.js';
 import { openFarm } from '../farm/farm.js';
 import { company } from '../farm/visit.js';
 import { createKeeper } from '../home/keeper.js';
@@ -248,8 +248,11 @@ export async function openGarden() {
         viewport.addEventListener('scroll', () => { showEdges(); if (riddles.at()) followGuide(); }, { passive: true });
         viewport.addEventListener('click', () => { if (choosing) notNow(); });
         // "back" first leaves the question, then the garden
+        const unhear = on('between:done', async () => { stars = await gardenStars(); if (screen.isConnected && !choosing) showSteps(); }); // tasks in between earn stars, too
         back.addEventListener('click', () => {
             if (choosing) return notNow();
+            unhear();
+            riddles.drop();
             land.leave();
             guide.stop();
             stopPlaying();
