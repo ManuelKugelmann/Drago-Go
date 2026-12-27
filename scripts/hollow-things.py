@@ -34,7 +34,7 @@ PLAN = {
     'play': dict(board=(.5655, .5925, .1, .1, .97), how='hangs', things=[('things/toy-ball', 86, -190, 0)]),
     'nook': dict(board=(.3645, .7, .092, -.3, .93), how='hangs', things=[('things/book-blue', -308, -110, 0), ('things/book-red', -305, -109, .075), ('things/book-yellow', -309, -108, .15), ('things/lantern', -168, -150, 0)]),
     'gate': dict(board=(.6135, .2545, .082, .03, 1.), how='hangs', things=[('garden/things/arch-red', 292, -232, 0)]),
-    'sea': dict(board=(.2925, .4665, .104, .02, 1.), how='hangs', things=[('adventure/chest-closed', -442, -180, 0)]),
+    'sea': dict(board=(.2925, .4665, .104, .02, 1.), how='hangs', things=[('adventure/chest-closed', -410, -180, 0)]),
     'nest2': dict(board=(.4985, .4385, .112, .02, 1.), how='hangs', things=[]),
     'nest3': dict(board=(.1035, .4675, .118, 0., 1.), how='hangs', things=[]),
     'cave-fire': dict(board=(.112, .9225, .1, -.2, .96), how='stands', things=[]),
