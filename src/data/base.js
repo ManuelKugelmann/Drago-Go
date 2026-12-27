@@ -73,7 +73,7 @@ export const SIGNS = {
     goals: 'Ziele für heute',
     chest: 'Spielkiste',
     lectern: 'Drachenbuch',
-    slate: 'Aufgaben',
+    slate: 'Schulheft',
     tunnel: 'Weiter hinten', // where more dragons live in a cavern than have room in its front part
     crystals: 'Glitzerkristalle',
     starlamp: 'Sternenlaterne',

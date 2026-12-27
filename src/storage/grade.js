@@ -9,6 +9,7 @@ import { hasChosenName } from './players-value.js';
 import { askPlayer } from './playersPanel.js';
 import { askSubjects, ensureSubjects } from './subjects.js';
 import { askTopics, askDueTopic, ensureTopics } from './topics.js';
+import { ensureChapters } from './chapters.js';
 import { openAsking, wall } from './asking.js';
 import { woodenSign } from './sign.js';
 import { askStone } from './stones.js';
@@ -49,6 +50,7 @@ export async function askGrade(scene = openAsking()) {
     const subjects = await askSubjects(grade, scene);
     // the same grade again on a save from before topics existed: it keeps everything it was asked
     await askTopics(grade, subjects, scene, { known: before === grade });
+    await ensureChapters(grade);
     scene.close();
     return grade;
 }
@@ -62,6 +64,7 @@ export async function ensureGrade() {
         return askGrade(scene);
     }
     const subjects = await ensureSubjects(stored);
+    await ensureChapters(stored);
     if (await knownAge() === null) { // a save from before the age was asked: this one question, and nothing else on this day
         const scene = openAsking();
         await askAge(scene);

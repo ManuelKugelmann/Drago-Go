@@ -4,6 +4,7 @@ import './answers.css';
 import { afterPress, blank, keyOf } from '../tasks/entry.js';
 import { answeredText, questionText, whyText } from '../tasks/question.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
+import { emit } from '../events.js';
 import { asked, closed } from '../storage/learned.js';
 import { drawWritten, showSigns, writing } from './written.js';
 import { again as shake, arrive, hop, right as cheer } from '../motion.js';
@@ -11,10 +12,10 @@ import { again as shake, arrive, hop, right as cheer } from '../motion.js';
 let recent = []; // the last few tasks, with any dragon, so the same one does not come twice in a row
 
 /**
- * onAnswer(correct, input): after every answer, input: what was tapped or typed; what follows is up to the caller. onClose(): the child puts the task away.
+ * only: the one chapter that is asked (tasks/chapters.js). onAnswer(correct, input): after every answer, input: what was tapped or typed; what follows is up to the caller. onClose(): the child puts the task away.
  * -> { node: the answers, question: what the dragon says, ask(): a new task, again(input): the same one once more, showRight(), explain(next): how it is worked out, lock(on) }
  */
-export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
+export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose }) {
     const node = document.createElement('div');
     node.className = 'encounter-task';
     node.hidden = true;
@@ -35,6 +36,7 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
     const answer = (input) => {
         if (locked || !input.length) return;
         solved = check(task, input);
+        if (solved) emit('task:right', { chapter: task.chapter });
         onAnswer(solved, input);
     };
 
@@ -65,7 +67,7 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
         node,
         question,
         ask() {
-            task = newTask({ subject: asked(subject), grade, random: Math.random, recent, closed: closed() });
+            task = newTask({ subject: asked(subject), grade, random: Math.random, recent, closed: closed(), only });
             recent = remembered(recent, task);
             [written, locked, solved] = [task.entry && blank(task.entry), false, false];
             const isChoice = !task.entry;

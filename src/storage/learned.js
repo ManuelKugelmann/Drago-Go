@@ -11,15 +11,20 @@ export function setLearned(subjects) {
     learned = subjects;
 }
 
-let shut = [];
+let shut = [], shutWords = [];
 
 /** What tasks have to know about the topics of the running school year (forTasks in topics-value.js; src/storage/topics.js sets it). */
 export function setClosed(ids) {
     shut = ids;
 }
 
+/** The same about the chapters of words (wordsForTasks in chapters-value.js; src/storage/chapters.js sets it). */
+export function setClosedWords(ids) {
+    shutWords = ids;
+}
+
 /** Pass as `closed` to newTask, so that topics the class has not had are not asked, and those it is at a little more. */
-export const closed = () => shut;
+export const closed = () => [...shut, ...shutWords];
 
 let age = null;
 

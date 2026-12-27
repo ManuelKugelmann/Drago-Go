@@ -1,0 +1,31 @@
+// The chapters of a school year: every kind of task a grade asks, and the words of a foreign language in groups. How full a chapter is says how often the child has been
+// right in it. Pure; src/storage/chapters.js keeps it on the device.
+import { LANGUAGE_BY_GRADE } from '../data/curriculum.js';
+import { KIND_NAMES } from '../data/topics.js';
+import { MATHS, levelOf, topicsOf } from './topics.js';
+import { isWords, unitsOf } from './units.js';
+
+/** So many right answers fill a chapter; it has LAMPS lamps. */
+export const FULL = 20, LAMPS = 5;
+
+/**
+ * -> [{ id, subject, kind, name, topic: the id of the topic of this year it is (tasks/topics.js), or null; words: the German words of a chapter of words, else null }], in the order of
+ * the curriculum: first what is new this year, then what is practised from before, then the words
+ */
+export function chaptersOf(subject, grade) {
+    const level = levelOf(subject, grade);
+    if (!level || (subject !== MATHS && !LANGUAGE_BY_GRADE[subject])) return [];
+    const topics = topicsOf(subject, grade), kinds = Object.keys(level.kinds).filter((kind) => !isWords(kind));
+    const all = kinds.map((kind) => ({ id: `${subject}:${kind}`, subject, kind, name: KIND_NAMES[kind], topic: topics.find((topic) => topic.kind === kind)?.id ?? null, words: null }));
+    return [...all.filter(({ topic }) => topic), ...all.filter(({ topic }) => !topic), ...unitsOf(subject, grade).map((unit) => ({ ...unit, subject, topic: null }))];
+}
+
+/** How many lamps burn: the first one with the first right answer, the last one only when it is full. */
+export const lampsOf = (right) => (right <= 0 ? 0 : right >= FULL ? LAMPS : Math.max(1, Math.floor((right / FULL) * LAMPS)));
+
+/** How many chapters of words are open: as many as the school year has come to, one at least, and always the next one after those that are full. gone: 0..1 of the school year */
+export function openUnits(units, right, gone) {
+    let open = Math.min(units.length, Math.max(1, Math.ceil(units.length * gone)));
+    while (open < units.length && units.slice(0, open).every(({ id }) => (right[id] ?? 0) >= FULL)) open += 1;
+    return open;
+}

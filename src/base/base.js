@@ -28,6 +28,7 @@ import { spent as spentOnGarden, validGarden } from '../garden/rules.js';
 import { missingText } from '../garden/view.js';
 import { NO_FRIENDS_TEXT, REPLIES, basketText, createKeeper } from '../home/keeper.js';
 import { askTask } from '../home/task.js';
+import { openLessons } from '../lessons/lessons.js';
 import { openQuests } from '../quests/quests.js';
 import { load, save, update } from '../storage/storage.js';
 import { homeLayout, roomsIn } from './layout.js';
@@ -493,7 +494,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (sleeps(friend)) { tellSleeps(friend); return; }
             if (id === 'basket') feedDragon(friend, drop?.from ?? middleOf(button));
             else if (isTired(residentOf(friend))) playWith(friend, STORY_GAME);
-            else if (id === 'slate') learnWith(friend);
+            else if (id === 'slate') readWith(friend);
             else {
                 const games = gamesFor(residentOf(friend).friend, keeper.grade);
                 playWith(friend, (id === 'pot' && games.find((game) => game.id === 'kitchen')) || nextOf('chest', games));
@@ -557,13 +558,24 @@ export async function openBase({ berry = false, to = null } = {}) {
             setTimeout(() => { if (partner === near) showPartner(says); }, EAT_SECONDS * 1000);
         });
 
-        const learnWith = (id) => once(async () => {
+        /** Tasks with one dragon. only: of one chapter (src/tasks/chapters.js). -> { solved, says: what it has to tell when it has grown } */
+        async function learnTogether(id, only = null) {
             let says = '';
-            const solved = await away(() => askTask(residentOf(id).friend, keeper.grade, {
-                many: TASKS_IN_A_RUN, onward: true, content: () => keeper.residents(now()).find((one) => one.friend.id === id).learning / 100,
+            const solved = await askTask(residentOf(id).friend, keeper.grade, {
+                many: TASKS_IN_A_RUN, onward: true, only, content: () => keeper.residents(now()).find((one) => one.friend.id === id).learning / 100,
                 async solved() { const line = await keeper.learned(id, 'task', now()); if (line !== REPLIES.task) says = line; return line === REPLIES.task ? '' : line; },
                 missed: () => keeper.missed(id, now()),
-            }));
+            });
+            return { solved, says };
+        }
+        const learnWith = (id) => once(async () => {
+            const { solved, says } = await away(() => learnTogether(id));
+            if (solved) await cheer(id, says || REPLIES.task); else settle();
+        });
+        /** The exercise book: chapters, how they are done, and tasks of just one of them. */
+        const readWith = (id) => once(async () => {
+            let solved = 0, says = '';
+            await away(() => openLessons({ friend: residentOf(id).friend, grade: keeper.grade, async practise(chapter) { const run = await learnTogether(id, chapter); solved += run.solved; says = run.says || says; } }));
             if (solved) await cheer(id, says || REPLIES.task); else settle();
         });
 

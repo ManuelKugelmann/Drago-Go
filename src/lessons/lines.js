@@ -1,0 +1,45 @@
+// What stands on the pages of the exercise book (lessons.js): a line for every chapter of a subject, and what a chapter teaches. Pure.
+import { MORE_WORDS } from '../data/english.js';
+import { LESSONS } from '../data/lessons.js';
+import { ADJECTIVES, NOUNS, VERBS } from '../data/words.js';
+import { LAMPS, chaptersOf, lampsOf } from '../tasks/chapters.js';
+import { answeredText, questionText, whyText } from '../tasks/question.js';
+import { taskKey } from '../tasks/tasks.js';
+import { AT_IT } from '../tasks/topics.js';
+
+/** How far a chapter is, in the words of the page. 'again': known from the years before, or words that were open earlier. */
+export const SAYS = { full: 'geschafft', not: 'kommt noch', now: 'gerade dran', can: 'kann ich', again: 'zum Üben' };
+
+function stateOf({ id, topic, words }, lamps, stageOf, closed) {
+    if (lamps === LAMPS) return 'full';
+    if (topic) return stageOf(topic);
+    if (!words) return 'again';
+    return closed.includes(id) ? 'not' : closed.includes(AT_IT + id) ? 'now' : 'again';
+}
+
+/** rightIn(id): how often the child was right; stageOf(topic id): 'not', 'now', 'can'; closed: what the task engine leaves out. -> [{ chapter, lamps, state: a key of SAYS }] */
+export const linesOf = (subject, grade, { rightIn, stageOf, closed }) => chaptersOf(subject, grade).map((chapter) => {
+    const lamps = lampsOf(rightIn(chapter.id));
+    return { chapter, lamps, state: stateOf(chapter, lamps, stageOf, closed) };
+});
+
+const FIELD = { english: 'en', italian: 'it' };
+const byGerman = new Map([...MORE_WORDS.flat(), ...NOUNS, ...VERBS, ...ADJECTIVES].map((word) => [word.de, word])); // the first words win: they have both languages
+
+/** The words of a chapter: [{ de, other: in its language }], none in a chapter that is no list of words. */
+export const wordsOf = ({ subject, words }) => (words ?? []).map((de) => ({ de, other: byGerman.get(de)[FIELD[subject]] }));
+
+/** The steps in which a dragon explains it. */
+export const stepsOf = ({ kind }) => LESSONS[kind] ?? [];
+
+const EXAMPLES = 2, DRAWS = 12;
+
+/** Two tasks of a chapter that are worked out. draw(): one of its tasks. -> [{ text, answer: where it does not stand in the text already, why }] */
+export function examplesOf(draw) {
+    const tasks = new Map();
+    for (let n = 0; n < DRAWS && tasks.size < EXAMPLES; n++) { const task = draw(); tasks.set(taskKey(task), task); }
+    return [...tasks.values()].map((task) => {
+        const text = answeredText(task);
+        return { text, answer: text === questionText(task) ? task.answer : '', why: whyText(task) };
+    });
+}

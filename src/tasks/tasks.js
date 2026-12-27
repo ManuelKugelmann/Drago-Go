@@ -2,6 +2,7 @@
 import { fits } from './entry.js';
 import { mathsTask } from './maths.js';
 import { languageTask } from './language.js';
+import { MATHS } from './topics.js';
 
 const REDRAWS = 4; // how often a task that was asked a moment ago is drawn again before it is taken anyway
 const REMEMBERED = 24;
@@ -16,8 +17,10 @@ export const remembered = (recent, task) => [...(recent ?? []), taskKey(task)].s
 // recent (optional): from `remembered` – a task asked a moment ago is not asked again while another one comes up; where all have been, the one longest ago.
 // Without `recent` exactly one task is drawn.
 // closed (optional): topics of this grade the class has not had yet – those are not asked (src/tasks/topics.js).
-export function newTask({ subject, grade, random, recent, closed }) {
-    const draw = () => languageTask(subject, grade, random, closed) ?? mathsTask(grade, random, closed);
+// only (optional): one chapter (src/tasks/chapters.js); nothing else is asked, whatever the subject is.
+export function newTask({ subject, grade, random, recent, closed, only }) {
+    const about = only?.subject ?? subject;
+    const draw = () => languageTask(about, grade, random, closed, only) ?? mathsTask(grade, random, closed, only?.subject === MATHS ? only : null);
     const asked = (task) => recent?.lastIndexOf(taskKey(task)) ?? -1;
     let task = draw(), when = asked(task);
     for (let again = 0; again < REDRAWS && when >= 0; again++) {

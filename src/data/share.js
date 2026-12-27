@@ -14,6 +14,7 @@ export const SHARE = {
 // What a screen is, by its class: how much of the time in it is a task, 0 to 1. The first one that fits counts; a screen that is not here counts as neither.
 export const SCREENS = [
     ['.home-task, .encounter-asking', 1],
+    ['.lessons', 1], // reading how something is done
     ['.encounter, .adventure, .base, .garden, .farm, .land, .book', 0], // the adventure asks its tasks on the task sheet over it
 ];
 /** Places in which tasks may come in between; the home and the map say it themselves (mayAsk in src/between.js). */

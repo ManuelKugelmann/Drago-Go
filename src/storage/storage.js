@@ -7,6 +7,7 @@
 // `gamesSeen` (games played right once: they explain themselves no more), `gamesShown` (what came in the last rounds of each game),
 // `materials` (stone, wood, crystal and fibre in the purse, src/care/materials.js), `rubble` (what was cleared away today, src/clear/daily.js),
 // `finds` (what was dug up in "Steinschatz": { [find id]: true }; only grows),
+// `chapters` (how often the child was right in every chapter of its school year, src/storage/chapters-value.js),
 // `questionsNoted` (for whoever checks the content: questions noted as wrong on the page ?questions, src/dev/questions.js).
 import { createStore } from './store.js';
 import { idbBackend } from './idb.js';

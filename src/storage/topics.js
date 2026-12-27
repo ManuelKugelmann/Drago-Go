@@ -32,6 +32,18 @@ export async function ensureTopics(grade, { known = false } = {}) {
     return keep(stored === null && known ? allHad(grade, today()) : topicsState(stored, grade, today()));
 }
 
+/** The child has filled the chapter of a topic (chapters.js): it can do it, and nobody asks any more. */
+export async function topicDone(id) {
+    const state = await load(KEY, null);
+    if (state && stageOf(state, id) !== 'can') await keep(withStages(state, { [id]: 'can' }, today()));
+}
+
+/** How far the class has come in a topic: 'not', 'now' or 'can'. grade: the child's */
+export async function stagesNow(grade) {
+    const state = await ensureTopics(grade, { known: true });
+    return (id) => stageOf(state, id);
+}
+
 const upper = (name) => name[0].toUpperCase() + name.slice(1);
 
 const ROW_PX = 62, LOW_ROW_PX = 54; // a line is at least this high: two rows for a long name and what is said about it; on a low page they are written smaller

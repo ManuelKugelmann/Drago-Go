@@ -130,6 +130,8 @@ src/farm/               "Drachenacker", the way there leads out of the garden: b
 src/land/               "Drachenland", the endless land behind the garden: earth is dug, and walls, ladders and lamps are built freely out of what was gathered; a dragon goes along (data in src/data/land.js)
 src/games/              mini-games, one folder each, registered in games.js
 src/ar/                 with the camera: tame and pose a dragon; room/: the child's own room is tidied together (pictures only in memory; data in src/data/room.js)
+src/lessons/            "Schulheft", the exercise book at the slate in the library: the chapters of the school year with their lamps, how each is done (src/data/lessons.js, words in
+                        src/data/units.js), and tasks of just one chapter; right answers are counted wherever a dragon asks (src/storage/chapters.js)
 src/voice/              the child's voice while it reads aloud, as pace, pauses and melody: measured on the device, never recorded
 src/adventure/          adventure places, story and finale; island/: the map where one is chosen, one painted island with a path (data in src/data/island.js, made by
                         scripts/build-island.py); the places themselves as painted landscapes: src/data/landscapes.js, made by scripts/build-place.py out of the rows of

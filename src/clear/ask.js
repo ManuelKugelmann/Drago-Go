@@ -4,6 +4,7 @@ import '../encounter/answers.css';
 import '../base/world/bubbles.css';
 import './clear.css';
 import { topScreen } from '../back.js';
+import { emit } from '../events.js';
 import { element } from '../base/dom.js';
 import { drawWritten, showSigns, writing } from '../encounter/written.js';
 import { howMany } from '../games/how-many.js';
@@ -114,6 +115,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         if (one.entry) drawWritten(board, one.entry, { texts: one.entry.numbers, at: 0 }, { right: true, onPick() {} });
         shown.classList.add('right');
         for (const other of row.children) if (other !== shown) other.disabled = true;
+        if (right && one.task?.chapter) emit('task:right', { chapter: one.task.chapter });
         onAnswer(id, right);
         question.classList.toggle('answered', question.children.length > 1);
         if (right) {

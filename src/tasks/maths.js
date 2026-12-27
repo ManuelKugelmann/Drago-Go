@@ -18,9 +18,9 @@ export function mathsLevel(grade) {
 }
 
 // `entry` says how the answer is typed (entry.js), null where it is picked.
-// closed (optional): topics of this grade the class has not had yet (src/tasks/topics.js).
-export function mathsTask(grade, random, closed) {
+// `chapter`: the id of what it belongs to. closed (optional): topics of this grade the class has not had yet (src/tasks/topics.js). only (optional): { kind } that is asked.
+export function mathsTask(grade, random, closed, only = null) {
     const { kinds, past, row, before } = levelOf(MATHS, clamped(grade), closed);
-    const kind = weighted(random, kinds), task = MATHS_GENERATORS[kind](random, past.has(kind) ? before : row);
-    return { ...task, entry: entryOf(task) };
+    const kind = only?.kind ?? weighted(random, kinds), task = MATHS_GENERATORS[kind](random, past.has(kind) ? before : row);
+    return { ...task, entry: entryOf(task), chapter: `${MATHS}:${kind}` };
 }

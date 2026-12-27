@@ -1,0 +1,144 @@
+/* The exercise book in the library (lessons.js): the open page in the middle, below it the dragon and the shelf with the books of all subjects. */
+.lessons {
+    --page: min(100vw - 12px, 600px);
+    --foot: clamp(96px, 17vh, 150px); /* the shelf and the dragon beside it */
+    --book: min(calc(var(--foot) * 0.6), calc((var(--page) * 0.7 - 34px) / var(--many))); /* width of a book on the shelf */
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) var(--foot) / calc(var(--page) * 0.3) calc(var(--page) * 0.7);
+    justify-content: center;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: #1d1a26;
+    color: var(--ink);
+}
+.lessons-place { position: absolute; inset: 0; isolation: isolate; background: url(/art/deep/library-behind.webp) center / cover no-repeat; }
+.lessons > header { grid-column: 1 / -1; width: 100vw; justify-self: center; position: relative; min-height: calc(var(--at-top) + var(--way) + 4px); }
+
+.lessons-book { grid-column: 1 / -1; position: relative; }
+.lessons .page { inset: 4px 0 6px; padding: 0 2px 26px; }
+.lessons .page h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; text-wrap: balance; }
+.page h3 .lights, .lessons-line .lights { --lamp: 15px; flex: none; }
+.lessons-text { position: relative; flex: 1; min-height: 0; overflow: hidden; font-size: 17px; line-height: 1.32; }
+.lessons-text.list { display: grid; grid-template-columns: 100%; align-content: start; }
+/* a chapter: a line of the page, its lamps at the end */
+.lessons-line {
+    min-height: 48px;
+    margin: 0;
+    padding: 3px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border: 0;
+    border-bottom: 1px solid rgb(150 140 120 / 0.6);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: #2a1a00;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.1;
+    text-align: left;
+}
+.lessons-line small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: #7a6a52; }
+.lessons-line[data-state='now'] small { color: #8a4a1c; }
+.lessons-line[data-state='can'] small, .lessons-line[data-state='full'] small { color: #3f6b2c; }
+.lessons-line[data-state='not'] > span:first-child { opacity: 0.66; }
+
+/* what a chapter says */
+.lessons-text > p, .lessons-text > div, .lessons-text > h4 { margin: 0; padding: 0 6px 10px; text-wrap: pretty; }
+.lessons-text > h4 { padding: 4px 6px 6px; font-size: 15px; color: #7a3d2a; }
+.lessons-text > .lessons-step { position: relative; padding-left: 24px; }
+.lessons-step::before { content: ''; position: absolute; left: 7px; top: 0.46em; width: 9px; height: 9px; border-radius: 55% 45% 50% 50%; background: #8a5a34; } /* a dot of the pencil */
+.lessons-example p { margin: 0; font-size: 19px; font-weight: 700; white-space: pre-line; }
+.lessons-example p b { color: #3f6b2c; }
+.lessons-example small { display: block; margin-top: 2px; font-size: 16px; color: #4c3a26; }
+.lessons-text > .lessons-word { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 5px 6px; border-bottom: 1px solid rgb(150 140 120 / 0.45); }
+.lessons-word b { color: #1f5a6b; }
+
+/* the corners of the page turn it */
+.lessons .page-number { position: absolute; left: 0; right: 0; bottom: 36px; margin: 0; pointer-events: none; }
+.lessons-turn {
+    position: absolute;
+    bottom: 22px;
+    width: 64px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: #7a3d2a;
+    font-size: 32px;
+    line-height: 1;
+}
+.lessons-turn[data-turn='back'] { left: 26px; }
+.lessons-turn[data-turn='on'] { right: 22px; }
+
+.lessons-dragon { position: relative; grid-area: 3 / 1; align-self: end; justify-self: center; width: calc(var(--foot) * 1.45); pointer-events: none; filter: brightness(0.94) saturate(0.95); }
+.lessons-shelf { position: relative; grid-area: 3 / 2; display: flex; align-items: flex-end; justify-content: space-evenly; padding: 0 6px 16px; }
+.lessons-shelf::after { /* the board they stand on */
+    content: '';
+    position: absolute;
+    inset: auto 0 4px;
+    height: 13px;
+    border-radius: 2px;
+    background: linear-gradient(#b98a57, #8b613a 40%, #64421f);
+    box-shadow: 0 5px 4px rgb(10 6 2 / 0.6);
+}
+.lessons-shelf .school-book {
+    --cloth: #4a6a93; /* where a cover has no picture */
+    position: relative;
+    width: var(--book);
+    min-width: 0;
+    height: calc(var(--book) * 4 / 3);
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    filter: drop-shadow(0 3px 3px rgb(10 6 2 / 0.6)) brightness(0.8);
+    transition: translate 0.25s, filter 0.25s;
+}
+.lessons-shelf .school-book::after { content: ''; position: absolute; inset: -4px; } /* a finger is wider than a small book */
+.lessons-shelf .school-book[hidden] { display: none; }
+.lessons-shelf .school-book[aria-pressed='true'] { translate: 0 -10px; filter: drop-shadow(0 7px 5px rgb(10 6 2 / 0.6)); } /* the one that is open is drawn out */
+.lessons-do {
+    align-self: center;
+    min-width: 150px;
+    min-height: 54px;
+    margin: 0 0 6px;
+    padding: 0 26px 0 32px;
+    border: 0 solid transparent;
+    border-radius: 0;
+    border-image: var(--frame-sign);
+    background: linear-gradient(#dda878, #cf9767) center / calc(100% - 14px) calc(100% - 14px) no-repeat;
+    box-shadow: none;
+    color: #2b190f;
+    font-size: 21px;
+    text-shadow: 0 1px 0 rgb(255 232 200 / 0.6);
+}
+.lessons-shelf:has(.lessons-do:not([hidden]))::after { visibility: hidden; }
+
+@media (max-width: 300px) {
+    .lessons .page { border-width: 18px 16px 20px 22px; }
+    .lessons .page h3, .lessons-line { font-size: 15px; }
+    .lessons-text { font-size: 15px; }
+    .lessons-example p { font-size: 17px; }
+    .lessons-example small { font-size: 14px; }
+    .page h3 .lights, .lessons-line .lights { --lamp: 11px; }
+    .lessons-shelf .school-book { width: 48px; height: 64px; }
+}
+/* a low window: the dragon and the shelf stand at the left of the page */
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+    .lessons {
+        --side: clamp(170px, 32vw, 300px);
+        --book: min(56px, calc((var(--side) - 26px) / var(--many)), 16vh);
+        grid-template: auto minmax(0, 1fr) auto / var(--side) minmax(0, 620px);
+    }
+    .lessons > header { grid-row: 1; }
+    .lessons-book { grid-area: 1 / 2 / 4 / 3; margin-top: calc(var(--at-top) + var(--way) - 6px); }
+    .lessons-dragon { grid-area: 2 / 1; width: min(90%, 42vh); }
+    .lessons-shelf { grid-area: 3 / 1; }
+}
