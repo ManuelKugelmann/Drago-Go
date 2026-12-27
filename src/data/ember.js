@@ -34,7 +34,7 @@ export const STREAK_MOST = 3; // … counted up to this many
 //   desert   – a wind blows away all fluff that is in the air, and what comes after it for a moment
 //   mountain – a rock before the sun: no fluff lands on it, and no line stands lower than `least`
 //   sky      – stars fall on the line of the lane that stood lowest when it began: `rate` times the river, in `drops` a second
-// The strengths are small on purpose and measured against each other (tests/games-ember-flow.test.mjs): a child that
+// The strengths are small on purpose and measured against each other (tests/games-ember-power.test.mjs): a child that
 // guesses and taps the power wins as seldom as before, and a child that knows is asked nearly as many tasks.
 export const POWER_NEEDS = 3;
 export const EMBER_POWERS = {

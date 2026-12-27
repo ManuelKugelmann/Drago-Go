@@ -167,6 +167,16 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     }
 
     // What the round has to tell: words, sounds and what the gates look like.
+    // The game explains itself: how the river is led, and with gates in the valley what they are for (toGates: the hand's way to them).
+    function explain(toGates) {
+        teach.steps(() => (round.gates && toGates ? [
+            { on: ask, line: 'Über den Toren steht eine Aufgabe.' },
+            { line: 'Lenk die Funken in das Tor mit der richtigen Antwort und halte sie dort.', way: toGates },
+        ] : round.gates ? [] : [
+            { line: 'Die Funken der Sonne fließen nach oben. Zieh den Finger zur Seite: Sie kommen mit.', way: goOver(root, [[0.5, 0.7], [0.2, 0.7], [0.8, 0.7]]) },
+            { line: EMBER_TEXT.goal },
+        ]));
+    }
     const TELL = {
         gates() {
             const { question, texts } = round.gates;
@@ -186,7 +196,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             say(pick(random, EMBER_TEXT.ask));
             // the hand leads the river from the sun up to the row and along it: into which gate is the child's own choice
             const { row, sunY, sunX, width, height } = layout, y = (row.top + row.height / 2) / height;
-            teach.point(null, undefined, goOver(root, [[sunX / width, sunY / height], [(row.left + row.width * 0.2) / width, y], [(row.left + row.width * 0.8) / width, y]]));
+            explain(goOver(root, [[sunX / width, sunY / height], [(row.left + row.width * 0.2) / width, y], [(row.left + row.width * 0.8) / width, y]]));
         },
         right({ picked, streak, gift: found }) {
             closeGates();
@@ -352,9 +362,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     resize();
     canvas.focus({ preventScroll: true });
     say(EMBER_TEXT.goal);
-    if (teach.active) {
-        teach.point(null, undefined, goOver(root, [[0.5, 0.7], [0.2, 0.7], [0.8, 0.7]]));
-    }
+    explain();
     requestAnimationFrame(frame);
     return there;
 }

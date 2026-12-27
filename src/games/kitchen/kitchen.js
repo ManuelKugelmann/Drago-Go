@@ -106,7 +106,12 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         showPot();
         if (current === 0) say(`${TEXT.start(meals[0])} ${goal}`);
         else if (came) say(TEXT.ask[step]);
-        if (current === 0) teach.point(scoops, undefined, tapOn(scoops.firstElementChild, scoops.children[1] ?? scoops.firstElementChild));
+        const lines = TEXT.steps[step];
+        teach.steps(() => [
+            { on: $('.kitchen-slate'), line: lines[0] },
+            { on: scoops, line: lines[1], way: tapOn(scoops.firstElementChild, scoops.children[1] ?? scoops.firstElementChild) },
+            { on: $('.kitchen-stir'), line: lines[2], way: tapOn($('.kitchen-stir')) },
+        ]);
     }
 
     /** A picture of the scoop flies from its place into the pot. */

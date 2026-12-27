@@ -160,8 +160,13 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         build();
         say(current ? pick(random, TEXT.next) : TEXT.start);
         way.now(done);
-        const gap = gaps[0], node = [...floor.children].find((one) => Number(one.dataset.value) === gap.value);
-        teach.point(null, undefined, dragOver(node, gap.node));
+        teach.steps(() => {
+            const gap = gaps.find((one) => !one.full), node = gap && [...floor.children].find((one) => Number(one.dataset.value) === gap.value && !one.classList.contains('away'));
+            return node ? [
+                { on: gap.node, line: 'Im Regal ist eine Lücke.' },
+                { on: floor, line: 'Rechne aus, welche Kiste genau passt, und zieh sie hinein.', way: dragOver(node, gap.node) },
+            ] : [];
+        });
     }
 
     const sizes = new ResizeObserver(() => { if (root.isConnected) lay(); else sizes.disconnect(); });

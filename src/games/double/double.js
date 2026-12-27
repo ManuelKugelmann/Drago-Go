@@ -199,5 +199,9 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     relabel();
     say(TEXT.first);
     area.focus({ preventScroll: true }); // the arrow keys work at once
-    teach.point(board, undefined, goOver(board, [[0.2, 0.5], [0.8, 0.5]]));
+    // while a sum is asked, the dragon's bubble belongs to the sum
+    teach.steps(() => (asking ? [] : [
+        { on: board, line: 'Wisch über den Schnee: Alle Schneebälle rollen dorthin.', way: goOver(board, [[0.2, 0.5], [0.8, 0.5]]) },
+        { on: board, line: 'Zwei gleiche, die sich treffen, werden ein Ball mit dem Doppelten.', way: goOver(board, [[0.8, 0.5], [0.2, 0.5]]) },
+    ]));
 }

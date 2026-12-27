@@ -90,6 +90,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         fit();
         changed();
         if (!help()) say(laidPlanks(site).length ? TEXT.again : round.at === 0 ? TEXT.bridges(round.sites.length, site.level.say) : site.level.say);
+        teach.steps(() => (paying() || docked() ? [] : [{ line: TEXT.steps[0] }, { line: TEXT.steps[1] }, { on: go, line: TEXT.steps[2] }]));
         guideOn();
     }
 
