@@ -66,7 +66,7 @@ test('3D form: the surface is whole, both halves, and every point is held by its
 test('3D form: what walks on the map is light', () => {
     for (const name of Object.values(KIND_FORMS)) {
         const { points, triangles, skin } = rigOf(`${name}-coarse`);
-        assert.ok(points <= 1350 && triangles <= 1500, `${name}: ${points} points, ${triangles} triangles of one half`);
+        assert.ok(points <= 1950 && triangles <= 2200, `${name}: ${points} points, ${triangles} triangles of one half`);
         assert.equal(skin.deep, 0, 'its scales are painted on: no picture of its own for them');
     }
 });
@@ -92,11 +92,61 @@ test('3D form: its triangles face outwards, else the contour lies over the paint
         let out = 0, all = 0;
         for (let i = 0; i < index.length; i += 3) {
             const [a, b, c] = [0, 1, 2].map((k) => new Vector3().fromArray(positions, index[i + k] * 3));
-            if (rough[index[i]] < 0) continue;
+            if (rough[index[i]] < 0 || rough[index[i]] > 1.5) continue; // cards, and what lies behind its lips, have no contour
             all++;
             if (b.sub(a).cross(c.sub(a)).dot(new Vector3().fromArray(normals, index[i] * 3)) > 0) out++;
         }
         assert.ok(out / all > 0.98, `${name}: ${out} of ${all}`);
+    }
+});
+
+test('3D form: its mouth is cut open: the lower lip goes with the jaw, the corner and the upper one stay', () => {
+    for (const name of Object.values(KIND_FORMS)) {
+        const rig = rigOf(`${name}-coarse`), raw = readFileSync(file(`${name}-coarse.bin`)), { positions, weights, bones: held, rough, pieces } = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), jaw = bonesOf(rig.bones).findIndex(({ key }) => key === 'jaw');
+        const goes = (i) => [0, 1, 2, 3].reduce((sum, k) => sum + (held[i * 4 + k] === jaw ? weights[i * 4 + k] : 0), 0), spots = new Map();
+        for (let i = 0; i < rig.points; i++) {
+            if (pieces[i] !== PIECE.body || rough[i] > 1.5) continue;
+            const key = positions.subarray(i * 3, i * 3 + 3).join(' ');
+            spots.set(key, [...(spots.get(key) ?? []), goes(i)]);
+        }
+        const lips = [...spots.values()].filter((all) => all.length > 1 && Math.min(...all) < 0.01 && Math.max(...all) > 0.05);
+        assert.ok(rig.cut && lips.length >= 5, `${name}: ${lips.length} spots where its lips meet`);
+        assert.ok(lips.some((all) => Math.max(...all) > 0.95), `${name}: in front the lower lip goes all the way`);
+        for (const inside of [2, 3, 4]) assert.ok(rough.subarray(0, rig.points).includes(inside), `${name}: gums, tongue and teeth`);
+    }
+});
+
+test('3D form: its tail gets thinner all the way, without a lump', () => {
+    for (const name of Object.values(KIND_FORMS)) {
+        if (name === 'moosruecken') continue; // the moss lies thick on it
+        const rig = rigOf(`${name}-coarse`), raw = readFileSync(file(`${name}-coarse.bin`)), { positions, weights, bones: held, pieces } = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), bones = bonesOf(rig.bones), { at, tip } = restOf(rig);
+        const line = [1, 2, 3, 4, 5, 6].map((i) => at[`tail${i}`]).concat([tip]), tails = new Set(bones.map(({ key }, i) => (key.startsWith('tail') ? i : -1))), thick = Array.from({ length: 12 }, () => []);
+        for (let i = 0; i < rig.points; i++) {
+            if (pieces[i] !== PIECE.body || [0, 1, 2, 3].reduce((sum, k) => sum + (tails.has(held[i * 4 + k]) ? weights[i * 4 + k] : 0), 0) < 0.95) continue;
+            let best = [Infinity, 0];
+            for (let j = 0; j < 6; j++) {
+                const [a, b] = [line[j], line[j + 1]], way = [b[0] - a[0], b[1] - a[1]], off = [positions[i * 3] - a[0], positions[i * 3 + 1] - a[1]], t = Math.min(1, Math.max(0, (off[0] * way[0] + off[1] * way[1]) / (way[0] ** 2 + way[1] ** 2)));
+                const far = Math.hypot(off[0] - way[0] * t, off[1] - way[1] * t, positions[i * 3 + 2]);
+                if (far < best[0]) best = [far, (j + t) / 6];
+            }
+            thick[Math.min(11, Math.floor(best[1] * 12))].push(best[0]);
+        }
+        let least = Infinity;
+        thick.filter((all) => all.length > 5).forEach((all, k) => {
+            const mean = all.reduce((sum, one) => sum + one, 0) / all.length;
+            assert.ok(mean < least * 1.12 + 0.003, `${name}: ${mean} at ${k}, ${least} before it`);
+            least = Math.min(least, mean);
+        });
+    }
+});
+
+test('3D form: its knees stay bent ahead at every step, and no leg is stretched', () => {
+    for (const name of Object.values(KIND_FORMS)) {
+        const rest = restOf(rigOf(`${name}-coarse`)), { at } = rest, slope = (a, b) => Math.atan2(at[b][1] - at[a][1], at[b][0] - at[a][0]), knee = slope('hind2L', 'hind3L') - slope('hind1L', 'hind2L');
+        for (const action of ['stand', 'walk', 'sit', 'lie']) for (let i = 0; i < 60; i++) {
+            const bend = -Math.sin(knee + (poseOf(rest, action, i / 60).turns.hind2L?.[2] ?? 0));
+            assert.ok(bend > 0.15, `${name} ${action} ${i}: ${bend}`);
+        }
     }
 });
 
@@ -175,7 +225,7 @@ test('3D form: every wild dragon of a kind that has a form gets its body, with a
             const net = reshaped(rig, surface, dragon, { growth: wildGrowth(seed), colours: tintOf(dragon) }), points = net.positions.length / 3;
             assert.ok(net.positions.every((value) => Math.abs(value) < 2.8) && net.normals.every(Number.isFinite), told);
             assert.ok(net.index.every((corner) => corner < points) && net.held.every((bone) => bone < count), told);
-            assert.ok(net.index.length / 3 < 4200, `${told}: ${net.index.length / 3} triangles`);
+            assert.ok(net.index.length / 3 < 5600, `${told}: ${net.index.length / 3} triangles`);
             for (const { key, at } of net.bones) assert.ok(at.every(Number.isFinite), `${told}: ${key}`);
             const legs = net.bones.filter(({ key }) => /^hind[12]L/.test(key)).map(({ at }) => at[1]);
             assert.ok(legs[0] > legs[1] && legs[1] > 0.05, `${told}: its legs are long enough`);
@@ -213,7 +263,7 @@ test('3D form: other wings stand on both sides, reach out as far as they should 
             }
             assert.ok(Math.abs(reach.L - reach.R) < 1e-3 && reach.L > (small.includes(wingType) ? 0.12 : 0.3) && reach.L < 1.2, `${told}: ${reach.L} ${reach.R}`);
             assert.ok(net.positions.every(Number.isFinite) && net.normals.every(Number.isFinite) && net.uvs.every(Number.isFinite), told);
-            assert.ok(net.index.length / 3 < 4700, `${told}: ${net.index.length / 3} triangles`);
+            assert.ok(net.index.length / 3 < 6000, `${told}: ${net.index.length / 3} triangles`);
             assert.equal(net.folds.at.length, (net.positions.length / 3 - net.folds.from) * 3, `${told}: all of the wing folds`);
             const [open, shut] = [net.positions.slice(net.folds.from * 3), net.folds.at].map((list) => Math.max(...Array.from({ length: list.length / 3 }, (_, i) => Math.hypot(list[i * 3] - at[0], list[i * 3 + 1] - at[1]))));
             assert.ok(shut < open, `${told}: ${shut} folded, ${open} spread`);

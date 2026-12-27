@@ -6,7 +6,7 @@ import { TABLE } from '../painted/colours.js';
 import { FOOTING, spotsUnder } from './footing.js';
 import { poseOf, strideOf } from './poses.js';
 import { reshaped } from './reshape.js';
-import { bonesOf, surfaceOf } from './rig.js';
+import { bonesOf, NECK, surfaceOf } from './rig.js';
 import { measureOf, settled, STILL } from './settle.js';
 import { BODY, BROW, CLEAR, inAir, OUTLINE, SHADOW } from './shade.js';
 import { eyesOf, lashUniforms, marksOn, smirkOf, tintOf } from './tint.js';
@@ -15,9 +15,8 @@ const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
 const EYE_SIZE = 0.042, SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which channel of skins.png, how small, how deep
 const EYES = { size: 1, slant: 0, fierce: 0, lid: 0, lash: 1, thin: 1, brow: 0, blush: 0, slit: 0, low: 0, point: 0, high: 0, heavy: 0, wide: 1, lashes: null, iris: [0.86, 0.6, 0.33] };
 const LEAN = 0.62, COOL = [0.8, 0.85, 0.95];
-const BROADER = 13; // a smiling mouth gets wider: radians round the snout for each height its corner goes up
 const BROWS = { rise: 0.01, frown: 0.017, level: 0.01, lid: 0.22, sorry: 0.08, cock: 0.006, sad: 0.4 }; // what a mood does: heights its brow goes up, its inner end down (level: up in a calm one), sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs; one brow higher than the other
-const JAW = -0.09, HEAD_BACK = 0.07; // turns when the mouth is wide open
+const JAW = -0.34, UNCUT = -0.09, HEAD_BACK = 0.07; // turns when the mouth is wide open
 const HOLLOWS = 0.6; // how much darker it is where little light gets in
 const LAMPS = 2; // so many lamps near by light it
 const SHADE = [0.16, 0.18, 0.22], LIES = 0.003; // of its shadow: the colour, so high over the ground it is drawn
@@ -96,6 +95,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
         bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
         (up ? bones[up] : body).add(bones[key]);
     }
+    const throat = NECK.map((key) => [key, bones[key].position.clone()]);
     const net = geometry.attributes, large = 1 + (own?.body.head ?? 0), grin = rig.grin ?? 1, lowest = measureOf(list, { positions: net.position.array, held: net.skinIndex.array, weights: net.skinWeight.array }, large), lows = {};
     rest.settle = settling(rest, lowest);
     const uniforms = {
@@ -130,8 +130,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
         group, rest, drawn: own?.body.drawn ?? 1, stride: strideOf(rest.at),
         /** pose: of moves.js, how its bones lie, instead of action, time, look and nod; smile: how much the corner of its mouth is higher than by nature; brow: raised or lowered, frown: its inner end down or up, -1..1; cock: the left one higher; cheek: how far it pushes the lower lid up; glad: 0..1, eyes that are shut laugh instead of sleeping */
         pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0], spread = action === 'fly' ? 1 : 0, pose = null, smile = 0, brow = 0, frown = 0, cock = 0, cheek = 0, glad = 0 }) {
-            const { hip, wide, turns } = pose ?? poseOf(rest, action, time, { look, nod, spread });
-            if (rig.mouthEnd) uniforms.mouthEnd.value.set(rig.mouthEnd + BROADER * Math.max(0, smile), Math.max(0.001, corner + smile * grin));
+            const { hip, wide, neck = 1, turns } = pose ?? poseOf(rest, action, time, { look, nod, spread });
+            uniforms.mouthEnd.value.y = Math.max(0, corner + smile * grin);
             uniforms.browLine.value.forEach((point, i) => { const inner = 1 - i / (brows.length - 1); point.y = brows[i] + BROWS.rise * brow + BROWS.level * inner - (frown < 0 ? BROWS.sorry * (inner - 0.5) : BROWS.frown * inner) * frown; });
             uniforms.browCock.value = BROWS.cock * cock;
             uniforms.eyeForm.value.x = eyes.low + cheek;
@@ -140,9 +140,10 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
             if (own?.folds) foldTo(own, 1 - spread);
             for (const { key } of list) { const [x, y, z, order = 'XYZ'] = turns[key] ?? [0, 0, 0]; bones[key].rotation.set(x, y, z, order); }
             bones.hip.position.set(...hip);
+            for (const [key, reach] of throat) bones[key].position.copy(reach).multiplyScalar(neck);
             bones.wing1L.scale.setScalar(wide);
             bones.wing1R.scale.setScalar(wide);
-            bones.jaw.rotation.z = JAW * talk;
+            bones.jaw.rotation.z = (rig.cut ? JAW : UNCUT) * talk;
             bones.head.rotation.z += HEAD_BACK * talk;
             uniforms.open.value = talk;
             uniforms.shut.value = shut;
