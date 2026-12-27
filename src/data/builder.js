@@ -87,6 +87,11 @@ export const BUILDER_LOADS = [
     ] },
 ];
 
+// What a strut can be made of. strong: times what a wooden one carries along itself; heavy: times what it weighs; slack: it only pulls, pressed it hangs loose.
+export const BUILDER_MATERIALS = {
+    rope: { strong: 1, heavy: 0.2, slack: true },
+};
+
 // What a round with the train asks before there are struts: what the train carries, written as a number (src/games/builder/weight.js).
 // one: what the weight 1 stands for, the weight of an empty wagon: a train comes to one · (1 + cart of its level).
 // Grades 1 and 2 weigh nothing: what lies in the wagons is counted, without a unit. count: two wagons, added. rows: wagons with

@@ -125,9 +125,11 @@ export function report(run) {
     return { crossed: run.phase === 'across', broken: run.truss.broken, loads };
 }
 
-/** Why it gave way, for what the dragon says: 'bare' (a joint without a strut), 'bend' (a plank too long), 'strut' (one carried too much), 'shift' (it folded). */
+/** Why it gave way, for what the dragon says: 'rope' (one that was pressed and held nothing), 'bare' (a joint without a strut), 'bend' (a plank too long), 'strut' (one carried too much), 'shift' (it folded). */
 export function causeOf(site, { broken }) {
     const { nodes } = blueprint(site), first = broken[0];
+    const idle = site.struts.find((strut) => first?.slack.includes(strut.id));
+    if (idle) { const [ax, ay] = idle.a.split(',').map(Number), [bx, by] = idle.b.split(',').map(Number); return { why: 'rope', x: (ax + bx) / 2, y: (ay + by) / 2, id: idle.id }; }
     if (!first) return { why: 'shift', x: site.level.gap / 2, y: 0 };
     const at = { x: first.x, y: first.y };
     if (first.kind === 'strut') return { why: 'strut', ...at };
