@@ -229,10 +229,10 @@ export async function createWorldStage(canvas, world, arrival) {
         pieceIn: (piece, high, shape) => pieceIn(world, piece, high, shape, deep?.depth),
         /** How much of a dragon that stands there the child would not see, 0 .. 1: behind what is painted, or below the window. */
         unseen(at, long, tall) { return seen(cameraAt(INSIDE), { at, tall }).y > canvas.clientHeight * 1.04 ? 1 : deep ? hiddenShare(world.picture, deep.depth, at, long, tall) : 0; },
-        /** Something lies or flies there, in the light of the things; shade: it lies on the ground and throws a shadow; art: the name of its picture, if light shall fall on its form. The picture never changes. */
+        /** Something lies or flies there, as deep in the dark as who sleeps there; shade: it lies on the ground and throws a shadow; art: the name of its picture, if light shall fall on its form. The picture never changes. */
         stand(key, picture, { at, width, height, shade = false, art = null }) {
             if (shade) { const under = shadowSheet({ at, width, height, sun: FROM_ABOVE, shade: 0.8 }); stage.sheet(`under-${key}`, { ...under, at: [under.at[0], at[1], under.at[2]] }); } else stage.remove(`under-${key}`);
-            stage.sheet(key, { ...(art ? rootedIn(art, height).sheet : {}), at, width, height, picture, onTop: !deep, light: light.things, shared: true, form: art && deep && fidelity() !== 'light' ? formOfPicture(picture, art) : null, haze: [...AIR, Math.max(0, Math.min(0.4, -at[2] * 0.02))] });
+            stage.sheet(key, { ...(art ? rootedIn(art, height).sheet : {}), at, width, height, picture, onTop: !deep, light: light.mates, shared: true, form: art && deep && fidelity() !== 'light' ? formOfPicture(picture, art) : null, haze: [...AIR, Math.max(0, Math.min(0.4, -at[2] * 0.02))] });
         },
         away(key) { stage.remove(key); stage.remove(`under-${key}`); },
         /** How far to each side one sees at that distance, units. */
