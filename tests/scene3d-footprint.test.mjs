@@ -39,6 +39,12 @@ test('it reaches to the side the light does not come from', () => {
     assert.equal(at(right, 46, GROUND + 1), at(left, 13, GROUND + 1));
 });
 
+test('what lies in the ground touches it where it goes in, not at its lowest point', () => {
+    const stone = drawn([10, 20, 50, GROUND]), feet = touches(stone, WIDE, HIGH, 60, true);
+    assert.deepEqual([feet[30], feet[5]], [59, -1]);
+    assert.equal(touches(stone, WIDE, HIGH, 60)[30], GROUND - 1);
+});
+
 test('what touches the ground nowhere has none', () => {
     assert.equal(footprint(drawn([10, 5, 50, 30]), WIDE, HIGH, GROUND), null);
 });

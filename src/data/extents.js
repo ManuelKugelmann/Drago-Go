@@ -10,6 +10,7 @@ const round = (foot, tall = 0.8) => ({ foot, deep: 0.8, tall, sunk: 0.22, shade:
 const block = (foot) => ({ ...round(foot), sunk: 0.18 }); // a rock with a broad foot
 const heap = (foot) => ({ foot, deep: 0.6, tall: 0.7, sunk: 0.14, runs: 0.175, shade: 0, soft: 0.8 }); // of the ground itself: it grows out of it
 const thin = (foot, deep = 0.3) => ({ foot, deep, tall: 0.6, sunk: 0.07, shade: 0.35, soft: 0.6 });
+const loose = (foot, sunk = 0.05) => ({ foot, deep: 0.7, tall: 0.8, sunk, runs: sunk / 2, shade: 1, soft: 0.7 }); // it lies on the floor and has its own lower side
 const trunk = (foot) => ({ foot, deep: 1, tall: 0.5, grows: true, sunk: 0.03, shade: 0.7, soft: 0.6 });
 const plant = (extent) => ({ ...extent, grows: true });
 const shrub = (foot) => plant({ ...round(foot), sunk: 0.07 });
@@ -71,6 +72,8 @@ export const EXTENTS = {
     'sprites/tree-elm': trunk(0.36),
     'sprites/tree-spruce': trunk(0.43),
     'adventure/snow-fir': trunk(0.4),
+    // the rubble of the caverns (data/rubble.js), whole, cracked and what is left of it
+    ...Object.fromEntries(Object.entries({ 'boulder-1': loose(0.71), 'boulder-2': loose(0.66), 'boulder-3': loose(0.68), crystal: loose(0.74), log: loose(0.88, 0.08) }).flatMap(([kind, extent]) => ['', '-cracked', '-rest'].map((end) => [`clear/${kind}${end}`, extent]))),
 };
 /** What no line above names: as a bush. */
 export const EXTENT = round(0.7);

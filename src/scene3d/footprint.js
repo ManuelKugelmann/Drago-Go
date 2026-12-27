@@ -24,17 +24,17 @@ function bellOf(soft) {
     return Float32Array.from(bell, (one) => one / all);
 }
 
-/** alpha: how much of every spot is thing, 0..255, row by row. ground: the row its foot stands on. -> for every column the row in which it touches the ground, or -1 */
-export function touches(alpha, wide, high, ground) {
+/** alpha: how much of every spot is thing, 0..255, row by row. ground: the row its foot stands on. sunk: what is lower than that lies in the ground and is not seen. -> for every column the row in which it touches the ground, or -1 */
+export function touches(alpha, wide, high, ground, sunk = false) {
     return Array.from({ length: wide }, (_, column) => {
-        for (let row = high - 1; row >= ground - REACH * high; row--) if (alpha[row * wide + column] > 127) return row;
+        for (let row = sunk ? Math.min(high, ground) - 1 : high - 1; row >= ground - REACH * high; row--) if (alpha[row * wide + column] > 127) return row;
         return -1;
     });
 }
 
 /** aside: how far the shadow reaches to the right (left: less than 0), as a share of its height. -> { dark: 0..255 for every spot, wide, high, left: columns it begins before those of the picture, top: rows it begins after those of the picture } */
-export function footprint(alpha, wide, high, ground, aside = 0) {
-    const room = Math.ceil(ROOM * high), top = Math.max(0, Math.floor(ground - REACH * high)), across = wide + 2 * room, down = high - top + room, feet = touches(alpha, wide, high, ground);
+export function footprint(alpha, wide, high, ground, aside = 0, sunk = false) {
+    const room = Math.ceil(ROOM * high), top = Math.max(0, Math.floor(ground - REACH * high)), across = wide + 2 * room, down = high - top + room, feet = touches(alpha, wide, high, ground, sunk);
     if (feet.every((row) => row < 0)) return null;
     const light = new Float32Array(across * down).fill(1), first = Math.min(...feet.filter((row) => row >= 0)) - top;
     for (const layer of LAYERS) {

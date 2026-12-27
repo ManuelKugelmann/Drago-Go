@@ -11,7 +11,6 @@ import { slabMesh } from './slab.js';
 
 const HIGH = 288; // px of a thing's picture
 const STIRS = { every: 5.2, apart: 1.1, seconds: 0.5, taller: 0.07, slimmer: 0.04 }; // now and then each of them stretches a little, one after the other; it never leaves the ground
-const ASIDE = 0.12; // of its height: so far its shadow reaches to the side in a light from half above
 const ROUND = { shade: 1.4, before: 0.3 }; // where its outline gives none: a round one, firm, as the things are heavy and stand near by; so much of it lies before the foot
 const STONE = { wide: 1.45, sunk: 0.55 }; // what lies under a thing where there is no ground: so many times as wide as it; so much of its front lies in the water
 const NOTHING = { positions: [], uvs: [] };
@@ -110,11 +109,9 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
                 if (footing) layStone(one, x);
                 if (made.lies) stage.sheet(`shadow-${one.index}`, { at: [x, one.foot[1] - LOWER * size.height, one.foot[2]], ...size, below: made.below, picture: shadeOf(made.picture, dark), onTop: true, over: true, always: true });
                 else if (!one.hangs) {
-                    const from = sun(), under = footShadow(made.picture, made.below, -ASIDE * (from[0] / Math.max(0.35, from[1])), dark);
-                    const round = under ? null : shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: from, shade: ROUND.shade, tone: dark });
-                    stage.sheet(`shadow-${one.index}`, under
-                        ? { at: [x, one.foot[1], one.foot[2]], width: size.width * under.grows[0], height: size.height * under.grows[1], below: under.below, picture: under.picture, onTop: true, over: true, always: true }
-                        : { ...round, at: [round.at[0], one.foot[1], round.at[2]], below: ROUND.before, over: true, always: true });
+                    const own = footShadow({ picture: made.picture, at: [x, one.foot[1], one.foot[2]], ...size, below: made.below, sun: sun(), tone: dark });
+                    const round = own ? null : shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), shade: ROUND.shade, tone: dark });
+                    stage.sheet(`shadow-${one.index}`, { ...(own ?? { ...round, at: [round.at[0], one.foot[1], round.at[2]], below: ROUND.before }), over: true, always: true });
                 }
                 stage.sheet(`prop-${one.index}`, { at: [x, one.foot[1], one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, light: light(), onTop: true, over: true, always: true });
             }
