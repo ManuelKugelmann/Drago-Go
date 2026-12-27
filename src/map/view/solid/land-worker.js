@@ -13,6 +13,7 @@ import { countryAround, paintedAt } from '../../three/country.js';
 import { FAR_M, FAR_ZOOM, coverAround, coverPiece, crownAt } from '../../three/cover.js';
 import { LOOK_AGAIN_M, RIDGE_FETCH_M, RIDGE_ZOOM } from '../../three/horizon.js';
 import { PIECE_ZOOM, TREE_ZOOM, createLand } from '../../three/land.js';
+import { LONELY } from '../../three/lanterns.js';
 import { DRAW_AGAIN_M, drawPanorama } from '../../three/panorama.js';
 import { HEIGHT_PX, HEIGHT_ZOOM, createHeights, heightsOf } from '../../three/relief.js';
 import { FETCH_M, TREES_M } from '../../three/scale.js';
@@ -81,7 +82,7 @@ function layOut(turn, anchor) {
         const arrays = message.mesh ? [message.mesh, message.shadow ?? {}].flatMap(Object.values) : message.spots ? [message.spots] : message.tufts ? [message.tufts, message.leaves] : message.net ? [message.net.heights, message.net.shade] : message.points ? [message.points, message.on] : message.cover ? [message.cover] : message.panorama ? [message.panorama.data] : message.houses ? [message.houses, message.clumps].flatMap(Object.values) : [];
         postMessage({ turn, ...message }, message.packed ? buffersOf(message.packed) : arrays.map((array) => array.buffer));
     };
-    const built = land = createLand(frame, { counted }, send);
+    const built = land = createLand(frame, { counted, lonely: landOf(anchor).vault ? LONELY : 1 }, send);
     const onTrouble = (error) => send({ what: 'trouble', text: String(error) });
     const things = (wanted) => (bytes, tile) => (bytes.length ? decodeTile(bytes, tile, frame, wanted) : []);
     const pieces = createTileStore({

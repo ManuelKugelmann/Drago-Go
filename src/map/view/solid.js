@@ -29,6 +29,7 @@ import { createKnown } from '../tiles/known.js';
 import { unpack } from '../tiles/pack.js';
 import { thingsUnder } from '../tiles/ask.js';
 import { lightOf } from '../three/daylight.js';
+import { glowOf } from '../three/lanterns.js';
 import { LIGHT, aimLight } from '../three/light.js';
 import { lightAt } from '../three/sun.js';
 import { eyeOf, firstLook, isFromAbove, overLand, pixelsPerMetre, sideways, turnTowards } from '../three/eye.js';
@@ -134,6 +135,7 @@ export function createView(container, { at, metres, on }) {
         shared.glow.value.set(...glow);
         shared.lamps.value = lamps;
         shared.weather.value.set(...told);
+        world.shine(glowOf(lamps, weather));
     }
 
     let me = at, reach = metres;
