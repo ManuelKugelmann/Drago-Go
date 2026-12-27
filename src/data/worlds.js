@@ -75,8 +75,8 @@ export const WORLDS = {
     }),
     nests: {
         picture: hollow('world-nests', 'nests', 0.51),
-        // the magic sun: where it hangs, how large it is, its colour
-        sun: { at: [-7.5, 21, -40], size: 7, colour: '#ffd873', sparks: 18 },
+        // the magic sun: where it hangs, how large it is, its colour, and the one it has at dusk
+        sun: { at: [-7.5, 21, -40], size: 7, colour: '#ffd873', dusk: '#ff9d52', sparks: 18 },
         things: [byFeet(-0.52, 'encounter/grass', 0.3), byFeet(0.12, 'encounter/rock', 0.18)],
         homes: homesBy([[0.224, 0.702, 0.094], [0.8, 0.717, 0.1], [0.702, 0.561, 0.053], [0.33, 0.564, 0.051]]),
         flight: flight(hollow('world-nests', 'nests', 0.51)),

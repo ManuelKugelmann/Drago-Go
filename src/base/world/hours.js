@@ -11,10 +11,10 @@ export function dimmed(hour, share) {
     return { ...hour, place: less(hour.place), things: less(hour.things, 0.4 + 0.6 * share), mates: less(hour.mates, 0.4 + 0.6 * share), dragon: hour.dragon.map((part) => part * (0.4 + 0.6 * share)), sun: hour.sun * share };
 }
 
-/** world: of data/worlds.js. time: 'day', 'dusk' or 'night'. -> { place, dragon, things, mates … } as in LIGHTS, sun: 0..1 */
+/** world: of data/worlds.js. time: 'day', 'dusk' or 'night'. -> { place, dragon, things, mates … } as in LIGHTS, sun: 0..1, shine: its colour */
 export function hourIn(world, time) {
     const hour = LIGHTS[time], own = world.light?.[time];
     // who sleeps by a fire or on the glowing rock lies in that light, too
     const mates = own ? hour.mates.map((part, i) => (i < 3 ? Math.min(hour.dragon[i], Math.max(part, own[i] * BY_FIRE)) : part)) : hour.mates;
-    return { ...hour, place: own ?? hour.place, mates, sun: SUN[time] };
+    return { ...hour, place: own ?? hour.place, mates, sun: SUN[time], shine: world.sun?.[time] ?? world.sun?.colour };
 }

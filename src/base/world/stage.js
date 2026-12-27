@@ -78,20 +78,24 @@ function buildAhead(stage, world, picture) {
     }
 }
 
-// Two round lights: a soft-edged disc and a wide faint halo.
+// Two round lights: a soft-edged disc and a wide faint halo. Each fades in many small steps down to nothing, or its rim is seen as a ring.
+const HEART = '#fff6da', STEPS = 16, COVERS = 0.4; // COVERS: both lie over the bright mist more than they add to it; light that is only added has red and green full first, and turns lemon yellow
+const alphaAt = (much) => Math.round(255 * Math.min(1, Math.max(0, much))).toString(16).padStart(2, '0');
 function glowOf(colour) {
-    const round = (stops) => {
+    const round = (...layers) => {
         const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
         canvas.width = canvas.height = 128;
-        const tone = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-        for (const [at, value] of stops) tone.addColorStop(at, value);
-        ctx.fillStyle = tone;
-        ctx.fillRect(0, 0, 128, 128);
+        for (const [tint, muchAt] of layers) {
+            const tone = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+            for (let i = 0; i <= STEPS; i++) tone.addColorStop(i / STEPS, tint + alphaAt(muchAt(i / STEPS)));
+            ctx.fillStyle = tone;
+            ctx.fillRect(0, 0, 128, 128);
+        }
         return canvas;
     };
     return {
-        disc: round([[0, '#fff6cf'], [0.34, '#ffe9a0'], [0.42, `${colour}80`], [0.65, `${colour}2c`], [1, `${colour}00`]]),
-        halo: round([[0, `${colour}48`], [0.35, `${colour}1c`], [1, `${colour}00`]]),
+        disc: round([colour, (r) => 0.62 * (1 - r) ** 2.4], [HEART, (r) => 1 / (1 + (r / 0.36) ** 5) - 0.002]),
+        halo: round([colour, (r) => 0.28 * (1 - r) ** 2.6]),
     };
 }
 
@@ -154,14 +158,14 @@ export async function createWorldStage(canvas, world, arrival) {
     };
 
     // The sun is a glow of its own, so it can be full or asleep; sparks of its light drift through the valley.
-    const { sun } = world, glow = sun && glowOf(sun.colour);
+    const { sun } = world, suns = new Map(), sunIn = (colour) => suns.get(colour) ?? suns.set(colour, glowOf(colour)).get(colour);
     let light = hourIn(world, 'day');
     const shine = (seconds) => {
         const strength = light.sun;
         stage.light(light.place);
         if (!sun) return;
-        const size = sun.size * (0.55 + 0.45 * strength) * (1 + Math.sin(seconds * 0.9) * 0.02);
-        for (const [key, share] of [['halo', 2.6], ['sun', 1]]) stage.sheet(key, { at: [sun.at[0], sun.at[1] - (size * share) / 2, sun.at[2] + (key === 'sun' ? 0.2 : 0)], width: size * share, height: size * share, picture: key === 'sun' ? glow.disc : glow.halo, glow: 1 });
+        const glow = sunIn(light.shine), size = sun.size * (0.55 + 0.45 * strength) * (1 + Math.sin(seconds * 0.9) * 0.02);
+        for (const [key, share] of [['halo', 2.6], ['sun', 1]]) stage.sheet(key, { at: [sun.at[0], sun.at[1] - (size * share) / 2, sun.at[2] + (key === 'sun' ? 0.2 : 0)], width: size * share, height: size * share, picture: key === 'sun' ? glow.disc : glow.halo, glow: COVERS });
         for (let i = 0; i < sun.sparks; i++) {
             const way = (seconds * (0.02 + (i % 5) * 0.004) + i * 0.618) % 1, big = (0.1 + (i % 4) * 0.035) * Math.sin(way * Math.PI) * strength + 0.001;
             stage.sheet(`spark${i}`, { at: [Math.sin(i * 2.4 + seconds * 0.25) * (1.2 + (i % 6) * 0.7), 0.6 + way * 6, -2 - ((i * 7) % 23)], width: big, height: big, picture: glow.disc, glow: 1 });

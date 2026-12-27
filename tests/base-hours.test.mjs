@@ -38,3 +38,9 @@ test('who sleeps in a cavern with a fire of its own lies in that light, elsewher
         assert.ok(sum(mates) > sum(plain.mates) && mates.slice(0, 3).every((part, i) => part <= dragon[i]), id);
     }
 });
+
+test('the magic sun has a colour at every hour: its own for the dusk where one is given', () => {
+    const world = { sun: { colour: '#ffd873', dusk: '#ff9d52' } };
+    assert.deepEqual(['day', 'dusk', 'night'].map((time) => hourIn(world, time).shine), ['#ffd873', '#ff9d52', '#ffd873']);
+    assert.equal(hourIn({}, 'day').shine, undefined);
+});
