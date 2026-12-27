@@ -160,13 +160,14 @@ function rock(ctx, points, theme, seed, ready) {
     ctx.closePath();
     ctx.fillStyle = shade(ctx, top, bottom, theme.rock);
     ctx.fill();
+    const painted = picture('base-rock', ready);
     grain(ctx, 'base-rock', 190, ready, 'overlay');
     ctx.lineWidth = 1.8;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = lineTone(theme.rock[2], 0.35);
     ctx.stroke();
     ctx.clip();
-    for (let i = 0; i < 26; i++) { // brush marks: tilted faces of light and shadow
+    for (let i = 0; !painted && i < 26; i++) { // brush marks, where the painted stones are missing: tilted faces of light and shadow
         const x = left + (right - left) * hash(seed + i), y = top + (bottom - top) * hash(seed + i + 50), size = 8 + 16 * hash(seed + i + 80);
         ctx.fillStyle = i % 2 ? 'rgb(255 250 230 / 0.16)' : 'rgb(40 28 24 / 0.13)';
         ctx.beginPath();
@@ -260,7 +261,8 @@ function foam(ctx, [ax, ay], [bx, by], theme, small = 1) {
 // with the haze of the distance; the ground on top of the bank, with its grass or snow hanging over that side; its foot in the water.
 function bankBehind(ctx, view, theme, side, ledge, ready) {
     const { cell } = view, rim = rimOf(view, side, ledge), [edge, top] = rim[0], out = side < 0 ? -MARGIN - 4 : view.width + MARGIN + 4;
-    const far = rim.map(([px, py]) => behindPx(view, px, py, GORGE)), inner = [...rim, ...[...far].reverse()];
+    // at the far shore the side ends in a straight edge: the ledges of the rim belong to the wall at the bridge
+    const far = [rim[0], [rim[0][0], rim.at(-1)[1]]].map(([px, py]) => behindPx(view, px, py, GORGE)), inner = [...rim, ...[...far].reverse()];
     const ratio = ctx.getTransform().a, flat = wallOf(view, theme, ratio, side < 0 ? 23 : 61, ready), level = horizonOf(view), middle = view.width / 2;
     const across = (back) => middle + (edge - middle) * nearOf(back), high = flat.height / ratio;
     ctx.save();

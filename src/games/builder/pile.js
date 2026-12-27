@@ -1,10 +1,11 @@
 // The planks that lie ready on the shore, each with what is written on it, and the stock of struts.
 import { fittingSize } from '../../letters.js';
 import { boardOver, picture } from './art.js';
-import { FONT, drawTag } from './timber.js';
+import { FONT, drawTag, tagHalf } from './timber.js';
 import { GOLD, INK, TIMBER } from './themes.js';
 import { PANEL, tileOf } from './view.js';
 
+const EDGE = 3; // px a tag over a plank keeps from the window's edge
 const LARGE = 24, WORDY = 20, SMALL = 13; // px of the writing on a plank; WORDY: at most where a plank has five signs or more, so a word does not fill it from edge to edge
 
 // The largest size at which a writing fits its plank; measured once and kept on the plank.
@@ -67,7 +68,10 @@ export function drawPile(ctx, view, planks, held, time, call) {
         ctx.stroke();
         ctx.globalAlpha = 1;
     });
-    for (const { text, x, y } of over) drawTag(ctx, text, x, y, SMALL); // a little higher and lower by turns, so neighbours do not cover each other
+    for (const { text, x, y } of over) { // a little higher and lower by turns, so neighbours do not cover each other; none reaches out of the window
+        const half = tagHalf(ctx, text, SMALL);
+        drawTag(ctx, text, Math.max(EDGE + half, Math.min(view.width - EDGE - half, x)), y, SMALL);
+    }
 }
 
 /** How many struts are left: a bundle of beams and a number. */
