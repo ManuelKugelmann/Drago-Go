@@ -183,7 +183,7 @@
     background: url(/art/garden/lawn.webp) 62% 72% / auto 210%, url(/art/garden/sky.webp) center / cover, linear-gradient(#cfeeff 35%, #a9d77a 35%); /* a corner of the garden */
     box-shadow: 0 0 0 1.5px var(--ink);
 }
-.garden-riddle { display: grid; place-items: center; color: #fffaf0; font: 700 44px/1 var(--lettering); text-shadow: 0 2px 3px rgb(30 24 20 / 0.7), 0 0 10px rgb(30 24 20 / 0.45); }
+.garden-riddle { display: grid; place-items: center; color: #4a2f1a; font: 700 44px/1 var(--lettering); text-shadow: 0 0 3px #fffaf0, 0 0 9px #fffaf0; }
 .garden-snowy .garden-look-picture { background-image: url(/art/garden/snow/lawn.webp), url(/art/garden/snow/sky.webp), linear-gradient(#cfe4f4 35%, #e6ecf5 35%); }
 .garden-look[aria-pressed='true'] .garden-look-picture { box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 5px #ffd35a; }
 

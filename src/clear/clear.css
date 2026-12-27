@@ -24,7 +24,7 @@
 .clear-question > .after, .clear-question.answered > :not(.after) { visibility: hidden; }
 .clear-question.answered > .after { visibility: visible; }
 .clear-ask .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: none; }
-.clear-ask .encounter-choices button { flex: 0 1 auto; min-width: 72px; min-height: 52px; padding: 2px 12px 6px; border-image-width: 15px 18px; font-size: 21px; font-variant-numeric: lining-nums; }
+.clear-ask .encounter-choices button { flex: 0 1 auto; min-width: 72px; min-height: 52px; padding: 2px 12px 6px; border-image-width: 15px 18px; font-size: 21px; font-variant-numeric: lining-nums; text-wrap: balance; }
 .clear-ask .encounter-choices .long { font-size: 17px; }
 @media (max-width: 599px) { /* three or four long answers lie two by two, so the dragon is seen below them */
     .clear-ask .encounter-choices:has(.long):has(:nth-child(3)) { display: grid; grid-template-columns: repeat(2, auto); }
