@@ -33,6 +33,7 @@ function twice(values, mirrored = false) {
  * rig: { points, triangles, bones, fins?: [how many of the last triangles belong to each kind of fin, the most important first] }, raw: ArrayBuffer with, one after the other, place, direction, place in the painting, weights, roughness, bones, triangles and, if it can be dressed (`grow`), what each point belongs to (PIECE).
  * -> { positions, normals, uvs, weights, rough, bones: four for each point, places in the list of bonesOf(), pieces, index: both halves of the body, then of one kind of fin after the other, ends: where the body and each of the fins end in it }
  */
+export const WING = -2; // how rough a wing is said to be: -1 are fins
 export function surfaceOf({ points, triangles, bones, fins = [], grow }, raw) {
     let from = 0;
     const take = (Kind, count) => { const part = new Kind(raw, from, count); from += part.byteLength; return part; };
@@ -52,5 +53,5 @@ export function surfaceOf({ points, triangles, bones, fins = [], grow }, raw) {
         done += count;
         ends.push(index.length);
     });
-    return { positions: twice(positions, true), normals: twice(normals, true), uvs: twice(uvs), weights: twice(weights), rough: twice(rough), pieces: twice(pieces), bones: Uint16Array.from([...held].map((bone) => left[bone]).concat([...held].map((bone) => right[bone]))), index: Uint16Array.from(index), ends };
+    return { positions: twice(positions, true), normals: twice(normals, true), uvs: twice(uvs), weights: twice(weights), rough: twice(Float32Array.from(rough, (value, i) => (grow && pieces[i] === PIECE.wing ? WING : value))), pieces: twice(pieces), bones: Uint16Array.from([...held].map((bone) => left[bone]).concat([...held].map((bone) => right[bone]))), index: Uint16Array.from(index), ends };
 }
