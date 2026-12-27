@@ -17,7 +17,7 @@ const SIZES = [[246, 437], [320, 568], [360, 780], [412, 915], [568, 320], [844,
 const laid = ([width, height]) => { const frame = frameFor({ width, height }), row = wishedRow({ width, height, feet: frame.y }); return { frame, row, room: wishedRoom(frame, row, STAGE.eye) }; };
 
 test('the row lies under the dragon\'s feet, in a low window beside it, and nowhere does it follow the words', () => {
-    assert.deepEqual(wishedRow({ width: 360, height: 780, feet: 549 }), { left: 10, right: 350, top: 565, picture: 84, span: 340, words: 0, second: 10 });
+    assert.deepEqual(wishedRow({ width: 360, height: 780, feet: 549 }), { left: 10, right: 350, top: 565, picture: 84, span: 340, words: 0 });
     const low = wishedRow({ width: 844, height: 390, feet: 377 });
     assert.ok(Math.abs(low.left - 506.4) < 1e-9 && low.right === 834 && low.picture === 60);
     assert.ok(Math.abs(low.top + low.words + low.picture * 0.949 - 377) < 1e-9 && low.words > 40, 'its things stand on the line of the dragon, their words over them');
