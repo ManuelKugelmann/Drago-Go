@@ -1,0 +1,2 @@
+var e=e=>e.includes(`?`)?e:`${e} = ?`,t=(t,n)=>e(t).replace(`?`,n),n=t=>(t.input===`choice`?t.question:e(t.question).replace(` = ?`,` =\xA0?`)).replace(/___ (?=\S)/g,`___\xA0`).replace(/ {2,}/g,`
+`),r=e=>e.input===`choice`?n(e).replace(/(=\s)\?$/,(t,n)=>n+e.answer):t(e.question,e.answer),i=e=>e.why.replace(/(?<=[\d)]) ([-+·:−=]) (?=[−(\d])/g,`\xA0$1\xA0`);export{i,e as n,n as r,r as t};
