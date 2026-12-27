@@ -1,27 +1,19 @@
 // How the bones of a dragon as a 3D form (rig.js) lie while it stands, walks or flies. Pure.
 // It looks along x, y is up, z to its left. Every bone hangs in the turn of the one before.
 
+import { joined, laid } from './aim.js';
+import { onFours } from './fours.js';
 import { HANDS_FROM } from './rig.js';
+import { FEET, jointsOf, LIFT, pawAt, stepOf } from './steps.js';
 
 const TAU = Math.PI * 2, DEGREE = Math.PI / 180;
-const STRIDE = 0.6, LONGEST = 0.2, LIFT = 0.27, ON_GROUND = 0.64; // of a step: how long it is for a leg of 1 and at the most, how high the paw goes for a step of 1, for how much of the time it stands
-const FEET = { hindL: 0, foreL: 0.25, hindR: 0.5, foreR: 0.75 }; // when each paw begins its step
 const APART = 0.05; // standing, one foot is so far back and the other so far ahead
 const ASIDE = [0.1, 0.1, 0.06, 0, -0.03, -0.05]; // the tail lies a little to one side, so the back is seen from behind
 const HALF_OPEN = 0.5; // how far the wings stand off on foot, so they are seen from the front, too
 const SPREAD = 1.3; // the wings are so much larger in flight
 const SIDES = [['L', 1], ['R', -1]];
 
-const ease = (share) => share * share * (3 - 2 * share);
 const slope = (from, to) => Math.atan2(to[1] - from[1], to[0] - from[0]);
-
-/** Where a paw is in its step: [ahead, up, how far it rolls over its toes]. */
-function pawAt(phase) {
-    const share = ((phase % 1) + 1) % 1;
-    if (share < ON_GROUND) return [0.5 - share / ON_GROUND, 0, Math.max(0, share / ON_GROUND - 0.75) * 1.6];
-    const swing = (share - ON_GROUND) / (1 - ON_GROUND);
-    return [ease(swing) - 0.5, Math.sin(Math.PI * swing), (1 - swing) * 0.4]; // it goes on where the paw left the ground
-}
 
 /** Two bones reach for the ankle, the foot keeps its slant. joints: hip, knee, ankle at rest; from: where the hip is now, goal: the ankle -> turns of the three, trunk: turn of what they hang on */
 export function legTurns(joints, from, goal, roll, trunk) {
@@ -34,23 +26,18 @@ export function legTurns(joints, from, goal, roll, trunk) {
     return [first - trunk, second - first, -roll - second];
 }
 
-const lengthOf = (joints) => Math.hypot(joints[1][0] - joints[0][0], joints[1][1] - joints[0][1]) + Math.hypot(joints[2][0] - joints[1][0], joints[2][1] - joints[1][1]);
-const jointsOf = (at, part, side) => [1, 2, 3].map((i) => at[part + i + side]), stepOf = (joints) => Math.min(LONGEST, lengthOf(joints) * STRIDE);
-
-/** at: { bone: [x, y, z] } at rest -> how far it goes in one round of 'walk', in its own height: so much its paws go back while they stand. */
-export const strideOf = (at) => stepOf(jointsOf(at, 'hind', 'L')) / ON_GROUND;
-
 /**
  * rest: { at: { bone: [x, y, z] }, tip: end of the tail, wings?: [out, round, back], how its left wing is held on foot, folded?: the same for one that can fold }, action: 'stand', 'walk', 'sit', 'lie' (snout on its paws), 'slide' (on its belly) or 'fly', time: rounds of steps or wing beats (seconds when it stays where it is),
  * look: how far the head is turned to its left, nod: up; radians, spread: 0 folded .. 1 open, on foot, behind: whether it is seen from behind while it flies
  * for one that has a rhythm of its own (moves.js): breath: -1..1, wag: phase of its tail, swing: how far that goes, times, lean: how far it bends back, radians, side: 1 or -1, to which side its tail lies when it rests, near: 1 its left side is seen .. -1 its right one: the foot of that side stands behind, or both legs would look like one
+ * rest.fours: whether it goes on four legs (fours.js)
  * rest.curls: radians, how far each bone of its tail rolls in while it is on foot
  * rest.settle: { action: { hip, lean, neck, arms, tail } } what this body needs to touch the ground when it rests (settle.js)
  * -> { hip: [x, y, z], wide: size of its wings, neck: how far it stretches it, times (left out: 1), turns: { bone: [x, y, z, order] } }, bones that are not named are as at rest
  */
 export function poseOf(rest, action, time, own = {}) {
     const { look = 0, nod = 0, spread = 0 } = own;
-    return action === 'fly' ? flying(rest, time, look, own.behind) : Object.hasOwn(RESTS, action) ? resting(rest, RESTS[action], rest.settle?.[action] ?? LEVEL, time, look, nod, spread, own) : onFoot(rest, action === 'walk' ? 1 : 0, time, look, nod, spread, own);
+    return action === 'fly' ? flying(rest, time, look, own.behind) : Object.hasOwn(RESTS, action) ? resting(rest, RESTS[action], rest.settle?.[action] ?? LEVEL, time, look, nod, spread, own) : (rest.fours ? onFours : onFoot)(rest, action === 'walk' ? 1 : 0, time, look, nod, spread, own);
 }
 
 function onFoot({ at, wings: open, folded, curls = [] }, walk, time, look, nod, spread, { breath: given, wag, swing = 1, lean: bent = 0, near = 1 }) {
@@ -144,20 +131,6 @@ function resting({ at, tip, wings: open, folded }, { high, back, bends, foot, ta
         turns[`wing1${side}`] = wings ? [(wings[0] + held[0] + air) * sign, (wings[1] + held[1]) * sign, wings[2] + held[2] - turn.chest * WINGS_KEEP, 'YXZ'] : [(HALF_OPEN + air) * sign, 0, -turn.chest * WINGS_KEEP];
     }
     return { hip, wide, neck: stretch ? Math.min(1.4, Math.max(1, stretch / Math.hypot(at.head[0] - at.chest[0], at.head[1] - at.chest[1]))) : 1, turns };
-}
-/** The turns of a bone that gets the slope `to` and goes `round` to the side, over the ground, hung on one with the slope `before`. */
-function laid(before, round, to) {
-    const c = Math.cos(before), s = -Math.sin(before), sr = Math.sin(round), cr = Math.cos(round), ct = Math.cos(to), st = Math.sin(to);
-    return [Math.atan2(-s * sr, cr), Math.asin(c * sr), Math.atan2(c * cr * st + s * ct, c * cr * ct - s * st)];
-}
-/** One turn after the other, each [axis, radians], the last one first -> [x, y, z, order] as a bone wants it. */
-function joined(...turns) {
-    let all = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-    for (const [axis, turn] of turns) {
-        const c = Math.cos(turn), s = Math.sin(turn), one = { x: [[1, 0, 0], [0, c, -s], [0, s, c]], y: [[c, 0, s], [0, 1, 0], [-s, 0, c]], z: [[c, -s, 0], [s, c, 0], [0, 0, 1]] }[axis];
-        all = all.map((row) => [0, 1, 2].map((k) => row[0] * one[0][k] + row[1] * one[1][k] + row[2] * one[2][k]));
-    }
-    return [Math.asin(Math.min(1, Math.max(-1, -all[1][2]))), Math.atan2(all[0][2], all[2][2]), Math.atan2(all[1][0], all[1][1]), 'YXZ'];
 }
 const WINGS_KEEP = 0.6; // so much of the back's slant the wings do not take part in
 
