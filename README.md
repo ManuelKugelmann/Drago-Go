@@ -34,27 +34,37 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 
 ## Was schon geht
 
-- Karte, die dem eigenen Standort folgt; Drachen tauchen in der Umgebung auf und bleiben etwa 30 Minuten.
-- Das Gelände bestimmt die Drachen: am Wasser eher Wasserdrachen, im Park und Wald eher Walddrachen.
-- Gemalte Karte mit Bäumen. An Bushaltestellen und Spielplätzen kommen mehr Drachen vorbei.
-- An Geschäften und anderen Orten wachsen Beerenbüsche: dort pflückt man Futter für die Drachen.
-- Laufen lohnt sich: alle 300 m gibt es eine Beere. Gespeichert wird nur die Zahl der Meter, nie der Weg.
-- Wer näher als 60 m ist, kann einen Drachen antippen. Nach drei gelösten Aufgaben kommt er mit.
-- Beim ersten Start fragt das Spiel nach der Klasse; danach richten sich die Aufgaben.
-- Aufgaben nach dem bayerischen LehrplanPLUS: Mathe für die Klassen 1–13, Deutsch für die Grundschule mit
-  Silben, Reimen, Wortarten, Zeitformen und mehr, Englisch ab Klasse 3. Die höheren Klassen in Deutsch,
-  Englisch und Italienisch werden gerade ausgebaut.
-- Das Lager wandert auf der Karte mit: Drachenhöhle, Gartentor, Tafel mit den Zielen für heute und – nach einem
-  Höhlenabenteuer – ein Höhleneingang.
-- Drachenhöhle in der Seitenansicht: Futter und Lernen nehmen über Tage ab; füttern und Aufgaben lösen hält die
-  Drachen gesund. Mit Sternen gräbt man neue Höhlen frei. Drachen wachsen mit der Zeit (Stufe 1–10).
-- 21 Spiele mit den eigenen Drachen. Rechnen: Zahlenmauer, „Was ist mehr?“, Verliebte Zahlen, Rechen-Trio, Uhrenturm, Zahlenweg,
-  Rechenhöhle, Drachenküche, Zahlennester, Reihen-Rutsch, Brückenbauer. Sprache: „Wörter sortieren“, Buchstaben-Brücke, Satz-Baumeister.
-  Und die längeren: Drachensteine, Drachen-Paare, Drachenflug, Funkenfluss, Schatzkarte, Schneeball-Doppel, Steinschatz.
-- Abenteuer: zwei Inseln, ein Wald und drei Höhlen zum Erkunden, überall ein versteckter Glitzerkristall. Der
-  kleine Stern Funkel sucht dort die Stücke seiner Sternenkarte; mit allen sechs geht es auf den Sternengipfel.
+**Draußen**
+- Karte in 3D, die dem eigenen Standort folgt, mit echter Tageszeit und echtem Wetter. Am Wasser warten eher Wasserdrachen, im Wald eher Walddrachen.
+- Wer nah genug ist, tippt einen Drachen an und löst fünf Aufgaben mit ihm. Dann kommt er mit.
+- An Büschen gibt es Beeren – für gelöste Aufgaben. Zauberportale führen in Spiele und Abenteuer.
+- Durch das große Tor geht es in die Hohlwelt, ein erfundenes Land zum Herumlaufen, auch ohne Standort.
+
+**Lernen**
+- Beim ersten Start fragt ein Drache nach Alter, Klasse und danach, wie weit die Klasse ist; danach richten sich die Aufgaben.
+- Aufgaben nach dem bayerischen LehrplanPLUS: Mathe für die Klassen 1–13, dazu Deutsch, Englisch und Italienisch, Lesen mit
+  Geschichten und Fragen zu Natur, Technik und Gestein.
+- Aufgaben kommen in Runden, Zahlen werden getippt statt angekreuzt, und falsche Antworten werden erklärt.
+- Schulheft mit den Kapiteln des Schuljahrs: Man sieht, was schon sitzt, und übt gezielt ein Kapitel.
+
+**Zu Hause bei den Drachen**
+- Drachenhöhle mit Nestern, Küche, Bücherei, Spielwiese und mehr. Füttern und Aufgaben lösen hält die Drachen gesund; sie wachsen und schlafen nachts.
+- Im Nest liegt manchmal ein Drachenei. Glut aus Kristallen wärmt es, bis das Kleine mit dem Eizahn die Schale aufbricht.
+- Garten, Acker mit Beeten durch das Jahr, freies Bauen im Drachenland, und der Markt, auf dem Ernte verkauft und mit Münzen bezahlt wird.
+  Hin fährt der Zug: Uhr und Fahrplan lesen, Fahrkarte lösen.
+- Drachenbuch mit allen Arten, drei Ziele für jeden Tag und ein Lernfeuer, das mit jedem Tag wächst.
+
+**Spiele und Abenteuer**
+- 25 Spiele mit den eigenen Drachen. Rechnen: Zahlenmauer, „Was ist mehr?“, Verliebte Zahlen, Rechen-Trio, Uhrenturm, Zahlenweg,
+  Rechenhöhle, Drachenküche, Sudoku, Reihen-Rutsch, Brückenbauer, Räderwerk. Sprache: „Wörter sortieren“, Buchstaben-Brücke,
+  Satz-Baumeister, Drachengeschichten. Und die längeren: Drachensteine, Drachen-Paare, Drachenflug, Funkenfluss, Schatzkarte,
+  Schneeball-Doppel, Steinschatz, Obstsalat, Aufräumhöhle.
+- Abenteuer in gemalten Landschaften: sieben Orte zum Erkunden, überall ein versteckter Glitzerkristall. Der
+  kleine Stern Funkel sucht dort die Stücke seiner Sternenkarte; damit geht es auf den Sternengipfel.
 - Jede Drachenart kann im Abenteuer etwas: Eisdrachen lassen Wasser gefrieren, Feuerdrachen schmelzen Eis …
-- Drachenbuch mit allen Arten, Drachengarten zum Ausbauen mit Sternen, drei Ziele für jeden Tag.
+- Mit der Kamera: einen Drachen im eigenen Zimmer treffen, Fotos mit ihm machen, zusammen aufräumen. Die Bilder bleiben auf dem Gerät.
+
+**Technik**
 - Die Karte zeigt in Bayern echte Bäume, Hausdächer, Gärten und Grundstücksgrenzen; Töne lassen sich abschalten.
 - „Über das Spiel“ auf dem Startbildschirm nennt alle Quellen und zeigt, wie flüssig das Spiel auf diesem Gerät läuft.
 - Das Spiel passt sich dem Gerät an: Kommt ein Handy nicht mit, malt es in vier Stufen weniger fein. Regen, Schnee und Drachen bleiben.
