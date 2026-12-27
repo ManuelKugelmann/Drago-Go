@@ -3,7 +3,6 @@ import { STANCES } from '../../data/dragonStances.js';
 import { limbTurns } from './aim.js';
 import { reachFood } from './grasp.js';
 import { poseOf } from './poses.js';
-import { HANDS_FROM } from './rig.js';
 
 const ASIDE = 0.32, AWAY = 0.85; // radians: standing sideways it is turned a little to who looks at it, going away it is seen from half behind
 const HALF = Math.PI / 2, TAU = Math.PI * 2, DEGREE = Math.PI / 180;
@@ -51,10 +50,11 @@ function fromBehind(turns, stride) {
  * rest: as in poses.js, nature: how it stands (dragonStances.js), frame: of motion.js, grasp: how it holds what it eats (grasp.js). -> { pose: { hip, wide, turns }, spread: 0..1 how far wings that can fold are open, talk, shut, smile, brow, frown, gaze: [right, up], heading: radians, hop, squash }
  */
 export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature = 'calm', grasp = null) {
+    const stance = STANCES[nature] ?? STANCES.calm;
     const { cell, morph, mood, breath = 0, wag = 0, swing = 1, joy = 0, wave = 0, waved = 0, bow = 0, walk = 0, stride = 0, fly = 0, lean = 0, gaze, ahead, tilt = 0, view = 'side', flip = 1 } = frame;
     const side = flip < 0 && view === 'side' ? -1 : 1, sideways = view === 'side', [headX, headY] = gaze.head, [eyeX, eyeY] = gaze.eye;
     const look = !sideways ? (view === 'front' ? -headX * 0.5 : 0) : ahead ? TO_CHILD - 0.2 * headX : Math.max(-BESIDE, Math.min(TO_CHILD, -headX * ROUND));
-    const own = { look: (sideways ? mix(look, TO_CHILD, wave) : look) * side, nod: -headY * UP * (ahead ? 0.5 : 1) - (mood.nod ?? 0) * 0.7, breath, wag, swing, near, lean: -0.52 * bow, spread: joy, side, behind: !sideways && view !== 'front' };
+    const own = { look: (sideways ? mix(look, TO_CHILD, wave) : look) * side, nod: -headY * UP * (ahead ? 0.5 : 1) - (mood.nod ?? 0) * 0.7, breath, wag, swing, near, arms: stance.arms, lean: -0.52 * bow, spread: joy, side, behind: !sideways && view !== 'front' };
     if (frame.slide !== undefined) { // on its belly .. in the air, for a slider (slider.js): its belly stays where it is
         const down = poseOf(rest, 'slide', 0, { ...own, spread: 0.35 * frame.wing }), up = poseOf(rest, 'fly', Math.asin(frame.wing) / TAU, own);
         up.turns.hip[0] += ROLL;
@@ -93,13 +93,10 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     }
 
     function upright(rest) {
-        const stance = STANCES[nature];
-        if (!stance) return poseOf(rest, 'stand', 0, own);
         const pose = poseOf(rest, 'stand', 0, { ...own, lean: own.lean + stance.lean * DEGREE }), { turns } = pose;
         for (const [key, degrees] of [['chest', stance.chest], ['neck1', stance.neck * 0.6], ['neck2', stance.neck * 0.4], ['head', stance.head], ['tail1', stance.tail]]) turns[key][2] += degrees * DEGREE;
         for (const [key, sign] of [['L', 1], ['R', -1]]) {
             turns[`wing1${key}`][0] += stance.wings * sign;
-            if (rest.at.fore3L[1] > HANDS_FROM) reach(key, sign, stance.how, stance.arms, 0, turns);
         }
         return pose;
     }

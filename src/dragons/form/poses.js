@@ -1,7 +1,8 @@
 // How the bones of a dragon as a 3D form (rig.js) lie while it stands, walks or flies. Pure.
 // It looks along x, y is up, z to its left. Every bone hangs in the turn of the one before.
 
-import { joined, laid } from './aim.js';
+import { STANCES } from '../../data/dragonStances.js';
+import { joined, laid, limbTurns } from './aim.js';
 import { onFours } from './fours.js';
 import { HANDS_FROM } from './rig.js';
 import { FEET, jointsOf, LIFT, pawAt, stepOf } from './steps.js';
@@ -30,6 +31,7 @@ export function legTurns(joints, from, goal, roll, trunk) {
  * rest: { at: { bone: [x, y, z] }, tip: end of the tail, wings?: [out, round, back], how its left wing is held on foot, folded?: the same for one that can fold }, action: 'stand', 'walk', 'sit', 'lie' (snout on its paws), 'slide' (on its belly) or 'fly', time: rounds of steps or wing beats (seconds when it stays where it is),
  * look: how far the head is turned to its left, nod: up; radians, spread: 0 folded .. 1 open, on foot, behind: whether it is seen from behind while it flies
  * for one that has a rhythm of its own (moves.js): breath: -1..1, wag: phase of its tail, swing: how far that goes, times, lean: how far it bends back, radians, side: 1 or -1, to which side its tail lies when it rests, near: 1 its left side is seen .. -1 its right one: the foot of that side stands behind, or both legs would look like one
+ * arms: how it carries them on two legs, as in dragonStances.js
  * rest.fours: whether it goes on four legs (fours.js)
  * rest.curls: radians, how far each bone of its tail rolls in while it is on foot
  * rest.settle: { action: { hip, lean, neck, arms, tail } } what this body needs to touch the ground when it rests (settle.js)
@@ -40,7 +42,7 @@ export function poseOf(rest, action, time, own = {}) {
     return action === 'fly' ? flying(rest, time, look, own.behind) : Object.hasOwn(RESTS, action) ? resting(rest, RESTS[action], rest.settle?.[action] ?? LEVEL, time, look, nod, spread, own) : (rest.fours ? onFours : onFoot)(rest, action === 'walk' ? 1 : 0, time, look, nod, spread, own);
 }
 
-function onFoot({ at, wings: open, folded, curls = [] }, walk, time, look, nod, spread, { breath: given, wag, swing = 1, lean: bent = 0, near = 1 }) {
+function onFoot({ at, wings: open, folded, curls = [] }, walk, time, look, nod, spread, { breath: given, wag, swing = 1, lean: bent = 0, near = 1, arms = STANCES.calm.arms }) {
     const wings = folded && open ? open.map((value, i) => folded[i] + (value - folded[i]) * spread) : open;
     const breath = given ?? Math.sin(time * TAU * 0.35), sway = walk * Math.sin(time * TAU), twice = walk * Math.sin(time * TAU * 2 + 1), upright = at.fore3L[1] > HANDS_FROM;
     const sinks = walk * (0.012 + 0.008 * Math.cos(time * TAU * 2)) - 0.003 * breath * (1 - walk), lean = walk * 0.012 * Math.sin(time * TAU * 2) + bent;
@@ -51,7 +53,7 @@ function onFoot({ at, wings: open, folded, curls = [] }, walk, time, look, nod, 
     for (let i = 1; i <= 6; i++) turns[`tail${i}`] = [0, ASIDE[i - 1] * (walk ? 0.5 : 1) + (walk ? 0.13 : 0.06 * swing) * Math.sin((wag ?? time * TAU * (walk ? 1 : 0.3)) - i * 0.55), curls[i - 1] ?? 0];
     for (const [side, sign] of SIDES) {
         turns[`wing1${side}`] = wings ? [(wings[0] + 0.04 * breath) * sign, wings[1] * sign, wings[2], 'YXZ'] : [(HALF_OPEN + 0.04 * breath) * sign, 0, 0];
-        if (upright) Object.assign(turns, { [`fore1${side}`]: [0, 0, 0.28 * sway * sign + 0.03 * breath], [`fore2${side}`]: [0, 0, 0.1 * sway * sign] });
+        if (upright) limbTurns(jointsOf(at, 'fore', side).concat([at[`fore4${side}`]]), arms.map(([x, y, z]) => [x + 0.16 * sway * sign, y + 0.03 * breath, z * sign])).forEach((turn, i) => { turns[`fore${i + 1}${side}`] = turn; });
     }
     for (const foot of Object.keys(FEET)) {
         if (upright && foot.startsWith('fore')) continue;
