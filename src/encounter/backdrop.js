@@ -1,6 +1,7 @@
 // The painting behind a meeting: a body with depth where scripts/cut-places.py has made one (public/art/deep/), else the flat painting on the
 // floor and on a far wall. Either way it lies on the floor y = 0 and is, seen from where the eye rests, as it was painted.
 import { artPath } from '../art.js';
+import { AMBIENT } from '../data/ambient.js';
 import { PLACES, STAGE } from '../data/meetings.js';
 import { bodyNumbers, bodyPictures, hangBody, letBodyGo } from '../scene3d/body.js';
 import { windowCamera } from '../scene3d/maths.js';
@@ -26,6 +27,9 @@ const leastOf = (numbers, sees) => { const least = hungAt(numbers, sees, TALLEST
 const leanOf = (sees, deep) => (deep ? STAGE.lean.deep : STAGE.lean.flat) * sees.across; // how far the eye would like to go to a side
 const covered = (known, sees) => coverWith(known.map(({ least, edges }) => ({ ...least, shift: shiftAtEdge(edges, STAGE.eye, sees.bottom, reachOf(sees)) })), sees.wide, leanOf(sees, true));
 
+/** What moves in a painting (data/ambient.js); the birds of its sky do not fly under the vault. */
+export const movesIn = (name, vaulted) => (AMBIENT[name] ?? []).filter(({ kind }) => !vaulted || kind !== 'bird');
+
 // The painting for a window held upright and the one for tablets and desktops: the one that covers what the window sees (cover.js).
 async function loadBody(id, sees, relit, vaulted) {
     const names = PLACES[id]?.wide ? [id, `${id}-wide`] : [id];
@@ -38,7 +42,7 @@ async function loadBody(id, sees, relit, vaulted) {
     for (const one of [best, ...known.filter((other) => other !== best)]) {
         const pictures = await bodyPictures(one.name, relit);
         if (pictures && vaulted) pictures.behind = await underVault(pictures.behind, id, one.name !== id);
-        if (pictures) return { name: one.name, numbers: one.numbers, pictures };
+        if (pictures) return { name: one.name, numbers: one.numbers, pictures, moves: movesIn(`encounter-${one.name}`, vaulted) };
     }
     return null;
 }
@@ -50,12 +54,12 @@ function deepFit({ numbers }, sees) {
     const { least, edges } = leastOf(numbers, sees), { grows, covers, lean } = covered([{ least, edges }], sees);
     return { hung: grows > 1 ? hungAt(numbers, sees, least.high * grows) : least, sides: covers ? 0 : (sees.wide / (least.wide * grows) - 1) / 2 + SPARE, lean: covers ? lean : leanOf(sees, true) };
 }
-// moving: the small things that move in it (data/ambient.js, by the name of the painting), each at its own depth; in the flat painting below, too
-function hangDeep(stage, { name, numbers, pictures }, lamps, { hung, sides, lean }) {
+// moves: the small things that move in it, each at its own depth; in the flat painting below, too
+function hangDeep(stage, { name, numbers, pictures, moves }, lamps, { hung, sides, lean }) {
     let floor = null;
     const things = hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides, lamps: name.endsWith('-wide') ? lamps.wide : lamps.upright, front: true, under: (positions) => { floor = positions; } });
     const spots = reliefSpots(numbers, [numbers.behind, numbers.near].filter(Boolean).map(unpackLayer), hung, STAGE.eye);
-    return { wide: hung.wide, things, floor, lean, moving: hangInDepth(stage, `encounter-${name}`, { ...spots, across: hung.wide / STAGE.eye[2] }) };
+    return { wide: hung.wide, things, floor, lean, moving: hangInDepth(stage, moves, { ...spots, across: hung.wide / STAGE.eye[2] }) };
 }
 
 // The painting hangs so that its floor begins where the far wall stands, and so large that the window does not see past it: it grows
