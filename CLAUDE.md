@@ -128,7 +128,7 @@ src/ar/                 with the camera: tame and pose a dragon; room/: the chil
 src/voice/              the child's voice while it reads aloud, as pace, pauses and melody: measured on the device, never recorded
 src/adventure/          adventure places, story and finale; island/: the map where one is chosen, one painted island with a path (data in src/data/island.js, made by
                         scripts/build-island.py); the places themselves as painted landscapes: src/data/landscapes.js, made by scripts/build-place.py out of the rows of
-                        src/data/islands.js; view.js shows a level at a slant in real depth (deep/), or flat from above
+                        src/data/islands.js; view.js shows a level as such a landscape (painted/), else at a slant in real depth (deep/), or flat from above
                         (scene.js) where a device cannot do that
 src/quests/             three goals a day: lanterns over the evening hill, opened from the board in the home, small lights at the gate on the map; flame*.js: the fire of learning that grows with every day, freezes when one is missed and is freed by right answers
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
@@ -140,7 +140,7 @@ tests/                  node --test
 
 ```bash
 npm ci
-npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &detail=0..3 for a step of detail, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions)
+npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &detail=0..3 for a step of detail, &slant for an adventure place at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions)
 npm test
 npm run build      # -> dist/
 npm run preview    # serves dist/ on :8080 (real service worker)
