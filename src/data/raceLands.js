@@ -18,7 +18,7 @@ export const RACE_LANDS = {
         ridges: [['hills', '#a9cfc9'], ['hills', '#8dc49a'], ['woods', '#69a968']],
         ground: { art: `${ADVENTURE}ground-forest-floor`, color: '#9ccb7a', wash: 'rgb(98 128 38 / 0.42)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#cda878', wash: 'rgb(150 104 54 / 0.4)' },
         edge: ['#7a6a3c', '#cfe59a'], blade: ['#5f9c43', '#a5d46a'], dots: ['#ffffff', '#ffd34f', '#f59ac0', '#8db4f0'], bands: 0.07,
-        plants: [flowers, bush, berries, grass, [`${SPRITES}tree-linden`, 7, 2], [`${SPRITES}tree-apple`, 5.6, 1]], far: [[`${SPRITES}tree-oak`, 8.5, 3], [`${SPRITES}tree-linden`, 8, 2], [`${SPRITES}tree-fir`, 6.5, 2], [`${SPRITES}tree-blossom`, 7, 1], bush], row: [fence, 3.4],
+        plants: [flowers, bush, berries, grass, [`${SPRITES}tree-linden`, 7, 2], [`${SPRITES}tree-apple`, 5.6, 1]], far: [[`${SPRITES}tree-oak`, 8.5, 1], [`${SPRITES}tree-beech`, 8.5, 2], [`${SPRITES}tree-elm`, 8.5, 2], [`${SPRITES}tree-fir`, 6.5, 2], [`${SPRITES}tree-blossom`, 7, 1], bush], row: [fence, 3.4],
     },
     mountain: {
         painting: { art: 'deep/mountain-wide-behind', horizon: 0.6 },
@@ -34,7 +34,7 @@ export const RACE_LANDS = {
         ridges: [['peaks', '#bcd8ee'], ['peaks', '#9cc3e2'], ['woods', '#a5c8d6']],
         ground: { art: `${ADVENTURE}ground-snow-floor`, color: '#f1f8fd', wash: 'rgb(200 220 238 / 0.4)' }, way: { art: `${ADVENTURE}ground-snow-low`, color: '#b6dcf3', wash: 'rgb(108 166 210 / 0.42)' },
         edge: ['#7fb2d6', '#ffffff'], blade: ['#a9d2ec', '#ffffff'], dots: ['#ffffff', '#d5e9f8', '#bcdcf2'], bands: 0.05, marks: 0.12,
-        plants: [[`${ADVENTURE}snow-bush`, 2.4, 2], [`${ADVENTURE}snow-bush-empty`, 2.4, 2], [`${ADVENTURE}snow-rock`, 2.3, 2], [`${ADVENTURE}snow-fir`, 5, 2]], far: [[`${ADVENTURE}snow-fir`, 7, 6], [`${ADVENTURE}snow-rock`, 4, 1], [`${ADVENTURE}cave-crystal-blue`, 4, 1]], row: [`${ADVENTURE}snow-bush`, 2],
+        plants: [[`${ADVENTURE}snow-bush`, 2.4, 2], [`${ADVENTURE}snow-bush-empty`, 2.4, 2], [`${ADVENTURE}snow-rock`, 2.3, 1], [`${ADVENTURE}snow-rock-2`, 2.9, 1], [`${ADVENTURE}snow-fir`, 5, 1], [`${ADVENTURE}snow-fir-3`, 5.5, 1]], far: [[`${ADVENTURE}snow-fir`, 7, 2], [`${ADVENTURE}snow-fir-2`, 7.7, 2], [`${ADVENTURE}snow-fir-3`, 7.7, 2], [`${ADVENTURE}snow-rock-3`, 4.4, 1], [`${ADVENTURE}cave-crystal-blue`, 4, 1]], row: [`${ADVENTURE}snow-bush`, 2],
     },
     desert: {
         painting: { art: 'deep/desert-wide-behind', horizon: 0.475 },
@@ -42,7 +42,7 @@ export const RACE_LANDS = {
         ridges: [['mesa', '#e5b98f'], ['dunes', '#efc283'], ['dunes', '#eab56a']],
         ground: { art: `${ADVENTURE}ground-island-low`, color: '#f0d092', wash: 'rgb(196 124 58 / 0.5)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#d9a868', wash: 'rgb(168 108 56 / 0.45)' },
         edge: ['#a9713c', '#fbe7b4'], blade: ['#b8a04e', '#dfcf7c'], dots: ['#fff1cf', '#d9a15c', '#c98c4c'], bands: 0.06,
-        plants: [[`${ADVENTURE}desert-bush`, 2.4, 1], [`${ENCOUNTER}rock-sand`, 2.4, 4], [`${ADVENTURE}spot-sand-heap`, 2.6, 2], grass], far: [[`${ADVENTURE}desert-palm`, 7, 3], [`${ADVENTURE}desert-palm-2`, 7, 3], [`${ADVENTURE}desert-bush`, 4.4, 2], [`${ADVENTURE}spot-sand-heap`, 6, 2], [`${ENCOUNTER}rock-sand`, 4, 1]], row: [`${ADVENTURE}desert-bush`, 1.8],
+        plants: [[`${ADVENTURE}desert-bush`, 2.4, 1], [`${ENCOUNTER}rock-sand`, 2.4, 1], [`${ENCOUNTER}rock-sand-2`, 3, 2], [`${ENCOUNTER}rock-sand-3`, 2.7, 1], [`${ADVENTURE}spot-sand-heap`, 2.6, 2], grass], far: [[`${ADVENTURE}desert-palm`, 7, 2], [`${ADVENTURE}desert-palm-2`, 7, 2], [`${ADVENTURE}desert-palm-3`, 7, 2], [`${ADVENTURE}desert-bush`, 4.4, 2], [`${ADVENTURE}spot-sand-heap`, 6, 2], [`${ENCOUNTER}rock-sand-3`, 4.6, 1]], row: [`${ADVENTURE}desert-bush`, 1.8],
     },
     water: {
         painting: { art: 'deep/meadow-behind', horizon: 0.49, wide: { art: 'deep/meadow-wide-behind', horizon: 0.475 } },
@@ -50,7 +50,7 @@ export const RACE_LANDS = {
         ridges: [['hills', '#a5d2da'], ['hills', '#86c4b0'], ['woods', '#6fb58a']],
         ground: { art: `${ADVENTURE}ground-forest-floor`, color: '#a5d488', wash: 'rgb(92 132 52 / 0.4)' }, way: { art: `${ADVENTURE}ground-island-water`, color: '#6aa9b0', wash: 'rgb(70 138 132 / 0.5)' },
         edge: ['#d9c48e', '#f3e6bd'], blade: ['#5a9f52', '#a9dc7c'], dots: ['#ffffff', '#ffd34f', '#f59ac0'], bands: 0.06,
-        plants: [[`${SPRITES}reeds`, 2.4, 4], flowers, bush, rock, grass], far: [[`${SPRITES}tree-poplar`, 7.5, 3], [`${SPRITES}tree-linden`, 7.5, 2], bush, [`${SPRITES}tree-blossom`, 6.5, 1]], row: [`${SPRITES}reeds`, 2],
+        plants: [[`${SPRITES}reeds`, 2.4, 1], [`${ENCOUNTER}reeds-2`, 2.6, 2], ['garden/things/reeds-green', 2.9, 1], flowers, bush, rock, grass], far: [[`${SPRITES}tree-poplar`, 7.5, 2], [`${SPRITES}tree-beech`, 8, 2], [`${SPRITES}tree-linden`, 7.5, 1], bush, [`${SPRITES}tree-blossom`, 6.5, 1]], row: [`${SPRITES}reeds`, 2],
     },
     fire: {
         painting: { art: 'deep/fire-wide-behind', horizon: 0.5 },
@@ -59,7 +59,7 @@ export const RACE_LANDS = {
         ground: { art: `${ADVENTURE}ground-forest-low`, color: '#dba268', wash: 'rgb(160 92 62 / 0.62)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#a9654c', wash: 'rgb(104 50 50 / 0.62)' },
         edge: ['#5c3a3c', '#f0b272'], blade: ['#a5552f', '#f0a04c'], dots: ['#ffd27a', '#ff9d4d', '#8a5a4c'], bands: 0.07,
         // nothing green grows before a volcano: spikes of rock (4 and 4.5 m high) and lava rocks
-        plants: [[`${ENCOUNTER}rock-fire`, 2.4, 4], [`${ENCOUNTER}spikes-fire`, 5.4, 2], [`${ENCOUNTER}spikes-fire-slim`, 4.5, 2]], far: [[`${ENCOUNTER}spikes-fire`, 5.4, 3], [`${ENCOUNTER}spikes-fire-slim`, 4.5, 2], [`${ENCOUNTER}rock-fire`, 4.6, 2]], row: [`${ENCOUNTER}rock-fire`, 1.7],
+        plants: [[`${ENCOUNTER}rock-fire`, 2.4, 1], [`${ENCOUNTER}rock-fire-2`, 3, 2], [`${ENCOUNTER}rock-fire-3`, 2.7, 1], [`${ENCOUNTER}spikes-fire`, 5.4, 2], [`${ENCOUNTER}spikes-fire-slim`, 4.5, 2]], far: [[`${ENCOUNTER}spikes-fire`, 5.4, 3], [`${ENCOUNTER}spikes-fire-slim`, 4.5, 2], [`${ENCOUNTER}rock-fire-2`, 5.4, 1], [`${ENCOUNTER}rock-fire-3`, 5, 1]], row: [`${ENCOUNTER}rock-fire`, 1.7],
     },
     sky: {
         painting: { art: 'encounter-sky', horizon: 0.64, wide: { art: 'encounter-sky-wide', horizon: 0.645 } },
