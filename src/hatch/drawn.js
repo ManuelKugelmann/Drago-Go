@@ -1,7 +1,5 @@
-// The egg, its shells, its bed and the ember crystal drawn by code, for when a picture is missing. Each is as large as the painted one: [width, height] in px.
+// The egg's shell, its bed and the ember crystal drawn by code, for when a picture is missing. Each is as large as the painted one: [width, height] in px.
 export const SIZE = { egg: [300, 390], bed: [520, 200], crystal: [130, 170], mist: [400, 260] };
-const CRACK = [[0.02, 0.5], [0.16, 0.42], [0.27, 0.53], [0.4, 0.43], [0.52, 0.55], [0.64, 0.44], [0.76, 0.54], [0.87, 0.43], [0.98, 0.5]]; // where the shell parts, shares of the egg
-const LINES = { 1: CRACK.slice(1, 6), 2: CRACK };
 
 const sheet = ([width, height]) => { const canvas = Object.assign(document.createElement('canvas'), { width, height }); return [canvas, canvas.getContext('2d'), width, height]; };
 function outline(pen, w, h) {
@@ -13,39 +11,14 @@ function outline(pen, w, h) {
     pen.bezierCurveTo(w * 0.02, h * 0.4, w * 0.2, h * 0.02, w * 0.5, h * 0.02);
     pen.closePath();
 }
-/** part: +1 the shell over the crack, -1 the one under it, 0 the whole */
-function shell(part) {
+function egg() {
     const [canvas, pen, w, h] = sheet(SIZE.egg), tone = pen.createRadialGradient(w * 0.36, h * 0.3, 10, w * 0.5, h * 0.55, h * 0.62);
-    if (part) {
-        pen.beginPath();
-        for (const [x, y] of [[0, 0.5], ...CRACK, [1, 0.5]]) pen.lineTo(x * w, y * h);
-        pen.lineTo(w, part > 0 ? 0 : h);
-        pen.lineTo(0, part > 0 ? 0 : h);
-        pen.clip();
-    }
     for (const [at, colour] of [[0, '#f3ecdd'], [0.55, '#d9cfbc'], [1, '#9c9283']]) tone.addColorStop(at, colour);
     outline(pen, w, h);
     pen.fillStyle = tone;
     pen.fill();
     pen.strokeStyle = 'rgb(74 62 54 / 0.55)';
     pen.lineWidth = 3;
-    pen.stroke();
-    return canvas;
-}
-function within() {
-    const [canvas, pen, w, h] = sheet(SIZE.egg);
-    pen.drawImage(shell(-1), 0, 0);
-    pen.fillStyle = '#7b6a58';
-    pen.beginPath();
-    pen.ellipse(w * 0.5, h * 0.52, w * 0.46, h * 0.09, 0, 0, Math.PI * 2);
-    pen.fill();
-    return canvas;
-}
-function crack(step, colour, width) {
-    const [canvas, pen, w, h] = sheet(SIZE.egg);
-    pen.beginPath();
-    for (const [x, y] of LINES[step]) pen.lineTo(x * w, y * h);
-    Object.assign(pen, { strokeStyle: colour, lineWidth: width, lineJoin: 'round', lineCap: 'round' });
     pen.stroke();
     return canvas;
 }
@@ -86,9 +59,7 @@ function crystal() {
 }
 
 export const DRAWN = {
-    egg: () => shell(0), 'shell-low': within, 'shell-low-front': () => shell(-1), 'shell-top': () => shell(1),
-    'crack-1': () => crack(1, '#4a3c33', 4), 'crack-2': () => crack(2, '#4a3c33', 5), 'crack-1-glow': () => crack(1, '#fff', 9), 'crack-2-glow': () => crack(2, '#fff', 11),
-    bed, 'bed-glow': () => soft(SIZE.bed, '255 255 255'),
+    egg, bed, 'bed-glow': () => soft(SIZE.bed, '255 255 255'),
     'ember-crystal': crystal, 'ember-crystal-glow': () => soft(SIZE.crystal, '255 255 255'),
     'mist-1': () => soft(SIZE.mist, '104 88 112'), 'mist-2': () => soft(SIZE.mist, '92 84 104'), 'mist-3': () => soft(SIZE.mist, '110 100 108'),
 };

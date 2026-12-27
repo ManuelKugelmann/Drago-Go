@@ -21,6 +21,7 @@ import { looksFrom } from './room.js';
 import { TALL } from './spots.js';
 import { createWorldStage } from './stage.js';
 
+const WATCHES = 1.62; // so far on its way to a bed (flight.js) the camera comes to look
 const LIVE_WIDTH = 450; // CSS px of the live dragon that will come
 const BACK_SECONDS = 0.8; // for each piece of the way back
 const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is felt
@@ -95,15 +96,21 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
     // resolves when the camera comes to rest the next time; who waits already hears it then, too
     const arrival = () => new Promise((done) => { const before = arrived; arrived = () => { before?.(); done(); }; });
     /** The camera goes there; the page's things are away meanwhile. */
-    const go = (to) => {
+    const go = (to, stays = false) => {
         if (at === to) return Promise.resolve();
         goal = to;
-        clearing?.rest();
+        if (!stays) clearing?.rest();
         node.classList.remove('world-inside', 'world-there');
         stage.lay([]);
         loop.wake();
         return arrival();
     };
+    /** Something happens in a bed: the camera comes nearer and looks (null: it goes back). Who asks there stays. */
+    async function watch(home) {
+        if (home) stage.comeTo(home);
+        await go(home ? WATCHES : INSIDE, true);
+        if (!home) stage.comeTo(null);
+    }
     light();
     const resized = new ResizeObserver(() => { if (at === goal) { stage.draw(at, [0, 0], { hour }); settle(); } });
     resized.observe(node);
@@ -139,7 +146,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
         dim(next) { share = next; hour = dimmed(hourIn(world, time), share); },
         clear(options, make = createClearing) {
             clearing?.drop();
-            clearing = options && make({ node, stage, homes, name: sign, head, ...options });
+            clearing = options && make({ node, stage, homes, name: sign, head, watch, ...options });
             if (clearing && at === INSIDE) clearing.place();
             return clearing;
         },

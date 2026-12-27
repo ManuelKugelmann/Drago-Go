@@ -36,7 +36,7 @@ const LAYERS = {
 /** strips: friend's moving pictures { stand, walk, fly } (dragonStripSteps). tall: how tall it is beside a grown dragon. hour: the light of dusk or night on land and water (games/hour.js); bridge, wagon and signs stay bright. */
 export function createScene(theme, strips, tall, hour = null) {
     const waters = theme.water.map((colour) => hexInHour(colour, hour)); // the water moves: its colours take the hour, the still layers are multiplied
-    return { theme: { ...theme, parts: partsFor(Math.random) }, next: null, strips, coming: null, tall, hour, waters, floats: createFloats(theme.floats, hour), view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
+    return { theme: { ...theme, parts: partsFor(Math.random, theme.bends) }, next: null, strips, coming: null, tall, hour, waters, floats: createFloats(theme.floats, hour), view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
 }
 
 /** The dragon's moving pictures in another size: they take the place of the ones shown as soon as all of them are painted. */
@@ -50,7 +50,7 @@ export const isStripping = (scene) => Object.values(scene.coming ?? scene.strips
 // Every bridge stands at another place of the land, as soon as its pictures are there.
 function nextPlace(scene) {
     if (scene.next && landscapeOf(scene.next)) scene.theme = scene.next;
-    scene.next = { ...scene.theme, parts: partsFor(Math.random, scene.theme.parts) };
+    scene.next = { ...scene.theme, parts: partsFor(Math.random, scene.theme.bends, scene.theme.parts) };
     landscapeOf(scene.next);
 }
 

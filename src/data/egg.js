@@ -7,6 +7,9 @@ export const EGG = { embers: 12, steps: 3, drain: 1, friends: 2, first: 20, ever
 /** The colour of its shell, by the land it comes from: laid over the pale one, none of them bright. */
 export const SHELLS = { fire: '#d6967e', ice: '#cee0ec', water: '#aaced0', desert: '#ecd0a0', forest: '#bec496', mountain: '#bab6b8', sky: '#b0b2d4' };
 
+/** The light in its cavern, as the painting has it: where it comes from, and where the child looks from (x to the right, y up, z to the child), and how bright what it falls on, the sky's side and the ground's side of a thing are. */
+export const EGG_LIGHT = { sun: [-0.62, 0.7, 0.2], eye: [-0.16, 0.3, 1], sunLight: [0.62, 0.56, 0.42], sky: [0.5, 0.52, 0.46], ground: [0.3, 0.26, 0.24] };
+
 /** So many embers lost, and the void has crept as high over it as it can. */
 export const DARKEST = 3;
 /** Where it lies (owner, 2026-12-27: "Eggs in nests ?"): in its cavern in the nest of that number (homes of data/worlds.js). Spots as those of data/rubble.js: instead: who else would live in that nest,
@@ -16,7 +19,7 @@ export const EGG_PLACE = { room: 'nest', nest: 1, instead: { x: 0.4, tall: 0.07 
 export const EGG_TEXT = {
     name: 'Drachenei',
     lost: 'Die Leere hat Wärme mitgenommen. Holen wir sie zurück!',
-    steps: ['', 'Da, ein Knacks in der Schale!', 'Noch ein Riss. Es bewegt sich!'],
+    steps: ['', 'Schau, feine Adern! Es wächst.', 'Da, ein Schatten! Es bewegt sich!'],
     none: 'Kein Kristall mehr. Beim Graben findest du neue. Oder holen wir Glut?',
     game: 'Funkenfluss',
     later: 'Später',

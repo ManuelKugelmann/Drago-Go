@@ -2,9 +2,11 @@
 const ROCK = { every: 5.2, seconds: 0.9, far: 0.055, times: 2.5 }; // radians, about the point it stands on
 const STIR = { seconds: 0.8, far: 0.07, times: 4 };
 const GIFT = { seconds: 0.9, high: 0.55 };
-// Seconds: so long it trembles, more and more; then the upper shell flies off, and who was in it comes up, looks out and hops out of the nest.
-// By `fades` the upper shell is gone; until `all` the hatchling shakes itself, and is glad.
-export const OPENS = { stirs: 1.5, lifts: 0.7, rises: 0.8, looks: 0.7, hops: 0.6, fades: 3.6, all: 6.6 };
+// It hatches as a real one does. Seconds: it stirs; from within three knocks of the egg tooth break a small hole (`pips`); it rests; the cracks run on from the hole by fits and starts, and the
+// smallest pieces drop; then one piece after the other falls, who was in it pushes up, looks out and hops out of the nest. Until `all` it shakes itself, and is glad.
+export const OPENS = { stirs: 1.1, pips: 1.5, rests: 0.8, cracks: 1.7, falls: 1.5, rises: 1, looks: 0.6, hops: 0.6, all: 11 };
+const KNOCKS = [0.15, 0.65, 1.2], HOLE = [0.06, 0.12, 0.19], KNOCK = 0.09, JERKS = 5, FAR = 2.6, FIRST = 4; // when, and how far from the hole the cracks reach then, radians; how long one takes; so many times they run on, and so far in the end; so many small pieces drop before the others
+const BEGINS = 0.4; // it pushes up when so much of the shell has fallen
 const HOP = 0.4; // as a share of the egg's height
 
 const wave = (t, times) => Math.sin(t * Math.PI * 2 * times) * (1 - t), eased = (t) => t * t * (3 - 2 * t), within = (t) => Math.max(0, Math.min(1, t));
@@ -26,15 +28,37 @@ export function gift(seconds) {
 }
 export const GIFT_SECONDS = GIFT.seconds;
 
-/** It hatches. -> { turn: radians of the whole egg, light: 0..1 through the cracks, open: whether the upper shell has come off, top: { x, y: shares of the egg's height, turn, seen: 0..1 }, up: 0..1 how far the hatchling has come up, out: 0..1 how far it has hopped out of the shell, high: over the straight way, a share of the egg's height, over } */
+const { stirs, pips, rests, cracks, falls, rises, looks, hops, all } = OPENS, HOLED = stirs + pips, RUNS = HOLED + rests, FALLS = RUNS + cracks, UP = FALLS + falls * BEGINS;
+
+/** Seconds from the beginning until the piece falls that is the i-th of `many`: the hole first. */
+export function fallsAt(i, many) {
+    if (i === 0) return stirs + KNOCKS.at(-1) + KNOCK;
+    if (i < FIRST) return RUNS + (cracks * i) / FIRST;
+    return FALLS + falls * ((i - FIRST) / Math.max(1, many - FIRST - 1)) ** 0.8;
+}
+
+/** How far the cracks reach from the hole, radians. */
+function cracked(seconds) {
+    const knocked = KNOCKS.reduce((far, at, i) => far + (HOLE[i] - (HOLE[i - 1] ?? 0)) * within((seconds - stirs - at) / KNOCK), 0), run = within((seconds - RUNS) / cracks) * JERKS;
+    return knocked + (FAR - HOLE.at(-1)) * ((Math.floor(run) + eased(within((run % 1) * 2.4))) / JERKS) ** 1.3;
+}
+/** How hard it is being pushed from within, 0..1. */
+function pushed(seconds) {
+    const since = [...KNOCKS.map((at) => stirs + at), ...Array.from({ length: JERKS }, (_, i) => RUNS + (cracks * i) / JERKS)].map((at) => seconds - at).filter((one) => one >= 0).at(-1);
+    return since === undefined ? 0 : within(1 - since / 0.4) * within(since / 0.05);
+}
+
+/** It hatches. -> { turn: radians of the whole egg, crack: radians the cracks reach, push: 0..1, light: 0..1 through the cracks, holed: whether there is a hole, opened: 0..1 how much of the shell that falls has fallen, up: 0..1 how far the hatchling has come up, out: 0..1 how far it has hopped out, high: over the straight way, a share of the egg's height, over } */
 export function opening(seconds) {
-    const { stirs, lifts, rises, looks, hops, fades, all } = OPENS, t = seconds / stirs, off = (seconds - stirs) / lifts, hop = within((seconds - stirs - 0.25 - rises - looks) / hops);
+    const push = pushed(seconds), hop = within((seconds - UP - rises - looks) / hops), opened = within((seconds - FALLS) / falls);
     return {
-        turn: t < 1 ? Math.sin(seconds * 34) * 0.05 * within(t) ** 2 : 0,
-        light: within(0.4 + 0.6 * t) * (1 - 0.75 * within((seconds - stirs - 0.3) / 1.2)),
-        open: seconds >= stirs,
-        top: { x: 0.62 * within(off), y: off <= 0 ? 0 : 0.5 * Math.sin(within(off) * Math.PI * 0.75) - 0.46 * within(off) ** 2, turn: 1.9 * within(off), seen: 1 - within((seconds - fades + 0.8) / 0.8) },
-        up: eased(within((seconds - stirs - 0.25) / rises)),
+        turn: (seconds < stirs ? Math.sin(seconds * 30) * 0.035 * within(seconds / stirs) ** 2 : 0) + Math.sin(seconds * 38) * 0.045 * push * (1 - opened),
+        crack: cracked(seconds),
+        push,
+        light: within(0.25 + 0.55 * within((seconds - stirs) / (pips + rests + cracks))) * (1 - 0.8 * opened),
+        holed: seconds >= HOLED,
+        opened,
+        up: eased(within((seconds - UP) / rises)),
         out: eased(hop),
         high: Math.sin(hop * Math.PI) * HOP,
         over: seconds >= all,

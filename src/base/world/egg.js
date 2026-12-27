@@ -20,11 +20,11 @@ const BEFORE_RIM = 0.2; // units: so much nearer than the egg is what lies befor
 const MIST = { from: 0.8, goes: 1.8 }; // how thick the void lies round an egg that has lost nothing yet but is not warm; seconds in which it draws back
 
 /**
- * node, stage, homes, name, head, who, grade, materials: as in clearing.js; who is null when all sleep: then the egg is only looked at, and onQuiet() says so. land: the category its shell shows; dragon: who is in it.
+ * node, stage, homes, name, head, watch(home or null): the camera comes near or goes back, who, grade, materials: as in clearing.js; who is null when all sleep: then the egg is only looked at, and onQuiet() says so. land: the category its shell shows; dragon: who is in it.
  * warmth(): of care/egg.js, now. question(): a question about stones as createAsk wants it. give(): the child was right -> { materials }, stored already. missed(): it was wrong.
  * onPlay(): the child wants to win embers in the game. onHatched(): the hatchling is out and at rest.
  */
-export function createEgg({ node, stage, homes, name, head, who, grade, materials, land, dragon, warmth, question, give, missed, onPlay, onQuiet, onHatched }) {
+export function createEgg({ node, stage, homes, name, head, watch, who, grade, materials, land, dragon, warmth, question, give, missed, onPlay, onQuiet, onHatched }) {
     const holder = element('div', 'world-homes world-rubble'), button = element('button', 'world-home world-piece world-egg'), nest = stage.brood, high = IN_NEST * nest.tall, spot = { at: nest.at, width: high * SHAPE };
     const [asks, gives, lands] = ['asks', 'gives', 'lands'].map((what) => stage.pieceIn(EGG_PLACE[what], 1, 1).at); // on the ground
     button.type = 'button';
@@ -34,12 +34,12 @@ export function createEgg({ node, stage, homes, name, head, who, grade, material
     node.append(holder);
     const purse = createPurse({ host: node, name, top: head }), top = () => Math.max(head(), purse.low());
     let have = materials, shell = null, digger = null, hatchling = null, over = false, wanted = false, told = false, news = null, rest = null, off = '';
-    let gave = -99, mistFrom = 0, mistGone = -99, opened = null, painted = '', dark = 0;
+    let gave = -99, mistFrom = 0, mistGone = -99, opened = null, near = false, painted = '', dark = 0;
     const now = () => performance.now() / 1000, state = () => warmth() ?? { embers: 0, step: 0, glow: 0, missing: 1, lost: 0 };
     purse.show(have);
     mistFrom = state().missing ? Math.min(1, MIST.from + 0.1 * state().lost) : 0;
     dark = Math.min(1, state().lost / DARKEST);
-    createShell(land).then((made) => { if (over) made.drop(); else { shell = made; place(); } }).catch((error) => console.warn(error));
+    createShell(land, { seed: dragon.seed }).then((made) => { if (over) made.drop(); else { shell = made; place(); } }).catch((error) => console.warn(error));
 
     const ask = createAsk({
         host: node, subject: who?.friend.subject ?? 'maths', grade, own: question,
@@ -89,6 +89,8 @@ export function createEgg({ node, stage, homes, name, head, who, grade, material
         button.hidden = true;
         mistGone = mistGone < 0 ? now() : mistGone;
         hatchling = createHatchling({ node, stage, dragon });
+        near = true;
+        watch(nest);
     }
     function rests() {
         wanted = false;
@@ -115,17 +117,18 @@ export function createEgg({ node, stage, homes, name, head, who, grade, material
         if (!shell) return;
         const seconds = ms / 1000, { glow, step } = state(), open = opened === null ? null : opening(seconds - opened), since = seconds - gave;
         const mist = mistGone > 0 ? mistFrom * Math.max(0, 1 - (seconds - mistGone) / MIST.goes) : mistFrom;
-        const lies = calm() ? 0 : seconds, look = { warmth: glow, step, open, mist, dark: mistFrom ? (dark * mist) / mistFrom : 0, light: Math.max(open?.light ?? 0, swelling(since - 0.8)), turn: open ? open.turn : rocking(lies, glow) + stirring(since - 0.8) };
-        const child = open?.up > 0 ? hatchling.picture() : null, floor = child && hatchling.floor();
-        if (child && !open.out) look.who = { picture: child, floor, up: open.up };
+        const lies = calm() ? 0 : seconds, look = { warmth: glow, step, open, since: open ? seconds - opened : 0, mist, dark: mistFrom ? (dark * mist) / mistFrom : 0, light: Math.max(open?.light ?? 0, swelling(since - 0.8)), turn: open ? open.turn : rocking(lies, glow) + stirring(since - 0.8) };
+        const child = open?.holed ? hatchling.picture() : null, floor = child && hatchling.floor();
+        if (child && !open.out) look.who = { picture: child, floor, up: open.up, push: open.push };
         if (open?.out > 0) {
             hatchling.turn();
+            if (near) { near = false; watch(null); }
             const from = spot.at[1] + INNER * high, tall = (TALLER * high + (METRE - TALLER * high) * open.out) / FIGURE, [x, , z] = spot.at.map((value, i) => value + (lands[i] - value) * open.out);
             if (child) stage.stand('hatchling', child, { at: [x, from + (lands[1] - from) * open.out + open.high * high, z + 0.05], width: (tall * child.width) / child.height, height: tall, below: 1 - floor, live: true, shade: open.out === 1 });
         }
         if (open?.out === 1) hatchling.greet();
         const key = calm() && !open ? JSON.stringify(look) : null;
-        if (key === null || key !== painted) { shell.paint(look, lies); painted = key; stands('egg-back', shell.back, 0); if (open?.open || mist) stands('egg-front', shell.front, BEFORE_RIM); else stage.away('egg-front'); }
+        if (key === null || key !== painted) { shell.paint(look, lies); painted = key; stands('egg-back', shell.back, 0); if (mist) stands('egg-front', shell.front, BEFORE_RIM); else stage.away('egg-front'); }
 
         // the crystal that is laid beside it, and the ember on its way
         const { on, glow: light } = shell.crystal, way = gift(since), by = gives, size = CRYSTAL * METRE, wide = (one) => (size * one.width) / one.height;

@@ -7,9 +7,9 @@ import { COALS, VIEW, createShell } from './shell.js';
 const SIZE = 288; // px of its longer side
 const NEST = { scale: 1.36, middle: [207, 88], half: [132, 50] }; // things/nest.webp: how large in VIEW; px there: the middle of its opening, half its width and height
 
-/** land: whose egg; warmth: of care/egg.js. -> a canvas as VIEW of shell.js says, only smaller */
-export async function eggFromFar(land, { glow, step, lost }) {
-    const [shell, nest] = await Promise.all([createShell(land), unpacked(artPath('things/nest')).catch(() => null)]), share = SIZE / VIEW.high;
+/** land: whose egg; seed: its own; warmth: of care/egg.js. -> a canvas as VIEW of shell.js says, only smaller */
+export async function eggFromFar(land, seed, { glow, step, lost }) {
+    const [shell, nest] = await Promise.all([createShell(land, { seed }), unpacked(artPath('things/nest')).catch(() => null)]), share = SIZE / VIEW.high;
     const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(VIEW.wide * share), height: SIZE }), pen = canvas.getContext('2d');
     shell.paint({ warmth: glow, step, dark: Math.min(1, lost / DARKEST) }, 0);
     pen.scale(share, share);

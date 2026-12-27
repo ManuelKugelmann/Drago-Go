@@ -13,14 +13,15 @@ function sizeOf(name) { // the VP8X header holds width and height less one
     return [size(24), size(27)];
 }
 
-test('every land has its back, two pairs of banks and its single pieces, as large as the game expects them', () => {
+test('every land has its back, its pairs of banks and its single pieces, as large as the game expects them', () => {
     const { wide, high, bank } = LANDSCAPE;
     for (const land of ['forest', 'water', 'ice', 'desert', 'fire', 'mountain', 'sky']) {
-        const { painted, river } = themeFor(land);
+        const { painted, river, bends } = themeFor(land);
+        assert.ok(bends.length && bends.every((bend) => BENDS.includes(bend)), land);
         assert.equal(painted, land);
         assert.match(river, /^#[0-9a-f]{6}$/, land); // what the painted river goes over into
         assert.deepEqual(sizeOf(`back-${land}`), [wide, high], land);
-        for (const bend of BENDS) for (const side of ['left', 'right']) {
+        for (const bend of bends) for (const side of ['left', 'right']) {
             const [across, down] = sizeOf(`bank-${land}-${bend}-${side}`);
             assert.equal(down, bank.high, `${land} ${bend} ${side}`);
             assert.ok(across > bank.least - 60 && across < wide, `${land} ${bend} ${side}: ${across}`); // from its outer end to its headland, at the least to the gap
@@ -33,7 +34,7 @@ test('any left bank with any right one, but never two headlands that close the r
     let number = 0;
     const random = () => (number = (number * 16807 + 11) % 2147483647) / 2147483647, seen = new Set();
     for (let round = 0, last = null; round < 200; round++) {
-        const parts = partsFor(random, last), pair = parts.left + parts.right;
+        const parts = partsFor(random, BENDS, last), pair = parts.left + parts.right;
         assert.notEqual(pair, 'rl');
         assert.notEqual(pair, last && last.left + last.right);
         assert.ok(parts.from >= 0 && parts.from < 1);
@@ -41,4 +42,6 @@ test('any left bank with any right one, but never two headlands that close the r
         last = parts;
     }
     assert.equal(seen.size, 3);
+    const only = partsFor(random, ['l'], { left: 'l', right: 'l' });
+    assert.equal(only.left + only.right, 'll', 'a land with one pair of banks keeps it');
 });

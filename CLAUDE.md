@@ -133,7 +133,7 @@ src/market/             "Markt", the dragons' market on the painted square (from
                         paid coin by coin (rules in deals.js, prices by grade in src/data/prices.js, goods and words in src/data/market.js; layout.js: one eye for square, stall and table)
 src/station/             "Bahnhof", the way to the market by train, on a platform in the lake: clock and board are read, tickets and sparks reckoned (numbers by grade and words in src/data/station.js, questions in
                         journey.js, one eye for all in layout.js); trip.js: station, then market. The train: public/art/station/, cut by scripts/cut-engine.py
-src/hatch/              the egg in the nests: how it looks (shell.js, painted parts in public/art/hatch/, drawn.js without them), how it moves (motion.js, pure), what is stored (hatchery.js) and what finds and
+src/hatch/              the egg in the nests, a body in 3D: its form and how its shell breaks, piece by piece (egg-form.js, pure), its drawing (egg-body.js, within.js: what shows through), its pictures for a scene (shell.js, painted parts in public/art/hatch/, drawn.js without them), how it hatches (motion.js, pure), what is stored (hatchery.js) and what finds and
                         warms it from anywhere in the game (keeper.js); its rules: src/care/egg.js, its scene in the cavern: src/base/world/egg.js, its questions about stones: src/data/minerals.js
 src/games/              mini-games, one folder each, registered in games.js
 src/ar/                 with the camera: tame and pose a dragon; room/: the child's own room is tidied together (pictures only in memory; data in src/data/room.js)

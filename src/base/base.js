@@ -225,10 +225,10 @@ export async function openBase({ berry = false, to = null } = {}) {
         let eggSeen = '';
         /** The egg as it is now lies in the opening of the nests. */
         async function showEgg() {
-            const dragon = hatchery.lies() ? hatchery.dragon() : null, warmth = dragon && hatchery.warmth(now()), seen = dragon ? [dragon.category, warmth.embers, warmth.lost].join() : '';
+            const dragon = hatchery.lies() ? hatchery.dragon() : null, warmth = dragon && hatchery.warmth(now()), seen = dragon ? [dragon.seed, warmth.embers, warmth.lost].join() : '';
             if (seen === eggSeen) return;
             eggSeen = seen;
-            const picture = dragon && await eggFromFar(dragon.category, warmth);
+            const picture = dragon && await eggFromFar(dragon.category, dragon.seed, warmth);
             if (seen === eggSeen) hollow.egg(picture);
         }
 

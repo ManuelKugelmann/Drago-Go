@@ -104,6 +104,7 @@ function glowOf(colour) {
  * given out when the graphics card has all of it.
  *   homes               where dragons live in it (homesIn in room.js)
  *   live(list)          who lives there: [{ id, home: one of these, picture: a finished dragonImage(), lies }]; who is not in the next list is gone
+ *   comeTo(home)        close up the camera is before that bed, whoever lies in it, and not before the live dragon (null: as always)
  *   hide(id)            that one is not at its place: it comes to the child (null: all are there)
  *   follow(canvas, floor, home, bow, stays)   the live dragon's own canvas, where it lives and how it comes from there (flight.js), or it stays there; null: there is none
  *   draw(at, sway, { hour (hours.js), seconds, glows (what shines on the live dragon) })   at: as in flight.js
@@ -175,10 +176,11 @@ export async function createWorldStage(canvas, world, arrival) {
     const props = createProps(stage, canvas, () => FROM_ABOVE, () => tonedFor(ground.art, light)); // what is to be tapped and the dragons are found by night, too
     const flights = new Map(); // by the shape of the window
     const cameraAt = (at, sway) => {
-        const aspect = canvas.width / canvas.height, flight = flights.get(aspect) ?? flights.set(aspect, flightIn(world, aspect)).get(aspect), { eye, target, fov } = cameraOn(live?.stays ? toBed(flight, live.home) : flight, at, sway);
+        const aspect = canvas.width / canvas.height, flight = flights.get(aspect) ?? flights.set(aspect, flightIn(world, aspect)).get(aspect), { eye, target, fov } = cameraOn(bed() ? toBed(flight, bed()) : flight, at, sway);
         return camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect });
     };
-    let live = null, view = null, spot = null, lamps = [], living = [], away = null;
+    let live = null, view = null, spot = null, lamps = [], living = [], away = null, watched = null;
+    const bed = () => watched ?? (live?.stays ? live.home : null);
     const { front } = world.flight, homes = homesIn(world, deep?.depth), [brood = null] = world.brood ? homesIn({ ...world, homes: [world.brood] }, deep?.depth) : [], before = { at: front, tall: TALL, nest: null };
     const spotAt = (at) => (live?.stays ? { at: bedOf(live.home), tall: live.home.tall, walking: false, within: Boolean(live.home.nest) } : dragonOn(live?.home ?? before, front, at, live?.bow));
     const seen = (eye, { at: [x, up, z], tall }) => {
@@ -194,6 +196,7 @@ export async function createWorldStage(canvas, world, arrival) {
             for (const { id } of living) if (!list.some((one) => one.id === id)) stage.remove(`home-${id}`);
             living = list;
         },
+        comeTo(home) { watched = home; },
         hide(id) { away = id; if (id !== null) stage.remove(`home-${id}`); },
         follow(canvasOfIt, floor, home, bow, stays = false) {
             if (!canvasOfIt && live) stage.remove('dragon');
@@ -214,7 +217,7 @@ export async function createWorldStage(canvas, world, arrival) {
                 stage.sheet(`home-${id}`, { at: lies ? bedOf(home) : home.at, width: looksFrom(home) === 'left' ? -size : size, height: size * breath, below: 1 - STILL.floor, onTop: !deep, lies: !home.nest, picture: still, haze, light: lies ? light.mates : light.dragon, form: deep ? 'tint' : null });
             }
             spot = spotAt(at);
-            growClose(live?.stays ? INSIDE : at); // what stands by the feet of one that has come is not at a bed
+            growClose(bed() ? INSIDE : at); // what stands by the feet of one that has come is not at a bed
             if (live?.picture.width) {
                 const tall = spot.tall / FIGURE;
                 stage.sheet('dragon', { at: spot.at, width: tall * LIVE_ASPECT, height: tall, below: live.below, picture: live.picture, light: light.dragon, onTop: !(deep && spot.within), form: deep ? 'tint' : null });
