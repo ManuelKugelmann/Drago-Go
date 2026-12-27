@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
-import { landLayout, STONE } from '../src/book/land.js';
+import { hidesFor, landLayout, STONE } from '../src/book/land.js';
 import { BOOK_LANDS } from '../src/data/bookLands.js';
 import { CATEGORIES, SPECIES } from '../src/data/dragons.js';
 import { PLACES } from '../src/data/meetings.js';
@@ -46,5 +46,14 @@ test('a window wider than high shows the wide painting of a land that has one, a
         assert.equal(landLayout(land, 7, 1366, 700).picture.across, !!land.across, category);
         assert.equal(landLayout(land, 7, 390, 780).picture.across, false, category);
         for (const art of land.across?.art ?? []) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
+    }
+});
+
+test('book: no two dragons of a land hide behind the same picture; each picture is there', () => {
+    for (const category of Object.keys(CATEGORIES)) for (const many of [1, 2, 3, 4]) {
+        const { hides } = PLACES[category], behind = hidesFor(hides, many);
+        assert.deepEqual(behind.map(({ kind }) => kind), Array.from({ length: many }, (_, n) => hides[n % 2].art));
+        assert.equal(new Set(behind.map(({ art, turned }) => `${art} ${turned}`)).size, many, category);
+        for (const { art } of behind) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
     }
 });

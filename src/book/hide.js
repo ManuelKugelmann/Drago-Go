@@ -10,15 +10,17 @@ const SMALL = [24, 42], OWN = [12, 12]; // points of the small copies that are a
 export const groundOf = (art) => unpacked(artPath(art), 96).then((picture) => ({ points: pointsOf([picture], ...SMALL), wide: SMALL[0], high: SMALL[1] }), () => null);
 
 /**
- * art: its picture.
+ * art: its picture; turned: seen in the mirror.
  * -> { nodes, stand(at, ground) } at: where in the painting its foot is, [across, down] as shares; ground: from groundOf
  */
-export function createHide(art) {
+export function createHide({ art, turned }) {
     const node = element('canvas', 'book-hide'), shadow = element('span', 'book-hide-shadow'), loaded = unpacked(artPath(art)).catch(() => null);
     loaded.then((picture) => {
         if (!picture) return;
         [node.width, node.height] = sizeOf(picture);
-        node.getContext('2d').drawImage(picture, 0, 0);
+        const ctx = node.getContext('2d');
+        if (turned) ctx.setTransform(-1, 0, 0, 1, node.width, 0); // from now on
+        ctx.drawImage(picture, 0, 0);
         const { cut, full, sinks, wide, shade } = footOf(art, node.width, node.height);
         for (const [name, share] of Object.entries({ cut, full, sinks, wide })) for (const one of [node, shadow]) one.style.setProperty(`--${name}`, `${(share * 100).toFixed(1)}%`);
         shadow.style.opacity = shade;

@@ -9,6 +9,7 @@ import { speak } from '../dragons/speech.js';
 import { element } from './element.js';
 import { createHide, groundOf } from './hide.js';
 import { inLandLight } from './hour.js';
+import { hidesFor } from './land.js';
 
 const RESTS = 1000, AWAKE = 40; // ms between two pictures of a dragon
 const TURN = { awake: 3200, pause: 1300 }; // ms one dragon is alive, and until the next one is
@@ -59,12 +60,12 @@ export function createScene(page, onDragon) {
         picture.style.setProperty('--art', layers.map(artUrl).join(', '));
         painted = page.entries.every(({ known }) => known) ? null : groundOf(layers.at(-1));
     }
-    let hidden = 0;
+    const behind = hidesFor(hides, page.entries.filter(({ known }) => !known).length);
     const spots = page.entries.map((entry, i) => {
         const spot = element('button', `book-spot${entry.known ? '' : ' book-spot-hidden'}`), stand = element('span', 'book-stand');
         let hide = null;
-        const before = entry.known ? null : hides[hidden++ % hides.length].art;
-        if (stone && before !== rock) spot.append(image('book-stone', stone));
+        const before = entry.known ? null : behind.shift();
+        if (stone && before?.kind !== rock) spot.append(image('book-stone', stone));
         spot.append(stand);
         if (entry.known) {
             spot.append(element('span', 'book-name', entry.name));

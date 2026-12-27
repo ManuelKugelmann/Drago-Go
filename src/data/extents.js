@@ -23,7 +23,7 @@ export const EXTENTS = {
     'sprites/bush-tall': shrub(0.9),
     'encounter/berry-bush': shrub(0.8),
     'encounter/berry-tub': { ...built, foot: 0.56, deep: 1, tall: 0.9 }, // on paving: it brings its own earth
-    'adventure/snow-bush': shrub(0.81),
+    'adventure/snow-bush': shrub(0.81), 'adventure/snow-bush-empty': shrub(0.81),
     'encounter/rock': round(0.59),
     'encounter/rock-sand': round(0.59),
     'encounter/rock-fire': round(0.59),
