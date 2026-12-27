@@ -34,7 +34,9 @@ export async function ensureTopics(grade, { known = false } = {}) {
 
 const upper = (name) => name[0].toUpperCase() + name.slice(1);
 
-const ROW_PX = 56; // a line is at least this high: two rows for a long name and what is said about it
+const ROW_PX = 62, LOW_ROW_PX = 54; // a line is at least this high: two rows for a long name and what is said about it; on a low page they are written smaller
+const FEWEST = 5; // a page is ruled for so many lines at least, if they fit: few topics are not spread over all of it
+const TWO_COLUMNS_PX = 360; // in a low window, where fewer fit, a page so wide has two columns
 
 /** The pages with this grade's topics. scene: see asking.js; known: see ensureTopics(). Resolves when the child is through; no topics, no page. */
 export async function askTopics(grade, subjects, scene, { known = false } = {}) {
@@ -49,25 +51,29 @@ export async function askTopics(grade, subjects, scene, { known = false } = {}) 
             <div class="asking-foot"><button type="button" class="secondary page-back">Zurück</button><button type="button" class="subjects-done"></button></div>`,
     });
     const page = world.querySelector('.page'), lines = page.querySelector('.page-lines'), next = world.querySelector('.subjects-done');
-    let pages = [], at = 0, rows = 0;
+    const longest = Math.max(...bySubject.map((group) => group.length));
+    let pages = [], at = 0, rows = 0, columns = 1;
     const isLast = () => at === pages.length - 1;
 
     function write() {
         const { group, items, part, of } = pages[at];
         page.querySelector('h3').textContent = SUBJECTS[bySubject[group][0].subject].name + (of > 1 ? ` ${part + 1}` : '');
         page.querySelector('.page-number').textContent = `Seite ${at + 1} von ${pages.length}`;
-        lines.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+        lines.style.gridTemplate = `repeat(${rows}, 1fr) / repeat(${columns}, 1fr)`;
         lines.innerHTML = items.map(({ id, name }) => `<button type="button" class="topic-line" data-topic="${id}" aria-pressed="${PRESSED[stages[id]]}"><span class="topic-box">${kitMark('tick', '✓')}</span><span>${upper(name)}<small>${SAYS[stages[id]]}</small></span></button>`).join('');
         world.querySelector('.page-back').style.visibility = at ? '' : 'hidden';
         next.textContent = isLast() ? 'Fertig' : 'Umblättern';
     }
     /** As many lines as fit; the one that was on top stays in sight. */
     function fold() {
-        const fit = Math.max(1, Math.floor(lines.clientHeight / ROW_PX));
-        if (fit === rows) return;
+        const low = lines.clientHeight < ROW_PX * FEWEST, wide = low && lines.clientWidth >= TWO_COLUMNS_PX ? 2 : 1;
+        const fit = Math.max(1, Math.floor(lines.clientHeight / (low && wide === 1 ? LOW_ROW_PX : ROW_PX)));
+        lines.classList.toggle('low', low);
+        const even = Math.ceil(longest / Math.ceil(longest / fit)), high = wide > 1 ? fit : Math.max(even, Math.min(fit, FEWEST)); // the pages of the longest subject are about equally full
+        if (high === rows && wide === columns) return;
         const top = pages[at]?.items[0];
-        rows = fit;
-        pages = leaves(bySubject, rows);
+        [rows, columns] = [high, wide];
+        pages = leaves(bySubject, rows * columns);
         at = Math.max(0, pages.findIndex(({ items }) => items.includes(top)));
         write();
     }

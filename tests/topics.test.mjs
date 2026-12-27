@@ -32,6 +32,10 @@ test('every task kind has a name that fits the question on a phone', () => {
     }
 });
 
+test('a long word in the name of a topic may be broken on a narrow page', () => {
+    for (const name of [...Object.values(KIND_NAMES), ...Object.values(MATHS_RANGES)].filter((one) => typeof one === 'string')) for (const part of name.split(/[ \u00ad-]/)) assert.ok(part.length < 15, `${name}: ${part}`);
+});
+
 test('names without a use are not kept', () => {
     const kinds = new Set(Object.values(TABLES).flatMap((rows) => rows.flatMap((row) => Object.keys(row.kinds))));
     for (const kind of [...Object.keys(KIND_NAMES), ...Object.keys(NEW_ITEMS)]) assert.ok(kinds.has(kind), `${kind} is no task kind`);

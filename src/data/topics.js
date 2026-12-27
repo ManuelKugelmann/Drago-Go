@@ -39,7 +39,7 @@ export const KIND_NAMES = {
     binomial: 'binomische Formeln',
     equationWithSigns: 'Gleichungen mit Minuszahlen',
     functionValue: 'lineare Funktionen',
-    laplace: 'Wahrscheinlichkeiten',
+    laplace: 'Wahrscheinlich\u00adkeiten',
     squareRoot: 'Wurzeln',
     squareEquation: 'quadratische Gleichungen',
     quadraticValue: 'quadratische Funktionen',
@@ -63,7 +63,7 @@ export const KIND_NAMES = {
     wordKind: 'Wortarten',
     spelling: 'Rechtschreiben',
     opposite: 'Gegenteile',
-    compound: 'zusammengesetzte Wörter',
+    compound: 'zusammen\u00adgesetzte Wörter',
     personForm: 'Verben mit ich, du, er',
     tenseTime: 'die Zeitformen der Verben',
     capital: 'die Großschreibung',
@@ -85,7 +85,7 @@ export const KIND_NAMES = {
     term: 'Fachbegriffe in Deutsch',
     styleDevice: 'Stilmittel',
     register: 'Sprachebenen',
-    nominalisation: 'Nominalisierungen',
+    nominalisation: 'Nominali\u00adsierungen',
     // English
     words: 'englische Wörter',
     topic: 'englische Wortfelder',
@@ -117,7 +117,7 @@ export const MATHS_RANGES = {
 };
 
 export const NEW_ITEMS = {
-    spelling: 'neue Rechtschreibregeln',
+    spelling: 'neue Rechtschreib\u00adregeln',
     comma: 'neue Kommaregeln',
     clauseKind: 'neue Arten von Nebensätzen',
     figure: 'neue sprachliche Bilder',

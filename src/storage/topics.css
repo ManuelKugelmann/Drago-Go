@@ -12,7 +12,7 @@
     filter: drop-shadow(0 5px 5px rgb(40 34 10 / 0.4));
 }
 .page h3 { flex: none; margin: 0; padding: 0 6px 4px; font-size: 20px; line-height: 26px; color: #7a3d2a; text-align: left; }
-.page-lines { flex: 1; min-height: 0; display: grid; }
+.page-lines { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; column-gap: 16px; }
 .page-number { flex: none; height: 18px; font-size: 13px; line-height: 18px; color: #7a6a52; text-align: center; }
 .asking .topic-line {
     margin: 0;
@@ -32,6 +32,7 @@
     line-height: 1.1;
     text-align: left;
 }
+.page-lines.low .topic-line { font-size: 16px; }
 /* a box drawn by hand, and the tick in it */
 .topic-box { flex: none; position: relative; width: 26px; height: 26px; border: 2.5px solid #5a4a3a; border-radius: 5px 8px 4px 7px; rotate: -2deg; }
 .topic-box .kit-mark { position: absolute; left: -1px; bottom: 0; font-size: 32px; line-height: 1; }
@@ -45,7 +46,7 @@
 .answers.classes { grid-template-columns: 1fr; inset: 0 14%; gap: 3%; }
 @media (max-height: 480px) { .answers.classes { --sign: 44px; gap: 1%; } }
 
-@media (max-width: 300px) { .asking .topic-line { gap: 8px; padding: 0 2px; font-size: 15px; } }
+@media (max-width: 300px) { .asking .page-lines .topic-line { gap: 8px; padding: 0 2px; font-size: 15px; } }
 
 /* one question at the start of the game: two wooden signs to answer, the exercise book to look at more */
 .asking-wall.short { top: 26%; bottom: 40%; }
