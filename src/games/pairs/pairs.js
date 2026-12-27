@@ -8,9 +8,13 @@ import { closed } from '../../storage/learned.js';
 import { strewnStyle } from '../../space/strewn.js';
 import { tapOn } from '../hand.js';
 import { columnsFor, isPair, newBoard, rating } from './rules.js';
+import { SIZES } from '../../data/sizes.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
 const TURNED = 200; // ms a stone takes to turn over (pairs.css)
+// The den of a wide window (public/art/game-pairs-wide.webp): how wide it is for its height, and a metre in it as a share of its width
+// (its lantern is 0.34 m high, its nest 0.7 m across). A stone is no larger beside the teddy bear than a stone to step on (data/sizes.js).
+const DEN = { wide: 1800 / 960, metre: 0.194 };
 
 export const options = { strips: true };
 
@@ -22,6 +26,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch, fi
     grid.className = 'pairs';
     // one card laid out as on the board to come: which words can be read on it
     grid.style.setProperty('--columns', columnsFor(friend.subject, grade));
+    for (const [name, value] of [['--den-wide', DEN.wide], ['--den-metre', DEN.metre], ['--stone', SIZES.step]]) stage.style.setProperty(name, value); // for all that lies on the stage
     const probe = document.createElement('button');
     probe.className = 'pairs-card open';
     grid.append(probe);
