@@ -22,6 +22,7 @@ import { limbTurns } from '../src/dragons/form/aim.js';
 import { legTurns, lidsAt, poseOf } from '../src/dragons/form/poses.js';
 import { strideOf } from '../src/dragons/form/steps.js';
 import { wildGrowth, wildLook } from '../src/care/wild.js';
+import { netOf } from '../src/dragons/form/net.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
 import { CARD } from '../src/dragons/form/shade.js';
 import { measureOf, settled, STILL } from '../src/dragons/form/settle.js';
@@ -254,7 +255,7 @@ test('3D form: every wild dragon of a kind that has a form gets its body, with a
         for (let i = 0; i < 120; i++) {
             const seed = (i * 2654435761 + 977) >>> 0, dragon = { species, seed, look: wildLook(seed, species, { ...BORN, shown: true }) }, told = `${species} ${JSON.stringify(dragon.look)}`;
             assert.equal(formFor(dragon), name, told);
-            const net = reshaped(rig, surface, dragon, { growth: wildGrowth(seed), colours: tintOf(dragon) }), points = net.positions.length / 3;
+            const { index, bones, lists: { position: [positions], normal: [normals], skinIndex: [held] } } = netOf({ rig, surface, fins: Infinity, lines: null }, dragon, { growth: wildGrowth(seed), colours: tintOf(dragon) }), net = { index, bones, positions, normals, held }, points = positions.length / 3; // as it is drawn
             assert.ok(net.positions.every((value) => Math.abs(value) < 2.8) && net.normals.every(Number.isFinite), told);
             assert.ok(net.index.every((corner) => corner < points) && net.held.every((bone) => bone < count), told);
             assert.ok(net.index.length / 3 < 6000, `${told}: ${net.index.length / 3} triangles`);

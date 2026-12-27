@@ -10,6 +10,7 @@ import { irisOf } from '../../data/dragonPupils.js';
 import { reflectionsOf } from '../../data/dragonReflections.js';
 import { shadesOf } from '../../data/dragonShades.js';
 import { skinnedAs } from '../../data/dragonSkins.js';
+import { tongueFor } from '../../data/dragonTongues.js';
 import { wingRootsOf } from '../../data/dragonWingRoots.js';
 import { WING_TYPES } from '../../data/dragonWingTypes.js';
 import { hatchlingOf } from '../painted/body.js';
@@ -33,6 +34,7 @@ import { strideOf } from './steps.js';
 import { BROW } from './eye-shade.js';
 import { MEASURED, SHORT } from './mouth-shade.js';
 import { BODY, CLEAR, inAir, OUTLINE, SHADOW } from './shade.js';
+import { tongueIn } from './tongue.js';
 import { eyesFor, lashUniforms, marksOn, outOf, patchesOf, smirkOf, teethOf, tintOf } from './tint.js';
 
 const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
@@ -146,7 +148,7 @@ const tipOf = ({ bones, sockets }, list) => { const last = ({ key }) => key === 
 export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fine = false, net: ready = null } = {}) {
     const { map, skins, growths, head } = shared, rig = dragon && shared.rig.grow ? seatedIn(shared.rig, shared.surface, dragon, eyesFor(shared.rig, dragon, growth).size, growth) : shared.rig, own = dragon && rig.grow ? ownOf(shared, dragon, ready ?? netOf(shared, dragon, { growth, fed, fine, colours: tintOf(dragon) }), growth) : null, geometry = own?.geometry ?? shared.geometry;
     const list = own?.bones ?? bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
-    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: tipOf(rig, list), fours: dragon?.look?.gait === 'four', neck: neckOf(dragon?.look), curls: TAIL_CURLS[dragon?.species], wings: rig.wings, folded: own?.folds ? WING_TYPES[dragon.look.wingType].rest.pose : null }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, cut = eyeCutOf(dragon ?? { species: shared.name }), iris = irisOf(dragon ?? { species: shared.name }), eyes = eyesFor(rig, own ? dragon : { species: shared.name }, own ? growth : 1), defines = { ...(own && { OWN: 1 }), ...(own?.laid && { LAID: 1 }), ...(own?.hided && { HIDED: 1 }), ...(head && { HEADED: 1 }) };
+    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: tipOf(rig, list), tongue: tongueFor(dragon ?? { species: shared.name }), fours: dragon?.look?.gait === 'four', neck: neckOf(dragon?.look), curls: TAIL_CURLS[dragon?.species], wings: rig.wings, folded: own?.folds ? WING_TYPES[dragon.look.wingType].rest.pose : null }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, cut = eyeCutOf(dragon ?? { species: shared.name }), iris = irisOf(dragon ?? { species: shared.name }), eyes = eyesFor(rig, own ? dragon : { species: shared.name }, own ? growth : 1), defines = { ...(own && { OWN: 1 }), ...(own?.laid && { LAID: 1 }), ...(own?.hided && { HIDED: 1 }), ...(head && { HEADED: 1 }) };
     for (const { key, up, at } of list) {
         bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
         (up ? bones[up] : body).add(bones[key]);
@@ -156,7 +158,9 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
     rest.settle = settling(rest, lowest);
     const mouth = () => lipsOf({ positions: net.position.array, made: (net.made ?? net.position).array, rough: net.rough.array }, rig).map((value, i) => rest.at.head[i] + (value - rest.at.head[i]) * rig.big[i] * large);
     const open = own ? 0.5 * hatchlingOf(growth ?? 1) : 0; // the pupils of a small one are rounder
+    const lies = own && tongueIn({ position: net.position.array, rough: net.rough.array, uv: net.uv.array }), { tongue } = rest;
     const uniforms = {
+        tongueAt: { value: new Vector4(...(lies ? [...lies.root, ...lies.tip] : [])) }, tongueLips: { value: new Vector4(...(lies ? [...lies.lip, lies.half, tongue.long * (lies.lip[0] - lies.root[0])] : [])) }, tongueMoves: { value: new Vector3() }, tongueForm: { value: new Vector4(tongue.from, tongue.full, tongue.round, tongue.fork ?? 0) },
         map: { value: map }, size: { value: new Vector2(1, 1) }, line: { value: 1 },
         sun: { value: new Vector3() }, lampAt: { value: Array.from({ length: LAMPS }, () => new Vector3()) }, lampTone: { value: Array.from({ length: LAMPS }, () => new Color(0, 0, 0)) }, edge: { value: new Vector2(...(rig.edge ?? (rig.shade ? [0.27, 0.43] : [0.34, 0.58]))) }, warm: { value: new Color(...(rig.tone ?? [1.06, 1.045, 1.01])) }, cool: { value: new Color(...(rig.shade ?? COOL)) }, covered: { value: rig.shade ? 1 : 0 }, armAt: { value: ['fore1', 'fore2', 'fore3'].map((name) => new Vector3(...rig.bones.find((bone) => bone.name === name).at)) }, lifted: { value: new Vector2() }, hand: { value: rig.hand ?? 0 }, bellyTone: { value: new Vector3(...(rig.belly?.tone ?? [0, 0, 0])) }, bellyShade: { value: new Vector3(...(rig.belly?.shade ?? COOL)) },
         grey: { value: own ? eyes.grey : 0 }, eyeSpot: { value: new Vector3(...eyeL.at) }, eyeFace: { value: new Vector3(...eyeL.to).normalize() }, eyeView: { value: new Vector3(1, 0, 0) }, eyeSize: { value: EYE_SIZE * eyes.size }, eyeBall: { value: new Vector2(...eyeballOf(dragon ?? { species: shared.name })) }, eyeLook: { value: new Vector4(eyes.slant, eyes.fierce, eyes.lid, eyes.lash) }, eyeInk: { value: new Vector3(eyes.thin, eyes.brow, eyes.blush) }, browCock: { value: 0 }, browLine: { value: (rig.brow ?? Array.from({ length: BROW }, () => [9, 9, 9])).map((at, _, all) => new Vector3(...all[2]).lerp(new Vector3(...at), eyes.browLong)) }, browWide: { value: eyes.wide }, eyeLean: { value: (eyes.lean ?? LEAN) * Math.min(1, (AHEAD / Math.atan2(eyeL.to[2], eyeL.to[0])) ** 2) }, snoutFrom: { value: rig.eyeWas?.at[0] ?? eyeL.at[0] }, eyeWas: { value: new Vector4(...(rig.eyeWas?.at ?? [9, 9, 9]), 0) }, irisTone: { value: new Vector3(...eyes.iris) }, seen: { value: reflectionsOf(dragon ?? { species: shared.name }).map((tone) => new Vector3(...tone)) }, glintAt: { value: Array.from({ length: LAMPS + 1 }, () => new Vector2()) }, upright: { value: new Vector2(0, 1) }, glintTone: { value: Array.from({ length: LAMPS + 1 }, () => new Color(0, 0, 0)) }, hollows: { value: HOLLOWS * eyes.hollows }, pupil: { value: new Vector4(...iris.pupil, 0) }, cutTop: { value: new Vector4(...cut.top, cut.rise) }, cutLow: { value: new Vector4(...cut.low, iris.iris) }, eyeForm: { value: new Vector4(eyes.low, eyes.point, 1 / (1 - eyes.high), eyes.heavy) }, ...lashUniforms(eyes.lashes), gaze: { value: new Vector2() }, shut: { value: 0 }, glad: { value: 0 },
@@ -195,8 +199,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         lights: { sun: uniforms.sun, lampAt: uniforms.lampAt, lampTone: uniforms.lampTone },
         /** radius: of what it eats -> { mouth: [x, y] of its lips while it stands, ...graspOf() } */
         grasp(radius) { return (grasps[radius] ??= { mouth: mouth(), ...graspOf(rest.at, mouth(), radius) }); },
-        /** pose: of moves.js, how its bones lie, instead of action, time, look and nod; smile: how much the corner of its mouth is higher than by nature; brow: raised or lowered, frown: its inner end down or up, -1..1; cock: the left one higher; cheek: how far it pushes the lower lid up; glad: 0..1, eyes that are shut laugh instead of sleeping; blush: how red its cheeks are; wide: how far its pupils open, 0..1 */
-        pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0], spread = action === 'fly' ? 1 : 0, pose = null, smile = 0, brow = 0, frown = 0, cock = 0, cheek = 0, glad = 0, blush = 0, wide: pupils = 0 }) {
+        /** pose: of moves.js, how its bones lie, instead of action, time, look and nod; smile: how much the corner of its mouth is higher than by nature; brow: raised or lowered, frown: its inner end down or up, -1..1; cock: the left one higher; cheek: how far it pushes the lower lid up; glad: 0..1, eyes that are shut laugh instead of sleeping; blush: how red its cheeks are; wide: how far its pupils open, 0..1; tongue: how much of it is out, how far that is bent up, radians, and to the side, -1..1 */
+        pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0], spread = action === 'fly' ? 1 : 0, pose = null, smile = 0, brow = 0, frown = 0, cock = 0, cheek = 0, glad = 0, blush = 0, wide: pupils = 0, tongue: { out = 0, bend = 0, aside = 0 } = {} }) {
             const { hip, wide, neck = 1, skull = [0, 0], turns } = pose ?? poseOf(rest, action, time, { look, nod, spread });
             const smiles = Math.min(BROADEST, Math.max(0, corner + smile * grin)), up = Math.min(smiles, room);
             uniforms.mouthEnd.value.y = up;
@@ -221,6 +225,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
             bones.jaw.rotation.z = rig.cut ? JAW.words * talk + JAW.wide * agape : UNCUT * talk;
             bones.head.rotation.z += HEAD_BACK * agape;
             uniforms.open.value = talk;
+            uniforms.tongueMoves.value.set(out, bend, aside);
             uniforms.shut.value = shut;
             uniforms.glad.value = glad;
             uniforms.pupil.value.w = Math.min(1, pupils + open);

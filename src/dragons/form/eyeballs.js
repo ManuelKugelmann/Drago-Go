@@ -9,8 +9,8 @@ export const BALL = 1.23;
 /** What `rough` says of a point of an eyeball. */
 export const EYEBALL = 5;
 const SHELL = [0.5, 1.0], ROUND = 14; // the rings of the lids, radians from the way it looks, and corners in each
-const FRONT = [0.6, 1.08], AROUND = 12, BACK = 0.9; // the same of the eyeball: its back is not seen, and its last ring lies so much deeper, under the skin round the lids
-const UNDER = 0.92; // of the way to that skin, where this is nearer
+const FRONT = [0.55, 1.05, 1.45], AROUND = 10, BACK = 0.93; // the same of the eyeball: its back is not seen, and its last ring lies so much deeper, under the skin round the lids
+const UNDER = 0.98; // of the way to that skin, where this is nearer
 const CUT = [1.25, 1.35, 1.15, 1.3, 1.45, 1.2, 1.05, 1.55, 1.1, 1.65, 1, 0.95, 1.75, 0.9, 0.85, 1.85]; // halves of an eye: skin so near is cut out; the first with which the hole has one rim
 const SLOPES = 0.34;
 const NEXT = 1.1; // halves of an eye over and under it: the skin next to that lends its lids its colour
