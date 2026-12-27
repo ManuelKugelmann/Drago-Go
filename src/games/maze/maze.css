@@ -205,9 +205,6 @@
     white-space: nowrap;
 }
 
-/* the lamps that count the caves */
-.maze > .lights { position: absolute; left: 0; right: 0; bottom: max(8px, env(safe-area-inset-bottom)); display: flex; pointer-events: none; }
-
 /* into the opening and out into the next cave */
 .maze-veil { position: absolute; inset: 0; background: #0d0f1f; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
 .maze.dark .maze-veil { opacity: 1; transition: opacity 0.38s ease-in; }

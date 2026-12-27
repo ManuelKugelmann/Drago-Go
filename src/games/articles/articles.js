@@ -26,7 +26,7 @@ const stand = (thing, place) => SHAPES.forEach((shape) => {
 });
 const longestWord = (text) => Math.max(...text.split(' ').map((word) => word.length));
 
-export function start(stage, { friend, grade, random, fresh, say, finish, teach, onDragon = null }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, count, teach, onDragon = null }) {
     const { prompt, items } = newRound({ subject: friend.subject, grade, random, fresh });
     let current = 0;
     let right = 0;
@@ -58,7 +58,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
     stand(spot, (meadow) => meadow.start);
     const way = lights(items.length); // a lamp for every word
     way.node.classList.add('sort-dots');
-    board.prepend(way.node);
+    count(way.node); // in the bubble's lower edge
     const word = board.querySelector('.sort-word');
     const bins = board.querySelector('.sort-bins');
 

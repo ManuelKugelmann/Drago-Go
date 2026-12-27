@@ -39,6 +39,7 @@ export const options = { ownDragon: true, quiet: true, homeLand: true };
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const MOVE_ON = 0.8; // seconds from one bridge to the next
+const TAIL = 8; // css px the point of the speech bubble reaches below it
 const AT_REST = 30; // ms between two pictures while nothing is built or driven: the water alone needs no more
 const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have harder bridges
 const WEIGHT = 'weight'; // the one question of clear/ask.js here
@@ -76,20 +77,19 @@ function newRound({ friend, grade, random, fresh }, built) {
     return { sites, at: 0, falls: 0, here: 0, crossing, work, novel: isNovel(built, work) }; // falls: splashes in this round, here: at this bridge
 }
 
-function play(root, { friend, grade, random, say, finish, memory = {}, teach = NO_TEACH, time = 'day' }, round) {
+function play(root, { friend, grade, random, say, finish, count: inBubble = () => {}, memory = {}, teach = NO_TEACH, time = 'day' }, round) {
     root.innerHTML = `
         <canvas class="builder-view"></canvas>
-        <div class="builder-top"></div>
         <button type="button" class="builder-go act"></button>`;
     const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
-    const head = root.querySelector('.builder-top'), go = root.querySelector('.builder-go');
+    const go = root.querySelector('.builder-go');
     let seen = null; // called when the site is painted
     const there = new Promise((done) => { seen = done; });
     const way = lights(round.sites.length); // a lamp for every bridge of the round
     way.node.classList.add('builder-dots');
-    head.append(way.node);
+    inBubble(way.node); // in the bubble's lower edge
     const bubble = root.closest('.game')?.querySelector('.game-say');
-    let scene = null, view = null, moving = null, stripped = '', wanted = { size: 0, sharp: '' }, signs = 0; // signs: px from the top that the bubble and the lamps take
+    let scene = null, view = null, moving = null, stripped = '', wanted = { size: 0, sharp: '' }, signs = 0; // signs: px from the top that the bubble takes
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
     const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, weight: null, stock: null, freight: [], loading: false, starting: false, train: null, tumble: null, loads: [], dock: null, heap: [], tag: null };
 
@@ -123,11 +123,10 @@ function play(root, { friend, grade, random, say, finish, memory = {}, teach = N
         return model.hint;
     }
 
-    // The canvas fills the overlay; what the bubble and the lamps leave free is the site, with the pile and the question's board at its foot.
-    // On a low window the lamps stand beside the bubble, and the lower of the two counts.
+    // The canvas fills the overlay; what the bubble with its point leaves free is the site, with the pile and the question's board at its foot.
     function fit() {
         const box = boxOf(canvas), free = boxOf(root), low = liesSideways(root);
-        const top = Math.max(boxOf(head).bottom, low && bubble ? boxOf(bubble).bottom : 0) - box.top + 6;
+        const top = (bubble ? boxOf(bubble).bottom + TAIL : box.top) - box.top + 6;
         signs = top + canvas.offsetTop;
         view = createView({ width: box.width, height: box.height, top, bottom: free.bottom - box.top, left: free.left - box.left, right: free.right - box.left, low, short: root.closest('.game').clientHeight <= SHORT }, model.site.level.gap);
         model.board = fitSign(ctx, view.panel.sign, sums, low);
