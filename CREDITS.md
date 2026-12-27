@@ -42,6 +42,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - toys of the mini-games, `public/art/things/toy-*.webp`: most are put together from the painted parts listed here by `scripts/join-toys.py`; ball, slide, wings and fire, the embers under the pot `public/art/things/embers.webp`, the round number stones `public/art/kit/pebble*.webp` and the snow of Schneeball-Doppel `public/art/kit/snow-*.webp`: `scripts/draw-toys.py`; `toy-slice.webp` is painted by the game's own `src/games/slice/fruit.js`
 - the supply wagon of the Brückenbauer, its wheel and collar, `public/art/things/wagon*.webp`: `scripts/join-wagon.py`, by code with the grain of our own painted board
 - the plants of the caverns in the home, `public/art/plants/`: `scripts/cave-plants.py`, by code; the frosted grass from our own grass picture
+- the ember train of Brückenbauer with its rails, `public/art/things/train-*.webp`: `scripts/join-train.py`, by code with the grain of our own painted board
 - the rain in the pictures of the reading book, `public/art/things/drawn-rain.webp`: `scripts/draw-rain.py`, by code
 - the scaffold of the Zahlenmauer, `public/art/things/scaffold.webp`: `scripts/join-scaffold.py`, by code with the grain of our own painted board
 - what the wagon carries, `public/art/things/supply-*.webp`: `scripts/join-supplies.py`, by code; sack, apples and the colours of the hay from our own paintings listed here
