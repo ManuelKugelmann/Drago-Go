@@ -5,7 +5,14 @@ import { createFrame } from '../map/tiles/frame.js';
 
 const OPEN = { grass: 'meadow', farmland: 'field' };
 const LIKE = { forest: 'forest', water: 'water', mountain: 'mountain', ice: 'mountain' }; // a glacier lies in the mountains; sand is a pit or a playground here
+const RUNNING = new Set(['river', 'stream', 'canal', 'ditch', 'drain']); // classes of the layer water; the layer waterway runs always
+const WET = ['river', 'water'];
 const NEAR_M = 25, ROUND = 8; // so far around the dragon, at so many spots
+
+/** Water that stands (a lake, a pond) or water that runs: the lake under its waterfall, or the bank of a river. A stream that ends in a lake is a lake there; a moor is as low and green as a bank. */
+function waterOf(pile) {
+    return pile.some((feature) => feature.layer === 'water' && !RUNNING.has(feature.class)) ? 'water' : 'river';
+}
 
 /**
  * -> scene id from the map, or null when the map says nothing useful there (a road, nothing loaded).
@@ -15,7 +22,7 @@ export function sceneFromTerrain(features) {
     const pile = Array.isArray(features) ? features : [];
     if (pile.some((feature) => feature.layer === 'building')) return 'town';
     const wild = LIKE[categoryFromTerrain(pile)];
-    if (wild) return wild;
+    if (wild) return wild === 'water' ? waterOf(pile) : wild;
     if (pile.some((feature) => feature.layer === 'landuse')) return 'town';
     const land = pile.find((feature) => feature.layer === 'landcover' && OPEN[feature.class]);
     return land ? OPEN[land.class] : null;
@@ -25,8 +32,8 @@ export function sceneFromTerrain(features) {
 export function sceneOf(here, near = []) {
     const own = sceneFromTerrain(here), around = near.map(sceneFromTerrain).filter(Boolean);
     if (own && !Object.values(OPEN).includes(own)) return own;
-    if (around.includes('water')) return 'water';
-    const often = (scene) => around.filter((one) => one === scene).length;
+    const often = (scene) => around.filter((one) => one === scene).length, wet = WET.filter(often).sort((a, b) => often(b) - often(a));
+    if (wet.length) return wet[0];
     return own ?? around.reduce((most, scene) => (often(scene) > often(most) ? scene : most), around[0] ?? 'meadow');
 }
 

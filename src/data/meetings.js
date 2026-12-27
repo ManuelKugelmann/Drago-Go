@@ -58,6 +58,14 @@ export const PLACES = {
         cards: [tuft(-1, 'encounter/barley-low', 0.85), tuft(1, 'encounter/poppies', 0.7), byFeet(-0.44, 'encounter/grass', 0.28), byFeet(0.2, 'encounter/grass', 0.2)],
         flat: [seam(-1, 'encounter/barley', 0.6, 1.3), seam(1, 'encounter/barley', 0.4, 1.4)],
     },
+    river: { // a tongue of land in the bend of a river (scripts/build-river-bank.py): the water lies behind the dragon, a flat stone in it
+        wide: true,
+        tufts: true,
+        hides: [{ art: 'encounter/reeds', x: -1.3, z: -2.4, height: 1.8 }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.65 }],
+        stones: [stone(STAGE.far[0], STAGE.far[2])],
+        cards: [tuft(-1), tuft(1, 'garden/plant-3', 1.1), byFeet(-0.44, 'encounter/grass', 0.26), byFeet(0.18, 'encounter/flowers', 0.3)],
+        flat: [seam(-1, 'encounter/reeds', 0.8, 1.2), seam(1, 'encounter/rock', 0.4, 0.8), { art: 'sprites/tree-poplar', x: 3, z: -7, height: 6 }],
+    },
     water: {
         forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
         tufts: true,

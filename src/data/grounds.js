@@ -7,6 +7,7 @@ export const GROUNDS = {
     forest: { tone: [0.84, 0.9, 0.76], feet: [GRASS, ['encounter/rock', 0.9]] },
     meadow: { tone: [0.97, 1, 0.92], feet: [GRASS, POPPIES] },
     field: { tone: [1, 0.97, 0.88], feet: [POPPIES, LESS] },
+    river: { tone: [0.95, 1, 0.93], feet: [GRASS, ['things/stone-6', 0.8]] },
     water: { tone: [0.86, 0.97, 0.95], feet: [['encounter/lily-pad', 1], ['encounter/lily-flower', 1.2]] },
     ice: { tone: [0.88, 0.96, 1.04], feet: [['adventure/snow-drift', 0.9], ['adventure/snow-rock', 0.9]] },
     fire: { tone: [0.9, 0.7, 0.62], glows: true, feet: [['encounter/rock-fire', 1.2], ['encounter/rock-fire', 0.8]] },
