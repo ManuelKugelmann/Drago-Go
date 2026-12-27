@@ -380,3 +380,19 @@ test('the younger it is the fewer lines are in its face, and a grown one keeps a
     const [young, half, grown] = [0, 0.5, 1].map((growth) => eyesOf({ size: 1, lid: 0.2 }, {}, growth));
     for (const line of ['browLong', 'hollows', 'skin']) assert.ok(young[line] < half[line] && half[line] < grown[line] && grown[line] === 1, line);
 });
+
+test('only who is ready for sleep has hanging lids; a shy one smiles, looks down and now and then up at the child', () => {
+    const rig = rigOf('frostling-coarse'), rest = { ...restOf(rig), wings: rig.wings };
+    for (const nature of NATURES) {
+        const motion = createMotion({ mood: nature, facing: 'front', look: 'child' }, seeded(5)), up = [];
+        letTurn(motion, true);
+        for (let i = 0; i < 1800; i++) {
+            step(motion, 1 / 60);
+            const frame = frameOf(motion), { shut, smile, gaze } = movesOf(rest, frame);
+            if (frame.cell === 'stand') assert.ok(shut < 0.1, nature);
+            if (nature !== 'calm') assert.ok(smile >= -0.01, nature);
+            if (i > 120 && frame.cell === 'stand' && frame.averted % 1 === 0) up.push(gaze[1]);
+        }
+        if (nature === 'shy') { const down = up.filter((y) => y < -0.1).length / up.length; assert.ok(down > 0.5 && down < 0.95, `${down}`); }
+    }
+});
