@@ -80,6 +80,11 @@
 .land .land-thing[aria-pressed='true'] > canvas.land-other { display: block; }
 .land-held[data-far] .land-thing:not([aria-pressed='true']) { opacity: 0.55; } /* seen from far nothing is changed: taking one of them comes near again */
 .land-thing > .land-costs { position: absolute; right: 0; bottom: 0; width: 19px; height: 19px; pointer-events: none; } /* a thing that costs several materials: side by side (held.js) */
+/* what the held thing costs: a slip that hangs over the row */
+.land-price { position: absolute; left: 50%; bottom: calc(100% + 5px); display: flex; gap: 9px; padding: 1px 9px; translate: -50% 0; border: 2px solid #7d5a34; border-radius: 10px; background: #f3e3c2; font-size: 17px; font-weight: 700; font-variant-numeric: lining-nums; line-height: 24px; white-space: nowrap; pointer-events: none; }
+.land-price:empty { display: none; }
+.land-price > span { display: flex; align-items: center; gap: 3px; }
+.land-price img { display: block; width: 20px; height: 20px; }
 @media (max-width: 440px) { .land-held { width: 222px; } } /* four in a row, twice */
 @media (max-height: 480px) { .land:has(> .clear-ask:not([hidden])) .land-held { visibility: hidden; } } /* the bubble takes the room of the row while something is asked */
 @media (max-height: 480px) and (min-width: 560px) { .land > .clear-ask { width: min(420px, calc(100% - 16px)); } } /* five answers side by side: two rows of them would hide what is asked about */

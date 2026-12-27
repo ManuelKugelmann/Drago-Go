@@ -1,5 +1,6 @@
 // What the child holds: the things lie in a row at the lower edge of the land, the one that is held stands out. Under a piece lies what it costs.
 // Glove and shovel are always there; the places after them hold a page of pieces or of the garden's things, and the last place turns the page.
+// Over the row hangs a slip with what the held thing costs, in numbers: nothing in the row moves for it.
 import { element } from '../base/dom.js';
 import { MATERIALS } from '../care/materials.js';
 import { materialPicture } from '../clear/material.js';
@@ -19,13 +20,14 @@ const COSTS_APART = 13; // px between the materials a thing costs
 export function createHeld(host, chosen) {
     const node = element('div', 'land-held');
     const place = () => { const button = element('button', 'land-thing'); button.type = 'button'; node.append(button); return button; };
-    const fixed = HELD.map(place), places = HELD_PAGES[0].map(place), turn = place(), leaf = element('canvas');
+    const fixed = HELD.map(place), places = HELD_PAGES[0].map(place), turn = place(), leaf = element('canvas', ''), slip = element('div', 'land-price');
+    const priceOf = (name) => PIECES[name]?.price ?? LAND_THINGS[name]?.price ?? {};
     let held = null, page = -1;
     node.setAttribute('role', 'toolbar');
 
     /** A place of the row holds a thing: its picture, and what it costs under it. */
     function fill(button, name) {
-        const price = PIECES[name]?.price ?? LAND_THINGS[name]?.price ?? {};
+        const price = priceOf(name);
         button.dataset.holds = name;
         button.setAttribute('aria-label', HELD_NAMES[name] ?? PIECES[name]?.name ?? LAND_THINGS[name].name);
         button.replaceChildren(LAND_THINGS[name] ? smallThing(name) : pictureOf(name));
@@ -54,6 +56,11 @@ export function createHeld(host, chosen) {
         glass.classList.toggle('land-other', !far);
         glove.setAttribute('aria-label', HELD_NAMES[far ? FAR : NEAR]);
         node.toggleAttribute('data-far', far);
+        slip.replaceChildren(...MATERIALS.filter((material) => priceOf(held)[material]).map((material) => {
+            const one = element('span', '');
+            one.append(materialPicture(material), element('b', '', String(priceOf(held)[material])));
+            return one;
+        }));
         chosen(held);
     }
     HELD.forEach((name, n) => fill(fixed[n], name));
@@ -62,6 +69,7 @@ export function createHeld(host, chosen) {
     turn.setAttribute('aria-label', HELD_NAMES.turn);
     turn.append(leaf);
     turn.addEventListener('click', () => show((page + 1) % HELD_PAGES.length));
+    node.append(slip);
     host.append(node);
     show(0);
     take(NEAR);
