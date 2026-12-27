@@ -64,13 +64,13 @@ test('on four legs: a form can show it, and its hands throw a shade too', () => 
     assert.equal(footingOf(at, true).filter((bone) => bone.startsWith('fore')).length, 2);
 });
 
-test('on two legs: standing and walking, both hands hang before the chest, nearer together than the elbows', () => {
+test('on two legs: standing and walking, both hands hang ahead of the shoulders, nearer together than the elbows', () => {
     const frame = frameOf(createMotion({}, seeded(3)));
     for (const [name, rig] of RIGS) for (const nature of NATURES) for (const more of [{}, { walk: 1, stride: 0.25 }, { walk: 1, stride: 0.75 }]) {
         const { list, rest } = restOf(rig), at = placesIn(list, movesOf({ ...rest, fours: false }, { ...frame, ...more }, 1, nature).pose);
         for (const side of ['L', 'R']) {
             const [shoulder, elbow, , paw] = [1, 2, 3, 4].map((i) => at[`fore${i}${side}`].place), wide = (place) => Math.abs(place[2]);
-            assert.ok(paw[0] > shoulder[0] + 0.1 && paw[1] < shoulder[1] && wide(paw) < wide(elbow) + 0.01, `${name}, ${nature}: ${[shoulder, elbow, paw].map((place) => place.map((value) => value.toFixed(2)))}`);
+            assert.ok(paw[0] > shoulder[0] + 0.04 && paw[0] > elbow[0] + 0.08 && paw[1] < shoulder[1] && wide(paw) < wide(elbow) + 0.01, `${name}, ${nature}: ${[shoulder, elbow, paw].map((place) => place.map((value) => value.toFixed(2)))}`);
         }
     }
 });
