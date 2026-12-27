@@ -81,9 +81,18 @@
 .treasure-paper { fill: #e3cda0; }
 .treasure-sea { fill: none; stroke: rgb(72 128 150 / 0.3); stroke-linejoin: round; }
 .treasure-ground { fill: #f0dca4; }
-.treasure-sand { opacity: 0.45; }
+.treasure-sand { opacity: 0.6; }
+.treasure-meadows { mix-blend-mode: multiply; }
+.treasure-meadows path { opacity: 0.17; } /* several on top of each other: soft at the edge, as a wash is */
+.treasure-drawn { opacity: 0.82; }
+.treasure-drawn .ink { fill: none; stroke: #6a4727; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.treasure-drawn .wash { stroke: none; }
+.treasure-drawn .green { fill: #c3c98a; }
+.treasure-drawn .shade { fill: rgb(82 88 48 / 0.34); }
+.treasure-drawn .pale { fill: #fbf0cf; }
+.treasure-drawn .dry { fill: rgb(176 130 70 / 0.35); }
 .treasure-shore { fill: none; stroke: #5b3d22; stroke-width: 2; }
-.treasure-lines { fill: none; stroke: rgb(110 82 44 / 0.38); stroke-width: 1.5; }
+.treasure-lines { fill: none; stroke: rgb(96 66 32 / 0.36); stroke-width: 1.5; }
 .treasure-spots circle { fill: rgb(110 82 44 / 0.55); }
 .treasure-axes { fill: none; stroke: #4a3219; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 

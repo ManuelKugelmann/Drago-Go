@@ -61,7 +61,8 @@ export function createBoard(holder, grid, marks, picked) {
         Object.assign(svg.dataset, { pad: PAD, pitch, fromX: grid.fromX, toY: grid.toY });
         const trace = state.trace ? `<polyline class="treasure-trace" points="${state.trace.map((corner) => `${px(corner.x)},${py(corner.y)}`).join(' ')}"/>` : '';
         const { land, numbers } = ground();
-        put('land', island(width, height) + land);
+        const bare = (column, row) => !grid.axes || (grid.toY - row !== 0 && grid.fromX + column !== -1); // the squares with the numbers of the axes stay clear
+        put('land', island(width, height, { pad: PAD, pitch, columns, rows, free: bare }) + land);
         put('numbers', numbers);
         put('marks', marks.map((mark) => at(mark.id, mark, 'mark')).join(''));
         put('found', state.holes.map((place) => at('hole', place)).join('') + trace + state.coins.map((place) => at('coin', place)).join('')

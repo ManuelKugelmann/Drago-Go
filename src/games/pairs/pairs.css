@@ -100,7 +100,7 @@
     .pairs { grid-template-columns: repeat(4, 1fr); gap: 7px 5px; --aside: 3px; --lower: 3px; }
     .game .pairs .pairs-card { min-height: clamp(48px, (100 * var(--vh) - 223px) / 4, 58px); padding: 3px 7px; } /* as high as four rows have room */
     .pairs-rule { padding: 1px 12px 2px; line-height: 1.2; }
-    .pairs-count { display: block; box-sizing: border-box; width: 268px; height: 22px; padding: 0 4px; line-height: 21px; white-space: nowrap; } /* one size, whatever it counts */
+    .pairs-count { display: block; box-sizing: border-box; width: min(282px, 100%); height: 22px; padding: 0 4px; font-size: min(15px, 4.7 * var(--vw)); line-height: 21px; white-space: nowrap; } /* one size, whatever it counts: wide enough for "28 Züge, das Ziel war 20" */
     .pairs-count > span, .pairs-count > i { display: inline; }
     .game-stage > .weighed:is(.pairs-rule, .pairs-count)::before, .game-stage > .weighed:is(.pairs-rule, .pairs-count)::after { display: none; } /* too low for pebbles on them */
 }
@@ -125,7 +125,7 @@
         font-size: 14px;
         line-height: 1.2;
     }
-    .game-strips > .game-stage > .pairs-count { grid-area: 6 / 1 / 7 / -1; justify-self: center; display: block; box-sizing: border-box; width: 268px; height: 22px; padding: 0 4px; line-height: 21px; white-space: nowrap; } /* one size, whatever it counts */
+    .game-strips > .game-stage > .pairs-count { grid-area: 6 / 1 / 7 / -1; justify-self: center; display: block; box-sizing: border-box; width: min(282px, 100%); height: 22px; padding: 0 4px; font-size: min(15px, 4.7 * var(--vw)); line-height: 21px; white-space: nowrap; } /* one size, whatever it counts: wide enough for "28 Züge, das Ziel war 20" */
     .pairs-count > span, .pairs-count > i { display: inline; }
     .game-strips > .game-stage > .pairs-rule { filter: none; } /* it hangs there as a sign, it does not lie on the floor */
     .game-stage > .weighed:is(.pairs-rule, .pairs-count)::before, .game-stage > .weighed:is(.pairs-rule, .pairs-count)::after { display: none; } /* the rule hangs beside the bubble, the count is one low line */ /* block: the strips take their parts apart otherwise; like the rule it lies on the page's edge, not under it */
