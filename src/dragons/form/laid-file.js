@@ -7,8 +7,7 @@ const HEAD = 4; // bytes at the start of the file: where on the spine the head b
 
 /** rig: of a form, surface: of surfaceOf() -> as of laidOn() */
 export function linesOf(rig, surface) {
-    const head = rig.bones.find(({ name }) => name === 'head').at;
-    return laidOn(surface, rig.bones, { tail: rig.sockets.tailTip.at, lips: [...lipsOf({ ...surface, made: surface.positions }, rig).map((value, i) => value + head[i]), 0] });
+    return laidOn(surface, rig.bones, { tail: rig.sockets.tailTip.at, lips: [...lipsOf({ ...surface, made: surface.positions }, rig), 0] });
 }
 
 /** lies: of linesOf() -> the bytes of its file: one half of the dragon, the other is its mirror */

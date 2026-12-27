@@ -24,7 +24,7 @@ float lightOf(vec3 c) { return dot(c, vec3(.30, .59, .11)); }
 vec3 backed(vec3 c, float much) { return mix(c, backTone.rgb * lightOf(c) / max(lightOf(backTone.rgb), .05) * .80, backTone.a * much); }
 // The tones of a body: deep along the back, another one towards the ends.
 vec3 toned(vec3 c) {
-    float leg = vLimb * smoothstep(.62, .52, vAt.y), away = smoothstep(-.12, -.80, vLaid.x), back = smoothstep(${BACK.toFixed(2)}, .0, vLaid.y + .05 * (dab.a - .5)) * (1. - leg);
+    float leg = vLimb * smoothstep(.62, .52, vAt.y), away = smoothstep(-.12, -.80, vLaid.x), back = smoothstep(${BACK.toFixed(2)}, .0, vLaid.y + .05 * (dab.a - .5)) * (1. - leg) * (1. - vLimb * smoothstep(-.10, .02, vAt.x - eyeSpot.x)); // its face keeps its own
     float ends = max(smoothstep(.10, .34, vLaid.z + .06 * (dab.a - .5)) * leg, away * away);
     float light = lightOf(c);
     return mix(backed(c, back), endTone.rgb * light / max(lightOf(endTone.rgb), .05) * .90, endTone.a * ends);
