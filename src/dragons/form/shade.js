@@ -78,7 +78,8 @@ uniform sampler2D map;
 uniform float rainbow; // how strong its colours run along the body
 uniform highp sampler3D table;
 varying vec4 vTone;
-vec4 colourOf(vec3 raw) { return vTone.a > .5 ? vec4(vTone.rgb, 0.) : texture(table, (raw * ${(TABLE - 1).toFixed(1)} + .5) / ${TABLE.toFixed(1)}); } // a: how much of it is skin
+vec4 tinted(vec3 raw) { return texture(table, (raw * ${(TABLE - 1).toFixed(1)} + .5) / ${TABLE.toFixed(1)}); } // a: how much of it is skin
+vec4 colourOf(vec3 raw) { return vTone.a > .5 ? vec4(vTone.rgb, 0.) : tinted(raw); }
 #else
 vec4 colourOf(vec3 raw) { return vec4(raw, 1.); }
 #endif`;
@@ -115,7 +116,7 @@ vec4 eyeAt(vec3 skin) {
     vec3 across = normalize(cross(vec3(0., 1., 0.), n)), up = cross(n, across);
     vec2 p = vec2(-dot(d, across), dot(d, up)) / eyeSize; // p.x grows towards the ear
     p.y = (p.y - eyeLook.x * p.x) * eyeForm.z;
-    float round_ = clamp(1. - p.x * p.x * .92, 0., 1.); round_ *= mix(1., sqrt(max(0., 1. - abs(p.x) * .96)) * 1.25, eyeForm.y); float top = 1.06 * pow(round_, .55) - .03 * p.x - eyeLook.y * .62 * smoothstep(.7, -1., p.x) * step(.001, round_), low = -.98 * pow(round_, .62) * (1. - 1.6 * eyeForm.x - .12 * smoothstep(-.1, -.8, p.x)) + .03 * p.x, lid = mix(mix(top, low + .10 * round_, eyeLook.z), closed(p.x), shut);
+    float round_ = clamp(1. - p.x * p.x * .92, 0., 1.); round_ *= mix(1., sqrt(max(0., 1. - abs(p.x) * .96)) * 1.25, eyeForm.y); float top = 1.06 * pow(round_, .55) - .03 * p.x - eyeLook.y * .62 * smoothstep(.7, -1., p.x) * step(.001, round_), low = -.98 * pow(round_, .62) * (1. - 1.6 * eyeForm.x - .12 * smoothstep(-.1, -.8, p.x) - .42 * smoothstep(.35, .95, p.x)) + .03 * p.x, lid = mix(mix(top, low + .10 * round_, eyeLook.z), closed(p.x), shut);
     low = mix(low, closed(p.x), shut);
     float open = soft(max(max(p.y - lid, low - p.y), abs(p.x) - 1.02));
     vec2 look = vec2(-gaze.x * side, gaze.y) * vec2(.24, .18) + vec2(-.10, -.02), q = (p - look) / vec2(.78, .90);
@@ -127,6 +128,8 @@ vec4 eyeAt(vec3 skin) {
     iris = mix(iris, irisTone * .18, smoothstep(.80, .97, h));
     iris = mix(iris, vec3(.05, .04, .06), soft(length((q - vec2(0., .03)) / mix(vec2(.47, .52), vec2(.19, .66), slit)) - 1.));
     vec3 c = mix(vec3(.97, .975, .985), vec3(.72, .76, .85), smoothstep(.15, 1.05, p.y / max(lid, .2) * .9)); // the white, in the shade of the lid
+    c *= mix(vec3(1.), vec3(.80, .70, .70), max(smoothstep(.34, .06, p.y - low), smoothstep(.55, .95, p.x))); // the white is in the shade of its corners, or it would stand there like a tear
+    iris = mix(iris, irisTone * .16, .85 * smoothstep(.24, .12, p.y - low)); // where the lower lid cuts the iris off its dark rim goes along the lid
     c = mix(c, iris, soft(h - 1.));
     c *= mix(vec3(1.), vec3(.62, .60, .74), .85 * smoothstep(.40, .06, lid - p.y) * (1. - shut)); // the lid is thick and stands over the ball: its shade lies on it
     vec2 lit = p - look * .25 - vec2(-.10, -.02) * .75; // what shines in it stays where it is while the eye turns under it
@@ -305,8 +308,8 @@ void main() {
     else if (own) { float ring = abs(fract(vTone.a) - .5) * 2.; paint.a = 1.;
         if (vUv.y > ${(HIDE - 0.5).toFixed(1)}) { // small scales in rows, each row half a scale farther round
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
-            vec3 round_ = colourOf(texture2D(map, hideAt, 3.).rgb).rgb; c = round_ * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05); // the colour of the skin it grew out of
-            c *= mix(1.03, .84, smoothstep(.30, .52, length(cell * vec2(1., .95))));
+            vec3 round_ = tinted(texture2D(map, hideAt, 3.).rgb).rgb; c = round_ * min(1.04, 1.3 * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05)); // the colour of the skin it grew out of
+            c *= mix(1.03, .87, smoothstep(.30, .52, length(cell * vec2(1., .95))));
         } else if (vTone.a > 1.001) c *= mix(.74, 1.06, smoothstep(.1, .75, ring)); }
     else if (card) { hide = smoothstep(.30, 1., vTone.g); if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt, 3.).rgb).rgb, hide); }
     else if (u_marked > 0) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
@@ -315,7 +318,7 @@ void main() {
     if (!card && eyeInk.z > 0.) { vec3 d = (vec3(vAt.xy, abs(vAt.z)) - eyeSpot - vec3(-.030, -.078, .0)) / vec3(.052, .036, .06); c = mix(c, vec3(.98, .72, .72), eyeInk.z * smoothstep(1., .1, length(d))); }
     vec4 eye = card ? vec4(0.) : eyeAt(c), mouth = card ? vec4(0.) : mouthAt(c);
     float there = card ? clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) : 1.;
-    if (card) there *= smoothstep(.04, .14, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])))); // from its edge a card would be a stroke in the air
+    if (card) there *= smoothstep(.09, .22, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])))); // from its edge a card would be a stroke in the air
     if (there < .02) discard;
     if (skinDeep > 0. && (!card || hide > .01) && !own) {
         float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = card ? hide * skinDeep : vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b)); // weak on the warm belly
@@ -334,7 +337,7 @@ void main() {
         c *= 1. + brushed * 4. * sunny * (1. - sunny) * vec3(.10, .01, -.05);
         c *= 1. - brushed * .22 * smoothstep(.62, .12, facing) * (1. - sky);
         float snout = card || own ? 0. : brushed * smoothstep(.0, .05, vAt.x - eyeSpot.x) * step(headAt.y - .12, vAt.y); // its snout comes forward, seen from the front too: lit along the bridge, its sides a step deeper
-        c *= mix(vec3(1. + snout * .12 * smoothstep(.026, .010, abs(vAt.z)) * smoothstep(.0, .35, n.y)), vec3(.80, .66, .70), snout * .55 * smoothstep(.80, .40, facing) * (1. - .5 * sky));
+        c *= mix(vec3(1. + snout * .15 * smoothstep(.030, .010, abs(vAt.z)) * smoothstep(.0, .35, n.y)), vec3(.78, .62, .66), snout * .80 * smoothstep(.88, .45, facing) * (1. - .5 * sky));
         c += c * brushed * .34 * (1. - .85 * smoothstep(.02, .10, vAt.x - headAt.x)) * smoothstep(.50, .10, facing) * sky * mix(warm, vec3(.92, 1., 1.12), .5);
     }
     if (!card && hollows > 0.) {

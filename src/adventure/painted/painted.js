@@ -8,9 +8,10 @@ import { CATEGORIES } from '../../data/dragons.js';
 import { LANDSCAPES } from '../../data/landscapes.js';
 import { ADVENTURE_LIGHTS } from '../../data/light.js';
 import { createLean } from '../../encounter/lean.js';
-import { PLAIN_FROM, detail, fidelity } from '../../fidelity.js';
+import { SIGHTS } from '../../data/sights.js';
+import { LAST_DETAIL, PLAIN_FROM, detail, fidelity } from '../../fidelity.js';
 import { gripPicture } from '../../kit/grip.js';
-import { netMesh, unpackFar } from '../../kit/net.js';
+import { farAt, netMesh, placeOf, unpackFar } from '../../kit/net.js';
 import { eyeOn, gripped, pixelsAcross, within } from '../../kit/pan.js';
 import { shineOf } from '../../kit/soft.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
@@ -28,9 +29,11 @@ import { SEAT, WAVES, asideAt, dragonAside, gazeAt, guardianAside } from '../far
 import { KEPT, drawLight, fadeOf, lightTowards } from '../light.js';
 import { lookOf } from '../look.js';
 import { approach, passable, thingAt } from '../rules.js';
+import { sightAt } from '../sights.js';
 import { drawThing } from '../things.js';
 import { createDusk } from './dusk.js';
-import { RESTS, cameraOver, cameraUp, crossingAt, fliesAside, freeMiddle, fromPainting, groundAt, gapAt, inPainting, inWindow, lyingAt, openSky, placeOn, restsOver, rowsCloser, seenAt, tapOn } from './place.js';
+import { RESTS, cameraOver, cameraUp, crossingAt, fliesAside, freeMiddle, fromPainting, groundAt, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenAt, spotSeen } from './place.js';
+import { createStirs } from './stirred.js';
 
 const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
@@ -51,6 +54,7 @@ const SWAY = { aside: 0.012, up: 0.008 }; // shares of how far away it is, the e
 const GLINT = { every: 4200, lasts: 900, colour: '#ffe9a8', wide: 0.9, high: 0.75 }; // ms; what can be used glints in turn; squares
 const FUNKEL = { up: 0.72, right: 1.7, at: 0.45 }; // as in deep.js: how far up Funkel flies at the end; here: so far down from the name of the place to where the sky ends
 const STARRY = { many: 160, around: [[0, 0], [-7, 0], [7, 0], [0, -7], [0, 7]] }; // stars over a painted sky, before those before a peak are left out; px around a star where the sky is open too
+const HINT = { least: 12000, most: 20000, edge: 24, before: 0.95, joy: 0.9, bright: 0.78 }; // ms between two glints of what is not discovered yet, while nobody walks; px it keeps from the edges; what answers is so much of the way to what is painted there; squares over its feet the stars of the dragon's joy begin; from so bright on the painting counts as bright
 const ROOM = { near: 60, far: 2400 }; // metres from the eye between which everything lies
 
 /** scene: of createScene in scene.js. -> null where this place has no painting or there is no 3D, else as createDeep: { resize, draw, tileAt, spotOf, useArt, leave } */
@@ -63,11 +67,11 @@ export function createPainted(scene, { lost, ready, inSight }) {
     const { cell, up } = place, { air, closed } = lookOf(island), shade = shadowPicture(), glint = shineOf(GLINT.colour), ringMark = ringPicture(), lean = createLean();
     const shown = new Map(), upright = new Map(), lain = new Map(), lights = new Map(), nightly = fadeOf(island.theme, 'night');
     const flatter = rowsCloser(place), small = place.unit.map((side) => Math.round((TONE.px * side) / Math.min(...place.unit)));
-    const widths = new Map();
+    const widths = new Map(), stirs = createStirs(stage), sights = SIGHTS[island.id] ?? [], tall = place.unit[1] / place.unit[0];
     let tones = null, net = null, farthest = null, dusk = null, flies = null;
     let hung = false, size = null, seen = null, look = null, view = null, free = 0, named = 0, under = 0, drawn = null, last = null, dressed = null;
     let byHand = false, rests = RESTS, chosen = 1, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, sighted = false;
-    let held = null, release = null, pressed = 0, dragged = false;
+    let held = null, release = null, pressed = 0, dragged = false, hintAt = 0, waits = 0;
 
     function fail() {
         if (!stage) return;
@@ -116,9 +120,15 @@ export function createPainted(scene, { lost, ready, inSight }) {
     }
 
     // The colour of the painted ground at a place, as the air a thing stands in: it takes on a little of it.
+    const paintedAt = ([across, down]) => { const [wide, high] = small; return (Math.min(high - 1, Math.max(0, Math.floor(down * high))) * wide + Math.min(wide - 1, Math.max(0, Math.floor(across * wide)))) * 4; };
     function toneAt(at) {
-        const [across, down] = inPainting(place, at), [wide, high] = small, from = (Math.min(high - 1, Math.max(0, Math.floor(down * high))) * wide + Math.min(wide - 1, Math.max(0, Math.floor(across * wide)))) * 4;
+        const from = paintedAt(inPainting(place, at));
         return tones ? [tones[from] / 255, tones[from + 1] / 255, tones[from + 2] / 255, TONE.share] : [0, 0, 0, 0];
+    }
+    // Is the painting bright at a spot (shares of it)? Snow, pale sand, a pale sky: light adds nothing there.
+    function brightAt(spot) {
+        const from = paintedAt(spot);
+        return Boolean(tones) && 0.2126 * tones[from] + 0.7152 * tones[from + 1] + 0.0722 * tones[from + 2] > HINT.bright * 255;
     }
 
     // How much larger or smaller than usual a thing is: a gate or a guardian fits the gap in the rock it stands in, measured on the relief.
@@ -247,6 +257,38 @@ export function createPainted(scene, { lost, ready, inSight }) {
         stage.sheet('glint', { at: before(above(at, GLINT.high * cell), NEARER.dragon), width: GLINT.wide * cell * (0.6 + 0.4 * strong), height: GLINT.wide * cell * (0.6 + 0.4 * strong), below: 0.5, picture: glint, shared: true, glow: 1, onTop: true, haze: [0, 0, 0, 1 - strong] });
     }
 
+    // Where a spot of the painting (shares) is in the place, a little before what is painted there, how large a square looks there, and whether it is bright there: [point, metres, bright]
+    const inside = (share) => Math.min(1, Math.max(0, share));
+    function stirsAt(u, v) {
+        const far = farAt(net, inside(u), inside(v)) * HINT.before;
+        return [placeOf(place, u, v, far), (cell * far) / place.away, brightAt([u, v])];
+    }
+    const lively = () => Boolean(net) && detail('scene') < LAST_DETAIL && !calm();
+
+    // Now and then, while nobody walks, something in the window that was not discovered yet glints: only where the place is drawn again and again anyway.
+    function hints(now, target) {
+        if (!sights.length || !net || target || scene.ending || !scene.walker || calm() || detail('scene') >= PLAIN_FROM) { hintAt = 0; return; }
+        hintAt ||= now + HINT.least + Math.random() * (HINT.most - HINT.least);
+        if (now < hintAt) return;
+        hintAt = 0;
+        const found = scene.sights?.found() ?? [], { width, height } = size;
+        const open = sights.filter(({ id }) => !found.includes(id)).flatMap(({ at }) => at.map(([u, v]) => stirsAt(u, v))).filter(([at]) => {
+            const { x, y } = sees(at);
+            return x > HINT.edge && x < width - HINT.edge && y > named + HINT.edge && y < (under || height * 0.8) - HINT.edge;
+        });
+        if (open.length) stirs.begin('hint', 'hint', ...open[Math.floor(Math.random() * open.length)]);
+    }
+
+    // While something small moves and nobody else draws the place, it asks for its next picture itself.
+    function again() {
+        if (waits || last?.[3]) return; // on the way it is drawn anyway
+        waits = requestAnimationFrame(() => {
+            waits = 0;
+            if (!stage || !last) return;
+            if (performance.now() - drawnAt > 12) api.draw(...last); else again();
+        });
+    }
+
     // Where the words that are said begin, px from the top of the picture, if they lie over its middle; else its lower edge. Looked up once for a window, when all look up.
     function wordsBegin() {
         const box = held?.getBoundingClientRect(), words = held?.parentElement?.querySelector('.adventure-talk')?.getBoundingClientRect(), middle = box && box.left + box.width / 2;
@@ -322,11 +364,14 @@ export function createPainted(scene, { lost, ready, inSight }) {
             stepAside(state, target, now);
             dressDragon(dragon);
             glints(state, now);
+            hints(now, target);
+            const moving = stirs.draw(now);
             lie('ring', target && groundOf(target), 0.72, 0.72, ringMark, 2); // where it goes; gone when it is there
             stage.look(windowCamera({ ...eyeOn(seen, view.camera, view.aside, width, height), ...ROOM }));
             stage.draw();
             if (!sighted) { sighted = true; inSight(); }
             ctx.drawImage(glass, 0, 0, width, height);
+            if (moving) again();
             const horizon = gaze && place.sky ? Math.max(0, sees([0, place.unit[1] * (0.5 - place.sky), 0]).y) : 0; // where the painting's sky ends; in a cave there is none
             if (horizon) {
                 farthest ??= net.far.reduce((most, far) => Math.max(most, far), 0);
@@ -369,9 +414,29 @@ export function createPainted(scene, { lost, ready, inSight }) {
                 return { tile: { x: thing.x, y: thing.y }, left: spot.x - wide / 2, right: spot.x + wide / 2, top: spot.y - (flat ? wide / 4 : wide * 0.9), bottom: spot.y + (flat ? wide / 4 : wide * 0.1) };
             }).filter(Boolean);
             const squares = place.spots.flatMap((row, r) => row.map((at, c) => at && { tile: { x: c, y: r }, ...sees(at) })).filter(Boolean).map((one) => ({ ...one, unit: one.unit * cell }));
-            return tapOn(things, squares, x, y, flatter) ?? { x: -1, y: -1 };
+            // what is painted there, as the eye sees it now: it may have gone aside
+            const sight = () => {
+                if (!net || !sights.length) return null;
+                const spot = spotSeen(seen, view.camera, view.aside, x, y, size.width, size.height, (u, v) => farAt(net, inside(u), inside(v))), one = sightAt(sights, ...spot, tall);
+                return one && { ...one, spot };
+            };
+            const meant = meantAt(things, squares, x, y, flatter, sight);
+            return meant.sight ? { x: -1, y: -1, sight: meant.sight } : meant.tile ?? { x: -1, y: -1 };
         },
-        leave() { lean.stop(); letHold(); const gone = stage; stage = null; gone?.dispose(); },
+        /** The scenery answers where it was tapped (sight: of tileAt). Nothing at the lowest step of detail, or where nothing shall move. */
+        stir(sight) {
+            if (!lively()) return;
+            stirs.begin('tap', sight.stirs, ...stirsAt(...sight.spot));
+            again();
+        },
+        /** A few stars rise over the dragon, which stands on this square. */
+        joy(tile) {
+            const foot = groundOf(tile), over = foot && before(above(foot, HINT.joy * cell), NEARER.dragon * 2);
+            if (!lively() || !foot) return;
+            stirs.begin('joy', 'stars', over, cell, brightAt(inPainting(place, above(over, cell))));
+            again();
+        },
+        leave() { lean.stop(); letHold(); cancelAnimationFrame(waits); const gone = stage; stage = null; gone?.dispose(); },
     };
     return api;
 }

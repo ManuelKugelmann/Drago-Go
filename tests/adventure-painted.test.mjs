@@ -2,7 +2,7 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { RESTS, atRest, cameraOver, cameraUp, crossingAt, groundAt, fliesAside, fromPainting, gapAt, inPainting, inWindow, lyingAt, openSky, placeOn, restsOver, rowsCloser, seenAt, tapOn } from '../src/adventure/painted/place.js';
+import { RESTS, atRest, cameraOver, cameraUp, crossingAt, groundAt, fliesAside, fromPainting, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenAt, spotSeen, tapOn } from '../src/adventure/painted/place.js';
 import { LANDSCAPES } from '../src/data/landscapes.js';
 import { unpackFar } from '../src/kit/net.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
@@ -311,4 +311,69 @@ test('a spot of the painting is found in the window and back', () => {
     // as a point in the plane z = 0 is seen
     const at = seenAt(seen, camera, [0, 0], 390, 780, [place.unit[0] * (0.31 - 0.5), place.unit[1] * (0.5 - 0.77), 0]), [x, y] = fromPainting(seen, camera, 0.31, 0.77, 390, 780);
     assert.ok(Math.abs(at.x - x) < 1e-6 && Math.abs(at.y - y) < 1e-6, `${at.x}, ${at.y} for ${x}, ${y}`);
+});
+
+test('a tap means a thing, then a square it is close to, then the scenery, then the squares as before', () => {
+    const squares = [{ tile: { x: 0, y: 0 }, x: 100, y: 100, unit: 50 }, { tile: { x: 1, y: 0 }, x: 150, y: 100, unit: 50 }], things = [{ tile: { x: 5, y: 5 }, left: 280, right: 320, top: 80, bottom: 120 }];
+    const tree = { id: 'tree' }, always = () => tree, never = () => null;
+    assert.deepEqual(meantAt(things, squares, 300, 100, 1, always), { tile: { x: 5, y: 5 } }); // the thing, though something is painted there
+    assert.deepEqual(meantAt([], squares, 125, 125, 1, always), { tile: { x: 0, y: 0 } }); // between squares: a way stays a way
+    assert.deepEqual(meantAt([], squares, 100, 145, 1, always), { sight: tree }); // 0.9 of a square off: the scenery
+    assert.deepEqual(meantAt([], squares, 100, 145, 1, never), { tile: { x: 0, y: 0 } }); // nothing painted there: as before
+    assert.deepEqual(meantAt([], squares, 100, 300, 1, never), { tile: null });
+    let asked = 0;
+    meantAt(things, squares, 300, 100, 1, () => { asked += 1; return tree; });
+    meantAt([], squares, 100, 100, 1, () => { asked += 1; return tree; });
+    assert.equal(asked, 0); // the scenery is looked up only where it can be meant
+});
+
+test('what there is to discover never gets in the way of walking: between the squares of a way a tap means a square', async () => {
+    const [{ SIGHTS }, { sightAt }] = await Promise.all([import('../src/data/sights.js'), import('../src/adventure/sights.js')]);
+    for (const { id, place, island } of places) {
+        const tall = place.unit[1] / place.unit[0], flatter = rowsCloser(place);
+        for (const [width, height] of [[390, 780], [246, 437]]) {
+            const seen = placeOn(place, width, height), camera = { x: seen.middle[0], y: seen.middle[1], zoom: 1 };
+            const at = (r, c) => place.spots[r]?.[c] && seenAt(seen, camera, [0, 0], width, height, place.spots[r][c]);
+            const squares = place.spots.flatMap((row, r) => row.map((spot, c) => spot && { tile: { x: c, y: r }, ...at(r, c) })).filter(Boolean).map((one) => ({ ...one, unit: one.unit * place.cell }));
+            const means = (x, y, label) => {
+                const meant = meantAt([], squares, x, y, flatter, () => sightAt(SIGHTS[id], ...inWindow(seen, camera, x, y, width, height), tall));
+                assert.ok(meant.tile, `${id} ${width}x${height} ${label}: a tap between squares means ${meant.sight?.id}`);
+            };
+            place.spots.forEach((row, r) => row.forEach((spot, c) => {
+                const here = at(r, c), right = at(r, c + 1), below = at(r + 1, c), across = at(r + 1, c + 1);
+                if (!here) return;
+                means(here.x, here.y, `on ${c},${r}`);
+                if (right) means((here.x + right.x) / 2, (here.y + right.y) / 2, `right of ${c},${r}`);
+                if (below) means((here.x + below.x) / 2, (here.y + below.y) / 2, `below ${c},${r}`);
+                if (right && below && across) means((here.x + right.x + below.x + across.x) / 4, (here.y + right.y + below.y + across.y) / 4, `the corner at ${c},${r}`);
+            }));
+        }
+        // and each thing to discover can be hit somewhere: at one of its middles at least
+        const seen = placeOn(place, 390, 780), camera = { x: seen.middle[0], y: seen.middle[1], zoom: 1 };
+        const squares = place.spots.flat().filter(Boolean).map((spot) => seenAt(seen, camera, [0, 0], 390, 780, spot)).map((one) => ({ ...one, tile: {}, unit: one.unit * place.cell }));
+        for (const { id: name, at: discs } of SIGHTS[id]) {
+            const hit = discs.filter(([u, v]) => { const [x, y] = fromPainting(seen, camera, u, v, 390, 780); return meantAt([], squares, x, y, flatter, () => sightAt(SIGHTS[id], u, v, tall)).sight?.id === name; });
+            assert.equal(hit.length, discs.length, `${id} ${name}: ${discs.length - hit.length} of its middles mean a square`);            // and no thing of the level stands before all of them
+            const boxes = island.things.map((thing) => {
+                const spot = seenAt(seen, camera, [0, 0], 390, 780, groundAt(place, thing.x, thing.y)), wide = spot.unit * place.cell;
+                return { tile: thing, left: spot.x - wide / 2, right: spot.x + wide / 2, top: spot.y - wide * 0.9, bottom: spot.y + wide * 0.1 };
+            });
+            const free = discs.filter(([u, v]) => { const [x, y] = fromPainting(seen, camera, u, v, 390, 780); return meantAt(boxes, squares, x, y, flatter, () => sightAt(SIGHTS[id], u, v, tall)).sight?.id === name; });
+            assert.ok(free.length >= 1, `${id} ${name}: a thing stands before every one of its middles`);
+        }
+    }
+});
+
+test('the spot of the painting under the finger is found though the eye has gone aside', () => {
+    const place = LANDSCAPES['four-stones'], seen = placeOn(place, 390, 780), camera = { x: seen.middle[0] - 30, y: seen.middle[1] + 60, zoom: 1.4 };
+    for (const [u, v, far] of [[0.3, 0.2, 460], [0.62, 0.7, 300], [0.5, 0.5, 250]]) {
+        const point = [((u - 0.5) * place.unit[0] * far) / place.away, ((0.5 - v) * place.unit[1] * far) / place.away, place.away - far];
+        for (const aside of [[0, 0], [3, 0], [-2.5, 1.8]]) {
+            const { x, y } = seenAt(seen, camera, aside, 390, 780, point), [backU, backV] = spotSeen(seen, camera, aside, x, y, 390, 780, () => far);
+            assert.ok(Math.abs(backU - u) < 1e-6 && Math.abs(backV - v) < 1e-6, `${u}, ${v} seen from ${aside}: ${backU}, ${backV}`);
+        }
+        // without that the finger would mean a spot beside it
+        const { x, y } = seenAt(seen, camera, [3, 0], 390, 780, point), [flatU] = inWindow(seen, camera, x, y, 390, 780);
+        if (far > place.away) assert.ok(Math.abs(flatU - u) > 0.002, `${flatU}`);
+    }
 });

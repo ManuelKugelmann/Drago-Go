@@ -116,6 +116,20 @@ export function fliesAside(open, x, reach, y, square, width) {
 /** Where a spot of the painting (shares) is in the window (px), seen by this camera at rest: the other way round of inWindow. */
 export const fromPainting = ({ unit, middle, size }, { x, y, zoom }, u, v, width, height) => [width / 2 + ((u - 0.5) * size[0] * unit + middle[0] - x) * zoom, height / 2 + ((v - 0.5) * size[1] * unit + middle[1] - y) * zoom];
 
+/**
+ * Which spot of the painting (shares) is seen at a point of the window (px) while the eye has gone aside ([right, up], as for seenAt): what is far
+ * away slides under the finger then. farOf(u, v): how far away the painting is at a spot (kit/net.js farAt).
+ */
+export function spotSeen(seen, camera, aside, px, py, width, height, farOf) {
+    const [flat, level] = inWindow(seen, camera, px, py, width, height), [wide, high] = seen.size;
+    let u = flat, v = level;
+    for (let round = 0; round < 2; round++) {
+        const slid = 1 - seen.away / farOf(u, v);
+        [u, v] = [flat - (aside[0] * slid) / wide, level + (aside[1] * slid) / high];
+    }
+    return [u, v];
+}
+
 /** Which spot of the painting (shares) is seen at a point of the window (px) by this camera. */
 export function inWindow({ unit, middle, size }, { x, y, zoom }, px, py, width, height) {
     return [0.5 + (x + (px - width / 2) / zoom - middle[0]) / unit / size[0], 0.5 + (y + (py - height / 2) / zoom - middle[1]) / unit / size[1]];
@@ -125,9 +139,9 @@ export function inWindow({ unit, middle, size }, { x, y, zoom }, px, py, width, 
  * What a tap at x, y means. things: [{ tile, left, top, right, bottom }] what can be tapped, as seen, px; squares: [{ tile, x, y, unit: px a square is wide there }].
  * flatter: so much more a px up or down counts than one to the side when the nearest square is looked for (rowsCloser).
  * -> the tile of the thing whose picture is hit or nearly hit (each counts as at least a finger wide and high; of several the one whose middle is nearest),
- *    else the tile of the nearest square, else null.
+ *    else the tile of the nearest square that is no more than reach squares away, else null.
  */
-export function tapOn(things, squares, x, y, flatter = 1) {
+export function tapOn(things, squares, x, y, flatter = 1, reach = REACH) {
     let best = null, least = Infinity;
     for (const { tile, left, top, right, bottom } of things) {
         const beside = Math.max(0, (FINGER - (right - left)) / 2) + NEAR, over = Math.max(0, (FINGER - (bottom - top)) / 2) + NEAR;
@@ -138,9 +152,22 @@ export function tapOn(things, squares, x, y, flatter = 1) {
     if (best) return best;
     for (const { tile, x: sx, y: sy, unit } of squares) {
         const apart = Math.hypot(x - sx, (y - sy) * flatter) / unit;
-        if (apart < least && apart <= REACH) [best, least] = [tile, apart];
+        if (apart < least && apart <= reach) [best, least] = [tile, apart];
     }
     return best;
+}
+
+const CLOSE = 0.75; // squares from its middle a square means itself, whatever is painted there: the point between four squares of a way is 0.71 away
+
+/**
+ * What a tap means where the scenery answers too: a thing first, then a square the tap is close to, then what there is to discover at that spot
+ * (sight(): looked up only then; null: nothing), then the squares as tapOn has them. -> { tile } or { sight }, { tile: null } where nothing is meant.
+ */
+export function meantAt(things, squares, x, y, flatter, sight) {
+    const close = tapOn(things, squares, x, y, flatter, CLOSE);
+    if (close) return { tile: close };
+    const found = sight();
+    return found ? { sight: found } : { tile: tapOn(things, squares, x, y, flatter) };
 }
 
 /** The corners of something that lies on the ground at `at`, so many metres wide and deep: positions and uvs for two triangles, its picture seen from above with the far side on top. */

@@ -4,6 +4,7 @@
 // so the child can stop and go on later. Without a level the child picks one on the chooser (chooser.js).
 import './adventure.css';
 import { FINALE, ISLANDS } from '../data/islands.js';
+import { SIGHTS } from '../data/sights.js';
 import { STAR_MAP } from '../data/starMap.js';
 import { STORY } from '../data/story.js';
 import { explored, newRecord, taskSolved } from '../care/care.js';
@@ -27,10 +28,11 @@ import { pathNextTo, pathTo } from './path.js';
 import { HEAD, createCarried } from './carried.js';
 import { keyStep } from './steps.js';
 import { createWalk } from './walk.js';
-import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
+import { createDiscovery } from './discover.js';
+import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedSights, savedStates, thingAt, withSecretTaken } from './rules.js';
 import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from './story.js';
 import { appear, drawn } from '../kit/appear.js';
-import { createScene, drawScene, leaveScene, notePace, resizeScene, spotOf, tileAt, useArt, wakeDragon } from './view.js';
+import { createScene, drawScene, joyScene, leaveScene, notePace, resizeScene, spotOf, stirScene, tileAt, useArt, wakeDragon } from './view.js';
 
 
 
@@ -117,7 +119,8 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     let asking = false, finished = false, story = false, held = null, left = false; // story: a piece of the story waits for its button; held: the arrow key that is down
     let onDo = null;
 
-    const say = (text) => { $('.adventure-talk p').textContent = text; };
+    let discovery = null;
+    const say = (text) => { $('.adventure-talk p').textContent = text || (discovery?.owes() ?? ''); }; // when nobody speaks, what is still to be said about the scenery
     function offer(label, action) {
         onDo = action;
         if (!action && document.activeElement === doButton) canvas.focus({ preventScroll: true }); // the keys go on in the level
@@ -135,8 +138,9 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         const states = { ...savedStates(all?.[friend.id]) };
         if (finished || state === untouched) delete states[island.id]; else states[island.id] = state;
         secrets = { ...savedSecrets(all?.[friend.id]), ...secrets };
+        const sights = { ...savedSights(all?.[friend.id], SIGHTS), ...(discovery.found().length ? { [island.id]: discovery.found() } : {}) };
         const levels = { ...savedFinished(all?.[friend.id], LEVEL_IDS, [FINALE.id]), ...(finished ? { [island.id]: true } : {}) };
-        return { ...all, [friend.id]: { version: SAVE_VERSION, count: islandsDone, states, secrets, finished: levels, at: island.id } }; // at: where the dragon stands on the adventure's map
+        return { ...all, [friend.id]: { version: SAVE_VERSION, count: islandsDone, states, secrets, sights, finished: levels, at: island.id } }; // at: where the dragon stands on the adventure's map
     }));
 
     const noteGap = watchSpeed('adventure');
@@ -148,6 +152,16 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         gap: (ms) => { noteGap(ms); notePace(scene, ms); },
         onward: () => (held && !asking && !finished ? keyStep(island, state, held)?.walk ?? null : null),
     });
+    // the scenery beside the way: a tap on it is answered, and the dragon looks there if it stands
+    discovery = createDiscovery(island, savedSights(saved, SIGHTS)[island.id] ?? [], {
+        say(text) { offer('', null); say(text); }, // words and button belong together: the thing is one tap away
+        shown: () => $('.adventure-talk p').textContent,
+        answer: (sight) => stirScene(scene, sight),
+        glad() { scene.walker?.cheer(); joyScene(scene, state); },
+        keep,
+        pay: () => quietly(earnStars('sights')),
+    });
+    scene.sights = { found: discovery.found };
     function walk(way, goal, then) {
         offer('', null);
         walking.go(way, goal, then);
@@ -283,18 +297,26 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
 
     canvas.addEventListener('click', (event) => {
         if (asking || finished) return;
+        const opened = story; // a tap on the picture while the opening waits is a "Los!" itself: nobody is stuck who does not read the button
+        if (opened) onDo();
         const box = canvas.getBoundingClientRect();
         const tile = tileAt(scene, event.clientX - box.left, event.clientY - box.top);
+        if (tile.sight) {
+            if (opened) return; // that only ended the opening
+            const stands = spotOf(scene, state), side = stands ? Math.sign(event.clientX - box.left - stands.x) : 0;
+            if (side && !walking.busy()) { walking.face(side); scene.walker?.stay(side > 0 ? 'right' : 'left'); draw(); }
+            return discovery.tap(tile.sight);
+        }
         const thing = thingAt(island, tile.x, tile.y);
         const open = thing && pathTo(island, state, tile.x, tile.y); // an open gate or the finished bridge is walked over
         if (thing && !open) {
             const way = pathNextTo(island, state, thing);
-            if (!way) return say('Da kommst du noch nicht hin. Vielleicht gibt es einen anderen Weg?');
+            if (!way) { if (!opened) { offer('', null); say('Da kommst du noch nicht hin. Vielleicht gibt es einen anderen Weg?'); } return; }
             return walk(way, tile, () => visit(thing));
         }
         const way = open || pathTo(island, state, tile.x, tile.y);
-        if (!way) return say('Dort kannst du nicht laufen.');
-        say('');
+        if (!way) { if (!opened && !onDo) say('Dort kannst du nicht laufen.'); return; } // while a button is offered its words stay
+        if (!opened) say(''); // the greeting stays while it sets off
         walk(way, tile, null);
     });
     doButton.addEventListener('click', () => onDo?.());
@@ -314,7 +336,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         held = event.key;
         if (walking.busy()) return; // on the way: the held key goes on at the next tile
         if (step.walk) { say(''); walk([step.walk], null, null); } else if (event.repeat) return; // a held key walks, it starts nothing
-        else if (step.visit) visit(step.visit); else say('Dort kannst du nicht laufen.');
+        else if (step.visit) visit(step.visit); else if (!onDo) say('Dort kannst du nicht laufen.');
     };
     const onKeyUp = (event) => { if (event.type === 'blur' || event.key === held) held = null; };
     document.addEventListener('keydown', onKey);
@@ -329,6 +351,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         document.removeEventListener('keyup', onKeyUp);
         window.removeEventListener('blur', onKeyUp);
         sizes.disconnect();
+        discovery.stop();
         left = true;
         leaveScene(scene);
         if (stays) root.inert = true; else root.remove();
