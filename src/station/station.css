@@ -4,9 +4,9 @@
 .station-hills, .station-world { position: absolute; }
 .station-hills { isolation: isolate; filter: var(--light-place, none); will-change: translate; }
 .station-hills > .market-layer { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; }
-/* the water before the painted shore: its waves lie flat, the nearer the larger */
-.station-lake { position: absolute; inset: calc(var(--lake) + 1.35 * var(--metre, 100px)) 0 -4px; overflow: hidden; background: linear-gradient(#7ea7ac, #4f7d88 60%); perspective: 300px; perspective-origin: 50% 0; filter: var(--light-place, none); mask-image: linear-gradient(transparent, #000 60px); }
-.station-lake i { position: absolute; left: -60%; right: -60%; top: 0; height: 260%; transform-origin: 50% 0; transform: rotateX(64deg); background: url(/art/adventure/ground-island-water.webp) 50% 0 / 420px auto; opacity: 0.85; mix-blend-mode: soft-light; }
+/* the painted lake goes on towards the child: a strip in the painting's scale over its lower end (px of scripts/paint-near-lake.py), and plain water under all that */
+.station-near { position: absolute; z-index: -2; left: 0; top: calc(100% * 1269 / 1408); width: 100%; height: calc(100% * 1950 / 1408); }
+.station-hills::before { content: ''; position: absolute; z-index: -3; inset: 90% 0 -230%; background: #6394a3; }
 .station-world { inset: 0; }
 .station-front { position: absolute; inset: 0; pointer-events: none; }
 .station-thing { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
