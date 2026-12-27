@@ -120,7 +120,7 @@ src/storage/            on-device storage; the questions before the map opens: n
 src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules)
 src/home/               entry to the home (openHome), keeper and task sheet (task.js: a run of tasks with a dragon, wherever one is asked; its words in src/data/taskWords.js)
 src/clear/              clearing up: what lies about, how many right answers a piece takes, its question, what comes away (pure rules), the bubble and the purse; data in src/data/rubble.js
-src/base/               the home: hollow/ is the overview, one hollow world with an opening for every cavern (made by scripts/build-hollow.py, its wings to the left and right by scripts/build-wings.py,
+src/base/               the home: hollow/ is the overview, one hollow world with an opening for every cavern (made by scripts/build-hollow.py, its wings to the left and right by scripts/build-wings.py, its slopes for the light of the lanterns by scripts/shape-hollow.py,
                         fetched when they nearly come into sight; while its paintings are on the way a tiny blurred one stands there: src/data/glimpse.js, made by scripts/glimpse.py); world/ is a cavern from inside
 src/kit/                painted marks and buttons; appear.js: a screen comes into sight with its first picture; paintings larger than the window: pan.js, grip.js (moved and brought nearer by hand), net.js (on their own relief); winter.js, snow.js: the light of winter and snow on the pictures that are there, while snow lies outside
 src/parallax/           painted layers that move at their own speed (home, garden)

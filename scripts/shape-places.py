@@ -26,12 +26,12 @@ GLOWS = {'fire': (5, 58), 'cave-fire': (5, 58)}  # hues of what shines by itself
 SKY = {'fire': 0.46, 'cave-fire': 0.08}  # share of the height above which nothing does
 
 
-def facing(near, horizon):
-    """near: 1 / distance up to a factor -> the way every pixel faces: right, up, towards the child"""
+def facing(near, horizon, aside=0):
+    """near: 1 / distance up to a factor -> the way every pixel faces: right, up, towards the child. aside: how far its middle lies to the right of what the eye looks at, in heights"""
     h, w = near.shape
     near = cv2.GaussianBlur(np.maximum(near, FARTHEST).astype(np.float32), (0, 0), SOFT * SMALLER)
     far = 1 / near
-    x, y = (np.arange(w)[None] - w / 2) / h / WIDE_VIEW, (horizon * h - np.arange(h)[:, None]) / h / WIDE_VIEW
+    x, y = ((np.arange(w)[None] - w / 2) / h + aside) / WIDE_VIEW, (horizon * h - np.arange(h)[:, None]) / h / WIDE_VIEW
     at = np.dstack([x * far, y * far, -far]).astype(np.float32)
     across, down = [cv2.Scharr(at, cv2.CV_32F, *way) for way in ((1, 0), (0, 1))]
     normal = np.cross(across, -down)
@@ -42,7 +42,7 @@ def facing(near, horizon):
     whole = cv2.GaussianBlur(np.clip((JUMP - jump) / (JUMP - 1.1), 0, 1), (0, 0), 3)
     flat = (np.clip((near - FARTHEST) / 0.03, 0, 1) * whole)[..., None]
     normal = normal * flat + np.array([0, 0, 1], np.float32) * (1 - flat)
-    return normal / np.linalg.norm(normal, axis=2, keepdims=True)
+    return normal / np.maximum(np.linalg.norm(normal, axis=2, keepdims=True), 1e-6)
 
 
 def glowing(place, picture):

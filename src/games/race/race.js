@@ -4,7 +4,7 @@ import './race.css';
 import { lights } from '../../kit/lights.js';
 import { createGates, gatesAcross, isWon, levelFor, signText } from './rules.js';
 import { createRun, advance, board, place } from './sim.js';
-import { allPainted, createScene, resizeScene, drawScene, react, easeQuality, EASED, LEAST, QUESTION, questionTall } from './scene.js';
+import { allPainted, ownHere, createScene, resizeScene, drawScene, react, easeQuality, EASED, LEAST, QUESTION, questionTall } from './scene.js';
 import { attachInput } from './input.js';
 import { createPacer } from '../pace.js';
 import { closed } from '../../storage/learned.js';
@@ -130,7 +130,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         const dt = pacer.due(ms);
         if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the flight needs
         hovering ||= ms + HOVER;
-        if (ms < hovering && !allPainted(scene)) { // unpacking their pictures takes a slow phone long moments: not in full flight
+        if (!ownHere(scene) || (ms < hovering && !allPainted(scene))) { // the own dragon flies in first (scene.js); unpacking the others' pictures takes a slow phone long moments: not in full flight
             drawScene(ctx, scene, run, dt);
             placeQuestion();
             return requestAnimationFrame(frame);

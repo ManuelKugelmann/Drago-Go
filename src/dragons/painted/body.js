@@ -7,7 +7,7 @@ import { tuckOf } from './level.js';
 
 const FED = 0.65; // so full a dragon looks as painted
 const NEARER = 0.03; // the head stands a little nearer to us than the body
-const YOUNG_HEAD = 0.2, GROWN_HEAD = -0.08, YOUNG_LEGS = 46, SHORTEST = 48; // share the head is larger or smaller, px of the painting the legs are shorter, and at most: else the feet are under the belly
+const YOUNG_HEAD = 0.27, GROWN_HEAD = -0.08, YOUNG_LEGS = 46, SHORTEST = 48; // share the head is larger, which it soon grows out of, or smaller, px of the painting the legs are shorter, and at most: else the feet are under the belly
 const ROUND = 1, SLIM = 0.42; // at most this much wider or slimmer: chubby or slender, never fat or bony
 
 const GROWN_OUT = 0.55; // a grown dragon has long legs and a long neck already: so much less its stature adds to them
@@ -47,7 +47,7 @@ export function bodyOf(dragon, { growth = 0.3, fed = FED } = {}) {
     const full = limit(0.55 * build + (fed > FED ? 0.6 * (fed - FED) / (1 - FED) : 0.8 * (fed - FED) / FED) + 0.2 * young - JUVENILE.slim * older, -1, 1);
     const built = statureOf(dragon.look), left = 1 - GROWN_OUT * older, neck = JUVENILE.neck * older + left * built.neck, legs = JUVENILE.legs * older + left * built.legs;
     return {
-        belly: full * (full > 0 ? ROUND : SLIM) + built.belly, head: NEARER + GROWN_HEAD + (YOUNG_HEAD - GROWN_HEAD) * young - JUVENILE.head * older + built.head, short: Math.min(SHORTEST, YOUNG_LEGS * young - legs),
+        belly: full * (full > 0 ? ROUND : SLIM) + built.belly, head: NEARER + YOUNG_HEAD * hatchlingOf(growth) + GROWN_HEAD * (1 - young) - JUVENILE.head * older + built.head, short: Math.min(SHORTEST, YOUNG_LEGS * young - legs),
         neck, wings: 1 + JUVENILE.wings * older, drawn: (built.size * PAINTED) / Math.max(PAINTED, PAINTED + neck + legs), pace: built.pace, tuck: tuckOf(seeded((dragon.seed ^ hashText('tuck')) >>> 0)()),
         spots: partly(JUVENILE.spots, older).concat(partly(FIRST_SKULL.spots, FIRST_SKULL.painted * hatchlingOf(growth, FIRST_SKULL.until)), built.spots ?? NONE),
     };

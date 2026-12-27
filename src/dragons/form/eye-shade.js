@@ -14,7 +14,7 @@ uniform vec2 gaze;
 uniform float shut, glad, eyeSize; // glad: 1 for eyes that shut for joy
 uniform vec4 pupil; // data/dragonPupils.js; how far it is open: round and large then
 uniform vec3 irisTone, seen[3], glintTone[3]; // seen: data/dragonReflections.js
-uniform vec2 glintAt[3]; // glints.js: of the sun and of two lamps
+uniform vec2 glintAt[3], upright; // glints.js: of the sun and of two lamps; what is up in the world
 uniform vec3 browLine[${BROW}];
 uniform float browCock; // so much higher is the left one, and the right one lower
 uniform float browWide;
@@ -61,6 +61,17 @@ bool eyed(bool within, vec3 d) {
 
 /** The ball with its iris and what it mirrors, after EYE. */
 export const EYE_BALL = `
+float near2(float a, float b) { float both = max(.10 - abs(a - b), 0.) / .10; return min(a, b) - both * both * .025; } // the smaller one, without a corner where they meet
+vec2 asSeen(vec2 off) { return vec2(off.x * upright.y - off.y * upright.x, dot(off, upright)); } // beside the world instead of beside its head
+// A light in its eye is never cut by a lid: it goes as far down or up as it needs, and is smaller in a narrow eye; seen aslant the opening is narrower for it. at: as in glintAt, high: half of it -> [where, how large, times]
+vec3 keptAt(vec2 at, float high) {
+    vec3 right = normalize(cross(vec3(0., 1., 0.), to)); vec2 on_ = at / ${LIDS.toFixed(2)};
+    vec3 faces = right * (-side * on_.x) + cross(to, right) * on_.y + to * sqrt(max(0., 1. - dot(on_, on_))), way_ = normalize(vec3(dot(faces, eyeFace) * eyeBall.x, dot(faces, up0) * eyeBall.y, dot(faces, side0))), ball_ = eyeFace * way_.x + up0 * way_.y + side0 * way_.z;
+    vec2 is_ = vec2(-dot(ball_, across), dot(ball_, up)) * ${LIDS.toFixed(2)}; is_.y = (is_.y - eyeLook.x * is_.x) * eyeForm.z;
+    float turned = clamp(dot(cross(up, across), to), .4, 1.), wide = min(.62, high * .85 / turned), most_ = max(.1, .94 - wide - .6 * (1. - max(0., dot(eyeFace, to)))), x = clamp(is_.x, -most_, most_), edge = x + .6 * wide * sign(x), least = lowerLid(edge), most = mix(mix(upperLid(edge), least + .10 * bow(edge, vec2(.5)), eyeLook.z), closed(edge), shut), size_ = clamp((most - least - .10) / (2. * high), .3, 1.);
+    float y = clamp(is_.y, least + .05 + high * size_, max(least + .05 + high * size_, most - .05 - high * size_));
+    return vec3(at + vec2(side * (x - is_.x) * turned, (y - is_.y) / eyeForm.z), size_);
+}
 vec3 ballAt() {
     // the iris is a disc on the ball, always round: it turns with the ball, and the lids only cover it
     vec2 look = vec2(-gaze.x * side, gaze.y) * vec2(.42, .30) + vec2(-.08, .0), q;
@@ -86,13 +97,13 @@ vec3 ballAt() {
     c *= mix(1., .80, smoothstep(.25, .75, away_)); // it is round
     vec3 back_ = reflect(-to, faces); float turns_ = atan(back_.z, back_.x), high_ = back_.y - .05 * sin(turns_ * 7.) - .03 * sin(turns_ * 17. + 1.);
     c = mix(c, mix(seen[2] * .8, mix(seen[1], seen[0], smoothstep(.02, .42, high_)), smoothstep(-.04, .04, high_)), .045 + .52 * away_ * away_ + .06 * smoothstep(.15, .9, high_) + .15 * smoothstep(.40, .47, high_)); // the open sky ends in a clear bow
-    vec2 low_ = vec2(0., .5 * eyeLook.z), pane = mat2(.94, .34, -.34, .94) * (lit - glintAt[0] + low_) / vec2(.21, .27);
+    vec3 sun_ = keptAt(glintAt[0], .27), echo_ = keptAt(-glintAt[0] * .80 - vec2(.10, 0.) * sign(glintAt[0].x), .09); vec2 pane = mat2(.94, .34, -.34, .94) * asSeen(lit - sun_.xy) / (vec2(.21, .27) * sun_.z);
     c = mix(c, irisTone * .5 + vec3(.52, .50, .47), .22 * smoothstep(1.9, .7, length(pane)) * smoothstep(1.02, .94, h)); // the glow round it
     c = mix(c, glintTone[0], .88 * smoothstep(1.08, .82, length(pane)) * mix(.74, 1., smoothstep(-1., .5, pane.y))); // a little of the eye is seen through it
-    vec2 from2 = normalize(glintAt[0] + 1e-4), curve = lit + from2 * .10 + low_ * .4; float bent_ = -dot(normalize(curve + 1e-4), from2); // and across from it the light that went through gathers in a bow
-    c = mix(c, mix(glintTone[0], irisTone * 1.5 + .25, .45), .55 * smoothstep(.40, .92, bent_) * smoothstep(1., .35, abs(length(curve) - .60) / (.085 * smoothstep(.35, 1., bent_) + .004)) * smoothstep(1.02, .94, h));
-    c = mix(c, mix(glintTone[0], seen[2], .35), .72 * smoothstep(1.15, .7, length(lit + glintAt[0] * .80 + vec2(.10, 0.) * sign(glintAt[0].x) + low_ * .4) / .085));
-    for (int i = 1; i < 3; i++) { float much = max(glintTone[i].r, max(glintTone[i].g, glintTone[i].b)); c = mix(c, glintTone[i] / max(much, .01), min(.7, 2. * much) * smoothstep(1.2, .5, length(lit - glintAt[i] + low_) / .12)); }
+    float bent_ = -dot(normalize(lit + 1e-4), normalize(glintAt[0] + 1e-4)), inside_ = near2((1. - h) * cutLow.w, near2(p.y - low, lid - p.y)); // and across from it the light that went through gathers in a bow, which runs along the rim of the iris and of the lids
+    c = mix(c, mix(glintTone[0], irisTone * 1.5 + .25, .45), .55 * smoothstep(.40, .92, bent_) * smoothstep(1., .35, abs(inside_ - .19) / (.075 * smoothstep(.35, 1., bent_) + .004)));
+    c = mix(c, mix(glintTone[0], seen[2], .35), .72 * smoothstep(1.15, .7, length(lit - echo_.xy) / (.085 * echo_.z)));
+    for (int i = 1; i < 3; i++) { float much = max(glintTone[i].r, max(glintTone[i].g, glintTone[i].b)); if (much > .004) { vec3 lamp_ = keptAt(glintAt[i], .13); c = mix(c, glintTone[i] / much, min(.7, 2. * much) * smoothstep(1.2, .5, length(lit - lamp_.xy) / (.12 * lamp_.z))); } }
     c += vec3(.55, .50, .48) * smoothstep(.05, .02, abs(p.y - low - .07)) * smoothstep(.85, .2, abs(p.x)) * .45 * (1. - shut);
     return c;
 }`;

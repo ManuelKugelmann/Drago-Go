@@ -7,6 +7,7 @@ part: 0.4 for a small one to look at; --rough: the rock in larger steps; --grey:
 --out: write public/art/deep/home.webp, home.json and src/data/hollow.js
 --guide: only the picture that an image model paints over (devlog/review/caverns/guide.png), and keep the form;
 <painting.png> --painted --out: write the files from that painting, with the depth of the form that was kept
+After every new painting or relief: shape-hollow.py, by which the lanterns' light falls on the rock.
 """
 import base64, json, math, os, sys, tempfile, time
 from pathlib import Path
