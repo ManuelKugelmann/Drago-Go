@@ -15,6 +15,7 @@ import { createAfar } from './afar.js';
 import { createBlades } from './blades.js';
 import { createPanorama } from './panorama.js';
 import { createCountry } from './country.js';
+import { createLanterns } from './lanterns.js';
 import { createSigns } from './signs.js';
 import { OPENING_M, edgingMaterial, groundMaterial, houseMaterial, houseShadowMaterial, landDepthMaterial, shared } from './materials.js';
 import { crownMaterial, plantMaterial, shadowMaterial } from './plant-materials.js';
@@ -86,6 +87,7 @@ const popped = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 export function createWorld(scene, { skins, sheet, relief, still }) {
     const ground = groundMaterial(skins), bare = groundMaterial(skins, true), depth = landDepthMaterial(), houses = houseMaterial(skins), opened = houseMaterial(skins, true), edgings = edgingMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(sheet, SHEET_SIDE), thrown = houseShadowMaterial(), crowns = crownMaterial(sheet, SHEET_SIDE);
     const blades = createBlades(scene, LAYER.plant);
+    const lanterns = createLanterns(scene, { post: LAYER.house + 0.5, ground: LAYER.shadow + 0.6, light: LAYER.figure + 1.5 }, still);
     const signs = createSigns(scene, skins), country = createCountry(scene, { skins, relief, order: LAYER.country, still }), panorama = createPanorama(scene, { skins, relief, order: LAYER.country - 0.5, still }), afar = createAfar(scene, { skins, relief, order: LAYER.house, up: country.up });
     // key -> { meshes, box: { x, y, side, tall, unit } for what is left out when it is out of sight }; a block also { edging: one of its meshes, for near by }, a grove also { plants: how many, picture, body }
     const up = new Map();
@@ -221,13 +223,14 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         cover: country.cover,
         afar: afar.take,
         blades: blades.take,
+        lanterns: lanterns.take,
         panorama: panorama.take,
         drop({ key }) { for (const one of [...up.keys()]) if (one === key || one.startsWith(`${key} `)) drop(one); }
     };
 
     return {
         /** One of every material, so the graphics card can get ready for them (solid.js). */
-        materials: () => [ground, bare, depth, houses, edgings, plants, shadows, thrown, signs.material, country.material, panorama.material, crowns, ...afar.materials, ...blades.materials],
+        materials: () => [ground, bare, depth, houses, edgings, plants, shadows, thrown, signs.material, country.material, panorama.material, crowns, ...afar.materials, ...blades.materials, ...lanterns.materials],
         /** The material that is needed only when a house hides the child. */
         later: opened,
         /** The worker has something ready. */
@@ -264,9 +267,11 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
                 }
                 if (t === 1) rising.delete(key);
             }
-            return country.step(now) | panorama.step(now) | signs.step() || count > 0 || moving;
+            return country.step(now) | panorama.step(now) | lanterns.step(now) | signs.step() || count > 0 || moving;
         },
         plant,
+        /** How the lanterns shine (glowOf() in three/lanterns.js). */
+        shine: lanterns.light,
         /** The child is here: the bare land lies around it. eye: where it is seen from; the groves near it have trees with a body, those beyond the built land are left out.
          *  open: a house hides the child, so those between it and the eye get the material with the opening. */
         around(x, y, camera, open) {
@@ -289,6 +294,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         thin(part, life) {
             share = part;
             blades.show(life, part);
+            lanterns.thin(part);
             afar.thin(part);
             for (const one of up.values()) if (one.plants) thin(one);
         },
@@ -300,6 +306,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             panorama.clear(vault);
             afar.clear();
             blades.clear();
+            lanterns.clear(Boolean(vault));
             hills = null;
             relief.clear();
             shared.risen.value = relief.share = 0;

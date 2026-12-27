@@ -6,6 +6,7 @@ import { groundOf } from './ground.js';
 import { bridgesOf } from './bridges.js';
 import { BLADES_AGAIN_M, BLADES_M, bladesAround } from './blades.js';
 import { blocksOf, raiseBlock } from './houses.js';
+import { LANTERNS_AGAIN_M, LANTERNS_M, lanternsAround, lanternsOf } from './lanterns.js';
 import { simpleHouse } from './simple-house.js';
 import { besideWalls } from './beside-walls.js';
 import { besideWays, countedTrees, evenly, grovesOf, isFree, strewnTrees } from './plants.js';
@@ -17,7 +18,7 @@ import { SQUARE_M, cutSquare, squaresOf } from './squares.js';
 
 export const PIECE_ZOOM = 14, TREE_ZOOM = 15;
 /** Added to the distance: ground comes before the houses on it, plants after the houses close by. */
-const LATER = { ground: -2000, small: 60, trees: 150 };
+const LATER = { ground: -2000, small: 60, trees: 150, lanterns: 200 };
 /** Plants that follow the child are planted anew when it has walked this far. */
 const REPLANT_M = { small: SMALL_PLANTS_M - COMING_UP_M[1], strewn: TREES_M / 5 };
 /** After so many metres it is asked anew which street signs are near. */
@@ -33,20 +34,20 @@ export function packed({ positions, colors, uvs, stands, indices, ...more }) {
 }
 
 /**
- * counted: whether there is a survey of the trees (else they are strewn).
+ * counted: whether there is a survey of the trees (else they are strewn). lonely: how far from houses lanterns stand, 1: as in a town (lanterns.js)
  * send(message): something is ready –
  *   { what: 'ground', key, x, y: the lower left corner of the square, mesh }, { what: 'block', key, x, y: its middle, mesh, edging: another one for near by (edging.js), shadow: shadows.js }, { what: 'grove', key, spots: Float32Array of
- *   x, y, height, cell }, { what: 'blades', tufts, leaves: blades.js }, { what: 'signs', list: all street names that are written now (signs.js) }, { what: 'drop', key }: take down what is called so or begins with it and a space.
+ *   x, y, height, cell }, { what: 'blades', tufts, leaves: blades.js }, { what: 'signs', list: all street names that are written now (signs.js) }, { what: 'lanterns', spots: all that stand around the child (lanterns.js) }, { what: 'drop', key }: take down what is called so or begins with it and a space.
  */
-export function createLand(frame, { counted }, send) {
-    const pieces = new Map(); // key -> { edges, things: until it is prepared, ground: all of it, squares, blocks: [{ …, key, up }], signs }
+export function createLand(frame, { counted, lonely = 1 }, send) {
+    const pieces = new Map(); // key -> { edges, things: until it is prepared, ground: all of it, squares, blocks: [{ …, key, up }], signs, lanterns: null until they have their places }
     const woods = new Map(); // key -> { edges, things: until they are planted }
     const known = createKnown(frame, PIECE_ZOOM);
     const near = (x, y) => { const at = frame.toPlace(x, y); return known.near(at.lat, at.lon) ?? []; };
     const clearOfWalls = (plants) => besideWalls(plants, (x, y, gap) => known.around('building', x, y, gap), (x, y) => isFree(near(x, y), x, y));
     const under = (lat, lon) => { const things = known.near(lat, lon); return things && thingsUnder(things, ...frame.toXY(lat, lon)); };
     const strewn = { small: { reach: SMALL_PLANTS_M, plants: smallPlants, at: null }, ...(counted ? {} : { strewn: { reach: TREES_M, plants: (...where) => clearOfWalls(strewnTrees(...where)), at: null } }) };
-    let here = [0, 0], jobs = [], stale = false, signsAt = null, bladesAt = null, shown = '[]', prepared = 0;
+    let here = [0, 0], jobs = [], stale = false, signsAt = null, bladesAt = null, lanternsAt = null, lit = 0, shown = '[]', prepared = 0;
 
     /** Whether a square or a block is to be built now; what is far behind is taken down. */
     function wanted(one, far, reach) {
@@ -64,6 +65,7 @@ export function createLand(frame, { counted }, send) {
                     piece.ground = groundOf(piece.things);
                     piece.squares = squaresOf(piece.ground, piece.edges).map((square) => ({ ...square, key: `${key} ${square.col}:${square.row}`, up: false }));
                     piece.blocks = blocksOf(piece.things, piece.edges).map((block, i) => ({ ...block, key: `${key} ${i}`, up: false }));
+                    piece.streets = piece.things.filter((one) => one.layer === 'transportation');
                     piece.things = null;
                     prepared++;
                     stale = true;
@@ -88,6 +90,18 @@ export function createLand(frame, { counted }, send) {
                     if (trees.length) send({ what: 'grove', key: `${block.key} trees`, spots: Float32Array.from(trees.flat()) });
                 }]);
             }
+        }
+        for (const piece of pieces.values()) {
+            if (piece.lanterns || !piece.streets || away(piece.edges, here) > LANTERNS_M) continue;
+            jobs.push([away(piece.edges, here) + LATER.lanterns, () => { piece.lanterns = lanternsOf(piece.streets, known.around, piece.edges, lonely); piece.streets = lanternsAt = null; stale = true; }]);
+        }
+        if (!lanternsAt) {
+            jobs.push([LATER.lanterns + LANTERNS_M, () => {
+                lanternsAt = here;
+                const spots = lanternsAround([...pieces.values()].flatMap((piece) => piece.lanterns ?? []), ...here);
+                if (spots.length || lit) send({ what: 'lanterns', spots });
+                lit = spots.length;
+            }]);
         }
         for (const [key, wood] of woods) {
             const [left, low, right, top] = wood.edges, { lat, lon } = frame.toPlace((left + right) / 2, (low + top) / 2);
@@ -145,7 +159,7 @@ export function createLand(frame, { counted }, send) {
             const key = `piece ${tile.x}/${tile.y}`;
             known.drop(tile);
             if (pieces.delete(key)) { prepared++; send({ what: 'drop', key }); }
-            signsAt = null;
+            signsAt = lanternsAt = null;
             stale = true;
         },
         addTrees(tile, things) {
@@ -161,6 +175,7 @@ export function createLand(frame, { counted }, send) {
         around(lat, lon) {
             here = frame.toXY(lat, lon);
             if (bladesAt && Math.hypot(bladesAt[0] - here[0], bladesAt[1] - here[1]) > BLADES_AGAIN_M) bladesAt = null;
+            if (lanternsAt && Math.hypot(lanternsAt[0] - here[0], lanternsAt[1] - here[1]) > LANTERNS_AGAIN_M) lanternsAt = null;
             if (signsAt && Math.hypot(signsAt[0] - here[0], signsAt[1] - here[1]) > SIGNS_AGAIN_M) signsAt = null;
             for (const [key, one] of Object.entries(strewn)) if (one.at && Math.hypot(one.at[0] - here[0], one.at[1] - here[1]) > REPLANT_M[key]) one.at = null;
             stale = true;

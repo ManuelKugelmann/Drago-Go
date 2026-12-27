@@ -23,9 +23,9 @@ export function createKnown(frame, zoom) {
             if (!piece) return null;
             return squaresOf(piece)(...frame.toXY(lat, lon));
         },
-        /** The things of one layer whose box comes within `gap` metres of a point, in metres of the frame. */
+        /** The things of one layer (null: of all) whose box comes within `gap` metres of a point, in metres of the frame. */
         around: (layer, x, y, gap) => [...pieces.values()].filter(({ edges }) => near(edges, x, y, gap))
-            .flatMap((piece) => squaresOf(piece)(x, y, gap).filter((thing) => thing.layer === layer && near(thing.box, x, y, gap)))
+            .flatMap((piece) => squaresOf(piece)(x, y, gap).filter((thing) => (!layer || thing.layer === layer) && near(thing.box, x, y, gap)))
     };
 }
 
