@@ -7,8 +7,10 @@ import { HIPS, SHAPES } from '../../data/dragonShapes.js';
 import { SNOUTS } from '../../data/dragonSnouts.js';
 import { WING_SHAPES, WINGS } from '../../data/dragonWears.js';
 import { bodyOf, NO_MORE } from '../painted/body.js';
+import { givenUp, grownOn } from './grown.js';
 import { bonesOf, HANDS_FROM, PIECE } from './rig.js';
-import { HIDE } from './shade.js';
+import { CARD, HIDE } from './shade.js';
+import { skinOf } from './skin.js';
 import { wornBy } from './worn.js';
 
 const PX = 1 / 775; // px of a painting -> heights of the form
@@ -16,6 +18,7 @@ const FLOOR = 0.925; // where the soles are in a cell of the sheet
 const ROUND = 0.4; // so much of the painted width its trunk gets wider all round
 const FLAT = 0.2; // what of a body would lie under its soles is pressed flat to so much
 const ROOTS = 0.13; // so far round a horn it is darker
+const SPROUTS = [0.72, 1]; // how large what grows on its skin is on a young one, against a grown one
 
 const INTO = [0.03, 0.14], HIDE_AT = [-0.05, -0.03, 0.03]; // so far out from its shoulder a wing is hide, and from there on skin; where that hide is on its back, from the shoulder
 const ELBOW = 0.45, BENDS = [0.78, 1.33]; // where the second bone of a wing begins, a share of its length; shares of the first one between which it takes over
@@ -143,7 +146,9 @@ export function reshaped(rig, surface, dragon, { growth, fed, colours, fins = In
     const [horn] = rig.grow.horns, root = seated(horn?.line[0] ?? add(rig.sockets.eyeL.at, [-0.14, 0.12, 0]), SEAT * 0.8), tip = rig.sockets.tailTip.at, way = add(tip, at.tail6, -1), size = Math.hypot(...way);
     const { pieces, hides } = wornBy(dragon, { seat: { root, line: horn && [root, horn.line[1]], wide: horn?.wide[0] }, brow, crown: rig.grow.crown, tail: { end: tip, way: way.map((value) => value / size), wide: 0.026 }, back: rig.grow.back, eye: rig.sockets.eyeL.at, claws, wing: { root: at.wing1L, way: spread, long: long / ELBOW } }, colours);
 
-    const more = pieces.reduce((sum, { piece }) => sum + piece.at.length / 3, 0), all = count + more, grownOf = (values, each) => { const out = new values.constructor(all * each); out.set(values); return out; };
+    const gone = givenUp(dragon), holds1 = (seat) => { let best = seat * 4; for (let k = best + 1; k < seat * 4 + 4; k++) if (pulls[k] > pulls[best]) best = k; return bones[holds[best]].key.replace(/[LR]$/, ''); }, end = nearest(tip);
+    const grown = grownOn(dragon, skinOf(surface), { at, back: rig.grow.back, brow, eye: rig.sockets.eyeL.at, tail: { end: tip, way: way.map((value) => value / size), seat: end, uv: [...surface.uvs.subarray(end * 2, end * 2 + 2)] }, holds: holds1 }, colours, byAge(SPROUTS, growth));
+    const more = [...pieces, ...grown].reduce((sum, { piece }) => sum + piece.at.length / 3, 0), all = count + more, grownOf = (values, each) => { const out = new values.constructor(all * each); out.set(values); return out; };
     const out = { positions: grownOf(positions, 3), normals: grownOf(surface.normals, 3), made: grownOf(surface.positions, 3), uvs: grownOf(surface.uvs, 2), weights: grownOf(surface.weights, 4), rough: grownOf(surface.rough, 1), held: grownOf(surface.bones, 4), tones: new Float32Array(all * 4) }, corners = [];
     const near = pieces.filter(({ piece }) => piece.rounds).map(({ piece }) => piece.at.slice(0, 3)); // where hide has grown up round a root
     for (let i = 0; i < count; i++) for (const root of near) { const a = was[i * 3] - root[0], b = was[i * 3 + 1] - root[1], c = was[i * 3 + 2] - root[2], off = a * a + b * b + c * c; if (off < ROOTS * ROOTS) out.tones[i * 4] = Math.max(out.tones[i * 4], 1 - Math.sqrt(off) / ROOTS); }
@@ -186,10 +191,26 @@ export function reshaped(rig, surface, dragon, { growth, fed, colours, fins = In
         for (const corner of piece.corners) corners.push(from + corner);
         from += many;
     }
+    for (const { piece, seat, right } of grown) { // goes where the skin at its root goes, with all of that
+        const many = piece.at.length / 3;
+        for (let i = 0; i < many; i++) {
+            const k = from + i, root = (seat[i] ?? seat) + (right ? count / 2 : 0);
+            for (let n = 0; n < 3; n++) out.positions[k * 3 + n] = piece.at[i * 3 + n] + positions[root * 3 + n] - was[root * 3 + n];
+            out.normals.set(piece.out.slice(i * 3, i * 3 + 3), k * 3);
+            out.made.set(piece.places[i], k * 3);
+            out.tones.set([...piece.tone.slice(i * 4, i * 4 + 3), 1 + piece.tone[i * 4 + 3]], k * 4);
+            out.uvs.set(piece.grain[i], k * 2);
+            out.held.set(surface.bones.subarray(root * 4, root * 4 + 4), k * 4);
+            out.weights.set(pulls.subarray(root * 4, root * 4 + 4), k * 4);
+            out.rough[k] = CARD;
+        }
+        for (const corner of piece.corners) corners.push(from + corner);
+        from += many;
+    }
     const lift = [0, -soleOf(out, surface, order), 0]; // smaller paws of a grown one would hang in the air, the large ones of a young one go into the ground
     for (const all of [out.positions, folds.at]) for (let i = 1; i < all.length; i += 3) all[i] += lift[1];
     for (let i = 0; i < count; i++) if (belongs[i] === PIECE.body && out.positions[i * 3 + 1] < 0) out.positions[i * 3 + 1] *= FLAT; // the round heels of a baby
-    return { ...out, hide: [...surface.uvs.subarray(hide, hide + 2)], folds: folds.at.length ? folds : null, body, bones: bones.map((bone) => ({ ...bone, at: add(add(bone.at, shifts[bone.key]), lift) })), index: Uint16Array.from([...keptOf(rig, surface, hides, fins), ...corners]) };
+    return { ...out, hide: [...surface.uvs.subarray(hide, hide + 2)], folds: folds.at.length ? folds : null, body, bones: bones.map((bone) => ({ ...bone, at: add(add(bone.at, shifts[bone.key]), lift) })), index: Uint16Array.from([...keptOf(rig, surface, hides, gone, fins), ...corners]) };
 }
 
 /** What a horn grows out of: branches too come out of the one root in the skull, only the one on the brow has its own. */
@@ -205,13 +226,13 @@ function soleOf({ positions }, { pieces, bones, weights }, order) {
 }
 
 /** The corners of the net without what the dragon has something else for. */
-function keptOf(rig, { index, ends, pieces, positions }, hides, fins) {
+function keptOf(rig, { index, ends, pieces, positions }, hides, gone, fins) {
     const kept = [];
     for (let i = 0; i < ends[0]; i += 3) {
         const piece = pieces[index[i]];
         if ((hides.wing && piece === PIECE.wing) || (hides.horns && piece === PIECE.horns) || (hides.claws && piece === PIECE.claws && positions[index[i] * 3 + 1] < HANDS_FROM)) continue;
         kept.push(index[i], index[i + 1], index[i + 2]);
     }
-    for (let one = 1; one < ends.length && one <= fins; one++) if (!hides[rig.grow.fins[one - 1]]) for (let i = ends[one - 1]; i < ends[one]; i++) kept.push(index[i]);
+    for (let one = 1; one < ends.length && one <= fins; one++) if (!hides[rig.grow.fins[one - 1]] && !gone.has(rig.grow.fins[one - 1])) for (let i = ends[one - 1]; i < ends[one]; i++) kept.push(index[i]);
     return kept;
 }

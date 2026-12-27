@@ -80,27 +80,31 @@ function onFoot({ at, wings: open, folded, curls = [] }, walk, time, look, nod, 
 }
 
 // in flight: slopes of the bones in degrees, 180 is straight back
-const TAIL = [185, 180, 170, 153, 132, 108], LEGS = { hind: [240, 191, 224, 202], fore: [226, 344, 322, 304] };
+const TAIL = [185, 180, 170, 153, 132, 108], LEGS = { hind: [240, 191, 224, 202], fore: [226, 344, 322, 304] }, NECK = [32, 13];
+const LOWER = { hip: -0.2, chest: -0.42 }; // radians its trunk is laid ahead, so back, neck and head are one long line
 
 function flying({ at, tip }, time, look) {
-    const beat = Math.sin(time * TAU), late = Math.sin(time * TAU - 0.9), rump = 0.02 + 0.03 * late, turns = { hip: [0, 0, rump], neck1: [0, -look * 0.3, -0.38], neck2: [0, -look * 0.3, -0.22], head: [0, -look * 0.4, 0.52] };
+    const beat = Math.sin(time * TAU), late = Math.sin(time * TAU - 0.9), rump = LOWER.hip + 0.02 + 0.03 * late, breast = LOWER.chest + 0.02 + 0.02 * late, turns = { hip: [0, 0, rump], chest: [0, 0, breast - rump] };
     /** A row of bones gets its slopes; ends: where each of them ends at rest. */
-    const align = (keys, ends, goals, round = 0) => {
-        let before = rump;
+    const align = (keys, ends, goals, { round = 0, before = rump } = {}) => {
         keys.forEach((key, i) => {
             const own = goals[i] * DEGREE - slope(at[key], ends[i]), turn = Math.atan2(Math.sin(own), Math.cos(own));
             turns[key] = [i ? 0 : round, 0, turn - before];
             before = turn;
         });
+        return before;
     };
+    const nape = align(['neck1', 'neck2'], [at.neck2, at.head], NECK, { before: breast });
+    Object.assign(turns, { head: [0, -look * 0.5, 0.03 * beat - nape] }); // it looks ahead
+    for (const key of ['neck1', 'neck2']) turns[key][1] = -look * 0.25;
     const tail = TAIL.map((_, i) => `tail${i + 1}`);
     align(tail, [...tail.slice(1).map((key) => at[key]), tip], TAIL.map((goal, i) => goal + (i * 1.6 + 2) * (i % 2 ? late : beat) * 0.8));
     for (const [side, sign] of SIDES) {
         for (const part of ['hind', 'fore']) {
             const keys = [1, 2, 3, 4].map((i) => part + i + side), [x, y] = at[keys[3]];
-            align(keys, [...keys.slice(1).map((key) => at[key]), [x + 0.075, y - 0.008]], LEGS[part].map((goal) => goal + 3 * late), -0.12 * sign);
+            align(keys, [...keys.slice(1).map((key) => at[key]), [x + 0.075, y - 0.008]], LEGS[part].map((goal) => goal + 3 * late), { round: -0.12 * sign, before: part === 'fore' ? breast : rump });
         }
-        turns[`wing1${side}`] = [(0.92 - 0.52 * beat) * sign, -0.12 * sign, 0.22, 'YXZ']; // not flat like a table: seen from any side a wing shows some of its face, it is never a mere stroke
+        turns[`wing1${side}`] = [(0.92 - 0.52 * beat) * sign, -0.12 * sign, 0.22 - breast, 'YXZ']; // not flat like a table: seen from any side a wing shows some of its face, it is never a mere stroke
         turns[`wing2${side}`] = [-0.38 * late * sign, 0, -0.6, 'ZXY'];
     }
     return { hip: [at.hip[0], at.hip[1] + 0.32 - 0.035 * Math.cos(time * TAU + 0.3), 0], wide: SPREAD, turns };

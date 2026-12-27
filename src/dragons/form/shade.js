@@ -1,12 +1,17 @@
 // The shaders of a dragon as a 3D form (form.js): painting, light, relief of the skin, eyes and mouth. The eyes are drawn here, not painted, so they can look and blink.
 // OWN: a dragon with a look of its own (reshape.js, tint.js), not just the form of its kind.
 import { TABLE } from '../painted/colours.js';
+import { EAR_ROWS, ROWS } from '../../data/dragonGrowths.js';
 import { FOOTING } from './footing.js';
+import { PLACED } from './grown.js';
 import { LASHES_DECLARED } from '../painted/lashes.js';
 import { MARKS_DECLARED } from '../painted/rig/marks.js';
 
 /** Where the painting ends (its places are 0..1): parts of hide with small scales have this there. */
 export const HIDE = 2;
+
+/** How much of its skin shows on a card that grows on it (grown.js): less than nothing. */
+export const CARD = -3;
 
 /** So many places its brow is drawn through. */
 export const BROW = 6;
@@ -39,10 +44,10 @@ attribute vec3 made; // where it was on the form of its kind: eyes, mouth and ma
 attribute vec4 tone; // a part with a colour of its own, a: 1 and how many rings lie between its root and here; for the body a is 0, r says how near something grows on it, g how much of a wing is still hide
 varying vec4 vTone;
 #endif
-attribute float rough; // how much of its skin shows, -1: a painted card, cut out by the alpha of its painting
+attribute float rough; // how much of its skin shows, -1: a painted card, cut out by the alpha of its painting, -2: a wing, -3: a card of the sheet of all that grows on dragons
 uniform vec2 size;
 uniform float line, open;
-${outline ? 'uniform vec3 eyeSpot, sun;\nuniform float hand;' : ''}
+${outline ? 'uniform vec3 eyeSpot;' : ''}
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
@@ -67,9 +72,15 @@ void main() {
     gl_Position = projectionMatrix * seen;
     ${outline ? `// so many px out of the body
     vec2 away = (projectionMatrix * vec4(normalize(mat3(viewMatrix) * vN), 0.)).xy * size;
-    float thin = smoothstep(.03, .09, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot)); // none across its eye
-    thin *= 1. - hand * .38 * smoothstep(-.35, .8, dot(vN, sun)) + hand * .15; // a painter's line is thin in the light
+    float thin = smoothstep(.03, .09, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot)); // none across its eye, else as thin everywhere
     gl_Position.xy += normalize(away + 1e-6) * line * thin * 2. / size * gl_Position.w;` : ''}
+}`;
+
+// Every line round it is as thin as the others, but not as black: a brush runs dry and is dipped again, and in the light it is the colour of what it goes round.
+const INKED = `
+vec3 inked(vec3 c, vec3 at, float lit) {
+    float brush = .5 + .28 * sin(dot(at, vec3(9.1, 6.3, 7.7))) + .22 * sin(dot(at, vec3(-15.7, 21.3, 11.9)) + 1.7);
+    return mix(mix(c * c * .52, c * .60, .6 * lit), vec3(.075, .065, .12), mix(.62, .12, lit) * mix(.55, 1.25, brush));
 }`;
 
 // The painting in the colours of this dragon. raw: as it was painted.
@@ -248,6 +259,20 @@ vec3 grained(vec3 c, vec2 at) {
     return made;
 }`;
 
+// A card of the sheet (data/dragonGrowths.js). red: how light, green: how much of it is pale, blue: how rosy; alpha: .5 on its outline, more inside: so its line is as thin as that of the body however near it is.
+const SPROUTED = `
+uniform sampler2D growths;
+vec4 sproutAt(float lit) {
+    vec4 drawn = texture2D(growths, vUv); float steep = max(length(vec2(dFdx(drawn.a), dFdy(drawn.a))), 1e-4), inside = (drawn.a - .5) / steep, small = smoothstep(.13, .03, steep);
+    if (!gl_FrontFacing && vUv.y > ${(EAR_ROWS[0] / ROWS).toFixed(4)} && vUv.y < ${(EAR_ROWS[1] / ROWS).toFixed(4)}) { drawn.r = mix(.46, .60, vAt.z); drawn.gb = vec2(0.); } // the back of an ear is hide
+    lit = max(lit, .42); // light comes through what is so thin
+    vec3 skin = tinted(texture2D(map, vAt.xy - ${PLACED.toFixed(1)}, 2.).rgb).rgb, own = mix(vTone.rgb, skin, vTone.a - 1.), c = min(own * (.16 + 1.18 * drawn.r), 1.);
+    c = mix(c, min(own * .5 + .52, 1.), drawn.g * .7) * (1. + drawn.b * vec3(.16, -.16, -.12));
+    c = mix(skin * (.42 + .80 * drawn.r), c, smoothstep(.02, mix(.26, .50, vTone.a - 1.), vAt.z)) * mix(.74, 1., smoothstep(.0, .22, vAt.z)); // out of the skin it takes the colour of that, and it is in its own shade there
+    c = mix(c, inked(c, vP, lit), (1. - smoothstep(-.5, .5, inside - line)) * mix(.25, .8, small)); // what is tiny would be nothing but line
+    return vec4(c, clamp(inside + .5, 0., 1.));
+}`;
+
 /** From so many sides its head is painted, seen from ahead first, then farther and farther round. */
 export const SIDES = 3;
 // Its head as it was painted from the front, at a slant and from the side, laid on from there; who sees it from between sees the two nearest ones mixed.
@@ -307,6 +332,9 @@ ${HEAD}
 uniform vec2 hideAt; // the hide a wing grows out of, a place in the painting
 ${MARKS_DECLARED}
 ${GRAINED}
+${INKED}
+uniform float line;
+${SPROUTED}
 #endif
 vec3 lamp(vec3 n, vec3 at, vec3 tone) { return tone * smoothstep(-.1, .8, dot(n, normalize(at - vP))); }
 void main() {
@@ -317,10 +345,11 @@ void main() {
 #endif
     vec4 colour = colourOf(paint.rgb);
     vec3 raw = paint.rgb, c = colour.rgb, n = normalize(vN);
-    bool card = vRough < -.5, own = false; float hide = 0.;
+    bool card = vRough < -.5, sprout = vRough < -2.5, own = false; float hide = 0., there = 1.;
 #ifdef OWN
     own = vTone.a > .5;
-    if (own && vUv.y > GRAINS) c = grained(c, vUv);
+    if (sprout) { vec4 one = sproutAt(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5)); if (one.a < .02) discard; c = one.rgb; there = one.a; }
+    else if (own && vUv.y > GRAINS) c = grained(c, vUv);
     else if (own) { float ring = abs(fract(vTone.a) - .5) * 2.; paint.a = 1.;
         if (vUv.y > ${(HIDE - 0.5).toFixed(1)}) { // small scales in rows, each row half a scale farther round
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
@@ -333,8 +362,8 @@ void main() {
 #endif
     if (!card && eyeInk.z > 0.) { vec3 d = (vec3(vAt.xy, abs(vAt.z)) - eyeSpot - vec3(-.030, -.078, .0)) / vec3(.052, .036, .06); c = mix(c, vec3(.98, .72, .72), eyeInk.z * smoothstep(1., .1, length(d))); }
     vec4 eye = card ? vec4(0.) : eyeAt(c); if (!card && !own && vAt.x > headAt.x && abs(vAt.y - headAt.y + .10 * mouthFit.y) < .13 * mouthFit.y) c = mouthed(c); // a little more than what is drawn there, or its rim would be seen as a line
-    float there = card ? clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) : 1.;
-    if (card && vRough > -1.5) there *= smoothstep(.16, .34, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])))); // from its edge a fin would be a stroke in the air; a wing stays to be seen
+    if (card && !sprout) there = clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.);
+    if (card && (sprout || vRough > -1.5)) there *= smoothstep(sprout ? .05 : .16, sprout ? .18 : .34, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])))); // from its edge a fin would be a stroke in the air; a wing stays to be seen
     if (there < .02) discard;
     if (skinDeep > 0. && (!card || hide > .01) && !own) {
         float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = card ? hide * skinDeep : vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b)); // weak on the warm belly
@@ -342,7 +371,7 @@ void main() {
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
     float brushed = card || own ? 0. : hand, high = dot(n, sun) * .5 + .5 + brushed * clamp((paint.a - .95) * 1.4, -.10, .07); // the strokes break the edge of the light
-    float plain = smoothstep(edge.x, edge.y, high), free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), sunny = min(mix(plain, .5 * smoothstep(edge.x - .12, edge.x + .02, high) + .5 * smoothstep(edge.y - .05, edge.y + .11, high), brushed), free), lit = card && covered > 0. ? mix(1., sunny, hide * .9) : sunny, low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
+    float plain = smoothstep(edge.x, edge.y, high), free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), sunny = min(mix(plain, .5 * smoothstep(edge.x - .12, edge.x + .02, high) + .5 * smoothstep(edge.y - .05, edge.y + .11, high), brushed), free), lit = card && !sprout && covered > 0. ? mix(1., sunny, hide * .9) : sunny, low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
 #ifdef OWN
     if (own && vUv.y > GRAINS) lit = max(lit, .92 * smoothstep(edge.x, edge.y, dot(-n, sun) * .5 + .5)); // the sun shines through a wing
 #endif
@@ -372,9 +401,10 @@ export const OUTLINE = {
     vertexShader: vertex(true),
     fragmentShader: `
 varying vec2 vUv;
-uniform float hand;
-${COLOURED}
-void main() { vec3 c = colourOf(texture2D(map, vUv).rgb).rgb; gl_FragColor = vec4(airOver(mix(c * c * .42, vec3(.06, .06, .13), .5 - .25 * hand)), 1.); }`,
+varying vec3 vN, vP;
+uniform vec3 sun;
+${COLOURED}${INKED}
+void main() { gl_FragColor = vec4(airOver(inked(colourOf(texture2D(map, vUv).rgb).rgb, vP, smoothstep(-.2, .8, dot(normalize(vN), sun)))), 1.); }`,
 };
 
 /** Its shade on the ground: soft spots (footing.js), so it stands there and does not float. */
