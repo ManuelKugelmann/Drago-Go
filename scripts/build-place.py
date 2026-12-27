@@ -68,13 +68,15 @@ def terraces():
                     if sign(*to) in '.,@' and to not in of: of[to] = count; todo.append(to)
             count += 1
     lift = [0.] * count
-    for _ in range(3 * count):  # until all are in their order
+    for turn in range(count + 2):  # until all are in their order
+        before = list(lift)
         for r in range(H):
             for c in range(W):
                 if sign(c, r) in '~TR=.,@': continue
                 north, south, east, west = [of.get(at) for at in ((c, r - 1), (c, r + 1), (c + 1, r), (c - 1, r))]
                 if north is not None and south is not None and north != south: lift[north] = max(lift[north], lift[south] + (STEP_UP if sign(c, r) != 'B' else .9))
-                elif east is not None and west is not None and east != west: lift[east] = lift[west] = max(lift[east], lift[west])
+                elif sign(c, r) == 'B' and east is not None and west is not None and east != west: lift[east] = lift[west] = max(lift[east], lift[west])
+    assert lift == before, 'the terraces climb over one another in a ring'
     up = {at: lift[n] for at, n in of.items()}
     for r in range(H):  # a thing stands as high as what lies round it; a way up in the middle of both
         for c in range(W):
@@ -237,7 +239,8 @@ def grown():
     for x, d, s, t in ((-64, 8, 4.5, 4), (-57, 1, 2.2, 1.8), (62, 20, 5, 6), (69, 28, 2.6, 2.4), (59, 3, 2, 1.4), (-74, 66, 6, 8), (78, 88, 5, 7)): put('rock', x, d, s, t, (.52, .50, .46), 0, 0, -.8)
 def palm(x, d, tall):
     shade(x, d, tall * .3); lean = RNG.uniform(-.16, .16); put('post', x, d, tall * .035, tall * .86, (.50, .38, .26), -.2, lean)
-    for k in range(9): turn = k * .7 + RNG.uniform(0, .4); put('crown', x + lean * tall * .86 + tall * .19 * math.cos(turn), d + tall * .17 * math.sin(turn), tall * .17, tall * .045, tuple(v * RNG.uniform(.8, 1.15) for v in (.36, .50, .26)), tall * (.86 - .03 * (k % 3)))
+    for k in range(11): turn = k * .57 + RNG.uniform(0, .3); aside = math.cos(turn); put('cone', x + lean * tall * .86, d + .12 * tall * math.sin(turn), tall * .055, tall * RNG.uniform(.16, .26), tuple(v * RNG.uniform(.8, 1.2) for v in (.36, .50, .26)), tall * .82, 1.9 * aside)
+    for k in range(5): turn = k * 1.26; put('crown', x + lean * tall * .86 + tall * .26 * math.cos(turn), d + tall * .2 * math.sin(turn), tall * .13, tall * .05, tuple(v * RNG.uniform(.75, 1.05) for v in (.34, .47, .25)), tall * .82)
     for k in range(3): put('crown', x + RNG.uniform(-2, 2), d - RNG.uniform(0, 1.2), RNG.uniform(.5, .9), RNG.uniform(.5, .9), (.42, .52, .28), .3)
 def fir(x, d, tall, c=(.17, .35, .25)):
     shade(x, d, tall * .22); thin = RNG.uniform(.8, 1.15); put('post', x, d, tall * .03, tall * .25, (.35, .25, .18), -.2)
