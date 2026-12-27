@@ -9,7 +9,7 @@ const PARTS = Object.keys(DRAWN), LAYER = ['egg', 'shell-low-front', 'shell-top'
 export const VIEW = { wide: 640, high: 640, foot: [320, 520], egg: 280 };
 const [EGG_WIDE, EGG_HIGH] = SIZE.egg, SCALE = VIEW.egg / EGG_HIGH, STANDS = 386, BED_FOOT = [260, 134]; // px: where the egg stands in its own picture, and in that of its bed
 const TALLER = 1.45, FIGURE = 0.85, INNER = 0.2, DEEP = 0.95, RIM = 0.46; // the hatchling is so much higher than the egg and fills so much of its picture; as shares of the egg's height: how high it stands in the shell, how far down it comes from, where the shell's front rim is
-const EMBER = '#ff9a3c', MIST = [[-0.5, 0.12, 1.2], [0.52, 0.16, 1.1], [0.05, -0.02, 1.5]], LOW = 0.62; // a wisp each: x, y from the foot as shares of the egg's height, size; it lies on the ground, so it is that much flatter
+const EMBER = '#ff9a3c', MIST = [[-0.5, 0.12, 1.2], [0.52, 0.16, 1.1], [0.05, -0.02, 1.5]], LOW = 0.62, VOID = [52, 30, 74], DARK = 0.62; // a wisp each: x, y from the foot as shares of the egg's height, size; it lies on the ground, so it is that much flatter; the colour of the void, and how far it covers what it has taken embers from
 
 /** The picture in one colour: light and dark stay. */
 function dyed(picture, colour, mode) {
@@ -24,7 +24,7 @@ function dyed(picture, colour, mode) {
 }
 
 /** land: a category of dragons. -> { back, front: canvases, paint(state, seconds), crystal: { on, glow }, drop() }
- *  state: { warmth: 0..1, step, turn, light: 0..1 more through the cracks, mist: 0..1, open: null or opening() of motion.js, who: null or { picture, floor, up } of the hatchling } */
+ *  state: { warmth: 0..1, step, turn, light: 0..1 more through the cracks, mist: 0..1, dark: 0..1 how far the void has crept up, open: null or opening() of motion.js, who: null or { picture, floor, up } of the hatchling } */
 export async function createShell(land) {
     const loaded = Object.fromEntries(await Promise.all([...PARTS, `shell-${land}`].map(async (name) => [name, await unpacked(artPath(`hatch/${name}`)).catch(() => DRAWN[name]?.() ?? null)])));
     const marks = loaded[`shell-${land}`], parts = { ...loaded };
@@ -76,9 +76,9 @@ export async function createShell(land) {
         back: sheets[0],
         front: sheets[1],
         crystal: { on: parts['ember-crystal'], glow: parts['ember-crystal-glow'] },
-        paint({ warmth, step, turn = 0, light = 0, mist = 0, open = null, who = null }, seconds) {
+        paint({ warmth, step, turn = 0, light = 0, mist = 0, dark = 0, open = null, who = null }, seconds) {
             for (const pen of [back, front]) pen.clearRect(0, 0, VIEW.wide, VIEW.high);
-            const breath = 0.88 + 0.12 * Math.sin(seconds * 1.7), glows = Math.min(1, (0.15 + 0.6 * warmth + light) * breath), cracks = open ? 2 : Math.min(2, step);
+            const breath = 0.88 + 0.12 * Math.sin(seconds * 1.7), glows = Math.min(1, (0.15 + 0.6 * warmth * (1 - 0.7 * dark) + light) * breath), cracks = open ? 2 : Math.min(2, step);
             bed(back, 'bed');
             bed(back, 'bed-glow', glows * 0.75);
             if (open?.open) shell(back, 'shell-low');
@@ -90,6 +90,15 @@ export async function createShell(land) {
             if (who) rises(who);
             if (open?.open) { shell(front, 'shell-low-front'); if (open.top.seen > 0) shell(front, 'shell-top', { ...open.top, much: open.top.seen }); }
             bed(pen, 'bed-front');
+            if (dark > 0) {
+                const shade = pen.createLinearGradient(0, footY - VIEW.egg * 1.05, 0, footY - VIEW.egg * 0.2);
+                shade.addColorStop(0, `rgba(${VOID}, 0)`);
+                shade.addColorStop(1, `rgba(${VOID}, ${DARK * dark})`);
+                pen.globalCompositeOperation = 'source-atop';
+                pen.fillStyle = shade;
+                pen.fillRect(0, 0, VIEW.wide, VIEW.high);
+                pen.globalCompositeOperation = 'source-over';
+            }
             if (mist > 0) for (const [i, [x, y, size]] of MIST.entries()) {
                 const wide = VIEW.egg * size, drift = Math.sin(seconds * 0.35 + i * 2.1), picture = parts[`mist-${i + 1}`], high = (LOW * wide * picture.height) / picture.width;
                 pen.globalAlpha = mist * (0.8 + 0.2 * drift);

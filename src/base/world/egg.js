@@ -18,7 +18,7 @@ import { TALL } from './spots.js';
 
 const ID = 'egg', LEAST = 64, STEP = 6; // px: what a finger finds; in such steps the button follows when somebody leans
 const SHAPE = 0.77, CRYSTAL = [0.92, 0.36, 0.42]; // the egg's width by its height; the crystal beside it: aside, nearer, its height, as shares of the egg's
-const MIST = { from: 0.8, goes: 1.8 }; // how thick the void lies round an egg that has lost nothing yet but is not warm; seconds in which it draws back
+const MIST = { from: 0.8, goes: 1.8, most: 3 }; // how thick the void lies round an egg that has lost nothing yet but is not warm; seconds in which it draws back; so many embers lost: it can creep no higher
 
 /**
  * node, stage, homes, name, head, who, grade, materials: as in clearing.js; who is null when all sleep: then the egg is only looked at, and onQuiet() says so. land: the category its shell shows; dragon: who is in it.
@@ -34,10 +34,11 @@ export function createEgg({ node, stage, homes, name, head, who, grade, material
     node.append(holder);
     const purse = createPurse({ host: node, name, top: head }), top = () => Math.max(head(), purse.low());
     let have = materials, shell = null, digger = null, hatchling = null, over = false, wanted = false, news = null, rest = null, off = '';
-    let gave = -99, mistFrom = 0, mistGone = -99, opened = null, painted = '';
+    let gave = -99, mistFrom = 0, mistGone = -99, opened = null, painted = '', dark = 0;
     const now = () => performance.now() / 1000, state = () => warmth() ?? { embers: 0, step: 0, glow: 0, missing: 1, lost: 0 };
     purse.show(have);
     mistFrom = state().missing ? Math.min(1, MIST.from + 0.1 * state().lost) : 0;
+    dark = Math.min(1, state().lost / MIST.most);
     createShell(land).then((made) => { if (over) made.drop(); else { shell = made; place(); } }).catch((error) => console.warn(error));
 
     const ask = createAsk({
@@ -113,7 +114,7 @@ export function createEgg({ node, stage, homes, name, head, who, grade, material
         if (!shell) return;
         const seconds = ms / 1000, { glow, step } = state(), open = opened === null ? null : opening(seconds - opened), since = seconds - gave;
         const mist = mistGone > 0 ? mistFrom * Math.max(0, 1 - (seconds - mistGone) / MIST.goes) : mistFrom;
-        const lies = calm() ? 0 : seconds, look = { warmth: glow, step, open, mist, light: Math.max(open?.light ?? 0, swelling(since - 0.8)), turn: open ? open.turn : rocking(lies, glow) + stirring(since - 0.8) };
+        const lies = calm() ? 0 : seconds, look = { warmth: glow, step, open, mist, dark: mistFrom ? (dark * mist) / mistFrom : 0, light: Math.max(open?.light ?? 0, swelling(since - 0.8)), turn: open ? open.turn : rocking(lies, glow) + stirring(since - 0.8) };
         if (open?.up > 0 && hatchling.picture()) look.who = { picture: hatchling.picture(), floor: hatchling.floor(), up: open.up };
         if (open?.up === 1) hatchling.greet();
         const key = calm() && !open ? JSON.stringify(look) : null;
