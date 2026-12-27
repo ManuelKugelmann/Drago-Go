@@ -59,7 +59,8 @@ def bent(c, r):
     return (c - (W - 1) / 2) * CELL + .6 * a + 2.6 * math.sin(r * .55 + SEED) + 1.1 * math.sin(r * 1.23), (H - 1 - r) * ROW + .5 * b + 2. * math.sin(c * .45 + SEED) + swing(c, r)
 CELLS = [(c, r, 2 if wild(c, r) else 1 if (c, r) in FORDS else KIND.get(sign(c, r), 4)) for r in range(-4, H + 3) for c in range(-4, W + 4)]
 SPOTS = [bent(c, r) for c, r, _ in CELLS]
-FAR_BACK = (H - 1) * ROW; MIDDLE = (0., LOW + RISE * (H - 1) / 2 + (17. if TALL else 2.), FAR_BACK / 2 + 7.5); EYE = (0., MIDDLE[1] + AWAY * S, MIDDLE[2] - AWAY * C)
+CALM = {'oasis': (12, 6, .22)}.get(NAME)  # from this row up to that one the land hardly rises: a pond with banks lies there, not a gorge
+FAR_BACK = (H - 1) * ROW; MIDDLE = (0., LOW + RISE * (H - 1) / 2 + (17. if TALL else -2.6 if CALM else 2.), FAR_BACK / 2 + 7.5); EYE = (0., MIDDLE[1] + AWAY * S, MIDDLE[2] - AWAY * C)
 
 def terraces():
     """what hangs together is a terrace; one that is entered from below lies higher than the one before it -> how much higher every square lies"""
@@ -98,7 +99,9 @@ def terraces():
             up[c, r] = behind[0] if behind else max(beside) if beside else (max(lift) if r < H * .3 else sum(lift) / max(1, count) * .6)
     return up
 LIFT = terraces()
-def rise(d): return LOW + RISE * d / ROW
+def rise(d):
+    if not CALM: return LOW + RISE * d / ROW
+    low, high = ((H - 1 - r) * ROW for r in CALM[:2]); within = d.clamp(low, high) if torch.is_tensor(d) else min(high, max(low, d)); return LOW + RISE * (d - (1 - CALM[2]) * (within - low)) / ROW
 def stands_at(c, r): return rise(bent(c, r)[1]) + LIFT[c, r]
 def calm(c, r): return stands_at(c, r) - RISE / ROW * swing(c, r)  # without the swing
 
