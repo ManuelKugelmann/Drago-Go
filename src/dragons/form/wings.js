@@ -25,6 +25,14 @@ const between = (row, i, share) => row[i].map((next, k) => {
     return value + share * (from + share * (3 * (next - value) - 2 * from - to + share * (2 * (value - next) + from + to)));
 });
 /** The same line with a point more between every two, so that a wrist is a bend and no corner. */
+/** The place so far on along a line. */
+function after(line, far) {
+    for (let i = 1, left = far; ; i++) {
+        const [a, b] = [line[i - 1], line[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1]), share = left / long;
+        if (share <= 1 || i === line.length - 1) return [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share];
+        left -= long;
+    }
+}
 const rounded = (line) => line.flatMap((point, i) => (i ? [between(line, i, 0.5), point] : [point]));
 
 /**
@@ -46,8 +54,9 @@ function shaped({ arm: open, fans = [], blades, over, short, grain: drawn, rest 
     const turned = (angle, middle) => (folds ? rest.turn + (angle - middle) * rest.tight : angle), reach = (far) => far * (folds ? rest.long : 1);
     const middleOf = (angles) => (Math.min(...angles) + Math.max(...angles)) / 2;
 
-    const first = blades?.list[0][2] ?? 0, ahead = arm ? unit([arm[1][0], arm[1][1], 0]) : [Math.cos(turned(first, middleOf(blades.list.map((one) => one[2]))) * DEGREE), Math.sin(turned(first, middleOf(blades.list.map((one) => one[2]))) * DEGREE)], { from, ends, wide, flat } = SHOULDER;
-    const muscle = tube([[from, 0.05], [0, 0], ...ends.map((far) => [ahead[0] * far, ahead[1] * far])].map((at) => place(at)), wide.map((value) => value * whole), { flat, across: back, tones: [0, 0, 0.05, 0.12].map((share) => mix(colours.hide.lit, colours.hide.dark, share)), around: 7, rings: 4 });
+    // its muscle goes where the wing goes, folded too
+    const rays = (fans[0]?.rays ?? blades.list.map(([, , angle]) => [angle])).map(([angle]) => angle), first = arm?.slice(0, 3) ?? [[0, 0]], ahead = first.length > 2 ? first : [...first, go(first.at(-1), turned(arm ? middleOf(rays) : rays[0], middleOf(rays)), 1)], { from, ends, wide, flat } = SHOULDER;
+    const muscle = tube([[from, 0.05], [0, 0], ...ends.map((far) => after(ahead, far))].map((at) => place(at)), wide.map((value) => value * whole), { flat, across: back, tones: [0, 0, 0.05, 0.12].map((share) => mix(colours.hide.lit, colours.hide.dark, share)), around: 7, rings: 4 });
     muscle.rounds = wide.flatMap(() => Array.from({ length: 7 }, (_, k) => 1 - Math.abs((k / 7) * 2 - 1)));
     pieces.push(muscle);
     if (arm) {

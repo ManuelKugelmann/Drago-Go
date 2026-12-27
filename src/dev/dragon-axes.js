@@ -20,6 +20,7 @@ import { SKINS } from '../data/dragonSkins.js';
 import { SNOUTS } from '../data/dragonSnouts.js';
 import { STATURES } from '../data/dragonStatures.js';
 import { HORNS, WINGS, WING_SHAPES } from '../data/dragonWears.js';
+import { WING_ROOTS } from '../data/dragonWingRoots.js';
 import { WING_TYPES } from '../data/dragonWingTypes.js';
 
 const share = (value) => `${Math.round(value * 100)} %`;
@@ -42,6 +43,7 @@ const MARK_NAMES = { dapples: 'Tupfen', stripes: 'Streifen', rosettes: 'Rosetten
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', butterfly: 'Schmetterling', shell: 'Muschel', acorns: 'Eicheln', iceCrystals: 'Eiskristalle', feather: 'Feder' };
 const WING_SHAPE_NAMES = { narrow: 'schmale Flügel' };
 const WING_TYPE_NAMES = { fingers: 'Fledermaus', feathers: 'Federn', butterfly: 'Schmetterling', dragonfly: 'Libelle', fins: 'Flossen', leaves: 'Blätter', crystal: 'Kristall', stubs: 'Stummel' };
+const ROOT_NAMES = { feathers: 'Federn', down: 'Flaum', fur: 'Fell', scales: 'Schuppen', leaves: 'Blätter', fringe: 'Fransen' };
 const TAIL_NAMES = { spade: 'Pfeilspitze', fan: 'Fächer', club: 'Keule', tuft: 'Quaste' };
 const FIN_NAMES = { cheek: 'Backenflossen' }, BACK_FIN_NAMES = { sail: 'Segel', plates: 'Zacken' }, CLAW_NAMES = { long: 'lange Krallen', webbed: 'Schwimmhäute', hooves: 'Hufe' };
 const HORN_NAMES = { big: 'große Hörner', buds: 'Knospen', slate: 'Schieferhörner', comb: 'Stirnhorn und Kamm', crown: 'drei Hörner und Platte', shield: 'Nackenschild', antlers: 'Geweih', ram: 'Widderhörner', ibex: 'Steinbockhörner', antelope: 'Antilopenhörner', bull: 'Stierhörner', storm: 'Blitzgeweih', moon: 'Mondsichel', stars: 'Sternenhörner', rainbow: 'Regenbogenhörner' }, WING_NAMES = { large: 'große Flügel', small: 'kleine Flügel' };
@@ -71,7 +73,7 @@ export const PARTS = [
     ['ears', 'Ohren', EARS, EAR_NAMES],
     ...Object.entries(GROWN_PARTS).flatMap(([part, [name, names, of]]) => [[part, name, { ...NOTHING, ...GROWTHS[part] }, { none: 'ohne', ...names }], [`${part}Of`, of, MATERIALS, MATERIAL_NAMES]]),
     ['fins', 'Flossen am Kopf', FINS, FIN_NAMES], ['back', 'Rücken', BACK_FINS, BACK_FIN_NAMES], ['tail', 'Schwanz', TAIL_TIPS, TAIL_NAMES], ['claws', 'Krallen', CLAWS, CLAW_NAMES],
-    ['wingType', 'Flügelart', WING_TYPES, WING_TYPE_NAMES], ['wings', 'Flügelgröße', WINGS, WING_NAMES], ['wingShape', 'Flügelform', WING_SHAPES, WING_SHAPE_NAMES], ['marks', 'Muster', MARKS, MARK_NAMES], ['skin', 'Haut', { ...NOTHING, ...SKINS }, SKIN_NAMES], ['aura', 'Was es umgibt', { ...NOTHING, ...AURAS }, AURA_NAMES],
+    ['wingType', 'Flügelart', WING_TYPES, WING_TYPE_NAMES], ['roots', 'Flügelansatz', WING_ROOTS, ROOT_NAMES], ['wings', 'Flügelgröße', WINGS, WING_NAMES], ['wingShape', 'Flügelform', WING_SHAPES, WING_SHAPE_NAMES], ['marks', 'Muster', MARKS, MARK_NAMES], ['skin', 'Haut', { ...NOTHING, ...SKINS }, SKIN_NAMES], ['aura', 'Was es umgibt', { ...NOTHING, ...AURAS }, AURA_NAMES],
 ].map(([key, name, list, names]) => ({ key, name, choices: Object.keys(list).map((value) => [names[value] ?? value, value]) }));
 
 const SEED = 20261222;

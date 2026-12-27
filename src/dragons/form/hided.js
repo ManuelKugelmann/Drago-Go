@@ -1,11 +1,6 @@
 // Another skin for the shader of a 3D form (data/dragonSkins.js): beads, or plates and scales, drawn by numbers where laid.js says they lie.
 
-export const LAID = { declare: 'attribute vec4 laid; attribute vec2 limb; varying vec4 vLaid; varying vec2 vPart;', pass: 'vLaid = laid; vPart = limb;' };
-
 export const HIDED = `
-varying vec4 vLaid; // along the spine, down from the back, along its limb or its head, round that; heights
-varying vec2 vPart; // how much it is limb or head, and belly
-#define vLimb vPart.x
 uniform vec4 hideForm; // which, how large one is, how deep, how much of what is painted goes away
 uniform vec3 hideMore; // how unlike they are, how much darker some groups are, where its head begins
 uniform float tall; // of a height, in the world

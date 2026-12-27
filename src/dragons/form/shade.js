@@ -4,7 +4,9 @@ import { TABLE } from '../painted/colours.js';
 import { CELLS, EAR_ROWS, ROWS } from '../../data/dragonGrowths.js';
 import { FOOTING } from './footing.js';
 import { PLACED } from './grown.js';
-import { HIDED, LAID } from './hided.js';
+import { DABBED, LAID } from './dabbed.js';
+import { ROOTED, ROOTS } from './rooted.js';
+import { HIDED } from './hided.js';
 import { LASHES_DECLARED } from '../painted/lashes.js';
 import { MARKS_DECLARED } from '../painted/rig/marks.js';
 
@@ -52,7 +54,7 @@ ${outline ? 'uniform vec3 eyeSpot;' : ''}
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
-${outline ? '' : `#ifdef HIDED
+${outline ? '' : `#ifdef LAID
 ${LAID.declare}
 #endif
 varying float vFree; // 1: an arm that lay here is lifted, and light gets in
@@ -68,7 +70,7 @@ void main() {
     vAt = position;
 #endif
     ${outline ? 'if (rough < 0. || rough > 1.5) { gl_Position = vec4(2., 2., 2., 1.); return; } // a card has its line painted on, the inside of its mouth has none' : 'if (rough > 1.5 && open < .04) { gl_Position = vec4(2., 2., 2., 1.); return; } // behind shut lips'}
-    ${outline ? '' : `#ifdef HIDED
+    ${outline ? '' : `#ifdef LAID
     ${LAID.pass}
 #endif`}
     ${outline ? '' : 'vec3 near = vec3(vAt.xy, abs(vAt.z)); vFree = (vAt.z > 0. ? lifted.x : lifted.y) * smoothstep(.20, .11, min(fromBone(near, armAt[0], armAt[1]), fromBone(near, armAt[1], armAt[2])));'}
@@ -364,7 +366,12 @@ ${MARKS_DECLARED}
 ${GRAINED}
 ${INKED}
 uniform float line;
+#define ROOTED_ ${ROOTED.toFixed(3)}
+${ROOTS}
 ${SPROUTED}
+#endif
+#ifdef LAID
+${LAID.known}${DABBED}
 #endif
 #ifdef HIDED
 ${HIDED}
@@ -382,6 +389,10 @@ void main() {
     if (hideForm.x > 2.5) bare *= mossAt(even);
     paint.rgb = mix(paint.rgb, even, hideForm.w * bare);
 #endif
+#ifdef LAID
+    dab = vec4(.5);
+    if (vRough > -.5 && vTone.a < .5) { float calm = clamp(vRough * 3., 0., 1.) * smoothstep(.055, .13, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot)) * mix(1., .35, smoothstep(.02, .07, vAt.x - eyeSpot.x)) * mix(1., .3, vPart.y); paint.rgb = toned(dabbed(paint.rgb, calm)); }
+#endif
     vec4 colour = colourOf(paint.rgb);
     vec3 raw = paint.rgb, c = colour.rgb, n = normalize(vN);
     bool card = vRough < -.5, sprout = vRough < -2.5, own = false; float hide = 0., there = 1.;
@@ -393,8 +404,9 @@ void main() {
         if (vUv.y > ${(HIDE - 0.5).toFixed(1)}) { // small scales in rows, each row half a scale farther round
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
             vec3 round_ = tinted(texture2D(map, hideAt, 3.).rgb).rgb; c = round_ * min(1.04, 1.3 * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05)); // the colour of the skin it grew out of
-            c *= mix(1.03, .87, smoothstep(.30, .52, length(cell * vec2(1., .95))));
+            c *= mix(1.03, .89, smoothstep(.30, .52, length(cell * vec2(1., .95)))) * (.95 + .13 * abs(sin(vUv.x * 27. + 1.4 * sin(vTone.a * 1.3)))); // and strands of what lies under it run along
         } else if (vTone.a > 1.001) c *= mix(.74, 1.06, smoothstep(.1, .75, ring)); }
+    else if (vRough < -1.5) { float far = (1. - vTone.g) * ROOTED_; hide = .55 * smoothstep(rootHow.y, .0, far); c = rooted(c, colourOf(texture2D(map, hideAt, 3.).rgb).rgb, far, vUv.y * 1.66); }
     else if (card) { hide = smoothstep(.30, 1., vTone.g); if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt, 3.).rgb).rgb, hide); }
     else if (u_marked > 0) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
     if (rainbow > 0.) { float turn = 6.2832 * (.8 * vAt.x + .62 * vAt.y + .3 * vAt.z); c *= 1. - rainbow * (.5 - .5 * vec3(cos(turn), cos(turn - 2.094), cos(turn + 2.094))); }
@@ -411,6 +423,9 @@ void main() {
     }
 #ifdef HIDED
     if (bare > .01) { if (hideForm.x > 2.5) c = mossed(c, n, bare); else c = hided(c, n, bare); }
+#endif
+#ifdef LAID
+    if (!card && !own) n = bent(n, (dab.b - .5) * dabHow.z);
 #endif
     float brushed = card || own ? 0. : hand, high = dot(n, sun) * .5 + .5 + brushed * clamp((paint.a - .95) * 1.4, -.10, .07); // the strokes break the edge of the light
     float plain = smoothstep(edge.x, edge.y, high), free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), sunny = min(mix(plain, .5 * smoothstep(edge.x - .12, edge.x + .02, high) + .5 * smoothstep(edge.y - .05, edge.y + .11, high), brushed), free), lit = card && !sprout && covered > 0. ? mix(1., sunny, hide * .9) : sunny, low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet

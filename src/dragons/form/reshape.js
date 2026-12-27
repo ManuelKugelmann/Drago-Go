@@ -10,6 +10,7 @@ import { bodyOf, NO_MORE } from '../painted/body.js';
 import { givenUp, grownOn } from './grown.js';
 import { bonesOf, HANDS_FROM, PIECE } from './rig.js';
 import { CARD, HIDE } from './shade.js';
+import { ROOTED } from './rooted.js';
 import { skinOf } from './skin.js';
 import { wornBy } from './worn.js';
 
@@ -20,7 +21,7 @@ const FLAT = 0.2; // what of a body would lie under its soles is pressed flat to
 const ROOTS = 0.13; // so far round a horn it is darker
 const SPROUTS = [0.72, 1]; // how large what grows on its skin is on a young one, against a grown one
 
-const INTO = [0, 0.06], HIDE_AT = [-0.05, -0.03, 0.03]; // so far out from its shoulder a wing is hide, and from there on skin; where that hide is on its back, from the shoulder
+const HIDE_AT = [-0.05, -0.03, 0.03]; // where the hide is on its back that a wing grows out of, from the shoulder
 const ELBOW = 0.45, BENDS = [0.78, 1.33]; // where the second bone of a wing begins, a share of its length; shares of the first one between which it takes over
 const smooth = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 const dotted = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -152,7 +153,7 @@ export function reshaped(rig, surface, dragon, { growth, fed, colours, fins = In
     const out = { positions: grownOf(positions, 3), normals: grownOf(surface.normals, 3), made: grownOf(surface.positions, 3), uvs: grownOf(surface.uvs, 2), weights: grownOf(surface.weights, 4), rough: grownOf(surface.rough, 1), held: grownOf(surface.bones, 4), tones: new Float32Array(all * 4) }, corners = [];
     const near = pieces.filter(({ piece }) => piece.rounds).map(({ piece }) => piece.at.slice(0, 3)); // where hide has grown up round a root
     for (let i = 0; i < count; i++) for (const root of near) { const a = was[i * 3] - root[0], b = was[i * 3 + 1] - root[1], c = was[i * 3 + 2] - root[2], off = a * a + b * b + c * c; if (off < ROOTS * ROOTS) out.tones[i * 4] = Math.max(out.tones[i * 4], 1 - Math.sqrt(off) / ROOTS); }
-    for (let i = 0; i < count; i++) if (belongs[i] === PIECE.wing) out.tones[i * 4 + 1] = 1 - smooth((dotted(add([was[i * 3], was[i * 3 + 1], Math.abs(was[i * 3 + 2])], at.wing1L, -1), spread) - INTO[0]) / (INTO[1] - INTO[0]));
+    for (let i = 0; i < count; i++) if (belongs[i] === PIECE.wing) out.tones[i * 4 + 1] = 1 - Math.min(1, Math.max(0, dotted(add([was[i * 3], was[i * 3 + 1], Math.abs(was[i * 3 + 2])], at.wing1L, -1), spread)) / ROOTED);
     const hide = nearest(add(at.wing1L, HIDE_AT)) * 2;
     let from = count;
     const folds = { from: Infinity, at: [], out: [] }; // the wings that fold, as they lie on foot
