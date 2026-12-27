@@ -28,6 +28,29 @@ test('every way of answering shows something small near the spot for about a sec
     assert.deepEqual(stirAt('nothing', 0.5), []);
 });
 
+test('spray and snow are many small drops over a faint veil, not a handful of balls', () => {
+    for (const [way, least, most, small, large] of [['spray', 12, 14, 0.04, 0.1], ['snow', 10, 12, 0.05, 0.12]]) {
+        const drops = new Set();
+        for (let seconds = 0.01; seconds < lastsFor(way); seconds += 0.01) {
+            const now = stirAt(way, seconds, 5), veils = now.filter((one) => one.picture === 'veil'), others = now.filter((one) => one.picture !== 'veil');
+            assert.ok(veils.length <= 1 && veils.every((one) => one.size >= 0.45 && one.size <= 0.9), way);
+            if (seconds > lastsFor(way) * 0.66) assert.equal(veils.length, 0, `${way}: the veil is gone at ${seconds}`);
+            for (const one of others) {
+                assert.ok(one.size >= small && one.size <= large, `${way}: ${one.size}`);
+                drops.add(one.size);
+            }
+            // no two large ones lie on one another
+            const big = others.filter((one) => one.size > 0.09);
+            if (way === 'snow') for (const a of big) for (const b of big) if (a !== b) assert.ok(Math.hypot(a.right - b.right, a.up - b.up) > (a.size + b.size) / 2, `snow at ${seconds}`);
+        }
+        assert.ok(drops.size >= least && drops.size <= most, `${way}: ${drops.size}`);
+        // every one begins at its own time in the first quarter
+        assert.ok(stirAt(way, 0.02, 5).length < stirAt(way, lastsFor(way) * 0.3, 5).length, way);
+        // where less is shown: the veil and the first six
+        assert.ok(stirAt(way, lastsFor(way) * 0.3, 5, STIR.few).length <= STIR.few, way);
+    }
+});
+
 test('two taps do not look the same, the same tap does', () => {
     assert.deepEqual(stirAt('leaves', 0.5, 1), stirAt('leaves', 0.5, 1));
     assert.notDeepEqual(stirAt('leaves', 0.5, 1), stirAt('leaves', 0.5, 2));

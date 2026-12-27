@@ -157,7 +157,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         say(text) { offer('', null); say(text); }, // words and button belong together: the thing is one tap away
         shown: () => $('.adventure-talk p').textContent,
         answer: (sight) => stirScene(scene, sight),
-        glad() { scene.walker?.cheer(); joyScene(scene, state); },
+        glad() { scene.walker?.cheer(); joyScene(scene, state); emit('sights:found', { friendId: friend.id, level: island.id }); },
         keep,
         pay: () => quietly(earnStars('sights')),
     });
