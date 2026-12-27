@@ -16,7 +16,7 @@ import { PLACES, followerLoads, heldText, judgeLoad, loadFor, loadSum, longestLo
 import { judgePay, moneyText, priceFor, priceSum } from './price.js';
 import { createPurse } from './purse.js';
 import { dress, lookFor } from './planks.js';
-import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, workFor } from './rules.js';
+import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, crossingFor, roundFor, tallyOf } from './rules.js';
 import { allThere } from './art.js';
 import { burst, createScene, drawScene, isPainted, isStripping, layoutScene, restrip } from './scene.js';
 import { fitSign } from './sign.js';
@@ -51,16 +51,16 @@ export function start(stage, context) {
 }
 
 function newRound({ friend, grade, random, fresh }, built) {
-    const levels = roundFor({ grade, built, random, fresh }), { subject } = friend, closed = closedTopics(), work = workFor(built);
+    const crossing = crossingFor(built), levels = roundFor({ grade, built, random, fresh, bridges: bridgesFor(crossing) }), { subject } = friend, closed = closedTopics();
     const shift = integer(random, 0, 5); // which way of writing, load and price a round begins with; its bridges take turns from there
     const sites = levels.map((level, index) => {
         const turn = shift + index, look = lookFor({ subject, grade, turn, gap: level.gap, closed });
-        // only one of the two is asked for in a round (workFor): the other is null
-        const cargo = work === 'load' ? { ...loadFor({ subject, grade, turn, random, closed }), loaded: Array(PLACES).fill(false), done: false, missed: false } : null;
-        const price = work === 'brace' ? { ...priceFor({ subject, grade, turn, random, closed, struts: level.struts }), given: Array(PLACES).fill(false), done: false, missed: false } : null;
+        // who crosses says what is asked for besides the planks (crossingFor): the load of the cart, or the struts of the train
+        const cargo = crossing === 'cart' ? { ...loadFor({ subject, grade, turn, random, closed }), loaded: Array(PLACES).fill(false), done: false, missed: false } : null;
+        const price = crossing === 'train' ? { ...priceFor({ subject, grade, turn, random, closed, struts: level.struts }), given: Array(PLACES).fill(false), done: false, missed: false } : null;
         return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })), missed: [], cargo, price }; // missed, cargo, price: rules.js
     });
-    return { sites, at: 0, falls: 0, here: 0, work }; // falls: splashes in this round, here: at this bridge
+    return { sites, at: 0, falls: 0, here: 0, crossing }; // falls: splashes in this round, here: at this bridge
 }
 
 function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH, time = 'day' }, round) {
@@ -82,25 +82,26 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
 
     function open() {
         const { site, count, cargo, price } = round.sites[round.at];
-        const wagons = site.level.wagons ?? 1;
+        const afoot = round.crossing === 'walk', wagons = afoot ? 1 : site.level.wagons ?? 1; // on foot the one "wagon" is the drive itself, and not seen
         Object.assign(model, { site, count, cargo, price, loading: false, starting: false, gap: gapText(site), run: null, picked: null, tint: null, mark: null, hint: null });
         // a wagon nobody loads carries what the wagons behind it carry: nothing to count
-        const carried = cargo ? [[], ...followerLoads(cargo, wagons)] : followerLoads(UNASKED, wagons + 1);
-        Object.assign(model, { train: createTrain(wagons), tumble: createTumble(), freight: carried[0], loads: carried.slice(1) });
+        const carried = afoot ? [[]] : cargo ? [[], ...followerLoads(cargo, wagons)] : followerLoads(UNASKED, wagons + 1);
+        Object.assign(model, { train: createTrain(wagons, LEAD, afoot), tumble: createTumble(), freight: carried[0], loads: carried.slice(1) });
         model.tags = Object.fromEntries(site.planks.map((plank) => [`p${plank.id}`, plank.text])); // a plank on the bridge says what it said in the pile
         canvas.dataset.level = site.level.id; // which site this is, for the robots that play it (devlog/tools)
         way.all(round.sites.map(({ missed, cargo: carried, price: paid }, index) => (index >= round.at ? '' : missed.length || carried?.missed || paid?.missed ? 'low' : 'lit')));
         way.now(round.at);
         fit();
         changed();
-        if (!help()) say(laidPlanks(site).length ? TEXT.again : round.at === 0 ? TEXT.bridges(round.sites.length, site.level.say) : site.level.say);
-        teach.steps(() => (paying() || docked() ? [] : [{ line: TEXT.steps.planks }, { line: TEXT.steps[round.work] }, { on: go, line: TEXT.steps.go }]));
+        const { level } = site, here = !level.when || level.when.includes(round.crossing) ? level.say : TEXT.comes[round.crossing][round.at % TEXT.comes[round.crossing].length];
+        if (!help()) say(laidPlanks(site).length ? TEXT.again : round.at === 0 ? TEXT.bridges(round.sites.length, here) : here);
+        teach.steps(() => (paying() || docked() ? [] : [{ line: TEXT.steps.planks }, ...(TEXT.steps[round.crossing] ? [{ line: TEXT.steps[round.crossing] }] : []), { on: go, line: TEXT.steps.go }]));
         guideOn();
     }
 
     // The longest sums any bridge of the round can come to show: the board of the question (sign.js) is as wide as the widest of
     // them before the first plank lies, so it never grows while building and keeps its place from bridge to bridge.
-    const sums = round.sites.flatMap(({ site, cargo, price }) => [longestSum(site), cargo ? longestLoadSum(cargo) : priceSum(price, true)]);
+    const sums = round.sites.flatMap(({ site, cargo, price }) => [longestSum(site), ...(cargo ? [longestLoadSum(cargo)] : []), ...(price ? [priceSum(price, true)] : [])]);
 
     // Who fell in often enough at this bridge sees a strut to try.
     function help() {
@@ -124,7 +125,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             scene = createScene(themeFor(friend.category), strips(size), tallOf(friend.growth), hourOfPlace(placeOf(friend.category), time));
             stripped = wanted.sharp;
         }
-        model.train.lead = Math.max(LEAD, 2 + (0.3 * scene.tall * dragonSize(view.cell)) / view.cell); // a dragon that is large beside a small wagon stands further in front of it
+        if (!model.train.afoot) model.train.lead = Math.max(LEAD, 2 + (0.3 * scene.tall * dragonSize(view.cell)) / view.cell); // a dragon that is large beside a small wagon stands further in front of it
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
         purse(view, paying() ? model.price.pieces : null, model.price?.given);
     }
@@ -330,7 +331,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         Object.assign(model, { starting: true, picked: null, mark: null, hint: null, guide: null, tint: null }); // the train rolls up to the bridge first, if it waits
         fadeOut(model.tumble);
         go.hidden = true;
-        say(pick(random, TEXT.go));
+        say(pick(random, model.train.afoot ? TEXT.goWalk : TEXT.go));
     });
 
     function heard(event) {

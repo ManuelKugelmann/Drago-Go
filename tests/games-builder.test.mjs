@@ -8,7 +8,7 @@ import { mathsTask } from '../src/tasks/maths.js';
 import { STEP, STRENGTH, createTruss, stepTruss } from '../src/games/builder/truss.js';
 import { blueprint, createSite, isClosed, join, joints, laidPlanks, lay, openings, slotFor, strutFault, strutsLeft, takePlank, takeStrut } from '../src/games/builder/site.js';
 import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
-import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, workFor, BRIDGES } from '../src/games/builder/rules.js';
+import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, bridgesFor, crossingFor, BRIDGES } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
 import { PLACES, SACK, SUM_MOST, heldOf, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from '../src/games/builder/load.js';
 import { change, judgePay, moneyText, priceFor, priceSum } from '../src/games/builder/price.js';
@@ -336,15 +336,15 @@ test('working planks, prices and loads out always gets enough right at the first
         const won = { trying: 0, knowing: 0 };
         let asked = 0;
         for (let round = 0; round < ROUNDS; round++) for (const [name, way] of [['trying', asLaid], ['knowing', fits]]) {
-            const bridges = shuffled(random, trip.levels).slice(0, BRIDGES).map((id) => { const level = pick(random, withPiles(levelOf(id))); return { site: createSite(level, shuffled(random, level.pile.map((cells) => ({ cells, value: cells, text: String(cells) })))), missed: [] }; });
+            const crossing = crossingFor(round), bridges = shuffled(random, [...trip.levels, ...trip.levels]).slice(0, bridgesFor(crossing)).map((id) => { const level = pick(random, withPiles(levelOf(id))); return { site: createSite(level, shuffled(random, level.pile.map((cells) => ({ cells, value: cells, text: String(cells) })))), missed: [] }; });
             for (const bridge of bridges) {
                 layDeck(bridge.site, bridge.missed, way(bridge.site));
                 // a load put in without working it out: so many of one kind, or any of the 63 ways to choose among many kinds
                 const load = loadFor({ subject: 'math', grade: integer(random, 1, 6), turn: integer(random, 0, 5), random });
                 const guess = load.story === 'sum' ? chosen(integer(random, 1, (1 << PLACES) - 1)) : places(integer(random, 1, PLACES));
-                // a round asks for one of the two
-                bridge.cargo = workFor(round) === 'load' ? { done: true, missed: name === 'trying' && judgeLoad(load, guess) !== 'right' } : null;
-                bridge.price = workFor(round) === 'brace' ? { done: true, missed: name === 'trying' && integer(random, 1, 8) !== 3 } : null; // money handed over at a guess: a few of the 63 ways to choose pay
+                // who crosses says which of the two a round asks for, if any
+                bridge.cargo = crossing === 'cart' ? { done: true, missed: name === 'trying' && judgeLoad(load, guess) !== 'right' } : null;
+                bridge.price = crossing === 'train' ? { done: true, missed: name === 'trying' && integer(random, 1, 8) !== 3 } : null; // money handed over at a guess: a few of the 63 ways to choose pay
             }
             const tally = tallyOf(bridges);
             asked += tally.asked;
@@ -457,7 +457,10 @@ function numberLines() {
 
 test('what is said is short enough for two lines above the picture, the sum for its board (62 and 35 letters, measured at 360 px)', () => {
     const { closed, braced: standing, long, won, pause, bridges, ...texts } = BUILDER_TEXT, { said, boards } = numberLines();
-    const lines = [...LEVELS.map((level) => bridges(3, level.say)), ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text))), ...said];
+    const { comes } = BUILDER_TEXT;
+    assert.deepEqual(Object.keys(comes), ['walk', 'cart', 'train']);
+    for (const level of LEVELS) assert.ok((level.when ?? []).every((crossing) => comes[crossing]), level.id);
+    const lines = [...LEVELS.map((level) => bridges(3, level.say)), ...Object.values(comes).flat().map((line) => bridges(3, line)), ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text))), ...said];
     for (const line of lines) assert.ok(line.length <= 62, `${line.length}: ${line}`);
     for (const line of boards) assert.ok(line.length <= 35, `${line.length}: ${line}`);
 });
@@ -572,8 +575,20 @@ test('the hint shows a strut that can be laid, and following hints alone brings 
     }
 });
 
-test('a round asks for the struts or for the load, in turn; where the load is asked, every deck of every pile stands braced by itself and holds', () => {
-    assert.deepEqual([0, 1, 2, 3].map(workFor), ['brace', 'load', 'brace', 'load']);
+test('who crosses changes from round to round: on foot (one bridge more, also where a stage has too few), the cart, the train', () => {
+    assert.deepEqual([0, 1, 2, 3, 4].map(crossingFor), ['walk', 'cart', 'train', 'walk', 'cart']);
+    assert.deepEqual(['walk', 'cart', 'train'].map(bridgesFor), [BRIDGES + 1, BRIDGES, BRIDGES]);
+    for (const grade of [1, 3, 6]) {
+        for (let built = 0; built < 24; built++) {
+            const levels = roundFor({ grade, built, random: seeded(built + 9), bridges: bridgesFor(crossingFor(built)) });
+            assert.equal(levels.length, bridgesFor(crossingFor(built)), `grade ${grade}, round ${built}: ${levels.map((level) => level.id)}`);
+            assert.equal(new Set(levels.map((level) => level.id)).size, levels.length);
+        }
+    }
+    assert.ok(STAGES[0].opens.includes(roundFor({ grade: 1, built: 0, random: seeded(4), bridges: 3 })[0].id), 'the very first bridge stays one with a rock under each bank');
+});
+
+test('except for the train every deck of every pile stands braced by itself and holds', () => {
     for (const level of WITH_PILES) {
         for (const ids of decksOf(level).values()) {
             const site = decked(level, ids);
