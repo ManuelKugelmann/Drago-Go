@@ -41,7 +41,7 @@ OPEN = dict(stands=None, bare=True, matched=True)  # matched: the model had made
 WIDE = {
     'water-wide': dict(stands=None, upright=1), 'ice-wide': dict(stands=None, own=True), 'forest-wide': dict(OPEN, gentle=30, drawn=0.75),
     'meadow-wide': OPEN, 'mountain-wide': OPEN, 'desert-wide': OPEN, 'fire-wide': OPEN, 'town-wide': dict(OPEN, way=(0.32, 0.82)),
-    'cave-pantry-wide': OPEN, 'cave-play-wide': OPEN,
+    'library-wide': dict(bare=True), 'cave-pantry-wide': OPEN, 'cave-play-wide': OPEN,
 }
 COLUMNS, ROWS = 48, 84  # knots of the net over an upright painting; a wide one has more columns
 UPRIGHT = COLUMNS / ROWS

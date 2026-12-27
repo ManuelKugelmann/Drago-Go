@@ -39,7 +39,7 @@ export const GROWS = {
     'cave-water': ['reeds', 'boulder-3', 'log'],
     'cave-desert': ['boulder-3', 'boulder-1', 'log'],
     play: ['log', 'reeds', 'boulder-3'],
-    nook: ['boulder-3', 'crystal'],
+    nook: ['log', 'crystal'], // wood for the hearth
     any: ['boulder-3', 'log', 'reeds'],
 };
 
@@ -60,5 +60,5 @@ export const SPOTS = {
     nests: [{ x: 0.5, tall: 0.1 }, { x: 0.51, tall: 0.22 }],
     pantry: [{ x: 0.5, tall: 0.15 }],
     play: [{ x: 0.54, tall: 0.15 }, { x: 0.36, tall: 0.15 }],
-    nook: [{ x: 0.6, tall: 0.18 }, { x: 0.46, tall: 0.09 }],
+    nook: [{ x: 0.64, tall: 0.19 }, { x: 0.52, tall: 0.15 }],
 };

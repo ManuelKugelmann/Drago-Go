@@ -139,7 +139,8 @@ export const AMBIENT = {
         { ...DUST, at: [[0.5, 0.5], [0.42, 0.58], [0.6, 0.62]], way: [0.03, -0.1], tint: '#ffeeb0', away: 9 },
     ],
     'deep/library-behind': [
-        { ...LAMP, at: [[0.115, 0.575]], size: 0.42 },
+        { ...LAMP, at: [[0.115, 0.485]], size: 0.42 },
+        { ...FIRE, at: [[0.516, 0.68]], size: 0.42 },
         { ...DUST, at: [[0.26, 0.6], [0.34, 0.52], [0.2, 0.66]], tint: '#ffdf9e', away: 7 },
     ],
     // where a dragon is met; "-wide": the painting for wide windows (public/art/deep/<place>-wide-behind.webp)

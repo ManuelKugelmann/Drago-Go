@@ -5,7 +5,7 @@ import { artPath } from '../art.js';
 import { FOODS } from '../data/foods.js';
 import { berriesIn } from './basketful.js';
 import { crystalRow } from './crystals.js';
-import { LANTERNS, lanternString } from './lanterns.js';
+import { LANTERNS, lanternRack } from './lanterns.js';
 
 const WAIT = 1500; // ms the home waits for the pictures; later ones show the next time a thing is drawn
 // scripts/draw-toys.py; a game that is not here yet shows its drawn toy (toys.js)
@@ -62,7 +62,7 @@ const PAINTED = {
         needs: PAPERS,
         svg: ({ glow = [0, 0, 0] } = {}) => {
             const high = LANTERNS.tall, wide = (high * 100) / 124, hangs = (name, [x, y], light) => `<image href="${addresses.get(name)}" x="${x - wide / 2}" y="${y}" width="${wide}" height="${high}" opacity="${light}"/>`;
-            return `<radialGradient id="base-paperlight"><stop offset="0.15" stop-color="#ffdf9a" stop-opacity="0.75"/><stop offset="1" stop-color="#ffcf80" stop-opacity="0"/></radialGradient>${lanternString()}`
+            return `<radialGradient id="base-paperlight"><stop offset="0.15" stop-color="#ffdf9a" stop-opacity="0.75"/><stop offset="1" stop-color="#ffcf80" stop-opacity="0"/></radialGradient>${lanternRack()}`
                 + LANTERNS.at.map((at, i) => `<circle cx="${at[0]}" cy="${at[1] + high * 0.5}" r="25" fill="url(#base-paperlight)" opacity="${glow[i]}"/>${hangs(`paper-${i}`, at, 1)}${hangs(`paper-${i}-lit`, at, glow[i])}`).join('');
         },
     },

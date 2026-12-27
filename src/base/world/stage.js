@@ -240,7 +240,8 @@ export async function createWorldStage(canvas, world, arrival) {
         /** Something lies or flies there, as deep in the dark as who sleeps there; shade: it lies on the ground and throws a shadow; art: the name of its picture, if light shall fall on its form; glow: it is light, so strong. The picture never changes, unless it is live. */
         stand(key, picture, { at, width, height, below = 0, shade = false, art = null, live = false, glow = 0 }) {
             if (shade) { const under = shadowSheet({ at, width, height, sun: FROM_ABOVE, shade: 0.8 }); stage.sheet(`under-${key}`, { ...under, at: [under.at[0], at[1], under.at[2]] }); } else stage.remove(`under-${key}`);
-            stage.sheet(key, { ...(art ? rootedIn(art, height).sheet : {}), at, width, height, below, picture, glow, onTop: !deep, light: glow ? null : light.mates, shared: !live, form: art && deep && fidelity() !== 'light' ? formOfPicture(picture, art) : null, haze: [...AIR, Math.max(0, Math.min(0.4, -at[2] * 0.02))] });
+            const { below: sunk = 0, ...rooted } = art ? rootedIn(art, height).sheet : {}; // a stone lies in the ground, it does not hang over it
+            stage.sheet(key, { ...rooted, at, width, height, below: below || sunk, picture, glow, onTop: !deep, light: glow ? null : light.mates, shared: !live, form: art && deep && fidelity() !== 'light' ? formOfPicture(picture, art) : null, haze: [...AIR, Math.max(0, Math.min(0.4, -at[2] * 0.02))] });
             if (live) stage.repaint(key);
         },
         away(key) { stage.remove(key); stage.remove(`under-${key}`); },

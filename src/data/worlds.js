@@ -154,14 +154,14 @@ export const WORLDS = {
         seen: [{ x: 0.26, tall: 0.12 }, { x: 0.74, tall: 0.12 }],
         flight: flight(hollow('', '', 0.477)),
     },
-    // the library in the rock
+    // the library in the rock: a hearth at its far end, cushions, a rug, a ladder
     nook: {
         picture: { art: 'deep/library-behind', deep: 'library', eye: HOLLOWS, fov: 58, horizon: 0.6, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, wide: true },
-        light: { day: [1.1, 1.05, 1], night: [0.5, 0.54, 0.68, 0.2], there: { night: { things: [0.72, 0.66, 0.66, 0.1] } } },
-        glows: { dusk: [lamp([-1.6, 3.2, -4.5], LANTERN, 0.5, 6)], night: [lamp([-1.6, 3.2, -4.5], LANTERN, 1.1, 7)] }, // the painted lantern on the shelf
+        light: { day: [1.1, 1.05, 1], dusk: [0.96, 0.9, 0.9], night: [0.84, 0.78, 0.8], there: { night: { things: [0.94, 0.85, 0.8] } } }, // the fire goes on in the night
+        glows: [{ at: [0, 1.1, -9], color: [1, 0.55, 0.2], strength: 0.8, reach: 7 }, lamp([-1.6, 3.2, -4.5], LANTERN, 0.5, 6)], // the hearth, and the painted lantern on the shelf
         things: [],
-        homes: [{ x: 0.36, tall: 0.17 }, { x: 0.6, tall: 0.115 }],
-        stands: { goals: { x: 0.5, y: 0.655, size: 'lanterns', hangs: true }, lectern: { x: 0.56, y: 0.92 }, slate: { x: 0.74, y: 0.84, size: 'easel' } }, // on the ground no more than two have room between the shelves
+        homes: [{ x: 0.32, tall: 0.14 }, { x: 0.67, tall: 0.14 }],
+        stands: { goals: { x: 0.26, y: 0.875, size: 'lanterns' }, lectern: { x: 0.5, y: 0.935 }, slate: { x: 0.745, y: 0.85, size: 'easel' } },
         flight: flight(hollow('', '', 0.6)),
     },
 };

@@ -11,8 +11,8 @@ ART = Path(__file__).resolve().parent.parent / 'public/art'
 OUT = ART / 'base'
 WIDE = 480   # px of a view
 LARGE = 960  # px where the opening is large; through it about the middle half is seen, more when the child looks at it from the side
-LIGHTER = {'nests': 1.2, 'cave-forest': 1.16, 'cave-mountain': 1.16, 'nook': 1.25}  # what is dim in its painting, so that it invites one to go in
-VIEWS = {'nests': ('world-nests', 0, .54, .50, .77), 'play': ('cave-play', .08, .36, .92, .62), 'pantry': ('cave-pantry', .06, .42, .94, .72), 'nook': ('deep/library-behind', .02, .22, .98, .58),
+LIGHTER = {'nests': 1.2, 'cave-forest': 1.16, 'cave-mountain': 1.16, 'nook': 1.08}  # what is dim in its painting, so that it invites one to go in
+VIEWS = {'nests': ('world-nests', 0, .54, .50, .77), 'play': ('cave-play', .08, .36, .92, .62), 'pantry': ('cave-pantry', .06, .42, .94, .72), 'nook': ('deep/library-behind', .02, .4, .98, .76),
          **{f'cave-{kind}': (f'cave-{kind}-wide', .04, .22, .96, .96) for kind in ('fire', 'ice', 'water', 'desert', 'forest', 'mountain')}, 'sea': ('deep/island', .04, .08, .98, .98)}  # the painting, and the piece of it that shows best what is special there (left, top, right, bottom), never the sky: the caverns lie deep below the ground
 
 # The garden has no painting of its own: its meadow, trees and things, put together as they stand there. Things: picture, middle, foot, height (shares of the view)
