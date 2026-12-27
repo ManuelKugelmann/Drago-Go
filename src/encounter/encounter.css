@@ -87,7 +87,7 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 /* beside a task there is little room: the words stand in one line with it */
 .encounter-asking .encounter-bubble { width: max-content; max-width: min(340px, calc(100% - 24px)); padding: 5px 16px 7px; }
 .encounter-asking .encounter-bubble > :not(.encounter-question) { display: inline; margin: 0 2px; font-size: 17px; }
-.encounter-question { margin: 2px 0 3px; font-size: clamp(28px, 9vw, 40px); font-weight: 700; line-height: 1.15; }
+.encounter-question { white-space: pre-line; margin: 2px 0 3px; font-size: clamp(28px, 9vw, 40px); font-weight: 700; line-height: 1.15; }
 .encounter-question.long { font-size: clamp(21px, 6vw, 26px); line-height: 1.2; }
 .encounter-question.wordy { font-size: clamp(18px, 5.2vw, 22px); line-height: 1.25; }
 .encounter-bubble.pop { animation: encounter-pop 0.28s ease-out; }

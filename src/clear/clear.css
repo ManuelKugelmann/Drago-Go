@@ -19,7 +19,7 @@
 .clear-ask .clear-question.long { font-size: 20px; }
 /* the question, and in its place what is said after the answer */
 .clear-ask .clear-question { display: grid; align-items: center; }
-.clear-question > span { grid-area: 1 / 1; }
+.clear-question > span { grid-area: 1 / 1; white-space: pre-line; }
 .clear-question > .why { font-size: 16.5px; line-height: 1.2; }
 .clear-question > .after, .clear-question.answered > :not(.after) { visibility: hidden; }
 .clear-question.answered > .after { visibility: visible; }
