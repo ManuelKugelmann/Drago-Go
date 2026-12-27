@@ -18,6 +18,7 @@ import { bonesOf, HANDS_FROM, PIECE } from './rig.js';
 import { CARD, HIDE } from './shade.js';
 import { ROOTED } from './rooted.js';
 import { skinOf } from './skin.js';
+import { hinged } from './hinge.js';
 import { throated } from './throat.js';
 import { wornBy } from './worn.js';
 
@@ -69,7 +70,7 @@ export function shiftsOf(bones, { short, neck, tail = 0, arms = 0 }) {
  * -> { body: of bodyOf(), bones: as in bonesOf() with their new places, positions, normals, made: where each point was before (eyes, mouth and markings are drawn there), uvs, weights, rough, bones held, tones: [r, g, b, 1 and more if it has a colour of its own: how many rings from the root; else r: how near something grows on it], index, folds: { from, at, out } of the wings that can fold or null }
  */
 export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infinity, eyeSize = rig.eye?.size ?? 1 }) {
-    const { look } = dragon, body = agedBody(look, bodyOf(dragon, { growth, fed }), growth), bones = bonesOf(rig.bones), order = Object.fromEntries(bones.map(({ key }, i) => [key, i])), at = Object.fromEntries(bones.map((bone) => [bone.key, bone.at])), surface = throated(bound, bones, at), eye = eyeOf({ ...rig.sockets.eyeL, size: eyeSize, form: eyeballOf(dragon) });
+    const { look } = dragon, body = agedBody(look, bodyOf(dragon, { growth, fed }), growth), bones = bonesOf(rig.bones), order = Object.fromEntries(bones.map(({ key }, i) => [key, i])), at = Object.fromEntries(bones.map((bone) => [bone.key, bone.at])), { surface, hinge } = hinged(throated(bound, bones, at), bones, at, rig.cut), eye = eyeOf({ ...rig.sockets.eyeL, size: eyeSize, form: eyeballOf(dragon) });
     const spots = spotsOf(rig, dragon, body, growth), shifts = shiftsOf(bones, { ...body, neck: body.neck + (neckOf(look)?.long ?? 0) }), shiftAt = bones.map(({ key }) => shifts[key]), count = surface.positions.length / 3;
     const wings = wingsOf(look, body.wings), arm = add(at.wing2L, at.wing1L, -1), long = Math.hypot(...arm), spread = arm.map((value) => value / long), claws = rig.grow.claws, clawed = look?.claws === 'long' && Object.hasOwn(CLAWS, 'long') ? FEET.long : null;
     const horns = rig.grow.horns.map(({ line }) => line), hornLong = (LONGER_HORNS[dragon.species] ?? 1) * byAge(AGES.horns, growth) * body.horns;
@@ -268,7 +269,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
     lids.at.forEach((point, i) => {
         const k = sewn + i, holding = new Map(), tone = [0, 0];
         for (const [one, share] of lids.from[i]) {
-            for (let n = one * 4; n < one * 4 + 4; n++) if (pulls[n]) holding.set(holds[n], (holding.get(holds[n]) ?? 0) + pulls[n] * share);
+            for (let n = one * 4; n < one * 4 + 4; n++) if (pulls[n]) { const bone = lids.lid[i] && holds[n] === order.jaw ? order.head : holds[n]; holding.set(bone, (holding.get(bone) ?? 0) + pulls[n] * share); } // a yawn does not pull at its lids
             for (let n = 0; n < 2; n++) tone[n] += out.tones[one * 4 + n] * share;
             out.rough[k] += surface.rough[one] * share;
         }
@@ -283,7 +284,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
     const lift = [0, -soleOf(out, surface, order), 0]; // smaller paws of a grown one would hang in the air, the large ones of a young one go into the ground
     for (const all of [out.positions, folds.at]) for (let i = 1; i < all.length; i += 3) all[i] += lift[1];
     for (let i = 0; i < count; i++) if (belongs[i] === PIECE.body && out.positions[i * 3 + 1] < 0) out.positions[i * 3 + 1] *= FLAT; // the round heels of a baby
-    return { ...out, hide: hide.flatMap((i) => [...surface.uvs.subarray(i * 2, i * 2 + 2)]), hideFrom: hide[0], folds: folds.at.length ? folds : null, sewn: { from: sewn, of: lids.from }, lids: lids.tones, body, bones: bones.map((bone) => ({ ...bone, at: add(add(bone.at, shifts[bone.key]), lift) })), index: Uint16Array.from([...balls.corners.map((corner) => from + corner), ...lids.corners.map((corner) => sewn + corner), ...keptOf(rig, surface, hides, gone, fins, lids.gone), ...corners]) };
+    return { ...out, hide: hide.flatMap((i) => [...surface.uvs.subarray(i * 2, i * 2 + 2)]), hideFrom: hide[0], folds: folds.at.length ? folds : null, sewn: { from: sewn, of: lids.from }, lids: lids.tones, body, bones: bones.map((bone) => ({ ...bone, at: add(add(bone.key === 'jaw' && hinge ? hinge : bone.at, shifts[bone.key]), lift) })), index: Uint16Array.from([...balls.corners.map((corner) => from + corner), ...lids.corners.map((corner) => sewn + corner), ...keptOf(rig, surface, hides, gone, fins, lids.gone), ...corners]) };
 }
 
 /** What a horn grows out of: branches too come out of the one root in the skull, only the one on the brow has its own. */

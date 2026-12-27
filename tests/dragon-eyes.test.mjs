@@ -22,7 +22,7 @@ function formOf(net) {
     const raw = readFileSync(file(`${net}.bin`)), rig = JSON.parse(readFileSync(file(`${net}.json`)));
     return { rig, surface: surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)) };
 }
-const seated = ({ rig, surface }, dragon, growth) => ({ rig: seatedIn(rig, surface, dragon, eyesFor(rig, dragon, growth).size), surface });
+const seated = ({ rig, surface }, dragon, growth) => ({ rig: seatedIn(rig, surface, dragon, eyesFor(rig, dragon, growth).size, growth), surface });
 const madeOf = ({ rig, surface }, dragon, growth) => reshaped(rig, surface, dragon, { growth, fed: 0.65, colours: tintOf(dragon), eyeSize: eyesFor(rig, dragon, growth).size });
 const leftBall = ({ rough }) => { const all = [...rough].flatMap((one, i) => (one === EYEBALL ? [i] : [])); return all.slice(0, all.length / 2); };
 const sub = (a, b) => a.map((value, k) => value - b[k]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

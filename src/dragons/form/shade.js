@@ -310,6 +310,7 @@ ${bare ? `    if (card) there = clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3
     c = brushedOver(c, n, sunny, brushed, brushed * smoothstep(.0, .05, vAt.x - snoutFrom) * smoothstep(headAt.y - .17, headAt.y - .07, vAt.y)); // its snout comes forward, seen from the front too: lit along the bridge, its sides a step deeper
     if (hollows > 0.${bare ? ' && !card' : ''}) c = hollowed(c, covered > 0. ? paint.a : 1., ${bare ? '0.' : 'vTone.r'});
     c = mix(c, eye.rgb, eye.a);
+    if (!gl_FrontFacing${bare ? ' && !card' : ''}) c = mix(c * vec3(.56, .46, .50), mix(vec3(.60, .27, .28), vec3(.22, .07, .11), smoothstep(.05, .30, eyeSpot.y - vAt.y)), smoothstep(-1.1, -1.5, from.y / eyeSize)); // the inside of its cheeks, and what is behind its lids
     ${LAST}
 }`;
 

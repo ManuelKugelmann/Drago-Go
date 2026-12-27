@@ -43,7 +43,7 @@ const BROADEST = 0.064; // heights: a smile that pulls its corners higher would 
 const LEAN = 0.62, AHEAD = 0.67, COOL = [0.8, 0.85, 0.95];
 const BROWS = { rise: 0.01, frown: 0.017, lid: 0.22, sorry: 0.08, cock: 0.006, sad: 0.1 }; // what a mood does: heights its brow goes up, its inner end down, sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs; one brow higher than the other
 const SAME = { inner: ['LAID', 'HIDED', 'HEADED'], worn: ['HEADED'], winged: ['HIDED', 'HEADED'] }; // what makes no difference to a part: for that no other program is made
-const JAW = -0.34, UNCUT = -0.09, HEAD_BACK = 0.07, WORDS = 0.6; // turns when the mouth is wide open; up to there it opens for words, which do not shake its head
+const JAW = { words: -0.26, wide: -0.36 }, UNCUT = -0.09, HEAD_BACK = 0.12, WORDS = 0.6; // turns: up to WORDS its mouth opens for words, which do not shake its head, then wide, for a yawn or a bite
 const HOLLOWS = 0.6; // how much darker it is where little light gets in
 const LAMPS = 2; // so many lamps near by light it
 const OVER = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor }; // the thin edge of a card lies over what is behind it, else there would be a hole
@@ -144,7 +144,7 @@ const tipOf = ({ bones, sockets }, list) => { const last = ({ key }) => key === 
 /** dragon: { species, look, seed } with its growth: it is that one, with all it has of its own (only for a form with `grow`); left out: as its kind is. air: { uniforms, code } of the place, its code defines `vec3 airOver(vec3 c)` (haze, night; the uniforms are used as they are, not copied).
  -> { group, drawn: how much smaller it is to be shown for its build, stride: how far it goes in one round of 'walk', in its own height, pose({ action, time, look, nod, talk, shut, gaze: [right, up], -1..1, where its eyes look, spread: 0..1, how far wings that can fold are open on foot }), light({ width, height, line, view: towards the eye, sun?: where the light of the place comes from, lamps?: [{ at, color, strength }] near by }), skin(on), shadow(on), rests({ ground, shade, much }), dispose() } */
 export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fine = false, net: ready = null } = {}) {
-    const { map, skins, growths, head } = shared, rig = dragon && shared.rig.grow ? seatedIn(shared.rig, shared.surface, dragon, eyesFor(shared.rig, dragon, growth).size) : shared.rig, own = dragon && rig.grow ? ownOf(shared, dragon, ready ?? netOf(shared, dragon, { growth, fed, fine, colours: tintOf(dragon) }), growth) : null, geometry = own?.geometry ?? shared.geometry;
+    const { map, skins, growths, head } = shared, rig = dragon && shared.rig.grow ? seatedIn(shared.rig, shared.surface, dragon, eyesFor(shared.rig, dragon, growth).size, growth) : shared.rig, own = dragon && rig.grow ? ownOf(shared, dragon, ready ?? netOf(shared, dragon, { growth, fed, fine, colours: tintOf(dragon) }), growth) : null, geometry = own?.geometry ?? shared.geometry;
     const list = own?.bones ?? bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
     const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: tipOf(rig, list), fours: dragon?.look?.gait === 'four', neck: neckOf(dragon?.look), curls: TAIL_CURLS[dragon?.species], wings: rig.wings, folded: own?.folds ? WING_TYPES[dragon.look.wingType].rest.pose : null }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, cut = eyeCutOf(dragon ?? { species: shared.name }), iris = irisOf(dragon ?? { species: shared.name }), eyes = eyesFor(rig, own ? dragon : { species: shared.name }, own ? growth : 1), defines = { ...(own && { OWN: 1 }), ...(own?.laid && { LAID: 1 }), ...(own?.hided && { HIDED: 1 }), ...(head && { HEADED: 1 }) };
     for (const { key, up, at } of list) {
@@ -217,8 +217,9 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
             bones.head.position.y += skull[1];
             bones.wing1L.scale.setScalar(wide);
             bones.wing1R.scale.setScalar(wide);
-            bones.jaw.rotation.z = (rig.cut ? JAW : UNCUT) * talk;
-            bones.head.rotation.z += HEAD_BACK * Math.max(0, talk - WORDS) / (1 - WORDS);
+            const agape = Math.max(0, talk - WORDS) / (1 - WORDS);
+            bones.jaw.rotation.z = rig.cut ? JAW.words * talk + JAW.wide * agape : UNCUT * talk;
+            bones.head.rotation.z += HEAD_BACK * agape;
             uniforms.open.value = talk;
             uniforms.shut.value = shut;
             uniforms.glad.value = glad;

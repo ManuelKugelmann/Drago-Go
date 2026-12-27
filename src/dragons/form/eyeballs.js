@@ -56,7 +56,7 @@ const HOLLOW = { from: 0.62, rises: 0.22, rest: 0.3, ends: [1.7, 2.9] }; // halv
 /** Nothing of its face stands before its eyes: the skin round both lies in a shallow hollow. Changes `positions`. */
 export function hollowed(positions, { pieces, rough }, { half, middle, axes, form }) {
     for (let i = 0; i < pieces.length; i++) {
-        if (pieces[i] !== PIECE.body || rough[i] < 0 || rough[i] > 1.5) continue;
+        if (pieces[i] !== PIECE.body || rough[i] < 0 || rough[i] >= EYEBALL) continue;
         const z = positions[i * 3 + 2], side = z < 0 ? -1 : 1, off = [positions[i * 3] - middle[0], positions[i * 3 + 1] - middle[1], z * side - middle[2]];
         if (Math.hypot(...off) > HOLLOW.ends[1] * 1.5 * half) continue;
         const [ahead, up, aside] = axes.map((axis, k) => dot(off, axis) / form[k] / half), wide = Math.hypot(up, aside), over = ahead - HOLLOW.from - HOLLOW.rises * wide;
