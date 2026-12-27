@@ -3,6 +3,7 @@
 import { integer, pick } from './chance.js';
 import { typed, tapped } from './answers.js';
 import { whole } from './notation.js';
+import { divideWhy, minusWhy, pairWhy, plusWhy, restWhy, tensWhy, thousandsWhy, timesWhy } from './why.js';
 
 const LARGEST_FACTOR = 10;
 const TEN_THOUSAND = 10_000;
@@ -10,13 +11,13 @@ const TEN_THOUSAND = 10_000;
 export function plus(random, { max }) {
     const sum = integer(random, 2, max);
     const a = integer(random, 1, sum - 1);
-    return typed(`${a} + ${sum - a}`, sum);
+    return typed(`${a} + ${sum - a}`, sum, plusWhy(a, sum - a));
 }
 
 export function minus(random, { max }) {
     const a = integer(random, 2, max);
     const b = integer(random, 1, a - 1);
-    return typed(`${a} − ${b}`, a - b);
+    return typed(`${a} − ${b}`, a - b, minusWhy(a, b));
 }
 
 // "Verliebte Zahlen": what is there and what is missing to 10, 20, 100 or 1000. Mostly the round number the grade is at home with.
@@ -24,13 +25,13 @@ const WHOLES = [{ to: 20, wholes: [10, 10, 20] }, { to: 100, wholes: [20, 100, 1
 export function numberPairs(random, { max }) {
     const whole = pick(random, WHOLES.find(({ to }) => max <= to).wholes), step = whole / 100 > 1 ? 50 : 1;
     const there = integer(random, 1, whole / step - 1) * step;
-    return typed(`${there} + ? = ${whole}`, whole - there);
+    return typed(`${there} + ? = ${whole}`, whole - there, pairWhy(there, whole));
 }
 
 export function times(random) {
     const a = integer(random, 2, LARGEST_FACTOR);
     const b = integer(random, 2, LARGEST_FACTOR);
-    return typed(`${a} · ${b}`, a * b);
+    return typed(`${a} · ${b}`, a * b, timesWhy(a, b));
 }
 
 // The times tables backwards, as dividing or with the other number missing ("7 · ? = 56"). With `rows` (grade 2) only the core rows: one of the two numbers is from them.
@@ -38,7 +39,8 @@ export function divide(random, { rows } = {}) {
     let divisor = rows ? pick(random, rows) : integer(random, 2, LARGEST_FACTOR);
     let result = integer(random, rows ? 2 : 1, LARGEST_FACTOR);
     if (rows && (divisor === 1 || integer(random, 0, 1))) [divisor, result] = [result, divisor];
-    return integer(random, 0, 2) ? typed(`${divisor * result} : ${divisor}`, result) : typed(`${divisor} · ? = ${divisor * result}`, result);
+    const all = divisor * result, why = divideWhy(all, divisor);
+    return integer(random, 0, 2) ? typed(`${all} : ${divisor}`, result, why) : typed(`${divisor} · ? = ${all}`, result, why);
 }
 
 export function remainder(random) {
@@ -51,14 +53,14 @@ export function remainder(random) {
         show(result + 1, rest),
         show(result, otherRest),
         show(result - 1, rest),
-    ]);
+    ], restWhy(divisor * result + rest, divisor));
 }
 
 // Tens times a table number: 30 · 7 and, with `tensTimesTens` (from grade 4), 40 · 60.
 export function timesTens(random, { tensTimesTens }) {
     const a = integer(random, 2, 9) * 10;
     const b = integer(random, 2, 9) * (tensTimesTens && integer(random, 0, 1) ? 10 : 1);
-    return typed(`${a} · ${b}`, a * b);
+    return typed(`${a} · ${b}`, a * b, tensWhy(a, b));
 }
 
 // Round numbers up to a million – too long for the pad, so the answer is tapped.
@@ -70,5 +72,5 @@ export function largeNumbers(random) {
     const answer = adding ? sum : b;
     const question = adding ? `${whole(a)} + ${whole(b)}` : `${whole(sum)} − ${whole(a)}`;
     const wrong = [answer + TEN_THOUSAND, answer - TEN_THOUSAND, answer + 10 * TEN_THOUSAND].filter((each) => each > 0);
-    return tapped(random, `${question} = ?`, whole(answer), wrong.map(whole));
+    return tapped(random, `${question} = ?`, whole(answer), wrong.map(whole), thousandsWhy(adding ? a : sum, adding ? b : a, adding));
 }

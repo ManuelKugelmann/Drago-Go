@@ -1,7 +1,7 @@
 // Questions as they are shown (src/tasks/question.js).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { questionText } from '../src/tasks/question.js';
+import { answeredText, questionText, whyText } from '../src/tasks/question.js';
 
 test('a gap stays with the word behind it, a sum with its question mark', () => {
     assert.equal(questionText({ input: 'choice', question: 'der, die oder das? ___ Eis' }), 'der, die oder das? ___\u00a0Eis');
@@ -12,4 +12,16 @@ test('a gap stays with the word behind it, a sum with its question mark', () => 
 test('what is asked and the sentence it is about have a line each', () => {
     assert.equal(questionText({ input: 'choice', question: 'Was passt?  Mia ___ das Tor. (treffen)' }), 'Was passt?\nMia ___\u00a0das Tor. (treffen)');
     assert.equal(questionText({ input: 'choice', question: 'Welches Wort ist ein Nomen?' }), 'Welches Wort ist ein Nomen?');
+});
+
+test('with its answer a sum is whole, a question in words stays as it is', () => {
+    assert.equal(answeredText({ input: 'number', question: '7 · 8', answer: '56' }), '7 · 8 = 56');
+    assert.equal(answeredText({ input: 'number', question: '37 + ? = 100', answer: '63' }), '37 + 63 = 100');
+    assert.equal(answeredText({ input: 'choice', question: '24 : 5 = ?', answer: '4 Rest 4' }), '24 : 5 = 4 Rest 4');
+    assert.equal(answeredText({ input: 'choice', question: 'Welches Wort ist ein Nomen?', answer: 'Hund' }), 'Welches Wort ist ein Nomen?');
+});
+
+test('a sum in an explanation stays on one line, the words around it may break', () => {
+    assert.equal(whyText({ why: 'Zerlege: 5 · 8 = 40 und 2 · 8 = 16.' }), 'Zerlege: 5\u00a0·\u00a08\u00a0=\u00a040 und 2\u00a0·\u00a08\u00a0=\u00a016.');
+    assert.equal(whyText({ why: '4 · 6 = 24. Verschiedene Vorzeichen: minus. (−4) · 6 = −24.' }), '4\u00a0·\u00a06\u00a0=\u00a024. Verschiedene Vorzeichen: minus. (−4)\u00a0·\u00a06\u00a0=\u00a0−24.');
 });

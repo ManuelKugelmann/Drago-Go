@@ -2,7 +2,7 @@
 // answer (tasks/entry.js), or stones with words to tap.
 import './answers.css';
 import { afterKey, shownNumber } from '../tasks/entry.js';
-import { questionText } from '../tasks/question.js';
+import { answeredText, questionText, whyText } from '../tasks/question.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { asked, closed } from '../storage/learned.js';
 import { kitMark } from '../kit/kit.js';
@@ -13,7 +13,7 @@ let recent = []; // the last few tasks, with any dragon, so the same one does no
 
 /**
  * onAnswer(correct, input): after every answer, input: what was tapped or typed; what follows is up to the caller. onClose(): the child puts the task away.
- * -> { node: the answers, question: what the dragon says, ask(): a new task, again(input): the same one once more, showRight(), lock(on) }
+ * -> { node: the answers, question: what the dragon says, ask(): a new task, again(input): the same one once more, showRight(), explain(next): how it is worked out, lock(on) }
  */
 export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
     const node = document.createElement('div');
@@ -33,7 +33,8 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
             <button type="button" data-key="back" class="secondary" aria-label="Löschen">${BACK_SIGN}</button>
             <button type="button" data-key="0">0</button>
             <button type="button" data-key="ok" aria-label="Fertig">${kitMark('tick', '✓')}</button>
-        </div>`;
+        </div>
+        <button type="button" class="encounter-on" hidden>Weiter</button>`;
     const question = document.createElement('p');
     question.className = 'encounter-question';
     question.setAttribute('role', 'status');
@@ -86,7 +87,8 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
     const typed = (event) => {
         if (node.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
         const key = /^\d$/.test(event.key) ? event.key : { Backspace: 'back', '-': '−', ',': ',', '.': ',', Enter: event.target.closest?.('button') ? null : 'ok' }[event.key];
-        if (key) press(key);
+        if (key === 'ok' && node.classList.contains('encounter-explained')) $('.encounter-on').click();
+        else if (key) press(key);
     };
     window.addEventListener('keydown', typed);
     $('.encounter-away').addEventListener('click', onClose);
@@ -100,6 +102,8 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
             [entry, at, locked, solved] = [(task.entry?.numbers ?? ['']).map(() => ''), 0, false, false];
             const isChoice = !task.entry;
             question.textContent = questionText(task);
+            node.classList.remove('encounter-explained');
+            $('.encounter-on').hidden = true;
             // big type only for a short sum; a sentence to read is set smaller, a long one smaller still
             question.classList.toggle('long', task.input === 'choice' || task.question.length > 14);
             question.classList.toggle('wordy', task.question.length > 36);
@@ -133,6 +137,22 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
                 showEntry(true);
             }
             if (shown) (solved ? cheer : hop)(shown);
+        },
+        /** After the last miss: the right answer, and in the bubble the sum with its answer and how one gets there. "Weiter" lies where the answers were; next(): the child has read it. */
+        explain(next) {
+            locked = true;
+            this.showRight();
+            const why = document.createElement('span'), on = $('.encounter-on'), free = task.entry ? $('.encounter-pad') : [...$('.encounter-choices').children].findLast((button) => button.textContent !== task.answer);
+            why.className = 'encounter-why';
+            why.textContent = whyText(task);
+            question.textContent = answeredText(task);
+            question.classList.toggle('wordy', question.textContent.length > 36);
+            question.append(why);
+            node.classList.add('encounter-explained');
+            on.hidden = false;
+            on.style.top = `${free.offsetTop + (free.offsetHeight - on.offsetHeight) / 2}px`;
+            on.onclick = next;
+            arrive([on]);
         },
         lock(on) { locked = on; },
         leave() { window.removeEventListener('keydown', typed); },

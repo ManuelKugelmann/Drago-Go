@@ -14,6 +14,7 @@ import { LANGUAGE_KINDS } from '../data/tasks/index.js';
 import { MORE } from '../data/tasks/more.js';
 import { KIND_NAMES } from '../data/topics.js';
 import { rightOrders, written } from '../games/sentence/rules.js';
+import { explained } from '../tasks/language.js';
 import { levelOf } from '../tasks/topics.js';
 
 export const GRADES = Array.from({ length: HIGHEST_GRADE }, (_, at) => at + 1);
@@ -34,9 +35,9 @@ function itemRows(kind, id, grades) {
     }
     return kind.items.map((item) => {
         const question = filled(kind.question, item), row = { ref: `${id}/${nameOf(item)}`, question, also: item.also ?? [], grades: asked(item) };
-        if (kind.shape === 'sort') return { ...row, right: item.group, wrong: kind.groups.filter((group) => group !== item.group && !row.also.includes(group)) };
+        if (kind.shape === 'sort') return { ...row, right: item.group, why: explained(kind, item, item.group), wrong: kind.groups.filter((group) => group !== item.group && !row.also.includes(group)) };
         const [right, ...wrong] = item.forms;
-        return { ...row, right, wrong: [...wrong, ...(MORE[id]?.get(item.word ?? item.text) ?? [])] };
+        return { ...row, right, why: explained(kind, item, right), wrong: [...wrong, ...(MORE[id]?.get(item.word ?? item.text) ?? [])] };
     });
 }
 

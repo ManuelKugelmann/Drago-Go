@@ -29,7 +29,6 @@ import { kitMark } from '../kit/kit.js';
 import { groundSigns } from '../kit/grounded.js';
 import { lights } from '../kit/lights.js';
 import { asSignpost } from '../signpost.js';
-import { READ_MISSED, pause } from '../pause.js';
 import { likes } from '../storage/learned.js';
 import { sayTo } from '../storage/players.js';
 import { load, update } from '../storage/storage.js';
@@ -268,11 +267,11 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 return;
             }
             if (result.step === 'swap') {
-                // the right answer is seen before another task comes
-                panel.showRight();
-                say('Die war knifflig. Schau, das ist richtig.');
-                panel.lock(true);
-                pause(sheet, READ_MISSED, () => { say('Probier diese hier!'); panel.ask(); speech = 0; measure(); });
+                // how it is worked out, before another task comes
+                say('Die war knifflig. So geht es:');
+                panel.explain(() => { say('Probier diese hier!'); panel.ask(); speech = 0; measure(); });
+                speech = 0;
+                measure();
             } else {
                 panel.again(input);
                 say('Fast! Versuch es nochmal.');

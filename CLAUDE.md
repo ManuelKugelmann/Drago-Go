@@ -31,7 +31,7 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 - **Nintendo-level gentleness**: nothing scary, nothing dies; a wrong answer means "try again" and takes a
   little of the dragon's contentment (half a lamp of ten), nothing else. No shop, no paid currency, no ads.
 - **Tasks first** (owner, 2026-12-27): three quarters of the time in the game belong to tasks. They come in runs (one sheet, the next by itself), maths answers
-  are typed instead of picked, a wrong answer is explained, and nothing is given for nothing: berries, stars and growth come from tasks, never from walking or driving alone.
+  are typed instead of picked, a wrong answer is explained, and berries are only had for tasks, never for walking or driving alone.
 - **Offline**: after the first visit everything works without a network, with the map around Fürstenfeldbruck built in
   (`public/map/town.bin`, made by `scripts/area/pack.mjs`). Whatever a screen needs is in the precache (`vite.config.js`). The location
   comes from GPS, offline too; only a device that has no location lets the child walk by tapping the map. In the hollow world, an invented land on the

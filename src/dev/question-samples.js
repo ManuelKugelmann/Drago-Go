@@ -47,7 +47,7 @@ function mathsRows(kind, seed) {
         }
         const each = Math.max(LEAST, Math.ceil(ABOUT / ways.size));
         return [...ways.values()].flatMap((tasks) => [...tasks.values()].slice(0, each)).map((task) => ({
-            ref: `${kind}/${task.question}`, question: questionText(task).replaceAll('\n', ' '), right: task.answer, wrong: (task.choices ?? []).filter((one) => one !== task.answer), also: [], grades,
+            ref: `${kind}/${task.question}`, question: questionText(task).replaceAll('\n', ' '), right: task.answer, wrong: (task.choices ?? []).filter((one) => one !== task.answer), also: [], why: task.why, grades,
         }));
     });
     return joined(rows);

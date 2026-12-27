@@ -11,8 +11,8 @@ THICK = 7  # px: how thick the board is seen from a little below
 wood = Image.open(ART / 'name-sign.webp').convert('RGBA'); rng = np.random.default_rng(3)
 
 def shape(lower=0):
-    """the outline: the point to the left, the shaft half as high as the head, all a little crooked, as sawn by hand"""
-    points = [(4, 91), (32, 62), (63, 32), (67, 35), (66, 67), (108, 65.5), (150, 66.5), (143, 91), (151, 114), (106, 115.5), (66, 114), (67.5, 146), (63, 149), (31, 120)]
+    """the outline: a large point to the left with its corners swept back, a slim shaft a quarter as high, all a little crooked, as sawn by hand"""
+    points = [(3, 83), (36, 49), (75, 16), (81, 21), (74, 68.5), (112, 67.5), (153, 69), (150, 83.5), (153, 98), (112, 99), (74, 98), (81, 145), (75, 149), (35, 117)]
     mask = Image.new('L', (SIDE * FINE, SIDE * FINE)); ImageDraw.Draw(mask).polygon([(x * FINE, (y + lower) * FINE) for x, y in points], fill=255)
     return mask.filter(ImageFilter.GaussianBlur(1.6 * FINE)).point(lambda v: 255 if v > 127 else 0)  # the corners a little round
 
@@ -27,7 +27,7 @@ picture.paste(line, mask=under); picture.paste(edge, mask=smaller(under, 1.1)); 
 inner = np.asarray(smaller(board, 1.1), np.float32) / 255; soft = np.asarray(smaller(board, 1.1).filter(ImageFilter.GaussianBlur(2.2 * FINE)), np.float32) / 255; slope = np.gradient(soft, axis=0) * FINE * 6
 paint = np.asarray(picture, np.float32).copy(); paint[..., :3] = np.clip(paint[..., :3] * (1 + inner * np.clip(slope, -.34, .30))[..., None], 0, 255); picture = Image.fromarray(paint.astype(np.uint8))
 draw = ImageDraw.Draw(picture)
-x, y = 79, 77  # the nail its rope is tied to, over the middle of its weight
+x, y = 91, 77  # the nail its rope is tied to, over the middle of its weight
 for r, colour in ((3.8, (52, 32, 18, 255)), (2.3, (104, 78, 50, 255))): draw.ellipse([(x - r) * FINE, (y - r) * FINE, (x + r) * FINE, (y + r) * FINE], fill=colour)
 picture.resize((SIDE, SIDE), Image.LANCZOS).save(ART / 'way-out.webp', quality=88, method=6)
 

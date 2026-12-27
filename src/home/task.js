@@ -1,5 +1,5 @@
 // Tasks for a befriended dragon, asked over the home, the map or the adventure: the dragon stands in the place it comes from and asks in its bubble. Several come in
-// one run, the next one by itself. Wrong answers only mean "try again"; after two misses the right answer is shown and another task comes.
+// one run, the next one by itself. Wrong answers only mean "try again"; after two misses the dragon explains how it is worked out, and another task comes.
 import '../base/world/bubbles.css';
 import '../encounter/encounter.css';
 import './home.css';
@@ -15,7 +15,6 @@ import { FAIR } from '../map/weather.js';
 import { buildScene, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
 import { lights } from '../kit/lights.js';
-import { pause, READ_MISSED } from '../pause.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { likes } from '../storage/learned.js';
 
@@ -118,10 +117,10 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
                 say(TASK_TEXT.again);
                 return;
             }
-            panel.lock(true);
-            panel.showRight();
             say(TASK_TEXT.shown);
-            pause(sheet, READ_MISSED, () => next(TASK_TEXT.other));
+            panel.explain(() => next(TASK_TEXT.other));
+            speech = 0;
+            measure();
         }
         /** After a right answer: the next task, or the end of the run. line: what it has to tell, that it has grown. */
         function follow(line) {

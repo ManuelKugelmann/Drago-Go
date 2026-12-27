@@ -4,6 +4,9 @@
 export const READ_RIGHT = 1200; // ms to see a right answer
 export const READ_MISSED = 3200; // ms to read what was right after a miss
 
+/** ms to read a line about it, for a child that has not read for long */
+export const toRead = (text) => Math.max(READ_MISSED, 1500 + 85 * text.length);
+
 const TAP_FROM = 350; // ms before a tap counts, so the tap that gave the answer does not skip the pause
 
 /**

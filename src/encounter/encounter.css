@@ -54,6 +54,7 @@
     inset: 0 0 auto;
     padding-bottom: 16px; /* VEIL in encounter.js, a bubble may lie on that much */
 }
+@media (min-width: 301px) { .encounter-top { grid-template-columns: minmax(var(--way), 1fr) minmax(0, auto) minmax(var(--way), 1fr); } } /* the name in the middle, whether the camera hangs there or not */
 .encounter-top button { min-height: 48px; margin-top: var(--at-top); }
 .encounter-who { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
 .encounter h2 { max-width: 100%; }
@@ -91,6 +92,7 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 .encounter-question { white-space: pre-line; margin: 2px 0 3px; font-size: clamp(28px, 9vw, 40px); font-weight: 700; line-height: 1.15; }
 .encounter-question.long { font-size: clamp(21px, 6vw, 26px); line-height: 1.2; }
 .encounter-question.wordy { font-size: clamp(18px, 5.2vw, 22px); line-height: 1.25; }
+.encounter-why { display: block; margin-top: 4px; font-size: 17px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
 .encounter-bubble.pop { animation: encounter-pop 0.28s ease-out; }
 .encounter:not(.encounter-here) :is(.encounter-bubble, .world-wishes) { visibility: hidden; }
 .encounter-moving:not(.encounter-peeping) .encounter-bubble, .encounter-moving .world-wishes { visibility: hidden; }
@@ -107,6 +109,7 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
     .encounter-asking .encounter-bubble > :not(.encounter-question) { font-size: 22px; }
     .encounter-question.long { font-size: 30px; }
     .encounter-question.wordy { font-size: 26px; }
+    .encounter-why { font-size: 21px; }
     .encounter-stars { height: 25px; }
     .encounter-stars .lights { --lamp: 19px; }
     .encounter-category { font-size: 16px; line-height: 18px; }
@@ -122,6 +125,10 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 /* a small phone with large writing: the dragon needs the height more than its category does; the lamps stay, small, under the name */
 @media (max-aspect-ratio: 1/1) and (max-height: 480px) {
     .encounter-asking .encounter-category { display: none; }
+    .encounter-bubble:has(.encounter-why) > .world-says { display: none; } /* how it is worked out needs the room */
+    .encounter-question:has(.encounter-why) { font-size: 24px; }
+    .encounter-question:has(.encounter-why):is(.long, .wordy) { font-size: 16px; }
+    .encounter-why { font-size: 14px; line-height: 1.2; }
     .encounter-asking .encounter-stars { height: 14px; margin-top: -2px; }
     .encounter-asking .encounter-stars .lights { --lamp: 12px; }
 }
@@ -131,6 +138,7 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
     .encounter-question { font-size: 26px; }
     .encounter-question.long { font-size: 20px; }
     .encounter-question.wordy { font-size: 17px; line-height: 1.2; }
+    .encounter-why { font-size: 15.5px; }
 }
 
 /* A low window (a phone on its side): what it wishes for stands beside the dragon on its own line, and the words are written over the

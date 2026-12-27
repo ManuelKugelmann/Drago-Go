@@ -4,75 +4,75 @@
 //   1/2, 2.2: corners, edges and faces of plane shapes and solids.
 //   3/4, 3.1 and 3.2: km, mm, kg, g, l, ml, s; the comma for € and m; 1/2, 1/4, 3/4 of everyday measures. 2.2 and 2.3: right angle, symmetry, nets.
 //   1/2 and 3/4, 3.3: problems with quantities. They start in grade 2 here: a child in grade 1 has to read them first.
-// from: the grade in which an item starts. forms: [right, wrong, wrong]. Texts stay under 70 letters.
+// from: the grade in which an item starts. forms: [right, wrong, wrong]. why: how one can tell, for a child that has missed it. Texts stay under 70 letters.
 
 /** What one knows about sizes: a wrong answer is off by so much that it cannot be meant. */
 export const KNOWN = {
     money: [
-        { from: 2, text: 'Wie viele Cent sind 1 €?', forms: ['100 ct', '10 ct', '60 ct'] },
-        { from: 2, text: 'Was kostet eine Kugel Eis ungefähr?', forms: ['2 €', '2 ct', '50 €'] },
-        { from: 2, text: 'Was kostet ein Kinderfahrrad ungefähr?', forms: ['200 €', '2 €', '20 ct'] },
-        { from: 2, text: 'Welche Münze gibt es nicht?', forms: ['3 €', '2 €', '50 ct'] },
-        { from: 2, text: 'Welchen Geldschein gibt es nicht?', forms: ['30 €', '10 €', '50 €'] }
+        { from: 2, text: 'Wie viele Cent sind 1 €?', forms: ['100 ct', '10 ct', '60 ct'], why: '100 Cent ergeben zusammen 1 Euro.' },
+        { from: 2, text: 'Was kostet eine Kugel Eis ungefähr?', forms: ['2 €', '2 ct', '50 €'], why: 'Dafür reicht eine Münze: ungefähr 2 €.' },
+        { from: 2, text: 'Was kostet ein Kinderfahrrad ungefähr?', forms: ['200 €', '2 €', '20 ct'], why: 'Ein Fahrrad ist teuer: ungefähr 200 €.' },
+        { from: 2, text: 'Welche Münze gibt es nicht?', forms: ['3 €', '2 €', '50 ct'], why: 'Es gibt Münzen zu 1 € und 2 €. 3 € legt man aus beiden zusammen.' },
+        { from: 2, text: 'Welchen Geldschein gibt es nicht?', forms: ['30 €', '10 €', '50 €'], why: 'Es gibt Scheine zu 5, 10, 20 und 50 €. 30 € legt man aus zweien.' }
     ],
     lengths: [
-        { from: 2, text: 'Wie hoch ist eine Tür ungefähr?', forms: ['2 m', '20 cm', '20 m'] },
-        { from: 2, text: 'Wie lang ist ein neuer Bleistift ungefähr?', forms: ['18 cm', '2 cm', '2 m'] },
-        { from: 2, text: 'Wie breit ist dein Daumen ungefähr?', forms: ['1 cm', '10 cm', '1 m'] },
-        { from: 2, text: 'Wie lang ist ein Auto ungefähr?', forms: ['4 m', '40 cm', '40 m'] },
-        { from: 2, text: 'Wie lang ist ein Bett ungefähr?', forms: ['2 m', '20 cm', '10 m'] },
-        { from: 3, text: 'Wie lang ist ein Marienkäfer ungefähr?', forms: ['7 mm', '7 cm', '7 m'] },
-        { from: 3, text: 'Wie dick ist eine 1-€-Münze ungefähr?', forms: ['2 mm', '2 cm', '20 cm'] },
-        { from: 3, text: 'Wie weit gehst du in 15 Minuten ungefähr?', forms: ['1 km', '100 km', '10 m'] },
-        { from: 3, text: 'Wie lang ist das Becken im Hallenbad ungefähr?', forms: ['25 m', '25 cm', '25 km'] },
-        { from: 4, text: 'Wie hoch ist die Zugspitze ungefähr?', forms: ['3 000 m', '300 m', '30 km'] }
+        { from: 2, text: 'Wie hoch ist eine Tür ungefähr?', forms: ['2 m', '20 cm', '20 m'], why: 'Ein Erwachsener passt gerade durch: ungefähr 2 m.' },
+        { from: 2, text: 'Wie lang ist ein neuer Bleistift ungefähr?', forms: ['18 cm', '2 cm', '2 m'], why: 'Er ist etwas länger als deine Hand: ungefähr 18 cm.' },
+        { from: 2, text: 'Wie breit ist dein Daumen ungefähr?', forms: ['1 cm', '10 cm', '1 m'], why: 'Halte ihn ans Lineal: ungefähr 1 cm.' },
+        { from: 2, text: 'Wie lang ist ein Auto ungefähr?', forms: ['4 m', '40 cm', '40 m'], why: 'Etwa vier große Schritte: ungefähr 4 m.' },
+        { from: 2, text: 'Wie lang ist ein Bett ungefähr?', forms: ['2 m', '20 cm', '10 m'], why: 'Ein Erwachsener passt hinein: ungefähr 2 m.' },
+        { from: 3, text: 'Wie lang ist ein Marienkäfer ungefähr?', forms: ['7 mm', '7 cm', '7 m'], why: 'Er ist kleiner als dein Fingernagel: ungefähr 7 mm.' },
+        { from: 3, text: 'Wie dick ist eine 1-€-Münze ungefähr?', forms: ['2 mm', '2 cm', '20 cm'], why: 'Zwei kleine Striche auf dem Lineal: ungefähr 2 mm.' },
+        { from: 3, text: 'Wie weit gehst du in 15 Minuten ungefähr?', forms: ['1 km', '100 km', '10 m'], why: 'In einer Stunde gehst du etwa 4 km, in 15 Minuten ungefähr 1 km.' },
+        { from: 3, text: 'Wie lang ist das Becken im Hallenbad ungefähr?', forms: ['25 m', '25 cm', '25 km'], why: 'Eine Bahn ist meist 25 m lang.' },
+        { from: 4, text: 'Wie hoch ist die Zugspitze ungefähr?', forms: ['3 000 m', '300 m', '30 km'], why: 'Sie ist der höchste Berg Deutschlands: fast 3 000 m.' }
     ],
     timeSpans: [
-        { from: 2, text: 'Wie viele Tage hat eine Woche?', forms: ['7', '5', '10'] },
-        { from: 2, text: 'Wie viele Monate hat ein Jahr?', forms: ['12', '10', '7'] },
-        { from: 2, text: 'Wie viele Minuten hat eine Stunde?', forms: ['60', '100', '24'] },
-        { from: 2, text: 'Wie lange putzt du dir die Zähne?', forms: ['3 min', '3 h', '3 Tage'] },
-        { from: 2, text: 'Wie lange dauert eine Schulstunde?', forms: ['45 min', '5 min', '5 h'] },
-        { from: 2, text: 'Welcher Monat kommt nach Juni?', forms: ['Juli', 'Mai', 'August'] },
-        { from: 2, text: 'Welcher Monat kommt vor April?', forms: ['März', 'Mai', 'Februar'] },
-        { from: 2, text: 'Welcher Tag kommt nach Mittwoch?', forms: ['Donnerstag', 'Dienstag', 'Freitag'] },
-        { from: 2, text: 'Welcher Tag kommt vor Montag?', forms: ['Sonntag', 'Dienstag', 'Samstag'] },
-        { from: 3, text: 'Wie viele Sekunden hat eine Minute?', forms: ['60', '100', '24'] },
-        { from: 3, text: 'Wie viele Stunden hat ein Tag?', forms: ['24', '12', '60'] }
+        { from: 2, text: 'Wie viele Tage hat eine Woche?', forms: ['7', '5', '10'], why: 'Von Montag bis Sonntag sind es 7 Tage.' },
+        { from: 2, text: 'Wie viele Monate hat ein Jahr?', forms: ['12', '10', '7'], why: 'Von Januar bis Dezember sind es 12 Monate.' },
+        { from: 2, text: 'Wie viele Minuten hat eine Stunde?', forms: ['60', '100', '24'], why: 'Der große Zeiger läuft einmal ganz herum: 60 Minuten.' },
+        { from: 2, text: 'Wie lange putzt du dir die Zähne?', forms: ['3 min', '3 h', '3 Tage'], why: 'Ungefähr so lang wie ein Lied: 3 min.' },
+        { from: 2, text: 'Wie lange dauert eine Schulstunde?', forms: ['45 min', '5 min', '5 h'], why: 'Sie ist kürzer als eine ganze Stunde: 45 min.' },
+        { from: 2, text: 'Welcher Monat kommt nach Juni?', forms: ['Juli', 'Mai', 'August'], why: 'Sag sie der Reihe nach: Mai, Juni, Juli, August.' },
+        { from: 2, text: 'Welcher Monat kommt vor April?', forms: ['März', 'Mai', 'Februar'], why: 'Sag sie der Reihe nach: Februar, März, April, Mai.' },
+        { from: 2, text: 'Welcher Tag kommt nach Mittwoch?', forms: ['Donnerstag', 'Dienstag', 'Freitag'], why: 'Sag sie der Reihe nach: Dienstag, Mittwoch, Donnerstag, Freitag.' },
+        { from: 2, text: 'Welcher Tag kommt vor Montag?', forms: ['Sonntag', 'Dienstag', 'Samstag'], why: 'Sag sie der Reihe nach: Samstag, Sonntag, Montag, Dienstag.' },
+        { from: 3, text: 'Wie viele Sekunden hat eine Minute?', forms: ['60', '100', '24'], why: 'Der Sekundenzeiger läuft einmal ganz herum: 60 Sekunden.' },
+        { from: 3, text: 'Wie viele Stunden hat ein Tag?', forms: ['24', '12', '60'], why: 'Der kleine Zeiger läuft zweimal herum: 12 + 12 = 24 Stunden.' }
     ],
     weights: [
-        { from: 3, text: 'Wie schwer ist eine Tafel Schokolade?', forms: ['100 g', '1 g', '10 kg'] },
-        { from: 3, text: 'Wie schwer ist eine Packung Mehl?', forms: ['1 kg', '10 g', '100 kg'] },
-        { from: 3, text: 'Wie schwer ist ein Hühnerei ungefähr?', forms: ['60 g', '1 g', '6 kg'] },
-        { from: 3, text: 'Wie schwer ist ein Apfel ungefähr?', forms: ['150 g', '2 g', '15 kg'] },
-        { from: 3, text: 'Wie schwer ist ein Kind in der 3. Klasse ungefähr?', forms: ['30 kg', '3 kg', '300 kg'] },
-        { from: 3, text: 'Wie schwer ist eine Katze ungefähr?', forms: ['4 kg', '40 g', '40 kg'] },
-        { from: 3, text: 'Wie schwer ist ein Brief ungefähr?', forms: ['20 g', '2 kg', '20 kg'] }
+        { from: 3, text: 'Wie schwer ist eine Tafel Schokolade?', forms: ['100 g', '1 g', '10 kg'], why: 'Es steht auf der Packung: 100 g.' },
+        { from: 3, text: 'Wie schwer ist eine Packung Mehl?', forms: ['1 kg', '10 g', '100 kg'], why: 'Es steht auf der Packung: 1 kg.' },
+        { from: 3, text: 'Wie schwer ist ein Hühnerei ungefähr?', forms: ['60 g', '1 g', '6 kg'], why: 'Es ist leichter als eine Tafel Schokolade: ungefähr 60 g.' },
+        { from: 3, text: 'Wie schwer ist ein Apfel ungefähr?', forms: ['150 g', '2 g', '15 kg'], why: 'Etwas mehr als eine Tafel Schokolade: ungefähr 150 g.' },
+        { from: 3, text: 'Wie schwer ist ein Kind in der 3. Klasse ungefähr?', forms: ['30 kg', '3 kg', '300 kg'], why: 'So viel wie 30 Packungen Mehl: ungefähr 30 kg.' },
+        { from: 3, text: 'Wie schwer ist eine Katze ungefähr?', forms: ['4 kg', '40 g', '40 kg'], why: 'So viel wie 4 Packungen Mehl: ungefähr 4 kg.' },
+        { from: 3, text: 'Wie schwer ist ein Brief ungefähr?', forms: ['20 g', '2 kg', '20 kg'], why: 'Er ist ganz leicht, nur ein paar Blätter: ungefähr 20 g.' }
     ],
     litres: [
-        { from: 3, text: 'Wie viel passt in ein Trinkglas ungefähr?', forms: ['200 ml', '2 ml', '20 l'] },
-        { from: 3, text: 'Wie viel passt in einen Putzeimer ungefähr?', forms: ['10 l', '10 ml', '1 000 l'] },
-        { from: 3, text: 'Wie viel passt in eine Badewanne ungefähr?', forms: ['150 l', '150 ml', '2 l'] },
-        { from: 3, text: 'Wie viel passt auf einen Teelöffel ungefähr?', forms: ['5 ml', '500 ml', '5 l'] }
+        { from: 3, text: 'Wie viel passt in ein Trinkglas ungefähr?', forms: ['200 ml', '2 ml', '20 l'], why: 'Fünf Gläser füllen eine Flasche mit 1 l: ungefähr 200 ml.' },
+        { from: 3, text: 'Wie viel passt in einen Putzeimer ungefähr?', forms: ['10 l', '10 ml', '1 000 l'], why: 'So viel wie in 10 Milchtüten: ungefähr 10 l.' },
+        { from: 3, text: 'Wie viel passt in eine Badewanne ungefähr?', forms: ['150 l', '150 ml', '2 l'], why: 'So viel wie in 15 Putzeimer: ungefähr 150 l.' },
+        { from: 3, text: 'Wie viel passt auf einen Teelöffel ungefähr?', forms: ['5 ml', '500 ml', '5 l'], why: 'Nur ein kleiner Schluck: ungefähr 5 ml.' }
     ],
     shapes: [
-        { from: 2, text: 'Wie viele Ecken hat ein Dreieck?', forms: ['3', '4', '2'] },
-        { from: 2, text: 'Wie viele Ecken hat ein Quadrat?', forms: ['4', '3', '6'] },
-        { from: 2, text: 'Wie viele Seiten hat ein Rechteck?', forms: ['4', '3', '2'] },
-        { from: 2, text: 'Welche Form hat keine Ecken?', forms: ['Kreis', 'Dreieck', 'Rechteck'] },
-        { from: 2, text: 'Welche Form hat immer vier gleich lange Seiten?', forms: ['Quadrat', 'Dreieck', 'Rechteck'] },
-        { from: 2, text: 'Wie viele Ecken hat ein Würfel?', forms: ['8', '6', '4'] },
-        { from: 2, text: 'Wie viele Flächen hat ein Würfel?', forms: ['6', '8', '4'] },
-        { from: 2, text: 'Welcher Körper hat keine Ecken und keine Kanten?', forms: ['Kugel', 'Würfel', 'Pyramide'] },
-        { from: 2, text: 'Welche Form hat ein Ball?', forms: ['Kugel', 'Kegel', 'Zylinder'] },
-        { from: 2, text: 'Welche Form hat eine Konservendose?', forms: ['Zylinder', 'Kugel', 'Pyramide'] },
-        { from: 2, text: 'Welche Form hat eine spitze Schultüte?', forms: ['Kegel', 'Würfel', 'Zylinder'] },
-        { from: 2, text: 'Welche Form hat ein Schuhkarton?', forms: ['Quader', 'Kugel', 'Kegel'] },
-        { from: 3, text: 'Wie viele Kanten hat ein Würfel?', forms: ['12', '8', '6'] },
-        { from: 3, text: 'Wie viele Ecken hat ein Quader?', forms: ['8', '6', '4'] },
-        { from: 3, text: 'Wie viele rechte Winkel hat ein Rechteck?', forms: ['4', '2', '1'] },
-        { from: 3, text: 'Aus wie vielen Quadraten besteht ein Würfelnetz?', forms: ['6', '4', '8'] },
-        { from: 3, text: 'Wie viele Symmetrieachsen hat ein Quadrat?', forms: ['4', '2', '1'] }
+        { from: 2, text: 'Wie viele Ecken hat ein Dreieck?', forms: ['3', '4', '2'], why: 'Das Wort verrät es: Drei-Eck. Es hat 3 Ecken.' },
+        { from: 2, text: 'Wie viele Ecken hat ein Quadrat?', forms: ['4', '3', '6'], why: 'Zähl sie an einer Fliese: Es sind 4 Ecken.' },
+        { from: 2, text: 'Wie viele Seiten hat ein Rechteck?', forms: ['4', '3', '2'], why: 'Oben, unten, links und rechts: Es sind 4 Seiten.' },
+        { from: 2, text: 'Welche Form hat keine Ecken?', forms: ['Kreis', 'Dreieck', 'Rechteck'], why: 'Fahr mit dem Finger herum: Der Kreis ist überall rund.' },
+        { from: 2, text: 'Welche Form hat immer vier gleich lange Seiten?', forms: ['Quadrat', 'Dreieck', 'Rechteck'], why: 'Beim Rechteck können zwei Seiten länger sein, beim Quadrat nie.' },
+        { from: 2, text: 'Wie viele Ecken hat ein Würfel?', forms: ['8', '6', '4'], why: 'Oben sind es 4 und unten 4: 4 + 4 = 8.' },
+        { from: 2, text: 'Wie viele Flächen hat ein Würfel?', forms: ['6', '8', '4'], why: 'Auf jeder steht eine Augenzahl, von 1 bis 6: Es sind 6.' },
+        { from: 2, text: 'Welcher Körper hat keine Ecken und keine Kanten?', forms: ['Kugel', 'Würfel', 'Pyramide'], why: 'Sie rollt in jede Richtung, weil sie überall rund ist: die Kugel.' },
+        { from: 2, text: 'Welche Form hat ein Ball?', forms: ['Kugel', 'Kegel', 'Zylinder'], why: 'Er ist überall rund und rollt in jede Richtung: eine Kugel.' },
+        { from: 2, text: 'Welche Form hat eine Konservendose?', forms: ['Zylinder', 'Kugel', 'Pyramide'], why: 'Oben und unten ein Kreis, dazwischen rund: ein Zylinder.' },
+        { from: 2, text: 'Welche Form hat eine spitze Schultüte?', forms: ['Kegel', 'Würfel', 'Zylinder'], why: 'Ein Kreis und eine Spitze: ein Kegel.' },
+        { from: 2, text: 'Welche Form hat ein Schuhkarton?', forms: ['Quader', 'Kugel', 'Kegel'], why: 'Er hat 6 Flächen, und alle sind Rechtecke: ein Quader.' },
+        { from: 3, text: 'Wie viele Kanten hat ein Würfel?', forms: ['12', '8', '6'], why: 'Oben 4, unten 4 und an den Seiten 4: 3 · 4 = 12.' },
+        { from: 3, text: 'Wie viele Ecken hat ein Quader?', forms: ['8', '6', '4'], why: 'Oben sind es 4 und unten 4: 4 + 4 = 8.' },
+        { from: 3, text: 'Wie viele rechte Winkel hat ein Rechteck?', forms: ['4', '2', '1'], why: 'In jeder Ecke ist einer: Es sind 4.' },
+        { from: 3, text: 'Aus wie vielen Quadraten besteht ein Würfelnetz?', forms: ['6', '4', '8'], why: 'Ein Würfel hat 6 Flächen, also hat auch sein Netz 6 Quadrate.' },
+        { from: 3, text: 'Wie viele Symmetrieachsen hat ein Quadrat?', forms: ['4', '2', '1'], why: 'Eine senkrecht, eine waagerecht und zwei schräg von Ecke zu Ecke: 4.' }
     ]
 };
 

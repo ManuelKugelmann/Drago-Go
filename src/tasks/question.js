@@ -8,3 +8,7 @@ export const solved = (sum, answer) => asked(sum).replace('?', answer);
 
 /** A gap goes with the word behind it ("___ Eis"), and a sum with its question mark. What is asked and the sentence it is about (two spaces between them in the data) have a line each. */
 export const questionText = (task) => (task.input === 'choice' ? task.question : asked(task.question).replace(' = ?', ` =${HELD}?`)).replace(/___ (?=\S)/g, `___${HELD}`).replace(/ {2,}/g, '\n');
+/** A task with its answer where that belongs to a sum: "7 · 8 = 56"; what is asked in words stays as it is. */
+export const answeredText = (task) => (task.input === 'choice' ? questionText(task).replace(/(=\s)\?$/, (_, is) => is + task.answer) : solved(task.question, task.answer));
+/** Why it is so (task.why), with every sum in it on one line. */
+export const whyText = (task) => task.why.replace(/(?<=[\d)]) ([-+·:−=]) (?=[−(\d])/g, `${HELD}$1${HELD}`);

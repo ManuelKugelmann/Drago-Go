@@ -5,6 +5,7 @@
 // Where a kind has further wrong answers, the task names up to two of them in `more`: for games that offer four or five (src/games/how-many.js).
 import { LANGUAGE_KINDS } from '../data/tasks/index.js';
 import { CLOSED, MORE } from '../data/tasks/more.js';
+import { MEANS, WHY } from '../data/tasks/why.js';
 import { pick, shuffled, weighted } from './chance.js';
 import { tapped } from './answers.js';
 import { unlike } from './alike.js';
@@ -16,9 +17,26 @@ const CHOICES = 3;
 const inBand = (grade) => (item) => (item.from ?? 1) <= grade && grade <= (item.to ?? LAST_GRADE);
 const filled = (question, item) => question.replace(/\{(\w+)\}/g, (_, field) => item[field]);
 
+// Why the answer is the right one, for whoever has missed the task (task.why).
+const whyOf = new Map(Object.entries(WHY).map(([id, why]) => [LANGUAGE_KINDS[id], why]));
+const FIELD = { topic: 'en', italianTopic: 'it' };
+const meansOf = new Map(Object.entries(MEANS).map(([id, words]) => [LANGUAGE_KINDS[id], new Map([
+    ...Object.values(LANGUAGE_KINDS).flatMap((kind) => kind.lists?.flat() ?? []).reverse().map((word) => [word[FIELD[id]], word.de]), ...Object.entries(words)
+])]));
+const large = (word) => word[0].toUpperCase() + word.slice(1);
+export function explained(kind, item, answer) {
+    const why = whyOf.get(kind), line = typeof why === 'string' ? why : why?.[answer], text = item.text ?? '';
+    return line && filled(line, {
+        ...item, answer, means: meansOf.get(kind)?.get(text),
+        get full() { return text.replace('___', answer).replace(/ \([^)]*\)$/, ''); },
+        get capital() { return text.replace(answer, large(answer)); },
+        get comma() { return text.replace(answer.replaceAll(',', ''), answer); }
+    });
+}
+
 // wrong: all there are, the three shown are made of the first two.
-function dealt(random, question, right, wrong) {
-    const task = tapped(random, question, right, wrong), more = [...new Set(wrong)].filter((each) => !task.choices.includes(each)).slice(0, 2);
+function dealt(random, question, right, wrong, why) {
+    const task = tapped(random, question, right, wrong, why), more = [...new Set(wrong)].filter((each) => !task.choices.includes(each)).slice(0, 2);
     return more.length ? { ...task, more } : task;
 }
 
@@ -30,7 +48,7 @@ function fromForms(random, kind, items) {
     const item = pick(random, items);
     const [right, ...wrong] = item.forms;
     const others = setOf.has(kind) ? shuffled(random, setOf.get(kind).filter((each) => !item.forms.includes(each))) : listOf.get(kind)?.get(item.word ?? item.text) ?? [];
-    return dealt(random, filled(kind.question, item), right, [...wrong, ...others]);
+    return dealt(random, filled(kind.question, item), right, [...wrong, ...others], explained(kind, item, right));
 }
 
 // The items of one group, each group that has items being as likely as the others.
@@ -46,11 +64,11 @@ const SHAPES = {
         pool: (kind, grade) => kind.items.filter(inBand(grade)),
         task(random, kind, items) {
             const item = pick(random, kind.even ? evenly(random, kind, items) : items);
-            const question = filled(kind.question, item);
+            const question = filled(kind.question, item), why = explained(kind, item, item.group);
             // a group that is right for this item, too (item.also), counts as right where all groups are shown,
             // and is never dealt as a wrong answer where only some are
-            if (kind.groups.length <= CHOICES) return { question, answer: item.group, input: 'choice', choices: [...kind.groups], ...(item.also ? { also: item.also } : {}) };
-            return dealt(random, question, item.group, shuffled(random, kind.groups.filter((group) => group !== item.group && !item.also?.includes(group))));
+            if (kind.groups.length <= CHOICES) return { question, answer: item.group, input: 'choice', choices: [...kind.groups], ...(item.also ? { also: item.also } : {}), why };
+            return dealt(random, question, item.group, shuffled(random, kind.groups.filter((group) => group !== item.group && !item.also?.includes(group))), why);
         },
     },
     translate: {
@@ -59,7 +77,9 @@ const SHAPES = {
         task(random, kind, lists) {
             const [word, ...others] = shuffled(random, pick(random, lists));
             // a word that is right for this one, too, is never a wrong answer
-            return dealt(random, filled(kind.question, word), word[kind.field], unlike(word, others, kind.field).map((each) => each[kind.field]));
+            const task = dealt(random, filled(kind.question, word), word[kind.field], unlike(word, others, kind.field).map((each) => each[kind.field]));
+            const shown = task.choices.filter((text) => text !== task.answer).map((text) => `${text} = ${others.find((each) => each[kind.field] === text).de}`);
+            return { ...task, why: `${task.answer} = ${word.de}. Die anderen heißen: ${shown.join(', ')}.` };
         },
     },
 };

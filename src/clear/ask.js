@@ -6,7 +6,7 @@ import './clear.css';
 import { element } from '../base/dom.js';
 import { howMany } from '../games/how-many.js';
 import { again as shake, arrive, hop, right as cheer } from '../motion.js';
-import { READ_MISSED, pause } from '../pause.js';
+import { READ_MISSED, pause, toRead } from '../pause.js';
 import { asked, closed } from '../storage/learned.js';
 import { drawQuestion } from './question.js';
 
@@ -72,7 +72,8 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         }
         shake(button);
         hop(shown);
-        pause(host, READ_MISSED, () => { if (at === id && node.isConnected) show(id); });
+        if (one.how) { question.replaceChildren(element('span', 'after why', [one.shown, one.how].filter(Boolean).join('\n'))); question.classList.add('answered'); place(); }
+        pause(host, one.how || one.why ? toRead(one.how ?? one.why) : READ_MISSED, () => { if (at === id && node.isConnected) show(id); });
     }
     /** Over the dragon's head; where there is no room, beside it. */
     function place(next = spot, top = spot?.top ?? 0) {

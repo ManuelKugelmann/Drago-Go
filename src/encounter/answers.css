@@ -84,6 +84,11 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
 .encounter-choices button.right { --slab: url(/art/kit/slab-good.webp); --stone: #a3aa84; }
 .encounter-entry.right { border-image: url(/art/kit/slab-good.webp) 44 54 fill / 16px 20px / 1px; background: none; }
 
+/* how it is worked out stands in the bubble: only the right answer is left here, and the way on lies where the others were */
+.encounter-explained :is(.encounter-pad, .encounter-write > button, .encounter-choices > :not(.right)) { visibility: hidden; }
+@media (max-aspect-ratio: 1/1) and (max-height: 480px) { .encounter-explained .encounter-write { visibility: hidden; } } /* the sum in the bubble has the number, too */
+.encounter .encounter-on { position: absolute; left: 50%; min-width: 150px; translate: -50% 0; }
+
 @media (max-height: 600px) {
     .encounter-task { gap: 5px; }
     .encounter-entry { font-size: 26px; line-height: 32px; }

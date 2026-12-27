@@ -5,7 +5,7 @@ export const TASK_TEXT = {
     next: ['Und die nächste!', 'Weiter geht es!', 'Gleich noch eine!'], // the next task of the run comes by itself
     onward: ['Los geht es!', 'Weiter geht es!'],
     again: 'Fast! Versuch es nochmal.',
-    shown: 'Die war knifflig. Schau, das ist richtig.',
+    shown: 'Die war knifflig. So geht es:',
     other: 'Probier diese hier!',
     done: ['Geschafft! Mit mehr Aufgaben werde ich noch zufriedener.', 'Das war stark! Machen wir weiter?'], // after a run, when it is not content yet
     content: 'Jetzt bin ich rundum zufrieden! Magst du trotzdem weiter\u00admachen?',

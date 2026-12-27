@@ -45,7 +45,7 @@
     --frame-gap: url(/art/kit/gap.webp) 60 70 fill / 18px 21px / 2px;
     --frame-gap-pick: url(/art/kit/gap-pick.webp) 60 70 fill / 18px 21px / 2px;
     /* round what is chosen or meant */
-    /* where the name (at the left) and the way out (at the right) stand on every screen */
+    /* where the way out (at the left) and what one has (at the right) hang on every screen */
     --at-left: max(10px, env(safe-area-inset-left));
     --at-right: max(10px, env(safe-area-inset-right));
     --at-top: max(8px, env(safe-area-inset-top));
@@ -514,7 +514,7 @@ button.way-sign.painted::before {
     right: 0;
     bottom: 51%; /* the nail (scripts/draw-way-out.py) */
     height: 80px;
-    background: url(/art/school/rope.webp) 50.6% 100% / 5px 80px no-repeat;
+    background: url(/art/school/rope.webp) 59.4% 100% / 5px 80px no-repeat;
     pointer-events: none;
 }
 @media (max-height: 480px) { :root { --way: 48px; } }

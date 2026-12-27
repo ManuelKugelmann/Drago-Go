@@ -263,7 +263,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         try {
             const { askTask } = await import('../home/task.js'), { id } = who.friend;
             return await askTask(who.friend, keeper.grade, {
-                many, ...TASK_TEXT.berries, ...outside(), scene: sceneAt(view, place.lat, place.lon),
+                many, ...TASK_TEXT.berries, ...outside(), scene: sceneAt(view, place.lat, place.lon, Boolean(land.vault)),
                 async solved() { await solved(); await keeper.learned(id, 'task', Date.now()); },
                 missed: () => keeper.missed(id, Date.now()),
             });
