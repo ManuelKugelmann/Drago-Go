@@ -1,20 +1,23 @@
 // A dragon as a 3D form with its painting laid on, in a three.js scene. With a dragon it gets its colours, age, build and all it wears.
 import { AddEquation, BackSide, Bone, BufferAttribute, BufferGeometry, Color, CustomBlending, Data3DTexture, DoubleSide, Group, LinearFilter, Matrix4, Mesh, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, Texture, Vector2, Vector3, Vector4 } from 'three';
 import { auraOf } from '../../data/dragonAuras.js';
-import { SMIRKS, TAIL_CURLS } from '../../data/dragonFormParts.js';
+import { AGES, SMIRKS, TAIL_CURLS } from '../../data/dragonFormParts.js';
+import { KIND_SKINS, skinnedAs } from '../../data/dragonSkins.js';
 import { WING_TYPES } from '../../data/dragonWingTypes.js';
 import { TABLE } from '../painted/colours.js';
 import { createAura } from './aura.js';
 import { FOOTING, spotsUnder } from './footing.js';
 import { graspOf, lipsOf } from './grasp.js';
+import { linesOf, unpacked } from './laid-file.js';
 import { poseOf, strideOf } from './poses.js';
-import { reshaped } from './reshape.js';
+import { byAge, reshaped } from './reshape.js';
 import { bonesOf, NECK, surfaceOf } from './rig.js';
 import { measureOf, settled, STILL } from './settle.js';
 import { BODY, BROW, CLEAR, inAir, OUTLINE, SHADOW } from './shade.js';
-import { eyesOf, lashUniforms, marksOn, smirkOf, teethOf, tintOf } from './tint.js';
+import { eyesOf, lashUniforms, marksOn, outOf, smirkOf, teethOf, tintOf } from './tint.js';
 
 const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
+const MOSS = 3; // of data/dragonSkins.js
 const EYE_SIZE = 0.042, SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which channel of skins.png, how small, how deep
 const EYES = { size: 1, slant: 0, fierce: 0, lid: 0, lash: 1, thin: 1, brow: 0, blush: 0, slit: 0, low: 0, point: 0, high: 0, heavy: 0, wide: 1, lashes: null, iris: [0.86, 0.6, 0.33] };
 const LEAN = 0.62, COOL = [0.8, 0.85, 0.95];
@@ -44,30 +47,42 @@ async function painting(file, most = Infinity) {
 let sprouts = null; // the sheet of all that grows on them, one for all, kept
 const growthsOnce = () => (sprouts ??= painting('../growths.webp').catch((error) => { sprouts = null; throw error; }));
 let relief = null; // the skins, one picture for all forms that do not have theirs painted on, kept
-const skinsOnce = () => (relief ??= painting('skins.png').then((skins) => { skins.wrapS = skins.wrapT = RepeatWrapping; return skins; }, (error) => { relief = null; throw error; }));
+const skinsOnce = () => (relief ??= painting('skins.png').then((skins) => tile(skins), (error) => { relief = null; throw error; }));
+
+const tile = (picture) => Object.assign(picture, { wrapS: RepeatWrapping, wrapT: RepeatWrapping });
+let bed = null, grown = null; // moss, one picture for all, kept; grown: once it is there
+const mossOnce = () => (bed ??= painting('../moss.webp').then((moss) => (grown = tile(moss)), (error) => { bed = null; throw error; }));
 
 /** name: of its files, most: px of its painting, fins: how many of the kinds of fins it has are drawn (a weak device leaves out the least important ones), coarse: the net with a third of the corners and a smaller painting, for the map. What all dragons of this form share -> { rig, surface, geometry, map, skins, dispose() } */
 export async function loadForm(name, most, { fins = Infinity, coarse = false } = {}) {
-    const file = coarse ? `${name}-coarse` : name, [rig, raw, map] = await Promise.all([fetched(`${file}.json`).then((answer) => answer.json()), fetched(`${file}.bin`).then((answer) => answer.arrayBuffer()), painting(`${file}.webp`, most)]);
-    const [skins, growths, head] = await Promise.all([(rig.skin ?? SMOOTH).deep ? skinsOnce() : null, rig.grow ? growthsOnce() : null, rig.over ? painting(`${file.replace(/(-coarse)?$/, '-head$1')}.webp`) : null]);
-    const surface = surfaceOf(rig, raw), geometry = new BufferGeometry();
+    const file = coarse ? `${name}-coarse` : name, [rig, raw, map, laid] = await Promise.all([fetched(`${file}.json`).then((answer) => answer.json()), fetched(`${file}.bin`).then((answer) => answer.arrayBuffer()), painting(`${file}.webp`, most), coarse && KIND_SKINS[name] ? fetched(`${name}-laid-coarse.bin`).then((answer) => answer.arrayBuffer()).catch(() => null) : null]);
+    const [skins, growths, head] = await Promise.all([(rig.skin ?? SMOOTH).deep ? skinsOnce() : null, rig.grow ? growthsOnce() : null, rig.over ? painting(`${file.replace(/(-coarse)?$/, '-head$1')}.webp`) : null, skinnedAs({ species: name })?.form === MOSS ? mossOnce() : null]);
+    const surface = surfaceOf(rig, raw), geometry = new BufferGeometry(), lines = laid && unpacked(laid, surface.positions.length / 3);
     for (const [key, values, size] of [['position', surface.positions, 3], ['normal', surface.normals, 3], ['uv', surface.uvs, 2], ['skinIndex', surface.bones, 4], ['skinWeight', surface.weights, 4], ['rough', surface.rough, 1]]) geometry.setAttribute(key, new BufferAttribute(values, size));
     geometry.setIndex(new BufferAttribute(surface.index, 1));
     geometry.setDrawRange(0, surface.ends[Math.min(fins, surface.ends.length - 1)]);
-    return { name, rig, surface, fins, geometry, map, skins, growths, head, dispose() { geometry.dispose(); map.dispose(); head?.dispose(); } };
+    return { name, rig, surface, fins, lines, geometry, map, skins, growths, head, dispose() { geometry.dispose(); map.dispose(); head?.dispose(); } };
 }
 
 /** The net of one dragon and the colours of its painting. */
-function ownOf({ rig, surface, fins }, dragon, growth, fed) {
-    const colours = tintOf(dragon), net = reshaped(rig, surface, dragon, { growth, fed, colours, fins }), geometry = new BufferGeometry(), marks = marksOn(dragon, rig), table = new Data3DTexture(colours.table ?? plainTable(), TABLE, TABLE, TABLE);
+function ownOf(shared, dragon, growth, fed) {
+    const { rig, surface, fins } = shared, colours = tintOf(dragon), net = reshaped(rig, surface, dragon, { growth, fed, colours, fins }), geometry = new BufferGeometry(), marks = marksOn(dragon, rig), table = new Data3DTexture(colours.table ?? plainTable(), TABLE, TABLE, TABLE);
     for (const [key, values, size] of [['position', net.positions, 3], ['normal', net.normals, 3], ['made', net.made, 3], ['uv', net.uvs, 2], ['skinIndex', net.held, 4], ['skinWeight', net.weights, 4], ['rough', net.rough, 1], ['tone', net.tones, 4]]) geometry.setAttribute(key, new BufferAttribute(values, size));
     geometry.setIndex(new BufferAttribute(net.index, 1));
+    const skin = skinnedAs(dragon), lies = skin && (shared.lines ??= linesOf(rig, surface));
+    if (lies) for (const [key, values, size] of [['laid', lies.laid, 4], ['limb', lies.limb, 2]]) { const all = new Float32Array((net.positions.length / 3) * size); all.set(values); geometry.setAttribute(key, new BufferAttribute(all, size)); }
     Object.assign(table, { minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
     const uniforms = {
         table: { value: table }, rainbow: { value: colours.rainbow }, hideAt: { value: new Vector2(...net.hide) }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
         u_markAt: { value: marks ? new Vector4(...marks.at, 1 / marks.unit, -1 / marks.unit) : new Vector4() }, u_markColour: { value: new Vector4(...(marks?.colour ?? [0, 0, 0]), marks?.bright ?? 1) },
     };
-    return { bones: net.bones, body: net.body, shade: colours.shade, folds: foldsOf(net), geometry, uniforms, dispose() { geometry.dispose(); table.dispose(); } };
+    if (skin) Object.assign(uniforms, { hideForm: { value: new Vector4(skin.form, skin.size, skin.deep * byAge(AGES.skin, growth), skin.plain) }, hideMore: { value: new Vector3(skin.tints, skin.dapples, lies.head) }, tall: { value: 1 }, mossy: { value: grown } });
+    if (skin?.form === MOSS && !grown) { // another kind that wears it: it is seen as soon as it is there
+        const form = uniforms.hideForm.value, own = form.clone();
+        form.set(0, skin.size, 0, 0);
+        mossOnce().then((moss) => { uniforms.mossy.value = moss; form.copy(own); }, () => {});
+    }
+    return { hided: Boolean(skin), bones: net.bones, body: net.body, shade: colours.shade, folds: foldsOf(net), geometry, uniforms, dispose() { geometry.dispose(); table.dispose(); } };
 }
 /** What it needs to touch the ground when it rests, asked for the first time it does. */
 const settling = (rest, lowest) => { const known = {}, once = (action) => (known[action] ??= settled(rest, action, lowest)); return { get sit() { return once('sit'); }, get lie() { return once('lie'); } }; };
@@ -99,7 +114,7 @@ const plainTable = () => Uint8Array.from({ length: TABLE ** 3 * 4 }, (_, i) => {
 export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } = {}) {
     const { rig, map, skins, growths, head } = shared, own = dragon && rig.grow ? ownOf(shared, dragon, growth, fed) : null, geometry = own?.geometry ?? shared.geometry;
     const list = own?.bones ?? bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
-    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, curls: TAIL_CURLS[dragon?.species], wings: rig.wings, folded: own?.folds ? WING_TYPES[dragon.look.wingType].rest.pose : null }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = eyesOf({ ...EYES, ...rig.eye }, own && dragon.look, own ? growth : 1), defines = { ...(own && { OWN: 1 }), ...(head && { HEADED: 1 }) };
+    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, curls: TAIL_CURLS[dragon?.species], wings: rig.wings, folded: own?.folds ? WING_TYPES[dragon.look.wingType].rest.pose : null }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = eyesOf({ ...EYES, ...rig.eye }, own && dragon.look, own ? growth : 1), defines = { ...(own && { OWN: 1 }), ...(own?.hided && { HIDED: 1 }), ...(head && { HEADED: 1 }) };
     for (const { key, up, at } of list) {
         bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
         (up ? bones[up] : body).add(bones[key]);
@@ -112,7 +127,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
         map: { value: map }, size: { value: new Vector2(1, 1) }, line: { value: 1 },
         sun: { value: new Vector3() }, lampAt: { value: Array.from({ length: LAMPS }, () => new Vector3()) }, lampTone: { value: Array.from({ length: LAMPS }, () => new Color(0, 0, 0)) }, edge: { value: new Vector2(...(rig.edge ?? (rig.shade ? [0.27, 0.43] : [0.34, 0.58]))) }, warm: { value: new Color(...(rig.tone ?? [1.06, 1.045, 1.01])) }, cool: { value: new Color(...(rig.shade ?? COOL)) }, covered: { value: rig.shade ? 1 : 0 }, armAt: { value: ['fore1', 'fore2', 'fore3'].map((name) => new Vector3(...rig.bones.find((bone) => bone.name === name).at)) }, lifted: { value: new Vector2() }, hand: { value: rig.hand ?? 0 }, bellyTone: { value: new Vector3(...(rig.belly?.tone ?? [0, 0, 0])) }, bellyShade: { value: new Vector3(...(rig.belly?.shade ?? COOL)) },
         eyeSpot: { value: new Vector3(...eyeL.at) }, eyeFace: { value: new Vector3(...eyeL.to).normalize() }, eyeView: { value: new Vector3(1, 0, 0) }, eyeSize: { value: EYE_SIZE * eyes.size }, eyeLook: { value: new Vector4(eyes.slant, eyes.fierce, eyes.lid, eyes.lash) }, eyeInk: { value: new Vector3(eyes.thin, eyes.brow, eyes.blush) }, browCock: { value: 0 }, browLine: { value: (rig.brow ?? Array.from({ length: BROW }, () => [9, 9, 9])).map((at, _, all) => new Vector3(...all[2]).lerp(new Vector3(...at), eyes.browLong)) }, browWide: { value: eyes.wide }, eyeLean: { value: eyes.lean ?? LEAN }, irisTone: { value: new Vector3(...eyes.iris) }, hollows: { value: HOLLOWS * eyes.hollows }, slit: { value: eyes.slit }, eyeForm: { value: new Vector4(eyes.low, eyes.point, 1 / (1 - eyes.high), eyes.heavy) }, ...lashUniforms(eyes.lashes), gaze: { value: new Vector2() }, shut: { value: 0 }, glad: { value: 0 },
-        open: { value: 0 }, teeth: { value: teethOf(dragon ?? { species: shared.name }).map((four) => new Vector4(...four)) }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips }, mouthEnd: { value: new Vector2(rig.mouthEnd ?? 1.35, !rig.mouthEnd ? 0 : (own ? smirkOf(dragon) : SMIRKS.calm) * grin) }, mouthFit: { value: new Vector3(...(rig.face ?? [1, 1, 1])) },
+        open: { value: 0 }, teethOut: { value: new Vector4(...outOf(dragon ?? { species: shared.name })) }, teeth: { value: teethOf(dragon ?? { species: shared.name }).map((four) => new Vector4(...four)) }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips }, mouthEnd: { value: new Vector2(rig.mouthEnd ?? 1.35, !rig.mouthEnd ? 0 : (own ? smirkOf(dragon) : SMIRKS.calm) * grin) }, mouthFit: { value: new Vector3(...(rig.face ?? [1, 1, 1])) },
         headMap: { value: head }, headBox: { value: new Vector3(...(rig.over ? [...rig.over.at, rig.over.half] : [0, 0, 1])) }, skins: { value: skins }, growths: { value: growths }, skinKind: { value: new Vector4(...kind) }, skinSize: { value: size }, skinDeep: { value: deep * eyes.skin }, ...own?.uniforms, ...air.uniforms,
     };
     if (own?.shade) { // other colours have other shades than those its kind was painted with
@@ -174,6 +189,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
             group.updateMatrixWorld(true);
             uniforms.size.value.set(width, height);
             uniforms.line.value = line;
+            if (uniforms.tall) uniforms.tall.value = group.scale.y;
             if (sun) uniforms.sun.value.set(...sun).normalize(); else uniforms.sun.value.set(-0.35, 0.85, 0).addScaledVector(view, 0.4).normalize();
             uniforms.lampTone.value.forEach((tone, i) => {
                 const lamp = lamps[i];
@@ -186,7 +202,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed } =
         /** What comes off it (data/dragonAuras.js), after light(). at: 0..1 round and round, null: nothing */
         floats(at) {
             if (!about) return;
-            if (at === null) about.mesh.visible = false; else about.show(at, (bone, [x, y, z]) => bones[bone].localToWorld(here.set(x, y, z)), group.scale.y);
+            if (at === null) about.mesh.visible = false; else about.show(at, (bone, [x, y, z]) => bones[bone].localToWorld(here.set(x, y, z)), group.scale.y, shadow.visible ? group.position.y + shadow.position.y * group.scale.y : undefined);
         },
         /** How low it is seen when it rests like that ('sit', 'lie') or stands, heights from where it is put; heading: of its body, up: what is up in the picture, [x, y, z] */
         low(action, heading, up) { return (lows[`${action} ${heading.toFixed(2)}`] ??= Math.min(...Object.values(lowest(poseOf(rest, action, 0, { ...STILL, near: Math.cos(heading), side: Math.cos(heading) < -0.1 ? -1 : 1 }), up, heading)))); },

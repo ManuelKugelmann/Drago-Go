@@ -20,7 +20,7 @@ const FLAT = 0.2; // what of a body would lie under its soles is pressed flat to
 const ROOTS = 0.13; // so far round a horn it is darker
 const SPROUTS = [0.72, 1]; // how large what grows on its skin is on a young one, against a grown one
 
-const INTO = [0.03, 0.14], HIDE_AT = [-0.05, -0.03, 0.03]; // so far out from its shoulder a wing is hide, and from there on skin; where that hide is on its back, from the shoulder
+const INTO = [0, 0.06], HIDE_AT = [-0.05, -0.03, 0.03]; // so far out from its shoulder a wing is hide, and from there on skin; where that hide is on its back, from the shoulder
 const ELBOW = 0.45, BENDS = [0.78, 1.33]; // where the second bone of a wing begins, a share of its length; shares of the first one between which it takes over
 const smooth = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 const dotted = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

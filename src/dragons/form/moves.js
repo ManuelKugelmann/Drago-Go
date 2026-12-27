@@ -9,9 +9,8 @@ const ASIDE = 0.32, AWAY = 0.85; // radians: standing sideways it is turned a li
 const HALF = Math.PI / 2, TAU = Math.PI * 2, DEGREE = Math.PI / 180;
 const TO_CHILD = 1.05, ROUND = 0.8, UP = 0.32; // how far its head turns to the child, to a thing beside it, up and down
 const NOSE = 0.55; // radians: seen from behind in flight its nose points down, so its horns stand up instead of pointing at the eye
-const STRAIGHTER = [0, 0, 0, 0.15, 0.25, 0.25], SWINGS = 0.16; // radians, for every bone of the tail
+const SWINGS = 0.16; // radians, for every bone of the tail
 const CALMLY = 0.45; // so much less than for a yawn its mouth opens for words
-const HIGHEST = 0.4, BEATS = 0.9; // radians its wings are turned out when they are up; so much of their way down they go
 const ROLL = 0.3; // radians: in flight it shows its back a little, or its wings would be lost when they are level
 const BESIDE = 0.25; // it looks so little to its far side: its face would be lost
 const RAISED = [0.42, 0.95, 0.72], FLAPS = 0.16, WIDER = 1.2; // for joy: how its wings are held then, as rest.wings: behind the head and never in towards the face; how far they beat, how large they get
@@ -42,15 +41,10 @@ function blended(one, other, t) {
     return { hip: one.hip.map((value, i) => mix(value, other.hip[i], t)), wide: mix(one.wide, other.wide, t), neck: mix(one.neck ?? 1, other.neck ?? 1, t), turns };
 }
 
-/** In flight, seen from behind: the horns stand up, the wings do not dip into its arms, the tail does not curl towards the eye but swings from side to side. */
+/** In flight, seen from behind: the horns stand up, the tail swings from side to side. */
 function fromBehind(turns, stride) {
     turns.head[2] -= NOSE;
-    for (const [key, sign] of [['wing1L', 1], ['wing1R', -1]]) turns[key][0] = sign * (HIGHEST + (Math.abs(turns[key][0]) - HIGHEST) * BEATS);
-    STRAIGHTER.forEach((more, i) => {
-        const to = turns[`tail${i + 1}`];
-        to[2] += more;
-        to[1] += SWINGS * Math.sin(stride * TAU - i * 0.9);
-    });
+    for (let i = 0; i < 6; i++) turns[`tail${i + 1}`][1] += SWINGS * Math.sin(stride * TAU - i * 0.9);
 }
 
 /**
@@ -60,7 +54,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     const { cell, morph, mood, breath = 0, wag = 0, swing = 1, joy = 0, wave = 0, waved = 0, bow = 0, walk = 0, stride = 0, fly = 0, lean = 0, gaze, ahead, tilt = 0, view = 'side', flip = 1 } = frame;
     const side = flip < 0 && view === 'side' ? -1 : 1, sideways = view === 'side', [headX, headY] = gaze.head, [eyeX, eyeY] = gaze.eye;
     const look = !sideways ? (view === 'front' ? -headX * 0.5 : 0) : ahead ? TO_CHILD - 0.2 * headX : Math.max(-BESIDE, Math.min(TO_CHILD, -headX * ROUND));
-    const own = { look: (sideways ? mix(look, TO_CHILD, wave) : look) * side, nod: -headY * UP * (ahead ? 0.5 : 1) - (mood.nod ?? 0) * 0.7, breath, wag, swing, near, lean: -0.52 * bow, spread: joy, side };
+    const own = { look: (sideways ? mix(look, TO_CHILD, wave) : look) * side, nod: -headY * UP * (ahead ? 0.5 : 1) - (mood.nod ?? 0) * 0.7, breath, wag, swing, near, lean: -0.52 * bow, spread: joy, side, behind: !sideways && view !== 'front' };
     if (frame.slide !== undefined) { // on its belly .. in the air, for a slider (slider.js): its belly stays where it is
         const down = poseOf(rest, 'slide', 0, { ...own, spread: 0.35 * frame.wing }), up = poseOf(rest, 'fly', Math.asin(frame.wing) / TAU, own);
         up.turns.hip[0] += ROLL;

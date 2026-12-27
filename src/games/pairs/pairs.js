@@ -119,6 +119,12 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch, fi
 
     stage.append(rule, count, grid);
     say('Was gehört zusammen?');
-    teach.point(buttons[0], undefined, tapOn(buttons[0], buttons[1]));
+    teach.steps(() => {
+        const two = buttons.filter((each) => !each.classList.contains('open')).slice(0, 2); // stones that still lie face down
+        return [
+            { on: rule, line: 'Auf dem Zettel steht, was ein Paar ist.' },
+            ...(two.length === 2 ? [{ on: two[0], line: 'Dreh zwei Steine um. Ein Paar bleibt offen liegen.', way: tapOn(...two) }] : []),
+        ];
+    });
     showCount();
 }

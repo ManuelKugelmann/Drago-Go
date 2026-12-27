@@ -46,7 +46,10 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
             element.querySelector('.compare-text').classList.toggle('long', text.length > LONG);
         }
         say(current === 0 ? `Was ist mehr? Schaffst du ${NEEDED} von ${PAIRS}?` : `Was ist mehr? (${current + 1} von ${PAIRS})`);
-        teach.point(null, undefined, tapOn(term('left'), term('right'))); // one or the other
+        teach.steps(() => [
+            { on: beam, line: 'Zwei Steine liegen auf der Waage. Tippe den an, auf dem mehr steht.', way: tapOn(term('left'), term('right')) }, // one or the other
+            { on: board.querySelector('.compare-post'), line: 'Danach zeigt dir die Waage, was mehr ist.' },
+        ]);
     }
 
     function answer(side) {

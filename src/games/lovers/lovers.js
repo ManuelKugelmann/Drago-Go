@@ -1,4 +1,5 @@
 // "Verliebte Zahlen" screen: a heart with the target, twelve number stones in an old garden wall; tap two that make the target together.
+// A lamp for every try that may go wrong: one goes out when two stones do not fit.
 import './lovers.css';
 import { again, arrive, hop, land, right as cheer } from '../../motion.js';
 import { newRound, choose, isPair, isWon, WRONG_ALLOWED } from './rules.js';
@@ -6,6 +7,7 @@ import { LOVERS_TEXT } from '../../data/lovers.js';
 import { whole } from '../../tasks/notation.js';
 import { closed } from '../../storage/learned.js';
 import { tapOn } from '../hand.js';
+import { lights } from '../../kit/lights.js';
 import { strewnStyle } from '../../space/strewn.js';
 
 const PAUSE = 1300; // ms to see the cleared board before the next one
@@ -20,8 +22,15 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
 
     const root = document.createElement('div');
     root.className = 'lovers';
-    root.innerHTML = '<p class="lovers-heart"><span></span></p><p class="lovers-misses sheet" aria-live="polite"></p><div class="lovers-stones"></div>';
+    root.innerHTML = '<p class="lovers-heart"><span></span></p><p class="lovers-misses" role="img" aria-live="polite"></p><div class="lovers-stones"></div>';
     const heart = root.querySelector('.lovers-heart span'), stones = root.querySelector('.lovers-stones'), misses = root.querySelector('.lovers-misses');
+    const tries = lights(WRONG_ALLOWED);
+    misses.append(tries.node);
+    function showTries() {
+        const left = Math.max(0, WRONG_ALLOWED - game.wrong);
+        tries.all(Array.from({ length: WRONG_ALLOWED }, (_, index) => (index < left ? 'lit' : '')));
+        misses.setAttribute('aria-label', LOVERS_TEXT.tries(left));
+    }
     const board = () => game.boards[game.current];
     const stone = (index) => stones.children[index];
 
@@ -41,13 +50,12 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         arrive([...stones.children]);
         picked = null;
         say(`${LOVERS_TEXT.ask(whole(target))} (${game.current + 1} von ${game.boards.length})`);
-        const lines = LOVERS_TEXT.steps(whole(target), WRONG_ALLOWED);
+        const lines = LOVERS_TEXT.steps(whole(target));
         teach.steps(() => {
             const one = board().stones.findIndex((_, index) => !game.gone.includes(index) && partnerOf(index) >= 0); // a stone that still has its partner
             return [
                 { on: heart.parentElement, line: lines[0] },
                 ...(one < 0 ? [] : [{ on: stone(one), line: lines[1], way: tapOn(stone(one), stone(partnerOf(one))) }]),
-                { on: misses, line: lines[2] },
             ];
         });
     }
@@ -90,7 +98,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         if (result === 'wrong') {
             shake(stone(first));
             shake(button);
-            misses.textContent = LOVERS_TEXT.misses(game.wrong, WRONG_ALLOWED);
+            showTries();
             return say(LOVERS_TEXT.wrong(whole(a), whole(b), whole(a + b)));
         }
         teach.done();
@@ -108,6 +116,6 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
     });
 
     stage.append(root);
-    misses.textContent = LOVERS_TEXT.misses(0, WRONG_ALLOWED); // what is counted is in sight from the start
+    showTries(); // what is counted is in sight from the start
     show();
 }

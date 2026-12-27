@@ -4,6 +4,7 @@ import { TABLE } from '../painted/colours.js';
 import { CELLS, EAR_ROWS, ROWS } from '../../data/dragonGrowths.js';
 import { FOOTING } from './footing.js';
 import { PLACED } from './grown.js';
+import { HIDED, LAID } from './hided.js';
 import { LASHES_DECLARED } from '../painted/lashes.js';
 import { MARKS_DECLARED } from '../painted/rig/marks.js';
 
@@ -51,7 +52,10 @@ ${outline ? 'uniform vec3 eyeSpot;' : ''}
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
-${outline ? '' : `varying float vFree; // 1: an arm that lay here is lifted, and light gets in
+${outline ? '' : `#ifdef HIDED
+${LAID.declare}
+#endif
+varying float vFree; // 1: an arm that lay here is lifted, and light gets in
 uniform vec3 armAt[3]; // its left arm as it was painted: shoulder, elbow, wrist
 uniform vec2 lifted; // how far the left and the right one are up
 float fromBone(vec3 p, vec3 a, vec3 b) { vec3 way = b - a; return distance(p, a + way * clamp(dot(p - a, way) / dot(way, way), 0., 1.)); }`}
@@ -64,6 +68,9 @@ void main() {
     vAt = position;
 #endif
     ${outline ? 'if (rough < 0. || rough > 1.5) { gl_Position = vec4(2., 2., 2., 1.); return; } // a card has its line painted on, the inside of its mouth has none' : 'if (rough > 1.5 && open < .04) { gl_Position = vec4(2., 2., 2., 1.); return; } // behind shut lips'}
+    ${outline ? '' : `#ifdef HIDED
+    ${LAID.pass}
+#endif`}
     ${outline ? '' : 'vec3 near = vec3(vAt.xy, abs(vAt.z)); vFree = (vAt.z > 0. ? lifted.x : lifted.y) * smoothstep(.20, .11, min(fromBone(near, armAt[0], armAt[1]), fromBone(near, armAt[1], armAt[2])));'}
     vec3 objectNormal = normal, transformed = position + smiled(vAt);
     #include <skinbase_vertex>
@@ -193,6 +200,17 @@ vec3 hollowed(vec3 c, float open, float root) {
 
 const MOUTH = `
 uniform float open;
+uniform vec4 teeth[3]; // data/dragonTeeth.js: wide, front, back, blunt; gap, uneven, big.at, big.long; big.blunt, low, shift
+uniform vec4 teethOut; // every how manieth tooth lies over its lip while the mouth is shut, beginning with which, how long the upper and the lower ones are, heights
+vec3 overLips(vec3 c, float way, float under) {
+    float lower = step(under, 0.), at = way * 10. / teeth[0].x - lower * .5, which = floor(at), long_ = max(mix(teethOut.z, teethOut.w, lower) * (1. - .12 * mod(which, 2.)), 1e-5), down = abs(under) / long_;
+    float there = step(teethOut.y - .5, which) * step(mod(which - teethOut.y + .5, teethOut.x), 1.) * step(1e-4, long_) * smoothstep(.90, .84, way) * smoothstep(.10, .02, open), aside = min(1., abs(fract(at) - .5) * 2. / (1. - teeth[1].x));
+    float inside = 1. - pow(aside, max(1.7, teeth[0].w)) - down, thin = max(fwidth(inside), 1e-4), px = inside / thin;
+    vec3 ivory = mix(vec3(.90, .82, .70), vec3(1., .98, .92), smoothstep(1., .15, down)) * mix(1., .84, smoothstep(.45, 1., aside));
+    c *= 1. - .30 * there * smoothstep(-.55, .0, inside) * step(down, 1.5); // it throws a little shade on the lip
+    c = mix(c, c * .42, there * smoothstep(-1.6, -.4, px) * step(down, 1.3));
+    return mix(c, ivory, there * clamp(px + .5, 0., 1.));
+}
 vec3 mouthed(vec3 skin) {
     vec3 right = dFdx(vAt), down = dFdy(vAt), c = skin, soft_ = vec3(.66, .50, .56);
     float a = roundSnout(vAt), end = mouthEnd.x * SHORT, line = underLips(vAt, a), under = line * mouthFit.y, way = a / end, smile = smoothstep(.012, .050, mouthEnd.y);
@@ -208,10 +226,10 @@ vec3 mouthed(vec3 skin) {
     float slim = min(1., max(length(right), length(down)) / mouthFit.y / max(length(vec2(dFdx(line), dFdy(line))), 1e-6)); // as thin where it climbs
     float drawn = .95 * soft(abs(line) * slim - mix(.0024, .0011, smoothstep(.35, 1., way))) * soft(a - end); // two measures, each softened for itself: from afar the end would else be a stroke across the cheek
     float lip = .30 * open * smoothstep(.012, .002, abs(line)) * step(a, end); // its lips catch a little colour of the inside
-    return mix(skin, mix(mix(c, skin * vec3(.92, .62, .60), lip), skin * vec3(.30, .26, .34), drawn), here);
+    c = mix(mix(c, skin * vec3(.92, .62, .60), lip), skin * vec3(.30, .26, .34), drawn);
+    return mix(skin, teethOut.x > 0. ? overLips(c, way, under) : c, here);
 }
 // Behind its lips, made by the workshop with the cut of the mouth. vRough tells what: 2 gums and throat (vUv.x: how deep), 3 tongue, 4 a row of teeth (vUv: how far along, in tenths of the way to the corner of the mouth, 40 more for the lower ones, and how far down from its gum)
-uniform vec4 teeth[3]; // data/dragonTeeth.js: wide, front, back, blunt; gap, uneven, big.at, big.long; big.blunt, low, shift
 vec4 insideAt() {
     if (vRough > 3.5) {
         float lower = step(20., vUv.x), at = (vUv.x - 40. * lower) / teeth[0].x + lower * teeth[2].z, which = floor(at), aside = min(1., abs(fract(at) - .5) * 2. / (1. - teeth[1].x)), big = step(abs(which - teeth[1].z), .1);
@@ -277,7 +295,7 @@ vec4 sproutAt(float lit) {
     vec3 skin = tinted(texture2D(map, vAt.xy - ${PLACED.toFixed(1)}, 2.).rgb).rgb, own = mix(vTone.rgb, skin, vTone.a - 1.), c = min(own * (.16 + 1.18 * drawn.r), 1.);
     c = mix(c, min(own * .5 + .52, 1.), drawn.g * .7) * (1. + drawn.b * vec3(.16, -.16, -.12));
     c = mix(skin * (.42 + .80 * drawn.r), c, smoothstep(.02, mix(.26, .50, vTone.a - 1.), vAt.z)) * mix(.74, 1., smoothstep(.0, .22, vAt.z)); // out of the skin it takes the colour of that, and it is in its own shade there
-    c = mix(c, inked(c, vP, lit), (1. - smoothstep(-.5, .5, inside - line)) * mix(.25, .8, small)); // what is tiny would be nothing but line
+    c = mix(c, inked(c, vP, lit), (1. - smoothstep(-.5, .5, inside - line)) * mix(.25, .8, small) * (vAt.z > 1.2 ? .2 : 1.)); // what is tiny would be nothing but line
     return vec4(c, clamp(inside + .5, 0., 1.));
 }`;
 
@@ -348,6 +366,9 @@ ${INKED}
 uniform float line;
 ${SPROUTED}
 #endif
+#ifdef HIDED
+${HIDED}
+#endif
 ${LAMP}
 void main() {
     if (vRough > 1.5) { vec4 inside = insideAt(); if (inside.a < .02) discard; gl_FragColor = vec4(airOver(inside.rgb * mix(cool, warm, .62)), 1.) * inside.a; return; }
@@ -355,6 +376,11 @@ void main() {
     if (covered > 0. && vRough > -.5) paint.a = mix(paint.a, max(paint.a, .94), vFree);
 #ifdef HEADED
     if (vRough > -.5) paint.rgb = headed(paint.rgb);
+#endif
+#ifdef HIDED
+    vec3 even = texture2D(map, vUv, 3.).rgb; float faced = smoothstep(.055, .13, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot)) * smoothstep(.10, .0, vAt.x - eyeSpot.x), bare = vRough < -.5 || vTone.a > .5 ? 0. : clamp(vRough, 0., 1.) * faced * (1. - vPart.y * (1. - vPart.x)) * smoothstep(.12, .22, distance(texture2D(map, vUv, 4.3).rgb, bellyTone)); // its face and its belly stay as they are painted
+    if (hideForm.x > 2.5) bare *= mossAt(even);
+    paint.rgb = mix(paint.rgb, even, hideForm.w * bare);
 #endif
     vec4 colour = colourOf(paint.rgb);
     vec3 raw = paint.rgb, c = colour.rgb, n = normalize(vN);
@@ -383,6 +409,9 @@ void main() {
         n = bent(n, h * k * .016);
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
+#ifdef HIDED
+    if (bare > .01) { if (hideForm.x > 2.5) c = mossed(c, n, bare); else c = hided(c, n, bare); }
+#endif
     float brushed = card || own ? 0. : hand, high = dot(n, sun) * .5 + .5 + brushed * clamp((paint.a - .95) * 1.4, -.10, .07); // the strokes break the edge of the light
     float plain = smoothstep(edge.x, edge.y, high), free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), sunny = min(mix(plain, .5 * smoothstep(edge.x - .12, edge.x + .02, high) + .5 * smoothstep(edge.y - .05, edge.y + .11, high), brushed), free), lit = card && !sprout && covered > 0. ? mix(1., sunny, hide * .9) : sunny, low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
 #ifdef OWN

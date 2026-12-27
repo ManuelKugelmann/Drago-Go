@@ -235,6 +235,12 @@ def far_shore(land):
     """The low bank behind the water with the land over it, its water line level; upwards it goes over into the painting behind."""
     look = LANDS[land]; place, line = look['far']; x0, x1 = line[0][0], line[-1][0]; wide, up = 855, 150; by = (x1 - x0) / wide; ys, xs = np.mgrid[0:up + 10, 0:wide].astype(np.float32); sx = x0 + xs * by
     lab = taken(painting(place), sx, along(line, sx) + (ys - up) * by); lab = lab * [0.86, 0.86, 0.86] + [0.12, 0, 0]  # in the air of the distance
+    if 'plain' in look:  # between these columns a piece of a path that leads nowhere: the ground beside it goes on over it, at the same height over the line of the rock
+        a, b = look['plain']; rim = 58 + np.argmax(lab[58:, :, 0] < 0.45, axis=0); was = lab.copy()  # over row 58 only footprints are as dark as that line
+        side = lambda x, over: np.mean([was[max(rim[n] - over, 0), n] for n in range(x, x + 8)], axis=0)
+        for x in range(a, b):
+            sure = min((x - a) / 12, (b - x) / 12, 1)
+            for y in range(rim[x] - 2): lab[y, x] += sure * (side(a - 8, rim[x] - y) * (b - x) / (b - a) + side(b, rim[x] - y) * (x - a) / (b - a) - lab[y, x])
     return tinted(lab, floor_of(look)), np.clip(ys / 60, 0, 1) * np.clip((up + 8 - ys) / 6, 0, 1)
 
 
