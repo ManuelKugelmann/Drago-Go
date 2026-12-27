@@ -54,7 +54,7 @@ const SWAY = { aside: 0.012, up: 0.008 }; // shares of how far away it is, the e
 const GLINT = { every: 4200, lasts: 900, colour: '#ffe9a8', wide: 0.9, high: 0.75 }; // ms; what can be used glints in turn; squares
 const FUNKEL = { up: 0.72, right: 1.7, at: 0.45 }; // as in deep.js: how far up Funkel flies at the end; here: so far down from the name of the place to where the sky ends
 const STARRY = { many: 160, around: [[0, 0], [-7, 0], [7, 0], [0, -7], [0, 7]] }; // stars over a painted sky, before those before a peak are left out; px around a star where the sky is open too
-const HINT = { least: 12000, most: 20000, edge: 24, before: 0.95, joy: 0.9 }; // ms between two glints of what is not discovered yet, while nobody walks; px it keeps from the edges; what answers is so much of the way to what is painted there; squares over its feet the stars of the dragon's joy begin
+const HINT = { least: 12000, most: 20000, edge: 24, before: 0.95, joy: 0.9, bright: 0.78 }; // ms between two glints of what is not discovered yet, while nobody walks; px it keeps from the edges; what answers is so much of the way to what is painted there; squares over its feet the stars of the dragon's joy begin; from so bright on the painting counts as bright
 const ROOM = { near: 60, far: 2400 }; // metres from the eye between which everything lies
 
 /** scene: of createScene in scene.js. -> null where this place has no painting or there is no 3D, else as createDeep: { resize, draw, tileAt, spotOf, useArt, leave } */
@@ -120,9 +120,15 @@ export function createPainted(scene, { lost, ready, inSight }) {
     }
 
     // The colour of the painted ground at a place, as the air a thing stands in: it takes on a little of it.
+    const paintedAt = ([across, down]) => { const [wide, high] = small; return (Math.min(high - 1, Math.max(0, Math.floor(down * high))) * wide + Math.min(wide - 1, Math.max(0, Math.floor(across * wide)))) * 4; };
     function toneAt(at) {
-        const [across, down] = inPainting(place, at), [wide, high] = small, from = (Math.min(high - 1, Math.max(0, Math.floor(down * high))) * wide + Math.min(wide - 1, Math.max(0, Math.floor(across * wide)))) * 4;
+        const from = paintedAt(inPainting(place, at));
         return tones ? [tones[from] / 255, tones[from + 1] / 255, tones[from + 2] / 255, TONE.share] : [0, 0, 0, 0];
+    }
+    // Is the painting bright at a spot (shares of it)? Snow, pale sand, a pale sky: light adds nothing there.
+    function brightAt(spot) {
+        const from = paintedAt(spot);
+        return Boolean(tones) && 0.2126 * tones[from] + 0.7152 * tones[from + 1] + 0.0722 * tones[from + 2] > HINT.bright * 255;
     }
 
     // How much larger or smaller than usual a thing is: a gate or a guardian fits the gap in the rock it stands in, measured on the relief.
@@ -251,11 +257,11 @@ export function createPainted(scene, { lost, ready, inSight }) {
         stage.sheet('glint', { at: before(above(at, GLINT.high * cell), NEARER.dragon), width: GLINT.wide * cell * (0.6 + 0.4 * strong), height: GLINT.wide * cell * (0.6 + 0.4 * strong), below: 0.5, picture: glint, shared: true, glow: 1, onTop: true, haze: [0, 0, 0, 1 - strong] });
     }
 
-    // Where a spot of the painting (shares) is in the place, a little before what is painted there, and how large a square looks there: [point, metres]
+    // Where a spot of the painting (shares) is in the place, a little before what is painted there, how large a square looks there, and whether it is bright there: [point, metres, bright]
     const inside = (share) => Math.min(1, Math.max(0, share));
     function stirsAt(u, v) {
         const far = farAt(net, inside(u), inside(v)) * HINT.before;
-        return [placeOf(place, u, v, far), (cell * far) / place.away];
+        return [placeOf(place, u, v, far), (cell * far) / place.away, brightAt([u, v])];
     }
     const lively = () => Boolean(net) && detail('scene') < LAST_DETAIL && !calm();
 
@@ -425,9 +431,9 @@ export function createPainted(scene, { lost, ready, inSight }) {
         },
         /** A few stars rise over the dragon, which stands on this square. */
         joy(tile) {
-            const foot = groundOf(tile);
+            const foot = groundOf(tile), over = foot && before(above(foot, HINT.joy * cell), NEARER.dragon * 2);
             if (!lively() || !foot) return;
-            stirs.begin('joy', 'stars', before(above(foot, HINT.joy * cell), NEARER.dragon * 2), cell);
+            stirs.begin('joy', 'stars', over, cell, brightAt(inPainting(place, above(over, cell))));
             again();
         },
         leave() { lean.stop(); letHold(); cancelAnimationFrame(waits); const gone = stage; stage = null; gone?.dispose(); },

@@ -7,7 +7,7 @@ export const STIR = { lasts: 1.1, hint: 0.9, stars: 1.3, most: 7 }; // seconds a
 const within = (value) => Math.min(1, Math.max(0, value));
 const comes = (part, soon = 0.15, late = 0.3) => within(part / soon) * within((1 - part) / late); // there at once, gone softly
 
-// What each way of answering shows at a part (0..1) of its time. picture: a kind of src/ambient/kinds.js; cell: which of its pictures.
+// What each way of answering shows at a part (0..1) of its time. picture: a kind of src/ambient/kinds.js or a name of stirred.js; cell: which of its pictures.
 const WAYS = {
     // water splashes up and out, and falls
     spray: (part, seed) => Array.from({ length: 7 }, (_, n) => {
@@ -34,14 +34,14 @@ const WAYS = {
         return { picture: 'glint', cell: 0, right, up, size: large * (0.35 + 0.5 * Math.sin(t * Math.PI)), show: Math.sin(t * Math.PI) };
     }),
     // the wind takes some sand along
-    sand: (part, seed) => Array.from({ length: 3 }, (_, n) => {
-        const late = n * 0.1, t = within((part - late) / (1 - late));
-        return { picture: 'sand', cell: 0, right: -0.4 + 1.5 * t + 0.2 * speck(n, seed, 1), up: 0.1 + 0.16 * n + Math.sin(t * 6 + n * 2) * 0.08, size: 0.75, show: comes(t, 0.25, 0.5) };
+    sand: (part, seed) => Array.from({ length: 7 }, (_, n) => {
+        const late = n * 0.05, t = within((part - late) / (1 - late));
+        return { picture: 'grain', cell: 0, right: -0.5 + 1.5 * t + 0.25 * speck(n, seed, 1), up: 0.05 + 0.5 * speck(n, seed, 2) + Math.sin(t * 6 + n * 2) * 0.08 + 0.2 * t, size: 0.16 + 0.12 * speck(n, seed, 3), show: comes(t, 0.2, 0.5) };
     }),
     // motes of light rise
-    air: (part, seed) => Array.from({ length: 3 }, (_, n) => {
-        const late = n * 0.12, t = within((part - late) / (1 - late));
-        return { picture: 'dust', cell: 0, right: (speck(n, seed, 1) - 0.5) * 0.7 + Math.sin(t * 3 + n) * 0.1, up: -0.1 + 0.9 * t + 0.1 * n, size: 0.7, show: Math.sin(t * Math.PI) };
+    air: (part, seed) => Array.from({ length: 6 }, (_, n) => {
+        const late = n * 0.07, t = within((part - late) / (1 - late));
+        return { picture: 'mote', cell: 0, right: (speck(n, seed, 1) - 0.5) * 0.9 + Math.sin(t * 3 + n) * 0.1, up: -0.15 + 0.9 * t + 0.4 * speck(n, seed, 2), size: 0.2 + 0.14 * speck(n, seed, 3), show: Math.sin(t * Math.PI) };
     }),
     // not an answer to a tap: a few stars rise, for joy
     stars: (part, seed) => Array.from({ length: 5 }, (_, n) => {

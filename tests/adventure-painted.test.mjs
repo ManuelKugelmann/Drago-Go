@@ -329,7 +329,7 @@ test('a tap means a thing, then a square it is close to, then the scenery, then 
 
 test('what there is to discover never gets in the way of walking: between the squares of a way a tap means a square', async () => {
     const [{ SIGHTS }, { sightAt }] = await Promise.all([import('../src/data/sights.js'), import('../src/adventure/sights.js')]);
-    for (const { id, place } of places) {
+    for (const { id, place, island } of places) {
         const tall = place.unit[1] / place.unit[0], flatter = rowsCloser(place);
         for (const [width, height] of [[390, 780], [246, 437]]) {
             const seen = placeOn(place, width, height), camera = { x: seen.middle[0], y: seen.middle[1], zoom: 1 };
@@ -353,7 +353,13 @@ test('what there is to discover never gets in the way of walking: between the sq
         const squares = place.spots.flat().filter(Boolean).map((spot) => seenAt(seen, camera, [0, 0], 390, 780, spot)).map((one) => ({ ...one, tile: {}, unit: one.unit * place.cell }));
         for (const { id: name, at: discs } of SIGHTS[id]) {
             const hit = discs.filter(([u, v]) => { const [x, y] = fromPainting(seen, camera, u, v, 390, 780); return meantAt([], squares, x, y, flatter, () => sightAt(SIGHTS[id], u, v, tall)).sight?.id === name; });
-            assert.equal(hit.length, discs.length, `${id} ${name}: ${discs.length - hit.length} of its middles mean a square`);
+            assert.equal(hit.length, discs.length, `${id} ${name}: ${discs.length - hit.length} of its middles mean a square`);            // and no thing of the level stands before all of them
+            const boxes = island.things.map((thing) => {
+                const spot = seenAt(seen, camera, [0, 0], 390, 780, groundAt(place, thing.x, thing.y)), wide = spot.unit * place.cell;
+                return { tile: thing, left: spot.x - wide / 2, right: spot.x + wide / 2, top: spot.y - wide * 0.9, bottom: spot.y + wide * 0.1 };
+            });
+            const free = discs.filter(([u, v]) => { const [x, y] = fromPainting(seen, camera, u, v, 390, 780); return meantAt(boxes, squares, x, y, flatter, () => sightAt(SIGHTS[id], u, v, tall)).sight?.id === name; });
+            assert.ok(free.length >= 1, `${id} ${name}: a thing stands before every one of its middles`);
         }
     }
 });

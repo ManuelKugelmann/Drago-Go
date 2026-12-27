@@ -6,7 +6,8 @@ const ALL = 'Du hast hier alles entdeckt!';
 const WAITS = 5000; // ms the last thing found keeps its words before that is said
 
 /**
- * found: the ids found on earlier visits. say(text), shown() -> the words in the bubble now; answer(sight): the scenery stirs; glad(): all is found, shown at once;
+ * found: the ids found on earlier visits. say(text): its words, and the button of another thing goes with that thing's words; shown() -> the words in the bubble now;
+ * answer(sight): the scenery stirs; glad(): all is found, shown at once;
  * keep() -> Promise: it is stored; pay(): after that, once.
  * -> { tap(sight), found() -> ids, owes() -> the words about all being found if they were not said yet, else '' (asked when nobody speaks), stop() }
  */

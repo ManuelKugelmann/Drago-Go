@@ -154,7 +154,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     });
     // the scenery beside the way: a tap on it is answered, and the dragon looks there if it stands
     discovery = createDiscovery(island, savedSights(saved, SIGHTS)[island.id] ?? [], {
-        say,
+        say(text) { offer('', null); say(text); }, // words and button belong together: the thing is one tap away
         shown: () => $('.adventure-talk p').textContent,
         answer: (sight) => stirScene(scene, sight),
         glad() { scene.walker?.cheer(); joyScene(scene, state); },
@@ -297,10 +297,12 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
 
     canvas.addEventListener('click', (event) => {
         if (asking || finished) return;
+        const opened = story; // a tap on the picture while the opening waits is a "Los!" itself: nobody is stuck who does not read the button
+        if (opened) onDo();
         const box = canvas.getBoundingClientRect();
         const tile = tileAt(scene, event.clientX - box.left, event.clientY - box.top);
         if (tile.sight) {
-            if (story) return; // a piece of the story waits for its button
+            if (opened) return; // that only ended the opening
             const stands = spotOf(scene, state), side = stands ? Math.sign(event.clientX - box.left - stands.x) : 0;
             if (side && !walking.busy()) { walking.face(side); scene.walker?.stay(side > 0 ? 'right' : 'left'); draw(); }
             return discovery.tap(tile.sight);
@@ -309,12 +311,12 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         const open = thing && pathTo(island, state, tile.x, tile.y); // an open gate or the finished bridge is walked over
         if (thing && !open) {
             const way = pathNextTo(island, state, thing);
-            if (!way) return say('Da kommst du noch nicht hin. Vielleicht gibt es einen anderen Weg?');
+            if (!way) { if (!opened) { offer('', null); say('Da kommst du noch nicht hin. Vielleicht gibt es einen anderen Weg?'); } return; }
             return walk(way, tile, () => visit(thing));
         }
         const way = open || pathTo(island, state, tile.x, tile.y);
-        if (!way) return say('Dort kannst du nicht laufen.');
-        say('');
+        if (!way) { if (!opened && !onDo) say('Dort kannst du nicht laufen.'); return; } // while a button is offered its words stay
+        if (!opened) say(''); // the greeting stays while it sets off
         walk(way, tile, null);
     });
     doButton.addEventListener('click', () => onDo?.());
@@ -334,7 +336,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         held = event.key;
         if (walking.busy()) return; // on the way: the held key goes on at the next tile
         if (step.walk) { say(''); walk([step.walk], null, null); } else if (event.repeat) return; // a held key walks, it starts nothing
-        else if (step.visit) visit(step.visit); else say('Dort kannst du nicht laufen.');
+        else if (step.visit) visit(step.visit); else if (!onDo) say('Dort kannst du nicht laufen.');
     };
     const onKeyUp = (event) => { if (event.type === 'blur' || event.key === held) held = null; };
     document.addEventListener('keydown', onKey);
