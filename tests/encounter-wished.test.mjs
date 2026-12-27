@@ -55,7 +55,7 @@ test('its numbers are those of bubbles.css', () => {
     const plain = css.replace(short[0], '').replace(roomy[0], '');
     const has = (text, pattern, what) => assert.match(text, pattern, what);
     // { width, height } of a window of each kind, the feet so low that the row lies as low as it may
-    const of = (width, height) => { const row = wishedRow({ width, height, feet: height }); return { ...row, words: height - 8 - row.top - row.picture - 10 }; };
+    const of = (width, height) => { const row = wishedRow({ width, height, feet: height }); return { ...row, words: height - 8 - row.top - row.picture }; };
     const upright = of(700, 1000), lying = of(700, Number(short[1])), wide = of(Number(roomy[1]), Number(roomy[2]));
     assert.equal(of(700, Number(short[1]) + 1).picture, upright.picture);
     assert.equal(of(Number(roomy[1]) - 1, Number(roomy[2])).picture, upright.picture);
