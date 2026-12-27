@@ -12,6 +12,7 @@ import { deskOf, filesOf, isFine, putAway, stay } from './desk.js';
 import { createForm } from './form.js';
 import { createMorsel } from './morsel.js';
 import { actionOf, headingOf, movesOf } from './moves.js';
+import { netReady } from './nets.js';
 import { coloursReady } from './tint.js';
 import { inTurn } from './turns.js';
 
@@ -41,11 +42,11 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
     const shared = await filesOf(name), leave = stay();
     let made = null;
     /** Its body depends on how old and how full it is, not on how large it is drawn. */
-    function formOf(growth, fed) {
+    function formOf(growth, fed, net) {
         if (made && made.growth === growth && made.fed === fed) return made;
         if (made) clear();
         const air = airOf();
-        return (made = { growth, fed, air, form: createForm(shared, { dragon, growth, fed, air, fine: isFine() }), morsels: new Map() });
+        return (made = { growth, fed, air, form: createForm(shared, { dragon, growth, fed, air, fine: isFine(), net }), morsels: new Map() });
     }
     function clear() {
         for (const morsel of made.morsels.values()) morsel.dispose();
@@ -54,7 +55,8 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
     }
     try {
         await coloursReady(dragon);
-        const { renderer, scene, camera } = deskOf(1), { group } = (await inTurn(() => formOf(growth, fed))).form;
+        const net = await netReady(shared, dragon, { growth, fed, fine: isFine() });
+        const { renderer, scene, camera } = deskOf(1), { group } = (await inTurn(() => formOf(growth, fed, net))).form;
         scene.add(group);
         const ready = renderer.compileAsync(group, camera, scene); // the first time that takes long, and nothing may stand still for it
         scene.remove(group);
