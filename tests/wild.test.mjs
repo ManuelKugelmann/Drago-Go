@@ -92,7 +92,7 @@ test('one wild dragon in five has a marking that suits its kind, by a choice of 
         assert.deepEqual([...new Set(found)].sort(), marksFor(paintingOf(id)).sort(), id);
     }
     // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back, claws, light eyes and muzzles, four legs, necks, mushrooms and sorts of leaves
-    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, wingType, gait, neck, horns, stature, eyes, lashes, tail, fins, back, claws, iris, snout, mushroom, capTint, sort, sortTint, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
+    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, wingType, wingClaws, gait, neck, horns, stature, eyes, lashes, tail, fins, back, claws, iris, snout, mushroom, capTint, sort, sortTint, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
 });
 
 test('most of those without a set of horns have the head their kind starts from, but long painted horns stay', () => {
@@ -106,7 +106,7 @@ test('most of those without a set of horns have the head their kind starts from,
 });
 
 test('four in ten are long, stocky, tall or small, but none that is sturdy or slender already', () => {
-    const looks = seeds.map((seed) => wildLook(seed, 'blattwedel')), many = Object.fromEntries(Object.keys(STATURES).map((name) => [name, looks.filter((look) => look?.stature === name).length / seeds.length]));
+    const looks = seeds.map((seed) => wildLook(seed, 'blattwedel', { ...BORN, typical: 0 })), many = Object.fromEntries(Object.keys(STATURES).map((name) => [name, looks.filter((look) => look?.stature === name).length / seeds.length]));
     for (const [name, share] of Object.entries(many)) assert.ok(share > 0.06 && share < 0.14, `${name} ${share}`);
     assert.ok(looks.every((look) => !(look?.stature && BUILDS.includes(look.shape))));
 });
