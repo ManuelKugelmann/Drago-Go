@@ -33,7 +33,7 @@ test('a dragon that stands in the picture is lit as at a meeting, brighter than 
     for (const time of ['day', 'dusk', 'night']) for (const one of GAMES) {
         const place = hourOf(one, time), dragon = hourOnDragon(one, time);
         assert.equal(dragon === null, place === null, `${one.id} ${time}`);
-        if (dragon) assert.ok(dragon.length === 3 && dragon.every((part, i) => part >= place[i]), `${one.id} ${time}`);
+        if (dragon) assert.ok([3, 4].includes(dragon.length) && dragon.slice(0, 3).every((part, i) => part >= place[i]) && (dragon[3] ?? 0) <= (place[3] ?? 0), `${one.id} ${time}`); // and keeps more of its colour
     }
     assert.deepEqual(hourOnDragon(game('pyramid'), 'night'), LIGHTS.night.dragon);
 });

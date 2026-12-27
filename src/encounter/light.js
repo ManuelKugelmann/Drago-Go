@@ -25,7 +25,7 @@ export function weathered(light, { clouds, fog, rain, white }) {
     return {
         ...light,
         place: [...under(light.place, OVERCAST.place, WET * rain), Math.min(1, (light.place[3] ?? 0) + OVERCAST.faded * grey)],
-        dragon: under(light.dragon, OVERCAST.dragon),
+        dragon: [...under(light.dragon, OVERCAST.dragon), light.dragon[3] ?? 0],
         things: [...under(light.things, OVERCAST.dragon), light.things[3] ?? 0],
         direct: 1 - OVERCAST.soft * grey,
         air: fog ? { color: FOG.color.map((one, i) => one * light.place[i]), near: FOG.near, far: mix(...FOG.far, fog), share: fog } : null,

@@ -13,7 +13,7 @@ export function hourOf({ art, inside, sky }, time) {
     return place ? lightOf(place, time).place : LIGHTS[time].place;
 }
 
-/** The light on a dragon that stands in that picture: [r, g, b], brighter than the place, as at a meeting; null wherever the picture stays as painted. */
+/** The light on a dragon that stands in that picture: [r, g, b] or [r, g, b, faded], brighter than the place, as at a meeting; null wherever the picture stays as painted. */
 export function hourOnDragon(game, time) {
     if (!hourOf(game, time)) return null;
     const place = game.art.match(/^encounter-(\w+)$/)?.[1];

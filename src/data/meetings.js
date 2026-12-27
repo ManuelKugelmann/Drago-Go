@@ -96,7 +96,7 @@ export const PLACES = {
     },
     desert: {
         wide: true,
-        light: { night: NIGHTS.sand },
+        light: { night: NIGHTS.sand, there: { night: { dragon: [0.58, 0.72, 0.94, 0.3], mates: [0.52, 0.64, 0.86, 0.4] } } }, // the sand is nearly grey then: a yellow dragon with all of its colour looked pasted on
         hides: [{ art: 'encounter/sand', x: -1.2, z: -2.4, height: 1.6 }, { art: 'encounter/rock-sand', x: 1.25, z: -3, height: 1.75 }],
         drift: { art: 'encounter/sand', at: ['encounter/rock-sand', 'encounter/rock-sand-2', 'encounter/rock-sand-3'], high: 0.27, wide: 1.55 },
         dark: '52 20 14',
