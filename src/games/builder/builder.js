@@ -1,5 +1,5 @@
-// "Brückenbauer" screen: lay planks that add up to the gap, brace their joints, load the wagon with as much as it may
-// carry, pay for the struts, and let the dragon pull its wagons across. Rules in rules.js, site.js, planks.js, price.js and load.js, physics in truss.js and crossing.js, the picture in scene.js.
+// "Brückenbauer" screen: lay planks that add up to the gap; then, in turn from round to round, pay for the struts and brace
+// the joints, or load the wagon with as much as it may carry; and let the dragon pull its wagons across. Rules in rules.js, site.js, planks.js, price.js and load.js, physics in truss.js and crossing.js, the picture in scene.js.
 import './builder.css';
 import { lights } from '../../kit/lights.js';
 import { BUILDER_SUPPLIES, BUILDER_TEXT as TEXT } from '../../data/builder.js';
@@ -9,18 +9,18 @@ import { closed as closedTopics } from '../../storage/learned.js';
 import { load, update } from '../../storage/storage.js';
 import { integer, pick } from '../../tasks/chance.js';
 import { START, advance, causeOf, createCrossing, isOver, report } from './crossing.js';
-import { hintFor } from './hint.js';
+import { brace, hintFor } from './hint.js';
 import { attachInput } from './input.js';
 import { dragonSize } from './harness.js';
 import { PLACES, followerLoads, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from './load.js';
 import { judgePay, moneyText, priceFor, priceSum } from './price.js';
 import { createPurse } from './purse.js';
 import { dress, lookFor } from './planks.js';
-import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf } from './rules.js';
+import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, workFor } from './rules.js';
 import { allThere } from './art.js';
 import { burst, createScene, drawScene, isPainted, isStripping, layoutScene, restrip } from './scene.js';
 import { fitSign } from './sign.js';
-import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
+import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, strutsLeft, takePlank, takeStrut } from './site.js';
 import { placeOf, themeFor } from './themes.js';
 import { LEAD, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
 import { advanceTumble, createTumble, fadeOut, spill } from './tumble.js';
@@ -38,6 +38,7 @@ const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many
 const MOVE_ON = 0.8; // seconds from one bridge to the next
 const AT_REST = 30; // ms between two pictures while nothing is built or driven: the water alone needs no more
 const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have harder bridges
+const UNASKED = { items: [], aboard: [] }; // a load nobody is asked about: the wagons carry what they like
 const SHORT = 480; // px of height: a phone held sideways, or a small one with its writing set large
 
 export function start(stage, context) {
@@ -50,15 +51,16 @@ export function start(stage, context) {
 }
 
 function newRound({ friend, grade, random, fresh }, built) {
-    const levels = roundFor({ grade, built, random, fresh }), { subject } = friend, closed = closedTopics();
+    const levels = roundFor({ grade, built, random, fresh }), { subject } = friend, closed = closedTopics(), work = workFor(built);
     const shift = integer(random, 0, 5); // which way of writing, load and price a round begins with; its bridges take turns from there
     const sites = levels.map((level, index) => {
         const turn = shift + index, look = lookFor({ subject, grade, turn, gap: level.gap, closed });
-        const cargo = { ...loadFor({ subject, grade, turn, random, closed }), loaded: Array(PLACES).fill(false), done: false, missed: false };
-        const price = { ...priceFor({ subject, grade, turn, random, closed, struts: level.struts }), given: Array(PLACES).fill(false), done: false, missed: false };
+        // only one of the two is asked for in a round (workFor): the other is null
+        const cargo = work === 'load' ? { ...loadFor({ subject, grade, turn, random, closed }), loaded: Array(PLACES).fill(false), done: false, missed: false } : null;
+        const price = work === 'brace' ? { ...priceFor({ subject, grade, turn, random, closed, struts: level.struts }), given: Array(PLACES).fill(false), done: false, missed: false } : null;
         return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })), missed: [], cargo, price }; // missed, cargo, price: rules.js
     });
-    return { sites, at: 0, falls: 0, here: 0 }; // falls: splashes in this round, here: at this bridge
+    return { sites, at: 0, falls: 0, here: 0, work }; // falls: splashes in this round, here: at this bridge
 }
 
 function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH, time = 'day' }, round) {
@@ -76,31 +78,33 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     const bubble = root.closest('.game')?.querySelector('.game-say');
     let scene = null, view = null, moving = null, stripped = '', wanted = { size: 0, sharp: '' };
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
-    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, price: null, loading: false, starting: false, train: null, tumble: null, loads: [], dock: null, till: false, heap: [], tag: null };
+    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, price: null, stock: null, freight: [], loading: false, starting: false, train: null, tumble: null, loads: [], dock: null, till: false, heap: [], tag: null };
 
     function open() {
         const { site, count, cargo, price } = round.sites[round.at];
         const wagons = site.level.wagons ?? 1;
         Object.assign(model, { site, count, cargo, price, loading: false, starting: false, gap: gapText(site), run: null, picked: null, tint: null, mark: null, hint: null });
-        Object.assign(model, { train: createTrain(wagons), tumble: createTumble(), loads: followerLoads(cargo, wagons) });
+        // a wagon nobody loads carries what the wagons behind it carry: nothing to count
+        const carried = cargo ? [[], ...followerLoads(cargo, wagons)] : followerLoads(UNASKED, wagons + 1);
+        Object.assign(model, { train: createTrain(wagons), tumble: createTumble(), freight: carried[0], loads: carried.slice(1) });
         model.tags = Object.fromEntries(site.planks.map((plank) => [`p${plank.id}`, plank.text])); // a plank on the bridge says what it said in the pile
         canvas.dataset.level = site.level.id; // which site this is, for the robots that play it (devlog/tools)
-        way.all(round.sites.map(({ missed, cargo: carried, price: paid }, index) => (index >= round.at ? '' : missed.length || carried.missed || paid.missed ? 'low' : 'lit')));
+        way.all(round.sites.map(({ missed, cargo: carried, price: paid }, index) => (index >= round.at ? '' : missed.length || carried?.missed || paid?.missed ? 'low' : 'lit')));
         way.now(round.at);
         fit();
         changed();
         if (!help()) say(laidPlanks(site).length ? TEXT.again : round.at === 0 ? TEXT.bridges(round.sites.length, site.level.say) : site.level.say);
-        teach.steps(() => (paying() || docked() ? [] : [{ line: TEXT.steps[0] }, { line: TEXT.steps[1] }, { on: go, line: TEXT.steps[2] }]));
+        teach.steps(() => (paying() || docked() ? [] : [{ line: TEXT.steps.planks }, { line: TEXT.steps[round.work] }, { on: go, line: TEXT.steps.go }]));
         guideOn();
     }
 
     // The longest sums any bridge of the round can come to show: the board of the question (sign.js) is as wide as the widest of
     // them before the first plank lies, so it never grows while building and keeps its place from bridge to bridge.
-    const sums = round.sites.flatMap(({ site, cargo, price }) => [longestSum(site), longestLoadSum(cargo), priceSum(price, true)]);
+    const sums = round.sites.flatMap(({ site, cargo, price }) => [longestSum(site), cargo ? longestLoadSum(cargo) : priceSum(price, true)]);
 
     // Who fell in often enough at this bridge sees a strut to try.
     function help() {
-        model.hint = round.here >= HINT_AFTER && isClosed(model.site) ? hintFor(model.site) : null;
+        model.hint = bracing() && round.here >= HINT_AFTER && isClosed(model.site) ? hintFor(model.site) : null;
         if (model.hint) say(TEXT.hint);
         return model.hint;
     }
@@ -122,7 +126,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         }
         model.train.lead = Math.max(LEAD, 2 + (0.3 * scene.tall * dragonSize(view.cell)) / view.cell); // a dragon that is large beside a small wagon stands further in front of it
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
-        purse(view, paying() ? model.price.pieces : null, model.price.given);
+        purse(view, paying() ? model.price.pieces : null, model.price?.given);
     }
 
     // The dragon as it stands, walks and flies, all looking right; none has a shadow, the site lays one on its ground.
@@ -146,11 +150,12 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     // ---------- the price of the struts ----------
     // Asked for as soon as the deck is closed: the pile's places hold money then, and "Zahlen" judges what was handed over. Until then there are no struts.
     const purse = createPurse(root, canvas);
-    const paying = () => !model.price.done && isClosed(model.site);
+    const paying = () => Boolean(model.price) && !model.price.done && isClosed(model.site);
+    const bracing = () => Boolean(model.price?.done); // the child sets struts: only in a round that asks for them, once they are paid for
 
     // ---------- the wagon's load ----------
     // Asked for at the first "Los!" over a closed deck: the pile's places hold supplies then, and the next "Los!" judges what is in the wagon.
-    const docked = () => model.loading && !model.cargo.done && isClosed(model.site);
+    const docked = () => model.loading && !model.cargo.done && isClosed(model.site); // loading: only ever in a round with a load
     const aboard = () => model.cargo.loaded.filter(Boolean).length;
     const weighed = (text) => measured(model.cargo, text);
     const supply = (kind) => BUILDER_SUPPLIES.find(({ id }) => id === kind);
@@ -160,16 +165,18 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     // After every change to the bridge or to the load.
     function changed() {
         const { site, cargo, price } = model, done = isClosed(site) && !docked() && !paying();
-        model.joints = joints(site);
+        // a bridge that is braced without the child shows no knot to tie something to
+        model.joints = joints(site).filter((joint) => price || joint.kind !== 'free' || site.struts.some((strut) => strut.a === joint.key || strut.b === joint.key));
         model.dock = docked() ? { loaded: cargo.loaded, items: cargo.items } : null;
+        model.stock = !price ? null : bracing() ? strutsLeft(site) : 0; // struts are there once they are paid for; none to count where the bridge braces itself
         model.till = paying();
-        model.heap = [...cargo.aboard, ...cargo.items.filter((_, place) => cargo.loaded[place]).map(({ kind }) => kind)];
+        model.heap = cargo ? [...cargo.aboard, ...cargo.items.filter((_, place) => cargo.loaded[place]).map(({ kind }) => kind)] : model.freight;
         // the tag on the wagon: how much is in it already, a number to read; once the load is right, how much it carries
-        model.tag = cargo.done ? heldText(cargo, cargo.loaded) : cargo.given ? weighed(cargo.texts.given) : null;
+        model.tag = !cargo ? null : cargo.done ? heldText(cargo, cargo.loaded) : cargo.given ? weighed(cargo.texts.given) : null;
         model.sum = paying() ? priceSum(price) : docked() ? loadSum(cargo) : equation(site);
         model.done = done;
         canvas.setAttribute('aria-label', paying() ? TEXT.till(model.sum, price.pieces.map(moneyText)) : docked() ? TEXT.dock(model.sum, cargo.items.map(({ kind, text }) => `${supply(kind).name}${text ? ` ${text}` : ''}`)) : TEXT.site(model.sum, site.planks.map((plank) => plank.text)));
-        purse(view, paying() ? price.pieces : null, price.given);
+        purse(view, paying() ? price.pieces : null, price?.given);
         go.textContent = paying() ? TEXT.pay : TEXT.start;
         go.classList.toggle('builder-wordy', paying());
         go.classList.toggle('builder-early', !isClosed(site));
@@ -197,7 +204,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             tell(null, first ? TEXT.teachPlank : TEXT.teachPlankMore);
             return;
         }
-        const strut = site.struts.length === 0 && hintFor(site);
+        const strut = bracing() && site.struts.length === 0 && hintFor(site);
         if (strut) { model.guide = { from: spot(strut.a), to: spot(strut.b) }; tell(null, TEXT.teachStrut); return; }
         tell(go, TEXT.teachGo);
     }
@@ -212,17 +219,18 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
 
     // ---------- building ----------
     const input = attachInput(root, canvas, () => (model.run || model.starting || moving || !view ? null : {
-        view, planks: model.site.planks, joints: model.joints, picked: model.picked !== null, dock: docked() || paying() ? PLACES : null,
+        view, planks: model.site.planks, joints: model.price ? model.joints : [], picked: model.picked !== null, dock: docked() || paying() ? PLACES : null,
         bars: [...laidPlanks(model.site).map((plank) => ({ kind: 'plank', id: plank.id, ax: plank.at, ay: 0, bx: plank.at + plank.cells, by: 0 })),
-            ...model.site.struts.map(({ id, a, b }) => { const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number); return { kind: 'strut', id, ax, ay, bx, by }; })],
+            ...(model.price ? model.site.struts : []).map(({ id, a, b }) => { const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number); return { kind: 'strut', id, ax, ay, bx, by }; })],
     }), {
         plank(id, px) {
             const { site } = model, { missed } = round.sites[round.at], step = laidPlanks(site).length;
             model.picked = null;
             if (lay(site, id, px === null ? 0 : (px - view.x0) / view.cell)) {
                 emit('builder:plank');
+                if (!model.price && isClosed(site)) { brace(site); emit('builder:strut'); }
                 edited();
-                if (isClosed(site)) say(paying() ? TEXT.price(model.price.count, model.price.text) : TEXT.closed(gapText(site)));
+                if (isClosed(site)) say(paying() ? TEXT.price(model.price.count, model.price.text) : model.price ? TEXT.closed(gapText(site)) : TEXT.braced(gapText(site)));
                 else if (leadsOn(site)) say(equation(site));
                 else { miss(missed, step); say(TEXT.stuck); }
             } else {
@@ -237,7 +245,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         strut(from, to) {
             const { site } = model, fault = strutFault(site, from, to);
             model.picked = null;
-            if (!model.price.done) { say(isClosed(site) ? TEXT.payFirst : TEXT.planksFirst); return; }
+            if (!bracing()) { say(isClosed(site) ? TEXT.payFirst : TEXT.planksFirst); return; }
             if (fault) { if (TEXT.fault[fault]) say(TEXT.fault[fault]); return; }
             join(site, from, to);
             emit('builder:strut');
@@ -258,7 +266,12 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             guideOn();
         },
         take({ kind, id }) {
-            if (kind === 'plank') { takePlank(model.site, id); model.loading = false; } else takeStrut(model.site, id);
+            if (kind !== 'plank') takeStrut(model.site, id);
+            else {
+                takePlank(model.site, id);
+                model.loading = false;
+                if (!model.price) model.site.struts = []; // they come again with the last plank
+            }
             model.picked = null;
             emit('builder:off');
             edited();
@@ -267,8 +280,8 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         },
         away(x, y) {
             model.picked = null;
-            const last = model.cargo.loaded.lastIndexOf(true);
-            if (docked() && last >= 0 && atWagon(x, y)) this.supply(last, false); // a tap on the wagon: one comes out again
+            const last = docked() ? model.cargo.loaded.lastIndexOf(true) : -1;
+            if (last >= 0 && atWagon(x, y)) this.supply(last, false); // a tap on the wagon: one comes out again
         },
     });
 
@@ -293,7 +306,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             guideOn(true);
             return;
         }
-        if (!cargo.done && !model.loading) { // before the first drive the wagon is loaded
+        if (cargo && !cargo.done && !model.loading) { // before the first drive the wagon is loaded
             model.loading = true;
             changed();
             model.call = 'dock';
@@ -301,7 +314,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             guideOn();
             return;
         }
-        if (!cargo.done) {
+        if (cargo && !cargo.done) {
             const verdict = judgeLoad(cargo, cargo.loaded);
             if (verdict !== 'right') {
                 cargo.missed = true;

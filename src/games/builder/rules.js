@@ -12,6 +12,11 @@ const levelOf = (id) => LEVELS.find((level) => level.id === id);
 
 export const BRIDGES = 2; // a round
 
+// What a round asks for besides the planks, in turn: 'brace' – the struts are paid for and set; 'load' – the wagon is
+// loaded, and the bridge stands on its struts as soon as the deck is closed. built: rounds the child has ended so far.
+const WORKS = ['brace', 'load'];
+export const workFor = (built) => WORKS[built % WORKS.length];
+
 /** The stages a grade gets, one after the other. */
 export const stagesFor = (grade) => STAGES.filter((stage) => stage.from <= Math.max(1, gradeNumber(grade)));
 
@@ -79,7 +84,7 @@ export function leadsOn(site) {
 
 // What counts as learnt: a thing to work out is right when the first choice the child commits to is right. A miss costs that
 // one credit and nothing else. A bridge keeps its misses as the steps at which they happened (how many planks lay before).
-export const SHARE = 0.7; // of the things to work out so many are right at the first go in a round that is won
+export const SHARE = 0.8; // of the things to work out so many are right at the first go in a round that is won: six to ten are asked, so one may go wrong (tests: who takes them as they come hardly ever wins)
 
 /** Notes a wrong choice at this step of a bridge. missed: the bridge's list of such steps. */
 export function miss(missed, step) {

@@ -114,12 +114,18 @@ export const BUILDER_WORD_UNITS = [1, 10];
 export const BUILDER_TEXT = {
     bridges: (count, say) => `${count} Brücken! ${say}`,
     // the whole of it in three steps, for the "?" (the first game shows them one at a time, as they come: teach…)
-    steps: ['Zieh Bretter in die Lücke, bis ihre Längen genau passen.', 'Zieh Balken vom Fels zum gelben Punkt, damit die Brücke hält.', 'Fertig gebaut? Dann tippe auf „Los!“'],
+    steps: {
+        planks: 'Zieh Bretter in die Lücke, bis ihre Längen genau passen.',
+        brace: 'Zieh Balken vom Fels zum gelben Punkt, damit die Brücke hält.',
+        load: 'Lade in den Wagen, was noch fehlt. Die Rechnung steht unten.',
+        go: 'Fertig? Dann tippe auf „Los!“',
+    },
     teachPlank: 'Zieh ein Brett zur Lücke!',
     teachPlankMore: 'Super! Welches Brett füllt den Rest?',
     teachStrut: 'Zieh einen Balken vom Fels zum gelben Punkt!',
     teachGo: 'Fertig gebaut? Dann tippe auf „Los!“',
     closed: (gap) => `Genau ${gap}, das passt! Jetzt die Balken!`,
+    braced: (gap) => `Genau ${gap}, das passt! Die Balken stehen schon. Los!`, // a round whose struts are not the child's work
     joined: 'Der Balken sitzt!',
     taken: 'Weg ist er. Du kannst ihn neu setzen.',
     again: 'Da ist deine Brücke wieder. Bau weiter!',
