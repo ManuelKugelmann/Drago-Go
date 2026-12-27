@@ -32,7 +32,7 @@ import { approach, passable, thingAt } from '../rules.js';
 import { sightAt } from '../sights.js';
 import { drawThing } from '../things.js';
 import { createDusk } from './dusk.js';
-import { RESTS, cameraOver, cameraUp, crossingAt, fliesAside, freeMiddle, fromPainting, groundAt, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenAt, spotSeen } from './place.js';
+import { RESTS, aboveWords, cameraOver, cameraUp, crossingAt, fliesAside, freeMiddle, fromPainting, groundAt, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenAt, spotSeen } from './place.js';
 import { createStirs } from './stirred.js';
 import { STIR } from './stir.js';
 
@@ -48,6 +48,7 @@ const TONE = { share: 0.12, px: 64 }; // so much of the colour of the painted gr
 const KIND = { wide: 1.7, lift: 0.6, strong: [[0, 0.62], [0.5, 0.5], [0.78, 0.2], [1, 0]] }; // squares: the light on the ground at a spot that waits for a kind of dragon, in its colour; so much of LIFT nearer the ground than a shade; how strong from its middle to its rim
 const DRAGON = 1.7; // squares, the still picture
 const HOP = { still: 0.14, living: 0.05 }; // squares it hops from one to the next: a dragon that moves its legs needs it less
+const WORDS_MS = 250; // ms between two looks at where the words begin, at the end of a place
 const OWN = [1, 1, 1, 0]; // the light on the dragon: it keeps all of its colours
 const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is behind it: squares a second; a longer gap between two pictures counts as this many seconds
 const FOLLOWS = 3.5; // how fast the camera goes after the dragon, a second
@@ -71,6 +72,7 @@ export function createPainted(scene, { lost, ready, inSight }) {
     const widths = new Map(), stirs = createStirs(stage), sights = SIGHTS[island.id] ?? [], tall = place.unit[1] / place.unit[0];
     let tones = null, net = null, farthest = null, dusk = null, flies = null;
     let hung = false, size = null, seen = null, look = null, view = null, free = 0, named = 0, under = 0, drawn = null, last = null, dressed = null;
+    let wordsAt = null, wordsSeen = -1e9; // where the last words of a finished place begin, px from the window's top, and when that was looked up
     let byHand = false, rests = RESTS, chosen = 1, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, sighted = false;
     let held = null, release = null, pressed = 0, dragged = false, hintAt = 0, waits = 0;
 
@@ -230,7 +232,11 @@ export function createPainted(scene, { lost, ready, inSight }) {
         if (up && !under) under = wordsBegin();
         // so near that the columns beside it are in sight, and as much nearer or farther as the hand chose; at the end it looks up after Funkel
         rests = restsOver(place, seen, dragon.x, dragon.look ?? dragon.y, width);
-        const near = rests * chosen, own = cameraOver(place, seen, foot, free, up && !place.sky ? near - (near - 1) * up : near, width, height, place.sky ? 0 : up * 4);
+        const near = rests * chosen, over = cameraOver(place, seen, foot, free, up && !place.sky ? near - (near - 1) * up : near, width, height, place.sky ? 0 : up * 4);
+        // at the end the story's last words lie over the lower part of the window: who stands in the lowest rows is seen over them (looked up now and then: they change)
+        const ended = drawn?.finished && !scene.ending; // the finale looks up after Funkel instead (cameraUp)
+        if (ended && now - wordsSeen > WORDS_MS) { wordsAt = wordsBox(); wordsSeen = now; }
+        const own = ended && wordsAt ? aboveWords(seen, over, foot, wordsAt, DRAGON * cell, width, height) : over;
         // there the painting is seen up to its very top, where the sky is
         const shrine = up && groundOf(island.things.find(({ kind }) => kind === 'shrine')), high = shrine && cameraUp(place, seen, shrine, near, width, height, under), hangs = high ? { ...seen, above: seen.above * (1 - up) } : seen;
         if (high && flies === null) flies = fliesTo(high, shrine);
@@ -291,6 +297,11 @@ export function createPainted(scene, { lost, ready, inSight }) {
     }
 
     // Where the words that are said begin, px from the top of the picture, if they lie over its middle; else its lower edge. Looked up once for a window, when all look up.
+    // Where the words lie in the window, px: { left, right, top }; null while there are none.
+    function wordsBox() {
+        const box = held?.getBoundingClientRect(), words = held?.parentElement?.querySelector('.adventure-talk')?.getBoundingClientRect();
+        return words?.height ? { left: words.left - box.left, right: words.right - box.left, top: words.top - box.top } : null;
+    }
     function wordsBegin() {
         const box = held?.getBoundingClientRect(), words = held?.parentElement?.querySelector('.adventure-talk')?.getBoundingClientRect(), middle = box && box.left + box.width / 2;
         return words?.height && words.left < middle && words.right > middle ? words.top - box.top : size.height;
