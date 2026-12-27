@@ -2,7 +2,7 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { RESTS, atRest, cameraOver, cameraUp, crossingAt, groundAt, gapAt, inPainting, lyingAt, placeOn, restsOver, rowsCloser, seenAt, tapOn } from '../src/adventure/painted/place.js';
+import { RESTS, atRest, cameraOver, cameraUp, crossingAt, groundAt, gapAt, inPainting, inWindow, lyingAt, openSky, placeOn, restsOver, rowsCloser, seenAt, tapOn } from '../src/adventure/painted/place.js';
 import { LANDSCAPES } from '../src/data/landscapes.js';
 import { unpackFar } from '../src/kit/net.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
@@ -236,20 +236,44 @@ test('the camera rests so that two columns to each side of the dragon are in sig
     assert.equal(restsOver(lone, placeOn(lone, 390, 780), 4, 4, 390), RESTS);
 });
 
-test('at the end of the story the camera looks up to where the sky is, and the shrine stays in sight', () => {
+test('at the end of the story the camera looks up: the shrine in the lower third, the sky over the upper third as far as the painting has one', () => {
     for (const { id, place, island } of places) {
         const shrine = island.things.find(({ kind }) => kind === 'shrine'), foot = groundAt(place, shrine.x, shrine.y);
+        const one = JSON.parse(readFileSync(new URL(`../public/art/deep/place-${id}.json`, import.meta.url), 'utf8')), net = { ...one, far: unpackFar(one) }, farthest = Math.max(...net.far);
         for (const [width, height] of [[390, 780], [246, 437], [780, 360]]) {
-            const seen = placeOn(place, width, height), camera = cameraUp(place, seen, foot, 1, width, height), label = `${id} ${width}x${height}`;
+            const seen = placeOn(place, width, height), camera = cameraUp(place, seen, foot, RESTS, width, height), label = `${id} ${width}x${height}`;
             if (!place.sky) { assert.equal(camera, null, `${label}: a cave has no sky`); continue; }
-            const sees = (point) => seenAt(seen, camera, [0, 0], width, height, point), stands = sees(foot), sky = sees([0, place.unit[1] * (0.5 - place.sky), 0]), top = sees([0, place.unit[1] / 2, 0]);
-            assert.ok(stands.y > 0 && stands.y <= height * 0.78 + 1e-6, `${label}: the shrine is at ${stands.y} of ${height} px`);
+            const sees = (point) => seenAt(seen, camera, [0, 0], width, height, point), stands = sees(foot), edge = [0, place.unit[1] * (0.5 - place.sky), 0], sky = sees(edge), top = sees([0, place.unit[1] / 2, 0]);
+            assert.ok(camera.zoom >= 1 && camera.zoom <= RESTS, `${label}: ${camera.zoom}`);
             assert.ok(top.y <= 1e-6, `${label}: above the painting nothing is seen (${top.y})`);
-            assert.ok(sky.y <= height * 0.25 + 1e-6, `${label}: the sky ends ${sky.y} px down`);
-            // as much sky as the painting has, or a quarter of the window
-            assert.ok(Math.abs(sky.y - height * 0.25) < 1e-6 || Math.abs(top.y) < 1e-6 || stands.y > height * 0.78 - 1e-6, `${label}: more sky could be seen`);
+            assert.ok(stands.y > 0 && stands.y <= height * 0.7 + 1e-6, `${label}: the shrine is at ${stands.y} of ${height} px`);
+            assert.ok(Math.abs(stands.y - height * 0.7) < 1e-6 || Math.abs(top.y) < 1e-6, `${label}: the shrine could stand lower`);
+            // it goes back only as far as the sky needs
+            if (camera.zoom > 1 && camera.zoom < RESTS) assert.ok(Math.abs(top.y) < 1e-6 || Math.abs(sky.y - height / 3) < 1e-6, `${label}: the sky ends ${sky.y} px down`);
+            // a point of the window is found again in the painting
+            const [u, v] = inWindow(seen, camera, stands.x, stands.y, width, height), [across, down] = inPainting(place, foot);
+            assert.ok(Math.abs(u - across) < 1e-9 && Math.abs(v - down) < 1e-9, `${label}: ${u}, ${v} for ${across}, ${down}`);
+            assert.equal(openSky(net, farthest, u, v), false, `${label}: the shrine stands in the sky`);
         }
+        // above where its sky ends some of the painting is open sky, and none of it where one walks
+        if (!place.sky) continue;
+        const open = (v) => Array.from({ length: 41 }, (_, n) => openSky(net, farthest, n / 40, v)).filter(Boolean).length;
+        assert.ok(open(place.sky / 3) > 0, `${id}: no open sky in its sky`);
+        assert.equal(open(inPainting(place, foot)[1] + 0.05), 0, `${id}: open sky under the shrine`);
+        assert.equal(openSky(net, farthest, -0.1, 0.01), false);
     }
+    // where words lie over the lower part of the window, the dragon a square under the shrine stays above them
+    for (const { id, place, island } of places.filter(({ place }) => place.sky)) {
+        const shrine = island.things.find(({ kind }) => kind === 'shrine'), foot = groundAt(place, shrine.x, shrine.y), seen = placeOn(place, 246, 437), camera = cameraUp(place, seen, foot, RESTS, 246, 437, 305);
+        const stands = seenAt(seen, camera, [0, 0], 246, 437, foot);
+        assert.ok(stands.y + 1.25 * place.cell * stands.unit <= 305 + 1e-6, `${id}: the feet beside the shrine are at ${stands.y + 1.25 * place.cell * stands.unit} px, the words begin at 305`);
+        assert.ok(camera.zoom >= 1 && camera.zoom <= RESTS);
+    }
+    // with sky enough the camera stays as near as it was
+    const wide = { unit: [100, 300], away: 100, cell: 5, up: [0, 0, 1], sky: 0.3, spots: [] }, hung = placeOn(wide, 390, 780), near = cameraUp(wide, hung, [0, 45, 0], RESTS, 390, 780);
+    assert.equal(near.zoom, RESTS);
+    assert.ok(seenAt(hung, near, [0, 0], 390, 780, [0, 300 * (0.5 - 0.3), 0]).y >= 780 / 3);
+    assert.ok(Math.abs(seenAt(hung, near, [0, 0], 390, 780, [0, 45, 0]).y - 780 * 0.7) < 1e-6);
     // the edges that are never seen while one plays are the same few metres in a tall painting as in a wide one
     const { summit, 'four-stones': first } = LANDSCAPES;
     if (summit) assert.equal(placeOn(summit, 390, 780).above, placeOn(first, 390, 780).above);
