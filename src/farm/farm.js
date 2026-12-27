@@ -32,6 +32,7 @@ import { load, update } from '../storage/storage.js';
 import { natureQuestion } from '../tasks/nature.js';
 import { showWork } from './effects.js';
 import { flatBed } from './flat.js';
+import { bubbleAt } from './bubble.js';
 import { createFarmPlace } from './place.js';
 import { lackLine, priceLabel, priceSign } from './prices.js';
 
@@ -134,16 +135,18 @@ export async function openFarm({ friend, grade }) {
             place.stand(place.dragonAt(here));
             point();
         }
-        /** The bubble hangs as near to the middle as its tip can still point at the dragon. */
+        /** The bubble hangs where its tip points at the dragon. */
         function point() {
-            const wide = screen.clientWidth, bubble = Math.min(parseFloat(getComputedStyle(screen).getPropertyValue('--bubble')), wide - 16), at = place ? place.dragonAt(here).x : wide / 2;
-            const site = isSite(here);
+            const wide = screen.clientWidth, bubble = parseFloat(getComputedStyle(screen).getPropertyValue('--bubble')), site = isSite(here);
+            const at = bubbleAt({ wide, high: screen.clientHeight, bubble, dragon: place?.dragonAt(here) ?? { x: wide / 2, y: 0, tall: 0 }, box: place?.boxOf(here ?? BEDS[0]) ?? { x: 0, width: wide } });
             screen.classList.toggle('behind', site && Boolean(place?.behind())); // what stands at the back would lie under the bubble
             for (const [id, button] of sites) button.classList.toggle('quiet', site && id !== here); // the dragon stands before its sign
             yard.classList.toggle('front', place?.behind() === false);
-            const left = Math.max(8, Math.min(wide - bubble - 8, Math.max(at - bubble + 60, Math.min((wide - bubble) / 2, at - 60))));
-            screen.style.setProperty('--bubble-left', `${left}px`);
-            screen.style.setProperty('--tail', `${Math.max(18, Math.min(bubble - 32, at - left - 7))}px`);
+            screen.classList.toggle('beside', Boolean(at.side));
+            screen.classList.toggle('beside-left', at.side === 'left');
+            screen.style.setProperty('--bubble-left', `${at.left}px`);
+            screen.style.setProperty('--bubble-wide', `${at.width}px`);
+            screen.style.setProperty(at.side ? '--mouth' : '--tail', `${at.side ? at.mouth : at.tail}px`);
         }
         async function goTo(id) {
             if (here === id) return;
