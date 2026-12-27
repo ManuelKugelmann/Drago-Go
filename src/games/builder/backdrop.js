@@ -5,6 +5,7 @@ import { WATER } from './crossing.js';
 import { lineTone } from '../line-tone.js';
 import { paintingFor } from '../place.js';
 import { bankPicture, farPicture, ledgePicture, nearPicture, rockPicture, sheetOf, sidePicture, stonePicture, strokes, topPicture } from './painted.js';
+import { paintGrove } from './grove.js';
 import { COLOUR } from './themes.js';
 import { toX, toY } from './view.js';
 import { EYE, GORGE, behindPx, horizonOf, nearOf } from './eye.js';
@@ -17,7 +18,6 @@ const WATER_SEEN = 1 / 3; // cells of water that stay in sight between the banks
 const AHEAD = 1.5; // cells of a bank's side that are drawn before the bridge too: its rim leans, nothing stays bare
 const SLICES = 30; // a bank's side is drawn in so many slices
 const DARK = 0.22, MIRROR = 0.5; // cells: the darker strip under a side's foot, and how far the mirror image of a wall reaches
-const WOOD = { back: 4, small: 1.15 }; // the trees stand so many cells behind the bridge, and are that much larger than at its edge
 const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 
 function sheet(view, ratio) {
@@ -381,8 +381,7 @@ export function paintNear(view, theme, level, ratio, ready) {
         topPicture(ctx, land, view, side, out(side));
         sidePicture(ctx, land, view, side, ['rgb(26 30 48 / 0.5)', 'rgb(60 72 96 / 0.34)', `${theme.sky[2]}66`]);
     }
-    const small = nearOf(WOOD.back) * WOOD.small; // the trees stand on the banks, behind the road
-    for (const [name, x, size] of [[theme.trees[0], -2, 4.6], [theme.trees[1], view.gap + 1.9, 4.2]]) plant(ctx, name, ...behindPx(view, toX(view, x), toY(view, 0), WOOD.back), cell * size * small, ready, land ? 'saturate(0.72) brightness(0.94)' : undefined);
+    paintGrove(ctx, view, theme, land, -MARGIN, width + MARGIN, ready);
     plant(ctx, theme.plants[1], toX(view, view.gap + 0.95), toY(view, 0) + 4, cell * 1.1, ready);
     for (const [x, y] of firm) if (x > 0 && x < view.gap) (land ? rockPicture(ctx, land, view, x, y + 0.45) : boulder(ctx, view, theme, x, y, ready)); // the rocks in the water stand before the sides of the gorge
     const fronts = () => { for (const [side, ledged] of sides) if (land) bankPicture(ctx, land, view, side, out(side)); else bankFront(ctx, view, theme, side, ledged, ready); };

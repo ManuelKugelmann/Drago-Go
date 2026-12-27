@@ -86,6 +86,21 @@ export function topPicture(ctx, sheet, view, side, out) {
     ctx.restore();
 }
 
+/** Turf of the ground on a bank, laid over the foot of what stands on it at x: `wide` px, near: how much smaller it is there. */
+export function turfPicture(ctx, sheet, view, x, foot, wide, near) {
+    const by = (view.cell / CELL) * near, ratio = ctx.getTransform().a, high = TOP_BLADES + 5, canvas = document.createElement('canvas'), into = canvas.getContext('2d'), long = Math.min(WIDE, wide / by);
+    canvas.width = Math.ceil(wide * ratio);
+    canvas.height = Math.ceil(high * by * ratio);
+    into.drawImage(sheet, Math.abs(x * 7.3) % (WIDE - long), ROW.top[0], long, high, 0, 0, canvas.width, canvas.height);
+    into.globalCompositeOperation = 'destination-in'; // it goes over into the ground to all sides
+    into.setTransform(canvas.width / 2, 0, 0, canvas.height, canvas.width / 2, 0);
+    const soft = into.createRadialGradient(0, 0.45, 0, 0, 0.45, 1);
+    for (const [at, share] of [[0, 1], [0.5, 1], [1, 0]]) soft.addColorStop(at, `rgb(0 0 0 / ${share})`);
+    into.fillStyle = soft;
+    into.fillRect(-1, 0, 2, 1);
+    ctx.drawImage(canvas, x - wide / 2, foot - TOP_BLADES * by, wide, high * by);
+}
+
 /** The ledge under the road that carries a bolt at the gap, its height y in cells. */
 export function ledgePicture(ctx, sheet, view, side, y) {
     const by = view.cell / CELL, edge = toX(view, side < 0 ? 0 : view.gap), { x, y: from, wide, high, out, top } = LEDGE;

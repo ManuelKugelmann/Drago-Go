@@ -1,6 +1,6 @@
 // The colours and plants of the place, by the dragon's category. painted: it has banks and shores of its own (painted.js); shore: the tones that go on under its near shore. land: the painting far behind and where its horizon is (share
 // of its height; across: in its painting for wide windows, src/games/place.js). ground, sea: painted strokes laid over the colours of grass and water. sky: top (dark enough for the title), middle, horizon.
-// hills: far to near. grass, rock, water: light, middle, dark. trees, plants and far (the slope behind the water):
+// hills: far to near. grass, rock, water: light, middle, dark. trees (far away, as long as the painting is not there; those on the banks: groves.js), plants and far (the slope behind the water):
 // pictures in public/art/sprites/, or with their folder ('adventure/desert-palm') from anywhere in public/art/. floats: what swims on the water, 'lily' or 'floe', null: nothing. shadow: soft dark spots on the ground.
 import { WORLD_COLORS } from '../../data/palette.js';
 import { calmTone, lineTone } from '../line-tone.js';
