@@ -47,7 +47,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the market table of "Was ist mehr?" and the goods on it, `public/art/things/stall-*.webp`: `scripts/join-stall.py`, by code out of our own painted board and the supplies above
 - hill with the river bed and wooden sluice of Funkenfluss, `public/art/ember/`: `scripts/build-river-hill.py`, out of our own title image, painted layers of the ground, rocks and grass listed here
 - the wide meadow, `public/art/deep/meadow-wide*`, carried on to both sides: `scripts/carry_on.py`, out of that painting itself and our own tree, bush and grass pictures
-- the wide pond, ice cave, town, forest and desert, `public/art/deep/{water,ice,town,forest,desert}-wide*`, carried on to both sides: `scripts/carry_by_seam.py`, out of those paintings themselves
+- the wide pond, ice cave, town, forest and desert, `public/art/deep/{water,ice,town,forest,desert}-wide*`, carried on to both sides: `scripts/carry_by_seam.py`, out of the other side of those paintings themselves, turned around and seen from nearer
 - two more rocks for every land of the meetings, `rock-2`, `rock-3`, `rock-sand-2`, `-3`, `rock-fire-2`, `-3` in `public/art/encounter/` and `snow-rock-2`, `-3` in `public/art/adventure/`: `scripts/cut-rocks.py`, by code out of our own painted boulder
 - two more broad-leaved trees, `tree-beech.webp` and `tree-elm.webp` in `public/art/sprites/`, `reeds-2.webp` in `public/art/encounter/`, `desert-palm-3.webp` and `cave-stalagmite-3.webp` in `public/art/adventure/`: `scripts/bend-plants.py`, by code out of our own painted plants and rocks
 - two more bushes, `bush-wide.webp` and `bush-tall.webp` in `public/art/sprites/`: `scripts/grow-bushes.py`, by code out of our own painted bush
