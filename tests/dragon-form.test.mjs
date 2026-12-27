@@ -112,6 +112,12 @@ test('3D form: its mouth is cut open: the lower lip goes with the jaw, the corne
         const lips = [...spots.values()].filter((all) => all.length > 1 && Math.min(...all) < 0.01 && Math.max(...all) > 0.05);
         assert.ok(rig.cut && lips.length >= 5, `${name}: ${lips.length} spots where its lips meet`);
         assert.ok(lips.some((all) => Math.max(...all) > 0.95), `${name}: in front the lower lip goes all the way`);
+        const [headX, headY] = rig.head, [long, deep, broad] = rig.face; // it is cut where shade.js draws the line
+        for (const [key, all] of spots) {
+            if (all.length < 2 || Math.min(...all) > 0.01 || Math.max(...all) < 0.05) continue;
+            const [x, y, z] = key.split(' ').map(Number), round = Math.atan2(Math.abs(z) / broad, (x - headX - 0.1) / long), off = (headY - y) / deep - rig.lips.reduce((sum, one) => sum * Math.min(round, 1.2) + one, 0) - 0.0025 * Math.exp(-round * round * 9);
+            assert.ok(Math.abs(off) < 0.001, `${name}: its lips part ${off} beside their line`);
+        }
         for (const inside of [2, 3, 4]) assert.ok(rough.subarray(0, rig.points).includes(inside), `${name}: gums, tongue and teeth`);
     }
 });

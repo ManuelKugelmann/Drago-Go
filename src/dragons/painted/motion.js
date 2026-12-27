@@ -78,7 +78,7 @@ export const stillFrame = (look) => still(cellFor(look), moodOf(look?.mood));
 export function createMotion(look, chance) {
     const cell = cellFor(look);
     return { look: { ...look }, mood: { ...moodOf(look.mood) }, body: PLAIN, chance, posed: true, cell, next: cell, swap: 1, line: null, side: facingOf(look)[1], view: 'side', views: false, heads: false, ahead: 0, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
-        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, nod: 0, talk: 0, talked: 0, yawn: null, awake: null, mouth: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null, voice: null, sign: AT_REST };
+        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, nod: 0, talk: 0, talked: 0, yawn: null, awake: null, mouth: 0, speaks: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null, voice: null, sign: AT_REST };
 }
 
 /** How it is built (body.js): that changes how it walks. */
@@ -252,6 +252,7 @@ export function step(motion, dt) {
         motion.talked += dt;
     }
     motion.mouth = motion.quiet ? 0 : towards(motion.mouth, mouthOf(motion), dt / MOUTH_IN);
+    motion.speaks = towards(motion.speaks, motion.voice !== null || motion.talk > 0 ? 1 : 0, dt / MOUTH_IN);
     if (motion.line !== null) {
         motion.line = towardsPose(motion.line, wanted, dt, busy ? HURRY : 1);
         motion.cell = motion.next = LINE[Math.round(motion.line)];
@@ -318,7 +319,7 @@ function playTurn(frame, turn, at) {
 
 /**
  * What to draw now: { cell, mood (numbers of dragonMoods.js), gait (body.js), breath, tail and lean (about -1..1), wag and swing (phase and width of the tail's wave),
- * joy (0..1: arms and wings up), walk and stride (0..1 how much it walks, rounds of its steps), wave and waved (one arm up, phase), bow and nod (0..1), lid (1: eyes shut), mouth (0..1 open), gaze (rig/gaze.js), squash (0..1 lower, below 0 stretched),
+ * joy (0..1: arms and wings up), walk and stride (0..1 how much it walks, rounds of its steps), wave and waved (one arm up, phase), bow and nod (0..1), lid (1: eyes shut), mouth (0..1 open), speaks (0..1 it opens for words, not for a yawn or a bite), gaze (rig/gaze.js), squash (0..1 lower, below 0 stretched),
  * morph (null or on the way between two poses: { from, to, t }, morph.js), hop (share of its height above the ground), flip (1 looks right, -1 left, between: turning), view ('side' or one of views.js),
  * ahead (whether its face looks out of the picture) and tilt (radians its head is askew then),
  * sign (0..1 round: signs.js, what floats about a dragon of an element), berry: null or { way: 0..1 from the ground in front of it to its mouth, size: 1..0 } }
@@ -342,6 +343,7 @@ export function frameOf(motion) {
         if (frame.cell === 'stand' && frame.joy > 0.5) frame.cell = 'blink'; // the same picture with closed eyes
     }
     frame.mouth = motion.mouth;
+    frame.speaks = motion.speaks;
     if (motion.yawn > 0) {
         const deep = yawnAt(1 - motion.yawn / YAWN_SECONDS);
         frame.lid = Math.max(frame.lid, deep);

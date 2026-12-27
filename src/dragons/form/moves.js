@@ -9,6 +9,7 @@ const HALF = Math.PI / 2, TAU = Math.PI * 2, DEGREE = Math.PI / 180;
 const TO_CHILD = 1.05, ROUND = 0.8, UP = 0.32; // how far its head turns to the child, to a thing beside it, up and down
 const NOSE = 0.55; // radians: seen from behind in flight its nose points down, so its horns stand up instead of pointing at the eye
 const STRAIGHTER = [0, 0, 0, 0.15, 0.25, 0.25], SWINGS = 0.16; // radians, for every bone of the tail
+const CALMLY = 0.45; // so much less than for a yawn its mouth opens for words
 const HIGHEST = 0.4, BEATS = 0.9; // radians its wings are turned out when they are up; so much of their way down they go
 const ROLL = 0.3; // radians: in flight it shows its back a little, or its wings would be lost when they are level
 const BESIDE = 0.25; // it looks so little to its far side: its face would be lost
@@ -110,6 +111,6 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
 
     function facing() {
         const cocked = Math.max(0, (mood.brow ?? 0) - 0.7) * COCK;
-        return { heading: headingOf({ view, flip }), talk: frame.mouth ?? 0, shut: cell === 'sleep' && !morph ? 1 : cell === 'blink' ? Math.max(frame.lid, 0) : Math.max(frame.lid ?? 0, HOODED * Math.max(0, -(mood.frown ?? 0))), smile: (mood.smile ?? 0) * (mood.smile > 0 ? SMILES : 0.008) + 0.006 * joy, brow: mood.brow ?? 0, frown: (mood.frown ?? 0) - GLAD * Math.max(0, mood.smile ?? 0) - 0.35 * joy - 0.6 * cocked, cock: cocked, cheek: Math.max(0, mood.smile ?? 0) * CHEEK + 0.2 * joy, glad: Math.min(1, 2 * joy), gaze: ahead || !sideways ? [(mood.blush ?? 0) * AVERTED * side, -eyeY * EYES[1]] : [eyeX * EYES[0] * side, -eyeY * EYES[1]], hop: frame.hop ?? 0, squash: frame.squash ?? 0 };
+        return { heading: headingOf({ view, flip }), talk: (frame.mouth ?? 0) * (1 - CALMLY * (frame.speaks ?? 0)), shut: cell === 'sleep' && !morph ? 1 : cell === 'blink' ? Math.max(frame.lid, 0) : Math.max(frame.lid ?? 0, HOODED * Math.max(0, -(mood.frown ?? 0))), smile: (mood.smile ?? 0) * (mood.smile > 0 ? SMILES : 0.008) + 0.006 * joy, brow: mood.brow ?? 0, frown: (mood.frown ?? 0) - GLAD * Math.max(0, mood.smile ?? 0) - 0.35 * joy - 0.6 * cocked, cock: cocked, cheek: Math.max(0, mood.smile ?? 0) * CHEEK + 0.2 * joy, glad: Math.min(1, 2 * joy), gaze: ahead || !sideways ? [(mood.blush ?? 0) * AVERTED * side, -eyeY * EYES[1]] : [eyeX * EYES[0] * side, -eyeY * EYES[1]], hop: frame.hop ?? 0, squash: frame.squash ?? 0 };
     }
 }
