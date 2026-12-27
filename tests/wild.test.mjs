@@ -5,7 +5,7 @@ import { grow, growthOf } from '../src/care/growth.js';
 import { wildGrowth, wildLook, wildXp } from '../src/care/wild.js';
 import { AGES } from '../src/data/condition.js';
 import { STYLES, WILD_ELEMENTS } from '../src/data/dragonElements.js';
-import { BORN } from '../src/data/dragonForms.js';
+import { BORN, KIND_BUILDS } from '../src/data/dragonBuilds.js';
 import { marksFor } from '../src/data/dragonMarks.js';
 import { paintingOf } from '../src/dragons/kinds.js';
 import { SHAPES } from '../src/data/dragonShapes.js';
@@ -185,17 +185,25 @@ test('one wild dragon in four has another head, one that its kind can carry whol
 });
 
 test('one in three of a kind that may have other wings is born with them, and nothing else about it changes', () => {
-    const own = seeds.map((seed) => wildLook(seed, 'plitschling', [])), other = seeds.map((seed) => wildLook(seed, 'plitschling', ['dragonfly']));
+    const by = (shown) => seeds.map((seed) => wildLook(seed, 'plitschling', { ...BORN, shown, typical: 0, four: { others: 0 }, neck: 0 })), own = by(false), other = by(true);
     assert.ok(own.every((look) => !look?.wingType));
-    assert.ok(Math.abs(other.filter((look) => look?.wingType === 'dragonfly').length / seeds.length - 0.33) < 0.03);
+    assert.ok(Math.abs(other.filter((look) => look?.wingType).length / seeds.length - 0.33) < 0.03 && other.some((look) => look?.wingType === 'dragonfly') && other.some((look) => look?.wingType === 'fins'));
     assert.deepEqual(other.map((look) => { const { wingType, ...rest } = look ?? {}; return rest; }), own.map((look) => look ?? {}));
 });
 
 test('some are born on four legs and some with another neck, and nothing else about them changes', () => {
     for (const kind of ['frostling', 'felsenpurzel', 'skymoon']) {
-        const [off, on] = [false, true].map((shown) => seeds.map((seed) => wildLook(seed, kind, [], { ...BORN, shown }) ?? {}));
+        const [off, on] = [false, true].map((shown) => seeds.map((seed) => wildLook(seed, kind, { ...BORN, shown, typical: 0 }) ?? {}));
         assert.ok(off.every((look) => !look.gait && !look.neck) && on.some((look) => look.gait === 'four') && on.some((look) => look.neck));
-        assert.deepEqual(on.map(({ gait, neck, ...rest }) => rest), off);
+        assert.deepEqual(on.map(({ gait, neck, wingType, ...rest }) => rest), off);
+    }
+});
+
+test('most are built like their kind, but each still has eyes, horns and colours of its own', () => {
+    for (const kind of ['kohlebauch', 'glitzerfirn', 'skystorm']) {
+        const own = KIND_BUILDS[kind], looks = seeds.map((seed) => wildLook(seed, kind, { ...BORN, shown: true, typical: 100 }) ?? {});
+        assert.ok(looks.every(({ gait, neck, sort, wingType, shape, stature }) => gait === own.gait && neck === own.neck && (sort || wingType === own.wingType) && (stature === own.stature || ['sturdy', 'slender'].includes(shape))), kind);
+        assert.ok(new Set(looks.map((look) => JSON.stringify(look))).size > seeds.length / 2, kind);
     }
 });
 

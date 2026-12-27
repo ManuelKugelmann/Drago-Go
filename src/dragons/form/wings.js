@@ -8,12 +8,12 @@ const THICK = 0.0035, BOW = 0.045, PLEAT = 0.007, UNDER = 0.012, LAYER = 0.014; 
 const DIM = 0.3, WARMER = 0.45; // darker ones than this get so much of the hide's colour, else nothing on them can be seen
 const RIM = 0.55; // how light the edge of another colour is
 const PALE = [0.93, 0.97, 0.97], LIT = 1.12;
-const ROWS = [0, 0.4, 0.74, 1], BETWEEN = [1 / 3, 2 / 3]; // of a skin from its root to its edge, and between two rays
+const ROWS = [0, 0.4, 0.74, 1], FLAP = [0, 0.55, 1], BETWEEN = [1 / 3, 2 / 3], HALFWAY = [1 / 2]; // of a skin from its root to its edge, between two rays, and between two where there are many or where it is only a flap at the body
 const SHOULDER = { from: -0.12, ends: [0.12, 0.27], wide: [0.05, 0.088, 0.058, 0.02], flat: 0.62 }; // the muscle a wing grows out of, shares of its length
 // How wide a blade is on its way from the root to the tip; edges: a little more or less of that on the one side and on the other.
 const CUTS = {
-    feather: { shares: [0, 0.24, 0.68, 0.9, 1], wide: [0.35, 0.88, 0.99, 0.66, 0.06] },
-    covert: { shares: [0, 0.3, 0.75, 1], wide: [0.4, 0.95, 0.9, 0.08] },
+    feather: { shares: [0, 0.34, 0.84, 1], wide: [0.35, 0.96, 0.8, 0.06] },
+    covert: { shares: [0, 0.6, 1], wide: [0.45, 1, 0.1] },
     down: { shares: [0, 0.6, 1], wide: [0.5, 1, 0.12] },
     round: { shares: [0, 0.16, 0.42, 0.72, 0.9, 1], wide: [0.12, 0.5, 0.95, 0.96, 0.62, 0.05] },
     sharp: { shares: [0, 0.12, 0.4, 0.72, 0.92, 1], wide: [0.5, 0.75, 1, 0.8, 0.35, 0.02] },
@@ -67,20 +67,20 @@ function shaped({ arm: open, fans = [], blades, over, short, grain: drawn, rest 
     pieces.push(muscle);
     if (arm) {
         const line = rounded(arm);
-        pieces.push(tube(line.map((at) => place(at)), line.map(([, , thick]) => thick * whole), { tones: line.map((_, i) => mix(colours.hide.lit, colours.hide.dark, 0.25 + (0.35 * i) / line.length)), around: 6 }));
+        pieces.push(tube(line.map((at) => place(at)), line.map(([, , thick]) => thick * whole), { tones: line.map((_, i) => mix(colours.hide.lit, colours.hide.dark, 0.25 + (0.35 * i) / line.length)), around: 5 }));
     }
     fans.forEach(({ from: seat, rays, sag, bones, rim }, n) => {
-        const begin = folds ? rest.from[n] : seat, middle = middleOf(rays.map(([angle]) => angle)), { lit, dark } = colours.wing, edge = colours.horns, columns = [], shades = [], rows = rim < 1 ? [0, rim - 0.01, rim + 0.01, 1] : ROWS;
+        const begin = folds ? rest.from[n] : seat, middle = middleOf(rays.map(([angle]) => angle)), { lit, dark } = colours.wing, edge = colours.horns, columns = [], shades = [], more = n || rays.length > 5 ? HALFWAY : BETWEEN, rows = rim < 1 ? [0, rim - 0.01, rim + 0.01, 1] : n ? FLAP : ROWS;
         rays.forEach(([angle, far], i) => {
-            for (const share of i ? [...BETWEEN, 1] : [1]) {
+            for (const share of i ? [...more, 1] : [1]) {
                 const [a, b] = i ? between(rays, i, share) : [angle, far], deep = 1 - sag * Math.sin(Math.PI * share), pleat = folds ? PLEAT * Math.cos(Math.PI * (i - 1 + share)) : 0;
                 columns.push(rows.map((row) => place(go(begin, turned(a, middle), reach(b) * row * (1 - (1 - deep) * row * row)), pleat * row - n * UNDER)));
                 shades.push(rows.map((row) => (row > rim ? mix(edge.dark, edge.lit, RIM) : mix(dark, lit, Math.min(1, 0.25 + row)))));
             }
-            if (bones) pieces.push(tube([0, 0.5, 1].map((share) => place(go(begin, turned(angle, middle), reach(far) * share), folds ? PLEAT * Math.cos(Math.PI * i) * share : 0)), [1, 0.75, 0.2].map((share) => bones * whole * share), { tones: [0.5, 0.65, 0.8].map((share) => mix(colours.hide.dark, colours.hide.lit, share)), around: 4 }));
+            if (bones) pieces.push(tube([0, 0.5, 1].map((share) => place(go(begin, turned(angle, middle), reach(far) * share), folds ? PLEAT * Math.cos(Math.PI * i) * share : 0)), [1, 0.75, 0.2].map((share) => bones * whole * share), { tones: [0.5, 0.65, 0.8].map((share) => mix(colours.hide.dark, colours.hide.lit, share)), around: 3 }));
         });
         const skin = sheet(columns, THICK, shades);
-        skin.grain = [0, 1].flatMap(() => columns.flatMap((_, i) => rows.map((row) => [i / (BETWEEN.length + 1), GRAIN[drawn] + row])));
+        skin.grain = [0, 1].flatMap(() => columns.flatMap((_, i) => rows.map((row) => [i / (more.length + 1), GRAIN[drawn] + row])));
         pieces.push(skin);
     });
     const row = ({ of, flat: thin, list, cut, pale = 0, grain = drawn }, aside) => {
