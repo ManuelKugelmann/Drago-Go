@@ -1,6 +1,7 @@
 // Picks a maths task for a grade from the table in src/data/curriculum.js.
 import { MATHS_BY_GRADE, HIGHEST_GRADE } from '../data/curriculum.js';
 import { weighted } from './chance.js';
+import { entryOf } from './entry.js';
 import { levelOf, MATHS } from './topics.js';
 import * as primary from './maths-primary.js';
 import * as quantities from './maths-quantities.js';
@@ -16,9 +17,10 @@ export function mathsLevel(grade) {
     return MATHS_BY_GRADE.findLast((level) => level.from <= clamped(grade));
 }
 
+// `entry` says how the answer is typed (entry.js), null where it is picked.
 // closed (optional): topics of this grade the class has not had yet (src/tasks/topics.js).
 export function mathsTask(grade, random, closed) {
     const { kinds, past, row, before } = levelOf(MATHS, clamped(grade), closed);
-    const kind = weighted(random, kinds);
-    return MATHS_GENERATORS[kind](random, past.has(kind) ? before : row);
+    const kind = weighted(random, kinds), task = MATHS_GENERATORS[kind](random, past.has(kind) ? before : row);
+    return { ...task, entry: entryOf(task) };
 }

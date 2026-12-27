@@ -20,8 +20,9 @@
 /* it stands above the stones and takes no room from them */
 .encounter .encounter-away { position: absolute; right: 12px; top: -48px; width: 48px; min-height: 48px; padding: 0; font-size: 20px; }
 
+.encounter-write { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; }
+.encounter-write[hidden] { display: none; }
 .encounter-entry {
-    display: block;
     min-width: 5em;
     padding: 2px 16px;
     border: 3px solid var(--ink);
@@ -34,10 +35,15 @@
     white-space: pre;
     filter: drop-shadow(0 3px 2px rgb(30 24 20 / 0.45));
 }
+/* an answer of several numbers: each has its place on the board, the one that is written is lighter */
+.encounter-number { font: inherit; color: inherit; }
+button.encounter-number { min-width: 1.9em; min-height: 40px; padding: 0 6px; border: 0; border-radius: 10px; background: rgb(255 246 222 / 0.28); }
+button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0 0 2px rgb(58 36 24 / 0.6); }
+.encounter-entry.right .encounter-number { background: none; box-shadow: none; }
 
 /* three rows only, so the dragon keeps its room: what is not a digit from 1 to 9 stands in a column of its own */
 .encounter-pad { display: grid; grid-template-columns: repeat(4, minmax(48px, 66px)); justify-content: center; gap: 6px 8px; width: 100%; }
-.encounter-pad button {
+.encounter-pad button, .encounter-write > button {
     min-height: 58px;
     padding: 0 0 4px;
     border: 0;
@@ -48,6 +54,9 @@
     font-weight: 700;
     filter: drop-shadow(0 3px 2px rgb(30 24 20 / 0.45));
 }
+/* minus and comma stand beside the board, where the number is written, when a task can take them */
+.encounter-write > button { flex: 0 0 54px; min-height: 48px; }
+.encounter-write > button[hidden] { display: none; }
 .encounter-pad button:nth-child(3n) { --pebble: url(/art/kit/flint-2.webp); }
 .encounter-pad button:nth-child(4n + 2) { --pebble: url(/art/kit/flint-3.webp); }
 .encounter-pad button[data-key='back'] { grid-area: 1 / 4; }
@@ -104,3 +113,8 @@
 }
 @keyframes encounter-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .encounter-task { animation: none; } }
+/* a very narrow window: the number still fits between its signs */
+@media (max-width: 300px) {
+    .encounter-entry { min-width: 3.4em; padding: 2px 6px; font-size: 22px; }
+    .encounter-write > button { flex-basis: 48px; }
+}

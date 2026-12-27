@@ -1,4 +1,5 @@
 // Task engine. Pure: all chance comes from the injected `random`, so the same draws give the same task.
+import { fits } from './entry.js';
 import { mathsTask } from './maths.js';
 import { languageTask } from './language.js';
 
@@ -28,8 +29,10 @@ export function newTask({ subject, grade, random, recent, closed }) {
 
 // 'choice': the tapped answer must be the right one, or one the task names as right, too (task.also).
 // 'number': accepts what a child types – a number or digits, with spaces or leading zeros.
+// A list of texts is what was typed, one for every number of the answer (task.entry).
 // Never throws.
 export function check(task, input) {
+    if (Array.isArray(input)) return Boolean(task.entry) && fits(task, input);
     const text = String(input ?? '').trim();
     if (task.input === 'choice') return text === task.answer || (task.also ?? []).includes(text);
     return /^\d+$/.test(text) && Number(text) === Number(task.answer);

@@ -1,0 +1,41 @@
+// How the answer to a maths task is typed: which numbers it has, and what stands between them ("7 Rest 3", "3/4", "4 h 20 min"). Pure.
+// Where only a number is asked, the child writes it and does not pick it out of three; the choices stay on the task for the games whose stones and gates need them.
+const NUMBER = /−?\d{1,3}(?:\u00a0\d{3})+(?!\d)|−?\d+(?:,\d+)?/g;
+const PICKED = /^(Wo|Was ist|Welche[rsnm]?) |ungefähr/; // one of the things that lie there is asked for, or a guess: nobody can write that exactly
+const MOST = 3; // numbers in one answer
+
+const cut = (text) => ({ between: text.split(NUMBER), numbers: text.match(NUMBER) ?? [] });
+const valueOf = (number) => Number(String(number).replace(/\u00a0| /g, '').replace('−', '-').replace(',', '.'));
+
+/**
+ * task: of a maths generator. -> { between: what stands before, between and behind the numbers, numbers: the right ones as they are written, signs: the keys it takes
+ * beside the digits, '−' and ',' (also where only a wrong answer would have them, so they tell nothing) }, or null where the answer is picked: words, terms, or things
+ * that differ in their unit.
+ */
+export function entryOf(task) {
+    if (task.input === 'number') return { between: ['', ''], numbers: [String(task.answer)], signs: [] };
+    const right = cut(task.answer), like = right.between.join('#');
+    if (!right.numbers.length || right.numbers.length > MOST || PICKED.test(task.question)) return null;
+    if (/[a-zα]²|[²³]\S|x/.test(right.between.join('')) || !task.choices.every((choice) => cut(choice).between.join('#') === like)) return null;
+    return { ...right, signs: ['−', ','].filter((sign) => task.choices.some((choice) => cut(choice).numbers.some((number) => number.includes(sign)))) };
+}
+
+/** typed: what the child wrote, one text for every number. A fraction counts by its value, except where it is to be shortened. */
+export function fits(task, typed) {
+    const { between, numbers } = task.entry, given = typed.map((text) => (/^−?\d+(,\d+)?$/.test(text) ? valueOf(text) : NaN)), right = numbers.map(valueOf);
+    if (given.length !== right.length || given.some(Number.isNaN)) return false;
+    if (between.join('') === '/' && !task.question.startsWith('Kürze')) return given[1] !== 0 && Math.abs(given[0] * right[1] - given[1] * right[0]) < 1e-9;
+    return given.every((number, i) => Math.abs(number - right[i]) < 1e-9);
+}
+
+const LONGEST = 9; // digits of a number that is written
+/** The text of one number after a key: a digit, ',' , '−' (turns the sign round) or 'back'. */
+export function afterKey(text, key) {
+    if (key === 'back') return text.slice(0, -1);
+    if (key === '−') return text.startsWith('−') ? text.slice(1) : `−${text}`;
+    if (key === ',') return text.includes(',') ? text : `${/\d$/.test(text) ? text : `${text}0`},`;
+    return text.replace(/\D/g, '').length >= LONGEST ? text : text === '0' || text === '−0' ? text.replace('0', key) : text + key;
+}
+
+/** A number as it stands on the board while it is written: groups of three, as in the question. */
+export const shownNumber = (text) => text.replace(/^(−?)(\d{5,})/, (_, sign, digits) => sign + digits.replace(/\B(?=(\d{3})+$)/g, '\u00a0'));
