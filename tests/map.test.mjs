@@ -468,6 +468,14 @@ test('encounter scene: a place like the surroundings on the map, never a fantast
     assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'farmland' }]), 'field');
     assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'grass' }, { layer: 'landcover', class: 'farmland' }]), 'meadow', 'a strip of grass on farmland');
     assert.equal(sceneOf([{ layer: 'landcover', class: 'farmland' }], [[{ layer: 'water' }]]), 'water', 'a field on the bank');
+    const field = [{ layer: 'landcover', class: 'farmland' }], lake = [{ layer: 'water', class: 'lake' }], stream = [{ layer: 'waterway', class: 'stream' }];
+    assert.equal(sceneFromTerrain(lake), 'water');
+    assert.equal(sceneFromTerrain([{ layer: 'water', class: 'river' }]), 'river');
+    assert.equal(sceneFromTerrain([...stream, ...field]), 'river');
+    assert.equal(sceneFromTerrain([...stream, ...lake]), 'water', 'where a stream runs into a lake');
+    assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'wetland' }]), 'river');
+    assert.equal(sceneOf(field, [field, stream]), 'river', 'a field beside a stream');
+    assert.equal(sceneOf(field, [lake, stream, lake]), 'water', 'more lake than stream');
     assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'grass' }, { layer: 'park' }]), 'forest', 'grass lying on a park');
     assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'grass' }, { layer: 'landcover', class: 'wood' }]), 'forest', 'grass lying on a wood');
     assert.equal(sceneFromTerrain([{ layer: 'building' }, { layer: 'landcover', class: 'wood' }]), 'town');

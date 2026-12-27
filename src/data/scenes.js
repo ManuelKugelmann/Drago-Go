@@ -1,6 +1,6 @@
 // The places a dragon can be met in. A scene is what stands behind the dragon in the encounter: a painted
 // picture where one exists (public/art/), a code-drawn sky and ground otherwise, and a few small things that
-// float through the air. Seven scenes are the homes of the dragon categories; meadow, field and town come from the map.
+// float through the air. Seven scenes are the homes of the dragon categories; meadow, field, river and town come from the map.
 //   floor  how far down the picture the ground begins on which a dragon can stand (0 top … 1 bottom); the scene
 //          lifts the picture so that this line lies under the dragon's feet
 //   art    file name in public/art/ without the ending, or null: then only sky and ground are drawn
@@ -16,5 +16,6 @@ export const SCENES = {
     sky: { floor: 0.64, art: 'encounter-sky', sky: ['#5c94d6', '#fbe0d2'], ground: '#dfe6fa', motes: { color: '#ffffff', move: 'drift', count: 9, size: 7 } },
     meadow: { floor: 0.42, art: 'encounter-meadow', sky: ['#aee0f5', '#eaf6d0'], ground: '#7cbf5c', motes: { color: '#fff3a3', move: 'drift', count: 9, size: 6 } },
     field: { floor: 0.5, art: 'encounter-field', sky: ['#aee0f5', '#f3f1d2'], ground: '#c9a75c', motes: { color: '#fff0b4', move: 'drift', count: 9, size: 5 } },
+    river: { floor: 0.68, art: 'encounter-river', sky: ['#aee0f5', '#eaf6d0'], ground: '#8fb85c', motes: { color: '#f6fbe6', move: 'drift', count: 9, size: 5 } },
     town: { floor: 0.62, art: 'encounter-town', sky: ['#b9dcf2', '#f6ead2'], ground: '#b9a58c', motes: { color: '#f2c36b', move: 'fall', count: 7, size: 7 } }
 };
