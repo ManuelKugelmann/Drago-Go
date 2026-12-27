@@ -66,7 +66,7 @@ function lightPlants(plants, hour) {
  * gates and boards stay bright, the dragons lie half in that light, the child's own less than the others. counts: how many arches each gate of the flight has (the answers of its question).
  */
 export async function createScene(friend, random, quality = 1, time = 'day', counts = [3]) {
-    const place = RACE_LANDS[friend.category] ? friend.category : 'forest', home = RACE_LANDS[place], others = company(friend, random);
+    const kind = RACE_LANDS[friend.category] ? friend.category : 'forest', home = RACE_LANDS[kind], place = home.place ?? kind, others = company(friend, random);
     const hour = forQuickEyes(hourOfPlace(place, time), time);
     const behind = (window.innerWidth > window.innerHeight && home.painting.wide) || home.painting;
     // far ground and far things fade into the painting's own light; the near ground is painted while the painting still loads

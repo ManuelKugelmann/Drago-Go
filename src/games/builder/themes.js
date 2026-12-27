@@ -23,8 +23,8 @@ const calmed = (theme) => ({ ...theme, ...Object.fromEntries(['sky', 'hills', 'g
 
 export const themeFor = (category) => calmed(THEMES[category] ?? THEMES.forest);
 
-/** The meeting place (data/meetings.js) whose light of the hour lies on that land. */
-export const placeOf = (category) => (THEMES[category] ? category : 'forest');
+/** The meeting place (data/meetings.js) whose light of the hour lies on that land. The forest's painting is the open meadow: the light night of the dark wood would be a day there. */
+export const placeOf = (category) => (THEMES[category] && category !== 'forest' ? category : 'meadow');
 
 export const INK = '#3a2418'; // what is written, and marks
 export const TIMBER = { light: '#e3b278', main: '#c98d50', dark: '#8f5c30', line: lineTone('#8f5c30', 0.25) }; // line: contours of all that is made of wood

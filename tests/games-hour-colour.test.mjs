@@ -49,7 +49,8 @@ test('every land of the three games that show the home of a dragon is a meeting 
     const { RACE_LANDS } = await import('../src/data/raceLands.js');
     const builder = await import('../src/games/builder/themes.js'), ride = await import('../src/games/ride/themes.js');
     for (const land of [...Object.keys(RACE_LANDS), ...Object.keys(THEMES), 'no such kind'].map((kind) => [builder.placeOf(kind), ride.placeOf(kind)]).flat()) assert.ok(PLACES[land], land);
-    for (const kind of Object.keys(RACE_LANDS)) assert.ok(PLACES[kind], `${kind}: a land of the flight`);
+    for (const [kind, land] of Object.entries(RACE_LANDS)) assert.ok(PLACES[land.place ?? kind], `${kind}: a land of the flight`);
     assert.equal(ride.placeOf('ice'), 'ice');
-    assert.equal(builder.placeOf('no such kind'), 'forest');
+    assert.equal(builder.placeOf('no such kind'), 'meadow');
+    for (const place of [RACE_LANDS.forest.place, builder.placeOf('forest')]) assert.equal(place, 'meadow', 'an open valley does not take the light night of the dark wood');
 });
