@@ -41,7 +41,7 @@ const SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which chann
 const SINKS = [0.3, 1.2], UNDER_EYE = 1.5, STEEPEST = 1.45; // how far the middle of its mouth goes down when it smiles, against its corners; halves of an eye these stay under it; SMILED in shade.js
 const BROADEST = 0.064; // heights: a smile that pulls its corners higher would be a grin
 const LEAN = 0.62, AHEAD = 0.67, COOL = [0.8, 0.85, 0.95];
-const BROWS = { rise: 0.01, frown: 0.017, level: 0, lid: 0.22, sorry: 0.08, cock: 0.006, sad: 0.1 }; // what a mood does: heights its brow goes up, its inner end down (level: up in a calm one), sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs; one brow higher than the other
+const BROWS = { rise: 0.01, frown: 0.017, lid: 0.22, sorry: 0.08, cock: 0.006, sad: 0.1 }; // what a mood does: heights its brow goes up, its inner end down, sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs; one brow higher than the other
 const SAME = { inner: ['LAID', 'HIDED', 'HEADED'], worn: ['HEADED'], winged: ['HIDED', 'HEADED'] }; // what makes no difference to a part: for that no other program is made
 const JAW = -0.34, UNCUT = -0.09, HEAD_BACK = 0.07, WORDS = 0.6; // turns when the mouth is wide open; up to there it opens for words, which do not shake its head
 const HOLLOWS = 0.6; // how much darker it is where little light gets in
@@ -201,7 +201,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
             const smiles = Math.min(BROADEST, Math.max(0, corner + smile * grin)), up = Math.min(smiles, room);
             uniforms.mouthEnd.value.y = up;
             uniforms.sinks.value = Math.min(SINKS[1], Math.max(SINKS[0], ((1 + SINKS[0]) * smiles) / Math.max(up, 1e-3) - 1)); // where an eye is in its way the middle goes down instead
-            uniforms.browLine.value.forEach((point, i) => { const inner = 1 - i / (brows.length - 1); point.y = brows[i] + BROWS.rise * brow + BROWS.level * inner - (frown < 0 ? BROWS.sorry * (inner - 0.5) : BROWS.frown * inner) * frown; });
+            uniforms.browLine.value.forEach((point, i) => { const inner = 1 - i / (brows.length - 1); point.y = brows[i] + BROWS.rise * brow - (frown < 0 ? BROWS.sorry * (inner - 0.5) : BROWS.frown * inner) * frown; });
             uniforms.browCock.value = BROWS.cock * cock;
             uniforms.eyeInk.value.z = eyes.blush + blush;
             uniforms.eyeForm.value.x = eyes.low + cheek;
