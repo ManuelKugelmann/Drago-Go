@@ -1,6 +1,7 @@
 // A dragon from the side that slides on its belly and flies, for a game: a few moments of it painted ready, so that in the game it costs one small picture.
 import { dragonImage, solidOf } from './canvas.js';
 import { asPainted } from './kinds.js';
+import { SQUARE } from './painted/canvas.js';
 import { createFigure } from './painted/figure.js';
 import { MOMENTS, momentFor, PLAIN } from './painted/moments.js';
 import { stillFrame } from './painted/motion.js';
@@ -24,7 +25,7 @@ const TIPPED = 0.35; // radians: a standing picture leans forward so far, where 
 export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.growth, faces = !littleRoom(), place } = {}) {
     const count = faces ? MOMENTS.length : PLAIN;
     const ratio = Math.min(wanted, littleRoom() ? IN_LITTLE : SHARPEST), dragon = asPainted(friend), px = tall * ratio, solid = solidOf(friend, { growth });
-    const standing = dragonImage(friend, tall, { growth, shadow: false });
+    const square = tall / SQUARE.height, standing = dragonImage(friend, square, { growth, shadow: false });
     let trial = null, strip = null, figure = null, found = null, at = 0, dressed = 0, over = !isPainted(dragon), left = 0, up = 0, wide = 0, high = 0; // the room of one moment, px
     const flat = () => Promise.all([partsOf(dragon), dressingOf(dragon, growth)]).then(([parts, dressing]) => { found = { parts, dressing }; over = !parts || !drawer(); }, () => { over = true; });
     if (solid) solid().then((figures) => { found = { figures, dressing: [] }; }).catch((error) => { console.warn(error); if (!over) flat(); });
@@ -83,9 +84,8 @@ export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.
                 return;
             }
             ctx.save();
-            ctx.translate(0, -0.12 * tall);
-            ctx.rotate(TIPPED);
-            ctx.drawImage(standing, -tall / 2, -0.8 * tall, tall, tall);
+            ctx.rotate(TIPPED); // round its feet: they stay on the ground
+            ctx.drawImage(standing, -square / 2, -SQUARE.floor * square, square, square);
             ctx.restore();
         },
     };
