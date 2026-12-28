@@ -1,0 +1,1 @@
+import{aa as e}from"./index-C_qDJRrd.js";var t=e,n=()=>t;function r(e){t=e}export{r as n,n as t};
