@@ -8,7 +8,7 @@ import { FAIR, WEATHERS } from '../src/map/weather.js';
 import { begin, next } from '../src/encounter/roam.js';
 import { hopAt, secondsAlong } from '../src/encounter/way.js';
 import { facingOn } from '../src/scene3d/facing.js';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { LIGHTS } from '../src/data/light.js';
 import { MEETING_LINES, PLACES } from '../src/data/meetings.js';
 import { SCENES } from '../src/data/scenes.js';
@@ -133,6 +133,21 @@ test('the flat painting moves sideways to level ground, a little larger at most,
     const wide = frameFor({ width: 1180, height: 800, panel: { width: 560, height: 800 } }), at = (level) => hang({ width: 1180, height: 800, feet: wide.y, floor: 0.7, x: wide.x, level });
     assert.equal(at(SCENES.water.level).off, false, 'beside the answers the pond can be moved');
     assert.equal(at(SCENES.forest.level).off, true, 'the way through the forest is too far off: a stone lies there');
+});
+
+test('a wide window shows the wide painting of a place, and the dragon stands on level ground in it or on a stone', () => {
+    for (const [id, { wide }] of Object.entries(SCENES)) {
+        assert.equal(Boolean(wide), Boolean(PLACES[id].wide), `${id}: a wide painting that the flat place does not know, or the other way round`);
+        if (!wide) continue;
+        const { floor, level, shape, stone } = wide, bytes = readFileSync(new URL(`../public/art/deep/${id}-wide-behind.webp`, import.meta.url)), side = (at) => (bytes.toString('latin1', 12, 16) === 'VP8X' ? 1 + bytes.readUIntLE(at + 24, 3) : bytes.readUInt16LE(26 + (at * 2) / 3) & 0x3fff);
+        assert.ok(Math.abs(shape - side(0) / side(3)) < 0.01, `${id}: ${shape} is not its shape, ${side(0)} x ${side(3)}`);
+        assert.equal(Boolean(wide.near), existsSync(new URL(`../public/art/deep/${id}-wide-near.webp`, import.meta.url)), `${id}: near`);
+        for (const [width, height] of [[844, 390], [1024, 768], [1180, 800], [1280, 720], [1920, 1000], [2560, 1080]]) for (const panel of [null, { width: Math.min(420, width * 0.46) + (height < 560 ? 0 : Math.max(24, width * 0.3 - 220)), height }]) {
+            const { x, y: feet } = frameFor({ width, height, panel }), { off, ...at } = hang({ width, height, feet, x, floor, level, painting: shape }), where = `${id}, ${width}x${height}`;
+            assert.ok(at.left <= 0 && at.left + at.width >= width && at.top <= 0 && at.top + at.height >= height, `${where}: a gap`);
+            assert.ok(!off || stone, `${where}: no level ground under the feet`);
+        }
+    }
 });
 
 test('the scenes name level ground and a stone in a way the scene understands', () => {

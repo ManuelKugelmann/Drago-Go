@@ -1,12 +1,13 @@
 // One renderer for all dragons that are drawn from their 3D form into a picture (figure.js): a phone has room for few of them.
 import { Color, LinearSRGBColorSpace, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { detail } from '../../fidelity.js';
+import { littleRoom } from '../painted/sheets.js';
 import { loadForm } from './form.js';
 
-const PAINTING = { fine: 1024, plain: 512 }; // px of the painting of a form, on a device that shows all there is and on others
+const PAINTING = { fine: 1024, plain: 512 }; // px of the painting of a form (with its smaller copies 5.6 MB and 1.4 MB): plain where there is little room, unless the device shows all there is
 const IDLE_MS = 4000, FIRST = 512, STEP = 256; // it goes when nothing was asked of it for so long; px its canvas has when something is drawn for the first time, and by which it grows: every time that holds up the page
 
-/** Whether this device shows all there is: the sharp painting on the finer net (finer.js). */
+/** Whether this device shows all there is: the finer net (finer.js). */
 export const isFine = () => detail('scene') === 0;
 let desk = null, forms = new Map(), guests = 0;
 
@@ -66,7 +67,7 @@ function leave() {
 /** What all dragons of this form share. */
 export function filesOf(name) {
     if (!forms.has(name)) {
-        const asked = loadForm(name, PAINTING[isFine() ? 'fine' : 'plain'], { coarse: true });
+        const asked = loadForm(name, PAINTING[isFine() || !littleRoom() ? 'fine' : 'plain'], { coarse: true });
         forms.set(name, asked);
         asked.catch(() => forms.delete(name));
     }

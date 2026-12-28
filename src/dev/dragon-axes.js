@@ -71,9 +71,9 @@ const TONGUE_NAMES = { round: 'rund (Hund)', broad: 'breit (Rind)', lancet: 'spi
 const EAR_NAMES = { none: 'ohne', disc: 'Ohrscheibe (Echse)', laid: 'schmal angelegt', fox: 'Fuchs', fennec: 'Wüstenfuchs', lynx: 'Luchs', round: 'rund (Dachs)', tiny: 'winzig', deer: 'Hirsch', hare: 'Hase', hanging: 'hängend', bat: 'Fledermaus', leaf: 'Blatt', fin: 'Flosse', gills: 'Kiemenäste (Axolotl)' };
 /** The parts that grow on its skin: name, names of their ways, name of what they are made of. */
 const GROWN_PARTS = {
-    ridge: ['Rückenkamm', { low: 'niedrig', high: 'hoch', flowing: 'wehend', triple: 'drei Reihen', tiers: 'fünf Reihen', double: 'zwei Reihen' }, 'Rückenkamm aus'],
+    ridge: ['Rückenkamm', { low: 'niedrig', high: 'hoch', sail: 'Segel', flowing: 'wehend', triple: 'drei Reihen', tiers: 'fünf Reihen', double: 'zwei Reihen' }, 'Rückenkamm aus'],
     crest: ['Schopf', { tuft: 'Büschel', comb: 'Kamm', mane: 'Mähne', swept: 'wehende Mähne' }, 'Schopf aus'],
-    plume: ['Schwanzende', { fan: 'Fächer', fork: 'Gabel', tuft: 'Quaste', single: 'einzeln', brush: 'Pinsel' }, 'Schwanzende aus'],
+    plume: ['Schwanzende', { fan: 'Fächer', fork: 'Gabel', tuft: 'Quaste', single: 'einzeln', spear: 'Speer', brush: 'Pinsel' }, 'Schwanzende aus'],
     spurs: ['Sporne', { heels: 'Fersen', joints: 'Fersen und Ellbogen', fringe: 'Fransen' }, 'Sporne aus'],
     skirt: ['Kragen und Ringe', { ruff: 'Halskrause', ruffs: 'zwei Halskrausen', collar: 'Kragen', hip: 'Rock', tail: 'Ringe am Schwanz', cuffs: 'Stulpen' }, 'Kragen aus'],
     coat: ['Bewuchs', { back: 'Rücken', mane: 'Hals', thighs: 'Schenkel und Schultern', all: 'überall' }, 'Bewuchs aus'],
