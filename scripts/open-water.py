@@ -1,6 +1,7 @@
 """Snow stays off open water: in the shape pictures of the lake under the waterfall (public/art/deep/water*-shape.webp) the water looks at the child instead of up; what swims or stands in it keeps its form.
 
-  python scripts/open-water.py [folder]      after shape-places.py; a second run only packs the pictures once more
+  python scripts/open-water.py [folder]      after shape-places.py; a second run only packs the pictures once more. It knows water by the bright turquoise it was painted in;
+  since still-lake.py calmed the lake, that one levels the shape pictures itself
 """
 import sys
 from pathlib import Path
