@@ -10,9 +10,8 @@ export const COLLAR = { horn: { wide: 1.2, high: 0.02, uneven: 0.013, folds: 3 }
 /** Kinds whose tail rolls in at its end while they stand or walk: radians for every one of its bones, below 0 towards the back. */
 export const TAIL_CURLS = { flackerschweif: [0, 0.05, 0.15, 0.1, -0.75, -1.25] };
 /** How far horns stand off to the side, at the root and at the tip: 0 straight up, 1 half a right angle; and so much more their branches, or from the front nobody sees them. */
-/** What is different of a pair of horns (data/dragonHeads.js) on a 3D form: the buds are round and short there, not little sticks. */
-export const BUD_COLLAR = { wide: 1.03, high: -0.006, uneven: 0.003, folds: 2 }; // the hide round a bud ends low and even, or it stands off like a husk
-export const FORM_PAIRS = { buds: { long: 0.105, wide: 0.86, blunt: 0.9 } };
+/** What is different of a pair of horns (data/dragonHeads.js) on a 3D form: the buds are round and short there, not little sticks; collar: the hide round them, instead of the one of COLLAR, ends low and even, or it stands off like a husk. */
+export const FORM_PAIRS = { buds: { long: 0.105, wide: 0.86, blunt: 0.9, collar: { wide: 1.03, high: -0.006, uneven: 0.003, folds: 2 } } };
 export const SPREAD = { others: [0.38, 0.3], big: [0.45, 0.5], ram: [0.75, 0.5], ibex: [0.3, 0.42], antelope: [0.24, 0.5], bull: [1.5, 0.7], antlers: [0.55, 0.7], buds: [0.4, 0.3], storm: [0.42, 0.34, 1.1], moon: [1.05, -0.75] };
 /** The horn on its brow: so far before the roots of the pair, and so much smaller than its number says (it is measured on the same line). */
 export const BROW = { ahead: 0.09, size: 0.85 };

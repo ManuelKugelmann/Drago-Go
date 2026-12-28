@@ -78,6 +78,7 @@ export function dragonStripSteps(dragon, size, options) {
  * options.lively: standing about and content it plays by itself now and then ('play'), not while it talks, eats, walks or watches a finger.
  * options.mouth: 0 (shut) .. 1 (wide open), as often as a voice is measured; null: the mouth moves by itself again ('talk', eating, yawning).
  * options.sun: [right, up, towards the child], where the light of the place comes from; left out: from the upper left, as it is painted.
+ * options.place: { name, much: 0..1 } of the painted place it stands in (data/surroundings.js): a dragon drawn from its 3D form has the colours on its shaded sides that its ground, its sky and what lies behind it throw back.
  * options.lights: [{ at: [x, y, z], color: [r, g, b], strength: 0..1 }], what glows near by, four at most, as often as it changes: from its feet, in heights
  * of the dragon, x right on the screen, y up, z towards the child. glows(): the same list of what glows on the dragon itself. A slow device leaves the light out.
  * options.aside: -1..1, how far to the right the eye is that sees the scene: the head is nearer to it than the body, tail and far wing are further away, and they shift a little.

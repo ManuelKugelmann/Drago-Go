@@ -11,7 +11,7 @@ export function createHatchling({ node, stage, dragon }) {
     holder.style.width = `${Math.round((MOST * ASPECT) / sceneRatio())}px`;
     node.prepend(holder);
     let live = null, turned = false, greeted = false;
-    try { live = mountDragon(holder, { ...dragon, look: { ...dragon.look, eggTooth: true } }, { growth: 0, ground: true, look: 'child', lively: true, facing: 'front', mood: 'curious', shadow: false, sun: stage.sun }); } catch (error) { console.warn(error); }
+    try { live = mountDragon(holder, { ...dragon, look: { ...dragon.look, eggTooth: true } }, { growth: 0, ground: true, look: 'child', lively: true, facing: 'front', mood: 'curious', shadow: false, sun: stage.sun, place: stage.place }); } catch (error) { console.warn(error); }
     return {
         picture() { const canvas = holder.querySelector('canvas'); return live && canvas?.width ? canvas : null; },
         floor: () => parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || FLOOR,

@@ -292,7 +292,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, wide, tall);
         const moment = { ...own, hop: leapIn(own.hop, spare), aside }, lit = shines() ? { sun: current.sun, lights: current.lights } : null;
-        figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, shadowed: current.shadow !== false, lit, ms: anew ? undefined : ms });
+        figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, shadowed: current.shadow !== false, lit, place: current.place, ms: anew ? undefined : ms });
         glows = mirrored(figure.glows, moment.flip);
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
         spots = figure.spots ?? null;

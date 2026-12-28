@@ -87,7 +87,7 @@ export const PLACES = {
     },
     fire: {
         wide: true,
-        light: { night: NIGHTS.lava, there: { night: { dragon: [0.96, 0.78, 0.8] } } }, // the glow lies on the dragon, too
+        light: { night: NIGHTS.lava, there: { night: { dragon: [0.96, 0.78, 0.8], thrown: 1 } } }, // the glow lies on the dragon, too
         // the lake of lava behind, and glowing cracks to both sides
         glows: [{ at: [0.4, 0.9, -4.5], color: [1, 0.4, 0.1], strength: 1.1, reach: 4.5 }, { at: [-2.4, 0.1, 0.6], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }, { at: [2.6, 0.1, 0.8], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }],
         hides: [{ art: 'encounter/rock-fire', x: -1.2, z: -2.4, height: 1.45 }, { art: 'encounter/spikes-fire-slim', x: 1.25, z: -3, height: 2 }], // narrow: upright the rocks of the painting reach far in
