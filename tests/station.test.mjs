@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { STOPS, newJourney } from '../src/station/journey.js';
+import { STOPS, legOf, newJourney } from '../src/station/journey.js';
 import { COMES, GOES, THINGS, coming, eyeAt, going, hillsAt, layoutOf } from '../src/station/layout.js';
 import { chaptersOf } from '../src/tasks/chapters.js';
 import { fits } from '../src/tasks/entry.js';
+import { GAMES } from '../src/games/games.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = [1, 2, 3, 4, 5, 6, 8, 11], each = (check) => { for (const grade of GRADES) for (let seed = 1; seed <= 150; seed++) check(newJourney({ random: seeded(seed * 7 + grade), grade }), grade); };
@@ -50,4 +51,12 @@ test('clock and board fit into every window, over each other nothing lies, and t
         assert.ok(hills.x <= 0 && hills.x + hills.width >= width && hills.y <= 0);
     }
     assert.ok(coming(0) > 12 && coming(COMES) === 0 && Math.abs(going(0)) === 0 && going(GOES) < -20);
+});
+
+test('on foot something else lies in the way every day, and nothing a class cannot play yet', () => {
+    assert.equal(new Set([20816, 20817, 20818].map((day) => legOf(day, 3))).size, 3);
+    for (let day = 0; day < 5; day++) for (const grade of [0, 1, 2, 5]) {
+        const { fromGrade, subjects } = GAMES.find(({ id }) => id === legOf(day, grade));
+        assert.ok(fromGrade <= Math.max(1, grade) && subjects.includes('math'));
+    }
 });

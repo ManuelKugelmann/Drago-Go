@@ -71,7 +71,7 @@ only pulls. Prices are the market's (`src/data/prices.js`, one list for stall an
 - Numbers by grade: 1 adds two prices in whole euros; 2 the rows of 2, 5 and 10; 3 and 4 all rows, cents, change; from 5 with a comma, from 6 with percent. Wrong answers are explained like everywhere (`why`), three to five tasks make a visit, what money is left at the end becomes stars.
 - Prices: `src/data/prices.js`, one list for stall and building site; what the stall pays is always less than what it asks.
 
-Order: 1. crossings in Brückenbauer (coder, with the artist's train). 2. the market with three stalls (map session, artist). 3. the station: clock, timetable, ticket (map session). 4. the journey that ties the legs together (coder and map session).
+Order: 1. crossings in Brückenbauer (coder, with the artist's train). 2. the market with three stalls (map session, artist). 3. the station: clock, timetable, ticket (map session). 4. the journey that ties the legs together (coder and map session): the garden's signpost asks "Mit dem Zug" or "Zu Fuß"; on foot it is one leg, another every day (`WAYS` in `src/data/station.js`), opened by `playGame(id, { friend, grade, leg: true })` -> `{ there }`; by cart later.
 
 ## Workstreams
 
