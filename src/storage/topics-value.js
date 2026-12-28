@@ -2,11 +2,12 @@
 // has said nothing, it is guessed by the time of the year (withGuess). Pure rules; the day comes in as a number (days since some fixed day, local time), so
 // nothing here reads the clock.
 // Stored as `topics`, only what the child has said: { grade, had: [topic ids], now: [those of them the class is at], asked: { id: day of the last "Noch nicht",
-// or since when the class is at it }, next: day from
+// or since when the class is at it }, said: { id: day the list was left at "noch nicht" }, next: day from
 // which the next question may come, gifts: [ids that already brought a berry] }.
 import { USUAL_FROM } from '../data/schoolYear.js';
 import { TOPIC_SAMPLES } from '../data/topicSamples.js';
 import { AT_IT, topicsOf, MATHS } from '../tasks/topics.js';
+import { GRADES } from './grade-value.js';
 import { SWITCHES } from './subjects-value.js';
 
 /** Days between two questions. */
@@ -35,19 +36,22 @@ export const sampleOf = (id, grade) => { const sample = TOPIC_SAMPLES[id]; retur
 
 /** A child who just entered the grade: nothing of it has come up yet. The first question waits a few days. */
 export function freshTopics(grade, day) {
-    return { grade, had: [], now: [], asked: {}, next: day + EVERY_DAYS, gifts: [] };
+    return { grade, had: [], now: [], asked: {}, said: {}, next: day + EVERY_DAYS, gifts: [] };
 }
 
 /** The stored value made whole for this grade; anything stored for another grade starts fresh. */
 export function topicsState(stored, grade, day) {
     if (stored?.grade !== grade) return freshTopics(grade, day);
-    const list = (value) => (Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []);
+    const list = (value) => (Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []), days = (value) => (value && typeof value === 'object' ? { ...value } : null);
     const had = list(stored.had);
+    // Before there was `said` the list was shown to everybody but the first class, and what was left at "noch nicht" there was not stored as such: it still counts.
+    const left = () => (grade === GRADES[0] ? {} : Object.fromEntries(ALL_SUBJECTS.flatMap((subject) => topicsOf(subject, grade)).filter(({ id }) => !had.includes(id)).map(({ id }) => [id, day])));
     return {
         grade,
         had,
         now: list(stored.now).filter((id) => had.includes(id)),
-        asked: stored.asked && typeof stored.asked === 'object' ? { ...stored.asked } : {},
+        asked: days(stored.asked) ?? {},
+        said: days(stored.said) ?? left(),
         next: Number.isFinite(stored.next) ? stored.next : day + EVERY_DAYS,
         gifts: list(stored.gifts),
     };
@@ -64,7 +68,7 @@ export const schoolYear = (year, month) => (month >= 8 ? year : year - 1);
  * the year by itself. gone: yearGone(); day: today. Never stored: the questions are about what was said.
  */
 export function withGuess(state, gone, day) {
-    const old = (id) => !(id in state.asked) || day - state.asked[id] >= OLD_DAYS;
+    const old = (id) => day - Math.max(state.asked[id] ?? -Infinity, state.said[id] ?? -Infinity) >= OLD_DAYS;
     const usual = topicsFor(state.grade).filter((topic) => topic.usual <= gone && !state.had.includes(topic.id) && old(topic.id));
     return { ...state, had: [...state.had, ...usual.map(({ id }) => id)], now: [...state.now, ...usual.filter((topic) => gone < Math.min(1, topic.usual + AT_IT_FOR)).map(({ id }) => id)] };
 }
@@ -118,8 +122,7 @@ export function answered(state, { id, can = false }, yes, day) {
 /** The state after the list was changed: the listed topics are where `stages` ({ id: stage }) says, the rest stays. day: today. */
 export function withStages(state, stages, day) {
     const rest = (list) => list.filter((id) => !(id in stages)), those = (...which) => Object.keys(stages).filter((id) => which.includes(stages[id]));
-    const now = [...rest(state.now), ...those('now')], asked = { ...state.asked };
+    const now = [...rest(state.now), ...those('now')], asked = { ...state.asked }, said = { ...state.said, ...Object.fromEntries(those('not').map((id) => [id, day])) };
     for (const id of now) if (!state.now.includes(id) || !(id in asked)) asked[id] = day; // it is asked in some weeks whether the child can do it
-    for (const id of those('not')) asked[id] = day; // and this whether the class has had it by then
-    return { ...state, had: [...rest(state.had), ...those('now', 'can')], now, asked };
+    return { ...state, had: [...rest(state.had), ...those('now', 'can')], now, asked, said };
 }

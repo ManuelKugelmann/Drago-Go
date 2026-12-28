@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LAST_DETAIL, BACK_MS, detail, fidelity, holdDetail, lower, readDetail, stepOf } from '../src/fidelity.js';
+import { LAST_DETAIL, WEEK_MS, detail, fidelity, holdDetail, lower, readDetail, stepOf } from '../src/fidelity.js';
 
 const now = 1_800_000_000_000, stored = (rows) => JSON.stringify(rows);
 
-test('detail: what was found out is kept, and every second day gives one step back', () => {
+test('detail: what was found out is kept, and every week gives one step back', () => {
     const text = stored({ map: { level: 3, since: now }, ride: { level: 1, since: now } });
-    assert.deepEqual(readDetail(text, now + BACK_MS - 1), { map: { level: 3, since: now }, ride: { level: 1, since: now } });
-    assert.deepEqual(readDetail(text, now + BACK_MS), { map: { level: 2, since: now + BACK_MS } });
-    assert.deepEqual(readDetail(text, now + 3 * BACK_MS), {});
+    assert.deepEqual(readDetail(text, now + WEEK_MS - 1), { map: { level: 3, since: now }, ride: { level: 1, since: now } });
+    assert.deepEqual(readDetail(text, now + WEEK_MS), { map: { level: 2, since: now + WEEK_MS } });
+    assert.deepEqual(readDetail(text, now + 3 * WEEK_MS), {});
 });
 
 test('detail: what makes no sense is left out', () => {

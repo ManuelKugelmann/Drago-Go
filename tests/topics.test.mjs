@@ -143,8 +143,8 @@ test('a new grade starts with nothing had', () => {
 test('a stored value for another grade or a broken one starts fresh', () => {
     assert.deepEqual(topicsState(null, 4, 50), freshTopics(4, 50));
     assert.deepEqual(topicsState({ grade: 3, had: ['math:range'] }, 4, 50), freshTopics(4, 50));
-    assert.deepEqual(topicsState({ grade: 4, had: 'x', asked: 3 }, 4, 50), freshTopics(4, 50));
-    const kept = { grade: 4, had: ['math:range'], now: ['math:range'], asked: { 'german:caseGap': 40 }, next: 43, gifts: ['math:range'] };
+    assert.deepEqual(topicsState({ grade: 4, had: 'x', asked: 3, said: {} }, 4, 50), freshTopics(4, 50));
+    const kept = { grade: 4, had: ['math:range'], now: ['math:range'], asked: { 'german:caseGap': 40 }, said: {}, next: 43, gifts: ['math:range'] };
     assert.deepEqual(topicsState(kept, 4, 50), kept);
     assert.deepEqual(topicsState({ ...kept, now: undefined }, 4, 50), { ...kept, now: [] }); // from before the class could be at something
     assert.deepEqual(topicsState({ ...kept, now: ['math:largeNumbers'] }, 4, 50).now, []);
@@ -251,6 +251,15 @@ test('what the child has said counts more than the time of the year, until it is
     const asked = nextQuestion(state, { english: false, italian: false }, 10 + EVERY_DAYS);
     assert.ok(!asked.can && asked.id !== 'math:remainder');
     assert.equal(nextQuestion(freshTopics(2, 0), { english: false, italian: false }, EVERY_DAYS).id, 'math:range');
+});
+
+test('what was left at "noch nicht" before that was stored still counts; the first class was never shown a list', () => {
+    const old = (grade, had = []) => topicsState({ grade, had, now: [], asked: {}, next: 0, gifts: [] }, grade, 100);
+    assert.deepEqual(withGuess(old(3, ['math:range']), 1, 100).had, ['math:range']);
+    assert.ok(withGuess(old(3), 1, 100 + OLD_DAYS).had.includes('math:range'));
+    assert.deepEqual(withGuess(old(1), 0.4, 100).had, ['math:range']);
+    assert.deepEqual(topicsState(JSON.parse(JSON.stringify(old(3))), 3, 130), old(3), 'the day is kept from then on');
+    assert.ok(nextQuestion(old(3), { english: false, italian: false }, 100), 'and is asked about as before');
 });
 
 test('a clock that was set back does not silence the questions', () => {
