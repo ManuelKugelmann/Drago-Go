@@ -1,0 +1,1 @@
+import{Co as e,To as t}from"./index-CR1PYLOp.js";import{n}from"./speed-DJ3MIoob.js";import{r}from"./pace-CRTCOOn2.js";function i(i){let a=r(e(i)),o=a.add.bind(a),s=n(i);return a.add=e=>{s(e);let n=o(e);return n&&t(i),n},a}export{i as t};
