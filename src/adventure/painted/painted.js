@@ -389,9 +389,9 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
             byHand = false; // in a window of another shape the camera finds the dragon again
             under = 0;
             flies = null;
-            // the dragon stands in the middle of what the name above and the words below leave free
+            // the dragon stands in the middle of what the name above and the words below leave free (in a wide window they hang at the dragon)
             named = Math.max(0, (root?.querySelector('.adventure-header')?.getBoundingClientRect().bottom ?? box.top) - box.top);
-            free = freeMiddle(named, size.height);
+            free = freeMiddle(named, size.width, size.height);
             scene.walker?.fit(seen.unit * RESTS * cell);
             canvas.width = Math.round(size.width * ratio);
             canvas.height = Math.round(size.height * ratio);

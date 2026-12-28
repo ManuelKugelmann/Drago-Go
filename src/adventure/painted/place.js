@@ -2,6 +2,7 @@
 // point of it is seen, and what a tap means. Pure. The camera that is moved over the painting is the one of kit/pan.js.
 import { farAt, placeOf } from '../../kit/net.js';
 import { eyeOn, within } from '../../kit/pan.js';
+import { hangsAtDragon } from '../bubble.js';
 
 const CELL = { px: 50, least: 42, most: 76, window: 390 * 780 }; // how wide a square is with the camera farthest away: px in a window of that many px², and its bounds
 export const RESTS = 1.15; // so much nearer the camera rests: a phone shows a third of the painting's width and most of its height, with a square about 58 px wide
@@ -54,9 +55,9 @@ export function rowsCloser(place) {
 
 const WORDS = { from: 0.8, lines: 116 }; // share of the window's height; px
 /** How far from the top of the window (px) the middle of its free part is: under the name (its lower edge, px), over the words, whose room never changes with what they say. */
-export const freeMiddle = (top, height) => (top + height * WORDS.from) / 2;
-/** Where the words begin, px from the top of the window; upright, two lines of them have room under that. */
-export const wordsFrom = (width, height) => Math.min(height * WORDS.from, height > width ? height - WORDS.lines : Infinity);
+export const freeMiddle = (top, width, height) => (top + (hangsAtDragon(width, height) ? height : height * WORDS.from)) / 2;
+/** Where the words begin, px from the top of the window: upright, two lines of them have room under that; where they hang at the dragon, the window is free down to its edge. */
+export const wordsFrom = (width, height) => (hangsAtDragon(width, height) ? height : Math.min(height * WORDS.from, height > width ? height - WORDS.lines : Infinity));
 export const NEARER = 1.5; // so near the camera comes to who stands in the lowest rows, so that the words do not cover them
 
 /**
