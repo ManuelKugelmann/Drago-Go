@@ -1,7 +1,8 @@
 // "Steinschatz" screen: the ground cut open, a flag at a depth, and the dragon's line that says how far from the flag a find
 // lies. The child sets the marker to the depth (a drag or a tap on the cut, the two fine buttons, the arrow keys) and digs.
 // Whatever the depth, the find comes up with its name and one true sentence (read at the child's own pace, then "Weiter"),
-// so every find is seen; only a find dug at its own depth counts for the round. The last two were there before: then the dragon asks for the name, which costs nothing.
+// so every find is seen; only a find dug at its own depth counts for the round. The last two were there before: then the dragon asks for the name,
+// of the very last by its sentence, while earth still sticks to it. That costs nothing.
 import './dig.css';
 import { tapOn } from '../hand.js';
 import { again, arrive, hop, land, right as cheer } from '../../motion.js';
@@ -17,7 +18,7 @@ import { paintPit } from './pit.js';
 import { openShelf } from './shelf.js';
 import { boxOf } from '../zoom.js';
 import { fidelity } from '../../fidelity.js';
-import { CLUES, factFor, isRight, isWon, keptWith, knownOf, namesFor, newRound, said, snapped, told } from './rules.js';
+import { CLUES, factFor, isRiddle, isRight, isWon, keptWith, knownOf, namesFor, newRound, said, snapped, told } from './rules.js';
 
 const KEPT = 'finds'; // storage key: { [find id]: true }, only ever added to
 const DIG = 450; // ms the shaft takes
@@ -102,6 +103,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         go.disabled = true;
         const now = round.clues[index], hit = isRight(now, depth), find = nameOf(now.find);
         emit('dig:dig');
+        screen.classList.toggle('earthy', index === CLUES - 1 && now.again && isRiddle(find, grade));
         cut.dig(depth, hit ? find.id : null);
         after(DIG, () => {
             if (hit) { right += 1; teach.done(); } else teach.point(null);
@@ -129,12 +131,12 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
 
     /** "Wie heißt dieser Fund?" – one the child has seen, three names. Right or not, the round goes on. */
     function ask(find) {
-        const choices = namesFor(random, find.id, known);
+        const choices = namesFor(random, find.id, known), riddle = screen.classList.contains('earthy');
         [area.hidden, card.hidden, tools.hidden] = [true, false, true];
         card.dataset.find = find.id;
-        card.innerHTML = findSvg(find.id);
+        card.innerHTML = `${findSvg(find.id)}${riddle ? `<div class="dig-tag"><b>?</b><p>${factFor(find, grade)}</p></div>` : ''}`;
         land(card.firstElementChild);
-        say(TEXT.ask);
+        say(riddle ? TEXT.riddle : TEXT.ask);
         [afterwards.hidden, names.hidden] = [true, false];
         armed(names);
         names.focus({ preventScroll: true }); // "Weiter" is gone: the keys 1, 2, 3 need a place inside the game
@@ -145,6 +147,8 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
                 for (const each of names.children) { each.disabled = true; each.className = each === button ? 'chosen' : ''; }
                 const named = names.children[choices.indexOf(find.id)];
                 named.className = 'right';
+                screen.classList.remove('earthy');
+                if (riddle) card.querySelector('b').textContent = find.name;
                 if (id === find.id) { cheer(button); nod(); } else { again(button); hop(named, { delay: 250 }); }
                 emit(id === find.id ? 'dig:right' : 'dig:off');
                 say(id === find.id ? TEXT.named(find.name) : TEXT.misnamed(find.name));

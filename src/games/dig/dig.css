@@ -51,6 +51,8 @@
 /* at its depth (--at, cut.js), but never beyond the cut: one at the very bottom would make the game longer than the screen */
 .dig-found { position: absolute; z-index: 1; top: clamp(21px, var(--at, 50%), 100% - 21px); left: 50%; width: 62px; height: 62px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(#fff8dc 45%, rgb(255 248 220 / 0) 72%); }
 :is(.dig-found, .dig-card) :is(svg, img) { display: block; width: 100%; height: 100%; }
+.dig-card :is(svg, img) { transition: filter 0.5s; }
+.dig.earthy :is(.dig-found, .dig-card) :is(svg, img) { filter: grayscale(1) contrast(0.6) brightness(0.36) sepia(0.9) saturate(1.7); } /* what it is can only be guessed by its outline */
 
 /* a flag: a cord across the pit at its depth, its number on a red board at the end; above the ground a pole holds it */
 .dig-flag { position: absolute; left: -4px; right: 0; height: 5px; translate: 0 -50%; background: url(/art/dig/cord.webp) 0 0 / 80px 5px; filter: drop-shadow(0 2px 1px rgb(20 12 8 / 0.5)); }

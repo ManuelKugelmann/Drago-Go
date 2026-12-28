@@ -1,9 +1,9 @@
 // "Steinschatz": the bands by grade, the kinds of ground, and the rules that make a round of eight clues.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DIG_BANDS, DIG_FINDS, DIG_PLACES, DIG_TEXT } from '../src/data/dig.js';
+import { DIG_ALIKE, DIG_BANDS, DIG_FINDS, DIG_PLACES, DIG_TEXT } from '../src/data/dig.js';
 import { DIG_FACTS, FACT_BANDS } from '../src/data/digFacts.js';
-import { CHOICES, CLUES, NEEDED, bandsFor, borrows, carries, factFor, hard, isRight, isWon, keptWith, knownOf, layersOf, leafOf, mistakes, namesFor, newRound, said, seen, shown, snapped, told } from '../src/games/dig/rules.js';
+import { CHOICES, CLUES, NEEDED, bandsFor, borrows, carries, factFor, hard, isRiddle, isRight, isWon, keptWith, knownOf, layersOf, leafOf, mistakes, namesFor, newRound, said, seen, shown, snapped, told } from '../src/games/dig/rules.js';
 
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const GRADES = [[1, []], [2, []], [2, ['math:range']], [2, ['math:times', 'math:divide']], [3, []], [4, []], [5, ['math:negativeSums']], [5, []], [9, []]];
@@ -205,5 +205,20 @@ test('the shelf: every place\'s board is on one page, the newest find\'s page is
         DIG_PLACES.forEach((place, index) => assert.equal(leafOf(pages, place.id), Math.floor(index / fit), `${place.id} with ${fit} boards a page`));
         assert.equal(leafOf(pages, undefined), 0);
         assert.equal(leafOf(pages, 'moon'), 0);
+    }
+});
+
+test('the last find is guessed by its sentence: no name stands in it, and no other name offered fits it as well', () => {
+    const ids = new Set(DIG_FINDS.map(({ id }) => id));
+    for (const id of DIG_ALIKE.flat()) assert.ok(ids.has(id), id);
+    for (const grade of [1, 3, 5, 9]) {
+        const riddles = DIG_FINDS.filter((find) => isRiddle(find, grade));
+        assert.ok(riddles.length >= 12, `grade ${grade}: ${riddles.length} riddles`);
+        for (const { name } of DIG_FINDS) for (const find of riddles) assert.ok(!factFor(find, grade).toLowerCase().includes(name.toLowerCase()), `${find.id}: ${name}`);
+    }
+    for (const group of DIG_ALIKE) for (const id of group) for (let seed = 1; seed <= 40; seed++) {
+        const choices = namesFor(seeded(seed), id, [...ids]);
+        assert.equal(new Set(choices).size, CHOICES);
+        assert.deepEqual(choices.filter((one) => group.includes(one)), [id]);
     }
 });

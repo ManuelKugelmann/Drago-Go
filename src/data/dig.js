@@ -101,6 +101,8 @@ export const DIG_FINDS = [
     { id: 'crystal', place: 'granite', layer: 'granite', name: 'Bergkristall', fact: 'Bergkristall ist Quarz, klar wie Glas.',
         sources: ['https://uni-tuebingen.de/de/87354', `${WIKI}Quarz`] },
 ];
+/** Finds that one sentence may fit alike (hard as quartz, full of grains): never offered beside each other. */
+export const DIG_ALIKE = [['quartz', 'crystal', 'feldspar'], ['granite', 'grus', 'ironstone'], ['humus', 'loam'], ['ammonite', 'belemnite']];
 export const DIG_TEXT = {
     told: (far, down) => `Der Fund liegt ${far} ${down ? 'unter' : 'über'} der Fahne.`,
     read: (far, down) => `Lies die Fahne ab. Der Fund liegt ${far} ${down ? 'tiefer' : 'höher'}.`,
@@ -114,6 +116,7 @@ export const DIG_TEXT = {
     right: ['Gefunden!', 'Genau hier!', 'Volltreffer!'],
     wrong: (depth) => `Hier ist nichts. Der Fund lag bei ${depth}.`,
     ask: 'Kennst du den Fund noch? Wie heißt er?',
+    riddle: 'Da klebt noch Erde dran! Rate mal: Was ist das?',
     named: (name) => `Richtig, das ist: ${name}!`,
     misnamed: (name) => `Das ist: ${name}.`,
     on: 'Weiter',

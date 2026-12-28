@@ -2,7 +2,7 @@
 // says how far from the flag a find lies, the child sets the depth and digs. Depths are metres below the ground (above it:
 // below zero); a band with heights shows them the other way round, with their sign. Only the sums decide a round.
 import { pick, shuffled } from '../../tasks/chance.js';
-import { DIG_BANDS, DIG_FINDS, DIG_PLACES, DIG_TEXT } from '../../data/dig.js';
+import { DIG_ALIKE, DIG_BANDS, DIG_FINDS, DIG_PLACES, DIG_TEXT } from '../../data/dig.js';
 import { DIG_FACTS, FACT_BANDS } from '../../data/digFacts.js';
 import { createFresh } from '../fresh.js';
 
@@ -105,7 +105,8 @@ export function newRound({ grade, random, fresh = createFresh(), closed = [] }) 
     const place = fresh.one(random, DIG_PLACES, (one) => one.id); // by chance, never by where the child is
     for (let n = 0; n < TRIES; n++) {
         const layers = layersOf(random, band, place);
-        const all = shuffled(random, DIG_FINDS.filter((find) => find.place === place.id)), finds = [...all, ...shuffled(random, all.filter((find) => !find.once)).slice(0, CLUES - all.length)];
+        const all = shuffled(random, DIG_FINDS.filter((find) => find.place === place.id)), twice = shuffled(random, all.filter((find) => !find.once)).slice(0, CLUES - all.length);
+        const finds = [...all, ...twice.sort((a, b) => isRiddle(a, grade) - isRiddle(b, grade))]; // the very last one is guessed (dig.js)
         const kinds = shuffled(random, band.kinds.map((kind) => (closed.includes(INSTEAD[kind]?.[0]) ? INSTEAD[kind][1] : kind))), taken = [], clues = [];
         let sumsLeft = kinds.filter((kind) => hardable(band, kind)).length, hardLeft = Math.min(band.hard ?? 0, sumsLeft);
         for (const [index, find] of finds.entries()) {
@@ -147,10 +148,17 @@ export function mistakes(band, clue) {
     return Object.fromEntries(Object.entries(out).map(([kind, depth]) => [kind, snapped(band, depth)]).filter(([, depth]) => depth !== clue.at));
 }
 
-/** The names the dragon offers for a find: its own and others, first of finds the child has seen. */
+/** The names the dragon offers for a find: its own and others, first of finds the child has seen; none that its sentence would fit as well. */
 export function namesFor(random, find, known) {
-    const others = shuffled(random, DIG_FINDS.filter(({ id }) => id !== find)), seen = others.filter(({ id }) => known.includes(id));
+    const like = DIG_ALIKE.find((group) => group.includes(find)) ?? [];
+    const others = shuffled(random, DIG_FINDS.filter(({ id }) => id !== find && !like.includes(id))), seen = others.filter(({ id }) => known.includes(id));
     return shuffled(random, [find, ...[...seen, ...others.filter((each) => !seen.includes(each))].slice(0, CHOICES - 1).map(({ id }) => id)]);
+}
+
+/** Whether a find can be guessed by its sentence: no find's name stands in it. */
+export function isRiddle(find, grade) {
+    const fact = factFor(find, grade).toLowerCase();
+    return !DIG_FINDS.some(({ name }) => fact.includes(name.toLowerCase()));
 }
 
 /** The dragon's line for a clue. */
