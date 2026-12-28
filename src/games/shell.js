@@ -193,6 +193,10 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         function cheer(won, asks = false) {
             cheering = mountDragon($('.game-cheer'), friend, { mood: won ? 'happy' : 'curious', growth: friend.growth, place: around });
             if (!asks) cheering.action(won ? 'happy' : 'wave');
+            const skin = document.createElement('div'); // it feels the child's finger, down to the board it stands on
+            skin.className = 'game-skin';
+            $('.game-cheer').append(skin);
+            cheering.feel(skin);
         }
         function calmDown() {
             cheering?.destroy();

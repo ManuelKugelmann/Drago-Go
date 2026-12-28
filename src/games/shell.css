@@ -223,6 +223,7 @@
 /* the end of a round: the dragon stands large on the upper button, the two together in the middle. Under its feet its picture is empty, 0.068 of the width; 14px: the gap, and a little onto the wood */
 .game-cheer { --wide: min(100%, 340px, 60 * var(--vh)); position: relative; z-index: 1; flex: none; width: var(--wide); margin: auto 0 calc(-0.068 * var(--wide) - 14px); line-height: 0; pointer-events: none; }
 .game-cheer[hidden] { display: none; }
+.game-skin { position: absolute; inset: 0 0 calc(0.068 * var(--wide) + 14px); pointer-events: auto; }
 @container game (min-width: 600px) and (min-height: 700px) { .game-cheer { --wide: 560px; } }
 .game-end, .game-asked .game-leave { position: relative; z-index: 0; flex: none; margin-bottom: auto; }
 /* the boards hang from above on two ropes, behind the bubble and through to the last board */
