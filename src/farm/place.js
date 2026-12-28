@@ -58,6 +58,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
     const seasonal = (plants) => (isWinter(light) ? inWinter(plants) : plants), tufts = [...new Set(seasonal(Object.values(FIELDS).flatMap((one) => one.tufts)).map(({ art }) => art))];
     const arts = [...ARTS, ...tufts, ...litArts(light), ...rubble.flatMap((kind) => Object.values(LOOKS).map((end) => `clear/${kind}${end}`))];
     const onWhite = isWinter(light) ? blend(light.place, [...light.things, 0], 0.55) : null; // the light on beds and plants: on snow a dark bed is hard to read by night
+    const onEarth = { dry: blend(light.place, [...light.things, 0], 0.5), wet: blend(light.place, [...light.things, 0], 0.12) }; // and by night dry earth and wet earth would look the same: what is dry is pale
     let field = null, turf = null, at = null, laidFor = null, drawn = new Map(); // drawn: bed -> keys of its sheets
     const place = await createHillside(canvas, { light, plants: isWinter(light) ? WINTER_PLANTS : FIELD_PLANTS, arts: [...new Set(arts)], outside: [...Object.values(BUILDS).map(({ art }) => art), WALL.art, EDGE.art, ...tufts], shape, laid, lost });
     if (!place) return null;
@@ -97,7 +98,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
     function lay(id, now = performance.now()) {
         const look = looks.get(id), bed = at.beds.get(id), one = laidFor, keys = [];
         one.stage.mesh(`earth-${id}`, bedMesh(one.height, bed, { seed: bed.seed, part: look.stage === 'stones' ? UNDUG.part : 1, high: heapOf(look, bed), colour: (onWhite ? EARTH.snowy : EARTH)[look.dry ? 'dry' : 'wet'], dug: look.stage !== 'stones' }), soil(look.stage === 'stones' ? 'farm/soil-hard' : 'farm/soil'), { soft: true });
-        if (onWhite) one.stage.lightOn(`earth-${id}`, onWhite);
+        one.stage.lightOn(`earth-${id}`, onWhite ?? onEarth[look.dry ? 'dry' : 'wet']);
         if (bed.edged && look.stage !== 'stones') {
             const { stones, shade } = edgeMeshes(one.height, bed, { seed: bed.seed, ...stonesOf(one, EDGE) });
             one.stage.mesh(`edge-shade-${id}`, shade, one.picture('map/ground/gravel'), { soft: true });
