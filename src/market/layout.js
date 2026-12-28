@@ -16,6 +16,9 @@ export const SQUARE = { upright: { arts: ['deep/town-behind', 'deep/town-near'],
 export const ASIDE = 0.07;
 const SIGNS = 50, FRIEND = { metres: 1, nearer: 1.12 }, SPARE = 1.04; // px that hang at the upper edge; the own dragon; so much larger than the window the painting is
 
+/** Beside a table the own dragon stands near one end of the stall, looking at what lies there (market.js): the window's edge may take the end of its tail, no more. */
+const beside = (right, wide, tall) => { const x = Math.max(wide * 0.1, tall * 0.34); return right ? wide - x : x; };
+
 /** stall: a name of ROW, where the child stands. -> { across: whether the table stands beside the stall, unit: px a metre at the stall, scale: of its picture, stall, friend: { x, foot, tall }, table: boxes in px, square: { arts, x, y, width, height }, horizon } */
 export function layoutOf(width, height, name = 'fruit') {
     const across = width > height * 1.1, room = { wide: across ? width * 0.52 : width, high: across ? height - SIGNS - 14 : height * 0.47 };
@@ -28,7 +31,7 @@ export function layoutOf(width, height, name = 'fruit') {
     const aside = ROW[name].friend, spare = view.wide * size - width;
     return {
         across, unit, scale, stall, table, horizon,
-        friend: { x: across ? room.wide * (aside > 0.5 ? 0.9 : 0.1) : width * aside, foot: horizon + EYE * near, tall: FRIEND.metres * near },
+        friend: { x: across ? beside(aside > 0.5, room.wide, near) : width * aside, foot: horizon + EYE * near, tall: FRIEND.metres * near },
         square: { arts: view.arts, x: -spare / 2, spare, y: horizon - view.horizon * size, width: view.wide * size, height: view.high * size },
     };
 }

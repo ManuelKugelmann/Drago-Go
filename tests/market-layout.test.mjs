@@ -23,6 +23,7 @@ test('what lies on the counters is in the window and over the table, large enoug
         if (w >= 360 && h >= 600) assert.ok((places[1].x - places[0].x) * scale >= 48, `${w}x${h}`);
         assert.ok(table.height > h * 0.4 && table.y + table.height >= h - 0.01, `${w}x${h}`);
         assert.ok(friend.x > 0 && friend.x < w);
+        if (across) assert.ok(friend.x >= friend.tall * 0.33, `${w}x${h}: the window's edge cuts the dragon`);
     }
 });
 

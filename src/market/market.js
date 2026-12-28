@@ -79,7 +79,8 @@ export async function openMarket({ friend, grade }) {
         screen.append(square, stall.node, spot, till.node, header, says);
         document.body.append(screen);
         const ask = createAsk({ host: screen, subject: 'maths', grade, own: () => { show(); return deal.question; }, onAnswer: answered, done: () => rest() });
-        const live = friend ? mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, facing: 'left', look: 'child', place: { name: 'town', much: LIGHTS[time].thrown } }) : null;
+        const toStall = () => (ROW[name].friend > 0.5 ? 'left' : 'right');
+        const live = friend ? mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, facing: toStall(), look: 'child', place: { name: 'town', much: LIGHTS[time].thrown } }) : null;
 
         // ---------- what is said and done ----------
         function say(text) { says.textContent = text; says.hidden = false; stall.live.action('talk', { seconds: 1.6 }); }
@@ -227,7 +228,7 @@ export async function openMarket({ friend, grade }) {
             walk = null;
             lay();
             live?.action('stand');
-            live?.set({ facing: ROW[name].friend > 0.5 ? 'left' : 'right' });
+            live?.set({ facing: toStall() });
             rest();
         }
         const layers = [];
