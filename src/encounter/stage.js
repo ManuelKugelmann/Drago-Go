@@ -45,6 +45,7 @@ const REST = { wide: 1.15, behind: 0.15 }; // the stone on which it hides, where
 const PEEP = { seconds: 3.4, deep: 0.55, wider: 0.35 }; // how it ducks behind something and comes up again: so far its head goes down (world units), and so much of what it loses in height it gains in width
 
 const GROUND = { left: -8, right: 8, near: 4, far: -13 }, LEVEL = 0.15; // where the painted ground is asked about (world units), and how far from level it may lie where the dragon meets the child
+const WASHED = 0.07; // so high over the lowest edge of a flat stone the water stands in front of it, world units
 const STANCE = 2; // how wide its shadow is, in widths of its rump: under its feet and a little round them
 const SHOWS_BODIES = typeof location !== 'undefined' && new URLSearchParams(location.search).has('solids'); // for developing: the room every thing takes, over the picture
 const WIDEST = 5; // a wider window does not make the eye move farther, world units
@@ -97,7 +98,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
     const listed = (list) => place[list].filter((card) => growsThere(card, list, place.ground)).map((card) => ({ ...card, role: roleOf(card, list) })); // what each is there for decides who gives way (room.js)
     const cards = [...listed('hides'), ...listed('cards'), ...(backdrop.deep ? [] : listed('flat'))].filter((card) => !(light.white > 0.5 && BLOOMS.includes(card.art))), stones = place.stones ?? [];
-    const names = [...new Set([...cards.map((card) => card.art), ...stones.map((stone) => stone.art), light.lamps, light.lamps && `${light.lamps}-wide`].filter(Boolean))];
+    const names = [...new Set([...cards.map((card) => card.art), ...stones.map((stone) => stone.art), place.drift?.art, light.lamps, light.lamps && `${light.lamps}-wide`].filter(Boolean))];
     const pictures = new Map(await orLeft(Promise.all(names.map(async (name) => [name, await loadPicture(name)]))));
     stage.light(light.place);
     const lit = fidelity() !== 'light', { direct = 1, air: sight = null, white = 0 } = light, own = place.forms ?? FORMS, formsNow = { ...own, deep: own.deep * direct };
@@ -121,6 +122,14 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
         return [slab];
     });
     let { wide, things, floor, lean: leanMost } = backdrop.hang(stage, { floor: scene.floor, lamps: Object.fromEntries([['upright', light.lamps], ['wide', `${light.lamps}-wide`]].map(([shape, name]) => [shape, lampsIn(pictures.get(name), light.air?.share)])) }); // leanMost: so far the eye goes without seeing past the painting
+    /** The water round a flat stone (place.drift) before its front. */
+    const washed = (key, { at: [x], front, across }) => {
+        const { drift } = place, picture = drift?.at.includes(stones[0].art) && pictures.get(drift.art);
+        if (!picture) return;
+        const width = across * drift.wide, height = width / shapeOf(picture);
+        stage.sheet(key, { ...rootedIn(drift.art, height).sheet, at: [x, WASHED, front + 0.02], width, height, picture, onTop: true, light: shaded(light.place, tintTo(backdrop.toneAt(x, front), footOf.get(drift.art))) });
+    };
+    slabs.forEach((slab, i) => washed(`wash${i}`, slab));
     // The painted ground is not level everywhere: what stands, stands on it (under.js). A painting whose ground does not lie where the
     // dragon meets the child, in the plane the page is laid out on, is taken as level.
     const groundOf = (triangles) => { const ground = triangles && groundUnder(triangles, GROUND); return ground && Math.abs(ground.heightAt(0, 0) ?? 1) <= LEVEL ? ground : null; };
@@ -149,6 +158,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
         const { mesh, ...slab } = lay(z - Math.max(0, lay(z).front - (place.hides[i].z - REST.behind)));
         stage.mesh(`rest${i}`, mesh, footing.picture, { edges: true, front: true, shape: footing.form });
         stage.sheet(`under-rest${i}`, shadowSheet({ at: [x, 0, slab.front], width: REST.wide, height: slab.high, sun: light.sun }));
+        washed(`wash-rest${i}`, slab);
         return slab;
     }
     function placeCards({ window, wished }) {
@@ -178,7 +188,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts, form: formOf.get(card.art), outside: true, light: takes ? shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(card.art), takes)) : card.shade && shaded(light.place, card.shade) });
             // what the wind has blown up against its foot
             const { drift } = place, heap = drift && card.art !== drift.art && drift.at.includes(card.art) && pictures.get(drift.art);
-            if (heap) stage.sheet(`drift${index}`, { ...rootedIn(drift.art, card.height * drift.high).sheet, at: [at[0] - width * 0.12, at[1], at[2] + 0.04], width: width * drift.wide, height: card.height * drift.high, picture: heap, onTop: true, form: formOf.get(drift.art), light: shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(drift.art))) });
+            if (heap) stage.sheet(`drift${index}`, { ...rootedIn(drift.art, card.height * drift.high).sheet, at: [at[0] - width * drift.aside, at[1], at[2] + 0.04], width: width * drift.wide, height: card.height * drift.high, picture: heap, onTop: true, form: formOf.get(drift.art), light: shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(drift.art))) });
         }
     }
 

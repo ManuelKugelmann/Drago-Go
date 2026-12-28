@@ -56,7 +56,8 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     const { cell, morph, mood, breath = 0, wag = 0, swing = 1, joy = 0, wave = 0, waved = 0, bow = 0, draws = 0, puff = 0, walk = 0, stride = 0, fly = 0, lean = 0, gaze, ahead, tilt = 0, view = 'side', flip = 1 } = frame;
     const side = flip < 0 && view === 'side' ? -1 : 1, sideways = view === 'side', [headX, headY] = gaze.head, [eyeX, eyeY] = gaze.eye;
     const look = !sideways ? (view === 'front' ? -headX * 0.5 : 0) : ahead ? TO_CHILD - 0.2 * headX : Math.max(-BESIDE, Math.min(TO_CHILD, -headX * ROUND));
-    const own = { look: (sideways ? mix(look, TO_CHILD, wave) : look) * side, nod: -headY * UP * (ahead ? 0.5 : 1) - (mood.nod ?? 0) * 0.7, breath, wag, swing, near, arms: stance.arms, lean: -0.52 * bow + 0.13 * draws - 0.12 * puff, spread: joy, side, behind: !sideways && view !== 'front' };
+    const up = SAME[morph ? morph.to : cell] === 'lie' ? 0 : 1; // one that lies does so on the ground, whatever its mood
+    const own = { look: (sideways ? mix(look, TO_CHILD, wave) : look) * side, nod: -headY * UP * (ahead ? 0.5 : 1) - (mood.nod ?? 0) * 0.7 * up, breath, wag, swing, near, arms: stance.arms, lean: -0.52 * bow + 0.13 * draws - 0.12 * puff, spread: joy, side, behind: !sideways && view !== 'front' };
     if (frame.slide !== undefined) { // on its belly .. in the air, for a slider (slider.js): its belly stays where it is
         const down = poseOf(rest, 'slide', 0, { ...own, spread: 0.35 * frame.wing }), up = poseOf(rest, 'fly', Math.asin(frame.wing) / TAU, own);
         up.turns.hip[0] += ROLL;
@@ -70,7 +71,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     }
     const standing = (kind) => (SAME[kind] === 'stand' ? (walk ? blended(stood(), poseOf(rest, 'walk', stride, own), walk) : stood()) : poseOf(rest, SAME[kind], 0, own));
     const pose = morph ? blended(standing(morph.from), standing(morph.to), morph.t) : standing(cell), { turns } = pose, add = (key, x, y, z) => { const to = turns[key] ??= [0, 0, 0]; to[0] += x; to[1] += y; to[2] += z; };
-    const up = SAME[morph ? morph.to : cell] === 'lie' ? 0 : 1, beat = joy * Math.sin(wag);
+    const beat = joy * Math.sin(wag);
     add('neck1', 0, 0, (-(mood.neck ?? 0) * 0.7 + 0.12 * joy - 0.42 * bow + 0.2 * draws - 0.16 * puff) * up);
     add('head', tilt * side + 0.02 * lean, 0, (0.62 * bow + 0.04 * lean + 0.1 * draws + 0.14 * puff) * up);
     add('tail1', 0, 0, -(mood.tailUp ?? 0) * 0.8 * up);

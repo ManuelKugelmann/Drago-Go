@@ -8,7 +8,8 @@ Where the ways end and where the dragon stands is written to src/data/forkMeadow
 import cv2
 import numpy as np
 from PIL import Image
-from carry_on import painted
+from carry_on import SIDE, painted
+from leaf_crowns import WHOLE, WIDE as TREES, hung, moved
 from joinery import ART, DARK, PALE, Picture, noise
 
 DATA = ART.parent.parent / 'src/data/forkMeadow.js'
@@ -24,8 +25,14 @@ def way(a, b, bend):
     return (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * c + 3 * (1 - t) * t ** 2 * d + t ** 3 * b
 
 
+def leafy():
+    """The wide meadow as it was painted, before it was carried on to both sides, with the leaves of the map's trees on its four flat crowns."""
+    last = {key: value for key, value in TREES[-1].items() if key not in ('front', 'pale')}
+    return Image.fromarray(hung(np.asarray(painted()), [moved(tree, -SIDE, 0) for tree in (*TREES[:-1], {**last, 'edge': WHOLE})]).clip(0, 255).round().astype(np.uint8))
+
+
 def meadow(plan):
-    w, h = plan['size']; picture = (painted() if 'wide' in plan['name'] else Image.open(ART / f"{plan['source']}.webp").convert('RGB')).resize((w, h), Image.LANCZOS)
+    w, h = plan['size']; picture = (leafy() if 'wide' in plan['name'] else Image.open(ART / f"{plan['source']}.webp").convert('RGB')).resize((w, h), Image.LANCZOS)
     out = np.asarray(picture).astype(np.float32); rng = np.random.default_rng(3); y, x = np.indices((h, w)).astype(np.float32); unit = h / 1344
     for i, (cx, cy, rx, ry, turn) in enumerate(plan['hide']):
         m = np.zeros((h, w), np.float32); cv2.ellipse(m, (round(cx * w), round(cy * h)), (round(rx * w), round(ry * h)), turn, 0, 360, 1, -1); m = cv2.GaussianBlur(m, (0, 0), 13 * unit)[..., None]
