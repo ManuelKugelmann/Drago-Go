@@ -29,16 +29,16 @@ import { dayOf } from '../quests/rules.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { closed } from '../storage/learned.js';
 import { createBoard, createClock } from './board.js';
-import { STOPS, newJourney } from './journey.js';
-import { COMES, GOES, THINGS, boarding, coming, eyeAt, going, hillsAt, layoutOf, lineAt } from './layout.js';
+import { newJourney, stopsOf } from './journey.js';
+import { COMES, GOES, THINGS, along, alongTakes, boarding, coming, engineOf, eyeAt, farOf, going, hillsAt, layoutOf, lineAt, wagonsOf } from './layout.js';
 
 const HILLS = { art: 'builder/back-forest', near: 'station/water-near', wide: 1904, high: 1408, horizon: 1019 }; // the lake of the forest land (scripts/build-builder-lands.py), and how it goes on towards the child (scripts/paint-near-lake.py)
-const TICKET_MS = 1500, SPARKS_MS = 1900, ABOARD_MS = 1700, BOARD_SECONDS = 1.1, BACK_SECONDS = 1.6, STILL_MS = 66, ASIDE = 0.09, SPARKS = 26; // ASIDE: metres the eye moves when the child looks aside
+const COUNTED_MS = 700, TICKET_MS = 1500, SPARKS_MS = 1900, ABOARD_MS = 1700, BOARD_SECONDS = 1.1, BACK_SECONDS = 1.6, STILL_MS = 66, ASIDE = 0.09, SPARKS = 26; // ASIDE: metres the eye moves when the child looks aside
 const soft = (t) => t * t * (3 - 2 * t);
 
-/** friend: the dragon that comes along, with its `growth`, or null; grade: the child's. Resolves when the train has left, or the child goes back, with { there: whether it goes to the market, dealt: right answers } */
-export async function openStation({ friend, grade }) {
-    const learned = await createLearner(friend), journey = newJourney({ random: Math.random, grade, closed: closed() });
+/** friend: the dragon that comes along, with its `growth`, or null; grade: the child's; load: how many things are on the shopping list. Resolves when the train has left, or the child goes back, with { there: whether it goes to the market, dealt: right answers } */
+export async function openStation({ friend, grade, load = 0 }) {
+    const learned = await createLearner(friend), journey = newJourney({ random: Math.random, grade, closed: closed(), load }), stops = stopsOf(load);
     return new Promise((done) => {
         const screen = element('div', 'market station'), hills = element('div', 'station-hills'), world = element('div', 'station-world'), front = element('div', 'station-front');
         const header = element('header', 'market-header top-signs'), title = element('h2', 'hanging-sign', STATION.name), back = Object.assign(element('button', 'market-close secondary', 'Zurück'), { type: 'button' });
@@ -61,9 +61,16 @@ export async function openStation({ friend, grade }) {
             return hangUp(layer, art, how);
         });
         if (haze) hills.append(haze);
-        const comes = TRAINS[dayOf(Date.now()) % TRAINS.length], sizes = { ...THINGS, train: { ...THINGS.train, wide: comes.wide, high: comes.high } };
+        const comes = TRAINS[dayOf(Date.now()) % TRAINS.length], sizes = { ...THINGS, train: engineOf(comes) }, wagons = wagonsOf(comes, journey.wagons);
         const spot = element('div', 'station-thing station-dragon'), train = element('div', 'station-thing station-train');
-        train.append(...[['mirror', ''], ['mirror station-glow', '-glow'], ['engine', ''], ['glow', '-glow']].map(([name, part]) => Object.assign(element('img', `station-${name}`), { src: artPath(`station/${comes.art}${part}`), alt: '' })));
+        const part = (name, ending) => Object.assign(element('img', `station-${name}`), { src: artPath(`station/${comes.art}${ending}`), alt: '' });
+        const counts = wagons.map((_, i) => element('b', 'station-count', String(i + 1))), hung = wagons.map(({ x, wide: across, high }, i) => {
+            const wagon = element('div', 'station-wagon');
+            wagon.style.cssText = `--x:${x};--wide:${across};--high:${high}`;
+            wagon.append(part('mirror', '-wagon'), part('engine', '-wagon'), counts[i]);
+            return wagon;
+        });
+        train.append(...hung.reverse(), part('mirror', ''), part('mirror station-glow', '-glow'), part('engine', ''), part('glow', '-glow'));
         const things = { platform: element('div', 'station-thing station-platform'), clock: createClock(journey.now), board: createBoard(journey, picked, isWinter(sky)), dragon: spot, rails: element('div', 'station-thing station-rails'), train };
         world.append(...Object.values(things));
         if (lies) painted.push(Promise.resolve(addressIn('market/platform', 'thing')).then((address) => { things.platform.style.backgroundImage = `url(${address})`; }));
@@ -74,7 +81,7 @@ export async function openStation({ friend, grade }) {
         // ---------- the stops ----------
         let stop = 0, turn = 0, dealt = 0, last = '', question = null, over = false;
         const ask = createAsk({ host: screen, subject: 'maths', grade, onAnswer: answered, done: solved, own() {
-            for (let i = 0; i < 8; i++) { question = journey.ask(STOPS[stop]); if (question.key !== last) break; }
+            for (let i = 0; i < 8; i++) { question = journey.ask(stops[stop]); if (question.key !== last) break; }
             last = question.key;
             return question;
         } });
@@ -89,13 +96,27 @@ export async function openStation({ friend, grade }) {
         }
         function solved() { [ticketTaken, trainFilled][stop - 1]?.() ?? then(); }
         function then() { stop += 1; go(); }
+        /** The ticket is printed, or the wagons are ordered; then the train comes. */
         function ticketTaken() {
+            if (load) { trainComes(0); return true; }
             ticket.textContent = `${STATION.board}\n${question.shown.split('= ').at(-1)}`;
             ticket.hidden = false;
             arrive([ticket]);
-            later(TICKET_MS, () => { ticket.hidden = true; emit('station:comes'); move.train('comes'); move.back(); });
-            later(TICKET_MS + (calm() ? 0 : COMES * 1000), then);
+            trainComes(TICKET_MS);
             return true;
+        }
+        function trainComes(ms) {
+            const stands = ms + (calm() ? 0 : COMES * 1000);
+            later(ms, () => { ticket.hidden = true; emit('station:comes'); move.train('comes'); move.back(); });
+            later(stands, () => (load ? count() : then()));
+        }
+        /** The eye goes along the wagons and back, and they are counted. */
+        function count() {
+            const far = move.along(), takes = alongTakes(far) * 1000;
+            counts.forEach((one, i) => later((takes * 0.62 * (i + 0.6)) / counts.length, () => { one.classList.add('told'); arrive([one]); emit('kitchen:right'); }));
+            says.textContent = STATION.wagons(wagons.length);
+            later(takes * 0.62, () => { says.hidden = false; });
+            later(takes + COUNTED_MS, () => { says.hidden = true; then(); });
         }
         /** The sparks fly into the train, it begins to shine, and all get in. */
         function trainFilled() {
@@ -121,11 +142,16 @@ export async function openStation({ friend, grade }) {
         }
 
         // ---------- the place ----------
-        let place = null, sent = null, since = 0, aboard = null, wide = 0, clock = 0; // sent: 'comes' or 'goes', since: when, s; aboard: when the dragon got in
+        let place = null, sent = null, since = 0, aboard = null, wide = 0, clock = 0, walks = null, spare = 0; // sent: 'comes' or 'goes', since: when, s; aboard: when the dragon got in; walks: { from: when the eye began to go along the train, far: metres }; spare: px of the hills beside the window
         const eye = { back: 0, from: null };
         const move = {
             train(what) { sent = what; since = clock; },
             back() { eye.from = clock; },
+            along() {
+                const { scale, x } = eyeAt(place, { back: 1 })({ x: 0, y: 0, z: sizes.train.z }), last = wagons.at(-1);
+                walks = { from: clock, far: farOf(sizes.train.x - sizes.train.wide / 2 + last.x + last.wide, (wide * (place.across ? 0.94 : 0.97) - x) / scale) };
+                return walks.far;
+            },
         };
         const stopMoving = hangAmbient(hills, HILLS.art, { size: [HILLS.wide, HILLS.high] }), dry = letFall(front, sky, () => topScreenLately() !== screen);
         function lay() {
@@ -133,6 +159,7 @@ export async function openStation({ friend, grade }) {
             place = layoutOf(wide, screen.clientHeight);
             screen.classList.toggle('across', place.across);
             const { x, y, width, height } = hillsAt(place, wide, HILLS);
+            spare = Math.max(0, -x - 2);
             hills.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
             screen.style.setProperty('--metre', `${place.unit}px`);
             for (const [id, { wide: across, high }] of Object.entries(sizes)) things[id].style.cssText += `;width:${across * place.unit}px;height:${high * place.unit}px`;
@@ -142,7 +169,7 @@ export async function openStation({ friend, grade }) {
         const lean = createLean();
         function paint(seconds) {
             const away = eye.from === null ? 0 : calm() ? 1 : Math.min(1, (clock - eye.from) / BACK_SECONDS), rolls = clock - since;
-            const aside = lean.at(seconds) * ASIDE, off = sent === 'comes' ? (calm() ? 0 : coming(rolls)) : sent === 'goes' ? going(rolls) : 60, hops = aboard === null ? 0 : Math.min(1, (clock - aboard) / BOARD_SECONDS), key = `${away} ${aside.toFixed(3)} ${off} ${hops}`;
+            const aside = lean.at(seconds) * ASIDE + (walks ? along(clock - walks.from, walks.far) : 0), off = sent === 'comes' ? (calm() ? 0 : coming(rolls)) : sent === 'goes' ? going(rolls) : 60, hops = aboard === null ? 0 : Math.min(1, (clock - aboard) / BOARD_SECONDS), key = `${away} ${aside.toFixed(3)} ${off} ${hops}`;
             if (key === shown) return STILL_MS;
             shown = key;
             const at = eyeAt(place, { back: soft(away), x: aside }), lower = lineAt(place, soft(away)) - place.horizon;
@@ -153,7 +180,7 @@ export async function openStation({ friend, grade }) {
             }
             train.hidden = !sent;
             world.style.setProperty('--dragon-over', hops ? 1 : 0);
-            hills.style.translate = `${(-aside * place.unit * 0.12).toFixed(1)}px ${lower.toFixed(1)}px`;
+            hills.style.translate = `${Math.max(-spare, Math.min(spare, -aside * place.unit * 0.12)).toFixed(1)}px ${lower.toFixed(1)}px`;
             return 0;
         }
         let was = performance.now();
@@ -163,7 +190,7 @@ export async function openStation({ friend, grade }) {
         paint(0);
         watcher.observe(screen);
         go();
-        appear(screen, Promise.all([...painted, pictures(['market/platform', 'market/board', 'market/clock-face', `station/${comes.art}`])])).then(() => { if (!over) loop.start(); });
+        appear(screen, Promise.all([...painted, pictures(['market/platform', 'market/board', 'market/clock-face', `station/${comes.art}`, `station/${comes.art}-wagon`])])).then(() => { if (!over) loop.start(); });
 
         function leave(there) {
             if (over) return;

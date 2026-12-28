@@ -8,8 +8,9 @@ export const THINGS = {
     board: { x: 0.66, y: 0, z: 0, wide: 1.8, high: 2.2 },
     dragon: { x: -0.8, y: -0.1, z: -0.2, wide: 2.02, high: 1.35 },
     rails: { x: 0, y: -0.86, z: -0.8, wide: 40, high: 0.26 },
-    train: { x: 1.2, y: -0.62, z: -0.8 }, // how large it is says data/station.js
+    train: { y: -0.62, z: -0.8 }, // how large it is says data/station.js
 };
+const NOSE = -2.25; // where the engine stops, metres
 const NEAR = 5, FAR = 7.7, LOWER = 0.42; // metres from the eye to the clock: while the time is asked, and when the train is there: the whole engine is in sight then; so many metres at the clock everything sinks in the picture then
 const SIGNS = 48, WIDEST = 3.5, HIGHEST = 2.42, SPARE = 16; // px that hang at the upper edge; metres that are in sight at the clock; px between, where there is room
 
@@ -22,6 +23,21 @@ export function layoutOf(width, height) {
 
 /** Where the horizon is, px: the further back the eye goes, the lower it lies in the picture. */
 export const lineAt = ({ horizon, unit }, back) => horizon + LOWER * unit * back;
+
+/** The engine where it stands. comes: of data/station.js TRAINS */
+export const engineOf = ({ wide, high }) => ({ ...THINGS.train, x: NOSE + wide / 2, wide, high });
+/** The wagons behind it, metres to the right of the engine's left end. -> [{ x, wide, high }] */
+export function wagonsOf({ wide, wagon }, many) {
+    return Array.from({ length: many }, (_, i) => ({ x: wide - wagon.under + i * (wagon.wide - wagon.close), wide: wagon.wide, high: wagon.high }));
+}
+/** How far the eye goes along the train and back again, metres, so many seconds after it stopped; there is nothing to see where all is in sight already. end: of the train, metres; sight: how far the eye sees to the right of its middle */
+export const ALONG = 1.3, STAYS = 0.7;
+export const farOf = (end, sight) => Math.max(0, end - sight);
+export function along(seconds, far) {
+    const soft = (t) => { const at = Math.min(1, Math.max(0, t)); return at * at * (3 - 2 * at); }, goes = 1 + far / 4;
+    return far * (soft(seconds / (ALONG * goes)) - soft((seconds - (ALONG + STAYS) * goes) / (ALONG * goes)));
+}
+export const alongTakes = (far) => (far ? (2 * ALONG + STAYS) * (1 + far / 4) : STAYS * 2);
 
 /** The eye. back: 0 (near) .. 1 (the whole train is in sight); x: metres it has gone aside. at(thing) -> { x, y: px of the middle of its foot, scale: px a metre there } */
 export function eyeAt(place, { back = 0, x = 0 } = {}) {

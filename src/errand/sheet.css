@@ -1,0 +1,14 @@
+/* the shopping list (sheet.js): parchment on a nail; its size is given by where it hangs, all in it is a share of that */
+.errand-sheet { position: absolute; container-type: size; background: url(/art/boards/sheet.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 5px 5px rgb(20 12 6 / 0.5)); color: #3a2415; }
+.errand-sheet::before { content: ''; position: absolute; left: 47%; top: 1%; width: 6%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #cfc4b4, #6f665c 60%, #3c352f); box-shadow: 0 2px 3px rgb(20 12 6 / 0.6); }
+.errand-sheet > ul { position: absolute; inset: 11% 8% 9%; display: grid; grid-template-rows: repeat(3, 1fr); margin: 0; padding: 0; list-style: none; }
+.errand-sheet li { position: relative; display: grid; grid-template-columns: 21cqw 11cqw 1fr; align-items: center; gap: 2cqw; min-width: 0; border-bottom: 1px solid rgb(94 62 34 / 0.28); font: 600 7.5cqw/1 var(--lettering); font-variant-numeric: lining-nums; white-space: nowrap; }
+.errand-sheet li > img { width: 100%; height: 19cqw; object-fit: contain; }
+.errand-sheet li > b { font-size: 13cqw; text-align: right; }
+.errand-sheet li.had > :is(b, span) { opacity: 0.5; }
+.errand-sheet li.had::after { content: ''; position: absolute; left: 3cqw; top: 20%; width: 9cqw; height: 15cqw; border: solid #3f7a3a; border-width: 0 3cqw 3cqw 0; border-radius: 1cqw; transform: rotate(42deg); }
+.errand-sheet.brief li { grid-template-columns: 1fr 1fr; gap: 6cqw; }
+.errand-sheet.brief li > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* read out, not shown */
+.errand-sheet.brief li > b { font-size: 25cqw; text-align: left; }
+.errand-sheet.brief li > img { height: 24cqw; }
+.errand-sheet.brief li.had::after { left: 40cqw; top: 8%; width: 13cqw; height: 22cqw; border-width: 0 6cqw 6cqw 0; }

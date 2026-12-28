@@ -16,6 +16,9 @@ import { createLean } from '../encounter/lean.js';
 import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
+import { ERRAND } from '../data/errand.js';
+import { bought, missing, purseFor } from '../errand/list.js';
+import { createSheet } from '../errand/sheet.js';
 import { topScreenLately } from '../back.js';
 import { addStars } from '../garden/earn.js';
 import { createLearner } from '../home/learner.js';
@@ -44,11 +47,12 @@ import { createWeighing } from './weighing.js';
 const DAY = 864e5, AN_ORDER = 500, TRIES = 3, LAY_MS = 420, BYE_MS = 2200, STILL_MS = 66, WALK = 1.3, FAR = 0.18; // cents for what was weighed; tries until a way to pay is shown; from coin to coin then; seconds from stall to stall; how much of a step the square moves
 const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x}px;top:${y}px;width:${width}px;height:${height}px`; };
 
-/** friend: the dragon that came along, with its `growth`, or null; grade: the child's. Resolves when the child goes back, with { dealt: how often something was sold, bought or counted }. */
-export async function openMarket({ friend, grade }) {
+/** friend: the dragon that came along, with its `growth`, or null; grade: the child's; list: what is to be bought (errand/list.js), or null: then money for it comes along, and what is had of it is stored.
+ *  Resolves when the child goes back, with { dealt: how often something was sold, bought or counted }. */
+export async function openMarket({ friend, grade, list = null }) {
     const [storedFood, storedTreats, storedMaterials, learn] = await Promise.all([load('food', START_FOOD), load('treats', {}), load('materials', {}), createLearner(friend)]);
     const random = Math.random, level = levelOf(grade, closed()), prices = pricesOf(random, level), day = Math.floor(Date.now() / DAY), names = Object.keys(STALLS);
-    let basket = { food: storedFood, treats: treatsOf(storedTreats), materials: validMaterials(storedMaterials) }, money = 0;
+    let basket = { food: storedFood, treats: treatsOf(storedTreats), materials: validMaterials(storedMaterials) }, wanted = missing(list) ? list : null, purse = wanted ? purseFor(wanted, prices) : 0, money = purse; // wanted: the list; purse: money that came along for it, it does not become stars
 
     return new Promise((done) => {
         const screen = element('div', 'market'), square = element('div', 'market-square'), spot = element('div', 'market-friend'), says = Object.assign(element('button', 'world-bubble market-says'), { type: 'button', hidden: true });
@@ -78,6 +82,8 @@ export async function openMarket({ friend, grade }) {
         });
         till.node.append(weighing.node);
         screen.append(square, stall.node, spot, till.node, header, says);
+        const sheet = wanted && createSheet({ brief: true });
+        if (sheet) { sheet.show(wanted.rows); screen.classList.add('errands'); header.after(sheet.node); }
         document.body.append(screen);
         const ask = createAsk({ host: screen, subject: 'maths', grade, own: () => { show(); return deal.question; }, onAnswer: answered, done: () => rest() });
         const toStall = () => (ROW[name].friend > 0.5 ? 'left' : 'right');
@@ -99,7 +105,7 @@ export async function openMarket({ friend, grade }) {
             }
             const have = sellable(basket, STALLS[name].goods);
             till.basket(have, money);
-            say(line ?? (Object.keys(have).length || money ? MARKET.hello : MARKET.empty));
+            say(line ?? (purse && !dealt ? ERRAND.purse(euros(purse)) : Object.keys(have).length || money ? MARKET.hello : MARKET.empty));
         }
         /** make() -> a question. What is sold, if anything: { good, many } */
         function put(make, sold = {}) {
@@ -173,7 +179,8 @@ export async function openMarket({ friend, grade }) {
                 live?.action('happy');
                 say(`${pick(random, MARKET.paid)} ${priceHow(many, prices[good].asks)}`);
                 flyGoods(screen, GOODS[good].art, many, till.goodsBox(), spot.getBoundingClientRect());
-                return pause(screen, READ_RIGHT * 1.6, () => { if (!over) rest(MARKET.hello); });
+                const done = tick(good, many, price);
+                return pause(screen, READ_RIGHT * 1.6, () => { if (!over) rest(done ? ERRAND.bought : MARKET.hello); });
             }
             emit('kitchen:off');
             const have = euros(price + off), by = euros(Math.abs(off));
@@ -192,6 +199,16 @@ export async function openMarket({ friend, grade }) {
             setTimeout(() => { if (!over) till.lock(false); }, (way.length + 1) * LAY_MS);
         }
         function learned() { dealt += 1; learn(); }
+        /** What stood on the list is ticked. -> whether that was the last of it */
+        function tick(good, many, price) {
+            const row = wanted?.rows.find((one) => one.good === good && one.got < one.buy);
+            if (!row) return false;
+            purse = Math.max(0, purse - price);
+            wanted = bought(wanted, good, many);
+            sheet.show(wanted.rows);
+            update('errand', null, (stored) => stored && bought(stored, good, many)).catch((error) => console.warn(error));
+            return !missing(wanted);
+        }
         /** So many of a good more (or less) are in the basket, here and in the store. */
         function store(good, many) {
             if (good === 'berry') {
@@ -302,7 +319,7 @@ export async function openMarket({ friend, grade }) {
         }
         back.addEventListener('click', () => {
             if (over) return leave();
-            const stars = starsLeft(money);
+            const stars = starsLeft(Math.max(0, money - purse));
             over = true;
             if (!stars) return leave();
             ask.close();

@@ -1,0 +1,20 @@
+/* The kitchen of the errand (pantry.js): the painted room, the dragons that are hungry, the basket and the list. Header and question: ../market/market.css. Boxes in px come from layout.js. */
+.errand { background: #2e2622; }
+.errand-room, .errand-dragon, .errand-basket { position: absolute; }
+.errand-room { isolation: isolate; }
+.errand-room > img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; }
+.errand-dragon { pointer-events: none; }
+.errand-dragon > canvas { display: block; width: 100% !important; height: 100% !important; }
+.errand-dragon::before { content: ''; position: absolute; z-index: -1; left: 22%; right: 22%; bottom: 5%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgb(20 12 8 / 0.55), transparent); }
+/* what one of them eats, over its head */
+.errand-eats { position: absolute; left: 50%; bottom: 97%; display: flex; flex-wrap: wrap-reverse; justify-content: center; width: max-content; max-width: calc(3 * var(--piece)); translate: -50% 0; }
+.errand-eats > img { width: var(--piece); height: var(--piece); object-fit: contain; filter: drop-shadow(0 2px 2px rgb(20 12 6 / 0.6)); }
+/* the basket, and before it what is in it */
+.errand-basket > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.errand-basket::before { content: ''; position: absolute; z-index: -1; left: -4%; right: -4%; bottom: -3%; height: 22%; border-radius: 50%; background: radial-gradient(closest-side, rgb(20 12 8 / 0.6), transparent); }
+.errand-has { position: absolute; left: 88%; bottom: -6%; display: flex; flex-wrap: wrap-reverse; width: calc(5 * var(--piece)); }
+.errand-has > img { width: var(--piece); height: var(--piece); object-fit: contain; filter: drop-shadow(0 2px 2px rgb(20 12 6 / 0.55)); }
+/* what is said stands where the questions are: the list stays in sight */
+.errand:not(.across) > .market-says { top: auto; bottom: calc(max(16%, 84px) + 84px); }
+.errand .errand-go { position: absolute; z-index: 3; left: 50%; bottom: max(16%, 84px); min-width: 180px; min-height: 60px; translate: -50% 0; font-size: 22px; white-space: nowrap; }
+.errand.across .errand-go { left: 76%; bottom: 38%; }

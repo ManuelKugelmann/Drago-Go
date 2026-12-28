@@ -26,10 +26,19 @@ export const EMBERS = [
     { from: 5, speed: [60, 90, 120, 180, 240], minutes: [10, 15, 20, 30, 40, 45, 50] },
 ];
 
-/** The two trains, another every day. art: public/art/station/ (scripts/cut-engine.py), with -glow what shines in it; wide, high: metres; seat: where a dragon rides, metres from the middle of the train and up from the rail. */
+/** The wagons for what is on the shopping list. holds: so many things fit into one; most: as many wagons at the most. asks: what is asked (station/journey.js): more what goes into the second wagon, all what goes into them,
+ *  wagons how many it takes, with what is left over. Dividing with a rest: Mathematik 3/4. */
+export const WAGONS = [
+    { from: 1, holds: [4, 5, 6], most: 2, asks: 'more' },
+    { from: 2, holds: [5, 10], most: 3, asks: 'all' },
+    { from: 3, holds: [3, 4, 5, 6, 7, 8], most: 4, asks: 'wagons' },
+];
+
+/** The two trains, another every day. art: public/art/station/ (scripts/cut-engine.py), with -glow what shines in it and -wagon what hangs behind it; wide, high: metres; seat: where a dragon rides, metres from the middle of
+ *  the engine and up from the rail; wagon: its size, and how far it reaches under the engine and under the wagon before it. */
 export const TRAINS = [
-    { art: 'arrow', wide: 6.9, high: 2.23, seat: { x: 0.12, y: 1.09 } },
-    { art: 'stream', wide: 6.9, high: 2.66, seat: { x: 0.06, y: 1.18 } },
+    { art: 'arrow', wide: 4.25, high: 2.22, seat: { x: 1.45, y: 1.09 }, wagon: { wide: 2.62, high: 1.29, under: 0.02, close: 0.05 } },
+    { art: 'stream', wide: 4.37, high: 2.66, seat: { x: 1.33, y: 1.18 }, wagon: { wide: 2.69, high: 1.38, under: 0.24, close: 0.1 } },
 ];
 
 /** The ways to the market. legs: on foot it is one short piece of a game, another every day; from: the grade it can be played from (games/games.js). */
@@ -44,4 +53,5 @@ export const STATION = {
     board: 'Zum Markt', leaves: 'ab', arrives: 'an',
     hello: 'Mit dem Glutzug zum Markt!',
     aboard: 'Alles einsteigen!',
+    wagons: (many) => (many === 1 ? '1 Wagen reicht!' : `${many} Wagen hängen dran!`),
 };

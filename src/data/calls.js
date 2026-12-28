@@ -8,6 +8,7 @@ export const CALLS = {
     home: ['Hier wohne ich! Kommst du?'], // the first friend, until the child has been with it for the first time (map/map.js)
     egg: ['Komm, da liegt ein Ei!', 'Das Ei braucht Glut!'], // no need of its own either: an egg waits in the nests (care/egg.js)
     ripe: ['Auf dem Acker ist was reif!', 'Kommst du mit ernten?'], // no need of its own: a bed of the farm (farm/visit.js)
+    shop: ['Der Vorrat ist fast leer!', 'Gehen wir einkaufen?'], // nor this: somebody is hungry and what it eats is not in the basket (errand/errand.js)
 };
 
 /** Seconds: when the first one calls, how long its words stay, and how long it is quiet after them. */

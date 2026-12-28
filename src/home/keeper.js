@@ -97,6 +97,16 @@ export async function createKeeper({ load, update, earnStars, emit }) {
             emit('dragon:fed', { friendId });
             return { fed: true, thing, says: await care(card.friend, feed, thing === 'berry' ? 'feed' : 'treat', now) };
         },
+        /** Several sit down and eat the same, `each` pieces of a good: a berry or a treat. */
+        async serve({ good, eaters, each }, now) {
+            const many = eaters.length * each;
+            if (good === 'berry') food = await update('food', START_FOOD, (have) => Math.max(0, have - many));
+            else treats = await update('treats', {}, (all) => { let left = all; for (let i = 0; i < many; i++) left = useTreat(left, good); return left; });
+            for (const friend of friends.filter(({ id }) => eaters.includes(id))) {
+                emit('dragon:fed', { friendId: friend.id });
+                await care(friend, feed, good === 'berry' ? 'feed' : 'treat', now);
+            }
+        },
         /** A solved task ('task') or a won game ('game', with the game's id) with a dragon. -> what the dragon says. */
         async learned(friendId, kind, now, game) {
             const friend = friends.find((one) => one?.id === friendId);

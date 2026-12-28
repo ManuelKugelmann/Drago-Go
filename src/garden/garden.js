@@ -26,7 +26,7 @@ import { isWinter, winterLight } from '../kit/winter.js';
 import { openLand } from '../land/land.js';
 import { dayOf } from '../quests/rules.js';
 import { legOf } from '../station/journey.js';
-import { goToMarket } from '../station/trip.js';
+import { toMarket } from '../errand/errand.js';
 import { daytime } from '../map/life.js';
 import { skyOutside } from '../map/outdoors.js';
 import { hangLights } from '../parallax/light.js';
@@ -100,7 +100,7 @@ export async function openGarden() {
             [stars, seen] = await Promise.all([gardenStars(), askedLately()]);
             if (screen.isConnected) showSteps();
         };
-        const ways = { farm: openFarm, land: openLand, market: goToMarket }, posts = Object.entries(POSTS).map(([id, { at: [x, y], short, name, left }]) => {
+        const ways = { farm: openFarm, land: openLand, market: toMarket }, posts = Object.entries(POSTS).map(([id, { at: [x, y], short, name, left }]) => {
             const post = button(`garden-post${left ? ' garden-points-left' : ''}`, '');
             post.append(arrow(), element('span', '', short));
             post.setAttribute('aria-label', name);
@@ -186,7 +186,7 @@ export async function openGarden() {
                 const choice = button('garden-look', ''), picture = element('span', 'garden-look-picture garden-way');
                 picture.append(Object.assign(new Image(), { src: artPath(art), alt: '' }));
                 choice.append(picture, element('span', '', name));
-                choice.addEventListener('click', (event) => { event.stopPropagation(); if (choosing === WAYS) { notNow(); go(goToMarket, { onFoot }); } });
+                choice.addEventListener('click', (event) => { event.stopPropagation(); if (choosing === WAYS) { notNow(); go(toMarket, { onFoot }); } });
                 choices.append(choice);
             }
             lead(POSTS.market);

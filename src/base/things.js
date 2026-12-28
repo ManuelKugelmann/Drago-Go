@@ -101,6 +101,12 @@ export const THINGS = {
             <path d="M0 -46 l6 13 l14 2 l-10 10 l3 14 l-13 -7 l-13 7 l3 -14 l-10 -10 l14 -2 Z" fill="#ffe27a" ${INK}/>
             <circle cx="-3" cy="-26" r="3" fill="#fff" opacity="0.8"/>`,
     },
+    // the shopping list on its nail (errand/)
+    list: {
+        width: 58, height: 58,
+        svg: () => `<path d="M-26 -56 h52 l-2 28 l2 26 h-52 l2 -27 Z" fill="#f1dfb4" ${INK}/><circle cx="0" cy="-52" r="3" fill="#6b5f52"/>
+            ${[-40, -26, -12].map((y) => `<circle cx="-15" cy="${y}" r="4.5" fill="#b8473d"/><path d="M-5 ${y} h24" stroke="#4a2e1c" stroke-width="3" stroke-linecap="round"/>`).join('')}`,
+    },
     // what dragons eat
     berry: { width: 28, height: 28, svg: () => berry(0, -13, 11) },
     ...Object.fromEntries(Object.entries(FOODS).map(([id, { colour }]) => [id, { width: 28, height: 30, svg: () => `<ellipse cx="0" cy="-13" rx="9" ry="11" fill="${colour}" ${INK}/>` }])),
@@ -130,4 +136,4 @@ export function thingSvg(id, state) {
 }
 
 /** The picture in a wish bubble. wish: { kind, id? } as in wishes.js */
-export const wishSvg = ({ kind, id, food, treats }) => ({ basket: () => thingSvg('basket', { food, treats }), task: () => thingSvg('slate'), adventure: () => thingSvg('map'), photo: () => thingSvg('camera'), game: () => thingSvg('toy', { game: id }), other: () => thingSvg('chest') })[kind]();
+export const wishSvg = ({ kind, id, food, treats }) => ({ basket: () => thingSvg('basket', { food, treats }), task: () => thingSvg('slate'), adventure: () => thingSvg('map'), photo: () => thingSvg('camera'), errand: () => thingSvg('list'), game: () => thingSvg('toy', { game: id }), other: () => thingSvg('chest') })[kind]();

@@ -9,6 +9,7 @@ export const WISH_LINES = {
     task: 'Aufgaben',
     adventure: 'Abenteuer',
     photo: 'Foto',
+    errand: 'Einkaufen',
     other: 'Was anderes?',
     pyramid: 'Zahlen stapeln',
     compare: 'Was ist mehr?',

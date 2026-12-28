@@ -16,6 +16,7 @@ import { sceneAt } from '../encounter/place.js';
 import { topScreen } from '../back.js';
 import { eggOf } from '../care/egg.js';
 import { EGG_PLACE } from '../data/egg.js';
+import { errandCall, goShopping } from '../errand/errand.js';
 import { somethingRipe, visitFarm } from '../farm/visit.js';
 import { openHome } from '../home/home.js';
 import { emit, on } from '../events.js';
@@ -55,7 +56,7 @@ import { spawnsAtLure } from './places.js';
 import { skyDragon } from './sky.js';
 import { spawnsAround } from './spawn.js';
 import { needLine, needing } from './needs.js';
-import { callsOf } from '../care/calls.js';
+import { between, callsOf } from '../care/calls.js';
 import { createPortalCall } from './portal-call.js';
 import { isTag, mixSeed, saltFor, tagOf } from './tag.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
@@ -224,10 +225,11 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** What they call out of the portal just now; who has gone exploring is not in there. */
     async function callsNow(turn) {
         if (firstFriend) return [{ id: firstFriend.id, name: firstFriend.name, want: 'home' }];
-        const [records, book, egg, ripe, goal] = await Promise.all([load('care', {}), load('growth', {}), load('egg', null), somethingRipe(), goalCall(turn)]), home = friends.filter(({ id }) => id !== explorer?.friend.id);
+        const [records, book, egg, ripe, goal, lacks] = await Promise.all([load('care', {}), load('growth', {}), load('egg', null), somethingRipe(), goalCall(turn), errandCall(turn)]), home = friends.filter(({ id }) => id !== explorer?.friend.id);
         const lateOf = ({ id }) => sleepinessNow(grade, growthOf(book[id]).growth), up = home.find((friend) => lateOf(friend) === 'awake');
         const waits = [eggOf(egg).nest && 'egg', ripe && 'ripe'].filter((want) => want && up); // what needs somebody who is awake
-        return [...callsOf(home, records, Date.now(), lateOf), ...waits.map((want) => ({ id: up.id, name: up.name, want })), ...(goal && up ? [{ id: up.id, name: up.name, want: 'goal', words: goal }] : [])];
+        const all = [...callsOf(home, records, Date.now(), lateOf), ...waits.map((want) => ({ id: up.id, name: up.name, want })), ...(goal && up ? [{ id: up.id, name: up.name, want: 'goal', words: goal }] : [])];
+        return lacks && up ? between(all, { id: up.id, name: up.name, want: 'shop' }) : all;
     }
 
     // What the child has earned for good (the star lantern of the adventure) hangs at the gate.
@@ -318,6 +320,13 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         hush();
         await visitFarm();
         await cameBack();
+    }
+    /** The shopping list in the kitchen, and with it to the market (errand/errand.js). */
+    async function visitMarket() {
+        hush();
+        const line = await goShopping();
+        await cameBack();
+        if (line) toast(line, 5000);
     }
     /** What the child did in there may have changed everything that is shown out here. */
     async function cameBack() {
@@ -977,7 +986,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         showGoals();
         on('quests:changed', showGoals);
         showFriends();
-        portalCall = createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen() && toastEl.hidden, calls: callsNow, go: ({ id, want }) => (want === 'ripe' ? visitField() : visitHome({ to: { egg: EGG_PLACE.room, goal: 'nook' }[want] ?? id })) });
+        portalCall = createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen() && toastEl.hidden, calls: callsNow, go: ({ id, want }) => (want === 'ripe' ? visitField() : want === 'shop' ? visitMarket() : visitHome({ to: { egg: EGG_PLACE.room, goal: 'nook' }[want] ?? id })) });
         on('back:map', () => { if (land !== OUTSIDE) darken().then(() => goInto(OUTSIDE)); toast('Noch einmal zurück beendet das Spiel.'); });
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
         setInterval(() => { slowDown(); refresh(); refreshHint(); showThrow(); tellGoal(); }, REFRESH_MS);

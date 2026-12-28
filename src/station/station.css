@@ -40,14 +40,18 @@
 .station-dragon { filter: var(--light-dragon, none); pointer-events: none; z-index: var(--dragon-over); }
 .station-dragon > canvas { position: absolute; left: 0; bottom: 0; width: 100% !important; height: auto !important; }
 
-/* the train, its light, and both in the water */
+/* the train, its light, and both in the water; its wagons, in metres from its left end, and their numbers when they are counted */
 .station-train { pointer-events: none; }
-.station-train > .station-engine { filter: var(--light-things, none); }
+.station-wagon { position: absolute; left: calc(var(--x) * var(--metre)); bottom: 0; width: calc(var(--wide) * var(--metre)); height: calc(var(--high) * var(--metre)); }
+.station-wagon > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.station-count { position: absolute; left: 56%; bottom: 108%; font: 800 calc(0.62 * var(--metre))/1 var(--lettering, Georgia, serif); font-variant-numeric: lining-nums; color: #fff6dc; text-shadow: 0 0 6px rgb(20 30 34 / 0.8), 0 2px 3px rgb(20 30 34 / 0.7); translate: -50% 0; opacity: 0; }
+.station-count.told { opacity: 1; }
+.station-train .station-engine { filter: var(--light-things, none); }
 .station-train > .station-glow { mix-blend-mode: screen; opacity: 0.25; transition: opacity 1.6s 0.5s; }
 .filled .station-train > .station-glow { opacity: 1; }
 .station-train > .station-mirror.station-glow { mix-blend-mode: screen; opacity: 0.2; }
 .filled .station-train > .station-mirror.station-glow { opacity: 0.9; }
-.station-train > .station-mirror { top: 107%; transform: scaleY(-1); opacity: 0.5; mask-image: linear-gradient(transparent 20%, #000); filter: var(--light-things, brightness(1)) blur(2px); }
+.station-train .station-mirror { top: 107%; transform: scaleY(-1); opacity: 0.5; mask-image: linear-gradient(transparent 20%, #000); filter: var(--light-things, brightness(1)) blur(2px); }
 .station-spark { position: absolute; z-index: 5; left: 0; top: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, #fffbe6, #ffd276 30%, rgb(255 150 50 / 0.55) 55%, transparent); }
 
 /* the ticket, freshly printed */

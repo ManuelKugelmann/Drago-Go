@@ -117,7 +117,13 @@ body:has(.market.across) > .flame-pop { left: 26%; }
 .market-flies { position: absolute; z-index: 5; height: 40px; margin: -20px; pointer-events: none; }
 
 /* a window wider than high: the stall on the left, the table beside it, what is said and asked over the table */
+/* the shopping list (errand/sheet.js) hangs beside what is said */
+.market.errands { --list: min(25vw, 15vh, 130px); }
+.market.errands > .errand-sheet { z-index: 2; right: 5px; top: calc(var(--at-top) + 50px); width: var(--list); aspect-ratio: 1; }
+.market.errands:not(.across) > .market-says { left: calc((100% - var(--list)) / 2); width: min(340px, calc(100% - var(--list) - 24px)); }
 .market.across > .market-header { right: 48%; }
+.market.across.errands { --list: min(12vw, 24vh); }
+.market.across.errands > .errand-sheet { right: 49%; }
 .market.across > .market-says { left: 76%; width: min(420px, 46%); top: calc(var(--at-top) + 6px); }
 .market.across > .market-says::after { left: -7px; top: 40%; rotate: 135deg; }
 .market.across > .clear-ask { left: 76%; width: min(460px, 47%); bottom: max(6px, 7vh - 24px); }

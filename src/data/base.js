@@ -39,7 +39,7 @@ export const kinText = (kind, name) => `Schau, hier wohnen jetzt mehrere ${kind}
 // view: its world (data/worlds.js), seen through the opening as public/art/base/view-<view>.webp.
 // leads: through it one gets to that land of the map (map/lands.js). things: what stands in it and can be used (drawn by src/base/things.js). from: it is dug when so many dragons live here; kind: when so many of one kind do (KIN).
 export const ROOMS = [
-    { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'crystals', 'starlamp'] },
+    { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'list', 'crystals', 'starlamp'] },
     { id: 'nest', view: 'nests', name: 'Nester', things: [] },
     { id: 'play', view: 'play', name: 'Spielwiese', things: ['chest'] },
     { id: 'nook', view: 'nook', name: 'Bücherei', things: ['goals', 'lectern', 'slate'] },
@@ -78,6 +78,7 @@ export const undugText = (room, kind) => (room.kind ? `Hier ist noch Fels. Zwei 
 export const SIGNS = {
     exit: 'Zur Karte',
     pot: 'Kochtopf',
+    list: 'Einkaufszettel',
     basket: 'Beerenkorb',
     goals: 'Ziele für heute',
     chest: 'Spielkiste',

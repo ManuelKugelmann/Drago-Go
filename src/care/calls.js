@@ -21,3 +21,6 @@ export const callsOf = (friends, records, now, lateOf = () => 'awake') => inOrde
 
 /** What it calls the turn-th time. */
 export const callText = (want, turn) => CALLS[want][turn % CALLS[want].length];
+
+/** The calls with one more after each of them, so that every second call is this one: what concerns them all. */
+export const between = (calls, one) => (calls.length ? calls.flatMap((call) => [call, one]) : [one]);

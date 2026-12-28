@@ -1,4 +1,5 @@
-"""The ember trains of the station out of their paintings (local image model, exact side view on plain grey paper): public/art/station/<train>.webp, and <train>-glow.webp, only what shines in it.
+"""The ember trains of the station out of their paintings (local image model, exact side view on plain grey paper): public/art/station/<train>.webp, <train>-glow.webp, only what shines in it, and <train>-wagon.webp, one
+of the wagons that hang behind it.
 
   python scripts/cut-engine.py <folder with train10-arrow-6.png and train10-stream-6.png>
 """
@@ -9,18 +10,18 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
-OUT, WIDE, FINE = Path(__file__).resolve().parent.parent / 'public' / 'art' / 'station', 1200, 2
+OUT, SHARP, METRE, FINE = Path(__file__).resolve().parent.parent / 'public' / 'art' / 'station', 1.06, 0.0061, 2  # px of the picture and metres for a px of the painting
 # px of the painting: rail: its upper edge; wheels: [x, y, radius], their steel is as pale as the paper; lamps: [x, y, radius], so far the lamp itself reaches, what is pale around it is its light on the paper; body: down to this line whatever is enclosed is painted, below it is seen through; gaps: [x, y] in a gap above it, all the same;
-# pulled: [from, to], columns left out, so that the wagon hangs on the engine
+# parted: [x, y, x]: behind the first column begins the wagon, but above y only behind the second
 TRAINS = {
-    'arrow': dict(rail=703, pulled=[804, 812], lamps=[[176, 499, 30]], body=590,
-        wheels=[[270, 640, 65], [420, 640, 65], [570, 640, 65], [726, 656, 48], [931, 657, 46], [1160, 656, 48]]),
-    'stream': dict(rail=703, lamps=[[304, 306, 39], [231, 519, 22]], body=606, gaps=[[284, 385], [288, 420]],
+    'arrow': dict(rail=703, parted=[806, 0, 806], lamps=[[176, 499, 30]], body=590,
+        wheels=[[270, 640, 65], [420, 640, 65], [570, 640, 65], [726, 656, 48], [939, 657, 46], [1168, 656, 48]]),
+    'stream': dict(rail=703, parted=[811, 604, 850], lamps=[[304, 306, 39], [231, 519, 22]], body=606, gaps=[[284, 385], [288, 420]],
         wheels=[[320, 648, 55], [440, 648, 56], [561, 647, 56], [730, 657, 47], [939, 657, 46], [1167, 656, 48]]),
 }
 
-def cut(name, rail, lamps, body, wheels, gaps=(), pulled=(0, 0)):
-    picture = Image.open(Path(sys.argv[1]) / f'train10-{name}-6.png').convert('RGB').crop((0, 0, 1344, rail)); picture = Image.fromarray(np.delete(np.array(picture), slice(*pulled), 1))
+def cut(name, rail, lamps, body, wheels, parted, gaps=()):
+    picture = Image.open(Path(sys.argv[1]) / f'train10-{name}-6.png').convert('RGB').crop((0, 0, 1344, rail))
     picture = np.array(picture.resize((picture.width * FINE, picture.height * FINE), Image.LANCZOS)).astype(np.float32); high = picture.shape[0]
     soft = cv2.GaussianBlur(picture, (0, 0), 0.8 * FINE); tint = soft[..., 0] - soft[..., 2]
     paper = (tint < 7) & (tint > -22) & (soft.min(-1) > 168)
@@ -39,14 +40,15 @@ def cut(name, rail, lamps, body, wheels, gaps=(), pulled=(0, 0)):
     parts, count = ndi.label(keep); sizes = ndi.sum(keep, parts, range(count + 1)); keep = (sizes > 1250 * FINE ** 2)[parts]
     foot = 6 * FINE; keep[-foot:] &= (tyre | spokes)[-foot:]  # what else lies on the rail is dirt
     alpha = np.clip(cv2.GaussianBlur(ndi.binary_erosion(keep, iterations=1).astype(np.float32), (0, 0), 0.7 * FINE), 0, 1)
-    y, x = np.where(alpha > 0.5); box = (x.min() - 2, y.min() - 2, x.max() + 3, high)
+    wagon = (xx > parted[0]) & ((yy > parted[1]) | (xx > parted[2]))
     light = picture.max(-1) / 255; warm = np.clip((picture[..., 0] - picture[..., 2]) / 255 * 1.9 - 0.62, 0, 1) * np.clip((light - 0.72) / 0.28, 0, 1)
     warm = np.maximum(warm, np.clip((light - 0.93) / 0.07, 0, 1) * (cv2.GaussianBlur(warm, (0, 0), 10 * FINE) > 0.16)) * alpha
     halo = cv2.GaussianBlur(warm, (0, 0), 20 * FINE) * 0.9
     glow = np.clip(picture / 255 * warm[..., None] + halo[..., None] * np.array([1.0, 0.62, 0.24]), 0, 1); strength = glow.max(-1)
-    for file, colour, a, quality in ((name, picture / 255, alpha, 84), (f'{name}-glow', glow / np.maximum(strength, 1e-3)[..., None], strength, 78)):
+    for file, colour, a, quality in ((name, picture / 255, alpha * ~wagon, 84), (f'{name}-glow', glow / np.maximum(strength, 1e-3)[..., None], strength * ~wagon, 78), (f'{name}-wagon', picture / 255, alpha * wagon, 84)):
+        if not file.endswith('-glow'): y, x = np.where(a > 0.5); box = (x.min() - 2, y.min() - 2, x.max() + 3, high)
         one = Image.fromarray((np.clip(np.dstack([colour, a])[box[1]:box[3], box[0]:box[2]], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
-        one = one.resize((WIDE, round(one.height * WIDE / one.width)), Image.LANCZOS); one.save(OUT / f'{file}.webp', quality=quality, method=6, alpha_quality=85)
-        print(file, one.size, (OUT / f'{file}.webp').stat().st_size // 1024, 'KB', 'box', [round(v / FINE) for v in box])
+        one = one.resize((round(one.width * SHARP / FINE), round(one.height * SHARP / FINE)), Image.LANCZOS); one.save(OUT / f'{file}.webp', quality=quality, method=6, alpha_quality=85)
+        print(file, one.size, (OUT / f'{file}.webp').stat().st_size // 1024, 'KB', 'metres', [round(v / SHARP * METRE, 2) for v in one.size])
 
 for name, how in TRAINS.items(): cut(name, **how)

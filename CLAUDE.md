@@ -79,7 +79,7 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 ```
 index.html              shell
 src/main.js             start screen, opens the map
-src/start/              the start screen's look: the hill in real depth (paintings in src/data/hills.js), the sign and the things in the grass
+src/start/              the start screen's look: the hill in real depth, by season and hour (paintings in src/data/hills.js, the seasons cut by scripts/dress-hill.py), the sign and the things in the grass
 src/about.js            "Über das Spiel": what the game is, privacy, credits (data in src/data/credits.js)
 src/back.js             the phone's back button closes what lies on top, instead of leaving the game
 src/between.js          tasks in between: measures how much of the time goes into tasks and has a dragon ask some when it is less than three quarters (how much of every screen and game is
@@ -142,6 +142,8 @@ src/market/             "Markt", the dragons' market on the painted square (from
                         paid coin by coin (rules in deals.js, prices by grade in src/data/prices.js, goods and words in src/data/market.js; layout.js: one eye for square, stall and table)
 src/station/             "Bahnhof", the way to the market by train, on a platform in the lake: clock and board are read, tickets and sparks reckoned (numbers by grade and words in src/data/station.js, questions in
                         journey.js, one eye for all in layout.js); trip.js: by train through the station, or on foot through one leg of a game (another every day), then the market. The train: public/art/station/, cut by scripts/cut-engine.py
+src/errand/             the shopping: what the dragons at home eat is reckoned in the kitchen and written on a list (list.js, pure; pantry.js), it goes along to station (as many wagons as it needs), market (sheet.js, ticked there) and
+                        home again, where it is shared out and eaten; errand.js: the way through all that, and when a dragon asks for it (appetite by grade and words: src/data/errand.js)
 src/hatch/              the egg in the nests, a body in 3D: its form and how its shell breaks, piece by piece (egg-form.js, pure), its drawing (egg-body.js; within.js: what shows through the shell), its
                         pictures for a scene (shell.js, painted parts in public/art/hatch/, drawn.js without them), how it hatches (motion.js, pure), what is stored (hatchery.js) and what finds and
                         warms it from anywhere in the game (keeper.js); its rules: src/care/egg.js, its scene in the cavern: src/base/world/egg.js, its questions about hatching and stones: src/data/hatching.js, minerals.js
@@ -165,7 +167,7 @@ tests/                  node --test
 
 ```bash
 npm ci
-npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &detail=0..3 for a step of detail, &still for an adventure place whose painting lies still, as slow devices see it, &slant for one at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions)
+npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &season=winter|spring|summer|autumn for another start hill, &detail=0..3 for a step of detail, &still for an adventure place whose painting lies still, as slow devices see it, &slant for one at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions)
 npm test
 npm run build      # -> dist/
 npm run preview    # serves dist/ on :8080 (real service worker)

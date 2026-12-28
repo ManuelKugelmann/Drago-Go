@@ -12,7 +12,7 @@ const WAIT = 1500; // ms the home waits for the pictures; later ones show the ne
 const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'sudoku', 'bridge', 'sentence', 'story', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'slice', 'tidy', 'gears', 'ball'];
 const PAPERS = [0, 1, 2].flatMap((n) => [`paper-${n}`, `paper-${n}-lit`]);
 const FILES = {
-    ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'starlamp', 'slate', 'book-red', 'book-blue', 'book-yellow', 'berry', 'map',
+    ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'starlamp', 'list', 'slate', 'book-red', 'book-blue', 'book-yellow', 'berry', 'map',
         'nest', ...PAPERS, 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`), ...Object.keys(FOODS).map((id) => `food-${id}`)].map((id) => [id, `things/${id}`])),
     chest: 'adventure/chest-open',
     marks: 'kit/marks',
@@ -68,6 +68,7 @@ const PAINTED = {
     },
     lantern: { needs: ['lantern'], svg: ({ color = '#ffd66b' } = {}) => `<circle cx="0" cy="-34" r="30" fill="${color}" opacity="0.5"/>${put('lantern', 35)}<circle cx="0" cy="-31" r="11" fill="${color}" opacity="0.45"/>` },
     starlamp: { needs: ['starlamp'], svg: () => STAR_LIGHT + put('starlamp', 36) },
+    list: { needs: ['list'], svg: () => put('list', 58) },
     berry: { needs: ['berry'], svg: () => put('berry', 24) },
     ...Object.fromEntries(Object.entries(FOODS).map(([id, { wide = 22 }]) => [id, { needs: [`food-${id}`], svg: () => put(`food-${id}`, wide) }])),
     tunnel: { needs: ['tunnel'], svg: () => put('tunnel', 120) },

@@ -1,0 +1,171 @@
+// The kitchen before and after the shopping: the dragons that are hungry stand there, what they eat over their heads, the basket with what is left before them, and the list on which is written what has to be bought.
+import '../market/market.css';
+import './errand.css';
+import { hangAmbient } from '../ambient/hang.js';
+import { artPath } from '../art.js';
+import { topScreenLately } from '../back.js';
+import { element } from '../base/dom.js';
+import { loadThings } from '../base/painted.js';
+import { thingSvg } from '../base/things.js';
+import { createAsk } from '../clear/ask.js';
+import { thingPicture } from '../clear/material.js';
+import { ERRAND } from '../data/errand.js';
+import { GOODS } from '../data/market.js';
+import { mountDragon } from '../dragons/canvas.js';
+import { emit } from '../events.js';
+import { createLearner } from '../home/learner.js';
+import { appear } from '../kit/appear.js';
+import { flyGoods } from '../market/flying.js';
+import { arrive } from '../motion.js';
+import { READ_RIGHT, pause } from '../pause.js';
+import { asSignpost, lightSigns } from '../signpost.js';
+import { daytime } from '../map/life.js';
+import { layoutOf } from './layout.js';
+import { haveOf, questionsOf, shareOf } from './list.js';
+import { createSheet } from './sheet.js';
+
+const PIECE = 0.3, CREEL = 0.78, EAT_MS = 2600, FULL_MS = 900; // metres: a piece, the basket; how long they eat, and until the next ones come
+const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x}px;top:${y}px;width:${width}px;height:${height}px`; };
+
+/** friends: all that live here, each with its `growth`; friend: who came along; stock: what is in the basket. -> the place, see its end */
+async function createPantry({ friends, friend, grade, stock }) {
+    const learned = await createLearner(friend), names = Object.fromEntries(friends.map(({ id, name }) => [id, name]));
+    await loadThings();
+    const screen = element('div', 'market errand'), room = element('div', 'errand-room'), painting = Object.assign(element('img', ''), { alt: '' }), basket = element('div', 'errand-basket'), has = element('div', 'errand-has'), sheet = createSheet();
+    const header = element('header', 'market-header top-signs'), title = element('h2', 'hanging-sign', ERRAND.name), back = Object.assign(element('button', 'market-close secondary', 'Zurück'), { type: 'button' }), says = element('p', 'world-bubble market-says');
+    screen.setAttribute('role', 'dialog');
+    screen.setAttribute('aria-modal', 'true');
+    screen.setAttribute('aria-labelledby', 'errand-title');
+    title.id = 'errand-title';
+    says.hidden = true;
+    says.setAttribute('role', 'status');
+    header.append(title, back);
+    asSignpost(back);
+    lightSigns(screen, daytime(new Date().getHours()));
+    room.append(painting);
+    basket.innerHTML = thingSvg('basket', { food: 0, treats: [] });
+    basket.append(has);
+    screen.append(room, sheet.node, basket, header, says);
+    document.body.append(screen);
+    let guests = [], place = null, stopMoving = () => {}, over = false, asked = [], turn = 0, onSolved = () => {}; // guests: [{ spot, live, eats }]; asked: the questions that are still to come
+    const ask = createAsk({
+        host: screen, subject: 'maths', grade, own: () => asked[0],
+        onAnswer(_, right) { for (const { live } of guests) live.action(right ? 'happy' : 'think'); if (right) learned(); },
+        done() { asked.shift(); if (asked.length) ask.open((turn += 1)); else onSolved(); },
+    });
+
+    function lay() {
+        const next = layoutOf(screen.clientWidth, screen.clientHeight, guests.length || 1), other = place?.room.art !== next.room.art;
+        place = next;
+        screen.classList.toggle('across', place.across);
+        if (other) { stopMoving(); painting.src = artPath(place.room.art); stopMoving = hangAmbient(room, place.room.art, { size: place.room.size }); }
+        px(room, place.room);
+        px(sheet.node, { ...place.sheet, width: place.sheet.size, height: place.sheet.size });
+        const wide = CREEL * place.basket.unit;
+        basket.style.cssText += `;left:${Math.max(4, place.basket.x - wide / 2)}px;bottom:${screen.clientHeight - place.basket.foot}px;width:${wide}px;--piece:${PIECE * place.basket.unit}px`;
+        guests.forEach(({ spot }, i) => {
+            const { x, foot, tall } = place.spots[i], high = tall / 0.85, across = high * 1.5, floor = parseFloat(spot.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
+            px(spot, { x: x - across / 2, y: foot - high * floor, width: across, height: high });
+            spot.style.zIndex = Math.round(foot);
+            spot.style.setProperty('--piece', `${PIECE * tall}px`);
+        });
+    }
+    const pictures = (good, many) => Array.from({ length: many }, () => thingPicture(GOODS[good].art));
+    /** Those that eat this come in; the others have left. */
+    function invite({ good, eaters, each }) {
+        for (const { live, spot } of guests) { live.destroy(); spot.remove(); }
+        guests = eaters.map((id, i) => {
+            const spot = element('div', 'errand-dragon'), eats = element('div', 'errand-eats'), dragon = friends.find((one) => one.id === id);
+            eats.append(...pictures(good, each));
+            spot.append(eats);
+            screen.append(spot);
+            const left = i < (eaters.length - 1) / 2;
+            return { spot, eats, live: mountDragon(spot, dragon, { mood: 'curious', growth: dragon.growth, ground: true, facing: left ? 'right' : 'left', look: 'child', place: { name: 'cave-pantry', much: 0.8 } }) };
+        });
+        lay();
+        arrive(guests.map(({ spot }) => spot));
+    }
+    const show = (good, many) => has.replaceChildren(...pictures(good, many));
+    function say(text) { says.textContent = text ?? ''; says.hidden = !text; if (text) guests[0]?.live.action('talk', { seconds: 1.8 }); }
+    const watcher = new ResizeObserver(lay);
+    lay();
+    watcher.observe(screen);
+    appear(screen, painting.decode().catch(() => {}));
+
+    return {
+        screen, sheet, back, names, invite, show, say,
+        gone: () => over,
+        /** questions one after the other, then next() */
+        ask(questions, next) { asked = [...questions]; onSolved = next; if (asked.length) ask.open((turn += 1)); else next(); },
+        /** What was reckoned flies to every guest, and they eat it. */
+        serve({ good, each }, next) {
+            for (const { spot, eats, live } of guests) { flyGoods(screen, GOODS[good].art, each, basket.getBoundingClientRect(), spot.getBoundingClientRect()); eats.replaceChildren(); live.action('eat', { food: good }); }
+            emit('kitchen:right');
+            pause(screen, EAT_MS, () => { if (over) return; for (const { live } of guests) live.action('happy'); pause(screen, FULL_MS, () => { if (!over) next(); }); });
+        },
+        close() {
+            over = true;
+            watcher.disconnect();
+            stopMoving();
+            ask.drop();
+            for (const { live } of guests) live.destroy();
+            screen.remove();
+        },
+    };
+}
+
+/** plan: the rows of planOf() (list.js). The child reckons every row and writes it on the list. -> whether it is written and the way to the market may begin */
+export async function writeList({ plan, closed, ...options }) {
+    const pantry = await createPantry(options), { stock } = options;
+    return new Promise((done) => {
+        const finish = (whether) => { if (pantry.gone()) return; pantry.close(); done(whether); };
+        pantry.back.addEventListener('click', () => finish(false));
+        let at = 0;
+        function next() {
+            const row = plan[at];
+            pantry.invite(row);
+            pantry.show(row.good, haveOf(row.good, stock));
+            pantry.ask(questionsOf(row, pantry.names, closed), () => {
+                pantry.sheet.show(plan.slice(0, (at += 1)));
+                if (at < plan.length) return pause(pantry.screen, READ_RIGHT, () => { if (!pantry.gone()) next(); });
+                pantry.say(ERRAND.written);
+                const go = Object.assign(element('button', 'errand-go', ERRAND.go), { type: 'button' });
+                go.addEventListener('click', () => finish(true));
+                pantry.screen.append(go);
+                arrive([go]);
+            });
+        }
+        next();
+    });
+}
+
+/** rows: of the list, all bought. What is there is shared out and eaten, one good after the other. onServed(row): the guests of a row have eaten. -> nothing, when all are full or the child goes */
+export async function eatTogether({ rows, closed, line, onServed, ...options }) {
+    const pantry = await createPantry(options);
+    return new Promise((done) => {
+        const finish = () => { if (pantry.gone()) return; pantry.close(); done(); };
+        pantry.back.addEventListener('click', finish);
+        pantry.sheet.show(rows);
+        let at = 0;
+        function next() {
+            const row = rows[at], share = shareOf(row, closed);
+            pantry.invite(share ? { ...row, each: 0 } : row);
+            pantry.show(row.good, row.eaters.length * row.each);
+            pantry.say(at ? null : ERRAND.meal);
+            pause(pantry.screen, at ? 300 : READ_RIGHT, () => {
+                if (pantry.gone()) return;
+                pantry.say(null);
+                pantry.ask(share ? [share] : [], () => {
+                    pantry.show(row.good, 0);
+                    onServed(row);
+                    pantry.serve(row, () => {
+                        if ((at += 1) < rows.length) return next();
+                        pantry.say(line);
+                        pause(pantry.screen, READ_RIGHT * 1.6, finish);
+                    });
+                });
+            });
+        }
+        next();
+    });
+}

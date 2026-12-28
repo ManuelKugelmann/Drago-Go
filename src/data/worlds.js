@@ -131,7 +131,7 @@ export const WORLDS = {
         glows: [{ at: [0, 1.5, -10], color: [1, 0.55, 0.2], strength: 1, reach: 8 }],
         things: [],
         homes: [{ x: 0.263, tall: 0.147 }, { x: 0.739, tall: 0.155 }, { x: 0.409, tall: 0.123 }, { x: 0.593, tall: 0.113 }],
-        stands: { basket: { x: 0.28, y: 0.86 }, pot: { x: 0.74, y: 0.85 }, crystals: { x: 0.5, y: 0.636, ledge: true }, starlamp: { x: 0.37, y: 0.295, hangs: true } },
+        stands: { basket: { x: 0.28, y: 0.86 }, pot: { x: 0.74, y: 0.85 }, list: { x: 0.792, y: 0.43, hangs: true }, crystals: { x: 0.5, y: 0.636, ledge: true }, starlamp: { x: 0.37, y: 0.295, hangs: true } },
         flight: flight(hollow('', '', 0.53)),
     },
     // moss to romp about on, under a crystal that shines like a sun

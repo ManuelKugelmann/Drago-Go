@@ -26,6 +26,10 @@ test('a dragon that needs a berry says so, one that is sick wants no adventure',
     assert.deepEqual(kinds(wishes(resident(), [], 1)).slice(0, 2), ['basket', 'task']);
 });
 
+test('has something to be bought, that is the wish of the day, whoever is asked', () => {
+    for (let day = 0; day < 15; day++) for (const mood of [{}, SICK]) assert.deepEqual(kinds(wishes(resident(mood), IDS, day, ['kitchen'], true)), ['basket', 'task', 'errand']);
+});
+
 test('a dragon that is worn out wishes for something quiet, wherever it is', () => {
     for (const id of QUIET_GAMES) assert.ok(IDS.includes(id), id);
     for (let day = 0; day < 40; day++) for (const here of [[], ['race', 'ride'], ['race', 'kitchen']]) assert.ok(QUIET_GAMES.includes(wishes(resident(SICK), IDS, day, here)[2].id), `day ${day}`);
@@ -56,8 +60,8 @@ test('in a place a dragon thinks of what belongs there, and of something else on
 });
 
 test('every wish has a line; a game without one is wished for by its name', () => {
-    for (const kind of ['basket', 'task', 'adventure', 'photo']) assert.ok(wishLine({ kind }), kind);
-    for (const id of Object.keys(WISH_LINES)) assert.ok(['basket', 'berry', 'empty', 'task', 'adventure', 'photo', 'other', ...IDS].includes(id), id);
+    for (const kind of ['basket', 'task', 'adventure', 'photo', 'errand']) assert.ok(wishLine({ kind }), kind);
+    for (const id of Object.keys(WISH_LINES)) assert.ok(['basket', 'berry', 'empty', 'task', 'adventure', 'photo', 'errand', 'other', ...IDS].includes(id), id);
     assert.deepEqual([{ food: 3, wanted: true }, { food: 3 }, { food: 0, wanted: true }].map((state) => wishLine({ kind: 'basket', ...state })), [WISH_LINES.berry, WISH_LINES.basket, WISH_LINES.empty]);
     assert.equal(wishLine({ kind: 'game', id: 'new', name: 'Neues Spiel' }), 'Neues Spiel');
 });
