@@ -11,6 +11,7 @@ import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, land, right as cheer } from '../../motion.js';
 import { pause, READ_MISSED } from '../../pause.js';
 import { showFitted } from '../fit.js';
+import { snowFor } from '../in-snow.js';
 import { placeDragon } from '../standing.js';
 import { CHECKS, NEEDED, ROUND, isRight, isWon, mistake, newRound } from './rules.js';
 import { END_MARK, endsFor, plainRows, stoneFor, wallFor } from './wall.js';
@@ -239,5 +240,6 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count:
     sizes.observe(spot);
     sizes.observe(line);
     show();
-    return pictures([PLACE[site.clientWidth > site.clientHeight ? 'across' : 'upright'], 'wall/stone-130', 'wall/gap', 'wall/slab-1']).then(drawn); // the meadow is there with its wall when the game comes into sight
+    const across = site.clientWidth > site.clientHeight, hangSnow = snowFor(site, 'sentence', across);
+    return pictures([PLACE[across ? 'across' : 'upright'], 'wall/stone-130', 'wall/gap', 'wall/slab-1']).then(hangSnow).then(drawn); // the meadow is there with its wall when the game comes into sight
 }

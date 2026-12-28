@@ -30,6 +30,7 @@ import { LEG } from '../data/legs.js';
 import { SCENES } from '../data/scenes.js';
 import { daytime } from '../map/life.js';
 import { hourOf, hourOnDragon, lightGame, placeOfGame } from './hour.js';
+import { snowLies } from './in-snow.js';
 import { hangPainting } from './place.js';
 import { appear, drawn } from '../kit/appear.js';
 import { asSignpost } from '../signpost.js';
@@ -61,9 +62,9 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         frame.dataset.game = game.id; // how much of it are tasks (src/between.js)
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
         const art = (options.homeLand && SCENES[friend.category]?.art) || game.art;
-        const time = daytime(new Date().getHours());
+        const time = daytime(new Date().getHours()), white = snowLies({ ...game, art });
         const around = placeOfGame({ ...game, art }, time); // the colours the picture throws back on the dragons before it
-        lightGame(overlay, { ...game, art }, time);
+        lightGame(overlay, { ...game, art, white }, time);
         frame.setAttribute('role', 'dialog');
         frame.setAttribute('aria-modal', 'true');
         frame.setAttribute('aria-labelledby', 'game-title');
@@ -297,7 +298,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             say('');
             inScene = null;
             $('.game-stage').inert = false;
-            return screen.start($('.game-stage'), { friend, grade, leg, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf(game, time), onDragon: hourOnDragon(game, time), around, speaker: (live) => { inScene = live; }, count });
+            return screen.start($('.game-stage'), { friend, grade, leg, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf({ ...game, white }, time), onDragon: hourOnDragon({ ...game, white }, time), around, speaker: (live) => { inScene = live; }, count });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.

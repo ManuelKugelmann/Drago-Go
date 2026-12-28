@@ -9,6 +9,7 @@ import { drawn, pictures } from '../../kit/appear.js';
 import { placeDragon } from '../standing.js';
 import { standsBefore, stopBefore } from './fork.js';
 import { showFitted } from '../fit.js';
+import { snowFor } from '../in-snow.js';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause, READ_RIGHT, READ_MISSED } from '../../pause.js';
@@ -122,6 +123,6 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     const sizes = new ResizeObserver(() => dragon.fit());
     sizes.observe(spot);
     show();
-    const shown = FORK_MEADOW[SHAPES[Number(place.clientWidth > place.clientHeight)]];
-    return pictures([shown.art, 'sort/sign', 'sort/word']).then(drawn); // the meadow is there with its signs when the game comes into sight
+    const across = place.clientWidth > place.clientHeight, hangSnow = snowFor(place, 'articles', across);
+    return pictures([FORK_MEADOW[across ? 'across' : 'upright'].art, 'sort/sign', 'sort/word']).then(hangSnow).then(drawn); // the meadow is there with its signs when the game comes into sight
 }
