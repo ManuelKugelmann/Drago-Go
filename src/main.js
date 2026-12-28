@@ -2,6 +2,7 @@ import { artPath, artUrl } from './art.js';
 import { guardBack } from './back.js';
 import { markCovered } from './covered.js';
 import { PAINTED } from './data/dragonForms.js';
+import { START_GLIMPSES } from './data/glimpseStart.js';
 import { HILLS } from './data/hills.js';
 import { startDiary } from './diary.js';
 import { emit, on } from './events.js';
@@ -13,6 +14,7 @@ import { currentName } from './storage/players-value.js';
 import { daytime } from './map/life.js';
 import { startQuests } from './quests/watch.js';
 import './hatch/keeper.js';
+import { pictures } from './kit/appear.js';
 import { listen } from './kit/heard.js';
 import { startKit } from './kit/kit.js';
 import { seasonNow } from './season.js';
@@ -77,7 +79,10 @@ app.innerHTML = `
 const painted = HILLS[seasonNow()][daytime(new Date().getHours())];
 let hill = null;
 app.querySelector('.start').dataset.season = painted.season;
-app.querySelector('.start').style.setProperty('--art', ['near', 'behind'].map((layer) => artUrl(`deep/${painted.art}-${layer}`)).join(', '));
+// both layers at once: a soft glimpse of them stands there until they have come (scripts/glimpse.py)
+const layers = ['near', 'behind'].map((layer) => `deep/${painted.art}-${layer}`), hang = (urls) => app.querySelector('.start')?.style.setProperty('--art', urls.join(', ')), glimpse = `url("${START_GLIMPSES[painted.art]}")`;
+hang([glimpse]);
+pictures(layers).then(() => hang([...layers.map(artUrl), glimpse]));
 app.querySelector('.start').style.setProperty('--top', painted.top);
 app.querySelector('.start').style.setProperty('--light', painted.light);
 app.querySelectorAll('.start-thing img').forEach((picture) => { picture.onerror = () => picture.remove(); });
