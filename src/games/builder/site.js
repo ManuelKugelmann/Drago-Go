@@ -2,8 +2,9 @@
 // A joint is where a plank ends, a firm point (bank, rock) or a free knot; all places are cells of the level's grid.
 import { BUILDER_MATERIALS } from '../../data/builder.js';
 
-export const REACH = 6.5; // cells the longest strut spans
+export const REACH = 6.5; // cells the longest strut of wood spans, and a rope
 export const ROPE = 'rope';
+export const STEEL = 'steel'; // reaches further, where it is sold (level.steel)
 export const WOOD = 'wood'; // what a strut is made of where nothing else is said
 
 const keyOf = (x, y) => `${x},${y}`;
@@ -69,13 +70,24 @@ export function joints(site) {
 const isFirm = (joint) => joint.kind === 'bank' || joint.kind === 'firm';
 const sameEnds = (strut, a, b) => (strut.a === a && strut.b === b) || (strut.a === b && strut.b === a);
 
+/** How far the longest strut reaches at this site: as far as wood, or as steel where it is sold. */
+export const reachOf = (site) => (site.level.steel ? BUILDER_MATERIALS[STEEL].reach : REACH);
+
+const farBetween = (site, a, b) => {
+    const all = joints(site), p = all.find((joint) => joint.key === a), q = all.find((joint) => joint.key === b);
+    return Math.hypot(p.x - q.x, p.y - q.y);
+};
+
+/** What a strut between these two joints is made of when it is set: wood as far as wood reaches, steel beyond. */
+export const madeOf = (site, a, b) => (farBetween(site, a, b) > REACH ? STEEL : WOOD);
+
 /** Why no strut goes from joint a to joint b (keys): 'same', 'firm', 'deck', 'far', 'twice', 'none' (no strut left) – or null. */
 export function strutFault(site, a, b) {
     const all = joints(site), p = all.find((joint) => joint.key === a), q = all.find((joint) => joint.key === b);
     if (!p || !q || a === b) return 'same';
     if (p.y === 0 && q.y === 0) return 'deck';
     if (isFirm(p) && isFirm(q)) return 'firm';
-    if (Math.hypot(p.x - q.x, p.y - q.y) > REACH) return 'far';
+    if (Math.hypot(p.x - q.x, p.y - q.y) > reachOf(site)) return 'far';
     if (site.struts.some((strut) => sameEnds(strut, a, b))) return 'twice';
     return strutsLeft(site) > 0 ? null : 'none';
 }
@@ -83,14 +95,15 @@ export function strutFault(site, a, b) {
 /** How many more struts may be set: as many as the level has; within a budget only the bill is to stay short (`room`). */
 export const strutsLeft = (site) => (site.level.room ?? site.level.struts) - site.struts.length;
 
-/** Puts a strut between two joints. of: what it is made of (BUILDER_MATERIALS), wood where nothing is said. -> whether it stands now */
-export function join(site, a, b, of = WOOD) {
+/** Puts a strut between two joints. of: what it is made of (BUILDER_MATERIALS); where nothing is said wood, or steel where wood does not reach. -> whether it stands now */
+export function join(site, a, b, of = null) {
     if (strutFault(site, a, b)) return false;
+    of ??= madeOf(site, a, b);
     site.struts.push({ id: `s${site.used++}`, a, b, ...(of === WOOD ? {} : { of }) });
     return true;
 }
 
-/** A tap on a strut that is paid for: a wooden one becomes a rope, a rope goes away. -> 'rope' | 'gone' */
+/** A tap on a strut that is paid for: a wooden one becomes a rope, a rope goes away, and so does a girder of steel (no rope is that long). -> 'rope' | 'gone' */
 export function turnStrut(site, id) {
     const strut = site.struts.find((each) => each.id === id);
     if (strut.of) { takeStrut(site, id); return 'gone'; }

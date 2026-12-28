@@ -6,10 +6,10 @@ import { NUMBER_WORDS } from '../src/data/numberwords.js';
 import { shuffled, integer, pick } from '../src/tasks/chance.js';
 import { mathsTask } from '../src/tasks/maths.js';
 import { STEP, STRENGTH, createTruss, stepTruss } from '../src/games/builder/truss.js';
-import { blueprint, createSite, isClosed, join, joints, laidPlanks, lay, openings, slotFor, strutFault, strutsLeft, takePlank, takeStrut, turnStrut } from '../src/games/builder/site.js';
+import { REACH, STEEL, WOOD, blueprint, createSite, isClosed, join, joints, laidPlanks, lay, madeOf, openings, reachOf, slotFor, strutFault, strutsLeft, takePlank, takeStrut, turnStrut } from '../src/games/builder/site.js';
 import { billFor, budgetOf, canBill, cellsBetween, costsFor, money, piecesFor, piecesOf, spentOn } from '../src/games/builder/budget.js';
 import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
-import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, bridgesFor, budgetRound, crossingFor, isNovel, workFor, BRIDGES } from '../src/games/builder/rules.js';
+import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, bridgesFor, budgetRound, crossingFor, isNovel, sellsSteel, workFor, BRIDGES } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
 import { PLACES, SACK, SUM_MOST, fullText, heldOf, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from '../src/games/builder/load.js';
 import { BED_MOST } from '../src/games/builder/train.js';
@@ -38,7 +38,8 @@ const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
 test('levels are complete, and every one comes up in a round', () => {
     assert.ok(PLACES_TO_BUILD.length >= 8);
     assert.equal(new Set(PLACES_TO_BUILD.map((level) => level.id)).size, PLACES_TO_BUILD.length);
-    assert.deepEqual(STAGES.flatMap((stage) => stage.levels).sort(), PLACES_TO_BUILD.map((level) => level.id).sort());
+    assert.deepEqual([...STAGES.flatMap((stage) => stage.levels), ...BUILDER_BUDGET.far].sort(), PLACES_TO_BUILD.map((level) => level.id).sort()); // the far ones come within a budget only
+    assert.ok(BUILDER_BUDGET.levels.every((id) => STAGES.some((stage) => stage.levels.includes(id))) && BUILDER_BUDGET.far.every((id) => levelOf(id).steel));
     for (const stage of STAGES) assert.ok(stage.levels.length >= BRIDGES && (stage.opens ?? []).every((id) => stage.levels.includes(id)));
     assert.ok(STAGES[0].opens.length >= 3 && STAGES[0].opens.every((id) => { const { firm, free } = levelOf(id); return firm.length === 2 && !free; }), 'the first bridge: a rock under each bank');
     for (const level of PLACES_TO_BUILD) assert.ok(pilesOf(level).length >= 3 && new Set(pilesOf(level).map((pile) => [...pile].sort().join())).size === pilesOf(level).length, `${level.id}: three piles, no two alike`);
@@ -831,4 +832,88 @@ test('the bill of the struts counts like every other thing that is worked out', 
     assert.deepEqual(tallyOf([{ site, missed: [], bill: { done: true, missed: false } }]), { asked: planks + 1, right: planks + 1 });
     assert.deepEqual(tallyOf([{ site, missed: [], bill: { done: true, missed: true } }]), { asked: planks + 1, right: planks });
     assert.deepEqual(tallyOf([{ site, missed: [], bill: { done: false, missed: false } }]), { asked: planks, right: planks });
+});
+
+// ---------- steel ----------
+
+test('a girder of steel reaches where no beam does, only where steel is sold; it is strong, a tap takes it away', () => {
+    const hang = levelOf('hang'), ids = [...decksOf(hang).values()].find((deck) => joints(decked(hang, deck)).some((joint) => joint.kind === 'deck' && joint.x >= 6 && joint.x <= 8));
+    const plain = decked({ ...hang, room: 4 }, ids), sold = decked({ ...hang, room: 4, steel: true }, ids);
+    const far = joints(sold).find((joint) => joint.kind === 'deck' && joint.x >= 6 && joint.x <= 8).key, near = joints(sold).find((joint) => joint.kind === 'deck').key;
+    assert.equal(strutFault(plain, '0,3', far), 'far');
+    assert.equal(strutFault(sold, '0,3', far), null);
+    assert.deepEqual([madeOf(sold, '0,3', far), madeOf(sold, '0,3', near), madeOf(sold, far, '0,3')], [STEEL, WOOD, STEEL]);
+    assert.ok(join(sold, '0,3', far) && join(sold, '0,3', near));
+    assert.deepEqual(sold.struts.map((strut) => strut.of), [STEEL, undefined]);
+    const bar = blueprint(sold).bars.find((each) => each.id === sold.struts[0].id);
+    assert.ok(bar.strong > 1 && !bar.slack && reachOf(sold) > reachOf(plain) && reachOf(plain) === REACH);
+    assert.equal(strutFault({ ...sold, struts: [] }, '0,3', '10,3'), 'firm'); // steel changes nothing else
+    const costs = costsFor(3), [girder, beam] = piecesOf(sold, costs);
+    assert.deepEqual([girder.of, girder.each, beam.each], [STEEL, costs.steel, costs.wood]);
+    assert.ok(costs.steel > costs.wood && costs.wood > costs.rope && billFor(sold, costs).sum.includes(`${girder.cells} · ${money(costs.steel)}`));
+    assert.equal(turnStrut(sold, sold.struts[0].id), 'gone'); // no rope is that long
+    assert.equal(turnStrut(sold, sold.struts[0].id), 'rope');
+});
+
+test('a girder laid along the deck carries nothing: the planks fall the same with it, so none can be laid there', () => {
+    const nodes = [{ x: 0, y: 0, fixed: true }, { x: 4, y: 0 }, { x: 8, y: 0 }, { x: 12, y: 0, fixed: true }];
+    const planks = [{ id: 'p0', kind: 'plank', a: 0, b: 1 }, { id: 'p1', kind: 'plank', a: 1, b: 2 }, { id: 'p2', kind: 'plank', a: 2, b: 3 }];
+    const lowest = (extra) => {
+        const truss = createTruss({ nodes, bars: [...planks, ...extra] });
+        for (let step = 0; step < 240; step++) stepTruss(truss, [{ x: 6, weight: 2 }]);
+        return [truss.broken.length > 0, Math.min(...truss.nodes.map((node) => node.y))];
+    };
+    const [fell, deep] = lowest([]);
+    for (const [a, b] of [[1, 2], [0, 3]]) {
+        const [fellToo, deepToo] = lowest([{ id: 's', kind: 'strut', a, b, strong: 2 }]);
+        assert.ok(fell && fellToo && deepToo < deep / 2, `a girder from ${a} to ${b} holds the deck at ${deepToo}`);
+    }
+    const site = decked(levelOf('ledge'), [...decksOf(levelOf('ledge')).values()][0]), [left, right] = joints(site).filter((joint) => joint.kind === 'deck');
+    assert.equal(strutFault(site, left.key, right.key), 'deck');
+});
+
+test('where the rock lies far to one side: every deck of every pile holds with the struts of the hint and fits its money, most decks take a girder, and a girder is pushed', () => {
+    for (const id of BUILDER_BUDGET.far) for (const plain of withPiles(levelOf(id))) {
+        const decks = [...decksOf(plain).values()], level = { ...plain, room: piecesFor(2) };
+        let girders = 0;
+        for (const ids of decks) {
+            const site = decked(level, ids);
+            brace(site);
+            assert.ok(site.struts.length <= piecesFor(2) && site.struts.length === joints(site).filter((joint) => joint.kind === 'deck').length, `${id} ${ids}: a strut for every joint`);
+            const run = createCrossing(site), most = new Map();
+            while (!isOver(run)) {
+                stepCrossing(run);
+                for (const bar of run.truss.bars) if (bar.kind === 'strut' && !bar.loose && Math.abs(bar.force) > Math.abs(most.get(bar.id) ?? 0)) most.set(bar.id, bar.force);
+            }
+            assert.equal(run.phase, 'across', `${id} ${ids}: falls`);
+            const steel = site.struts.filter((strut) => strut.of === STEEL);
+            girders += steel.length ? 1 : 0;
+            for (const strut of steel) {
+                assert.ok(most.get(strut.id) < 0, `${id} ${ids}: the girder is pulled, a rope would do`);
+                assert.ok(cellsBetween(site, strut.a, strut.b) <= 8, `${id} ${ids}: a girder of ${cellsBetween(site, strut.a, strut.b)} cells stands too flat`);
+            }
+            for (const grade of [2, 3, 5]) {
+                const costs = costsFor(grade), budget = budgetOf(site, costs), spent = spentOn(site, costs);
+                assert.ok(spent <= budget && budget <= spent * 1.2 + 500, `${id} ${ids} grade ${grade}: ${spent} of ${budget}`);
+                assert.ok(budget <= (grade < 3 ? 10000 : 100000), `${id} ${ids} grade ${grade}: ${budget} is more than the class reckons with`);
+                assert.equal(budgetOf({ ...site, struts: [] }, costs), budget);
+            }
+        }
+        assert.ok(girders * 2 >= decks.length, `${id} ${plain.pile}: only ${girders} of ${decks.length} decks take a girder`);
+    }
+});
+
+test('steel is sold from grade 2 on, once the round about ropes is over; then the last bridge of a round within a budget is one with a far rock', () => {
+    assert.deepEqual([[1, 10], [2, 4], [2, 10], [3, 16], [6, 4]].map(([grade, built]) => sellsSteel(grade, built)), [false, false, true, true, false]);
+    assert.ok(workFor(4) === 'budget' && workFor(10) === 'budget' && BUILDER_BUDGET.steel.built > 4 && BUILDER_BUDGET.steel.built <= 10, 'the first round within a budget has none, the second has');
+    const last = new Set();
+    for (let seed = 1; seed <= 40; seed++) {
+        const round = budgetRound({ random: seeded(seed), pieces: 4, steel: true }), ids = round.map(({ id }) => id);
+        assert.equal(round.length, BRIDGES);
+        assert.ok(BUILDER_BUDGET.levels.includes(ids[0]) && BUILDER_BUDGET.far.includes(ids[1]), String(ids));
+        assert.ok(round.every((level) => level.steel && level.room === 4 && pilesOf(levelOf(level.id)).includes(level.pile)));
+        last.add(ids[1]);
+        assert.ok(budgetRound({ random: seeded(seed), pieces: 4 }).every((level) => !level.steel && BUILDER_BUDGET.levels.includes(level.id)));
+    }
+    assert.equal(last.size, BUILDER_BUDGET.far.length);
 });
