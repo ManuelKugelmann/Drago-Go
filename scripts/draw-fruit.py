@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
+from dabs import dabbed
 from joinery import ART
 
 OUT = ART / 'slice'
@@ -87,15 +88,7 @@ def shone(colour, light):
     return colour * np.stack([np.interp(light, LIGHT[0], LIGHT[1][:, k]) for k in range(3)], -1).astype(np.float32)
 
 
-def painted(colour, on, reach):
-    """As laid on with a brush: every spot takes the calmest of the four patches it lies at the corner of (Kuwahara), so small unevenness becomes dabs with an edge. reach: px."""
-    n = max(1, round(reach * FINE)); filled = np.where(on[..., None] > 0.02, colour, 0).astype(np.float32); weight = (on > 0.02).astype(np.float32); best, out = None, None
-    grey = filled @ np.array((0.3, 0.59, 0.11), np.float32); box = lambda v, anchor: cv2.boxFilter(v, -1, (n + 1, n + 1), anchor=anchor, normalize=False, borderType=cv2.BORDER_CONSTANT)
-    for anchor in ((0, 0), (n, 0), (0, n), (n, n)):
-        share = np.maximum(box(weight, anchor), 1e-3); mean = box(grey, anchor) / share; spread = box(grey * grey, anchor) / share - mean * mean + 1e4 * (box(weight, anchor) < 0.5); patch = box(filled, anchor) / share[..., None]
-        if best is None: best, out = spread, patch
-        else: less = spread < best; best = np.where(less, spread, best); out = np.where(less[..., None], patch, out)
-    return cv2.GaussianBlur(out, (0, 0), 0.35 * FINE)
+painted = lambda colour, on, reach: dabbed(colour, reach * FINE, on, 0.35 * FINE)  # reach: px of the picture
 
 
 class Sheet:

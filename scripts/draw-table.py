@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from dabs import dabbed
 from joinery import ART, LINE
 
 SIZE, KEPT, FINE = 1200, (1600, 1000), 2  # how large the square is it is drawn as; px of the picture
@@ -22,16 +23,6 @@ def noise(rng, high, wide, across, along):
     """Soft unevenness, longer along the grain."""
     small = rng.standard_normal((int(high / across) + 4, int(wide / along) + 4)).astype(np.float32)
     return cv2.resize(small, (round(small.shape[1] * along), round(small.shape[0] * across)), interpolation=cv2.INTER_CUBIC)[:high, :wide]
-
-
-def painted(rgb, reach):
-    """As laid on with a brush: every spot takes the calmest of the four patches it lies at the corner of."""
-    n = max(1, round(reach * FINE)); grey = rgb @ np.float32((0.3, 0.59, 0.11)); best = out = None
-    for anchor in ((0, 0), (n, 0), (0, n), (n, n)):
-        box = lambda v: cv2.blur(v, (n + 1, n + 1), anchor=anchor); mean = box(grey); spread = box(grey * grey) - mean * mean; patch = box(rgb)
-        if best is None: best, out = spread, patch
-        else: less = spread < best; best = np.where(less, spread, best); out = np.where(less[..., None], patch, out)
-    return cv2.GaussianBlur(out, (0, 0), 0.3 * FINE)
 
 
 def board(long, broad, seed, knots):
@@ -56,7 +47,7 @@ def board(long, broad, seed, knots):
     inside = np.minimum(np.minimum(v - 2.0 - ragged, broad - 2.0 - v - low), np.minimum(u - 1.8 - ends, long - 1.8 - u + ends))
     top, left = v - 2 - ragged, u - 1.8 - ends; c = c * (1 + 0.20 * np.exp(-((top - 3.4) / 2.4) ** 2) + 0.12 * np.exp(-((left - 3.2) / 2.2) ** 2))[..., None]
     c = c * (1 - 0.26 * np.exp(-clip((broad - 2 - v - low) / 60) * 60 / 7.5) - 0.14 * np.exp(-clip((long - 1.8 - u + ends) / 60) * 60 / 6))[..., None]
-    c = painted(c.astype(np.float32), 1.5); c = c + (np.float32(LINE) * 0.8 - c) * (0.85 * clip(1.9 - inside))[..., None]
+    c = dabbed(c.astype(np.float32), 1.5 * FINE, soft=0.3 * FINE); c = c + (np.float32(LINE) * 0.8 - c) * (0.85 * clip(1.9 - inside))[..., None]
     for x0 in (17, long - 17):  # two nails at each end, sunk into the wood
         for y0 in (broad * 0.24, broad * 0.77):
             x1, y1 = x0 + rng.uniform(-2.5, 2.5), y0 + rng.uniform(-4, 4); far = np.hypot(u - x1, v - y1); c = c * (1 - 0.42 * np.exp(-(far / 7.5) ** 2) - 0.12 * np.exp(-(((v - y1) / 4) ** 2 + ((u - x1) / 34) ** 2)))[..., None]
