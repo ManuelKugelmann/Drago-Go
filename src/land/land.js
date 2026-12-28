@@ -9,7 +9,7 @@ import { calm } from '../calm.js';
 import { MATERIALS, enough, gather, spend, validMaterials } from '../care/materials.js';
 import { createAsk } from '../clear/ask.js';
 import { createPurse } from '../clear/purse.js';
-import { CELL_PX as CELL, FAR, HELD, LAND, LAND_WORDS, PIECES, SUM_GRADE } from '../data/land.js';
+import { CELL_PX as CELL, FAR, HELD, LAND, LAND_WORDS, PIECES, SEEN_IN, SUM_GRADE } from '../data/land.js';
 import { CANNOT, LAND_THINGS } from '../data/landThings.js';
 import { LIGHTS } from '../data/light.js';
 import { letFall } from '../encounter/falling.js';
@@ -76,7 +76,8 @@ export async function openLand({ friend, grade }) {
         lightSigns(screen, time);
         hangLights(screen, { dragon: light.dragon });
         const view = { x: 0, y: 0, near: 1 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light, snowLight: weathered(winterLight(time), sky).place, changed: () => show() });
-        const companion = createCompanion(screen, friend, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.footOf, nearOf: () => view.near, start: { x: START, y: ground.lawnAt(START) - 1 } });
+        const companion = createCompanion(screen, friend, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.footOf, nearOf: () => view.near, start: { x: START, y: ground.lawnAt(START) - 1 },
+            seenIn: (x, y) => (y >= ground.lawnAt(x) ? { name: SEEN_IN.below, much: 1 } : { name: SEEN_IN.above, much: LIGHTS[time].thrown }) });
         const purse = createPurse({ host: screen, sign }), signs = () => sign.getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);
         const price = createPrice(screen);

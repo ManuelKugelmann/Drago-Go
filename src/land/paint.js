@@ -11,7 +11,7 @@ import { chance } from './ground.js';
 import { createPainted } from './painted.js';
 import { createStood } from './stood.js';
 import { swayOf, unswayed } from './sway.js';
-import { drawLadder, drawLamp, glow } from './things.js';
+import { drawLadder, drawLamp, glow, lightEdges } from './things.js';
 import { createTiles } from './tiles.js';
 
 const SHARP = { full: 2, light: 1.5 }; // px of the sheet for one of the screen, at most
@@ -22,6 +22,7 @@ const SPOTS = 0.5; // cells round a clod's point in which its small spots lie
 const GRASS = 5, KNOTS_KEPT = 40000; // px the lawn stands over the earth; pushes that are remembered
 const SEAM = { wide: 4, strong: 0.32, colour: 'rgb(46 32 22)' }; // the darkening inside an edge, px; between two built materials and round all that is built
 const AROUND = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [dx, dy]));
+const FOOT = 0.3; // of a cell: so far down the ground under a built piece fills its own square
 const BEYOND = 2; // cells round the window that are drawn too: there the outlines close, out of sight
 const isSoil = (cell) => isGround(cell) && !SOFT.includes(cell.kind); // natural ground, and earth that was set back: drawn as clods
 const isPiece = ({ kind }) => SOFT.includes(kind) || OPEN.includes(kind); // drawn on the net of cells
@@ -228,6 +229,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
     /**
      * Where a built piece meets natural ground, the ground reaches up to the net's line: its material fills what the piece's clod takes of the
      * ground's own square. So no gap shows under a wall that stands on the uneven lawn, and a stone keeps its four sides.
+     * Right under a piece the ground fills the top of its own square too (FOOT): its rounded shoulder beside a hole would let the sky through.
      */
     function bedding(at, cells) {
         const beds = new Map();
@@ -235,12 +237,14 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
             for (const [dx, dy] of AROUND) {
                 const other = at(x + dx, y + dy);
                 if (!isSoil(other)) continue;
-                const bed = beds.get(other.kind) ?? beds.set(other.kind, { pieces: new Set(), squares: [] }).get(other.kind);
+                const bed = beds.get(other.kind) ?? beds.set(other.kind, { pieces: new Set(), squares: [], feet: [] }).get(other.kind);
                 bed.pieces.add(`${x} ${y}`);
                 bed.squares.push([x + dx, y + dy]);
+                if (!dx && dy === 1) bed.feet.push([x, y + 1]);
             }
         }
-        for (const [kind, { pieces, squares }] of beds) {
+        for (const [kind, { pieces, squares, feet }] of beds) {
+            pen.fillStyle = tiles(kind, left, top) ?? looks[kind].fill;
             pen.save();
             cellsPath(squares);
             pen.clip();
@@ -249,9 +253,14 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
                 clods.shapeOf(...piece.split(' ').map(Number)).points.forEach(([u, v], n) => { const [px, py] = spotOf(u, v); if (n) pen.lineTo(px, py); else pen.moveTo(px, py); });
                 pen.closePath();
             }
-            pen.fillStyle = tiles(kind, left, top) ?? looks[kind].fill;
             pen.fill();
             pen.restore();
+            pen.beginPath();
+            for (const [x, y] of feet) {
+                [[0, 0], [0.5, 0], [1, 0], [1, FOOT], [0.5, FOOT], [0, FOOT]].forEach(([u, v], n) => { const [px, py] = spotOf(x + u, y + v); if (n) pen.lineTo(px, py); else pen.moveTo(px, py); });
+                pen.closePath();
+            }
+            pen.fill();
         }
     }
     /**
@@ -269,31 +278,21 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
         cellsPath(cells);
         pen.clip();
         for (const kind of kinds) {
-            const block = BLOCKS[kind], pieces = new Path2D(), tones = [new Path2D(), new Path2D()];
+            const block = BLOCKS[kind], pieces = new Path2D(), tints = block.tints.map(() => new Path2D());
             cellsPath(of[kind]);
             pen.fillStyle = looks[kind].joint;
             pen.fill();
             // every piece by itself, a little inside its cell: the joint shows between two of them, and the net's pushed corners make each one another shape
             for (const [x, y] of of[kind]) {
-                const tone = Math.floor(chance(seed, 151, x, y) * 3);
-                frameOf(x, y, block.gap, tone < 2 ? [pieces, tones[tone]] : [pieces]);
+                const tint = tints[Math.floor(chance(seed, 151, x, y) * (tints.length + 1))]; // one in so many and one keeps the material's own tone
+                frameOf(x, y, block.gap, tint ? [pieces, tint] : [pieces]);
             }
             pen.fillStyle = tiles(kind, left, top) ?? looks[kind].fill;
             pen.fill(pieces);
-            tones.forEach((path, n) => { pen.fillStyle = `rgb(${n ? '255 250 240' : '40 30 22'} / ${block.tones})`; pen.fill(path); });
+            tints.forEach((path, n) => { pen.fillStyle = block.tints[n]; pen.fill(path); });
             marks(of[kind], kind);
-            if (block.edge) { // light from the upper left on every piece: the same outline, moved a little, drawn inside it
-                pen.save();
-                pen.clip(pieces);
-                pen.lineWidth = block.edge * 2;
-                for (const [by, colour] of [[-1, 'rgb(40 30 22 / 0.22)'], [1, 'rgb(255 252 244 / 0.4)']]) {
-                    pen.translate(by * block.edge * 0.7, by * block.edge);
-                    pen.strokeStyle = colour;
-                    pen.stroke(pieces);
-                    pen.translate(-by * block.edge * 0.7, -by * block.edge);
-                }
-                pen.restore();
-            }
+            if (block.hatch) hatches(of[kind], kind, block.hatch);
+            if (block.edge) lightEdges(pen, pieces, block.edge);
             pen.strokeStyle = looks[kind].rim; // a thin line round each one, as round every painted thing
             pen.lineWidth = 1.2;
             pen.stroke(pieces);
@@ -341,6 +340,25 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
             }
         }
         if (strokes) { pen.strokeStyle = look.marks; pen.lineWidth = 1.5; pen.lineCap = 'round'; pen.stroke(); } else { pen.fillStyle = look.marks; pen.fill(); }
+    }
+
+    /** The strokes of the chisel on drawn pieces: so many short ones on each, side by side, in another place and at another slant on every piece. */
+    function hatches(cells, kind, many) {
+        pen.beginPath();
+        for (const [x, y] of cells) {
+            const u = 0.26 + 0.34 * chance(seed, 157, x, y), v = 0.3 + 0.34 * chance(seed, 163, x, y), slant = 0.5 + chance(seed, 167, x, y), long = 0.1 + 0.06 * chance(seed, 173, x, y);
+            for (let n = 0; n < many; n++) {
+                pen.moveTo(...spotOf(x + u + n * 0.075, y + v + long * slant));
+                pen.lineTo(...spotOf(x + u + n * 0.075 + long, y + v));
+            }
+        }
+        pen.strokeStyle = looks[kind].marks;
+        pen.lineWidth = 1.2;
+        pen.lineCap = 'round';
+        pen.globalAlpha = 0.7;
+        pen.stroke();
+        pen.globalAlpha = 1;
+        pen.lineCap = 'butt';
     }
 
     /** A lump that has taken a right answer has cracks. */

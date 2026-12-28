@@ -15,6 +15,9 @@ export const LAND = {
     chunk: 32, // columns kept together in the store
 };
 
+/** The painted places whose colours lie on the dragon (data/surroundings.js): on the lawn the garden's meadow, under it a cave of earth. */
+export const SEEN_IN = { above: 'meadow', below: 'cave-forest' };
+
 /** The natural ground is drawn as clods (land/clods.js). push: how far the point of a cell lies from its middle at most, in cells: with more than this two cells
  *  above or beside one another share an edge too short for a dug way, and those that meet at a corner one too long. */
 export const CLODS = { push: 0.22 };
@@ -91,10 +94,15 @@ export const LOOKS = {
 };
 /**
  * What is built is a net of four-sided pieces, one for a cell, no two alike, so that "4 rows of 6" can be counted: between two of them the joint shows
- * (LOOKS[kind].joint). gap: how much of a cell's side the joint takes at each side; tones: how much lighter or darker than its material a piece may be;
- * edge: px of light along its upper and left side and of shade along the others, where no painting gives it a body.
+ * (LOOKS[kind].joint). gap: how much of a cell's side the joint takes at each side; tints: the tones a piece may have over its material, by its place
+ * in the net (one piece in so many and one keeps the material's own); edge: px of light along its upper and left side and of shade along the others,
+ * and hatch: so many short strokes on it, both where no painting gives it a body.
  */
-export const BLOCKS = { stone: { gap: 0.035, tones: 0.09, edge: 2.5 }, plank: { gap: 0.022, tones: 0.06 }, thatch: { gap: 0.018, tones: 0.05 } };
+export const BLOCKS = {
+    stone: { gap: 0.035, tints: ['rgb(86 98 114 / 0.2)', 'rgb(176 130 82 / 0.17)', 'rgb(44 34 26 / 0.13)'], edge: 2.5, hatch: 2 }, // greyer, warmer, a little darker
+    plank: { gap: 0.022, tints: ['rgb(40 30 22 / 0.06)', 'rgb(255 250 240 / 0.06)'] },
+    thatch: { gap: 0.018, tints: ['rgb(40 30 22 / 0.05)', 'rgb(255 250 240 / 0.05)'] },
+};
 
 /**
  * Behind the land: the garden's sky, its two rows of trees and its lawn with the wall. slow: how much of the land's way a row goes along; tall: cells;

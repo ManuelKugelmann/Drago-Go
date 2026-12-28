@@ -92,6 +92,43 @@ function shovel(pen, spot) {
     pen.stroke();
 }
 
+/** Light from the upper left on every piece of a path: its own outline, moved a little, drawn inside it. edge: px. */
+export function lightEdges(pen, pieces, edge) {
+    pen.save();
+    pen.clip(pieces);
+    pen.lineWidth = edge * 2;
+    for (const [by, colour] of [[-1, 'rgb(40 30 22 / 0.22)'], [1, 'rgb(255 252 244 / 0.4)']]) {
+        pen.translate(by * edge * 0.7, by * edge);
+        pen.strokeStyle = colour;
+        pen.stroke(pieces);
+        pen.translate(-by * edge * 0.7, -by * edge);
+    }
+    pen.restore();
+}
+
+/** One hewn stone as it lies in a cell of the land: four sides, none straight on the ruler, light from the upper left, a few strokes. */
+function hewn(pen, spot, look) {
+    const stone = new Path2D(), corners = [[0.15, 0.22], [0.87, 0.19], [0.85, 0.84], [0.12, 0.87]].map(([u, v]) => spot(u, v)), part = (a, b) => [a[0] + (b[0] - a[0]) * 0.2, a[1] + (b[1] - a[1]) * 0.2];
+    corners.forEach((corner, n) => {
+        const from = part(corner, corners[(n + 3) % 4]), to = part(corner, corners[(n + 1) % 4]);
+        if (n) stone.lineTo(...from); else stone.moveTo(...from);
+        stone.quadraticCurveTo(...corner, ...to);
+    });
+    stone.closePath();
+    pen.fillStyle = look.fill;
+    pen.fill(stone);
+    lightEdges(pen, stone, 2.5);
+    pen.strokeStyle = look.rim;
+    pen.lineWidth = 1.5;
+    pen.stroke(stone);
+    pen.beginPath();
+    for (const points of INSIDE.stone) line(pen, spot, points);
+    pen.strokeStyle = look.marks;
+    pen.lineWidth = 1.3;
+    pen.lineCap = 'round';
+    pen.stroke();
+}
+
 function block(pen, spot, look, strokes) {
     pen.beginPath();
     pen.roundRect(...spot(0.12, 0.2), spot(0.88, 0)[0] - spot(0.12, 0)[0], spot(0, 0.86)[1] - spot(0, 0.2)[1], 9);
@@ -107,7 +144,7 @@ function block(pen, spot, look, strokes) {
 }
 const INSIDE = {
     earth: [[[0.3, 0.44], [0.36, 0.46]], [[0.6, 0.62], [0.68, 0.6]], [[0.42, 0.72], [0.46, 0.7]]],
-    stone: [[[0.32, 0.4], [0.38, 0.41]], [[0.62, 0.66], [0.69, 0.64]], [[0.56, 0.36], [0.6, 0.37]]], // one hewn stone, as one lies in a cell
+    stone: [[[0.3, 0.52], [0.38, 0.42]], [[0.37, 0.56], [0.45, 0.46]], [[0.6, 0.7], [0.68, 0.6]]], // the strokes of the chisel on a hewn stone
     plank: [[[0.12, 0.42], [0.88, 0.42]], [[0.12, 0.64], [0.88, 0.64]]],
     thatch: [[[0.24, 0.3], [0.34, 0.76]], [[0.45, 0.28], [0.55, 0.78]], [[0.66, 0.3], [0.76, 0.76]]],
 };
@@ -169,6 +206,7 @@ export function pictureOf(name, size = 44) {
     else if (name === 'shovel') shovel(pen, spot);
     else if (name === 'ladder') drawLadder(pen, LOOKS.ladder, (u, v) => spot(0.14 + u * 0.72, 0.06 + v * 0.88));
     else if (name === 'lamp') drawLamp(pen, LOOKS.lamp, (u, v) => spot(0.1 + u * 0.8, 0.04 + v * 0.9));
+    else if (name === 'stone') hewn(pen, spot, LOOKS.stone);
     else if (PIECES[name]) block(pen, spot, LOOKS[name], INSIDE[name]);
     const art = PICTURES[name] ?? LOOKS[name]?.tile?.art;
     if (!art) return canvas;
