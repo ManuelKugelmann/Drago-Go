@@ -194,7 +194,7 @@
    back from the other rock for the next one. */
 .bridge-dragon {
     --tall: min(84px, 15 * var(--vh));
-    --at: max(var(--reach) * 0.56, var(--tall) * 0.45);
+    --at: max(var(--reach) * 0.56, var(--tall) * 0.56); /* its tail is not cut off by the edge of the window */
     --goes: 0.9s;
     position: absolute;
     z-index: 1;
