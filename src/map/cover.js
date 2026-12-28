@@ -1,8 +1,8 @@
 // Between the start screen and the map nothing empty is seen: the start screen stays in front and its sign says what happens, until the
 // land with its houses stands behind it. Then it dissolves.
 const LOOKING_MS = 1500; // only when the place takes longer than this the sign speaks of it
-const MOST_MS = 7000, GOES_MS = 400;
-const LOOKING = 'Ich suche dich …', SOON = 'Gleich geht’s los …';
+const LONG_MS = 6000, MOST_MS = 25000, GOES_MS = 400; // a slow phone builds for some time: the sign says so. The end is for a land that never comes
+const LOOKING = 'Ich suche dich …', SOON = 'Gleich geht’s los …', GROWS = 'Fast fertig …';
 
 /** root: where the start screen lies. -> { found(): the place is known, now the land is built; lift(): it can be seen; gone: resolves then, so nothing is told behind it } */
 export function createCover(root) {
@@ -23,7 +23,10 @@ export function createCover(root) {
         found() {
             clearTimeout(clock);
             say(SOON);
-            clock = setTimeout(lift, MOST_MS);
+            clock = setTimeout(() => {
+                say(GROWS);
+                clock = setTimeout(lift, MOST_MS - LONG_MS);
+            }, LONG_MS);
         },
         lift,
         gone

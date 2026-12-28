@@ -96,7 +96,7 @@ Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js'),
         setTimeout(() => live.action('happy'), 1200);
     }
     // the hill gets its depth when the dragon is there
-    import('./start/hill.js').then(({ createHill }) => createHill(app.querySelector('.start'), { ...painted, dragon: stage, things: app.querySelectorAll('.start-sign, .start-thing') })).then((made) => { hill = made; hill?.rest(playing); }).catch((error) => console.warn(error));
+    import('./start/hill.js').then(({ createHill }) => createHill(app.querySelector('.start'), { ...painted, dragon: stage, things: app.querySelectorAll('.start-sign, .start-thing') })).then((made) => { hill = made; hill?.rest(playing); }).catch((error) => console.warn(error)).then(() => { if (!page) setTimeout(() => theMap().catch((error) => console.warn(error)), CALM_MS); });
 }).catch((error) => console.warn(error));
 
 // "Back" closes what lies on top, here already. With nothing open the start screen is left at once, the map only the second time.
@@ -106,6 +106,11 @@ guardBack({
         return !playing;
     },
 });
+
+// While the child looks at the hill the map's code is fetched and made ready: on a slow phone that takes a second. Not while the hill
+// itself is still being built: both at once would stop the picture.
+const CALM_MS = 2000;
+const theMap = () => import('./map/map.js');
 
 const goButton = document.getElementById('go'), goBoard = goButton.querySelector('.start-board');
 const write = (words) => { goBoard.textContent = words; goBoard.classList.add('long'); };
@@ -120,7 +125,7 @@ goButton.addEventListener('click', async () => {
         // First start: ask for the school grade, so the tasks fit.
         const { ensureGrade } = await import('./storage/grade.js');
         await ensureGrade();
-        const { openMap } = await import('./map/map.js');
+        const { openMap } = await theMap();
         await openMap(app, { test, weather });
     } catch (error) {
         console.error(error);
