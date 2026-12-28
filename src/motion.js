@@ -39,9 +39,20 @@ export function unring(element) {
 /** A movement that has ended is thrown away: none of them leaves anything behind, the thing stands as its css says. */
 const over = (moving) => { moving.finished.then(() => moving.cancel(), () => {}); return moving; };
 
+/**
+ * Plays the frames on the thing. Many things are put into their place with a `translate` of their own (a sign: its foot on the way);
+ * there the way of the movement is added to it, or the thing would jump out of its place for as long as it moves. The rest of the
+ * movement, and the way of a thing without one, stay as they are: what is added is not the graphics card's work.
+ */
+function play(element, frames, options) {
+    if (!frames[0].translate || getComputedStyle(element).translate === 'none') return over(element.animate(frames, options));
+    over(element.animate(frames.map(({ translate, offset = null }) => ({ translate, offset })), { ...options, composite: 'add' }));
+    return over(element.animate(frames.map(({ translate, ...others }) => others), options));
+}
+
 function move(element, frames, options) {
     if (calm() || !element?.isConnected) return null;
-    const moving = over(element.animate(frames, options));
+    const moving = play(element, frames, options);
     rest(element);
     return moving;
 }
@@ -142,10 +153,10 @@ export function fly(from, to, { ms = 560, size = 22, delay = 0, due = true } = {
 export function arrive(elements, wide = elements.length, { after = 0 } = {}) {
     if (calm()) return;
     arriveDelays(elements.length, wide).forEach((delay, index) => {
-        over(elements[index].animate([
+        play(elements[index], [
             { opacity: 0, translate: '0 10px', scale: '0.9' },
             { opacity: 1, translate: '0 0', scale: '1' },
-        ], { duration: 260, delay: after + delay, easing: BOUNCE, fill: 'backwards' }));
+        ], { duration: 260, delay: after + delay, easing: BOUNCE, fill: 'backwards' });
         rest(elements[index]);
     });
 }
