@@ -1,4 +1,5 @@
 // Paints the ride: sky, far ridges, the two routes with what stands on them, and the dragon that slides and flies.
+import { hash } from '../hash.js';
 import { boxOf, sharpnessOf } from '../zoom.js';
 import { drawRider } from './rider.js';
 import { RING } from './themes.js';
@@ -25,7 +26,6 @@ function write(ctx, text, x, y, px) {
     ctx.restore();
 }
 
-const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 
 /** How many px of the screen's own one unit of the ride will take in the box of 
 ode: for pictures made ready before the ride. */

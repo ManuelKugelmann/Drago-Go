@@ -1,6 +1,7 @@
 // Draws a dragon from behind, gliding with spread wings, in the manner of the painted sheets: one dark outline, flat
 // colours, soft light from the upper right. What a species looks like is data (src/data/dragonBacks.js).
 // Meant to be drawn into a few pictures once (flier.js), not every frame.
+import { hash } from '../hash.js';
 import { DRAGON_BACKS, PLAIN_BACK } from '../../data/dragonBacks.js';
 import { ELEMENTS } from '../../data/dragonElements.js';
 import { CATEGORIES } from '../../data/dragons.js';
@@ -13,7 +14,6 @@ export const BACK_BOX = { left: -142, right: 142, top: -112, bottom: 92 };
 const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const mixed = (a, b, share) => `rgb(${channels(a).map((v, i) => Math.round(v + (channels(b)[i] - v) * share)).join(' ')})`;
 const transparent = (hex) => `rgb(${channels(hex).join(' ')} / 0)`;
-const spread = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); }; // the same mess every time
 
 export function lookOf(dragon) {
     const look = DRAGON_BACKS[dragon.species] ? { ...DRAGON_BACKS[dragon.species] } : { ...PLAIN_BACK, body: CATEGORIES[dragon.category]?.color ?? '#84ac5c' };
@@ -314,7 +314,7 @@ const MARKS = {
         for (let i = 0; i <= edge; i++) { const a = (i / edge) * TAU, r = i % 2 ? 1.08 : 0.94; ctx.lineTo(Math.cos(a) * 26 * r, -7 + Math.sin(a) * 24 * r); }
         paint(ctx, colour, look.line, 2.6);
         ctx.fillStyle = mixed(colour, '#d6f08a', 0.45);
-        for (let i = 0; i < 26; i++) { dot(ctx, (spread(i) - 0.5) * 42, -7 + (spread(i + 40) - 0.5) * 36, 2.6, 1.7, spread(i + 80) * 3); ctx.fill(); }
+        for (let i = 0; i < 26; i++) { dot(ctx, (hash(i) - 0.5) * 42, -7 + (hash(i + 40) - 0.5) * 36, 2.6, 1.7, hash(i + 80) * 3); ctx.fill(); }
         for (const [x, y] of [[-13, -15], [9, -20], [15, -2], [-8, 6], [1, -7]]) flower(ctx, x, y, 4.6, '#ffffff', '#ffd23f', 'rgb(40 70 30 / 0.4)');
     },
 };

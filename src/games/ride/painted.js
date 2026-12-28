@@ -1,6 +1,7 @@
 // The painted look of the ride: the world's painting far behind, painted ground on the slope,
 // and everything that stands there. Each piece is put together once for the size of the screen and only copied
 // while riding. Until the pictures are there (or without them) scene.js draws everything itself.
+import { hash } from '../hash.js';
 import { artPath } from '../../art.js';
 import { lineTone } from '../line-tone.js';
 import { inHour } from '../hour.js';
@@ -20,7 +21,6 @@ const DISC = 38; // half a number's picture, world units; its disc is 30
 const BANDS = [{ at: 50, thick: 44, light: 0.22 }, { at: 128, thick: 70, light: -0.16 }, { at: 226, thick: 84, light: 0.14 }, { at: 350, thick: 120, light: -0.2 }];
 const SOFT = [1, 0.78, 0.56, 0.34], SOFT_FEW = [1, 0.5]; // of its thickness, one over the other; fewer where the phone cannot keep up (scene.few)
 const alpha = (share) => Math.round(share * 255).toString(16).padStart(2, '0');
-const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 
 const pictures = new Map();
 function picture(name) {

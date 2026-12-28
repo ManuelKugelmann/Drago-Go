@@ -1,5 +1,6 @@
 // Paints the dragon: on its belly down the hill, on its feet up a climb (walker.js), on its wings in the air
 // (src/dragons/slider.js), the ring that shows the strength of its wings (strength.js) and speed streaks while boosted.
+import { hash } from '../hash.js';
 import { tallOf } from '../../dragons/canvas.js';
 import { drawStrength } from './strength.js';
 import { inChasm, rimAt } from './track.js';
@@ -26,7 +27,6 @@ const DAZED = 0.7;
 const SHADOW = { long: 78, deep: 11, strong: 0.08, high: 170, behind: 10, parts: [1, 0.87, 0.73, 0.58, 0.42, 0.25] };
 const ALONG = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1], BACK = ALONG.toReversed(); // the points of a shadow's upper and lower edge, of its half length
 
-const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 const towards = (now, aim, most) => now + Math.sign(aim - now) * Math.min(Math.abs(aim - now), most);
 
 /** The dragon's shadow lies on the ground's edge and follows it: soft (a few shapes one over the other), smaller and fainter the higher the dragon flies. */
