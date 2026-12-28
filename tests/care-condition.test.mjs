@@ -30,3 +30,8 @@ test('age and nature have a word at every size and for every nature', () => {
     assert.equal(new Set(words.map((one) => one.age)).size, 3);
     assert.equal(words[0].nature, 'schüchtern');
 });
+
+test('a worn-out dragon is not called merry: its sign says how it is', () => {
+    const like = (mood) => conditionOf({ mood, food: 0, learning: 20, growth: 0, friend: { since: 0 } }, 'happy', DAY).nature;
+    assert.deepEqual(['happy', 'hungry', 'sick'].map(like), ['fröhlich', 'fröhlich', 'schlapp']);
+});

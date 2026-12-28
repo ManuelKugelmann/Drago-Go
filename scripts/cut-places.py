@@ -31,9 +31,9 @@ HILL = dict(floor=(0.2, 0.7), below=4)
 PLACES = {
     'forest': dict(floor=(0.42, 0.66)), 'water': dict(floor=(0.4, 0.95), stands=1.8), 'ice': dict(floor=(0.35, 0.65), stands=2.6), 'fire': dict(floor=(0.35, 0.65)),
     'desert': dict(floor=(0.4, 0.9)), 'mountain': dict(floor=(0.2, 0.8), stands=2.6, clear=True), 'meadow': dict(floor=(0.3, 0.6), stands=2.6), 'town': dict(floor=(0.2, 0.8)),
-    'nests': dict(art='world-nests', floor=(0.42, 0.6), own='light'), 'library': dict(bare=True, floor=(0.35, 0.65), horizon=0.6),
+    'nests': dict(art='world-nests', floor=(0.42, 0.6), own='light'), 'library': dict(bare=True, floor=(0.35, 0.65), horizon=0.6, drawn=0.75),
     **{f'cave-{kind}': dict(art=f'cave-{kind}', floor=(0.42, 0.6), own='light') for kind in ('fire', 'ice', 'water', 'desert', 'mountain', 'forest')},
-    'cave-pantry': dict(art='cave-pantry', bare=True, floor=(0.35, 0.65), horizon=0.53), 'cave-play': dict(art='cave-play', bare=True, floor=(0.35, 0.65), horizon=0.51, gentle=30, drawn=0.8),
+    'cave-pantry': dict(art='cave-pantry', bare=True, floor=(0.35, 0.65), horizon=0.53, drawn=0.75), 'cave-play': dict(art='cave-play', bare=True, floor=(0.35, 0.65), horizon=0.51, gentle=30, drawn=0.8),
     'start': dict(art='start', **HILL), 'start-dusk': dict(art='start-dusk', **HILL), 'start-night': dict(art='start-night', **HILL),
 }
 # the same places, wide

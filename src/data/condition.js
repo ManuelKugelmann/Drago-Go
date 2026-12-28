@@ -9,6 +9,8 @@ export const AGES = [
 
 /** What it is like by nature (NATURES in dragonMoods.js). */
 export const NATURE_WORDS = { calm: 'gemütlich', happy: 'fröhlich', proud: 'stolz', curious: 'neugierig', shy: 'schüchtern' };
+/** Said instead of it while it rests, worn out. */
+export const WORN_OUT = 'schlapp';
 
 export const daysText = (days) => (days === 1 ? 'Heute ist mein erster Tag bei dir!' : `Ich bin schon ${days} Tage bei dir.`);
 
