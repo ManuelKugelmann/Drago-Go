@@ -87,3 +87,20 @@ test('paying: exactly, too much, too little', () => {
     assert.equal(starsLeft(99_900), MOST_STARS);
     assert.deepEqual(moneyEntry(210), { between: ['', '\u00a0€'], numbers: ['2,10'], signs: [','] });
 });
+
+test('class 1 does not go over the ten before it has had that', () => {
+    for (const [closed, most] of [[['math:overTen'], 20], [['math:range', 'math:overTen'], 10]]) {
+        const level = levelOf(1, closed), over = (from, to) => from < 10 && to > 10, all = new Set();
+        for (let seed = 0; seed < 300; seed++) {
+            const random = seeded(seed), id = Object.keys(GOODS)[seed % Object.keys(GOODS).length], { pays } = pricesOf(random, level)[id];
+            for (const one of [sale(random, { id, many: 1, pays }, level), help(random, level, STALLS.fruit.goods)]) {
+                const is = Number(one.entry.numbers[0]), steps = [...(one.lies ? one.how : one.shown).matchAll(/(\d+)\D+\d+\D+= (\d+)/g)].map(([, from, to]) => [Number(from), Number(to)]);
+                assert.ok(is <= most && steps.length && !steps.some(([from, to]) => over(from, to)), `${one.shown} ${one.how}`);
+                all.add(one.key);
+            }
+        }
+        assert.ok(all.size > 25, String(all.size));
+    }
+    const open = Array.from({ length: 200 }, (_, seed) => Number(sale(seeded(seed), { id: 'cress', many: 1, pays: 800 }, levelOf(1)).entry.numbers[0]));
+    assert.ok(Math.max(...open) > 10);
+});

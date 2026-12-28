@@ -3,6 +3,7 @@ import { SCALES, WEIGHED } from '../data/market.js';
 import { integer, pick, weighted } from '../tasks/chance.js';
 import { euros, laidWith, moneyEntry } from '../tasks/money.js';
 import { decimal, whole } from '../tasks/notation.js';
+import { reachOf } from '../tasks/reach.js';
 import { missingWhy, timesWhy } from '../tasks/why.js';
 
 const GAP = '\u00a0', KILO = 1000, TIMES = 'math:times', DIVIDE = 'math:divide';
@@ -11,9 +12,10 @@ export const MOST_LAID = 8;
 
 /** What a grade weighs with: a row of SCALES with its weights as numbers. closed: topics the class has not had yet. */
 export function scalesOf(grade, closed = []) {
-    const number = Math.max(1, Math.round(Number(grade)) || 1), row = SCALES.findLast(({ from, needs }) => from <= number && !closed.includes(needs)), { kilos, parts, ...kinds } = row.kinds;
+    const number = Math.max(1, Math.round(Number(grade)) || 1), row = SCALES.findLast(({ from, needs }) => from <= number && !closed.includes(needs)), { kilos, parts, ...kinds } = row.kinds, [least, most, step] = row.all;
     return {
         ...row,
+        all: [least, Math.min(most, reachOf(number, closed).most), step],
         kinds: { ...kinds, ...(kilos && !closed.includes(TIMES) && { kilos }), ...(parts && !closed.includes(DIVIDE) && { parts }) },
         kindsOf: Object.keys(row.weights).map(Number),
     };

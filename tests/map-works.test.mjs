@@ -105,3 +105,15 @@ test('a chapter the class has not had is not asked', () => {
     for (const name of Object.keys(WORK_SUMS)) for (const grade of GRADES) for (const { chapter } of rowsFor(name, grade, closed)) assert.ok(!closed.includes(chapter));
     assert.ok(rowsFor('ladder', 1, ['math:plus', 'math:minus']).length); // something can always be asked
 });
+
+test('class 1 does not go over the ten before it has had that, and not over ten things before it has had the larger numbers', () => {
+    for (const [closed, most] of [[['math:overTen'], 20], [['math:range', 'math:overTen'], 10], [['math:range'], 10]]) for (const name of Object.keys(WORK_SUMS)) {
+        const next = createWorkSums({ name, grade: 1, random: seeded(name.length), closed }), seen = new Set();
+        for (let i = 0; i < 200; i++) {
+            const { why, question } = next(), [a, b, is] = why.match(/\d+/g).map(Number), low = Math.min(a, is), high = Math.max(a, is);
+            assert.ok(Math.max(high, b) <= most && !(closed.includes('math:overTen') && low < 10 && high > 10), why);
+            seen.add(question);
+        }
+        assert.ok(seen.size >= 12, `${name} ${closed}: ${seen.size}`);
+    }
+});

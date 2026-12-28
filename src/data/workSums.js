@@ -40,7 +40,7 @@ export const WORK_SUMS = {
     ],
     lamp: [
         { from: 1, chapter: 'math:minus', draw: { a: range(8, 18), b: range(3, 7) }, text: ({ a, b }) => `Im Korb sind ${a} Kristalle. Wir nehmen ${b} heraus. Wie viele bleiben im Korb?`, right: ({ a, b }) => a - b, how: ({ a, b }) => `${a} − ${b}` },
-        { from: 1, chapter: 'math:plus', draw: { a: range(6, 9), b: range(3, 8) }, text: ({ a, b }) => `Wir haben ${a} helle und ${b} dunkle Kristalle. Wie viele Kristalle sind das?`, right: ({ a, b }) => a + b, how: ({ a, b }) => `${a} + ${b}` },
+        { from: 1, chapter: 'math:plus', draw: { a: range(3, 9), b: range(3, 8) }, text: ({ a, b }) => `Wir haben ${a} helle und ${b} dunkle Kristalle. Wie viele Kristalle sind das?`, right: ({ a, b }) => a + b, how: ({ a, b }) => `${a} + ${b}` },
         { from: 2, chapter: 'math:times', draw: { a: [7], b: [2, 3, 4, 5] }, text: ({ b }) => `Die Lampe leuchtet jeden Abend ${b} Stunden. Wie viele Stunden sind das in einer Woche?`, right: ({ b }) => 7 * b, how: ({ b }) => `7 · ${b}` },
         { from: 2, draw: { a: range(17, 19), b: range(21, 24) }, text: ({ a, b }) => `Die Lampe geht um ${a} Uhr an und um ${b} Uhr aus. Wie viele Stunden leuchtet sie?`, right: ({ a, b }) => b - a, how: ({ a, b }) => `${b} − ${a}` },
         { from: 3, draw: { a: range(40, 90, 10), b: range(25, 60, 5) }, text: ({ a, b }) => `Die Fahne ist ${a} cm lang und ${b} cm hoch. Wie viele cm lang ist ihr Rand rundherum?`, right: ({ a, b }) => 2 * (a + b), how: ({ a, b }) => `2 · (${a} + ${b})` },

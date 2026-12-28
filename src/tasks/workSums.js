@@ -2,6 +2,7 @@
 import { WORK_SUMS } from '../data/workSums.js';
 import { integer, pick, shuffled } from './chance.js';
 import { decimal, whole } from './notation.js';
+import { reachOf, within } from './reach.js';
 
 const COMMAS_FROM = 6, TRIES = 200; // the grade from which an answer may have a comma: from there on the board has the key, whether it is needed or not
 const inCents = (number) => Math.round(number * 100);
@@ -18,7 +19,8 @@ export function rowsFor(name, grade, closed = []) {
     return open.length ? open.filter(({ from }) => from === top) : WORK_SUMS[name].filter(({ from }) => from === 1);
 }
 
-function taskOf({ draw, text, right, how, fits = () => true, chapter = null }, random, grade) {
+function taskOf({ draw, text, right, how, fits: allowed = () => true, chapter = null }, random, grade, closed) {
+    const reach = reachOf(grade, closed), fits = (numbers) => allowed(numbers) && (grade > 1 || within(reach, numbers.a, right(numbers))); // in class 1 every row is a + b or a − b
     let numbers = null;
     for (let i = 0; i < TRIES && !(numbers && fits(numbers)); i++) numbers = Object.fromEntries(Object.entries(draw).map(([name, from]) => [name, drawn(random, from)]));
     const answer = say(right(numbers));
@@ -31,6 +33,6 @@ export function createWorkSums({ name, grade, random, closed = [] }) {
     let left = [];
     return () => {
         if (!left.length) left = shuffled(random, rows);
-        return taskOf(left.pop(), random, grade);
+        return taskOf(left.pop(), random, grade, closed);
     };
 }

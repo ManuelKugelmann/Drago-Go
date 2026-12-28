@@ -66,3 +66,11 @@ test('the beam lies level only when both sides are the same; the heavier one sin
     assert.ok(tiltOf(750, 0) < tiltOf(750, 500) && Math.abs(tiltOf(750, 700)) >= 3);
     assert.ok(Math.abs(tiltOf(50, 4000)) <= 9);
 });
+
+test('class 1 weighs up to ten until it has had the larger numbers', () => {
+    for (const [closed, most] of [[[], 19], [['math:overTen'], 19], [['math:range', 'math:overTen'], 10]]) {
+        const level = scalesOf(1, closed), all = Array.from({ length: 200 }, (_, seed) => drawn(seeded(seed), level));
+        assert.ok(Math.max(...all) <= most && new Set(all).size >= 5, `${closed} ${Math.max(...all)}`);
+    }
+    assert.deepEqual(scalesOf(2, ['math:range']).all, SCALES[1].all);
+});

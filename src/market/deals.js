@@ -7,6 +7,7 @@ import { GOODS, TILL } from '../data/market.js';
 import { PRICES } from '../data/prices.js';
 import { integer, pick } from '../tasks/chance.js';
 import { euros, laidWith, moneyEntry } from '../tasks/money.js';
+import { reachOf, within } from '../tasks/reach.js';
 import { divideWhy, minusWhy, plusWhy, timesWhy } from '../tasks/why.js';
 
 /** So many berries stay in the basket for hungry dragons; so many pieces are sold or bought at once; for so many cents there is a star when the child goes, and so many stars at the most. */
@@ -17,11 +18,11 @@ const TIMES = 'math:times', DIVIDE = 'math:divide';
 /** Which prices a good has: the cheap ones their own, as far as the grade reckons with cents or they are whole euros. */
 const listOf = (id, prices, cents) => (GOODS[id].small && prices.small && (cents || prices.small.whole) ? prices.small : prices);
 
-/** What a grade reckons with. closed: topics the class has not had yet (storage/learned.js). -> { prices: of data/prices.js, rows: whether it multiplies, cents, shares: whether it divides, till, pays(good): what the stall may pay } */
+/** What a grade reckons with. closed: topics the class has not had yet (storage/learned.js). -> { prices: of data/prices.js, rows: whether it multiplies, cents, shares: whether it divides, till, pays(good): what the stall may pay, reach: how far class 1 reckons } */
 export function levelOf(grade, closed = []) {
     const number = Math.max(1, Math.round(Number(grade)) || 1), rows = number > 1 && !closed.includes(TIMES), cents = number > 2 && !closed.includes(MONEY);
     const prices = PRICES.findLast(({ from }) => from <= (rows ? cents ? number : Math.min(number, 4) : 1));
-    return { grade: number, prices, rows, cents, shares: rows && number > 1 && !closed.includes(DIVIDE), till: cents ? TILL.cents : TILL.euros, pays: (id) => listOf(id, prices, cents).pays };
+    return { grade: number, prices, rows, cents, shares: rows && number > 1 && !closed.includes(DIVIDE), till: cents ? TILL.cents : TILL.euros, reach: reachOf(number, closed), pays: (id) => listOf(id, prices, cents).pays };
 }
 
 /** The prices of the day. -> { [good]: { pays, asks } }, in cents */
@@ -58,12 +59,12 @@ function timesHow(many, one) {
 }
 
 /** What the stall pays for what the child brings. */
-export function sale(random, { id, many, pays }, { rows, cents }) {
+export function sale(random, { id, many, pays }, { rows, cents, reach }) {
     if (rows && many > 1) {
         const all = many * pays;
         return { text: `${counted(id, many)}, ich zahle je ${euros(pays)}. Was bekommst du?`, entry: moneyEntry(all), shown: `${many} · ${euros(pays)} = ${euros(all)}`, how: timesHow(many, pays), key: `sale:${many}x${pays}`, gives: all, chapter: TIMES };
     }
-    const more = cents ? integer(random, ...(pays < 100 ? [3, 9] : [11, 49])) * 10 : integer(random, 1, 5) * 100, all = pays + more; // who does not multiply yet, or has only one, gets two amounts
+    const more = cents ? integer(random, ...(pays < 100 ? [3, 9] : [11, 49])) * 10 : pick(random, [1, 2, 3, 4, 5].filter((one) => within(reach, pays / 100, pays / 100 + one))) * 100, all = pays + more; // who does not multiply yet, or has only one, gets two amounts
     return { text: `${counted(id, many)}: Ich zahle ${euros(pays)} und lege ${euros(more)} dazu. Was bekommst du?`, entry: moneyEntry(all), shown: `${euros(pays)} + ${euros(more)} = ${euros(all)}`, how: plusHow(pays, more), key: `sale:${pays}+${more}`, gives: all, chapter: null };
 }
 
@@ -73,8 +74,8 @@ export function help(random, level, goods) {
     return { ...HELP[pick(random, kinds)](random, level, GOODS[pick(random, goods)]), gives: 500 };
 }
 const HELP = {
-    count(random, { till, cents }) {
-        const all = cents ? integer(random, 12, 58) * 10 : integer(random, 6, 19) * 100, lies = laidWith(till, all).flatMap((one, i) => (i === 0 && one > till[1] ? laidWith(till.filter((kind) => kind < one), one) : [one])).sort((a, b) => b - a);
+    count(random, { till, cents, reach }) {
+        const all = cents ? integer(random, 12, 58) * 10 : integer(random, 6, Math.min(19, reach.most)) * 100, lies = laidWith(till, all).flatMap((one, i) => (i === 0 && one > till[1] ? laidWith(till.filter((kind) => kind < one), one) : [one])).sort((a, b) => b - a);
         let at = lies[0];
         const steps = lies.slice(1).map((one) => { const step = `${euros(at)} + ${euros(one)} = ${euros(at + one)}`; at += one; return step; });
         return { text: 'Zähl das Geld! Wie viel liegt da?', lies, entry: moneyEntry(all), shown: `Da liegen ${euros(all)}.`, how: steps.join('. ') + (steps.length ? '.' : ''), key: `count:${lies.join(',')}`, chapter: null };
