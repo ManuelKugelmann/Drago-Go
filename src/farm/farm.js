@@ -285,7 +285,7 @@ export async function openFarm({ friend, grade }) {
             place?.painted();
         }).catch((error) => { console.warn(error); goFlat(); });
         here = nextBed(farm, now()) ?? BEDS[0];
-        try { if (friend) live = mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, look: 'child', place: { name: 'meadow', much: LIGHTS[time].thrown }, onPaint: (at) => place?.painted(at) }); } catch (error) { console.warn(error); }
+        try { if (friend) live = mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, look: 'child', place: { name: 'meadow', much: LIGHTS[time].thrown }, onPaint: (at) => { place?.painted(at); return place?.moves() ? 0 : QUICK_MS; } }); } catch (error) { console.warn(error); }
         if (!live) star();
         const dry = letFall(canvas, sky, () => topScreenLately() !== screen);
         appear(screen, ready).then(() => {

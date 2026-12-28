@@ -14,7 +14,7 @@ import { hangLights } from '../parallax/light.js';
 import { createMeadow } from './meadow.js';
 import { asSignpost } from '../signpost.js';
 
-const HOP_MS = 800, BACK_MS = 500;
+const HOP_MS = 800, BACK_MS = 500, PLACE_RESTS = 33; // the last: from picture to picture while the dragon only breathes
 const TUFT_Z = 3; // the grass at the foot of the wall stands nearer than the wall itself
 const LOW = '(min-width: 480px) and (max-height: 480px)'; // a phone held sideways, as in asking.css
 
@@ -68,11 +68,11 @@ export function openAsking() {
         panel.classList.remove('waits');
     }).catch((error) => { console.warn(error); goFlat(); });
 
-    /** Draws the place; the things that lie over it move with the eye like everything at their distance. */
+    /** Draws the place; the things that lie over it move with the eye like everything at their distance. -> for how many ms it wants no new picture */
     function painted(now) {
         const shift = place?.painted(now);
-        if (!shift) return;
-        for (const [selector, z] of [['.asking-wall', BOARD_Z], ['.asking-tufts', TUFT_Z]]) { const thing = panel.querySelector(selector); if (thing) thing.style.translate = `${shift(z).toFixed(1)}px`; }
+        if (shift) for (const [selector, z] of [['.asking-wall', BOARD_Z], ['.asking-tufts', TUFT_Z]]) { const thing = panel.querySelector(selector); if (thing) thing.style.translate = `${shift(z).toFixed(1)}px`; }
+        return PLACE_RESTS;
     }
     // the question can be answered without the dragon, too
     Promise.all([greeter(), import('../dragons/canvas.js')]).then(([{ dragon, growth }, { mountDragon }]) => {
