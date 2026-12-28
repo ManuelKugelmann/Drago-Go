@@ -60,5 +60,5 @@ export const SPOTS = {
     nests: [{ x: 0.5, tall: 0.1 }, { x: 0.51, tall: 0.22 }],
     pantry: [{ x: 0.5, tall: 0.15 }],
     play: [{ x: 0.54, tall: 0.15 }, { x: 0.36, tall: 0.15 }],
-    nook: [{ x: 0.64, tall: 0.19 }, { x: 0.52, tall: 0.15 }],
+    nook: [{ x: 0.52, tall: 0.15 }], // before the hearth; elsewhere lanterns, lectern and slate are in the way
 };
