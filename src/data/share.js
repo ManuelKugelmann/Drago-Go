@@ -26,7 +26,7 @@ export const QUESTION = '.clear-ask:not([hidden], .farm-seeds)';
 // How much of a round is spent on questions: lovers, articles, compare, pairs, trio, clock, path and maze estimated from the length of a round, the others by the coder from what a round asks.
 export const GAMES_SHARE = {
     pyramid: 0.9, compare: 0.8, lovers: 0.85, articles: 0.85, trio: 0.6, clock: 0.85, gems: 0.5, pairs: 0.5, path: 0.8, maze: 0.6, kitchen: 0.8, sudoku: 1, bridge: 0.8, sentence: 0.85,
-    story: 0.9, builder: 0.5, ride: 0.5, race: 0.6, ember: 0.5, treasure: 0.85, double: 0.44, dig: 0.75, tidy: 0.75, slice: 0.7, gears: 0.8,
+    story: 0.9, builder: 0.5, ride: 0.5, race: 0.6, ember: 0.5, treasure: 0.85, double: 0.44, dig: 0.75, tidy: 0.75, slice: 0.7, gears: 0.8, hike: 0.75,
 };
 
 export const BETWEEN_TEXT = { hello: 'Erst ein paar Aufgaben, dann geht es hier weiter!' };

@@ -3,7 +3,7 @@
 export const WAYS = {
     name: 'Zum Markt',
     ask: 'Wie kommen wir zum Markt?',
-    foot: { name: 'Zu Fuß', legs: [{ id: 'path', from: 2 }, { id: 'ride', from: 2 }, { id: 'builder', from: 1, to: 1 }] },
+    foot: { name: 'Zu Fuß', legs: [{ id: 'path', from: 1 }, { id: 'hike', from: 1 }, { id: 'ride', from: 2 }, { id: 'builder', from: 1, to: 1 }] },
     cart: { name: 'Karrenweg' },
     train: { name: 'Bahnhof' },
 };

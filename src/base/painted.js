@@ -9,7 +9,7 @@ import { LANTERNS, lanternRack } from './lanterns.js';
 
 const WAIT = 1500; // ms the home waits for the pictures; later ones show the next time a thing is drawn
 // scripts/draw-toys.py; a game that is not here yet shows its drawn toy (toys.js)
-const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'sudoku', 'bridge', 'sentence', 'story', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'slice', 'tidy', 'gears', 'ball'];
+const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'sudoku', 'bridge', 'sentence', 'story', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'hike', 'slice', 'tidy', 'gears', 'ball'];
 const PAPERS = [0, 1, 2].flatMap((n) => [`paper-${n}`, `paper-${n}-lit`]);
 const FILES = {
     ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'starlamp', 'list', 'slate', 'book-red', 'book-blue', 'book-yellow', 'berry', 'map',

@@ -33,6 +33,7 @@ export const GAMES = [
     { id: 'race', art: 'game-ride', name: 'Drachenflug', parts: 'Drachen|flug', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./race/race.js') },
     { id: 'ember', art: 'game-ember', name: 'Funkenfluss', parts: 'Funken|fluss', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./ember/ember.js') },
     { id: 'treasure', art: 'ground-beach', name: 'Schatzkarte', parts: 'Schatz|karte', subjects: ['math'], fromGrade: 1, load: () => import('./treasure/treasure.js') },
+    { id: 'hike', art: 'ground-moss', name: 'Wanderkarte', parts: 'Wander|karte', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./hike/hike.js') },
     { id: 'double', art: 'encounter-ice', name: 'Schneeball-Doppel', parts: 'Schnee|ball-Doppel', subjects: ['math'], fromGrade: 1, load: () => import('./double/double.js') },
     { id: 'dig', art: 'start', name: 'Steinschatz', parts: 'Stein|schatz', subjects: ['math'], fromGrade: 1, load: () => import('./dig/dig.js') },
     { id: 'tidy', art: 'game-tidy', sky: true, inside: true, name: 'Aufräumhöhle', parts: 'Aufräum|höhle', subjects: ['math'], fromGrade: 1, load: () => import('./tidy/tidy.js') },

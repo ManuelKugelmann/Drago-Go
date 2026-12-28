@@ -1,0 +1,33 @@
+/* "Wanderkarte": a hiking map on old paper that lies on the moss (hike.js); the map itself is painted by sheet.js. --u: px between two crossings. */
+.game:has(.hike) { --ground: #1d3a35; }
+.hike { container-type: size; width: calc(100% + 2 * var(--game-side) - 16px); margin-inline: calc(8px - var(--game-side)); flex: 1; min-height: 0; }
+.hike-sheet { box-sizing: border-box; width: 100%; height: 100%; padding: 12px 14px 14px; display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); background: var(--sheet) center / 100% 100% no-repeat; }
+.hike-place { position: relative; min-width: 0; min-height: 0; cursor: pointer; touch-action: manipulation; }
+.hike-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hike-spots { position: absolute; inset: 0; pointer-events: none; }
+.game .hike-spot { position: absolute; width: 48px; height: 48px; min-width: 0; min-height: 0; padding: 0; border: 0; border-image: none; border-radius: 50%; background: none; box-shadow: none; transform: translate(-50%, -50%); }
+.game .hike-spot:focus-visible { outline: 3px solid var(--ring); outline-offset: -6px; }
+/* where we are: a dot on the crossing, and the dragon beside it, so that no way is covered; its feet are at the place it is put to */
+.hike-dot { position: absolute; width: calc(0.19 * var(--u)); height: calc(0.19 * var(--u)); margin: calc(-0.095 * var(--u)) 0 0 calc(-0.095 * var(--u)); box-sizing: border-box; border: 2.5px solid #7c3a1f; border-radius: 50%; background: #e5803f; pointer-events: none; }
+.hike-self { --wide: max(70px, 0.96 * var(--u)); position: absolute; width: var(--wide); height: calc(var(--wide) / 1.5); margin: calc(var(--wide) * -0.46) 0 0 calc(var(--wide) / -2); pointer-events: none; }
+.hike-self > canvas { display: block; width: 100% !important; height: 100% !important; }
+.hike-ring { position: absolute; box-sizing: border-box; width: calc(0.44 * var(--u)); height: calc(0.44 * var(--u)); margin: calc(-0.22 * var(--u)) 0 0 calc(-0.22 * var(--u)); border: 4px solid #5f8a3c; border-radius: 50%; pointer-events: none; }
+.hike-ring.off { border-color: #b4572f; border-style: dashed; }
+.hike-ring[hidden], .hike-scale[hidden] { display: none; }
+
+/* what the signs mean, written on the lower edge of the sheet */
+.hike-legend { list-style: none; margin: 0; padding: 7px 4px 0; border-top: 1.5px solid rgb(91 68 48 / 0.45); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 4px; color: #4a3625; font-size: 13px; line-height: 1.1; }
+.hike-legend li { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 26px; }
+.hike-legend i { flex: none; width: 26px; height: 26px; background: center / contain no-repeat; }
+.hike-legend span { min-width: 0; }
+.hike-scale { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding-inline: 6px; color: #4a3625; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hike-stroke { width: calc(0.115 * var(--u)); height: 4px; background: #93432b; }
+.hike-line { width: 22px; height: 8px; margin-left: 8px; border-top: 2px solid #a9713f; border-radius: 50%; }
+
+@container (max-width: 300px) { .hike-legend { grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: 12px; } .hike-legend i { width: 20px; height: 20px; } .hike-scale { font-size: 12px; } }
+/* a wide sheet: the signs stand beside the map */
+@container (min-aspect-ratio: 5 / 4) {
+    .hike-sheet { padding: 14px 20px 16px; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 132px; column-gap: 12px; }
+    .hike-legend { grid-template-columns: minmax(0, 1fr); align-content: center; border-top: 0; border-left: 1.5px solid rgb(91 68 48 / 0.45); padding: 0 0 0 12px; font-size: 15px; }
+    .hike-scale { grid-column: 1 / -1; }
+}

@@ -41,7 +41,7 @@ test('what waits behind it fits the place and the child, stays all day and chang
     assert.equal(seen.size, 3);
     const often = new Map(), days = 1800;
     for (let day = 0; day < days; day++) { const id = gameBehind({ class: 'park' }, tagOf('door:5:6', `day${day}`), IDS); often.set(id, (often.get(id) ?? 0) + 1); }
-    assert.ok(often.size === 6 && [...often.values()].every((count) => Math.abs(count - days / 6) < 60), 'every game as often as the others: ' + [...often.values()]);
+    assert.ok(often.size === 7 && [...often.values()].every((count) => Math.abs(count - days / 7) < 60), 'every game as often as the others: ' + [...often.values()]);
     const first = gamesFor({ subject: 'math' }, 1).map(({ id }) => id);
     for (const { at: [of] } of BEHIND) assert.ok(first.includes(gameBehind({ class: of }, tagOf(of, 'x'), first)), of);
     assert.equal(gameBehind({ class: 'library' }, 't1', []), null);

@@ -2,6 +2,7 @@
 import { MATHS_BY_GRADE } from '../data/curriculum.js';
 import { KIND_NAMES } from '../data/topics.js';
 import { DIG_FINDS } from '../data/dig.js';
+import { DIRECTIONS } from '../data/hike.js';
 import { hashText, seeded } from '../dragons/random.js';
 import { newRound as sorting } from '../games/articles/rules.js';
 import { newRound as bridges } from '../games/bridge/rules.js';
@@ -11,6 +12,7 @@ import { newRound as digging, said, shown as depthOf, told } from '../games/dig/
 import { added, newRound as doubling, question as doubled, shown } from '../games/double/rules.js';
 import { newRound as machines } from '../games/gears/rules.js';
 import { question as machineAsks, solution } from '../games/gears/why.js';
+import { newHike as hiking } from '../games/hike/rules.js';
 import { newRound as cooking, worked } from '../games/kitchen/rules.js';
 import { inSmall } from '../games/kitchen/orders.js';
 import { newRound as tunnels, reckoned, signText } from '../games/maze/rules.js';
@@ -106,6 +108,9 @@ const gameLists = [
     game('dig', 'math', 'Steinschatz', 'Wie tief liegt der Fund?', 1, (grade, random) => { const { band, clues } = digging({ grade, random }); return clues.map((clue) => ({
         question: [clue.flags.map(({ at }) => `Fahne bei ${depthOf(band, at)}.`).join(' '), said(band, clue)].filter(Boolean).join(' '), right: depthOf(band, clue.at), why: `${NAMES.get(clue.find)}. ${told(band, clue).replace('Hier ist nichts. ', '')}`,
     })); }),
+    ...[['math', 1], ['german', 1], ...WORD_GAMES.filter(([subject]) => subject !== 'german')].map(([subject, from]) => game(`hike-${subject}`, subject, 'Wanderkarte', 'Auf der Karte wird der Ort angetippt, zu dem der Drache gehen will. Richtig: wohin der Weg dort führt.', from, (grade, random) => hiking({ subject, grade, random, fit: { across: 5, down: 4, tall: 1 } }).tasks.map(({ text, spot }) => ({
+        question: text, right: spot.directions.map((direction) => DIRECTIONS[direction].german).join(', dann '),
+    })))),
     game('gears', 'math', 'Räderwerk', 'Räder und Hebel: Wohin, wie oft, wie schwer, an welchen Haken.', 1, (grade, random) => machines({ grade, random }).map((machine) => ({ ...machineRow(machine), why: solution(machine) }))),
     game('double', 'math', 'Schneeball-Doppel', 'Zwei gleiche Schneebälle werden einer.', 1, (grade, random) => { const round = doubling({ grade, random }); return round.values.slice(1).map((_, at) => {
         const { a, sum, choices } = doubled(random, round, at + 1);

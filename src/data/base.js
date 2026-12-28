@@ -11,8 +11,8 @@ export const PASTIMES = {
         asks: { kitchen: 'Hier riecht es so gut! Wollen wir kochen?', tidy: 'Hier steht so viel herum! Räumen wir auf?', slice: 'So viel leckeres Obst! Machen wir Salat?', compare: 'Schau, die Waage! Was wiegt wohl mehr?' },
     },
     nook: {
-        says: 'Ich blättere in den Büchern. Was da alles steht!', games: ['story', 'bridge', 'sentence', 'articles', 'sudoku', 'pyramid', 'trio', 'gems', 'clock'],
-        asks: { story: 'Ich blättere in den Büchern. Liest du mit?', ...Object.fromEntries(['sudoku', 'pyramid', 'trio', 'gems'].map((id) => [id, 'Hier liegen Brettspiele zum Knobeln. Spielst du mit?'])) },
+        says: 'Ich blättere in den Büchern. Was da alles steht!', games: ['story', 'bridge', 'sentence', 'articles', 'sudoku', 'pyramid', 'trio', 'gems', 'clock', 'hike'],
+        asks: { story: 'Ich blättere in den Büchern. Liest du mit?', hike: 'Hier liegt eine alte Wanderkarte! Findest du den Weg?', ...Object.fromEntries(['sudoku', 'pyramid', 'trio', 'gems'].map((id) => [id, 'Hier liegen Brettspiele zum Knobeln. Spielst du mit?'])) },
     },
     play: { says: 'Hier ist Platz zum Toben! Spielst du mit?', games: ['race', 'ride', 'double', 'ember', 'lovers'] },
     nests: { says: 'Hier ist es weich und still. Schön, dass du da bist!', games: ['pairs', 'story', 'lovers'] },
@@ -20,7 +20,7 @@ export const PASTIMES = {
     'cave-ice': { says: 'So viel Schnee! Was machen wir damit?', games: ['double', 'ride', 'builder'] },
     'cave-water': { says: 'Hörst du es plätschern? Komm, wir gehen los!', games: ['builder', 'path', 'bridge'] },
     'cave-desert': { says: 'Unter dem Sand liegt bestimmt etwas!', games: ['treasure', 'dig', 'trio'] },
-    'cave-forest': { says: 'Hier führen viele Wege durch das Moos.', games: ['path', 'maze', 'builder'] },
+    'cave-forest': { says: 'Hier führen viele Wege durch das Moos.', games: ['path', 'maze', 'hike', 'builder'] },
     'cave-mountain': { says: 'Im Berg gibt es so viel zu entdecken!', games: ['maze', 'dig', 'gears'] },
 };
 
