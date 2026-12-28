@@ -28,6 +28,7 @@ import { asSignpost, lightSigns, titleSign } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand } from './cells.js';
+import { helper } from '../greeter.js';
 import { createCompanion } from './companion.js';
 import { deckRise, freePlace, priceOf, pricesOf, relooked, rowPlan, spanPlan, thingAt, walkerSees, withThing } from './garden.js';
 import { isAsked, thingQuestion } from './garden-sums.js';
@@ -49,9 +50,9 @@ const SAID_MS = 2600, ROW_MS = 430, COUNTS_STAY = 2400, REST_MS = 250, FOLLOWS_M
 const FLY_MOST = 6; // so many pieces fly back into the purse one by one
 const warn = (error) => console.warn(error);
 
-/** friend: the dragon that goes along, or null; grade: the child's. Resolves when the child goes back. */
+/** friend: the dragon that goes along, or null: then another one does (greeter.js), and nothing is counted for it; grade: the child's. Resolves when the child goes back. */
 export async function openLand({ friend, grade }) {
-    const [stored, purseStored, keeper] = await Promise.all([load('land', null), load('materials', null), createKeeper({ load, update, earnStars, emit })]);
+    const [stored, purseStored, keeper, goes] = await Promise.all([load('land', null), load('materials', null), createKeeper({ load, update, earnStars, emit }), friend ?? helper()]);
     let land = validLand(stored, Math.floor(Math.random() * 2 ** 31)), have = validMaterials(purseStored);
     const ground = createGround(land.seed);
 
@@ -80,7 +81,7 @@ export async function openLand({ friend, grade }) {
         const grow = () => { view.grow = landGrowth(window.innerWidth, window.innerHeight); screen.style.setProperty('--grow', view.grow); screen.style.setProperty('--row', 'currentCSSZoom' in screen ? view.grow : 1); }; // the row grows by css zoom: only where its box is then measured on the glass
         grow();
         const painter = createPainter(canvas, { ground, seed: land.seed, time, light, snowLight: weathered(winterLight(time), sky).place, changed: () => show() });
-        const companion = createCompanion(screen, friend, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.footOf, nearOf: () => view.near * view.grow, far: () => view.near < 1, start: { x: START, y: ground.lawnAt(START) - 1 },
+        const companion = createCompanion(screen, goes, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.footOf, nearOf: () => view.near * view.grow, far: () => view.near < 1, start: { x: START, y: ground.lawnAt(START) - 1 },
             seenIn: (x, y) => (y >= ground.lawnAt(x) ? { name: SEEN_IN.below, much: 1 } : { name: SEEN_IN.above, much: LIGHTS[time].thrown }) });
         const purse = createPurse({ host: screen, sign }), signs = () => sign.getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);

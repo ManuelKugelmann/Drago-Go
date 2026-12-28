@@ -124,7 +124,6 @@
     background: radial-gradient(50% 140px at 50% calc(100% - 40px), rgb(255 170 84 / 0.8), rgb(240 140 70 / 0.42) 42%, rgb(220 120 70 / 0.14) 72%, transparent);
     mix-blend-mode: soft-light; scale: var(--fire, 0);
 }
-.quests-funkel { width: clamp(84px, 16dvh, 140px); }
 
 /* a very small phone, or one with large writing: one lantern below the other, its words beside it */
 @media (max-width: 300px) {

@@ -167,8 +167,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
         open.text.classList.remove('story-voice');
         if (bonus) {
             glad();
-            const dragon = document.querySelector('.game-dragon');
-            if (dragon) gather(dragon, { stars: bonus });
+            gather(document.querySelector('.game-say'), { stars: bonus });
             earnStars('read').catch(() => {});
             if (heard.lively) earnStars('lively').catch(() => {});
         }

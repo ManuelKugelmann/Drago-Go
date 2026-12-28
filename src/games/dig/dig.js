@@ -32,6 +32,7 @@ const NO_TEACH = { active: false, point() {}, done() {} };
 
 const SHARP = [2, 2, 1.5, 1.25]; // px of the screen per px of the page in the painting, at most, for each step of detail (fidelity.js)
 
+const HILL_AT = 100, HILL_UP = 12; // px: the hill on the left has its top so far from the window's edge, and so high over the ground
 export const options = { confirmLeave: true, quiet: true }; // it paints its own place (pit.js)
 
 export function start(stage, { friend, grade, random, fresh, say, nod, finish, teach = NO_TEACH, time, hour }) {
@@ -205,8 +206,8 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     async function paint() {
         const frame = stage.closest('.game'), reach = cut.reach();
         if (!frame || !reach) return;
-        const all = boxOf(frame), dragon = boxOf(frame.querySelector('.game-dragon') ?? frame);
-        const place = { width: all.width, height: all.height, ground: reach.ground - all.top, foot: reach.foot - all.top, feet: [dragon.left - all.left + dragon.width / 2, dragon.bottom - all.top] };
+        const all = boxOf(frame), hill = Math.min(HILL_AT, all.width * 0.2);
+        const place = { width: all.width, height: all.height, ground: reach.ground - all.top, foot: reach.foot - all.top, top: [hill, reach.ground - all.top - HILL_UP] };
         const now = JSON.stringify(place);
         if (now === painted) return;
         painted = now;

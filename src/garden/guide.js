@@ -1,18 +1,17 @@
 // The dragon that leads the child through the garden: it walks to the place that is spoken of, and what it says stands in a bubble
-// over its head. Without a dragon of its own the child has Funkel, the little star.
-import { paintFunkel } from '../adventure/funkel.js';
+// over its head.
 import { mountDragon } from '../dragons/canvas.js';
 import { SCENE } from '../data/garden.js';
 import { bubbleLeft } from './view.js';
 
-/** How high the dragon is and how wide its picture, in scene units; Funkel's size on the canvas, px; the bubble keeps so far from the edges, px. */
-const TALL = 150, WIDE = 290, FUNKEL = 120, AIR = 10;
+/** How high the dragon is and how wide its picture, in scene units; the bubble keeps so far from the edges, px. */
+const TALL = 150, WIDE = 290, AIR = 10;
 const WALK_MS = 1300;
 const FACE = { half: 52, up: 122, down: 40 }; // of a dragon that stands at a place: so far to its sides, from so high above its feet to so high, scene units
 
 const make = (tag, className) => Object.assign(document.createElement(tag), { className });
 
-/** friend: a dragon or null; thrown: how much of its colours the meadow throws back on it (data/light.js); others: the places of those who stand there, too. scene, viewport, unit(): of createStage(). below(): px of the screen the header takes. -> { stand(x, y), look(x), say(text, choices), quiet(), feet(), cheer(), think(), place(), stop() } */
+/** friend: a dragon with its growth; thrown: how much of its colours the meadow throws back on it (data/light.js); others: the places of those who stand there, too. scene, viewport, unit(): of createStage(). below(): px of the screen the header takes. -> { stand(x, y), look(x), say(text, choices), quiet(), feet(), cheer(), think(), place(), stop() } */
 export function createGuide({ scene, viewport, unit }, friend, below, thrown, others = []) {
     const node = make('div', 'garden-guide garden-dragon'), bubble = make('div', 'garden-bubble'), words = make('p', ''), skin = make('div', 'garden-skin');
     words.setAttribute('role', 'status');
@@ -21,12 +20,7 @@ export function createGuide({ scene, viewport, unit }, friend, below, thrown, ot
     scene.append(node, bubble);
     scene.querySelector('.garden-things')?.before(skin); // what can be chosen in the garden lies over it
     let live = null, at = [0, 0], middle = 0, walking = 0;
-    try { if (friend) live = mountDragon(node, friend, { growth: friend.growth, mood: 'happy', ground: true, lively: true, place: { name: 'meadow', much: thrown } }); } catch (error) { console.warn(error); }
-    if (!live) {
-        const star = Object.assign(make('canvas', 'garden-funkel'), { width: FUNKEL * 2, height: FUNKEL * 2 });
-        paintFunkel(star, FUNKEL, FUNKEL, FUNKEL * 0.48);
-        node.append(star);
-    }
+    try { live = mountDragon(node, friend, { growth: friend.growth, mood: 'happy', ground: true, lively: true, place: { name: 'meadow', much: thrown } }); } catch (error) { console.warn(error); }
     live?.feel(skin, undefined, { quiet: () => bubble.hidden || bubble.classList.contains('garden-asks') }); // poked and stroked, but not while a riddle or a choice is open
     /** The bubble stays on the screen when the place in the middle is the one spoken of; its tip points at the dragon. */
     function place() {

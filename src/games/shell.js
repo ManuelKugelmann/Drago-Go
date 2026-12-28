@@ -16,10 +16,10 @@
 // A game that shows a live dragon of its own (mountDragon) names it with speaker(live): its mouth moves with the bubble;
 // `around` is what the picture throws back on it, for options.place of mountDragon.
 // count(...things) lays what the game counts (the lamps of its rounds, a place) into the lower edge of the bubble: one thing to look at, not signs of their own.
-// watch(thing) lets the dragon in the head look at a thing the child touches; glad() makes it happy (call it before say()),
+// watch(thing) lets the dragon look at a thing the child touches; glad() makes it happy (call it before say()),
 // nod() is its small yes for a right step.
-// A screen may export `options`: ownDragon – the dragon stands in the scene of the game, so the bubble in the head points down to it;
-//     in every other game the dragon stands in the head beside its bubble, and glad() makes it hop;
+// A screen may export `options`: ownDragon – the game shows the dragon itself in its scene, and the bubble in the head points down to it;
+//   stands – [{ on, x, y, high }]: the dragon stands there in the game's picture (company.js, stand.js); a game with neither, as its board is seen from above, shows it at the end of the round only;
 //   quiet – nothing moves in the painting behind it (data/ambient.js): it paints its own place, or needs quick eyes;
 //   homeLand – it plays in the home of the dragon's kind: the painting of that land (data/scenes.js) hangs behind it and behind the end of the round, instead of the game's own;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
@@ -39,22 +39,18 @@ import { asSignpost } from '../signpost.js';
 import './shell.css';
 import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
-import { fidelity } from '../fidelity.js';
 import { fitWords } from '../fit-words.js';
 import { arrive, gather, ring, unring } from '../motion.js';
-import { lookAt } from '../motion-steps.js';
+import { createCompany } from './company.js';
 import { createFresh } from './fresh.js';
 import { createHand, tapOn } from './hand.js';
 import { growWithWindow } from './zoom.js';
 
 const END_WAIT_MS = 900; // the buttons at the end take no tap for so long
-const GAP = { full: 50, light: 120 }; // ms between two pictures of the dragon in the head: it is small, and the game needs the device more
 const FEW = 12; // letters: a call as short as this ("Super!") is written large
 const READABLE = 14; // px: where a game gives shorter wordings, one of them is taken before the writing gets smaller than this
-const LOOK_REACH = 220, LOOK_MS = 1100; // px at which the dragon looks fully at a thing, ms until it looks at the child again
 const STEP_MS = 3800, STEP_HAND_MS = 400; // a step of the game's explanation: its line can be read and the hand shows its way once; the hand comes a moment after the ring
 const IDLE_MS = 6000; // a first game is explained again when nothing has happened for so long
-const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
 export function openShell(game, screen, { friend, grade, seen = true, learned, fresh = createFresh(), keepShown = () => {}, leg = false, world = {} }) {
     return new Promise((done) => {
@@ -71,8 +67,8 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         frame.setAttribute('aria-modal', 'true');
         frame.setAttribute('aria-labelledby', 'game-title');
         overlay.innerHTML = `
+            <div class="game-dragon" aria-hidden="true" hidden></div>
             <header class="game-head">
-                <div class="game-dragon" aria-hidden="true"></div>
                 <h2 id="game-title"></h2>
                 <p class="game-say" role="status"></p>
                 <div class="game-count"></div>
@@ -115,7 +111,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         const show = (wordings) => {
             const before = words.textContent, tries = [wordings].flat();
             const text = tries.find((each, at) => { write(each); return at === tries.length - 1 || reads(); });
-            if (text && text !== before) speak(asking ? cheering : talker ?? inScene ?? cheering, text);
+            if (text && text !== before) speak(asking ? cheering : company.live() ?? inScene ?? cheering, text);
         };
         // The bubble has a fixed height (--head-high in shell.css), so nothing under it ever jumps.
         // its width changes with the window, with the game that moves in, and at the end of a round
@@ -181,29 +177,10 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         $('#game-title').textContent = (game.parts ?? game.name).replaceAll('|', '\u00ad'); // may break at the joints of the word
         asSignpost($('.game-close'));
 
-        // The dragon in the head.
-        let talker = null;
         let inScene = null; // the live dragon of a game that shows its own (speaker): its mouth moves with the bubble
-        function company(here) {
-            talker?.destroy();
-            talker = null;
-            $('.game-dragon').hidden = !here;
-            if (!here) return;
-            talker = mountDragon($('.game-dragon'), friend, { mood: 'happy', growth: friend.growth, gap: GAP[fidelity()], place: around });
-        }
-        const glad = () => (talker ?? inScene)?.action('happy'); // before say(): any other action shuts a talking mouth
-        const nod = () => (talker ?? inScene)?.action('nod'); // a small yes; it runs beside talking and cheering
-        // The dragon in the head looks at the thing the child touches, then at the child again.
-        let looking = 0;
-        function watch(thing) {
-            const canvas = $('.game-dragon canvas')?.getBoundingClientRect(), to = thing?.getBoundingClientRect();
-            if (!talker || !canvas?.width || !to) return;
-            const head = talker.head?.() ?? { x: 0.5, y: 0.35 };
-            clearTimeout(looking);
-            const look = lookAt({ x: canvas.left + head.x * canvas.width, y: canvas.top + head.y * canvas.height }, { x: to.left + to.width / 2, y: to.top + to.height / 2 }, LOOK_REACH);
-            talker.set({ look: { x: Math.max(-LOOK_SIDE, Math.min(LOOK_SIDE, look.x)), y: look.y } });
-            looking = setTimeout(() => talker?.set({ look: 'child' }), LOOK_MS);
-        }
+        const company = createCompany(overlay, friend, options.stands, around), { watch } = company;
+        const glad = () => (company.live() ?? inScene)?.action('happy'); // before say(): any other action shuts a talking mouth
+        const nod = () => (company.live() ?? inScene)?.action('nod'); // a small yes; it runs beside talking and cheering
 
 
         // At the end of a round the dragon stands there large: glad, or curious about another try. So it does when it asks about leaving.
@@ -230,8 +207,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             stopGrowing();
             painting.stop();
             refit.disconnect();
-            clearTimeout(looking);
-            company(false);
+            company.go();
             calmDown();
             frame.remove();
             done({ won, ended, there, ...(made ? { made } : {}) });
@@ -266,7 +242,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             hand.hide();
             ask(false); // a round that ends by itself answers the question
             calmDown();
-            company(false);
+            company.go();
             overlay.classList.add('game-over');
             $('.game-stage').replaceChildren();
             count();
@@ -295,7 +271,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             $('.game-cheer').hidden = true;
             calmDown();
             overlay.classList.remove('game-over');
-            company(!options.ownDragon);
+            company.come();
             $('.game-close').hidden = false;
             $('.game-stage').replaceChildren();
             count();
@@ -318,7 +294,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             $('.game-close').hidden = asking;
             $('.game-cheer').hidden = !asking;
             calmDown();
-            company(!asking && !options.ownDragon);
+            if (asking) company.go(); else company.come();
             if (asking) { cheer(false, true); arrive([...$('.game-leave').children], 1); }
             show(asking ? 'Willst du aufhören? Dann fängt das Spiel beim nächsten Mal von vorn an.' : said);
             if (asking) $('.game-stay').focus();

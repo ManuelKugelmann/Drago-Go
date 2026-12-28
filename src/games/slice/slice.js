@@ -20,9 +20,9 @@ const TAP_ANGLE = -0.45; // a tap cuts, too: along this line
 const MOVED = 7;         // px a finger goes before it cuts; less is a tap
 const CHEERS = ['', '', 'Zwei auf einen Schnitt!', 'Drei auf einen Schnitt!', 'Was für ein Schnitt!'];
 
-export const options = { strips: true };
+export const options = { strips: true, stands: [{ on: '.slice-view', x: 0.2, y: 0.8, high: 190, slow: true }] };
 
-export function start(stage, { friend, grade, random, fresh, say, glad = () => {}, nod = () => {}, finish, count, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, fresh, say, glad = () => {}, nod = () => {}, finish, count, teach = NO_TEACH, fruits = null }) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const root = document.createElement('div');
     root.className = 'slice';
@@ -35,7 +35,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
     way.node.classList.add('slice-bowls');
     count(way.node); // in the bubble's lower edge
     const scene = createScene(canvas), pacer = createPacer(), pace = createDevicePace('slice');
-    const run = createRun({ orders: createOrders({ subject: friend.subject, grade, random, fresh, closed: closed() }), grade, random, calm });
+    const run = createRun({ orders: createOrders({ subject: friend.subject, grade, random, fresh, closed: closed() }), grade, random, calm, fruits }); // fruits: the child's own harvest flies along (sim.js: kindsFor)
 
     function fit() {
         const width = canvas.clientWidth, height = canvas.clientHeight, box = canvas.getBoundingClientRect(), under = $('.slice-top').getBoundingClientRect(), zoom = box.width / width || 1;
@@ -70,7 +70,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
         if (note.kind !== 'end') return;
         rest();
         const won = isWon(run.made), of = `${run.made} von ${BOWLS} Schüsseln voll`;
-        finish(won, won ? `${of}. Das gibt Obstsalat! ${friend.name} freut sich.` : `${of}. Mit ${NEEDED} gibt es Obstsalat. Nochmal?`);
+        finish(won, won ? `${of}. Das gibt Obstsalat! ${friend.name} freut sich.` : `${of}. Mit ${NEEDED} gibt es Obstsalat. Nochmal?`, null, { bowl: run.pieces }); // bowl: the pieces in the bowls that were made, for who makes a meal of it
     }
 
     function picture(ms, anew) {
@@ -132,7 +132,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
 
     sizes.observe(canvas);
     fit();
-    fetchPictures(seenAt(scene)).then((pictures) => {
+    fetchPictures(seenAt(scene), run.pool).then((pictures) => {
         if (run.done || !canvas.isConnected) { dropPictures(pictures); return; }
         scene.art = pictures;
         fit();

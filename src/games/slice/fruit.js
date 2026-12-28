@@ -10,8 +10,13 @@ const LOOKS = {
     plum: { skin: ['#a08fb6', '#6c5786', '#43345e'], flesh: ['#e3a64a', '#d98d58'], juice: '#c9547a', rx: 1.06, ry: 0.98 },
     lemon: { skin: ['#f7e7a2', '#e2c257', '#b38e3c'], flesh: ['#f7e27a', '#fbf3c8'], juice: '#f5e06a', rx: 1.12, ry: 0.93 },
     peach: { skin: ['#fad9ac', '#e5a373', '#b96a52'], flesh: ['#f8c878', '#f5dba0'], juice: '#f6bd6c', rx: 1.03, ry: 1 },
+    // the child's own harvest (sim.js: OWN_KINDS). thing: its picture is the thing's own (pictures.js), not a square: [how many radii wide, where its middle lies]. The hazelnut is drawn: its picture is too flat to carry a number.
+    fig: { skin: ['#a9728c', '#7d3a4d', '#4d2434'], flesh: ['#c9536a', '#ecc3b0'], juice: '#c9536a', rx: 0.74, ry: 1.04, thing: [1.5, 0] },
+    nut: { skin: ['#c79a66', '#8f5d34', '#5c3a20'], flesh: ['#ecd6a8', '#d9b97c'], juice: '#e7d2a2', rx: 0.98, ry: 1 },
+    berry: { skin: ['#ee8f84', '#c23a3c', '#7e2630'], flesh: ['#e8707a', '#f6c4c0'], juice: '#d8404e', rx: 0.9, ry: 0.9, thing: [1.8, -0.275] },
 };
-export const KINDS = Object.keys(LOOKS);
+const BARE = ['kiwi', 'lemon', 'fig', 'nut']; // no stalk
+const DULL = ['kiwi', 'peach', 'fig', 'nut']; // no shine
 // The pictures: half as wide as so many radii; the bowl: its middle and how large its picture is, counted in half its own width.
 const HALF = 240 / 170, BOWL = { x: 240 / 230, y: 64 / 230, wide: 480 / 230, high: 264 / 230 };
 const ROTTEN = { flesh: ['#7d6a48', '#59482f'], juice: '#8a7a4c' };
@@ -39,6 +44,12 @@ function outline(ctx, kind, scale = 1) {
             if (side === down) { ctx.bezierCurveTo(...tip); ctx.bezierCurveTo(...round, 0, down * y); } // from a tip to the middle
             else { ctx.bezierCurveTo(...round.slice(2), ...round.slice(0, 2), ...tip.slice(4)); ctx.bezierCurveTo(...tip.slice(2, 4), ...tip.slice(0, 2), side * x * 1.06, 0); }
         }
+    } else if (kind === 'nut') { // round below, a tip above
+        ctx.moveTo(0, -y * 1.04);
+        ctx.bezierCurveTo(x * 0.5, -y * 0.86, x, -y * 0.5, x, y * 0.12);
+        ctx.bezierCurveTo(x, y * 0.76, x * 0.56, y, 0, y);
+        ctx.bezierCurveTo(-x * 0.56, y, -x, y * 0.76, -x, y * 0.12);
+        ctx.bezierCurveTo(-x, -y * 0.5, -x * 0.5, -y * 0.86, 0, -y * 1.04);
     } else ctx.ellipse(0, 0, x, y, 0, 0, TURN);
     ctx.closePath();
 }
@@ -75,6 +86,13 @@ const SKINS = { // what makes each skin its own, painted under the light
     kiwi(ctx, hand) { for (let i = 0; i < 260; i++) { const x = hand() * 2.2 - 1.1, y = hand() * 2 - 1; ctx.strokeStyle = `rgb(${hand() < 0.5 ? '70 50 32' : '214 184 138'} / ${0.16 + hand() * 0.2})`; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.05 + hand() * 0.05, y + (hand() - 0.4) * 0.07); ctx.stroke(); } },
     plum(ctx) { glow(ctx, -0.3, -0.1, 1, '176 172 220', 0.4); ctx.strokeStyle = 'rgb(40 26 70 / 0.4)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(0.1, -1); ctx.quadraticCurveTo(0.62, -0.1, 0.24, 1); ctx.stroke(); },
     lemon(ctx, hand) { for (let i = 0; i < 90; i++) { ctx.fillStyle = `rgb(${hand() < 0.5 ? '176 136 30' : '255 246 180'} / ${0.12 + hand() * 0.14})`; ctx.beginPath(); ctx.arc(hand() * 2.2 - 1.1, hand() * 2 - 1, 0.014 + hand() * 0.018, 0, TURN); ctx.fill(); } },
+    fig(ctx, hand) { glow(ctx, 0.2, 0.5, 0.9, '150 110 60', 0.35); for (let i = 0; i < 26; i++) { ctx.fillStyle = 'rgb(52 24 36 / 0.55)'; ctx.beginPath(); ctx.arc((hand() * 2 - 1) * 0.6, (hand() * 2 - 1) * 0.9, 0.022, 0, TURN); ctx.fill(); } },
+    nut(ctx, hand) { // the grain runs to the tip; below, the pale spot where it sat in its husk
+        for (let i = 0; i < 26; i++) { const x = (hand() * 2 - 1) * 0.95; ctx.strokeStyle = `rgb(${hand() < 0.5 ? '84 50 26' : '226 186 132'} / ${0.14 + hand() * 0.16})`; ctx.lineWidth = 0.02 + hand() * 0.03; ctx.beginPath(); ctx.moveTo(x, 0.8); ctx.quadraticCurveTo(x * 1.15, -0.1, x * 0.12, -1); ctx.stroke(); }
+        ctx.fillStyle = '#dcc49a'; ctx.beginPath(); ctx.ellipse(0, 1.02, 0.6, 0.3, 0, 0, TURN); ctx.fill();
+        ctx.strokeStyle = 'rgb(110 74 44 / 0.5)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.ellipse(0, 1.02, 0.6, 0.3, 0, Math.PI, TURN); ctx.stroke();
+    },
+    berry(ctx) { glow(ctx, 0.3, 0.45, 0.9, '150 30 50', 0.5); },
     peach(ctx) { glow(ctx, 0.35, -0.15, 1.05, '205 72 62', 0.75); ctx.strokeStyle = 'rgb(150 62 50 / 0.38)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(-0.05, -1); ctx.quadraticCurveTo(-0.6, 0, -0.12, 1); ctx.stroke(); },
 };
 
@@ -104,7 +122,7 @@ function leaf(ctx, x, y, turn, long) {
 }
 
 function stem(ctx, kind) {
-    if (kind === 'kiwi' || kind === 'lemon') return;
+    if (BARE.includes(kind)) return;
     const y = kind === 'apple' ? -0.82 : -0.94;
     if (kind !== 'melon') leaf(ctx, 0.03, y - 0.1, -0.35, 0.52);
     ctx.lineCap = 'round';
@@ -156,8 +174,13 @@ function brushed(ctx, [light, , dark], hand) {
 
 /** A fruit from outside. art: its picture, if there is one */
 export function paintWhole(ctx, kind, art) {
+    if (art && LOOKS[kind].thing) {
+        const [wide, middle] = LOOKS[kind].thing, high = (wide * art.height) / art.width;
+        ctx.drawImage(art, -wide / 2, middle - high / 2, wide, high);
+        return;
+    }
     if (art) { ctx.drawImage(art, -HALF, -HALF, HALF * 2, HALF * 2); return; }
-    const { skin } = LOOKS[kind], hand = handOf(kind), dull = kind === 'kiwi' || kind === 'peach';
+    const { skin } = LOOKS[kind], hand = handOf(kind), dull = DULL.includes(kind);
     ctx.save();
     outline(ctx, kind);
     ctx.save();
@@ -194,6 +217,9 @@ const FACES = { // what is seen inside; the skin's rim and the flesh are there a
         for (let i = 0; i < 34; i++) { const turn = (i / 34) * TURN, far = 0.38 + hand() * 0.12; ctx.fillStyle = '#2c2a22'; ctx.beginPath(); ctx.ellipse(Math.cos(turn) * far, Math.sin(turn) * far * 0.88, 0.042, 0.02, turn, 0, TURN); ctx.fill(); }
     },
     plum: (ctx) => stone(ctx, 0.32, 0.4),
+    fig(ctx, hand) { glow(ctx, 0, 0, 0.6, '236 150 150', 0.5); for (let i = 0; i < 60; i++) { const turn = hand() * TURN, far = 0.12 + hand() * 0.5; ctx.fillStyle = 'rgb(246 226 180 / 0.85)'; ctx.beginPath(); ctx.ellipse(Math.cos(turn) * far * 0.7, Math.sin(turn) * far, 0.02, 0.035, turn, 0, TURN); ctx.fill(); } },
+    nut(ctx) { ctx.strokeStyle = 'rgb(150 110 60 / 0.55)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(0, -0.8); ctx.quadraticCurveTo(0.1, 0, 0, 0.8); ctx.stroke(); }, // the two halves of the kernel
+    berry(ctx) { glow(ctx, 0, 0, 0.5, '252 226 220', 0.7); },
     peach(ctx) { glow(ctx, 0, 0, 0.62, '200 70 60', 0.6); stone(ctx, 0.34, 0.42); },
 };
 

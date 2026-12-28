@@ -1,7 +1,6 @@
 // "Drachenacker": the small farm behind the garden. In the beds the child sows, waters, weeds and harvests together with a dragon; at every work the dragon asks what
 // belongs to it (data/nature.js) or something of its own subject. What a bed wants is seen in the bed itself. Rules: care/crops.js; the place: place.js.
 import './farm.css';
-import { paintFunkel } from '../adventure/funkel.js';
 import { topScreenLately } from '../back.js';
 import { element } from '../base/dom.js';
 import { build, buildsShown, lacks } from '../care/builds.js';
@@ -23,6 +22,7 @@ import { earnStars } from '../garden/earn.js';
 import { createKeeper } from '../home/keeper.js';
 import { appear } from '../kit/appear.js';
 import { isWinter, winterLight } from '../kit/winter.js';
+import { helper } from '../greeter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
 import { skyOutside } from '../map/outdoors.js';
@@ -39,14 +39,14 @@ import { lackLine, priceLabel, priceSign } from './prices.js';
 import { openPump } from './pump.js';
 
 const SOAK_MS = 600, RAIN_SAID = 2800, OF_THE_WEATHER = 0.25; // until rain has wetted a bed; how long it is said; so many questions are about the weather while it rains
-const LOOK_AGAIN = 5000, FUNKEL = 150, STAR_MS = 66, QUICK_MS = 33;
+const LOOK_AGAIN = 5000, STILL_MS = 66, QUICK_MS = 33;
 const UNDER = 16; // so far below the dragon's feet a bubble begins that hangs below it, px
 const NAMES = { sow: 'hier säen', water: 'gießen', weed: 'Unkraut zupfen', harvest: 'ernten', clear: 'wegräumen' };
 const isSite = (id) => Object.hasOwn(BUILDS, id);
 
-/** friend: the dragon that helps, with its `growth`, or null: then Funkel does; grade: the child's. Resolves when the child goes back. */
+/** friend: the dragon that helps, with its `growth`, or null: then another one does (greeter.js), and nothing is counted for it; grade: the child's. Resolves when the child goes back. */
 export async function openFarm({ friend, grade }) {
-    const now = () => Date.now(), [stored, gathered, keeper] = await Promise.all([load('farm', null), load('materials', null), createKeeper({ load, update, earnStars, emit })]);
+    const now = () => Date.now(), [stored, gathered, keeper, helps] = await Promise.all([load('farm', null), load('materials', null), createKeeper({ load, update, earnStars, emit }), friend ?? helper()]);
     let farm = validFarm(stored, now()), purse = validMaterials(gathered);
 
     return new Promise((done) => {
@@ -291,12 +291,10 @@ export async function openFarm({ friend, grade }) {
             if (!chosen && !over) say(FARM.wants[bedAt(farm, next, now()).wants] ?? '');
         }
 
-        function star() {
-            const picture = Object.assign(element('canvas'), { width: FUNKEL * 3, height: FUNKEL * 2 });
-            spot.append(picture);
-            spot.style.setProperty('--dragon-floor', '80%'); // it hovers a little
-            paintFunkel(picture, FUNKEL * 1.5, FUNKEL, FUNKEL * 0.48);
-            loop = createLoop((at) => { place?.painted(at); return place?.moves() ? QUICK_MS : STAR_MS; }, () => topScreenLately() !== screen);
+        /** The dragon paints the place along with itself; where none could be mounted the place goes on alone. */
+        function alone() {
+            spot.append(element('canvas'));
+            loop = createLoop((at) => { place?.painted(at); return place?.moves() ? QUICK_MS : STILL_MS; }, () => topScreenLately() !== screen);
             loop.start();
         }
         const goFlat = () => { place = null; shown.clear(); screen.classList.remove('deep'); for (const button of buttons.values()) button.style.cssText = ''; for (const button of sites.values()) button.style.cssText = ''; show(); showSites(); };
@@ -311,8 +309,8 @@ export async function openFarm({ friend, grade }) {
             place?.painted();
         }).catch((error) => { console.warn(error); goFlat(); });
         here = nextBed(farm, now()) ?? BEDS[0];
-        try { if (friend) live = mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, look: 'child', place: { name: 'meadow', much: LIGHTS[time].thrown }, onPaint: (at) => { place?.painted(at); return place?.moves() ? 0 : QUICK_MS; } }); } catch (error) { console.warn(error); }
-        if (!live) star();
+        try { live = mountDragon(spot, helps, { mood: 'happy', growth: helps.growth, ground: true, look: 'child', place: { name: 'meadow', much: LIGHTS[time].thrown }, onPaint: (at) => { place?.painted(at); return place?.moves() ? 0 : QUICK_MS; } }); } catch (error) { console.warn(error); }
+        if (!live) alone();
         const dry = letFall(canvas, sky, () => topScreenLately() !== screen);
         appear(screen, ready).then(() => {
             if (over) return;

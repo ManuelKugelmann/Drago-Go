@@ -37,11 +37,11 @@ export const QUESTS = [
 
 /**
  * The very first day of a child without a dragon: these goals in this order instead of a draw, so the board
- * shows what to do first. `welcome` is what Funkel says that day; {name}: the child's.
+ * shows what to do first. `welcome` is what the dragon says that day; {name}: the child's.
  */
 export const FIRST_DAY = {
     goals: ['find-first', 'tasks-10', 'berries-5'],
-    welcome: 'Hallo{name}! Ich bin Funkel, der kleine Stern. Schaffst du heute drei Ziele?',
+    welcome: 'Hallo{name}! Schön, dass du da bist. Schaffst du heute drei Ziele?',
 };
 
 /** What a finished goal of tasks gives: berries are only had for tasks. The stars every goal gives come through earnStars('quest'). */

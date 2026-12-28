@@ -138,8 +138,8 @@ function wall(ctx, { width, height, ground, foot, layers }, art) {
     else { trace(ctx, width, turf); ctx.strokeStyle = '#5f8a3c'; ctx.lineWidth = 7; ctx.stroke(); }
 }
 
-/** The land and the hill, from the top of the window down to the ground. feet: where the dragon stands, [x, y]. */
-function land(ctx, { width, ground, feet }, far, near) {
+/** The land and the hill, from the top of the window down to the ground. top: where the hill on the left has its top, [x, y]. */
+function land(ctx, { width, ground, top }, far, near) {
     const sky = ctx.createLinearGradient(0, 0, 0, ground);
     sky.addColorStop(0, '#9dbfd8');
     sky.addColorStop(1, '#e8ddc0');
@@ -149,11 +149,11 @@ function land(ctx, { width, ground, feet }, far, near) {
         const by = Math.max(LEAST, width / far.width), left = Math.min(0, Math.max(width - far.width * by, width * 0.72 - LAND.tower * by));
         ctx.drawImage(far, left, ground + 8 - LAND.base * by, far.width * by, far.height * by);
     }
-    if (near) ctx.drawImage(near, feet[0] - HILL.middle * NEAR, feet[1] - 5 - HILL.top * NEAR, near.width * NEAR, near.height * NEAR);
+    if (near) ctx.drawImage(near, top[0] - HILL.middle * NEAR, top[1] - 5 - HILL.top * NEAR, near.width * NEAR, near.height * NEAR);
 }
 
 /**
- * Paints the pit. place: { width, height, ground, foot, feet }: px of the game's frame, where the ground and the cut's lowest depth lie in it.
+ * Paints the pit. place: { width, height, ground, foot, top }: px of the game's frame, where the ground and the cut's lowest depth lie in it.
  * layers: [{ id, from }], from: the share of the depth it begins at. time, hour: of the shell. Through when it is painted.
  */
 export async function paintPit(canvas, place, layers, { time = 'day', hour = null, most = 2 } = {}) {
