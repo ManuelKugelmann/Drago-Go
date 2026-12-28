@@ -1,7 +1,7 @@
 """A second and third picture of things of which many stand side by side in the adventure levels, out of the paintings we have.
 
   python scripts/more-of-a-kind.py    writes public/art/adventure/snow-fir-2.webp and snow-fir-3.webp (the map's spruce and fir with snow on them),
-                                      cave-stalagmite-2.webp (another group) and desert-palm-2.webp (leaning)
+                                      cave-stalagmite-2.webp (another group)
 """
 from pathlib import Path
 
@@ -59,13 +59,6 @@ def moved(values, at_down, at_across):
     return out
 
 
-def leaning_palm(values):
-    down, across = np.mgrid[:SIZE, :SIZE].astype(float)
-    rise = np.clip((0.97 * SIZE - down) / SIZE, 0, 1)
-    middle = 0.44 * SIZE + 0.24 * SIZE * rise ** 1.6
-    return moved(values, down + (across - middle) * 0.2 * np.clip(rise * 2, 0, 1), 0.5 * SIZE + (across - middle) * 1.12)
-
-
 def other_stones(values):
     """Every spire of another height, and the group the other way round."""
     down, across = np.mgrid[:SIZE, :SIZE].astype(float)
@@ -77,5 +70,4 @@ def other_stones(values):
 if __name__ == '__main__':
     save(snowed(read('sprites/tree-spruce'), SPRUCE, 0.5, 4), 'snow-fir-2')
     save(snowed(read('sprites/tree-fir'), FIR, 0.5, 9), 'snow-fir-3')
-    save(leaning_palm(read('adventure/desert-palm')), 'desert-palm-2')
     save(other_stones(read('adventure/cave-stalagmite')), 'cave-stalagmite-2')

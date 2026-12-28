@@ -2,7 +2,7 @@
 
   python scripts/bend-plants.py [folder]     writes into public/art: sprites/tree-beech.webp (the poplar, grown broad), sprites/tree-elm.webp (the linden, higher and narrower)
                                              encounter/reeds-2.webp (reeds in the wind: low on one side, the high ones lean over)
-                                             adventure/desert-palm-3.webp (a young palm: a short trunk that bends) and cave-stalagmite-3.webp (high at the right, low at the left)
+                                             adventure/cave-stalagmite-3.webp (high at the right, low at the left)
 """
 import sys
 from pathlib import Path
@@ -34,11 +34,6 @@ def windy(u, v):
     up = np.clip(1 - v, 0, 1); root = 0.44 + (u - 0.44 - 0.20 * up ** 1.8) / 1.02; high = 0.66 + 0.34 * np.clip((root - 0.05) / 0.5, 0, 1) - 0.12 * np.clip((root - 0.72) / 0.28, 0, 1); return root, 1 - up / high
 
 
-def young(u, v):
-    """The palm with less than half its trunk, which leans to the left and rises again."""
-    up = np.clip(1 - v, 0, 1); root = np.where(v > 0.86, 0.86 + (v - 0.86), np.where(v > 0.74, 0.56 + (v - 0.74) * 0.30 / 0.12, (v - 0.74) * 0.98 + 0.56)); return 0.5 + (u - 0.53 + 0.10 * np.sin(np.clip(up / 0.5, 0, 1) * np.pi / 2)) / 1.02, root
-
-
 def uneven(u, v):
     """Stalagmites of other heights: from low at the left to high at the right, closer together there."""
     root = u + 0.05 * np.sin(u * 2 * np.pi); high = 0.62 + 0.62 * np.clip((root - 0.30) / 0.45, 0, 1) ** 1.3 + 0.12 * np.sin(root * 11); return root, 1 - np.clip(1 - v, 0, 1) / high
@@ -46,7 +41,7 @@ def uneven(u, v):
 
 # which picture out of which, how, its own chance, its size, above which row it is loose
 PLANTS = {'sprites/tree-beech': ('sprites/tree-poplar', beech, 3, (384, 384), 0.7), 'sprites/tree-elm': ('sprites/tree-linden', elm, 8, (384, 384), 0.7), 'encounter/reeds-2': ('encounter/reeds', windy, 5, (380, 399), 0.9),
-          'adventure/desert-palm-3': ('adventure/desert-palm', young, 6, (384, 384), 0.6), 'adventure/cave-stalagmite-3': ('adventure/cave-stalagmite', uneven, 9, (384, 384), 0.75)}
+          'adventure/cave-stalagmite-3': ('adventure/cave-stalagmite', uneven, 9, (384, 384), 0.75)}
 
 if __name__ == '__main__':
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else ART
