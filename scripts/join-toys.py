@@ -185,7 +185,14 @@ def double():
     return Toy().put('kit/snow-0', 37, 90, 66).put('kit/snow-0', 80, 93, 34, turn=40)
 
 
-TOYS = [pyramid, clock, compare, lovers, articles, sentence, story, trio, gems, pairs, path, maze, kitchen, sudoku, bridge, builder, treasure, double]
+def slice():  # the game's name; Python's own slice() is not used in here
+    """The full bowl of "Obstsalat" (draw-fruit.py), whole fruit behind the cut ones."""
+    bowl = [Image.open(ART / f'slice/bowl-{side}.webp').convert('RGBA').resize((round(99 * FINE), round(99 * FINE * 264 / 480)), Image.LANCZOS) for side in ('back', 'front')]
+    toy = Toy().lay(bowl[0], 50, 100, shade=0).put('slice/orange', 70, 66, 41, turn=-9, shade=0.3).put('slice/apple', 43, 62, 44, turn=5, shade=0.3)
+    return toy.put('slice/melon-cut', 27, 70, 43, turn=-12).put('slice/kiwi-cut', 56, 73, 33, turn=8).lay(bowl[1], 50, 100, shade=0.3)
+
+
+TOYS = [slice, pyramid, clock, compare, lovers, articles, sentence, story, trio, gems, pairs, path, maze, kitchen, sudoku, bridge, builder, treasure, double]
 
 if __name__ == '__main__':
     for toy in TOYS:

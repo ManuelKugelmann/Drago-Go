@@ -93,7 +93,7 @@ def toy():
     """The stall alone, its goods as large as on the other toys: at the size of a hand nothing small is seen."""
     out = Image.new('RGBA', (200, 200)); front = sized(Image.open(ART / 'market/scales.webp').convert('RGBA'), 198); top = 198 - round(front.height * STALL['ground'] / STALL['size'][1])
     out.alpha_composite(front, (1, top)); foot = top + round(front.height * STALL['counter'] / STALL['size'][1])
-    for name, wide, x, up in (('things/supply-honey', 32, 42, 0), ('things/supply-pumpkin', 42, 82, 0), ('things/berry', 23, 116, 0), ('things/berry', 23, 136, 0), ('things/berry', 23, 126, 17), ('things/supply-cheese', 40, 167, 0)): put(out, sized(load(name), wide), x, foot - up)
+    for name, wide, x, up in (('things/supply-honey', 32, 42, 0), ('things/supply-pumpkin', 42, 82, 0), ('slice/apple', 24, 116, 0), ('slice/apple', 24, 136, 0), ('slice/apple', 24, 126, 17), ('things/supply-cheese', 40, 167, 0)): put(out, sized(load(name), wide), x, foot - up)
     return out
 
 

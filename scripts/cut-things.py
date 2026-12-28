@@ -3,7 +3,7 @@
 Usage: python scripts/cut-things.py
 Lectern and lantern are cut from two backdrops (scripts/things/), basket, garden gate, caves and goals board are icons
 (scripts/icons/) without their light rim, signpost, chest and boulders come from the map and the adventure. What nobody has painted yet (pot,
-bowl, berry, map, plank) is painted here: light from the upper left, soft patches, a thin edge of its own tone.
+bowl, map, plank) is painted here: light from the upper left, soft patches, a thin edge of its own tone.
 The tunnel is the way out of the adventure's cave in other colours. The crystals: draw-crystals.py; the slate and its books: join-slate.py.
 """
 from pathlib import Path
@@ -56,15 +56,6 @@ def without_rim(name, source, longest=220, white=256):
 
 
 # ---------- painted here ----------
-
-def paint_berry():
-    canvas = Canvas(96, 100, 3)
-    canvas.solid(curve((48, 24), (62, 6), (84, 8), (74, 24), (48, 26)), (120, 176, 78), 0.4, 0.08, 3.5)
-    canvas.line(curve((50, 23), (62, 16), (74, 12)), 2, (70, 112, 48))
-    berry(canvas, 46, 58, 34)
-    canvas.bar(curve((46, 26), (44, 14), (38, 6)), 3, (118, 82, 50))
-    save('berry', canvas.picture, 96)
-
 
 def grainy(canvas, strength, step=1, across=1):
     """The surface of what is painted so far: small light and dark spots. step: their size in px, across: how much wider than high."""
@@ -215,7 +206,6 @@ if __name__ == '__main__':
     without_rim('gate', 'garden', 300, white=170)
     for name, icon in (('goals', 'goals'), ('crystal-cave', 'adventure')):
         without_rim(name, icon, 200)
-    paint_berry()
     paint_pot()
     paint_pot('pot-empty', soup=False)
     paint_bowl()
