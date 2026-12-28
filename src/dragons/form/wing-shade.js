@@ -43,6 +43,14 @@ vec3 grained(vec3 c, vec2 at) {
     return made;
 }`;
 
+/** For the shadow of a dragon: whether nothing is there. uv, rough, own (tone.a): of its net; needs the samplers `map` and `growths` */
+export const CUT_AWAY = `
+bool cutAway(vec2 at, float rough, float own) {
+    if (at.y > ${GRAIN.plumes}. - 1.) { float rows = floor((at.y - ${GRAIN.plumes}.) * .5) + 1., v = at.y - ${GRAIN.plumes}. - (rows - 1.) * 2., x = fract(at.x + .5 * (rows - 1.)) - .5; return v > 1. - .9 * x * x; } // the round tips of its feathers
+    if (rough > -.5 || at.y > ${GRAIN.skin}. - 1.) return false;
+    return rough < -2.5 ? texture2D(growths, at).a < .5 : own < .5 && texture2D(map, at).a < .5;
+}`;
+
 // Many feathers on one sheet: at.x counts them from the tip of the wing inwards, each lies over the one before; at.y runs from their roots to their tips, in rows, of which those nearer the bone lie over the others.
 // So a wing is as full as a bird's for a few triangles, and every edge stays sharp however near it is. a: how much of it is there.
 export const PLUMED = `

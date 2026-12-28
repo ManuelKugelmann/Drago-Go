@@ -77,7 +77,7 @@ ${tongue ? '    if (abs(rough - 3.) < .5) transformed = tongued(vUv, objectNorma
 }`;
 
 // Every line round it is as thin as the others, but not as black: a brush runs dry and is dipped again, and in the light it is the colour of what it goes round.
-const INKED = `
+export const INKED = `
 vec3 inked(vec3 c, vec3 at, float lit) {
     float brush = .5 + .28 * sin(dot(at, vec3(9.1, 6.3, 7.7))) + .22 * sin(dot(at, vec3(-15.7, 21.3, 11.9)) + 1.7);
     return mix(mix(c * c * .52, c * .60, .6 * lit), vec3(.075, .065, .12), mix(.62, .12, lit) * mix(.55, 1.25, brush));

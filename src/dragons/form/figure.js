@@ -13,6 +13,7 @@ import { createForm } from './form.js';
 import { createMorsel } from './morsel.js';
 import { actionOf, headingOf, movesOf } from './moves.js';
 import { netReady } from './nets.js';
+import { ribbonTone } from './ribbon.js';
 import { coloursReady } from './tint.js';
 import { inTurn } from './turns.js';
 
@@ -21,7 +22,7 @@ const SIZE = 0.86; // how large it is against a painted one, which was painted w
 const ROOM = 2.3, FLOOR = 0.76; // side of its square in its own heights, and where its feet stand in there
 const ON_GROUND = 1.7; // on a painted ground its shadow is so much stronger
 const SOLES = 0.01; // of its height: seen from above its near foot lies so much below the middle one, and that one stands on the line
-const FLYING = { size: 0.72, lower: 0.24, ahead: 0.215, above: 0.5, higher: 0.36 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
+const FLYING = { size: 0.71, lower: 0.24, ahead: 0.26, above: 0.5, higher: 0.36 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
 const SUN = [0, 0.72, 0.75], INK = 1 / 175, LEAST = 0.55; // px of its contour: a share of its height, and at least
 const SKULL = 0.34, HEAD = [0.07, 0.05, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle from the bone of the head, and where a collar sits, from that of the neck, heights
 const MORSEL = 0.08, LANDS = 0.3, BOW = 0.16, TUMBLES = -2.4, ASKEW = -0.05, SHADED = 0.42; // heights: how large half of its food is, how far before its mouth that lies on the ground, how high it flies; radians it turns over on its way and is turned out of the picture; its shade
@@ -37,7 +38,7 @@ const airOf = () => ({ uniforms: { fresh: { value: 1 }, bright: { value: 1 } }, 
 const FRESH = 1.14, BRIGHT = 1.14, PALE = [0.78, 0.92]; // a hide so light is not made brighter any more, or snow would lose its shades
 const brightOf = (species) => { const [from, to] = PALE, light = COLOURS[species]?.body[0] ?? 0; return BRIGHT - (BRIGHT - 1) * Math.min(1, Math.max(0, (light - from) / (to - from))); };
 
-/** options: { growth, fed } it will be asked for. -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, warm(): gets ready for a meal, drop() }; rejects where it cannot be shown */
+/** options: { growth, fed } it will be asked for. -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, warm(): gets ready for a meal, tie(on): a ribbon round its neck or none, drop() }; rejects where it cannot be shown */
 export async function figuresOf(dragon, name, { growth, fed } = {}) {
     const shared = await filesOf(name), leave = stay();
     let made = null;
@@ -73,6 +74,7 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
             scene.remove(group);
             await ready;
         },
+        tie(on) { dragon = { ...dragon, ribbon: on }; made?.form.tie(ribbonTone(dragon)); },
         drop() { if (made) clear(); leave(); },
     };
 }

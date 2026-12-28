@@ -25,7 +25,7 @@ import { wildGrowth, wildLook } from '../src/care/wild.js';
 import { netOf } from '../src/dragons/form/net.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
 import { CARD } from '../src/dragons/form/shade.js';
-import { measureOf, settled, STILL } from '../src/dragons/form/settle.js';
+import { measureOf, settled, STILL, tailLiftOf } from '../src/dragons/form/settle.js';
 import { eyesOf, tintOf } from '../src/dragons/form/tint.js';
 import { formFor, showsForm } from '../src/dragons/form/which.js';
 import { SIDES } from '../src/dragons/form/shade.js';
@@ -351,6 +351,22 @@ test('3D form: whatever its build and age, it rests on the ground and not in it'
             }
         }
     }
+});
+
+test('3D form: a long tail is carried up instead of far back, so no picture cuts it off', () => {
+    let lifted = 0;
+    for (const [species, name] of Object.entries(KIND_FORMS)) {
+        const rig = rigOf(`${name}-coarse`), raw = readFileSync(file(`${name}-coarse.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+        for (const growth of [0, 1]) {
+            const dragon = { species, seed: 3, look: {} }, net = reshaped(rig, surface, dragon, { growth, fed: 1, colours: tintOf(dragon) }), lowest = measureOf(net.bones, net, 1 + net.body.head);
+            const rest = { at: Object.fromEntries(net.bones.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, wings: rig.wings }, { drawn = 1 } = net.body, lift = tailLiftOf(rest, lowest, drawn);
+            const standing = (lift) => lowest(poseOf({ ...rest, lift }, 'stand', 0, STILL), [1, 0, 0], 0, 'tail').tail * drawn, back = -standing(lift);
+            assert.ok(back < 0.68, `${name} ${growth}: ${back.toFixed(3)} back, lifted ${lift.toFixed(2)}`);
+            assert.ok(back <= -standing(0) + 1e-6 && lift >= 0 && lift < 1);
+            if (lift) lifted++;
+        }
+    }
+    assert.ok(lifted > 5);
 });
 
 test('3D form: every nature stands its own way, on the same ground, and walks like the others', () => {

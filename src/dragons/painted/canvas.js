@@ -345,7 +345,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
     });
     if (solid) {
         const late = setTimeout(meanwhile, FORM_MS);
-        solid().then((made) => { clearTimeout(late); if (gone) { made.drop(); return; } figures = made; waits = false; show(); made.warm().catch(() => {}); }).catch((error) => { clearTimeout(late); console.warn(error); solid = null; if (!gone) flat(); });
+        solid().then((made) => { clearTimeout(late); if (gone) { made.drop(); return; } figures = made; if (current.ribbon !== undefined) made.tie(current.ribbon); waits = false; show(); made.warm().catch(() => {}); }).catch((error) => { clearTimeout(late); console.warn(error); solid = null; if (!gone) flat(); });
     } else flat();
 
     return {
@@ -354,6 +354,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
             current = { ...current, ...changes };
             setLook(motion, changes);
             if (changes.mouth !== undefined) setVoice(motion, changes.mouth);
+            if (changes.ribbon !== undefined) { figures?.tie(changes.ribbon); loop.wake(); }
             if (grown) layout();
             if (sooner && running) { loop.stop(); loop.start(); } // it may sleep for as long as the old gap
             fetchTurns();

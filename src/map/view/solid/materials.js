@@ -8,6 +8,7 @@ import { STEEPEST } from '../../three/hillshade.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
 import { COMING_UP_M, EDGING_M, VIEW, WAY_M } from '../../three/scale.js';
 import { LIGHT } from '../../three/light.js';
+import { CUT_AWAY } from '../../../dragons/form/wing-shade.js';
 import { HOLLOW } from '../../../data/hollowWorld.js';
 import { shadowWay } from '../../three/shadows.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.js';
@@ -517,14 +518,16 @@ export function blobMaterial() {
     });
 }
 
-/** What a dragon with a body (bodies.js) throws on the ground: the body itself, pressed onto the land along the light. foot: how high its feet are, deck: how high over the land they stand. */
-export function bodyShadowMaterial() {
+/** What a dragon with a body (bodies.js) throws on the ground: the body itself, pressed onto the land along the light. foot: how high its feet are, deck: how high over the land they stand. cuts: { map, growths } of its form, wings, leaves and feathers are cut out of their sheets. */
+export function bodyShadowMaterial(cuts) {
     return new ShaderMaterial({
-        uniforms: { ...shared, foot: { value: 0 }, deck: { value: 0 }, there: { value: 0 } },
+        uniforms: { ...shared, ...cuts, foot: { value: 0 }, deck: { value: 0 }, there: { value: 0 } },
         vertexShader: `#include <common>
             #include <skinning_pars_vertex>
+            attribute float rough; attribute vec4 tone; varying vec2 vUv, vCut;
             uniform float foot, deck; ${FAR} ${LAND}
             void main() {
+                vUv = uv; vCut = vec2(rough, tone.a);
                 vec3 transformed = position;
                 #include <skinbase_vertex>
                 #include <skinning_vertex>
@@ -532,8 +535,8 @@ export function bodyShadowMaterial() {
                 vec2 at = body.xy + vec2(${shadowWay().map((part) => part.toFixed(3)).join(', ')}) * max(0.0, body.z - foot);
                 vec3 place = vec3(at, land(at) + deck); ${PLACE} gl_Position = projectionMatrix * vec4(seen.xyz * 0.996, 1.0);
             }`,
-        fragmentShader: `uniform float lamps, there; ${HAZE}
-            void main() { float a = 0.40 * there * (0.35 + 0.65 * weather.x) * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.01) discard; gl_FragColor = vec4(0.05, 0.18, 0.24, a); }`,
+        fragmentShader: `uniform float lamps, there; uniform sampler2D map, growths; varying vec2 vUv, vCut; ${HAZE} ${CUT_AWAY}
+            void main() { if (cutAway(vUv, vCut.x, vCut.y)) discard; float a = 0.40 * there * (0.35 + 0.65 * weather.x) * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.01) discard; gl_FragColor = vec4(0.05, 0.18, 0.24, a); }`,
         transparent: true, depthWrite: false, side: DoubleSide, ...ONCE
     });
 }

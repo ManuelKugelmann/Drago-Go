@@ -27,10 +27,12 @@ import { unpacked } from './laid-file.js';
 import { inTurn } from './turns.js';
 import { poseOf } from './poses.js';
 import { netOf } from './net.js';
+import { ribbonTone } from './ribbon.js';
 import { byAge } from './reshape.js';
 import { bonesOf, NECK, surfaceOf } from './rig.js';
-import { measureOf, settled, STILL } from './settle.js';
+import { measureOf, settled, STILL, tailLiftOf } from './settle.js';
 import { strideOf } from './steps.js';
+import { createTied } from './tied.js';
 import { BROW } from './eye-shade.js';
 import { MEASURED, SHORT } from './mouth-shade.js';
 import { BODY, CLEAR, inAir, OUTLINE, SHADOW } from './shade.js';
@@ -156,6 +158,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
     const throat = NECK.map((key) => [key, bones[key].position.clone()]);
     const net = geometry.attributes, large = 1 + (own?.body.head ?? 0), grin = rig.grin ?? 1, lowest = measureOf(list, { positions: net.position.array, held: net.skinIndex.array, weights: net.skinWeight.array, rough: net.rough.array }, large), lows = {}, grasps = {};
     rest.settle = settling(rest, lowest);
+    rest.lift = own ? tailLiftOf(rest, lowest, own.body.drawn) : 0;
     const mouth = () => lipsOf({ positions: net.position.array, made: (net.made ?? net.position).array, rough: net.rough.array }, rig).map((value, i) => rest.at.head[i] + (value - rest.at.head[i]) * rig.big[i] * large);
     const open = own ? 0.5 * hatchlingOf(growth ?? 1) : 0; // the pupils of a small one are rounder
     const lies = own && tongueIn({ position: net.position.array, rough: net.rough.array, uv: net.uv.array }), { tongue } = rest;
@@ -185,7 +188,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
     const spots = Array.from({ length: FOOTING }, () => new Vector4()), shadow = new Mesh(new PlaneGeometry(2.4, 1.6), dark), here = new Vector3();
     Object.assign(dark.uniforms, { spots: { value: spots }, shade: { value: new Vector4(...SHADE, 1) } });
     const wake = dragon && wakeOf(dragon), about = wake ? createAura(wake, Boolean(auraOf(dragon)), air) : null, tip = rest.tip.map((value, i) => value - rest.at.tail6[i]);
-    let lips = null; // from the bone of its head
+    let lips = null, tied = null; // from the bone of its head; its ribbon
     if (about) group.add(about.mesh);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = LIES;
@@ -193,7 +196,12 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
     const ends = Math.min(MEASURED, uniforms.mouthEnd.value.x * SHORT), room = Math.max(0.02, (eyeL.at[1] - EYE_SIZE * eyes.size * UNDER_EYE - uniforms.headAt.value.y + uniforms.mouthFit.value.y * (rig.lips ?? []).reduce((sum, part) => sum * ends + part, 0)) / STEEPEST); // from its corner up to its eye
     const brows = uniforms.browLine.value.map(({ y }) => y), { fierce } = eyes, corner = uniforms.mouthEnd.value.y, headIndex = list.findIndex(({ key }) => key === 'head'), toHead = new Matrix4();
 
+    tie(own && ribbonTone(dragon));
     return {
+        /** For whoever draws it once more: its mesh, and what is cut out of that (CUT_AWAY in wing-shade.js). */
+        mesh: group.children[2], cuts: { map: uniforms.map, growths: uniforms.growths },
+        /** Ties a ribbon round its neck; tone: of ribbonTone(), null: takes it off. */
+        tie,
         group, rest, drawn: own?.body.drawn ?? 1, stride: strideOf(rest.at),
         /** What else is seen among its hands is lit by the same. */
         lights: { sun: uniforms.sun, lampAt: uniforms.lampAt, lampTone: uniforms.lampTone },
@@ -271,6 +279,12 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         /** whether a brush is seen in its light and shade */
         brush(on) { uniforms.hand.value = on ? rig.hand ?? 0 : 0; },
         skin(on) { uniforms.skinDeep.value = on ? deep * eyes.skin : 0; },
-        dispose() { for (const material of [line, parts, dark].flat()) material.dispose(); shadow.geometry.dispose(); about?.dispose(); skeleton.dispose(); own?.dispose(); },
+        dispose() { tied?.dispose(); for (const material of [line, parts, dark].flat()) material.dispose(); shadow.geometry.dispose(); about?.dispose(); skeleton.dispose(); own?.dispose(); },
     };
+
+    function tie(tone) {
+        if (tied) { group.remove(tied.mesh); tied.dispose(); }
+        tied = tone && createTied(group.children[2], rest.at, tone, uniforms, air);
+        if (tied) group.add(tied.mesh);
+    }
 }

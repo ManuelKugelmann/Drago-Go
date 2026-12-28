@@ -52,10 +52,10 @@ export function createBodies(scene, ready) {
             if (!got) return null;
             await coloursReady(dragon);
             const net = await netReady(got.form, dragon, { growth: dragon.growth });
-            const air = { uniforms: { ...shared, shown: { value: 0 }, away: { value: 0 } }, code: AIR }, form = await inTurn(() => createForm(got.form, { air, dragon, growth: dragon.growth, net })), root = new Group(), thrown = bodyShadowMaterial(), skinned = [];
+            const air = { uniforms: { ...shared, shown: { value: 0 }, away: { value: 0 } }, code: AIR }, form = await inTurn(() => createForm(got.form, { air, dragon, growth: dragon.growth, net })), root = new Group(), thrown = bodyShadowMaterial(form.cuts);
             form.shadow(false); // here it throws its own
-            form.group.traverse((mesh) => { if (!mesh.isSkinnedMesh) return; skinned.push(mesh); mesh.renderOrder = LAYER.figure; for (const material of [mesh.material].flat()) if (material.alphaToCoverage) Object.assign(material, CUT); });
-            const { geometry, skeleton, bindMatrix } = skinned.at(-1), shadow = new SkinnedMesh(geometry, thrown);
+            form.group.traverse((mesh) => { if (!mesh.isSkinnedMesh) return; mesh.renderOrder = LAYER.figure; for (const material of [mesh.material].flat()) if (material.alphaToCoverage) Object.assign(material, CUT); });
+            const { geometry, skeleton, bindMatrix } = form.mesh, shadow = new SkinnedMesh(geometry, thrown);
             shadow.bind(skeleton, bindMatrix);
             shadow.renderOrder = LAYER.shadow - 0.1; // before the soft edges of those of the trees, or they would show in it as lines
             shadow.frustumCulled = false;

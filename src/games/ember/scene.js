@@ -189,10 +189,10 @@ function air(scene, round, layout) {
         const age = (time * 0.7 + i / 10) % 1, a = h(i) * TAU;
         put(scene, layout.sunX + Math.cos(a) * (12 + 26 * age), layout.sunY + Math.sin(a) * 12 - age * 34, 9 * (1 - age), 0, 0.9 * (1 - age) * awake, 1, SPARK, i % 2 ? WARM : GOLD);
     }
-    // the void that has reached the sun lies over it and makes it pale
+    // the void that has reached the sun makes it pale: a thin veil round it, never a dark thing on top of it
     for (let i = 0; i < 6; i++) {
         const there = within(scene.tired * 6 - i * 0.8), a = (i / 6) * TAU + 0.5 + time * 0.04;
-        put(scene, layout.sunX + Math.cos(a) * 15, layout.sunY + Math.sin(a) * 10 - 3, 34 + 8 * h(i), a, 0.7 * there, 0, i % 2 ? WISP : BLOT, i % 3 ? MIDDLE : DARK);
+        put(scene, layout.sunX + Math.cos(a) * 20, layout.sunY + Math.sin(a) * 13 - 3, 28 + 6 * h(i), a, 0.38 * there, 0, WISP, i % 3 ? THIN : MIDDLE);
     }
 }
 
