@@ -2,7 +2,7 @@
 import { artPath } from '../art.js';
 import { WINTER_GAMES } from '../data/winterGames.js';
 import { copyOf, snowOn } from '../kit/snow.js';
-import { addressIn, snowyAddress } from '../kit/snowy.js';
+import { addressIn, madeOf, snowyAddress } from '../kit/snowy.js';
 import { isWinter, snowPoint } from '../kit/winter.js';
 import { skyOutside } from '../map/outdoors.js';
 import { paintingFor, snowedOf } from './place.js';
@@ -21,7 +21,7 @@ function capped(picture) {
 }
 /** cap: see above; straw: grass at a foot, dry, with snow on its blades and round them; all others are of kit/snowy.js */
 const HERE = { cap: capped, straw: (picture) => snowOn(picture, true, true) };
-const address = (art, how) => (HERE[how] ? snowyAddress(`${how} ${art}`, async () => HERE[how](await loaded(artPath(art))), artPath(art)) : addressIn(art, how));
+const address = (art, how) => (HERE[how] ? snowyAddress(`${how} ${art}`, () => madeOf(art, HERE[how]), artPath(art)) : addressIn(art, how));
 
 /** things: as in data/winterGames.js. -> a promise of [[name, address or null], …] */
 const worked = (things) => Promise.all(Object.entries(things).map(async ([name, thing]) => [name, thing && await address(...thing)]));

@@ -4,7 +4,7 @@ import { artPath } from '../../art.js';
 import { RACE_GROUPS } from '../../data/raceGroups.js';
 import { RACE_LANDS } from '../../data/raceLands.js';
 import { copyOf, snowOn } from '../../kit/snow.js';
-import { addressIn, snowyAddress } from '../../kit/snowy.js';
+import { addressIn, madeOf, snowyAddress } from '../../kit/snowy.js';
 import { isWinter, snowPoint, whitenPoint } from '../../kit/winter.js';
 import { skyOutside } from '../../map/outdoors.js';
 import { breather } from './art.js';
@@ -20,11 +20,9 @@ export function blownOver(across, along) {
     return smooth(BLOWN[0], BLOWN[1], across + wave) * (1 - smooth(ENDS[0], ENDS[1], across + wave)) * 0.8;
 }
 
-async function shown(art) { const image = Object.assign(new Image(), { src: artPath(art) }); await image.decode(); return image; }
-
 /** The picture of the way: its meadow is white, and snow is blown over its edges. */
-async function trodden(art) {
-    const { canvas, ctx, width, height, all } = copyOf(await shown(art)), half = (width * HALF) / WIDE;
+async function trodden(picture) {
+    const { canvas, ctx, width, height, all } = copyOf(picture), half = (width * HALF) / WIDE;
     for (let y = 0; y < height; y++) {
         for (let x = 0, i = y * width * 4; x < width; x++, i += 4) {
             const across = Math.abs(x + 0.5 - width / 2) / half;
@@ -38,7 +36,7 @@ async function trodden(art) {
 }
 
 /** How snow lies on a picture here; all other ways are of kit/snowy.js. */
-const HERE = { trodden, frost: async (art) => snowOn(await shown(art), true), straw: async (art) => snowOn(await shown(art), true, true) };
+const HERE = { trodden, frost: (picture) => snowOn(picture, true), straw: (picture) => snowOn(picture, true, true) };
 const liesOn = (art) => (/grass|reeds/.test(art) ? 'straw' : /fence|rock|boulder/.test(art) ? 'thing' : 'frost');
 
 /** Every picture of a land, and how snow lies on it. across: the window is wider than high. -> [[picture, how], …]. Pure. */
@@ -55,7 +53,7 @@ export async function prepareWhite(kind) {
     const land = RACE_LANDS[kind], across = wideNow(), key = `${kind} ${across}`;
     if (!land?.snow || !isWinter(skyOutside()) || made.has(key)) return;
     made.set(key, null);
-    const address = (art, how) => (HERE[how] ? snowyAddress(`${how} ${art}`, () => HERE[how](art), artPath(art)) : addressIn(art, how));
+    const address = (art, how) => (HERE[how] ? snowyAddress(`${how} ${art}`, () => madeOf(art, HERE[how]), artPath(art)) : addressIn(art, how));
     const pictures = new Map();
     for (const [art, how] of dressOf(land, across)) { // one after the other: all at once, their pieces of work would come in a heap
         pictures.set(art, await address(art, how));
