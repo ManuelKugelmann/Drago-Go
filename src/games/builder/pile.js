@@ -76,17 +76,16 @@ export function drawPile(ctx, view, planks, held, time, call) {
 }
 
 /**
- * Within a budget, where the bundle lies otherwise: a short piece of everything that is sold here, each with what a cell of it costs.
- * each: [{ of, text }], wood first. Two lie as before; three (where steel is sold) are smaller, so that they have room over the button.
+ * Within a budget, where the bundle lies otherwise: a short piece of the two things that are sold here, each with what a cell of it costs.
+ * each: [{ of, text }]: wood and rope, or wood and steel.
  */
 export function drawPrices(ctx, view, each) {
-    const { pile, small: k } = view.panel, many = each.length > 2, size = many ? Math.max(11, Math.round(12 * k)) : Math.max(13, Math.round(15 * k));
-    const step = 1 / each.length, tilt = (many ? 3.5 : 5) * k;
+    const { pile, small: k } = view.panel, size = Math.max(13, Math.round(15 * k));
     each.forEach(({ of, text }, row) => {
-        const y = pile + PANEL.tile * ((many ? step / 2 : 0.27) + row * step), half = tagHalf(ctx, text, size);
+        const y = pile + PANEL.tile * (0.27 + row * 0.5), half = tagHalf(ctx, text, size);
         const side = Math.min(view.panel.side, view.width - EDGE - 2 * half - 42 * k); // on the narrowest phone they move left, so that the prices end inside the window
-        if (of === ROPE) drawRope(ctx, side + 5 * k, y + tilt, side + 31 * k, y - tilt, 3.4 * k, 1.5, 0);
-        else (of === STEEL ? drawGirder : drawStrut)(ctx, side + 5 * k, y + tilt, side + 31 * k, y - tilt, (many ? 6.5 : 8) * k, 0, 0);
+        if (of === ROPE) drawRope(ctx, side + 5 * k, y + 5 * k, side + 31 * k, y - 5 * k, 3.4 * k, 1.5, 0);
+        else (of === STEEL ? drawGirder : drawStrut)(ctx, side + 5 * k, y + 5 * k, side + 31 * k, y - 5 * k, 8 * k, 0, 0);
         drawTag(ctx, text, side + 40 * k + half, y, size);
     });
 }

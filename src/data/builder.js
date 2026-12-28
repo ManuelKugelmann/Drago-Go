@@ -31,10 +31,10 @@ export const LEVELS = [
     { id: 'mixed', gap: 12, pile: [5, 3, 4, 4, 6], piles: [[6, 3, 4, 5], [4, 5, 5, 3]], firm: [[4, -3]], free: [[9, 3], [9, -3]], struts: 4, cart: 1, wagons: 2, when: ['train'], say: 'Links ein Fels, rechts zwei Knoten. Was baust du?' },
     { id: 'long', gap: 12, pile: [3, 4, 3, 5, 3, 3], piles: [[3, 5, 6, 4], [4, 6, 3, 6, 5]], free: [[3, 3], [6, 3], [9, 3]], frame: [['0,0', '3,3'], ['3,3', '9,3'], ['9,3', '12,0']], struts: 7, cart: 1, wagons: 3, when: ['train'], say: 'Das wird unsere größte Brücke! Ich liebe Dreiecke.' },
     { id: 'pumpkins', gap: 12, pile: [4, 5, 3, 3, 3], piles: [[4, 2, 5, 3], [4, 3, 2, 4, 5]], firm: [[0, -3], [12, -3]], free: [[4, 3], [8, 3], [6, -3]], frame: [['0,-3', '6,-3']], struts: 6, cart: 2, wagons: 3, when: ['cart', 'train'], say: 'Der Wagen ist randvoll. Hält deine Brücke das aus?' },
-    // within a budget only (BUILDER_BUDGET.far): one rock near one bank and nothing else. A beam of wood reaches the joints near it; in most orders of the planks
-    // one joint lies too far for wood and takes a girder of steel, and none lies so far that the girder would stand too flat to carry (tests/games-builder.test.mjs).
-    { id: 'ledge', gap: 12, pile: [4, 5, 3, 3, 6], piles: [[5, 4, 3, 4, 4], [6, 3, 3, 4, 4]], firm: [[2, -3]], struts: 3, cart: 1, steel: true, say: 'Nur links ist ein Fels. Reicht ein Balken hinüber?' },
-    { id: 'spur', gap: 12, pile: [5, 4, 3, 6], piles: [[4, 4, 4, 5, 3], [6, 3, 3, 4, 5]], firm: [[10, -3]], struts: 3, cart: 1, steel: true, say: 'Der Fels steht weit rechts. Was reicht bis dorthin?' },
+    // within a budget only (BUILDER_BUDGET.far): one rock near one bank and nothing else. A beam of wood reaches the joint near it. Whatever planks of a pile fill
+    // the gap, in whatever order: one joint lies too far for wood and takes a girder of steel, and none so far that the girder would stand too flat (tests/games-builder.test.mjs).
+    { id: 'ledge', gap: 11, pile: [4, 6, 3, 4, 6], piles: [[5, 4, 3, 5, 4], [4, 3, 2, 4, 4]], firm: [[1, -3]], struts: 3, cart: 1, steel: true, say: 'Nur links ist ein Fels. Reicht ein Balken hinüber?' },
+    { id: 'spur', gap: 11, pile: [4, 3, 6, 4, 3], piles: [[3, 2, 4, 3, 4], [3, 4, 3, 4, 3]], firm: [[10, -3]], struts: 3, cart: 1, steel: true, say: 'Der Fels steht weit rechts. Was reicht bis dorthin?' },
 ];
 
 // Bridges of about the same kind. A round has two of one stage, which two and in which order is chance. from: first grade

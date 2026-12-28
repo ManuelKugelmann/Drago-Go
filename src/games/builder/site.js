@@ -103,10 +103,13 @@ export function join(site, a, b, of = null) {
     return true;
 }
 
-/** A tap on a strut that is paid for: a wooden one becomes a rope, a rope goes away, and so does a girder of steel (no rope is that long). -> 'rope' | 'gone' */
+/**
+ * A tap on a strut that is paid for: a wooden one becomes a rope, a rope goes away. Where steel is sold every piece goes away at once: no rope is
+ * as long as a girder, and one in place of the beam would always fall there (the rock lies below). -> 'rope' | 'gone'
+ */
 export function turnStrut(site, id) {
     const strut = site.struts.find((each) => each.id === id);
-    if (strut.of) { takeStrut(site, id); return 'gone'; }
+    if (strut.of || site.level.steel) { takeStrut(site, id); return 'gone'; }
     strut.of = ROPE;
     return 'rope';
 }

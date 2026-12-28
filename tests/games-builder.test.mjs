@@ -9,12 +9,12 @@ import { STEP, STRENGTH, createTruss, stepTruss } from '../src/games/builder/tru
 import { REACH, STEEL, WOOD, blueprint, createSite, isClosed, join, joints, laidPlanks, lay, madeOf, openings, reachOf, slotFor, strutFault, strutsLeft, takePlank, takeStrut, turnStrut } from '../src/games/builder/site.js';
 import { billFor, budgetOf, canBill, cellsBetween, costsFor, money, piecesFor, piecesOf, spentOn } from '../src/games/builder/budget.js';
 import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
-import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, bridgesFor, budgetRound, crossingFor, isNovel, sellsSteel, workFor, BRIDGES } from '../src/games/builder/rules.js';
+import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, bridgesFor, budgetRound, crossingFor, isNovel, sellsSteel, showsGirder, workFor, BRIDGES } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
 import { PLACES, SACK, SUM_MOST, fullText, heldOf, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from '../src/games/builder/load.js';
 import { BED_MOST } from '../src/games/builder/train.js';
 import { WEIGHT_MOST, weightFor } from '../src/games/builder/weight.js';
-import { brace, hintFor } from '../src/games/builder/hint.js';
+import { brace, girderFor, hintFor } from '../src/games/builder/hint.js';
 import { createView, jointAt, tapOn, tileAt, tileOf, toX, toY } from '../src/games/builder/view.js';
 import { braced, decked, decksOf, greatestLoad, holding, newSite, strutPairs, withPiles } from './builder-static.mjs';
 import { createFresh } from '../src/games/fresh.js';
@@ -852,7 +852,8 @@ test('a girder of steel reaches where no beam does, only where steel is sold; it
     assert.deepEqual([girder.of, girder.each, beam.each], [STEEL, costs.steel, costs.wood]);
     assert.ok(costs.steel > costs.wood && costs.wood > costs.rope && billFor(sold, costs).sum.includes(`${girder.cells} · ${money(costs.steel)}`));
     assert.equal(turnStrut(sold, sold.struts[0].id), 'gone'); // no rope is that long
-    assert.equal(turnStrut(sold, sold.struts[0].id), 'rope');
+    assert.equal(turnStrut(sold, sold.struts[0].id), 'gone'); // and none is made of a beam where steel is sold: at such a site it would always fall
+    assert.ok(join(plain, '0,3', near) && turnStrut(plain, plain.struts[0].id) === 'rope');
 });
 
 test('a girder laid along the deck carries nothing: the planks fall the same with it, so none can be laid there', () => {
@@ -872,10 +873,10 @@ test('a girder laid along the deck carries nothing: the planks fall the same wit
     assert.equal(strutFault(site, left.key, right.key), 'deck');
 });
 
-test('where the rock lies far to one side: every deck of every pile holds with the struts of the hint and fits its money, most decks take a girder, and a girder is pushed', () => {
+test('where the rock lies far to one side: every deck of every pile holds with the struts of the hint and fits its money, every one takes a girder, and a girder is pushed', () => {
     for (const id of BUILDER_BUDGET.far) for (const plain of withPiles(levelOf(id))) {
         const decks = [...decksOf(plain).values()], level = { ...plain, room: piecesFor(2) };
-        let girders = 0;
+        assert.ok(decks.length >= 1 && plain.pile.length >= 4, `${id} ${plain.pile}`);
         for (const ids of decks) {
             const site = decked(level, ids);
             brace(site);
@@ -886,8 +887,9 @@ test('where the rock lies far to one side: every deck of every pile holds with t
                 for (const bar of run.truss.bars) if (bar.kind === 'strut' && !bar.loose && Math.abs(bar.force) > Math.abs(most.get(bar.id) ?? 0)) most.set(bar.id, bar.force);
             }
             assert.equal(run.phase, 'across', `${id} ${ids}: falls`);
-            const steel = site.struts.filter((strut) => strut.of === STEEL);
-            girders += steel.length ? 1 : 0;
+            const steel = site.struts.filter((strut) => strut.of === STEEL), found = girderFor({ ...site, struts: [] });
+            assert.equal(steel.length, 1, `${id} ${ids}: ${steel.length} girders; what the dragon says about steel has to be true`);
+            assert.deepEqual([found, girderFor(site)], [{ a: steel[0].a, b: steel[0].b }, null], 'the hand shows this girder as long as it does not stand');
             for (const strut of steel) {
                 assert.ok(most.get(strut.id) < 0, `${id} ${ids}: the girder is pulled, a rope would do`);
                 assert.ok(cellsBetween(site, strut.a, strut.b) <= 8, `${id} ${ids}: a girder of ${cellsBetween(site, strut.a, strut.b)} cells stands too flat`);
@@ -899,12 +901,14 @@ test('where the rock lies far to one side: every deck of every pile holds with t
                 assert.equal(budgetOf({ ...site, struts: [] }, costs), budget);
             }
         }
-        assert.ok(girders * 2 >= decks.length, `${id} ${plain.pile}: only ${girders} of ${decks.length} decks take a girder`);
     }
+    const near = decked(levelOf('hang'), [...decksOf(levelOf('hang')).values()][0]);
+    assert.equal(girderFor(near), null);
 });
 
 test('steel is sold from grade 2 on, once the round about ropes is over; then the last bridge of a round within a budget is one with a far rock', () => {
     assert.deepEqual([[1, 10], [2, 4], [2, 10], [3, 16], [6, 4]].map(([grade, built]) => sellsSteel(grade, built)), [false, false, true, true, false]);
+    assert.deepEqual([[1, 10], [2, 4], [2, 10], [2, 16], [5, 10], [5, 22]].map(([grade, built]) => showsGirder(grade, built)), [false, false, true, false, true, false]); // the hand shows it once
     assert.ok(workFor(4) === 'budget' && workFor(10) === 'budget' && BUILDER_BUDGET.steel.built > 4 && BUILDER_BUDGET.steel.built <= 10, 'the first round within a budget has none, the second has');
     const last = new Set();
     for (let seed = 1; seed <= 40; seed++) {

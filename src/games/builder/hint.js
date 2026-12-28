@@ -1,6 +1,6 @@
 // The strut a child who is stuck could try next, and all of them for a bridge that is braced without the child. Pure. The `frame` of a level (src/data/builder.js) ties its knots to
 // the banks; after that every joint of the deck wants a strut to something that holds, and then a second one.
-import { join, joints, strutFault, strutsLeft } from './site.js';
+import { STEEL, join, joints, strutFault, strutsLeft } from './site.js';
 
 /** -> { a, b } (keys of two joints), or null when no strut is left or nothing more would help. */
 export function hintFor(site) {
@@ -24,4 +24,12 @@ export function hintFor(site) {
 export function brace(site) {
     site.struts = [];
     for (let hint = hintFor(site); hint; hint = hintFor(site)) join(site, hint.a, hint.b);
+}
+
+/** The girder of steel among the struts the hints name for this deck, as long as it does not stand: { a, b }, from the rock to the joint – or null. */
+export function girderFor(site) {
+    const tried = { ...site, struts: [], used: 0 };
+    brace(tried);
+    const girder = tried.struts.find((strut) => strut.of === STEEL);
+    return girder && !strutFault(site, girder.a, girder.b) ? { a: girder.a, b: girder.b } : null;
 }

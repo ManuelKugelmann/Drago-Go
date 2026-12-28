@@ -26,7 +26,7 @@ const SHOWN = 0.13, SOFT = 0.011; // a joint gives by hundredths of a cell; the 
 const CLOSER = 0.09; // how much nearer the camera comes during the drive; the far land comes a third of that
 const LOWER = 0.42; // share of the room of the pile the picture sinks into while the pile is away
 const THIN = 0.42; // a rope, as thick as a strut
-// Where the price of a piece hangs, of its length from the deck (prices()). Under the deck hang the planks' tags. PRICE_BEYOND: px from its far joint.
+// Where the price of a piece hangs, of its length from the deck (prices()). Under the deck hang the planks' tags, so there it hangs lower, as long as they are there. PRICE_BEYOND: px from its far joint.
 const AROUND = [[0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [2, 0], [-2, 0], [2, 1], [-2, 1], [0, 2]]; // places around the far end of a piece, in widths and heights of its tag, the nearest first
 const PRICE_ABOVE = [0.5, 0.3, 0.72], PRICE_BELOW = [0.66, 0.82, 0.5], PRICE_BEYOND = 20, PRICE_SHORT = 24; // PRICE_SHORT: px of a cell under which a price is too wide for its piece
 const NEAR_BEND = 0.24; // cells the middle of a bar bends out at full load
@@ -160,16 +160,17 @@ function eachBar(scene, model, draw) {
 function prices(ctx, scene, model, hung) {
     const { view } = scene, level = toY(view, 0), high = tagHigh(TAG) / 2, pieces = [];
     const { guide: hand } = model, taken = [...hung, ...(hand && hand.from.x === hand.to.x && hand.from.y === hand.to.y ? [{ ...hand.from, half: 16, high: 16 }] : [])];
+    const floor = view.panel.top - 16 - Math.min(30, view.cell * 0.9); // the shore in front lies over what hangs lower (paintShore in backdrop.js, with its swell)
     const said = view.cell < PRICE_SHORT ? 'short' : 'full'; // on a small site only how many cells it has: what a cell costs lies beside the pile
     eachBar(scene, model, (kind, ax, ay, bx, by, bow, load, id) => { if (model.costs.pieces[id]) pieces.push({ text: model.costs.pieces[id][said], ax, ay, bx, by, long: Math.hypot(bx - ax, by - ay) }); });
     for (const { text, ax, ay, bx, by, long } of pieces.sort((a, b) => b.long - a.long)) {
         const [nx, ny, fx, fy] = Math.abs(ay - level) > Math.abs(by - level) ? [bx, by, ax, ay] : [ax, ay, bx, by]; // its end at the deck, and the far one
         const half = tagHalf(ctx, text, TAG), left = Math.max(half + 3, toX(view, 0) + half + 2), right = Math.min(view.width - half - 3, toX(view, view.gap) - half - 2);
         // two tags may touch at their sides; none hangs up into what stands over the site
-        const free = ({ x, y }) => y - high >= view.top && !taken.some((tag) => Math.abs(tag.x - x) < tag.half + half - 2 && Math.abs(tag.y - y) < (tag.high ?? high) + high + 2);
-        const places = [...(fy > level ? PRICE_BELOW : PRICE_ABOVE), 1 + (high + PRICE_BEYOND) / long].map((at) => ({ x: Math.max(left, Math.min(right, nx + (fx - nx) * at)), y: ny + (fy - ny) * at, half }));
+        const free = ({ x, y }) => y - high >= view.top && y + high <= floor && !taken.some((tag) => Math.abs(tag.x - x) < tag.half + half - 2 && Math.abs(tag.y - y) < (tag.high ?? high) + high + 2);
+        const places = [...(fy > level && hung.length ? PRICE_BELOW : PRICE_ABOVE), 1 + (high + PRICE_BEYOND) / long].map((at) => ({ x: Math.max(left, Math.min(right, nx + (fx - nx) * at)), y: ny + (fy - ny) * at, half }));
         const away = fy > level ? 1 : -1, within = (x) => Math.max(left, Math.min(right, x));
-        const around = AROUND.map(([columns, rows]) => ({ x: within(fx + columns * (2 * half + 2)), y: fy + away * rows * (2 * high + 3), half })).filter(({ y }) => y + high <= view.panel.top);
+        const around = AROUND.map(([columns, rows]) => ({ x: within(fx + columns * (2 * half + 2)), y: fy + away * rows * (2 * high + 3), half }));
         const place = places.find(free) ?? around.find(free) ?? places[0];
         drawTag(ctx, text, place.x, place.y, TAG);
         taken.push(place);
@@ -201,16 +202,17 @@ function bridge(ctx, scene, model, front) {
         tags.push({ text: model.tags[id], x: (ax + bx) / 2, y: (ay + by) / 2 + deck + 11 + bow * 2 });
     });
     // What stands on a plank hangs under it; a long word under a short plank hangs a row lower than its neighbour instead of covering it.
+    // On a small site within a budget the planks' numbers go once the deck is closed: they are done, and the prices of the pieces need their room.
     let edge = -Infinity, low = false;
-    const hung = []; // where a tag hangs already
-    for (const { text, x, y } of tags.sort((a, b) => a.x - b.x)) {
+    const hung = [], priced = model.costs && !model.run; // hung: where a tag hangs already
+    for (const { text, x, y } of priced && view.cell < PRICE_SHORT ? [] : tags.sort((a, b) => a.x - b.x)) {
         const half = tagHalf(ctx, text, TAG);
         low = x - half < edge && !low;
         drawTag(ctx, text, x, y + (low ? tagHigh(TAG) + 2 : 0), TAG);
         hung.push({ x, y: y + (low ? tagHigh(TAG) + 2 : 0), half });
         edge = x + half + 2;
     }
-    if (model.costs && !model.run) prices(ctx, scene, model, hung);
+    if (priced) prices(ctx, scene, model, hung);
 }
 
 function knots(ctx, scene, model) {
