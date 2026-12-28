@@ -53,6 +53,10 @@ export function drawGoals(pool, day, possible, perDay) {
 
 const wholeNumber = (value) => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
 
+const isSound = (stored, pool) => stored?.version === VERSION && Array.isArray(stored.goals) && stored.goals.every((goal) => pool.some(({ id }) => id === goal?.id));
+/** Whether the stored goals are those of this day: nothing has to be drawn then. */
+export const isDrawn = (stored, now, pool) => isSound(stored, pool) && stored.day === dayOf(now);
+
 /**
  * The stored state as it counts on the day of `now`: on a new day (or from a broken save) new goals are drawn.
  * `firstDay` (goal ids in order) is what a child with nothing stored and no dragon yet gets instead of a draw.
@@ -60,9 +64,8 @@ const wholeNumber = (value) => (Number.isFinite(value) && value > 0 ? Math.floor
 export function today(stored, now, possible, pool, perDay, firstDay = null) {
     const day = dayOf(now);
     const known = new Set(pool.map((goal) => goal.id));
-    const sound = stored?.version === VERSION && Array.isArray(stored.goals) && stored.goals.every((goal) => known.has(goal?.id));
-    const fullDays = sound ? wholeNumber(stored.fullDays) : 0;
-    if (sound && stored.day === day) {
+    const fullDays = isSound(stored, pool) ? wholeNumber(stored.fullDays) : 0;
+    if (isDrawn(stored, now, pool)) {
         return { version: VERSION, day, goals: stored.goals.map((goal) => ({ id: goal.id, count: wholeNumber(goal.count), done: goal.done === true })), full: stored.full === true, fullDays, ...(stored.first === true ? { first: true } : {}) };
     }
     if (stored == null && !possible.friend && firstDay?.length > 0 && firstDay.every((id) => known.has(id))) {

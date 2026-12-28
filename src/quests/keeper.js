@@ -3,18 +3,20 @@
 //     { load, update } as in storage/store.js, { on, emit } as in events.js, earnStars, now(),
 //     possible() -> Promise<{ [need of data/quests.js]: whether }>, pool, perDay, berries (per finished goal of tasks), addFood,
 //     firstDay (goal ids of the very first day, see rules.js today)
-import { board, count, today } from './rules.js';
+import { board, count, isDrawn, today } from './rules.js';
 
 export const QUEST_EVENTS = ['friend:new', 'task:solved', 'game:won', 'dragon:fed', 'berries:picked', 'island:done', 'walk:stretch', 'secret:found', 'errand:done', 'meal:cooked', 'farm:water'];
 
 export function createQuestKeeper({ load, update, on, emit, earnStars, now, possible, pool, perDay, berries, startFood, addFood, firstDay = null }) {
+    /** What is possible is only asked when goals are drawn: that looks at everything that is stored. */
+    const drawing = async () => (isDrawn(await load('quests', null), now(), pool) ? {} : possible());
     const roll = async () => {
-        const can = await possible();
+        const can = await drawing();
         return update('quests', null, (stored) => today(stored, now(), can, pool, perDay, firstDay));
     };
 
     async function counted(event, data) {
-        const can = await possible();
+        const can = await drawing();
         let result = null, changed = false, before = null;
         await update('quests', null, (stored) => {
             before = today(stored, now(), can, pool, perDay, firstDay);
