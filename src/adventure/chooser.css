@@ -1,4 +1,4 @@
-/* The adventure's map: an island over the whole screen. On the picture lie the places' buttons with their wooden signs; they move with it. */
+/* The adventure's map: an island over the whole screen. On the picture lie the places' buttons with their names; they move with it. */
 .chooser-world { position: absolute; inset: 0; overflow: clip; touch-action: none; }
 .chooser-world > canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .chooser-places { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; padding: 0; list-style: none; pointer-events: none; transform-origin: 0 0; transition: opacity 0.25s; }
@@ -19,7 +19,7 @@
     cursor: pointer;
 }
 .chooser-place:focus-visible { outline: 4px solid var(--ring); outline-offset: 2px; }
-/* the wooden sign under a place, a little to the side where the dragon does not stand; it stays as large as it is when the picture comes nearer */
+/* the name under a place, a little to the side where the dragon does not stand; it stays as large as it is when the picture comes nearer */
 .chooser-sign {
     position: absolute;
     left: calc(50% + var(--out) * 12px + var(--in, 0px));
@@ -30,17 +30,15 @@
     width: max-content;
     max-width: 104px;
     padding: calc(4px - var(--line)) calc(9px - var(--line)) calc(5px - var(--line));
-    border: var(--line) solid var(--edge);
-    border-image: var(--frame-label); /* as the signs on the map and at home */
-    background: #c79f69 padding-box;
-    color: #2f1c10;
-    font: 700 13px/1.16 var(--lettering);
+    border: var(--line) solid transparent; /* letters only, no plank (owner, 2026-12-27) */
+    color: #fff4dc;
+    font: 700 14px/1.16 var(--lettering);
+    text-shadow: var(--breath);
     text-align: center;
     hyphens: manual;
     overflow-wrap: break-word;
     text-size-adjust: none;
     pointer-events: none;
-    filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 2px 2px var(--cast)); /* in the light of the hour: lightSigns in signpost.js */
 }
 
 /* what the dragon says: over its head (wordsAt in island/way.js) */
@@ -62,7 +60,7 @@
     text-align: center;
     pointer-events: none;
 }
-@media (min-width: 700px) and (min-height: 700px) { .chooser > .chooser-bubble { max-width: 420px; font-size: 21px; } }
+@media (min-width: 700px) and (min-height: 700px) { .chooser > .chooser-bubble { max-width: 420px; font-size: 21px; } .chooser-sign { max-width: 140px; font-size: 18px; } }
 .chooser-bubble::after {
     content: '';
     position: absolute;

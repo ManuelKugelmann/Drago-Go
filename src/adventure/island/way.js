@@ -78,7 +78,9 @@ export function signShift(at, wide, width) {
 export function wordsAt([x, y], [wide, tall], [width], low, signs) {
     const inside = (left) => Math.max(EDGE, Math.min(width - EDGE - wide, left)), top = y - tall - TAIL, tip = (left) => Math.max(TIP, Math.min(wide - TIP, x - left));
     const over = (left, up) => signs.reduce((sum, [a, b, c, d]) => sum + Math.max(0, Math.min(left + wide, c) - Math.max(left, a)) * Math.max(0, Math.min(up + tall, d) - Math.max(up, b)), 0);
-    const spots = top < low ? [] : [x - wide / 2, x - TIP, x + TIP - wide].map(inside).map((left) => ({ left, top, tip: tip(left) }));
+    const beside = signs.flatMap(([a, , c]) => [c + EDGE, a - EDGE - wide]).filter((left) => left <= x - TIP && left + wide >= x + TIP); // just past a sign, still over the head
+    const asides = [x - TIP, x + TIP - wide, ...beside].sort((a, b) => Math.abs(a + wide / 2 - x) - Math.abs(b + wide / 2 - x));
+    const spots = top < low ? [] : [x - wide / 2, ...asides].map(inside).map((left) => ({ left, top, tip: tip(left) }));
     const high = { left: (width - wide) / 2, top: low, tip: null };
     return [...spots, high].reduce((best, spot) => (over(spot.left, spot.top) < over(best.left, best.top) ? spot : best));
 }

@@ -105,7 +105,8 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
         function hangWords() {
             if (bubble.hidden) return;
             const [x, y, z] = onPath(stands), feet = inWindow(...seenOn(seen, [x, y, z])), head = inWindow(...seenOn(seen, [x, y + HEAD * TALL, z]));
-            const goal = root.querySelector('.chooser-next'), read = goal ? [goal, ...goal.children].map((node) => node.getBoundingClientRect()).map((box) => [box.left, box.top, box.right, box.bottom]) : [];
+            const goal = root.querySelector('.chooser-next'), read = [...(goal ? [goal, ...goal.children] : []), ...[...signs.values()].map(({ sign }) => sign)] // the next place counts twice
+                .map((node) => node.getBoundingClientRect()).map((box) => [box.left, box.top, box.right, box.bottom]);
             const { left, top, tip } = wordsAt([feet[0], head[1]], [bubble.offsetWidth, bubble.offsetHeight], size(), root.querySelector('header').getBoundingClientRect().bottom + 6, read);
             bubble.style.cssText = `left:${left}px;top:${top}px;--tip:${tip}px`;
             bubble.classList.toggle('chooser-tipless', tip === null);

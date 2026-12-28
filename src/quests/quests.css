@@ -86,15 +86,12 @@
 .quests-tag {
     position: relative;
     max-width: 100%;
-    padding: 3px 8px 4px 11px;
-    border: 1px solid transparent;
-    border-image: var(--frame-label);
-    background: #c79f69 padding-box;
-    color: #2f1c10;
-    font: 700 0.92rem/1.2 var(--lettering);
+    padding: 4px 6px 5px; /* letters only, no plank (owner, 2026-12-27) */
+    color: #fff4dc;
+    font: 700 1rem/1.2 var(--lettering);
     font-variant-numeric: lining-nums;
-    text-shadow: var(--worn);
-    filter: brightness(0.82) drop-shadow(0 2px 2px var(--cast)); /* an evening light */
+    text-shadow: var(--breath);
+    text-wrap: balance;
 }
 /* the steps to the goal, on a short string of their own */
 .quests-lantern .lights { max-width: 94px; }
@@ -139,7 +136,7 @@
 }
 /* a tablet or a desk: read from farther away */
 @media (min-width: 700px) and (min-height: 760.1px) {
-    .quests-tag { padding: 4px 13px 5px 17px; font-size: 20px; }
+    .quests-tag { padding-inline: 13px; font-size: 21px; }
     .quests-lantern .lights { --lamp: 17px; max-width: 124px; }
     .quests-says { max-width: 420px; font-size: 21px; }
     .quests-paper { width: clamp(66px, min(26vw, 19dvh), 176px); }
