@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LEG } from '../src/data/legs.js';
 import { BOARDS, isRight, isWon as wayFound, newRound } from '../src/games/path/rules.js';
-import { roundFor } from '../src/games/builder/rules.js';
+import { isNovel, legCrossing, legNovel, legWork, roundFor, workFor } from '../src/games/builder/rules.js';
 import { NEEDED, isWon as rideWon } from '../src/games/ride/rules.js';
 import { advance, createRun } from '../src/games/ride/sim.js';
 import { seeded } from '../src/dragons/random.js';
@@ -37,6 +37,19 @@ test('Brückenbauer as a leg: one bridge, for every grade and however many round
             assert.ok(levels[0].gap > 0 && levels[0].pile);
         }
     }
+});
+
+test('Brückenbauer as a leg: on foot unless the way asks for the cart; a cart is loaded, never billed, and shown how only until one has crossed', () => {
+    for (const asked of [undefined, null, 'walk', 'train', 'budget', '']) {
+        assert.equal(legCrossing(asked), 'walk', String(asked));
+        assert.equal(legWork(legCrossing(asked)), null);
+        for (const built of [0, 1, 7]) assert.equal(legNovel(legCrossing(asked), built, false), false);
+    }
+    assert.equal(legCrossing('cart'), 'cart');
+    assert.equal(legWork('cart'), 'load');
+    // a child that has ended a round with the cart (the second round of all) knows how it is loaded; so does one that pulled one over a way
+    for (const built of [0, 1]) { assert.equal(workFor(built) === null || isNovel(built, workFor(built)), true); assert.equal(legNovel('cart', built, false), true, `${built} built`); assert.equal(legNovel('cart', built, true), false); }
+    for (const built of [2, 3, 30]) assert.equal(legNovel('cart', built, false), false, `${built} built`);
 });
 
 // A slope so short has few numbers: luck counts for more than on a whole ride, and failing costs nothing but another slope.

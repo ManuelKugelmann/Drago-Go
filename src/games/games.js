@@ -61,7 +61,8 @@ export function gamesFor(friend, grade) {
 // { won: false, missing: true } when the game could not be loaded.
 // Winning is reported, not stored: the caller decides what a won round is worth.
 // leg: the game is one short piece of a way (data/legs.js): one board, one bridge or one slope, without an end page. `there` says whether it was done.
-export async function playGame(id, { friend, grade, leg = false }) {
+// crossing: who goes over the bridge of a Brückenbauer leg: 'cart' (the wagon is loaded first), anything else on foot.
+export async function playGame(id, { friend, grade, leg = false, crossing = null }) {
     const game = GAMES.find((each) => each.id === id);
     if (!game) return { won: false };
     heard();
@@ -80,5 +81,5 @@ export async function playGame(id, { friend, grade, leg = false }) {
     // what came in the last rounds of each game: the next one brings something else (fresh.js)
     const shown = await store.load('gamesShown', {}).catch(() => ({}));
     const fresh = createFresh(shown?.[id] ?? []), keepShown = () => store.update('gamesShown', {}, (have) => ({ ...have, [id]: fresh.seen })).catch(() => {});
-    return openShell(game, screen, { friend: { ...friend, subject: asked(friend.subject) }, grade, seen: seen?.[id] === true, learned, fresh, keepShown, leg });
+    return openShell(game, screen, { friend: { ...friend, subject: asked(friend.subject) }, grade, seen: seen?.[id] === true, learned, fresh, keepShown, leg, crossing });
 }

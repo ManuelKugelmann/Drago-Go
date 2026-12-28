@@ -25,6 +25,7 @@
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
 // As a leg of a way (data/legs.js) a game gets `leg: true` and plays one short piece. finish(true) then shows no end page: the dragon says where the way goes on, and the
 //   shell closes by itself with { there: true }; finish(false) starts the piece again, as often as the child likes; the way out closes with { there: false }.
+//   `crossing` goes to the game as the way gave it: who crosses the bridge of a Brückenbauer leg (builder/rules.js: legCrossing).
 // Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
 import { LEG } from '../data/legs.js';
 import { SCENES } from '../data/scenes.js';
@@ -54,7 +55,7 @@ const STEP_MS = 3800, STEP_HAND_MS = 400; // a step of the game's explanation: i
 const IDLE_MS = 6000; // a first game is explained again when nothing has happened for so long
 const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
-export function openShell(game, screen, { friend, grade, seen = true, learned, fresh = createFresh(), keepShown = () => {}, leg = false }) {
+export function openShell(game, screen, { friend, grade, seen = true, learned, fresh = createFresh(), keepShown = () => {}, leg = false, crossing = null }) {
     return new Promise((done) => {
         const options = screen.options ?? {};
         const frame = document.createElement('div'), overlay = frame.appendChild(document.createElement('div'));
@@ -298,7 +299,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             say('');
             inScene = null;
             $('.game-stage').inert = false;
-            return screen.start($('.game-stage'), { friend, grade, leg, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf({ ...game, white }, time), onDragon: hourOnDragon({ ...game, white }, time), around, speaker: (live) => { inScene = live; }, count });
+            return screen.start($('.game-stage'), { friend, grade, leg, crossing, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf({ ...game, white }, time), onDragon: hourOnDragon({ ...game, white }, time), around, speaker: (live) => { inScene = live; }, count });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.
