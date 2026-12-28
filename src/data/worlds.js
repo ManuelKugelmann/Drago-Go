@@ -95,7 +95,7 @@ export const WORLDS = {
         nests: [[0.233, 0.71, 0.097], [0.803, 0.726, 0.097], [0.708, 0.566, 0.045], [0.332, 0.578, 0.048]],
         things: [
             byFeet(-0.52, 'plants/fern', 0.32), byFeet(0.12, 'encounter/rock', 0.18),
-            grows('plants/fern-2', -1.75, -12, 0.75), grows('adventure/cave-bush-empty-2', 1.8, -13, 0.8), grows('plants/fern', 1.3, -2.6, 0.55),
+            grows('plants/fern-2', -1.75, -12, 0.75), grows('adventure/berry-bush-empty-2', 1.8, -13, 0.8), grows('plants/fern', 1.3, -2.6, 0.55),
         ],
     }),
     'cave-mountain': cave({

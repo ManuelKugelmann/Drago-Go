@@ -46,6 +46,12 @@ test('far meadows turn white and keep their light and shade; sky, clouds and tru
     for (const stays of [[120, 190, 230, 255], [250, 248, 250, 255], [120, 74, 46, 255]]) assert.deepEqual(seen(...stays), stays);
 });
 
+test('no red or pink blossom looks out of the snow, a wooden fence keeps its colour', () => {
+    const seen = (...points) => { whitenPoint(points, 0); return points; };
+    for (const blossom of [[203, 120, 127, 255], [144, 56, 68, 255], [210, 90, 80, 255]]) { const [red, green] = seen(...blossom); assert.ok(red - green < (blossom[0] - blossom[1]) * 0.4, blossom.join()); }
+    for (const wood of [[192, 146, 104, 255], [163, 118, 82, 255]]) assert.deepEqual(seen(...wood), wood);
+});
+
 test('a plant that has withered is not there', () => {
     const scene = sceneSvg({ done: {} }, (name) => (WITHERED.includes(name) ? null : `art/${name}.webp`));
     assert.ok(WITHERED.every((name) => WILD_PLANTS.includes(name)));
