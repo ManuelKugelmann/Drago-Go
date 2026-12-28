@@ -30,7 +30,7 @@ test('Drachenflug: a race asks the chapters that come back, and after a wrong ga
         assert.ok(kept.length >= asked.length / 2, `${subject} ${grade}: ${kept.length} of ${asked.length} came back`);
         let again = 0;
         for (const only of chapters) {
-            for (const like of gates.slice(0, 4)) {
+            for (const like of [...gates.slice(0, 4), { question: '', choices: ['1', '2'] }]) { // also a gate that was cut to two arches
                 const next = gateAgain({ subject, grade, random, recent: [], closed: [], only, like });
                 if (!next) continue;
                 again++;

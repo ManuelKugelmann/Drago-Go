@@ -160,7 +160,8 @@ export function gateAgain({ subject, grade, random, recent, closed, only, like }
     for (let again = 0; again < 6; again++) {
         const gate = drawGate({ subject, grade, random, recent, closed, count: like.choices.length, only });
         if (!gate || gate.task.chapter !== only.id) return null;
-        if (gate.choices.length === like.choices.length && gate.question !== like.question) return keptOf(gate, gate.task);
+        if (gate.choices.length < like.choices.length || gate.question === like.question) continue;
+        return keptOf(gate.choices.length > like.choices.length ? { ...gate, ...kept(random, gate, like.choices.length) } : gate, gate.task); // two arches: a question is drawn with three at least
     }
     return null;
 }
