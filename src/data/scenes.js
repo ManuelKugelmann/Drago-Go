@@ -9,7 +9,7 @@
 //   stone  a flat stone lies under the feet (the one of the meeting at the water, data/meetings.js): 'always' where the floor carries nothing,
 //          'unlevel' only where no level ground can be brought there (a wide window). washed: water of this colour stands before its front
 //   wide   for a window wider than high: how a dragon stands in the place's wide painting (deep/<id>-wide-behind, the one of the meeting in depth): floor, level and stone
-//          as above; shape: its width by its height; near: what stands before it is a picture of its own (deep/<id>-wide-near). Without it the upright one hangs there, too
+//          as above; shape: its width by its height; near: what stands before it is a picture of its own (deep/<id>-wide-near); art: its painting where the place has none with depth. Without it the upright one hangs there, too
 //   art    file name in public/art/ without the ending, or null: then only sky and ground are drawn
 //   sky    two colours, top to horizon;  ground  the colour below the horizon
 //   motes  what floats: colour, how it moves (rise, fall, drift), how many, size in px
@@ -21,7 +21,7 @@ export const SCENES = {
     fire: { floor: 0.66, wide: { shape: BROAD, floor: 0.76, level: [[0.4, 0.56]] }, art: 'encounter-fire', sky: ['#f6b98a', '#fbe1b3'], ground: '#8a4a38', motes: { color: '#ffb347', move: 'rise', count: 12, size: 5 } },
     desert: { floor: 0.55, before: 0.62, wide: { shape: WIDE, floor: 0.72, level: [[0.22, 0.52]] }, art: 'encounter-desert', sky: ['#f7d9a0', '#fdf0cf'], ground: '#d9ab62', motes: { color: '#f3dcae', move: 'drift', count: 9, size: 4 } },
     mountain: { floor: 0.6, wide: { shape: BROAD, floor: 0.68, level: [[0.24, 0.56]] }, art: 'encounter-mountain', sky: ['#c5d6e6', '#eef2f1'], ground: '#8d8f8a', motes: { color: '#ffffff', move: 'drift', count: 7, size: 9 } },
-    sky: { floor: 0.64, art: 'encounter-sky', sky: ['#5c94d6', '#fbe0d2'], ground: '#dfe6fa', motes: { color: '#ffffff', move: 'drift', count: 9, size: 7 } },
+    sky: { floor: 0.64, wide: { shape: BROAD, art: 'encounter-sky-wide', floor: 0.7 }, art: 'encounter-sky', sky: ['#5c94d6', '#fbe0d2'], ground: '#dfe6fa', motes: { color: '#ffffff', move: 'drift', count: 9, size: 7 } },
     meadow: { floor: 0.42, wide: { shape: WIDE, floor: 0.64, level: [[0.3, 0.68]] }, art: 'encounter-meadow', sky: ['#aee0f5', '#eaf6d0'], ground: '#7cbf5c', motes: { color: '#fff3a3', move: 'drift', count: 9, size: 6 } },
     field: { floor: 0.5, wide: { shape: WIDE, floor: 0.7, level: [[0.47, 0.53]] }, art: 'encounter-field', sky: ['#aee0f5', '#f3f1d2'], ground: '#c9a75c', motes: { color: '#fff0b4', move: 'drift', count: 9, size: 5 } },
     river: { floor: 0.68, wide: { shape: WIDE, floor: 0.68, level: [[0.42, 0.72]] }, art: 'encounter-river', sky: ['#aee0f5', '#eaf6d0'], ground: '#8fb85c', motes: { color: '#f6fbe6', move: 'drift', count: 9, size: 5 } },

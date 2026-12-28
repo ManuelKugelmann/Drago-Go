@@ -67,7 +67,7 @@ function paint(box, scene, broad) {
     const id = box.dataset.scene, backdrop = box.querySelector('.encounter-backdrop'), lamps = backdrop.querySelector('.encounter-lamps'), vaulted = 'vaulted' in box.dataset;
     const near = broad && scene.wide.near ? [Object.assign(document.createElement('div'), { className: 'encounter-near' })] : [];
     for (const sheet of near) sheet.style.backgroundImage = artUrl(`deep/${id}-wide-near`);
-    if (broad || scene.art) backdrop.style.setProperty('--art', artUrl(broad ? `deep/${id}-wide-behind` : scene.art));
+    if (broad || scene.art) backdrop.style.setProperty('--art', artUrl(broad ? scene.wide.art ?? `deep/${id}-wide-behind` : scene.art));
     backdrop.querySelector('.encounter-sheets').replaceChildren(...(vaulted ? vaultSheets(id, broad) : []), ...near);
     lamps?.style.setProperty('--art', artUrl(`${lamps.dataset.lamps}${broad ? '-wide' : ''}`));
     box.dataset.painted = broad ? 'wide' : 'upright';
