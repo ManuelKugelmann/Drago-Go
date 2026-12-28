@@ -34,7 +34,7 @@ const HALF = 2.2;          // seconds two halves are seen
 const STROKE_GAP = 0.45;   // seconds after which the next cut is a new stroke, even if the finger never left
 const AFTER = 0.9;         // seconds between the last fruit of an order and the next order
 const AFTER_MISSED = 3;    // the same when the dragon names what else was right
-export const HANG = 6;     // in calm mode so many hang on the branches at once
+const HANG = 6;     // in calm mode so many hang on the branches at once
 export const REACH = 0.82; // so near to its middle, in radii, a stroke has to come
 
 const flightOf = (level, text) => level.flight + Math.min(READ.most, Math.max(0, text.replace('\n', '').length - READ.free) * READ.sign);
