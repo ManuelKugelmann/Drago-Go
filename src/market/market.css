@@ -25,7 +25,7 @@
 
 :is(.market-stall-supplies, .market-stall-scales) .market-crate { top: 52%; height: 22%; }
 /* the way to the stall beside it: an arrow at the counter, and what is had there */
-.market .market-arrow { position: absolute; width: 25%; height: 13%; min-width: 60px; min-height: 48px; padding: 0; border: 0; border-image: none; background: none; box-shadow: none; translate: -50% -50%; }
+.market .market-arrow { z-index: 1; position: absolute; width: 25%; height: 13%; min-width: 60px; min-height: 48px; padding: 0; border: 0; border-image: none; background: none; box-shadow: none; translate: -50% -50%; }
 .market-arrow > * { position: absolute; top: 50%; translate: 0 -50%; filter: drop-shadow(0 3px 2px rgb(30 16 8 / 0.5)); }
 .market-arrow-board { left: 0; height: 100%; }
 .market-arrow > :not(.market-arrow-board) { left: 46%; height: 66%; }

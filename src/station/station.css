@@ -58,5 +58,5 @@
 .station > .market-says { cursor: default; text-align: center; }
 .station .clear-question.long { font-size: 18px; }
 @media (min-width: 900px) and (min-height: 600px) { .station .clear-question.long { font-size: 24px; } }
-@media (max-width: 300px) { .station .clear-question.long { font-size: 15px; } }
+@media (max-width: 300px) { .station .clear-question, .station .clear-question.long { margin-bottom: 4px; font-size: 15px; } .station > .clear-ask { padding: 7px 8px 8px; } } /* the board with the trains stays in sight */
 @media (max-height: 360px) { .station .clear-question.long { font-size: 16px; } }

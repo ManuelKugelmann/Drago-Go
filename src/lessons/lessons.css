@@ -21,7 +21,7 @@
 .lessons .page h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; text-wrap: balance; }
 .page h3 .lights, .lessons-line .lights { --lamp: 15px; flex: none; }
 .lessons-text { position: relative; flex: 1; min-height: 0; overflow: hidden; font-size: 17px; line-height: 1.32; }
-.lessons-text.list { display: grid; grid-template-columns: 100%; align-content: start; }
+.lessons-text.list { display: grid; grid-template-columns: 100%; grid-auto-rows: max-content; align-content: start; } /* as high as its words: lessons.js measures that */
 /* a chapter: a line of the page, its lamps at the end */
 .lessons-line {
     min-height: 48px;
@@ -107,6 +107,10 @@
 }
 .lessons-shelf:has(.lessons-do:not([hidden]))::after { visibility: hidden; }
 
+@media (max-width: 340px) {
+    .lessons-line { font-size: 16px; }
+    .lessons-line .lights { --lamp: 12px; }
+}
 @media (max-width: 300px) {
     .lessons .page { border-width: 18px 16px 20px 22px; }
     .lessons .page h3, .lessons-line { font-size: 15px; }
