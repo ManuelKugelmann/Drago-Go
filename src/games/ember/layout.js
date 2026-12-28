@@ -42,6 +42,10 @@ export function sluiceBoxes(layout, many, lane) {
     return rowPlan(rowOf(layout), many, lane).gates.map((gate) => ({ left: gate.left * width + post / 2, top: row.top, width: (gate.right - gate.left) * width - post, height: row.height }));
 }
 
+const PAD = 10, WRITING = 59; // px a sign keeps free at its sides; px of writing on the narrowest gate of three on a phone 360 px wide
+/** How much narrower than on such a phone the writing on a gate is here, 1 at the most: so much fewer letters an answer may have for as many gates (gatesFor in rules.js). */
+export const writingRoom = (layout) => Math.min(1, (Math.min(...[0, 1, 2].map((lane) => sluiceBoxes(layout, 3, lane)[0].width)) - PAD) / WRITING);
+
 /** How many gates have room in the row, each one wide enough for a finger: [with the opening in lane 0, 1, 2], none more than `most`. */
 export const gatesAcross = (layout, most) => roomFor(rowOf(layout), (LEAST_WIDE + postOf(layout.width)) / layout.width, most);
 

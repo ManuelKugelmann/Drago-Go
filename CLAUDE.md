@@ -113,7 +113,8 @@ src/map/finds.js        stone, crystal, wood and grass to be found in the valley
                         what grows in each valley: src/data/valleyPlants.js, cut by scripts/cut-valley-plants.py
 src/map/look.js         where the view looks by itself: along the child's way, or where the phone points (compass.js reads the sensor)
 src/map/weather.js      the real weather as clouds, fog, rain, snow (watch-weather.js asks for it, downpour.js: drops and flakes, outdoors.js: tells it to garden and farm, in memory only)
-src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion; painted/rig/: parts on bones, eyes that look), rig/ and sprite.js as fallback
+src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion; painted/rig/: parts on bones, eyes that look), form/ (the same as 3D forms), rig/ and sprite.js as fallback;
+                        feel.js, touch.js: a finger that pokes, strokes or teases it (what it does then: src/data/dragonTouches.js; nothing is counted or earned with that)
 src/ambient/            small things that move in painted backgrounds: stars, lantern light, fireflies, leaves, glints (which ones where: src/data/ambient.js)
 src/scene3d/            scenes in real depth: camera, sheets and meshes (stage.js), paintings as bodies (body.js), ground, ways and stones (ground.js), the meadow hill of the first questions and the farm (hillside.js)
 src/encounter/          meeting a dragon (tasks are asked here); backdrop.js hangs up the painted place; written.js: the board and the pebbles an answer is written with, also for src/clear/

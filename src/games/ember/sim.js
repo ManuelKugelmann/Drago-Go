@@ -63,7 +63,8 @@ export const ROW = { y: 0.34, left: 0.02, right: 0.98 };
 
 /**
  * row: where the gates stand on this screen (layout.js moves them a little on a low one). most: how many gates have room side by side,
- * or for the opening in each lane (roomFor in row.js); the screen sets round.most anew when its size changes.
+ * or for the opening in each lane (roomFor in row.js); the screen sets round.most anew when its size changes, and round.room: how much
+ * narrower than usual it is (gatesFor in rules.js), so a long answer stands on fewer gates there.
  */
 export function createRound({ subject, grade, random, closed, fresh = createFresh(), hold = false, row = ROW, most = MOST }) {
     const room = [most].flat();
@@ -71,6 +72,7 @@ export function createRound({ subject, grade, random, closed, fresh = createFres
         subject, grade, random, closed, fresh, level: levelFor(grade), row: { ...row },
         counts: howMany(random, ASKED), // how many gates each set of the round has, where all of them have room
         most: Array.from({ length: LANES }, (_, lane) => room[lane] ?? room[0]), // how many have room beside the opening in each lane
+        room: 1,
         flow: createFlow(START_LINE), t: 0, rest: 0, untouched: 0,
         woken: 0, wokenSaid: 0, // sparks that got through to the source; thirds of the way that were told
         tired: 0, calm: 0, sleepy: false, // how tired the sun is (0 .. TIRED.most), seconds since fluff landed, whether it was told
@@ -141,7 +143,7 @@ export function sluiceX(round, gate) {
 function openGates(round) {
     const { subject, grade, random, fresh, closed } = round;
     const lane = laneOf(round.wish); // the opening is where the child leads the river: a finger that rests is never under a gate
-    const { question, gates, right, solution, why, chapter } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked] });
+    const { question, gates, right, solution, why, chapter } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked], room: round.room });
     round.asked += 1;
     round.shown = null;
     round.gates = {

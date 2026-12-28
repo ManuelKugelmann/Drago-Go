@@ -125,10 +125,12 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             stage?.fit(frame);
             lay();
         }
+        /** The dragon on the screen: the middle of its feet and how high it is, px. */
+        const standing = () => (stage && !stage.moving() ? stage.where() : { x: frame.x, y: frame.y, height: frame.unit * TALL });
         // The bubble over its head, the wishes under its feet, and something to tap where it is.
         function lay() {
             if (!frame) return;
-            const { x, y, height } = stage && !stage.moving() ? stage.where() : { x: frame.x, y: frame.y, height: frame.unit * TALL };
+            const { x, y, height } = standing();
             const width = sheet.clientWidth;
             hangBubble(bubble, { x, y, height, top: named(), right: asking && isWide(width, sheet.clientHeight) ? panel.node.offsetLeft : width });
             const { left, top, words, picture, letters } = frame.wished.row;
@@ -209,10 +211,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (treat && !joined) { const thing = treat; treat = null; feed(middleOf(row.querySelector('.world-basket svg') ?? row.querySelector('.world-basket')), thing); }
         }
         const found = () => { if (!busy && state.peeps) follow(next(state, 'found')); };
-        tap.addEventListener('click', () => {
-            if (state?.peeps) found();
-            else if (!busy) live?.action('happy');
-        });
+        tap.addEventListener('click', () => { if (state?.peeps) found(); }); // else it feels the finger itself: live.feel()
         // No depth (any longer), or the camera picture is the place: it stands with the child.
         function still() {
             if (!state) return;
@@ -354,6 +353,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             return rest; // for so many ms the place wants no new picture
         } });
         measure();
+        live.feel(tap, standing, { quiet: () => busy || asking || closed || !!state?.peeps });
         for (const each of [sheet, bubble, row, panel.node]) sizes.observe(each);
         camera.start();
 

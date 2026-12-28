@@ -141,6 +141,8 @@ export function mountDrawn(container, dragon, options = {}) {
     run();
 
     return {
+        feel(element, where, { quiet } = {}) { element.addEventListener('click', () => { if (!quiet?.()) cheer(d); }); },
+        tapped: () => true,
         set(changes) {
             const grown = changes.growth != null && changes.growth !== current.growth;
             current = { ...current, ...changes };
