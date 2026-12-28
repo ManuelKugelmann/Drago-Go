@@ -105,6 +105,15 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
             cooking = createCooking({ screen, place: () => place, guests: Math.min(MOST_GUESTS, eaters.length), grade, onAnswer(right) { for (const { live } of guests) live.action(right ? 'happy' : 'think'); if (right) learned(); } });
             return cooking.done; // the pot is gone from the floor before the food is shared out
         },
+        /** Fruit is cut instead, by `cut` -> whether it was done. -> the same */
+        async slice(eaters, good, cut) {
+            this.invite({ good, eaters: eaters.slice(0, MOST_GUESTS), each: 0 });
+            say(ERRAND.cuts);
+            await new Promise((go) => { pause(screen, READ_RIGHT * 1.6, go); });
+            if (over || !await cut()) return false;
+            emit('meal:cooked');
+            return true;
+        },
         /** What was reckoned flies to every guest, and they eat it. */
         serve({ good, each }, next) {
             for (const { spot, eats, live } of guests) { flyGoods(screen, GOODS[good].art, each, basket.getBoundingClientRect(), spot.getBoundingClientRect()); eats.replaceChildren(); live.action('eat', { food: good }); }
@@ -148,9 +157,9 @@ export async function writeList({ plan, closed, ...options }) {
     });
 }
 
-/** rows: [{ good, eaters, each }], of a list or out of the basket. The soup is cooked first; then what is there is shared out and eaten, one good after the other. onServed(row): the guests of a row have eaten. -> nothing, when all are full or the child goes */
-export async function eatTogether({ rows, closed, line, onServed, ...options }) {
-    const pantry = await createPantry({ ...options, name: ERRAND.cook });
+/** rows: [{ good, eaters, each }], of a list or out of the basket. The soup is cooked first, or the fruit cut where there is a `cut` (a game -> whether it was played to its end); then what is there is shared out and eaten, one good after the other. onServed(row): the guests of a row have eaten. -> nothing, when all are full or the child goes */
+export async function eatTogether({ rows, closed, line, onServed, cut = null, ...options }) {
+    const pantry = await createPantry({ ...options, name: cut ? ERRAND.salad : ERRAND.cook });
     return new Promise((done) => {
         const finish = () => { if (pantry.gone()) return; pantry.close(); done(); };
         pantry.back.addEventListener('click', finish);
@@ -175,6 +184,7 @@ export async function eatTogether({ rows, closed, line, onServed, ...options }) 
                 });
             });
         }
-        pantry.cook([...new Set(rows.flatMap(({ eaters }) => eaters))], rows[0].good).then((ready) => { if (ready && !pantry.gone()) next(); });
+        const everybody = [...new Set(rows.flatMap(({ eaters }) => eaters))], [{ good }] = rows;
+        (cut ? pantry.slice(everybody, good, cut) : pantry.cook(everybody, good)).then((ready) => { if (!ready) finish(); else if (!pantry.gone()) next(); });
     });
 }

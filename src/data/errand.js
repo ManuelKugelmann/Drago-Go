@@ -7,9 +7,14 @@ export const APPETITE = [
     { from: 5, each: [1, 2, 3], days: [2, 3], rows: 3, buy: 9 },
 ];
 
+/** Of these a meal can be a fruit salad as well as a soup, cut in the game Obstsalat. */
+export const FRUITS = ['berry', 'fig', 'nut'];
+
 export const ERRAND = {
     name: 'Einkauf',
     cook: 'Kochen',
+    salad: 'Obstsalat',
+    cuts: 'Heute machen wir Obstsalat! Hilfst du beim Schneiden?',
     list: 'Zettel',
     enough: 'Es ist genug für alle da. Heute müssen wir nicht einkaufen!',
     written: 'Fertig ist der Zettel! Kommst du mit zum Markt?',

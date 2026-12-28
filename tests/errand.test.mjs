@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { APPETITE } from '../src/data/errand.js';
 import { CATEGORIES } from '../src/data/dragons.js';
-import { AT_TABLE, bought, cargoOf, dinnerOf, dishOf, haveOf, missing, planOf, purseFor, questionsOf, runsShort, shareOf, validList } from '../src/errand/list.js';
+import { AT_TABLE, bought, cargoOf, dinnerOf, dishOf, haveOf, isFruity, missing, planOf, purseFor, questionsOf, runsShort, shareOf, validList } from '../src/errand/list.js';
 import { fits } from '../src/tasks/entry.js';
 import { seeded } from './seeded.mjs';
 
@@ -77,4 +77,10 @@ test('a meal out of the basket never takes more than is there, and goes to those
         if (stock.food && eaters.some(({ food }) => food < 0.9)) assert.ok(rows.length, JSON.stringify([eaters, stock]));
     }
     assert.deepEqual(dinnerOf({ eaters: [{ id: 'a', category: 'ice', food: 0.2 }], stock: { food: 0, treats: {} } }), []);
+});
+
+test('a meal of fruit and nuts alone can be a salad', () => {
+    const rows = (...goods) => goods.map((good) => ({ good, eaters: ['a'], each: 1 }));
+    assert.ok(isFruity(rows('berry')) && isFruity(rows('fig', 'nut')));
+    assert.ok(!isFruity(rows('berry', 'cress')) && !isFruity(rows('chili')) && !isFruity([]));
 });

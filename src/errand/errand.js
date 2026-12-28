@@ -2,20 +2,22 @@
 // Stored under `errand`: { at: when it was written, rows } (list.js), until all of it is eaten. Nothing is lost by stopping halfway: the list waits.
 import { ERRAND } from '../data/errand.js';
 import { emit } from '../events.js';
+import { playGame } from '../games/games.js';
 import { earnStars } from '../garden/earn.js';
 import { createKeeper } from '../home/keeper.js';
 import { goToMarket } from '../station/trip.js';
 import { closed } from '../storage/learned.js';
 import { load, save, update } from '../storage/storage.js';
 import { pick } from '../tasks/chance.js';
-import { missing, planOf } from './list.js';
+import { isFruity, missing, planOf } from './list.js';
 import { eatersNow, stockNow, stored } from './needs.js';
 import { eatTogether, writeList } from './pantry.js';
 
-/** Rows of { good, eaters, each } are cooked and eaten together. */
+/** Rows of { good, eaters, each } are cooked and eaten together; fruit is a salad every other time, cut in the game. */
 async function serveAll(rows, { friend, grade, friends }) {
     const keeper = await createKeeper({ load, update, earnStars, emit });
-    await eatTogether({ rows, closed: closed(), line: pick(Math.random, ERRAND.eaten), onServed: (row) => { keeper.serve(row, Date.now()).catch((error) => console.warn(error)); }, friends, friend, grade, stock: await stockNow() });
+    const cut = friend && isFruity(rows) && pick(Math.random, [true, false]) ? async () => { const { ended, missing: gone } = await playGame('slice', { friend, grade, fruits: rows.map(({ good }) => good) }); return ended || gone === true; } : null;
+    await eatTogether({ rows, cut, closed: closed(), line: pick(Math.random, ERRAND.eaten), onServed: (row) => { keeper.serve(row, Date.now()).catch((error) => console.warn(error)); }, friends, friend, grade, stock: await stockNow() });
 }
 /** All that is on the list was bought: those it was for eat, as far as they are here. */
 async function meal(list, { here, ...table }) {

@@ -4,7 +4,7 @@
 import { FULL, LOW } from '../care/care.js';
 import { MAX_FOOD } from '../care/food.js';
 import { MOST_TREATS, favouriteOf, treatsOf } from '../care/treats.js';
-import { APPETITE } from '../data/errand.js';
+import { APPETITE, FRUITS } from '../data/errand.js';
 import { GOODS, STALLS } from '../data/market.js';
 import { counted } from '../market/deals.js';
 import { pick } from '../tasks/chance.js';
@@ -76,6 +76,9 @@ export function dinnerOf({ eaters, stock }) {
     }
     return [...dishes].map(([good, ids]) => ({ good, eaters: ids, each: Math.min(MOST_EACH, Math.floor(haveOf(good, stock) / ids.length)) })).sort((a, b) => b.eaters.length - a.eaters.length).slice(0, COURSES);
 }
+
+/** Whether a meal is all fruit and nuts: it can be a salad then. rows: as of dinnerOf() */
+export const isFruity = (rows) => rows.length > 0 && rows.every(({ good }) => FRUITS.includes(good));
 
 /** The stored list in a sound shape, or null: none, all of it had and eaten, or too old. */
 export function validList(stored, now) {
