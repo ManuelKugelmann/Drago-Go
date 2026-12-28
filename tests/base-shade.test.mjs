@@ -16,7 +16,3 @@ test('every opening of the cavern has its shade, darker under the arch and at th
         for (const x of [0, 0.5, 1]) for (const y of [0, 0.5, 1]) assert.ok(at(x, y) > 0 && at(x, y) <= 1 && at(x, y, 0.5) < at(x, y), id);
     }
 });
-
-test('every opening has a view of what is in there', () => {
-    for (const { id, view } of ROOMS) assert.ok(existsSync(new URL(`../public/art/base/view-${view}.webp`, import.meta.url)), `${id}: no view ${view}`);
-});

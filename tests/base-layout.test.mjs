@@ -21,14 +21,13 @@ const where = (rooms) => Object.fromEntries(rooms.flatMap((room) => room.friends
 
 const [FIRST, LAST] = [Math.min(...HOLLOW.wings.map(({ across }) => across[0])), Math.max(...HOLLOW.wings.map(({ across }) => across[1]))]; // shares of the painting: as far as its wings go
 
-test('every cavern has its opening in the main cavern, and a view behind it', () => {
+test('every cavern has its opening in the main cavern (what is seen through it: vista.test.mjs)', () => {
     const ids = ROOMS.map((room) => room.id).sort();
     assert.deepEqual(Object.keys(HOLLOW.doors).sort(), ids);
     for (const file of [`${HOLLOW.picture}.webp`, `${HOLLOW.picture}.json`]) assert.ok(existsSync(new URL(`../public/art/deep/${file}`, import.meta.url)), file);
     for (const [id, { box: [left, top, right, bottom], at }] of Object.entries(HOLLOW.doors)) assert.ok(left >= FIRST && right <= LAST && top >= 0 && bottom <= 1 && left < right && top < bottom && at[2] < HOLLOW.away / 2, id);
     for (const { picture } of HOLLOW.wings) assert.ok(existsSync(new URL(`../public/art/deep/${picture}.webp`, import.meta.url)), picture);
     for (const room of ROOMS) {
-        assert.ok(existsSync(new URL(`../public/art/base/view-${room.view}.webp`, import.meta.url)), room.view);
         for (const thing of room.things) assert.ok(SIGNS[thing], thing);
     }
     for (const one of DISCOVERIES) assert.ok(ids.includes(one.room), one.id);
