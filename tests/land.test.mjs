@@ -352,3 +352,20 @@ test('seen from far there is always land in the window: the lawn stays in its up
         assert.ok(least < 0 && most > LAND.down - 8 && most < LAND.down + 8);
     }
 });
+
+test('a pushed point is found again: back from where it is drawn to its place in the grid, to a hundredth of a cell', async () => {
+    const { swayOf, unswayed } = await import('../src/land/sway.js');
+    for (const seed of SEEDS) {
+        const push = swayOf(seed);
+        for (let n = 0; n < 400; n++) {
+            const x = (chance(seed, 201, n) - 0.5) * 80, y = (chance(seed, 203, n) - 0.5) * 60, [dx, dy] = push(x, y), back = unswayed(push, x + dx, y + dy);
+            assert.ok(Math.hypot(back[0] - x, back[1] - y) < 0.01, `${seed}: ${x}, ${y} came back as ${back}`);
+            assert.ok(Math.abs(dy) < 0.3 && Math.abs(dx) < 0.36, `${seed}: pushed by ${dx}, ${dy}`);
+        }
+        // a row stays a row and a column a column: two corners beside one another never change places, nor come nearer than half a cell
+        for (let i = -40; i < 40; i++) for (let j = -20; j < 20; j++) {
+            const at = (u, v) => { const [dx, dy] = push(u, v); return [u + dx, v + dy]; }, here = at(i, j), right = at(i + 1, j), below = at(i, j + 1);
+            assert.ok(right[0] - here[0] > 0.5 && below[1] - here[1] > 0.5, `${seed}: the cell at ${i}, ${j} is pinched`);
+        }
+    }
+});
