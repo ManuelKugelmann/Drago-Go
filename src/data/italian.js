@@ -8,12 +8,14 @@ const topic = (group, words, also = {}) => words.split(' ').map((text) => ({ tex
 
 export const TOPIC_NAMES = ['Tiere', 'Essen', 'Familie', 'Schule', 'Körper', 'Kleidung'];
 export const TOPIC_WORDS = [
-    ...topic('Tiere', 'cane gatto uccello cavallo topo mucca anatra pecora maiale rana ape leone scimmia serpente coniglio orso', { anatra: ['Essen'], maiale: ['Essen'], coniglio: ['Essen'] }),
-    ...topic('Essen', 'mela pane latte formaggio uovo torta zuppa riso succo burro pasta gelato', { uovo: ['Tiere'], latte: ['Tiere'] }),
-    ...topic('Familie', 'madre padre fratello sorella nonna nonno zia zio cugino figlio figlia'),
-    ...topic('Schule', 'libro penna matita quaderno banco insegnante zaino gomma classe lavagna'),
-    ...topic('Körper', 'mano occhio naso orecchio bocca piede gamba testa braccio dente capelli dito'),
-    ...topic('Kleidung', 'scarpa giacca berretto vestito camicia pantaloni calza cappello gonna sciarpa maglietta'),
+    ...topic('Tiere', 'cane gatto uccello cavallo topo mucca anatra pecora maiale rana ape leone scimmia serpente coniglio orso asino capra volpe lupo tigre elefante farfalla tartaruga formica giraffa delfino gallina pesce',
+        { anatra: ['Essen'], maiale: ['Essen'], coniglio: ['Essen'], gallina: ['Essen'], pesce: ['Essen'], mucca: ['Essen'] }),
+    ...topic('Essen', 'mela pane latte formaggio uovo torta zuppa riso succo burro pasta gelato carne zucchero sale miele insalata patata carota cipolla biscotto pomodoro limone fragola banana uva',
+        { uovo: ['Tiere'], latte: ['Tiere'], miele: ['Tiere'], carne: ['Tiere'] }),
+    ...topic('Familie', 'madre padre fratello sorella nonna nonno zia zio cugino figlio figlia nipote marito moglie'),
+    ...topic('Schule', 'libro penna matita quaderno banco insegnante zaino gomma classe lavagna compito righello forbici gesso colla astuccio alunno'),
+    ...topic('Körper', 'mano occhio naso orecchio bocca piede gamba testa braccio dente capelli dito collo spalla ginocchio pancia schiena gomito mento'),
+    ...topic('Kleidung', 'scarpa giacca berretto vestito camicia pantaloni calza cappello gonna sciarpa maglietta guanto stivale cintura maglione cappotto pigiama cravatta'),
 ];
 
 export const COLOURS_DAYS = pick('rot/rosso/rosa/giallo|blau/blu/verde/nero|grün/verde/blu/grigio|gelb/giallo/verde/arancione|schwarz/nero/bianco/grigio|weiß/bianco/nero/rosa|braun/marrone/arancione/rosso|rosa/rosa/rosso/viola|lila/viola/rosa/blu|grau/grigio/nero/marrone|orange/arancione/giallo/marrone|Montag/lunedì/martedì/domenica|Dienstag/martedì/mercoledì/lunedì|Mittwoch/mercoledì/martedì/giovedì|Donnerstag/giovedì/venerdì/martedì|Freitag/venerdì/giovedì/sabato|Samstag/sabato/domenica/venerdì|Sonntag/domenica/sabato/lunedì|Frühling/primavera/estate/autunno|Sommer/estate/inverno/primavera|Herbst/autunno/inverno/estate|Winter/inverno/autunno/primavera');

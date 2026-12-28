@@ -122,6 +122,9 @@ export const MEANS = {
     },
     italianTopic: {
         pasta: 'Nudeln', gelato: 'Eis', cugino: 'Cousin', figlio: 'Sohn', figlia: 'Tochter', quaderno: 'Heft', banco: 'Schulbank', zaino: 'Rucksack', braccio: 'Arm', capelli: 'Haare',
-        dito: 'Finger', calza: 'Socke', maglietta: 'T-Shirt'
+        dito: 'Finger', calza: 'Socke', maglietta: 'T-Shirt',
+        asino: 'Esel', capra: 'Ziege', tigre: 'Tiger', giraffa: 'Giraffe', delfino: 'Delfin', zucchero: 'Zucker', insalata: 'Salat', biscotto: 'Keks', nipote: 'Enkelkind', marito: 'Ehemann',
+        moglie: 'Ehefrau', compito: 'Aufgabe', gesso: 'Kreide', colla: 'Kleber', astuccio: 'Federmäppchen', alunno: 'Schüler', collo: 'Hals', gomito: 'Ellenbogen', mento: 'Kinn',
+        cintura: 'Gürtel', maglione: 'Pullover', pigiama: 'Schlafanzug', cravatta: 'Krawatte'
     }
 };

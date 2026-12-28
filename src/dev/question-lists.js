@@ -99,7 +99,7 @@ const numberLists = Object.entries(NUMBER_WORDS).map(([subject, words]) => ({
 
 const slicedTopics = {
     id: 'slice-topics', subject: 'english', whole: true, name: 'Wörter nach Gruppen', note: 'Obstsalat: „Schneide alles aus der Gruppe …“',
-    rows: () => ENGLISH_TOPICS.map(({ text, group }) => ({ ref: `slice/${text}`, question: text, right: group, wrong: [], also: [], grades: band(3, 6) })),
+    rows: () => ENGLISH_TOPICS.map(({ text, group, also = [] }) => ({ ref: `slice/${text}`, question: text, right: group, wrong: [], also, grades: band(3, 6) })),
 };
 const same = (groups, near, from) => [...Object.entries(groups).flatMap(([value, texts]) => texts.map((text) => [text, value])), ...near].map(([text, value]) => ({ ref: `slice/${text}`, question: `${text} = ?`, right: String(value), wrong: [], also: [], grades: band(from) }));
 const slicedNumbers = { id: 'slice-powers', subject: 'math', whole: true, name: 'Potenzen und Wurzeln', note: 'Obstsalat: „Schneide alles, was 16 ergibt!“', rows: () => [...same(POWERS, POWERS_NEAR, 6), ...same(ROOTS, ROOTS_NEAR, 9)] };
