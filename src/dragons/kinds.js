@@ -17,8 +17,8 @@ export function lookOf(own, wild) {
     return { ...rest, ...free, ...own };
 }
 
-/** This dragon as it is drawn: { species: the one that is painted, look, ... } */
+/** This dragon as it is drawn: { species: the one that is painted, category: its own, look, ... } */
 export function asPainted(dragon, kinds = composed) {
     const kind = kinds.get(dragon.species);
-    return kind ? { ...dragon, species: kind.painted, look: lookOf(kind.look, dragon.look) } : dragon;
+    return kind ? { ...dragon, species: kind.painted, category: dragon.category ?? kind.category, look: lookOf(kind.look, dragon.look) } : dragon;
 }

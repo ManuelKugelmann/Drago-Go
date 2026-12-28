@@ -13,6 +13,7 @@ import { createForm } from './form.js';
 import { createMorsel } from './morsel.js';
 import { actionOf, headingOf, movesOf } from './moves.js';
 import { netReady } from './nets.js';
+import { ribbonTone } from './ribbon.js';
 import { coloursReady } from './tint.js';
 import { inTurn } from './turns.js';
 
@@ -37,7 +38,7 @@ const airOf = () => ({ uniforms: { fresh: { value: 1 }, bright: { value: 1 } }, 
 const FRESH = 1.14, BRIGHT = 1.14, PALE = [0.78, 0.92]; // a hide so light is not made brighter any more, or snow would lose its shades
 const brightOf = (species) => { const [from, to] = PALE, light = COLOURS[species]?.body[0] ?? 0; return BRIGHT - (BRIGHT - 1) * Math.min(1, Math.max(0, (light - from) / (to - from))); };
 
-/** options: { growth, fed } it will be asked for. -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, warm(): gets ready for a meal, drop() }; rejects where it cannot be shown */
+/** options: { growth, fed } it will be asked for. -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, warm(): gets ready for a meal, tie(on): a ribbon round its neck or none, drop() }; rejects where it cannot be shown */
 export async function figuresOf(dragon, name, { growth, fed } = {}) {
     const shared = await filesOf(name), leave = stay();
     let made = null;
@@ -73,6 +74,7 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
             scene.remove(group);
             await ready;
         },
+        tie(on) { dragon = { ...dragon, ribbon: on }; made?.form.tie(ribbonTone(dragon)); },
         drop() { if (made) clear(); leave(); },
     };
 }
