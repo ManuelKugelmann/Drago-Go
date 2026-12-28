@@ -20,6 +20,7 @@ import { slabMesh, standsAt } from '../scene3d/slab.js';
 import { groundUnder, reachOn } from '../scene3d/under.js';
 import { standApart } from '../scene3d/apart.js';
 import { TURN_SECONDS } from '../dragons/canvas.js';
+import { tintFor } from '../dragons/placed.js';
 import { extentsOf } from '../dragons/extents.js';
 import { createStage } from '../scene3d/stage.js';
 
@@ -296,7 +297,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             const view = windowCamera({ eye: plain ? [0, up, back] : [aside, up + lifted, back], window: shown.window, near: 0.1, far: 100 });
             if (live?.width) {
                 const tall = TALL / FIGURE;
-                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT * (1 + ducks * PEEP.wider), height: tall * (1 - ducks), below, picture: live, onTop: true, always: true, lies: standsAt(slabs, spot[0], spot[2]) > 0, light: (plain ? LIGHTS.day : light).dragon, form: 'tint' });
+                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT * (1 + ducks * PEEP.wider), height: tall * (1 - ducks), below, picture: live, onTop: true, always: true, lies: standsAt(slabs, spot[0], spot[2]) > 0, light: (plain ? LIGHTS.day : light).dragon, form: tintFor(live) });
                 if (fresh || was?.live !== live) stage.repaint('dragon'); // the picture goes to the graphics card only when it is a new one
                 // Its shadow stays on the ground while it hops, smaller and paler the higher it is (its own picture has none: encounter.js).
                 const on = spot[1] - at[1], shadow = shadowSheet({ at: [spot[0], on, spot[2]], width: stance, height: TALL, sun: (plain ? LIGHTS.day : light).sun, up: at[1], tone: place.dark });

@@ -18,7 +18,6 @@ const ACROSS = {
     'ground-beach': { art: 'ground-beach-wide', near: null, moves: 'ground-beach-wide' },
     'encounter-sky': { art: 'encounter-sky-wide', near: null, moves: 'encounter-sky-wide' }, // the land above the clouds, all in one layer (scripts/build-sky-wide.py)
     'cave-pantry': { art: 'deep/cave-pantry-wide-behind', near: null, moves: 'deep/cave-pantry-wide-behind' }, // the kitchen of the home with its rooms beside the fire
-    'game-lovers': { art: 'deep/meadow-wide-behind', near: null, moves: 'encounter-meadow-wide' }, // what is seen over the garden wall
     // games that paint their own place over it (art in games.js): the same painting as theirs, so only one is kept in memory
     'deep/mountain-behind': { art: 'deep/mountain-wide-behind', near: null, moves: 'deep/mountain-wide-behind' }, // Satz-Baumeister
     'deep/field-behind': { art: 'deep/field-wide-behind', near: null, moves: 'deep/field-wide-behind' }, // Zahlenmauer

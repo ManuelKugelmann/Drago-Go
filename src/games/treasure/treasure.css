@@ -154,11 +154,15 @@
     .treasure-pick, .treasure-cross, .treasure-coin, .treasure-map.game-point::after { animation: none; }
 }
 
+/* low: no lamps, the dragon says which treasure it is. Only a wide desk (the game 818 x 460 there) has a bubble wide enough for the eight of them under its words. */
+@container game ((max-height: 500px) and (max-width: 799px)) or (max-height: 420px) {
+    .game.game-counts:has(.treasure) { --count-high: 0px; }
+    .game.game-counts:has(.treasure) .game-count { display: none; }
+}
+
 /* a small phone with its writing set large: less air, so the map keeps its room */
 @container game (max-height: 500px) {
     .treasure { gap: 5px; }
-    .game.game-counts:has(.treasure) { --count-high: 0px; } /* no lamps: the dragon says which treasure it is */
-    .game.game-counts:has(.treasure) .game-count { display: none; }
     .treasure-map { min-height: 150px; }
     .treasure-note { padding: 3px 12px 4px; }
     .treasure-title { font-size: 15px; }

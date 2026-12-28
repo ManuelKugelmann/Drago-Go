@@ -10,6 +10,7 @@ import { footShadow } from '../../scene3d/footshadow.js';
 import { rootedIn } from '../../scene3d/rooted.js';
 import { shadowSheet } from '../../scene3d/shadow.js';
 import { FORMS, PAINTED_SUN } from '../../data/meetings.js';
+import { tintFor } from '../../dragons/placed.js';
 import { fidelity } from '../../fidelity.js';
 import { calm } from '../../calm.js';
 import { hangInDepth } from '../../ambient/deep.js';
@@ -23,7 +24,7 @@ import { loadDeep } from './deep.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas and how much of its height the dragon fills
-const BY_LAMPS = 0.4; // where a fire burns at every hour its light falls on the dragon by itself (lights()): so much of the painting's colours comes on top of it, else brown skin turns orange
+const BY_LAMPS = 0.6; // where a fire burns at every hour its light falls on the dragon by itself (lights()): so much of the painting's colours comes on top of it, else brown skin turns orange
 const STILL = { floor: 0.86, figure: 0.8 }; // where a dragon stands in its still picture, and how much of the picture it fills
 const BREATH = { seconds: 3.1, share: 0.014 }; // those that live there breathe
 const ROCK = 'base-rock'; // the home's own
@@ -222,7 +223,7 @@ export async function createWorldStage(canvas, world, arrival) {
             growClose(bed() ? INSIDE : at); // what stands by the feet of one that has come is not at a bed
             if (live?.picture.width) {
                 const tall = spot.tall / FIGURE;
-                stage.sheet('dragon', { at: spot.at, width: tall * LIVE_ASPECT, height: tall, below: live.below, picture: live.picture, light: light.dragon, onTop: !(deep && spot.within) }); // the colours of the place are on its skin already (place)
+                stage.sheet('dragon', { at: spot.at, width: tall * LIVE_ASPECT, height: tall, below: live.below, picture: live.picture, light: light.dragon, onTop: !(deep && spot.within), form: deep ? tintFor(live.picture) : null });
                 stage.repaint('dragon');
             }
             if (at === INSIDE || at === CLOSE) { props.draw(now); props.follow(view); }
@@ -257,7 +258,7 @@ export async function createWorldStage(canvas, world, arrival) {
         digs(canvasOfIt, floor, at, tall) {
             if (!canvasOfIt?.width) { stage.remove('digger'); return; }
             const high = tall / FIGURE;
-            stage.sheet('digger', { at, width: high * LIVE_ASPECT, height: high, below: 1 - floor, picture: canvasOfIt, light: light.dragon, onTop: !deep });
+            stage.sheet('digger', { at, width: high * LIVE_ASPECT, height: high, below: 1 - floor, picture: canvasOfIt, light: light.dragon, onTop: !deep, form: deep ? tintFor(canvasOfIt) : null });
             stage.repaint('digger');
         },
         sun: FROM_ABOVE,

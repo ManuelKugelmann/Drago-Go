@@ -17,6 +17,7 @@
     cursor: ns-resize;
     outline: none;
 }
+.game .dig-cut.game-point { animation: none; } /* so large a thing would grow far beyond its place, under the signs above it */
 .dig.keys .dig-cut:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 10px; }
 
 .dig-inner { position: relative; height: 100%; display: grid; grid-template-columns: 62px minmax(0, 1fr); }

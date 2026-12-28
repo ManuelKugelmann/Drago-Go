@@ -9,6 +9,7 @@
 /* the target sits in a wooden heart; under its picture one drawn with two rounded bars, a little smaller */
 .lovers-heart {
     position: relative;
+    z-index: 1; /* before the wall, also while the explanation lets it pulse */
     width: 104px;
     height: 96px;
     margin: 0;
@@ -63,7 +64,7 @@
    seen over it. Two pictures without a seam (scripts/paint-garden-wall.py); without them a plain wall. The stones lie loosely in it
    (space/strewn.js): --aside and --lower are the px they may move. */
 .game:has(> .game-stage:not([hidden]) .lovers) { overflow: clip; }
-@container game (min-aspect-ratio: 11 / 10) { .game:has(> .game-stage:not([hidden]) .lovers) { --art-at: 50% calc(-21 * var(--vh)); } } /* a band is seen over the wall: there the trees and hills stand, not only sky */
+@container game (min-aspect-ratio: 11 / 10) { .game:has(> .game-stage:not([hidden]) .lovers) { --art-at: 0 calc(-2 * var(--vh)); } } /* a band is seen over the wall: the roofs of the town, and sky behind the heart */
 .lovers-stones {
     --aside: 10px;
     --lower: 7px;

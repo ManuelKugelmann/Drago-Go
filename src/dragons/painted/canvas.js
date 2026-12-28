@@ -11,6 +11,7 @@ import { createLoop } from '../../loop.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
 import { ratioAt } from '../../scene3d/steps.js';
 import { watchFinger } from '../feel.js';
+import { notePlaced } from '../placed.js';
 import { hashText, seeded } from '../random.js';
 import { touched } from '../touched.js';
 import { berryReady } from './berry.js';
@@ -293,6 +294,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         ctx.clearRect(0, 0, wide, tall);
         const moment = { ...own, hop: leapIn(own.hop, spare), aside }, lit = shines() ? { sun: current.sun, lights: current.lights } : null;
         figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, shadowed: current.shadow !== false, lit, place: current.place, ms: anew ? undefined : ms });
+        notePlaced(canvas, Boolean(is.figures && current.place));
         glows = mirrored(figure.glows, moment.flip);
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
         spots = figure.spots ?? null;
