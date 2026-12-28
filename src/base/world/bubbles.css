@@ -66,13 +66,13 @@
 .world-wish:nth-child(2) svg { animation-delay: -1.1s; }
 .world-wish:nth-child(3) svg { animation-delay: -2.2s; }
 .world-wish:active svg { scale: 0.94; }
-/* its word: letters only, all in one line under the things (owner, 2026-12-27). Bright with a dark breath around them they are read on snow, on grass and in a dark cave. */
+/* its word: letters only, all in one line under the things (owner, 2026-12-27). */
 .world-wish > span:not(.kit-mark) {
     margin-top: 2px;
     color: #fff4dc;
     font-family: var(--lettering);
     font-size: var(--word, 0.94em);
-    text-shadow: 0 0 2px #26150c, 0 0 2px #26150c, 0 1px 3px #26150c, 0 0 7px rgb(38 21 12 / 0.8);
+    text-shadow: var(--breath);
     text-wrap: balance;
 }
 /* the thing itself stands in the scene (scene3d/props.js): here only its place and its word */
