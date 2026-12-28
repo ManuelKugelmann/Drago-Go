@@ -9,6 +9,13 @@ export const SEAT = 0.055;
 export const COLLAR = { horn: { wide: 1.2, high: 0.02, uneven: 0.013, folds: 3 }, tail: { wide: 1.05, high: 0.022, uneven: 0.014, folds: 3 } };
 /** Kinds whose tail rolls in at its end while they stand or walk: radians for every one of its bones, below 0 towards the back. */
 export const TAIL_CURLS = { flackerschweif: [0, 0.05, 0.15, 0.1, -0.75, -1.25] };
+/** The same for hatchlings whose tail would go through what they wear on their head; it unrolls while they grow from the one to the other. */
+export const SMALL_CURLS = { pilzhuetchen: { grown: [0.3, 0.38], curls: [0.2, 0.5, 0.2, -0.4, -1.2, -1.6] } };
+/** species, growth: 0..1, left out: grown up -> radians for each bone of its tail, or undefined */
+export function curlsOf(species, growth = 1) {
+    const small = SMALL_CURLS[species], much = small ? Math.min(1, Math.max(0, (small.grown[1] - growth) / (small.grown[1] - small.grown[0]))) : 0;
+    return much > 0 ? small.curls.map((curl) => curl * much) : TAIL_CURLS[species];
+}
 /** How far horns stand off to the side, at the root and at the tip: 0 straight up, 1 half a right angle; and so much more their branches, or from the front nobody sees them. */
 /** What is different of a pair of horns (data/dragonHeads.js) on a 3D form: the buds are round and short there, not little sticks; collar: the hide round them, instead of the one of COLLAR, ends low and even, or it stands off like a husk. */
 export const FORM_PAIRS = { buds: { long: 0.105, wide: 0.86, blunt: 0.9, collar: { wide: 1.03, high: -0.006, uneven: 0.003, folds: 2 } } };
@@ -61,7 +68,7 @@ export const LOOKS = {
     dreamy: { slant: -0.08, lid: 0.18 },
     gentle: { slant: -0.15, lid: 0.05 },
     almond: { slant: 0.17, point: 0.75, high: 0.14, low: 0.06 },
-    narrow: { slant: 0.07, lid: 0.14, low: 0.12, high: 0.16, point: 0.4 },
+    narrow: { slant: 0.02, lid: 0.09, low: 0.1, high: 0.11, point: 0.4 },
     drooping: { slant: -0.3, lid: 0.12, low: 0.05, point: 0.2 },
     slanted: { slant: 0.36, fierce: 0.1, point: 0.35 },
     heavy: { slant: -0.06, lid: 0.18, heavy: 1 },

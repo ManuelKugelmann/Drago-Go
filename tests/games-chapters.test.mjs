@@ -1,0 +1,61 @@
+// Which chapter of the exercise book a right step in a game counts for (src/tasks/chapters.js): Zahlenweg, Obstsalat, Buchstaben-Brücke, Schneeball-Doppel, Reihen-Rutsch.
+// A chapter the child's grade does not have is dropped where it is counted (src/storage/chapters.js); here every id has to be one of the grade a line or band begins in.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { seeded } from './seeded.mjs';
+import { DOUBLE_BANDS } from '../src/data/double.js';
+import { ORDERS } from '../src/data/slice.js';
+import { newRound as bridgeRound } from '../src/games/bridge/rules.js';
+import { PER_LAMP as DOUBLINGS, newRound as doubleRound } from '../src/games/double/rules.js';
+import { CHAPTER_OF, COUNTED, TRIES, newRound as pathRound } from '../src/games/path/rules.js';
+import { CHAPTER, NEEDED, PER_LAMP } from '../src/games/ride/rules.js';
+import { chapterOf as orderChapter, createOrders } from '../src/games/slice/rules.js';
+import { chapterOf } from '../src/tasks/chapters.js';
+import { unitsOf } from '../src/tasks/units.js';
+
+const GRADES = Array.from({ length: 13 }, (_, i) => i + 1);
+
+test('Zahlenweg: a way counts for the chapter of its kind of board', () => {
+    const first = { sum: 2, multiples: 3, signed: 4 }; // the grade a kind of board comes in (data/curriculum.js)
+    for (const [mode, grade] of Object.entries(first)) assert.ok(chapterOf(CHAPTER_OF[mode], grade), mode);
+    for (const grade of GRADES) for (const board of pathRound({ grade, random: seeded(grade) })) assert.equal(board.chapter, CHAPTER_OF[board.mode], `grade ${grade}`);
+    assert.ok(COUNTED >= 1 && COUNTED < TRIES); // not the way that is found at the last go
+});
+
+test('Obstsalat: a bowl counts for the chapter of its line, in the subject the line stands under', () => {
+    const counted = [];
+    for (const [subject, lines] of Object.entries(ORDERS)) for (const line of lines) {
+        const id = orderChapter(line), kind = line.counts ?? line.needs;
+        assert.equal(id, kind ? `${subject}:${kind}` : null, `${subject} ${line.make}`);
+        if (id) { assert.ok(chapterOf(id, line.from), `${id} in grade ${line.from}`); counted.push(id); }
+    }
+    assert.ok(counted.includes('math:times') && counted.includes('german:spelling') && counted.includes('english:topic') && counted.includes('italian:italianTopic'));
+    for (const make of ['result', 'even', 'divisors', 'squares', 'primes', 'match']) assert.ok(Object.values(ORDERS).flat().filter((line) => line.make === make).every((line) => orderChapter(line) === null), make); // they mix kinds
+    for (const subject of Object.keys(ORDERS)) for (const grade of GRADES) for (const order of createOrders({ subject, grade, random: seeded(grade), closed: [] })) {
+        assert.ok(order.chapter === null || /^(math|german|english|italian):\w+$/.test(order.chapter), `${subject} ${grade}: ${order.chapter}`);
+    }
+});
+
+test('Buchstaben-Brücke: a German word counts for spelling or the plural, a translated one for the chapter of words it stands in', () => {
+    for (const grade of GRADES) {
+        for (const word of bridgeRound({ subject: 'german', grade, random: seeded(grade) }).words) assert.equal(word.chapter, word.prompt === 'Wie heißt die Mehrzahl?' ? 'german:plural' : 'german:spelling', word.answer);
+        for (const subject of ['english', 'italian']) for (const word of bridgeRound({ subject, grade, random: seeded(grade + 40) }).words) {
+            if (grade < 3) { assert.match(word.chapter, /^german:(spelling|plural)$/); continue; } // no words of that language yet: German ones
+            const german = word.clue.replace(/^(der|die|das) /, ''), unit = unitsOf(subject, grade).find((each) => each.id === word.chapter);
+            if (word.chapter) assert.ok(chapterOf(word.chapter, grade) && unit.words.includes(german), `${subject} ${grade}: ${word.clue} in ${word.chapter}`);
+            else assert.ok(!unitsOf(subject, grade).some((each) => each.words.includes(german)), `${subject} ${grade}: ${word.clue}`);
+        }
+    }
+    assert.ok(chapterOf('german:spelling', 2) && chapterOf('german:plural', 3));
+});
+
+test('Schneeball-Doppel: a doubling counts for the chapter of its band', () => {
+    assert.ok(DOUBLINGS >= 2);
+    for (const band of DOUBLE_BANDS) assert.ok(chapterOf(band.chapter, band.fromGrade), `${band.chapter} in grade ${band.fromGrade}`);
+    for (const grade of GRADES) { const { band, values } = doubleRound({ grade, random: seeded(grade) }); assert.equal(band.chapter.startsWith('math:'), true); if (values[0] < 0 && !band.per) assert.equal(band.chapter, 'math:negativeSums'); }
+});
+
+test('Reihen-Rutsch: numbers of the row count for the times tables, several like one answer', () => {
+    for (const grade of [2, 3, 4, 5]) assert.ok(chapterOf(CHAPTER, grade), `grade ${grade}`);
+    assert.ok(PER_LAMP >= 2 && NEEDED / PER_LAMP >= 2);
+});

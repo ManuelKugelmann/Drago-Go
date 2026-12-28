@@ -2,7 +2,7 @@
 import { AddEquation, BackSide, Bone, BufferAttribute, BufferGeometry, Color, CustomBlending, Data3DTexture, DataTexture, DoubleSide, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, Sphere, Texture, Vector2, Vector3, Vector4 } from 'three';
 import { detail, PLAIN_FROM } from '../../fidelity.js';
 import { auraOf, wakeOf } from '../../data/dragonAuras.js';
-import { AGES, SMIRKS, TAIL_CURLS } from '../../data/dragonFormParts.js';
+import { AGES, curlsOf, SMIRKS } from '../../data/dragonFormParts.js';
 import { eyeballOf } from '../../data/dragonEyeballs.js';
 import { eyeCutOf } from '../../data/dragonEyeCuts.js';
 import { neckOf } from '../../data/dragonNecks.js';
@@ -12,6 +12,7 @@ import { shadesOf } from '../../data/dragonShades.js';
 import { skinnedAs } from '../../data/dragonSkins.js';
 import { tongueFor } from '../../data/dragonTongues.js';
 import { wingRootsOf } from '../../data/dragonWingRoots.js';
+import { WINGS } from '../../data/dragonWears.js';
 import { WING_TYPES } from '../../data/dragonWingTypes.js';
 import { SURROUNDINGS } from '../../data/surroundings.js';
 import { hatchlingOf } from '../painted/body.js';
@@ -26,7 +27,7 @@ import { besideHead, glintOf, sunToneOf, uprightOf } from './glints.js';
 import { graspOf, lipsOf } from './grasp.js';
 import { unpacked } from './laid-file.js';
 import { inTurn } from './turns.js';
-import { poseOf } from './poses.js';
+import { airyOf, poseOf } from './poses.js';
 import { netOf } from './net.js';
 import { ribbonTone } from './ribbon.js';
 import { byAge } from './reshape.js';
@@ -152,7 +153,7 @@ const tipOf = ({ bones, sockets }, list) => { const last = ({ key }) => key === 
 export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fine = false, net: ready = null } = {}) {
     const { map, skins, growths, head } = shared, rig = dragon && shared.rig.grow ? seatedIn(shared.rig, shared.surface, dragon, eyesFor(shared.rig, dragon, growth).size, growth) : shared.rig, own = dragon && rig.grow ? ownOf(shared, dragon, ready ?? netOf(shared, dragon, { growth, fed, fine, colours: tintOf(dragon) }), growth) : null, geometry = own?.geometry ?? shared.geometry;
     const list = own?.bones ?? bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
-    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: tipOf(rig, list), tongue: tongueFor(dragon ?? { species: shared.name }), fours: dragon?.look?.gait === 'four', neck: neckOf(dragon?.look), curls: TAIL_CURLS[dragon?.species], wings: rig.wings, folded: own?.folds ? WING_TYPES[dragon.look.wingType].rest.pose : null }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, cut = eyeCutOf(dragon ?? { species: shared.name }), iris = irisOf(dragon ?? { species: shared.name }), eyes = eyesFor(rig, own ? dragon : { species: shared.name }, own ? growth : 1), defines = { ...(own && { OWN: 1 }), ...(own?.laid && { LAID: 1 }), ...(own?.hided && { HIDED: 1 }), ...(head && { HEADED: 1 }) };
+    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: tipOf(rig, list), tongue: tongueFor(dragon ?? { species: shared.name }), fours: dragon?.look?.gait === 'four', neck: neckOf(dragon?.look), curls: curlsOf(dragon?.species, growth), wings: rig.wings, folded: own?.folds ? WING_TYPES[dragon.look.wingType].rest.pose : null }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, cut = eyeCutOf(dragon ?? { species: shared.name }), iris = irisOf(dragon ?? { species: shared.name }), eyes = eyesFor(rig, own ? dragon : { species: shared.name }, own ? growth : 1), defines = { ...(own && { OWN: 1 }), ...(own?.laid && { LAID: 1 }), ...(own?.hided && { HIDED: 1 }), ...(head && { HEADED: 1 }) };
     for (const { key, up, at } of list) {
         bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
         (up ? bones[up] : body).add(bones[key]);
@@ -161,6 +162,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
     const net = geometry.attributes, large = 1 + (own?.body.head ?? 0), grin = rig.grin ?? 1, lowest = measureOf(list, { positions: net.position.array, held: net.skinIndex.array, weights: net.skinWeight.array, rough: net.rough.array }, large), lows = {}, grasps = {};
     rest.settle = settling(rest, lowest);
     rest.lift = own ? tailLiftOf(rest, lowest, own.body.drawn) : 0;
+    rest.airy = own ? airyOf(own.body.wings * (WINGS[dragon.look?.wings] ?? 1)) : 1;
     const mouth = () => lipsOf({ positions: net.position.array, made: (net.made ?? net.position).array, rough: net.rough.array }, rig).map((value, i) => rest.at.head[i] + (value - rest.at.head[i]) * rig.big[i] * large);
     const open = own ? 0.5 * hatchlingOf(growth ?? 1) : 0; // the pupils of a small one are rounder
     const lies = own && tongueIn({ position: net.position.array, rough: net.rough.array, uv: net.uv.array }), { tongue } = rest;

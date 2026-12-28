@@ -12,6 +12,7 @@ import { glowOf, signsAt } from '../painted/signs.js';
 import { paintSpecks } from '../painted/specks.js';
 import { compiled, deskOf, filesOf, isFine, putAway, stay } from './desk.js';
 import { createForm } from './form.js';
+import { FLYING, placeInFlight } from './flight.js';
 import { createMorsel } from './morsel.js';
 import { actionOf, headingOf, movesOf } from './moves.js';
 import { netReady } from './nets.js';
@@ -24,7 +25,6 @@ const SIZE = 0.86; // how large it is against a painted one, which was painted w
 const ROOM = 2.3, FLOOR = 0.76; // side of its square in its own heights, and where its feet stand in there
 const ON_GROUND = 1.7; // on a painted ground its shadow is so much stronger
 const SOLES = 0.01; // of its height: seen from above its near foot lies so much below the middle one, and that one stands on the line
-const FLYING = { size: 0.71, lower: 0.24, ahead: 0.26, above: 0.5, higher: 0.36 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
 const SUN = PAINTED_SUN, INK = 1 / 175, LEAST = 0.55; // px of its contour: a share of its height, and at least
 const SKULL = 0.34, HEAD = [0.07, 0.05, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle from the bone of the head, and where a collar sits, from that of the neck, heights
 const MORSEL = 0.08, LANDS = 0.3, BOW = 0.16, TUMBLES = -2.4, ASKEW = -0.05, SHADED = 0.42; // heights: how large half of its food is, how far before its mouth that lies on the ground, how high it flies; radians it turns over on its way and is turned out of the picture; its shade
@@ -32,6 +32,7 @@ const BERRY = { colour: '#b83a33', inside: '#f3cfa0' };
 const CLEAR_FROM = 130; // px of its height
 const WIND = 0.7; // heights in a second that the air goes by in flight
 const REACH = 1.04; // so high it stands with its horns
+const AIR = { small: { aside: 0.56, up: 1.05 }, large: { aside: 0.61, up: 1.05 } }, WINGS_UP = 0.25; // the same in flight, from the side, in square pictures (COMPACT and SQUARE there); when in a beat its wings are highest
 const COMPACT_ROOM = { aside: 0.57, up: 1.07 }; // of `height`, in a picture it fills (COMPACT in painted/canvas.js): what has a long tail or a high cap is a little smaller there
 const TURNS = 9, GAP = 0.1; // radians in a second at the most; a longer pause counts as so many seconds
 const fits = new WeakMap(); // form -> { way to stand or rest: how much smaller it is drawn }
@@ -114,6 +115,15 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         })());
     }
 
+    /** Its place in flight; seen from ahead or behind it needs none of that. -> { fit, ahead } */
+    function flightOf(form, facing) {
+        const known = fits.get(form) ?? fits.set(form, {}).get(form), { fit, ahead } = (known.air ??= (() => {
+            const heading = headingOf({ flip: 1 }), size = SIZE * form.drawn * FLYING.size, { aside, up } = AIR[small ? 'small' : 'large'];
+            return placeInFlight(form.room(movesOf(form.rest, { ...stillFrame({ pose: 'stand' }), fly: 1, stride: WINGS_UP }, Math.cos(heading), nature).pose, heading), { aside: aside / size, up: up / size });
+        })());
+        return { fit: 1 - (1 - fit) * Math.abs(Math.cos(facing)), ahead };
+    }
+
     /** Puts what it eats into its hands, or on the way there. -> { group, at: [ahead, up, aside], heights of the dragon } */
     function serve(body, { food, way, size, crumbs }, { mouth, food: held, bite }, facing) {
         const { group } = body.form, morsel = morselOf(body, food), goal = group.worldToLocal(body.form.from('chest', spot.set(...held))).toArray(), from = [mouth[0] + LANDS, MORSEL, 0], share = way * way * (3 - 2 * way);
@@ -124,11 +134,11 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
     }
 
     function draw(ctx, frame, x, floor, { ground = false, shadowed = true, lit = null, place = null, ms } = {}) {
-        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = turnTo(headingOf(frame), ms), meal = frame.meal && form.grasp(MORSEL), moves = movesOf(form.rest, frame, Math.cos(facing), nature, meal), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, px = whole * SIZE * form.drawn * (small ? fitOf(form, frame) : 1) * (fly ? FLYING.size : 1), flip = frame.flip < 0 ? -1 : 1;
+        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = turnTo(headingOf(frame), ms), meal = frame.meal && form.grasp(MORSEL), moves = movesOf(form.rest, frame, Math.cos(facing), nature, meal), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, aloft = fly ? flightOf(form, facing) : null, px = whole * SIZE * form.drawn * (fly ? FLYING.size * aloft.fit : small ? fitOf(form, frame) : 1), flip = frame.flip < 0 ? -1 : 1;
         air.uniforms.fresh.value = FRESH + (frame.mood.colour ?? 0) * 0.6;
         air.uniforms.bright.value = clear + (frame.mood.light ?? 0);
         form.shadow(shadowed && !frame.fly);
-        group.position.set(fly ? FLYING.ahead * px * Math.sin(moves.heading + Math.PI / 2) : 0, (fly ? -FLYING.lower * px : frame.slide === undefined ? SOLES * height : 0) + frame.hop * height, 0);
+        group.position.set(fly ? aloft.ahead * px * Math.sin(moves.heading + Math.PI / 2) : 0, (fly ? -FLYING.lower * px : frame.slide === undefined ? SOLES * height : 0) + frame.hop * height, 0);
         group.scale.set(px * (1 + 0.3 * moves.squash), px * (1 - moves.squash), px * (1 + 0.3 * moves.squash));
         group.rotation.y = facing;
         const behind = fly ? Math.max(0, Math.sin(heading)) : 0;

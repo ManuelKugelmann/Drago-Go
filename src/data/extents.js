@@ -38,6 +38,7 @@ export const EXTENTS = {
     'adventure/snow-rock-2': block(0.71),
     'adventure/snow-rock-3': block(0.73),
     'encounter/sand': { ...heap(0.73), takes: 0.8 },
+    'encounter/waterline': { ...heap(0.75), sunk: 0.46, runs: 0.58, takes: 0.9 }, // the water round what stands in it (scripts/draw-waterline.py)
     'encounter/spikes-fire': heap(0.92),
     'encounter/spikes-fire-slim': heap(0.99),
     'encounter/cloud-high': { ...heap(0.66), touches: true, takes: 0.5 },

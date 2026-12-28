@@ -39,6 +39,9 @@ export function sparksAt(seconds) {
 /** How far the eye has looked up to the sky and the evening has come, 0..1 (only where the level is seen at a slant). */
 export const gazeAt = (seconds) => eased(share(seconds - HOPS + 0.4, WAY));
 
+/** After so many seconds the eye rests on the sky and everybody stands where they stay: only then is it known which room they leave free. */
+export const SETTLED = HOPS - 0.4 + WAY;
+
 /** How far those who stand before the shrine have made room for Funkel's lantern, 0..1 (only where the level is seen at a slant). */
 export const asideAt = (seconds) => share(seconds - 0.4, 0.8);
 
