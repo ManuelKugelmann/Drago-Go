@@ -6,19 +6,20 @@ import { CARD } from './shade.js';
 
 const EVERY = 3, ROUNDS = 8; // corners of the net that are asked, one of so many; so often its parts are set right
 const LEANS = 0.75, EASED = 0.7; // radians its trunk is laid back at the most; so much of it in one round
-const MOST = 0.9, DOWN = 0.35, LOW = 0.004; // radians a part is turned at the most, an arm down; heights that count as nothing
+const MOST = 0.9, DOWN = 0.35, BOWED = 0.45, LOW = 0.004; // radians a part is turned at the most, an arm down, a head; heights that count as nothing
 const PARTS = [['head', /^(neck2|head|jaw)$/], ['arms', /^fore/], ['wings', /^wing/], ['feet', /^hind[34]/], ['tail', /^tail[2-6]/], ['chest', /^(chest|neck1)$/], ['rump', /./]];
 
 /**
  * list: [{ key, up, at }], net: { positions, held, weights } with four bones to a corner, large: how much larger its head is than at rest.
- * -> lowest(pose, up = [0, 1, 0], heading = 0, only: 'tail', with all that grows on it) -> { head, arms, wings, feet, tail, chest, rump, trunk: the lower one of these two }: the lowest corner of each part along that way, heights;
+ * -> lowest(pose, up = [0, 1, 0], heading = 0, only: 'tail', with all that grows on it) -> { head, chin: the front half of that, arms, wings, feet, tail, chest, rump, trunk: the lower one of these two }: the lowest corner of each part along that way, heights;
  *    lowest.room(pose, heading) -> { left, right, top }: how much room it takes with all that grows on it, from where it stands
  */
 export function measureOf(list, { positions, held, weights, rough }, large = 1) {
     const numbers = list.map((_, i) => i), up = list.map((bone) => list.findIndex(({ key }) => key === bone.up)), world = numbers.map(() => new Matrix4()), step = new Matrix4(), turn = new Quaternion(), place = new Vector3(), euler = new Euler(), spot = new Vector3(), sum = new Vector3(), corner = new Vector3();
     const parts = list.map(({ key }) => PARTS.find(([, names]) => names.test(key))[0]), size = numbers.map((i) => new Vector3().setScalar(list[i].key === 'head' ? large : 1)), all = Array.from({ length: positions.length / 3 }, (_, i) => i);
     const strongest = (i) => { let most = i * 4; for (let k = most; k < i * 4 + 4; k++) if (weights[k] > weights[most]) most = k; return parts[held[most]]; };
-    const body = all.filter((i) => i % EVERY === 0 && !(rough[i] <= CARD)); // hair and fins bend where it lies on them
+    const [nape, neckEnds] = ['neck2', 'head'].map((name) => list.find(({ key }) => key === name).at[0]), front = (neckEnds + all.reduce((most, i) => (rough[i] === 1 || rough[i] === 0 ? Math.max(most, positions[i * 3]) : most), 0)) / 2, onNape = (i) => rough[i] < 0 && positions[i * 3] < nape && strongest(i) === 'head';
+    const body = all.filter((i) => i % EVERY === 0 && !(rough[i] <= CARD) && !onNape(i)); // hair and fins bend where it lies on them; spikes on its nape go into its back, its head does not lie on those
     let tails = null; // the corners of its tail
 
     /** visit(part, corner) for each of these corners as it is in this pose. */
@@ -36,13 +37,13 @@ export function measureOf(list, { positions, held, weights, rough }, large = 1) 
             corner.fromArray(positions, i * 3);
             sum.set(0, 0, 0);
             for (let k = i * 4; k < i * 4 + 4; k++) if (weights[k]) sum.addScaledVector(spot.copy(corner).applyMatrix4(rows[held[k]]), weights[k]);
-            visit(strongest(i), sum);
+            visit(strongest(i), sum, i);
         }
     }
 
     function lowest(pose, way = [0, 1, 0], heading = 0, only = null) {
-        const low = Object.fromEntries(PARTS.map(([part]) => [part, Infinity]));
-        each(only ? (tails ??= all.filter((i) => strongest(i) === only)) : body, pose, heading, (part, { x, y, z }) => { low[part] = Math.min(low[part], x * way[0] + y * way[1] + z * way[2]); });
+        const low = { ...Object.fromEntries(PARTS.map(([part]) => [part, Infinity])), chin: Infinity };
+        each(only ? (tails ??= all.filter((i) => strongest(i) === only)) : body, pose, heading, (part, { x, y, z }, i) => { const deep = x * way[0] + y * way[1] + z * way[2]; low[part] = Math.min(low[part], deep); if (part === 'head' && positions[i * 3] > front) low.chin = Math.min(low.chin, deep); });
         return { ...low, trunk: Math.min(low.chest, low.rump) };
     }
     lowest.room = (pose, heading) => {
@@ -55,6 +56,7 @@ export function measureOf(list, { positions, held, weights, rough }, large = 1) 
 
 export const STILL = { breath: 0, wag: 0, swing: 0 };
 
+const SNOUT = 0.4, CHIN = 0.01; // heights from where a head turns to its chin, and a little more: so it comes to rest; and so high its chin may be when it does
 const TIPS = 1.12; // heights the wings of one that lies may reach back
 const AHEAD = 0.56; // heights a snout may reach ahead of the middle
 const BACK = 0.635, STEEPER = 1.4, HIGHEST = 0.9; // heights a tail may reach back, or it would be cut off in a square picture; radians it is lifted for every height too much, and at the most
@@ -69,9 +71,9 @@ export function tailLiftOf(rest, lowest, drawn = 1) {
     return lift;
 }
 
-/** What has to be added to a way of resting so that this body touches the ground and nothing of it goes in. -> { hip: heights, back: so much farther back it lies, or the large head of a small one would reach out of its picture, lean: how far its trunk is laid back, or a deep chest would hold its rump up in the air, neck, arms, tail: radians, wings: how much closer it folds large ones, times } */
+/** What has to be added to a way of resting so that this body touches the ground and nothing of it goes in. -> { hip: heights, back: so much farther back it lies, or the large head of a small one would reach out of its picture, lean: how far its trunk is laid back, or a deep chest would hold its rump up in the air, neck, head: how much farther that bows, or its chin would stay in the air, arms, tail: radians, wings: how much closer it folds large ones, times } */
 export function settled(rest, action, lowest) {
-    const own = { hip: 0, back: 0, lean: 0, neck: 0, arms: 0, tail: 0, wings: 1 }, { at } = rest, far = (a, b) => Math.hypot(at[b][0] - at[a][0], at[b][1] - at[a][1]), neck = far('neck1', 'head') + 0.12, arm = far('fore1L', 'fore4L') + 0.04, back = far('hip', 'chest') + 0.2, tail = far('tail1', 'tail3');
+    const own = { hip: 0, back: 0, lean: 0, neck: 0, head: 0, arms: 0, tail: 0, wings: 1 }, { at } = rest, far = (a, b) => Math.hypot(at[b][0] - at[a][0], at[b][1] - at[a][1]), neck = far('neck1', 'head') + 0.12, arm = far('fore1L', 'fore4L') + 0.04, back = far('hip', 'chest') + 0.2, tail = far('tail1', 'tail3');
     const turned = (value) => Math.max(-MOST, Math.min(MOST, value));
     for (let round = 0; round < ROUNDS; round++) {
         const low = lowest(poseOf({ ...rest, settle: { [action]: own } }, action, 0, STILL));
@@ -80,6 +82,7 @@ export function settled(rest, action, lowest) {
         if (action !== 'lie') continue;
         own.lean = Math.max(0, Math.min(LEANS, own.lean + ((low.rump - low.chest) / back) * (EASED / Math.max(1, round - 1)))); // less and less, or it would tip to and fro
         own.neck = turned(own.neck - (low.head - low.trunk) / neck);
+        own.head = Math.max(-BOWED, Math.min(0, own.head - (low.chin - low.head - CHIN) / SNOUT));
         own.arms = Math.max(-DOWN, turned(own.arms - (low.arms - low.trunk) / arm)); // farther they would point back, not down
     }
     if (action === 'lie') {
