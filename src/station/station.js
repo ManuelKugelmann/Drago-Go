@@ -9,7 +9,7 @@ import { element } from '../base/dom.js';
 import { calm } from '../calm.js';
 import { createAsk } from '../clear/ask.js';
 import { LIGHTS } from '../data/light.js';
-import { STATION } from '../data/station.js';
+import { STATION, TRAINS } from '../data/station.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { letFall } from '../encounter/falling.js';
 import { createLean } from '../encounter/lean.js';
@@ -25,6 +25,7 @@ import { daytime } from '../map/life.js';
 import { skyOutside } from '../map/outdoors.js';
 import { arrive } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
+import { dayOf } from '../quests/rules.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { closed } from '../storage/learned.js';
 import { createBoard, createClock } from './board.js';
@@ -60,8 +61,9 @@ export async function openStation({ friend, grade }) {
             return hangUp(layer, art, how);
         });
         if (haze) hills.append(haze);
+        const comes = TRAINS[dayOf(Date.now()) % TRAINS.length], sizes = { ...THINGS, train: { ...THINGS.train, wide: comes.wide, high: comes.high } };
         const spot = element('div', 'station-thing station-dragon'), train = element('div', 'station-thing station-train');
-        train.append(...[['mirror', 'engine'], ['mirror station-glow', 'engine-glow'], ['engine', 'engine'], ['glow', 'engine-glow']].map(([name, art]) => Object.assign(element('img', `station-${name}`), { src: artPath(`station/${art}`), alt: '' })));
+        train.append(...[['mirror', ''], ['mirror station-glow', '-glow'], ['engine', ''], ['glow', '-glow']].map(([name, part]) => Object.assign(element('img', `station-${name}`), { src: artPath(`station/${comes.art}${part}`), alt: '' })));
         const things = { platform: element('div', 'station-thing station-platform'), clock: createClock(journey.now), board: createBoard(journey, picked, isWinter(sky)), dragon: spot, rails: element('div', 'station-thing station-rails'), train };
         world.append(...Object.values(things));
         if (lies) painted.push(Promise.resolve(addressIn('market/platform', 'thing')).then((address) => { things.platform.style.backgroundImage = `url(${address})`; }));
@@ -100,7 +102,7 @@ export async function openStation({ friend, grade }) {
             emit('station:sparks');
             screen.classList.add('filled');
             sparks();
-            later(SPARKS_MS, () => { says.textContent = STATION.aboard; says.hidden = false; aboard = clock; spot.classList.add('aboard'); });
+            later(SPARKS_MS, () => { says.textContent = STATION.aboard; says.hidden = false; aboard = clock; live?.set({ facing: 'left' }); });
             later(SPARKS_MS + ABOARD_MS, () => { emit('station:goes'); says.hidden = true; move.train('goes'); });
             later(SPARKS_MS + ABOARD_MS + (calm() ? 0 : GOES * 1000), () => leave(true));
             return true;
@@ -133,7 +135,7 @@ export async function openStation({ friend, grade }) {
             const { x, y, width, height } = hillsAt(place, wide, HILLS);
             hills.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
             screen.style.setProperty('--metre', `${place.unit}px`);
-            for (const [id, { wide: across, high }] of Object.entries(THINGS)) things[id].style.cssText += `;width:${across * place.unit}px;height:${high * place.unit}px`;
+            for (const [id, { wide: across, high }] of Object.entries(sizes)) things[id].style.cssText += `;width:${across * place.unit}px;height:${high * place.unit}px`;
             shown = null;
         }
         let shown = null;
@@ -144,8 +146,9 @@ export async function openStation({ friend, grade }) {
             if (key === shown) return STILL_MS;
             shown = key;
             const at = eyeAt(place, { back: soft(away), x: aside }), lower = lineAt(place, soft(away)) - place.horizon;
-            for (const [id, thing] of Object.entries(THINGS)) {
-                const { x, y, scale } = at(id === 'train' ? { ...thing, x: thing.x + off } : id === 'dragon' && hops ? boarding(thing, hops) : thing);
+            const rolled = { ...sizes.train, x: sizes.train.x + off };
+            for (const [id, thing] of Object.entries(sizes)) {
+                const { x, y, scale } = at(id === 'train' ? rolled : id === 'dragon' && hops ? boarding(thing, { seat: comes.seat, train: rolled }, hops) : thing);
                 things[id].style.transform = `translate(${(x - (thing.wide * scale) / 2).toFixed(1)}px, ${(y - thing.high * scale).toFixed(1)}px) scale(${(scale / place.unit).toFixed(4)})`;
             }
             train.hidden = !sent;
@@ -160,7 +163,7 @@ export async function openStation({ friend, grade }) {
         paint(0);
         watcher.observe(screen);
         go();
-        appear(screen, Promise.all([...painted, pictures(['market/platform', 'market/board', 'market/clock-face', 'station/engine'])])).then(() => { if (!over) loop.start(); });
+        appear(screen, Promise.all([...painted, pictures(['market/platform', 'market/board', 'market/clock-face', `station/${comes.art}`])])).then(() => { if (!over) loop.start(); });
 
         function leave(there) {
             if (over) return;

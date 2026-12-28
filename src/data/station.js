@@ -26,10 +26,16 @@ export const EMBERS = [
     { from: 5, speed: [60, 90, 120, 180, 240], minutes: [10, 15, 20, 30, 40, 45, 50] },
 ];
 
+/** The two trains, another every day. art: public/art/station/ (scripts/cut-engine.py), with -glow what shines in it; wide, high: metres; seat: where a dragon rides, metres from the middle of the train and up from the rail. */
+export const TRAINS = [
+    { art: 'arrow', wide: 6.9, high: 2.23, seat: { x: 0.12, y: 1.09 } },
+    { art: 'stream', wide: 6.9, high: 2.66, seat: { x: 0.06, y: 1.18 } },
+];
+
 /** The ways to the market. legs: on foot it is one short piece of a game, another every day; from: the grade it can be played from (games/games.js). */
 export const WAYS = {
     ask: 'Wie kommen wir zum Markt?',
-    train: { name: 'Mit dem Zug', art: 'station/engine' },
+    train: { name: 'Mit dem Zug', art: 'station/arrow' },
     foot: { name: 'Zu Fuß', legs: [{ id: 'path', from: 2 }, { id: 'builder', from: 1 }, { id: 'ride', from: 2 }] },
 };
 

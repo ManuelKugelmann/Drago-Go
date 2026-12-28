@@ -6,11 +6,11 @@ export const THINGS = {
     platform: { x: 0, y: -0.42, z: 0, wide: 30, high: 0.6 }, // the picture is 0.6 m high, its planks lie flat in the upper part
     clock: { x: -1.02, y: 0, z: 0, wide: 1.16, high: 2.3 },
     board: { x: 0.66, y: 0, z: 0, wide: 1.8, high: 2.2 },
-    dragon: { x: -0.86, y: -0.06, z: -0.12, wide: 1.5, high: 1 },
+    dragon: { x: -0.8, y: -0.1, z: -0.2, wide: 2.02, high: 1.35 },
     rails: { x: 0, y: -0.86, z: -0.8, wide: 40, high: 0.26 },
-    train: { x: 3.7, y: -0.62, z: -0.8, wide: 9.2, high: 2 },
+    train: { x: 1.2, y: -0.62, z: -0.8 }, // how large it is says data/station.js
 };
-const NEAR = 5, FAR = 9.6, LOWER = 0.42; // metres from the eye to the clock: while the time is asked, and when the train is there; so many metres at the clock everything sinks in the picture then
+const NEAR = 5, FAR = 7.7, LOWER = 0.42; // metres from the eye to the clock: while the time is asked, and when the train is there: the whole engine is in sight then; so many metres at the clock everything sinks in the picture then
 const SIGNS = 48, WIDEST = 3.5, HIGHEST = 2.42, SPARE = 16; // px that hang at the upper edge; metres that are in sight at the clock; px between, where there is room
 
 /** The first picture of the place. -> { across: whether what is asked stands beside it, middle: px, horizon: px, unit: px a metre at z = 0 when the eye is near } */
@@ -36,11 +36,10 @@ export function hillsAt({ horizon }, width, { wide, high, horizon: line }) {
     return { x: (width - wide * by) / 2, y: horizon - line * by, width: wide * by, height: high * by };
 }
 
-/** Who gets in hops to the door of the train. t: 0..1 -> the place of the dragon */
-export const DOOR = { x: 1.55, y: -0.12, z: -1 };
-export function boarding(from, t) {
-    const way = (key) => from[key] + (DOOR[key] - from[key]) * t;
-    return { ...from, x: way('x'), z: t > 0 ? DOOR.z : from.z, y: way('y') + Math.abs(Math.sin(t * Math.PI * 2)) * 0.45 };
+/** Who gets in hops onto its seat in the open. seat: of the train, train: where that stands; t: 0..1 -> the place of the dragon */
+export function boarding(from, { seat, train }, t) {
+    const to = { x: train.x + seat.x, y: train.y + seat.y, z: train.z - 0.01 }, way = (key) => from[key] + (to[key] - from[key]) * t;
+    return { ...from, x: way('x'), z: t > 0 ? to.z : from.z, y: way('y') + Math.abs(Math.sin(t * Math.PI * 2)) * 0.45 };
 }
 
 /** How the train comes and goes: metres to the right of where it stops, so many seconds after it was sent. */

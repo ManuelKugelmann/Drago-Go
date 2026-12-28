@@ -37,9 +37,8 @@
 .station-head { font-size: 0.72em; color: #c9d3c8; }
 .station .station-line { padding: 0; border: 0; border-image: none; background: none; box-shadow: none; color: inherit; font: inherit; font-variant-numeric: inherit; }
 
-.station-dragon { filter: var(--light-dragon, none); pointer-events: none; z-index: var(--dragon-over); transition: opacity 0.3s 0.95s; }
+.station-dragon { filter: var(--light-dragon, none); pointer-events: none; z-index: var(--dragon-over); }
 .station-dragon > canvas { position: absolute; left: 0; bottom: 0; width: 100% !important; height: auto !important; }
-.station-dragon.aboard { opacity: 0; }
 
 /* the train, its light, and both in the water */
 .station-train { pointer-events: none; }
