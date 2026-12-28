@@ -14,6 +14,10 @@ export const LAND = {
     chunk: 32, // columns kept together in the store
 };
 
+/** The natural ground is drawn as clods (land/clods.js). push: how far the point of a cell lies from its middle at most, in cells: with more than this two cells
+ *  above or beside one another share an edge too short for a dug way, and those that meet at a corner one too long. */
+export const CLODS = { push: 0.22 };
+
 /** What lies in the ground in lumps: a box of the land holds at most one, with a cell of earth around it, so two never touch. */
 export const LUMPS = {
     box: [6, 5], // columns, rows
