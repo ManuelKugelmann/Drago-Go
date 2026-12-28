@@ -19,6 +19,7 @@ import { canMorph, createFigure, STAND } from './figure.js';
 import { fitted, fitting, leapIn } from './headroom.js';
 import { bodyOf, gaitOf, hatchlingOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
+import { createStandIn, standInOf } from './stand-in.js';
 import { calmGap, stirs } from './stir.js';
 import { coloursOf, prepareColours, recolours } from './colours.js';
 import { mirrored } from './rig/light.js';
@@ -44,7 +45,7 @@ const IDLE_SECONDS = 2.4, STRIDE = 0.268; // STRIDE: of its height, one round of
 const LIVE_ASPECT = 1.5;
 const STEP_MS = 6; // getting a figure ready takes so much of one picture, or one piece of the work if that is longer
 const desk = { at: 0, spent: 0 }; // all dragons share that time: several that come at once are got ready one after the other
-const FORM_MS = 900; // so long an empty place waits for a 3D form: in a new browser its shader has to be made first, and that takes seconds. Then its painting stands in for it
+const FORM_MS = 900; // so long an empty place waits for a 3D form: in a new browser its shader has to be made first, and that takes seconds. Then a picture stands in for it
 const STRIP_MS = 2500; // so long moving pictures wait for it: then the painting is taken for all of them, as one loop is never of two kinds
 const PATIENCE_MS = 1500; // so long the painting waits for its parts before it is shown without them
 const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a scene that moves with it, and standing on its own
@@ -166,13 +167,13 @@ export function covered(canvas, top = topScreenLately()) {
 export function mountPainted(container, dragon, options, onFail, solid = null) {
     berryReady();
     const pacer = createPacer();
-    let current = { ...options }, figure = null, poses = null, asked = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, spots = null, finger = null, where = null, rests = false, watched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = 0, shown = null, figures = null, work = null, again = false, is = null, waits = true; // spare: room for a leap; shown: what was painted last; work: the pieces of its next figure, again: it is old before it is ready, is: what the one it has is made of; waits: for its parts
+    let current = { ...options }, figure = null, still = null, poses = null, asked = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, spots = null, finger = null, where = null, rests = false, watched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = 0, shown = null, figures = null, work = null, again = false, is = null, waits = true; // spare: room for a leap; shown: what was painted last; work: the pieces of its next figure, again: it is old before it is ready, is: what the one it has is made of; waits: for its parts
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
     container.append(canvas);
 
-    const make = (made, tall) => (made.figures ? made.figures.make({ ...made, height: tall }) : createFigure(made.poses, dragon, { ...made, height: tall }));
+    const make = (made, tall) => (made.figures ? made.figures.make({ ...made, height: tall }) : made.still ? createStandIn(made.still, { ...made, height: tall }) : createFigure(made.poses, dragon, { ...made, height: tall }));
     let larger = 1; // how many times its size it is shown: a game may be enlarged as a whole (games/zoom.js)
     const ratioHere = () => ratioAt(detail('scene'), larger * (window.devicePixelRatio || 1));
     function layout() {
@@ -190,7 +191,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
 
     // What grows on it is drawn once for each picture it is seen in, a layer at a time; after that createFigure only takes it.
     function* pieces(made, tall) {
-        if (made.figures) { yield; return yield* fitting((high) => make(made, high), LIVE.height * tall, LIVE.floor * tall); }
+        if (made.figures || made.still) { yield; return yield* fitting((high) => make(made, high), LIVE.height * tall, LIVE.floor * tall); }
         const seen = new Set(['stand', cellFor(current), ...(made.ahead ? [made.ahead.head.kind === 'quarter' ? 'quarter' : 'front'] : []), ...(made.turns ? VIEWS : [])]);
         for (const picture of seen) for (const layer of made.dressing) {
             const net = layer.on(picture);
@@ -205,9 +206,9 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
 
     // Its next figure is got ready in pieces; until it is there the one before is painted. What came with it can be shown from then on.
     function renew() {
-        if (!(figures || poses || parts) || waits || !width) return;
+        if (!(figures || still || poses || parts) || waits || !width) return;
         if (work) { again = true; return; } // it is finished first: a box that changes with every picture would never show anything
-        const made = { growth: current.growth, fed: current.fed, figures, poses, parts, turns, dressing, ahead, wide: Math.round(width * ratio), tall: Math.round(height * ratio) };
+        const made = { growth: current.growth, fed: current.fed, figures, still, poses, parts, turns, dressing, ahead, wide: Math.round(width * ratio), tall: Math.round(height * ratio) };
         if (is && Object.keys(made).every((key) => made[key] === is[key])) return;
         const steps = pieces(made, made.tall);
         work = () => {
@@ -344,8 +345,16 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         Promise.all(onTheWay).then(() => { if (gone) return; waits = false; fetchForms(); show(); });
         onTheWay[0].then(() => { setTimeout(() => { if (waits) { waits = false; show(); } }, PATIENCE_MS); }); // without what is late
     };
-    /** As it is painted, from the side, until its form is there; one that sits or lies needs the sheet with its poses, too. */
-    const meanwhile = () => Promise.all([partsOf(dragon), dressingOf(dragon, options.growth), cellFor(current) === 'stand' ? null : posesOf(dragon)]).then(([found, grown, sheet]) => {
+    /** Until its form is there: a still picture of that, standing; without one, sitting or lying as it is painted, from the side, for which it needs the sheet with its poses, too. */
+    const meanwhile = async () => {
+        const picture = cellFor(current) === 'stand' ? await standInOf(dragon) : null;
+        if (gone || figures || !solid) return;
+        if (!picture) { asPainted(); return; }
+        still = picture;
+        waits = false;
+        show();
+    };
+    const asPainted = () => Promise.all([partsOf(dragon), dressingOf(dragon, options.growth), cellFor(current) === 'stand' ? null : posesOf(dragon)]).then(([found, grown, sheet]) => {
         if (gone || figures || !solid || !found || !drawer() || (!sheet && cellFor(current) !== 'stand')) return;
         parts = found;
         poses = sheet;
@@ -355,7 +364,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
     });
     if (solid) {
         const late = setTimeout(meanwhile, FORM_MS);
-        solid().then((made) => { clearTimeout(late); if (gone) { made.drop(); return; } figures = made; if (current.ribbon !== undefined) made.tie(current.ribbon); waits = false; show(); made.warm().catch(() => {}); }).catch((error) => { clearTimeout(late); console.warn(error); solid = null; if (!gone) flat(); });
+        solid().then((made) => { clearTimeout(late); if (gone) { made.drop(); return; } figures = made; still = null; if (current.ribbon !== undefined) made.tie(current.ribbon); waits = false; show(); made.warm().catch(() => {}); }).catch((error) => { clearTimeout(late); console.warn(error); solid = still = null; if (!gone) flat(); });
     } else flat();
 
     /** It feels a finger that comes down on `element`, which lies over it on the screen. */

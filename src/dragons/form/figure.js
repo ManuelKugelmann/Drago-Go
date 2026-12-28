@@ -10,7 +10,7 @@ import { stillFrame } from '../painted/motion.js';
 import { mirrored, PAINTED_SUN, together } from '../painted/rig/light.js';
 import { glowOf, signsAt } from '../painted/signs.js';
 import { paintSpecks } from '../painted/specks.js';
-import { deskOf, filesOf, isFine, putAway, stay } from './desk.js';
+import { compiled, deskOf, filesOf, isFine, putAway, stay } from './desk.js';
 import { createForm } from './form.js';
 import { createMorsel } from './morsel.js';
 import { actionOf, headingOf, movesOf } from './moves.js';
@@ -61,22 +61,14 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
     try {
         await coloursReady(dragon);
         const net = await netReady(shared, dragon, { growth, fed, fine: isFine() });
-        const { renderer, scene, camera } = deskOf(1), { group } = (await inTurn(() => formOf(growth, fed, net))).form;
-        scene.add(group);
-        const ready = renderer.compileAsync(group, camera, scene); // the first time that takes long, and nothing may stand still for it
-        scene.remove(group);
-        await ready;
+        await compiled((await inTurn(() => formOf(growth, fed, net))).form.group);
     } catch (error) { leave(); throw error; }
     return {
         make: ({ height, growth, fed, fills = false }) => figure(() => formOf(growth, fed), dragon, { height, tall: fills ? 1 : tallOf(growth), larger: fills ? ON_MAP : 1, small: fills }),
         async warm() {
             await berryReady();
             if (!made) return;
-            const { renderer, scene, camera } = deskOf(1), { group } = morselOf(made, 'berry');
-            scene.add(group);
-            const ready = renderer.compileAsync(group, camera, scene);
-            scene.remove(group);
-            await ready;
+            await compiled(morselOf(made, 'berry').group);
         },
         tie(on) { dragon = { ...dragon, ribbon: on }; made?.form.tie(ribbonTone(dragon)); },
         drop() { if (made) clear(); leave(); },
