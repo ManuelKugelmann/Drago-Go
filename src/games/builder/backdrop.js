@@ -397,11 +397,13 @@ function swelling(flat, view, ratio, top) {
     return canvas;
 }
 
+/** Where the upper edge of the shore in front lies: under the pile's board; in a low window so far down that a strip of water stays in sight before the banks. */
+export const shoreTop = (view) => Math.max(view.panel.top - 16, Math.min(toY(view, WATER) + view.cell * WATER_SEEN + 8, view.panel.pile - 10));
+
 /** The shore at the lower edge, where the planks lie ready. */
 export function paintShore(view, theme, ratio, ready) {
     const { canvas, ctx } = sheet(view, ratio);
-    // its upper edge lies under the pile's board; in a low window it is so far down that a strip of water stays in sight before the banks
-    const { width, height, panel } = view, top = Math.max(panel.top - 16, Math.min(toY(view, WATER) + view.cell * WATER_SEEN + 8, panel.pile - 10));
+    const { width, height } = view, top = shoreTop(view);
     if (!theme.bare) {
         plant(ctx, 'reeds', 14, top + 16, 58, ready);
         plant(ctx, 'reeds', width - 20, top + 14, 50, ready);

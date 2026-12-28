@@ -1,6 +1,6 @@
 // The whole picture of a building site on one canvas: the still layers of backdrop.js, the bridge, the wagon, the
 // pile and what the finger holds. The camera moves a little closer while the dragon rolls over the bridge.
-import { LOWER, MARGIN, paintFar, paintNear, paintShore } from './backdrop.js';
+import { LOWER, MARGIN, paintFar, paintNear, paintShore, shoreTop } from './backdrop.js';
 import { WATER } from './crossing.js';
 import { drawTrain, drawTumble } from './convoy.js';
 import { chips, createEffects, drawEffects, drip, petals, plop, splash } from './effects.js';
@@ -24,6 +24,7 @@ const TAG = 14; // px of the writing under a plank that lies
 
 const SHOWN = 0.13, SOFT = 0.011; // a joint gives by hundredths of a cell; the picture shows it larger, up to SHOWN cells more
 const CLOSER = 0.09; // how much nearer the camera comes during the drive; the far land comes a third of that
+const SHORE_OUT = 60; // px the shore in front sinks further than its own height during the drive: its reeds stand 42 px above its edge, and nothing of it is left as a sliver
 const THIN = 0.42; // a rope, as thick as a strut
 // Where the price of a piece hangs, of its length from the deck (prices()). Under the deck hang the planks' tags, so there it hangs lower, as long as they are there. PRICE_BEYOND: px from its far joint.
 const AROUND = [[0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [2, 0], [-2, 0], [2, 1], [-2, 1], [0, 2]]; // places around the far end of a piece, in widths and heights of its tag, the nearest first
@@ -108,7 +109,8 @@ export function burst(scene, what, x, y) {
 
 const shownAt = (rest, now) => { const off = now - rest; return now + Math.sign(off) * SHOWN * (1 - Math.exp(-Math.abs(off) / SOFT)); };
 
-function water(ctx, scene) {
+/** shore: where the upper edge of the shore in front lies just now, in the water's own px: what floats keeps before it. */
+function water(ctx, scene, shore) {
     const { view, time } = scene, top = toY(view, WATER);
     ctx.fillStyle = scene.veil;
     ctx.beginPath();
@@ -128,7 +130,7 @@ function water(ctx, scene) {
     }
     ctx.stroke();
     ctx.globalAlpha = 1;
-    scene.floats(ctx, view.width, top + 40, Math.max(top + 90, view.height - 10), time, (y) => flatAt(view, y));
+    scene.floats(ctx, view.width, top + 40, Math.max(top + 90, view.height - 10), time, (y) => flatAt(view, y), shore);
 }
 
 // The bars of a bridge as drawn: from the drive while there is one, else as built with the loads of the last drive.
@@ -342,7 +344,9 @@ function camera(ctx, scene, focusX, depth) {
     const pan = close * depth * Math.max(-MARGIN * 0.6, Math.min(MARGIN * 0.6, (focusX - view.width / 2) * 0.22));
     const wobble = scene.shake > 0 ? Math.sin(scene.time * 70) * 9 * scene.shake : 0;
     const lower = close * LOWER * (view.height - view.panel.top); // the room the pile leaves free
-    ctx.setTransform(zoom * ratio, 0, 0, zoom * ratio, (focusX * (1 - zoom) - pan) * ratio, (y * (1 - zoom) + lower + wobble * depth) * ratio);
+    const down = y * (1 - zoom) + lower + wobble * depth;
+    ctx.setTransform(zoom * ratio, 0, 0, zoom * ratio, (focusX * (1 - zoom) - pan) * ratio, down * ratio);
+    return { zoom, down };
 }
 
 function lay(ctx, scene, layer) {
@@ -366,7 +370,7 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     camera(ctx, scene, focus, 0.33);
     if (shift) ctx.translate(shift, 0);
     lay(ctx, scene, layers.far);
-    camera(ctx, scene, focus, 1);
+    const eye = camera(ctx, scene, focus, 1), sunk = close * (view.height - shoreTop(view) + SHORE_OUT); // the shore with the pile sinks out of the picture during the drive
     if (shift) ctx.translate(shift, 0);
     lay(ctx, scene, layers.near);
     bridge(ctx, scene, model, false);
@@ -376,11 +380,10 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     drawTrain(ctx, view, train, { heaps: [model.heap, ...model.loads], tag: run || train.hitch > 0 ? model.tag : null, strips: scene.strips, tall: scene.tall, time: scene.time, cheer: run?.phase === 'cheer' ? run.since : null });
     drawTumble(ctx, view, model.tumble);
     if (run?.phase === 'fly' && Math.random() < 0.5) drip(scene.effects, toX(view, train.wagons[0].x), toY(view, train.wagons[0].y));
-    water(ctx, scene);
+    water(ctx, scene, (shoreTop(view) + sunk - eye.down) / eye.zoom);
     drawEffects(ctx, scene.effects, dt, toY(view, WATER) + 8, flatAt(view, toY(view, WATER)));
     if (!run) marks(ctx, scene, model);
-    // the shore with the pile sinks out of the picture during the drive
-    ctx.setTransform(ratio, 0, 0, ratio, shift * ratio, close * (view.height - view.panel.top - 6) * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, shift * ratio, sunk * ratio);
     lay(ctx, scene, layers.shore);
     if (close < 0.97) {
         if (model.dock) drawDock(ctx, view, model.dock.loaded, model.dock.items, scene.time, model.call === 'dock');

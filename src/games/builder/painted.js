@@ -6,7 +6,7 @@ import { toX, toY } from './view.js';
 
 const WIDE = 1456, HIGH = 584; // how wide and high the sheet is
 const CELL = 112; // px of a cell of the grid, for the three pieces
-const ROCK = { x: 0, y: 174, wide: 336, high: 330, top: 20, foot: 216 }, STONE = { x: 356, y: 174, wide: 125, high: 407, top: 9, foot: 398 }, LEDGE = { x: [501, 629], y: 174, wide: 108, high: 88, out: 54, top: 14 }; // top, foot: px down to where something lies on it, and to the water or the ground
+const ROCK = { x: 0, y: 174, wide: 336, high: 330, top: 20, foot: 216 }, STONE = { x: 356, y: 174, wide: 125, high: 407, top: 9, foot: 398 }, LEDGE = { x: [520, 730], y: 284, wide: 190, high: 96, out: 54, top: 22 }; // top, foot: px down to where something lies on it, and to the water or the ground
 const NEAR = { high: 170, edge: 10, least: 0.62, most: 0.75, deep: 150 }; // the near shore lies at the sheet's upper edge
 
 /** What a sheet has to keep to, for the test. */
