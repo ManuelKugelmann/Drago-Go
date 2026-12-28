@@ -36,7 +36,7 @@
     top: 0;
     box-sizing: border-box;
     width: max-content;
-    max-width: calc(100% - 12px);
+    max-width: calc(100% - 12px - var(--race-clear, 0px)); /* --race-clear: what hangs at the left beside it (race.js) */
     min-height: 52px;
     max-height: var(--race-question, 80px);
     overflow: hidden;
