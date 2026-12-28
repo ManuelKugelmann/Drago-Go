@@ -12,7 +12,9 @@ const APART = 0.05; // standing, one foot is so far back and the other so far ah
 const ASIDE = [0.1, 0.1, 0.06, 0, -0.03, -0.05]; // the tail lies a little to one side, so the back is seen from behind
 const HALF_OPEN = 0.5; // how far the wings stand off on foot, so they are seen from the front, too
 const CLEAR = [0.24, -0.1, -0.16]; // [out, round, back] so much farther off a painted wing is held on foot, or it would go through its arm and its flank
-const SPREAD = 1.3; // the wings are so much larger in flight
+const SPREAD = 1.3, AIRY = 2.1; // the wings are so much larger in flight, and small ones at the most so much again
+/** How much farther wings open in flight that are only so large: those of a young one would not carry it. much: 1 as painted -> times */
+export const airyOf = (much) => Math.min(AIRY, Math.max(1, 1 / much));
 const SIDES = [['L', 1], ['R', -1]];
 
 const slope = (from, to) => Math.atan2(to[1] - from[1], to[0] - from[0]);
@@ -33,6 +35,7 @@ export function legTurns(joints, from, goal, roll, trunk) {
  * look: how far the head is turned to its left, nod: up; radians, spread: 0 folded .. 1 open, on foot, behind: whether it is seen from behind while it flies
  * for one that has a rhythm of its own (moves.js): breath: -1..1, wag: phase of its tail, swing: how far that goes, times, lean: how far it bends back, radians, side: 1 or -1, to which side its tail lies when it rests, near: 1 its left side is seen .. -1 its right one: the foot of that side stands behind, or both legs would look like one
  * arms: how it carries them on two legs, as in dragonStances.js
+ * rest.airy: of airyOf(), for its wings
  * rest.fours: whether it goes on four legs (fours.js), rest.neck: how it carries its neck, one of dragonNecks.js
  * rest.curls: radians, how far each bone of its tail rolls in while it is on foot
  * rest.lift: radians its tail is carried higher on foot, for a long one (settle.js)
@@ -88,7 +91,7 @@ const BEHIND = { back: 0.5, beats: (beat) => 1.1 - 0.34 * beat }; // seen from b
 const ASTERN = { hind: -0.16, fore: 0.05 }; // radians a leg goes towards the tail, or an arm off the body
 const WAVE = { high: [0.6, 0.4, 0.8, 1.4, 2.6, 4, 5.4, 6.8, 8, 9], late: 0.62 }; // degrees each piece of that line swings, from its neck to the tip of its tail, and how much later than the one before, radians: it winds through the air like a snake
 
-function flying({ at, tip }, time, look, behind) {
+function flying({ at, tip, airy = 1 }, time, look, behind) {
     const late = Math.sin(time * TAU - 0.9), beat = Math.sin(time * TAU), wave = (i) => WAVE.high[i] * Math.sin(time * TAU - i * WAVE.late), turns = {};
     /** A row of bones gets its slopes; ends: where each of them ends at rest. */
     const align = (keys, ends, goals, { round = 0, before = 0 } = {}) => {
@@ -114,7 +117,7 @@ function flying({ at, tip }, time, look, behind) {
         turns[`wing1${side}`] = joined(['z', (behind ? BEHIND.back : BACK) - breast], ['y', -0.12 * sign], ['x', (behind ? BEHIND.beats(beat) : 0.92 - 0.52 * beat) * sign], ['z', 0.22 - SWEPT - BACK]); // not flat like a table: seen from any side a wing shows some of its face, it is never a mere stroke
         turns[`wing2${side}`] = [-0.38 * late * sign, 0, -0.6, 'ZXY'];
     }
-    return { hip: [at.hip[0], at.hip[1] + 0.32 - 0.035 * Math.cos(time * TAU + 0.3), 0], wide: SPREAD, neck: REACH, skull, turns };
+    return { hip: [at.hip[0], at.hip[1] + 0.32 - 0.035 * Math.cos(time * TAU + 0.3), 0], wide: SPREAD * airy, neck: REACH, skull, turns };
 }
 
 // How it rests. high: its hip over the ground, back: so much farther back it lies, bends: how far each part is turned against how it stands, degrees, counted from the ground; foot: the ankle from the hip, ahead; or haunch: the leg lies beside the trunk: the way its thigh goes [ahead, up, aside], radians from ahead to its side that the shin goes and that the toes point; tail: slopes of its bones, 180 is straight back; arms: slopes of theirs, left out: as it stands; stretch: a short neck reaches so far ahead, heights, or the head would lie in the trunk; curl: how far each bone of the tail turns to the side, radians; wings: what is added to how they are held; or roof: they lie on its back like a roof, those that spread and those that fold: radians they are turned down towards its tail, their tips apart, and their lower edge out; wide: how large they are; breath: how far its back goes up and down
