@@ -59,7 +59,7 @@ export const WORLDS = {
         things: [byFeet(-0.52, 'encounter/rock-fire', 0.22), byFeet(0.12, 'encounter/rock-fire-2', 0.13)],
     }),
     'cave-ice': cave({
-        art: 'cave-ice', deep: 'cave-ice', horizon: 0.503, air: [0.74, 0.83, 0.88], light: { dusk: [0.84, 0.84, 0.92, 0.36], night: NIGHTS.white, there: { dusk: DUSK_THINGS.snow } },
+        art: 'cave-ice', deep: 'cave-ice', horizon: 0.503, air: [0.74, 0.83, 0.88], light: { dusk: [0.84, 0.84, 0.92, 0.36], night: NIGHTS.white, there: { dusk: DUSK_THINGS.ice } },
         glows: { dusk: [lamp([1, 3, -18], ICE, 0.3, 8), lamp([-4, 9, -26], ROSE, 0.6, 11)], night: [lamp([0, 6, -22], ICE, 0.8, 9)] },
         forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
         nests: [[0.233, 0.702, 0.098], [0.803, 0.717, 0.098], [0.713, 0.581, 0.056], [0.327, 0.58, 0.052]],
