@@ -44,6 +44,7 @@ function projectorOf({ eye, fov, horizon }, picture) {
 
 // The painting ends a few steps in front of its painter. From where it fades (FADE of its height) the ground goes on
 // towards the child as the painting's own lowest part, mirrored, so the colours meet.
+const LOOKS_ASIDE = 0.8; // of the window's width: with its middle so far out the child looks at that side of the cavern
 const FADE = 0.8;
 function groundAhead(picture) {
     const [wide, tall] = sizeOf(picture), strip = Math.round(tall * (1 - FADE));
@@ -233,8 +234,8 @@ export async function createWorldStage(canvas, world, arrival) {
             ambient?.(calm() ? null : now / 1000);
             const embers = breathing(light.glows, now, calm() || !burning);
             lamps = embers.lamps;
-            const side = world.sideLamp ? [world.sideLamp] : [], there = look && look.x > onScreen.size()[0] * 0.8; // three at most shine: the one at the side first when the child looks there
-            stage.lamps([...ownGlow(glows, spot.at, spot.tall), ...(there ? [...side, ...lamps] : [...lamps, ...side])], 1.08 * embers.beat);
+            const { left, right } = world.sideLamps ?? {}, share = (look?.x ?? 0) / onScreen.size()[0], first = !look ? null : share > LOOKS_ASIDE ? right : share < 1 - LOOKS_ASIDE ? left : null; // three at most shine: the one at a side first when the child looks there
+            stage.lamps([...ownGlow(glows, spot.at, spot.tall), ...[first, ...lamps, right, left].filter((one, i, all) => one && all.indexOf(one) === i)], 1.08 * embers.beat);
             stage.look(look ? cropped(view, look, ...onScreen.size()) : view);
             stage.draw();
         },

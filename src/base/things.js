@@ -128,6 +128,8 @@ export const THINGS = {
             }).join('');
         },
     },
+    // chapter: what a dragon asks about there (data/base.js); without its picture a young plant
+    nature: { width: 64, height: 68, svg: () => `<path d="M0 0C-2 -14 1 -26 0 -38" fill="none" stroke="#5d7d3c" stroke-width="4" stroke-linecap="round"/><path d="M0 -36C-22 -30 -26 -48 -24 -54C-8 -54 0 -48 0 -36ZM0 -30C18 -26 25 -40 24 -48C8 -48 0 -42 0 -30Z" fill="#86a851" ${INK}/>` },
     // game: the mini-game this toy starts; each has its own picture (toys.js)
     toy: { width: 64, height: 68, svg: ({ game } = {}) => toySvg(game) },
 };

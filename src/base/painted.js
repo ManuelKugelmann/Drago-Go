@@ -3,6 +3,7 @@
 // arrive leaves its thing drawn.
 import { artPath } from '../art.js';
 import { FOODS } from '../data/foods.js';
+import { NATURE_THINGS } from '../data/base.js';
 import { WELL } from '../data/well.js';
 import { berriesIn } from './basketful.js';
 import { crystalRow } from './crystals.js';
@@ -16,6 +17,7 @@ const FILES = {
     ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'starlamp', 'list', 'slate', 'book-red', 'book-blue', 'book-yellow', 'berry', 'map',
         'nest', ...PAPERS, 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`), ...Object.keys(FOODS).map((id) => `food-${id}`)].map((id) => [id, `things/${id}`])),
     chest: 'adventure/chest-open',
+    ...Object.fromEntries(Object.entries(NATURE_THINGS).map(([chapter, file]) => [`nature-${chapter}`, file])),
     marks: 'kit/marks',
     well: 'farm/well',
     'bucket-full': 'farm/bucket-full',
@@ -92,6 +94,7 @@ const PAINTED = {
             ? put(`crystal-${1 + (index % 5)}`, wide, x, -foot)
             : `<ellipse cx="${x}" cy="${foot - 1}" rx="7" ry="2.2" fill="#2a1a12" opacity="0.3"/>`)).join(''),
     },
+    nature: { needs: [], svg: ({ chapter } = {}) => (addresses.has(`nature-${chapter}`) ? put(`nature-${chapter}`, 64) : null) },
     toy: { needs: [], svg: ({ game } = {}) => (addresses.has(`toy-${game}`) ? put(`toy-${game}`, 64) : null) },
 };
 

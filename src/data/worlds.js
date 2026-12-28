@@ -6,7 +6,7 @@
 //   (0 top .. 1 bottom), fov: how wide it sees, in degrees (a narrower eye makes a deeper world). sides: how the ground rises
 //   to the right (and mirrored to the left), as points [out, up] from the edge of the flat path; wall: where the far end stands,
 //   deep: its name in public/art/deep/, where the painting has depth of its own and goes on to both sides (<deep>-wide): the child moves the view over it (base/world/looking.js); `sides` and `wall` are only used without it.
-// sideLamp: what shines on the thing that stands aside.
+// sideLamps: { left, right } what shines on the things that stand aside.
 // ends: so much of the wide painting's width is not shown at either side, where nothing was painted that is worth seeing.
 // things: upright pictures that stand on the floor; close: only seen close up, they grow while the camera comes near.
 // light: { day, dusk, night } where it has another one than the hour outside (data/light.js): a fire of its own, sand, snow, and what shines inside the earth when it gets dark outside; there: { dusk } for the dragons and the
@@ -57,7 +57,7 @@ export const WORLDS = {
     'cave-fire': cave({
         art: 'cave-fire', deep: 'cave-fire', horizon: 0.461, light: { day: [1.1, 1.05, 1], dusk: [1, 0.93, 0.94], night: NIGHTS.lava },
         nests: [[0.236, 0.714, 0.106], [0.8, 0.722, 0.1], [0.705, 0.563, 0.056], [0.268, 0.567, 0.064]],
-        stands: { 'toy-ember': { x: 1.3, y: 0.78, size: 'toy', ledge: true, aside: true } }, sideLamp: lamp([3.2, 1, -1.5], [1, 0.45, 0.14], 1, 5), ends: 0.05,
+        stands: { 'toy-ember': { x: 1.3, y: 0.78, size: 'toy', ledge: true, aside: true }, 'nature-light': { x: -0.35, y: 0.685, size: 'toy', ledge: true, aside: true } }, sideLamps: { left: lamp([-3, 1.7, -1], [1, 0.45, 0.14], 1, 4), right: lamp([3.2, 1, -1.5], [1, 0.45, 0.14], 1, 5) }, ends: 0.05,
         glows: [{ at: [0, 1.6, -12], color: [1, 0.42, 0.1], strength: 1.2, reach: 7 }, { at: [-2.2, 0.6, -4.4], color: [1, 0.32, 0.08], strength: 0.6, reach: 2.4 }, { at: [2.3, 0.6, -4.4], color: [1, 0.32, 0.08], strength: 0.6, reach: 2.4 }],
         things: [byFeet(-0.52, 'encounter/rock-fire', 0.22), byFeet(0.12, 'encounter/rock-fire-2', 0.13)],
     }),
@@ -66,7 +66,7 @@ export const WORLDS = {
         glows: { dusk: [lamp([1, 3, -18], ICE, 0.3, 8), lamp([-4, 9, -26], ROSE, 0.6, 11)], night: [lamp([0, 6, -22], ICE, 0.8, 9)] },
         forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
         nests: [[0.233, 0.702, 0.098], [0.803, 0.717, 0.098], [0.713, 0.581, 0.056], [0.327, 0.58, 0.052]],
-        stands: { 'toy-double': { x: 1.15, y: 0.84, size: 'toy', ledge: true, aside: true } },
+        stands: { 'toy-double': { x: 1.15, y: 0.84, size: 'toy', ledge: true, aside: true }, 'nature-weather': { x: -0.12, y: 0.8, size: 'toy', ledge: true, aside: true } },
         things: [
             byFeet(-0.52, 'adventure/snow-rock', 0.24), byFeet(0.12, 'adventure/snow-rock-2', 0.13),
             grows('plants/frost-grass', -1.7, -12.5, 0.6), grows('adventure/snow-bush-empty-2', 1.6, -13, 0.85), grows('plants/frost-grass', 1.3, -2.6, 0.42),
@@ -76,7 +76,7 @@ export const WORLDS = {
         art: 'cave-water', deep: 'cave-water', horizon: 0.477, air: [0.76, 0.77, 0.65], light: POOLSIDE,
         glows: POOL_LAMPS,
         nests: [[0.235, 0.71, 0.1], [0.802, 0.724, 0.098], [0.717, 0.564, 0.046], [0.325, 0.569, 0.046]],
-        stands: { 'toy-pairs': { x: 1.45, y: 0.79, size: 'toy', ledge: true, aside: true } }, sideLamp: lamp([2.4, 1.6, 0.2], POOL, 0.5, 5),
+        stands: { 'toy-pairs': { x: 1.45, y: 0.79, size: 'toy', ledge: true, aside: true }, 'nature-pond': { x: -0.2, y: 0.8, size: 'toys', ledge: true, aside: true } }, sideLamps: { left: lamp([-2, 1.7, 0], POOL, 0.5, 5), right: lamp([2.4, 1.6, 0.2], POOL, 0.5, 5) },
         things: [
             byFeet(-0.52, 'plants/iris', 0.38), byFeet(0.12, 'encounter/rock', 0.16),
             grows('encounter/reeds', -1.25, -17.5, 1.25), grows('plants/iris', 1.55, -13, 0.95), grows('encounter/reeds-2', -1.3, -2.6, 0.75),
@@ -86,7 +86,7 @@ export const WORLDS = {
         art: 'cave-desert', deep: 'cave-desert', horizon: 0.509, air: [0.82, 0.73, 0.6], light: { dusk: [0.87, 0.78, 0.76, 0.36], night: [0.44, 0.45, 0.6, 0.55] },
         glows: { dusk: [lamp([0, 8, -20], SUNK, 0.5, 11), lamp([0.5, 1, -26], POOL, 0.35, 6)], night: [lamp([0, 8, -20], MOON, 0.5, 11)] },
         nests: [[0.225, 0.711, 0.11], [0.802, 0.728, 0.103], [0.717, 0.561, 0.047], [0.325, 0.567, 0.048]],
-        stands: { 'toy-dig': { x: 1.2, y: 0.8, size: 'toy', aside: true } }, sideLamp: lamp([4.4, 0.9, -3.4], LANTERN, 0.9, 6), ends: 0.05,
+        stands: { 'toy-dig': { x: 1.2, y: 0.8, size: 'toy', aside: true }, 'nature-seeds': { x: -0.18, y: 0.79, size: 'toys', aside: true } }, sideLamps: { right: lamp([4.4, 0.9, -3.4], LANTERN, 0.9, 6) }, ends: 0.05,
         things: [
             byFeet(-0.52, 'encounter/rock-sand-2', 0.13), byFeet(0.12, 'encounter/rock-sand', 0.2),
             grows('plants/dry-shrub', -1.8, -12, 0.95), grows('adventure/desert-bush-empty-2', 2, -10.5, 0.8), grows('plants/dry-shrub-2', -1.35, -2.6, 0.55), grows('things/lantern', 4.45, -3.95, 0.6),
@@ -99,7 +99,7 @@ export const WORLDS = {
             night: [lamp([3.4, 4.2, -10], MUSHROOM, 0.95, 4.5), lamp([-4, 3.6, -11.5], MUSHROOM, 0.85, 4.5)],
         },
         nests: [[0.233, 0.71, 0.097], [0.803, 0.726, 0.097], [0.708, 0.566, 0.045], [0.332, 0.578, 0.048]],
-        stands: { 'toy-maze': { x: 1.25, y: 0.8, size: 'toy', ledge: true, aside: true } }, sideLamp: lamp([2.6, 1.9, 0.2], MUSHROOM, 0.7, 4), ends: 0.05,
+        stands: { 'toy-maze': { x: 1.25, y: 0.8, size: 'toy', ledge: true, aside: true }, 'nature-soil': { x: -0.35, y: 0.675, size: 'toy', ledge: true, aside: true } }, sideLamps: { left: lamp([-2, 2.5, 0.3], MUSHROOM, 0.7, 4), right: lamp([2.6, 1.9, 0.2], MUSHROOM, 0.7, 4) }, ends: 0.05,
         things: [
             byFeet(-0.52, 'plants/fern', 0.32), byFeet(0.12, 'encounter/rock', 0.18),
             grows('plants/fern-2', -1.75, -12, 0.75), grows('adventure/berry-bush-empty-2', 1.8, -13, 0.8), grows('plants/fern', 1.3, -2.6, 0.55),
@@ -112,7 +112,7 @@ export const WORLDS = {
             night: [lamp([4, 3.4, -8], CRYSTAL, 0.9, 5), lamp([-4.6, 4, -11], CRYSTAL, 0.8, 5)],
         },
         nests: [[0.228, 0.712, 0.11], [0.802, 0.73, 0.101], [0.712, 0.56, 0.048], [0.326, 0.569, 0.048]],
-        stands: { 'toy-treasure': { x: 1.25, y: 0.77, size: 'toy', ledge: true, aside: true } }, sideLamp: lamp([2.6, 1.7, -0.9], CRYSTAL, 0.8, 5), ends: 0.05,
+        stands: { 'toy-treasure': { x: 1.25, y: 0.77, size: 'toy', ledge: true, aside: true }, 'nature-stones': { x: -0.35, y: 0.7, size: 'toy', ledge: true, aside: true } }, sideLamps: { left: lamp([-2.4, 2.4, 0], CRYSTAL, 0.8, 4), right: lamp([2.6, 1.7, -0.9], CRYSTAL, 0.8, 5) }, ends: 0.05,
         things: [
             byFeet(-0.52, 'encounter/rock', 0.18), byFeet(0.12, 'plants/heather-2', 0.24),
             grows('plants/dwarf-pine', -1.75, -12, 0.85), grows('plants/heather', 1.9, -10, 0.55), grows('plants/dwarf-pine', 1.35, -2.6, 0.55),
@@ -130,7 +130,7 @@ export const WORLDS = {
             grows('plants/fern', -1.75, -12.5, 0.7), grows('plants/anemones', 1.45, -13, 0.5), grows('plants/anemones', -1.3, -2.6, 0.36),
         ],
         homes: homesBy([[0.224, 0.702, 0.094], [0.8, 0.717, 0.1], [0.702, 0.561, 0.053], [0.33, 0.564, 0.051]]),
-        stands: { 'toy-story': { x: 1.43, y: 0.775, size: 'toy', ledge: true, aside: true } }, sideLamp: lamp([2.2, 2.2, 1], LANTERN, 0.6, 4),
+        stands: { 'toy-story': { x: 1.43, y: 0.775, size: 'toy', ledge: true, aside: true }, 'nature-eggs': { x: -0.2, y: 0.84, size: 'toy', ledge: true, aside: true } }, sideLamps: { left: lamp([-1.4, 1.9, 1.2], LANTERN, 0.6, 4), right: lamp([2.2, 2.2, 1], LANTERN, 0.6, 4) },
         flight: flight(hollow('world-nests', 'nests', 0.51)),
     },
     // the kitchen: an oven at the far end, stores on both sides
@@ -150,7 +150,7 @@ export const WORLDS = {
         glows: [{ at: [0, 5.6, -8], color: [1, 0.8, 0.4], strength: 0.8, reach: 10 }],
         things: [byFeet(-0.5, 'encounter/flowers', 0.32), byFeet(0.12, 'encounter/grass', 0.28)],
         homes: [{ x: 0.397, tall: 0.105 }, { x: 0.68, tall: 0.105 }, { x: 0.484, tall: 0.065 }, { x: 0.571, tall: 0.054 }], // no more than four have grass under their feet and are seen
-        stands: { chest: { x: 0.35, y: 0.83, size: 'toys' }, 'toy-ride': { x: 1.5, y: 0.765, size: 'toys', ledge: true, aside: true } }, sideLamp: lamp([2.8, 2.2, 0.6], LANTERN, 0.6, 5),
+        stands: { chest: { x: 0.35, y: 0.83, size: 'toys' }, 'toy-ride': { x: 1.5, y: 0.765, size: 'toys', ledge: true, aside: true }, 'nature-bees': { x: -0.36, y: 0.61, size: 'toys', ledge: true, aside: true } }, sideLamps: { left: lamp([-2.2, 2, -0.6], LANTERN, 0.5, 5), right: lamp([2.8, 2.2, 0.6], LANTERN, 0.6, 5) },
         flight: flight(hollow('', '', 0.51)),
     },
     // the way down to the sea, as long as it is blocked: nobody lives here; seen: places that are to be in sight, as homes

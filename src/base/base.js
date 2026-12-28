@@ -5,6 +5,7 @@ import { openPhoto } from '../ar/photo.js';
 import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
 import { DISCOVERIES, KIN, PASTIMES, SIGNS, TEXTS, keepsakeText, kinText, pastimeLine, undugText } from '../data/base.js';
+import { NATURE_CHAPTERS } from '../data/natureLessons.js';
 import { CATEGORIES } from '../data/dragons.js';
 import { between, callText, inOrder, wantOf } from '../care/calls.js';
 import { IN_HOLLOW } from '../data/calls.js';
@@ -31,6 +32,7 @@ import { NO_FRIENDS_TEXT, REPLIES, basketText, createKeeper } from '../home/keep
 import { askTask } from '../home/task.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { openLessons } from '../lessons/lessons.js';
+import { natureChapter } from '../tasks/nature.js';
 import { asked, closed as notYet, practice } from '../storage/learned.js';
 import { openQuests } from '../quests/quests.js';
 import { glowOf } from '../quests/rules.js';
@@ -73,7 +75,7 @@ import { flyBetween, visitCavern } from './world/visit.js';
 const HOME = 'Drachenhöhle'; // the name of all caverns together, on the sign
 const TASKS_IN_A_RUN = 5; // when a dragon asks to learn
 const TOY = 'toy-'; // and the game: a toy that lies ready in a cavern
-const WATER_CHAPTER = 'nature:water'; // what it asks about at the well
+const NATURE = 'nature-'; // and the chapter: something out of nature there
 const EAT_SECONDS = 3.4; // the live dragon takes about this long for a berry; a change of its size would interrupt it
 const CHEER_SECONDS = 2.4, BOARD_SECONDS = 5;
 /** How a care mood looks on the dragon. */
@@ -279,7 +281,8 @@ export async function openBase({ berry = false, to = null } = {}) {
             });
             const things = [...room.things.filter((id) => id !== 'starlamp' || starLantern), ...(room.friends.length > places ? ['tunnel'] : [])];
             const toys = (room.toys ?? []).map((game) => ({ id: 'toy', key: `${TOY}${game}`, state: { game }, name: GAMES.find(({ id }) => id === game).name }));
-            cavern.live(list, [...things.map((id) => ({ id, state: thingState[id]?.() })), ...toys]);
+            const nature = room.nature ? [{ id: 'nature', key: `${NATURE}${room.nature}`, state: { chapter: room.nature }, name: NATURE_CHAPTERS[room.nature].name }] : [];
+            cavern.live(list, [...things.map((id) => ({ id, state: thingState[id]?.() })), ...toys, ...nature]);
         }
         /** Into the part of the cavern where a dragon lives (null: into the next one). */
         function goDeeper(id = null) {
@@ -548,9 +551,10 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (id === 'basket') feedDragon(friend, drop?.from ?? middleOf(button));
             else if (isTired(residentOf(friend))) playWith(friend, STORY_GAME);
             else if (id === 'slate') readWith(friend);
-            else if (id === 'well') learnWith(friend, WATER_CHAPTER);
+            else if (id === 'well') learnWith(friend, natureChapter('water'));
             else if (id === 'list') shop(residentOf(friend).friend);
             else if (id === 'pot') cook(residentOf(friend).friend);
+            else if (id.startsWith(NATURE)) learnWith(friend, natureChapter(id.slice(NATURE.length)));
             else if (id.startsWith(TOY)) playWith(friend, GAMES.find((game) => id === `${TOY}${game.id}`));
             else {
                 const games = gamesFor(residentOf(friend).friend, keeper.grade);

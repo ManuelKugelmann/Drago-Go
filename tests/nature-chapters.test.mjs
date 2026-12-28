@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { NATURE } from '../src/data/nature.js';
 import { NATURE_CHAPTERS, NATURE_SUBJECT } from '../src/data/natureLessons.js';
 import { SAYS, examplesOf, linesOf, natureName, stepsOf } from '../src/lessons/lines.js';
 import { chaptersOf } from '../src/tasks/chapters.js';
-import { drawable, natureQuestion } from '../src/tasks/nature.js';
+import { drawable, natureChapter, natureQuestion } from '../src/tasks/nature.js';
+import { NATURE_THINGS, ROOMS } from '../src/data/base.js';
 import { check, newTask, remembered } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
@@ -53,4 +55,14 @@ test('chapters of the other subjects are as they were', () => {
 test('the lines of the book about nature say how far a chapter is', () => {
     const lines = linesOf(NATURE_SUBJECT, 3, { rightIn: (id) => (id === 'nature:water' ? 20 : 0), stageOf: () => 'now', closed: [], isWeak: (id) => id === 'nature:bees' });
     assert.deepEqual(['nature:water', 'nature:bees', 'nature:pond'].map((id) => SAYS[lines.find(({ chapter }) => chapter.id === id).state]), ['geschafft', 'nochmal üben', 'zum Üben']);
+});
+
+test('what stands in a cavern out of nature makes a dragon ask about just that', () => {
+    const there = ROOMS.map(({ nature }) => nature).filter(Boolean);
+    assert.ok(there.length >= 8);
+    for (const kind of [...there, 'water']) for (const grade of [1, 4, 7]) {
+        const random = seeded(grade), own = NATURE_CHAPTERS[kind].works.flatMap((work) => Object.values(NATURE[work]).flat().map(([question]) => question));
+        for (let i = 0; i < 20; i++) assert.ok(own.includes(newTask({ subject: 'math', grade, random, only: natureChapter(kind) }).question), kind);
+    }
+    for (const kind of there) assert.ok(existsSync(new URL(`../public/art/${NATURE_THINGS[kind]}.webp`, import.meta.url)), kind);
 });

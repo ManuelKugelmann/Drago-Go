@@ -37,15 +37,21 @@ export const kinText = (kind, name) => `Schau, hier wohnen jetzt mehrere ${kind}
 
 /** What lies ready at the side of a cavern of one kind: a game that belongs to its ground. */
 const AT_THE_SIDE = { fire: 'ember', ice: 'double', water: 'pairs', desert: 'dig', forest: 'maze', mountain: 'treasure' };
+/** And at its other side something out of nature: the chapter a dragon asks about there (data/natureLessons.js), and its picture. */
+const NATURE_THERE = { fire: 'light', ice: 'weather', water: 'pond', desert: 'seeds', forest: 'soil', mountain: 'stones' };
+export const NATURE_THINGS = {
+    light: 'things/fire-bowl', weather: 'plants/frost-grass', pond: 'plants/iris', seeds: 'farm/cactus-tall', soil: 'dig/find-humus', stones: 'adventure/cave-crystal-violet',
+    eggs: 'things/nest', bees: 'farm/hive',
+};
 
 // Every cavern there can ever be, each at its place in the rock from the beginning: the closed ones lie behind boulders.
 // view: its world (data/worlds.js), seen through the opening as public/art/base/view-<view>.webp (what leads out under the sky: base/hollow/vista.js).
-// toys: games that lie ready there, at the sides: whoever looks round finds them.
+// toys: games that lie ready there, at the sides: whoever looks round finds them. nature: what a dragon asks about at the thing of NATURE_THINGS that stands there.
 // leads: through it one gets to that land of the map (map/lands.js). things: what stands in it and can be used (drawn by src/base/things.js). from: it is dug when so many dragons live here; kind: when so many of one kind do (KIN).
 export const ROOMS = [
     { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'well', 'list', 'crystals', 'starlamp'], toys: ['slice'] },
-    { id: 'nest', view: 'nests', name: 'Nester', things: [], toys: ['story'] },
-    { id: 'play', view: 'play', name: 'Spielwiese', things: ['chest'], toys: ['ride'] },
+    { id: 'nest', view: 'nests', name: 'Nester', things: [], toys: ['story'], nature: 'eggs' },
+    { id: 'play', view: 'play', name: 'Spielwiese', things: ['chest'], toys: ['ride'], nature: 'bees' },
     { id: 'nook', view: 'nook', name: 'Bücherei', things: ['goals', 'lectern', 'slate'], toys: ['story', 'hike'] },
     { id: 'gate', view: 'garden', name: 'Garten', passage: true, things: [] },
     { id: 'sea', view: 'sea', name: 'Abenteuer', passage: true, things: [] },
@@ -55,7 +61,7 @@ export const ROOMS = [
     { id: 'nest3', view: 'nests', name: 'Moosnester', from: 16, things: [] },
     { id: 'nest4', view: 'nests', name: 'Efeunester', from: 22, things: [] },
     { id: 'nest5', view: 'nests', name: 'Windnester', from: 28, things: [] },
-    ...Object.entries(KIN.names).map(([kind, name]) => ({ id: `cave-${kind}`, view: `cave-${kind}`, name, kind, things: [], toys: [AT_THE_SIDE[kind]] })),
+    ...Object.entries(KIN.names).map(([kind, name]) => ({ id: `cave-${kind}`, view: `cave-${kind}`, name, kind, things: [], toys: [AT_THE_SIDE[kind]], nature: NATURE_THERE[kind] })),
 ];
 
 /** How the lanterns of a discovered room can shine. */

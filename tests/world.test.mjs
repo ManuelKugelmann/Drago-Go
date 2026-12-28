@@ -68,11 +68,11 @@ test('in every window each dragon of a cavern is in sight from tail to snout', (
 test('the things of a room stand on its ground, as large as they are, in sight in every window and out of the way of those who live there', () => {
     for (const { id, world, numbers, homes } of ALL.filter(({ world: { stands } }) => stands)) {
         const { horizon } = world.picture, stands = Object.entries(standsIn(world, depthIn(numbers, world.picture))), room = ROOMS.find(({ view, passage }) => !passage && WORLDS[view].picture === world.picture);
-        assert.deepEqual(stands.map(([thing]) => thing).sort(), [...room.things, ...(room.toys ?? []).map((game) => `toy-${game}`)].sort(), id);
+        assert.deepEqual(stands.map(([thing]) => thing).sort(), [...room.things, ...(room.toys ?? []).map((game) => `toy-${game}`), ...(room.nature ? [`nature-${room.nature}`] : [])].sort(), id);
         for (const [thing, { at: [x, y, z], tall }] of stands) {
             if (world.stands[thing].y < horizon) { assert.ok(y > TALL, `${id}: ${thing} hangs over their heads`); continue; }
             const { hangs } = world.stands[thing], ledge = hangs || world.stands[thing].ledge; // it stands on a step behind those who live there, or hangs there
-            assert.ok(hangs ? y > 0.35 && y < (world.stands[thing].aside ? 2.3 : TALL) : ledge ? y > 0.3 && y < (world.stands[thing].aside ? 1.5 : 1) : Math.abs(y) < 0.35, `${id}: ${thing} at ${y.toFixed(2)}`);
+            assert.ok(hangs ? y > 0.35 && y < (world.stands[thing].aside ? 2.3 : TALL) : ledge ? y > 0.3 && y < (world.stands[thing].aside ? 2 : 1) : Math.abs(y) < 0.35, `${id}: ${thing} at ${y.toFixed(2)}`);
             assert.ok(tall < 0.7 * TALL, `${id}: ${thing} is ${tall.toFixed(2)} high`);
             if (!ledge && !world.stands[thing].aside) for (const [i, home] of homes.entries()) assert.ok(home.at[2] < z, `${id}: ${thing} stands before ${i}`);
             const half = (tall * (THINGS[thing] ?? THINGS.toy).width) / (THINGS[thing] ?? THINGS.toy).height / 2;

@@ -87,7 +87,7 @@ only pulls. Prices are the market's (`src/data/prices.js`, one list for stall an
 **Places larger than the window.** Owner, 2026-12-28: "scenes like library , kitchen, etc.may also span multile screens ... pannable and zoomable... every location". Done for every cavern (`src/base/world/looking.js`, `cavern.js`):
 - The eye stays where the painter stood; what the window shows is a piece of the finished picture (`cropped`), and what lies over the canvas is moved along (`shiftOf`). Nothing is laid out anew while a child looks round.
 - At rest a cavern looks as before. The view glides back there by itself when a dragon comes, when something asks, and when the child leaves.
-- At the sides stands something worth finding (`aside: true` in `src/data/worlds.js`): a game that belongs to the ground of the place (`toys` in `src/data/base.js`), in the kitchen the well. `sideLamp` lights it, `ends` keeps the view off the last strip of a painting.
+- At the sides stands something worth finding (`aside: true` in `src/data/worlds.js`): at the right a game that belongs to the ground of the place (`toys` in `src/data/base.js`), at the left something out of nature a dragon asks about (`nature` there: hive, nest, crystals, a cactus in blossom ..., each for one chapter of the exercise book), in the kitchen the well. `sideLamps` light them, `ends` keeps the view off the last strip of a painting.
 - Only the wide paintings (`public/art/deep/<cavern>-wide-*`) are used; the upright ones are gone from the game.
 - Next: garden and field already span several windows; market and station follow with their backdrops.
 

@@ -2,6 +2,7 @@
 import { NATURE, bandsOf } from '../data/nature.js';
 import { NATURE_CHAPTERS, NATURE_SUBJECT } from '../data/natureLessons.js';
 import { integer, pick, shuffled } from './chance.js';
+import { chaptersOf } from './chapters.js';
 
 export const LEAST = 2, MOST = 4;
 const REMEMBERED = 40;
@@ -22,3 +23,5 @@ export function natureQuestion({ work, grade, random, seen = [] }) {
 
 /** A chapter about nature with what newTask needs to draw a task of it. */
 export const drawable = (chapter) => (chapter.subject === NATURE_SUBJECT ? { ...chapter, draw: (grade, random) => ({ input: 'choice', ...natureQuestion({ work: pick(random, NATURE_CHAPTERS[chapter.kind].works), grade, random }) }) } : chapter);
+/** The chapter of that kind (data/natureLessons.js), ready to be drawn from: for what stands somewhere and makes a dragon ask. */
+export const natureChapter = (kind) => drawable(chaptersOf(NATURE_SUBJECT).find((one) => one.kind === kind));
