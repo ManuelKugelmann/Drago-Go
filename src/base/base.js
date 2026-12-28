@@ -632,6 +632,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         const gamesOf = (resident) => { const games = gamesFor(resident.friend, keeper.grade); return isTired(resident) && !games.some(({ id }) => id === STORY_GAME.id) ? [STORY_GAME, ...games] : games; };
         const playWith = (id, game) => once(async () => {
             const resident = residentOf(id), { friend } = resident, bed = game.id === STORY_GAME.id && isTired(resident);
+            import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(game)).catch(() => {}); // while the child solves the tasks before it
             const { won, missing, ended } = await away(async () => { if (game.id !== STORY_GAME.id) await tasksFirst(askBetween); return playGame(game.id, { friend: game.subjects.includes(friend.subject) ? friend : { ...friend, subject: 'german' }, grade: keeper.grade }); });
             if (missing) sayGameMissing();
             if (bed && ended) {

@@ -70,6 +70,7 @@ export async function createDoors({ tag, reach, walkTo, toast, friends, asleep, 
         const game = gameAt(place), fits = (friend) => gamesFor(friend, grade).includes(game);
         const friend = companion(await here(), tag(place.key), fits);
         const plays = fits(friend) ? friend : { ...friend, subject: game.subjects.find((subject) => gamesFor({ subject }, grade).includes(game)) };
+        import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(game)).catch(() => {}); // while the child solves the tasks before it
         await tasksFirst(askBetween);
         const { won, missing } = await playGame(game.id, { friend: plays, grade });
         if (missing) toast(SHUT);
