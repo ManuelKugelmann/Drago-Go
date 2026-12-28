@@ -79,9 +79,8 @@ export function kindsFor(grade, closed = []) {
 
 function sumFor(random, { kinds, to }, value, taken) {
     for (let turn = 0; ; turn++) {
-        const sum = SUMS[weighted(random, kinds)](random, value, to);
-        if (sum && (turn > 30 || !taken.has(sum.text))) return sum;
-        if (turn > 60) return SUMS.minus(random, value, to);
+        const kind = turn > 60 ? 'minus' : weighted(random, kinds), sum = SUMS[kind](random, value, to);
+        if (sum && (turn > 30 || !taken.has(sum.text))) return { ...sum, kind };
     }
 }
 
@@ -106,6 +105,9 @@ export function newBoard(random, { size, sums: many, empty }, plan) {
     }
     return { size, solution, sums, given: solution.map((value, cell) => (open.includes(cell) || sums[cell] ? null : value)) };
 }
+
+/** The chapter of the exercise book a sum belongs to. */
+export const chapterOf = ({ kind }) => `math:${kind === 'tens' ? 'timesTens' : kind}`;
 
 /** One round. -> [board] */
 export function newRound({ grade, random, closed = [] }) {

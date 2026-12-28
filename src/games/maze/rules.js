@@ -60,6 +60,14 @@ function signsFor(level, value, last) {
     return signs;
 }
 
+/** The chapter of the exercise book a tunnel belongs to: that of its hardest step. */
+export function chapterOf({ from, signs }) {
+    const kinds = signs.map(({ kind }) => kind), below = from < 0 || signs.some(({ by, to }) => by < 0 || to < 0);
+    if (kinds.includes('square')) return 'math:power';
+    if (below) return kinds.some((kind) => kind === 'times' || kind === 'divide') ? 'math:negativeTimes' : 'math:negativeSums';
+    return `math:${['divide', 'times', 'minus', 'plus'].find((kind) => kinds.includes(kind))}`;
+}
+
 function drawChain(random, level, from, length) {
     const signs = [];
     let value = from;

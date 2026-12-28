@@ -10,10 +10,13 @@ import { ADJECTIVES, NOUNS, VERBS } from '../src/data/words.js';
 import { KITCHEN_BY_GRADE, orderChapter } from '../src/data/kitchen.js';
 import { TRIO_BY_GRADE } from '../src/data/trio.js';
 import { GAMES } from '../src/games/games.js';
+import { newRound as newPairs } from '../src/games/compare/rules.js';
 import { RUN, newBoard } from '../src/games/gems/stones.js';
+import { chapterOf as chapterOfTunnel, newRound as newTunnels } from '../src/games/maze/rules.js';
+import { chapterOf as chapterOfSum, newRound as newSudokus } from '../src/games/sudoku/rules.js';
 import { SAYS, examplesOf, linesOf, stepsOf, wordsOf } from '../src/lessons/lines.js';
 import { chaptersState, withRight, wordsForTasks } from '../src/storage/chapters-value.js';
-import { FULL, LAMPS, chapterOf, chaptersOf, lampsOf, openUnits } from '../src/tasks/chapters.js';
+import { FULL, LAMPS, chapterOf, chaptersOf, everySecond, lampsOf, openUnits } from '../src/tasks/chapters.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { isWords, unitsOf } from '../src/tasks/units.js';
 
@@ -130,4 +133,18 @@ test('the boards of Drachensteine and Rechen-Trio count in a chapter', () => {
     assert.equal(chapterAt('german', 3, 0), 'german:wordKind');
     for (let index = 0; index < RUN; index++) assert.notEqual(chapterAt('maths', 3, index, ['math:times', 'math:divide']), 'math:times');
     for (const { boards } of TRIO_BY_GRADE) for (const { kind } of boards) assert.ok(all.has(`math:${kind}`), kind);
+});
+
+test('Rechenhöhle, Sudoku and "Was ist mehr?" count in chapters', () => {
+    const all = new Set(everyChapter.map(({ chapter }) => chapter.id));
+    for (let grade = 1; grade <= 10; grade++) for (let seed = 1; seed <= 4; seed++) {
+        const round = () => ({ grade, random: seeded(grade * 10 + seed) });
+        const games = { maze: newTunnels(round()).map(chapterOfTunnel), sudoku: newSudokus(round()).flatMap(({ sums }) => sums.filter(Boolean).map(chapterOfSum)), compare: newPairs(round()).map(({ chapter }) => chapter).filter(Boolean) };
+        for (const [game, ids] of Object.entries(games)) {
+            for (const id of ids) assert.ok(all.has(id), `${game} ${grade} ${id}`);
+            if (grade < 6) assert.ok(ids.some((id) => chapterOf(id, grade)), `${game} counts nothing in grade ${grade}`);
+        }
+    }
+    const counts = everySecond();
+    assert.deepEqual(['a', 'b', 'a', 'a', 'a', 'b'].map(counts), [false, false, true, false, true, true]);
 });

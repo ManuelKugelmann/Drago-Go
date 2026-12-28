@@ -98,13 +98,16 @@ const KINDS = {
     },
 };
 
-// -> { left, right, larger: 'left' | 'right' }
+// The chapter of the exercise book a pair belongs to; which of two fractions or decimals is more stands in none.
+const CHAPTERS = { sums: 'math:plus', products: 'math:times', productAndSum: 'math:times', quotients: 'math:divide', negatives: 'math:negativeSums', powers: 'math:power' };
+
+// -> { left, right, larger: 'left' | 'right', chapter: of the exercise book, or null }
 export function newPair({ grade, random }) {
     const level = mathsLevel(grade);
     const row = COMPARE_BY_GRADE.findLast((each) => each.from <= level.from);
-    const terms = KINDS[weighted(random, row.kinds)](random, level);
+    const kind = weighted(random, row.kinds), terms = KINDS[kind](random, level);
     const [left, right] = either(random) ? terms : [terms[1], terms[0]];
-    return { left, right, larger: difference(left, right) > 0 ? 'left' : 'right' };
+    return { left, right, larger: difference(left, right) > 0 ? 'left' : 'right', chapter: CHAPTERS[kind] ?? null };
 }
 
 export function newRound({ grade, random }) {

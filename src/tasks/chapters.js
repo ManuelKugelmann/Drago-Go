@@ -25,6 +25,12 @@ export function chaptersOf(subject, grade) {
 /** The chapter of an id if this grade has it, else null. */
 export const chapterOf = (id, grade) => chaptersOf(String(id).split(':')[0], grade).find((chapter) => chapter.id === id) ?? null;
 
+/** For games with small sums, or where a right answer may be a lucky one: only every second right answer of a chapter counts. -> (id) => does this one count? */
+export function everySecond() {
+    const seen = {};
+    return (id) => { seen[id] = (seen[id] ?? 0) + 1; return seen[id] % 2 === 0; };
+}
+
 /** How many lamps burn: the first one with the first right answer, the last one only when it is full. */
 export const lampsOf = (right) => (right <= 0 ? 0 : right >= FULL ? LAMPS : Math.max(1, Math.floor((right / FULL) * LAMPS)));
 

@@ -2,9 +2,11 @@
 // bowl sinks, both values are shown and a line says why, so a wrong tap still teaches; then the next pair comes.
 import './compare.css';
 import { artUrl } from '../../art.js';
+import { emit } from '../../events.js';
 import { lights } from '../../kit/lights.js';
 import { createScales, fill } from '../../kit/scales.js';
 import { pause, READ_MISSED } from '../../pause.js';
+import { everySecond } from '../../tasks/chapters.js';
 import { tapOn } from '../hand.js';
 import { PAIRS, NEEDED, newRound, isRight, isWon, reason } from './rules.js';
 
@@ -14,7 +16,7 @@ const TILT = 9; // degrees
 const LONG = 6; // characters of a sum that still fit on a stone in large writing
 
 export function start(stage, { friend, grade, random, say, finish, teach }) {
-    const pairs = newRound({ grade, random });
+    const pairs = newRound({ grade, random }), counts = everySecond();
     let current = 0;
     let right = 0;
     let locked = false;
@@ -51,7 +53,10 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         const pair = pairs[current];
         const correct = isRight(pair, side);
         teach.done();
-        if (correct) right += 1;
+        if (correct) {
+            right += 1;
+            if (counts(pair.chapter)) emit('task:right', { chapter: pair.chapter });
+        }
         way.set(current, correct ? 'lit' : 'low');
         term(side).classList.add('picked');
         term(pair.larger).classList.add('larger');

@@ -8,15 +8,16 @@ import { emit } from '../../events.js';
 import { again, arrive, hop, land } from '../../motion.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
+import { everySecond } from '../../tasks/chapters.js';
 import { tapOn } from '../hand.js';
-import { clash, isWon, linesOf, neededOf, newRound, nextCell, reasonFor, toFill } from './rules.js';
+import { chapterOf, clash, isWon, linesOf, neededOf, newRound, nextCell, reasonFor, toFill } from './rules.js';
 
 const SOLVED = 2000; // ms to look at a board that is done
 const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const SLABS = 4; // painted stones there are for the numbers
 
 export function start(stage, { friend, grade, random, say, glad, nod, finish, teach }) {
-    const round = newRound({ grade, random, closed: closed() }), all = toFill(round);
+    const round = newRound({ grade, random, closed: closed() }), all = toFill(round), counts = everySecond();
     let current = 0, filled = [], chosen = -1, missed = new Set(), slips = 0, told = false, busy = false, ruled = false; // missed: fields that were not right at the first try
 
     const root = document.createElement('div');
@@ -145,6 +146,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
             write(cell);
             nod();
             emit('sudoku:right');
+            if (sum && !missed.has(cell) && counts(chapterOf(sum))) emit('task:right', { chapter: chapterOf(sum) }); // the sums are small ones
             if (!full()) choose(nextCell(now(), filled), `${pick(random, TEXT.right)} `);
             return;
         }

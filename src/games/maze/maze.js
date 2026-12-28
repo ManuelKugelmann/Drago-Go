@@ -20,7 +20,7 @@ import { seeded } from '../../dragons/random.js';
 import { dragOver, tapOn } from '../hand.js';
 import { drawMoss, drawShine } from './draw-ground.js';
 import { drawTrail } from './draw-trail.js';
-import { NEEDED, TUNNELS, isWon, newRound, reckoned, signText } from './rules.js';
+import { NEEDED, TUNNELS, chapterOf, isWon, newRound, reckoned, signText } from './rules.js';
 
 const LEG = { right: 520, wrong: 1250 }; // ms from sign to sign; slowly where the child has to see why
 const READ = 550; // ms more at every sign after a miss
@@ -211,6 +211,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
                 lamps.set(lamp, 'lit');
                 fly(button, lamps.lamp(lamp));
                 emit('maze:lamp');
+                emit('task:right', { chapter: chapterOf(round[lamp]) });
                 live.action('happy');
                 enter(right);
             });
