@@ -29,12 +29,10 @@ LEAVES = dict(only=GREEN, limit=0.088, press=0.25, light=0.92, lines=THIN)
 meadow = lambda light, turn=0, limit=0.092: [dict(only=GREEN, limit=limit, press=0.32, turn=turn, light=light, lines=THIN), dict(limit=0.115, press=0.3)]  # the green of the title picture; blossoms and berries calmer, too
 in_garden = lambda which: {f'garden/things/{one.stem}' for one in (ART / 'garden/things').glob(f'{which}.webp')}
 PICTURES = {
-    'things/berry': dict(limit=0.138, press=0.25, shine=0.5),
     'things/pot': dict(only=(5, 24), limit=0.13, press=0.3, turn=18, light=0.93),
     'kit/dial': dict(cream=1),
     'things/toy-ball': dict(limit=0.12, press=0.25, shine=0.7),
     'things/toy-ember': dict(limit=0.135, press=0.3),
-    'things/toy-slice': dict(limit=0.132, press=0.3, shine=0.5),
     **dict.fromkeys([f'kit/gem-{name}' for name in '012'], dict(limit=0.08, press=0.35, shine=0.5, cream=0.5)),
     'adventure/snow-bush': dict(only=RED, limit=0.15, press=0.3, light=0.9, lines=THIN),
     'encounter/berry-bush': [dict(only=RED, limit=0.15, press=0.3, light=0.95), LEAVES],

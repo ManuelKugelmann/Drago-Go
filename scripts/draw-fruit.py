@@ -17,7 +17,7 @@ from joinery import ART
 OUT = ART / 'slice'
 SIZE, UNIT, FINE = 480, 170, 2
 KEY = np.array((-0.54, -0.60, 0.59))
-SHAPES = {'apple': (1.04, 0.98), 'orange': (1.02, 1), 'melon': (1.12, 0.98), 'kiwi': (1.1, 0.95), 'plum': (1.06, 0.98), 'lemon': (1.12, 0.93), 'peach': (1.03, 1)}
+SHAPES = {'apple': (1.04, 0.98), 'orange': (1.02, 1), 'melon': (1.12, 0.98), 'kiwi': (1.1, 0.95), 'plum': (1.06, 0.98), 'lemon': (1.12, 0.93), 'peach': (1.03, 1), 'berry': (1, 1)}
 rgb = lambda text: np.array([int(text[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
 # how bright a spot is -> what the light does to its colour: cool and violet in the shade, warm where it falls
 LIGHT = (0, 0.22, 0.45, 0.68, 0.86, 1), np.array(((0.50, 0.38, 0.45), (0.67, 0.54, 0.57), (0.86, 0.77, 0.77), (1, 0.97, 0.95), (1.13, 1.11, 1.04), (1.24, 1.21, 1.10)), np.float32)
@@ -106,8 +106,8 @@ class Sheet:
         share = clip(share).astype(np.float32); a = share + self.a * (1 - share)
         self.rgb = (np.asarray(colour, np.float32) * share[..., None] + self.rgb * (self.a * (1 - share))[..., None]) / np.maximum(a, 1e-4)[..., None]; self.a = a
 
-    def save(self, name, quality=82):
-        high, wide = (n // FINE for n in self.a.shape); a = cv2.resize(self.a, (wide, high), interpolation=cv2.INTER_AREA)
+    def save(self, name, quality=82, size=None):
+        wide, high = size or (n // FINE for n in self.a.shape[::-1]); a = cv2.resize(self.a, (wide, high), interpolation=cv2.INTER_AREA)
         out = cv2.resize(np.clip(self.rgb, 0, 255) * self.a[..., None], (wide, high), interpolation=cv2.INTER_AREA) / np.maximum(a, 1e-3)[..., None]
         OUT.mkdir(exist_ok=True); path = OUT / f'{name}.webp'
         Image.fromarray(np.dstack([out.clip(0, 255), a * 255]).round().astype(np.uint8)).save(path, quality=quality, alpha_quality=80, method=6); print(path.name, path.stat().st_size)
@@ -243,6 +243,24 @@ def fuzz(sheet, b):
     sheet.over(rgb('#6d5335'), layer / 255 * 0.7)
 
 
+# ---------- the berry the dragons eat, public/art/things/berry.webp: small in the game, so its leaf is large and its line full
+
+BERRY, NEAR = (150, 184), 0.85  # px; how large it is painted here. It touches the left and the lower edge, 1.24 times as tall as it is wide (painted/berry.js)
+
+
+def berry():
+    b = Body('berry', tilt=0.62, lies=0.12, scale=NEAR); hollow = cavity(b, 0.42, 0.22); fan = np.stack([np.cos(b.lon) * 1.6, np.sin(b.lon) * 1.6, b.lat * 0.4], -1).astype(np.float32); veins = cloud(fan, 301, 0.17, 2)
+    c = mixed(np.broadcast_to(rgb('#b5443f'), (*x.shape, 3)), rgb('#93303a'), clip(0.30 + 0.16 * veins + 0.30 * cloud(b.spot, 302, 0.6))); c = mixed(c, rgb('#d8734f'), clip(0.55 * hollow + 0.2 * veins * hollow)); light = clip(1.2 * b.lit(seed=303, rough=0.04) - 0.11)
+    through = np.exp(-((x - 0.26) ** 2 + (y - 0.36) ** 2) / 0.07); c = mixed(shone(c, light), rgb('#c9503f'), through * 0.30)  # ripe flesh lets the light through on the far side
+    sheen = np.exp(-(((x + 0.36) * 0.8 + (y + 0.33) * 0.6) / 0.17) ** 2 - (((x + 0.36) * -0.6 + (y + 0.33) * 0.8) / 0.085) ** 2) * (0.85 + 0.3 * cloud(b.spot, 304, 0.08)); c = mixed(c, rgb('#ffe9d6'), clip(sheen) * 0.42)
+    sheet = Sheet(); sheet.over(painted(c, b.on, 5), b.on); lined(sheet, b, rgb('#4f1a24'), (3.4, 6.4)); top = -0.66
+    sheet.over(rgb('#3a1218'), np.exp(-(((x - 0.02) / 0.20) ** 2 + ((y - top - 0.02) / 0.08) ** 2)) * 0.5 * b.on)
+    for turn in (0.35, 1.25, 2.0, 2.8): leaf(sheet, (0, top), turn, 0.24, 0.1, '#7f9150', 6)
+    leaf(sheet, (0.0, top - 0.17), -0.40, 0.92, 0.14, seed=7); stem(sheet, (0, top + 0.04), (-0.20, top - 0.55), -0.09, (0.052, 0.072), '#7d6446')
+    size = 2 * UNIT * NEAR / 139; left, low = SIZE / 2 - UNIT * NEAR - 1, SIZE / 2 + UNIT * NEAR; box = [round(v * FINE) for v in (left, low - size * (BERRY[1] - 1), left + size * BERRY[0], low + size)]
+    sheet.rgb, sheet.a = sheet.rgb[box[1]:box[3], box[0]:box[2]], sheet.a[box[1]:box[3], box[0]:box[2]]; sheet.save('../things/berry', size=BERRY)
+
+
 # ---------- cut open, seen straight from the front
 
 def within(cx, cy, rx, ry, turn=0.0):
@@ -369,7 +387,7 @@ def silhouette():
 
 
 if __name__ == '__main__':
-    for name in sys.argv[1:] or [*SKINS, *(f'{kind}-cut' for kind in SKINS), 'bowl']:
-        if name == 'bowl': bowl()
+    for name in sys.argv[1:] or [*SKINS, *(f'{kind}-cut' for kind in SKINS), 'bowl', 'berry']:
+        if name in ('bowl', 'berry'): globals()[name]()
         elif name.endswith('-cut'): cut(name[:-4])
         else: whole(name)
