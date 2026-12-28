@@ -150,6 +150,15 @@ export const markPictures = (pictures = {}) => ({
 // over a place that is not reached yet: how far to the side (of its width), up and nearer (metres), how wide (of its width)
 const CLOUDS = [['mist', 0.14, 12, 20, 1.02], ['cloud', -0.14, 2, 26, 1.16], ['mist', 0.08, -7, 32, 1.3]];
 const DRIFT = 1.6, BEFORE = 16; // metres
+const CLOUD_TALL = 0.5; // of its width
+/** What the clouds over a place cover, [left, low, right, high] in metres of the picture (data/island.js); wide: metres the place takes; away: how far the eye is. */
+export function cloudsOver({ at: [x, y, z] }, wide, away) {
+    const boxes = CLOUDS.map(([, aside, up, near, size]) => {
+        const share = away / (away - z - near), half = (wide * size) / 2 + DRIFT, middle = x + aside * wide;
+        return [(middle - half) * share, (y + up) * share, (middle + half) * share, (y + up + wide * size * CLOUD_TALL) * share];
+    });
+    return [0, 1, 2, 3].map((side) => (side < 2 ? Math.min : Math.max)(...boxes.map((box) => box[side])));
+}
 /**
  * What stands at one place now, as sheets of a scene. spot: of islandNow() (way.js); { at: its foot, out: the side of it where the dragon does not stand } (data/island.js); wide: metres it takes; pictures: of markPictures();
  * seconds: null when nothing moves. parted: 0 .. 1, how far the clouds have drawn aside from an open place. -> [{ key, at, width, height, below, picture, shines: 0 .. 1, so much of the evening does not darken it, glow: 0 .. 1, it is light and only makes brighter }]
