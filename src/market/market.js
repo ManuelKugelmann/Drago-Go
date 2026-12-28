@@ -23,7 +23,10 @@ import { topScreenLately } from '../back.js';
 import { addStars } from '../garden/earn.js';
 import { createLearner } from '../home/learner.js';
 import { appear, pictures } from '../kit/appear.js';
+import { gripPicture } from '../kit/grip.js';
 import { hazeOver } from '../kit/haze.js';
+import { gripped, shiftOf } from '../kit/pan.js';
+import { SCALES_ART } from '../kit/scales.js';
 import { hangUp } from '../kit/snowy.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
@@ -40,11 +43,12 @@ import { euros, laidWith } from '../tasks/money.js';
 import { AT_ONCE, MONEY, counted, help, levelOf, priceHow, pricesOf, roomFor, sale, sellable, settle, starsLeft } from './deals.js';
 import { flyGoods } from './flying.js';
 import { ASIDE, EYE, ROW, SQUARE, layoutOf } from './layout.js';
-import { createStall } from './stall.js';
+import { artOf, createStall } from './stall.js';
+import { besideOf, drawn, letGo, setOut, walked, wayTo } from './stroll.js';
 import { createTill } from './till.js';
 import { createWeighing } from './weighing.js';
 
-const DAY = 864e5, AN_ORDER = 500, TRIES = 3, LAY_MS = 420, BYE_MS = 2200, STILL_MS = 66, WALK = 1.3, FAR = 0.18; // cents for what was weighed; tries until a way to pay is shown; from coin to coin then; seconds from stall to stall; how much of a step the square moves
+const DAY = 864e5, AN_ORDER = 500, TRIES = 3, LAY_MS = 420, BYE_MS = 2200, STILL_MS = 66, NEAREST = 1.8, HOLDS = 0.2, FAR = 0.18; // cents for what was weighed; tries until a way to pay is shown; from coin to coin then; so near the place comes by hand; seconds a finger holds still until the dragon stands; how much of a step the square moves
 const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x}px;top:${y}px;width:${width}px;height:${height}px`; };
 
 /** friend: the dragon that came along, with its `growth`, or null; grade: the child's; list: what is to be bought (errand/list.js), or null: then money for it comes along, and what is had of it is stored.
@@ -55,7 +59,7 @@ export async function openMarket({ friend, grade, list = null }) {
     let basket = { food: storedFood, treats: treatsOf(storedTreats), materials: validMaterials(storedMaterials) }, wanted = missing(list) ? list : null, purse = wanted ? purseFor(wanted, prices) : 0, money = purse; // wanted: the list; purse: money that came along for it, it does not become stars
 
     return new Promise((done) => {
-        const screen = element('div', 'market'), square = element('div', 'market-square'), spot = element('div', 'market-friend'), says = Object.assign(element('button', 'world-bubble market-says'), { type: 'button', hidden: true });
+        const screen = element('div', 'market'), scene = element('div', 'market-scene'), row = element('div', 'market-row'), square = element('div', 'market-square'), spot = element('div', 'market-friend'), says = Object.assign(element('button', 'world-bubble market-says'), { type: 'button', hidden: true });
         const header = element('header', 'market-header top-signs'), title = element('h2', 'hanging-sign', MARKET.name), back = Object.assign(element('button', 'market-close secondary', 'Zurück'), { type: 'button' });
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
@@ -81,7 +85,9 @@ export async function openMarket({ friend, grade, list = null }) {
             earn(chapter) { learned(); money += AN_ORDER; if (chapter) emit('task:right', { chapter }); },
         });
         till.node.append(weighing.node);
-        screen.append(square, stall.node, spot, till.node, header, says);
+        row.append(square, stall.node, spot);
+        scene.append(row);
+        screen.append(scene, till.node, header, says);
         const sheet = wanted && createSheet({ brief: true });
         if (sheet) { sheet.show(wanted.rows); screen.classList.add('errands'); header.after(sheet.node); }
         document.body.append(screen);
@@ -111,6 +117,7 @@ export async function openMarket({ friend, grade, list = null }) {
         function put(make, sold = {}) {
             deal = { ...sold, make };
             says.hidden = true;
+            lookAt(null);
             anew();
             ask.open((turn += 1));
         }
@@ -139,11 +146,12 @@ export async function openMarket({ friend, grade, list = null }) {
             }
         }
         function sell(good) {
+            if (walk) return;
             const many = sellable(basket, STALLS[name].goods)[good];
             let first = true;
             put(() => { const pays = first ? prices[good].pays : pick(random, level.pays(good)); first = false; return sale(random, { id: good, many, pays }, level); }, { good, many });
         }
-        function lend() { put(() => help(random, level, STALLS[name].goods)); }
+        function lend() { if (!walk) put(() => help(random, level, STALLS[name].goods)); }
 
         /** What lies on the counter is tapped: one piece more is taken. */
         function take(good) {
@@ -227,14 +235,19 @@ export async function openMarket({ friend, grade, list = null }) {
         }
 
         // ---------- the place ----------
-        let place = null, stopMoving = () => {}, at = ROW[name].at, walk = null; // at: metres along the row, where the eye is; walk: { to, stall, from, gone } on the way to the neighbour
-        /** To a stall beside this one: both stand there until the child has arrived. */
+        let place = null, stopMoving = () => {}, at = ROW[name].at, walk = null, look = null; // at: metres along the row, where the eye is; walk: of stroll.js, with { to, stall } on the way to the neighbour; look: a camera of kit/pan.js while the child looks nearer
+        const free = () => !over && !ask.at() && !deal && !weighing.busy();
         function walkOver(to) {
-            if (over || walk || ask.at() || deal || weighing.busy()) return;
-            const next = setUp(to);
-            walk = { to, stall: next, from: at, gone: 0 };
-            says.hidden = true;
+            if (!free() || walk) return;
+            startFor(to);
             till.wait();
+        }
+        /** To a stall beside this one: both stand there until the child has arrived. */
+        function startFor(to) {
+            const next = setUp(to);
+            lookAt(null);
+            walk = { ...setOut(), to, stall: next, held: 0 };
+            says.hidden = true;
             stall.node.after(next.node);
             px(next.node, place.stall);
             next.node.style.setProperty('--scale', place.scale);
@@ -252,11 +265,42 @@ export async function openMarket({ friend, grade, list = null }) {
             live?.set({ facing: toStall() });
             rest();
         }
+        /** The finger went back past where it began: only the first stall stands there. */
+        function turnBack() {
+            walk.stall.stop();
+            at = ROW[name].at;
+            walk = null;
+            spot.style.marginLeft = '';
+            live?.action('stand');
+            live?.set({ facing: toStall() });
+            says.hidden = !says.textContent;
+        }
+        function lookAt(next) {
+            row.classList.toggle('glides', !next);
+            look = next?.zoom > 1.001 ? next : null;
+            row.style.transform = look ? shiftOf(look, screen.clientWidth, screen.clientHeight) : '';
+        }
+        const letGrip = gripPicture(scene, {
+            may: free,
+            move(from, to, times) {
+                const wide = screen.clientWidth, high = screen.clientHeight, rest = { x: wide / 2, y: high / 2, zoom: 1 };
+                if (!walk && (look || times !== 1)) return lookAt(gripped({ unit: 1, middle: [rest.x, rest.y], size: [wide, high], sides: 0, most: NEAREST }, look ?? rest, from, to, times, wide, high));
+                const moved = (to[0] - from[0]) / place.unit, beside = walk || !moved ? null : besideOf(name, -Math.sign(moved));
+                if (beside) startFor(beside);
+                if (!walk) return;
+                const next = drawn(walk, moved, wayTo(name, walk.to));
+                if (next.share < 0) return turnBack();
+                if (walk.held > HOLDS) live?.action('walk');
+                walk = { ...next, held: 0 };
+            },
+            released(speed) { if (walk?.hand) walk = { ...walk, ...letGo(walk, (speed[0] * 1000) / place.unit, wayTo(name, walk.to)) }; },
+        });
         const layers = [];
         let painted = null; // a promise: the square can be seen
         function lay() {
             const next = layoutOf(screen.clientWidth, screen.clientHeight, name), first = place?.across !== next.across;
             place = next;
+            if (look) lookAt(null);
             screen.classList.toggle('across', place.across);
             if (first) {
                 stopMoving();
@@ -275,11 +319,12 @@ export async function openMarket({ friend, grade, list = null }) {
         }
         /** On the way: the eye goes along the row, and the own dragon to its side of the next stall. */
         function go(passed) {
-            walk.gone = Math.min(1, walk.gone + passed / WALK);
-            const soft = walk.gone * walk.gone * (3 - 2 * walk.gone), a = place.friend.x, b = layoutOf(screen.clientWidth, screen.clientHeight, walk.to).friend.x;
-            at = walk.from + (ROW[walk.to].at - walk.from) * soft;
-            spot.style.marginLeft = `${(b - a) * soft}px`;
-            if (walk.gone === 1) { spot.style.marginLeft = ''; arrive(); }
+            walk = { ...walked(walk, passed), held: walk.held + passed };
+            const a = place.friend.x, b = layoutOf(screen.clientWidth, screen.clientHeight, walk.to).friend.x;
+            at = ROW[name].at + wayTo(name, walk.to) * walk.share;
+            spot.style.marginLeft = `${(b - a) * walk.share}px`;
+            if (walk.hand) { if (walk.held > HOLDS && walk.held - passed <= HOLDS) live?.action('stand'); } else if (walk.gone < 1) return;
+            if (walk.share === 1) { spot.style.marginLeft = ''; arrive(); } else if (!walk.hand) turnBack();
         }
         const lean = createLean();
         let nearer = 9;
@@ -302,11 +347,16 @@ export async function openMarket({ friend, grade, list = null }) {
         lay();
         watcher.observe(screen);
         rest();
-        appear(screen, Promise.all([stall.ready, painted, pictures(['market/table'])])).then(() => { if (!over) loop.start(); });
+        appear(screen, Promise.all([stall.ready, painted, pictures(['market/table'])])).then(() => {
+            if (over) return;
+            loop.start();
+            pictures([...SCALES_ART, ...names.filter((one) => one !== name).flatMap(artOf)]); // what the other stalls show is there before the child comes to them
+        });
         says.addEventListener('click', () => { if (!deal) says.hidden = true; });
 
         function leave() {
             dry();
+            letGrip();
             watcher.disconnect();
             stopMoving();
             loop.stop();

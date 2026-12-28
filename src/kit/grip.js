@@ -6,8 +6,9 @@ const DRAG_START = 8; // px a finger moves before a tap becomes a drag
 const WHEEL = 0.0016, KEY_SHARE = 0.4, KEYS = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], '+': 1.25, '-': 0.8 };
 const GLIDE = 0.94, STOPS = 0.02; // it glides on when it is let go: what is left of the speed after a 60th of a second; px a millisecond
 
-/** node: what is gripped. move(from, to, times): points of the window (px), see gripped() of pan.js. may(): false while the camera flies. -> leave() */
-export function gripPicture(node, { move, may }) {
+/** node: what is gripped. move(from, to, times): points of the window (px), see gripped() of pan.js. may(): false while the camera flies.
+ *  released(speed), if it is wanted: [x, y] px a millisecond when it is let go, or moved by a key; then nothing glides. -> leave() */
+export function gripPicture(node, { move, may, released = null }) {
     const down = new Map(); // pointer id -> [x, y]
     let dragging = false, speed = [0, 0], last = 0, gliding = 0;
     const middle = () => { const all = [...down.values()]; return [0, 1].map((i) => all.reduce((sum, at) => sum + at[i], 0) / all.length); };
@@ -40,6 +41,8 @@ export function gripPicture(node, { move, may }) {
     function lifted(event) {
         if (!down.delete(event.pointerId) || down.size || !dragging) return;
         if (event.timeStamp - last > 60) speed = [0, 0];
+        setTimeout(() => { dragging = false; }, 0); // after the click that ends the drag
+        if (released) return released(speed);
         let before = performance.now();
         const glide = (now) => {
             const took = Math.min(50, now - before);
@@ -50,7 +53,6 @@ export function gripPicture(node, { move, may }) {
             gliding = requestAnimationFrame(glide);
         };
         gliding = requestAnimationFrame(glide);
-        setTimeout(() => { dragging = false; }, 0); // after the click that ends the drag
     }
     const clicked = (event) => { if (dragging) { event.stopPropagation(); event.preventDefault(); } };
     function turned(event) {
@@ -58,14 +60,14 @@ export function gripPicture(node, { move, may }) {
         event.preventDefault();
         halt();
         const here = at(event);
-        if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) move([0, 0], [-event.deltaX, 0], 1); else move(here, here, Math.exp(-event.deltaY * WHEEL * [1, 30, 300][event.deltaMode]));
+        if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) { move([0, 0], [-event.deltaX, 0], 1); released?.([0, 0]); } else move(here, here, Math.exp(-event.deltaY * WHEEL * [1, 30, 300][event.deltaMode]));
     }
     function typed(event) {
         const way = KEYS[event.key];
         if (!way || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || !may() || !topScreen()?.contains(node)) return;
         event.preventDefault();
         const here = [node.clientWidth / 2, node.clientHeight / 2];
-        if (Array.isArray(way)) move([0, 0], [way[0] * node.clientWidth * KEY_SHARE, way[1] * node.clientHeight * KEY_SHARE], 1); else move(here, here, way);
+        if (Array.isArray(way)) { move([0, 0], [way[0] * node.clientWidth * KEY_SHARE, way[1] * node.clientHeight * KEY_SHARE], 1); released?.([0, 0]); } else move(here, here, way);
     }
     node.addEventListener('pointerdown', pressed);
     node.addEventListener('pointermove', moved);

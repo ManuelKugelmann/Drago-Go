@@ -4,6 +4,7 @@ import { artUrl } from '../art.js';
 import { element } from '../base/dom.js';
 
 const PARTS = ['post', 'beam', 'bowl'];
+export const SCALES_ART = PARTS.map((part) => `things/scales-${part}`);
 
 /** tag: what a bowl is. What is put into a bowl with `.scales-load` stands behind its front edge. -> { node, beam, bowls: { left, right }, tilt(degrees): below 0 the left bowl sinks } */
 export function createScales({ tag = 'div' } = {}) {

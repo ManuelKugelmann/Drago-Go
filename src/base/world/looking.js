@@ -22,8 +22,6 @@ export function cropped(view, { x, y, zoom }, width, height) {
     }
     return { ...view, matrix };
 }
-/** The same for what the page has laid over the picture at rest. */
-export const shiftOf = ({ x, y, zoom }, width, height) => `translate(${width / 2 - x * zoom}px, ${height / 2 - y * zoom}px) scale(${zoom})`;
 
 /** How far the eye goes aside, for a phone that leans so far; -1 .. 1 */
 export const leaning = (span, look, lean) => Math.max(-1, Math.min(1, lean + LEANS * (look ? asideOf(span, look) : 0)));

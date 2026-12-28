@@ -1,6 +1,10 @@
 /* The dragons' market (market.js): the painted square, a stall, the own dragon before it, and nearest the table with basket and till. Boxes in px come from layout.js. */
 .market { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: #b9a68e; color: var(--ink); isolation: isolate; }
 .market :is(button, .market-stall button) { touch-action: manipulation; }
+/* what a finger moves: the row of stalls, and nearer with two */
+.market-scene, .market-row { position: absolute; inset: 0; isolation: isolate; transform-origin: 0 0; }
+.market-row.glides { transition: transform 0.45s cubic-bezier(0.3, 0, 0.3, 1); }
+.market .market-scene, .market .market-scene button { touch-action: none; }
 .market-square, .market-stall, .market-friend, .market-table { position: absolute; will-change: translate; }
 .market-square { isolation: isolate; filter: var(--light-place, none); }
 .market-square > .market-layer { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }

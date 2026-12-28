@@ -26,6 +26,9 @@ export function gripped(seen, camera, from, to, times, width, height) {
     return within(seen, { x: x - (to[0] - width / 2) / zoom, y: y - (to[1] - height / 2) / zoom, zoom }, width, height);
 }
 
+/** What such a camera sees of things of the page that lie in the window as it is at rest (transform-origin 0 0). */
+export const shiftOf = ({ x, y, zoom }, width, height) => `translate(${width / 2 - x * zoom}px, ${height / 2 - y * zoom}px) scale(${zoom})`;
+
 /** So near that the opening fills the window. */
 export const nearShot = (box, width, height) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2, zoom: Math.min(MOST, Math.max(width / box.width, height / box.height)) });
 

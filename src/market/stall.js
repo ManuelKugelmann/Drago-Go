@@ -40,6 +40,9 @@ async function fill(canvas, goods, places) {
     }));
 }
 
+/** The pictures of a stall, to be fetched before the child comes to it. */
+export const artOf = (name) => [`market/${name}`, `market/${name}-back`, ...STALLS[name].goods.map((id) => thing(id).art)];
+
 /** The arrow to the neighbour, with something of what is had there. */
 function arrowTo([name, { x, y, turn }], onWalk) {
     const button = Object.assign(element('button', turn ? 'market-arrow market-arrow-right' : 'market-arrow'), { type: 'button' });
