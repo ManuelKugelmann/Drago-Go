@@ -65,16 +65,16 @@
     pointer-events: none;
 }
 
-/* The sand blown up against its foot, with rocks and dry grass (boards/sand-drift, scripts/paint-drift.py: the wall's middle is at 450 of its
-   1600 px). It lies in the light of the hour as the desert behind it does; the wall in half of it, its stones stay as bright as they are read best. */
+/* The sand blown up against its foot, with rocks and dry grass (boards/sand-drift, scripts/paint-drift.py: the wall's middle is at 900 of its
+   2050 px). It lies in the light of the hour as the desert behind it does; the wall in half of it, its stones stay as bright as they are read best. */
 .trio-field::after {
     --drift: url(/art/boards/sand-drift.webp);
     content: '';
     position: absolute;
     z-index: -1;
     top: calc(100% - 25px);
-    left: calc(50% - 450px);
-    width: 1600px;
+    left: calc(50% - 900px);
+    width: 2050px;
     height: 240px;
     background: linear-gradient(var(--hour, #fff) 0 0), linear-gradient(rgb(128 128 128 / var(--hour-faded, 0)) 0 0), var(--drift) 0 0 / 100% 100%;
     background-blend-mode: multiply, saturation, normal;

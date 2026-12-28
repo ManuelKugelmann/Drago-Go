@@ -150,13 +150,13 @@ test('the words fit a phone, and every scoop has a picture', () => {
 test('the basket holds what the slate names, and nothing else', () => {
     assert.deepEqual(goodsIn('5 Zitronen kosten 2 €. Wir brauchen 6!').map(({ art }) => art), ['goods/lemon']);
     assert.deepEqual(goodsIn('Honig 4 € und Äpfel 2 €').map(({ art }) => art), ['things/supply-honey', 'goods/apple'], 'in the order of the slate');
-    assert.deepEqual(basketOf('Kessel 20 € und Pfanne 15 €'), []);
+    assert.deepEqual(basketOf('Es kostet 3,20 €, bezahlt sind 5 €'), []);
     assert.equal(basketOf('5 Eier zu je 30 ct').length, 3);
     assert.equal(basketOf('Milch 2 € und Möhren 4 €').length, 3, 'one bottle, two carrots');
 });
 
-test('every good that is bought by the piece, by weight or for the household has its picture', () => {
-    for (const word of [...GOODS.all, ...GOODS.small, ...GOODS.jars, ...GOODS.weighed]) {
+test('every good that is bought has its picture', () => {
+    for (const word of Object.values(GOODS).flat()) {
         const [good] = goodsIn(word);
         assert.ok(good, word);
         assert.ok(existsSync(new URL(`../public/art/${good.art}.webp`, import.meta.url)), good.art);

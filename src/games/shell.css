@@ -116,13 +116,13 @@
 
 /* What a game counts (count() in shell.js: the lamps of its rounds, a place) lies in the bubble's own lower edge, so there is one thing to look at.
    The row (--count-high) is there from the start: a bubble that points down at a dragon in the scene is higher by it (--count-more), the higher
-   bubble beside the dragon in the head has the room. The row is the head's last part, drawn back over the bubble; --beside: what stands in the head beside the bubble.
+   bubble beside the dragon in the head has the room. The row is the head's last part, drawn back over the bubble; --count-beside: what stands in the head beside the bubble.
    Where a bubble must not be higher (a low window) a game lays the row beside the words instead, at the bubble's right end:
    --count-high: 0px; --count-wide: the row's width; --count-side: that and 8 px; --count-foot: auto. Where the bubble is too narrow for the row
    it hangs under the whole head: --count-high: 0px; --count-wide: 100%; --count-foot: minus the row's height. */
 .game-count { display: none; }
-.game-counts { --count-high: 22px; --count-more: var(--count-high); --count-wide: calc(100% - 20px - var(--beside, 0px)); }
-.game-counts:not(.game-apart) { --beside: calc(60px + var(--head-gap)); --count-more: 0px; }
+.game-counts { --count-high: 22px; --count-more: var(--count-high); --count-wide: calc(100% - 20px - var(--count-beside, 0px)); }
+.game-counts:not(.game-apart) { --count-beside: calc(60px + var(--head-gap)); --count-more: 0px; }
 .game-counts:is(.game-over, .game-asked) { --count-high: 0px; }
 .game-counts:not(.game-over, .game-asked) .game-count {
     position: relative;
@@ -180,8 +180,8 @@
     .game-dragon { width: 42px; height: 54px; }
     .game-dragon canvas { width: 92px !important; margin: -6px 0 0 -18px; }
     .game-say { padding: 3px 6px; }
-    .game-counts { --count-wide: calc(100% - 12px - var(--beside, 0px)); }
-    .game-counts:not(.game-apart) { --beside: calc(42px + var(--head-gap)); }
+    .game-counts { --count-wide: calc(100% - 12px - var(--count-beside, 0px)); }
+    .game-counts:not(.game-apart) { --count-beside: calc(42px + var(--head-gap)); }
     .game-counts:not(.game-over, .game-asked) .game-count { margin: auto 6px var(--count-foot, calc(var(--line) + 2px)) calc(-6px - var(--head-gap) - var(--count-wide)); }
     .game-counts:not(.game-over, .game-asked) .game-say { padding-bottom: calc(3px + var(--count-high)); padding-right: 6px; }
 }

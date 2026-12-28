@@ -50,7 +50,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     const there = new Promise((go) => { seen = go; });
     let hovering = 0; // until when, ms
     let scene = null, shown = '', standing = 0, slow = 0, frames = 0, warm = 0;
-    const box = { wide: 0, left: -1, top: -1 }; // the question's box as it stands
+    const box = { wide: 0, left: -1, top: -1, clear: 0 }; // the question's box as it stands; clear: px at the left it keeps free
     const pacer = createPacer(MAX_FRAME), noteGap = watchSpeed('race');
     const measure = () => { box.wide = question.offsetWidth; if (scene) scene.ask.tall = question.offsetHeight; };
     const fit = () => {
@@ -59,14 +59,18 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         if (!scene) return;
         measure();
         // the question hangs under the point of the bubble
-        const bubble = root.closest('.game')?.querySelector('.game-say');
-        resizeScene(scene, canvas, Math.round(bubble ? bubble.getBoundingClientRect().bottom + TAIL - root.getBoundingClientRect().top : 0));
+        const game = root.closest('.game'), bubble = game?.querySelector('.game-say'), here = root.getBoundingClientRect();
+        const under = bubble ? bubble.getBoundingClientRect().bottom + TAIL : here.top;
+        // where the phone is held sideways the sign with the "?" hangs lower than the bubble: a long question stays beside it
+        const help = game?.querySelector('.game-help')?.getBoundingClientRect(), clear = help && help.bottom > under ? Math.max(0, Math.round(help.right - here.left)) : 0;
+        if (clear !== box.clear) { box.clear = clear; root.style.setProperty('--race-clear', `${clear}px`); measure(); }
+        resizeScene(scene, canvas, Math.round(under - here.top));
     };
 
     // The question stands right over the boards, wherever the picture has them (scene.ask).
     function placeQuestion() {
         const { ask, view } = scene;
-        const left = Math.round(Math.max(QUESTION.gap, Math.min(view.width - QUESTION.gap - box.wide, ask.x - box.wide / 2))), top = Math.round(ask.bottom - ask.tall);
+        const left = Math.round(Math.max(QUESTION.gap + box.clear, Math.min(view.width - QUESTION.gap - box.wide, ask.x - box.wide / 2))), top = Math.round(ask.bottom - ask.tall);
         if (left === box.left && top === box.top) return;
         Object.assign(box, { left, top });
         question.style.transform = `translate(${left}px, ${top}px)`;
