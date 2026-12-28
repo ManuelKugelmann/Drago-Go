@@ -107,4 +107,7 @@ export const KITCHEN_TEXT = {
     won: (right, all, name) => `${right} von ${all} gleich richtig! ${name} ist satt und froh.`,
     lost: (right, all, name, needed) => `${right} von ${all} gleich richtig. ${name} hat es trotzdem geschmeckt. Schaffst du ${needed}?`,
 };
+// What is poured and what it becomes, where it is not red as painted (juice of berries, soup of berries): the colour that is laid over it.
+export const DRINKS = { Milch: '#fbf3e2', Wasser: '#cfe3e4', Apfelsaft: '#e6b65c', Brühe: '#c08c50' };
+export const SOUPS = { Wolkenpudding: '#f3e6cf', Feuereintopf: '#c9683f', Drachenbrei: '#d2b47e', Kürbissuppe: '#dc9a48', Glitzerkompott: '#9c566c' };
 export const MEALS = ['Beerensuppe', 'Wolkenpudding', 'Feuereintopf', 'Drachenbrei', 'Kürbissuppe', 'Glitzerkompott'];

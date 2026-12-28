@@ -7,7 +7,7 @@ import '../coins.css';
 import { artUrl } from '../../art.js';
 import { emit } from '../../events.js';
 import { mountDragon } from '../../dragons/canvas.js';
-import { KITCHEN_TEXT as TEXT } from '../../data/kitchen.js';
+import { DRINKS, KITCHEN_TEXT as TEXT, SOUPS } from '../../data/kitchen.js';
 import { READ_MISSED, READ_RIGHT, pause } from '../../pause.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
@@ -37,7 +37,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
 
     const root = document.createElement('div');
     root.className = 'kitchen';
-    for (const [name, thing] of [['full', 'pot'], ['empty', 'pot-empty'], ['bowl', 'bowl'], ['spoon', 'spoon'], ['embers', 'embers'], ['basket', 'basket'], ['basket-front', 'basket-front'], ['purse', 'scoop-sack-2']]) root.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
+    for (const [name, thing] of [['full', 'pot'], ['empty', 'pot-empty'], ['bowl', 'bowl'], ['spoon', 'spoon'], ['embers', 'embers'], ['basket', 'basket'], ['basket-front', 'basket-front'], ['purse', 'scoop-sack-2'], ['soup', 'pot-soup']]) root.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
     root.innerHTML = `
         <div class="kitchen-slate"><p class="kitchen-meal"><span></span></p><p class="kitchen-ask"></p><p class="kitchen-in" aria-live="polite"></p></div>
         <div class="kitchen-hearth"><div class="kitchen-dragon"></div><div class="kitchen-pot"><b></b><div class="kitchen-goods"></div><div class="kitchen-laid"></div></div></div>
@@ -73,12 +73,20 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         $('.kitchen-back').disabled = $('.kitchen-stir').disabled = busy || !pot.length;
     }
 
+    /** The colour of what is poured or cooked; without one it is as painted. */
+    function paint(what, tone) {
+        if (tone) root.style.setProperty(what, tone);
+        else root.style.removeProperty(what);
+    }
+
     function show() {
         const { unit, ask, food, step, scoops: ready } = order(), at = current % PER_MEAL, came = step !== root.dataset.step;
         pot = [];
         stirred = 0;
         busy = false;
         potView.classList.remove('good');
+        paint('--drink-tone', DRINKS[food]);
+        paint('--soup-tone', SOUPS[meals[Math.floor(current / PER_MEAL)]]);
         root.classList.remove('eats');
         root.dataset.step = step;
         $('.kitchen-stir span').textContent = TEXT.done[step];

@@ -1,6 +1,6 @@
 // "Drachenküche": what lies ready on the table: little sacks for things that are counted, weights of brass for grams, cups for what is
 // poured, coins and notes for a price, hourglasses for the time; painted (public/art/things/scoop-*, ../coins.js), drawn by code where a picture does not arrive. rank 0..3: from the smallest to the largest of the four.
-import { artPath } from '../../art.js';
+import { artPath, artUrl } from '../../art.js';
 import { coinThing } from '../coins.js';
 
 const KIND = { pieces: 'sack', g: 'weight', ml: 'cup', min: 'glass', h: 'glass' };
@@ -48,6 +48,12 @@ export function scoopThing(unit, rank, amount) {
     picture.onerror = () => { thing.innerHTML = scoopSvg(unit, rank); };
     picture.src = artPath(`things/scoop-${kind}${kind === 'glass' ? '' : `-${rank + 1}`}`);
     thing.append(picture);
+    if (kind === 'cup') { // what is in it, laid over the painted juice in its own colour
+        const liquid = document.createElement('i');
+        liquid.className = 'kitchen-liquid';
+        liquid.style.setProperty('--liquid', artUrl(`things/scoop-cup-${rank + 1}-liquid`));
+        thing.append(liquid);
+    }
     return thing;
 }
 

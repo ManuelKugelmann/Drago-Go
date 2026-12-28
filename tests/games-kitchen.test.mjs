@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { FOODS, GOODS, KITCHEN_BY_GRADE, KITCHEN_TEXT, MEALS, ORDER_TOPICS } from '../src/data/kitchen.js';
+import { DRINKS, FOODS, GOODS, KITCHEN_BY_GRADE, KITCHEN_TEXT, MEALS, ORDER_TOPICS, SOUPS } from '../src/data/kitchen.js';
 import { KIND_NAMES } from '../src/data/topics.js';
 import { basketOf, goodsIn } from '../src/games/kitchen/basket.js';
 import { TAPS, amount, fewest, inSmall, newOrder } from '../src/games/kitchen/orders.js';
@@ -161,4 +161,10 @@ test('every good that is bought has its picture', () => {
         assert.ok(good, word);
         assert.ok(existsSync(new URL(`../public/art/${good.art}.webp`, import.meta.url)), good.art);
     }
+});
+
+test('what is poured and cooked has its colour; only berries are red as painted', () => {
+    assert.deepEqual(FOODS.ml.filter((drink) => !DRINKS[drink]), ['Beerensaft']);
+    assert.deepEqual(MEALS.filter((meal) => !SOUPS[meal]), ['Beerensuppe']);
+    for (const name of ['scoop-cup-1-liquid', 'scoop-cup-2-liquid', 'scoop-cup-3-liquid', 'scoop-cup-4-liquid', 'pot-soup']) assert.ok(existsSync(new URL(`../public/art/things/${name}.webp`, import.meta.url)), name);
 });
