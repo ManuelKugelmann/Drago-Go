@@ -2,10 +2,10 @@
 // the brighter the nearer its goal is, the little lights below it are the steps, and every day with all goals is a star in the
 // sky. A tap on a lantern goes where its goal is reached. It only shows; counting happens in watch.js from app start.
 import './quests.css';
-import { paintFunkel } from '../adventure/funkel.js';
 import { artPath, setArt } from '../art.js';
 import { awayId } from '../care/exploring.js';
 import { growthOf } from '../care/growth.js';
+import { helper } from '../greeter.js';
 import { SPECIES } from '../data/dragons.js';
 import { AFTERGLOW, LIGHTS } from '../data/light.js';
 import { FIRST_DAY, FLAME_TEXT, QUEST_BERRIES, QUEST_TEXT as TEXT } from '../data/quests.js';
@@ -29,7 +29,7 @@ import { flame, questKeeper } from './watch.js';
 const LIGHT_UP = [500, 450]; // ms until the first lantern takes its light, and from one to the next
 const COMPANY = 3; // so many dragons come along
 const COMPANY_GAP = [45, 45, 83, 83]; // ms from picture to picture at each step of detail: three live dragons at once, and small ones
-const FUNKEL = 96, SHADOW = 96; // px of Funkel's picture, and of the dragon in a lantern
+const SHADOW = 96; // px of the dragon in a lantern
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -75,31 +75,27 @@ function lantern(goal, which, friends) {
 
 const EVENING = [0.62, 0.62, 0.8, 0.3]; // the light on the painted hill: what stands on it is seen in it (quests.css: .quests-dragon)
 
-/** The dragons that are at home, a few of them; without any there is Funkel, the little star. -> { node, stop(), cheer(), any: is there one? } */
+/** The dragons that are at home, a few of them; without any there is another one (greeter.js). -> { node, start(), stop(), cheer() } */
 async function company() {
     const node = element('div', 'quests-company'), lives = [], mates = [];
     let game = null;
     const [friends, records, book, gone] = await Promise.all([load('friends', []), load('care', {}), load('growth', {}), awayId().catch(() => null)]);
-    const here = homeCards(friends, records, Date.now()).filter(({ friend }) => friend.id !== gone).slice(0, COMPANY);
+    const home = homeCards(friends, records, Date.now()).filter(({ friend }) => friend.id !== gone).slice(0, COMPANY), visits = home.length ? null : await helper(), here = visits ? [{ friend: visits, mood: 'happy' }] : home;
     return {
         node,
-        any: here.length > 0,
         /** Only once it lies on the page: a dragon is painted as large as its place. */
         start() {
             for (const [index, { friend, mood }] of here.entries()) {
                 const stand = element('div', 'quests-dragon');
                 node.append(stand);
                 try {
-                    const { growth } = growthOf(book[friend.id]), sick = mood === 'sick', pose = index === 1 ? 'sit' : 'stand', facing = index === here.length - 1 && index > 0 ? 'left' : 'right';
+                    const growth = visits ? visits.growth : growthOf(book[friend.id]).growth, sick = mood === 'sick', pose = index === 1 ? 'sit' : 'stand', facing = index === here.length - 1 && index > 0 ? 'left' : 'right';
                     const live = mountDragon(stand, friend, { growth, mood: sick ? 'tired' : 'happy', pose, facing, ground: true, gap: COMPANY_GAP[detail('scene')], place: { name: 'start', much: LIGHTS.dusk.thrown } });
                     lives.push(live);
                     if (!sick) mates.push({ live, node: stand, friend, growth, facing, pose });
                 } catch (error) { console.warn(error); }
             }
-            if (here.length) { game = playTogether(() => mates); return; }
-            const funkel = Object.assign(element('canvas', 'quests-funkel'), { width: FUNKEL * 2, height: FUNKEL * 2 });
-            paintFunkel(funkel, FUNKEL, FUNKEL, FUNKEL * 0.48);
-            node.append(funkel);
+            game = playTogether(() => mates);
         },
         cheer: () => lives.forEach((live) => live.action('happy')),
         stop: () => { game?.stop(); lives.splice(0).forEach((live) => live.destroy()); },

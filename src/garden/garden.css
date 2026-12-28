@@ -71,7 +71,6 @@
 .garden-layer, .garden-lawn, .garden-picture { filter: var(--light-place, none); }
 .garden-dragon { filter: var(--light-mates, none); }
 .garden-guide, .garden-sign::after { filter: var(--light-things, none); } /* the one that speaks is seen a little better */
-.garden-guide:has(.garden-funkel) { filter: none; } /* Funkel shines by itself */
 
 /* what is finished can be touched, to look different */
 .garden-things { position: absolute; inset: 0; pointer-events: none; }
@@ -129,8 +128,6 @@
 .garden-guide { z-index: 2; }
 .garden-guide, .garden-skin { transition: left 1.3s ease-in-out, top 1.3s ease-in-out; }
 .garden-skin { position: absolute; width: calc(var(--unit) * 120); height: calc(var(--unit) * 150); translate: -50% -97%; } /* where the dragon feels a finger; beside it the garden is moved */
-.garden-guide > .garden-funkel { width: 42% !important; margin: 0 auto; animation: garden-hover 3s ease-in-out infinite alternate; }
-@keyframes garden-hover { from { translate: 0 -4px; } to { translate: 0 -14px; } }
 .garden-bubble {
     position: absolute;
     z-index: 3;
@@ -196,7 +193,7 @@
     .garden-header .sign-name { position: absolute; opacity: 0; width: 0; } /* no room for the name; it is still read out */
 }
 @media (prefers-reduced-motion: reduce) {
-    .garden-shadow, .garden-built .garden-shadow, .garden-guide > .garden-funkel { animation: none; }
+    .garden-shadow, .garden-built .garden-shadow { animation: none; }
     .garden-shadow { opacity: 0.6; }
     .garden-guide, .garden-skin { transition: none; }
 }

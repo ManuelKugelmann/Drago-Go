@@ -79,10 +79,3 @@ export function drawFunkel(ctx, x, y, r) {
     ctx.arc(x, y + r * 0.2, r * 0.11, Math.PI * 0.15, Math.PI * 0.85);
     ctx.stroke();
 }
-
-/** The same on a canvas of its own that nobody else paints on: at once, and anew when its picture has come. */
-export function paintFunkel(canvas, x, y, r) {
-    const ctx = canvas.getContext('2d'), paint = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); drawFunkel(ctx, x, y, r); };
-    paint();
-    if (!painted) funkelReady().then(paint);
-}

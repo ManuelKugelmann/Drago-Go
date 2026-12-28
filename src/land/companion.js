@@ -1,7 +1,6 @@
 // The dragon that goes along in the land: it stands on the ground beside what the child is working at, walks there, hops up steps and flutters
-// over what it cannot walk (rules in roam.js). Without a dragon Funkel, the star, comes along. It is a picture of its own over the land, so the
+// over what it cannot walk (rules in roam.js). It is a picture of its own over the land, so the
 // land paints nothing while only the dragon moves.
-import { paintFunkel } from '../adventure/funkel.js';
 import { element } from '../base/dom.js';
 import { calm } from '../calm.js';
 import { CELL_PX } from '../data/land.js';
@@ -15,38 +14,31 @@ const ASPECT = 1.5; // of a live dragon's picture, wide to high
 const WIDE = 1.1; // a dragon is about so wide for its height, from snout to tail
 const HOP = 0.3, ARC = 0.9, FLY_MS = 520, FAR_MS = 60, FAR_MOST = 12; // cells a hop and a flutter rise; a flutter takes so long, and so much more for every cell it goes, up to so many
 const MISS = 10; // px: a finger that misses the dragon by so much still means it
-const STAR = { size: 24, floor: 0.8, tall: 1, pace: 5 }; // Funkel: px from its middle to its tips; it hovers over the ground; cells it needs; cells a second
 
 /**
- * host: the land's screen; friend: the dragon that goes along, with its growth, or null. what(x, y): 'ground', 'open' or 'air' (roam.js);
+ * host: the land's screen; friend: the dragon that goes along, with its growth. what(x, y): 'ground', 'open' or 'air' (roam.js);
  * rise(x, y): cells its feet stand higher than the ground at x (not a whole column) in the row y: on the planks of a bridge;
  * seenIn(x, y): { name, much } of the place whose colours lie on it in that cell (mountDragon's place);
  * spotOf(x, y): where a point of the land is on the screen, px; nearOf(): how large the land is seen (less from far, more in a large window); far(): whether it is seen from far; start: { x, y } the cell it is in at first (it finds the nearest place with room).
  * -> { place(): puts it where the land is now, beside(cells, windows): it comes to what was worked at, as far as that is in sight,
  *      sight(windows): it comes into the first of the windows that has a place for it (each of roam.js windowOf), settle(): the land around it has changed,
  *      feel(action): of mountDragon, tall, wide: cells it takes, column: where it is at first, where(): its column now,
- *      under(x, y): whether its own shape lies under that point of the window (not the ground beside it, not Funkel, not while it walks or is seen from far),
+ *      under(x, y): whether its own shape lies under that point of the window (not the ground beside it, not while it walks or is seen from far),
  *      stroked(element, quiet): from now on it feels a finger that comes down on `element`, which lies over it (mountDragon's feel), leave() }
  */
 export function createCompanion(host, friend, { what, spotOf, nearOf, far = () => false, start, rise = () => 0, seenIn = () => null }) {
     const node = element('div', 'land-dragon');
     let live = null, colours = '';
-    try { if (friend) live = mountDragon(node, friend, { mood: 'happy', growth: friend.growth, ground: true, look: 'child', lively: true }); } catch (error) { console.warn(error); }
-    const high = live ? (YOUNG * CELL_PX) / (LIVE.height * tallOf(0)) : STAR.size * 4, wide = live ? high * ASPECT : STAR.size * 6;
-    const tall = live ? Math.ceil((tallOf(friend.growth) / tallOf(0)) * YOUNG - 0.15) : STAR.tall, floor = live ? LIVE.floor : STAR.floor;
-    const walk = live ? walkOf(friend, { mood: 'happy', growth: friend.growth }) : null, pace = walk ? (walk.stride * LIVE.height * high) / walk.seconds / CELL_PX : STAR.pace; // cells a second
+    try { live = mountDragon(node, friend, { mood: 'happy', growth: friend.growth, ground: true, look: 'child', lively: true }); } catch (error) { console.warn(error); }
+    const high = (YOUNG * CELL_PX) / (LIVE.height * tallOf(0)), wide = high * ASPECT, tall = Math.ceil((tallOf(friend.growth) / tallOf(0)) * YOUNG - 0.15);
+    const walk = walkOf(friend, { mood: 'happy', growth: friend.growth }), pace = (walk.stride * LIVE.height * high) / walk.seconds / CELL_PX; // cells a second
     node.style.width = `${wide}px`;
-    if (!live) {
-        const picture = Object.assign(element('canvas'), { width: wide * 2, height: high * 2 });
-        paintFunkel(picture, wide, high, STAR.size * 2);
-        node.append(picture);
-    }
     host.append(node);
 
     let at = settled(what, start, tall), seen = { x: at.x, y: at.y, lift: 0 }, legs = [], began = 0, frame = 0, walks = false; // at: where it is going; seen: where it is drawn
     function place() {
         const [x, y] = spotOf(seen.x + 0.5, seen.y + 1), by = nearOf(); // as small or as large as everything
-        node.style.transform = `translate(${(x - (wide / 2) * by).toFixed(1)}px, ${(y - (floor * high + (seen.lift + rise(seen.x + 0.5, Math.round(seen.y))) * CELL_PX) * by).toFixed(1)}px)${by === 1 ? '' : ` scale(${by.toFixed(3)})`}`;
+        node.style.transform = `translate(${(x - (wide / 2) * by).toFixed(1)}px, ${(y - (LIVE.floor * high + (seen.lift + rise(seen.x + 0.5, Math.round(seen.y))) * CELL_PX) * by).toFixed(1)}px)${by === 1 ? '' : ` scale(${by.toFixed(3)})`}`;
     }
     /** Where it has come to, the colours of that place lie on it: the meadow's on the lawn, the earth's in a tunnel. */
     function tint() {
@@ -96,7 +88,7 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, far = () =
     return {
         place,
         tall,
-        wide: live ? tall * WIDE : STAR.tall,
+        wide: tall * WIDE,
         column: at.x,
         /** The column it is in, or on its way to. */
         where: () => at.x,

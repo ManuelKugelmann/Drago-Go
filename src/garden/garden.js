@@ -35,6 +35,7 @@ import { load, update } from '../storage/storage.js';
 import { natureQuestion } from '../tasks/nature.js';
 import { DRAGON_SPOTS, addDragons } from './dragons.js';
 import { earnStars, earnedStars } from './earn.js';
+import { helper } from '../greeter.js';
 import { createGuide } from './guide.js';
 import { BEHIND } from './landscape.js';
 import { createOffer, lookPicture } from './offers.js';
@@ -68,8 +69,9 @@ const askedLately = async () => validFarm(await load('farm', null), Date.now()).
 
 /** Opens the garden over the map. Resolves when the child closes it. */
 export async function openGarden() {
-    // when all have gone to bed, Funkel shows the way
+    // when all have gone to bed, or none is there yet, another one shows the way (greeter.js)
     const { grade, friends, up, here: awake } = await company(), [leader = null, ...others] = awake.slice(0, DRAGON_SPOTS.length + 1), quiet = friends.length && !up.length ? `${EVENING.garden} ` : '';
+    const shows = leader ?? await helper();
     let stars = await gardenStars();
     let garden = validGarden(await load('garden', null)), seen = await askedLately();
     const keeper = await createKeeper({ load, update, earnStars, emit });
@@ -289,7 +291,7 @@ export async function openGarden() {
         });
         document.body.append(screen);
         appear(screen, Promise.all([pictures(paintings), growing, fetchBuilt(Object.entries(garden.done))]));
-        guide = createGuide(land, leader, () => header.offsetHeight, light.thrown, others.map((_, i) => DRAGON_SPOTS[i]));
+        guide = createGuide(land, shows, () => header.offsetHeight, light.thrown, others.map((_, i) => DRAGON_SPOTS[i]));
         showSteps();
         /** As soon as the garden has its size. */
         function begin() {
