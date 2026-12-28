@@ -88,7 +88,7 @@
 .farm-fruit { width: 40px; margin: -20px; }
 
 /* at the back of the farm the dragon speaks from above: the bubble hangs below it, its tip points up */
-.farm.behind > :is(.clear-ask, .farm-says) { top: 36%; }
+.farm.behind > :is(.clear-ask, .farm-says) { top: var(--under); }
 .farm.behind > :is(.clear-ask, .farm-says)::after { top: -7px; rotate: 225deg; }
 /* in a low window it hangs beside the dragon and what they are talking about (bubble.js); its tip points at the mouth */
 .farm.beside > :is(.clear-ask, .farm-says)::after { left: -7px; top: clamp(16px, var(--mouth) - var(--at-top) - 61px, 100% - 38px); rotate: 135deg; }

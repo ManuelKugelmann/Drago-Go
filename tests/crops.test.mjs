@@ -66,7 +66,7 @@ test('two beds lie under stones: every right answer cracks one or takes it away,
         let farm = EMPTY;
         const gained = {};
         for (let i = 0; i < allHits(pieces); i++) {
-            assert.deepEqual([bedAt(farm, id, NOW).stage, bedAt(farm, id, NOW).wants, bedAt(farm, id, NOW).asks], ['stones', 'clear', null]);
+            assert.deepEqual([bedAt(farm, id, NOW).stage, bedAt(farm, id, NOW).wants, bedAt(farm, id, NOW).asks], ['stones', 'clear', 'walls']);
             for (const [kind, many] of Object.entries(comesAway(farm, id) ?? {})) gained[kind] = (gained[kind] ?? 0) + many;
             farm = work(farm, id, NOW);
         }

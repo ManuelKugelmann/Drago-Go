@@ -44,7 +44,7 @@ const nextPiece = (farm, id) => piecesOn(farm, id).find(({ state }) => state !==
 
 /** A bed of the farm: as stateOf(), or { stage: 'stones', wants: 'clear' } as long as something lies on it. */
 export function bedAt(farm, id, now) {
-    return nextPiece(farm, id) ? { stage: 'stones', wants: 'clear', asks: null, grown: 1, left: 0 } : stateOf(farm.beds[id], now);
+    return nextPiece(farm, id) ? { stage: 'stones', wants: 'clear', asks: 'walls', grown: 1, left: 0 } : stateOf(farm.beds[id], now);
 }
 
 /** What the next right answer at such a bed gives: { stone: 2 }, or null while the piece only cracks. */

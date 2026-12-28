@@ -82,7 +82,7 @@ const finds = {
     }))),
 };
 
-const WORKS = { minerals: 'am Drachenei', hatching: 'am Drachenei', sow: 'Säen', water: 'Gießen', harvest: 'Ernten', clear: 'Aufräumen', build: 'Bauen', pond: 'am Teich', weather: 'Wetter', bees: 'am Bienenkorb', soil: 'am Kompost', glass: 'im Gewächshaus' };
+const WORKS = { minerals: 'am Drachenei', hatching: 'am Drachenei', sow: 'Säen', water: 'Gießen', harvest: 'Ernten', clear: 'Aufräumen', build: 'Bauen', pond: 'am Teich', weather: 'Wetter', bees: 'am Bienenkorb', soil: 'am Kompost', walls: 'Steine am Acker', glass: 'im Gewächshaus' };
 const AT_EGG = {
     minerals: { name: 'Steine und Minerale', source: 'LehrplanPLUS: Heimat- und Sachunterricht 1/2, Natur und Technik 5 und 7, Geographie 5 und 7, Chemie ab 9; Klasse 3 und 4 steht nicht im Lehrplan' },
     hatching: { name: 'Eier und Schlüpfen', source: 'LehrplanPLUS: Heimat- und Sachunterricht 1 bis 4, Natur und Technik 6, Biologie 8 und 9' },

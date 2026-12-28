@@ -17,9 +17,9 @@ export function fieldIn(seen, low) {
     const across = seen.right - seen.left, share = (field) => Math.min(field.most, across / field.across), narrowest = Math.min(...FIELDS.low.beds.map(({ wide }) => wide)) * share(FIELDS.low);
     const field = across <= FROM_WIDE ? FIELDS.upright : low && narrowest >= LEAST_WIDE ? FIELDS.low : FIELDS.wide, more = share(field), edge = (z) => seen.right / enlarge(z) - 0.95;
     return {
-        beds: field.beds.map(({ stand, ...bed }) => {
+        beds: field.beds.map(({ stand, rear = false, ...bed }) => {
             const [x, z] = low ? [bed.x - bed.wide * 0.2, BEFORE] : stand;
-            return { ...bed, x: bed.x * more, wide: bed.wide * more, stand: [Math.max(-edge(z), Math.min(edge(z), x * more)), z] };
+            return { ...bed, rear: rear && !low, x: bed.x * more, wide: bed.wide * more, stand: [Math.max(-edge(z), Math.min(edge(z), x * more)), z] };
         }),
         steps: field.steps.map(({ from = -Infinity, to = Infinity, ...step }) => stepOf({ ...step, from: from * more, to: to * more })),
         path: field.path.map(([x, z]) => [x * more, z]),

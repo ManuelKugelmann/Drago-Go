@@ -39,6 +39,7 @@ import { lackLine, priceLabel, priceSign } from './prices.js';
 
 const SOAK_MS = 600, RAIN_SAID = 2800, OF_THE_WEATHER = 0.25; // until rain has wetted a bed; how long it is said; so many questions are about the weather while it rains
 const LOOK_AGAIN = 5000, FUNKEL = 150, STAR_MS = 66, QUICK_MS = 33;
+const UNDER = 16; // so far below the dragon's feet a bubble begins that hangs below it, px
 const NAMES = { sow: 'hier säen', water: 'gießen', weed: 'Unkraut zupfen', harvest: 'ernten', clear: 'wegräumen' };
 const isSite = (id) => Object.hasOwn(BUILDS, id);
 
@@ -156,8 +157,9 @@ export async function openFarm({ friend, grade }) {
             const wide = screen.clientWidth, bubble = parseFloat(getComputedStyle(screen).getPropertyValue('--bubble')), site = isSite(here);
             const aside = wide > screen.clientHeight && !says.hidden && !yard.hidden;
             const at = bubbleAt({ wide, high: screen.clientHeight, bubble: aside ? Math.min(bubble, wordsWide()) : bubble, aside, dragon: place?.dragonAt(here) ?? { x: wide / 2, y: 0, tall: 0 }, box: place?.boxOf(here ?? BEDS[0]) ?? { x: 0, width: wide } });
-            screen.classList.toggle('behind', site && Boolean(place?.behind())); // what stands at the back would lie under the bubble
-            for (const [id, button] of sites) button.classList.toggle('quiet', site && id !== here); // the dragon stands before its sign
+            screen.classList.toggle('behind', Boolean(place?.rear(here))); // what stands at the back would lie under the bubble
+            if (place) screen.style.setProperty('--under', `${place.dragonAt(here).y + UNDER}px`);
+            for (const [id, button] of sites) button.classList.toggle('quiet', (site || Boolean(place?.rear(here))) && id !== here); // the dragon stands before its sign
             yard.classList.toggle('front', place?.behind() === false);
             screen.classList.toggle('beside', Boolean(at.side));
             screen.classList.toggle('beside-left', at.side === 'left');

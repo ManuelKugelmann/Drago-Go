@@ -8,6 +8,6 @@ export const FIELD_PLANTS = [
     { art: 'encounter/grass', x: -1.5, z: 3.1, height: 0.4 }, { art: 'encounter/grass', x: 0.2, z: 3.2, height: 0.34 }, { art: 'encounter/flowers', x: -7.6, z: 2.4, height: 0.6 }, { art: 'encounter/grass', x: 8.6, z: 2.2, height: 0.5 },
 ];
 /** What stands there instead while snow lies; null: it is harvested or has withered. On all the rest snow is laid (kit/snow.js). */
-const INSTEAD = { 'sprites/tree-apple': 'sprites/tree-oak', 'encounter/bush': 'adventure/snow-bush', 'sprites/tree-fir': 'adventure/snow-fir', 'sprites/tree-spruce': 'adventure/snow-fir-2', 'encounter/barley': null, 'encounter/barley-low': null, 'garden/plant-2': null, 'encounter/poppies': null, 'encounter/flowers': null };
-export const inWinter = (plants) => plants.filter(({ art }) => INSTEAD[art] !== null).map((plant) => (INSTEAD[plant.art] ? { ...plant, art: INSTEAD[plant.art], white: INSTEAD[plant.art].includes('/snow-') } : plant));
+const INSTEAD = { 'sprites/tree-apple': 'sprites/tree-oak', 'encounter/bush': 'encounter/bush-snow', 'sprites/tree-fir': 'adventure/snow-fir', 'sprites/tree-spruce': 'adventure/snow-fir-2', 'encounter/barley': null, 'encounter/barley-low': null, 'garden/plant-2': null, 'encounter/poppies': null, 'encounter/flowers': null };
+export const inWinter = (plants) => plants.filter(({ art }) => INSTEAD[art] !== null).map((plant) => (INSTEAD[plant.art] ? { ...plant, art: INSTEAD[plant.art], white: INSTEAD[plant.art].includes('snow') } : plant));
 export const WINTER_PLANTS = inWinter(FIELD_PLANTS);

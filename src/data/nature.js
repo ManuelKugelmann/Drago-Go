@@ -7,6 +7,7 @@ import { GARDEN_NATURE } from './gardenNature.js';
 import { HATCHING } from './hatching.js';
 import { MACHINES, MACHINE_BANDS } from './machineNature.js';
 import { MINERALS, MINERAL_BANDS } from './minerals.js';
+import { WALLS } from './wallNature.js';
 
 export const BANDS = { primary: [1, 2], middle: [3, 4], five: [5, 5], older: [6, 13] };
 const OWN_BANDS = { minerals: MINERAL_BANDS, hatching: MINERAL_BANDS, machines: MACHINE_BANDS };
@@ -19,6 +20,7 @@ export const NATURE = {
     minerals: MINERALS, // beside the egg (hatch/hatchery.js)
     hatching: HATCHING, // there, too
     machines: MACHINES,
+    walls: WALLS, // while stones are taken off a bed of the farm
     sow: {
         primary: [
             ['Was steckt in der Schale einer Haselnuss?', 'ein Samen', ['ein Ei', 'eine Wurzel', 'eine Biene'], 'Legt man sie in die Erde, kann daraus ein Strauch wachsen.'],

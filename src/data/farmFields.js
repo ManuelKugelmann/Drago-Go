@@ -3,7 +3,7 @@
 // steps: walls of field stones that hold the ground behind them (farm/ground.js), from, to: where they run out into the slope.
 // path: trodden from the child up to what is built behind; tufts: what grows at the foot and on top of the walls and near the child: x, z, height.
 // beds: in the order of data/crops.js. bend: so far its ends lie behind its middle; turn: radians; round: 0 with corners .. 1 without; high: of the heap; edged: stones hold it in front;
-// stand: x, z where the dragon works at it, never in a bed and before what the question hides; in a low window it stands before all of them.
+// stand: x, z where the dragon works at it, never in a bed and before what the question hides; rear: so far back that the question hangs below the dragon instead of above it; in a low window it stands before all of them.
 /** The colour of the path over the grey picture of the ground: the same earth as in the beds, trodden dry. */
 export const PATH = { colour: [1.36, 1.14, 0.86], half: 0.17 };
 
@@ -22,8 +22,8 @@ export const FIELDS = {
             { x: 0.75, z: -1.42, wide: 2.2, deep: 1.1, bend: -0.22, turn: -0.05, round: 0.3, high: 0.3, stand: [0.4, 0.35] },
             { x: -0.82, z: 1.62, wide: 2, deep: 1.3, bend: 0.22, turn: 0.06, round: 0.5, high: 0.32, stand: [-0.74, 0.42] },
             { x: 1.15, z: 1.55, wide: 1.32, deep: 1.5, round: 1, high: 0.46, edged: true, stand: [1.1, 0.36] },
-            { x: -1.45, z: -3.75, wide: 2.3, deep: 1.1, bend: 0.2, round: 0.4, high: 0.3, stand: [-0.55, 0.35] },
-            { x: 1.35, z: -3.8, wide: 1.9, deep: 1.2, turn: 0.08, round: 0.8, high: 0.36, edged: true, stand: [0.5, 0.35] },
+            { x: -1.45, z: -3.75, wide: 2.3, deep: 1.1, bend: 0.2, round: 0.4, high: 0.3, rear: true, stand: [0.02, -2.95] },
+            { x: 1.35, z: -3.8, wide: 1.9, deep: 1.2, turn: 0.08, round: 0.8, high: 0.36, edged: true, rear: true, stand: [0.12, -2.95] },
         ],
     },
     wide: {

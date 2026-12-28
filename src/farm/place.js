@@ -45,6 +45,7 @@ const ARTS = ['map/ground/gravel', STONES.wall.art, STONES.edge.art, 'things/bas
  *   site(id, state, fresh) something of data/farmBuilds.js: 'open' could be built, 'built' stands there; fresh: it has just been built
  *   boxOf(id)              the bed with its plants, or such a thing, on the screen, px: { x, y, width, height }
  *   behind()               whether such things stand behind the beds
+ *   rear(id)               whether a bed or such a thing lies so far back that a question above the dragon would hide it
  *   dragonAt(id)           where the dragon stands when it works there, px, as for stand(); null: beside the first bed, before anything is chosen
  *   basket()               where the basket stands, px: { x, y }
  *   painted(now) */
@@ -153,6 +154,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
             raise(id);
         },
         behind: () => at.behind,
+        rear: (id) => (at.sites.has(id) ? at.behind : Boolean(at.beds.get(id)?.rear)),
         boxOf(id) {
             if (sites.has(id)) {
                 const { x, z, size } = at.sites.get(id), { art, high } = BUILDS[id], [w, h] = sizeOf(picture(art)), foot = place.land.pxOf([x, height(x, z), z]), tall = high * size * foot.unit, wide = (tall * w) / h;
