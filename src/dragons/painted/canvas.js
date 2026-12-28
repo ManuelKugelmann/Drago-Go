@@ -38,7 +38,7 @@ import { irisOf } from './irises/place.js';
 import { finsOf } from './fins/place.js';
 import { tipOf } from './tails/place.js';
 
-const MAX_FRAME = 0.1; // a longer gap (tab was hidden) counts as this many seconds
+const MAX_FRAME = 0.35; // a longer gap (tab was hidden) counts as this many seconds
 const STILL_RATIO = 3, STILL_IN_LITTLE = 2, STRIP_RATIO = 2;
 const OWN_RATIO = [3, 2, 2, 1.5]; // a live one on a canvas of its own, by step of detail: that is small beside a scene and stays sharp. One that is shown in a scene gets as many pixels as that
 const IDLE_SECONDS = 2.4, STRIDE = 0.268; // STRIDE: of its height, one round of plain steps (strideOf in rig/pose.js, about the same for all)
@@ -311,7 +311,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         if (pacer.due(ms, gap) === null) return work || !shown ? 0 : Math.max(0, shown.at + gap - ms);
         if (anew) last = ms;
         if (motion.target && ms - watched > WATCH_MS) lookAt(motion, null);
-        setQuiet(motion, calm.matches);
+        setQuiet(motion, calm.matches, detail('scene') >= PLAIN_FROM);
         step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));
         last = ms;
         if (ratio !== ratioHere()) layout(); // a step down in the middle of the scene

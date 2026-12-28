@@ -1,30 +1,31 @@
 // What a painted dragon does (a frame of painted/motion.js), done by a 3D form: which way it stands, how its bones lie. Pure.
 import { STANCES } from '../../data/dragonStances.js';
-import { headingFor, SIDEWAYS } from '../painted/turned.js';
+import { headingFor } from '../painted/turned.js';
 import { limbTurns } from './aim.js';
 import { reachFood } from './grasp.js';
+import { idling } from './idle.js';
+import { cornerOf, HOME, lookOf } from './neck.js';
 import { poseOf } from './poses.js';
 import { tongueMoves } from './tongue.js';
 
-const HALF = Math.PI / 2, TAU = Math.PI * 2, DEGREE = Math.PI / 180;
-const TO_CHILD = 1.05, ROUND = 0.8, UP = 0.32; // how far its head turns to the child, to a thing beside it, up and down
+const TAU = Math.PI * 2, DEGREE = Math.PI / 180;
+const UP = 0.32; // how far its head goes up and down
 const NOSE = 0.55; // radians: seen from behind in flight its nose points down, so its horns stand up instead of pointing at the eye
 const SWINGS = 0.16; // radians, for every bone of the tail
 const CALMLY = 0.45, FAINTLY = 0.28, BITES = 0.66; // so much less than for a yawn its mouth opens for words, and less still when it is worn out; so much of a yawn is a bite
 const SWEEPS = [0.5, 0.26, 0.12, 0.04], OTHER = [1.9, -0.3]; // radians: seen from behind its tail goes aside, or it would stand before its neck and its head like a finger; the less the more it goes to the right, and then a little to the other side
 const SAGS = { wings: 0.32, tail: [0, 0, 0.15, 0.45, 0.65, 0.7] }; // radians: how far the wings of one that is worn out hang, and every bone of its tail: the end of it, for its root is close to the ground
 const ROLL = 0.3; // radians: in flight it shows its back a little, or its wings would be lost when they are level
-const BESIDE = 0.25; // it looks so little to its far side: its face would be lost
 const RAISED = [0.42, 0.95, 0.72], FLAPS = 0.16, WIDER = 1.2; // for joy: how its wings are held then, as rest.wings: behind the head and never in towards the face; how far they beat, how large they get
 const WAVING = [[1, 0.1, 0.25], [1.2, 1, 0.1], [0.5, 1, 0]], OPEN = [[0.8, 0.1, 0.9], [0.75, 0.8, 0.6], [0.9, 0.7, 0.7]]; // ways of the upper arm, the lower one and the paw: ahead, up, aside
-const EYES = [0.8, 0.8], CHEEK = 0.45, SMILES = 0.036, GLAD = 0.5, AVERTED = [0.5, -0.5], LOOKS_UP = 0.45, COCK = 3.3; // the cheek of a smiling one pushes the lower lid up, the corner of its mouth goes up so many heights and the inner ends of its brows go up; a shy one looks aside and down, and now and then up; a very curious one raises one brow
+const EYES = [0.8, 0.8], GLANCES = 0.7, CHEEK = 0.45, SMILES = 0.036, GLAD = 0.5, AVERTED = [0.5, -0.5], LOOKS_UP = 0.45, COCK = 3.3; // the cheek of a smiling one pushes the lower lid up, the corner of its mouth goes up so many heights and the inner ends of its brows go up; a shy one looks aside and down, and now and then up; a very curious one raises one brow
 const AT_FOOD = [0.35, -0.5]; // where it looks when it eats: right and up
 const SAME = { blink: 'stand', stand: 'stand', sit: 'sit', hungry: 'sit', sleep: 'lie' };
 /** cell: of a painted sheet -> how a form stands or rests then */
 export const actionOf = (cell) => SAME[cell];
 
-/** Where it looks when it stands: 0 to the right, -HALF at who looks at it. frame: { view, flip: 1 right .. -1 left, turned } */
-export const headingOf = ({ view = 'side', flip = 1, turned = 0 }) => headingFor(view, flip, turned);
+/** Where it looks when it stands: 0 to the right, -HALF at who looks at it. frame: { view, flip: 1 right .. -1 left, turned }, or heading: on its way round */
+export const headingOf = ({ view = 'side', flip = 1, turned = 0, heading }) => heading ?? headingFor(view, flip, turned);
 
 const mix = (a, b, t) => a + (b - a) * t, turned = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t; // the short way round
 /** Out of two ways to lie of the same bones. */
@@ -49,12 +50,12 @@ function fromBehind(turns, stride) {
  */
 export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature = 'calm', grasp = null) {
     const stance = STANCES[nature] ?? STANCES.calm;
-    const { cell, morph, mood, breath = 0, wag = 0, swing = 1, joy = 0, wave = 0, waved = 0, bow = 0, draws = 0, puff = 0, walk = 0, stride = 0, fly = 0, lean = 0, gaze, ahead, tilt = 0, view = 'side', flip = 1 } = frame;
-    const side = flip < 0 && view === 'side' ? -1 : 1, sideways = view === 'side', [headX, headY] = gaze.head, [eyeX, eyeY] = gaze.eye;
-    const from = Math.abs(headingOf(frame) + HALF), most = TO_CHILD * Math.min(1, from / (HALF - SIDEWAYS)), least = BESIDE + Math.max(0, HALF - SIDEWAYS - from); // how far its head turns to the child, the less the farther its body does, and away from it
-    const look = !sideways ? (view === 'front' ? -headX * 0.5 : 0) : ahead ? most - 0.2 * headX : Math.max(-least, Math.min(most, -headX * ROUND));
+    const { cell, morph, mood, breath = 0, wag = 0, swing = 1, joy = 0, wave = 0, waved = 0, bow = 0, draws = 0, puff = 0, walk = 0, stride = 0, fly = 0, lean = 0, gaze, tilt = 0, view = 'side', over = 0, to = 1, carry = 0 } = frame;
+    const heads = headingOf(frame), sideways = view === 'side', hand = frame.flip < 0 ? -1 : 1, side = !sideways ? 1 : frame.spins || (Math.cos(heads) < 0 ? -1 : 1), headY = gaze.head[1], [eyeX, eyeY] = gaze.eye;
+    const ahead = Number(frame.ahead ?? 0), glance = Math.max(0, eyeX - 0.7 * HOME) * GLANCES; // from the child to something else, and back
+    const look = lookOf({ ...frame, view }, heads) + carry, child = lookOf({ view: 'side', ahead: true, gaze: { head: [HOME] } }, heads);
     const up = SAME[morph ? morph.to : cell] === 'lie' ? 0 : 1; // one that lies does so on the ground, whatever its mood
-    const own = { look: (sideways ? mix(look, most, wave) : look) * side, nod: -headY * UP * (ahead ? 0.5 : 1) - (mood.nod ?? 0) * 0.7 * up, breath, wag, swing, near, arms: stance.arms, lean: -0.52 * bow + 0.13 * draws - 0.12 * puff, spread: joy, side, behind: !sideways && view !== 'front' };
+    const own = { look: sideways ? mix(look, child, wave) : look, nod: -headY * UP * (1 - 0.5 * ahead) - (mood.nod ?? 0) * 0.7 * up, breath, wag, swing, near, arms: stance.arms, lean: -0.52 * bow + 0.13 * draws - 0.12 * puff, spread: joy, side, behind: !sideways && view !== 'front' };
     if (frame.slide !== undefined) { // on its belly .. in the air, for a slider (slider.js): its belly stays where it is
         const down = poseOf(rest, 'slide', 0, { ...own, spread: 0.35 * frame.wing }), up = poseOf(rest, 'fly', Math.asin(frame.wing) / TAU, own);
         up.turns.hip[0] += ROLL;
@@ -72,7 +73,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     add('neck1', 0, 0, (-(mood.neck ?? 0) * 0.7 + 0.12 * joy - 0.42 * bow + 0.2 * draws - 0.16 * puff) * up);
     add('head', tilt * side + 0.02 * lean, 0, (0.62 * bow + 0.04 * lean + 0.1 * draws + 0.14 * puff) * up);
     add('tail1', 0, 0, -(mood.tailUp ?? 0) * 0.8 * up);
-    const stands = [morph?.from ?? cell, morph?.to ?? cell].map((kind) => Number(SAME[kind] === 'stand')), heads = headingOf(frame), away = Math.max(0, Math.sin(heads)) * Math.max(OTHER[1], 1 - OTHER[0] * Math.max(0, Math.cos(heads))) * mix(...stands, morph?.t ?? 1);
+    const stands = [morph?.from ?? cell, morph?.to ?? cell].map((kind) => Number(SAME[kind] === 'stand')), away = Math.max(0, Math.sin(heads)) * Math.max(OTHER[1], 1 - OTHER[0] * Math.max(0, Math.cos(heads))) * mix(...stands, morph?.t ?? 1);
     if (away) SWEEPS.forEach((much, i) => add(`tail${i + 1}`, 0, much * away, 0));
     if (mood.slack) SAGS.tail.forEach((more, i) => add(`tail${i + 1}`, 0, 0, more * mood.slack * up));
     for (const [key, sign] of [['L', 1], ['R', -1]]) {
@@ -87,6 +88,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     reach(far, -side, wave, WAVING, 0.45 * Math.sin(waved));
     add('hip', 0.18 * wave * side, 0, 0.05 * wave); // it leans into it
     add('head', -0.12 * wave * side, 0, 0);
+    if (frame.small) idling(frame.small, add);
     if (grasp && frame.meal) reachFood(turns, rest.at, grasp, frame.meal);
     return { ...facing(), pose, spread: joy };
 
@@ -114,6 +116,6 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     function facing() {
         const held = grasp && frame.meal ? frame.meal.holds : 0, cocked = Math.max(0, (mood.brow ?? 0) - 0.7) * COCK, averts = (mood.averts ?? 0) * (frame.averted ?? 1);
         const talk = (frame.mouth ?? 0) * (frame.meal ? BITES : 1 - (CALMLY + FAINTLY * (mood.slack ?? 0)) * (frame.speaks ?? 0)), tongue = tongueMoves({ lick: frame.lick ?? null, pant: joy, talk, yawns: !joy && !frame.meal && !frame.puff && !(frame.speaks > 0.1), tastes: rest.tongue?.tastes });
-        return { heading: headingOf(frame), talk: Math.max(talk, tongue.mouth), tongue, shut: cell === 'sleep' && !morph ? 1 : Math.max(frame.lid ?? 0, 0), smile: (mood.smile ?? 0) * (mood.smile > 0 ? SMILES : 0.008) + 0.006 * joy, brow: (mood.brow ?? 0) + 0.4 * held, frown: (mood.frown ?? 0) - 0.8 * held - GLAD * Math.max(0, mood.smile ?? 0) - 0.35 * joy - 0.6 * cocked, cock: cocked, slack: mood.slack ?? 0, wide: Math.min(1, 2 * (mood.pupil ?? 0) + 0.5 * joy + (frame.meal ? 0.5 : 0)), cheek: Math.max(0, mood.smile ?? 0) * CHEEK + 0.2 * joy + 0.15 * held * Math.abs(frame.meal?.chews ?? 0), glad: Math.min(1, 2 * joy), blush: mood.blush ?? 0, gaze: held ? [mix(eyeX * EYES[0] * side, AT_FOOD[0], held), mix(-eyeY * EYES[1], AT_FOOD[1], held)] : ahead || !sideways ? [averts * AVERTED[0] * side, -eyeY * EYES[1] + averts * AVERTED[1] + ((mood.averts ?? 0) - averts) * LOOKS_UP] : [eyeX * EYES[0] * side, -eyeY * EYES[1]], hop: frame.hop ?? 0, squash: frame.squash ?? 0 };
+        return { heading: heads, talk: Math.max(talk, tongue.mouth), tongue, shut: cell === 'sleep' && !morph ? 1 : Math.max(frame.lid ?? 0, 0), smile: (mood.smile ?? 0) * (mood.smile > 0 ? SMILES : 0.008) + 0.006 * joy, brow: (mood.brow ?? 0) + 0.4 * held, frown: (mood.frown ?? 0) - 0.8 * held - GLAD * Math.max(0, mood.smile ?? 0) - 0.35 * joy - 0.6 * cocked, cock: cocked, slack: mood.slack ?? 0, wide: Math.min(1, 2 * (mood.pupil ?? 0) + 0.5 * joy + (frame.meal ? 0.5 : 0)), cheek: Math.max(0, mood.smile ?? 0) * CHEEK + 0.2 * joy + 0.15 * held * Math.abs(frame.meal?.chews ?? 0), glad: Math.min(1, 2 * joy), blush: mood.blush ?? 0, gaze: held ? [mix(eyeX * EYES[0] * side, AT_FOOD[0], held), mix(-eyeY * EYES[1], AT_FOOD[1], held)] : over ? [cornerOf(to, heads) * over + eyeX * EYES[0] * (1 - over), -eyeY * EYES[1] * (1 - over) + 0.15 * over] : [sideways ? mix(eyeX * EYES[0], averts * AVERTED[0] + glance, ahead) * side : eyeX * EYES[0] * (view === 'front' ? 1 : -1) * hand + averts * AVERTED[0], -eyeY * EYES[1] + (averts * AVERTED[1] + ((mood.averts ?? 0) - averts) * LOOKS_UP) * (sideways ? ahead : 1)], hop: frame.hop ?? 0, squash: frame.squash ?? 0 };
     }
 }

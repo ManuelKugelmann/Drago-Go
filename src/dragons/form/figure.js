@@ -35,7 +35,6 @@ const WIND = 0.7; // heights in a second that the air goes by in flight
 const REACH = 1.04; // so high it stands with its horns
 const AIR = { small: { aside: 0.56, up: 1.05 }, large: { aside: 0.61, up: 1.05 } }, WINGS_UP = 0.25, WINGS_OUT = 0.75; // the same in flight, in square pictures (COMPACT and SQUARE there); when in a beat its wings are highest and reach farthest aside
 const COMPACT_ROOM = { aside: 0.57, up: 1.07 }; // of `height`, in a picture it fills (COMPACT in painted/canvas.js): what has a long tail or a high cap is a little smaller there
-const TURNS = 9, GAP = 0.1; // radians in a second at the most; a longer pause counts as so many seconds
 const fits = new WeakMap(); // form -> { way to stand or rest: how much smaller it is drawn }
 const towards = new Vector3(0, Math.sin(EYE), Math.cos(EYE)), up = [0, Math.cos(EYE), -Math.sin(EYE)], spot = new Vector3();
 
@@ -91,23 +90,11 @@ function morselOf({ morsels, form: { lights }, air }, food) {
 
 function figure(bodyNow, dragon, { height, tall, larger, small }) {
     const element = dragon.look?.element, nature = natureOf(dragon), clear = brightOf(dragon.species), whole = height * tall, side = Math.ceil(whole * ROOM);
-    let heading = null, before = 0;
     draw.reaches = [() => whole * REACH];
     draw.stride = () => { const { form } = bodyNow(); return form.stride * form.drawn * SIZE * tall; }; // of `height`, in one round of steps
     draw.glows = [];
     draw.head = { x: 0, y: 0, size: 0 };
     return draw;
-
-    /** ms: the time, for a live one: it turns round and does not jump */
-    function turnTo(goal, ms) {
-        if (heading === null || ms === undefined) heading = goal;
-        else {
-            const way = Math.atan2(Math.sin(goal - heading), Math.cos(goal - heading)), most = TURNS * Math.min(GAP, Math.max(0, (ms - before) / 1000));
-            heading += Math.max(-most, Math.min(most, way));
-        }
-        before = ms ?? 0;
-        return heading;
-    }
 
     /** The same for every picture of a way to stand or rest, moving or not. */
     function fitOf(form, { cell, flip }) {
@@ -138,14 +125,14 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
     }
 
     function draw(ctx, frame, x, floor, { ground = false, shadowed = true, lit = null, place = null, ms } = {}) {
-        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = turnTo(headingOf(frame), ms), meal = frame.meal && form.grasp(MORSEL), moves = movesOf(form.rest, frame, Math.cos(facing), nature, meal), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, aloft = fly ? flightOf(form, facing) : null, px = whole * SIZE * form.drawn * (fly ? FLYING.size * aloft.fit : small ? fitOf(form, frame) : 1), flip = frame.flip < 0 ? -1 : 1;
+        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = headingOf(frame), meal = frame.meal && form.grasp(MORSEL), moves = movesOf(form.rest, frame, Math.cos(facing), nature, meal), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, aloft = fly ? flightOf(form, facing) : null, px = whole * SIZE * form.drawn * (fly ? FLYING.size * aloft.fit : small ? fitOf(form, frame) : 1), flip = frame.flip < 0 ? -1 : 1;
         air.uniforms.fresh.value = FRESH + (frame.mood.colour ?? 0) * 0.6;
         air.uniforms.bright.value = clear + (frame.mood.light ?? 0);
         form.shadow(shadowed && !frame.fly);
         group.position.set(fly ? aloft.ahead * px * Math.sin(moves.heading + Math.PI / 2) : 0, (fly ? -FLYING.lower * px : frame.slide === undefined ? SOLES * height : 0) + frame.hop * height, 0);
         group.scale.set(px * (1 + 0.3 * moves.squash), px * (1 - moves.squash), px * (1 + 0.3 * moves.squash));
         group.rotation.y = facing;
-        const behind = fly ? Math.max(0, Math.sin(heading)) : 0;
+        const behind = fly ? Math.max(0, Math.sin(facing)) : 0;
         group.rotation.x = FLYING.above * behind;
         group.position.y += FLYING.higher * behind * px;
         const lies = restsAt(form, frame) * px; // what is nearer to the eye is seen lower: it rests so much farther back that all of it is above the line its feet stand on

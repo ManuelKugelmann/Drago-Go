@@ -8,6 +8,7 @@ import { artPath, artUrl } from '../../art.js';
 import { emit } from '../../events.js';
 import { mountDragon } from '../../dragons/canvas.js';
 import { DRINKS, KITCHEN_TEXT as TEXT, SOUPS, orderChapter } from '../../data/kitchen.js';
+import { sightsOf } from '../../motion-steps.js';
 import { READ_MISSED, READ_RIGHT, pause } from '../../pause.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
@@ -18,6 +19,7 @@ import { lights } from '../../kit/lights.js';
 import { FULL, NEEDED, ORDERS, PER_MEAL, isWon, newRound, stir, worked } from './rules.js';
 import { tapOn } from '../hand.js';
 import { hangPainting } from '../place.js';
+import { boxOf } from '../zoom.js';
 import { SCOOP_ARTS, goodThing, scoopThing } from './scoops.js';
 
 const STIR = 700; // ms the spoon goes round
@@ -25,6 +27,7 @@ const FLIGHT = 340; // ms a scoop flies into the pot
 const SHOWN = 520; // ms from scoop to scoop when a way is shown
 const MEAL = 2800; // ms the dragon eats
 const TRIES = 3; // tries until a way is shown
+const LOOK_REACH = 220; // px at which the dragon looks fully at a thing
 const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { ownDragon: true, quiet: true }; // the painting hangs here, larger than the window: what moves in it, too
@@ -63,6 +66,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     const watch = new MutationObserver(() => { if (!root.isConnected) { live.destroy(); painting.stop(); watch.disconnect(); } });
     const after = (ms, work) => setTimeout(() => { if (root.isConnected) work(); }, ms); // the game may be closed meanwhile
     const order = () => orders[current];
+    const glances = () => live.set({ sights: sightsOf(boxOf($('.kitchen-dragon')), [potView, scoops].map(boxOf), LOOK_REACH) }); // at the pot and at what lies on the table
 
     function showPot() {
         const { unit, step, scoops: ready } = order();
@@ -73,6 +77,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         $('.kitchen-in').classList.toggle('none', !pot.length);
         potView.classList.toggle('filled', pot.length > 0);
         $('.kitchen-back').disabled = $('.kitchen-stir').disabled = busy || !pot.length;
+        after(50, glances); // once everything lies where it belongs
     }
 
     /** The colour of what is poured or cooked; without one it is as painted. */

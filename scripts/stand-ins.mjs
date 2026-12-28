@@ -16,10 +16,10 @@ const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
 /** Runs in the page: one kind as the bytes of its picture, in base64. */
 async function drawn(species, look, share, quality) {
-    const [{ figuresOf }, { KIND_FORMS }, { DRAWN }, { MOODS }, { stillFrame }, { tallOf }] = await Promise.all(['form/figure.js', '../data/dragonForms.js', 'painted/stand-in.js', '../data/dragonMoods.js', 'painted/motion.js', 'painted/body.js'].map((file) => import(new URL(`/src/dragons/${file}`, location.origin).href)));
+    const [{ figuresOf }, { KIND_FORMS }, { DRAWN }, { MOODS }, { stillFrame }, { tallOf }, { HOME }] = await Promise.all(['form/figure.js', '../data/dragonForms.js', 'painted/stand-in.js', '../data/dragonMoods.js', 'painted/motion.js', 'painted/body.js', 'form/neck.js'].map((file) => import(new URL(`/src/dragons/${file}`, location.origin).href)));
     const { floor, height, growth } = DRAWN, wide = DRAWN.wide * share, high = DRAWN.high * share, canvas = Object.assign(document.createElement('canvas'), { width: wide, height: high });
     const figures = await figuresOf({ species, seed: 1, look: {} }, KIND_FORMS[species], { growth });
-    figures.make({ height: high * height, growth })(canvas.getContext('2d'), { ...stillFrame(look), mood: { ...MOODS[look.mood], blush: 0 }, ahead: look.mood !== 'sleepy', sign: null }, wide / 2, high * floor, { ground: true, shadowed: false });
+    figures.make({ height: high * height, growth })(canvas.getContext('2d'), { ...stillFrame(look), mood: { ...MOODS[look.mood], blush: 0 }, ahead: look.mood !== 'sleepy', ...(look.mood === 'sleepy' ? {} : { gaze: { eye: [HOME, 0], head: [HOME, 0] } }), sign: null }, wide / 2, high * floor, { ground: true, shadowed: false });
     const blob = await new Promise((done) => { canvas.toBlob(done, 'image/webp', quality); }), bytes = new Uint8Array(await blob.arrayBuffer());
     figures.drop();
     return btoa(Array.from(bytes, (one) => String.fromCharCode(one)).join(''));
