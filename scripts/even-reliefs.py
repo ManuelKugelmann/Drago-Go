@@ -4,6 +4,7 @@
 
 Works on public/art/deep/<place>.json as cut-places.py or widen-caves.py wrote it: run it once after them, not twice, each time makes it flatter.
 The ground stays as it is, dragons and things stand on it. The places of cut-places.py that are one body have the same as `drawn` there.
+For the sand cavern scripts/mend-sand-nest.py follows after it: its right nest is made one stone there, in the layers and in the relief.
 """
 import base64, json, sys
 from pathlib import Path
