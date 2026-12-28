@@ -95,7 +95,20 @@ function plant(track, random) {
         const side = pick(random, [-1, 1]), from = (i ? track.stops[i - 1] : 0) + 26, kind = random();
         for (let k = 0; k < integer(random, 7, 10); k++) track.things.push({ z: from + k * 7, x: side * (HALF + 1.5), kind, size: 1, near: true, row: true, flip: false });
     }
+    track.things.push(...banks(track, end));
     track.things.sort((a, b) => a.z - b.z);
+}
+
+const BANK = 3.4; // metres from one piece of the bank to the next: they reach over each other
+const spread = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+// What grows on both edges of the way, all along it. Seen only in a land that has pictures for it (rim), and not by chance: everything else stands where it stood.
+function banks({ stops }, end) {
+    const made = [];
+    for (const side of [-1, 1]) for (let z = 3, n = side * 500; z < end; z += BANK, n++) {
+        if (stops.some((stop) => Math.abs(z - stop) < 3.5)) continue; // the posts of a gate
+        made.push({ z: z + spread(n), x: side * (HALF + 1.05 + 0.7 * spread(n + 0.3)), kind: spread(n + 0.6), size: 0.8 + 0.45 * spread(n + 0.8), near: true, rim: true, flip: spread(n + 0.1) < 0.5 });
+    }
+    return made;
 }
 
 const at = (list, z) => { const i = Math.max(0, Math.min(list.length - 2, Math.floor(z / SEGMENT))), t = Math.min(1, Math.max(0, z / SEGMENT - i)); return list[i] + (list[i + 1] - list[i]) * t; };

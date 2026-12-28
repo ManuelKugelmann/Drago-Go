@@ -1,7 +1,9 @@
 // The pictures of the course, made ready once: every painted sprite in three sizes, the far ones paler and softer,
 // so a frame only copies. A picture that does not load is drawn by code instead.
 import { artPath } from '../../art.js';
+import { RACE_GROUPS } from '../../data/raceGroups.js';
 import { turnLeaves } from './autumn.js';
+import { growTogether } from './together.js';
 
 const WAIT_MS = 2500; // a race never waits longer than this for its pictures
 const SIZES = [192, 88, 36]; // px, for near, middle and far
@@ -66,8 +68,9 @@ const DRAWN = {
 };
 const standIn = (name) => (/palm/.test(name) ? 'palm' : /desert-bush/.test(name) ? 'cactus' : /tree|fir/.test(name) ? 'tree' : /rock|boulder|crystal|heap|spikes/.test(name) ? 'stone' : 'leaves');
 
-/** One thing beside the way: [near, middle, far] canvases, each square with the foot at the bottom centre. look: 'autumn' | 'sunk' | none. */
+/** One thing beside the way: [near, middle, far] canvases with the foot at the bottom centre; a group (raceGroups.js) has its own shape, all others are square. look: 'autumn' | 'sunk' | none. */
 async function prepare(name, look, haze) {
+    if (RACE_GROUPS[name]) return inSizes(await growTogether(RACE_GROUPS[name], picture, haze), haze);
     const image = await picture(name);
     const whole = sheet(192, 192), ctx = whole.getContext('2d');
     ctx.lineJoin = ctx.lineCap = 'round';
@@ -82,23 +85,28 @@ async function prepare(name, look, haze) {
     }
     else DRAWN[standIn(name)](ctx);
     if (look === 'autumn') { const all = ctx.getImageData(0, 0, 192, 192); turnLeaves(all.data); ctx.putImageData(all, 0, 0); }
+    return inSizes(whole, haze);
+}
+
+// The same picture for near, middle and far, the far ones in haze.
+function inSizes(whole, haze) {
     let from = whole;
-    return SIZES.map((side, i) => {
-        const canvas = sheet(side, side), into = canvas.getContext('2d');
+    return SIZES.map((size, i) => {
+        const side = Math.round((whole.width * size) / SIZES[0]), high = Math.round((whole.height * size) / SIZES[0]), canvas = sheet(side, high), into = canvas.getContext('2d');
         into.imageSmoothingQuality = 'high';
-        into.drawImage(from, 0, 0, side, side);
+        into.drawImage(from, 0, 0, side, high);
         from = canvas;
-        const veiled = sheet(side, side), over = veiled.getContext('2d');
+        const veiled = sheet(side, high), over = veiled.getContext('2d');
         over.drawImage(canvas, 0, 0);
         over.globalCompositeOperation = 'source-atop';
         over.globalAlpha = VEIL[i];
         over.fillStyle = haze;
-        over.fillRect(0, 0, side, side);
+        over.fillRect(0, 0, side, high);
         return veiled;
     });
 }
 
-/** Everything that grows in a land: { plants, far, row } with entries { sizes, wide, until }; `until` is where its share of 0..1 ends. */
+/** Everything that grows in a land: { plants, far, row, rim } (rim: null where it has none) with entries { sizes, wide, until }; `until` is where its share of 0..1 ends. */
 export async function preparePlants(land) {
     const made = new Map();
     const of = (name, look) => { const key = `${name}|${look ?? ''}`; if (!made.has(key)) made.set(key, prepare(name, look, land.haze)); return made.get(key); };
@@ -107,9 +115,9 @@ export async function preparePlants(land) {
         let until = 0;
         return Promise.all(entries.map(async ([name, wide, often, look]) => { until += often / all; const end = until; return { sizes: await of(name, look), wide, until: end }; }));
     };
-    const [plants, far, row] = await Promise.all([list(land.plants), list(land.far), of(land.row[0])]);
-    return { plants, far, row: { sizes: row, wide: land.row[1] } };
+    const [plants, far, row, rim] = await Promise.all([list(land.plants), list(land.far), of(land.row[0]), land.rim ? list(land.rim) : null]);
+    return { plants, far, row: { sizes: row, wide: land.row[1] }, rim };
 }
 
 /** The size to draw from for `px` device pixels. */
-export const fitting = (sizes, px) => (px > SIZES[1] * 1.15 ? sizes[0] : px > SIZES[2] * 1.2 ? sizes[1] : sizes[2]);
+export const fitting = (sizes, px) => (px > sizes[1].width * 1.15 ? sizes[0] : px > sizes[2].width * 1.2 ? sizes[1] : sizes[2]);

@@ -151,16 +151,16 @@ export function drawGround(ctx, view, levels, haze) {
 
 const FADES = { until: SEEN - 8, over: 34 }; // metres from the eye at which a standing picture is gone, and over how many it goes
 
-/** A square picture standing on the ground at the projected spot, cut off where a hill hides its foot. shown: so much of it, 0..1 (cover.js). */
-export function drawStanding(ctx, view, spot, sizes, wide, flip, shown = 1) {
+/** A picture standing on the ground at the projected spot, cut off where a hill hides its foot. shown: so much of it, 0..1 (cover.js); until: metres from the eye at which it is gone. */
+export function drawStanding(ctx, view, spot, sizes, wide, flip, shown = 1, until = FADES.until) {
     const side = wide * spot.scale, left = spot.x - side / 2;
-    if (left > view.width || left + side < 0) return;
-    const foot = spot.y + side * 0.03, top = foot - side, seen = Math.min(1, (spot.clip - top) / side);
+    if (left > view.width || left + side < 0 || spot.depth >= until) return;
+    const image = fitting(sizes, side * view.ratio), high = (side * image.height) / image.width;
+    const foot = spot.y + side * 0.03, top = foot - high, seen = Math.min(1, (spot.clip - top) / high);
     if (seen <= 0) return;
-    const image = fitting(sizes, side * view.ratio);
-    ctx.globalAlpha = shown * Math.min(1, (FADES.until - spot.depth) / FADES.over, (spot.depth - NEAREST + 0.4) / 1.2);
+    ctx.globalAlpha = shown * Math.min(1, (until - spot.depth) / Math.min(FADES.over, until / 3), (spot.depth - NEAREST + 0.4) / 1.2);
     if (flip) { ctx.save(); ctx.translate(spot.x * 2, 0); ctx.scale(-1, 1); }
-    ctx.drawImage(image, 0, 0, image.width, image.height * seen, left, top, side, side * seen);
+    ctx.drawImage(image, 0, 0, image.width, image.height * seen, left, top, side, high * seen);
     if (flip) ctx.restore();
     ctx.globalAlpha = 1;
 }
