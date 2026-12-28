@@ -1,13 +1,15 @@
-// The same picture without WebGL (src/games/ember/gl.js), for a browser that gives none: the valley in light, a grey copy
-// cut off at the line, and the sparks as small pictures laid on top. Plainer and slower, but the game can be played.
-import { ACROSS, CELL, SLEEPY } from './sprites.js';
+// The same picture without WebGL (src/games/ember/gl.js), for a browser that gives none: the valley in light, a dull, dark copy
+// cut off at the line (the void), and the sparks as small pictures laid on top. Plainer and slower, but the game can be played.
+import { ACROSS, CELL, SHADED } from './sprites.js';
 import { COLUMNS } from './flow.js';
 import { FLOATS } from './gl.js';
 import { inHour } from '../hour.js';
 
 const MOST = 450; // sparks: every so many-th is left out beyond that
-const SOFT = 14; // px: how far the grey thins out into the light
-const SHADE = 'rgb(50 48 78 / 0.3)'; // the grey of the copy, thin
+const SOFT = 20; // px: how far the void thins out into the light
+const SHADE = 'rgb(44 36 62 / 0.17)'; // the tone of the copy, thin
+const BANDS = [3, 2.25, 1.5, 0.75]; // widths of the faint bands the void ends in, in SOFT
+const DULL = 'rgb(44 36 62 / 0.78)'; // what lies over the valley in the void: violet, with a little green left of the grass
 
 export function createPlainPainter(canvas, sheet, tints) {
     const ctx = canvas.getContext('2d');
@@ -21,11 +23,17 @@ export function createPlainPainter(canvas, sheet, tints) {
             made = document.createElement('canvas');
             made.width = made.height = CELL;
             const paint = made.getContext('2d');
-            paint.drawImage(sheet, (cell % ACROSS) * CELL, Math.floor(cell / ACROSS) * CELL, CELL, CELL, 0, 0, CELL, CELL);
-            paint.globalCompositeOperation = 'source-atop';
-            paint.globalAlpha = cell === SLEEPY ? 0.4 : 0.8; // its face stays to be seen
+            const stamp = () => paint.drawImage(sheet, (cell % ACROSS) * CELL, Math.floor(cell / ACROSS) * CELL, CELL, CELL, 0, 0, CELL, CELL);
+            stamp();
+            const shaded = SHADED.includes(cell); // the void: its grey makes the tone darker, as in the shader
+            paint.globalCompositeOperation = shaded ? 'multiply' : 'source-atop';
+            paint.globalAlpha = shaded ? 1 : 0.8;
             paint.fillStyle = `rgb(${[0, 1, 2].map((i) => Math.round(tints[tint * 3 + i] * 255)).join(' ')})`;
             paint.fillRect(0, 0, CELL, CELL);
+            if (shaded) { // multiplying has filled the whole picture: cut its shape out again
+                paint.globalCompositeOperation = 'destination-in';
+                stamp();
+            }
             tinted.set(key, made);
         }
         return made;
@@ -41,7 +49,7 @@ export function createPlainPainter(canvas, sheet, tints) {
             dull.height = valley.height;
             const paint = dull.getContext('2d');
             paint.drawImage(valley, 0, 0);
-            paint.fillStyle = 'rgb(50 48 78 / 0.72)';
+            paint.fillStyle = DULL;
             paint.fillRect(0, 0, dull.width, dull.height);
         },
         draw({ sparks, count, bright }, flow) {
@@ -58,11 +66,11 @@ export function createPlainPainter(canvas, sheet, tints) {
             for (let i = 0; i < COLUMNS; i++) ctx.lineTo((width * (i + 0.5)) / COLUMNS, edge(i));
             ctx.lineTo(width + left + SOFT, edge(COLUMNS - 1));
             ctx.lineTo(width + left + SOFT, -SOFT);
-            // the grey ends in two faint bands on the light's side instead of at a ruler's edge; the copy covers their other half
+            // the void ends in faint bands on the light's side instead of at a ruler's edge; the copy covers their other half
             ctx.lineJoin = 'round';
             ctx.strokeStyle = SHADE;
-            for (const wide of [SOFT * 2, SOFT]) {
-                ctx.lineWidth = wide;
+            for (const wide of BANDS) {
+                ctx.lineWidth = wide * SOFT;
                 ctx.stroke();
             }
             ctx.clip();
