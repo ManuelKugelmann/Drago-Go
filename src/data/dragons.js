@@ -63,9 +63,12 @@ export const SPECIES = [
 
 // roll: 0..1 from the spawn. category: from the terrain under the dragon; without one
 // (or with one this file does not know) every species can appear that has no rules of its own.
-export function pickSpecies(roll, category) {
+// near: ids of the species seen around there, one for every dragon. Of those that can appear the ones seen least do, so that twins do not stand side by side.
+export function pickSpecies(roll, category, near = []) {
   const matching = SPECIES.filter((species) => species.category === category);
   const pool = matching.length > 0 ? matching : SPECIES.filter((species) => !CATEGORIES[species.category].apart);
+  const seen = pool.map(({ id }) => near.filter((other) => other === id).length), least = Math.min(...seen);
+  const free = pool.filter((_, i) => seen[i] === least);
   const share = Math.min(Math.max(Number(roll) || 0, 0), 1);
-  return pool[Math.min(Math.floor(share * pool.length), pool.length - 1)];
+  return free[Math.min(Math.floor(share * free.length), free.length - 1)];
 }
