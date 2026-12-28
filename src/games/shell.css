@@ -10,7 +10,7 @@
     position: absolute;
     inset: 0;
     isolation: isolate; /* some games lay their picture behind everything else in here */
-    overflow-y: auto;
+    overflow: hidden auto; /* what reaches over the glass at the sides is cut: a game is never moved sideways */
     --game-side: 16px; /* the free edge left and right; a game that reaches to the glass takes it back by this */
     padding: max(12px, env(safe-area-inset-top)) var(--game-side) max(16px, env(safe-area-inset-bottom));
     display: flex;
