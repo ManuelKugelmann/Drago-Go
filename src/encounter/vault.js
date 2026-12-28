@@ -26,16 +26,17 @@ export async function underVault(painting, id, wide) {
     return done;
 }
 
-/** For the flat picture of the place: the vault, and before it what stands near in the painting. -> elements */
-export function vaultSheets(id) {
-    const { sky, down, upright: [from, to], tint } = VAULT[id], sheet = (name) => Object.assign(document.createElement('div'), { className: name });
-    const vault = sheet('encounter-vault'), near = sheet('encounter-near'), seen = to - from;
+/** For the flat picture of the place: the vault, and before it what stands near in the painting; wide: over the one for wide windows, where nothing does. -> elements */
+export function vaultSheets(id, wide = false) {
+    const { sky, tint, ...seen } = VAULT[id], [from, to] = wide ? seen.wide : seen.upright, down = (wide && seen.low) || seen.down, sheet = (name) => Object.assign(document.createElement('div'), { className: name });
+    const vault = sheet('encounter-vault'), near = sheet('encounter-near'), share = to - from;
     vault.style.height = `${down * 100}%`;
     vault.style.backgroundImage = artUrl('encounter/vault');
-    vault.style.backgroundSize = `${100 / seen}% 100%`;
-    vault.style.backgroundPosition = `${(from / (1 - seen)) * 100}% 0`;
+    vault.style.backgroundSize = `${100 / share}% 100%`;
+    vault.style.backgroundPosition = `${share < 1 ? (from / (1 - share)) * 100 : 0}% 0`;
     if (tint) vault.style.backgroundColor = tint;
-    vault.style.setProperty('--sky', artUrl(`encounter/sky-${sky}`));
+    vault.style.setProperty('--sky', artUrl(`encounter/sky-${sky}${wide ? '-wide' : ''}`));
+    if (wide) return [vault];
     near.style.backgroundImage = artUrl(`deep/${id}-near`);
     return [vault, near];
 }

@@ -29,7 +29,20 @@
 /* the flat stone under the feet where the painted ground carries nothing (scene.js): left, top are the middle of its upper side */
 .encounter-stone { position: absolute; translate: -50% calc(-100% * var(--stands)); }
 .encounter-stone img { display: block; width: 100%; }
-.encounter-stone .encounter-stone-water { position: absolute; left: 50%; top: 20%; width: calc(100% * var(--washes)); translate: -50%; }
+/* its picture is grey: it takes on the colour of the water it lies in */
+.encounter-stone-water {
+    position: absolute;
+    left: 50%;
+    top: 20%;
+    width: calc(100% * var(--washes));
+    aspect-ratio: 420 / 150;
+    translate: -50%;
+    background-image: var(--art);
+    background-size: 100% 100%;
+    background-blend-mode: overlay;
+    -webkit-mask: var(--art) 0 0 / 100% 100% no-repeat;
+    mask: var(--art) 0 0 / 100% 100% no-repeat;
+}
 .encounter-stone.drawn { aspect-ratio: 2.8; border-radius: 50%; background: radial-gradient(60% 60% at 45% 35%, #b7c6c0, #6c817d); }
 .encounter-stone.drawn .encounter-stone-top { display: none; }
 

@@ -57,22 +57,22 @@ export function mostSeen({ width, height, top = TOP }) {
     return { wide: most(seenBy), across: most(({ window }) => window.right - window.left), top: most(({ window }) => window.top, both), bottom: -most(({ window }) => -window.bottom, both) };
 }
 
-const PAINTING = 768 / 1344; // width by height of the painted places
+const PAINTING = 768 / 1344; // width by height of the painted places, held upright
 const DEEP = 0.04; // so far into its ground the dragon stands, share of the painting
 const SPARE = 1.05; // it breathes a little and must not show an edge
 
-const WIDER = 1.15; // so much larger at most the painting is hung to bring level ground under the feet: it gets softer with it
+const WIDER = { upright: 1.15, wide: 1.4 }; // so much larger at most a painting is hung to bring level ground under the feet: it gets softer with it, and a wide one has points to spare
 const RIM = (1 - 1 / SPARE) / 2; // so much of its width stays outside the screen at each side when it is moved
 
 /**
  * Where the flat painting hangs so that it covers the screen and its ground lies under the feet. floor, level: of data/scenes.js; x: of the feet.
  * It hangs in the middle; where the ground there is not level it moves sideways, and grows a little, until the nearest level piece lies under the feet.
- * -> px, and off: no level ground could be brought there, it hangs as it would without `level`
+ * painting: its width by its height. -> px, and off: no level ground could be brought there, it hangs as it would without `level`
  */
-export function hang({ width, height, feet, floor, x = width / 2, level = null }) {
+export function hang({ width, height, feet, floor, x = width / 2, level = null, painting = PAINTING }) {
     const stand = floor + DEEP;
-    const high = Math.max(feet / stand, (height - feet) / (1 - stand), width / PAINTING) * SPARE, wide = high * PAINTING;
-    const hung = (left, across) => ({ left, top: feet - (stand * across) / PAINTING, width: across, height: across / PAINTING });
+    const high = Math.max(feet / stand, (height - feet) / (1 - stand), width / painting) * SPARE, wide = high * painting;
+    const hung = (left, across) => ({ left, top: feet - (stand * across) / painting, width: across, height: across / painting });
     const under = (x - (width - wide) / 2) / wide; // what lies under the feet as it hangs in the middle
     if (!level || level.some(([from, to]) => under >= from && under <= to)) return { ...hung((width - wide) / 2, wide), off: false };
     const ways = level.map(([from, to]) => {
@@ -80,7 +80,7 @@ export function hang({ width, height, feet, floor, x = width / 2, level = null }
         return { spot, across: Math.max(wide, spot > RIM ? x / (spot - RIM) : Infinity, spot < 1 - RIM ? (width - x) / (1 - spot - RIM) : Infinity) };
     });
     const { spot, across } = ways.reduce((best, way) => (way.across < best.across ? way : best));
-    return across > wide * WIDER ? { ...hung((width - wide) / 2, wide), off: true } : { ...hung(x - spot * across, across), off: false };
+    return across > wide * (painting > 1 ? WIDER.wide : WIDER.upright) ? { ...hung((width - wide) / 2, wide), off: true } : { ...hung(x - spot * across, across), off: false };
 }
 
 /** Between two frames, t from 0 to 1. */

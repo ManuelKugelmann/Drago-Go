@@ -5,13 +5,13 @@ import { LIGHTS } from '../data/light.js';
 import { PLACES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { VAULT_SKY } from '../data/vault.js';
-import { hang } from './frame.js';
+import { hang, isWide } from './frame.js';
 import { floatingMotes } from './motes.js';
 import { vaultSheets } from './vault.js';
 
 const { stones: [STONE], drift: WATER } = PLACES.water; // the flat stone of the meeting at the water, and the water round it
 
-/** The flat stone a dragon stands on where the painted ground carries nothing; washed: with the water before its front. It lies in the painting and takes its light. */
+/** The flat stone a dragon stands on where the painted ground carries nothing; washed: the colour of the water before its front, or none. It lies in the painting and takes its light. */
 function flatStone(washed) {
     const stone = document.createElement('div'), picture = (art, name) => Object.assign(new Image(), { src: artPath(art), className: name, alt: '', draggable: false });
     stone.className = 'encounter-stone';
@@ -20,7 +20,12 @@ function flatStone(washed) {
     stone.style.setProperty('--washes', WATER.wide);
     stone.append(picture(STONE.art, 'encounter-stone-top'));
     stone.firstChild.addEventListener('error', () => stone.classList.add('drawn')); // without its painting: a plain grey one
-    if (washed) stone.append(picture(WATER.art, 'encounter-stone-water'));
+    if (washed) {
+        const water = Object.assign(document.createElement('div'), { className: 'encounter-stone-water' });
+        water.style.setProperty('--art', artUrl(WATER.art));
+        water.style.backgroundColor = washed;
+        stone.append(water);
+    }
     return stone;
 }
 
@@ -37,8 +42,8 @@ export function buildScene(id, light = LIGHTS.day, vaulted = false) {
     box.style.setProperty('--scene-ground', scene.ground);
     const backdrop = document.createElement('div');
     backdrop.className = 'encounter-backdrop';
-    if (scene.art) backdrop.style.setProperty('--art', artUrl(scene.art));
-    if (vaulted) backdrop.append(...vaultSheets(id));
+    backdrop.append(Object.assign(document.createElement('div'), { className: 'encounter-sheets' })); // what lies over the painting: the vault, and what stands near
+    if (vaulted) box.dataset.vaulted = '';
     if (scene.stone) backdrop.append(flatStone(scene.washed));
     if (light !== LIGHTS.day) {
         const [r, g, b, faded = 0] = light.place;
@@ -49,7 +54,7 @@ export function buildScene(id, light = LIGHTS.day, vaulted = false) {
         if (light.lamps) {
             const lamps = document.createElement('div');
             lamps.className = 'encounter-lamps';
-            lamps.style.setProperty('--art', artUrl(light.lamps));
+            lamps.dataset.lamps = light.lamps;
             backdrop.append(lamps);
         }
     }
@@ -57,13 +62,26 @@ export function buildScene(id, light = LIGHTS.day, vaulted = false) {
     return box;
 }
 
+// The painting for a window of this shape, and what goes with it. scene: of data/scenes.js; broad: the one for wide windows
+function paint(box, scene, broad) {
+    const id = box.dataset.scene, backdrop = box.querySelector('.encounter-backdrop'), lamps = backdrop.querySelector('.encounter-lamps'), vaulted = 'vaulted' in box.dataset;
+    const near = broad && scene.wide.near ? [Object.assign(document.createElement('div'), { className: 'encounter-near' })] : [];
+    for (const sheet of near) sheet.style.backgroundImage = artUrl(`deep/${id}-wide-near`);
+    if (broad || scene.art) backdrop.style.setProperty('--art', artUrl(broad ? `deep/${id}-wide-behind` : scene.art));
+    backdrop.querySelector('.encounter-sheets').replaceChildren(...(vaulted ? vaultSheets(id, broad) : []), ...near);
+    lamps?.style.setProperty('--art', artUrl(`${lamps.dataset.lamps}${broad ? '-wide' : ''}`));
+    box.dataset.painted = broad ? 'wide' : 'upright';
+}
+
 /** Hangs the picture so that level ground lies under the dragon, or a flat stone where there is none. frame: of frameFor, where its feet are. */
 export function standOn(box, frame) {
     const scene = SCENES[box.dataset.scene], backdrop = box.querySelector('.encounter-backdrop'), stone = backdrop.querySelector('.encounter-stone');
-    const { off, ...at } = hang({ width: box.clientWidth, height: box.clientHeight, feet: frame.y, x: frame.x, floor: scene.before ?? scene.floor, level: scene.level });
+    const { clientWidth: width, clientHeight: height } = box, broad = Boolean(scene.wide) && isWide(width, height), { floor, before = floor, level, stone: lies } = broad ? scene.wide : scene;
+    if (box.dataset.painted !== (broad ? 'wide' : 'upright')) paint(box, scene, broad);
+    const { off, ...at } = hang({ width, height, feet: frame.y, x: frame.x, floor: before, level, ...(broad ? { painting: scene.wide.shape } : {}) });
     const px = (lengths, style) => { for (const [side, length] of Object.entries(lengths)) style[side] = `${length}px`; };
     px(at, backdrop.style);
     if (!stone) return;
-    stone.hidden = scene.stone === 'unlevel' && !off;
+    stone.hidden = !lies || (lies === 'unlevel' && !off);
     px({ left: frame.x - at.left, top: frame.y - at.top, width: STONE.wide * frame.unit }, stone.style); // the middle of its upper side, in the painting
 }
