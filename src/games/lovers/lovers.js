@@ -49,7 +49,8 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         }));
         arrive([...stones.children]);
         picked = null;
-        say(`${LOVERS_TEXT.ask(whole(target))} (${game.current + 1} von ${game.boards.length})`);
+        const which = `(${game.current + 1} von ${game.boards.length})`;
+        say([`${LOVERS_TEXT.ask(whole(target))} ${which}`, `${LOVERS_TEXT.askShort(whole(target))} ${which}`]);
         const lines = LOVERS_TEXT.steps(whole(target));
         teach.steps(() => {
             const one = board().stones.findIndex((_, index) => !game.gone.includes(index) && partnerOf(index) >= 0); // a stone that still has its partner
@@ -65,7 +66,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         locked = false;
         if (!game.done) return show();
         const won = isWon(game);
-        finish(won, won ? LOVERS_TEXT.won(friend.name) : LOVERS_TEXT.again(game.wrong, WRONG_ALLOWED, friend.name));
+        finish(won, won ? LOVERS_TEXT.won(friend.name) : [LOVERS_TEXT.again(game.wrong, WRONG_ALLOWED, friend.name), LOVERS_TEXT.againShort(game.wrong, WRONG_ALLOWED)]);
     }
 
     /** The first stone still there that is in love with this one. */

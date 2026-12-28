@@ -63,4 +63,5 @@ export const MAZE_TEXT = {
     then: (number) => `Wir tragen die ${number}. Tippe die helle Höhle an!`,
     won: (right, all) => `Durch die ganze Höhle! ${right} von ${all} Lampen leuchten.`,
     lost: (right, all, name, needed) => `${right} von ${all} Lampen leuchten. ${name} geht gern noch einmal mit dir hinein. Schaffst du ${needed}?`,
+    lostShort: (right, all, needed) => `${right} von ${all} Lampen leuchten. Schaffst du ${needed}?`, // where the bubble is small
 };
