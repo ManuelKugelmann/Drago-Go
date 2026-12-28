@@ -1,7 +1,9 @@
 // The natural ground as clods (src/land/clods.js): shapes, the cell under a point, edges, outlines.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createClods, outlinesOf } from '../src/land/clods.js';
+import { createClods, maskOf, outlinesOf as outlinesIn } from '../src/land/clods.js';
+
+const outlinesOf = (shapeOf, box, has) => outlinesIn(shapeOf, box, maskOf(box, has));
 import { chance } from '../src/land/ground.js';
 import { CLODS } from '../src/data/land.js';
 

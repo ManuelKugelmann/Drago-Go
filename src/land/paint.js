@@ -5,7 +5,7 @@ import { CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
 import { fidelity } from '../fidelity.js';
 import { createBehind } from './behind.js';
 import { cellAt, isGround } from './cells.js';
-import { createClods, outlinesOf } from './clods.js';
+import { createClods, maskOf, outlinesOf } from './clods.js';
 import { cornerOf, rimsOf, shapesOf } from './corners.js';
 import { chance } from './ground.js';
 import { createPainted } from './painted.js';
@@ -64,6 +64,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
         part === 'glow' || part === 'tile' ? colour : Array.isArray(colour) ? colour.map((one) => inLight(one, kind)) : inLight(colour, kind)]))]));
     const behind = createBehind({ time, light: light.place, white, snowLight, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
     const painted = createPainted({ light: light.things, changed }), stood = createStood({ light: light.things, changed });
+    const outlines = new Map(); // name -> { box, mask, rings }: the outlines of the last picture, in cells as they are pushed; they stay while the land and the cells in the window do
     let shown = null; // the land of the last picture: what a point of the canvas means follows from what is drawn there
     let wide = 0, high = 0, left = 0, top = 0, near = 1; // of the window, px as the land is drawn; where the land's nought lies in it; near: how large the land is seen, 1 or less
 
@@ -78,13 +79,18 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
         }
         return at;
     }
-    /** A point of the land (cells) on the screen (px), pushed like the grid around it. */
-    function spotOf(x, y) {
+    /** Where a point of the land is pushed to like the grid around it, in cells. */
+    function pushedTo(x, y) {
         const i = Math.floor(x * 2), j = Math.floor(y * 2), across = x * 2 - i, down = y * 2 - j, a = knot(i, j);
-        if (!across && !down) return [left + a[0] * CELL, top + a[1] * CELL]; // most points of the pieces are corners of the half grid themselves
+        if (!across && !down) return a; // most points of the pieces are corners of the half grid themselves
         const b = knot(i + 1, j), c = knot(i, j + 1), d = knot(i + 1, j + 1);
         const part = (n) => (a[n] * (1 - across) + b[n] * across) * (1 - down) + (c[n] * (1 - across) + d[n] * across) * down;
-        return [left + part(0) * CELL, top + part(1) * CELL];
+        return [part(0), part(1)];
+    }
+    /** A point of the land (cells) on the screen (px). */
+    function spotOf(x, y) {
+        const at = pushedTo(x, y);
+        return [left + at[0] * CELL, top + at[1] * CELL];
     }
     /** The cell that is drawn under a point of the canvas: back through the push, then the clod there; a built piece is its square of the net, and lies on top. */
     function cellOf(x, y) {
@@ -129,23 +135,34 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
         canvas.dataset.lies = `${left * near} ${top * near} ${CELL * near}`; // for a robot that has to find a cell: where the land's nought is, and how large a cell
     }
 
-    /** All clods of one mask as the pen's path: one outline round them, rounded through the middles of its edges. rise: px it stands higher. */
-    function clodsPath(box, has, rise = 0) {
+    /**
+     * All clods of one mask as the pen's path: one outline round them, rounded through the middles of its edges. rise: px it stands higher.
+     * name: under which the outline is kept: while the land is only moved the same clods are asked for in every picture.
+     */
+    function clodsPath(box, has, rise = 0, name = null) {
+        const mask = maskOf(box, has), old = name && outlines.get(name);
+        const same = old && old.box.left === box.left && old.box.right === box.right && old.box.top === box.top && old.mask.length === mask.length && old.mask.every((one, n) => one === mask[n]);
+        const rings = same ? old.rings : outlinesOf(clods.shapeOf, box, mask).map((ring) => ring.map(([x, y]) => pushedTo(x, y)));
+        if (name && !same) outlines.set(name, { box, mask, rings });
+        const far = top - rise;
         pen.beginPath();
-        for (const ring of outlinesOf(clods.shapeOf, box, has)) {
-            const spots = ring.map(([x, y]) => spotOf(x, y)), last = spots.length - 1;
-            pen.moveTo((spots[last][0] + spots[0][0]) / 2, (spots[last][1] + spots[0][1]) / 2 - rise);
+        for (const ring of rings) {
+            const last = ring.length - 1;
+            let x = left + ring[last][0] * CELL, y = far + ring[last][1] * CELL, nextX = left + ring[0][0] * CELL, nextY = far + ring[0][1] * CELL;
+            pen.moveTo((x + nextX) / 2, (y + nextY) / 2);
             for (let n = 0; n <= last; n++) {
-                const [x, y] = spots[n], [nextX, nextY] = spots[n === last ? 0 : n + 1];
-                pen.quadraticCurveTo(x, y - rise, (x + nextX) / 2, (y + nextY) / 2 - rise);
+                x = nextX; y = nextY;
+                const next = ring[n === last ? 0 : n + 1];
+                nextX = left + next[0] * CELL; nextY = far + next[1] * CELL;
+                pen.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
             }
             pen.closePath();
         }
     }
-    /** All clods of one mask, as one filled path, with the kind's painted tile or its colour, or with `fill`. rim: inside its outline it is a little darker, in its own tone. */
-    function soil(box, has, kind, { rim = true, rise = 0, fill = null } = {}) {
+    /** All clods of one mask, as one filled path, with the kind's painted tile or its colour, or with `fill`. rim: inside its outline it is a little darker, in its own tone. as: the name its outline is kept under, if not the kind's. */
+    function soil(box, has, kind, { rim = true, rise = 0, fill = null, as = kind } = {}) {
         const look = looks[kind];
-        clodsPath(box, has, rise);
+        clodsPath(box, has, rise, as);
         pen.fillStyle = fill ?? tiles(kind, left, top) ?? look.fill;
         pen.fill();
         if (!rim || !look.rim) return;
@@ -385,7 +402,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
         const deeper = pen.createLinearGradient(0, top, 0, top + DEPTH.rows * CELL); // the ground gets slowly darker with depth
         deeper.addColorStop(0, 'rgb(24 14 10 / 0)');
         deeper.addColorStop(1, `rgb(24 14 10 / ${DEPTH.dark})`);
-        soil(box, natural, 'back', { rim: false, fill: deeper });
+        soil(box, natural, 'back', { rim: false, fill: deeper, as: 'all' });
         for (const kind of LUMP_LOOKS) {
             if (!of[kind].length) continue;
             soil(box, (x, y) => at(x, y).kind === kind, kind);

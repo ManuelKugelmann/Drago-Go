@@ -5,7 +5,7 @@
 import { CLODS } from '../data/land.js';
 import { chance } from './ground.js';
 
-const KEPT = 6000; // corners of the grid that are remembered: every picture asks for the same ones again
+const KEPT = 24000; // corners of the grid that are remembered: every picture asks for the same ones again (a wide desk seen from far shows 8000 cells)
 const keyOf = (x, y) => (x + 2e6) * 8e6 + y + 2e6;
 
 /** The point that is as far from a as from b and from c. */
@@ -91,14 +91,20 @@ export function createClods(seed) {
     return { siteOf, shapeOf, cellAt, edgeBetween, floorAt, sunk };
 }
 
+/** Which cells of a box are of a kind, row by row: box: { left, right, top, bottom }; has(x, y). -> Uint8Array, 1 where it is. */
+export function maskOf({ left, right, top, bottom }, has) {
+    const mask = new Uint8Array((right - left + 1) * (bottom - top + 1));
+    for (let y = top, n = 0; y <= bottom; y++) for (let x = left; x <= right; x++, n++) if (has(x, y)) mask[n] = 1;
+    return mask;
+}
+
 /**
  * The outlines of all cells of a kind, as closed rings of clod corners: where one of them meets a cell that is not of the kind, the edge between
  * them is part of a ring. shapeOf: of createClods; box: { left, right, top, bottom }, the cells that are looked at (outside of it nothing is of the
- * kind); has(x, y). -> [[[x, y], ...], ...]: clockwise round what is of the kind, the other way round a hole in it.
+ * kind); mask: of maskOf for this box. -> [[[x, y], ...], ...]: clockwise round what is of the kind, the other way round a hole in it.
  */
-export function outlinesOf(shapeOf, { left, right, top, bottom }, has) {
-    const wide = right - left + 1, mask = new Uint8Array(wide * (bottom - top + 1)), gone = new Uint8Array(mask.length), rings = [];
-    for (let y = top, n = 0; y <= bottom; y++) for (let x = left; x <= right; x++, n++) if (has(x, y)) mask[n] = 1;
+export function outlinesOf(shapeOf, { left, right, top, bottom }, mask) {
+    const wide = right - left + 1, gone = new Uint8Array(mask.length), rings = [];
     const held = (x, y) => x >= left && x <= right && y >= top && y <= bottom && mask[(y - top) * wide + x - left] === 1;
     for (let y = top; y <= bottom; y++) {
         for (let x = left; x <= right; x++) {
