@@ -77,7 +77,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
     const next = bones.map(({ key, at: here }) => { const follows = bones.find(({ key: other, up }) => up === key && other.slice(0, 4) === (key === 'hip' ? 'ches' : key === 'chest' ? 'neck' : key.slice(0, 4)))?.at; return follows && BUILD.round[key.replace(/[LR]$/, '')] ? { here, share: BUILD.round[key.replace(/[LR]$/, '')], way: unit(add(follows, here, -1)) } : null; }), trunk = bones.map(({ key }) => (key === 'hip' || key === 'chest' ? 1 : key === 'tail1' ? 0.6 : key.startsWith('hind1') ? 0.4 : 0)), middle = [at.hip, at.chest, at.neck1];
 
     const spot = [0, 0, 0]; // thousands of points in one go: they are worked out in here, without a list for each
-    const snouted = muzzled(look, muzzleOf(rig, surface), growth), ahead = [0, 0, 0];
+    const snouted = muzzled(look, muzzleOf(rig, surface), growth, dragon.species), ahead = [0, 0, 0];
     /** Swells and moves a point as it was modelled, into `spot`. */
     function swell(x, y, z, jaw = 0) {
         const side = Math.abs(z), middle = (z < 0 ? -1 : 1) * Math.min(1, side / 0.02); // the middle line stays in the middle

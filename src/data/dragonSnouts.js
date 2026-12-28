@@ -4,7 +4,7 @@
 // ahead: about the middle of the muzzle of a face that looks at the child, lengths are shares of the way from eye to eye.
 // form: of a dragon as a 3D form (src/dragons/form/muzzle.js), all beside the snout of its kind, lengths are shares of its muzzle from the eyes to the tip. long: longer by so much; top, low, wide: how high it is over
 // and under its lips and how broad, [in the middle, at the tip]; lift: its tip goes up (below 0: down); bumps: [where, how high, how far round it, broader by] on its bridge, 1 is the tip; hook: so far its upper lip hangs over the
-// jaw, which ends so much farther `back`; beak: from there on it is horn. One with a beak is always shown as its form: no painting has one.
+// jaw, which ends so much farther `back`; chin: so far it draws back under the nose, lips and all; beak: from there on it is horn. One with a beak is always shown as its form: no painting has one.
 export const SNOUTS = {
     fox: {
         side: [{ reach: 0.15, move: [0.05, 0.016] }, { off: [0.045, 0.02], reach: 0.08, grow: -0.2 }],
@@ -75,6 +75,16 @@ export const SNOUTS = {
         side: [{ reach: 0.12, move: [-0.02, 0] }, { off: [0.03, 0.015], reach: 0.08, move: [0, 0.012] }],
         ahead: [{ off: [0, 0.05], reach: 0.34, move: [0, 0.05] }],
         form: { long: -0.1, top: [1, 0.86], low: [0.95, 0.8], wide: [1, 0.86], bumps: [[0.6, 0.05, 0.3]], hook: 0.13, back: 0.08, beak: 0.5 },
+    },
+};
+
+/** The snout a kind has by itself, where that runs out narrow: seen from half ahead it would look like a bill. Blunt and a little broader at its nose instead, a hatchling's all of `form`, a grown one's
+    so much of it (`grown`). kinds: times how much. The others have a broad one of their own. */
+export const BLUNT = {
+    form: { top: [1, 1.02], low: [1, 1.02], wide: [1.2, 1.42], bumps: [[0.95, 0.03, 0.13, 0.28]], chin: 0.36 }, grown: 0.75,
+    kinds: {
+        frostling: 1, schneeflitz: 1, glitzerfirn: 0.8, sandschnauz: 0.8, kaktuskralle: 0.8, duenenhuepfer: 1, blattwedel: 0.9, farnfluegel: 0.9, wellenwusel: 0.6, seerosenschweif: 1, perlenauge: 0.8, glutnase: 0.7,
+        flackerschweif: 0.9, funkenfloh: 0.6, echohorn: 0.7, gipfelgucker: 1, moosruecken: 0.5,
     },
 };
 
