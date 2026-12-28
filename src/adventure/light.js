@@ -7,6 +7,9 @@ const COARSE = 8; // CSS px to one of its points: light has no edges
 /** time: of daytime() in map/life.js. -> { dark, pool }, or null where it is full day. Pure. */
 export const lightOf = (theme, time) => ADVENTURE_LIGHTS[theme === 'cave' ? 'cave' : theme === 'snow' && time === 'dusk' ? 'snowDusk' : time] ?? null;
 
+/** Where a task of a level is asked and at which hour (home/task.js): in the painted place that looks like it. A cave has no hour, its light is always the same. Pure. */
+export const taskPlace = (island, time) => ({ scene: island.meets, time: island.theme === 'cave' ? 'day' : time });
+
 /**
  * How much of its own colour a level loses at that hour, 0..1, before the dark is laid over it: by night as much as the painted places do
  * (data/light.js). A cave keeps its colours. around: the rock around a desert and its air lose most of it, as sand does everywhere,

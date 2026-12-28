@@ -6,6 +6,7 @@
 // `berry` names what grows on the bushes there (a feminine word whose plural adds -n);
 // `extra: true`: an outing that holds no piece of the star map (src/adventure/story.js);
 // `rocks: 'crystal'` paints the rocks (R) as crystals;
+// `meets`: the painted place a task is asked in there (PLACES in src/data/meetings.js; with 'hollow-' before it under the vault of rock, src/data/vault.js): the one that looks most like it;
 // `bend`: another way its squares are bent when it is drawn (src/space/bend.js), where the one its id gives brings a tile behind a bush.
 // openAdventure({ level }) opens a level by its id; without one the levels take turns.
 // Things (they stand on grass, the bridge spot on the river):
@@ -22,6 +23,7 @@
 export const ISLANDS = [
     {
         id: 'four-stones',
+        meets: 'river',
         name: 'Insel der vier Steine',
         gems: 4, // gems the shrine wants
         wish: 3, // berries the creature wants
@@ -51,6 +53,7 @@ export const ISLANDS = [
     },
     {
         id: 'sea',
+        meets: 'water',
         bend: 4,
         name: 'Das Höhlenmeer',
         parts: 'Das Höhlen|meer',
@@ -82,6 +85,7 @@ export const ISLANDS = [
     },
     {
         id: 'cavern',
+        meets: 'water',
         name: 'Die Tropfsteingänge',
         parts: 'Die Tropf|stein|gänge', // where the name may break on a narrow phone
         theme: 'cave',
@@ -112,6 +116,7 @@ export const ISLANDS = [
     },
     {
         id: 'crystal',
+        meets: 'water',
         bend: 5,
         name: 'Die Kristallhalle',
         parts: 'Die Kristall|halle',
@@ -144,6 +149,7 @@ export const ISLANDS = [
     },
     {
         id: 'forest',
+        meets: 'forest',
         name: 'Der Flüsterwald',
         theme: 'forest',
         berry: 'Waldbeere',
@@ -173,6 +179,7 @@ export const ISLANDS = [
     },
     {
         id: 'snow',
+        meets: 'ice',
         name: 'Die Schneeinsel',
         theme: 'snow',
         berry: 'Schneebeere',
@@ -203,6 +210,7 @@ export const ISLANDS = [
     },
     {
         id: 'oasis',
+        meets: 'desert',
         name: 'Die Palmenoase',
         theme: 'desert',
         extra: true,
@@ -238,6 +246,7 @@ export const ISLANDS = [
 // Every kind of dragon finds one spot for its ability on the way. tests/story.test.mjs plays it to the end.
 export const FINALE = {
     id: 'summit',
+    meets: 'mountain',
     bend: 5,
     name: 'Der Sternengipfel',
         parts: 'Der Sternen|gipfel',

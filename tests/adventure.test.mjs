@@ -4,10 +4,24 @@ import { readFileSync } from 'node:fs';
 import { ABILITIES } from '../src/data/abilities.js';
 import { CATEGORIES } from '../src/data/dragons.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
+import { PLACES } from '../src/data/meetings.js';
+import { VAULT } from '../src/data/vault.js';
+import { taskPlace } from '../src/adventure/light.js';
+import { placeOf } from '../src/encounter/place.js';
 import { SAVE_VERSION, tasksOf, tasksLeft, readIsland, newState, thingAt, passable, approach, complete, restore, savedStates, savedSecrets, savedFinished, levelChoices, withSecretTaken } from '../src/adventure/rules.js';
 import { pathTo, pathNextTo } from '../src/adventure/path.js';
 
 const islands = ISLANDS.map(readIsland);
+
+test('every place names the painted place its tasks are asked in, and a cave has no hour', () => {
+    for (const data of [...ISLANDS, FINALE]) {
+        const island = readIsland(data), { id, vaulted } = placeOf(island.meets);
+        assert.ok(PLACES[id], `${data.id}: ${data.meets}`);
+        if (vaulted) assert.ok(VAULT[id], `${data.id}: no vault over ${id}`);
+        for (const time of ['day', 'dusk', 'night']) assert.deepEqual(taskPlace(island, time), { scene: data.meets, time: island.theme === 'cave' ? 'day' : time });
+    }
+    assert.deepEqual(['forest', 'oasis', 'sea', 'snow', 'summit'].map((id) => [...ISLANDS, FINALE].find((data) => data.id === id).meets), ['forest', 'desert', 'water', 'ice', 'mountain']);
+});
 const first = islands[0];
 // A bridge next to the secret leads nowhere else.
 const sideBridge = (island, each) => each.kind === 'bridge' && island.things.some((other) => other.kind === 'secret' && Math.abs(other.x - each.x) + Math.abs(other.y - each.y) === 1);
