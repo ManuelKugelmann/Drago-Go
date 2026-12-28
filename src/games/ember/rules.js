@@ -11,7 +11,8 @@ import { EMBER_BY_GRADE, EMBER_TEXT, MORE_NEEDS } from '../../data/ember.js';
 export const GATES = 3; // answers a task of the task engine brings; sums get up to MOST numbers
 export const LONGEST_ANSWER = 15; // letters that can be read on a gate on a phone 360 px wide
 // The gates stand in one row across the river, so many of them make each one narrow. [letters, gates]: an answer whose
-// longest line has more letters than this stands on fewer gates.
+// longest line has more letters than this stands on fewer gates. Meant for a phone 360 px wide; on a narrower one fewer letters
+// have room (room: writingRoom in layout.js).
 const ROOM = [[3, 5], [5, 4], [10, 3]];
 export const LONGEST_QUESTION = 70;
 const REDRAWS = 60; // tasks looked at before one of the plain sums is taken
@@ -59,10 +60,10 @@ function lineOf(text) {
     return Math.max(Math.ceil(text.length / 2), ...text.split(' ').map((word) => word.length));
 }
 
-/** How many gates there may be at most for these answers, so each of them can still be read. */
-export function gatesFor(texts) {
+/** How many gates there may be at most for these answers, so each of them can still be read. room: how much narrower than usual the writing on a gate is, 1 at the most. */
+export function gatesFor(texts, room = 1) {
     const longest = Math.max(...texts.map(lineOf));
-    return ROOM.find(([letters]) => longest <= letters)?.[1] ?? LEAST;
+    return ROOM.find(([letters]) => longest <= letters * room)?.[1] ?? LEAST;
 }
 
 /**
@@ -102,10 +103,10 @@ function moreTask(random, { sparks, times, plus }, many) {
 }
 
 // The answers of a task as gates: `many` of them, fewer where a task has no more or where they would be too narrow to read.
-function toChoices(task, random, many) {
+function toChoices(task, random, many, room) {
     const sum = task.input !== 'choice';
     const wrong = sum ? nearMisses(task.question, task.answer, random, many - 1) : shuffled(random, [...task.choices, ...(task.more ?? [])].filter((each) => each !== task.answer)); // more: further wrong answers a language task may bring
-    const fit = Math.min(many, gatesFor([task.answer, ...wrong]));
+    const fit = Math.min(many, gatesFor([task.answer, ...wrong], room));
     return { ...task, question: sum ? asked(task.question) : task.question, input: 'choice', choices: shuffled(random, [task.answer, ...wrong.slice(0, fit - 1)]) };
 }
 
@@ -121,18 +122,18 @@ export function solutionOf({ question, answer, sparks, makes }) {
 /**
  * The next gates. -> { question, gates: [texts], right: index, solution, why, chapter }; chapter: of the exercise book (tasks/chapters.js); why: how one gets to the answer, where the task says it (tasks/why.js)
  * many: how many gates there shall be (games/how-many.js); fewer where a task has no more answers or they are long.
- * fresh: what came lately is not asked again so soon (games/fresh.js). closed: topics the class has not had yet.
+ * fresh: what came lately is not asked again so soon (games/fresh.js). closed: topics the class has not had yet. room: see gatesFor.
  */
-export function newGates({ subject, grade, random, fresh = createFresh(), closed = [], many = GATES }) {
+export function newGates({ subject, grade, random, fresh = createFresh(), closed = [], many = GATES, room = 1 }) {
     const recent = fresh.seen;
     const { more } = levelFor(grade);
     let task = null;
     if (subject === 'math' && more && !closed.includes(MORE_NEEDS) && random() < MORE_SHARE) task = moreTask(random, more, Math.min(many, MORE_GATES));
     for (let tries = 0; !task && tries < REDRAWS; tries++) {
-        const drawn = toChoices(newTask({ subject, grade, random, recent, closed }), random, many);
+        const drawn = toChoices(newTask({ subject, grade, random, recent, closed }), random, many, room);
         if (isClear(drawn)) task = drawn;
     }
-    task ??= toChoices(newTask({ subject: 'math', grade: Math.min(grade, 2), random, recent, closed }), random, many);
+    task ??= toChoices(newTask({ subject: 'math', grade: Math.min(grade, 2), random, recent, closed }), random, many, room);
     fresh.saw([taskKey(task)]);
     return {
         question: task.question, gates: task.choices, right: task.choices.indexOf(task.answer),

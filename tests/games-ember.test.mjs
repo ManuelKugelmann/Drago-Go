@@ -6,6 +6,7 @@ import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { EMBER_BY_GRADE, EMBER_TEXT, GATE_GIFTS, MORE_NEEDS, SPARK_MAGIC } from '../src/data/ember.js';
 import { CATEGORIES } from '../src/data/dragons.js';
+import { layoutOf, sluiceBoxes, writingRoom } from '../src/games/ember/layout.js';
 import { GATES, LONGEST_ANSWER, LONGEST_QUESTION, gatesFor, isClear, levelFor, nearMisses, newGates, solutionOf, valueOf } from '../src/games/ember/rules.js';
 import { LEAST, MOST, howMany } from '../src/games/how-many.js';
 import { createFresh } from '../src/games/fresh.js';
@@ -186,6 +187,20 @@ test('long answers stand on fewer gates, so each one can be read', () => {
     assert.equal(gatesFor(['7', '63', '100']), 5);
     assert.equal(gatesFor(['1 000', '999']), 4);
     assert.equal(gatesFor(['340 000', '34 000']), 3); // a number is never broken
+    // a narrow phone: the same answers stand on fewer gates, and whatever is allowed has room in letters of 11 px (6 px each) on the narrowest gate
+    const small = layoutOf(246, 437, 90);
+    assert.equal(writingRoom(layoutOf(360, 640, 90)), 1);
+    assert.ok(writingRoom(small) > 0.6 && writingRoom(small) < 0.7 && writingRoom(layoutOf(568, 320, 60)) === 1);
+    assert.deepEqual([['7', '63'], ['100', '999'], ['geht', 'gehst'], ['18 Stifte', '90 Stifte'], ['schreibte', 'schrieb']].map((texts) => gatesFor(texts, writingRoom(small))), [4, 4, 3, 3, 2]);
+    for (const width of [246, 280, 320, 360, 412]) {
+        const layout = layoutOf(width, Math.round(width * 1.78), 90), room = writingRoom(layout);
+        for (let letters = 1; letters <= 15; letters++) {
+            const gates = gatesFor(['x'.repeat(letters)], room);
+            if (gates === 2) continue; // two gates: a long word may stand in letters smaller still, as before
+            const narrowest = Math.min(...[0, 1, 2].map((lane) => sluiceBoxes(layout, gates, lane)[0].width));
+            assert.ok(letters * 6 + 10 <= narrowest + 0.5, `${width} px: ${letters} letters on ${gates} gates of ${narrowest} px`);
+        }
+    }
     assert.equal(gatesFor(['geht', 'gehen', 'gehst']), 4);
     assert.equal(gatesFor(['schreibte', 'schrieb']), 3);
     assert.equal(gatesFor(['x² − 14x + 49', 'x² − 49']), 3); // two lines
