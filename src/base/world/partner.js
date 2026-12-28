@@ -35,7 +35,7 @@ export function createPartner({ node, stage, sign, head, friend, kind, look, hom
     const size = () => { holder.style.width = `${Math.min(LIVE_WIDTH * 2, Math.round(LIVE_PIXELS / sceneRatio()), Math.ceil((stage.feet(CLOSE).height / FIGURE) * LIVE_ASPECT))}px`; };
     node.prepend(holder);
     size();
-    try { live = mountDragon(holder, friend, { ...look, ground: true, look: 'child', lively: true, sun: stage.sun, place: stage.place }); } catch (error) { console.warn(error); }
+    try { live = mountDragon(holder, friend, { ...look, ground: true, look: 'child', lively: true, inScene: true, sun: stage.sun, place: stage.place }); } catch (error) { console.warn(error); }
     if (!live) { holder.remove(); return null; }
     node.append(stand, bubble, row);
     const status = createStatus({ sign, kind, tell: (text) => { says.textContent = text; speak(live, text); }, friend, onTie });
