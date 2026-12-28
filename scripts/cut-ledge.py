@@ -1,5 +1,5 @@
-"""What stands in front in the overview of the home stands on rock: python scripts/cut-ledge.py <folder with left.png, right.png, goals.png>
--> public/art/base/front-{left,right}.webp, public/art/things/goals.webp
+"""What stands in front in the overview of the home stands on rock: python scripts/cut-ledge.py <folder with left.png, goals.png>
+-> public/art/base/front-left.webp, public/art/things/goals.webp
 
 Painted with FLUX.2 klein 4B (Apache 2.0) on our own computer, after the rock of the home itself (public/art/deep/home.webp) on plain magenta, and the notice board after its
 older picture with a roof of old shingles on plain grey."""
@@ -16,7 +16,7 @@ from tone import to_lab, to_rgb
 ART = Path(__file__).resolve().parent.parent / 'public/art'
 KEY = np.float32([1, .08, .95])
 SCALE = .56  # px of the piece for one painted: twice of what a phone shows
-CUT = {'left': (0, 84, 668, 424), 'right': (176, 72, 1152, 412)}  # the edge of the page is on the outer side; the lower side is below the window
+CUT = {'left': (0, 84, 668, 424)}  # the edge of the page is on the outer side; the lower side is below the window
 
 
 def read(folder, name):
