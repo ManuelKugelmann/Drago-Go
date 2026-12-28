@@ -38,7 +38,7 @@
 
 /* the table: its top lies flat before the eye, its far edge is the upper edge of the box */
 .market-table { --coin: min(clamp(38px, 11cqw, 58px), 15cqh); container-type: size; color: #fffaf0; }
-.market-top { position: absolute; inset: 0 -30% -2%; overflow: hidden; perspective: 90cqh; perspective-origin: 50% -70%; }
+.market-top { position: absolute; inset: 0 -30% -5%; overflow: hidden; perspective: 90cqh; perspective-origin: 50% -70%; }
 .market-top i { position: absolute; left: -30%; right: -30%; bottom: 0; height: 170%; transform-origin: 50% 100%; transform: rotateX(66deg); background: linear-gradient(rgb(255 236 200 / 0.1), rgb(40 22 12 / 0.34)), url(/art/school/boards.webp) 50% 100% / 46cqw auto, #7a5334; box-shadow: 0 0 0 2px var(--edge); }
 .market-top i, .market-tray { filter: var(--light-things, none); }
 .market-table > :not(.market-top) { position: absolute; }
@@ -70,10 +70,10 @@
 .market-weighed, .market .scales-bowl > img { position: absolute; bottom: 17%; translate: -50% 0; filter: drop-shadow(0 1px 1px rgb(30 16 8 / 0.5)); }
 .market .scales-bowl > .market-weighed { left: 21cqw; bottom: 14%; width: auto; max-width: 31cqw; height: 27cqw; object-fit: contain; object-position: 50% 100%; }
 .market-laid-text { left: 2cqw; right: 2cqw; top: 36.5cqh; margin: 0; font: 700 clamp(11px, min(6cqh, 4.5cqw), 21px)/1.2 var(--lettering); font-variant-numeric: lining-nums; text-align: center; text-shadow: 0 1px 2px rgb(30 16 8 / 0.95), 0 0 6px rgb(30 16 8 / 0.8); }
-.market-weights { left: 50%; top: 45cqh; height: 34cqh; width: min(96cqw, 460px); translate: -50% 0; display: flex; justify-content: center; transition: opacity 0.25s; }
+.market-weights { --row: min(96cqw, 640px); left: 50%; top: 45cqh; height: 34cqh; width: var(--row); translate: -50% 0; display: flex; justify-content: center; transition: opacity 0.25s; }
 .market-scales:not(.open) > .market-weights { opacity: 0.55; }
-.market .market-weight { position: relative; flex: 0 1 76px; min-width: 0; height: 100%; padding: 0; }
-.market-weight > img { position: absolute; left: 50%; bottom: 27px; width: calc(var(--wide) * min(0.235cqw, 0.29cqh)); translate: -50% 0; filter: drop-shadow(0 3px 2px rgb(30 16 8 / 0.5)); }
+.market .market-weight { position: relative; flex: 0 1 calc(var(--row) / 6); min-width: 0; height: 100%; padding: 0; }
+.market-weight > img { position: absolute; left: 50%; bottom: 27px; width: calc(var(--wide) * min(var(--row) / 410, 0.29cqh)); /* the two largest beside each other just fit */ translate: -50% 0; filter: drop-shadow(0 3px 2px rgb(30 16 8 / 0.5)); }
 .market-weight > b { position: absolute; left: 0; right: 0; bottom: 3px; font-size: clamp(11px, 4.4cqw, 17px); line-height: 1; white-space: nowrap; font-variant-numeric: lining-nums; text-shadow: 0 1px 2px rgb(30 16 8 / 0.95), 0 0 6px rgb(30 16 8 / 0.8); }
 .market-weight:active > img { scale: 0.92; }
 
@@ -123,7 +123,7 @@ body:has(.market.across) > .flame-pop { left: 26%; }
 .market.across .market-balance { --size: min(62cqw, 46cqh); top: calc(56cqh - 0.855 * var(--size)); }
 .market.across .market-laid-text { top: 57.5cqh; }
 .market.across .market-weights { top: 63cqh; height: 20cqh; }
-.market.across .market-weight > img { width: calc(var(--wide) * min(0.235cqw, 0.2cqh)); }
+.market.across .market-weight > img { width: calc(var(--wide) * min(var(--row) / 410, 0.2cqh)); }
 @media (min-width: 900px) and (min-height: 600px) { .market > .market-says { font-size: 23px; } .market .clear-question, .market .clear-question.long { font-size: 24px; } .market-own > b { font-size: 27px; } .market-help > b { font-size: 19px; } .market-table { --coin: clamp(48px, 9cqw, 84px); } .market-money { font-size: 25px; } .market .market-pay { font-size: 26px; } }
 @media (max-width: 300px) { .market .market-scales > .market-pay { left: 38%; } .market .market-pay { bottom: 0; min-height: 34px; } .market-table > .market-till { height: 34cqh; } .market > .market-says { font-size: 14px; min-height: 44px; } .market-own > b { font-size: 16px; } .market-help > b { font-size: 12px; } }
 @media (max-height: 420px) { .market .market-scales > .market-pay { left: 40%; } .market > .market-says { font-size: 15px; min-height: 0; padding: 5px 12px 7px; } }

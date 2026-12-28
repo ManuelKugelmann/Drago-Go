@@ -19,7 +19,9 @@ export function createScales({ tag = 'div' } = {}) {
     return { node, post, beam, bowls, tilt(degrees) { beam.style.setProperty('--tilt', `${degrees}deg`); } };
 }
 
-/** Lays things into a bowl; its front edge goes over their feet. */
+/** Lays things into a bowl: a soft shade under them, the wider the more there are, and its front edge over their feet. */
 export function fill(bowl, ...things) {
-    bowl.replaceChildren(...things, element('i', 'scales-rim'));
+    const shade = things.length ? [element('i', 'scales-shade')] : [];
+    shade[0]?.style.setProperty('--much', things.length);
+    bowl.replaceChildren(...shade, ...things, element('i', 'scales-rim'));
 }

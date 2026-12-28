@@ -26,6 +26,8 @@
 }
 .scales-bowl[data-side='left'] { left: 7.81%; }
 .scales-bowl[data-side='right'] { left: 90.73%; }
+/* on the floor of the bowl, under what lies in it */
+.scales-shade { --half: min(41%, 24% + 3.5% * var(--much)); position: absolute; left: calc(50% - var(--half)); right: calc(50% - var(--half)); top: 69%; height: 14%; background: radial-gradient(50% 50%, rgb(14 10 24 / 0.72) 35%, transparent); }
 /* what lies in a bowl stands behind its front edge */
 .scales-rim {
     position: absolute; inset: 0;
