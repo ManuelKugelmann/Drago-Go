@@ -21,7 +21,12 @@ export function createStage(onSize, winter = false) {
     scene.append(lawn);
     viewport.append(scene);
     paintedLayer(lawn, artOf('garden/lawn'), drawn.lawn);
-    const behind = BEHIND.map((layer) => ({ ...layer, node: paintedLayer(make(`garden-layer garden-${layer.id}`), artOf(layer.art), drawn[layer.id]) }));
+    const behind = BEHIND.map((layer) => {
+        const node = make(`garden-layer garden-${layer.id}`);
+        if (layer.art) paintedLayer(node, artOf(layer.art), drawn[layer.id]);
+        else node.append(...layer.ends.map((art) => paintedPiece('garden-end', art)));
+        return { ...layer, node };
+    });
     const front = make('garden-layer garden-front');
     const plants = (winter ? WINTER_PLANTS : PLANTS).map((plant) => {
         const node = paintedPiece('garden-plant', plant.art), whole = plant.height / (1 - PLANT_SUNK);
