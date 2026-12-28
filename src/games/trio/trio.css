@@ -104,7 +104,8 @@
     padding: 0;
     border-radius: 42%;
     border: 0;
-    background: url(/art/kit/pebble.webp) center / 100% 100%, linear-gradient(#ecd2a4, #ecd2a4) center / 84% 84% no-repeat; /* scripts/draw-toys.py; without it a plain round stone */
+    --look: url(/art/kit/pebble-1.webp); /* scripts/paint-stones.py; without it a plain round stone */
+    background: var(--look) center / 100% 100%, radial-gradient(closest-side, #ecd2a4 96%, transparent) center / 84% 84% no-repeat;
     color: var(--ink);
     font-size: clamp(16px, 4.8 * var(--vw), 21px);
     font-weight: 700;
@@ -112,14 +113,16 @@
     white-space: nowrap;
     transition: transform 0.3s ease, opacity 0.3s ease;
 }
-.game .trio-stone.chosen { background: url(/art/kit/pebble-pick.webp) center / 100% 100%, linear-gradient(#ffc23d, #ffc23d) center / 84% 84% no-repeat; transform: scale(1.06); }
-.game .trio-stone.lit { background: url(/art/kit/pebble-pick.webp) center / 100% 100%, linear-gradient(#ffc23d, #ffc23d) center / 84% 84% no-repeat; box-shadow: 0 0 12px 3px #ffd66b; transform: scale(1.05); }
+.game .trio-stone[data-look='2'] { --look: url(/art/kit/pebble-2.webp); }
+.game .trio-stone[data-look='3'] { --look: url(/art/kit/pebble-3.webp); }
+.game .trio-stone.chosen { background: url(/art/kit/pebble-pick.webp) center / 100% 100%, radial-gradient(closest-side, #ffc23d 96%, transparent) center / 84% 84% no-repeat; transform: scale(1.06); }
+.game .trio-stone.lit { background: url(/art/kit/pebble-pick.webp) center / 100% 100%, radial-gradient(closest-side, #ffc23d 96%, transparent) center / 84% 84% no-repeat; box-shadow: 0 0 12px 3px #ffd66b; transform: scale(1.05); }
 .game .trio-stone.game-point { z-index: 1; } /* its ring lies over the stones around it */
 .game .trio-stone.moving { z-index: 2; }
 .game .trio-stone.gone { transform: scale(0.2); opacity: 0; }
 .game .trio-stone.fresh { animation: trio-grow 0.35s ease-out; }
 
-.game .trio-stone.hint { background: url(/art/kit/pebble-good.webp) center / 100% 100%, linear-gradient(#a9d67c, #a9d67c) center / 84% 84% no-repeat; }
+.game .trio-stone.hint { background: url(/art/kit/pebble-good.webp) center / 100% 100%, radial-gradient(closest-side, #a9d67c 96%, transparent) center / 84% 84% no-repeat; }
 
 /* the sum, written out over its three stones */
 .trio-sum {

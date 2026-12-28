@@ -1,7 +1,6 @@
 # Draws those toys of the mini-games that need shapes of their own (the others: join-toys.py): public/art/things/toy-<game>.webp, and the
 # ball for a game that has none yet; and the embers under the pot in the kitchen (embers.webp). Shapes as SVG, painted by Chrome, then brushed over (cel.py). A picture is 100 x 100
 # units, the toy stands at the bottom centre; it is shown about 80 px wide, so shapes are large and few.
-# Also the round number stones of the game Rechen-Trio: public/art/kit/pebble[-pick|-good].webp, filling their picture.
 # Run by hand: python scripts/draw-toys.py
 import json
 from itertools import count
@@ -70,12 +69,6 @@ def embers():
     light = lambda y, high: f'<ellipse cx="50" cy="{y}" rx="42" ry="{high}" fill="url(#warm)"/>'
     return glow + light(82, 14) + log(22, 77, 46, 7, 2) + log(34, 78, 44, -9, 4) + log(28, 84, 44, 2, 6) + light(84, 9) + ''.join(stone(*one) for one in ((3, 12, 92, 18), (1, 88, 92, 18), (5, 27, 97, 17), (2, 73, 97, 17), (6, 50, 98, 16)))
 
-def pebble(colour):
-    """A flat round stone; its middle stays plain, a number lies on it."""
-    spots = ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r * 0.7}" fill="{mix(colour, "#4a2848", 0.3)}" opacity="0.45"/>' for x, y, r in ((22, 74, 3), (30, 83, 2), (80, 70, 2.4), (74, 80, 3.2), (17, 34, 2)))
-    return solid('M50 3C74 2 90 9 95 27C99 42 99 62 94 76C88 93 72 97 50 97C27 97 11 92 6 76C1 61 1 40 6 26C11 9 27 3 50 3Z', colour, spots) + '<path d="M18 22Q27 12 42 11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.8"/>'
-
-PEBBLES = {'pebble': '#ecd2a4', 'pebble-pick': '#ffc23d', 'pebble-good': '#a9d67c'}
 TOYS = [ball, ride, race, ember]
 def finds():
     """The toy of the game Steinschatz: two of its own finds (public/art/dig/), the snail of stone before the crystals."""
@@ -95,5 +88,3 @@ if __name__ == '__main__':
         print(out.name, out.stat().st_size)
     ground = painted([('embers', embers())], PX)['embers']
     ground.crop(ground.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()).save(ART / 'embers.webp', quality=86, method=6)
-    for name, picture in painted([(name, pebble(colour)) for name, colour in PEBBLES.items()], 144).items():
-        picture.save(ART.parent / 'kit' / f'{name}.webp', quality=86, method=6)

@@ -1,6 +1,7 @@
 """The stones a child answers with: flat slabs of field stone for words and round pebbles for numbers (public/art/kit/), matt and in the colours of real stone.
 
-  python scripts/paint-stones.py   -> slab-1 .. slab-3, slab-good, flint-1 .. flint-3, flint-done .webp
+  python scripts/paint-stones.py   -> slab-1 .. slab-3, slab-good, flint-1 .. flint-3, flint-done, and of sandstone for the wall of Rechen-Trio pebble-1 .. pebble-3, pebble-pick, pebble-good .webp
+Then thin-lines.py 'kit/slab-*' 'kit/flint-*' 'kit/pebble-*' (or only the ones made anew).
 """
 import math
 from pathlib import Path
@@ -12,6 +13,7 @@ FINE = 3  # painted so much larger, then made smaller for soft edges
 INK = np.array([52, 42, 34], np.float32)
 GREY, BROWN, WARM = (206, 198, 180), (204, 189, 163), (200, 192, 176)
 MOSS, OCHRE = (160, 168, 124), (200, 168, 108)
+SAND = (226, 206, 172), (216, 188, 152), (224, 200, 172)
 
 
 def patches(rng, size, cells, flat=1.0):
@@ -118,3 +120,5 @@ if __name__ == '__main__':
         save(f'flint-{n}', 40 + n, (156, 138), colour, 54, 12, 1.5, 5, 0, 0.12)
     save('slab-good', 24, (720, 126), MOSS, 24, 12, 2.6, 5, 3, 0.6)
     save('flint-done', 44, (156, 138), OCHRE, 54, 12, 1.5, 5, 0, 0)
+    for name, seed, colour in (('1', 61, SAND[0]), ('2', 72, SAND[1]), ('3', 83, SAND[2]), ('pick', 64, (224, 176, 92)), ('good', 65, (164, 176, 120))):
+        save(f'pebble-{name}', seed, (144, 144), colour, 54, 10, 1.6, 5, 0, 0)

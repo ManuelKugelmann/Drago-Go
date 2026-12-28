@@ -76,6 +76,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     function draw(fresh = []) {
         buttons.forEach((button, cell) => {
             button.textContent = values[cell];
+            button.dataset.look = 1 + ((values[cell] >> 1) % 3); // a number keeps its stone wherever it goes
             button.classList.toggle('chosen', cell === chosen);
             button.classList.remove('gone', 'lit');
             button.classList.toggle('hint', hint.includes(cell));

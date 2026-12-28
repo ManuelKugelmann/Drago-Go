@@ -2,9 +2,9 @@
 import { hexInHour } from '../hour-colour.js';
 import { inHour } from '../hour.js';
 import { picture } from './art.js';
+import { hash, padsAt } from './pads.js';
 
-const TAU = Math.PI * 2, COUNT = 8;
-const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
+const TAU = Math.PI * 2;
 
 const KINDS = {
     lily: { art: 'encounter/lily-pad', flower: 'encounter/lily-flower', colours: ['#7fb56a', '#97c67c'] },
@@ -21,8 +21,7 @@ function shape(ctx, broken, i, r) {
 
 /**
  * kind: 'lily', 'floe' or null: nothing swims there. hour: the light of dusk or night (games/hour.js).
- * -> draw(ctx, width, top, bottom, time, flat); top: where the open water in front of the bridge begins, px; flat(y): how high what lies on the
- * water there is, as a share of its width (eye.js).
+ * -> draw(ctx, width, top, bottom, time, flat, shore), all but ctx as in pads.js.
  */
 export function createFloats(kind, hour = null) {
     const { art, flower, colours, broken } = KINDS[kind] ?? {}, lit = new Map();
@@ -33,13 +32,11 @@ export function createFloats(kind, hour = null) {
         return lit.get(name) ?? null;
     };
     const plain = colours.map((colour) => hexInHour(colour, hour));
-    return (ctx, width, top, bottom, time, flat) => {
+    return (ctx, width, top, bottom, time, flat, shore) => {
         const one = painted(art), bloom = flower && painted(flower);
-        for (let i = 0; i < COUNT; i++) {
-            const near = (i + 0.35) / COUNT, r = 9 + 19 * near;
-            const x = width * ((hash(i + 71) * 0.5 + i * 0.37) % 1.04) + 3 * Math.sin(time * 0.5 + i), y = top + (bottom - top) * near + 1.6 * Math.sin(time * 1.1 + i * 2);
-            const high = flat(y); // nearer ones are seen more from above
+        for (const { i, x, y, r, high, clear } of padsAt(width, top, bottom, time, flat, shore)) {
             ctx.save();
+            ctx.globalAlpha = clear;
             ctx.translate(x, y);
             ctx.save();
             ctx.scale(1, high);
