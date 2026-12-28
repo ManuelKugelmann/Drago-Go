@@ -5,7 +5,7 @@ import { yearGone } from './topics-value.js';
 import { topicDone } from './topics.js';
 import { practice, setClosedWords } from './learned.js';
 import { GAME_CHAPTERS, GAME_RIGHT } from '../data/lessons.js';
-import { on } from '../events.js';
+import { emit, on } from '../events.js';
 import { FULL, chapterOf } from '../tasks/chapters.js';
 
 const KEY = 'chapters';
@@ -34,6 +34,7 @@ function count(id, many) {
     store();
     if (rightIn(id) < FULL) return;
     tell(); // the next words are open
+    emit('chapter:full', { name: chapter.name });
     if (chapter.topic) topicDone(chapter.topic).catch((error) => console.warn(error));
 }
 
