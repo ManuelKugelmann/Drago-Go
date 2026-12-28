@@ -14,5 +14,5 @@ export function formFor({ species, look }, forms = KIND_FORMS) {
     return PAINTED.shown && PAINTED.forms.includes(forms[species]) ? `${forms[species]}-painted` : forms[species];
 }
 
-/** Whether it is shown as its form at this step of detail: a weak device shows the painting, but no painting has another type of wings, goes on four legs, holds its neck otherwise, has a beak of horn, wears another mushroom or other leaves and crystals than the painted ones, or is old (growth over 1). */
-export const showsForm = ({ look }, step, growth = 1) => step < PLAIN_FROM || growth > 1 || Boolean(look?.wingType || look?.wingClaws || look?.eggTooth) || look?.gait === 'four' || Boolean(look?.neck || look?.mushroom || look?.capTint || look?.sort) || isBeaked(look);
+/** Whether it is shown as its form at this step of detail: a weak device shows the painting, but no painting has another type of wings, goes on four legs, holds its neck otherwise, has a beak of horn or the bands of a chameleon, wears another mushroom or other leaves and crystals than the painted ones, or is old (growth over 1). */
+export const showsForm = ({ look }, step, growth = 1) => step < PLAIN_FROM || growth > 1 || Boolean(look?.wingType || look?.wingClaws || look?.eggTooth) || look?.gait === 'four' || Boolean(look?.neck || look?.mushroom || look?.capTint || look?.sort) || isBeaked(look) || look?.skin === 'chameleon';

@@ -273,7 +273,7 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
 #endif
 #ifdef HIDED
     vec3 even = texture2D(map, vUv, 3.).rgb; float faced = smoothstep(.055, .13, far) * smoothstep(.10, .0, from.x), bare = clamp(vRough, 0., 1.) * faced * (1. - vPart.y * (1. - vPart.x)) * smoothstep(.12, .22, distance(texture2D(map, vUv, 4.3).rgb, bellyTone)); // its face and its belly stay as they are painted
-    if (hideForm.x > 2.5) bare *= mossAt(even);
+    if (MOSSY) bare *= mossAt(even);
     paint.rgb = mix(paint.rgb, even, hideForm.w * bare);
 #endif
 #ifdef LAID
@@ -303,8 +303,10 @@ ${bare ? `    if (card) there = clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3
     if (there < .02) discard;
     if (skinDeep > 0.${bare ? ' && !card' : ''}) carved(c, n, skinAt(lies_), vRough * skinDeep ${bare ? '' : '* (1. - beak) '}* mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b))); // weak on the warm belly
 #ifdef HIDED
-    if (hideForm.x > 2.5) c = mossed(c, n, bare);
-    else { bool limb = vLimb > .5; vec2 at = limb ? vLaid.zw : vLaid.xy; c = hided(c, n, bare * ${bare ? '' : '(1. - beak) * '}clearly(at) * smoothstep(.0, .10, abs(vLimb - .5)), hideOver(at, limb ? 1. : 0.)); } // where a limb grows out of its body the rows of both end
+    if (MOSSY) c = mossed(c, n, bare);
+    else { bool limb = vLimb > .5; vec2 at = limb ? vLaid.zw : vLaid.xy;
+        if (hideForm.x > 3.5) c = mix(c, banded(c, at, limb ? 1. : 0., hideOver(at, limb ? 1. : 0.).y), bare * smoothstep(.0, .16, abs(vLimb - .5)));
+        c = hided(c, n, bare * ${bare ? '' : '(1. - beak) * '}clearly(at) * smoothstep(.0, .10, abs(vLimb - .5)), hideOver(at, limb ? 1. : 0.)); } // where a limb grows out of its body the rows of both end
 #endif
 #ifdef LAID
     n = bent(n, (dab.b - .5) * dabHow.z);
