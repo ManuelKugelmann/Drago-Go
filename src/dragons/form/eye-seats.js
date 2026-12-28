@@ -5,7 +5,7 @@ import { EYE_SIZE } from './eyeballs.js';
 import { bonesOf, PIECE } from './rig.js';
 
 const AROUND = Math.PI / 180, PAINTED = 38, FARTHEST = 30; // degrees they may lie beside the direction they look in
-const CORNER = [0.017, -0.005], CLEAR = 1.42, SMALLER = 0.4, BEHIND = [-1.15, -0.6]; // the corner of its mouth, from where the workshop put the bone of its jaw; so many halves of an eye it lies higher than that, or its lids would be cut into its lips, more in the small face of a hatchling; one that lies wholly ahead of it need not
+const CORNER = [0.017, -0.005], CLEAR = 1.42, SMALLER = 0.4, FLATTER = 0.6, BEHIND = [-1.15, -0.6]; // the corner of its mouth, from where the workshop put the bone of its jaw; so many halves of an eye it lies higher than that, or its lids would be cut into its lips, more in the small face of a hatchling, whose eyes stand so much less out of its head; one that lies wholly ahead of it need not
 const BROW = { places: 6, from: -0.72, to: 1.02, nose: 1.5, high: 1.86, ear: 1.36, top: 0.42 }; // halves of an eye from its middle: where a brow begins and ends, how high it lies there and where it is highest: a calm bow, a little higher than the eye is, looks kind; one that comes down at the nose looks cross, one that comes down at the ear sad
 
 /**
@@ -59,7 +59,7 @@ function overMouth(rig, [x, y], up, half, clear) {
  * An eye that stands out of its head has a `seat`: the place on the skin under it. eyeWas: where it was painted, spots: how its skull follows, as in spotsOf() (reshape.js).
  */
 export function seatedIn(rig, surface, dragon, size = 1, growth = 1) {
-    const { eyeL } = rig.sockets, [tx, ty, tz] = eyeL.to, was = Math.atan2(tz, tx), { side, dome } = eyeSeatOf(dragon), turn = side * AROUND, half = EYE_SIZE * size, [raised, up, out] = dome.map((much) => much * half), higher = raised + overMouth(rig, eyeL.at, raised + up, half, CLEAR + SMALLER * hatchlingOf(growth));
+    const { eyeL } = rig.sockets, [tx, ty, tz] = eyeL.to, was = Math.atan2(tz, tx), { side, dome } = eyeSeatOf(dragon), turn = side * AROUND, half = EYE_SIZE * size, [raised, up, out] = dome.map((much) => much * half * (1 - FLATTER * hatchlingOf(growth))), higher = raised + overMouth(rig, eyeL.at, raised + up, half, CLEAR + SMALLER * hatchlingOf(growth));
     const [x, y, z] = eyeL.at, middle = x - (z * tx) / tz, wide = Math.hypot(tx, tz), before = skinFrom(middle, y, was, surface) || Math.hypot(x - middle, z), far = Math.hypot(x - middle, z);
     // They look where they look, and lie as far apart as a face needs it
     const shareAt = (lies) => (skinFrom(middle, y + higher, lies, surface) || before) / before, apart = (lies) => (Math.sin(lies) * far * shareAt(lies)) / half - Math.cos(turn) * wide, least = apart(turn);

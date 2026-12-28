@@ -17,6 +17,7 @@ import { bonesOf, HANDS_FROM, PIECE } from './rig.js';
 import { CARD, HIDE } from './shade.js';
 import { ROOTED } from './rooted.js';
 import { skinOf } from './skin.js';
+import { evened } from './skull.js';
 import { hinged } from './hinge.js';
 import { facing, muzzled, muzzleOf } from './muzzle.js';
 import { throated } from './throat.js';
@@ -162,6 +163,11 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
     }
     const carry = add(add(swollen(eye.seat), shiftAt[order.head]), eye.seat, -1), moved = { ...eye, at: add(eye.at, carry), seat: add(eye.seat, carry), middle: add(eye.middle, carry) };
     hollowed(positions, surface, moved);
+    const { normals, along } = evened(surface, positions, order, { at: rig.eyeWas?.at ?? eye.seat, half: eye.half });
+    for (let i = 0; i < count; i++) if (belongs[i] === PIECE.horns && horns.length) { // its painted horns go where their roots go
+        const place = [was[i * 3], was[i * 3 + 1], Math.abs(was[i * 3 + 2])], [x, y, z] = horns.reduce((best, line) => (far(line[0], place) < far(best, place) ? line[0] : best), horns[0][0]);
+        along(add(swollen([x, y, was[i * 3 + 2] < 0 ? -z : z]), shiftAt[order.head])).forEach((value, k) => { positions[i * 3 + k] += value; });
+    }
     const lids = lidsOf({ ...surface, positions }, moved), balls = ballsOf(moved, lids), asMade = ([x, y, z], left) => [x - carry[0], y - carry[1], z - (left ? carry[2] : -carry[2])]; // its eyes are carried along whole, so they stay round
     const nearest = (root) => { let best = 0, least = Infinity; for (let i = 0; i < count / 2; i++) { if (belongs[i] !== PIECE.body) continue; const a = was[i * 3] - root[0], b = was[i * 3 + 1] - root[1], c = was[i * 3 + 2] - Math.abs(root[2]), off = a * a + b * b + c * c; if (off < least) { least = off; best = i; } } return best; };
     const brow = (x) => { let best = null; for (let i = 0; i < count / 2; i++) { const a = was[i * 3], b = was[i * 3 + 1]; if (belongs[i] === PIECE.body && Math.abs(was[i * 3 + 2]) < 0.03 && b > at.head[1] && (!best || Math.abs(a - x) - b * 0.2 < Math.abs(best[0] - x) - best[1] * 0.2)) best = [a, b, 0]; } return add(best ?? at.head, [0, -0.02, 0]); };
@@ -196,7 +202,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
     const gone = givenUp(dragon), holds1 = (seat) => { let best = seat * 4; for (let k = best + 1; k < seat * 4 + 4; k++) if (pulls[k] > pulls[best]) best = k; return bones[holds[best]].key.replace(/[LR]$/, ''); }, end = nearest(tip);
     const grown = grownOn(dragon, skinOf(surface), { at, back: rig.grow.back, brow, brows: rig.brow, eye: rig.sockets.eyeL.at, tail: { end: tip, way: way.map((value) => value / size), seat: end, uv: [...surface.uvs.subarray(end * 2, end * 2 + 2)] }, holds: holds1 }, colours, byAge(SPROUTS, growth) * (1 + OLD.sprouts * oldOf(growth)), oldOf(growth));
     const more = [...pieces, ...grown].reduce((sum, { piece }) => sum + piece.at.length / 3, balls.at.length + lids.at.length), all = count + more, grownOf = (values, each) => { const out = new values.constructor(all * each); out.set(values); return out; };
-    const out = { positions: grownOf(positions, 3), normals: grownOf(surface.normals, 3), made: grownOf(was, 3), uvs: grownOf(surface.uvs, 2), weights: grownOf(surface.weights, 4), rough: grownOf(surface.rough, 1), held: grownOf(surface.bones, 4), tones: new Float32Array(all * 4) }, corners = [];
+    const out = { positions: grownOf(positions, 3), normals: grownOf(normals, 3), made: grownOf(was, 3), uvs: grownOf(surface.uvs, 2), weights: grownOf(surface.weights, 4), rough: grownOf(surface.rough, 1), held: grownOf(surface.bones, 4), tones: new Float32Array(all * 4) }, corners = [];
     for (let n = 0; n < bent.length; n += 3) { // where it got narrower it faces more to the side
         const [i, share, slope] = [bent[n] * 3, bent[n + 1], bent[n + 2]], [a, b, c] = out.normals.subarray(i, i + 3), side = c / share, way = [a + stands[1] * slope * side, b - stands[0] * slope * side, side];
         out.normals.set(unit(way), i);
@@ -221,7 +227,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
             } else if (foot) held = [order[`${root[1] > HANDS_FROM ? 'fore' : 'hind'}4${point[2] < 0 ? 'R' : 'L'}`], 0, 0, 0];
             // it goes where its root goes, in one piece
             if (wing) winged(...point);
-            const own = wing ? null : bone === 'head' ? root ?? rootOf(piece, i) : bone ? tip : root, moved = wing ? add(spot, point, -1) : add(swollen(own), own, -1), move = [0, 0, 0];
+            const own = wing ? null : bone === 'head' ? root ?? rootOf(piece, i) : bone ? tip : root, moved = wing ? add(spot, point, -1) : add(swollen(own), own, -1), move = bone === 'head' && !wing ? along(add(swollen(own), shiftAt[order.head])).slice() : [0, 0, 0];
             held.forEach((one, j) => shiftAt[one].forEach((value, n) => { move[n] += value * weights[j]; }));
             out.positions.set(add(add(point, moved), move), k * 3);
             out.normals.set(piece.out.slice(i * 3, i * 3 + 3), k * 3);

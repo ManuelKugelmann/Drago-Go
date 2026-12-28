@@ -11,6 +11,7 @@ const TO_CHILD = 1.05, ROUND = 0.8, UP = 0.32; // how far its head turns to the 
 const NOSE = 0.55; // radians: seen from behind in flight its nose points down, so its horns stand up instead of pointing at the eye
 const SWINGS = 0.16; // radians, for every bone of the tail
 const CALMLY = 0.45, FAINTLY = 0.28, BITES = 0.66; // so much less than for a yawn its mouth opens for words, and less still when it is worn out; so much of a yawn is a bite
+const SWEEPS = [0.5, 0.26, 0.12, 0.04], OTHER = [1.9, -0.3]; // radians: seen from behind its tail goes aside, or it would stand before its neck and its head like a finger; the less the more it goes to the right, and then a little to the other side
 const SAGS = { wings: 0.32, tail: [0, 0, 0.15, 0.45, 0.65, 0.7] }; // radians: how far the wings of one that is worn out hang, and every bone of its tail: the end of it, for its root is close to the ground
 const ROLL = 0.3; // radians: in flight it shows its back a little, or its wings would be lost when they are level
 const BESIDE = 0.25; // it looks so little to its far side: its face would be lost
@@ -71,6 +72,8 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     add('neck1', 0, 0, (-(mood.neck ?? 0) * 0.7 + 0.12 * joy - 0.42 * bow + 0.2 * draws - 0.16 * puff) * up);
     add('head', tilt * side + 0.02 * lean, 0, (0.62 * bow + 0.04 * lean + 0.1 * draws + 0.14 * puff) * up);
     add('tail1', 0, 0, -(mood.tailUp ?? 0) * 0.8 * up);
+    const stands = [morph?.from ?? cell, morph?.to ?? cell].map((kind) => Number(SAME[kind] === 'stand')), heads = headingOf(frame), away = Math.max(0, Math.sin(heads)) * Math.max(OTHER[1], 1 - OTHER[0] * Math.max(0, Math.cos(heads))) * mix(...stands, morph?.t ?? 1);
+    if (away) SWEEPS.forEach((much, i) => add(`tail${i + 1}`, 0, much * away, 0));
     if (mood.slack) SAGS.tail.forEach((more, i) => add(`tail${i + 1}`, 0, 0, more * mood.slack * up));
     for (const [key, sign] of [['L', 1], ['R', -1]]) {
         reach(key, sign, joy, OPEN, 0.2 * beat);

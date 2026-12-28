@@ -77,6 +77,7 @@ const growthsOnce = () => (sprouts ??= painting('../growths.webp').catch((error)
 let relief = null; // the skins, one picture for all forms that do not have theirs painted on, kept
 const skinsOnce = () => (relief ??= painting('skins.png').then((skins) => tile(skins), (error) => { relief = null; throw error; }));
 
+const TURNS = 0.2; // radians between two angles at which it is measured how low it rests
 const AROUND_IT = new Sphere(new Vector3(0, 0.5, 0), 2); // heights: large enough for every body
 const tile = (picture) => Object.assign(picture, { wrapS: RepeatWrapping, wrapT: RepeatWrapping });
 const STROKES = [0.85, 0.16, 0.0022]; // how much of its colour comes from them, how unlike they are, how thick the paint is, heights
@@ -277,7 +278,11 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
             about.show(at, placeOf, large, shadow.visible ? group.position.y + shadow.position.y * large : undefined, { tip: placed('tail6', tip), wind: back, mouth, way, blows });
         },
         /** How low it is seen when it rests like that ('sit', 'lie') or stands, heights from where it is put; heading: of its body, up: what is up in the picture, [x, y, z] */
-        low(action, heading, up) { return (lows[`${action} ${heading.toFixed(2)}`] ??= Math.min(...Object.values(lowest(poseOf(rest, action, 0, { ...STILL, near: Math.cos(heading), side: Math.cos(heading) < -0.1 ? -1 : 1 }), up, heading)))); },
+        low(action, heading, up) { // one that turns asks for every angle: measured every few degrees, in between out of the two beside it
+            const at = (step) => (lows[`${action} ${step}`] ??= Math.min(...Object.values(lowest(poseOf(rest, action, 0, { ...STILL, near: Math.cos(step * TURNS), side: Math.cos(step * TURNS) < -0.1 ? -1 : 1 }), up, step * TURNS))));
+            const step = Math.floor(heading / TURNS), share = heading / TURNS - step;
+            return at(step) * (1 - share) + (share && at(step + 1) * share);
+        },
         /** How much room it takes in this pose of moves.js, turned like that -> { left, right, top }, heights from where it is put */
         room: (pose, heading) => lowest.room(pose, heading),
         /** place: from the bone of its head, heights -> the same Vector3, in the world */

@@ -26,7 +26,7 @@ const copy = (from, to) => to.getContext('2d').drawImage(from, 0, 0, to.width, t
 /**
  * A still picture of the dragon: a square canvas of `size` CSS px, transparent. Same dragon, same picture.
  * It has its size at once and is painted when all pictures it needs are there: whoever takes a copy waits for stillPainted(canvas).
- * options: { mood?, pose?, growth?, fed?, compact?: true, shadow?: false (the place has its own) } – compact fills the square, for the map;
+ * options: { mood?, pose?, view?: 'halfFront' (half to who looks at it), growth?, fed?, compact?: true, shadow?: false (the place has its own) } – compact fills the square, for the map;
  * it has no shadow, the map lays one on its ground. In every other picture a young dragon is smaller than a grown one (tallOf).
  */
 export function dragonImage(dragon, size, options) {
@@ -44,7 +44,7 @@ export function dragonImage(dragon, size, options) {
  * action 'walk': it walks on the spot, looking right, one round of steps in `seconds`; a round takes it `stride` of `size` ahead.
  * Both depend on its mood (without one: its nature), its age and its build. runs: it hurries, with long steps and both feet in the air for a moment.
  * shadow: false: none under its feet. place: { name, much }: the painted place it is seen in, as for mountDragon.
- * view: 'side' (default, looking right), 'front', 'halfBack' (going away to the right) or 'back', for idling, 'walk' and 'fly';
+ * view: 'side' (default, looking right), 'halfFront' (half to who looks at it, a painting from the side), 'front', 'halfBack' (going away to the right) or 'back', for idling, 'walk' and 'fly';
  * larger: how many times its size it is shown (a game that is enlarged, games/zoom.js). sharp: as many pixels as the screen has, for the one dragon that is looked at (twice as much memory); a weak device leaves that out.
  * mirror 'side' and 'halfBack' for the left. From high above, 'back' laid flat on the ground reads as seen from the top.
  * solid: false: from its painting, even if its kind has a 3D form; `stride` is right once next() has said that all are painted.
@@ -69,8 +69,10 @@ export function dragonStripSteps(dragon, size, options) {
  * options: { mood?: 'calm' | 'happy' | 'proud' | 'curious' | 'shy' | 'tired' (up, but yawning) | 'sleepy' (lies down) | 'grumpy' (src/data/dragonMoods.js), growth?: 0..1, up to 2: old and wise (form/ages.js),
  * fed?: 0..1 (how full it is: slim to round; about 0.65 looks as painted) }
  * options.pose: 'stand' (default), 'sit' or 'lie'; options.facing: 'right' (default), 'left', 'front' (towards the
- * viewer), 'back', 'backRight' or 'backLeft' (away and aside; from the front and from behind it always stands) – all may be given
+ * viewer), 'frontRight' or 'frontLeft' (half to the child, half aside), 'back', 'backRight' or 'backLeft' (away and aside; from the front and from behind it always stands) – all may be given
  * at the start or with set(); the dragon changes its pose and turns round on its spot.
+ * options.way: { x: to the right, z: towards the child }, of any length: where it goes on the ground of its scene; it faces that way, whatever `facing` says, until set({ way: null }).
+ * Told nothing but look: 'child' it stands half turned to the child, now more, now less (painted/turned.js); told to be busy with its back half to them ('backRight') it stays like that. A painting can only stand as it was painted: sideways.
  * options.look: where it looks. 'child': out of the picture at the child, with short glances aside; standing sideways a kind of data/dragonTurnedFaces.js turns its whole face there; { x, y }: at a thing, seen from its eyes
  * (x to the right, y down, -1..1; the eyes go first, the head follows, and it turns round for something far behind it); null: around by itself.
  * A finger on the screen comes before the child, but not before a thing.
