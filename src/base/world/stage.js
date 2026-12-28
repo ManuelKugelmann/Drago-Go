@@ -17,7 +17,7 @@ import { hangInDepth } from '../../ambient/deep.js';
 import { createStage } from '../../scene3d/stage.js';
 import { CLOSE, INSIDE, cameraOn, dragonOn, toBed } from './flight.js';
 import { flightIn } from './framing.js';
-import { cropped } from './looking.js';
+import { cropped } from '../../scene3d/crop.js';
 import { hourIn } from './hours.js';
 import { bedOf, homesIn, looksFrom, pieceIn, standsIn } from './room.js';
 import { PAINTED, TALL, hiddenShare, pointIn, reach } from './spots.js';
