@@ -15,7 +15,7 @@ from leaf_crowns import ART, UPRIGHT, lab
 
 BEFORE = 'a5e9817a8'  # the commit with the shapes of mountain and forest as shape-places.py made them
 HOLES = {'mountain-wide': (0.50, 61), 'mountain': (0.50, 45), 'forest-wide': (0.55, 61), 'forest': (0.55, 45)}  # from which row on, as a share of the height; so large a hole is closed, px
-# trunks down to where they stand in the snow, px of the painting (2944 x 1344): nothing lies on them
+# trunks down to where they stand in the snow, px of the painting (2944 x 1344): what lies on them says stuck
 TRUNKS = {'forest-wide': (
     ((0, 0), (185, 0), (160, 400), (150, 800), (170, 950), (205, 1090), (225, 1150), (110, 1175), (0, 1185)),
     ((425, 0), (660, 0), (690, 500), (695, 800), (715, 950), (780, 1080), (850, 1165), (760, 1175), (640, 1160), (520, 1185), (440, 1130), (385, 1040), (362, 1010), (385, 950), (400, 800), (425, 400)),
@@ -68,20 +68,32 @@ def closed(shape, top, hole):
     m = np.clip((np.arange(len(shape))[:, None] / len(shape) - top) / 0.05, 0, 1); out = shape.astype(np.float32); out[..., 1] = green * (1 - m) + np.maximum(green, up) * m; return out.clip(0, 255).round().astype(np.uint8)
 
 
-def bare(shape, trunks, painted):
-    """No snow on the trunks; where they stand in it their edge is uneven. Between them it grows thinner towards the pale trees far behind. painted: the size the trunks are measured in."""
+def stuck(m, painting):
+    """The snow at the trunks (m: 1 where they are), 0 to 1: it lies on their roots and sticks in the bark on the side the wind came from, in patches."""
+    h, w = m.shape; rows = np.arange(h)[:, None] / h; wide = np.pad(m, ((40, 40), (40, 40)), mode='edge'); trim = lambda q: q[40:-40, 40:-40]  # past the edge of the painting a trunk goes on
+    far = trim(cv2.distanceTransform(wide, cv2.DIST_L2, 5)); soft = cv2.GaussianBlur(wide.astype(np.float32), (0, 0), 9); right, down = (trim(cv2.Sobel(soft, cv2.CV_32F, *way, ksize=3)) for way in ((1, 0), (0, 1))); steep = np.hypot(right, down) + 1e-4
+    cloud = lambda across, along, seed: (lambda q: q / q.std())(cv2.GaussianBlur(np.random.default_rng(seed).standard_normal((h, w)).astype(np.float32), (0, 0), sigmaX=across, sigmaY=along))
+    bark = grain(painting, (w, h)); bark /= bark[m > 0].std() + 1e-3; rim = cv2.dilate(m, np.ones((9, 9), np.uint8))
+    roots = np.clip((np.clip((down / steep - 0.22) / 0.3, 0, 1) * 0.026 * h * (1 + 0.35 * cloud(7, 4, 9)) - far) / 2.5, 0, 1) * rim * np.clip((rows - 0.5) / 0.08, 0, 1)
+    patch = cloud(2.6, 13, 3) * 0.75 + bark * 0.35 - 0.25 + 0.7 * np.clip((rows - 0.35) / 0.35, 0, 1) - 0.4 * np.clip((0.2 - rows) / 0.2, 0, 1)
+    return np.maximum(roots, np.clip((right / steep - 0.55) / 0.3, 0, 1) * np.clip((far - 2) / 3, 0, 1) * np.clip((0.017 * w - far) / 5, 0, 1) * np.clip(patch, 0, 1) * m)
+
+
+def bare(shape, trunks, painted, painting):
+    """Little snow on the trunks (stuck); where they stand in it their edge is uneven. Between them it grows thinner towards the pale trees far behind. painted: the size the trunks are measured in."""
     if not trunks: return shape
     h, w = shape.shape[:2]; m = np.zeros((h, w), np.uint8)
     for trunk in trunks: cv2.fillPoly(m, [np.int32(np.float32(trunk) * (w / painted[0], h / painted[1]))], 1)
+    lies = stuck(m, painting)
     rough = cv2.GaussianBlur(np.random.default_rng(4).standard_normal((h, w)).astype(np.float32), (0, 0), 2.2); edge = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 3); m = np.clip((edge - 0.5 + rough * 1.6 * np.clip(edge * (1 - edge) * 5, 0, 1)) * 5 + 0.5, 0, 1)
     rows = np.arange(h)[:, None] / h; most = np.where(rows < 0.33, 255, 142 + 113 * np.clip((rows - 0.50) / 0.14, 0, 1))
-    out = shape.astype(np.float32); out[..., 1] = np.minimum(out[..., 1], most) * (1 - m) + np.minimum(out[..., 1], 142) * m; return out.round().astype(np.uint8)
+    out = shape.astype(np.float32); out[..., 1] = np.maximum(np.minimum(out[..., 1], most) * (1 - m) + np.minimum(out[..., 1], 142) * m, 128 + 88 * lies); return out.round().astype(np.uint8)
 
 
 def main():
     for name, (top, hole) in HOLES.items():
         was = subprocess.run(['git', 'show', f'{BEFORE}:public/art/deep/{name}-behind-shape.webp'], cwd=ART, capture_output=True, check=True).stdout
-        shape = closed(np.asarray(Image.open(io.BytesIO(was)).convert('RGB')), top, hole); Image.fromarray(bare(shape, TRUNKS.get(name, ()), (2944, 1344))).save(ART / f'deep/{name}-behind-shape.webp', quality=80, method=6)
+        shape = closed(np.asarray(Image.open(io.BytesIO(was)).convert('RGB')), top, hole); painting = np.asarray(Image.open(ART / f'deep/{name}-behind.webp').convert('RGB')); Image.fromarray(bare(shape, TRUNKS.get(name, ()), (2944, 1344), painting)).save(ART / f'deep/{name}-behind-shape.webp', quality=80, method=6)
     behind, near = (np.asarray(Image.open(ART / f'deep/meadow-{part}.webp').convert(mode)) for part, mode in (('behind', 'RGB'), ('near', 'RGBA')))
     for part, shape in (('behind', faces(behind, (384, 672), ground=0.49)), ('near', before(near, (384, 672), UPRIGHT))): Image.fromarray(shape).save(ART / f'deep/meadow-{part}-shape.webp', quality=80, method=6)
 

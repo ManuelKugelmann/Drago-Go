@@ -72,6 +72,11 @@ export function wishedOf(card, wide, window, painted, back) {
     if (card.seam) return card.seam * (painted / 2) * reach;
     return card.side ? (card.side < 0 ? window.left : window.right) * reach - card.side * wide * 0.3 : card.x;
 }
+/** How high a thing stands on a slope: on the lowest ground under its foot, so that no side of it hangs in the air. ground: of groundUnder (scene3d/under.js), or none: then, and where it has none, all is level; wide: its picture's width. */
+export function lowestUnder(ground, art, { x, z }, wide) {
+    const half = ((EXTENTS[art]?.foot ?? 0) * wide) / 2;
+    return Math.min(...[-1, -0.5, 0, 0.5, 1].map((side) => ground?.heightAt(x + side * half, z) ?? 0));
+}
 const CLEAR = 0.28; // so far to both sides of its middle a dragon's feet are seen free, in the plane it stands in
 /** Does a thing at the edge of the screen, nearer to the child than the dragon, stand before its feet? spot: { x, z }, wide: its width; back: the eye's z. (It gave way to a painted rock and came too far in.) A cloud may: there the dragon stands in the clouds. */
 export const coversFeet = (art, { x, z }, wide, back) => !EXTENTS[art]?.touches && z > 0 && ((Math.abs(x) - wide / 2) * back) / (back - z) < CLEAR;

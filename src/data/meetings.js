@@ -39,7 +39,7 @@ const SNOW_BUSH = 'adventure/snow-bush'; // the berry bush with snow on it; its 
 /** What stands there instead while snow lies; null: it has withered or is harvested. taller: how much higher its picture is. On all the rest snow is laid (kit/snow.js). */
 export const IN_SNOW = {
     ...Object.fromEntries(['encounter/flowers', 'encounter/poppies', 'encounter/barley-low', 'garden/plant-1', 'garden/plant-2', 'garden/plant-3', 'garden/plant-4'].map((art) => [art, null])),
-    'encounter/berry-bush': { art: SNOW_BUSH, taller: 1.34 }, 'encounter/barley': { art: SNOW_BUSH, taller: 1.2 },
+    'encounter/bush': { art: 'encounter/bush-snow' }, 'encounter/berry-bush': { art: SNOW_BUSH, taller: 1.34 }, 'encounter/barley': { art: SNOW_BUSH, taller: 1.2 },
     'encounter/berry-tub': { art: 'encounter/berry-tub-snow' }, 'encounter/rock-2': { art: 'adventure/snow-rock-2' }, 'encounter/rock-3': { art: 'adventure/snow-rock-3' },
     'sprites/tree-fir': { art: 'adventure/snow-fir' }, 'sprites/tree-spruce': { art: 'adventure/snow-fir-2' },
 };

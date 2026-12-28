@@ -37,7 +37,7 @@ import { lampsIn } from './lamps.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
 import { createTurning } from '../scene3d/turning.js';
-import { coversFeet, dragonBody, feetOf, gapMiddle, growsThere, inSnow, roleOf, roomFor, wayRound, wishedOf } from './room.js';
+import { coversFeet, dragonBody, feetOf, lowestUnder, gapMiddle, growsThere, inSnow, roleOf, roomFor, wayRound, wishedOf } from './room.js';
 import { wishedRoom } from './wished.js';
 import { hopAlong, pieceOf, secondsAlong } from './way.js';
 import { letGo, pointsOf, sizeOf, unpacked } from '../unpacked.js';
@@ -193,7 +193,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             const picture = seen(card), wish = wishes[index], spot = wish && room.spots[stands++];
             if (!picture || !spot || (card.role === 'edge' && coversFeet(card.art, spot, wish.wide, back))) { for (const key of ['shadow', 'card', 'drift']) stage.remove(`${key}${index}`); continue; }
             const width = wish.wide, { x, z } = spot, pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
-            const at = stood([x, 0, z]), { shade, takes, sheet } = rootedIn(card.art, card.height), shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade, tone: place.dark });
+            const at = [x, standsAt([...slabs, ...rests], x, z) || lowestUnder(ground, card.art, spot, width), z], { shade, takes, sheet } = rootedIn(card.art, card.height), shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade, tone: place.dark });
             if (shadow) stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]] });
             stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts, form: formOf.get(card.art), outside: !winter, light: takes && !winter ? shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(card.art), takes)) : card.shade && shaded(light.place, card.shade) });
             // what the wind has blown up against its foot

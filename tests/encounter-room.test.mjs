@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { PLACES, STAGE } from '../src/data/meetings.js';
 import { EXTENTS } from '../src/data/extents.js';
 import { extentsOf } from '../src/dragons/extents.js';
-import { bodyOf, coversFeet, dragonBody, feetOf, gapMiddle, inSnow, roleOf, wayRound } from '../src/encounter/room.js';
+import { bodyOf, coversFeet, dragonBody, lowestUnder, feetOf, gapMiddle, inSnow, roleOf, wayRound } from '../src/encounter/room.js';
 import { hopAlong, hopAt, pieceOf, secondsAlong } from '../src/encounter/way.js';
 import { facingOn } from '../src/scene3d/facing.js';
 import { gap, gapBetween } from '../src/space/gap.js';
@@ -40,6 +40,14 @@ test('in every place nothing stands in anything else, the hides and one thing be
             }
         }
     }
+});
+
+test('on a slope a thing stands on the lowest ground under its foot', () => {
+    const bank = { heightAt: (x) => (x < -3 ? null : Math.max(0, -x / 2)) };
+    assert.equal(lowestUnder(bank, 'encounter/bush', { x: -1.2, z: -1.7 }, 1), Math.max(0, (1.2 - 0.41) / 2));
+    assert.equal(lowestUnder(bank, 'encounter/bush', { x: -1.2, z: -1.7 }, 4), 0);
+    assert.equal(lowestUnder(null, 'encounter/bush', { x: 0, z: 0 }, 1), 0);
+    assert.equal(lowestUnder(bank, 'encounter/bush', { x: -3, z: 0 }, 1), 0, 'half of it is over the edge of the ground');
 });
 
 test('what stands at the edge of the screen does not hide the dragon\'s feet', () => {
