@@ -184,9 +184,9 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
 const spotsOf = (seen, side) => Object.fromEntries([...Object.entries(FORM_SPOTS), ...Object.entries(FORM_SPOTS_NEAR).map(([part, [bone, at]]) => [part, [bone + side, at]])].map(([part, [bone, at]]) => [part, seen(at, bone)]));
 
 /** How much higher it is drawn when it rests, heights. */
-function restsAt(form, { cell, morph, fly, slide, view, flip }) {
+function restsAt(form, { cell, morph, fly, slide, view, flip, turned }) {
     if (fly || slide !== undefined) return 0;
-    const goal = headingOf({ view, flip }), above = (kind) => (actionOf(kind) === 'stand' ? 0 : form.low('stand', goal, up) - form.low(actionOf(kind), goal, up));
+    const goal = headingOf({ view, flip, turned }), above = (kind) => (actionOf(kind) === 'stand' ? 0 : form.low('stand', goal, up) - form.low(actionOf(kind), goal, up));
     return morph ? above(morph.from) * (1 - morph.t) + above(morph.to) * morph.t : above(cell);
 }
 

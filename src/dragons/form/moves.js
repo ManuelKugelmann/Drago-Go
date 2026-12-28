@@ -1,11 +1,11 @@
 // What a painted dragon does (a frame of painted/motion.js), done by a 3D form: which way it stands, how its bones lie. Pure.
 import { STANCES } from '../../data/dragonStances.js';
+import { headingFor, SIDEWAYS } from '../painted/turned.js';
 import { limbTurns } from './aim.js';
 import { reachFood } from './grasp.js';
 import { poseOf } from './poses.js';
 import { tongueMoves } from './tongue.js';
 
-const ASIDE = 0.32, AWAY = 0.85; // radians: standing sideways it is turned a little to who looks at it, going away it is seen from half behind
 const HALF = Math.PI / 2, TAU = Math.PI * 2, DEGREE = Math.PI / 180;
 const TO_CHILD = 1.05, ROUND = 0.8, UP = 0.32; // how far its head turns to the child, to a thing beside it, up and down
 const NOSE = 0.55; // radians: seen from behind in flight its nose points down, so its horns stand up instead of pointing at the eye
@@ -22,13 +22,8 @@ const SAME = { blink: 'stand', stand: 'stand', sit: 'sit', hungry: 'sit', sleep:
 /** cell: of a painted sheet -> how a form stands or rests then */
 export const actionOf = (cell) => SAME[cell];
 
-/** Where it looks when it stands: 0 to the right, -HALF at who looks at it. flip: 1 right .. -1 left */
-export function headingOf({ view = 'side', flip = 1 }) {
-    if (view === 'halfBack') return HALF - flip * (HALF - AWAY);
-    if (view === 'back') return HALF;
-    if (view === 'front') return -HALF + 0.12 * flip;
-    return -HALF + flip * (HALF - ASIDE);
-}
+/** Where it looks when it stands: 0 to the right, -HALF at who looks at it. frame: { view, flip: 1 right .. -1 left, turned } */
+export const headingOf = ({ view = 'side', flip = 1, turned = 0 }) => headingFor(view, flip, turned);
 
 const mix = (a, b, t) => a + (b - a) * t, turned = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t; // the short way round
 /** Out of two ways to lie of the same bones. */
@@ -55,9 +50,10 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     const stance = STANCES[nature] ?? STANCES.calm;
     const { cell, morph, mood, breath = 0, wag = 0, swing = 1, joy = 0, wave = 0, waved = 0, bow = 0, draws = 0, puff = 0, walk = 0, stride = 0, fly = 0, lean = 0, gaze, ahead, tilt = 0, view = 'side', flip = 1 } = frame;
     const side = flip < 0 && view === 'side' ? -1 : 1, sideways = view === 'side', [headX, headY] = gaze.head, [eyeX, eyeY] = gaze.eye;
-    const look = !sideways ? (view === 'front' ? -headX * 0.5 : 0) : ahead ? TO_CHILD - 0.2 * headX : Math.max(-BESIDE, Math.min(TO_CHILD, -headX * ROUND));
+    const from = Math.abs(headingOf(frame) + HALF), most = TO_CHILD * Math.min(1, from / (HALF - SIDEWAYS)), least = BESIDE + Math.max(0, HALF - SIDEWAYS - from); // how far its head turns to the child, the less the farther its body does, and away from it
+    const look = !sideways ? (view === 'front' ? -headX * 0.5 : 0) : ahead ? most - 0.2 * headX : Math.max(-least, Math.min(most, -headX * ROUND));
     const up = SAME[morph ? morph.to : cell] === 'lie' ? 0 : 1; // one that lies does so on the ground, whatever its mood
-    const own = { look: (sideways ? mix(look, TO_CHILD, wave) : look) * side, nod: -headY * UP * (ahead ? 0.5 : 1) - (mood.nod ?? 0) * 0.7 * up, breath, wag, swing, near, arms: stance.arms, lean: -0.52 * bow + 0.13 * draws - 0.12 * puff, spread: joy, side, behind: !sideways && view !== 'front' };
+    const own = { look: (sideways ? mix(look, most, wave) : look) * side, nod: -headY * UP * (ahead ? 0.5 : 1) - (mood.nod ?? 0) * 0.7 * up, breath, wag, swing, near, arms: stance.arms, lean: -0.52 * bow + 0.13 * draws - 0.12 * puff, spread: joy, side, behind: !sideways && view !== 'front' };
     if (frame.slide !== undefined) { // on its belly .. in the air, for a slider (slider.js): its belly stays where it is
         const down = poseOf(rest, 'slide', 0, { ...own, spread: 0.35 * frame.wing }), up = poseOf(rest, 'fly', Math.asin(frame.wing) / TAU, own);
         up.turns.hip[0] += ROLL;
@@ -115,6 +111,6 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     function facing() {
         const held = grasp && frame.meal ? frame.meal.holds : 0, cocked = Math.max(0, (mood.brow ?? 0) - 0.7) * COCK, averts = (mood.averts ?? 0) * (frame.averted ?? 1);
         const talk = (frame.mouth ?? 0) * (frame.meal ? BITES : 1 - (CALMLY + FAINTLY * (mood.slack ?? 0)) * (frame.speaks ?? 0)), tongue = tongueMoves({ lick: frame.lick ?? null, pant: joy, talk, yawns: !joy && !frame.meal && !frame.puff && !(frame.speaks > 0.1), tastes: rest.tongue?.tastes });
-        return { heading: headingOf({ view, flip }), talk: Math.max(talk, tongue.mouth), tongue, shut: cell === 'sleep' && !morph ? 1 : Math.max(frame.lid ?? 0, 0), smile: (mood.smile ?? 0) * (mood.smile > 0 ? SMILES : 0.008) + 0.006 * joy, brow: (mood.brow ?? 0) + 0.4 * held, frown: (mood.frown ?? 0) - 0.8 * held - GLAD * Math.max(0, mood.smile ?? 0) - 0.35 * joy - 0.6 * cocked, cock: cocked, slack: mood.slack ?? 0, wide: Math.min(1, 2 * (mood.pupil ?? 0) + 0.5 * joy + (frame.meal ? 0.5 : 0)), cheek: Math.max(0, mood.smile ?? 0) * CHEEK + 0.2 * joy + 0.15 * held * Math.abs(frame.meal?.chews ?? 0), glad: Math.min(1, 2 * joy), blush: mood.blush ?? 0, gaze: held ? [mix(eyeX * EYES[0] * side, AT_FOOD[0], held), mix(-eyeY * EYES[1], AT_FOOD[1], held)] : ahead || !sideways ? [averts * AVERTED[0] * side, -eyeY * EYES[1] + averts * AVERTED[1] + ((mood.averts ?? 0) - averts) * LOOKS_UP] : [eyeX * EYES[0] * side, -eyeY * EYES[1]], hop: frame.hop ?? 0, squash: frame.squash ?? 0 };
+        return { heading: headingOf(frame), talk: Math.max(talk, tongue.mouth), tongue, shut: cell === 'sleep' && !morph ? 1 : Math.max(frame.lid ?? 0, 0), smile: (mood.smile ?? 0) * (mood.smile > 0 ? SMILES : 0.008) + 0.006 * joy, brow: (mood.brow ?? 0) + 0.4 * held, frown: (mood.frown ?? 0) - 0.8 * held - GLAD * Math.max(0, mood.smile ?? 0) - 0.35 * joy - 0.6 * cocked, cock: cocked, slack: mood.slack ?? 0, wide: Math.min(1, 2 * (mood.pupil ?? 0) + 0.5 * joy + (frame.meal ? 0.5 : 0)), cheek: Math.max(0, mood.smile ?? 0) * CHEEK + 0.2 * joy + 0.15 * held * Math.abs(frame.meal?.chews ?? 0), glad: Math.min(1, 2 * joy), blush: mood.blush ?? 0, gaze: held ? [mix(eyeX * EYES[0] * side, AT_FOOD[0], held), mix(-eyeY * EYES[1], AT_FOOD[1], held)] : ahead || !sideways ? [averts * AVERTED[0] * side, -eyeY * EYES[1] + averts * AVERTED[1] + ((mood.averts ?? 0) - averts) * LOOKS_UP] : [eyeX * EYES[0] * side, -eyeY * EYES[1]], hop: frame.hop ?? 0, squash: frame.squash ?? 0 };
     }
 }

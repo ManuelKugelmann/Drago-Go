@@ -131,7 +131,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
     canvas.width = pixels * frames;
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
-    const cell = (place.height * pixels) / STAND, view = options.view ?? 'side';
+    const cell = (place.height * pixels) / STAND, view = !options.view || options.view === 'halfFront' ? 'side' : options.view;
     let figure = null, at = 0, instead = null, found = null, dressing = [], dressed = 0, waits = true, figures = null, chests = [], told = null, stride = walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0;
     const flat = (last = true) => Promise.all([paintingsOf(dragon, { pose: cellFor(options), view, cell }), dressingOf(dragon, options.growth)]).then(([paintings, grown]) => { if (figures || (!paintings && !last)) return; found = paintings; dressing = grown; waits = false; });
     const late = solid && !solid.alone && setTimeout(() => flat(false), STRIP_MS);
