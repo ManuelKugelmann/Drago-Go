@@ -60,6 +60,8 @@ export const GOOD_ART = {
     Zitronen: good('goods/lemon', 25), Äpfel: good('goods/apple', 23), Birnen: good('goods/pear', 21), Eier: good('goods/egg', 18), Brezen: good('goods/pretzel', 27), Zwiebeln: good('goods/onion', 22),
     Möhren: good('goods/carrot', 27), Kirschen: good('goods/cherry', 23), Pilze: good('goods/mushroom', 23), Nüsse: good('things/food-nut', 25), Brot: good('goods/bread', 42, true), Butter: good('goods/butter', 34, true),
     Käse: good('things/supply-cheese', 42, true), Milch: good('goods/milk', 19, true), Saft: good('goods/juice', 19, true), Pesto: good('goods/pesto', 26, true), Honig: good('things/supply-honey', 29, true),
+    Kessel: good('goods/kettle', 38, true), Pfanne: good('goods/pan', 46, true), Waage: good('goods/balance', 44, true), Kanne: good('goods/jug', 34, true), Schürze: good('goods/apron', 38, true),
+    Backform: good('goods/tin', 40, true), Kuchenformen: good('goods/tin', 40, true), Holzbretter: good('goods/plank', 27, true), Kräutertöpfe: good('goods/herbs', 36, true),
 };
 // What the child reads. The three steps of a meal: buy, measure, cook.
 export const KITCHEN_TEXT = {
