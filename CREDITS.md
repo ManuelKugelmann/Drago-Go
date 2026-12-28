@@ -55,6 +55,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - hill with the river bed and wooden sluice of Funkenfluss, `public/art/ember/`: `scripts/build-river-hill.py`, out of our own title image, painted layers of the ground, rocks and grass listed here
 - the wide meadow, `public/art/deep/meadow-wide*`, carried on to both sides: `scripts/carry_on.py`, out of that painting itself and our own tree, bush and grass pictures
 - the leaves on the flat trees of the meadow, the field, the river bank and the forking way: `scripts/leaf_crowns.py`, out of the cards of leaves of the map's own trees listed here
+- where snow lies on the meadow, the mountain and in the forest, `public/art/deep/{meadow,mountain,forest}*-shape.webp`: `scripts/snow_faces.py`, out of those paintings
 - the wide pond, ice cave, town, forest and desert, `public/art/deep/{water,ice,town,forest,desert}-wide*`, carried on to both sides: `scripts/carry_by_seam.py`, out of the other side of those paintings themselves, turned around and seen from nearer
 - the calm water and the grey rocks of the lake under the waterfall, `public/art/encounter-water.webp` and `public/art/deep/water{,-wide}-{behind,near}.webp`: by code out of that painting itself, `scripts/still-lake.py`
 - two more rocks for every land of the meetings, `rock-2`, `rock-3`, `rock-sand-2`, `-3`, `rock-fire-2`, `-3` in `public/art/encounter/` and `snow-rock-2`, `-3` in `public/art/adventure/`: `scripts/cut-rocks.py`, by code out of our own painted boulder
