@@ -12,7 +12,6 @@ import { farBehind } from '../data/backdrops.js';
 import { FIELD_PLANTS, inWinter } from '../data/farmland.js';
 import { LIGHTS } from '../data/light.js';
 import { mountDragon } from '../dragons/canvas.js';
-import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { createHand } from '../games/hand.js';
@@ -149,7 +148,6 @@ export async function openWell({ friend, grade, thirsty }) {
         function leave(beds) {
             if (over) return;
             over = true;
-            dry();
             hand.stop();
             loop?.stop();
             live?.destroy();
@@ -177,7 +175,7 @@ export async function openWell({ friend, grade, thirsty }) {
         }).catch((error) => { console.warn(error); goFlat(); });
         try { if (friend) live = mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, look: 'child', facing: 'right', place: { name: 'meadow', much: LIGHTS[time].thrown }, onPaint: painted }); } catch (error) { console.warn(error); }
         if (!live) { loop = createLoop(painted, () => topScreenLately() !== screen); loop.start(); }
-        const dry = letFall(canvas, sky, () => topScreenLately() !== screen), watcher = () => screen.classList.toggle('across', screen.clientWidth > screen.clientHeight);
+        const watcher = () => screen.classList.toggle('across', screen.clientWidth > screen.clientHeight);
         watcher();
         new ResizeObserver(watcher).observe(screen);
         ask();

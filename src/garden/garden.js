@@ -5,7 +5,6 @@ import { hangAmbient } from '../ambient/hang.js';
 import { pictureOf } from '../ambient/kinds.js';
 import { shineNow } from '../ambient/now.js';
 import { artPath, artUrl } from '../art.js';
-import { topScreenLately } from '../back.js';
 import { spentOnBase, validBase } from '../base/rules.js';
 import { validFarm } from '../care/crops.js';
 import { createAsk } from '../clear/ask.js';
@@ -13,7 +12,6 @@ import { AMBIENT_GARDEN } from '../data/ambientGarden.js';
 import { EVENING } from '../data/evening.js';
 import { POSTS, SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
-import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
 import { emit, on } from '../events.js';
 import { openFarm } from '../farm/farm.js';
@@ -127,8 +125,6 @@ export async function openGarden() {
         const stopPlaying = addDragons(land, others, { awake: time !== 'night', thrown: light.thrown });
         const sight = () => [viewport.scrollLeft, viewport.scrollLeft + viewport.clientWidth].map((x) => x / scene.clientWidth); // from where to where the garden is seen, in shares
         const stopAir = hangAmbient(air, winter ? [] : AMBIENT_GARDEN[time], { size: [SCENE.width, SCENE.height], sight });
-
-        const dry = letFall(viewport, sky, () => topScreenLately() !== screen);
 
         // the wild places are drawn until the painted plants are there; these come before the dragons and what stands beyond the window
         let wildArt;
@@ -269,7 +265,6 @@ export async function openGarden() {
             guide.stop();
             stopPlaying();
             stopAir();
-            dry();
             screen.remove();
             done();
         });
