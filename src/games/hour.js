@@ -2,6 +2,7 @@
 // stays as bright as it is read best. A game inside (a room, a cave, the page of a book) has its own light at every hour.
 import './hour.css';
 import { LIGHTS, NIGHTS } from '../data/light.js';
+import { SURROUNDINGS } from '../data/surroundings.js';
 import { lightOf } from '../encounter/light.js';
 import { lightSigns } from '../signpost.js';
 
@@ -18,6 +19,12 @@ export function hourOnDragon(game, time) {
     if (!hourOf(game, time)) return null;
     const place = game.art.match(/^encounter-(\w+)$/)?.[1];
     return (place ? lightOf(place, time) : LIGHTS[time]).dragon;
+}
+
+/** What that picture throws back on it: { name, much } for options.place of mountDragon, or null for a picture nobody has looked at (scripts/find-surroundings.py). Pure. */
+export function placeOfGame({ art = '', inside }, time) {
+    const name = art.replace(/^(deep\/|encounter-)|-behind$/g, ''), much = inside ? 1 : /^encounter-/.test(art) ? lightOf(name, time).thrown : LIGHTS[time].thrown;
+    return SURROUNDINGS[name] ? { name, much } : null;
 }
 
 /** The light on the scenery of a game that shows the land of a kind of dragon. place: an id of data/meetings.js. sky: so much open sky that it takes the white night. */

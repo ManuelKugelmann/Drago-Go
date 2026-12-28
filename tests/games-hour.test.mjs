@@ -5,7 +5,7 @@ import { LIGHTS, NIGHTS } from '../src/data/light.js';
 import { GAMES } from '../src/games/games.js';
 
 registerHooks({ load: (url, context, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) });
-const { boardLight, hourOf, hourOnDragon } = await import('../src/games/hour.js');
+const { boardLight, hourOf, hourOnDragon, placeOfGame } = await import('../src/games/hour.js');
 const game = (id) => GAMES.find((one) => one.id === id);
 
 test('by day every game shows its picture as painted', () => {
@@ -36,4 +36,13 @@ test('a dragon that stands in the picture is lit as at a meeting, brighter than 
         if (dragon) assert.ok([3, 4].includes(dragon.length) && dragon.slice(0, 3).every((part, i) => part >= place[i]) && (dragon[3] ?? 0) <= (place[3] ?? 0), `${one.id} ${time}`); // and keeps more of its colour
     }
     assert.deepEqual(hourOnDragon(game('pyramid'), 'night'), LIGHTS.night.dragon);
+});
+
+test('every picture behind a game throws its colours back on the dragon before it, inside at every hour, outside less by night', () => {
+    for (const one of GAMES) assert.ok(!one.art || placeOfGame(one, 'day'), `${one.id}: run scripts/find-surroundings.py --write`);
+    assert.deepEqual(placeOfGame(game('pyramid'), 'day'), { name: 'field', much: 1 });
+    assert.deepEqual(placeOfGame(game('pyramid'), 'night'), { name: 'field', much: LIGHTS.night.thrown });
+    assert.deepEqual(placeOfGame(game('kitchen'), 'night'), { name: 'cave-pantry', much: 1 });
+    assert.deepEqual(placeOfGame({ art: 'encounter-fire' }, 'night'), { name: 'fire', much: 1 });
+    assert.equal(placeOfGame({ id: 'plain' }, 'day'), null);
 });

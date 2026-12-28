@@ -37,7 +37,7 @@
     background:
         linear-gradient(rgb(16 18 28 / 0.6), rgb(20 22 32 / 0.12) 16%, transparent 50%),
         radial-gradient(50% 100% at 50% 60%, transparent 40%, rgb(17 26 30 / 0.75)),
-        linear-gradient(rgb(104 98 90 / 0.5), rgb(104 98 90 / 0.3)), /* takes the restless patches back */
+        linear-gradient(color-mix(in srgb, var(--glow) 16%, rgb(112 90 68 / 0.62)), rgb(116 92 68 / 0.4)), /* takes the restless patches back: warm earth with a breath of the cave's light */
         var(--floor) 50% 0 / calc(300 * var(--u)) calc(300 * var(--u)), #5d574f;
 }
 .maze-trail { position: absolute; top: 0; left: 50%; width: calc(800 * var(--x)); height: 100%; margin-left: calc(-400 * var(--x)); }
@@ -96,6 +96,7 @@
 
 /* what shines throws its light on the ground around it; what does not, stands in its own shadow */
 .maze-things .maze-light { width: calc(var(--wide) * 4 * var(--u)); aspect-ratio: 2; margin: calc(var(--wide) * -1.15 * var(--u)) 0 0 calc(var(--wide) * -2 * var(--u)); background: radial-gradient(closest-side, var(--glow), transparent); opacity: 0.5; }
+.maze-things .maze-shade { width: calc(var(--wide) * 1.25 * var(--u)); aspect-ratio: 4; margin: calc(var(--wide) * -0.13 * var(--u)) 0 0 calc(var(--wide) * -0.6 * var(--u)); background: radial-gradient(closest-side, rgb(18 16 24 / 0.62), rgb(18 16 24 / 0.4) 55%, transparent); }
 
 .maze-doors { position: absolute; left: 5%; right: 5%; /* the ring of the first game stays on the screen */ top: calc(30 * var(--y)); height: calc(172 * var(--y)); border-radius: 24px; }
 .maze-doors .maze-door { top: calc(-30 * var(--y)); }

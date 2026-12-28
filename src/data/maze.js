@@ -38,18 +38,20 @@ export const MAZE_BY_GRADE = [
 ];
 
 // What each cave looks like: the light in it (it comes from the things that are `lit`), and the painted things that stand in it (public/art/, at: where they stand on the
-// sheet of src/games/maze/layout.js, beside the trail).
+// sheet of src/games/maze/layout.js, beside the trail). foot: what lies at the foot of the rock beside and between the openings, from left to right.
 export const CAVES = [
-    { glow: '#93b7dc', things: [{ art: 'adventure/cave-crystal-blue', at: [318, 474], size: 78, lit: true }] },
-    { glow: '#ab98cf', things: [{ art: 'adventure/cave-crystal-violet', at: [30, 268], size: 58, lit: true }, { art: 'adventure/cave-crystal-violet', at: [326, 474], size: 70, lit: true }] },
-    { glow: '#8cc3b1', things: [{ art: 'adventure/cave-bush', at: [322, 474], size: 84, lit: true }, { art: 'adventure/cave-bush', at: [28, 252], size: 46, lit: true }] },
-    { glow: '#f0c283', things: [{ art: 'things/lantern', at: [330, 306], size: 52, lit: true }, { art: 'adventure/boulder', at: [322, 472], size: 66 }] },
-    { glow: '#dcb8b4', things: [{ art: 'adventure/secret-crystal', at: [320, 472], size: 70, lit: true }] },
+    { glow: '#93b7dc', things: [{ art: 'adventure/cave-crystal-blue', at: [318, 474], size: 78, lit: true }, { art: 'adventure/cave-stalagmite', at: [24, 300], size: 74 }, { art: 'adventure/cave-stalagmite-3', at: [336, 262], size: 60 }], foot: ['plants/fern', 'things/stone-4', 'encounter/rock-2', 'plants/fern-2', 'things/stone-2', 'encounter/rock'] },
+    { glow: '#ab98cf', things: [{ art: 'adventure/cave-crystal-violet', at: [30, 268], size: 58, lit: true }, { art: 'adventure/cave-crystal-violet', at: [326, 474], size: 70, lit: true }, { art: 'adventure/cave-stalagmite-2', at: [334, 290], size: 66 }], foot: ['encounter/rock', 'plants/fern-2', 'things/stone-6', 'encounter/rock-2', 'plants/fern', 'things/stone-3'] },
+    { glow: '#8cc3b1', things: [{ art: 'adventure/cave-bush', at: [322, 474], size: 84, lit: true }, { art: 'adventure/cave-bush', at: [28, 252], size: 46, lit: true }, { art: 'encounter/rock-3', at: [336, 274], size: 48 }], foot: ['plants/fern', 'encounter/rock-2', 'plants/fern-2', 'things/stone-1', 'encounter/rock', 'things/stone-5'] },
+    { glow: '#f0c283', things: [{ art: 'things/lantern', at: [330, 306], size: 52, lit: true }, { art: 'adventure/boulder', at: [322, 472], size: 66 }, { art: 'adventure/cave-stalagmite-3', at: [24, 296], size: 70 }], foot: ['things/stone-2', 'plants/fern', 'things/stone-5', 'encounter/rock-2', 'plants/fern-2', 'things/stone-1'] },
+    { glow: '#dcb8b4', things: [{ art: 'adventure/secret-crystal', at: [320, 472], size: 70, lit: true }, { art: 'adventure/cave-stalagmite', at: [338, 268], size: 62 }, { art: 'adventure/cave-stalagmite-2', at: [22, 304], size: 76 }], foot: ['encounter/rock-2', 'plants/fern-2', 'things/stone-3', 'plants/fern', 'encounter/rock', 'things/stone-6'] },
 ];
 
 // The caverns that lie behind the openings, seen through them (public/art/base/view-cave-*.webp, and heap-*.webp for a dead end), from left to right.
 // In every cave the row begins with another one, so nobody finds the way by the picture.
 const BEHIND = ['forest', 'fire', 'ice', 'desert', 'water', 'mountain'];
+/** The light that falls out of each of them on the ground of the hall (red green blue). */
+export const SHINE = { forest: '206 214 140', fire: '246 158 88', ice: '158 204 236', desert: '240 204 132', water: '132 208 206', mountain: '200 178 232' };
 export const seenBehind = (cave, many) => Array.from({ length: many }, (_, door) => BEHIND[(cave * 5 + door) % BEHIND.length]);
 
 export const MAZE_TEXT = {

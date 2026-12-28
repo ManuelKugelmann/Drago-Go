@@ -1,4 +1,4 @@
-"""Which light the painted places throw back on a dragon that stands in them: src/data/surroundings.js.
+"""Which light the painted places and the pictures behind the games throw back on a dragon that stands in them: src/data/surroundings.js.
 
     python scripts/find-surroundings.py --write
 
@@ -18,6 +18,7 @@ SEEN = np.array([0.30, 0.55, 0.15])  # how bright a colour looks
 MIDDLE = 0.32  # so much of the width to each side of the middle
 LEAST = 0.68  # no colour is weaker than that: a lake would paint its dragon
 HOME = {'nests': 0.55, 'library': 0.6, 'cave-play': 0.5, 'cave-pantry': 0.5}  # floors that are not in the data as such
+GAME = 0.55  # the floor in a picture behind a game
 
 
 def floors():
@@ -25,6 +26,16 @@ def floors():
     found = {name: float(floor) for name, floor in re.findall(r'^\s*(\w+): \{ floor: ([\d.]+)', scenes, re.M)}
     worlds = (ROOT / 'src/data/worlds.js').read_text(encoding='utf-8')
     return found | {name: float(at) for name, at in re.findall(r"deep: '([\w-]+)', horizon: ([\d.]+)", worlds)} | HOME
+
+
+def paintings():
+    """-> {name: (file, where its floor begins)}; a place by its id, any other picture behind a game by the name it has in games.js"""
+    found = {name: (ROOT / f'public/art/deep/{name}-behind.webp', floor) for name, floor in floors().items()}
+    games = (ROOT / 'src/games/games.js').read_text(encoding='utf-8')
+    for art in re.findall(r"\bart: '([^']+)'", games):
+        if re.sub(r'^(deep/|encounter-)|-behind$', '', art) not in found:
+            found[art] = (ROOT / f'public/art/{art}.webp', GAME)
+    return found
 
 
 def light(picture, top, bottom):
@@ -38,17 +49,16 @@ def light(picture, top, bottom):
 
 
 rows = {}
-for name, floor in floors().items():
-    file = ROOT / f'public/art/deep/{name}-behind.webp'
+for name, (file, floor) in paintings().items():
     if not file.exists():
         continue
     picture = np.asarray(Image.open(file).convert('RGB').resize((256, 512), Image.BOX), float) / 255
     rows[name] = {'above': light(picture, 0, floor * 0.45), 'behind': light(picture, floor * 0.45, floor), 'below': light(picture, floor + 0.02, min(1, floor + 0.3))}
 
-text = '''// The light a painted place (public/art/deep/) throws back on a dragon that stands in it: from above, from what lies behind it and from the ground.
+text = '''// The light a painted place (public/art/deep/) or a picture behind a game throws back on a dragon that stands in it: from above, from what lies behind it and from the ground.
 // Colours only, all of the same brightness. Made by scripts/find-surroundings.py out of the paintings.
 export const SURROUNDINGS = {
-''' + ''.join(f"    {json.dumps(name) if '-' in name else name}: {{ {', '.join(f'{key}: {value}' for key, value in row.items())} }},\n".replace('"', "'") for name, row in rows.items()) + '};\n'
+''' + ''.join(f"    {json.dumps(name) if re.search(r'\W', name) else name}: {{ {', '.join(f'{key}: {value}' for key, value in row.items())} }},\n".replace('"', "'") for name, row in rows.items()) + '};\n'
 print(text)
 if '--write' in sys.argv:
     (ROOT / 'src/data/surroundings.js').write_text(text, encoding='utf-8', newline='\n')

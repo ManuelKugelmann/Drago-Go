@@ -28,7 +28,7 @@ const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { ownDragon: true, quiet: true }; // the painting hangs here, larger than the window: what moves in it, too
 
-export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, speaker }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, speaker, around }) {
     const { meals, orders } = newRound({ grade, random, fresh, closed: closed() });
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const goal = TEXT.goal(NEEDED, ORDERS);
@@ -52,7 +52,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     const scoops = $('.kitchen-scoops'), potView = $('.kitchen-pot'), way = lights(PER_MEAL);
     $('.kitchen-meal').append(way.node);
 
-    const live = mountDragon($('.kitchen-dragon'), friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right' });
+    const live = mountDragon($('.kitchen-dragon'), friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right', place: around });
     speaker?.(live); // what the bubble says, this dragon says
     // The shell throws the stage away when the game is left or the round ends; the dragon has to be told.
     const view = document.createElement('div');
