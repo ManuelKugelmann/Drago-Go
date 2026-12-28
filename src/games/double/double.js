@@ -3,6 +3,7 @@
 // the number. The first times a new number is made the dragon asks for it, and the child names it with one of three buttons
 // in the row below the field (or the keys 1, 2, 3). That row is for answers only, and empty otherwise: no tap that rolls balls ever lands there.
 // Sliding cannot be lost: where nothing rolls any more the dragon melts the small balls. The answers decide the round.
+import { spotAt } from '../spot.js';
 import './double.css';
 import { again, arrive, hop, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
@@ -27,7 +28,7 @@ const NO_TEACH = { active: false, point() {}, done() {} };
 const STANDS = [{ on: '.double-board', x: 0.24, y: 0.03, high: 190, sideways: false }, { on: '.double-board', x: 0.24, y: -0.06, high: 190, sideways: true }];
 export const options = { confirmLeave: true, stands: STANDS }; // a swipe from the edge is the phone's "back": it asks before the round is gone
 
-export function start(stage, { friend, grade, random, fresh, say, nod, finish, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, fresh, say, nod, watch = () => {}, finish, teach = NO_TEACH }) {
     const round = newRound({ grade, random, fresh, closed: closed() });
     let field = round.field, made = [], missed = 0, asked = 0, busy = false, asking = null, rolled = false;
     const known = new Set([0]); // steps whose number the child has seen
@@ -134,7 +135,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         relabel();
         answers.replaceChildren(...sum.choices.map((choice) => {
             const button = Object.assign(document.createElement('button'), { type: 'button', textContent: shown(round, choice.value) });
-            button.addEventListener('click', () => answer(choice, button));
+            button.addEventListener('click', () => { watch(button); answer(choice, button); });
             return button;
         }));
         arrive([...answers.children]);
@@ -184,7 +185,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
     });
 
     let from = null;
-    area.addEventListener('pointerdown', (event) => { from = { x: event.clientX, y: event.clientY }; area.setPointerCapture?.(event.pointerId); });
+    area.addEventListener('pointerdown', (event) => { from = { x: event.clientX, y: event.clientY }; area.setPointerCapture?.(event.pointerId); watch(spotAt(event)); }); // the dragon looks where the finger is
     area.addEventListener('pointercancel', () => { from = null; });
     area.addEventListener('pointerup', (event) => {
         if (!from) return;

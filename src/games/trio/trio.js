@@ -28,7 +28,7 @@ const AT_ONCE = ['', '', 'Zwei Aufgaben auf einmal!', 'Drei Aufgaben auf einmal!
 
 export const options = { confirmLeave: true, stands: [{ x: 0.2, y: 0.88, high: 165, sideways: true, under: '.trio .lights' }] };
 
-export function start(stage, { friend, grade, random, say, glad, finish, teach }) {
+export function start(stage, { friend, grade, random, say, glad, watch = () => {}, finish, teach }) {
     const boards = boardsFor(grade, closed());
     let index = 0, board = boards[0], values = [], have = 0;
     let chosen = null, locked = false, pushFrom = null;
@@ -246,7 +246,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     }
 
     const cellOf = (event) => { const value = event.target.closest?.('.trio-stone')?.dataset.cell; return value == null ? null : Number(value); };
-    grid.addEventListener('pointerdown', (event) => { const cell = cellOf(event); pushFrom = cell == null ? null : { cell, x: event.clientX, y: event.clientY }; });
+    grid.addEventListener('pointerdown', (event) => { const cell = cellOf(event); pushFrom = cell == null ? null : { cell, x: event.clientX, y: event.clientY }; if (cell != null) watch(event.target.closest('.trio-stone')); }); // the dragon looks at the stone that is touched
     grid.addEventListener('pointermove', (event) => {
         if (!pushFrom || locked) return;
         const dx = event.clientX - pushFrom.x, dy = event.clientY - pushFrom.y;

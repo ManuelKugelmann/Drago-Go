@@ -18,7 +18,7 @@ const LONG = 6; // characters of a sum that still fit on a stone in large writin
 
 export const options = { stands: [{ on: '.compare', x: 0.17, y: 0.556, high: 168, sideways: false }, { x: 0.25, y: 0.8, high: 220, sideways: true }] };
 
-export function start(stage, { friend, grade, random, say, finish, teach }) {
+export function start(stage, { friend, grade, random, say, watch = () => {}, finish, teach }) {
     const pairs = newRound({ grade, random, closed: closed() }), counts = everySecond();
     let current = 0;
     let right = 0;
@@ -81,8 +81,8 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     }
 
     board.addEventListener('click', (event) => {
-        const side = event.target.closest('.compare-term')?.dataset.side;
-        if (side && !locked) answer(side);
+        const term = event.target.closest('.compare-term'), side = term?.dataset.side;
+        if (side && !locked) { watch(term); answer(side); } // the dragon looks at the side that was chosen
     });
 
     stage.append(board);
