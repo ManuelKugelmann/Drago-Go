@@ -23,6 +23,7 @@ import { loadArt, picture, wholeArt } from './art.js';
 import { asSignpost } from '../signpost.js';
 import { chooseLevel } from './chooser.js';
 import { FAREWELL, GROWING, SETTLED, lampRoom } from './farewell.js';
+import { taskPlace } from './light.js';
 import { FOUND } from './found.js';
 import { pathNextTo, pathTo } from './path.js';
 import { HEAD, createCarried } from './carried.js';
@@ -312,6 +313,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
             many: tasksLeft(island, state, thing),
             hello: plan.text,
             missed: missTask,
+            ...taskPlace(island, daytime(new Date().getHours())), // in this place and at its hour, not in the dragon's own cave
             solved() { payTask(); return happen(thing); }, // what the task did to the thing is what the dragon says before the next one
         });
         asking = false;
