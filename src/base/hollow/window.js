@@ -2,6 +2,7 @@
 // data/hollow.js; the camera that is moved over it: kit/pan.js.
 import { HOLLOW } from '../../data/hollow.js';
 import { within } from '../../kit/pan.js';
+import { boardBox } from './signs.js';
 
 const LOW = 480; // px: a window lower than this has little room for the things in front
 const FRONT = { low: 66, high: 92 }; // px: how high they are
@@ -65,5 +66,19 @@ export function doorAt(doors, x, y, reach = 0) {
     return best;
 }
 
-/** Where one comes in: at its foot. */
-export const firstLook = (seen, width, height) => within(seen, { x: seen.middle[0] + (START[0] - 0.5) * HOLLOW.unit[0] * seen.unit, y: seen.middle[1] + (START[1] - 0.5) * HOLLOW.unit[1] * seen.unit, zoom: seen.first }, width, height);
+export const SIGNS_END = 66, WAY_OUT = 84, NAME = 190; // px: what hangs at the upper edge reaches so far down, the way out so far to the right, the name so far to both sides
+const SHIFTS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((step) => step * 20); // px up or down, the nearest first
+/** Whether a cavern's board can be seen in part only: it hangs behind the way out or the name. */
+export function isCut(id, camera, seen, width, height) {
+    const [left, top, right, bottom] = boardBox(id).map((share, i) => {
+        const at = seen.middle[i % 2] + (share - 0.5) * HOLLOW.unit[i % 2] * seen.unit;
+        return i % 2 ? (at - camera.y) * camera.zoom + height / 2 : (at - camera.x) * camera.zoom + width / 2;
+    });
+    return bottom > 0 && top < SIGNS_END && right > 0 && (left < WAY_OUT || (left < width / 2 + NAME && right > width / 2 - NAME));
+}
+/** Where one comes in: at its foot, a little higher or lower if a board would hang behind the signs there. */
+export function firstLook(seen, width, height) {
+    const foot = within(seen, { x: seen.middle[0] + (START[0] - 0.5) * HOLLOW.unit[0] * seen.unit, y: seen.middle[1] + (START[1] - 0.5) * HOLLOW.unit[1] * seen.unit, zoom: seen.first }, width, height);
+    const up = (px) => within(seen, { ...foot, y: foot.y - px / seen.first }, width, height), cut = (look) => Object.keys(HOLLOW.doors).filter((id) => isCut(id, look, seen, width, height)).length;
+    return SHIFTS.map(up).reduce((best, look) => (cut(look) < cut(best) ? look : best));
+}

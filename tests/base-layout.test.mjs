@@ -8,7 +8,7 @@ import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
 import { bedsFirst } from '../src/base/world/room.js';
 import { heapInside, vistaBehind } from '../src/base/hollow/relief.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
-import { doorAt, firstLook, hollowOn, placeBefore } from '../src/base/hollow/window.js';
+import { doorAt, firstLook, hollowOn, isCut, placeBefore } from '../src/base/hollow/window.js';
 import { SPILLS } from '../src/data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
 import { farAt, knotAt, netMesh, placeOf, unpackFar } from '../src/kit/net.js';
@@ -72,6 +72,8 @@ test('however the child pans and zooms, the picture never ends in the window, an
         assert.ok(Math.hypot(before[0] - after[0], before[1] - after[1]) < 1, `${width}x${height}`);
         const first = firstLook(seen, width, height);
         assert.deepEqual(within(seen, first, width, height), first);
+        const cut = Object.keys(HOLLOW.doors).filter((id) => isCut(id, first, seen, width, height));
+        if (height >= 400) assert.deepEqual(cut, [], `${width}x${height}: boards behind the signs at the upper edge`);
     }
 });
 

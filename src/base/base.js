@@ -322,8 +322,9 @@ export async function openBase({ berry = false, to = null } = {}) {
                 if (!keeper.hasFood() || !residents.length) tell(residents.length ? basketText(0) : `${basketText(keeper.basket().food)} ${NO_FRIENDS_TEXT}`);
                 else call(hungriest());
             });
-            const rocks = ['left', 'right'].map((side) => { const rock = element('i', `base-rock base-rock-${side}`); setArt(rock, `base/front-${side}`); return rock; });
-            front.replaceChildren(...rocks, basket);
+            const rock = element('i', 'base-rock');
+            setArt(rock, 'base/front-left');
+            front.replaceChildren(rock, basket);
         }
 
         /** Who of them (or of all) wants a berry most, or null. */

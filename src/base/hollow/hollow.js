@@ -20,12 +20,12 @@ import { hourColour } from '../ambience.js';
 import { createHollowScene } from './scene.js';
 import { boardBox } from './signs.js';
 import { createTravellers } from './travellers.js';
-import { doorAt, firstLook, hollowOn } from './window.js';
+import { SIGNS_END, doorAt, firstLook, hollowOn } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
 const BESIDE_EACH = [0, -0.75, 0.75]; // where they stand on a flat painting, in shares of their size
 const NEEDS = { at: 0.06, under: 80 }; // what they need is shown at this share of the opening's height, but so many px below the upper edge: the signpost is there
-const BESIDE = 6, SIGNS_END = 60; // px that stay free beside what one calls, and above it
+const BESIDE = 6; // px that stay free beside what one calls
 const SHARP = 160; // px: a small dragon is painted no larger
 const GAP = 83, ON_THE_WAY = 42; // ms from picture to picture: it moves on twos, as a drawn film does; twice as often while a dragon is on its way
 const TRAVELLERS = [2, 2, 1, 0]; // so many are on the way at once at most, for each step of detail

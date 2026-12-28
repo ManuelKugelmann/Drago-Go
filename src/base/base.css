@@ -128,10 +128,8 @@
 .base-front > .base-thing::before { content: ''; position: absolute; left: 50%; bottom: -4px; width: 104%; height: 20px; translate: -50% 0; background: radial-gradient(closest-side, rgb(18 13 18 / 0.62), rgb(18 13 18 / 0.34) 55%, transparent); pointer-events: none; }
 .base-front > .base-thing > svg { position: relative; }
 .base-front:has(> .base-rock) { --lift: 24px; --deep: calc(var(--lift) + env(safe-area-inset-bottom)); height: calc(var(--front) + var(--deep)); padding-bottom: var(--deep); translate: var(--aside, 0) 0; }
-/* two ledges of rock come in from the sides, the things stand on them; they go on beyond the window, for they move a little */
-.base-rock { position: absolute; bottom: calc(env(safe-area-inset-bottom) - 18px); height: 74px; background: var(--art) 0 0 / 100% 100% no-repeat var(--hour); background-blend-mode: multiply; mask: var(--art) 0 0 / 100% 100% no-repeat; pointer-events: none; }
-.base-rock-left { left: -14px; aspect-ratio: 374 / 190; }
-.base-rock-right { right: -14px; aspect-ratio: 547 / 190; }
+/* a ledge of rock comes in from the left, the basket stands on it; it goes on beyond the window, for it moves a little */
+.base-rock { position: absolute; left: -14px; aspect-ratio: 374 / 190; bottom: calc(env(safe-area-inset-bottom) - 18px); height: 74px; background: linear-gradient(var(--hour) 0 0), var(--art) 0 0 / 100% 100% no-repeat #45403c; background-blend-mode: multiply, normal; mask: var(--art) 0 0 / 100% 100% no-repeat; pointer-events: none; }
 @media (max-height: 479px) { .base-front:has(> .base-rock) { --lift: 15px; } .base-rock { height: 58px; bottom: calc(env(safe-area-inset-bottom) - 20px); } }
 .base-front:has(> .base-rock) > .base-basket { display: flex; align-items: flex-end; justify-content: center; }
 .base-front:has(> .base-rock) > .base-basket svg { height: 74%; margin: 0; } /* in its true size beside the lectern (data/sizes.js), only nearer */
