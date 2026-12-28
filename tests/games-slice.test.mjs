@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ORDERS } from '../src/data/slice.js';
-import { BOWLS, FULL, NEEDED, RIGHT, SPOILT, WRONG, createOrders, isMade, isWon, missedWords, ordersFor, worth } from '../src/games/slice/rules.js';
+import { ENGLISH_TOPICS, ORDERS } from '../src/data/slice.js';
+import { NOUNS } from '../src/data/words.js';
+import { BOWLS, FULL, MISSED_LETTERS, NEEDED, RIGHT, SPOILT, WRONG, createOrders, isMade, isWon, missedWords, ordersFor, worth } from '../src/games/slice/rules.js';
 import { advance, beginStroke, createRun, crosses, cut, orderOf, placeOf } from '../src/games/slice/sim.js';
 import { topicsOf } from '../src/tasks/topics.js';
 import { seeded } from './seeded.mjs';
@@ -46,6 +47,24 @@ test('what is right by the sign is right by the sums, and what is wrong is wrong
         else if (sign === 'Quadratzahlen') fits = Number.isInteger(Math.sqrt(number));
         else if (sign === 'Primzahlen') fits = number > 1 && !Array.from({ length: number }, (_, d) => d).slice(2).some((d) => number % d === 0);
         assert.equal(fits, right, `${sign}: ${text}`);
+    }
+});
+
+test('the English word groups: single short words, each in one group only, and enough of them for new boards', () => {
+    const texts = ENGLISH_TOPICS.map((word) => word.text), groups = Map.groupBy(ENGLISH_TOPICS, (word) => word.group), german = new Map(NOUNS.map((noun) => [noun.en, noun.de]));
+    for (const text of texts) assert.match(text, /^[a-z]{2,10}$/, text); // one line on a fruit
+    assert.equal(new Set(texts).size, texts.length, 'a word stands in two groups');
+    assert.deepEqual(texts.filter((text) => texts.includes(text + 's')), [], 'a word beside its own plural');
+    for (const [group, words] of groups) assert.ok(words.length >= RIGHT + 2, `${group} has ${words.length} words`);
+    for (const { text } of groups.get('Essen')) assert.ok(german.has(text), `"${text}" has no German word to be told with`);
+    assert.ok(!groups.get('Familie').some(({ text }) => ['child', 'friend', 'teacher', 'girl', 'boy'].includes(text)), 'only kin belong to the family');
+    for (const { text, also = [] } of ENGLISH_TOPICS) for (const group of also) assert.ok(groups.has(group), `${text}: ${group}`);
+    // a word that could be put into the group of the sign as well is never among the wrong fruit
+    const alsoOf = new Map(ENGLISH_TOPICS.map((word) => [word.text, word.also ?? []]));
+    for (let seed = 1; seed <= 300; seed++) {
+        for (const order of createOrders({ subject: 'english', grade: 3, random: seeded(seed), closed: [] }).filter((each) => groups.has(each.sign))) {
+            for (const item of order.items.filter((each) => !each.right)) assert.ok(!alsoOf.get(item.text).includes(order.sign), `${item.text} on a board of ${order.sign}`);
+        }
     }
 });
 
@@ -127,6 +146,10 @@ test('what was missed is named, in words that fit the bubble', () => {
     assert.equal(bowls.length, BOWLS);
     for (const { missed } of bowls) { assert.equal(missed.length, RIGHT); assert.ok(missedWords(missed).length <= 80); }
     assert.equal(missedWords(['dog\nHund', '12']), 'Auch richtig: dog = Hund, 12');
+    assert.equal(missedWords(['dog\nHund', '12'], 0), 'Auch richtig: dog = Hund', 'one is always named');
+    const shorter = MISSED_LETTERS.map((most) => missedWords(['square\nQuadrat', 'market\nMarkt', 'forest\nWald', 'street\nStraße'], most).length);
+    assert.deepEqual(shorter, [...shorter].sort((a, b) => b - a), 'from long to short');
+    assert.ok(shorter[0] > shorter.at(-1));
 });
 
 test('a stroke cuts what it passes through, not what it only comes near', () => {

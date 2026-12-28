@@ -2,7 +2,7 @@
 // A game screen exports start(stage, { friend, grade, random, fresh, say, glad, finish, memory, time, hour }):
 //   time: 'day', 'dusk' or 'night'; hour: the light of that time for a game that paints its own scenery (hour.js), null by day;
 //   onDragon: the same for a dragon that stands in it (placeDragon in standing.js).
-//   it draws itself into `stage`, tells the child things with say(text) and ends the round with
+//   it draws itself into `stage`, tells the child things with say(text) (or say([long, shorter, …]): the first wording that fits the bubble in readable writing) and ends the round with
 //   finish(won, text?). A game whose place takes a moment to be painted returns a promise that is through with its first real
 //   picture: until then, and until the painting behind the game is there, the screen before stays to be seen (kit/appear.js). It keeps nothing outside `stage`; the shell empties it. What must survive "Nochmal"
 //   (a choice the child made) goes into `memory`, an object that lives as long as the game stays open.
@@ -47,6 +47,7 @@ import { growWithWindow } from './zoom.js';
 const END_WAIT_MS = 900; // the buttons at the end take no tap for so long
 const GAP = { full: 50, light: 120 }; // ms between two pictures of the dragon in the head: it is small, and the game needs the device more
 const FEW = 12; // letters: a call as short as this ("Super!") is written large
+const READABLE = 14; // px: where a game gives shorter wordings, one of them is taken before the writing gets smaller than this
 const LOOK_REACH = 220, LOOK_MS = 1100; // px at which the dragon looks fully at a thing, ms until it looks at the child again
 const STEP_MS = 3800, STEP_HAND_MS = 400; // a step of the game's explanation: its line can be read and the hand shows its way once; the hand comes a moment after the ring
 const IDLE_MS = 6000; // a first game is explained again when nothing has happened for so long
@@ -96,11 +97,22 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         overlay.classList.toggle('game-calm', Boolean(game.calm)); // a picture that is brighter than the others (shell.css)
         overlay.classList.toggle('game-sky', Boolean(game.sky)); // a wide window shows the picture's lower band (shell.css)
         overlay.classList.toggle('game-strips', Boolean(options.strips)); // held sideways: strips at top and bottom, no column (shell.css)
-        const show = (text) => {
-            if (text && text !== words.textContent) speak(asking ? cheering : talker ?? inScene ?? cheering, text);
+        const write = (text) => {
             words.textContent = text;
             words.toggleAttribute('data-few', text.length <= FEW && text.endsWith('!'));
             fitWords(words);
+        };
+        /** Whether what stands in the bubble lies within its edge in readable writing. Measured is the writing itself: the bubble's tip hangs out of it. */
+        const reads = () => {
+            const ink = document.createRange(), style = getComputedStyle(words), seen = words.getBoundingClientRect().height / (words.offsetHeight || 1);
+            ink.selectNodeContents(words);
+            const room = words.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+            return ink.getBoundingClientRect().height <= room * seen + 0.5 && parseFloat(style.fontSize) >= READABLE - 0.5;
+        };
+        const show = (wordings) => {
+            const before = words.textContent, tries = [wordings].flat();
+            const text = tries.find((each, at) => { write(each); return at === tries.length - 1 || reads(); });
+            if (text && text !== before) speak(asking ? cheering : talker ?? inScene ?? cheering, text);
         };
         // The bubble has a fixed height (--head-high in shell.css), so nothing under it ever jumps.
         // its width changes with the window, with the game that moves in, and at the end of a round

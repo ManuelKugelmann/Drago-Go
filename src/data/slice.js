@@ -51,16 +51,19 @@ export const ROOTS = {
 };
 export const ROOTS_NEAR = [['√25', 5], ['√49', 7], ['√64', 8], ['√100', 10], ['√4', 2], ['√121', 11], ['√81', 9], ['√100 : 2', 5], ['√16 · 2', 8], ['√49 + 1', 8]];
 
-// English words by what they are about: a word stands only where nobody could put it elsewhere (chicken, orange, fish are left out).
-const topic = (group, words) => words.split(' ').map((text) => ({ text, group }));
+// English words by what they are about: a word stands only where nobody could put it elsewhere (chicken, duck, orange, fish are left out), and never beside
+// its own plural or a word made of it (boot and boots, board and blackboard), nor one that reads like a word of another group (ant and aunt, pear and bear).
+// also: groups a word could be put into as well; it is never dealt as a wrong one there. Enough words that a second week of playing brings new ones.
+const topic = (group, words, also = {}) => words.split(' ').map((text) => ({ text, group, ...(also[text] ? { also: also[text] } : {}) }));
 export const ENGLISH_TOPICS = [
-    ...topic('Tiere', 'dog cat bird horse mouse cow pig frog monkey lion bear snake rabbit sheep tiger elephant'),
-    ...topic('Essen', 'apple bread cheese egg cake soup rice juice butter milk banana potato'),
+    ...topic('Tiere', 'dog cat bird horse mouse cow pig frog monkey lion bear snake rabbit sheep tiger elephant wolf fox turtle crocodile penguin owl snail whale shark parrot butterfly bee spider', { dog: ['Familie'], cat: ['Familie'], rabbit: ['Essen'] }),
+    ...topic('Essen', 'apple bread cheese egg cake soup rice juice butter milk banana potato tomato carrot lemon strawberry cherry grape onion meat honey sausage peach cucumber plum pumpkin salt tea breakfast', { egg: ['Tiere'], milk: ['Tiere'], honey: ['Tiere'] }),
     ...topic('Farben', 'red blue green yellow black white brown pink grey purple'),
     ...topic('Zahlen', 'one two three four five six seven eight nine ten eleven twelve'),
-    ...topic('Kleidung', 'shoe jacket hat dress shirt trousers socks skirt scarf jeans gloves boots'),
-    ...topic('Körper', 'hand eye nose ear mouth foot leg head arm hair finger knee'),
-    ...topic('Schule', 'book pen pencil desk teacher ruler blackboard classroom homework pupil'),
+    ...topic('Kleidung', 'shoe jacket hat dress shirt trousers socks skirt scarf jeans gloves boots cap coat'),
+    ...topic('Körper', 'hand eye nose ear mouth foot leg head arm hair finger knee tooth tongue face tummy shoulder'),
+    ...topic('Schule', 'book pen pencil desk teacher ruler blackboard classroom homework pupil rubber paper scissors'),
+    ...topic('Familie', 'mother father brother sister grandma grandpa aunt uncle baby cousin parents'),
 ];
 
 /** What the dragon says about a topic; the rest is made in the rules. */

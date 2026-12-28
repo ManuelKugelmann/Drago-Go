@@ -210,10 +210,11 @@ export function ordersFor(subject, grade, closed = []) {
     return open.length ? open : ORDERS.math.filter((line) => line.from <= number && number <= line.to && !line.needs);
 }
 
-/** What the dragon says about right fruit nobody cut: as many as fit into the bubble. */
-export function missedWords(texts) {
+export const MISSED_LETTERS = [78, 52, 36, 0]; // what the dragon says about right fruit nobody cut, from long to short: the bubble takes the first that fits it
+/** What the dragon says about right fruit nobody cut: as many as fit into `most` letters, one at the least. */
+export function missedWords(texts, most = MISSED_LETTERS[0]) {
     let words = '';
-    for (const text of texts.map((each) => each.replace('\n', ' = '))) { const more = words ? `${words}, ${text}` : `Auch richtig: ${text}`; if (more.length > 78) break; words = more; }
+    for (const text of texts.map((each) => each.replace('\n', ' = '))) { const more = words ? `${words}, ${text}` : `Auch richtig: ${text}`; if (words && more.length > most) break; words = more; }
     return words;
 }
 

@@ -1,6 +1,6 @@
 // "Obstsalat" screen: fruit flies up, the finger draws a cut through what fits the sign. Orders in rules.js, the flight in sim.js, the picture in scene.js.
 import './slice.css';
-import { BOWLS, NEEDED, createOrders, isWon, missedWords } from './rules.js';
+import { BOWLS, MISSED_LETTERS, NEEDED, createOrders, isWon, missedWords } from './rules.js';
 import { advance, beginStroke, createRun, crosses, cut } from './sim.js';
 import { dropPictures, fetchPictures } from './pictures.js';
 import { createScene, drawScene, fitScene, inSight, lanesFor, nextBowl, seenAt, signOf, splash, spotOf, trace, warm } from './scene.js';
@@ -51,7 +51,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
             if (run.index) nextBowl(scene);
             say(run.orders[run.index].ask);
             teach.steps(() => [
-                { on: sign, line: 'Auf dem Schild steht, welches Obst in die Schale soll.' },
+                { on: sign, line: ['Auf dem Schild steht, welches Obst in die Schale soll.', 'Das Schild sagt, was in die Schale soll.'] },
                 { line: 'Wisch mit dem Finger durch das richtige Obst.', way: goOver(canvas, [[0.2, 0.66], [0.5, 0.52], [0.82, 0.44]]) },
             ]);
         }
@@ -65,7 +65,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
         if (note.kind === 'bowl') {
             way.set(run.index, note.made ? 'lit' : 'low');
             if (note.made) { emit('slice:bowl'); emit('task:right', { chapter: run.orders[run.index].chapter }); cheer(way.lamp(run.index)); }
-            if (note.missed.length) say(missedWords(note.missed));
+            if (note.missed.length) say(MISSED_LETTERS.map((most) => missedWords(note.missed, most)));
         }
         if (note.kind !== 'end') return;
         rest();
