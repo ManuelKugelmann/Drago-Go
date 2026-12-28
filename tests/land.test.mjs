@@ -358,9 +358,9 @@ test('every piece that is built solid is a block of the net: it has its joint, i
     for (const kind of Object.keys(PIECES).filter((one) => one !== 'earth' && !PIECES[one].open)) {
         assert.match(LOOKS[kind].joint ?? '', /^#[0-9a-f]{6}$/, kind);
         assert.ok(BLOCKS[kind]?.gap > 0 && BLOCKS[kind].gap < 0.08 && BLOCKS[kind].tints.length >= 2 && BLOCKS[kind].tints.every((tint) => /^rgb\(\d+ \d+ \d+ \/ 0\.[012]\d?\)$/.test(tint)), kind);
-        if (!LOOKS[kind].tile) assert.ok(BLOCKS[kind].tints.length >= 3 && BLOCKS[kind].edge > 0 && BLOCKS[kind].hatch > 0, `${kind} is drawn: it needs a body of its own`);
     }
     assert.deepEqual(Object.keys(BLOCKS).filter((kind) => !PIECES[kind] || PIECES[kind].open), []);
+    assert.ok(BLOCKS.stone.tints.length >= 3 && BLOCKS.stone.edge > 0, 'a stone has no courses of its own: its tones and its light make it one');
 });
 
 test('a pushed point is found again: back from where it is drawn to its place in the grid, to a hundredth of a cell', () => {

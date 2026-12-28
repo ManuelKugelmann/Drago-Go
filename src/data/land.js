@@ -95,11 +95,10 @@ export const LOOKS = {
 /**
  * What is built is a net of four-sided pieces, one for a cell, no two alike, so that "4 rows of 6" can be counted: between two of them the joint shows
  * (LOOKS[kind].joint). gap: how much of a cell's side the joint takes at each side; tints: the tones a piece may have over its material, by its place
- * in the net (one piece in so many and one keeps the material's own); edge: px of light along its upper and left side and of shade along the others,
- * and hatch: so many short strokes on it, both where no painting gives it a body.
+ * in the net (one piece in so many and one keeps the material's own); edge: px of light along its upper and left side and of shade along the others.
  */
 export const BLOCKS = {
-    stone: { gap: 0.035, tints: ['rgb(86 98 114 / 0.2)', 'rgb(176 130 82 / 0.17)', 'rgb(44 34 26 / 0.13)'], edge: 2.5, hatch: 2 }, // greyer, warmer, a little darker
+    stone: { gap: 0.035, tints: ['rgb(86 98 114 / 0.2)', 'rgb(176 130 82 / 0.17)', 'rgb(44 34 26 / 0.13)'], edge: 2.5 }, // greyer, warmer, a little darker
     plank: { gap: 0.022, tints: ['rgb(40 30 22 / 0.06)', 'rgb(255 250 240 / 0.06)'] },
     thatch: { gap: 0.018, tints: ['rgb(40 30 22 / 0.05)', 'rgb(255 250 240 / 0.05)'] },
 };
