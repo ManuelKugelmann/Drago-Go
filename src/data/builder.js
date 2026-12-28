@@ -31,6 +31,10 @@ export const LEVELS = [
     { id: 'mixed', gap: 12, pile: [5, 3, 4, 4, 6], piles: [[6, 3, 4, 5], [4, 5, 5, 3]], firm: [[4, -3]], free: [[9, 3], [9, -3]], struts: 4, cart: 1, wagons: 2, when: ['train'], say: 'Links ein Fels, rechts zwei Knoten. Was baust du?' },
     { id: 'long', gap: 12, pile: [3, 4, 3, 5, 3, 3], piles: [[3, 5, 6, 4], [4, 6, 3, 6, 5]], free: [[3, 3], [6, 3], [9, 3]], frame: [['0,0', '3,3'], ['3,3', '9,3'], ['9,3', '12,0']], struts: 7, cart: 1, wagons: 3, when: ['train'], say: 'Das wird unsere größte Brücke! Ich liebe Dreiecke.' },
     { id: 'pumpkins', gap: 12, pile: [4, 5, 3, 3, 3], piles: [[4, 2, 5, 3], [4, 3, 2, 4, 5]], firm: [[0, -3], [12, -3]], free: [[4, 3], [8, 3], [6, -3]], frame: [['0,-3', '6,-3']], struts: 6, cart: 2, wagons: 3, when: ['cart', 'train'], say: 'Der Wagen ist randvoll. Hält deine Brücke das aus?' },
+    // within a budget only (BUILDER_BUDGET.far): one rock near one bank and nothing else. A beam of wood reaches the joints near it; in most orders of the planks
+    // one joint lies too far for wood and takes a girder of steel, and none lies so far that the girder would stand too flat to carry (tests/games-builder.test.mjs).
+    { id: 'ledge', gap: 12, pile: [4, 5, 3, 3, 6], piles: [[5, 4, 3, 4, 4], [6, 3, 3, 4, 4]], firm: [[2, -3]], struts: 3, cart: 1, steel: true, say: 'Nur links ist ein Fels. Reicht ein Balken hinüber?' },
+    { id: 'spur', gap: 12, pile: [5, 4, 3, 6], piles: [[4, 4, 4, 5, 3], [6, 3, 3, 4, 5]], firm: [[10, -3]], struts: 3, cart: 1, steel: true, say: 'Der Fels steht weit rechts. Was reicht bis dorthin?' },
 ];
 
 // Bridges of about the same kind. A round has two of one stage, which two and in which order is chance. from: first grade
@@ -87,17 +91,21 @@ export const BUILDER_LOADS = [
     ] },
 ];
 
-// What a strut can be made of. strong: times what a wooden one carries along itself; heavy: times what it weighs; slack: it only pulls, pressed it hangs loose.
+// What a strut can be made of. strong: times what a wooden one carries along itself; heavy: times what it weighs; slack: it only pulls, pressed it hangs loose;
+// reach: cells the longest one spans, where that is more than wood does (REACH in site.js). A girder of steel is what reaches where no beam does.
 export const BUILDER_MATERIALS = {
     rope: { strong: 1, heavy: 0.2, slack: true },
+    steel: { strong: 2, heavy: 1, reach: 10.5 }, // slender: it weighs no more than a beam of wood
 };
 
 // A bridge within a budget: the levels where a rope has a use beside wood (something to hang the deck on), how much more money there is than the
 // wooden struts of the hint cost, the sum it is rounded up to (round: from so many euros a cell of wood, to so many cents; top: never more than
 // that), how many struts such a bridge has at the most (pieces, by grade: its bill stays short, and in grade 1 under 20), and the topic a bill
 // of products needs.
+// far: the levels where the only rock lies out of wood's reach, so a girder of steel has to go there (steel: true at the level, they come in no stage).
+// steel: from which grade steel is sold (its price is a product), and from how many rounds built: the first bridges within a budget are about ropes.
 export const BUILDER_BUDGET = {
-    levels: ['hang', 'slant', 'knot'], more: 1.2, needs: 'math:times',
+    levels: ['hang', 'slant', 'knot'], far: ['ledge', 'spur'], steel: { from: 2, built: 6 }, more: 1.2, needs: 'math:times',
     pieces: [{ from: 1, most: 3 }, { from: 2, most: 4 }],
     round: [{ from: 1, cents: 100, top: 2000 }, { from: 2, cents: 500 }],
 };

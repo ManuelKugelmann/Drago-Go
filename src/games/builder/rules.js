@@ -56,10 +56,17 @@ export function roundFor({ grade, built, random, fresh = null, bridges = BRIDGES
     return ids.map((id) => { const level = levelOf(id); return { ...level, pile: pick(random, pilesOf(level)) }; });
 }
 
-/** The bridges of a round within a budget: of its own levels, whatever the grade, the easier first. pieces: struts such a bridge has at the most. */
-export function budgetRound({ random, pieces, fresh = null, bridges = BRIDGES }) {
-    const { levels } = BUILDER_BUDGET, ids = fresh ? fresh.take(random, levels, bridges) : shuffled(random, levels).slice(0, bridges);
-    return ids.sort((a, b) => levels.indexOf(a) - levels.indexOf(b)).map((id) => { const level = levelOf(id); return { ...level, pile: pick(random, pilesOf(level)), room: pieces }; });
+/** Whether steel is sold in a round within a budget: from a grade on, and once the child has had the round about ropes. */
+export const sellsSteel = (grade, built) => gradeNumber(grade) >= BUILDER_BUDGET.steel.from && built >= BUILDER_BUDGET.steel.built;
+
+/**
+ * The bridges of a round within a budget: of its own levels, whatever the grade, the easier first. pieces: struts such a bridge has at the most.
+ * steel: it is sold in this round; then the last bridge is one where the rock lies out of wood's reach, and on the others a girder may go as far, too.
+ */
+export function budgetRound({ random, pieces, fresh = null, bridges = BRIDGES, steel = false }) {
+    const { levels, far } = BUILDER_BUDGET, take = (ids, count) => (fresh ? fresh.take(random, ids, count) : shuffled(random, ids).slice(0, count));
+    const near = take(levels, bridges - (steel ? 1 : 0)).sort((a, b) => levels.indexOf(a) - levels.indexOf(b));
+    return [...near, ...(steel ? take(far, 1) : [])].map((id) => { const level = levelOf(id); return { ...level, pile: pick(random, pilesOf(level)), room: pieces, ...(steel ? { steel: true } : {}) }; });
 }
 
 const unitOf = (site) => site.planks[0].value / site.planks[0].cells;

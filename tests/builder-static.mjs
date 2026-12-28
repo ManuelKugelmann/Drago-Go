@@ -1,12 +1,13 @@
 // A second way to judge a bridge, for the tests of "Brückenbauer": the forces in its bars from a linear system of
 // equations (every free joint in balance), without time steps. Finds bridges that hold much faster than driving over them.
 import { STRENGTH } from '../src/games/builder/truss.js';
-import { blueprint, createSite, join, joints, lay, strutFault, strutsLeft } from '../src/games/builder/site.js';
+import { WOOD, blueprint, createSite, join, joints, lay, madeOf, strutFault, strutsLeft } from '../src/games/builder/site.js';
 import { AXLE } from '../src/games/builder/crossing.js';
 
 const STIFF = 1300, WEIGHT = 0.06;
 
-/** The greatest load (1 = gives way) of any bar while the wagon rolls over; Infinity when the bridge can fold. */
+/** The greatest load (1 = gives way) of any bar while the wagon rolls over; Infinity when the bridge can fold. A bar may be stronger and heavier than
+ *  wood (strong, heavy: a girder of steel); a rope is taken as a bar that also pushes. */
 export function greatestLoad({ nodes, bars }, { gap, cart }) {
     const free = nodes.map((node, index) => index).filter((index) => !nodes[index].fixed);
     const row = new Map(free.map((index, at) => [index, at * 2])), size = free.length * 2;
@@ -29,7 +30,7 @@ export function greatestLoad({ nodes, bars }, { gap, cart }) {
     for (let middle = -AXLE; middle <= gap + AXLE; middle += 0.25) {
         const force = new Float64Array(size), bend = new Map();
         const press = (index, weight) => { if (row.has(index)) force[row.get(index) + 1] -= weight; };
-        for (const { a, b, long } of parts) { press(a, (WEIGHT * long) / 2); press(b, (WEIGHT * long) / 2); }
+        for (const { a, b, long, heavy = 1 } of parts) { press(a, (WEIGHT * heavy * long) / 2); press(b, (WEIGHT * heavy * long) / 2); }
         for (const x of [middle - AXLE, middle + AXLE]) {
             const plank = parts.find((bar) => bar.kind === 'plank' && x > 0 && x < gap && nodes[bar.a].x <= x && nodes[bar.b].x >= x);
             if (!plank) continue;
@@ -42,7 +43,7 @@ export function greatestLoad({ nodes, bars }, { gap, cart }) {
         const way = (index, axis) => (row.has(index) ? moved[row.get(index) + axis] : 0);
         for (const bar of parts) {
             const pull = Math.abs(bar.k * ((way(bar.b, 0) - way(bar.a, 0)) * bar.ux + (way(bar.b, 1) - way(bar.a, 1)) * bar.uy));
-            worst = Math.max(worst, pull / STRENGTH[bar.kind], (bend.get(bar) ?? 0) / STRENGTH.bend);
+            worst = Math.max(worst, pull / (STRENGTH[bar.kind] * (bar.strong ?? 1)), (bend.get(bar) ?? 0) / STRENGTH.bend);
         }
     }
     return worst;
@@ -102,7 +103,7 @@ export function holding(level, ids, most = 0.9, cap = level.struts) {
     const site = decked(level, ids), pairs = strutPairs(site), found = [];
     (function choose(from, chosen) {
         if (chosen.length) {
-            const tried = { ...site, struts: chosen.map(([a, b], i) => ({ id: `s${i}`, a, b })) };
+            const tried = { ...site, struts: chosen.map(([a, b], i) => ({ id: `s${i}`, a, b, ...(madeOf(site, a, b) === WOOD ? {} : { of: madeOf(site, a, b) }) })) }; // as join() makes them
             const load = greatestLoad(blueprint(tried), level);
             if (load <= most) { found.push({ pairs: [...chosen], load }); return; }
         }
