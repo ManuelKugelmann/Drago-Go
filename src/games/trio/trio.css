@@ -39,6 +39,7 @@
 
 /* The board is fitted to what is left when a board starts; the example of a board never changes after that. */
 .trio-rule { margin: 3px 0 0; font-weight: 600; font-size: clamp(16px, 4.6 * var(--vw), 19px); line-height: 1.25; }
+.game .trio-rule.game-point { width: fit-content; margin-inline: auto; padding-inline: 12px; border-radius: 12px; outline-width: 3px; outline-offset: 0; animation: none; } /* the ring keeps clear of the line above */
 
 /* The board is the wall of an old temple in the desert, a niche for every stone (boards/wall-6, scripts/paint-wall.py: 7.1 cells wide, 6.8
    high, the first niche 0.3 cells from the left and 0.8 from the top; a cell is a stone and its gap). It lies under everything that is

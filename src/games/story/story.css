@@ -27,6 +27,7 @@
 .story-blind .story-view { display: none; }
 .story h3 { flex: none; margin: 0; font: 700 22px/1.15 var(--lettering); text-align: center; text-wrap: balance; }
 .story-text { flex: none; width: 100%; margin: 0; padding: 0 4px; box-sizing: border-box; line-height: 1.45; font-weight: 500; text-align: left; text-wrap: pretty; hyphens: auto; }
+.game .story-text.game-point { outline: none; border-radius: 10px; background: rgb(255 209 92 / 0.3); animation: none; } /* a ring would be cut off at the edge of the page */
 .story-blind .story-text { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 /* a long text in a very small window: while it is read it has the place of the questions, too, and where it goes on it fades */
 .story-tight .story-field:not(.open) { display: none; }
@@ -79,6 +80,7 @@
     .story { width: calc(2 * var(--leaf) + var(--fold)); margin-bottom: calc(7 * var(--vh)); pointer-events: auto; }
     .story-page { grid-template: minmax(0, 1fr) / 1fr 1fr; gap: var(--fold); }
     .story-read > :is(.lights, h3) { margin-left: calc(var(--way) - 6px); } /* the way out hangs over the corner of the page */
+    .story-text::before { content: ''; float: left; width: calc(var(--way) - 14px); height: 1.2em; } /* and the sign under it over its first line */
     .story-asks { align-items: center; padding-top: var(--head-high); }
     .story-question { border-top: 0; }
     .story-leaf { left: calc(50% + var(--fold) / 4); }

@@ -134,6 +134,7 @@
     .kitchen > * { --u: min(0.5cqw, 1.05cqh); }
     .kitchen-slate { right: 51cqw; height: 54cqh; padding-inline: 8px; }
     .kitchen-slate p { left: 9px; right: 9px; }
+    .kitchen-slate .kitchen-meal { padding-left: 28px; } /* beside the question mark, which hangs over the corner */
     .kitchen-hearth { left: 51cqw; top: 6cqh; height: 58cqh; }
     .kitchen-table { top: 66cqh; --deep: calc(34cqh + 16px); --planks: 170%; }
     .kitchen-scoops { top: -14%; right: 38%; height: 114%; max-width: none; }
