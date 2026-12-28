@@ -20,7 +20,7 @@ const TAP_ANGLE = -0.45; // a tap cuts, too: along this line
 const MOVED = 7;         // px a finger goes before it cuts; less is a tap
 const CHEERS = ['', '', 'Zwei auf einen Schnitt!', 'Drei auf einen Schnitt!', 'Was für ein Schnitt!'];
 
-export const options = { strips: true, stands: [{ on: '.slice-view', x: 0.2, y: 0.8, high: 190 }] };
+export const options = { strips: true, stands: [{ on: '.slice-view', x: 0.2, y: 0.8, high: 190, slow: true }] };
 
 export function start(stage, { friend, grade, random, fresh, say, glad = () => {}, nod = () => {}, finish, count, teach = NO_TEACH, fruits = null }) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,37 +1,43 @@
 // The child's dragon in a game that shows none itself: it stands in the game's picture on what the screen names in options.stands (stand.js), as large as there is room.
 // A board seen from above has no place for it: there it comes at the end of the round.
-import { mountDragon } from '../dragons/canvas.js';
+import { mountDragon, tallOf } from '../dragons/canvas.js';
 import { fidelity } from '../fidelity.js';
 import { lookAt } from '../motion-steps.js';
 import { standOf } from './stand.js';
 import { boxOf, isSideways } from './zoom.js';
 
-const GAP = { full: 50, light: 120 }; // ms between two pictures of it: the game needs the device more
+const GAP = { full: 50, light: 120 }, SLOW = 2.6; // ms between two pictures of it: the game needs the device more; so many times as long where fruit flies
 const LOOK_REACH = 220, LOOK_MS = 1100; // px at which it looks fully at a thing, ms until it looks at the child again
 const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
-/** overlay: the game (shell.js); stands: [{ on: selector (left out: the whole window), x, y, high, sideways: only so, or only upright (false) }], the first that has room is taken; place: what the picture throws back on it. -> { come(), go(), live(): the dragon while it stands there, else null, watch(thing) } */
+/** overlay: the game (shell.js); stands: [{ on: selector (left out: the whole window), x, y, high, sideways: only so, or only upright (false), under: selector of what else hangs over it, slow: the game itself needs quick pictures }], the first that has room is taken; place: what the picture throws back on it. -> { come(), go(), live(): the dragon while it stands there, else null, watch(thing) } */
 export function createCompany(overlay, friend, stands = [], place) {
     const node = overlay.querySelector('.game-dragon'), words = overlay.querySelector('.game-say');
     let live = null, looking = 0, here = false;
-    const sizes = new ResizeObserver(settle), parts = new MutationObserver(settle);
+    const sizes = new ResizeObserver(soon), parts = new MutationObserver(soon), grown = tallOf(friend.growth);
+    let due = 0;
+
+    /** Once in a picture of the screen, however much changes in the game. */
+    function soon() { due ||= requestAnimationFrame(settle); }
 
     function settle() {
+        due = 0;
         const all = boxOf(overlay), lies = isSideways(all.width, all.height);
-        let spot = null;
+        let spot = null, at = null;
         for (const each of here ? stands : []) {
             const on = each.on ? overlay.querySelector(each.on) : overlay;
             if (!on || (each.sideways ?? lies) !== lies) continue;
             sizes.observe(on);
-            spot = standOf(boxOf(on), each, boxOf(words), all);
-            if (spot) break;
+            const hangs = each.under && overlay.querySelector(each.under);
+            spot = standOf(boxOf(on), each, boxOf(words), all, grown, hangs ? boxOf(hangs).bottom : 0);
+            if (spot) { at = each; break; }
         }
         node.hidden = !spot;
         overlay.classList.toggle('game-with', Boolean(spot) && spot.tip !== null);
         if (!spot) return;
         node.style.cssText = `left:${(spot.left - all.left + overlay.scrollLeft).toFixed(1)}px;top:${(spot.top - all.top + overlay.scrollTop).toFixed(1)}px;width:${spot.width.toFixed(1)}px`;
         if (spot.tip !== null) overlay.style.setProperty('--tail', `${(spot.tip - 6).toFixed(1)}px`);
-        live ??= mountDragon(node, friend, { mood: 'happy', growth: friend.growth, gap: GAP[fidelity()], ground: true, look: 'child', place });
+        live ??= mountDragon(node, friend, { mood: 'happy', growth: friend.growth, gap: GAP[fidelity()] * (at.slow ? SLOW : 1), ground: true, look: 'child', place });
     }
 
     return {
@@ -45,6 +51,8 @@ export function createCompany(overlay, friend, stands = [], place) {
         go() {
             here = false;
             clearTimeout(looking);
+            cancelAnimationFrame(due);
+            due = 0;
             sizes.disconnect();
             parts.disconnect();
             live?.destroy();

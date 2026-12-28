@@ -4,7 +4,7 @@ import { LEAST, standOf } from '../src/games/stand.js';
 
 const room = { left: 0, top: 0, right: 412, bottom: 800 }, words = { left: 74, top: 12, right: 396, bottom: 96 };
 const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
-const feetOf = ({ top, width }) => top + (width / 1.5) * 0.91, tallOf = ({ width }) => (width / 1.5) * 0.85;
+const feetOf = ({ top, width }) => top + (width / 1.5) * 0.91, tallOf = ({ width }, grown = 1) => (width / 1.5) * 0.85 * grown;
 
 test('the dragon stands with its feet on the thing it is given, as tall as it may be', () => {
     const spot = standOf(box(16, 388, 380, 264), { x: 0.3, y: 0, high: 150 }, words, room);
@@ -17,6 +17,13 @@ test('where the room is low it is smaller, but never tiny: then there is none', 
     const low = standOf(box(0, 230, 412, 100), { x: 0.5, high: 200 }, words, room);
     assert.ok(tallOf(low) < 200 && tallOf(low) >= LEAST && feetOf(low) - tallOf(low) > words.bottom);
     assert.equal(standOf(box(0, 180, 412, 100), { x: 0.5, high: 200 }, words, room), null);
+});
+
+test('a hatchling is not shown tiny, and an old one no taller than its room', () => {
+    const wall = box(0, 240, 412, 100), small = standOf(wall, { x: 0.5, high: 120 }, words, room, 0.4), large = standOf(wall, { x: 0.5, high: 150 }, words, room, 1.2);
+    assert.ok(Math.abs(tallOf(small, 0.4) - LEAST) < 0.01 && Math.abs(feetOf(small) - 240) < 0.01);
+    assert.ok(feetOf(large) - tallOf(large, 1.2) >= words.bottom);
+    assert.equal(standOf(wall, { x: 0.5, high: 150 }, words, room, 1, 170), null); // lamps hang where its head would be
 });
 
 test('it stays within the window, and none stands below its lower edge', () => {
