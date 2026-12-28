@@ -87,7 +87,9 @@ export function bringNear(screen, entry, crystals, onClose) {
         if (!near.clientWidth) return;
         near.style.setProperty('--size', `${sizeIn(near)}px`);
         stand.style.width = `${sizeIn(near) * HOLDER}px`;
-        live ??= mountDragon(stand, entry.dragon, { growth: entry.growth, mood: 'happy', ground: true, lively: true, place: { name: entry.dragon.category, much: 1 } });
+        if (live) return;
+        live = mountDragon(stand, entry.dragon, { growth: entry.growth, mood: 'happy', ground: true, lively: true, place: { name: entry.dragon.category, much: 1 } });
+        live.feel(dragon); // poked and stroked
     };
     const sizes = new ResizeObserver(place);
     place();
@@ -101,7 +103,6 @@ export function bringNear(screen, entry, crystals, onClose) {
         screen.classList.remove('book-one-near');
         onClose();
     };
-    dragon.addEventListener('click', () => live.action('happy'));
     close.addEventListener('click', leave);
     near.addEventListener('click', (event) => { if (event.target === near) leave(); });
     close.focus();
