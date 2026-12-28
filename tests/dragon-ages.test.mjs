@@ -9,7 +9,7 @@ import { agedBody, oldOf } from '../src/dragons/form/ages.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
 import { bonesOf, surfaceOf } from '../src/dragons/form/rig.js';
 import { eyesOf, outOf, tintOf } from '../src/dragons/form/tint.js';
-import { showsForm } from '../src/dragons/form/which.js';
+import { isUnpainted } from '../src/dragons/form/which.js';
 import { bodyOf, hatchlingOf } from '../src/dragons/painted/body.js';
 
 const file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url), known = {};
@@ -49,7 +49,7 @@ test('ages: one that has just knocked its shell open has the tooth for it on the
         assert.ok(tooth.length > 8 && young.index.length / 3 < 6000, species);
         assert.ok(tooth.every((point) => far(point, tip) < 0.09 && skin.some((one) => far(one, point) < 0.035)), `${species}: on its skin, near the tip`);
     }
-    assert.ok(showsForm({ look: { eggTooth: true } }, 3, 0));
+    assert.ok(isUnpainted({ look: { eggTooth: true } }, 0));
 });
 
 test('ages: the bones of a hatchling stand in the same order, and its tail ends at its last bone', () => {
@@ -82,7 +82,7 @@ test('ages: every kind has a beard when it is old and none before; it stays with
     assert.equal(growthsOf({ species: 'glutnase', look: { lashes: 'long' } }, 1).beard[0], 'fine', 'one with lashes has it at its cheeks');
 });
 
-test('ages: no painting is old, so an old one is a form on every device', () => {
-    assert.equal(showsForm({}, 3, 1), false);
-    assert.equal(showsForm({}, 3, 1.2), true);
+test('ages: no painting is old', () => {
+    assert.equal(isUnpainted({}, 1), false);
+    assert.equal(isUnpainted({}, 1.2), true);
 });

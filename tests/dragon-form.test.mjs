@@ -14,7 +14,6 @@ import { NECKS } from '../src/data/dragonNecks.js';
 import { STATURES } from '../src/data/dragonStatures.js';
 import { SPECIES } from '../src/data/dragons.js';
 import { asPainted } from '../src/dragons/kinds.js';
-import { LAST_DETAIL } from '../src/fidelity.js';
 import { FOOTING, footingOf, spotsUnder } from '../src/dragons/form/footing.js';
 import { EYEBALL } from '../src/dragons/form/eyeballs.js';
 import { bonesOf, HANDS_FROM, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
@@ -27,7 +26,7 @@ import { reshaped } from '../src/dragons/form/reshape.js';
 import { CARD } from '../src/dragons/form/shade.js';
 import { measureOf, settled, STILL, tailLiftOf } from '../src/dragons/form/settle.js';
 import { eyesOf, tintOf } from '../src/dragons/form/tint.js';
-import { formFor, showsForm } from '../src/dragons/form/which.js';
+import { formFor, isUnpainted } from '../src/dragons/form/which.js';
 import { SIDES } from '../src/dragons/form/shade.js';
 import { headingOf, movesOf } from '../src/dragons/form/moves.js';
 import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, step } from '../src/dragons/painted/motion.js';
@@ -458,12 +457,8 @@ test('every kind has a build of its own, and no two of one land have the same', 
     for (const [land, kinds] of Object.entries(Object.groupBy(SPECIES, ({ category }) => category))) assert.equal(new Set(kinds.map(({ id }) => JSON.stringify(KIND_BUILDS[id]))).size, kinds.length, land);
 });
 
-test('a dragon with another type of wings or on four legs is that on a weak device, too: there it is no painting', () => {
-    for (let step = 0; step <= LAST_DETAIL; step++) {
-        assert.equal(showsForm({ look: { wingType: 'feathers' } }, step), true);
-        assert.equal(showsForm({ look: { gait: 'four' } }, step), true);
-        assert.deepEqual([showsForm({}, step), showsForm({ look: { wings: 'large' } }, step)], [step < 2, step < 2]);
-    }
+test('no painting stands in for a dragon with another type of wings or on four legs', () => {
+    assert.deepEqual([{ wingType: 'feathers' }, { gait: 'four' }, undefined, { wings: 'large' }].map((look) => isUnpainted({ look })), [true, true, false, false]);
 });
 
 test('3D form: a painted wing has its claws at its wrist, for every kind and both nets', () => {

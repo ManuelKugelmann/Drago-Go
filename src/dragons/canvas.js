@@ -2,24 +2,22 @@
 // and whenever the painting cannot be loaded.
 import { asPainted } from './kinds.js';
 import { mountPainted, paintedImage, paintedStripSteps, walkOf as walkAsPainted } from './painted/canvas.js';
-import { detail } from '../fidelity.js';
-import { formFor, showsForm } from './form/which.js';
+import { formFor, isUnpainted } from './form/which.js';
 import { isPainted } from './painted/sheets.js';
 import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
 
 export { TURN_SECONDS } from './painted/motion.js';
 
 export { natureOf, tallOf } from './painted/body.js'; // the mood a dragon has by nature, for good; (growth) -> how tall it is beside a grown one
-export { expectLive } from './painted/canvas.js'; // (width): a live dragon will soon be mounted in a box so wide
 export { stillPainted } from './painted/canvas.js'; // (canvas of dragonImage) -> resolves when the dragon is on it
 /** (dragon, { mood, growth, fed }) -> { seconds, stride }: one round of its steps, stride as a share of its height */
 export const walkOf = (dragon, options) => walkAsPainted(asPainted(dragon), options);
 
 const hasPainting = (dragon) => isPainted(asPainted(dragon));
-/** Its 3D form for these pictures (form/figure.js), or null: its kind has none yet, the place wants the painting (solid: false) or the device is weak (which.js). */
+/** Its 3D form for these pictures (form/figure.js), the same on every device, or null: its kind has none yet or the place wants the painting (solid: false). */
 export function solidOf(dragon, options) {
-    const shown = asPainted(dragon), name = options?.solid !== false && showsForm(shown, detail('scene'), options?.growth) && formFor(shown);
-    return name ? Object.assign(() => import('./form/figure.js').then(({ figuresOf }) => figuresOf(shown, name, options)), { alone: showsForm(shown, Infinity, options?.growth) }) : null;
+    const shown = asPainted(dragon), name = options?.solid !== false && formFor(shown);
+    return name ? Object.assign(() => import('./form/figure.js').then(({ figuresOf }) => figuresOf(shown, name, options)), { alone: isUnpainted(shown, options?.growth) }) : null;
 }
 
 // Puts the finished picture of one canvas onto another of about the same size.
@@ -88,7 +86,7 @@ export function dragonStripSteps(dragon, size, options) {
  * options.onPaint(ms, anew): for a scene that shows the canvas elsewhere, called at every picture of the scene; anew: whether the dragon has painted itself anew for it. It may give back for how many ms the place wants no new picture.
  * A live dragon gets fewer pixels the lower the step of detail of the scenes (fidelity.js), and from step 2 on 30 pictures a second in a scene, too.
  * options.gap: ms between two pictures at least, for a scene that shows fewer of them while little happens.
- * A dragon with `ribbon: true` wears one round its neck, here and in every other picture; set({ ribbon: true | false }) ties it or takes it off (a painted one gets a canvas of its form for that; one that wears a thing on its head stays painted, without).
+ * A dragon with `ribbon: true` wears one round its neck, here and in every other picture; set({ ribbon: true | false }) ties it or takes it off (one that wears a thing on its head is painted, without).
  * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' (one of the next three by chance) | 'bow' | 'spin' (after its own tail) | 'pounce' | 'startle' | 'peek' | 'hatch' (shakes itself, blinks, is glad) | 'nod' (also while it talks), or 'walk' until 'stand'), action('talk', { seconds = 2 }): its mouth moves so long, or until it does something else, glows(), head(): { x, y, size } or null: the middle of its head and how high that is, in shares of the canvas's width, height and height, y from the top,
  * feel(element, where, { quiet }): from now on it feels a finger that comes down on `element`, which lies over it on the screen: poked it sneezes, giggles or waves (by the part of it), stroked it enjoys that, and what is waved about before its nose it leaps at
  * (data/dragonTouches.js); nothing comes of that but its joy, and a sleeping one sleeps on. where(): { x, y, height }, the middle of its feet and how tall it is on the screen, px, for a scene that shows the canvas elsewhere: its eyes find the finger with that, too. quiet(): nothing is felt now.
@@ -96,12 +94,11 @@ export function dragonStripSteps(dragon, size, options) {
  */
 export function mountDragon(container, dragon, options = {}) {
     if (!hasPainting(dragon)) return mountDrawn(container, dragon, options);
-    let current = { ...options }, solid = null, felt = null, live = mount(dragon);
+    let current = { ...options }, felt = null, live = mount();
     return {
         set(changes) {
             current = { ...current, ...changes };
-            const tied = { ...dragon, ribbon: true };
-            if (changes.ribbon === true && !solid && solidOf(tied, current)) { live.destroy(); live = mount(tied); } else live.set(changes); // no painting has one
+            live.set(changes);
         },
         action(name, options) { live.action(name, options); },
         glows: () => live.glows?.() ?? [],
@@ -111,14 +108,12 @@ export function mountDragon(container, dragon, options = {}) {
         destroy() { live.destroy(); },
     };
 
-    function mount(dragon) {
-        solid = solidOf(dragon, current);
+    function mount() {
         const made = mountPainted(container, asPainted(dragon), current, () => {
             live.destroy();
             live = mountDrawn(container, dragon, current);
-            solid = true; // there is nothing else to show it with
             if (felt) live.feel(...felt);
-        }, solid);
+        }, solidOf(dragon, current));
         if (felt) made.feel(...felt);
         return made;
     }

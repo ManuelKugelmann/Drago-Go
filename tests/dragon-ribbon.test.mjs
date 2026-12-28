@@ -9,7 +9,7 @@ import { netOf } from '../src/dragons/form/net.js';
 import { ribbonOf, ribbonTone } from '../src/dragons/form/ribbon.js';
 import { surfaceOf } from '../src/dragons/form/rig.js';
 import { tintOf } from '../src/dragons/form/tint.js';
-import { showsForm } from '../src/dragons/form/which.js';
+import { isUnpainted } from '../src/dragons/form/which.js';
 
 function formOf(name) {
     const at = `public/art/dragons/form/${name}-coarse`, rig = JSON.parse(readFileSync(`${at}.json`)), raw = readFileSync(`${at}.bin`);
@@ -39,7 +39,7 @@ test('its colour is that of the land the dragon comes from, also for a kind that
     }
 });
 
-test('no painting has a ribbon: who wears one is shown as its form on a weak device, too', () => {
-    assert.ok(showsForm({ look: {}, ribbon: true }, 3));
-    assert.ok(!showsForm({ look: {} }, 3));
+test('no painting has a ribbon', () => {
+    assert.ok(isUnpainted({ look: {}, ribbon: true }));
+    assert.ok(!isUnpainted({ look: {} }));
 });

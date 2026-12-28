@@ -10,7 +10,7 @@ import { irisOf, PUPILS } from '../src/data/dragonPupils.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
 import { surfaceOf } from '../src/dragons/form/rig.js';
 import { eyesOf, patchesOf, tintOf } from '../src/dragons/form/tint.js';
-import { showsForm } from '../src/dragons/form/which.js';
+import { isUnpainted } from '../src/dragons/form/which.js';
 import { labOf } from '../src/dragons/painted/colours.js';
 
 const file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url);
@@ -28,7 +28,7 @@ test('manes: each is made of one material, in colours of one family', () => {
         assert.ok(between(hueOf(body), hueOf(wing)) < 45 && (between(hueOf(body), hueOf(horns)) < 45 || strengthOf(horns) < 0.065), `${name}: horns in the same family, or as pale as bark`);
         assert.ok(!WILD_ELEMENTS.includes(look.element), 'nobody else is born in it');
         assert.ok(Object.values(AURAS).includes(auraOf({ species, look })), `${name} keeps the sparks of its land`);
-        assert.ok(showsForm({ species, look }, 3), `${name} is a form on every device`);
+        assert.ok(isUnpainted({ species, look }), `${name} is no painting`);
     }
 });
 

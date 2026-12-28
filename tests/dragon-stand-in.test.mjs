@@ -5,12 +5,12 @@ import { readFileSync } from 'node:fs';
 import { KIND_FORMS } from '../src/data/dragonForms.js';
 import { packedSize } from '../src/packed-size.js';
 import { tallOf } from '../src/dragons/painted/body.js';
-import { DRAWN, createStandIn } from '../src/dragons/painted/stand-in.js';
+import { DRAWN, createStandIn, wayOf } from '../src/dragons/painted/stand-in.js';
 
-test('every kind with a form has one, light and of the right size', () => {
-    for (const species of Object.keys(KIND_FORMS)) {
-        const bytes = new Uint8Array(readFileSync(new URL(`../public/art/dragons/standing/${species}.webp`, import.meta.url)));
-        assert.deepEqual([...packedSize(bytes)].slice(0, 2), [DRAWN.wide, DRAWN.high], species);
+test('every kind with a form has one for every way to rest, light and of the right size', () => {
+    for (const species of Object.keys(KIND_FORMS)) for (const cell of ['stand', 'sit', 'sleep', 'blink', 'hungry']) {
+        const bytes = new Uint8Array(readFileSync(new URL(`../public/art/dragons/${wayOf(cell).in}/${species}.webp`, import.meta.url)));
+        assert.deepEqual([...packedSize(bytes)].slice(0, 2), [DRAWN.wide * wayOf(cell).share, DRAWN.high * wayOf(cell).share], species);
         assert.ok(bytes.length < 16000, `${species}: ${bytes.length}`);
     }
 });

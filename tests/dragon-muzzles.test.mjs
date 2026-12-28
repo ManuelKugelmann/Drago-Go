@@ -7,7 +7,7 @@ import { isBeaked, SNOUTS } from '../src/data/dragonSnouts.js';
 import { facing, muzzled, muzzleOf } from '../src/dragons/form/muzzle.js';
 import { surfaceOf } from '../src/dragons/form/rig.js';
 import { beakOf, teethOf, tintOf } from '../src/dragons/form/tint.js';
-import { showsForm } from '../src/dragons/form/which.js';
+import { isUnpainted } from '../src/dragons/form/which.js';
 
 const formOf = (kind) => { const file = (end) => new URL(`../public/art/dragons/form/${KIND_FORMS[kind]}-coarse.${end}`, import.meta.url), raw = readFileSync(file('bin')), rig = JSON.parse(readFileSync(file('json'))); return { rig, surface: surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)) }; };
 const forms = Object.fromEntries(Object.keys(KIND_FORMS).map((kind) => [kind, formOf(kind)]));
@@ -51,8 +51,8 @@ test('muzzles: a beak is of horn, has no teeth and is shown on every device', ()
         const dragon = { species: 'gipfelgucker', look: { snout, teeth: 'gator' } }, { beakTone, beakAt } = beakOf(dragon, rig, surface, tintOf(dragon));
         assert.ok(beakTone.value.every((value) => value > 0 && value <= 1) && beakAt.value[0] < beakAt.value[1], snout);
         assert.equal(teethOf(dragon)[0][1], 0, snout);
-        assert.ok(showsForm(dragon, 3), snout);
+        assert.ok(isUnpainted(dragon), snout);
     }
     assert.equal(beakOf({ species: 'gipfelgucker', look: { snout: 'fox' } }, rig, surface, tintOf({ species: 'gipfelgucker' })).beakTone.value[3], 0);
-    assert.ok(!showsForm({ species: 'gipfelgucker', look: { snout: 'fox' } }, 3));
+    assert.ok(!isUnpainted({ species: 'gipfelgucker', look: { snout: 'fox' } }));
 });

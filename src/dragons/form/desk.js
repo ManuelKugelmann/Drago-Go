@@ -4,7 +4,7 @@ import { detail } from '../../fidelity.js';
 import { loadForm } from './form.js';
 
 const PAINTING = { fine: 1024, plain: 512 }; // px of the painting of a form, on a device that shows all there is and on others
-const IDLE_MS = 4000, STEP = 64; // it goes when nothing was asked of it for so long; px by which its canvas grows
+const IDLE_MS = 4000, FIRST = 512, STEP = 256; // it goes when nothing was asked of it for so long; px its canvas has when something is drawn for the first time, and by which it grows: every time that holds up the page
 
 /** Whether this device shows all there is: the sharp painting on the finer net (finer.js). */
 export const isFine = () => detail('scene') === 0;
@@ -23,7 +23,7 @@ export function deskOf(pixels) {
     clearTimeout(desk.leaves);
     desk.leaves = setTimeout(leave, IDLE_MS);
     const { renderer } = desk;
-    if (Math.min(renderer.domElement.width, renderer.domElement.height) < pixels) { const side = Math.ceil(pixels / STEP) * STEP; renderer.setSize(side, side, false); }
+    if (Math.min(renderer.domElement.width, renderer.domElement.height) < pixels) { const side = Math.max(FIRST, Math.ceil(pixels / STEP) * STEP); renderer.setSize(side, side, false); }
     renderer.setViewport(0, 0, pixels, pixels);
     renderer.setScissor(0, 0, pixels, pixels);
     return desk;

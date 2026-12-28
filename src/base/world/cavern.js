@@ -2,7 +2,6 @@
 // goes back to its place afterwards. What a dragon or a thing does is up to the caller.
 import './world.css';
 import { calm } from '../../calm.js';
-import { expectLive } from '../../dragons/canvas.js';
 import { createPacer } from '../../games/pace.js';
 import { createLean } from '../../encounter/lean.js';
 import { createLoop } from '../../loop.js';
@@ -22,7 +21,6 @@ import { TALL } from './spots.js';
 import { createWorldStage } from './stage.js';
 
 const WATCHES = 1.62; // so far on its way to a bed (flight.js) the camera comes to look
-const LIVE_WIDTH = 450; // CSS px of the live dragon that will come
 const BACK_SECONDS = 0.8; // for each piece of the way back
 const MAKES_ROOM = 2.5; // in this part of the way to the front (1 / so many) what lies behind it gets out of sight
 const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is felt
@@ -56,7 +54,6 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
     node.append(canvas, out);
     host.append(node);
     const head = () => Math.max(...[out, sign].map((one) => one.offsetTop + one.offsetHeight)); // so far down hangs something
-    expectLive(LIVE_WIDTH);
     const stage = await createWorldStage(canvas, world, near).catch((error) => { console.warn(error); return null; });
     if (!stage) { node.remove(); return null; }
 

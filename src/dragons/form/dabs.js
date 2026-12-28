@@ -11,17 +11,20 @@ export function dabs({ size, wide, reach } = DABS, seed = 11) {
     const between = ([a, b]) => a + (b - a) * chance();
     for (let n = 0; n < many; n++) {
         const x = chance() * size, y = chance() * size, long = between(LONG) * dots, broad = between(BROAD) * dots, turn = (chance() + chance() - 1) * SLANT, c = Math.cos(turn), s = Math.sin(turn), tone = Math.round(chance() * 255);
-        const hairs = Array.from({ length: BRISTLES + 1 }, () => chance()), bend = (chance() - 0.5) * 0.5, right = Math.ceil(long * Math.abs(c) + broad * Math.abs(s) + 1), down = Math.ceil(long * Math.abs(s) + broad * (1 + Math.abs(bend)) + 1);
-        for (let j = -down; j <= down; j++) for (let i = -right; i <= right; i++) {
-            const along = (i * c + j * s) / long, across = (j * c - i * s) / broad - bend * along * along, side = Math.abs(across);
-            if (side > 1 || Math.abs(along) > 1) continue;
-            const at = (across * 0.5 + 0.5) * BRISTLES, hair = hairs[Math.floor(at)] + (hairs[Math.min(BRISTLES, Math.floor(at) + 1)] - hairs[Math.floor(at)]) * (at % 1);
-            if (Math.abs(along) > Math.sqrt(1 - side * side * 0.7) - 0.22 * hair) continue; // its ends are frayed
-            const k = ((((Math.round(y) + j) % size) + size) % size) * size + ((((Math.round(x) + i) % size) + size) % size);
-            out[k * 4] = 128 - Math.round((i / dots / reach) * 127);
-            out[k * 4 + 1] = 128 - Math.round((j / dots / reach) * 127);
-            out[k * 4 + 2] = Math.round(255 * (0.35 + 0.4 * hair + 0.25 * side ** 4)); // it is thicker at its rim, and every hair draws a line
-            out[k * 4 + 3] = tone;
+        const hairs = Array.from({ length: BRISTLES + 1 }, () => chance()), bend = (chance() - 0.5) * 0.5, right = Math.ceil(long * Math.abs(c) + broad * Math.abs(s) + 1), middleX = Math.round(x), middleY = Math.round(y), down = Math.ceil(long * Math.abs(s) + broad * (1 + Math.abs(bend)) + 1);
+        for (let j = -down; j <= down; j++) {
+            const row = ((((middleY + j) % size) + size) % size) * size, downwards = 128 - Math.round((j / dots / reach) * 127);
+            for (let i = -right; i <= right; i++) {
+                const along = (i * c + j * s) / long, across = (j * c - i * s) / broad - bend * along * along, side = Math.abs(across), far = Math.abs(along);
+                if (side > 1 || far > 1) continue;
+                const at = (across * 0.5 + 0.5) * BRISTLES, one = Math.floor(at), hair = hairs[one] + (hairs[Math.min(BRISTLES, one + 1)] - hairs[one]) * (at - one);
+                if (far > Math.sqrt(1 - side * side * 0.7) - 0.22 * hair) continue; // its ends are frayed
+                const k = (row + ((((middleX + i) % size) + size) % size)) * 4;
+                out[k] = 128 - Math.round((i / dots / reach) * 127);
+                out[k + 1] = downwards;
+                out[k + 2] = Math.round(255 * (0.35 + 0.4 * hair + 0.25 * side * side * side * side)); // it is thicker at its rim, and every hair draws a line
+                out[k + 3] = tone;
+            }
         }
     }
     return out;

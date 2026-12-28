@@ -1,5 +1,5 @@
 // A dragon as a 3D form with its painting laid on, in a three.js scene. With a dragon it gets its colours, age, build and all it wears.
-import { AddEquation, BackSide, Bone, BufferAttribute, BufferGeometry, Color, CustomBlending, Data3DTexture, DataTexture, DoubleSide, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, Texture, Vector2, Vector3, Vector4 } from 'three';
+import { AddEquation, BackSide, Bone, BufferAttribute, BufferGeometry, Color, CustomBlending, Data3DTexture, DataTexture, DoubleSide, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, Sphere, Texture, Vector2, Vector3, Vector4 } from 'three';
 import { detail, PLAIN_FROM } from '../../fidelity.js';
 import { auraOf, wakeOf } from '../../data/dragonAuras.js';
 import { AGES, SMIRKS, TAIL_CURLS } from '../../data/dragonFormParts.js';
@@ -75,6 +75,7 @@ const growthsOnce = () => (sprouts ??= painting('../growths.webp').catch((error)
 let relief = null; // the skins, one picture for all forms that do not have theirs painted on, kept
 const skinsOnce = () => (relief ??= painting('skins.png').then((skins) => tile(skins), (error) => { relief = null; throw error; }));
 
+const AROUND_IT = new Sphere(new Vector3(0, 0.5, 0), 2); // heights: large enough for every body
 const tile = (picture) => Object.assign(picture, { wrapS: RepeatWrapping, wrapT: RepeatWrapping });
 const STROKES = [0.85, 0.16, 0.0022]; // how much of its colour comes from them, how unlike they are, how thick the paint is, heights
 let brush = null; // the strokes, one tile for all, kept
@@ -183,7 +184,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
     bones.head.scale.set(...rig.big).multiplyScalar(large); // young ones have large heads; the form at rest is the painted one
     group.add(body, ...[line, parts].map((material) => {
         const mesh = new SkinnedMesh(geometry, material);
-        mesh.frustumCulled = false; // its box is the one at rest
+        Object.assign(mesh, { frustumCulled: false, boundingSphere: AROUND_IT }); // its box is the one at rest; three.js would work out the other for every new body, corner by corner
         mesh.bind(skeleton, new Matrix4());
         return mesh;
     }));

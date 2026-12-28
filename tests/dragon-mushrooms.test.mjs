@@ -6,7 +6,7 @@ import { CAP_SEAT, CAP_TINTS, MUSHROOMS, mushroomOf } from '../src/data/dragonMu
 import { mushroomAtBirth } from '../src/dragons/form/born.js';
 import { capOn } from '../src/dragons/form/cap.js';
 import { tintOf } from '../src/dragons/form/tint.js';
-import { showsForm } from '../src/dragons/form/which.js';
+import { isUnpainted } from '../src/dragons/form/which.js';
 import { seeded } from '../src/dragons/random.js';
 
 test('those that are born now wear all sorts, one that a child has already keeps its fly agaric', () => {
@@ -20,7 +20,7 @@ test('those that are born now wear all sorts, one that a child has already keeps
         assert.deepEqual([mushroom, capTint], [born.mushroom, born.capTint]);
         assert.deepEqual(mushroomAtBirth(seed, 'glutnase'), {});
     }
-    assert.ok(showsForm({ look: { mushroom: 'morel' } }, 3)); // it is not painted anywhere
+    assert.ok(isUnpainted({ look: { mushroom: 'morel' } })); // it is not painted anywhere
 });
 
 test('a cap can have another colour, and it takes on those of its element as the rest of the dragon does', () => {

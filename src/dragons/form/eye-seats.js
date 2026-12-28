@@ -17,19 +17,22 @@ function skullOf({ at, to }, seat, half, aside) {
     return [spot([0, 1, 2].map((k) => at[k] - to[k] * half), half * 1.7, -0.3), spot([at[0] + half * 0.6, at[1] + half * 0.3, 0], at[2] * 1.35, -0.3 * aside), spot([seat[0], seat[1], 0], seat[2] * 1.3, 0.12 * aside)];
 }
 
+const NEARLY = 1e-6;
 /** How far from `middle` ([ahead, aside] = [x, 0]) the skin of the left side is at this height in this direction; the farthest of them, as a horn or a fin is no skin. */
 function skinFrom(x, y, turn, { positions, pieces, index, ends }) {
     const ax = Math.cos(turn), az = Math.sin(turn);
     let far = 0;
     for (let k = 0; k < ends[0] / 2; k += 3) {
-        const three = [index[k], index[k + 1], index[k + 2]];
-        if (three.some((i) => pieces[i] !== PIECE.body)) continue;
+        const one = index[k] * 3, two = index[k + 1] * 3, three = index[k + 2] * 3, upA = positions[one + 1] - y, upB = positions[two + 1] - y, upC = positions[three + 1] - y;
+        if ((upA > NEARLY && upB > NEARLY && upC > NEARLY) || (upA < -NEARLY && upB < -NEARLY && upC < -NEARLY)) continue; // most of them: this is asked for thousands of triangles many times over
+        if (pieces[one / 3] !== PIECE.body || pieces[two / 3] !== PIECE.body || pieces[three / 3] !== PIECE.body) continue;
         // along the way, across it and up, from the middle: where the triangle is crossed at 0 | 0
-        const [a, b, c] = three.map((i) => { const px = positions[i * 3] - x, pz = positions[i * 3 + 2]; return [px * ax + pz * az, pz * ax - px * az, positions[i * 3 + 1] - y]; });
-        const whole = (b[1] - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (b[2] - a[2]);
+        const goA = (positions[one] - x) * ax + positions[one + 2] * az, goB = (positions[two] - x) * ax + positions[two + 2] * az, goC = (positions[three] - x) * ax + positions[three + 2] * az;
+        const offA = positions[one + 2] * ax - (positions[one] - x) * az, offB = positions[two + 2] * ax - (positions[two] - x) * az, offC = positions[three + 2] * ax - (positions[three] - x) * az;
+        const whole = (offB - offA) * (upC - upA) - (offC - offA) * (upB - upA);
         if (Math.abs(whole) < 1e-12) continue;
-        const u = (a[2] * (c[1] - a[1]) - a[1] * (c[2] - a[2])) / whole, v = (a[1] * (b[2] - a[2]) - a[2] * (b[1] - a[1])) / whole;
-        if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) far = Math.max(far, a[0] + (b[0] - a[0]) * u + (c[0] - a[0]) * v);
+        const u = (upA * (offC - offA) - offA * (upC - upA)) / whole, v = (offA * (upB - upA) - upA * (offB - offA)) / whole;
+        if (u >= -NEARLY && v >= -NEARLY && u + v <= 1 + NEARLY) far = Math.max(far, goA + (goB - goA) * u + (goC - goA) * v);
     }
     return far;
 }
