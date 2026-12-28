@@ -164,17 +164,18 @@ def tray():
 
 
 def weight():
-    """Two hundred gram: a cone with a ring, beside the four of the kitchen (cut-scoops.py): a disc, a small and a large one with a knob, one with a handle."""
-    p = Bench(120, 156); gx, gy = p.grid(); rng = np.random.default_rng(12)
-    ring = 7 - np.abs(np.hypot(gx - 60, (gy - 30) * 1.04) - 19)
-    lit = lambda across: (0.8 + 0.5 * np.exp(-((across + 0.42) / 0.2) ** 2) - 0.34 * np.clip(across, 0, 1) ** 1.4 - 0.2 * np.clip(-across - 0.7, 0, 1) * 3 + 0.1 * np.exp(-((across - 0.86) / 0.08) ** 2)) * (1 + 0.03 * noise(rng, *gx.shape, 9 * FINE, 5 * FINE))
-    brass = np.array((188, 156, 100), np.float32)
-    p.shape(ring * FINE, brass * (0.86 + 0.3 * np.clip((40 - gx - (gy - 30)) / 60 + 0.4, 0, 1))[..., None], 0, line=1.6, round_=6, strength=0.5, tone=INK)
-    for top, low, a, b in ((44, 58, 13, 15), (56, 134, 26, 48), (131, 149, 52, 52)):
-        half = a + (b - a) * np.clip((gy - top) / (low - top), 0, 1)
-        inside = np.minimum(np.minimum(gy - top + 0.0016 * (gx - 60) ** 2, low - gy + 3 * (1 - ((gx - 60) / half) ** 2)), (half - np.abs(gx - 60)) * 0.96)
-        p.shape(inside * FINE, brass * lit((gx - 60) / half)[..., None], 0.25, line=1.6, round_=3, strength=0.25, tone=INK)
-    return {'weight-200': p.done()}
+    """Two hundred gram: a cone with a ring, beside the four of the kitchen (cut-scoops.py): a disc, a small and a large one with a knob, one with a handle.
+    The cone is the painted large one, without its knob and narrower towards the top."""
+    painted = Image.open(ART / 'things/scoop-weight-3.webp').convert('RGBA'); wide, top, slim, fine = 113, 52, 0.56, 4
+    body = Image.new('RGBA', (wide, painted.height - top + 2)); body.paste(painted.crop((0, top, painted.width, painted.height)), (4, 0)); tall = body.height  # clear all round, for soft edges
+    body = body.convert('RGBa').resize((wide * fine, tall * fine), Image.Resampling.BICUBIC); w, h = body.size; out = w * (1 / slim - 1) / 2
+    body = body.transform((w, h), Image.Transform.QUAD, (-out, 0, 0, h, w, h, w + out, 0), Image.Resampling.BICUBIC).resize((wide, tall), Image.Resampling.BOX)
+    p = Bench(120, 156); gx, gy = p.grid(); x, y, r, thick = 60, 25, 16, 5.6
+    far = np.hypot(gx - x, gy - y); tube = np.clip((far - r) / thick, -1, 1); across, down = (gx - x) / np.maximum(far, 1), (gy - y) / np.maximum(far, 1)
+    lit = 0.62 + 0.42 * np.clip(-(across * 0.6 + down * 0.8) * tube + 0.75 * np.sqrt(1 - tube ** 2), 0, 1) + 0.5 * np.exp(-((tube * np.sign(-(across + down)) - 0.35) / 0.22) ** 2) * np.clip(-(across * 0.7 + down * 0.7), 0, 1)
+    p.shape((thick - np.abs(far - r)) * FINE, np.array((178, 146, 100), np.float32) * lit[..., None], 0, line=1.3, round_=0, strength=0, tone=INK)
+    done = Image.new('RGBA', (120, 156)); done.alpha_composite(body.convert('RGBA'), (round(60 - wide / 2), 155 - tall)); done.alpha_composite(p.done())
+    return {'weight-200': done}
 
 
 def platform():
