@@ -91,7 +91,7 @@ async function company() {
                 node.append(stand);
                 try {
                     const { growth } = growthOf(book[friend.id]), sick = mood === 'sick', pose = index === 1 ? 'sit' : 'stand', facing = index === here.length - 1 && index > 0 ? 'left' : 'right';
-                    const live = mountDragon(stand, friend, { growth, mood: sick ? 'sleepy' : 'happy', pose, facing, ground: true, gap: COMPANY_GAP[detail('scene')] });
+                    const live = mountDragon(stand, friend, { growth, mood: sick ? 'tired' : 'happy', pose, facing, ground: true, gap: COMPANY_GAP[detail('scene')] });
                     lives.push(live);
                     if (!sick) mates.push({ live, node: stand, friend, growth, facing, pose });
                 } catch (error) { console.warn(error); }
