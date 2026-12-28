@@ -2,6 +2,7 @@
 // The canvases have their size at once; the painting appears on them as soon as its sheet has loaded.
 import { FIRST_SKULL } from '../../data/dragonAges.js';
 import { MOODS } from '../../data/dragonMoods.js';
+import { LURE } from '../../data/dragonTouches.js';
 import { SIGNS } from '../../data/dragonSigns.js';
 import { topScreenLately } from '../../back.js';
 import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
@@ -9,12 +10,14 @@ import { createPacer } from '../../games/pace.js';
 import { createLoop } from '../../loop.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
 import { ratioAt } from '../../scene3d/steps.js';
+import { watchFinger } from '../feel.js';
 import { hashText, seeded } from '../random.js';
+import { touched } from '../touched.js';
 import { berryReady } from './berry.js';
 import { canMorph, createFigure, STAND } from './figure.js';
 import { fitted, fitting, leapIn } from './headroom.js';
 import { bodyOf, gaitOf, hatchlingOf, natureOf, tallOf, juvenileOf } from './body.js';
-import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
+import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
 import { calmGap, stirs } from './stir.js';
 import { coloursOf, prepareColours, recolours } from './colours.js';
 import { mirrored } from './rig/light.js';
@@ -24,6 +27,7 @@ import { drawer, makeRoom, pictureReady } from './rig/tool.js';
 import { grownOn } from './heads/layers.js';
 import { createQueue } from './queue.js';
 import { aheadOf, cellOf, dressingOf, littleRoom, paintingsOf, partsOf, posesOf, turnsOf } from './sheets.js';
+import { boxAt, partsAt, pointOn } from './seen.js';
 import { specksReady } from './specks.js';
 import { VIEWS } from './views.js';
 import { wornBy } from './worn.js';
@@ -44,6 +48,7 @@ const STRIP_MS = 2500; // so long moving pictures wait for it: then the painting
 const PATIENCE_MS = 1500; // so long the painting waits for its parts before it is shown without them
 const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a scene that moves with it, and standing on its own
 const WATCH_MS = 1600; // so long it keeps looking where a finger was
+const NEAR = 14; // px: a finger that misses it by so much still means it
 // Where the feet stand and how tall the dragon is, as shares of the picture's height.
 export const SQUARE = { floor: 0.86, height: 0.8 };
 export const COMPACT = { floor: 0.93, height: 0.86 }; // on the map
@@ -160,7 +165,7 @@ export function covered(canvas, top = topScreenLately()) {
 export function mountPainted(container, dragon, options, onFail, solid = null) {
     berryReady();
     const pacer = createPacer();
-    let current = { ...options }, figure = null, poses = null, asked = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, rests = false, touched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = 0, shown = null, figures = null, work = null, again = false, is = null, waits = true; // spare: room for a leap; shown: what was painted last; work: the pieces of its next figure, again: it is old before it is ready, is: what the one it has is made of; waits: for its parts
+    let current = { ...options }, figure = null, poses = null, asked = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, spots = null, finger = null, where = null, rests = false, watched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = 0, shown = null, figures = null, work = null, again = false, is = null, waits = true; // spare: room for a leap; shown: what was painted last; work: the pieces of its next figure, again: it is old before it is ready, is: what the one it has is made of; waits: for its parts
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
@@ -271,7 +276,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         const gap = rests ? calmGap(usual) : usual;
         if (pacer.due(ms, gap) === null) return work || !shown ? 0 : Math.max(0, shown.at + gap - ms);
         if (anew) last = ms;
-        if (motion.target && ms - touched > WATCH_MS) lookAt(motion, null);
+        if (motion.target && ms - watched > WATCH_MS) lookAt(motion, null);
         setQuiet(motion, calm.matches);
         step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));
         last = ms;
@@ -290,6 +295,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, shadowed: current.shadow !== false, lit, ms: anew ? undefined : ms });
         glows = mirrored(figure.glows, moment.flip);
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
+        spots = figure.spots ?? null;
         const placeRests = current.onPaint?.(ms, true) || 0;
         if (work) return 0;
         if (current.onPaint) return still ? Math.min(placeRests, Math.max(usual, ALONE_GAP)) : 0; // only when both of them are quiet
@@ -299,11 +305,13 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
 
     // It looks where the finger is.
     function watch({ clientX, clientY }) {
-        const box = canvas.getBoundingClientRect();
+        const box = seenIn(), { x, y } = head ?? { x: 0.6, y: 0.35 };
         if (!box.width) return;
-        touched = performance.now();
-        lookAt(motion, { x: (clientX - box.left - box.width * 0.6) / box.width, y: (clientY - box.top - box.height * 0.35) / box.height });
+        watched = performance.now();
+        lookAt(motion, { x: (clientX - box.left) / box.width - x, y: (clientY - box.top) / box.height - y });
     }
+    /** On the screen: a scene may show the canvas elsewhere. */
+    const seenIn = () => { const at = where?.(); return at ? boxAt(at, LIVE, LIVE_ASPECT) : canvas.getBoundingClientRect(); };
     window.addEventListener('pointerdown', watch, { passive: true });
     window.addEventListener('pointermove', watch, { passive: true });
 
@@ -348,7 +356,26 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         solid().then((made) => { clearTimeout(late); if (gone) { made.drop(); return; } figures = made; if (current.ribbon !== undefined) made.tie(current.ribbon); waits = false; show(); made.warm().catch(() => {}); }).catch((error) => { clearTimeout(late); console.warn(error); solid = null; if (!gone) flat(); });
     } else flat();
 
+    /** It feels a finger that comes down on `element`, which lies over it on the screen. */
+    function feel(element, at, { quiet } = {}) {
+        finger?.drop();
+        where = at ?? null;
+        finger = watchFinger({
+            element, quiet,
+            pointOf: ({ clientX, clientY }) => pointOn(seenIn(), LIVE, clientX, clientY),
+            spots: () => partsAt({ spots: spots && shares(spots), head, flip: motion.side, size: tallOf(current.growth) }, LIVE, LIVE_ASPECT),
+            there: ({ clientX, clientY }) => touched(canvas, seenIn(), clientX, clientY, NEAR),
+            tell(told) {
+                if (told.stroke) stroke(motion, told.stroke); else if (told.poke) poke(motion, told.poke); else act(motion, LURE.does);
+                loop.wake();
+            },
+        });
+    }
+    const shares = (spots) => Object.fromEntries(Object.entries(spots).map(([part, [x, y]]) => [part, [x / is.wide, y / is.tall]]));
+
     return {
+        feel,
+        tapped: () => finger?.tapped() ?? true,
         set(changes) {
             const sooner = changes.gap < (current.gap ?? ALONE_GAP), grown = ['growth', 'fed'].some((key) => changes[key] != null && changes[key] !== current[key]);
             current = { ...current, ...changes };
@@ -376,6 +403,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
             watcher.disconnect();
             resizer.disconnect();
             document.removeEventListener('visibilitychange', run);
+            finger?.drop();
             window.removeEventListener('pointerdown', watch);
             window.removeEventListener('pointermove', watch);
             canvas.remove();

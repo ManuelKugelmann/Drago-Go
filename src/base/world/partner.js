@@ -2,6 +2,7 @@
 // and what the camera does is up to the cavern (cavern.js).
 import { mountDragon } from '../../dragons/canvas.js';
 import { speak } from '../../dragons/speech.js';
+import { touched } from '../../dragons/touched.js';
 import { isLow } from '../../encounter/frame.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
 import { showSleep } from '../../kit/zzz.js';
@@ -10,7 +11,6 @@ import { createStatus } from '../status.js';
 import { PROPOSE } from '../../data/wishes.js';
 import { besideTop, fillWishes, fitWords } from './bubbles.js';
 import { CLOSE } from './flight.js';
-import { touched } from './touched.js';
 
 const LIVE_WIDTH = 450, LIVE_PIXELS = 900; // CSS px of the live dragon before its size is known, and the pixels it is painted with at most; more shows no more, its sheet is not finer
 const LIVE_ASPECT = 1.5, FIGURE = 0.85, FLOOR = 0.91; // of its canvas; how much of the height the dragon fills, and where its feet are until it says so itself
@@ -67,8 +67,9 @@ export function createPartner({ node, stage, sign, head, friend, kind, look, hom
     for (const each of [bubble, row]) resized.observe(each); // longer words make a taller bubble
     stand.addEventListener('click', (event) => {
         const picture = holder.querySelector('canvas');
-        if (!picture || touched(picture, stand.getBoundingClientRect(), event.clientX, event.clientY, NEAR)) live.action('happy'); else onBeside(event);
+        if (picture && live.tapped() && !touched(picture, stand.getBoundingClientRect(), event.clientX, event.clientY, NEAR)) onBeside(event);
     });
+    live.feel(stand, () => { const { left, top } = node.getBoundingClientRect(), { x, y, height } = stage.feet(CLOSE); return { x: left + x, y: top + y, height }; }, { quiet: () => !node.classList.contains('world-there') });
 
     return {
         stand,

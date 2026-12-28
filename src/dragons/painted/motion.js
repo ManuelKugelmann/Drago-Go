@@ -1,9 +1,11 @@
 // How a painted dragon moves: which picture of its sheet is shown and how it is bent, squashed, lifted and turned.
 // Pure: no DOM, no clock of its own – step() is told the seconds that went by.
 import { MOODS } from '../../data/dragonMoods.js';
+import { POKES, TEASED } from '../../data/dragonTouches.js';
 import { bodyOf, gaitOf } from './body.js';
 import { talkAt, yawnAt } from './mouth.js';
 import { EAT_SECONDS, eatingAt } from './eating.js';
+import { createFelt, feltInto, stepFelt, strokeAt } from './felt.js';
 import { LINE, morphAt, towardsPose } from './morph.js';
 import { createGaze, gazeOf, stepGaze } from './rig/gaze.js';
 import { AT_REST, swayed } from './signs.js';
@@ -22,9 +24,11 @@ const WALK_IN = 0.25; // seconds from standing to walking
 const MOOD_SECONDS = 0.25; // so fast one mood glides into the next
 export const WINGBEAT_SECONDS = 0.8; // one beat of the wings
 // Short turns, each played once: how long they take
-const TURNS = { wave: 1.7, startle: 0.8, peek: 2.2, bow: 2, spin: 2.8, pounce: 2.3, puff: 2.1, hatch: 2.4 };
+const TURNS = { wave: 1.7, startle: 0.8, peek: 2.2, bow: 2, spin: 2.8, pounce: 2.3, puff: 2.1, hatch: 2.4, sneeze: 1.5, giggle: 1.3, flutter: 1.2 };
 const GAMES = ['bow', 'spin', 'pounce']; // what it does when it is told to play: one of them by chance, not the same twice
 const PUFF = { from: 0.36, to: 0.84, mouth: 0.62, joy: 0.45 }; // when in that turn it breathes out what its land gives it, how far its mouth is open then; how much of it comes with its laughter
+const SNEEZE = { draws: 0.44, bursts: 0.48, over: 0.8 }; // 0..1 through that turn: until then it draws in its breath, then it comes out, then it is over
+const ANSWERED = 0.45; // so much of a turn has to be over before it answers the next poke
 const SPIN_STEPS = 8; // twice round, after its own tail: from the front, the other side, from behind, its own side
 const PLAYS_AFTER = [9, 15]; // seconds a lively dragon stands about before it plays by itself: at least, and up to so many more
 const CONTENT = new Set([undefined, 'calm', 'happy', 'proud', 'curious']); // moods in which it does
@@ -83,7 +87,7 @@ export const stillFrame = (look) => still(cellFor(look), moodOf(look?.mood));
 export function createMotion(look, chance) {
     const cell = cellFor(look);
     return { look: { ...look }, mood: { ...moodOf(look.mood) }, body: PLAIN, chance, posed: true, cell, next: cell, swap: 1, line: null, side: facingOf(look)[1], view: 'side', views: false, heads: false, ahead: 0, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
-        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, nod: 0, talk: 0, talked: 0, yawn: null, awake: null, mouth: 0, speaks: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null, averted: 1, voice: null, sign: AT_REST };
+        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, nod: 0, talk: 0, talked: 0, yawn: null, awake: null, mouth: 0, speaks: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null, averted: 1, voice: null, sign: AT_REST, felt: createFelt(), teased: 0 };
 }
 
 /** How it is built (body.js): that changes how it walks. */
@@ -172,6 +176,7 @@ export function lookAt(motion, target) {
  * 'play': one of these by chance: 'bow' (and hops), 'spin' (round and round after its tail), 'pounce' (ducks, wriggles and leaps up), 'puff' (draws a deep breath and lets it out: snow, sparks, drops; only a 3D form, others bow).
  * 'wave', 'startle' (a small jump, never afraid), 'peek' (stretches, paws up, looks about): once.
  * 'hatch': just out of its egg it shakes itself, blinks into the light, looks up, and then is glad.
+ * 'sneeze', 'giggle', 'flutter' (its wings): what it does when it is poked (data/dragonTouches.js), once.
  * 'nod': two dips of its head, standing or sitting, also while it talks.
  * 'talk': its mouth moves for so many seconds, or until it does something else. A hungry one gets up for it: its mouth moves only standing and sitting.
  */
@@ -192,6 +197,24 @@ export function act(motion, name, { seconds = TALK_SECONDS, food = 'berry' } = {
     else if (name === 'eat' && !motion.eat) { motion.eat = EAT_SECONDS; motion.food = food; motion.cheer = motion.turnLeft = 0; }
 }
 
+// It feels a finger while it is up and nothing else goes on: one that sleeps sleeps on.
+const feels = (motion) => cellFor(motion.look) !== 'sleep' && motion.cell !== 'sleep' && !motion.eat && !motion.walking && !(motion.yawn > 0);
+
+/** A finger goes over this part of it (data/dragonTouches.js): it enjoys that for as long as it goes on. */
+export function stroke(motion, part) {
+    if (feels(motion) && !motion.turn && !motion.cheer) strokeAt(motion.felt, part);
+}
+
+/** A finger pokes it there: it answers, and who does that again and again is played with. */
+export function poke(motion, part) {
+    if (!feels(motion) || motion.cheer > CHEER_SECONDS * (1 - ANSWERED)) return;
+    motion.teased += 1;
+    if (motion.turn && motion.turnLeft > TURNS[motion.turn] * (1 - ANSWERED)) return;
+    if (motion.teased < TEASED.much) { act(motion, POKES[part]); return; }
+    motion.teased = 0;
+    act(motion, TEASED.does);
+}
+
 const smooth = (t) => t * t * (3 - 2 * t);
 const towards = (value, goal, by) => (value < goal ? Math.min(goal, value + by) : Math.max(goal, value - by));
 
@@ -210,6 +233,8 @@ function mouthOf(motion) {
     if (motion.cell !== 'stand') return 0;
     if (motion.cheer > 0.3) return 0.5;
     if (motion.turn === 'puff') return puffOf(motion) > 0.1 ? PUFF.mouth : 0;
+    if (motion.turn === 'giggle') return motion.turnLeft > 0.2 ? 0.45 : 0;
+    if (motion.turn === 'sneeze') { const at = 1 - motion.turnLeft / TURNS.sneeze; return at < 0.2 ? 0 : at < SNEEZE.draws ? 0.4 : at < 0.62 ? 0.85 : 0; }
     return motion.turn === 'startle' && motion.turnLeft > 0.15 ? 0.4 : 0;
 }
 
@@ -237,7 +262,7 @@ function stepIdle(motion, dt) {
 
 /** Now and then, and after a meal, its tongue goes over its lips: only a 3D form has one that can. */
 function stepLick(motion, dt) {
-    const free = motion.puffs && !motion.quiet && CONTENT.has(motion.look.mood) && ['stand', 'sit'].includes(motion.cell) && !motion.eat && !motion.cheer && !motion.turn && !motion.walking && !motion.talk && motion.voice === null && !(motion.yawn > 0);
+    const free = motion.puffs && !motion.quiet && !motion.felt.much && CONTENT.has(motion.look.mood) && ['stand', 'sit'].includes(motion.cell) && !motion.eat && !motion.cheer && !motion.turn && !motion.walking && !motion.talk && motion.voice === null && !(motion.yawn > 0);
     if (!free) { motion.lick = 0; return; }
     if (motion.lick > 0) { motion.lick = Math.max(0, motion.lick - dt); return; }
     motion.licksIn = (motion.licksIn ?? LICKS_AFTER[0] + LICKS_AFTER[1] * motion.chance()) - dt;
@@ -266,6 +291,8 @@ export function step(motion, dt) {
     motion.walk = towards(motion.walk, motion.walking && motion.cell === 'stand' && !motion.eat && !morphAt(motion.line ?? 0) ? 1 : 0, dt / WALK_IN);
     motion.stride = motion.walk ? motion.stride + dt / gaitOf(mood, motion.body).seconds : 0;
     motion.nod = Math.max(0, motion.nod - dt);
+    motion.teased = Math.max(0, motion.teased - TEASED.fades * dt);
+    if (stepFelt(motion.felt, dt) && feels(motion)) act(motion, 'happy');
     stepAhead(motion, dt);
     stepLook(motion, dt);
     motion.blinkIn -= dt;
@@ -337,6 +364,25 @@ function playTurn(frame, turn, at) {
         frame.stride = 5 * at;
         frame.swing = 1.6;
         frame.gaze = { eye: [-0.7 * share, 0.3 * share], head: [-0.6 * share, 0.2 * share] }; // to its tail
+    } else if (turn === 'sneeze') {
+        const draws = smooth(Math.max(0, Math.min(1, at / SNEEZE.draws, (SNEEZE.bursts - at) / 0.04))), bursts = smooth(Math.max(0, Math.min(1, (at - SNEEZE.draws) / 0.05, (SNEEZE.over - at) / 0.24)));
+        frame.draws = draws;
+        frame.puff = 0.8 * bursts;
+        frame.lid = Math.max(frame.lid, 0.7 * draws, bursts);
+        if (frame.lid > 0.6) frame.cell = 'blink';
+        frame.squash += 0.08 * bursts - 0.045 * draws;
+        frame.gaze = { eye: frame.gaze.eye, head: [frame.gaze.head[0] * (1 - share), 0.75 * bursts - 0.5 * draws] };
+    } else if (turn === 'giggle') {
+        frame.lid = Math.max(frame.lid, 0.9 * share);
+        if (frame.lid > 0.6) frame.cell = 'blink';
+        frame.joy = Math.max(frame.joy, 0.4 * share);
+        frame.lean = 1.2 * share * Math.sin(TAU * 6 * at);
+        frame.squash += 0.025 * share * Math.sin(TAU * 6 * at + 1);
+        frame.swing = 1.8;
+    } else if (turn === 'flutter') {
+        frame.joy = Math.max(frame.joy, share * (0.6 + 0.4 * Math.sin(TAU * 4 * at)));
+        frame.hop = 0.035 * share * Math.abs(Math.sin(TAU * 2 * at));
+        frame.swing = 1.6;
     } else if (turn === 'puff') {
         const drawn = smooth(Math.max(0, Math.min(1, at / 0.24, (PUFF.from + 0.04 - at) / 0.1)));
         frame.draws = drawn; // its chest fills, its head goes back
@@ -398,6 +444,7 @@ export function frameOf(motion) {
     if (motion.turn && motion.cell === 'stand') playTurn(frame, motion.turn, 1 - motion.turnLeft / TURNS[motion.turn]);
     if (motion.ahead > 0) lookOut(frame, motion.ahead, motion.sway);
     if (motion.nod > 0) nodInto(frame, 1 - motion.nod / NOD_SECONDS);
+    feltInto(frame, motion.felt, motion.quiet);
     if (motion.eat > 0) {
         frame.meal = { ...eatingAt(EAT_SECONDS - motion.eat), food: motion.food };
         frame.squash += 0.02 * Math.abs(frame.meal.chews);

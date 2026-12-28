@@ -88,11 +88,14 @@ export function dragonStripSteps(dragon, size, options) {
  * A live dragon gets fewer pixels the lower the step of detail of the scenes (fidelity.js), and from step 2 on 30 pictures a second in a scene, too.
  * options.gap: ms between two pictures at least, for a scene that shows fewer of them while little happens.
  * A dragon with `ribbon: true` wears one round its neck, here and in every other picture; set({ ribbon: true | false }) ties it or takes it off (a painted one gets a canvas of its form for that; one that wears a thing on its head stays painted, without).
- * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' (one of the next three by chance) | 'bow' | 'spin' (after its own tail) | 'pounce' | 'startle' | 'peek' | 'hatch' (shakes itself, blinks, is glad) | 'nod' (also while it talks), or 'walk' until 'stand'), action('talk', { seconds = 2 }): its mouth moves so long, or until it does something else, glows(), head(): { x, y, size } or null: the middle of its head and how high that is, in shares of the canvas's width, height and height, y from the top, destroy() }
+ * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' (one of the next three by chance) | 'bow' | 'spin' (after its own tail) | 'pounce' | 'startle' | 'peek' | 'hatch' (shakes itself, blinks, is glad) | 'nod' (also while it talks), or 'walk' until 'stand'), action('talk', { seconds = 2 }): its mouth moves so long, or until it does something else, glows(), head(): { x, y, size } or null: the middle of its head and how high that is, in shares of the canvas's width, height and height, y from the top,
+ * feel(element, where, { quiet }): from now on it feels a finger that comes down on `element`, which lies over it on the screen: poked it sneezes, giggles or waves (by the part of it), stroked it enjoys that, and what is waved about before its nose it leaps at
+ * (data/dragonTouches.js); nothing comes of that but its joy, and a sleeping one sleeps on. where(): { x, y, height }, the middle of its feet and how tall it is on the screen, px, for a scene that shows the canvas elsewhere: its eyes find the finger with that, too. quiet(): nothing is felt now.
+ * tapped(): whether the last finger stayed where it came down (after a stroke there is a click, too), destroy() }
  */
 export function mountDragon(container, dragon, options = {}) {
     if (!hasPainting(dragon)) return mountDrawn(container, dragon, options);
-    let current = { ...options }, solid = null, live = mount(dragon);
+    let current = { ...options }, solid = null, felt = null, live = mount(dragon);
     return {
         set(changes) {
             current = { ...current, ...changes };
@@ -102,15 +105,19 @@ export function mountDragon(container, dragon, options = {}) {
         action(name, options) { live.action(name, options); },
         glows: () => live.glows?.() ?? [],
         head: () => live.head?.() ?? null,
+        feel(...how) { felt = how; live.feel?.(...how); },
+        tapped: () => live.tapped?.() ?? true,
         destroy() { live.destroy(); },
     };
 
     function mount(dragon) {
         solid = solidOf(dragon, current);
-        return mountPainted(container, asPainted(dragon), current, () => {
+        const made = mountPainted(container, asPainted(dragon), current, () => {
             live.destroy();
             live = mountDrawn(container, dragon, current);
             solid = true; // there is nothing else to show it with
         }, solid);
+        if (felt) made.feel(...felt);
+        return made;
     }
 }

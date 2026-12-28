@@ -307,6 +307,7 @@ body:has(> [role='dialog']) { overflow: hidden; }
 }
 
 .map-food { touch-action: none; } /* a berry can be thrown out of it */
+.felt { touch-action: none; } /* what lies over a dragon that feels the finger (dragons/feel.js) */
 
 .map-food.grew:not(.stands) { animation: basket-hop 0.5s ease-out; }
 

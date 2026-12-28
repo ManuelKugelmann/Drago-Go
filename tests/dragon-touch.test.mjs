@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { LURE, PAINTED_SPOTS, POKES, REACH, STROKES, TEASED } from '../src/data/dragonTouches.js';
+import { act, createMotion, frameOf, poke, step, stroke } from '../src/dragons/painted/motion.js';
+import { boxAt, partsAt, pointOn } from '../src/dragons/painted/seen.js';
+import { seeded } from '../src/dragons/random.js';
+import { createTouch, lift, move, partAt, press } from '../src/dragons/touch.js';
+
+const SPOTS = { ...PAINTED_SPOTS, head: [0.18, -0.78], nose: [0.36, -0.72] }, PLACE = { floor: 0.91, height: 0.85 }, ASPECT = 1.5;
+const run = (motion, seconds, each) => { let last = null; for (let t = 0; t < seconds; t += 1 / 30) { step(motion, 1 / 30); each?.(motion, t); last = frameOf(motion); } return last; };
+
+test('every part of a dragon can be found, poked and stroked', () => {
+    const parts = Object.keys(REACH).sort();
+    assert.deepEqual(Object.keys(POKES).sort(), parts);
+    assert.deepEqual(Object.keys(STROKES).sort(), parts);
+    for (const part of parts) assert.equal(partAt(SPOTS[part], SPOTS), part);
+    assert.equal(partAt([2, 2], SPOTS), null);
+});
+
+test('a short touch pokes, a way strokes, a long rest does nothing', () => {
+    const touch = createTouch();
+    press(touch, SPOTS.belly, 1, SPOTS);
+    assert.equal(move(touch, [SPOTS.belly[0] + 0.01, SPOTS.belly[1]], 1.1, SPOTS), null);
+    assert.deepEqual(lift(touch, 1.2), { poke: 'belly' });
+    press(touch, SPOTS.belly, 2, SPOTS);
+    assert.deepEqual(move(touch, SPOTS.chest, 2.1, SPOTS), { stroke: 'chest' });
+    assert.equal(lift(touch, 2.2), null);
+    press(touch, SPOTS.head, 3, SPOTS);
+    assert.equal(lift(touch, 5), null);
+    assert.equal(lift(touch, 6), null, 'a finger that came down elsewhere');
+});
+
+test('what is waved about before its nose lures it, once in a while; what passes by does not', () => {
+    const touch = createTouch(), [x, y] = SPOTS.head, wave = (from) => { let lured = 0; for (let i = 0; i < 30; i++) lured += move(touch, [x + 0.35 + 0.25 * Math.sin(i * 0.9), y], from + i * 0.05, SPOTS)?.lure ? 1 : 0; return lured; };
+    let passes = 0;
+    for (let i = 0; i < 30; i++) passes += move(touch, [x - 0.7 + i * 0.05, y], i * 0.03, SPOTS) ? 1 : 0;
+    assert.equal(passes, 0);
+    assert.equal(wave(10), 1);
+    assert.equal(wave(10 + LURE.rests / 2), 0);
+    assert.equal(wave(12 + LURE.rests), 1);
+});
+
+test('a dragon answers each poke in its own way and comes back to rest', () => {
+    for (const [part, does] of Object.entries(POKES)) {
+        const motion = createMotion({ mood: 'calm' }, seeded(4));
+        run(motion, 0.5);
+        poke(motion, part);
+        assert.ok(motion.turn === does || motion[does] > 0, `${part}: ${does}`);
+        const values = [];
+        run(motion, 3.2, () => { const { lid, squash, joy, hop, lean } = frameOf(motion); values.push(lid, squash, joy, hop, lean); });
+        assert.ok(values.every((value) => Number.isFinite(value) && Math.abs(value) < 2.5), part);
+        assert.equal(motion.turn, null);
+    }
+});
+
+test('who pokes it again and again is played with, and it never turns cross', () => {
+    const motion = createMotion({ mood: 'grumpy' }, seeded(4)), seen = new Set();
+    run(motion, 0.5);
+    run(motion, 4, (_, t) => { if (Math.round(t * 30) % 20 === 0) poke(motion, 'nose'); if (motion.turn) seen.add(motion.turn); });
+    assert.deepEqual([...seen].sort(), [POKES.nose, TEASED.does].sort());
+});
+
+test('stroked it shuts its eyes and smiles, longer than a while it is glad, then all is as before', () => {
+    const motion = createMotion({ mood: 'calm' }, () => 0.5);
+    run(motion, 0.5);
+    const { mood } = frameOf(motion), stroked = run(motion, 1.5, () => stroke(motion, 'head'));
+    assert.ok(stroked.lid > 0.8 && stroked.mood.smile > mood.smile + 0.3 && stroked.tilt > 0.05);
+    assert.equal(run(motion, 1.5).cell !== undefined && motion.cheer, 0, 'too short to hop');
+    run(motion, 3, () => stroke(motion, 'belly'));
+    assert.ok(run(motion, 0.8).joy > 0 && motion.cheer > 0);
+    const after = run(motion, 4);
+    assert.ok(after.joy === 0 && motion.felt.much === 0);
+});
+
+test('a sleeping one sleeps on, and one that eats or walks goes on with it', () => {
+    const asleep = createMotion({ mood: 'sleepy', pose: 'lie' }, seeded(4));
+    run(asleep, 4);
+    const before = asleep.cell;
+    poke(asleep, 'belly');
+    stroke(asleep, 'belly');
+    run(asleep, 1);
+    assert.ok(asleep.cell === before && !asleep.turn && !asleep.felt.much);
+    for (const what of ['eat', 'walk']) {
+        const motion = createMotion({ mood: 'calm' }, seeded(4));
+        act(motion, what);
+        run(motion, 0.4);
+        poke(motion, 'nose');
+        assert.equal(motion.turn, null, what);
+    }
+});
+
+test('a finger is found on the dragon wherever a scene shows it', () => {
+    const box = boxAt({ x: 200, y: 600, height: 340 }, PLACE, ASPECT);
+    assert.deepEqual(pointOn(box, PLACE, 200, 600).map((value) => +value.toFixed(6) + 0), [0, 0]);
+    assert.deepEqual(pointOn(box, PLACE, 370, 260).map((value) => +value.toFixed(6)), [0.5, -1]);
+    const feet = partsAt({ spots: { foot: [0.5, PLACE.floor] } }, PLACE, ASPECT).foot;
+    assert.ok(Math.hypot(...feet) < 1e-9);
+    const left = partsAt({ spots: null, head: { x: 0.4, y: 0.2 }, flip: -1, size: 0.7 }, PLACE, ASPECT);
+    assert.ok(left.tip[0] > 0 && left.head[0] < 0 && Math.abs(left.tip[0]) < Math.abs(PAINTED_SPOTS.tip[0]));
+});

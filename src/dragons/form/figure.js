@@ -24,6 +24,7 @@ const ON_GROUND = 1.7; // on a painted ground its shadow is so much stronger
 const SOLES = 0.01; // of its height: seen from above its near foot lies so much below the middle one, and that one stands on the line
 const FLYING = { size: 0.71, lower: 0.24, ahead: 0.26, above: 0.5, higher: 0.36 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
 const SUN = [0, 0.72, 0.75], INK = 1 / 175, LEAST = 0.55; // px of its contour: a share of its height, and at least
+const FELT = { head: ['head', [0.03, 0.1, 0]], nose: ['head', [0.2, 0.03, 0]], chest: ['chest', [0.05, 0.12, 0]], belly: ['hip', [0.05, 0.02, 0]], tail: ['tail3', [0, 0, 0]], tip: ['tail6', [-0.08, 0, 0]] }, FELT_NEAR = { wing: ['wing2', [0, 0, 0]], paw: ['fore4', [0.02, 0, 0]], foot: ['hind4', [0, 0, 0]] }; // where a finger feels which part, from which bone; the last on the side that is seen
 const SKULL = 0.34, HEAD = [0.07, 0.05, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle from the bone of the head, and where a collar sits, from that of the neck, heights
 const MORSEL = 0.08, LANDS = 0.3, BOW = 0.16, TUMBLES = -2.4, ASKEW = -0.05, SHADED = 0.42; // heights: how large half of its food is, how far before its mouth that lies on the ground, how high it flies; radians it turns over on its way and is turned out of the picture; its shade
 const BERRY = { colour: '#b83a33', inside: '#f3cfa0' };
@@ -152,6 +153,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         const [headX, headY] = seen(HEAD), size = SKULL * whole;
         draw.head = { x: headX, y: headY, size };
         draw.chest = seen(CHEST, 'neck1');
+        if (ms !== undefined) draw.spots = spotsOf(seen, Math.cos(facing) < 0 ? 'R' : 'L');
         const specks = (behind) => around && paintSpecks(ctx, around.filter((one) => one.behind === behind), x, floor - frame.hop * height, whole, high * whole, flip, larger);
         specks(true);
         if (food && frame.meal.way < 1) { const [ahead, high] = food.at, under = 1 + 2 * high; shadeOn(ctx, x + ahead * px * Math.cos(facing), floor, MORSEL * px * under, MORSEL * px * 0.35 * under, (SHADED * (1 - frame.meal.way)) / under); }
@@ -159,6 +161,9 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         specks(false);
     }
 }
+
+/** Where its parts are seen, px of the canvas. side: which one is nearer. */
+const spotsOf = (seen, side) => Object.fromEntries([...Object.entries(FELT), ...Object.entries(FELT_NEAR).map(([part, [bone, at]]) => [part, [bone + side, at]])].map(([part, [bone, at]]) => [part, seen(at, bone)]));
 
 /** How much higher it is drawn when it rests, heights. */
 function restsAt(form, { cell, morph, fly, slide, view, flip }) {

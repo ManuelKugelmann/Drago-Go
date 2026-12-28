@@ -71,7 +71,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     const pose = morph ? blended(standing(morph.from), standing(morph.to), morph.t) : standing(cell), { turns } = pose, add = (key, x, y, z) => { const to = turns[key] ??= [0, 0, 0]; to[0] += x; to[1] += y; to[2] += z; };
     const up = SAME[morph ? morph.to : cell] === 'lie' ? 0 : 1, beat = joy * Math.sin(wag);
     add('neck1', 0, 0, (-(mood.neck ?? 0) * 0.7 + 0.12 * joy - 0.42 * bow + 0.2 * draws - 0.16 * puff) * up);
-    add('head', tilt * side + 0.02 * lean, 0, (0.1 * bow + 0.04 * lean + 0.1 * draws + 0.14 * puff) * up);
+    add('head', tilt * side + 0.02 * lean, 0, (0.62 * bow + 0.04 * lean + 0.1 * draws + 0.14 * puff) * up);
     add('tail1', 0, 0, -(mood.tailUp ?? 0) * 0.8 * up);
     for (const [key, sign] of [['L', 1], ['R', -1]]) {
         reach(key, sign, joy, OPEN, 0.2 * beat);

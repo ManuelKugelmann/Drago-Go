@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isThere } from '../src/base/world/touched.js';
+import { isThere } from '../src/dragons/touched.js';
 
 const WIDE = 10, HIGH = 6;
 const picture = (cells) => { const data = new Uint8ClampedArray(WIDE * HIGH * 4); for (const [x, y, alpha] of cells) data[(y * WIDE + x) * 4 + 3] = alpha; return data; };
