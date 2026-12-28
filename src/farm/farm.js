@@ -5,7 +5,7 @@ import { paintFunkel } from '../adventure/funkel.js';
 import { topScreenLately } from '../back.js';
 import { element } from '../base/dom.js';
 import { build, buildsShown, lacks } from '../care/builds.js';
-import { bedAt, comesAway, harvested, hasRoom, nextBed, piecesOn, rained, soonest, validFarm, work, yieldOf } from '../care/crops.js';
+import { bedAt, comesAway, fetched, harvested, hasRoom, nextBed, piecesOn, rained, soonest, thirsty, validFarm, work, yieldOf } from '../care/crops.js';
 import { START_FOOD } from '../care/food.js';
 import { gather, spend, validMaterials } from '../care/materials.js';
 import { createAsk } from '../clear/ask.js';
@@ -36,6 +36,7 @@ import { bubbleAt } from './bubble.js';
 import { signsApart } from './layout.js';
 import { createFarmPlace } from './place.js';
 import { lackLine, priceLabel, priceSign } from './prices.js';
+import { openPump } from './pump.js';
 
 const SOAK_MS = 600, RAIN_SAID = 2800, OF_THE_WEATHER = 0.25; // until rain has wetted a bed; how long it is said; so many questions are about the weather while it rains
 const LOOK_AGAIN = 5000, FUNKEL = 150, STAR_MS = 66, QUICK_MS = 33;
@@ -80,7 +81,7 @@ export async function openFarm({ friend, grade }) {
         seeds.hidden = says.hidden = true;
         document.body.append(screen);
 
-        let place = null, live = null, loop = null, here = null, chosen = null, raised = null, over = false; // here: the bed or thing the dragon stands at; chosen: what is worked at; raised: what has just been built
+        let place = null, live = null, loop = null, here = null, chosen = null, raised = null, pumping = false, over = false; // here: the bed or thing the dragon stands at; chosen: what is worked at; raised: what has just been built; pumping: the pump is open
         const crops = new Map(), shown = new Map(); // bed -> what is to be sown there; bed -> what is seen there
         const ask = createAsk({
             host: screen, subject: friend?.subject ?? 'maths', grade, own: questionOf,
@@ -197,8 +198,22 @@ export async function openFarm({ friend, grade }) {
                 if (!hasRoom(farm.beds[id].crop, { food, treats })) return say(FARM.full);
             }
             quiet();
+            if (wants === 'water' && !farm.water) return fetchWater(id);
             if (wants === 'sow' && !crops.has(id)) return offerSeeds(id);
             ask.open(id);
+        }
+        /** Nothing is watered before water has been pumped, for as many beds as are thirsty; that is a sum of its own. */
+        async function fetchWater(id) {
+            if (pumping) return;
+            pumping = true;
+            const beds = await openPump({ friend, grade, thirsty: thirsty(farm, now()).length }).finally(() => { pumping = false; });
+            if (over) return;
+            if (!beds) { chosen = null; return say(FARM.wants.water); }
+            farm = fetched(farm, beds);
+            update('farm', null, (all) => ({ ...fetched(validFarm(all, now()), beds), seen: farm.seen })).catch((error) => console.warn(error));
+            learned(now());
+            emit('farm:water');
+            open(id);
         }
         function offerSeeds(id) {
             const row = element('div', 'farm-seed-row');

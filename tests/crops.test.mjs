@@ -48,8 +48,8 @@ test('a clock that is put back does not stop a plant for longer than it needs', 
 });
 
 test('a stored farm keeps only what there is', () => {
-    for (const broken of [null, 7, 'x', [], { beds: 3 }, { beds: { a: { crop: 'gold', done: 1 }, b: { crop: 'cress', done: 9 }, c: { crop: 'cress', done: 0 }, z: { crop: 'cress', done: 1 } }, seen: 'x' }]) assert.deepEqual(validFarm(broken, NOW), { beds: {}, dug: {}, built: [], seen: [] });
-    assert.deepEqual(validFarm({ beds: { a: { crop: 'cress', done: 1 } }, seen: ['Was?', 3] }, NOW), { beds: { a: { crop: 'cress', done: 1, since: NOW } }, dug: {}, built: [], seen: ['Was?'] });
+    for (const broken of [null, 7, 'x', [], { beds: 3 }, { beds: { a: { crop: 'gold', done: 1 }, b: { crop: 'cress', done: 9 }, c: { crop: 'cress', done: 0 }, z: { crop: 'cress', done: 1 } }, seen: 'x' }]) assert.deepEqual(validFarm(broken, NOW), { beds: {}, dug: {}, built: [], water: 0, seen: [] });
+    assert.deepEqual(validFarm({ beds: { a: { crop: 'cress', done: 1 } }, seen: ['Was?', 3] }, NOW), { beds: { a: { crop: 'cress', done: 1, since: NOW } }, dug: {}, built: [], water: 0, seen: ['Was?'] });
     assert.deepEqual(validFarm({ dug: { e1: 7, e2: 1, x: 3 } }, NOW).dug, { e1: 1, e2: 1 });
 });
 
@@ -81,8 +81,8 @@ test('two beds lie under stones: every right answer cracks one or takes it away,
 });
 
 test('rain waters what is thirsty and nothing else', () => {
-    const farm = { beds: { a: { crop: 'cress', done: 1, since: 0 }, b: { crop: 'chili', done: 2, since: NOW }, c: { crop: 'flax', done: 3, since: 0 } }, seen: ['x'] }, wet = rained(farm, NOW);
-    assert.deepEqual(wet, { beds: { a: { crop: 'cress', done: 2, since: NOW }, b: farm.beds.b, c: { crop: 'flax', done: 4, since: NOW } }, seen: ['x'] });
+    const farm = { beds: { a: { crop: 'cress', done: 1, since: 0 }, b: { crop: 'chili', done: 2, since: NOW }, c: { crop: 'flax', done: 3, since: 0 } }, water: 1, seen: ['x'] }, wet = rained(farm, NOW);
+    assert.deepEqual(wet, { beds: { a: { crop: 'cress', done: 2, since: NOW }, b: farm.beds.b, c: { crop: 'flax', done: 4, since: NOW } }, water: 1, seen: ['x'] });
     assert.equal(rained(wet, NOW), wet);
     assert.equal(rained(EMPTY, NOW), EMPTY);
 });

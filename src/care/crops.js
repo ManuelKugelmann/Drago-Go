@@ -1,6 +1,6 @@
 // The beds of the farm: what stands in them, what they want, what the harvest gives. Pure; `now` in ms.
 // Stored under the key `farm` as { beds: { [bed]: { crop, done: works done so far, since: when the last one was } }, dug: right answers so far at what lies
-// on the beds that are not cleared yet, built: what stands beside them (builds.js), seen: questions asked lately }.
+// on the beds that are not cleared yet, built: what stands beside them (builds.js), water: for so many beds water is there (pumped: farm/pump.js), seen: questions asked lately }.
 // Nothing withers: a plant that is thirsty waits.
 import { stateOf as pieceState, strike, validHits } from '../clear/heap.js';
 import { BEDS, CROPS, FALLOW, WORKS } from '../data/crops.js';
@@ -21,7 +21,7 @@ const validBed = (bed, now) => (Object.hasOwn(CROPS, bed?.crop) && Number.isInte
 /** A stored farm with everything unknown or broken removed; a bed with nothing in it is not named. */
 export function validFarm(value, now) {
     const beds = BEDS.map((id) => [id, validBed(value?.beds?.[id], now)]).filter(([, bed]) => bed);
-    return { beds: Object.fromEntries(beds), dug: validHits(PIECES, value?.dug), built: validBuilt(value?.built), seen: Array.isArray(value?.seen) ? value.seen.filter((one) => typeof one === 'string').slice(-REMEMBERED) : [] };
+    return { beds: Object.fromEntries(beds), dug: validHits(PIECES, value?.dug), built: validBuilt(value?.built), water: Number.isInteger(value?.water) ? Math.max(0, Math.min(BEDS.length, value.water)) : 0, seen: Array.isArray(value?.seen) ? value.seen.filter((one) => typeof one === 'string').slice(-REMEMBERED) : [] };
 }
 
 /** bed: of the farm, or undefined where nothing grows. -> { stage: 'bare' | 'sown' | 'sprout' | 'leaves' | 'tall' | 'ripe', wants: the work of WORKS, or null while it grows,
@@ -57,11 +57,19 @@ export function work(farm, id, now, crop = null) {
     if (!BEDS.includes(id) || !wants || (wants === 'sow' && !Object.hasOwn(CROPS, crop))) return farm;
     const beds = { ...farm.beds };
     if (wants === 'harvest') delete beds[id]; else beds[id] = { crop: bed?.crop ?? crop, done: (bed?.done ?? 0) + 1, since: now };
-    return { ...farm, beds };
+    return { ...farm, beds, water: wants === 'water' ? Math.max(0, farm.water - 1) : farm.water };
 }
 
+/** The beds that want water now. */
+export const thirsty = (farm, now) => BEDS.filter((id) => bedAt(farm, id, now).wants === 'water');
+/** The farm after water for so many beds has been pumped. */
+export const fetched = (farm, beds) => ({ ...farm, water: Math.min(BEDS.length, farm.water + beds) });
+
 /** The farm after rain: every bed that was thirsty has had its water. The same farm if none was. */
-export const rained = (farm, now) => BEDS.filter((id) => farm.beds[id] && stateOf(farm.beds[id], now).wants === 'water').reduce((all, id) => work(all, id, now), farm);
+export function rained(farm, now) {
+    const dry = thirsty(farm, now);
+    return dry.length ? { ...dry.reduce((all, id) => work(all, id, now), farm), water: farm.water } : farm;
+}
 
 /** Whether what a crop gives still has room. basket: { food, treats } as stored */
 export function hasRoom(crop, { food, treats }) {
@@ -95,3 +103,6 @@ export function nextBed(farm, now, last = null) {
 
 /** ms until the first bed wants something; 0 if one does already. */
 export const soonest = (farm, now) => Math.min(...BEDS.map((id) => bedAt(farm, id, now).left));
+
+/** Whether water could be pumped today: a bed is thirsty, or can be sown and is thirsty then, and none is there yet. */
+export const mayPump = (farm, now) => farm.water === 0 && BEDS.some((id) => ['sow', 'water'].includes(bedAt(farm, id, now).wants));
