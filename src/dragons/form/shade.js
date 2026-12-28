@@ -270,6 +270,12 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
     vec4 paint = texture2D(map, vUv, -.7);
     if (covered > 0.${bare ? ' && !card' : ''}) paint.a = mix(paint.a, max(paint.a, .94), vFree);
     vec3 lies_ = lies();
+#ifdef LAID // the leg that is farther away shows its inner side: the ground throws light up there, and it has the same skin
+    float leg = smoothstep(.5, .9, vLimb) * step(vAt.y, headAt.y - .22) * (1. - vFree), inner_ = leg * smoothstep(.05, .09, abs(vLaid.w)) * smoothstep(.02, .10, vLaid.z);
+    paint.a = mix(paint.a, max(paint.a, .78), leg * smoothstep(.02, .16, vLaid.z));
+#else
+    const float inner_ = 0.;
+#endif
 #ifdef OWN
     float calmed = max(smoothstep(.45, 1., vTone.b), smoothstep(1.9, 1.2, distance(vec3(vAt.xy, abs(vAt.z)), eyeWas.xyz) / eyeSize));
     if (calmed > .0) { // the strokes of the skin beside it go on over its lids
@@ -283,7 +289,7 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
     ${bare ? 'if (!card) ' : ''}paint.rgb = headed(paint.rgb);
 #endif
 #ifdef HIDED
-    vec3 even = texture2D(map, vUv, 3.).rgb; float faced = smoothstep(.055, .13, far) * smoothstep(.10, .0, from.x), bare = clamp(vRough, 0., 1.) * faced * (1. - vPart.y * (1. - vPart.x)) * smoothstep(.12, .22, distance(texture2D(map, vUv, 4.3).rgb, bellyTone)); // its face and its belly stay as they are painted
+    vec3 even = texture2D(map, vUv, 3.).rgb; float faced = smoothstep(.055, .13, far) * smoothstep(.10, .0, from.x), bare = max(clamp(vRough, 0., 1.), MOSSY ? 0. : .7 * inner_) * faced * (1. - vPart.y * (1. - vPart.x)) * max(smoothstep(.12, .22, distance(texture2D(map, vUv, 4.3).rgb, bellyTone)), inner_); // its face and its belly stay as they are painted
     if (MOSSY) bare *= mossAt(even);
     paint.rgb = mix(paint.rgb, even, hideForm.w * bare);
 #endif
@@ -317,13 +323,15 @@ ${bare ? `    if (card) there = clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3
     if (MOSSY) c = mossed(c, n, bare);
     else { bool limb = vLimb > .5; vec2 at = limb ? vLaid.zw : vLaid.xy;
         if (hideForm.x > 3.5) c = mix(c, banded(c, at, limb ? 1. : 0., hideOver(at, limb ? 1. : 0.).y), bare * smoothstep(.0, .16, abs(vLimb - .5)));
-        c = hided(c, n, bare * ${bare ? '' : '(1. - beak) * '}clearly(at) * smoothstep(.0, .10, abs(vLimb - .5)), hideOver(at, limb ? 1. : 0.)); } // where a limb grows out of its body the rows of both end
+        vec2 side_ = vec2(-vAt.y, vAt.x); float clear_ = clearly(at), plain_ = clearly(side_);
+        if (inner_ > .01 && clear_ < .3 * plain_) { at = side_; clear_ = plain_; } // the way round a leg begins anew on its inner side: there its rows lie as seen from the side
+        c = hided(c, n, bare * ${bare ? '' : '(1. - beak) * '}clear_ * smoothstep(.0, .10, abs(vLimb - .5)), hideOver(at, limb ? 1. : 0.)); } // where a limb grows out of its body the rows of both end
 #endif
 #ifdef LAID
     n = bent(n, (dab.b - .5) * dabHow.z);
 #endif
     float brushed = ${bare ? 'card ? 0. : ' : ''}hand, sunny = sunnyAt(n, brushed, paint.a, ${bare ? 'card ? 1. : ' : ''}mix(1., smoothstep(.62, .86, paint.a), covered));
-    c = shone(c, n, mix(shadeAt(distance(raw, bellyTone)), vec3(.80, .76, .76), bony * .8), ${bare ? 'card && covered > 0. ? 1. : ' : ''}sunny);
+    c = shone(c, n, mix(shadeAt(max(distance(raw, bellyTone), .21 * inner_)), vec3(.80, .76, .76), bony * .8), ${bare ? 'card && covered > 0. ? 1. : ' : ''}sunny);
     c = brushedOver(c, n, sunny, brushed, brushed * smoothstep(.0, .05, vAt.x - snoutFrom) * smoothstep(headAt.y - .17, headAt.y - .07, vAt.y)); // its snout comes forward, seen from the front too: lit along the bridge, its sides a step deeper
     if (hollows > 0.${bare ? ' && !card' : ''}) c = hollowed(c, covered > 0. ? paint.a : 1., ${bare ? '0.' : 'vTone.r'});
     c = mix(c, eye.rgb, eye.a);

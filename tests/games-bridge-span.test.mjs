@@ -29,6 +29,7 @@ test('loose letters: three to five in a row upright, one row or two across, and 
         for (const { stones } of words) assert.ok(perRow(stones.length, true) <= 8 && perRow(stones.length, false) <= 5);
     }
     assert.equal(perRow(6, false), 3);
+    assert.equal(perRow(10, false), 4); // so all of them float between the rocks
     assert.equal(perRow(13, false), 5);
     assert.equal(perRow(8, true), 8);
     assert.equal(perRow(13, true), 7);

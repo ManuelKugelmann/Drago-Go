@@ -437,19 +437,23 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         return true;
     }
 
+    /** The kinds of all wild dragons on the map now, one id for every dragon. */
+    const kindsHere = () => [...shown.values()].map(({ dragon }) => dragon.species);
+
     /**
      * Where and what a spawn is: { species, lat, lon }. null while the map under it is not known yet; false when
-     * it would stand in a garden or on a house and no way is near – then it does not appear at all. It keeps away from those who are there.
+     * it would stand in a garden or on a house and no way is near – then it does not appear at all. It keeps away from those who are there, and is of a kind
+     * that is seen least among them.
      */
     function resolve(spawn) {
         const known = resolved.get(spawn.id), others = [...shown.values(), ...(explorer ? [explorer] : [])].map(({ stood }) => stood.place());
         if (known === false || (known && !crowded(known, others))) return known;
         const spot = standingPlace(view, spawn.lat, spawn.lon, { others });
         // Without a map (no network) the dragons still come; their place cannot be checked then.
-        if (spot === null) return mapMissing ? { species: pickSpecies(spawn.roll, undefined), lat: spawn.lat, lon: spawn.lon } : null;
+        if (spot === null) return mapMissing ? { species: pickSpecies(spawn.roll, undefined, kindsHere()), lat: spawn.lat, lon: spawn.lon } : null;
         const kind = followsTerrain(spawn.seed) ? homeOf(spawn)?.lives ?? categoryFromTerrain(spot.under) : null;
         const sky = skyDragon(spawn, { time: daytime(new Date().getHours()), weather: skyNow, free: !kind && !land.vault, rise: view.rise(spawn.lat, spawn.lon) });
-        const species = sky ? SPECIES.find(({ id }) => id === sky) : pickSpecies(spawn.roll, kind);
+        const species = known?.species ?? (sky ? SPECIES.find(({ id }) => id === sky) : pickSpecies(spawn.roll, kind, kindsHere()));
         const home = spot.lat === undefined ? false : { species, lat: spot.lat, lon: spot.lon };
         resolved.set(spawn.id, home);
         return home;
@@ -715,11 +719,11 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const away = [...shown.values()].map(({ stood }) => distanceMeters(me, stood.place()));
         if (allSleep() || !isDue(away, now, cameLast, baits.all.length > 0)) return null;
         const homes = arrivalsAt(me, now).filter((spawn) => !wasMet(spawn.id)).map((spawn) => ({ spawn, ...resolve(spawn) })).filter(({ species }) => species);
-        const next = rarest(homes, [...friends, ...[...shown.values()].map(({ dragon }) => dragon)].map(({ species }) => species));
+        const next = rarest(homes, [...friends.map(({ species }) => species), ...kindsHere()]);
         if (next) cameLast = now;
         // what one kind likes best lies there: it is one of them that comes, most of the time
         const wanted = luredBy(baits.all);
-        if (next && wanted && next.spawn.seed % 4) resolved.set(next.spawn.id, { ...resolved.get(next.spawn.id), species: pickSpecies(next.spawn.roll, wanted) });
+        if (next && wanted && next.spawn.seed % 4) resolved.set(next.spawn.id, { ...resolved.get(next.spawn.id), species: pickSpecies(next.spawn.roll, wanted, kindsHere()) });
         return next && { ...next.spawn, distance: distanceMeters(me, next) };
     }
 

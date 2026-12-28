@@ -55,6 +55,18 @@ test('pickSpecies without a known category can return every species but those wi
   }
 });
 
+test('pickSpecies takes a kind that is seen least around there', () => {
+  const ice = SPECIES.filter(({ category }) => category === 'ice').map(({ id }) => id);
+  for (let i = 0; i <= 20; i++) {
+    assert.equal(pickSpecies(i / 20, 'ice', ice.slice(1)).id, ice[0]);
+    assert.notEqual(pickSpecies(i / 20, 'ice', [...ice, ice[2]]).id, ice[2]);
+    assert.equal(pickSpecies(i / 20, 'ice', ice), pickSpecies(i / 20, 'ice'));
+  }
+  const met = [];
+  for (let i = 0; i < 12; i++) met.push(pickSpecies(0.5, undefined, met).id);
+  assert.equal(new Set(met).size, 12);
+});
+
 test('pickSpecies is stable and survives odd rolls', () => {
   assert.equal(pickSpecies(0.4127, 'ice'), pickSpecies(0.4127, 'ice'));
   for (const roll of [0, 1, -1, 2, NaN, undefined]) assert.ok(SPECIES.includes(pickSpecies(roll)));
