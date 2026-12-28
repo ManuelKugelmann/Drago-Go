@@ -253,13 +253,14 @@ const SET_BACK = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUni
 // Shadows of clouds drift over land and houses: soft patches some hundred metres wide.
 /** Long bands of light lie over land and houses, and drift: a cool shade, the plain light, and warm stripes. Along: the way they run on the ground. Far off, where they would lie
  * one behind the other as stripes, the light is even. Under the vault they are wide pools: it falls in through its openings. Goes after HAZE. */
-const BANDS = { along: [0.92, 0.39], long: 260, broad: 74, shade: [0.64, 0.76, 0.80], sunny: [1.15, 1.08, 0.80] };
+const BANDS = { along: [0.92, 0.39], long: 260, broad: 74, shade: [0.64, 0.76, 0.80], sunny: [1.15, 1.08, 0.80],
+    snowy: { shade: [0.79, 0.86, 0.93], sunny: [1.07, 1.05, 0.98] } }; // over snow, or it lies there in yellow and green stripes
 export const CLOUDS = `uniform float time; vec3 clouds(vec2 at) {
         vec2 way = vec2(${BANDS.along.join(', ')}), p = vec2(dot(at, way) / ${BANDS.long}.0, dot(at, vec2(-way.y, way.x)) / ${BANDS.broad}.0) * (1.0 - vault.w * vec2(0.60, 0.80)) - vec2(time * 0.018, time * 0.012);
         p.y += 0.55 * sin(p.x * 2.1 + 0.7) + 0.16 * sin(p.x * 7.3 + p.y);
         float n = 0.62 * sin(p.y * 1.9 + 0.8 * sin(p.x * 1.3)) + 0.38 * sin(p.y * 4.3 + p.x * 2.6 + 1.0) + (0.05 - 0.04 * vault.w) * sin(at.x * 0.9 + at.y * 0.35) * sin(at.y * 0.7), even = smoothstep(0.035, 0.13, fwidth(p.y));
-        vec3 tint = mix(vec3(${BANDS.shade.join(', ')}), vec3(1.0), smoothstep(-0.50, -0.18, n));
-        return mix(vec3(1.0), mix(tint, vec3(${BANDS.sunny.join(', ')}), smoothstep(0.34, 0.46, n)), (0.25 + 0.75 * weather.x) * (1.0 - even));
+        vec3 shade = mix(vec3(${BANDS.shade.join(', ')}), vec3(${BANDS.snowy.shade.join(', ')}), weather.w), warm = mix(vec3(${BANDS.sunny.join(', ')}), vec3(${BANDS.snowy.sunny.join(', ')}), weather.w);
+        return mix(vec3(1.0), mix(mix(shade, vec3(1.0), smoothstep(-0.50, -0.18, n)), warm, smoothstep(0.34, 0.46, n)), (0.25 + 0.75 * weather.x) * (1.0 - even));
     }`;
 // Snow that lies. bed: the painting under it, 1 in the middle; what is dark there shows through. bare: how much of it is trodden or slides off.
 const SNOW = `vec3 snowed(vec3 c, float bed, float bare) { return mix(c, vec3(0.95, 0.99, 1.04) * (0.84 + 0.16 * bed), weather.w * (1.0 - bare) * smoothstep(0.50, 0.85, bed)); }`;
