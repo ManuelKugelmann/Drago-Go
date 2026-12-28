@@ -20,6 +20,7 @@ import { watchSpeed } from '../speed.js';
 import { daytime } from '../map/life.js';
 import { load, update } from '../storage/storage.js';
 import { loadArt, picture, wholeArt } from './art.js';
+import { funkelReady } from './funkel.js';
 import { asSignpost } from '../signpost.js';
 import { chooseLevel } from './chooser.js';
 import { FAREWELL, GROWING, SETTLED, lampRoom } from './farewell.js';
@@ -424,6 +425,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         resizeScene(scene, canvas);
         draw();
     };
+    quietly(funkelReady()); // it is among the pictures that are waited for, too
     const dressed = quietly(loadArt(island.theme).then((art) => {
         dress(art);
         // pictures that came too late are used as well: once, when the last of them has come or failed

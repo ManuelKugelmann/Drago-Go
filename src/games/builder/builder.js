@@ -3,11 +3,11 @@
 import './builder.css';
 import { createAsk } from '../../clear/ask.js';
 import { lights } from '../../kit/lights.js';
-import { BUILDER_SUPPLIES, BUILDER_TEXT as TEXT } from '../../data/builder.js';
+import { BUILDER_TEXT as TEXT } from '../../data/builder.js';
 import { dragonStripSteps, tallOf } from '../../dragons/canvas.js';
 import { emit } from '../../events.js';
 import { closed as closedTopics } from '../../storage/learned.js';
-import { load, update } from '../../storage/storage.js';
+import { load, save, update } from '../../storage/storage.js';
 import { integer, pick } from '../../tasks/chance.js';
 import { createBilling, isBill } from './billing.js';
 import { budgetOf, canBill, costsFor, money, pieceText, piecesFor, piecesOf } from './budget.js';
@@ -16,9 +16,9 @@ import { SMALLER, companyOf } from './company.js';
 import { brace, girderFor, hintFor } from './hint.js';
 import { attachInput } from './input.js';
 import { dragonSize } from './harness.js';
-import { PLACES, followerLoads, fullText, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from './load.js';
+import { PLACES, followerLoads, fullText, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured, supplyOf as supply, withCargo } from './load.js';
 import { dress, lookFor } from './planks.js';
-import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, budgetRound, crossingFor, isNovel, roundFor, sellsSteel, showsGirder, tallyOf, workFor } from './rules.js';
+import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, budgetRound, crossingFor, isNovel, legCrossing, legNovel, legWork, roundFor, sellsSteel, showsGirder, tallyOf, workFor } from './rules.js';
 import { allThere } from './art.js';
 import { burst, createScene, drawScene, isPainted, isStripping, layoutScene, restrip } from './scene.js';
 import { fitSign } from './sign.js';
@@ -42,6 +42,7 @@ const MOVE_ON = 0.8; // seconds from one bridge to the next
 const TAIL = 8; // css px the point of the speech bubble reaches below it
 const AT_REST = 30; // ms between two pictures while nothing is built or driven: the water alone needs no more
 const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have harder bridges
+const CARTED_KEY = 'builderCarted'; // a cart was pulled over a bridge on a way once: how it is loaded is not shown again
 const WEIGHT = 'weight'; // the one question of clear/ask.js here
 const SHORT = 480; // px of height: a phone held sideways, or a small one with its writing set large
 
@@ -51,15 +52,17 @@ export function start(stage, context) {
     stage.append(root);
     const { memory = {} } = context;
     if (memory.round) return play(root, context, memory.round); // "Nochmal": the same bridge, as it was left
-    return load(DONE_KEY, 0).catch(() => 0).then(async (stored) => {
-        const built = Number(stored) || 0, others = context.leg || crossingFor(built) === 'walk' ? await companyOf(context.friend, built).catch(() => []) : []; // who walks behind the dragon on foot
-        return root.isConnected ? play(root, context, { ...newRound(context, built), others }) : null;
+    return Promise.all([load(DONE_KEY, 0).catch(() => 0), load(CARTED_KEY, false).catch(() => false)]).then(async ([stored, carted]) => {
+        const built = Number(stored) || 0, round = newRound(context, built, Boolean(carted));
+        const others = round.crossing === 'walk' ? await companyOf(context.friend, built).catch(() => []) : []; // who walks behind the dragon on foot
+        return root.isConnected ? play(root, context, { ...round, others }) : null;
     });
 }
 
-// leg: one bridge on a way that is walked (data/legs.js), as hard as the child's rounds are by now
-function newRound({ friend, grade, random, fresh, leg = false }, built) {
-    const crossing = leg ? 'walk' : crossingFor(built), { subject } = friend, closed = closedTopics(), work = leg ? null : workFor(built, canBill(grade, closed)); // work: what a cart round asks (rules.js)
+// leg: one bridge on a way (data/legs.js), as hard as the child's rounds are by now; asked: who crosses it there ('cart', else on foot). carted: see CARTED_KEY
+// own: the child's own goods that lie ready for the wagon where it has enough of them ([{ kind, count }], load.js: withCargo)
+function newRound({ friend, grade, random, fresh, leg = false, crossing: asked, cargo: own = null }, built, carted) {
+    const crossing = leg ? legCrossing(asked) : crossingFor(built), { subject } = friend, closed = closedTopics(), work = leg ? legWork(crossing) : workFor(built, canBill(grade, closed)); // work: what a cart round asks (rules.js)
     const levels = work === 'budget' ? budgetRound({ random, fresh, pieces: piecesFor(grade), steel: sellsSteel(grade, built) }) : roundFor({ grade, built, random, fresh, bridges: leg ? 1 : bridgesFor(crossing) });
     const shift = integer(random, 0, 5); // which way of writing and load a round begins with; its bridges take turns from there
     // what the trains of this round carry, the heaviest first: a lighter one then gets a smaller number
@@ -70,12 +73,12 @@ function newRound({ friend, grade, random, fresh, leg = false }, built) {
     const sites = levels.map((level, index) => {
         const turn = shift + index, look = lookFor({ subject, grade, turn, gap: level.gap, closed });
         // who crosses says what is asked for besides the planks (crossingFor): the load of the cart, or what the train carries and its struts
-        const cargo = work === 'load' ? { ...loadFor({ subject, grade, turn, random, closed }), loaded: Array(PLACES).fill(false), done: false, missed: false } : null;
+        const cargo = work === 'load' ? { ...withCargo(loadFor({ subject, grade, turn, random, closed }), own), loaded: Array(PLACES).fill(false), done: false, missed: false } : null;
         const weight = weights[index] ?? null;
         const bill = work === 'budget' ? { costs: costsFor(grade), budget: null, paid: null, done: false, missed: false, told: null } : null; // billing.js
         return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })), missed: [], cargo, weight, bill }; // missed, cargo, weight, bill: rules.js
     });
-    return { sites, at: 0, falls: 0, here: 0, crossing, work, novel: isNovel(built, work), girder: work === 'budget' && showsGirder(grade, built) }; // falls: splashes in this round, here: at this bridge
+    return { sites, at: 0, falls: 0, here: 0, crossing, work, novel: leg ? legNovel(crossing, built, carted) : isNovel(built, work), girder: work === 'budget' && showsGirder(grade, built) }; // falls: splashes in this round, here: at this bridge
 }
 
 function play(root, { friend, grade, random, say, finish, count: inBubble = () => {}, memory = {}, teach = NO_TEACH, time = 'day', leg = false }, round) {
@@ -242,7 +245,6 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     const up = () => docked() || weighing(); // the train stands at the bridge: what its wagons carry is being laid in, or reckoned
     const aboard = () => model.cargo.loaded.filter(Boolean).length;
     const weighed = (text) => measured(model.cargo, text);
-    const supply = (kind) => BUILDER_SUPPLIES.find(({ id }) => id === kind);
     const story = () => TEXT.load[model.cargo.story](fullText(model.cargo), supply(model.cargo.kind)?.many); // how much may come along; the rest is seen
     const atWagon = (x, y) => Math.abs(x - toX(view, START)) < 44 && y < toY(view, 0) + 12 && y > toY(view, 0) - 96;
 
@@ -458,6 +460,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
             if (round.at < round.sites.length) return moveOn();
             memory.round = null;
             if (!leg) update(DONE_KEY, 0, (built) => (Number(built) || 0) + 1).catch(() => {}); // a leg is no round: what crosses next stays as it was
+            else if (round.crossing === 'cart') save(CARTED_KEY, true).catch(() => {});
             const { asked, right } = tallyOf(round.sites), won = leg || right >= neededOf(asked); // on a way, across is across
             return finish(won, won ? TEXT.won(friend.name, round.sites.length) : TEXT.held(right, asked, neededOf(asked)));
         }

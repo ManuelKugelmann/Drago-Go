@@ -1,4 +1,4 @@
-// A leg: one short piece of a game that lies on a way (to the market on foot: src/station/trip.js). The frame of the games (games/shell.js)
+// A leg: one short piece of a game that lies on a way (to the market on foot or with the cart: src/station/trip.js). The frame of the games (games/shell.js)
 // plays it without an end page: done, the dragon says where the way goes on; not done, it is played again.
 export const LEG = {
     there: 'Da vorn ist der Markt!', // what the dragon says when the piece is done

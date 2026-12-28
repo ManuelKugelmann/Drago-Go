@@ -1,6 +1,6 @@
 // The dragon that leads the child through the garden: it walks to the place that is spoken of, and what it says stands in a bubble
 // over its head. Without a dragon of its own the child has Funkel, the little star.
-import { drawFunkel } from '../adventure/funkel.js';
+import { paintFunkel } from '../adventure/funkel.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { SCENE } from '../data/garden.js';
 import { bubbleLeft } from './view.js';
@@ -24,7 +24,7 @@ export function createGuide({ scene, viewport, unit }, friend, below, thrown, ot
     try { if (friend) live = mountDragon(node, friend, { growth: friend.growth, mood: 'happy', ground: true, lively: true, place: { name: 'meadow', much: thrown } }); } catch (error) { console.warn(error); }
     if (!live) {
         const star = Object.assign(make('canvas', 'garden-funkel'), { width: FUNKEL * 2, height: FUNKEL * 2 });
-        drawFunkel(star.getContext('2d'), FUNKEL, FUNKEL, FUNKEL * 0.48);
+        paintFunkel(star, FUNKEL, FUNKEL, FUNKEL * 0.48);
         node.append(star);
     }
     live?.feel(skin, undefined, { quiet: () => bubble.hidden || bubble.classList.contains('garden-asks') }); // poked and stroked, but not while a riddle or a choice is open

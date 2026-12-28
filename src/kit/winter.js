@@ -31,11 +31,16 @@ const FOOT = [0.86, 0.95]; // from there on, and wholly from there on, blades st
 /** How much snow lies there at the foot of blades, 0..1. x, y: shares of the picture; its edge goes up and down. */
 export const footSnow = (x, y) => share(FOOT[0], FOOT[1], y + 0.03 * Math.sin(x * 19) + 0.018 * Math.sin(x * 47 + 1));
 
-/** The same for a point of far hills and meadows: what is green there is white, in its own light and shade; sky, clouds and trunks stay. */
+const BLOSSOM = 26; // so much redder than green, of 255, a point is before it can be a blossom
+/** The same for a point of far hills and meadows: what is green there is white, in its own light and shade, and blossoms are pale; sky, clouds, wood and trunks stay. */
 export function whitenPoint(points, i) {
-    if (points[i + 1] <= points[i + 2]) return; // sky and water: no green in it
-    const green = share(0, 22, points[i + 1] - points[i + 2]) * share(34, 8, points[i] - points[i + 1]), white = 0.5 + 0.62 * brightness(points, i);
-    for (let c = 0; c < 3; c++) points[i + c] += (Math.min(255, SNOW[c] * white * 255) - points[i + c]) * green * 0.92;
+    const [red, green, blue] = [points[i], points[i + 1], points[i + 2]];
+    const leaf = green > blue ? share(0, 22, green - blue) * share(34, 8, red - green) : 0; // no green in sky and water
+    const blossom = red - green > BLOSSOM ? share(BLOSSOM, 46, red - green) * share(20, 6, green - blue) : 0; // pink and red; wood is more yellow
+    const much = Math.max(leaf * 0.92, blossom * 0.85);
+    if (!much) return;
+    const white = 0.5 + 0.62 * brightness(points, i);
+    for (let c = 0; c < 3; c++) points[i + c] += (Math.min(255, SNOW[c] * white * 255) - points[i + c]) * much;
 }
 
 const ROOF = 0.062; // so deep it lies on a roof, as a share of the picture's height

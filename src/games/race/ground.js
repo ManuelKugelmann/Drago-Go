@@ -3,6 +3,7 @@
 import { breather, channels, mixed, sheet, picture } from './art.js';
 import { seeded } from '../../dragons/random.js';
 import { HALF } from './track.js';
+import { layPainted } from './painted-ground.js';
 
 // half: metres from the middle of the way to the edge of the picture. deep: metres of way until it repeats.
 const LEVELS = [
@@ -168,11 +169,13 @@ function paintLevel(level, land, art, veil) {
 
 /** haze: what the far pictures are veiled with, or a promise of it; the near ones are painted without waiting for it. -> the pictures of the ground, finest first. */
 export async function prepareGround(land, haze = land.haze) {
-    const [ground, way] = await Promise.all([picture(land.ground.art), picture(land.way.art)]);
+    const painted = await Promise.all(land.sheets ? [picture(land.sheets.way), picture(land.sheets.ground)] : []), whole = painted.length && painted.every(Boolean);
+    const [ground, way] = whole ? [] : await Promise.all([picture(land.ground.art), picture(land.way.art)]);
     const levels = [];
     for (const [i, level] of LEVELS.entries()) {
         await breather();
-        levels.push(paintLevel(level, land, { ground, way }, i > 1 ? { haze: await haze, share: i === 2 ? 0.12 : 0.3 } : null));
+        const veil = i > 1 ? { haze: await haze, share: i === 2 ? 0.12 : 0.3 } : null;
+        levels.push(whole ? layPainted(level, i, LEVELS[0], { way: painted[0], ground: painted[1] }, land.sheets, veil) : paintLevel(level, land, { ground, way }, veil));
     }
     return levels;
 }

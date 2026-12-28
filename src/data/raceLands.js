@@ -8,9 +8,12 @@
 // `wash`, a veil of colour over the texture. edge: [dark rim, light rim] of the way. flow: the way is a river.
 // marks: how strong the light ones of the long marks along the way are (0.06 where nothing is said; on ice they are scratches and stay stronger).
 // blade: dark and light of the grass at its rim. dots: small things on the ground (colours of flowers or pebbles). bands: how strongly the ground is striped.
-// plants, far: what stands beside the way: [picture, width in metres, how often, look ('autumn': its leaves turned; 'sunk': its foot is under water)]; row: what stands in rows.
+// sheets: the land is painted from above (scripts/paint-race-land.py): its way with the banks, its ground without a way, and the ground's own colour, its light and its shade; then ground, way, edge, blade, dots, bands and marks are only for when they are missing.
+// rim: what grows on both edges of the way, all along it, as plants. wood: the wood's edge where the ground ends (games/race/wood.js).
+// plants, far: what stands beside the way: [picture or group (raceGroups.js), width in metres, how often, look ('autumn': its leaves turned; 'sunk': its foot is under water)]; row: what stands in rows.
 const SPRITES = 'sprites/', ADVENTURE = 'adventure/', ENCOUNTER = 'encounter/';
 const flowers = [`${SPRITES}flowers`, 1.9, 3], bush = [`${SPRITES}bush`, 2.4, 2], rock = [`${SPRITES}rock`, 2, 1], berries = [`${SPRITES}berry-bush`, 2.3, 1], grass = [`${SPRITES}grass`, 1.6, 2], fence = `${SPRITES}fence`;
+const AFAR = Object.fromEntries(['linden', 'oak', 'fir', 'bush', 'shrub'].map((kind) => [kind, `${SPRITES}tree-afar-${kind}`]));
 
 export const RACE_LANDS = {
     forest: {
@@ -20,7 +23,10 @@ export const RACE_LANDS = {
         ridges: [['hills', '#a9cfc9'], ['hills', '#8dc49a'], ['woods', '#69a968']],
         ground: { art: `${ADVENTURE}ground-forest-floor`, color: '#9ccb7a', wash: 'rgb(98 128 38 / 0.42)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#cda878', wash: 'rgb(150 104 54 / 0.4)' },
         edge: ['#7a6a3c', '#cfe59a'], blade: ['#5f9c43', '#a5d46a'], dots: ['#ffffff', '#ffd34f', '#f59ac0', '#8db4f0'], bands: 0.07,
-        plants: [flowers, bush, berries, grass, [`${SPRITES}tree-linden`, 7, 2], [`${SPRITES}tree-apple`, 5.6, 1]], far: [[`${SPRITES}tree-oak`, 8.5, 1], [`${SPRITES}tree-beech`, 8.5, 2], [`${SPRITES}tree-elm`, 8.5, 2], [`${SPRITES}tree-fir`, 6.5, 2], [`${SPRITES}tree-blossom`, 7, 1], bush], row: [fence, 3.4],
+        sheets: { way: 'race/forest-way', ground: 'race/forest-ground', tone: '#a3b06a', light: '#cdd27c', shade: '#6f9468' },
+        rim: [['meadow-bank', 5, 6], ['meadow-blooms', 4.6, 2], ['meadow-stones', 4.8, 1]],
+        wood: [{ kinds: [[AFAR.linden, 46], [AFAR.oak, 52], [AFAR.fir, 30]], every: 26, up: 3, veil: 0.5 }, { kinds: [[AFAR.bush, 44], [AFAR.shrub, 40], [AFAR.linden, 34]], every: 24, up: 0, veil: 0.28 }],
+        plants: [[flowers[0], 1.9, 2], [AFAR.bush, 3.4, 2], [AFAR.shrub, 3.2, 2], ['meadow-bank', 3.6, 3], ['meadow-blooms', 3.2, 1]], far: [['meadow-grove', 16, 4], ['meadow-wood', 16, 4], ['meadow-thicket', 12, 3], [AFAR.oak, 9, 1]], row: [fence, 3.4],
     },
     mountain: {
         painting: { art: 'deep/mountain-wide-behind', horizon: 0.6 },

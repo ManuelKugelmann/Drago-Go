@@ -61,6 +61,19 @@ export const BUILDER_SUPPLIES = [
     { id: 'honey', name: 'Honigtopf', many: 'Honigtöpfe', kg: [0.5, 10] },
 ];
 
+// The child's own goods as a load (playGame's `cargo`: [{ kind, count }], kinds as GOODS in data/market.js, counted in baskets): a basket of each lies
+// ready in place of a supply. kg: what a basket of it may weigh; colour: of the drawn ones where the pictures are missing.
+export const BUILDER_GOODS = [
+    { id: 'nut', name: 'Korb Haselnüsse', many: 'Körbe Haselnüsse', kg: [2, 40], colour: '#8f5d34' },
+    { id: 'fig', name: 'Korb Kaktusfeigen', many: 'Körbe Kaktusfeigen', kg: [2, 30], colour: '#7d3a4d' },
+    { id: 'chili', name: 'Korb Chilischoten', many: 'Körbe Chilischoten', kg: [1, 20], colour: '#b2302a' },
+    { id: 'berry', name: 'Korb Beeren', many: 'Körbe Beeren', kg: [0.5, 20], colour: '#b8323a' },
+    { id: 'cress', name: 'Korb Kresse', many: 'Körbe Kresse', kg: [0.5, 10], colour: '#4f7f4f' },
+    { id: 'wood', name: 'Korb Holz', many: 'Körbe Holz', kg: [5, 60], colour: '#a9794a' },
+    { id: 'fibre', name: 'Korb Fasern', many: 'Körbe Fasern', kg: [1, 20], colour: '#c9b56a' },
+    { id: 'stone', name: 'Korb Steine', many: 'Körbe Steine', kg: [10, 150], colour: '#a8a8a4' },
+];
+
 // What the wagon may carry, by grade; the bridges take turns with the looks of a grade. Supplies lie ready, the child lays
 // into the wagon what makes the sum true. story count: so many of one kind are in it already, in a sack, so many fit (number
 // pairs to 10 and 20). story rows: the wagon carries a weight, every supply of the kind weighs each, with given something

@@ -79,6 +79,7 @@ export const THING_ART = {
     gate: { open: 'adventure/gate-open', closed: 'adventure/gate-closed' },
     secret: { open: 'adventure/secret-bed', closed: 'adventure/secret-crystal' },
     shrine: { closed: 'adventure/shrine' },
+    funkel: { closed: 'adventure/funkel' }, // the small star on it (adventure/funkel.js)
     bridge: { closed: 'adventure/bridge' },
     bush: { open: three('adventure/berry-bush-empty'), closed: three('adventure/berry-bush') }, // the map's own bush, in the tone of the places
     boulder: { closed: 'adventure/boulder' },

@@ -10,6 +10,8 @@ import { forQuickEyes, hexInHour } from '../hour-colour.js';
 import { breather, picture, preparePlants } from './art.js';
 import { prepareGround } from './ground.js';
 import { createSurface } from './surface.js';
+import { prepareDapples } from './dapples.js';
+import { loadWood, prepareWood, drawWood } from './wood.js';
 import { prepareBackdrop, drawBackdrop } from './backdrop.js';
 import { prepareFar, drawFar, hazeOf } from './far.js';
 import { prepareGate, prepareBoards, archTall, ARCH, GATE_WIDE, GATE_TALL } from './gates.js';
@@ -37,6 +39,9 @@ const OWN_MOST = 6;  // seconds at most that its painted pictures are waited for
 const GATE_PIXELS = 768;     // px the picture of a gate is wide: there is one for every number of arches a flight has
 export const LEAST = 0.5;    // of its pixels (a side), what the picture keeps at the very least
 export const EASED = 0.75;   // of its pixels (a side), what the picture keeps when the phone cannot keep up
+const RIM = [62, 36];        // metres from the eye as far as the banks beside the way are drawn, and on a phone that is slow: behind them the ground's own painting goes on
+const DAPPLED = { day: 0.9, dusk: 0.6, night: 0.3 }; // how clearly the shade of trees lies on the ground
+const SMOOTH = 0.6;          // from this quality on there is room for the shade and the long banks
 const TAU = Math.PI * 2;
 
 /** The dragons that fly along: of other species, friendly company. */
@@ -59,7 +64,7 @@ function lightPlants(plants, hour) {
     if (!hour) return plants;
     const done = new Map(); // one kind stands in several lists
     const one = (entry) => { if (!done.has(entry.sizes)) done.set(entry.sizes, entry.sizes.map((canvas) => lit(canvas, hour))); return { ...entry, sizes: done.get(entry.sizes) }; };
-    return { plants: plants.plants.map(one), far: plants.far.map(one), row: one(plants.row) };
+    return { plants: plants.plants.map(one), far: plants.far.map(one), row: one(plants.row), rim: plants.rim?.map(one) };
 }
 
 /**
@@ -73,13 +78,13 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
     const behind = (window.innerWidth > window.innerHeight && home.painting.wide) || home.painting;
     // far ground and far things fade into the painting's own light; the near ground is painted while the painting still loads
     const far = picture(behind.art), light = far.then((image) => hazeOf(image, behind) ?? home.haze);
-    const coming = Promise.all([prepareGround(home, light), light.then((haze) => preparePlants({ ...home, haze }))]);
+    const coming = Promise.all([prepareGround(home, light), light.then((haze) => preparePlants({ ...home, haze })), home.wood && loadWood(home.wood)]);
     await breather();
     for (const dragon of [friend, ...others]) expectFlier(dragon);
-    const [levels, grown] = await coming, painting = await far, land = { ...home, haze: await light };
+    const [levels, grown, trees] = await coming, painting = await far, land = { ...home, haze: await light };
     await breather();
     const haze = hexInHour(land.haze, hour), plants = lightPlants(grown, hour); // haze: what the far ground fades into in every picture
-    const surface = createSurface(lightGround(levels, hour), haze);
+    const surface = createSurface(lightGround(levels, hour), haze, home.sheets && quality > SMOOTH ? prepareDapples(DAPPLED[time] ?? 1) : null);
     if (surface) for (const { canvas } of levels) canvas.width = 0; // the graphics card has them now: 11 MB
     await breather();
     const veiled = { ...land, haze }, arches = new Map(); // a far gate fades into the haze of the hour
@@ -87,6 +92,7 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
     return {
         land, hour, around: placeOfLand(place, time), dragonLight: time === 'day' ? {} : { own: lightOf(place, time).things, others: lightOf(place, time).mates }, haze, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
         arches, finish: prepareGate(veiled, GATE_PIXELS, 0),
+        trees, wood: null, // the wood's edge before the painting: its pictures, and how it stands there
         backdrop: null, far: null, own: null, others: null, fliers: [], shown: null, arrive: 0, waited: 0, quality, top: 0, // shown: the own dragon as it flies; arrive: 0..1, how far it has flown in; waited: seconds for its pictures
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,
         ask: { tall: QUESTION.tall, x: 0, bottom: 0 }, // tall: set by the page, css px of the question as it stands; x, bottom: where it belongs
@@ -108,6 +114,7 @@ export function resizeScene(scene, canvas, top) {
     if (painting) {
         scene.far = prepareFar(painting, scene.behind, land.haze, width, horizon, ratio);
         scene.far.canvas = lit(scene.far.canvas, hour);
+        if (land.wood) { scene.wood = prepareWood(land.wood, scene.trees, land.haze, width, scene.far.room, ratio); scene.wood.canvas = lit(scene.wood.canvas, hour); }
     } else {
         scene.backdrop = prepareBackdrop(land, width, horizon, ratio);
         scene.backdrop.sky = lit(scene.backdrop.sky, hour);
@@ -254,6 +261,7 @@ function drawAlong(ctx, scene, run, dt) {
     add(run.z, 'own', null);
     actors.sort((a, b) => b.z - a.z);
     let next = 0, last = things.length - 1;
+    const rim = RIM[scene.quality > SMOOTH ? 0 : 1];
     const at = dragonAt(scene, run), own = { x: at.x, y: at.y, span: SPAN * at.scale }; // where the child's dragon is in the picture
     while (last >= 0 && things[last].z > view.eyeZ + 200) last--;
     const act = (actor) => {
@@ -270,14 +278,15 @@ function drawAlong(ctx, scene, run, dt) {
     for (let i = last; i >= 0 && things[i].z > view.eyeZ + 1; i--) {
         const thing = things[i];
         while (next < actors.length && actors[next].z >= thing.z) act(actors[next++]);
+        if (thing.rim && (!plants.rim || thing.z > view.eyeZ + rim)) continue;
         const spot = project(view, thing.z, thing.x);
         if (!spot) continue;
         let plant = plants.row;
-        if (!thing.row) { const list = thing.near ? plants.plants : plants.far; plant = list[0]; for (const each of list) if (each.until >= thing.kind) { plant = each; break; } }
+        if (!thing.row) { const list = thing.rim ? plants.rim : thing.near ? plants.plants : plants.far; plant = list[0]; for (const each of list) if (each.until >= thing.kind) { plant = each; break; } }
         const wide = plant.wide * thing.size, side = wide * spot.scale;
         // plants give way, dragons never: one that stands between the eye and the child's dragon turns pale over it
         const shown = thing.z < run.z ? cover({ x: spot.x, foot: spot.y + side * 0.03, side }, own, run.z - thing.z) : 1;
-        drawStanding(ctx, view, spot, plant.sizes, wide, thing.flip, shown);
+        drawStanding(ctx, view, spot, plant.sizes, wide, thing.flip, shown, thing.rim ? rim : undefined);
     }
     while (next < actors.length) act(actors[next++]);
 }
@@ -370,7 +379,7 @@ export function drawScene(ctx, scene, run, dt) {
     paintOne(scene.fliers);
     ctx.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
     const drop = Math.max(0, Math.min(38, view.skyline - view.horizon));
-    if (far) drawFar(ctx, far, view.turned, drop, scene.time);
+    if (far) { drawFar(ctx, far, view.turned, drop, scene.time); if (scene.wood) drawWood(ctx, scene.wood, far, view.horizon + drop); }
     else drawBackdrop(ctx, backdrop, view.width, view.turned, drop, scene.time);
     if (scene.levels) drawGround(ctx, view, scene.levels, scene.haze);
     else if (!scene.surface.draw(ctx, view)) { // the graphics card was taken away: a moment of plain ground

@@ -58,7 +58,7 @@ export const EXTENTS = {
     'plants/dry-shrub': plant(thin(0.5, 0.9)), 'plants/dry-shrub-2': plant(thin(0.5, 0.9)),
     'plants/frost-grass': plant(thin(0.54)),
     'plants/anemones': plant(thin(0.64, 0.5)),
-    'adventure/cave-bush-empty-2': shrub(0.86), 'adventure/snow-bush-empty-2': shrub(0.86), 'adventure/desert-bush-empty-2': plant({ ...built, foot: 0.12, deep: 1, tall: 0.9, shade: 0.7 }),
+    'adventure/berry-bush-empty-2': shrub(0.86), 'adventure/snow-bush-empty-2': shrub(0.86), 'adventure/desert-bush-empty-2': plant({ ...built, foot: 0.12, deep: 1, tall: 0.9, shade: 0.7 }),
     'garden/plant-1': plant(thin(0.57)),
     'garden/plant-2': plant(thin(0.71)),
     'garden/plant-3': plant(thin(0.62)),

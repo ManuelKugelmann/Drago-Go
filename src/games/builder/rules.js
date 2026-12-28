@@ -30,6 +30,12 @@ export function walkersFor(friends, friend, turn = 0) {
     const others = friends.filter(({ id }) => id !== friend.id);
     return others.map((_, k) => others[(k + turn) % others.length]).slice(0, COMPANY);
 }
+// A leg (one bridge on a way, data/legs.js) is walked over, or a cart is pulled over it where the way asks for that (playGame's `crossing`); a train never is.
+export const legCrossing = (asked) => (asked === 'cart' ? 'cart' : 'walk');
+/** What a leg asks besides the planks: a cart is loaded, never within a budget. */
+export const legWork = (crossing) => (crossing === 'cart' ? 'load' : null);
+/** Whether a cart leg shows how a wagon is loaded: until a cart has crossed once, in a round (built) or on a way before (carted). */
+export const legNovel = (crossing, built, carted) => crossing === 'cart' && built <= CROSSINGS.indexOf('cart') && !carted;
 /** Whether this is the child's first round with its kind of crossing, or its first within a budget: what is new in it is shown once. */
 export const isNovel = (built, work = null) => built < CROSSINGS.length * (work === 'budget' ? 2 : 1);
 

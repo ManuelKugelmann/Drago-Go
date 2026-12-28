@@ -1,7 +1,7 @@
 // The dragon that goes along in the land: it stands on the ground beside what the child is working at, walks there, hops up steps and flutters
 // over what it cannot walk (rules in roam.js). Without a dragon Funkel, the star, comes along. It is a picture of its own over the land, so the
 // land paints nothing while only the dragon moves.
-import { drawFunkel } from '../adventure/funkel.js';
+import { paintFunkel } from '../adventure/funkel.js';
 import { element } from '../base/dom.js';
 import { calm } from '../calm.js';
 import { CELL_PX } from '../data/land.js';
@@ -38,7 +38,7 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, far = () =
     node.style.width = `${wide}px`;
     if (!live) {
         const picture = Object.assign(element('canvas'), { width: wide * 2, height: high * 2 });
-        drawFunkel(picture.getContext('2d'), wide, high, STAR.size * 2);
+        paintFunkel(picture, wide, high, STAR.size * 2);
         node.append(picture);
     }
     host.append(node);

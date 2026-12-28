@@ -4,13 +4,17 @@ import { drawFunkel } from './funkel.js';
 
 const LAMP = 0.62; // tiles high while it stands on the shrine
 
+const FADES = [[0, 0.95], [0.12, 0.8], [0.26, 0.52], [0.42, 0.27], [0.6, 0.11], [0.8, 0.03], [1, 0]]; // so far out, so strong: no rim is seen
+
+/** Warm light that is added to what lies behind it. */
 function shine(ctx, x, y, reach) {
     const light = ctx.createRadialGradient(x, y, 0, x, y, reach);
-    light.addColorStop(0, 'rgb(255 240 170 / 0.95)');
-    light.addColorStop(0.45, 'rgb(255 226 130 / 0.5)');
-    light.addColorStop(1, 'rgb(255 226 130 / 0)');
+    for (const [far, strong] of FADES) light.addColorStop(far, `rgb(255 190 104 / ${strong})`);
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
     ctx.fillStyle = light;
     ctx.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+    ctx.restore();
 }
 
 /** The lantern, its middle at x, y. Without the picture a star on a ring stands in for it. */
@@ -36,11 +40,10 @@ export function drawEnding(ctx, scene, ending, dragon) {
     // in a low window the sky begins further down
     const high = (up) => Math.max(scene.cameraY + T * 0.34, y - up * T * (scene.lift ?? 1)), aside = scene.aside ?? 1;
     for (const spark of sparksAt(ending.seconds)) {
-        ctx.fillStyle = `rgb(255 232 140 / ${spark.light})`;
-        ctx.beginPath();
-        ctx.arc(x + spark.right * aside * T, high(spark.up), T * 0.07 * spark.light, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = Math.min(1, Math.max(0, spark.light));
+        shine(ctx, x + spark.right * aside * T, high(spark.up), T * 0.2 * spark.light);
     }
+    ctx.globalAlpha = 1;
     const star = funkelAt(ending.seconds);
     ctx.save();
     ctx.translate(x + star.right * aside * T, high(star.up));
@@ -55,6 +58,6 @@ export function drawEnding(ctx, scene, ending, dragon) {
     const goal = ending.place ? { x: scene.cameraX + ending.place.x, y: scene.cameraY + ending.place.y }
         : low ? { x: (dragon.x + 2.7) * T, y: scene.cameraY + scene.height * 0.52 } : { x: scene.cameraX + scene.width / 2, y: scene.cameraY + scene.height * 0.64 };
     const size = (T * LAMP + (large - T * LAMP) * grown) * there, atX = x + (goal.x - x) * grown, atY = y - T * 0.1 + (goal.y - y + T * 0.1) * grown;
-    shine(ctx, atX, atY + size * 0.17, size * 1.05); // the star is its lower part
+    shine(ctx, atX, atY + size * 0.17, size * 1.45); // the star is its lower part
     drawLamp(ctx, ending.image, atX, atY, size);
 }

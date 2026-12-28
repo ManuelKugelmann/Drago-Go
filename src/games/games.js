@@ -57,11 +57,15 @@ export function gamesFor(friend, grade) {
     return own.length > 0 ? own : fits('math');
 }
 
-// Opens the game full-screen over everything else. Resolves with { won, ended (played to its end, not left), there } when it closes, or with
+// Opens the game full-screen over everything else. Resolves with { won, ended (played to its end, not left), there, made? } when it closes, or with
 // { won: false, missing: true } when the game could not be loaded.
 // Winning is reported, not stored: the caller decides what a won round is worth.
 // leg: the game is one short piece of a way (data/legs.js): one board, one bridge or one slope, without an end page. `there` says whether it was done.
-export async function playGame(id, { friend, grade, leg = false }) {
+// What the world gives a game, and what the game gives back (each game takes only its own):
+//   crossing: who goes over the bridge of a Brückenbauer leg: 'cart' (the wagon is loaded first), anything else on foot.
+//   cargo: [{ kind, count }], the child's own goods (ids of GOODS in data/market.js, counted in baskets) that lie ready for the wagon of Brückenbauer.
+// made: what a round that was played to its end has made, where a game says so; of the last such round of this opening.
+export async function playGame(id, { friend, grade, leg = false, crossing = null, cargo = null }) {
     const game = GAMES.find((each) => each.id === id);
     if (!game) return { won: false };
     heard();
@@ -80,5 +84,5 @@ export async function playGame(id, { friend, grade, leg = false }) {
     // what came in the last rounds of each game: the next one brings something else (fresh.js)
     const shown = await store.load('gamesShown', {}).catch(() => ({}));
     const fresh = createFresh(shown?.[id] ?? []), keepShown = () => store.update('gamesShown', {}, (have) => ({ ...have, [id]: fresh.seen })).catch(() => {});
-    return openShell(game, screen, { friend: { ...friend, subject: asked(friend.subject) }, grade, seen: seen?.[id] === true, learned, fresh, keepShown, leg });
+    return openShell(game, screen, { friend: { ...friend, subject: asked(friend.subject) }, grade, seen: seen?.[id] === true, learned, fresh, keepShown, leg, world: { crossing, cargo } });
 }

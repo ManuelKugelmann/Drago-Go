@@ -25,6 +25,8 @@
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
 // As a leg of a way (data/legs.js) a game gets `leg: true` and plays one short piece. finish(true) then shows no end page: the dragon says where the way goes on, and the
 //   shell closes by itself with { there: true }; finish(false) starts the piece again, as often as the child likes; the way out closes with { there: false }.
+//   `world` goes to the game as it was given: what the world lays into it (games.js: crossing, cargo). finish(won, text, more, made): `made` is what the round has made;
+//   the shell answers with the one of the last round that was played to its end.
 // Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
 import { LEG } from '../data/legs.js';
 import { SCENES } from '../data/scenes.js';
@@ -54,7 +56,7 @@ const STEP_MS = 3800, STEP_HAND_MS = 400; // a step of the game's explanation: i
 const IDLE_MS = 6000; // a first game is explained again when nothing has happened for so long
 const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
-export function openShell(game, screen, { friend, grade, seen = true, learned, fresh = createFresh(), keepShown = () => {}, leg = false }) {
+export function openShell(game, screen, { friend, grade, seen = true, learned, fresh = createFresh(), keepShown = () => {}, leg = false, world = {} }) {
     return new Promise((done) => {
         const options = screen.options ?? {};
         const frame = document.createElement('div'), overlay = frame.appendChild(document.createElement('div'));
@@ -206,6 +208,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
 
         // At the end of a round the dragon stands there large: glad, or curious about another try. So it does when it asks about leaving.
         let cheering = null;
+        let made = null; // what the last round that was played to its end has made (finish)
         function cheer(won, asks = false) {
             cheering = mountDragon($('.game-cheer'), friend, { mood: won ? 'happy' : 'curious', growth: friend.growth, place: around });
             if (!asks) cheering.action(won ? 'happy' : 'wave');
@@ -231,7 +234,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             company(false);
             calmDown();
             frame.remove();
-            done({ won, ended, there });
+            done({ won, ended, there, ...(made ? { made } : {}) });
         }
 
         /** more: { label, run() } – one thing the end of this round leads on to, a button of its own */
@@ -252,7 +255,8 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             setTimeout(() => overlay.addEventListener('pointerdown', () => { clearTimeout(waits); go(); }, { once: true }), END_WAIT_MS);
         }
 
-        function finish(won, text, more = null) {
+        function finish(won, text, more = null, has = null) {
+            made = has;
             if (leg) return onward(won);
             keepShown();
             inScene = null; // it leaves with the stage
@@ -298,7 +302,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             say('');
             inScene = null;
             $('.game-stage').inert = false;
-            return screen.start($('.game-stage'), { friend, grade, leg, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf({ ...game, white }, time), onDragon: hourOnDragon({ ...game, white }, time), around, speaker: (live) => { inScene = live; }, count });
+            return screen.start($('.game-stage'), { ...world, friend, grade, leg, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf({ ...game, white }, time), onDragon: hourOnDragon({ ...game, white }, time), around, speaker: (live) => { inScene = live; }, count });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.
