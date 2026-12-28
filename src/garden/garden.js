@@ -186,7 +186,7 @@ export async function openGarden() {
                 const choice = button('garden-look', ''), picture = element('span', 'garden-look-picture garden-way');
                 picture.append(Object.assign(new Image(), { src: artPath(art), alt: '' }));
                 choice.append(picture, element('span', '', name));
-                choice.addEventListener('click', (event) => { event.stopPropagation(); if (choosing === WAYS) { choosing = null; go(goToMarket, { onFoot }); } });
+                choice.addEventListener('click', (event) => { event.stopPropagation(); if (choosing === WAYS) { notNow(); go(goToMarket, { onFoot }); } });
                 choices.append(choice);
             }
             lead(POSTS.market);
