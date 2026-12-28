@@ -14,7 +14,7 @@ ART = Path(__file__).resolve().parent.parent / 'public' / 'art'
 FIELD, W, H = 640, 1536, 461
 x, y = np.meshgrid(np.arange(W, dtype=np.float32) / FIELD - 0.7, (H - np.arange(H, dtype=np.float32)) / FIELD - 0.06)  # 0 … 1 is the field; y: up from its near edge
 ease = lambda t: (lambda c: c * c * (3 - 2 * c))(np.clip(t, 0, 1))
-LIT, SNOW, SHADE, DEEP = (np.array(c, np.float32) for c in ((246, 249, 251), (212, 224, 238), (158, 186, 219), (98, 143, 196)))
+LIT, SNOW, SHADE, DEEP, INK = (np.array(c, np.float32) for c in ((252, 248, 236), (214, 227, 239), (152, 183, 220), (104, 142, 196), (38, 66, 112)))
 
 
 def noise(seed, down, across):
@@ -26,12 +26,13 @@ far = lambda line, left, right, long, bend=1.35: np.exp(-(np.maximum(np.maximum(
 
 
 def drift(out, clear, top, seed, rim, foot):
-    """A drift below the line `top`; rim: how far down its light reaches; foot: how dark it ends. -> the picture with it, and where it covers"""
+    """A drift below the line `top`; rim: how far down its light reaches; foot: how dark it ends; its crest is a contour, thick and thin. -> the picture with it, and where it covers"""
     top = top + (noise(seed, 1, 60)[0] * 0.008 + noise(seed + 9, 1, 20)[0] * 0.003) * ease(top / 0.1); under = (top[None] - y) * FIELD
     lying = cv2.remap(strokes.astype(np.float32), np.broadcast_to(np.arange(W, dtype=np.float32), (H, W)).copy(), np.clip(under * 0.8 + 20, 0, H - 1).astype(np.float32), cv2.INTER_LINEAR)  # strokes run along the slope
-    share = np.clip(under / (0.5 * FIELD) + lying * 0.05, 0, 1); steps = share * 0.5 + 0.5 * (ease((share - 0.16) / 0.05) * 0.3 + ease((share - 0.42) / 0.06) * 0.35 + ease((share - 0.7) / 0.06) * 0.35); steps = steps[..., None]
-    colour = SNOW * (1 - steps) + (SHADE * (1 - foot) + DEEP * foot) * steps; light = (ease(1.25 - (under + lying * 6) / rim) * ease(top / 0.08)[None])[..., None] * 0.9; colour = colour * (1 - light) + LIT * light
+    share = np.clip(under / (0.5 * FIELD) + lying * 0.05, 0, 1); steps = share * 0.5 + 0.5 * (ease((share - 0.16) / 0.025) * 0.35 + ease((share - 0.42) / 0.03) * 0.35 + ease((share - 0.7) / 0.03) * 0.3); steps = steps[..., None]
+    colour = SNOW * (1 - steps) + (SHADE * (1 - foot) + DEEP * foot) * steps; light = (ease((1.1 - (under + lying * 5) / rim) * 3) * ease(top / 0.08)[None])[..., None] * 0.9; colour = colour * (1 - light) + LIT * light
     cover = (np.clip(under / 1.8 + 0.5, 0, 1) * ease(top / 0.05 + strokes * 0.2 - 0.1))[..., None]
+    thick = 1.5 + 0.9 * noise(seed + 5, 1, 45)[0]; line = (ease((thick[None] - np.abs(under - 1.4)) / 1.1 + 0.4) * ease((top / 0.1 - 0.35) * 2)[None] * np.clip(0.72 + 0.12 * thick, 0, 0.95)[None])[..., None]; colour = colour * (1 - line) + INK * line
     fall = (np.exp(-np.clip(-under, 0, None) / 22) * (under < 0) * 0.28 * ease(top / 0.1)[None])[..., None]  # its shade on the drift behind it
     out = out * (1 - fall) + DEEP * fall; return out * (1 - cover) + colour * cover, np.maximum(clear, cover[..., 0])
 

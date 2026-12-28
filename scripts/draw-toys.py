@@ -1,16 +1,13 @@
 # Draws those toys of the mini-games that need shapes of their own (the others: join-toys.py): public/art/things/toy-<game>.webp, and the
 # ball for a game that has none yet; and the embers under the pot in the kitchen (embers.webp). Shapes as SVG, painted by Chrome, then brushed over (cel.py). A picture is 100 x 100
 # units, the toy stands at the bottom centre; it is shown about 80 px wide, so shapes are large and few.
-# Also the round number stones of the game Rechen-Trio: public/art/kit/pebble[-pick|-good].webp, filling their picture;
-# and the snow of Schneeball-Doppel: public/art/kit/snow-<step>.webp.
+# Also the round number stones of the game Rechen-Trio: public/art/kit/pebble[-pick|-good].webp, filling their picture.
 # Run by hand: python scripts/draw-toys.py
 import json
-import math
 from itertools import count
 from pathlib import Path
-import numpy as np
 from PIL import Image
-from cel import EDGE, body, edge, lumpy, mix, painted, painting, surface
+from cel import EDGE, body, edge, mix, painted, painting, surface
 
 ART = Path(__file__).resolve().parent.parent / 'public/art/things'
 RIGS = ART.parent / 'dragons/rig'
@@ -73,17 +70,6 @@ def embers():
     light = lambda y, high: f'<ellipse cx="50" cy="{y}" rx="42" ry="{high}" fill="url(#warm)"/>'
     return glow + light(82, 14) + log(22, 77, 46, 7, 2) + log(34, 78, 44, -9, 4) + log(28, 84, 44, 2, 6) + light(84, 9) + ''.join(stone(*one) for one in ((3, 12, 92, 18), (1, 88, 92, 18), (5, 27, 97, 17), (2, 73, 97, 17), (6, 50, 98, 16)))
 
-def snowball(cx, cy, r, colour, turn=0.3):
-    """Pressed by hand: matt and lumpy, a soft shade at its lower right; its middle stays plain, a number lies on it."""
-    key, shade = f's{next(keys)}', mix(colour, '#4f74b4', 0.4)
-    at = lambda a, far: f'{cx + math.cos(a) * r * far:.1f} {cy + math.sin(a) * r * far:.1f}'
-    rim = lumpy(cx, cy, r * 0.96, r * 0.96, 13, 0.13, turn)
-    dents = ''.join(f'<path d="M{at(a, far)}Q{at(a + long / 2, far + 0.09)} {at(a + long, far)}" fill="none" stroke="{shade}" stroke-width="{r * 0.06:.1f}" stroke-linecap="round"/>' for a, far, long in ((2.5, 0.8, 0.26), (3.25, 0.76, 0.2), (4.9, 0.8, 0.24), (5.6, 0.78, 0.2)))
-    return f'''<radialGradient id="{key}" cx="0.4" cy="0.34" r="0.72"><stop offset="0.35" stop-color="{mix(colour, '#ffffff', 0.5)}"/><stop offset="1" stop-color="{colour}"/></radialGradient>
-        <clipPath id="{key}-in"><path d="{rim}"/></clipPath><path d="{rim}" fill="url(#{key})"/><g clip-path="url(#{key}-in)">
-        <path d="{oval(cx, cy, r * 1.5)}{lumpy(cx - r * 0.13, cy - r * 0.15, r * 0.95, r * 0.95, 11, 0.12, turn)}" fill="{shade}" fill-rule="evenodd" opacity="0.75"/>{dents}</g>
-        '''
-
 def pebble(colour):
     """A flat round stone; its middle stays plain, a number lies on it."""
     spots = ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r * 0.7}" fill="{mix(colour, "#4a2848", 0.3)}" opacity="0.45"/>' for x, y, r in ((22, 74, 3), (30, 83, 2), (80, 70, 2.4), (74, 80, 3.2), (17, 34, 2)))
@@ -91,17 +77,6 @@ def pebble(colour):
 
 PEBBLES = {'pebble': '#ecd2a4', 'pebble-pick': '#ffc23d', 'pebble-good': '#a9d67c'}
 TOYS = [ball, ride, race, ember]
-SNOW = '#dcebf8'
-# One light for each doubling, on the same snow: day, ice, glacier, dusk, first sun, evening sun.
-LIGHTS = [None, (.84, .94, 1), (.70, .87, .93), (.88, .84, .93), (1, .90, .78), (1, .86, .56)]
-
-def lit(picture, light):
-    if light is None: return picture
-    snow = np.asarray(picture).astype(np.float32) / 255; colour = snow[..., :3]; warm = light[0] > light[2]
-    if warm: colour = colour * .35 + colour.max(2, keepdims=True) * .65  # no blue shade under the sun
-    white = np.clip((colour.min(2, keepdims=True) - .8) / .2, 0, 1) * .3  # what shines stays nearly white
-    return Image.fromarray((np.dstack([colour * (np.array(light) * (1 - white) + white), snow[..., 3]]).clip(0, 1) * 255).round().astype(np.uint8))
-
 def finds():
     """The toy of the game Steinschatz: two of its own finds (public/art/dig/), the snail of stone before the crystals."""
     out = Image.new('RGBA', (PX, PX))
@@ -122,5 +97,3 @@ if __name__ == '__main__':
     ground.crop(ground.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()).save(ART / 'embers.webp', quality=86, method=6)
     for name, picture in painted([(name, pebble(colour)) for name, colour in PEBBLES.items()], 144).items():
         picture.save(ART.parent / 'kit' / f'{name}.webp', quality=86, method=6)
-    ball = painted([('snow', snowball(50, 50, 46, SNOW))], 144)['snow']
-    for step, light in enumerate(LIGHTS): lit(ball, light).save(ART.parent / 'kit' / f'snow-{step}.webp', quality=86, method=6)
