@@ -24,6 +24,7 @@ export function watchFinger({ element, pointOf, spots, there, quiet = () => fals
             if (told) tell(told);
         }],
         [window, 'pointerup', (event) => { if (!event.isPrimary) return; const told = lift(touch, now()); from = null; taken = false; if (told && !quiet()) tell(told); }],
+        [element, 'click', (event) => { if (!event.detail && !quiet()) tell({ poke: 'head' }); }], // by a key, without a finger
         [window, 'pointercancel', () => { touch.down = from = null; taken = false; }],
     ];
     element.classList.add('felt'); // style.css: or the browser takes a finger that strokes for one that scrolls

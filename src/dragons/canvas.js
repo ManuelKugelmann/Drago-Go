@@ -105,7 +105,7 @@ export function mountDragon(container, dragon, options = {}) {
         action(name, options) { live.action(name, options); },
         glows: () => live.glows?.() ?? [],
         head: () => live.head?.() ?? null,
-        feel(...how) { felt = how; live.feel?.(...how); },
+        feel(...how) { felt = how; live.feel(...how); },
         tapped: () => live.tapped?.() ?? true,
         destroy() { live.destroy(); },
     };
@@ -116,6 +116,7 @@ export function mountDragon(container, dragon, options = {}) {
             live.destroy();
             live = mountDrawn(container, dragon, current);
             solid = true; // there is nothing else to show it with
+            if (felt) live.feel(...felt);
         }, solid);
         if (felt) made.feel(...felt);
         return made;

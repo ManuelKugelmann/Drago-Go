@@ -8,6 +8,10 @@ export const REACH = { nose: 0.1, head: 0.2, chest: 0.15, belly: 0.18, tail: 0.1
 export const PAINTED_SPOTS = { chest: [0.09, -0.46], belly: [0, -0.28], tail: [-0.3, -0.36], tip: [-0.36, -0.72], wing: [-0.16, -0.58], paw: [0.22, -0.42], foot: [0.05, -0.06] };
 export const PAINTED_NOSE = [0.15, 0.05]; // from the middle of its head
 
+/** The same of a 3D form: part -> [bone, how far from there: ahead, up, aside, shares of its height]; of the last three the one on the side that is seen (L or R). */
+export const FORM_SPOTS = { head: ['head', [0.03, 0.1, 0]], nose: ['head', [0.2, 0.03, 0]], chest: ['chest', [0.05, 0.12, 0]], belly: ['hip', [0.05, 0.02, 0]], tail: ['tail3', [0, 0, 0]], tip: ['tail6', [-0.08, 0, 0]] };
+export const FORM_SPOTS_NEAR = { wing: ['wing2', [0, 0, 0]], paw: ['fore4', [0.02, 0, 0]], foot: ['hind4', [0, 0, 0]] };
+
 /** part -> what it does when it is poked there, of motion.js */
 export const POKES = { nose: 'sneeze', head: 'nod', chest: 'giggle', belly: 'giggle', tail: 'startle', tip: 'spin', wing: 'flutter', paw: 'wave', foot: 'giggle' };
 

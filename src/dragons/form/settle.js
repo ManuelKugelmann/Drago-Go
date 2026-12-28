@@ -9,13 +9,20 @@ const LEANS = 0.75, EASED = 0.7; // radians its trunk is laid back at the most; 
 const MOST = 0.9, DOWN = 0.35, LOW = 0.004; // radians a part is turned at the most, an arm down; heights that count as nothing
 const PARTS = [['head', /^(neck2|head|jaw)$/], ['arms', /^fore/], ['wings', /^wing/], ['feet', /^hind[34]/], ['tail', /^tail[2-6]/], ['chest', /^(chest|neck1)$/], ['rump', /./]];
 
-/** list: [{ key, up, at }], net: { positions, held, weights } with four bones to a corner, large: how much larger its head is than at rest -> lowest(pose, up = [0, 1, 0], heading = 0, only: 'tail', with all that grows on it) -> { head, arms, wings, feet, tail, chest, rump, trunk: the lower one of these two }: the lowest corner of each part along that way, heights */
+/**
+ * list: [{ key, up, at }], net: { positions, held, weights } with four bones to a corner, large: how much larger its head is than at rest.
+ * -> lowest(pose, up = [0, 1, 0], heading = 0, only: 'tail', with all that grows on it) -> { head, arms, wings, feet, tail, chest, rump, trunk: the lower one of these two }: the lowest corner of each part along that way, heights;
+ *    lowest.room(pose, heading) -> { left, right, top }: how much room it takes with all that grows on it, from where it stands
+ */
 export function measureOf(list, { positions, held, weights, rough }, large = 1) {
     const numbers = list.map((_, i) => i), up = list.map((bone) => list.findIndex(({ key }) => key === bone.up)), world = numbers.map(() => new Matrix4()), step = new Matrix4(), turn = new Quaternion(), place = new Vector3(), euler = new Euler(), spot = new Vector3(), sum = new Vector3(), corner = new Vector3();
-    const parts = list.map(({ key }) => PARTS.find(([, names]) => names.test(key))[0]), size = numbers.map((i) => new Vector3().setScalar(list[i].key === 'head' ? large : 1));
+    const parts = list.map(({ key }) => PARTS.find(([, names]) => names.test(key))[0]), size = numbers.map((i) => new Vector3().setScalar(list[i].key === 'head' ? large : 1)), all = Array.from({ length: positions.length / 3 }, (_, i) => i);
+    const strongest = (i) => { let most = i * 4; for (let k = most; k < i * 4 + 4; k++) if (weights[k] > weights[most]) most = k; return parts[held[most]]; };
+    const body = all.filter((i) => i % EVERY === 0 && !(rough[i] <= CARD)); // hair and fins bend where it lies on them
     let tails = null; // the corners of its tail
-    const tailed = () => { const strongest = (i) => { let most = i * 4; for (let k = most; k < i * 4 + 4; k++) if (weights[k] > weights[most]) most = k; return parts[held[most]]; }; return (tails ??= Array.from({ length: positions.length / 3 }, (_, i) => i).filter((i) => strongest(i) === 'tail')); };
-    return ({ hip, neck = 1, turns }, way = [0, 1, 0], heading = 0, only = null) => {
+
+    /** visit(part, corner) for each of these corners as it is in this pose. */
+    function each(corners, { hip, neck = 1, turns }, heading, visit) {
         const rows = numbers.map((i) => {
             const { key, at } = list[i], from = up[i] < 0 ? null : list[up[i]].at, [x, y, z, order = 'XYZ'] = turns[key] ?? [0, 0, 0];
             place.set(...(from ? at.map((value, k) => value - from[k]) : hip));
@@ -24,23 +31,25 @@ export function measureOf(list, { positions, held, weights, rough }, large = 1) 
             if (from) world[i].multiplyMatrices(world[up[i]], step); else world[i].makeRotationY(heading).multiply(step);
             return world[i].clone().multiply(step.makeTranslation(...at.map((value) => -value)));
         });
-        const low = Object.fromEntries(PARTS.map(([part]) => [part, Infinity]));
-        const asked = only && tailed();
-        for (let n = 0; n < (asked ?? positions).length / (asked ? 1 : 3); n += asked ? 1 : EVERY) {
-            const i = asked ? asked[n] : n;
-            if (!asked && rough[i] <= CARD) continue; // hair and fins bend where it lies on them
+        for (const i of corners) {
             corner.fromArray(positions, i * 3);
             sum.set(0, 0, 0);
-            let most = 0, part = null;
-            for (let k = i * 4; k < i * 4 + 4; k++) {
-                if (!weights[k]) continue;
-                sum.addScaledVector(spot.copy(corner).applyMatrix4(rows[held[k]]), weights[k]);
-                if (weights[k] > most) { most = weights[k]; part = parts[held[k]]; }
-            }
-            low[part] = Math.min(low[part], sum.x * way[0] + sum.y * way[1] + sum.z * way[2]);
+            for (let k = i * 4; k < i * 4 + 4; k++) if (weights[k]) sum.addScaledVector(spot.copy(corner).applyMatrix4(rows[held[k]]), weights[k]);
+            visit(strongest(i), sum);
         }
+    }
+
+    function lowest(pose, way = [0, 1, 0], heading = 0, only = null) {
+        const low = Object.fromEntries(PARTS.map(([part]) => [part, Infinity]));
+        each(only ? (tails ??= all.filter((i) => strongest(i) === only)) : body, pose, heading, (part, { x, y, z }) => { low[part] = Math.min(low[part], x * way[0] + y * way[1] + z * way[2]); });
         return { ...low, trunk: Math.min(low.chest, low.rump) };
+    }
+    lowest.room = (pose, heading) => {
+        const room = { left: 0, right: 0, top: 0 };
+        each(all, pose, heading, (_, { x, y }) => { room.left = Math.max(room.left, -x); room.right = Math.max(room.right, x); room.top = Math.max(room.top, y); });
+        return room;
     };
+    return lowest;
 }
 
 export const STILL = { breath: 0, wag: 0, swing: 0 };

@@ -269,6 +269,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         },
         /** How low it is seen when it rests like that ('sit', 'lie') or stands, heights from where it is put; heading: of its body, up: what is up in the picture, [x, y, z] */
         low(action, heading, up) { return (lows[`${action} ${heading.toFixed(2)}`] ??= Math.min(...Object.values(lowest(poseOf(rest, action, 0, { ...STILL, near: Math.cos(heading), side: Math.cos(heading) < -0.1 ? -1 : 1 }), up, heading)))); },
+        /** How much room it takes in this pose of moves.js, turned like that -> { left, right, top }, heights from where it is put */
+        room: (pose, heading) => lowest.room(pose, heading),
         /** place: from the bone of its head, heights -> the same Vector3, in the world */
         from: (bone, place) => bones[bone].localToWorld(place),
         shadow(on) { shadow.visible = on; },
