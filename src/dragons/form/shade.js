@@ -7,6 +7,7 @@ import { PLACED } from './grown.js';
 import { DABBED, LAID } from './dabbed.js';
 import { ROOTS, SOCKETED } from './rooted.js';
 import { HIDED } from './hided.js';
+import { REDRAWN } from './redrawn.js';
 import { EYE, EYE_BALL, eyeLids } from './eye-shade.js';
 import { TONGUE_DRAWN, TONGUE_PLACED } from './tongue.js';
 import { BEAKED } from './beak-shade.js';
@@ -329,9 +330,10 @@ ${SPROUTED}
 #ifdef HIDED
 ${HIDED}
 #endif
-${SOCKETED}
+${SOCKETED}${REDRAWN}
 void main() {
-    vec4 paint = texture2D(map, vUv, -.7); vec3 c = colourOf(paint.rgb).rgb, n = normalize(vN);
+    vec2 dx = dFdx(vUv), dy = dFdy(vUv); vec4 paint = texture2D(map, vUv, -.7); float inside = 0.; if (vRough < -1.5 && vRough > -2.5 && vTone.a < .5) paint.rgb = redrawn(paint, dx, dy, inside);
+    vec3 c = colourOf(paint.rgb).rgb, n = normalize(vN);
     float there = 1., hide = 0., raised = -1.; // the last: how high its skin is there, once that is known
 #ifdef LAID
     dab = vec4(.5);
@@ -346,7 +348,8 @@ void main() {
     else {
         if (vRough < -1.5) hide = socketed(c, n, raised);
         else { hide = smoothstep(.30, 1., vTone.g); if (hide > .01) c = mix(c, colourOf(texture2D(map, hideAt.xy, 3.).rgb).rgb, hide); }
-        there = clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) * (vRough > -1.5 ? turnedAway(.16, .34) : 1.); // a wing stays to be seen
+        if (vRough < -1.5) { c = mix(c, inked(c, vP, max(litAt(n, 0.), .42)), (1. - smoothstep(-.5, .5, inside - line)) * .8 * (1. - hide)); there = clamp(inside + .5, 0., 1.); }
+        else there = clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) * turnedAway(.16, .34); // a wing stays to be seen
     }
     c = rainbowed(c);
     if (there < .02) discard;

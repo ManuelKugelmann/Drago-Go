@@ -12,7 +12,7 @@ import { PROPOSE } from '../../data/wishes.js';
 import { besideTop, fillWishes, fitWords } from './bubbles.js';
 import { CLOSE } from './flight.js';
 
-const LIVE_WIDTH = 450, LIVE_PIXELS = 900; // CSS px of the live dragon before its size is known, and the pixels it is painted with at most; more shows no more, its sheet is not finer
+const LIVE_WIDTH = 450, LIVE_PIXELS = 1300; // CSS px of the live dragon before its size is known, and the pixels it is painted with at most: as many as the scene shows of it on a phone that shows all there is
 const LIVE_ASPECT = 1.5, FIGURE = 0.85, FLOOR = 0.91; // of its canvas; how much of the height the dragon fills, and where its feet are until it says so itself
 const NEAR = 14; // px: a finger that misses it by so much still means it
 const EDGE = 8; // px that stay free around the bubbles

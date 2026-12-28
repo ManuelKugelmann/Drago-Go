@@ -80,6 +80,7 @@ export function mirrored({ at, out, tone, corners, rounds, grain, cut, folded })
     return { at: turned(at), out: turned(out), tone, rounds, grain, cut, folded: folded && { at: turned(folded.at), out: turned(folded.out) }, corners: corners.map((_, i) => corners[i - (i % 3) + [0, 2, 1][i % 3]]) };
 }
 
+const ROUND = [[0.5, 0.86], [0.85, 0.5], [1, 0.06]], OPEN = 0.004; // [how far on, how wide] the end of a blunt horn, both in half widths of it; heights: narrower ones end in a point
 const DEGREE = Math.PI / 180, STEPS = 11, RING = 0.03; // from one ring of a horn to the next, heights
 /**
  * A horn. root: where it begins, lean: degrees it leans back there, bend: degrees it turns back on its whole way, long, wide: at the root, half; spread: [at the root, at the tip] how far aside it goes, seat: so much of it is in the head, blunt: 0 a point .. 1, grain: 'ringed' | 'faceted' | 'grooved',
@@ -93,7 +94,8 @@ export function horn({ root, lean, bend, long, wide, spread, seat = 0, blunt = 0
         widths.push(wide * (blunt * 0.6 + (1 - blunt * 0.6) * (1 - t) ** 0.75 + 0.02) * (t * long < seat * 0.5 ? 0.6 : 1)); // slim where it is in the head
         tones.push(mix(dark, lit, Math.min(1, free * 1.7)));
     }
-    const pieces = [tube(line, widths, { tones, around: grain === 'faceted' ? 4 : 6, rings: grain === 'ringed' ? Math.round(long / RING) : 0 })];
+    const end = widths.at(-1), way = unit(add(line.at(-1), line.at(-2), -1)), rounded = end > OPEN ? ROUND : [];
+    const pieces = [tube([...line, ...rounded.map(([on]) => add(line.at(-1), way, on * end))], [...widths, ...rounded.map(([, much]) => much * end)], { tones: [...tones, ...rounded.map(() => tones.at(-1))], around: grain === 'faceted' ? 4 : 6, rings: grain === 'ringed' ? Math.round(long / RING) : 0 })];
     for (const { t, turn, long: share, wide: thick, bend: bows = 0 } of tines) pieces.push(...horn({ root: along(line, t), lean: lean + bend * t + turn, bend: bows, long: long * share, wide: along(widths, t) * thick, spread: [spread[0] * 0.7 + (spread[2] ?? 0), spread[1] + (spread[2] ?? 0) * 0.6], grain, lit, dark, steps: Math.ceil(steps * 0.6) }).pieces);
     return { line, pieces };
 }
