@@ -1,0 +1,5 @@
+/* A place that comes nearer by hand (nearer.js) */
+.nearer, .nearer-inside { position: absolute; inset: 0; isolation: isolate; }
+.nearer-inside { transform-origin: 0 0; }
+.nearer-inside.glides { transition: transform 0.45s cubic-bezier(0.3, 0, 0.3, 1); }
+.nearer, .nearer button { touch-action: none !important; } /* against `manipulation` of the screens' own buttons: the browser must not pan */

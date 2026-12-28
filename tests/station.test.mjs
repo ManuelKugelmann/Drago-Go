@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { TRAINS } from '../src/data/station.js';
 import { legOf, newJourney, stopsOf } from '../src/station/journey.js';
-import { COMES, GOES, THINGS, along, alongTakes, coming, engineOf, eyeAt, farOf, going, hillsAt, layoutOf, wagonsOf } from '../src/station/layout.js';
+import { COMES, FREIGHT, GOES, SIDES, THINGS, along, alongTakes, coming, engineOf, eyeAt, farOf, going, handed, hillsAt, layoutOf, wagonsOf } from '../src/station/layout.js';
 import { chaptersOf } from '../src/tasks/chapters.js';
 import { fits } from '../src/tasks/entry.js';
 import { GAMES } from '../src/games/games.js';
@@ -78,4 +78,18 @@ test('on foot something else lies in the way every day, and nothing a class cann
         const { fromGrade, subjects } = GAMES.find(({ id }) => id === legOf(day, grade));
         assert.ok(fromGrade <= Math.max(1, grade) && subjects.includes('math'));
     }
+});
+
+test('looked along by hand, all that waits on the platform comes into sight, and nothing of it stands before the clock or the board', () => {
+    for (const [width, height] of [[390, 780], [246, 437], [844, 390], [1180, 800], [1920, 1000]]) {
+        const place = layoutOf(width, height), room = place.across ? width * 0.52 : width;
+        assert.equal(handed(0, -1e5, place), SIDES);
+        assert.equal(handed(0, 1e5, place), -SIDES);
+        for (const { x, z, wide } of FREIGHT) {
+            const at = eyeAt(place, { x: handed(0, -x * place.unit, place) })({ x, y: 0, z }), half = (wide * at.scale) / 2;
+            assert.ok(at.x - half > -1 && at.x + half < room + 1, `${x} at ${width}`);
+            for (const { x: middle, wide: other } of [THINGS.clock, THINGS.board]) assert.ok(Math.abs(x - middle) > (wide + other) / 2);
+        }
+    }
+    FREIGHT.toSorted((a, b) => a.x - b.x).reduce((before, one) => { assert.ok(one.x - before.x > (one.wide + before.wide) / 2, 'they stand beside each other'); return one; });
 });

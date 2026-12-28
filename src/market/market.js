@@ -25,7 +25,7 @@ import { createLearner } from '../home/learner.js';
 import { appear, pictures } from '../kit/appear.js';
 import { gripPicture } from '../kit/grip.js';
 import { hazeOver } from '../kit/haze.js';
-import { gripped, shiftOf } from '../kit/pan.js';
+import { createNearer } from '../kit/nearer.js';
 import { SCALES_ART } from '../kit/scales.js';
 import { hangUp } from '../kit/snowy.js';
 import { isWinter, winterLight } from '../kit/winter.js';
@@ -48,7 +48,7 @@ import { besideOf, drawn, letGo, setOut, walked, wayTo } from './stroll.js';
 import { createTill } from './till.js';
 import { createWeighing } from './weighing.js';
 
-const DAY = 864e5, AN_ORDER = 500, TRIES = 3, LAY_MS = 420, BYE_MS = 2200, STILL_MS = 66, NEAREST = 1.8, HOLDS = 0.2, FAR = 0.18; // cents for what was weighed; tries until a way to pay is shown; from coin to coin then; so near the place comes by hand; seconds a finger holds still until the dragon stands; how much of a step the square moves
+const DAY = 864e5, AN_ORDER = 500, TRIES = 3, LAY_MS = 420, BYE_MS = 2200, STILL_MS = 66, HOLDS = 0.2, FAR = 0.18; // cents for what was weighed; tries until a way to pay is shown; from coin to coin then; seconds a finger holds still until the dragon stands; how much of a step the square moves
 const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x}px;top:${y}px;width:${width}px;height:${height}px`; };
 
 /** friend: the dragon that came along, with its `growth`, or null; grade: the child's; list: what is to be bought (errand/list.js), or null: then money for it comes along, and what is had of it is stored.
@@ -59,7 +59,7 @@ export async function openMarket({ friend, grade, list = null }) {
     let basket = { food: storedFood, treats: treatsOf(storedTreats), materials: validMaterials(storedMaterials) }, wanted = missing(list) ? list : null, purse = wanted ? purseFor(wanted, prices) : 0, money = purse; // wanted: the list; purse: money that came along for it, it does not become stars
 
     return new Promise((done) => {
-        const screen = element('div', 'market'), scene = element('div', 'market-scene'), row = element('div', 'market-row'), square = element('div', 'market-square'), spot = element('div', 'market-friend'), says = Object.assign(element('button', 'world-bubble market-says'), { type: 'button', hidden: true });
+        const screen = element('div', 'market'), square = element('div', 'market-square'), spot = element('div', 'market-friend'), says = Object.assign(element('button', 'world-bubble market-says'), { type: 'button', hidden: true });
         const header = element('header', 'market-header top-signs'), title = element('h2', 'hanging-sign', MARKET.name), back = Object.assign(element('button', 'market-close secondary', 'Zurück'), { type: 'button' });
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
@@ -85,9 +85,8 @@ export async function openMarket({ friend, grade, list = null }) {
             earn(chapter) { learned(); money += AN_ORDER; if (chapter) emit('task:right', { chapter }); },
         });
         till.node.append(weighing.node);
-        row.append(square, stall.node, spot);
-        scene.append(row);
-        screen.append(scene, till.node, header, says);
+        const scene = createNearer(square, stall.node, spot);
+        screen.append(scene.node, till.node, header, says);
         const sheet = wanted && createSheet({ brief: true });
         if (sheet) { sheet.show(wanted.rows); screen.classList.add('errands'); header.after(sheet.node); }
         document.body.append(screen);
@@ -117,7 +116,7 @@ export async function openMarket({ friend, grade, list = null }) {
         function put(make, sold = {}) {
             deal = { ...sold, make };
             says.hidden = true;
-            lookAt(null);
+            scene.rest();
             anew();
             ask.open((turn += 1));
         }
@@ -235,7 +234,7 @@ export async function openMarket({ friend, grade, list = null }) {
         }
 
         // ---------- the place ----------
-        let place = null, stopMoving = () => {}, at = ROW[name].at, walk = null, look = null; // at: metres along the row, where the eye is; walk: of stroll.js, with { to, stall } on the way to the neighbour; look: a camera of kit/pan.js while the child looks nearer
+        let place = null, stopMoving = () => {}, at = ROW[name].at, walk = null; // at: metres along the row, where the eye is; walk: of stroll.js, with { to, stall } on the way to the neighbour
         const free = () => !over && !ask.at() && !deal && !weighing.busy();
         function walkOver(to) {
             if (!free() || walk) return;
@@ -245,7 +244,7 @@ export async function openMarket({ friend, grade, list = null }) {
         /** To a stall beside this one: both stand there until the child has arrived. */
         function startFor(to) {
             const next = setUp(to);
-            lookAt(null);
+            scene.rest();
             walk = { ...setOut(), to, stall: next, held: 0 };
             says.hidden = true;
             stall.node.after(next.node);
@@ -275,16 +274,10 @@ export async function openMarket({ friend, grade, list = null }) {
             live?.set({ facing: toStall() });
             says.hidden = !says.textContent;
         }
-        function lookAt(next) {
-            row.classList.toggle('glides', !next);
-            look = next?.zoom > 1.001 ? next : null;
-            row.style.transform = look ? shiftOf(look, screen.clientWidth, screen.clientHeight) : '';
-        }
-        const letGrip = gripPicture(scene, {
+        const letGrip = gripPicture(scene.node, {
             may: free,
             move(from, to, times) {
-                const wide = screen.clientWidth, high = screen.clientHeight, rest = { x: wide / 2, y: high / 2, zoom: 1 };
-                if (!walk && (look || times !== 1)) return lookAt(gripped({ unit: 1, middle: [rest.x, rest.y], size: [wide, high], sides: 0, most: NEAREST }, look ?? rest, from, to, times, wide, high));
+                if (!walk && scene.move(from, to, times)) return;
                 const moved = (to[0] - from[0]) / place.unit, beside = walk || !moved ? null : besideOf(name, -Math.sign(moved));
                 if (beside) startFor(beside);
                 if (!walk) return;
@@ -300,7 +293,7 @@ export async function openMarket({ friend, grade, list = null }) {
         function lay() {
             const next = layoutOf(screen.clientWidth, screen.clientHeight, name), first = place?.across !== next.across;
             place = next;
-            if (look) lookAt(null);
+            scene.rest();
             screen.classList.toggle('across', place.across);
             if (first) {
                 stopMoving();

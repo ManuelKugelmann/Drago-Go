@@ -10,6 +10,15 @@ export const THINGS = {
     rails: { x: 0, y: -0.86, z: -0.8, wide: 40, high: 0.26 },
     train: { y: -0.62, z: -0.8 }, // how large it is says data/station.js
 };
+/** What waits on the platform, at both sides of clock and board: whoever looks along it finds it. art: things/supply-*, shape: wide / high */
+export const FREIGHT = [
+    { art: 'hay', x: -4.15, z: 0.12, wide: 0.95, shape: 236 / 156 }, { art: 'flour', x: -3.42, z: 0.06, wide: 0.5, shape: 180 / 204 }, { art: 'apples', x: -2.85, z: -0.06, wide: 0.6, shape: 220 / 176 },
+    { art: 'water', x: 2.95, z: 0.06, wide: 0.56, shape: 196 / 216 }, { art: 'planks', x: 3.75, z: 0.1, wide: 1, shape: 256 / 112 }, { art: 'pumpkin', x: 4.55, z: -0.04, wide: 0.5, shape: 230 / 196 },
+];
+export const SIDES = 3.4; // metres the eye is drawn to either side by hand
+/** The eye after a finger has moved the place by so many px. */
+export const handed = (x, px, { unit }) => Math.max(-SIDES, Math.min(SIDES, x - px / unit));
+
 const NOSE = -2.25; // where the engine stops, metres
 const NEAR = 5, FAR = 7.7, LOWER = 0.42; // metres from the eye to the clock: while the time is asked, and when the train is there: the whole engine is in sight then; so many metres at the clock everything sinks in the picture then
 const SIGNS = 48, WIDEST = 3.5, HIGHEST = 2.42, SPARE = 16; // px that hang at the upper edge; metres that are in sight at the clock; px between, where there is room

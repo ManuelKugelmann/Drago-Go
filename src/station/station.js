@@ -17,7 +17,9 @@ import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { createLearner } from '../home/learner.js';
 import { appear, pictures } from '../kit/appear.js';
+import { gripPicture } from '../kit/grip.js';
 import { hazeOver } from '../kit/haze.js';
+import { createNearer } from '../kit/nearer.js';
 import { addressIn, hangUp } from '../kit/snowy.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
@@ -30,7 +32,7 @@ import { asSignpost, lightSigns } from '../signpost.js';
 import { closed } from '../storage/learned.js';
 import { createBoard, createClock } from './board.js';
 import { newJourney, stopsOf } from './journey.js';
-import { COMES, GOES, THINGS, along, alongTakes, boarding, coming, engineOf, eyeAt, farOf, going, hillsAt, layoutOf, lineAt, wagonsOf } from './layout.js';
+import { COMES, FREIGHT, GOES, THINGS, along, alongTakes, boarding, coming, engineOf, eyeAt, farOf, going, handed, hillsAt, layoutOf, lineAt, wagonsOf } from './layout.js';
 
 const HILLS = { art: 'builder/back-forest', near: 'station/water-near', wide: 1904, high: 1408, horizon: 1019 }; // the lake of the forest land (scripts/build-builder-lands.py), and how it goes on towards the child (scripts/paint-near-lake.py)
 const COUNTED_MS = 700, TICKET_MS = 1500, SPARKS_MS = 1900, ABOARD_MS = 1700, BOARD_SECONDS = 1.1, BACK_SECONDS = 1.6, STILL_MS = 66, ASIDE = 0.09, SPARKS = 26; // ASIDE: metres the eye moves when the child looks aside
@@ -61,7 +63,7 @@ export async function openStation({ friend, grade, load = 0 }) {
             return hangUp(layer, art, how);
         });
         if (haze) hills.append(haze);
-        const comes = TRAINS[dayOf(Date.now()) % TRAINS.length], sizes = { ...THINGS, train: engineOf(comes) }, wagons = wagonsOf(comes, journey.wagons);
+        const comes = TRAINS[dayOf(Date.now()) % TRAINS.length], freight = Object.fromEntries(FREIGHT.map(({ art, shape, ...at }) => [`freight-${art}`, { ...at, y: 0, high: at.wide / shape }])), sizes = { ...THINGS, ...freight, train: engineOf(comes) }, wagons = wagonsOf(comes, journey.wagons);
         const spot = element('div', 'station-thing station-dragon'), train = element('div', 'station-thing station-train');
         const part = (name, ending) => Object.assign(element('img', `station-${name}`), { src: artPath(`station/${comes.art}${ending}`), alt: '' });
         const counts = wagons.map((_, i) => element('b', 'station-count', String(i + 1))), hung = wagons.map(({ x, wide: across, high }, i) => {
@@ -71,10 +73,12 @@ export async function openStation({ friend, grade, load = 0 }) {
             return wagon;
         });
         train.append(...hung.reverse(), part('mirror', ''), part('mirror station-glow', '-glow'), part('engine', ''), part('glow', '-glow'));
-        const things = { platform: element('div', 'station-thing station-platform'), clock: createClock(journey.now), board: createBoard(journey, picked, isWinter(sky)), dragon: spot, rails: element('div', 'station-thing station-rails'), train };
+        const waits = Object.fromEntries(FREIGHT.map(({ art }) => { const one = element('div', 'station-thing station-freight'); one.append(Object.assign(element('img'), { src: artPath(`things/supply-${art}`), alt: '' })); return [`freight-${art}`, one]; }));
+        const things = { platform: element('div', 'station-thing station-platform'), ...waits, clock: createClock(journey.now), board: createBoard(journey, picked, isWinter(sky)), dragon: spot, rails: element('div', 'station-thing station-rails'), train };
         world.append(...Object.values(things));
         if (lies) painted.push(Promise.resolve(addressIn('market/platform', 'thing')).then((address) => { things.platform.style.backgroundImage = `url(${address})`; }));
-        screen.append(hills, world, front, header, says, ticket);
+        const scene = createNearer(hills, world);
+        screen.append(scene.node, front, header, says, ticket);
         document.body.append(screen);
         const live = friend ? mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right', look: 'child', place: { name: 'river', much: LIGHTS[time].thrown } }) : null;
 
@@ -120,6 +124,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         }
         /** The sparks fly into the train, it begins to shine, and all get in. */
         function trainFilled() {
+            rest();
             emit('station:sparks');
             screen.classList.add('filled');
             sparks();
@@ -143,11 +148,23 @@ export async function openStation({ friend, grade, load = 0 }) {
 
         // ---------- the place ----------
         let place = null, sent = null, since = 0, aboard = null, wide = 0, clock = 0, walks = null, spare = 0; // sent: 'comes' or 'goes', since: when, s; aboard: when the dragon got in; walks: { from: when the eye began to go along the train, far: metres }; spare: px of the hills beside the window
-        const eye = { back: 0, from: null };
+        const eye = { back: 0, from: null, hand: 0, left: null }; // hand: metres it was drawn aside, left: when it began to go back from there
+        const handOf = () => (eye.left === null ? eye.hand : eye.hand * (1 - soft(calm() ? 1 : Math.min(1, (clock - eye.left) / BACK_SECONDS))));
+        /** Something happens at the middle of the platform: the eye goes back there. */
+        function rest() { scene.rest(); if (eye.left === null) eye.left = clock; }
+        const letGrip = gripPicture(scene.node, {
+            may: () => !over && !walks && sent !== 'goes' && aboard === null,
+            move(from, to, times) {
+                if (scene.move(from, to, times)) return;
+                Object.assign(eye, { hand: handed(handOf(), to[0] - from[0], place), left: null });
+                loop.wake();
+            },
+        });
         const move = {
             train(what) { sent = what; since = clock; },
-            back() { eye.from = clock; },
+            back() { eye.from = clock; rest(); },
             along() {
+                rest();
                 const { scale, x } = eyeAt(place, { back: 1 })({ x: 0, y: 0, z: sizes.train.z }), last = wagons.at(-1);
                 walks = { from: clock, far: farOf(sizes.train.x - sizes.train.wide / 2 + last.x + last.wide, (wide * (place.across ? 0.94 : 0.97) - x) / scale) };
                 return walks.far;
@@ -169,7 +186,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         const lean = createLean();
         function paint(seconds) {
             const away = eye.from === null ? 0 : calm() ? 1 : Math.min(1, (clock - eye.from) / BACK_SECONDS), rolls = clock - since;
-            const aside = lean.at(seconds) * ASIDE + (walks ? along(clock - walks.from, walks.far) : 0), off = sent === 'comes' ? (calm() ? 0 : coming(rolls)) : sent === 'goes' ? going(rolls) : 60, hops = aboard === null ? 0 : Math.min(1, (clock - aboard) / BOARD_SECONDS), key = `${away} ${aside.toFixed(3)} ${off} ${hops}`;
+            const aside = handOf() + lean.at(seconds) * ASIDE + (walks ? along(clock - walks.from, walks.far) : 0), off = sent === 'comes' ? (calm() ? 0 : coming(rolls)) : sent === 'goes' ? going(rolls) : 60, hops = aboard === null ? 0 : Math.min(1, (clock - aboard) / BOARD_SECONDS), key = `${away} ${aside.toFixed(3)} ${off} ${hops}`;
             if (key === shown) return STILL_MS;
             shown = key;
             const at = eyeAt(place, { back: soft(away), x: aside }), lower = lineAt(place, soft(away)) - place.horizon;
@@ -196,6 +213,7 @@ export async function openStation({ friend, grade, load = 0 }) {
             if (over) return;
             over = true;
             dry();
+            letGrip();
             watcher.disconnect();
             stopMoving();
             loop.stop();

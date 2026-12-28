@@ -12,7 +12,9 @@
 .station-thing { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .station-thing[hidden] { display: none; }
 .station-thing > img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.station :is(.station-platform, .station-clock, .station-board, .station-rails) { filter: var(--light-things, none); }
+/* what waits to be sent away: it stands on the boards, darker under it */
+.station-freight::before { content: ''; position: absolute; inset: 82% -8% -7%; border-radius: 50%; background: radial-gradient(closest-side, rgb(30 20 14 / 0.6), transparent); }
+.station :is(.station-platform, .station-freight, .station-clock, .station-board, .station-rails) { filter: var(--light-things, none); }
 
 /* boards on posts; under them it is dark, and they mirror themselves in the water */
 .station-platform { background: url(/art/market/platform.webp) 50% 0 / calc(2.5 * var(--metre)) 100% repeat-x; }
