@@ -220,7 +220,7 @@ button:disabled { opacity: 0.7; }
 .sign-board:has(> .sign-row)::before { content: ''; position: absolute; z-index: -2; inset: var(--rope) 0 0; border: 1px solid transparent; border-image: var(--frame-label); background: #c79f69 padding-box; }
 /* stretched over so large a board the cracks of the small plank would run through the words: between its ends they are worn away */
 .sign-board:has(> .sign-row)::after { content: ''; position: absolute; z-index: -1; inset: calc(var(--rope) + 13px) 16px 15px 20px; border-radius: 12px; background: #c69f69; box-shadow: 0 0 9px 7px #c69f69; }
-.sign-row { flex: 0 0 100%; }
+.sign-row { flex: 0 0 100%; min-width: 0; } /* never wider than the board, however long a line in it is */
 @media (min-aspect-ratio: 1/1) { .sign-row { flex-basis: auto; } }
 /* a narrow window: all that the way out leaves of its width */
 @media (max-width: 620px) { .top-signs:has(.sign-row) { grid-template-columns: auto minmax(0, 1fr); } .top-signs:has(.sign-row) > .sign-board { justify-self: center; } }

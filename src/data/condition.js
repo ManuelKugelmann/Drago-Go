@@ -1,10 +1,10 @@
 // The words for how a dragon is doing (care/condition.js).
 
-/** By how far it has grown, 0..1. */
+/** By how far it has grown, 0..1; said after its kind ("Feuerdrache · jung"), so a word is enough. */
 export const AGES = [
-    { below: 0.34, name: 'Drachenkind' },
-    { below: 0.78, name: 'junger Drache' },
-    { below: Infinity, name: 'großer Drache' },
+    { below: 0.34, name: 'klein' },
+    { below: 0.78, name: 'jung' },
+    { below: Infinity, name: 'groß' },
 ];
 
 /** What it is like by nature (NATURES in dragonMoods.js). */

@@ -5,9 +5,9 @@ import { natureOf } from '../dragons/canvas.js';
 import { OUTLINES } from '../kit/outlines.js';
 import { element } from './dom.js';
 
-/** -> { about: the line under its name, node: the bars, show(resident, now) -> its days with the child, in words } */
-export function conditionRow() {
-    const about = element('p', 'condition-about'), node = element('div', 'condition');
+/** kind: what sort of dragon, in words. -> { about: the line under its name, node: the bars, show(resident, now) -> its days with the child, in words } */
+export function conditionRow(kind) {
+    const about = element('p', 'condition-about'), age = element('span', 'condition-age'), node = element('div', 'condition');
     const rows = NEEDS.map(({ id, mark, word }) => {
         const row = element('span', 'condition-need'), bar = element('span', 'base-bar'), fill = element('span');
         row.setAttribute('role', 'img');
@@ -22,7 +22,8 @@ export function conditionRow() {
         node,
         show(resident, now) {
             const state = conditionOf(resident, natureOf(resident.friend), now);
-            about.textContent = `${state.age} · ${state.nature}`;
+            age.textContent = `${state.age} · `;
+            about.replaceChildren(`${kind} · `, age, state.nature);
             for (const { id, word, row, fill } of rows) {
                 const have = Math.round(state.needs[id]);
                 row.setAttribute('aria-label', `${word}: ${have} von 100`);

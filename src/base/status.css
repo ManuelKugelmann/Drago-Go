@@ -7,7 +7,8 @@
 /* the ribbon hangs from a nail at the right edge; the lines beside it leave it room */
 .status-rows .ribbon { position: absolute; z-index: 1; top: -4px; right: -14px; pointer-events: auto; }
 .base .status-rows .base-growth { margin-right: 26px; pointer-events: auto; }
-.condition-about { flex: 1 0 100%; box-sizing: border-box; margin: 0; padding-right: 30px; overflow: hidden; font-size: 14.5px; font-weight: 600; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
+.condition-about { flex: 1 0 100%; box-sizing: border-box; margin: 0; padding-right: 30px; overflow: hidden; font-size: min(14.5px, 3.7vw); font-weight: 600; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 480px) { .condition-age { display: none; } } /* no room for it, and the bar under it tells how far it has grown */
 /* what it needs: five times a mark and a bar, all of one width */
 .condition { display: flex; flex: 1 0 100%; gap: 8px; }
 .condition-need { display: flex; flex: 1 1 0; align-items: center; gap: 3px; min-width: 0; color: #fff6df; }
