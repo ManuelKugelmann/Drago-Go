@@ -2,7 +2,8 @@
 import './slice.css';
 import { BOWLS, NEEDED, createOrders, isWon, missedWords } from './rules.js';
 import { advance, beginStroke, createRun, crosses, cut } from './sim.js';
-import { createScene, drawScene, fitScene, inSight, lanesFor, nextBowl, signOf, splash, spotOf, trace, warm } from './scene.js';
+import { dropPictures, fetchPictures } from './pictures.js';
+import { createScene, drawScene, fitScene, inSight, lanesFor, nextBowl, seenAt, signOf, splash, spotOf, trace, warm } from './scene.js';
 import { again, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
 import { createLoop } from '../../loop.js';
@@ -67,14 +68,13 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
             if (note.missed.length) say(missedWords(note.missed));
         }
         if (note.kind !== 'end') return;
-        loop.stop();
-        sizes.disconnect();
+        rest();
         const won = isWon(run.made), of = `${run.made} von ${BOWLS} Schüsseln voll`;
         finish(won, won ? `${of}. Das gibt Obstsalat! ${friend.name} freut sich.` : `${of}. Mit ${NEEDED} gibt es Obstsalat. Nochmal?`);
     }
 
     function picture(ms, anew) {
-        if (!canvas.isConnected) { loop.stop(); sizes.disconnect(); return; } // the game was closed
+        if (!canvas.isConnected) { rest(); return; } // the game was closed
         const dt = pacer.due(ms);
         if (dt === null) return;
         if (!anew && pace.add(pacer.gap)) fit();
@@ -84,6 +84,13 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
         if (!run.done) drawScene(scene, run, dt);
     }
     const loop = createLoop(picture, () => covered(canvas)), sizes = new ResizeObserver(fit);
+
+    function rest() {
+        loop.stop();
+        sizes.disconnect();
+        dropPictures(scene.art);
+        scene.art = {};
+    }
 
     // ---- the finger ----
     let last = null, moved = 0;
@@ -125,6 +132,11 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
 
     sizes.observe(canvas);
     fit();
+    fetchPictures(seenAt(scene)).then((pictures) => {
+        if (run.done || !canvas.isConnected) { dropPictures(pictures); return; }
+        scene.art = pictures;
+        fit();
+    });
     canvas.focus({ preventScroll: true });
     loop.start();
 }

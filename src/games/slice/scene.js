@@ -16,7 +16,7 @@ const canvasOf = (side) => Object.assign(document.createElement('canvas'), { wid
 const smooth = (u) => u * u * (3 - 2 * u), within = (u) => Math.max(0, Math.min(1, u));
 
 export function createScene(canvas) {
-    return { canvas, ctx: canvas.getContext('2d'), width: 0, height: 0, ratio: 1, radius: 50, top: 0, trail: [], drops: [], flashes: [], faces: new Map(), skins: new Map(), wholes: new Map(), halves: new Map(), bowl: null, pile: [], old: null, slid: 9, level: 0 };
+    return { canvas, ctx: canvas.getContext('2d'), width: 0, height: 0, ratio: 1, radius: 50, top: 0, trail: [], drops: [], flashes: [], faces: new Map(), skins: new Map(), wholes: new Map(), halves: new Map(), art: {}, bowl: null, pile: [], old: null, slid: 9, level: 0 };
 }
 
 /** width, height in the game's own px; ratio: device pixels for one of them; top: down to there stand head and sign. */
@@ -29,10 +29,13 @@ export function fitScene(scene, { width, height, ratio, top, level }) {
     scene.bowl = ['back', 'front'].map((part) => {
         const px = scene.bowlWide * ratio, picture = canvasOf(px * 2.2), ctx = picture.getContext('2d');
         ctx.setTransform(px, 0, 0, px, px * 1.1, px * 0.4);
-        paintBowl(ctx, part);
+        paintBowl(ctx, part, scene.art[`bowl-${part}`]);
         return picture;
     });
 }
+
+/** So many pixels across the picture of a fruit is seen at the most. */
+export const seenAt = (scene) => Math.ceil(scene.radius * Math.max(...DEPTHS) * scene.ratio * PAD * 2);
 
 /** So many fruits fit side by side. */
 export const lanesFor = (width, height) => Math.max(2, Math.min(5, Math.floor(width / (Math.max(40, Math.min(width / 6.4, height / 8.2, 84)) * 2.05))));
@@ -55,12 +58,12 @@ function picture(scene, r, paint) {
 
 const faceOf = (scene, one, r, guest = true) => {
     const right = one.item.right, key = `${one.kind}${right || `rotten${guest}`}${one.depth}`;
-    if (!scene.faces.has(key)) scene.faces.set(key, picture(scene, r, (ctx) => paintFace(ctx, one.kind, right, guest)));
+    if (!scene.faces.has(key)) scene.faces.set(key, picture(scene, r, (ctx) => paintFace(ctx, one.kind, right, guest, scene.art[`${one.kind}-cut`])));
     return scene.faces.get(key);
 };
 const wholeOf = (scene, one, r) => {
     const key = `${one.kind}${one.depth}`;
-    if (!scene.skins.has(key)) scene.skins.set(key, picture(scene, r, (ctx) => paintWhole(ctx, one.kind)));
+    if (!scene.skins.has(key)) scene.skins.set(key, picture(scene, r, (ctx) => paintWhole(ctx, one.kind, scene.art[one.kind])));
     if (!scene.wholes.has(one.id)) scene.wholes.set(one.id, picture(scene, r, (ctx, px) => { ctx.drawImage(scene.skins.get(key), -PAD, -PAD, PAD * 2, PAD * 2); paintLabel(ctx, one.item.text, FONT, px); }));
     return scene.wholes.get(one.id);
 };

@@ -1,4 +1,4 @@
-// "Obstsalat": the fruit, painted in code once per size: from outside, cut open, and cut open when it was a wrong one (rotten, with a guest).
+// "Obstsalat": the fruit, painted once per size, out of a picture (pictures.js) or in code: from outside, cut open, and cut open when it was a wrong one (rotten, with a guest).
 // As everything else in the game: a thin warm line, the shade laid on in flat brushed tones, dull skin. The light comes from the upper left. A radius is 1 in here.
 const TURN = Math.PI * 2;
 // skin: light, middle, dark; flesh: middle, rim; juice: what splashes
@@ -11,6 +11,9 @@ const LOOKS = {
     lemon: { skin: ['#f7e7a2', '#e2c257', '#b38e3c'], flesh: ['#f7e27a', '#fbf3c8'], juice: '#f5e06a', rx: 1.12, ry: 0.93 },
     peach: { skin: ['#fad9ac', '#e5a373', '#b96a52'], flesh: ['#f8c878', '#f5dba0'], juice: '#f6bd6c', rx: 1.03, ry: 1 },
 };
+export const KINDS = Object.keys(LOOKS);
+// The pictures: half as wide as so many radii; the bowl: its middle and how large its picture is, counted in half its own width.
+const HALF = 240 / 170, BOWL = { x: 240 / 230, y: 64 / 230, wide: 480 / 230, high: 264 / 230 };
 const ROTTEN = { flesh: ['#7d6a48', '#59482f'], juice: '#8a7a4c' };
 export const juiceOf = (kind, right) => (right ? LOOKS[kind].juice : ROTTEN.juice);
 
@@ -151,8 +154,9 @@ function brushed(ctx, [light, , dark], hand) {
     ctx.globalAlpha = 1;
 }
 
-/** A fruit from outside. */
-export function paintWhole(ctx, kind) {
+/** A fruit from outside. art: its picture, if there is one */
+export function paintWhole(ctx, kind, art) {
+    if (art) { ctx.drawImage(art, -HALF, -HALF, HALF * 2, HALF * 2); return; }
     const { skin } = LOOKS[kind], hand = handOf(kind), dull = kind === 'kiwi' || kind === 'peach';
     ctx.save();
     outline(ctx, kind);
@@ -257,8 +261,22 @@ function rot(ctx, hand, guest) {
     ctx.stroke();
 }
 
-/** A fruit cut open, seen from the front. right: a good one, else rotten; guest: with the caterpillar. */
-export function paintFace(ctx, kind, right, guest = true) {
+/** A fruit cut open, seen from the front. right: a good one, else rotten; guest: with the caterpillar. art: the picture of a good one */
+export function paintFace(ctx, kind, right, guest = true, art = null) {
+    if (art) {
+        ctx.drawImage(art, -HALF, -HALF, HALF * 2, HALF * 2);
+        if (right) return;
+        ctx.save();
+        outline(ctx, kind, 0.95);
+        ctx.clip();
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = '#b79c74';
+        ctx.fillRect(-1.3, -1.3, 2.6, 2.6);
+        ctx.globalCompositeOperation = 'source-over';
+        rot(ctx, handOf(`${kind}in`), guest);
+        ctx.restore();
+        return;
+    }
     const { skin, flesh } = LOOKS[kind], [middle, rim] = right ? flesh : ROTTEN.flesh, hand = handOf(`${kind}in`);
     ctx.save();
     outline(ctx, kind);
@@ -311,8 +329,9 @@ export function paintLabel(ctx, text, font, px) {
     ctx.restore();
 }
 
-/** A wide bowl of turned wood, seen a little from above: its middle at 0, 0, half as wide as 1. part: 'back' (inside and far rim) or 'front'. */
-export function paintBowl(ctx, part) {
+/** A wide bowl of turned wood, seen a little from above: its middle at 0, 0, half as wide as 1. part: 'back' (inside and far rim) or 'front'. art: the picture of that part */
+export function paintBowl(ctx, part, art) {
+    if (art) { ctx.drawImage(art, -BOWL.x, -BOWL.y, BOWL.wide, BOWL.high); return; }
     const RIM = 0.2;
     if (part === 'back') {
         const inside = ctx.createLinearGradient(-1, 0, 1, 0);
