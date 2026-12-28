@@ -1,4 +1,4 @@
-"""What the kitchen buys, one piece of each: public/art/goods/<name>.webp. Drawn as SVG and brushed over (cel.py), so that the basket holds what stands on the slate.
+"""What the kitchen buys, food and tools, one piece of each: public/art/goods/<name>.webp. Drawn as SVG and brushed over (cel.py), so that the basket holds what stands on the slate.
 
 Usage: python scripts/draw-goods.py [folder]
 Cheese, honey and nuts are there already: public/art/things/{supply-cheese,supply-honey,food-nut}.webp.
@@ -98,7 +98,51 @@ def pretzel():
     return line(rope, edge('#a8622e'), 14.6, 1) + line(rope, '#a8622e', 12, 1) + f'<g transform="translate(-1.4 -1.8)">{line(rope, "#d79a58", 5, 0.75)}</g>' + line('M58 66L68 79M42 66L32 79', '#ecc890', 2.4, 0.8) + salt
 
 
-GOODS = (lemon, apple, pear, egg, onion, carrot, cherry, mushroom, bread, butter, milk, juice, pesto, pretzel)
+def pan():
+    handle = 'M69 40L92 9Q97 4 99.500 9Q100 12 97 16L76 47Z'
+    return solid(handle, '#7a5236', grain(0.2, 0.05, 0.3, 4), 0.3) + solid('M62 47L70 37L79 44L72 54Z', '#6d7177') + solid(oval(41, 62, 38, 31), '#5d6269') + solid(oval(41, 60.5, 32, 25.5), '#454a52', soft('M14 56Q24 36 48 36Q34 48 28 72Z', '#aab4bc', 0.35, 4) + soft('M52 84Q70 74 71 56Q80 80 58 90Z', '#d3a878', 0.22, 4))
+
+
+def kettle():
+    copper = '#b87448'
+    return line('M27 38Q26 6 50 6Q74 6 73 38', edge('#6b4a34'), 7.4, 1) + line('M27 38Q26 6 50 6Q74 6 73 38', '#6b4a34', 5, 1) + solid('M80 68Q90 60 90 46L99 41Q100 66 84 82Z', copper) + solid('M50 32Q84 34 88 66Q89 86 76 93H24Q11 86 12 66Q16 34 50 32Z', copper, soft('M20 66Q22 44 42 38Q32 56 34 84Z', '#f6d6b0', 0.6, 4) + line('M13 76Q50 84 87 76', '#6e3c26', 1.3, 0.45)) + solid('M33 36Q36 26 50 26Q64 26 67 36Q50 41 33 36Z', copper) + solid(oval(50, 23, 5), '#6b4a34')
+
+
+def jug():
+    cream, blue = '#dfd6bf', '#6d8797'
+    return line('M70 36Q95 34 92 58Q89 78 71 78', edge(cream), 9.6, 1) + line('M70 36Q95 34 92 58Q89 78 71 78', cream, 7, 1) + solid('M24 14L10 12Q12 24 26 34Q28 42 22 54Q14 76 24 93H70Q80 76 72 54Q66 40 70 14Q48 20 24 14Z', cream, fill('M0 58Q46 66 100 58V67Q46 75 0 67Z', blue, 0.75) + line('M0 72Q46 80 100 72', blue, 1.6, 0.6) + soft('M24 52Q30 40 34 26Q36 54 32 86H24Z', '#ffffff', 0.5, 3), 0.28) + solid('M10 12Q24 7 44 8Q64 8 70 14Q50 21 24 16.500Z', mix(cream, '#7a6a54', 0.45), '', 0.3)
+
+
+def balance():
+    brass, wood = '#c09a4e', '#8d6140'
+    bowl = lambda x: line(f'M{x} 27L{x - 15} 56M{x} 27L{x + 15} 56', '#4e3a22', 1.7, 1) + solid(f'M{x - 18} 55H{x + 18}Q{x + 14} 68 {x} 68Q{x - 14} 68 {x - 18} 55Z', brass)
+    return solid('M46.500 18H53.500V84H46.500Z', brass) + bowl(21) + bowl(79) + solid('M18 27Q34 14 50 20Q66 14 82 27Q66 23 50 28Q34 23 18 27Z', brass) + solid(oval(50, 14, 5.5), brass) + solid('M26 93Q26 82 40 81H60Q74 82 74 93Z', wood, grain(0.05, 0.4, 0.35, 3))
+
+
+def apron():
+    cloth, stripe = '#6f8a94', '#e6dcc2'
+    check = ''.join(line(f'M{x} 0Q{x + 3} 50 {x - 2} 100', stripe, 1.8, 0.55) for x in range(12, 96, 9))
+    return line('M30 34Q26 8 48 9Q70 8 68 34', edge(stripe), 5.4, 1) + line('M30 34Q26 8 48 9Q70 8 68 34', stripe, 3.2, 1) + line('M78 56Q95 52 92 70Q90 82 97 90', edge(stripe), 5.4, 1) + line('M78 56Q95 52 92 70Q90 82 97 90', stripe, 3.2, 1) + solid('M26 30Q48 36 72 30L76 50Q90 56 87 74L82 93Q48 97 14 92L10 74Q8 56 22 50Z', cloth, check + soft('M58 34Q70 62 60 94L88 94L90 50Z', '#243640', 0.35, 5) + line('M12 74Q48 82 86 74', edge(cloth), 1.2, 0.5)) + solid('M33 58Q48 62 64 58L62 78Q48 84 35 78Z', mix(cloth, stripe, 0.35), line('M34 63Q48 67 63.500 63', edge(cloth), 1, 0.6))
+
+
+def tin():
+    steel = '#a9834f'
+    ribs = ''.join(line(f'M{50 + d} 40Q{50 + d * 0.98} 64 {50 + d * 0.74} 88', '#5f4224', 1.5, 0.5) + line(f'M{52.4 + d} 41Q{52.4 + d * 0.98} 64 {52.4 + d * 0.74} 87', '#f2d9a4', 1.3, 0.45) for d in (-31, -20, -8, 4, 16, 27))
+    return solid('M9 36Q50 48 91 36Q88 66 76 86Q50 95 24 86Q12 66 9 36Z', steel, ribs) + solid(oval(50, 33, 44, 13), steel) + solid(oval(50, 34, 38, 10), mix(steel, '#3a2414', 0.5)) + solid('M42 40Q42 22 50 22Q58 22 58 40Q50 44 42 40Z', steel)
+
+
+def plank():
+    form = 'M43 6Q50 2 57 6Q62 10 59 20Q58 27 68 28Q82 29 82 41V84Q82 95 71 95H29Q18 95 18 84V41Q18 29 32 28Q42 27 41 20Q38 10 43 6Z'
+    return solid(form, '#b88a56', grain(0.32, 0.03, 0.5, 6, '#6a4222') + ''.join(line(p, '#7a4e2a', 1, 0.45) for p in ('M34 32Q30 60 36 94', 'M50 30Q55 60 48 94', 'M67 32Q63 62 70 94', 'M58 46Q66 56 57 68'))) + solid(oval(50, 12, 3.6), '#5a3a22')
+
+
+def herbs():
+    clay = '#b06a48'; stems = ''.join(line(f'M50 62Q{50 + a * 0.3} {50 + b * 0.3} {50 + a} {50 + b}', '#5e7a3e', 2, 1) for a, b in ((-26, -16), (-13, -32), (2, -40), (16, -31), (27, -14)))
+    leaves = ''.join(leaf(50 + x, 50 + y, long, 11, turn, mix('#6f9148', '#b3c06a', tone)) for x, y, long, turn, tone in ((-22, -12, 22, -74, 0), (-14, -8, 18, -118, 0.2), (-10, -26, 20, -48, 0.35), (-15, -30, 17, -8, 0.1), (1, -30, 19, -30, 0.2), (2, -28, 20, 32, 0.45), (2, -36, 14, 4, 0.3), (14, -28, 20, 46, 0.05), (18, -30, 15, 6, 0.4), (23, -12, 22, 74, 0.25), (13, -8, 18, 116, 0), (0, -8, 18, -20, 0.3), (4, -8, 17, 36, 0.12)))
+    return stems + leaves + solid('M24 62H76L69 93Q50 98 31 93Z', clay, soft('M30 66Q36 64 40 64L42 94H33Z', '#f0c29c', 0.5, 3)) + solid('M20 52Q50 58 80 52V63Q50 69 20 63Z', clay)
+
+
+GOODS = (lemon, apple, pear, egg, onion, carrot, cherry, mushroom, bread, butter, milk, juice, pesto, pretzel, pan, kettle, jug, balance, apron, tin, plank, herbs)
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True); total = 0
     for name, picture in painted([(one.__name__, one()) for one in GOODS], PX, 0.12).items():
