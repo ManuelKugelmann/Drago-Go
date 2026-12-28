@@ -162,6 +162,7 @@ export async function openLessons({ friend, grade, practise }) {
         const still = hangAmbient($('.lessons-place'), PLACE, { size: PAINTED });
         document.body.append(screen);
         const live = mountDragon($('.lessons-dragon'), friend, { mood: 'curious', growth: friend.growth, ground: true, look: 'child', place: { name: 'library', much: 1 } });
+        live.feel($('.lessons-dragon'), undefined, { quiet: () => busy || Boolean($('.page-turning')) }); // poked and stroked
         read();
         shelf();
         measure();
