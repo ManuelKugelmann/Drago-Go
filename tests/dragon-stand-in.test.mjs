@@ -11,7 +11,7 @@ test('every kind with a form has one for every way to rest, light and of the rig
     for (const species of Object.keys(KIND_FORMS)) for (const cell of ['stand', 'sit', 'sleep', 'blink', 'hungry']) {
         const bytes = new Uint8Array(readFileSync(new URL(`../public/art/dragons/${wayOf(cell).in}/${species}.webp`, import.meta.url)));
         assert.deepEqual([...packedSize(bytes)].slice(0, 2), [DRAWN.wide * wayOf(cell).share, DRAWN.high * wayOf(cell).share], species);
-        assert.ok(bytes.length < 16000, `${species}: ${bytes.length}`);
+        assert.ok(bytes.length < 36_000, `${species}: ${bytes.length}`);
     }
 });
 

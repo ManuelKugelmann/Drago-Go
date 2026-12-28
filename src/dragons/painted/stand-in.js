@@ -6,7 +6,7 @@ import { shadeOn } from './berry.js';
 import { tallOf } from './body.js';
 
 /** How it is drawn in the picture: px (those of resting ones are smaller: `share`), shares of its height, how much it has grown. */
-export const DRAWN = { wide: 480, high: 320, floor: 0.91, height: 0.85, growth: 0.35 };
+export const DRAWN = { wide: 960, high: 640, floor: 0.91, height: 0.85, growth: 0.35 };
 /** cell (motion.js) -> where its pictures are, where its head is, from its feet, and how wide its shadow: shares of its height */
 const WAYS = { stand: { in: 'standing', share: 1, head: [0.13, 0.74], wide: 0.3 }, sit: { in: 'sitting', share: 0.75, head: [0.13, 0.6], wide: 0.32 }, sleep: { in: 'lying', share: 0.75, head: [0.4, 0.12], wide: 0.5 } };
 export const wayOf = (cell) => WAYS[{ blink: 'stand', hungry: 'sit' }[cell] ?? cell];
