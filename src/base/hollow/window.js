@@ -12,7 +12,7 @@ const DRAGON = 140; // units: before a large opening a dragon is no higher than 
 const START = [0.47, 1]; // shares of the picture: where one comes in
 const FIRST = 1.55; // and how much nearer than the whole of it: so large that one sees through every opening what is in there
 const END = [Math.min(0, ...HOLLOW.wings.map(({ across }) => across[0])), Math.max(1, ...HOLLOW.wings.map(({ across }) => across[1]))]; // shares of the picture: where its wings end, as far to the left as to the right
-const LETTERS = { px: 11, units: 17 }; // on its signs: px at least as they are seen first, and how high they are painted
+const LETTERS = { px: 14, units: 21.6 }; // on its signs: px at least as they are seen first, and how high they are painted
 
 /** How high a dragon stands before an opening, units. */
 export const dragonHigh = ({ half, high }) => Math.min(high, half * 2, DRAGON);

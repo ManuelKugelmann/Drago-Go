@@ -65,3 +65,17 @@ export function plantsIn({ wide, deep }, count, seed) {
         return { x: ((i + 0.5) / many - 0.5) * inside + shake(n, 0.05), z: (row ? 0.28 : -0.18) * deep + shake(n + 3, 0.05), size: 1 + shake(n + 5, 0.1), turned: (n + seed) % 2 === 1 };
     }));
 }
+
+const AIR = 6; // px between two signs and to the edge of the window
+/**
+ * So far aside (px) goes each sign, so that none is cut off by the window or lies on its neighbour.
+ * signs: [{ x: its middle, y, wide, tall }], wide: of the window. -> [px], in the same order
+ */
+export function signsApart(signs, wide) {
+    const at = signs.map(({ x }) => x), order = signs.map((_, i) => i).sort((a, b) => signs[a].x - signs[b].x);
+    const level = (a, b) => Math.abs(signs[a].y - signs[b].y) < Math.max(signs[a].tall, signs[b].tall); // beside each other, not one below the other
+    const apart = (a, b) => (signs[a].wide + signs[b].wide) / 2 + AIR;
+    order.forEach((i, n) => { at[i] = Math.max(at[i], AIR + signs[i].wide / 2, ...order.slice(0, n).filter((j) => level(i, j)).map((j) => at[j] + apart(i, j))); });
+    [...order].reverse().forEach((i, n, back) => { at[i] = Math.min(at[i], wide - AIR - signs[i].wide / 2, ...back.slice(0, n).filter((j) => level(i, j)).map((j) => at[j] - apart(i, j))); });
+    return at.map((x, i) => Math.round(x - signs[i].x));
+}

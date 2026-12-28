@@ -40,7 +40,7 @@
     position: absolute;
     left: 50%;
     bottom: 0;
-    translate: -50% 0;
+    translate: calc(-50% + var(--aside, 0px)) 0; /* signsApart in layout.js */
     display: flex;
     gap: 7px;
     padding: 4px 8px 5px;

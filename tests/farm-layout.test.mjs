@@ -10,7 +10,7 @@ import { EYE, HILL, TALL } from '../src/data/schoolway.js';
 import { bedMesh, heapAt } from '../src/farm/bed.js';
 import { beesAt } from '../src/farm/bees.js';
 import { flatBed } from '../src/farm/flat.js';
-import { basketAt, bedsIn, plantsIn, sitesAt } from '../src/farm/layout.js';
+import { basketAt, bedsIn, plantsIn, signsApart, sitesAt } from '../src/farm/layout.js';
 import { pouring, POURED } from '../src/farm/pour.js';
 import { hill } from '../src/scene3d/ground.js';
 
@@ -126,4 +126,13 @@ test('water and seed fall onto the bed and nowhere else, and are gone at the end
     }
     const [can] = pouring('water', 0.9, bed, 1), [other] = pouring('water', 0.9, bed, -1);
     assert.ok(can.what === 'can' && Math.abs(can.x + other.x) < 1e-9, 'the can goes to the other side for the other bed');
+});
+
+test('the price signs are neither cut off by the window nor on each other', () => {
+    const signs = [{ x: 45, y: 200, wide: 116, tall: 30 }, { x: 170, y: 204, wide: 86, tall: 30 }, { x: 248, y: 204, wide: 86, tall: 30 }, { x: 248, y: 400, wide: 86, tall: 30 }];
+    const at = signsApart(signs, 390).map((aside, i) => signs[i].x + aside);
+    assert.ok(at[0] - 58 >= 6 && at[2] + 43 <= 384);
+    assert.ok(at[1] - 43 >= at[0] + 58 + 5 && at[2] - 43 >= at[1] + 43 + 5);
+    assert.equal(at[3], 248, 'one far below stays');
+    assert.deepEqual(signsApart(signs.slice(1, 2), 390), [0]);
 });

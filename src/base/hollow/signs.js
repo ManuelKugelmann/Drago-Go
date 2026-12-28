@@ -38,7 +38,7 @@ export const spotOn = (world, relief, id, s, t) => { const [u, v] = onBoard(id, 
 
 // ---------- the words ----------
 
-const HIGH = 64, LETTERS = 0.6, SIDES = 0.4; // px of the board's height, share of it a letter takes, wood that stays free at either end (in heights of the board)
+const HIGH = 96, LETTERS = 0.76, SIDES = 0.3; // px of the board's height, share of it a letter takes, wood that stays free at either end (in heights of the board)
 const GAP = 0.5, STAR = 1; // between the word and what it costs, and room for the star, in letters
 const INKS = { day: ['#38230f', 'rgba(255,232,190,0.5)'], night: ['#ffe9b0', 'rgba(20,12,16,0.7)'] }; // burnt into the wood, light on its lower edge; at night they gleam a little
 

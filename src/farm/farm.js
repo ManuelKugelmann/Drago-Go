@@ -33,6 +33,7 @@ import { natureQuestion } from '../tasks/nature.js';
 import { showWork } from './effects.js';
 import { flatBed } from './flat.js';
 import { bubbleAt } from './bubble.js';
+import { signsApart } from './layout.js';
 import { createFarmPlace } from './place.js';
 import { lackLine, priceLabel, priceSign } from './prices.js';
 
@@ -128,12 +129,20 @@ export async function openFarm({ friend, grade }) {
                 button.replaceChildren(...(place ? [] : [thingPicture(BUILDS[id].art, 'farm-thing')]), ...(built ? [] : [priceSign(id, purse)]));
                 place?.site(id, built ? 'built' : 'open', id === fresh);
             }
+            hangPrices();
+        }
+        /** The price signs keep apart and inside the window. */
+        function hangPrices() {
+            const signs = [...sites.values()].map((button) => button.querySelector('.farm-price')).filter((sign) => sign?.offsetWidth);
+            const boxes = signs.map((sign) => { const site = sign.parentElement; return { x: site.offsetLeft + site.offsetWidth / 2, y: site.offsetTop + sign.offsetTop, wide: sign.offsetWidth, tall: sign.offsetHeight }; });
+            signsApart(boxes, screen.clientWidth).forEach((aside, i) => signs[i].style.setProperty('--aside', `${aside}px`));
         }
         function lay() {
             if (!place) return;
             for (const [id, button] of [...buttons, ...(yard.hidden ? [] : sites)]) { const { x, y, width, height } = place.boxOf(id); button.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`; }
             place.stand(place.dragonAt(here));
             point();
+            hangPrices();
         }
         /** How wide what the dragon says is in one line, px. */
         function wordsWide() {
