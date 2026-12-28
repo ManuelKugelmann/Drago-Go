@@ -189,6 +189,8 @@ uniform vec3 bellyTone, bellyShade; // its belly has a shade of its own
 uniform vec2 edge; // where its shade ends
 uniform float hand; // 1: its skin is laid on with a brush: so is its light
 uniform vec3 sun, warm, cool, lampAt[2], lampTone[2];
+uniform vec3 above, below, behind; // what its place throws back on it (data/surroundings.js)
+uniform float thrown; // how much of that, 0: nothing
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
@@ -199,7 +201,10 @@ ${LAID.known}${DABBED}
 ${LAMP}
 float litAt(vec3 n, float more) { return smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5 + more); }
 // In sun or shade, and by the lamps near by; darker towards its feet
-vec3 shone(vec3 c, vec3 n, vec3 shade, float lit) { return c * (mix(shade, warm, lit) * mix(.88, 1., smoothstep(0., .45, vAt.y)) + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1])); }
+vec3 shone(vec3 c, vec3 n, vec3 shade, float lit) {
+    vec3 round_ = mix(vec3(1.), mix(below, above, smoothstep(-.8, .7, n.y)), thrown * mix(1., .25, lit)); // most of it where the sun does not come
+    return c * (round_ * mix(shade, warm, lit) * mix(.88, 1., smoothstep(0., .45, vAt.y)) + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
+}
 // The shade of its belly is warmer. off: how unlike the tone of its belly it is
 vec3 shadeAt(float off) { return covered > 0. ? mix(cool, bellyShade, smoothstep(.21, .11, off) * smoothstep(headAt.y - .035, headAt.y - .075, vAt.y)) : cool; }
 #ifdef OWN
@@ -217,7 +222,7 @@ vec3 brushedOver(vec3 c, vec3 n, float sunny, float brushed, float snout) {
     if (brushed <= 0.) return c;
     float facing = max(0., dot(n, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]))), sky = smoothstep(-.1, .7, n.y);
     c *= 1. + brushed * 4. * sunny * (1. - sunny) * vec3(.10, .01, -.05);
-    c *= 1. - brushed * .22 * smoothstep(.62, .12, facing) * (1. - sky);
+    c *= mix(vec3(1. - brushed * .22 * smoothstep(.62, .12, facing) * (1. - sky)), behind, thrown * .6 * smoothstep(.58, .10, facing)); // and the light of what lies behind it comes round its edges
     c *= mix(vec3(1. + snout * .15 * smoothstep(.030, .010, abs(vAt.z)) * smoothstep(.0, .35, n.y)), vec3(.78, .62, .66), snout * .80 * smoothstep(.88, .45, facing) * (1. - .5 * sky));
     return c + c * brushed * .34 * (1. - .85 * smoothstep(.02, .10, vAt.x - headAt.x)) * smoothstep(.50, .10, facing) * sky * mix(warm, vec3(.92, 1., 1.12), .5);
 }

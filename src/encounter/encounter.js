@@ -344,7 +344,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
 
         document.body.append(sheet);
         showStars();
-        live = mountDragon(holder, dragon, { mood: 'curious', growth: dragon.growth ?? 0, ground: true, look: 'child', ...(light.sun === LIGHTS.day.sun ? {} : { sun: light.sun }), onPaint: (now, fresh) => {
+        live = mountDragon(holder, dragon, { mood: 'curious', growth: dragon.growth ?? 0, ground: true, look: 'child', place: { name: id, much: light.thrown }, ...(light.sun === LIGHTS.day.sun ? {} : { sun: light.sun }), onPaint: (now, fresh) => {
             if (playing || !stage) return 0;
             const rest = stage.painted(now, live?.glows(), fresh);
             if (!stage) return 0;

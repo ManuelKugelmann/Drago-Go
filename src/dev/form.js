@@ -6,14 +6,17 @@ import './form.css';
 import { PerspectiveCamera, Scene, LinearSRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { DRAGON_FORMS, MATCHED_FORMS } from '../data/dragonForms.js';
 import { deviceNote } from '../device.js';
+import { wildLook } from '../care/wild.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { createForm, loadForm } from '../dragons/form/form.js';
 import { lidsAt } from '../dragons/form/poses.js';
+import { coloursReady } from '../dragons/form/tint.js';
 import { openFormPlace } from './form-place.js';
 import { paceLine, paceOf } from './pace-note.js';
 
-const ALL = 'all', KINDS = 'kinds', BODIES = [['nach Bild', KINDS], ['Versuche', ALL], ...DRAGON_FORMS.map(({ file, name }) => [name, file]), ['wie bisher', null]];
+const GAME = 'game', ALL = 'all', KINDS = 'kinds', BODIES = [['wie im Spiel', GAME], ['nach Bild', KINDS], ['Versuche', ALL], ...DRAGON_FORMS.map(({ file, name }) => [name, file]), ['wie bisher', null]];
 const FINS = [['alle', Infinity], ['wenige', 2], ['keine', 0]]; // kinds of fins that are drawn
+const IN_GAME = 1024, GROWN = 1; // px of the painting there, and how grown they are here
 const PAINTINGS = [['2048', 2048], ['1024', 1024]]; // px of the side
 const ACTIONS = [['steht', 'stand'], ['geht', 'walk'], ['fliegt', 'fly']], MANY = [1, 4, 8, 16], AT_ONCE = 4; // so many kinds stand side by side
 const STEPS = [{ many: 1 }, { many: 4 }, { many: 8 }, { many: 16 }, { many: 16, brush: false }]; // what is measured, one after the other
@@ -39,7 +42,7 @@ export function openForm() {
     page.setAttribute('aria-modal', 'true');
     page.setAttribute('aria-label', 'Drache in 3D');
     stage.append(canvas, today);
-    const now = { body: KINDS, action: 'stand', many: 1, most: 2048, fins: Infinity, skin: true, brush: true, talk: false, page: 0 }, rows = [];
+    const now = { body: GAME, action: 'stand', many: 1, most: 2048, fins: Infinity, skin: true, brush: true, talk: false, page: 0 }, rows = [];
     let aim = 0.65, turn = aim, pitch = 0.2, held = null, facing = null, dragons = [], shared = [], painted = null, open = true, frame = 0, last = 0, clock = 0, gaps = [], spent = [], measured = '';
 
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -117,16 +120,20 @@ export function openForm() {
         const wanted = now.body, { most, fins, page: four } = now;
         empty();
         canvas.hidden = !wanted;
-        const files = wanted === ALL ? DRAGON_FORMS.map(({ file }) => file) : wanted === KINDS ? MATCHED_FORMS.slice(four * AT_ONCE, (four + 1) * AT_ONCE).map(({ file }) => file) : wanted ? [wanted] : [];
-        if (shared.key !== `${files} ${most} ${fins}`) {
-            const forms = await Promise.all(files.map((file) => loadForm(file, most, { fins })));
+        const files = wanted === ALL ? DRAGON_FORMS.map(({ file }) => file) : wanted === KINDS || wanted === GAME ? MATCHED_FORMS.slice(four * AT_ONCE, (four + 1) * AT_ONCE).map(({ file }) => file) : wanted ? [wanted] : [];
+        const key = `${wanted === GAME} ${files} ${most} ${fins}`;
+        if (shared.key !== key) {
+            const forms = await Promise.all(files.map((file) => (wanted === GAME ? loadForm(file, IN_GAME, { coarse: true }) : loadForm(file, most, { fins }))));
             if (!open || now.body !== wanted || now.most !== most || now.fins !== fins || now.page !== four) { for (const form of forms) form.dispose(); return; }
             for (const form of shared) form.dispose();
-            shared = Object.assign(forms, { key: `${files} ${most} ${fins}` });
+            shared = Object.assign(forms, { key });
         }
+        const many = wanted === ALL ? shared.length : exactly ? now.many : Math.max(now.many, shared.length), born = wanted === GAME ? Array.from({ length: many }, (_, i) => { const species = shared[i % shared.length].name, seed = i * 7919 + 13; return { species, seed, look: wildLook(seed, species) }; }) : [];
+        for (const dragon of born) await coloursReady(dragon);
+        if (!open || now.body !== wanted) return;
         empty();
         if (wanted) {
-            dragons = wanted === ALL ? shared.map((one) => createForm(one)) : Array.from({ length: exactly ? now.many : Math.max(now.many, shared.length) }, (_, i) => createForm(shared[i % shared.length]));
+            dragons = Array.from({ length: many }, (_, i) => createForm(shared[i % shared.length], born[i] ? { dragon: born[i], growth: GROWN, fine: true } : {}));
             for (const dragon of dragons) scene.add(dragon.group);
         } else painted = mountDragon(today, TODAY, { growth: 0.5, ground: true });
         apply();

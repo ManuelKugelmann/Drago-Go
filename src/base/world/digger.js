@@ -19,7 +19,7 @@ export function createDigger({ node, stage, friend, look, from }) {
     let at = from?.at ?? null, start = null, goal = null, since = 0, seconds = 0, facing = 'right', then = null, live = null;
     node.prepend(holder);
     holder.style.width = `${Math.round((MOST * ASPECT) / sceneRatio())}px`;
-    try { live = mountDragon(holder, friend, { ...look, ground: true, look: 'child', lively: true, sun: stage.sun }); } catch (error) { console.warn(error); }
+    try { live = mountDragon(holder, friend, { ...look, ground: true, look: 'child', lively: true, sun: stage.sun, place: stage.place }); } catch (error) { console.warn(error); }
     if (!live) { holder.remove(); return null; }
     const floor = () => parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || FLOOR;
     const turn = (to) => { if (to !== facing) live.set({ facing: facing = to }); };
