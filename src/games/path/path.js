@@ -12,7 +12,9 @@ import { lights } from '../../kit/lights.js';
 import { again, arrive, count as countTo, fly, land, right } from '../../motion.js';
 import { pause } from '../../pause.js';
 import { dragOver } from '../hand.js';
-import { BOARDS, COUNTED, GOAL_LINE, TRIES, drawnOut, isRight, isWon, lostLine, newRound, step, takenBack, totalOf, triesLine, whyWrong } from './rules.js';
+import { BOARDS, COUNTED, GOAL_LINE, TRIES, drawnOut, fitsOn, isNextTo, isRight, isWon, lostLine, newRound, step, takenBack, tooMuchLine, totalOf, triesLine, whyWrong } from './rules.js';
+import { closed } from '../../storage/learned.js';
+import { reachOf } from '../../tasks/reach.js';
 
 const PAUSE = 1500; // ms to look at a checked way
 const BACK = 110; // ms a cell when a wrong way rolls back
@@ -21,7 +23,7 @@ const SHOWN = 5000; // ms to look at the way shown; a tap goes on earlier
 
 export function start(stage, { friend, grade, random, say, glad, watch, finish, teach, leg = false }) {
     const many = leg ? 1 : BOARDS; // as a leg of a way it is one board: found, the way goes on
-    const round = newRound({ grade, random, many });
+    const round = newRound({ grade, random, many, most: reachOf(grade, closed()).most }); // class 1 stays within the numbers it has had
     let current = 0, found = 0, tries = 0, way = [0], locked = false, drawing = false;
     let missed = false; // the line under the board says why the last way was wrong, until the next step
     let jumped = false; // the line above says "Nur zum Nachbarfeld!", until the next step
@@ -56,7 +58,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         const { stones, near } = board.pond, head = way.at(-1);
         line.querySelector('polyline').setAttribute('points', way.map((cell) => stones[cell].join()).join(' '));
         // where the next step can go: a few lights on the water
-        line.querySelector('path').setAttribute('d', head === board.goal ? '' : near[head].filter((cell) => !way.includes(cell)).map((cell) => `M${stones[head]}L${stones[cell]}`).join(''));
+        line.querySelector('path').setAttribute('d', head === board.goal ? '' : near[head].filter((cell) => !way.includes(cell) && fitsOn(board, way, cell)).map((cell) => `M${stones[head]}L${stones[cell]}`).join(''));
         // the number counts to its new value; the words around it stand
         const sums = board.mode !== 'multiples', now = $(sums ? '.path-sum' : '.path-count');
         $('.path-sum').hidden = !sums;
@@ -189,9 +191,10 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
     function reach(cell, tapped) {
         if (locked || cell == null) return;
         const before = way;
-        way = step(way, cell, round[current].pond);
+        const board = round[current];
+        way = step(way, cell, board.pond, board);
         if (way === before) {
-            if (tapped) { jumped = true; say('Nur zum Nachbarstein!'); }
+            if (tapped) { jumped = true; say(isNextTo(way.at(-1), cell, board.pond) ? tooMuchLine(board.most) : 'Nur zum Nachbarstein!'); }
             return;
         }
         if (way.length !== before.length) clearLines();

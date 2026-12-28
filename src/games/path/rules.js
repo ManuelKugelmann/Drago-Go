@@ -46,8 +46,13 @@ const sumOf = (cells, way) => way.reduce((sum, cell) => sum + cells[cell].value,
 const cellOf = (value, text = String(value)) => ({ value, text });
 
 const FILL = {
-    sum(random, level, way, count) {
+    sum(random, level, way, count, most) {
         const cells = Array.from({ length: count }, () => cellOf(integer(random, 1, level.max)));
+        if (most < Infinity) { // the way adds up to something within reach: every stone of it is 1, and what is left over is dealt out among them
+            const values = way.map(() => 1), room = () => values.flatMap((value, at) => (value < level.max ? [at] : []));
+            for (let left = integer(random, Math.ceil(most * 0.6), most) - way.length; left > 0 && room().length; left--) values[pick(random, room())] += 1;
+            way.forEach((cell, at) => { cells[cell] = cellOf(values[at]); });
+        }
         const target = sumOf(cells, way);
         return { cells, target, prompt: `Finde einen Weg, der zusammen ${target} ergibt!` };
     },
@@ -85,23 +90,27 @@ export function isRight(board, way) {
     return board.mode === 'multiples' ? way.every((cell) => board.cells[cell].value % board.factor === 0) : totalOf(board, way) === board.target;
 }
 
+/** Whether the way may go on to this stone: on a board with `most` (class 1) the sum never goes past it. */
+export const fitsOn = (board, way, cell) => !(board.most < Infinity) || totalOf(board, way) + board.cells[cell].value <= board.most;
+export const tooMuchLine = (most) => `Mehr als ${most} geht hier nicht.`;
+
 /**
  * The way after the finger reached `cell`: a neighbour of the head is added, a cell already on the way
- * takes the way back to it, anything else changes nothing.
+ * takes the way back to it, anything else changes nothing. board: where its sum has a limit (fitsOn), a stone past it is not added either.
  */
-export function step(way, cell, pond) {
+export function step(way, cell, pond, board = null) {
     const at = way.indexOf(cell);
     if (at >= 0) return way.slice(0, at + 1);
-    return isNextTo(way.at(-1), cell, pond) ? [...way, cell] : way;
+    return isNextTo(way.at(-1), cell, pond) && (!board || fitsOn(board, way, cell)) ? [...way, cell] : way;
 }
 
-function newBoard(random, level, before) {
+function newBoard(random, level, before, most) {
     const mode = weighted(random, level.modes), pond = pick(random, ponds[POND_OF[mode]].filter((one) => one !== before)), { ways, stones } = pond;
-    const inReach = ways.filter((way) => way.length <= LONGEST_WAY), few = Math.max(1, Math.floor(ways.length * FEW));
+    const inReach = ways.filter((way) => way.length <= (level.longest ?? LONGEST_WAY)), few = Math.max(1, Math.floor(ways.length * FEW));
     let best = null;
     for (let fill = 0; fill < FILLS; fill++) {
         const solution = pick(random, inReach); // another one each time: one that winds past its own stones leaves many short cuts
-        const board = { mode, chapter: CHAPTER_OF[mode], pond, start: 0, goal: stones.length - 1, solution, ...FILL[mode](random, level, solution, stones.length) };
+        const board = { mode, chapter: CHAPTER_OF[mode], pond, start: 0, goal: stones.length - 1, solution, ...(most < Infinity ? { most } : {}), ...FILL[mode](random, level, solution, stones.length, most) };
         const right = ways.filter((way) => isRight(board, way)).length;
         if (!best || right < best.right) best = { board, right };
         if (right <= few) break;
@@ -109,10 +118,13 @@ function newBoard(random, level, before) {
     return best.board;
 }
 
-/** One round, never the same pond twice in a row; many: its boards (one as a leg of a way). -> [{ mode, chapter, pond, cells: [{ value, text }], start, goal, target, factor?, prompt, solution }] */
-export function newRound({ grade, random, many = BOARDS }) {
+/**
+ * One round, never the same pond twice in a row; many: its boards (one as a leg of a way); most: the largest number the class reckons with (tasks/reach.js), where there is one.
+ * -> [{ mode, chapter, pond, cells: [{ value, text }], start, goal, target, factor?, most?, prompt, solution }]
+ */
+export function newRound({ grade, random, many = BOARDS, most = Infinity }) {
     const level = levelOf(grade), boards = [];
-    while (boards.length < many) boards.push(newBoard(random, level, boards.at(-1)?.pond));
+    while (boards.length < many) boards.push(newBoard(random, level, boards.at(-1)?.pond, most));
     return boards;
 }
 

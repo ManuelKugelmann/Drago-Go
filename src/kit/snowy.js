@@ -1,6 +1,6 @@
 // Pictures that lie on a screen as they are (<img>), with snow on them while it lies outside. Each is worked out once, a few rows at a time, so that the page never waits for it, and kept as an address. How snow lies: winter.js, snow.js.
 import { artPath } from '../art.js';
-import { sizeOf } from '../unpacked.js';
+import { letGo, sizeOf, unpacked } from '../unpacked.js';
 import { copyOf, snowOn } from './snow.js';
 import { roofSnow, snowPoint, whitenPoint } from './winter.js';
 
@@ -48,7 +48,7 @@ function palePoint(points, i) {
 
 /** A painted place whose form is known (deep/…-shape): snow lies on what faces up, roofs and paving. land: hills, trees and fields are paled first, as hardly anything green stays there. */
 async function place(picture, art, land = false) {
-    return inBands(picture, (points, i, faces) => { if (land) palePoint(points, i); snowPoint(points, i, faces[i + 1] / 127.5 - 1); }, await loaded(artPath(`${art}-shape`)));
+    return madeOf(`${art}-shape`, (form) => inBands(picture, (points, i, faces) => { if (land) palePoint(points, i); snowPoint(points, i, faces[i + 1] / 127.5 - 1); }, form));
 }
 /** What has a roof: snow lies on that only, and what is under it stays as it is. */
 async function roof(picture) {
@@ -65,7 +65,11 @@ async function roof(picture) {
 }
 const HOW = { far, place, land: (picture, art) => place(picture, art, true), roof, thing: (picture) => snowOn(picture) };
 
-const loaded = async (src) => { const image = Object.assign(new Image(), { src }); await image.decode(); return image; };
+/** make(picture): what is made out of this one, which is unpacked beside the page: a large <img> would hold it when it is painted first. -> a promise of what make gives */
+export async function madeOf(art, make) {
+    const picture = await unpacked(artPath(art));
+    try { return await make(picture); } finally { letGo(picture); }
+}
 
 /** make() -> a canvas, or a promise of one; key: under which it is the same one every time; own: the address where that does not work. -> a promise of its address */
 export function snowyAddress(key, make, own = key) {
@@ -79,7 +83,7 @@ export function snowyAddress(key, make, own = key) {
 }
 
 /** how: 'far', 'place', 'land', 'roof' or 'thing' while snow lies there, else false. -> the address of the picture as it is now, or a promise of it */
-export const addressIn = (art, how) => (how ? snowyAddress(`${how} ${art}`, async () => HOW[how](await loaded(artPath(art)), art), artPath(art)) : artPath(art));
+export const addressIn = (art, how) => (how ? snowyAddress(`${how} ${art}`, () => madeOf(art, (picture) => HOW[how](picture, art)), artPath(art)) : artPath(art));
 
 /** Gives a picture on a screen what it shows. -> a promise, done when it can be seen */
 export async function hangUp(image, art, how) {

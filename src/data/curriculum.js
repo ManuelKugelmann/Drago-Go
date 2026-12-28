@@ -94,10 +94,12 @@ export const CLOCK_BY_GRADE = [
     { from: 4, step: 5, afternoon: 0.5 },
 ];
 
-// "Zahlenweg" (src/games/path): the boards a grade meets. max: largest number on a cell when adding.
+// "Zahlenweg" (src/games/path): the boards a grade meets. max: largest number on a cell when adding. longest: stones of the way a board is built around,
+// where that is fewer than usual. Class 1 never adds past what it has had (10 or 20: src/tasks/reach.js): the target lies within it, and a stone that would go past it cannot be stepped on.
 // modes: sum = add up to the target, multiples = step only on numbers of one times-table row,
 // signed = cells add or take away.
 export const PATH_BY_GRADE = [
+    { from: 1, max: 4, longest: 5, modes: { sum: 1 } },
     { from: 2, max: 9, modes: { sum: 1 } },
     { from: 3, max: 9, modes: { sum: 2, multiples: 2 } },
     { from: 4, max: 20, modes: { sum: 1, multiples: 1, signed: 2 } },
