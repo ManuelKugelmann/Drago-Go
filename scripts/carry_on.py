@@ -11,7 +11,8 @@ import numpy as np
 from PIL import Image
 
 from joinery import ART, noise
-from leaf_crowns import hung
+from leaf_crowns import WIDE as TREES, hung
+from snow_faces import faces
 
 WIDE = 2048  # px, the painting before it is carried on
 BEFORE = '760645c85'
@@ -56,8 +57,8 @@ def first(name):
     return subprocess.run(['git', 'show', f'{BEFORE}:public/art/deep/meadow-wide{name}'], cwd=ART, capture_output=True, check=True).stdout
 
 
-def painted(name='-behind.webp'):
-    return Image.open(io.BytesIO(first(name))).convert('RGB')
+def painted():
+    return Image.open(io.BytesIO(first('-behind.webp'))).convert('RGB')
 
 
 def grown():
@@ -67,7 +68,8 @@ def grown():
 
 
 def shaped():
-    shape = np.asarray(painted('-behind-shape.webp')); more = round(SIDE * shape.shape[1] / WIDE); return np.pad(shape, ((0, 0), (more, more), (0, 0)), mode='edge')
+    """Which way everything in the finished wide meadow faces."""
+    return faces(np.asarray(Image.open(ART / 'deep/meadow-wide-behind.webp').convert('RGB')), (1472, 672), TREES)
 
 
 def meadow():
