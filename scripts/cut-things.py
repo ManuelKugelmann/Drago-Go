@@ -3,8 +3,8 @@
 Usage: python scripts/cut-things.py
 Lectern and lantern are cut from two backdrops (scripts/things/), basket, garden gate, caves and goals board are icons
 (scripts/icons/) without their light rim, signpost, chest and boulders come from the map and the adventure. What nobody has painted yet (pot,
-bowl, berry, slate, map, plank) is painted here: light from the upper left, soft patches, a thin edge of its own tone.
-The tunnel is the way out of the adventure's cave in other colours. The crystals: draw-crystals.py.
+bowl, berry, map, plank) is painted here: light from the upper left, soft patches, a thin edge of its own tone.
+The tunnel is the way out of the adventure's cave in other colours. The crystals: draw-crystals.py; the slate and its books: join-slate.py.
 """
 from pathlib import Path
 import math
@@ -135,33 +135,6 @@ def wood(canvas, points, colour=(196, 138, 84), grain=5, ink=5):
         canvas.line(curve(at(along, across), at(along + reach / 2, across + 0.05), at(along + reach, across)), 1.8, (120, 74, 42), 0.75)
 
 
-def paint_slate():
-    canvas = Canvas(230, 280, 9)
-    wood(canvas, [(64, 40), (78, 40), (46, 272), (26, 272)], (150, 98, 58), 3)
-    wood(canvas, [(152, 40), (166, 40), (204, 272), (184, 272)], (150, 98, 58), 3)
-    wood(canvas, [(24, 24), (206, 20), (208, 164), (26, 168)], (206, 150, 94), 9, 6)
-    grainy(canvas, 0.05, 2, 6)
-    canvas.solid([(42, 42), (189, 38), (190, 147), (44, 151)], (58, 78, 74), 0.3, 0.2, 4)
-    canvas.glaze([(44, 44), (188, 40), (188, 50), (52, 54), (52, 148), (45, 149)], (18, 26, 26), 0.5, 3)  # shade of the frame
-    for x, y, wide, high, much in ((96, 104, 46, 14, 0.16), (150, 98, 30, 18, 0.13), (76, 134, 26, 7, 0.14)): canvas.glaze(oval(x, y, wide, high), (214, 220, 208), much, 7)  # wiped off by hand
-    for line in (((62, 82), (92, 81)), ((77, 67), (77, 96)), ((112, 81), (142, 80)), ((62, 122), (168, 120))):
-        canvas.line(line, 5.5, (236, 232, 218), 0.9)
-    for line in ([(156, 66), (168, 66)], [(162, 60), (162, 72)]): canvas.line(line, 5, (240, 204, 118), 0.9)
-    grainy(canvas, 0.03)  # chalk
-    wood(canvas, [(20, 164), (212, 160), (213, 174), (20, 178)], (176, 120, 72), 4)
-    canvas.solid([(150, 154), (180, 153), (180, 162), (150, 163)], (250, 246, 232), 0.3, 0.03, 2.5)
-    save('slate', canvas.picture, 260)
-
-
-def paint_book(name, colour, seed):
-    canvas = Canvas(150, 52, seed)
-    canvas.solid([(14, 12), (140, 10), (140, 40), (14, 42)], (250, 238, 208), 0.3, 0.05, 4)
-    for y in (20, 27, 34):
-        canvas.line([(30, y), (137, y - 1)], 1.4, (190, 164, 120), 0.8)
-    canvas.solid([*curve((142, 4), (20, 6), (6, 16), (6, 36), (20, 48), (142, 48)), (142, 40), (26, 41), (16, 34), (16, 18), (26, 12), (142, 12)], colour, 0.7, 0.08, 4)
-    save(name, canvas.picture, 130)
-
-
 def paint_map():
     """Old paper, folded three times: hills, trees and a river drawn with a pen, the way in red."""
     canvas, pen = Canvas(180, 190, 13), (112, 78, 52)
@@ -246,9 +219,6 @@ if __name__ == '__main__':
     paint_pot()
     paint_pot('pot-empty', soup=False)
     paint_bowl()
-    paint_slate()
-    for name, colour, seed in (('book-red', (172, 72, 62), 21), ('book-blue', (76, 116, 150), 22), ('book-yellow', (204, 158, 74), 23)):
-        paint_book(name, colour, seed)
     paint_map()
     paint_plank()
     paint_kite()
