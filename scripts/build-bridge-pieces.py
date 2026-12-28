@@ -29,6 +29,7 @@ BANDS = {'desert': (74, 118, 172)}  # px down to the joints between level layers
 MEND = {'sky': 11}
 WAS = {'oasis', 'sea', 'snow'}, '9c8467481~1'
 LEDGE, LEDGES, FREE = (190, 96), (520, 730), 54  # px: a ledge, where the two lie on the sheet, how much of one stands out into the gap
+BANK, BOLT = 756, 903  # px in the picture of a bank (56 a cell): from its outer end to the gap, and down to a bolt three cells under the road (landscape.js)
 CALM = {'fire': 0.7}; ELSE = 0.88    # how much of their colour stays, as in build-builder-lands.py
 
 # the near shore: place, its upper edge as points, pebbles: with the stones of the river's shore; wet: a darker rim; paint: [light by, light, red, yellow]
@@ -124,16 +125,29 @@ def stone(lab, cover):
     return lab, cover * np.clip(foot - up[None] - np.arange(high)[:, None] + 0.5, 0, 1)
 
 
-def ledge(sheet, side):
-    """A bracket of rock that stands out of the bank into the gap, cut out of the face of the rock on the sheet: a worn top, lit; under it the stone runs back to the cliff. Its root reaches far into the bank,
-    for the painted cliff often begins further back, and dissolves there."""
+def beside(land, side):
+    """The colour of the cliff where the bolt sits, of both banks that may stand there: OKLab, and how much its light changes."""
+    seen = []
+    for bend in 'lr':
+        bank = np.asarray(Image.open(ART / 'builder' / f'bank-{land}-{bend}-{"left" if side < 0 else "right"}.webp').convert('RGBA')).astype(np.float32) / 255; edge = BANK if side < 0 else bank.shape[1] - BANK
+        part = bank[BOLT - 10:BOLT + 45, edge - 65:edge + 5] if side < 0 else bank[BOLT - 10:BOLT + 45, edge - 5:edge + 65]; seen.append(to_lab(part[part[..., 3] > 0.95][:, :3]))
+    return np.concatenate(seen).mean(0)
+
+
+def ledge(sheet, land, side):
+    """A bracket of rock that stands out of the bank into the gap, cut out of the face of the rock on the sheet, in the tone of the bank: a worn top, lit; under it the stone runs back to the cliff and,
+    on the left, where the cliff stands behind it, throws a little shade on it. Its root reaches far into the bank and dissolves there: on the left over half its length, on the right later, for there the
+    painted cliff often begins further back."""
     wide, high = LEDGE; x0, y0 = 66 if side < 0 else 96, DOWN + 64; part = to_lab(sheet[y0:y0 + high, x0:x0 + wide, :3]).astype(np.float32); soft = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1))
+    part = beside(land, side) + (part - part.reshape(-1, 3).mean(0)) * np.float32([0.8, 0.7, 0.7]) + np.float32([0.03, 0, 0])
     rows, cols = np.mgrid[0:high, 0:wide].astype(np.float32); near = cols if side < 0 else wide - 1 - cols  # from the root to the nose
-    top = 4 + wobble(wide, 41 + side, 1.0)[None] + 0.0009 * np.clip(near - 120, 0, None) ** 2; under = high - 5 - 34 * np.clip((near - 62) / 118, 0, 1) ** 1.6 + wobble(wide, 51 + side, 1.8)[None]; nose = wide - 8 + wobble(high, 31 + side, 1.6)[:, None]
+    top = 6 + wobble(wide, 41 + side, 1.7)[None] + 0.0011 * np.clip(near - 120, 0, None) ** 2 + 9 * (1 - soft((near - 20) / 70)); under = 80 - 23 * np.clip((near - 62) / 118, 0, 1) ** 1.6 + wobble(wide, 51 + side, 2.2)[None]; nose = wide - 8 + wobble(high, 31 + side, 1.6)[:, None]
     round_ = np.clip(near - (wide - 26), 0, None) ** 2 / 38; cover = np.clip(rows - top - round_ * 0.5 + 0.5, 0, 1) * np.clip(under - round_ - rows + 0.5, 0, 1) * np.clip(nose - near + 0.5, 0, 1)
-    root = soft((near - 4) / 60); cover = cover * root * (1 - (1 - soft((near - 30) / 60)) * soft((rows - 34) / 46))
+    root = soft((near - 8 - 0.5 * np.clip(rows - 20, 0, None)) / 96) if side < 0 else soft((near - 2) / 44); cover = cover * root
     face = np.clip((rows - top - 9 - wobble(wide, 61 + side, 0.8)[None]) / 1.5, 0, 1)  # the top is seen a little from above
-    part[..., 0] = part[..., 0] + (1 - face) * (0.10 + 0.25 * (part[..., 0].mean() - part[..., 0])) - face * 0.17 * soft((rows - 24) / np.clip(under - 24, 12, None)); return part, cover
+    part[..., 0] = part[..., 0] + (1 - face) * (0.10 * root + 0.25 * (part[..., 0].mean() - part[..., 0])) - face * 0.13 * soft((rows - 24) / np.clip(under - 24, 12, None))
+    shade = (side < 0) * 0.42 * np.clip(1 - np.abs(rows - under - 2) / 15, 0, 1) * soft((near - 30) / 40) * soft((132 - near) / 30) * (rows > under - 4)  # on the cliff only: the gap begins at 136
+    whole = cover + shade * (1 - cover); dark = beside(land, side) * np.float32([0.5, 1, 1]); return (part * cover[..., None] + dark * (shade * (1 - cover))[..., None]) / np.maximum(whole, 1e-4)[..., None], whole
 
 
 def picture(lab, cover): return Image.fromarray((np.clip(np.dstack([to_rgb(lab), cover]), 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
@@ -146,5 +160,5 @@ if __name__ == '__main__':
         for piece in (rock(*whole, BANDS.get(land)), stone(*whole)): cut = picture(*piece); sheet.paste(cut, (x, DOWN)); print(cut.size, 'at', (x, DOWN)); x += cut.size[0] + 20
     else: sheet = Image.open(out).convert('RGBA')
     face = np.asarray(sheet).astype(np.float32) / 255
-    for side, x in zip((-1, 1), LEDGES): sheet.paste(picture(*ledge(face, side)), (x, DOWN + 110))
+    for side, x in zip((-1, 1), LEDGES): sheet.paste(picture(*ledge(face, land, side)), (x, DOWN + 110))
     sheet.save(out, quality=78, alpha_quality=80, method=6); print(out.name, sheet.size, out.stat().st_size)
