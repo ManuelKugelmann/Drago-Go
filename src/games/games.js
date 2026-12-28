@@ -15,7 +15,7 @@ import { createFresh } from './fresh.js';
 export const GAMES = [
     { id: 'pyramid', art: 'deep/field-behind', sky: true, name: 'Zahlenmauer', parts: 'Zahlen|mauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
     { id: 'compare', art: 'encounter-town', name: 'Was ist mehr?', subjects: ['math'], fromGrade: 1, load: () => import('./compare/compare.js') },
-    { id: 'lovers', art: 'game-lovers', sky: true, name: 'Verliebte Zahlen', subjects: ['math'], fromGrade: 1, load: () => import('./lovers/lovers.js') },
+    { id: 'lovers', art: 'encounter-town', name: 'Verliebte Zahlen', subjects: ['math'], fromGrade: 1, load: () => import('./lovers/lovers.js') },
     { id: 'articles', art: 'sort/meadow', sky: true, name: 'Wörter sortieren', parts: 'Wörter sor|tieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
     { id: 'trio', art: 'encounter-desert', name: 'Rechen-Trio', subjects: ['math'], fromGrade: 1, load: () => import('./trio/trio.js') },
     { id: 'clock', art: 'game-clock', sky: true, name: 'Uhrenturm', parts: 'Uhren|turm', subjects: ['math'], fromGrade: 1, load: () => import('./clock/clock.js') },
