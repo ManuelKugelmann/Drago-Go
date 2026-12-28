@@ -23,7 +23,7 @@ import { loadDeep } from './deep.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas and how much of its height the dragon fills
-const BY_LAMPS = 0.4; // where a fire burns at every hour its light falls on the dragon by itself (lights()): so much of the painting's colours comes on top of it, else brown skin turns orange
+const BY_LAMPS = 0.6; // where a fire burns at every hour its light falls on the dragon by itself (lights()): so much of the painting's colours comes on top of it, else brown skin turns orange
 const STILL = { floor: 0.86, figure: 0.8 }; // where a dragon stands in its still picture, and how much of the picture it fills
 const BREATH = { seconds: 3.1, share: 0.014 }; // those that live there breathe
 const ROCK = 'base-rock'; // the home's own
