@@ -5,8 +5,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { AMBIENT_ISLAND } from '../src/data/ambientIsland.js';
 import { ISLAND } from '../src/data/island.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
-import { MARKS, marksAt } from '../src/adventure/island/marks.js';
-import { BESIDE, LONG, islandNow, islandOn, lookAhead, lookUp, nearestOn, nextAlong, onPath, seenOn, signInSight, walkSeconds } from '../src/adventure/island/way.js';
+import { MARKS, cloudsOver, marksAt } from '../src/adventure/island/marks.js';
+import { BESIDE, LONG, besideClouds, islandNow, islandOn, lookAhead, lookUp, nearestOn, nextAlong, onPath, seenOn, signInSight, signShift, walkSeconds, wordsAt } from '../src/adventure/island/way.js';
 import { levelChoices, newState, readIsland } from '../src/adventure/rules.js';
 import { keyStep } from '../src/adventure/steps.js';
 import { finaleChoice, mapPlaces } from '../src/adventure/story.js';
@@ -180,4 +180,32 @@ test('where nearly the whole island is in the window, the pieces of the star map
     }
     const low = islandOn(780, 360), [, feet] = seenOn(low, lands); // much larger than the window: it looks at the dragon
     assert.equal(lookUp(low, feet - 20 * low.unit, feet, 360), feet - 20 * low.unit);
+});
+
+test('what the dragon says hangs over it inside the window, and beside the sign it is to be read with', () => {
+    const size = [250, 58];
+    for (const [width, height] of WINDOWS) for (const x of [30, width / 2, width - 30]) for (const y of [150, height * 0.6, height - 40]) {
+        const sign = [x - 160, y - 60, x - 60, y - 10], { left, top, tip } = wordsAt([x, y], size, [width, height], 80, [sign]);
+        assert.ok(left >= 0 && left + size[0] <= width && top >= 80 && (tip === null || (top + size[1] < y && tip >= 20 && tip <= size[0] - 20)), `${width}x${height} ${x} ${y}: ${left} ${top} ${tip}`);
+        const covered = (at) => Math.max(0, Math.min(at + size[0], sign[2]) - Math.max(at, sign[0]));
+        assert.ok(tip === null || covered(left) <= covered(Math.max(8, Math.min(width - 258, x - 125))), 'no more of the sign than right over it');
+    }
+    assert.equal(wordsAt([100, 90], size, [390, 780], 80, []).tip, null, 'no room over its head: under the header');
+});
+
+test('a sign goes aside as far as it takes to be read, but only that of a place in the window', () => {
+    assert.equal(signShift(20, 100, 246), 38);
+    assert.equal(signShift(240, 100, 246), -52);
+    assert.equal(signShift(120, 100, 246), 0);
+    assert.equal(signShift(-10, 100, 246), 0);
+    assert.equal(signShift(300, 100, 246), 0);
+});
+
+test('at a place in the clouds the dragon stops beside them, where all of it is seen', () => {
+    for (const id of IDS) {
+        const place = ISLAND.places[id], wide = ((place.box[2] - place.box[0]) * ISLAND.unit[0] * (ISLAND.away - place.at[2])) / ISLAND.away, [left, low, right, high] = cloudsOver(place, wide, ISLAND.away);
+        const s = besideClouds(id, [left, low, right, high]), [x, y, z] = onPath(s), share = ISLAND.away / (ISLAND.away - z);
+        assert.ok(s > place.stand - 91 && s < place.stand + 41, `${id}: ${s - place.stand}`);
+        assert.ok(x * share < left - 4 || x * share > right + 4 || y * share > high || (y + 15) * share < low, `${id}: in the clouds`);
+    }
 });

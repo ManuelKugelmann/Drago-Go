@@ -65,6 +65,24 @@ export function signInSight(look, place, sign, width, height) {
     return middle >= sign.wide / 2 && middle <= width - sign.wide / 2 && foot >= sign.tall && foot + sign.tall <= height;
 }
 
+const EDGE = 8, TIP = 24, TAIL = 10; // px: air to the edge of the window, so far the tip of a bubble keeps from its ends, so high it is
+/** So far aside (px) goes the sign of a place that is in the window, so that all of it can be read. at: the middle of the sign, wide: of the sign, width: of the window. */
+export function signShift(at, wide, width) {
+    if (at < 0 || at > width) return 0;
+    return Math.min(Math.max(at, EDGE + wide / 2), Math.max(width / 2, width - EDGE - wide / 2)) - at;
+}
+/**
+ * Where the dragon's words hang, px of the window: over its head, as far aside as it takes to leave free what is to be read; under the header (tip: null) where more is free then.
+ * head: [x, y] over the dragon; size: of the bubble; window: [width, height]; low: where the header ends; signs: [[left, top, right, bottom]]. -> { left, top, tip: from the left of the bubble }
+ */
+export function wordsAt([x, y], [wide, tall], [width], low, signs) {
+    const inside = (left) => Math.max(EDGE, Math.min(width - EDGE - wide, left)), top = y - tall - TAIL, tip = (left) => Math.max(TIP, Math.min(wide - TIP, x - left));
+    const over = (left, up) => signs.reduce((sum, [a, b, c, d]) => sum + Math.max(0, Math.min(left + wide, c) - Math.max(left, a)) * Math.max(0, Math.min(up + tall, d) - Math.max(up, b)), 0);
+    const spots = top < low ? [] : [x - wide / 2, x - TIP, x + TIP - wide].map(inside).map((left) => ({ left, top, tip: tip(left) }));
+    const high = { left: (width - wide) / 2, top: low, tip: null };
+    return [...spots, high].reduce((best, spot) => (over(spot.left, spot.top) < over(best.left, best.top) ? spot : best));
+}
+
 const STARS = 47, STARS_NEAR = 30, FLOOR = 12, LITTLE = 0.1; // metres over the foot of the summit, and nearer than it, to where the stars above it end (marks.js); metres of ground under the dragon; of the window
 /**
  * How high the eye looks (px of the picture at rest) when it wants to look at y and the dragon's feet are at `feet`: where only a little is missing it goes so much higher
@@ -80,6 +98,15 @@ export function lookUp(seen, y, feet, high) {
 export function nextAlong(s, way) {
     const ahead = Object.entries(ISLAND.places).filter(([, { stand }]) => (stand - s) * way > 1);
     return ahead.sort(([, a], [, b]) => (a.stand - b.stand) * way)[0]?.[0] ?? null;
+}
+
+const BODY = 6, HIGH = 16, BACK = 90, ON = 40; // metres: half of the dragon's width, its height, and so far before and behind a place it may stop
+/** Metres along the path where the dragon stops at a place that lies in the clouds: as near as all of it can be seen. clouds: cloudsOver() of marks.js. */
+export function besideClouds(id, [left, low, right, high]) {
+    const { stand } = ISLAND.places[id];
+    const free = (s) => { const [x, y, z] = onPath(s), share = ISLAND.away / (ISLAND.away - z); return (x + BODY) * share < left || (x - BODY) * share > right || y * share > high || (y + HIGH) * share < low; };
+    for (let far = 0; far <= BACK; far += 2) for (const s of far > ON ? [stand - far] : [stand - far, stand + far]) if (s >= 0 && s <= LONG && free(s)) return s;
+    return stand;
 }
 
 const PACE = 62, SOONEST = 0.35, LATEST = 2.6; // metres a second; seconds: nobody waits for a long way

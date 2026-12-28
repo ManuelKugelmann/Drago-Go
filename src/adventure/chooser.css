@@ -22,7 +22,7 @@
 /* the wooden sign under a place, a little to the side where the dragon does not stand; it stays as large as it is when the picture comes nearer */
 .chooser-sign {
     position: absolute;
-    left: calc(50% + var(--out) * 12px);
+    left: calc(50% + var(--out) * 12px + var(--in, 0px));
     top: calc(var(--foot) + 6px);
     translate: -50% 0;
     scale: calc(1 / var(--near, 1));
@@ -43,15 +43,14 @@
     filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 2px 2px var(--cast)); /* in the light of the hour: lightSigns in signpost.js */
 }
 
-/* what the dragon says: at the lower edge, so every place is free to tap */
+/* what the dragon says: over its head (wordsAt in island/way.js) */
 .chooser > .chooser-bubble {
     position: absolute;
-    left: 50%;
-    bottom: max(12px, env(safe-area-inset-bottom));
-    translate: -50% 0;
+    left: 0;
+    top: 0;
     margin: 0;
     width: max-content;
-    max-width: min(420px, calc(100% - 24px));
+    max-width: min(270px, 62%); /* beside it there is room for the sign of a place */
     padding: calc(11px - var(--line)) calc(17px - var(--line)) calc(13px - var(--line)); /* as large as with the thick line it had */
     border: var(--line) solid var(--edge);
     border-radius: 20px;
@@ -63,4 +62,16 @@
     text-align: center;
     pointer-events: none;
 }
-.chooser-bubble[hidden] { display: none; }
+.chooser-bubble::after {
+    content: '';
+    position: absolute;
+    left: calc(var(--tip) - 7px - var(--line));
+    top: calc(100% - 7px);
+    width: 14px;
+    height: 14px;
+    border: solid var(--edge);
+    border-width: 0 var(--line) var(--line) 0;
+    background: inherit;
+    transform: rotate(45deg);
+}
+.chooser-tipless::after, .chooser-bubble[hidden] { display: none; }
