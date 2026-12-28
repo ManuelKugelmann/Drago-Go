@@ -3,14 +3,21 @@ its hills, by code out of the painted ones; and public/art/land/garden-wall-snow
 Snow lies where the painting has its light, on the upper side of every clump of leaves, on the wall and all over the lawn; what is left between keeps
 its drawing in quiet, cool colours.
 
-  python scripts/snow-garden.py
+  python scripts/snow-garden.py <folder>
+
+The lawn is made out of lawn-wash.webp in that folder, and laid beside it as lawn-wash-snow.webp: scripts/paint-lawn.py paints both over.
 """
+import sys
+from pathlib import Path
+
 import cv2
 import numpy as np
 from PIL import Image
 
 from joinery import ART, noise
 from tone import to_lab, to_rgb
+
+WASHED = Path(sys.argv[1])
 
 SHADE, LIGHT = np.array((178, 195, 220), np.float32), np.array((248, 249, 251), np.float32)  # of the snow
 FOOT = ((0, 457), (276, 427), (471, 404), (643, 391), (804, 380), (1080, 376), (1356, 379), (1528, 388), (1700, 402), (1884, 420), (2034, 441), (2160, 457))  # px of the lawn's painting: where the wall meets it
@@ -20,8 +27,8 @@ lower = lambda field, px: np.pad(field, ((px, 0), (0, 0)))[:len(field)]  # moved
 over = lambda under, colour, share: under * (1 - share[..., None]) + colour * share[..., None]
 
 
-def load(name):
-    picture = np.asarray(Image.open(ART / f'garden/{name}.webp').convert('RGBA')).astype(np.float32)
+def load(file):
+    picture = np.asarray(Image.open(file).convert('RGBA')).astype(np.float32)
     return picture[..., :3], picture[..., 3] / 255
 
 
@@ -40,7 +47,7 @@ def snow(lit):
 
 def crowns(name, fine, share):
     """fine: px, how fine its leaves are drawn; share: how much of the leaves is covered."""
-    rgb, alpha = load(name)
+    rgb, alpha = load(ART / f'garden/{name}.webp')
     colours = lab(rgb)
     light, whole = colours[..., 0], np.maximum(soft(alpha, fine), 1e-3)
     even, broad = soft(light * alpha, fine) / whole, soft(light * alpha, fine * 7) / np.maximum(soft(alpha, fine * 7), 1e-3)
@@ -91,7 +98,7 @@ def walled(rgb, alpha, top, foot, field):
 
 
 def lawn():
-    rgb, alpha = load('lawn')
+    rgb, alpha = load(WASHED / 'lawn-wash.webp')
     x = np.arange(alpha.shape[1])
     foot, top = soft(np.interp(x, *zip(*FOOT))[None], 30)[0], soft((alpha > 0.5).argmax(0)[None], 12)[0]
     return walled(rgb, alpha, top, foot, lambda seed, high, across, along: noise(np.random.default_rng(seed), high, len(x), across, along))
@@ -127,7 +134,8 @@ def sky():
 
 (ART / 'garden/snow').mkdir(exist_ok=True)
 Image.fromarray(sky().clip(0, 255).round().astype(np.uint8)).save(ART / 'garden/snow/sky.webp', quality=80, method=6)
-for name, picture in (('garden/snow/lawn', lawn()), ('garden/snow/trees', crowns('trees', 3, 46)), ('garden/snow/trees-far', crowns('trees-far', 2, 46)), ('land/garden-wall-snow', strip())):
+Image.fromarray(lawn().clip(0, 255).round().astype(np.uint8), 'RGBA').save(WASHED / 'lawn-wash-snow.webp', lossless=True)
+for name, picture in (('garden/snow/trees', crowns('trees', 3, 46)), ('garden/snow/trees-far', crowns('trees-far', 2, 46)), ('land/garden-wall-snow', strip())):
     file = ART / f'{name}.webp'
     Image.fromarray(picture.clip(0, 255).round().astype(np.uint8), 'RGBA').save(file, quality=80, method=6)
     print(file.name, picture.shape[1::-1], file.stat().st_size)

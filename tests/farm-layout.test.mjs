@@ -8,10 +8,10 @@ import { FIELD_PLANTS, WINTER_PLANTS, inWinter } from '../src/data/farmland.js';
 import { RUBBLE } from '../src/data/rubble.js';
 import { FARM, growsLine } from '../src/data/farmWords.js';
 import { EYE, HILL, TALL } from '../src/data/schoolway.js';
-import { bedMesh, edgeMeshes, heapAt, roomOf, spotIn } from '../src/farm/bed.js';
+import { bedMesh, edgeMeshes, heapAt, roomOf, spotIn, turfMesh } from '../src/farm/bed.js';
 import { beesAt } from '../src/farm/bees.js';
 import { flatBed } from '../src/farm/flat.js';
-import { rowsBetween, stepOf, stepped, stonesAlong, wallLine } from '../src/farm/ground.js';
+import { pathMesh, rowsBetween, stepOf, stepped, stonesAlong, wallLine } from '../src/farm/ground.js';
 import { basketAt, fieldIn, plantsIn, signsApart, sitesAt } from '../src/farm/layout.js';
 import { pouring, POURED } from '../src/farm/pour.js';
 import { hill } from '../src/scene3d/ground.js';
@@ -126,6 +126,33 @@ test('the earth lies on the hill and runs out into the grass, and its stones sta
         assert.ok(sound(stones) && sound(shade));
         for (let i = 0; i < stones.positions.length / 3; i++) assert.ok(Math.abs(stones.positions[i * 3 + 1] - height(stones.positions[i * 3], stones.positions[i * 3 + 2])) < 0.4);
     }
+});
+
+test('the picture of the earth is not drawn out where the heap is steep, and its ridges end at the edge of the bed', () => {
+    const SEEN = [0.66, 1.4]; // units of a whole picture where the earth stands upright and where it lies flat: the child looks at it from low down
+    for (const deep of [0.9, 1.4, 2]) for (const dug of [true, false]) {
+        const { positions, uvs } = bedMesh(() => 0, { x: 0, z: 0, wide: 2, deep, round: 0 }, { high: 0.3, colour: [1, 1, 1], seed: 1, dug }), rows = [];
+        for (let row = 0; row < 28; row++) { const i = (row * 28 + 14) * 6; rows.push([positions[i * 3 + 1], positions[i * 3 + 2], uvs[i * 2 + 1]]); }
+        assert.ok(rows.every(([, , v], i) => !i || v > rows[i - 1][2]), `${deep}`);
+        if (!dug) rows.slice(1).forEach(([y, z, v], i) => assert.ok(Math.abs(Math.hypot((y - rows[i][0]) / SEEN[0], (z - rows[i][1]) / SEEN[1]) / (v - rows[i][2]) - 1) < 0.15, `${deep}: row ${i}`)); // ridges have slopes of their own
+        const ends = Math.max(...uvs.filter((_, i) => i % 2)) * 4;
+        assert.ok(Math.abs(ends - Math.round(ends)) < 1e-9 && ends >= 2, `${ends} ridges`);
+    }
+});
+
+test('grass stands before a bed and beside it, not in it; the path lies on the ground', () => {
+    const height = hill(HILL), sound = ({ positions, uvs, colors }) => positions.length / 3 === uvs.length / 2 && positions.length / 3 === colors.length / 4 && [...positions, ...uvs, ...colors].every(Number.isFinite);
+    for (const [i, bed] of FIELDS.wide.beds.entries()) {
+        const turf = turfMesh(height, bed, { seed: i + 1, tall: 0.3, long: 2.4 });
+        assert.ok(sound(turf));
+        for (let k = 0; k < turf.positions.length; k += 3) {
+            const [x, y, z] = turf.positions.slice(k, k + 3);
+            assert.ok(heapAt(0.3, bed, x - bed.x, z - bed.z) < 0.23 && Math.abs(y - height(x, z)) < 0.36, `${i}: ${x} ${z}`);
+        }
+    }
+    const path = pathMesh(height, FIELDS.wide.path, { half: 0.2, colour: [1, 1, 1] });
+    assert.ok(sound(path));
+    for (let k = 0; k < path.positions.length; k += 3) assert.ok(Math.abs(path.positions[k + 1] - height(path.positions[k], path.positions[k + 2]) - 0.03) < 1e-9);
 });
 
 test('a place in a bent bed is found again', () => {
