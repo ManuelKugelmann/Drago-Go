@@ -3,10 +3,12 @@
 export const EYE = 1.45;
 /** A stall's picture (scripts/join-marketplace.py), px: its ground, how long a metre is, the front edge of its counter, where the dragon behind it stands, how high its price board hangs and how large it is, its lantern. */
 export const STALL = { wide: 660, high: 600, ground: 586, metre: 250, counter: 436, seller: { x: 330, foot: 498 }, price: { y: 448, wide: 150, high: 112 }, lantern: { x: 290, y: 158, high: 76 } };
-/** What differs from stall to stall, px in its picture. at: metres along the row; places: what lies on the counter; price: where its board hangs; arrow: the middle of the one that leads to the neighbour, turn: whether it points to the right; friend: on which side the own dragon stands. */
+/** What differs from stall to stall, px in its picture. at: metres along the row; places: what lies on the counter; price: where its board hangs, if it has one; arrows: the middle of each that leads to a neighbour, turn: whether it points to the right; friend: on which side the own dragon stands, a share of the width. */
+const places = (from, step, more) => Array.from({ length: 5 }, (_, i) => ({ x: from + i * step, ...more }));
 export const ROW = {
-    supplies: { at: -2.95, places: [152, 330, 508].map((x) => ({ x, back: 396, front: 424, wide: 150 })), price: 284, arrow: { x: 528, y: 487, turn: true }, friend: 0.12 },
-    fruit: { at: 0, places: Array.from({ length: 5 }, (_, i) => ({ x: 92 + i * 119, back: 404, front: 427, wide: 92 })), price: 360, arrow: { x: 268, y: 512, turn: false }, friend: 0.9 },
+    supplies: { at: -2.95, places: [152, 330, 508].map((x) => ({ x, back: 396, front: 424, wide: 150 })), price: 284, arrows: { fruit: { x: 528, y: 487, turn: true } }, friend: 0.12 },
+    fruit: { at: 0, places: places(92, 119, { back: 404, front: 427, wide: 92 }), price: 362, arrows: { supplies: { x: 280, y: 512, turn: false }, scales: { x: 584, y: 487, turn: true } }, friend: 0.1 },
+    scales: { at: 2.95, places: places(104, 113, { back: 428, front: 428, wide: 92 }), arrows: { fruit: { x: 100, y: 484, turn: false } }, friend: 0.9 },
 };
 /** The paintings of the square: how large, and where in them the horizon lies, px. */
 export const SQUARE = { upright: { arts: ['deep/town-behind', 'deep/town-near'], wide: 768, high: 1344, horizon: 675 }, across: { arts: ['deep/town-wide-behind'], wide: 2944, high: 1344, horizon: 675 } };

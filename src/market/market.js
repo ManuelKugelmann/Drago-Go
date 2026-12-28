@@ -1,4 +1,4 @@
-// "Markt": the dragons' market on the painted square, with a stall for fruit and one for building material. There the child sells what it has grown and found, helps at the till and pays for what it takes along, every time with a sum of its
+// "Markt": the dragons' market on the painted square, with a stall for fruit, one for building material and one where things are weighed. There the child sells what it has grown and found, helps at the till and at the scales and pays for what it takes along, every time with a sum of its
 // grade (deals.js). There is no money of the game's own: what is left when the child goes becomes stars. The place: layout.js, stall.js, till.js.
 import './market.css';
 import { hangAmbient } from '../ambient/hang.js';
@@ -38,8 +38,9 @@ import { flyGoods } from './flying.js';
 import { ASIDE, EYE, ROW, SQUARE, layoutOf } from './layout.js';
 import { createStall } from './stall.js';
 import { createTill } from './till.js';
+import { createWeighing } from './weighing.js';
 
-const DAY = 864e5, TRIES = 3, LAY_MS = 420, BYE_MS = 2200, STILL_MS = 66, WALK = 1.3, FAR = 0.18; // tries until a way to pay is shown; from coin to coin then; seconds from stall to stall; how much of a step the square moves
+const DAY = 864e5, AN_ORDER = 500, TRIES = 3, LAY_MS = 420, BYE_MS = 2200, STILL_MS = 66, WALK = 1.3, FAR = 0.18; // cents for what was weighed; tries until a way to pay is shown; from coin to coin then; seconds from stall to stall; how much of a step the square moves
 const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x}px;top:${y}px;width:${width}px;height:${height}px`; };
 
 /** friend: the dragon that came along, with its `growth`, or null; grade: the child's. Resolves when the child goes back, with { dealt: how often something was sold, bought or counted }. */
@@ -70,6 +71,11 @@ export async function openMarket({ friend, grade }) {
             return createStall({ name: which, seller: { dragon: { id: `market-${which}`, seed: day, species: species.id, category: species.category }, growth: 0.5 }, onTake: take, onWalk: walkOver });
         }
         const till = createTill({ kinds: level.till, onSell: sell, onHelp: lend, onPay: pay, onBack: putBack });
+        const weighing = createWeighing({
+            screen, random, grade, closed: closed(), say, rest, put, action: (name) => { stall.live.action(name); live?.action(name); }, gone: () => over,
+            earn(chapter) { learned(); money += AN_ORDER; if (chapter) emit('task:right', { chapter }); },
+        });
+        till.node.append(weighing.node);
         screen.append(square, stall.node, spot, till.node, header, says);
         document.body.append(screen);
         const ask = createAsk({ host: screen, subject: 'maths', grade, own: () => { show(); return deal.question; }, onAnswer: answered, done: () => rest() });
@@ -84,6 +90,11 @@ export async function openMarket({ friend, grade }) {
             ask.close();
             till.clear();
             stall.price(null);
+            if (STALLS[name].scales) {
+                till.weigh(money);
+                weighing.rest();
+                return say(line ?? MARKET.choose);
+            }
             const have = sellable(basket, STALLS[name].goods);
             till.basket(have, money);
             say(line ?? (Object.keys(have).length || money ? MARKET.hello : MARKET.empty));
@@ -104,6 +115,7 @@ export async function openMarket({ friend, grade }) {
         function show() {
             const { question, good, many } = deal;
             if (question.lies) return till.count(question.lies);
+            if (question.laid) return weighing.show(question.laid);
             till.clear();
             if (good) till.sell(good, many); else till.wait();
         }
@@ -128,6 +140,7 @@ export async function openMarket({ friend, grade }) {
         /** What lies on the counter is tapped: one piece more is taken. */
         function take(good) {
             if (over || walk || ask.at()) return;
+            if (STALLS[name].scales) return weighing.start(good);
             const many = deal?.good === good ? deal.many + 1 : 1, { asks } = prices[good];
             stall.price(`je\u00a0${euros(asks)}`);
             if (roomFor(good, basket) < many) return say(MARKET.full);
@@ -193,10 +206,10 @@ export async function openMarket({ friend, grade }) {
 
         // ---------- the place ----------
         let place = null, stopMoving = () => {}, at = ROW[name].at, walk = null; // at: metres along the row, where the eye is; walk: { to, stall, from, gone } on the way to the neighbour
-        /** To the stall beside this one: both stand there until the child has arrived. */
-        function walkOver() {
-            if (over || walk || ask.at() || deal) return;
-            const to = STALLS[name].to, next = setUp(to);
+        /** To a stall beside this one: both stand there until the child has arrived. */
+        function walkOver(to) {
+            if (over || walk || ask.at() || deal || weighing.busy()) return;
+            const next = setUp(to);
             walk = { to, stall: next, from: at, gone: 0 };
             says.hidden = true;
             till.wait();
@@ -253,8 +266,8 @@ export async function openMarket({ friend, grade }) {
             if (walk) go(passed);
             if (!walk && Math.abs(eye - nearer) < 0.0004) return STILL_MS;
             nearer = walk ? 9 : eye;
-            const shift = (node, metres, unit) => { node.style.translate = `${(metres * unit).toFixed(1)}px 0`; }, middle = (ROW.fruit.at + ROW.supplies.at) / 2;
-            shift(square, eye * FAR + (middle - at) * Math.min(FAR, (place.square.spare * 0.45) / (Math.abs(middle) * place.unit)), place.unit);
+            const shift = (node, metres, unit) => { node.style.translate = `${(metres * unit).toFixed(1)}px 0`; }, ends = names.map((one) => ROW[one].at), middle = (Math.min(...ends) + Math.max(...ends)) / 2, half = Math.max(...ends) - middle;
+            shift(square, eye * FAR + (middle - at) * Math.min(FAR, (place.square.spare * 0.45) / (half * place.unit)), place.unit);
             shift(stall.node, eye + ROW[name].at - at, place.unit);
             if (walk) shift(walk.stall.node, eye + ROW[walk.to].at - at, place.unit);
             shift(spot, eye, place.unit * 1.12);

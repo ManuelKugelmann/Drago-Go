@@ -3,12 +3,14 @@
 import './compare.css';
 import { artUrl } from '../../art.js';
 import { lights } from '../../kit/lights.js';
+import { createScales, fill } from '../../kit/scales.js';
 import { pause, READ_MISSED } from '../../pause.js';
 import { tapOn } from '../hand.js';
 import { PAIRS, NEEDED, newRound, isRight, isWon, reason } from './rules.js';
 
 const READ = 1600; // ms to read the worked-out values of a right answer before the next pair
 
+const TILT = 9; // degrees
 const LONG = 6; // characters of a sum that still fit on a stone in large writing
 
 export function start(stage, { friend, grade, random, say, finish, teach }) {
@@ -19,36 +21,29 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
 
     const board = document.createElement('div');
     board.className = 'compare';
-    for (const [name, thing] of [['post', 'scales-post'], ['beam', 'scales-beam'], ['bowl', 'scales-bowl'], ['table', 'stall-table'], ['goods', 'stall-goods']]) board.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
-    board.innerHTML = `
-        <div class="compare-scene">
-            <i class="compare-table"></i>
-            <i class="compare-goods"></i>
-            <i class="compare-post"></i>
-            <div class="compare-beam">
-                <button type="button" class="compare-term" data-side="left"></button>
-                <button type="button" class="compare-term" data-side="right"></button>
-            </div>
-        </div>`;
-    const beam = board.querySelector('.compare-beam');
-    const term = (side) => board.querySelector(`[data-side="${side}"]`);
+    for (const [name, thing] of [['table', 'stall-table'], ['goods', 'stall-goods']]) board.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
+    board.innerHTML = '<div class="compare-scene"><i class="compare-table"></i><i class="compare-goods"></i></div>';
+    const scales = createScales({ tag: 'button' }), { beam } = scales, term = (side) => scales.bowls[side];
+    for (const bowl of Object.values(scales.bowls)) { bowl.type = 'button'; bowl.classList.add('compare-term'); }
+    board.querySelector('.compare-scene').append(scales.node);
     const way = lights(PAIRS);
     board.querySelector('.compare-scene').append(way.node);
 
     function show() {
-        delete beam.dataset.heavy;
+        scales.tilt(0);
         way.now(current);
         for (const side of ['left', 'right']) {
             const element = term(side), { text } = pairs[current][side];
             element.classList.remove('larger', 'picked');
-            element.innerHTML = '<span class="compare-stone"><span class="compare-text"></span><span class="compare-value"></span></span><i class="compare-rim"></i>'; // a new stone is laid in
+            const stone = Object.assign(document.createElement('span'), { className: 'compare-stone', innerHTML: '<span class="compare-text"></span><span class="compare-value"></span>' });
+            fill(element, stone); // a new one is laid in
             element.querySelector('.compare-text').textContent = text;
             element.querySelector('.compare-text').classList.toggle('long', text.length > LONG);
         }
         say(current === 0 ? `Was ist mehr? Schaffst du ${NEEDED} von ${PAIRS}?` : `Was ist mehr? (${current + 1} von ${PAIRS})`);
         teach.steps(() => [
             { on: beam, line: 'Zwei Steine liegen auf der Waage. Tippe den an, auf dem mehr steht.', way: tapOn(term('left'), term('right')) }, // one or the other
-            { on: board.querySelector('.compare-post'), line: 'Danach zeigt dir die Waage, was mehr ist.' },
+            { on: scales.post, line: 'Danach zeigt dir die Waage, was mehr ist.' },
         ]);
     }
 
@@ -60,7 +55,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         way.set(current, correct ? 'lit' : 'low');
         term(side).classList.add('picked');
         term(pair.larger).classList.add('larger');
-        beam.dataset.heavy = pair.larger;
+        scales.tilt(pair.larger === 'left' ? -TILT : TILT);
         for (const each of ['left', 'right']) {
             term(each).querySelector('.compare-value').textContent = pair[each].shown === null ? '' : `= ${pair[each].shown}`;
         }

@@ -21,7 +21,7 @@
 .market-price > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .market-price > span { position: absolute; inset: 25% 6% 11%; display: grid; place-items: center; color: #2f1c10; font: 700 calc(30px * var(--scale, 1))/1 var(--lettering); font-variant-numeric: lining-nums; text-shadow: var(--worn); white-space: nowrap; }
 
-.market-stall-supplies .market-crate { top: 52%; height: 22%; }
+:is(.market-stall-supplies, .market-stall-scales) .market-crate { top: 52%; height: 22%; }
 /* the way to the stall beside it: an arrow at the counter, and what is had there */
 .market .market-arrow { position: absolute; width: 25%; height: 13%; min-width: 60px; min-height: 48px; padding: 0; border: 0; border-image: none; background: none; box-shadow: none; translate: -50% -50%; }
 .market-arrow > * { position: absolute; top: 50%; translate: 0 -50%; filter: drop-shadow(0 3px 2px rgb(30 16 8 / 0.5)); }
@@ -31,6 +31,7 @@
 .market-arrow-right > .market-arrow-board { left: auto; right: 0; scale: -1 1; }
 .market-arrow-right > :not(.market-arrow-board) { left: 28%; }
 .market-arrow-right > :last-child { left: 4%; }
+.market-arrow-right > :nth-child(2):last-child { left: 22%; height: 88%; }
 
 .market-friend { pointer-events: none; filter: var(--light-dragon, none); }
 .market-friend > canvas { display: block; width: 100% !important; height: 100% !important; }
@@ -43,7 +44,7 @@
 .market-table > :not(.market-top) { position: absolute; }
 .market-table button { border: 0; border-image: none; background: none; box-shadow: none; color: inherit; }
 .market-money { z-index: 1; right: 4cqw; top: 3cqh; margin: 0; padding: 2px 12px 3px; border: 1px solid transparent; border-image: var(--frame-label); background: #c79f69 padding-box; color: #2f1c10; font: 700 19px/1.2 var(--lettering); font-variant-numeric: lining-nums; text-shadow: var(--worn); }
-.market-table:not([data-shows='basket']) > :is(.market-basket, .market-money), .market-table:is([data-shows='basket'], [data-shows='none']) > :is(.market-goods, .market-tray, .market-till, .market-pay), .market-table[data-shows='sell'] > :is(.market-tray, .market-till, .market-pay),
+.market-table:not([data-shows='basket']) > :is(.market-basket, .market-money), .market-table:is([data-shows='basket'], [data-shows='none'], [data-shows='weigh']) > :is(.market-goods, .market-tray, .market-till, .market-pay), .market-table[data-shows='sell'] > :is(.market-tray, .market-till, .market-pay),
 .market-table[data-shows='count'] > :is(.market-goods, .market-till, .market-pay), .market-money[hidden] { display: none; }
 
 /* what the child has: every kind as a small heap with its number; beside it the money that waits to be counted */
@@ -57,6 +58,24 @@
 .market-basket .market-help { flex-basis: min(150px, 38cqw); display: flex; align-items: center; justify-content: center; padding-bottom: 26px; }
 .market-help > .money { flex: none; width: calc(var(--wide) * var(--coin)); height: calc(var(--high) * var(--coin)); margin-inline: -5px; filter: drop-shadow(0 3px 2px rgb(30 16 8 / 0.5)); }
 .market-help > b { font-size: 15px; }
+
+/* the scales (balance.js): they stand on the table, their weights before them */
+.market-scales { inset: 0; }
+.market-table:not([data-shows='weigh']) > .market-scales { display: none; }
+.market-table[data-shows='weigh'] > .market-money { display: block; top: auto; bottom: 3cqh; right: 3cqw; }
+.market-table[data-shows='weigh'] > .market-money[hidden] { display: none; }
+.market-scales > * { position: absolute; }
+.market-balance { --size: min(60cqw, 78cqh); left: 50%; top: calc(35cqh - 0.855 * var(--size)); width: var(--size); aspect-ratio: 1; translate: -50% 0; filter: var(--light-things, none); }
+.market-balance > .scales > .scales-post::before { inset: 86% -6% -3%; }
+.market-weighed, .market .scales-bowl > img { position: absolute; bottom: 17%; translate: -50% 0; filter: drop-shadow(0 1px 1px rgb(30 16 8 / 0.5)); }
+.market .scales-bowl > .market-weighed { left: 21cqw; bottom: 14%; width: auto; max-width: 31cqw; height: 27cqw; object-fit: contain; object-position: 50% 100%; }
+.market-laid-text { left: 2cqw; right: 2cqw; top: 36.5cqh; margin: 0; font: 700 clamp(11px, min(6cqh, 4.5cqw), 21px)/1.2 var(--lettering); font-variant-numeric: lining-nums; text-align: center; text-shadow: 0 1px 2px rgb(30 16 8 / 0.95), 0 0 6px rgb(30 16 8 / 0.8); }
+.market-weights { left: 50%; top: 45cqh; height: 34cqh; width: min(96cqw, 460px); translate: -50% 0; display: flex; justify-content: center; transition: opacity 0.25s; }
+.market-scales:not(.open) > .market-weights { opacity: 0.55; }
+.market .market-weight { position: relative; flex: 0 1 76px; min-width: 0; height: 100%; padding: 0; }
+.market-weight > img { position: absolute; left: 50%; bottom: 27px; width: calc(var(--wide) * min(0.235cqw, 0.29cqh)); translate: -50% 0; filter: drop-shadow(0 3px 2px rgb(30 16 8 / 0.5)); }
+.market-weight > b { position: absolute; left: 0; right: 0; bottom: 3px; font-size: clamp(11px, 4.4cqw, 17px); line-height: 1; white-space: nowrap; font-variant-numeric: lining-nums; text-shadow: 0 1px 2px rgb(30 16 8 / 0.95), 0 0 6px rgb(30 16 8 / 0.8); }
+.market-weight:active > img { scale: 0.92; }
 
 /* buying: the goods at the back of the table, the tray, the coins in their places, and what settles it */
 .market-goods { left: 3cqw; right: 3cqw; top: -4cqh; height: 17cqh; display: flex; justify-content: center; }
@@ -75,12 +94,14 @@
 .market-table[data-shows='count'] > .market-tray { top: 4cqh; height: 40cqh; }
 
 /* what is said hangs under the name of the place, its tip at the seller; the question stands over the table */
-.market > .market-says { z-index: 3; top: calc(var(--at-top) + 52px); left: 50%; width: min(340px, calc(100% - 16px)); min-height: 52px; padding: 9px 14px 11px; border-image: none; box-shadow: none; color: var(--ink); font-family: inherit; font-size: 18px; font-weight: 600; line-height: 1.22; text-align: center; text-shadow: none; }
+.market > .market-says { z-index: 3; top: calc(var(--at-top) + 52px); left: 50%; width: min(340px, calc(100% - 16px)); min-height: 52px; padding: 9px 14px 11px; border-image: none; box-shadow: none; color: var(--ink); font-family: inherit; font-size: 18px; font-weight: 600; line-height: 1.22; text-align: center; text-wrap: balance; text-shadow: none; }
 .market > .market-says[hidden] { display: none; }
 .market > .market-says::after { left: 56%; }
 .market > .clear-ask { --slab: url(/art/kit/slab-1.webp); z-index: 3; left: 50%; top: auto; bottom: 8px; width: min(390px, calc(100% - 12px)); padding: 10px 10px 12px; translate: -50% 0; text-align: center; }
 .market > .clear-ask::after { top: -7px; bottom: auto; left: 56%; rotate: 225deg; }
 .market .clear-question.long { font-size: 19px; }
+body:has(.market) > .flame-pop { top: 17.5%; } /* before the awning: above hangs what is said */
+body:has(.market.across) > .flame-pop { left: 26%; }
 .market-flies { position: absolute; z-index: 5; height: 40px; margin: -20px; pointer-events: none; }
 
 /* a window wider than high: the stall on the left, the table beside it, what is said and asked over the table */
@@ -98,7 +119,12 @@
 .market.across .market-basket .market-own { flex-basis: clamp(64px, 24cqw, 150px); height: clamp(60px, 29cqh, 150px); }
 .market.across .market-basket .market-help { flex-basis: clamp(100px, 38cqw, 220px); }
 .market.across .market-money { top: 16cqh; }
+.market.across .market-table[data-shows='weigh'] > .market-money { top: auto; }
+.market.across .market-balance { --size: min(62cqw, 46cqh); top: calc(56cqh - 0.855 * var(--size)); }
+.market.across .market-laid-text { top: 57.5cqh; }
+.market.across .market-weights { top: 63cqh; height: 20cqh; }
+.market.across .market-weight > img { width: calc(var(--wide) * min(0.235cqw, 0.2cqh)); }
 @media (min-width: 900px) and (min-height: 600px) { .market > .market-says { font-size: 23px; } .market .clear-question, .market .clear-question.long { font-size: 24px; } .market-own > b { font-size: 27px; } .market-help > b { font-size: 19px; } .market-table { --coin: clamp(48px, 9cqw, 84px); } .market-money { font-size: 25px; } .market .market-pay { font-size: 26px; } }
-@media (max-width: 300px) { .market .market-pay { bottom: 0; min-height: 34px; } .market-table > .market-till { height: 34cqh; } .market > .market-says { font-size: 14px; min-height: 44px; } .market-own > b { font-size: 16px; } .market-help > b { font-size: 12px; } }
-@media (max-height: 420px) { .market > .market-says { font-size: 15px; min-height: 0; padding: 5px 12px 7px; } }
+@media (max-width: 300px) { .market .market-scales > .market-pay { left: 38%; } .market .market-pay { bottom: 0; min-height: 34px; } .market-table > .market-till { height: 34cqh; } .market > .market-says { font-size: 14px; min-height: 44px; } .market-own > b { font-size: 16px; } .market-help > b { font-size: 12px; } }
+@media (max-height: 420px) { .market .market-scales > .market-pay { left: 40%; } .market > .market-says { font-size: 15px; min-height: 0; padding: 5px 12px 7px; } }
 @media (max-height: 360px) { .market > .clear-ask { padding: 7px 10px 9px; } .market .clear-question, .market .clear-question.long { margin-bottom: 5px; font-size: 16px; } }

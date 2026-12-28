@@ -1,5 +1,4 @@
-/* "Was ist mehr?": scales on a market table in the town square. Everything has its place in shares of the scene (1cqw is a hundredth of its width), so nothing moves
-   but the beam. The places in the pictures (disc, hooks, rings) are measured in things/scales-*.webp. */
+/* "Was ist mehr?": scales (kit/scales.css) on a market table in the town square. Everything has its place in shares of the scene: 1cqw is a hundredth of its width. */
 .compare { width: calc(100% + 2 * var(--game-side) - 8px); margin-inline: calc(4px - var(--game-side)); flex: 1; min-height: 200px; container-type: size; display: grid; place-items: end center; }
 .game:has(.compare) { overflow-x: clip; } /* the table is wider than the window, and so is the box a browser reckons for the tilted beam */
 .compare-scene { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; }
@@ -15,35 +14,6 @@
 .compare-goods { display: none; }
 .game-hour :is(.compare-table, .compare-goods) { filter: brightness(0.78) saturate(0.85); } /* by evening and by night the lamps light what lies near */
 
-.compare-post {
-    position: absolute; left: 32.5cqw; top: 11.2cqw; width: 35cqw; height: 74.3cqw;
-    background: var(--post) center / 100% 100% no-repeat, linear-gradient(#6b4a42, #6b4a42) 50% 0 / 17% 88% no-repeat, radial-gradient(50% 50%, #6b4a42 97%, transparent) 50% 100% / 96% 18% no-repeat;
-}
-/* the shadow of its foot on the paving */
-.compare-post::before { content: ''; position: absolute; z-index: -1; inset: 84% -14% -5% -8%; border-radius: 50%; background: radial-gradient(50% 50%, rgb(14 10 24 / 0.6), transparent); }
-
-/* The beam turns about its disc; the bowls hang from its hooks and turn back by as much. */
-.compare-beam {
-    --tilt: 0deg;
-    position: absolute; left: 16.5cqw; top: 11cqw; width: 67cqw; height: 10.2cqw;
-    background: var(--beam) center / 100% 100% no-repeat, linear-gradient(#6b4a42, #6b4a42) 50% 49% / 96% 20% no-repeat, radial-gradient(50% 50%, #a68a4a 96%, transparent) 50% 49% / 14.5% 96% no-repeat;
-    transform-origin: 50% 49.3%;
-    rotate: var(--tilt);
-}
-.compare-beam[data-heavy='left'] { --tilt: -9deg; }
-.compare-beam[data-heavy='right'] { --tilt: 9deg; }
-.compare-beam, .game .compare-term { transition: rotate 0.75s cubic-bezier(0.35, 1.5, 0.55, 1); }
-
-.game .compare-term {
-    position: absolute; top: calc(94.5% - 1.4cqw); width: 42cqw; height: 51.25cqw; min-height: 0; margin-left: -21cqw; padding: 0;
-    border: 0; border-radius: 6cqw; box-shadow: none;
-    background: var(--bowl) center / 100% 100% no-repeat, radial-gradient(50% 50%, #a0713c 97%, transparent) 50% 92% / 96% 34% no-repeat;
-    transform-origin: 50% 1.4cqw;
-    rotate: calc(-1 * var(--tilt));
-}
-.compare-term[data-side='left'] { left: 7.81%; }
-.compare-term[data-side='right'] { left: 90.73%; }
-
 /* the block of stone with the sum: it stands in the bowl, whose front edge lies over its foot */
 .compare-stone {
     position: absolute; left: 3.5cqw; bottom: 15.6%; width: 35cqw; height: 27.9cqw;
@@ -52,12 +22,6 @@
     animation: compare-lay 0.35s ease-out both;
 }
 @keyframes compare-lay { from { opacity: 0; translate: 0 -9cqw; } }
-.compare-rim {
-    position: absolute; inset: 0;
-    background: var(--bowl) center / 100% 100% no-repeat;
-    clip-path: inset(75.7% 0 0 0);
-    mask-image: radial-gradient(45% 9.4% at 50% 75.7%, transparent 97%, #000 100%);
-}
 .compare-stone span { position: absolute; left: 0; right: 0; white-space: nowrap; }
 .compare-text { top: 27%; font-size: 7.6cqw; font-weight: 700; }
 .compare-text.long { top: 31%; font-size: max(14px, 5.4cqw); }
@@ -80,7 +44,6 @@
     .game:has(.compare) .game-stage { max-width: 620px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .compare-beam, .game .compare-term { transition: none; }
     .compare-stone { animation: none; }
 }
 /* a wide window, higher than any phone held sideways: the scales take the room of a square board */

@@ -1,0 +1,36 @@
+/* Scales (scales.js). Everything has its place in shares of the box (1cqw is a hundredth of its width), so nothing moves but the beam.
+   The places in the pictures (disc, hooks, rings) are measured in things/scales-*.webp. */
+.scales { position: absolute; inset: 0; container-type: inline-size; }
+.scales-post {
+    position: absolute; left: 32.5cqw; top: 11.2cqw; width: 35cqw; height: 74.3cqw;
+    background: var(--post) center / 100% 100% no-repeat, linear-gradient(#6b4a42, #6b4a42) 50% 0 / 17% 88% no-repeat, radial-gradient(50% 50%, #6b4a42 97%, transparent) 50% 100% / 96% 18% no-repeat;
+}
+/* the shadow of its foot */
+.scales-post::before { content: ''; position: absolute; z-index: -1; inset: 84% -14% -5% -8%; border-radius: 50%; background: radial-gradient(50% 50%, rgb(14 10 24 / 0.6), transparent); }
+
+/* The beam turns about its disc; the bowls hang from its hooks and turn back by as much. */
+.scales-beam {
+    --tilt: 0deg;
+    position: absolute; left: 16.5cqw; top: 11cqw; width: 67cqw; height: 10.2cqw;
+    background: var(--beam) center / 100% 100% no-repeat, linear-gradient(#6b4a42, #6b4a42) 50% 49% / 96% 20% no-repeat, radial-gradient(50% 50%, #a68a4a 96%, transparent) 50% 49% / 14.5% 96% no-repeat;
+    transform-origin: 50% 49.3%;
+    rotate: var(--tilt);
+}
+.scales-beam, .scales .scales-beam > .scales-bowl { transition: rotate 0.75s cubic-bezier(0.35, 1.5, 0.55, 1); }
+.scales .scales-beam > .scales-bowl {
+    position: absolute; top: calc(94.5% - 1.4cqw); width: 42cqw; height: 51.25cqw; min-width: 0; min-height: 0; margin: 0 0 0 -21cqw; padding: 0;
+    border: 0; border-image: none; border-radius: 6cqw; box-shadow: none;
+    background: var(--bowl) center / 100% 100% no-repeat, radial-gradient(50% 50%, #a0713c 97%, transparent) 50% 92% / 96% 34% no-repeat;
+    transform-origin: 50% 1.4cqw;
+    rotate: calc(-1 * var(--tilt));
+}
+.scales-bowl[data-side='left'] { left: 7.81%; }
+.scales-bowl[data-side='right'] { left: 90.73%; }
+/* what lies in a bowl stands behind its front edge */
+.scales-rim {
+    position: absolute; inset: 0;
+    background: var(--bowl) center / 100% 100% no-repeat;
+    clip-path: inset(75.7% 0 0 0);
+    mask-image: radial-gradient(45% 9.4% at 50% 75.7%, transparent 97%, #000 100%);
+}
+@media (prefers-reduced-motion: reduce) { .scales-beam, .scales .scales-beam > .scales-bowl { transition: none; } }

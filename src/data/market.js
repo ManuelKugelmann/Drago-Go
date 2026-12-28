@@ -12,11 +12,36 @@ export const GOODS = {
     stone: { art: 'things/material-stone', material: true, one: 'Stein', many: 'Steine', loose: 'Steine', pack: ['Karren', 'Karren'], small: true },
 };
 
-/** The stalls, side by side on the square, and what lies on their counters, from the left. to: the neighbour the arrow at its counter leads to. */
-export const STALLS = {
-    supplies: { goods: ['wood', 'fibre', 'stone'], to: 'fruit' },
-    fruit: { goods: ['chili', 'fig', 'nut', 'berry', 'cress'], to: 'supplies' },
+/** What is weighed at the stall with the scales, for those who ask for it. heavy: how one asks how heavy it is; kilo: [least, most] cents for a kilogram: what it could cost */
+export const WEIGHED = {
+    flour: { art: 'things/supply-flour', loose: 'Mehl', heavy: 'Wie schwer ist der Sack Mehl?', kilo: [160, 400] },
+    cheese: { art: 'things/supply-cheese', loose: 'Käse', heavy: 'Wie schwer ist der Käse?', kilo: [800, 2000] },
+    pumpkin: { art: 'things/supply-pumpkin', loose: 'Kürbis', heavy: 'Wie schwer ist der Kürbis?', kilo: [200, 400] },
+    honey: { art: 'things/supply-honey', loose: 'Honig', heavy: 'Wie schwer ist der Topf Honig?', kilo: [600, 1600] },
+    apples: { art: 'things/supply-apples', loose: 'Äpfel', heavy: 'Wie schwer sind die Äpfel?', kilo: [200, 480] },
 };
+
+/** The stalls, side by side on the square, and what lies on their counters, from the left. to: the neighbours the arrows at its counter lead to. sign: what stands on those arrows, else its first two goods; scales: what lies there is weighed, not traded. */
+export const STALLS = {
+    supplies: { goods: ['wood', 'fibre', 'stone'], to: ['fruit'] },
+    fruit: { goods: ['chili', 'fig', 'nut', 'berry', 'cress'], to: ['supplies', 'scales'] },
+    scales: { goods: ['flour', 'cheese', 'pumpkin', 'honey', 'apples'], to: ['fruit'], sign: ['things/toy-compare'], scales: true },
+};
+
+/** The weights beside the scales: what they are drawn as, and how wide one is, px as on a counter (market/layout.js). */
+const small = { art: 'things/scoop-weight-1', wide: 28 }, thin = { art: 'things/scoop-weight-2', wide: 22 }, bell = { art: 'market/weight-200', wide: 36 }, round = { art: 'things/scoop-weight-3', wide: 42 };
+const block = (wide) => ({ art: 'things/scoop-weight-4', wide });
+/** What a grade weighs with. Grades 1 and 2 have not had gram and kilogram: the weights just have numbers there, and so they have for a class that has not come to `needs` yet.
+ *  weights: number or gram -> picture; all: [least, most, step] of what is weighed; kinds: how often what is asked (market/weights.js): weigh how heavy it is, pour as much as is wanted, what is missing to a kilogram, what so much costs;
+ *  said: the unit an answer is written in; price: cents from one price for a kilogram to the next; chapter, partsChapter: what it counts for in the exercise book */
+export const SCALES = [
+    { from: 1, weights: { 1: small, 2: thin, 5: bell, 10: round }, all: [3, 19, 1], kinds: { weigh: 1, pour: 1 }, chapter: 'math:plus' },
+    { from: 2, weights: { 1: small, 2: thin, 5: bell, 10: round, 20: block(52), 50: block(66) }, all: [21, 99, 1], kinds: { weigh: 1, pour: 1 }, chapter: 'math:plus' },
+    { from: 3, needs: 'math:weights', weights: { 50: small, 100: thin, 200: bell, 500: round, 1000: block(62) }, all: [150, 1950, 50], kinds: { weigh: 3, pour: 3, missing: 2, kilos: 2 }, said: 'g', price: 100, chapter: 'math:weights' },
+    { from: 4, needs: 'math:weights', weights: { 50: small, 100: thin, 200: bell, 500: round, 1000: block(58), 2000: block(74) }, all: [350, 3950, 50], kinds: { weigh: 3, pour: 3, missing: 2, parts: 3 }, said: 'g', price: 400, chapter: 'math:weights', partsChapter: 'math:weights' },
+    { from: 5, needs: 'math:weights', weights: { 50: small, 100: thin, 200: bell, 500: round, 1000: block(58), 2000: block(74) }, all: [350, 3950, 50], kinds: { weigh: 3, pour: 3, missing: 1, parts: 4 }, said: 'kg', price: 200 },
+    { from: 6, needs: 'math:weights', weights: { 50: small, 100: thin, 200: bell, 500: round, 1000: block(58), 2000: block(74) }, all: [350, 3950, 50], kinds: { weigh: 2, pour: 2, missing: 1, parts: 5 }, said: 'kg', price: 40, chapter: 'math:decimalSums', partsChapter: 'math:decimalTimes' },
+];
 
 /** The till: what lies in its compartments, always in the same places. Whole euros, and from the grade on in which cents are reckoned with. */
 export const TILL = { euros: [100, 200, 500, 1000, 2000, 5000], cents: [5, 10, 20, 50, 100, 200, 500, 1000] };
@@ -25,7 +50,7 @@ export const MARKET = {
     name: 'Markt',
     hello: 'Willkommen! Verkaufst du etwas, oder möchtest du etwas haben?',
     empty: 'Hast du nichts zum Verkaufen? Hilf mir an der Kasse, dann bekommst du Geld!',
-    to: { supplies: 'Zum Stand mit Holz und Steinen', fruit: 'Zum Obststand' },
+    to: { supplies: 'Zum Stand mit Holz und Steinen', fruit: 'Zum Obststand', scales: 'Zum Stand mit der Waage' },
     pay: 'Bezahlen',
     help: 'Beim Zählen helfen',
     lay: (goods, price) => `${goods}, je ${price}. Leg das Geld genau hin!`,
@@ -36,5 +61,13 @@ export const MARKET = {
     much: (have, off) => `Da liegen ${have}. Das sind ${off} zu viel.`,
     little: (have, off) => `Da liegen ${have}. Es fehlen noch ${off}.`,
     shown: 'Schau, so geht es:',
+    // at the stall with the scales
+    choose: 'Such dir etwas aus, dann wiegen wir es!',
+    level: 'Mach die Waage gerade!',
+    wanted: (much, goods) => `Ein Drache möchte ${much} ${goods}. Leg die Gewichte dafür hin!`,
+    wantedPlain: (goods, number) => `Ein Drache möchte ${goods}. Leg genau ${number} auf die Waage!`,
+    weigh: 'Abwiegen',
+    light: (have) => `Das sind ${have}. Das ist noch zu leicht.`,
+    heavy: (have) => `Das sind ${have}. Das ist zu schwer.`,
     bye: (stars) => (stars === 1 ? 'Für dein Geld bekommst du 1 Stern.' : `Für dein Geld bekommst du ${stars} Sterne.`),
 };

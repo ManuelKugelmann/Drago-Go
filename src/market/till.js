@@ -20,7 +20,7 @@ function money(cents, className) {
 }
 
 /** kinds: what lies in the till, cents. onSell(good), onHelp(), onPay(laid), onBack(): a piece of what is bought is put back.
- *  -> { node, basket({ [good]: many }, money), sell(good, many): what is being sold lies there, wait(): nothing does, pay(good, many): the tray for buying, count(lies): money that only lies there, lay(cents), clear(), laid(): [cents], lock(on), goodsBox() } */
+ *  -> { node, basket({ [good]: many }, money), sell(good, many): what is being sold lies there, wait(): nothing does, weigh(money): the scales (balance.js) stand there, pay(good, many): the tray for buying, count(lies): money that only lies there, lay(cents), clear(), laid(): [cents], lock(on), goodsBox() } */
 export function createTill({ kinds, onSell, onHelp, onPay, onBack }) {
     const node = element('div', 'market-table'), top = element('div', 'market-top'), basket = element('div', 'market-basket'), purse = element('p', 'market-money'), tray = element('div', 'market-tray'), lies = element('div', 'market-laid');
     const goods = element('div', 'market-goods'), box = element('div', 'market-till'), done = Object.assign(element('button', 'market-pay'), { type: 'button', textContent: MARKET.pay });
@@ -42,6 +42,7 @@ export function createTill({ kinds, onSell, onHelp, onPay, onBack }) {
     }
     function lay(cents) { if (laid.length < MOST) { laid = [...laid, cents]; show(); } }
     const stage = (name) => { node.dataset.shows = name; };
+    const has = (cents) => { purse.textContent = cents ? euros(cents) : ''; purse.hidden = !cents; };
     const pieces = (good, many, name, onTap) => goods.replaceChildren(...Array.from({ length: many }, () => {
         const one = Object.assign(element(onTap ? 'button' : 'span', 'market-piece'), onTap ? { type: 'button' } : {});
         if (onTap) one.setAttribute('aria-label', name);
@@ -54,8 +55,7 @@ export function createTill({ kinds, onSell, onHelp, onPay, onBack }) {
         node, lay,
         basket(have, cents) {
             stage('basket');
-            purse.textContent = cents ? euros(cents) : '';
-            purse.hidden = !cents;
+            has(cents);
             const things = Object.entries(have).map(([id, many]) => {
                 const button = Object.assign(element('button', 'market-own'), { type: 'button' });
                 button.dataset.good = id;
@@ -75,6 +75,7 @@ export function createTill({ kinds, onSell, onHelp, onPay, onBack }) {
         },
         sell(good, many) { stage('sell'); pieces(good, many); },
         wait() { stage('none'); },
+        weigh(cents) { stage('weigh'); has(cents); },
         count(lying) { stage('count'); laid = [...lying]; locked = true; show(); },
         clear() { laid = []; locked = false; show(); },
         lock(on) { locked = on; done.disabled = on || !laid.length; },
