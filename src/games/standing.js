@@ -16,7 +16,7 @@ export const FEET = 0.86; // where its feet stand in its square picture, from ab
 export function placeDragon(box, friend, { view = 'back', light = null, place = null } = {}) {
     let made = 0, coming = null;
     function make(size) {
-        const strip = dragonStripSteps(friend, size, { view, frames: FRAMES, mood: 'happy', growth: friend.growth, larger: zoomOf(box), place });
+        const strip = dragonStripSteps(friend, size, { view, frames: FRAMES, mood: 'happy', growth: friend.growth, larger: zoomOf(box), sharp: true, place });
         coming = strip;
         const paint = () => { // one picture at a time
             if (!box.isConnected || coming !== strip) return;

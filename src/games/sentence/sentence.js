@@ -171,7 +171,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count:
         drawLine();
         for (const button of bank.children) button.classList.add('laid');
         if (byChild) { cheer(line); fly(line, way.lamp(current)); }
-        say(byChild ? 'Richtig gebaut!' : `So heißt der Satz. ${sentence.hint}`);
+        say(byChild ? 'Richtig gebaut!' : [`So heißt der Satz. ${sentence.hint}`, sentence.hint]);
         pause(board, byChild ? READ : READ_MISSED + READ_A_TILE * sentence.places, next);
     }
 
@@ -193,7 +193,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count:
             say('Das war knifflig. Ich zeige dir den Satz.');
             return setTimeout(() => { if (board.isConnected) solved(false); }, BACK);
         }
-        say(`Noch nicht ganz. ${hintFor(sentence, texts)} Noch ein Versuch!`);
+        const hint = hintFor(sentence, texts);
+        say([`Noch nicht ganz. ${hint} Noch ein Versuch!`, `Noch nicht ganz. ${hint}`, hint]); // a low window has room for the hint alone
         setTimeout(() => { if (board.isConnected) takeBack(); }, BACK);
     }
 

@@ -14,7 +14,7 @@ export function placeDragon(container, friend, place) {
     box.className = 'ember-strip';
     container.append(alive, box);
     const live = mountDragon(alive, friend, { mood: 'happy', growth: friend.growth, place });
-    const loop = dragonStripSteps(friend, SIZE, { frames: FRAMES, mood: 'happy', growth: friend.growth, larger: zoomOf(container), place });
+    const loop = dragonStripSteps(friend, SIZE, { frames: FRAMES, mood: 'happy', growth: friend.growth, larger: zoomOf(container), sharp: true, place });
     box.append(loop.canvas);
     const paint = () => { // one picture at a time; the first one is to be seen at once
         if (!container.isConnected) return;

@@ -107,7 +107,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             const ink = document.createRange(), style = getComputedStyle(words), seen = words.getBoundingClientRect().height / (words.offsetHeight || 1);
             ink.selectNodeContents(words);
             const room = words.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-            return ink.getBoundingClientRect().height <= room * seen + 0.5 && parseFloat(style.fontSize) >= READABLE - 0.5;
+            return ink.getBoundingClientRect().height <= room * seen + 0.5 && parseFloat(style.fontSize) >= READABLE - 0.05;
         };
         const show = (wordings) => {
             const before = words.textContent, tries = [wordings].flat();

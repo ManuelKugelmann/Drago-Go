@@ -5,7 +5,7 @@
 .gears-room { flex: 1; min-height: 0; width: 100%; display: grid; place-items: end center; }
 .gears-below { flex: none; width: 100%; height: var(--below); display: grid; place-items: center; }
 
-.gears-wall { position: relative; width: calc(100 * var(--u)); height: calc(92 * var(--u)); background: var(--wall) center / 100% 100% no-repeat, linear-gradient(90deg, #a5774a 4.6%, #51392b 0 95.4%, #a5774a 0); }
+.gears-wall { position: relative; width: calc(100 * var(--u)); height: calc(92 * var(--u)); background: var(--wall) center / 100% 100% no-repeat, linear-gradient(90deg, #a5774a 4.6%, #51392b 0 95.4%, #a5774a 0) center / 98% 98% no-repeat; }
 /* it stands on the floor of the cavern */
 .gears-wall::before { content: ''; position: absolute; z-index: -1; left: -4%; right: -4%; bottom: calc(-3.4 * var(--u)); height: calc(9 * var(--u)); border-radius: 50%; background: radial-gradient(50% 50%, rgb(14 9 8 / 0.75) 40%, transparent); }
 .gears-machine { position: absolute; inset: 0; animation: gears-comes 0.3s ease-out; }

@@ -73,7 +73,7 @@
     inset: 0;
     background:
         url(/art/ember/gate.webp) center / 100% 100% no-repeat,
-        linear-gradient(#b08a5c, #8c6a44) center / calc(100% - 8px) calc(100% - 8px) no-repeat;
+        linear-gradient(#b08a5c, #8c6a44) 62% 66% / 88% 79% no-repeat; /* inside the painted boards, or it would look out from behind them */
     filter: brightness(0.68) saturate(0.8) hue-rotate(-8deg);
     transition: filter 0.2s;
 }
