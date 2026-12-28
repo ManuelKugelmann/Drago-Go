@@ -270,7 +270,7 @@ function things(ctx, scene, run, lane) {
 // What the belly throws up: snow, sand or grass, in the colour of the ground's edge. A landing throws up more at once.
 function spray(ctx, scene, run, dt) {
     const p = run.rider, list = scene.spray;
-    const fleck = (i) => list.push({ x: p.x - 18 - hash(run.t * 131 + i) * 30, y: p.y - 1, vx: -p.s * 0.15 - hash(run.t * 977 + i) * 40, vy: -30 - hash(run.t * 613 + i) * 70, t: 0.5 });
+    const fleck = (i) => list.push({ x: p.x - 18 - hash(run.t * 131 + i) * 30, y: p.y - 1, vx: -p.s * 0.15 - hash(run.t * 977 + i) * 40, vy: -30 - hash(run.t * 613 + i) * 70, r: 0.9 + hash(run.t * 389 + i) * 1.5, t: 0.5 });
     if (p.ground && !p.walking && !run.done && list.length < 80 && p.s > 90) for (let i = 0; i < (scene.landed ? 1 : LANDING_FLECKS); i++) fleck(i);
     scene.landed = p.ground;
     ctx.fillStyle = scene.theme.look.cap[0];
@@ -280,7 +280,9 @@ function spray(ctx, scene, run, dt) {
         if (q.t <= 0) { list.splice(i, 1); continue; }
         q.vy += 400 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
         ctx.globalAlpha = Math.min(1, q.t * 2);
-        ctx.fillRect(q.x, q.y, 3, 3);
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, q.r, 0, TAU);
+        ctx.fill();
     }
     ctx.globalAlpha = 1;
 }

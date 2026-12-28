@@ -15,7 +15,7 @@
     left: 0;
     bottom: 0;
     translate: -50% 0;
-    width: min(246px, 72 * var(--vw));
+    width: min(246px, 68 * var(--vw)); /* on a narrow phone the ring that shows "Los!" has room beside it, too */
     padding-bottom: 30px; /* the post below the boards */
     display: flex;
     flex-direction: column;
@@ -159,10 +159,11 @@
         translate: -50% 0;
         z-index: 1;
         width: max-content;
-        max-width: var(--low-wide);
+        max-width: calc(var(--low-wide) - 2 * 46px); /* the "?" hangs at the left under the way out: a long line stays clear of it, in two lines where the window is short */
         min-height: 32px; /* room for one line of 16 px: a box just as high as its words is found too small for them, and they are written smaller (fit-words.js) */
         padding: 3px 14px;
         font-size: 16px;
+        line-height: 1.45; /* and for two lines: the letters of a line are higher than a tight line, so two of them would not fit into their own box */
     }
     .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-stage { max-width: 900px; }
     .game:has(> .game-stage:not([hidden]) .ride-frame) .ride-hud { grid-template: 'sign goal way count' / auto auto 1fr auto; min-height: 48px; margin-left: 60px; } /* the way out hangs beside it */
