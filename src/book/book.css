@@ -42,6 +42,15 @@
     filter: var(--light-place, none);
 }
 
+.book-spot-lie > .book-stone { left: -14%; width: 128%; }
+
+/* One that flies: its pictures side by side (flier.js), a quarter larger than its place, as a grown dragon takes four fifths of them; its shade is on the ground. */
+.book-air { position: absolute; left: -12.5%; bottom: -17.5%; width: 125%; height: 125%; overflow: hidden; pointer-events: none; filter: var(--light-dragon, none); }
+.book-air-turned { scale: -1 1; }
+.book-air-shade { position: absolute; left: 14%; top: calc(97% + var(--high, 0px)); width: 72%; height: 9%; background: radial-gradient(closest-side, rgb(30 20 25 / 0.42), rgb(30 20 25 / 0.2) 55%, transparent); pointer-events: none; }
+.book-rests .book-air > canvas { animation-play-state: paused !important; }
+@keyframes book-beat { to { transform: translateX(-100%); } }
+
 /* Not met yet: a soft shadow in the darker colour of the land, half behind something that grows or lies there. */
 .book-spot-hidden .book-stand { bottom: 0; /* a little further back than those one knows */ filter: brightness(0) blur(1.2px); opacity: var(--shade, 0.4); }
 .book-spot-hidden > .book-stone { bottom: -7.4%; }
@@ -138,4 +147,4 @@
 }
 
 @media (min-width: 560px) { .book-bubble { max-width: 440px; } }
-@media (prefers-reduced-motion: reduce) { .book-ducks .book-stand, .book-ducks .book-hide { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .book-ducks .book-stand, .book-ducks .book-hide { animation: none; } .book-air > canvas { animation: none !important; } }

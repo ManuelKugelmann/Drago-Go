@@ -7,6 +7,7 @@ const SIGN = { width: 300, height: 54 }, WAY_OUT = { width: 52, height: 60 }; //
 export const STONE = 48; // the things that lead to the other lands
 const UPRIGHT = 768 / 1344; // width by height of a painting
 const LARGEST = 300; // px, a dragon: its painting has no more to show
+const HOVER = 0.7; // so far above the ground one flies, as a share of its height, if there is room
 
 /**
  * A row of things at the lower edge, one per land; where that is too narrow only the land before and the one after.
@@ -22,7 +23,7 @@ function waysOf(count, width, height) {
 /**
  * land: one of BOOK_LANDS, count: how many lands there are; width and height of the screen, px.
  * -> { picture: { left, top, width, height, across: whether it is the painting for wide windows }, sign: { middle, top, width (at the most), height },
- *      places: [{ x (middle), y (feet), size (height of a grown dragon) }], ways (see waysOf), line: y where the ground begins }
+ *      places: [{ x (middle), ground (where one stands), y (its feet: higher for one that flies), size (height of a grown dragon) }] in the order of land.lives, ways (see waysOf), line: y where the ground begins }
  */
 export function landLayout(land, count, width, height) {
     const ways = waysOf(count, width, height), wide = width >= height, across = wide && !!land.across;
@@ -40,8 +41,11 @@ export function landLayout(land, count, width, height) {
         largest = Math.min(LARGEST, width * 0.44, (room - TAG - LANE - 2 * lift) / (1 + small));
         back = feet - lift - largest - LANE - TAG;
     }
-    const at = places.map(({ x, row, lift: up, size }) => ({ x: x * width, y: (row ? feet : back) - up * lift, size: size * largest }));
-    const line = Math.min(...at.map(({ y }) => y)) - largest * 0.12;
+    const at = places.map(({ x, row, lift: up, size: share }, i) => {
+        const ground = (row ? feet : back) - up * lift, size = share * largest, high = land.lives[i].does === 'fly' ? Math.max(0, Math.min(HOVER * size, ground - size - roof)) : 0;
+        return { x: x * width, ground, y: ground - high, size };
+    });
+    const line = Math.min(...at.map(({ ground }) => ground)) - largest * 0.12;
     // as small as possible, but it fills the screen and its ground begins at the line
     const tall = Math.max(height, width / aspect, line / ground, (height - line) / (1 - ground));
     return { picture: { left: (width - tall * aspect) / 2, top: line - ground * tall, width: tall * aspect, height: tall, across }, sign, places: at, ways, line };

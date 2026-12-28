@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { hidesFor, landLayout, STONE } from '../src/book/land.js';
 import { BOOK_LANDS } from '../src/data/bookLands.js';
 import { CATEGORIES, SPECIES } from '../src/data/dragons.js';
+import { MOODS } from '../src/data/dragonMoods.js';
 import { PLACES } from '../src/data/meetings.js';
 import { SCENES } from '../src/data/scenes.js';
 
@@ -16,6 +17,16 @@ test('every kind of dragon has a land with its painting, a thing that leads ther
         assert.ok(BOOK_LANDS[category] && SCENES[category] && PLACES[category].hides.length === 2, category);
         for (const art of [SCENES[category].art, `book/${category}`, ...PLACES[category].hides.map((hide) => hide.art)]) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
         assert.equal(SPECIES.filter((species) => species.category === category).length, 4, `four places in the land of ${category}`);
+    }
+});
+
+test('everybody has a place in its land; one of the two behind flies, one of those in front lies, and there is always one that stands', () => {
+    for (const [category, { lives }] of Object.entries(BOOK_LANDS)) {
+        assert.deepEqual(lives.map(({ id }) => id).sort(), SPECIES.filter((species) => species.category === category).map(({ id }) => id).sort(), category);
+        const does = lives.map((one) => one.does);
+        assert.ok(does.slice(0, 2).includes('fly') && does.slice(2).includes('lie') && does.includes('stand'), category);
+        assert.ok(!does.slice(2).includes('fly'), `${category}: in front of the others there is no room above`);
+        for (const { mood } of lives) assert.ok(MOODS[mood], mood);
     }
 });
 
@@ -37,7 +48,7 @@ test('in every land nothing covers anything else, on any screen', () => {
         for (const [name, each] of Object.entries(things)) assert.ok(each.left >= -0.5 && each.top >= -0.5 && each.right <= width + 0.5 && each.bottom <= height + 0.5, `${where}: ${name} on the screen`);
         for (const { size } of places) assert.ok(size >= 56, `${where}: a dragon of ${size} px`);
         assert.ok(picture.left <= 0.5 && picture.top <= 0.5 && picture.left + picture.width >= width - 0.5 && picture.top + picture.height >= height - 0.5, `${where}: the painting fills the screen`);
-        for (const { y } of places) assert.ok((y - picture.top) / picture.height > (picture.across ? land.across : land).ground, `${where}: stands on the ground`);
+        for (const { ground: y } of places) assert.ok((y - picture.top) / picture.height > (picture.across ? land.across : land).ground, `${where}: stands on the ground`);
     }
 });
 
