@@ -198,7 +198,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             closeGates();
             gates[picked].classList.add('wrong');
             gates[round.shown.right].classList.add('answer');
-            say(why ? EMBER_TEXT.why(why) : EMBER_TEXT.wrong(solution));
+            say(why ? [EMBER_TEXT.why(why), why] : EMBER_TEXT.wrong(solution)); // the reason alone where the bubble is small
             emit('gate:wrong');
         },
         skipped({ solution, why }) {

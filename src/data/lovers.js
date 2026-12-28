@@ -17,6 +17,7 @@ export const RANGE_TOPIC = 'math:range';
 
 export const LOVERS_TEXT = {
     ask: (target) => `Welche zwei Zahlen ergeben zusammen ${target}? Tippe beide an!`,
+    askShort: (target) => `Welche zwei ergeben ${target}? Tippe beide an!`, // where the bubble is small
     partner: (number, target) => `Welche Zahl ergibt mit ${number} zusammen ${target}?`,
     right: (a, b, target) => `${a} + ${b} = ${target}. Die beiden sind verliebt!`,
     wrong: (a, b, sum) => `${a} + ${b} = ${sum}. Das passt noch nicht. Probier es nochmal!`,
@@ -25,4 +26,5 @@ export const LOVERS_TEXT = {
     won: (name) => `Alle Paare haben sich gefunden! ${name} freut sich.`,
     tries: (left) => (left === 1 ? 'Noch 1 Versuch' : `Noch ${left} Versuche`), // what the lamps say, for who cannot see them
     again: (wrong, allowed, name) => `Alle Paare haben sich gefunden! ${wrong}-mal hat es nicht gepasst. Schaffst du es mit höchstens ${allowed}? ${name} spielt gern nochmal mit.`,
+    againShort: (wrong, allowed) => `${wrong}-mal hat es nicht gepasst. Schaffst du es mit höchstens ${allowed}?`, // where the bubble is small
 };

@@ -191,7 +191,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
 
     function end() {
         const won = isWon(found);
-        finish(won, won ? TEXT.won(found, TUNNELS) : TEXT.lost(found, TUNNELS, friend.name, NEEDED));
+        finish(won, won ? TEXT.won(found, TUNNELS) : [TEXT.lost(found, TUNNELS, friend.name, NEEDED), TEXT.lostShort(found, TUNNELS, NEEDED)]);
     }
 
     function choose(door) {

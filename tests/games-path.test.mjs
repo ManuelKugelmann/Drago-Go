@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOARDS, GOAL_LINE, NEEDED, POND_OF, STEP_KINDS, TRIES, drawnOut, isNextTo, isRight, isWay, isWon, lostLine, newRound, ponds, step, takenBack, totalOf, triesLine, whyWrong } from '../src/games/path/rules.js';
+import { BOARDS, GOAL_LINE, NEEDED, POND_OF, STEP_KINDS, TRIES, drawnOut, isNextTo, isRight, isWay, fitsOn, isWon, lostLine, newRound, ponds, step, takenBack, tooMuchLine, totalOf, triesLine, whyWrong } from '../src/games/path/rules.js';
 import { NEAR, neighboursOf, waysThrough } from '../src/games/path/pond.js';
 import { seeded } from './seeded.mjs';
 
@@ -185,4 +185,33 @@ test('Zahlenweg: every stone has one of the shapes, and no two neighbours the sa
         assert.equal(new Set(looks).size, STEP_KINDS);
         looks.forEach((look, stone) => { assert.ok(look >= 1 && look <= STEP_KINDS); for (const other of near[stone]) assert.notEqual(looks[other], look); });
     }
+});
+
+test('class 1: a short way within the numbers the class has had, and no way ever adds up past them', () => {
+    for (const most of [10, 20]) {
+        const random = seeded(most + 3), targets = new Set();
+        let single = 0;
+        for (let i = 0; i < 300; i++) for (const board of newRound({ grade: 1, random, most })) {
+            assert.equal(board.mode, 'sum');
+            assert.equal(board.most, most);
+            assert.ok(board.solution.length <= 5 && isRight(board, board.solution));
+            assert.ok(board.target >= most * 0.6 - 1 && board.target <= most, `${board.target} of ${most}`);
+            assert.ok(board.cells.every(({ value }) => value >= 1 && value <= 4));
+            targets.add(board.target);
+            if (board.pond.ways.filter((way) => isRight(board, way)).length === 1) single += 1;
+            // every way the finger can draw: stepped stone by stone, it stops before it goes past the largest number, and the right way is never stopped
+            for (const way of board.pond.ways) {
+                let drawn = [way[0]];
+                for (const cell of way.slice(1)) { const on = step(drawn, cell, board.pond, board); if (on === drawn) break; drawn = on; }
+                assert.ok(totalOf(board, drawn) <= most);
+                if (isRight(board, way)) assert.deepEqual(drawn, way);
+                else if (drawn.length < way.length) assert.ok(!fitsOn(board, drawn, way[drawn.length]));
+            }
+        }
+        assert.ok(targets.size >= 3, [...targets].join());
+        assert.ok(single / 1500 > 0.8, `one right way on ${single} of 1500 boards`);
+    }
+    assert.equal(tooMuchLine(10), 'Mehr als 10 geht hier nicht.');
+    const later = newRound({ grade: 2, random: seeded(5) })[0];
+    assert.ok(!('most' in later) && fitsOn(later, later.solution.slice(0, 1), later.solution[1]), 'later classes have no such limit');
 });
