@@ -69,6 +69,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - winter mountains and joints of Brückenbauer, `public/art/builder/`: `scripts/build-winter.py`, the mountains out of our own painting listed here, the joints drawn by code
 - boulders, log, roots and crystal before a closed cavern, `public/art/clear/`, and three materials of the purse, `public/art/things/material-{stone,wood,fibre}.webp`: drawn by code, `scripts/break-rocks.py` with `scripts/carving.py`
 - the ice that closes a way and the ice floe of the adventures, `public/art/adventure/spot-ice-{block,floe}.webp`: drawn by code, `scripts/hew-ice.py` with `scripts/carving.py`
+- the glitter crystal in its bowl, `public/art/adventure/secret-crystal.webp`, and the bowls of snow and desert, `{snow,desert}-secret-{crystal,bed}.webp`: `scripts/draw-crystal-bowl.py`, the crystal drawn by code, the bowl out of our own painting `secret-bed.webp`
 - falling stars of Funkenfluss, `public/art/things/star-rain.webp`: `scripts/paint-star-rain.py`
 - coin, note and hourglass of the dragon kitchen, `public/art/things/coin.webp`, `note.webp`, `scoop-glass.webp`: `scripts/paint-purse.py`
 - things of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons; the nest, `nest.webp`: off our own painting of the nest cavern by `scripts/cut-nest.py`; the gate to the hollow world, `portal.webp`: our own stone arch and a piece of our forest cavern by `scripts/paint-portal.py`
