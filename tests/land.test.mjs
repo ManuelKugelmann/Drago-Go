@@ -1,7 +1,8 @@
 // The endless land: the ground from a seed, what the child changes in it, building and the sum of a wall, soft corners.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCKS, HELD, HELD_PAGES, LAND, LOOKS, LUMPS, PIECES, SUM_FROM, SUM_KINDS, SUM_MOST } from '../src/data/land.js';
+import { SURROUNDINGS } from '../src/data/surroundings.js';
+import { BLOCKS, SEEN_IN, HELD, HELD_PAGES, LAND, LOOKS, LUMPS, PIECES, SUM_FROM, SUM_KINDS, SUM_MOST } from '../src/data/land.js';
 import { LAND_THINGS } from '../src/data/landThings.js';
 import { RUBBLE } from '../src/data/rubble.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from '../src/land/build.js';
@@ -353,10 +354,11 @@ test('seen from far there is always land in the window: the lawn stays in its up
     }
 });
 
-test('every piece that is built solid is a block of the net: it has its joint, its gap and its tones', () => {
+test('every piece that is built solid is a block of the net: it has its joint, its gap and its tones; a drawn one has several', () => {
     for (const kind of Object.keys(PIECES).filter((one) => one !== 'earth' && !PIECES[one].open)) {
         assert.match(LOOKS[kind].joint ?? '', /^#[0-9a-f]{6}$/, kind);
-        assert.ok(BLOCKS[kind]?.gap > 0 && BLOCKS[kind].gap < 0.08 && BLOCKS[kind].tones > 0 && BLOCKS[kind].tones < 0.2, kind);
+        assert.ok(BLOCKS[kind]?.gap > 0 && BLOCKS[kind].gap < 0.08 && BLOCKS[kind].tints.length >= 2 && BLOCKS[kind].tints.every((tint) => /^rgb\(\d+ \d+ \d+ \/ 0\.[012]\d?\)$/.test(tint)), kind);
+        if (!LOOKS[kind].tile) assert.ok(BLOCKS[kind].tints.length >= 3 && BLOCKS[kind].edge > 0 && BLOCKS[kind].hatch > 0, `${kind} is drawn: it needs a body of its own`);
     }
     assert.deepEqual(Object.keys(BLOCKS).filter((kind) => !PIECES[kind] || PIECES[kind].open), []);
 });
@@ -375,4 +377,8 @@ test('a pushed point is found again: back from where it is drawn to its place in
             assert.ok(right[0] - here[0] > 0.5 && below[1] - here[1] > 0.5, `${seed}: the cell at ${i}, ${j} is pinched`);
         }
     }
+});
+
+test('the places whose colours lie on the dragon in the land are known ones', () => {
+    for (const name of Object.values(SEEN_IN)) assert.ok(SURROUNDINGS[name], name);
 });

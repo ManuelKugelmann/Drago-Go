@@ -22,7 +22,8 @@ export function measureOf(list, { positions, held, weights, rough }, large = 1) 
     let tails = null; // the corners of its tail
 
     /** visit(part, corner) for each of these corners as it is in this pose. */
-    function each(corners, { hip, neck = 1, turns }, heading, visit) {
+    function each(corners, { hip, wide = 1, neck = 1, turns }, heading, visit) {
+        list.forEach(({ key }, i) => { if (key.startsWith('wing1')) size[i].setScalar(wide); });
         const rows = numbers.map((i) => {
             const { key, at } = list[i], from = up[i] < 0 ? null : list[up[i]].at, [x, y, z, order = 'XYZ'] = turns[key] ?? [0, 0, 0];
             place.set(...(from ? at.map((value, k) => value - from[k]) : hip));
@@ -54,6 +55,7 @@ export function measureOf(list, { positions, held, weights, rough }, large = 1) 
 
 export const STILL = { breath: 0, wag: 0, swing: 0 };
 
+const TIPS = 1.12; // heights the wings of one that lies may reach back
 const AHEAD = 0.56; // heights a snout may reach ahead of the middle
 const BACK = 0.635, STEEPER = 1.4, HIGHEST = 0.9; // heights a tail may reach back, or it would be cut off in a square picture; radians it is lifted for every height too much, and at the most
 /** Radians the tail of this body is carried higher on foot, so that a long one goes up instead of far back. drawn: how much smaller it is shown */
@@ -67,9 +69,9 @@ export function tailLiftOf(rest, lowest, drawn = 1) {
     return lift;
 }
 
-/** What has to be added to a way of resting so that this body touches the ground and nothing of it goes in. -> { hip: heights, back: so much farther back it lies, or the large head of a small one would reach out of its picture, lean: how far its trunk is laid back, or a deep chest would hold its rump up in the air, neck, arms, tail: radians } */
+/** What has to be added to a way of resting so that this body touches the ground and nothing of it goes in. -> { hip: heights, back: so much farther back it lies, or the large head of a small one would reach out of its picture, lean: how far its trunk is laid back, or a deep chest would hold its rump up in the air, neck, arms, tail: radians, wings: how much closer it folds large ones, times } */
 export function settled(rest, action, lowest) {
-    const own = { hip: 0, back: 0, lean: 0, neck: 0, arms: 0, tail: 0 }, { at } = rest, far = (a, b) => Math.hypot(at[b][0] - at[a][0], at[b][1] - at[a][1]), neck = far('neck1', 'head') + 0.12, arm = far('fore1L', 'fore4L') + 0.04, back = far('hip', 'chest') + 0.2, tail = far('tail1', 'tail3');
+    const own = { hip: 0, back: 0, lean: 0, neck: 0, arms: 0, tail: 0, wings: 1 }, { at } = rest, far = (a, b) => Math.hypot(at[b][0] - at[a][0], at[b][1] - at[a][1]), neck = far('neck1', 'head') + 0.12, arm = far('fore1L', 'fore4L') + 0.04, back = far('hip', 'chest') + 0.2, tail = far('tail1', 'tail3');
     const turned = (value) => Math.max(-MOST, Math.min(MOST, value));
     for (let round = 0; round < ROUNDS; round++) {
         const low = lowest(poseOf({ ...rest, settle: { [action]: own } }, action, 0, STILL));
@@ -83,6 +85,7 @@ export function settled(rest, action, lowest) {
     if (action === 'lie') {
         const pose = poseOf({ ...rest, settle: { lie: own } }, 'lie', 0, STILL), front = -lowest(pose, [-1, 0, 0]).head, behind = -lowest(pose, [1, 0, 0]).tail;
         own.back = Math.max(0, Math.min(front - AHEAD, (front - behind) / 2));
+        for (let round = 0; round < 2; round++) own.wings *= Math.min(1, TIPS / -lowest(poseOf({ ...rest, settle: { lie: own } }, 'lie', 0, STILL), [1, 0, 0]).wings);
     }
     return own;
 }

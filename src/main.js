@@ -92,7 +92,7 @@ Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js'),
     const live = mountDragon(stage, dragon, { mood, growth, ground: true, look: 'child', lively: true });
     showSleep(stage, late === 'asleep');
     if (late === 'awake') {
-        stage.addEventListener('click', () => live.action('happy'));
+        live.feel(stage); // poked, stroked, teased
         setTimeout(() => live.action('happy'), 1200);
     }
     // the hill gets its depth when the dragon is there

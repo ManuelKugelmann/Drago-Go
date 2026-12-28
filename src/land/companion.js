@@ -18,14 +18,15 @@ const STAR = { size: 24, floor: 0.8, tall: 1, pace: 5 }; // Funkel: px from its 
 /**
  * host: the land's screen; friend: the dragon that goes along, with its growth, or null. what(x, y): 'ground', 'open' or 'air' (roam.js);
  * rise(x, y): cells its feet stand higher than the ground at x (not a whole column) in the row y: on the planks of a bridge;
+ * seenIn(x, y): { name, much } of the place whose colours lie on it in that cell (mountDragon's place);
  * spotOf(x, y): where a point of the land is on the screen, px; nearOf(): how large the land is seen, 1 or less; start: { x, y } the cell it is in at first (it finds the nearest place with room).
  * -> { place(): puts it where the land is now, beside(cells, windows): it comes to what was worked at, as far as that is in sight,
  *      sight(windows): it comes into the first of the windows that has a place for it (each of roam.js windowOf), settle(): the land around it has changed,
  *      feel(action): of mountDragon, tall, wide: cells it takes, column: where it is at first, where(): its column now, leave() }
  */
-export function createCompanion(host, friend, { what, spotOf, nearOf, start, rise = () => 0 }) {
+export function createCompanion(host, friend, { what, spotOf, nearOf, start, rise = () => 0, seenIn = () => null }) {
     const node = element('div', 'land-dragon');
-    let live = null;
+    let live = null, colours = '';
     try { if (friend) live = mountDragon(node, friend, { mood: 'happy', growth: friend.growth, ground: true, look: 'child', lively: true }); } catch (error) { console.warn(error); }
     const high = live ? (YOUNG * CELL_PX) / (LIVE.height * tallOf(0)) : STAR.size * 4, wide = live ? high * ASPECT : STAR.size * 6;
     const tall = live ? Math.ceil((tallOf(friend.growth) / tallOf(0)) * YOUNG - 0.15) : STAR.tall, floor = live ? LIVE.floor : STAR.floor;
@@ -43,11 +44,17 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, start, ris
         const [x, y] = spotOf(seen.x + 0.5, seen.y + 1), by = nearOf(); // seen from far it is small as everything
         node.style.transform = `translate(${(x - (wide / 2) * by).toFixed(1)}px, ${(y - (floor * high + (seen.lift + rise(seen.x + 0.5, Math.round(seen.y))) * CELL_PX) * by).toFixed(1)}px)${by === 1 ? '' : ` scale(${by.toFixed(3)})`}`;
     }
+    /** Where it has come to, the colours of that place lie on it: the meadow's on the lawn, the earth's in a tunnel. */
+    function tint() {
+        const place = seenIn(Math.round(seen.x), Math.round(seen.y)), key = place ? `${place.name} ${place.much}` : '';
+        if (key !== colours) { colours = key; live?.set({ place }); }
+    }
     function rest() {
         frame = 0;
         if (walks) live?.action('stand');
         walks = false;
         live?.set({ look: 'child' });
+        tint();
     }
     function move(now) {
         const leg = legs[0];
@@ -56,7 +63,7 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, start, ris
         const share = Math.min(1, (now - began) / leg.ms), soft = leg.flies ? share * share * (3 - 2 * share) : share;
         seen = { x: leg.from.x + (leg.to.x - leg.from.x) * soft, y: leg.from.y + (leg.to.y - leg.from.y) * soft, lift: Math.sin(share * Math.PI) * (leg.flies ? ARC : leg.to.y === leg.from.y ? 0 : HOP) };
         place();
-        if (share >= 1) { legs.shift(); began = 0; if (legs[0]) begin(legs[0]); }
+        if (share >= 1) { legs.shift(); began = 0; tint(); if (legs[0]) begin(legs[0]); }
         frame = requestAnimationFrame(move);
     }
     function begin(leg) {
@@ -66,7 +73,7 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, start, ris
     /** It goes over these places, one after the other. */
     function go(way) {
         if (!way.length) return;
-        if (calm()) { at = way[way.length - 1]; seen = { x: at.x, y: at.y, lift: 0 }; return place(); } // no walking about: it is there
+        if (calm()) { at = way[way.length - 1]; seen = { x: at.x, y: at.y, lift: 0 }; tint(); return place(); } // no walking about: it is there
         let from = at;
         for (const to of way) {
             const far = Math.hypot(to.x - from.x, to.y - from.y);
@@ -81,6 +88,7 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, start, ris
     /** Where it is seen from `from`: in the first of the windows that has a place for it; in none: where it is. */
     const seenFrom = (from, windows) => windows.reduce((found, window) => found ?? inSight(what, from, window, tall), null) ?? from;
     place();
+    tint();
     return {
         place,
         tall,
