@@ -1,10 +1,10 @@
 """The single pieces of Brückenbauer (src/games/builder/painted.js) that go with the painted land (scripts/build-builder-lands.py): for every land one sheet,
 public/art/builder/land-<land>.webp, with the near shore, the rock in the water, the standing stone and the two ledges that carry bolts.
 
-  python scripts/build-bridge-pieces.py <land> <rocks.png>
+  python scripts/build-bridge-pieces.py <land> [rocks.png]      without rocks.png only the ledges are cut anew, out of the rock on the sheet
 
 rocks.png: rock and stone of that land before a plain ground, painted over a rough model (local image model, see CREDITS.md); 1280x1024, the rock 280 px a cell of the
-building grid, its flat top at y 330 and its foot at 820; the stone 260 px a cell, from y 60 to 970. The ledges are cut out of the rock's face. The near shore is a strip of one of our own places; the adventure
+building grid, its flat top at y 330 and its foot at 820; the stone 260 px a cell, from y 60 to 970. The ledges are cut out of the rock's face on the sheet. The near shore is a strip of one of our own places; the adventure
 places have patches of sun since, so theirs are read from git as they were before (WAS).
 """
 import io
@@ -28,7 +28,7 @@ SAG = 26                            # px the water's edge lies lower in the midd
 BANDS = {'desert': (74, 118, 172)}  # px down to the joints between level layers of stone
 MEND = {'sky': 11}
 WAS = {'oasis', 'sea', 'snow'}, '9c8467481~1'
-LEDGE = (108, 88)
+LEDGE, LEDGES, FREE = (190, 96), (520, 730), 54  # px: a ledge, where the two lie on the sheet, how much of one stands out into the gap
 CALM = {'fire': 0.7}; ELSE = 0.88    # how much of their colour stays, as in build-builder-lands.py
 
 # the near shore: place, its upper edge as points, pebbles: with the stones of the river's shore; wet: a darker rim; paint: [light by, light, red, yellow]
@@ -124,18 +124,27 @@ def stone(lab, cover):
     return lab, cover * np.clip(foot - up[None] - np.arange(high)[:, None] + 0.5, 0, 1)
 
 
-def ledge(lab, side):
-    """A block of the rock's face that stands out of the bank into the gap and goes over into the cliff."""
-    wide, high = LEDGE; x0 = 250 if side < 0 else 460; part = lab[430:430 + round(high * ROCK[4] / CELL), x0:x0 + round(wide * ROCK[4] / CELL)]; part = cv2.resize(part, (wide, high), interpolation=cv2.INTER_AREA)
-    rows, cols = np.mgrid[0:high, 0:wide].astype(np.float32); out = cols if side < 0 else wide - 1 - cols; end = wide - 10 + wobble(high, 31 + side, 1.4)[:, None] - 0.016 * np.clip(rows - 22, 0, None) ** 2
-    cover = np.clip(end - out + 0.5, 0, 1) * np.clip(rows - 3 - wobble(wide, 41 + side, 0.8)[None] + 0.5, 0, 1) * np.clip((high - 5 - rows - np.clip(out - 40, 0, None) * 0.25) / 2, 0, 1) * np.clip(out / 24, 0, 1)
-    part = part.copy(); part[..., 0] = part[..., 0] * (1 - 0.3 * np.clip((rows - 26) / 52, 0, 1)) + 0.06 * np.clip(1 - rows / 16, 0, 1); return part, cover
+def ledge(sheet, side):
+    """A bracket of rock that stands out of the bank into the gap, cut out of the face of the rock on the sheet: a worn top, lit; under it the stone runs back to the cliff. Its root reaches far into the bank,
+    for the painted cliff often begins further back, and dissolves there."""
+    wide, high = LEDGE; x0, y0 = 66 if side < 0 else 96, DOWN + 64; part = to_lab(sheet[y0:y0 + high, x0:x0 + wide, :3]).astype(np.float32); soft = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1))
+    rows, cols = np.mgrid[0:high, 0:wide].astype(np.float32); near = cols if side < 0 else wide - 1 - cols  # from the root to the nose
+    top = 4 + wobble(wide, 41 + side, 1.0)[None] + 0.0009 * np.clip(near - 120, 0, None) ** 2; under = high - 5 - 34 * np.clip((near - 62) / 118, 0, 1) ** 1.6 + wobble(wide, 51 + side, 1.8)[None]; nose = wide - 8 + wobble(high, 31 + side, 1.6)[:, None]
+    round_ = np.clip(near - (wide - 26), 0, None) ** 2 / 38; cover = np.clip(rows - top - round_ * 0.5 + 0.5, 0, 1) * np.clip(under - round_ - rows + 0.5, 0, 1) * np.clip(nose - near + 0.5, 0, 1)
+    root = soft((near - 4) / 60); cover = cover * root * (1 - (1 - soft((near - 30) / 60)) * soft((rows - 34) / 46))
+    face = np.clip((rows - top - 9 - wobble(wide, 61 + side, 0.8)[None]) / 1.5, 0, 1)  # the top is seen a little from above
+    part[..., 0] = part[..., 0] + (1 - face) * (0.10 + 0.25 * (part[..., 0].mean() - part[..., 0])) - face * 0.17 * soft((rows - 24) / np.clip(under - 24, 12, None)); return part, cover
 
 
 def picture(lab, cover): return Image.fromarray((np.clip(np.dstack([to_rgb(lab), cover]), 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
 
 
 if __name__ == '__main__':
-    land, file = sys.argv[1:3]; whole = cut_out(file, MEND.get(land, 0)); whole[0][..., 1:] *= CALM.get(land, ELSE); sheet, x = Image.new('RGBA', (WIDE, HIGH)), 0; sheet.paste(picture(*near_shore(land)), (0, 0))
-    for piece in (rock(*whole, BANDS.get(land)), stone(*whole), ledge(whole[0], -1), ledge(whole[0], 1)): cut = picture(*piece); sheet.paste(cut, (x, DOWN)); print(cut.size, 'at', (x, DOWN)); x += cut.size[0] + 20
-    out = ART / 'builder' / f'land-{land}.webp'; sheet.save(out, quality=74, alpha_quality=80, method=6); print(out.name, sheet.size, out.stat().st_size)
+    land = sys.argv[1]; out = ART / 'builder' / f'land-{land}.webp'
+    if sys.argv[2:]:
+        whole = cut_out(sys.argv[2], MEND.get(land, 0)); whole[0][..., 1:] *= CALM.get(land, ELSE); sheet, x = Image.new('RGBA', (WIDE, HIGH)), 0; sheet.paste(picture(*near_shore(land)), (0, 0))
+        for piece in (rock(*whole, BANDS.get(land)), stone(*whole)): cut = picture(*piece); sheet.paste(cut, (x, DOWN)); print(cut.size, 'at', (x, DOWN)); x += cut.size[0] + 20
+    else: sheet = Image.open(out).convert('RGBA')
+    face = np.asarray(sheet).astype(np.float32) / 255
+    for side, x in zip((-1, 1), LEDGES): sheet.paste(picture(*ledge(face, side)), (x, DOWN + 110))
+    sheet.save(out, quality=78, alpha_quality=80, method=6); print(out.name, sheet.size, out.stat().st_size)
