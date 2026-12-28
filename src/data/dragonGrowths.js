@@ -61,6 +61,7 @@ export const ROOM = 0.07;
  */
 export const RIDGES = {
     flowing: [{ aside: 0, count: 30, long: 0.3, over: [1, 1, 0.85, 0.7, 0.62, 0.6, 0.55], from: 0.03, to: 0.985, lean: 40 }],
+    sail: [{ aside: 0, count: 36, long: 0.25, over: [0.3, 0.62, 0.85, 1, 1, 0.85, 0.62, 0.42, 0.28, 0.2], from: 0.09, to: 0.97, lean: 36 }],
     low: [{ aside: 0, count: 34, long: 0.1, over: [0.8, 1, 1, 0.95, 0.8, 0.55], from: 0.08, to: 0.985, lean: 40 }],
     high: [{ aside: 0, count: 26, long: 0.2, over: [0.45, 0.8, 1, 1, 0.8, 0.6, 0.45, 0.4], from: 0.07, to: 0.98, lean: 38 }],
     triple: [{ aside: 0, count: 26, long: 0.155, over: [0.6, 1, 1, 0.85, 0.65, 0.5], from: 0.07, to: 0.98, lean: 38 }, { aside: 38, count: 17, long: 0.1, over: [0.7, 1, 1, 0.8, 0.5], from: 0.12, to: 0.8, lean: 46 }],
@@ -81,6 +82,7 @@ export const PLUMES = {
     brush: [[4, 0.34, 0], [30, 0.27, 0], [-22, 0.27, 0], [8, 0.28, 90], [-8, 0.28, 90]],
     tuft: [[0, 0.22, 0], [24, 0.18, 0], [-24, 0.18, 0], [12, 0.18, 90], [-12, 0.18, 90]],
     single: [[0, 0.25, 0]],
+    spear: [[62, 0.13, 0], [-62, 0.13, 0], [34, 0.17, 0], [-34, 0.17, 0], [0, 0.26, 0]],
 };
 /** Behind its joints. [part, from its joint, to the next one, share of the way, long, lean: degrees towards the paw] */
 export const SPURS = {
@@ -119,6 +121,8 @@ export const GROWTHS = { ridge: RIDGES, crest: CRESTS, plume: PLUMES, spurs: SPU
 export const INSTEAD_OF = { ridge: ['back'], crest: ['crown'], plume: ['tail'], spurs: ['arm', 'leg'], skirt: ['collar'], coat: [], beard: [], ears: ['ear'] };
 /** Older parts of a look that stand in the same place: who has one of these has not that of its kind besides. */
 export const TAKEN_BY = { ridge: 'back', plume: 'tail', ears: 'fins' };
+/** Those of them that grow like these: 'way material'. */
+const GROWN_AS = { back: { sail: 'sail web' }, tail: { tuft: 'tuft fur', fan: 'fan web', spade: 'spear plate' } };
 
 /**
  * Its ears. cell: on the sheet; away: [so far behind its eye, so many degrees up from there], long, wide, up: where it grows to: [back, up, aside], face: where its hollow looks: [ahead, up, aside], bend: how far its tip goes back, cup: how far its rims come forward; flat: a smooth round skin in the side of its head, no ear stands off; many: so many, each lower than the one before
@@ -145,9 +149,9 @@ export const EARS = {
 export const KIND_GROWTHS = {
     frostling: { ridge: 'triple thorn', plume: 'fork thorn', spurs: 'joints thorn', ears: 'disc' },
     schneeflitz: { ridge: 'low fur', plume: 'tuft fur', skirt: 'ruffs fur', ears: 'lynx' },
-    zapfenzahn: { ridge: 'double plate', plume: 'single plate', spurs: 'heels plate', ears: 'none' },
+    zapfenzahn: { ridge: 'double plate', plume: 'spear plate', spurs: 'heels plate', ears: 'none' },
     glitzerfirn: { ridge: 'triple feather', plume: 'fan feather', crest: 'comb feather', coat: 'mane feather', ears: 'deer' },
-    sandschnauz: { ridge: 'low scale', plume: 'single scale', skirt: 'collar frill', ears: 'disc' },
+    sandschnauz: { ridge: 'low scale', plume: 'spear scale', skirt: 'collar frill', ears: 'disc' },
     duenenhuepfer: { ridge: 'low fur', plume: 'tuft fur', ears: 'fennec' },
     sonnenschuppe: { ridge: 'triple scale', plume: 'fan scale', crest: 'comb scale', ears: 'laid' },
     kaktuskralle: { ridge: 'triple quills', ears: 'none' },
@@ -161,11 +165,11 @@ export const KIND_GROWTHS = {
     seerosenschweif: { ridge: 'low web', spurs: 'heels web', ears: 'disc' },
     glutnase: { ridge: 'triple thorn', plume: 'fork thorn', crest: 'comb thorn', spurs: 'joints thorn', ears: 'disc' },
     funkenfloh: { ridge: 'low quills', plume: 'tuft quills', crest: 'tuft quills', ears: 'hare' },
-    kohlebauch: { ridge: 'tiers scale', plume: 'single scale', ears: 'laid' },
+    kohlebauch: { ridge: 'tiers scale', plume: 'spear scale', ears: 'laid' },
     flackerschweif: { ridge: 'low fur', plume: 'tuft fur', crest: 'mane fur', ears: 'fox' },
-    kieselkopf: { ridge: 'double plate', plume: 'single plate', ears: 'none' },
+    kieselkopf: { ridge: 'double plate', plume: 'spear plate', ears: 'none' },
     gipfelgucker: { ridge: 'low down', plume: 'tuft down', skirt: 'ruff down', ears: 'hanging' },
-    felsenpurzel: { ridge: 'triple plate', plume: 'single plate', ears: 'tiny' },
+    felsenpurzel: { ridge: 'triple plate', plume: 'spear plate', ears: 'tiny' },
     echohorn: { ridge: 'low fur', plume: 'fork frill', ears: 'bat' },
 };
 
@@ -179,7 +183,7 @@ export function earsOf(dragon) {
 export function growthsOf({ species, look }, old = 0) {
     const kind = { ...KIND_GROWTHS[species], beard: `${old > 0 ? (look?.lashes ? 'fine' : 'wise') : ''} ${BEARD_OF[species] ?? 'down'}` }, own = {}, sort = SORTS.includes(look?.sort) && look.sort;
     for (const part of [...Object.keys(GROWTHS), 'ears']) {
-        const [first, second] = look?.[TAKEN_BY[part]] ? [] : (kind[part] ?? '').split(' '), way = look?.[part] ?? first, material = look?.[`${part}Of`] ?? second ?? 'scale', sorted = sort && SORTED.includes(material) ? sort : material;
+        const older = look?.[TAKEN_BY[part]], [first, second] = (older ? GROWN_AS[TAKEN_BY[part]]?.[older] : kind[part])?.split(' ') ?? [], way = look?.[part] ?? first, material = look?.[`${part}Of`] ?? second ?? 'scale', sorted = sort && SORTED.includes(material) ? sort : material;
         if (part === 'ears') { if (Object.hasOwn(EARS, way ?? '')) own.ears = way; } else if (way) own[part] = Object.hasOwn(GROWTHS[part], way) && Object.hasOwn(MATERIALS, material) ? [way, sorted] : null;
     }
     return own;
