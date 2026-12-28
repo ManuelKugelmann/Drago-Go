@@ -7,7 +7,9 @@
 .market-header { position: absolute; z-index: 4; inset: 0 0 auto; }
 
 /* a shadow lies on the paving under the stall */
-.market-stall { isolation: isolate; filter: var(--light-things, none); }
+/* the hour colours everything but the lantern and its light, which are as warm at night as they are */
+.market-stall { isolation: isolate; }
+.market-stall > :is(.market-layer, .market-seller, .market-fruit, .market-rims, .market-price, .market-arrow) { filter: var(--light-things, none); }
 .market-stall::before { content: ''; position: absolute; z-index: -3; left: 2%; right: 0; bottom: -2.4%; height: 8%; border-radius: 50%; background: radial-gradient(closest-side, rgb(38 24 30 / 0.55), rgb(38 24 30 / 0.3) 70%, transparent); }
 .market-stall > .market-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
 .market-stall > .market-layer:first-child, .market-stall > .market-lantern { z-index: -2; }
