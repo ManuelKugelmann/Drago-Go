@@ -210,6 +210,8 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
 /* in the snow the blades are white with frost, and what is written small on it has a rim, too */
 [data-season=winter] .start-thing::after { filter: saturate(0.16) brightness(calc(var(--light) * 1.75)); }
 [data-season=winter] .start-sign::after { filter: saturate(0.16) brightness(calc(var(--light) * 1.75)); }
+/* in autumn they are straw like the meadow */
+[data-season=autumn] :is(.start-thing, .start-sign)::after { filter: sepia(0.75) saturate(1.15) brightness(calc(var(--light) * 0.95)); }
 [data-season=winter] .start-build { text-shadow: var(--breath); }
 #grade { grid-column: 1; }
 #sound { grid-column: 2; }
