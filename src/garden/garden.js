@@ -139,7 +139,7 @@ export async function openGarden() {
         /** Brings a place of the scene into the middle of the screen. */
         const showPlace = (x, behavior = 'smooth') => viewport.scrollTo({ left: x * land.unit() - viewport.clientWidth / 2, behavior });
         function showEdges() {
-            const unit = land.unit(), from = viewport.scrollLeft / unit, next = beyond(open.map(({ step }) => signSpot(step)), from, from + viewport.clientWidth / unit, { wide: EDGE.wide / unit, top: SCENE.height - EDGE.high / unit });
+            const unit = land.unit(), from = viewport.scrollLeft / unit, next = beyond(open.map(({ step }) => signSpot(step)), from, from + viewport.clientWidth / unit, { wide: EDGE.wide / unit, top: SCENE.height - EDGE.high / unit, posts: Object.values(POSTS).map(({ at }) => at) });
             for (const [side, edge] of Object.entries(edges)) { edge.hidden = next[side] === null; edge.dataset.x = next[side] ?? ''; }
         }
         /** The guide goes to the place of a step, and the screen shows both. */
@@ -251,7 +251,7 @@ export async function openGarden() {
         const idle = (view) => (view.complete ? `${quiet || `${COMPLETE} `}${CHANGE}` : quiet ? `${quiet}${NEXT}` : view.done ? `${NEXT} ${CHANGE}` : WELCOME);
         const notNow = () => { choosing = null; riddles.close(); guide.say(idle(gardenView(stars, garden))); };
 
-        viewport.addEventListener('scroll', () => { showEdges(); if (riddles.at()) followGuide(); }, { passive: true });
+        viewport.addEventListener('scroll', () => { if (viewport.scrollTop) viewport.scrollTop = 0; showEdges(); if (riddles.at()) followGuide(); }, { passive: true });
         viewport.addEventListener('click', () => { if (choosing) notNow(); });
         // "back" first leaves the question, then the garden
         const unhear = on('between:done', async () => { stars = await gardenStars(); if (screen.isConnected && !choosing) showSteps(); }); // tasks in between earn stars, too

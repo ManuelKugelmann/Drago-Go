@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENE, STEPS } from '../src/data/garden.js';
+import { POSTS, SCENE, STEPS } from '../src/data/garden.js';
 import { openSteps } from '../src/garden/rules.js';
 import { DRAGON_SPOTS } from '../src/garden/dragons.js';
 import { beyond, bubbleLeft, gardenView, guideSpot, landHeight, missingText, signSpot, touchBoxes } from '../src/garden/view.js';
@@ -83,6 +83,7 @@ test('the signs at the edges point to the nearest place beyond them', () => {
     assert.deepEqual(beyond([], 400, 800, corner), { left: null, right: null });
     assert.deepEqual(beyond(at(300, 750, 900), 400, 800, corner), { left: 300, right: null }, 'a sign stands where that one would');
     assert.deepEqual(beyond([[300, 700], [750, 500], [900, 700]], 400, 800, corner), { left: 300, right: 900 }, 'one farther up is not in its way');
+    assert.deepEqual(beyond(at(300, 900), 400, 800, { ...corner, posts: [[390, 700]] }), { left: null, right: 900 }, 'not before a signpost, even if that is half out of sight');
 });
 
 test('every finished thing can be touched: some of it is free for a finger, whatever else stands there', () => {
@@ -96,4 +97,12 @@ test('every finished thing can be touched: some of it is free for a finger, what
         for (let x = left; x <= left + width - FREE; x += 3) for (let y = top; y <= top + height - FREE; y += 3) spots.push([x, y]);
         assert.ok(spots.some(([x, y]) => over.every(({ box: b }) => b[0] >= x + FREE || b[0] + b[2] <= x || b[1] >= y + FREE || b[1] + b[3] <= y)), `${step.id} is covered`);
     });
+});
+
+test('no price sign stands before a signpost, also on a phone held sideways, where both are widest beside the garden', () => {
+    const unit = landHeight(568, 320) / SCENE.height, sign = 62 / unit, post = 68 / unit, high = 90 / unit, touch = 4 / unit; // their sizes in px (garden.css) as scene units; so much of them may touch
+    for (const [id, { at: [x, y] }] of Object.entries(POSTS)) for (const step of STEPS) {
+        const [a, b] = signSpot(step);
+        assert.ok(b < y - high || Math.abs(a - x) > (sign + post) / 2 - touch, `${step.id} before the way to ${id}: ${Math.abs(a - x)}`);
+    }
 });

@@ -6,11 +6,11 @@
 
 export const SCENE = { width: 1800, height: 640, horizon: 250 };
 
-/** The signposts: at both ends to the farm (src/farm/) and to the endless land (src/land/), and to the market (src/market/). at: the foot; short: what is written on it, name: what is read out; left: it points there. */
+/** The signposts: at both ends to the farm (src/farm/) and to the endless land (src/land/), and between pond and meadow to the market (src/market/); no price sign ever stands before one of them. at: the foot; short: what is written on it, name: what is read out; left: it points there. */
 export const POSTS = {
-    farm: { at: [124, 628], short: 'Acker', name: 'Drachenacker', left: true },
-    market: { at: [262, 636], short: 'Markt', name: 'Markt', left: true },
-    land: { at: [1700, 628], short: 'Land', name: 'Drachenland' },
+    farm: { at: [90, 628], short: 'Acker', name: 'Drachenacker', left: true },
+    market: { at: [732, 636], short: 'Markt', name: 'Markt' },
+    land: { at: [1730, 628], short: 'Land', name: 'Drachenland' },
 };
 
 export const AREAS = [
@@ -35,7 +35,7 @@ export const STEPS = [
     { id: 'lantern', area: 'nest', name: 'Eine Laterne aufhängen', cost: 6, after: ['nest'], asks: 'glass', shape: 'lantern', at: [330, 420], size: 1.1,
         looks: [look('yellow', 'Gelb', '#ffd75a', '#c98a1e'), look('blue', 'Blau', '#8fd3ff', '#3a7fb8'), look('pink', 'Rosa', '#ffb3d1', '#c7588c')],
         line: 'Abends leuchtet es so schön warm.' },
-    { id: 'blanket', area: 'nest', name: 'Eine Picknickdecke', cost: 8, after: ['stones', 'lantern'], asks: 'harvest', shape: 'blanket', at: [100, 540], size: 1.1, sign: [-58, 14],
+    { id: 'blanket', area: 'nest', name: 'Eine Picknickdecke', cost: 8, after: ['stones', 'lantern'], asks: 'harvest', shape: 'blanket', at: [100, 540], size: 1.1, sign: [136, 14],
         looks: [look('red', 'Rot gestreift', '#e8604c', '#fff1d6'), look('blue', 'Blau gestreift', '#4c8fe8', '#eaf4ff'), look('green', 'Grün gestreift', '#5fb760', '#f1ffd6')],
         line: 'Zum Picknick ist alles bereit!' },
     // ---- the pond
@@ -87,10 +87,10 @@ export const STEPS = [
         looks: [look('star', 'Gelb', '#ffd75a', '#ff9f43'), look('sky', 'Himmel\u00adblau', '#8fd3ff', '#4c8fe8'), look('berry', 'Beeren\u00adrot', '#ff6b8a', '#c7385c')],
         line: 'Jetzt weiß jeder: Hier wohnen Drachen.' },
     // ---- the berry garden
-    { id: 'beds', area: 'berries', name: 'Beete bauen', cost: 10, after: ['tree'], asks: 'soil', shape: 'beds', at: [1620, 550], size: 1.3,
+    { id: 'beds', area: 'berries', name: 'Beete bauen', cost: 10, after: ['tree'], asks: 'soil', shape: 'beds', at: [1620, 550], size: 1.3, sign: [-30, 34],
         looks: [look('wood', 'Holz\u00adrahmen', '#c9955a', '#6a4a2c'), look('stone', 'Stein\u00adrahmen', '#b9c0c6', '#6a4a2c'), look('wicker', 'Flecht\u00adrahmen', '#e2c98a', '#6a4a2c')],
         line: 'In der Erde kribbelt es schon.' },
-    { id: 'berrybush', area: 'berries', name: 'Beerensträucher pflanzen', cost: 12, after: ['beds'], asks: 'harvest', shape: 'berrybush', at: [1620, 520], size: 1.3,
+    { id: 'berrybush', area: 'berries', name: 'Beerensträucher pflanzen', cost: 12, after: ['beds'], asks: 'harvest', shape: 'berrybush', at: [1620, 520], size: 1.3, sign: [-30, 34],
         looks: [look('raspberry', 'Him\u00adbeeren', '#ff5c7a', '#4f9a4a'), look('blueberry', 'Blau\u00adbeeren', '#5c7cff', '#4f9a4a'), look('blackberry', 'Brom\u00adbeeren', '#6a3fa0', '#4f9a4a')],
         line: 'Mmmh! Eine für dich, zwei für mich.' },
     { id: 'fence', area: 'berries', name: 'Einen Zaun bauen', cost: 10, after: ['beds'], asks: 'build', shape: 'fence', at: [1620, 440], size: 1.4, sign: [-130, 20],
