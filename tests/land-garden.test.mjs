@@ -148,20 +148,18 @@ test('several things at once are a sum, one alone only if it costs ten pieces an
     let last = null;
     const kinds = new Set();
     for (let n = 0; n < 40; n++) {
-        const question = thingQuestion(fences, last, 2 + n % 4, random);
+        const question = thingQuestion(fences, last, random);
         assert.notEqual(question.kind, last, 'never the same kind of sum twice in a row');
-        assert.ok(question.answers.length >= 2 && question.answers.length <= THING_SUMS.answers && question.answers.length === Math.min(4, 2 + n % 4));
-        assert.equal(new Set(question.answers).size, question.answers.length);
         const wanted = { fit: 3, cost: 15, left: 25 }[question.kind];
-        assert.equal(Number(question.answers[question.right]), wanted);
+        assert.deepEqual([question.answers, question.right, question.typed], [[String(wanted)], 0, true], 'the number is written: nothing to pick from');
         assert.ok(question.line.endsWith(`= ${wanted}`) && question.text.endsWith('?') && question.key);
         kinds.add(question.kind);
         last = question.kind;
     }
     assert.equal(kinds.size, 3);
-    assert.equal(thingQuestion({ ...fences, grade: 1 }, null, 3, random), null, 'nothing fits this child: they are simply set');
-    assert.match(thingQuestion({ ...tree, have: { ...have, wood: 500, fibre: 500 } }, null, 3, random).text, /^8 Holz und 4 Fasern\. Wie viele Stücke zusammen\?$/);
-    assert.match(thingQuestion({ many: 1, each: 7, span: 1, one: price('house'), have: { stone: 2000, wood: 2000, crystal: 0, fibre: 2000 }, grade: 3 }, null, 3, random).text, /^6 Steine, 12 Holz und 4 Fasern\./);
+    assert.equal(thingQuestion({ ...fences, grade: 1 }, null, random), null, 'nothing fits this child: they are simply set');
+    assert.match(thingQuestion({ ...tree, have: { ...have, wood: 500, fibre: 500 } }, null, random).text, /^8 Holz und 4 Fasern\. Wie viele Stücke zusammen\?$/);
+    assert.match(thingQuestion({ many: 1, each: 7, span: 1, one: price('house'), have: { stone: 2000, wood: 2000, crystal: 0, fibre: 2000 }, grade: 3 }, null, random).text, /^6 Steine, 12 Holz und 4 Fasern\./);
 });
 
 /** A land with a ditch: the lawn's columns from..to dug so many rows deep. */
@@ -254,6 +252,6 @@ test('a bridge is always a sum: how many planks, what they cost, what is left', 
     assert.deepEqual(sumsFor(bridge).map(({ kind, wanted, line }) => [kind, wanted, line]), [['planks', 3, '6 : 2 = 3'], ['boards', 6, '3 · 2 = 6'], ['left', 34, '40 − 6 = 34']]);
     assert.deepEqual(sumsFor({ ...bridge, grade: 1, have: { ...have, wood: 12 } }).map(({ kind, wanted }) => [kind, wanted]), [['left', 6]], 'the first class takes away');
     const texts = new Set();
-    for (let n = 0, last = null; n < 30; n++) { const question = thingQuestion(bridge, last, 3, random); assert.notEqual(question.kind, last); last = question.kind; texts.add(question.text); }
+    for (let n = 0, last = null; n < 30; n++) { const question = thingQuestion(bridge, last, random); assert.notEqual(question.kind, last); last = question.kind; texts.add(question.text); }
     assert.deepEqual([...texts].sort(), ['3 Bretter, jedes kostet 2 Holz. Wie viel Holz ist das?', 'Der Steg wird 6 lang, ein Brett ist 2 lang. Wie viele Bretter?', 'Du hast 40 Holz. Das kostet 6. Wie viel Holz bleibt?']);
 });

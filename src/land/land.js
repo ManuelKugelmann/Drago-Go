@@ -16,7 +16,6 @@ import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { createHand } from '../games/hand.js';
-import { howMany } from '../games/how-many.js';
 import { earnStars } from '../garden/earn.js';
 import { createKeeper } from '../home/keeper.js';
 import { appear } from '../kit/appear.js';
@@ -46,7 +45,7 @@ import { watchLand } from './touch.js';
 
 const START = -3; // the column the dragon stands in at first, beside the middle
 const SAID_MS = 2600, ROW_MS = 430, COUNTS_STAY = 2400, REST_MS = 250, FOLLOWS_MS = 350; // what is said stays; a row of a wall that is counted; its numbers stay; between two looks while nothing changes; the land rests so long before the dragon comes after it
-const FLY_MOST = 6, ROUND = 12; // so many pieces fly back into the purse one by one; questions for which the numbers of answers are mixed
+const FLY_MOST = 6; // so many pieces fly back into the purse one by one
 const warn = (error) => console.warn(error);
 
 /** friend: the dragon that goes along, or null; grade: the child's. Resolves when the child goes back. */
@@ -82,7 +81,7 @@ export async function openLand({ friend, grade }) {
         purse.show(have);
         const price = createPrice(screen);
         let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began
-        let asked = null, lastKind = null, lastSum = null, sums = 0, answers = [], quiet = 0, fade = 0, looks = 0; // asked: { id, lump }, { id, thing, plan, sum, kind } or { id, things, price, question, plan }
+        let asked = null, lastKind = null, lastSum = null, sums = 0, quiet = 0, fade = 0, looks = 0; // asked: { id, lump }, { id, thing, plan, sum, kind } or { id, things, price, question, plan }
         let hint = null, flight = null, place = null, before = null; // flight: { from, to, began } while the land steps back or comes near; place: { x, y } it comes near to, or null: its middle; before: what two fingers took out of the hand
 
         const loop = createLoop((ms) => {
@@ -156,8 +155,7 @@ export async function openLand({ friend, grade }) {
                 if (asked?.id !== id) return null;
                 if (asked.question) return asked.question;
                 if (!asked.sum) return null;
-                if (!answers.length) answers = howMany(Math.random, ROUND);
-                return sumQuestion(asked.sum, asked.kind, answers.pop(), Math.random);
+                return sumQuestion(asked.sum, asked.kind);
             },
             onAnswer(id, right) {
                 if (asked?.id !== id) return;
@@ -270,8 +268,7 @@ export async function openLand({ friend, grade }) {
             const plan = planOf(kind, from, to), planks = Boolean(LAND_THINGS[kind].plank), many = plan.many ?? plan.things.length;
             if (!plan.things.length) return say(CANNOT[plan.why]);
             if (!enough(have, plan.price)) return say(LAND_WORDS.poor);
-            if (!answers.length) answers = howMany(Math.random, ROUND);
-            const question = isAsked(many, plan.price) ? thingQuestion({ many, each: plan.each, span: plan.span, one: priceOf(kind), have, grade, planks }, lastSum, answers.pop(), Math.random) : null;
+            const question = isAsked(many, plan.price) ? thingQuestion({ many, each: plan.each, span: plan.span, one: priceOf(kind), have, grade, planks }, lastSum, Math.random) : null;
             if (!question) return setThings(plan.things, plan.price);
             lastSum = question.kind;
             ghost = { things: plan.things, not: [], price: null }; // they stay pale until the answer, without their price: it may be what is asked

@@ -164,18 +164,11 @@ test('a whole wall of six pieces and more is a sum; its question has the right a
     const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     for (const [wide, high] of [[6, 4], [2, 3], [3, 2], [10, 8], [5, 5]]) {
         for (const kind of SUM_KINDS) {
-            for (const answers of [2, 3, 4, 5]) {
-                const { text, answers: shown, right, key } = sumQuestion({ wide, high, many: wide * high }, kind, answers, random);
-                assert.equal(shown.length, answers, `${kind} ${wide}x${high}: ${shown}`);
-                assert.equal(new Set(shown).size, answers, shown.join(' '));
-                assert.equal(shown[right], String({ all: wide * high, rows: high, each: wide }[kind]));
-                assert.ok(shown.every((one) => Number(one) > 0));
-                assert.ok(text.endsWith('?') && key.includes(kind));
-            }
+            const { text, answers, right, key, typed } = sumQuestion({ wide, high, many: wide * high }, kind);
+            assert.deepEqual([answers, right, typed], [[String({ all: wide * high, rows: high, each: wide }[kind])], 0, true], 'the number is written: nothing to pick from');
+            assert.ok(text.endsWith('?') && key.includes(kind));
         }
     }
-    const places = new Set([...Array(40)].map(() => sumQuestion({ wide: 6, high: 4, many: 24 }, 'all', 4, random).right));
-    assert.ok(places.size > 2, 'the right answer does not always lie at the same place');
     let last = null;
     const seen = new Set();
     for (let n = 0; n < 60; n++) { const kind = nextKind(last, random); assert.notEqual(kind, last); seen.add(kind); last = kind; }
