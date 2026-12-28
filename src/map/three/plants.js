@@ -3,6 +3,7 @@
 import { hash } from '../spawn.js';
 import { growsTree, treeSpots } from '../trees.js';
 import { homeOf } from '../lands.js';
+import { FIND_CLASS } from '../finds.js';
 import { worksAround } from '../works.js';
 import { distanceToLine, inPolygon, nearestOn } from '../tiles/ask.js';
 import { STREAM_M, WAY_M } from './scale.js';
@@ -130,10 +131,18 @@ const groundAt = (things) => { const top = things.find((one) => one.layer === 'l
 
 /** So far around what is built in a valley (map/works.js) nothing grows that would hide it. */
 const WORK_BARE_M = 34;
+/** Around what is found there lies a clearing, and the trees at its edge are young: one looks over them from the side. bare: metres; rise: metres higher for every metre farther away. */
+const CLEARING = { bare: 11, rise: 0.45 };
+/** of(layer): what is known of it. -> how high a plant at [x, y] may be, 0: none has room */
+function besideFinds(of) {
+    const finds = of('poi').filter((one) => one.class === FIND_CLASS).map(({ parts: [[x, y]] }) => [x, y]);
+    return ([x, y]) => finds.reduce((high, [fx, fy]) => { const far = Math.hypot(fx - x, fy - y); return far > CLEARING.bare ? Math.min(high, far * CLEARING.rise) : 0; }, Infinity);
+}
+const NOTHING = () => [];
 
 /** Where nobody has counted the trees: they are strewn over woods and parks. under(lat, lon) -> what lies there, or null. */
-export function strewnTrees(center, radius, frame, under) {
-    const plants = [];
+export function strewnTrees(center, radius, frame, under, of = NOTHING) {
+    const plants = [], room = besideFinds(of);
     for (const spot of treeSpots(center, radius, SPACING_M)) {
         const things = under(spot.lat, spot.lon);
         if (!things || things.some((one) => NO_ROOM.includes(one.layer))) continue;
@@ -141,15 +150,16 @@ export function strewnTrees(center, radius, frame, under) {
         if (!growsTree(spot, ground)) continue;
         const height = ground === 'wood' ? 14 + spot.roll * 16 : 6 + spot.kind * 4, pick = Math.floor(spot.roll * 997), own = VALLEY_PLANTS[homeOf(spot)?.lives]?.trees;
         if (own && (!own.length || worksAround(spot, WORK_BARE_M).length)) continue;
-        plants.push([...frame.toXY(spot.lat, spot.lon), height, own ? CELLS[own[pick % own.length]] : treeFor(height, pick)]);
+        const at = frame.toXY(spot.lat, spot.lon), most = room(at);
+        if (most) plants.push([...at, Math.min(height, most), own ? CELLS[own[pick % own.length]] : treeFor(height, pick)]);
     }
     return plants;
 }
 
 /** In the valleys of the hollow world other plants grow, and stones stand (data/valleyPlants.js): in groups, with little between them. */
 const VALLEY_SPACING_M = 17, GROUP_M = 78, IN_GROUP = [0.25, 0.4, 2.3];
-export function valleyPlants(center, radius, frame, under) {
-    const plants = [];
+export function valleyPlants(center, radius, frame, under, of = NOTHING) {
+    const plants = [], room = besideFinds(of);
     for (const spot of treeSpots(center, radius, VALLEY_SPACING_M)) {
         const grounds = VALLEY_PLANTS[homeOf(spot)?.lives]?.grounds, things = grounds && under(spot.lat, spot.lon);
         if (!things || things.some((one) => NO_ROOM.includes(one.layer)) || worksAround(spot, WORK_BARE_M).length) continue;
@@ -159,8 +169,8 @@ export function valleyPlants(center, radius, frame, under) {
         for (const [name, share] of Object.entries(grounds[is] ?? {})) {
             left -= share * group;
             if (left >= 0) continue;
-            const [low, high] = VALLEY_HIGH[name];
-            plants.push([...frame.toXY(spot.lat, spot.lon), low + (high - low) * (((own >>> 11) % 100) / 99), CELLS[name]]);
+            const [low, high] = VALLEY_HIGH[name], at = frame.toXY(spot.lat, spot.lon), most = room(at);
+            if (most) plants.push([...at, Math.min(low + (high - low) * (((own >>> 11) % 100) / 99), most), CELLS[name]]);
             break;
         }
     }

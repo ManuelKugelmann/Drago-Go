@@ -42,3 +42,13 @@ test('a wood is made of the trees of its valley, and in the desert of palms', ()
     assert.ok(planted(middleOf('desert'), 'wood').some((one) => one[3] === CELLS.palm));
     assert.ok(planted(TEST_START, 'wood', strewnTrees).length > 50);
 });
+
+test('what is found in a valley lies in a clearing, and one looks over the trees around it', () => {
+    const place = middleOf('forest'), frame = createFrame(place);
+    for (const how of [strewnTrees, valleyPlants]) {
+        const wild = how(place, 300, frame, on('wood')), [x, y] = wild[Math.floor(wild.length / 2)], find = { layer: 'poi', class: 'find', parts: [[x, y]] };
+        const left = how(place, 300, frame, on('wood'), (layer) => (layer === 'poi' ? [find, { layer: 'poi', class: 'park', parts: [[0, 0]] }] : []));
+        assert.ok(left.length < wild.length && left.length > wild.length * 0.9);
+        for (const [u, v, high] of left) { const far = Math.hypot(u - x, v - y); assert.ok(far > 10 && high < far / 2, `${high} m high, ${far} m away`); }
+    }
+});
