@@ -47,3 +47,9 @@ test('dragon, pump and buckets keep apart and inside the window', () => {
         for (const [i, [x, z]] of spots.entries()) for (const [ax, az] of spots.slice(i + 1)) assert.ok(Math.hypot(ax - x, az - z) > bucket * 0.9);
     }
 });
+
+test('where words cover its back the whole yard comes nearer, nothing in it moves apart', () => {
+    const seen = { left: -2.25, right: 2.25 }, far = yardIn(seen), near = yardIn(seen, 0.7), closer = ([x, z]) => [x, +(z + 0.7).toFixed(6)], round = ([x, z]) => [x, +z.toFixed(6)];
+    assert.deepEqual([near.dragon, near.under, ...near.spots].map(round), [far.dragon, far.under, ...far.spots].map(closer));
+    assert.deepEqual([near.pump.x, near.pump.high, near.bucket], [far.pump.x, far.pump.high, far.bucket]);
+});

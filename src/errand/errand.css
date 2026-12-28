@@ -18,3 +18,5 @@
 .errand:not(.across) > .market-says { top: auto; bottom: calc(max(16%, 84px) + 84px); }
 .errand .errand-go { position: absolute; z-index: 3; left: 50%; bottom: max(16%, 84px); min-width: 180px; min-height: 60px; translate: -50% 0; font-size: 22px; white-space: nowrap; }
 .errand.across .errand-go { left: 76%; bottom: 38%; }
+/* words, list and board lie over the room, wherever somebody stands (dragons and basket: by their foot, in px) */
+.market.errand > :is(.market-header, .clear-ask, .market-says, .errand-go, .errand-sheet) { z-index: 2100; }

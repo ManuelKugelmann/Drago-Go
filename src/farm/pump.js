@@ -29,6 +29,7 @@ import { pumpPictures } from './pump-picture.js';
 
 const STROKE_MS = 460, FLIES_MS = 360, QUICK_MS = 33, HOPS = 0.9; // a stroke of the lever; a bucket goes to its place; units: how high on its way
 const DRAGON = 1.9, FINGER = 56; // units high; px
+const CLEAR = 6, STEP = 0.1, NEAREST = 2; // px between the words and the pump; units: how far the yard comes nearer until it is clear of them
 
 /** friend: the dragon that helps, with its `growth`, or null; thirsty: how many beds. -> for how many of them there is water now; 0: the child went back */
 export async function openPump({ friend, grade, thirsty }) {
@@ -86,6 +87,8 @@ export async function openPump({ friend, grade, thirsty }) {
         function laid(land) {
             place = { ...place, land };
             yard = yardIn(land.seen());
+            const words = says.getBoundingClientRect(), covered = ({ x, z, high }) => { const { x: middle, y, unit } = land.pxOf([x, land.height(x, z), z]); return middle < words.right && y - high * unit < words.bottom + CLEAR; };
+            for (let nearer = STEP; nearer <= NEAREST && covered(yard.pump); nearer += STEP) yard = yardIn(land.seen(), nearer);
             layPump();
             if (place.stand) standDragon();
             drawn = 0;
@@ -98,7 +101,10 @@ export async function openPump({ friend, grade, thirsty }) {
         /** The bucket under the spout; when all stand there, there is none. */
         function layUnder(isFull = false) { if (full === MOST_BUCKETS) gone('under'); else bucket('under', isFull ? pictures.full : pictures.empty, yard.under); }
         function standDragon() { const [x, z] = yard.dragon, { x: left, y, unit } = place.land.pxOf([x, place.land.height(x, z), z]); place.stand({ x: left, y, tall: DRAGON * unit }); }
-        function layFlat() { row.replaceChildren(...Array.from({ length: full }, () => { const one = Object.assign(document.createElement('canvas'), { width: 120, height: 120 }); one.getContext('2d').drawImage(pictures.full, 0, 0, 120, 120); return one; })); }
+        function layFlat() {
+            row.replaceChildren(...Array.from({ length: full }, () => { const one = Object.assign(document.createElement('canvas'), { width: 120, height: 120 }); one.getContext('2d').drawImage(pictures.full, 0, 0, 120, 120); return one; }));
+            lay(out, { left: row.offsetLeft, top: row.offsetTop, width: row.offsetWidth, height: row.offsetHeight });
+        }
 
         const count = () => full + waiting + (since === null ? 0 : 1);
         function press() {

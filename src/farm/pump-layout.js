@@ -9,10 +9,10 @@ const SHAPES = {
 const PUMP = { high: 2.3, spout: 0.22 }; // units; so far left of its post water falls, as a share of its height
 const NARROW = 4.5, WIDE_FROM = 11.5; // units an upright window shows on a phone; from here on there is room for the buckets beside the pump
 
-/** seen: the window in the plane z = 0 { left, right }. -> { dragon: [x, z], pump: { x, z, high }, under: [x, z] of the bucket that is filled, spots: [[x, z]] of the full ones, bucket: how high one is } */
-export function yardIn(seen) {
+/** seen: the window in the plane z = 0 { left, right }; nearer: how far all of it stands towards the child, where words cover the back of the yard. -> { dragon: [x, z], pump: { x, z, high }, under: [x, z] of the bucket that is filled, spots: [[x, z]] of the full ones, bucket: how high one is } */
+export function yardIn(seen, nearer = 0) {
     const across = seen.right - seen.left, wide = across > WIDE_FROM, shape = SHAPES[wide ? 'wide' : 'upright'], more = wide ? Math.min(1.25, across / 14.4) : Math.min(1.3, across / NARROW), { rows } = shape;
-    const [x, z] = shape.pump, high = PUMP.high * (wide ? 1 : Math.min(1, more)), bucket = shape.bucket * Math.min(1, more), under = [x * more - high * PUMP.spout, z + 0.12];
-    const spots = Array.from({ length: MOST_BUCKETS }, (_, i) => [rows.x * more + ((i % IN_A_ROW) - (IN_A_ROW - 1) / 2) * rows.wide * Math.min(1, more), rows.z + Math.floor(i / IN_A_ROW) * rows.deep]);
-    return { wide, dragon: [shape.dragon[0] * more, shape.dragon[1]], pump: { x: x * more, z, high }, under, spots, bucket };
+    const [x, far] = shape.pump, z = far + nearer, high = PUMP.high * (wide ? 1 : Math.min(1, more)), bucket = shape.bucket * Math.min(1, more), under = [x * more - high * PUMP.spout, z + 0.12];
+    const spots = Array.from({ length: MOST_BUCKETS }, (_, i) => [rows.x * more + ((i % IN_A_ROW) - (IN_A_ROW - 1) / 2) * rows.wide * Math.min(1, more), rows.z + nearer + Math.floor(i / IN_A_ROW) * rows.deep]);
+    return { wide, dragon: [shape.dragon[0] * more, shape.dragon[1] + nearer], pump: { x: x * more, z, high }, under, spots, bucket };
 }
