@@ -235,6 +235,7 @@ export async function createWorldStage(canvas, world, arrival) {
         },
         homes,
         brood, // the nest with the egg, or null
+        front: world.flight.front, // where a dragon stands that has come to the child
         /** Where a piece of rubble lies in this cavern (room.js). */
         pieceIn: (piece, high, shape) => pieceIn(world, piece, high, shape, deep?.depth),
         /** How much of a dragon that stands there the child would not see, 0 .. 1: behind what is painted, or below the window. */

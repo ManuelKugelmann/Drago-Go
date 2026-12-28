@@ -10,6 +10,7 @@ import { element } from '../dom.js';
 import { INSIDE } from './flight.js';
 import { solidOf } from './room.js';
 
+const BEHIND = 1.2; // units to the side of who stands in front
 const LEAST = 52, STEP = 6; // px: what a finger finds; in such steps a button follows its piece when somebody leans
 const CRUMB = { stone: 'things/material-stone', wood: 'things/material-wood', crystal: 'things/material-crystal', fibre: 'things/material-fibre' };
 const LOOKS = { whole: '', cracked: '-cracked', gone: '-rest' };
@@ -25,7 +26,7 @@ function coated(picture, colours) {
     return canvas;
 }
 
-/** colours: of COATS (data/rubble.js), or null; onPick(id): a piece was tapped. -> { show(pieces, hits), place(), follow(), paint(now), strike(id, hits): it cracks or comes away, boxOf(id) (px), spotOf(id), solids(but), buttonOf(id), drop() } */
+/** colours: of COATS (data/rubble.js), or null; onPick(id): a piece was tapped. -> { show(pieces, hits), place(), follow(), paint(now, came): came 0 .. 1, how far a dragon has come to the front: what lies behind its head gets small meanwhile, or it would seem to wear it, strike(id, hits): it cracks or comes away, boxOf(id) (px), spotOf(id), solids(but), buttonOf(id), drop() } */
 export function createRubble({ node, stage, colours = null, onPick }) {
     const all = element('div', 'world-homes world-rubble'), shown = new Map(), pictures = new Map(); // piece id -> { piece, state, button, struck: when, whole: it was struck away, spot }
     node.append(all);
@@ -110,15 +111,16 @@ export function createRubble({ node, stage, colours = null, onPick }) {
             one.state = stateOf(one.piece, hits);
             if (one.state === 'gone') one.button.hidden = true;
         },
-        paint(now) {
+        paint(now, came = 0) {
             for (const [id, one] of [...shown]) {
                 const known = one.spot, spot = spotOf(one), art = pictureOf(artOf(one.piece, one.state)) ? artOf(one.piece, one.state) : artOf(one.piece), picture = pictureOf(art);
                 if (!spot || !picture) continue;
                 if (!known) place();
                 const { at: [x, y, z], high, width } = spot, seconds = one.struck ? (now - one.struck) / 1000 : -1, gonePiece = one.state === 'gone';
                 if (gonePiece && seconds >= GONE_AFTER) { away(id); continue; }
-                const part = gonePiece ? pile(seconds) : 1; // every state is as wide as the whole piece
-                stage.stand(`piece-${id}`, picture.on, { at: [x + shaken(seconds) * high, y, z], width, height: (width / picture.shape) * part, shade: part > 0.5, art });
+                const part = gonePiece ? pile(seconds) : 1, full = came && Math.abs(x - stage.front[0]) < BEHIND ? 1 - came : 1; // every state is as wide as the whole piece
+                if (full < 0.02) { stage.away(`piece-${id}`); continue; }
+                stage.stand(`piece-${id}`, picture.on, { at: [x + shaken(seconds) * high, y, z], width: width * full, height: (width / picture.shape) * part * full, shade: part > 0.5 && full === 1, art });
                 const crumb = pictureOf(CRUMB[gives(one.piece)]), flies = crumb ? crumbs(seconds, id.charCodeAt(0), gonePiece) : [];
                 for (let i = 0; i < Math.max(one.flying, flies.length); i++) {
                     const bit = flies[i], size = bit && bit.size * high * (1 - bit.faded);

@@ -7,7 +7,7 @@ import { isLow } from './frame.js';
 // least: how high a thing with its word is at least; lines: of words under a thing at most.
 const PLAIN = { picture: 84, least: 112, basis: 112, other: 72, gap: 8, letters: 16, lines: 3 };
 const SHORT = { ...PLAIN, picture: 60, least: 88, letters: 15, below: 600 };
-const ROOMY = { picture: 116, least: 156, basis: 156, other: 156, gap: 14, letters: 21, lines: 2, width: 900, height: 700 };
+const ROOMY = { picture: 116, least: 156, basis: 156, other: 156, gap: 14, letters: 21, lines: 2, width: 700, height: 700 };
 const INSET = 10, LINE = 1.1; // px the row keeps to the sides; a line of words, in letters
 // A word whose plank is wider than its thing and OVER px at each side is written smaller (fitWords in bubbles.js). How wide the plank of the
 // longest word of a label of three lines is, in letters: under any thing ("Beere,"), and under the task ("Aufgabe,").

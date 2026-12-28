@@ -222,6 +222,7 @@ button:disabled { opacity: 0.7; }
 .sign-board:has(> .sign-row)::after { content: ''; position: absolute; z-index: -1; inset: calc(var(--rope) + 13px) 16px 15px 20px; border-radius: 12px; background: #c69f69; box-shadow: 0 0 9px 7px #c69f69; }
 .sign-row { flex: 0 0 100%; min-width: 0; } /* never wider than the board, however long a line in it is */
 @media (min-aspect-ratio: 1/1) { .sign-row { flex-basis: auto; } }
+@media (max-aspect-ratio: 1/1) { .sign-board:has(> .sign-row):not(:has(> .sign-stars)) { flex-direction: column; flex-wrap: nowrap; } .sign-board:not(:has(> .sign-stars)) > .sign-row { flex: none; } } /* no wider than its longest row */
 /* a narrow window: all that the way out leaves of its width */
 @media (max-width: 620px) { .top-signs:has(.sign-row) { grid-template-columns: auto minmax(0, 1fr); } .top-signs:has(.sign-row) > .sign-board { justify-self: center; } }
 @media (max-width: 300px) { .sign-board:has(> .sign-row) { padding: calc(var(--rope) + 2px) 8px 5px 10px; } }

@@ -56,10 +56,10 @@ test('its numbers are those of bubbles.css', () => {
     const has = (text, pattern, what) => assert.match(text, pattern, what);
     // { width, height } of a window of each kind, the feet so low that the row lies as low as it may
     const of = (width, height) => { const row = wishedRow({ width, height, feet: height }); return { ...row, words: height - 8 - row.top - row.picture }; };
-    const upright = of(700, 1000), lying = of(700, Number(short[1])), wide = of(Number(roomy[1]), Number(roomy[2]));
+    const upright = of(690, 1000), lying = of(700, Number(short[1])), wide = of(Number(roomy[1]), Number(roomy[2]));
     assert.equal(of(700, Number(short[1]) + 1).picture, upright.picture);
     assert.equal(of(Number(roomy[1]) - 1, Number(roomy[2])).picture, upright.picture);
-    has(plain, new RegExp(`\\.world-wishes \\{[^}]*left: ${upright.left}px; right: ${700 - upright.right}px;[^}]*gap: 8px`), 'the row and its gaps');
+    has(plain, new RegExp(`\\.world-wishes \\{[^}]*left: ${upright.left}px; right: ${690 - upright.right}px;[^}]*gap: 8px`), 'the row and its gaps');
     has(plain, new RegExp(`\\.world-wish svg \\{[^}]*height: ${upright.picture}px`), 'how high a thing is drawn');
     has(plain, /flex: 0 1 112px/, 'a thing');
     has(plain, /\.world-wishes \.world-other \{ flex: 0 0 72px; \}/, 'the chest');

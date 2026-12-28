@@ -24,6 +24,7 @@ import { createWorldStage } from './stage.js';
 const WATCHES = 1.62; // so far on its way to a bed (flight.js) the camera comes to look
 const LIVE_WIDTH = 450; // CSS px of the live dragon that will come
 const BACK_SECONDS = 0.8; // for each piece of the way back
+const MAKES_ROOM = 2.5; // in this part of the way to the front (1 / so many) what lies behind it gets out of sight
 const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is felt
 const FLIGHT_GAP = 14, CALM_GAP = 30; // ms from picture to picture at least: while the camera flies, and afterwards, when it only drifts and the dragon is painted as seldom
 const ON_PURPOSE = 0.58; // in the calm the judge of slow devices is told less: 33 to 42 ms are meant there, 50 are slow
@@ -85,7 +86,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
             if (looks !== facing) { facing = looks; partner.set({ facing }); }
             partner.paint();
         }
-        clearing?.paint(now);
+        clearing?.paint(now, partner && !guest.stays ? Math.min(1, Math.max(0, (at - INSIDE) * MAKES_ROOM)) : 0);
         stage.draw(at, calm() ? [0, 0] : [lean.at(seconds) + 0.3 * Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2), lean.up()], { hour, seconds: calm() ? 0 : now / 1000, glows: partner?.glows() ?? [] });
         if (at === INSIDE && !flies) { homes.follow(); clearing?.follow(); }
         const lights = partner ? stage.lights() : [];
