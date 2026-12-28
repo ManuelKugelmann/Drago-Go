@@ -1,7 +1,7 @@
 // The parts of one dragon's look on its 3D form: horns, tail tip, fins, claws, each where the form has a place for them (rig.grow). Pure.
 import { BACK_FINS } from '../../data/dragonBackFins.js';
 import { CLAWS } from '../../data/dragonClaws.js';
-import { BACK, BROW, BUD_COLLAR, CHEEK, COLLAR, CROWN, EGG_TOOTH, FEET, FORM_PAIRS, SEAT, SHIELD, SKULL, SPREAD, TIPS } from '../../data/dragonFormParts.js';
+import { BACK, BROW, CHEEK, COLLAR, CROWN, EGG_TOOTH, FEET, FORM_PAIRS, SEAT, SHIELD, SKULL, SPREAD, TIPS } from '../../data/dragonFormParts.js';
 import { FINS } from '../../data/dragonFins.js';
 import { GROWN, MISSING } from '../../data/dragonHeads.js';
 import { CAP_SEAT, mushroomOf } from '../../data/dragonMushrooms.js';
@@ -23,7 +23,7 @@ const seated = (line, wide, hide, edge = COLLAR.horn) => collar([line[0], line.r
 function hornsOf(name, species, seat, brow, { lit, dark }, hide) {
     const { one, shield } = GROWN[name], pair = GROWN[name].pair && { ...GROWN[name].pair, ...FORM_PAIRS[name] }, misses = MISSING[species] ?? [], pieces = [];
     const made = ({ long, wide, bend, turn = 0, blunt, grain, tines }, root, spread, size) => horn({ root, lean: 12 + turn, bend, long: long * SKULL * size + SEAT, wide: (long * wide * SKULL * size) / 2 + 0.006, spread, seat: SEAT, blunt, grain, tines, lit, dark });
-    const grown = (one, wide) => [...one.pieces, seated(one.line, wide, hide, name === 'buds' ? BUD_COLLAR : undefined)], thick = ({ long, wide }, size) => (long * wide * SKULL * size) / 2 + 0.006;
+    const grown = (one, wide) => [...one.pieces, seated(one.line, wide, hide, pair?.collar)], thick = ({ long, wide }, size) => (long * wide * SKULL * size) / 2 + 0.006;
     if (pair && !misses.includes('pair')) pieces.push(...both(grown(made(pair, seat.root, SPREAD[name] ?? SPREAD.others, 1), thick(pair, 1))));
     if (one && !misses.includes('one')) pieces.push(...grown(made(one, brow(seat.root[0] + BROW.ahead), [0, 0], BROW.size), thick(one, BROW.size)));
     if (shield && !misses.includes('shield')) {

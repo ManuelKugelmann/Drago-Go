@@ -27,6 +27,7 @@ const CLOSER = 0.09; // how much nearer the camera comes during the drive; the f
 const LOWER = 0.42; // share of the room of the pile the picture sinks into while the pile is away
 const THIN = 0.42; // a rope, as thick as a strut
 // Where the price of a piece hangs, of its length from the deck (prices()). Under the deck hang the planks' tags. PRICE_BEYOND: px from its far joint.
+const AROUND = [[0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [2, 0], [-2, 0], [2, 1], [-2, 1], [0, 2]]; // places around the far end of a piece, in widths and heights of its tag, the nearest first
 const PRICE_ABOVE = [0.5, 0.3, 0.72], PRICE_BELOW = [0.66, 0.82, 0.5], PRICE_BEYOND = 20, PRICE_SHORT = 24; // PRICE_SHORT: px of a cell under which a price is too wide for its piece
 const NEAR_BEND = 0.24; // cells the middle of a bar bends out at full load
 
@@ -168,8 +169,7 @@ function prices(ctx, scene, model, hung) {
         const free = ({ x, y }) => y - high >= view.top && !taken.some((tag) => Math.abs(tag.x - x) < tag.half + half - 2 && Math.abs(tag.y - y) < (tag.high ?? high) + high + 2);
         const places = [...(fy > level ? PRICE_BELOW : PRICE_ABOVE), 1 + (high + PRICE_BEYOND) / long].map((at) => ({ x: Math.max(left, Math.min(right, nx + (fx - nx) * at)), y: ny + (fy - ny) * at, half }));
         const away = fy > level ? 1 : -1, within = (x) => Math.max(left, Math.min(right, x));
-        const around = [1, 2].flatMap((rows) => [0, 1, -1, 2, -2].map((columns) => ({ x: within(fx + columns * (2 * half + 2)), y: fy + away * rows * (2 * high + 2), half })))
-            .filter(({ y }) => y + high <= view.panel.top - 2);
+        const around = AROUND.map(([columns, rows]) => ({ x: within(fx + columns * (2 * half + 2)), y: fy + away * rows * (2 * high + 3), half })).filter(({ y }) => y + high <= view.panel.top);
         const place = places.find(free) ?? around.find(free) ?? places[0];
         drawTag(ctx, text, place.x, place.y, TAG);
         taken.push(place);
