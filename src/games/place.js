@@ -44,14 +44,14 @@ export function paintingFor(art, width, height) {
 
 // Meeting places that snow lies on behind a game: those whose games stand no wall or sign of their own in
 // them, and what stands nearer in the upright painting then: not the flowers of the meadow
-const SNOWED = { town: 'deep/town-near', meadow: null }, SNOW_MS = 1500; // a game waits so long for it; later the green picture stays
+const SNOWED = { town: { near: 'deep/town-near', how: 'place' }, meadow: { near: null, how: 'land' } }, SNOW_MS = 1500; // a game waits so long for it; later the green picture stays
 const SUMMERLY = ['leaf', 'dust']; // no petals fly over snow
 
-/** Pure. painting: of paintingFor. -> { art, near }: the same place in layers whose form is known, for the snow to lie on, or null */
+/** Pure. painting: of paintingFor. -> { art, near, how }: the same place in layers whose form is known, for the snow to lie on, and how it does (kit/snowy.js), or null */
 export function snowedOf({ art }) {
     const place = Object.keys(SNOWED).find((one) => art === `encounter-${one}` || art === `deep/${one}-wide-behind`);
     if (!place) return null;
-    return art.startsWith('deep/') ? { art, near: null } : { art: `deep/${place}-behind`, near: SNOWED[place] };
+    return art.startsWith('deep/') ? { art, near: null, how: SNOWED[place].how } : { art: `deep/${place}-behind`, ...SNOWED[place] };
 }
 
 /** -> what the promise gives, or nothing if it takes longer than SNOW_MS */
@@ -69,7 +69,7 @@ export function hangPainting(host, art, still) {
         shown = [hung, next.near].filter(Boolean);
         ready = pictures(shown);
         const snowed = isWinter(skyOutside()) ? snowedOf(next) : null;
-        if (snowed) ready = inTime(Promise.all([snowed.art, snowed.near].map((layer) => layer && addressIn(layer, 'place'))).then(async ([behind, near]) => {
+        if (snowed) ready = inTime(Promise.all([snowed.art, snowed.near].map((layer) => layer && addressIn(layer, snowed.how))).then(async ([behind, near]) => {
             await Promise.all([behind, near].map((src) => src && Object.assign(new Image(), { src }).decode()));
             return () => { if (hung !== next.art) return; host.style.setProperty('--art', `url("${behind}")`); host.style.setProperty('--art-near', near ? `url("${near}")` : 'none'); };
         })).then((lay) => lay?.()).catch(() => {});

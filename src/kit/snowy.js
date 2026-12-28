@@ -24,12 +24,21 @@ async function far(picture) {
     return canvas;
 }
 
-/** A painted place whose form is known (deep/…-shape): snow lies on what faces up, roofs and paving. */
-async function place(picture, art) {
+const LEFT = 0.35; // of its own colour, or the land looks as if it were drawn with a pencil
+function palePoint(points, i) {
+    const [red, green, blue] = [points[i], points[i + 1], points[i + 2]];
+    whitenPoint(points, i);
+    points[i] += (red - points[i]) * LEFT;
+    points[i + 1] += (green - points[i + 1]) * LEFT;
+    points[i + 2] += (blue - points[i + 2]) * LEFT;
+}
+
+/** A painted place whose form is known (deep/…-shape): snow lies on what faces up, roofs and paving. land: hills, trees and fields are paled first, as hardly anything green stays there. */
+async function place(picture, art, land = false) {
     const shape = await loaded(artPath(`${art}-shape`)), { canvas, ctx, width, height, all } = copyOf(picture);
     ctx.drawImage(shape, 0, 0, width, height);
     const faces = ctx.getImageData(0, 0, width, height).data;
-    await rowByRow(height, (y) => { for (let i = y * width * 4, end = i + width * 4; i < end; i += 4) if (all.data[i + 3]) snowPoint(all.data, i, faces[i + 1] / 127.5 - 1); });
+    await rowByRow(height, (y) => { for (let i = y * width * 4, end = i + width * 4; i < end; i += 4) if (all.data[i + 3]) { if (land) palePoint(all.data, i); snowPoint(all.data, i, faces[i + 1] / 127.5 - 1); } });
     ctx.putImageData(all, 0, 0);
     return canvas;
 }
@@ -46,7 +55,7 @@ async function roof(picture) {
     ctx.putImageData(all, 0, 0);
     return canvas;
 }
-const HOW = { far, place, roof, thing: (picture) => snowOn(picture) };
+const HOW = { far, place, land: (picture, art) => place(picture, art, true), roof, thing: (picture) => snowOn(picture) };
 
 const loaded = async (src) => { const image = Object.assign(new Image(), { src }); await image.decode(); return image; };
 
@@ -61,8 +70,8 @@ export function snowyAddress(key, make, own = key) {
     return kept.get(key);
 }
 
-/** how: 'far', 'place', 'roof' or 'thing' while snow lies there, else false. -> the address of the picture as it is now, or a promise of it */
-export const addressIn = (art, how) => (how ? snowyAddress(artPath(art), async () => HOW[how](await loaded(artPath(art)), art)) : artPath(art));
+/** how: 'far', 'place', 'land', 'roof' or 'thing' while snow lies there, else false. -> the address of the picture as it is now, or a promise of it */
+export const addressIn = (art, how) => (how ? snowyAddress(`${how} ${art}`, async () => HOW[how](await loaded(artPath(art)), art), artPath(art)) : artPath(art));
 
 /** Gives a picture on a screen what it shows. -> a promise, done when it can be seen */
 export async function hangUp(image, art, how) {
