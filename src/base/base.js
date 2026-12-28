@@ -177,6 +177,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         function tell(text) {
             clearTimeout(boardTimer);
             board.textContent = text;
+            if (text) board.style.setProperty('--under', `${Math.round(sign.getBoundingClientRect().bottom) + 5}px`); // the sign is higher where more hangs on it
             board.classList.toggle('base-show', !!text);
             if (text) boardTimer = setTimeout(() => board.classList.remove('base-show'), BOARD_SECONDS * 1000);
         }
