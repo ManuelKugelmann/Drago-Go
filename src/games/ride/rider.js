@@ -2,7 +2,7 @@
 // (src/dragons/slider.js), the ring that shows the strength of its wings (strength.js) and speed streaks while boosted.
 import { tallOf } from '../../dragons/canvas.js';
 import { drawStrength } from './strength.js';
-import { rimAt } from './track.js';
+import { inChasm, rimAt } from './track.js';
 import { WINGS } from './wings.js';
 
 const TALL = 92; // world units a grown dragon would stand high; lying it is about one and a half times as long
@@ -22,9 +22,29 @@ const BODY_AT = { slow: 170, fast: 400, led: 0.6, landed: 0.8, steep: 0.7 };
 // The face: seconds it is glad after a right number and startled after a wrong one or a bump; and stretched so far it is glad of the speed.
 const FACE = { seconds: 0.8, thrilled: 0.85 };
 const DAZED = 0.7;
+// The shadow on the hill, world units: half as long as this, so deep under the edge, how strong; at which height over the hill it is gone; so far behind the dragon's middle it lies; its shapes, one over the other.
+const SHADOW = { long: 78, deep: 11, strong: 0.08, high: 170, behind: 10, parts: [1, 0.87, 0.73, 0.58, 0.42, 0.25] };
+const ALONG = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1], BACK = ALONG.toReversed(); // the points of a shadow's upper and lower edge, of its half length
 
 const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 const towards = (now, aim, most) => now + Math.sign(aim - now) * Math.min(Math.abs(aim - now), most);
+
+/** The dragon's shadow lies on the ground's edge and follows it: soft (a few shapes one over the other), smaller and fainter the higher the dragon flies. */
+function shadow(ctx, scene, run) {
+    const p = run.rider, { track } = run, near = 1 - Math.min(1, Math.max(0, rimAt(track, p.d, p.x) - p.y) / SHADOW.high);
+    const lane = p.d > 0.5 ? 1 : 0, middle = p.x - SHADOW.behind, reach = SHADOW.long * (0.5 + 0.5 * near);
+    if (near <= 0 || inChasm(track, lane, middle - reach) || inChasm(track, lane, middle) || inChasm(track, lane, middle + reach)) return; // the hill's edge goes on across a gap: a shadow would hang in the air there
+    ctx.fillStyle = scene.theme.ink;
+    ctx.globalAlpha = SHADOW.strong * near;
+    for (const part of SHADOW.parts) {
+        const long = reach * part;
+        ctx.beginPath();
+        for (const way of ALONG) ctx.lineTo(middle + way * long, rimAt(track, p.d, middle + way * long));
+        for (const way of BACK) ctx.lineTo(middle + way * long, rimAt(track, p.d, middle + way * long) + SHADOW.deep * part * Math.sqrt(1 - way * way));
+        ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+}
 
 function streaks(ctx, t) {
     ctx.strokeStyle = 'rgb(242 169 59 / 0.7)';
@@ -84,6 +104,7 @@ export function drawRider(ctx, scene, run, dt) {
     const lying = Math.atan2(rimAt(run.track, p.d, p.x + BODY.front) - rimAt(run.track, p.d, p.x - BODY.back), BODY.front + BODY.back);
     const turn = p.ground ? lying : p.rot;
     scene.turn = scene.turn === null ? turn : scene.turn + (turn - scene.turn) * Math.min(1, EASE.turn * dt);
+    shadow(ctx, scene, run);
     ctx.save();
     ctx.translate(p.x, p.y - hop);
     ctx.scale(size, size);
