@@ -1,6 +1,6 @@
 // The whole picture of a building site on one canvas: the still layers of backdrop.js, the bridge, the wagon, the
 // pile and what the finger holds. The camera moves a little closer while the dragon rolls over the bridge.
-import { MARGIN, paintFar, paintNear, paintShore } from './backdrop.js';
+import { LOWER, MARGIN, paintFar, paintNear, paintShore } from './backdrop.js';
 import { WATER } from './crossing.js';
 import { drawTrain, drawTumble } from './convoy.js';
 import { chips, createEffects, drawEffects, drip, petals, plop, splash } from './effects.js';
@@ -24,7 +24,6 @@ const TAG = 14; // px of the writing under a plank that lies
 
 const SHOWN = 0.13, SOFT = 0.011; // a joint gives by hundredths of a cell; the picture shows it larger, up to SHOWN cells more
 const CLOSER = 0.09; // how much nearer the camera comes during the drive; the far land comes a third of that
-const LOWER = 0.42; // share of the room of the pile the picture sinks into while the pile is away
 const THIN = 0.42; // a rope, as thick as a strut
 // Where the price of a piece hangs, of its length from the deck (prices()). Under the deck hang the planks' tags, so there it hangs lower, as long as they are there. PRICE_BEYOND: px from its far joint.
 const AROUND = [[0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [2, 0], [-2, 0], [2, 1], [-2, 1], [0, 2]]; // places around the far end of a piece, in widths and heights of its tag, the nearest first
@@ -347,8 +346,8 @@ function camera(ctx, scene, focusX, depth) {
 }
 
 function lay(ctx, scene, layer) {
-    const { view } = scene;
-    ctx.drawImage(layer, -MARGIN, 0, view.width + 2 * MARGIN, view.height);
+    const { view, ratio } = scene, above = layer.height - Math.round(view.height * ratio); // what is painted beyond the upper edge
+    ctx.drawImage(layer, -MARGIN, -above / ratio, view.width + 2 * MARGIN, layer.height / ratio);
 }
 
 /** model: { site, joints, run, starting, train, tumble, loads, drag, picked, tint, tags, gap, sum, board, done, count, call, mark, hint, guide, dock, till, stock, heap, tag } – what the screen knows. shift: px the picture is moved aside. */
@@ -364,9 +363,6 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     const { view, ratio, layers, close } = scene, { run, train } = model;
     const focus = toX(view, Math.max(0, Math.min(view.gap, (train.wagons[0].x + train.dragon.x) / 2)));
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = hexInHour(scene.theme.sky[0], scene.hour);
-    ctx.fillRect(0, 0, ctx.canvas.width, (LOWER * (scene.view.height - scene.view.panel.top) + 20) * ratio); // the camera may bare a strip above the sky
     camera(ctx, scene, focus, 0.33);
     if (shift) ctx.translate(shift, 0);
     lay(ctx, scene, layers.far);
