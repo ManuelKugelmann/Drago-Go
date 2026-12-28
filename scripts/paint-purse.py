@@ -1,7 +1,7 @@
 """What is paid with and what measures the time, painted by code (public/art/things/).
 
   python scripts/paint-purse.py   -> coin, note .webp (without a colour of their own: src/games/coins.css gives them one), scoop-glass .webp (an hourglass)
-Light from the upper left, thin brown lines, as the brass weights beside them have. No real money is copied: a plain disc and a plain slip; the page writes the number on.
+Light from the upper left, thin brown lines, as the brass weights beside them have. No real money is copied: a plain disc, and a slip with a made-up gate at both ends; the page writes the number on.
 """
 from pathlib import Path
 import numpy as np
@@ -79,6 +79,24 @@ def note(rng, wide=264, high=144):
     fine = np.abs(((y + 7 * np.sin(x / 17)) / 6.5) % 1 - 0.5) * 6.5  # fine waves on both sides, as on paper that is worth something
     sides = np.clip(np.abs(x - wide / 2) / (wide / 2) * 2.4 - 1.25, 0, 1)
     lines = np.maximum(lines, 0.34 * np.clip(1 - fine / 0.9, 0, 1) * sides * inside)
+    wash = np.zeros_like(x)  # printed in flat tones: the ground darker towards both ends, on each a gate of stones, open to the light behind it
+    wash = np.maximum(wash, 0.20 * np.clip(np.abs(x - wide / 2) / (wide / 2) * 2.2 - 0.9, 0, 1) * np.clip((edge - 16) / 1.5, 0, 1))
+    for middle, half, foot, spring in ((45, 18, high - 25, 74), (wide - 41, 13, high - 25, 86)):
+        above = y < spring
+        far = np.where(above, np.hypot(x - middle, y - spring), np.abs(x - middle))
+        wall, stands = half * 0.46, (y < foot)
+        ring = np.clip(np.minimum(far - half, half + wall - far) + 0.5, 0, 1) * stands
+        turn = np.where(above, np.arctan2(spring - y, x - middle) / np.pi * 9, (y - spring) / (half * 0.40))
+        joint = np.clip(1 - np.abs(turn % 1 - 0.5) * 2 / 0.16, 0, 1) if half > 15 else np.clip(1 - np.abs(turn % 1 - 0.5) * 2 / 0.22, 0, 1)
+        open_ = np.clip(half - far + 0.5, 0, 1) * stands
+        wash = np.where(open_ > 0.5, 0.44 * np.clip((y - (spring - half)) / (foot - spring + half), 0, 1) ** 0.6 * 0.5 + 0.05, wash)
+        wash = wash * (1 - ring) + ring * (0.34 + 0.16 * np.clip((x - middle) / half, -1, 1))
+        lines = lines * (1 - np.maximum(ring, open_))
+        rims = np.clip(1 - np.minimum(np.abs(far - half), np.abs(far - half - wall)) / 0.9, 0, 1) * stands
+        lines = np.maximum(lines, np.maximum(0.62 * rims, 0.5 * joint * ring))
+        lines = np.maximum(lines, 0.6 * np.clip(1 - np.abs(y - foot) / 1.0, 0, 1) * (np.abs(x - middle) < half + wall + 5))
+    wash *= 1 + 0.25 * noise(rng, x.shape, 5)
+    paint = paint * (1 - wash[..., None]) + (INK * 0.55 + 60) * wash[..., None]
     paint = paint * (1 - lines[..., None]) + INK * lines[..., None]
     ink = np.clip(1 - (edge - 0.4) / 2.2, 0, 1)[..., None]
     paint = paint * (1 - 0.8 * ink) + INK * 0.8 * ink

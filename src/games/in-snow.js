@@ -30,8 +30,9 @@ const seenIn = (id, across) => ({ ...WINTER_GAMES[id].always, ...WINTER_GAMES[id
 /** game: of games.js. -> whether what is seen behind it is white now */
 export const snowLies = ({ id, art }) => isWinter(skyOutside()) && (id in WINTER_GAMES || snowedOf({ art }) !== null);
 
-/** The game will be opened soon, after the tasks before it: its snowy pictures are worked out meanwhile. -> a promise, done when they are there */
-export async function prepareSnow(game) {
+/** The game will be opened soon, after the tasks before it: its snowy pictures are worked out meanwhile. friend: who plays, for a game in the land of its kind. -> a promise, done when they are there */
+export async function prepareSnow(game, friend = null) {
+    if (game.id === 'race') return friend && (await import('./race/white.js')).prepareWhite(friend.category);
     if (!snowLies(game)) return;
     if (game.id in WINTER_GAMES) { await worked(seenIn(game.id, window.innerWidth > window.innerHeight)); return; }
     const { art, near, how } = snowedOf(paintingFor(game.art, window.innerWidth, window.innerHeight));
