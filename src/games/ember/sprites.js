@@ -11,6 +11,17 @@ const glow = (ctx, stops) => {
     ctx.fillStyle = fill;
     ctx.fillRect(-0.5, -0.5, 1, 1);
 };
+// The warm heart of a spark: the painter keeps its colour whatever the spark's own colour is (gl.js).
+const heart = (ctx, r) => {
+    const fill = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    fill.addColorStop(0, 'rgb(255 208 124)');
+    fill.addColorStop(0.55, 'rgb(255 208 124 / 0.85)');
+    fill.addColorStop(1, 'rgb(255 208 124 / 0)');
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    ctx.fill();
+};
 const path = (ctx, points, close = true) => {
     ctx.beginPath();
     for (const [x, y] of points) ctx.lineTo(x, y);
@@ -103,11 +114,12 @@ export function drawSprites(shape) {
         ctx.restore();
     };
     draw(GLOW, () => glow(ctx, [[0, 0.85], [0.18, 0.5], [0.45, 0.16], [0.75, 0.04], [1, 0]]));
-    draw(SPARK, () => glow(ctx, [[0, 1], [0.16, 1], [0.26, 0.55], [0.55, 0.14], [1, 0]]));
+    draw(SPARK, () => { glow(ctx, [[0, 1], [0.16, 1], [0.26, 0.55], [0.55, 0.14], [1, 0]]); heart(ctx, 0.11); });
     draw(SHAPE, () => {
         glow(ctx, [[0, 0.5], [0.5, 0.18], [1, 0]]);
         ctx.fillStyle = ctx.strokeStyle = '#fff';
         SHAPES[shape](ctx);
+        heart(ctx, 0.13);
     });
     draw(BLOT, () => blot(ctx, 0, 0, 0.48, 0.45, 0.85));
     draw(WISP, () => wisp(ctx, 0.7));

@@ -31,9 +31,11 @@ const hashed = Float32Array.from({ length: HASH }, (_, i) => { const x = Math.si
 const h = (i) => hashed[i & (HASH - 1)];
 const within = (value) => Math.min(1, Math.max(0, value));
 
-export function createScene() {
+/** magic: one of SPARK_MAGIC in src/data/ember.js, how the sparks of this dragon move. */
+export function createScene(magic) {
     const floats = () => new Float32Array(PUFFS);
     return {
+        magic,
         sparks: new Float32Array(MOST_SPARKS * FLOATS), count: 0, level: 0, time: 0, seen: 0,
         bright: 0, power: 0, // how far the light has swept over the valley at the end; how strong the river is just now
         won: 0, // seconds since the source turned into a star
@@ -100,18 +102,20 @@ function puffs(scene, dt) {
 }
 
 function river(scene, round, layout, slot, each) {
-    const { flow } = round, { time } = scene, { width } = layout;
+    const { flow } = round, { time } = scene, { width } = layout, { tilt, turns, sways, beat, runs, flickers, quick, fine } = scene.magic;
     const y = flow.y[slot], gate = flow.gate[slot], age = round.t - flow.born[slot], strong = 0.75 + 0.25 * Math.min(1, flow.amount[slot] * 1.4);
     const room = gate >= 0 ? (flow.toY[slot] - y) / 0.05 : (lineY(flow, flow.x[slot]) - y) / 0.035;
     const fade = within(age * 7) * within(room + 0.25), wide = flow.spread[slot] * width * 3.6 * (gate >= 0 ? within(room * 0.4 + 0.3) : 1);
-    put(scene, flow.x[slot] * width, screenY(layout, y), 74, 0, 0.13 * fade * strong, SOFT, GLOW, ELEMENT);
+    put(scene, flow.x[slot] * width, screenY(layout, y), 74, 0, 0.13 * fade * strong, SOFT, GLOW, WARM); // the river's heart glows warm
     for (let k = 0; k < each; k++) {
         const a = h(slot * 17 + k * 5), b = h(slot * 29 + k * 11 + 3), c = h(slot * 7 + k * 23 + 9);
-        const along = y + (b - 0.5) * 0.055, sway = Math.sin(time * (2 + 3 * c) + a * 40);
-        const x = wayX(flow, slot, along) * width + (a - 0.5) * wide * (0.75 + 0.4 * sway), high = screenY(layout, along);
-        const flicker = 0.72 + 0.28 * Math.sin(time * (9 + 9 * b) + c * 50);
-        if (k % 4 === 1) put(scene, x, high, 13 + 7 * c, a * 6 + time * (b - 0.5) * 3, fade * flicker, SOFT, SHAPE, c < 0.6 ? ELEMENT : PALE);
-        else put(scene, x, high, 6 + 7 * c * strong, 0, fade * flicker * 0.85, SOFT, SPARK, c < 0.62 ? ELEMENT : c < 0.8 ? PALE : c < 0.92 ? GOLD : WARM);
+        const ahead = (b + time * runs * 0.7) % 1, ends = 4 * ahead * (1 - ahead); // those that run ahead come and go softly at the packet's ends
+        const along = y + (ahead - 0.5) * 0.055, sway = Math.sin(time * (2 + 3 * c) * beat + a * 40);
+        const x = wayX(flow, slot, along) * width + (a - 0.5) * wide * (0.75 + sways * sway), high = screenY(layout, along);
+        const flicker = (1 - flickers + flickers * Math.sin(time * (9 + 9 * b) * quick + c * 50)) * (runs ? 0.4 + 0.6 * ends : 1);
+        const inner = Math.abs(a - 0.5) < 0.16; // the middle of the river is warm, the dragon's own colour lies round it
+        if (k % 4 === 1) put(scene, x, high, (13 + 7 * c) * fine, (a - 0.5) * 6 * tilt + time * (b - 0.5) * 12.6 * turns, fade * flicker, SOFT, SHAPE, c < 0.6 ? ELEMENT : PALE);
+        else put(scene, x, high, (6 + 7 * c * strong) * fine, 0, fade * flicker * 0.85, SOFT, SPARK, inner ? (c < 0.5 ? WARM : GOLD) : c < 0.75 ? ELEMENT : PALE);
     }
 }
 

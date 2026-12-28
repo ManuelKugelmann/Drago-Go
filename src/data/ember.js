@@ -1,4 +1,4 @@
-// "Funkenfluss" (src/games/ember): what a grade meets, what a gate gives, how the sparks of a dragon look, and
+// "Funkenfluss" (src/games/ember): what a grade meets, what a gate gives, how the magic of a dragon looks, and
 // everything the player reads.
 
 // clouds: how often a thicker patch of the void comes down (seconds) and how thick it is (sparks it swallows when nobody is there).
@@ -25,8 +25,21 @@ export const SPREAD_WHEN = { line: 0.12, tired: 0.05 }; // a lane's line this ne
 export const STREAK_BONUS = 0.2; // so much more for every right gate in a row before this one …
 export const STREAK_MOST = 3; // … counted up to this many
 
-// The shape of a spark by the dragon's category (drawn in src/games/ember/sprites.js).
-export const SPARK_SHAPES = { ice: 'crystal', desert: 'star', forest: 'leaf', water: 'drop', fire: 'flame', mountain: 'gem', sky: 'twinkle' };
+// The sparks are the dragon's magic. Their heart is warm for every dragon; what is the dragon's own, by its category, lies in the
+// colour of the rim (the category's colour), the shape, and the way they move (src/games/ember/scene.js; shapes in sprites.js).
+// tilt: how far from upright a shape may lie (0 all upright, 1 any way), turns: how fast it turns (rounds a second).
+// sways: how far the sparks swing aside (1 = as wide as the river), beat: how fast (1 = usual).
+// runs: how fast they run ahead through the river (0 they stay where they are in it).
+// flickers: how much their light goes up and down (0..1), quick: how fast (1 = usual). fine: how large they are (1 = usual).
+export const SPARK_MAGIC = {
+    fire: { shape: 'flame', tilt: 0.06, turns: 0, sways: 0.3, beat: 1.5, runs: 1, flickers: 0.42, quick: 1.3, fine: 1 }, // licks upward, restless
+    ice: { shape: 'crystal', tilt: 1, turns: 0.08, sways: 0.3, beat: 0.5, runs: 0, flickers: 0.1, quick: 0.5, fine: 1 }, // calm, clear, slowly turning
+    water: { shape: 'drop', tilt: 0.04, turns: 0, sways: 0.9, beat: 0.6, runs: 0.5, flickers: 0.16, quick: 0.7, fine: 1 }, // weaves in wide waves
+    desert: { shape: 'star', tilt: 1, turns: 0.2, sways: 0.55, beat: 1.2, runs: 0.35, flickers: 0.3, quick: 1, fine: 0.72 }, // fine grains that drift
+    forest: { shape: 'leaf', tilt: 1, turns: 0.45, sways: 0.7, beat: 0.45, runs: 0, flickers: 0.1, quick: 0.6, fine: 1.08 }, // leaves that tumble
+    mountain: { shape: 'gem', tilt: 0.14, turns: 0, sways: 0.14, beat: 0.4, runs: 0, flickers: 0.5, quick: 0.35, fine: 1.05 }, // steady, glints slowly
+    sky: { shape: 'twinkle', tilt: 0, turns: 0, sways: 0.5, beat: 0.4, runs: 0.2, flickers: 0.45, quick: 1, fine: 0.95 }, // floats and twinkles
+};
 
 export const EMBER_TEXT = {
     goal: 'Bring die Funken bis ganz nach oben. Dann wird die Leere wieder hell!',

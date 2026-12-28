@@ -65,8 +65,9 @@ void main() {
 }`;
 const SPARK_VERTEX = `
 attribute vec4 place, look; uniform vec2 size; uniform float ratio, largest, left; uniform vec3 tints[${TINTS}];
-varying vec4 color; varying vec2 cell; varying vec2 turn;
+varying vec4 color; varying vec2 cell; varying vec2 turn; varying float strong;
 void main() {
+    strong = look.x;
     gl_Position = vec4((place.x + left) / size.x * 2.0 - 1.0, 1.0 - place.y / size.y * 2.0, 0.0, 1.0);
     gl_PointSize = min(largest, place.z * ratio);
     color = vec4(tints[int(look.w + 0.5)] * look.x, look.x * (1.0 - look.y));
@@ -75,13 +76,15 @@ void main() {
 }`;
 const SPARK_FRAGMENT = `
 precision mediump float;
-varying vec4 color; varying vec2 cell; varying vec2 turn; uniform sampler2D sheet;
+varying vec4 color; varying vec2 cell; varying vec2 turn; varying float strong; uniform sampler2D sheet;
 void main() {
     vec2 p = gl_PointCoord - 0.5;
     p = vec2(p.x * turn.x + p.y * turn.y, p.y * turn.x - p.x * turn.y);
     if (max(abs(p.x), abs(p.y)) > 0.49) discard;
     vec4 light = texture2D(sheet, (cell + p + 0.5) / ${ACROSS}.0);
-    gl_FragColor = vec4(light.rgb * color.rgb, light.a * color.a);
+    // what is painted warm on the sheet (more red than blue) is the heart of a spark: it keeps its warmth in every colour
+    float warm = clamp((light.r - light.b) * 4.0 / max(light.a, 0.05), 0.0, 1.0);
+    gl_FragColor = vec4(light.rgb * mix(color.rgb, vec3(strong), warm), light.a * color.a);
 }`;
 
 function program(gl, vertex, fragment) {
