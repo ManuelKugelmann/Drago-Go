@@ -1,8 +1,10 @@
-// How far the class has come in the topics of the running school year: not yet, at it just now, or the child can do it. Pure rules; the day comes in as a number
-// (days since some fixed day, local time), so nothing here reads the clock.
-// Stored as `topics`: { grade, had: [topic ids], now: [those of them the class is at], asked: { id: day of the last "Noch nicht",
+// How far the class has come in the topics of the running school year: not yet, at it just now, or the child can do it. What the child has said counts; where it
+// has said nothing, it is guessed by the time of the year (withGuess). Pure rules; the day comes in as a number (days since some fixed day, local time), so
+// nothing here reads the clock.
+// Stored as `topics`, only what the child has said: { grade, had: [topic ids], now: [those of them the class is at], asked: { id: day of the last "Noch nicht",
 // or since when the class is at it }, next: day from
 // which the next question may come, gifts: [ids that already brought a berry] }.
+import { USUAL_FROM } from '../data/schoolYear.js';
 import { TOPIC_SAMPLES } from '../data/topicSamples.js';
 import { AT_IT, topicsOf, MATHS } from '../tasks/topics.js';
 import { SWITCHES } from './subjects-value.js';
@@ -11,14 +13,22 @@ import { SWITCHES } from './subjects-value.js';
 export const EVERY_DAYS = 3;
 /** A topic answered with "Noch nicht" is asked again after this many days. */
 export const AGAIN_DAYS = 14;
+/** A "Noch nicht" so many days old says nothing any more: whoever plays is asked long before that. */
+export const OLD_DAYS = 60;
+/** So long a class is at a topic, a share of the school year: about six weeks. */
+const AT_IT_FOR = 0.15;
 
 const ALL_SUBJECTS = [MATHS, 'german', ...SWITCHES.map(({ id }) => id)];
 const learnedSubjects = (subjects) => ALL_SUBJECTS.filter((id) => subjects?.[id] !== false);
 
-/** The topics of a grade in the subjects the child learns: [{ subject, id, sort, kind?, name }], subject by subject. */
-export function topicsFor(grade, subjects) {
-    return learnedSubjects(subjects).flatMap((subject) => topicsOf(subject, grade).map((topic) => ({ subject, ...topic })));
+/** The topics of a subject in the order a class usually comes to them, each with the share of the school year at which it does: usual. */
+function inTurn(subject, grade) {
+    const topics = topicsOf(subject, grade), from = USUAL_FROM[grade] ?? {};
+    return topics.map((topic, i) => ({ subject, ...topic, usual: from[topic.id] ?? (i + 0.5) / topics.length })).sort((a, b) => a.usual - b.usual);
 }
+
+/** The topics of a grade in the subjects the child learns: [{ subject, id, sort, kind?, name, usual }], subject by subject. */
+export const topicsFor = (grade, subjects) => learnedSubjects(subjects).flatMap((subject) => inTurn(subject, grade));
 
 /** A finished example of a topic, as this grade has it. */
 export const sampleOf = (id, grade) => { const sample = TOPIC_SAMPLES[id]; return typeof sample === 'string' ? sample : sample?.[grade] ?? ''; };
@@ -26,12 +36,6 @@ export const sampleOf = (id, grade) => { const sample = TOPIC_SAMPLES[id]; retur
 /** A child who just entered the grade: nothing of it has come up yet. The first question waits a few days. */
 export function freshTopics(grade, day) {
     return { grade, had: [], now: [], asked: {}, next: day + EVERY_DAYS, gifts: [] };
-}
-
-/** A save from before topics existed keeps everything it was asked: the whole grade counts as had. */
-export function allHad(grade, day) {
-    const had = ALL_SUBJECTS.flatMap((subject) => topicsOf(subject, grade).map(({ id }) => id));
-    return { ...freshTopics(grade, day), had };
 }
 
 /** The stored value made whole for this grade; anything stored for another grade starts fresh. */
@@ -49,18 +53,20 @@ export function topicsState(stored, grade, day) {
     };
 }
 
-/** How much of the school year is over in a month (0: January): 0 when it begins in September, 1 in the last weeks and in the holidays after it. */
-export const yearGone = (month) => Math.min(1, ((month + 4) % 12) / 10);
+/** How much of the school year is over on a day of a month (0: January): 0 when it begins in September, 1 in the last weeks and in the holidays after it. */
+export const yearGone = (month, date = 1) => Math.min(1, ((month + 4) % 12 + (date - 1) / 31) / 10);
 
-/** What to show a child who has said nothing yet: as many topics of every subject as a class has usually had by then, the last of them just now. It only has to put right what is wrong. */
-export function usualBy(state, subjects, gone) {
-    const had = [], now = [];
-    for (const subject of learnedSubjects(subjects)) {
-        const ids = topicsOf(subject, state.grade).map(({ id }) => id), count = Math.round(ids.length * gone);
-        had.push(...ids.slice(0, count));
-        if (count && gone < 1) now.push(ids[count - 1]);
-    }
-    return { ...state, had, now };
+/** The school year a day lies in, by the year in which it began. */
+export const schoolYear = (year, month) => (month >= 8 ? year : year - 1);
+
+/**
+ * What the game goes by: what the child has said, and where it has said nothing, or nothing for a long time, what a class has usually had by then. So it goes on with
+ * the year by itself. gone: yearGone(); day: today. Never stored: the questions are about what was said.
+ */
+export function withGuess(state, gone, day) {
+    const old = (id) => !(id in state.asked) || day - state.asked[id] >= OLD_DAYS;
+    const usual = topicsFor(state.grade).filter((topic) => topic.usual <= gone && !state.had.includes(topic.id) && old(topic.id));
+    return { ...state, had: [...state.had, ...usual.map(({ id }) => id)], now: [...state.now, ...usual.filter((topic) => gone < Math.min(1, topic.usual + AT_IT_FOR)).map(({ id }) => id)] };
 }
 
 /** The ids the task engine must leave out: every topic of the grade that is not had, in all subjects. */
@@ -84,7 +90,7 @@ export function nextQuestion(state, subjects, day) {
     if (waiting > 0 && waiting <= EVERY_DAYS) return null;
     const rested = (id) => !(id in state.asked) || day - state.asked[id] >= AGAIN_DAYS || day < state.asked[id];
     const those = (which) => learnedSubjects(subjects)
-        .map((subject) => topicsOf(subject, state.grade).filter(({ id }) => which(id) && rested(id)).map((topic) => ({ subject, ...topic })))
+        .map((subject) => inTurn(subject, state.grade).filter(({ id }) => which(id) && rested(id)))
         .filter((list) => list.length);
     const atIt = those((id) => state.now.includes(id));
     if (atIt.length) return { ...atIt[0][0], can: true };
@@ -114,5 +120,6 @@ export function withStages(state, stages, day) {
     const rest = (list) => list.filter((id) => !(id in stages)), those = (...which) => Object.keys(stages).filter((id) => which.includes(stages[id]));
     const now = [...rest(state.now), ...those('now')], asked = { ...state.asked };
     for (const id of now) if (!state.now.includes(id) || !(id in asked)) asked[id] = day; // it is asked in some weeks whether the child can do it
+    for (const id of those('not')) asked[id] = day; // and this whether the class has had it by then
     return { ...state, had: [...rest(state.had), ...those('now', 'can')], now, asked };
 }

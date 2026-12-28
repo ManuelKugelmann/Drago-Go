@@ -7,7 +7,7 @@ import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { KIND_NAMES, MATHS_RANGES, NEW_ITEMS } from '../src/data/topics.js';
 import { topicsOf, levelOf, MATHS } from '../src/tasks/topics.js';
 import { newTask } from '../src/tasks/tasks.js';
-import { topicsFor, freshTopics, allHad, topicsState, closedTopics, forTasks, nextQuestion, answered, stageOf, usualBy, withStages, yearGone, EVERY_DAYS, AGAIN_DAYS, sampleOf } from '../src/storage/topics-value.js';
+import { topicsFor, freshTopics, topicsState, closedTopics, forTasks, nextQuestion, answered, stageOf, withGuess, withStages, schoolYear, yearGone, EVERY_DAYS, AGAIN_DAYS, OLD_DAYS, sampleOf } from '../src/storage/topics-value.js';
 
 const TABLES = { [MATHS]: MATHS_BY_GRADE, ...LANGUAGE_BY_GRADE };
 const GRADES = Array.from({ length: 13 }, (_, n) => n + 1);
@@ -134,11 +134,9 @@ test('every subject and grade still gives tasks with everything closed', () => {
     }
 });
 
-test('a new grade starts with nothing had, an old save with everything', () => {
+test('a new grade starts with nothing had', () => {
     const fresh = freshTopics(3, 100);
     assert.deepEqual(closedTopics(fresh), [...allClosed(MATHS, 3), ...allClosed('german', 3), ...allClosed('english', 3), ...allClosed('italian', 3)]);
-    assert.deepEqual(closedTopics(allHad(3, 100)), []);
-    assert.deepEqual(closedTopics(allHad(6, 100)), []);
     assert.deepEqual(closedTopics(freshTopics(1, 100)), allClosed(MATHS, 1));
 });
 
@@ -221,13 +219,38 @@ test('what the class is at is asked again in some weeks, and comes more often in
     assert.deepEqual({ ...kinds, remainder: 0 }, { ...plain, remainder: 0 });
 });
 
-test('what a class has usually had grows with the school year', () => {
-    const subjects = { english: true, italian: false }, state = freshTopics(5, 0), ids = topicsFor(5, subjects).map(({ id }) => id);
-    assert.deepEqual([8, 11, 1, 6, 7].map(yearGone), [0, 0.3, 0.5, 1, 1]);
-    assert.deepEqual(usualBy(state, subjects, 0), state);
-    assert.deepEqual(usualBy(state, subjects, 1), { ...state, had: ids });
-    const winter = usualBy(state, subjects, 0.5);
-    assert.ok(winter.had.length > 0 && winter.had.length < ids.length && winter.now.every((id) => winter.had.includes(id)));
+test('how much of the school year is over, and which one it is', () => {
+    assert.deepEqual([8, 11, 1, 6, 7].map((month) => yearGone(month)), [0, 0.3, 0.5, 1, 1]);
+    for (let month = 0; month < 12; month++) assert.ok(month === 8 || yearGone(month, 1) >= yearGone((month + 11) % 12, 30));
+    assert.deepEqual([schoolYear(2026, 8), schoolYear(2027, 0), schoolYear(2027, 7), schoolYear(2027, 8)], [2026, 2026, 2026, 2027]);
+});
+
+test('where the child has said nothing, the time of the year says how far a class is', () => {
+    for (const grade of GRADES) {
+        const ids = topicsFor(grade).map(({ id }) => id), state = freshTopics(grade, 0);
+        assert.deepEqual(withGuess(state, 0, 0), state);
+        assert.deepEqual([withGuess(state, 1, 0).had.toSorted(), withGuess(state, 1, 0).now], [ids.toSorted(), []]);
+        let before = [];
+        for (let gone = 0; gone <= 1; gone += 0.05) {
+            const { had, now } = withGuess(state, gone, 0);
+            assert.ok(before.every((id) => had.includes(id)) && now.every((id) => had.includes(id)));
+            before = had;
+        }
+    }
+    const had = (grade, month) => withGuess(freshTopics(grade, 0), yearGone(month, 28), 0).had.filter((id) => id.startsWith('math:'));
+    assert.deepEqual([had(1, 10), had(1, 11), had(1, 4)], [[], ['math:range'], ['math:range', 'math:overTen']]);
+    assert.deepEqual([had(2, 11).includes('math:range'), had(2, 11).includes('math:times'), had(2, 2).includes('math:times')], [true, false, true]);
+});
+
+test('what the child has said counts more than the time of the year, until it is old', () => {
+    const july = 1, state = withStages(freshTopics(3, 0), { 'math:range': 'can', 'math:remainder': 'not', 'math:weights': 'now' }, 10);
+    assert.deepEqual(['math:range', 'math:remainder', 'math:weights', 'math:litres'].map((id) => stageOf(withGuess(state, july, 20), id)), ['can', 'not', 'now', 'can']);
+    assert.equal(stageOf(withGuess(state, 0, 20), 'math:range'), 'can', 'also what comes later in most classes');
+    assert.equal(stageOf(withGuess(state, july, 10 + OLD_DAYS), 'math:remainder'), 'can');
+    // the questions are about what was not said, guessed or not, what comes first in the year first
+    const asked = nextQuestion(state, { english: false, italian: false }, 10 + EVERY_DAYS);
+    assert.ok(!asked.can && asked.id !== 'math:remainder');
+    assert.equal(nextQuestion(freshTopics(2, 0), { english: false, italian: false }, EVERY_DAYS).id, 'math:range');
 });
 
 test('a clock that was set back does not silence the questions', () => {

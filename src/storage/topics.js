@@ -1,36 +1,32 @@
 // How far the class has come in the topics of the running school year, stored on the device as `topics`.
 // It is written on the pages of an exercise book, one for each subject ("Wie weit seid ihr?"): every line is one of three things, and a tap
-// makes it the next one. Under its name stands an example (data/topicSamples.js). At first it says what a class has usually had by then. Every few days, at the start of the game, there is one question.
+// makes it the next one. Under its name stands an example (data/topicSamples.js). Where the child has said nothing yet, it says what a class has usually had by then. Every few days, at the start of the game, there is one question.
 import './topics.css';
 import { load, save, update } from './storage.js';
 import { setClosed } from './learned.js';
 import { SUBJECTS } from '../data/dragons.js';
 import { START_FOOD, addFood } from '../care/food.js';
-import { STAGES, allHad, answered, forTasks, nextQuestion, sampleOf, stageOf, topicsFor, topicsState, usualBy, withStages, yearGone } from './topics-value.js';
+import { STAGES, answered, forTasks, nextQuestion, sampleOf, stageOf, topicsFor, topicsState, withGuess, withStages } from './topics-value.js';
 import { kitMark } from '../kit/kit.js';
 import { artPath } from '../art.js';
 import { cornersOf, leaves, turnPage, wipeToTurn } from '../page-turn.js';
 import { openAsking, wall } from './asking.js';
 import { woodenSign } from './sign.js';
-import { today } from './today.js';
+import { goneNow, today } from './today.js';
 
 const KEY = 'topics';
 const SAYS = { not: 'noch nicht', now: 'gerade dran', can: 'kann ich' }, PRESSED = { not: 'false', now: 'mixed', can: 'true' };
 
+const guessed = (state) => withGuess(state, goneNow(), today());
+
 async function keep(state) {
     await save(KEY, state);
-    setClosed(forTasks(state));
+    setClosed(forTasks(guessed(state)));
     return state;
 }
 
-/**
- * Loads the topics for this grade and makes them the ones the running game uses.
- * known: the grade was already stored before topics existed – such a save keeps everything it was asked.
- */
-export async function ensureTopics(grade, { known = false } = {}) {
-    const stored = await load(KEY, null);
-    return keep(stored === null && known ? allHad(grade, today()) : topicsState(stored, grade, today()));
-}
+/** Loads what the child has said about the topics of this grade and makes the running game go by it. */
+export const ensureTopics = async (grade) => keep(topicsState(await load(KEY, null), grade, today()));
 
 /** The child has filled the chapter of a topic (chapters.js): it can do it, and nobody asks any more. */
 export async function topicDone(id) {
@@ -40,7 +36,7 @@ export async function topicDone(id) {
 
 /** How far the class has come in a topic: 'not', 'now' or 'can'. grade: the child's */
 export async function stagesNow(grade) {
-    const state = await ensureTopics(grade, { known: true });
+    const state = guessed(await ensureTopics(grade));
     return (id) => stageOf(state, id);
 }
 
@@ -50,12 +46,12 @@ const ROW_PX = 62, LOW_ROW_PX = 54; // a line is at least this high: two rows fo
 const FEWEST = 5; // a page is ruled for so many lines at least, if they fit: few topics are not spread over all of it
 const TWO_COLUMNS_PX = 360; // in a low window, where fewer fit, a page so wide has two columns
 
-/** The pages with this grade's topics. scene: see asking.js; known: see ensureTopics(). Resolves when the child is through; no topics, no page. */
-export async function askTopics(grade, subjects, scene, { known = false } = {}) {
-    const stored = await ensureTopics(grade, { known }), state = known ? stored : usualBy(stored, subjects, yearGone(new Date().getMonth()));
+/** The pages with this grade's topics. scene: see asking.js. Resolves when the child is through; no topics, no page. */
+export async function askTopics(grade, subjects, scene) {
+    const state = await ensureTopics(grade), likely = guessed(state);
     const topics = topicsFor(grade, subjects);
     if (!topics.length) return;
-    const bySubject = [...new Set(topics.map(({ subject }) => subject))].map((subject) => topics.filter((topic) => topic.subject === subject)), stages = Object.fromEntries(topics.map(({ id }) => [id, stageOf(state, id)]));
+    const bySubject = [...new Set(topics.map(({ subject }) => subject))].map((subject) => topics.filter((topic) => topic.subject === subject)), stages = Object.fromEntries(topics.map(({ id }) => [id, stageOf(likely, id)]));
     const world = scene.ask({
         title: 'Wie weit seid ihr?',
         hint: 'Stimmt das so? Tippe auf eine Zeile, um sie zu ändern.',
@@ -120,7 +116,7 @@ export async function askTopics(grade, subjects, scene, { known = false } = {}) 
 
 /** At the start of the game: one question when one is due: whether the class has had something (a "Ja" opens the topic and brings a berry), or whether the child can do it by now. */
 export async function askDueTopic(grade, subjects) {
-    const state = await ensureTopics(grade, { known: true });
+    const state = await ensureTopics(grade);
     const topic = nextQuestion(state, subjects, today());
     if (!topic) return;
     const scene = openAsking();

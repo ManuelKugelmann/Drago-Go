@@ -1,7 +1,7 @@
 // The chapters of the school year on the device: every right answer, wherever a dragon has asked, lights the lamps of its chapter. Shown in the exercise book (src/lessons/).
 import { load, save } from './storage.js';
 import { chaptersState, withRight, wordsForTasks } from './chapters-value.js';
-import { yearGone } from './topics-value.js';
+import { goneNow } from './today.js';
 import { topicDone } from './topics.js';
 import { practice, setClosedWords } from './learned.js';
 import { GAME_CHAPTERS, GAME_RIGHT } from '../data/lessons.js';
@@ -11,7 +11,7 @@ import { FULL, chapterOf } from '../tasks/chapters.js';
 const KEY = 'chapters';
 let state = null;
 
-const tell = () => setClosedWords(wordsForTasks(state, yearGone(new Date().getMonth())));
+const tell = () => setClosedWords(wordsForTasks(state, goneNow()));
 
 const store = () => save(KEY, state).catch((error) => console.warn(error));
 

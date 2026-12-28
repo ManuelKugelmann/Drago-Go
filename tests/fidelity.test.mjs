@@ -1,25 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LAST_DETAIL, PLAIN_FROM, WEEK_MS, detail, fidelity, holdDetail, lower, readDetail, stepOf } from '../src/fidelity.js';
+import { LAST_DETAIL, BACK_MS, detail, fidelity, holdDetail, lower, readDetail, stepOf } from '../src/fidelity.js';
 
 const now = 1_800_000_000_000, stored = (rows) => JSON.stringify(rows);
 
-test('detail: what was found out is kept, and every week gives one step back', () => {
+test('detail: what was found out is kept, and every second day gives one step back', () => {
     const text = stored({ map: { level: 3, since: now }, ride: { level: 1, since: now } });
-    assert.deepEqual(readDetail(text, now + WEEK_MS - 1), { map: { level: 3, since: now }, ride: { level: 1, since: now } });
-    assert.deepEqual(readDetail(text, now + WEEK_MS), { map: { level: 2, since: now + WEEK_MS } });
-    assert.deepEqual(readDetail(text, now + 3 * WEEK_MS), {});
+    assert.deepEqual(readDetail(text, now + BACK_MS - 1), { map: { level: 3, since: now }, ride: { level: 1, since: now } });
+    assert.deepEqual(readDetail(text, now + BACK_MS), { map: { level: 2, since: now + BACK_MS } });
+    assert.deepEqual(readDetail(text, now + 3 * BACK_MS), {});
 });
 
 test('detail: what makes no sense is left out', () => {
     for (const text of [null, undefined, '', 'yes', '{', '[]', '0', '-5', stored({ map: { level: 9, since: now } }), stored({ map: { level: 1.5, since: now } }), stored({ map: { level: 1 } }), stored({ map: null }), stored({ map: { level: 1, since: now + 5 } })]) {
         assert.deepEqual(readDetail(text, now), {}, String(text));
     }
-});
-
-test('detail: a device that was found slow before there were steps still is', () => {
-    const rows = readDetail(String(now - 5), now);
-    assert.deepEqual([stepOf(rows, 'map'), stepOf(rows, 'scene'), stepOf(rows, 'ride')], [PLAIN_FROM, PLAIN_FROM, 1]);
 });
 
 test('detail: a part that knows nothing yet begins one step above the slowest of the others', () => {

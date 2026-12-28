@@ -1,13 +1,13 @@
 // How much this device can show, in four steps of detail: 0 all of it, 1 fewer pixels, 2 without the light on every painted form, 3 the least
 // that still looks right. Each part of the game finds its own step while the child plays – the map ('map'), the scenes in depth ('scene') and
-// every mini-game by its name – and it is kept on the device for the next time. A phone is slow when it is hot or nearly empty, too: week by
-// week it gets one step back.
+// every mini-game by its name – and it is kept on the device for the next time. A phone is slow when it is hot or nearly empty, too: every second
+// day it gets one step back, so nothing stays soft for longer than it has to.
 
-const KEY = 'drago-go-fidelity';
+const KEY = 'drago-go-detail'; // another name where the game has become so much faster that what was found out before says nothing any more
 export const LAST_DETAIL = 3;
 /** From this step on a painting is shown as it was painted: nothing is lit anew. */
 export const PLAIN_FROM = 2;
-export const WEEK_MS = 7 * 86_400_000;
+export const BACK_MS = 2 * 86_400_000;
 
 const sound = (row) => Number.isInteger(row?.level) && row.level > 0 && row.level <= LAST_DETAIL && Number.isFinite(row.since);
 
@@ -15,12 +15,10 @@ const sound = (row) => Number.isInteger(row?.level) && row.level > 0 && row.leve
 export function readDetail(text, now) {
     let kept = null;
     try { kept = JSON.parse(text); } catch { return {}; }
-    // before there were steps only the time was stored at which the device had turned out slow
-    if (Number.isFinite(kept) && kept > 0) kept = Object.fromEntries(['map', 'scene'].map((part) => [part, { level: PLAIN_FROM, since: kept }]));
     const rows = Object.entries(kept ?? {}).filter(([, row]) => sound(row) && row.since <= now);
     return Object.fromEntries(rows.map(([part, { level, since }]) => {
-        const weeks = Math.floor((now - since) / WEEK_MS);
-        return [part, { level: level - weeks, since: since + weeks * WEEK_MS }];
+        const back = Math.floor((now - since) / BACK_MS);
+        return [part, { level: level - back, since: since + back * BACK_MS }];
     }).filter(([, { level }]) => level > 0));
 }
 
