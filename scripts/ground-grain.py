@@ -1,5 +1,5 @@
 """Grounds of the levels that were too smooth, or violet: snow with drifts, ice with cracks, a cave floor of stone,
-and the walls and stalagmites round it in the colour of slate instead of violet. All made of seamless pictures that are there.
+and the walls round it in the colour of slate instead of violet. All made of seamless pictures that are there.
 
   python scripts/ground-grain.py      writes them to public/art/adventure/, always from the pictures of the commit BEFORE
 """
@@ -97,4 +97,3 @@ def keep(name, values):
 if __name__ == '__main__':
     for name, made in (('snow-floor', snow), ('snow-low', ice), ('snow-water', sea), ('cave-floor', cave_floor)): keep(f'ground-{name}', to_rgb(made()))
     keep('ground-cave-wall', slate('ground-cave-wall')[..., :3])
-    for name in ('cave-stalagmite', 'cave-stalagmite-2'): keep(name, slate(name))

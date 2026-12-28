@@ -19,7 +19,7 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ART / 'adventure'
 UP = 3  # worked on so much larger than it is kept
 THINGS = {'chest-closed': 26, 'chest-open': 22, 'chest-iron-closed': 26, 'chest-iron-open': 22, 'gate-closed': 19, 'gate-open': 19, 'shrine': 24, 'boulder': 34}  # how thick snow lies on it, px of a picture 192 px wide, UP times
 MOSS = {'cave': (43, -9, 20), 'forest': (50, -15, 32)}  # Lab
-BUSHES = ['berry-bush', 'cave-bush', 'snow-bush']  # full and -empty
+BUSHES = ['berry-bush', 'snow-bush']  # full and -empty; the one of the caves is made out of them (cave-bush.py)
 SIDE = 256  # px of a bush's picture
 
 

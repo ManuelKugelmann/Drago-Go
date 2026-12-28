@@ -1,7 +1,6 @@
 """A second and third picture of things of which many stand side by side in the adventure levels, out of the paintings we have.
 
-  python scripts/more-of-a-kind.py    writes public/art/adventure/snow-fir-2.webp and snow-fir-3.webp (the map's spruce and fir with snow on them),
-                                      cave-stalagmite-2.webp (another group)
+  python scripts/more-of-a-kind.py    writes public/art/adventure/snow-fir-2.webp and snow-fir-3.webp (the map's spruce and fir with snow on them)
 """
 from pathlib import Path
 
@@ -50,24 +49,6 @@ def snowed(values, tiers, middle, seed):
     return np.dstack([to_rgb(lab + (white - lab) * snow[..., None]), seen])
 
 
-def moved(values, at_down, at_across):
-    """The picture with every point fetched from somewhere else, without dark seams at its edge."""
-    whole = values.copy()
-    whole[..., :3] *= values[..., 3:]
-    out = np.dstack([ndi.map_coordinates(whole[..., k], [at_down, at_across], order=1) for k in range(4)])
-    out[..., :3] /= np.maximum(out[..., 3:], 1e-4)
-    return out
-
-
-def other_stones(values):
-    """Every spire of another height, and the group the other way round."""
-    down, across = np.mgrid[:SIZE, :SIZE].astype(float)
-    tall = ndi.gaussian_filter1d(np.interp(np.arange(SIZE) / SIZE, [0.0, 0.17, 0.24, 0.34, 0.42, 0.53, 0.64, 0.74, 0.8, 1.0], [1.0, 1.35, 1.0, 0.6, 1.0, 1.28, 1.0, 0.66, 0.9, 1.2]), 6)
-    foot = 0.97 * SIZE
-    return moved(values, foot - (foot - down) / np.where(down < foot, tall[None, :], 1), across)[:, ::-1]
-
-
 if __name__ == '__main__':
     save(snowed(read('sprites/tree-spruce'), SPRUCE, 0.5, 4), 'snow-fir-2')
     save(snowed(read('sprites/tree-fir'), FIR, 0.5, 9), 'snow-fir-3')
-    save(other_stones(read('adventure/cave-stalagmite')), 'cave-stalagmite-2')
