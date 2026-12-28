@@ -1,0 +1,68 @@
+// The child's dragon in a game that shows none itself: it stands in the game's picture on what the screen names in options.stands (stand.js), as large as there is room.
+// A board seen from above has no place for it: there it comes at the end of the round.
+import { mountDragon } from '../dragons/canvas.js';
+import { fidelity } from '../fidelity.js';
+import { lookAt } from '../motion-steps.js';
+import { standOf } from './stand.js';
+import { boxOf, isSideways } from './zoom.js';
+
+const GAP = { full: 50, light: 120 }; // ms between two pictures of it: the game needs the device more
+const LOOK_REACH = 220, LOOK_MS = 1100; // px at which it looks fully at a thing, ms until it looks at the child again
+const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
+
+/** overlay: the game (shell.js); stands: [{ on: selector (left out: the whole window), x, y, high, sideways: only so, or only upright (false) }], the first that has room is taken; place: what the picture throws back on it. -> { come(), go(), live(): the dragon while it stands there, else null, watch(thing) } */
+export function createCompany(overlay, friend, stands = [], place) {
+    const node = overlay.querySelector('.game-dragon'), words = overlay.querySelector('.game-say');
+    let live = null, looking = 0, here = false;
+    const sizes = new ResizeObserver(settle), parts = new MutationObserver(settle);
+
+    function settle() {
+        const all = boxOf(overlay), lies = isSideways(all.width, all.height);
+        let spot = null;
+        for (const each of here ? stands : []) {
+            const on = each.on ? overlay.querySelector(each.on) : overlay;
+            if (!on || (each.sideways ?? lies) !== lies) continue;
+            sizes.observe(on);
+            spot = standOf(boxOf(on), each, boxOf(words), all);
+            if (spot) break;
+        }
+        node.hidden = !spot;
+        overlay.classList.toggle('game-with', Boolean(spot) && spot.tip !== null);
+        if (!spot) return;
+        node.style.cssText = `left:${(spot.left - all.left + overlay.scrollLeft).toFixed(1)}px;top:${(spot.top - all.top + overlay.scrollTop).toFixed(1)}px;width:${spot.width.toFixed(1)}px`;
+        if (spot.tip !== null) overlay.style.setProperty('--tail', `${(spot.tip - 6).toFixed(1)}px`);
+        live ??= mountDragon(node, friend, { mood: 'happy', growth: friend.growth, gap: GAP[fidelity()], ground: true, look: 'child', place });
+    }
+
+    return {
+        come() {
+            if (!stands.length || here) return;
+            here = true;
+            for (const each of [overlay, words]) sizes.observe(each);
+            parts.observe(overlay.querySelector('.game-stage'), { childList: true, subtree: true });
+            settle();
+        },
+        go() {
+            here = false;
+            clearTimeout(looking);
+            sizes.disconnect();
+            parts.disconnect();
+            live?.destroy();
+            live = null;
+            node.hidden = true;
+            overlay.classList.remove('game-with');
+            overlay.style.removeProperty('--tail');
+        },
+        live: () => (node.hidden ? null : live),
+        /** It looks at the thing the child touches, then at the child again. */
+        watch(thing) {
+            const canvas = !node.hidden && node.querySelector('canvas')?.getBoundingClientRect(), to = thing?.getBoundingClientRect();
+            if (!live || !canvas?.width || !to) return;
+            const head = live.head?.() ?? { x: 0.5, y: 0.35 };
+            clearTimeout(looking);
+            const look = lookAt({ x: canvas.left + head.x * canvas.width, y: canvas.top + head.y * canvas.height }, { x: to.left + to.width / 2, y: to.top + to.height / 2 }, LOOK_REACH);
+            live.set({ look: { x: Math.max(-LOOK_SIDE, Math.min(LOOK_SIDE, look.x)), y: look.y } });
+            looking = setTimeout(() => live?.set({ look: 'child' }), LOOK_MS);
+        },
+    };
+}

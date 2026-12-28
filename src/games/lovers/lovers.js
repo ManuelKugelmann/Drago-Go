@@ -13,7 +13,7 @@ import { strewnStyle } from '../../space/strewn.js';
 const PAUSE = 1300; // ms to see the cleared board before the next one
 const NO_TEACH = { active: false, steps() {}, point() {}, done() {} };
 
-export const options = { strips: true };
+export const options = { strips: true, stands: [{ on: '.lovers-stones', x: 0.15, y: -0.19, high: 150 }] };
 
 export function start(stage, { friend, grade, random, fresh, say, glad, nod, watch, finish, teach = NO_TEACH }) {
     let game = newRound({ grade, random, fresh, closed: closed() });

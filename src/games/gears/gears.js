@@ -22,6 +22,8 @@ const LONG = 80; // letters: a word of praise and the sum fit into the bubble to
 const held = (text) => text.replace(/ ([·:=]) (?=\d)/g, '\u00a0$1\u00a0').replace(/(\d)-mal/g, '$1\u2011mal');
 const element = (tag, className) => Object.assign(document.createElement(tag), { className });
 
+export const options = { stands: [{ on: '.gears-wall', x: 0.17, y: 0.01, high: 150 }] };
+
 export async function start(stage, { friend, grade, random, fresh, say: tellIt, glad, nod, watch, finish, teach }) {
     const say = (text) => tellIt(held(text));
     const round = newRound({ grade, random, fresh, closed: closed() }), behind = shuffled(random, GEARS_BEHIND), lamps = lights(ALL);

@@ -150,8 +150,6 @@
         --low-top: max(8px, env(safe-area-inset-top));
     }
     .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-head { display: contents; }
-    .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-head > .game-dragon { display: none; }
-    .game:has(> .game-stage:not([hidden]) .ride-frame) .game-say::before { display: none; }
     .game:has(> .game-stage:not([hidden]) .ride-frame) .game-say {
         position: absolute;
         top: calc(var(--low-top) + 60px);

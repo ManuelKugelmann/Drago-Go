@@ -26,7 +26,7 @@ const ASK = { plus: 'Finde Plus-Aufgaben!', minus: 'Finde Minus-Aufgaben!', time
 const LIKE = { plus: '3 + 4 = 7', minus: '7 − 3 = 4', times: '3 · 4 = 12', divide: '12 : 3 = 4' };
 const AT_ONCE = ['', '', 'Zwei Aufgaben auf einmal!', 'Drei Aufgaben auf einmal!'];
 
-export const options = { confirmLeave: true };
+export const options = { confirmLeave: true, stands: [{ x: 0.2, y: 0.88, high: 165, sideways: true }] };
 
 export function start(stage, { friend, grade, random, say, glad, finish, teach }) {
     const boards = boardsFor(grade, closed());

@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { LEAST, standOf } from '../src/games/stand.js';
+
+const room = { left: 0, top: 0, right: 412, bottom: 800 }, words = { left: 74, top: 12, right: 396, bottom: 96 };
+const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
+const feetOf = ({ top, width }) => top + (width / 1.5) * 0.91, tallOf = ({ width }) => (width / 1.5) * 0.85;
+
+test('the dragon stands with its feet on the thing it is given, as tall as it may be', () => {
+    const spot = standOf(box(16, 388, 380, 264), { x: 0.3, y: 0, high: 150 }, words, room);
+    assert.ok(Math.abs(feetOf(spot) - 388) < 0.01);
+    assert.ok(Math.abs(tallOf(spot) - 150) < 0.01);
+    assert.equal(spot.tip, 16 + 0.3 * 380 - 74);
+});
+
+test('where the room is low it is smaller, but never tiny: then there is none', () => {
+    const low = standOf(box(0, 230, 412, 100), { x: 0.5, high: 200 }, words, room);
+    assert.ok(tallOf(low) < 200 && tallOf(low) >= LEAST && feetOf(low) - tallOf(low) > words.bottom);
+    assert.equal(standOf(box(0, 180, 412, 100), { x: 0.5, high: 200 }, words, room), null);
+});
+
+test('it stays within the window, and none stands below its lower edge', () => {
+    const spot = standOf(box(0, 400, 412, 100), { x: 0.02, high: 200 }, words, room), middle = spot.left + spot.width / 2;
+    assert.ok(middle - 200 * 0.45 >= 0);
+    assert.equal(standOf(box(0, 700, 412, 100), { x: 0.5, y: 1.2, high: 150 }, words, room), null);
+});
+
+test('the bubble points down only to a dragon that stands under it and near', () => {
+    const beside = standOf(box(500, 200, 300, 100), { x: 0.5, high: 150 }, words, { ...room, right: 844 });
+    assert.equal(beside.tip, null);
+    assert.equal(standOf(box(0, 700, 412, 100), { x: 0.5, y: 0.5, high: 120 }, words, room).tip, null);
+});
