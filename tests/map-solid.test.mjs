@@ -539,7 +539,7 @@ test('dragons are smaller on a large screen, and painted so large that they stay
         const onScreen = sizesOn(width, height).dragon * pixelsPerMetre(VIEW.nearest, VIEW.angle, height) * ratio, painted = dragonPoints(width, height, ratio);
         assert.ok(painted >= Math.min(320, onScreen), `${width}x${height}: ${painted} for ${onScreen}`);
     }
-    assert.equal(dragonPoints(360, 780, 2), 200);
+    assert.equal(dragonPoints(360, 780, 2), 256);
 });
 
 /** The lines of the shader, read as JavaScript: they are sums with simple numbers only. */
