@@ -65,7 +65,7 @@ export const RIDGES = {
     plates: [{ aside: 0, count: 13, long: 0.17, over: [0.42, 0.62, 0.85, 1, 1, 0.88, 0.7, 0.5, 0.36], from: 0.1, to: 0.95, lean: 14 }],
     low: [{ aside: 0, count: 34, long: 0.1, over: [0.8, 1, 1, 0.95, 0.8, 0.55], from: 0.08, to: 0.985, lean: 40 }],
     high: [{ aside: 0, count: 26, long: 0.2, over: [0.45, 0.8, 1, 1, 0.8, 0.6, 0.45, 0.4], from: 0.07, to: 0.98, lean: 38 }],
-    triple: [{ aside: 0, count: 26, long: 0.155, over: [0.6, 1, 1, 0.85, 0.65, 0.5], from: 0.07, to: 0.98, lean: 38 }, { aside: 38, count: 17, long: 0.1, over: [0.7, 1, 1, 0.8, 0.5], from: 0.12, to: 0.8, lean: 46 }],
+    triple: [{ aside: 0, count: 26, long: 0.155, over: [0.6, 1, 1, 0.85, 0.65, 0.5], from: 0.07, to: 0.98, lean: 38 }, { aside: 38, count: 17, long: 0.1, over: [0.25, 0.8, 1, 0.8, 0.5], from: 0.14, to: 0.8, lean: 46 }], // small behind its head: a large one there looks out from behind its neck as if it hung on nothing
     tiers: [{ aside: 0, count: 26, long: 0.15, over: [0.6, 1, 1, 0.8, 0.6, 0.45], from: 0.07, to: 0.98, lean: 38 }, { aside: 28, count: 20, long: 0.12, over: [0.7, 1, 0.9, 0.7, 0.45], from: 0.1, to: 0.88, lean: 48 }, { aside: 56, count: 13, long: 0.1, over: [0.7, 1, 0.9, 0.6], from: 0.16, to: 0.66, lean: 54 }],
     double: [{ aside: 24, count: 24, long: 0.1, over: [0.6, 1, 1, 0.9, 0.7, 0.5], from: 0.08, to: 0.94, lean: 34 }],
 };

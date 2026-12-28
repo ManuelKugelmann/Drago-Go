@@ -28,6 +28,7 @@ export const options = { homeLand: true };
 const TICK = kitMark('tick', '✓'), MISS = kitMark('miss', '✗');
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
+const FEW_FROM = 2; // from this step of createPace on the ground has fewer layers of light: fewer pixels alone did not make the pictures quick enough
 const STRETCHES = 8; // lamps for the way down the hill
 const LED = 0.6; // s a finger has led the dragon through the air until the child knows how
 const POST = { share: 0.45, most: 340 }; // the signpost stands this share of the view ahead of the waiting dragon, at most so many world units: clear of the dragon, in the window
@@ -95,7 +96,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('ride'); // a phone that cannot keep up gets fewer pixels
     let postAt = 0;
     const fit = () => {
-        resizeScene(scene, canvas, RATIOS[pace.level], boxOf(root.querySelector('.ride-frame')).top - boxOf(canvas).top);
+        resizeScene(scene, canvas, RATIOS[pace.level], boxOf(root.querySelector('.ride-frame')).top - boxOf(canvas).top, pace.level >= FEW_FROM);
         if (going) return; // once the ride has begun the signpost stays where it stood
         postAt = Math.min(scene.vw * POST.share, POST.most);
         post.style.setProperty('--slope', slopeAt(run.track, postAt).toFixed(3)); // its foot is cut along the hill

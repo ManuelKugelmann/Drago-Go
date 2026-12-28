@@ -18,7 +18,7 @@ const PLANT = 104, ROCK = 78, SMALL = 84; // world units they are high and wide 
 const DISC = 38; // half a number's picture, world units; its disc is 30
 // Bands of light and shade on a route's ground: so far under its edge, so thick (world units), and how much light (or, below zero, shade).
 const BANDS = [{ at: 50, thick: 44, light: 0.22 }, { at: 128, thick: 70, light: -0.16 }, { at: 226, thick: 84, light: 0.14 }, { at: 350, thick: 120, light: -0.2 }];
-const SOFT = [1, 0.78, 0.56, 0.34]; // of its thickness, one over the other
+const SOFT = [1, 0.78, 0.56, 0.34], SOFT_FEW = [1, 0.5]; // of its thickness, one over the other; fewer where the phone cannot keep up (scene.few)
 const alpha = (share) => Math.round(share * 255).toString(16).padStart(2, '0');
 const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 
@@ -176,7 +176,7 @@ export async function createPainter(theme, hour = null) {
             ctx.drawImage(made.behind, -spare * (1 - Math.exp((-Math.max(0, cam.x) * scale * FAR) / spare)), 0, made.wide, made.high);
         },
         /** The ground of a route. path(ctx): its outline, closed below; rim: its places [x, y] along the top. */
-        ground(ctx, lane, path, rim, top, bottom) {
+        ground(ctx, lane, path, rim, top, bottom, few = false) {
             const floor = made.floors[lane];
             // twice at different sizes, so that no eye finds the piece that repeats
             floor.fills ??= [1, 1.73].map((larger) => {
@@ -196,14 +196,17 @@ export async function createPainter(theme, hour = null) {
             ctx.fillStyle = shade(ctx, top, bottom, `${lit.ink}00`, `${deep}${lane ? '80' : '90'}`);
             ctx.fill();
             // long soft bands of light and shade lie along the slope: each one a few times, narrower and narrower, so it has no hard edge
-            for (const [i, { at, thick, light }] of BANDS.entries()) for (const share of SOFT) {
-                const half = (x, wave) => (thick / 2) * share * (1 + 0.5 * Math.sin(x / wave + i * 2.1));
-                ctx.beginPath();
-                rim.forEach(([x, y]) => ctx.lineTo(x, y + at - half(x, 170)));
-                for (let k = rim.length - 1; k >= 0; k--) { const [x, y] = rim[k]; ctx.lineTo(x, y + at + half(x, 230)); }
-                ctx.closePath();
-                ctx.fillStyle = light > 0 ? `${lit.look.cap[lane]}${alpha(light / SOFT.length)}` : `${deep}${alpha(-light / SOFT.length)}`;
-                ctx.fill();
+            const soft = few ? SOFT_FEW : SOFT;
+            for (const [i, { at, thick, light }] of BANDS.entries()) {
+                const half = (wave) => rim.map(([x]) => (thick / 2) * (1 + 0.5 * Math.sin(x / wave + i * 2.1))), over = half(170), under = half(230); // its waves, once for all its layers
+                ctx.fillStyle = light > 0 ? `${lit.look.cap[lane]}${alpha(light / soft.length)}` : `${deep}${alpha(-light / soft.length)}`;
+                for (const share of soft) {
+                    ctx.beginPath();
+                    for (let k = 0; k < rim.length; k++) ctx.lineTo(rim[k][0], rim[k][1] + at - over[k] * share);
+                    for (let k = rim.length - 1; k >= 0; k--) ctx.lineTo(rim[k][0], rim[k][1] + at + under[k] * share);
+                    ctx.closePath();
+                    ctx.fill();
+                }
             }
             // a thick soft edge that hangs over a little: snow, turf or sand
             ctx.beginPath();
