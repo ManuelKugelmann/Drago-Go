@@ -16,9 +16,10 @@ test('a rock lies deeper in the ground than a well', () => {
 
 test('what lies in the ground is not seen to its lowest edge', () => {
     for (const art of [...Object.keys(EXTENTS), 'not/known']) {
-        const { sheet, shade } = rootedIn(art, 2);
+        const { sheet, shade, takes } = rootedIn(art, 2);
         assert.ok(sheet.cut + sheet.foot / 2 >= sheet.below, art); // foot is in the world's units, the others are shares of the height
-        assert.ok(sheet.below < 0.3 && shade >= 0 && shade <= 1 && sheet.soft > 0 && sheet.soft <= 1, art);
+        assert.ok(sheet.below < (takes ? 0.5 : 0.3), `${art}: what is of the ground itself, sand or water, may lie half in it, a thing less`);
+        assert.ok(shade >= 0 && shade <= 1 && sheet.soft > 0 && sheet.soft <= 1, art);
     }
 });
 

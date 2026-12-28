@@ -142,6 +142,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         hovering ||= ms + HOVER;
         if (!ownHere(scene) || (ms < hovering && !allPainted(scene))) { // the own dragon flies in first (scene.js); unpacking the others' pictures takes a slow phone long moments: not in full flight
             drawScene(ctx, scene, run, dt);
+            showBoard();
             placeQuestion();
             return requestAnimationFrame(frame);
         }

@@ -61,7 +61,7 @@ export const LOOKS = {
     dreamy: { slant: -0.08, lid: 0.18 },
     gentle: { slant: -0.15, lid: 0.05 },
     almond: { slant: 0.17, point: 0.75, high: 0.14, low: 0.06 },
-    narrow: { slant: 0.07, lid: 0.14, low: 0.12, high: 0.16, point: 0.4 },
+    narrow: { slant: 0.02, lid: 0.09, low: 0.1, high: 0.11, point: 0.4 },
     drooping: { slant: -0.3, lid: 0.12, low: 0.05, point: 0.2 },
     slanted: { slant: 0.36, fierce: 0.1, point: 0.35 },
     heavy: { slant: -0.06, lid: 0.18, heavy: 1 },

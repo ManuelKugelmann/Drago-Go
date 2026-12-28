@@ -30,7 +30,8 @@ const stone = (x, z) => ({ art: 'encounter/stone-flat', x, z, wide: 1.7, top: 0.
 // sun: where the painter's light comes from, [right, up, towards the child]; when the hour has another one, the painted things are lit anew by their
 // shape (public/art/deep/<place>-*-shape). forms: how much of that, how strong and how small the shine on what is smooth.
 // glows: what shines near by and lights the place and all that stands in it, three at most: { at: [x, y, z], color, strength, reach }.
-// drift: what the wind has blown up against the foot of those things (at): high, wide: as shares of them. dark: the tone of all shadows on the ground, where the usual one
+// drift: what lies up against the foot of those things (at): sand the wind has blown there, or the water they stand in. high, wide: as shares of them; aside: so much of their
+// width it lies towards the left. dark: the tone of all shadows on the ground, where the usual one
 // does not suit its colour (scene3d/shadow.js).
 // shade: a card stands in the shade of the place: so much of the red, green and blue light reaches it.
 const WOODS = [0.62, 0.68, 0.7];
@@ -62,15 +63,16 @@ export const PLACES = {
     river: { // a tongue of land in the bend of a river (scripts/build-river-bank.py): the water lies behind the dragon, a flat stone in it
         wide: true,
         tufts: true,
-        hides: [{ art: 'encounter/reeds', x: -1.3, z: -2.4, height: 1.8 }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.65 }],
+        hides: [{ art: 'encounter/reeds', x: -1.3, z: -2.4, height: 1.8 }, { art: 'encounter/rock', x: 1.25, z: -2.3, height: 1.5 }], // both on the land, their foot in the grass
         stones: [stone(STAGE.far[0], STAGE.far[2])],
+        drift: { art: 'encounter/waterline', at: ['encounter/stone-flat'], high: 0.32, wide: 1.25, aside: 0 },
         cards: [tuft(-1), tuft(1, 'garden/plant-3', 1.1), byFeet(-0.44, 'encounter/grass', 0.26), byFeet(0.18, 'encounter/flowers', 0.3)],
         flat: [seam(-1, 'encounter/reeds', 0.8, 1.2), seam(1, 'encounter/rock-2', 0.4, 0.7), { art: 'sprites/tree-poplar', x: 3, z: -7, height: 6 }],
     },
     water: {
         forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
-        tufts: true,
         wide: true,
+        drift: { art: 'encounter/waterline', at: ['encounter/rock', 'encounter/stone-flat'], high: 0.32, wide: 1.25, aside: 0 },
         hides: [{ art: 'encounter/reeds', x: -1.2, z: -2.2, height: 2.1 }, { art: 'encounter/rock', x: 1.25, z: -2.8, height: 1.75 }],
         stones: [stone(0, 0), stone(STAGE.far[0], STAGE.far[2])],
         footing: true,
@@ -98,7 +100,7 @@ export const PLACES = {
         wide: true,
         light: { night: NIGHTS.sand, there: { night: { dragon: [0.58, 0.72, 0.94, 0.3], mates: [0.52, 0.64, 0.86, 0.4] } } }, // the sand is nearly grey then: a yellow dragon with all of its colour looked pasted on
         hides: [{ art: 'encounter/sand', x: -1.2, z: -2.4, height: 1.6 }, { art: 'encounter/rock-sand', x: 1.25, z: -3, height: 1.75 }],
-        drift: { art: 'encounter/sand', at: ['encounter/rock-sand', 'encounter/rock-sand-2', 'encounter/rock-sand-3'], high: 0.27, wide: 1.55 },
+        drift: { art: 'encounter/sand', at: ['encounter/rock-sand', 'encounter/rock-sand-2', 'encounter/rock-sand-3'], high: 0.27, wide: 1.55, aside: 0.12 },
         dark: '52 20 14',
         cards: [tuft(-1, 'encounter/rock-sand-2', 0.42), byFeet(-0.46, 'encounter/rock-sand-2', 0.15), byFeet(0.16, 'encounter/rock-sand-3', 0.26)],
         flat: [seam(1, 'encounter/rock-sand-3', 1.6, 0.9), { art: 'encounter/cactus', x: 1.75, z: -6.5, height: 4 }],

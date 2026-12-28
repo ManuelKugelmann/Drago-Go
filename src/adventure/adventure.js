@@ -22,7 +22,7 @@ import { load, update } from '../storage/storage.js';
 import { loadArt, picture, wholeArt } from './art.js';
 import { asSignpost } from '../signpost.js';
 import { chooseLevel } from './chooser.js';
-import { FAREWELL, GROWING, lampRoom } from './farewell.js';
+import { FAREWELL, GROWING, SETTLED, lampRoom } from './farewell.js';
 import { FOUND } from './found.js';
 import { pathNextTo, pathTo } from './path.js';
 import { HEAD, createCarried } from './carried.js';
@@ -226,7 +226,14 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         }, FAREWELL);
         play();
         if (lamp) quietly(picture('things/starlamp').then((image) => { ending.image = image; play(); }));
-        return { give() { ending.place = lampPlace(); ending.gift = 0; play(); } };
+        return {
+            async give() { // a child that reads on at once: the lantern waits on the shrine until the eye has looked up, else it would hang on the dragon
+                for (let waited = 0; ending.seconds < SETTLED && waited < SETTLED * 1500 && root.isConnected; waited += RESTS.every) await new Promise((done) => setTimeout(done, RESTS.every));
+                await rested();
+                if (!root.isConnected) return;
+                ending.place = lampPlace(); ending.gift = 0; play();
+            },
+        };
     }
     // Where the lantern and the star map hang large: in the room that the words, the dragon and the shrine leave free.
     const RESTS = { every: 120, most: 1500, px: 0.5 }; // ms between two looks at where the dragon is seen, ms waited at most, px it may still have moved
