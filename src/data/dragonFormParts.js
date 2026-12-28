@@ -25,11 +25,8 @@ export const BROW = { ahead: 0.09, size: 0.85 };
 /** The frill of a shield: thin skin over ribs in a half circle behind the head. to: degrees from straight up, out to the side; root: where it begins, from its middle; sides: how much shorter it is there; bay: [share of the way to the next rib, how long there, how pale]; pale: what its skin has more than the hide, so much of it. */
 export const SHIELD = { ribs: 9, to: 114, root: 0.05, long: 0.25, sides: 0.28, behind: 0.09, lean: 0.55, thick: 0.007, bay: [[0, 1, 0], [0.16, 0.93, 0.85], [0.5, 0.84, 1], [0.84, 0.93, 0.85]], pale: [[0.95, 0.92, 0.88], 0.34] };
 
-/** The club at the end of a tail; the other tips grow like a plume (dragonGrowths.js). knob: a thick end with [along, wide] steps, studs: round it, [from its middle, wide] steps, rings: how many are seen on it. */
-export const CLUB = { knob: [[0, 0.03], [0.02, 0.046], [0.045, 0.066], [0.075, 0.077], [0.105, 0.074], [0.13, 0.056], [0.146, 0.03], [0.152, 0.004]], around: 11, rings: 6, studs: 5, stud: [[0.05, 0.032], [0.088, 0.024], [0.112, 0.014], [0.128, 0.002]] };
-
-/** Plates along the back. high: at the highest place, over: how it rises from the neck to the tail. The sail grows like a ridge (dragonGrowths.js). */
-export const PLATES = { high: 0.12, over: [0.5, 0.7, 0.85, 1, 1, 0.85, 0.65, 0.45, 0.3], count: 13, wide: 0.05, from: 0.1, to: 0.96 };
+/** The club at the end of a tail (form/club.js); the other tips grow like a plume (dragonGrowths.js). core: its thick end with [along, half how wide] steps, knobs: blunt ones round it, rows of [along, how many, turned by so much of the way to the next, how large], knob: [from the middle, half how wide] steps */
+export const CLUB = { core: [[-0.03, 0.03], [0.012, 0.066], [0.06, 0.077], [0.1, 0.056], [0.122, 0.004]], knobs: [[0.022, 6, 0, 0.82], [0.058, 6, 0.5, 1], [0.092, 5, 0, 0.9]], knob: [[0.055, 0.037], [0.084, 0.026], [0.098, 0.002]] };
 
 /** The fin behind each cheek: its root from the eye, [back, down, out], first and last ray; long: of the longest ray. */
 export const CHEEK = { from: [0.17, -0.03, 0.045], to: [0.13, 0.12, 0.05], turn: [-38, 50], long: 0.19, out: 0.75 };

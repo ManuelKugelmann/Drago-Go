@@ -202,6 +202,7 @@
     }
     .game:has(.treasure) > .game-stage::before { content: ''; grid-area: 1 / var(--asked) / 3 / span 1; } /* the head and the line lie there */
     .game-stage > .treasure { display: contents; }
+    .treasure-note { padding: 8px 18px 10px; } /* beside the map there is room for it */
     .game .game-stage .treasure-map {
         grid-area: 1 / var(--touched) / -1 / span 1;
         align-self: center;

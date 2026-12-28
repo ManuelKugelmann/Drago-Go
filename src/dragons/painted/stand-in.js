@@ -1,5 +1,6 @@
 // In a new browser it takes seconds until a dragon can be drawn from its 3D form (form/figure.js). Until then a still picture of that form
-// stands in its place and breathes: one for each kind and way to rest, made by scripts/stand-ins.mjs. Its painting would look like another dragon.
+// stands in its place and breathes: one for each kind and way to rest, made by scripts/stand-ins.mjs. Its painting would look like another dragon,
+// so the still pictures stay where a form cannot be made at all.
 import { artPath } from '../../art.js';
 import { unpacked } from '../../unpacked.js';
 import { shadeOn } from './berry.js';
@@ -12,24 +13,29 @@ const WAYS = { stand: { in: 'standing', share: 1, head: [0.13, 0.74], wide: 0.3 
 export const wayOf = (cell) => WAYS[{ blink: 'stand', hungry: 'sit' }[cell] ?? cell];
 const HEAD = 0.3, BREATHES = 0.012, SHADE = { high: 0.05, much: 0.5 }, FILLS = 0.86; // how much smaller it is where a picture has little room beside it
 
-/** cell: of motion.js -> a promise of the picture of its kind, or null: there is none */
-export const standInOf = ({ species }, cell) => unpacked(artPath(`dragons/${wayOf(cell).in}/${species}`)).catch(() => null);
+/** cells: of motion.js -> a promise of the pictures of its kind for them, { standing, sitting, lying }, or null: there is none for the first */
+export async function standInsOf({ species }, ...cells) {
+    const ways = [...new Set(cells.map((cell) => wayOf(cell).in))], found = await Promise.all(ways.map((way) => unpacked(artPath(`dragons/${way}/${species}`)).catch(() => null)));
+    return found[0] && Object.fromEntries(ways.map((way, i) => [way, found[i]]).filter(([, picture]) => picture));
+}
+/** The way it rests that is shown for this cell: one there is a picture of. */
+const shownFor = (pictures, cell) => (pictures[wayOf(cell).in] ? wayOf(cell) : Object.values(WAYS).find((way) => pictures[way.in]));
 
-/** A figure like that of createFigure (figure.js), which can only breathe. */
-export function createStandIn(image, { height, growth, fills = false }) {
+/** A figure like that of createFigure (figure.js), which can only breathe, and bob where that hops: its legs do not bend, in the air it would float. pictures: of standInsOf() */
+export function createStandIn(pictures, { height, growth, fills = false }) {
     const tall = height * tallOf(growth) * (fills ? FILLS : 1), high = tall / (DRAWN.height * tallOf(DRAWN.growth)), wide = (high * DRAWN.wide) / DRAWN.high;
     draw.reaches = [];
     draw.glows = [];
     draw.head = { x: 0, y: 0, size: HEAD * tall };
     return draw;
 
-    function draw(ctx, { cell = 'stand', breath = 0, hop = 0, flip = 1 }, x, floor, { shadowed = true } = {}) {
-        const side = flip < 0 ? -1 : 1, { head, wide: shade } = wayOf(cell);
+    function draw(ctx, { cell = 'stand', breath = 0, squash = 0, flip = 1 }, x, floor, { shadowed = true } = {}) {
+        const side = flip < 0 ? -1 : 1, { in: way, head, wide: shade } = shownFor(pictures, cell);
         if (shadowed) shadeOn(ctx, x, floor, shade * tall, SHADE.high * tall, SHADE.much);
         ctx.save();
-        ctx.translate(x, floor - hop * height);
-        ctx.scale(side, 1 + BREATHES * breath);
-        ctx.drawImage(image, -wide / 2, -DRAWN.floor * high, wide, high);
+        ctx.translate(x, floor);
+        ctx.scale(side * (1 + squash / 2), 1 + BREATHES * breath - squash);
+        ctx.drawImage(pictures[way], -wide / 2, -DRAWN.floor * high, wide, high);
         ctx.restore();
         Object.assign(draw.head, { x: x + side * head[0] * tall, y: floor - head[1] * tall });
     }

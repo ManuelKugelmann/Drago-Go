@@ -18,7 +18,7 @@ import { canMorph, createFigure, STAND } from './figure.js';
 import { fitted, fitting, leapIn } from './headroom.js';
 import { bodyOf, gaitOf, hatchlingOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
-import { createStandIn, standInOf } from './stand-in.js';
+import { createStandIn, standInsOf } from './stand-in.js';
 import { calmGap, stirs } from './stir.js';
 import { coloursOf, prepareColours, recolours } from './colours.js';
 import { mirrored } from './rig/light.js';
@@ -78,7 +78,7 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
     let image = null, single = false, parts = null, dressing = []; // only the parts can grow up, take on another shape, have other wings and wear something, and other colours are put on them by the graphics card
     const make = (height) => createFigure(image, dragon, { single, height, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing });
     const tall = () => !options.compact && parts && (dragon.look?.stature || grownOn(dragon)); // may reach over the edge
-    let formed = false, failed = false;
+    let formed = false, stands = false; // stands: a picture stands in for its form
     const paint = () => formed || (canvas.getContext('2d').clearRect(0, 0, pixels, pixels), tall() ? fitted(make, place.height * pixels, place.floor * pixels).figure : make(place.height * pixels))(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
     const flat = () => {
@@ -99,8 +99,11 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         return null;
     };
     const meanwhile = async () => {
-        const picture = await standInOf(dragon, cellFor(options));
-        if (!formed && !failed) if (picture) createStandIn(picture, { height: place.height * pixels, growth: options.growth, fills: !!options.compact })(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false }); else flat();
+        const pictures = await standInsOf(dragon, cellFor(options));
+        if (formed || stands) return null;
+        if (!pictures) return flat();
+        stands = true;
+        return createStandIn(pictures, { height: place.height * pixels, growth: options.growth, fills: !!options.compact })(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
     };
     const late = solid && setTimeout(meanwhile, FORM_MS);
     const drawn = solid ? solid().then((figures) => inTurn(() => {
@@ -108,7 +111,7 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         formed = true;
         canvas.getContext('2d').clearRect(0, 0, pixels, pixels);
         try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false }); } finally { figures.drop(); }
-    })).catch((error) => { clearTimeout(late); formed = false; failed = true; console.warn(error); return flat(); }) : flat();
+    })).catch((error) => { clearTimeout(late); formed = false; console.warn(error); return meanwhile(); }) : flat();
     if (drawn) stills.set(canvas, drawn);
     return canvas;
 }
@@ -217,7 +220,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
             work = null;
             const all = Boolean(made.figures); // a form can do all of it
             letMorph(motion, all || canMorph(dragon.species, made.parts));
-            letPose(motion, all || Boolean(made.poses));
+            letPose(motion, all || Boolean(made.poses || made.still?.lying && made.still.standing));
             if (all) letPuff(motion);
             if (all || made.turns) letTurn(motion);
             if (all || made.ahead) letLookAhead(motion);
@@ -345,10 +348,10 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
     };
     /** Until its form is there: a still picture of that; without one as it is painted, from the side, and if it sits or lies it needs the sheet with its poses for that, too. */
     const meanwhile = async () => {
-        const picture = await standInOf(dragon, cellFor(current));
-        if (gone || figures || !solid) return;
-        if (!picture) { asPainted(); return; }
-        still = picture;
+        const pictures = await standInsOf(dragon, cellFor(current));
+        if (gone || figures || !solid || still) return;
+        if (!pictures) { asPainted(); return; }
+        still = pictures;
         waits = false;
         show();
     };
@@ -360,9 +363,19 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         waits = false;
         show();
     });
+    /** Its form cannot be made here: the still pictures stay, one for each way to rest. */
+    const without = async () => {
+        const pictures = await standInsOf(dragon, 'stand', 'sit', 'sleep');
+        if (gone) return;
+        figures = null;
+        still = pictures;
+        if (!pictures) { solid = null; flat(); return; }
+        waits = false;
+        show();
+    };
     if (solid) {
         const late = setTimeout(meanwhile, FORM_MS);
-        solid().then((made) => { clearTimeout(late); if (gone) { made.drop(); return; } figures = made; still = null; if (current.ribbon !== undefined) made.tie(current.ribbon); waits = false; show(); made.warm().catch(() => {}); }).catch((error) => { clearTimeout(late); console.warn(error); solid = still = null; if (!gone) flat(); });
+        solid().then((made) => { clearTimeout(late); if (gone) { made.drop(); return; } figures = made; still = null; if (current.ribbon !== undefined) made.tie(current.ribbon); waits = false; show(); made.warm().catch(() => {}); }).catch((error) => { clearTimeout(late); console.warn(error); without(); });
     } else flat();
 
     /** It feels a finger that comes down on `element`, which lies over it on the screen. */

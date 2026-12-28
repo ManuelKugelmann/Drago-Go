@@ -16,15 +16,19 @@ test('every kind with a form has one for every way to rest, light and of the rig
 });
 
 test('it stands on the floor, as tall as the dragon will be, and only breathes', () => {
-    const drawn = [], scales = [], ctx = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), drawImage: (...all) => drawn.push(all), scale: (...all) => scales.push(all) }, { get: (own, key) => own[key] ?? (() => {}), set: () => true });
+    const drawn = [], scales = [], moved = [], ctx = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), drawImage: (...all) => drawn.push(all), scale: (...all) => scales.push(all), translate: (...all) => moved.push(all) }, { get: (own, key) => own[key] ?? (() => {}), set: () => true });
     for (const growth of [0, 0.35, 1]) {
-        const draw = createStandIn({}, { height: 100, growth }), [, , top, , high] = (draw(ctx, { breath: 0 }, 50, 90, { shadowed: false }), drawn.at(-1));
+        const draw = createStandIn({ standing: 'stands' }, { height: 100, growth }), [, , top, , high] = (draw(ctx, { breath: 0 }, 50, 90, { shadowed: false }), drawn.at(-1));
         assert.ok(Math.abs(high * DRAWN.height * tallOf(DRAWN.growth) - 100 * tallOf(growth)) < 1e-9);
         assert.ok(Math.abs(top + DRAWN.floor * high) < 1e-9);
     }
-    const draw = createStandIn({}, { height: 100, growth: 1 });
+    const draw = createStandIn({ standing: 'stands', lying: 'lies' }, { height: 100, growth: 1 });
     draw(ctx, { breath: 1, flip: -1 }, 50, 90, { shadowed: false });
     assert.equal(scales.at(-1)[0], -1);
     assert.ok(scales.at(-1)[1] > 1 && scales.at(-1)[1] < 1.03);
     assert.ok(draw.head.x < 50 && draw.head.y < 90);
+    draw(ctx, { hop: 0.08, squash: 0.1 }, 50, 90, { shadowed: false });
+    assert.deepEqual(moved.at(-1), [50, 90], 'its feet stay down where the dragon hops');
+    assert.ok(scales.at(-1)[1] < 0.95);
+    for (const [cell, picture] of [['stand', 'stands'], ['blink', 'stands'], ['sleep', 'lies'], ['sit', 'stands']]) { draw(ctx, { cell }, 50, 90, { shadowed: false }); assert.equal(drawn.at(-1)[0], picture, cell); }
 });

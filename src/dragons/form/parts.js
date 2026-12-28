@@ -1,4 +1,4 @@
-// Pieces that grow on a 3D form: horns, blades and thin skins, made of numbers. Pure. Every piece is closed, so it has a contour like the body.
+// Pieces that grow on a 3D form: horns and thin skins, made of numbers. Pure. Every piece is closed, so it has a contour like the body.
 // A piece: { at: [x, y, z, ...], out: normals, tone: [r, g, b, rings, ...], corners: [...] }; rings: so many of them from its root to here (shade.js draws them), 0: none; rounds: only of hide with small scales: how far round it each corner is, 0..1..0
 
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -107,16 +107,4 @@ export function collar([below, above], thick, { wide, high, uneven, folds }, { l
     piece.rounds = at.flatMap(() => Array.from({ length: around }, (_, k) => 1 - Math.abs((k / around) * 2 - 1)));
     for (let i = 2; i < 4; i++) for (let k = 0; k < around; k++) { const off = uneven * (i - 1.4) * [0.6, -0.5, 0.2, 0.9, -0.2, -0.8, 0.4][k]; for (let j = 0; j < 3; j++) piece.at[(i * around + k) * 3 + j] += way[j] * off; }
     return piece;
-}
-
-/** A flat leaf that begins at a root. way: where it goes, across: the way of its width, bows: the way it bends to, by so many degrees */
-export function blade({ root, way, across, long, wide, flat, bows, bend = 0, lit, dark, steps = 5, around = 6 }) {
-    const line = [root], widths = [], tones = [];
-    for (let i = 0; i <= steps; i++) {
-        const t = i / steps, turn = bend * t * DEGREE, go = unit(add(way.map((value) => value * Math.cos(turn)), bows ?? [0, 0, 0], Math.sin(turn)));
-        if (i < steps) line.push(add(line[i], go, long / steps));
-        widths.push(wide * (0.34 + 0.66 * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.08)) ** 0.8) * (t > 0.97 ? 0.08 : 1));
-        tones.push(mix(dark, lit, 0.2 + 0.8 * t));
-    }
-    return tube(line, widths, { flat, across, tones, around });
 }

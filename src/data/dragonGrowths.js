@@ -62,6 +62,7 @@ export const ROOM = 0.07;
 export const RIDGES = {
     flowing: [{ aside: 0, count: 30, long: 0.3, over: [1, 1, 0.85, 0.7, 0.62, 0.6, 0.55], from: 0.03, to: 0.985, lean: 40 }],
     sail: [{ aside: 0, count: 36, long: 0.25, over: [0.3, 0.62, 0.85, 1, 1, 0.85, 0.62, 0.42, 0.28, 0.2], from: 0.09, to: 0.97, lean: 36 }],
+    plates: [{ aside: 0, count: 13, long: 0.17, over: [0.42, 0.62, 0.85, 1, 1, 0.88, 0.7, 0.5, 0.36], from: 0.1, to: 0.95, lean: 14 }],
     low: [{ aside: 0, count: 34, long: 0.1, over: [0.8, 1, 1, 0.95, 0.8, 0.55], from: 0.08, to: 0.985, lean: 40 }],
     high: [{ aside: 0, count: 26, long: 0.2, over: [0.45, 0.8, 1, 1, 0.8, 0.6, 0.45, 0.4], from: 0.07, to: 0.98, lean: 38 }],
     triple: [{ aside: 0, count: 26, long: 0.155, over: [0.6, 1, 1, 0.85, 0.65, 0.5], from: 0.07, to: 0.98, lean: 38 }, { aside: 38, count: 17, long: 0.1, over: [0.7, 1, 1, 0.8, 0.5], from: 0.12, to: 0.8, lean: 46 }],
@@ -122,7 +123,7 @@ export const INSTEAD_OF = { ridge: ['back'], crest: ['crown'], plume: ['tail'], 
 /** Older parts of a look that stand in the same place: who has one of these has not that of its kind besides. */
 export const TAKEN_BY = { ridge: 'back', plume: 'tail', ears: 'fins' };
 /** Those of them that grow like these: 'way material'. */
-const GROWN_AS = { back: { sail: 'sail web' }, tail: { tuft: 'tuft fur', fan: 'fan web', spade: 'spear plate' } };
+const GROWN_AS = { back: { sail: 'sail web', plates: 'plates plate' }, tail: { tuft: 'tuft fur', fan: 'fan web', spade: 'spear plate' } };
 
 /**
  * Its ears. cell: on the sheet; away: [so far behind its eye, so many degrees up from there], long, wide, up: where it grows to: [back, up, aside], face: where its hollow looks: [ahead, up, aside], bend: how far its tip goes back, cup: how far its rims come forward; flat: a smooth round skin in the side of its head, no ear stands off; many: so many, each lower than the one before

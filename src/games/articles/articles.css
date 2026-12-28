@@ -123,6 +123,7 @@
     translate: -50% 0;
     width: var(--bw);
     aspect-ratio: 480 / 196;
+    min-height: 0; /* the board does not grow with what is written on it */
     margin: 0;
     padding: calc(var(--bw) * 0.03) calc(var(--bw) * 0.08) calc(var(--bw) * 0.1);
     display: grid;
@@ -131,9 +132,9 @@
         var(--board) center / 100% 100% no-repeat,
         linear-gradient(#c49e6e 0 0) 50% 12% / 97% 66% no-repeat;
     color: var(--ink);
-    font-size: clamp(20px, 7.4 * var(--vw), 30px);
+    font-size: min(clamp(20px, 7.4 * var(--vw), 30px), 0.122 * var(--bw)); /* two lines have room on the plank */
     font-weight: 700;
-    line-height: 1.1;
+    line-height: 1.05;
     filter: var(--lit);
 }
 .sort-word.solved { filter: var(--lit) var(--good-rim); }
@@ -148,5 +149,5 @@
     .sort-place { --ratio: var(--across-ratio); --hang: 1; --meadow: var(--across-art); --front: none; }
     .game .sort-bin, .sort-dragon { --x: var(--across-x); --y: var(--across-y); }
     .sort-dragon { --tall: calc(25 * var(--vh)); --small: var(--across-small, 1); }
-    .sort-word { --bw: min(200px, 34 * var(--vw)); left: max(var(--bw) / 2 + 8px, 50% - 190px); bottom: 4px; font-size: clamp(18px, 4 * var(--vw), 28px); }
+    .sort-word { --bw: min(200px, 34 * var(--vw)); left: max(var(--bw) / 2 + 8px, 50% - 190px); bottom: 4px; font-size: min(clamp(18px, 4 * var(--vw), 28px), 0.122 * var(--bw)); }
 }
