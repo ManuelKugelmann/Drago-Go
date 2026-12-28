@@ -5,6 +5,7 @@
 <folder> as for cut-places.py; out/<place>-wide-<seed>.png there is the painting carried on to both sides by FLUX.2 klein 4B on our own computer, 2048 x 1344,
 the upright one in its middle. What is new lies in the layer behind, at the distances the depth model sees; at the joint both layers go on into it.
 Afterwards: scripts/shape-places.py <folder> <place>-wide
+Then run scripts/even-reliefs.py for the same places, once.
 """
 import base64, hashlib, importlib.util, json, sys
 from pathlib import Path
