@@ -1,6 +1,6 @@
 // The daily goals on this device: the quest keeper wired to storage, the event bus and the game's own rules.
 import { levelChoices } from '../adventure/rules.js';
-import { mayPump, validFarm } from '../care/crops.js';
+import { mayDraw, validFarm } from '../care/crops.js';
 import { MAX_FOOD, START_FOOD, addFood } from '../care/food.js';
 import { ISLANDS } from '../data/islands.js';
 import { FIRST_DAY, QUESTS, QUESTS_PER_DAY, QUEST_BERRIES } from '../data/quests.js';
@@ -30,7 +30,7 @@ async function possible() {
         tidy: offers('tidy'),
         meal: dinner.length > 0,
         short: Boolean(short),
-        field: cards.length > 0 && mayPump(validFarm(farm, now), now),
+        field: cards.length > 0 && mayDraw(validFarm(farm, now), now),
     };
 }
 

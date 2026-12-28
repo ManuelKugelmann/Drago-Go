@@ -1,4 +1,4 @@
-// The pump on the farm (src/farm/pump.js): so many buckets as the thirsty beds need are pumped, one stroke fills one. What is reckoned: src/tasks/water.js.
+// The well on the farm (src/farm/well.js): so many buckets as the thirsty beds need are drawn up, one at a time. What is reckoned: src/tasks/water.js.
 export const MOST_BUCKETS = 12; // so many stand in the yard: in fives, as they are counted best
 
 /** litres: [what a bed needs, what goes into a bucket]; area: [m² of a bed, litres for each, litres of a bucket]; more: [litres of a bed, per cent more, litres of a bucket]. from: the grade; chapter: of the exercise book */
@@ -9,13 +9,13 @@ export const WATERINGS = [
     { from: 6, chapter: 'math:percent', more: [[20, 50, 10], [16, 25, 10], [30, 20, 12], [40, 10, 11], [25, 20, 10], [24, 50, 12], [50, 20, 15]] },
 ];
 
-export const PUMP = {
-    name: 'Pumpe',
-    ask: 'Wie viele Eimer pumpen wir?',
+export const DRAWING = {
+    name: 'Brunnen',
+    ask: 'Wie viele Eimer holen wir hoch?',
     thirsty: ['', 'Ein Beet hat Durst.', 'Zwei Beete haben Durst.', 'Drei Beete haben Durst.', 'Vier Beete haben Durst.', 'Fünf Beete haben Durst.', 'Sechs Beete haben Durst.'],
     done: 'Gießen!',
     right: 'Genau richtig! Jetzt gießen wir.',
-    none: 'Pump zuerst Wasser in die Eimer!',
-    lever: 'pumpen',
+    none: 'Hol zuerst Wasser aus dem Brunnen!',
+    crank: 'einen Eimer hochkurbeln',
     back: 'Eimer ausleeren',
 };

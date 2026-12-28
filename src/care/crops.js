@@ -1,6 +1,6 @@
 // The beds of the farm: what stands in them, what they want, what the harvest gives. Pure; `now` in ms.
 // Stored under the key `farm` as { beds: { [bed]: { crop, done: works done so far, since: when the last one was } }, dug: right answers so far at what lies
-// on the beds that are not cleared yet, built: what stands beside them (builds.js), water: for so many beds water is there (pumped: farm/pump.js), seen: questions asked lately }.
+// on the beds that are not cleared yet, built: what stands beside them (builds.js), water: for so many beds water is there (drawn: farm/well.js), seen: questions asked lately }.
 // Nothing withers: a plant that is thirsty waits.
 import { stateOf as pieceState, strike, validHits } from '../clear/heap.js';
 import { BEDS, CROPS, FALLOW, WORKS } from '../data/crops.js';
@@ -62,7 +62,7 @@ export function work(farm, id, now, crop = null) {
 
 /** The beds that want water now. */
 export const thirsty = (farm, now) => BEDS.filter((id) => bedAt(farm, id, now).wants === 'water');
-/** The farm after water for so many beds has been pumped. */
+/** The farm after water for so many beds has been drawn. */
 export const fetched = (farm, beds) => ({ ...farm, water: Math.min(BEDS.length, farm.water + beds) });
 
 /** The farm after rain: every bed that was thirsty has had its water. The same farm if none was. */
@@ -104,5 +104,5 @@ export function nextBed(farm, now, last = null) {
 /** ms until the first bed wants something; 0 if one does already. */
 export const soonest = (farm, now) => Math.min(...BEDS.map((id) => bedAt(farm, id, now).left));
 
-/** Whether water could be pumped today: a bed is thirsty, or can be sown and is thirsty then, and none is there yet. */
-export const mayPump = (farm, now) => farm.water === 0 && BEDS.some((id) => ['sow', 'water'].includes(bedAt(farm, id, now).wants));
+/** Whether water could be drawn today: a bed is thirsty, or can be sown and is thirsty then, and none is there yet. */
+export const mayDraw = (farm, now) => farm.water === 0 && BEDS.some((id) => ['sow', 'water'].includes(bedAt(farm, id, now).wants));

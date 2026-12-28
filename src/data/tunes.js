@@ -52,7 +52,8 @@ export const TUNES = {
     'slice:bowl': { steps: [2, 4, 5, 7], gap: 0.08, volume: 0.42 },
     // clearing up, in a cavern, on the farm and in the land: a stone comes away; on the farm something new stands
     'clear:away': { steps: [0, 3], gap: 0.07, volume: 0.34, pluck: true },
-    'pump:stroke': { steps: [0], gap: 0, volume: 0.2, pluck: true },
+    'well:up': { steps: [0, 3], gap: 0.16, volume: 0.2, pluck: true },
+    'well:pour': { steps: [0], gap: 0, volume: 0.2, pluck: true },
     'farm:built': { steps: [0, 2, 4, 5], gap: 0.09, volume: 0.42 },
     // the endless land: the shovel in the earth, a piece is set
     'land:dig': { steps: [0], gap: 0, volume: 0.22, pluck: true },

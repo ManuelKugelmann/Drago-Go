@@ -36,7 +36,7 @@ import { bubbleAt } from './bubble.js';
 import { signsApart } from './layout.js';
 import { createFarmPlace } from './place.js';
 import { lackLine, priceLabel, priceSign } from './prices.js';
-import { openPump } from './pump.js';
+import { openWell } from './well.js';
 
 const SOAK_MS = 600, RAIN_SAID = 2800, OF_THE_WEATHER = 0.25; // until rain has wetted a bed; how long it is said; so many questions are about the weather while it rains
 const LOOK_AGAIN = 5000, STILL_MS = 66, QUICK_MS = 33;
@@ -81,7 +81,7 @@ export async function openFarm({ friend, grade }) {
         seeds.hidden = says.hidden = true;
         document.body.append(screen);
 
-        let place = null, live = null, loop = null, here = null, chosen = null, raised = null, pumping = false, over = false; // here: the bed or thing the dragon stands at; chosen: what is worked at; raised: what has just been built; pumping: the pump is open
+        let place = null, live = null, loop = null, here = null, chosen = null, raised = null, drawing = false, over = false; // here: the bed or thing the dragon stands at; chosen: what is worked at; raised: what has just been built; drawing: the pump is open
         const crops = new Map(), shown = new Map(); // bed -> what is to be sown there; bed -> what is seen there
         const ask = createAsk({
             host: screen, subject: friend?.subject ?? 'maths', grade, own: questionOf,
@@ -202,11 +202,11 @@ export async function openFarm({ friend, grade }) {
             if (wants === 'sow' && !crops.has(id)) return offerSeeds(id);
             ask.open(id);
         }
-        /** Nothing is watered before water has been pumped, for as many beds as are thirsty; that is a sum of its own. */
+        /** Nothing is watered before water has been drawn from the well, for as many beds as are thirsty; that is a sum of its own. */
         async function fetchWater(id) {
-            if (pumping) return;
-            pumping = true;
-            const beds = await openPump({ friend, grade, thirsty: thirsty(farm, now()).length }).finally(() => { pumping = false; });
+            if (drawing) return;
+            drawing = true;
+            const beds = await openWell({ friend, grade, thirsty: thirsty(farm, now()).length }).finally(() => { drawing = false; });
             if (over) return;
             if (!beds) { chosen = null; return say(FARM.wants.water); }
             farm = fetched(farm, beds);

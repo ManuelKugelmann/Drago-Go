@@ -1,5 +1,5 @@
-// How much water the thirsty beds need, as a sum for this grade: the answer is as many buckets as are pumped (src/farm/pump.js). Pure.
-import { MOST_BUCKETS, WATERINGS } from '../data/pump.js';
+// How much water the thirsty beds need, as a sum for this grade: the answer is as many buckets as are drawn up (src/farm/well.js). Pure.
+import { MOST_BUCKETS, WATERINGS } from '../data/well.js';
 import { integer, pick } from './chance.js';
 import { chapterOf } from './chapters.js';
 

@@ -1,25 +1,41 @@
-// The pump, painted: its body, its lever that goes up and down, and the water out of its spout, on one canvas that is drawn anew while somebody pumps; and a bucket, empty and full. Where a painted part is missing it is drawn by code.
+// The well, painted, on one canvas that is drawn anew while somebody turns its crank: the rope winds up on the axle and a full bucket comes out of the shaft, behind the front of its rim. In the caverns it stands without its
+// roof. Where the painting is missing it is drawn by code.
 import { artPath } from '../art.js';
+import { addressIn } from '../kit/snowy.js';
 import { letGo, unpacked } from '../unpacked.js';
 
-const SIZE = 420; // px a side; the parts are painted on a square of this shape, the post in its middle (scripts/cut-pump.py)
-/** On that square, shares of it: where the lever turns, how far (radians), and where the water leaves the spout and ends in the bucket. */
-export const PIVOT = [0.63, 0.236], SWING = 0.55, SPOUT = { x: 0.283, from: 0.365, to: 0.9 };
-const WOOD = '#8a6647', METAL = '#7d7355', INK = '#3b2a1c';
+const WIDE = 333, HIGH = 460; // px of the canvas; the painting fills it (scripts/cut-well.py says where on it things are, shares of its width and height)
+/** width by height; mouth, reach: middle of the opening and its half axes; drum: where the rope hangs down from the axle; end: where the axle leaves the right post. */
+export const WELL = { shape: WIDE / HIGH, mouth: [0.509, 0.626], reach: [0.373, 0.11], drum: [0.514, 0.352], end: [0.827, 0.355] };
+const EAVES = 0.222, POSTS = [[0.207, 0.288], [0.745, 0.827]]; // under the roof; the posts, left and right edge
+const BUCKET = 0.3, HANGS = 0.075, ARM = 0.078, GRIP = 0.12;    // the bucket's width; how far under the axle its bail is when it is up; the crank and its handle: shares of the width, the arm of the height
+const TURNS = 2;                                                // of the crank for a bucket
+const WOOD = '#8a6647', STONE = '#8f918a', ROPE = '#c4a878', IRON = '#6d6a60', INK = '#33251a';
 
 const sheet = (width, height = width) => Object.assign(document.createElement('canvas'), { width, height });
 function stroke(ctx, width, colour, points) {
-    for (const [wide, style] of [[width + 5, INK], [width, colour]]) {
+    for (const [wide, style] of [[width + 4, INK], [width, colour]]) {
         Object.assign(ctx, { lineWidth: wide, strokeStyle: style, lineCap: 'round', lineJoin: 'round' });
         ctx.beginPath();
-        points.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x * SIZE, y * SIZE));
+        points.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x * WIDE, y * HIGH));
         ctx.stroke();
     }
 }
-const DRAWN = {
-    pump(ctx) { stroke(ctx, 46, WOOD, [[0.5, 0.2], [0.5, 0.94]]); stroke(ctx, 16, METAL, [[0.44, 0.27], [0.32, 0.28], [SPOUT.x, SPOUT.from - 0.02]]); },
-    lever(ctx) { stroke(ctx, 11, METAL, [PIVOT, [0.68, 0.4], [0.75, 0.64]]); },
-};
+const ring = (ctx, [x, y], [across, down], fill) => { ctx.beginPath(); ctx.ellipse(x * WIDE, y * HIGH, across * WIDE, down * HIGH, 0, 0, 7); Object.assign(ctx, { fillStyle: fill, strokeStyle: INK, lineWidth: 4 }); ctx.fill(); ctx.stroke(); };
+function drawnWell(ctx) {
+    const { mouth: [x, y], drum, end } = WELL;
+    Object.assign(ctx, { fillStyle: STONE, strokeStyle: INK, lineWidth: 4 });
+    ctx.beginPath(); ctx.rect(0.03 * WIDE, y * HIGH, 0.94 * WIDE, 0.24 * HIGH); ctx.fill(); ctx.stroke();
+    ring(ctx, [x, y + 0.24], [0.47, 0.12], STONE); ring(ctx, [x, y], [0.47, 0.145], STONE); ring(ctx, [x, y], WELL.reach, '#201d1c');
+    for (const [left, right] of POSTS) stroke(ctx, (right - left) * WIDE, WOOD, [[(left + right) / 2, EAVES + 0.03], [(left + right) / 2, 0.57]]);
+    stroke(ctx, 18, WOOD, [[POSTS[0][1], drum[1]], [end[0], drum[1]]]);
+    stroke(ctx, 26, WOOD, [[0.14, EAVES], [0.51, 0.05], [0.88, EAVES]]);
+}
+/** Its roof is taken off: the posts end where it began, seen from a little above. */
+function unroofed(ctx) {
+    ctx.clearRect(0, 0, WIDE, EAVES * HIGH + 6);
+    for (const [left, right] of POSTS) ring(ctx, [(left + right) / 2, EAVES + 0.014], [(right - left) / 2 - 0.004, 0.011], '#b08a62');
+}
 function drawnBucket(full) {
     const canvas = sheet(120), ctx = canvas.getContext('2d');
     Object.assign(ctx, { lineWidth: 4, strokeStyle: INK, fillStyle: WOOD, lineJoin: 'round' });
@@ -29,41 +45,35 @@ function drawnBucket(full) {
     return canvas;
 }
 
-/** -> { pump: a canvas, empty, full: pictures of a bucket, draw({ lever: 0 at rest .. 1 pressed down, water: 0..1 how strong, at: seconds }), leave() } */
-export async function pumpPictures() {
-    const [body, lever, empty, full] = await Promise.all(['farm/pump', 'farm/pump-lever', 'farm/bucket', 'farm/bucket-full'].map((art) => unpacked(artPath(art)).catch(() => null)));
-    const pump = sheet(SIZE), ctx = pump.getContext('2d'), painted = body && lever;
-    function draw({ lever: pressed, water, at }) {
-        ctx.clearRect(0, 0, SIZE, SIZE);
-        if (water > 0) pour(water, at);
-        if (painted) ctx.drawImage(body, 0, 0, SIZE, SIZE); else DRAWN.pump(ctx);
+/**
+ * roof: whether it stands under the sky; snow: whether some lies on it.
+ * -> { well: a canvas, full: the picture of a full bucket, draw(up): how far the bucket has come, 0: down in the shaft .. 1: at the axle; null: it has been taken off, above(): where it hangs then, share of the canvas, leave() }
+ */
+export async function wellPictures({ roof = true, snow = false } = {}) {
+    const load = async (address) => unpacked(await address).catch(() => null), [painted, water] = await Promise.all([load(addressIn('farm/well', snow && 'roof')), load(artPath('farm/bucket-full'))]);
+    const well = sheet(WIDE, HIGH), ctx = well.getContext('2d'), body = sheet(WIDE, HIGH), full = water ?? drawnBucket(true);
+    if (painted) body.getContext('2d').drawImage(painted, 0, 0, WIDE, HIGH); else drawnWell(body.getContext('2d'));
+    if (!roof) unroofed(body.getContext('2d'));
+    letGo(painted);
+    const wide = BUCKET * WIDE, high = (wide * (full.height || 1)) / (full.width || 1), { mouth: [x, y], reach, drum, end } = WELL;
+    const top = (drum[1] + HANGS) * HIGH, down = (y + reach[1]) * HIGH + 6; // the bucket's upper edge: at the axle, and where the rim hides it
+
+    function draw(up) {
+        ctx.clearRect(0, 0, WIDE, HIGH);
+        ctx.drawImage(body, 0, 0);
+        const at = up ?? 0, edge = down + (top - down) * at;
         ctx.save();
-        ctx.translate(PIVOT[0] * SIZE, PIVOT[1] * SIZE);
-        ctx.rotate(-SWING * (1 - pressed));
-        ctx.translate(-PIVOT[0] * SIZE, -PIVOT[1] * SIZE);
-        if (painted) ctx.drawImage(lever, 0, 0, SIZE, SIZE); else DRAWN.lever(ctx);
-        ctx.restore();
-    }
-    /** A clear stream with a few brighter threads that run down in it. */
-    function pour(water, at) {
-        const x = SPOUT.x * SIZE, [top, bottom] = [SPOUT.from * SIZE, SPOUT.to * SIZE], half = 11 * water;
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(x - half * 0.7, top);
-        ctx.quadraticCurveTo(x - half * 0.55, (top + bottom) / 2, x - half, bottom);
-        ctx.lineTo(x + half, bottom);
-        ctx.quadraticCurveTo(x + half * 0.55, (top + bottom) / 2, x + half * 0.7, top);
-        ctx.closePath();
-        ctx.fillStyle = 'rgb(168 208 224 / 0.86)';
-        ctx.fill();
+        ctx.beginPath(); // all that is seen over the front of the rim
+        ctx.rect(0, 0, WIDE, y * HIGH);
+        ctx.ellipse(x * WIDE, y * HIGH, reach[0] * WIDE, reach[1] * HIGH, 0, 0, Math.PI);
         ctx.clip();
-        Object.assign(ctx, { strokeStyle: 'rgb(244 251 255 / 0.9)', lineWidth: 2.4, lineCap: 'round' });
-        for (let i = 0; i < 6; i++) {
-            const y = top + (((at * 1.9 + i * 0.37) % 1) * 1.2 - 0.1) * (bottom - top), aside = x + (((i * 0.61) % 1) - 0.5) * half * 1.5;
-            ctx.beginPath(); ctx.moveTo(aside, y); ctx.lineTo(aside, y + 26); ctx.stroke();
-        }
+        stroke(ctx, 4, ROPE, [[drum[0], drum[1] + 0.02], [drum[0], up === null ? drum[1] + 0.06 : edge / HIGH + 0.03]]);
+        if (up !== null) ctx.drawImage(full, drum[0] * WIDE - wide / 2, edge, wide, high);
         ctx.restore();
+        const turn = Math.cos(at * TURNS * 2 * Math.PI + 0.5) * ARM; // the axle lies across the picture: its crank is seen going up and down
+        stroke(ctx, 8, IRON, [end, [end[0] + 0.03, end[1]], [end[0] + 0.03, end[1] + turn]]);
+        stroke(ctx, 13, WOOD, [[end[0] + 0.045, end[1] + turn], [end[0] + GRIP, end[1] + turn]]);
     }
-    draw({ lever: 0, water: 0, at: 0 });
-    return { pump, empty: empty ?? drawnBucket(false), full: full ?? drawnBucket(true), draw, leave() { for (const one of [body, lever, empty, full]) letGo(one); } };
+    draw(0);
+    return { well, full, draw, above: () => [drum[0], (top + high) / HIGH], leave() { letGo(water); } };
 }

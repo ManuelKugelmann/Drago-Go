@@ -1,4 +1,4 @@
-// A sum whose answer is laid down piece by piece (buckets at the pump, logs in the fire, ladles in the pot): whether so many are right, and what is said then. After a miss it is worked out, and the child puts right what lies there.
+// A sum whose answer is laid down piece by piece (buckets at the well, logs in the fire, ladles in the pot): whether so many are right, and what is said then. After a miss it is worked out, and the child puts right what lies there.
 import { emit } from '../events.js';
 import { again as shake, hop, right as cheer } from '../motion.js';
 import { READ_RIGHT, pause, toRead } from '../pause.js';
