@@ -1,9 +1,10 @@
 // Pictures that lie on a screen as they are (<img>), with snow on them while it lies outside. Each is worked out once, a few rows at a time, so that the page never waits for it, and kept as an address. How snow lies: winter.js, snow.js.
 import { artPath } from '../art.js';
+import { sizeOf } from '../unpacked.js';
 import { copyOf, snowOn } from './snow.js';
 import { roofSnow, snowPoint, whitenPoint } from './winter.js';
 
-const AT_ONCE_MS = 8, EAVES = 0.24; // a roof ends there at the latest, as a share of the picture's height
+const AT_ONCE_MS = 8, BAND = 24, EAVES = 0.24; // ms; rows; a roof ends there at the latest, as a share of the picture's height
 const kept = new Map(); // key -> promise of the address
 
 async function rowByRow(high, paint) {
@@ -16,14 +17,25 @@ async function rowByRow(high, paint) {
     }
 }
 
-/** Far hills: what is green there is white. */
-async function far(picture) {
-    const { canvas, ctx, width, height, all } = copyOf(picture);
-    let clear = false;
-    await rowByRow(height, (y) => { for (let i = y * width * 4, end = i + width * 4; i < end; i += 4) { clear ||= all.data[i + 3] < 255; whitenPoint(all.data, i); } });
-    ctx.putImageData(all, 0, 0);
+/** The points of a picture, a band of rows at a time: reading a whole painting would hold the page. paint(points, i, faces): one point; form: a second picture, stretched over the first. -> a canvas of the same size */
+async function inBands(picture, paint, form = null) {
+    const [width, height] = sizeOf(picture), sheet = () => Object.assign(document.createElement('canvas'), { width, height });
+    const canvas = sheet(), whole = canvas.getContext('2d'), [own, other] = [picture, form].map((one) => one && Object.assign(sheet(), { height: BAND }).getContext('2d', { willReadFrequently: true }));
+    let since = performance.now(), clear = false;
+    for (let top = 0; top < height; top += BAND) {
+        const read = (ctx, one) => { ctx.clearRect(0, 0, width, BAND); ctx.drawImage(one, 0, -top, width, height); return ctx.getImageData(0, 0, width, BAND); };
+        const band = read(own, picture), faces = form && read(other, form).data;
+        for (let i = 0, end = Math.min(BAND, height - top) * width * 4; i < end; i += 4) { clear ||= band.data[i + 3] < 255; if (band.data[i + 3]) paint(band.data, i, faces); }
+        whole.putImageData(band, 0, top);
+        if (performance.now() - since < AT_ONCE_MS) continue;
+        await new Promise((go) => { setTimeout(go); });
+        since = performance.now();
+    }
     return Object.assign(canvas, { solid: !clear });
 }
+
+/** Far hills: what is green there is white. */
+const far = (picture) => inBands(picture, whitenPoint);
 
 const LEFT = 0.35; // of its own colour, or the land looks as if it were drawn with a pencil
 function palePoint(points, i) {
@@ -36,20 +48,7 @@ function palePoint(points, i) {
 
 /** A painted place whose form is known (deep/…-shape): snow lies on what faces up, roofs and paving. land: hills, trees and fields are paled first, as hardly anything green stays there. */
 async function place(picture, art, land = false) {
-    const shape = await loaded(artPath(`${art}-shape`)), { canvas, ctx, width, height, all } = copyOf(picture);
-    ctx.drawImage(shape, 0, 0, width, height);
-    const faces = ctx.getImageData(0, 0, width, height).data;
-    let clear = false;
-    await rowByRow(height, (y) => {
-        for (let i = y * width * 4, end = i + width * 4; i < end; i += 4) {
-            clear ||= all.data[i + 3] < 255;
-            if (!all.data[i + 3]) continue;
-            if (land) palePoint(all.data, i);
-            snowPoint(all.data, i, faces[i + 1] / 127.5 - 1);
-        }
-    });
-    ctx.putImageData(all, 0, 0);
-    return Object.assign(canvas, { solid: !clear });
+    return inBands(picture, (points, i, faces) => { if (land) palePoint(points, i); snowPoint(points, i, faces[i + 1] / 127.5 - 1); }, await loaded(artPath(`${art}-shape`)));
 }
 /** What has a roof: snow lies on that only, and what is under it stays as it is. */
 async function roof(picture) {
