@@ -5,6 +5,7 @@
 // drawn cell by cell.
 import './path.css';
 import '../../kit/weighed.css';
+import { LEG } from '../../data/legs.js';
 import { fitWords } from '../../fit-words.js';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, count as countTo, fly, land, right } from '../../motion.js';
@@ -17,8 +18,9 @@ const BACK = 110; // ms a cell when a wrong way rolls back
 const DRAWN = 280; // ms a cell when a right way is shown
 const SHOWN = 5000; // ms to look at the way shown; a tap goes on earlier
 
-export function start(stage, { friend, grade, random, say, glad, watch, finish, teach }) {
-    const round = newRound({ grade, random });
+export function start(stage, { friend, grade, random, say, glad, watch, finish, teach, leg = false }) {
+    const many = leg ? 1 : BOARDS; // as a leg of a way it is one board: found, the way goes on
+    const round = newRound({ grade, random, many });
     let current = 0, found = 0, tries = 0, way = [0], locked = false, drawing = false;
     let missed = false; // the line under the board says why the last way was wrong, until the next step
     let jumped = false; // the line above says "Nur zum Nachbarfeld!", until the next step
@@ -35,7 +37,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         <p class="path-why sheet weighed" aria-live="polite"></p>
         <button type="button" class="secondary path-again act">Von vorn</button>`;
     const $ = (selector) => screen.querySelector(selector);
-    const tried = lights(BOARDS * TRIES, TRIES); // a string for every board, a lamp for every try
+    const tried = lights(many * TRIES, TRIES); // a string for every board, a lamp for every try
     $('.path-dots').append(tried.node);
     const grid = $('.path-board'), line = $('.path-line'), why = $('.path-why');
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -62,7 +64,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         countTo(now.querySelector('b'), sums ? totalOf(board, way) : way.length, { ms: 300 });
     }
 
-    const count = () => `Weg ${current + 1} von ${BOARDS}`;
+    const count = () => (leg ? LEG.path : `Weg ${current + 1} von ${BOARDS}`);
 
     // the ring is on the lamp of the try that is on now; what the lamps show is said in words as well
     function drawTries() {
@@ -95,7 +97,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         $('.path-ask').textContent = board.prompt;
         fitWords($('.path-ask'));
         const first = current === 0;
-        say(first ? `${count()}. ${GOAL_LINE}` : count());
+        say(first && !leg ? `${count()}. ${GOAL_LINE}` : count());
         tell(first && !teach.active ? 'Bei den Seerosen wird dein Weg geprüft.' : '');
         teach.steps(() => [
             { on: $('.path-goal'), line: 'Auf dem Zettel steht, was dein Weg ergeben soll.' },
@@ -125,8 +127,8 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
     function next() {
         unlock();
         current += 1;
-        if (current < BOARDS) return show();
-        const won = isWon(found);
+        if (current < many) return show();
+        const won = isWon(found, leg ? many : undefined);
         finish(won, won ? undefined : lostLine(found, friend.name));
     }
 

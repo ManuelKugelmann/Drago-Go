@@ -52,14 +52,15 @@ export function start(stage, context) {
     const { memory = {} } = context;
     if (memory.round) return play(root, context, memory.round); // "Nochmal": the same bridge, as it was left
     return load(DONE_KEY, 0).catch(() => 0).then(async (stored) => {
-        const built = Number(stored) || 0, others = crossingFor(built) === 'walk' ? await companyOf(context.friend, built).catch(() => []) : []; // who walks behind the dragon on foot
+        const built = Number(stored) || 0, others = context.leg || crossingFor(built) === 'walk' ? await companyOf(context.friend, built).catch(() => []) : []; // who walks behind the dragon on foot
         return root.isConnected ? play(root, context, { ...newRound(context, built), others }) : null;
     });
 }
 
-function newRound({ friend, grade, random, fresh }, built) {
-    const crossing = crossingFor(built), { subject } = friend, closed = closedTopics(), work = workFor(built, canBill(grade, closed)); // work: what a cart round asks (rules.js)
-    const levels = work === 'budget' ? budgetRound({ random, fresh, pieces: piecesFor(grade), steel: sellsSteel(grade, built) }) : roundFor({ grade, built, random, fresh, bridges: bridgesFor(crossing) });
+// leg: one bridge on a way that is walked (data/legs.js), as hard as the child's rounds are by now
+function newRound({ friend, grade, random, fresh, leg = false }, built) {
+    const crossing = leg ? 'walk' : crossingFor(built), { subject } = friend, closed = closedTopics(), work = leg ? null : workFor(built, canBill(grade, closed)); // work: what a cart round asks (rules.js)
+    const levels = work === 'budget' ? budgetRound({ random, fresh, pieces: piecesFor(grade), steel: sellsSteel(grade, built) }) : roundFor({ grade, built, random, fresh, bridges: leg ? 1 : bridgesFor(crossing) });
     const shift = integer(random, 0, 5); // which way of writing and load a round begins with; its bridges take turns from there
     // what the trains of this round carry, the heaviest first: a lighter one then gets a smaller number
     const weights = [];
@@ -77,7 +78,7 @@ function newRound({ friend, grade, random, fresh }, built) {
     return { sites, at: 0, falls: 0, here: 0, crossing, work, novel: isNovel(built, work), girder: work === 'budget' && showsGirder(grade, built) }; // falls: splashes in this round, here: at this bridge
 }
 
-function play(root, { friend, grade, random, say, finish, count: inBubble = () => {}, memory = {}, teach = NO_TEACH, time = 'day' }, round) {
+function play(root, { friend, grade, random, say, finish, count: inBubble = () => {}, memory = {}, teach = NO_TEACH, time = 'day', leg = false }, round) {
     root.innerHTML = `
         <canvas class="builder-view"></canvas>
         <button type="button" class="builder-go act"></button>`;
@@ -87,7 +88,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     const there = new Promise((done) => { seen = done; });
     const way = lights(round.sites.length); // a lamp for every bridge of the round
     way.node.classList.add('builder-dots');
-    inBubble(way.node); // in the bubble's lower edge
+    if (round.sites.length > 1) inBubble(way.node); // in the bubble's lower edge; one bridge alone needs no lamp
     const bubble = root.closest('.game')?.querySelector('.game-say');
     let scene = null, view = null, moving = null, stripped = '', wanted = { size: 0, sharp: '' }, signs = 0; // signs: px from the top that the bubble takes
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
@@ -107,7 +108,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
         fit();
         changed();
         const { level } = site, here = !level.when || level.when.includes(round.crossing) ? level.say : TEXT.comes[round.crossing][round.at % TEXT.comes[round.crossing].length];
-        if (!help()) say(laidPlanks(site).length ? TEXT.again : round.at === 0 ? TEXT.bridges(round.sites.length, here) : here);
+        if (!help()) say(laidPlanks(site).length ? TEXT.again : round.at === 0 && round.sites.length > 1 ? TEXT.bridges(round.sites.length, here) : here);
         teach.steps(() => (weighing() || docked() ? [] : [{ line: TEXT.steps.planks }, ...(TEXT.steps[round.work === 'budget' ? 'budget' : round.crossing] ? [{ line: TEXT.steps[round.work === 'budget' ? 'budget' : round.crossing] }] : []), { on: go, line: TEXT.steps.go }]));
         guideOn();
     }
@@ -455,8 +456,8 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
             round.here = 0;
             if (round.at < round.sites.length) return moveOn();
             memory.round = null;
-            update(DONE_KEY, 0, (built) => (Number(built) || 0) + 1).catch(() => {});
-            const { asked, right } = tallyOf(round.sites), won = right >= neededOf(asked);
+            if (!leg) update(DONE_KEY, 0, (built) => (Number(built) || 0) + 1).catch(() => {}); // a leg is no round: what crosses next stays as it was
+            const { asked, right } = tallyOf(round.sites), won = leg || right >= neededOf(asked); // on a way, across is across
             return finish(won, won ? TEXT.won(friend.name, round.sites.length) : TEXT.held(right, asked, neededOf(asked)));
         }
         round.here += 1;
