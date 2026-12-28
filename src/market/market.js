@@ -2,7 +2,6 @@
 // grade (deals.js). There is no money of the game's own: what is left when the child goes becomes stars. The place: layout.js, stall.js, till.js.
 import './market.css';
 import { hangAmbient } from '../ambient/hang.js';
-import { artPath } from '../art.js';
 import { element } from '../base/dom.js';
 import { START_FOOD, addFood } from '../care/food.js';
 import { gather as putIn, spend, validMaterials } from '../care/materials.js';
@@ -21,6 +20,8 @@ import { topScreenLately } from '../back.js';
 import { addStars } from '../garden/earn.js';
 import { createLearner } from '../home/learner.js';
 import { appear, pictures } from '../kit/appear.js';
+import { hazeOver } from '../kit/haze.js';
+import { hangUp } from '../kit/snowy.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
@@ -68,7 +69,7 @@ export async function openMarket({ friend, grade }) {
         /** Another dragon sells there every day. */
         function setUp(which) {
             const species = pickSpecies((day * 0.381966 + names.indexOf(which) / names.length) % 1);
-            return createStall({ name: which, seller: { dragon: { id: `market-${which}`, seed: day, species: species.id, category: species.category }, growth: 0.5 }, place: { name: 'town', much: LIGHTS[time].thrown }, onTake: take, onWalk: walkOver });
+            return createStall({ name: which, seller: { dragon: { id: `market-${which}`, seed: day, species: species.id, category: species.category }, growth: 0.5 }, place: { name: 'town', much: LIGHTS[time].thrown }, onTake: take, onWalk: walkOver, snowy: isWinter(sky) });
         }
         const till = createTill({ kinds: level.till, onSell: sell, onHelp: lend, onPay: pay, onBack: putBack });
         const weighing = createWeighing({
@@ -235,15 +236,17 @@ export async function openMarket({ friend, grade }) {
             rest();
         }
         const layers = [];
+        let painted = null; // a promise: the square can be seen
         function lay() {
             const next = layoutOf(screen.clientWidth, screen.clientHeight, name), first = place?.across !== next.across;
             place = next;
             screen.classList.toggle('across', place.across);
             if (first) {
                 stopMoving();
-                layers.splice(0, layers.length, ...place.square.arts.map((art) => Object.assign(element('img', 'market-layer'), { src: artPath(art), alt: '' })));
-                square.replaceChildren(...layers);
-                const { wide, high } = place.across ? SQUARE.across : SQUARE.upright;
+                const { arts, wide, high, horizon } = place.across ? SQUARE.across : SQUARE.upright, haze = hazeOver(sky, horizon / high, 0.45);
+                layers.splice(0, layers.length, ...arts.map(() => Object.assign(element('img', 'market-layer'), { alt: '' })));
+                square.replaceChildren(...layers, ...(haze ? [haze] : []));
+                painted = Promise.all(layers.map((layer, i) => hangUp(layer, arts[i], isWinter(sky) && 'place')));
                 stopMoving = hangAmbient(square, place.across ? 'game-market-wide' : 'game-market', { size: [wide, high] });
             }
             px(square, place.square);
@@ -282,7 +285,7 @@ export async function openMarket({ friend, grade }) {
         lay();
         watcher.observe(screen);
         rest();
-        appear(screen, Promise.all([stall.ready, pictures([...place.square.arts, 'market/table'])])).then(() => { if (!over) loop.start(); });
+        appear(screen, Promise.all([stall.ready, painted, pictures(['market/table'])])).then(() => { if (!over) loop.start(); });
         says.addEventListener('click', () => { if (!deal) says.hidden = true; });
 
         function leave() {

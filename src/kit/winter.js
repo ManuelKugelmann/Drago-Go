@@ -13,6 +13,7 @@ const brightness = (points, i) => (0.3 * points[i] + 0.59 * points[i + 1] + 0.11
 
 /** Lays snow on one point of a thing, in place. points: 0..255, four a point; i: its first; up: how much it faces up, -1..1; edge: how near it is under an upper edge, 0..1; frost: how much of its own colour is gone, 0..1. */
 export function snowPoint(points, i, up, edge = 0, frost = 0) {
+    if (up <= FACES[0] && !edge && !frost) return; // most of a wall: nothing changes
     const bright = brightness(points, i), lies = Math.max(share(FACES[0], FACES[1], up), edge) * COVERS;
     for (let c = 0; c < 3; c++) {
         const own = points[i + c] + (bright * SNOW[c] * 265 - points[i + c]) * frost;
@@ -32,6 +33,11 @@ export const footSnow = (x, y) => share(FOOT[0], FOOT[1], y + 0.03 * Math.sin(x 
 
 /** The same for a point of far hills and meadows: what is green there is white, in its own light and shade; sky, clouds and trunks stay. */
 export function whitenPoint(points, i) {
+    if (points[i + 1] <= points[i + 2]) return; // sky and water: no green in it
     const green = share(0, 22, points[i + 1] - points[i + 2]) * share(34, 8, points[i] - points[i + 1]), white = 0.5 + 0.62 * brightness(points, i);
     for (let c = 0; c < 3; c++) points[i + c] += (Math.min(255, SNOW[c] * white * 255) - points[i + c]) * green * 0.92;
 }
+
+const ROOF = 0.062; // so deep it lies on a roof, as a share of the picture's height
+/** How much snow lies on a roof, 0..1, thinner and thicker along it. x: share of the picture's width; under: how far below the roof's upper edge, as a share of its height. */
+export const roofSnow = (x, under) => { const deep = ROOF * (1 + 0.28 * Math.sin(x * 23) + 0.2 * Math.sin(x * 57 + 2)); return share(deep, deep * 0.72, under); };

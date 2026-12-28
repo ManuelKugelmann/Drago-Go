@@ -17,6 +17,8 @@ import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { createLearner } from '../home/learner.js';
 import { appear, pictures } from '../kit/appear.js';
+import { hazeOver } from '../kit/haze.js';
+import { addressIn, hangUp } from '../kit/snowy.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
@@ -52,11 +54,17 @@ export async function openStation({ friend, grade }) {
         hangLights(screen, { place: light.place, dragon: light.dragon, things: light.things });
         screen.dataset.time = time;
 
-        hills.append(...[[HILLS.art, 'market-layer'], [HILLS.near, 'station-near']].map(([art, name]) => Object.assign(element('img', name), { src: artPath(art), alt: '' })));
+        const lies = isWinter(sky), haze = hazeOver(sky, HILLS.horizon / HILLS.high), painted = [[HILLS.art, 'market-layer', lies && 'far'], [HILLS.near, 'station-near', false]].map(([art, name, how]) => {
+            const layer = Object.assign(element('img', name), { alt: '' });
+            hills.append(layer);
+            return hangUp(layer, art, how);
+        });
+        if (haze) hills.append(haze);
         const spot = element('div', 'station-thing station-dragon'), train = element('div', 'station-thing station-train');
         train.append(...[['mirror', 'engine'], ['mirror station-glow', 'engine-glow'], ['engine', 'engine'], ['glow', 'engine-glow']].map(([name, art]) => Object.assign(element('img', `station-${name}`), { src: artPath(`station/${art}`), alt: '' })));
-        const things = { platform: element('div', 'station-thing station-platform'), clock: createClock(journey.now), board: createBoard(journey, picked), dragon: spot, rails: element('div', 'station-thing station-rails'), train };
+        const things = { platform: element('div', 'station-thing station-platform'), clock: createClock(journey.now), board: createBoard(journey, picked, isWinter(sky)), dragon: spot, rails: element('div', 'station-thing station-rails'), train };
         world.append(...Object.values(things));
+        if (lies) painted.push(Promise.resolve(addressIn('market/platform', 'thing')).then((address) => { things.platform.style.backgroundImage = `url(${address})`; }));
         screen.append(hills, world, front, header, says, ticket);
         document.body.append(screen);
         const live = friend ? mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right', look: 'child', place: { name: 'river', much: LIGHTS[time].thrown } }) : null;
@@ -152,7 +160,7 @@ export async function openStation({ friend, grade }) {
         paint(0);
         watcher.observe(screen);
         go();
-        appear(screen, pictures([HILLS.art, HILLS.near, 'market/platform', 'market/board', 'market/clock-face', 'station/engine'])).then(() => { if (!over) loop.start(); });
+        appear(screen, Promise.all([...painted, pictures(['market/platform', 'market/board', 'market/clock-face', 'station/engine'])])).then(() => { if (!over) loop.start(); });
 
         function leave(there) {
             if (over) return;

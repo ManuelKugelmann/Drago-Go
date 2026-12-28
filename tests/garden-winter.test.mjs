@@ -6,7 +6,7 @@ import { LIGHTS } from '../src/data/light.js';
 import { BEHIND, WINTER_PLANTS, drawnLayers } from '../src/garden/landscape.js';
 import { WILD_PLANTS, sceneSvg } from '../src/garden/scene.js';
 import { GROWN, WITHERED, winterArt } from '../src/garden/winter.js';
-import { footSnow, isWinter, snowPoint, strawPoint, whitenPoint, winterLight } from '../src/kit/winter.js';
+import { footSnow, isWinter, roofSnow, snowPoint, strawPoint, whitenPoint, winterLight } from '../src/kit/winter.js';
 import { FAIR, WEATHERS } from '../src/map/weather.js';
 
 const there = (art) => existsSync(new URL(`../public/art/${art}.webp`, import.meta.url));
@@ -55,4 +55,10 @@ test('a plant that has withered is not there', () => {
 test('the day keeps its light, evening and night have their own', () => {
     assert.equal(winterLight('day'), LIGHTS.day);
     for (const time of ['dusk', 'night']) assert.ok(winterLight(time).place.length === 4 && winterLight(time).dragon && winterLight(time).place !== LIGHTS[time].place);
+});
+
+test('on a roof snow lies along the upper edge, now thicker, now thinner, and ends well above the eaves', () => {
+    const ends = Array.from({ length: 100 }, (_, i) => Array.from({ length: 200 }, (_, k) => k / 1000).find((under) => roofSnow(i / 100, under) === 0));
+    for (let i = 0; i < 100; i++) assert.equal(roofSnow(i / 100, 0), 1);
+    assert.ok(Math.min(...ends) > 0.02 && Math.max(...ends) < 0.12 && Math.max(...ends) - Math.min(...ends) > 0.03, `${Math.min(...ends)} ${Math.max(...ends)}`);
 });

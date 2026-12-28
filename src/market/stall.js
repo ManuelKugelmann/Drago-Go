@@ -2,6 +2,7 @@
 // Where what stands: layout.js; what it deals in: data/market.js.
 import { hangAmbient } from '../ambient/hang.js';
 import { artPath } from '../art.js';
+import { hangUp } from '../kit/snowy.js';
 import { element } from '../base/dom.js';
 import { thingPicture } from '../clear/material.js';
 import { GOODS, MARKET, STALLS, WEIGHED } from '../data/market.js';
@@ -49,11 +50,12 @@ function arrowTo([name, { x, y, turn }], onWalk) {
     return button;
 }
 
-/** name: of STALLS; seller: { dragon, growth }; place: for its colours (dragons/canvas.js); onTake(good), onWalk(to): the arrow to that neighbour was tapped. -> { node, live: the dragon behind the counter, price(text or null), heap(good): its button, ready, stop() } */
-export function createStall({ name, seller, place, onTake, onWalk }) {
+/** name: of STALLS; seller: { dragon, growth }; place: for its colours (dragons/canvas.js); onTake(good), onWalk(to): the arrow to that neighbour was tapped; snowy: snow lies on its roof. -> { node, live: the dragon behind the counter, price(text or null), heap(good): its button, ready, stop() } */
+export function createStall({ name, seller, place, onTake, onWalk, snowy = false }) {
     const { goods } = STALLS[name], { places, price, arrows } = ROW[name];
     const node = element('div', `market-stall market-stall-${name}`), stands = element('div', 'market-seller'), laid = element('canvas', 'market-fruit'), board = element('div', 'market-price'), says = element('span', ''), heaps = new Map();
-    const back = layer(`market/${name}-back`, 'market-layer'), front = layer(`market/${name}`, 'market-layer'), rims = RIMS[name] ? [layer(RIMS[name], 'market-rims')] : [], lantern = layer('things/lantern', 'market-lantern');
+    const back = layer(`market/${name}-back`, 'market-layer'), front = Object.assign(element('img', 'market-layer'), { alt: '', draggable: false }), rims = RIMS[name] ? [layer(RIMS[name], 'market-rims')] : [], lantern = layer('things/lantern', 'market-lantern');
+    const roofed = hangUp(front, `market/${name}`, snowy && 'roof');
     if (price) board.style.left = part(price, STALL.wide); else board.hidden = true;
     board.append(layer('market/price', 'market-layer'), says);
     board.setAttribute('role', 'status');
@@ -73,7 +75,7 @@ export function createStall({ name, seller, place, onTake, onWalk }) {
         node, live,
         price(text) { says.textContent = text ?? ''; },
         heap: (id) => heaps.get(id),
-        ready: Promise.allSettled([...[back, front, ...rims].map((picture) => picture.decode()), fill(laid, goods, places)]),
+        ready: Promise.allSettled([roofed, ...[back, ...rims].map((picture) => picture.decode()), fill(laid, goods, places)]),
         stop() { live.destroy(); dark(); node.remove(); },
     };
 }

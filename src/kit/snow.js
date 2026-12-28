@@ -5,7 +5,8 @@ import { footSnow, snowPoint, strawPoint, whitenPoint } from './winter.js';
 
 const CAP = 0.045, FROST = 0.45, TIPS = 0.35; // so deep it lies on every upper edge, as a share of the height; how much of its colour what grows loses; so much of the cap thin blades carry
 
-function copyOf(picture) {
+/** -> a canvas with the picture on it, and its points */
+export function copyOf(picture) {
     const [width, height] = sizeOf(picture), canvas = Object.assign(document.createElement('canvas'), { width, height }), ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(picture, 0, 0, width, height);

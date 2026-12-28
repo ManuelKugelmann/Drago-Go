@@ -1,0 +1,4 @@
+/* Fog and an overcast sky over a painting that lies there flat (haze.js): thickest at the horizon, thin near the child. Its colour is that of the air in encounter/light.js; the light of the hour lies on it with the painting. */
+.haze { position: absolute; z-index: -1; inset: 0; pointer-events: none; background:
+    linear-gradient(rgb(219 227 235 / calc(0.72 * var(--fog))), rgb(219 227 235 / calc(0.84 * var(--fog))) var(--horizon), rgb(219 227 235 / 0)),
+    linear-gradient(rgb(198 206 216 / calc(0.8 * var(--grey))), rgb(206 213 221 / calc(0.62 * var(--grey))) calc(var(--horizon) * 0.55), rgb(206 213 221 / 0) var(--horizon)); }
