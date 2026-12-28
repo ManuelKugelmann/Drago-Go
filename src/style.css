@@ -509,12 +509,12 @@ body:has(> [role='dialog']) { overflow: hidden; }
     .dragon-marker > * { animation: none; }
 }
 
-/* "Standort einschalten": on the map while the child plays without the location. */
+/* "Standort einschalten": on the map while the child plays without the location; under the line at the top, as messages and the dragons' calls lie at the bottom. */
 .map-locate {
     z-index: 3;
     position: absolute;
     right: 12px;
-    bottom: calc(env(safe-area-inset-bottom) + 128px);
+    top: calc(max(12px, env(safe-area-inset-top)) + 68px);
     min-height: 48px;
     padding: 0 16px;
     font-size: 15px;
