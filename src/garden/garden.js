@@ -217,9 +217,9 @@ export async function openGarden() {
         const riddles = createAsk({
             host: screen, subject: 'maths', grade,
             own(id) {
-                const { question, answer, choices, why } = natureQuestion({ work: STEPS.find((step) => step.id === id).asks, grade, random: Math.random, seen });
+                const { question, answer, choices, why, chapter } = natureQuestion({ work: STEPS.find((step) => step.id === id).asks, grade, random: Math.random, seen });
                 update('farm', null, (all) => ({ ...validFarm(all, Date.now()), seen })).catch((error) => console.warn(error));
-                return { text: question, answers: choices, right: choices.indexOf(answer), key: question, why };
+                return { text: question, answers: choices, right: choices.indexOf(answer), key: question, why, chapter };
             },
             onAnswer(id, right) { if (right) { guide.cheer(); solved().catch((error) => console.warn(error)); } else guide.think(); },
             done: () => { if (choosing) ask(choosing); },

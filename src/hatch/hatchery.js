@@ -19,8 +19,8 @@ export async function createHatchery({ load, update }) {
         wonIn: (game) => (egg.nest || game === 'dig' ? EGG_TEXT.won[game] ?? '' : ''),
         /** A question about eggs and hatching, the next one about stones and minerals, as clear/ask.js wants it. */
         question(grade) {
-            const { question, answer, choices, why } = natureQuestion({ work: asked++ % 2 ? 'minerals' : 'hatching', grade, random: Math.random, seen });
-            return { text: question, answers: choices, right: choices.indexOf(answer), key: question, why };
+            const { question, answer, choices, why, chapter } = natureQuestion({ work: asked++ % 2 ? 'minerals' : 'hatching', grade, random: Math.random, seen });
+            return { text: question, answers: choices, right: choices.indexOf(answer), key: question, why, chapter };
         },
         /** The ember of one crystal goes into it. */
         async give(now) { egg = await update('egg', null, (stored) => warmed(stored, EGG.crystal, now)); },

@@ -30,7 +30,7 @@ function asWritten({ text, answers, right, entry, signs = null, chapter = null }
 
 /**
  * host: what it lies in. subject: of the dragon that asks; grade: the child's. onAnswer(id, right): at once, before it is shown.
- * own(id): another question than one of its subject, { text, answers, right, key, why: said after the answer, typed: its answer is a number to be written, signs: keys beside the digits, [','] }, or null;
+ * own(id): another question than one of its subject, { text, answers, right, key, why: said after the answer, chapter: of the exercise book, typed: its answer is a number to be written, signs: keys beside the digits, [','] }, or null;
  *   instead of answers and right also { entry: how it is written (tasks/entry.js), shown: the whole sum, how: worked out, said after a miss, chapter }.
  * -> { open(id), at(), offer(text, ways, box): see there, place({ x, y, height }: the dragon on the screen, top: so far down hangs something), close(), drop() }; done(id): the right answer was seen
  */
@@ -119,8 +119,9 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         if (one.entry) drawWritten(board, one.entry, { texts: one.entry.numbers, at: 0 }, { right: true, onPick() {} });
         shown.classList.add('right');
         for (const other of row.children) if (other !== shown) other.disabled = true;
-        if (!right) practice.missed(one.task?.chapter, dayOf(Date.now()));
-        else if (one.task?.chapter) { practice.right(one.task.chapter, { first: !one.missed, day: dayOf(Date.now()) }); emit('task:right', { chapter: one.task.chapter }); }
+        const chapter = one.task?.chapter ?? one.chapter, day = dayOf(Date.now());
+        if (!right) practice.missed(chapter, day);
+        else if (chapter) { practice.right(chapter, { first: !one.missed, day }); emit('task:right', { chapter }); }
         onAnswer(id, right);
         question.classList.toggle('answered', question.children.length > 1);
         if (right) {

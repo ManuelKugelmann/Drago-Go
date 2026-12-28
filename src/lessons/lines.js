@@ -1,6 +1,7 @@
 // What stands on the pages of the exercise book (lessons.js): a line for every chapter of a subject, and what a chapter teaches. Pure.
 import { MORE_WORDS } from '../data/english.js';
 import { LESSONS } from '../data/lessons.js';
+import { NATURE_CHAPTERS, NATURE_NAME, NATURE_SUBJECT, OLDER_FROM } from '../data/natureLessons.js';
 import { ADJECTIVES, NOUNS, VERBS } from '../data/words.js';
 import { LAMPS, chaptersOf, lampsOf } from '../tasks/chapters.js';
 import { answeredText, questionText, whyText } from '../tasks/question.js';
@@ -30,8 +31,11 @@ const byGerman = new Map([...MORE_WORDS.flat(), ...NOUNS, ...VERBS, ...ADJECTIVE
 /** The words of a chapter: [{ de, other: in its language }], none in a chapter that is no list of words. */
 export const wordsOf = ({ subject, words }) => (words ?? []).map((de) => ({ de, other: byGerman.get(de)[FIELD[subject]] }));
 
+const partOf = (grade) => (grade < OLDER_FROM ? 'primary' : 'older');
 /** The steps in which a dragon explains it. */
-export const stepsOf = ({ kind }) => LESSONS[kind] ?? [];
+export const stepsOf = ({ subject, kind }, grade) => (subject === NATURE_SUBJECT ? NATURE_CHAPTERS[kind][partOf(grade)] : LESSONS[kind] ?? []);
+/** What stands on the book about nature. */
+export const natureName = (grade) => NATURE_NAME[partOf(grade)];
 
 const EXAMPLES = 2, DRAWS = 12;
 

@@ -1,6 +1,7 @@
 // The chapters of a school year: every kind of task a grade asks, and the words of a foreign language in groups. How full a chapter is says how often the child has been
 // right in it. Pure; src/storage/chapters.js keeps it on the device.
 import { LANGUAGE_BY_GRADE } from '../data/curriculum.js';
+import { NATURE_CHAPTERS, NATURE_SUBJECT } from '../data/natureLessons.js';
 import { KIND_NAMES } from '../data/topics.js';
 import { MATHS, levelOf, topicsOf } from './topics.js';
 import { isWords, unitsOf } from './units.js';
@@ -10,9 +11,10 @@ export const FULL = 20, LAMPS = 5;
 
 /**
  * -> [{ id, subject, kind, name, topic: the id of the topic of this year it is (tasks/topics.js), or null; words: the German words of a chapter of words, else null }], in the order of
- * the curriculum: first what is new this year, then what is practised from before, then the words
+ * the curriculum: first what is new this year, then what is practised from before, then the words. NATURE_SUBJECT: the same chapters in every grade, no dragon asks them by itself
  */
 export function chaptersOf(subject, grade) {
+    if (subject === NATURE_SUBJECT) return Object.entries(NATURE_CHAPTERS).map(([kind, { name }]) => ({ id: `${subject}:${kind}`, subject, kind, name, topic: null, words: null }));
     const level = levelOf(subject, grade);
     if (!level || (subject !== MATHS && !LANGUAGE_BY_GRADE[subject])) return [];
     const topics = topicsOf(subject, grade), kinds = Object.keys(level.kinds).filter((kind) => !isWords(kind));

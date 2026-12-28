@@ -94,9 +94,9 @@ export async function openFarm({ friend, grade }) {
         function questionOf(id) {
             const { asks } = isSite(id) ? BUILDS[id] : bedAt(farm, id, now());
             if (!asks) return null;
-            const { question, answer, choices, why } = natureQuestion({ work: wet && !isSite(id) && Math.random() < OF_THE_WEATHER ? 'weather' : asks, grade, random: Math.random, seen: farm.seen }), { seen } = farm;
+            const { question, answer, choices, why, chapter } = natureQuestion({ work: wet && !isSite(id) && Math.random() < OF_THE_WEATHER ? 'weather' : asks, grade, random: Math.random, seen: farm.seen }), { seen } = farm;
             update('farm', null, (all) => ({ ...validFarm(all, now()), seen })).catch((error) => console.warn(error));
-            return { text: question, answers: choices, right: choices.indexOf(answer), key: question, why };
+            return { text: question, answers: choices, right: choices.indexOf(answer), key: question, why, chapter };
         }
 
         const lookOf = (id) => {

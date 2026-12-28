@@ -85,6 +85,8 @@
     filter: drop-shadow(0 3px 3px rgb(10 6 2 / 0.6)) brightness(0.8);
     transition: translate 0.25s, filter 0.25s;
 }
+.lessons-shelf .school-book[data-book='nature'] { --cloth: #74587f; }
+.lessons-shelf .school-book[data-book='nature']::before { filter: hue-rotate(75deg) saturate(0.5) brightness(0.94); } /* the blue cover, dyed */
 .lessons-shelf .school-book::after { content: ''; position: absolute; inset: -4px; } /* a finger is wider than a small book */
 .lessons-shelf .school-book[hidden] { display: none; }
 .lessons-shelf .school-book[aria-pressed='true'] { translate: 0 -10px; filter: drop-shadow(0 7px 5px rgb(10 6 2 / 0.6)); } /* the one that is open is drawn out */

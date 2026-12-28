@@ -6,6 +6,7 @@ import './lessons.css';
 import { hangAmbient } from '../ambient/hang.js';
 import { element } from '../base/dom.js';
 import { SUBJECTS } from '../data/dragons.js';
+import { NATURE_SUBJECT } from '../data/natureLessons.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { lights } from '../kit/lights.js';
 import { arrive } from '../motion.js';
@@ -16,7 +17,8 @@ import { asked, closed, practice } from '../storage/learned.js';
 import { stagesNow } from '../storage/topics.js';
 import { LAMPS } from '../tasks/chapters.js';
 import { newTask } from '../tasks/tasks.js';
-import { SAYS, examplesOf, linesOf, stepsOf, wordsOf } from './lines.js';
+import { drawable } from '../tasks/nature.js';
+import { SAYS, examplesOf, linesOf, natureName, stepsOf, wordsOf } from './lines.js';
 
 const ROW_PX = 52, PLACE = 'deep/library-behind', PAINTED = [768, 1344];
 const large = (name) => name[0].toUpperCase() + name.slice(1);
@@ -31,8 +33,8 @@ function lamps(number) {
 function piecesOf(chapter, grade) {
     const words = wordsOf(chapter);
     if (words.length) return words.map(({ de, other }) => { const row = element('p', 'lessons-word'); row.append(element('span', '', de), element('b', '', other)); return row; });
-    const steps = stepsOf(chapter).map((text) => element('p', 'lessons-step', text));
-    const examples = examplesOf(() => newTask({ grade, random: Math.random, closed: closed(), only: chapter })).map(({ text, answer, why }) => {
+    const steps = stepsOf(chapter, grade).map((text) => element('p', 'lessons-step', text));
+    const examples = examplesOf(() => newTask({ grade, random: Math.random, closed: closed(), only: drawable(chapter) })).map(({ text, answer, why }) => {
         const piece = element('div', 'lessons-example'), sum = element('p', '', text);
         if (answer) sum.append(' ', element('b', '', answer));
         piece.append(sum, element('small', '', why));
@@ -44,7 +46,8 @@ function piecesOf(chapter, grade) {
 /** friend: the dragon that learns along. practise(chapter): asks tasks of it, resolves when the child has enough. Resolves when the book is closed. */
 export async function openLessons({ friend, grade, practise }) {
     let stageOf = await stagesNow(grade);
-    const subjects = Object.keys(SUBJECTS).filter((id) => asked(id) === id && linesOf(id, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }).length);
+    const subjects = Object.keys(SUBJECTS).filter((id) => asked(id) === id && linesOf(id, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }).length).concat(NATURE_SUBJECT);
+    const nameOf = (id) => SUBJECTS[id]?.name ?? natureName(grade);
 
     return new Promise((done) => {
         const screen = element('div', 'lessons moves');
@@ -56,7 +59,7 @@ export async function openLessons({ friend, grade, practise }) {
             <header class="top-signs"><h2 class="hanging-sign">Schulheft</h2><button type="button" class="lessons-close secondary">Zurück</button></header>
             <div class="lessons-book"><div class="page"><h3></h3><div class="lessons-text"></div></div><p class="page-number" role="status"></p></div>
             <div class="lessons-dragon" aria-hidden="true"></div>
-            <div class="lessons-shelf">${subjects.map((id) => `<button type="button" class="school-book" data-book="${id}" aria-label="${SUBJECTS[id].name}"></button>`).join('')}
+            <div class="lessons-shelf">${subjects.map((id) => `<button type="button" class="school-book" data-book="${id}" aria-label="${nameOf(id)}"></button>`).join('')}
                 <button type="button" class="lessons-do" hidden>Üben</button></div>`;
         screen.style.setProperty('--many', subjects.length);
         const $ = (selector) => screen.querySelector(selector), page = $('.page'), text = $('.lessons-text'), title = $('.page h3');
@@ -73,7 +76,7 @@ export async function openLessons({ friend, grade, practise }) {
             return line;
         }
         function head(part = '') {
-            title.replaceChildren(chapter ? large(chapter.name) : SUBJECTS[subject].name + part);
+            title.replaceChildren(chapter ? large(chapter.name) : nameOf(subject) + part);
             if (chapter) title.append(lamps(lines.find((line) => line.chapter.id === chapter.id).lamps));
         }
         function write() {
@@ -125,7 +128,7 @@ export async function openLessons({ friend, grade, practise }) {
         async function ask() {
             if (busy) return;
             busy = true;
-            await practise(chapter);
+            await practise(drawable(chapter));
             busy = false;
             if (!screen.isConnected) return;
             stageOf = await stagesNow(grade);
