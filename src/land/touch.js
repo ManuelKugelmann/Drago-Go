@@ -12,9 +12,10 @@ const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDo
  * drop(): it was given up. step([dx, dy], more): an arrow key, more: with the shift key; enter(); choose(n): a number key, from 0.
  * tap([x, y]): one finger that moves the land was set down and lifted in one place. back(), near([x, y] or null): the land is to be seen from
  * far, or from near again, at that point of the canvas. room(): { left, top, right, bottom } px of the canvas that nothing covers.
+ * strokes(event): this finger, the only one, is not for the land (it came down on the dragon): the land leaves it alone.
  * -> leave()
  */
-export function watchLand(canvas, { moves, cellOf, move, over, done, drop, step, enter, choose, tap, back, near, room }) {
+export function watchLand(canvas, { moves, cellOf, move, over, done, drop, step, enter, choose, tap, back, near, room, strokes = () => false }) {
     const fingers = new Map(); // pointer id -> [x, y]
     let from = null, to = null; // of a drag over cells
     let began = null, gone = 0, apart = 0; // of a finger that moves the land: where it was set down, how far it went; of two fingers: how far apart they were, 0: they have spoken
@@ -39,6 +40,7 @@ export function watchLand(canvas, { moves, cellOf, move, over, done, drop, step,
 
     function down(event) {
         if (event.pointerType === 'mouse' && event.button !== 0) return;
+        if (!fingers.size && strokes(event)) return;
         canvas.setPointerCapture(event.pointerId);
         fingers.set(event.pointerId, here(event));
         if (fingers.size > 1) { if (from) drop(); from = to = began = null; apart = fingers.size === 2 ? span() : 0; return; } // a second finger: the land is moved

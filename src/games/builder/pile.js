@@ -7,6 +7,7 @@ import { GOLD, INK, TIMBER } from './themes.js';
 import { PANEL, tileOf } from './view.js';
 
 const EDGE = 3; // px a tag over a plank keeps from the window's edge
+const RIM = 16; // px of a plank's width its writing leaves free: the board's own rim, and a little wood beside the signs
 const LARGE = 24, WORDY = 20, SMALL = 13; // px of the writing on a plank; WORDY: at most where a plank has five signs or more, so a word does not fill it from edge to edge
 
 // The largest size at which a writing fits its plank; measured once and kept on the plank.
@@ -51,7 +52,7 @@ export function drawPile(ctx, view, planks, held, time, call) {
             return;
         }
         board(ctx, x, y, w, h);
-        const size = sizeOf(ctx, plank, w - 9, most);
+        const size = sizeOf(ctx, plank, w - RIM, most);
         ctx.font = `800 ${size}px ${FONT}`;
         if (size === SMALL && ctx.measureText(plank.text).width > w - 5) over.push({ text: plank.text, x: x + w / 2, y: y + h / 2 + (index % 2 ? 0.22 : -0.22) * h });
         else {
