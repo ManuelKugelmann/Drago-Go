@@ -26,25 +26,38 @@ const picture = (name) => {
     return asked.get(name);
 };
 
-const RELIEF = 128;
+const RELIEF = 128, FACETS = 384; // px of the bumps as reckoned, and as painted
+const CLEAR = [[-0.4, -26], [-0.85, -22], [0.45, 20]]; // from which slope on a face lies in another tone, and by how much: two of shade, one of light
 let relief = null;
-/** Bumps in the wall as light and shade round a middle grey, seamless. */
+/** Bumps in the wall as faces of light and shade with clear edges round a middle grey, seamless. */
 function bumps() {
     if (relief) return relief;
     const grid = (cells, seed) => (x, y) => {
         const at = (i, j) => chance((i % cells) * 7.13 + (j % cells) * 131.7 + seed), [u, v] = [(x / RELIEF) * cells, (y / RELIEF) * cells], [i, j] = [Math.floor(u), Math.floor(v)], [s, t] = [soft(u - i), soft(v - j)];
         return (at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t;
     };
-    const large = grid(7, 1), small = grid(20, 900), height = new Float32Array(RELIEF * RELIEF);
-    for (let i = 0; i < height.length; i++) height[i] = large(i % RELIEF, Math.floor(i / RELIEF)) + 0.35 * small(i % RELIEF, Math.floor(i / RELIEF));
+    const large = grid(5, 1), small = grid(17, 900), height = new Float32Array(RELIEF * RELIEF);
+    for (let i = 0; i < height.length; i++) height[i] = large(i % RELIEF, Math.floor(i / RELIEF)) + 0.12 * small(i % RELIEF, Math.floor(i / RELIEF));
     relief = Object.assign(document.createElement('canvas'), { width: RELIEF, height: RELIEF });
     const ctx = relief.getContext('2d'), data = ctx.createImageData(RELIEF, RELIEF), of = (x, y) => height[((y + RELIEF) % RELIEF) * RELIEF + ((x + RELIEF) % RELIEF)];
     for (let y = 0; y < RELIEF; y++) for (let x = 0; x < RELIEF; x++) {
-        const light = 0.6 * (of(x + 1, y) - of(x - 1, y)) + of(x, y + 1) - of(x, y - 1), grey = 128 + Math.max(-60, Math.min(60, light * 420)), i = (y * RELIEF + x) * 4;
+        const light = 0.6 * (of(x + 1, y) - of(x - 1, y)) + of(x, y + 1) - of(x, y - 1), grey = 128 + Math.max(-127, Math.min(127, light * 1100)), i = (y * RELIEF + x) * 4;
         data.data.set([grey, grey, grey, 255], i);
     }
     ctx.putImageData(data, 0, 0);
-    return relief;
+    const facets = Object.assign(document.createElement('canvas'), { width: FACETS, height: FACETS }), paint = facets.getContext('2d'), smooth = paint.createPattern(relief, 'repeat'); // laid as a pattern it goes on over the edges
+    smooth.setTransform(new DOMMatrix().scale(FACETS / RELIEF));
+    paint.fillStyle = smooth;
+    paint.fillRect(0, 0, FACETS, FACETS);
+    const faces = paint.getImageData(0, 0, FACETS, FACETS);
+    for (let i = 0; i < faces.data.length; i += 4) {
+        const slope = (faces.data[i] - 128) / 127;
+        let grey = 128;
+        for (const [from, much] of CLEAR) grey += much * soft(Math.max(0, Math.min(1, (slope / from - 1) * 5 + 0.5)));
+        faces.data[i] = faces.data[i + 1] = faces.data[i + 2] = grey;
+    }
+    paint.putImageData(faces, 0, 0);
+    return relief = facets;
 }
 
 /** A canvas as large as the painting, counted in px of the page. */
@@ -79,8 +92,8 @@ function wall(ctx, { width, height, ground, foot, layers }, art) {
             ctx.globalAlpha = 1;
         }
         trace(ctx, width, edge);
-        for (const wide of [26, 18, 11, 6]) { ctx.strokeStyle = 'rgb(38 24 18 / 0.13)'; ctx.lineWidth = wide; ctx.stroke(); } // and throws a shadow
-        if (i) { ctx.strokeStyle = 'rgb(58 40 30 / 0.6)'; ctx.lineWidth = 1.6; ctx.stroke(); }
+        for (const wide of [24, 9]) { ctx.strokeStyle = 'rgb(38 24 18 / 0.24)'; ctx.lineWidth = wide; ctx.stroke(); } // and throws a shadow
+        if (i) { ctx.strokeStyle = 'rgb(48 32 26 / 0.8)'; ctx.lineWidth = 2; ctx.stroke(); }
         ctx.restore();
     }
     ctx.save();
@@ -90,7 +103,7 @@ function wall(ctx, { width, height, ground, foot, layers }, art) {
     ctx.clip();
     const over = (blend, fill, y = 0) => { ctx.globalCompositeOperation = blend; ctx.fillStyle = fill; ctx.fillRect(0, y, width, height); };
     const bumpy = ctx.createPattern(bumps(), 'repeat');
-    bumpy.setTransform(new DOMMatrix().scale(2.2));
+    bumpy.setTransform(new DOMMatrix().scale(282 / FACETS));
     over('overlay', bumpy);
     over('saturation', 'rgb(128 128 128 / 0.18)');
     const deep = ctx.createLinearGradient(0, ground, 0, height), end = (foot - ground) / (height - ground);
