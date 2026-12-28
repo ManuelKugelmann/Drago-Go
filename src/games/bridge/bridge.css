@@ -61,7 +61,7 @@
 /* a plank; the plain one under the picture is a little smaller, so it is not seen round it */
 .bridge-plank, .bridge-place {
     margin-inline: -1.5px;
-    background: var(--plank) center / 100% 100% no-repeat, linear-gradient(#cfa066, #a87943) center / calc(100% - 8px) calc(100% - 8px) no-repeat;
+    background: var(--plank) center / 100% 100% no-repeat, linear-gradient(#cfa066, #a87943) 47% 56% / 75% 86% no-repeat;
 }
 .bridge-place {
     display: grid;
@@ -164,7 +164,7 @@
     rotate: var(--turn);
     background:
         var(--drift) center top / 100% auto no-repeat,
-        linear-gradient(#cfa066, #a87943) center 8% / 84% 56% no-repeat;
+        linear-gradient(#cfa066, #a87943) 54% 30% / 85% 60% no-repeat;
     color: var(--ink);
     font: 700 calc(var(--stone) * 0.52) / 1 system-ui, sans-serif;
     filter: var(--lit);

@@ -72,7 +72,7 @@
     background:
         var(--sign) center top / 100% auto no-repeat,
         radial-gradient(closest-side, rgb(46 60 20 / 0.5), transparent) 50% 100% / 46% 7% no-repeat,
-        linear-gradient(#c49e6e 0 0) 50% 3% / 96% 42% no-repeat,
+        linear-gradient(#c49e6e 0 0) 50% 12% / 92% 36% no-repeat,
         linear-gradient(#7a5632 0 0) 50% 60% / 7% 72% no-repeat;
     color: var(--ink);
     font: 700 min(27px, calc(0.25 * var(--bw)), calc(1.5 * var(--bw) / var(--len, 4))) / 1.05 system-ui, sans-serif; /* words to learn stay in plain letters; --len: letters of the longest word (articles.js) */
@@ -130,7 +130,7 @@
     place-items: center;
     background:
         var(--board) center / 100% 100% no-repeat,
-        linear-gradient(#c49e6e 0 0) 50% 12% / 97% 66% no-repeat;
+        linear-gradient(#c49e6e 0 0) 50% 25% / 95% 60% no-repeat;
     color: var(--ink);
     font-size: min(clamp(20px, 7.4 * var(--vw), 30px), 0.122 * var(--bw)); /* two lines have room on the plank */
     font-weight: 700;

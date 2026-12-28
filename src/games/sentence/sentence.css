@@ -63,9 +63,9 @@
     place-items: center;
     translate: 0 -5px; /* its posts stand on the wall */
     text-align: center;
-    background: var(--board) center / 100% 100% no-repeat, linear-gradient(#d2a56c, #b4854e) center top / calc(100% - 10px) 78% no-repeat;
+    background: var(--board) center / 100% 100% no-repeat, linear-gradient(#d2a56c, #b4854e) 50% 25% / 95% 60% no-repeat;
     color: var(--ink);
-    font: 700 15px / 1.15 system-ui, sans-serif;
+    font: 700 21px / 1.15 system-ui, sans-serif; /* longer ones are written smaller (showFitted) */
     filter: var(--lit);
 }
 

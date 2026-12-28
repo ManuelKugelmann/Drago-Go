@@ -45,7 +45,7 @@ export function dragonImage(dragon, size, options) {
  * Both depend on its mood (without one: its nature), its age and its build. runs: it hurries, with long steps and both feet in the air for a moment.
  * shadow: false: none under its feet. place: { name, much }: the painted place it is seen in, as for mountDragon.
  * view: 'side' (default, looking right), 'front', 'halfBack' (going away to the right) or 'back', for idling, 'walk' and 'fly';
- * larger: how many times its size it is shown (a game that is enlarged, games/zoom.js).
+ * larger: how many times its size it is shown (a game that is enlarged, games/zoom.js). sharp: as many pixels as the screen has, for the one dragon that is looked at (twice as much memory); a weak device leaves that out.
  * mirror 'side' and 'halfBack' for the left. From high above, 'back' laid flat on the ground reads as seen from the top.
  * solid: false: from its painting, even if its kind has a 3D form; `stride` is right once next() has said that all are painted.
  * action 'fly': it flies level, looking right, one beat of the wings in 0.8 seconds.

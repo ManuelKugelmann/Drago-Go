@@ -16,7 +16,7 @@
     width: var(--lamp);
     aspect-ratio: 5 / 6;
     /* under the painted lamp one drawn of a single colour, for the case that the picture is missing */
-    background: url(/art/kit/lamps.webp) var(--state, 0) 0 / 300% 100% no-repeat, radial-gradient(closest-side, var(--shade, #8f6f50) 88%, transparent) 50% 62% / 72% 66% no-repeat;
+    background: url(/art/kit/lamps.webp) var(--state, 0) 0 / 300% 100% no-repeat, radial-gradient(closest-side, var(--shade, #8f6f50) 88%, transparent) 52% 62% / 66% 64% no-repeat;
 }
 /* the string goes through the hook of every lamp and over to the next */
 .lights i::before {
