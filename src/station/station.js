@@ -123,7 +123,7 @@ export async function openStation({ friend, grade, load = 0 }) {
             emit('station:sparks');
             screen.classList.add('filled');
             sparks();
-            later(SPARKS_MS, () => { says.textContent = STATION.aboard; says.hidden = false; aboard = clock; live?.set({ facing: 'left' }); });
+            later(SPARKS_MS, () => { says.textContent = STATION.aboard; says.hidden = false; aboard = clock; live?.set({ facing: 'backLeft' }); });
             later(SPARKS_MS + ABOARD_MS, () => { emit('station:goes'); says.hidden = true; move.train('goes'); });
             later(SPARKS_MS + ABOARD_MS + (calm() ? 0 : GOES * 1000), () => leave(true));
             return true;

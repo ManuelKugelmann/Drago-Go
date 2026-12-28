@@ -18,11 +18,13 @@ import { daytime } from '../map/life.js';
 import { skyInside } from '../map/outdoors.js';
 import { arrive } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
+import { headingOf } from '../scene3d/facing.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { createHill } from '../start/hill.js';
 import { alongWay, paintingIn, placeIn } from './ways-place.js';
 
-const WALK_MS = 1700, WIDER = 1.5, HIGHER = 1 / 0.85; // of the dragon's picture beside the dragon itself
+const WALK_MS = 1700, AHEAD = 0.04, DEEP = 2.5; // where it goes is seen by so much of the way; up on the screen is so much further on the ground
+const WIDER = 1.5, HIGHER = 1 / 0.85; // of the dragon's picture beside the dragon itself
 
 /** friend: the dragon that goes along, with its `growth`; travel(way) -> { there, dealt }: what is done on it and at its end. Resolves with { dealt } when the child has been there, or goes back. */
 export function openWays({ friend, travel }) {
@@ -77,12 +79,15 @@ export function openWays({ friend, travel }) {
             says.hidden = true;
             emit('dragon:follows', { friendId: friend.id });
             const way = [painting.stand, ...painting.places[id].way], turns = way.at(-1)[0] < way[0][0] ? 'left' : 'right', from = performance.now();
+            let heads = null;
             live?.set({ facing: turns });
             live?.action('walk');
             await new Promise((there) => {
                 const step = (now) => {
                     const share = Math.min(1, (now - from) / WALK_MS);
-                    stand(alongWay(way, share));
+                    const here = alongWay(way, share), next = alongWay(way, share + AHEAD), goes = share + AHEAD < 1 ? { x: ((next[0] - here[0]) * painting.wide) / painting.high, z: (next[1] - here[1]) * DEEP } : null;
+                    stand(here);
+                    if (goes && headingOf(goes) !== heads) { heads = headingOf(goes); live?.set({ way: goes }); }
                     if (share < 1 && !over) walks = requestAnimationFrame(step); else there();
                 };
                 walks = requestAnimationFrame(step);
@@ -93,6 +98,7 @@ export function openWays({ friend, travel }) {
             dealt += went.dealt;
             if (went.there) return leave();
             walks = 0; // it has turned back: another way can be taken
+            live?.set({ way: null });
             stand(painting.stand);
             says.hidden = false;
         }

@@ -1,7 +1,7 @@
 // A dragon that turns round shows the picture in between instead of becoming its own mirror image.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TURNED, facingOn, mirrored, turnBetween, turnThrough } from '../src/scene3d/facing.js';
+import { TURNED, facingOn, headingOf, mirrored, turnBetween, turnThrough } from '../src/scene3d/facing.js';
 
 const ALL = Object.keys(TURNED);
 
@@ -48,6 +48,12 @@ test('a turn wider than a quarter goes through the picture in the middle of the 
     assert.deepEqual(turnThrough('front', 'backRight'), ['right']);
     assert.deepEqual(turnThrough('backLeft', 'front'), ['left']);
     assert.deepEqual(turnThrough('nowhere', 'left'), []);
+});
+
+test('a way to go has a number of its own, and none stands for no way', () => {
+    assert.equal(headingOf(null), null);
+    assert.equal(headingOf({ x: 1, z: 0.01 }), headingOf({ x: 5, z: 0 }));
+    assert.notEqual(headingOf({ x: 1, z: 0 }), headingOf({ x: 1, z: 0.4 }));
 });
 
 test('every way it can look on a way is one the turn knows', () => {

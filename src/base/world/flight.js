@@ -56,6 +56,14 @@ export function dragonOn(home, front, at, bow = 0) {
     return { at: spot, tall: home.tall + (TALL - home.tall) * along, walking, within: Boolean(home.nest) && leap < 0.5 };
 }
 
+const AHEAD = 0.03, TOWARDS = 0.35; // of the way: between two spots so far apart it is seen where it goes; coming it is turned to the child at least so much
+/** Where it goes on the ground just now: { x: to the right, z: towards the child }, or null while it stands. inward: it comes to the child. */
+export function wayOn(home, front, at, inward, bow = 0) {
+    if (!dragonOn(home, front, at).walking) return null;
+    const [from, to] = [at - AHEAD, at + AHEAD].map((where) => dragonOn(home, front, where, bow).at), turn = inward ? 1 : -1, x = (to[0] - from[0]) * turn, z = (to[2] - from[2]) * turn;
+    return { x, z: inward ? Math.max(z, Math.abs(x) * TOWARDS) : z };
+}
+
 /** Which way it looks. inward: the camera comes, and it comes to meet it; else it goes back to its place. At its home it looks as it lives there, before the child to the right. */
 export function facingAt(home, front, at, inward) {
     if (!dragonOn(home, front, at).walking) return at < (INSIDE + CLOSE) / 2 && home.at[0] > 0 ? 'left' : 'right';

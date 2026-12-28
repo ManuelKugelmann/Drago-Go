@@ -37,3 +37,7 @@ export function turnThrough(from, to, { away = false, before = 'right' } = {}) {
     const between = Object.keys(TURNED).filter((facing) => facing !== from && facing !== to && Math.abs(off(facing)) < Math.abs(turn) && Math.sign(off(facing)) === Math.sign(turn));
     return between.sort((a, b) => Math.abs(round(TURNED[a] - middle)) - Math.abs(round(TURNED[b] - middle))).slice(0, 1);
 }
+
+const HEADS = 18; // so many ways to go in half a turn are told apart
+/** Which of these ways it goes, for a scene that tells its dragon the way (options.way in dragons/canvas.js) only when it has changed. way: { x, z } or null. */
+export const headingOf = (way) => (way ? Math.round((Math.atan2(way.z, way.x) / Math.PI) * HEADS) : null);

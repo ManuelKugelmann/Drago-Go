@@ -10,7 +10,7 @@ import { besideOf } from './room.js';
 import { TALL } from './spots.js';
 
 const MOST = 460, FIGURE = 0.85, ASPECT = 1.5, FLOOR = 0.91; // px its picture has at most; how much of the height it fills, the shape of its canvas, where its feet are until it says so
-const SPEED = 5.2, STEP = 0.62, HOP = 0.16, LEAST_SECONDS = 0.35, MOST_SECONDS = 1.5; // world units a second, and for each hop; how high one is
+const SPEED = 5.2, STEP = 0.62, HOP = 0.16, LEAST_SECONDS = 0.35, MOST_SECONDS = 1.5, NEAR = 0.2; // world units a second, and for each hop; how high one is; on so short a way it does not turn
 const SMALLER = 0.68, FACE = 0.3; // it is no grown dragon's size: the piece is what matters; where its face is, from the middle of its feet, as a share of its length
 
 /** node, stage: of the cavern. from: { at, tall } where it lives there, or null: it comes in from the left. -> null where it cannot be shown, else { goTo(piece, others: solids of the rest), leap(), think(), paint(now), box(), drop() } */
@@ -38,7 +38,8 @@ export function createDigger({ node, stage, friend, look, from }) {
             seconds = calm() ? 0 : Math.min(MOST_SECONDS, Math.max(LEAST_SECONDS, way / SPEED));
             since = 0;
             turn(facingOn(start, goal));
-            return new Promise((done) => { then?.(); then = () => { turn(side < 0 ? 'right' : 'left'); done(); }; });
+            live.set({ way: way > NEAR ? { x: goal[0] - start[0], z: goal[2] - start[2] } : null });
+            return new Promise((done) => { then?.(); then = () => { live.set({ way: null }); turn(side < 0 ? 'right' : 'left'); done(); }; });
         },
         leap() { live.action('pounce'); },
         cheer() { live.action('happy'); },

@@ -6,7 +6,7 @@ import { bubbleLeft } from './view.js';
 
 /** How high the dragon is and how wide its picture, in scene units; the bubble keeps so far from the edges, px. */
 const TALL = 150, WIDE = 290, AIR = 10;
-const WALK_MS = 1300;
+const WALK_MS = 1300, DEEP = 2; // up and down on the screen is so much further on the lawn
 const FACE = { half: 52, up: 122, down: 40 }; // of a dragon that stands at a place: so far to its sides, from so high above its feet to so high, scene units
 
 const make = (tag, className) => Object.assign(document.createElement(tag), { className });
@@ -41,7 +41,7 @@ export function createGuide({ scene, viewport, unit }, friend, below, thrown, ot
             middle = (x + towards) / 2;
             clearTimeout(walking);
             if (live && !first && away > 20) {
-                live.set({ facing: x > at[0] ? 'right' : 'left' });
+                live.set({ facing: x > at[0] ? 'right' : 'left', way: { x: x - at[0], z: (y - at[1]) * DEEP } });
                 live.action('walk');
             }
             at = [x, y];
@@ -50,7 +50,7 @@ export function createGuide({ scene, viewport, unit }, friend, below, thrown, ot
                 style.left = `${(x / SCENE.width) * 100}%`;
                 style.top = `${(y / SCENE.height) * 100}%`;
             }
-            const arrive = () => { live?.set({ facing: towards > x ? 'right' : 'left' }); live?.action('stand'); };
+            const arrive = () => { live?.set({ facing: towards > x ? 'right' : 'left', way: null }); live?.action('stand'); };
             if (first || away <= 20) arrive(); else walking = setTimeout(arrive, WALK_MS);
             place();
         },

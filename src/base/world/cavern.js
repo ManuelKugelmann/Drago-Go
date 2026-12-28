@@ -10,7 +10,8 @@ import { createPace } from '../../scene3d/pace.js';
 import { asSignpost } from '../../signpost.js';
 import { watchSpeed } from '../../speed.js';
 import { element } from '../dom.js';
-import { CLOSE, INSIDE, WAY_SECONDS, facingAt } from './flight.js';
+import { CLOSE, INSIDE, WAY_SECONDS, facingAt, wayOn } from './flight.js';
+import { headingOf } from '../../scene3d/facing.js';
 import { createClearing } from './clearing.js';
 import { gripPicture } from '../../kit/grip.js';
 import { groundSigns } from '../../kit/grounded.js';
@@ -102,6 +103,8 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
         if (partner) {
             const looks = guest.stays ? looksFrom(guest.home) : facingAt(guest.home, world.flight.front, at, inward);
             if (looks !== facing) { facing = looks; partner.set({ facing }); }
+            const way = guest.stays ? null : wayOn(guest.home, world.flight.front, at, inward, guest.bow), heads = headingOf(way);
+            if (heads !== guest.heads) { guest.heads = heads; partner.set({ way }); }
             partner.paint();
         }
         clearing?.paint(now, partner && !guest.stays ? Math.min(1, Math.max(0, (at - INSIDE) * MAKES_ROOM)) : 0);
@@ -203,7 +206,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
             const home = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, bow = homes.bowOf(friend.id, clearing?.solids() ?? []);
             partner = createPartner({ node, stage, sign, head, friend, kind, look, home, bow, stays, onWish, onTie, onBeside: beside });
             if (!partner) return null;
-            guest = { id: friend.id, home, stays };
+            guest = { id: friend.id, home, stays, bow, heads: null };
             facing = stays ? looksFrom(home) : facingAt(home, world.flight.front, INSIDE, true);
             partner.set({ facing });
             stage.hide(friend.id);

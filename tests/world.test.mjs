@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
-import { CLOSE, INSIDE, cameraOn, dragonOn, facingAt, toBed } from '../src/base/world/flight.js';
+import { CLOSE, INSIDE, cameraOn, dragonOn, facingAt, toBed, wayOn } from '../src/base/world/flight.js';
 import { flightIn } from '../src/base/world/framing.js';
 import { EGG_PLACE } from '../src/data/egg.js';
 import { bowOf, brooding, dragonBody, homesIn, placesIn, restingAt, roomOnWay, standsIn, thingsIn } from '../src/base/world/room.js';
@@ -176,6 +176,11 @@ test('at home it looks towards the middle, before the child to the right, on its
     const front = WORLDS.nests.flight.front, far = (x) => ({ at: [x, 0, -14], tall: TALL, nest: null });
     assert.deepEqual([facingAt(far(1), front, INSIDE, true), facingAt(far(-1), front, INSIDE, true), facingAt(far(1), front, CLOSE, true)], ['left', 'right', 'right']);
     assert.deepEqual([facingAt(far(0), front, 1.6, true), facingAt(far(0), front, 1.6, false)], ['front', 'back']);
+    assert.deepEqual([wayOn(far(1), front, INSIDE, true), wayOn(far(1), front, CLOSE, false)], [null, null]); // at rest it goes nowhere
+    const comes = wayOn(far(1), front, 1.6, true), leaves = wayOn(far(1), front, 1.6, false);
+    assert.ok(comes.x < 0 && comes.z > 0 && leaves.x > 0 && leaves.z < 0);
+    const near = { at: [2, 0, front[2] + 1], tall: 1 };
+    assert.ok(wayOn(near, front, 1.6, true).z > 0); // from behind the front, too, it shows the child its face
 });
 
 test('to a dragon in bed the camera comes on the line on which the painter saw it, shows it as low as one that has come, and nothing beyond the painting', () => {
