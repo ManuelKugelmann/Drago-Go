@@ -2,9 +2,11 @@
 import { Vector3 } from 'three';
 import { COLOURS } from '../../data/dragonColours.js';
 import { ON_MAP } from '../../data/dragonSigns.js';
+import { FORM_SPOTS, FORM_SPOTS_NEAR } from '../../data/dragonTouches.js';
 import { FOODS } from '../../data/foods.js';
 import { berryReady, pictureOf, shadeOn } from '../painted/berry.js';
 import { natureOf, tallOf } from '../painted/body.js';
+import { stillFrame } from '../painted/motion.js';
 import { mirrored, together } from '../painted/rig/light.js';
 import { glowOf, signsAt } from '../painted/signs.js';
 import { paintSpecks } from '../painted/specks.js';
@@ -24,14 +26,15 @@ const ON_GROUND = 1.7; // on a painted ground its shadow is so much stronger
 const SOLES = 0.01; // of its height: seen from above its near foot lies so much below the middle one, and that one stands on the line
 const FLYING = { size: 0.71, lower: 0.24, ahead: 0.26, above: 0.5, higher: 0.36 }; // its wings need room above, its tail behind; from behind it is seen from so far above, radians, and stands so much higher: its back, not only its rump
 const SUN = [0, 0.72, 0.75], INK = 1 / 175, LEAST = 0.55; // px of its contour: a share of its height, and at least
-const FELT = { head: ['head', [0.03, 0.1, 0]], nose: ['head', [0.2, 0.03, 0]], chest: ['chest', [0.05, 0.12, 0]], belly: ['hip', [0.05, 0.02, 0]], tail: ['tail3', [0, 0, 0]], tip: ['tail6', [-0.08, 0, 0]] }, FELT_NEAR = { wing: ['wing2', [0, 0, 0]], paw: ['fore4', [0.02, 0, 0]], foot: ['hind4', [0, 0, 0]] }; // where a finger feels which part, from which bone; the last on the side that is seen
 const SKULL = 0.34, HEAD = [0.07, 0.05, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle from the bone of the head, and where a collar sits, from that of the neck, heights
 const MORSEL = 0.08, LANDS = 0.3, BOW = 0.16, TUMBLES = -2.4, ASKEW = -0.05, SHADED = 0.42; // heights: how large half of its food is, how far before its mouth that lies on the ground, how high it flies; radians it turns over on its way and is turned out of the picture; its shade
 const BERRY = { colour: '#b83a33', inside: '#f3cfa0' };
 const CLEAR_FROM = 130; // px of its height
 const WIND = 0.7; // heights in a second that the air goes by in flight
 const REACH = 1.04; // so high it stands with its horns
+const COMPACT_ROOM = { aside: 0.57, up: 1.07 }; // of `height`, in a picture it fills (COMPACT in painted/canvas.js): what has a long tail or a high cap is a little smaller there
 const TURNS = 9, GAP = 0.1; // radians in a second at the most; a longer pause counts as so many seconds
+const fits = new WeakMap(); // form -> { way to stand or rest: how much smaller it is drawn }
 const towards = new Vector3(0, Math.sin(EYE), Math.cos(EYE)), up = [0, Math.cos(EYE), -Math.sin(EYE)], spot = new Vector3();
 
 /** Small as it is here, the scales and hollows make a form duller than its painting: so much brighter and more colourful it is shown, and as its mood wants it. */
@@ -110,6 +113,15 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         return heading;
     }
 
+    /** The same for every picture of a way to stand or rest, moving or not. */
+    function fitOf(form, { cell, flip }) {
+        const way = actionOf(cell), known = fits.get(form) ?? fits.set(form, {}).get(form);
+        return (known[way] ??= (() => {
+            const heading = headingOf({ flip }), { left, right, top } = form.room(movesOf(form.rest, stillFrame({ pose: way }), Math.cos(heading), nature).pose, heading), size = SIZE * form.drawn;
+            return Math.min(1, COMPACT_ROOM.aside / (Math.max(left, right) * size), COMPACT_ROOM.up / (top * size));
+        })());
+    }
+
     /** Puts what it eats into its hands, or on the way there. -> { group, at: [ahead, up, aside], heights of the dragon } */
     function serve(body, { food, way, size, crumbs }, { mouth, food: held, bite }, facing) {
         const { group } = body.form, morsel = morselOf(body, food), goal = group.worldToLocal(body.form.from('chest', spot.set(...held))).toArray(), from = [mouth[0] + LANDS, MORSEL, 0], share = way * way * (3 - 2 * way);
@@ -120,7 +132,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
     }
 
     function draw(ctx, frame, x, floor, { ground = false, shadowed = true, lit = null, ms } = {}) {
-        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = turnTo(headingOf(frame), ms), meal = frame.meal && form.grasp(MORSEL), moves = movesOf(form.rest, frame, Math.cos(facing), nature, meal), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, px = whole * SIZE * form.drawn * (fly ? FLYING.size : 1), flip = frame.flip < 0 ? -1 : 1;
+        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = turnTo(headingOf(frame), ms), meal = frame.meal && form.grasp(MORSEL), moves = movesOf(form.rest, frame, Math.cos(facing), nature, meal), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, px = whole * SIZE * form.drawn * (small ? fitOf(form, frame) : 1) * (fly ? FLYING.size : 1), flip = frame.flip < 0 ? -1 : 1;
         air.uniforms.fresh.value = FRESH + (frame.mood.colour ?? 0) * 0.6;
         air.uniforms.bright.value = clear + (frame.mood.light ?? 0);
         form.shadow(shadowed && !frame.fly);
@@ -163,7 +175,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
 }
 
 /** Where its parts are seen, px of the canvas. side: which one is nearer. */
-const spotsOf = (seen, side) => Object.fromEntries([...Object.entries(FELT), ...Object.entries(FELT_NEAR).map(([part, [bone, at]]) => [part, [bone + side, at]])].map(([part, [bone, at]]) => [part, seen(at, bone)]));
+const spotsOf = (seen, side) => Object.fromEntries([...Object.entries(FORM_SPOTS), ...Object.entries(FORM_SPOTS_NEAR).map(([part, [bone, at]]) => [part, [bone + side, at]])].map(([part, [bone, at]]) => [part, seen(at, bone)]));
 
 /** How much higher it is drawn when it rests, heights. */
 function restsAt(form, { cell, morph, fly, slide, view, flip }) {

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { LURE, PAINTED_SPOTS, POKES, REACH, STROKES, TEASED } from '../src/data/dragonTouches.js';
+import { KIND_FORMS } from '../src/data/dragonForms.js';
+import { FORM_SPOTS, FORM_SPOTS_NEAR, LURE, PAINTED_SPOTS, POKES, REACH, STROKES, TEASED } from '../src/data/dragonTouches.js';
+import { bonesOf } from '../src/dragons/form/rig.js';
 import { act, createMotion, frameOf, poke, step, stroke } from '../src/dragons/painted/motion.js';
 import { boxAt, partsAt, pointOn } from '../src/dragons/painted/seen.js';
 import { seeded } from '../src/dragons/random.js';
@@ -15,6 +18,15 @@ test('every part of a dragon can be found, poked and stroked', () => {
     assert.deepEqual(Object.keys(STROKES).sort(), parts);
     for (const part of parts) assert.equal(partAt(SPOTS[part], SPOTS), part);
     assert.equal(partAt([2, 2], SPOTS), null);
+});
+
+test('every 3D form has the bones its parts are found by', () => {
+    assert.deepEqual([...Object.keys(FORM_SPOTS), ...Object.keys(FORM_SPOTS_NEAR)].sort(), Object.keys(REACH).sort());
+    const wanted = [...Object.values(FORM_SPOTS).map(([bone]) => bone), ...Object.values(FORM_SPOTS_NEAR).flatMap(([bone]) => [`${bone}L`, `${bone}R`])];
+    for (const name of [...new Set(Object.values(KIND_FORMS)), 'heavy', 'long', 'runner', 'serpent', 'upright', 'wyvern']) {
+        const keys = bonesOf(JSON.parse(readFileSync(new URL(`../public/art/dragons/form/${name}.json`, import.meta.url))).bones).map(({ key }) => key);
+        assert.deepEqual(wanted.filter((bone) => !keys.includes(bone)), [], name);
+    }
 });
 
 test('a short touch pokes, a way strokes, a long rest does nothing', () => {

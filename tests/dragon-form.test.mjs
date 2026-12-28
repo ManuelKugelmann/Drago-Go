@@ -347,6 +347,10 @@ test('3D form: whatever its build and age, it rests on the ground and not in it'
                 const low = lowest(poseOf(rest, action, 0, STILL)), told = `${name} ${action} ${growth} ${JSON.stringify(look)} ${JSON.stringify(low)}`;
                 assert.ok(Math.abs(low.trunk) < 0.02 && Math.abs(low.tail) < 0.03, told);
                 assert.ok(low.head > -0.03 && low.arms > -0.03 && low.feet > -0.03, told);
+                if (action === 'lie') { // in the middle of its place, or a large head would reach out of it
+                    const { left, right } = lowest.room(poseOf(rest, action, 0, STILL), 0);
+                    assert.ok(right < 0.75 && left < 0.85 && rest.settle.lie.back >= 0 && rest.settle.lie.back < 0.2, `${told} ${left} ${right}`);
+                }
                 if (action === 'lie') assert.ok(low.head < 0.05 && low.wings > 0.08, told); // its head lies on the ground, too, and its wings do not hang down through its tail
             }
         }
