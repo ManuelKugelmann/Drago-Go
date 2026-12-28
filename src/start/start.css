@@ -210,6 +210,13 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
 #sound { grid-column: 2; }
 #about { grid-column: 3; }
 #install { grid-column: 4; }
+/* before the first questions there is no class to change, in the installed game nothing to install: the others share its room */
+@media (orientation: portrait), (min-height: 480.1px) {
+    .start-low:has(#grade[hidden]) { grid-template-columns: 0.9fr 1.1fr 1fr; }
+    .start-low:has(#grade[hidden]) > #sound { grid-column: 1; }
+    .start-low:has(#grade[hidden]) > #about { grid-column: 2; }
+    .start-low:has(#grade[hidden]) > #install { grid-column: 3; }
+}
 #grade img { aspect-ratio: 300 / 264; height: calc(var(--thing) * 0.86); margin-top: calc(var(--thing) * 0.14); object-fit: cover; } /* above it is room for its open lid */
 #sound img { transform-origin: 60% 20%; }
 #sound.rings img { animation: start-ring 0.7s ease-in-out; }
@@ -263,6 +270,7 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
 }
 /* very small phones */
 @media (min-width: 700px) and (min-height: 700px) { .start-thing span { font-size: 18px; } }
+@media (max-width: 440px) and (min-height: 480.1px) { .start-thing span { max-width: 88px; } } /* two words one below the other, so that there is air beside them */
 @media (max-width: 340px) { .start-thing span { font-size: 12.5px; } }
 @media (max-height: 600px) { .start { --thing: 48px; --post: 18px; } }
 /* half a phone's screen, about as wide as high: the name of the game beside the sign with the player, below the dragon everything close together */
@@ -296,4 +304,10 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
     .start-sign { width: 168px; }
     .start-board { min-height: 48px; font-size: 18px; }
     .start-build { display: none; }
+}
+
+/* the installed game has no parcel to install; after the narrow windows above, because it goes for them, too */
+@media (display-mode: standalone) and (orientation: portrait), (display-mode: standalone) and (min-height: 480.1px) {
+    .start-low { grid-template-columns: 1fr 0.9fr 1.1fr; }
+    .start-low:has(#grade[hidden]) { grid-template-columns: 1fr 1fr; }
 }
