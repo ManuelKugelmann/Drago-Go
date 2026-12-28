@@ -306,12 +306,15 @@ test('3D form: other wings stand on both sides, reach out as far as they should 
 });
 
 test('a paw on the ground throws a shade, a lifted one hardly any, and hands none', () => {
-    const rest = { hind4L: [0, 0.04, 0.15], hind4R: [0, 0.04, -0.15], fore4L: [0.1, 0.3, 0.2], fore4R: [0.1, 0.3, -0.2], hip: [0, 0.3, 0], tail2: [-0.3, 0.25, 0], tail4: [-0.6, 0.4, 0] };
+    const rest = { hind4L: [0, 0.04, 0.15], hind4R: [0, 0.04, -0.15], fore4L: [0.1, 0.3, 0.2], fore4R: [0.1, 0.3, -0.2], hip: [0, 0.3, 0], tail2: [-0.3, 0.25, 0], tail4: [-0.6, 0.4, 0], head: [0.2, 0.7, 0] };
     const lifted = { ...rest, hind4R: [0.1, 0.18, -0.15] }, [stands, up] = spotsUnder(rest, (bone) => lifted[bone]);
     assert.ok(stands[3] > 0.5 && up[3] < 0.05 && up[2] > stands[2]);
     assert.equal(footingOf(rest).some((bone) => bone.startsWith('fore')), false);
     assert.equal(footingOf({ ...rest, fore4L: [0.1, 0.04, 0.2] }).length, FOOTING);
     assert.ok(spotsUnder(rest, (bone) => lifted[bone], -2).every(([, , , much]) => much === 0));
+    const four = { ...rest, fore1L: [0.1, 0.3, 0.1], fore4L: [0.1, 0.04, 0.2], fore4R: [0.1, 0.04, -0.2] }, lain = { ...four, fore1L: [0.1, 0.13, 0.1], hip: [0, 0.12, 0], head: [0.4, 0.1, 0] }, under = (now, bone) => spotsUnder(four, (one) => now[one], 0, true)[footingOf(four, true).indexOf(bone)][3], fore = (now) => under(now, 'fore4L');
+    assert.ok(fore(four) > 0.5 && fore(lain) === 0); // where its breast lies on the ground its paws have no shade of their own
+    assert.ok(under(four, 'head') === 0 && under(lain, 'head') > 0.3);
 });
 
 test('3D form: sitting and lying it stays on the ground, its tail goes round to the side it is told', () => {
