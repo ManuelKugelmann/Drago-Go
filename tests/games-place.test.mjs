@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
 registerHooks({ load: (url, context, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) });
-const { paintingFor } = await import('../src/games/place.js');
+const { paintingFor, snowedOf } = await import('../src/games/place.js');
 const { GAMES } = await import('../src/games/games.js');
 const { PLACES } = await import('../src/data/meetings.js');
 
@@ -35,6 +35,14 @@ test('where a wide painting has a nearer layer, it hangs there, too', () => {
         const layer = `deep/${place}-wide-near`;
         assert.equal(paintingFor(`encounter-${place}`, 844, 390).near, existsSync(new URL(`../public/art/${layer}.webp`, import.meta.url)) ? layer : null, place);
     }
+});
+
+test('snow lies on the town and the meadow behind a game, in layers whose form is known', () => {
+    for (const art of ['encounter-town', 'encounter-meadow']) for (const [width, height] of [[390, 780], [844, 390]]) {
+        const snowed = snowedOf(paintingFor(art, width, height));
+        for (const layer of [snowed.art, snowed.near].filter(Boolean)) for (const file of [layer, `${layer}-shape`]) assert.ok(existsSync(new URL(`../public/art/${file}.webp`, import.meta.url)), file);
+    }
+    for (const art of ['deep/field-behind', 'cave-mountain', 'encounter-desert', 'game-clock']) assert.equal(snowedOf(paintingFor(art, 390, 780)), null, art);
 });
 
 test('what has no wide painting stays as it is', () => {

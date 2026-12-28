@@ -31,7 +31,7 @@ import { SCENES } from '../data/scenes.js';
 import { daytime } from '../map/life.js';
 import { hourOf, hourOnDragon, lightGame, placeOfGame } from './hour.js';
 import { hangPainting } from './place.js';
-import { appear, drawn, pictures } from '../kit/appear.js';
+import { appear, drawn } from '../kit/appear.js';
 import { asSignpost } from '../signpost.js';
 import './shell.css';
 import { mountDragon } from '../dragons/canvas.js';
@@ -327,6 +327,6 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         $('.game-go').addEventListener('click', () => close(false));
         $('.game-again').addEventListener('click', round);
         document.body.append(frame);
-        appear(frame, Promise.all([pictures(painting.pictures), round()]).then(drawn));
+        appear(frame, Promise.all([painting.ready, round()]).then(drawn));
     });
 }

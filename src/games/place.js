@@ -2,8 +2,13 @@
 // shows that one instead of a band of the upright one, and it is changed when the phone is turned.
 import { hangAmbient } from '../ambient/hang.js';
 import { artPath, artUrl, setArt } from '../art.js';
+import { AMBIENT } from '../data/ambient.js';
 import { BOOK_LANDS } from '../data/bookLands.js';
 import { PLACES } from '../data/meetings.js';
+import { pictures } from '../kit/appear.js';
+import { addressIn } from '../kit/snowy.js';
+import { isWinter } from '../kit/winter.js';
+import { skyOutside } from '../map/outdoors.js';
 
 // Paintings of a game's own that have another one for wide windows, and under which name the things that move in that are kept
 const ACROSS = {
@@ -37,9 +42,24 @@ export function paintingFor(art, width, height) {
     return { art: `deep/${place}-wide-behind`, near: layers.length > 1 ? layers[0] : null, moves: `${art}-wide` };
 }
 
-/** Hangs it behind host and keeps it right while the window changes. still: nothing moves in it. -> { pictures: what hangs there now, stop() } */
+// Meeting places that snow lies on behind a game: those whose games stand no wall or sign of their own in
+// them, and what stands nearer in the upright painting then: not the flowers of the meadow
+const SNOWED = { town: 'deep/town-near', meadow: null }, SNOW_MS = 1500; // a game waits so long for it; later the green picture stays
+const SUMMERLY = ['leaf', 'dust']; // no petals fly over snow
+
+/** Pure. painting: of paintingFor. -> { art, near }: the same place in layers whose form is known, for the snow to lie on, or null */
+export function snowedOf({ art }) {
+    const place = Object.keys(SNOWED).find((one) => art === `encounter-${one}` || art === `deep/${one}-wide-behind`);
+    if (!place) return null;
+    return art.startsWith('deep/') ? { art, near: null } : { art: `deep/${place}-behind`, near: SNOWED[place] };
+}
+
+/** -> what the promise gives, or nothing if it takes longer than SNOW_MS */
+const inTime = (work) => Promise.race([work, new Promise((go) => { setTimeout(go, SNOW_MS); })]);
+
+/** Hangs it behind host and keeps it right while the window changes. still: nothing moves in it. -> { ready: a promise, done when it can be seen, pictures: what hangs there now, stop() } */
 export function hangPainting(host, art, still) {
-    let hung = null, shown = [], stopMoving = () => {};
+    let hung = null, shown = [], ready = null, stopMoving = () => {};
     function hang() {
         const next = paintingFor(art, window.innerWidth, window.innerHeight);
         if (next.art === hung) return;
@@ -47,15 +67,22 @@ export function hangPainting(host, art, still) {
         setArt(host, hung);
         host.style.setProperty('--art-near', next.near ? artUrl(next.near) : 'none');
         shown = [hung, next.near].filter(Boolean);
+        ready = pictures(shown);
+        const snowed = isWinter(skyOutside()) ? snowedOf(next) : null;
+        if (snowed) ready = inTime(Promise.all([snowed.art, snowed.near].map((layer) => layer && addressIn(layer, 'place'))).then(async ([behind, near]) => {
+            await Promise.all([behind, near].map((src) => src && Object.assign(new Image(), { src }).decode()));
+            return () => { if (hung !== next.art) return; host.style.setProperty('--art', `url("${behind}")`); host.style.setProperty('--art-near', near ? `url("${near}")` : 'none'); };
+        })).then((lay) => lay?.()).catch(() => {});
         stopMoving();
         stopMoving = () => {};
         if (still) return;
+        const moves = snowed ? AMBIENT[next.moves]?.filter(({ kind }) => !SUMMERLY.includes(kind)) : next.moves;
         const picture = new Image(); // the things in it have their places in shares of its size
-        picture.onload = () => { if (hung === next.art) stopMoving = hangAmbient(host, next.moves, { size: [picture.naturalWidth, picture.naturalHeight] }); };
+        picture.onload = () => { if (hung === next.art) stopMoving = hangAmbient(host, moves, { size: [picture.naturalWidth, picture.naturalHeight] }); };
         picture.src = artPath(hung);
     }
-    if (!art) return { pictures: [], stop() {} };
+    if (!art) return { ready: null, pictures: [], stop() {} };
     hang();
     window.addEventListener('resize', hang);
-    return { pictures: shown, stop() { window.removeEventListener('resize', hang); hung = null; stopMoving(); } };
+    return { ready, pictures: shown, stop() { window.removeEventListener('resize', hang); hung = null; stopMoving(); } };
 }
