@@ -8,13 +8,13 @@ export const LONGEST = 64, LONGEST_ANSWER = 16; // letters that can be read at a
 const DRAWS = 40;
 
 /**
- * many: how many answers there shall be to pick from (games/how-many.js); fewer where a question has no more.
+ * many: how many answers there shall be to pick from (games/how-many.js); fewer where a question has no more. only: the one chapter that is asked, or null (tasks/chapters.js).
  * -> { text, entry: how the answer is written (tasks/entry.js), or null and answers, right: index, shown: the question with its answer, how: one gets there, for whoever has missed it, key, task }
  */
-export function drawQuestion({ subject, grade, random, recent, closed, many }) {
+export function drawQuestion({ subject, grade, random, recent, closed, many, only = null }) {
     let task = null;
     for (let draw = 0; draw < DRAWS; draw++) {
-        task = newTask({ subject, grade, random, recent, closed });
+        task = newTask({ subject, grade, random, recent, closed, only });
         const words = task.choices ?? [];
         if (task.question.length <= LONGEST && words.every((one) => one.length <= LONGEST_ANSWER) && (task.entry || !ambiguous(task))) break;
     }

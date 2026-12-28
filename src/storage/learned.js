@@ -4,6 +4,7 @@
 import { SUBJECTS } from '../data/dragons.js';
 import { bedYearAt } from './age-value.js';
 import { askedSubject } from './subjects-value.js';
+import { createPractice } from '../tasks/practice.js';
 
 let learned = null;
 
@@ -45,3 +46,6 @@ export function likes(subject) {
     if (instead !== subject) return `übt heute ${SUBJECTS[instead].name}`;
     return `mag ${SUBJECTS[subject]?.name ?? 'Aufgaben'}`;
 }
+
+/** What was missed lately, wherever a dragon asked (src/tasks/practice.js); forgotten when the game is closed. */
+export const practice = createPractice();

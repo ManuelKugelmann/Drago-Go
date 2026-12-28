@@ -6,7 +6,8 @@ export const TASK_TEXT = {
     onward: ['Los geht es!', 'Weiter geht es!'],
     again: 'Fast! Versuch es nochmal.',
     shown: 'Die war knifflig. So geht es:',
-    other: 'Probier diese hier!',
+    tip: 'Ein Tipp:', // the second time in a row: a step of the lesson
+    other: 'Probier gleich noch so eine!',
     done: ['Geschafft! Mit mehr Aufgaben werde ich noch zufriedener.', 'Das war stark! Machen wir weiter?'], // after a run, when it is not content yet
     content: 'Jetzt bin ich rundum zufrieden! Magst du trotzdem weiter\u00admachen?',
     berries: { hello: 'Für jede richtige Antwort gibt es eine Beere!', praise: ['Richtig, eine Beere!', 'Genau, noch eine Beere!', 'Super, die ist reif!'] }, // at a bush on the map

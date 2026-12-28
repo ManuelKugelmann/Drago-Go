@@ -5,7 +5,8 @@ import { afterPress, blank, keyOf } from '../tasks/entry.js';
 import { answeredText, questionText, whyText } from '../tasks/question.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { emit } from '../events.js';
-import { asked, closed } from '../storage/learned.js';
+import { TASK_TEXT } from '../data/taskWords.js';
+import { asked, closed, practice } from '../storage/learned.js';
 import { drawWritten, showSigns, writing } from './written.js';
 import { again as shake, arrive, hop, right as cheer } from '../motion.js';
 
@@ -36,7 +37,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
     const answer = (input) => {
         if (locked || !input.length) return;
         solved = check(task, input);
-        if (solved) emit('task:right', { chapter: task.chapter });
+        if (solved) { practice.right(task.chapter); emit('task:right', { chapter: task.chapter }); }
         onAnswer(solved, input);
     };
 
@@ -67,7 +68,8 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
         node,
         question,
         ask(own = null) {
-            task = own ?? newTask({ subject: asked(subject), grade, random: Math.random, recent, closed: closed(), only });
+            const like = practice.take(asked(subject), grade); // one of the kind that was just explained
+            task = own ?? newTask({ subject: asked(subject), grade, random: Math.random, recent, closed: closed(), only: only ?? like });
             recent = remembered(recent, task);
             [written, locked, solved] = [task.entry && blank(task.entry), false, false];
             const isChoice = !task.entry;
@@ -109,11 +111,14 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             }
             if (shown) (solved ? cheer : hop)(shown);
         },
-        /** After the last miss: the right answer, and in the bubble the sum with its answer and how one gets there. "Weiter" lies where the answers were; next(): the child has read it. */
+        /**
+         * After the last miss: the right answer, and in the bubble the sum with its answer and how one gets there. "Weiter" lies where the answers were; next(): the child has read it.
+         * Where this kind had to be explained before (tasks/practice.js), a tip about all of its kind follows on a page of its own.
+         */
         explain(next) {
             locked = true;
             this.showRight();
-            const why = document.createElement('span'), on = $('.encounter-on'), free = task.entry ? $('.encounter-pad') : [...$('.encounter-choices').children].findLast((button) => button.textContent !== task.answer);
+            const tip = practice.missed(task.chapter), why = document.createElement('span'), on = $('.encounter-on'), free = task.entry ? $('.encounter-pad') : [...$('.encounter-choices').children].findLast((button) => button.textContent !== task.answer);
             why.className = 'encounter-why';
             why.textContent = whyText(task);
             question.textContent = answeredText(task);
@@ -122,7 +127,14 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             node.classList.add('encounter-explained');
             on.hidden = false;
             on.style.top = `${free.offsetTop + (free.offsetHeight - on.offsetHeight) / 2}px`;
-            on.onclick = next;
+            on.onclick = !tip ? next : () => {
+                question.textContent = TASK_TEXT.tip;
+                question.classList.remove('wordy');
+                why.textContent = tip;
+                question.append(why);
+                on.onclick = next;
+                arrive([on]);
+            };
             arrive([on]);
         },
         lock(on) { locked = on; },

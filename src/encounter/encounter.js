@@ -266,7 +266,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (result.step === 'swap') {
                 // how it is worked out, before another task comes
                 say('Die war knifflig. So geht es:');
-                panel.explain(() => { say('Probier diese hier!'); panel.ask(); speech = 0; measure(); });
+                panel.explain(() => { say('Probier gleich noch so eine!'); panel.ask(); speech = 0; measure(); });
                 speech = 0;
                 measure();
             } else {
