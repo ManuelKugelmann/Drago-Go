@@ -1,10 +1,18 @@
 // Zahlenmauer (number pyramid), pure rules. Every brick is the sum of the two bricks below it.
 // Bricks are addressed as [row, index], row 0 is the top. Chance comes from the injected `random`.
+import { MATHS_BY_GRADE } from '../../data/curriculum.js';
 import { mathsLevel } from '../../tasks/maths.js';
 import { integer } from '../../tasks/chance.js';
 import { createFresh } from '../fresh.js';
 
 const LARGEST_BASE_BRICK = 40; // keeps the sums quick even where the grade allows more
+const RANGE_TOPIC = 'math:range', OVER_TEN = 'math:overTen'; // of src/tasks/topics.js
+
+/** The largest number of a wall: the one of the grade; while the class has not had this year's larger numbers (in class 1: not gone over the ten either), the one of the year before. */
+export function largestFor(grade, closed = []) {
+    const level = mathsLevel(grade), before = MATHS_BY_GRADE.findLast((row) => row.from < level.from);
+    return before && (closed.includes(RANGE_TOPIC) || (level.from === 1 && closed.includes(OVER_TEN))) ? before.max : level.max;
+}
 
 export const sizeFor = (grade) => (mathsLevel(grade).from <= 2 ? 3 : 4);
 
@@ -50,11 +58,11 @@ const PATTERNS = { 3: patterns(3), 4: patterns(4) };
 const baseRow = (size) => Array.from({ length: size }, (_, index) => [size - 1, index]);
 
 // -> { size, bricks: rows of numbers from the top (the solution), given: [[row, index], …] }
-// Grade 1 always gets the bottom row and only adds; later some bricks must be found by subtracting.
-export function newPyramid({ grade, random, fresh = createFresh() }) {
+// Grade 1 always gets the bottom row and only adds; later some bricks must be found by subtracting. closed: topics the class has not had yet.
+export function newPyramid({ grade, random, fresh = createFresh(), closed = [] }) {
     const level = mathsLevel(grade);
     const size = sizeFor(grade);
-    const largest = Math.max(1, Math.min(Math.floor(level.max / 2 ** (size - 1)), LARGEST_BASE_BRICK));
+    const largest = Math.max(1, Math.min(Math.floor(largestFor(grade, closed) / 2 ** (size - 1)), LARGEST_BASE_BRICK));
     const bricks = [Array.from({ length: size }, () => integer(random, 1, largest))];
     while (bricks[0].length > 1) bricks.unshift(bricks[0].slice(1).map((value, index) => value + bricks[0][index]));
     const given = level.from === 1 ? baseRow(size) : fresh.one(random, PATTERNS[size], JSON.stringify);

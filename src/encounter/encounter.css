@@ -26,6 +26,13 @@
 .encounter-vault, .encounter-near { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 100% 100%; }
 .encounter-vault { bottom: auto; background-blend-mode: multiply; -webkit-mask: var(--sky) 0 0 / 100% 100% no-repeat; mask: var(--sky) 0 0 / 100% 100% no-repeat; }
 
+/* the flat stone under the feet where the painted ground carries nothing (scene.js): left, top are the middle of its upper side */
+.encounter-stone { position: absolute; translate: -50% calc(-100% * var(--stands)); }
+.encounter-stone img { display: block; width: 100%; }
+.encounter-stone .encounter-stone-water { position: absolute; left: 50%; top: 20%; width: calc(100% * var(--washes)); translate: -50%; }
+.encounter-stone.drawn { aspect-ratio: 2.8; border-radius: 50%; background: radial-gradient(60% 60% at 45% 35%, #b7c6c0, #6c817d); }
+.encounter-stone.drawn .encounter-stone-top { display: none; }
+
 /* the light of the evening and the night on it */
 .encounter-faded, .encounter-light, .encounter-lamps { position: absolute; inset: 0; mix-blend-mode: multiply; }
 .encounter-faded { background: #808080; mix-blend-mode: saturation; }

@@ -767,6 +767,7 @@ test('cart rounds take turns: the wagon is loaded, then struts are bought within
     assert.deepEqual([0, 1, 2, 3, 4, 5, 7, 10, 13, 16].map((built) => workFor(built)), [null, 'load', null, null, 'budget', null, 'load', 'budget', 'load', 'budget']);
     assert.equal(workFor(4, false), 'load');
     assert.ok(canBill(1) && canBill(1, ['math:times']), 'a euro a cell is a plain sum');
+    assert.ok(!canBill(1, ['math:range']) && !canBill(1, ['math:overTen']), 'a sum to 20 and over the ten: not before class 1 has had both');
     assert.ok(canBill(2) && canBill(4) && !canBill(2, ['math:times']) && !canBill(3, ['math:times']) && canBill(3, ['math:divide']));
     assert.ok(canBill(5) && canBill(7) && !canBill(6, ['math:times']));
     assert.deepEqual([1, 2, 3, 6].map(piecesFor), [3, 4, 4, 4]);

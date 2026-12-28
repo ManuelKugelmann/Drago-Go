@@ -9,6 +9,7 @@ import { again, arrive, hop, right } from '../../motion.js';
 import { createPad } from '../pad.js';
 import { dragOver, tapOn } from '../hand.js';
 import { placeDragon } from '../standing.js';
+import { closed } from '../../storage/learned.js';
 import { newPyramid, nextBrick, isRight, whyWrong } from './rules.js';
 
 const MAX_DIGITS = 4;
@@ -21,7 +22,7 @@ const key = ([row, index]) => `${row}-${index}`;
 export const options = { ownDragon: true, quiet: true };
 
 export function start(stage, { friend, grade, random, fresh, say, finish, teach, onDragon = null, around }) {
-    const pyramid = newPyramid({ grade, random, fresh });
+    const pyramid = newPyramid({ grade, random, fresh, closed: closed() });
     const known = new Set(pyramid.given.map(key));
     let selected = null;
     let told = false; // the dragon has just said why a number did not fit

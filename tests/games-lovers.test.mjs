@@ -62,9 +62,12 @@ test('while the class has not had this year\'s larger numbers, the boards stay i
     assert.deepEqual(targets(2, ['math:timesTens']), targets(2, [])); // another closed topic changes nothing
     assert.deepEqual(targets(3, ['math:range']), [100, 100]);
     assert.deepEqual(targets(4, ['math:range']), targets(4, [])); // grade 3 already reckons to 1000
-    assert.deepEqual(targets(1, ['math:range']), [10, 20]);
+    assert.deepEqual(targets(1, ['math:range']), [10, 10]); // class 1 before the numbers to 20: only what makes 10
+    assert.deepEqual(boardsFor(1, ['math:overTen']).map((list) => list.map((board) => board.target)), [[10], [20]]); // 5 + 7 goes over the ten, 13 + 7 does not
+    assert.deepEqual(boardsFor(1, ['math:range', 'math:overTen']).flat().map((board) => board.target), [10, 10]);
+    assert.ok(boardsFor(1)[1].some((board) => board.target > 10 && board.target < 20) && boardsFor(2, ['math:overTen']).flat().every((board) => !board.needs));
     for (const grade of GRADES) {
-        const most = { 1: 20, 2: 20, 3: 100 }[grade] ?? 1000;
+        const most = { 1: 10, 2: 20, 3: 100 }[grade] ?? 1000;
         for (const board of newRound({ grade, random: seeded(grade), closed: ['math:range'] }).boards) {
             assert.ok(board.stones.every((number) => number < board.target) && board.target <= most, `grade ${grade}: ${board.target}`);
         }

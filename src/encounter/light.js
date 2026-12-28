@@ -1,11 +1,12 @@
 // The light of the hour and of the weather on a meeting place. Pure.
 import { LIGHTS } from '../data/light.js';
 import { PLACES } from '../data/meetings.js';
+import { isWinter, winterLight } from '../kit/winter.js';
 
-/** id: of data/scenes.js. time: 'day', 'dusk' or 'night'. -> { place, dragon, things, motes, sun }, as in LIGHTS, and lamps: the picture of what shines there; by day it is LIGHTS.day itself.
+/** id: of data/scenes.js. time: 'day', 'dusk' or 'night'. weather: as in map/weather.js, for snow in golden light looks like sand. -> { place, dragon, things, motes, sun }, as in LIGHTS, and lamps: the picture of what shines there; by day it is LIGHTS.day itself.
  *  A place may have its own light, and its own for the dragon and the things there (`there` in meetings.js). */
-export function lightOf(id, time) {
-    const light = LIGHTS[time], { light: own, lamps = null } = PLACES[id] ?? {};
+export function lightOf(id, time, weather = null) {
+    const light = weather && isWinter(weather) ? winterLight(time) : LIGHTS[time], { light: own, lamps = null } = PLACES[id] ?? {};
     return time === 'day' ? light : { ...light, ...own?.there?.[time], place: own?.[time] ?? light.place, lamps };
 }
 

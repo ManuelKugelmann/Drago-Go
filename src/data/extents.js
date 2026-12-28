@@ -23,7 +23,7 @@ export const EXTENTS = {
     'sprites/bush-wide': shrub(0.9),
     'sprites/bush-tall': shrub(0.9),
     'encounter/berry-bush': shrub(0.8),
-    'encounter/berry-tub': { ...built, foot: 0.56, deep: 1, tall: 0.9 }, // on paving: it brings its own earth
+    'encounter/berry-tub': { ...built, foot: 0.56, deep: 1, tall: 0.9 }, 'encounter/berry-tub-snow': { ...built, foot: 0.56, deep: 1, tall: 0.9 }, // on paving: it brings its own earth
     'adventure/snow-bush': shrub(0.81), 'adventure/snow-bush-empty': shrub(0.81),
     'encounter/rock': round(0.59),
     'encounter/rock-sand': round(0.59),
@@ -72,7 +72,7 @@ export const EXTENTS = {
     'sprites/tree-beech': trunk(0.18),
     'sprites/tree-elm': trunk(0.36),
     'sprites/tree-spruce': trunk(0.43),
-    'adventure/snow-fir': trunk(0.4),
+    'adventure/snow-fir': trunk(0.4), 'adventure/snow-fir-2': trunk(0.4),
     // the rubble of the caverns (data/rubble.js), whole, cracked and what is left of it
     ...Object.fromEntries(Object.entries({ 'boulder-1': loose(0.71), 'boulder-2': loose(0.66), 'boulder-3': loose(0.68), crystal: loose(0.74), log: loose(0.88, 0.08) }).flatMap(([kind, extent]) => ['', '-cracked', '-rest'].map((end) => [`clear/${kind}${end}`, extent]))),
 };

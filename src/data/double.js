@@ -4,12 +4,14 @@
 //   starts – the smallest ball of a round, one of them by chance; steps – how often it is doubled up to the largest ball
 //   per    – what a value is counted in: 100 means hundredths, shown with a comma (25 -> 0,25). Left out: whole numbers.
 //   chapter – of the exercise book (src/tasks/chapters.js): what a doubling that is reckoned right counts for.
-//   needs  – a topic of the band's own grade the class must have had (src/tasks/topics.js); until then the band before stays.
+//   needs  – a topic of the band's own grade the class must have had (src/tasks/topics.js), or several; until then the band before stays.
+//            Class 1 doubles to 8 until it has the numbers to 20 and goes over the ten (8 + 8 = 16).
 // Placed after LehrplanPLUS (read on 2026-12-23): adding up to 20 and up to 100 and arithmetic patterns (Grundschule M1/2 1.2),
 // number sequences up to a million (M3/4 1.2), repeated doubling (Gymnasium M5 3.1), sums of whole numbers below zero
 // (M5 1.2), sums of decimals (M6 1.3). The ranges of grades 3 and 4 follow src/data/curriculum.js.
 export const DOUBLE_BANDS = [
-    { fromGrade: 1, chapter: 'math:plus', starts: [1], steps: 4, source: 'LehrplanPLUS Grundschule M1/2 1.2: im Zahlenraum bis 20 addieren, arithmetische Muster fortsetzen' },
+    { fromGrade: 1, chapter: 'math:plus', starts: [1], steps: 3, source: 'LehrplanPLUS Grundschule M1/2 1.2: im Zahlenraum bis 10 addieren, arithmetische Muster fortsetzen' },
+    { fromGrade: 1, needs: ['math:range', 'math:overTen'], chapter: 'math:plus', starts: [1], steps: 4, source: 'LehrplanPLUS Grundschule M1/2 1.2: im Zahlenraum bis 20 addieren, arithmetische Muster fortsetzen' },
     { fromGrade: 2, needs: 'math:range', chapter: 'math:plus', starts: [2, 3, 4, 5, 6], steps: 4, source: 'LehrplanPLUS Grundschule M1/2 1.2: im Zahlenraum bis 100 addieren, arithmetische Muster fortsetzen' },
     { fromGrade: 3, needs: 'math:range', chapter: 'math:plus', starts: [15, 16, 18, 25, 26, 28, 35, 36, 38, 45, 48, 55, 60], steps: 4, source: 'LehrplanPLUS Grundschule M3/4 1.2: Zahlenfolgen fortsetzen; Zahlenraum bis 1000' },
     { fromGrade: 4, needs: 'math:largeNumbers', chapter: 'math:plus', starts: [75, 125, 150, 225, 250, 350, 375, 450, 750, 1250, 1500, 2250, 2500], steps: 5, source: 'LehrplanPLUS Grundschule M3/4 1.2: Zahlenfolgen fortsetzen; Zahlenraum bis zur Million' },

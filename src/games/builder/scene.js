@@ -392,7 +392,10 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     ctx.setTransform(ratio, 0, 0, ratio, shift * ratio, 0);
     if (!run && !shift) {
         hand(ctx, scene, model);
-        if (model.guide && !model.drag) guide(ctx, scene, model.guide.from, model.guide.to);
+        if (model.guide && !model.drag) {
+            guide(ctx, scene, model.guide.from, model.guide.to);
+            drawSign(ctx, model.board, model.sum, model.done); // once more, over the line: that does not strike through the sum
+        }
     }
     ctx.restore();
 }

@@ -6,7 +6,7 @@ import { LIGHTS } from '../src/data/light.js';
 import { BEHIND, WINTER_PLANTS, drawnLayers } from '../src/garden/landscape.js';
 import { WILD_PLANTS, sceneSvg } from '../src/garden/scene.js';
 import { GROWN, WITHERED, winterArt } from '../src/garden/winter.js';
-import { isWinter, snowPoint, whitenPoint, winterLight } from '../src/kit/winter.js';
+import { footSnow, isWinter, snowPoint, strawPoint, whitenPoint, winterLight } from '../src/kit/winter.js';
 import { FAIR, WEATHERS } from '../src/map/weather.js';
 
 const there = (art) => existsSync(new URL(`../public/art/${art}.webp`, import.meta.url));
@@ -30,6 +30,13 @@ test('snow lies on what faces up and on every upper edge, not on the side of a t
     for (const white of [laid(1), laid(0, 1)]) assert.ok(white.every((part) => part > 178 && part <= 255));
     const [r, g, b, a] = laid(0, 0, 0.45);
     assert.ok(Math.max(r, g, b) - Math.min(r, g, b) < 51 && a === 255, 'frost takes colour away');
+});
+
+test('grass and reeds are straw in winter, their cobs stay brown, and snow lies at their foot only', () => {
+    const dried = (...points) => { strawPoint(points, 0); return points; };
+    for (const [r, g, b, a] of [dried(120, 170, 80, 255), dried(30, 80, 50, 255)]) assert.ok(r > g && g > b && a === 255, `${r} ${g} ${b}`);
+    assert.deepEqual(dried(120, 74, 46, 255), [120, 74, 46, 255]);
+    for (let x = 0; x <= 1; x += 0.02) assert.ok(footSnow(x, 0.8) === 0 && footSnow(x, 1) === 1, `${x}`);
 });
 
 test('far meadows turn white and keep their light and shade; sky, clouds and trunks stay', () => {

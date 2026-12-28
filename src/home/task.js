@@ -51,7 +51,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             </div>
             <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p></div>`;
         const $ = (selector) => sheet.querySelector(selector);
-        const { id, vaulted } = placeOf(scene), hour = lightOf(id, time), place = buildScene(id, weathered(hour, weather), vaulted);
+        const { id, vaulted } = placeOf(scene), hour = lightOf(id, time, weather), place = buildScene(id, weathered(hour, weather), vaulted);
         const holder = $('.encounter-picture'), bubble = $('.encounter-bubble');
         const panel = createTaskPanel({ subject: friend.subject, grade, only, onAnswer: answered, onClose: () => close() });
         const more = document.createElement('button');
@@ -88,7 +88,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             speech = Math.max(speech, bubble.offsetHeight + TAIL);
             const frame = frameFor({ width, height, panel: { width: width - beside, height: under.offsetHeight }, speech, top });
             standLive(holder, frame);
-            standOn(place, frame.y);
+            standOn(place, frame);
             hangBubble(bubble, { x: frame.x, y: frame.y, height: frame.unit * TALL, top, right: isWide(width, height) ? beside : width });
         }
         const sizes = new ResizeObserver(measure);

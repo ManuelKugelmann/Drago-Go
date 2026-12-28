@@ -12,10 +12,10 @@ export const costsFor = (grade) => (PRICES.findLast((row) => row.from <= gradeNu
 /** How many struts a bridge within a budget has at the most, in this grade. */
 export const piecesFor = (grade) => BUILDER_BUDGET.pieces.findLast((row) => row.from <= gradeNumber(grade)).most;
 
-/** Whether this class can work out a bill: where a cell costs more than a euro it is one of products. closed: topics the class has not had yet. */
+/** Whether this class can work out a bill: where a cell costs more than a euro it is one of products, else a sum to 20. closed: topics the class has not had yet. */
 export function canBill(grade, closed = []) {
     const { wood, rope } = costsFor(grade);
-    return (wood === 100 && rope === 100) || !closed.includes(BUILDER_BUDGET.needs);
+    return wood === 100 && rope === 100 ? !BUILDER_BUDGET.sums.some((id) => closed.includes(id)) : !closed.includes(BUILDER_BUDGET.needs);
 }
 
 /** "4 €", "3,50 €": a number and its sign never part at the end of a line. */

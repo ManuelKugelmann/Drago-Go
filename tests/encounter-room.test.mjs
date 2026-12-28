@@ -1,20 +1,21 @@
 // The meeting places as they are in the data: with their bodies (src/encounter/room.js) nothing stands in anything else.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { PLACES, STAGE } from '../src/data/meetings.js';
 import { EXTENTS } from '../src/data/extents.js';
 import { extentsOf } from '../src/dragons/extents.js';
-import { bodyOf, dragonBody, feetOf, gapMiddle, roleOf, wayRound } from '../src/encounter/room.js';
+import { bodyOf, coversFeet, dragonBody, feetOf, gapMiddle, inSnow, roleOf, wayRound } from '../src/encounter/room.js';
 import { hopAlong, hopAt, pieceOf, secondsAlong } from '../src/encounter/way.js';
 import { facingOn } from '../src/scene3d/facing.js';
 import { gap, gapBetween } from '../src/space/gap.js';
 import { box, posed } from '../src/space/solids.js';
 import { GROWN, SHAPE, WINDOWS, stand } from './meeting-rooms.mjs';
 
-test('every picture of a meeting place has its extent, and every card its role', async () => {
-    const { BLOOMS } = await import('../src/data/meetings.js');
-    for (const [id, place] of Object.entries(PLACES)) for (const hide of place.hides) assert.ok(!BLOOMS.includes(hide.art), `: a hide that is gone while snow lies would leave the dragon without its hiding place`);
-    for (const [id, place] of Object.entries(PLACES)) for (const list of ['hides', 'cards', 'flat']) for (const card of place[list]) {
+test('every picture of a meeting place has its extent, and every card its role, with snow and without', () => {
+    for (const [id, place] of Object.entries(PLACES)) for (const hide of place.hides) assert.ok(inSnow(hide), `${id}: without ${hide.art} in snow the dragon has no hiding place`);
+    for (const [id, place] of Object.entries(PLACES)) for (const list of ['hides', 'cards', 'flat']) for (const card of [...place[list], ...place[list].map(inSnow).filter(Boolean)]) {
+        assert.ok(existsSync(new URL(`../public/art/${card.art}.webp`, import.meta.url)), `${id}: no picture ${card.art}`);
         assert.ok(EXTENTS[card.art], `${id}: ${card.art} has no extent in src/data/extents.js`);
         assert.ok(SHAPE[card.art], `${id}: ${card.art} is missing in this test's shapes`);
         assert.ok(['hide', 'feet', 'card', 'edge', 'seam', 'flat'].includes(roleOf(card, list)));
@@ -25,8 +26,8 @@ test('every picture of a meeting place has its extent, and every card its role',
 });
 
 test('in every place nothing stands in anything else, the hides and one thing before the feet are there', () => {
-    for (const id of Object.keys(PLACES)) for (const [name, window] of Object.entries(WINDOWS)) for (const deep of [true, false]) {
-        const { things, spots, fixed } = stand(id, window, deep), where = `${id}, ${name}${deep ? ', painting with depth' : ''}`;
+    for (const id of Object.keys(PLACES)) for (const [name, window] of Object.entries(WINDOWS)) for (const [deep, snow] of [[true, false], [false, false], [true, true], [false, true]]) {
+        const { things, spots, fixed } = stand(id, window, deep, GROWN, [], snow), where = `${id}, ${name}${deep ? ', painting with depth' : ''}${snow ? ', in snow' : ''}`;
         things.forEach((thing, n) => { if (thing.role === 'hide') assert.ok(spots[n], `${where}: a hide is missing`); });
         if (things.some((thing) => thing.role === 'feet')) assert.ok(things.some((thing, n) => thing.role === 'feet' && spots[n]), `${where}: nothing stands before the feet`);
         const bodies = things.map((thing, n) => spots[n] && posed(bodyOf(thing.art, thing.wide, thing.tall), [spots[n].x, 0, spots[n].z]));
@@ -39,6 +40,12 @@ test('in every place nothing stands in anything else, the hides and one thing be
             }
         }
     }
+});
+
+test('what stands at the edge of the screen does not hide the dragon\'s feet', () => {
+    const { eye: [, , back] } = STAGE;
+    for (const id of Object.keys(PLACES)) for (const [name, window] of Object.entries(WINDOWS)) for (const thing of stand(id, window, true).things) if (thing.role === 'edge') assert.ok(!coversFeet(thing.art, thing, thing.wide, back), `${id}, ${name}: ${thing.art}`);
+    assert.ok(coversFeet('encounter/reeds', { x: -0.24, z: 2.2 }, 0.92, back) && !coversFeet('encounter/reeds', { x: -0.24, z: -2 }, 0.92, back));
 });
 
 test('a hide moves little, and behind each the whole dragon finds room, sideways and looking to the middle', () => {

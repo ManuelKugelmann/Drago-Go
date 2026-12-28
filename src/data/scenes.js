@@ -3,15 +3,20 @@
 // float through the air. Seven scenes are the homes of the dragon categories; meadow, field, river and town come from the map.
 //   floor  how far down the picture the ground begins on which a dragon can stand (0 top … 1 bottom); the scene
 //          lifts the picture so that this line lies under the dragon's feet
+//   before another floor for the picture without depth, where something painted stands at the first one: farther down, so that the dragon stands before it
+//   level  where a dragon can stand: pieces of the picture's width [from, to] (0 left … 1 right) with level, bare ground at that line. Where the middle of the
+//          picture is none of them, the scene moves the picture sideways until the nearest lies under the feet. Without it every place will do.
+//   stone  a flat stone lies under the feet (the one of the meeting at the water, data/meetings.js): 'always' where the floor carries nothing,
+//          'unlevel' only where no level ground can be brought there (a wide window). washed: water stands before its front
 //   art    file name in public/art/ without the ending, or null: then only sky and ground are drawn
 //   sky    two colours, top to horizon;  ground  the colour below the horizon
 //   motes  what floats: colour, how it moves (rise, fall, drift), how many, size in px
 export const SCENES = {
-    forest: { floor: 0.6, art: 'encounter-forest', sky: ['#bfe3c8', '#e9f3c9'], ground: '#4f8a4a', motes: { color: '#f4e58a', move: 'drift', count: 10, size: 6 } },
-    water: { floor: 0.7, art: 'encounter-water', sky: ['#a9d8f0', '#dff1f5'], ground: '#3f86b8', motes: { color: '#e9fbff', move: 'rise', count: 10, size: 5 } },
+    forest: { floor: 0.6, level: [[0.48, 0.68]], stone: 'unlevel', art: 'encounter-forest', sky: ['#bfe3c8', '#e9f3c9'], ground: '#4f8a4a', motes: { color: '#f4e58a', move: 'drift', count: 10, size: 6 } },
+    water: { floor: 0.7, level: [[0.34, 0.6]], stone: 'always', washed: true, art: 'encounter-water', sky: ['#a9d8f0', '#dff1f5'], ground: '#3f86b8', motes: { color: '#e9fbff', move: 'rise', count: 10, size: 5 } },
     ice: { floor: 0.6, art: 'encounter-ice', sky: ['#cfe6f7', '#f2f8fc'], ground: '#a9cfe6', motes: { color: '#ffffff', move: 'fall', count: 14, size: 6 } },
     fire: { floor: 0.66, art: 'encounter-fire', sky: ['#f6b98a', '#fbe1b3'], ground: '#8a4a38', motes: { color: '#ffb347', move: 'rise', count: 12, size: 5 } },
-    desert: { floor: 0.55, art: 'encounter-desert', sky: ['#f7d9a0', '#fdf0cf'], ground: '#d9ab62', motes: { color: '#f3dcae', move: 'drift', count: 9, size: 4 } },
+    desert: { floor: 0.55, before: 0.62, art: 'encounter-desert', sky: ['#f7d9a0', '#fdf0cf'], ground: '#d9ab62', motes: { color: '#f3dcae', move: 'drift', count: 9, size: 4 } },
     mountain: { floor: 0.6, art: 'encounter-mountain', sky: ['#c5d6e6', '#eef2f1'], ground: '#8d8f8a', motes: { color: '#ffffff', move: 'drift', count: 7, size: 9 } },
     sky: { floor: 0.64, art: 'encounter-sky', sky: ['#5c94d6', '#fbe0d2'], ground: '#dfe6fa', motes: { color: '#ffffff', move: 'drift', count: 9, size: 7 } },
     meadow: { floor: 0.42, art: 'encounter-meadow', sky: ['#aee0f5', '#eaf6d0'], ground: '#7cbf5c', motes: { color: '#fff3a3', move: 'drift', count: 9, size: 6 } },

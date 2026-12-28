@@ -1,7 +1,9 @@
 """The berry bush in the snow, with its berries and picked: the painted bush of the meeting place, its green cooler, with snow lying on its boughs.
 
   python scripts/snow-bush.py      writes public/art/adventure/snow-bush.webp and snow-bush-empty.webp out of encounter/berry-bush.webp
+  python scripts/snow-bush.py tub  writes public/art/encounter/berry-tub-snow.webp: the tub of the town with the finished snow bush in it
 """
+import sys
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
@@ -46,7 +48,14 @@ def snowed(values, berry):
     return np.dstack([np.clip(to_rgb(lab), 0, 1), seen])
 
 
-if __name__ == '__main__':
+def tub():
+    """The bush in the tub is the same painting: the one in snow covers it leaf by leaf."""
+    whole, bush = (Image.open(ART / f'{name}.webp').convert('RGBA') for name in ('encounter/berry-tub', 'adventure/snow-bush')); bush = bush.crop(bush.getbbox())
+    whole.alpha_composite(bush.resize((whole.width, round(whole.width * bush.height / bush.width)), Image.LANCZOS)); whole.save(ART / 'encounter/berry-tub-snow.webp', quality=84, method=6)
+
+
+if __name__ == '__main__' and sys.argv[1:] == ['tub']: tub()
+elif __name__ == '__main__':
     bush = SourceFileLoader('pick', str(HERE / 'pick-berries.py')).load_module()
     values = np.asarray(Image.open(ART / 'encounter' / 'berry-bush.webp').convert('RGBA'), float) / 255
     none = np.zeros(values.shape[:2], bool)

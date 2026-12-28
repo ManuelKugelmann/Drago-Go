@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newPyramid, nextBrick, solvable, patterns, isRight, sizeFor, whyWrong } from '../src/games/pyramid/rules.js';
+import { newPyramid, nextBrick, solvable, patterns, isRight, sizeFor, whyWrong, largestFor } from '../src/games/pyramid/rules.js';
 import { mathsLevel } from '../src/tasks/maths.js';
 import { seeded } from './seeded.mjs';
 
@@ -52,6 +52,13 @@ test('the wall can always be filled brick by brick, each with one sum or one dif
 
 test('grade 1 only adds: the bottom row is given', () => {
     for (const { size, given } of pyramids(1)) assert.ok(given.every(([row]) => row === size - 1));
+});
+
+test('while the class has not had this year\'s larger numbers, a wall stays within last year\'s', () => {
+    assert.deepEqual([[1, []], [1, ['math:range']], [1, ['math:overTen']], [2, ['math:range']], [2, ['math:overTen']], [3, ['math:range']], [4, ['math:range']]].map(([grade, closed]) => largestFor(grade, closed)), [20, 10, 10, 20, 100, 100, 1000]);
+    for (const closed of [['math:range', 'math:overTen'], ['math:overTen']]) {
+        for (let seed = 1; seed <= 40; seed++) assert.ok(newPyramid({ grade: 1, random: seeded(seed), closed }).bricks[0][0] <= 10);
+    }
 });
 
 test('later grades also get walls that need subtracting', () => {

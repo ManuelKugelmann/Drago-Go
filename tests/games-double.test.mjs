@@ -36,7 +36,7 @@ function play(round, random, slide, answer, most = 400) {
 test('the bands: every one names its place in the curriculum, and a band that waits names a topic of its own grade', () => {
     for (const band of DOUBLE_BANDS) {
         assert.match(band.source, /LehrplanPLUS/);
-        if (band.needs) assert.ok(topicsOf('math', band.fromGrade).some((topic) => (topic.id ?? topic) === band.needs), `${band.needs} is no topic of grade ${band.fromGrade}`);
+        for (const needs of [band.needs ?? []].flat()) assert.ok(topicsOf('math', band.fromGrade).some((topic) => (topic.id ?? topic) === needs), `${needs} is no topic of grade ${band.fromGrade}`);
     }
     assert.deepEqual(DOUBLE_BANDS.map((band) => band.fromGrade), [...DOUBLE_BANDS.map((band) => band.fromGrade)].sort((a, b) => a - b));
 });
@@ -65,6 +65,8 @@ test('no number leaves the range of its grade, and every one fits a ball', () =>
 
 test('a band waits for its topic only in its own grade; later the class has had it', () => {
     assert.equal(bandFor(1).fromGrade, 1);
+    assert.deepEqual([[], ['math:range'], ['math:overTen'], ['math:range', 'math:overTen']].map((closed) => bandFor(1, closed).steps), [4, 3, 3, 3], 'class 1 doubles to 8 until it goes over the ten');
+    assert.equal(bandFor(2, ['math:range', 'math:overTen']).steps, 4, 'class 2 has had all of class 1');
     assert.equal(bandFor(2, ['math:range']).fromGrade, 1);
     assert.equal(bandFor(2).fromGrade, 2);
     assert.equal(bandFor(3, ['math:range']).fromGrade, 2, 'the range of grade 3 is closed, the one of grade 2 long had');

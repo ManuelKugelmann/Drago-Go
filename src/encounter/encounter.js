@@ -94,7 +94,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             <div class="world-wishes"></div>
             <button type="button" class="encounter-done" hidden>Juhu!</button>`;
         const $ = (selector) => sheet.querySelector(selector);
-        const light = weathered(lightOf(id, time), weather);
+        const light = weathered(lightOf(id, time, weather), weather);
         groundSigns(sheet, id, light);
         const place = buildScene(id, light, vaulted); // the flat picture: until the stage is there, and wherever it cannot be
         sheet.prepend(place);
@@ -123,7 +123,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             const plain = asking ? frameFor({ width, height, top: named() }) : frame;
             frame.wished = { unit: plain.unit, window: plain.window, row: wishedRow({ width, height, feet: plain.y }) };
             standLive(holder, frame);
-            standOn(place, frame.y);
+            standOn(place, frame);
             stage?.fit(frame);
             lay();
         }

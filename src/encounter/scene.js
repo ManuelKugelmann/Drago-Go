@@ -1,12 +1,28 @@
 // Builds the scene behind the dragon: a painted (or code-drawn) backdrop, and small things floating through the air
 // (motes.js); with "reduced motion" these stand still.
-import { artUrl } from '../art.js';
+import { artPath, artUrl } from '../art.js';
 import { LIGHTS } from '../data/light.js';
+import { PLACES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { VAULT_SKY } from '../data/vault.js';
 import { hang } from './frame.js';
 import { floatingMotes } from './motes.js';
 import { vaultSheets } from './vault.js';
+
+const { stones: [STONE], drift: WATER } = PLACES.water; // the flat stone of the meeting at the water, and the water round it
+
+/** The flat stone a dragon stands on where the painted ground carries nothing; washed: with the water before its front. It lies in the painting and takes its light. */
+function flatStone(washed) {
+    const stone = document.createElement('div'), picture = (art, name) => Object.assign(new Image(), { src: artPath(art), className: name, alt: '', draggable: false });
+    stone.className = 'encounter-stone';
+    stone.hidden = true;
+    stone.style.setProperty('--stands', STONE.top / 2);
+    stone.style.setProperty('--washes', WATER.wide);
+    stone.append(picture(STONE.art, 'encounter-stone-top'));
+    stone.firstChild.addEventListener('error', () => stone.classList.add('drawn')); // without its painting: a plain grey one
+    if (washed) stone.append(picture(WATER.art, 'encounter-stone-water'));
+    return stone;
+}
 
 /** -> the scene element for a scene id; put it first inside the encounter sheet. light: of LIGHTS in data/light.js. vaulted: in the hollow world. */
 export function buildScene(id, light = LIGHTS.day, vaulted = false) {
@@ -14,7 +30,7 @@ export function buildScene(id, light = LIGHTS.day, vaulted = false) {
     const box = document.createElement('div');
     box.className = 'encounter-scene';
     box.setAttribute('aria-hidden', 'true');
-    box.dataset.floor = scene.floor;
+    box.dataset.scene = SCENES[id] ? id : 'meadow';
     const [top, low] = vaulted ? VAULT_SKY : scene.sky;
     box.style.setProperty('--sky-top', top);
     box.style.setProperty('--sky-low', low);
@@ -23,6 +39,7 @@ export function buildScene(id, light = LIGHTS.day, vaulted = false) {
     backdrop.className = 'encounter-backdrop';
     if (scene.art) backdrop.style.setProperty('--art', artUrl(scene.art));
     if (vaulted) backdrop.append(...vaultSheets(id));
+    if (scene.stone) backdrop.append(flatStone(scene.washed));
     if (light !== LIGHTS.day) {
         const [r, g, b, faded = 0] = light.place;
         const veils = ['encounter-faded', 'encounter-light'].map((name) => Object.assign(document.createElement('div'), { className: name }));
@@ -40,9 +57,13 @@ export function buildScene(id, light = LIGHTS.day, vaulted = false) {
     return box;
 }
 
-/** Hangs the picture so that its ground lies under the dragon. feet: px from the top of the screen. */
-export function standOn(box, feet) {
-    const at = hang({ width: box.clientWidth, height: box.clientHeight, feet, floor: Number(box.dataset.floor) });
-    const { style } = box.querySelector('.encounter-backdrop');
-    for (const [side, px] of Object.entries(at)) style[side] = `${px}px`;
+/** Hangs the picture so that level ground lies under the dragon, or a flat stone where there is none. frame: of frameFor, where its feet are. */
+export function standOn(box, frame) {
+    const scene = SCENES[box.dataset.scene], backdrop = box.querySelector('.encounter-backdrop'), stone = backdrop.querySelector('.encounter-stone');
+    const { off, ...at } = hang({ width: box.clientWidth, height: box.clientHeight, feet: frame.y, x: frame.x, floor: scene.before ?? scene.floor, level: scene.level });
+    const px = (lengths, style) => { for (const [side, length] of Object.entries(lengths)) style[side] = `${length}px`; };
+    px(at, backdrop.style);
+    if (!stone) return;
+    stone.hidden = scene.stone === 'unlevel' && !off;
+    px({ left: frame.x - at.left, top: frame.y - at.top, width: STONE.wide * frame.unit }, stone.style); // the middle of its upper side, in the painting
 }
