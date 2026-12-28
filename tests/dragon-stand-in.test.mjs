@@ -1,0 +1,30 @@
+// The still picture that stands where a dragon will be until its 3D form is ready (src/dragons/painted/stand-in.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { KIND_FORMS } from '../src/data/dragonForms.js';
+import { packedSize } from '../src/packed-size.js';
+import { tallOf } from '../src/dragons/painted/body.js';
+import { DRAWN, createStandIn } from '../src/dragons/painted/stand-in.js';
+
+test('every kind with a form has one, light and of the right size', () => {
+    for (const species of Object.keys(KIND_FORMS)) {
+        const bytes = new Uint8Array(readFileSync(new URL(`../public/art/dragons/standing/${species}.webp`, import.meta.url)));
+        assert.deepEqual([...packedSize(bytes)].slice(0, 2), [DRAWN.wide, DRAWN.high], species);
+        assert.ok(bytes.length < 16000, `${species}: ${bytes.length}`);
+    }
+});
+
+test('it stands on the floor, as tall as the dragon will be, and only breathes', () => {
+    const drawn = [], scales = [], ctx = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), drawImage: (...all) => drawn.push(all), scale: (...all) => scales.push(all) }, { get: (own, key) => own[key] ?? (() => {}), set: () => true });
+    for (const growth of [0, 0.35, 1]) {
+        const draw = createStandIn({}, { height: 100, growth }), [, , top, , high] = (draw(ctx, { breath: 0 }, 50, 90, { shadowed: false }), drawn.at(-1));
+        assert.ok(Math.abs(high * DRAWN.height * tallOf(DRAWN.growth) - 100 * tallOf(growth)) < 1e-9);
+        assert.ok(Math.abs(top + DRAWN.floor * high) < 1e-9);
+    }
+    const draw = createStandIn({}, { height: 100, growth: 1 });
+    draw(ctx, { breath: 1, flip: -1 }, 50, 90, { shadowed: false });
+    assert.equal(scales.at(-1)[0], -1);
+    assert.ok(scales.at(-1)[1] > 1 && scales.at(-1)[1] < 1.03);
+    assert.ok(draw.head.x < 50 && draw.head.y < 90);
+});

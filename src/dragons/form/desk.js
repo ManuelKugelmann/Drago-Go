@@ -29,6 +29,16 @@ export function deskOf(pixels) {
     return desk;
 }
 
+/** The programs this body needs are made meanwhile: the first time that takes long, and nothing may stand still for it. Rejects where one of them does not work: the painting of a dragon is better than one without a skin. */
+export async function compiled(body) {
+    const { renderer, scene, camera } = deskOf(1), gl = renderer.getContext();
+    scene.add(body);
+    const ready = renderer.compileAsync(body, camera, scene);
+    scene.remove(body);
+    await ready;
+    if (!gl.isContextLost() && renderer.info.programs.some((one) => one.isReady() && !gl.getProgramParameter(one.program, gl.LINK_STATUS))) throw new Error('A program for the dragons does not work here');
+}
+
 /** A form that is not needed any more. The last one stays: with it its shaders, which take longest to get ready. */
 export function putAway(form) {
     if (!desk) { form.dispose(); return; }

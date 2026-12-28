@@ -26,6 +26,7 @@ import { FAREWELL, GROWING, lampRoom } from './farewell.js';
 import { FOUND } from './found.js';
 import { pathNextTo, pathTo } from './path.js';
 import { HEAD, createCarried } from './carried.js';
+import { createSpoken } from './spoken.js';
 import { keyStep } from './steps.js';
 import { createWalk } from './walk.js';
 import { createDiscovery } from './discover.js';
@@ -112,6 +113,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     const fit = () => {
         resizeScene(scene, canvas);
         carried.resized();
+        spoken.resized();
         draw();
         if (scene.ending?.place) { scene.ending.place = lampPlace(); draw(); } // the room for the lantern is another one now
         if (scene.found?.fresh) { Object.assign(scene.found, { place: chartPlace(), sheets: null }); draw(); } // and for the star map
@@ -129,12 +131,12 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         doButton.hidden = !action;
         if (action) doButton.textContent = label;
     }
-    const carried = createCarried(root, island);
+    const carried = createCarried(root, island), spoken = createSpoken(root);
     const showBag = () => carried.show(state);
     function draw() {
         if (left) return; // what stays is its last picture
         drawScene(scene, canvas, state, walking.pose(), walking.target());
-        carried.lay(scene, walking.pose(), finished);
+        spoken.lay(spotOf(scene, walking.pose()), finished, carried.lay(scene, walking.pose(), finished));
     }
     const keep = () => quietly(update('adventure', {}, (all) => {
         const states = { ...savedStates(all?.[friend.id]) };

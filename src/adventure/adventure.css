@@ -103,6 +103,12 @@
     pointer-events: auto;
 }
 .adventure-talk .adventure-do[hidden] { display: block !important; visibility: hidden; pointer-events: none; }
+/* In a window wider than high the words hang at the dragon that says them (spoken.js lays them there): over its head, the button beside them, and
+   both as much larger as the window is. Under its feet where there is no room above: then the tip points up as ever. */
+.adventure-talk.at-dragon { left: 0; top: 0; bottom: auto; translate: none; flex-direction: row; align-items: center; width: clamp(480px, 70vmin, 700px); }
+.adventure-talk.at-dragon p { flex: 1 1 auto; align-content: center; font-size: clamp(20px, 2.7vmin, 27px); }
+.adventure-talk.at-dragon .adventure-do { flex: 0 0 auto; min-width: 6.5em; min-height: 62px; font-size: clamp(20px, 2.7vmin, 27px); }
+.adventure-talk.at-dragon.over p::after { top: auto; bottom: calc(-7px - var(--line)); rotate: 225deg; }
 
 /* A low, wide window (a phone held sideways): words and button stand in the lower right corner, at the thumb. */
 @media (min-width: 560px) and (max-height: 480px) {

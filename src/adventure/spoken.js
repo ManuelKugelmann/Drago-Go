@@ -1,0 +1,44 @@
+// What the dragon says belongs to the dragon: in a window wider than high the words hang over its head and go along with it, the button beside
+// them. In an upright window, on a phone held sideways and when the place's story is told they lie at the lower edge, and their tip points at it.
+import { bubblePlace, hangsAtDragon } from './bubble.js';
+import { HEAD } from './carried.js';
+
+const CORNER = 32; // CSS px: the tip stays clear of the bubble's round corners
+const HEAD_UP = 1.3; // tiles from the middle of its tile to over the dragon's head
+
+/** root: the place's element with .adventure-talk in it. -> { lay(here, ended, bagTop), resized() } */
+export function createSpoken(root) {
+    const talk = root.querySelector('.adventure-talk'), words = talk.querySelector('p'), button = talk.querySelector('button');
+    let size = null, box = null, said = null, tip = null, lies = null, tall = 0, was; // box: of the bubble, measured when its words or the window change; tall: the highest it was
+
+    function measure(key) {
+        said = key;
+        const all = talk.getBoundingClientRect();
+        tall = Math.max(tall, all.height);
+        box = { left: all.left, width: all.width, height: all.height, words: words.offsetWidth || all.width, tall };
+    }
+    const point = (px) => { if (px !== tip) talk.style.setProperty('--tip', `${tip = px}px`); };
+    function put(now, over) {
+        if (lies !== now) { lies = now; talk.style.transform = now ?? ''; }
+        talk.classList.toggle('at-dragon', Boolean(now));
+        talk.classList.toggle('over', Boolean(now) && over);
+    }
+
+    return {
+        /** here: { x, y, unit } of the dragon's tile in the picture, or null; ended: the place's story is told; bagTop: px where what it carries begins, or null. */
+        lay(here, ended, bagTop) {
+            size ??= root.getBoundingClientRect();
+            const hangs = Boolean(here) && !ended && hangsAtDragon(size.width, size.height), key = `${hangs} ${button.hidden} ${button.textContent} ${words.textContent}`;
+            if (hangs !== talk.classList.contains('at-dragon')) { put(hangs ? 'translate(0, 0)' : null, false); said = null; tall = 0; was = undefined; } // measured as it is laid out there
+            if (key !== said || !box) measure(key);
+            if (!hangs) return point(here ? Math.round(Math.max(CORNER, Math.min(box.width - CORNER, here.x - (box.left - size.left)))) : tip);
+            const lift = Math.max(here.unit * HEAD_UP, bagTop == null ? 0 : here.y - bagTop);
+            const place = bubblePlace({ at: here, window: size, bubble: box, head: HEAD, lift, was });
+            was = place.over;
+            put(`translate(${place.left}px, ${place.top}px)`, place.over);
+            point(place.tip);
+        },
+        /** The screen has another size. */
+        resized() { size = box = said = null; tall = 0; was = undefined; },
+    };
+}

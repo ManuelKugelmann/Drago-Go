@@ -46,7 +46,7 @@ const SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which chann
 const SINKS = [0.3, 1.2], UNDER_EYE = 1.5, STEEPEST = 1.45; // how far the middle of its mouth goes down when it smiles, against its corners; halves of an eye these stay under it; SMILED in shade.js
 const BROADEST = 0.064; // heights: a smile that pulls its corners higher would be a grin
 const LEAN = 0.62, AHEAD = 0.67, COOL = [0.8, 0.85, 0.95], THROWN = 0.9; // how much of the light its place throws back is seen on it
-const BROWS = { rise: 0.01, frown: 0.017, lid: 0.22, sorry: 0.08, cock: 0.006, sad: 0.1 }; // what a mood does: heights its brow goes up, its inner end down, sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs; one brow higher than the other
+const BROWS = { rise: 0.01, frown: 0.017, lid: 0.22, sorry: 0.08, cock: 0.006, sad: 0.1, droop: 0.26 }; // what a mood does: heights its brow goes up, its inner end down, sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs, and more that of a worn-out one; one brow higher than the other
 const SAME = { inner: ['LAID', 'HIDED', 'HEADED'], worn: ['HEADED'], winged: ['HIDED', 'HEADED'] }; // what makes no difference to a part: for that no other program is made
 const JAW = { words: -0.26, wide: -0.36 }, UNCUT = -0.09, HEAD_BACK = 0.12, WORDS = 0.6; // turns: up to WORDS its mouth opens for words, which do not shake its head, then wide, for a yawn or a bite
 const HOLLOWS = 0.6; // how much darker it is where little light gets in
@@ -209,10 +209,10 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         lights: { sun: uniforms.sun, lampAt: uniforms.lampAt, lampTone: uniforms.lampTone },
         /** radius: of what it eats -> { mouth: [x, y] of its lips while it stands, ...graspOf() } */
         grasp(radius) { return (grasps[radius] ??= { mouth: mouth(), ...graspOf(rest.at, mouth(), radius) }); },
-        /** pose: of moves.js, how its bones lie, instead of action, time, look and nod; smile: how much the corner of its mouth is higher than by nature; brow: raised or lowered, frown: its inner end down or up, -1..1; cock: the left one higher; cheek: how far it pushes the lower lid up; glad: 0..1, eyes that are shut laugh instead of sleeping; blush: how red its cheeks are; wide: how far its pupils open, 0..1; tongue: how much of it is out, how far that is bent up, radians, and to the side, -1..1 */
-        pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0], spread = action === 'fly' ? 1 : 0, pose = null, smile = 0, brow = 0, frown = 0, cock = 0, cheek = 0, glad = 0, blush = 0, wide: pupils = 0, tongue: { out = 0, bend = 0, aside = 0 } = {} }) {
+        /** pose: of moves.js, how its bones lie, instead of action, time, look and nod; smile: how much the corner of its mouth is higher than by nature, slack: how far it has sunk to level; brow: raised or lowered, frown: its inner end down or up, -1..1; cock: the left one higher; cheek: how far it pushes the lower lid up; glad: 0..1, eyes that are shut laugh instead of sleeping; blush: how red its cheeks are; wide: how far its pupils open, 0..1; tongue: how much of it is out, how far that is bent up, radians, and to the side, -1..1 */
+        pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0], spread = action === 'fly' ? 1 : 0, pose = null, smile = 0, slack = 0, brow = 0, frown = 0, cock = 0, cheek = 0, glad = 0, blush = 0, wide: pupils = 0, tongue: { out = 0, bend = 0, aside = 0 } = {} }) {
             const { hip, wide, neck = 1, skull = [0, 0], turns } = pose ?? poseOf(rest, action, time, { look, nod, spread });
-            const smiles = Math.min(BROADEST, Math.max(0, corner + smile * grin)), up = Math.min(smiles, room);
+            const smiles = Math.min(BROADEST, Math.max(0, corner * (1 - slack) + smile * grin)), up = Math.min(smiles, room);
             uniforms.mouthEnd.value.y = up;
             uniforms.sinks.value = Math.min(SINKS[1], Math.max(SINKS[0], ((1 + SINKS[0]) * smiles) / Math.max(up, 1e-3) - 1)); // where an eye is in its way the middle goes down instead
             uniforms.browLine.value.forEach((point, i) => { const inner = 1 - i / (brows.length - 1); point.y = brows[i] + BROWS.rise * brow - (frown < 0 ? BROWS.sorry * (inner - 0.5) : BROWS.frown * inner) * frown; });
@@ -221,7 +221,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
             uniforms.eyeForm.value.x = eyes.low + cheek;
             const awake = Math.max(0, 1 - 4 * shut); // a lid that sinks for sleep is level, or it looks cross
             uniforms.eyeLook.value.y = Math.max(0, fierce + BROWS.lid * frown) * awake;
-            uniforms.eyeLook.value.x = eyes.slant * awake + BROWS.sad * Math.min(0, frown);
+            uniforms.eyeLook.value.x = eyes.slant * awake + BROWS.sad * Math.min(0, frown) - BROWS.droop * slack;
             if (own?.folds) foldTo(own, 1 - spread);
             for (const { key } of list) { const [x, y, z, order = 'XYZ'] = turns[key] ?? [0, 0, 0]; bones[key].rotation.set(x, y, z, order); }
             uniforms.lifted.value.set(...['fore1L', 'fore1R'].map((key) => liftOf(bones[key].quaternion)));
