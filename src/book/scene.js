@@ -119,7 +119,7 @@ export function createScene(page, onDragon) {
                 one.hide?.stand([(x - left) / width, (y - top) / height], painted);
                 if (one.entry.known) {
                     one.stand.style.width = `${size * HOLDER}px`;
-                    one.live ??= mountDragon(one.stand, one.entry.dragon, { growth: one.entry.growth, facing: one.facing, ground: true, gap: RESTS });
+                    one.live ??= mountDragon(one.stand, one.entry.dragon, { growth: one.entry.growth, facing: one.facing, ground: true, gap: RESTS, place: { name: category, much: 1 } });
                 } else if (!one.stand.firstChild) one.stand.append(dragonImage(one.entry.dragon, Math.round(size * 1.1), { growth: 0.6 }));
             });
         },

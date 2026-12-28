@@ -7,7 +7,7 @@ import { artPath, setArt } from '../art.js';
 import { awayId } from '../care/exploring.js';
 import { growthOf } from '../care/growth.js';
 import { SPECIES } from '../data/dragons.js';
-import { AFTERGLOW } from '../data/light.js';
+import { AFTERGLOW, LIGHTS } from '../data/light.js';
 import { FIRST_DAY, FLAME_TEXT, QUEST_BERRIES, QUEST_TEXT as TEXT } from '../data/quests.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { playTogether } from '../dragons/together/play.js';
@@ -91,7 +91,7 @@ async function company() {
                 node.append(stand);
                 try {
                     const { growth } = growthOf(book[friend.id]), sick = mood === 'sick', pose = index === 1 ? 'sit' : 'stand', facing = index === here.length - 1 && index > 0 ? 'left' : 'right';
-                    const live = mountDragon(stand, friend, { growth, mood: sick ? 'tired' : 'happy', pose, facing, ground: true, gap: COMPANY_GAP[detail('scene')] });
+                    const live = mountDragon(stand, friend, { growth, mood: sick ? 'tired' : 'happy', pose, facing, ground: true, gap: COMPANY_GAP[detail('scene')], place: { name: 'start', much: LIGHTS.dusk.thrown } });
                     lives.push(live);
                     if (!sick) mates.push({ live, node: stand, friend, growth, facing, pose });
                 } catch (error) { console.warn(error); }

@@ -11,14 +11,14 @@ const PACE = 95; // scene units a second
 
 const share = (n, whole) => `${(n / whole) * 100}%`;
 
-/** scene, viewport, unit(): of createStage(). awake: false at night, then nobody plays. -> stop() */
-export function addDragons({ scene, viewport, unit }, friends, awake) {
+/** scene, viewport, unit(): of createStage(). awake: false at night, then nobody plays; thrown: how much of its colours the meadow throws back on them. -> stop() */
+export function addDragons({ scene, viewport, unit }, friends, { awake, thrown }) {
     const mates = [];
     friends.forEach((friend, index) => {
         const node = Object.assign(document.createElement('div'), { className: 'garden-dragon' }), [x, y] = DRAGON_SPOTS[index];
         Object.assign(node.style, { left: share(x, SCENE.width), top: share(y, SCENE.height), width: share(SIZE, SCENE.width) });
         try {
-            const picture = dragonImage(friend, PX, { shadow: false, growth: friend.growth });
+            const picture = dragonImage(friend, PX, { shadow: false, growth: friend.growth, place: { name: 'meadow', much: thrown } });
             node.append(picture);
             scene.append(node);
             const has = (name) => (on) => node.classList.toggle(name, on);

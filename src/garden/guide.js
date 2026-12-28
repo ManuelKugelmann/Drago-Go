@@ -12,15 +12,15 @@ const FACE = { half: 52, up: 122, down: 40 }; // of a dragon that stands at a pl
 
 const make = (tag, className) => Object.assign(document.createElement(tag), { className });
 
-/** friend: a dragon or null; others: the places of those who stand there, too. scene, viewport, unit(): of createStage(). below(): px of the screen the header takes. -> { stand(x, y), look(x), say(text, choices), quiet(), feet(), cheer(), think(), place(), stop() } */
-export function createGuide({ scene, viewport, unit }, friend, below, others = []) {
+/** friend: a dragon or null; thrown: how much of its colours the meadow throws back on it (data/light.js); others: the places of those who stand there, too. scene, viewport, unit(): of createStage(). below(): px of the screen the header takes. -> { stand(x, y), look(x), say(text, choices), quiet(), feet(), cheer(), think(), place(), stop() } */
+export function createGuide({ scene, viewport, unit }, friend, below, thrown, others = []) {
     const node = make('div', 'garden-guide garden-dragon'), bubble = make('div', 'garden-bubble'), words = make('p', '');
     words.setAttribute('role', 'status');
     bubble.append(words);
     node.style.width = `calc(var(--unit) * ${WIDE})`;
     scene.append(node, bubble);
     let live = null, at = [0, 0], middle = 0, walking = 0;
-    try { if (friend) live = mountDragon(node, friend, { growth: friend.growth, mood: 'happy', ground: true, lively: true }); } catch (error) { console.warn(error); }
+    try { if (friend) live = mountDragon(node, friend, { growth: friend.growth, mood: 'happy', ground: true, lively: true, place: { name: 'meadow', much: thrown } }); } catch (error) { console.warn(error); }
     if (!live) {
         const star = Object.assign(make('canvas', 'garden-funkel'), { width: FUNKEL * 2, height: FUNKEL * 2 });
         drawFunkel(star.getContext('2d'), FUNKEL, FUNKEL, FUNKEL * 0.48);

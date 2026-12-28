@@ -118,7 +118,7 @@ export async function openGarden() {
         stage.append(edges.left, edges.right);
         screen.append(stage, header);
         if (light !== LIGHTS.day) hangLights(screen, { place: light.place, things: light.things, mates: light.mates });
-        const stopPlaying = addDragons(land, others, time !== 'night');
+        const stopPlaying = addDragons(land, others, { awake: time !== 'night', thrown: light.thrown });
         const sight = () => [viewport.scrollLeft, viewport.scrollLeft + viewport.clientWidth].map((x) => x / scene.clientWidth); // from where to where the garden is seen, in shares
         const stopAir = hangAmbient(air, winter ? [] : AMBIENT_GARDEN[time], { size: [SCENE.width, SCENE.height], sight });
 
@@ -269,7 +269,7 @@ export async function openGarden() {
         });
         document.body.append(screen);
         appear(screen, Promise.all([pictures(paintings), growing, fetchBuilt(Object.entries(garden.done))]));
-        guide = createGuide(land, leader, () => header.offsetHeight, others.map((_, i) => DRAGON_SPOTS[i]));
+        guide = createGuide(land, leader, () => header.offsetHeight, light.thrown, others.map((_, i) => DRAGON_SPOTS[i]));
         showSteps();
         /** As soon as the garden has its size. */
         function begin() {
