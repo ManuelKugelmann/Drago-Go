@@ -109,6 +109,33 @@ export const AMBIENT = {
         { ...DUST, at: [[0.36, 0.7], [0.66, 0.74], [0.5, 0.62]], way: [0.08, -0.05], tint: '#fff2b0', away: 7 },
         { ...LEAF, at: [[0.1, 0.5], [0.4, 0.48]], way: [0.36, 0.14], every: 9.6, takes: 7.8, size: 0.014, tint: '#dfe8c4', away: 14 },
     ],
+    'start-spring': [
+        { ...LEAF, at: [[0.27, 0.52], [0.82, 0.54]], way: [0.34, 0.16], every: 9.6, takes: 7.8, size: 0.016, tint: '#f7efe8', away: 14 },
+        { ...DUST, at: [[0.3, 0.7], [0.78, 0.66], [0.55, 0.62]], way: [0.08, -0.05], tint: '#fff2b0', away: 7 },
+        { ...GLINT, at: [[0.452, 0.478], [0.502, 0.496], [0.57, 0.535], [0.612, 0.548]], size: 0.04 },
+    ],
+    'start-spring-dusk': [
+        { ...LEAF, at: [[0.27, 0.52], [0.82, 0.54]], way: [0.34, 0.16], every: 9.6, takes: 7.8, size: 0.016, tint: '#e6cfd2', away: 14 },
+        { ...DUST, at: [[0.6, 0.62], [0.36, 0.66]], way: [0.08, -0.05], tint: '#ffd8a0', away: 7 },
+        { ...LAMP, at: [[0.71, 0.451]], outside: true, size: 0.1 },
+    ],
+    'start-spring-night': [
+        { ...STAR, at: [[0.137, 0.038], [0.306, 0.075], [0.353, 0.164], [0.411, 0.234], [0.682, 0.12], [0.71, 0.225], [0.79, 0.14]] },
+        { ...LAMP, at: [[0.703, 0.474]], outside: true, size: 0.16 },
+    ],
+    'start-autumn': [
+        { ...LEAF, at: [[0.1, 0.5], [0.2, 0.44], [0.9, 0.46]], way: [0.42, 0.26], every: 7.8, takes: 7.2, size: 0.03, tint: '#c08a3c', away: 10 },
+        { ...LEAF, at: [[0.3, 0.5], [0.8, 0.52]], way: [0.36, 0.2], every: 9.9, takes: 8.4, size: 0.024, tint: '#9c4f33', away: 14, seed: 4 },
+        { ...GLINT, at: [[0.452, 0.478], [0.502, 0.496], [0.57, 0.535], [0.612, 0.548]], size: 0.04 },
+    ],
+    'start-autumn-dusk': [
+        { ...LEAF, at: [[0.1, 0.5], [0.2, 0.44], [0.9, 0.46]], way: [0.42, 0.26], every: 7.8, takes: 7.2, size: 0.03, tint: '#8f6a4c', away: 10 },
+        { ...LAMP, at: [[0.71, 0.451]], outside: true, size: 0.1 },
+    ],
+    'start-autumn-night': [
+        { ...STAR, at: [[0.137, 0.038], [0.306, 0.075], [0.353, 0.164], [0.411, 0.234], [0.682, 0.12], [0.71, 0.225], [0.79, 0.14]] },
+        { ...LAMP, at: [[0.703, 0.474]], outside: true, size: 0.16 },
+    ],
     // the main cavern of the home: sparks before the cavern of fire, the shaft of daylight, the two trees
     'deep/home': [
         { kind: 'spark', at: [[0.17, 0.85], [0.25, 0.86], [0.3, 0.85], [0.13, 0.84]], way: [0.015, -0.1], every: 3, takes: 2.7, size: 0.014, away: 1110 },

@@ -6,7 +6,7 @@ const HOURS = { day: { relief: 'start', top: 57.2, light: 1 }, dusk: { relief: '
 const dressed = (season, hours) => Object.fromEntries(Object.entries(HOURS).map(([hour, one]) => [hour, hours.includes(hour) ? { ...one, season, art: one.relief.replace('start', `start-${season}`) } : { ...one, season: 'summer', art: one.relief }]));
 
 // which hours are painted already; the others look as in summer
-export const HILLS = { winter: dressed('winter', ['day', 'dusk', 'night']), spring: dressed('spring', []), summer: dressed('summer', []), autumn: dressed('autumn', []) };
+export const HILLS = { winter: dressed('winter', ['day', 'dusk', 'night']), spring: dressed('spring', ['day', 'dusk', 'night']), summer: dressed('summer', []), autumn: dressed('autumn', ['day', 'dusk', 'night']) };
 
 /** The season of a month (0: January), as the calendar for the weather has it: winter is December to February. */
 export const seasonOf = (month) => ['winter', 'spring', 'summer', 'autumn'][Math.floor(((month + 1) % 12) / 3)];
