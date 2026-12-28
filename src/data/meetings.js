@@ -42,7 +42,7 @@ export const PLACES = {
         tufts: true,
         light: { night: NIGHTS.wood },
         hides: [{ art: 'encounter/bush', x: -1.2, z: -1.7, height: 1.55, shade: WOODS }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
-        cards: [{ ...tuft(-1), shade: WOODS }, tuft(1, 'garden/plant-3', 1.2), { ...byFeet(-0.5, 'encounter/grass', 0.36), shade: WOODS }, byFeet(0.16, 'encounter/rock-2', 0.17)],
+        cards: [{ ...tuft(-1), shade: WOODS }, tuft(1, 'garden/plant-3', 1.2), { ...byFeet(-0.5, 'encounter/grass', 0.36), shade: WOODS }, { ...byFeet(0.16, 'encounter/rock-2', 0.17), shade: WOODS }],
         flat: [seam(-1, 'sprites/bush-tall', 0.6, 1.3), seam(-1, 'encounter/rock-3', 2.6, 0.75), seam(1, 'sprites/bush-wide', 0.2, 1.2), seam(1, 'garden/plant-3', 2.4, 1.2), { art: 'sprites/tree-oak', x: -2.6, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 2.5, z: -5.6, height: 6.4 }, { art: 'sprites/tree-linden', x: 4.6, z: -8, height: 6 }, { art: 'sprites/tree-spruce', x: -5, z: -7.5, height: 6 }],
     },
     meadow: {
