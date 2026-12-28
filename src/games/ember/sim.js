@@ -66,10 +66,10 @@ export const ROW = { y: 0.34, left: 0.02, right: 0.98 };
  * or for the opening in each lane (roomFor in row.js); the screen sets round.most anew when its size changes, and round.room: how much
  * narrower than usual it is (gatesFor in rules.js), so a long answer stands on fewer gates there.
  */
-export function createRound({ subject, grade, random, closed, fresh = createFresh(), hold = false, row = ROW, most = MOST }) {
+export function createRound({ subject, grade, random, closed, fresh = createFresh(), hold = false, row = ROW, most = MOST, again = () => null }) {
     const room = [most].flat();
     const round = {
-        subject, grade, random, closed, fresh, level: levelFor(grade), row: { ...row },
+        subject, grade, random, closed, fresh, again, level: levelFor(grade), row: { ...row },
         counts: howMany(random, ASKED), // how many gates each set of the round has, where all of them have room
         most: Array.from({ length: LANES }, (_, lane) => room[lane] ?? room[0]), // how many have room beside the opening in each lane
         room: 1,
@@ -143,7 +143,7 @@ export function sluiceX(round, gate) {
 function openGates(round) {
     const { subject, grade, random, fresh, closed } = round;
     const lane = laneOf(round.wish); // the opening is where the child leads the river: a finger that rests is never under a gate
-    const { question, gates, right, solution, why, chapter } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked], room: round.room });
+    const { question, gates, right, solution, why, chapter } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked], room: round.room, only: round.again() });
     round.asked += 1;
     round.shown = null;
     round.gates = {

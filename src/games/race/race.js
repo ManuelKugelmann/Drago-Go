@@ -2,12 +2,13 @@
 // Rules in rules.js, the flight in sim.js, the picture in scene.js.
 import './race.css';
 import { lights } from '../../kit/lights.js';
-import { createGates, gatesAcross, isWon, levelFor, signText } from './rules.js';
+import { createGates, gateAgain, gatesAcross, isWon, levelFor, signText } from './rules.js';
 import { createRun, advance, board, place } from './sim.js';
 import { allPainted, ownHere, createScene, resizeScene, drawScene, react, easeQuality, EASED, LEAST, QUESTION, questionTall } from './scene.js';
 import { attachInput } from './input.js';
 import { createPacer } from '../pace.js';
-import { closed } from '../../storage/learned.js';
+import { closed, practice } from '../../storage/learned.js';
+import { dayOf } from '../../quests/rules.js';
 import { emit } from '../../events.js';
 import { detail, lower } from '../../fidelity.js';
 import { goOver } from '../hand.js';
@@ -35,7 +36,9 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         <p class="race-question" role="status"></p>`;
     stage.append(root);
     // the picture fills the window: as many gates side by side as their boards have room there
-    const gates = createGates({ subject: friend.subject, grade, random, fresh, closed: closed(), most: gatesAcross(root.clientWidth || window.innerWidth) });
+    // what was hard lately comes back: about every third question is of such a chapter, and after a wrong gate the next one is of its kind (tasks/practice.js)
+    const again = () => practice.take(friend.subject, grade, { random, closed: closed() });
+    const gates = createGates({ subject: friend.subject, grade, random, fresh, closed: closed(), most: gatesAcross(root.clientWidth || window.innerWidth), again });
     const run = createRun({ gates, grade, random }), { needed } = levelFor(grade);
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('canvas'), ctx = canvas.getContext('2d', { alpha: false }), question = $('.race-question');
@@ -107,11 +110,16 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             way.set(run.passed - 1, 'lit');
             emit('race:right');
             emit('task:right', { chapter: note.gate.chapter });
+            if (note.gate.chapter) practice.right(note.gate.chapter, { first: true, day: dayOf(Date.now()) });
             say(run.good === 1 ? `${note.overtook ? 'Überholt' : 'Juhu, genau'}! Mit ${needed} Toren seid ihr Erster.` : note.overtook ? (note.place === 1 ? 'Wir sind Erster! Weiter so!' : `Überholt! Jetzt sind wir ${PLACES[note.place]}.`) : CHEERS[run.good % CHEERS.length]);
         }
         if (note.kind === 'wrong') {
             way.set(run.passed - 1, 'low');
             emit('race:wrong');
+            practice.missed(note.gate.chapter, dayOf(Date.now()));
+            const only = again(), next = run.passed; // the gate ahead shows no words yet: its question may still become one of the kind that was missed
+            const other = only && next < gates.length ? gateAgain({ subject: friend.subject, grade, random, recent: fresh.seen, closed: closed(), only, like: gates[next] }) : null;
+            if (other) gates[next] = other;
             say(note.gate.why ?? CLOUDS[run.bad % CLOUDS.length]);
         }
         if (note.kind === 'finish') say('Im Ziel!');
