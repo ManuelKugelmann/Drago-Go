@@ -45,8 +45,8 @@ export function explain(number, row) {
  * Won: enough right numbers and few wrong ones. Riding along and collecting everything never wins;
  * jumping about at random wins about one ride in nine (tests/games-ride.test.mjs keeps an eye on it).
  */
-export function isWon({ good, bad }) {
-    return good >= NEEDED && bad * RIGHT_PER_WRONG <= good;
+export function isWon({ good, bad }, needed = NEEDED) {
+    return good >= needed && bad * RIGHT_PER_WRONG <= good;
 }
 
 /** What the child is told at the end of a round that was not won: what to do better next time. */

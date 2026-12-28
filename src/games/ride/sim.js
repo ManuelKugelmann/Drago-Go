@@ -26,9 +26,10 @@ const THRUST = { seconds: 2.6, fastMax: 0.2, fastPush: 140, fastMin: 0.15, slowM
 
 const angle = (a) => { a %= TAU; if (a > Math.PI) a -= TAU; if (a < -Math.PI) a += TAU; return a; };
 
-export function createRun({ row, grade, random }) {
+/** share: so much of a whole ride's hill (a leg of a way is one slope). */
+export function createRun({ row, grade, random, share = 1 }) {
     const pace = paceFor(grade);
-    const length = Math.round(SECONDS * BELLY.max * pace * CRUISE);
+    const length = Math.round(SECONDS * BELLY.max * pace * CRUISE * share);
     // a slower ride is shorter; numbers move a little closer so it still has enough of them
     const track = createTrack({ row, random, length, spacing: (1 + pace) / 2 });
     extendTrack(track, 0);

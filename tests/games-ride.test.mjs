@@ -88,9 +88,9 @@ test('the hill is the same for the same chance, and ramps stay clear', () => {
 });
 
 // Rides to the finish; `play(run, random)` may press things on the way. -> the finished run
-function ride(seed, row, grade, play) {
+function ride(seed, row, grade, play, share = 1) {
     const random = seeded(seed);
-    const run = createRun({ row, grade, random });
+    const run = createRun({ row, grade, random, share });
     const hands = seeded(seed + 1000);
     for (let frame = 0; frame < 60 * 400 && !run.done; frame++) {
         play?.(run, hands);

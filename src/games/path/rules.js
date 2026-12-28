@@ -106,14 +106,14 @@ function newBoard(random, level, before) {
     return best.board;
 }
 
-/** One round, never the same pond twice in a row. -> [{ mode, pond, cells: [{ value, text }], start, goal, target, factor?, prompt, solution }] */
-export function newRound({ grade, random }) {
+/** One round, never the same pond twice in a row; many: its boards (one as a leg of a way). -> [{ mode, pond, cells: [{ value, text }], start, goal, target, factor?, prompt, solution }] */
+export function newRound({ grade, random, many = BOARDS }) {
     const level = levelOf(grade), boards = [];
-    while (boards.length < BOARDS) boards.push(newBoard(random, level, boards.at(-1)?.pond));
+    while (boards.length < many) boards.push(newBoard(random, level, boards.at(-1)?.pond));
     return boards;
 }
 
-export const isWon = (found) => found >= NEEDED;
+export const isWon = (found, needed = NEEDED) => found >= needed;
 
 export const GOAL_LINE = `Schaffst du ${NEEDED} von ${BOARDS}?`;
 export const lostLine = (found, name) => `${found} von ${BOARDS} Wegen gefunden. ${name} hat gern mit dir gespielt. Schaffst du ${NEEDED}?`;

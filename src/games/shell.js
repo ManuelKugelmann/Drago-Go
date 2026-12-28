@@ -23,7 +23,10 @@
 //   quiet – nothing moves in the painting behind it (data/ambient.js): it paints its own place, or needs quick eyes;
 //   homeLand – it plays in the home of the dragon's kind: the painting of that land (data/scenes.js) hangs behind it and behind the end of the round, instead of the game's own;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
+// As a leg of a way (data/legs.js) a game gets `leg: true` and plays one short piece. finish(true) then shows no end page: the dragon says where the way goes on, and the
+//   shell closes by itself with { there: true }; finish(false) starts the piece again, as often as the child likes; the way out closes with { there: false }.
 // Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
+import { LEG } from '../data/legs.js';
 import { SCENES } from '../data/scenes.js';
 import { daytime } from '../map/life.js';
 import { hourOf, hourOnDragon, lightGame, placeOfGame } from './hour.js';
@@ -49,7 +52,7 @@ const STEP_MS = 3800, STEP_HAND_MS = 400; // a step of the game's explanation: i
 const IDLE_MS = 6000; // a first game is explained again when nothing has happened for so long
 const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
-export function openShell(game, screen, { friend, grade, seen = true, learned, fresh = createFresh(), keepShown = () => {} }) {
+export function openShell(game, screen, { friend, grade, seen = true, learned, fresh = createFresh(), keepShown = () => {}, leg = false }) {
     return new Promise((done) => {
         const options = screen.options ?? {};
         const frame = document.createElement('div'), overlay = frame.appendChild(document.createElement('div'));
@@ -204,7 +207,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             $('.game-cheer').replaceChildren();
         }
 
-        function close(won, ended = false) { // ended: the round was played to its end
+        function close(won, ended = false, there = false) { // ended: the round was played to its end; there: a leg was done
             keepShown();
             hush();
             hand.stop();
@@ -215,11 +218,29 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             company(false);
             calmDown();
             frame.remove();
-            done({ won, ended });
+            done({ won, ended, there });
         }
 
         /** more: { label, run() } – one thing the end of this round leads on to, a button of its own */
+        // A leg ends without a page: not done, it is played again; done, the game stays as it stands, the dragon says where the way goes on, and it goes on by itself or at a tap.
+        function onward(won) {
+            keepShown();
+            if (!won) return round();
+            hush();
+            explain = null;
+            help.hidden = true;
+            hand.hide();
+            $('.game-close').hidden = true;
+            $('.game-stage').inert = true;
+            glad();
+            say(LEG.there);
+            const go = () => { if (frame.isConnected) close(true, true, true); };
+            const waits = setTimeout(go, LEG.stays);
+            setTimeout(() => overlay.addEventListener('pointerdown', () => { clearTimeout(waits); go(); }, { once: true }), END_WAIT_MS);
+        }
+
         function finish(won, text, more = null) {
+            if (leg) return onward(won);
             keepShown();
             inScene = null; // it leaves with the stage
             hush();
@@ -263,7 +284,8 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             count();
             say('');
             inScene = null;
-            return screen.start($('.game-stage'), { friend, grade, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf(game, time), onDragon: hourOnDragon(game, time), around, speaker: (live) => { inScene = live; }, count });
+            $('.game-stage').inert = false;
+            return screen.start($('.game-stage'), { friend, grade, leg, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf(game, time), onDragon: hourOnDragon(game, time), around, speaker: (live) => { inScene = live; }, count });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.
@@ -285,7 +307,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             if (asking) $('.game-stay').focus();
         }
 
-        $('.game-close').addEventListener('click', () => (options.confirmLeave ? ask(true) : close(false)));
+        $('.game-close').addEventListener('click', () => (options.confirmLeave && !leg ? ask(true) : close(false))); // a leg is short: nothing is lost by leaving it
         // who plays by keys goes on where they were: the game's part that had the focus gets it back
         let held = null;
         $('.game-stage').addEventListener('focusin', (event) => { held = event.target; });

@@ -2,7 +2,7 @@
 // Colours only, all of the same brightness. Made by scripts/find-surroundings.py out of the paintings.
 export const SURROUNDINGS = {
     forest: { above: [0.99, 1.07, 0.78], behind: [1.07, 1.03, 0.75], below: [1.08, 1.04, 0.68] },
-    water: { above: [0.7, 1.13, 1.11], behind: [0.81, 1.11, 0.96], below: [0.68, 1.14, 1.13] },
+    water: { above: [0.76, 1.11, 1.09], behind: [0.88, 1.07, 0.98], below: [0.71, 1.1, 1.19] },
     ice: { above: [0.86, 1.05, 1.1], behind: [0.94, 1.03, 1.01], below: [0.95, 1.02, 1.01] },
     fire: { above: [0.96, 1.02, 1.02], behind: [1.29, 0.93, 0.68], below: [1.42, 0.84, 0.74] },
     desert: { above: [0.95, 1.03, 1.0], behind: [1.18, 0.99, 0.68], below: [1.24, 0.96, 0.68] },

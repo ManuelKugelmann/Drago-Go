@@ -1,6 +1,6 @@
 """Small things for the strips between the lanes of the flight, each 128 px wide and standing at its lower edge.
 
-  python scripts/cut-lilies.py      writes public/art/encounter/lily-pad.webp and lily-flower.webp (cut out of encounter-water.webp) and
+  python scripts/cut-lilies.py      writes public/art/encounter/lily-pad.webp and lily-flower.webp (cut out of encounter-water.webp, before still-lake.py calmed its water) and
                                     public/art/adventure/snow-drift.webp (drawn: two low waves of snow)
 """
 from pathlib import Path

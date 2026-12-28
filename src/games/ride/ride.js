@@ -1,6 +1,7 @@
 // "Reihen-Rutsch" screen: the dragon waits at the top of its hill beside a signpost, on which the child picks a times-table row; then it
 // slides down on its belly, walks up the climbs, jumps and flies, and the child collects only the numbers of that row. Rules in rules.js, the ride in sim.js, the picture in scene.js.
 import './ride.css';
+import { LEG } from '../../data/legs.js';
 import { tapOn } from '../hand.js';
 import { ROWS, NEEDED, defaultRow, isWon, advice } from './rules.js';
 import { atFork, groundAt, slopeAt } from './track.js';
@@ -32,7 +33,7 @@ const POST = { share: 0.45, most: 340 }; // the signpost stands this share of th
 const POST_GONE = -220; // px left of the window at which it is out of sight
 const lit = (many, done) => Array.from({ length: many }, (_, index) => (index < done ? 'lit' : ''));
 
-export function start(stage, { friend, grade, random, fresh, say, finish, memory = {}, teach = NO_TEACH, time = 'day' }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, memory = {}, teach = NO_TEACH, time = 'day', leg = false }) {
     const root = document.createElement('div');
     root.className = 'ride';
     stage.append(root);
@@ -63,19 +64,20 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         </div></div>`;
     const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d'), post = root.querySelector('.ride-post');
     const count = root.querySelector('.ride-count');
-    const goal = lights(NEEDED), way = lights(STRETCHES); // a lamp for every right number a won ride needs, and one for every stretch of the way
+    const needed = leg ? LEG.ride.needed : NEEDED; // as a leg of a way it is one slope: no signpost, the grade's row, and off it goes
+    const goal = lights(needed), way = lights(STRETCHES); // a lamp for every right number a won ride needs, and one for every stretch of the way
     way.node.classList.add('ride-way');
     root.querySelector('.ride-goal').append(goal.node);
-    root.querySelector('.ride-hud').append(way.node);
+    if (leg) post.remove(); else root.querySelector('.ride-hud').append(way.node); // what stands on the post is asked of the post: it may be away
 
     const chance = retelling(random); // the same hill for every row the child looks at
     let run = null, going = false, poll = () => {};
     function choose() {
         chance.rewind();
-        run = createRun({ row, grade, random: chance });
+        run = createRun({ row, grade, random: chance, share: leg ? LEG.ride.share : 1 });
         root.querySelector('.ride-sign').textContent = `${row}er`;
-        root.querySelector('.ride-row').textContent = `${row}er-Reihe`;
-        root.querySelector('.ride-example').textContent = `${row}, ${row * 2}, ${row * 3} … ${row * 10}`;
+        post.querySelector('.ride-row').textContent = `${row}er-Reihe`;
+        post.querySelector('.ride-example').textContent = `${row}, ${row * 2}, ${row * 3} … ${row * 10}`;
     }
     choose();
     function change(step) {
@@ -83,7 +85,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         row = memory.row = ROWS[(ROWS.indexOf(row) + step + ROWS.length) % ROWS.length];
         choose();
     }
-    root.querySelector('.ride-picker').addEventListener('click', (event) => {
+    post.querySelector('.ride-picker').addEventListener('click', (event) => {
         const step = Number(event.target.closest('button')?.dataset.step);
         if (step) change(step);
     });
@@ -123,11 +125,11 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
             { on: root.querySelector('.ride-sign'), line: `Sammle nur die Zahlen der ${row}er-Reihe. Lass die anderen liegen!` },
             { line: 'Tippe: Dein Drache springt. Halte den Finger in die Luft: Er fliegt dorthin.' },
         ] : [
-            { on: root.querySelector('.ride-picked'), line: 'Such dir am Wegweiser eine Reihe aus.', way: tapOn(root.querySelector('.ride-picker').lastElementChild) },
-            { on: root.querySelector('.ride-go'), line: 'Dann tippe auf „Los!“', way: tapOn(root.querySelector('.ride-go')) },
+            { on: post.querySelector('.ride-picked'), line: 'Such dir am Wegweiser eine Reihe aus.', way: tapOn(post.querySelector('.ride-picker').lastElementChild) },
+            { on: post.querySelector('.ride-go'), line: 'Dann tippe auf „Los!“', way: tapOn(post.querySelector('.ride-go')) },
         ]));
     }
-    root.querySelector('.ride-go').addEventListener('click', begin);
+    post.querySelector('.ride-go').addEventListener('click', begin);
     // a desk: the slope has the keys from the first moment (no ring round a board on a phone) – arrows change the row, Enter or Space starts
     canvas.addEventListener('keydown', (event) => {
         if (going) return;
@@ -160,7 +162,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         // the page is only told what has changed: every word written into it is measured and painted anew
         const gone = Math.min(STRETCHES, Math.floor(STRETCHES * run.rider.x / run.length)), score = `${MISS} ${run.bad}`;
         if (gone !== shown.gone) { way.now(Math.min(gone, STRETCHES - 1)); way.all(lit(STRETCHES, shown.gone = gone)); } // the ring: where the dragon rides
-        if (run.good !== shown.good) goal.all(lit(NEEDED, shown.good = run.good));
+        if (run.good !== shown.good) goal.all(lit(needed, shown.good = run.good));
         if (score !== shown.score) count.innerHTML = shown.score = score;
         if (going) {
             // What a hand shows on the picture: at a fork the swipe, until the child has picked a route itself; the first time also
@@ -174,13 +176,17 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         if (!run.done) return requestAnimationFrame(frame);
         hints.stop();
         sizes.disconnect();
-        const won = isWon(run);
+        const won = isWon(run, needed);
         finish(won, won
             ? `Im Tal! ${run.good} richtige Zahlen. ${friend.name} freut sich.`
             : `Im Tal! ${run.good} richtig, ${run.bad} daneben. ${advice(run, row)} Nochmal?`);
     }
     requestAnimationFrame(frame);
     canvas.focus({ preventScroll: true });
+    if (leg) { // the dragon says which row it is, waits a moment at the top, and off it goes
+        say(`Sammle die Zahlen der ${row}er-Reihe!`);
+        return void setTimeout(() => { if (root.isConnected) begin(); }, LEG.ride.waits);
+    }
     say(`Sammle mindestens ${NEEDED} Zahlen aus deiner Reihe. Lass die anderen liegen!`);
     explain();
 }
