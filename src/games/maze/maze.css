@@ -188,23 +188,22 @@
 .maze-dragon { position: absolute; width: calc(168 * var(--u)); left: calc(-84 * var(--u)); bottom: calc(-15 * var(--u)); }
 .maze-number {
     position: absolute;
-    left: calc(44 * var(--u));
-    bottom: calc(26 * var(--u));
+    left: calc(38 * var(--u));
+    bottom: calc(4 * var(--u));
     display: grid;
     place-items: center;
-    min-width: calc(58 * var(--u));
-    height: calc(58 * var(--u));
-    padding: 0 calc(8 * var(--u));
-    border-radius: 99px;
-    border: 2px solid #6b4428;
-    background: radial-gradient(circle at 50% 45%, #fff3d2, #f6d999 62%, #dcae68); /* a paper lamp, as those that count the caves */
-    box-shadow: 0 0 calc(16 * var(--u)) rgb(255 214 140 / 0.5);
+    min-width: calc(72 * var(--u));
+    height: calc(89 * var(--u));
+    padding: 0 calc(12 * var(--u));
+    background: radial-gradient(36% 24% at 50% 50%, rgb(255 244 214 / 0.92) 45%, transparent), url(/art/things/paper-1-lit.webp) center / 100% 100%, radial-gradient(closest-side at 50% 50%, #f6d999 74%, transparent 76%); /* a paper lamp that floats along beside it; brighter behind the number */
     color: #3a2418;
     font-size: calc(30 * var(--u));
     font-weight: 800;
     line-height: 1;
     white-space: nowrap;
 }
+
+.maze-number::before { content: ''; position: absolute; z-index: -1; left: -28%; right: -28%; bottom: calc(-16 * var(--u)); height: calc(40 * var(--u)); background: radial-gradient(closest-side, rgb(255 206 120 / 0.42), transparent); } /* its light on the ground */
 
 /* into the opening and out into the next cave */
 .maze-veil { position: absolute; inset: 0; background: #0d0f1f; opacity: 0; pointer-events: none; transition: opacity 0.3s; }

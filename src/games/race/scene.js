@@ -7,7 +7,8 @@ import { sharpnessOf } from '../zoom.js';
 import { hourOfPlace, inHour, placeOfLand } from '../hour.js';
 import { lightOf } from '../../encounter/light.js';
 import { forQuickEyes, hexInHour } from '../hour-colour.js';
-import { breather, picture, preparePlants } from './art.js';
+import { breather, dress, picture, preparePlants } from './art.js';
+import { whiteLand } from './white.js';
 import { prepareGround } from './ground.js';
 import { createSurface } from './surface.js';
 import { prepareDapples } from './dapples.js';
@@ -73,8 +74,9 @@ function lightPlants(plants, hour) {
  * gates and boards stay bright, the dragons lie half in that light, the child's own less than the others. counts: how many arches each gate of the flight has (the answers of its question).
  */
 export async function createScene(friend, random, quality = 1, time = 'day', counts = [3]) {
-    const kind = RACE_LANDS[friend.category] ? friend.category : 'forest', home = RACE_LANDS[kind], place = home.place ?? kind, others = company(friend, random);
+    const kind = RACE_LANDS[friend.category] ? friend.category : 'forest', white = whiteLand(kind), home = white?.land ?? RACE_LANDS[kind], place = home.place ?? kind, others = company(friend, random);
     const hour = forQuickEyes(hourOfPlace(place, time), time);
+    dress(white?.pictures ?? null);
     const behind = (window.innerWidth > window.innerHeight && home.painting.wide) || home.painting;
     // far ground and far things fade into the painting's own light; the near ground is painted while the painting still loads
     const far = picture(behind.art), light = far.then((image) => hazeOf(image, behind) ?? home.haze);

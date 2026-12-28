@@ -173,7 +173,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 { kind: 'task' },
                 ...(game ? [{ kind: 'game', id: game.id, name: game.name }] : []),
             ];
-            if (game && wishes.length) import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(game)).catch(() => {}); // before the child taps on it
+            if (game && wishes.length) import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(game, dragon)).catch(() => {}); // before the child taps on it
             fillWishes(row, wishes, wishes.length ? gamesFor(dragon, grade) : [], (wish, button, from = middleOf(button.querySelector('svg') ?? button)) => { if (!busy) ({ task: ask, basket: () => feed(from), game: () => play(wish.id) })[wish.kind](); }, { screen: sheet, dragon: tap, mouth: (open) => live?.set({ mouth: open ? WIDE : null }) }, (open) => {
                 if (open) say(PROPOSE);
                 lay();
