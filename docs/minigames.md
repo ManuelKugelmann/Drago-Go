@@ -309,6 +309,8 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   - *Rounds*: train rounds and cart rounds take turns. Every second cart round has a budget: the board shows the money, every piece carries its length and its price
     (the market's prices, `src/data/prices.js`), wood pushes and pulls, a rope is cheaper and only pulls. At "Los!" the child types the bill, the dragon says what is left or what is
     too much. The money is what the hint costs in wood and a fifth more, so the hinted bridge can always be paid.
+    From grade 2 on, in the second round with a budget, steel is sold too (`steel` in `src/data/builder.js`): a girder reaches further and carries twice as much, but costs more. Such a round ends at a place whose only rock
+    lies far to one side (`ledge`, `spur`), where wood is too short.
   - *The train*: the dragon stands in a harness in front of one to three wagons (`wagons` in the level, `src/data/builder.js`), waits
     beside the gap while the child builds, rolls up for loading and walks ahead over the bridge; at the far bank it lifts off and
     tows the rest from above. If the bridge gives way it hovers, the load of every wagon that falls tumbles, splashes and drifts, and the
