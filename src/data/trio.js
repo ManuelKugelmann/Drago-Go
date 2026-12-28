@@ -7,14 +7,18 @@
 // know all rows, grade 4 multiplies tens.
 const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => from + index * step);
 
+const TO_TEN = { kind: 'plus', first: range(1, 9), second: range(1, 9), most: 10 }, BACK_IN_TEN = { ...TO_TEN, kind: 'minus' };
+
+// without: the boards as long as the class has not had a topic of the running year (src/data/topics.js); the first that is missing counts.
 export const TRIO_BY_GRADE = [
     {
         fromGrade: 1,
         boards: [
-            { kind: 'plus', first: range(1, 9), second: range(1, 9), most: 10 },
+            TO_TEN,
             { kind: 'plus', first: range(1, 10), second: range(1, 10), most: 20 },
             { kind: 'minus', first: range(1, 10), second: range(1, 10), most: 20 },
         ],
+        without: { 'math:range': [TO_TEN, BACK_IN_TEN, TO_TEN], 'math:overTen': [TO_TEN, BACK_IN_TEN, { kind: 'plus', first: range(10, 19), second: range(1, 9), most: 20 }] },
     },
     {
         fromGrade: 2,

@@ -57,10 +57,10 @@ export function towards(cell, dx, dy) {
     return best.match > 0.7 ? best.to : null;
 }
 
-/** The boards of a game for this grade (src/data/trio.js). */
-export function boardsFor(grade) {
-    const number = Math.round(Number(grade)) || 1;
-    return [...TRIO_BY_GRADE].reverse().find((each) => each.fromGrade <= number)?.boards ?? TRIO_BY_GRADE[0].boards;
+/** The boards of a game for this grade (src/data/trio.js). closed: topics the class has not had yet (src/storage/learned.js). */
+export function boardsFor(grade, closed = []) {
+    const number = Math.round(Number(grade)) || 1, { boards, without = {} } = TRIO_BY_GRADE.findLast((each) => each.fromGrade <= number) ?? TRIO_BY_GRADE[0];
+    return without[Object.keys(without).find((topic) => closed.includes(topic))] ?? boards;
 }
 
 const ADDS = { plus: true, minus: true, times: false, divide: false };

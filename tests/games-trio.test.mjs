@@ -60,6 +60,22 @@ test('every grade has boards, and their numbers follow the plan', () => {
     assert.equal(boardsFor(undefined), boardsFor(1));
 });
 
+test('class 1 before it has had the numbers over ten: boards that are as good, and nothing on them that has to go over the ten', () => {
+    for (const [closed, most] of [[['math:range', 'math:overTen'], 10], [['math:overTen'], 20]]) {
+        const boards = boardsFor(1, closed);
+        assert.equal(boards.length, boardsFor(1).length);
+        assert.equal(Math.max(...boards.flatMap(numbersOf)), most);
+        boards.forEach((board, index) => {
+            const random = seeded(31 + index);
+            for (let n = 0; n < 12; n++) {
+                const moves = movesOf(newBoard(board, random), board.kind), own = moves.flatMap(({ sums }) => sums).filter((sum) => isOwn(board, sum));
+                assert.ok(own.length && moves.length <= 24, `${closed} ${index}: ${moves.length}`);
+            }
+        });
+    }
+    assert.equal(boardsFor(2, ['math:range']), boardsFor(2));
+});
+
 test('no 0 and no 1 where it is multiplied: 1 · 7 = 7 would make two equal stones and a 1 a sum', () => {
     for (const { boards } of TRIO_BY_GRADE) {
         for (const board of boards.filter((each) => each.kind === 'times' || each.kind === 'divide')) {

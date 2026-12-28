@@ -10,6 +10,7 @@ import { lights } from '../../kit/lights.js';
 import { boardRoom } from '../gems/room.js';
 import { zoomOf } from '../zoom.js';
 import { dragOver } from '../hand.js';
+import { closed } from '../../storage/learned.js';
 import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, placeOf, swap, towards, written } from './rules.js';
 
 const STEP = 420; // ms for stones to go and new ones to grow
@@ -28,7 +29,7 @@ const AT_ONCE = ['', '', 'Zwei Aufgaben auf einmal!', 'Drei Aufgaben auf einmal!
 export const options = { confirmLeave: true };
 
 export function start(stage, { friend, grade, random, say, glad, finish, teach }) {
-    const boards = boardsFor(grade);
+    const boards = boardsFor(grade, closed());
     let index = 0, board = boards[0], values = [], have = 0;
     let chosen = null, locked = false, pushFrom = null;
     let hintTimer = 0, hinted = null, hint = []; // the swap the hint is about, and its stones that are lit so far

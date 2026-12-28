@@ -5,6 +5,7 @@ import { FOODS, GOODS, SCOOPS } from '../../data/kitchen.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { euros } from '../../tasks/money.js';
 import { decimal, whole } from '../../tasks/notation.js';
+import { reachOf, within } from '../../tasks/reach.js';
 
 const GAP = '\u00a0'; // number and unit stay on one line
 const PARTS = { 2: '⅙', 3: '¼', 4: '⅓', 6: '½', 8: '⅔', 9: '¾', 10: '⅚' }; // twelfths
@@ -61,9 +62,9 @@ const oneOf = (random, count, price) => buys(price * 100, `${count} ${pick(rando
 
 // kind -> { unit, target, ask: what is to be worked out, set: the scoops where it is not those of the unit, plain: nothing to work out }
 const KINDS = {
-    pieces: (random) => { const target = integer(random, 6, 20); return { unit: 'pieces', target, ask: whole(target), set: 'few', plain: true }; },
+    pieces: (random, { most }) => { const target = integer(random, 6, Math.min(20, most)); return { unit: 'pieces', target, ask: whole(target), set: 'few', plain: true }; },
     // number pairs: what is there and what is missing
-    toTen: (random) => paired(pick(random, [10, 10, 10, 20]), integer(random, 2, 7)),
+    toTen: (random, reach) => { const all = pick(random, [10, 10, 10, 20]), there = integer(random, 2, 7); return paired(within(reach, there, all) ? all : 10, there); },
     toHundredTens: (random) => (integer(random, 0, 1) ? paired(100, integer(random, 1, 8) * 10) : paired(20, integer(random, 3, 17))),
     toHundred: (random) => paired(100, integer(random, 11, 88)),
     rows: (random) => { const row = pick(random, [2, 5, 10]), by = integer(random, 3, 9); return { unit: 'pieces', target: row * by, ask: `${by} · ${row}` }; },
@@ -105,7 +106,7 @@ const KINDS = {
     },
 
     // ---------- buying: what does it cost? ----------
-    prices: (random) => { const a = integer(random, 2, 9); return listed(random, a * 100, integer(random, 2, 11) * 100, 'euros'); },
+    prices: (random, reach) => { const a = integer(random, 2, 9), b = integer(random, 2, 11); return within(reach, Math.max(a, b), a + b) ? listed(random, a * 100, b * 100, 'euros') : {}; },
     each: (random) => priced(random, factor(random), pick(random, CORE) * 100, GOODS.dear, 'euros'),
     eachRow: (random) => priced(random, factor(random), factor(random) * 100, GOODS.dear, 'euros'),
     oneOfCore: (random) => oneOf(random, pick(random, CORE), factor(random)),
@@ -164,10 +165,10 @@ function ready(random, { unit, target, set = unit }) {
     return fits.length ? pick(random, fits) : null;
 }
 
-/** One order of a kind. -> { kind, unit, target, ask, plain, food, scoops, way: the fewest scoops } */
-export function newOrder(random, kind) {
+/** One order of a kind. reach: how far class 1 reckons (tasks/reach.js). -> { kind, unit, target, ask, plain, food, scoops, way: the fewest scoops } */
+export function newOrder(random, kind, reach = reachOf(1)) {
     for (;;) {
-        const order = KINDS[kind](random), found = ready(random, order);
+        const order = KINDS[kind](random, reach), found = ready(random, order);
         if (!found) continue;
         const foods = FOODS[order.unit === 'twelfths' ? 'ml' : order.unit]; // what is bought and how long it cooks say so themselves
         return { kind, plain: false, food: order.food ?? pick(random, foods), ...order, ...found };

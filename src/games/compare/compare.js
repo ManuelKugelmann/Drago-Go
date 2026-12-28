@@ -8,6 +8,7 @@ import { createScales, fill } from '../../kit/scales.js';
 import { pause, READ_MISSED } from '../../pause.js';
 import { everySecond } from '../../tasks/chapters.js';
 import { tapOn } from '../hand.js';
+import { closed } from '../../storage/learned.js';
 import { PAIRS, NEEDED, newRound, isRight, isWon, reason } from './rules.js';
 
 const READ = 1600; // ms to read the worked-out values of a right answer before the next pair
@@ -16,7 +17,7 @@ const TILT = 9; // degrees
 const LONG = 6; // characters of a sum that still fit on a stone in large writing
 
 export function start(stage, { friend, grade, random, say, finish, teach }) {
-    const pairs = newRound({ grade, random }), counts = everySecond();
+    const pairs = newRound({ grade, random, closed: closed() }), counts = everySecond();
     let current = 0;
     let right = 0;
     let locked = false;

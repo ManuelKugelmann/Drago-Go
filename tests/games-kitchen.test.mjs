@@ -168,3 +168,15 @@ test('what is poured and cooked has its colour; only berries are red as painted'
     assert.deepEqual(MEALS.filter((meal) => !SOUPS[meal]), ['Beerensuppe']);
     for (const name of ['scoop-cup-1-liquid', 'scoop-cup-2-liquid', 'scoop-cup-3-liquid', 'scoop-cup-4-liquid', 'pot-soup']) assert.ok(existsSync(new URL(`../public/art/things/${name}.webp`, import.meta.url)), name);
 });
+
+test('class 1 stays in the numbers it has had, and does not go over the ten before that', () => {
+    const over = (one, other) => Math.min(one, other) < 10 && Math.max(one, other) > 10;
+    for (const [closed, most] of [[['math:range', 'math:overTen'], 10], [['math:overTen'], 20]]) for (let seed = 0; seed < 150; seed++) {
+        for (const { kind, ask, target } of newRound({ grade: 1, random: seeded(seed), closed }).orders) {
+            const [a, b] = (ask.match(/\d+/g) ?? []).map(Number);
+            if (kind === 'prices') assert.ok(target / 100 <= most && !over(Math.max(a, b), a + b), ask);
+            if (kind === 'toTen') assert.ok(Math.max(a, b) <= most && !over(a, b), ask);
+            if (kind === 'pieces') assert.ok(target <= most, ask);
+        }
+    }
+});

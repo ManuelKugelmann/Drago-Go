@@ -7,6 +7,7 @@ import { COMPARE_BY_GRADE } from '../../data/curriculum.js';
 import { mathsLevel } from '../../tasks/maths.js';
 import { integer, pick, weighted } from '../../tasks/chance.js';
 import { whole, decimal, MINUS } from '../../tasks/notation.js';
+import { reachOf, within } from '../../tasks/reach.js';
 
 export const PAIRS = 10; // pairs in a round
 export const NEEDED = 8; // right answers to win – tapping at random wins about once in 18 rounds
@@ -26,14 +27,17 @@ export function difference(left, right) {
 const either = (random) => integer(random, 0, 1) === 1;
 const step = (random, most) => integer(random, 1, most) * (either(random) ? 1 : -1);
 
-// A sum or a difference with the given result, inside 1..max.
-function sumTerm(random, result, max) {
-    if (either(random) && result < max) {
-        const taken = integer(random, 1, max - result);
-        return worked(`${result + taken} − ${taken}`, result);
+// A sum or a difference with the given result, inside 1..max. reach: how far class 1 reckons (tasks/reach.js).
+function sumTerm(random, result, max, reach = reachOf(2)) {
+    for (;;) {
+        if (either(random) && result < max) {
+            const taken = integer(random, 1, max - result);
+            if (within(reach, result, result + taken)) return worked(`${result + taken} − ${taken}`, result);
+        } else {
+            const first = integer(random, 1, result - 1);
+            if (within(reach, Math.max(first, result - first), result)) return worked(`${first} + ${result - first}`, result);
+        }
     }
-    const first = integer(random, 1, result - 1);
-    return worked(`${first} + ${result - first}`, result);
 }
 
 const tableNumber = (number) => Math.min(Math.max(number, 1), 10);
@@ -53,10 +57,10 @@ function closePair(random, list, valueOf) {
 }
 
 const KINDS = {
-    sums(random, { max }) {
-        const reach = max <= 20 ? 3 : 10;
-        const result = integer(random, 2 + reach, max - reach);
-        return [sumTerm(random, result, max), sumTerm(random, result + step(random, reach), max)];
+    sums(random, { max: largest }, reach) {
+        const max = Math.min(largest, reach.most), apart = max <= 20 ? 3 : 10;
+        const result = integer(random, 2 + apart, max - apart);
+        return [sumTerm(random, result, max, reach), sumTerm(random, result + step(random, apart), max, reach)];
     },
     products(random) {
         const [a, b] = [integer(random, 2, 10), integer(random, 2, 10)];
@@ -102,16 +106,17 @@ const KINDS = {
 const CHAPTERS = { sums: 'math:plus', products: 'math:times', productAndSum: 'math:times', quotients: 'math:divide', negatives: 'math:negativeSums', powers: 'math:power' };
 
 // -> { left, right, larger: 'left' | 'right', chapter: of the exercise book, or null }
-export function newPair({ grade, random }) {
+export function newPair({ grade, random, closed = [] }) {
     const level = mathsLevel(grade);
     const row = COMPARE_BY_GRADE.findLast((each) => each.from <= level.from);
-    const kind = weighted(random, row.kinds), terms = KINDS[kind](random, level);
+    const kind = weighted(random, row.kinds), terms = KINDS[kind](random, level, reachOf(grade, closed));
     const [left, right] = either(random) ? terms : [terms[1], terms[0]];
     return { left, right, larger: difference(left, right) > 0 ? 'left' : 'right', chapter: CHAPTERS[kind] ?? null };
 }
 
-export function newRound({ grade, random }) {
-    return Array.from({ length: PAIRS }, () => newPair({ grade, random }));
+/** closed: topics the class has not had yet (src/storage/learned.js). */
+export function newRound({ grade, random, closed = [] }) {
+    return Array.from({ length: PAIRS }, () => newPair({ grade, random, closed }));
 }
 
 export const isRight = (pair, side) => side === pair.larger;

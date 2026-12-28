@@ -111,3 +111,18 @@ test('the reason names both numbers in one form and the larger one', async () =>
         }
     }
 });
+
+test('class 1 stays in the numbers it has had, and does not go over the ten before that', () => {
+    for (const [closed, most] of [[['math:range', 'math:overTen'], 10], [['math:overTen'], 20]]) {
+        const random = seeded(5), seen = new Set();
+        for (let n = 0; n < 400; n++) {
+            const { left, right } = newPair({ grade: 1, random, closed });
+            for (const { text, value: [is] } of [left, right]) {
+                const [a, b] = text.match(/\d+/g).map(Number), from = text.includes('+') ? Math.max(a, b) : a;
+                assert.ok(Math.max(a, b, is) <= most && !(Math.min(from, is) < 10 && Math.max(from, is) > 10), text);
+                seen.add(text);
+            }
+        }
+        assert.ok(seen.size > 40, String(seen.size));
+    }
+});
