@@ -8,7 +8,8 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 
 | For | Piece | Where |
 | --- | --- | --- |
-| what something is called | small plank or hanging sign, painted letters | `--frame-label`, `.hanging-sign`, `var(--lettering)`, `var(--worn)` |
+| the name of a screen, a price, a sign that stands there | hanging sign or small plank, painted letters | `--frame-label`, `.hanging-sign`, `var(--lettering)`, `var(--worn)` |
+| the name of a thing or a place in a picture | bright letters only, no box | `#fff4dc`, `var(--lettering)`, `var(--breath)` |
 | what happens at a tap | `button`: honey-coloured wood; `button.secondary`: weathered wood for what stands beside it. In a game add the class `act`, it gets the painted letters | `src/style.css` |
 | a question, a task, a rule | parchment, plain letters | `.sheet` (`b` its heading, `small` its second line); in games also `.game-slip` |
 | what is learned with: digits, letters, words, answers | plain letters, never the painted ones | the game's own stones, cards, tiles |
