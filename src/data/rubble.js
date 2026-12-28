@@ -50,14 +50,14 @@ export const COATS = {
     'cave-ice': { own: [1.12, 1.22, 1.34], moss: [2, 2.1, 2.2] }, // snow
 };
 export const SPOTS = {
-    // on the way between the nests, one farther away and one nearer
-    'cave-fire': [{ x: 0.56, tall: 0.11 }, { x: 0.52, tall: 0.22 }],
-    'cave-ice': [{ x: 0.57, tall: 0.11 }, { x: 0.53, tall: 0.22 }],
-    'cave-water': [{ x: 0.54, tall: 0.12 }, { x: 0.55, tall: 0.22 }],
-    'cave-desert': [{ x: 0.55, tall: 0.1 }, { x: 0.51, tall: 0.22 }],
-    'cave-forest': [{ x: 0.55, tall: 0.11 }, { x: 0.52, tall: 0.22 }],
-    'cave-mountain': [{ x: 0.56, tall: 0.1 }, { x: 0.51, tall: 0.2 }],
-    nests: [{ x: 0.5, tall: 0.1 }, { x: 0.51, tall: 0.22 }],
+    // on the way between the nests, one farther away and one nearer, but behind the dragon that comes to the child (flight.front in worlds.js)
+    'cave-fire': [{ x: 0.56, tall: 0.11 }, { x: 0.64, tall: 0.18 }],
+    'cave-ice': [{ x: 0.57, tall: 0.11 }, { x: 0.47, tall: 0.16 }],
+    'cave-water': [{ x: 0.54, tall: 0.12 }, { x: 0.47, tall: 0.16 }],
+    'cave-desert': [{ x: 0.55, tall: 0.1 }, { x: 0.59, tall: 0.16 }],
+    'cave-forest': [{ x: 0.55, tall: 0.11 }, { x: 0.5, tall: 0.17 }],
+    'cave-mountain': [{ x: 0.56, tall: 0.1 }, { x: 0.6, tall: 0.14 }],
+    nests: [{ x: 0.5, tall: 0.1 }, { x: 0.61, tall: 0.16 }],
     pantry: [{ x: 0.5, tall: 0.15 }],
     play: [{ x: 0.54, tall: 0.15 }, { x: 0.36, tall: 0.15 }],
     nook: [{ x: 0.52, tall: 0.15 }], // before the hearth; elsewhere lanterns, lectern and slate are in the way

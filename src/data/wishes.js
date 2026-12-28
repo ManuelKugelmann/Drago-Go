@@ -1,31 +1,31 @@
-// What a dragon says in its wish bubbles. Dragons ask because they enjoy it, never as a duty.
+// What is written under the things a dragon would like (base/world/bubbles.js): one word or two, so that all signs are of one size; what it says about it is in its bubble.
 // A game without a line of its own is wished for by its name.
 import { FOODS } from './foods.js';
 
 export const WISH_LINES = {
-    berry: 'Eine Beere, bitte!',
+    berry: 'Beeren, bitte!',
     basket: 'Beeren',
     empty: 'Keine Beeren mehr',
-    task: 'Eine Aufgabe, ja?',
-    adventure: 'Auf ins Abenteuer!',
-    photo: 'Mach ein Foto!',
+    task: 'Aufgaben',
+    adventure: 'Abenteuer',
+    photo: 'Foto',
     other: 'Was anderes?',
-    pyramid: 'Zahlen stapeln!',
+    pyramid: 'Zahlen stapeln',
     compare: 'Was ist mehr?',
-    lovers: 'Verliebte Zahlen!',
-    articles: 'Wörter sortieren!',
-    clock: 'Zum Uhrenturm!',
-    gems: 'Steine tauschen!',
-    pairs: 'Paare finden!',
-    path: 'Den Zahlenweg gehen!',
-    bridge: 'Buchstaben-Brücke!',
-    builder: 'Eine Brücke bauen!',
-    sentence: 'Sätze bauen!',
-    ride: 'Rutschen!',
-    race: 'Eine Runde fliegen!',
-    ember: 'Funken sammeln!',
-    story: 'Eine Geschichte!',
-    gears: 'Räder drehen!',
+    lovers: 'Verliebte Zahlen',
+    articles: 'Wörter sortieren',
+    clock: 'Uhrenturm',
+    gems: 'Steine tauschen',
+    pairs: 'Paare finden',
+    path: 'Zahlenweg',
+    bridge: 'Buchstaben-Brücke',
+    builder: 'Brücke bauen',
+    sentence: 'Sätze bauen',
+    ride: 'Rutschen',
+    race: 'Fliegen',
+    ember: 'Funken sammeln',
+    story: 'Geschichte',
+    gears: 'Räder drehen',
 };
 
 /** What the dragon says when the child opens the chest to propose something else. */

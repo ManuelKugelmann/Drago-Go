@@ -9,43 +9,43 @@ const resident = (changes = {}, id = 'a') => ({ friend: { id }, food: 90, learni
 const SICK = { food: 0, learning: 0, mood: 'sick' };
 const kinds = (list) => list.map((wish) => wish.kind);
 
-test('the basket and one or two wishes, none twice, the same all day', () => {
+test('the basket, the tasks and one more wish, none twice, the same all day', () => {
     for (let n = 1; n <= IDS.length; n++) for (let day = 0; day < 30; day++) for (const mood of [{}, SICK, { food: 10, mood: 'hungry' }]) {
         const list = wishes(resident(mood), IDS.slice(0, n), day);
-        assert.ok(list.length >= 2 && list.length <= 3, `${n} games, day ${day}: ${list.length}`);
-        assert.equal(list[0].kind, 'basket');
+        assert.equal(list.length, 3, `${n} games, day ${day}`);
+        assert.deepEqual(kinds(list).slice(0, 2), ['basket', 'task']);
         assert.equal(new Set(list.map((wish) => wish.kind + wish.id)).size, list.length);
         assert.deepEqual(list, wishes(resident(mood), IDS.slice(0, n), day));
     }
 });
 
-test('what the dragon needs comes first', () => {
+test('a dragon that needs a berry says so, one that is sick wants no adventure', () => {
     assert.equal(wishes(resident({ food: 10, mood: 'hungry' }), IDS, 5)[0].wanted, true);
     assert.equal(wishes(resident(), IDS, 5)[0].wanted, false);
-    assert.equal(kinds(wishes(resident({ learning: 10, mood: 'curious' }), IDS, 5))[1], 'task');
-    assert.equal(kinds(wishes(resident(SICK), IDS, 5))[1], 'task');
-    assert.notEqual(kinds(wishes(resident(), IDS, 5))[1], 'task');
+    for (let day = 0; day < 15; day++) assert.equal(kinds(wishes(resident(SICK), IDS, day))[2], 'game');
+    assert.deepEqual(kinds(wishes(resident(), [], 1)).slice(0, 2), ['basket', 'task']);
 });
 
-test('every game comes up within as many days as there are games, even for a sick dragon', () => {
-    for (let n = 1; n <= IDS.length; n++) for (const id of ['a', 'b', 'c', 'd']) for (const from of [0, 20444]) {
+test('every game comes up within as many days as there are games, and for a well one within four times as many', () => {
+    for (let n = 1; n <= IDS.length; n++) for (const id of ['a', 'b', 'c', 'd']) for (const from of [0, 20444]) for (const [how, times] of [[SICK, 2], [{}, 4]]) {
         const seen = new Set();
-        for (let day = from; day < from + 2 * n + 1; day++) for (const wish of wishes(resident(SICK, id), IDS.slice(0, n), day)) if (wish.id) seen.add(wish.id);
-        assert.equal(seen.size, n, `${n} games for ${id}`);
+        for (let day = from; day < from + times * n + 1; day++) for (const wish of wishes(resident(how, id), IDS.slice(0, n), day)) if (wish.id) seen.add(wish.id);
+        assert.equal(seen.size, n, `${n} games for ${id}, ${times}`);
     }
 });
 
 test('tomorrow brings something else, and now and then the adventure', () => {
     const days = Array.from({ length: 9 }, (_, day) => wishes(resident(), IDS, day));
     for (let i = 1; i < days.length; i++) assert.notDeepEqual(days[i], days[i - 1]);
-    assert.equal(days.filter((list) => kinds(list).includes('adventure')).length, 3);
+    assert.ok(days.filter((list) => kinds(list).includes('adventure')).length >= 2);
 });
 
 test('in a place a dragon thinks of what belongs there, and of something else only where that is not enough', () => {
     const here = ['race', 'ride', 'double'], played = (list) => list.filter(({ kind }) => kind === 'game').map(({ id }) => id);
     for (let day = 0; day < 20; day++) assert.ok(played(wishes(resident(), IDS, day, here)).every((id) => here.includes(id)), `day ${day}`);
-    assert.equal(played(wishes(resident(), IDS, 2, ['race']))[0], 'race');
-    assert.ok(played(wishes(resident(), IDS, 2, ['nowhere'])).length);
+    const all = (where) => new Set(Array.from({ length: 20 }, (_, day) => played(wishes(resident(), IDS, day, where))).flat());
+    assert.ok(all(['race']).has('race') && all(['race']).size > 1);
+    assert.ok(all(['nowhere']).size > 3);
 });
 
 test('every wish has a line; a game without one is wished for by its name', () => {

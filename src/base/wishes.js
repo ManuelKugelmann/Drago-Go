@@ -1,12 +1,10 @@
-// What a dragon would like today: the child's basket of berries, always, and two wishes, never the whole list of games. Pure.
-// The same all day, others tomorrow; what the dragon needs always comes first.
+// What a dragon would like today: the child's basket of berries and its tasks, always, and one more wish, never the whole list of games. Pure.
+// The same all day, another one tomorrow.
 import { hashText, seeded } from '../dragons/random.js';
 import { needSigns } from './needs.js';
 
-const MOST = 2; // wishes beside the basket
-const ADVENTURE_EVERY = 3, PHOTO_EVERY = 5; // days
-
-const once = (wish, i, all) => all.findIndex((one) => one.kind === wish.kind && one.id === wish.id) === i;
+const ROUND = ['adventure', 'game', 'game', 'adventure', 'game', 'photo', 'adventure', 'game', 'game', 'adventure', 'photo', 'game', 'adventure', 'game', 'game']; // what it would like from day to day, then again from the start
+const PLAYS = ROUND.filter((kind) => kind === 'game').length;
 
 // The games in an order of the dragon's own.
 function shuffled(ids, friendId) {
@@ -20,22 +18,17 @@ function shuffled(ids, friendId) {
 
 /**
  * resident: a card of the keeper ({ friend, food, learning, mood }). games: the ids that fit it. day: a day's number. here: ids of games that suit the cavern it is in.
- * -> [{ kind: 'basket', wanted: it waits for a berry }, then { kind: 'task' | 'adventure' | 'photo' } | { kind: 'game', id }, at most two].
- * Both games belong to the place, by turns from day to day (the other games are in the chest beside the wishes, proposals). Where only one does, or none, the others come up in the dragon's own
- * order, one after the other, the second one half the order ahead.
+ * -> [{ kind: 'basket', wanted: it waits for a berry }, { kind: 'task' }, then { kind: 'adventure' | 'photo' } or { kind: 'game', id }].
+ * The game belongs to the place, another one from day to day (the other games are in the chest beside the wishes, proposals). Where only one does, the others come up in between, where none does always,
+ * in the dragon's own order.
  */
 export function wishes(resident, games, day, here = []) {
-    const { berry, slate, resting } = needSigns(resident);
-    const needs = slate || resting ? [{ kind: 'task' }] : [];
-    const order = shuffled(games, resident.friend.id), at = (n) => order[n % order.length];
-    const suits = order.filter((id) => here.includes(id)), others = [at(day), at(day + Math.floor(order.length / 2))];
-    const fun = order.length ? [...new Set([...[day, day + 1].map((n) => suits[n % suits.length]), ...others])].filter(Boolean).slice(0, 2).map((id) => ({ kind: 'game', id })) : [];
-    // a dragon that needs nothing still likes to learn, every other day
-    if (!needs.length && day % 2) fun.splice(1, 0, { kind: 'task' });
-    const own = day + hashText(resident.friend.id);
-    if (own % PHOTO_EVERY === 0) fun.splice(1, 0, { kind: 'photo' });
-    if (own % ADVENTURE_EVERY === 0) fun.splice(1, 0, { kind: 'adventure' });
-    return [{ kind: 'basket', wanted: berry || resting }, ...needs, ...fun, ...(needs.length ? [] : [{ kind: 'task' }])].filter(once).slice(0, 1 + MOST);
+    const { berry, resting } = needSigns(resident), order = shuffled(games, resident.friend.id), suits = order.filter((id) => here.includes(id));
+    const own = day + hashText(resident.friend.id), at = own % ROUND.length, kind = resting ? 'game' : ROUND[at];
+    const nth = resting ? day : Math.floor(own / ROUND.length) * PLAYS + ROUND.slice(0, at).filter((one) => one === 'game').length; // so many games it has wished for: every one has its turn
+    const [from, turn] = suits.length === 1 ? (nth % 2 ? [order, (nth - 1) / 2] : [suits, 0]) : [suits.length ? suits : order, nth];
+    const more = kind !== 'game' ? [{ kind }] : order.length ? [{ kind, id: from[turn % from.length] }] : [];
+    return [{ kind: 'basket', wanted: berry || resting }, { kind: 'task' }, ...more];
 }
 
 const ON_PAGE = 3; // things beside the chest

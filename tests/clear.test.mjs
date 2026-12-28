@@ -90,6 +90,8 @@ test('no piece lies in a dragon, in a thing or in another piece, and every one i
             assert.ok(gapBetween([solidOf(one)], rest) > 0, `${name}: ${one.piece.kind} at ${one.piece.x} touches another one`);
             const tall = TALL * 0.68, long = extentsOf(1, 'stand').long * tall, hidden = (at) => hiddenShare(world.picture, depth, at, long, tall), still = [...rest, ...others.flat()], stands = besideOf(one, long, tall, still, hidden);
             assert.ok(gapBetween([lying(stands.at, long, tall * 0.3)], still) > 0, `${name}: no room to work at ${one.piece.kind}, ${one.piece.x}`);
+            const { front } = world.flight, comes = lying(front, extentsOf(1, 'stand').long * TALL, TALL * 0.3);
+            if (daily) assert.ok(one.at[2] < front[2] && gapBetween([solidOf(one)], [comes]) > 0, `${name}: ${one.piece.kind} at ${one.piece.x} lies in or before the dragon that comes to the child`);
             if (daily) assert.ok(hidden(stands.at) < 0.2, `${name}: who works at ${one.piece.kind}, ${one.piece.x} is hidden: ${hidden(stands.at).toFixed(2)}`);
             for (const aspect of [360 / 780, 0.75, 1.6, 780 / 360]) {
                 const { eye, target, fov } = cameraOn(flightIn(world, aspect), INSIDE), seen = project(camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect }), [one.at[0] + Math.sign(one.at[0]) * one.width * 0.4, one.at[1] + one.high / 3, one.at[2]]);
