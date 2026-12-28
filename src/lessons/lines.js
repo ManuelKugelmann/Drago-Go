@@ -19,11 +19,15 @@ function stateOf({ id, topic, words }, lamps, { stageOf, closed, isWeak }) {
     return closed.includes(id) ? 'not' : closed.includes(AT_IT + id) ? 'now' : 'again';
 }
 
-/** rightIn(id): how often the child was right; stageOf(topic id): 'not', 'now', 'can'; closed: what the task engine leaves out; isWeak(id): tasks/practice.js. -> [{ chapter, lamps, state: a key of SAYS }] */
-export const linesOf = (subject, grade, { rightIn, ...told }) => chaptersOf(subject, grade).map((chapter) => {
-    const lamps = lampsOf(rightIn(chapter.id));
-    return { chapter, lamps, state: stateOf(chapter, lamps, told) };
-});
+/** rightIn(id): how often the child was right; stageOf(topic id): 'not', 'now', 'can'; closed: what the task engine leaves out; isWeak(id): tasks/practice.js. -> [{ chapter, lamps, state: a key of SAYS }]
+ *  What the class has not come to yet stands at the end. */
+export function linesOf(subject, grade, { rightIn, ...told }) {
+    const lines = chaptersOf(subject, grade).map((chapter) => {
+        const lamps = lampsOf(rightIn(chapter.id));
+        return { chapter, lamps, state: stateOf(chapter, lamps, told) };
+    });
+    return [...lines.filter(({ state }) => state !== 'not'), ...lines.filter(({ state }) => state === 'not')];
+}
 
 const FIELD = { english: 'en', italian: 'it' };
 const byGerman = new Map([...MORE_WORDS.flat(), ...NOUNS, ...VERBS, ...ADJECTIVES].map((word) => [word.de, word])); // the first words win: they have both languages

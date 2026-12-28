@@ -96,6 +96,16 @@ test('the lines of the exercise book say how far a chapter is', () => {
     assert.deepEqual([words[0].state, words[1].state], ['now', 'not']);
 });
 
+test('what the class has not come to yet stands at the end of the book, all else in the order of the year', () => {
+    for (const grade of GRADES) {
+        const ids = chaptersOf('math', grade).map(({ id }) => id), later = ids.filter((id, i) => i % 3 === 0), topicOf = new Map(chaptersOf('math', grade).map(({ id, topic }) => [topic, id]));
+        const lines = linesOf('math', grade, { rightIn: () => 0, stageOf: (topic) => (later.includes(topicOf.get(topic)) ? 'not' : 'now'), closed: [], isWeak: () => false });
+        const open = lines.filter(({ state }) => state !== 'not').map(({ chapter }) => chapter.id), rest = lines.filter(({ state }) => state === 'not').map(({ chapter }) => chapter.id);
+        assert.deepEqual(lines.map(({ chapter }) => chapter.id), [...open, ...rest]);
+        for (const list of [open, rest]) assert.deepEqual(list, ids.filter((id) => list.includes(id)));
+    }
+});
+
 test('examples are worked out, two different ones', () => {
     for (const { grade, chapter } of everyChapter.filter(({ chapter: { words } }) => !words)) {
         const random = seeded(grade * 3), examples = examplesOf(() => newTask({ grade, random, only: chapter }));
