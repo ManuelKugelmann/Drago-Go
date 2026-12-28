@@ -1,0 +1,17 @@
+/* The ways to the market (ways.js): one landscape, its places are tapped where they lie. */
+.ways { background: linear-gradient(#a9c3da, #dfe6dc 45%, #8fa564 46%, #6f8a48); }
+.ways-world { position: absolute; inset: 0; isolation: isolate; }
+.ways-world > :is(.ways-painting, .start-hill) { position: absolute; z-index: -2; max-width: none; pointer-events: none; filter: var(--light-place, none); }
+.ways-world > .start-hill { inset: 0; width: 100%; height: 100%; }
+.ways-dragon { position: absolute; left: 0; top: 0; z-index: 1; width: 300px; height: 200px; transform-origin: 0 0; pointer-events: none; filter: var(--light-dragon, none); }
+.ways-dragon > canvas { display: block; width: 100% !important; height: 100% !important; }
+/* the place itself is the button; its name stands under it in letters only */
+.ways .ways-place { position: absolute; display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; border-image: none; background: none; box-shadow: none; touch-action: manipulation; }
+.ways-place > span { color: #fff4dc; font: 700 clamp(18px, 3.3vmin, 30px)/1.1 var(--lettering); text-shadow: var(--breath); text-wrap: balance; }
+/* a soft light over it, so that it is seen that something can be done there; it breathes slowly */
+.ways-place::before { content: ''; position: absolute; z-index: -1; inset: -6%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 244 200 / 0.42), rgb(255 238 180 / 0.16) 60%, transparent); animation: ways-glow 3.6s ease-in-out infinite alternate; }
+.ways-place:nth-of-type(2)::before { animation-delay: -1.2s; }
+.ways-place:nth-of-type(3)::before { animation-delay: -2.4s; }
+.ways-place:is(:hover, :focus-visible)::before { animation: none; opacity: 1; }
+@keyframes ways-glow { from { opacity: 0.25; } to { opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .ways-place::before { animation: none; opacity: 0.6; } }

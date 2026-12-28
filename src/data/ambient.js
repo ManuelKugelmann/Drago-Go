@@ -98,6 +98,17 @@ export const AMBIENT = {
         { ...LAMP, at: [[0.703, 0.474]], outside: true, size: 0.16 },
         { kind: 'flake', at: [[0.2, 0.42], [0.72, 0.4], [0.46, 0.46]], way: [0.12, 0.34], every: 8.4, takes: 8.1, size: 0.02, away: 7 },
     ],
+    // the ways to the market (data/ways.js): brook and lake, what drifts over the meadow
+    ways: [
+        { ...GLINT, at: [[0.17, 0.77], [0.21, 0.83], [0.13, 0.93], [0.95, 0.655]], size: 0.05 },
+        { ...DUST, at: [[0.34, 0.72], [0.64, 0.76], [0.3, 0.86]], way: [0.08, -0.05], tint: '#fff2b0', away: 7 },
+        { ...LEAF, at: [[0.1, 0.55], [0.4, 0.56]], way: [0.36, 0.14], every: 9.6, takes: 7.8, size: 0.014, tint: '#dfe8c4', away: 14 },
+    ],
+    'ways-wide': [
+        { ...GLINT, at: [[0.17, 0.72], [0.19, 0.86], [0.95, 0.47], [0.84, 0.74]], size: 0.05 },
+        { ...DUST, at: [[0.36, 0.7], [0.66, 0.74], [0.5, 0.62]], way: [0.08, -0.05], tint: '#fff2b0', away: 7 },
+        { ...LEAF, at: [[0.1, 0.5], [0.4, 0.48]], way: [0.36, 0.14], every: 9.6, takes: 7.8, size: 0.014, tint: '#dfe8c4', away: 14 },
+    ],
     // the main cavern of the home: sparks before the cavern of fire, the shaft of daylight, the two trees
     'deep/home': [
         { kind: 'spark', at: [[0.17, 0.85], [0.25, 0.86], [0.3, 0.85], [0.13, 0.84]], way: [0.015, -0.1], every: 3, takes: 2.7, size: 0.014, away: 1110 },

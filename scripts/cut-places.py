@@ -1,6 +1,6 @@
 """Gives a painted place its depth: cuts it into what stands near and what lies behind, both with their distances (src/scene3d/relief.js hangs them up).
 
-  <python with torch and transformers> -X utf8 scripts/cut-places.py <folder> [place ...]
+  <python with torch and transformers> -X utf8 scripts/cut-places.py <folder> [place ...] [--cpu]
 
 <folder> has the depth model in depth-anything-v2-small/ (Depth Anything V2 Small, Apache-2.0, huggingface.co/depth-anything/Depth-Anything-V2-Small-hf)
 and out/<place>-behind.png: the same painting without the near things, painted by FLUX.2 klein 4B on our own computer;
@@ -34,6 +34,8 @@ PLACES = {
     'nests': dict(art='world-nests', floor=(0.42, 0.6), own='light'), 'library': dict(bare=True, floor=(0.35, 0.65), horizon=0.6, drawn=0.75),
     **{f'cave-{kind}': dict(art=f'cave-{kind}', floor=(0.42, 0.6), own='light') for kind in ('fire', 'ice', 'water', 'desert', 'mountain', 'forest')},
     'cave-pantry': dict(art='cave-pantry', bare=True, floor=(0.35, 0.65), horizon=0.53, drawn=0.75), 'cave-play': dict(art='cave-play', bare=True, floor=(0.35, 0.65), horizon=0.51, gentle=30, drawn=0.8),
+    # the ways to the market (src/station/ways.js): each shape of window has a painting of its own
+    'ways': dict(art='ways', bare=True, floor=(0.3, 0.6), drawn=0.75, gentle=30), 'ways-wide': dict(art='ways', bare=True, floor=(0.4, 0.56), drawn=0.75, gentle=30),
     'start': dict(art='start', **HILL), 'start-dusk': dict(art='start-dusk', **HILL), 'start-night': dict(art='start-night', **HILL),
 }
 # the same places, wide
@@ -43,6 +45,7 @@ WIDE = {
     'meadow-wide': OPEN, 'mountain-wide': OPEN, 'desert-wide': OPEN, 'fire-wide': OPEN, 'town-wide': dict(OPEN, way=(0.32, 0.82)),
     'library-wide': dict(bare=True), 'cave-pantry-wide': OPEN, 'cave-play-wide': OPEN,
 }
+CARD = 'cpu' if '--cpu' in sys.argv else 'cuda'  # the graphics card may be painting something else
 COLUMNS, ROWS = 48, 84  # knots of the net over an upright painting; a wide one has more columns
 UPRIGHT = COLUMNS / ROWS
 TONED = 40     # px: so far the painting's light reaches into the part painted anew
@@ -315,5 +318,5 @@ def cut(model, folder, place):
 
 if __name__ == '__main__':
     folder = Path(sys.argv[1])
-    model = AutoModelForDepthEstimation.from_pretrained(folder / 'depth-anything-v2-small', local_files_only=True).cuda().eval()
-    for place in sys.argv[2:] or [*PLACES, *WIDE]: cut(model, folder, place)
+    model = AutoModelForDepthEstimation.from_pretrained(folder / 'depth-anything-v2-small', local_files_only=True).to(CARD).eval()
+    for place in [one for one in sys.argv[2:] if one != '--cpu'] or [*PLACES, *WIDE]: cut(model, folder, place)

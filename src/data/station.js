@@ -41,13 +41,6 @@ export const TRAINS = [
     { art: 'stream', wide: 4.37, high: 2.66, seat: { x: 1.33, y: 1.18 }, wagon: { wide: 2.69, high: 1.38, under: 0.24, close: 0.1 } },
 ];
 
-/** The ways to the market. legs: on foot it is one short piece of a game, another every day; from: the grade it can be played from (games/games.js). */
-export const WAYS = {
-    ask: 'Wie kommen wir zum Markt?',
-    train: { name: 'Mit dem Zug', art: 'station/arrow' },
-    foot: { name: 'Zu Fuß', legs: [{ id: 'path', from: 2 }, { id: 'builder', from: 1 }, { id: 'ride', from: 2 }] },
-};
-
 export const STATION = {
     name: 'Bahnhof',
     board: 'Zum Markt', leaves: 'ab', arrives: 'an',

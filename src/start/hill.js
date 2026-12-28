@@ -22,7 +22,7 @@ const LEAN = 0.08, RISE = 0.05, SWAY = 0.02, SWAY_SECONDS = 14; // how far the e
 const EDGE = 4; // px: nothing that stands on the hill moves nearer to the edge of the screen
 const WIDEST = 2.6; // a wider window does not make the eye move farther, world units
 
-/** screen: the start screen. art, relief, top: of data/hills.js. dragon: the element the dragon stands in; things: what else stands on the hill. -> { rest(on) }: nothing moves while something else needs the phone; null where it cannot be shown. It goes with its screen */
+/** screen: the start screen. art, relief, top: of data/hills.js. dragon: the element the dragon stands in; things: what else stands on the hill. -> { rest(on): nothing moves while something else needs the phone, leave() }; null where it cannot be shown. It goes with its screen */
 export async function createHill(screen, { art, relief = art, top, dragon, things }) {
     if (calm() || fidelity() === 'light') return null;
     const [numbers, pictures] = await Promise.all([bodyNumbers(relief), bodyPictures(art, false, relief)]), canvas = document.createElement('canvas');
@@ -32,7 +32,7 @@ export async function createHill(screen, { art, relief = art, top, dragon, thing
     if (!stage) { if (pictures) letBodyGo(pictures); return null; }
 
     screen.prepend(canvas);
-    const near = unpackLayer(numbers.near), size = fitted(canvas), lean = createLean(), pacer = createPacer(), pace = createPace();
+    const near = unpackLayer(numbers.near ?? numbers.behind), size = fitted(canvas), lean = createLean(), pacer = createPacer(), pace = createPace();
     const standing = [dragon, ...things];
     const ambient = hangInDepth(stage, art, { pointAt: (u, v, away) => pointOn(numbers, u, v, away), depth: (u, v) => depthAt(numbers, near, u, v), across: acrossOf(numbers) });
     let hung = null, stands = [], begun = 0, resting = false, drawnFor = null, before = null;
@@ -96,5 +96,5 @@ export async function createHill(screen, { art, relief = art, top, dragon, thing
     lay();
     [canvas, ...things].forEach((one) => watcher.observe(one)); // some of them come later
     loop.start();
-    return { rest(on) { resting = on; } };
+    return { rest(on) { resting = on; }, leave };
 }

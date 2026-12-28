@@ -13,7 +13,6 @@ import { AMBIENT_GARDEN } from '../data/ambientGarden.js';
 import { EVENING } from '../data/evening.js';
 import { POSTS, SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
-import { WAYS } from '../data/station.js';
 import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
 import { emit, on } from '../events.js';
@@ -24,8 +23,6 @@ import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { openLand } from '../land/land.js';
-import { dayOf } from '../quests/rules.js';
-import { legOf } from '../station/journey.js';
 import { toMarket } from '../errand/errand.js';
 import { daytime } from '../map/life.js';
 import { skyOutside } from '../map/outdoors.js';
@@ -107,7 +104,7 @@ export async function openGarden() {
             post.style.cssText = `left:${(x / SCENE.width) * 100}%;top:${(y / SCENE.height) * 100}%`;
             post.addEventListener('click', async (event) => {
                 event.stopPropagation();
-                if (id === 'market' && leader) askWay(); else go(ways[id]);
+                go(ways[id]);
             });
             return post;
         });
@@ -178,20 +175,6 @@ export async function openGarden() {
             choosing = affordable ? step : null;
             if (!affordable) return guide.say(missingText(missing));
             guide.say(`${step.name}: Wie soll es aussehen?`, looksOf(step, (look) => build(step, look)));
-        }
-        /** By train or on foot? The picture on foot is of what lies in the way today. */
-        function askWay() {
-            const choices = element('div', 'garden-looks');
-            for (const [{ name, art }, onFoot] of [[WAYS.train, false], [{ ...WAYS.foot, art: `things/toy-${legOf(dayOf(Date.now()), grade)}` }, true]]) {
-                const choice = button('garden-look', ''), picture = element('span', 'garden-look-picture garden-way');
-                picture.append(Object.assign(new Image(), { src: artPath(art), alt: '' }));
-                choice.append(picture, element('span', '', name));
-                choice.addEventListener('click', (event) => { event.stopPropagation(); if (choosing === WAYS) { notNow(); go(toMarket, { onFoot }); } });
-                choices.append(choice);
-            }
-            lead(POSTS.market);
-            choosing = WAYS;
-            guide.say(WAYS.ask, choices);
         }
         /** The looks of a step to choose from. chosen: the one it has now; riddle(): there is a riddle, too. */
         function looksOf(step, choose, chosen = null, riddle = null) {

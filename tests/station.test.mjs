@@ -73,7 +73,7 @@ test('clock and board fit into every window, over each other nothing lies, and t
 });
 
 test('on foot something else lies in the way every day, and nothing a class cannot play yet', () => {
-    assert.equal(new Set([20816, 20817, 20818].map((day) => legOf(day, 3))).size, 3);
+    assert.equal(new Set([20816, 20817].map((day) => legOf(day, 3))).size, 2);
     for (let day = 0; day < 5; day++) for (const grade of [0, 1, 2, 5]) {
         const { fromGrade, subjects } = GAMES.find(({ id }) => id === legOf(day, grade));
         assert.ok(fromGrade <= Math.max(1, grade) && subjects.includes('math'));

@@ -38,8 +38,8 @@ async function meal(list, { friend, grade, friends, here }) {
 }
 
 /** To the market, with the list if there is one, and home again to eat. As openMarket(): { dealt } */
-export async function toMarket({ friend, grade, onFoot = false }) {
-    const { dealt } = await goToMarket({ friend, grade, onFoot, list: await stored() }), list = await stored();
+export async function toMarket({ friend, grade }) {
+    const { dealt } = await goToMarket({ friend, grade, list: await stored() }), list = await stored();
     if (list && !missing(list)) await meal(list, { friend, ...(await eatersNow()), grade });
     return { dealt };
 }

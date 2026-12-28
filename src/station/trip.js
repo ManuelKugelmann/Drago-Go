@@ -1,19 +1,37 @@
-// To the market by train or on foot, and what is dealt there.
+// To the market: the child chooses the way in a landscape (ways.js): on foot, with the cart or by train; and what is dealt there.
+import { START_FOOD } from '../care/food.js';
+import { validMaterials } from '../care/materials.js';
+import { treatsOf } from '../care/treats.js';
+import { cargoOf, missing } from '../errand/list.js';
 import { playGame } from '../games/games.js';
-import { missing } from '../errand/list.js';
 import { openMarket } from '../market/market.js';
 import { dayOf } from '../quests/rules.js';
+import { load } from '../storage/storage.js';
 import { legOf } from './journey.js';
 import { openStation } from './station.js';
+import { openWays } from './ways.js';
 
 /** One piece of a game lies in the way, always as sums: they fit every dragon. If it cannot be loaded, the way is free. */
-async function walk({ friend, grade }) {
-    const { there = false, missing = false } = await playGame(legOf(dayOf(Date.now()), grade), { friend: { ...friend, subject: 'math' }, grade, leg: true });
-    return { there: there || missing, dealt: 0 };
+async function leg(id, { friend, grade }, more = {}) {
+    const { there = false, missing: gone = false } = await playGame(id, { friend: { ...friend, subject: 'math' }, grade, leg: true, ...more });
+    return { there: there || gone, dealt: 0 };
 }
+/** On the cart lies what the child could sell. */
+async function cargo() {
+    const [berry, treats, materials] = await Promise.all([load('food', START_FOOD), load('treats', null), load('materials', null)]);
+    return cargoOf({ ...treatsOf(treats), berry, ...validMaterials(materials) });
+}
+const BY = {
+    foot: (options) => leg(legOf(dayOf(Date.now()), options.grade), options),
+    cart: async (options) => leg('builder', options, { crossing: 'cart', cargo: await cargo() }),
+    train: (options) => openStation({ ...options, load: missing(options.list) }),
+};
 
-/** As openMarket(): the same options, the same answer. onFoot: the way there is walked; it needs a friend that comes along. */
-export async function goToMarket({ onFoot = false, ...options }) {
-    const { there, dealt } = await (onFoot ? walk : openStation)({ ...options, load: missing(options.list) });
-    return there ? { dealt: dealt + (await openMarket(options)).dealt } : { dealt };
+/** As openMarket(): the same options, the same answer. Without a friend that comes along it goes by train. */
+export async function goToMarket(options) {
+    const travel = async (way) => {
+        const { there, dealt } = await BY[way](options);
+        return { there, dealt: dealt + (there ? (await openMarket(options)).dealt : 0) };
+    };
+    return options.friend ? openWays({ friend: options.friend, travel }) : { dealt: (await travel('train')).dealt };
 }
