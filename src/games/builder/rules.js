@@ -58,6 +58,8 @@ export function roundFor({ grade, built, random, fresh = null, bridges = BRIDGES
 
 /** Whether steel is sold in a round within a budget: from a grade on, and once the child has had the round about ropes. */
 export const sellsSteel = (grade, built) => gradeNumber(grade) >= BUILDER_BUDGET.steel.from && built >= BUILDER_BUDGET.steel.built;
+/** Whether this is the first round in which steel is sold: the first girder is shown once, like every other first move. */
+export const showsGirder = (grade, built) => sellsSteel(grade, built) && !sellsSteel(grade, built - 2 * CROSSINGS.length);
 
 /**
  * The bridges of a round within a budget: of its own levels, whatever the grade, the easier first. pieces: struts such a bridge has at the most.
