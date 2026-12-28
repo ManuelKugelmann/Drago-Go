@@ -11,13 +11,13 @@ const rowFor = (rows, grade) => rows.findLast((row) => row.from <= grade) ?? row
 
 /**
  * Which boards a grade can get, one list for every board of a round. closed: ids of topics the class has not had yet (src/storage/learned.js).
- * With this year's larger numbers closed only boards within the numbers of the grade below are left.
+ * With this year's larger numbers closed only boards within the numbers of the grade below are left; a board that needs a topic of its own waits for it.
  */
 export function boardsFor(grade, closed = []) {
     const { boards } = rowFor(LOVERS_BY_GRADE, grade);
-    if (!closed.includes(RANGE_TOPIC)) return boards;
-    const { most } = rowFor(LOVERS_RANGE, grade - 1), known = boards.flat().filter((board) => board.target <= most);
-    return boards.map((list) => { const fits = list.filter((board) => board.target <= most); return fits.length ? fits : known; });
+    const most = closed.includes(RANGE_TOPIC) ? rowFor(LOVERS_RANGE, grade - 1).most : Infinity;
+    const open = (board) => board.target <= most && !closed.includes(board.needs), known = boards.flat().filter(open);
+    return boards.map((list) => { const fits = list.filter(open); return fits.length ? fits : known; });
 }
 
 /** One board: PAIRS pairs that make the target, as different as the target allows, the stones mixed. */

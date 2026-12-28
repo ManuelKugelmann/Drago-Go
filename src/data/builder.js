@@ -100,12 +100,12 @@ export const BUILDER_MATERIALS = {
 
 // A bridge within a budget: the levels where a rope has a use beside wood (something to hang the deck on), how much more money there is than the
 // wooden struts of the hint cost, the sum it is rounded up to (round: from so many euros a cell of wood, to so many cents; top: never more than
-// that), how many struts such a bridge has at the most (pieces, by grade: its bill stays short, and in grade 1 under 20), and the topic a bill
-// of products needs.
+// that), how many struts such a bridge has at the most (pieces, by grade: its bill stays short, and in grade 1 under 20), the topic a bill
+// of products needs, and the ones a plain bill needs (sums: at a euro a cell, in class 1, it goes to 20 and over the ten).
 // far: the levels where the only rock lies out of wood's reach, so a girder of steel has to go there (steel: true at the level, they come in no stage).
 // steel: from which grade steel is sold (its price is a product), and from how many rounds built: the first bridges within a budget are about ropes.
 export const BUILDER_BUDGET = {
-    levels: ['hang', 'slant', 'knot'], far: ['ledge', 'spur'], steel: { from: 2, built: 6 }, more: 1.2, needs: 'math:times',
+    levels: ['hang', 'slant', 'knot'], far: ['ledge', 'spur'], steel: { from: 2, built: 6 }, more: 1.2, needs: 'math:times', sums: ['math:range', 'math:overTen'],
     pieces: [{ from: 1, most: 3 }, { from: 2, most: 4 }],
     round: [{ from: 1, cents: 100, top: 2000 }, { from: 2, cents: 500 }],
 };

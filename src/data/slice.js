@@ -1,12 +1,12 @@
 // "Obstsalat": what the orders ask for. Every order is one line: from which grade to which, how its fruit is made
 // (make: a maker in games/slice/rules.js), and what it needs to have come up at school (needs: a task kind of data/topics.js).
-// counts: the chapter of the exercise book a full bowl counts for where the line needs none (src/tasks/chapters.js); lines that mix kinds count for none.
+// counts: the chapter of the exercise book a full bowl counts for where the line needs none (src/tasks/chapters.js); lines that mix kinds count for none (counts: false where such a line needs a topic).
 // sign: the few words that stay in sight; ask: what the dragon says.
 export const ORDERS = {
     math: [
         { from: 1, to: 1, make: 'result', most: 10 },
         { from: 1, to: 2, make: 'even' },
-        { from: 1, to: 1, make: 'result', most: 20, least: 11 },
+        { from: 1, to: 1, make: 'result', most: 20, least: 11, needs: 'overTen', counts: false }, // 8 + 5 goes over the ten, 13 + 4 does not: a bowl of both counts for no chapter
         { from: 2, to: 2, make: 'result', most: 60, least: 20 },
         { from: 2, to: 2, make: 'row', rows: [2, 5, 10], needs: 'times' },
         { from: 3, to: 5, make: 'row', rows: [3, 4, 6, 7, 8, 9], counts: 'times' },

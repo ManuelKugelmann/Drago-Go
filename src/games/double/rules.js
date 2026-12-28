@@ -18,7 +18,7 @@ const FORGIVEN = 4; // of so many questions one may go wrong
 
 /** The band of the grade: the last one that has begun and whose topic the class has had. closed: topics of the running year. */
 export function bandFor(grade, closed = []) {
-    const open = DOUBLE_BANDS.filter((band) => band.fromGrade <= grade && !(band.fromGrade === grade && closed.includes(band.needs)));
+    const open = DOUBLE_BANDS.filter((band) => band.fromGrade <= grade && !(band.fromGrade === grade && [band.needs].flat().some((id) => closed.includes(id))));
     return open.at(-1) ?? DOUBLE_BANDS[0];
 }
 
