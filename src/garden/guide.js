@@ -14,11 +14,12 @@ const make = (tag, className) => Object.assign(document.createElement(tag), { cl
 
 /** friend: a dragon or null; thrown: how much of its colours the meadow throws back on it (data/light.js); others: the places of those who stand there, too. scene, viewport, unit(): of createStage(). below(): px of the screen the header takes. -> { stand(x, y), look(x), say(text, choices), quiet(), feet(), cheer(), think(), place(), stop() } */
 export function createGuide({ scene, viewport, unit }, friend, below, thrown, others = []) {
-    const node = make('div', 'garden-guide garden-dragon'), bubble = make('div', 'garden-bubble'), words = make('p', '');
+    const node = make('div', 'garden-guide garden-dragon'), bubble = make('div', 'garden-bubble'), words = make('p', ''), skin = make('div', 'garden-skin');
     words.setAttribute('role', 'status');
     bubble.append(words);
     node.style.width = `calc(var(--unit) * ${WIDE})`;
     scene.append(node, bubble);
+    scene.querySelector('.garden-things')?.before(skin); // what can be chosen in the garden lies over it
     let live = null, at = [0, 0], middle = 0, walking = 0;
     try { if (friend) live = mountDragon(node, friend, { growth: friend.growth, mood: 'happy', ground: true, lively: true, place: { name: 'meadow', much: thrown } }); } catch (error) { console.warn(error); }
     if (!live) {
@@ -26,6 +27,7 @@ export function createGuide({ scene, viewport, unit }, friend, below, thrown, ot
         drawFunkel(star.getContext('2d'), FUNKEL, FUNKEL, FUNKEL * 0.48);
         node.append(star);
     }
+    live?.feel(skin, undefined, { quiet: () => bubble.hidden || bubble.classList.contains('garden-asks') }); // poked and stroked, but not while a riddle or a choice is open
     /** The bubble stays on the screen when the place in the middle is the one spoken of; its tip points at the dragon. */
     function place() {
         const px = unit(), view = viewport.clientWidth, wide = SCENE.width * px, from = Math.max(0, Math.min(wide - view, middle * px - view / 2));
@@ -48,10 +50,12 @@ export function createGuide({ scene, viewport, unit }, friend, below, thrown, ot
                 live.set({ facing: x > at[0] ? 'right' : 'left' });
                 live.action('walk');
             }
-            node.style.transitionDuration = first ? '0s' : `${WALK_MS}ms`;
             at = [x, y];
-            node.style.left = `${(x / SCENE.width) * 100}%`;
-            node.style.top = `${(y / SCENE.height) * 100}%`;
+            for (const { style } of [node, skin]) {
+                style.transitionDuration = first ? '0s' : `${WALK_MS}ms`;
+                style.left = `${(x / SCENE.width) * 100}%`;
+                style.top = `${(y / SCENE.height) * 100}%`;
+            }
             const arrive = () => { live?.set({ facing: towards > x ? 'right' : 'left' }); live?.action('stand'); };
             if (first || away <= 20) arrive(); else walking = setTimeout(arrive, WALK_MS);
             place();
