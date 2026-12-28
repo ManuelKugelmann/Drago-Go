@@ -45,7 +45,7 @@ float socketed(inout vec3 c, inout vec3 n, inout float raised) {
     skin = colourOf(skin).rgb;
 #ifdef HIDED
     vec4 one = vec4(.5); float shown = 0.;
-    if (hideForm.x < 2.5) { one = hideOver(at, 1.); shown = clearly(at); h = mix(h, one.x, min(1., shown)); far = mix(far, .74, min(1., shown)); } // a skin of scales ends by itself, others in the rows of its roots
+    if (!MOSSY) { one = hideOver(at, 1.); shown = clearly(at); h = mix(h, one.x, min(1., shown)); far = mix(far, .74, min(1., shown)); } // a skin of scales ends by itself, others in the rows of its roots
 #endif
     c = rooted(c, skin, at.y, at.x, rows);
     vec2 over = overgrown(at, h, far);

@@ -6,7 +6,6 @@ import { AGES, BUILD, FEET, LONGER_HORNS, OLD, SEAT } from '../../data/dragonFor
 import { neckOf } from '../../data/dragonNecks.js';
 import { POINTS } from '../../data/dragonPoints.js';
 import { HIPS, SHAPES } from '../../data/dragonShapes.js';
-import { SNOUTS } from '../../data/dragonSnouts.js';
 import { WING_SHAPES, WINGS } from '../../data/dragonWears.js';
 import { WRISTS } from '../../data/dragonWingTypes.js';
 import { bodyOf, NO_MORE } from '../painted/body.js';
@@ -19,6 +18,7 @@ import { CARD, HIDE } from './shade.js';
 import { ROOTED } from './rooted.js';
 import { skinOf } from './skin.js';
 import { hinged } from './hinge.js';
+import { facing, muzzled, muzzleOf } from './muzzle.js';
 import { throated } from './throat.js';
 import { wornBy } from './worn.js';
 
@@ -49,7 +49,7 @@ export function spotsOf(rig, { species, look }, body, growth) {
         const [x, y] = [stand[at][0] + off[0] - stand.eye[0], stand[at][1] + off[1] - stand.eye[1]];
         return [eye[0] + x * scale, eye[1] - y * scale, side[at] ?? 0, reach * scale, grow, move[0] * scale, -move[1] * scale];
     };
-    return [...[HIPS, { at: 'snout', reach: 0.15, move: [byAge(AGES.snout, growth), 0] }, ...body.spots, ...(SHAPES[look?.shape] ?? [])].map((one) => spot(one.at, one)), ...(SNOUTS[look?.snout]?.side ?? []).map((one) => spot('snout', one)), ...(rig.eyeWas?.spots ?? [])].filter(([x]) => Number.isFinite(x));
+    return [...[HIPS, { at: 'snout', reach: 0.15, move: [byAge(AGES.snout, growth), 0] }, ...body.spots, ...(SHAPES[look?.shape] ?? [])].map((one) => spot(one.at, one)), ...(rig.eyeWas?.spots ?? [])].filter(([x]) => Number.isFinite(x));
 }
 
 /** -> how far each bone moves: { key: [x, y, z] }. Longer legs lift all but the paws, a longer neck takes the head along. */
@@ -77,8 +77,9 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
     const next = bones.map(({ key, at: here }) => { const follows = bones.find(({ key: other, up }) => up === key && other.slice(0, 4) === (key === 'hip' ? 'ches' : key === 'chest' ? 'neck' : key.slice(0, 4)))?.at; return follows && BUILD.round[key.replace(/[LR]$/, '')] ? { here, share: BUILD.round[key.replace(/[LR]$/, '')], way: unit(add(follows, here, -1)) } : null; }), trunk = bones.map(({ key }) => (key === 'hip' || key === 'chest' ? 1 : key === 'tail1' ? 0.6 : key.startsWith('hind1') ? 0.4 : 0)), middle = [at.hip, at.chest, at.neck1];
 
     const spot = [0, 0, 0]; // thousands of points in one go: they are worked out in here, without a list for each
+    const snouted = muzzled(look, muzzleOf(rig, surface), growth), ahead = [0, 0, 0];
     /** Swells and moves a point as it was modelled, into `spot`. */
-    function swell(x, y, z) {
+    function swell(x, y, z, jaw = 0) {
         const side = Math.abs(z), middle = (z < 0 ? -1 : 1) * Math.min(1, side / 0.02); // the middle line stays in the middle
         let px = x, py = y, pz = z;
         for (let i = 0; i < spots.length; i++) {
@@ -89,6 +90,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
             py += (dy * share + one[6]) * near;
             pz += dz * share * near * middle;
         }
+        if (snouted?.(x, y, z, jaw, ahead)) { px += ahead[0]; py += ahead[1]; pz += ahead[2]; }
         spot[0] = px; spot[1] = py; spot[2] = pz;
     }
     const swollen = ([x, y, z]) => { swell(x, y, z); return [...spot]; };
@@ -126,13 +128,14 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
         const [a, b, c] = [0, 1, 2].map((k) => claw[k] + claw[k + 3] * out * clawed.long + (here[k] - claw[k] - claw[k + 3] * out) * clawed.wide);
         swell(a, b, c * side);
     }
+    const jawOf = (i) => { let sum = 0; for (let k = i * 4; k < i * 4 + 4; k++) if (holds[k] === order.jaw) sum += pulls[k]; return sum; };
     const breast = bones.map(({ key }) => KEEL[key] ?? 0), narrow = 1 - breastOf(dragon), stands = unit(add(at.neck2, at.hip, -1)), bent = []; // [point, how its normal goes]
     const lower = [middle[0], middle[1]], upper = [middle[1], middle[2]], { pieces: belongs, bones: holds, weights: pulls, positions: was } = surface, positions = new Float32Array(was);
     for (let i = 0; i < count; i++) {
         const x = was[i * 3], y = was[i * 3 + 1], z = was[i * 3 + 2], piece = belongs[i];
         if (piece === PIECE.wing) winged(x, y, z);
         else if (piece === PIECE.horns && horns.length) horned(x, y, z);
-        else if (clawed && piece === PIECE.claws) longer(x, y, z); else swell(x, y, z);
+        else if (clawed && piece === PIECE.claws) longer(x, y, z); else swell(x, y, z, snouted ? jawOf(i) : 0);
         let fat = 0, keel = 0, dx = 0, dy = 0, dz = 0;
         const px = spot[0], py = spot[1], pz = spot[2];
         for (let k = i * 4; k < i * 4 + 4; k++) {
@@ -198,6 +201,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
         const [i, share, slope] = [bent[n] * 3, bent[n + 1], bent[n + 2]], [a, b, c] = out.normals.subarray(i, i + 3), side = c / share, way = [a + stands[1] * slope * side, b - stands[0] * slope * side, side];
         out.normals.set(unit(way), i);
     }
+    if (snouted) for (let i = 0; i < count; i++) if (belongs[i] === PIECE.body && snouted(was[i * 3], was[i * 3 + 1], was[i * 3 + 2], 0, ahead)) { const n = out.normals.subarray(i * 3, i * 3 + 3); facing(snouted, was[i * 3], was[i * 3 + 1], was[i * 3 + 2], jawOf(i), [...n], n); }
     const near = pieces.filter(({ piece }) => piece.rounds).map(({ piece }) => piece.at.slice(0, 3)); // where hide has grown up round a root
     for (let i = 0; i < count; i++) for (const root of near) { const a = was[i * 3] - root[0], b = was[i * 3 + 1] - root[1], c = was[i * 3 + 2] - root[2], off = a * a + b * b + c * c; if (off < ROOTS * ROOTS) out.tones[i * 4] = Math.max(out.tones[i * 4], 1 - Math.sqrt(off) / ROOTS); }
     for (let i = 0; i < count; i++) if (belongs[i] === PIECE.wing) out.tones[i * 4 + 1] = 1 - Math.min(1, Math.max(0, dotted(add([was[i * 3], was[i * 3 + 1], Math.abs(was[i * 3 + 2])], at.wing1L, -1), spread)) / ROOTED);

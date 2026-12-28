@@ -9,6 +9,7 @@ import { ROOTS, SOCKETED } from './rooted.js';
 import { HIDED } from './hided.js';
 import { EYE, EYE_BALL, eyeLids } from './eye-shade.js';
 import { TONGUE_DRAWN, TONGUE_PLACED } from './tongue.js';
+import { BEAKED } from './beak-shade.js';
 import { insideOf, LIPS, MOUTH, SMILED, TOOTHED } from './mouth-shade.js';
 import { GRAINED, PLUMED } from './wing-shade.js';
 import { MARKS_DECLARED } from '../painted/rig/marks.js';
@@ -132,7 +133,7 @@ vec4 sproutAt(float lit) {
     vec3 skin = tinted(texture2D(map, vAt.xy - ${PLACED.toFixed(1)}, 2.).rgb).rgb, own = mix(vTone.rgb, skin, vTone.a - 1.), c = min(own * (.16 + 1.18 * drawn.r), 1.);
     c = mix(c, min(own * .5 + .52, 1.), drawn.g * .7) * (1. + drawn.b * vec3(.16, -.16, -.12));
     c = mix(skin * (.42 + .80 * drawn.r), c, smoothstep(.02, mix(.26, .50, vTone.a - 1.), vAt.z)) * mix(.74, 1., smoothstep(.0, .22, vAt.z)); // out of the skin it takes the colour of that, and it is in its own shade there
-    c = mix(c, inked(c, vP, lit), (1. - smoothstep(-.5, .5, inside - line)) * mix(.25, .8, small) * (vAt.z > 1.2 ? .2 : 1.)); // what is tiny would be nothing but line
+    c = mix(c, inked(c, vP, lit), (1. - smoothstep(-.5, .5, inside - line)) * mix(.25, .8, small) * (vAt.z > 1.2 ? .2 : 1.) * (1. - .85 * drawn.g)); // what is tiny would be nothing but line, and so would pale tips of fur
     return vec4(c, clamp(inside + .5, 0., 1.));
 }`;
 
@@ -244,7 +245,7 @@ void main() {
 /** bare: the form of its kind as it was modelled, not one dragon: the eyes are painted on its skin, its wings and fins belong to it */
 const skinOf = (bare) => `${KNOWN}
 uniform float snoutFrom; // where that begins, ahead
-${bare ? EYE_BALL + insideOf() : ''}${eyeLids(bare)}${HOLLOWS}${MOUTH}${SKIN}${BRUSHED}
+${bare ? EYE_BALL + insideOf() : ''}${eyeLids(bare)}${HOLLOWS}${MOUTH}${SKIN}${BRUSHED}${bare ? '' : BEAKED}
 #ifdef HEADED
 ${HEAD}
 #endif
@@ -272,7 +273,7 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
 #endif
 #ifdef HIDED
     vec3 even = texture2D(map, vUv, 3.).rgb; float faced = smoothstep(.055, .13, far) * smoothstep(.10, .0, from.x), bare = clamp(vRough, 0., 1.) * faced * (1. - vPart.y * (1. - vPart.x)) * smoothstep(.12, .22, distance(texture2D(map, vUv, 4.3).rgb, bellyTone)); // its face and its belly stay as they are painted
-    if (hideForm.x > 2.5) bare *= mossAt(even);
+    if (MOSSY) bare *= mossAt(even);
     paint.rgb = mix(paint.rgb, even, hideForm.w * bare);
 #endif
 #ifdef LAID
@@ -288,6 +289,7 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
         c = mix(c, vec3(.90, .885, .85) * (.42 + .72 * dot(c, vec3(.3, .55, .15))), grey * (.20 + .62 * max(muzzle, brow * .8)));
     }
     c = rainbowed(c);
+    if (beakTone.a > 0. && vAt.x > beakAt.x) c = beaked(c, n);
 #endif
     vec4 eye = vec4(0.);
     if (halves < 3.${bare ? ' && !card' : ''}) {
@@ -299,10 +301,12 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
 ${bare ? `    if (card) there = clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) * (vRough > -1.5 ? turnedAway(.16, .34) : 1.);
     else there = 1.;` : ''}
     if (there < .02) discard;
-    if (skinDeep > 0.${bare ? ' && !card' : ''}) carved(c, n, skinAt(lies_), vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b))); // weak on the warm belly
+    if (skinDeep > 0.${bare ? ' && !card' : ''}) carved(c, n, skinAt(lies_), vRough * skinDeep ${bare ? '' : '* (1. - beak) '}* mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b))); // weak on the warm belly
 #ifdef HIDED
-    if (hideForm.x > 2.5) c = mossed(c, n, bare);
-    else { bool limb = vLimb > .5; vec2 at = limb ? vLaid.zw : vLaid.xy; c = hided(c, n, bare * clearly(at) * smoothstep(.0, .10, abs(vLimb - .5)), hideOver(at, limb ? 1. : 0.)); } // where a limb grows out of its body the rows of both end
+    if (MOSSY) c = mossed(c, n, bare);
+    else { bool limb = vLimb > .5; vec2 at = limb ? vLaid.zw : vLaid.xy;
+        if (hideForm.x > 3.5) c = mix(c, banded(c, at, limb ? 1. : 0., hideOver(at, limb ? 1. : 0.).y), bare * smoothstep(.0, .16, abs(vLimb - .5)));
+        c = hided(c, n, bare * ${bare ? '' : '(1. - beak) * '}clearly(at) * smoothstep(.0, .10, abs(vLimb - .5)), hideOver(at, limb ? 1. : 0.)); } // where a limb grows out of its body the rows of both end
 #endif
 #ifdef LAID
     n = bent(n, (dab.b - .5) * dabHow.z);

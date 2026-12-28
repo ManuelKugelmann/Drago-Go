@@ -134,7 +134,7 @@ export function grownOn(dragon, skin, places, colours, small = 1, old = 0) {
     const makes = {
         ridge: (ways, material) => rows(ways, places.back, material),
         crest(ways, material) {
-            const [first] = places.back, front = bones.head[0] + 0.1, line = [0, 1, 2, 3, 4].map((i) => places.brow(front + ((first[0] - front) * i) / 4)), end = line.length - 1;
+            const [first] = places.back, front = Math.min(bones.head[0] + 0.1, places.eye[0] + 0.01), line = [0, 1, 2, 3, 4].map((i) => places.brow(front + ((first[0] - front) * i) / 4)), end = line.length - 1;
             rows(ways, line.map(([x, y], i) => { const [p, q] = line[Math.max(0, i - 1)], [r, s] = line[Math.min(end, i + 1)], [a, b] = unit([s - q, p - r, 0]); return [x, y, a, b]; }), material);
         },
         plume(ways, material) {
