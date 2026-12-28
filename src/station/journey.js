@@ -1,6 +1,6 @@
 // The way to the market by train, as numbers: what time it is, which trains go, and the three questions on the way: about the time, the ticket and the sparks the train needs. Pure; chance comes from `random`.
 // A question is one of clear/ask.js: { text, answers, right, key, how } to be picked, or { text, entry, shown, how, key, chapter } to be written.
-import { EMBERS, TICKETS, TIMETABLES } from '../data/station.js';
+import { EMBERS, TICKETS, TIMETABLES, WAYS } from '../data/station.js';
 import { inDigits, inWords } from '../games/clock/rules.js';
 import { integer, pick, shuffled } from '../tasks/chance.js';
 import { euros, moneyEntry } from '../tasks/money.js';
@@ -9,6 +9,11 @@ import { divideWhy, pairWhy, plusWhy, timesWhy } from '../tasks/why.js';
 const GAP = '\u00a0', TIMES = 'math:times', DIVIDE = 'math:divide', MONEY = 'math:money', SPANS = 'math:timeSpans', PAIRS = 'math:numberPairs', PERCENT = 'math:percent';
 const FIRST = [8, 15], AHEAD = [2, 9]; // the hour it is; so many steps later the next train goes
 export const STOPS = ['time', 'ticket', 'embers'];
+/** What comes on the way on foot today: the id of a game. */
+export function legOf(day, grade) {
+    const legs = WAYS.foot.legs.filter(({ from }) => from <= Math.max(1, grade));
+    return legs[day % legs.length].id;
+}
 
 const row = (list, grade) => list.findLast(({ from }) => from <= grade);
 const written = (number, unit) => ({ between: ['', `${GAP}${unit}`], numbers: [String(number)], signs: [] });

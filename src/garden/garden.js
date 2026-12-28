@@ -13,6 +13,7 @@ import { AMBIENT_GARDEN } from '../data/ambientGarden.js';
 import { EVENING } from '../data/evening.js';
 import { POSTS, SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
+import { WAYS } from '../data/station.js';
 import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
 import { emit, on } from '../events.js';
@@ -23,6 +24,8 @@ import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { openLand } from '../land/land.js';
+import { dayOf } from '../quests/rules.js';
+import { legOf } from '../station/journey.js';
 import { goToMarket } from '../station/trip.js';
 import { daytime } from '../map/life.js';
 import { skyOutside } from '../map/outdoors.js';
@@ -92,6 +95,11 @@ export async function openGarden() {
             if (winter) board.decode().then(() => snowed(board)).then((address) => { board.src = address; }, () => {});
             return board;
         };
+        const go = async (way, options = {}) => {
+            await way({ friend: leader, grade, ...options });
+            [stars, seen] = await Promise.all([gardenStars(), askedLately()]);
+            if (screen.isConnected) showSteps();
+        };
         const ways = { farm: openFarm, land: openLand, market: goToMarket }, posts = Object.entries(POSTS).map(([id, { at: [x, y], short, name, left }]) => {
             const post = button(`garden-post${left ? ' garden-points-left' : ''}`, '');
             post.append(arrow(), element('span', '', short));
@@ -99,9 +107,7 @@ export async function openGarden() {
             post.style.cssText = `left:${(x / SCENE.width) * 100}%;top:${(y / SCENE.height) * 100}%`;
             post.addEventListener('click', async (event) => {
                 event.stopPropagation();
-                await ways[id]({ friend: leader, grade });
-                [stars, seen] = await Promise.all([gardenStars(), askedLately()]);
-                if (screen.isConnected) showSteps();
+                if (id === 'market' && leader) askWay(); else go(ways[id]);
             });
             return post;
         });
@@ -142,7 +148,7 @@ export async function openGarden() {
             const unit = land.unit(), from = viewport.scrollLeft / unit, next = beyond(open.map(({ step }) => signSpot(step)), from, from + viewport.clientWidth / unit, { wide: EDGE.wide / unit, top: SCENE.height - EDGE.high / unit, posts: Object.values(POSTS).map(({ at }) => at) });
             for (const [side, edge] of Object.entries(edges)) { edge.hidden = next[side] === null; edge.dataset.x = next[side] ?? ''; }
         }
-        /** The guide goes to the place of a step, and the screen shows both. */
+        /** The guide goes to the place of a step (or to a signpost), and the screen shows both. */
         function lead(step, behavior) {
             const spot = guideSpot(step, others.map((_, i) => DRAGON_SPOTS[i]), [...open.filter((one) => one.step !== step).map((one) => signSpot(one.step)), ...Object.values(POSTS).map(({ at: [x, y] }) => [x, y - 70])], land.unit());
             here = step;
@@ -172,6 +178,20 @@ export async function openGarden() {
             choosing = affordable ? step : null;
             if (!affordable) return guide.say(missingText(missing));
             guide.say(`${step.name}: Wie soll es aussehen?`, looksOf(step, (look) => build(step, look)));
+        }
+        /** By train or on foot? The picture on foot is of what lies in the way today. */
+        function askWay() {
+            const choices = element('div', 'garden-looks');
+            for (const [{ name, art }, onFoot] of [[WAYS.train, false], [{ ...WAYS.foot, art: `things/toy-${legOf(dayOf(Date.now()), grade)}` }, true]]) {
+                const choice = button('garden-look', ''), picture = element('span', 'garden-look-picture garden-way');
+                picture.append(Object.assign(new Image(), { src: artPath(art), alt: '' }));
+                choice.append(picture, element('span', '', name));
+                choice.addEventListener('click', (event) => { event.stopPropagation(); if (choosing === WAYS) { choosing = null; go(goToMarket, { onFoot }); } });
+                choices.append(choice);
+            }
+            lead(POSTS.market);
+            choosing = WAYS;
+            guide.say(WAYS.ask, choices);
         }
         /** The looks of a step to choose from. chosen: the one it has now; riddle(): there is a riddle, too. */
         function looksOf(step, choose, chosen = null, riddle = null) {

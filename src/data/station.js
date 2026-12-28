@@ -26,6 +26,13 @@ export const EMBERS = [
     { from: 5, speed: [60, 90, 120, 180, 240], minutes: [10, 15, 20, 30, 40, 45, 50] },
 ];
 
+/** The ways to the market. legs: on foot it is one short piece of a game, another every day; from: the grade it can be played from (games/games.js). */
+export const WAYS = {
+    ask: 'Wie kommen wir zum Markt?',
+    train: { name: 'Mit dem Zug', art: 'station/engine' },
+    foot: { name: 'Zu Fuß', legs: [{ id: 'path', from: 2 }, { id: 'builder', from: 1 }, { id: 'ride', from: 2 }] },
+};
+
 export const STATION = {
     name: 'Bahnhof',
     board: 'Zum Markt', leaves: 'ab', arrives: 'an',
