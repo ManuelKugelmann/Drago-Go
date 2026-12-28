@@ -9,10 +9,12 @@ import { AIR, BY_NIGHT, EYE, FAR, FORMS, GRASS, HILL, MOVING, SNOW, TALL, farFor
 import { createLean } from '../encounter/lean.js';
 import { hopAt } from '../encounter/way.js';
 import { fidelity } from '../fidelity.js';
+import { evened } from '../kit/evened.js';
 import { quieter, snowOn, snowOver } from '../kit/snow.js';
 import { varied } from '../kit/varied.js';
 import { isWinter } from '../kit/winter.js';
 import { letGo, sizeOf, unpacked } from '../unpacked.js';
+import { driftAt } from './drifts.js';
 import { fitted } from './fitted.js';
 import { groundMesh, hill, seenAt } from './ground.js';
 import { windowCamera } from './maths.js';
@@ -25,9 +27,9 @@ const HOP_SECONDS = 0.8;
 const NEAR = 4.5, BEYOND = 6; // the ground reaches from here to so far behind the crest
 const smooth = hill(HILL);
 export const blend = (a, b, t) => a.map((one, i) => one + (b[i] - one) * t);
-const painted = ({ low, high, shade }) => (x, z, normal) => {
-    const up = Math.max(0, Math.min(1, (3 - z) / (3 - HILL.crest))), light = Math.max(0, normal[0] * -0.45 + normal[1] * 0.8 + normal[2] * 0.4), patch = 1 + 0.07 * Math.sin(x * 1.3 + z * 0.8) + 0.05 * Math.sin(x * 0.5 - z * 1.9);
-    return blend(low, high, up).map((one) => one * patch * (shade + (1 - shade) * light));
+const painted = ({ low, high, shade, drift: patches }) => (x, z, normal) => {
+    const up = Math.max(0, Math.min(1, (3 - z) / (3 - HILL.crest))), light = Math.max(0, normal[0] * -0.45 + normal[1] * 0.8 + normal[2] * 0.4), drift = driftAt(x, z, patches);
+    return blend(low, high, up).map((one, i) => one * drift[i] * (shade + (1 - shade) * light));
 };
 
 function softSpot(tint) {
@@ -65,7 +67,7 @@ function replaced(picture, paint) {
  *         unit(): px of one unit in the plane z = 0, seen(): the window in that plane, enlarge(z): how much larger than there a thing is seen, plant(key, { art, x, z, height, turned }) }
  */
 export async function createHillside(canvas, { light, plants: grown, arts = [], outside = [], shape = null, middle = null, laid, lost }) {
-    const plants = varied(grown), snowy = isWinter(light), meadow = snowy ? SNOW.ground : 'map/ground/meadow', inSnow = (picture) => (snowy ? replaced(picture, (one) => snowOver(one, FAR.part)) : picture);
+    const plants = varied(grown), snowy = isWinter(light), meadow = snowy ? SNOW.ground : 'race/forest-ground', inSnow = (picture) => (snowy ? replaced(picture, (one) => snowOver(one, FAR.part)) : picture);
     const farHere = farFor((TALL.high.top - TALL.high.bottom) * (canvas.clientWidth / Math.max(1, canvas.clientHeight))).art;
     const names = [...new Set([farHere, meadow, ...plants.map((plant) => plant.art), ...arts])];
     const pictures = new Map(await Promise.all(names.map(async (name) => [name, await unpacked(artPath(name)).catch(() => null)])));
@@ -81,6 +83,7 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
         for (const [art, grows] of lies) { pictures.set(art, replaced(pictures.get(art), (one) => snowOn(one, grows))); await turn(); }
         if (!canvas.isConnected) { stage.dispose(); pictures.forEach(letGo); return null; }
     }
+    else pictures.set(meadow, replaced(pictures.get(meadow), evened));
     stage.forms({ ...FORMS, sun: light.sun });
     stage.light(light.place);
     const size = fitted(canvas), lean = createLean(), shadow = softSpot(snowy ? SNOW.spot : '28 34 16');

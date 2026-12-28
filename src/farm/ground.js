@@ -2,6 +2,7 @@
 // stage.mesh (see scene3d/ground.js). Which steps where: data/farmFields.js.
 const BANK = 0.12, LEVEL = 1.25, LEVELS_OUT = 0.9; // how deep the bank behind a wall is; so far before and behind it the ground is flatter than the hill; so long it takes a wall to run out; units
 const PIECE = 0.2, LIP = 0.07; // one piece of a wall, and how far its stones look over the ground they hold
+const TRODDEN = [[-1, 0], [-0.8, 0.9], [0, 1], [0.8, 0.9], [1, 0]]; // across the path, and how much of it covers the grass
 const LIGHT = [-0.45, 0.9]; // where the light on a wall comes from, across and towards the child
 
 const soft = (t) => { const inside = Math.max(0, Math.min(1, t)); return inside * inside * (3 - 2 * inside); };
@@ -53,6 +54,19 @@ export function stonesAlong(line, { tall, long, start = 0 }) {
 export function wallLine(height, { at, high }, left, right) {
     const many = Math.ceil((right - left) / PIECE);
     return Array.from({ length: many + 1 }, (_, i) => { const x = left + ((right - left) * i) / many, z = at(x); return { x, z: z + 0.02, top: height(x, z - BANK) + LIP - (high(x) < 0.06 ? 0.3 : 0) }; });
+}
+
+/** The trodden path along a line of [x, z], for a soft mesh with farm/soil-hard. half: units; colour(x, z): [r, g, b] */
+export function pathMesh(height, line, { half, colour }) {
+    let way = 0;
+    return quads(line.flatMap(([x, z], i) => {
+        const [ax, az] = line[Math.max(0, i - 1)], [bx, bz] = line[Math.min(line.length - 1, i + 1)], long = Math.hypot(bx - ax, bz - az) || 1;
+        if (i) way += Math.hypot(x - ax, z - az);
+        return TRODDEN.map(([k, alpha]) => {
+            const reach = k * half * (1 + 0.16 * Math.sin(way * 2.3 + k * 2) + 0.1 * Math.sin(way * 5.9 + k)), px = x - ((bz - az) / long) * reach, pz = z + ((bx - ax) / long) * reach;
+            return { at: [px, height(px, pz) + 0.03, pz], uv: [way / 3.2, k * half / 1.4], colour: [...colour.map((one) => one * alpha), alpha] };
+        });
+    }), TRODDEN.length);
 }
 
 /** The shade at the foot of a line of stones, for a soft mesh. height(x, z): the ground; wide: units */
