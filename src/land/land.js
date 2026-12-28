@@ -356,7 +356,10 @@ export async function openLand({ friend, grade }) {
             place = point ? { x: x + 0.5, y: Math.max(-LAND.up, Math.min(LAND.down, y + 0.5)) } : null;
             held.take(before ?? 'hand');
         }
+        // The glove strokes the dragon: a finger that comes down on its own shape is the dragon's, one beside it moves the land.
+        let petted = false;
         const unwatch = watchLand(canvas, {
+            strokes: (event) => (petted = held.at() === 'hand' && !asked && !flight && companion.under(event.clientX, event.clientY)),
             moves: roams, cellOf: painter.cellOf, move, over: preview, done: act,
             tap: comeNear, near: comeNear,
             room: () => ({ left: 0, top: 0, right: canvas.clientWidth, bottom: held.node.getBoundingClientRect().top - canvas.getBoundingClientRect().top }), // down to the row of things
@@ -366,6 +369,8 @@ export async function openLand({ friend, grade }) {
             enter() { if (frame && !roams()) { act(anchor ?? frame, frame); anchor = null; } },
             choose: (n) => held.choose(n),
         });
+
+        companion.stroked(canvas, () => !petted || held.at() !== 'hand'); // after watchLand: the land has said whose the finger is before the dragon hears of it
 
         // who comes for the first time is shown what to do, without words: take the shovel, tap the ground
         const hand = createHand(screen);

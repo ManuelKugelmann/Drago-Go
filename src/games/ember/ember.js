@@ -4,7 +4,8 @@ import './ember.css';
 import { lights } from '../../kit/lights.js';
 import { CATEGORIES } from '../../data/dragons.js';
 import { EMBER_TEXT, SPARK_MAGIC } from '../../data/ember.js';
-import { closed } from '../../storage/learned.js';
+import { closed, practice } from '../../storage/learned.js';
+import { dayOf } from '../../quests/rules.js';
 import { emit } from '../../events.js';
 import { pick } from '../../tasks/chance.js';
 import { showFitted } from '../fit.js';
@@ -56,7 +57,9 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     way.node.classList.add('ember-lamps');
     count(way.node);
 
-    const round = createRound({ subject: friend.subject, grade, random, fresh, closed: closed(), hold: teach.active });
+    // what was hard lately comes back: a missed gate is noted, and about every third set is of such a chapter (tasks/practice.js)
+    const again = () => practice.take(friend.subject, grade, { random, closed: closed() });
+    const round = createRound({ subject: friend.subject, grade, random, fresh, closed: closed(), hold: teach.active, again });
     const magic = SPARK_MAGIC[friend.category] ?? SPARK_MAGIC.sky;
     const scene = createScene(magic), pace = createDevicePace('ember');
     scene.level = pace.level;
@@ -187,9 +190,11 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             say(gifts[found.id] <= 2 ? EMBER_TEXT.gift[found.id] : streak > 1 && streak % 2 === 0 ? EMBER_TEXT.streak(streak) : pick(random, EMBER_TEXT.right));
             emit('gate:right');
             emit('task:right', { chapter });
+            if (chapter) practice.right(chapter, { first: true, day: dayOf(Date.now()) });
             teach.done();
         },
-        wrong({ picked, solution, why }) {
+        wrong({ picked, solution, why, chapter }) {
+            practice.missed(chapter, dayOf(Date.now()));
             closeGates();
             gates[picked].classList.add('wrong');
             gates[round.shown.right].classList.add('answer');

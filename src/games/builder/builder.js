@@ -291,7 +291,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
         if (!isClosed(site)) {
             if (own) return; // planks are known
             const tile = tileOf(view, nextPlank(site)), first = laidPlanks(site).length === 0, [hole] = openings(site);
-            model.guide = { from: { x: tile.x + tile.w - 14, y: tile.y + tile.h - 12 }, to: { x: toX(view, (hole.from + hole.to) / 2), y: toY(view, 0) } };
+            model.guide = { from: { x: tile.x + tile.w / 2, y: tile.y - 4 }, to: { x: toX(view, (hole.from + hole.to) / 2), y: toY(view, 0) } }; // from the plank's upper rim: the line does not strike through what is written on it
             tell(null, first ? TEXT.teachPlank : TEXT.teachPlankMore);
             return;
         }

@@ -7,12 +7,14 @@ import { calm } from '../calm.js';
 import { CELL_PX } from '../data/land.js';
 import { mountDragon, tallOf, walkOf } from '../dragons/canvas.js';
 import { LIVE } from '../dragons/painted/canvas.js';
+import { touched } from '../dragons/touched.js';
 import { inSight, settled, wayBeside } from './roam.js';
 
 const YOUNG = 2; // cells: a young dragon is a metre high (data/sizes.js), and a cell is half a metre
 const ASPECT = 1.5; // of a live dragon's picture, wide to high
 const WIDE = 1.1; // a dragon is about so wide for its height, from snout to tail
 const HOP = 0.3, ARC = 0.9, FLY_MS = 520, FAR_MS = 60, FAR_MOST = 12; // cells a hop and a flutter rise; a flutter takes so long, and so much more for every cell it goes, up to so many
+const MISS = 10; // px: a finger that misses the dragon by so much still means it
 const STAR = { size: 24, floor: 0.8, tall: 1, pace: 5 }; // Funkel: px from its middle to its tips; it hovers over the ground; cells it needs; cells a second
 
 /**
@@ -22,7 +24,9 @@ const STAR = { size: 24, floor: 0.8, tall: 1, pace: 5 }; // Funkel: px from its 
  * spotOf(x, y): where a point of the land is on the screen, px; nearOf(): how large the land is seen, 1 or less; start: { x, y } the cell it is in at first (it finds the nearest place with room).
  * -> { place(): puts it where the land is now, beside(cells, windows): it comes to what was worked at, as far as that is in sight,
  *      sight(windows): it comes into the first of the windows that has a place for it (each of roam.js windowOf), settle(): the land around it has changed,
- *      feel(action): of mountDragon, tall, wide: cells it takes, column: where it is at first, where(): its column now, leave() }
+ *      feel(action): of mountDragon, tall, wide: cells it takes, column: where it is at first, where(): its column now,
+ *      under(x, y): whether its own shape lies under that point of the window (not the ground beside it, not Funkel, not while it walks or is seen from far),
+ *      stroked(element, quiet): from now on it feels a finger that comes down on `element`, which lies over it (mountDragon's feel), leave() }
  */
 export function createCompanion(host, friend, { what, spotOf, nearOf, start, rise = () => 0, seenIn = () => null }) {
     const node = element('div', 'land-dragon');
@@ -100,6 +104,8 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, start, ris
         sight(windows) { const next = seenFrom(at, windows); if (next !== at) go([next]); },
         settle() { const next = settled(what, at, tall); if (next !== at) go([next]); },
         feel: (action, options) => live?.action(action, options),
+        under(x, y) { const picture = live && !walks && nearOf() === 1 ? node.querySelector('canvas') : null; return Boolean(picture) && touched(picture, picture.getBoundingClientRect(), x, y, MISS); },
+        stroked(element, quiet) { live?.feel(element, undefined, { quiet: () => walks || quiet() }); },
         leave() { cancelAnimationFrame(frame); live?.destroy(); node.remove(); },
     };
 }

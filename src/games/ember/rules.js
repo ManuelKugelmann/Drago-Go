@@ -103,6 +103,8 @@ function moreTask(random, { sparks, times, plus }, many) {
 }
 
 // The answers of a task as gates: `many` of them, fewer where a task has no more or where they would be too narrow to read.
+const AGAIN_DRAWS = 3; // so often a task of the chapter that comes back is drawn before any other will do
+
 function toChoices(task, random, many, room) {
     const sum = task.input !== 'choice';
     const wrong = sum ? nearMisses(task.question, task.answer, random, many - 1) : shuffled(random, [...task.choices, ...(task.more ?? [])].filter((each) => each !== task.answer)); // more: further wrong answers a language task may bring
@@ -123,14 +125,15 @@ export function solutionOf({ question, answer, sparks, makes }) {
  * The next gates. -> { question, gates: [texts], right: index, solution, why, chapter }; chapter: of the exercise book (tasks/chapters.js); why: how one gets to the answer, where the task says it (tasks/why.js)
  * many: how many gates there shall be (games/how-many.js); fewer where a task has no more answers or they are long.
  * fresh: what came lately is not asked again so soon (games/fresh.js). closed: topics the class has not had yet. room: see gatesFor.
+ * only: a chapter that was hard lately and comes back (tasks/practice.js), or null; left out where its tasks do not go through gates.
  */
-export function newGates({ subject, grade, random, fresh = createFresh(), closed = [], many = GATES, room = 1 }) {
+export function newGates({ subject, grade, random, fresh = createFresh(), closed = [], many = GATES, room = 1, only = null }) {
     const recent = fresh.seen;
     const { more } = levelFor(grade);
     let task = null;
-    if (subject === 'math' && more && !closed.includes(MORE_NEEDS) && random() < MORE_SHARE) task = moreTask(random, more, Math.min(many, MORE_GATES));
+    if (!only && subject === 'math' && more && !closed.includes(MORE_NEEDS) && random() < MORE_SHARE) task = moreTask(random, more, Math.min(many, MORE_GATES));
     for (let tries = 0; !task && tries < REDRAWS; tries++) {
-        const drawn = toChoices(newTask({ subject, grade, random, recent, closed }), random, many, room);
+        const drawn = toChoices(newTask({ subject, grade, random, recent, closed, only: tries < AGAIN_DRAWS ? only : null }), random, many, room);
         if (isClear(drawn)) task = drawn;
     }
     task ??= toChoices(newTask({ subject: 'math', grade: Math.min(grade, 2), random, recent, closed }), random, many, room);
