@@ -122,6 +122,7 @@ src/ambient/            small things that move in painted backgrounds: stars, la
 src/scene3d/            scenes in real depth: camera, sheets and meshes (stage.js), paintings as bodies (body.js), ground, ways and stones (ground.js), the meadow hill of the first questions and the farm (hillside.js)
 src/encounter/          meeting a dragon (tasks are asked here); backdrop.js hangs up the painted place; written.js: the board and the pebbles an answer is written with, also for src/clear/
 src/tasks/              task engine (by subject and grade); entry.js: what of a maths answer is typed (one number, two with "Rest", minus, comma); why.js: how an answer is worked out, said after a miss;
+                        reach.js: how far class 1 reckons just now, for sums drawn outside the engine (market, scales, building in the valleys, some games);
                         practice.js: the next task is then one of the same kind, the second time a tip out of its lesson comes with it, and that kind is asked more often until it works on another day
 src/storage/            on-device storage; the questions before the map opens: name, age, class, languages, how far the class has come in each topic (asking.js: a dragon asks, things in the meadow are the answers;
                         meadow.js: the meadow in real depth, data in src/data/schoolway.js)
