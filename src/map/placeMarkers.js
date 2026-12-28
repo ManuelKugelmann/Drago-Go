@@ -1,4 +1,4 @@
-// Berry bushes, meeting points, portals and finds on the map: reads the points of interest of the base map,
+// Berry bushes, meeting points, portals, finds and what is built in a valley on the map: reads the points of interest of the base map,
 // puts a bush, a signpost, a portal or what is found there on the map for each place. At a bush in reach a dragon of the child's asks tasks, and every right answer is a berry.
 import { MAX_FOOD, START_FOOD, addFood } from '../care/food.js';
 import { addTreat, foundAt } from '../care/treats.js';
@@ -21,7 +21,7 @@ const STEPS_M = 12;
  * view: the drawn map (view/solid.js). reach(): metres, asked every time because it grows with the speed. onFood(count, { from, gained }): called with the new number of berries; from: the bush they are from, gained: how many.
  * standAt(place): where its thing stands, { lat, lon }; null while the map there is not known, false for nowhere.
  * categories(): of the child's own dragons, what they like is found more often. walkTo(place, event): sets off to a place out of reach where the child walks by tapping, else false.
- * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. own: { door, find }: who knows the places of that kind, { name(place), look(place), sleeps(place), enter(place, event, me) }. -> { refresh(me, news): shows the places around me, returns what attracts dragons; news: there is a new piece of the map }
+ * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. own: { door, find, work }: who knows the places of that kind, { name(place), look(place), sleeps(place), enter(place, event, me) }. -> { refresh(me, news): shows the places around me, returns what attracts dragons; news: there is a new piece of the map }
  */
 export async function createPlaceMarkers(view, { viewRadius, standAt, reach, walkTo, tag, tagBefore = null, onFood, askAt, toast, categories, own }) {
     /** Place key -> { place: with the spot it stands on, stood: null when there is no room for it } */
@@ -136,7 +136,7 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
         }
         paint();
     }
-    const lures = () => [...places.filter((p) => p.kind === 'lure'), ...towers];
+    const lures = () => [...places.filter((p) => p.kind === 'lure' || (p.kind === 'work' && p.distance <= viewRadius && own.work.sleeps(p))), ...towers]; // what is built in a valley draws its dragons
     const markers = {
         refresh(position, news = false) {
             me = position;
@@ -148,7 +148,8 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
             const pois = view.pois();
             if (pois) {
                 const portals = placesAround(pois, me, viewRadius, doorKind);
-                places = [...portals, ...placesAround(pois, me, viewRadius, findKind), ...beside(placesAround(pois, me, viewRadius), portals, distanceMeters)];
+                const works = own.work.around(me);
+                places = [...portals, ...works, ...placesAround(pois, me, viewRadius, findKind), ...beside(placesAround(pois, me, viewRadius), [...portals, ...works], distanceMeters)];
                 towers = placesAround(pois, me, viewRadius, towerKind);
                 from = me;
             }

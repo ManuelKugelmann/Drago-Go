@@ -3,6 +3,7 @@
 import { hash } from '../spawn.js';
 import { growsTree, treeSpots } from '../trees.js';
 import { homeOf } from '../lands.js';
+import { worksAround } from '../works.js';
 import { distanceToLine, inPolygon, nearestOn } from '../tiles/ask.js';
 import { STREAM_M, WAY_M } from './scale.js';
 import { CELLS } from './sheet-cells.js';
@@ -127,6 +128,9 @@ export function grovesOf(plants) {
 const NO_ROOM = ['building', 'transportation', 'water', 'waterway'];
 const groundAt = (things) => { const top = things.find((one) => one.layer === 'landcover' || one.layer === 'park'); return top?.layer === 'park' ? 'park' : top?.class ?? null; };
 
+/** So far around what is built in a valley (map/works.js) nothing grows that would hide it. */
+const WORK_BARE_M = 34;
+
 /** Where nobody has counted the trees: they are strewn over woods and parks. under(lat, lon) -> what lies there, or null. */
 export function strewnTrees(center, radius, frame, under) {
     const plants = [];
@@ -136,7 +140,7 @@ export function strewnTrees(center, radius, frame, under) {
         const ground = things.some((one) => one.layer === 'landcover' && one.class === 'wood') ? 'wood' : things.some((one) => one.layer === 'park') ? 'park' : null;
         if (!growsTree(spot, ground)) continue;
         const height = ground === 'wood' ? 14 + spot.roll * 16 : 6 + spot.kind * 4, pick = Math.floor(spot.roll * 997), own = VALLEY_PLANTS[homeOf(spot)?.lives]?.trees;
-        if (own && !own.length) continue;
+        if (own && (!own.length || worksAround(spot, WORK_BARE_M).length)) continue;
         plants.push([...frame.toXY(spot.lat, spot.lon), height, own ? CELLS[own[pick % own.length]] : treeFor(height, pick)]);
     }
     return plants;
@@ -148,7 +152,7 @@ export function valleyPlants(center, radius, frame, under) {
     const plants = [];
     for (const spot of treeSpots(center, radius, VALLEY_SPACING_M)) {
         const grounds = VALLEY_PLANTS[homeOf(spot)?.lives]?.grounds, things = grounds && under(spot.lat, spot.lon);
-        if (!things || things.some((one) => NO_ROOM.includes(one.layer))) continue;
+        if (!things || things.some((one) => NO_ROOM.includes(one.layer)) || worksAround(spot, WORK_BARE_M).length) continue;
         const is = groundAt(things), group = is === 'wood' ? 1 : IN_GROUP[hash(Math.floor((spot.lat * 111320) / GROUP_M), Math.floor((spot.lon * 111320) / GROUP_M), 107) % IN_GROUP.length];
         const own = hash(Math.round(spot.lat * 1e6), Math.round(spot.lon * 1e6), 109);
         let left = (own % 1000) / 1000;

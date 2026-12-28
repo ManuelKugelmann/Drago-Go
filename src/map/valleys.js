@@ -13,7 +13,8 @@ export const outsideOfLand = (x, y) => Math.min(...valleys.map((one) => outside(
 
 const north = distanceMeters(middle, { ...middle, lat: middle.lat + 1 }), east = distanceMeters(middle, { ...middle, lon: middle.lon + 1 }); // metres a degree
 const toXY = ({ lat, lon }) => [(lon - middle.lon) * east, (lat - middle.lat) * north];
-const toPlace = ([x, y]) => ({ lat: middle.lat + y / north, lon: middle.lon + x / east });
+/** The place so many metres east and north of the middle of the land. */
+export const placeAt = ([x, y]) => ({ lat: middle.lat + y / north, lon: middle.lon + x / east });
 
 /** One can walk there: in a valley up to a little before its walls, between them wherever there is a way through. */
 const open = ([x, y]) => valleys.some((one) => outside(one, x, y) < -before) || GAPS.some((gap) => atLeastFrom(x, y, gap.line) < gap.half && outside(gap, x, y) < 0);
@@ -30,14 +31,14 @@ const STEP_M = 8, TURN = Math.PI / 36;
 /** So far one gets on the straight way: up to the walls. from, to: { lat, lon } -> to, or the last place before them. Who points at a wall comes to the foot of it. */
 export function reached(from, to) {
     const a = toXY(from), b = toXY(to), long = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (metres, turn = 0) => { const by = Math.atan2(b[1] - a[1], b[0] - a[0]) + turn; return [a[0] + Math.cos(by) * metres, a[1] + Math.sin(by) * metres]; };
-    if (!(long > 0) || !open(a)) return open(b) || !(long > 0) ? to : toPlace(nearestOpen(b));
+    if (!(long > 0) || !open(a)) return open(b) || !(long > 0) ? to : placeAt(nearestOpen(b));
     const along = (turn) => { let far = 0; while (far < long && open(at(Math.min(long, far + STEP_M), turn))) far = Math.min(long, far + STEP_M); return far; };
     let best = [along(0), 0];
     if (best[0] >= long) return to;
     // it slides along the wall when that brings it nearer
     const left = (far, turn) => { const [x, y] = at(far, turn); return Math.hypot(x - b[0], y - b[1]); };
     for (let n = 1; n <= 12; n++) for (const turn of [n * TURN, -n * TURN]) { const far = along(turn); if (left(far, turn) < left(...best) - STEP_M) best = [far, turn]; }
-    return toPlace(at(...best));
+    return placeAt(at(...best));
 }
 /** For who stands in the rock, which happens only when the land has changed: the nearest place to walk. */
 function nearestOpen([x, y]) {

@@ -7,8 +7,9 @@
 //   pois()                 points of interest around: [{ lat, lon, class, subclass, rank }]; null while still loading
 //   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), remove() }, and for a dragon
 //                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), settled(), come(spot, seed, nth, then, how) (curious.js), drop(kind): this strip is not needed any more, hush(): only the still picture is left, place(): where it is now
-//                          look: { kind: 'dragon', dragon, canvas }, { kind: 'bait', canvas, from, then }, { kind: 'find', … } or { kind: 'bush' | 'lure' }; element: the button that follows it
+//                          look: { kind: 'dragon', dragon, canvas }, { kind: 'bait', canvas, from, then }, { kind: 'find' or 'work', … } or { kind: 'bush' | 'lure' }; element: the button that follows it
 //   center(place, walks)   the child is here now; the view travels along, and turns to its way if it walks
+//   lookTo(place)          the view turns to something that is to be seen there
 //   reach(metres)          the circle around the child
 //   turn(dx, dy)           a finger went this far: the view turns around the child and tilts
 //   ease(step)             show as much as this step of detail says (map/quality.js)
@@ -487,6 +488,7 @@ export function createView(container, { at, metres, on }) {
             if (jump > 0) glide = { vx: 0, vy: 0, ...glide, to };
             lookAround();
         },
+        lookTo({ lat, lon }) { greeting = Infinity; look.toward(...frame.toXY(lat, lon)); touch(); },
         /** The things of the page stand on the ground right before the child. bar: the row of their buttons. */
         camp(bar) { camp = createCampThings({ container, bar, onChange: touch }); },
         /** next: how the weather looks (map/weather.js); real: the credit line names who measured it. */

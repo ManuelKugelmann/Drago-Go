@@ -36,6 +36,8 @@ export function createLook(flattest) {
             course = (deg(Math.atan2(dx, dy)) + 360) % 360;
             from = [x, y];
         },
+        /** There is something to be seen (metres): the eye turns to it, until the child sets off. */
+        toward(x, y) { if (from) course = (deg(Math.atan2(x - from[0], y - from[1])) + 360) % 360; },
         /** look: phoneLook() */
         phone(look) { phone = look; },
         finger(seconds) { touched = seconds; course = null; },

@@ -93,7 +93,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
         const { film, side, picture, lies } = one.mesh.material.uniforms, { x: rx, y: ry } = shared.right.value, child = shared.reach.value;
         const goes = one.stroll?.goes, flies = goes && one.stroll.up > 0 && one.flying, view = goes && !flies ? viewOf(goes, [rx, ry], one.view) : 'side', wanted = above && one.back ? 'back' : one[view] ? view : 'side';
         // the pictures look to the right
-        const sideways = goes ? goes[0] * rx + goes[1] * ry : one.near ? ((child.x - one.x) * rx + (child.y - one.y) * ry) / size.dragon : 0;
+        const sideways = goes ? goes[0] * rx + goes[1] * ry : one.near && one.kind === 'dragon' ? ((child.x - one.x) * rx + (child.y - one.y) * ry) / size.dragon : 0;
         if (Math.abs(sideways) > 0.25) one.facing = Math.sign(sideways);
         // it turns until only its edge is seen, and there one view takes over from the other
         const to = wanted !== one.view ? 0 : wanted === 'back' ? 1 : one.facing;
@@ -136,6 +136,13 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
         onChange();
     }
 
+    /** Its picture has changed. */
+    function redrawn(one, look) {
+        one.still.needsUpdate = true;
+        one.mesh.material.uniforms.glows?.value.forEach((glow, i) => { const { x, y, r } = look.lights()[i] ?? { x: 0, y: 0, r: 0 }; glow.set(x, 1 - y, r); });
+        onChange();
+    }
+
     return {
         replant,
         /** The graphics card has forgotten everything. */
@@ -146,7 +153,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
         walking: () => [...all].some((one) => one.seen && one.stroll?.goes),
         /**
          * element: the button. x, y: its place in the frame. look: { kind: 'dragon', dragon, canvas }, { kind: 'bait', canvas, from: { x, y } on the page if it is thrown there from the hand, then(): it lies there },
-         * { kind: 'door', canvas: what is seen in the portal, ready: it is painted, turn: how it sways }, { kind: 'find', canvas, ready, again(): draws it as it is now } or { kind: 'bush' | 'lure' }. */
+         * { kind: 'door', canvas: what is seen in the portal, ready: it is painted, turn: how it sways }, { kind: 'find' or 'work', canvas, ready, again(): draws it as it is now, lights(): what shines on a 'work' in the dark, { x, y, r } as shares of its picture } or { kind: 'bush' | 'lure' }. */
         add(element, x, y, look) {
             const one = { element, x, y, home: [x, y], kind: look.kind, near: false, resting: false, start: Math.random() * 3, facing: 1, view: 'side', heads: Math.random() * 6 };
             hits.append(element);
@@ -157,7 +164,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                 one.then = look.then;
                 if (look.kind === 'bait') one.thrown = createThrown(look.canvas, one.still, still ? null : look.from);
                 one.door = look.kind === 'door';
-                one.mesh = one.thrown?.mesh ?? new Mesh(upright, one.door ? doorMaterial(one.still) : figureMaterial(one.still));
+                one.mesh = one.thrown?.mesh ?? new Mesh(upright, one.door ? doorMaterial(one.still) : figureMaterial(one.still, Boolean(look.lights)));
                 one.mesh.renderOrder = LAYER.figure;
                 one.mesh.frustumCulled = false;
                 if (one.door) one.mesh.material.uniforms.turn.value = look.turn; else if (!one.thrown) one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
@@ -165,18 +172,15 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                 one.tall = size[one.kind] * (look.dragon ? YOUNG + (1 - YOUNG) * 2 * (look.dragon.growth ?? 0) : 1);
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
-                (look.ready ?? stillPainted(look.canvas)).then(() => {
-                    one.still.needsUpdate = true;
-                    onChange();
-                });
+                (look.ready ?? stillPainted(look.canvas)).then(() => redrawn(one, look));
             }
             all.add(one);
             if (!one.mesh) replant();
             return {
-                /** state: what it looks like now; with another one a find is drawn anew. */
+                /** state: what it looks like now; with another one a find, or what is built, is drawn anew. */
                 set({ near = one.near, resting = one.resting, state = one.state }) {
                     const changed = resting !== one.resting;
-                    if (one.state !== undefined && state !== one.state) look.again().then(() => { one.still.needsUpdate = true; onChange(); });
+                    if (one.state !== undefined && state !== one.state) look.again().then(() => redrawn(one, look));
                     one.state = state;
                     one.near = near;
                     one.resting = resting;

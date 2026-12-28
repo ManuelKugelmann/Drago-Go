@@ -28,6 +28,10 @@ test('look: the eye turns to where the child walks, not where a fix trembles or 
     near(look.wants(0).bearing, 90);
     look.at(900, 880);
     near(look.wants(0).bearing, 180);
+    look.toward(800, 880);
+    near(look.wants(0).bearing, 270); // something is to be seen in the west
+    look.at(900, 860);
+    near(look.wants(0).bearing, 180);
     assert.equal(look.wants(0).pitch, null, 'the slant stays as the child set it');
 });
 

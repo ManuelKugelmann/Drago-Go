@@ -28,10 +28,10 @@ const UNDER = 10; // px of the room under the name (.encounter-top) on which a b
 /**
  * many: tasks in one run. onward: after a run the child may have another one. solved(), missed(): called for every right and every wrong answer; what solved gives back
  * (a promise of a line) the dragon says. content(): 0..1, how content the dragon is, for the lamps; without it there is a lamp for every task of the run.
- * only: tasks of one chapter (tasks/chapters.js). hello, praise: other words than usual. scene, time, weather: the place (encounter/place.js) and what it is like there, instead of the dragon's own.
+ * only: tasks of one chapter (tasks/chapters.js). own(run): a task of the place itself after so many right answers, or null for one of the dragon's subject. hello, praise: other words than usual. scene, time, weather: the place (encounter/place.js) and what it is like there, instead of the dragon's own.
  * -> how many tasks were solved when the child goes: 0 when the sheet was put away before the first one
  */
-export function askTask(friend, grade, { many = 1, onward = false, solved = null, missed = null, content = null, hello = TASK_TEXT.hello, praise = TASK_TEXT.praise, only = null, scene = friend.category, time = daytime(new Date().getHours()), weather = FAIR } = {}) {
+export function askTask(friend, grade, { many = 1, onward = false, solved = null, missed = null, content = null, hello = TASK_TEXT.hello, praise = TASK_TEXT.praise, only = null, own = null, scene = friend.category, time = daytime(new Date().getHours()), weather = FAIR } = {}) {
     return new Promise((done) => {
         let misses = 0, right = 0, run = 0, gone = false; // right: solved in all, run: in this run
         let speech = 0; // px of the bubble; it only grows during a task, so the dragon does not jump with every word
@@ -96,7 +96,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             misses = 0;
             speech = 0;
             panel.lock(false);
-            panel.ask();
+            panel.ask(own?.(run));
             say(words);
             measure();
         }
