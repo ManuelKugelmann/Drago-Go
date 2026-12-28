@@ -1,5 +1,6 @@
 // What a dragon would like today: the child's basket of berries and its tasks, always, and one more wish, never the whole list of games. Pure.
 // The same all day, another one tomorrow.
+import { QUIET_GAMES } from '../data/wishes.js';
 import { hashText, seeded } from '../dragons/random.js';
 import { needSigns } from './needs.js';
 
@@ -20,10 +21,10 @@ function shuffled(ids, friendId) {
  * resident: a card of the keeper ({ friend, food, learning, mood }). games: the ids that fit it. day: a day's number. here: ids of games that suit the cavern it is in.
  * -> [{ kind: 'basket', wanted: it waits for a berry }, { kind: 'task' }, then { kind: 'adventure' | 'photo' } or { kind: 'game', id }].
  * The game belongs to the place, another one from day to day (the other games are in the chest beside the wishes, proposals). Where only one does, the others come up in between, where none does always,
- * in the dragon's own order.
+ * in the dragon's own order. One that rests wishes for something quiet.
  */
 export function wishes(resident, games, day, here = []) {
-    const { berry, resting } = needSigns(resident), order = shuffled(games, resident.friend.id), suits = order.filter((id) => here.includes(id));
+    const { berry, resting } = needSigns(resident), quiet = resting ? games.filter((id) => QUIET_GAMES.includes(id)) : [], order = shuffled(quiet.length ? quiet : games, resident.friend.id), suits = order.filter((id) => here.includes(id));
     const own = day + hashText(resident.friend.id), at = own % ROUND.length, kind = resting ? 'game' : ROUND[at];
     const nth = resting ? day : Math.floor(own / ROUND.length) * PLAYS + ROUND.slice(0, at).filter((one) => one === 'game').length; // so many games it has wished for: every one has its turn
     const [from, turn] = suits.length === 1 ? (nth % 2 ? [order, (nth - 1) / 2] : [suits, 0]) : [suits.length ? suits : order, nth];

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { proposals, wishes } from '../src/base/wishes.js';
-import { WISH_LINES, wishLine } from '../src/data/wishes.js';
+import { QUIET_GAMES, WISH_LINES, wishLine } from '../src/data/wishes.js';
 import { GAMES } from '../src/games/games.js';
 
 const IDS = GAMES.map((game) => game.id);
@@ -26,11 +26,18 @@ test('a dragon that needs a berry says so, one that is sick wants no adventure',
     assert.deepEqual(kinds(wishes(resident(), [], 1)).slice(0, 2), ['basket', 'task']);
 });
 
+test('a dragon that is worn out wishes for something quiet, wherever it is', () => {
+    for (const id of QUIET_GAMES) assert.ok(IDS.includes(id), id);
+    for (let day = 0; day < 40; day++) for (const here of [[], ['race', 'ride'], ['race', 'kitchen']]) assert.ok(QUIET_GAMES.includes(wishes(resident(SICK), IDS, day, here)[2].id), `day ${day}`);
+    assert.equal(wishes(resident(SICK), ['race'], 3)[2].id, 'race', 'nothing quiet fits it');
+});
+
 test('every game comes up within as many days as there are games, and for a well one within four times as many', () => {
     for (let n = 1; n <= IDS.length; n++) for (const id of ['a', 'b', 'c', 'd']) for (const from of [0, 20444]) for (const [how, times] of [[SICK, 2], [{}, 4]]) {
         const seen = new Set();
         for (let day = from; day < from + times * n + 1; day++) for (const wish of wishes(resident(how, id), IDS.slice(0, n), day)) if (wish.id) seen.add(wish.id);
-        assert.equal(seen.size, n, `${n} games for ${id}, ${times}`);
+        const quiet = how === SICK ? IDS.slice(0, n).filter((one) => QUIET_GAMES.includes(one)).length : 0;
+        assert.equal(seen.size, quiet || n, `${n} games for ${id}, ${times}`);
     }
 });
 
