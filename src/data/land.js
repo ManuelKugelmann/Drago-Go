@@ -85,7 +85,7 @@ export const LOOKS = {
     root: { fill: '#8d6a45', rim: '#5a4029', marks: '#a5825b', tile: { art: 'land/root', wide: 220, plain: true } },
     vein: { fill: '#c3c6dc', rim: '#8184a8', marks: '#eceefa', tile: { art: 'land/vein', wide: 200, plain: true } }, // its crystals stay lighter than the rock around them
     fibre: { fill: '#8c9a4e', rim: '#56642c', marks: '#a9b76a', tile: { art: 'land/fibre', wide: 220, plain: true } },
-    stone: { fill: '#aaa396', rim: '#746d62', marks: '#8f887c', joint: '#6a6156' }, // hewn stones, one a cell, drawn: a painted wall has courses of its own, which are no cells
+    stone: { fill: '#aaa396', rim: '#746d62', marks: '#8f887c', joint: '#6a6156', tile: { art: 'land/wall', wide: 300, plain: true } }, // hewn stones, one a cell: the painting is a stone's face without joints, the net cuts the stones
     plank: { fill: '#b88a56', rim: '#7d5a34', marks: '#9c7143', joint: '#6e4a28', tile: { art: 'land/plank', wide: 192, plain: true } }, // eight boards, half a cell each: their joints fall on the cells
     thatch: { fill: '#d2b25c', rim: '#96782f', marks: '#b3913f', joint: '#8a6c2a', tile: { art: 'land/thatch', wide: 220, plain: true } },
     ladder: { fill: '#9c7143', rim: '#6b4a26' },
