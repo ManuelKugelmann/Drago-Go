@@ -4,6 +4,7 @@ import { diaryEntries } from './diary.js';
 import { deviceNote } from './device.js';
 import { cornersOf, runOn, turnPage, wipeToTurn } from './page-turn.js';
 import { asSignpost } from './signpost.js';
+import { firstFormNote } from './dragons/first-form.js';
 import { speedNote } from './speed.js';
 import { isLasting } from './storage/lasting.js';
 
@@ -34,7 +35,7 @@ const faults = () => toPassOn('Fehlerbuch', 'Das ist zuletzt schiefgegangen. Es 
     diaryEntries().map((one) => `${one.at}  ${one.what}`));
 
 function speed() {
-    const lines = speedNote();
+    const lines = [...firstFormNote(), ...speedNote()];
     if (lines.length && isLasting() !== null) lines.unshift(`Spielstand: ${isLasting() ? 'bleibt immer auf dem Gerät' : 'der Browser kann ihn löschen, wenn der Speicher voll ist'}`);
     if (lines.length) lines.unshift(...deviceNote());
     return toPassOn('So flüssig läuft das Spiel', 'Gezählt wird nur auf diesem Gerät, seit der letzten neuen Version.', lines);

@@ -4,6 +4,7 @@ import { COLOURS } from '../../data/dragonColours.js';
 import { ON_MAP } from '../../data/dragonSigns.js';
 import { FORM_SPOTS, FORM_SPOTS_NEAR } from '../../data/dragonTouches.js';
 import { FOODS } from '../../data/foods.js';
+import { noteForm } from '../first-form.js';
 import { berryReady, pictureOf, shadeOn } from '../painted/berry.js';
 import { natureOf, tallOf } from '../painted/body.js';
 import { stillFrame } from '../painted/motion.js';
@@ -45,7 +46,7 @@ const brightOf = (species) => { const [from, to] = PALE, light = COLOURS[species
 
 /** options: { growth, fed } it will be asked for. -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, warm(): gets ready for a meal, tie(on): a ribbon round its neck or none, drop() }; rejects where it cannot be shown */
 export async function figuresOf(dragon, name, { growth, fed } = {}) {
-    const shared = await filesOf(name), leave = stay();
+    const asked = performance.now(), shared = await filesOf(name), leave = stay(), there = performance.now();
     let made = null;
     /** Its body depends on how old and how full it is, not on how large it is drawn. */
     function formOf(growth, fed, net) {
@@ -62,7 +63,9 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
     try {
         await coloursReady(dragon);
         const net = await netReady(shared, dragon, { growth, fed, fine: isFine() });
-        await compiled((await inTurn(() => formOf(growth, fed, net))).form.group);
+        const { group } = (await inTurn(() => formOf(growth, fed, net))).form, whole = performance.now();
+        await compiled(group);
+        noteForm({ files: there - asked, body: whole - there, programs: performance.now() - whole });
     } catch (error) { leave(); throw error; }
     return {
         make: ({ height, growth, fed, fills = false }) => figure(() => formOf(growth, fed), dragon, { height, tall: fills ? 1 : tallOf(growth), larger: fills ? ON_MAP : 1, small: fills }),
