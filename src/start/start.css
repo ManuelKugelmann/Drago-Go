@@ -11,7 +11,8 @@
     --edge-top: max(24px, env(safe-area-inset-top));
     --thing: clamp(56px, 9.5dvh, 104px);
     --post: 24px;
-    background: var(--art, none) center calc(var(--top) * 1%) / max(110%, 71.6dvh) auto no-repeat; /* a little more than the screen: the eye moves (window.js) */
+    background: center calc(var(--top) * 1%) / max(110%, 71.6dvh) auto no-repeat; /* a little more than the screen: the eye moves (window.js) */
+    background-image: var(--art, none); /* two layers, the hill and the valley */
     text-shadow: 0 2px 6px rgb(0 0 0 / 0.55);
     position: relative;
     isolation: isolate; /* the hill and the tone over it lie behind everything else in here */
@@ -206,6 +207,10 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
     background: var(--tuft) 2% 100% / auto 100% no-repeat, var(--tuft) 34% 100% / auto 62% no-repeat, var(--tuft) 96% 100% / auto 86% no-repeat;
     filter: brightness(var(--light));
 }
+/* in the snow the blades are white with frost, and what is written small on it has a rim, too */
+[data-season=winter] .start-thing::after { filter: saturate(0.16) brightness(calc(var(--light) * 1.75)); }
+[data-season=winter] .start-sign::after { filter: saturate(0.16) brightness(calc(var(--light) * 1.75)); }
+[data-season=winter] .start-build { text-shadow: var(--breath); }
 #grade { grid-column: 1; }
 #sound { grid-column: 2; }
 #about { grid-column: 3; }

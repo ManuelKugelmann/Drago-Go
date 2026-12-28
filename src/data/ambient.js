@@ -83,6 +83,21 @@ export const AMBIENT = {
         { ...LAMP, at: [[0.703, 0.474]], outside: true, size: 0.16 },
         { ...FLY, at: [[0.16, 0.74], [0.84, 0.72], [0.3, 0.86], [0.12, 0.68]], away: 6 },
     ],
+    // and in the other seasons (data/hills.js): snow that is blown off, blossoms, leaves; the same lamps and stars
+    'start-winter': [
+        { kind: 'flake', at: [[0.2, 0.42], [0.72, 0.4], [0.46, 0.46]], way: [0.12, 0.34], every: 8.4, takes: 8.1, size: 0.02, away: 7 },
+        { kind: 'flake', at: [[0.34, 0.36], [0.6, 0.34], [0.86, 0.42]], way: [0.09, 0.26], every: 9.6, takes: 9, size: 0.012, away: 14, seed: 3 },
+        { ...GLINT, at: [[0.3, 0.72], [0.7, 0.7], [0.42, 0.66], [0.62, 0.8]], size: 0.04, away: 6 },
+    ],
+    'start-winter-dusk': [
+        { kind: 'flake', at: [[0.2, 0.42], [0.72, 0.4], [0.46, 0.46]], way: [0.12, 0.34], every: 8.4, takes: 8.1, size: 0.02, away: 7 },
+        { ...LAMP, at: [[0.71, 0.451]], outside: true, size: 0.1 },
+    ],
+    'start-winter-night': [
+        { ...STAR, at: [[0.137, 0.038], [0.306, 0.075], [0.353, 0.164], [0.411, 0.234], [0.682, 0.12], [0.71, 0.225], [0.79, 0.14]] },
+        { ...LAMP, at: [[0.703, 0.474]], outside: true, size: 0.16 },
+        { kind: 'flake', at: [[0.2, 0.42], [0.72, 0.4], [0.46, 0.46]], way: [0.12, 0.34], every: 8.4, takes: 8.1, size: 0.02, away: 7 },
+    ],
     // the main cavern of the home: sparks before the cavern of fire, the shaft of daylight, the two trees
     'deep/home': [
         { kind: 'spark', at: [[0.17, 0.85], [0.25, 0.86], [0.3, 0.85], [0.13, 0.84]], way: [0.015, -0.1], every: 3, takes: 2.7, size: 0.014, away: 1110 },

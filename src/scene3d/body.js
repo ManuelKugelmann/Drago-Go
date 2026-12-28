@@ -19,10 +19,10 @@ export function bodyNumbers(place) {
 
 /**
  * -> the two layers as pictures { near, behind }, with `shaped` also which way they face { nearShape, behindShape } (null where there is none);
- * null where the layers are missing. A place in whose painting nothing stands near has no near layer: near and nearShape are null, nothing is loaded for them.
+ * null where the layers are missing. A place in whose painting nothing stands near has no near layer: near and nearShape are null, nothing is loaded for them. relief: the place whose numbers it has, where these are not its own.
  */
-export async function bodyPictures(place, shaped = false) {
-    const bare = (await bodyNumbers(place))?.near === null, picture = (layer, ending = '') => (bare && layer === 'near' ? null : unpacked(artPath(`deep/${place}-${layer}${ending}`)));
+export async function bodyPictures(place, shaped = false, relief = place) {
+    const bare = (await bodyNumbers(relief))?.near === null, picture = (layer, ending = '') => (bare && layer === 'near' ? null : unpacked(artPath(`deep/${place}-${layer}${ending}`)));
     const layers = ['near', 'behind'].map((layer) => picture(layer)), shapes = !shaped || fidelity() === 'light' ? [] : ['near', 'behind'].map((layer) => picture(layer, '-shape')?.catch(() => null) ?? null);
     try {
         const [near, behind] = await Promise.all(layers), [nearShape = null, behindShape = null] = await Promise.all(shapes);

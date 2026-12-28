@@ -1,8 +1,8 @@
-import { artPath, setArt } from './art.js';
+import { artPath, artUrl } from './art.js';
 import { guardBack } from './back.js';
 import { markCovered } from './covered.js';
 import { PAINTED } from './data/dragonForms.js';
-import { HILLS } from './data/hills.js';
+import { HILLS, seasonOf } from './data/hills.js';
 import { startDiary } from './diary.js';
 import { emit, on } from './events.js';
 import { holdDetail } from './fidelity.js';
@@ -72,10 +72,11 @@ app.innerHTML = `
     </div>
 `;
 
-// The picture on the start screen follows the time of day, like the light on the map.
-const painted = HILLS[daytime(new Date().getHours())];
+// The picture on the start screen follows season and time of day, like the light on the map. &season=winter (spring, summer, autumn): that one.
+const today = new Date(), painted = (HILLS[new URLSearchParams(location.search).get('season')] ?? HILLS[seasonOf(today.getMonth())])[daytime(today.getHours())];
 let hill = null;
-setArt(app.querySelector('.start'), painted.art);
+app.querySelector('.start').dataset.season = painted.season;
+app.querySelector('.start').style.setProperty('--art', ['near', 'behind'].map((layer) => artUrl(`deep/${painted.art}-${layer}`)).join(', '));
 app.querySelector('.start').style.setProperty('--top', painted.top);
 app.querySelector('.start').style.setProperty('--light', painted.light);
 app.querySelectorAll('.start-thing img').forEach((picture) => { picture.onerror = () => picture.remove(); });

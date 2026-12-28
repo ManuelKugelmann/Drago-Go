@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { project, windowCamera } from '../src/scene3d/maths.js';
-import { readFileSync } from 'node:fs';
-import { HILLS } from '../src/data/hills.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { HILLS, seasonOf } from '../src/data/hills.js';
 import { reliefMesh, unpackLayer } from '../src/scene3d/relief.js';
 import { EYE, distanceAt, shiftOf, tallOn, windowOn } from '../src/start/window.js';
 
@@ -37,7 +37,7 @@ test('the dragon moves as the hill under its feet does', () => {
 });
 
 test('however far the eye moves, it never sees past the edge of the painting, and it always has some room', () => {
-    for (const { art, top } of Object.values(HILLS)) {
+    for (const { relief: art, top } of Object.values(HILLS.summer)) {
         const numbers = { aspect: PAINTING.aspect, ...JSON.parse(readFileSync(new URL(`../public/art/deep/${art}.json`, import.meta.url), 'utf8')) };
         for (const [width, height] of [...SCREENS, [360, 780], [320, 560], [800, 1280], [1280, 720], [2560, 1080]]) {
             const { hung, room, window } = windowOn(numbers, top / 100, width, height), where = `${art} ${width}x${height}`;
@@ -54,5 +54,13 @@ test('however far the eye moves, it never sees past the edge of the painting, an
                 assert.ok(seen.left <= -1 && seen.right >= 1 && seen.top >= 1 && seen.bottom <= -1, `${where} eye ${x.toFixed(2)} ${y.toFixed(2)}: ${JSON.stringify(seen)}`);
             }
         }
+    }
+});
+
+test('every season has its months, what is listed is painted, and only the colours differ', () => {
+    assert.deepEqual([0, 1, 2, 4, 5, 7, 8, 10, 11].map(seasonOf), ['winter', 'winter', 'spring', 'spring', 'summer', 'summer', 'autumn', 'autumn', 'winter']);
+    for (const hours of Object.values(HILLS)) for (const [hour, { art, relief }] of Object.entries(hours)) {
+        assert.equal(relief, HILLS.summer[hour].art);
+        for (const layer of ['near', 'behind']) assert.ok(existsSync(new URL(`../public/art/deep/${art}-${layer}.webp`, import.meta.url)), `${art}-${layer}`);
     }
 });
