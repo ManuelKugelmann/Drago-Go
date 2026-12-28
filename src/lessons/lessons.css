@@ -120,6 +120,17 @@
     .page h3 .lights, .lessons-line .lights { --lamp: 11px; }
     .lessons-shelf .school-book { width: 48px; height: 64px; }
 }
+/* a tablet or a desk: read from farther away */
+@media (min-width: 700px) and (min-height: 760px) {
+    .lessons { --page: 680px; }
+    .lessons-text { font-size: 20px; }
+    .lessons-line { min-height: 56px; font-size: 21px; }
+    .lessons-line small { font-size: 16px; }
+    .page h3 .lights, .lessons-line .lights { --lamp: 18px; }
+    .lessons-text > h4 { font-size: 18px; }
+    .lessons-example p { font-size: 23px; }
+    .lessons-example small { font-size: 19px; }
+}
 /* a low window: the dragon and the shelf stand at the left of the page */
 @media (min-aspect-ratio: 1/1) and (max-height: 560px) {
     .lessons {

@@ -49,8 +49,8 @@ test('the eye goes only as far as what is painted at the edges allows', () => {
     for (const { y, shift } of edges.slice(6)) assert.ok(Math.abs(shift - -y / 1.75) < 0.02, `at ${y} it moves ${shift}`);
 });
 
-// as answers.css lays the answers beside the dragon: 46 % or 420 px in a low window, 40 % or 400 px and 24 px to the edge in a roomy one
-const beside = (width, height) => ({ width: height >= 560 ? Math.min(400, width * 0.4) + 24 : Math.min(420, width * 0.46), height });
+// as answers.css lays the answers beside the dragon: 46 % or 420 px in a low window, 40 % or 400 px in a roomy one, there nearer to the dragon the wider the window is
+const beside = (width, height) => ({ width: height >= 560 ? Math.min(400, width * 0.4) + Math.max(24, width * 0.3 - 220) : Math.min(420, width * 0.46), height });
 
 // and below it in an upright one: the stones with the numbers are 260 px high, less in a small window (measured)
 const under = (width, height) => ({ width, height: Math.min(260, height * 0.4) });

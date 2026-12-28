@@ -90,7 +90,7 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
 @media (min-aspect-ratio: 1/1) and (min-width: 700px) {
     .start-sky { display: grid; grid-template: auto 1fr / 1fr auto auto minmax(calc(50% - 19vw), 1fr); column-gap: clamp(14px, 2vw, 28px); align-items: center; }
     .start .start-sky > h1 { grid-area: 1 / 2; margin: 0; font-size: clamp(36px, min(5.2vw, 13dvh), 72px); white-space: nowrap; }
-    .start .start-sky > .start-claim { grid-area: 1 / 3; width: 11.5em; min-height: 2.7em; margin: 0; display: flex; align-items: center; text-align: left; font-size: clamp(16px, 1.6vw, 20px); }
+    .start .start-sky > .start-claim { grid-area: 1 / 3; width: 11.5em; min-height: 2.7em; margin: 0; display: flex; align-items: center; text-align: left; font-size: clamp(16px, 1.7vw, 25px); font-weight: 600; text-shadow: var(--rim), 0 0 10px rgb(20 40 60 / 0.7), 0 0 22px rgb(20 40 60 / 0.55); }
     .start-sky > .start-dragon { grid-area: 2 / 1 / auto / -1; justify-self: center; align-self: end; margin: 0; }
 }
 
@@ -272,6 +272,7 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
     .start-player { --nails: 12px; --large: 13px; }
 }
 /* very small phones */
+@media (min-width: 700px) and (min-height: 700px) { .start-thing span { padding: 4px 10px 5px 12px; font-size: 17px; } }
 @media (max-width: 340px) { .start-thing span { padding: 1px 4px; font-size: 11.5px; } }
 @media (max-height: 600px) { .start { --thing: 48px; --post: 18px; } }
 /* half a phone's screen, about as wide as high: the name of the game beside the sign with the player, below the dragon everything close together */

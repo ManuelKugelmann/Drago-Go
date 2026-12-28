@@ -11,6 +11,7 @@ const ROOMY = { width: 700, height: 700, speech: 150, short: 84, wishes: 206 }; 
 const LARGEST = 0.46; // of the screen's height
 const SMALLEST = 44; // px per unit; where there is no room for that, it looks over the answers and its feet are behind them
 const HIDDEN = 0.5; // so much of it at most, from the feet up
+const NEAR = 440; // px from its middle to the answers beside it at most: on a wide desk they stay together
 
 /** On a screen that is wider than high the task lies beside the dragon, else below it. */
 export const isWide = (width, height) => width > height;
@@ -28,7 +29,7 @@ export function frameFor({ width, height, panel = null, speech = 0, top = TOP })
     const room = bottom - top - over - under;
     const unit = Math.max(SMALLEST, Math.min(room / TALL, right / LONG, (height * (low ? 1 : LARGEST)) / TALL));
     const spare = room - unit * TALL, sinks = panel && !beside ? HIDDEN * unit * TALL + under : 0; // only behind the answers
-    const x = right / 2, y = bottom - under - (spare > 0 ? spare * 0.4 : Math.max(spare, -sinks));
+    const x = beside ? Math.max(right / 2, right - NEAR) : right / 2, y = bottom - under - (spare > 0 ? spare * 0.4 : Math.max(spare, -sinks));
     return { unit, x, y, window: { left: -x / unit, right: (width - x) / unit, top: y / unit, bottom: (y - height) / unit } };
 }
 
@@ -37,8 +38,8 @@ export const seenBy = ({ window }) => 2 * Math.max(-window.left, window.right);
 
 // the stones with the numbers under the dragon in an upright window: px high at most, share of the window, px of the bubble with the question
 const UNDER = { most: 260, share: 0.4, speech: 94 };
-// how answers.css lays the answers beside the dragon in a wide window: px wide at most, share of the window, px to its edge; roomy from this height on
-const BESIDE = { from: 560, roomy: { width: 400, share: 0.4, edge: 24 }, low: { width: 420, share: 0.46, edge: 0 } };
+// how answers.css lays the answers beside the dragon in a wide window: px wide at most, share of the window, px to its edge by the window's width; roomy from this height on
+const BESIDE = { from: 560, roomy: { width: 400, share: 0.4, edge: (wide) => Math.max(24, wide * 0.3 - 220) }, low: { width: 420, share: 0.46, edge: () => 0 } };
 
 /**
  * The most a window of this size will see of the place, with the answers or without, so that the painting is hung once for both:
@@ -49,7 +50,7 @@ export function mostSeen({ width, height, top = TOP }) {
     const frames = [frameFor({ width, height, top })], wide = isWide(width, height);
     if (wide) {
         const { width: most, share, edge } = height >= BESIDE.from ? BESIDE.roomy : BESIDE.low;
-        frames.push(frameFor({ width, height, top, panel: { width: Math.min(most, width * share) + edge, height }, speech: SPEECH_SHORT }));
+        frames.push(frameFor({ width, height, top, panel: { width: Math.min(most, width * share) + edge(width), height }, speech: SPEECH_SHORT }));
     }
     const most = (of, all = frames) => Math.max(...all.map(of));
     const both = wide ? frames : [...frames, frameFor({ width, height, top, panel: { width, height: Math.min(UNDER.most, height * UNDER.share) }, speech: UNDER.speech })];

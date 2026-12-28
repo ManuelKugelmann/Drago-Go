@@ -137,6 +137,13 @@
     .quests-tag { align-self: end; text-align: left; }
     .quests-lantern .lights { justify-content: start; max-width: none; }
 }
+/* a tablet or a desk: read from farther away */
+@media (min-width: 700px) and (min-height: 760.1px) {
+    .quests-tag { padding: 4px 13px 5px 17px; font-size: 20px; }
+    .quests-lantern .lights { --lamp: 17px; max-width: 124px; }
+    .quests-says { max-width: 420px; font-size: 21px; }
+    .quests-paper { width: clamp(66px, min(26vw, 19dvh), 176px); }
+}
 /* a low window: what they say stands beside them, the fire stays before them */
 @media (orientation: landscape) and (min-height: 480.1px) and (max-height: 760px) {
     .quests-camp { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 0; padding-top: 4px; }
