@@ -60,7 +60,7 @@
 
 .lessons .page-number { position: absolute; left: 0; right: 0; bottom: 24px; margin: 0; pointer-events: none; }
 
-.lessons-dragon { position: relative; grid-area: 3 / 1; align-self: end; justify-self: center; width: calc(var(--foot) * 1.45); pointer-events: none; filter: brightness(0.94) saturate(0.95); }
+.lessons-dragon { position: relative; grid-area: 3 / 1; align-self: end; justify-self: center; width: calc(var(--foot) * 1.45); filter: brightness(0.94) saturate(0.95); }
 .lessons-shelf { position: relative; grid-area: 3 / 2; display: flex; align-items: flex-end; justify-content: space-evenly; padding: 0 6px 16px; }
 .lessons-shelf::after { /* the board they stand on */
     content: '';

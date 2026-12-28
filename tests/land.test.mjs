@@ -164,18 +164,11 @@ test('a whole wall of six pieces and more is a sum; its question has the right a
     const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     for (const [wide, high] of [[6, 4], [2, 3], [3, 2], [10, 8], [5, 5]]) {
         for (const kind of SUM_KINDS) {
-            for (const answers of [2, 3, 4, 5]) {
-                const { text, answers: shown, right, key } = sumQuestion({ wide, high, many: wide * high }, kind, answers, random);
-                assert.equal(shown.length, answers, `${kind} ${wide}x${high}: ${shown}`);
-                assert.equal(new Set(shown).size, answers, shown.join(' '));
-                assert.equal(shown[right], String({ all: wide * high, rows: high, each: wide }[kind]));
-                assert.ok(shown.every((one) => Number(one) > 0));
-                assert.ok(text.endsWith('?') && key.includes(kind));
-            }
+            const { text, answers, right, key, typed } = sumQuestion({ wide, high, many: wide * high }, kind);
+            assert.deepEqual([answers, right, typed], [[String({ all: wide * high, rows: high, each: wide }[kind])], 0, true], 'the number is written: nothing to pick from');
+            assert.ok(text.endsWith('?') && key.includes(kind));
         }
     }
-    const places = new Set([...Array(40)].map(() => sumQuestion({ wide: 6, high: 4, many: 24 }, 'all', 4, random).right));
-    assert.ok(places.size > 2, 'the right answer does not always lie at the same place');
     let last = null;
     const seen = new Set();
     for (let n = 0; n < 60; n++) { const kind = nextKind(last, random); assert.notEqual(kind, last); seen.add(kind); last = kind; }
@@ -358,9 +351,9 @@ test('every piece that is built solid is a block of the net: it has its joint, i
     for (const kind of Object.keys(PIECES).filter((one) => one !== 'earth' && !PIECES[one].open)) {
         assert.match(LOOKS[kind].joint ?? '', /^#[0-9a-f]{6}$/, kind);
         assert.ok(BLOCKS[kind]?.gap > 0 && BLOCKS[kind].gap < 0.08 && BLOCKS[kind].tints.length >= 2 && BLOCKS[kind].tints.every((tint) => /^rgb\(\d+ \d+ \d+ \/ 0\.[012]\d?\)$/.test(tint)), kind);
-        if (!LOOKS[kind].tile) assert.ok(BLOCKS[kind].tints.length >= 3 && BLOCKS[kind].edge > 0 && BLOCKS[kind].hatch > 0, `${kind} is drawn: it needs a body of its own`);
     }
     assert.deepEqual(Object.keys(BLOCKS).filter((kind) => !PIECES[kind] || PIECES[kind].open), []);
+    assert.ok(BLOCKS.stone.tints.length >= 3 && BLOCKS.stone.edge > 0, 'a stone has no courses of its own: its tones and its light make it one');
 });
 
 test('a pushed point is found again: back from where it is drawn to its place in the grid, to a hundredth of a cell', () => {

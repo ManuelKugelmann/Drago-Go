@@ -53,9 +53,9 @@ export const BRIDGE_ART = {
 
 /**
  * What is asked when things are set (land/garden-sums.js). single: one thing alone is asked about if it costs so many pieces and more; several at once always.
- * table: no factor is larger than the times tables go; most: the largest number of a sum, by grade (the last one for all grades after it); answers: at the most.
+ * table: no factor is larger than the times tables go; most: the largest number of a sum, by grade (the last one for all grades after it).
  */
-export const THING_SUMS = { single: 10, table: 10, most: [20, 100, 1000], answers: 4 };
+export const THING_SUMS = { single: 10, table: 10, most: [20, 100, 1000] };
 /** The materials as the purse reads them out (clear/purse.js), and how one asks for their number. */
 export const MATERIAL_WORDS = {
     stone: { name: 'Steine', all: 'Wie viele Steine sind das?', left: 'Wie viele Steine bleiben?' },

@@ -184,7 +184,7 @@ export const GERMAN_PRIMARY = [
             ['Welcher Satz ist ein kleiner Scherz?', 3],
         ] },
     ] },
-    { id: 'leuchtturm', from: 3, to: 5, place: 'base/view-sea', title: 'Post für den Leuchtturm', pages: [
+    { id: 'leuchtturm', from: 3, to: 5, place: 'story-lighthouse', at: 28, title: 'Post für den Leuchtturm', pages: [
         { say: ['Auf einer winzigen Insel stand ein Leuchtturm, und darin wohnte der alte Drache Hinnerk.', 'Nacht für Nacht zündete er das Licht an, damit kein Schiff auf die Felsen fuhr.', 'Besuch bekam er nie.', 'Nur einmal in der Woche warf das Postboot einen Sack voll Zeitungen ab.'], asks: [
             ['Wozu ist das Licht da?', 1, 'Es warnt die Schiffe.', ['Es wärmt Hinnerk.', 'Es lockt Fische an.', 'Hinnerk liest dabei.', 'Es ruft das Postboot.']],
             ['Wie oft kommt das Postboot?', 3, 'einmal in der Woche', ['jeden Tag', 'einmal im Monat', 'nie', 'jede Nacht']],

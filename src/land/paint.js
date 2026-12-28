@@ -22,7 +22,7 @@ const SPOTS = 0.5; // cells round a clod's point in which its small spots lie
 const GRASS = 5, KNOTS_KEPT = 40000; // px the lawn stands over the earth; pushes that are remembered
 const SEAM = { wide: 4, strong: 0.32, colour: 'rgb(46 32 22)' }; // the darkening inside an edge, px; between two built materials and round all that is built
 const AROUND = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [dx, dy]));
-const FOOT = 0.3; // of a cell: so far down the ground under a built piece fills its own square
+const FOOT = 0.3, UNDER = 0.1; // of a cell: so far down the ground under a built piece fills its own square, and so far it reaches up under the piece
 const BEYOND = 2; // cells round the window that are drawn too: there the outlines close, out of sight
 const isSoil = (cell) => isGround(cell) && !SOFT.includes(cell.kind); // natural ground, and earth that was set back: drawn as clods
 const isPiece = ({ kind }) => SOFT.includes(kind) || OPEN.includes(kind); // drawn on the net of cells
@@ -230,6 +230,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
      * Where a built piece meets natural ground, the ground reaches up to the net's line: its material fills what the piece's clod takes of the
      * ground's own square. So no gap shows under a wall that stands on the uneven lawn, and a stone keeps its four sides.
      * Right under a piece the ground fills the top of its own square too (FOOT): its rounded shoulder beside a hole would let the sky through.
+     * Both reach in under the piece itself, which is drawn over them: two edges that end on the same line would let a hair of the sky through.
      */
     function bedding(at, cells) {
         const beds = new Map();
@@ -246,7 +247,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
         for (const [kind, { pieces, squares, feet }] of beds) {
             pen.fillStyle = tiles(kind, left, top) ?? looks[kind].fill;
             pen.save();
-            cellsPath(squares);
+            cellsPath([...squares, ...[...pieces].map((piece) => piece.split(' ').map(Number))]);
             pen.clip();
             pen.beginPath();
             for (const piece of pieces) {
@@ -257,7 +258,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
             pen.restore();
             pen.beginPath();
             for (const [x, y] of feet) {
-                [[0, 0], [0.5, 0], [1, 0], [1, FOOT], [0.5, FOOT], [0, FOOT]].forEach(([u, v], n) => { const [px, py] = spotOf(x + u, y + v); if (n) pen.lineTo(px, py); else pen.moveTo(px, py); });
+                [[0, -UNDER], [0.5, -UNDER], [1, -UNDER], [1, FOOT], [0.5, FOOT], [0, FOOT]].forEach(([u, v], n) => { const [px, py] = spotOf(x + u, y + v); if (n) pen.lineTo(px, py); else pen.moveTo(px, py); });
                 pen.closePath();
             }
             pen.fill();
@@ -291,7 +292,6 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
             pen.fill(pieces);
             tints.forEach((path, n) => { pen.fillStyle = block.tints[n]; pen.fill(path); });
             marks(of[kind], kind);
-            if (block.hatch) hatches(of[kind], kind, block.hatch);
             if (block.edge) lightEdges(pen, pieces, block.edge);
             pen.strokeStyle = looks[kind].rim; // a thin line round each one, as round every painted thing
             pen.lineWidth = 1.2;
@@ -340,25 +340,6 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
             }
         }
         if (strokes) { pen.strokeStyle = look.marks; pen.lineWidth = 1.5; pen.lineCap = 'round'; pen.stroke(); } else { pen.fillStyle = look.marks; pen.fill(); }
-    }
-
-    /** The strokes of the chisel on drawn pieces: so many short ones on each, side by side, in another place and at another slant on every piece. */
-    function hatches(cells, kind, many) {
-        pen.beginPath();
-        for (const [x, y] of cells) {
-            const u = 0.26 + 0.34 * chance(seed, 157, x, y), v = 0.3 + 0.34 * chance(seed, 163, x, y), slant = 0.5 + chance(seed, 167, x, y), long = 0.1 + 0.06 * chance(seed, 173, x, y);
-            for (let n = 0; n < many; n++) {
-                pen.moveTo(...spotOf(x + u + n * 0.075, y + v + long * slant));
-                pen.lineTo(...spotOf(x + u + n * 0.075 + long, y + v));
-            }
-        }
-        pen.strokeStyle = looks[kind].marks;
-        pen.lineWidth = 1.2;
-        pen.lineCap = 'round';
-        pen.globalAlpha = 0.7;
-        pen.stroke();
-        pen.globalAlpha = 1;
-        pen.lineCap = 'butt';
     }
 
     /** A lump that has taken a right answer has cracks. */
@@ -426,9 +407,9 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
 
         behind(pen, { wide, high, view, cell: CELL });
         const natural = (x, y) => y >= ground.lawnAt(x);
-        const dug = seen.map((cell, n) => !isGround(cell) && natural(box.left - 1 + n % row, box.top - 1 + Math.floor(n / row)));
+        const dug = seen.map((cell, n) => (!isGround(cell) || !isSoil(cell)) && natural(box.left - 1 + n % row, box.top - 1 + Math.floor(n / row)));
         const dugAt = (x, y) => within(x, y) && dug[(y - box.top + 1) * row + x - box.left + 1];
-        // the wall of earth behind what was dug away: it reaches under the cells around, so no sky shows where their outlines are rounded
+        // the wall of earth behind what was dug away, and behind what was built there: it reaches under the cells around, so no sky shows where their outlines are rounded
         soil(box, (x, y) => natural(x, y) && AROUND.some(([dx, dy]) => dugAt(x + dx, y + dy)), 'back', { rim: false });
         for (const kind of ['deep', 'clay']) { soil(box, (x, y) => rank(x, y) >= RANKS[kind], kind, { rim: kind === 'clay' }); marks(of[kind], kind); }
         const isLawn = (x, y) => y === ground.lawnAt(x) && at(x, y).kind === 'earth' && !at(x, y).built && !isGround(at(x, y - 1)); // under a wall or a block there is no grass

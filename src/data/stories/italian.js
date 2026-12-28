@@ -67,7 +67,7 @@ export const ITALIAN = [
             ['A che ora è partito il treno?', 0, 'alle 5:10', ['alle 4:00', 'alle 5:50', 'alle 6:10', 'alle 15:10']],
         ] },
     ] },
-    { id: 'mare', from: 3, to: 7, place: 'base/view-sea', title: 'Al mare', pages: [
+    { id: 'mare', from: 3, to: 7, place: 'story-beach', title: 'Al mare', pages: [
         { say: ['È domenica.', 'La famiglia di Sara va al mare.', 'Il sole è caldo.', 'L’acqua è blu.'], asks: [
             ['Welcher Tag ist es?', 0, 'Sonntag', ['Montag', 'Samstag', 'Dienstag', 'Freitag']],
             ['Wohin fährt die Familie?', 1, 'ans Meer', ['in die Berge', 'in die Stadt', 'in den Wald', 'zur Schule']],

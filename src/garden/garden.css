@@ -126,7 +126,9 @@
 .garden-right { right: max(4px, env(safe-area-inset-right)); }
 
 /* the dragon that leads, and what it says */
-.garden-guide { z-index: 2; transition: left 1.3s ease-in-out, top 1.3s ease-in-out; }
+.garden-guide { z-index: 2; }
+.garden-guide, .garden-skin { transition: left 1.3s ease-in-out, top 1.3s ease-in-out; }
+.garden-skin { position: absolute; width: calc(var(--unit) * 120); height: calc(var(--unit) * 150); translate: -50% -97%; } /* where the dragon feels a finger; beside it the garden is moved */
 .garden-guide > .garden-funkel { width: 42% !important; margin: 0 auto; animation: garden-hover 3s ease-in-out infinite alternate; }
 @keyframes garden-hover { from { translate: 0 -4px; } to { translate: 0 -14px; } }
 .garden-bubble {
@@ -190,5 +192,5 @@
 @media (prefers-reduced-motion: reduce) {
     .garden-shadow, .garden-built .garden-shadow, .garden-guide > .garden-funkel { animation: none; }
     .garden-shadow { opacity: 0.6; }
-    .garden-guide { transition: none; }
+    .garden-guide, .garden-skin { transition: none; }
 }

@@ -45,7 +45,7 @@ export const ENGLISH = [
             ['When can the dragon stay?', 3, 'today', ['tomorrow', 'every day', 'on Sunday', 'never']],
         ] },
     ] },
-    { id: 'lighthouse', from: 5, to: 7, place: 'base/view-sea', title: 'The Girl Who Fixed the Light', pages: [
+    { id: 'lighthouse', from: 5, to: 7, place: 'story-lighthouse', at: 28, title: 'The Girl Who Fixed the Light', pages: [
         { say: ['Last summer, Maya visited her grandfather on a small island.', 'He looked after the old lighthouse there.', 'One evening he fell on the stairs and hurt his leg.', 'Outside, a storm was coming.'], asks: [
             ['Why was Maya on the island?', 0, 'She was visiting her grandfather.', ['She went to school there.', 'She worked there.', 'She was lost.', 'She bought a house.']],
             ['What happened to her grandfather?', 2, 'He hurt his leg.', ['He lost his keys.', 'He went fishing.', 'He fell asleep.', 'He missed the boat.']],
@@ -67,7 +67,7 @@ export const ENGLISH = [
             ['Where is the drawing now?', 3, 'above Maya’s desk', ['in the lighthouse', 'on the ship', 'at school', 'in the basket']],
         ] },
     ] },
-    { id: 'octopus', from: 6, to: 9, place: 'cave-water', title: 'Eight Arms, Nine Brains', pages: [
+    { id: 'octopus', from: 6, to: 9, place: 'story-bay', title: 'Eight Arms, Nine Brains', pages: [
         { say: ['An octopus has eight arms, three hearts and blue blood.', 'It also has about 500 million nerve cells.', 'But most of them are not in its head.', 'They are in its arms, so every arm can almost think for itself.'], asks: [
             ['Where are most of the nerve cells?', [2, 3], 'in the arms', ['in the head', 'in the hearts', 'in the blood', 'in the skin']],
             ['How many hearts does an octopus have?', 0, 'three', ['one', 'two', 'eight', 'nine']],
