@@ -115,6 +115,7 @@
 }
 
 /* narrower than any phone: a phone whose writing is set large */
+@media (min-width: 700px) and (min-height: 700px) { .adventure-talk { width: 640px; } .adventure-talk p, .adventure-do { font-size: 22px; } .adventure-do { min-height: 62px; } }
 @media (max-width: 300px) {
     .adventure-close { padding: 0 12px; font-size: 15px; }
     .adventure-close.way-sign { width: 48px; min-height: 48px; } /* the way out stays a finger wide here too (style.css makes it 40 x 44) */

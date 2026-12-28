@@ -113,8 +113,9 @@
 @keyframes sort-glad { 50% { transform: translateY(-16%); } }
 @media (prefers-reduced-motion: reduce) { .sort-dragon { --goes: 0s; } }
 
-/* The word to sort stands on a board with two posts, in front of the dragon. */
+/* The word to sort stands on a board with two posts, in front of the dragon: in a short window it hides its feet, never the dragon the word. */
 .sort-word {
+    z-index: 4;
     --bw: min(220px, 84 * var(--vw), 42 * var(--vh)); /* on a short window it leaves more of the dragon behind it in sight */
     position: absolute;
     left: 50%;

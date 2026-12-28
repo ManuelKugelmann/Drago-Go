@@ -88,7 +88,7 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
     100% { transform: scale(1); }
 }
 
-@media (min-width: 900px) and (min-height: 700px) {
+@media (min-width: 700px) and (min-height: 700px) {
     .encounter-asking .encounter-bubble { max-width: 460px; padding: 9px 20px 11px; }
     .encounter-asking .encounter-bubble > :not(.encounter-question) { font-size: 22px; }
     .encounter-question.long { font-size: 30px; }

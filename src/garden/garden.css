@@ -187,6 +187,10 @@
     .garden-riddle { font-size: 34px; }
     .garden-post { min-width: 68px; }
 }
+@media (min-width: 700px) and (min-height: 700px) { /* a tablet or a large window */
+    .garden-bubble { max-width: 420px; font-size: 22px; }
+    .garden-asks { width: 480px; }
+}
 /* a phone whose writing is set large */
 @media (max-width: 300px) {
     .garden-header .sign-name { position: absolute; opacity: 0; width: 0; } /* no room for the name; it is still read out */

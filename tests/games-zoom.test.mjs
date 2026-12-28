@@ -17,7 +17,8 @@ test('a wide window of any height shows the layout of a phone held sideways, as 
 });
 
 test('a large upright window shows it larger, as far as its width allows', () => {
-    assert.equal(growFor(768, 1024), 1.2);
+    assert.equal(growFor(768, 1024), 1.414);
+    assert.equal(growFor(800, 1180), 1.6);
     assert.equal(growFor(1024, 1366), 1.6);
 });
 
@@ -27,6 +28,6 @@ test('whatever the window, a grown game is laid out in a shape its rules know', 
         assert.ok(by >= 1);
         if (by === 1) continue;
         if (width / height >= 560 / 460) assert.ok(isSideways(wide, high) && high > 455, `${width}x${height}: ${wide}x${high}`);
-        else assert.ok(high >= 720 && wide >= 636 && by <= 1.6, `${width}x${height}: ${wide}x${high}`);
+        else assert.ok(high >= 720 && wide >= 499 && by <= 1.6, `${width}x${height}: ${wide}x${high}`);
     }
 });

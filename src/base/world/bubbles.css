@@ -91,7 +91,7 @@
 }
 @media (max-width: 300px) { .world-bubble { padding: 8px 12px 9px; } .world-says { font-size: 14px; } }
 /* on a large screen everything around the dragon is larger, so its words are too */
-@media (min-width: 900px) and (min-height: 700px) {
+@media (min-width: 700px) and (min-height: 700px) {
     .world-bubble { width: 420px; padding: 12px 20px 14px; }
     .world-says { font-size: 22px; }
     .world-wishes { gap: 14px; }

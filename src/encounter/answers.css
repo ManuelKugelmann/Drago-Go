@@ -118,6 +118,15 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
 }
 @keyframes encounter-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .encounter-task { animation: none; } }
+/* a tablet: the stones grow with the dragon */
+@media (min-width: 700px) and (min-height: 900px) {
+    .encounter-task { gap: 12px; padding-bottom: 28px; }
+    .encounter-entry { font-size: 38px; line-height: 52px; }
+    .encounter-pad { grid-template-columns: repeat(4, 92px); gap: 8px 12px; }
+    .encounter-pad button { min-height: 78px; font-size: 38px; }
+    .encounter-write > button { flex-basis: 68px; min-height: 60px; font-size: 36px; }
+    .encounter-choices button { min-height: 74px; font-size: 26px; }
+}
 /* a very narrow window: the number still fits between its signs */
 @media (max-width: 300px) {
     .encounter-entry { min-width: 3.4em; padding: 2px 6px; font-size: 22px; }

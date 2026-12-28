@@ -6,7 +6,7 @@
 
 const LOW = 480, NARROWEST = 560; // px: up to this height and from this width on a game lies sideways (the same numbers as in the games' css)
 const SIDEWAYS = 460;             // px of height a wide window is laid out in
-const UPRIGHT = 724, COLUMN = 640; // px of height, and of width at least, an upright one is laid out in: no rule for low screens is met (the highest of them: 720)
+const UPRIGHT = 724, COLUMN = 500; // px of height, and of width at least, an upright one is laid out in: no rule for low screens is met (the highest of them: 720)
 const MOST = 1.6, WORTH = 1.1;    // an upright one is never shown larger than this; under this it is not worth a blur of the pictures
 
 const round = (by) => Math.round(by * 1000) / 1000;
