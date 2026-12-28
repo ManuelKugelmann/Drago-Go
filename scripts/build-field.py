@@ -179,7 +179,9 @@ def field(plan):
     shape = (shaped() if wide_one else np.asarray(Image.open(deep / 'meadow-behind-shape.webp').convert('RGB'))).astype(np.float32)
     sh, sw = shape.shape[:2]; calm = np.broadcast_to(np.median(shape[round(0.6 * sh):round(0.8 * sh)], (0, 1)), shape.shape).copy()
     light = cv2.cvtColor(np.asarray(done.resize((sw, sh), Image.LANCZOS)), cv2.COLOR_RGB2GRAY).astype(np.float32); light -= cv2.GaussianBlur(light, (0, 0), 6)
-    calm[..., 0] += cv2.Sobel(light, cv2.CV_32F, 1, 0, ksize=3) * 0.10; calm[..., 1] += np.clip(light, -40, 40) * 0.5; m = np.clip((np.arange(sh) / sh - 0.49) / 0.02, 0, 1)[:, None, None]
+    calm[..., 0] += cv2.Sobel(light, cv2.CV_32F, 1, 0, ksize=3) * 0.10; calm[..., 1] += np.clip(light, -40, 40) * 0.5
+    ears = cv2.GaussianBlur(cv2.dilate(cv2.resize((feet > 0).astype(np.float32), (sw, sh), interpolation=cv2.INTER_AREA), np.ones((5, 5), np.uint8)), (0, 0), 1)
+    m = np.maximum(np.clip((np.arange(sh) / sh - 0.49) / 0.02, 0, 1)[:, None], ears)[..., None]  # the farthest ears stand before the feet of the trees
     Image.fromarray((shape * (1 - m) + calm * m).clip(0, 255).astype(np.uint8)).save(folder / 'deep' / f'{name}-behind-shape.webp', quality=80, method=6)
     if not wide_one:  # in front only the two trees
         for part in ('near', 'near-shape'):

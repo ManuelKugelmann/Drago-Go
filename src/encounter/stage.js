@@ -2,7 +2,7 @@
 // dragon among them. The view never turns; the eye only moves a little to the sides, so near things pass far ones.
 import { artPath } from '../art.js';
 import { LIGHTS } from '../data/light.js';
-import { BLOOMS, FORMS, PAINTED_SUN, PLACES, STAGE } from '../data/meetings.js';
+import { FORMS, PAINTED_SUN, PLACES, STAGE, STRAW } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { VAULT_SKY } from '../data/vault.js';
 import { fidelity } from '../fidelity.js';
@@ -12,6 +12,8 @@ import { formOfPicture } from '../scene3d/form.js';
 import { fitted, stepDown, stepsSoon } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
 import { tonedFor } from '../kit/grounded.js';
+import { snowOn } from '../kit/snow.js';
+import { isWinter } from '../kit/winter.js';
 import { createProps } from '../scene3d/props.js';
 import { breathing, ownGlow, seenFrom } from '../scene3d/glows.js';
 import { meanOf, rootedIn, tintTo } from '../scene3d/rooted.js';
@@ -22,6 +24,7 @@ import { standApart } from '../scene3d/apart.js';
 import { TURN_SECONDS } from '../dragons/canvas.js';
 import { tintFor } from '../dragons/placed.js';
 import { extentsOf } from '../dragons/extents.js';
+import { EXTENTS } from '../data/extents.js';
 import { createStage } from '../scene3d/stage.js';
 
 import { shownMesh } from '../space/shown.js';
@@ -34,7 +37,7 @@ import { lampsIn } from './lamps.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
 import { createTurning } from '../scene3d/turning.js';
-import { dragonBody, feetOf, gapMiddle, growsThere, roleOf, roomFor, wayRound, wishedOf } from './room.js';
+import { dragonBody, feetOf, gapMiddle, growsThere, inSnow, roleOf, roomFor, wayRound, wishedOf } from './room.js';
 import { wishedRoom } from './wished.js';
 import { hopAlong, pieceOf, secondsAlong } from './way.js';
 import { letGo, pointsOf, sizeOf, unpacked } from '../unpacked.js';
@@ -97,9 +100,16 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     if (!backdrop) { stage.dispose(); return null; }
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
     const listed = (list) => place[list].filter((card) => growsThere(card, list, place.ground)).map((card) => ({ ...card, role: roleOf(card, list) })); // what each is there for decides who gives way (room.js)
-    const cards = [...listed('hides'), ...listed('cards'), ...(backdrop.deep ? [] : listed('flat'))].filter((card) => !(light.white > 0.5 && BLOOMS.includes(card.art))), stones = place.stones ?? [];
+    const winter = isWinter(light), cards = [...listed('hides'), ...listed('cards'), ...(backdrop.deep ? [] : listed('flat'))].map((card) => (winter ? inSnow(card) : card)).filter(Boolean), stones = place.stones ?? [];
     const names = [...new Set([...cards.map((card) => card.art), ...stones.map((stone) => stone.art), place.drift?.art, light.lamps, light.lamps && `${light.lamps}-wide`].filter(Boolean))];
     const pictures = new Map(await orLeft(Promise.all(names.map(async (name) => [name, await loadPicture(name)]))));
+    if (winter) for (const art of new Set(cards.map((card) => card.art))) {
+        const picture = pictures.get(art);
+        if (!picture || art.includes('snow')) continue; // it was painted in snow
+        pictures.set(art, snowOn(picture, Boolean(EXTENTS[art]?.grows), STRAW.includes(art), !place.footing)); // where the ground carries nothing no snow lies at a foot
+        letGo(picture);
+        await turn();
+    }
     stage.light(light.place);
     const lit = fidelity() !== 'light', { direct = 1, air: sight = null, white = 0 } = light, own = place.forms ?? FORMS, formsNow = { ...own, deep: own.deep * direct };
     if (lit) stage.forms({ sun: light.sun, painted: place.sun ?? PAINTED_SUN, ...formsNow, ...(backdrop.shaped ? {} : { sheen: 0 }) });
@@ -185,7 +195,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             const width = wish.wide, { x, z } = spot, pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
             const at = stood([x, 0, z]), { shade, takes, sheet } = rootedIn(card.art, card.height), shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade, tone: place.dark });
             if (shadow) stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]] });
-            stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts, form: formOf.get(card.art), outside: true, light: takes ? shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(card.art), takes)) : card.shade && shaded(light.place, card.shade) });
+            stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts, form: formOf.get(card.art), outside: !winter, light: takes && !winter ? shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(card.art), takes)) : card.shade && shaded(light.place, card.shade) });
             // what the wind has blown up against its foot
             const { drift } = place, heap = drift && card.art !== drift.art && drift.at.includes(card.art) && pictures.get(drift.art);
             if (heap) stage.sheet(`drift${index}`, { ...rootedIn(drift.art, card.height * drift.high).sheet, at: [at[0] - width * drift.aside, at[1], at[2] + 0.04], width: width * drift.wide, height: card.height * drift.high, picture: heap, onTop: true, form: formOf.get(drift.art), light: shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(drift.art))) });

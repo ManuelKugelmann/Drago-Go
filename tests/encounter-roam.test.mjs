@@ -137,9 +137,11 @@ test('by day a meeting looks as it is painted; later it is darker, and the drago
     const sum = ([r, g, b]) => r + g + b;
     for (const id of Object.keys(PLACES)) {
         assert.equal(lightOf(id, 'day'), LIGHTS.day);
+        assert.equal(lightOf(id, 'day', WEATHERS.snow), LIGHTS.day);
         const dusk = lightOf(id, 'dusk'), night = lightOf(id, 'night');
         assert.ok(sum(night.place) < sum(dusk.place) && sum(dusk.place) < 3, id);
         for (const { lamps } of [dusk, night]) if (lamps) assert.ok(existsSync(new URL(`../public/art/${lamps}.webp`, import.meta.url)), lamps);
+        assert.ok(Math.abs(lightOf(id, 'dusk', WEATHERS.snow).place[0] - lightOf(id, 'dusk', WEATHERS.snow).place[2]) < 0.1 || PLACES[id].light?.dusk, `${id}: snow at dusk looks like sand`);
         for (const { place, dragon } of [dusk, night]) assert.ok(place.slice(0, 3).every((part) => part > 0.3 && part <= 1) && sum(dragon) > sum(place), id);
     }
 });

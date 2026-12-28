@@ -1,6 +1,7 @@
 // Where the things of a meeting place stand so that none stands in another: each has a coarse body (src/space/, src/data/extents.js),
 // the most important find their room first, and what finds none is left out. Pure.
 import { DRAGON_FEET, EXTENT, EXTENTS } from '../data/extents.js';
+import { IN_SNOW } from '../data/meetings.js';
 import { TURNED, facingOn } from '../scene3d/facing.js';
 import { arrange } from '../space/arrange.js';
 import { gap, gapBetween } from '../space/gap.js';
@@ -49,6 +50,12 @@ const PAVING = ['paved', 'path'], JOINT = 0.35; // on such ground nothing large 
  * bush or tall plant on paving. A hide stays even so: the hiding needs both, until a painted thing of the town takes the bush's place.
  */
 export const growsThere = (card, list, ground) => !PAVING.includes(ground) || list === 'hides' || !EXTENTS[card.art]?.grows || card.height <= JOINT;
+
+/** What stands in this card's place while snow lies, null: nothing. */
+export function inSnow(card) {
+    const other = IN_SNOW[card.art];
+    return other === undefined ? card : other && { ...card, art: other.art, height: card.height * (other.taller ?? 1) };
+}
 
 /** What a card of data/meetings.js is there for; list: 'hides', 'cards' or 'flat', where it is written. */
 export function roleOf(card, list) {

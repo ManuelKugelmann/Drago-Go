@@ -20,6 +20,16 @@ export function snowPoint(points, i, up, edge = 0, frost = 0) {
     }
 }
 
+const STRAW = [1.14, 0.98, 0.66]; // the colour of dry blades, times how bright they are
+/** Dries one point of grass or reeds, in place: what is green is straw; brown cobs stay. */
+export function strawPoint(points, i) {
+    const green = share(-6, 14, points[i + 1] - points[i]), bright = 30 + brightness(points, i) * 235;
+    for (let c = 0; c < 3; c++) points[i + c] += (Math.min(255, STRAW[c] * bright) - points[i + c]) * green;
+}
+const FOOT = [0.86, 0.95]; // from there on, and wholly from there on, blades stand in snow, as shares of the height
+/** How much snow lies there at the foot of blades, 0..1. x, y: shares of the picture; its edge goes up and down. */
+export const footSnow = (x, y) => share(FOOT[0], FOOT[1], y + 0.03 * Math.sin(x * 19) + 0.018 * Math.sin(x * 47 + 1));
+
 /** The same for a point of far hills and meadows: what is green there is white, in its own light and shade; sky, clouds and trunks stay. */
 export function whitenPoint(points, i) {
     const green = share(0, 22, points[i + 1] - points[i + 2]) * share(34, 8, points[i] - points[i + 1]), white = 0.5 + 0.62 * brightness(points, i);
