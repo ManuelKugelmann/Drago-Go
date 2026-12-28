@@ -1,0 +1,1 @@
+function e(e,t=[]){let n=!(Number(e)>1);return{most:n?t.includes(`math:range`)?10:20:1/0,apart:n&&t.includes(`math:overTen`)}}function t({most:e,apart:t},n,r){let[i,a]=n<r?[n,r]:[r,n];return a<=e&&!(t&&i<10&&a>10)}export{t as n,e as t};
