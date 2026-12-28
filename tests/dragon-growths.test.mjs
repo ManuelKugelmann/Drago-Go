@@ -38,8 +38,9 @@ test('growths: a look of its own goes before that of its kind, an older part in 
     assert.deepEqual(growthsOf({ species: 'glutnase', look: { ridgeOf: 'fur' } }).ridge, ['triple', 'fur']);
     assert.equal(growthsOf({ species: 'glutnase', look: { ridge: 'none' } }).ridge, null);
     assert.deepEqual(growthsOf({ species: 'glutnase', look: { back: 'sail' } }).ridge, ['sail', 'web'], 'a sail grows like a ridge');
+    assert.deepEqual(growthsOf({ species: 'glutnase', look: { back: 'plates' } }).ridge, ['plates', 'plate']);
     for (const [tail, way] of [['tuft', ['tuft', 'fur']], ['fan', ['fan', 'web']], ['spade', ['spear', 'plate']]]) assert.deepEqual(growthsOf({ species: 'glutnase', look: { tail } }).plume, way, tail);
-    for (const [part, look] of [['ridge', { back: 'plates' }], ['plume', { tail: 'club' }], ['ears', { fins: 'cheek' }]]) assert.equal(part in growthsOf({ species: 'glutnase', look }), false, `${part}: a body of its own stands there`);
+    for (const [part, look] of [['plume', { tail: 'club' }], ['ears', { fins: 'cheek' }]]) assert.equal(part in growthsOf({ species: 'glutnase', look }), false, `${part}: a body of its own stands there`);
     assert.ok(givenUp({ species: 'glutnase' }).has('back'), 'its flames go away');
     assert.ok(givenUp({ species: 'glutnase', look: { ridge: 'none' } }).has('back'), 'for a bare back, too');
     assert.equal(givenUp({ species: 'pilzhuetchen' }).has('cap'), false, 'it keeps its cap');
