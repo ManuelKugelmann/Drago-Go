@@ -128,7 +128,7 @@
     border-image: var(--frame-key);
     border-radius: 14px;
     background: var(--paper) padding-box;
-    font-size: calc(5 * var(--u) + 21 * var(--d)); /* the number shrinks less than the opening */
+    font-size: max(14px, calc(5 * var(--u) + 21 * var(--d))); /* the number shrinks less than the opening, and stays readable in a low window */
     line-height: 1;
     white-space: nowrap;
 }
@@ -158,7 +158,7 @@
     border-radius: 8px;
     background: #d19a62 padding-box;
     color: #2d1a0e;
-    font-size: calc(29 * var(--u) * var(--size));
+    font-size: max(14px, calc(29 * var(--u) * var(--size)));
     line-height: 1;
     white-space: nowrap;
 }
