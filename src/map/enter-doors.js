@@ -70,7 +70,6 @@ export async function createDoors({ tag, reach, walkTo, toast, friends, asleep, 
         const game = gameAt(place), fits = (friend) => gamesFor(friend, grade).includes(game);
         const friend = companion(await here(), tag(place.key), fits);
         const plays = fits(friend) ? friend : { ...friend, subject: game.subjects.find((subject) => gamesFor({ subject }, grade).includes(game)) };
-        import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(game)).catch(() => {}); // while the child solves the tasks before it
         await tasksFirst(askBetween);
         const { won, missing } = await playGame(game.id, { friend: plays, grade });
         if (missing) toast(SHUT);
@@ -120,6 +119,7 @@ export async function createDoors({ tag, reach, walkTo, toast, friends, asleep, 
         async enter(place, event, me) {
             if (inside || !me) return;
             const distance = distanceMeters(me, place);
+            if (!landAt(place) && !marketAt(place)) import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(gameAt(place))).catch(() => {}); // while the child walks there and solves the tasks before it
             if (distance > reach()) { if (!walkTo(place, event)) toast(`Das Portal ist noch ${Math.round(distance - reach())} m zu weit weg.`); return; }
             if (this.sleeps(place)) return toast('Dieses Portal schläft bis morgen.');
             if (!friends().length) return toast('Such dir erst einen Drachen. Dann geht ihr zusammen durch das Portal!');
