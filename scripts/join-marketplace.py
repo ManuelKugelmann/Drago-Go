@@ -27,7 +27,7 @@ PLACES = {
     'platform': {'size': (500, 120), 'floor': 30}, 'clock': {'size': (200, 640), 'ground': 632, 'dial': (100, 92, 66)}, 'clock-face': {'size': (680, 680), 'dial': (340, 340, 300)},
     'board': {'size': (360, 440), 'ground': 432, 'writing': (62, 84, 298, 276)},
 }
-WEIGHTS = {50: ('things/scoop-weight-1', 26), 100: ('things/scoop-weight-2', 21), 200: ('market/weight-200', 36), 500: ('things/scoop-weight-3', 42), 1000: ('things/scoop-weight-4', 62)}  # gram: picture, how wide on the counter
+WEIGHTS = {50: ('things/scoop-weight-1', 26), 100: ('things/scoop-weight-2', 21), 200: ('market/weight-200', 36), 500: ('things/scoop-weight-3', 42), 1000: ('things/scoop-weight-4', 62), 2000: ('things/scoop-weight-5', 76)}  # gram: picture, how wide on the counter
 CLOTHS = {'fruit': ((120, 124, 98), (188, 180, 156)), 'scales': ((146, 104, 88), (192, 176, 152)), 'supplies': ((108, 116, 122), (184, 178, 164))}
 
 

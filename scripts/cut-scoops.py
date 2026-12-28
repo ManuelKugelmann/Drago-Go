@@ -19,7 +19,7 @@ LINEN = dict(limit=0.05, press=0.4, turn=12, light=0.97)
 BRASS = dict(limit=0.085, press=0.4)
 JUICE = dict(limit=0.12, press=0.4, turn=8, light=1.06)
 WOOD = dict(light=1.12)
-# name: the large picture, longest side in px, colours, which white places inside are see-through; 'shadow': its pale shadow goes with the white
+# name: the large picture, longest side in px, colours, which white places inside are see-through, 'one': only the largest, the others are a gleam; 'shadow': its pale shadow goes with the white
 THINGS = {
     'scoop-sack-1': ('thing-sack-21@0', 96, dict(scale=1.35, turn=-4, light=1.02), ''),
     'scoop-sack-2': ('one-sack-2-31', 122, LINEN, 'bow'),
@@ -28,7 +28,8 @@ THINGS = {
     'scoop-weight-1': ('one-weight-1-31', 88, BRASS, ''),
     'scoop-weight-2': ('one-weight-2-42', 118, BRASS, ''),
     'scoop-weight-3': ('one-weight-3-31', 168, BRASS, ''),
-    'scoop-weight-4': ('one-weight-4-31', 192, BRASS, 'all'),
+    'scoop-weight-4': ('one-weight-4-31', 192, BRASS, 'one'),
+    'scoop-weight-5': (('scoop-weight-3', 'scoop-weight-4'), 200, BRASS, ''),  # joined of these two
     'scoop-cup-1': ('one-cup-1-32', 100, JUICE, ''),
     'scoop-cup-2': ('one-cup-2-31', 130, JUICE, 'handle'),
     'scoop-cup-3': ('one-cup-3-31', 160, JUICE, 'handle'),
@@ -61,6 +62,7 @@ def cut(picture, holes):
     inside = [(box, spot) for box, spot in inside if spot.sum() > 60 and not away[box][spot].any()]
     if 'handle' in holes:  # one sees out through the largest white spot at the right; the others are glass
         inside = [max((each for each in inside if each[0][1].start > HANDLE * right), key=lambda each: each[1].sum())]
+    if holes == 'one': inside = [max(inside, key=lambda each: each[1].sum())]
     if holes == 'bow':  # there it is as white as around the sack, linen is a little yellow
         inside = [(box, spot) for box, spot in inside if rgb[box][spot][:, 2].mean() > 248]
     for box, spot in inside: away[box] |= spot
@@ -88,15 +90,33 @@ def centred(thing, turns_at):
     return wide
 
 
+def barrel(knob, block):
+    """The heaviest: the round weight, wider and without its knob, with the handle of the block. Joined of the two at their full size."""
+    a, (cx, cy), (rx, ry), side = np.asarray(knob, np.float32), (174, 218), (171, 56), 48; high, wide = a.shape[:2]; y, x = np.mgrid[0:high, 0:wide].astype(np.float32)
+    top = lambda column: cy - ry * np.sqrt(np.clip(1 - ((column - cx) / rx) ** 2, 0, 1))  # the back edge of its lid
+    at = lambda row, column: np.dstack([ndimage.map_coordinates(a[..., k], (row, column), order=1, mode='nearest') for k in range(4)])
+    share = np.clip((x - cx + side) / (2 * side), 0, 1)[..., None]; back = at(y + top(cx - side) - top(x), np.full_like(x, cx - side)) * (1 - share) + at(y + top(cx + side) - top(x), np.full_like(x, cx + side)) * share
+    far = np.hypot((x - cx) / rx, (y - cy) / ry); out = np.maximum(0.34, far) / np.maximum(far, 1e-3); front = at(cy + (y - cy) * out, cx + (x - cx) * out)
+    ahead = np.clip((y - cy + 14) / 16, 0, 1)[..., None]; lid = back * (1 - ahead) + front * ahead; gone = (np.abs(x - cx) < side) & (y < cy + 18)
+    a = np.where(gone[..., None], lid, a); a[:150] = 0; body = Image.fromarray(a.clip(0, 255).astype(np.uint8)).crop((0, 150, wide, high)); body = body.resize((round(wide * 1.26), high - 150), Image.LANCZOS)
+    b = np.asarray(block, np.float32).copy(); y, x = np.mgrid[0:b.shape[0], 0:b.shape[1]]; feet = (np.abs(x - 118) < np.where(y < 163, 26, 36)) | (np.abs(x - 329) < np.where(y < 163, 27, 37)); b[(y > 174) | ((y > 152) & ~feet)] = 0; b = b[:176, 78:370]
+    metal = lambda one: one[one[..., 3] > 250][:, :3].mean(0); b[..., :3] *= metal(np.asarray(body, np.float32)) / metal(b) * 1.04
+    grip = Image.fromarray(b.clip(0, 255).astype(np.uint8)).resize((248, 150), Image.LANCZOS); done = Image.new('RGBA', (body.width, body.height + 90)); done.paste(body, (0, 90)); mid = round(cx * 1.26)
+    dark = np.asarray(done, np.float32).copy(); y, x = np.mgrid[0:done.height, 0:done.width]; ground = 90 + cy - 150 + 6
+    for foot in (mid - 90, mid + 90): dark[..., :3] *= (1 - 0.42 * np.exp(-(((x - foot - 8) / 36) ** 2 + ((y - ground - 2) / 10) ** 2) ** 2))[..., None]
+    done = Image.fromarray(dark.clip(0, 255).astype(np.uint8)); done.alpha_composite(grip, (mid - 124, ground - 149)); return done
+
+
 # the disc of the beam: where it is highest; the ring of a bowl: the uppermost rows
 MIDDLE = {'scales-beam': lambda full: np.argwhere(full.sum(0) > 0.75 * full.shape[0]).mean() + 0.5,
           'scales-bowl': lambda full: np.argwhere(full[:full.shape[0] // 25])[:, 1].mean() + 0.5}
 
 if __name__ == '__main__':
-    folder = sys.argv[1] if len(sys.argv) > 1 else None
+    folder, large_ones = sys.argv[1] if len(sys.argv) > 1 else None, {}
     for name, (large, longest, colours, holes) in THINGS.items():
-        thing = calmer(cut(source(large, folder), holes), **colours)
+        thing = barrel(*(large_ones[part] for part in large)) if name == 'scoop-weight-5' else calmer(cut(source(large, folder), holes), **colours)
         thing = thing.crop(thing.getchannel('A').point(lambda a: 255 if a > 40 else 0).getbbox())
+        large_ones[name] = thing
         if name == 'scales-post': thing = thing.crop((0, round(thing.height * 0.16), *thing.size))  # the tips of the fork would look out behind the disc
         if name == 'scoop-weight-4': thing = tapered(thing, 0.62)  # the painted block is as wide at the top as at its foot, like a case
         if name in MIDDLE: thing = centred(thing, MIDDLE[name])
