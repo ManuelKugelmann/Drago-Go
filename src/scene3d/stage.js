@@ -70,7 +70,7 @@ ${SHINE}
 varying vec2 v_uv;
 varying vec3 v_at;
 void main() {
-    vec4 color = texture2D(u_picture, v_uv);
+    vec4 color = texture2D(u_picture, v_uv, -0.5); // a little sharper than the copies would be
     if (u_foot.x > 0.0) {
         float across = v_uv.x * u_foot.y, tuft = 0.5 + 0.3 * sin(across) + 0.2 * sin(across * 2.7 + 1.3);
         color *= smoothstep(0.0, u_foot.z, (1.0 - v_uv.y - u_foot.w) / u_foot.x - tuft * (1.0 - u_foot.z));
@@ -252,7 +252,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    e.g. a camera picture behind the canvas)
  */
 export function createStage(canvas, { patient = false } = {}) {
-    const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
+    const asked = { alpha: true, premultipliedAlpha: true, antialias: true }, newer = canvas.getContext('webgl2', asked), gl = newer ?? canvas.getContext('webgl', asked); // newer: it makes smaller copies of pictures of any size
     if (!gl) return null;
     const samples = gl.getParameter(gl.SAMPLES);
     const asks = patient && gl.getExtension('KHR_parallel_shader_compile'); // it can say whether a program is built without waiting for it
@@ -261,7 +261,7 @@ export function createStage(canvas, { patient = false } = {}) {
     if (!patient) for (const one of programs.slice(0, 3)) proved(gl, one); // the meshes' one, the largest, has until the first mesh comes
     let meshProved = false;
     let gathers = patient, settled = null, gone = false; // gathers: pictures wait to be handed over bit by bit (ready())
-    const waiting = []; // { made, picture, small }
+    const waiting = [], copied = new WeakSet(); // { made, picture, small }; textures with smaller copies of a picture
     const corners = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, corners);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.5, 0.5, 0.5, 0.5, -0.5, 1, 0.5, 1]), gl.STATIC_DRAW);
@@ -278,14 +278,14 @@ export function createStage(canvas, { patient = false } = {}) {
     }
     const notWaiting = (made) => { const at = waiting.findIndex((one) => one.made === made); if (at >= 0) waiting.splice(at, 1); };
 
-    // small: with smaller copies for what is far away, and the picture goes on beyond its edges (for meshes; only pictures whose sides are powers of two)
-    function texture(picture, small = false) {
+    // small: with smaller copies for what is far away or drawn small; repeats: the picture goes on beyond its edges (for meshes; only pictures whose sides are powers of two)
+    function texture(picture, small = false, repeats = small) {
         const made = gl.createTexture(), task = { made, picture, small };
+        if (small) copied.add(made); // from now on: it may be painted anew before it was handed over
         gl.bindTexture(gl.TEXTURE_2D, made);
-        // else pictures of any size: no smaller copies, edges held
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, small ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, small ? gl.REPEAT : gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, small ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeats ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeats ? gl.REPEAT : gl.CLAMP_TO_EDGE);
         if (gathers) waiting.push(task);
         else handOver(task);
         return made;
@@ -477,7 +477,7 @@ export function createStage(canvas, { patient = false } = {}) {
         air(color, near, far, mist = null) { air = { color, reach: [near, far], mist }; },
         sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, cut = 0, tufts = false, soft = 0.7, light: own = null, shared = false, form = null, over = false, turn = null, outside = false, lies = false }) {
             const known = sheets.get(key);
-            const made = shared ? sharedOf(picture) : known?.picture === picture ? known.texture : texture(picture);
+            const made = shared ? sharedOf(picture) : known?.picture === picture ? known.texture : texture(picture, Boolean(newer), false);
             if (known && known.texture !== made && !known.shared) { notWaiting(known.texture); gl.deleteTexture(known.texture); }
             sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, cut, tufts, soft, light: own && lightFrom(own), shared, over, across: turn === null ? null : [Math.cos(turn), 0, -Math.sin(turn)], outside, lies, form, shape: form && !NO_PICTURE.includes(form) ? textureOf(form) : null, texture: made });
         },
@@ -493,6 +493,7 @@ export function createStage(canvas, { patient = false } = {}) {
             if (!one) return;
             notWaiting(one.texture);
             gl.bindTexture(gl.TEXTURE_2D, one.texture);
+            if (copied.delete(one.texture)) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); // what is painted anew again and again has no smaller copies
             gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, one.picture);
         },
