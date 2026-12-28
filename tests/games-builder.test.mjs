@@ -917,3 +917,22 @@ test('steel is sold from grade 2 on, once the round about ropes is over; then th
     }
     assert.equal(last.size, BUILDER_BUDGET.far.length);
 });
+
+test('where the rock lies far, a bridge that lacks a piece falls, and the dragon never blames a rope for it: the girder alone, the beam alone, planks alone', () => {
+    for (const id of BUILDER_BUDGET.far) for (const plain of withPiles(levelOf(id))) for (const ids of decksOf(plain).values()) {
+        const whole = decked({ ...plain, room: 4 }, ids);
+        brace(whole);
+        const tries = [[], ...whole.struts.map((strut) => [strut])];
+        for (const struts of tries) {
+            const site = decked({ ...plain, room: 4 }, ids);
+            for (const { a, b } of struts) assert.ok(join(site, a, b));
+            assert.equal(site.struts[0]?.of, struts[0]?.of, 'set as the hint sets it');
+            const run = createCrossing(site);
+            while (!isOver(run)) stepCrossing(run);
+            const said = `${id} ${ids} with ${struts.map((strut) => strut.of ?? WOOD).join() || 'planks alone'}`;
+            assert.notEqual(run.phase, 'across', `${said}: holds`);
+            const { why } = causeOf(site, report(run));
+            assert.ok(['bare', 'bend', 'strut', 'shift'].includes(why) && BUILDER_TEXT.fell[why], `${said}: ${why}`);
+        }
+    }
+});
