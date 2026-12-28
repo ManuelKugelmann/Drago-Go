@@ -66,6 +66,20 @@ jobs:
       - name: Build
         run: npm run build -- --base="${{ steps.vars.outputs.base }}"
 
+      # Every push to gh-pages cancels the page build that is running: with several pushes in a row nothing new would ever be seen.
+      - name: Let a running page build finish
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for _ in $(seq 36); do
+            building="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=gh-pages&per_page=5" --jq '[.workflow_runs[] | select(.name == "pages build and deployment" and .status != "completed")] | length')" || break
+            echo "page builds running: $building"
+            [ "$building" = 0 ] && break
+            sleep 15
+          done
+
       - name: Publish subfolder to gh-pages
         id: publish
         continue-on-error: true
