@@ -4,11 +4,13 @@ import './hour.css';
 import { LIGHTS, NIGHTS } from '../data/light.js';
 import { SURROUNDINGS } from '../data/surroundings.js';
 import { lightOf } from '../encounter/light.js';
+import { winterLight } from '../kit/winter.js';
 import { lightSigns } from '../signpost.js';
 
-/** game: of games.js. time: 'day', 'dusk' or 'night'. -> what its picture is multiplied with, [r, g, b, faded], or null where it stays as painted. Pure. */
-export function hourOf({ art, inside, sky }, time) {
+/** game: of games.js; white: snow lies on its picture (snowLies in in-snow.js), and golden light would make sand of it. time: 'day', 'dusk' or 'night'. -> what its picture is multiplied with, [r, g, b, faded], or null where it stays as painted. Pure. */
+export function hourOf({ art, inside, sky, white }, time) {
     if (!art || inside || time === 'day') return null;
+    if (white) return winterLight(time).place;
     const place = art.match(/^encounter-(\w+)$/)?.[1];
     if (sky && time === 'night') return NIGHTS.white; // so much blue sky would shine
     return place ? lightOf(place, time).place : LIGHTS[time].place;
@@ -17,6 +19,7 @@ export function hourOf({ art, inside, sky }, time) {
 /** The light on a dragon that stands in that picture: [r, g, b] or [r, g, b, faded], brighter than the place, as at a meeting; null wherever the picture stays as painted. */
 export function hourOnDragon(game, time) {
     if (!hourOf(game, time)) return null;
+    if (game.white) return winterLight(time).dragon;
     const place = game.art.match(/^encounter-(\w+)$/)?.[1];
     return (place ? lightOf(place, time) : LIGHTS[time]).dragon;
 }

@@ -8,6 +8,7 @@ import { drawn, pictures } from '../../kit/appear.js';
 import { again, arrive, hop, right } from '../../motion.js';
 import { createPad } from '../pad.js';
 import { dragOver, tapOn } from '../hand.js';
+import { snowFor } from '../in-snow.js';
 import { placeDragon } from '../standing.js';
 import { closed } from '../../storage/learned.js';
 import { newPyramid, nextBrick, isRight, whyWrong } from './rules.js';
@@ -136,5 +137,6 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
             { on: pad, line: 'Tippe die Zahl ein, die in die Lücke gehört.', way: tapOn(pad.firstElementChild) },
         ];
     });
-    return pictures([PLACE[site.clientWidth > site.clientHeight ? 'across' : 'upright'], STONES[0], 'wall/gap']).then(drawn); // the field is there with its wall when the game comes into sight
+    const across = site.clientWidth > site.clientHeight, hangSnow = snowFor(site, 'pyramid', across);
+    return pictures([PLACE[across ? 'across' : 'upright'], STONES[0], 'wall/gap']).then(hangSnow).then(drawn); // the field is there with its wall when the game comes into sight
 }
