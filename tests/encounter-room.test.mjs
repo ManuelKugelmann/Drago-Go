@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { PLACES, STAGE } from '../src/data/meetings.js';
 import { EXTENTS } from '../src/data/extents.js';
 import { extentsOf } from '../src/dragons/extents.js';
-import { bodyOf, dragonBody, feetOf, gapMiddle, inSnow, roleOf, wayRound } from '../src/encounter/room.js';
+import { bodyOf, coversFeet, dragonBody, feetOf, gapMiddle, inSnow, roleOf, wayRound } from '../src/encounter/room.js';
 import { hopAlong, hopAt, pieceOf, secondsAlong } from '../src/encounter/way.js';
 import { facingOn } from '../src/scene3d/facing.js';
 import { gap, gapBetween } from '../src/space/gap.js';
@@ -40,6 +40,12 @@ test('in every place nothing stands in anything else, the hides and one thing be
             }
         }
     }
+});
+
+test('what stands at the edge of the screen does not hide the dragon\'s feet', () => {
+    const { eye: [, , back] } = STAGE;
+    for (const id of Object.keys(PLACES)) for (const [name, window] of Object.entries(WINDOWS)) for (const thing of stand(id, window, true).things) if (thing.role === 'edge') assert.ok(!coversFeet(thing.art, thing, thing.wide, back), `${id}, ${name}: ${thing.art}`);
+    assert.ok(coversFeet('encounter/reeds', { x: -0.24, z: 2.2 }, 0.92, back) && !coversFeet('encounter/reeds', { x: -0.24, z: -2 }, 0.92, back));
 });
 
 test('a hide moves little, and behind each the whole dragon finds room, sideways and looking to the middle', () => {

@@ -37,7 +37,7 @@ import { lampsIn } from './lamps.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
 import { createTurning } from '../scene3d/turning.js';
-import { dragonBody, feetOf, gapMiddle, growsThere, inSnow, roleOf, roomFor, wayRound, wishedOf } from './room.js';
+import { coversFeet, dragonBody, feetOf, gapMiddle, growsThere, inSnow, roleOf, roomFor, wayRound, wishedOf } from './room.js';
 import { wishedRoom } from './wished.js';
 import { hopAlong, pieceOf, secondsAlong } from './way.js';
 import { letGo, pointsOf, sizeOf, unpacked } from '../unpacked.js';
@@ -177,7 +177,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             const picture = seen(card);
             if (!picture && card.role !== 'hide') return null;
             const width = card.height * (picture ? shapeOf(picture) : 1), { x, z } = picture ? standing(card, wishedOf(card, width, window, wide, back), width) : card;
-            return { art: card.art, role: card.role, x, z, wide: width, tall: card.height };
+            return card.role === 'edge' && coversFeet(card.art, { x, z }, width, back) ? null : { art: card.art, role: card.role, x, z, wide: width, tall: card.height };
         });
         // the room is laid out on the level: the painted ground under a spot lifts what is drawn there, not its body
         const feet = [spots.front, spots.far].flatMap(([x, , z]) => posed(feetOf(TALL), [x, standsAt(slabs, x, z), z]));
@@ -191,7 +191,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
         let stands = 0;
         for (const [index, card] of cards.entries()) {
             const picture = seen(card), wish = wishes[index], spot = wish && room.spots[stands++];
-            if (!picture || !spot) { for (const key of ['shadow', 'card', 'drift']) stage.remove(`${key}${index}`); continue; }
+            if (!picture || !spot || (card.role === 'edge' && coversFeet(card.art, spot, wish.wide, back))) { for (const key of ['shadow', 'card', 'drift']) stage.remove(`${key}${index}`); continue; }
             const width = wish.wide, { x, z } = spot, pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
             const at = stood([x, 0, z]), { shade, takes, sheet } = rootedIn(card.art, card.height), shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade, tone: place.dark });
             if (shadow) stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]] });

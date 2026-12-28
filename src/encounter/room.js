@@ -72,6 +72,9 @@ export function wishedOf(card, wide, window, painted, back) {
     if (card.seam) return card.seam * (painted / 2) * reach;
     return card.side ? (card.side < 0 ? window.left : window.right) * reach - card.side * wide * 0.3 : card.x;
 }
+const CLEAR = 0.28; // so far to both sides of its middle a dragon's feet are seen free, in the plane it stands in
+/** Does a thing at the edge of the screen, nearer to the child than the dragon, stand before its feet? spot: { x, z }, wide: its width; back: the eye's z. (It gave way to a painted rock and came too far in.) A cloud may: there the dragon stands in the clouds. */
+export const coversFeet = (art, { x, z }, wide, back) => !EXTENTS[art]?.touches && z > 0 && ((Math.abs(x) - wide / 2) * back) / (back - z) < CLEAR;
 /** Where a dragon at the depth z looks out between the two hides: in the middle between their inner edges, as the eye sees them. hides: [{ x, z, wide }]; back: the eye's z. -> x */
 export function gapMiddle(hides, z, back) {
     const [left, right] = [...hides].sort((a, b) => a.x - b.x), seen = (x, at) => (x * back) / (back - at);

@@ -111,7 +111,7 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
 /* the way out of the task lies where the way out of the meeting is: the task is put away first */
 @media (min-aspect-ratio: 1/1) and (max-height: 559px) { .encounter-asking .encounter-top button { visibility: hidden; } }
 @media (min-aspect-ratio: 1/1) and (min-height: 560px) {
-    .encounter-task { inset: 50% max(24px, 30vw - 220px) auto auto; width: min(400px, 40%); padding: 0; overflow: visible; translate: 0 -50%; animation-name: encounter-fade; }
+    .encounter-task { inset: auto max(24px, 30vw - 220px) max(20px, 4vh) auto; width: min(400px, 40%); padding: 0; overflow: visible; animation-name: encounter-fade; } /* on the ground beside the dragon, not before trees and walls */
     .encounter .encounter-away { right: 0; top: -58px; }
     .encounter-pad { grid-template-columns: repeat(4, minmax(48px, 80px)); }
     .encounter-pad button { min-height: 70px; }
