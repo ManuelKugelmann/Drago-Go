@@ -5,6 +5,7 @@
 // all the time.
 import '../../kit/weighed.css';
 import './gems.css';
+import { emit } from '../../events.js';
 import { again, fly, hop } from '../../motion.js';
 import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, newCells, reshuffled, swap } from './rules.js';
 import { lights } from '../../kit/lights.js';
@@ -156,7 +157,10 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
 
     function nextGoal(wasReached) {
         way.set(index * GOALS + turn, wasReached ? 'lit' : 'low');
-        if (wasReached) reached += 1;
+        if (wasReached) {
+            reached += 1;
+            emit('task:right', { chapter: board.chapter });
+        }
         turn += 1;
         if (turn < GOALS) return startGoal(wasReached ? 'Geschafft! Jetzt sammeln wir etwas anderes.' : 'Fast! Jetzt sammeln wir etwas anderes.');
         index += 1;

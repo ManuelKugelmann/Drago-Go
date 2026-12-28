@@ -4,6 +4,7 @@
 // lights up and floats up written out on its own before its stones go. Nothing can be lost: there is no count of
 // moves, and after a long look a stone worth moving lights up.
 import './trio.css';
+import { emit } from '../../events.js';
 import { again, fly, hop } from '../../motion.js';
 import { lights } from '../../kit/lights.js';
 import { boardRoom } from '../gems/room.js';
@@ -167,6 +168,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
             fly(buttons[now.cells[Math.floor(now.cells.length / 2)]], way.lamp(lamp), { delay: 250 }); // a star takes the sum to its lamp
         }
         have += 1;
+        if (have <= GOAL && have % 2 === 0) emit('task:right', { chapter: `math:${board.kind}` }); // two that are found count like one that is reckoned
         $('.trio-count').textContent = `${Math.min(have, GOAL)} von ${GOAL}`;
         after(first ? NAMED : NAMED_MORE, () => {
             for (const cell of now.cells) if (!rest.some((later) => later.cells.includes(cell))) buttons[cell].classList.add('gone');

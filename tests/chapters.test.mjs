@@ -8,7 +8,9 @@ import { KIND_NAMES } from '../src/data/topics.js';
 import { UNITS } from '../src/data/units.js';
 import { ADJECTIVES, NOUNS, VERBS } from '../src/data/words.js';
 import { KITCHEN_BY_GRADE, orderChapter } from '../src/data/kitchen.js';
+import { TRIO_BY_GRADE } from '../src/data/trio.js';
 import { GAMES } from '../src/games/games.js';
+import { RUN, newBoard } from '../src/games/gems/stones.js';
 import { SAYS, examplesOf, linesOf, stepsOf, wordsOf } from '../src/lessons/lines.js';
 import { chaptersState, withRight, wordsForTasks } from '../src/storage/chapters-value.js';
 import { FULL, LAMPS, chapterOf, chaptersOf, lampsOf, openUnits } from '../src/tasks/chapters.js';
@@ -115,4 +117,17 @@ test('what counts from outside the tasks belongs to a chapter of the year', () =
         assert.ok(id === null || all.has(id), kind);
         if (from <= 4 && kind !== 'pieces') assert.ok(chapterOf(id, 4) || chapterOf(id, from), kind); // in primary school nearly every order counts
     }
+});
+
+test('the boards of Drachensteine and Rechen-Trio count in a chapter', () => {
+    const chapterAt = (subject, grade, index, closed) => newBoard({ subject, grade, random: seeded(grade * 7 + index), index, closed }).chapter, all = new Set(everyChapter.map(({ chapter }) => chapter.id));
+    for (const subject of ['maths', 'german', 'english', 'italian']) for (let grade = 1; grade <= 7; grade++) for (let index = 0; index < RUN; index++) {
+        const id = chapterAt(subject, grade, index);
+        assert.ok(id === null ? subject === 'italian' : all.has(id), `${subject} ${grade} ${index} ${id}`);
+        if (subject === 'maths' && grade > 1 && grade < 6) assert.ok(chapterOf(id, grade) || id === 'math:numberPairs', `${grade} ${id}`);
+    }
+    assert.equal(chapterAt('german', 3, 1), 'german:article');
+    assert.equal(chapterAt('german', 3, 0), 'german:wordKind');
+    for (let index = 0; index < RUN; index++) assert.notEqual(chapterAt('maths', 3, index, ['math:times', 'math:divide']), 'math:times');
+    for (const { boards } of TRIO_BY_GRADE) for (const { kind } of boards) assert.ok(all.has(`math:${kind}`), kind);
 });

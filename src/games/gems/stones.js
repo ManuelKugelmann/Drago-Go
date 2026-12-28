@@ -136,7 +136,7 @@ function sumBoard(random, grade) {
 }
 
 /**
- * The board number `index` of a run. -> { mode: 'numbers' | 'pairs' | 'sums' | 'words', size, classes, targets? }
+ * The board number `index` of a run. -> { mode: 'numbers' | 'pairs' | 'sums' | 'words', size, classes, targets?, chapter }
  * German and Italian dragons sort words by their kind (German from grade 2, Italian from grade 3). English
  * dragons, and Italian ones on every second board, get numbers named in their language from grade 3.
  * Everybody else, and they before that, get the boards of their grade (GEMS_BY_GRADE). closed: topics the class has not had yet: without the
@@ -152,16 +152,23 @@ export function boardOrder(random, fresh = createFresh(), first = false) {
 }
 
 const NEEDS = { rows: 'math:times', back: 'math:divide' };
+const CHAPTERS = { ...NEEDS, pairs: 'math:numberPairs', article: 'german:article', words: 'german:wordKind', later: 'german:wordKindMore', english: 'english:numberWord', italian: 'italian:italianNumber' };
+/** Of the exercise book, where the goals of a board count (src/tasks/chapters.js); null: Italian kinds of words. */
+const chapterFor = ({ mode, by, kind }, subject, grade) => (kind ? CHAPTERS[kind] ?? 'math:plus' : mode === 'numbers' ? CHAPTERS[subject] : subject !== 'german' ? null : CHAPTERS[by ?? (grade < GERMAN_GAMES_LATER_FROM ? 'words' : 'later')]);
 export function newBoard({ subject, grade, random, index = 0, closed = [] }) {
-    const number = Math.round(Number(grade)) || 2;
+    const number = Math.round(Number(grade)) || 2, { kind, ...board } = laid({ subject, number, random, index, closed });
+    return { ...board, chapter: chapterFor({ kind, ...board }, subject, number) };
+}
+
+function laid({ subject, number, random, index, closed }) {
     if (number >= GEMS_NUMBER_WORDS[0].from && NUMBER_WORD_BOARDS[subject]?.includes(index)) return numberWordBoard(random, number, subject);
     if (subject === 'german' && number >= WORDS_FROM_GRADE.german && number < GERMAN_GAMES_LATER_FROM && index % 2) return { mode: 'words', by: 'article', size: WORD_SIZE, classes: articleClasses() };
     if (FIELD[subject] && number >= WORDS_FROM_GRADE[subject]) return { mode: 'words', size: WORD_SIZE, classes: wordClasses(FIELD[subject], number) };
     const level = levelOf(number), wanted = level.boards[index % level.boards.length], kind = closed.includes(NEEDS[wanted]) ? 'pairs' : wanted;
-    if (kind === 'pairs') return pairBoard(random, level);
-    if (kind === 'sums') return sumBoard(random, number);
+    if (kind === 'pairs') return { kind, ...pairBoard(random, level) };
+    if (kind === 'sums') return { kind, ...sumBoard(random, number) };
     const classes = { rows: rowClasses, back: backClasses }[kind]?.(random, level) ?? numberClasses(random, number);
-    return { mode: 'numbers', size: SIZE, classes };
+    return { kind, mode: 'numbers', size: SIZE, classes };
 }
 
 /**
