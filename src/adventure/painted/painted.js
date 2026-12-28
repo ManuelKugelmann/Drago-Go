@@ -244,7 +244,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
         const near = rests * chosen, over = cameraOver(place, seen, foot, free, up && !place.sky ? near - (near - 1) * up : near, width, height, place.sky ? 0 : up * 4);
         // at the end the story's last words lie over the lower part of the window: who stands in the lowest rows is seen over them (looked up now and then: they change)
         const ended = drawn?.finished && !scene.ending; // the finale looks up after Funkel instead (cameraUp)
-        if (ended && now - wordsSeen > WORDS_MS) { wordsAt = wordsBox(); wordsSeen = now; }
+        if (ended && (!wordsAt || now - wordsSeen > WORDS_MS)) { wordsAt = wordsBox(); wordsSeen = now; }
         const own = ended && wordsAt ? aboveWords(seen, over, foot, wordsAt, DRAGON * cell, width, height) : up || chosen !== 1 ? over : aboveWords(seen, over, foot, { left: 0, right: width, top: wordsFrom(width, height) }, DRAGON * cell, width, height, LOW);
         // there the painting is seen up to its very top, where the sky is
         const shrine = up && groundOf(island.things.find(({ kind }) => kind === 'shrine')), high = shrine && cameraUp(place, seen, shrine, near, width, height, under), hangs = high ? { ...seen, above: seen.above * (1 - up) } : seen;
@@ -337,9 +337,9 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
     }
 
     // Where the words that are said begin, px from the top of the picture, if they lie over its middle; else its lower edge. Looked up once for a window, when all look up.
-    // Where the words lie in the window, px: { left, right, top }; null while there are none.
+    // Where the last words lie at the lower edge, px: { left, right, top }; null while there are none and while they still hang at the dragon.
     function wordsBox() {
-        const box = held?.getBoundingClientRect(), words = held?.parentElement?.querySelector('.adventure-talk')?.getBoundingClientRect();
+        const box = held?.getBoundingClientRect(), words = held?.parentElement?.querySelector('.adventure-talk:not(.at-dragon)')?.getBoundingClientRect();
         return words?.height ? { left: words.left - box.left, right: words.right - box.left, top: words.top - box.top } : null;
     }
     function wordsBegin() {
