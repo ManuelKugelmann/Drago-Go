@@ -65,6 +65,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
     const behind = createBehind({ time, light: light.place, white, snowLight, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
     const painted = createPainted({ light: light.things, changed }), stood = createStood({ light: light.things, changed });
     const outlines = new Map(); // name -> { box, mask, rings }: the outlines of the last picture, in cells as they are pushed; they stay while the land and the cells in the window do
+    const corners = new WeakMap(); // a clod's corner -> where it is pushed to: the clods round it share it, and every picture asks for it again
     let shown = null; // the land of the last picture: what a point of the canvas means follows from what is drawn there
     let wide = 0, high = 0, left = 0, top = 0, near = 1; // of the window, px as the land is drawn; where the land's nought lies in it; near: how large the land is seen, 1 or less
 
@@ -142,7 +143,8 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
     function clodsPath(box, has, rise = 0, name = null) {
         const mask = maskOf(box, has), old = name && outlines.get(name);
         const same = old && old.box.left === box.left && old.box.right === box.right && old.box.top === box.top && old.mask.length === mask.length && old.mask.every((one, n) => one === mask[n]);
-        const rings = same ? old.rings : outlinesOf(clods.shapeOf, box, mask).map((ring) => ring.map(([x, y]) => pushedTo(x, y)));
+        const pushed = (corner) => corners.get(corner) ?? corners.set(corner, pushedTo(...corner)).get(corner);
+        const rings = same ? old.rings : outlinesOf(clods.shapeOf, box, mask).map((ring) => ring.map(pushed));
         if (name && !same) outlines.set(name, { box, mask, rings });
         const far = top - rise;
         pen.beginPath();

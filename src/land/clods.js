@@ -106,12 +106,14 @@ export function maskOf({ left, right, top, bottom }, has) {
 export function outlinesOf(shapeOf, { left, right, top, bottom }, mask) {
     const wide = right - left + 1, gone = new Uint8Array(mask.length), rings = [];
     const held = (x, y) => x >= left && x <= right && y >= top && y <= bottom && mask[(y - top) * wide + x - left] === 1;
-    for (let y = top; y <= bottom; y++) {
-        for (let x = left; x <= right; x++) {
-            if (!held(x, y)) continue;
+    for (let y = top, n = 0; y <= bottom; y++) {
+        for (let x = left; x <= right; x++, n++) {
+            if (!mask[n]) continue;
+            // a cell with all eight round it of the kind has no free edge: most cells are such, and their clods are not even asked for
+            if (x > left && x < right && y > top && y < bottom && mask[n - 1] && mask[n + 1] && mask[n - wide - 1] && mask[n - wide] && mask[n - wide + 1] && mask[n + wide - 1] && mask[n + wide] && mask[n + wide + 1]) continue;
             const first = shapeOf(x, y);
             for (let edge = 0; edge < first.points.length; edge++) {
-                if (gone[(y - top) * wide + x - left] & (1 << edge) || held(...first.beside[edge])) continue;
+                if (gone[n] & (1 << edge) || held(first.beside[edge][0], first.beside[edge][1])) continue;
                 const ring = [];
                 let cx = x, cy = y, at = edge, shape = first;
                 for (let steps = 0; steps < 1e5; steps++) { // along the edge, and at its end on round the cell, or over to the next cell of the kind
