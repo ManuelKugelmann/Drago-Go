@@ -11,6 +11,7 @@
     inset: 0;
     isolation: isolate; /* some games lay their picture behind everything else in here */
     overflow: hidden auto; /* what reaches over the glass at the sides is cut: a game is never moved sideways */
+    --rope-long: url(/art/school/rope.webp) 50% 100% / 5px 80px repeat-y; /* what signs and boards hang by, however far up */
     --game-side: 16px; /* the free edge left and right; a game that reaches to the glass takes it back by this */
     padding: max(12px, env(safe-area-inset-top)) var(--game-side) max(16px, env(safe-area-inset-bottom));
     display: flex;
@@ -223,7 +224,10 @@
 .game-cheer { --wide: min(100%, 340px, 60 * var(--vh)); position: relative; z-index: 1; flex: none; width: var(--wide); margin: auto 0 calc(-0.068 * var(--wide) - 14px); line-height: 0; pointer-events: none; }
 .game-cheer[hidden] { display: none; }
 @container game (min-width: 600px) and (min-height: 700px) { .game-cheer { --wide: 560px; } }
-.game-end, .game-asked .game-leave { flex: none; margin-bottom: auto; }
+.game-end, .game-asked .game-leave { position: relative; z-index: 0; flex: none; margin-bottom: auto; }
+/* the boards hang from above on two ropes, behind the bubble and through to the last board */
+.game-end::before, .game-end::after, .game-leave::before, .game-leave::after { content: ''; position: absolute; z-index: -1; left: 7%; bottom: 30px; width: 5px; height: 100cqh; background: var(--rope-long); pointer-events: none; }
+:is(.game-end, .game-leave)::after { left: auto; right: 7%; }
 .game-end { transition: opacity 0.25s; }
 .game-asked .game-leave { order: 1; } /* under the dragon, which comes after it in the page */
 .game-end[inert] { opacity: 0.45; }

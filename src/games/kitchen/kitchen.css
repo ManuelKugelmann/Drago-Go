@@ -52,6 +52,10 @@
     /* under the painted pot a drawn one, for the case that the picture is missing */
     background: var(--pot) center bottom / contain no-repeat, linear-gradient(#6d7d92, #6d7d92) 50% 30% / 76% 34% no-repeat, radial-gradient(50% 50%, #6d7d92 97%, transparent) 50% 60% / 78% 70% no-repeat; }
 .kitchen-pot.filled { --pot: var(--full); }
+/* a liquid without a colour of its own (scripts/clear-liquids.py), in the colour of what stands on the slate; without one nothing is laid over the red one that is painted */
+.kitchen-liquid, .kitchen-pot::before { position: absolute; background: var(--liquid) center / 100% 100% no-repeat var(--tone); background-blend-mode: multiply; mask: var(--liquid) center / 100% 100% no-repeat; }
+.kitchen-liquid { inset: 0; --tone: var(--drink-tone); }
+.kitchen:not([data-step='buy']) .kitchen-pot.filled::before { content: ''; inset: auto 0 0; aspect-ratio: 230 / 186; --liquid: var(--soup); --tone: var(--soup-tone); }
 .stirs .kitchen-pot { animation: kitchen-stir 0.35s linear infinite; }
 /* buying: no fire and no pot yet, the full basket stands there and before it the bowl for the money */
 .kitchen[data-step='buy'] .kitchen-hearth::before { bottom: -5%; background: radial-gradient(38% 9% at 38% 88%, rgb(20 10 6 / 0.6), transparent), radial-gradient(26% 7% at 80% 90%, rgb(20 10 6 / 0.6), transparent); }
@@ -72,7 +76,7 @@
 @keyframes kitchen-glow { to { filter: brightness(1.5); } }
 @keyframes kitchen-stir { 25% { rotate: 2.5deg; } 75% { rotate: -2.5deg; } }
 /* the spoon in the pot: its lower part is in the soup */
-.kitchen-pot b { position: absolute; left: 50%; top: -42%; width: 16%; aspect-ratio: 45 / 192; margin-left: -8%; background: var(--spoon) center / contain no-repeat, linear-gradient(#c1894f, #c1894f) center / 26% 100% no-repeat; clip-path: inset(0 0 34% 0); transform-origin: 50% 80%; opacity: 0; }
+.kitchen-pot b { position: absolute; left: 50%; top: -36%; width: 16%; aspect-ratio: 45 / 192; margin-left: -8%; background: var(--spoon) center / contain no-repeat, linear-gradient(#c1894f, #c1894f) 47% 100% / 16% 96% no-repeat; clip-path: inset(0 0 34% 0); transform-origin: 50% 80%; opacity: 0; }
 .kitchen[data-step='measure'].stirs .kitchen-pot b { opacity: 1; animation: kitchen-spoon 0.7s linear infinite; }
 @keyframes kitchen-spoon { from { transform: translateX(-130%) rotate(-12deg); } 25% { transform: translateX(0) rotate(6deg); } 50% { transform: translateX(150%) rotate(14deg); } 75% { transform: translateX(20%) rotate(0); } to { transform: translateX(-130%) rotate(-12deg); } }
 .kitchen-pot.good::after { content: ''; position: absolute; inset: -14% 0 50%; background: radial-gradient(circle at 20% 70%, #fff3b8 5%, transparent 7%), radial-gradient(circle at 42% 25%, #ffd66b 6%, transparent 8%), radial-gradient(circle at 64% 55%, #fff3b8 4%, transparent 6%), radial-gradient(circle at 82% 30%, #ffd66b 5%, transparent 7%); animation: kitchen-steam 0.9s ease-out both; }
@@ -115,7 +119,7 @@
 .kitchen-back i { width: calc(17 * var(--u)); aspect-ratio: 200 / 108; background: var(--bowl) center / contain no-repeat, radial-gradient(50% 50%, #e8d6a4 97%, transparent); filter: drop-shadow(0 4px 3px rgb(24 12 8 / 0.5)); }
 /* the spoon lies across */
 .kitchen-stir i { width: calc(44 * var(--u)); aspect-ratio: 192 / 45; filter: drop-shadow(0 4px 3px rgb(24 12 8 / 0.5)); }
-.kitchen-stir i::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(10.3 * var(--u)); height: calc(44 * var(--u)); translate: -50% -50%; rotate: -90deg; background: var(--spoon) center / 100% 100% no-repeat, linear-gradient(#c1894f, #c1894f) center / 24% 100% no-repeat; }
+.kitchen-stir i::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(10.3 * var(--u)); height: calc(44 * var(--u)); translate: -50% -50%; rotate: -90deg; background: var(--spoon) center / 100% 100% no-repeat, linear-gradient(#c1894f, #c1894f) 47% 50% / 16% 92% no-repeat; }
 .kitchen[data-step='measure'].stirs .kitchen-stir i { visibility: hidden; }
 /* the purse, and the embers */
 .kitchen[data-step='buy'] .kitchen-stir i { width: calc(13 * var(--u)); aspect-ratio: 98 / 122; }

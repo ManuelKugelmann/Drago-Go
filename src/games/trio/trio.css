@@ -25,10 +25,9 @@
     z-index: -1;
     left: 8%;
     bottom: calc(100% - 8px);
-    width: 3px;
+    width: 5px;
     height: 100cqh;
-    border-inline: 1px solid #4a2e1e;
-    background: repeating-linear-gradient(170deg, #c9a66f 0 3px, #8d6a43 3px 5px);
+    background: var(--rope-long);
 }
 .trio-words::after { left: auto; right: 8%; }
 .trio-ask { margin: 0; font-size: clamp(17px, 5 * var(--vw), 21px); line-height: 1.2; font-weight: 700; white-space: nowrap; }

@@ -11,6 +11,7 @@ const LAND = { base: 1112, tower: 930 }, HILL = { top: 1130, middle: 535 }, NEAR
 const LEAST = 0.45; // the land is never shown smaller than this
 const WAVE = 4.5; // px a layer's edge goes up and down
 const STONES = [[1, 0.24, 62, 20], [0, 0.56, 46, 70], [1, 0.8, 76, -30], [0, 0.96, 66, 10]]; // side, share of the depth, width in px, turned by
+const IN_EARTH = [0.62, 0.62, 0.62, 0.3]; // the light on them, as hourOf gives it. Not as the context's `filter`: with one the whole painting takes four times as long
 const TIMES = { day: 'start', dusk: 'start-dusk', night: 'start-night' };
 
 const chance = (n) => { const wild = Math.sin(n * 127.1 + 11.7) * 43758.5453; return wild - Math.floor(wild); };
@@ -74,21 +75,22 @@ function wall(ctx, { width, height, ground, foot, layers }, art) {
     const at = (share) => ground + (foot - ground) * share, turf = edgeOf(ground, 1, 2.5);
     ctx.lineJoin = 'round';
     for (const [i, { id, from }] of layers.entries()) {
-        const edge = i ? edgeOf(at(from), 10 + i) : turf, tile = art.get(id);
+        const edge = i ? edgeOf(at(from), 10 + i) : turf, tile = art.get(id), top = at(from) - 2 * WAVE;
+        const low = i + 1 < layers.length ? at(layers[i + 1].from) + 2 * WAVE : height; // a little under the next one's edge: what lies deeper is covered anyway
         if (i) { trace(ctx, width, edge, -4); ctx.strokeStyle = 'rgb(255 240 205 / 0.22)'; ctx.lineWidth = 4; ctx.stroke(); } // the lower lip of the layer above takes the light
         ctx.save();
         trace(ctx, width, edge);
-        ctx.lineTo(width + 4, height);
-        ctx.lineTo(-4, height);
+        ctx.lineTo(width + 4, low);
+        ctx.lineTo(-4, low);
         ctx.clip();
         ctx.fillStyle = TINTS[id] ?? '#a39d92';
-        ctx.fillRect(0, 0, width, height);
+        ctx.fillRect(0, top, width, low - top);
         if (tile) {
             const pattern = ctx.createPattern(tile, 'repeat');
             pattern.setTransform(new DOMMatrix().translate(-97 * i, at(from) - 4).scale(TILE / tile.width));
             ctx.globalAlpha = 1 - THROUGH;
             ctx.fillStyle = pattern;
-            ctx.fillRect(0, 0, width, height);
+            ctx.fillRect(0, top, width, low - top);
             ctx.globalAlpha = 1;
         }
         trace(ctx, width, edge);
@@ -118,12 +120,11 @@ function wall(ctx, { width, height, ground, foot, layers }, art) {
         ctx.fillRect(0, ground, width, height);
     }
     ctx.restore();
-    const stone = art.get('stone');
+    const stone = art.get('stone') && inHour(art.get('stone'), IN_EARTH);
     if (stone) for (const [side, share, wide, turned] of STONES) {
         ctx.save();
         ctx.translate(side * width + (side ? 6 : -4), at(share));
         ctx.rotate((turned * Math.PI) / 180);
-        ctx.filter = 'brightness(0.62) saturate(0.7)';
         ctx.shadowColor = 'rgb(20 12 8 / 0.7)';
         ctx.shadowBlur = 14;
         ctx.drawImage(stone, -wide / 2, (-wide * stone.height) / stone.width / 2, wide, (wide * stone.height) / stone.width);
