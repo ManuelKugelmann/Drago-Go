@@ -1,4 +1,4 @@
-// The light a painted place (public/art/deep/) throws back on a dragon that stands in it: from above, from what lies behind it and from the ground.
+// The light a painted place (public/art/deep/) or a picture behind a game throws back on a dragon that stands in it: from above, from what lies behind it and from the ground.
 // Colours only, all of the same brightness. Made by scripts/find-surroundings.py out of the paintings.
 export const SURROUNDINGS = {
     forest: { above: [0.99, 1.07, 0.78], behind: [1.07, 1.03, 0.75], below: [1.08, 1.04, 0.68] },
@@ -21,4 +21,19 @@ export const SURROUNDINGS = {
     library: { above: [1.18, 0.93, 0.89], behind: [1.24, 0.94, 0.74], below: [1.23, 0.95, 0.72] },
     'cave-play': { above: [1.15, 1.0, 0.68], behind: [1.14, 1.01, 0.69], below: [1.09, 1.04, 0.68] },
     'cave-pantry': { above: [1.18, 0.97, 0.77], behind: [1.17, 0.97, 0.77], below: [1.16, 0.98, 0.75] },
+    'game-lovers': { above: [0.81, 1.03, 1.26], behind: [0.86, 1.03, 1.18], below: [0.85, 1.03, 1.17] },
+    'sort/meadow': { above: [0.82, 1.07, 1.12], behind: [1.0, 1.06, 0.78], below: [1.03, 1.07, 0.68] },
+    'game-clock': { above: [0.92, 1.02, 1.09], behind: [1.01, 1.02, 0.91], below: [1.03, 1.04, 0.79] },
+    'ground-temple': { above: [1.09, 0.99, 0.85], behind: [1.12, 0.98, 0.85], below: [1.11, 0.98, 0.86] },
+    'game-pairs': { above: [1.22, 0.96, 0.73], behind: [1.24, 0.95, 0.68], below: [1.2, 0.96, 0.75] },
+    'game-path': { above: [0.79, 1.09, 1.09], behind: [0.73, 1.09, 1.21], below: [0.77, 1.09, 1.13] },
+    'ground-moss': { above: [1.04, 1.04, 0.78], behind: [1.03, 1.06, 0.73], below: [1.02, 1.07, 0.71] },
+    'bridge/far': { above: [0.8, 1.07, 1.17], behind: [0.93, 1.03, 1.01], below: [0.93, 1.05, 0.95] },
+    'ground-page': { above: [1.06, 1.0, 0.87], behind: [1.05, 1.01, 0.87], below: [1.06, 1.01, 0.87] },
+    'game-bridge': { above: [0.81, 1.03, 1.26], behind: [0.99, 1.01, 0.99], below: [1.01, 1.01, 0.95] },
+    'game-ride': { above: [0.84, 1.03, 1.21], behind: [0.84, 1.03, 1.21], below: [0.9, 1.01, 1.16] },
+    'game-ember': { above: [0.8, 1.03, 1.3], behind: [1.05, 0.99, 0.96], below: [1.13, 0.99, 0.78] },
+    'ground-beach': { above: [0.98, 1.03, 0.93], behind: [1.06, 1.0, 0.87], below: [1.06, 1.0, 0.87] },
+    start: { above: [0.85, 1.03, 1.2], behind: [1.03, 1.01, 0.91], below: [1.03, 1.07, 0.68] },
+    'game-tidy': { above: [1.22, 0.97, 0.68], behind: [1.18, 0.98, 0.72], below: [1.15, 0.99, 0.75] },
 };
