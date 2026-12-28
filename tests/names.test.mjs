@@ -1,0 +1,70 @@
+// A name that a module uses is declared there, imported, or one of the browser's. An import that was cleared away by mistake is seen only on the
+// devices that come by that line: dragons without a graphics card once stayed away for it.
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { parseAst } from 'vite';
+
+const SRC = new URL('../src/', import.meta.url);
+const BROWSER = new Set(`AudioContext DOMMatrix FileReader HTMLCanvasElement Image ImageData IntersectionObserver MutationObserver OffscreenCanvas Option Path2D ResizeObserver
+    ScrollTimeline Worker XMLSerializer caches cancelAnimationFrame createImageBitmap document getComputedStyle getSelection history indexedDB localStorage location matchMedia onmessage
+    postMessage requestAnimationFrame screen self sessionStorage window __BUILD__ __VERSION__`.split(/\s+/));
+
+const isNode = (value) => value && typeof value === 'object';
+const parts = (node) => (Array.isArray(node) ? node : Object.keys(node).filter((key) => key !== 'type').map((key) => node[key])).filter(isNode);
+const isFunction = (node) => /Function/.test(node.type ?? '');
+
+/** The names a pattern gives: { a, b: [c = 1], ...d } -> a, c, d */
+function given(pattern, names) {
+    if (!pattern) return;
+    if (pattern.type === 'Identifier') names.add(pattern.name);
+    else if (pattern.type === 'ObjectPattern') for (const part of pattern.properties) given(part.argument ?? part.value, names);
+    else if (pattern.type === 'ArrayPattern') for (const part of pattern.elements) given(part, names);
+    else given(pattern.left ?? pattern.argument, names);
+}
+
+/** What is declared in a function or a module, in all its blocks; not in the functions inside it. */
+function declared(node, names) {
+    if (node.type === 'VariableDeclaration') for (const { id } of node.declarations) given(id, names);
+    if (node.type === 'ImportDeclaration') for (const { local } of node.specifiers) given(local, names);
+    if (node.type === 'FunctionDeclaration' || node.type === 'ClassDeclaration') given(node.id, names);
+    if (!isFunction(node)) for (const part of parts(node)) declared(part, names);
+}
+
+/** The names used in it that nobody declares. known: sets of names, of all that is around it */
+function unknown(node, known, found) {
+    const go = (part, more = known) => { if (isNode(part)) unknown(part, more, found); };
+    if (isFunction(node) || node.type === 'CatchClause') {
+        const own = new Set(['arguments']);
+        for (const pattern of [node.id, node.param, ...(node.params ?? [])]) given(pattern, own);
+        declared(node.body, own);
+        for (const part of [...(node.params ?? []), node.body]) go(part, [...known, own]);
+    } else if (node.type === 'Identifier') {
+        if (!known.some((names) => names.has(node.name)) && !(node.name in globalThis) && !BROWSER.has(node.name)) found.add(node.name);
+    } else if (node.type === 'MemberExpression') {
+        go(node.object);
+        if (node.computed) go(node.property);
+    } else if (['Property', 'MethodDefinition', 'PropertyDefinition'].includes(node.type)) {
+        if (node.computed) go(node.key);
+        go(node.value);
+    } else if (node.type === 'LabeledStatement') go(node.body);
+    else if (node.type === 'ExportNamedDeclaration') go(node.declaration);
+    else if (!['BreakStatement', 'ContinueStatement', 'ImportDeclaration', 'ExportAllDeclaration', 'MetaProperty'].includes(node.type)) for (const part of parts(node)) go(part);
+}
+
+function unknownIn(text) {
+    const { body } = parseAst(text), own = new Set(), found = new Set();
+    declared(body, own);
+    unknown(body, [own], found);
+    return [...found];
+}
+
+test('a name nobody declares is found, all others are not', () => {
+    assert.deepEqual(unknownIn("import { a } from './a.js'; const f = ({ b, c: [d = a] }) => { try { return b + d + e; } catch (g) { return g.h ?? { i: 1, j() { return k; } }; } };"), ['e', 'k']);
+});
+
+test('every name a module uses is declared there, imported or known to the browser', () => {
+    const files = readdirSync(SRC, { recursive: true }).filter((file) => file.endsWith('.js'));
+    assert.ok(files.length > 1000);
+    assert.deepEqual(files.flatMap((file) => unknownIn(readFileSync(new URL(file.replaceAll('\\', '/'), SRC), 'utf8')).map((name) => `${file}: ${name}`)), []);
+});

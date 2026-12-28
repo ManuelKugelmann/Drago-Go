@@ -24,7 +24,7 @@ import { coloursOf, prepareColours, recolours } from './colours.js';
 import { mirrored } from './rig/light.js';
 import { hasMarks } from './rig/marks.js';
 import { rigReady } from './rig/draw.js';
-import { pictureReady } from './rig/tool.js';
+import { drawer, pictureReady } from './rig/tool.js';
 import { grownOn } from './heads/layers.js';
 import { createQueue } from './queue.js';
 import { aheadOf, cellOf, dressingOf, littleRoom, paintingsOf, partsOf, posesOf, turnsOf } from './sheets.js';
