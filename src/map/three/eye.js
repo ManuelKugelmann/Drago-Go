@@ -59,7 +59,7 @@ export function dragonPoints(width, height, ratio) {
     return Math.round(Math.min(DRAGON_POINTS.most, Math.max(DRAGON_POINTS.phone, close * NEARER_STILL)));
 }
 /** The painted sheets hold no more than the largest. */
-const DRAGON_POINTS = { phone: 200, most: 320 };
+const DRAGON_POINTS = { phone: 256, most: 320 };
 /** Some dragons stand between the eye and the child. */
 const NEARER_STILL = 1.4;
 
