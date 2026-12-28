@@ -1,0 +1,1 @@
+import{Ka as e}from"./index-Cl-bUaT_.js";var t=e,n=()=>t;function r(e){t=e}export{r as n,n as t};
