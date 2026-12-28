@@ -8,8 +8,9 @@ import { WELL } from '../data/well.js';
 import { berriesIn } from './basketful.js';
 import { crystalRow } from './crystals.js';
 import { LANTERNS, lanternRack } from './lanterns.js';
+import { createLate } from './late.js';
 
-const WAIT = 1500; // ms the home waits for the pictures; later ones show the next time a thing is drawn
+const WAIT = 1500; // ms the home waits for the pictures; what comes later is painted in its place then (late.js)
 // scripts/draw-toys.py; a game that is not here yet shows its drawn toy (toys.js)
 const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'sudoku', 'bridge', 'sentence', 'story', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'hike', 'slice', 'tidy', 'gears', 'ball'];
 const PAPERS = [0, 1, 2].flatMap((n) => [`paper-${n}`, `paper-${n}-lit`]);
@@ -23,14 +24,14 @@ const FILES = {
     'bucket-full': 'farm/bucket-full',
 };
 const addresses = new Map(); // name -> address of a picture that has arrived
-let asked = null;
+let asked = null, settled = false;
 
 /** Fetches the pictures once. Resolves when all are there, or after a short while in any case. */
 export function loadThings() {
     asked ??= Promise.all(Object.entries(FILES).map(async ([name, file]) => {
         const image = Object.assign(new Image(), { src: artPath(file) });
-        try { await image.decode(); addresses.set(name, image.src); } catch { /* it stays drawn */ }
-    }));
+        try { await image.decode(); addresses.set(name, image.src); late.paint(); } catch { /* it stays drawn */ }
+    })).then(() => { late.paint(); late.close(); settled = true; });
     return Promise.race([asked, new Promise((done) => setTimeout(done, WAIT))]);
 }
 
@@ -103,3 +104,8 @@ export function paintedThing(id, state) {
     const thing = PAINTED[id];
     return thing?.needs.every((name) => addresses.has(name)) ? thing.svg(state) : null;
 }
+
+const late = createLate(paintedThing, (mark) => document.querySelector(`svg[data-late="${mark}"]`));
+
+/** For the <svg> of a thing that has to be drawn: the mark by which it is found once its pictures are there, or nothing if none are on their way. */
+export const markLate = (id, state) => (asked && !settled && PAINTED[id] ? ` data-late="${late.mark(id, state)}"` : '');

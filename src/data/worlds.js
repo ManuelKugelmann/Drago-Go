@@ -57,7 +57,7 @@ export const WORLDS = {
     'cave-fire': cave({
         art: 'cave-fire', deep: 'cave-fire', horizon: 0.461, light: { day: [1.1, 1.05, 1], dusk: [1, 0.93, 0.94], night: NIGHTS.lava },
         nests: [[0.236, 0.714, 0.106], [0.8, 0.722, 0.1], [0.705, 0.563, 0.056], [0.268, 0.567, 0.064]],
-        stands: { 'toy-ember': { x: 1.3, y: 0.78, size: 'toy', ledge: true, aside: true }, 'nature-light': { x: -0.35, y: 0.685, size: 'toy', ledge: true, aside: true } }, sideLamps: { left: lamp([-3, 1.7, -1], [1, 0.45, 0.14], 1, 4), right: lamp([3.2, 1, -1.5], [1, 0.45, 0.14], 1, 5) }, ends: 0.05,
+        stands: { 'toy-ember': { x: 1.3, y: 0.78, size: 'toy', ledge: true, aside: true }, 'nature-light': { x: -0.35, y: 0.685, size: 'toy', ledge: true, aside: true } }, sideLamps: { left: lamp([-3, 1.7, -1], [1, 0.45, 0.14], 1, 4), right: lamp([3.2, 1, -1.5], [1, 0.45, 0.14], 1, 5) },
         glows: [{ at: [0, 1.6, -12], color: [1, 0.42, 0.1], strength: 1.2, reach: 7 }, { at: [-2.2, 0.6, -4.4], color: [1, 0.32, 0.08], strength: 0.6, reach: 2.4 }, { at: [2.3, 0.6, -4.4], color: [1, 0.32, 0.08], strength: 0.6, reach: 2.4 }],
         things: [byFeet(-0.52, 'encounter/rock-fire', 0.22), byFeet(0.12, 'encounter/rock-fire-2', 0.13)],
     }),
@@ -99,7 +99,7 @@ export const WORLDS = {
             night: [lamp([3.4, 4.2, -10], MUSHROOM, 0.95, 4.5), lamp([-4, 3.6, -11.5], MUSHROOM, 0.85, 4.5)],
         },
         nests: [[0.233, 0.71, 0.097], [0.803, 0.726, 0.097], [0.708, 0.566, 0.045], [0.332, 0.578, 0.048]],
-        stands: { 'toy-maze': { x: 1.25, y: 0.8, size: 'toy', ledge: true, aside: true }, 'nature-soil': { x: -0.35, y: 0.675, size: 'toy', ledge: true, aside: true } }, sideLamps: { left: lamp([-2, 2.5, 0.3], MUSHROOM, 0.7, 4), right: lamp([2.6, 1.9, 0.2], MUSHROOM, 0.7, 4) }, ends: 0.05,
+        stands: { 'toy-maze': { x: 1.25, y: 0.8, size: 'toy', ledge: true, aside: true }, 'nature-soil': { x: -0.35, y: 0.675, size: 'toy', ledge: true, aside: true } }, sideLamps: { left: lamp([-2, 2.5, 0.3], MUSHROOM, 0.7, 4), right: lamp([2.6, 1.9, 0.2], MUSHROOM, 0.7, 4) },
         things: [
             byFeet(-0.52, 'plants/fern', 0.32), byFeet(0.12, 'encounter/rock', 0.18),
             grows('plants/fern-2', -1.75, -12, 0.75), grows('adventure/berry-bush-empty-2', 1.8, -13, 0.8), grows('plants/fern', 1.3, -2.6, 0.55),
@@ -112,7 +112,7 @@ export const WORLDS = {
             night: [lamp([4, 3.4, -8], CRYSTAL, 0.9, 5), lamp([-4.6, 4, -11], CRYSTAL, 0.8, 5)],
         },
         nests: [[0.228, 0.712, 0.11], [0.802, 0.73, 0.101], [0.712, 0.56, 0.048], [0.326, 0.569, 0.048]],
-        stands: { 'toy-treasure': { x: 1.25, y: 0.77, size: 'toy', ledge: true, aside: true }, 'nature-stones': { x: -0.35, y: 0.7, size: 'toy', ledge: true, aside: true } }, sideLamps: { left: lamp([-2.4, 2.4, 0], CRYSTAL, 0.8, 4), right: lamp([2.6, 1.7, -0.9], CRYSTAL, 0.8, 5) }, ends: 0.05,
+        stands: { 'toy-treasure': { x: 1.25, y: 0.77, size: 'toy', ledge: true, aside: true }, 'nature-stones': { x: -0.35, y: 0.7, size: 'toy', ledge: true, aside: true } }, sideLamps: { left: lamp([-2.4, 2.4, 0], CRYSTAL, 0.8, 4), right: lamp([2.6, 1.7, -0.9], CRYSTAL, 0.8, 5) },
         things: [
             byFeet(-0.52, 'encounter/rock', 0.18), byFeet(0.12, 'plants/heather-2', 0.24),
             grows('plants/dwarf-pine', -1.75, -12, 0.85), grows('plants/heather', 1.9, -10, 0.55), grows('plants/dwarf-pine', 1.35, -2.6, 0.55),

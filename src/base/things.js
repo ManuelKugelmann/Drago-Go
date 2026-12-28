@@ -5,7 +5,7 @@ import { FOODS } from '../data/foods.js';
 import { berriesIn } from './basketful.js';
 import { ROW, crystalRow } from './crystals.js';
 import { LANTERNS, lanternRack } from './lanterns.js';
-import { paintedThing } from './painted.js';
+import { markLate, paintedThing } from './painted.js';
 import { toySvg } from './toys.js';
 
 const WOOD = '#9a6a3c', WOOD_DARK = '#6e4726', WOOD_LIGHT = '#c1894f', STRAW = '#e2b858', BERRY = '#d8366f';
@@ -138,8 +138,8 @@ const LYING = new Set(['path', 'trio', 'sentence', 'articles', 'pairs', 'gems'])
 
 /** The picture of a thing as an <svg> string: painted where the pictures are there, else drawn. */
 export function thingSvg(id, state) {
-    const thing = THINGS[id], lies = id === 'crystals' || (id === 'toy' && LYING.has(state?.game)) ? ' data-lies' : '';
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-thing.width / 2} ${-thing.height} ${thing.width} ${thing.height + 6}" aria-hidden="true"${lies}>${paintedThing(id, state) ?? thing.svg(state)}</svg>`;
+    const thing = THINGS[id], painted = paintedThing(id, state), late = painted === null ? markLate(id, state) : '', lies = id === 'crystals' || (id === 'toy' && LYING.has(state?.game)) ? ' data-lies' : '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-thing.width / 2} ${-thing.height} ${thing.width} ${thing.height + 6}" aria-hidden="true"${lies}${late}>${painted ?? thing.svg(state)}</svg>`;
 }
 
 /** The picture in a wish bubble. wish: { kind, id? } as in wishes.js */
