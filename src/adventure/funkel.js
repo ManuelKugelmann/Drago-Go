@@ -1,6 +1,14 @@
-// Funkel, the small star of the story (src/data/story.js): it sits on every shrine until it flies home.
+// Funkel, the small star of the story (src/data/story.js): it sits on every shrine until it flies home. Painted by scripts/paint-funkel.py; without that picture it is drawn here.
+import { THING_ART } from '../data/adventureArt.js';
+import { picture } from './art.js';
+
+const REACH = 0.44; // of its picture's side, from the middle to the tips
 const INK = '#4a2c18', EDGE = '#9a6432';
 const SOFT = 0.24; // how round its points are, as a share of its size
+
+let painted = null;
+/** Resolves when its picture is there, or cannot be had. */
+export const funkelReady = () => picture(THING_ART.funkel.closed).then((image) => { painted = image; });
 
 function dot(ctx, x, y, rx, ry, color) {
     ctx.fillStyle = color;
@@ -25,6 +33,7 @@ export function drawFunkel(ctx, x, y, r) {
     light.addColorStop(0.4, 'rgb(250 216 130 / 0.26)');
     light.addColorStop(1, 'rgb(250 216 130 / 0)');
     dot(ctx, x, y, r * 2, r * 2, light);
+    if (painted) { ctx.drawImage(painted, x - r / (2 * REACH), y - r / (2 * REACH), r / REACH, r / REACH); return; }
 
     // the same star twice: a thin line in its own deep tone, then the body, lightest in the middle where its light comes from
     const inner = r * (1 - SOFT), body = ctx.createRadialGradient(x, y + r * 0.05, r * 0.1, x, y, r);
@@ -69,4 +78,11 @@ export function drawFunkel(ctx, x, y, r) {
     ctx.beginPath();
     ctx.arc(x, y + r * 0.2, r * 0.11, Math.PI * 0.15, Math.PI * 0.85);
     ctx.stroke();
+}
+
+/** The same on a canvas of its own that nobody else paints on: at once, and anew when its picture has come. */
+export function paintFunkel(canvas, x, y, r) {
+    const ctx = canvas.getContext('2d'), paint = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); drawFunkel(ctx, x, y, r); };
+    paint();
+    if (!painted) funkelReady().then(paint);
 }

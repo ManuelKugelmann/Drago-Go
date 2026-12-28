@@ -2,7 +2,7 @@
 // the brighter the nearer its goal is, the little lights below it are the steps, and every day with all goals is a star in the
 // sky. A tap on a lantern goes where its goal is reached. It only shows; counting happens in watch.js from app start.
 import './quests.css';
-import { drawFunkel } from '../adventure/funkel.js';
+import { paintFunkel } from '../adventure/funkel.js';
 import { artPath, setArt } from '../art.js';
 import { awayId } from '../care/exploring.js';
 import { growthOf } from '../care/growth.js';
@@ -98,7 +98,7 @@ async function company() {
             }
             if (here.length) { game = playTogether(() => mates); return; }
             const funkel = Object.assign(element('canvas', 'quests-funkel'), { width: FUNKEL * 2, height: FUNKEL * 2 });
-            drawFunkel(funkel.getContext('2d'), FUNKEL, FUNKEL, FUNKEL * 0.48);
+            paintFunkel(funkel, FUNKEL, FUNKEL, FUNKEL * 0.48);
             node.append(funkel);
         },
         cheer: () => lives.forEach((live) => live.action('happy')),

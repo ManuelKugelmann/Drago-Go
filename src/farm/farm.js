@@ -1,7 +1,7 @@
 // "Drachenacker": the small farm behind the garden. In the beds the child sows, waters, weeds and harvests together with a dragon; at every work the dragon asks what
 // belongs to it (data/nature.js) or something of its own subject. What a bed wants is seen in the bed itself. Rules: care/crops.js; the place: place.js.
 import './farm.css';
-import { drawFunkel } from '../adventure/funkel.js';
+import { paintFunkel } from '../adventure/funkel.js';
 import { topScreenLately } from '../back.js';
 import { element } from '../base/dom.js';
 import { build, buildsShown, lacks } from '../care/builds.js';
@@ -280,7 +280,7 @@ export async function openFarm({ friend, grade }) {
             const picture = Object.assign(element('canvas'), { width: FUNKEL * 3, height: FUNKEL * 2 });
             spot.append(picture);
             spot.style.setProperty('--dragon-floor', '80%'); // it hovers a little
-            drawFunkel(picture.getContext('2d'), FUNKEL * 1.5, FUNKEL, FUNKEL * 0.48);
+            paintFunkel(picture, FUNKEL * 1.5, FUNKEL, FUNKEL * 0.48);
             loop = createLoop((at) => { place?.painted(at); return place?.moves() ? QUICK_MS : STAR_MS; }, () => topScreenLately() !== screen);
             loop.start();
         }
