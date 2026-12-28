@@ -123,7 +123,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             const plain = asking ? frameFor({ width, height, top: named() }) : frame;
             frame.wished = { unit: plain.unit, window: plain.window, row: wishedRow({ width, height, feet: plain.y }) };
             standLive(holder, frame);
-            standOn(place, frame.y);
+            standOn(place, frame);
             stage?.fit(frame);
             lay();
         }

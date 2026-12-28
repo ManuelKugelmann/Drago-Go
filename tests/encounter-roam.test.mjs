@@ -1,7 +1,7 @@
 // What a dragon does in the meeting place, and how the place lies on the screen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TALL, betweenFrames, frameFor, hang } from '../src/encounter/frame.js';
+import { TALL, betweenFrames, frameFor, hang, isWide } from '../src/encounter/frame.js';
 import { hangBubble } from '../src/encounter/lay.js';
 import { lightOf, weathered } from '../src/encounter/light.js';
 import { FAIR, WEATHERS } from '../src/map/weather.js';
@@ -11,6 +11,7 @@ import { facingOn } from '../src/scene3d/facing.js';
 import { existsSync } from 'node:fs';
 import { LIGHTS } from '../src/data/light.js';
 import { MEETING_LINES, PLACES } from '../src/data/meetings.js';
+import { SCENES } from '../src/data/scenes.js';
 
 const chances = (...values) => () => values.shift() ?? 0.5;
 const SOME = [0, 0.1, 0.29, 0.31, 0.5, 0.59, 0.61, 0.8, 0.99];
@@ -111,6 +112,37 @@ test('the bubble hangs over the head, stays on the screen and beside the answers
     assert.equal(hung({ x: 350 }).middle, 202, 'under the answers');
     assert.equal(hung({ x: 180, height: 420 }).top, 60, 'on the name');
     for (const x of [0, 90, 360]) assert.ok(hung({ x }).tail >= 24 && hung({ x }).tail <= 264, 'the tail left the bubble');
+});
+
+test('the flat painting moves sideways to level ground, a little larger at most, or stays where it hung', () => {
+    const plain = ({ off, ...at }) => at;
+    for (const [width, height] of [[246, 437], [390, 780], [568, 320], [780, 360], [1024, 600], [1180, 800], [1920, 1080]]) {
+        for (const panel of [null, isWide(width, height) ? { width: width * 0.45, height } : { width, height: height * 0.35 }]) {
+            const { x, y: feet } = frameFor({ width, height, panel }), usual = hang({ width, height, feet, floor: 0.6 });
+            assert.deepEqual(plain(hang({ width, height, feet, floor: 0.6, x })), plain(usual), 'without level ground named it hangs in the middle');
+            for (const level of [[[0.34, 0.6]], [[0.48, 0.68]], [[0.05, 0.1], [0.9, 0.95]], [[0, 1]]]) {
+                const { off, ...at } = hang({ width, height, feet, floor: 0.6, x, level }), under = (x - at.left) / at.width, where = `${width}x${height} ${JSON.stringify(level)}`;
+                assert.ok(at.left <= 0 && at.left + at.width >= width && at.top <= 0 && at.top + at.height >= height, `${where}: a gap`);
+                assert.ok(Math.abs((feet - at.top) / at.height - 0.64) < 1e-9, `${where}: the feet left the ground`);
+                assert.ok(at.width <= usual.width * 1.15 + 1e-9, `${where}: too large`);
+                if (off) assert.deepEqual(at, plain(usual), `${where}: moved though nothing is gained`);
+                else assert.ok(level.some(([from, to]) => under >= from - 1e-9 && under <= to + 1e-9), `${where}: ${under} is not level`);
+            }
+        }
+    }
+    const wide = frameFor({ width: 1180, height: 800, panel: { width: 560, height: 800 } }), at = (level) => hang({ width: 1180, height: 800, feet: wide.y, floor: 0.7, x: wide.x, level });
+    assert.equal(at(SCENES.water.level).off, false, 'beside the answers the pond can be moved');
+    assert.equal(at(SCENES.forest.level).off, true, 'the way through the forest is too far off: a stone lies there');
+});
+
+test('the scenes name level ground and a stone in a way the scene understands', () => {
+    for (const [id, { floor, before, level, stone, washed }] of Object.entries(SCENES)) {
+        if (before !== undefined) assert.ok(before > floor && before < 0.9, `${id}: before`);
+        for (const [from, to] of level ?? []) assert.ok(from >= 0 && from < to && to <= 1, `${id}: level`);
+        assert.ok([undefined, 'always', 'unlevel'].includes(stone), `${id}: stone`);
+        if (stone === 'unlevel') assert.ok(level, `${id}: a stone for unlevel ground, but no level ground named`);
+        if (washed) assert.ok(stone, `${id}: water without a stone`);
+    }
 });
 
 test('the flat painting covers every screen, with its ground under the feet', () => {
