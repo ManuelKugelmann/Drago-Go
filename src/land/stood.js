@@ -42,7 +42,7 @@ export function picturesBox(things, spotOf) {
 
 /** A thing as it lies in the row of what is held: all of its picture on a small canvas of its own. */
 export function smallThing(kind, size = 44) {
-    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), sharp = Math.min(window.devicePixelRatio || 1, 2);
+    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), sharp = 2; // enough for a row shown larger in a large window
     canvas.width = canvas.height = Math.round(size * sharp);
     fetchThing(kind, LAND_THINGS[kind].looks[0]).then((image) => {
         const by = (canvas.width - 2 * sharp) / Math.max(image.width, image.height), wide = image.width * by, high = image.height * by;

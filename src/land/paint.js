@@ -66,7 +66,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
     const painted = createPainted({ light: light.things, changed }), stood = createStood({ light: light.things, changed });
     const corners = new WeakMap(); // a clod's corner -> where it is pushed to: the clods round it share it, and every picture asks for it again
     let shown = null; // the land of the last picture: what a point of the canvas means follows from what is drawn there
-    let wide = 0, high = 0, left = 0, top = 0, near = 1; // of the window, px as the land is drawn; where the land's nought lies in it; near: how large the land is seen, 1 or less
+    let wide = 0, high = 0, left = 0, top = 0, near = 1; // of the window, px as the land is drawn; where the land's nought lies in it; near: how large the land is seen: less than 1 from far, more in a large window
 
     /** Where a corner of the half grid is pushed to, in cells. */
     function knot(i, j) {
@@ -123,7 +123,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
     }
 
     function fit(view) {
-        near = view.near ?? 1;
+        near = (view.near ?? 1) * (view.grow ?? 1); // a large window shows all of it larger, in the same way
         if (knots.size > KNOTS_KEPT) knots.clear(); // between two pictures, never within one
         const sharp = Math.min(window.devicePixelRatio || 1, SHARP[fidelity()]), ratio = sharp * near;
         wide = canvas.clientWidth / near; // seen from far the window holds more of the land: all is drawn as ever, only smaller

@@ -36,6 +36,7 @@ import { openingView } from './opening.js';
 import { windowOf } from './roam.js';
 import { skyline, skyPath } from './skyline.js';
 import { createGround } from './ground.js';
+import { landGrowth } from './grow.js';
 import { createHeld } from './held.js';
 import { createPainter } from './paint.js';
 import { createPrice } from './price.js';
@@ -74,8 +75,12 @@ export async function openLand({ friend, grade }) {
         const time = daytime(new Date().getHours()), sky = skyOutside(), light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky); // in snow the hour's light is cool, as in the garden
         lightSigns(screen, time);
         hangLights(screen, { dragon: light.dragon });
-        const view = { x: 0, y: 0, near: 1 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light, snowLight: weathered(winterLight(time), sky).place, changed: () => show() });
-        const companion = createCompanion(screen, friend, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.footOf, nearOf: () => view.near, start: { x: START, y: ground.lawnAt(START) - 1 },
+        // near: 1, or less while the land is seen from far; grow: how many times larger a large window shows all of it (grow.js)
+        const view = { x: 0, y: 0, near: 1, grow: 1 }, cell = (near = view.near) => CELL * near * view.grow; // px of a cell on the screen
+        const grow = () => { view.grow = landGrowth(window.innerWidth, window.innerHeight); screen.style.setProperty('--grow', view.grow); };
+        grow();
+        const painter = createPainter(canvas, { ground, seed: land.seed, time, light, snowLight: weathered(winterLight(time), sky).place, changed: () => show() });
+        const companion = createCompanion(screen, friend, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.footOf, nearOf: () => view.near * view.grow, far: () => view.near < 1, start: { x: START, y: ground.lawnAt(START) - 1 },
             seenIn: (x, y) => (y >= ground.lawnAt(x) ? { name: SEEN_IN.below, much: 1 } : { name: SEEN_IN.above, much: LIGHTS[time].thrown }) });
         const purse = createPurse({ host: screen, sign }), signs = () => sign.getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);
@@ -121,7 +126,7 @@ export async function openLand({ friend, grade }) {
             if (!asked) return;
             const cells = asked.lump?.cells ?? asked.plan.sets, xs = cells.map(([x]) => x), ys = cells.map(([, y]) => y);
             const [x, foot] = painter.spotOf((Math.min(...xs) + Math.max(...xs) + 1) / 2, Math.max(...ys) + 1), [, top] = painter.spotOf(xs[0], Math.min(...ys));
-            const over = asked.things ? (companion.tall + 0.4) * CELL * view.near : 0; // low things: the bubble hangs over the head of the dragon that stands beside them
+            const over = asked.things ? (companion.tall + 0.4) * cell() : 0; // low things: the bubble hangs over the head of the dragon that stands beside them
             ask.place({ x, y: foot, height: Math.max(foot - top, over) }, header.offsetHeight + 30);
         }
         /** Where the dragon may stand to be seen: under the name and the purse and over the row of things; where that leaves it no place, anywhere in the window. */
@@ -302,11 +307,11 @@ export async function openLand({ friend, grade }) {
         }
         /** How far up and down the land may be moved: near, as far as can be built; from far, so that there is always land in the window. */
         function kept(y, near) {
-            const { least, most } = near < 1 ? farReach({ high: canvas.clientHeight, things: held.node.getBoundingClientRect().top - canvas.getBoundingClientRect().top, cell: CELL * near }) : { least: -LAND.up, most: LAND.down };
+            const { least, most } = near < 1 ? farReach({ high: canvas.clientHeight, things: held.node.getBoundingClientRect().top - canvas.getBoundingClientRect().top, cell: cell(near) }) : { least: -LAND.up, most: LAND.down };
             return Math.max(least, Math.min(most, y));
         }
         function move(dx, dy) {
-            const across = dx / (CELL * view.near), down = dy / (CELL * view.near);
+            const across = dx / cell(), down = dy / cell();
             if (flight) { // while the land steps back or comes near, the whole flight goes along with the fingers
                 for (const at of [flight.from, flight.to]) { at.x -= across; at.y -= down; }
                 flight.to.y = kept(flight.to.y, flight.to.near);
@@ -320,11 +325,11 @@ export async function openLand({ friend, grade }) {
         }
         /** An arrow key: with the open hand the land goes along; else a frame goes from cell to cell, and with the shift key it drags. */
         function step([dx, dy], more) {
-            if (roams()) return move(-dx * CELL, -dy * CELL);
+            if (roams()) return move(-dx * CELL * view.grow, -dy * CELL * view.grow);
             frame ??= painter.cellOf(canvas.clientWidth / 2, canvas.clientHeight / 2);
             anchor = more ? anchor ?? frame : null;
             frame = [frame[0] + dx, Math.max(-LAND.up, Math.min(LAND.down, frame[1] + dy))];
-            const [px, py] = painter.spotOf(frame[0] + 0.5, frame[1] + 0.5), rim = CELL * 1.5; // the land goes along before the frame leaves the window
+            const [px, py] = painter.spotOf(frame[0] + 0.5, frame[1] + 0.5), rim = cell() * 1.5; // the land goes along before the frame leaves the window
             move(Math.min(0, canvas.clientWidth - rim - px) + Math.max(0, rim - px), Math.min(0, canvas.clientHeight - rim * 2 - py) + Math.max(0, rim * 2 - py));
             preview(anchor ?? frame, frame);
         }
@@ -342,7 +347,7 @@ export async function openLand({ friend, grade }) {
             glide(name === 'spyglass');
             hint?.();
             if (LAND_THINGS[name]) { // what it costs is seen as soon as it is held: pale, where there is room for it beside the dragon
-                const middle = painter.cellOf(canvas.clientWidth / 2, canvas.clientHeight / 2), reach = Math.floor(canvas.clientWidth / CELL / 2) - 1, half = Math.ceil(companion.wide / 2);
+                const middle = painter.cellOf(canvas.clientWidth / 2, canvas.clientHeight / 2), reach = Math.floor(canvas.clientWidth / cell(1) / 2) - 1, half = Math.ceil(companion.wide / 2);
                 const free = (!LAND_THINGS[name].plank && freePlace(ground, land, name, middle, reach, [companion.where() - half, companion.where() + half])) || middle;
                 preview(free, free);
             }
@@ -384,11 +389,11 @@ export async function openLand({ friend, grade }) {
             });
             hint();
         }
-        const dry = letFall(canvas, sky, () => topScreenLately() !== screen), watcher = new ResizeObserver(() => { point(); show(); follows(); }), falling = screen.querySelector('.encounter-falling');
+        const dry = letFall(canvas, sky, () => topScreenLately() !== screen), watcher = new ResizeObserver(() => { grow(); point(); show(); follows(); }), falling = screen.querySelector('.encounter-falling');
         watcher.observe(screen);
         if (!stored) update('land', null, () => land).catch(warn); // the land is the same one at the next visit, even if nothing was changed
         // in a low window the land lies lower and aside, so that the dragon stands clear of the name and the purse
-        Object.assign(view, openingView({ wide: canvas.clientWidth, high: canvas.clientHeight, signs: signs(), things: held.node.getBoundingClientRect().top, dragon: { x: companion.column, tall: companion.tall, wide: companion.wide } }));
+        Object.assign(view, openingView({ wide: canvas.clientWidth, high: canvas.clientHeight, signs: signs(), things: held.node.getBoundingClientRect().top, dragon: { x: companion.column, tall: companion.tall, wide: companion.wide }, cell: cell(1) }));
         loop.start();
         appear(screen, null);
         canvas.focus({ preventScroll: true });

@@ -21,14 +21,14 @@ const STAR = { size: 24, floor: 0.8, tall: 1, pace: 5 }; // Funkel: px from its 
  * host: the land's screen; friend: the dragon that goes along, with its growth, or null. what(x, y): 'ground', 'open' or 'air' (roam.js);
  * rise(x, y): cells its feet stand higher than the ground at x (not a whole column) in the row y: on the planks of a bridge;
  * seenIn(x, y): { name, much } of the place whose colours lie on it in that cell (mountDragon's place);
- * spotOf(x, y): where a point of the land is on the screen, px; nearOf(): how large the land is seen, 1 or less; start: { x, y } the cell it is in at first (it finds the nearest place with room).
+ * spotOf(x, y): where a point of the land is on the screen, px; nearOf(): how large the land is seen (less from far, more in a large window); far(): whether it is seen from far; start: { x, y } the cell it is in at first (it finds the nearest place with room).
  * -> { place(): puts it where the land is now, beside(cells, windows): it comes to what was worked at, as far as that is in sight,
  *      sight(windows): it comes into the first of the windows that has a place for it (each of roam.js windowOf), settle(): the land around it has changed,
  *      feel(action): of mountDragon, tall, wide: cells it takes, column: where it is at first, where(): its column now,
  *      under(x, y): whether its own shape lies under that point of the window (not the ground beside it, not Funkel, not while it walks or is seen from far),
  *      stroked(element, quiet): from now on it feels a finger that comes down on `element`, which lies over it (mountDragon's feel), leave() }
  */
-export function createCompanion(host, friend, { what, spotOf, nearOf, start, rise = () => 0, seenIn = () => null }) {
+export function createCompanion(host, friend, { what, spotOf, nearOf, far = () => false, start, rise = () => 0, seenIn = () => null }) {
     const node = element('div', 'land-dragon');
     let live = null, colours = '';
     try { if (friend) live = mountDragon(node, friend, { mood: 'happy', growth: friend.growth, ground: true, look: 'child', lively: true }); } catch (error) { console.warn(error); }
@@ -45,7 +45,7 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, start, ris
 
     let at = settled(what, start, tall), seen = { x: at.x, y: at.y, lift: 0 }, legs = [], began = 0, frame = 0, walks = false; // at: where it is going; seen: where it is drawn
     function place() {
-        const [x, y] = spotOf(seen.x + 0.5, seen.y + 1), by = nearOf(); // seen from far it is small as everything
+        const [x, y] = spotOf(seen.x + 0.5, seen.y + 1), by = nearOf(); // as small or as large as everything
         node.style.transform = `translate(${(x - (wide / 2) * by).toFixed(1)}px, ${(y - (floor * high + (seen.lift + rise(seen.x + 0.5, Math.round(seen.y))) * CELL_PX) * by).toFixed(1)}px)${by === 1 ? '' : ` scale(${by.toFixed(3)})`}`;
     }
     /** Where it has come to, the colours of that place lie on it: the meadow's on the lawn, the earth's in a tunnel. */
@@ -104,7 +104,7 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, start, ris
         sight(windows) { const next = seenFrom(at, windows); if (next !== at) go([next]); },
         settle() { const next = settled(what, at, tall); if (next !== at) go([next]); },
         feel: (action, options) => live?.action(action, options),
-        under(x, y) { const picture = live && !walks && nearOf() === 1 ? node.querySelector('canvas') : null; return Boolean(picture) && touched(picture, picture.getBoundingClientRect(), x, y, MISS); },
+        under(x, y) { const picture = live && !walks && !far() ? node.querySelector('canvas') : null; return Boolean(picture) && touched(picture, picture.getBoundingClientRect(), x, y, MISS); },
         stroked(element, quiet) { live?.feel(element, undefined, { quiet: () => walks || quiet() }); },
         leave() { cancelAnimationFrame(frame); live?.destroy(); node.remove(); },
     };
