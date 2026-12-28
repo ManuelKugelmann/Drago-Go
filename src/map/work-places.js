@@ -27,12 +27,12 @@ export async function createWorks({ toast, reach, walkTo, askAt, grade }) {
     };
     const stateAt = ({ id }) => stateOf(book, id);
 
-    async function put(pen, { art, x, y, wide, cut = [0, 0, 1, 1] }, strength = 1) {
+    async function put(pen, { art, x, y, wide }, strength = 1) {
         const picture = await painted(art);
         if (!picture) return;
-        const { naturalWidth: w, naturalHeight: h } = picture, [left, top, cw, ch] = cut, width = wide * PX, height = (width * h * ch) / (w * cw);
+        const width = wide * PX, height = (width * picture.naturalHeight) / picture.naturalWidth;
         pen.globalAlpha = strength;
-        pen.drawImage(picture, left * w, top * h, cw * w, ch * h, x * PX - width / 2, y * PX - height, width, height);
+        pen.drawImage(picture, x * PX - width / 2, y * PX - height, width, height);
         pen.globalAlpha = 1;
     }
     /** The board beside it: the materials of the next step, and how many of each. */

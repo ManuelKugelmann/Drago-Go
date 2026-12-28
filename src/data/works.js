@@ -3,7 +3,7 @@
 // ground: what is there from the start; steps: what is built, one after the other: part: its pictures; whom: for what something is missing; price: of what is gathered (care/materials.js); hello: the dragon before its questions;
 // done: when it stands; sums: which of data/workSums.js are asked there.
 // lights: what glows there when it is dark outside, { x, y, r }: shares of the picture.
-// Pictures: { art: public/art/<art>.webp, x: the middle, y: the foot, wide: shares of the whole picture, cut: [left, top, wide, high] shares of the painting }
+// Pictures: { art: public/art/<art>.webp, x: the middle, y: the foot, wide: shares of the whole picture }. Those in public/art/works/ fit over the tree at its own place and size (scripts/join-treehouse.py).
 export const WORKS = {
     forest: {
         name: 'Baumhaus', at: [302, -214], scene: 'forest',
@@ -11,11 +11,11 @@ export const WORKS = {
         stands: 'Das Baumhaus steht! Hier treffen sich jetzt gern Walddrachen.',
         ground: [{ art: 'garden/things/tree-green', x: 0.5, y: 0.93, wide: 0.94 }],
         steps: [
-            { part: [{ art: 'garden/things/ladder-wood', x: 0.41, y: 0.94, wide: 0.096 }], whom: 'die Leiter', price: { wood: 6 }, sums: 'ladder', hello: 'Wir bauen die Leiter! Was brauchen wir alles?', done: 'Die Leiter steht! Jetzt fehlt noch das Haus.' },
-            { part: [{ art: 'garden/things/house-green', x: 0.5, y: 0.56, wide: 0.44 }], whom: 'das Haus', price: { wood: 8, fibre: 4 }, sums: 'house', lights: [{ x: 0.403, y: 0.429, r: 0.055 }, { x: 0.598, y: 0.429, r: 0.055 }], hello: 'Jetzt kommt das Haus dran! Rechnest du mit?', done: 'Das Haus ist fertig! Jetzt fehlen noch Lampe und Fahne.' },
+            { part: [{ art: 'works/forest-ladder', x: 0.5, y: 0.93, wide: 0.94 }], whom: 'die Leiter', price: { wood: 6 }, sums: 'ladder', hello: 'Wir bauen die Leiter! Was brauchen wir alles?', done: 'Die Leiter steht! Jetzt fehlt noch das Haus.' },
+            { part: [{ art: 'works/forest-house', x: 0.5, y: 0.93, wide: 0.94 }], whom: 'das Haus', price: { wood: 8, fibre: 4 }, sums: 'house', lights: [{ x: 0.407, y: 0.428, r: 0.055 }, { x: 0.593, y: 0.428, r: 0.055 }], hello: 'Jetzt kommt das Haus dran! Rechnest du mit?', done: 'Das Haus ist fertig! Jetzt fehlen noch Lampe und Fahne.' },
             {
-                part: [{ art: 'garden/things/flag-star', x: 0.66, y: 0.185, wide: 0.075 }, { art: 'garden/things/lantern-yellow', x: 0.31, y: 0.55, wide: 0.085, cut: [0.53, 0.1, 0.27, 0.52] }],
-                lights: [{ x: 0.336, y: 0.458, r: 0.12 }],
+                part: [{ art: 'works/forest-lamp', x: 0.5, y: 0.93, wide: 0.94 }],
+                lights: [{ x: 0.664, y: 0.615, r: 0.12 }],
                 whom: 'Lampe und Fahne', price: { crystal: 3, fibre: 2 }, sums: 'lamp', hello: 'Noch Lampe und Fahne! Hilfst du mir dabei?', done: 'Die Lampe leuchtet, und die Fahne weht!',
             },
         ],
