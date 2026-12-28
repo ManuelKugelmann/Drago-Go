@@ -3,14 +3,16 @@ import { test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { BEDS, CROPS, FALLOW, WEED } from '../src/data/crops.js';
 import { BUILDS } from '../src/data/farmBuilds.js';
-import { FIELD_PLANTS, WINTER_PLANTS } from '../src/data/farmland.js';
+import { FIELDS } from '../src/data/farmFields.js';
+import { FIELD_PLANTS, WINTER_PLANTS, inWinter } from '../src/data/farmland.js';
 import { RUBBLE } from '../src/data/rubble.js';
 import { FARM, growsLine } from '../src/data/farmWords.js';
 import { EYE, HILL, TALL } from '../src/data/schoolway.js';
-import { bedMesh, heapAt } from '../src/farm/bed.js';
+import { bedMesh, edgeMeshes, heapAt, roomOf, spotIn } from '../src/farm/bed.js';
 import { beesAt } from '../src/farm/bees.js';
 import { flatBed } from '../src/farm/flat.js';
-import { basketAt, bedsIn, plantsIn, signsApart, sitesAt } from '../src/farm/layout.js';
+import { rowsBetween, stepOf, stepped, stonesAlong, wallLine } from '../src/farm/ground.js';
+import { basketAt, fieldIn, plantsIn, signsApart, sitesAt } from '../src/farm/layout.js';
 import { pouring, POURED } from '../src/farm/pour.js';
 import { hill } from '../src/scene3d/ground.js';
 
@@ -19,29 +21,59 @@ const LOW = 480, FINGER = 48;
 const seenIn = ([wide, high]) => { const { top, bottom } = high <= LOW ? TALL.low : TALL.high, unit = high / (top - bottom); return { unit, left: -wide / 2 / unit, right: wide / 2 / unit, low: high <= LOW }; };
 const enlarge = (z) => EYE[2] / (EYE[2] - z);
 
-test('in every window the beds lie side by side, inside it, and are large enough for a finger', () => {
+const roomsIn = (beds) => beds.map((bed, i) => roomOf(bed, i + 1));
+const inRoom = ({ left, right, back, front }, x, z, air = 0) => x > left - air && x < right + air && z > back - air && z < front + air;
+
+test('in every window the beds lie side by side, inside it, clear of the walls, and are large enough for a finger', () => {
     for (const size of WINDOWS) {
-        const seen = seenIn(size), beds = bedsIn(seen, seen.low);
+        const seen = seenIn(size), { beds, steps, path } = fieldIn(seen, seen.low), rooms = roomsIn(beds);
         assert.equal(beds.length, BEDS.length);
-        for (const { x, z, wide, deep } of beds) {
-            const more = enlarge(z);
-            assert.ok((x - wide / 2) * more > seen.left - 0.1 && (x + wide / 2) * more < seen.right + 0.1, `${size}: ${x}`);
-            assert.ok(wide * more * seen.unit >= FINGER, `${size}: narrow`);
-            assert.ok(deep > 0.8, `${size}: ${deep}`);
-            for (const plant of FIELD_PLANTS) assert.ok(Math.abs(plant.x - x) > wide / 2 + 0.1 || Math.abs(plant.z - z) > deep / 2 + 0.1, `${size}: ${plant.art} at ${plant.x} stands in a bed`);
-        }
-        beds.forEach((a, i) => beds.slice(i + 1).forEach((b) => assert.ok(Math.abs(a.x - b.x) > (a.wide + b.wide) / 2 || Math.abs(a.z - b.z) > (a.deep + b.deep) / 2, `${size}: two beds in one place`)));
-        for (const { stand: [x, z] } of beds) assert.ok(Math.abs(x) * enlarge(z) < seen.right - 0.2 && beds.every((bed) => Math.abs(x - bed.x) > bed.wide * 0.4 || Math.abs(z - bed.z) > bed.deep * 0.5), `${size}: the dragon`);
+        rooms.forEach((room, i) => {
+            const { left, right, back, front } = room, more = enlarge(front);
+            assert.ok(left * more > seen.left - 0.15 && right * more < seen.right + 0.15, `${size}: bed ${i} from ${left} to ${right}`);
+            assert.ok((right - left) * more * seen.unit >= FINGER, `${size}: narrow`);
+            for (const plant of FIELD_PLANTS) assert.ok(!inRoom(room, plant.x, plant.z, 0.1), `${size}: ${plant.art} at ${plant.x} stands in bed ${i}`);
+            for (const { at, high } of steps) for (let x = left; x <= right; x += 0.1) assert.ok(high(x) < 0.02 || at(x) > front || at(x) - 0.12 < back, `${size}: a wall runs through bed ${i} at ${x}`);
+            assert.ok(path.filter(([x, z]) => inRoom(room, x, z)).length === 0, `${size}: the path runs into bed ${i}`);
+        });
+        rooms.forEach((a, i) => rooms.slice(i + 1).forEach((b, k) => assert.ok(a.right < b.left + 0.02 || b.right < a.left + 0.02 || a.front < b.back || b.front < a.back, `${size}: beds ${i} and ${i + 1 + k} in one place`)));
+        for (const { stand: [x, z] } of beds) assert.ok(Math.abs(x) * enlarge(z) < seen.right - 0.2 && beds.every((bed) => Math.abs(x - bed.x) > bed.wide * 0.4 || Math.abs(z - bed.z) > bed.deep * 0.5), `${size}: the dragon at ${x} ${z}`);
         const [bx, bz] = basketAt(seen, beds);
         assert.ok(bx * enlarge(bz) < seen.right, `${size}: basket`);
-        for (const { x, z, wide, deep } of beds) assert.ok(Math.abs(bx - x) > wide / 2 || Math.abs(bz - z) > deep / 2 - 0.35, `${size}: the basket stands in a bed`);
+        rooms.forEach((room, i) => assert.ok(!inRoom({ ...room, front: room.front - 0.35 }, bx, bz), `${size}: the basket stands in bed ${i}`));
     }
+});
+
+test('no two beds of a field are alike, and they lie in no rows', () => {
+    for (const { beds, tufts } of Object.values(FIELDS)) {
+        assert.equal(new Set(beds.map(({ wide, deep, bend = 0, round }) => `${wide} ${deep} ${bend} ${round}`)).size, beds.length);
+        assert.ok(beds.some(({ edged }) => edged) && beds.some(({ bend }) => bend > 0) && beds.some(({ bend }) => bend < 0));
+        for (const { art } of [...tufts, ...inWinter(tufts)]) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
+    }
+});
+
+test('a step lifts the ground behind its wall and runs out where the wall ends; the crest stays where it is', () => {
+    const height = hill(HILL), step = stepOf({ z: -1, high: 0.6, sway: [0.1, 1, 0], from: -2, to: 2 }), ground = stepped(height, [step]);
+    const at = step.at(0), rise = (one, x) => one(x, step.at(x) - 0.12) - one(x, step.at(x));
+    assert.ok(rise(ground, 0) - rise(height, 0) > 0.5);
+    assert.ok(rise(ground, 3) - rise(height, 3) < 0.01, 'no step beside the wall');
+    assert.ok(Math.abs(ground(0, HILL.crest) - height(0, HILL.crest)) < 1e-9 && Math.abs(ground(0, 3) - height(0, 3)) < 1e-9);
+    const rows = rowsBetween([step], { near: 4.5, far: -13, step: 0.4 });
+    for (const x of [-3, 0, 1.3]) {
+        const list = rows(x);
+        assert.equal(list.length, rows(0).length);
+        assert.ok(list.every((z, i) => !i || z < list[i - 1]) && list.some((z) => Math.abs(z - step.at(x)) < 1e-9) && list.some((z) => Math.abs(z - step.at(x) + 0.12) < 1e-9), 'one row at its foot, one on top');
+    }
+    const line = wallLine(ground, step, -4, 4), middle = line.find(({ x }) => Math.abs(x) < 0.11), { positions, uvs, colors } = stonesAlong(line, { tall: 0.9, long: 6 });
+    assert.ok(middle.top > ground(0, at - 0.12) && middle.top < ground(0, at - 0.12) + 0.15);
+    assert.ok(line[0].top < ground(line[0].x, line[0].z), 'under the grass where it has run out');
+    assert.ok(positions.length / 3 === uvs.length / 2 && positions.length / 3 === colors.length / 4 && [...positions, ...uvs, ...colors].every(Number.isFinite));
 });
 
 test('what is built stands behind the beds or before them, inside every window, side by side, and the dragon beside it', () => {
     const wideOf = ({ high }) => high * 0.5; // half of it: none is wider than high by much
     for (const size of WINDOWS) {
-        const seen = seenIn(size), beds = bedsIn(seen, seen.low), basket = basketAt(seen, beds), [bx] = basket, { behind, places } = sitesAt(seen, seen.low, basket);
+        const seen = seenIn(size), { beds } = fieldIn(seen, seen.low), basket = basketAt(seen, beds), [bx] = basket, { behind, places } = sitesAt(seen, seen.low, basket);
         assert.equal(behind, !seen.low);
         places.forEach(({ x, z, size: part, stand }, i) => {
             const more = enlarge(z), half = wideOf(Object.values(BUILDS)[i]) * part;
@@ -63,11 +95,13 @@ test('the bees fly near their hive and come back to it', () => {
 });
 
 test('plants stand in their bed, on the heap of earth', () => {
-    const bed = { wide: 1.8, deep: 1.4 };
-    for (const { plants: { count } } of Object.values(CROPS)) for (const seed of [1, 2, 3, 4]) {
-        const all = plantsIn(bed, count, seed);
-        assert.equal(all.length, count[0] + count[1]);
-        for (const { x, z } of all) assert.ok(Math.abs(x) < bed.wide / 2 && Math.abs(z) < bed.deep / 2 && heapAt(0.2, bed, x, z) > 0.05);
+    for (const bed of [{ wide: 1.8, deep: 1.4 }, ...Object.values(FIELDS).flatMap(({ beds }) => beds)]) {
+        const room = roomOf({ ...bed, x: 0, z: 0 });
+        for (const { plants: { count } } of Object.values(CROPS)) for (const seed of [1, 2, 3, 4]) {
+            const all = plantsIn(bed, count, seed);
+            assert.equal(all.length, count[0] + count[1]);
+            for (const { x, z } of all) assert.ok(inRoom(room, x, z) && heapAt(0.2, bed, x, z) > 0.04, `${x} ${z}`);
+        }
     }
     for (const [x, z] of WEED.at) assert.ok(Math.abs(x) < 0.5 && Math.abs(z) < 0.5);
 });
@@ -79,13 +113,25 @@ test('what lies on a bed lies inside it, side by side', () => {
     }
 });
 
-test('the earth lies on the hill and runs out into the grass', () => {
-    const height = hill(HILL), { positions, uvs, colors } = bedMesh(height, { at: [0.5, 1], wide: 1.8, deep: 1.4, high: 0.2, colour: [1, 0.8, 0.6], seed: 2 }), corners = positions.length / 3;
-    assert.ok(corners % 3 === 0 && uvs.length === corners * 2 && colors.length === corners * 4);
-    for (let i = 0; i < corners; i++) {
-        const over = positions[i * 3 + 1] - height(positions[i * 3], positions[i * 3 + 2]), alpha = colors[i * 4 + 3];
-        assert.ok(over > 0 && over < 0.32 && alpha >= 0 && alpha <= 1 && colors.slice(i * 4, i * 4 + 3).every(Number.isFinite));
+test('the earth lies on the hill and runs out into the grass, and its stones stand in the ground', () => {
+    const height = hill(HILL), sound = ({ positions, uvs, colors }) => positions.length / 3 === uvs.length / 2 && positions.length / 3 === colors.length / 4 && [...positions, ...uvs, ...colors].every(Number.isFinite);
+    for (const bed of [{ x: 0.5, z: 1, wide: 1.8, deep: 1.4 }, ...FIELDS.wide.beds]) {
+        const mesh = bedMesh(height, bed, { high: 0.3, colour: [1, 0.8, 0.6], seed: 2 }), { positions, colors } = mesh;
+        assert.ok(sound(mesh));
+        for (let i = 0; i < positions.length / 3; i++) {
+            const over = positions[i * 3 + 1] - height(positions[i * 3], positions[i * 3 + 2]), alpha = colors[i * 4 + 3];
+            assert.ok(over > 0 && over < 0.42 && alpha >= 0 && alpha <= 1);
+        }
+        const { stones, shade } = edgeMeshes(height, bed, { seed: 2, tall: 0.36, long: 4 });
+        assert.ok(sound(stones) && sound(shade));
+        for (let i = 0; i < stones.positions.length / 3; i++) assert.ok(Math.abs(stones.positions[i * 3 + 1] - height(stones.positions[i * 3], stones.positions[i * 3 + 2])) < 0.4);
     }
+});
+
+test('a place in a bent bed is found again', () => {
+    const bed = { x: 0, z: 0, wide: 3, deep: 1.2, bend: -0.3, turn: 0.2 }, middle = spotIn(bed, 0, 0), end = spotIn(bed, 0.5, 0);
+    assert.ok(end.z - Math.tan(0.2) * end.x > middle.z, 'its ends lie nearer to the child than its middle');
+    assert.ok(heapAt(0.3, bed, middle.x, middle.z) > 0.299 && heapAt(0.3, bed, end.x, end.z) < 1e-6);
 });
 
 test('a bed can be drawn by code with everything that grows in it', () => {

@@ -39,11 +39,11 @@ export function seenAt(height, { eye, window }, across, down, farthest = 60) {
     return null;
 }
 
-/** The ground as a net. paint(x, z, normal) -> [r, g, b]; tile: how many units one picture is long. */
-export function groundMesh(height, { left, right, near, far, step = 0.5, tile = 4, paint }) {
-    const columns = Math.ceil((right - left) / step), rows = Math.ceil((near - far) / step), positions = [], uvs = [], colors = [], knots = [];
+/** The ground as a net. paint(x, z, normal) -> [r, g, b]; tile: how many units one picture is long; rowsAt(x): the z of its rows there, from near to far, as many everywhere, where they shall run along something. */
+export function groundMesh(height, { left, right, near, far, step = 0.5, tile = 4, paint, rowsAt = null }) {
+    const columns = Math.ceil((right - left) / step), lines = Array.from({ length: columns + 1 }, (_, c) => rowsAt?.(left + c * step)), rows = lines[0] ? lines[0].length - 1 : Math.ceil((near - far) / step), positions = [], uvs = [], colors = [], knots = [];
     for (let r = 0; r <= rows; r++) for (let c = 0; c <= columns; c++) {
-        const x = left + c * step, z = near - r * step;
+        const x = left + c * step, z = lines[c]?.[r] ?? near - r * step;
         knots.push({ at: [x, height(x, z), z], uv: [x / tile, z / tile], color: [...paint(x, z, facing(height, x, z)), 1] });
     }
     for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {

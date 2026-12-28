@@ -1,5 +1,6 @@
 // The can, the drops and the seeds as pictures in the scene, so that a dragon before the bed stands before them, too. Where they are: pour.js.
 import { sizeOf } from '../unpacked.js';
+import { spotIn } from './bed.js';
 import { pouring, POURED } from './pour.js';
 
 const SIZE = { can: [1.19, 1.19], drop: [0.07, 0.14], seed: [0.075, 0.1] }; // units
@@ -33,8 +34,8 @@ export function createPoured({ stage, floor, can, light }) {
             for (const [id, one] of running) {
                 const seconds = (now - one.since) / 1000, bed = bedOf(id), way = bed.x < 0 ? -1 : 1, all = seconds > POURED ? [] : pouring(one.work, Math.max(0, seconds), bed, way);
                 const keys = all.map(({ what, x, y, z, size }, i) => {
-                    const key = `poured-${id}-${i}`, [wide, high] = SIZE[what], px = bed.x + x, pz = bed.z + z;
-                    stage.sheet(key, { at: [px, floor(bed, x, z) + y, pz], width: way * wide * Math.max(size, 0.02), height: high * Math.max(size, 0.02), picture: pictures(can())[what], onTop: true, shared: true, light });
+                    const key = `poured-${id}-${i}`, [wide, high] = SIZE[what], at = spotIn(bed, x / bed.wide, z / bed.deep), px = bed.x + at.x, pz = bed.z + at.z;
+                    stage.sheet(key, { at: [px, floor(bed, at.x, at.z) + y, pz], width: way * wide * Math.max(size, 0.02), height: high * Math.max(size, 0.02), picture: pictures(can())[what], onTop: true, shared: true, light });
                     return key;
                 });
                 for (const key of one.keys) if (!keys.includes(key)) stage.remove(key);

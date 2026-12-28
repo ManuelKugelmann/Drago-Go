@@ -22,7 +22,8 @@ const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how muc
 const LOW_PX = 480; // a window this low shows only the slope
 const HOP_SECONDS = 0.8;
 
-const height = hill(HILL);
+const NEAR = 4.5, BEYOND = 6; // the ground reaches from here to so far behind the crest
+const smooth = hill(HILL);
 export const blend = (a, b, t) => a.map((one, i) => one + (b[i] - one) * t);
 const painted = ({ low, high, shade }) => (x, z, normal) => {
     const up = Math.max(0, Math.min(1, (3 - z) / (3 - HILL.crest))), light = Math.max(0, normal[0] * -0.45 + normal[1] * 0.8 + normal[2] * 0.4), patch = 1 + 0.07 * Math.sin(x * 1.3 + z * 0.8) + 0.05 * Math.sin(x * 0.5 - z * 1.9);
@@ -50,6 +51,7 @@ function replaced(picture, paint) {
 /**
  * canvas: where it is drawn; light: of the hour and the weather (data/light.js, encounter/light.js); plants: [{ art, x, z, height, built: it does not grow, white: snow is painted on it already }], each gets a look of its own (kit/varied.js); arts: more pictures the scene needs;
  * outside: names of those on which snow lies in winter, like on the plants;
+ * shape(height, seen, low, { near, far }): the hill in another form, laid anew for every size of the window -> { height(x, z), step: of its net, rowsAt: as for groundMesh }; low: only the slope is seen;
  * middle(): px from the left of what the eye stands straight before, else the middle of the window; laid(land): called whenever the window has got its size: now the scene lays its own things; lost(): it cannot be shown any longer.
  * -> null where there is no WebGL or a picture is missing, else {
  *   land                      what laid() gets, see below
@@ -62,7 +64,7 @@ function replaced(picture, paint) {
  * land: { stage, light, shadow: a soft round picture, height(x, z), picture(name), placeAt(x, y): px -> [x, y, z] on the ground, or null, pxOf([x, y, z]) -> { x, y, unit: px of one unit there },
  *         unit(): px of one unit in the plane z = 0, seen(): the window in that plane, enlarge(z): how much larger than there a thing is seen, plant(key, { art, x, z, height, turned }) }
  */
-export async function createHillside(canvas, { light, plants: grown, arts = [], outside = [], middle = null, laid, lost }) {
+export async function createHillside(canvas, { light, plants: grown, arts = [], outside = [], shape = null, middle = null, laid, lost }) {
     const plants = varied(grown), snowy = isWinter(light), meadow = snowy ? SNOW.ground : 'map/ground/meadow', inSnow = (picture) => (snowy ? replaced(picture, (one) => snowOver(one, FAR.part)) : picture);
     const farHere = farFor((TALL.high.top - TALL.high.bottom) * (canvas.clientWidth / Math.max(1, canvas.clientHeight))).art;
     const names = [...new Set([farHere, meadow, ...plants.map((plant) => plant.art), ...arts])];
@@ -82,10 +84,10 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
     stage.forms({ ...FORMS, sun: light.sun });
     stage.light(light.place);
     const size = fitted(canvas), lean = createLean(), shadow = softSpot(snowy ? SNOW.spot : '28 34 16');
-    let seen = null, unitPx = 1, dragon = null, below = 0.09, at = null, tall = 1, walk = null, drawnAt = 0;
+    let height = smooth, seen = null, unitPx = 1, dragon = null, below = 0.09, at = null, tall = 1, walk = null, drawnAt = 0;
 
     const airAt = (x, y, away) => [AIR.left + x * (AIR.right - AIR.left), AIR.top - y * (AIR.top - AIR.bottom), 0].map((one, i) => EYE[i] + ((one - EYE[i]) * away) / EYE[2]);
-    const air = hangInDepth(stage, snowy ? [] : light.motes ? BY_NIGHT : MOVING, { pointAt: airAt, depth: (x, y) => EYE[2] - seenAt(height, { eye: EYE, window: AIR }, x, y)[2], across: (AIR.right - AIR.left) / EYE[2] });
+    const air = hangInDepth(stage, snowy ? [] : light.motes ? BY_NIGHT : MOVING, { pointAt: airAt, depth: (x, y) => EYE[2] - seenAt(smooth, { eye: EYE, window: AIR }, x, y)[2], across: (AIR.right - AIR.left) / EYE[2] });
     const placeAt = (x, y) => seenAt(height, { eye: EYE, window: seen }, x / canvas.clientWidth, y / canvas.clientHeight);
     const enlarge = (z) => EYE[2] / (EYE[2] - z);
     const plant = (key, { art, x, z, height: high, turned }) => {
@@ -94,7 +96,8 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
         stage.sheet(key, { at: [x, y, z], width: ((turned ? -high : high) * w) / h, height: high, below: 0.03, picture, foot: high * (snowy ? 0.05 : 0.09), tufts: !snowy, haze: [0.8, 0.9, 0.94, z < HILL.crest ? 0.16 : 0], shared: true });
     };
     const land = {
-        stage, light, shadow, height, placeAt, enlarge, plant,
+        stage, light, shadow, placeAt, enlarge, plant,
+        height: (x, z) => height(x, z),
         picture: (name) => pictures.get(name),
         pxOf([x, y, z]) { const more = enlarge(z); return { x: (EYE[0] + (x - EYE[0]) * more - seen.left) * unitPx, y: (seen.top - EYE[1] - (y - EYE[1]) * more) * unitPx, unit: unitPx * more }; },
         unit: () => unitPx,
@@ -102,12 +105,13 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
     };
 
     function lay() {
-        const { clientWidth: wide, clientHeight: high } = canvas, { top, bottom } = high <= LOW_PX ? TALL.low : TALL.high;
+        const { clientWidth: wide, clientHeight: high } = canvas, low = high <= LOW_PX, { top, bottom } = low ? TALL.low : TALL.high;
         unitPx = high / (top - bottom);
         const straight = middle?.() ?? wide / 2;
         seen = { left: -straight / unitPx, right: (wide - straight) / unitPx, top, bottom };
-        const reach = Math.max(-seen.left, seen.right) * 2.2 + 2;
-        stage.mesh('ground', groundMesh(height, { left: -reach, right: reach, near: 4.5, far: HILL.crest - 6, paint: painted(snowy ? SNOW : GRASS) }), pictures.get(meadow));
+        const reach = Math.max(-seen.left, seen.right) * 2.2 + 2, far = HILL.crest - BEYOND, form = shape?.(smooth, seen, low, { near: NEAR, far });
+        height = form?.height ?? smooth;
+        stage.mesh('ground', groundMesh(height, { left: -reach, right: reach, near: NEAR, far, step: form?.step, rowsAt: form?.rowsAt, paint: painted(snowy ? SNOW : GRASS) }), pictures.get(meadow));
         layFar();
         plants.forEach((one, i) => plant(`plant${i}`, one));
         laid(land);

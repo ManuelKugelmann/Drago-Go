@@ -1,36 +1,30 @@
 // Where the beds lie on the hill, for every shape of window. Pure: numbers of the hill's own world (data/schoolway.js) in and out.
 import { BUILDS } from '../data/farmBuilds.js';
+import { FIELDS } from '../data/farmFields.js';
 import { EYE } from '../data/schoolway.js';
+import { spotIn } from './bed.js';
+import { stepOf } from './ground.js';
 
-const GAP = { near: 0.32, wide: 0.6 }, EDGE = 0.14; // between two beds in a narrow and in a wide window, and beside the outer ones
-const MOST_WIDE = { near: 2.1, wide: 2.7 }, LEAST_WIDE = 1.2, DEEP = 0.8; // units; how deep a bed is against its width
-const FROM_WIDE = 9, ASIDE = 1.5; // units; so much room the dragon takes beside the outer beds of a wide window
-/** z of the rows, the nearest last. An upright window has three rows of two, a wide one two of three; seen from a phone held sideways all lie beside each other, if there is room. */
-const UPRIGHT = [-1.1, 1.7], WIDE = [-2.1, 1], LOW = [1.1], LANE = 1.05;
-/** Row and column of every bed of data/crops.js, by the number of columns: the two that are not cleared yet lie behind or aside. */
-const PLACES = { 2: [[1, 0], [1, 1], [2, 0], [2, 1], [0, 0], [0, 1]], 3: [[0, 0], [0, 1], [1, 0], [1, 1], [0, 2], [1, 2]], 6: [0, 1, 2, 3, 4, 5].map((column) => [0, column]) };
+const FROM_WIDE = 9, LEAST_WIDE = 1.2, ASIDE = 1.5, BEFORE = 2.9; // units: from here on a window is wide; the narrowest bed a finger hits in a low one; so much room the dragon takes beside the outer beds; z where it stands in a low window
 const BASKET_Z = { corner: 3.1, beside: 1.6 };
 
 const FRONT = { z: 3.3, apart: 2.3, size: 0.56, stand: 2.5 }, HALF_DRAGON = 0.6; // where things are built in a low window, smaller, for they are nearer than anything else
 
 const enlarge = (z) => EYE[2] / (EYE[2] - z);
 
-/** seen: the window in the plane z = 0 { left, right }; low: a phone held sideways.
- *  -> [{ x, z, wide, deep, stand: [x, z] }] in the order of the beds; stand: where the dragon works at this bed. On the lane before the nearest row in an upright window,
- *  beside the outer beds in a wide one, before all beds in a low one: the question hangs over what lies behind it. */
-export function bedsIn(seen, low) {
-    const across = seen.right - seen.left, wider = across > FROM_WIDE, gap = wider ? GAP.wide : GAP.near, most = wider ? MOST_WIDE.wide : MOST_WIDE.near;
-    const wideIn = (columns, near, aside) => Math.min(most, (across / enlarge(near) - 2 * (EDGE + aside) - (columns - 1) * gap) / columns);
-    const columns = !wider ? 2 : low && wideIn(6, LOW[0], 0) >= LEAST_WIDE ? 6 : 3, near = { 2: UPRIGHT, 3: WIDE, 6: LOW }[columns].at(-1);
-    const wide = wideIn(columns, near, wider && !low ? ASIDE : 0), deep = wide * DEEP, rows = { 2: [UPRIGHT[0] - deep - LANE, ...UPRIGHT], 3: WIDE, 6: LOW }[columns];
-    const before = near + deep * 0.5 + 0.8, edge = seen.right / enlarge(before) - 0.95;
-    return PLACES[columns].map(([row, column], i) => {
-        const place = column - (columns - 1) / 2, x = place * (wide + gap) + Math.sin(i * 2.3) * 0.05, z = rows[row] + Math.sin(i * 1.7 + 1) * 0.08;
-        const inFront = z + deep * 0.5 + 0.3, behind = z - deep * 0.5 - 0.42;
-        const stand = low ? [Math.max(-edge, Math.min(edge, x - wide * 0.2)), before] : !wider ? (row === 2 ? [x, behind] : [x * 0.4, UPRIGHT[0] + deep * 0.5 + 0.3])
-            : place ? [x + Math.sign(place) * (wide * 0.5 + 0.85), z] : [x - (wide + gap) / 2, row ? behind : inFront];
-        return { x, z, wide, deep, stand };
-    });
+/** seen: the window in the plane z = 0 { left, right }; low: a phone held sideways. -> { beds, path, tufts: as in data/farmFields.js, steps: as stepOf of ground.js } for just this window */
+export function fieldIn(seen, low) {
+    const across = seen.right - seen.left, share = (field) => Math.min(field.most, across / field.across), narrowest = Math.min(...FIELDS.low.beds.map(({ wide }) => wide)) * share(FIELDS.low);
+    const field = across <= FROM_WIDE ? FIELDS.upright : low && narrowest >= LEAST_WIDE ? FIELDS.low : FIELDS.wide, more = share(field), edge = (z) => seen.right / enlarge(z) - 0.95;
+    return {
+        beds: field.beds.map(({ stand, ...bed }) => {
+            const [x, z] = low ? [bed.x - bed.wide * 0.2, BEFORE] : stand;
+            return { ...bed, x: bed.x * more, wide: bed.wide * more, stand: [Math.max(-edge(z), Math.min(edge(z), x * more)), z] };
+        }),
+        steps: field.steps.map(({ from = -Infinity, to = Infinity, ...step }) => stepOf({ ...step, from: from * more, to: to * more })),
+        path: field.path.map(([x, z]) => [x * more, z]),
+        tufts: field.tufts.map((tuft) => ({ ...tuft, x: tuft.x * more })),
+    };
 }
 
 /** Where the basket stands: beside the last bed, where there is room, else in the corner before the beds. -> [x, z] */
@@ -58,11 +52,11 @@ export function sitesAt(seen, low, basket) {
 }
 
 /** The plants of a bed, in rows that run across it. count: [behind, in front]; seed: gives every bed its own. -> [{ x, z, size, turned }] from the middle of the bed */
-export function plantsIn({ wide, deep }, count, seed) {
+export function plantsIn(bed, count, seed) {
     const shake = (i, by) => Math.sin(seed * 7.1 + i * 4.7) * by;
     return count.flatMap((many, row) => Array.from({ length: many }, (_, i) => {
-        const n = row * 10 + i, inside = wide * (row ? 0.8 : 0.72);
-        return { x: ((i + 0.5) / many - 0.5) * inside + shake(n, 0.05), z: (row ? 0.28 : -0.18) * deep + shake(n + 3, 0.05), size: 1 + shake(n + 5, 0.1), turned: (n + seed) % 2 === 1 };
+        const n = row * 10 + i, { x, z } = spotIn(bed, ((i + 0.5) / many - 0.5) * (row ? 0.8 : 0.72), row ? 0.28 : -0.18);
+        return { x: x + shake(n, 0.05), z: z + shake(n + 3, 0.05), size: 1 + shake(n + 5, 0.1), turned: (n + seed) % 2 === 1 };
     }));
 }
 

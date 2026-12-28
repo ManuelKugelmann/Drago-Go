@@ -3,20 +3,24 @@ import { calm } from '../calm.js';
 import { GONE_AFTER, pile, shaken } from '../clear/loose.js';
 import { BEDS, CROPS, WEED } from '../data/crops.js';
 import { BUILDS } from '../data/farmBuilds.js';
-import { FIELD_PLANTS, WINTER_PLANTS } from '../data/farmland.js';
+import { FIELDS, PATH } from '../data/farmFields.js';
+import { FIELD_PLANTS, WINTER_PLANTS, inWinter } from '../data/farmland.js';
 import { RUBBLE } from '../data/rubble.js';
 import { isWinter } from '../kit/winter.js';
+import { smooth, wayMesh } from '../scene3d/ground.js';
 import { blend, createHillside } from '../scene3d/hillside.js';
 import { sizeOf } from '../unpacked.js';
-import { bedMesh, heapAt } from './bed.js';
+import { bedMesh, edgeMeshes, heapAt, roomOf, spotIn } from './bed.js';
 import { beePicture, beesAt } from './bees.js';
 import { layBuilding } from './buildings.js';
-import { basketAt, bedsIn, plantsIn, sitesAt } from './layout.js';
+import { rowsBetween, shadeAlong, stepped, stonesAlong, wallLine } from './ground.js';
+import { basketAt, fieldIn, plantsIn, sitesAt } from './layout.js';
 import { layLight, litArts } from './lit.js';
 import { createPoured } from './poured.js';
 import { signOf } from './stake.js';
 
-const EARTH = { dry: [1.3, 1.02, 0.76], wet: [0.86, 0.63, 0.47] }, HEAP = 0.24, UNDUG = { heap: 0.07, part: 0.86 }; // colours over the grey picture of the ground; units; the earth of a bed that is not cleared yet
+const EARTH = { dry: [1.3, 1.02, 0.76], wet: [0.86, 0.63, 0.47] }, UNDUG = { heap: 0.2, part: 0.86 }; // colours over the grey picture of the ground; the earth of a bed that is not cleared yet: shares of its heap and size
+const STONES = { wall: { art: 'farm/wall', tall: 0.95 }, edge: { art: 'farm/edging', tall: 0.36 } }, NET = 0.36; // pictures of field stones, units high; how fine the net of the ground is
 const FINGER = 48, LOW_PX = 480, SPROUT = 0.42; // px; units high
 const RISING_MS = 900, SPRING_MS = 720, APART_MS = 45, SETTLED_MS = GONE_AFTER * 1000 + 60; // a plant shoots up, one after the other; until everything at a bed stands still again
 const LOOKS = { whole: '', cracked: '-cracked', gone: '-rest' };
@@ -25,7 +29,7 @@ const DRAGON = 1.9, BASKET = 0.8, STAKE = 0.72; // units high
 
 /** From small to full size, a little beyond it and back. t: 0..1 */
 const shoots = (t) => (t >= 1 ? 1 : 1 - (1 - t) ** 2 * Math.cos(t * 7.5));
-const heapOf = ({ stage }) => (stage === 'stones' ? UNDUG.heap : HEAP);
+const heapOf = ({ stage }, { high }) => (stage === 'stones' ? UNDUG.heap * high : high);
 const artOf = (crop, stage) => `farm/${crop}-${stage}`;
 /** What of a crop is seen: null where there is only earth. */
 const plantOf = ({ crop, stage }) => {
@@ -33,7 +37,7 @@ const plantOf = ({ crop, stage }) => {
     const { high, count, art } = CROPS[crop].plants;
     return { art: stage === 'sprout' ? 'farm/sprout' : art?.[stage] ?? artOf(crop, stage), high: stage === 'sprout' ? SPROUT : high[stage], count: stage === 'sprout' ? [3, 4] : count };
 };
-const ARTS = ['map/ground/gravel', 'things/basket', 'farm/can', WEED.art, 'farm/sprout', ...Object.values(BUILDS).map(({ art }) => art), ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit }]) => [sign, ...['leaves', 'tall', 'ripe'].map((stage) => plantOf({ crop, stage }).art)])];
+const ARTS = ['map/ground/gravel', STONES.wall.art, STONES.edge.art, 'things/basket', 'farm/can', WEED.art, 'farm/sprout', ...Object.values(BUILDS).map(({ art }) => art), ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit }]) => [sign, ...['leaves', 'tall', 'ripe'].map((stage) => plantOf({ crop, stage }).art)])];
 
 /** canvas, light, lost: as for the hill; bees: whether they fly now; rubble: the kinds of data/rubble.js that still lie there. -> null where it cannot be shown, else its stand, hop, show and leave, and
  *   bed(id, look, fresh)   look: { crop, stage, grown, dry, weeds, pieces: as piecesOn() of care/crops.js } what is seen there now; fresh: it has just changed, the plants shoot up, a stone cracks or comes away
@@ -47,17 +51,35 @@ const ARTS = ['map/ground/gravel', 'things/basket', 'farm/can', WEED.art, 'farm/
 export async function createFarmPlace(canvas, { light, lost, rubble = [], bees = false }) {
     const looks = new Map(), springs = new Map(), struck = new Map(); // bed -> what is seen there; bed -> when its plants began to shoot up; bed -> id of the piece that was struck then
     const sites = new Map(), rising = new Map(); // what is built or could be -> 'open' | 'built'; since when it comes up
-    const arts = [...ARTS, ...litArts(light), ...rubble.flatMap((kind) => Object.values(LOOKS).map((end) => `clear/${kind}${end}`))];
+    const seasonal = (plants) => (isWinter(light) ? inWinter(plants) : plants), tufts = [...new Set(seasonal(Object.values(FIELDS).flatMap((one) => one.tufts)).map(({ art }) => art))];
+    const arts = [...ARTS, ...tufts, ...litArts(light), ...rubble.flatMap((kind) => Object.values(LOOKS).map((end) => `clear/${kind}${end}`))];
     const onWhite = isWinter(light) ? blend(light.place, [...light.things, 0], 0.55) : null; // the light on beds and plants: on snow a dark bed is hard to read by night
-    let at = null, laidFor = null, drawn = new Map(); // drawn: bed -> keys of its sheets
-    const place = await createHillside(canvas, { light, plants: isWinter(light) ? WINTER_PLANTS : FIELD_PLANTS, arts: [...new Set(arts)], outside: Object.values(BUILDS).map(({ art }) => art), laid, lost });
+    let field = null, at = null, laidFor = null, drawn = new Map(); // drawn: bed -> keys of its sheets
+    const place = await createHillside(canvas, { light, plants: isWinter(light) ? WINTER_PLANTS : FIELD_PLANTS, arts: [...new Set(arts)], outside: [...Object.values(BUILDS).map(({ art }) => art), ...Object.values(STONES).map(({ art }) => art), ...tufts], shape, laid, lost });
     if (!place) return null;
     const { stage, height, picture } = place.land;
-    const poured = createPoured({ stage, floor: (bed, x, z) => height(bed.x + x, bed.z + z) + heapAt(HEAP, bed, x, z), can: () => picture('farm/can'), light: light.things });
+    const poured = createPoured({ stage, floor: (bed, x, z) => height(bed.x + x, bed.z + z) + heapAt(bed.high, bed, x, z), can: () => picture('farm/can'), light: light.things });
 
+    function shape(hill, seen, low, ends) {
+        field = fieldIn(seen, low);
+        return { height: stepped(hill, field.steps), step: NET, rowsAt: rowsBetween(field.steps, { ...ends, step: NET }) };
+    }
+    /** How a picture of stones lies along a line. */
+    function stonesOf({ art, tall }) { const [w, h] = sizeOf(laidFor.picture(art)); return { tall, long: (tall * w) / h }; }
+    function layWalls() {
+        const { left, right } = laidFor.seen();
+        field.steps.forEach((step, i) => {
+            const line = wallLine(laidFor.height, step, left * 1.5 - 1, right * 1.5 + 1);
+            laidFor.stage.mesh(`wall-${i}`, stonesAlong(line, stonesOf(STONES.wall)), laidFor.picture(STONES.wall.art), { edges: true });
+            laidFor.stage.mesh(`wall-shade-${i}`, shadeAlong(laidFor.height, line, 0.34, 0.5), laidFor.picture('map/ground/gravel'), { soft: true });
+        });
+    }
     function laid(land) {
         laidFor = land;
-        const seen = land.seen(), beds = bedsIn(seen, canvas.clientHeight <= LOW_PX), [x, z] = basketAt(seen, beds);
+        const seen = land.seen(), { beds } = field, [x, z] = basketAt(seen, beds);
+        land.stage.mesh('path', wayMesh(land.height, smooth(field.path), { wide: () => PATH.half, color: PATH.colour }), land.picture('map/ground/gravel'), { soft: true });
+        layWalls();
+        seasonal(field.tufts).forEach((tuft, i) => land.plant(`tuft-${i}`, { ...tuft, turned: i % 2 === 1 }));
         at = { beds: new Map(BEDS.map((id, i) => [id, { ...beds[i], seed: i + 1 }])), basket: [x, land.height(x, z), z], ...placesIn(seen, [x, z]) };
         const basket = land.picture('things/basket'), [w, h] = sizeOf(basket);
         land.stage.sheet('basket-shadow', { at: [x + 0.05, at.basket[1], z - 0.02], width: BASKET * w / h * 1.2, height: BASKET * 0.34, below: 0.5, picture: land.shadow, onTop: true, shared: true });
@@ -78,8 +100,13 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
     /** The earth of a bed, and its plants at the size they have at this moment. */
     function lay(id, now = performance.now()) {
         const look = looks.get(id), bed = at.beds.get(id), one = laidFor, keys = [];
-        one.stage.mesh(`earth-${id}`, bedMesh(one.height, { at: [bed.x, bed.z], ...bed, ...(look.stage === 'stones' ? { wide: bed.wide * UNDUG.part, deep: bed.deep * UNDUG.part } : {}), high: heapOf(look), colour: look.dry ? EARTH.dry : EARTH.wet }), one.picture('map/ground/gravel'), { soft: true });
+        one.stage.mesh(`earth-${id}`, bedMesh(one.height, bed, { seed: bed.seed, part: look.stage === 'stones' ? UNDUG.part : 1, high: heapOf(look, bed), colour: look.dry ? EARTH.dry : EARTH.wet }), one.picture('map/ground/gravel'), { soft: true });
         if (onWhite) one.stage.lightOn(`earth-${id}`, onWhite);
+        if (bed.edged && look.stage !== 'stones') {
+            const { stones, shade } = edgeMeshes(one.height, bed, { seed: bed.seed, ...stonesOf(STONES.edge) });
+            one.stage.mesh(`edge-shade-${id}`, shade, one.picture('map/ground/gravel'), { soft: true });
+            one.stage.mesh(`edge-${id}`, stones, one.picture(STONES.edge.art), { edges: true });
+        }
         sheets(id, look, bed, keys, now);
         for (const key of drawn.get(id) ?? []) if (!keys.includes(key)) one.stage.remove(key);
         drawn.set(id, keys);
@@ -89,7 +116,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
         const put = (key, { x, z, high, wide = 1, name, turned = false, own = onWhite, image = art(name) }) => {
             const [w, h] = sizeOf(image), width = (high * w * wide) / h, px = bed.x + x, pz = bed.z + z;
             keys.push(key);
-            on.sheet(key, { at: [px, ground(px, pz) + 0.02 + heapAt(heapOf(look), bed, x, z), pz], width: turned ? -width : width, height: high, below: 0.02, picture: image, onTop: true, foot: high * 0.05, tufts: true, shared: true, ...(own ? { light: own } : {}) });
+            on.sheet(key, { at: [px, ground(px, pz) + 0.02 + heapAt(heapOf(look, bed), bed, x, z), pz], width: turned ? -width : width, height: high, below: 0.02, picture: image, onTop: true, foot: high * 0.05, tufts: true, shared: true, ...(own ? { light: own } : {}) });
         };
         const plant = plantOf(look);
         if (plant) {
@@ -103,10 +130,11 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
             const seconds = struck.get(id) === piece && since !== undefined ? (now - since) / 1000 : -1, part = state === 'gone' ? pile(seconds) : 1;
             if (!part) continue;
             const { high } = RUBBLE[kind], whole = sizeOf(art(`clear/${kind}`)), name = `clear/${kind}${LOOKS[state]}`, [w, h] = sizeOf(art(name)); // every state is as wide as the whole piece
-            put(`piece-${piece}`, { x: x * bed.wide + shaken(seconds) * high, z: z * bed.deep, high: ((high * whole[0]) / whole[1]) * (h / w) * part, wide: 1 / part, name });
+            const spot = spotIn(bed, x, z);
+            put(`piece-${piece}`, { x: spot.x + shaken(seconds) * high, z: spot.z, high: ((high * whole[0]) / whole[1]) * (h / w) * part, wide: 1 / part, name });
         }
-        if (look.weeds) for (const [i, [x, z]] of WEED.at.entries()) put(`weed-${id}-${i}`, { x: x * bed.wide, z: z * bed.deep, high: WEED.high * (1 + 0.2 * Math.sin(bed.seed * 3 + i)), name: WEED.art, turned: i % 2 === 1 });
-        if (look.crop) { const sign = signOf(look.crop, art(CROPS[look.crop].sign ?? CROPS[look.crop].fruit)); put(`sign-${id}`, { x: Math.sign(bed.x) * bed.wide * 0.36, z: bed.deep * 0.43, high: STAKE, image: sign, own: light.mates }); }
+        if (look.weeds) for (const [i, [x, z]] of WEED.at.entries()) put(`weed-${id}-${i}`, { ...spotIn(bed, x, z), high: WEED.high * (1 + 0.2 * Math.sin(bed.seed * 3 + i)), name: WEED.art, turned: i % 2 === 1 });
+        if (look.crop) { const sign = signOf(look.crop, art(CROPS[look.crop].sign ?? CROPS[look.crop].fruit)); put(`sign-${id}`, { ...spotIn(bed, Math.sign(bed.x) * 0.36, 0.36), high: STAKE, image: sign, own: light.mates }); }
     }
 
     return {
@@ -130,9 +158,9 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
                 const { x, z, size } = at.sites.get(id), { art, high } = BUILDS[id], [w, h] = sizeOf(picture(art)), foot = place.land.pxOf([x, height(x, z), z]), tall = high * size * foot.unit, wide = (tall * w) / h;
                 return { x: foot.x - wide / 2, y: foot.y - Math.max(FINGER, tall), width: wide, height: Math.max(FINGER, tall) };
             }
-            const bed = at.beds.get(id), foot = [bed.x, height(bed.x, bed.z + bed.deep / 2), bed.z + bed.deep / 2], back = [bed.x, height(bed.x, bed.z - bed.deep / 2) + 0.35, bed.z - bed.deep / 2];
-            const low = place.land.pxOf(foot), top = place.land.pxOf(back);
-            return { x: low.x - (bed.wide / 2) * low.unit, y: top.y, width: bed.wide * low.unit, height: low.y - top.y };
+            const bed = at.beds.get(id), { left, right, back, front } = roomOf(bed, bed.seed), middle = (left + right) / 2, low = place.land.pxOf([middle, height(middle, front), front]), top = place.land.pxOf([middle, height(middle, back) + bed.high, back]);
+            const wide = Math.max(FINGER, (right - left) * low.unit), tall = Math.max(FINGER, low.y - top.y);
+            return { x: low.x - wide / 2, y: low.y - tall, width: wide, height: tall };
         },
         dragonAt(id) {
             const [x, z] = (at.sites.get(id) ?? at.beds.get(id ?? BEDS[0])).stand, { x: left, y, unit } = place.land.pxOf([x, height(x, z), z]);

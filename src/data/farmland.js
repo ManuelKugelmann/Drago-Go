@@ -9,4 +9,5 @@ export const FIELD_PLANTS = [
 ];
 /** What stands there instead while snow lies; null: it is harvested or has withered. On all the rest snow is laid (kit/snow.js). */
 const INSTEAD = { 'sprites/tree-apple': 'sprites/tree-oak', 'encounter/bush': 'adventure/snow-bush', 'sprites/tree-fir': 'adventure/snow-fir', 'sprites/tree-spruce': 'adventure/snow-fir-2', 'encounter/barley': null, 'encounter/barley-low': null, 'garden/plant-2': null, 'encounter/poppies': null, 'encounter/flowers': null };
-export const WINTER_PLANTS = FIELD_PLANTS.filter(({ art }) => INSTEAD[art] !== null).map((plant) => (INSTEAD[plant.art] ? { ...plant, art: INSTEAD[plant.art], white: INSTEAD[plant.art].includes('/snow-') } : plant));
+export const inWinter = (plants) => plants.filter(({ art }) => INSTEAD[art] !== null).map((plant) => (INSTEAD[plant.art] ? { ...plant, art: INSTEAD[plant.art], white: INSTEAD[plant.art].includes('/snow-') } : plant));
+export const WINTER_PLANTS = inWinter(FIELD_PLANTS);
