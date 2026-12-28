@@ -98,6 +98,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - lit windows of the town, `public/art/encounter/lamps-town.webp` and `lamps-town-wide.webp`: `scripts/paint-lamps.py`, found in the generated paintings
 - hungry creatures and stone guardian of the adventure places, `public/art/adventure/creature-*.webp`, `guardian-*.webp`, with the shrine (`shrine.webp`) and the star lantern (`public/art/things/starlamp.webp`): `scripts/draw-creatures.py` (bodies out of the painted bush, rock, sand and cloud listed here)
 - floors of the adventure places: `scripts/paint-floors.py`; tufts and pebbles from the generated grounds of the map; sandstone and water of the oasis from the generated grounds of the cave and the island
+- the pile of rocks that closes a way, `public/art/adventure/boulder.webp`: drawn by code, `scripts/draw-boulders.py` with `scripts/solids.py`
 - the heap of blown sand in the desert, `public/art/adventure/spot-sand-heap.webp`: drawn by code, `scripts/draw-sand-heap.py` with `scripts/solids.py`
 - palms and prickly pear of the oasis, `public/art/adventure/desert-palm*.webp`, `desert-bush.webp` and `desert-bush-empty.webp`: from the same paintings as the plants of the hollow world's valleys (FLUX.2 klein 4B, weights Apache-2.0, in ComfyUI on our own computer), shaped with `scripts/plant-oasis.py`
 - small head pieces for any dragon (butterfly, shell, acorns, ice crystals, feather), `public/art/dragons/worn/`: `scripts/draw-dressing.py`
