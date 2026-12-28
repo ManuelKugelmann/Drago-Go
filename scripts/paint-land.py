@@ -1,5 +1,5 @@
 """Paints what the endless land behind the garden is made of and what one holds there, public/art/land/, by code.
-Seamless tiles, 512 x 512, in the manner of the layers of "Steinschatz" (paint-layers.py): hewn stones, boards, straw, fibre plants, roots, a vein of crystals.
+Seamless tiles, 512 x 512, in the manner of the layers of "Steinschatz" (paint-layers.py): the face of hewn stone, boards, straw, fibre plants, roots, a vein of crystals.
 The earth, 1024 x 1024: most of what one sees of the land is earth, so it is large and nothing in it comes back soon.
 Things, 96 x 96: glove, spyglass, shovel, crystal lamp (its crystal is the painted one of the caves), a whole small ladder for the board.
 The ladder in the land, 96 x 96, one cell each: a piece that goes on above and below, and its upper end.
@@ -105,21 +105,28 @@ def vein(c):
 
 
 def wall(c):
-    """Hewn stones in eight courses, every one a little different in tone and length; mortar between them."""
-    out, high = '', 12.5
-    for k in range(8):
-        parts = [c.uniform(0.75, 1.3) for _ in range(5)]
-        x, y = (k % 2) * 10 + c.uniform(-2, 2), k * high
-        for part in parts:
-            wide, tone = 100 * part / sum(parts), c.choice(['#b8b0a3', '#c3bcae', '#aba497', '#b5a998', '#a9a7a2'])
-            w, h, j = wide - 1.3, high - 1.3, [c.uniform(-0.5, 0.5) for _ in range(8)]
-            shape = f'M{1.6 + j[0]:.2f} {j[1]:.2f}L{w - 1.6 + j[2]:.2f} {j[3]:.2f}Q{w:.2f} 0 {w + j[4] * 0.5:.2f} 1.8L{w + j[5] * 0.5:.2f} {h - 1.8:.2f}Q{w:.2f} {h:.2f} {w - 1.8:.2f} {h + j[6] * 0.5:.2f}L1.8 {h + j[7] * 0.5:.2f}Q0 {h:.2f} 0 {h - 1.8:.2f}L0 1.8Q0 0 {1.6 + j[0]:.2f} {j[1]:.2f}Z'
-            marks = ''.join(f'<ellipse cx="{c.uniform(2, w - 2):.1f}" cy="{c.uniform(2.5, h - 2.5):.1f}" rx="{c.uniform(0.3, 0.8):.2f}" ry="0.35" fill="{c.choice(["#857d70", "#ddd6c8"])}" opacity="0.7"/>' for _ in range(4))
-            crack = f'<path d="M{w * c.uniform(0.3, 0.7):.1f} 0.4l{c.uniform(-1.5, 1.5):.1f} 2.6l{c.uniform(-1.2, 1.2):.1f} 2.2" fill="none" stroke="#857d70" stroke-width="0.45" stroke-linecap="round" opacity="0.8"/>' if c.random() < 0.3 else ''
-            out += around(x, y + 0.65, wide + 2, lambda px, py: f'<g transform="translate({px:.2f} {py:.2f})"><path d="{shape}" fill="{tone}" stroke="{mix(tone, "#3d342c", 0.55)}" stroke-width="0.5" stroke-linejoin="round"/>'
-                          f'<path d="M1.6 1.1H{w - 1.8:.2f}M1.1 1.8V{h * 0.6:.2f}" stroke="#ebe5d8" stroke-width="0.8" stroke-linecap="round" fill="none" opacity="0.65"/><path d="M2 {h - 0.9:.2f}H{w - 1.4:.2f}M{w - 0.8:.2f} {h - 2:.2f}V{h * 0.4:.2f}" stroke="#6f675b" stroke-width="1" stroke-linecap="round" fill="none" opacity="0.4"/>{marks}{crack}</g>')
-            x += wide
-    return out
+    """The face of hewn stone, without a joint: the land draws those between its cells. Flat strokes of a brush, marks of the chisel, short cracks, a breath of moss."""
+    out = '<filter id="soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="0.7"/></filter>'
+    for tone, count, strong in (('#dbd3c4', 28, 0.4), ('#857d6f', 26, 0.3), ('#949ba1', 14, 0.36), ('#c6aa87', 12, 0.32)):
+        for x, y in spread(c, count, 9):
+            long, high, turn = c.uniform(5, 13), c.uniform(1.6, 4.2), c.uniform(-24, 10)
+            bend = [c.uniform(-0.9, 0.9) for _ in range(4)]
+            shape = f'M{-long:.1f} {bend[0]:.1f}Q{-long * 0.4:.1f} {-high + bend[1]:.1f} {long:.1f} {-high * 0.3 + bend[2]:.1f}Q{long * 0.5:.1f} {high + bend[3]:.1f} {-long:.1f} {bend[0]:.1f}Z'
+            out += around(x, y, long + 3, lambda px, py: f'<path d="{shape}" transform="translate({px:.1f} {py:.1f}) rotate({turn:.0f})" fill="{tone}" opacity="{strong * c.uniform(0.75, 1.1):.2f}" filter="url(#soft)"/>')
+    for x, y in spread(c, 20, 14):  # where a bit was knocked off: a flat dent, its upper edge in shade, light on the lower one
+        n = c.randint(4, 6); turn, wide, high = c.uniform(0, 6.3), c.uniform(1.1, 2.6), c.uniform(0.7, 1.4)
+        at = [(math.cos(turn + 6.283 * k / n) * wide * c.uniform(0.75, 1.2), math.sin(turn + 6.283 * k / n) * high * c.uniform(0.75, 1.2)) for k in range(n)]
+        shape = 'M' + 'L'.join(f'{a:.2f} {b:.2f}' for a, b in at) + 'Z'
+        out += around(x, y, 4, lambda px, py: f'<g transform="translate({px:.1f} {py:.1f})" stroke-linejoin="round"><path d="{shape}" transform="translate(0.3 0.42)" fill="#e6dfd0" opacity="0.6"/><path d="{shape}" transform="translate(-0.16 -0.22)" fill="#786f62" opacity="0.5"/><path d="{shape}" fill="#a59d8f" opacity="0.95"/></g>')
+    for x, y in spread(c, 9, 24):  # short cracks
+        way, at, points = c.uniform(0, 6.3), (0, 0), 'M0 0'
+        for _ in range(3):
+            way += c.uniform(-0.8, 0.8); at = (at[0] + 1.7 * math.cos(way), at[1] + 1.7 * math.sin(way)); points += f'L{at[0]:.2f} {at[1]:.2f}'
+        out += around(x, y, 7, lambda px, py: f'<g transform="translate({px:.1f} {py:.1f})" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="{points}" transform="translate(0.35 0.4)" stroke="#ece5d6" stroke-width="0.4" opacity="0.6"/><path d="{points}" stroke="#5e564b" stroke-width="0.5" opacity="0.75"/></g>')
+    for x, y in spread(c, 8, 25):  # moss: many small tufts close together, light on their upper left
+        tufts = sorted(((c.gauss(0, 2.1), c.gauss(0, 0.9), c.uniform(0.35, 0.95)) for _ in range(26)), key=lambda one: one[1])
+        out += around(x, y, 9, lambda px, py: f'<g transform="translate({px:.1f} {py:.1f})">' + ''.join(f'<circle cx="{a:.2f}" cy="{b:.2f}" r="{r:.2f}" fill="#656a42" opacity="0.6"/><circle cx="{a - r * 0.25:.2f}" cy="{b - r * 0.3:.2f}" r="{r * 0.62:.2f}" fill="#8b9159" opacity="0.7"/>' for a, b, r in tufts) + '</g>')
+    return out + dots(c, 110, (0.14, 0.42), ['#7d7568', '#e2dbcd', '#8f8678'], 0.6)
 
 
 def earth(c):
@@ -158,7 +165,7 @@ def earth(c):
 
 TILES = {
     'earth': (['6a4b33', '745338', '7c5a3d', '856344'], 84, 1.9, earth, 1024),
-    'wall': (['847b6e', '8f8678'], 40, 2, wall),
+    'wall': (['a39b8d', 'afa799', 'b9b1a4'], 40, 1.6, wall),
     'plank': (['ab7a48', 'b98953', 'c5965f'], 46, 5, plank), 'thatch': (['a8823a', 'c29c4b'], 40, 1, thatch), 'fibre': (['4c5a2c', '5a6833'], 40, 1.4, fibre),
     'root': (['47301f', '54382a', '614232'], 60, 1.6, root), 'vein': (['7f7c80', '8b888a', '989490'], 54, 1.6, vein),
 }
