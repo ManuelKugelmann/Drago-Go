@@ -25,7 +25,7 @@ import { isWinter, winterLight } from '../kit/winter.js';
 import { helper } from '../greeter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
-import { skyOutside } from '../map/outdoors.js';
+import { skyInside } from '../map/outdoors.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
@@ -60,7 +60,7 @@ export async function openFarm({ friend, grade }) {
         says.setAttribute('aria-live', 'polite');
         header.append(title, back);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), sky = skyOutside(), wet = sky.rain > 0, light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky);
+        const time = daytime(new Date().getHours()), sky = skyInside(), wet = sky.rain > 0, light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky);
         lightSigns(screen, time);
         hangLights(screen, { place: light.place, dragon: light.dragon });
         const buttons = new Map(BEDS.map((id) => {

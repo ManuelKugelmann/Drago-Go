@@ -23,7 +23,7 @@ import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { hangLights } from '../parallax/light.js';
-import { skyOutside } from '../map/outdoors.js';
+import { skyInside } from '../map/outdoors.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
@@ -73,7 +73,7 @@ export async function openLand({ friend, grade }) {
         screen.append(canvas, header, says);
         document.body.append(screen);
 
-        const time = daytime(new Date().getHours()), sky = skyOutside(), light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky); // in snow the hour's light is cool, as in the garden
+        const time = daytime(new Date().getHours()), sky = skyInside(), light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky); // in snow the hour's light is cool, as in the garden
         lightSigns(screen, time);
         hangLights(screen, { dragon: light.dragon });
         // near: 1, or less while the land is seen from far; grow: how many times larger a large window shows all of it (grow.js)

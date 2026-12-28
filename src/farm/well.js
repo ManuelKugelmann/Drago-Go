@@ -19,7 +19,7 @@ import { appear } from '../kit/appear.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
-import { skyOutside } from '../map/outdoors.js';
+import { skyInside } from '../map/outdoors.js';
 import { smooth } from '../scene3d/ground.js';
 import { createHillside } from '../scene3d/hillside.js';
 import { asSignpost, lightSigns } from '../signpost.js';
@@ -39,7 +39,7 @@ const CLEAR = 6, STEP = 0.1, NEAREST = 2; // px between the words and the well; 
 
 /** friend: the dragon that helps, with its `growth`, or null; thirsty: how many beds. -> for how many of them there is water now; 0: the child went back */
 export async function openWell({ friend, grade, thirsty }) {
-    const sum = waterSum({ thirsty, grade, closed: closed(), random: Math.random }), time = daytime(new Date().getHours()), sky = skyOutside(), snow = isWinter(sky), pictures = await wellPictures({ snow });
+    const sum = waterSum({ thirsty, grade, closed: closed(), random: Math.random }), time = daytime(new Date().getHours()), sky = skyInside(), snow = isWinter(sky), pictures = await wellPictures({ snow });
     return new Promise((done) => {
         const screen = element('div', 'market well'), canvas = element('canvas', 'well-place'), spot = element('div', 'well-dragon'), header = element('header', 'market-header top-signs'), title = element('h2', 'hanging-sign', DRAWING.name);
         const back = element('button', 'market-close secondary', 'Zurück'), says = element('p', 'world-bubble market-says'), crank = element('button', 'well-tap well-crank'), row = element('div', 'well-row'), out = element('button', 'well-tap well-out'), go = element('button', 'well-go', DRAWING.done);

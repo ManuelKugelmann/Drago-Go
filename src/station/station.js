@@ -22,7 +22,7 @@ import { addressIn, hangUp } from '../kit/snowy.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
-import { skyOutside } from '../map/outdoors.js';
+import { skyInside } from '../map/outdoors.js';
 import { arrive } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
 import { dayOf } from '../quests/rules.js';
@@ -50,7 +50,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         says.hidden = ticket.hidden = true;
         header.append(title, back);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), sky = skyOutside(), light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky);
+        const time = daytime(new Date().getHours()), sky = skyInside(), light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky);
         lightSigns(screen, time);
         hangLights(screen, { place: light.place, dragon: light.dragon, things: light.things });
         screen.dataset.time = time;

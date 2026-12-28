@@ -4,7 +4,7 @@ import { WINTER_GAMES } from '../data/winterGames.js';
 import { copyOf, snowOn } from '../kit/snow.js';
 import { addressIn, madeOf, snowyAddress } from '../kit/snowy.js';
 import { isWinter, snowPoint } from '../kit/winter.js';
-import { skyOutside } from '../map/outdoors.js';
+import { skyInside } from '../map/outdoors.js';
 import { paintingFor, snowedOf } from './place.js';
 
 const loaded = async (src) => { const image = Object.assign(new Image(), { src }); await image.decode(); return image; };
@@ -28,7 +28,7 @@ const worked = (things) => Promise.all(Object.entries(things).map(async ([name, 
 const seenIn = (id, across) => ({ ...WINTER_GAMES[id].always, ...WINTER_GAMES[id][across ? 'across' : 'upright'] });
 
 /** game: of games.js. -> whether what is seen behind it is white now */
-export const snowLies = ({ id, art }) => isWinter(skyOutside()) && (id in WINTER_GAMES || snowedOf({ art }) !== null);
+export const snowLies = ({ id, art }) => isWinter(skyInside()) && (id in WINTER_GAMES || snowedOf({ art }) !== null);
 
 /** The game will be opened soon, after the tasks before it: its snowy pictures are worked out meanwhile. friend: who plays, for a game in the land of its kind. -> a promise, done when they are there */
 export async function prepareSnow(game, friend = null) {
@@ -46,7 +46,7 @@ export async function prepareSnow(game, friend = null) {
 export function snowFor(node, id, across) {
     let done = null;
     const put = (all) => { for (const [name, src] of all) node.style.setProperty(`--${name}`, src ? `url("${src}")` : 'none'); };
-    if (isWinter(skyOutside())) worked(seenIn(id, across)).then((all) => { done = all; });
+    if (isWinter(skyInside())) worked(seenIn(id, across)).then((all) => { done = all; });
     return async () => {
         if (!done) return;
         await Promise.allSettled(done.map(([, src]) => src && loaded(src))); // as short as with the green ones

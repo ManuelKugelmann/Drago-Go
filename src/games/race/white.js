@@ -6,7 +6,7 @@ import { RACE_LANDS } from '../../data/raceLands.js';
 import { copyOf, snowOn } from '../../kit/snow.js';
 import { addressIn, madeOf, snowyAddress } from '../../kit/snowy.js';
 import { isWinter, snowPoint, whitenPoint } from '../../kit/winter.js';
-import { skyOutside } from '../../map/outdoors.js';
+import { skyInside } from '../../map/outdoors.js';
 import { breather } from './art.js';
 import { HALF } from './track.js';
 
@@ -51,7 +51,7 @@ const wideNow = () => window.innerWidth > window.innerHeight;
 /** The flight of a dragon of this kind will begin soon. -> a promise, done when its snowy pictures are there */
 export async function prepareWhite(kind) {
     const land = RACE_LANDS[kind], across = wideNow(), key = `${kind} ${across}`;
-    if (!land?.snow || !isWinter(skyOutside()) || made.has(key)) return;
+    if (!land?.snow || !isWinter(skyInside()) || made.has(key)) return;
     made.set(key, null);
     const address = (art, how) => (HERE[how] ? snowyAddress(`${how} ${art}`, () => madeOf(art, HERE[how]), artPath(art)) : addressIn(art, how));
     const pictures = new Map();
@@ -65,7 +65,7 @@ export async function prepareWhite(kind) {
 /** -> { land, pictures } in white, or null: no snow lies, the land has no winter, or its pictures are not there yet (they are for the next flight) */
 export function whiteLand(kind) {
     const land = RACE_LANDS[kind];
-    if (!land?.snow || !isWinter(skyOutside())) return null;
+    if (!land?.snow || !isWinter(skyInside())) return null;
     const pictures = made.get(`${kind} ${wideNow()}`);
     if (!pictures) { prepareWhite(kind).catch(() => {}); return null; }
     const { foot, ...colours } = land.snow;

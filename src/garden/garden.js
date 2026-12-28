@@ -25,7 +25,7 @@ import { isWinter, winterLight } from '../kit/winter.js';
 import { openLand } from '../land/land.js';
 import { toMarket } from '../errand/errand.js';
 import { daytime } from '../map/life.js';
-import { skyOutside } from '../map/outdoors.js';
+import { skyInside } from '../map/outdoors.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
@@ -82,7 +82,7 @@ export async function openGarden() {
         title.id = 'garden-title';
         header.append(sign, back);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), sky = skyOutside(), winter = isWinter(sky), hour = winter ? winterLight(time) : LIGHTS[time], light = weathered(hour, sky);
+        const time = daytime(new Date().getHours()), sky = skyInside(), winter = isWinter(sky), hour = winter ? winterLight(time) : LIGHTS[time], light = weathered(hour, sky);
         lightSigns(screen, time);
         screen.classList.toggle('garden-snowy', winter);
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining'), things = element('div', 'garden-things');

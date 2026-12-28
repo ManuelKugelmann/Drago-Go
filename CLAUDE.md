@@ -114,7 +114,7 @@ src/map/finds.js        stone, crystal, wood and grass to be found in the valley
 src/map/works.js        what the dragons of a valley wish for: one large thing in each valley, built in steps out of what was gathered, with sums about it (work-places.js: as a thing on the map; what, where and for how much:
                         src/data/works.js, the sums by grade: src/data/workSums.js, src/tasks/workSums.js); so far in the forest valley only, as a sample
 src/map/look.js         where the view looks by itself: along the child's way, or where the phone points (compass.js reads the sensor)
-src/map/weather.js      the real weather as clouds, fog, rain, snow (watch-weather.js asks for it, downpour.js: drops and flakes, outdoors.js: tells it to garden and farm, in memory only)
+src/map/weather.js      the real weather as clouds, fog, rain, snow (watch-weather.js asks for it, downpour.js: drops and flakes, outdoors.js: tells it to the home, for its opening to the outside, in memory only; all other places lie inside the hollow world, without weather and seasons)
 src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion; painted/rig/: parts on bones, eyes that look), form/ (the same as 3D forms), rig/ and sprite.js as fallback;
                         the colours its place throws back on it: src/data/surroundings.js, made by scripts/find-surroundings.py;
                         feel.js, touch.js: a finger that pokes, strokes or teases it (what it does then: src/data/dragonTouches.js; nothing is counted or earned with that)

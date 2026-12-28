@@ -8,7 +8,7 @@ import { PLACES } from '../data/meetings.js';
 import { pictures } from '../kit/appear.js';
 import { addressIn } from '../kit/snowy.js';
 import { isWinter } from '../kit/winter.js';
-import { skyOutside } from '../map/outdoors.js';
+import { skyInside } from '../map/outdoors.js';
 
 // Paintings of a game's own that have another one for wide windows, and under which name the things that move in that are kept
 const ACROSS = {
@@ -68,7 +68,7 @@ export function hangPainting(host, art, still) {
         host.style.setProperty('--art-near', next.near ? artUrl(next.near) : 'none');
         shown = [hung, next.near].filter(Boolean);
         ready = pictures(shown);
-        const snowed = isWinter(skyOutside()) ? snowedOf(next) : null;
+        const snowed = isWinter(skyInside()) ? snowedOf(next) : null;
         if (snowed) ready = inTime(Promise.all([snowed.art, snowed.near].map((layer) => layer && addressIn(layer, snowed.how))).then(async ([behind, near]) => {
             await Promise.all([behind, near].map((src) => src && Object.assign(new Image(), { src }).decode()));
             return () => { if (hung !== next.art) return; host.style.setProperty('--art', `url("${behind}")`); host.style.setProperty('--art-near', near ? `url("${near}")` : 'none'); };

@@ -24,14 +24,11 @@ test('every picture that is white in winter is there, and land has its form', ()
     }
 });
 
-test('games outside are white while snow lies there, a room never is', () => {
-    const white = () => GAMES.filter(snowLies).map(({ id }) => id);
-    assert.deepEqual(white(), []);
-    tellSky(WEATHERS.snow);
-    const now = white();
-    tellSky(WEATHERS.rain);
-    for (const id of ['pyramid', 'sentence', 'articles', 'compare', 'lovers', 'slice']) assert.ok(now.includes(id), id);
-    assert.ok(GAMES.filter(({ inside }) => inside).every(({ id }) => !now.includes(id)));
+test('all games lie in the hollow world: snow from outside does not get in there', () => {
+    for (const weather of [WEATHERS.snow, WEATHERS.white, WEATHERS.rain]) {
+        tellSky(weather);
+        assert.deepEqual(GAMES.filter(snowLies).map(({ id }) => id), []);
+    }
 });
 
 test('snow in a game has the cool light of a winter evening, not golden light that would make sand of it', () => {

@@ -14,6 +14,6 @@ test('every opening of the home shows a painting there is, in every season, with
 
 test('only what leads out under the sky looks different in winter', () => {
     const differ = [...new Set(ROOMS.map(({ view }) => view))].filter((view) => vistaOf(view, 'summer', false).art !== vistaOf(view, 'winter', true).art);
-    assert.deepEqual(differ.sort(), ['garden', 'sky']);
+    assert.deepEqual(differ.sort(), ['sky']);
     assert.equal(vistaOf('sky', 'autumn', true).art, vistaOf('sky', 'winter', false).art, 'where snow lies it is winter');
 });

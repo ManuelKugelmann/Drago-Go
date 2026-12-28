@@ -15,7 +15,7 @@ import { appear } from '../kit/appear.js';
 import { hazeOver } from '../kit/haze.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { daytime } from '../map/life.js';
-import { skyOutside } from '../map/outdoors.js';
+import { skyInside } from '../map/outdoors.js';
 import { arrive } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns } from '../signpost.js';
@@ -35,7 +35,7 @@ export function openWays({ friend, travel }) {
         title.id = 'ways-title';
         header.append(title, back);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), sky = skyOutside(), winter = isWinter(sky), light = weathered(winter ? winterLight(time) : LIGHTS[time], sky);
+        const time = daytime(new Date().getHours()), sky = skyInside(), winter = isWinter(sky), light = weathered(winter ? winterLight(time) : LIGHTS[time], sky);
         lightSigns(screen, time);
         hangLights(screen, { place: light.place, dragon: light.dragon });
 
