@@ -174,6 +174,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
             if (!more) own.canvas = inHour(strip.canvas, light);
             return more;
         };
+        strip.renewed(() => { own.canvas = inHour(strip.canvas, light); });
         return own;
     }
 

@@ -46,7 +46,7 @@ const LIVE_ASPECT = 1.5;
 const STEP_MS = 6; // getting a figure ready takes so much of one picture, or one piece of the work if that is longer
 const desk = { at: 0, spent: 0 }; // all dragons share that time: several that come at once are got ready one after the other
 const FORM_MS = 900; // so long an empty place waits for a 3D form: in a new browser its shader has to be made first, and that takes seconds. Then a picture stands in for it
-const STRIP_MS = 2500; // so long moving pictures wait for it: then the painting is taken for all of them, as one loop is never of two kinds
+const STRIP_MS = 2500; // so long moving pictures wait for it: then the painting is taken for all of them, as one loop is never of two kinds. When the form is there after all, they are all painted anew and changed in one go
 const PATIENCE_MS = 1500; // so long the painting waits for its parts before it is shown without them
 const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a scene that moves with it, and standing on its own
 const WATCH_MS = 1600; // so long it keeps looking where a finger was
@@ -132,10 +132,48 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
     const cell = (place.height * pixels) / STAND, view = options.view ?? 'side';
-    let figure = null, at = 0, instead = null, found = null, dressing = [], dressed = 0, waits = true, figures = null, chests = [], stride = walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0;
+    let figure = null, at = 0, instead = null, found = null, dressing = [], dressed = 0, waits = true, figures = null, chests = [], told = null, stride = walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0;
     const flat = (last = true) => Promise.all([paintingsOf(dragon, { pose: cellFor(options), view, cell }), dressingOf(dragon, options.growth)]).then(([paintings, grown]) => { if (figures || (!paintings && !last)) return; found = paintings; dressing = grown; waits = false; });
     const late = solid && !solid.alone && setTimeout(() => flat(false), STRIP_MS);
-    if (solid) solid().then((made) => { clearTimeout(late); if (found) { made.drop(); return; } figures = made; figure = made.make({ height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact }); if (walk) stride = figure.stride() * place.height; waits = false; }).catch((error) => { clearTimeout(late); console.warn(error); return found ? null : flat(); });
+    const paint = (onto, shape, i, marks) => {
+        const ctx = onto.getContext('2d');
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(i * pixels, 0, pixels, pixels);
+        ctx.clip();
+        ctx.clearRect(i * pixels, 0, pixels, pixels);
+        shape(ctx, loopFrame(i / frames, { ...options, action }, body), (i + 0.5) * pixels, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place });
+        ctx.restore();
+        if (shape.chest) marks.push([shape.chest[0] / pixels - i, shape.chest[1] / pixels]);
+    };
+    // The painting has been shown since: all pictures are painted beside it, one in a picture of the screen, and then laid in its place together. A canvas that was used up is only filled again for somebody who waits for it.
+    async function renew(made, shape) {
+        const fresh = Object.assign(document.createElement('canvas'), { width: canvas.width || pixels * frames, height: pixels }), marks = [];
+        try {
+            for (let i = 0; i < frames; i++) {
+                await new Promise(requestAnimationFrame);
+                if (!canvas.width && !told) return;
+                await inTurn(() => paint(fresh, shape, i, marks));
+            }
+        } finally { made.drop(); }
+        if (!canvas.width && !told) return;
+        Object.assign(canvas, { width: fresh.width, height: pixels }); // that clears it, too
+        canvas.getContext('2d').drawImage(fresh, 0, 0);
+        chests.splice(0, chests.length, ...marks);
+        if (walk) stride = shape.stride() * place.height;
+        told?.();
+    }
+    if (solid) solid().then((made) => {
+        clearTimeout(late);
+        const shape = made.make({ height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact });
+        if (found && at >= frames) return renew(made, shape);
+        figures = made;
+        figure = shape;
+        [found, dressing, at] = [null, [], 0]; // half of them painted: they begin again
+        if (walk) stride = figure.stride() * place.height;
+        waits = false;
+        return null;
+    }).catch((error) => { clearTimeout(late); console.warn(error); return found ? null : flat(); });
     else flat();
     const next = () => {
         if (waits) return true;
@@ -143,18 +181,11 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
         if (at >= frames) { figures?.drop(); figures &&= { drop() {} }; return false; }
         if (dressed < dressing.length) { dressing[dressed++].on(view === 'side' ? 'stand' : view); return true; } // what grows on its head is drawn once, each layer in a turn of its own
         figure ??= createFigure(found.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts: found.parts, turns: found.turns, dressing });
-        const ctx = canvas.getContext('2d');
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(at * pixels, 0, pixels, pixels);
-        ctx.clip();
-        figure(ctx, loopFrame(at / frames, { ...options, action }, body), (at + 0.5) * pixels, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place });
-        ctx.restore();
-        if (figure.chest) chests.push([figure.chest[0] / pixels - at, figure.chest[1] / pixels]);
+        paint(canvas, figure, at, chests);
         at += 1;
         return true;
     };
-    return { canvas, frames, seconds: seconds ?? walk?.seconds ?? (action === 'fly' ? WINGBEAT_SECONDS : IDLE_SECONDS), get stride() { return stride; }, chests, next };
+    return { canvas, frames, seconds: seconds ?? walk?.seconds ?? (action === 'fly' ? WINGBEAT_SECONDS : IDLE_SECONDS), get stride() { return stride; }, chests, next, renewed(then) { told = then; } };
 }
 
 /**

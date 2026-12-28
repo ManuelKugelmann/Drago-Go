@@ -78,7 +78,7 @@ export function drawnStripSteps(dragon, size, { frames = 8, seconds = 2.4, ...op
         strip.drawImage(frame, pose.value * frame.width, 0);
         return true;
     };
-    return { canvas, frames, seconds, next };
+    return { canvas, frames, seconds, next, renewed() {} };
 }
 
 /** See mountDragon in ../canvas.js. It eases into a pose and turns round on its spot. */

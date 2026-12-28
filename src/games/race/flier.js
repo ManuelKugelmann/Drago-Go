@@ -61,7 +61,9 @@ function trimmed(strip, light) {
 export function paintOne(fliers) {
     const flier = fliers.find((each) => each.coming);
     if (!flier || flier.coming.next()) return;
-    flier.painted = trimmed(flier.coming.canvas, flier.light);
+    const { coming } = flier, take = () => { flier.painted = trimmed(coming.canvas, flier.light); };
+    take();
+    coming.renewed(take);
     flier.coming = null;
     flier.awaited = false;
 }

@@ -4,6 +4,7 @@ import { inHour } from './hour.js';
 import { zoomOf } from './zoom.js';
 
 const FRAMES = 8;
+const laidOver = (canvas, picture) => { const ctx = canvas.getContext('2d'); ctx.globalCompositeOperation = 'copy'; ctx.drawImage(picture, 0, 0); };
 export const FEET = 0.86; // where its feet stand in its square picture, from above (SQUARE in src/dragons/painted/canvas.js)
 
 /**
@@ -23,6 +24,7 @@ export function placeDragon(box, friend, { view = 'back', light = null, place = 
             const { canvas, seconds, frames } = strip, lit = inHour(canvas, light);
             lit.style.cssText = `${canvas.style.cssText};animation:standing-strip ${seconds}s steps(${frames}) infinite`;
             box.replaceChildren(lit);
+            if (lit !== canvas) strip.renewed(() => { if (lit.isConnected) laidOver(lit, inHour(canvas, light)); });
             coming = null;
         };
         requestAnimationFrame(paint);

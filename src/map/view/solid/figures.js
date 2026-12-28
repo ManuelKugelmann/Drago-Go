@@ -186,10 +186,17 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                     one.resting = resting;
                     if (changed && !one.mesh) replant();
                 },
-                /** strip: { canvas, frames, seconds, stride } (dragons/canvas.js); its canvas is used up. kind: 'idle', 'walking' (seen from the side), 'flying', one of TURNED (stroll.js) or 'back' (for an eye high above). */
-                animate({ canvas, frames, seconds, stride }, kind = 'idle') {
+                /** strip: { canvas, frames, seconds, stride, renewed } (dragons/canvas.js); its canvas is used up, and again when its pictures are renewed. kind: 'idle', 'walking' (seen from the side), 'flying', one of TURNED (stroll.js) or 'back' (for an eye high above). */
+                animate(strip, kind = 'idle') {
+                    const { canvas, frames, seconds } = strip, taken = () => ({ texture: textureOf(canvas, true), frames, seconds, stride: strip.stride });
                     one[kind]?.texture.dispose();
-                    one[kind] = { texture: textureOf(canvas, true), frames, seconds, stride };
+                    let own = one[kind] = taken();
+                    strip.renewed(() => {
+                        if (one[kind] !== own) return; // let go meanwhile
+                        own.texture.dispose();
+                        own = one[kind] = taken();
+                        onChange();
+                    });
                     onChange();
                 },
                 /** It gets a body if its kind has one (bodies.js) and needs no strips then. -> whether it has one */
