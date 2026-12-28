@@ -21,7 +21,10 @@ export function createPractice() {
         weak = one ? { ...others, [id]: one } : others;
         kept(weak);
     };
+    /** The chapters (chapters.js) that have to be practised, without what the class has not had yet (closed: as for newTask); what was missed longest ago comes first. */
+    const weakIn = (subject, grade, closed) => chaptersOf(subject, grade).filter(({ id, topic }) => id in weak && !closed.includes(id) && !closed.includes(topic)).sort((a, b) => weak[a.id].day - weak[b.id].day);
     return {
+        weakIn,
         /** What was missed on the days before. onChange(weak): it has to be stored. */
         keep(stored, onChange) { weak = stored; kept = onChange; times.clear(); waits = null; },
         isWeak: (chapter) => chapter in weak,
@@ -47,8 +50,9 @@ export function createPractice() {
         take(subject, grade, { random, closed }) {
             const id = waits;
             waits = null;
-            if (!id && (!Object.keys(weak).length || random() >= SHARE)) return null;
-            const open = chaptersOf(subject, grade).filter((chapter) => (id ? chapter.id === id : chapter.id in weak && !closed.includes(chapter.id) && !closed.includes(chapter.topic)));
+            if (id) return chaptersOf(subject, grade).find((chapter) => chapter.id === id) ?? null;
+            if (!Object.keys(weak).length || random() >= SHARE) return null;
+            const open = weakIn(subject, grade, closed);
             return open.length ? pick(random, open) : null;
         },
     };

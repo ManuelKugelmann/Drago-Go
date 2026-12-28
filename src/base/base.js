@@ -29,7 +29,9 @@ import { spent as spentOnGarden, validGarden } from '../garden/rules.js';
 import { missingText } from '../garden/view.js';
 import { NO_FRIENDS_TEXT, REPLIES, basketText, createKeeper } from '../home/keeper.js';
 import { askTask } from '../home/task.js';
+import { TASK_TEXT } from '../data/taskWords.js';
 import { openLessons } from '../lessons/lessons.js';
+import { asked, closed as notYet, practice } from '../storage/learned.js';
 import { openQuests } from '../quests/quests.js';
 import { glowOf } from '../quests/rules.js';
 import { goalCall, goalNews, goalWish } from '../quests/telling-now.js';
@@ -538,10 +540,14 @@ export async function openBase({ berry = false, to = null } = {}) {
             else playWith(chosen, gamesOf(residentOf(chosen)).find((game) => game.id === id));
         };
 
-        /** It has come: what it needs comes first; who needs nothing tells of the goals of the day now and then. */
+        let proposed = null; // the chapter the dragon that has come would like to practise once more: its tasks are of that then
+        /** It has come: what it needs comes first; who needs nothing tells of the goals of the day now and then, or says what there is to be practised. */
         async function greet() {
             const resident = residentOf(chosen);
-            showPartner(pastimeOf(resident) && !isTired(resident) ? goalNews() ?? await goalWish() : null);
+            const easy = pastimeOf(resident), told = easy ? goalNews() ?? await goalWish() : null;
+            const [chapter = null] = easy && !told ? practice.weakIn(asked(resident.friend.subject), keeper.grade, notYet()) : [];
+            proposed = chapter;
+            showPartner(chapter ? TASK_TEXT.repeat(chapter.name) : told);
         }
         // What the dragon says and would like now.
         function showPartner(reply) {
@@ -610,7 +616,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             return { solved, says };
         }
         const learnWith = (id) => once(async () => {
-            const { solved, says } = await away(() => learnTogether(id));
+            const { solved, says } = await away(() => learnTogether(id, proposed));
             if (solved) await cheer(id, says || REPLIES.task); else settle();
         });
         /** The exercise book: chapters, how they are done, and tasks of just one of them. */

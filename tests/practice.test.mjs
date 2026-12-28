@@ -44,6 +44,9 @@ test('what was missed is asked more often, but not only that, and not while the 
     assert.deepEqual([...new Set(all.map(({ id }) => id))].sort(), ['math:minus', 'math:times']);
     const { topic, id } = chaptersOf('math', 3).find((chapter) => chapter.id === 'math:times');
     assert.ok(!drawn([topic ?? id]).some((chapter) => chapter.id === id));
+    practice.missed('math:plus', DAY - 1);
+    assert.equal(practice.weakIn('math', 3, [])[0].id, 'math:plus', 'the oldest first');
+    assert.deepEqual(practice.weakIn('german', 3, []), []);
 });
 
 test('it is got over with right answers at the first try, the last one on another day, and that is stored', () => {
