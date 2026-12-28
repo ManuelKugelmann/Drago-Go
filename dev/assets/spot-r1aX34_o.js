@@ -1,0 +1,1 @@
+var e=e=>({getBoundingClientRect:()=>({left:e.clientX,top:e.clientY,width:0,height:0})});export{e as t};
