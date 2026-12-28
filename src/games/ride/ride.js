@@ -13,7 +13,7 @@ import { createWalker } from './walker.js';
 import { boxOf } from '../zoom.js';
 import { attachInput } from './input.js';
 import { createHints } from './hints.js';
-import { hourOfPlace } from '../hour.js';
+import { hourOfPlace, placeOfLand } from '../hour.js';
 import { forQuickEyes } from '../hour-colour.js';
 import { placeOf, themeFor, themeInHour } from './themes.js';
 import { createSlider } from '../../dragons/slider.js';
@@ -37,8 +37,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     root.className = 'ride';
     stage.append(root);
     const theme = themeFor(friend.category), hour = forQuickEyes(hourOfPlace(placeOf(friend.category), time, true), time); // one light on hill, plants and the painting behind
-    const painting = createPainter(theme, hour), ratio = pixelsPerUnit(stage.closest('.game') ?? stage), slider = createSlider(friend, tallFor(friend), { ratio });
-    const walker = createWalker(friend, tallFor(friend), ratio);
+    const painting = createPainter(theme, hour), ratio = pixelsPerUnit(stage.closest('.game') ?? stage), around = placeOfLand(placeOf(friend.category), time), slider = createSlider(friend, tallFor(friend), { ratio, place: around });
+    const walker = createWalker(friend, tallFor(friend), ratio, around);
     const warm = () => { if (root.isConnected && (slider.next() || walker.next())) requestAnimationFrame(warm); }; // one of its pictures a frame, so nothing stops
     requestAnimationFrame(warm);
     let row = memory.row ?? defaultRow(grade, random, fresh); // "Nochmal" keeps a row the child chose itself; else it is another one every time

@@ -26,7 +26,7 @@ const stand = (thing, place) => SHAPES.forEach((shape) => {
 });
 const longestWord = (text) => Math.max(...text.split(' ').map((word) => word.length));
 
-export function start(stage, { friend, grade, random, fresh, say, finish, count, teach, onDragon = null }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, count, teach, onDragon = null, around }) {
     const { prompt, items } = newRound({ subject: friend.subject, grade, random, fresh });
     let current = 0;
     let right = 0;
@@ -118,7 +118,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     });
 
     stage.append(board);
-    const dragon = placeDragon(spot, friend, { light: onDragon });
+    const dragon = placeDragon(spot, friend, { light: onDragon, place: around });
     const sizes = new ResizeObserver(() => dragon.fit());
     sizes.observe(spot);
     show();

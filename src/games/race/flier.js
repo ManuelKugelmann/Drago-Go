@@ -33,7 +33,7 @@ export function expectFlier(dragon) {
 }
 
 // Orders the painted pictures of the wing beat.
-function orderPainted(flier, kind, span) {
+function orderPainted(flier, kind, span, place) {
     const dragon = asPainted(kind);
     if (!isPainted(dragon)) return;
     flier.awaited = true;
@@ -41,7 +41,7 @@ function orderPainted(flier, kind, span) {
         if (!views) { flier.awaited = false; return; }
         const tall = tallOf(dragon.growth), size = Math.ceil(span / (PAINTED.wide * tall) / Math.min(2, window.devicePixelRatio || 1));
         flier.tall = tall;
-        flier.coming = dragonStripSteps(dragon, size, { view: 'back', action: 'fly', level: LEVEL, frames: BEATS, growth: dragon.growth, mood: 'happy' });
+        flier.coming = dragonStripSteps(dragon, size, { view: 'back', action: 'fly', level: LEVEL, frames: BEATS, growth: dragon.growth, mood: 'happy', place });
     }).catch(() => { flier.awaited = false; }); // it flies as it is drawn
 }
 
@@ -75,8 +75,8 @@ function drawPainted(ctx, { painted, tall }, column, span, turn, climb) {
     ctx.drawImage(canvas, column * wide, 0, wide, high, x * part - side / 2, y * part - side * (PAINTED.feet - PAINTED.up * tall), wide * part, high * part);
 }
 
-/** span: width from wing tip to wing tip in device px. turns: the directions it looks, e.g. [-1, 0, 1]. light: the hour on it, as of data/light.js; null by day. mist: the colour of the far ground. */
-export function prepareFlier(dragon, span, turns, light, mist) {
+/** span: width from wing tip to wing tip in device px. turns: the directions it looks, e.g. [-1, 0, 1]. light: the hour on it, as of data/light.js; null by day. mist: the colour of the far ground. place: whose colours it has on its shaded side (dragonStripSteps). */
+export function prepareFlier(dragon, span, turns, light, mist, place) {
     const look = lookOf(dragon), scale = span / WIDE;
     const width = Math.ceil(span + 2 * PAD), height = Math.ceil(TALL * scale + 2 * PAD);
     const plain = sheet(width, height), ctx = plain.getContext('2d'), stock = sheet(width * BEATS, height * turns.length), tinted = stock.getContext('2d'), there = new Set();
@@ -107,7 +107,7 @@ export function prepareFlier(dragon, span, turns, light, mist) {
         tinted.globalAlpha = 1;
     }
     const flier = { stock, draw, width, height, turns, middle: [PAD - BACK_BOX.left * scale, PAD - BACK_BOX.top * scale], span, coming: null, awaited: false, painted: null, out: 0, tall: 1, light };
-    orderPainted(flier, dragon, span);
+    orderPainted(flier, dragon, span, place);
     return flier;
 }
 

@@ -9,13 +9,13 @@ export const FEET = 0.86; // where its feet stand in its square picture, from ab
 /**
  * box: an element that is as large as the dragon's square picture (the game's stylesheet); its size is read when the dragon is made.
  * view: 'back', 'side' (looking right), ... as dragonStripSteps takes them.
- * light: of the hour on it (hourOnDragon in hour.js), laid on the finished pictures once; null by day.
+ * place: what the picture behind it throws back on it (`around` of the shell). light: of the hour on it (hourOnDragon in hour.js), laid on the finished pictures once; null by day.
  * -> { fit(): the box has another size now – the pictures are made anew for it, the old ones stay until the new are painted }
  */
-export function placeDragon(box, friend, { view = 'back', light = null } = {}) {
+export function placeDragon(box, friend, { view = 'back', light = null, place = null } = {}) {
     let made = 0, coming = null;
     function make(size) {
-        const strip = dragonStripSteps(friend, size, { view, frames: FRAMES, mood: 'happy', growth: friend.growth, larger: zoomOf(box) });
+        const strip = dragonStripSteps(friend, size, { view, frames: FRAMES, mood: 'happy', growth: friend.growth, larger: zoomOf(box), place });
         coming = strip;
         const paint = () => { // one picture at a time
             if (!box.isConnected || coming !== strip) return;

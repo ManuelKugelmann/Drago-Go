@@ -4,7 +4,7 @@ import { RACE_LANDS } from '../../data/raceLands.js';
 import { SPECIES } from '../../data/dragons.js';
 import { shuffled } from '../../tasks/chance.js';
 import { sharpnessOf } from '../zoom.js';
-import { hourOfPlace, inHour } from '../hour.js';
+import { hourOfPlace, inHour, placeOfLand } from '../hour.js';
 import { lightOf } from '../../encounter/light.js';
 import { forQuickEyes, hexInHour } from '../hour-colour.js';
 import { breather, picture, preparePlants } from './art.js';
@@ -85,7 +85,7 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
     const veiled = { ...land, haze }, arches = new Map(); // a far gate fades into the haze of the hour
     for (const count of new Set(counts)) { arches.set(count, prepareGate(veiled, GATE_PIXELS, count)); await breather(); }
     return {
-        land, hour, dragonLight: time === 'day' ? {} : { own: lightOf(place, time).things, others: lightOf(place, time).mates }, haze, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
+        land, hour, around: placeOfLand(place, time), dragonLight: time === 'day' ? {} : { own: lightOf(place, time).things, others: lightOf(place, time).mates }, haze, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
         arches, finish: prepareGate(veiled, GATE_PIXELS, 0),
         backdrop: null, far: null, own: null, others: null, fliers: [], shown: null, arrive: 0, waited: 0, quality, top: 0, // shown: the own dragon as it flies; arrive: 0..1, how far it has flown in; waited: seconds for its pictures
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,
@@ -116,8 +116,8 @@ export function resizeScene(scene, canvas, top) {
     const span = ((SPAN * view.focus) / BEHIND) * view.ratio;
     // the dragons are baked for a span; a size that asks for the same span keeps them (a keyboard that opens, a bar that hides)
     const own = Math.min(360, span), other = Math.min(170, span * 0.5);
-    if (scene.own?.span !== own) scene.own = prepareFlier(scene.friend, own, [-1, -0.5, 0, 0.5, 1], scene.dragonLight.own, scene.haze);
-    if (scene.others?.[0].span !== other) scene.others = scene.company.map((dragon) => prepareFlier(dragon, other, [0], scene.dragonLight.others, scene.haze));
+    if (scene.own?.span !== own) scene.own = prepareFlier(scene.friend, own, [-1, -0.5, 0, 0.5, 1], scene.dragonLight.own, scene.haze, scene.around);
+    if (scene.others?.[0].span !== other) scene.others = scene.company.map((dragon) => prepareFlier(dragon, other, [0], scene.dragonLight.others, scene.haze, scene.around));
     scene.fliers = [scene.own, ...scene.others];
     scene.boards = null;
 }

@@ -30,6 +30,9 @@ export function placeOfGame({ art = '', inside }, time) {
 /** The light on the scenery of a game that shows the land of a kind of dragon. place: an id of data/meetings.js. sky: so much open sky that it takes the white night. */
 export const hourOfPlace = (place, time, sky = false) => hourOf({ art: `encounter-${place}`, sky }, time);
 
+/** The same for a game that shows the land of a kind of dragon. */
+export const placeOfLand = (place, time) => placeOfGame({ art: `encounter-${place}` }, time);
+
 /** The light on a wall or a floor between the stones that are read: half of the way into the dark. Pure. */
 export const boardLight = ([r, g, b, faded = 0]) => [...[r, g, b].map((part) => (1 + part) / 2), faded / 2];
 

@@ -44,7 +44,7 @@ export function dragonImage(dragon, size, options) {
  * chests: where a collar sits in every picture, [x, y] as shares of it; empty where its painting is shown.
  * action 'walk': it walks on the spot, looking right, one round of steps in `seconds`; a round takes it `stride` of `size` ahead.
  * Both depend on its mood (without one: its nature), its age and its build. runs: it hurries, with long steps and both feet in the air for a moment.
- * shadow: false: none under its feet.
+ * shadow: false: none under its feet. place: { name, much }: the painted place it is seen in, as for mountDragon.
  * view: 'side' (default, looking right), 'front', 'halfBack' (going away to the right) or 'back', for idling, 'walk' and 'fly';
  * larger: how many times its size it is shown (a game that is enlarged, games/zoom.js).
  * mirror 'side' and 'halfBack' for the left. From high above, 'back' laid flat on the ground reads as seen from the top.

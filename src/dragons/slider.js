@@ -16,12 +16,12 @@ const SHARPEST = 2, IN_LITTLE = 1.5; // px per unit at most
 const TIPPED = 0.35; // radians: a standing picture leans forward so far, where there are no parts to lay down
 
 /**
- * tall: how tall a grown dragon would stand, in units of the ctx it is drawn on; a young one is smaller. ratio: px per unit, no more than are worth their room. faces: false: it keeps its plain face, that is half the memory.
+ * tall: how tall a grown dragon would stand, in units of the ctx it is drawn on; a young one is smaller. ratio: px per unit, no more than are worth their room. faces: false: it keeps its plain face, that is half the memory. place: whose colours it has on its shaded side (mountDragon).
  * -> { next(): paints one more moment and tells whether there are more, for once per frame; ready: all are there;
  * draw(ctx, { slide: 1 on the belly .. 0 in the air, wing: 1 up .. -1 down; on the belly 1 a little open, 0 folded; face: 'plain', 'glad' or 'oops';
  * speed: 0..1, it stretches; press: 0..1, crouched or braced; lean: -1 up .. 1 down, it lies into the way }): it looks right, its belly touches the ground at 0, 0. Until they are ready it is a standing picture that leans forward }
  */
-export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.growth, faces = !littleRoom() } = {}) {
+export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.growth, faces = !littleRoom(), place } = {}) {
     const count = faces ? MOMENTS.length : PLAIN;
     const ratio = Math.min(wanted, littleRoom() ? IN_LITTLE : SHARPEST), dragon = asPainted(friend), px = tall * ratio, solid = solidOf(friend, { growth });
     const standing = dragonImage(friend, tall, { growth, shadow: false });
@@ -34,7 +34,7 @@ export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.
 
     const paint = (ctx, moment, x, y) => {
         const { face, ...pose } = MOMENTS[moment], { mood, mouth = 0, brow = 0, nod = 0 } = FACES[face], frame = stillFrame({ mood });
-        return figure(ctx, { ...frame, mood: { ...frame.mood, brow: frame.mood.brow + brow }, mouth, gaze: { ...frame.gaze, head: [0, nod] }, fly: 1, ...pose }, x, y, { shadowed: false });
+        return figure(ctx, { ...frame, mood: { ...frame.mood, brow: frame.mood.brow + brow }, mouth, gaze: { ...frame.gaze, head: [0, nod] }, fly: 1, ...pose }, x, y, { shadowed: false, place });
     };
 
     // All moments small and on top of each other, then one look at them: every kind, look and age takes another room, and what no dragon fills costs memory.

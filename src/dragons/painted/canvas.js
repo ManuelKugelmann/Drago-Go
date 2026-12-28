@@ -139,7 +139,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
         ctx.beginPath();
         ctx.rect(at * pixels, 0, pixels, pixels);
         ctx.clip();
-        figure(ctx, loopFrame(at / frames, { ...options, action }, body), (at + 0.5) * pixels, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
+        figure(ctx, loopFrame(at / frames, { ...options, action }, body), (at + 0.5) * pixels, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place });
         ctx.restore();
         if (figure.chest) chests.push([figure.chest[0] / pixels - at, figure.chest[1] / pixels]);
         at += 1;

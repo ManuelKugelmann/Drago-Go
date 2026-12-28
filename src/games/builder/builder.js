@@ -27,7 +27,7 @@ import { placeOf, themeFor } from './themes.js';
 import { APART, LEAD, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
 import { weightFor } from './weight.js';
 import { advanceTumble, createTumble, fadeOut, spill } from './tumble.js';
-import { hourOfPlace, inHour } from '../hour.js';
+import { hourOfPlace, inHour, placeOfLand } from '../hour.js';
 import { lightOf } from '../../encounter/light.js';
 import { createView, tileOf, toX, toY } from './view.js';
 import { boxOf, liesSideways, zoomOf } from '../zoom.js';
@@ -145,7 +145,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
 
     // The dragon as it stands, walks and flies, all looking right; none has a shadow, the site lays one on its ground.
     function strips(size, dragon = friend) {
-        const look = { frames: 8, mood: 'happy', shadow: false, growth: dragon.growth, larger: zoomOf(canvas) };
+        const look = { frames: 8, mood: 'happy', shadow: false, growth: dragon.growth, larger: zoomOf(canvas), place: placeOfLand(placeOf(friend.category), time) };
         return { stand: lit(dragonStripSteps(dragon, size, { ...look, seconds: 1.3 })), walk: lit(dragonStripSteps(dragon, size, { ...look, action: 'walk' })), fly: lit(dragonStripSteps(dragon, size, { ...look, action: 'fly' })) };
     }
     // The others that walk behind it, smaller: their pictures for this size, painted one frame at a time once the first dragon's are there.

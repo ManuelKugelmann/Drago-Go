@@ -8,13 +8,13 @@ const FRAMES = 20;
 const CHEER_SECONDS = 1.6;
 
 /** -> { cheer(times), destroy() } */
-export function placeDragon(container, friend) {
+export function placeDragon(container, friend, place) {
     const alive = document.createElement('div'), box = document.createElement('div');
     alive.hidden = true; // hidden it does not move and costs nothing (src/dragons/painted/canvas.js)
     box.className = 'ember-strip';
     container.append(alive, box);
-    const live = mountDragon(alive, friend, { mood: 'happy', growth: friend.growth });
-    const loop = dragonStripSteps(friend, SIZE, { frames: FRAMES, mood: 'happy', growth: friend.growth, larger: zoomOf(container) });
+    const live = mountDragon(alive, friend, { mood: 'happy', growth: friend.growth, place });
+    const loop = dragonStripSteps(friend, SIZE, { frames: FRAMES, mood: 'happy', growth: friend.growth, larger: zoomOf(container), place });
     box.append(loop.canvas);
     const paint = () => { // one picture at a time; the first one is to be seen at once
         if (!container.isConnected) return;

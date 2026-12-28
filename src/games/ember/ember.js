@@ -38,7 +38,7 @@ const GIFT_OVER = 20; // px over the beam the word of a right gate begins to ris
 const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
 const DANCE = 2.9, SIGH = 1; // seconds the end is shown: the star rises, or the dragon looks at what they reached
 
-export function start(stage, { friend, grade, random, fresh, say, finish, count, teach = NO_TEACH, time = 'day', hour: lit = null }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, count, teach = NO_TEACH, time = 'day', hour: lit = null, around }) {
     const root = document.createElement('div');
     root.className = 'ember';
     root.innerHTML = `
@@ -62,7 +62,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     scene.level = pace.level;
     const sheet = drawSprites(magic.shape), tints = tintsFor(CATEGORIES[friend.category]?.color ?? '#ffcf66');
     root.style.setProperty('--ember', CATEGORIES[friend.category]?.color ?? '#ffcf66');
-    const dragon = placeDragon($('.ember-dragon'), friend);
+    const dragon = placeDragon($('.ember-dragon'), friend, around);
     let canvas = $('.ember-view'), painter = null, layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
     let hill = null, hillKnown = false; // the painted hill, and whether it has come or will not come
     const hour = forQuickEyes(lit, time) ?? [1, 1, 1, 0]; // the light of the hour on the painted hill

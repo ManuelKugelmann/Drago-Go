@@ -38,7 +38,7 @@ const element = (tag, className, text) => {
 
 export const options = { ownDragon: true, quiet: true };
 
-export function start(stage, { friend, grade, random, fresh, say, finish, count, teach = NO_TEACH, onDragon = null }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, count, teach = NO_TEACH, onDragon = null, around }) {
     let game = newGame(newRound({ subject: friend.subject, grade, random, fresh }));
     const total = game.round.words.length;
     let locked = false;
@@ -182,7 +182,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     });
 
     stage.append(board);
-    const dragon = placeDragon(spot, friend, { view: 'side', light: onDragon });
+    const dragon = placeDragon(spot, friend, { view: 'side', light: onDragon, place: around });
     const sizes = new ResizeObserver(() => { dragon.fit(); lay(); });
     sizes.observe(spot);
     sizes.observe(deck);

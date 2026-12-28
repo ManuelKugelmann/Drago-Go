@@ -6,13 +6,13 @@ const FRAMES = 8;
 const STAND = 0.8, FLOOR = 0.86; // SQUARE in src/dragons/painted/canvas.js: how much of a frame a grown dragon fills, and where its feet stand in it
 
 /**
- * tall: how tall a grown dragon would stand, in units of the ctx it is drawn on. ratio: px per unit.
+ * tall: how tall a grown dragon would stand, in units of the ctx it is drawn on. ratio: px per unit. place: whose colours it has on its shaded side (dragonStripSteps).
  * -> { next(): paints one more picture and tells whether there are more, for once per frame; ready: all are there;
  * stride: units one round of its steps takes it ahead; draw(ctx, round): round 0..1 of its steps; it looks right, its feet stand on 0, 0 }
  */
-export function createWalker(friend, tall, ratio) {
+export function createWalker(friend, tall, ratio, place) {
     const size = tall / STAND;
-    const strip = dragonStripSteps(friend, size, { action: 'walk', frames: FRAMES, mood: 'happy', shadow: false, growth: friend.growth, larger: ratio / (window.devicePixelRatio || 1) });
+    const strip = dragonStripSteps(friend, size, { action: 'walk', frames: FRAMES, mood: 'happy', shadow: false, growth: friend.growth, larger: ratio / (window.devicePixelRatio || 1), place });
     const walker = {
         ready: false,
         stride: strip.stride * size,
