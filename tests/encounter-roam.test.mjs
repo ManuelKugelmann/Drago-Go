@@ -137,9 +137,9 @@ test('the flat painting moves sideways to level ground, a little larger at most,
 
 test('a wide window shows the wide painting of a place, and the dragon stands on level ground in it or on a stone', () => {
     for (const [id, { wide }] of Object.entries(SCENES)) {
-        assert.equal(Boolean(wide), Boolean(PLACES[id].wide), `${id}: a wide painting that the flat place does not know, or the other way round`);
+        assert.equal(Boolean(wide && !wide.art), Boolean(PLACES[id].wide), `${id}: a wide painting that the flat place does not know, or the other way round`);
         if (!wide) continue;
-        const { floor, level, shape, stone } = wide, bytes = readFileSync(new URL(`../public/art/deep/${id}-wide-behind.webp`, import.meta.url)), side = (at) => (bytes.toString('latin1', 12, 16) === 'VP8X' ? 1 + bytes.readUIntLE(at + 24, 3) : bytes.readUInt16LE(26 + (at * 2) / 3) & 0x3fff);
+        const { floor, level, shape, stone } = wide, bytes = readFileSync(new URL(`../public/art/${wide.art ?? `deep/${id}-wide-behind`}.webp`, import.meta.url)), side = (at) => (bytes.toString('latin1', 12, 16) === 'VP8X' ? 1 + bytes.readUIntLE(at + 24, 3) : bytes.readUInt16LE(26 + (at * 2) / 3) & 0x3fff);
         assert.ok(Math.abs(shape - side(0) / side(3)) < 0.01, `${id}: ${shape} is not its shape, ${side(0)} x ${side(3)}`);
         assert.equal(Boolean(wide.near), existsSync(new URL(`../public/art/deep/${id}-wide-near.webp`, import.meta.url)), `${id}: near`);
         for (const [width, height] of [[844, 390], [1024, 768], [1180, 800], [1280, 720], [1920, 1000], [2560, 1080]]) for (const panel of [null, { width: Math.min(420, width * 0.46) + (height < 560 ? 0 : Math.max(24, width * 0.3 - 220)), height }]) {
