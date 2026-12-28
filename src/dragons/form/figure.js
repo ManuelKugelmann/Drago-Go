@@ -32,7 +32,7 @@ const BERRY = { colour: '#b83a33', inside: '#f3cfa0' };
 const CLEAR_FROM = 130; // px of its height
 const WIND = 0.7; // heights in a second that the air goes by in flight
 const REACH = 1.04; // so high it stands with its horns
-const AIR = { small: { aside: 0.56, up: 1.05 }, large: { aside: 0.61, up: 1.05 } }, WINGS_UP = 0.25; // the same in flight, from the side, in square pictures (COMPACT and SQUARE there); when in a beat its wings are highest
+const AIR = { small: { aside: 0.56, up: 1.05 }, large: { aside: 0.61, up: 1.05 } }, WINGS_UP = 0.25, WINGS_OUT = 0.75; // the same in flight, in square pictures (COMPACT and SQUARE there); when in a beat its wings are highest and reach farthest aside
 const COMPACT_ROOM = { aside: 0.57, up: 1.07 }; // of `height`, in a picture it fills (COMPACT in painted/canvas.js): what has a long tail or a high cap is a little smaller there
 const TURNS = 9, GAP = 0.1; // radians in a second at the most; a longer pause counts as so many seconds
 const fits = new WeakMap(); // form -> { way to stand or rest: how much smaller it is drawn }
@@ -115,13 +115,14 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         })());
     }
 
-    /** Its place in flight; seen from ahead or behind it needs none of that. -> { fit, ahead } */
+    /** Its place in flight, seen from there. -> { fit, ahead } */
     function flightOf(form, facing) {
-        const known = fits.get(form) ?? fits.set(form, {}).get(form), { fit, ahead } = (known.air ??= (() => {
-            const heading = headingOf({ flip: 1 }), size = SIZE * form.drawn * FLYING.size, { aside, up } = AIR[small ? 'small' : 'large'];
-            return placeInFlight(form.room(movesOf(form.rest, { ...stillFrame({ pose: 'stand' }), fly: 1, stride: WINGS_UP }, Math.cos(heading), nature).pose, heading), { aside: aside / size, up: up / size });
+        const known = fits.get(form) ?? fits.set(form, {}).get(form), { fit, spread, ahead } = (known.air ??= (() => {
+            const size = SIZE * form.drawn * FLYING.size, { aside, up } = AIR[small ? 'small' : 'large'];
+            const room = (view, stride) => { const heading = headingOf({ view, flip: 1 }); return form.room(movesOf(form.rest, { ...stillFrame({ pose: 'stand' }), view, fly: 1, stride }, Math.cos(heading), nature).pose, heading); };
+            return placeInFlight(room('side', WINGS_UP), room('back', WINGS_OUT), { aside: aside / size, up: up / size });
         })());
-        return { fit: 1 - (1 - fit) * Math.abs(Math.cos(facing)), ahead };
+        return { fit: Math.min(1 - (1 - fit) * Math.abs(Math.cos(facing)), 1 - (1 - spread) * Math.abs(Math.sin(facing))), ahead };
     }
 
     /** Puts what it eats into its hands, or on the way there. -> { group, at: [ahead, up, aside], heights of the dragon } */

@@ -159,7 +159,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         (up ? bones[up] : body).add(bones[key]);
     }
     const throat = NECK.map((key) => [key, bones[key].position.clone()]);
-    const net = geometry.attributes, large = 1 + (own?.body.head ?? 0), grin = rig.grin ?? 1, lowest = measureOf(list, { positions: net.position.array, held: net.skinIndex.array, weights: net.skinWeight.array, rough: net.rough.array }, large), lows = {}, grasps = {};
+    const net = geometry.attributes, large = 1 + (own?.body.head ?? 0), grin = rig.grin ?? 1, lowest = measureOf(list, { positions: net.position.array, held: net.skinIndex.array, weights: net.skinWeight.array, rough: net.rough.array, index: geometry.index.array }, large), lows = {}, grasps = {};
     rest.settle = settling(rest, lowest);
     rest.lift = own ? tailLiftOf(rest, lowest, own.body.drawn) : 0;
     rest.airy = own ? airyOf(own.body.wings * (WINGS[dragon.look?.wings] ?? 1)) : 1;

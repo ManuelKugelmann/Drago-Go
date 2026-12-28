@@ -369,9 +369,18 @@ test('3D form: small wings open farther in flight, large ones do not, and none o
     assert.equal(poseOf({ ...rest, airy: 2 }, 'stand', 0).wide, poseOf(rest, 'stand', 0).wide, 'on foot they are as small as they are');
 });
 
+test('3D form: only what is seen of a body is measured, not the wing another one took the place of', () => {
+    const list = [{ key: 'hip', up: null, at: [0, 0, 0] }, { key: 'neck2', up: 'hip', at: [0.2, 0.3, 0] }, { key: 'head', up: 'neck2', at: [0.3, 0.5, 0] }], corners = 12, positions = new Float32Array(corners * 3), held = new Uint8Array(corners * 4), weights = new Float32Array(corners * 4), rough = new Float32Array(corners).fill(0.5);
+    for (let i = 0; i < corners; i++) { positions.set([0, i < 9 ? 0.1 : -5, 0], i * 3); weights[i * 4] = 1; }
+    const deep = (index) => measureOf(list, { positions, held, weights, rough, index })({ hip: [0, 0, 0], turns: {} }).rump;
+    assert.ok(deep([0, 3, 6]) > 0 && deep([0, 3, 6, 9]) < -4);
+});
+
 test('3D form: in flight a long neck, a long tail or large wings are not cut off by the edge of the picture', () => {
-    const there = { aside: 1.1, up: 1.9 }, inside = ({ left, right, top }) => { const { fit, ahead } = placeInFlight({ left, right, top }, there); return { fit, ahead, front: (ahead + right) * fit, back: (left - ahead) * fit, high: (top - FLYING.lower) * fit }; };
-    assert.deepEqual(placeInFlight({ left: 1, right: 0.75, top: 1.6 }, there), { fit: 1, ahead: FLYING.ahead }, 'most of them are where they were');
+    const there = { aside: 1.1, up: 1.9 }, narrow = { left: 0.9, right: 0.9 }, inside = ({ left, right, top }) => { const { fit, ahead } = placeInFlight({ left, right, top }, narrow, there); return { fit, ahead, front: (ahead + right) * fit, back: (left - ahead) * fit, high: (top - FLYING.lower) * fit }; };
+    const usual = { left: 1, right: 0.75, top: 1.6 }, wide = placeInFlight(usual, { left: 1.2, right: 1.4 }, there);
+    assert.deepEqual(placeInFlight(usual, narrow, there), { fit: 1, spread: 1, ahead: FLYING.ahead }, 'most of them are where they were');
+    assert.ok(wide.fit === 1 && wide.spread * 1.4 <= there.aside + 1e-9, 'wide wings make it smaller only from behind');
     for (const room of [{ left: 1.05, right: 1.05, top: 1.6 }, { left: 1.48, right: 0.7, top: 1.6 }, { left: 1.5, right: 1.05, top: 1.6 }, { left: 1, right: 0.8, top: 2.6 }]) {
         const { front, back, high } = inside(room);
         assert.ok(front <= there.aside + 1e-9 && back <= there.aside + 1e-9 && high <= there.up + 1e-9, JSON.stringify(room));

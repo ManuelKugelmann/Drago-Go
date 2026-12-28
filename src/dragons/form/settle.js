@@ -10,13 +10,13 @@ const MOST = 0.9, DOWN = 0.35, BOWED = 0.45, LOW = 0.004; // radians a part is t
 const PARTS = [['head', /^(neck2|head|jaw)$/], ['arms', /^fore/], ['wings', /^wing/], ['feet', /^hind[34]/], ['tail', /^tail[2-6]/], ['chest', /^(chest|neck1)$/], ['rump', /./]];
 
 /**
- * list: [{ key, up, at }], net: { positions, held, weights } with four bones to a corner, large: how much larger its head is than at rest.
+ * list: [{ key, up, at }], net: { positions, held, weights, index: only corners in there are seen } with four bones to a corner, large: how much larger its head is than at rest.
  * -> lowest(pose, up = [0, 1, 0], heading = 0, only: 'tail', with all that grows on it) -> { head, chin: the front half of that, arms, wings, feet, tail, chest, rump, trunk: the lower one of these two }: the lowest corner of each part along that way, heights;
  *    lowest.room(pose, heading) -> { left, right, top }: how much room it takes with all that grows on it, from where it stands
  */
-export function measureOf(list, { positions, held, weights, rough }, large = 1) {
+export function measureOf(list, { positions, held, weights, rough, index }, large = 1) {
     const numbers = list.map((_, i) => i), up = list.map((bone) => list.findIndex(({ key }) => key === bone.up)), world = numbers.map(() => new Matrix4()), step = new Matrix4(), turn = new Quaternion(), place = new Vector3(), euler = new Euler(), spot = new Vector3(), sum = new Vector3(), corner = new Vector3();
-    const parts = list.map(({ key }) => PARTS.find(([, names]) => names.test(key))[0]), size = numbers.map((i) => new Vector3().setScalar(list[i].key === 'head' ? large : 1)), all = Array.from({ length: positions.length / 3 }, (_, i) => i);
+    const parts = list.map(({ key }) => PARTS.find(([, names]) => names.test(key))[0]), size = numbers.map((i) => new Vector3().setScalar(list[i].key === 'head' ? large : 1)), all = [...new Set(index)];
     const strongest = (i) => { let most = i * 4; for (let k = most; k < i * 4 + 4; k++) if (weights[k] > weights[most]) most = k; return parts[held[most]]; };
     const [nape, neckEnds] = ['neck2', 'head'].map((name) => list.find(({ key }) => key === name).at[0]), front = (neckEnds + all.reduce((most, i) => (rough[i] === 1 || rough[i] === 0 ? Math.max(most, positions[i * 3]) : most), 0)) / 2, onNape = (i) => rough[i] < 0 && positions[i * 3] < nape && strongest(i) === 'head';
     const body = all.filter((i) => i % EVERY === 0 && !(rough[i] <= CARD) && !onNape(i)); // hair and fins bend where it lies on them; spikes on its nape go into its back, its head does not lie on those
