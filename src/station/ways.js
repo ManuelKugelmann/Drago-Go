@@ -12,7 +12,9 @@ import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { appear } from '../kit/appear.js';
+import { gripPicture } from '../kit/grip.js';
 import { hazeOver } from '../kit/haze.js';
+import { createNearer } from '../kit/nearer.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { daytime } from '../map/life.js';
 import { skyInside } from '../map/outdoors.js';
@@ -61,6 +63,7 @@ export function openWays({ friend, travel }) {
             screen.classList.toggle('across', width > height);
             const anew = next !== painting;
             painting = next;
+            scene.rest();
             view = paintingIn(painting, painting.wide / painting.high, width, height);
             Object.assign(flat.style, Object.fromEntries(Object.entries(view.box).map(([side, px]) => [side, `${px}px`])));
             for (const { id, place } of places) Object.assign(place.style, Object.fromEntries(Object.entries(placeIn(view, painting.places[id], width, height)).map(([side, px]) => [side, `${px}px`])));
@@ -77,6 +80,7 @@ export function openWays({ friend, travel }) {
         async function take(id) {
             if (walks || over) return;
             says.hidden = true;
+            scene.rest();
             emit('dragon:follows', { friendId: friend.id });
             const way = [painting.stand, ...painting.places[id].way], turns = way.at(-1)[0] < way[0][0] ? 'left' : 'right', from = performance.now();
             let heads = null;
@@ -108,6 +112,7 @@ export function openWays({ friend, travel }) {
             cancelAnimationFrame(walks);
             watcher.disconnect();
             dry();
+            letGrip();
             hill?.leave();
             live?.destroy();
             screen.remove();
@@ -118,7 +123,8 @@ export function openWays({ friend, travel }) {
         world.prepend(flat, spot);
         const haze = hazeOver(sky, WAY_PAINTINGS.tall.horizon);
         if (haze) world.prepend(haze);
-        screen.append(world, header, says);
+        const scene = createNearer(world), letGrip = gripPicture(scene.node, { may: () => !walks && !over, move: scene.move });
+        screen.append(scene.node, header, says);
         document.body.append(screen);
         try { live = mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, lively: true, facing: 'right', look: 'child', place: { name: 'meadow', much: light.thrown } }); } catch (error) { console.warn(error); }
         const dry = letFall(header, sky, () => topScreenLately() !== screen), watcher = new ResizeObserver(() => { hang().catch((error) => console.warn(error)); });
