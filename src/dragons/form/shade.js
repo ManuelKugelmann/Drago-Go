@@ -272,7 +272,12 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
     vec3 lies_ = lies();
 #ifdef OWN
     float calmed = max(smoothstep(.45, 1., vTone.b), smoothstep(1.9, 1.2, distance(vec3(vAt.xy, abs(vAt.z)), eyeWas.xyz) / eyeSize));
-    if (calmed > .0) paint = mix(paint, mix(textureLod(map, lidTones.zw, 5.), textureLod(map, lidTones.xy, 5.), smoothstep(-.8, .8, (vAt.y - eyeSpot.y) / eyeSize)), calmed);
+    if (calmed > .0) { // the strokes of the skin beside it go on over its lids
+        vec2 beside = lidTones.xy + (vAt.xy - eyeSpot.xy) * .7; float fine = max(1., log2(point * eyeSize * float(textureSize(map, 0).x)));
+        vec4 lids = mix(textureLod(map, lidTones.zw, 5.), textureLod(map, lidTones.xy, 5.), smoothstep(-.8, .8, (vAt.y - eyeSpot.y) / eyeSize));
+        lids.rgb *= 1. + clamp(lightOf(textureLod(map, beside, fine).rgb) / max(lightOf(textureLod(map, beside, 4.5).rgb), .1) - 1., -.18, .05);
+        paint = mix(paint, lids, calmed);
+    }
 #endif
 #ifdef HEADED
     ${bare ? 'if (!card) ' : ''}paint.rgb = headed(paint.rgb);
@@ -283,7 +288,7 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
     paint.rgb = mix(paint.rgb, even, hideForm.w * bare);
 #endif
 #ifdef LAID
-    { float calm = clamp(vRough * 3., 0., 1.) * smoothstep(.055, .13, far) * mix(1., .35, smoothstep(.02, .07, from.x)) * mix(1., .3, vPart.y) * smoothstep(.08, .0, vTone.b); paint.rgb = toned(dabbed(paint.rgb, calm)); }
+    { float calm = max(clamp(vRough * 3., 0., 1.), smoothstep(.02, .07, from.x)) * smoothstep(.055, .13, far) * mix(1., .55, smoothstep(.02, .07, from.x)) * mix(1., .3, vPart.y) * smoothstep(.08, .0, vTone.b); paint.rgb = toned(dabbed(paint.rgb, calm)); paint.rgb *= 1. + .14 * (dab.a - .5) * smoothstep(.02, .10, from.x); } // calmer on its snout, but painted there too
 #endif
     vec4 colour = colourOf(paint.rgb);
     vec3 raw = paint.rgb, c = colour.rgb, n = normalize(vN);

@@ -105,7 +105,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         for (const [shape, across] of [['upright', false], ['across', true]]) stones.style.setProperty(`--per-row-${shape}`, perRow(word.stones.length, across));
         arrive([...stones.children]);
         // the number to keep to is said once, with the first word whose line is not the one of a first play
-        say(goalTold || teach.active ? `${word.prompt} (${game.current + 1} von ${total})` : `${word.prompt} Schaffst du es mit höchstens ${WOBBLES_ALLOWED} Wacklern?`);
+        say(goalTold || teach.active ? `${word.prompt} (${game.current + 1} von ${total})` : `${word.prompt} Schaffst du es mit ${WOBBLES_ALLOWED} Wacklern?`);
         goalTold ||= !teach.active;
         teach.steps(() => {
             const stone = game.round.words[game.current] && nextStone(); // between two words nothing is asked
@@ -143,7 +143,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         const won = isWon(game);
         finish(won, won ? `Geschafft! ${friend.name} ist über alle Brücken gelaufen und freut sich.`
             : game.wobbles > COUNTED ? 'Geschafft! Das hat ganz schön gewackelt. Probier es nochmal in Ruhe!'
-                : `Geschafft! Es hat ${game.wobbles}-mal gewackelt. ${friend.name} hat gern mit dir gebaut. Schaffst du es mit höchstens ${WOBBLES_ALLOWED} Wacklern?`);
+                : `Geschafft! Es hat ${game.wobbles}-mal gewackelt. ${friend.name} hat gern mit dir gebaut. Schaffst du es mit ${WOBBLES_ALLOWED} Wacklern?`);
     }
 
     stones.addEventListener('click', (event) => {

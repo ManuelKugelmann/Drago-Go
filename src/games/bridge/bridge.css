@@ -222,7 +222,7 @@
 /* A window wider than high: the rocks are shown larger, the bridge hangs higher. The dragon's words and the lamps keep to the upper
    left, the sign hangs beside them; the letters lie in one row, or in two when there are more than eight. */
 @container game (min-aspect-ratio: 1 / 1) {
-    .game:has(.bridge) > .game-head { align-self: flex-start; max-width: min(300px, 40 * var(--vw)); padding-right: 0; }
+    .game:has(.bridge) > .game-head { align-self: flex-start; max-width: min(340px, 48 * var(--vw)); padding-right: 0; }
     .game:has(.bridge) > .game-stage { max-width: none; }
     .bridge-gorge {
         --px: calc(100 * var(--vh) / 860);
@@ -230,13 +230,13 @@
         --reach: min(16 * var(--vw), var(--left-end) * var(--px));
         --bw: min(250px, 60 * var(--vw) - 96px);
         --sign-top: 14px;
-        --sign-x: max(50%, min(300px, 40 * var(--vw)) + 24px + var(--bw) / 2);
+        --sign-x: max(50%, min(340px, 48 * var(--vw)) + 16px + var(--bw) / 2);
     }
     .bridge-stones { --stone: 48px; --gap: 6px; --row-gap: 6px; --per-row: var(--per-row-across); --rows: var(--rows-across); bottom: 8px; }
     .bridge-dragon { --tall: calc(27 * var(--vh)); }
 }
 @container game (min-aspect-ratio: 1 / 1) and (min-height: 440px) {
-    .bridge-stones { --stone: 60px; --gap: 8px; --row-gap: 10px; bottom: calc(6 * var(--vh)); }
+    .bridge-stones { --stone: clamp(48px, (var(--span) - (var(--per-row) - 1) * var(--gap)) / var(--per-row), 60px); --gap: 8px; --row-gap: 10px; bottom: calc(6 * var(--vh)); } /* in the water between the rocks */
 }
 /* lower than any phone held sideways: one with its writing set large (780x360 becomes 600x277). 40 px are 52 px on its glass. */
 @container game (min-aspect-ratio: 1 / 1) and (max-height: 300px) {
