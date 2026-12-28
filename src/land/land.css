@@ -52,7 +52,7 @@
 /* the things to hold: a row on a board; two rows where the window is narrow. A large window shows it as much larger as the land (grow.js) */
 .land-held {
     position: absolute;
-    zoom: var(--grow, 1);
+    zoom: var(--row, 1);
     z-index: 2;
     left: 50%;
     bottom: max(6px, env(safe-area-inset-bottom));

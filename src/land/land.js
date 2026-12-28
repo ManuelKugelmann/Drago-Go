@@ -77,7 +77,7 @@ export async function openLand({ friend, grade }) {
         hangLights(screen, { dragon: light.dragon });
         // near: 1, or less while the land is seen from far; grow: how many times larger a large window shows all of it (grow.js)
         const view = { x: 0, y: 0, near: 1, grow: 1 }, cell = (near = view.near) => CELL * near * view.grow; // px of a cell on the screen
-        const grow = () => { view.grow = landGrowth(window.innerWidth, window.innerHeight); screen.style.setProperty('--grow', view.grow); };
+        const grow = () => { view.grow = landGrowth(window.innerWidth, window.innerHeight); screen.style.setProperty('--grow', view.grow); screen.style.setProperty('--row', 'currentCSSZoom' in screen ? view.grow : 1); }; // the row grows by css zoom: only where its box is then measured on the glass
         grow();
         const painter = createPainter(canvas, { ground, seed: land.seed, time, light, snowLight: weathered(winterLight(time), sky).place, changed: () => show() });
         const companion = createCompanion(screen, friend, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.footOf, nearOf: () => view.near * view.grow, far: () => view.near < 1, start: { x: START, y: ground.lawnAt(START) - 1 },
