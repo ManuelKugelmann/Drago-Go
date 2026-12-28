@@ -7,6 +7,7 @@ import { coinThing } from '../games/coins.js';
 import { euros } from '../tasks/money.js';
 
 const MOST = 12; // pieces that lie on the tray
+const FEW = 4; // so many kinds leave room on the table for the child's own basket behind them
 
 const NOTE = 1.6; // a note is larger beside the coins than in one's hand, so its number can be read
 
@@ -65,9 +66,13 @@ export function createTill({ kinds, onSell, onHelp, onPay, onBack }) {
                 return button;
             });
             const help = Object.assign(element('button', 'market-own market-help'), { type: 'button' });
-            help.append(...[200, 1000, 100].map((one) => { const { element: coin, wide, high } = coinThing(one); coin.style.cssText += `;--wide:${wide};--high:${high}`; return coin; }), element('b', '', MARKET.help));
+            const board = element('span', 'market-counts');
+            board.append(...[200, 1000, 100].map((one) => { const { element: coin, wide, high } = coinThing(one); coin.style.cssText += `;--wide:${wide};--high:${high}`; return coin; }));
+            help.append(board, element('b', '', MARKET.help));
             help.addEventListener('click', onHelp);
-            basket.replaceChildren(...things, help);
+            basket.classList.toggle('few', things.length <= FEW);
+            basket.classList.toggle('none', !things.length);
+            basket.replaceChildren(...(things.length <= FEW ? [thingPicture('things/basket', 'market-creel')] : []), help, ...things);
         },
         pay(good, many) {
             stage('pay');
