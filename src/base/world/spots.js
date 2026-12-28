@@ -4,9 +4,8 @@ import { unpackLayer } from '../../scene3d/relief.js';
 
 /** How tall a grown dragon is, in world units. */
 export const TALL = 2;
-/** The shape of every painted world, width / height. */
-export const PAINTED = 768 / 1344;
-export const WIDE = 0.7, PAINTED_WIDE = 128 / 84; // a window of this shape and wider ones show the painting that goes on to both sides, and the shape of that one
+/** The shape of the middle of every painted world, width / height: x of a place is a share of its width. The painting goes on to both sides, and the shape of all of it. */
+export const PAINTED = 768 / 1344, PAINTED_WIDE = 128 / 84;
 
 const BEHIND = 0.96; // what is painted nearer than this share of its way hides it: the ground under its feet does not
 
@@ -43,16 +42,16 @@ export function hiddenShare({ eye, fov, horizon }, depth, [x, y, z], long, tall)
     for (let u = -4; u <= 4; u++) for (let v = 0; v <= 4; v++) {
         const [px, py] = [0.5 + (x + (u / 8) * long - eye[0]) / (PAINTED * seen), horizon + (eye[1] - y - (v / 4) * tall) / seen];
         all += 1;
-        if (px > 0 && px < 1 && py < 1 && depth(px, py) < away * BEHIND) hidden += 1;
+        if (py < 1 && depth(px, py) < away * BEHIND) hidden += 1;
     }
     return hidden / all;
 }
 
-/** numbers: a painting's depth as its file has it -> (x, y) => how far away what is painted there is; x as a share of the upright painting */
+/** numbers: a painting's depth as its file has it -> (x, y) => how far away what is painted there is; x as a share of the middle; beyond the edges it is as at the edge */
 export function depthIn({ slope, columns, rows, near, behind }, picture) {
-    const [far, front] = [behind, near].map((layer) => layer && unpackLayer(layer)), high = reach(picture), across = PAINTED / (columns / rows); // a wide painting has the upright one in its middle
+    const [far, front] = [behind, near].map((layer) => layer && unpackLayer(layer)), high = reach(picture), across = PAINTED / (columns / rows), within = (value, most) => Math.max(0, Math.min(most, Math.round(value)));
     return (x, y) => {
-        const knot = Math.round(y * rows) * (columns + 1) + Math.round((0.5 + (x - 0.5) * across) * columns);
+        const knot = within(y * rows, rows) * (columns + 1) + within((0.5 + (x - 0.5) * across) * columns, columns);
         return (slope * picture.eye[1]) / (((front?.[knot] || far[knot]) / 255) * high);
     };
 }

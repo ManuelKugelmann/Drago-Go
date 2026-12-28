@@ -30,7 +30,7 @@ def floors():
 
 def paintings():
     """-> {name: (file, where its floor begins)}; a place by its id, any other picture behind a game by the name it has in games.js"""
-    found = {name: (ROOT / f'public/art/deep/{name}-behind.webp', floor) for name, floor in floors().items()}
+    found = {name: (next((file for file in (ROOT / f'public/art/deep/{name}{size}-behind.webp' for size in ('', '-wide')) if file.exists()), ROOT / 'none'), floor) for name, floor in floors().items()}
     games = (ROOT / 'src/games/games.js').read_text(encoding='utf-8')
     for art in re.findall(r"\bart: '([^']+)'", games):
         if re.sub(r'^(deep/|encounter-)|-behind$', '', art) not in found:
@@ -52,7 +52,10 @@ rows = {}
 for name, (file, floor) in paintings().items():
     if not file.exists():
         continue
-    picture = np.asarray(Image.open(file).convert('RGB').resize((256, 512), Image.BOX), float) / 255
+    seen = Image.open(file).convert('RGB')
+    if file.name.endswith('-wide-behind.webp') and not name.endswith('-wide'): # only its upright middle is seen at rest
+        wide, high = seen.size; seen = seen.crop((round(wide / 2 - high * 384 / 1344), 0, round(wide / 2 + high * 384 / 1344), high))
+    picture = np.asarray(seen.resize((256, 512), Image.BOX), float) / 255
     rows[name] = {'above': light(picture, 0, floor * 0.45), 'behind': light(picture, floor * 0.45, floor), 'below': light(picture, floor + 0.02, min(1, floor + 0.3))}
 
 text = '''// The light a painted place (public/art/deep/) or a picture behind a game throws back on a dragon that stands in it: from above, from what lies behind it and from the ground.

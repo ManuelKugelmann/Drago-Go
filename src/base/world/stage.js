@@ -17,6 +17,7 @@ import { hangInDepth } from '../../ambient/deep.js';
 import { createStage } from '../../scene3d/stage.js';
 import { CLOSE, INSIDE, cameraOn, dragonOn, toBed } from './flight.js';
 import { flightIn } from './framing.js';
+import { cropped } from './looking.js';
 import { hourIn } from './hours.js';
 import { bedOf, homesIn, looksFrom, pieceIn, standsIn } from './room.js';
 import { PAINTED, TALL, hiddenShare, pointIn, reach } from './spots.js';
@@ -110,7 +111,8 @@ function glowOf(colour) {
  *   comeTo(home)        close up the camera is before that bed, whoever lies in it, and not before the live dragon (null: as always)
  *   hide(id)            that one is not at its place: it comes to the child (null: all are there)
  *   follow(canvas, floor, home, bow, stays)   the live dragon's own canvas, where it lives and how it comes from there (flight.js), or it stays there; null: there is none
- *   draw(at, sway, { hour (hours.js), seconds, glows (what shines on the live dragon) })   at: as in flight.js
+ *   draw(at, sway, { hour (hours.js), seconds, glows (what shines on the live dragon), look (the part of it the window shows, looking.js; null: all, as at rest) })   at: as in flight.js
+ *   flight()            the way of the camera in the window as it is now (framing.js)
  *   sun, place, lights()   where the light comes from, which painted place throws its colours back, and what shines near the live dragon right now, as dragons/canvas.js wants it
  *   lay(buttons, at, feet)   the page's things that stand in the scene (scene3d/props.js), once the camera has come to rest at `at`
  *   stands              where the things of the cavern have their places, { id: { at, tall } } (standsIn in room.js)
@@ -126,7 +128,7 @@ export async function createWorldStage(canvas, world, arrival) {
     const leave = () => { onScreen.leave(); stage?.dispose(); };
     if (!stage) { leave(); return null; }
     const names = world.things.map((thing) => thing.art), burning = Array.isArray(world.glows); // a fire is there at every hour, and it flickers
-    const [deep, ...loaded] = await Promise.all([loadDeep(ground, canvas.width / canvas.height), ...names.map(async (name) => [name, await loadPicture(name)])]), pictures = new Map(loaded);
+    const [deep, ...loaded] = await Promise.all([loadDeep(ground), ...names.map(async (name) => [name, await loadPicture(name)])]), pictures = new Map(loaded);
     const picture = deep ? null : await loadPicture(ground.art); // without depth of its own it is thrown onto floor, sides and far end
     if (picture) pictures.set(ground.art, picture);
     await arrival;
@@ -178,8 +180,9 @@ export async function createWorldStage(canvas, world, arrival) {
 
     const props = createProps(stage, canvas, () => FROM_ABOVE, () => tonedFor(ground.art, light)); // what is to be tapped and the dragons are found by night, too
     const flights = new Map(); // by the shape of the window
+    const flightNow = () => { const aspect = canvas.width / canvas.height; return flights.get(aspect) ?? flights.set(aspect, flightIn(world, aspect)).get(aspect); };
     const cameraAt = (at, sway) => {
-        const aspect = canvas.width / canvas.height, flight = flights.get(aspect) ?? flights.set(aspect, flightIn(world, aspect)).get(aspect), { eye, target, fov } = cameraOn(bed() ? toBed(flight, bed()) : flight, at, sway);
+        const flight = flightNow(), { aspect } = flight, { eye, target, fov } = cameraOn(bed() ? toBed(flight, bed()) : flight, at, sway);
         return camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect });
     };
     let live = null, view = null, spot = null, lamps = [], living = [], away = null, watched = null;
@@ -207,7 +210,7 @@ export async function createWorldStage(canvas, world, arrival) {
         },
         /** An upright picture of the caller's own in this world (scene3d/stage.js, sheet), painted anew before every drawing. */
         put(key, sheet) { stage.sheet(key, sheet); stage.repaint(key); },
-        draw(at, sway, { hour = light, seconds = 0, now = performance.now(), glows = [] } = {}) {
+        draw(at, sway, { hour = light, seconds = 0, now = performance.now(), glows = [], look = null } = {}) {
             light = hour;
             shine(seconds);
             onScreen.fit();
@@ -230,8 +233,9 @@ export async function createWorldStage(canvas, world, arrival) {
             ambient?.(calm() ? null : now / 1000);
             const embers = breathing(light.glows, now, calm() || !burning);
             lamps = embers.lamps;
-            stage.lamps([...ownGlow(glows, spot.at, spot.tall), ...lamps], 1.08 * embers.beat);
-            stage.look(view);
+            const side = world.sideLamp ? [world.sideLamp] : [], there = look && look.x > onScreen.size()[0] * 0.8; // three at most shine: the one at the side first when the child looks there
+            stage.lamps([...ownGlow(glows, spot.at, spot.tall), ...(there ? [...side, ...lamps] : [...lamps, ...side])], 1.08 * embers.beat);
+            stage.look(look ? cropped(view, look, ...onScreen.size()) : view);
             stage.draw();
         },
         homes,
@@ -253,7 +257,8 @@ export async function createWorldStage(canvas, world, arrival) {
         },
         away(key) { stage.remove(key); stage.remove(`under-${key}`); },
         /** How far to each side one sees at that distance, units. */
-        halfWide(z) { const aspect = canvas.width / canvas.height, { eye, fov } = cameraOn(flights.get(aspect) ?? flights.set(aspect, flightIn(world, aspect)).get(aspect), INSIDE); return Math.tan((fov * Math.PI) / 360) * (eye[2] - z) * aspect; },
+        halfWide(z) { const flight = flightNow(), { eye, fov } = cameraOn(flight, INSIDE); return Math.tan((fov * Math.PI) / 360) * (eye[2] - z) * flight.aspect; },
+        flight: flightNow,
         /** A live dragon at work: its own canvas, painted anew before every drawing; null: nobody. */
         digs(canvasOfIt, floor, at, tall) {
             if (!canvasOfIt?.width) { stage.remove('digger'); return; }

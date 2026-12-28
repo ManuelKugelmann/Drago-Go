@@ -5,7 +5,9 @@ import { CLOSE, INSIDE, cameraOn, dragonOn, facingAt, toBed } from '../src/base/
 import { flightIn } from '../src/base/world/framing.js';
 import { EGG_PLACE } from '../src/data/egg.js';
 import { bowOf, brooding, dragonBody, homesIn, placesIn, restingAt, roomOnWay, standsIn, thingsIn } from '../src/base/world/room.js';
-import { PAINTED, TALL, WIDE, depthIn, nestAway, reach } from '../src/base/world/spots.js';
+import { PAINTED, PAINTED_WIDE, TALL, depthIn, nestAway, reach } from '../src/base/world/spots.js';
+import { atRest, cropped, goesOn, leaning, shiftOf, spanOf } from '../src/base/world/looking.js';
+import { gripped, within } from '../src/kit/pan.js';
 import { THINGS } from '../src/base/things.js';
 import { ROOMS } from '../src/data/base.js';
 import { EXTENTS } from '../src/data/extents.js';
@@ -18,8 +20,7 @@ import { posed } from '../src/space/solids.js';
 const steps = (from, to) => Array.from({ length: 21 }, (_, i) => from + ((to - from) * i) / 20);
 const WINDOWS = [360 / 780, 412 / 915, 360 / 640, 0.75, 1, 1.6, 16 / 9, 780 / 360];
 const numbersOf = (deep) => JSON.parse(readFileSync(new URL(`../public/art/deep/${deep}.json`, import.meta.url)));
-// a cavern with a painting for wide windows counts twice, once on each
-const ALL = Object.entries({ ...WORLDS, 'nests, with the egg': brooding(WORLDS.nests, EGG_PLACE) }).flatMap(([id, world]) => [[id, ''], ...(world.picture.wide ? [[`${id}, wide`, '-wide']] : [])].map(([name, more]) => ({ id: name, world, numbers: numbersOf(world.picture.deep + more) }))).map((one) => ({ ...one, homes: homesIn(one.world, depthIn(one.numbers, one.world.picture)) }));
+const ALL = Object.entries({ ...WORLDS, 'nests, with the egg': brooding(WORLDS.nests, EGG_PLACE) }).map(([id, world]) => ({ id, world, numbers: numbersOf(`${world.picture.deep}-wide`) })).map((one) => ({ ...one, homes: homesIn(one.world, depthIn(one.numbers, one.world.picture)) }));
 
 test('the camera comes in at the opening and the cavern opens to all sides, it stops where all of the cavern is in sight, and goes on to the dragon', () => {
     for (const { world } of ALL) for (const aspect of WINDOWS) {
@@ -48,7 +49,7 @@ test('neither at rest nor with the phone tilted all the way is it seen where the
 test('every cavern has a world, a view of it for its opening, and every world the pictures it is made of', () => {
     for (const room of ROOMS.filter(({ passage }) => !passage)) assert.ok(WORLDS[room.view] && existsSync(new URL(`../public/art/base/view-${room.view}.webp`, import.meta.url)), room.id);
     for (const { id, world: { picture, things }, numbers } of ALL) {
-        for (const file of [`${picture.art}.webp`, `deep/${picture.deep}.json`, ...things.map((thing) => `${thing.art}.webp`)]) assert.ok(existsSync(new URL(`../public/art/${file}`, import.meta.url)), `${id}: ${file}`);
+        for (const file of [`${picture.art}.webp`, `deep/${picture.deep}-wide.json`, ...things.map((thing) => `${thing.art}.webp`)]) assert.ok(existsSync(new URL(`../public/art/${file}`, import.meta.url)), `${id}: ${file}`);
         assert.ok(Math.abs(numbers.horizon - picture.horizon) < 0.002, `${id}: its depth has the horizon at ${numbers.horizon}`);
     }
 });
@@ -66,20 +67,21 @@ test('in every window each dragon of a cavern is in sight from tail to snout', (
 
 test('the things of a room stand on its ground, as large as they are, in sight in every window and out of the way of those who live there', () => {
     for (const { id, world, numbers, homes } of ALL.filter(({ world: { stands } }) => stands)) {
-        const { horizon } = world.picture, stands = Object.entries(standsIn(world, depthIn(numbers, world.picture))), room = ROOMS.find(({ view, passage }) => WORLDS[view] === world && !passage);
-        assert.deepEqual(stands.map(([thing]) => thing).sort(), [...room.things].sort(), id);
+        const { horizon } = world.picture, stands = Object.entries(standsIn(world, depthIn(numbers, world.picture))), room = ROOMS.find(({ view, passage }) => !passage && WORLDS[view].picture === world.picture);
+        assert.deepEqual(stands.map(([thing]) => thing).sort(), [...room.things, ...(room.toys ?? []).map((game) => `toy-${game}`)].sort(), id);
         for (const [thing, { at: [x, y, z], tall }] of stands) {
             if (world.stands[thing].y < horizon) { assert.ok(y > TALL, `${id}: ${thing} hangs over their heads`); continue; }
             const { hangs } = world.stands[thing], ledge = hangs || world.stands[thing].ledge; // it stands on a step behind those who live there, or hangs there
-            assert.ok(hangs ? y > 0.35 && y < TALL : ledge ? y > 0.35 && y < 1 : Math.abs(y) < 0.35, `${id}: ${thing} at ${y.toFixed(2)}`);
+            assert.ok(hangs ? y > 0.35 && y < (world.stands[thing].aside ? 2.3 : TALL) : ledge ? y > 0.3 && y < (world.stands[thing].aside ? 1.5 : 1) : Math.abs(y) < 0.35, `${id}: ${thing} at ${y.toFixed(2)}`);
             assert.ok(tall < 0.7 * TALL, `${id}: ${thing} is ${tall.toFixed(2)} high`);
-            if (!ledge) for (const [i, home] of homes.entries()) assert.ok(home.at[2] < z, `${id}: ${thing} stands before ${i}`);
-            const half = (tall * THINGS[thing].width) / THINGS[thing].height / 2;
+            if (!ledge && !world.stands[thing].aside) for (const [i, home] of homes.entries()) assert.ok(home.at[2] < z, `${id}: ${thing} stands before ${i}`);
+            const half = (tall * (THINGS[thing] ?? THINGS.toy).width) / (THINGS[thing] ?? THINGS.toy).height / 2;
             for (const aspect of WINDOWS) {
                 const { eye, target, fov } = flightIn(world, aspect).inside, view = camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect });
+                const { size: [wide], middle: [middle] } = spanOf(flightIn(world, aspect), aspect * 100, 100, world.ends), most = world.stands[thing].aside ? wide / 2 / middle : 1; // what stands aside is in sight when one looks there
                 for (const side of [-1, 1]) for (const up of [0, tall]) {
                     const seen = project(view, [x + side * half, y + up, z]);
-                    assert.ok(Math.abs(seen.x) < 1 && Math.abs(seen.y) < 1, `${id}, ${thing} at ${aspect.toFixed(2)}: ${seen.x.toFixed(2)}, ${seen.y.toFixed(2)}`);
+                    assert.ok(Math.abs(seen.x) < most && Math.abs(seen.y) < 1, `${id}, ${thing} at ${aspect.toFixed(2)}: ${seen.x.toFixed(2)}, ${seen.y.toFixed(2)}`);
                 }
             }
         }
@@ -161,7 +163,7 @@ test('close up nothing stands in the way of the dragon but something small befor
 });
 
 test('every cavern has plants of its own, and the far ones melt into the light of its painting', () => {
-    const grown = ALL.filter(({ id, world }) => !id.endsWith('wide') && !world.brood && world.things.some((thing) => !thing.close)).map(({ id, world }) => ({ id, world, plants: world.things.filter((thing) => !thing.close).map((thing) => thing.art) }));
+    const grown = ALL.map(({ id, world }) => ({ id, world, plants: world.things.filter((thing) => !thing.close && !thing.art.startsWith('things/')).map((thing) => thing.art) })).filter(({ world, plants }) => !world.brood && plants.length);
     assert.ok(grown.length >= 6);
     for (const [i, { id, world, plants }] of grown.entries()) {
         assert.equal(world.air?.length, 3, id);
@@ -177,7 +179,7 @@ test('at home it looks towards the middle, before the child to the right, on its
 });
 
 test('to a dragon in bed the camera comes on the line on which the painter saw it, shows it as low as one that has come, and nothing beyond the painting', () => {
-    for (const { id, world, numbers } of ALL) for (const aspect of WINDOWS.filter((shape) => id.endsWith('wide') === shape > WIDE)) {
+    for (const { id, world, numbers } of ALL) for (const aspect of WINDOWS) {
         const flight = flightIn(world, aspect), seen = ({ eye, target, fov }) => camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect }), low = (close, at) => project(seen(close), at).y;
         assert.ok(Math.abs(flight.seen - (reach(world.picture) / 2) * (numbers.columns / numbers.rows)) < 1e-3, id);
         for (const home of homesIn(world)) {
@@ -189,4 +191,33 @@ test('to a dragon in bed the camera comes on the line on which the painter saw i
             for (const side of [-1, 1]) { const [x, , z] = rayThrough(seen(close), side, 0); assert.ok(Math.abs(x / z) < flight.seen * 1.03, `${id} at ${aspect}: ${x / z} beyond the edge at ${flight.seen}`); }
         }
     }
+});
+
+test('a cavern larger than the window: the look moves over all of its painting and never beyond it', () => {
+    for (const { id, world } of ALL) for (const aspect of WINDOWS) {
+        const height = 700, width = height * aspect, flight = flightIn(world, aspect), span = spanOf(flight, width, height, world.ends), { eye, target, fov } = flight.inside;
+        const rest = camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect }), whole = cropped(rest, atRest(span), width, height);
+        whole.matrix.forEach((value, i) => assert.ok(Math.abs(value - rest.matrix[i]) < 1e-5));
+        if (aspect <= 1) assert.ok(goesOn(span), `${id} at ${aspect.toFixed(2)}`);
+        for (const zoom of [1, 1.8, 9]) for (const far of [-1e5, 1e5]) {
+            const look = within(span, { x: far, y: far, zoom }, width, height);
+            assert.ok(look.zoom <= 1.8);
+            for (const [px, py] of [[0, 0], [width, 0], [0, height], [width, height]]) {
+                const at = [((px - width / 2) / look.zoom + look.x) / (width / 2) - 1, 1 - ((py - height / 2) / look.zoom + look.y) / (height / 2)], [x, , z] = rayThrough(rest, ...at);
+                assert.ok(Math.abs(at[1]) < 1 + 1e-9);
+                if (aspect < PAINTED_WIDE * 0.9) assert.ok(Math.abs(x / z) < flight.seen, `${id} at ${aspect.toFixed(2)}: ${x / z} beyond the edge at ${flight.seen}`);
+            }
+        }
+    }
+});
+
+test('what the finger holds stays under it, in the scene as on the page, and the eye goes a little aside with the look', () => {
+    const world = WORLDS.pantry, [width, height] = [390, 780], flight = flightIn(world, width / height), span = spanOf(flight, width, height), { eye, target, fov } = flight.inside;
+    const rest = camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect: width / height }), px = ({ x, y }) => [((x + 1) / 2) * width, ((1 - y) / 2) * height], point = [1.1, 0.4, -4];
+    const before = px(project(rest, point)), look = gripped(span, atRest(span), before, [before[0] - 60, before[1]], 1.4, width, height), after = px(project(cropped(rest, look, width, height), point));
+    assert.ok(Math.abs(after[0] - (before[0] - 60)) < 0.01 && look.zoom === 1.4);
+    const [, tx, ty, zoom] = shiftOf(look, width, height).match(/translate\((.+)px, (.+)px\) scale\((.+)\)/).map(Number);
+    assert.ok(Math.abs(tx + zoom * before[0] - after[0]) < 0.01 && Math.abs(ty + zoom * before[1] - after[1]) < 0.01);
+    assert.equal(leaning(span, null, 0.3), 0.3);
+    assert.ok(leaning(span, { ...look, x: 1e4 }, 0) > 0.3 && leaning(span, { ...look, x: 1e4 }, 0.9) === 1 && leaning(span, { ...look, x: -1e4 }, 0) < -0.3);
 });

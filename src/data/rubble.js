@@ -52,7 +52,7 @@ export const COATS = {
 export const SPOTS = {
     // on the way between the nests, one farther away and one nearer, but behind the dragon that comes to the child (flight.front in worlds.js)
     'cave-fire': [{ x: 0.56, tall: 0.11 }, { x: 0.64, tall: 0.18 }],
-    'cave-ice': [{ x: 0.57, tall: 0.11 }, { x: 0.47, tall: 0.16 }],
+    'cave-ice': [{ x: 0.55, tall: 0.12 }, { x: 0.47, tall: 0.16 }],
     'cave-water': [{ x: 0.54, tall: 0.12 }, { x: 0.47, tall: 0.16 }],
     'cave-desert': [{ x: 0.55, tall: 0.1 }, { x: 0.59, tall: 0.16 }],
     'cave-forest': [{ x: 0.55, tall: 0.11 }, { x: 0.5, tall: 0.17 }],

@@ -150,6 +150,7 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
             if (next !== off) button.style.translate = off = next;
         },
         rest: rests,
+        asks: () => wanted || (opened !== null && opened > 0),
         come() { pick(); },
         solids: () => [upright(spot.at, (high * SHAPE) / 2, high)],
         first: () => (wanted ? null : button),

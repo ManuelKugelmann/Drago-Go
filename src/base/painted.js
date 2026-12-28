@@ -3,6 +3,7 @@
 // arrive leaves its thing drawn.
 import { artPath } from '../art.js';
 import { FOODS } from '../data/foods.js';
+import { WELL } from '../data/well.js';
 import { berriesIn } from './basketful.js';
 import { crystalRow } from './crystals.js';
 import { LANTERNS, lanternRack } from './lanterns.js';
@@ -16,6 +17,8 @@ const FILES = {
         'nest', ...PAPERS, 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`), ...Object.keys(FOODS).map((id) => `food-${id}`)].map((id) => [id, `things/${id}`])),
     chest: 'adventure/chest-open',
     marks: 'kit/marks',
+    well: 'farm/well',
+    'bucket-full': 'farm/bucket-full',
 };
 const addresses = new Map(); // name -> address of a picture that has arrived
 let asked = null;
@@ -27,6 +30,15 @@ export function loadThings() {
         try { await image.decode(); addresses.set(name, image.src); } catch { /* it stays drawn */ }
     }));
     return Promise.race([asked, new Promise((done) => setTimeout(done, WAIT))]);
+}
+
+// the well of the cavern, without its roof: the posts end where that began; a full bucket stands on its rim
+const WELL_WIDE = 104, WELL_HIGH = WELL_WIDE / WELL.shape, atWell = ([x, y]) => [(x - 0.5) * WELL_WIDE, (y - 1) * WELL_HIGH];
+function caveWell() {
+    const cut = Math.floor(WELL.eaves * 460) + 6, [drum, axle] = atWell(WELL.drum), [, water] = atWell(WELL.mouth);
+    return `<svg x="${-WELL_WIDE / 2}" y="${(cut / 460 - 1) * WELL_HIGH}" width="${WELL_WIDE}" height="${(1 - cut / 460) * WELL_HIGH}" viewBox="0 ${cut} 333 ${460 - cut}" preserveAspectRatio="none"><image href="${addresses.get('well')}" width="333" height="460" preserveAspectRatio="none"/></svg>
+        ${WELL.posts.map(([left, right]) => { const [x, y] = atWell([(left + right) / 2, WELL.eaves + 0.014]); return `<ellipse cx="${x}" cy="${y}" rx="${((right - left) / 2 - 0.004) * WELL_WIDE}" ry="1.7" fill="#b08a62" stroke="#33251a" stroke-width="1"/>`; }).join('')}
+        <path d="M${drum} ${axle + 3}V${water + 8}" stroke="#33251a" stroke-width="2.4"/><path d="M${drum} ${axle + 3}V${water + 8}" stroke="#c4a878" stroke-width="1.2"/>${put('bucket-full', 27, 27, 27)}`;
 }
 
 /** One picture `width` wide whose foot stands `up` above the ground, its middle at x. */
@@ -47,6 +59,7 @@ const PAINTED = {
         svg: ({ food = 0, treats = [] } = {}) => put('basket', 78) + berriesIn(food).map(([x, y]) => put('berry', 15, x, y - 12)).join('')
             + treats.slice(0, BY_RIM.length).map((id, i) => (addresses.has(`food-${id}`) ? put(`food-${id}`, 20, ...BY_RIM[i]) : '')).reverse().join('') + put('basket-front', 78),
     },
+    well: { needs: ['well', 'bucket-full'], svg: caveWell },
     pot: { needs: ['pot', 'embers'], svg: () => `${put('embers', 88, 0, -4)}${put('pot', 74)}` },
     chest: { needs: ['chest', 'toy-ball', 'kite'], svg: () => `${put('kite', 32, 34, 50)}${put('chest', 104)}${put('toy-ball', 30, 33, -2)}` },
     lectern: { needs: ['lectern'], svg: () => put('lectern', 104) },

@@ -72,6 +72,8 @@ import { flyBetween, visitCavern } from './world/visit.js';
 
 const HOME = 'Drachenhöhle'; // the name of all caverns together, on the sign
 const TASKS_IN_A_RUN = 5; // when a dragon asks to learn
+const TOY = 'toy-'; // and the game: a toy that lies ready in a cavern
+const WATER_CHAPTER = 'nature:water'; // what it asks about at the well
 const EAT_SECONDS = 3.4; // the live dragon takes about this long for a berry; a change of its size would interrupt it
 const CHEER_SECONDS = 2.4, BOARD_SECONDS = 5;
 /** How a care mood looks on the dragon. */
@@ -276,7 +278,8 @@ export async function openBase({ berry = false, to = null } = {}) {
                 return { ...one, look: { mood: lookOf(one.resident).mood, pose: one.resting || isTired(one.resident) ? 'lie' : nextPose(id) }, label: one.gone ? goneLine() : one.asleep ? EVENING.asleep.replace('{name}', one.friend.name) : `${one.friend.name}: ${pastimeOf(one.resident)?.says ?? one.resident.says}` };
             });
             const things = [...room.things.filter((id) => id !== 'starlamp' || starLantern), ...(room.friends.length > places ? ['tunnel'] : [])];
-            cavern.live(list, things.map((id) => ({ id, state: thingState[id]?.() })));
+            const toys = (room.toys ?? []).map((game) => ({ id: 'toy', key: `${TOY}${game}`, state: { game }, name: GAMES.find(({ id }) => id === game).name }));
+            cavern.live(list, [...things.map((id) => ({ id, state: thingState[id]?.() })), ...toys]);
         }
         /** Into the part of the cavern where a dragon lives (null: into the next one). */
         function goDeeper(id = null) {
@@ -350,7 +353,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (id) adventureWith(id); else tell(nobodyText());
         }
 
-        // A hand shows at first that an opening is tapped, the one where a dragon lives; and, once the child knows that, that there is more of the cavern than one sees.
+        // A hand shows at first that an opening is tapped, the one where a dragon lives; and, once the child knows that, that there is more of the cavern than one sees, there and inside.
         // Whoever has done it knows it for good.
         const knows = { ...knowsWay };
         const hand = createHand(screen);
@@ -362,6 +365,10 @@ export async function openBase({ berry = false, to = null } = {}) {
             const [width, height] = size(), [across, down] = hollow.seenPart();
             if (cavern || busy || Math.min(across, down) > 0.85) return null;
             return { points: down <= across ? [[width / 2, height * 0.3], [width / 2, height * 0.62]] : [[width * 0.72, height / 2], [width * 0.28, height / 2]] };
+        };
+        const toLookRound = () => {
+            const [width, height] = size();
+            return cavern?.goesOn() && !busy && !partner && !clearing ? { points: [[width * 0.74, height * 0.4], [width * 0.26, height * 0.4]] } : null;
         };
         const showHow = () => { if (residents.length && !knows.tap) hand.show(toDoor, 1200); else if (knows.tap && !knows.move) hand.show(toMove, 1200); };
         function learnt(what) {
@@ -425,7 +432,8 @@ export async function openBase({ berry = false, to = null } = {}) {
             const keeps = id === EGG_PLACE.room && hatchery.lies();
             const next = await visitCavern({
                 host: screen, overview: hollow, from: hollow.camera, to: () => nearShot(doors[id], ...size()),
-                sign, world: keeps ? brooding(WORLDS[room.view], EGG_PLACE) : WORLDS[room.view], name: room.name, time, onPick: (friend) => tapDragon(friend), onThing: useThing, onLeave: stepBack,
+                sign, world: keeps ? brooding(WORLDS[room.view], EGG_PLACE) : WORLDS[room.view], name: room.name, time, onPick: (friend) => tapDragon(friend), onThing: useThing,
+                onLook: () => learnt('look'), onLeave: stepBack,
             });
             if (!next) { way.hidden = false; showLedge(); return false; }
             inside = id;
@@ -438,6 +446,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             showCavern();
             await cavern.open();
             hollow.rest(true);
+            if (!knows.look) hand.show(toLookRound, 1600);
             return true;
         }
 
@@ -539,8 +548,10 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (id === 'basket') feedDragon(friend, drop?.from ?? middleOf(button));
             else if (isTired(residentOf(friend))) playWith(friend, STORY_GAME);
             else if (id === 'slate') readWith(friend);
+            else if (id === 'well') learnWith(friend, WATER_CHAPTER);
             else if (id === 'list') shop(residentOf(friend).friend);
             else if (id === 'pot') cook(residentOf(friend).friend);
+            else if (id.startsWith(TOY)) playWith(friend, GAMES.find((game) => id === `${TOY}${game.id}`));
             else {
                 const games = gamesFor(residentOf(friend).friend, keeper.grade);
                 playWith(friend, nextOf('chest', games));
@@ -639,8 +650,8 @@ export async function openBase({ berry = false, to = null } = {}) {
             });
             return { solved, says };
         }
-        const learnWith = (id) => once(async () => {
-            const { solved, says } = await away(() => learnTogether(id, proposed));
+        const learnWith = (id, chapter = proposed) => once(async () => {
+            const { solved, says } = await away(() => learnTogether(id, chapter));
             if (solved) await cheer(id, says || REPLIES.task); else settle();
         });
         /** The exercise book: chapters, how they are done, and tasks of just one of them. */
@@ -655,7 +666,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         const playWith = (id, game) => once(async () => {
             const resident = residentOf(id), { friend } = resident, bed = game.id === STORY_GAME.id && isTired(resident);
             whiten(game, friend); // while the child solves the tasks before it
-            const { won, missing, ended } = await away(async () => { if (game.id !== STORY_GAME.id) await tasksFirst(askBetween); return playGame(game.id, { friend: game.subjects.includes(friend.subject) ? friend : { ...friend, subject: 'german' }, grade: keeper.grade }); });
+            const { won, missing, ended } = await away(async () => { if (game.id !== STORY_GAME.id) await tasksFirst(askBetween); return playGame(game.id, { friend: gamesFor(friend, keeper.grade).some(({ id: fits }) => fits === game.id) ? friend : { ...friend, subject: game.subjects.includes('german') ? 'german' : 'math' }, grade: keeper.grade }); });
             if (missing) sayGameMissing();
             if (bed && ended) {
                 if (won) await keeper.learned(id, 'game', now(), game.id);

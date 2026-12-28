@@ -81,7 +81,7 @@ test('no piece lies in a dragon, in a thing or in another piece, and every one i
     const views = new Map([...ROOMS.filter((room) => SPOTS[room.view]).map(({ view }) => [`${view}, daily`, [view, SPOTS[view].flatMap((spot) => (GROWS[view] ?? GROWS.any).map((kind) => ({ ...spot, kind, small: 0.62 })))]]),
         ...DISCOVERIES.map(({ id, room }) => [id, [ROOMS.find((one) => one.id === room).view, HEAPS_IN[id]]])]);
     for (const [name, [view, pieces]] of views) {
-        const world = WORLDS[view], depth = depthIn(numbersOf(world.picture.deep), world.picture), daily = name.endsWith('daily');
+        const world = WORLDS[view], depth = depthIn(numbersOf(`${world.picture.deep}-wide`), world.picture), daily = name.endsWith('daily');
         const placed = pieces.map((piece) => ({ piece, shape: SHAPES[piece.kind], ...pieceIn(world, piece, RUBBLE[piece.kind].high, SHAPES[piece.kind], depth) }));
         const others = daily ? [...homesIn(world, depth).map((home) => restingAt(home)), thingsIn(world)] : [];
         for (const [i, one] of placed.entries()) {

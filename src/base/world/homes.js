@@ -29,8 +29,8 @@ function shadeByRim(picture) {
     ctx.restore();
 }
 
-/** -> { live(list, things), place(), follow(), placeOf(id), solidsBut(id), bowOf(id), buttonOf(id), at(x, y, from) } */
-export function createHomes({ node, stage, world, onPick, onThing }) {
+/** level(work): work() is done while the page lies as at rest, however the child has moved the view. -> { live(list, things), place(), follow(), placeOf(id), solidsBut(id), bowOf(id), buttonOf(id), at(x, y, from) } */
+export function createHomes({ node, stage, world, level, onPick, onThing }) {
     const spots = stage.homes;
     const all = element('div', 'world-homes'), row = element('div', 'world-wishes world-things');
     // the things that have a place of their own in the cavern (stands of data/worlds.js) stand there; the others lie in a row before the child
@@ -55,6 +55,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
         button.append(element('span', '', name ?? SIGNS[id]));
         if (id === 'basket') {
             const at = (x, y) => [...homes].find(([, one]) => isOn(one.button, x, y, NEAR))?.[0] ?? null;
+            button.addEventListener('pointerdown', (event) => { if (state.food > 0) event.stopPropagation(); }); // a berry is taken out, the view stays
             carryBerries(button, { screen: node, canCarry: () => state.food > 0, at, give: (who, from) => onThing(id, button, { who, from }) });
         }
         button.addEventListener('click', () => onThing(key, button));
@@ -65,7 +66,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
     function placedOf(thing) {
         const button = thingOf(thing), word = button.lastElementChild;
         button.classList.replace('world-wish', 'world-place');
-        button.dataset.thing = thing.id;
+        button.dataset.thing = thing.key ?? thing.id;
         button.setAttribute('aria-label', word.textContent);
         word.remove();
         return button;
@@ -86,9 +87,11 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
             button.style.setProperty('--foot', `${(tall * -over) / high + Math.max(0, LEAST - tall) / 2}px`);
             feet.set(button, spot);
         }
-        fitWords(row);
-        row.style.top = `${node.clientHeight - row.offsetHeight - EDGE}px`;
-        stage.lay([...placed.children, ...row.children], INSIDE, feet);
+        level(() => {
+            fitWords(row);
+            row.style.top = `${node.clientHeight - row.offsetHeight - EDGE}px`;
+            stage.lay([...placed.children, ...row.children], INSIDE, feet);
+        });
     }
 
     /** What lies over the dragons goes along when somebody leans. Where nothing is seen over a dragon only a finger looks for it, and larger steps do. */
@@ -143,7 +146,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
                 home.need.innerHTML = needs.map(needMark).join('');
                 home.need.hidden = !needs.length;
             }
-            const own = ({ id, key }) => !key && stage.stands[id];
+            const own = ({ id, key = id }) => stage.stands[key];
             placed.replaceChildren(...things.filter(own).map((thing) => placedOf(thing)));
             row.replaceChildren(...things.filter((thing) => !own(thing)).map(thingOf));
             show();

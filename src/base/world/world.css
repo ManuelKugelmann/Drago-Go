@@ -1,5 +1,5 @@
 /* A cavern of the home, as large as the window. Everything but the picture waits until the camera has come to rest. */
-.world { position: absolute; inset: 0; z-index: 3; overflow: hidden; background: #1d1512; color: #3a2418; opacity: 0; transition: opacity 0.3s; }
+.world { position: absolute; inset: 0; z-index: 3; overflow: hidden; touch-action: none; background: #1d1512; color: #3a2418; opacity: 0; transition: opacity 0.3s; }
 .world-seen { opacity: 1; }
 .base-inside > .base-world { visibility: hidden; } /* the cavern covers it */
 .base-inside > .base-world *, .base-inside > .base-world *::before, .base-inside > .base-world *::after { animation-play-state: paused !important; }

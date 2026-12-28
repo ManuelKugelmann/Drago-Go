@@ -12,7 +12,7 @@ const HITS_AFTER = 240, LEAPS = 0.5; // ms from the leap until the piece is stru
  * node, stage, homes: of the cavern. name: the sign with its name. head(): so far down hang its signs, px.
  * who: { friend, look } the dragon that helps; grade: the child's. pieces, hits: as in clear/heap.js. colours: theirs in this cavern (COATS in data/rubble.js). materials: what the purse holds.
  * strike(id) -> { hits, gives (null: only a crack), materials }: the child was right. onClean(): nothing lies there any more.
- * -> { show(pieces, hits): others lie there now, place(), paint(now, came) (rubble.js), follow(), rest(): the dragon goes back to its place and asks nothing, come(): it comes in at once, solids(), first(), pause(on), drop() }
+ * -> { show(pieces, hits): others lie there now, place(), paint(now, came) (rubble.js), follow(), rest(): the dragon goes back to its place and asks nothing, asks(): it does or is about to, come(): it comes in at once, solids(), first(), pause(on), drop() }
  */
 export function createClearing({ node, stage, homes, name, head, who, grade, pieces, hits, colours, materials, strike, onClean }) {
     let now = { pieces, hits }, digger = null, wanted = null, over = false;
@@ -72,6 +72,7 @@ export function createClearing({ node, stage, homes, name, head, who, grade, pie
         paint(time, came) { rubble.paint(time, came); digger?.paint(time); },
         follow: rubble.follow,
         rest,
+        asks: () => wanted !== null,
         /** The dragon comes in and goes to the first piece: so one sees what there is to do. */
         come() { const first = now.pieces.find((piece) => stateOf(piece, now.hits) !== 'gone'), spot = first && rubble.spotOf(first.id); if (spot && wanted === null) come()?.goTo(spot, inTheWay(first.id)); },
         solids: () => rubble.solids(),

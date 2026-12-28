@@ -84,6 +84,15 @@ only pulls. Prices are the market's (`src/data/prices.js`, one list for stall an
 - Its counterpart is the void. Owner: "Void, sickly, purple darkening": where it lies, light and colour drain away into a dull, slightly greenish violet, darker towards its middle, without a hard edge, slow like smoke in water. It is a thing, never a being that hurts;
   nobody dies of it. Right answers bring colour and light back. It is what the sparks of Funkenfluss push away ("das Grau" there becomes this), and it may lie over a closed cavern, a dimmed lamp or a page of a book.
 
+**Places larger than the window.** Owner, 2026-12-28: "scenes like library , kitchen, etc.may also span multile screens ... pannable and zoomable... every location". Done for every cavern (`src/base/world/looking.js`, `cavern.js`):
+- The eye stays where the painter stood; what the window shows is a piece of the finished picture (`cropped`), and what lies over the canvas is moved along (`shiftOf`). Nothing is laid out anew while a child looks round.
+- At rest a cavern looks as before. The view glides back there by itself when a dragon comes, when something asks, and when the child leaves.
+- At the sides stands something worth finding (`aside: true` in `src/data/worlds.js`): a game that belongs to the ground of the place (`toys` in `src/data/base.js`), in the kitchen the well. `sideLamp` lights it, `ends` keeps the view off the last strip of a painting.
+- Only the wide paintings (`public/art/deep/<cavern>-wide-*`) are used; the upright ones are gone from the game.
+- Next: garden and field already span several windows; market and station follow with their backdrops.
+
+**Backdrops of the hollow world.** Owner, 2026-12-28: "Distant cavern based landscaoe. Hollow workd. ... Inner locatikns are biome linked". Every inner place belongs to one land and has that land's far picture and its walls to the left and right instead of open sky, one set for each land, cut out of the paintings of its caverns. Garden and field: forest (the artist builds it, the owner has seen the sheet); proposal for the rest: market and station the lake valley, games the land they show. The code for rain and winter in garden, field, station, market and games is asleep since nothing inside has weather; it becomes the look of ice-land places or goes.
+
 **Lamps.** Owner, 2026-12-27: "Glow of lamps , light cones. Stronger in fog". Every lamp has a soft halo and, where it hangs or has a shade, a cone of light; small by day, clear at dusk, strongest at night, larger and softer in fog, rain and snow.
 
 **The market, first slice: the fruit stall** (`src/market/`, a place like the farm, not a game of `src/games/`).

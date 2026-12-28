@@ -1,6 +1,6 @@
 // A painting that is larger than the window, as numbers: what a camera sees of it that is moved and brought nearer by hand. Pure.
 // seen: how it hangs in this window: { unit: px per unit in the plane z = 0, middle: [x, y] px where its middle lies when nothing is moved, size: [wide, high] units,
-// away: of the eye, units, sides, above, below: units at either side, at the upper and at the lower edge that are never seen }
+// away: of the eye, units, sides, above, below: units at either side, at the upper and at the lower edge that are never seen, most: so near it comes by hand }
 
 const MOST = 5, BY_HAND = 2.2; // nearer than this a painting is only a blur; so near one comes by hand
 const ROOM = 1.3;
@@ -8,8 +8,8 @@ const ROOM = 1.3;
 // A camera is { x, y, zoom }: the point (px of the picture at rest) that is in the middle of the window, and how much larger it is seen.
 
 /** The camera as near to the one asked for as the picture allows: it never ends inside the window. */
-export function within({ unit, middle, size, sides, above = 0, below = 0 }, { x, y, zoom }, width, height) {
-    const near = Math.min(BY_HAND, Math.max(1, zoom)), w = (size[0] / 2 - sides) * unit, h = (size[1] / 2) * unit, half = width / 2 / near;
+export function within({ unit, middle, size, sides, above = 0, below = 0, most = BY_HAND }, { x, y, zoom }, width, height) {
+    const near = Math.min(most, Math.max(1, zoom)), w = (size[0] / 2 - sides) * unit, h = (size[1] / 2) * unit, half = width / 2 / near;
     const tall = height / 2 / near;
     return { x: Math.min(middle[0] + w - half, Math.max(middle[0] - w + half, x)), y: Math.min(middle[1] + h - below * unit - tall, Math.max(middle[1] - h + above * unit + tall, y)), zoom: near };
 }
@@ -22,7 +22,7 @@ export const pixelsAcross = ([wide, high], width, height, ratio, room = ROOM) =>
 export const pointAt = ({ x, y, zoom }, [px, py], width, height) => [x + (px - width / 2) / zoom, y + (py - height / 2) / zoom];
 /** Two fingers, or a wheel: what was at `from` of the window is now at `to`, and so many times larger. */
 export function gripped(seen, camera, from, to, times, width, height) {
-    const [x, y] = pointAt(camera, from, width, height), zoom = Math.min(BY_HAND, Math.max(1, camera.zoom * times));
+    const [x, y] = pointAt(camera, from, width, height), zoom = Math.min(seen.most ?? BY_HAND, Math.max(1, camera.zoom * times));
     return within(seen, { x: x - (to[0] - width / 2) / zoom, y: y - (to[1] - height / 2) / zoom, zoom }, width, height);
 }
 

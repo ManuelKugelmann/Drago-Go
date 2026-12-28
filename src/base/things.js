@@ -58,6 +58,11 @@ export const THINGS = {
             <path d="M-26 -96 l18 -5 M-26 -88 l18 -5 M8 -104 l18 -4 M8 -96 l18 -4" stroke="#b9a37c" stroke-width="2.5" stroke-linecap="round"/>
             <path d="M20 -92 v22 l5 -6 l5 6 v-24" fill="#e2574c" ${INK}/>`,
     },
+    well: {
+        width: 108, height: 112,
+        svg: () => `<rect x="-50" y="-42" width="100" height="32" fill="#8f918a" ${INK}/><ellipse cx="0" cy="-11" rx="50" ry="11" fill="#8f918a" ${INK}/><ellipse cx="0" cy="-42" rx="50" ry="15" fill="#a3a59d" ${INK}/><ellipse cx="0" cy="-42" rx="38" ry="10" fill="#201d1c"/>
+            <path d="M-27 -44 V-108 M27 -44 V-108 M-27 -88 H36 v14" fill="none" stroke="${WOOD_DARK}" stroke-width="7" stroke-linecap="round"/><path d="M0 -86 V-40" stroke="#c4a878" stroke-width="2.5"/>`,
+    },
     slate: {
         width: 88, height: 112,
         // learning 0..1: how many books lie on the pile (the more the dragon has learned lately)
