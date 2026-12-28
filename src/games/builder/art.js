@@ -38,13 +38,3 @@ export function boardOver(ctx, image, rim, wide, [x, y, w, h]) {
     const down = [[0, rim, y, wide], [rim, tall - 2 * rim, y + wide, h - 2 * wide], [tall - rim, rim, y + h - wide, wide]];
     for (const [sx, sw, dx, dw] of across) for (const [sy, sh, dy, dh] of down) ctx.drawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
 }
-
-/** The painting of the far land over the whole width; its horizon (share of its height) comes to lie at y. -> whether it is there */
-export function farLand(ctx, { art, horizon }, { left, wide, y }, ready) {
-    const image = picture(art, ready);
-    if (!image) return false;
-    const scale = Math.max(wide / image.naturalWidth, y / (horizon * image.naturalHeight)), width = image.naturalWidth * scale;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(image, left + (wide - width) / 2, y - horizon * image.naturalHeight * scale, width, image.naturalHeight * scale);
-    return true;
-}

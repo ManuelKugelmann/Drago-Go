@@ -2,7 +2,7 @@
 import { picture, sheet } from './art.js';
 import { seeded } from '../../dragons/random.js';
 
-export const FASTER = 1.5, TALL = 90; // in a bend it slides so much more than the painting; css px its picture is high
+const FASTER = 1.5, TALL = 90; // in a bend it slides so much more than the painting; css px its picture is high
 export const UNDER = 12;  // css px of it that lie under the horizon
 const SPARE = 20;         // css px at each side
 const AIR = 24;           // css px over its foot in which it fades into the haze of the ground

@@ -18,7 +18,7 @@ const THEMES = {
 };
 
 /** So much of their colour these places keep: with all of it they are brighter than the pictures of the other games. */
-export const COLOUR = 0.7;
+const COLOUR = 0.7;
 const calmed = (theme) => ({ ...theme, ...Object.fromEntries(['sky', 'hills', 'grass', 'rock', 'water'].map((part) => [part, theme[part].map((colour) => calmTone(colour, COLOUR))])) });
 
 export const themeFor = (category) => calmed(THEMES[category] ?? THEMES.forest);
