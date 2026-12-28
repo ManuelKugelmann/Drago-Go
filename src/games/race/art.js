@@ -14,14 +14,19 @@ const SUNK = 0.1; // of its height, what stands in water has under it (look 'sun
 export const breather = () => new Promise((done) => setTimeout(done));
 
 const loaded = new Map();
+let snowy = null;
+/** pictures: { name: address } of those that are white in this flight (white.js), or null. */
+export const dress = (pictures) => { snowy = pictures; };
+
 export function picture(name) {
-    if (!loaded.has(name)) {
+    const src = snowy?.get(name) ?? artPath(name);
+    if (!loaded.has(src)) {
         const image = new Image();
-        const ready = new Promise((done) => { image.onload = () => done(image); image.onerror = () => { loaded.delete(name); done(null); }; });
-        image.src = artPath(name);
-        loaded.set(name, ready);
+        const ready = new Promise((done) => { image.onload = () => done(image); image.onerror = () => { loaded.delete(src); done(null); }; });
+        image.src = src;
+        loaded.set(src, ready);
     }
-    return Promise.race([loaded.get(name), new Promise((done) => setTimeout(done, WAIT_MS, null))]);
+    return Promise.race([loaded.get(src), new Promise((done) => setTimeout(done, WAIT_MS, null))]);
 }
 
 /** '#rrggbb' -> [r, g, b] */
@@ -69,8 +74,9 @@ const DRAWN = {
 const standIn = (name) => (/palm/.test(name) ? 'palm' : /desert-bush/.test(name) ? 'cactus' : /tree|fir/.test(name) ? 'tree' : /rock|boulder|crystal|heap|spikes/.test(name) ? 'stone' : 'leaves');
 
 /** One thing beside the way: [near, middle, far] canvases with the foot at the bottom centre; a group (raceGroups.js) has its own shape, all others are square. look: 'autumn' | 'sunk' | none. */
-async function prepare(name, look, haze) {
-    if (RACE_GROUPS[name]) return inSizes(await growTogether(RACE_GROUPS[name], picture, haze), haze);
+async function prepare(name, look, { haze, foot }) {
+    const group = RACE_GROUPS[name];
+    if (group) return inSizes(await growTogether(foot ? { ...group, foot } : group, picture, haze), haze);
     const image = await picture(name);
     const whole = sheet(192, 192), ctx = whole.getContext('2d');
     ctx.lineJoin = ctx.lineCap = 'round';
@@ -109,7 +115,7 @@ function inSizes(whole, haze) {
 /** Everything that grows in a land: { plants, far, row, rim } (rim: null where it has none) with entries { sizes, wide, until }; `until` is where its share of 0..1 ends. */
 export async function preparePlants(land) {
     const made = new Map();
-    const of = (name, look) => { const key = `${name}|${look ?? ''}`; if (!made.has(key)) made.set(key, prepare(name, look, land.haze)); return made.get(key); };
+    const of = (name, look) => { const key = `${name}|${look ?? ''}`; if (!made.has(key)) made.set(key, prepare(name, look, land)); return made.get(key); };
     const list = async (entries) => {
         const all = entries.reduce((sum, [, , often]) => sum + often, 0);
         let until = 0;
