@@ -1,0 +1,1 @@
+import{Zo as e}from"./index-DpO9Fq3U.js";var t=e,n=()=>t;function r(e){t=e}export{r as n,n as t};
