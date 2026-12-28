@@ -22,6 +22,9 @@ export function chaptersOf(subject, grade) {
     return [...all.filter(({ topic }) => topic), ...all.filter(({ topic }) => !topic), ...unitsOf(subject, grade).map((unit) => ({ ...unit, subject, topic: null }))];
 }
 
+/** The chapter of an id if this grade has it, else null. */
+export const chapterOf = (id, grade) => chaptersOf(String(id).split(':')[0], grade).find((chapter) => chapter.id === id) ?? null;
+
 /** How many lamps burn: the first one with the first right answer, the last one only when it is full. */
 export const lampsOf = (right) => (right <= 0 ? 0 : right >= FULL ? LAMPS : Math.max(1, Math.floor((right / FULL) * LAMPS)));
 

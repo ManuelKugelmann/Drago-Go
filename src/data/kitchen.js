@@ -25,6 +25,13 @@ export const ORDER_TOPICS = {
     each: 'math:times', together: 'math:range', eachCents: 'math:money', comma: 'math:money', change: 'math:money', eachMore: 'math:money', byWeight: 'math:everydayFractions',
     perKilo: 'math:decimalTimes', cheaper: 'math:percent', quarters: 'math:timeSpans', span: 'math:timeSpans', rest: 'math:timeSpans', long: 'math:timeSpans', mixed: 'math:timeSpans',
 };
+// Where an order counts in the exercise book if that is another chapter than its topic; for the others of the higher grades there is none.
+const ORDER_CHAPTERS = {
+    toTen: 'math:numberPairs', toHundredTens: 'math:numberPairs', toHundred: 'math:numberPairs', prices: 'math:plus', together: 'math:plus', doubled: 'math:times', hours: 'math:timeSpans',
+    less: 'math:weights', decimals: 'math:decimalSums', again: 'math:times',
+};
+/** The chapter of the exercise book for an order that was right at once, or null. */
+export const orderChapter = (kind) => ORDER_CHAPTERS[kind] ?? ORDER_TOPICS[kind] ?? null;
 
 // The scoops that lie ready, four at a time; which set comes depends on what can be put together with it.
 export const SCOOPS = {

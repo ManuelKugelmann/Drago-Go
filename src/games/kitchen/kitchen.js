@@ -7,7 +7,7 @@ import '../coins.css';
 import { artUrl } from '../../art.js';
 import { emit } from '../../events.js';
 import { mountDragon } from '../../dragons/canvas.js';
-import { DRINKS, KITCHEN_TEXT as TEXT, SOUPS } from '../../data/kitchen.js';
+import { DRINKS, KITCHEN_TEXT as TEXT, SOUPS, orderChapter } from '../../data/kitchen.js';
 import { READ_MISSED, READ_RIGHT, pause } from '../../pause.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
@@ -184,7 +184,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         tell();
         if (fits) {
             const first = stirred === 1;
-            if (first) right += 1;
+            if (first) {
+                right += 1;
+                emit('task:right', { chapter: orderChapter(order().kind) });
+            }
             teach.done();
             potView.classList.add('good');
             emit('kitchen:right');

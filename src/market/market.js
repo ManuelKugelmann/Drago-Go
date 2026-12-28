@@ -33,7 +33,7 @@ import { closed } from '../storage/learned.js';
 import { load, update } from '../storage/storage.js';
 import { pick } from '../tasks/chance.js';
 import { euros, laidWith } from '../tasks/money.js';
-import { AT_ONCE, counted, help, levelOf, priceHow, pricesOf, roomFor, sale, sellable, settle, starsLeft } from './deals.js';
+import { AT_ONCE, MONEY, counted, help, levelOf, priceHow, pricesOf, roomFor, sale, sellable, settle, starsLeft } from './deals.js';
 import { flyGoods } from './flying.js';
 import { ASIDE, EYE, ROW, SQUARE, layoutOf } from './layout.js';
 import { createStall } from './stall.js';
@@ -163,7 +163,10 @@ export async function openMarket({ friend, grade }) {
             if (right) {
                 money -= price;
                 emit('kitchen:right');
-                if (tried < TRIES) learned();
+                if (tried < TRIES) {
+                    learned();
+                    emit('task:right', { chapter: MONEY });
+                }
                 store(good, many);
                 stall.live.action('happy');
                 live?.action('happy');

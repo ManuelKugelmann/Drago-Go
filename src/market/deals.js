@@ -11,7 +11,8 @@ import { divideWhy, minusWhy, plusWhy, timesWhy } from '../tasks/why.js';
 
 /** So many berries stay in the basket for hungry dragons; so many pieces are sold or bought at once; for so many cents there is a star when the child goes, and so many stars at the most. */
 export const LAST_BERRIES = 3, AT_ONCE = 9, MOST_MATERIAL = 99, STAR_CENTS = 500, MOST_STARS = 5;
-const TIMES = 'math:times', DIVIDE = 'math:divide', MONEY = 'math:money';
+export const MONEY = 'math:money';
+const TIMES = 'math:times', DIVIDE = 'math:divide';
 
 /** Which prices a good has: the cheap ones their own, as far as the grade reckons with cents or they are whole euros. */
 const listOf = (id, prices, cents) => (GOODS[id].small && prices.small && (cents || prices.small.whole) ? prices.small : prices);

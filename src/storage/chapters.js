@@ -6,7 +6,7 @@ import { topicDone } from './topics.js';
 import { practice, setClosedWords } from './learned.js';
 import { GAME_CHAPTERS, GAME_RIGHT } from '../data/lessons.js';
 import { on } from '../events.js';
-import { FULL, chaptersOf } from '../tasks/chapters.js';
+import { FULL, chapterOf } from '../tasks/chapters.js';
 
 const KEY = 'chapters';
 let state = null;
@@ -28,13 +28,14 @@ export const rightIn = (id) => state?.right[id] ?? 0;
 function count(id, many) {
     const before = rightIn(id);
     if (!state || !id || before >= FULL) return;
+    const chapter = chapterOf(id, state.grade);
+    if (!chapter) return; // what is asked at a stall or in a game may be from an earlier year
     state = withRight(state, id, many);
     store();
     if (rightIn(id) < FULL) return;
     tell(); // the next words are open
-    const { topic } = chaptersOf(id.split(':')[0], state.grade).find((chapter) => chapter.id === id) ?? {};
-    if (topic) topicDone(topic).catch((error) => console.warn(error));
+    if (chapter.topic) topicDone(chapter.topic).catch((error) => console.warn(error));
 }
 
 on('task:right', ({ chapter }) => count(chapter, 1));
-on('game:won', ({ game }) => { const id = GAME_CHAPTERS[game]; if (id && state && chaptersOf(id.split(':')[0], state.grade).some((chapter) => chapter.id === id)) count(id, GAME_RIGHT); });
+on('game:won', ({ game }) => count(GAME_CHAPTERS[game], GAME_RIGHT));

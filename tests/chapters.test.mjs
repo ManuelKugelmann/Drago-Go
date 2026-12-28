@@ -7,10 +7,11 @@ import { GAME_CHAPTERS, LESSONS } from '../src/data/lessons.js';
 import { KIND_NAMES } from '../src/data/topics.js';
 import { UNITS } from '../src/data/units.js';
 import { ADJECTIVES, NOUNS, VERBS } from '../src/data/words.js';
+import { KITCHEN_BY_GRADE, orderChapter } from '../src/data/kitchen.js';
 import { GAMES } from '../src/games/games.js';
 import { SAYS, examplesOf, linesOf, stepsOf, wordsOf } from '../src/lessons/lines.js';
 import { chaptersState, withRight, wordsForTasks } from '../src/storage/chapters-value.js';
-import { FULL, LAMPS, chaptersOf, lampsOf, openUnits } from '../src/tasks/chapters.js';
+import { FULL, LAMPS, chapterOf, chaptersOf, lampsOf, openUnits } from '../src/tasks/chapters.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { isWords, unitsOf } from '../src/tasks/units.js';
 
@@ -101,4 +102,17 @@ test('examples are worked out, two different ones', () => {
 test('games that practise a chapter are there', () => {
     const all = new Set([...everyChapter.map(({ chapter }) => chapter.id), ...chaptersOf('nature', 3).map(({ id }) => id)]);
     for (const [game, id] of Object.entries(GAME_CHAPTERS)) assert.ok(GAMES.some((one) => one.id === game) && all.has(id), game);
+});
+
+test('what counts from outside the tasks belongs to a chapter of the year', () => {
+    assert.equal(chapterOf('math:money', 3).id, 'math:money');
+    assert.equal(chapterOf('math:money', 1), null);
+    assert.equal(chapterOf('nature:stones', 2).id, 'nature:stones');
+    assert.equal(chapterOf(null, 3), null);
+    const all = new Set(everyChapter.map(({ chapter }) => chapter.id));
+    for (const { from, ...steps } of KITCHEN_BY_GRADE) for (const kind of Object.values(steps).flatMap(Object.keys)) {
+        const id = orderChapter(kind);
+        assert.ok(id === null || all.has(id), kind);
+        if (from <= 4 && kind !== 'pieces') assert.ok(chapterOf(id, 4) || chapterOf(id, from), kind); // in primary school nearly every order counts
+    }
 });
