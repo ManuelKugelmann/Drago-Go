@@ -41,9 +41,10 @@ export function createScene(theme, slider, painting, walker) {
     return scene;
 }
 
-/** Fits the canvas' pixels to its size on screen. most: device pixels per px at most (fewer on a slow phone). top: px at the upper edge that head and count cover. */
-export function resizeScene(scene, canvas, most = 2, top = 0) {
+/** Fits the canvas' pixels to its size on screen. most: device pixels per px at most (fewer on a slow phone). top: px at the upper edge that head and count cover. few: fewer layers of light on the ground. */
+export function resizeScene(scene, canvas, most = 2, top = 0, few = false) {
     const box = boxOf(canvas);
+    scene.few = few;
     scene.ratio = sharpnessOf(canvas, most);
     scene.width = box.width || 320;
     scene.height = box.height || 400;
@@ -151,7 +152,7 @@ function route(ctx, scene, track, lane) {
     ctx.fillStyle = lane ? theme.inkBack : theme.ink; // the drawn trees
     plants(ctx, scene, track, lane, x0, x1);
     if (scene.painter) {
-        scene.painter.ground(ctx, lane, body, rim, cam.y + scene.vh * 0.45, bottom);
+        scene.painter.ground(ctx, lane, body, rim, cam.y + scene.vh * 0.45, bottom, scene.few);
         if (!lane) strewn(ctx, scene, track, x0, x1, bottom);
     } else {
         ctx.beginPath();
