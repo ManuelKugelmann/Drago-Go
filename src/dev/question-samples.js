@@ -108,8 +108,8 @@ const gameLists = [
     game('dig', 'math', 'Steinschatz', 'Wie tief liegt der Fund?', 1, (grade, random) => { const { band, clues } = digging({ grade, random }); return clues.map((clue) => ({
         question: [clue.flags.map(({ at }) => `Fahne bei ${depthOf(band, at)}.`).join(' '), said(band, clue)].filter(Boolean).join(' '), right: depthOf(band, clue.at), why: `${NAMES.get(clue.find)}. ${told(band, clue).replace('Hier ist nichts. ', '')}`,
     })); }),
-    ...[['math', 1], ['german', 1], ...WORD_GAMES.filter(([subject]) => subject !== 'german')].map(([subject, from]) => game(`hike-${subject}`, subject, 'Wanderkarte', 'Auf der Karte wird der Ort angetippt, zu dem der Drache gehen will. Richtig: wohin der Weg dort führt.', from, (grade, random) => hiking({ subject, grade, random, fit: { across: 5, down: 4, tall: 1 } }).tasks.map(({ text, spot }) => ({
-        question: text, right: spot.directions.map((direction) => DIRECTIONS[direction].german).join(', dann '),
+    ...[['math', 1], ['german', 1], ...WORD_GAMES.filter(([subject]) => subject !== 'german')].map(([subject, from]) => game(`hike-${subject}`, subject, 'Wanderkarte', 'Auf der Karte wird der Ort angetippt, zu dem der Drache gehen will. Richtig: wohin der Weg dort führt.', from, (grade, random) => hiking({ subject, grade, random, size: { wide: 4.4, high: 5, writing: 0.15 } }).tasks.map(({ kind, text, spot: { directions, parts } }) => ({
+        question: text, right: directions ? directions.map((direction) => DIRECTIONS[direction].german).join(', dann ') : parts ? parts.join(' + ') : kind === 'sign' ? 'das Zeichen' : 'der Weg, bei dem das stimmt',
     })))),
     game('gears', 'math', 'Räderwerk', 'Räder und Hebel: Wohin, wie oft, wie schwer, an welchen Haken.', 1, (grade, random) => machines({ grade, random }).map((machine) => ({ ...machineRow(machine), why: solution(machine) }))),
     game('double', 'math', 'Schneeball-Doppel', 'Zwei gleiche Schneebälle werden einer.', 1, (grade, random) => { const round = doubling({ grade, random }); return round.values.slice(1).map((_, at) => {

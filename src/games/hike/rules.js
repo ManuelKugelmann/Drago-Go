@@ -1,18 +1,32 @@
 // "Wanderkarte", pure: a map with a way to the market on it, the dragon's words from crossing to crossing, and what is said about a wrong place. Chance is handed in.
-import { DIRECTIONS, ENDS, HIKE_BANDS, HIKE_NEEDED, HIKE_SAYS, HIKE_STEPS, HIKE_TOLD, HIKE_WHY as WHY, HIKE_WORDS, ON_SHEET, PACES, SIGNS } from '../../data/hike.js';
+import { CENTIMETRE, COUNTED, DIRECTIONS, ENDS, HIKE_BANDS, HIKE_NEEDED, HIKE_SAYS, HIKE_STEPS, HIKE_TOLD, HIKE_WHY as WHY, HIKE_WORDS, ON_SHEET, PACES, SIGNS } from '../../data/hike.js';
 import { pick, shuffled, integer } from '../../tasks/chance.js';
-import { besides, edgeOf, newLand, seats, woods } from './land.js';
+import { reachOf, within } from '../../tasks/reach.js';
+import { grown, seats, tagsOf } from './grown.js';
+import { edgeOf, newLand } from './land.js';
 
 const GAP = '\u00a0', LENGTHS = 'math:lengths', SPANS = 'math:timeSpans';
 const MOST_SIGNS = 8; // of a map, home and market with them: so many the legend holds
-const TRIES = 80;
+const TRIES = 120, WALKS = 8; // lands, and ways over each of them
 
 /** The row of a grade for what the dragon likes. closed: ids of topics the class has not had yet (src/storage/learned.js) */
 export function bandOf(grade, subject, closed = []) {
     const row = (list) => list.findLast(({ from }) => from <= Math.max(1, Number(grade) || 1)), maths = row(HIKE_BANDS);
     if (subject === 'english' || subject === 'italian') return { ...row(HIKE_WORDS), language: subject };
-    const own = subject === 'german' ? { ...maths, ...row(HIKE_TOLD), from: maths.from } : maths, shut = { far: LENGTHS, pace: SPANS };
-    return { ...own, kinds: own.kinds.filter((kind) => !closed.includes(shut[kind])), language: 'german' };
+    const own = subject === 'german' ? { ...maths, ...row(HIKE_TOLD), from: maths.from } : maths, reach = reachOf(grade, closed);
+    const shut = (kind) => closed.includes({ pace: SPANS }[kind]) || (COUNTED.includes(kind) && maths.from > 1 && closed.includes(LENGTHS)), kinds = own.kinds.filter((kind) => !shut(kind));
+    return { ...own, kinds, reach, count: kinds.some((kind) => COUNTED.includes(kind)) ? own.count : null, language: 'german' };
+}
+
+/** What the numbers at the ways of a map say. -> { of(way): steps or metres, tag(way): as it is printed there, per: metres or steps of a unit, metres: of a centimetre, scale }, or null for a map without */
+function counting(random, count) {
+    if (!count) return null;
+    if (count.scales) {
+        const [metres, scale] = pick(random, count.scales), long = ({ length }) => Math.max(1, Math.round((length / CENTIMETRE) * 2) / 2);
+        return { ...count, metres, scale, per: metres / CENTIMETRE, long, of: (way) => long(way) * metres, tag: (way) => `${String(long(way)).replace('.', ',')}${GAP}cm` };
+    }
+    const [low, high] = count.per, per = low + random() * (high - low), of = ({ length }) => Math.max(1, Math.round((length * per) / count.round)) * count.round;
+    return { ...count, per, of, tag: (way) => (count.unit === 'steps' ? String(of(way)) : `${of(way)}${GAP}m`) };
 }
 
 /** A length as the grade writes it: 1 km 250 m, from grade 5 on 1,25 km. */
@@ -21,6 +35,10 @@ export function longWords(metres, grade) {
     if (grade >= 5) return `${String(metres / 1000).replace('.', ',')}${GAP}km`;
     return `${Math.floor(metres / 1000)}${GAP}km${metres % 1000 ? ` ${metres % 1000}${GAP}m` : ''}`;
 }
+
+/** An amount in the words of a sentence, and as part of a sum. */
+const much = ({ counts, grade }, amount) => (counts.unit === 'steps' ? `${amount}${GAP}Schritte` : longWords(amount, grade));
+const part = ({ counts, grade }, amount) => (counts.unit === 'steps' ? String(amount) : longWords(amount, grade));
 
 /** How a direction is said: as a place on the sheet (rechts), or with the compass (Osten). */
 function named(direction, kind, language) {
@@ -33,18 +51,39 @@ const linesTo = (hike, from, to) => stepOf(hike, to) - stepOf(hike, from);
 /** Whether a way only climbs or only falls: then its lines can be counted. */
 const steady = ({ land }, { way }) => { const steps = way.points.map((point) => Math.floor(land.level(point))), up = steps.every((step, i) => !i || step >= steps[i - 1]); return up || steps.every((step, i) => !i || step <= steps[i - 1]); };
 
-/** All that can be asked from a crossing, by kind: [{ path: the crossings on the way, … }]. before: where we came from: nobody is sent straight back */
+const roseOf = ({ band }) => (band.between ? 8 : 4);
+const all = ({ land }, from) => land.near.get(from).map((edge) => ({ path: [edge.to], edge }));
+/** Everywhere two ways lead to from here; how long both are together. */
+const routes = (hike, from) => all(hike, from).flatMap(({ edge }) => hike.land.near.get(edge.to).filter(({ to }) => to !== from).map((next) => ({ path: [edge.to, next.to], parts: [hike.counts.of(edge.way), hike.counts.of(next.way)] })));
+const total = ({ parts: [one, two] }) => one + two;
+
+/** The ways that have a name, one or two after each other. before: where we came from: nobody is sent straight back */
+const ones = (hike, from, before) => all(hike, from).filter(({ path }) => path[0] !== before);
+const called = (hike, from, before) => ones(hike, from, before).map((one) => ({ ...one, directions: [one.edge.clear[roseOf(hike)]] })).filter(({ directions }) => directions[0] !== null);
+const twice = (hike, from, before) => called(hike, from, before).flatMap(({ path: [by], directions: [one] }) => called(hike, by, from).map(({ path: [to], directions: [two] }) => ({ path: [by, to], directions: [one, two] })))
+    .filter(({ path: [, to], directions: [one, two] }) => to !== before && to !== from && (hike.band.language === 'german' || one !== two));
+/** Whether no other way from here has the same: then the answer is clear. */
+const alone = ({ land }, from, edge, of) => land.near.get(from).every((other) => other.to === edge.to || of(other) !== of(edge));
+
+/** All that can be asked from a crossing, by kind: [{ path: the crossings on the way, … }]. tap: the crossing to be tapped, if that is not the last one */
 const FROM = {
-    sign: (hike, from, before) => ones(hike, from, before),
-    side: (hike, from, before) => ones(hike, from, before),
-    way: (hike, from, before) => ones(hike, from, before),
-    sides: (hike, from, before) => twos(hike, from, before),
-    ways: (hike, from, before) => twos(hike, from, before),
-    told: (hike, from, before) => twos(hike, from, before).filter(({ directions: [one, two] }) => one !== two),
-    far: (hike, from, before) => ones(hike, from, before).filter(({ edge }) => alone(hike, from, edge, ({ strokes }) => strokes)),
-    pace(hike, from, before) {
-        return FROM.far(hike, from, before).flatMap((one) => { const far = one.edge.strokes * hike.metres, fit = PACES.filter(([speed, minutes]) => (speed * 1000 * minutes) / 60 === far); return fit.length ? [{ ...one, paces: fit }] : []; });
+    sign: ones,
+    side: called,
+    way: called,
+    sides: twice,
+    ways: twice,
+    told: (hike, from, before) => twice(hike, from, before).filter(({ directions: [one, two] }) => one !== two),
+    sum(hike, from, before) {
+        const every = routes(hike, from), { reach } = hike.band;
+        return every.filter((route) => route.path[1] !== before && route.path[0] !== before && within(reach, route.parts[0], total(route)) && total(route) <= (hike.counts.unit === 'metres' && hike.counts.whole === 100 ? 100 : Infinity) && every.every((other) => total(other) !== total(route) || other.path[1] === route.path[1]));
     },
+    rest: (hike, from, before) => ones(hike, from, before).filter(({ edge }) => hike.counts.of(edge.way) < hike.counts.whole && alone(hike, from, edge, ({ way }) => hike.counts.of(way))),
+    short(hike, from, before) {
+        const every = routes(hike, from), goals = new Set(every.map(({ path }) => path[1]).filter((goal) => goal !== before && !edgeOf(hike.land, from, goal)));
+        return [...goals].flatMap((goal) => { const list = every.filter(({ path }) => path[1] === goal).sort((a, b) => total(a) - total(b)); return list.length > 1 && total(list[0]) < total(list[1]) ? [{ ...list[0], tap: list[0].path[0], goal }] : []; });
+    },
+    far: (hike, from, before) => ones(hike, from, before).filter(({ edge }) => alone(hike, from, edge, ({ way }) => hike.counts.of(way))),
+    pace: (hike, from, before) => FROM.far(hike, from, before).flatMap((one) => { const far = hike.counts.of(one.edge.way), fit = PACES.filter(([speed, minutes]) => (speed * 1000 * minutes) / 60 === far); return fit.length ? [{ ...one, paces: fit }] : []; }),
     top(hike, from, before) {
         const steps = hike.land.near.get(from).map(({ to }) => stepOf(hike, to)), most = Math.max(...steps);
         return steps.length < 2 || steps.filter((step) => step === most).length > 1 ? [] : ones(hike, from, before).filter(({ edge }) => stepOf(hike, edge.to) === most);
@@ -52,29 +91,28 @@ const FROM = {
     band: (hike, from, before) => ones(hike, from, before).filter(({ edge }) => stepOf(hike, edge.to) >= 1 && alone(hike, from, edge, ({ to }) => stepOf(hike, to))),
     climb: (hike, from, before) => ones(hike, from, before).filter(({ edge }) => linesTo(hike, from, edge.to) !== 0 && steady(hike, edge) && alone(hike, from, edge, ({ to }) => linesTo(hike, from, to))),
 };
-const ones = ({ land }, from, before) => land.near.get(from).filter(({ to }) => to !== before).map((edge) => ({ path: [edge.to], directions: [edge.direction], edge }));
-const twos = (hike, from, before) => ones(hike, from, before).flatMap(({ path: [by], directions: [one] }) => ones(hike, by, from).map(({ path: [to], directions: [two] }) => ({ path: [by, to], directions: [one, two] })))
-    .filter(({ path: [, to], directions: [one, two] }) => to !== before && (hike.band.language === 'german' || one !== two));
-/** Whether no other way from here has the same: then the answer is clear. */
-const alone = ({ land }, from, edge, of) => land.near.get(from).every((other) => other.to === edge.to || of(other) !== of(edge));
 
 /** The dragon's words for one of these. */
-function wordsFor(random, hike, kind, { path, directions, edge, paces }) {
-    const { band: { language }, grade, metres, signs } = hike, says = HIKE_SAYS[language], way = directions.map((direction) => named(direction, kind, language));
-    if (kind === 'sign') return says.sign((SIGNS[signs.get(path[0])] ?? ENDS.market)[language][1]);
+function wordsFor(random, hike, kind, spot) {
+    const { path, directions = [], edge, paces } = spot, { band: { language }, counts, signs } = hike, says = HIKE_SAYS[language], way = directions.map((direction) => named(direction, kind, language)), to = (id) => (SIGNS[signs.get(id)] ?? ENDS.market)[language][1];
+    if (kind === 'sign') return says.sign(to(path[0]));
     if (kind === 'side' || kind === 'way') return says.one(way[0]);
     if (kind === 'sides' || kind === 'ways') return says.two(...way);
     if (kind === 'told') return signs.has(path[0]) ? says.by(SIGNS[signs.get(path[0])].german[1], way[1]) : pick(random, says.told)(...way);
-    if (kind === 'far') return says.far(longWords(edge.strokes * metres, grade));
+    if (kind === 'sum') return says.sum(much(hike, total(spot)));
+    if (kind === 'rest') return says.rest(much(hike, counts.whole), much(hike, counts.whole - counts.of(edge.way)));
+    if (kind === 'short') return says.short(to(spot.goal));
+    if (kind === 'far') return says.far(much(hike, counts.of(edge.way)));
     if (kind === 'pace') return says.pace(...pick(random, paces));
     if (kind === 'top') return says.top();
     if (kind === 'band') return says.band(...heights(hike, stepOf(hike, path[0])));
     return says.climb(Math.round(linesTo(hike, edge.way.from === path[0] ? edge.way.to : edge.way.from, path[0])));
 }
 
-function attempt(random, { grade, band, fit, steps }) {
-    const land = newLand(random, fit, band), all = [...land.nodes.keys()], home = pick(random, all), [one = 0, scale = null] = band.strokes ? pick(random, band.strokes) : [];
-    const signs = new Map(), left = shuffled(random, Object.keys(SIGNS).filter((id) => SIGNS[id][band.language])), hike = { grade, band, land, home, signs, metres: one, scale, base: band.lines ? integer(random, 15, 30) * band.lines : 0, tasks: [] };
+/** A way to the market over one land. ground: { land, counts, tags } */
+function attempt(random, { grade, band, steps }, { land, counts, tags }) {
+    const places = [...land.nodes.keys()], home = pick(random, places);
+    const signs = new Map(), left = shuffled(random, Object.keys(SIGNS).filter((id) => SIGNS[id][band.language] && !(id === 'bridge' && land.bridges.length))), hike = { grade, band, land, home, signs, counts, tags, base: band.lines ? integer(random, 15, 30) * band.lines : 0, tasks: [] };
     const been = new Set([home]);
     let from = home, before = null, kinds = [];
     while (hike.tasks.length < steps) {
@@ -83,66 +121,85 @@ function attempt(random, { grade, band, fit, steps }) {
         if (kinds[0] === hike.tasks.at(-1)?.kind && kinds.length > 1) kinds.push(kinds.shift());
         const found = [...kinds, ...band.kinds].map((kind) => ({ kind, spots: FROM[kind](hike, from, before).filter(({ path }) => (last ? !been.has(path.at(-1)) && !signs.has(path.at(-1)) : true) && !path.includes(home)) })).find(({ spots }) => spots.length);
         if (!found) return null;
-        const { kind } = found, fresh = found.spots.filter(({ path }) => !been.has(path.at(-1))), spot = pick(random, fresh.length ? fresh : found.spots), to = spot.path.at(-1);
+        const { kind } = found, fresh = found.spots.filter(({ path }) => !been.has(path.at(-1))), spot = pick(random, fresh.length ? fresh : found.spots), end = spot.path.at(-1);
         kinds.splice(kinds.indexOf(kind), kinds.includes(kind) ? 1 : 0);
         const room = () => signs.size < MOST_SIGNS - 2 && left.length > 0;
-        if (kind === 'sign' && !last && !signs.has(to)) { if (!room()) return null; signs.set(to, left.pop()); }
+        if ((kind === 'sign' || kind === 'short') && !last && !signs.has(end)) { if (!room()) return null; signs.set(end, left.pop()); }
         if (kind === 'told' && !signs.has(spot.path[0]) && !been.has(spot.path[0]) && room() && random() < 0.4) signs.set(spot.path[0], left.pop());
-        hike.tasks.push({ kind, from, spot, to });
+        hike.tasks.push({ kind, from, spot, to: spot.tap ?? end, end });
         for (const id of spot.path) been.add(id);
         before = spot.path.at(-2) ?? from;
-        from = to;
+        from = end;
     }
     hike.market = from;
     if (hike.tasks.slice(0, -1).some(({ spot }) => spot.path.includes(from))) return null; // the market is not passed on the way
-    // more signs, first where somebody could mistake them for the right one
-    const near = hike.tasks.filter(({ kind }) => kind === 'sign').flatMap((task) => land.near.get(task.from).map(({ to }) => to));
-    for (const id of new Set([...near, ...shuffled(random, all)])) if (signs.size < MOST_SIGNS - 2 && left.length && !signs.has(id) && id !== home && id !== hike.market) signs.set(id, left.pop());
-    hike.seats = seats(land, [home, hike.market, ...signs.keys()]);
+    hike.seats = seats(land, [home, hike.market, ...signs.keys()], tags);
     if (!hike.seats) return null;
+    // more signs where there is room, first where somebody could mistake them for the right one
+    const near = hike.tasks.filter(({ kind }) => kind === 'sign').flatMap((task) => land.near.get(task.from).map(({ to }) => to));
+    for (const id of new Set([...near, ...shuffled(random, places)])) if (signs.size < MOST_SIGNS - 2 && left.length && !signs.has(id) && id !== home && id !== hike.market) {
+        const more = seats(land, [...hike.seats.keys(), id], tags);
+        if (more) { hike.seats = more; signs.set(id, left.pop()); }
+    }
     for (const task of hike.tasks) task.text = wordsFor(random, hike, task.kind, task.spot);
     return hike;
 }
 
 /**
- * fit: { across, down, tall } as for land.js; leg: a short way instead of a whole game.
- * -> { grade, band, land, home, market: crossings, seats: Map(crossing -> where its sign stands), woods: [{ x, y, kind, size }], signs: Map(crossing -> id), metres: of a stroke, scale, base: height under the first line, tasks: [{ kind, from, to, spot: { path }, text }], needed }
+ * size: { wide, high, writing: how large its numbers are } of the map in units of the land (land.js); leg: a short way instead of a whole game.
+ * -> { grade, band, land, home, market: crossings, seats: Map(crossing -> where its sign stands), signs: Map(crossing -> id), counts: what the numbers say (counting()) or null, tags: [{ x, y, wide, high, way, text }] where they lie, grown: woods, fields, houses,
+ *   base: height under the first line, tasks: [{ kind, from, to: the crossing to be tapped, end: where we are then, spot: { path }, text }], needed }
  */
-export function newHike({ random, grade, subject = 'math', closed = [], fit, leg = false }) {
+export function newHike({ random, grade, subject = 'math', closed = [], size, leg = false }) {
     const band = bandOf(grade, subject, closed), steps = leg ? HIKE_STEPS.leg : HIKE_STEPS.round;
-    for (let t = 0; t < TRIES; t++) { const hike = attempt(random, { grade: Math.max(1, Number(grade) || 1), band, fit, steps }); if (hike) return { ...hike, woods: woods(random, hike.land, [...hike.seats.values()]), needed: leg ? HIKE_NEEDED.leg : HIKE_NEEDED.round }; }
+    for (let t = 0; t < TRIES; t++) {
+        const land = newLand(random, size, band), counts = counting(random, band.count), tags = counts ? tagsOf(land, counts.tag, size.writing) : [];
+        let hike = null;
+        for (let n = 0; tags && !hike && n < WALKS; n++) hike = attempt(random, { grade: Math.max(1, Number(grade) || 1), band, steps }, { land, counts, tags });
+        if (hike) return { ...hike, grown: grown(random, hike.land, [...hike.seats.values()], hike.tags, hike.market), needed: leg ? HIKE_NEEDED.leg : HIKE_NEEDED.round };
+    }
     throw new Error('no way to the market');
 }
 
-/** Where we wait beside a crossing, so that its ways can be seen. */
-export const restAt = ({ land, seats: taken }, id) => besides(land, id, [...taken.values()]);
 /** What stands at a crossing: the id of its sign, home or market, or null. */
 export const signAt = ({ signs, home, market }, id) => (id === home ? 'home' : id === market ? 'market' : signs.get(id) ?? null);
 export const nameOf = (sign, language) => (SIGNS[sign] ?? ENDS[sign])[language][0];
 
 /** What there is to say about a wrong place. -> { text, counts: whether it was a try: a place no way leads to is none } */
-export function whyNot(hike, { kind, from, to, spot, text }, given) {
-    const { band: { language }, grade, metres, scale, land } = hike, edge = edgeOf(land, from, given), { path, directions } = spot;
-    if (given === from) return { text: WHY.here, counts: false };
+export function whyNot(hike, { kind, from, to, spot }, given) {
+    const { band: { language }, counts, land } = hike, edge = edgeOf(land, from, given), { path, directions = [], goal } = spot, miss = (text) => ({ text, counts: true }), none = (text) => ({ text, counts: false });
+    if (given === from) return none(WHY.here);
     if (kind === 'sign') {
         const there = signAt(hike, given), sought = nameOf(signAt(hike, to), language);
-        if (!there && !edge) return { text: WHY.noWay, counts: false };
-        return { text: there ? WHY.sign(nameOf(there, language), sought) : WHY.noSign(sought), counts: true };
+        if (!there && !edge) return none(WHY.noWay);
+        return miss(there ? WHY.sign(nameOf(there, language), sought) : WHY.noSign(sought));
     }
-    const twice = path.length === 2, reached = twice && land.near.get(from).some(({ to: by }) => by === given || edgeOf(land, by, given));
-    if (!edge && !reached) return { text: WHY.noWay, counts: false };
+    if (kind === 'short') {
+        if (given === goal) return none(WHY.goal);
+        if (!edge) return none(WHY.noWay);
+        const route = routes(hike, from).find((one) => one.path[0] === given && one.path[1] === goal);
+        return miss(route ? WHY.longer(...route.parts.map((one) => part(hike, one)), part(hike, total(route))) : WHY.past((SIGNS[signAt(hike, goal)] ?? ENDS.market).german[1]));
+    }
+    const reached = path.length === 2 && land.near.get(from).some(({ to: by }) => by === given || edgeOf(land, by, given));
+    if (!edge && !reached) return none(WHY.noWay);
+    if (kind === 'sum') {
+        if (edge) return miss(WHY.missing(much(hike, counts.of(edge.way)), much(hike, Math.abs(total(spot) - counts.of(edge.way)))));
+        const [route] = routes(hike, from).filter((one) => one.path[1] === given).sort((a, b) => Math.abs(total(a) - total(spot)) - Math.abs(total(b) - total(spot)));
+        return miss(WHY.sum(...route.parts.map((one) => part(hike, one)), part(hike, total(route)), part(hike, total(spot))));
+    }
     const word = (direction) => (kind === 'side' || kind === 'sides' ? DIRECTIONS[direction].side.german : DIRECTIONS[direction].german);
-    if (twice) return { text: given === path[0] ? WHY.half(word(directions[1])) : WHY.after(...directions.map(word)), counts: true };
+    if (path.length === 2) return miss(given === path[0] ? WHY.half(word(directions[1])) : WHY.after(...directions.map(word)));
     if (kind === 'side' || kind === 'way') {
-        const { [language]: way, german, side } = DIRECTIONS[directions[0]], there = word(edge.direction);
-        if (language !== 'german') return { text: kind === 'side' ? WHY.means(side[language], side.german) : WHY.means(way, german), counts: true };
-        return { text: kind === 'side' ? WHY.side(there, side.german) : WHY.direction(there, german, ON_SHEET[directions[0]]), counts: true };
+        const { [language]: way, german, side } = DIRECTIONS[directions[0]], there = word(edge.seen[roseOf(hike)].direction);
+        if (language !== 'german') return miss(kind === 'side' ? WHY.means(side[language], side.german) : WHY.means(way, german));
+        return miss(kind === 'side' ? WHY.side(there, side.german) : WHY.direction(there, german, ON_SHEET[directions[0]]));
     }
+    if (kind === 'rest') return miss(WHY.rest(part(hike, counts.whole), part(hike, counts.whole - counts.of(spot.edge.way)), part(hike, counts.of(spot.edge.way)), part(hike, counts.of(edge.way))));
     if (kind === 'far' || kind === 'pace') {
-        const says = WHY.strokes(edge.strokes, longWords(metres, grade), longWords(edge.strokes * metres, grade));
-        return { text: kind === 'pace' ? `${says} ${WHY.pace(longWords(spot.edge.strokes * metres, grade))}` : scale ? `${WHY.scale(longWords(metres, grade))} ${says}` : says, counts: true };
+        const says = WHY.scale(longWords(counts.metres, hike.grade), String(counts.long(edge.way)).replace('.', ','), much(hike, counts.of(edge.way)));
+        return miss(kind === 'pace' ? `${says} ${WHY.pace(much(hike, counts.of(spot.edge.way)))}` : says);
     }
-    if (kind === 'climb') { const climbs = linesTo(hike, from, given); return { text: climbs ? WHY.climb(climbs) : WHY.level, counts: true }; }
+    if (kind === 'climb') { const climbs = linesTo(hike, from, given); return miss(climbs ? WHY.climb(climbs) : WHY.level); }
     const step = stepOf(hike, given), [low, high] = heights(hike, step), lies = step ? WHY.band(low, high) : WHY.low(high);
-    return { text: kind === 'top' ? `${lies} ${WHY.higher}` : lies, counts: true };
+    return miss(kind === 'top' ? `${lies} ${WHY.higher}` : lies);
 }

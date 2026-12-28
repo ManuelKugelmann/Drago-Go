@@ -4,8 +4,7 @@ import './hike.css';
 import { artUrl } from '../../art.js';
 import { element } from '../../base/dom.js';
 import { calm } from '../../calm.js';
-import { ENDS, HIKE_CHAPTERS, HIKE_TEXT as TEXT, SIGNS, WOODS } from '../../data/hike.js';
-import { mountDragon } from '../../dragons/canvas.js';
+import { ENDS, HIKE_CHAPTERS, HIKE_TEXT as TEXT, SIGNS } from '../../data/hike.js';
 import { emit } from '../../events.js';
 import { lights } from '../../kit/lights.js';
 import { again, fly } from '../../motion.js';
@@ -13,32 +12,32 @@ import { pause, toRead } from '../../pause.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
 import { edgeOf } from './land.js';
-import { longWords, newHike, restAt, signAt, whyNot } from './rules.js';
-import { fitOf, loadSigns, paintMap } from './sheet.js';
+import { newHike, signAt, whyNot } from './rules.js';
+import { barOf, loadSigns, paintMap, picturesOf, sizeOf } from './sheet.js';
 
-const STEP_MS = 950, ASIDE_MS = 320, SEEN_MS = 500; // walking one way; a step off it or back; standing there before it goes on
+const STEP_MS = 850, SEEN_MS = 700; // walking one way; standing there before it goes on
 const TRIES = 2;                    // the second miss shows the place
 const NEAR = 0.6;                   // units: a tap farther from every crossing means none
 
-export async function start(stage, { friend, grade, random, say, glad, nod, finish, teach, count, leg, speaker, around }) {
+export async function start(stage, { friend, grade, random, say, glad, nod, finish, teach, count, leg }) {
     const root = element('div', 'hike'), sheet = element('div', 'hike-sheet weighed'), place = element('div', 'hike-place'), canvas = element('canvas', 'hike-map'), spots = element('div', 'hike-spots');
-    const self = element('div', 'hike-self'), dot = element('i', 'hike-dot'), ring = element('i', 'hike-ring'), legend = element('ul', 'hike-legend'), scale = element('p', 'hike-scale');
+    const self = element('i', 'hike-self'), ring = element('i', 'hike-ring'), legend = element('ul', 'hike-legend'), scale = element('p', 'hike-scale'), bar = element('span', 'hike-bar');
     sheet.style.setProperty('--sheet', artUrl('boards/sheet'));
     ring.hidden = true;
-    place.append(canvas, spots, dot, ring, self);
+    place.append(canvas, spots, ring, self);
     sheet.append(place, legend, scale);
     root.append(sheet);
     stage.append(root);
 
-    const hike = newHike({ random, grade, subject: friend.subject, closed: closed(), fit: fitOf({ width: place.clientWidth, height: place.clientHeight }), leg }), { land, tasks, band } = hike;
+    const hike = newHike({ random, grade, subject: friend.subject, closed: closed(), size: sizeOf({ width: place.clientWidth, height: place.clientHeight }), leg }), { land, tasks, band, counts } = hike;
     const names = [...hike.seats.keys()].map((id) => signAt(hike, id)), german = (sign) => (SIGNS[sign] ?? ENDS[sign]).german[0];
     const lamps = lights(tasks.length);
     count(lamps.node);
     legend.append(...names.map((sign) => { const row = element('li'), mark = element('i'); mark.style.backgroundImage = artUrl(`hike/${sign}`); row.append(mark, element('span', '', german(sign))); return row; }));
-    const strokes = band.strokes && band.kinds.some((kind) => kind === 'far' || kind === 'pace');
-    scale.hidden = !strokes && !band.lines;
-    if (strokes) scale.append(element('i', 'hike-stroke'), hike.scale ? TEXT.scale(hike.scale) : TEXT.stroke(longWords(hike.metres, hike.grade)));
-    if (band.lines) scale.append(element('i', 'hike-line'), TEXT.lines(band.lines));
+    scale.hidden = !counts && !band.lines;
+    if (counts?.unit === 'steps') scale.append(element('span', '', TEXT.counts));
+    else if (counts) scale.append(bar, ...(counts.scale ? [element('span', '', TEXT.scale(counts.scale))] : []));
+    if (band.lines) scale.append(element('span', 'hike-lines', TEXT.lines(band.lines)));
 
     let current = 0, misses = 0, right = 0, at = hike.home, busy = true, laid = null;
     const here = () => root.isConnected, onSheet = (id) => laid.at(land.nodes.get(id));
@@ -51,17 +50,23 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
     }));
     spots.append(...buttons.values());
 
-    const pictures = await loadSigns([...names.map((sign) => `hike/${sign}`), ...Object.values(WOODS)]);
+    const pictures = await loadSigns(picturesOf(names));
     if (!here()) return pictures.leave();
     const put = (node, [x, y]) => { node.style.left = `${x}px`; node.style.top = `${y}px`; };
     function lay() {
-        if (!here()) { sizes.disconnect(); pictures.leave(); live?.destroy(); return; }
+        if (!here()) { sizes.disconnect(); pictures.leave(); return; }
         if (!place.clientWidth) return;
-        laid = paintMap(canvas, hike, { width: place.clientWidth, height: place.clientHeight, pictures, letters: TEXT.letters[band.language] });
+        laid = paintMap(canvas, hike, { width: place.clientWidth, height: place.clientHeight, pictures, letters: TEXT.letters[band.language], font: getComputedStyle(root).fontFamily });
         root.style.setProperty('--u', `${laid.unit}px`);
         for (const [id, button] of buttons) put(button, onSheet(id));
-        put(dot, onSheet(at));
-        put(self, laid.at(restAt(hike, at)));
+        put(self, onSheet(at));
+        if (counts && counts.unit !== 'steps') measure(counts.scale ? { per: counts.per / counts.metres, unit: 'cm' } : { per: counts.per, unit: 'm' });
+    }
+    /** The bar below the map: as long as it says, light and dark by turns. */
+    function measure({ per, unit }) {
+        const { parts, width } = barOf(per, laid.unit);
+        bar.style.width = `${width}px`;
+        bar.replaceChildren(...parts.map((part, i) => { const mark = element('b', '', i < parts.length - 1 ? String(part) : `${part}\u00a0${unit}`); mark.style.left = `${(i / (parts.length - 1)) * 100}%`; return mark; }));
     }
     const sizes = new ResizeObserver(lay);
     sizes.observe(place);
@@ -76,27 +81,15 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
         if (gap < laid.unit * NEAR) tapped(id);
     });
 
-    /** From where it stands along these px; it looks where it goes: up the map one sees its back. */
-    async function moves(points, ms) {
-        const [x, y] = points.at(-1), [fromX, fromY] = points[0], far = Math.hypot(x - fromX, y - fromY) || 1, up = (fromY - y) / far, side = x < fromX ? 'Left' : 'Right';
-        live?.set({ facing: Math.abs(up) < 0.45 ? side.toLowerCase() : up > 0 ? (up > 0.9 ? 'back' : `back${side}`) : up < -0.9 ? 'front' : side.toLowerCase() });
+    /** Along the way to a neighbour. */
+    async function walk(to) {
+        const { way } = edgeOf(land, at, to), points = (way.to === to ? way.points : way.points.toReversed()).map(laid.at), [x, y] = points.at(-1);
+        at = to;
         put(self, [x, y]);
-        if (!calm()) await self.animate(points.map(([px, py]) => ({ transform: `translate(${px - x}px, ${py - y}px)` })), { duration: ms }).finished.catch(() => {});
+        if (!calm()) await self.animate(points.map(([px, py]) => ({ transform: `translate(${px - x}px, ${py - y}px)` })), { duration: STEP_MS, easing: 'ease-in-out' }).finished.catch(() => {});
     }
     async function walkOn(task) {
-        live?.action('walk');
-        await moves([laid.at(restAt(hike, at)), onSheet(at)], ASIDE_MS);
-        for (const id of task.spot.path) {
-            if (!here()) return false;
-            const { way } = edgeOf(land, at, id);
-            at = id;
-            await moves((way.to === id ? way.points : way.points.toReversed()).map(laid.at), STEP_MS);
-        }
-        if (!here()) return false;
-        put(dot, onSheet(at));
-        await moves([onSheet(at), laid.at(restAt(hike, at))], ASIDE_MS);
-        live?.action('stand');
-        live?.set({ facing: 'front' });
+        for (const id of task.spot.path) { if (!here()) return false; await walk(id); }
         return here();
     }
 
@@ -122,7 +115,7 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
         mark(id, 'right');
         emit('gears:right');
         nod();
-        if (!misses) { right += 1; const chapter = HIKE_CHAPTERS[task.kind]; if (chapter) emit('task:right', { chapter }); }
+        if (!misses) { right += 1; const chapter = HIKE_CHAPTERS[task.kind]?.(hike.grade); if (chapter) emit('task:right', { chapter }); }
         lamps.set(current, misses ? 'low' : 'lit');
         fly(ring, lamps.lamp(current));
         say(pick(random, TEXT.right));
@@ -142,15 +135,13 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
         const won = right >= hike.needed;
         finish(won, won ? TEXT.won(friend.name, right, tasks.length) : TEXT.lost(friend.name, right, tasks.length, hike.needed));
     }
-    let live = null;
-    try { live = mountDragon(self, friend, { mood: 'curious', growth: friend.growth, ground: true, look: 'child', facing: 'front', place: around }); speaker?.(live); } catch (error) { console.warn(error); self.classList.add('unseen'); }
     lamps.now(0);
     ask();
     const middle = (node) => () => { const box = node.getBoundingClientRect(); return { points: [[box.x + box.width / 2, box.y + box.height / 2]], taps: false }; };
     teach.steps(() => (busy ? [] : [
-        { on: null, line: TEXT.steps.map, way: middle(dot) },
+        { on: null, line: TEXT.steps.map, way: middle(self) },
         ...(band.kinds.some((kind) => kind.startsWith('way') || kind === 'told') ? [{ on: null, line: TEXT.steps.rose }] : []),
-        ...(strokes ? [{ on: scale, line: TEXT.steps.strokes }] : []),
+        ...(counts ? [{ on: counts.scale ? scale : null, line: counts.scale ? TEXT.steps.scale : TEXT.steps.numbers }] : []),
         ...(band.lines ? [{ on: scale, line: TEXT.steps.lines }] : []),
         ...(band.kinds.includes('sign') ? [{ on: legend, line: TEXT.steps.legend }] : []),
         { on: null, line: TEXT.steps.tap },

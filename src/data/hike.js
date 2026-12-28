@@ -19,8 +19,18 @@ export const ENDS = {
     market: { german: ['Markt', 'zum Markt'], english: ['market', 'to the market'], italian: ['mercato', 'al mercato'] },
 };
 
-/** Trees on the map: pictures of public/art/. */
-export const WOODS = { firs: 'hike/firs', leafy: 'hike/leafy' };
+/** What the map is painted with besides its signs: pictures of public/art/ that other places have already. */
+export const HIKE_GROWN = { fir: ['sprites/tree-afar-fir', 'sprites/tree-afar-spruce'], leafy: ['sprites/tree-afar-oak', 'sprites/tree-afar-linden'], ground: 'map/ground/meadow' };
+
+/**
+ * How a map is printed, as real ones are: the plan of a park, a hiking map, a topographic map. low, high: colours of valleys and tops; layered: every step of height has one tone of its own;
+ * wood, water, shore, way (road: the wider ones), edge: their casing, line: of height; relief: how strong the shade of the hills is; tree: how large, share of the usual.
+ */
+export const HIKE_LOOKS = {
+    park: { low: [190, 204, 132], high: [204, 206, 140], wood: '#8fa869', water: '#8fbfc6', shore: '#4f8391', way: '#f3e2b8', road: '#f0d59a', edge: '#a07a4e', relief: 0.55, tree: 1.2 },
+    hike: { low: [186, 202, 138], high: [221, 199, 140], wood: '#8aa468', water: '#8cb9c4', shore: '#477c8c', way: '#fdf6df', road: '#f4cf74', edge: '#8a5a34', line: '#b07a45', relief: 1, tree: 1 },
+    topo: { low: [203, 215, 165], high: [214, 176, 122], layered: true, wood: '#a3bb85', water: '#9cc6d2', shore: '#3f7a90', way: '#fffbf0', road: '#f2c566', edge: '#6e5138', line: '#a86c38', relief: 0.8, tree: 0.8 },
+};
 
 /** The eight directions, clockwise from the top of the map; every other one lies between two others. side: as a place on the sheet */
 export const DIRECTIONS = [
@@ -37,22 +47,27 @@ export const DIRECTIONS = [
 /**
  * What is asked, by grade. kinds:
  *   sign: to a sign of the legend; side, sides: up, down, left, right, once or twice; way, ways: the same with the compass;
- *   far: a way is measured by its strokes; pace: the same by the time it takes; top: the highest place around; band: a place between two lines of height; climb: so much higher or lower.
- * between: ways lead north-east and so on, too; strokes: [metres of a stroke, its scale: 1 cm of the map is a stroke]; lines: metres from one line of height to the next.
+ *   sum: two ways that are so long together; rest: the way that is missing for a whole; short: the shorter one of two ways to a sign; far: a way that is so long in reality, by the scale;
+ *   pace: the same by the time it takes; top: the highest place around; band: a place between two lines of height; climb: so much higher or lower.
+ * between: north-east and so on are named, too; lines: metres from one line of height to the next.
+ * count: what the number at a way counts. per: so many of `unit` are one unit of the land, round: numbers go up in such steps, whole: what `rest` is part of; with scales: [metres of a centimetre, how the scale is written], the numbers are centimetres on the map.
  */
 export const HIKE_BANDS = [
-    { from: 1, kinds: ['sign', 'side'] },
-    { from: 2, kinds: ['sign', 'side', 'sides'] },
-    { from: 3, kinds: ['sign', 'way', 'ways', 'far'], strokes: [[100], [200], [50]] },
-    { from: 4, kinds: ['way', 'ways', 'far', 'top'], between: true, strokes: [[100], [250], [500], [200]], lines: 10 },
-    { from: 5, kinds: ['ways', 'far', 'top', 'band'], between: true, strokes: [[100, '1 : 10 000'], [250, '1 : 25 000'], [500, '1 : 50 000']], lines: 20 },
-    { from: 6, kinds: ['ways', 'far', 'band', 'climb', 'pace'], between: true, strokes: [[100, '1 : 10 000'], [250, '1 : 25 000'], [500, '1 : 50 000']], lines: 20 },
+    { from: 1, look: 'park', kinds: ['sign', 'side', 'sum'], count: { unit: 'steps', per: [4, 4.6], round: 1 } },
+    { from: 2, look: 'park', kinds: ['sign', 'sides', 'sum', 'rest', 'short'], count: { unit: 'metres', per: [26, 30], round: 5, whole: 100 } },
+    { from: 3, look: 'hike', kinds: ['sign', 'way', 'ways', 'sum', 'rest', 'short'], count: { unit: 'metres', per: [300, 380], round: 50, whole: 1000 } },
+    { from: 4, look: 'hike', kinds: ['ways', 'sum', 'rest', 'short', 'top'], between: true, count: { unit: 'metres', per: [600, 760], round: 50, whole: 2000 }, lines: 10 },
+    { from: 5, look: 'topo', kinds: ['ways', 'far', 'sum', 'top', 'band'], between: true, count: { unit: 'scale', scales: [[100, '1 : 10 000'], [250, '1 : 25 000'], [500, '1 : 50 000']] }, lines: 20 },
+    { from: 6, look: 'topo', kinds: ['ways', 'far', 'sum', 'band', 'climb', 'pace'], between: true, count: { unit: 'scale', scales: [[100, '1 : 10 000'], [250, '1 : 25 000'], [500, '1 : 50 000']] }, lines: 20 },
 ];
+export const COUNTED = ['sum', 'rest', 'short', 'far', 'pace']; // these need the numbers at the ways
+export const CENTIMETRE = 0.3; // units of the land
+
 /** In a foreign language the words are the task: signs and directions only. */
 export const HIKE_WORDS = [
-    { from: 1, kinds: ['sign', 'side'] },
-    { from: 5, kinds: ['sign', 'way', 'ways'] },
-    { from: 7, kinds: ['sign', 'way', 'ways'], between: true },
+    { from: 1, look: 'park', kinds: ['sign', 'side'] },
+    { from: 5, look: 'hike', kinds: ['sign', 'way', 'ways'] },
+    { from: 7, look: 'hike', kinds: ['sign', 'way', 'ways'], between: true },
 ];
 /** A dragon that likes German has the way described in whole sentences: reading what comes first and what then. */
 export const HIKE_TOLD = [
@@ -62,8 +77,8 @@ export const HIKE_TOLD = [
     { from: 5, kinds: ['ways', 'told'], between: true },
 ];
 /** What a chapter of the exercise book gets for a place that was found at once; the others count for none. */
-export const HIKE_CHAPTERS = { far: 'math:lengths', pace: 'math:timeSpans' };
-export const PACES = [[4, 15], [4, 30], [3, 20], [3, 10], [5, 12], [6, 10], [6, 5], [6, 15], [4, 45], [5, 30]]; // km in an hour, minutes on the way
+export const HIKE_CHAPTERS = { sum: (grade) => (grade > 1 ? 'math:lengths' : 'math:plus'), rest: () => 'math:lengths', short: () => 'math:lengths', far: () => 'math:lengths', pace: () => 'math:timeSpans' };
+export const PACES = [[4, 15], [4, 30], [3, 20], [3, 10], [3, 15], [3, 5], [5, 12], [5, 15], [5, 9], [6, 10], [6, 5], [6, 15], [4, 45], [5, 30]]; // km in an hour, minutes on the way
 
 export const HIKE_STEPS = { leg: 4, round: 7 }; // places to find on a way to the market, and in a whole game
 
@@ -82,7 +97,10 @@ export const HIKE_SAYS = {
             (one, two) => `Zuerst geht es nach ${one}. An der Kreuzung biegen wir nach ${two} ab.`,
         ],
         by: (to, two) => `Zuerst kommen wir ${to}. Von dort gehen wir nach ${two}.`,
-        far: (far) => `Wir nehmen den Weg, der ${far} lang ist.`,
+        sum: (all) => `Wir gehen zwei Wege, zusammen genau ${all}. Wo sind wir dann?`,
+        rest: (whole, gone) => `Wir wollen ${whole} gehen. ${gone} haben wir schon. Welcher Weg passt noch?`,
+        short: (to) => `Wir gehen ${to}. Über welche Kreuzung ist es am kürzesten?`,
+        far: (far) => `Wir nehmen den Weg, der in Wirklichkeit ${far} lang ist.`,
         pace: (speed, minutes) => `In 1 Stunde schaffen wir ${speed}\u00a0km. Wo sind wir in ${minutes} Minuten?`,
         top: () => 'Wir gehen zum höchsten Ort, zu dem von hier ein Weg führt.',
         band: (low, high) => `Wir gehen an einen Ort, der zwischen ${low}\u00a0m und ${high}\u00a0m hoch liegt.`,
@@ -102,8 +120,13 @@ export const HIKE_WHY = {
     means: (word, german) => `„${word}“ heißt „${german}“.`,
     half: (two) => `Bis dahin stimmt es. Danach geht es noch nach ${two}.`,
     after: (one, two) => `Schritt für Schritt: Erst nach ${one}, dann nach ${two}.`,
-    strokes: (strokes, one, all) => `Dieser Weg hat ${strokes} Striche: ${strokes} · ${one} = ${all}.`,
-    scale: (one) => `1\u00a0cm sind hier ${one}.`,
+    sum: (one, two, all, sought) => `${one} + ${two} = ${all}. Wir suchen ${sought}.`,
+    missing: (one, left) => `Bis dahin sind es ${one}. Es fehlen noch ${left}.`,
+    rest: (whole, gone, left, there) => `${whole} − ${gone} = ${left}. Dieser Weg ist ${there} lang.`,
+    longer: (one, two, all) => `Hier sind es ${one} + ${two} = ${all}. Es geht noch kürzer.`,
+    goal: 'Tipp die Kreuzung an, über die wir gehen.',
+    past: (to) => `Von dort führt kein Weg gleich ${to}.`,
+    scale: (one, many, all) => `1\u00a0cm sind hier ${one}. Dieser Weg: ${many} · ${one} = ${all}.`,
     pace: (far) => `Wir schaffen aber ${far}.`,
     band: (low, high) => `Dieser Ort liegt zwischen ${low}\u00a0m und ${high}\u00a0m.`,
     low: (high) => `Dieser Ort liegt tiefer als ${high}\u00a0m.`,
@@ -117,14 +140,15 @@ export const ON_SHEET = ['oben', 'rechts oben', 'rechts', 'rechts unten', 'unten
 export const HIKE_TEXT = {
     letters: { german: 'NOSW', english: 'NESW', italian: 'NESO' },
     crossing: 'Kreuzung',
-    stroke: (one) => `1 Strich = ${one}`,
-    scale: (scale) => `1 Strich = 1\u00a0cm, Maßstab ${scale.replaceAll(' ', '\u00a0')}`,
+    scale: (scale) => `Maßstab ${scale.replaceAll(' ', '\u00a0')}`,
+    counts: 'Die Zahlen am Weg sind Schritte.',
     lines: (metres) => `Höhenlinien alle ${metres}\u00a0m`,
     steps: {
         map: 'Das ist unsere Wanderkarte. Hier stehen wir.',
         tap: 'Tipp den Ort an, zu dem wir gehen sollen.',
         rose: 'Norden ist auf der Karte oben.',
-        strokes: 'Zähl die Striche am Weg! Unten steht, wie lang einer ist.',
+        numbers: 'Die Zahl am Weg sagt, wie lang er ist.',
+        scale: 'Am Weg stehen Zentimeter. Der Maßstab sagt, wie viel das in Wirklichkeit ist.',
         lines: 'Die Zahlen an den Linien sagen, wie hoch es dort ist.',
         legend: 'Hier steht, was die Zeichen heißen.',
     },
