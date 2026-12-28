@@ -50,3 +50,14 @@ export function scoopThing(unit, rank, amount) {
     thing.append(picture);
     return thing;
 }
+
+/** A piece of what is bought, at its place in the basket (basket.js). Without its picture the basket stays empty there. */
+export function goodThing({ art, x, y, wide, turn }) {
+    const place = document.createElement('i'), picture = new Image();
+    place.style.cssText = `--x:${x};--y:${y};--wide:${wide};--turn:${turn}deg`;
+    picture.alt = '';
+    picture.onerror = () => place.remove();
+    picture.src = artPath(art);
+    place.append(picture);
+    return place;
+}

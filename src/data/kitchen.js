@@ -54,6 +54,13 @@ export const GOODS = {
     jars: ['Gläser Honig', 'Gläser Pesto', 'Flaschen Saft', 'Stück Käse'],
     weighed: ['Käse', 'Nüsse', 'Kirschen', 'Pilze', 'Möhren'],
 };
+// What lies in the basket while the slate names it: public/art/<art>.webp, wide: hundredths of the basket's box, single: one of it is enough. Goods that are not here leave the basket empty.
+const good = (art, wide, single = false) => ({ art, wide, single });
+export const GOOD_ART = {
+    Zitronen: good('goods/lemon', 25), Äpfel: good('goods/apple', 23), Birnen: good('goods/pear', 21), Eier: good('goods/egg', 18), Brezen: good('goods/pretzel', 27), Zwiebeln: good('goods/onion', 22),
+    Möhren: good('goods/carrot', 27), Kirschen: good('goods/cherry', 23), Pilze: good('goods/mushroom', 23), Nüsse: good('things/food-nut', 25), Brot: good('goods/bread', 42, true), Butter: good('goods/butter', 34, true),
+    Käse: good('things/supply-cheese', 42, true), Milch: good('goods/milk', 19, true), Saft: good('goods/juice', 19, true), Pesto: good('goods/pesto', 26, true), Honig: good('things/supply-honey', 29, true),
+};
 // What the child reads. The three steps of a meal: buy, measure, cook.
 export const KITCHEN_TEXT = {
     goal: (needed, all) => `${needed} von ${all} sollen gleich stimmen.`,

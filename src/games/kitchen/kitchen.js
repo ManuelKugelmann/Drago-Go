@@ -11,13 +11,14 @@ import { KITCHEN_TEXT as TEXT } from '../../data/kitchen.js';
 import { READ_MISSED, READ_RIGHT, pause } from '../../pause.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
+import { basketOf } from './basket.js';
 import { TAPS, amount, inSmall } from './orders.js';
 import { drawn, pictures } from '../../kit/appear.js';
 import { lights } from '../../kit/lights.js';
 import { FULL, NEEDED, ORDERS, PER_MEAL, isWon, newRound, stir, worked } from './rules.js';
 import { tapOn } from '../hand.js';
 import { hangPainting } from '../place.js';
-import { scoopThing } from './scoops.js';
+import { goodThing, scoopThing } from './scoops.js';
 
 const STIR = 700; // ms the spoon goes round
 const FLIGHT = 340; // ms a scoop flies into the pot
@@ -36,10 +37,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
 
     const root = document.createElement('div');
     root.className = 'kitchen';
-    for (const [name, thing] of [['full', 'pot'], ['empty', 'pot-empty'], ['bowl', 'bowl'], ['spoon', 'spoon'], ['embers', 'embers'], ['basket', 'basket'], ['basket-front', 'basket-front'], ['berry', 'berry'], ['purse', 'scoop-sack-2']]) root.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
+    for (const [name, thing] of [['full', 'pot'], ['empty', 'pot-empty'], ['bowl', 'bowl'], ['spoon', 'spoon'], ['embers', 'embers'], ['basket', 'basket'], ['basket-front', 'basket-front'], ['purse', 'scoop-sack-2']]) root.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
     root.innerHTML = `
         <div class="kitchen-slate"><p class="kitchen-meal"><span></span></p><p class="kitchen-ask"></p><p class="kitchen-in" aria-live="polite"></p></div>
-        <div class="kitchen-hearth"><div class="kitchen-dragon"></div><div class="kitchen-pot"><b></b><div class="kitchen-laid"></div></div></div>
+        <div class="kitchen-hearth"><div class="kitchen-dragon"></div><div class="kitchen-pot"><b></b><div class="kitchen-goods"></div><div class="kitchen-laid"></div></div></div>
         <div class="kitchen-table">
             <div class="kitchen-top"><i></i></div>
             <div class="kitchen-scoops"></div>
@@ -90,6 +91,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         line.innerHTML = '<span></span> <strong></strong> <em></em>';
         line.querySelector('span').textContent = step === 'measure' ? `${food}:` : '';
         line.querySelector('strong').textContent = ask;
+        $('.kitchen-goods').replaceChildren(...(step === 'buy' ? basketOf(ask) : []).map(goodThing));
         // what the order comes to is written from the start and only shown once it has been stirred: its room is kept, so nothing on the slate moves then
         const result = worked(order());
         if (result) Object.assign(line.querySelector('em'), { textContent: result, className: 'soon' });
@@ -212,5 +214,5 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     watch.observe(stage, { childList: true });
     watch.observe(document.body, { childList: true });
     show();
-    return pictures([...painting.pictures, 'school/boards', 'things/basket', 'things/basket-front', 'things/bowl', 'things/berry']).then(drawn); // kitchen and table are there when the game comes into sight
+    return pictures([...painting.pictures, 'school/boards', 'things/basket', 'things/basket-front', 'things/bowl']).then(drawn); // kitchen and table are there when the game comes into sight
 }

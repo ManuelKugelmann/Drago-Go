@@ -55,7 +55,13 @@
 .stirs .kitchen-pot { animation: kitchen-stir 0.35s linear infinite; }
 /* buying: no fire and no pot yet, the full basket stands there and before it the bowl for the money */
 .kitchen[data-step='buy'] .kitchen-hearth::before { bottom: -5%; background: radial-gradient(38% 9% at 38% 88%, rgb(20 10 6 / 0.6), transparent), radial-gradient(26% 7% at 80% 90%, rgb(20 10 6 / 0.6), transparent); }
-.kitchen[data-step='buy'] .kitchen-pot { background: var(--bowl) 104% 100% / 46% auto no-repeat, var(--basket-front) 8% 88% / 64% auto no-repeat, var(--berry) 21% 34% / 18% auto no-repeat, var(--berry) 53% 31% / 18% auto no-repeat, var(--berry) 37% 24% / 20% auto no-repeat, var(--basket) 8% 88% / 64% auto no-repeat; animation: none; }
+.kitchen[data-step='buy'] .kitchen-pot { background: var(--basket) 8% 88% / 64% auto no-repeat; animation: none; }
+/* what the slate names looks out of the basket, between its back and its front rim (basket.js) */
+.kitchen-goods { position: absolute; inset: 0; }
+.kitchen:not([data-step='buy']) .kitchen-goods { display: none; }
+.kitchen-goods i { position: absolute; left: calc(35% + var(--x) * 1%); bottom: calc(36% + var(--y) * 1%); width: calc(var(--wide) * 1%); translate: -50% 0; rotate: var(--turn); transform-origin: 50% 80%; }
+.kitchen-goods img { display: block; width: 100%; filter: drop-shadow(0 2px 2px rgb(25 12 6 / 0.55)); }
+.kitchen-goods::after { content: ''; position: absolute; inset: 0; background: var(--bowl) 104% 100% / 46% auto no-repeat, var(--basket-front) 8% 88% / 64% auto no-repeat; }
 /* what was put down stays to be seen: the money over the bowl's rim, the hourglasses in a row before the pot */
 .kitchen-laid { position: absolute; display: flex; align-items: flex-end; justify-content: center; }
 .kitchen-laid .kitchen-thing { flex: none; margin-inline: calc(var(--px) * -22); }

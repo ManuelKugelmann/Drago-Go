@@ -1,7 +1,9 @@
 import test from 'node:test';
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { FOODS, GOODS, KITCHEN_BY_GRADE, KITCHEN_TEXT, MEALS, ORDER_TOPICS } from '../src/data/kitchen.js';
 import { KIND_NAMES } from '../src/data/topics.js';
+import { basketOf, goodsIn } from '../src/games/kitchen/basket.js';
 import { TAPS, amount, fewest, inSmall, newOrder } from '../src/games/kitchen/orders.js';
 import { FULL, NEEDED, ORDERS, PER_MEAL, STEPS, isWon, newRound, ordersFor, stir, sumOf, worked } from '../src/games/kitchen/rules.js';
 import { scoopSvg } from '../src/games/kitchen/scoops.js';
@@ -143,4 +145,20 @@ test('the words fit a phone, and every scoop has a picture', () => {
     for (const line of lines) assert.ok(line.length <= 75, `${line.length}: ${line}`);
     for (const unit of ['pieces', 'g', 'ml', 'twelfths', 'min']) for (let rank = 0; rank < 4; rank++) assert.match(scoopSvg(unit, rank), /^<svg .*<\/svg>$/);
     for (const goods of Object.values(GOODS)) assert.equal(new Set(goods).size, goods.length);
+});
+
+test('the basket holds what the slate names, and nothing else', () => {
+    assert.deepEqual(goodsIn('5 Zitronen kosten 2 €. Wir brauchen 6!').map(({ art }) => art), ['goods/lemon']);
+    assert.deepEqual(goodsIn('Honig 4 € und Äpfel 2 €').map(({ art }) => art), ['things/supply-honey', 'goods/apple'], 'in the order of the slate');
+    assert.deepEqual(basketOf('Kessel 20 € und Pfanne 15 €'), []);
+    assert.equal(basketOf('5 Eier zu je 30 ct').length, 3);
+    assert.equal(basketOf('Milch 2 € und Möhren 4 €').length, 3, 'one bottle, two carrots');
+});
+
+test('every good that is bought by the piece, by weight or for the household has its picture', () => {
+    for (const word of [...GOODS.all, ...GOODS.small, ...GOODS.jars, ...GOODS.weighed]) {
+        const [good] = goodsIn(word);
+        assert.ok(good, word);
+        assert.ok(existsSync(new URL(`../public/art/${good.art}.webp`, import.meta.url)), good.art);
+    }
 });
