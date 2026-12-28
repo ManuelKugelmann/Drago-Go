@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { NEEDED, TUNNELS, apply, isWon, levelFor, newRound, reckoned, signText } from '../src/games/maze/rules.js';
-import { GROUND, SHEET, START, doorRoom, doorsAt, onGround, signsAt, sizeAt, stopsAt, trail } from '../src/games/maze/layout.js';
-import { CAVES, MAZE_BY_GRADE, MAZE_TEXT, seenBehind } from '../src/data/maze.js';
+import { GROUND, SHEET, START, doorRoom, doorsAt, onGround, rocksAt, signsAt, sizeAt, stopsAt, trail } from '../src/games/maze/layout.js';
+import { CAVES, MAZE_BY_GRADE, MAZE_TEXT, SHINE, seenBehind } from '../src/data/maze.js';
 import { WAYS_IN } from '../src/data/mazeWalls.js';
 import { seeded } from './seeded.mjs';
 
@@ -141,14 +141,24 @@ test('every wall has its picture, its openings lie side by side, and behind each
             const kinds = seenBehind(cave, many);
             assert.equal(new Set(kinds).size, many);
             firsts.add(kinds[0]);
+            for (const kind of kinds) assert.match(SHINE[kind], /^\d+ \d+ \d+$/);
             for (const kind of kinds) for (const what of ['view-cave', 'heap']) there(`base/${what}-${kind}`);
         }
         assert.ok(firsts.size > 4);
     }
 });
 
+test('between and beside the openings lies something at the foot of the rock, in no cave the same thing twice', () => {
+    for (const many of [2, 3, 4, 5]) {
+        const rocks = rocksAt(many);
+        assert.equal(rocks.length, many + 1);
+        for (const [middle, half] of rocks) assert.ok(half > 0 && WAYS_IN[many].every((way) => Math.abs(middle - way.at) >= half + way.half - 0.01), `${many}: ${middle}`);
+    }
+    for (const { foot } of CAVES) assert.equal(new Set(foot).size, 6);
+});
+
 test('the caves use pictures that exist, and the words fit a phone', () => {
-    for (const { things } of CAVES) for (const { art } of things) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
+    for (const { things, foot } of CAVES) for (const art of [...things.map((thing) => thing.art), ...foot]) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
     const lines = [`${MAZE_TEXT.goal(NEEDED, TUNNELS)} ${MAZE_TEXT.start}`, `${MAZE_TEXT.count(2, TUNNELS)}. ${MAZE_TEXT.goal(NEEDED, TUNNELS)}`, MAZE_TEXT.then('−100'), ...MAZE_TEXT.right, ...MAZE_TEXT.dead];
     for (const line of lines) assert.ok(line.length <= 62, line);
 });

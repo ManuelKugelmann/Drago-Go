@@ -21,6 +21,12 @@ export const doorsAt = (many) => WAYS_IN[many].map(({ at }) => [at, ROCK + 4]);
 /** How much room each of so many openings has to itself, from the middle between two to the next. */
 export const doorRoom = (many) => Math.min(DOOR, ...WAYS_IN[many].slice(1).map(({ at }, index) => at - WAYS_IN[many][index].at));
 
+/** The rock beside and between so many openings, from left to right: [its middle, half its width]. */
+export function rocksAt(many) {
+    const edges = [0, ...WAYS_IN[many].flatMap(({ at, half }) => [at - half, at + half]), SHEET.wide];
+    return Array.from({ length: many + 1 }, (_, index) => [(edges[2 * index] + edges[2 * index + 1]) / 2, (edges[2 * index + 1] - edges[2 * index]) / 2]);
+}
+
 /** How large a thing looks that stands at this height of the sheet: 1 where the dragon starts, half of it at the rock. */
 export const sizeAt = (y) => Math.round((0.5 + 0.5 * Math.max(0, y - ROCK) / (START[1] - ROCK)) * 100) / 100;
 
