@@ -41,7 +41,7 @@
 /* the table: its top lies flat before the eye, its far edge is the upper edge of the box */
 .market-table { --coin: min(clamp(38px, 11cqw, 58px), 15cqh); container-type: size; color: #fffaf0; }
 .market-top { position: absolute; inset: 0 -30% -5%; overflow: hidden; perspective: 90cqh; perspective-origin: 50% -70%; }
-.market-top i { position: absolute; left: -30%; right: -30%; bottom: 0; height: 170%; transform-origin: 50% 100%; transform: rotateX(66deg); background: linear-gradient(rgb(255 236 200 / 0.1), rgb(40 22 12 / 0.34)), url(/art/school/boards.webp) 50% 100% / 46cqw auto, #7a5334; box-shadow: 0 0 0 2px var(--edge); }
+.market-top i { position: absolute; left: -30%; right: -30%; bottom: 0; height: 170%; transform-origin: 50% 100%; transform: rotateX(66deg); background: radial-gradient(75% 60% at 50% 0, rgb(255 226 172 / 0.22), transparent), linear-gradient(rgb(40 22 12 / 0.12), rgb(40 22 12 / 0.36)), url(/art/market/table.webp) 50% 100% / 150cqw 150cqw, #7a5334; box-shadow: 0 0 0 4px #4b3122, inset 0 7px 2px -2px rgb(255 226 180 / 0.3); } /* the light comes from the stall */
 .market-top i, .market-tray { filter: var(--light-things, none); }
 .market-table > :not(.market-top) { position: absolute; }
 .market-table button { border: 0; border-image: none; background: none; box-shadow: none; color: inherit; }
@@ -123,7 +123,7 @@ body:has(.market.across) > .flame-pop { left: 26%; }
 .market.across > .clear-ask { left: 76%; width: min(460px, 47%); bottom: max(6px, 7vh - 24px); }
 .market.across > .clear-ask::after { left: -7px; top: 30%; rotate: 135deg; }
 .market.across .market-top { inset: 14% -40% -4% -2%; perspective-origin: 3% -70%; } /* the eye is before the stall: the boards run towards it, and the table's left edge nearly straight */
-.market.across .market-top i { left: 1%; right: -60%; }
+.market.across .market-top i { left: 1%; right: -60%; background: radial-gradient(60% 80% at 0 45%, rgb(255 226 172 / 0.3), transparent), linear-gradient(90deg, rgb(40 22 12 / 0.06), rgb(40 22 12 / 0.4) 70%), url(/art/market/table.webp) 0 100% / 125cqw 125cqw, #7a5334; box-shadow: 0 0 0 4px #4b3122, inset 5px 7px 2px -2px rgb(255 226 180 / 0.3), -4px 0 16px 6px rgb(30 18 12 / 0.4); }
 .market.across .market-goods { top: 12cqh; height: 13cqh; }
 .market.across .market-tray { top: 25cqh; height: 27cqh; }
 .market.across .market-till { top: 52cqh; height: 30cqh; }

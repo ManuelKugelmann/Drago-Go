@@ -282,7 +282,7 @@ export async function openMarket({ friend, grade }) {
         lay();
         watcher.observe(screen);
         rest();
-        appear(screen, Promise.all([stall.ready, pictures(place.square.arts)])).then(() => { if (!over) loop.start(); });
+        appear(screen, Promise.all([stall.ready, pictures([...place.square.arts, 'market/table'])])).then(() => { if (!over) loop.start(); });
         says.addEventListener('click', () => { if (!deal) says.hidden = true; });
 
         function leave() {
