@@ -100,5 +100,5 @@ export const LESSONS = {
 };
 
 /** Games that practise one chapter with questions of their own: a round that is won counts there like GAME_RIGHT right answers. */
-export const GAME_CHAPTERS = { lovers: 'math:numberPairs', clock: 'math:timeSpans', articles: 'german:article' };
+export const GAME_CHAPTERS = { lovers: 'math:numberPairs', clock: 'math:timeSpans', articles: 'german:article', dig: 'nature:stones', gears: 'nature:build' };
 export const GAME_RIGHT = 3;

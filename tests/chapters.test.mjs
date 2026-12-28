@@ -99,6 +99,6 @@ test('examples are worked out, two different ones', () => {
 });
 
 test('games that practise a chapter are there', () => {
-    const all = new Set(everyChapter.map(({ chapter }) => chapter.id));
+    const all = new Set([...everyChapter.map(({ chapter }) => chapter.id), ...chaptersOf('nature', 3).map(({ id }) => id)]);
     for (const [game, id] of Object.entries(GAME_CHAPTERS)) assert.ok(GAMES.some((one) => one.id === game) && all.has(id), game);
 });
