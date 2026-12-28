@@ -1,12 +1,13 @@
 // The still parts of the picture, painted once into canvases of their own: the far land, the two banks with their
 // rocks and pillars, and the shore in front the pile lies on. Far things are soft and have no outline, near ones do.
 import { grain, picture } from './art.js';
+import { paintBrook } from './brook.js';
 import { WATER } from './crossing.js';
 import { lineTone } from '../line-tone.js';
 import { ledgePicture, nearPicture, rockPicture, stonePicture } from './painted.js';
 import { landscapeOf, paintBanks, paintLand } from './landscape.js';
 import { toX, toY } from './view.js';
-import { EYE, GORGE, behindPx, horizonOf, nearOf } from './eye.js';
+import { EYE, GORGE, behindPx, flatAt, horizonOf, nearOf } from './eye.js';
 
 const TAU = Math.PI * 2;
 export const MARGIN = 48; // px painted beyond both sides, for the camera to move
@@ -15,6 +16,7 @@ const headOf = (view) => LOWER * (view.height - view.panel.top) + 20; // px the 
 const MEADOW = { up: 1.2, back: 2.5 }; // the low land behind the water: cells above the water, and behind its far shore
 const FOOT = 2; // px a wall stands in the water: the waves run before it
 const SWELL = { cells: 0.9, most: 30 }; // the shore in front is no straight edge: how much higher it lies at its ends, in cells and px at most
+const GLEAM = '#eef6f4'; // the sky on the water
 const WATER_SEEN = 1 / 3; // cells of water that stay in sight between the banks' feet and the near shore
 const AHEAD = 1.5; // cells of a bank's side that are drawn before the bridge too: its rim leans, nothing stays bare
 const SLICES = 30; // a bank's side is drawn in so many slices
@@ -113,6 +115,7 @@ export function paintFar(view, theme, ratio, ready) {
         const line = toY(view, WATER) + view.cell;
         ctx.fillStyle = shade(ctx, line, line + view.cell * 3, [theme.river, theme.water[1]]); // before the painted river: its own colour, paler towards the shore in front
         ctx.fillRect(-MARGIN, 0, view.width + 2 * MARGIN, view.height);
+        paintBrook(ctx, [theme.water[0], theme.water[2], GLEAM], -MARGIN, view.width + MARGIN, line, view.height, (y) => flatAt(view, y));
         paintLand(ctx, painted, theme, view, -MARGIN, view.width + MARGIN, -head);
         return canvas;
     }
