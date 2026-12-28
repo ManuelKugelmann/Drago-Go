@@ -222,7 +222,7 @@ button:disabled { opacity: 0.7; }
 .sign-board:has(> .sign-row)::after { content: ''; position: absolute; z-index: -1; inset: calc(var(--rope) + 13px) 16px 15px 20px; border-radius: 12px; background: #c69f69; box-shadow: 0 0 9px 7px #c69f69; }
 .sign-row { flex: 0 0 100%; min-width: 0; } /* never wider than the board, however long a line in it is */
 @media (min-aspect-ratio: 1/1) { .sign-row { flex-basis: auto; } }
-@media (max-aspect-ratio: 1/1) { .sign-board:has(> .sign-row):not(:has(> .sign-stars)) { flex-direction: column; flex-wrap: nowrap; } .sign-board:not(:has(> .sign-stars)) > .sign-row { flex: none; } } /* no wider than its longest row */
+@media (max-aspect-ratio: 1/1) { .sign-board:has(> .sign-row):not(:has(> .sign-stars)) { flex-direction: column; flex-wrap: nowrap; } .sign-board:not(:has(> .sign-stars)) > .sign-row { flex: none; } .sign-board > .sign-row.lights { margin-top: 0.3em; } } /* no wider than its longest row */
 /* a narrow window: all that the way out leaves of its width */
 @media (max-width: 620px) { .top-signs:has(.sign-row) { grid-template-columns: auto minmax(0, 1fr); } .top-signs:has(.sign-row) > .sign-board { justify-self: center; } }
 @media (max-width: 300px) { .sign-board:has(> .sign-row) { padding: calc(var(--rope) + 2px) 8px 5px 10px; } }
@@ -542,4 +542,12 @@ button.way-sign.painted::before {
     pointer-events: none;
 }
 @media (max-height: 480px) { :root { --way: 48px; } }
+/* a tablet or a desk; a game is enlarged as a whole there (games/zoom.js), so its signs stay as they are */
+@media (min-width: 760px) and (min-height: 760px) {
+    :root { --way: 64px; }
+    .game { --way: 52px; }
+    .hanging-sign:not(.game *) { min-height: calc(var(--rope) + 47px); font-size: 27px; line-height: 40px; }
+    .sign-board:not(.game *) { gap: 0 16px; }
+    .sign-board:not(.game *) > .sign-row { font-size: 21px; }
+}
 @media (max-width: 300px) { :root { --way: 40px; --at-left: 6px; --at-right: 6px; } button.way-sign { min-height: 44px; font-size: 12px; } } /* writing set large: a px is 1.3 times larger */
