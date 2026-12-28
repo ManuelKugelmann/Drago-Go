@@ -108,15 +108,17 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
         const row = Math.floor(y), down = y - row;
         return spotOf(x, y + (down ? sunkAt(x, row) * (1 - down) + sunkAt(x, row + 1) * down : sunkAt(x, row)));
     }
-    /** A cell as a soft frame, lying where the cell is drawn. */
-    function frameOf(x, y, rim = 0.07, path = pen) {
+    /** A cell as a soft frame, lying where the cell is drawn: on the pen's path, or on all of `paths`. */
+    function frameOf(x, y, rim = 0.07, paths = [pen]) {
         const far = 1 - rim, corners = [[rim, rim], [far, rim], [far, far], [rim, far]].map(([u, v]) => spotOf(x + u, y + v)), part = (a, b) => [a[0] + (b[0] - a[0]) * 0.22, a[1] + (b[1] - a[1]) * 0.22];
         corners.forEach((corner, n) => {
             const from = part(corner, corners[(n + 3) % 4]), to = part(corner, corners[(n + 1) % 4]);
-            if (n) path.lineTo(...from); else path.moveTo(...from);
-            path.quadraticCurveTo(...corner, ...to);
+            for (const path of paths) {
+                if (n) path.lineTo(...from); else path.moveTo(...from);
+                path.quadraticCurveTo(...corner, ...to);
+            }
         });
-        path.closePath();
+        for (const path of paths) path.closePath();
     }
 
     function fit(view) {
@@ -274,8 +276,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
             // every piece by itself, a little inside its cell: the joint shows between two of them, and the net's pushed corners make each one another shape
             for (const [x, y] of of[kind]) {
                 const tone = Math.floor(chance(seed, 151, x, y) * 3);
-                frameOf(x, y, block.gap, pieces);
-                if (tone < 2) frameOf(x, y, block.gap, tones[tone]);
+                frameOf(x, y, block.gap, tone < 2 ? [pieces, tones[tone]] : [pieces]);
             }
             pen.fillStyle = tiles(kind, left, top) ?? looks[kind].fill;
             pen.fill(pieces);

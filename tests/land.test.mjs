@@ -1,14 +1,14 @@
 // The endless land: the ground from a seed, what the child changes in it, building and the sum of a wall, soft corners.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HELD, HELD_PAGES, LAND, LOOKS, LUMPS, PIECES, SUM_FROM, SUM_KINDS, SUM_MOST } from '../src/data/land.js';
+import { BLOCKS, HELD, HELD_PAGES, LAND, LOOKS, LUMPS, PIECES, SUM_FROM, SUM_KINDS, SUM_MOST } from '../src/data/land.js';
 import { LAND_THINGS } from '../src/data/landThings.js';
 import { RUBBLE } from '../src/data/rubble.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from '../src/land/build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand, withCell } from '../src/land/cells.js';
 import { cornerOf, rimsOf, shapesOf } from '../src/land/corners.js';
 import { chance, createGround } from '../src/land/ground.js';
-import { swayOf } from '../src/land/sway.js';
+import { swayOf, unswayed } from '../src/land/sway.js';
 
 const SEEDS = [1, 777, 12345, 987654321];
 const FIXED = { root: 12, fibre: 7, vein: 6, rock: 96, mark: 412658 }; // what lies under seed 777 between the columns -100 and 100
@@ -353,8 +353,15 @@ test('seen from far there is always land in the window: the lawn stays in its up
     }
 });
 
-test('a pushed point is found again: back from where it is drawn to its place in the grid, to a hundredth of a cell', async () => {
-    const { swayOf, unswayed } = await import('../src/land/sway.js');
+test('every piece that is built solid is a block of the net: it has its joint, its gap and its tones', () => {
+    for (const kind of Object.keys(PIECES).filter((one) => one !== 'earth' && !PIECES[one].open)) {
+        assert.match(LOOKS[kind].joint ?? '', /^#[0-9a-f]{6}$/, kind);
+        assert.ok(BLOCKS[kind]?.gap > 0 && BLOCKS[kind].gap < 0.08 && BLOCKS[kind].tones > 0 && BLOCKS[kind].tones < 0.2, kind);
+    }
+    assert.deepEqual(Object.keys(BLOCKS).filter((kind) => !PIECES[kind] || PIECES[kind].open), []);
+});
+
+test('a pushed point is found again: back from where it is drawn to its place in the grid, to a hundredth of a cell', () => {
     for (const seed of SEEDS) {
         const push = swayOf(seed);
         for (let n = 0; n < 400; n++) {
