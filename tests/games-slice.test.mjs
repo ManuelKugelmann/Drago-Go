@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ENGLISH_TOPICS, ORDERS } from '../src/data/slice.js';
 import { NOUNS } from '../src/data/words.js';
 import { BOWLS, FULL, MISSED_LETTERS, NEEDED, RIGHT, SPOILT, WRONG, createOrders, isMade, isWon, missedWords, ordersFor, worth } from '../src/games/slice/rules.js';
-import { advance, beginStroke, createRun, crosses, cut, orderOf, placeOf } from '../src/games/slice/sim.js';
+import { advance, beginStroke, createRun, crosses, cut, kindsFor, orderOf, placeOf, KINDS, OWN_KINDS } from '../src/games/slice/sim.js';
 import { topicsOf } from '../src/tasks/topics.js';
 import { seeded } from './seeded.mjs';
 
@@ -157,4 +157,31 @@ test('a stroke cuts what it passes through, not what it only comes near', () => 
     assert.equal(crosses({ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 39 }, 40), null);
     assert.equal(crosses({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 90, y: 0 }, 40), null);
     assert.ok(crosses({ x: 50, y: 5 }, { x: 50, y: 5 }, { x: 50, y: 0 }, 40), 'a tap');
+});
+
+test('the child\'s own harvest flies along: three of its kinds, filled up with the game\'s fruit, and the round counts the right pieces in the bowls that were made', () => {
+    const never = () => { throw new Error('no chance is drawn'); };
+    for (const none of [null, undefined, [], ['chili', 'cress', 'apple']]) assert.equal(kindsFor(none, never), KINDS, 'without own fruit the round is as it was');
+    for (const own of [['fig'], ['nut', 'berry'], ['berry', 'fig', 'nut', 'stone']]) {
+        const kinds = kindsFor(own, seeded(4)), asked = own.filter((kind) => OWN_KINDS.includes(kind));
+        assert.equal(new Set(kinds).size, 5);
+        assert.ok(asked.every((kind) => kinds.includes(kind)) && kinds.every((kind) => asked.includes(kind) || KINDS.includes(kind)));
+    }
+    for (const fruits of [null, ['fig', 'nut', 'berry']]) for (const lanes of [3, 5]) for (let seed = 1; seed <= 6; seed++) {
+        const random = seeded(seed), run = createRun({ orders: createOrders({ subject: 'math', grade: 8, random, closed: [] }), grade: 8, random, lanes, fruits }), seen = new Set();
+        let right = 0, bowl = 0;
+        for (let steps = 0; !run.done; steps++) {
+            assert.ok(steps < 60 * 240, 'the round never ends');
+            advance(run, 1 / 60);
+            const whole = run.fruit.filter((one) => !one.cut).map((one) => one.kind);
+            assert.equal(new Set(whole).size, whole.length, `the same fruit twice in the air: ${whole}`);
+            for (const one of run.fruit) seen.add(one.kind);
+            for (const one of [...run.fruit]) if (placeOf(run, one).share > 0.4 && (one.item.right || one.id % 5 === 0)) { beginStroke(run); if (cut(run, one.id, 0) && one.item.right) bowl += 1; }
+            for (const note of run.notes.splice(0)) if (note.kind === 'bowl') { if (note.made) right += bowl; bowl = 0; }
+        }
+        assert.equal(run.pieces, right, 'the right pieces of the bowls that were made');
+        assert.ok(right >= 8 && right <= 24, `${right}`);
+        if (fruits) assert.ok(fruits.every((kind) => seen.has(kind)) && seen.size === 5, [...seen].join());
+        else assert.ok([...seen].every((kind) => KINDS.includes(kind)));
+    }
 });

@@ -4,6 +4,16 @@ import { isMade, worth, FULL } from './rules.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 
 export const KINDS = ['apple', 'orange', 'melon', 'kiwi', 'plum', 'lemon', 'peach'];
+// The child's own harvest that can be cut as fruit (ids of GOODS in data/market.js), and how many kinds fly in a round with it at the least:
+// one or two kinds alone would fly side by side with the same picture.
+export const OWN_KINDS = ['fig', 'nut', 'berry'];
+const POOL = 5;
+
+/** The kinds that fly in a round. fruits: what the world gives (playGame's `fruits`), or nothing: then, and with nothing of it that can be cut, today's fruit. */
+export function kindsFor(fruits, random) {
+    const own = OWN_KINDS.filter((kind) => (fruits ?? []).includes(kind));
+    return own.length ? [...own, ...shuffled(random, KINDS).slice(0, POOL - own.length)] : KINDS;
+}
 /** How near a fruit is: the near ones are larger and pass before the far ones. */
 export const DEPTHS = [0.88, 1, 1.12];
 
@@ -29,9 +39,9 @@ export const REACH = 0.82; // so near to its middle, in radii, a stroke has to c
 
 const flightOf = (level, text) => level.flight + Math.min(READ.most, Math.max(0, text.replace('\n', '').length - READ.free) * READ.sign);
 
-/** calm: the fruit hangs still instead of flying. lanes: how many stand side by side (set by the screen's width). */
-export function createRun({ orders, grade, random, calm = false, lanes = 3 }) {
-    const run = { orders, calm, lanes, random, level: levelFor(grade), index: -1, made: 0, time: 0, slow: 0, fruit: [], halves: [], queue: [], notes: [], filled: 0, wrong: 0, missed: [], next: 0, stroke: { count: 0, last: -9 }, done: false, ids: 0, kinds: [], lane: -1 };
+/** calm: the fruit hangs still instead of flying. lanes: how many stand side by side (set by the screen's width). fruits: see kindsFor. run.pieces: the right fruit in all the bowls that were made; a spoilt bowl gives none. */
+export function createRun({ orders, grade, random, calm = false, lanes = 3, fruits = null }) {
+    const run = { orders, calm, lanes, random, pool: kindsFor(fruits, random), pieces: 0, cuts: 0, level: levelFor(grade), index: -1, made: 0, time: 0, slow: 0, fruit: [], halves: [], queue: [], notes: [], filled: 0, wrong: 0, missed: [], next: 0, stroke: { count: 0, last: -9 }, done: false, ids: 0, kinds: [], lane: -1 };
     nextOrder(run);
     return run;
 }
@@ -41,13 +51,14 @@ export const orderOf = (run) => run.orders[run.index];
 function nextOrder(run) {
     run.index += 1;
     if (run.index >= run.orders.length) { run.index = run.orders.length - 1; run.done = true; run.notes.push({ kind: 'end' }); return; }
-    Object.assign(run, { queue: [...orderOf(run).items], filled: 0, wrong: 0, missed: [], next: run.time + (run.calm ? SHOW_CALM : SHOW), over: null });
+    Object.assign(run, { queue: [...orderOf(run).items], filled: 0, cuts: 0, wrong: 0, missed: [], next: run.time + (run.calm ? SHOW_CALM : SHOW), over: null });
     run.notes.push({ kind: 'order' });
 }
 
 function kindFor(run) {
-    if (!run.kinds.length) run.kinds = shuffled(run.random, KINDS);
-    return run.kinds.pop();
+    if (!run.kinds.length) run.kinds = shuffled(run.random, run.pool);
+    const flying = new Set(run.fruit.map((one) => one.kind)), fresh = run.kinds.findLastIndex((kind) => !flying.has(kind)); // not the same picture twice in the air, if it can be helped
+    return run.kinds.splice(fresh < 0 ? run.kinds.length - 1 : fresh, 1)[0];
 }
 
 function launch(run) {
@@ -93,7 +104,7 @@ export function advance(run, seconds) {
     }
     if (run.queue.length || run.fruit.length || run.time < run.next) return;
     run.over ??= run.time;
-    if (run.over === run.time) { const made = isMade(run); if (made) run.made += 1; run.notes.push({ kind: 'bowl', made, missed: run.missed }); }
+    if (run.over === run.time) { const made = isMade(run); if (made) { run.made += 1; run.pieces += run.cuts; } run.notes.push({ kind: 'bowl', made, missed: run.missed }); }
     if (run.time - run.over >= (run.missed.length ? AFTER_MISSED : AFTER)) nextOrder(run);
 }
 
@@ -108,7 +119,7 @@ export function cut(run, id, angle) {
     if (run.time - run.stroke.last > STROKE_GAP) run.stroke.count = 0;
     run.stroke.last = run.time;
     let inStroke = 0;
-    if (item.right) { inStroke = run.stroke.count += 1; run.filled += worth(inStroke); } else { run.wrong += 1; run.slow = SLOWLY.for; run.stroke.count = 0; }
+    if (item.right) { inStroke = run.stroke.count += 1; run.filled += worth(inStroke); run.cuts += 1; } else { run.wrong += 1; run.slow = SLOWLY.for; run.stroke.count = 0; }
     run.halves.push({ ...one, ...where, born: run.time, angle, right: item.right, way: integer(run.random, 0, 1) ? 1 : -1 });
     const note = { kind: item.right ? 'right' : 'wrong', item, inStroke, x: where.x, up: where.up, full: item.right && run.filled >= FULL && run.filled - worth(inStroke) < FULL };
     run.notes.push(note);
