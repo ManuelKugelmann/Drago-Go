@@ -20,27 +20,39 @@ const LAWNS_KEPT = 4000; // columns
 /**
  * seed: a whole number. ->
  *   lawnAt(x)        the row of the first cell of ground in this column (less than 0: above the garden's level)
+ *   clayAt(x)        the row of the first cell of clay in this column: one slow wave under the lawn, never more than a cell from the column beside it
+ *   clayLine(x)      the wave itself, in rows, for any x (a column's middle is x + 0.5 here): clayAt is its nearest whole row
  *   plainAt(x, y)    'air', 'earth', 'clay' or 'deep' (rock nobody digs), without the lumps
  *   lumpAt(x, y)     the lump this cell belongs to: { id, look, rubble, cells: [[x, y]] }, or null; id: of the box of the land it lies in, the same every time
  */
 export function createGround(seed) {
-    const phases = LAND.hills.map((_, n) => chance(seed, 7, n) * Math.PI * 2), lumps = new Map(), lawns = new Map(); // what was asked for is remembered: every picture asks again
+    const phases = LAND.hills.map((_, n) => chance(seed, 7, n) * Math.PI * 2), deeper = LAND.depths.map((_, n) => chance(seed, 11, n) * Math.PI * 2);
+    const lumps = new Map(), lawns = new Map(), clays = new Map(); // what was asked for is remembered: every picture asks again
 
     function lawnAt(x) {
         if (!lawns.has(x)) { if (lawns.size > LAWNS_KEPT) lawns.clear(); lawns.set(x, risen(x)); }
         return lawns.get(x);
     }
-    function risen(x) {
+    /** How high the lawn lies in a column, before it is a whole row. */
+    function lifted(x) {
         const wave = LAND.hills.reduce((sum, { long, high }, n) => sum + high * Math.sin(x / long + phases[n]), 0);
         const far = Math.min(1, Math.max(0, (Math.abs(x) - LAND.level) / LAND.level)); // level at the gate, then rising into the waves
-        return Math.round(-wave * far) || 0; // never a nought with a minus
+        return -wave * far;
+    }
+    const risen = (x) => Math.round(lifted(x)) || 0; // never a nought with a minus
+    /** The lawn's wave and the earth's depth as one line: a whole row of it steps one row at most, and lies no nearer to the lawn than the least and no further than the most. */
+    function clayLine(x) {
+        const [least, most] = LAND.earth, share = LAND.depths.reduce((sum, { long, share: part }, n) => sum + part * (0.5 + 0.5 * Math.sin(x / long + deeper[n])), 0);
+        return lifted(x) + least + 0.5 + (most - least - 1) * share;
+    }
+    function clayAt(x) {
+        if (!clays.has(x)) { if (clays.size > LAWNS_KEPT) clays.clear(); clays.set(x, Math.round(clayLine(x))); }
+        return clays.get(x);
     }
     function plainAt(x, y) {
-        const under = y - lawnAt(x);
-        if (under < 0) return 'air';
+        if (y < lawnAt(x)) return 'air';
         if (y >= LAND.down) return 'deep';
-        const [least, most] = LAND.earth;
-        return under < least + Math.floor(chance(seed, 11, Math.floor(x / 3)) * (most - least + 1)) ? 'earth' : 'clay';
+        return y < clayAt(x) ? 'earth' : 'clay';
     }
 
     const [wide, high] = LUMPS.box, floor = (value, by) => Math.floor(value / by);
@@ -72,5 +84,5 @@ export function createGround(seed) {
         return lump?.cells.some(([haveX, haveY]) => haveX === x && haveY === y) ? lump : null;
     }
 
-    return { lawnAt, plainAt, lumpAt };
+    return { lawnAt, clayAt, clayLine, plainAt, lumpAt };
 }

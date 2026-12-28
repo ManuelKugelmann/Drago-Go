@@ -64,7 +64,7 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
         part === 'glow' || part === 'tile' ? colour : Array.isArray(colour) ? colour.map((one) => inLight(one, kind)) : inLight(colour, kind)]))]));
     const behind = createBehind({ time, light: light.place, white, snowLight, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
     const painted = createPainted({ light: light.things, changed }), stood = createStood({ light: light.things, changed });
-    const outlines = new Map(); // name -> { box, mask, rings }: the outlines of the last picture, in cells as they are pushed; they stay while the land and the cells in the window do
+    const outlines = new Map(); // name -> { box, mask, rings, under }: the outlines of the last picture, in cells as they are pushed; they stay while the land and the cells in the window do
     const corners = new WeakMap(); // a clod's corner -> where it is pushed to: the clods round it share it, and every picture asks for it again
     let shown = null; // the land of the last picture: what a point of the canvas means follows from what is drawn there
     let wide = 0, high = 0, left = 0, top = 0, near = 1; // of the window, px as the land is drawn; where the land's nought lies in it; near: how large the land is seen, 1 or less
@@ -139,13 +139,14 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
     /**
      * All clods of one mask as the pen's path: one outline round them, rounded through the middles of its edges. rise: px it stands higher.
      * name: under which the outline is kept: while the land is only moved the same clods are asked for in every picture.
+     * bent(point, beside): where a corner lies instead, or null (beside: the cells that meet there and are not in the mask); on: the name of the outline it looks at for that.
      */
-    function clodsPath(box, has, rise = 0, name = null) {
-        const mask = maskOf(box, has), old = name && outlines.get(name);
-        const same = old && old.box.left === box.left && old.box.right === box.right && old.box.top === box.top && old.mask.length === mask.length && old.mask.every((one, n) => one === mask[n]);
+    function clodsPath(box, has, rise = 0, name = null, bent = null, on = null) {
+        const mask = maskOf(box, has), old = name && outlines.get(name), under = on && outlines.get(on);
+        const same = old && old.under === under && old.box.left === box.left && old.box.right === box.right && old.box.top === box.top && old.mask.length === mask.length && old.mask.every((one, n) => one === mask[n]);
         const pushed = (corner) => corners.get(corner) ?? corners.set(corner, pushedTo(...corner)).get(corner);
-        const rings = same ? old.rings : outlinesOf(clods.shapeOf, box, mask).map((ring) => ring.map(pushed));
-        if (name && !same) outlines.set(name, { box, mask, rings });
+        const rings = same ? old.rings : outlinesOf(clods.shapeOf, box, mask).map(({ points, beside }) => points.map((point, n) => { const moved = bent?.(point, beside[n]); return moved ? pushedTo(...moved) : pushed(point); }));
+        if (name && !same) outlines.set(name, { box, mask, rings, under });
         const far = top - rise;
         pen.beginPath();
         for (const ring of rings) {
@@ -161,10 +162,10 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
             pen.closePath();
         }
     }
-    /** All clods of one mask, as one filled path, with the kind's painted tile or its colour, or with `fill`. rim: inside its outline it is a little darker, in its own tone. as: the name its outline is kept under, if not the kind's. */
-    function soil(box, has, kind, { rim = true, rise = 0, fill = null, as = kind } = {}) {
+    /** All clods of one mask, as one filled path, with the kind's painted tile or its colour, or with `fill`. rim: inside its outline it is a little darker, in its own tone. as: the name its outline is kept under, if not the kind's; bent, on: of clodsPath. */
+    function soil(box, has, kind, { rim = true, rise = 0, fill = null, as = kind, bent = null, on = null } = {}) {
         const look = looks[kind];
-        clodsPath(box, has, rise, as);
+        clodsPath(box, has, rise, as, bent, on);
         pen.fillStyle = fill ?? tiles(kind, left, top) ?? look.fill;
         pen.fill();
         if (!rim || !look.rim) return;
@@ -398,7 +399,9 @@ export function createPainter(canvas, { ground, seed, time, light, snowLight, ch
         for (const kind of ['deep', 'clay']) { soil(box, (x, y) => rank(x, y) >= RANKS[kind], kind, { rim: kind === 'clay' }); marks(of[kind], kind); }
         const isLawn = (x, y) => y === ground.lawnAt(x) && at(x, y).kind === 'earth' && !at(x, y).built && !isGround(at(x, y - 1)); // under a wall or a block there is no grass
         soil(box, isLawn, 'lawn', { rim: false, rise: GRASS });
-        soil(box, (x, y) => rank(x, y) >= RANKS.earth, 'earth');
+        // earth lies over clay as one slow wave (ground.clayLine): where nothing but clay meets a corner of it, the corner lies on the wave, not on the clod's own edge
+        const onWave = ([x], beside) => (beside.every(([u, v]) => rank(u, v) === RANKS.clay) ? [x, ground.clayLine(x - 0.5)] : null);
+        soil(box, (x, y) => rank(x, y) >= RANKS.earth, 'earth', { bent: onWave, on: 'clay' });
         marks(of.earth, 'earth');
         blades(of.earth.filter(([x, y]) => isLawn(x, y)));
         const deeper = pen.createLinearGradient(0, top, 0, top + DEPTH.rows * CELL); // the ground gets slowly darker with depth

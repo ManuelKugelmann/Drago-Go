@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createClods, maskOf, outlinesOf as outlinesIn } from '../src/land/clods.js';
 
-const outlinesOf = (shapeOf, box, has) => outlinesIn(shapeOf, box, maskOf(box, has));
+const outlinesOf = (shapeOf, box, has) => outlinesIn(shapeOf, box, maskOf(box, has)).map((ring) => ring.points);
 import { chance } from '../src/land/ground.js';
 import { CLODS } from '../src/data/land.js';
 

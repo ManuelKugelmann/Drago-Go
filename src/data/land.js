@@ -9,6 +9,7 @@ export const LAND = {
     up: 24, // so many cells above the lawn's level can be built on
     down: 40, // below this row lies rock that nobody digs
     earth: [3, 6], // cells of earth under the lawn, least and most; below it clay
+    depths: [{ long: 4.3, share: 0.6 }, { long: 9.7, share: 0.4 }], // the earth is deeper and shallower in two slow waves (columns; share of the way from half a cell over the least to half a cell under the most)
     hills: [{ long: 9, high: 2.2 }, { long: 23, high: 1.3 }], // the lawn rises and falls in two slow waves, cells
     level: 5, // so many columns to both sides of the gate the lawn is level, like the garden's
     chunk: 32, // columns kept together in the store

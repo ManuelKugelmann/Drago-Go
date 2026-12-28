@@ -101,7 +101,8 @@ export function maskOf({ left, right, top, bottom }, has) {
 /**
  * The outlines of all cells of a kind, as closed rings of clod corners: where one of them meets a cell that is not of the kind, the edge between
  * them is part of a ring. shapeOf: of createClods; box: { left, right, top, bottom }, the cells that are looked at (outside of it nothing is of the
- * kind); mask: of maskOf for this box. -> [[[x, y], ...], ...]: clockwise round what is of the kind, the other way round a hole in it.
+ * kind); mask: of maskOf for this box. -> [{ points: [[x, y], ...], beside: [[[x, y]], ...] }]: clockwise round what is of the kind, the other way round a
+ * hole in it; beside: for every point the cells that meet there and are not of the kind, one or two.
  */
 export function outlinesOf(shapeOf, { left, right, top, bottom }, mask) {
     const wide = right - left + 1, gone = new Uint8Array(mask.length), rings = [];
@@ -114,12 +115,13 @@ export function outlinesOf(shapeOf, { left, right, top, bottom }, mask) {
             const first = shapeOf(x, y);
             for (let edge = 0; edge < first.points.length; edge++) {
                 if (gone[n] & (1 << edge) || held(first.beside[edge][0], first.beside[edge][1])) continue;
-                const ring = [];
+                const ring = { points: [], beside: [] };
                 let cx = x, cy = y, at = edge, shape = first;
                 for (let steps = 0; steps < 1e5; steps++) { // along the edge, and at its end on round the cell, or over to the next cell of the kind
                     gone[(cy - top) * wide + cx - left] |= 1 << at;
                     const next = (at + 1) % shape.points.length, [nx, ny] = shape.beside[next];
-                    ring.push(shape.points[next]);
+                    ring.points.push(shape.points[next]);
+                    ring.beside.push(held(nx, ny) ? [shape.beside[at]] : [shape.beside[at], shape.beside[next]]);
                     if (held(nx, ny)) {
                         const [ox, oy] = shape.beside[at], there = shapeOf(nx, ny), on = there.beside.findIndex(([bx, by]) => bx === ox && by === oy);
                         if (on < 0) break; // two clods that should touch and do not: the ring ends here

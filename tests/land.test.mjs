@@ -48,6 +48,19 @@ test('the lawn is level at the gate and never a cliff; under it earth, then clay
     }
 });
 
+test('the clay under the earth is one slow wave: never two rows apart from the column beside it, and not level everywhere', () => {
+    for (const seed of SEEDS) {
+        const ground = createGround(seed), rows = new Set();
+        for (let x = -300; x < 300; x++) {
+            assert.ok(Math.abs(ground.clayAt(x) - ground.clayAt(x + 1)) <= 1, `${seed}: a step of more than one cell at ${x}`);
+            assert.equal(ground.plainAt(x, ground.clayAt(x)), 'clay');
+            assert.equal(ground.plainAt(x, ground.clayAt(x) - 1), 'earth');
+            rows.add(ground.clayAt(x) - ground.lawnAt(x));
+        }
+        assert.ok(rows.size >= 3, `${seed}: the earth is ${[...rows]} cells deep`);
+    }
+});
+
 test('lumps: three to eight cells in one piece, under the lawn, never touching another, the same from every cell, across the border of a chunk too', () => {
     for (const seed of SEEDS) {
         const ground = createGround(seed), lumps = lumpsIn(ground, -4 * LAND.chunk, 4 * LAND.chunk), owner = new Map();
