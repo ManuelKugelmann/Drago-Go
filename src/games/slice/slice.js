@@ -1,4 +1,5 @@
 // "Obstsalat" screen: fruit flies up, the finger draws a cut through what fits the sign. Orders in rules.js, the flight in sim.js, the picture in scene.js.
+import { spotAt } from '../spot.js';
 import './slice.css';
 import { BOWLS, MISSED_LETTERS, NEEDED, createOrders, isWon, missedWords } from './rules.js';
 import { advance, beginStroke, createRun, crosses, cut } from './sim.js';
@@ -22,7 +23,7 @@ const CHEERS = ['', '', 'Zwei auf einen Schnitt!', 'Drei auf einen Schnitt!', 'W
 
 export const options = { strips: true, stands: [{ on: '.slice-view', x: 0.2, y: 0.8, high: 190, slow: true }] };
 
-export function start(stage, { friend, grade, random, fresh, say, glad = () => {}, nod = () => {}, finish, count, teach = NO_TEACH, fruits = null }) {
+export function start(stage, { friend, grade, random, fresh, say, glad = () => {}, nod = () => {}, watch = () => {}, finish, count, teach = NO_TEACH, fruits = null }) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const root = document.createElement('div');
     root.className = 'slice';
@@ -105,6 +106,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
         canvas.setPointerCapture?.(event.pointerId);
         last = { ...at(event), id: event.pointerId };
         moved = 0;
+        watch(spotAt(event)); // the dragon looks where the finger comes down
         beginStroke(run);
         trace(scene, last.x, last.y, true);
     });
