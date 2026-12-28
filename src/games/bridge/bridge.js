@@ -144,7 +144,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         const won = isWon(game);
         finish(won, won ? `Geschafft! ${friend.name} ist über alle Brücken gelaufen und freut sich.`
             : game.wobbles > COUNTED ? 'Geschafft! Das hat ganz schön gewackelt. Probier es nochmal in Ruhe!'
-                : `Geschafft! Es hat ${game.wobbles}-mal gewackelt. ${friend.name} hat gern mit dir gebaut. Schaffst du es mit ${WOBBLES_ALLOWED} Wacklern?`);
+                : [`Geschafft! Es hat ${game.wobbles}-mal gewackelt. ${friend.name} hat gern mit dir gebaut. Schaffst du es mit ${WOBBLES_ALLOWED} Wacklern?`,
+                    `Geschafft! Es hat ${game.wobbles}-mal gewackelt. Schaffst du es mit ${WOBBLES_ALLOWED} Wacklern?`]); // the shorter one where the bubble is low
     }
 
     stones.addEventListener('click', (event) => {
