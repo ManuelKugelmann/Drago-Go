@@ -61,5 +61,5 @@
 @media (max-width: 300px) { .station .clear-question, .station .clear-question.long { margin-bottom: 4px; font-size: 15px; } .station > .clear-ask { padding: 7px 8px 8px; } } /* the board with the trains stays in sight */
 @media (max-height: 360px) { .station .clear-question.long { font-size: 16px; } }
 /* the fire of learning grows over the water, never over clock and board */
-body:has(.market.station) > .flame-pop { top: 57%; }
+body:has(.market.station) > .flame-pop { top: 54%; }
 body:has(.market.station.across) > .flame-pop { left: 74%; top: 8%; }
