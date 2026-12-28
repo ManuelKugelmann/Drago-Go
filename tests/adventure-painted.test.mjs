@@ -2,14 +2,14 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { NEARER, RESTS, aboveWords, atRest, cameraOver, cameraUp, crossingAt, groundAt, fliesAside, fromPainting, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenAt, spotSeen, opensAt, tapOn, wordsFrom } from '../src/adventure/painted/place.js';
+import { NEARER, RESTS, aboveWords, atRest, cameraOver, cameraUp, crossingAt, groundAt, fliesAside, freeMiddle, fromPainting, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenAt, spotSeen, opensAt, tapOn, wordsFrom } from '../src/adventure/painted/place.js';
 import { LANDSCAPES } from '../src/data/landscapes.js';
 import { unpackFar } from '../src/kit/net.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
 import { readIsland } from '../src/adventure/rules.js';
 import { within } from '../src/kit/pan.js';
 
-const WINDOWS = [[390, 780], [780, 360], [246, 437], [360, 640], [412, 915], [568, 320], [1366, 700]];
+const WINDOWS = [[390, 780], [780, 360], [246, 437], [360, 640], [412, 915], [568, 320], [1366, 700], [1024, 600]];
 const places = Object.entries(LANDSCAPES).map(([id, place]) => ({ id, place, island: readIsland([...ISLANDS, FINALE].find((each) => each.id === id)) }));
 
 test('the painting covers every window, and a square is wide enough for a finger where the camera rests', () => {
@@ -88,6 +88,12 @@ test('who stands in the lowest rows is seen over the words, or the camera has co
             }));
         }
     }
+});
+
+test('where the words hang at the dragon the window is free down to its edge, elsewhere they keep their room there', () => {
+    assert.deepEqual([wordsFrom(1024, 600), freeMiddle(60, 1024, 600)], [600, 330]);
+    assert.deepEqual([wordsFrom(568, 320), freeMiddle(60, 568, 320)], [256, 158], 'a phone held sideways');
+    assert.ok(wordsFrom(390, 780) < 640 && freeMiddle(60, 390, 780) < 350);
 });
 
 test('a place opens at the top of its painting, as far away as the camera goes, where it is brightest near by', () => {
