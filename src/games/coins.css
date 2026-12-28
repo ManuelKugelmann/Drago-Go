@@ -13,3 +13,4 @@
 .money.coin::after { background: url(/art/things/coin.webp) center / 100% 100%, radial-gradient(closest-side, var(--middle) 72%, var(--rim) 73%); background-blend-mode: multiply; mask: url(/art/things/coin.webp) center / 100% 100%; }
 /* struck into the metal, printed on the paper */
 .money i { position: relative; z-index: 1; font: 800 58cqh/1 var(--lettering, inherit); font-variant-numeric: lining-nums; color: rgb(58 36 24 / 0.78); text-shadow: 0.03em 0.04em 0 rgb(255 250 230 / 0.55); }
+.money.note i { font-size: 54cqh; } /* between its two gates */
