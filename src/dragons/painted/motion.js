@@ -30,6 +30,7 @@ const PLAYS_AFTER = [9, 15]; // seconds a lively dragon stands about before it p
 const CONTENT = new Set([undefined, 'calm', 'happy', 'proud', 'curious']); // moods in which it does
 const BLINKS = [0.46, 0.58, 0.68]; // 0..1 through 'hatch': into the light for the first time
 const TALK_SECONDS = 2, YAWN_SECONDS = 1.9, YAWNS_AFTER = [7, 9]; // the last: as PLAYS_AFTER, for a tired one
+const LICK_SECONDS = 1.5, LICKS_AFTER = [6, 14]; // the last: as PLAYS_AFTER, for one that is content
 const NOD_SECONDS = 0.95, NOD = 0.75; // two dips of its head, the second one smaller, and how far down: a share of the way it can turn it
 const NOD_DUCK = 0.045; // so much lower the whole dragon gets with it, a share of its height
 const MOUTH_IN = 0.09; // seconds from shut to wide open
@@ -234,6 +235,15 @@ function stepIdle(motion, dt) {
     if (idle && motion.idle <= 0) act(motion, 'play');
 }
 
+/** Now and then, and after a meal, its tongue goes over its lips: only a 3D form has one that can. */
+function stepLick(motion, dt) {
+    const free = motion.puffs && !motion.quiet && CONTENT.has(motion.look.mood) && ['stand', 'sit'].includes(motion.cell) && !motion.eat && !motion.cheer && !motion.turn && !motion.walking && !motion.talk && motion.voice === null && !(motion.yawn > 0);
+    if (!free) { motion.lick = 0; return; }
+    if (motion.lick > 0) { motion.lick = Math.max(0, motion.lick - dt); return; }
+    motion.licksIn = (motion.licksIn ?? LICKS_AFTER[0] + LICKS_AFTER[1] * motion.chance()) - dt;
+    if (motion.licksIn <= 0) { motion.lick = LICK_SECONDS; motion.licksIn = null; }
+}
+
 export function step(motion, dt) {
     const asks = (motion.talk > 0 || motion.voice !== null) && !motion.quiet && poseNow(motion) === 'hungry'; // for something to eat, and not crossly
     const { mood } = motion, goal = asks ? ASKING : moodOf(motion.look.mood), glide = 1 - Math.exp(-dt / MOOD_SECONDS);
@@ -246,12 +256,13 @@ export function step(motion, dt) {
     if (motion.cell === 'stand') { // what it does begins once it is up
         if (motion.eat > 0) {
             motion.eat = Math.max(0, motion.eat - dt);
-            if (motion.eat === 0) motion.cheer = CHEER_SECONDS;
+            if (motion.eat === 0) { motion.cheer = CHEER_SECONDS; motion.licksIn = 0.1; } // that was good
         } else motion.cheer = Math.max(0, motion.cheer - dt);
         if (motion.turn !== 'spin' || !motion.ahead) motion.turnLeft = Math.max(0, motion.turnLeft - dt);
     }
     if (!motion.turnLeft) { if (motion.turn === 'hatch') motion.cheer = CHEER_SECONDS; motion.turn = null; }
     stepIdle(motion, dt);
+    stepLick(motion, dt);
     motion.walk = towards(motion.walk, motion.walking && motion.cell === 'stand' && !motion.eat && !morphAt(motion.line ?? 0) ? 1 : 0, dt / WALK_IN);
     motion.stride = motion.walk ? motion.stride + dt / gaitOf(mood, motion.body).seconds : 0;
     motion.nod = Math.max(0, motion.nod - dt);
@@ -349,7 +360,7 @@ function playTurn(frame, turn, at) {
 
 /**
  * What to draw now: { cell, mood (numbers of dragonMoods.js), gait (body.js), breath, tail and lean (about -1..1), wag and swing (phase and width of the tail's wave),
- * joy (0..1: arms and wings up), walk and stride (0..1 how much it walks, rounds of its steps), wave and waved (one arm up, phase), bow and nod (0..1), draws and puff (0..1: a deep breath, and how hard it lets it out), lid (1: eyes shut), mouth (0..1 open), speaks (0..1 it opens for words, not for a yawn or a bite), gaze (rig/gaze.js), averted (0..1: 0 while a shy one looks up), squash (0..1 lower, below 0 stretched),
+ * joy (0..1: arms and wings up), walk and stride (0..1 how much it walks, rounds of its steps), wave and waved (one arm up, phase), bow and nod (0..1), draws and puff (0..1: a deep breath, and how hard it lets it out), lid (1: eyes shut), mouth (0..1 open), speaks (0..1 it opens for words, not for a yawn or a bite), lick (0..1 through that, undefined: it does not lick its lips), gaze (rig/gaze.js), averted (0..1: 0 while a shy one looks up), squash (0..1 lower, below 0 stretched),
  * morph (null or on the way between two poses: { from, to, t }, morph.js), hop (share of its height above the ground), flip (1 looks right, -1 left, between: turning), view ('side' or one of views.js),
  * ahead (whether its face looks out of the picture) and tilt (radians its head is askew then),
  * sign (0..1 round: signs.js, what floats about a dragon of an element), meal (while it eats: what eatingAt() of eating.js says, and food: 'berry' or an id of data/foods.js) }
@@ -375,6 +386,7 @@ export function frameOf(motion) {
     }
     frame.mouth = motion.mouth;
     frame.speaks = motion.speaks;
+    if (motion.lick > 0) frame.lick = 1 - motion.lick / LICK_SECONDS;
     if (motion.yawn > 0) {
         const deep = yawnAt(1 - motion.yawn / YAWN_SECONDS);
         frame.lid = Math.max(frame.lid, deep);

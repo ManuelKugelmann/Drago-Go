@@ -17,7 +17,7 @@ import { drawWhatFails, iconImage } from './icons.js';
 
 const KEYS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 
-export function start(stage, { friend, grade, random, say, nod, finish, teach }) {
+export function start(stage, { friend, grade, random, say, nod, finish, count, teach }) {
     const screen = document.createElement('div');
     screen.className = 'treasure';
     screen.innerHTML = `
@@ -28,7 +28,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach })
     drawWhatFails(screen);
     const $ = (selector) => screen.querySelector(selector);
     const way = lights(CLUES); // a lamp for every treasure
-    screen.prepend(way.node);
+    count(way.node); // in the bubble's lower edge
     const [title, steps, map, dig, choices] = [$('.treasure-title'), $('.treasure-steps'), $('.treasure-map'), $('.treasure-dig'), $('.treasure-choices')];
     const lined = (lines) => steps.replaceChildren(...lines.map((line) => Object.assign(document.createElement('li'), { textContent: line })));
 

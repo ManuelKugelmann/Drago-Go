@@ -8,7 +8,8 @@ import { DABBED, LAID } from './dabbed.js';
 import { ROOTS, SOCKETED } from './rooted.js';
 import { HIDED } from './hided.js';
 import { EYE, EYE_BALL, eyeLids } from './eye-shade.js';
-import { INSIDE, LIPS, MOUTH, SMILED, TOOTHED } from './mouth-shade.js';
+import { TONGUE_DRAWN, TONGUE_PLACED } from './tongue.js';
+import { insideOf, LIPS, MOUTH, SMILED, TOOTHED } from './mouth-shade.js';
 import { GRAINED, PLUMED } from './wing-shade.js';
 import { MARKS_DECLARED } from '../painted/rig/marks.js';
 
@@ -18,7 +19,7 @@ export const HIDE = 2;
 /** How much of its skin shows on a card that grows on it (grown.js): less than nothing. */
 export const CARD = -3;
 
-const vertex = (outline) => `
+const vertex = (outline, tongue = false) => `
 #include <common>
 #include <skinning_pars_vertex>
 #ifdef OWN
@@ -40,7 +41,7 @@ varying float vFree; // 1: an arm that lay here is lifted, and light gets in
 uniform vec3 armAt[3]; // its left arm as it was painted: shoulder, elbow, wrist
 uniform vec2 lifted; // how far the left and the right one are up
 float fromBone(vec3 p, vec3 a, vec3 b) { vec3 way = b - a; return distance(p, a + way * clamp(dot(p - a, way) / dot(way, way), 0., 1.)); }`}
-${LIPS}${SMILED}
+${LIPS}${SMILED}${tongue ? TONGUE_PLACED : ''}
 void main() {
     vUv = uv; vRough = rough;
 #ifdef OWN
@@ -48,7 +49,7 @@ void main() {
 #else
     vAt = position;
 #endif
-    ${outline ? 'if (rough < 0. || rough > 1.5) { gl_Position = vec4(2., 2., 2., 1.); return; } // a card has its line painted on, the inside of its mouth has none' : 'if (rough > 1.5 && rough < 4.5 && open < .04) { gl_Position = vec4(2., 2., 2., 1.); return; } // behind shut lips'}
+    ${outline ? 'if (rough < 0. || rough > 1.5) { gl_Position = vec4(2., 2., 2., 1.); return; } // a card has its line painted on, the inside of its mouth has none' : `if (rough > 1.5 && rough < 4.5 && open < .04${tongue ? ' && (abs(rough - 3.) > .5 || tongueMoves.x < .01)' : ''}) { gl_Position = vec4(2., 2., 2., 1.); return; } // behind shut lips`}
     ${outline ? '' : `#ifdef LAID
     ${LAID.pass}
 #endif`}
@@ -59,7 +60,7 @@ void main() {
     float moves_ = 1.;
 #endif
     vec3 objectNormal = normal, transformed = position + smiled(vAt) * moves_;
-    #include <skinbase_vertex>
+${tongue ? '    if (abs(rough - 3.) < .5) transformed = tongued(vUv, objectNormal);\n' : ''}    #include <skinbase_vertex>
     #include <skinnormal_vertex>
     #include <skinning_vertex>
     vec4 place = modelMatrix * vec4(transformed, 1.);
@@ -231,8 +232,9 @@ const LAST = 'gl_FragColor = vec4(airOver(c), 1.) * there;';
 const INSIDE_LINE = 'vec4 inside = insideAt(); if (inside.a < .02) discard; gl_FragColor = vec4(airOver(inside.rgb * mix(cool, warm, .62)), 1.) * inside.a; return;';
 
 // Its eyeballs, and what lies behind its lips.
-const INNER = `${KNOWN}${EYE_BALL}${INSIDE}
+const INNER = `${KNOWN}${EYE_BALL}${TONGUE_DRAWN}${insideOf('tongueSkin(normalize(vN), vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]))')}
 void main() {
+    dotted = fwidth(vUv);
     point = min(length(dFdx(vAt)), length(dFdy(vAt))) / eyeSize + 1e-4;
     if (vRough < 4.5) { ${INSIDE_LINE} }
     if (!eyed(true, vec3(vAt.xy, abs(vAt.z)) - eyeSpot) || max(max(p.y - lid, low - p.y), abs(p.x) - 1.02) > .34) discard; // a little behind the lids too: they stand over it
@@ -242,7 +244,7 @@ void main() {
 /** bare: the form of its kind as it was modelled, not one dragon: the eyes are painted on its skin, its wings and fins belong to it */
 const skinOf = (bare) => `${KNOWN}
 uniform float snoutFrom; // where that begins, ahead
-${bare ? EYE_BALL + INSIDE : ''}${eyeLids(bare)}${HOLLOWS}${MOUTH}${SKIN}${BRUSHED}
+${bare ? EYE_BALL + insideOf() : ''}${eyeLids(bare)}${HOLLOWS}${MOUTH}${SKIN}${BRUSHED}
 #ifdef HEADED
 ${HEAD}
 #endif
@@ -310,6 +312,7 @@ ${bare ? `    if (card) there = clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3
     c = brushedOver(c, n, sunny, brushed, brushed * smoothstep(.0, .05, vAt.x - snoutFrom) * smoothstep(headAt.y - .17, headAt.y - .07, vAt.y)); // its snout comes forward, seen from the front too: lit along the bridge, its sides a step deeper
     if (hollows > 0.${bare ? ' && !card' : ''}) c = hollowed(c, covered > 0. ? paint.a : 1., ${bare ? '0.' : 'vTone.r'});
     c = mix(c, eye.rgb, eye.a);
+    if (!gl_FrontFacing${bare ? ' && !card' : ''}) c = mix(c * vec3(.56, .46, .50), mix(vec3(.60, .27, .28), vec3(.22, .07, .11), smoothstep(.05, .30, eyeSpot.y - vAt.y)), smoothstep(-1.1, -1.5, from.y / eyeSize)); // the inside of its cheeks, and what is behind its lids
     ${LAST}
 }`;
 
@@ -370,7 +373,7 @@ void main() {
 }`;
 
 /** A dragon is painted by one program for each part of its body (portions.js), the same for all dragons, however they are mixed: what a part does not need is not in its program. whole: the form of its kind, all in one */
-export const BODY = Object.fromEntries(Object.entries({ inner: INNER, skin: skinOf(false), worn: WORN, winged: WINGED, whole: skinOf(true) }).map(([part, fragmentShader]) => [part, { vertexShader: vertex(false), fragmentShader }]));
+export const BODY = Object.fromEntries(Object.entries({ inner: INNER, skin: skinOf(false), worn: WORN, winged: WINGED, whole: skinOf(true) }).map(([part, fragmentShader]) => [part, { vertexShader: vertex(false, part === 'inner'), fragmentShader }]));
 
 /** Its contour, in a deep tone of what is painted there, near to ink. */
 export const OUTLINE = {

@@ -6,6 +6,7 @@ import { tonedFor } from '../../kit/grounded.js';
 import { createProps } from '../../scene3d/props.js';
 import { formOfPicture } from '../../scene3d/form.js';
 import { breathing, ownGlow, seenFrom } from '../../scene3d/glows.js';
+import { footShadow } from '../../scene3d/footshadow.js';
 import { rootedIn } from '../../scene3d/rooted.js';
 import { shadowSheet } from '../../scene3d/shadow.js';
 import { FORMS, PAINTED_SUN } from '../../data/meetings.js';
@@ -239,8 +240,11 @@ export async function createWorldStage(canvas, world, arrival) {
         unseen(at, long, tall) { return seen(cameraAt(INSIDE), { at, tall }).y > canvas.clientHeight * 1.04 ? 1 : deep ? hiddenShare(world.picture, deep.depth, at, long, tall) : 0; },
         /** Something lies or flies there, as deep in the dark as who sleeps there; shade: it lies on the ground and throws a shadow; art: the name of its picture, if light shall fall on its form; glow: it is light, so strong. The picture never changes, unless it is live. */
         stand(key, picture, { at, width, height, below = 0, shade = false, art = null, live = false, glow = 0 }) {
-            if (shade) { const under = shadowSheet({ at, width, height, sun: FROM_ABOVE, shade: 0.8 }); stage.sheet(`under-${key}`, { ...under, at: [under.at[0], at[1], under.at[2]] }); } else stage.remove(`under-${key}`);
             const { below: sunk = 0, ...rooted } = art ? rootedIn(art, height).sheet : {}; // a stone lies in the ground, it does not hang over it
+            if (shade) {
+                const own = live ? null : footShadow({ picture, at, width, height, below: below || sunk, sun: FROM_ABOVE, sunk: !below }), round = own ? null : shadowSheet({ at, width, height, sun: FROM_ABOVE, shade: 0.8 });
+                stage.sheet(`under-${key}`, own ?? { ...round, at: [round.at[0], at[1], round.at[2]] });
+            } else stage.remove(`under-${key}`);
             stage.sheet(key, { ...rooted, at, width, height, below: below || sunk, picture, glow, onTop: !deep, light: glow ? null : light.mates, shared: !live, form: art && deep && fidelity() !== 'light' ? formOfPicture(picture, art) : null, haze: [...AIR, Math.max(0, Math.min(0.4, -at[2] * 0.02))] });
             if (live) stage.repaint(key);
         },

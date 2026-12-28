@@ -1,7 +1,7 @@
 // "Funkenfluss" (src/games/ember): what a grade meets, what a gate gives, how the sparks of a dragon look, and
 // everything the player reads.
 
-// clouds: how often a cloud of fluff comes down (seconds) and how thick it is (sparks it swallows when nobody is there).
+// clouds: how often a thicker patch of the void comes down (seconds) and how thick it is (sparks it swallows when nobody is there).
 // more: "Wo werden es am meisten?" – the gates carry "· 2" and "+ 30" and one gives the most. sparks: how many go in,
 // times and plus: the ranges of the numbers on the gates. A grade without it has only tasks of the task engine.
 export const EMBER_BY_GRADE = [
@@ -14,8 +14,8 @@ export const MORE_NEEDS = 'math:times'; // topic of grade 2 that has to be open 
 
 // What a right gate gives: for a moment the river swells and changes its shape. times: sparks that come for each that
 // went in. width: how broad they fly (share of the valley), speed: how fast (1 = as the river), seconds: how long.
-//   spread – the whole river fans out over all three lanes. It comes when a lane needs it: fluff near the sun, or
-//            a sun that is tired (SPREAD_WHEN).
+//   spread – the whole river fans out over all three lanes. It comes when a lane needs it: the void near the sun, or
+//            a sun that is pale (SPREAD_WHEN).
 //   focus  – a narrow, strong beam up the lane the child points to. It comes when all lanes are safe.
 export const GATE_GIFTS = {
     spread: { times: 3, width: 0.46, speed: 1.1, seconds: 2.4, label: 'Breit!' },
@@ -29,22 +29,22 @@ export const STREAK_MOST = 3; // … counted up to this many
 export const SPARK_SHAPES = { ice: 'crystal', desert: 'star', forest: 'leaf', water: 'drop', fire: 'flame', mountain: 'gem', sky: 'twinkle' };
 
 export const EMBER_TEXT = {
-    goal: 'Bring die Funken bis ganz nach oben. Dann wacht das Grau auf!',
+    goal: 'Bring die Funken bis ganz nach oben. Dann wird die Leere wieder hell!',
     ask: ['Welches Tor nehmen wir?', 'Ein Rätsel-Tor! Lenk die Funken hinein!', 'Oh, neue Tore! Welches passt?'],
     more: (sparks) => `${sparks} Funken. Wo werden es am meisten?`,
-    gift: { spread: 'Breit! Die Funken schieben überall die Flusen weg.', focus: 'Stark! Jetzt ganz nach oben mit den Funken!' },
-    right: ['Juhu, das Tor geht auf!', 'Hui, so viele Funken!', 'Das kitzelt! Noch so eins!', 'Richtig! Und ab geht die Post!'],
+    gift: { spread: 'Breit! Die Funken schieben überall die Leere zurück.', focus: 'Stark! Jetzt ganz nach oben mit den Funken!' },
+    right: ['Juhu, das Tor geht auf!', 'Hui, so viele Funken!', 'Das leuchtet! Noch so eins!', 'Richtig! Und ab geht die Post!'],
     streak: (count) => `${count} Tore hintereinander! Der Fluss wird riesig!`,
-    wrong: (solution) => `Hoppla, das war ein Flusentor. ${solution}`,
+    wrong: (solution) => `Hoppla, das Tor war leer. ${solution}`,
     why: (why) => `Hoppla! ${why}`, // how one gets to the answer, where the task says it
     skipped: (solution) => `Das war knifflig. ${solution}`,
     solution: (answer) => `Richtig ist: ${answer}.`,
-    cloud: 'Eine Flusenwolke! Lenk die Funken drauf!',
-    caught: 'Puff! Aus Flusen wird Licht!',
-    tired: 'Oh, Flusen auf der Sonne! Sie wird müde. Schieb die Flusen weg!',
-    rested: 'Die Sonne ist wieder munter!',
-    woke: ['Die Funken kitzeln das Grau. Es blinzelt schon!', 'Das Grau gähnt. Gleich ist es wach!'],
-    star: 'Schau, das Grau wacht auf: Es ist ein Stern!',
+    cloud: 'Da kommt viel Leere! Lenk die Funken drauf!',
+    caught: 'Puff! Hier ist es wieder hell!',
+    tired: 'Oh, Leere auf der Sonne! Sie wird blass. Schieb die Leere weg!',
+    rested: 'Die Sonne strahlt wieder!',
+    woke: ['Die Funken kommen an. Oben wird es schon heller!', 'Die Leere wird ganz dünn. Gleich ist es geschafft!'],
+    star: 'Schau: Wo die Leere war, leuchtet jetzt ein Stern!',
     won: (name) => `Das ganze Tal leuchtet! ${name} tanzt im Funkenregen.`,
     again: (name) => `So viel Tal leuchtet schon! ${name} will gleich nochmal Funken sausen lassen.`,
     waited: (name) => `${name} hat mit den Funken auf dich gewartet. Magst du mitspielen?`,

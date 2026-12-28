@@ -1,6 +1,6 @@
-// Draws "Funkenfluss" with plain WebGL: one rectangle for the valley – bright where the sparks have been, grey beyond the
-// line – and one call for all sparks and fluff together. Each spark is a point with a picture from the sheet of
-// sprites.js. "add": 1 lets a spark shine into what is behind it, 0 lays it over like wool.
+// Draws "Funkenfluss" with plain WebGL: one rectangle for the valley – bright where the sparks have been, without light and
+// colour beyond the line (the void) – and one call for all sparks and patches of the void together. Each spark is a point with a picture from the sheet of
+// sprites.js. "add": 1 lets a spark shine into what is behind it, 0 lays it over what is behind it.
 import { ACROSS } from './sprites.js';
 import { COLUMNS } from './flow.js';
 
@@ -24,21 +24,34 @@ void main() {
     // the line jumps between two lanes: there the light creeps along the grass instead of ending at a ruler's edge
     float sway = sin(at.y * 0.055) * 5.0 + sin(at.y * 0.021 + 1.0) * 7.0 + (color.g - 0.5) * 40.0;
     vec2 here = vec2(0.0); // how far the line is, how much ember meets there
-    for (int i = -1; i <= 1; i++) here += texture2D(line, vec2((at.x - lanes.x + sway + float(i) * 7.0) / lanes.y, 0.5)).ra / 3.0;
+    float before = 0.0, after = 0.0; // the line a little to the left and to the right
+    for (int i = -2; i <= 2; i++) {
+        vec2 one = texture2D(line, vec2((at.x - lanes.x + sway + float(i) * 11.0) / lanes.y, 0.5)).ra;
+        here += one / 5.0;
+        if (i == -2) before = one.x;
+        if (i == 2) after = one.x;
+    }
     float edge = mix(lowY, topY, here.x) - bright * (size.y + 80.0)
         + sin(at.x * 0.045 + time * 0.9) * 4.0 + sin(at.x * 0.13 - time * 1.4) * 2.5 + (color.g - 0.5) * 26.0;
-    float lit = smoothstep(-20.0, 22.0, at.y - edge);
+    // no edge: the void thins out into the light, as far to the side where the line jumps as up and down where it lies flat
+    float steep = (after - before) * (topY - lowY) / 44.0;
+    float off = (at.y - edge) / sqrt(1.0 + steep * steep);
+    float lit = smoothstep(-34.0, 26.0, off);
     float grey = dot(color, vec3(0.32, 0.5, 0.18));
-    // by evening and night the grey is darker too, so that the lit land stays the lighter one
-    vec3 dull = (mix(vec3(grey), color, 0.14) * vec3(0.47, 0.47, 0.60) + vec3(0.035, 0.035, 0.075)) * (1.0 - 0.6 * faded);
+    // The void takes light and colour out of the land: a dull violet with a sickly green left in it, darker the deeper one looks into it,
+    // and slowly moving. By evening and night it is darker too, so that the lit land stays the lighter one.
+    float deep = smoothstep(0.0, 260.0, edge - at.y);
+    float drift = 0.5 + 0.5 * sin(at.x * 0.017 + time * 0.13) * sin(at.y * 0.021 - time * 0.09);
+    vec3 dull = (mix(vec3(grey), color, 0.1) * mix(vec3(0.46, 0.47, 0.50), vec3(0.34, 0.27, 0.46), 0.35 + 0.65 * deep) + vec3(0.03, 0.03, 0.055))
+        * (1.0 - 0.22 * deep - 0.08 * drift) * (1.0 - 0.6 * faded);
     vec2 to = at - sun; float far = length(to);
     float warm = exp(-far * far / 48000.0);
     // the light of the hour in the distance, golden round the sun; full light once the star shines
     vec3 dusk = mix(hour, vec3(1.10, 1.0, 0.86), warm);
     vec3 shine = mix(color, vec3(grey), faded * (1.0 - warm)) * mix(dusk, vec3(1.06, 1.03, 0.98), bright) + tint * 0.07 * warm;
     vec3 mixed = mix(dull, shine, lit);
-    // the seam glows where sparks and fluff meet
-    float seam = (at.y - edge) / 17.0;
+    // the seam glows where the sparks meet the void
+    float seam = off / 17.0;
     mixed += (tint * 0.7 + 0.3) * exp(-seam * seam) * (0.07 + 0.42 * min(1.0, here.y * 1.6)) * (1.0 - bright);
     // the little magic sun: a round light, a ring of soft rays
     float angle = atan(to.y, to.x);

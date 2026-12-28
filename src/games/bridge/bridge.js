@@ -38,7 +38,7 @@ const element = (tag, className, text) => {
 
 export const options = { ownDragon: true, quiet: true };
 
-export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, onDragon = null }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, count, teach = NO_TEACH, onDragon = null }) {
     let game = newGame(newRound({ subject: friend.subject, grade, random, fresh }));
     const total = game.round.words.length;
     let locked = false;
@@ -59,7 +59,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     const spot = element('div', 'bridge-dragon');
     const stones = element('div', 'bridge-stones');
     for (const [shape, across] of [['upright', false], ['across', true]]) stones.style.setProperty(`--rows-${shape}`, rowsFor(game.round.words, across));
-    gorge.append(way.node, clue, deck, spot, stones);
+    count(way.node); // in the bubble's lower edge
+    gorge.append(clue, deck, spot, stones);
     board.append(gorge);
 
     /** The places of the current word, one per letter. */
