@@ -63,7 +63,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
         if (note.kind === 'wrong') { emit('slice:off'); say(note.item.why); again(sign); }
         if (note.kind === 'bowl') {
             way.set(run.index, note.made ? 'lit' : 'low');
-            if (note.made) { emit('slice:bowl'); cheer(way.lamp(run.index)); }
+            if (note.made) { emit('slice:bowl'); emit('task:right', { chapter: run.orders[run.index].chapter }); cheer(way.lamp(run.index)); }
             if (note.missed.length) say(missedWords(note.missed));
         }
         if (note.kind !== 'end') return;

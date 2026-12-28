@@ -4,6 +4,7 @@ import { integer, pick } from '../../tasks/chance.js';
 
 export const ROWS = [2, 3, 4, 5, 6, 7, 8, 9, 10];
 export const NEEDED = 6; // right numbers a won round needs at least
+export const CHAPTER = 'math:times', PER_LAMP = 2; // of the exercise book (src/tasks/chapters.js): so many numbers of the row count there like one right answer
 const RIGHT_PER_WRONG = 3; // and this many right ones for every wrong one
 const FIRST_ROWS = [2, 5, 10]; // the rows grade 2 starts with
 

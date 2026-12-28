@@ -54,6 +54,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the market table of "Was ist mehr?" and the goods on it, `public/art/things/stall-*.webp`: `scripts/join-stall.py`, by code out of our own painted board and the supplies above
 - hill with the river bed and wooden sluice of Funkenfluss, `public/art/ember/`: `scripts/build-river-hill.py`, out of our own title image, painted layers of the ground, rocks and grass listed here
 - the wide meadow, `public/art/deep/meadow-wide*`, carried on to both sides: `scripts/carry_on.py`, out of that painting itself and our own tree, bush and grass pictures
+- the leaves on the flat trees of the meadow, the field, the river bank and the forking way: `scripts/leaf_crowns.py`, out of the cards of leaves of the map's own trees listed here
 - the wide pond, ice cave, town, forest and desert, `public/art/deep/{water,ice,town,forest,desert}-wide*`, carried on to both sides: `scripts/carry_by_seam.py`, out of the other side of those paintings themselves, turned around and seen from nearer
 - the calm water and the grey rocks of the lake under the waterfall, `public/art/encounter-water.webp` and `public/art/deep/water{,-wide}-{behind,near}.webp`: by code out of that painting itself, `scripts/still-lake.py`
 - two more rocks for every land of the meetings, `rock-2`, `rock-3`, `rock-sand-2`, `-3`, `rock-fire-2`, `-3` in `public/art/encounter/` and `snow-rock-2`, `-3` in `public/art/adventure/`: `scripts/cut-rocks.py`, by code out of our own painted boulder
@@ -132,4 +133,5 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the land above the clouds in wide windows, `public/art/encounter-sky-wide.webp`: `scripts/build-sky-wide.py`, by code out of our own painting `encounter-sky` and the painted clouds of the map
 - the river stones of the pairs, `public/art/kit/river*.webp`: `scripts/draw-river-stones.py`, by code alone, the sleeping dragon out of our own sheet
 - the dune a desert dragon hides behind, `public/art/encounter/sand.webp`: `scripts/draw-dune.py`, by code alone
+- the water round the stones at a meeting, `public/art/encounter/waterline.webp`: `scripts/draw-waterline.py`, by code alone
 - rocks, cactus, stepping stone and the wooden tub of the berry bush where a dragon is met: `scripts/paint-meeting.py`, from the painted pieces in `public/art/encounter/` and `public/art/adventure/`; the cactus by code alone

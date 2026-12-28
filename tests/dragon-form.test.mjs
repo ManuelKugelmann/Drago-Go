@@ -6,7 +6,8 @@ import { Bone, Euler, Quaternion, Vector3 } from 'three';
 import { NATURES } from '../src/data/dragonMoods.js';
 import { STANCES } from '../src/data/dragonStances.js';
 import { WING_TYPES } from '../src/data/dragonWingTypes.js';
-import { LONE } from '../src/data/dragonFormParts.js';
+import { FLYING, placeInFlight } from '../src/dragons/form/flight.js';
+import { curlsOf, LONE, SMALL_CURLS, TAIL_CURLS } from '../src/data/dragonFormParts.js';
 import { BORN, KIND_BUILDS, OTHER_WINGS, WINGS_OF_SORT, wingTypesOf } from '../src/data/dragonBuilds.js';
 import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS, PAINTED } from '../src/data/dragonForms.js';
 import { SORTS } from '../src/data/dragonGrowths.js';
@@ -18,7 +19,7 @@ import { FOOTING, footingOf, spotsUnder } from '../src/dragons/form/footing.js';
 import { EYEBALL } from '../src/dragons/form/eyeballs.js';
 import { bonesOf, HANDS_FROM, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
 import { limbTurns } from '../src/dragons/form/aim.js';
-import { legTurns, lidsAt, poseOf } from '../src/dragons/form/poses.js';
+import { airyOf, legTurns, lidsAt, poseOf } from '../src/dragons/form/poses.js';
 import { strideOf } from '../src/dragons/form/steps.js';
 import { wildGrowth, wildLook } from '../src/care/wild.js';
 import { netOf } from '../src/dragons/form/net.js';
@@ -353,10 +354,39 @@ test('3D form: whatever its build and age, it rests on the ground and not in it'
                     const { left, right } = lowest.room(poseOf(rest, action, 0, STILL), 0);
                     assert.ok(right < 0.75 && left < 0.85 && rest.settle.lie.back >= 0 && rest.settle.lie.back < 0.2, `${told} ${left} ${right}`);
                 }
-                if (action === 'lie') assert.ok(low.head < 0.05 && low.wings > 0.08, told); // its head lies on the ground, too, and its wings do not hang down through its tail
+                if (action === 'lie') assert.ok(low.head < 0.01 && low.chin < 0.045 && low.wings > 0.08, told); // its head lies on the ground, too, with its chin, and its wings do not hang down through its tail
             }
         }
     }
+});
+
+test('3D form: small wings open farther in flight, large ones do not, and none of them without end', () => {
+    assert.equal(airyOf(1), 1);
+    assert.equal(airyOf(1.3), 1);
+    assert.ok(airyOf(0.6) > 1.6 && airyOf(0.1) < 2.5);
+    const rest = restOf(rigOf('frostling-coarse')), wide = (airy) => poseOf({ ...rest, airy }, 'fly', 0).wide;
+    assert.ok(wide(1.5) > wide(1) * 1.49 && wide(undefined) === wide(1));
+    assert.equal(poseOf({ ...rest, airy: 2 }, 'stand', 0).wide, poseOf(rest, 'stand', 0).wide, 'on foot they are as small as they are');
+});
+
+test('3D form: in flight a long neck, a long tail or large wings are not cut off by the edge of the picture', () => {
+    const there = { aside: 1.1, up: 1.9 }, inside = ({ left, right, top }) => { const { fit, ahead } = placeInFlight({ left, right, top }, there); return { fit, ahead, front: (ahead + right) * fit, back: (left - ahead) * fit, high: (top - FLYING.lower) * fit }; };
+    assert.deepEqual(placeInFlight({ left: 1, right: 0.75, top: 1.6 }, there), { fit: 1, ahead: FLYING.ahead }, 'most of them are where they were');
+    for (const room of [{ left: 1.05, right: 1.05, top: 1.6 }, { left: 1.48, right: 0.7, top: 1.6 }, { left: 1.5, right: 1.05, top: 1.6 }, { left: 1, right: 0.8, top: 2.6 }]) {
+        const { front, back, high } = inside(room);
+        assert.ok(front <= there.aside + 1e-9 && back <= there.aside + 1e-9 && high <= there.up + 1e-9, JSON.stringify(room));
+    }
+    assert.equal(inside({ left: 1.05, right: 1.05, top: 1.6 }).fit, 1, 'it is moved before it is made smaller');
+});
+
+test('3D form: a hatchling with a cap rolls its tail in under it, a larger one does not', () => {
+    const { grown: [from, to], curls } = SMALL_CURLS.pilzhuetchen;
+    assert.deepEqual(curlsOf('pilzhuetchen', 0), curls);
+    assert.deepEqual(curlsOf('pilzhuetchen', from), curls);
+    assert.ok(Math.abs(curlsOf('pilzhuetchen', (from + to) / 2)[5]) < Math.abs(curls[5]));
+    for (const growth of [to, 1, 2, undefined]) assert.equal(curlsOf('pilzhuetchen', growth), undefined);
+    assert.equal(curlsOf('flackerschweif', 0), TAIL_CURLS.flackerschweif);
+    assert.equal(curlsOf(undefined, 0), undefined);
 });
 
 test('3D form: a long tail is carried up instead of far back, so no picture cuts it off', () => {

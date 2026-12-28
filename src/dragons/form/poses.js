@@ -12,7 +12,9 @@ const APART = 0.05; // standing, one foot is so far back and the other so far ah
 const ASIDE = [0.1, 0.1, 0.06, 0, -0.03, -0.05]; // the tail lies a little to one side, so the back is seen from behind
 const HALF_OPEN = 0.5; // how far the wings stand off on foot, so they are seen from the front, too
 const CLEAR = [0.24, -0.1, -0.16]; // [out, round, back] so much farther off a painted wing is held on foot, or it would go through its arm and its flank
-const SPREAD = 1.3; // the wings are so much larger in flight
+const SPREAD = 1.3, AIRY = 2.1; // the wings are so much larger in flight, and small ones at the most so much again
+/** How much farther wings open in flight that are only so large: those of a young one would not carry it. much: 1 as painted -> times */
+export const airyOf = (much) => Math.min(AIRY, Math.max(1, 1 / much));
 const SIDES = [['L', 1], ['R', -1]];
 
 const slope = (from, to) => Math.atan2(to[1] - from[1], to[0] - from[0]);
@@ -33,10 +35,11 @@ export function legTurns(joints, from, goal, roll, trunk) {
  * look: how far the head is turned to its left, nod: up; radians, spread: 0 folded .. 1 open, on foot, behind: whether it is seen from behind while it flies
  * for one that has a rhythm of its own (moves.js): breath: -1..1, wag: phase of its tail, swing: how far that goes, times, lean: how far it bends back, radians, side: 1 or -1, to which side its tail lies when it rests, near: 1 its left side is seen .. -1 its right one: the foot of that side stands behind, or both legs would look like one
  * arms: how it carries them on two legs, as in dragonStances.js
+ * rest.airy: of airyOf(), for its wings
  * rest.fours: whether it goes on four legs (fours.js), rest.neck: how it carries its neck, one of dragonNecks.js
  * rest.curls: radians, how far each bone of its tail rolls in while it is on foot
  * rest.lift: radians its tail is carried higher on foot, for a long one (settle.js)
- * rest.settle: { action: { hip, back, lean, neck, arms, tail, wings } } what this body needs to touch the ground when it rests (settle.js)
+ * rest.settle: { action: { hip, back, lean, neck, head, arms, tail, wings } } what this body needs to touch the ground when it rests (settle.js)
  * -> { hip: [x, y, z], wide: size of its wings, neck: how far it stretches it, times (left out: 1), skull: [ahead, up] how far its skull goes off the end of its neck, heights (left out: not at all), turns: { bone: [x, y, z, order] } }, bones that are not named are as at rest
  */
 export function poseOf(rest, action, time, own = {}) {
@@ -88,7 +91,7 @@ const BEHIND = { back: 0.5, beats: (beat) => 1.1 - 0.34 * beat }; // seen from b
 const ASTERN = { hind: -0.16, fore: 0.05 }; // radians a leg goes towards the tail, or an arm off the body
 const WAVE = { high: [0.6, 0.4, 0.8, 1.4, 2.6, 4, 5.4, 6.8, 8, 9], late: 0.62 }; // degrees each piece of that line swings, from its neck to the tip of its tail, and how much later than the one before, radians: it winds through the air like a snake
 
-function flying({ at, tip }, time, look, behind) {
+function flying({ at, tip, airy = 1 }, time, look, behind) {
     const late = Math.sin(time * TAU - 0.9), beat = Math.sin(time * TAU), wave = (i) => WAVE.high[i] * Math.sin(time * TAU - i * WAVE.late), turns = {};
     /** A row of bones gets its slopes; ends: where each of them ends at rest. */
     const align = (keys, ends, goals, { round = 0, before = 0 } = {}) => {
@@ -114,7 +117,7 @@ function flying({ at, tip }, time, look, behind) {
         turns[`wing1${side}`] = joined(['z', (behind ? BEHIND.back : BACK) - breast], ['y', -0.12 * sign], ['x', (behind ? BEHIND.beats(beat) : 0.92 - 0.52 * beat) * sign], ['z', 0.22 - SWEPT - BACK]); // not flat like a table: seen from any side a wing shows some of its face, it is never a mere stroke
         turns[`wing2${side}`] = [-0.38 * late * sign, 0, -0.6, 'ZXY'];
     }
-    return { hip: [at.hip[0], at.hip[1] + 0.32 - 0.035 * Math.cos(time * TAU + 0.3), 0], wide: SPREAD, neck: REACH, skull, turns };
+    return { hip: [at.hip[0], at.hip[1] + 0.32 - 0.035 * Math.cos(time * TAU + 0.3), 0], wide: SPREAD * airy, neck: REACH, skull, turns };
 }
 
 // How it rests. high: its hip over the ground, back: so much farther back it lies, bends: how far each part is turned against how it stands, degrees, counted from the ground; foot: the ankle from the hip, ahead; or haunch: the leg lies beside the trunk: the way its thigh goes [ahead, up, aside], radians from ahead to its side that the shin goes and that the toes point; tail: slopes of its bones, 180 is straight back; arms: slopes of theirs, left out: as it stands; stretch: a short neck reaches so far ahead, heights, or the head would lie in the trunk; curl: how far each bone of the tail turns to the side, radians; wings: what is added to how they are held; or roof: they lie on its back like a roof, those that spread and those that fold: radians they are turned down towards its tail, their tips apart, and their lower edge out; wide: how large they are; breath: how far its back goes up and down
@@ -123,7 +126,7 @@ const RESTS = {
     sit: { high: 0.135, back: 0, bends: { hip: 10, chest: 6, neck1: 2, neck2: 0, head: 0 }, foot: 0.11, tail: [188, 184, 180, 176, 170, 164], arms: null, curl: [0.35, 0.75, 0.7, 0.6, 0.45, 0.35], wings: [0.2, 0, -0.28], wide: 0.92, breath: 0.6 },
     slide: { high: 0.125, back: 0.1, bends: { hip: -52, chest: -48, neck1: -26, neck2: -10, head: 4 }, foot: -0.2, tail: [184, 181, 179, 176, 172, 168], arms: [-24, -12, -4, 0], curl: [0, 0, 0, 0, 0, 0], wings: [0.15, 0.1, -0.28], wide: 1, breath: 0 },
 };
-const SLOW = 0.22, LEVEL = { hip: 0, back: 0, lean: 0, neck: 0, arms: 0, tail: 0, wings: 1 }; // breaths in a second; what a body needs that lies well as it is
+const SLOW = 0.22, LEVEL = { hip: 0, back: 0, lean: 0, neck: 0, head: 0, arms: 0, tail: 0, wings: 1 }; // breaths in a second; what a body needs that lies well as it is
 
 /** A leg folded beside a trunk that lies: the knee goes ahead and aside, the shin back again, and the sole is flat on the ground. from: height of its hip now, trunk: turn of what it hangs on -> turns of its bones, as limbTurns() */
 function haunched(at, side, from, trunk, { thigh, shin, toes }) {
@@ -135,7 +138,7 @@ function haunched(at, side, from, trunk, { thigh, shin, toes }) {
 function resting({ at, tip, wings: open, folded, fours }, { high, back, bends, foot, haunch, tail, arms, curl, wings: held, roof, wide, breath, stretch }, settle, time, look, nod, spread, { breath: given, wag, swing = 1, side = 1 }) {
     const air = (given ?? Math.sin(time * TAU * SLOW)) * breath * DEGREE, wings = folded && open ? open.map((value, i) => folded[i] + (value - folded[i]) * spread) : open;
     const hip = [at.hip[0] - back - settle.back, high * (at.hip[1] / 0.27) + settle.hip, 0], onHands = fours && !arms, ahead = onHands ? leanOf(at, hip[1]) - bends.hip * DEGREE : 0;
-    const turn = { hip: bends.hip * DEGREE + settle.lean + air + ahead, chest: bends.chest * DEGREE + settle.lean + air * 2 + ahead, neck1: bends.neck1 * DEGREE + settle.neck + ahead * 0.3, neck2: bends.neck2 * DEGREE + settle.neck, head: bends.head * DEGREE + nod };
+    const turn = { hip: bends.hip * DEGREE + settle.lean + air + ahead, chest: bends.chest * DEGREE + settle.lean + air * 2 + ahead, neck1: bends.neck1 * DEGREE + settle.neck + ahead * 0.3, neck2: bends.neck2 * DEGREE + settle.neck, head: bends.head * DEGREE + settle.head + nod };
     const turns = { hip: [0, 0, turn.hip], chest: [0, 0, turn.chest - turn.hip], neck1: [0, -look * 0.2, turn.neck1 - turn.chest], neck2: [0, -look * 0.2, turn.neck2 - turn.neck1], head: [0, -look * 0.6, turn.head - turn.neck2] };
     /** A row of bones gets its slopes; before: how far that is turned on which it hangs. */
     const lay = (keys, ends, goals, before, round = () => 0) => keys.forEach((key, i) => {

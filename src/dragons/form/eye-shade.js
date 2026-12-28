@@ -97,7 +97,9 @@ vec3 ballAt() {
     c *= mix(1., .80, smoothstep(.25, .75, away_)); // it is round
     vec3 back_ = reflect(-to, faces); float turns_ = atan(back_.z, back_.x), high_ = back_.y - .05 * sin(turns_ * 7.) - .03 * sin(turns_ * 17. + 1.);
     c = mix(c, mix(seen[2] * .8, mix(seen[1], seen[0], smoothstep(.02, .42, high_)), smoothstep(-.04, .04, high_)), .045 + .52 * away_ * away_ + .06 * smoothstep(.15, .9, high_) + .15 * smoothstep(.40, .47, high_)); // the open sky ends in a clear bow
-    vec3 sun_ = keptAt(glintAt[0], .27), echo_ = keptAt(-glintAt[0] * .80 - vec2(.10, 0.) * sign(glintAt[0].x), .09); vec2 pane = mat2(.94, .34, -.34, .94) * asSeen(lit - sun_.xy) / (vec2(.21, .27) * sun_.z);
+    vec3 looks_ = normalize(eyeFace * dot(ahead, eyeFace) / (eyeBall.x * eyeBall.x) + up0 * dot(ahead, up0) / (eyeBall.y * eyeBall.y) + side0 * dot(ahead, side0)); vec2 middle_ = vec2(-side * dot(looks_, right), dot(looks_, cross(to, right))) * ${LIDS.toFixed(2)}, sunAt = glintAt[0]; // where its pupil is in the same measure: the sun never covers the middle of it, it goes over it at its upper edge
+    sunAt.y = max(sunAt.y, middle_.y + .36 - 3.4 * (sunAt.x - middle_.x) * (sunAt.x - middle_.x));
+    vec3 sun_ = keptAt(sunAt, .27), echo_ = keptAt(-glintAt[0] * .80 - vec2(.10, 0.) * sign(glintAt[0].x), .09); vec2 pane = mat2(.94, .34, -.34, .94) * asSeen(lit - sun_.xy) / (vec2(.21, .27) * sun_.z);
     c = mix(c, irisTone * .5 + vec3(.52, .50, .47), .22 * smoothstep(1.9, .7, length(pane)) * smoothstep(1.02, .94, h)); // the glow round it
     c = mix(c, glintTone[0], .88 * smoothstep(1.08, .82, length(pane)) * mix(.74, 1., smoothstep(-1., .5, pane.y))); // a little of the eye is seen through it
     float bent_ = -dot(normalize(lit + 1e-4), normalize(glintAt[0] + 1e-4)), inside_ = near2((1. - h) * cutLow.w, near2(p.y - low, lid - p.y)); // and across from it the light that went through gathers in a bow, which runs along the rim of the iris and of the lids

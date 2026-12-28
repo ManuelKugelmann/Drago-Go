@@ -3,7 +3,8 @@
 import './ride.css';
 import { LEG } from '../../data/legs.js';
 import { tapOn } from '../hand.js';
-import { ROWS, NEEDED, defaultRow, isWon, advice } from './rules.js';
+import { emit } from '../../events.js';
+import { CHAPTER, PER_LAMP, ROWS, NEEDED, defaultRow, isWon, advice } from './rules.js';
 import { atFork, groundAt, slopeAt } from './track.js';
 import { createRun, advance } from './sim.js';
 import { createPainter } from './painted.js';
@@ -162,7 +163,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         // the page is only told what has changed: every word written into it is measured and painted anew
         const gone = Math.min(STRETCHES, Math.floor(STRETCHES * run.rider.x / run.length)), score = `${MISS} ${run.bad}`;
         if (gone !== shown.gone) { way.now(Math.min(gone, STRETCHES - 1)); way.all(lit(STRETCHES, shown.gone = gone)); } // the ring: where the dragon rides
-        if (run.good !== shown.good) goal.all(lit(needed, shown.good = run.good));
+        if (run.good !== shown.good) {
+            if (run.good > shown.good && run.good % PER_LAMP === 0) emit('task:right', { chapter: CHAPTER }); // quick steps: so many numbers of the row count like one answer
+            goal.all(lit(needed, shown.good = run.good));
+        }
         if (score !== shown.score) count.innerHTML = shown.score = score;
         if (going) {
             // What a hand shows on the picture: at a fork the swipe, until the child has picked a route itself; the first time also

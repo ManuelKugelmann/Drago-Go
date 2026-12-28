@@ -10,6 +10,7 @@ import { DEFINITIONS } from '../../data/definitions.js';
 import { PLURALS } from '../../data/german.js';
 import { MORE_WORDS } from '../../data/english.js';
 import { integer, shuffled } from '../../tasks/chance.js';
+import { unitsOf } from '../../tasks/units.js';
 import { createFresh } from '../fresh.js';
 
 export const WORDS = 6; // words, and planks, in a round
@@ -51,11 +52,14 @@ export function gapsFor(random, word) {
     return gaps.sort((a, b) => a - b);
 }
 
-// What can be asked: [{ prompt, clue, lead?, gaps?(random), answer, solved }]; without gaps() every letter is asked for.
+// What can be asked: [{ prompt, clue, lead?, gaps?(random), answer, solved, chapter }]; without gaps() every letter is asked for.
+// chapter: of the exercise book, what a word that was built counts for (src/tasks/chapters.js); a translated word counts for the chapter of words it stands in, or for none.
 function candidates(subject, grade) {
     // a word that is the same in both languages (warm = warm) would only be copied
+    const units = unitsOf(subject, grade);
     const translated = (words, field, language) => words.filter((word) => word[field] && word[field].toLowerCase() !== word.de.toLowerCase()).map((word) => ({
         prompt: `Wie heißt das auf ${language}?`, clue: word.article ? `${word.article} ${word.de}` : word.de, answer: word[field], solved: `${word.de} = ${word[field]}`,
+        chapter: units.find((unit) => unit.words.includes(word.de))?.id ?? null,
     }));
     const first = [...NOUNS, ...VERBS, ...ADJECTIVES];
     const later = grade >= MORE_ENGLISH_FROM_GRADE ? MORE_WORDS.flat().filter((word) => (word.from ?? 1) <= grade) : [];
@@ -63,15 +67,15 @@ function candidates(subject, grade) {
     if (subject === 'italian' && grade >= 3) return translated(first, 'it', 'Italienisch');
     const articles = new Map(NOUNS.map((noun) => [noun.de, noun.article]));
     const described = DEFINITIONS.filter(({ word }) => articles.has(word))
-        .map(({ word, clue }) => ({ prompt: 'Was ist das?', clue, lead: articles.get(word), answer: word, solved: `${articles.get(word)} ${word}` }));
+        .map(({ word, clue }) => ({ prompt: 'Was ist das?', clue, lead: articles.get(word), answer: word, solved: `${articles.get(word)} ${word}`, chapter: 'german:spelling' }));
     const nouns = described.map((word) => ({ ...word, prompt: 'Welches Wort ist das?', gaps: (random) => gapsFor(random, word.answer) }));
     if (grade < PLURALS_FROM_GRADE) return nouns;
-    const plurals = PLURALS.map(({ word, forms }) => ({ prompt: 'Wie heißt die Mehrzahl?', clue: `${word} – viele …`, answer: forms[0], solved: `${word} – viele ${forms[0]}` }));
+    const plurals = PLURALS.map(({ word, forms }) => ({ prompt: 'Wie heißt die Mehrzahl?', clue: `${word} – viele …`, answer: forms[0], solved: `${word} – viele ${forms[0]}`, chapter: 'german:plural' }));
     return [...nouns, ...plurals, ...(grade < DEFINITIONS_FROM_GRADE ? [] : described)];
 }
 
 /**
- * One round: { words: [{ prompt, clue, lead?, answer, solved, gaps, stones: [what each stone shows] }] }, WORDS of them.
+ * One round: { words: [{ prompt, clue, lead?, answer, solved, chapter, gaps, stones: [what each stone shows] }] }, WORDS of them.
  * lead: a word that stands before the places (the article). gaps: the places of the answer the child fills, in
  * order – the other letters stand there from the start. The stones are the letters of the gaps and a few that
  * are not in the word, mixed. A subject or grade without words of its own builds German nouns.
@@ -95,13 +99,16 @@ export function newRound({ subject, grade, random, fresh = createFresh() }) {
         const own = new Set(letters.map((letter) => letter.toLowerCase()));
         const others = shuffled(random, alphabet.filter((letter) => !own.has(letter))).slice(0, Math.max(spare(number), FEWEST_STONES - gaps.length));
         const stones = shuffled(random, [...gaps.map((index) => letters[index]), ...others]).map(stoneFor);
-        words.push({ prompt: word.prompt, clue: word.clue, lead: word.lead, answer: word.answer, solved: word.solved, gaps, stones });
+        words.push({ prompt: word.prompt, clue: word.clue, lead: word.lead, answer: word.answer, solved: word.solved, chapter: word.chapter, gaps, stones });
     }
     fresh.saw(words.map((word) => word.answer));
     return { words };
 }
 
 /** A fresh game on a round: { round, current: word, laid: gaps of it filled, used: stones of it used, wobbles, done }. */
+/** Of the exercise book: a word counts there when it was built with so many wrong stones at the most (the second go). */
+export const COUNTED_WOBBLES = 1;
+
 export const newGame = (round) => ({ round, current: 0, laid: 0, used: [], wobbles: 0, done: false });
 
 /**

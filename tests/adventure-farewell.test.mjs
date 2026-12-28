@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FAREWELL, GROWING, LAMP_SHAPE, SEAT, asideAt, dragonAside, funkelAt, giftAt, guardianAside, lampAt, lampRoom, sparksAt, treeAside } from '../src/adventure/farewell.js';
+import { FAREWELL, GROWING, LAMP_SHAPE, SEAT, SETTLED, asideAt, dragonAside, funkelAt, gazeAt, giftAt, guardianAside, lampAt, lampRoom, sparksAt, treeAside } from '../src/adventure/farewell.js';
 import { FINALE } from '../src/data/islands.js';
 
 test('Funkel starts on the shrine, goes up in one smooth way and stays in the sky, still in the picture', () => {
@@ -22,6 +22,7 @@ test('Funkel starts on the shrine, goes up in one smooth way and stays in the sk
 
 test('dragon and guardian make room for the lantern, on free ground and each on its own side', () => {
     assert.deepEqual([asideAt(0), asideAt(FAREWELL)], [0, 1]);
+    assert.deepEqual([asideAt(SETTLED), gazeAt(SETTLED), gazeAt(SETTLED - 0.1) < 1, SETTLED < FAREWELL], [1, 1, true, true]); // from then on nothing that takes room moves any more
     const { rows } = FINALE, y = rows.findIndex((line) => line.includes('S')), shrine = { x: rows[y].indexOf('S'), y };
     const guardian = { x: shrine.x, y: shrine.y + 2 };
     assert.equal(rows[guardian.y][guardian.x], 'G');

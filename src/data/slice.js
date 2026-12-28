@@ -1,5 +1,6 @@
 // "Obstsalat": what the orders ask for. Every order is one line: from which grade to which, how its fruit is made
 // (make: a maker in games/slice/rules.js), and what it needs to have come up at school (needs: a task kind of data/topics.js).
+// counts: the chapter of the exercise book a full bowl counts for where the line needs none (src/tasks/chapters.js); lines that mix kinds count for none.
 // sign: the few words that stay in sight; ask: what the dragon says.
 export const ORDERS = {
     math: [
@@ -8,7 +9,7 @@ export const ORDERS = {
         { from: 1, to: 1, make: 'result', most: 20, least: 11 },
         { from: 2, to: 2, make: 'result', most: 60, least: 20 },
         { from: 2, to: 2, make: 'row', rows: [2, 5, 10], needs: 'times' },
-        { from: 3, to: 5, make: 'row', rows: [3, 4, 6, 7, 8, 9] },
+        { from: 3, to: 5, make: 'row', rows: [3, 4, 6, 7, 8, 9], counts: 'times' },
         { from: 3, to: 6, make: 'result', values: [12, 16, 18, 20, 24, 30, 32, 36, 40, 42, 48], times: true },
         { from: 5, to: 8, make: 'divisors', of: [24, 30, 36, 40, 42, 48, 54, 60, 72] },
         { from: 5, to: 13, make: 'squares', most: 12 },
@@ -25,12 +26,12 @@ export const ORDERS = {
         { from: 5, to: 13, make: 'wordKindMore', needs: 'wordKindMore' },
     ],
     english: [
-        { from: 3, to: 6, make: 'topic' },
+        { from: 3, to: 6, make: 'topic', counts: 'topic' },
         { from: 3, to: 13, make: 'match' },
         { from: 5, to: 13, make: 'past', needs: 'irregularPast' },
     ],
     italian: [
-        { from: 3, to: 13, make: 'topic' },
+        { from: 3, to: 13, make: 'topic', counts: 'italianTopic' },
         { from: 3, to: 13, make: 'match' },
     ],
 };
