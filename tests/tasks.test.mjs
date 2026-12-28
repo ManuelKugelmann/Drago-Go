@@ -4,6 +4,7 @@ import { newTask, check } from '../src/tasks/tasks.js';
 import { MATHS_GENERATORS } from '../src/tasks/maths.js';
 import { DIE_EVENTS } from '../src/data/maths-upper.js';
 import { seeded } from './seeded.mjs';
+import { inTurn } from '../src/tasks/chance.js';
 import { assertQuantity, isQuantity } from './quantities.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
@@ -278,4 +279,11 @@ test('one x is written x, not 1x, and a scalar product has something to reckon',
             assert.doesNotMatch(question, /(?<!\d)1x|\(0\|0\|0\)/, question);
         }
     }
+});
+
+test('lines take turns: every one of a list comes, never one twice in a row, each list by itself', () => {
+    const turn = inTurn(seeded(4)), praise = ['a', 'b', 'c'], more = ['x', 'y'], said = Array.from({ length: 9 }, () => { turn(more); return turn(praise); });
+    assert.deepEqual([...new Set(said)].sort(), praise);
+    assert.ok(said.every((each, i) => each !== said[i - 1]));
+    assert.equal(turn(['only']), 'only');
 });

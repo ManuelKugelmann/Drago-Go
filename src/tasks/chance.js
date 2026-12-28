@@ -11,6 +11,12 @@ export function pick(random, list) {
     return list[integer(random, 0, list.length - 1)];
 }
 
+/** For lines that come again and again: one after the other out of a list, never the same twice in a row; the first one by chance. -> (list) => line */
+export function inTurn(random) {
+    const at = new Map();
+    return (list) => { at.set(list, ((at.get(list) ?? integer(random, 0, list.length - 1)) + 1) % list.length); return list[at.get(list)]; };
+}
+
 // A shuffled copy.
 export function shuffled(random, list) {
     const copy = [...list];

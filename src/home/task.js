@@ -19,6 +19,7 @@ import { lights } from '../kit/lights.js';
 import { goalNews } from '../quests/telling-now.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { likes } from '../storage/learned.js';
+import { inTurn } from '../tasks/chance.js';
 
 const TRIES_PER_TASK = 2;
 const RIGHT_SHOWN = 900; // ms the right answer is seen before the next task comes
@@ -35,7 +36,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
     return new Promise((done) => {
         let misses = 0, right = 0, run = 0, gone = false; // right: solved in all, run: in this run
         let speech = 0; // px of the bubble; it only grows during a task, so the dragon does not jump with every word
-        const turns = {}, one = (lines) => { turns[lines] = ((turns[lines] ?? Math.floor(Math.random() * lines.length)) + 1) % lines.length; return lines[turns[lines]]; };
+        const one = inTurn(Math.random);
 
         const sheet = document.createElement('div');
         sheet.className = 'encounter encounter-here encounter-asking home-task';

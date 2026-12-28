@@ -33,6 +33,7 @@ import { asSignpost } from '../signpost.js';
 import { likes } from '../storage/learned.js';
 import { sayTo } from '../storage/players.js';
 import { load, update } from '../storage/storage.js';
+import { inTurn } from '../tasks/chance.js';
 import { cameraSwitch } from './cameraSwitch.js';
 import { TALL, frameFor, isWide } from './frame.js';
 import { TAIL, floorOf, hangBubble, standLive } from './lay.js';
@@ -72,6 +73,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
     return new Promise((done) => {
         let progress = startProgress(), state = null, stage = null, live = null, frame = null;
         let berries = basket, fed = false, busy = true, playing = false, asking = false, joined = false, closed = false, waiting = 0, peeking = 0, run = 0;
+        const nextOf = inTurn(Math.random); // of lines that come again and again
         let speech = 0; // px of the bubble while it asks; it only grows, so the dragon does not jump with every word
 
         const sheet = document.createElement('div');
@@ -252,11 +254,11 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 panel.showRight();
                 panel.lock(true);
                 live?.action('happy');
-                say(one(PRAISE));
+                say(nextOf(PRAISE));
                 // the next one comes by itself: the dragon stays where it is, and the answers stay open
                 setTimeout(() => {
                     if (closed || !asking) return; // put away meanwhile: the run goes on when the child asks for a task again
-                    say(one(GOES_ON));
+                    say(nextOf(GOES_ON));
                     panel.ask();
                     speech = 0;
                     measure();
