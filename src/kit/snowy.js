@@ -19,9 +19,10 @@ async function rowByRow(high, paint) {
 /** Far hills: what is green there is white. */
 async function far(picture) {
     const { canvas, ctx, width, height, all } = copyOf(picture);
-    await rowByRow(height, (y) => { for (let i = y * width * 4, end = i + width * 4; i < end; i += 4) whitenPoint(all.data, i); });
+    let clear = false;
+    await rowByRow(height, (y) => { for (let i = y * width * 4, end = i + width * 4; i < end; i += 4) { clear ||= all.data[i + 3] < 255; whitenPoint(all.data, i); } });
     ctx.putImageData(all, 0, 0);
-    return canvas;
+    return Object.assign(canvas, { solid: !clear });
 }
 
 const LEFT = 0.35; // of its own colour, or the land looks as if it were drawn with a pencil
@@ -38,9 +39,17 @@ async function place(picture, art, land = false) {
     const shape = await loaded(artPath(`${art}-shape`)), { canvas, ctx, width, height, all } = copyOf(picture);
     ctx.drawImage(shape, 0, 0, width, height);
     const faces = ctx.getImageData(0, 0, width, height).data;
-    await rowByRow(height, (y) => { for (let i = y * width * 4, end = i + width * 4; i < end; i += 4) if (all.data[i + 3]) { if (land) palePoint(all.data, i); snowPoint(all.data, i, faces[i + 1] / 127.5 - 1); } });
+    let clear = false;
+    await rowByRow(height, (y) => {
+        for (let i = y * width * 4, end = i + width * 4; i < end; i += 4) {
+            clear ||= all.data[i + 3] < 255;
+            if (!all.data[i + 3]) continue;
+            if (land) palePoint(all.data, i);
+            snowPoint(all.data, i, faces[i + 1] / 127.5 - 1);
+        }
+    });
     ctx.putImageData(all, 0, 0);
-    return canvas;
+    return Object.assign(canvas, { solid: !clear });
 }
 /** What has a roof: snow lies on that only, and what is under it stays as it is. */
 async function roof(picture) {
@@ -63,7 +72,7 @@ const loaded = async (src) => { const image = Object.assign(new Image(), { src }
 export function snowyAddress(key, make, own = key) {
     if (!kept.has(key)) {
         kept.set(key, (async () => {
-            const canvas = await make(), packed = await new Promise((done) => { canvas.toBlob(done, 'image/webp', 0.9); });
+            const canvas = await make(), packed = await new Promise((done) => { canvas.toBlob(done, ...(canvas.solid ? ['image/jpeg', 0.92] : ['image/webp', 0.9])); }); // solid: nothing shines through it; as jpeg it is packed six times as fast
             return URL.createObjectURL(packed);
         })().catch((error) => { console.warn(error); return own; }));
     }
