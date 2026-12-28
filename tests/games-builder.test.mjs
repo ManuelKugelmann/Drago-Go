@@ -941,3 +941,37 @@ test('where the rock lies far, a bridge that lacks a piece falls, and the dragon
         }
     }
 });
+
+test('the wagon\'s load with the child\'s own goods: the same numbers, one good or none where one kind is counted, own goods first on the places that make a sum true', async () => {
+    const { withCargo, supplyOf } = await import('../src/games/builder/load.js');
+    const { BUILDER_GOODS } = await import('../src/data/builder.js');
+    const { GOODS } = await import('../src/data/market.js');
+    for (const good of BUILDER_GOODS) { assert.ok(GOODS[good.id], good.id); assert.equal(supplyOf(good.id), good); assert.ok(good.many.length <= 'Körbe Kaktusfeigen'.length && good.kg[0] < good.kg[1]); }
+    const numbers = (load) => JSON.stringify([load.story, load.given, load.total, load.items.map(({ worth, text }) => [worth, text])]);
+    let swapped = 0, mixed = 0;
+    for (let seed = 0; seed < 400; seed++) {
+        const random = seeded(seed + 9000), grade = integer(random, 1, 6), load = loadFor({ subject: 'math', grade, turn: integer(random, 0, 5), random });
+        assert.equal(withCargo(load, []), load);
+        assert.equal(withCargo(load, null), load);
+        assert.equal(withCargo(load, [{ kind: 'gold', count: 9 }, { kind: 'nut', count: 0 }]), load, 'what is no good, and nothing of a good, change nothing');
+        const cargo = [{ kind: 'nut', count: integer(random, 1, 8) }, { kind: 'stone', count: integer(random, 1, 3) }, { kind: 'berry', count: 2 }], own = withCargo(load, cargo);
+        assert.equal(numbers(own), numbers(load), `seed ${seed}: the sum and the weights stay`);
+        for (const item of own.items) assert.ok(supplyOf(item.kind), item.kind);
+        for (const kind of own.aboard) assert.ok(kind === SACK || supplyOf(kind), kind);
+        const goods = own.items.filter(({ kind }) => GOODS[kind]);
+        if (load.story !== 'sum') {
+            assert.ok(goods.length === 0 || goods.length === PLACES, 'all of one kind, or none');
+            if (!goods.length) continue;
+            swapped += 1;
+            const had = cargo.find(({ kind }) => kind === own.kind);
+            assert.ok(had.count >= load.most, `seed ${seed}: as many baskets as the right load takes`);
+            if (load.story === 'rows') { const [least, most] = supplyOf(own.kind).kg; assert.ok(load.each >= least && load.each <= most); }
+            assert.ok(BUILDER_TEXT.load[own.story](fullText(own), supplyOf(own.kind).many).length <= 62, 'the bubble keeps its length');
+        } else {
+            if (goods.length) mixed += 1;
+            for (const { kind } of cargo) assert.ok(own.items.filter((item) => item.kind === kind).length <= 2, 'one good on two places at the most');
+            for (const item of goods) { const [least, most] = supplyOf(item.kind).kg; assert.ok(item.worth >= least && item.worth <= most, `${item.kind} of ${item.worth} kg`); }
+        }
+    }
+    assert.ok(swapped > 40 && mixed > 20, `${swapped} loads of one own good, ${mixed} mixed ones`);
+});

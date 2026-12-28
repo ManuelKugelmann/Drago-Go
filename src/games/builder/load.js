@@ -1,7 +1,7 @@
 // What the wagon may carry, pure: a task about its load by grade, written as a sum with a gap, and how a load is judged.
 // Supplies lie ready on the places of the pile, each with what it is worth; the child lays them into the wagon by hand,
 // and the load is right when it makes the sum true.
-import { BUILDER_LOADS, BUILDER_SUPPLIES } from '../../data/builder.js';
+import { BUILDER_GOODS, BUILDER_LOADS, BUILDER_SUPPLIES } from '../../data/builder.js';
 import { GEMS_NUMBER_WORDS } from '../../data/curriculum.js';
 import { NUMBER_WORDS } from '../../data/numberwords.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
@@ -14,6 +14,9 @@ export const SACK = 'sack'; // what is counted and in the wagon already is in a 
 const exact = (value) => Math.round(value * 1000) / 1000;
 const TRIES = 60; // for a load of mixed supplies, before the look is given up
 const KINDS = BUILDER_SUPPLIES.map(({ id }) => id);
+
+/** A supply or one of the child's own goods: { id, name, many, kg }. */
+export const supplyOf = (kind) => BUILDER_SUPPLIES.find(({ id }) => id === kind) ?? BUILDER_GOODS.find(({ id }) => id === kind);
 
 /** A number of the load with what it is measured in: "8 kg". Number words stand alone, they are long enough. */
 export const measured = (load, text) => (load.unit && !load.terse ? `${text} ${load.unit}` : text);
@@ -126,6 +129,44 @@ export function loadFor({ subject, grade, turn, random, closed = [] }) {
         }
     }
     return stocked(sameOf(BUILDER_LOADS[0].looks[0], {})[0], random);
+}
+
+const TWICE = 2; // places one own good lies on at the most, in a load of many kinds
+const weighs = (good, weight) => weight >= good.kg[0] && weight <= good.kg[1];
+// The places whose supplies make a load of many kinds true: one of them, or two.
+function rightPlaces(load) {
+    const want = exact(load.total - load.given), worths = load.items.map(({ worth }) => worth);
+    for (let a = 0; a < worths.length; a++) if (worths[a] === want) return [a];
+    for (let a = 0; a < worths.length; a++) for (let b = a + 1; b < worths.length; b++) if (exact(worths[a] + worths[b]) === want) return [a, b];
+    return [];
+}
+
+/**
+ * The same load with the child's own goods on its places. cargo: [{ kind, count }], what it has, counted in baskets; kinds that are no goods count for nothing.
+ * A load of one kind (count, rows) is of one own good or of none: of the one there is most of, if there are as many baskets as the right load takes and one
+ * may weigh so much. In a load of many kinds (sum) each own good lies on one or two places, first on those that make the sum true, the rest stays as it is;
+ * what is in the wagon already is of the child's own, too. The numbers never change.
+ */
+export function withCargo(load, cargo = []) {
+    const own = (cargo ?? []).map(({ kind, count }) => ({ good: BUILDER_GOODS.find(({ id }) => id === kind), count: Math.floor(Number(count) || 0) }))
+        .filter(({ good, count }, at, all) => good && count >= 1 && all.findIndex((each) => each.good === good) === at).sort((a, b) => b.count - a.count);
+    if (!own.length) return load;
+    if (load.story !== 'sum') {
+        const fits = own.find(({ good, count }) => count >= load.most && (load.story === 'count' || weighs(good, load.each)));
+        if (!fits) return load;
+        const before = load.story === 'rows' && load.given ? own.find(({ good }) => good !== fits.good && weighs(good, load.given)) : null;
+        return { ...load, kind: fits.good.id, items: load.items.map((item) => ({ ...item, kind: fits.good.id })), aboard: before ? [before.good.id] : load.aboard };
+    }
+    const right = rightPlaces(load), order = [...right, ...load.items.map((_, place) => place).filter((place) => !right.includes(place))];
+    const items = load.items.map((item) => ({ ...item })), left = own.map(({ good, count }) => ({ good, lies: Math.min(count, TWICE) }));
+    for (let round = 0; round < TWICE; round++) for (const each of left) { // every good once before one lies twice
+        const place = each.lies > 0 ? order.find((at) => !items[at].own && weighs(each.good, items[at].worth)) : undefined;
+        if (place === undefined) continue;
+        Object.assign(items[place], { kind: each.good.id, own: true });
+        each.lies -= 1;
+    }
+    const laid = new Set(items.filter((item) => item.own).map(({ kind }) => kind)), spare = own.map(({ good }) => good.id).filter((id) => !laid.has(id));
+    return { ...load, items: items.map(({ own: _, ...item }) => item), aboard: load.aboard.map((kind, at) => spare[at] ?? kind) };
 }
 
 /** How a load is: 'right' when it makes the sum true, 'heavy' when it is more, 'light' when more would still fit. */

@@ -3,7 +3,7 @@
 import './builder.css';
 import { createAsk } from '../../clear/ask.js';
 import { lights } from '../../kit/lights.js';
-import { BUILDER_SUPPLIES, BUILDER_TEXT as TEXT } from '../../data/builder.js';
+import { BUILDER_TEXT as TEXT } from '../../data/builder.js';
 import { dragonStripSteps, tallOf } from '../../dragons/canvas.js';
 import { emit } from '../../events.js';
 import { closed as closedTopics } from '../../storage/learned.js';
@@ -16,7 +16,7 @@ import { SMALLER, companyOf } from './company.js';
 import { brace, girderFor, hintFor } from './hint.js';
 import { attachInput } from './input.js';
 import { dragonSize } from './harness.js';
-import { PLACES, followerLoads, fullText, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from './load.js';
+import { PLACES, followerLoads, fullText, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured, supplyOf as supply, withCargo } from './load.js';
 import { dress, lookFor } from './planks.js';
 import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, budgetRound, crossingFor, isNovel, legCrossing, legNovel, legWork, roundFor, sellsSteel, showsGirder, tallyOf, workFor } from './rules.js';
 import { allThere } from './art.js';
@@ -60,7 +60,8 @@ export function start(stage, context) {
 }
 
 // leg: one bridge on a way (data/legs.js), as hard as the child's rounds are by now; asked: who crosses it there ('cart', else on foot). carted: see CARTED_KEY
-function newRound({ friend, grade, random, fresh, leg = false, crossing: asked }, built, carted) {
+// own: the child's own goods that lie ready for the wagon where it has enough of them ([{ kind, count }], load.js: withCargo)
+function newRound({ friend, grade, random, fresh, leg = false, crossing: asked, cargo: own = null }, built, carted) {
     const crossing = leg ? legCrossing(asked) : crossingFor(built), { subject } = friend, closed = closedTopics(), work = leg ? legWork(crossing) : workFor(built, canBill(grade, closed)); // work: what a cart round asks (rules.js)
     const levels = work === 'budget' ? budgetRound({ random, fresh, pieces: piecesFor(grade), steel: sellsSteel(grade, built) }) : roundFor({ grade, built, random, fresh, bridges: leg ? 1 : bridgesFor(crossing) });
     const shift = integer(random, 0, 5); // which way of writing and load a round begins with; its bridges take turns from there
@@ -72,7 +73,7 @@ function newRound({ friend, grade, random, fresh, leg = false, crossing: asked }
     const sites = levels.map((level, index) => {
         const turn = shift + index, look = lookFor({ subject, grade, turn, gap: level.gap, closed });
         // who crosses says what is asked for besides the planks (crossingFor): the load of the cart, or what the train carries and its struts
-        const cargo = work === 'load' ? { ...loadFor({ subject, grade, turn, random, closed }), loaded: Array(PLACES).fill(false), done: false, missed: false } : null;
+        const cargo = work === 'load' ? { ...withCargo(loadFor({ subject, grade, turn, random, closed }), own), loaded: Array(PLACES).fill(false), done: false, missed: false } : null;
         const weight = weights[index] ?? null;
         const bill = work === 'budget' ? { costs: costsFor(grade), budget: null, paid: null, done: false, missed: false, told: null } : null; // billing.js
         return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })), missed: [], cargo, weight, bill }; // missed, cargo, weight, bill: rules.js
@@ -244,7 +245,6 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     const up = () => docked() || weighing(); // the train stands at the bridge: what its wagons carry is being laid in, or reckoned
     const aboard = () => model.cargo.loaded.filter(Boolean).length;
     const weighed = (text) => measured(model.cargo, text);
-    const supply = (kind) => BUILDER_SUPPLIES.find(({ id }) => id === kind);
     const story = () => TEXT.load[model.cargo.story](fullText(model.cargo), supply(model.cargo.kind)?.many); // how much may come along; the rest is seen
     const atWagon = (x, y) => Math.abs(x - toX(view, START)) < 44 && y < toY(view, 0) + 12 && y > toY(view, 0) - 96;
 

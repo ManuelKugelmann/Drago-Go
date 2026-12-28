@@ -1,6 +1,8 @@
 // A supply as a picture: the painting of public/art/things/, or a plain drawing where it is missing.
-// Kinds: the ids of BUILDER_SUPPLIES, and the sack that holds what was counted before.
+// Kinds: the ids of BUILDER_SUPPLIES, the sack that holds what was counted before, and the child's own goods (BUILDER_GOODS), each in a basket.
 import { picture } from './art.js';
+import { BUILDER_GOODS } from '../../data/builder.js';
+import { GOODS } from '../../data/market.js';
 import { lineTone } from '../line-tone.js';
 import { SACK } from './load.js';
 
@@ -66,12 +68,40 @@ const PLAIN = {
     },
 };
 
+// The basket of the home (public/art/things/basket + basket-front) with a good in it: three of its picture look over the rim, each turned another way.
+// [x, y of its middle, its longer side, turn]: shares of the basket's width, y up from its foot. The last one lies in front. The front's picture is as wide as the
+// basket and reaches up to its rim, at 0.6 of the width: the goods lie more than half above that.
+const IN_BASKET = [[-0.2, 0.74, 0.44, -0.5], [0.21, 0.76, 0.44, 0.6], [0.02, 0.68, 0.5, 0.1]];
+function basket(ctx, good, x, y, size) {
+    const back = picture('things/basket'), front = picture('things/basket-front'), thing = picture(GOODS[good.id]?.art ?? '');
+    if (!back || !front) { // drawn: a brown basket, three round things of the good's colour over its rim
+        for (const [dx, up, wide] of IN_BASKET) shape(ctx, good.colour, () => ctx.arc(x + dx * size * 1.6, y + size * 0.75 - up * size * 1.2, wide * size * 0.6, 0, TAU));
+        shape(ctx, '#b07a48', () => { ctx.moveTo(x - size * 0.85, y - size * 0.1); ctx.lineTo(x + size * 0.85, y - size * 0.1); ctx.lineTo(x + size * 0.6, y + size * 0.75); ctx.lineTo(x - size * 0.6, y + size * 0.75); ctx.closePath(); });
+        return;
+    }
+    const scale = Math.min((2 * size) / back.naturalWidth, (2 * size) / back.naturalHeight), wide = back.naturalWidth * scale, high = back.naturalHeight * scale, foot = y + high / 2;
+    ctx.drawImage(back, x - wide / 2, foot - high, wide, high);
+    for (const [dx, up, share, turn] of thing ? IN_BASKET : []) {
+        const fit = (wide * share) / Math.max(thing.naturalWidth, thing.naturalHeight), w = thing.naturalWidth * fit, h = thing.naturalHeight * fit;
+        ctx.save();
+        ctx.translate(x + dx * wide, foot - up * wide);
+        ctx.rotate(turn);
+        ctx.drawImage(thing, -w / 2, -h / 2, w, h);
+        ctx.restore();
+    }
+    if (!thing) for (const [dx, up, share] of IN_BASKET) shape(ctx, good.colour, () => ctx.arc(x + dx * wide, foot - up * wide, share * wide * 0.42, 0, TAU));
+    const tall = (wide * front.naturalHeight) / front.naturalWidth;
+    ctx.drawImage(front, x - wide / 2, foot - tall, wide, tall);
+}
+
 const HEAPED = { hay: 1.3 }; // a bale of hay lies a third larger in a heap: so small, it is told from the planks by that
 /** How many times its size a supply is shown where many lie together. */
 export const heaped = (kind) => HEAPED[kind] ?? 1;
 
 /** A supply around (x, y), `size` px to each side at the most. */
 export function drawSupply(ctx, kind, x, y, size) {
+    const good = BUILDER_GOODS.find(({ id }) => id === kind);
+    if (good) return basket(ctx, good, x, y, size);
     const painted = kind === SACK ? null : picture(`things/supply-${kind}`);
     if (!painted) return (PLAIN[kind] ?? PLAIN.pumpkin)(ctx, x, y, size);
     const scale = Math.min((2 * size) / painted.naturalWidth, (2 * size * TALL) / painted.naturalHeight);
