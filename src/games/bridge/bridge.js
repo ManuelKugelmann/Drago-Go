@@ -6,12 +6,13 @@ import './bridge.css';
 import { tapOn } from '../hand.js';
 import { artUrl } from '../../art.js';
 import { GORGE } from '../../data/gorge.js';
+import { emit } from '../../events.js';
 import { drawn, pictures } from '../../kit/appear.js';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, land, right } from '../../motion.js';
 import { showFitted } from '../fit.js';
 import { placeDragon } from '../standing.js';
-import { WOBBLES_ALLOWED, isWon, newGame, newRound, stoneFor, tap } from './rules.js';
+import { COUNTED_WOBBLES, WOBBLES_ALLOWED, isWon, newGame, newRound, stoneFor, tap } from './rules.js';
 import { endPlanks, perRow, rowsFor } from './span.js';
 
 const PAUSE = 1300; // ms to read the finished word before the next one; the dragon crosses meanwhile
@@ -44,7 +45,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     let locked = false;
     let goalTold = false;
     let shown = null; // the word whose planks hang there
-    let wobbled = false; // a wrong piece was tapped for it
+    let wobbled = 0; // so many wrong pieces were tapped for it
 
     const board = element('div', 'bridge');
     const way = lights(total); // a lamp for every word
@@ -86,7 +87,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
 
     function show() {
         const word = shown = game.round.words[game.current];
-        wobbled = false;
+        wobbled = 0;
         way.now(game.current);
         showFitted(clue, word.clue);
         clue.classList.remove('solved');
@@ -154,7 +155,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         game = state;
         if (result === 'none') return;
         if (result === 'wobble') {
-            wobbled = true;
+            wobbled += 1;
             stone.classList.add('wobble'); // where nothing moves, it gets a rim (bridge.css)
             again(stone);
             return say('Das Brett wackelt. Probier ein anderes!');
@@ -171,6 +172,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         }
         teach.done();
         way.set(index, wobbled ? 'low' : 'lit');
+        if (wobbled <= COUNTED_WOBBLES) emit('task:right', { chapter: word.chapter });
         right(clue);
         fly(clue, way.lamp(index));
         showFitted(clue, word.solved);

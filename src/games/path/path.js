@@ -6,12 +6,13 @@
 import './path.css';
 import '../../kit/weighed.css';
 import { LEG } from '../../data/legs.js';
+import { emit } from '../../events.js';
 import { fitWords } from '../../fit-words.js';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, count as countTo, fly, land, right } from '../../motion.js';
 import { pause } from '../../pause.js';
 import { dragOver } from '../hand.js';
-import { BOARDS, GOAL_LINE, TRIES, drawnOut, isRight, isWon, lostLine, newRound, step, takenBack, totalOf, triesLine, whyWrong } from './rules.js';
+import { BOARDS, COUNTED, GOAL_LINE, TRIES, drawnOut, isRight, isWon, lostLine, newRound, step, takenBack, totalOf, triesLine, whyWrong } from './rules.js';
 
 const PAUSE = 1500; // ms to look at a checked way
 const BACK = 110; // ms a cell when a wrong way rolls back
@@ -148,6 +149,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         drawing = false;
         if (isRight(board, way)) {
             found += 1;
+            if (tries < COUNTED) emit('task:right', { chapter: board.chapter }); // found at the first or second go: a lamp's worth in the exercise book
             for (let lamp = tries; lamp < TRIES; lamp += 1) tried.set(current * TRIES + lamp, 'lit'); // found: the rest of the string shines
             tried.now(-1);
             screen.classList.add('right');

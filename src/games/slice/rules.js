@@ -217,7 +217,13 @@ export function missedWords(texts) {
     return words;
 }
 
-/** All orders of a round; the same kind comes again only when all have come. */
+/** Of the exercise book: the chapter a full bowl of this line counts for, or null. A line belongs to the subject it stands under, also where another subject borrows it. */
+export function chapterOf(line) {
+    const subject = Object.keys(ORDERS).find((each) => ORDERS[each].includes(line)), kind = line.counts ?? line.needs;
+    return subject && kind ? `${subject}:${kind}` : null;
+}
+
+/** All orders of a round; the same kind comes again only when all have come. -> [{ sign, ask, items, chapter }] */
 export function createOrders({ subject, grade, random, closed, fresh = createFresh() }) {
     const lines = ordersFor(subject, grade, closed), orders = [];
     let left = [];
@@ -225,7 +231,7 @@ export function createOrders({ subject, grade, random, closed, fresh = createFre
         if (!left.length) left = fresh.order(random, lines, (line) => line.make).reverse();
         const line = left.pop(), made = MAKERS[line.make](random, line, gradeOf(grade), subject);
         if (made.right.length < RIGHT || made.wrong.length < WRONG || (tries < 30 && (orders.some((order) => order.sign === made.sign && lines.length > 1) || (tries < 15 && fresh.seen.slice(-BOWLS * 2).includes(made.sign))))) continue;
-        orders.push({ sign: made.sign, ask: made.ask, items: mixed(random, made.right, made.wrong) });
+        orders.push({ sign: made.sign, ask: made.ask, items: mixed(random, made.right, made.wrong), chapter: chapterOf(line) });
     }
     fresh.saw(orders.map((order) => order.sign));
     return orders;

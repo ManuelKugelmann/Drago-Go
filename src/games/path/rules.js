@@ -12,6 +12,9 @@ export const TRIES = 3; // ways a child may try on one board; after that the way
 // Reckoning ponds are small: a child has to find the way by adding, and there are about twelve ways to weigh up.
 // In a pond of rows the child only has to know the row, so it can be larger.
 export const POND_OF = { sum: 'small', signed: 'small', multiples: 'large' };
+/** Of the exercise book: the chapter a way that was found counts for (src/tasks/chapters.js). */
+export const CHAPTER_OF = { sum: 'math:plus', signed: 'math:minus', multiples: 'math:times' };
+export const COUNTED = 2; // a way found within so many goes counts there
 const LONGEST_WAY = 11; // cells of the way the board is built around
 const FEW = 0.06; // in a large pond at most this share of all ways may be right, so guessing does not get far
 const FILLS = 40; // fillings tried to get there (a small pond is wanted with one right way only)
@@ -98,7 +101,7 @@ function newBoard(random, level, before) {
     let best = null;
     for (let fill = 0; fill < FILLS; fill++) {
         const solution = pick(random, inReach); // another one each time: one that winds past its own stones leaves many short cuts
-        const board = { mode, pond, start: 0, goal: stones.length - 1, solution, ...FILL[mode](random, level, solution, stones.length) };
+        const board = { mode, chapter: CHAPTER_OF[mode], pond, start: 0, goal: stones.length - 1, solution, ...FILL[mode](random, level, solution, stones.length) };
         const right = ways.filter((way) => isRight(board, way)).length;
         if (!best || right < best.right) best = { board, right };
         if (right <= few) break;
@@ -106,7 +109,7 @@ function newBoard(random, level, before) {
     return best.board;
 }
 
-/** One round, never the same pond twice in a row; many: its boards (one as a leg of a way). -> [{ mode, pond, cells: [{ value, text }], start, goal, target, factor?, prompt, solution }] */
+/** One round, never the same pond twice in a row; many: its boards (one as a leg of a way). -> [{ mode, chapter, pond, cells: [{ value, text }], start, goal, target, factor?, prompt, solution }] */
 export function newRound({ grade, random, many = BOARDS }) {
     const level = levelOf(grade), boards = [];
     while (boards.length < many) boards.push(newBoard(random, level, boards.at(-1)?.pond));
