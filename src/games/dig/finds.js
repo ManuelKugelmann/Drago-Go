@@ -64,4 +64,4 @@ export function findSvg(id) {
     return `<svg viewBox="-32 -32 64 64" aria-hidden="true">${drawn}</svg>`;
 }
 
-export const DRAWN_FINDS = Object.keys(DRAWN);
+const DRAWN_FINDS = Object.keys(DRAWN);

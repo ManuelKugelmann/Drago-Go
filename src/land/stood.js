@@ -18,7 +18,7 @@ const SUNK = 2, DRAWN = 3; // px the foot stands in the ground; px of a drawn th
 const PALE = { fits: 0.62, not: 0.3 }; // of a thing that is not set yet: where it can stand, where it cannot
 
 /** The picture of a thing in one of its looks: painted, or drawn where the painting is missing; wide: cells a bridge is long. -> a promise of an image or a canvas */
-export function fetchThing(kind, look, wide) {
+function fetchThing(kind, look, wide) {
     const { plank } = LAND_THINGS[kind];
     if (plank) {
         const long = wide ?? plank.least * plank.long, { colors } = STEPS.find(({ id }) => id === kind).looks.find(({ id }) => id === look);
@@ -56,7 +56,7 @@ export function smallThing(kind, size = 44) {
  * its middle lies over the middle of its columns, its lower edge a little in the ground: the land is seen from the side, so what the garden shows of a thing's
  * front below its foot (the rim of the fountain) stands on the ground here.
  */
-export function pictureBox({ kind, x, y, wide: long }, spotOf) {
+function pictureBox({ kind, x, y, wide: long }, spotOf) {
     if (LAND_THINGS[kind].plank) { // planks lie on the ground from its first column to its last, the rail stands on them
         const [left, ground] = spotOf(x, y + 1), [right] = spotOf(x + long, y + 1), by = (right - left) / (long * CELL), high = (LAND_THINGS[kind].tall + LAND_THINGS[kind].plank.thick) * METRE * by;
         return { left, top: ground - high, wide: right - left, high };

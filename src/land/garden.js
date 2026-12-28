@@ -43,7 +43,7 @@ export function deckRise(things, x, y) {
 /** What a kind costs, as a whole purse: one of it, or one plank of a thing laid out of planks. */
 export const priceOf = (kind) => validMaterials(LAND_THINGS[kind].price);
 /** How many planks a thing is laid out of; 1 for all others. */
-export const planksOf = ({ kind, wide }) => (LAND_THINGS[kind].plank ? wide / LAND_THINGS[kind].plank.long : 1);
+const planksOf = ({ kind, wide }) => (LAND_THINGS[kind].plank ? wide / LAND_THINGS[kind].plank.long : 1);
 /** What a list of things costs together. */
 export const pricesOf = (things) => Object.fromEntries(MATERIALS.map((material) => [material, things.reduce((sum, thing) => sum + priceOf(thing.kind)[material] * planksOf(thing), 0)]));
 

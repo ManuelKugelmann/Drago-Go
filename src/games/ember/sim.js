@@ -129,7 +129,7 @@ export function release(round) {
 // Where the gates stand just now (row.js). Only while gates stand.
 const planOf = ({ row, gates }) => rowPlan(row, gates.texts.length, gates.lane);
 /** The middle of the opening between the gates. Only while gates stand. */
-export const openingX = (round) => laneX(round.gates.lane);
+const openingX = (round) => laneX(round.gates.lane);
 
 /** The gate that stands at x, -1 in the opening; and where the middle of a gate is. Only while gates stand. */
 export const sluiceOf = (round, x) => gateAt(planOf(round), x);
@@ -203,7 +203,7 @@ export const riverFlow = (round) => RIVER.flow * (1 + RIVER.grows * round.right)
 export const holding = (round) => round.next === Infinity || Boolean(round.gates && round.feeding < 0);
 
 /** How much fluff a second comes down one lane: the nearer its line is to the source, the more. */
-export const greyFlow = (round, lane) => GREY.low + (GREY.high - GREY.low) * laneLine(round.flow, lane);
+const greyFlow = (round, lane) => GREY.low + (GREY.high - GREY.low) * laneLine(round.flow, lane);
 
 // The sun wakes by this much; the screen is told when it is fresh again.
 function wakeSun(round, by) {

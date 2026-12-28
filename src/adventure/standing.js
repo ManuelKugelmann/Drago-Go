@@ -114,7 +114,7 @@ export function roomBehind(island, { x, y }) {
 const WET = new Set(['river', 'sea']), DRY = 0.26; // the bank of a river swings, up to so much of a tile: no foot stands in the water
 
 /** How far to the side something on a tile stands, in tiles: away from water on one side of it. */
-export function besideWater(island, { x, y }) {
+function besideWater(island, { x, y }) {
     const wet = (atX) => (WET.has(island.tiles[y]?.[atX]) ? 1 : 0);
     return (wet(x - 1) - wet(x + 1)) * DRY;
 }
