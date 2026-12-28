@@ -43,6 +43,7 @@ import { beyond, gardenView, guideSpot, missingText, signSpot, touchBoxes } from
 import { WITHERED, snowed, winterArt } from './winter.js';
 
 const BUILT_MS = 900;
+const EDGE = { wide: 126, high: 140 }; // px: so far from the lower corners a sign with a price would lie under the signpost that points there
 const WELCOME = 'Der Garten ist ganz zugewachsen. Hilfst du uns, ihn wieder schön zu machen?';
 const NEXT = 'Was machen wir als Nächstes?';
 const COMPLETE = 'Der Garten ist fertig und wunderschön. Danke!';
@@ -138,7 +139,7 @@ export async function openGarden() {
         /** Brings a place of the scene into the middle of the screen. */
         const showPlace = (x, behavior = 'smooth') => viewport.scrollTo({ left: x * land.unit() - viewport.clientWidth / 2, behavior });
         function showEdges() {
-            const unit = land.unit(), from = viewport.scrollLeft / unit, next = beyond(open.map(({ step }) => signSpot(step)[0]), from, from + viewport.clientWidth / unit);
+            const unit = land.unit(), from = viewport.scrollLeft / unit, next = beyond(open.map(({ step }) => signSpot(step)), from, from + viewport.clientWidth / unit, { wide: EDGE.wide / unit, top: SCENE.height - EDGE.high / unit });
             for (const [side, edge] of Object.entries(edges)) { edge.hidden = next[side] === null; edge.dataset.x = next[side] ?? ''; }
         }
         /** The guide goes to the place of a step, and the screen shows both. */

@@ -65,8 +65,11 @@ export function bubbleLeft(x, width, { from, to, tip = 22, faces = [] }) {
     return spots.reduce((best, left) => (hides(left) < hides(best) - 1 || (hides(left) < hides(best) + 1 && Math.abs(left - usual) < Math.abs(best - usual)) ? left : best));
 }
 
-/** Which places lie beyond the edges of what is in sight, from … to in scene units. -> { left, right }: the nearest x there, or null */
-export function beyond(places, from, to) {
-    const left = places.filter((x) => x < from), right = places.filter((x) => x > to);
-    return { left: left.length ? Math.max(...left) : null, right: right.length ? Math.min(...right) : null };
+/**
+ * Which places lie beyond the edges of what is in sight, from … to in scene units. signs: [[x, y]]; corner: the room of the signpost that points there, { wide, top }: where one of the signs
+ * stands in it, that one is seen already. -> { left, right }: the nearest x there, or null
+ */
+export function beyond(signs, from, to, { wide, top }) {
+    const at = signs.map(([x]) => x), left = at.filter((x) => x < from), right = at.filter((x) => x > to), taken = (a, b) => signs.some(([x, y]) => x >= a && x <= b && y > top);
+    return { left: left.length && !taken(from, from + wide) ? Math.max(...left) : null, right: right.length && !taken(to - wide, to) ? Math.min(...right) : null };
 }

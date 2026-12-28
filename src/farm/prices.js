@@ -1,4 +1,4 @@
-// The signs at what can be built: what it takes, each material with its number, pale where the child has too little; and what the dragon says then.
+// The signs at what can be built: what it takes, each material and its number, pale where the child has too little; and what the dragon says then.
 import { element } from '../base/dom.js';
 import { lacks } from '../care/builds.js';
 import { materialPicture } from '../clear/material.js';
@@ -18,7 +18,7 @@ export function priceSign(id, purse) {
     const sign = element('span', 'farm-price'), missing = lacks(id, purse);
     sign.append(...Object.entries(BUILDS[id].price).map(([kind, many]) => {
         const one = element('span', missing[kind] ? 'missing' : '');
-        one.append(element('b', '', String(many)), materialPicture(kind));
+        one.append(materialPicture(kind), element('b', '', String(many)));
         return one;
     }));
     return sign;

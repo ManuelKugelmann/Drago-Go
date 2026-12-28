@@ -77,9 +77,12 @@ test('the garden fills a phone held sideways, and upright there is sky above it 
 });
 
 test('the signs at the edges point to the nearest place beyond them', () => {
-    assert.deepEqual(beyond([100, 300, 900, 1500], 400, 800), { left: 300, right: 900 });
-    assert.deepEqual(beyond([500], 400, 800), { left: null, right: null });
-    assert.deepEqual(beyond([], 400, 800), { left: null, right: null });
+    const at = (...all) => all.map((x) => [x, 700]), corner = { wide: 100, top: 600 };
+    assert.deepEqual(beyond(at(100, 300, 900, 1500), 400, 800, corner), { left: 300, right: 900 });
+    assert.deepEqual(beyond(at(500), 400, 800, corner), { left: null, right: null });
+    assert.deepEqual(beyond([], 400, 800, corner), { left: null, right: null });
+    assert.deepEqual(beyond(at(300, 750, 900), 400, 800, corner), { left: 300, right: null }, 'a sign stands where that one would');
+    assert.deepEqual(beyond([[300, 700], [750, 500], [900, 700]], 400, 800, corner), { left: 300, right: 900 }, 'one farther up is not in its way');
 });
 
 test('every finished thing can be touched: some of it is free for a finger, whatever else stands there', () => {

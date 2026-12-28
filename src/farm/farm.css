@@ -36,27 +36,27 @@
 .farm.deep .farm-site { position: absolute; }
 .farm-thing { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 .farm-site:not(.built) > .farm-thing { opacity: 0.5; }
-.farm-price { /* a slip of paper at its foot: what it takes */
+.farm-price { /* at its foot, like the signs in the garden: what it takes */
     position: absolute;
     left: 50%;
     bottom: 0;
     translate: -50% 0;
-    rotate: -1.5deg;
     display: flex;
-    gap: 4px;
-    padding: 3px 5px 2px;
-    border: 1px solid #6b4a2c;
-    border-radius: 3px 5px 4px 6px;
-    background: linear-gradient(#f8ecd0, #ecd9b2);
+    gap: 7px;
+    padding: 4px 8px 5px;
+    border: 1px solid transparent;
+    border-image: var(--frame-label);
+    background: #c79f69 padding-box;
     color: #2f1c10;
     font: 700 16px/1 var(--lettering);
     font-variant-numeric: lining-nums;
+    text-shadow: var(--worn);
     filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 2px 2px var(--cast));
     transition: opacity 0.2s;
 }
-.farm-price > span { display: grid; justify-items: center; }
+.farm-price > span { display: flex; align-items: center; gap: 1px; }
 .farm-price .missing { opacity: 0.4; }
-.farm-price img { display: block; width: 21px; height: 21px; }
+.farm-price img { display: block; width: 19px; height: 19px; }
 .farm-yard.front .farm-price { top: calc(100% - 3px); bottom: auto; }
 .quiet > .farm-price { opacity: 0; }
 
@@ -107,8 +107,9 @@
     .farm-choice img { height: 44px; }
 }
 @media (max-width: 300px) {
-    .farm-price { gap: 2px; padding: 2px 3px; font-size: 14px; }
-    .farm-price img { width: 16px; height: 16px; }
+    .farm-price { gap: 3px; padding: 2px 4px 3px; font-size: 13px; }
+    .farm-price > span { display: grid; justify-items: center; }
+    .farm-price img { width: 15px; height: 15px; }
     .farm .farm-choice { width: 62px; min-height: 70px; font-size: 12px; }
     .farm-choice img { height: 40px; }
 }
