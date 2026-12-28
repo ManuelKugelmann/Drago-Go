@@ -1,0 +1,1 @@
+var e=e=>{let t=Math.sin(e*127.1+311.7)*43758.5453;return t-Math.floor(t)},t=8;function n(e,n,r,[i,a]){let o={left:0,right:0,up:0,down:0};for(let s=0;s<r;s++)for(let r=0;r<n;r++)e[(s*n+r)*4+3]<=t||(o.left=Math.max(o.left,i-r),o.right=Math.max(o.right,r+1-i),o.up=Math.max(o.up,a-s),o.down=Math.max(o.down,s+1-a));return o}export{e as n,n as t};
