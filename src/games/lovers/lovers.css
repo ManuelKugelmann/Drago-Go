@@ -86,26 +86,36 @@
     position: relative;
     left: calc(var(--x, 0) * var(--aside));
     top: calc(var(--y, 0) * var(--lower));
+    isolation: isolate;
     transform: rotate(var(--tilt, 0deg));
-    box-shadow: 0 0 0 2px rgb(52 42 32 / 0.55), 0 0 7px 4px rgb(52 42 32 / 0.5); /* the joint around it */
-    min-height: 68px;
+    min-height: 74px;
     padding: 4px;
-    border-radius: 22px 26px 20px 28px;
-    border: 3px solid var(--edge);
-    background: #d9b99c padding-box;
+    border: 0;
+    border-image: none;
+    box-shadow: none;
+    background: linear-gradient(var(--tone) 0 0) center / 78% 72% no-repeat; /* without the pictures; else the stone hides it */
     color: var(--ink);
     font-size: clamp(22px, 6.6 * var(--vw), 30px);
     font-weight: 700;
-    border-image: var(--frame-brick);
+    --tone: #d6c9ac;
 }
+/* The stone with its joint: one of six (scripts/paint-number-stones.py), beside and below another one; what happens to it colours it */
+.lovers-stone::before { content: ''; position: absolute; z-index: -1; inset: -3px; background: var(--stone) center / 100% 100%; }
+.lovers-stone:is(.picked, .paired, .wobble)::before { background: linear-gradient(var(--tint, #fff) 0 0), var(--stone) center / 100% 100%; background-blend-mode: multiply, normal; mask: var(--stone) center / 100% 100%; }
+.lovers-stone:nth-child(1), .lovers-stone:nth-child(10) { --stone: url(/art/boards/number-1.webp); }
+.lovers-stone:nth-child(2), .lovers-stone:nth-child(11) { --stone: url(/art/boards/number-2.webp); }
+.lovers-stone:nth-child(3), .lovers-stone:nth-child(12) { --stone: url(/art/boards/number-3.webp); }
+.lovers-stone:nth-child(4), .lovers-stone:nth-child(7) { --stone: url(/art/boards/number-4.webp); }
+.lovers-stone:nth-child(5), .lovers-stone:nth-child(8) { --stone: url(/art/boards/number-5.webp); }
+.lovers-stone:nth-child(6), .lovers-stone:nth-child(9) { --stone: url(/art/boards/number-6.webp); }
 
-.lovers-stone.picked { border-image: var(--frame-brick-pick); background: #ffc95e padding-box; }
+.lovers-stone.picked { --tint: #ffd37c; --tone: #ffc95e; }
 
-.lovers-stone.paired { border-image: var(--frame-brick-good); background: #a5d08e padding-box; opacity: 1; } /* as what is solved in the other games */
+.lovers-stone.paired { --tint: #bfd094; --tone: #a9bd84; opacity: 1; } /* as what is solved in the other games */
 
-/* two stones that do not fit shake their heads (motion.js); where nothing moves their frame is dimmed instead */
+/* two stones that do not fit shake their heads (motion.js); where nothing moves they are dimmed instead */
 @media (prefers-reduced-motion: reduce) {
-    .lovers-stone.wobble { border-image: var(--frame-brick-dim); }
+    .lovers-stone.wobble { --tint: #b9aebc; }
 }
 
 /* a small phone with its writing set large (360x640 becomes 277x492): everything a little smaller, nothing below the

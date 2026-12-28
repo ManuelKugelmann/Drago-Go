@@ -1,7 +1,7 @@
-"""The painted frames of the interface (public/art/kit/): paper, buttons, a wooden sign and a brick; and its small marks.
+"""The painted frames of the interface (public/art/kit/): paper, buttons and a wooden sign; and its small marks.
 
 Usage: python scripts/cut-kit.py [name ...]     only these pictures; without names all of them, and then scripts/ground-colours.py has to calm stones and green wood again
-Wood and stone (scripts/kit/) come from the first, darker backdrops of two games and are lit here for the day. Paper and buttons are painted here, with a thin edge of their own tone that swells and thins like one drawn by hand. The style
+Wood (scripts/kit/) comes from the first, darker backdrop of a game and is lit here for the day. Paper and buttons are painted here, with a thin edge of their own tone that swells and thins like one drawn by hand. The style
 sheets cut each picture into nine slices (border-image), so its corners keep their shape at every size.
 The heart is one picture. The marks (star, tick, key ...) lie together on marks.webp; kit.json says where each one is (src/kit/).
 """
@@ -342,7 +342,3 @@ if __name__ == '__main__':
         cut(name, 'sign',
             [(15, 24), (27, 15.5), (150, 15.5), (237, 16.5), (240.5, 20), (242.5, 55), (238.5, 59.5), (242.5, 63), (245.5, 102), (241, 107.5), (100, 114.5), (29, 117.5), (25.5, 114)],
             1.4, bright, warmth, 0.8, away=((131.5, 34), (133.5, 93)))  # the nails: words stand there
-    for name, bright, warmth in (('brick', 0.78, (1.0, 0.93, 0.82)), ('brick-pick', 0.84, (1.0, 0.82, 0.42)), ('brick-good', 0.78, (0.76, 1.0, 0.62)), ('brick-dim', 0.66, (0.94, 0.93, 0.92))):
-        cut(name, 'brick',
-            [(14, 13), (19, 6.5), (60, 4.8), (103, 6.5), (111, 13), (118.5, 38), (121.5, 64), (118, 84), (110, 88.5), (60, 90.2), (25, 88.6), (17.5, 80), (14, 45)],
-            2, bright, warmth, 0.7)

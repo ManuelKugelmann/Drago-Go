@@ -38,13 +38,6 @@
     --worn: 0 0 2px #cba670, 0 0 3px #cba670, 0 0 4px #cba670, 0 0 5px #cba670; /* text-shadow on such a plank: its cracks are worn away under the letters */
     /* what is painted on wood and stone, also the names of the streets (map/view/solid/signs.js) */
     --lettering: Georgia, 'Noto Serif', 'Droid Serif', serif;
-    --frame-brick: url(/art/kit/brick.webp) 60 70 fill / 18px 21px / 2px;
-    --frame-brick-pick: url(/art/kit/brick-pick.webp) 60 70 fill / 18px 21px / 2px;
-    --frame-brick-good: url(/art/kit/brick-good.webp) 60 70 fill / 18px 21px / 2px;
-    --frame-brick-dim: url(/art/kit/brick-dim.webp) 60 70 fill / 18px 21px / 2px;
-    --frame-dent: url(/art/kit/dent.webp) 60 fill / 18px / 2px;
-    --frame-gap: url(/art/kit/gap.webp) 60 70 fill / 18px 21px / 2px;
-    --frame-gap-pick: url(/art/kit/gap-pick.webp) 60 70 fill / 18px 21px / 2px;
     /* round what is chosen or meant */
     /* where the way out (at the left) and what one has (at the right) hang on every screen */
     --at-left: max(10px, env(safe-area-inset-left));

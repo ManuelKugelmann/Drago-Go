@@ -17,19 +17,25 @@
 /* the block of stone with the sum: it stands in the bowl, whose front edge lies over its foot */
 .compare-stone {
     position: absolute; left: 3.5cqw; bottom: 15.6%; width: 35cqw; height: 27.9cqw;
-    background: var(--stone, url(/art/kit/brick.webp)) center / 100% 100% no-repeat, linear-gradient(#e2cfa6, #e2cfa6) 46% 60% / 82% 80% no-repeat;
+    isolation: isolate;
+    background: linear-gradient(var(--tone, #d6c9ac) 0 0) 50% 60% / 82% 80% no-repeat; /* without the pictures; else the block hides it */
     color: var(--ink); line-height: 1;
     animation: compare-lay 0.35s ease-out both;
 }
 @keyframes compare-lay { from { opacity: 0; translate: 0 -9cqw; } }
+/* the block: two of them (scripts/paint-number-stones.py), what happens to it colours it */
+.compare-stone::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--stone) center / 100% 100%; }
+.compare-term { --stone: url(/art/boards/weight-1.webp); }
+.compare-term ~ .compare-term { --stone: url(/art/boards/weight-2.webp); }
 .compare-stone span { position: absolute; left: 0; right: 0; white-space: nowrap; }
 .compare-text { top: 27%; font-size: 7.6cqw; font-weight: 700; }
 .compare-text.long { top: 31%; font-size: max(14px, 5.4cqw); }
 .compare-value { top: 60%; font-size: 6cqw; font-weight: 600; }
 
 /* after the tap: the heavier stone turns the green of moss, a wrong pick grows pale */
-.compare-term.larger .compare-stone { --stone: url(/art/kit/brick-good.webp); }
-.compare-term.picked:not(.larger) .compare-stone { --stone: url(/art/kit/brick-dim.webp); }
+.compare-term.larger .compare-stone { --tint: #c6d6a0; --tone: #a9bd84; }
+.compare-term.picked:not(.larger) .compare-stone { --tint: #c4bac6; --tone: #a89f9f; }
+.compare-term:is(.larger, .picked) .compare-stone::before { background: linear-gradient(var(--tint) 0 0), var(--stone) center / 100% 100%; background-blend-mode: multiply, normal; mask: var(--stone) center / 100% 100%; }
 .compare-term.picked { filter: drop-shadow(0 0 2.2cqw rgb(255 214 107 / 0.85)); }
 
 .compare .lights { --lamp: 6.4cqw; position: absolute; left: 0; right: 0; bottom: 0.6cqw; }
