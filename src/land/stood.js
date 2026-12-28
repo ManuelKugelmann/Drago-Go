@@ -42,7 +42,7 @@ export function picturesBox(things, spotOf) {
 
 /** A thing as it lies in the row of what is held: all of its picture on a small canvas of its own. */
 export function smallThing(kind, size = 44) {
-    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), sharp = Math.min(window.devicePixelRatio || 1, 2);
+    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), sharp = 2; // enough for a row shown larger in a large window
     canvas.width = canvas.height = Math.round(size * sharp);
     fetchThing(kind, LAND_THINGS[kind].looks[0]).then((image) => {
         const by = (canvas.width - 2 * sharp) / Math.max(image.width, image.height), wide = image.width * by, high = image.height * by;
@@ -61,9 +61,10 @@ export function pictureBox({ kind, x, y, wide: long }, spotOf) {
         const [left, ground] = spotOf(x, y + 1), [right] = spotOf(x + long, y + 1), by = (right - left) / (long * CELL), high = (LAND_THINGS[kind].tall + LAND_THINGS[kind].plank.thick) * METRE * by;
         return { left, top: ground - high, wide: right - left, high };
     }
-    const [, , wide, high] = GARDEN_ART[kind], by = LAND_THINGS[kind].tall * METRE / high, [first, end] = columnsOf(kind);
+    const seen = (spotOf(x + 1, y)[0] - spotOf(x, y)[0]) / CELL; // how large spotOf shows the land: 1 for the painter's own pen, another number on the screen
+    const [, , wide, high] = GARDEN_ART[kind], by = LAND_THINGS[kind].tall * METRE / high * seen, [first, end] = columnsOf(kind);
     const [middle, ground] = spotOf(x + (first + end) / 2, y + 1);
-    return { left: middle - wide * by / 2, top: ground + SUNK - high * by, wide: wide * by, high: high * by };
+    return { left: middle - wide * by / 2, top: ground + SUNK * seen - high * by, wide: wide * by, high: high * by };
 }
 
 /**

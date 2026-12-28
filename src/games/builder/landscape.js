@@ -21,10 +21,10 @@ export function landscapeOf(theme, ready) {
     return Object.values(there).every(Boolean) ? there : null;
 }
 
-/** The back from px `from` to `to`; it goes round. */
-export function paintLand(ctx, { back }, theme, view, from, to) {
+/** The back from px `from` to `to`, up to the px `up`; it goes round. */
+export function paintLand(ctx, { back }, theme, view, from, to, up) {
     const by = view.cell / CELL, top = toY(view, 0) - ROAD * by, wide = WIDE * by;
-    if (top > 0) ctx.drawImage(back, 0, 0, WIDE, 2, from, 0, to - from, top + 1); // a window that is higher than the painting: its sky goes on
+    if (top > up) ctx.drawImage(back, 0, 0, WIDE, 2, from, up, to - from, top - up + 1); // a window that is higher than the painting: its sky goes on
     for (let x = from - theme.parts.from * wide; x < to; x += wide) ctx.drawImage(back, x, top, wide, HIGH * by);
 }
 

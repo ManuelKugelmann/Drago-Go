@@ -10,6 +10,8 @@ import { EYE, GORGE, behindPx, horizonOf, nearOf } from './eye.js';
 
 const TAU = Math.PI * 2;
 export const MARGIN = 48; // px painted beyond both sides, for the camera to move
+export const LOWER = 0.42; // share of the room of the pile the picture sinks into while the pile is away
+const headOf = (view) => LOWER * (view.height - view.panel.top) + 20; // px the land is painted beyond the upper edge, for that
 const MEADOW = { up: 1.2, back: 2.5 }; // the low land behind the water: cells above the water, and behind its far shore
 const FOOT = 2; // px a wall stands in the water: the waves run before it
 const SWELL = { cells: 0.9, most: 30 }; // the shore in front is no straight edge: how much higher it lies at its ends, in cells and px at most
@@ -19,12 +21,13 @@ const SLICES = 30; // a bank's side is drawn in so many slices
 const DARK = 0.22, MIRROR = 0.5; // cells: the darker strip under a side's foot, and how far the mirror image of a wall reaches
 const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 
-function sheet(view, ratio) {
+function sheet(view, ratio, head = 0) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.round((view.width + 2 * MARGIN) * ratio);
-    canvas.height = Math.round(view.height * ratio);
+    const above = Math.round(head * ratio);
+    canvas.height = Math.round(view.height * ratio) + above;
     const ctx = canvas.getContext('2d');
-    ctx.setTransform(ratio, 0, 0, ratio, MARGIN * ratio, 0);
+    ctx.setTransform(ratio, 0, 0, ratio, MARGIN * ratio, above);
     return { canvas, ctx };
 }
 
@@ -105,19 +108,19 @@ function drawnLand(ctx, view, theme, deck, ready) {
 
 /** Sky, hills, the slope behind the water and the water itself. */
 export function paintFar(view, theme, ratio, ready) {
-    const { canvas, ctx } = sheet(view, ratio), painted = landscapeOf(theme, ready);
+    const head = headOf(view), { canvas, ctx } = sheet(view, ratio, head), painted = landscapeOf(theme, ready);
     if (painted) {
         const line = toY(view, WATER) + view.cell;
         ctx.fillStyle = shade(ctx, line, line + view.cell * 3, [theme.river, theme.water[1]]); // before the painted river: its own colour, paler towards the shore in front
         ctx.fillRect(-MARGIN, 0, view.width + 2 * MARGIN, view.height);
-        paintLand(ctx, painted, theme, view, -MARGIN, view.width + MARGIN);
+        paintLand(ctx, painted, theme, view, -MARGIN, view.width + MARGIN, -head);
         return canvas;
     }
     // the far shore of the water, and the low meadow behind it, as the eye sees them (eye.js)
     const { width, height, cell } = view, deck = toY(view, 0), level = horizonOf(view), shore = behindPx(view, 0, toY(view, WATER), GORGE)[1], wide = width + 2 * MARGIN;
     const meadow = (EYE.up - (WATER + MEADOW.up)) * nearOf(GORGE + MEADOW.back), small = nearOf(GORGE);
     ctx.fillStyle = shade(ctx, 0, deck + cell, theme.sky);
-    ctx.fillRect(-MARGIN, 0, wide, height);
+    ctx.fillRect(-MARGIN, -head, wide, height + head);
     drawnLand(ctx, view, theme, deck, ready);
 
     // the slope on the far side of the water, with bushes at its foot
@@ -308,7 +311,7 @@ function bankFront(ctx, view, theme, side, ledge, ready) {
 
 // Under the line where the walls end in the water: their dim mirror image, darker and gone within half a cell, and the foam along the line.
 function mirrored(ctx, canvas, view, theme, rims) {
-    const ratio = ctx.getTransform().a, line = rims[0].at(-1)[1], high = Math.round(view.cell * MIRROR * ratio), at = Math.round(line * ratio);
+    const { a: ratio, f: above } = ctx.getTransform(), line = rims[0].at(-1)[1], high = Math.round(view.cell * MIRROR * ratio), at = Math.round(line * ratio + above);
     const strip = document.createElement('canvas'), into = strip.getContext('2d');
     strip.width = canvas.width;
     strip.height = high;
@@ -364,7 +367,7 @@ function boulder(ctx, view, theme, x, y, ready) {
 
 /** The two banks with trees, pillars and rocks; clear everywhere else. */
 export function paintNear(view, theme, level, ratio, ready) {
-    const { canvas, ctx } = sheet(view, ratio);
+    const { canvas, ctx } = sheet(view, ratio, headOf(view));
     const { cell, width } = view, firm = level.firm ?? [], ledge = (x) => firm.some(([fx, fy]) => fx === x && fy < 0);
     const sides = [[-1, ledge(0)], [1, ledge(view.gap)]], painted = landscapeOf(theme, ready), land = painted?.sheet;
     if (painted) paintBanks(ctx, painted, theme, view, -MARGIN, width + MARGIN, ready);

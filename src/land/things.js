@@ -149,6 +149,7 @@ const INSIDE = {
     thatch: [[[0.24, 0.3], [0.34, 0.76]], [[0.45, 0.28], [0.55, 0.78]], [[0.66, 0.3], [0.76, 0.76]]],
 };
 
+const SHARP = 2; // pixels per px of the pictures in the row of things: enough for a row shown larger in a large window (land.css)
 const BLOCK = [0.12, 0.2, 0.76, 0.66], BLOCK_TILE = 0.5; // of a piece on its picture: left, top, width, height in shares; its tile at half its width, so courses and boards show
 
 /** A piece as a small block of its painted tile, as large as in the land. */
@@ -170,7 +171,7 @@ function tiled(pen, size, image, { fill, rim, tile }) {
 
 /** The place that turns the page of the row: a leaf with its corner turned up, and a dot for every page, the one that lies there filled. */
 export function drawTurn(canvas, page, pages, size = 44) {
-    const pen = canvas.getContext('2d'), sharp = Math.min(window.devicePixelRatio || 1, 2), spot = (u, v) => [u * size, v * size];
+    const pen = canvas.getContext('2d'), sharp = SHARP, spot = (u, v) => [u * size, v * size];
     canvas.width = canvas.height = Math.round(size * sharp);
     pen.scale(sharp, sharp);
     pen.beginPath();
@@ -198,7 +199,7 @@ export function drawTurn(canvas, page, pages, size = 44) {
 
 /** The picture of a tool or a piece (data/land.js) on a canvas of its own: painted as soon as its picture is there. */
 export function pictureOf(name, size = 44) {
-    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), sharp = Math.min(window.devicePixelRatio || 1, 2), spot = (u, v) => [u * size, v * size];
+    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), sharp = SHARP, spot = (u, v) => [u * size, v * size];
     canvas.width = canvas.height = Math.round(size * sharp);
     pen.scale(sharp, sharp);
     if (name === 'hand') hand(pen, spot);
