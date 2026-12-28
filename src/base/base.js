@@ -566,6 +566,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         /** Its ribbon was tapped. -> whether it wears one now */
         async function tie(id) {
             const tied = await keeper.tie(id);
+            if (id === chosen) partner?.set({ ribbon: tied });
             settle();
             answer(id, tied ? RIBBON_TEXT.tied : RIBBON_TEXT.loose);
             partner?.action(tied ? 'happy' : 'nod');

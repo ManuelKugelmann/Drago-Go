@@ -80,21 +80,21 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   in the air has one meaning. Left out of the prototype: the choice of four rideables, the day cycle, best score.
   Measured over 3000 rides each: blind hands (pressing at random, holding, tapping all the time) win 10–13 % of rides, with
   the board and the flip it was 11–14 %; a child who knows the row wins 96–98 % (200 rides a grade), with or without gliding.
-- **Funkenfluss** (`ember`; ember = "Funken", void = "das Grau", "Flusen"): a valley with three lanes. Fluff comes down every
-  lane from a ball of wool that is fast asleep, slowly, and the more the nearer a lane's line is to it; a river of sparks in the
+- **Funkenfluss** (`ember`; ember = "Funken", void = "die Leere"): a valley with three lanes. The void takes light and colour from the
+  land: soft dull violet patches come down every lane, slowly, and the more the nearer a lane's line is to it; a river of sparks in the
   dragon's element flows from a small magic sun up the lane the finger points to. They cancel one for one, and each lane has its
-  own meeting line. A line at the sun: fluff lands on the sun, it gets tired and the river thinner, never by more than half; it
-  wakes when the fluff is pushed away for a moment, and at once with a right gate. A line at the source: the sparks get through
-  and tickle the grey; 160 of them wake it as a star = won, and what got through stays. The gates are a row of two to five
+  own meeting line. A line at the sun: a thin veil hangs round the sun, it gets pale and the river thinner, never by more than half; it
+  shines again when the void is pushed away for a moment, and at once with a right gate. A line at the source: the sparks get through
+  and the light comes back there; 160 of them make a star of it = won, and what got through stays. The sparks are the dragon's magic: a warm heart, its element round it in colour, shape and motion (`SPARK_MAGIC`). The gates are a row of two to five
   sluices across the river, under a beam with the task (`howMany`; language tasks have two or three, sums up to five; a phone narrower than 277 px gets at
   most four). They block the river. Nothing is tapped: the child leads the river into a sluice and holds it there; the sluice fills, and the one that is full
-  first is the answer. Lifting the finger lets it run empty again and the grey holds, so reading is free. New sluices take nothing in their first 0.6 s, and
+  first is the answer. Lifting the finger lets it run empty again and the void holds, so reading is free. New sluices take nothing in their first 0.6 s, and
   nothing from a finger that only rests where it was. Keys 1–5 lead the river to a sluice and hold it. The right gate gives what the valley needs: "Breit!"
   while a lane's line is near the sun or the sun is tired (for 2.4 s the whole river goes up all three lanes at once), "Stark!"
   when all lanes are safe (for 1.5 s a narrow beam with 3.3 times what went in, up the lane the child points to); it also lets
   the river grow for the round; a wrong one gives a trickle and the right one is shown. After 9 sets of gates the round ends
-  kindly. No clock: while gates stand and none is fed the grey only holds, the sun neither tires nor rests and no cloud starts;
-  after 90 s the answer is shown and new gates come, and only after two sets without a touch the round ends. Clouds of fluff
+  kindly. No clock: while gates stand and none is fed the void only holds, the sun neither tires nor rests and no cloud starts;
+  after 90 s the answer is shown and new gates come, and only after two sets without a touch the round ends. Patches of void
   come down one lane now and then. Tasks come from the task engine; maths dragons from grade 2 also get "25 Funken. Wo werden es
   am meisten?" (times against plus). Exactly one gate is right (`src/tasks/oneRight.js`, as in Drachenflug), the test goes
   through everything the data can ask. Rules move packets, the picture strews sparks along them, so a slow phone paints fewer

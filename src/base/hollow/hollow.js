@@ -174,7 +174,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
     // Their pictures one after the other: all at once would hold the page up.
     async function paint(mine) {
         for (const one of stands.values()) {
-            const size = Math.min(SHARP, Math.max(48, Math.round(now.doors[one.room].tall * 1.1 * Math.min(2, window.devicePixelRatio || 1)))), key = `${one.state.look}/${size}`;
+            const size = Math.min(SHARP, Math.max(48, Math.round(now.doors[one.room].tall * 1.1 * Math.min(2, window.devicePixelRatio || 1)))), key = `${one.state.look}/${size}/${one.state.friend.ribbon ?? ''}`;
             if (one.key === key) continue;
             const picture = dragonImage(one.state.friend, size, optionsOf(one.state.resident));
             await stillPainted(picture);

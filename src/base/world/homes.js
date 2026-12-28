@@ -134,7 +134,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
                 const look = { ...one.look, pose: spots[index].nest && one.look.pose === 'stand' ? 'sit' : one.look.pose }; // nobody stands in a nest
                 homes.set(friend.id, home);
                 if (home.spot !== index) home.shown = '';
-                Object.assign(home, { spot: index, now: { ...one, look, key: `${look.mood}/${look.pose}/${friend.growth}/${friend.fed}` } });
+                Object.assign(home, { spot: index, now: { ...one, look, key: `${look.mood}/${look.pose}/${friend.growth}/${friend.fed}/${friend.ribbon ?? ''}` } });
                 home.button.setAttribute('aria-label', label);
                 home.button.classList.toggle('base-asleep', asleep);
                 home.button.classList.toggle('on-floor', asleep && !spots[index].nest);
