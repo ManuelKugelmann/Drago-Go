@@ -138,7 +138,7 @@ function sharpen(scene, canvas) { // how many pixels the picture has
     Object.assign(view, { ratio, row: quality < 1 ? 3 : 2 });
 }
 
-/** The ground without the graphics card, in rows, for when the card was taken away: its pictures are painted once more, and until they are there the card goes on. */
+/** The ground without the graphics card, in rows: its pictures are painted once more, and until they are there the card goes on. */
 function layInRows(scene) {
     scene.again ??= prepareGround(scene.land).then((levels) => {
         scene.levels = lightGround(levels, scene.hour);
@@ -147,12 +147,13 @@ function layInRows(scene) {
     });
 }
 
-/**
- * Slower phones get fewer pixels: call after a stretch of slow frames. -> whether there was something left to give up.
- * The ground stays with the graphics card: every phone the game is made for has one, and in rows it costs the processor many times as much (measured: it made a slow flight slower).
- */
+/** Slower phones get fewer pixels: call after a stretch of slow frames. With the fewest it tries the ground in rows, in case the graphics chip is what is slow. -> whether there was something left to give up */
 export function easeQuality(scene, canvas) {
-    if (scene.quality <= LEAST) return false;
+    if (scene.quality <= LEAST) {
+        if (!scene.surface || scene.again) return false;
+        layInRows(scene);
+        return true;
+    }
     scene.quality = Math.max(LEAST, scene.quality * EASED);
     sharpen(scene, canvas);
     return true;
