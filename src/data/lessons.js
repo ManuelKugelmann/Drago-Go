@@ -6,6 +6,7 @@ export const LESSONS = {
     numberPairs: ['Manche Zahlen gehören zusammen, weil sie genau 10 ergeben: 1 und 9, 2 und 8, 3 und 7, 4 und 6, 5 und 5.', 'Damit geht es auch mit großen Zahlen: 7 und 3 sind 10, also sind 70 und 30 zusammen 100.'],
     plus: ['Plus heißt: Es kommt etwas dazu. Fang mit der größeren Zahl an, dann musst du weniger weiterzählen.', 'Geht es über den Zehner? Fülle erst den Zehner voll und nimm dann den Rest dazu.'],
     minus: ['Minus heißt: Es geht etwas weg. Geh erst zurück bis zum Zehner und nimm dann den Rest weg.', 'Prüfe mit Plus: Ist 15 − 8 = 7? Ja, denn 7 + 8 = 15.'],
+    overTen: ['Geht es über die Zehn? Fülle erst die Zehn voll und nimm dann den Rest dazu: 8 + 5 ist 8 + 2 = 10 und noch 3.', 'Kennst du das Doppelte? Dann ist es leicht: 6 + 6 = 12, also ist 6 + 7 eins mehr.', 'Zurück geht es genauso: 13 − 5 ist erst 13 − 3 = 10, dann gehen noch 2 weg.'],
     times: ['Mal heißt: immer gleich viele. 4 · 3 sind vier Gruppen mit je drei: 3 + 3 + 3 + 3.', 'Tauschen ist erlaubt: 4 · 3 ist so viel wie 3 · 4.', 'Merk dir mal 2, mal 5 und mal 10. Von da ist es nicht weit: 6 · 7 ist 5 · 7 und noch eine 7.'],
     divide: ['Teilen heißt: gerecht verteilen. 12 : 3 fragt: Wie viele bekommt jeder, wenn drei teilen?', 'Das Einmaleins hilft dir: 12 : 3 = 4, weil 4 · 3 = 12.'],
     remainder: ['Manchmal geht es nicht auf. Such die größte Zahl aus der Reihe, die noch hineinpasst.', 'Was übrig bleibt, ist der Rest. Er ist immer kleiner als die Zahl, durch die du teilst.'],

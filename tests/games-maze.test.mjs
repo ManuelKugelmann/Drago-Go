@@ -64,6 +64,7 @@ test('what the class has not had yet is left out, in the first grade of a row on
     const kinds = (list) => new Set(list.flat().flatMap(({ signs }) => signs.map(({ kind }) => kind)));
     assert.ok(!kinds(rounds(2, 60, ['math:times', 'math:divide'])).has('times'));
     assert.ok(rounds(2, 60, ['math:range', 'math:times', 'math:divide']).flat().every(({ signs }) => signs.every(({ to }) => to <= 20)));
+    for (const closed of [['math:range', 'math:overTen'], ['math:overTen']]) assert.ok(rounds(1, 60, closed).flat().every(({ signs }) => signs.every(({ to }) => to <= 10)));
     assert.ok(rounds(5, 60, ['math:negativeSums']).flat().every(({ signs }) => signs.every(({ to }) => to >= 0)));
     assert.ok(!kinds(rounds(5, 60, ['math:power'])).has('square'));
     assert.ok(rounds(7, 60, ['math:negativeTimes']).flat().every(({ signs }) => signs.every(({ by }) => by > 0)));

@@ -11,6 +11,7 @@ export const KIND_NAMES = {
     numberPairs: 'verliebte Zahlen',
     plus: 'Plusrechnen',
     minus: 'Minusrechnen',
+    overTen: 'Rechnen über den Zehner',
     times: 'das Einmaleins',
     divide: 'das Teilen',
     remainder: 'Teilen mit Rest',
@@ -111,6 +112,7 @@ export const KIND_NAMES = {
 export const NOT_ASKED = ['moreWords', 'upperWords'];
 
 export const MATHS_RANGES = {
+    1: 'Plus und Minus bis 20',
     2: 'Plus und Minus bis 100',
     3: 'Plus und Minus bis 1000',
     4: 'Malnehmen wie 40 · 60',

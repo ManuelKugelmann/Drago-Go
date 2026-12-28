@@ -8,20 +8,40 @@ import { divideWhy, minusWhy, pairWhy, plusWhy, restWhy, tensWhy, thousandsWhy, 
 const LARGEST_FACTOR = 10;
 const TEN_THOUSAND = 10_000;
 
-export function plus(random, { max }) {
+/** Two numbers up to 20 whose ones stay below or at the ten: 13 and 4, 10 and 6, 5 and 3. -> [the larger one, the ones added to it] */
+function apartPair(random) {
+    const ones = integer(random, 2, 10), ten = integer(random, 0, 2) ? 10 : 0, first = integer(random, ten ? 0 : 1, ones - 1);
+    return [ten + first, ones - first];
+}
+
+export function plus(random, { max, apart }) {
+    if (apart) {
+        const pair = apartPair(random), [a, b] = integer(random, 0, 3) ? pair : pair.reverse();
+        return typed(`${a} + ${b}`, a + b, plusWhy(a, b));
+    }
     const sum = integer(random, 2, max);
     const a = integer(random, 1, sum - 1);
     return typed(`${a} + ${sum - a}`, sum, plusWhy(a, sum - a));
 }
 
-export function minus(random, { max }) {
+export function minus(random, { max, apart }) {
+    if (apart) {
+        const [left, off] = apartPair(random);
+        return typed(`${left + off} − ${off}`, left, minusWhy(left + off, off));
+    }
     const a = integer(random, 2, max);
     const b = integer(random, 1, a - 1);
     return typed(`${a} − ${b}`, a - b, minusWhy(a, b));
 }
 
+/** Over the ten, there and back: 8 + 5, 13 − 5. */
+export function overTen(random) {
+    const a = integer(random, 2, 9), b = integer(random, 11 - a, 9);
+    return integer(random, 0, 1) ? typed(`${a} + ${b}`, a + b, plusWhy(a, b)) : typed(`${a + b} − ${b}`, a, minusWhy(a + b, b));
+}
+
 // "Verliebte Zahlen": what is there and what is missing to 10, 20, 100 or 1000. Mostly the round number the grade is at home with.
-const WHOLES = [{ to: 20, wholes: [10, 10, 20] }, { to: 100, wholes: [20, 100, 100] }, { to: 1000, wholes: [100, 100, 100, 1000] }];
+const WHOLES = [{ to: 10, wholes: [10] }, { to: 20, wholes: [10, 10, 20] }, { to: 100, wholes: [20, 100, 100] }, { to: 1000, wholes: [100, 100, 100, 1000] }];
 export function numberPairs(random, { max }) {
     const whole = pick(random, WHOLES.find(({ to }) => max <= to).wholes), step = whole / 100 > 1 ? 50 : 1;
     const there = integer(random, 1, whole / step - 1) * step;

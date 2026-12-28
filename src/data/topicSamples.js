@@ -1,7 +1,8 @@
 // A finished example of every topic a school year brings (src/data/topics.js), shown where the game asks how far the class has come: a name alone says little to a child.
 // By the topic's id; what is new again in every year has one for each grade. Short: it stands under the name in one row.
 export const TOPIC_SAMPLES = {
-    'math:range': { 2: '47 + 36 = 83', 3: '460 + 320 = 780', 4: '40 · 60 = 2400' },
+    'math:range': { 1: '13 + 4 = 17', 2: '47 + 36 = 83', 3: '460 + 320 = 780', 4: '40 · 60 = 2400' },
+    'math:overTen': '8 + 5 = 13',
     'math:times': '7 · 8 = 56',
     'math:divide': '42 : 6 = 7',
     'math:money': '2 € 30 ct + 50 ct = 2 € 80 ct',

@@ -44,8 +44,8 @@ test('names without a use are not kept', () => {
     for (const kind of Object.keys(NEW_ITEMS)) assert.ok(LANGUAGE_KINDS[kind].items.some((item) => item.from > 1), `${kind} has no later items`);
 });
 
-test('the first grade of a subject has no topics, Italian none below grade 8', () => {
-    assert.deepEqual(topicsOf(MATHS, 1), []);
+test('the first grade of a language has no topics, Italian none below grade 8; class 1 comes to 20 and then over the ten', () => {
+    assert.deepEqual(topicsOf(MATHS, 1).map(({ id }) => id), ['math:range', 'math:overTen']);
     assert.deepEqual(topicsOf('german', 1), []);
     assert.deepEqual(topicsOf('english', 3), []);
     for (let grade = 1; grade < 8; grade++) assert.deepEqual(topicsOf('italian', grade), []);
@@ -139,7 +139,7 @@ test('a new grade starts with nothing had, an old save with everything', () => {
     assert.deepEqual(closedTopics(fresh), [...allClosed(MATHS, 3), ...allClosed('german', 3), ...allClosed('english', 3), ...allClosed('italian', 3)]);
     assert.deepEqual(closedTopics(allHad(3, 100)), []);
     assert.deepEqual(closedTopics(allHad(6, 100)), []);
-    assert.deepEqual(closedTopics(freshTopics(1, 100)), []);
+    assert.deepEqual(closedTopics(freshTopics(1, 100)), allClosed(MATHS, 1));
 });
 
 test('a stored value for another grade or a broken one starts fresh', () => {
@@ -157,7 +157,7 @@ test('only the subjects the child learns are listed', () => {
     assert.deepEqual(subjects(5, { english: true, italian: false }), [MATHS, 'german', 'english']);
     assert.deepEqual(subjects(5, { english: false, italian: false }), [MATHS, 'german']);
     assert.deepEqual(subjects(8, { english: true, italian: true }), [MATHS, 'german', 'english', 'italian']);
-    assert.deepEqual(topicsFor(1, { english: false, italian: false }), []);
+    assert.deepEqual(subjects(1, { english: false, italian: false }), [MATHS]);
 });
 
 test('questions: one every few days, the subjects take turns, "Noch nicht" rests', () => {

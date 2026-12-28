@@ -153,6 +153,17 @@ test('grades 1 to 3 stay in their number range and type every answer but the rem
     assert.ok(tasks(3).some((task) => Number(task.answer) > 100));
 });
 
+test('class 1 reckons to 10 first, then to 20 without going over the ten, then over it', () => {
+    const asked = (closed) => { const random = seeded(11); return Array.from({ length: 500 }, () => newTask({ subject: 'maths', grade: 1, random, closed })); };
+    const numbers = ({ question, answer }) => [...question.matchAll(/\d+/g)].map(Number).concat(Number(answer));
+    const over = ({ question, answer }) => { const [a, b] = numbers({ question, answer }); return question.includes('−') ? a > 10 && a % 10 > 0 && a % 10 < b % 10 : !question.includes('?') && (a % 10) + (b % 10) > 10; };
+    assert.ok(asked(['math:range', 'math:overTen']).every((task) => Math.max(...numbers(task)) <= 10));
+    const apart = asked(['math:overTen']);
+    assert.ok(apart.some((task) => Math.max(...numbers(task)) > 10) && !apart.some(over), apart.find(over)?.question);
+    const all = asked([]);
+    assert.ok(all.some(over) && all.filter(({ chapter }) => chapter === 'math:overTen').every(over));
+});
+
 test('times tables and plus/minus stay the larger part in grades 2 to 4', () => {
     for (const grade of [2, 3, 4]) {
         const all = tasks(grade, 1000);

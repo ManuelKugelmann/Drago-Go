@@ -10,7 +10,7 @@
 const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => from + index * step);
 
 export const MAZE_BY_GRADE = [
-    { from: 1, steps: [1, 1, 1, 2, 1, 2, 2, 2], lowest: 1, highest: 20, kinds: { plus: 1, minus: 1 }, plus: range(1, 9), minus: range(1, 9) },
+    { from: 1, steps: [1, 1, 1, 2, 1, 2, 2, 2], lowest: 1, highest: 20, kinds: { plus: 1, minus: 1 }, plus: range(1, 9), minus: range(1, 9), without: { 'math:range': { highest: 10 }, 'math:overTen': { highest: 10 } } },
     {
         from: 2, steps: [1, 2, 2, 2, 2, 2, 2, 3], lowest: 2, highest: 100, kinds: { plus: 2, minus: 2, times: 3, divide: 1 },
         plus: [...range(2, 9), 10, 20, 30], minus: [...range(2, 9), 10, 20, 30], rows: [2, 5, 10],

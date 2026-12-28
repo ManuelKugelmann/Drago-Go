@@ -41,7 +41,7 @@ const wayOf = ({ question }) => question.replace(/\d+/g, '#');
 function mathsRows(kind, seed) {
     const rows = MATHS_BY_GRADE.flatMap((level, at) => {
         if (!(kind in level.kinds)) return [];
-        const random = seeded(seed ^ hashText(kind)), ways = new Map(), grades = GRADES.filter((grade) => level.from <= grade && grade < (MATHS_BY_GRADE[at + 1]?.from ?? Infinity));
+        const random = seeded(seed ^ hashText(kind)), ways = new Map(), grades = level.from ? GRADES.filter((grade) => level.from <= grade && grade < (MATHS_BY_GRADE[at + 1]?.from ?? Infinity)) : [1];
         for (let n = 0; n < DRAWS; n++) {
             const task = MATHS_GENERATORS[kind](random, level), way = wayOf(task);
             if (!ways.has(way)) ways.set(way, new Map());
