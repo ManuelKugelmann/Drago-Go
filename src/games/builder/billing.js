@@ -37,7 +37,7 @@ export function createBilling({ model, say, sound, changed, depart }) {
         id: () => `${BILL} ${now().key}`,
         sum: () => now().sum,
         question() {
-            const bill = now(), { wood, rope } = model.bill.costs, cents = Boolean(wood % 100 || rope % 100);
+            const bill = now(), { wood, rope, steel } = model.bill.costs, cents = Boolean(wood % 100 || rope % 100 || (model.site.level.steel && steel % 100));
             if (model.bill.told === bill.key) queueMicrotask(settle);
             return {
                 text: `${TEXT.bill}\n${bill.sum}`, answers: [bill.answer], right: 0, key: `builder ${bill.solved}`, how: bill.how, typed: true,

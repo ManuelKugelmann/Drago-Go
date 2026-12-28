@@ -11,21 +11,21 @@ import { partsFor } from './parts.js';
 import { cellsBetween, pieceText } from './budget.js';
 import { drawPile, drawPrices, drawStock } from './pile.js';
 import { drawSign } from './sign.js';
-import { drawDeck, drawJoint, drawPlank, drawRope, drawShade, drawStrut, drawTag, tagHalf, tagHigh } from './timber.js';
+import { drawDeck, drawGirder, drawJoint, drawPlank, drawRope, drawShade, drawStrut, drawTag, tagHalf, tagHigh } from './timber.js';
 import { GOLD, INK, TIMBER } from './themes.js';
 import { sharpnessOf } from '../zoom.js';
 import { inHour } from '../hour.js';
 import { hexInHour } from '../hour-colour.js';
 import { cellX, toX, toY } from './view.js';
 import { ROAD, behindPx, flatAt, horizonOf, nearOf } from './eye.js';
-import { REACH, laidPlanks, openings, slotFor, strutFault } from './site.js';
+import { REACH, ROPE, STEEL, laidPlanks, madeOf, openings, reachOf, slotFor, strutFault } from './site.js';
 
 const TAG = 14; // px of the writing under a plank that lies
 
 const SHOWN = 0.13, SOFT = 0.011; // a joint gives by hundredths of a cell; the picture shows it larger, up to SHOWN cells more
 const CLOSER = 0.09; // how much nearer the camera comes during the drive; the far land comes a third of that
 const LOWER = 0.42; // share of the room of the pile the picture sinks into while the pile is away
-const ROPE = 0.42; // as thick as a strut
+const THIN = 0.42; // a rope, as thick as a strut
 // Where the price of a piece hangs, of its length from the deck (prices()). Under the deck hang the planks' tags. PRICE_BEYOND: px from its far joint.
 const PRICE_ABOVE = [0.5, 0.3, 0.72], PRICE_BELOW = [0.66, 0.82, 0.5], PRICE_BEYOND = 20, PRICE_SHORT = 24; // PRICE_SHORT: px of a cell under which a price is too wide for its piece
 const NEAR_BEND = 0.24; // cells the middle of a bar bends out at full load
@@ -135,25 +135,26 @@ function water(ctx, scene) {
 function eachBar(scene, model, draw) {
     const { view } = scene, { run, site, tint } = model;
     if (run) {
-        const { nodes, bars } = run.truss;
+        const { nodes, bars } = run.truss, made = new Map(site.struts.map((strut) => [strut.id, strut.of]));
         for (const bar of bars) {
             const p = nodes[bar.a], q = nodes[bar.b];
             const ax = shownAt(p.x0, p.x), ay = shownAt(p.y0, p.y), bx = shownAt(q.x0, q.x), by = shownAt(q.y0, q.y);
             // a rope that is pushed together hangs down by what it is too long
             const bend = bar.slack ? Math.sqrt(Math.max(0, bar.rest ** 2 - (bx - ax) ** 2 - (by - ay) ** 2)) * 0.4 : bar.loose ? 0 : bar.kind === 'plank' ? bar.bend * 0.09 : Math.max(0, -bar.force) * 0.05;
-            draw(bar.kind, toX(view, ax), toY(view, ay), toX(view, bx), toY(view, by), Math.min(bar.slack ? 1 : NEAR_BEND, bend) * view.cell, bar.loose ? 0.25 : bar.load, bar.id, Boolean(bar.slack));
+            draw(bar.kind, toX(view, ax), toY(view, ay), toX(view, bx), toY(view, by), Math.min(bar.slack ? 1 : NEAR_BEND, bend) * view.cell, bar.loose ? 0.25 : bar.load, bar.id, made.get(bar.id));
         }
         return;
     }
     for (const plank of laidPlanks(site)) draw('plank', toX(view, plank.at), toY(view, 0), toX(view, plank.at + plank.cells), toY(view, 0), 0, (tint?.[`p${plank.id}`] ?? 0) * 0.5, `p${plank.id}`);
     for (const strut of site.struts) {
         const [ax, ay] = strut.a.split(',').map(Number), [bx, by] = strut.b.split(',').map(Number);
-        draw('strut', toX(view, ax), toY(view, ay), toX(view, bx), toY(view, by), 0, (tint?.[strut.id] ?? 0) * 0.9, strut.id, Boolean(strut.of));
+        draw('strut', toX(view, ax), toY(view, ay), toX(view, bx), toY(view, by), 0, (tint?.[strut.id] ?? 0) * 0.9, strut.id, strut.of);
     }
 }
 
 // Within a budget every piece carries what it costs, as long as it is being built: on the piece, at the first of its places where no other
 // tag hangs (hung: [{ x, y, half }], the planks' tags) and the finger that shows a tap does not lie; the last place is beyond its far end.
+// Where all of these are taken (a small site, two pieces to one rock) it hangs at the nearest free place around its far end, away from the deck.
 // The longest pieces choose first. No price hangs over the banks, where the dragon stands.
 function prices(ctx, scene, model, hung) {
     const { view } = scene, level = toY(view, 0), high = tagHigh(TAG) / 2, pieces = [];
@@ -166,7 +167,10 @@ function prices(ctx, scene, model, hung) {
         // two tags may touch at their sides; none hangs up into what stands over the site
         const free = ({ x, y }) => y - high >= view.top && !taken.some((tag) => Math.abs(tag.x - x) < tag.half + half - 2 && Math.abs(tag.y - y) < (tag.high ?? high) + high + 2);
         const places = [...(fy > level ? PRICE_BELOW : PRICE_ABOVE), 1 + (high + PRICE_BEYOND) / long].map((at) => ({ x: Math.max(left, Math.min(right, nx + (fx - nx) * at)), y: ny + (fy - ny) * at, half }));
-        const place = places.find(free) ?? places[0];
+        const away = fy > level ? 1 : -1, within = (x) => Math.max(left, Math.min(right, x));
+        const around = [1, 2].flatMap((rows) => [0, 1, -1, 2, -2].map((columns) => ({ x: within(fx + columns * (2 * half + 2)), y: fy + away * rows * (2 * high + 2), half })))
+            .filter(({ y }) => y + high <= view.panel.top - 2);
+        const place = places.find(free) ?? around.find(free) ?? places[0];
         drawTag(ctx, text, place.x, place.y, TAG);
         taken.push(place);
     }
@@ -176,19 +180,19 @@ function bridge(ctx, scene, model, front) {
     const { view } = scene, { cell } = view, thick = Math.max(6.5, cell * 0.27), deck = Math.max(9, cell * 0.36);
     if (!front) { // the far side of the bridge, as the eye sees it (eye.js): nearer to the middle of the horizon, and smaller
         const small = nearOf(ROAD);
-        eachBar(scene, model, (kind, ax, ay, bx, by, bow, load, id, rope) => {
-            const low = kind === 'plank' ? deck / 2 : 0, [fx, fy] = behindPx(view, ax, ay + low, ROAD), [gx, gy] = behindPx(view, bx, by + low, ROAD);
-            drawShade(ctx, fx, fy, gx, gy, (kind === 'plank' ? deck : rope ? thick * ROPE : thick) * small, rope ? 0 : bow * small);
+        eachBar(scene, model, (kind, ax, ay, bx, by, bow, load, id, of) => {
+            const rope = of === ROPE, low = kind === 'plank' ? deck / 2 : 0, [fx, fy] = behindPx(view, ax, ay + low, ROAD), [gx, gy] = behindPx(view, bx, by + low, ROAD);
+            drawShade(ctx, fx, fy, gx, gy, (kind === 'plank' ? deck : rope ? thick * THIN : thick) * small, rope ? 0 : bow * small);
         });
         eachBar(scene, model, (kind, ax, ay, bx, by, bow, load, id) => { // the top of the deck: a narrow band up to its far edge
             if (kind === 'plank') drawDeck(ctx, ax, ay, bx, by, bow, model.site.planks[Number(id.slice(1))].cells, (x, y) => behindPx(view, x, y, ROAD));
         });
         return;
     }
-    eachBar(scene, model, (kind, ax, ay, bx, by, bow, load, id, rope) => {
+    eachBar(scene, model, (kind, ax, ay, bx, by, bow, load, id, of) => {
         if (kind !== 'strut') return;
-        if (rope) drawRope(ctx, ax, ay, bx, by, thick * ROPE, bow + 1.5, load);
-        else drawStrut(ctx, ax, ay, bx, by, thick, bow, load);
+        if (of === ROPE) drawRope(ctx, ax, ay, bx, by, thick * THIN, bow + 1.5, load);
+        else (of === STEEL ? drawGirder : drawStrut)(ctx, ax, ay, bx, by, thick, bow, load);
     });
     const tags = [];
     eachBar(scene, model, (kind, ax, ay, bx, by, bow, load, id) => {
@@ -293,18 +297,19 @@ function hand(ctx, scene, model) {
     if (drag.to) {
         const end = placeOf(view, drag.to), fits = !strutFault(site, from, drag.to);
         if (fits) {
+            const steel = madeOf(site, from, drag.to) === STEEL; // beyond the reach of wood it is a girder, and costs as one
             ctx.globalAlpha = 0.8;
-            drawStrut(ctx, start.x, start.y, end.x, end.y, Math.max(6.5, view.cell * 0.27), 0, 0);
+            (steel ? drawGirder : drawStrut)(ctx, start.x, start.y, end.x, end.y, Math.max(6.5, view.cell * 0.27), 0, 0);
             ctx.globalAlpha = 1;
             ring(ctx, end.x, end.y, 24, GOLD, 4);
             // within a budget: what the piece would cost, while it is being drawn, over the finger: so many cells, each so much
-            if (model.costs) drawTag(ctx, pieceText({ cells: cellsBetween(site, from, drag.to), each: model.costs.wood }), (start.x + end.x) / 2, (start.y + end.y) / 2 - 30, TAG);
+            if (model.costs) drawTag(ctx, pieceText({ cells: cellsBetween(site, from, drag.to), each: steel ? model.costs.steel : model.costs.wood }), (start.x + end.x) / 2, (start.y + end.y) / 2 - 30, TAG);
         }
         else dashed(ctx, start.x, start.y, end.x, end.y, '#e4572e', 5);
         return;
     }
-    const far = Math.hypot(drag.x - start.x, drag.y - start.y) > REACH * view.cell;
-    dashed(ctx, start.x, start.y, drag.x, drag.y, far ? '#e4572e' : '#fff3d6', 5);
+    const long = Math.hypot(drag.x - start.x, drag.y - start.y) / view.cell; // red: so long is nothing; grey: only steel is
+    dashed(ctx, start.x, start.y, drag.x, drag.y, long > reachOf(site) ? '#e4572e' : long > REACH ? '#c3d2dd' : '#fff3d6', 5);
 }
 
 // Shows a way of the finger from one place to another, again and again, until the child has done it.

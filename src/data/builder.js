@@ -161,6 +161,7 @@ export const BUILDER_TEXT = {
     closed: (gap) => `Genau ${gap}, das passt! Jetzt die Balken!`,
     braced: (gap) => `Genau ${gap}, das passt! Die Balken stehen schon. Los!`, // a round whose struts are not the child's work
     joined: 'Der Balken sitzt!',
+    girder: 'Das ist Stahl! Er reicht weit, kostet aber mehr.',
     taken: 'Weg ist er. Du kannst ihn neu setzen.',
     again: 'Da ist deine Brücke wieder. Bau weiter!',
     long: (sum, gap) => `${sum}. Das ist mehr als ${gap}!`,
@@ -182,7 +183,7 @@ export const BUILDER_TEXT = {
     // a bridge within a budget: what its struts cost is worked out before the drive
     billHow: (steps) => steps.map((step) => `${step}.`).join('\n'),
     purse: (money) => `Geld: ${money}`, // on the board
-    budget: (gap, money) => `Genau ${gap}, das passt! Für Balken und Seile hast du ${money}.`,
+    budget: (gap, money, steel) => `Genau ${gap}, das passt! Für ${steel ? 'Holz und Stahl' : 'Balken und Seile'} hast du ${money}.`,
     bill: 'Was kostet das zusammen?',
     billFirst: 'Erst rechnen: Was kostet das zusammen?',
     afford: (total, left) => (left ? `${total}! ${left} bleiben übrig.` : `${total}! Genau so viel hast du.`),

@@ -65,6 +65,35 @@ export function drawRope(ctx, ax, ay, bx, by, thick, sag, load) {
     ctx.setLineDash([]);
 }
 
+const STEEL = { main: '#7b8d9c', light: '#c6d3dc', dark: '#4c5b68', line: lineTone('#3c4752', 0.25) };
+
+/** A girder of steel from a to b: grey with two flanges and a row of rivets; it turns red under load as wood does. bow, load: as drawStrut. */
+export function drawGirder(ctx, ax, ay, bx, by, thick, bow, load) {
+    ctx.lineCap = 'round';
+    curve(ctx, ax, ay, bx, by, bow);
+    if (load > 0.72) { ctx.strokeStyle = `rgb(255 120 70 / ${(load - 0.72) * 1.6})`; ctx.lineWidth = thick + 13; ctx.stroke(); }
+    ctx.strokeStyle = STEEL.line;
+    ctx.lineWidth = thick + 2.8;
+    ctx.stroke();
+    ctx.strokeStyle = load > 0.5 ? strain(load).main : STEEL.main;
+    ctx.lineWidth = thick;
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.lineWidth = thick * 0.22;
+    for (const [colour, shift] of [[STEEL.light, -thick * 0.36], [STEEL.dark, thick * 0.36]]) {
+        ctx.strokeStyle = colour;
+        curve(ctx, ax, ay, bx, by, bow, shift);
+        ctx.stroke();
+    }
+    ctx.lineCap = 'round'; // rivets: dots along its middle
+    ctx.setLineDash([0.01, thick * 1.5]);
+    ctx.lineWidth = thick * 0.2;
+    ctx.strokeStyle = STEEL.dark;
+    curve(ctx, ax, ay, bx, by, bow);
+    ctx.stroke();
+    ctx.setLineDash([]);
+}
+
 /** The far side of the bridge: the same beam in the shade, without an outline. */
 export function drawShade(ctx, ax, ay, bx, by, thick, bow) {
     ctx.lineCap = 'round';

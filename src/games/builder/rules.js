@@ -61,12 +61,12 @@ export const sellsSteel = (grade, built) => gradeNumber(grade) >= BUILDER_BUDGET
 
 /**
  * The bridges of a round within a budget: of its own levels, whatever the grade, the easier first. pieces: struts such a bridge has at the most.
- * steel: it is sold in this round; then the last bridge is one where the rock lies out of wood's reach, and on the others a girder may go as far, too.
+ * steel: it is sold in this round; then the last bridge is one where the rock lies out of wood's reach (only there a girder can be set: level.steel).
  */
 export function budgetRound({ random, pieces, fresh = null, bridges = BRIDGES, steel = false }) {
     const { levels, far } = BUILDER_BUDGET, take = (ids, count) => (fresh ? fresh.take(random, ids, count) : shuffled(random, ids).slice(0, count));
     const near = take(levels, bridges - (steel ? 1 : 0)).sort((a, b) => levels.indexOf(a) - levels.indexOf(b));
-    return [...near, ...(steel ? take(far, 1) : [])].map((id) => { const level = levelOf(id); return { ...level, pile: pick(random, pilesOf(level)), room: pieces, ...(steel ? { steel: true } : {}) }; });
+    return [...near, ...(steel ? take(far, 1) : [])].map((id) => { const level = levelOf(id); return { ...level, pile: pick(random, pilesOf(level)), room: pieces }; });
 }
 
 const unitOf = (site) => site.planks[0].value / site.planks[0].cells;

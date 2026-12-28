@@ -6,7 +6,7 @@ import { LEVELS } from '../src/data/builder.js';
 import { createBilling, isBill } from '../src/games/builder/billing.js';
 import { billFor, budgetOf, costsFor, money } from '../src/games/builder/budget.js';
 import { brace } from '../src/games/builder/hint.js';
-import { join, takeStrut } from '../src/games/builder/site.js';
+import { STEEL, join, takeStrut } from '../src/games/builder/site.js';
 import { decked, decksOf, strutPairs } from './builder-static.mjs';
 
 function setUp(grade, struts = null) {
@@ -93,4 +93,19 @@ test('one piece at a euro a cell says its price itself: nothing is asked, nothin
     assert.match(cents.billing.question().answers[0], /^\d+(,\d\d)?$/);
     const none = setUp(3, 0);
     assert.equal(none.billing.due(), null, 'nothing was bought');
+});
+
+test('where the rock lies far: the bill has a girder in it and is one of products, and it can always be paid, since nothing more can be set than the hint does', () => {
+    const plain = LEVELS.find(({ id }) => id === 'ledge'), level = { ...plain, room: 4 }, costs = costsFor(3);
+    const ids = [...decksOf(plain).values()].find((deck) => { const tried = decked(level, deck); brace(tried); return tried.struts.some((strut) => strut.of === STEEL); });
+    const site = decked(level, ids);
+    brace(site);
+    const budget = budgetOf(site, costs), heard = [], model = { site, bill: { costs, budget, paid: null, done: false, missed: false, told: null } };
+    const billing = createBilling({ model, say: (line) => heard.push(line), sound() {}, changed() {}, depart: (line) => heard.push(`off: ${line}`) });
+    const asked = billing.question();
+    assert.ok(asked.text.includes(`· ${money(costs.steel)}`) && asked.typed && asked.chapter === 'math:times', asked.text);
+    billing.settle();
+    assert.ok(heard[0].startsWith('off: '), 'the bridge of the hint can be paid');
+    assert.equal(strutPairs(site).length, 0, 'one rock and two joints: no dearer bridge than this one');
+    assert.ok(billFor(site, costs).total <= budget);
 });

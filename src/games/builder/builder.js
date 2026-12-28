@@ -18,11 +18,11 @@ import { attachInput } from './input.js';
 import { dragonSize } from './harness.js';
 import { PLACES, followerLoads, fullText, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from './load.js';
 import { dress, lookFor } from './planks.js';
-import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, budgetRound, crossingFor, isNovel, roundFor, tallyOf, workFor } from './rules.js';
+import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, budgetRound, crossingFor, isNovel, roundFor, sellsSteel, tallyOf, workFor } from './rules.js';
 import { allThere } from './art.js';
 import { burst, createScene, drawScene, isPainted, isStripping, layoutScene, restrip } from './scene.js';
 import { fitSign } from './sign.js';
-import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, strutsLeft, takePlank, takeStrut, turnStrut } from './site.js';
+import { ROPE, STEEL, WOOD, createSite, isClosed, join, joints, laidPlanks, lay, madeOf, openings, strutFault, strutsLeft, takePlank, takeStrut, turnStrut } from './site.js';
 import { placeOf, themeFor } from './themes.js';
 import { APART, LEAD, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
 import { weightFor } from './weight.js';
@@ -59,7 +59,7 @@ export function start(stage, context) {
 
 function newRound({ friend, grade, random, fresh }, built) {
     const crossing = crossingFor(built), { subject } = friend, closed = closedTopics(), work = workFor(built, canBill(grade, closed)); // work: what a cart round asks (rules.js)
-    const levels = work === 'budget' ? budgetRound({ random, fresh, pieces: piecesFor(grade) }) : roundFor({ grade, built, random, fresh, bridges: bridgesFor(crossing) });
+    const levels = work === 'budget' ? budgetRound({ random, fresh, pieces: piecesFor(grade), steel: sellsSteel(grade, built) }) : roundFor({ grade, built, random, fresh, bridges: bridgesFor(crossing) });
     const shift = integer(random, 0, 5); // which way of writing and load a round begins with; its bridges take turns from there
     // what the trains of this round carry, the heaviest first: a lighter one then gets a smaller number
     const weights = [];
@@ -251,8 +251,8 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
         // a bridge that is braced without the child shows no knot to tie something to
         model.joints = joints(site).filter((joint) => braces() || joint.kind !== 'free' || site.struts.some((strut) => strut.a === joint.key || strut.b === joint.key));
         model.dock = docked() ? { loaded: cargo.loaded, items: cargo.items } : null;
-        // within a budget every piece says what it costs, and what a cell of wood and of rope costs lies beside the pile
-        model.costs = bill && isClosed(site) ? { wood: bill.costs.wood, each: [money(bill.costs.wood), money(bill.costs.rope)], pieces: Object.fromEntries(piecesOf(site, bill.costs).map((piece) => [piece.id, { full: pieceText(piece), short: piece.each === 100 ? pieceText(piece) : String(piece.cells) }])) } : null;
+        // within a budget every piece says what it costs, and what a cell of wood and of rope costs lies beside the pile, of steel too where it is sold
+        model.costs = bill && isClosed(site) ? { wood: bill.costs.wood, steel: bill.costs.steel, each: [WOOD, ROPE, ...(site.level.steel ? [STEEL] : [])].map((of) => ({ of, text: money(bill.costs[of]) })), pieces: Object.fromEntries(piecesOf(site, bill.costs).map((piece) => [piece.id, { full: pieceText(piece), short: piece.each === 100 ? pieceText(piece) : String(piece.cells) }])) } : null;
         model.stock = !weight ? null : bracing() ? strutsLeft(site) : 0; // struts are there once the train is reckoned; none to count where the bridge braces itself
         model.heap = cargo ? [...cargo.aboard, ...cargo.items.filter((_, place) => cargo.loaded[place]).map(({ kind }) => kind)] : model.freight;
         // the tag on the wagon: how much is in it already, a number to read; once the load is right or the train reckoned, how much it carries
@@ -328,7 +328,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
                 emit('builder:plank');
                 if (!braces() && isClosed(site)) { brace(site); emit('builder:strut'); }
                 edited();
-                if (isClosed(site)) say(model.bill ? TEXT.budget(gapText(site), money(model.bill.budget)) : (weighing() ? TEXT.reckon : model.weight ? TEXT.closed : TEXT.braced)(gapText(site)));
+                if (isClosed(site)) say(model.bill ? TEXT.budget(gapText(site), money(model.bill.budget), site.level.steel) : (weighing() ? TEXT.reckon : model.weight ? TEXT.closed : TEXT.braced)(gapText(site)));
                 else if (leadsOn(site)) say(equation(site));
                 else { miss(missed, step); say(TEXT.stuck); }
             } else {
@@ -348,7 +348,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
             join(site, from, to);
             emit('builder:strut');
             edited();
-            say(TEXT.joined);
+            say(madeOf(site, from, to) === STEEL ? TEXT.girder : TEXT.joined);
             guideOn();
         },
         pick(key) {

@@ -911,7 +911,7 @@ test('steel is sold from grade 2 on, once the round about ropes is over; then th
         const round = budgetRound({ random: seeded(seed), pieces: 4, steel: true }), ids = round.map(({ id }) => id);
         assert.equal(round.length, BRIDGES);
         assert.ok(BUILDER_BUDGET.levels.includes(ids[0]) && BUILDER_BUDGET.far.includes(ids[1]), String(ids));
-        assert.ok(round.every((level) => level.steel && level.room === 4 && pilesOf(levelOf(level.id)).includes(level.pile)));
+        assert.ok(!round[0].steel && round[1].steel && round.every((level) => level.room === 4 && pilesOf(levelOf(level.id)).includes(level.pile)));
         last.add(ids[1]);
         assert.ok(budgetRound({ random: seeded(seed), pieces: 4 }).every((level) => !level.steel && BUILDER_BUDGET.levels.includes(level.id)));
     }
