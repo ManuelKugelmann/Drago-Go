@@ -24,11 +24,11 @@ export function throwBerry(screen, from, stand, thing) {
     return flyBerry(screen, from, { x: box.left + box.width * PLATE.x, y: box.top + box.height * PLATE.y }, { thing });
 }
 
-/** A berry flies over the screen in a bow, from and to: { x, y }. delay: ms before it sets off; thing: what it is (things.js). Resolves when it has landed. */
-export async function flyBerry(screen, from, to, { delay = 0, thing = 'berry' } = {}) {
+/** A berry flies over the screen in a bow, from and to: { x, y }. delay: ms before it sets off; thing: what it is (things.js), or picture: the element that flies. Resolves when it has landed. */
+export async function flyBerry(screen, from, to, { delay = 0, thing = 'berry', picture = null } = {}) {
     if (calm()) return;
     const berry = element('span', 'base-carried');
-    berry.innerHTML = thingSvg(thing);
+    if (picture) berry.append(picture); else berry.innerHTML = thingSvg(thing);
     berry.style.left = `${from.x}px`;
     berry.style.top = `${from.y}px`;
     screen.append(berry);

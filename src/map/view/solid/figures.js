@@ -146,7 +146,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
         walking: () => [...all].some((one) => one.seen && one.stroll?.goes),
         /**
          * element: the button. x, y: its place in the frame. look: { kind: 'dragon', dragon, canvas }, { kind: 'bait', canvas, from: { x, y } on the page if it is thrown there from the hand, then(): it lies there },
-         * { kind: 'door', canvas: what is seen in the portal, ready: it is painted, turn: how it sways } or { kind: 'bush' | 'lure' }. */
+         * { kind: 'door', canvas: what is seen in the portal, ready: it is painted, turn: how it sways }, { kind: 'find', canvas, ready, again(): draws it as it is now } or { kind: 'bush' | 'lure' }. */
         add(element, x, y, look) {
             const one = { element, x, y, home: [x, y], kind: look.kind, near: false, resting: false, start: Math.random() * 3, facing: 1, view: 'side', heads: Math.random() * 6 };
             hits.append(element);
@@ -173,8 +173,11 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
             all.add(one);
             if (!one.mesh) replant();
             return {
-                set({ near = one.near, resting = one.resting }) {
+                /** state: what it looks like now; with another one a find is drawn anew. */
+                set({ near = one.near, resting = one.resting, state = one.state }) {
                     const changed = resting !== one.resting;
+                    if (one.state !== undefined && state !== one.state) look.again().then(() => { one.still.needsUpdate = true; onChange(); });
+                    one.state = state;
                     one.near = near;
                     one.resting = resting;
                     if (changed && !one.mesh) replant();
@@ -256,7 +259,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                     one.mesh.scale.setScalar(one.tall * share);
                     const { bounce, open, seen: there } = one.mesh.material.uniforms, t = seconds + one.start;
                     if (one.door) open.value += ((one.resting ? OPEN.asleep : one.near ? OPEN.near : OPEN.far) - open.value) * (still ? 1 : 1 - Math.exp(-dt / OPEN.seconds));
-                    const goes = one.stroll?.goes, hop = (goes ? !up && !one.walking && !one.body && !one.thrown : one.near && !one.door) ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
+                    const goes = one.stroll?.goes, hop = (goes ? !up && !one.walking && !one.body && !one.thrown : one.near && one.kind === 'dragon') ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
                     one.hop = 0.1 * hop + up / (one.tall * share);
                     bounce?.value.set(1 + 0.05 * hop + (one.kind === 'dragon' ? 0.015 * Math.sin(t * 1.85) : 0), 0.1 * hop);
                     if (away < GONE_M || away > BACK_M) one.gone = away < GONE_M && !one.thrown;

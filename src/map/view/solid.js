@@ -7,7 +7,7 @@
 //   pois()                 points of interest around: [{ lat, lon, class, subclass, rank }]; null while still loading
 //   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), remove() }, and for a dragon
 //                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), settled(), come(spot, seed, nth, then, how) (curious.js), drop(kind): this strip is not needed any more, hush(): only the still picture is left, place(): where it is now
-//                          look: { kind: 'dragon', dragon, canvas }, { kind: 'bait', canvas, from, then } or { kind: 'bush' | 'lure' }; element: the button that follows it
+//                          look: { kind: 'dragon', dragon, canvas }, { kind: 'bait', canvas, from, then }, { kind: 'find', … } or { kind: 'bush' | 'lure' }; element: the button that follows it
 //   center(place, walks)   the child is here now; the view travels along, and turns to its way if it walks
 //   reach(metres)          the circle around the child
 //   turn(dx, dy)           a finger went this far: the view turns around the child and tilts

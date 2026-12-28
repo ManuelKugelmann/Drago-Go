@@ -2,8 +2,9 @@
 // - Meeting points (bus stops, stations, playgrounds) attract extra dragons.
 // - Towers attract dragons of the sky.
 // - Other points of interest are berry bushes: the child picks up food for the dragons there.
-// - At some a portal floats, behind which a game waits (doors.js).
+// - At some a portal floats, behind which a game waits (doors.js); in the hollow world stone, crystal, wood and grass are found at others (finds.js).
 import { TOWERS } from '../data/skyDragons.js';
+import { FIND_CLASS } from './finds.js';
 import { distanceMeters, offset } from './geo.js';
 import { DURATION_MS, hash } from './spawn.js';
 
@@ -11,14 +12,15 @@ const LURE_CLASSES = new Set(['bus', 'railway', 'playground']);
 const LURE_SUBCLASSES = new Set(['bus_stop', 'bus_station', 'tram_stop', 'station', 'halt', 'subway', 'playground']);
 
 /** Places of one kind closer together than this are merged into one, so the map does not fill up. */
-export const PLACE_GRID_M = { bush: 160, lure: 90, tower: 200, door: 420 };
+export const PLACE_GRID_M = { bush: 160, lure: 90, tower: 200, door: 420, find: 90 };
 /** On either side of the line between two fields of that grid there may be one: only the more important one stays if they are closer than this share of a field. */
 const APART = 0.25;
 /** A berry bush can be picked again after this long. */
 export const BUSH_REST_MS = 5 * 60 * 1000;
 
-/** 'lure' for a meeting point, 'bush' for any other point of interest. */
+/** 'lure' for a meeting point, 'bush' for any other point of interest where nothing else is found. */
 export function placeKind(poi) {
+    if (poi.class === FIND_CLASS) return null;
     return LURE_CLASSES.has(poi.class) || LURE_SUBCLASSES.has(poi.subclass) ? 'lure' : 'bush';
 }
 
@@ -30,7 +32,7 @@ const quant = (degrees) => Math.round(degrees * 1e5);
 /**
  * pois: [{ lat, lon, class, subclass, rank }] from the map (duplicates allowed).
  * -> [{ key, kind, lat, lon, class, subclass, distance }] within radius of center, at most one of each kind per grid cell
- * (the most important one) and none beside another, nearest first. kindOf: placeKind, towerKind or doorKind.
+ * (the most important one) and none beside another, nearest first. kindOf: placeKind, towerKind, doorKind or findKind.
  */
 export function placesAround(pois, center, radius, kindOf = placeKind) {
     const shrink = Math.cos(((Math.floor(center.lat) + 0.5) * Math.PI) / 180);

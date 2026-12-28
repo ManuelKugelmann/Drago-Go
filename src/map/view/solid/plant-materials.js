@@ -60,18 +60,18 @@ export function plantMaterial(sheet, side) {
         vertexShader: `attribute vec4 spot; uniform vec3 sunny; uniform vec2 right; uniform float time; varying vec2 vUv; varying float vThere; varying vec3 vTone; varying vec4 vPetals; varying float vThrough; ${SIDED} ${FAR} ${LAND} ${UPRIGHT} ${WIND} ${COMING} ${OPEN} ${CHANCE} ${TONE} ${OWN} ${AGAINST()}
             const vec3 roses[${PETALS.roses.length}] = ${list(PETALS.roses)}, bells[${PETALS.bells.length}] = ${list(PETALS.bells)};
             void main() { float treeM = spot.z * stoop(spot.xy);
-                float sway = wind(spot.xy) * position.y, tall = treeM * coming(spot);
+                float sway = spot.w > ${CELLS.cactus}.0 - 0.5 ? 0.0 : wind(spot.xy) * position.y, tall = treeM * coming(spot); // from the cactus on they are stiff
                 vec3 foot = vec3(spot.xy, land(spot.xy));
                 vThere = open(foot, tall);
                 if (vThere <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
                 vThrough = against(foot.xy) * position.y; // through the upper leaves
                 int kind = int(spot.w + 0.5), which = int(chance(3.0) * ${PETALS.roses.length}.0);
                 vTone = kind < ${TREES} ? ownTone(kind) : toneOf(spot.xy, chance(1.0), chance(2.0));
-                if (kind < ${TREES} || kind >= ${CELLS.bush} && kind <= ${CELLS.berries}) vTone *= sided(position.x);
+                if (kind < ${TREES} || kind >= ${CELLS.bush} && kind <= ${CELLS.berries} || kind >= ${CELLS.palm}) vTone *= sided(position.x);
                 vPetals = kind == ${CELLS.roses} ? vec4(roses[which], 1.0) : kind == ${CELLS.bells} ? vec4(bells[which], 1.0) : vec4(0.0);
                 vec3 place = foot + vec3(right * (position.x * (kind < ${TREES} ? girthOf() : 1.0) + sway) * tall, 0.0) + uprightAt(foot) * position.y * tall * grown() * stands(foot.xy);
                 // what is wide at its foot follows the slope to either side
-                if (kind >= ${CELLS.grass} && kind <= ${CELLS.berries}) place.z += land(spot.xy + right * position.x * tall) - foot.z;
+                if (kind >= ${CELLS.grass} && kind <= ${CELLS.berries} || kind >= ${CELLS.emberThorn}) place.z += land(spot.xy + right * position.x * tall) - foot.z;
                 vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
                 vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
                 ${PLACE}

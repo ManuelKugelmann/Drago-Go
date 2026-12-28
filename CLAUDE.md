@@ -109,6 +109,8 @@ src/map/three/          the 3D map as numbers: ground, heights, light on the hil
 src/map/three/lanterns.js  the lamps of the streets, with a cone of light, stronger in fog (view/solid/lanterns.js draws them)
 src/map/doors.js        magic portals at some places of both lands: which game or place of the adventure waits there today (data in src/data/doors.js, views by scripts/cut-behind.py);
                         enter-doors.js goes in and comes back
+src/map/finds.js        stone, crystal, wood and grass to be found in the valleys of the hollow world, one piece for every right answer (find-places.js: as things on the map; which where: src/data/finds.js);
+                        what grows in each valley: src/data/valleyPlants.js, cut by scripts/cut-valley-plants.py
 src/map/look.js         where the view looks by itself: along the child's way, or where the phone points (compass.js reads the sensor)
 src/map/weather.js      the real weather as clouds, fog, rain, snow (watch-weather.js asks for it, downpour.js: drops and flakes, outdoors.js: tells it to garden and farm, in memory only)
 src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion; painted/rig/: parts on bones, eyes that look), rig/ and sprite.js as fallback

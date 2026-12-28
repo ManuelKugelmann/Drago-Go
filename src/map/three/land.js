@@ -4,12 +4,13 @@ import { thingsUnder } from '../tiles/ask.js';
 import { createKnown, edgesOf } from '../tiles/known.js';
 import { groundOf } from './ground.js';
 import { bridgesOf } from './bridges.js';
+import { landOf } from '../lands.js';
 import { BLADES_AGAIN_M, BLADES_M, bladesAround } from './blades.js';
 import { blocksOf, raiseBlock } from './houses.js';
 import { LANTERNS_AGAIN_M, LANTERNS_M, lanternsAround, lanternsOf } from './lanterns.js';
 import { simpleHouse } from './simple-house.js';
 import { besideWalls } from './beside-walls.js';
-import { besideWays, countedTrees, evenly, grovesOf, isFree, strewnTrees } from './plants.js';
+import { besideWays, countedTrees, evenly, grovesOf, isFree, strewnTrees, valleyPlants } from './plants.js';
 import { smallPlants } from './small-plants.js';
 import { COMING_UP_M, FETCH_M, HOUSES_M, SMALL_PLANTS_M, TREES_M } from './scale.js';
 import { signsAround, signsOf } from './signs.js';
@@ -46,7 +47,7 @@ export function createLand(frame, { counted, lonely = 1 }, send) {
     const near = (x, y) => { const at = frame.toPlace(x, y); return known.near(at.lat, at.lon) ?? []; };
     const clearOfWalls = (plants) => besideWalls(plants, (x, y, gap) => known.around('building', x, y, gap), (x, y) => isFree(near(x, y), x, y));
     const under = (lat, lon) => { const things = known.near(lat, lon); return things && thingsUnder(things, ...frame.toXY(lat, lon)); };
-    const strewn = { small: { reach: SMALL_PLANTS_M, plants: smallPlants, at: null }, ...(counted ? {} : { strewn: { reach: TREES_M, plants: (...where) => clearOfWalls(strewnTrees(...where)), at: null } }) };
+    const strewn = { small: { reach: SMALL_PLANTS_M, plants: smallPlants, at: null }, ...(counted ? {} : { strewn: { reach: TREES_M, plants: (...where) => clearOfWalls(strewnTrees(...where)), at: null } }), ...(landOf(frame.anchor).vault ? { valley: { reach: TREES_M, plants: (...where) => clearOfWalls(valleyPlants(...where)), at: null } } : {}) };
     let here = [0, 0], jobs = [], stale = false, signsAt = null, bladesAt = null, lanternsAt = null, lit = 0, shown = '[]', prepared = 0;
 
     /** Whether a square or a block is to be built now; what is far behind is taken down. */

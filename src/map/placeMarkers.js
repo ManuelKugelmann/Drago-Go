@@ -1,5 +1,5 @@
-// Berry bushes, meeting points and portals on the map: reads the points of interest of the base map,
-// puts a bush, a signpost or a portal on the map for each place. At a bush in reach a dragon of the child's asks tasks, and every right answer is a berry.
+// Berry bushes, meeting points, portals and finds on the map: reads the points of interest of the base map,
+// puts a bush, a signpost, a portal or what is found there on the map for each place. At a bush in reach a dragon of the child's asks tasks, and every right answer is a berry.
 import { MAX_FOOD, START_FOOD, addFood } from '../care/food.js';
 import { addTreat, foundAt } from '../care/treats.js';
 import { FOODS } from '../data/foods.js';
@@ -7,6 +7,7 @@ import { emit } from '../events.js';
 import { load, update } from '../storage/storage.js';
 import { distanceMeters } from './geo.js';
 import { beside, doorKind } from './doors.js';
+import { findKind } from './finds.js';
 import { BUSH_REST_MS, berriesAt, placesAround, towerKind } from './places.js';
 import { isTag } from './tag.js';
 
@@ -20,9 +21,9 @@ const STEPS_M = 12;
  * view: the drawn map (view/solid.js). reach(): metres, asked every time because it grows with the speed. onFood(count, { from, gained }): called with the new number of berries; from: the bush they are from, gained: how many.
  * standAt(place): where its thing stands, { lat, lon }; null while the map there is not known, false for nowhere.
  * categories(): of the child's own dragons, what they like is found more often. walkTo(place, event): sets off to a place out of reach where the child walks by tapping, else false.
- * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me, news): shows the places around me, returns what attracts dragons; news: there is a new piece of the map }
+ * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. own: { door, find }: who knows the places of that kind, { name(place), look(place), sleeps(place), enter(place, event, me) }. -> { refresh(me, news): shows the places around me, returns what attracts dragons; news: there is a new piece of the map }
  */
-export async function createPlaceMarkers(view, { viewRadius, standAt, reach, walkTo, tag, tagBefore = null, onFood, askAt, toast, categories, doors }) {
+export async function createPlaceMarkers(view, { viewRadius, standAt, reach, walkTo, tag, tagBefore = null, onFood, askAt, toast, categories, own }) {
     /** Place key -> { place: with the spot it stands on, stood: null when there is no room for it } */
     const shown = new Map();
     let places = [], towers = [];
@@ -100,27 +101,27 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
         if (spot === null) return;
         const place = { ...point, ...spot };
         if (!spot) { shown.set(place.key, { place, stood: null }); return; }
-        const door = place.kind === 'door', element = document.createElement(place.kind === 'lure' ? 'div' : 'button');
+        const by = own[place.kind], look = by?.look(place) ?? { kind: place.kind }, element = document.createElement(place.kind === 'lure' ? 'div' : 'button');
         element.className = `place-marker place-${place.kind}`;
         if (place.kind !== 'lure') {
             element.type = 'button';
-            element.setAttribute('aria-label', door ? doors.name(place) : 'Beerenbusch');
+            element.setAttribute('aria-label', by ? by.name(place) : 'Beerenbusch');
             element.addEventListener('click', async (event) => {
                 event.stopPropagation();
-                if (!door) return pick(place, event);
-                await doors.enter(place, event, me);
+                if (!by) return pick(place, event);
+                await by.enter(place, event, me);
                 paint();
             });
         } else {
             element.setAttribute('aria-label', 'Treffpunkt: hier kommen gern Drachen vorbei');
         }
-        shown.set(place.key, { place, element, stood: view.stand(element, place, door ? doors.look(place) : { kind: place.kind }) });
+        shown.set(place.key, { place, element, stood: view.stand(element, place, look) });
     }
 
     /** Updates how each marker looks: in reach, resting. */
     function paint() {
         const now = Date.now();
-        for (const { place, stood } of shown.values()) stood?.set({ near: Boolean(me) && distanceMeters(me, place) <= reach(), resting: place.kind === 'door' ? doors.sleeps(place) : restsUntil(place.key) > now });
+        for (const { place, stood } of shown.values()) stood?.set({ near: Boolean(me) && distanceMeters(me, place) <= reach(), resting: own[place.kind]?.sleeps(place) ?? restsUntil(place.key) > now, state: own[place.kind]?.state?.(place) });
     }
 
     let next = 0, from = null;
@@ -147,7 +148,7 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
             const pois = view.pois();
             if (pois) {
                 const portals = placesAround(pois, me, viewRadius, doorKind);
-                places = [...portals, ...beside(placesAround(pois, me, viewRadius), portals, distanceMeters)];
+                places = [...portals, ...placesAround(pois, me, viewRadius, findKind), ...beside(placesAround(pois, me, viewRadius), portals, distanceMeters)];
                 towers = placesAround(pois, me, viewRadius, towerKind);
                 from = me;
             }

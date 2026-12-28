@@ -33,6 +33,7 @@ import { keepAwake } from './awake.js';
 import { thingSvg } from '../base/things.js';
 import { carryBerries, isOn } from '../base/carry.js';
 import { flyBerry, middleOf } from '../base/feeding.js';
+import { materialPicture } from '../clear/material.js';
 import { arrive } from '../motion.js';
 import { darken, lighten } from '../kit/darkness.js';
 import { loadThings } from '../base/painted.js';
@@ -46,6 +47,7 @@ import { exploreLine } from '../data/explore.js';
 import { daytime, startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
 import { createDoors } from './enter-doors.js';
+import { createFinds } from './find-places.js';
 import { createPlaceMarkers } from './placeMarkers.js';
 import { STEPS, watchPictures } from './quality.js';
 import { spawnsAtLure } from './places.js';
@@ -265,10 +267,18 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         showFood(count);
     }
 
-    /** At a berry bush: the dragon that has learned least comes along and asks, every right answer is a berry. */
-    async function askAt(place, { many, solved }) {
+    /** What was found flies into the basket, piece by piece. from: its element. */
+    async function found(material, count, from) {
+        const basket = $('.map-food');
+        if (!from.isConnected || basket.hidden) return;
+        const at = middleOf(from), to = middleOf(basket);
+        await Promise.all(Array.from({ length: count }, (_, i) => flyBerry(screen, at, to, { delay: i * BERRY_APART_MS, picture: materialPicture(material) })));
+    }
+
+    /** At a berry bush, or where something else is to be had: the dragon that has learned least comes along and asks, every right answer is a berry. */
+    async function askAt(place, { many, solved, words: { alone = 'Such dir erst einen Drachen. Dann pflückt ihr zusammen Beeren!', ...words } = TASK_TEXT.berries }) {
         if (inEncounter) return null;
-        if (!friends.length) return toast('Such dir erst einen Drachen. Dann pflückt ihr zusammen Beeren!');
+        if (!friends.length) return toast(alone);
         const { createKeeper } = await import('../home/keeper.js'), keeper = await createKeeper({ load, update, earnStars, emit });
         const who = keeper.residents(Date.now()).filter((one) => sleepinessNow(grade, one.growth) !== 'asleep').sort((a, b) => a.learning - b.learning)[0];
         if (!who) return toast(EVENING.map.late);
@@ -276,7 +286,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         try {
             const { askTask } = await import('../home/task.js'), { id } = who.friend;
             return await askTask(who.friend, keeper.grade, {
-                many, ...TASK_TEXT.berries, ...outside(), scene: sceneAt(view, place.lat, place.lon, Boolean(land.vault)),
+                many, ...words, ...outside(), scene: sceneAt(view, place.lat, place.lon, Boolean(land.vault)),
                 async solved() { await solved(); await keeper.learned(id, 'task', Date.now()); },
                 missed: () => keeper.missed(id, Date.now()),
             });
@@ -974,11 +984,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         refresh();
         const walkUp = (place, event) => walkTo(place, event, reach * WALK_UP_TO);
         const doors = await createDoors({ tag, toast, reach: () => reach, walkTo: walkUp, friends: () => friends, asleep: allSleep, busy(is) { inEncounter = is; } });
+        const finds = await createFinds({ tag, toast, reach: () => reach, walkTo: walkUp, askAt, onFound: found });
         placeMarkers = await createPlaceMarkers(view, {
-            doors,
+            own: { door: doors, find: finds },
             viewRadius: VIEW_RADIUS_M,
             // without a map (no network) the bushes stay at their points
-            standAt: ({ lat, lon, kind }) => (kind === 'door' ? openPlace : besideWay)(view, lat, lon) ?? (mapMissing ? { lat, lon } : null),
+            standAt: ({ lat, lon, kind }) => (kind === 'find' ? { lat, lon } : (kind === 'door' ? openPlace : besideWay)(view, lat, lon)) ?? (mapMissing ? { lat, lon } : null),
             reach: () => reach,
             walkTo: walkUp,
             tag, tagBefore: kept.before ? (id) => tagOf(id, kept.before) : null,

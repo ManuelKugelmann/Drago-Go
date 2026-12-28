@@ -1,6 +1,8 @@
 // The land of the hollow world: eight valleys under the earth, joined by ways through the rock, and walls that rise all around as far as one sees. What is in the valleys stands in
 // lake-valley.mjs and valleys.mjs; here it becomes the things of a map, and the heights of the land. In metres from its middle. Pure.
 import { HOLLOW } from '../../../src/data/hollowWorld.js';
+import { FOUND_IN } from '../../../src/data/finds.js';
+import { FIND_CLASS } from '../../../src/map/finds.js';
 import { outsideOfLand } from '../../../src/map/valleys.js';
 import { along, atLeastFrom, awayFromLine, between, box, chance, crossings, hills, lengthOf, outlineOf, outside, stretch } from './shapes.mjs';
 import { HOLLOW_START, LAKE_VALLEY } from './lake-valley.mjs';
@@ -46,6 +48,20 @@ function spots() {
         const side = chance(n, i, 3) < 0.5 ? 1 : -1, off = side * (7 + 5 * chance(n, i, 4)), at = [x - Math.sin(turn) * off, y + Math.cos(turn) * off];
         if (found.some((one) => Math.hypot(one.at[0] - at[0], one.at[1] - at[1]) < 175) || HOLLOW_HOUSES.some((house) => Math.hypot(house.at[0] - at[0], house.at[1] - at[1]) < 12) || nearWay(...at) < 5 || nearWater(...at) < 12) continue;
         found.push({ at, meets: found.length % 5 === 2 });
+    }
+    return found;
+}
+
+/** Where stone, crystal, wood and grass are found (src/data/finds.js): farther off the ways than the berries, and well apart from them. */
+function finds() {
+    const berries = spots(), found = [];
+    for (const [n, line] of WAY_LINES.entries()) for (const [i, { x, y, turn }] of along(line, 45, 30).entries()) for (const side of chance(n, i, 13) < 0.5 ? [1, -1] : [-1, 1]) {
+        const off = side * (20 + 14 * chance(n, i, side + 14)), at = [x - Math.sin(turn) * off, y + Math.cos(turn) * off], valley = HOLLOW.valleys.find((one) => outside(one, ...at) < -70);
+        if (!valley || found.some((one) => Math.hypot(one.at[0] - at[0], one.at[1] - at[1]) < 270) || berries.some((one) => Math.hypot(one.at[0] - at[0], one.at[1] - at[1]) < 60)) continue;
+        const near = (one, room) => Math.hypot(one.x - at[0], one.y - at[1]) < room;
+        if (HOLLOW_HOUSES.some(({ at: [a, b] }) => near({ x: a, y: b }, 34)) || [...TEMPLES, ...ALL.flatMap(({ castle }) => castle ?? [])].some((one) => near(one, 70)) || nearWay(...at) < 14 || nearWater(...at) < 14) continue;
+        const kinds = FOUND_IN[valley.id], nth = found.filter((one) => one.valley === valley).length;
+        found.push({ at, valley, material: kinds[nth % kinds.length] });
     }
     return found;
 }
@@ -98,6 +114,7 @@ export function hollowThings() {
         ...ALL.filter(({ castle }) => castle).flatMap(({ castle: { x, y, turn } }) => [house(box(x, y, 46, 40, turn), 30, box(x, y, 22, 17, turn)), spot(x, y, { class: 'castle', subclass: 'castle' })]),
         ...TEMPLES.map(({ x, y }) => spot(x, y, { class: 'place_of_worship', subclass: 'christian' })),
         ...spots().map(({ at, meets }, i) => { const is = meets ? 'playground' : kindOf(at, i); return spot(...at, { class: is, subclass: is }); }),
+        ...finds().map(({ at, material }) => spot(...at, { class: FIND_CLASS, subclass: material })),
     ];
 }
 
