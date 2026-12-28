@@ -90,7 +90,7 @@
    the eye is 0.8 of it above that edge, as high as in the painting behind; a plane that is seen --far away is 1.25 times as long as that. */
 .kitchen-table { --deep: calc(36cqh + 16px); --far: calc(1.6 * var(--deep)); --long: min(260 * var(--vw), 11 * var(--deep)); --planks: 118%; top: 64cqh; bottom: 0; }
 .kitchen-top { position: absolute; top: 0; left: 50%; width: calc(100 * var(--vw)); height: var(--deep); translate: -50%; perspective: var(--far); perspective-origin: 50% -80%; }
-.kitchen-top i { position: absolute; left: 50%; bottom: 0; width: var(--long); height: calc(1.25 * var(--far)); translate: -50%; transform-origin: 50% 100%; transform: rotateX(90deg); box-shadow: 0 0 0 2px var(--edge), 0 0 24px 10px rgb(16 9 6 / 0.55); }
+.kitchen-top i { position: absolute; left: 50%; bottom: 0; width: var(--long); height: calc(1.25 * var(--far)); transform-origin: 50% 100%; transform: translateX(-50%) rotateX(90deg); box-shadow: 0 0 0 2px var(--edge), 0 0 24px 10px rgb(16 9 6 / 0.55); }
 /* the planks go away from the child, their nailed ends are at the far side */
 .kitchen-top i::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(1.25 * var(--far)); height: var(--long); translate: -50% -50%; rotate: 90deg; background: url(/art/school/boards.webp) 0 50% / var(--planks) auto repeat-y, #4a3120; }
 /* the fire shines over it from behind */
