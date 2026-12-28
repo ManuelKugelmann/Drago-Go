@@ -7,6 +7,7 @@ import base64, math, os, re, subprocess, tempfile
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from dabs import GREY, dabbed, toned
 
 CHROME = os.environ.get('CHROME', 'C:/Program Files/Google/Chrome/Application/chrome.exe')
 PAINTED = Path(__file__).resolve().parent.parent / 'public/art'
@@ -63,15 +64,18 @@ def own_edges(svg):
 def leaf(x, y, long, wide, turn, colour):
     return f'<g transform="translate({x} {y}) rotate({turn})"><path d="M0 0Q{-wide} {-long * 0.5} 0 {-long}Q{wide} {-long * 0.5} 0 0Z" fill="{colour}" stroke="{edge(colour)}" stroke-width="{EDGE}" stroke-linejoin="round"/><path d="M0 -2L0 {-long * 0.7}" stroke="{edge(colour)}" stroke-width="1" opacity="0.55"/></g>'
 
-def brushed(picture, seed, px, rough=0.1):
-    """Soft strokes over the clean shapes, and down to size."""
+def brushed(picture, seed, px, rough=0.1, tones=0):
+    """Soft strokes over the clean shapes, and down to size. tones: so many of them from dark to light, laid on in dabs (dabs.py); 0: a smooth run."""
     rnd, (w, h) = np.random.default_rng(seed), picture.size
     noise = sum(np.asarray(Image.fromarray(rnd.random((a, b)).astype(np.float32)).resize((w, h), Image.BICUBIC)) - 0.5 for a, b in ((9, 14), (22, 40)))
     pixels = np.asarray(picture).astype(float)
     pixels[..., :3] = (pixels[..., :3] * (1 + rough * noise[..., None])).clip(0, 255)
+    if tones:
+        there = pixels[..., :3].astype(np.float32); dabs = dabbed(toned(there, tones), w / 50, pixels[..., 3] / 255, 0.8)
+        marks = np.clip((np.abs(there - dabs) @ GREY - 10) / 30, 0, 1)[..., None]; pixels[..., :3] = (dabs + (there - dabs) * marks).clip(0, 255)  # lines and marks stay sharp
     return Image.fromarray(pixels.round().astype(np.uint8), 'RGBA').resize((px, px), Image.LANCZOS)
 
-def painted(drawings, px, rough=0.1):
+def painted(drawings, px, rough=0.1, tones=0):
     """drawings: [(name, svg markup)]. rough: how strong the brush strokes are, less for white things. -> { name: picture of px x px }"""
     side = px * FINE
     cells = [(name, own_edges(svg).replace('id="', f'id="{name}-').replace('url(#', f'url(#{name}-')) for name, svg in drawings]
@@ -81,4 +85,4 @@ def painted(drawings, px, rough=0.1):
         subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', f'--user-data-dir={folder}/profile', '--default-background-color=00000000',
                         f'--window-size={side * len(cells)},{side}', '--force-device-scale-factor=1', f'--screenshot={shot}', page.as_uri()], check=True, capture_output=True, timeout=60)
         sheet = Image.open(shot).convert('RGBA')
-    return {name: brushed(sheet.crop((k * side, 0, (k + 1) * side, side)), k, px, rough) for k, (name, _) in enumerate(cells)}
+    return {name: brushed(sheet.crop((k * side, 0, (k + 1) * side, side)), k, px, rough, tones) for k, (name, _) in enumerate(cells)}

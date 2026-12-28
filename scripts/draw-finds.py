@@ -1,217 +1,258 @@
-# Draws the finds of "Steinschatz", public/art/dig/find-<id>.webp: each true to the real thing (sources in src/data/dig.js) and told from the
-# others by its shape. Shapes as SVG in a box of 100 x 100 units, painted by Chrome, then brushed over (cel.py).
-# Run by hand: python scripts/draw-finds.py [id …]
-import math, random, sys
+"""Draws the finds of "Steinschatz", public/art/dig/find-<id>.webp: each a body in space (solids.py) made of what it is really made of (sources in src/data/dig.js), all in
+one light, and told from the others by its shape. A piece takes 10 to 100 seconds.
+
+Run by hand: python scripts/draw-finds.py [id …]
+"""
+import sys
+from multiprocessing import Pool
 from pathlib import Path
-from cel import INK, body, leaf, lumpy, painted
+
+import cv2
+import numpy as np
+from PIL import Image
+from scipy.spatial import cKDTree
+
+from solids import Chart, View, block, cells, clip, cloud, curve, egg, hewn, joined, mixed, moved, outline, rgb, rough, soft, tube, turned
 
 ART = Path(__file__).resolve().parent.parent / 'public/art/dig'
 PX = 384
 
-line = lambda d, colour, wide=1.6, opacity=1: f'<path d="{d}" fill="none" stroke="{colour}" stroke-width="{wide}" stroke-linecap="round" stroke-linejoin="round" opacity="{opacity}"/>'
-shape = lambda d, colour, wide=2, edge=INK: f'<path d="{d}" fill="{colour}" stroke="{edge}" stroke-width="{wide}" stroke-linejoin="round" stroke-linecap="round"/>'
-flat = lambda d, colour, opacity=1: f'<path d="{d}" fill="{colour}" opacity="{opacity}"/>'
-
-def pebble(x, y, rx, ry, turn, light, mid, dark, key, extra=''):
-    k = 0.5523
-    oval = f'M{-rx} 0C{-rx} {-ry * k * 1.1:.1f} {-rx * k:.1f} {-ry} 0 {-ry}C{rx * k * 1.1:.1f} {-ry} {rx} {-ry * k:.1f} {rx} 0C{rx} {ry * k:.1f} {rx * k:.1f} {ry} 0 {ry}C{-rx * k * 1.1:.1f} {ry} {-rx} {ry * k:.1f} {-rx} 0Z'
-    return f'<g transform="translate({x} {y}) rotate({turn})">{body(key, oval, light, mid, dark, extra)}</g>'
-
-def grains(chance, inside, count, size, colours, edge, corners=5, wide=0.8):
-    """Broken pieces in an oval (x, y, rx, ry)."""
-    x0, y0, rx, ry = inside
-    out = ''
-    for _ in range(count):
-        a, far = chance.uniform(0, 6.3), chance.random() ** 0.5
-        x, y, r, turn = x0 + math.cos(a) * far * rx, y0 + math.sin(a) * far * ry, chance.uniform(*size), chance.uniform(0, 6.3)
-        at = 'L'.join(f'{x + math.cos(turn + 2 * math.pi * k / corners) * r * chance.uniform(0.8, 1.15):.1f} {y + math.sin(turn + 2 * math.pi * k / corners) * r * 0.85:.1f}' for k in range(corners))
-        out += shape(f'M{at}Z', chance.choice(colours), wide, edge)
-    return out
-
-def slab(extra):
-    """A plate of pale limestone, its broken edge in front; what lies in it ends where it ends."""
-    top = 'M12 24L74 14Q79 13.6 80 18L89 74Q89.6 78 85 79L22 87Q17.6 87.4 17 83L8 30Q7.6 25 12 24Z'
-    edge = 'M17 83L18 89Q19 92.4 23 92L86 84Q90 83.4 89.6 79L89 74Q89.6 78 85 79L22 87Q17.6 87.4 17 83Z'
-    return shape(edge, '#b99c66') + body('slab', top, '#fbf1d6', '#ecdcb4', '#cbb27e', line('M14 40L26 38M70 84L74 72', '#c9b07c', 1.2, 0.6) + extra)
-
-def humus():
-    c = random.Random(2)
-    crumbs = ''.join(f'<circle cx="{c.uniform(18, 82):.1f}" cy="{c.uniform(62, 88):.1f}" r="{c.uniform(1, 2.4):.1f}" fill="{c.choice(["#7b5a3f", "#8f6b4a", "#33211a"])}" opacity="0.85"/>' for _ in range(26))
-    old = flat('M22 76q8 -9 17 -4q-6 9 -17 4Z', '#a9713a', 0.95) + line('M23 76q8 -3 14 -4', '#6b4423', 1) + flat('M62 82q6 -8 15 -5q-4 8 -15 5Z', '#8b5a2e', 0.95)
-    worm = line('M52 70q5 -6 9 0t9 0', INK, 6.4) + line('M52 70q5 -6 9 0t9 0', '#e39a8a', 3.8)
-    return body('heap', 'M7 88Q8 72 20 68Q22 54 37 55Q48 45 60 54Q75 51 79 66Q92 70 93 88Q50 95 7 88Z', '#7a5740', '#553a2a', '#2f1f17', crumbs + old) + worm \
-        + line('M44 54Q43 42 46 31', INK, 5) + line('M44 54Q43 42 46 31', '#6fae4c', 2.6) + leaf(46, 32, 22, 11, -52, '#7cc256') + leaf(46, 32, 24, 12, 48, '#9ad566')
-
-def loam():
-    """A clod, cracked where it dried, with the dent of a thumb; crumbs beside it."""
-    lump = 'M10 58L18 38L36 25L58 22L80 32L90 52L84 72L62 82L34 84L16 76Z'
-    cracks = line('M36 25l3 12l-8 7l2 10M80 32l-9 9l3 9M62 82l-3 -11l7 -6M16 76l10 -6l1 -8M10 58l10 -1', '#7d4c22', 1.8, 0.8) + line('M37.4 26l3 11M79 34l-7 8', '#f3cd92', 1.1, 0.7)
-    thumb = '<ellipse cx="53" cy="50" rx="12" ry="9" fill="#96602c" opacity="0.7" transform="rotate(-14 53 50)"/>' + ''.join(line(f'M{44 + k * 1.2} {52 + k * 2.4}Q53 {42 + k * 3.4} {63 - k * 1.2} {49 + k * 2.2}', '#c98f4e', 1.1, 0.8) for k in range(3)) + line('M42 55Q52 65 65 52', '#f3cd92', 1.8, 0.8)
-    crumb = lambda x, y, r: shape(f'M{x - r} {y}L{x - r * 0.4} {y - r * 0.8}L{x + r * 0.7} {y - r * 0.6}L{x + r} {y + r * 0.3}L{x} {y + r * 0.7}Z', '#c98f4e', 1.6)
-    return body('lump', lump, '#eabf7e', '#cb9150', '#8f5a2c', cracks + thumb) + crumb(78, 87, 6) + crumb(91, 80, 4) + crumb(20, 89, 4.6)
-
-def pebbles():
-    ring = lambda d: line(d, '#f4f1ea', 2.4, 0.85)
-    return pebble(68, 34, 21, 15, -12, '#fbf1dc', '#dcc9a6', '#a58c66', 'light') + pebble(38, 60, 31, 21, -8, '#c9d0d8', '#929aa6', '#5d6472', 'grey', ring('M-24 -8Q-6 -14 10 -20') + ring('M-27 0Q-4 -8 20 -16')) + pebble(75, 74, 15, 10.5, 8, '#e9b69a', '#c98464', '#8c4f38', 'red')
-
-def pudding():
-    c = random.Random(5)
-    lump = 'M10 60Q8 40 20 26Q32 12 52 14Q74 10 84 26Q94 42 90 60Q88 80 68 86Q46 92 28 86Q12 80 10 60Z'
-    stones = ''
-    for k, (x, y, rx, ry, t, p) in enumerate(((30, 34, 11, 8, -20, 0), (53, 27, 9, 7, 10, 1), (73, 36, 11, 8.4, 24, 2), (24, 57, 9, 7, 8, 3), (46, 50, 13, 9.6, -8, 4), (70, 58, 12, 8.6, -14, 0), (37, 74, 11, 7.6, 6, 2), (59, 76, 9.6, 7, 14, 1), (80, 75, 6, 5, 0, 3), (85, 48, 5.4, 4.6, 0, 4), (17, 72, 4.6, 4, 0, 1), (60, 41, 4.4, 3.6, 0, 3))):
-        stones += pebble(x, y, rx, ry, t, *(('#c2cad4', '#8d97a6', '#596374'), ('#fffaf0', '#e8dcc4', '#ad9a78'), ('#e8b096', '#bd7454', '#7f4430'), ('#a9a9a4', '#6f716f', '#44484a'), ('#f0dfb6', '#d0b684', '#957a4c'))[p], f's{k}')
-    return body('lump', lump, '#efe3c2', '#d2be92', '#97814f', ''.join(f'<circle cx="{c.uniform(12, 88):.1f}" cy="{c.uniform(16, 86):.1f}" r="0.9" fill="#a18a58"/>' for _ in range(60))) + stones
-
-def sharktooth():
-    root = 'M14 30Q14 14 28 12Q40 20 50 20Q60 20 72 12Q86 14 86 30Q80 42 66 37Q50 30 34 37Q20 42 14 30Z'
-    blade = 'M20 34Q34 34 50 29Q66 34 80 34Q74 50 66 64Q59 78 51 92Q43 80 36 66Q26 50 20 34Z'
-    saw = line('M22 40l3 2l-1 3l4 2l-1 3l4 2l-1 3l4 3l-1 3l4 2l-1 3l4 3M78 40l-3 2l1 3l-4 2l1 3l-4 2l1 3l-4 3l1 3l-4 2l1 3l-4 3', '#a99f8c', 1.1, 0.8)
-    return body('blade', blade, '#fffdf6', '#e6ded0', '#a59a88', flat('M50 30Q54 56 51 90Q46 60 50 30Z', '#fff', 0.7) + saw) + body('root', root, '#a08a74', '#715c4c', '#43352c', line('M50 21V30M38 20q-2 6 -5 11M62 20q2 6 5 11', '#3f3128', 1.3, 0.6))
-
-def hotwater():
-    """A spring in a cleft of limestone, steam above it."""
-    rock = 'M8 90Q6 66 20 60L31 62Q36 54 50 54Q64 54 69 62L80 60Q94 66 92 90Q50 96 8 90Z'
-    pool = 'M24 73Q28 64 50 64Q72 64 76 73Q72 83 50 83Q28 83 24 73Z'
-    steam = ''.join(line(d, '#7fa9bd', 7, 0.9) + line(d, '#f4fbff', 4.4) for d in ('M33 58q-9 -9 0 -18t0 -18', 'M50 56q-10 -11 0 -22t0 -22', 'M67 58q-9 -9 0 -18t0 -18'))
-    return body('rock', rock, '#f2f2ea', '#cfd2cc', '#8f9896', line('M16 72l7 6l-2 8M84 72l-6 7l3 8', '#7f8987', 1.6, 0.8)) + shape(pool, '#3f9fd0') + flat('M29 73Q34 67 50 67Q66 67 71 73Q64 78 50 78Q36 78 29 73Z', '#7fd0ee') + line('M38 72q5 -2 9 0M54 75q5 -2 9 0', '#fff', 1.8, 0.9) \
-        + ''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#d9f5ff" stroke="#fff" stroke-width="0.8"/>' for x, y, r in ((44, 70, 2.2), (57, 71, 2.8), (51, 75, 1.6))) + steam
-
-def dendrite():
-    c = random.Random(8)
-    def fern(x, y, long, turn, wide):
-        if long < 3: return ''
-        ex, ey = x + math.sin(turn) * long, y - math.cos(turn) * long
-        out = line(f'M{x:.1f} {y:.1f}L{ex:.1f} {ey:.1f}', '#2a211c', wide)
-        for k in range(1, 5):
-            t = k / 4.6
-            for side in (-1, 1): out += fern(x + (ex - x) * t, y + (ey - y) * t, long * (0.46 - 0.06 * k) * c.uniform(0.85, 1.15), turn + side * c.uniform(0.75, 0.95), wide * 0.72)
-        return out
-    return slab(fern(31, 81, 42, 0.0, 1.9) + fern(56, 78, 50, 0.06, 2) + fern(75, 74, 27, 0.1, 1.5))
-
-def firstbird():
-    """Skull with a toothed beak bent back, both wings spread with feather prints, long tail with feathers to both sides."""
-    bone = lambda d, wide=2.4: line(d, '#5b3a20', wide + 1.1) + line(d, '#a8713f', wide)
-    feathers = lambda x, y, turn, count, spread, long: ''.join(line(f'M{x:.1f} {y:.1f}l{math.cos(math.radians(turn + spread * k / count)) * long:.1f} {math.sin(math.radians(turn + spread * k / count)) * long:.1f}', '#c7a770', 2.4, 0.75) for k in range(count + 1))
-    tail = ''.join(line(f'M{58 + k * 2.6:.1f} {58 + k * 2.1:.1f}l{side * -3 + 5:.1f} {side * 5 + 4:.1f}', '#c7a770', 1.8, 0.8) for k in range(10) for side in (-1, 1))
-    skull = f'<g transform="rotate(-28 34 31)">{shape("M28 31Q29 25 35 25Q41 25.5 42 30Q41 35 35 35.4L20 34.4Q17 33.6 20 32.6Z", "#b57f4c", 1.5, "#5b3a20")}<circle cx="35" cy="30" r="1.9" fill="#5b3a20"/>{line("M21 33.6H31", "#5b3a20", 0.8)}</g>'
-    return slab(feathers(26, 52, 100, 7, 75, 17) + feathers(62, 38, -62, 7, 78, 17) + tail
-                + bone('M41 28Q48 32 47 40Q46 47 52 53') + bone('M47 40L36 44L26 53L20 50') + bone('M47 40L56 44L63 37L70 40') + line('M42 46q6 5 11 1M42 50q7 5 12 1', '#8a5a30', 1.3)
-                + bone('M52 53L46 61L51 69L46 74M51 69L53 75', 1.9) + bone('M52 53L60 63L55 71L59 77M55 71L50 76', 1.9) + bone('M52 53Q62 58 85 78', 1.9) + skull)
-
-def sealily():
-    """A stalk of small discs, on it a cup whose feathery arms open like a flower."""
-    out = ''
-    for k in range(12):
-        y, x = 95 - k * 3.7, 46 + 4 * math.sin(k / 4.2)
-        out += f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{4.6 if k % 4 else 5.6}" ry="2.5" fill="{"#e3b98f" if k % 4 else "#f2d2ae"}" stroke="{INK}" stroke-width="1.4"/>'
-    arms = ''
-    for turn, long, bend in ((-62, 42, -10), (62, 42, 10), (-40, 48, -9), (40, 48, 9), (-18, 50, -5), (18, 50, 5), (0, 48, 0)):
-        a = math.radians(turn)
-        ex, ey = 50 + math.sin(a) * long, 48 - math.cos(a) * long * 0.86
-        mx, my = 50 + math.sin(a) * long * 0.62 + bend * 0.5, 48 - math.cos(a) * long * 0.32
-        side = ''
-        for k in range(3, 11):
-            t = k / 11
-            px, py = (1 - t) ** 2 * 50 + 2 * t * (1 - t) * mx + t * t * ex, (1 - t) ** 2 * 48 + 2 * t * (1 - t) * my + t * t * ey
-            for s in (-1, 1): side += f'M{px:.1f} {py:.1f}l{math.sin(a + s * 0.8) * 5:.1f} {-math.cos(a + s * 0.8) * 5:.1f}'
-        d = f'M50 48Q{mx:.1f} {my:.1f} {ex:.1f} {ey:.1f}'
-        arms += line(side, '#8c4a45', 2) + line(side, '#eeaba0', 1.1) + line(d, INK, 5.4) + line(d, '#e08f86', 3.2) + line(d, '#f8c9bd', 1, 0.9)
-    return out + arms + body('cup', 'M39 46Q50 39 61 46Q61 56 53 58H47Q39 56 39 46Z', '#fbd9c4', '#dc968a', '#9a534e', line('M50 42V57M44 44L48 57M56 44L52 57', '#9a534e', 1.1, 0.7))
-
-def ammonite():
-    """A flat coil whose whorls grow slowly outwards, ribs across them, a round opening."""
-    turn = lambda a: 41 * math.exp(-0.105 * a)
-    at = lambda a, far: (49 + math.cos(0.9 + a) * turn(a) * far, 50 - math.sin(0.9 + a) * turn(a) * far)
-    steps, whole = [k * 0.1 for k in range(0, 270)], 2 * math.pi
-    curve = lambda these: 'L'.join(f'{x:.1f} {y:.1f}' for x, y in these)
-    (ax, ay), (bx, by) = at(0, 1), at(whole, 1)
-    outline = f'M{curve(at(a, 1) for a in steps[:64])}Q{(ax + bx) / 2 + 9:.1f} {(ay + by) / 2 + 5:.1f} {ax:.1f} {ay:.1f}Z'
-    ribs = ''
-    for k in range(1, 130):
-        a = k * 0.17
-        inner = turn(a + whole) / turn(a)
-        mid = (1 + inner) / 2
-        for shift, colour, wide in ((0, '#8a5520', 1.9), (0.055, '#ffe3a6', 1.1)):
-            p, q, r = at(a + shift, 0.97), at(a + shift + 0.07, mid), at(a + shift, inner * 1.03)
-            ribs += line('M{:.1f} {:.1f}Q{:.1f} {:.1f} {:.1f} {:.1f}'.format(*p, *q, *r), colour, max(0.4, wide * turn(a) / 41), 0.75)
-    opening = f'<ellipse cx="{(ax + bx) / 2:.1f}" cy="{(ay + by) / 2:.1f}" rx="{math.hypot(ax - bx, ay - by) / 2:.1f}" ry="5" transform="rotate({math.degrees(math.atan2(ay - by, ax - bx)):.1f} {(ax + bx) / 2:.1f} {(ay + by) / 2:.1f})" fill="#7a4a22" stroke="{INK}" stroke-width="2"/>'
-    return body('shell', outline, '#f7d491', '#d79a49', '#8f5a24', ribs) + line(f'M{curve(at(a, 1) for a in steps)}', '#5f3a18', 1.2) + opening
-
-def ironstone():
-    lump = 'M9 50L18 30L42 17L70 19L90 36L91 62L78 80L46 87L18 78Z'
-    bands = ''.join(line(d, colour, wide, 0.85) for d, colour, wide in (('M4 40q20 -10 42 -3t50 -8', '#7d3517', 5), ('M4 49q20 -10 42 -3t50 -7', '#e8a064', 3), ('M4 59q20 -10 42 -3t50 -7', '#7d3517', 6.5), ('M4 69q20 -9 42 -3t50 -6', '#eba96e', 2.6), ('M6 78q20 -8 42 -2t46 -7', '#7d3517', 4.4)))
-    c = random.Random(1)
-    sand = ''.join(f'<circle cx="{c.uniform(8, 92):.1f}" cy="{c.uniform(16, 88):.1f}" r="{c.uniform(0.6, 1.2):.1f}" fill="{c.choice(["#f6c490", "#5f2811"])}" opacity="0.8"/>' for _ in range(110))
-    edge = flat('M18 30L42 17L70 19L90 36L60 32Z', '#ffd9ae', 0.4) + line('M18 30L60 32L90 36M60 32L58 84', '#6b2f14', 1.3, 0.55)
-    return body('lump', lump, '#e6a06a', '#bd6636', '#7f3c1c', bands + sand + edge)
-
-def belemnite():
-    """A smooth pointed guard; the broken blunt end shows rays around its middle."""
-    guard = 'M8 50Q30 36 60 36H84Q92 40 92 50Q92 60 84 64H60Q30 64 8 50Z'
-    end = '<ellipse cx="84" cy="50" rx="8" ry="14" fill="#e2b06c" stroke="' + INK + '" stroke-width="2"/>' + ''.join(line(f'M84 50L{84 + math.cos(k * math.pi / 6) * 6.4:.1f} {50 + math.sin(k * math.pi / 6) * 11.6:.1f}', '#8a5423', 0.9, 0.8) for k in range(12)) + '<ellipse cx="84" cy="50" rx="1.6" ry="2.8" fill="#5b3516"/>'
-    return f'<g transform="rotate(-34 50 50)">{body("guard", guard, "#f3c585", "#bd7d3a", "#74431b", line("M16 48Q36 41 74 42", "#ffe7bd", 2.6, 0.85) + line("M24 53Q44 56 72 56", "#7f4a1f", 1.1, 0.5))}{end}</g>'
-
-def grus():
-    c = random.Random(4)
-    colours = ['#f0b3a3', '#fffaf2', '#7a706e', '#dccabb', '#e59c8a', '#efe4d6']
-    return body('heap', 'M6 87Q14 66 30 56Q40 40 52 40Q64 42 72 56Q88 66 94 87Q50 95 6 87Z', '#eadccc', '#cdb5a2', '#927664') + grains(c, (50, 76, 38, 11), 46, (2.6, 4.8), colours, '#6b5347') + grains(c, (51, 58, 17, 13), 22, (2.6, 4.6), colours, '#6b5347') + grains(c, (50, 92, 45, 2), 9, (2, 3), colours, '#6b5347')
 
 def granite():
-    c = random.Random(6)
-    top, front, side = 'M10 34L40 14L90 24L66 44Z', 'M10 34L66 44L64 88L14 76Z', 'M66 44L90 24L88 66L64 88Z'
-    clip = '<clipPath id="all"><path d="M10 34L40 14L90 24L88 66L64 88L14 76Z"/></clipPath>'
-    speckle = grains(c, (50, 51, 46, 42), 130, (1.6, 3.8), ['#eba695', '#fdf8f2', '#3d3533', '#f3c4b6', '#c8bab2', '#3d3533'], 'none', 6, 0)
-    return clip + flat(top, '#e6d5cc') + flat(front, '#cdb8af') + flat(side, '#a8928a') + f'<g clip-path="url(#all)">{speckle}</g>' + flat(top, '#fff', 0.28) + flat(side, '#4a3a38', 0.26) + line('M10 34L40 14L90 24L88 66L64 88L14 76ZM10 34L66 44L90 24M66 44L64 88', '#5a4a4c', 1.2)
+    body = rough(hewn(5, 13, 0.60, 0.80, (0.98, 0.90, 0.92)), 7, 0.16, 0.012); v = View(body, turned(24, -28), PX, wide=1.14); which, edge = cells(v.p, 11, 11000)
+    kind = np.random.default_rng(3).random(11000)[which]; tone = np.random.default_rng(4).normal(0, 1, 11000)[which]
+    c = np.where((kind < 0.48)[:, None], rgb('#cdc1b6'), np.where((kind < 0.62)[:, None], rgb('#c5a498'), np.where((kind < 0.88)[:, None], rgb('#a09da0'), rgb('#4e484c')))) * (1 + 0.05 * tone)[:, None]
+    return v.paint(mixed(c, c * 0.86, soft(0.10 - edge, 0.10) * 0.5), rgb('#3c3238'), sheen=0.08, reach=1.0)
+
 
 def feldspar():
-    """Blocky crystals grown together, with slanted ends; they split along flat faces at right angles."""
-    def block(points, front, side, top):
-        (a, b, c, d, e, f, g) = points  # a: middle, b, c, d: around the front; e, f, g: over the top and the side
-        path = lambda *all: 'M' + 'L'.join(f'{x} {y}' for x, y in all) + 'Z'
-        return flat(path(a, b, c, d), front) + flat(path(a, d, e, f), side) + flat(path(a, f, g, b), top) + line(path(b, c, d, e, f, g) + 'M' + f'{b[0]} {b[1]}L{a[0]} {a[1]}L{f[0]} {f[1]}M{a[0]} {a[1]}L{d[0]} {d[1]}', '#6b3a34', 1.2)
-    back = block(((60, 32), (38, 22), (34, 60), (58, 74), (84, 62), (88, 24), (62, 8)), '#ee9b82', '#c46a54', '#ffcdb9')
-    front = block(((46, 58), (12, 44), (10, 74), (45, 91), (74, 80), (76, 50), (40, 37)), '#f3a88f', '#cb745d', '#ffd8c7')
-    cleave = line('M22 49V79M34 54V85', '#c97860', 1.2, 0.75) + line('M56 56V86M66 53V83', '#a8553f', 1.1, 0.65) + line('M70 30V68M79 27V64', '#a8553f', 1.1, 0.65) + line('M30 41L62 53.6', '#dd8f77', 1.2, 0.8) + flat('M15 49L20 51V76L13.6 73Z', '#fff', 0.45)
-    step = flat('M60 65L75 60.6L74 80L60 85.4Z', '#b45f49', 0.5) + line('M60 65L75 60.6M60 65V85', '#6b3a34', 1, 0.7)
-    return back + front + cleave + step
+    """Breaks along two ways that stand nearly upright on each other: flat, silky faces and a step or two; the other sides are rough."""
+    turn = turned(26, -36, -8); body = joined(block((0.62, 0.40, 0.46), 0.012), moved(block((0.44, 0.13, 0.46), 0.012), (-0.18, 0.50, 0.0)), moved(block((0.16, 0.30, 0.34), 0.012), (0.66, -0.10, 0.12)))
+    chip = hewn(29, 13, 0.78, 1.0, (1.08, 0.92, 0.9), 30); v = View(lambda p: np.maximum(body(p) + 0.004 * cloud(p, 23, 0.3), chip(p) + 0.012 * cloud(p, 22, 0.16)), turn, PX, slow=0.7)
+    streak = cloud(v.p * np.float32((1, 7, 1)), 24, 0.55, 2); c = mixed(np.broadcast_to(rgb('#c69a88'), v.p.shape), rgb('#dbb9a8'), clip(0.35 + 0.45 * streak)); c = mixed(c, rgb('#ad7a69'), clip(0.5 * cloud(v.p, 25, 0.5, 2)) * 0.5)
+    split = np.abs((v.p[:, 1] * 6.5 + 0.10 * cloud(v.p, 26, 0.3)) % 1 - 0.5) * 2; c = c * (1 - 0.20 * clip((split - 0.90) / 0.08) * clip(0.4 + cloud(v.p, 27, 0.4)) * (np.abs(v.n[:, 1]) < 0.6))[:, None]
+    return v.paint(c, rgb('#54302c'), sheen=0.30)
+
 
 def quartz():
-    """A milky white chunk with curved broken faces."""
-    lump = 'M9 66L16 40L32 34L42 14L60 22L74 18L90 46L86 72L66 86L38 84L18 86Z'
-    faces = flat('M42 14L60 22L56 46L36 52L32 34Z', '#fff', 0.95) + flat('M60 22L74 18L90 46L70 54L56 46Z', '#e3e1da') + flat('M56 46L70 54L66 86L38 84L36 52Z', '#f1efe8') + flat('M70 54L90 46L86 72L66 86Z', '#bdbab6') + flat('M16 40L32 34L36 52L38 84L18 86L9 66Z', '#dcd9d2')
-    curves = line('M41 58q8 5 15 2M42 64q8 5 14 2M22 54q5 5 11 4M74 60q5 0 9 -4', '#aaa69f', 1.3, 0.8) + line('M46 22L55 26', '#fff', 2.4)
-    return f'<g>{faces}</g>' + line('M36 52L32 34M36 52L56 46L60 22M56 46L70 54L90 46M70 54L66 86M36 52L38 84', '#9d9992', 1.4) + curves + line(lump, '#6a6660', 1.2)
+    """Milky, breaks without any order, in shells and sharp edges; a little rust in its clefts."""
+    rng = np.random.default_rng(72); lump = hewn(37, 16, 0.60, 0.92, (1.08, 0.86, 0.92), 70); way = rng.normal(size=(15, 3)); way /= np.linalg.norm(way, axis=1, keepdims=True); shells = [(np.float32(w * (r + d)), r) for w, r, d in zip(way, rng.uniform(0.7, 1.9, 15), rng.uniform(0.60, 0.78, 15))]
+    def body(p):
+        d = lump(p)
+        for at, r in shells: d = np.maximum(d, r - np.linalg.norm(p - at, axis=1))
+        return d + 0.005 * cloud(p, 34, 0.26, 2)
+    v = View(body, turned(20, 40), PX); c = mixed(np.broadcast_to(rgb('#d6d5d2'), v.p.shape), rgb('#b3b8c0'), clip(0.45 + 0.5 * cloud(v.p, 35, 0.4, 2))); c = mixed(c, rgb('#eeece7'), clip(cloud(v.p, 36, 0.22, 2) - 0.4) * 0.7)
+    crack = np.abs(cloud(v.p, 37, 0.42, 2)); c = mixed(c, rgb('#b48a5e'), clip(1 - crack / 0.06) * clip(0.35 + cloud(v.p, 38, 0.5)) * 0.7); return v.paint(c, rgb('#5c5660'), sheen=0.7, glow=0.14, steps=9)
+
 
 def mica():
-    """A book of thin sheets, some of them lifting at the corner."""
-    out = ''
-    for k, colour in enumerate(('#5f5866', '#847b8c', '#6e6675', '#9d94a6', '#7d7486', '#b5adbf', '#938a9e')):
-        y = 34 - k * 4.4
-        out += shape(f'M8 {y + 28}L52 {y + 48}L92 {y + 24}L46 {y + 6}Z', colour, 1.6)
-    y = 34 - 6 * 4.4
-    glint = flat(f'M22 {y + 24}L42 {y + 11}L58 {y + 17}L36 {y + 31}Z', '#fff', 0.65) + flat(f'M44 {y + 34}L66 {y + 21}L72 {y + 23}L50 {y + 37}Z', '#fff', 0.5)
-    lifted = shape(f'M52 {y + 48}Q70 {y + 32} 92 {y + 24}Q93 {y + 13} 90 {y + 8}Q70 {y + 24} 52 {y + 48}Z', '#e9e4f0', 1.6) + line(f'M62 {y + 36}Q74 {y + 24} 87 {y + 15}', '#fff', 1.8)
-    return out + shape(f'M8 {y + 28}L52 {y + 48}L92 {y + 24}L46 {y + 6}Z', '#cfc8da', 1.8) + glint + lifted
+    """A book of thin leaves, silver with a breath of violet; some have come loose at the edge."""
+    leaves = 26; rng = np.random.default_rng(41); size = rng.uniform(0.70, 0.86, leaves + 1); size[-5:] *= (0.98, 0.94, 0.88, 0.80, 0.66); shift = rng.normal(0, 0.022, (leaves + 1, 2)); turn6 = np.arange(6) * np.pi / 3 + 0.2; six = np.stack([np.cos(turn6), np.sin(turn6)], 1); reach = rng.uniform(0.90, 1.06, 6)
+    def body(p):
+        lift = 0.05 * clip(p[:, 0] - 0.1) ** 2 + 0.03 * cloud(p * np.float32((1, 0, 1)), 42, 0.7); h = (p[:, 1] - lift + 0.34) / 0.68 * leaves; k = np.clip(h.astype(int), 0, leaves); q = p[:, (0, 2)] - shift[k]
+        side = ((q @ six.T.astype(np.float32)) / reach).max(1) - size[k] + 0.030 * cloud(p * np.float32((1, 0.2, 1)) + k[:, None] * 0.37, 43, 0.12); up = np.abs(p[:, 1] - lift) - 0.34; return np.maximum(side, up) * 0.62
+    v = View(body, turned(33, 24, -4), PX, slow=0.55, steps=190); top = v.n[:, 1] > 0.75; k = ((v.p[:, 1] + 0.34) / 0.68 * leaves); c = mixed(np.broadcast_to(rgb('#b4abb4'), v.p.shape), rgb('#9a8f9c'), clip(0.4 + 0.5 * cloud(v.p, 44, 0.5, 2)))
+    c = np.where(top[:, None], mixed(c, rgb('#dcd5d6'), clip(0.35 + 0.7 * cloud(v.p * np.float32((1, 0, 1)), 45, 0.36, 2))), mixed(c, rgb('#6f6470'), clip(np.abs(k % 1 - 0.5) * 2 - 0.55) * 1.5)); return v.paint(c, rgb('#473b48'), sheen=0.38)
+
+
+def ironstone():
+    """Grains of sand in bands of rust, a darker rind."""
+    body = rough(hewn(51, 12, 0.62, 0.80, (1.08, 0.84, 0.92), 22), 52, 0.13, 0.014); v = View(body, turned(20, 26, 5), PX); at = v.p[:, 1] * 7.5 + 0.9 * v.p[:, 0] + 0.55 * cloud(v.p, 53, 0.6, 2); band = 0.5 + 0.34 * np.sin(at * 2.1) + 0.2 * np.sin(at * 4.7 + 1)
+    c = mixed(np.broadcast_to(rgb('#a5683f'), v.p.shape), rgb('#c8965f'), soft(band - 0.62, 0.20)); c = mixed(c, rgb('#6f3d2b'), soft(0.34 - band, 0.14)); return v.paint(c, rgb('#3d211b'), reach=1.0, grain=(0.11, 0.022))
+
+
+def pudding():
+    """Rounded pebbles in a mortar of lime and sand."""
+    rng = np.random.default_rng(61); lump = rough(hewn(62, 13, 0.62, 0.80, (1.04, 0.88, 0.92), 14), 63, 0.14, 0.014); at = rng.uniform(-1, 1, (15000, 3)).astype(np.float32); sizes = np.concatenate([rng.uniform(0.17, 0.25, 2000), rng.uniform(0.09, 0.16, 5000), rng.uniform(0.045, 0.08, 8000)]); far = lump(at); keep = []
+    for k in np.flatnonzero(np.abs(far + 0.42 * sizes) < 0.22 * sizes):
+        if all(np.linalg.norm(at[k] - at[j]) > (sizes[k] + sizes[j]) * 0.92 for j in keep): keep.append(k)
+    places, size = at[keep], np.float32(sizes[keep]); tree = cKDTree(places); flat = rng.uniform(0.7, 1.15, (len(keep), 3)).astype(np.float32)
+    def stones(p): _, near = tree.query(p, k=5, workers=2); d = np.linalg.norm((p[:, None] - places[near]) / flat[near], axis=2) - size[near]; best = d.argmin(1); row = np.arange(len(p)); return d[row, best].astype(np.float32), near[row, best]
+    def body(p): return np.minimum(lump(p) + 0.03, np.maximum(stones(p)[0], lump(p) - 0.075)) * 0.8
+    v = View(body, turned(20, -22), PX, steps=100); d, which = stones(v.p); tones = np.stack([rgb(t) for t in ('#878b92', '#a39683', '#bbae9a', '#77706a', '#a0705f', '#cbc1b0', '#6c777e')])[rng.integers(0, 7, len(size))]; stone = tones[which] * (1 + 0.06 * cloud(v.p, 64, 0.10, 2))[:, None]
+    return v.paint(mixed(np.broadcast_to(rgb('#bfa985'), v.p.shape), stone, soft(0.004 - d, 0.012)), rgb('#443a36'), reach=1.2, crease=0.45, grain=(0.07, 0.024))
+
+
+def loam():
+    """A lump of moist earth, soft at its edges, cracked where it has dried, with a grain of sand here and there."""
+    def cracks(p): _, edge = cells(p + 0.05 * np.stack([cloud(p, 91 + k, 0.2) for k in range(3)], 1), 71, 60); return clip(1 - edge / 0.07) * clip(0.75 + 0.9 * cloud(p, 79, 0.6))
+    def body(p): return egg((0.84, 0.60, 0.74))(p) + 0.075 * cloud(p, 72, 0.42) + 0.022 * cloud(p, 73, 0.12, 2) + 0.045 * cracks(p)
+    crumbs = [moved(rough(egg((r, r * 0.8, r)), 74 + i, 0.09, 0.02), at) for i, (at, r) in enumerate((((-0.80, -0.56, 0.42), 0.13), ((-0.56, -0.60, 0.66), 0.075), ((0.84, -0.52, 0.42), 0.10)))]; v = View(joined(body, *crumbs), turned(16, 12), PX, slow=0.6, steps=150)
+    c = mixed(np.broadcast_to(rgb('#b0834f'), v.p.shape), rgb('#8f6239'), clip(0.40 + 0.5 * cloud(v.p, 75, 0.45, 2))); c = mixed(c, rgb('#cda26a'), clip(cloud(v.p, 76, 0.20, 2) - 0.6) * 0.6); return v.paint(c, rgb('#4a2f1e'), reach=1.6, grain=(0.05, 0.03))
+
+
+def pebble():
+    """Rolled round by the river; one of them has veins of lime."""
+    one, two, three = moved(egg((0.64, 0.34, 0.46)), (-0.26, -0.20, 0.20), turned(0, 14, 6)), moved(egg((0.40, 0.27, 0.34)), (0.42, 0.18, -0.36), turned(0, -20, -9)), moved(egg((0.30, 0.20, 0.25)), (0.60, -0.32, 0.36), turned(0, 30, 4)); v = View(rough(joined(one, two, three), 81, 0.3, 0.006), turned(26, 0), PX)
+    which = np.argmin([one(v.p), two(v.p), three(v.p)], 0); c = np.stack([rgb('#7f8a95'), rgb('#c2b294'), rgb('#a0645a')])[which] * (1 + 0.07 * cloud(v.p, 82, 0.22, 2))[:, None]; vein = np.minimum(np.abs(v.p[:, 0] * 0.9 + v.p[:, 1] * 0.5 + 0.40 + 0.10 * cloud(v.p, 83, 0.3, 2)), np.abs(v.p[:, 0] * 0.6 - v.p[:, 1] * 1.1 - 0.12 + 0.07 * cloud(v.p, 84, 0.25, 2)) * 2.2)
+    return v.paint(mixed(c, rgb('#dcdad2'), soft(0.030 - vein, 0.012) * (which == 0)), rgb('#38343a'), sheen=0.16, grain=(0.05, 0.03))
+
+
+def sharktooth():
+    """The crown smooth and shining, sawn along both edges, on a root with two lobes, on which it stands."""
+    crown = [(20, 33), (28, 48), (35, 62), (42, 77), (47, 88), (51, 95), (54, 88), (59, 75), (66, 60), (74, 46), (81, 33), (66, 26), (50, 23), (34, 26)]; saw = []
+    for a, b in zip(crown[:11], crown[1:11]):
+        a, b = np.float32(a), np.float32(b); many = max(2, round(np.linalg.norm(b - a) / 2.2)); out = np.float32(((b - a)[1], -(b - a)[0])); out = -out / np.linalg.norm(out)
+        for k in range(many): saw += [a + (b - a) * k / many, a + (b - a) * (k + 0.5) / many + out * -0.9]
+    blade, full, root = outline(saw + crown[10:]), outline(crown, soft_=0.07), outline(curve([(10, 31), (12, 19), (22, 10), (35, 9), (50, 13), (65, 9), (78, 10), (88, 19), (90, 31), (84, 41), (70, 40), (50, 34), (30, 40), (16, 41), (10, 31)]), soft_=0.05)
+    def crowned(p): d = blade(p[:, 0], -p[:, 1]); return np.maximum(d, np.abs(p[:, 2] + 0.10 * p[:, 1] ** 2) - 0.19 * np.sqrt(clip(0.04 - full(p[:, 0], -p[:, 1]) / 0.42)) - 0.002) * 0.62
+    def rooted(p): d = root(p[:, 0], -p[:, 1]); return np.maximum(d, np.abs(p[:, 2]) - 0.17 * np.sqrt(clip(-d / 0.13)) - 0.012) * 0.62 + 0.0035 * cloud(p, 101, 0.11, 2)
+    v = View(joined(crowned, rooted), turned(12, -20, 174), PX, wide=1.1, slow=0.7, steps=160); isroot = rooted(v.p) < crowned(v.p); c = mixed(np.broadcast_to(rgb('#f7f3ea'), v.p.shape), rgb('#c3c9cb'), clip(0.5 - 1.1 * (v.p[:, 1] + 0.1) + 0.12 * cloud(v.p * np.float32((3, 0.6, 1)), 102, 0.3, 2)) * 0.8)
+    c = np.where(isroot[:, None], mixed(np.broadcast_to(rgb('#80695a'), v.p.shape), rgb('#5c493f'), clip(0.4 + 0.6 * cloud(v.p, 103, 0.25, 2))), c); return v.paint(c, rgb('#38302f'), sheen=np.where(isroot, 0.08, 0.9).astype(np.float32), glow=np.where(isroot, 0, 0.18).astype(np.float32), reach=1.8)
+
+
+def ammonite():
+    """A coil that grows wider with every turn, ribs across it."""
+    grow, whole, OPEN = 0.108, 2 * np.pi, 0.42; ribs = lambda a: np.cos(a * 12)
+    def coil(p):
+        x, y, z = p.T; r, angle = np.hypot(x, y), (OPEN - np.arctan2(y, x)) % whole; best, where, inner = np.full(len(p), 9, np.float32), np.zeros(len(p), np.float32), np.zeros(len(p), np.float32)
+        for k in range(-1, 5):
+            a = angle + whole * k; mid = 0.655 * np.exp(-grow * np.maximum(a, -0.6)); t = mid * 0.345; d = np.hypot(r - mid, z * 0.94) - t * (1 + 0.075 * ribs(a)); d = np.where(a < 0, np.maximum(d, -a * mid), d); d = np.where(a < -0.6, 9, d); less = d < best; best = np.where(less, d, best); where = np.where(less, a, where)
+        return best.astype(np.float32), where
+    v = View(lambda p: coil(p)[0] * 0.72 + 0.004 * cloud(p, 111, 0.1), turned(30, 14, -4), PX, wide=1.0, up=0.02, slow=0.8, steps=150); _, a = coil(v.p); mouth = (a < 0.02) & (v.n @ np.float32((-np.sin(OPEN), np.cos(OPEN), 0)) > 0.6); deep = soft(0.80 - np.hypot(np.hypot(*v.p.T[:2]) - 0.655, v.p[:, 2] * 0.94) / (0.655 * 0.345), 0.2)
+    c = mixed(np.broadcast_to(rgb('#b08a58'), v.p.shape), rgb('#8a6240'), clip(0.35 + 0.6 * cloud(v.p, 112, 0.4, 2))); c = mixed(c, rgb('#d3b684'), clip(ribs(a)) * 0.45); c = mixed(c, rgb('#8d8f88'), clip(cloud(v.p, 113, 0.5, 2) - 0.7) * 0.6); c = np.where(mouth[:, None], mixed(np.broadcast_to(rgb('#c09c6c'), v.p.shape), rgb('#5a3f31'), deep), c); return v.paint(c, rgb('#3f2a20'), sheen=0.16, reach=1.6, grain=(0.04, 0.03))
+
+
+def belemnite():
+    """A smooth, pointed guard; the broken end shows rays from its middle and rings around it. A second piece lies behind it."""
+    def guard(long, wide):
+        def body(p): t = clip((p[:, 0] + long) / (2 * long)); r = wide * np.sqrt(clip(1 - (1 - t) ** 2.6)) ; return np.maximum(np.hypot(p[:, 1], p[:, 2]) - r, np.maximum(p[:, 0] - long, -long - p[:, 0])) * 0.72
+        return body
+    lie, lie2 = turned(0, -40, 24), turned(0, -30, 6); one = moved(guard(0.92, 0.215), (-0.02, 0.06, 0.12), lie); two = moved(guard(0.50, 0.12), (0.34, -0.50, 0.10), lie2); v = View(rough(joined(one, two), 121, 0.30, 0.006), turned(14, 0), PX, wide=1.0, up=-0.05, slow=0.75, steps=150)
+    first = one(v.p) < two(v.p); q = np.where(first[:, None], (v.p - np.float32((-0.02, 0.06, 0.12))) @ lie, (v.p - np.float32((0.34, -0.50, 0.10))) @ lie2); end = q[:, 0] > np.where(first, 0.905, 0.488); r = np.hypot(q[:, 1], q[:, 2]) / np.where(first, 0.215, 0.12); ray = np.cos(np.arctan2(q[:, 2], q[:, 1]) * 17 + 0.6 * cloud(v.p, 122, 0.06))
+    c = mixed(np.broadcast_to(rgb('#a27a52'), v.p.shape), rgb('#765540'), clip(0.4 + 0.6 * cloud(q * np.float32((0.25, 1, 1)), 123, 0.16, 2))); face = mixed(np.broadcast_to(rgb('#c08f58'), v.p.shape), rgb('#7a4c2c'), clip(ray) * 0.55 * clip(r * 2)); face = mixed(face, rgb('#6b4127'), soft(np.cos(r * 19) - 0.6, 0.5) * 0.5); face = mixed(face, rgb('#4a2d1f'), soft(0.10 - r, 0.05)); return v.paint(np.where(end[:, None], face, c), rgb('#38221a'), sheen=0.34)
+
+
+def grus():
+    """A heap of coarse sand: the grains granite falls into."""
+    rng = np.random.default_rng(131); at = []
+    for k in range(900): r, a = 0.96 * np.sqrt(rng.random()), rng.uniform(0, 2 * np.pi); high = -0.52 + 0.80 * (1 - r) ** 1.15; at.append((r * np.cos(a), high - rng.uniform(0, 0.05), r * np.sin(a) * 0.9))
+    at += [(1.02 * np.cos(a) * f, -0.53, 0.92 * np.sin(a) * f) for a, f in zip(rng.uniform(0, 2 * np.pi, 46), rng.uniform(0.98, 1.10, 46))]; at = np.float32(at); size = rng.uniform(0.040, 0.082, len(at)).astype(np.float32); tree = cKDTree(at); turn = np.stack([turned(*rng.uniform(0, 180, 3)) for _ in at]); long = rng.uniform(0.65, 1.15, (len(at), 3)).astype(np.float32)
+    def grains(p): _, near = tree.query(p, k=5, workers=2); q = np.abs(np.einsum('nkj,nkji->nki', p[:, None] - at[near], turn[near])) / long[near]; d = np.maximum(q.max(2), q.sum(2) * 0.62) - size[near]; best = d.argmin(1); row = np.arange(len(p)); return d[row, best].astype(np.float32), near[row, best]
+    v = View(lambda p: grains(p)[0] * 0.6, turned(24, 0), PX, wide=1.16, up=-0.12, slow=0.8, steps=150); _, which = grains(v.p); tones = np.stack([rgb(t) for t in ('#cfc4b8', '#c0988a', '#a29fa1', '#4b4549', '#d8cfc2', '#b9a999')])[rng.choice(6, len(at), p=(0.26, 0.17, 0.20, 0.12, 0.10, 0.15))]; return v.paint(tones[which] * (1 + 0.06 * cloud(v.p, 132, 0.06))[:, None], rgb('#40353a'), reach=0.9, sheen=0.10, crease=0.35, grain=(0.04, 0.02))
+
 
 def crystal():
-    """Clear six-sided points that stand on one rock."""
-    def point(x, foot, tall, wide, turn, key):
-        tip, neck = foot - tall, foot - tall * 0.72
-        a, b = x - wide, x + wide
-        faces = flat(f'M{a} {neck + 3}L{x - wide * 0.35} {neck + 6}V{foot}H{a}Z', '#bfe3f3') + flat(f'M{x - wide * 0.35} {neck + 6}L{x + wide * 0.45} {neck + 6}V{foot}H{x - wide * 0.35}Z', '#eefaff') + flat(f'M{x + wide * 0.45} {neck + 6}L{b} {neck + 3}V{foot}H{x + wide * 0.45}Z', '#8fc3dc')
-        tips = flat(f'M{a} {neck + 3}L{x} {tip}L{x - wide * 0.35} {neck + 6}Z', '#d8f1fb') + flat(f'M{x - wide * 0.35} {neck + 6}L{x} {tip}L{x + wide * 0.45} {neck + 6}Z', '#fff') + flat(f'M{x + wide * 0.45} {neck + 6}L{x} {tip}L{b} {neck + 3}Z', '#a9d5e8')
-        edges = line(f'M{a} {neck + 3}L{x - wide * 0.35} {neck + 6}L{x + wide * 0.45} {neck + 6}L{b} {neck + 3}M{x - wide * 0.35} {foot}V{neck + 6}L{x} {tip}L{x + wide * 0.45} {neck + 6}V{foot}', '#6fa8c4', 1.1)
-        return f'<g transform="rotate({turn} {x} {foot})">{faces}{tips}{edges}{line(f"M{x - wide * 0.1} {neck + 12}V{foot - 10}", "#fff", 2.2, 0.9)}{line(f"M{a} {foot}V{neck + 3}L{x} {tip}L{b} {neck + 3}V{foot}", "#4f7390", 1.2)}</g>'
-    rock = body('rock', 'M8 88Q8 76 20 76Q30 68 44 73Q58 67 70 74Q86 72 92 84Q94 92 84 93H16Q8 93 8 88Z', '#cbbcae', '#9b897c', '#63544c', line('M24 84l8 3M60 82l9 4', '#574942', 1.4, 0.7))
-    return point(34, 80, 46, 7.5, -22, 'a') + point(70, 80, 44, 7, 22, 'c') + point(51, 82, 74, 11, 0, 'b') + point(84, 84, 24, 4.6, 34, 'd') + point(20, 84, 24, 4.6, -36, 'e') + rock
+    """Clear six-sided points, grown out of one rock."""
+    rng = np.random.default_rng(141); points = [(0.03, -0.45, 0.00, 1.34, 0.195, 2, 4), (-0.33, -0.46, 0.16, 0.92, 0.135, 22, -8), (0.40, -0.46, 0.12, 0.86, 0.145, -24, 6), (-0.12, -0.46, 0.38, 0.52, 0.105, 9, 22), (0.27, -0.46, 0.42, 0.40, 0.085, -14, 24), (0.62, -0.46, 0.24, 0.42, 0.075, -42, 6), (-0.62, -0.46, 0.28, 0.44, 0.080, 40, 8)]; six = np.arange(6) * np.pi / 3
+    def point(x, y, z, tall, wide, lean, fore, k):
+        turn = turned(fore, 0, lean) @ turned(0, 17 * k + 8, 0); far = wide * (1 + 0.10 * np.random.default_rng(k).normal(size=6)); side = np.stack([np.cos(six), 0 * six, np.sin(six)], 1); tip = np.stack([np.cos(six) * 0.80, 0 * six + 0.60, np.sin(six) * 0.80], 1); cut = tall * 0.60 + far * 0.80 * (0.35 + 0.7 * np.random.default_rng(k + 40).random(6)); cut = np.minimum(cut, tall * 0.62)
+        return (lambda p: (lambda q: np.maximum((q @ side.T.astype(np.float32) - far).max(1), np.maximum((q @ tip.T.astype(np.float32) - cut).max(1), -0.04 - q[:, 1])).astype(np.float32))((p - np.float32((x, y, z))) @ turn))
+    glass = joined(*[point(*one, k) for k, one in enumerate(points)]); rock = moved(rough(hewn(142, 15, 0.72, 0.9, (1.02, 0.36, 0.66), 30), 143, 0.20, 0.014), (0, -0.60, 0.12)); v = View(lambda p: np.minimum(glass(p), rock(p) * 0.8), turned(15, -12), PX, wide=1.1, up=0.02, slow=0.85, steps=150)
+    stone = rock(v.p) * 0.8 < glass(v.p); high = clip((v.p[:, 1] + 0.50) / 0.55); c = mixed(np.broadcast_to(rgb('#e3ebee'), v.p.shape), rgb('#b4c9d4'), clip(0.45 + 0.5 * cloud(v.p, 144, 0.30, 2)) * 0.8); c = mixed(c, rgb('#eceae6'), (1 - high) * 0.75); veil = np.abs(cloud(v.p, 145, 0.24, 2)); c = mixed(c, rgb('#ffffff'), clip(1 - veil / 0.10) * 0.5); c = np.where(stone[:, None], mixed(np.broadcast_to(rgb('#93857b'), v.p.shape), rgb('#6f645f'), clip(0.5 + 0.6 * cloud(v.p, 146, 0.18, 2))), c)
+    return v.paint(c, rgb('#4b5866'), sheen=np.where(stone, 0.05, 0.75).astype(np.float32), glow=np.where(stone, 0, 0.30).astype(np.float32), steps=9, reach=1.6)
 
-FINDS = {'humus': humus, 'loam': loam, 'pebble': pebbles, 'pudding': pudding, 'sharktooth': sharktooth, 'hotwater': hotwater, 'dendrite': dendrite, 'firstbird': firstbird, 'sealily': sealily,
-         'ammonite': ammonite, 'ironstone': ironstone, 'belemnite': belemnite, 'grus': grus, 'granite': granite, 'feldspar': feldspar, 'quartz': quartz, 'mica': mica, 'crystal': crystal}
+
+def humus():
+    """Dark crumbs, a leaf that is going to be earth, a worm; something sprouts from it."""
+    heap = lambda p: np.maximum(egg((0.98, 0.60, 0.72))(p - np.float32((0, -0.60, 0))) + 0.050 * cloud(p, 151, 0.22, 3), -0.70 - p[:, 1]); rng = np.random.default_rng(153); crumb = [moved(rough(egg((r, r * 0.85, r)), 154 + k, 0.07, 0.02), (x, -0.67, z)) for k, (x, z, r) in enumerate(((-0.92, 0.42, 0.075), (0.90, 0.46, 0.09), (0.70, 0.66, 0.06), (-0.60, 0.66, 0.065)))]
+    stem = tube(curve([(-0.06, -0.10, 0.18), (-0.10, 0.18, 0.17), (-0.03, 0.42, 0.16)], 6), np.linspace(0.034, 0.026, 13)); worm = tube(curve([(0.10, -0.20, 0.60), (0.20, -0.06, 0.60), (0.32, -0.10, 0.62), (0.40, -0.24, 0.64), (0.52, -0.22, 0.62), (0.60, -0.12, 0.54)], 6), 0.045 * np.sqrt(clip(np.linspace(0.25, 1.6, 31))))
+    def leaf(at, long, wide, turn, bend=0.5):
+        def body(p): q = (p - np.float32(at)) @ turn; t = q[:, 0] / long; w = wide * np.sqrt(clip(t)) * clip(1 - t) ** 0.62 * 1.75; lift = -bend * long * t ** 2 + 0.35 * np.abs(q[:, 2]) ; return np.maximum(np.maximum(np.abs(q[:, 2]) - w, np.abs(q[:, 1] - lift) - 0.012), np.maximum(-q[:, 0], q[:, 0] - long)) * 0.5
+        return body
+    left, right, old = leaf((-0.03, 0.42, 0.16), 0.50, 0.125, turned(52, 180, -30)), leaf((-0.03, 0.42, 0.16), 0.56, 0.14, turned(52, 0, 34)), leaf((-0.60, -0.17, 0.44), 0.46, 0.12, turned(50, 14, 4), 0.25); every = [heap, joined(*crumb), stem, worm, left, right, old]; v = View(lambda p: np.min([b(p) for b in every], 0), turned(16, 0), PX, wide=1.08, up=0.06, slow=0.75, steps=110); which = np.argmin([b(v.p) for b in every], 0)
+    earth = mixed(np.broadcast_to(rgb('#5d4636'), v.p.shape), rgb('#3f2f27'), clip(0.45 + 0.6 * cloud(v.p, 155, 0.16, 2))); tones = np.stack([rgb(t) for t in ('#5d4636', '#5d4636', '#8fa562', '#b98478', '#7f9d55', '#8caa5e', '#9a6b41')])[which]; ring = 1 - 0.13 * clip(np.sin(v.p[:, 0] * 95)) * (which == 3); return v.paint(np.where((which < 2)[:, None], earth, tones * (1 + 0.06 * cloud(v.p, 156, 0.12, 2))[:, None] * ring[:, None]), rgb('#2c211d'), reach=1.5, glow=np.where((which == 4) | (which == 5), 0.22, 0).astype(np.float32), grain=(0.04, 0.03))
+
+
+def slab(seed, corners, chart, high, colour, turn, wide=1.1, up=0.0, thick=0.10, line='#4b3d30'):
+    """A plate of stone, broken along its edge, thin layers in it; on it lies what is drawn. chart: height of the drawing, 0 to 1; colour: from places on the plate to tones."""
+    round_it = outline(corners, soft_=0.004)
+    def body(p): layer = np.floor((p[:, 1] + thick) / 0.036); side = round_it(p[:, 0], p[:, 2]) + 0.020 * cloud(np.stack([p[:, 0], layer * 0.7, p[:, 2]], 1), seed, 0.10, 2) - 0.012 * layer * (p[:, 1] < thick - 0.03); rise = high * chart(p[:, 0], p[:, 2]) + 0.008 * cloud(p, seed + 1, 0.5); return np.maximum(side, np.abs(p[:, 1] - rise * (p[:, 1] > 0)) - thick) * 0.7
+    v = View(body, turn, PX, wide=wide, up=up, slow=0.75, steps=160); top = v.p[:, 1] > thick * 0.7; edge = mixed(np.broadcast_to(rgb('#b9a27c'), v.p.shape), rgb('#8f7a5c'), clip(0.5 + 0.7 * cloud(v.p * np.float32((0.3, 5, 0.3)), seed + 2, 0.3, 2))); return v.paint(np.where(top[:, None], colour(v.p, top), edge), rgb(line), reach=1.3, grain=(0.035, 0.03), crease=0.4)
+
+
+def limestone(p, seed): c = mixed(np.broadcast_to(rgb('#dccdaa'), p.shape), rgb('#c6b48e'), clip(0.45 + 0.6 * cloud(p, seed, 0.5, 2))); return mixed(c, rgb('#b98f5e'), clip(cloud(p, seed + 1, 0.35, 2) - 0.75) * 0.5)
+
+
+class Sheet:
+    """A picture in one tone, drawn in a box of 100 x 100."""
+    def __init__(self, many=1536): self.many, self.on = many, np.zeros((many, many), np.uint8)
+    def line(self, points, wide, end=None, tone=255):
+        points = np.float32(points); k = self.many / 100 * 16; radii = np.linspace(wide, wide if end is None else end, len(points)) / 2
+        for a, b, r in zip(points, points[1:], (radii[:-1] + radii[1:]) / 2): cv2.line(self.on, tuple(int(x) for x in np.round(a * k)), tuple(int(x) for x in np.round(b * k)), tone, max(1, round(r * 2 * self.many / 100)), cv2.LINE_AA, 4)
+        return self
+    def fill(self, points, tone=255): cv2.fillPoly(self.on, [np.round(np.float32(points) / 100 * self.many * 16).astype(np.int32)], tone, cv2.LINE_AA, 4); return self
+    def chart(self): return Chart(self.on.astype(np.float32) / 255)
+    def raised(self, wide=1.2):
+        """Round in the middle, flat at its edge."""
+        far = cv2.distanceTransform((self.on > 127).astype(np.uint8), cv2.DIST_L2, 5) / self.many * 100; return Chart(cv2.GaussianBlur(np.sqrt(np.clip(far / wide, 0, 1)), (0, 0), 0.18 * self.many / 100))
+
+
+def dendrite():
+    """Iron and manganese that grew into the stone like small ferns, from a crack upwards."""
+    c, sheet = np.random.default_rng(163), Sheet()
+    def grow(x, y, long, turn, wide):
+        steps = max(3, int(long / 2.6)); way = []
+        for k in range(steps): way.append((x, y)); turn += c.normal(0, 0.07); x += np.sin(turn) * long / steps; y -= np.cos(turn) * long / steps
+        sheet.line([*way, (x, y)], wide, wide * 0.35)
+        if long > 3.4:
+            for k in range(1, steps):
+                for side in (-1, 1):
+                    if c.random() < 0.9: grow(*way[k], long * (0.36 - 0.25 * k / steps) * c.uniform(0.6, 1.15), turn + side * c.uniform(0.75, 1.05), wide * 0.6)
+    for x, y, long, turn, wide in ((21, 84, 36, -0.16, 1.1), (39, 82, 60, 0.02, 1.4), (60, 80, 48, 0.12, 1.2), (78, 77, 27, 0.24, 1.0)): grow(x, y, long, turn, wide)
+    drawn = sheet.chart(); crack = Sheet().line(curve([(9, 85), (30, 83), (55, 81), (76, 77), (92, 74)]), 0.8).chart()
+    def colour(p, top): c = mixed(limestone(p, 164), rgb('#a87a4c'), crack(p[:, 0], p[:, 2]) * 0.7); return mixed(c, rgb('#3a2f2c'), clip(drawn(p[:, 0], p[:, 2]) * 1.2) * 0.92)
+    return slab(161, [(7, 20), (22, 9), (47, 12), (71, 6), (92, 17), (90, 44), (95, 72), (82, 91), (52, 88), (27, 94), (6, 84), (10, 52)], drawn, 0.0, colour, turned(56, -8, 3), wide=1.08)
+
+
+def firstbird():
+    """The neck bent back over the shoulders, both wings spread with the print of their feathers, a long tail with feathers on either side."""
+    c, bones, prints = np.random.default_rng(173), Sheet(), Sheet()
+    def fan(roots, ways, long, wide=2.0):
+        for k in range(26): t = k / 25; x, y = (np.interp(t, np.linspace(0, 1, len(roots)), [r[i] for r in roots]) for i in (0, 1)); a = np.radians(np.interp(t, np.linspace(0, 1, len(ways)), ways)); far = np.interp(t, np.linspace(0, 1, len(long)), long); prints.line(curve([(x, y), (x + np.cos(a) * far * 0.5, y + np.sin(a) * far * 0.5), (x + np.cos(a + 0.12) * far, y + np.sin(a + 0.12) * far)], 5), wide, 0.7, int(c.uniform(120, 235)))
+    fan([(34, 47), (23, 36), (17, 28)], [100, 132, 178], (21, 27, 17)); fan([(65, 47), (77, 36), (83, 28)], [80, 48, 2], (21, 27, 15)); tail = curve([(54, 63), (60, 71), (68, 79), (77, 87)])
+    for k in range(4, len(tail), 1): (x, y), t = tail[k], k / len(tail); prints.line([(x, y), (x + 9 - 3 * t, y + 1 + 4 * t)], 1.4, 0.6, int(c.uniform(130, 220))); prints.line([(x, y), (x - 2 + 5 * t, y + 9 - 1 * t)], 1.4, 0.6, int(c.uniform(130, 220)))
+    bone = lambda points, wide=1.9, end=None: bones.line(curve(points, 8), wide, end)
+    bone([(49, 44), (45, 38), (43, 31), (46, 24), (52, 21)], 2.0, 1.7); bones.fill(curve([(51, 23), (52, 17.5), (57, 15.5), (62, 18), (70, 22.5), (73, 25), (68, 25.6), (61, 25), (55, 26), (51, 23)], 6)); prints.fill([(57 + np.cos(a) * 1.7, 20 + np.sin(a) * 1.7) for a in np.arange(12) * np.pi / 6], 255)
+    bone([(49, 44), (50, 52), (54, 63)], 2.6); bone(tail[::6], 1.8, 0.8)
+    for wing in (((47, 44), (34, 47), (23, 36)), ((52, 44), (65, 47), (77, 36))): bone(wing[:2], 2.3, 1.9); bone(wing[1:], 1.8); s = 1 if wing[1][0] > 50 else -1; x, y = wing[2]; bone([(x, y), (x + 4 * s, y - 6), (x + 7 * s, y - 12)], 1.4, 0.8); bone([(x, y), (x + 1 * s, y - 7), (x + 2 * s, y - 13)], 1.3, 0.7); bone([(x, y), (x + 6 * s, y - 3), (x + 11 * s, y - 6)], 1.2, 0.7)
+    for k in range(6): y = 46 + k * 2.4; bone([(50 + k * 0.4, y), (44.5 + k * 0.5, y + 2.4), (43.5 + k * 0.9, y + 6)], 0.9, 0.5); bone([(50 + k * 0.4, y), (55.5 + k * 0.4, y + 1.6), (57.5 + k * 0.3, y + 5)], 0.9, 0.5)
+    bone([(53, 63), (43, 65)], 2.2, 1.8); bone([(43, 65), (45, 78)], 1.7, 1.3); bone([(56, 62), (67, 60)], 2.2, 1.8); bone([(67, 60), (62, 71)], 1.7, 1.3)
+    for x, y, s in ((45, 78, -1), (62, 71, 1)):
+        for dx, dy in ((-5, 7), (0, 9), (4, 7)): bone([(x, y), (x + dx * 0.6, y + dy * 0.4), (x + dx, y + dy)], 1.0, 0.6)
+    raised, drawn, feather = bones.raised(1.0), bones.chart(), prints.chart()
+    def colour(p, top): u, w = p[:, 0], p[:, 2]; c = mixed(limestone(p, 174), rgb('#8a6440'), feather(u, w) * 0.75); return mixed(c, rgb('#7b4b2c'), clip(drawn(u, w) * 1.3))
+    return slab(171, [(5, 12), (30, 7), (58, 5), (90, 8), (95, 34), (91, 62), (96, 90), (66, 95), (36, 91), (8, 95), (9, 66), (4, 40)], raised, 0.040, colour, turned(60, 7, -3), wide=1.08)
+
+
+def sealily():
+    """A stalk of small discs, on it a cup whose arms open like a flower, small feathers on each."""
+    body, fine = Sheet(), Sheet(); stalk = curve([(43, 97), (40, 86), (43, 74), (49, 63)], 14); way = np.r_[0, np.cumsum(np.linalg.norm(np.diff(stalk, axis=0), axis=1))]
+    for k, at in enumerate(np.arange(0.6, way[-1] - 1, 1.75)):
+        x, y = (np.interp(at, way, stalk[:, i]) for i in (0, 1)); x2, y2 = (np.interp(at + 0.5, way, stalk[:, i]) for i in (0, 1)); a = np.array((y2 - y, x - x2)); a = a / np.linalg.norm(a) * (3.1 if k % 4 == 0 else 2.3); body.line([(x - a[0], y - a[1]), (x + a[0], y + a[1])], 1.15)
+    body.fill(curve([(44, 61), (46, 57), (50, 55.5), (55, 57), (57, 61), (54, 65), (50, 66.5), (46.5, 65), (44, 61)], 6))
+    for k, turn in enumerate(np.linspace(-1, 1, 11)):
+        lean = turn * 0.62; long = 46 - 9 * abs(turn); arm = curve([(50.5 + turn * 5.5, 58), (50.5 + turn * 15, 45), (50.5 + turn * 21, 32), (50.5 + turn * 25 + 2 * np.sin(k * 2), 58 - long)], 14); body.line(arm, 1.9, 0.7)
+        for j in range(8, len(arm), 1):
+            a = np.arctan2(*(arm[j] - arm[j - 1])); far = 4.2 * (1 - 0.55 * j / len(arm))
+            for s in (-1, 1): fine.line([arm[j], arm[j] + np.float32((np.sin(a + s * 0.62), np.cos(a + s * 0.62))) * far], 0.5, 0.3)
+    raised, drawn, hair = body.raised(0.9), body.chart(), fine.chart(); both = Chart(np.maximum(raised.picture, 0.45 * hair.picture))
+    def stone(p): c = mixed(np.broadcast_to(rgb('#aeaca4'), p.shape), rgb('#949289'), clip(0.45 + 0.6 * cloud(p, 184, 0.5, 2))); return mixed(c, rgb('#b79a78'), clip(cloud(p, 185, 0.4, 2) - 0.6) * 0.5)
+    def colour(p, top): u, w = p[:, 0], p[:, 2]; c = mixed(stone(p), rgb('#93604a'), hair(u, w) * 0.85); return mixed(c, rgb('#a8694f'), clip(drawn(u, w) * 1.3))
+    return slab(181, [(22, 8), (45, 3), (70, 6), (84, 20), (80, 45), (86, 68), (74, 88), (56, 97), (32, 95), (18, 80), (22, 52), (14, 28)], both, 0.050, colour, turned(62, 10, 5), wide=1.04)
+
+
+def hotwater():
+    """A spring in a cleft of limestone; it steams."""
+    rock = lambda p: np.maximum(np.maximum(rough(hewn(191, 17, 0.72, 0.94, (1.02, 0.52, 0.74), 26), 192, 0.22, 0.020, 2)(p - np.float32((0, -0.46, 0))), 0.42 - np.linalg.norm((p - np.float32((0.02, 0.06, 0.06))) / np.float32((1.36, 0.86, 0.90)), axis=1) + 0.03 * cloud(p, 193, 0.2, 2)), -0.80 - p[:, 1]); level = -0.13
+    water = lambda p: np.maximum(np.abs(p[:, 1] - level + 0.05) - 0.05, np.linalg.norm((p - np.float32((0.02, level, 0.06))) / np.float32((0.56, 1, 0.36)), axis=1) * 0.36 - 0.36); v = View(joined(rock, water), turned(30, -8), PX, wide=1.08, up=0.06, slow=0.7, steps=150); wet = water(v.p) < rock(v.p); q = (v.p - np.float32((0.02, 0, 0.06))) / np.float32((0.55, 1, 0.35)); r = np.hypot(q[:, 0], q[:, 2])
+    c = mixed(np.broadcast_to(rgb('#d3cdbd'), v.p.shape), rgb('#aea793'), clip(0.42 + 0.6 * cloud(v.p, 194, 0.35, 2))); c = mixed(c, rgb('#b88f5f'), soft(0.10 - np.abs(v.p[:, 1] - level - 0.05), 0.12) * soft(1.35 - r, 0.3) * 0.7); sea = mixed(np.broadcast_to(rgb('#3f8792'), v.p.shape), rgb('#8cc0b8'), soft(r - 0.72 + 0.10 * cloud(v.p, 195, 0.2), 0.5)); ring = np.abs(np.hypot(v.p[:, 0] - 0.10, (v.p[:, 2] - 0.16) * 1.3) % 0.115 - 0.05) < 0.008; sea = mixed(sea, rgb('#d9ece6'), (ring & (r < 0.72)) * 0.55)
+    picture = np.asarray(v.paint(np.where(wet[:, None], sea, c), rgb('#4a433f'), sheen=np.where(wet, 0.5, 0).astype(np.float32), grain=(0.03, 0.03))).astype(np.float32); k = PX * 2; y, x = np.indices((k, k)).astype(np.float32) / k * 100; steam = np.zeros((k, k), np.float32)
+    for at, sway, turn, wide, top in ((40, 5, 0.4, 3.4, 8), (52, 6, 2.2, 4.4, 2), (63, 5, 4.1, 3.2, 12)): t = clip((66 - y) / (66 - top)); mid = at + sway * np.sin(t * 5.2 + turn) * (0.4 + t); w = wide * (0.55 + 1.5 * t); steam = np.maximum(steam, clip(1 - np.abs(x - mid) / w) ** 0.8 * clip(t * 7) * clip((1 - t) * 2.2) * (0.72 + 0.28 * np.sin(t * 14 + turn)))
+    steam = np.asarray(Image.fromarray(steam).resize((PX, PX), Image.LANCZOS)); steam = clip(np.floor(steam * 4 + 0.5) / 4 * 0.5 + steam * 0.5)[..., None] * 0.78; alpha = picture[..., 3:] / 255; out = steam + alpha * (1 - steam); rgb_ = (rgb('#f3f4ef') * steam + picture[..., :3] * alpha * (1 - steam)) / np.maximum(out, 1e-4); return Image.fromarray(np.dstack([rgb_, out * 255]).clip(0, 255).round().astype(np.uint8))
+
+
+FINDS = {each.__name__: each for each in (humus, loam, pebble, pudding, sharktooth, hotwater, dendrite, firstbird, sealily, ammonite, ironstone, belemnite, grus, granite, feldspar, quartz, mica, crystal)}
+
+
+def grounded(picture):
+    """In the middle, its foot near the lower edge: it stands on the board of the shelf."""
+    x0, _, x1, foot = picture.getchannel('A').point(lambda a: 255 * (a > 90)).getbbox(); out = Image.new('RGBA', picture.size); out.paste(picture, ((PX - x0 - x1) // 2, round(PX * 0.97) - foot)); return out
+
+
+def write(name): out = ART / f'find-{name}.webp'; grounded(FINDS[name]()).save(out, quality=86, method=6); return out.name, out.stat().st_size
+
 
 if __name__ == '__main__':
-    wanted = [name for name in FINDS if not sys.argv[1:] or name in sys.argv[1:]]
-    for start in range(0, len(wanted), 6):
-        for name, picture in painted([(name, FINDS[name]()) for name in wanted[start:start + 6]], PX).items():
-            out = ART / f'find-{name}.webp'
-            picture.save(out, quality=88, method=6)
-            print(out.name, out.stat().st_size)
+    with Pool(4) as pool:
+        for told in pool.imap_unordered(write, [name for name in FINDS if not sys.argv[1:] or name in sys.argv[1:]]): print(*told, flush=True)

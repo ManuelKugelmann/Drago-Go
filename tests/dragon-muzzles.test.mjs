@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { KIND_FORMS } from '../src/data/dragonForms.js';
-import { isBeaked, SNOUTS } from '../src/data/dragonSnouts.js';
+import { BLUNT, isBeaked, SNOUTS } from '../src/data/dragonSnouts.js';
 import { facing, muzzled, muzzleOf } from '../src/dragons/form/muzzle.js';
 import { surfaceOf } from '../src/dragons/form/rig.js';
 import { beakOf, teethOf, tintOf } from '../src/dragons/form/tint.js';
@@ -42,6 +42,18 @@ test('muzzles: no two of them have the same profile, and a small one has less of
     for (const name of names) assert.ok(size(profile(name, 0)) < size(profile(name)), name);
     assert.equal(muzzled({}, place), null);
     assert.equal(muzzled({ snout: 'toString' }, place), null);
+});
+
+test('muzzles: a kind whose own snout runs out narrow has a blunter nose, a hatchling more of it; another snout takes its place', () => {
+    for (const [kind, much] of Object.entries(BLUNT.kinds)) {
+        assert.ok(forms[kind] && much > 0 && much <= 1, kind);
+        const { rig, surface } = forms[kind], place = muzzleOf(rig, surface), nose = [place.from + place.long * 0.95, place.lip, 0.03], broader = (growth) => moved(muzzled({}, place, growth, kind), nose)[2] - nose[2];
+        assert.ok(broader(0) > broader(1) && broader(1) > 0 && broader(0) < 0.02, `${kind}: ${broader(0)} ${broader(1)}`);
+        const put = muzzled({}, place, 0, kind), ahead = (high, jaw) => moved(put, [place.from + place.long, place.lip + high, 0.02], jaw)[0];
+        assert.ok(ahead(0.05, 0) > ahead(0, 0) && ahead(0, 1) > ahead(-0.05, 1) && Math.abs(ahead(0, 0) - ahead(0, 1)) < 1e-9, `${kind}: its nose lies ahead of its chin, its lips on each other`);
+        assert.deepEqual(moved(muzzled({ snout: 'fox' }, place, 1, kind), nose), moved(muzzled({ snout: 'fox' }, place), nose), kind);
+    }
+    assert.equal(muzzled({}, muzzleOf(forms.felsenpurzel.rig, forms.felsenpurzel.surface), 1, 'felsenpurzel'), null);
 });
 
 test('muzzles: a beak is of horn, has no teeth and is shown on every device', () => {

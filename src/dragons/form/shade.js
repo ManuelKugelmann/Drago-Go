@@ -57,11 +57,12 @@ void main() {
 #endif`}
     ${outline ? '' : 'vec3 near = vec3(vAt.xy, abs(vAt.z)); vFree = (vAt.z > 0. ? lifted.x : lifted.y) * smoothstep(.20, .11, min(fromBone(near, armAt[0], armAt[1]), fromBone(near, armAt[1], armAt[2])));'}
 #ifdef OWN
-    float moves_ = rough > 4.5 ? 0. : tone.a < .5 ? (1. - tone.b) * smoothstep(1.2, 2.3, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot) / eyeSize) : 1.; // its eyeballs and lids stay round when it smiles, and the cheek stops at them
+    float moves_ = rough > 4.5 ? 0. : tone.a < .5 ? (1. - tone.b) * smoothstep(1.2, 2.3, distance(vec3(vAt.xy, abs(rough - 2.) < .5 ? eyeSpot.z : abs(vAt.z)), eyeSpot) / eyeSize) : 1.; // its eyeballs and lids stay round when it smiles, and the cheek stops at them, its gums too
 #else
     float moves_ = 1.;
 #endif
     vec3 objectNormal = normal, transformed = position + smiled(vAt) * moves_;
+    ${outline ? '' : 'if (abs(rough - 2.) < .5) transformed.z *= 1. - .14 * smoothstep(.70, 1., roundSnout(vAt) / (mouthEnd.x * SHORT)); // towards its middle there, or the far corner is seen over its snout'}
 ${tongue ? '    if (abs(rough - 3.) < .5) transformed = tongued(vUv, objectNormal);\n' : ''}    #include <skinbase_vertex>
     #include <skinnormal_vertex>
     #include <skinning_vertex>
@@ -69,7 +70,7 @@ ${tongue ? '    if (abs(rough - 3.) < .5) transformed = tongued(vUv, objectNorma
     vP = place.xyz;
     vN = normalize(mat3(modelMatrix) * objectNormal);
     vec4 seen = viewMatrix * place;
-    ${outline ? 'seen.z -= mix(.07, .008, smoothstep(.20, .32, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot))) * length(modelMatrix[0].xyz); // behind it, shares of its height: else the folds of its face break through as strokes' : ''}
+    ${outline ? 'seen.z -= mix(.07, .008, smoothstep(.20, .32, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot))) * length(modelMatrix[0].xyz); // behind it, shares of its height: else the folds of its face break through as strokes' : 'if (abs(rough - 2.) < .5) seen.z -= .03 * length(modelMatrix[0].xyz); // its gums lie behind its cheeks: a laugh pulls the corner of its mouth up, and they would come through there'}
     gl_Position = projectionMatrix * seen;
     ${outline ? `// so many px out of the body
     vec2 away = (projectionMatrix * vec4(normalize(mat3(viewMatrix) * vN), 0.)).xy * size;

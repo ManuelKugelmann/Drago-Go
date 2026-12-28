@@ -1,11 +1,12 @@
 """What the kitchen buys, food and tools, one piece of each: public/art/goods/<name>.webp. Drawn as SVG and brushed over (cel.py), so that the basket holds what stands on the slate.
 
 Usage: python scripts/draw-goods.py [folder]
-Cheese, honey and nuts are there already: public/art/things/{supply-cheese,supply-honey,food-nut}.webp.
+Cheese, honey and nuts are there already: public/art/things/{supply-cheese,supply-honey,food-nut}.webp; lemon and apple are the ones of "Obstsalat" (draw-fruit.py).
 """
 import sys
 from itertools import count
 from pathlib import Path
+from PIL import Image
 from cel import PAINTED, body, edge, leaf, mix, painted, surface
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else PAINTED / 'goods'
@@ -21,16 +22,6 @@ def line(path, colour, wide=1.2, much=0.6): return f'<path d="{path}" fill="none
 def fill(path, colour, much=1.0): return f'<path d="{path}" fill="{colour}" opacity="{much}"/>'
 def soft(path, colour, much, blur=3): k = f'b{next(keys)}'; return f'<filter id="{k}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="{blur}"/></filter><path d="{path}" fill="{colour}" opacity="{much}" filter="url(#{k})"/>'
 def stalk(path, wide=3.2): return line(path, edge(STALK), wide + 2.2, 1) + line(path, STALK, wide, 1)
-
-
-def lemon():
-    form = 'M8 55Q12 51 17 46Q28 26 52 25Q74 25 85 44Q93 49 95 56Q91 60 85 64Q74 82 50 82Q27 81 17 63Q12 60 8 55Z'
-    return solid(form, '#dfc054', soft('M20 40Q40 24 60 34Q40 40 24 54Z', '#fff3bd', 0.5) + soft('M60 82Q86 74 90 54Q96 80 70 92Z', '#a9b04a', 0.35) + grain(0.9, 0.9, 0.16, 3, '#8a6a20'), 0.3)
-
-
-def apple():
-    form = 'M50 27Q60 19 73 22Q90 27 90 50Q89 74 73 87Q62 94 51 88Q39 94 28 87Q12 74 11 50Q11 28 28 22Q40 19 50 27Z'
-    return stalk('M50 31Q49 19 55 9') + solid(form, '#b7524a', soft('M14 60Q10 30 34 24Q26 48 34 82Z', '#e0b060', 0.75, 5) + ''.join(line(f'M{50 + d} 30Q{50 + d * 2.6} 56 {50 + d * 1.5} 88', '#e3a47c', 1.1, 0.28) for d in (-15, -8, 8, 15, 21)) + soft(oval(50, 28, 13, 4), '#5c2c22', 0.7, 2)) + leaf(54, 17, 24, 8, 62, LEAF)
 
 
 def pear():
@@ -142,9 +133,10 @@ def herbs():
     return stems + leaves + solid('M24 62H76L69 93Q50 98 31 93Z', clay, soft('M30 66Q36 64 40 64L42 94H33Z', '#f0c29c', 0.5, 3)) + solid('M20 52Q50 58 80 52V63Q50 69 20 63Z', clay)
 
 
-GOODS = (lemon, apple, pear, egg, onion, carrot, cherry, mushroom, bread, butter, milk, juice, pesto, pretzel, pan, kettle, jug, balance, apron, tin, plank, herbs)
+GOODS = (pear, egg, onion, carrot, cherry, mushroom, bread, butter, milk, juice, pesto, pretzel, pan, kettle, jug, balance, apron, tin, plank, herbs)
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True); total = 0
-    for name, picture in painted([(one.__name__, one()) for one in GOODS], PX, 0.12).items():
-        picture = picture.crop(picture.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()); picture.save(OUT / f'{name}.webp', quality=86, method=6); total += (OUT / f'{name}.webp').stat().st_size
-    print(len(GOODS), 'goods', total // 1024, 'KB')
+    fruit = {name: Image.open(PAINTED / f'slice/{name}.webp') for name in ('lemon', 'apple')}
+    for name, picture in {**painted([(one.__name__, one()) for one in GOODS], PX, 0.05, 9), **fruit}.items():
+        picture = picture.crop(picture.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()); picture.thumbnail((PX, PX), Image.LANCZOS); picture.save(OUT / f'{name}.webp', quality=86, method=6); total += (OUT / f'{name}.webp').stat().st_size
+    print(len(GOODS) + len(fruit), 'goods', total // 1024, 'KB')

@@ -1,13 +1,14 @@
 // Another muzzle on a dragon as a 3D form (`form` of data/dragonSnouts.js): all that lies ahead of its eyes gets longer, flatter, broader, with a bridge of its own and a tip
 // that hangs over its jaw. Worked out where its kind was made, so what is drawn there (lips, nostrils, gums) goes along. Pure.
-import { SNOUTS } from '../../data/dragonSnouts.js';
+import { BLUNT, SNOUTS } from '../../data/dragonSnouts.js';
 import { PIECE } from './rig.js';
 
 const SKIN = 1.5, FRONT = 0.03; // rougher is what lies in its mouth; so near to its middle the tip of its snout is looked for
 const CLEAR = 0.022; // so far ahead of the middle of its eye it begins, heights
 const CHIN = [0.17, 0.13]; // under the line of its lips: from there on nothing belongs to its head any more
+const NOSE = 0.045; // over the line of its lips: from there on down its chin draws back
 const YOUNG = 0.6; // of a hatchling's
-const PLAIN = { long: 0, top: [1, 1], low: [1, 1], wide: [1, 1], lift: 0, bumps: [], hook: 0, back: 0 };
+const PLAIN = { long: 0, top: [1, 1], low: [1, 1], wide: [1, 1], lift: 0, bumps: [], hook: 0, back: 0, chin: 0 };
 
 const eased = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 /** From 1 at its root over the first in the middle to the second at its tip. */
@@ -22,17 +23,18 @@ export function muzzleOf(rig, surface) {
     return { from, long: known.get(surface) - from, lip: rig.head[1] - (rig.lips?.[4] ?? 0.08) * (rig.face?.[1] ?? 1) };
 }
 
-/** place: of muzzleOf(), growth: 0..1 -> put(x, y, z, jaw: 0..1, how much a point goes with the jaw, out): what is added to that point is written into `out`; null: it has the snout of its kind */
-export function muzzled(look, place, growth = 1) {
-    const form = Object.hasOwn(SNOUTS, look?.snout ?? '') ? SNOUTS[look.snout].form : null;
+/** place: of muzzleOf(), growth: 0..1 -> put(x, y, z, jaw: 0..1, how much a point goes with the jaw, out): what is added to that point is written into `out`; null: nothing is. species: whose own snout it has, if it has no other one */
+export function muzzled(look, place, growth = 1, species = '') {
+    const other = Object.hasOwn(SNOUTS, look?.snout ?? '') ? SNOUTS[look.snout].form : null, form = other ?? (Object.hasOwn(BLUNT.kinds, species) ? BLUNT.form : null), age = Math.min(1, growth);
     if (!form) return null;
-    const { long, top, low, wide, lift, bumps, hook, back } = { ...PLAIN, ...form }, much = YOUNG + (1 - YOUNG) * Math.min(1, growth), { from, long: size, lip } = place;
+    const { long, top, low, wide, lift, bumps, hook, back, chin } = { ...PLAIN, ...form }, much = other ? YOUNG + (1 - YOUNG) * age : BLUNT.kinds[species] * (1 + (BLUNT.grown - 1) * age), { from, long: size, lip } = place;
     return function put(x, y, z, jaw, out) {
         out[0] = out[1] = out[2] = 0;
         if (x <= from || y < lip - CHIN[0]) return false;
         const u = Math.min(1.05, (x - from) / size), high = y - lip, share = much * eased((y - lip + CHIN[0]) / (CHIN[0] - CHIN[1])), up = eased(high / 0.03);
         let dx = long * size * u * eased(u * 1.4), dy = high * (between(high > 0 ? top : low, u) - 1) + lift * size * u * u, dz = z * (between(wide, u) - 1);
         for (const [at, tall, reach, round = 0] of bumps) { const near = Math.exp(-(((u - at) / reach) ** 2)); dy += tall * size * near * up; dz += z * round * near * up; }
+        if (chin) dx -= chin * size * eased((u - 0.5) / 0.5) * eased((NOSE - high) / (NOSE + CHIN[1] * 0.5)); // both lips alike, or they would gape
         if (hook || back) { // its upper lip comes down over the jaw, which ends behind that
             const tip = eased((u - 0.62) / 0.38), slim = Math.exp(-((z / 0.03) ** 2));
             dy -= hook * size * tip * tip * slim * (1 - jaw) * eased((0.05 - high) / 0.05);
