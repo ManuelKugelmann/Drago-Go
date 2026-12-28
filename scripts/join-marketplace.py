@@ -110,8 +110,7 @@ def fruit():
     rims = Bench(WIDE, HIGH)
     for i in range(5): crate(front, 92 + i * 119, 437, 112, 100 + i * 7); rim(rims, 92 + i * 119, 437, 112, 100 + i * 7)
     crate(front, 112, GROUND, 120, 248, 'things/berry', 25, high=46)
-    crate(front, 552, GROUND, 116, 160, 'things/food-cress', 40, rows=2, high=46, turn=12)
-    for x, foot, wide in ((212, 584, 70), (264, 588, 58), (236, 592, 46)): thing(front, 'supply-pumpkin', x, foot, wide)
+    for x, foot, wide in ((512, 584, 70), (566, 588, 58), (537, 592, 46)): thing(front, 'supply-pumpkin', x, foot, wide)  # under the arrow to the next stall
     awning(front, CLOTHS['fruit'], 5)
     (x, y), (wide, high) = PLACES['rims']['at'], PLACES['rims']['size']
     return {'fruit-back': back.done(), 'fruit': front.done(), 'fruit-rims': rims.done().crop((x, y, x + wide, y + high))}
@@ -121,7 +120,7 @@ def scales():
     back = frame(); shelf(back, 272)
     for name, x, wide in (('supply-flour', 140, 62), ('supply-flour', 202, 54), ('supply-honey', 452, 46), ('supply-cheese', 520, 82)): thing(back, name, x, 267, wide, tone=0.86)
     front = Bench(WIDE, HIGH); counter(front)
-    for name, x, foot, wide in (('supply-flour', 128, 584, 92), ('supply-flour', 206, 589, 84), ('supply-water', 552, 586, 92)): thing(front, name, x, foot, wide)
+    for name, x, foot, wide in (('supply-flour', 262, 584, 92), ('supply-flour', 340, 589, 84), ('supply-water', 552, 586, 92)): thing(front, name, x, foot, wide)
     awning(front, CLOTHS['scales'], 6)
     return {'scales-back': back.done(), 'scales': front.done()}
 
