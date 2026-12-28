@@ -122,10 +122,9 @@
     z-index: -1;
     left: 8%;
     bottom: calc(100% - 8px);
-    width: 3px;
+    width: 5px;
     height: calc(var(--sign-top) + 16px);
-    border-inline: 1px solid #4a2e1e;
-    background: repeating-linear-gradient(170deg, #c9a66f 0 3px, #8d6a43 3px 5px);
+    background: var(--rope-long);
 }
 .bridge-clue::after { left: auto; right: 8%; }
 .bridge-clue.solved { filter: var(--lit) var(--good-rim); } /* a green rim of light says it; the letters stay dark, they are what is read */
