@@ -43,6 +43,16 @@ function line(ctx, T, points, color = INK) {
 }
 const shadow = (ctx, px, py, T, wide = 0.36) => ellipse(ctx, px + T / 2, py + T * 0.86, T * wide, T * 0.11, 'rgb(40 60 40 / 0.26)');
 
+// The light a crystal gives: soft, without an edge.
+function glow(ctx, x, y, r) {
+    const light = ctx.createRadialGradient(x, y, 0, x, y, r);
+    light.addColorStop(0, 'rgb(236 248 255 / 0.6)');
+    light.addColorStop(0.55, 'rgb(236 248 255 / 0.2)');
+    light.addColorStop(1, 'rgb(236 248 255 / 0)');
+    ctx.fillStyle = light;
+    ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+
 // The places for the gems on the front of the shrine, the ones already laid in shining. y: height on the tile.
 function sockets(ctx, px, py, T, placed, wanted, y) {
     const apart = Math.min(0.19, 0.62 / Math.max(1, wanted - 1));
@@ -283,7 +293,7 @@ function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under 
         return;
     }
     shadow(ctx, px + T * dx, py, T, 0.4 * size);
-    if (kind === 'secret' && !view.done) ellipse(ctx, px + T / 2, py + T * 0.5, T * 0.4, T * 0.4, 'rgb(255 255 255 / 0.22)');
+    if (kind === 'secret' && !view.done) glow(ctx, px + T / 2, py + T * 0.42, T * 0.42);
     drawStanding(ctx, image, px + T * dx, py, T, size);
     if (kind === 'shrine') {
         sockets(ctx, px, py, T, view.placed, view.wanted, 0.66);
