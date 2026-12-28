@@ -1,7 +1,7 @@
 // The shaders of a dragon as a 3D form (form.js): painting, light, relief of the skin, eyes and mouth. The eyes are drawn here, not painted, so they can look and blink.
 // OWN: a dragon with a look of its own (reshape.js, tint.js), not just the form of its kind.
 import { TABLE } from '../painted/colours.js';
-import { CELLS, EAR_ROWS, ROWS } from '../../data/dragonGrowths.js';
+import { CELLS, EAR_ROWS, MATERIALS, ROWS } from '../../data/dragonGrowths.js';
 import { FOOTING } from './footing.js';
 import { PLACED } from './grown.js';
 import { DABBED, LAID } from './dabbed.js';
@@ -139,6 +139,8 @@ vec4 sproutAt(float lit) {
     c = mix(c, inked(c, vP, lit), (1. - smoothstep(-.5, .5, inside - line)) * mix(.25, .8, small) * (vAt.z > 1.2 ? .2 : 1.) * (1. - .85 * drawn.g)); // what is tiny would be nothing but line, and so would pale tips of fur
     return vec4(c, clamp(inside + .5, 0., 1.));
 }`;
+
+const CELLED = `vec2(${CELLS}., ${ROWS}.)`, FRILLED = `vec2(${MATERIALS.frill.cell % CELLS}., ${Math.floor(MATERIALS.frill.cell / CELLS)}.)`; // the sheet, and where on it a frill is
 
 /** From so many sides its head is painted, seen from ahead first, then farther and farther round. */
 export const SIDES = 3;
@@ -361,7 +363,7 @@ void main() {
 #ifdef LAID
     dab = vec4(.5);
 #endif
-    if (vRough < -2.5) { vec4 one = sproutAt(litAt(n, 0.)); if (one.a < .02) discard; c = one.rgb; there = one.a * turnedAway(.05, .18); }
+    if (vRough < -2.5) { vec4 one = sproutAt(litAt(n, 0.)); if (one.a < .02) discard; c = one.rgb; bool frilled = all(equal(floor(vUv * ${CELLED}), ${FRILLED})); there = one.a * (frilled ? turnedAway(.12, .30) : turnedAway(.05, .18)); } // a frill round its neck is broad: seen on its edge it would be a board
     else if (vTone.a > .5) { float ring = abs(fract(vTone.a) - .5) * 2.;
         if (vUv.y > ${(HIDE - 0.5).toFixed(1)}) { // small scales in rows, each row half a scale farther round
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
