@@ -39,7 +39,7 @@ function assertChoiceTask(task) {
 }
 
 // What kind of language task a question is, and the answer the data says is right.
-function rightAnswer(question) {
+function rightAnswer(question, subject) {
     if (question.startsWith('der, die oder das?')) return ['article', NOUNS.find((noun) => question.endsWith(`___ ${noun.de}`)).article];
     if (question.startsWith('Was ist die Mehrzahl')) return ['plural', PLURALS.find((entry) => entry.word === quoted(question)).forms[0]];
     if (question.startsWith('Welche Wortart')) return ['wordKind', KIND_OF.get(quoted(question))];
@@ -53,8 +53,9 @@ function rightAnswer(question) {
         if (german) return ['caseGap', german.forms[0]];
         return ['grammar', GRAMMAR_GAPS.find((entry) => entry.text === afterGap(question)).forms[0]];
     }
-    // every other kind with rows: the row whose filled-in question this is
+    // every other kind with rows: the row whose filled-in question this is; a word may be the same in English and Italian (banana)
     for (const [id, kind] of Object.entries(LANGUAGE_KINDS)) {
+        if (id.startsWith('italian') !== (subject === 'italian')) continue;
         const item = (kind.items ?? []).find((each) => kind.question.replace(/\{(\w+)\}/g, (_, name) => each[name]) === question);
         if (item && kind.question.includes('{')) return [id, item.forms?.[0] ?? item.group];
     }
@@ -67,7 +68,7 @@ function kindsIn(subject, grade) {
     const kinds = new Set();
     for (const task of tasks(subject, grade)) {
         assertChoiceTask(task);
-        const [kind, answer] = rightAnswer(task.question);
+        const [kind, answer] = rightAnswer(task.question, subject);
         if (kind === 'spelling') assert.ok(SPELLINGS.some((entry) => entry.forms[0] === task.answer && entry.from <= grade && (entry.from > 4 || grade <= entry.from + 2)), task.answer);
         else assert.equal(task.answer, answer, task.question);
         kinds.add(kind);
