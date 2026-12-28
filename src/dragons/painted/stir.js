@@ -2,7 +2,7 @@
 // the same at half as many pictures; a blink, a word, a hop, a step or a glance do not. Pure.
 
 /** So much may change before it has to be painted anew. What is not named here (breath, wag, tail, lean, sign, mood) is slow. */
-const LIMITS = { lid: 0.02, mouth: 0.02, joy: 0.02, wave: 0.02, waved: 0.02, bow: 0.01, nod: 0.01, squash: 0.005, hop: 0.002, flip: 0.002, fly: 0.01, level: 0.01, walk: 0.01, tilt: 0.01, aside: 0.05 };
+const LIMITS = { lid: 0.02, mouth: 0.02, joy: 0.02, wave: 0.02, waved: 0.02, bow: 0.01, nod: 0.01, squash: 0.005, hop: 0.002, flip: 0.002, fly: 0.01, level: 0.01, walk: 0.01, tilt: 0.01, aside: 0.05, lick: 0.02 };
 const GLANCE = 0.03;
 const CALM = 1.45; // of 45 ms that is just under four pictures of a screen with sixty a second; a little more would wait for the fifth
 const PICTURE = ['cell', 'view', 'ahead'];

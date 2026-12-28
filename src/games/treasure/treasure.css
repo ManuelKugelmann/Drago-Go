@@ -157,7 +157,8 @@
 /* a small phone with its writing set large: less air, so the map keeps its room */
 @container game (max-height: 500px) {
     .treasure { gap: 5px; }
-    .treasure > .lights { display: none; } /* the dragon says which treasure it is */
+    .game.game-counts:has(.treasure) { --count-high: 0px; } /* no lamps: the dragon says which treasure it is */
+    .game.game-counts:has(.treasure) .game-count { display: none; }
     .treasure-map { min-height: 150px; }
     .treasure-note { padding: 3px 12px 4px; }
     .treasure-title { font-size: 15px; }

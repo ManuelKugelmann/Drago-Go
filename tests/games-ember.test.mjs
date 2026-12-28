@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
-import { EMBER_BY_GRADE, EMBER_TEXT, GATE_GIFTS, MORE_NEEDS, SPARK_SHAPES } from '../src/data/ember.js';
+import { EMBER_BY_GRADE, EMBER_TEXT, GATE_GIFTS, MORE_NEEDS, SPARK_MAGIC } from '../src/data/ember.js';
 import { CATEGORIES } from '../src/data/dragons.js';
 import { GATES, LONGEST_ANSWER, LONGEST_QUESTION, gatesFor, isClear, levelFor, nearMisses, newGates, solutionOf, valueOf } from '../src/games/ember/rules.js';
 import { LEAST, MOST, howMany } from '../src/games/how-many.js';
@@ -228,7 +228,13 @@ test('the data is complete: levels, gifts, a spark for every kind of dragon', ()
     assert.equal(levelFor(1), EMBER_BY_GRADE[0]);
     assert.equal(levelFor('4'), EMBER_BY_GRADE[2]);
     for (const grade of [undefined, null, '', 'abc', 0]) assert.equal(levelFor(grade), EMBER_BY_GRADE[0]);
-    assert.deepEqual(Object.keys(SPARK_SHAPES).sort(), Object.keys(CATEGORIES).sort());
+    assert.deepEqual(Object.keys(SPARK_MAGIC).sort(), Object.keys(CATEGORIES).sort());
+    const shapes = Object.values(SPARK_MAGIC).map((magic) => magic.shape);
+    assert.equal(new Set(shapes).size, shapes.length, 'every kind of dragon has a shape of its own');
+    for (const [kind, magic] of Object.entries(SPARK_MAGIC)) {
+        for (const key of ['tilt', 'turns', 'sways', 'beat', 'runs', 'flickers', 'quick', 'fine']) assert.ok(Number.isFinite(magic[key]) && magic[key] >= 0, `${kind}: ${key}`);
+        assert.ok(magic.flickers <= 0.5, `${kind}: nothing flashes`);
+    }
     assert.deepEqual(Object.keys(GATE_GIFTS), ['spread', 'focus']);
     for (const [id, gift] of Object.entries(GATE_GIFTS)) assert.ok(gift.times > 1 && gift.seconds > 0 && gift.label && EMBER_TEXT.gift[id], id);
     const lines = Object.values(EMBER_TEXT).flatMap((each) => (typeof each === 'object' && !Array.isArray(each) ? Object.values(each) : each));

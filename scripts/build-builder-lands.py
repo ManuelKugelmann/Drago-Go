@@ -6,6 +6,8 @@ road and one water line, so any left bank goes with any right one and any back, 
   python scripts/build-builder-lands.py banks <land> <r|l> <painting.png> <banks.npy> [x,y ...: px in an even patch of colour that is taken for paper, too]
                                                                                       [0:x0,y0,x1,y1 ...: what is painted there goes; 1:, 2: it belongs to the left, to the right bank; 3: pale spots there are paper, not ground]
 
+After the banks, once: trim-banks.py.
+
 The paintings were made over a rough model of the land seen by the game's eye (local image model, see CREDITS.md): one without banks, one for each bend, and of that a copy with nothing but
 plain blue paper behind the banks, which is cut here: so every tree keeps its whole crown. The model also says which spots belong to the left (1) and to the right bank (2), and to trees on
 them (3, 4). 56 px a cell of the building grid, 36 cells wide, the road 19.2 cells under the
@@ -19,11 +21,13 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
+from join_ends import joined
+
 OUT = Path(__file__).resolve().parent.parent / 'public' / 'art' / 'builder'
 CELL, SIDE, GAP = 56, 13.5, 9
 RIM = {'fire': 0.4}             # how far from the paper's colour a spot is painted all over: dark twigs on pale paper have wide rims of both
 CALM = {'fire': 0.7}; ELSE = 0.88  # how much of its colour stays: the land lies behind boards and numbers
-WRAP = 2                       # cells in which the right end goes over into the left one: a wider window sees it again without a seam
+WRAP = 2                       # cells both ends of a painting share: a wider window sees it again without a seam (join_ends.py)
 END = 0.8                      # cells at the lower edge in which the back goes over into the water of the game
 WHITE = ('ice',)               # shadows on snow are as blue as the paper: what is enclosed there is none
 MIRRORED = 1.3                 # cells of water before a bank that belong to it: it mirrors itself there
@@ -32,7 +36,6 @@ TOP = 340                      # px of a bank's picture that are left out above:
 
 ROUND = lambda px: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (px, px))
 def step(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
-def wrapped(a): lap = WRAP * CELL; share = step(np.linspace(0, 1, lap)).reshape((1, lap) + (1,) * (a.ndim - 2)); a = a.copy(); a[:, :lap] = a[:, :lap] * share + a[:, -lap:] * (1 - share); return a[:, :-lap]
 def calmed(a, land): grey = a @ np.float32([0.299, 0.587, 0.114]); return grey[..., None] + (a - grey[..., None]) * CALM.get(land, ELSE)
 def painting(file): return np.asarray(Image.open(file).convert('RGB')).astype(np.float32) / 255
 
@@ -101,8 +104,8 @@ def cleared(a, land):
 
 
 def back(land, file):
-    a = calmed(painting(file), land); high, wide = a.shape[:2]; river = a[-round(1.5 * CELL):-round(0.9 * CELL)].reshape(-1, 3).mean(0)
-    print(land, 'back', save(cleared(wrapped(np.dstack([a, np.broadcast_to(LOW(high)[:, None], (high, wide))])), land), f'back-{land}.webp', 80), 'KB, river', '#%02x%02x%02x' % tuple(int(v * 255) for v in river))
+    a = calmed(painting(file), land); river = a[-round(1.5 * CELL):-round(0.9 * CELL)].reshape(-1, 3).mean(0); a = joined(a, land, WRAP * CELL); high, wide = a.shape[:2]
+    print(land, 'back', save(cleared(np.dstack([a, np.broadcast_to(LOW(high)[:, None], (high, wide))]), land), f'back-{land}.webp', 80), 'KB, river', '#%02x%02x%02x' % tuple(int(v * 255) for v in river))
 
 
 def pair(land, bend, file, side, *drops):

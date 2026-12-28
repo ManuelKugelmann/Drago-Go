@@ -1,4 +1,4 @@
-// Paints the secluded valley of "Funkenfluss" once, in full evening light; the grey over it is made while playing.
+// Paints the secluded valley of "Funkenfluss" once, in full evening light; the void over it is made while playing.
 // A hollow world: at both sides the land climbs up and closes far overhead. Far things are soft and have no lines,
 // near ones a thin one. Colours from the painted world, mixed with dusk.
 import { MAP_COLORS, WORLD_COLORS } from '../../data/palette.js';

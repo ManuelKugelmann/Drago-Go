@@ -34,7 +34,7 @@ export const options = { ownDragon: true };
 
 const at = ([x, y]) => `--at-x:${x - SHEET.wide / 2};--at-y:${y}`;
 
-export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH, speaker }) {
+export function start(stage, { friend, grade, random, say, finish, count, teach = NO_TEACH, speaker }) {
     const round = newRound({ grade, random, closed: closed() });
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const taught = teach.active; // the child plays this for the first time
@@ -68,7 +68,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     }).catch(() => {}); // it stays plain earth
     const walker = $('.maze-walker'), seen = $('.maze-seen'), number = $('.maze-number'), doors = $('.maze-doors'), signs = $('.maze-signs');
     const lamps = lights(TUNNELS); // a lamp for every cave; it burns when the first opening was the right one
-    root.append(lamps.node);
+    count(lamps.node); // in the bubble's lower edge
 
     const live = mountDragon($('.maze-dragon'), friend, { mood: 'curious', growth: friend.growth, gap: GAP.stands });
     speaker?.(live); // what the bubble says, this dragon says

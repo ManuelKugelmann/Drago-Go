@@ -35,7 +35,7 @@ export const KIND_BUILDS = {
  * four: so many of a hundred go on four legs, neck: so many have a neck of another kind.
  */
 export const BORN = {
-    shown: false, typical: 60,
+    shown: true, typical: 60,
     four: { others: 35, felsenpurzel: 60, kieselkopf: 60, kohlebauch: 60, moosruecken: 60, zapfenzahn: 60, sandschnauz: 60, gipfelgucker: 60, kaktuskralle: 20, duenenhuepfer: 20 },
     neck: 60,
 };

@@ -67,8 +67,8 @@ vec3 mouthed(vec3 skin) {
 }
 `;
 
-/** Behind its lips, made by the workshop with the cut of the mouth. */
-export const INSIDE = `
+/** Behind its lips, made by the workshop with the cut of the mouth. tongue: how that is drawn, if it is not the one of the workshop */
+export const insideOf = (tongue = null) => `
 // vRough tells what: 2 gums and throat (vUv.x: how deep), 3 tongue, 4 a row of teeth (vUv: how far along, in tenths of the way to the corner of the mouth, 40 more for the lower ones, and how far down from its gum)
 vec4 insideAt() {
     if (vRough > 3.5) {
@@ -78,9 +78,10 @@ vec4 insideAt() {
         vec3 ivory = mix(vec3(.93, .86, .76), vec3(1., .985, .94), smoothstep(.0, .32, vUv.y)) * mix(1., .80, smoothstep(.72, 1., aside));
         return vec4(mix(vec3(.80, .45, .45), ivory, smoothstep(.03, .10, vUv.y + .05 * (1. - aside * aside))), clamp(inside / max(fwidth(inside), 1e-4) + .5, 0., 1.));
     }
-    if (vRough > 2.5) {
+    if (vRough > 2.5) {${tongue ? `
+        return ${tongue};` : `
         vec3 rose = mix(vec3(.66, .27, .32), vec3(.93, .56, .55), smoothstep(.10, .95, normalize(vN).y * .5 + .5));
-        return vec4(rose * mix(.62, 1.04, smoothstep(.0, .75, vUv.x)) * mix(.78, 1., smoothstep(.0, .010, abs(vAt.z))), 1.);
+        return vec4(rose * mix(.62, 1.04, smoothstep(.0, .75, vUv.x)) * mix(.78, 1., smoothstep(.0, .010, abs(vAt.z))), 1.);`}
     }
     return vec4(mix(mix(vec3(.80, .42, .42), vec3(.47, .16, .20), smoothstep(.04, .42, vUv.x)), vec3(.20, .06, .10), smoothstep(.35, .95, vUv.x)), 1.);
 }`;

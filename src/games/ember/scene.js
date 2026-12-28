@@ -1,18 +1,18 @@
-// What of a round is to be seen: strews sparks and fluff along the ways of the packets, lets fluff turn into light where
-// the rivers meet, and fills the list the painter draws (gl.js, or flat.js without WebGL). It only looks at the round
+// What of a round is to be seen: strews sparks and the void along the ways of the packets (flow.js calls a packet of the void
+// "fluff", its side "the grey"), lets the void turn into light where the rivers meet, and fills the list the painter draws (gl.js, or flat.js without WebGL). It only looks at the round
 // and never changes it. All lists are made once.
 import { CLOUD, EMBER, FREE, LANES, LINE_LOW, laneX, lineAt, lineY, wayX } from './flow.js';
 import { SOURCE, TIRED } from './sim.js';
 import { screenY } from './layout.js';
 import { FLOATS, TINTS } from './gl.js';
-import { FLUFF, GLOW, MOTE, RING, SHAPE, SLEEPY, SPARK, STAR, WOOL } from './sprites.js';
+import { BLOT, DEEP, GLOW, MOTE, RING, SHAPE, SPARK, STAR, WISP } from './sprites.js';
 
 export const MOST_SPARKS = 2048;
 const PUFFS = 240, TAU = Math.PI * 2;
-// sparks per packet of the river, fluffs per packet of the grey, by level of pace.js
+// sparks per packet of the river, patches per packet of the void, by level of pace.js
 const SPARKS_EACH = [14, 9, 5, 3], FLUFFS_EACH = [5, 4, 3, 2], GATE_SPARKS = [30, 22, 14, 8];
 
-const ELEMENT = 0, PALE = 1, WARM = 2, GOLD = 3, DARK = 4, MIDDLE = 5, LIGHT = 6, LILAC = 7;
+const ELEMENT = 0, PALE = 1, WARM = 2, GOLD = 3, DARK = 4, MIDDLE = 5, SICKLY = 6, THIN = 7; // the last four are the void's: violet, and a dull green
 
 /** The colours of the sparks for a dragon's category, three numbers 0..1 each. */
 export function tintsFor(color) {
@@ -20,7 +20,7 @@ export function tintsFor(color) {
     // clearer than the colour on the map: light laid over light turns white
     const [low, high] = [Math.min(...rgb(color)) * 0.72, Math.max(...rgb(color))];
     const own = rgb(color).map((each) => (each - low) / (high - low)), list = new Float32Array(TINTS * 3).fill(1);
-    [own, own.map((each) => each * 0.5 + 0.5), rgb('#fff1c9'), rgb('#ffcf66'), rgb('#4b4379'), rgb('#665d92'), rgb('#a59dcb'), rgb('#b9a9f2')]
+    [own, own.map((each) => each * 0.5 + 0.5), rgb('#fff1c9'), rgb('#ffcf66'), rgb('#2e2644'), rgb('#4b4060'), rgb('#5e6658'), rgb('#84759a')]
         .forEach((tint, i) => list.set(tint, i * 3));
     return list;
 }
@@ -31,13 +31,15 @@ const hashed = Float32Array.from({ length: HASH }, (_, i) => { const x = Math.si
 const h = (i) => hashed[i & (HASH - 1)];
 const within = (value) => Math.min(1, Math.max(0, value));
 
-export function createScene() {
+/** magic: one of SPARK_MAGIC in src/data/ember.js, how the sparks of this dragon move. */
+export function createScene(magic) {
     const floats = () => new Float32Array(PUFFS);
     return {
+        magic,
         sparks: new Float32Array(MOST_SPARKS * FLOATS), count: 0, level: 0, time: 0, seen: 0,
         bright: 0, power: 0, // how far the light has swept over the valley at the end; how strong the river is just now
         won: 0, // seconds since the source turned into a star
-        woken: 0, tired: 0, // how far the grey is awake, how tired the sun is: 0..1, following the round softly
+        woken: 0, tired: 0, // how much light has come back into the source of the void, how pale the sun is: 0..1, following the round softly
         puff: { x: floats(), y: floats(), vx: floats(), vy: floats(), age: floats().fill(9), life: floats().fill(1), size: floats(), grow: floats(), alpha: floats(), add: floats(), cell: floats(), tint: floats(), next: 0 },
     };
 }
@@ -66,7 +68,7 @@ export function burst(scene, x, y, many, force) {
     puff(scene, x, y, 0, 0, 0.5, 30, 190, 0.7, 1, RING, WARM);
 }
 
-// Where sparks and fluff met since the last picture: fluff that is met turns into a mote of light that rises.
+// Where sparks and the void met since the last picture: the void that is met thins out, and motes of light rise from it.
 function meetings(scene, flow, layout) {
     const all = flow.hitX.length;
     if (flow.hits - scene.seen > 40) scene.seen = flow.hits - 40;
@@ -77,11 +79,11 @@ function meetings(scene, flow, layout) {
             puff(scene, x + side * 22, y + 4, side * 60, -24 - 40 * h(i + 1), 0.42, 9 + 7 * h(i + 2), -8, 0.85, 1, SPARK, h(i + 3) < 0.5 ? PALE : WARM);
         } else if (flow.hitLight[at]) {
             const cloud = flow.hitKind[at] === CLOUD;
-            puff(scene, x + side * 10, y, side * 30, 6, 0.4, cloud ? 34 : 18, cloud ? 60 : 22, 0.5, 0, WOOL, LIGHT); // the wool thins out …
+            puff(scene, x + side * 10, y, side * 18, 4, 0.6, cloud ? 40 : 22, cloud ? 70 : 26, 0.4, 0, WISP, THIN); // it thins out …
             for (let k = 0; k < (cloud ? 6 : 1); k++) puff(scene, x + (h(i + k) - 0.5) * 30, y + 4, (h(i + k * 3) - 0.5) * 70, -26 - 44 * h(i + k * 5), 1.1 + 0.7 * h(i + k), 7 + 5 * h(i + k * 2), -3, 0.95, 1, MOTE, h(i + k * 7) < 0.6 ? GOLD : PALE); // … and light is left
             if (cloud) puff(scene, x, y, 0, 0, 0.45, 20, 110, 0.45, 1, RING, WARM);
         } else if (flow.hitKind[at] === CLOUD || i % 3 === 0) {
-            puff(scene, x + side * 16, y, side * 46, 14 + 20 * h(i + 1), 0.8, 16, 16, 0.6, 0, FLUFF, MIDDLE);
+            puff(scene, x + side * 16, y, side * 20, 6 + 8 * h(i + 1), 1.1, 20, 14, 0.5, 0, BLOT, MIDDLE);
         }
     }
 }
@@ -100,54 +102,56 @@ function puffs(scene, dt) {
 }
 
 function river(scene, round, layout, slot, each) {
-    const { flow } = round, { time } = scene, { width } = layout;
+    const { flow } = round, { time } = scene, { width } = layout, { tilt, turns, sways, beat, runs, flickers, quick, fine } = scene.magic;
     const y = flow.y[slot], gate = flow.gate[slot], age = round.t - flow.born[slot], strong = 0.75 + 0.25 * Math.min(1, flow.amount[slot] * 1.4);
     const room = gate >= 0 ? (flow.toY[slot] - y) / 0.05 : (lineY(flow, flow.x[slot]) - y) / 0.035;
     const fade = within(age * 7) * within(room + 0.25), wide = flow.spread[slot] * width * 3.6 * (gate >= 0 ? within(room * 0.4 + 0.3) : 1);
-    put(scene, flow.x[slot] * width, screenY(layout, y), 74, 0, 0.13 * fade * strong, SOFT, GLOW, ELEMENT);
+    put(scene, flow.x[slot] * width, screenY(layout, y), 74, 0, 0.13 * fade * strong, SOFT, GLOW, WARM); // the river's heart glows warm
     for (let k = 0; k < each; k++) {
         const a = h(slot * 17 + k * 5), b = h(slot * 29 + k * 11 + 3), c = h(slot * 7 + k * 23 + 9);
-        const along = y + (b - 0.5) * 0.055, sway = Math.sin(time * (2 + 3 * c) + a * 40);
-        const x = wayX(flow, slot, along) * width + (a - 0.5) * wide * (0.75 + 0.4 * sway), high = screenY(layout, along);
-        const flicker = 0.72 + 0.28 * Math.sin(time * (9 + 9 * b) + c * 50);
-        if (k % 4 === 1) put(scene, x, high, 13 + 7 * c, a * 6 + time * (b - 0.5) * 3, fade * flicker, SOFT, SHAPE, c < 0.6 ? ELEMENT : PALE);
-        else put(scene, x, high, 6 + 7 * c * strong, 0, fade * flicker * 0.85, SOFT, SPARK, c < 0.62 ? ELEMENT : c < 0.8 ? PALE : c < 0.92 ? GOLD : WARM);
+        const ahead = (b + time * runs * 0.7) % 1, ends = 4 * ahead * (1 - ahead); // those that run ahead come and go softly at the packet's ends
+        const along = y + (ahead - 0.5) * 0.055, sway = Math.sin(time * (2 + 3 * c) * beat + a * 40);
+        const x = wayX(flow, slot, along) * width + (a - 0.5) * wide * (0.75 + sways * sway), high = screenY(layout, along);
+        const flicker = (1 - flickers + flickers * Math.sin(time * (9 + 9 * b) * quick + c * 50)) * (runs ? 0.4 + 0.6 * ends : 1);
+        const inner = Math.abs(a - 0.5) < 0.16; // the middle of the river is warm, the dragon's own colour lies round it
+        if (k % 4 === 1) put(scene, x, high, (13 + 7 * c) * fine, (a - 0.5) * 6 * tilt + time * (b - 0.5) * 12.6 * turns, fade * flicker, SOFT, SHAPE, c < 0.6 ? ELEMENT : PALE);
+        else put(scene, x, high, (6 + 7 * c * strong) * fine, 0, fade * flicker * 0.85, SOFT, SPARK, inner ? (c < 0.5 ? WARM : GOLD) : c < 0.75 ? ELEMENT : PALE);
     }
 }
 
-function fluff(scene, round, layout, slot, each) {
+// The void comes down slowly: soft patches that run into each other, darker where they lie over one another. Nothing in it hurries or flickers.
+function drift(scene, round, layout, slot, each) {
     const { flow } = round, { time } = scene, { width } = layout, y = flow.y[slot], cloud = flow.kind[slot] === CLOUD;
     const fade = within((round.t - flow.born[slot]) * 3) * within((y - lineY(flow, flow.x[slot])) / 0.02 + 0.6) * within(1 - scene.won * 1.5);
-    if (cloud) {
-        for (let k = 0; k < 2; k++) {
-            const a = h(slot * 13 + k * 7), bob = Math.sin(time * 1.6 + a * 30);
-            const x = flow.x[slot] * width + (a - 0.5) * 34, high = screenY(layout, y) + bob * 3 + (h(slot + k) - 0.5) * 26;
-            put(scene, x, high, 38 + 16 * a, bob * 0.2, 0.95 * fade, 0, k === 0 && slot % 2 ? SLEEPY : FLUFF, k ? MIDDLE : LIGHT);
+    if (cloud) { // a thicker patch of it
+        for (let k = 0; k < 3; k++) {
+            const a = h(slot * 13 + k * 7), swell = Math.sin(time * 0.5 + a * 30);
+            const x = flow.x[slot] * width + (a - 0.5) * 30, high = screenY(layout, y) + (h(slot + k) - 0.5) * 22;
+            put(scene, x, high, 58 + 20 * a + 5 * swell, time * 0.05 * (k - 1) + a * 6, (k ? 0.6 : 0.9) * fade, 0, k ? BLOT : DEEP, k === 2 ? SICKLY : DARK);
         }
         return;
     }
     for (let k = 0; k < each; k++) {
         const a = h(slot * 19 + k * 3), b = h(slot * 31 + k * 13), c = h(slot * 5 + k * 17), along = y + (b - 0.5) * 0.09;
         const out = within((along - 0.86) / 0.17), lane = wayX(flow, slot, along) * width; // near the source it still drifts out of it
-        const x = lane + (layout.sunX - lane) * out * out * 0.9 + (a - 0.5) * 46 + Math.sin(time * (0.8 + c) + a * 30) * 7;
-        put(scene, x, screenY(layout, along), 15 + 19 * b * b, Math.sin(time * 0.7 + c * 40) * 0.5, fade * (0.7 + 0.3 * b), 0, k % 2 ? WOOL : FLUFF, c < 0.34 ? DARK : c < 0.72 ? MIDDLE : LIGHT);
+        const x = lane + (layout.sunX - lane) * out * out * 0.9 + (a - 0.5) * 50 + Math.sin(time * (0.25 + 0.3 * c) + a * 30) * 9;
+        put(scene, x, screenY(layout, along), 26 + 26 * b * b, time * 0.06 * (c - 0.5) + c * 6, fade * (0.42 + 0.3 * b), 0, k % 2 ? WISP : BLOT, c < 0.45 ? DARK : c < 0.85 ? MIDDLE : SICKLY);
     }
 }
 
-// The grey comes out of a big ball of wool that is fast asleep; at the end it wakes up as a star.
-// The more sparks got through to it, the more of its wool is gone and the more light shines out of it.
+// The void comes out of a place at the top of the valley where no light is left. Every spark that gets through leaves light there:
+// the dark thins out, patch by patch, and at the end a star shines where it was.
 function source(scene, layout) {
     const { time, won, woken } = scene, x = layout.sunX, y = layout.topY;
-    const asleep = within(1 - won * 1.6);
-    if (asleep > 0) {
-        if (woken > 0.02) put(scene, x, y - 2, 96 + 70 * woken, 0, 0.55 * woken * asleep, 1, GLOW, GOLD);
-        for (let i = 0; i < 13; i++) {
-            const a = (i / 13) * TAU + time * 0.16, far = 22 + 9 * h(i * 3) + Math.sin(time * 0.9 + i) * 2;
-            const left = within((1 - woken) * 13 - i * 0.8); // the tufts go one after the other
-            put(scene, x + Math.cos(a) * far * 1.35, y + Math.sin(a) * far * 0.62, 26 + 14 * h(i), 0, 0.9 * asleep * left, 0, i % 2 ? WOOL : FLUFF, i % 3 ? DARK : MIDDLE);
+    const dark = within(1 - won * 1.6);
+    if (dark > 0) {
+        for (let i = 0; i < 11; i++) {
+            const a = (i / 11) * TAU + time * 0.05, far = 20 + 12 * h(i * 3);
+            const left = within((1 - woken) * 11 - i * 0.7); // they go one after the other
+            put(scene, x + Math.cos(a) * far * 1.5, y + Math.sin(a) * far * 0.6, 44 + 18 * h(i), a, 0.6 * dark * left, 0, i % 2 ? WISP : BLOT, i % 4 === 3 ? SICKLY : i % 2 ? DARK : MIDDLE);
         }
-        // tickled, it wobbles in its sleep
-        put(scene, x, y - 2, 72 + 4 * Math.sin(time * 1.5), Math.sin(time * 0.75) * 0.06 + Math.sin(time * 9) * 0.12 * woken, asleep, 0, SLEEPY, LILAC);
+        put(scene, x, y - 2, 92 + 5 * Math.sin(time * 0.4), time * 0.03, dark * (1 - 0.7 * woken), 0, DEEP, DARK);
+        if (woken > 0.02) put(scene, x, y - 2, 60 + 90 * woken, 0, 0.6 * woken * dark, 1, GLOW, GOLD); // the light that has come back
     }
     if (won > 0) {
         const grown = within(won * 1.4), pulse = 1 + 0.08 * Math.sin(time * 5);
@@ -185,19 +189,19 @@ function air(scene, round, layout) {
         const age = (time * 0.7 + i / 10) % 1, a = h(i) * TAU;
         put(scene, layout.sunX + Math.cos(a) * (12 + 26 * age), layout.sunY + Math.sin(a) * 12 - age * 34, 9 * (1 - age), 0, 0.9 * (1 - age) * awake, 1, SPARK, i % 2 ? WARM : GOLD);
     }
-    // fluff that has landed sits on the sun and makes it sleepy
+    // the void that has reached the sun lies over it and makes it pale
     for (let i = 0; i < 6; i++) {
-        const there = within(scene.tired * 6 - i * 0.8), a = (i / 6) * TAU + 0.5, bob = Math.sin(time * 1.3 + i * 2);
-        put(scene, layout.sunX + Math.cos(a) * 17, layout.sunY + Math.sin(a) * 11 - 4 + bob * 1.5, 24 + 6 * h(i), bob * 0.1, 0.95 * there, 0, i === 1 ? SLEEPY : i % 2 ? WOOL : FLUFF, i % 3 ? MIDDLE : LIGHT);
+        const there = within(scene.tired * 6 - i * 0.8), a = (i / 6) * TAU + 0.5 + time * 0.04;
+        put(scene, layout.sunX + Math.cos(a) * 15, layout.sunY + Math.sin(a) * 10 - 3, 34 + 8 * h(i), a, 0.7 * there, 0, i % 2 ? WISP : BLOT, i % 3 ? MIDDLE : DARK);
     }
 }
 
-// What gets past the line: sparks fly on into the sleeping grey, fluff tumbles down onto the sun.
+// What gets past the line: sparks fly on into the source of the void, the void sinks down onto the sun.
 function ends(scene, flow, layout) {
     for (let lane = 0; lane < LANES; lane++) {
         const x = laneX(lane) * layout.width, i = Math.floor(scene.time * 60) + lane * 7;
         if (flow.through[lane] > 0 && i % 2 === 0) puff(scene, x + (h(i) - 0.5) * 60, screenY(layout, 1) + 8, (layout.sunX - x) * 1.6, -30 - 30 * h(i + 1), 0.5, 10 + 6 * h(i + 2), -6, 0.95, 1, i % 4 ? SPARK : SHAPE, i % 3 ? ELEMENT : GOLD);
-        if (flow.landed[lane] > 0 && i % 3 === 0) puff(scene, x + (h(i) - 0.5) * 50, layout.lowY, (layout.sunX - x) * 1.1, 30, 0.8, 16 + 8 * h(i + 2), 4, 0.85, 0, i % 2 ? WOOL : FLUFF, i % 3 ? MIDDLE : DARK);
+        if (flow.landed[lane] > 0 && i % 3 === 0) puff(scene, x + (h(i) - 0.5) * 50, layout.lowY, (layout.sunX - x) * 0.7, 18, 1.2, 24 + 10 * h(i + 2), 6, 0.6, 0, i % 2 ? WISP : BLOT, i % 3 ? MIDDLE : DARK);
     }
 }
 
@@ -215,7 +219,7 @@ export function strew(scene, round, layout, dt) {
     }
     meetings(scene, flow, layout);
     ends(scene, flow, layout);
-    for (let i = 0; i < flow.top; i++) if (flow.kind[i] !== FREE && flow.kind[i] !== EMBER) fluff(scene, round, layout, i, fluffs);
+    for (let i = 0; i < flow.top; i++) if (flow.kind[i] !== FREE && flow.kind[i] !== EMBER) drift(scene, round, layout, i, fluffs);
     source(scene, layout);
     air(scene, round, layout);
     for (let i = 0; i < flow.top; i++) if (flow.kind[i] === EMBER) river(scene, round, layout, i, sparks);

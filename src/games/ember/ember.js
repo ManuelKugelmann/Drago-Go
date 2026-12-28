@@ -1,9 +1,9 @@
-// "Funkenfluss" screen: the child leads a river of sparks with a finger, against the grey or into the gate with the right
+// "Funkenfluss" screen: the child leads a river of sparks with a finger, against the void or into the gate with the right
 // answer. Rules in rules.js, the course of a round in sim.js, the picture in scene.js with gl.js (flat.js without WebGL).
 import './ember.css';
 import { lights } from '../../kit/lights.js';
 import { CATEGORIES } from '../../data/dragons.js';
-import { EMBER_TEXT, SPARK_SHAPES } from '../../data/ember.js';
+import { EMBER_TEXT, SPARK_MAGIC } from '../../data/ember.js';
 import { closed } from '../../storage/learned.js';
 import { emit } from '../../events.js';
 import { pick } from '../../tasks/chance.js';
@@ -37,7 +37,7 @@ const GIFT_OVER = 20; // px over the beam the word of a right gate begins to ris
 const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
 const DANCE = 2.9, SIGH = 1; // seconds the end is shown: the star rises, or the dragon looks at what they reached
 
-export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, time = 'day', hour: lit = null }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, count, teach = NO_TEACH, time = 'day', hour: lit = null }) {
     const root = document.createElement('div');
     root.className = 'ember';
     root.innerHTML = `
@@ -51,14 +51,15 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     const game = root.closest('.game');
     const $ = (selector) => root.querySelector(selector);
     const ask = $('.ember-ask'), gates = [...root.querySelectorAll('.ember-gate')], gift = $('.ember-gift');
-    const way = lights(ASKED); // a lamp for every gate that asks
+    const way = lights(ASKED); // a lamp for every gate that asks, in the lower edge of the bubble
     way.node.classList.add('ember-lamps');
-    root.append(way.node);
+    count(way.node);
 
     const round = createRound({ subject: friend.subject, grade, random, fresh, closed: closed(), hold: teach.active });
-    const scene = createScene(), pace = createDevicePace('ember');
+    const magic = SPARK_MAGIC[friend.category] ?? SPARK_MAGIC.sky;
+    const scene = createScene(magic), pace = createDevicePace('ember');
     scene.level = pace.level;
-    const sheet = drawSprites(SPARK_SHAPES[friend.category] ?? 'star'), tints = tintsFor(CATEGORIES[friend.category]?.color ?? '#ffcf66');
+    const sheet = drawSprites(magic.shape), tints = tintsFor(CATEGORIES[friend.category]?.color ?? '#ffcf66');
     root.style.setProperty('--ember', CATEGORIES[friend.category]?.color ?? '#ffcf66');
     const dragon = placeDragon($('.ember-dragon'), friend);
     let canvas = $('.ember-view'), painter = null, layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;

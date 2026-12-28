@@ -1,9 +1,11 @@
 // Eyes farther ahead in a head or farther to its sides (data/dragonEyeSeats.js): they go round the upright line of the head, along its skin, and their brows with them. Pure.
 import { EYES_APART, eyeSeatOf } from '../../data/dragonEyeSeats.js';
+import { hatchlingOf } from '../painted/body.js';
 import { EYE_SIZE } from './eyeballs.js';
-import { PIECE } from './rig.js';
+import { bonesOf, PIECE } from './rig.js';
 
 const AROUND = Math.PI / 180, PAINTED = 38, FARTHEST = 30; // degrees they may lie beside the direction they look in
+const CORNER = [0.017, -0.005], CLEAR = 1.42, SMALLER = 0.4, BEHIND = [-1.15, -0.6]; // the corner of its mouth, from where the workshop put the bone of its jaw; so many halves of an eye it lies higher than that, or its lids would be cut into its lips, more in the small face of a hatchling; one that lies wholly ahead of it need not
 const BROW = { places: 6, from: -0.72, to: 1.02, nose: 1.5, high: 1.86, ear: 1.36, top: 0.42 }; // halves of an eye from its middle: where a brow begins and ends, how high it lies there and where it is highest: a calm bow, a little higher than the eye is, looks kind; one that comes down at the nose looks cross, one that comes down at the ear sad
 
 /**
@@ -41,18 +43,26 @@ function browOver(at, to, half) {
     });
 }
 
+/** How much farther up an eye has to lie than `up`, so that its lids stay clear of the corner of its mouth. */
+function overMouth(rig, [x, y], up, half, clear) {
+    const jaw = bonesOf(rig.bones).find(({ key }) => key === 'jaw');
+    if (!rig.cut || !jaw) return 0;
+    const [ahead, over] = [jaw.at[0] + CORNER[0] - x, y + up - jaw.at[1] - CORNER[1]].map((far) => far / half), near = Math.min(1, Math.max(0, (ahead - BEHIND[0]) / (BEHIND[1] - BEHIND[0])));
+    return Math.max(0, clear - over) * near * half;
+}
+
 /**
- * rig, surface: of loadForm(), size: of its eyes. -> the rig for this dragon, with its eyes and brows where it has them.
+ * rig, surface: of loadForm(), size: of its eyes, growth: of the dragon. -> the rig for this dragon, with its eyes and brows where it has them.
  * An eye that stands out of its head has a `seat`: the place on the skin under it. eyeWas: where it was painted, spots: how its skull follows, as in spotsOf() (reshape.js).
  */
-export function seatedIn(rig, surface, dragon, size = 1) {
-    const { eyeL } = rig.sockets, [tx, ty, tz] = eyeL.to, was = Math.atan2(tz, tx), { side, dome } = eyeSeatOf(dragon), turn = side * AROUND, half = EYE_SIZE * size, [higher, up, out] = dome.map((much) => much * half);
+export function seatedIn(rig, surface, dragon, size = 1, growth = 1) {
+    const { eyeL } = rig.sockets, [tx, ty, tz] = eyeL.to, was = Math.atan2(tz, tx), { side, dome } = eyeSeatOf(dragon), turn = side * AROUND, half = EYE_SIZE * size, [raised, up, out] = dome.map((much) => much * half), higher = raised + overMouth(rig, eyeL.at, raised + up, half, CLEAR + SMALLER * hatchlingOf(growth));
     const [x, y, z] = eyeL.at, middle = x - (z * tx) / tz, wide = Math.hypot(tx, tz), before = skinFrom(middle, y, was, surface) || Math.hypot(x - middle, z), far = Math.hypot(x - middle, z);
     // They look where they look, and lie as far apart as a face needs it
     const shareAt = (lies) => (skinFrom(middle, y + higher, lies, surface) || before) / before, apart = (lies) => (Math.sin(lies) * far * shareAt(lies)) / half - Math.cos(turn) * wide, least = apart(turn);
     let lies = turn;
     for (let k = 1; k <= FARTHEST && (least < EYES_APART[0] ? apart(lies) < EYES_APART[0] : apart(lies) > EYES_APART[1]); k++) lies = turn + (least < EYES_APART[0] ? k : -k) * AROUND;
-    if (Math.abs(turn - was) < 0.03 && Math.abs(lies - was) < 0.03 && !up) return { ...rig, ...(rig.brow && { brow: browOver(eyeL.at, eyeL.to, half) }) };
+    if (Math.abs(turn - was) < 0.03 && Math.abs(lies - was) < 0.03 && !up && !higher) return { ...rig, ...(rig.brow && { brow: browOver(eyeL.at, eyeL.to, half) }) };
     const share = shareAt(lies), moved = ([px, py, pz]) => { const from = Math.atan2(pz, px - middle) + lies - was, far = Math.hypot(px - middle, pz) * share; return [middle + Math.cos(from) * far, py + higher, Math.sin(from) * far]; };
     const to = [Math.cos(turn) * wide, ty, Math.sin(turn) * wide], seat = moved(eyeL.at), at = [seat[0] + to[0] * out, seat[1] + up, seat[2] + to[2] * out];
     return { ...rig, eyeWas: { at: eyeL.at, spots: skullOf(eyeL, seat, half, (side - PAINTED) / 20) }, sockets: { ...rig.sockets, eyeL: { ...eyeL, at, seat, to } }, ...(rig.brow && { brow: browOver(at, to, half) }), grow: { ...rig.grow, anchor: rig.grow.anchor ?? eyeL.at } };

@@ -8,7 +8,7 @@ export const MATERIALS = {
     moss: { cell: 0, tone: [0.43, 0.49, 0.28], hide: 0.12, broad: 1.1, wild: 0.8 },
     fern: { cell: 1, tone: [0.36, 0.47, 0.31], hide: 0.12, broad: 1, wild: 0.5 },
     feather: { cell: 2, of: 'wing', pale: 0.3, broad: 1.1, flat: true, wild: 0.2 },
-    down: { cell: 3, ribbon: 27, of: 'hide', pale: 0.4, broad: 1.1, wild: 0.6 },
+    down: { cell: 3, ribbon: 48, of: 'hide', pale: 0.4, broad: 1.1, wild: 0.6 },
     fur: { cell: 4, ribbon: 27, of: 'hide', pale: 0.12, broad: 1.15, wild: 0.5 },
     scale: { cell: 5, of: 'hide', pale: 0, broad: 0.95, flat: true, wild: 0.08 },
     thorn: { cell: 6, of: 'horns', pale: 0, broad: 0.95, wild: 0.05 },
@@ -48,7 +48,7 @@ export const SORTS = [...LEAVES, ...FERNS, ...CRYSTALS];
 export const SORTS_OF = { blattwedel: { sorts: LEAVES, often: 80 }, farnfluegel: { sorts: FERNS, often: 75 }, kieselkopf: { sorts: CRYSTALS, often: 55 }, felsenpurzel: { sorts: CRYSTALS, often: 55 }, glitzerfirn: { sorts: ['quartz', 'spar', 'shard'], often: 45 } };
 /** The sheet has so many cells in a row, and so many rows. */
 export const CELLS = 4;
-export const ROWS = 12;
+export const ROWS = 13;
 /** The rows with ears, first and behind the last. */
 export const EAR_ROWS = [4, 6];
 /** So many pieces of a ribbon show the whole width of its picture. */

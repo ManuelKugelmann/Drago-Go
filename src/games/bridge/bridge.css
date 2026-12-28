@@ -11,7 +11,6 @@
 }
 
 /* the lamps hang under the dragon's words */
-.lights.bridge-lamps { --lamp: 18px; position: absolute; z-index: 1; width: max-content; left: 50%; top: calc(var(--head-high, 68px) + 22px); translate: -50% 0; } /* two classes: lights.css may come before or after this file */
 
 /* --px: one px of the rocks' pictures. --deck: how far down the bridge begins. --reach: how far the rocks' ends of the bridge come into
    the window. --span: what the planks bridge. An upright window shows the rocks in their whole height. */
@@ -226,7 +225,6 @@
 @container game (min-aspect-ratio: 1 / 1) {
     .game:has(.bridge) > .game-head { align-self: flex-start; max-width: min(300px, 40 * var(--vw)); padding-right: 0; }
     .game:has(.bridge) > .game-stage { max-width: none; }
-    .lights.bridge-lamps { --lamp: 13px; left: var(--sign-x); top: calc(var(--sign-top) + var(--bw) * 200 / 620 + 3px); } /* under the sign: the dragon stands under its words */
     .bridge-gorge {
         --px: calc(100 * var(--vh) / 860);
         --deck: calc(46 * var(--vh));

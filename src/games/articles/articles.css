@@ -9,7 +9,6 @@
     align-items: center;
 }
 
-.lights.sort-dots { --lamp: 18px; position: relative; z-index: 1; } /* two classes: lights.css may come before or after this file */
 
 /* The painting covers the window: --w, --h its size, --left, --top where its corner lies (upright its middle is shown, across its lower part).
    Every place in it is a share of the picture (--x, --y), so things stand where they are painted to stand. */
@@ -144,7 +143,7 @@
     .game:has(.sort) > .game-head { align-self: flex-start; max-width: min(300px, 40 * var(--vw)); padding-right: 0; }
     .game:has(.sort) > .game-stage { max-width: none; }
     .sort { align-items: flex-start; }
-    .lights.sort-dots { --lamp: 13px; margin-left: var(--way-out); } /* beside the "?" that hangs under the way out */
+    .game .game-count .lights.sort-dots { --lamp: 11px; } /* ten of them in the narrow bubble */
     .sort-place { --ratio: var(--across-ratio); --hang: 1; --meadow: var(--across-art); --front: none; }
     .game .sort-bin, .sort-dragon { --x: var(--across-x); --y: var(--across-y); }
     .sort-dragon { --tall: calc(25 * var(--vh)); --small: var(--across-small, 1); }
