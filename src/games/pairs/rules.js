@@ -34,10 +34,10 @@ const englishWords = (grade) => [
 ];
 const LONGEST_TERM = 9, LONGEST_RESULT = 5; // characters that still fit a card
 /** Turns per pair within which the round counts as won: a child who knows the pairs needs about one and a half. */
-export const TURNS_PER_PAIR = 2.5;
+const TURNS_PER_PAIR = 2.5;
 // Where a word fits several answer cards (any "der" card, any "Verb" card) tapping blindly gets further, so
 // those boards are always the large one and leave fewer turns.
-export const TURNS_PER_PAIR_GROUPED = 2;
+const TURNS_PER_PAIR_GROUPED = 2;
 const FINE_TURNS_PER_PAIR = 1.75;
 
 // A pair before it is dealt: what one card asks, what the other answers, and the value both stand for.

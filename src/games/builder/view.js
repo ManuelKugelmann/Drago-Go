@@ -95,7 +95,7 @@ export function tapOn(view, joints, bars, px, py, joining = false) {
 }
 
 /** The bar nearest to a finger: { kind: 'plank' | 'strut', id }, or null. bars: [{ kind, id, ax, ay, bx, by }] in cells. */
-export function barAt(view, bars, px, py) {
+function barAt(view, bars, px, py) {
     let best = null, off = BEAM;
     for (const bar of bars) {
         const far = beside(px, py, toX(view, bar.ax), toY(view, bar.ay), toX(view, bar.bx), toY(view, bar.by));
