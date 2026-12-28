@@ -3,7 +3,7 @@ import { load, save } from './storage.js';
 import { chaptersState, withRight, wordsForTasks } from './chapters-value.js';
 import { yearGone } from './topics-value.js';
 import { topicDone } from './topics.js';
-import { setClosedWords } from './learned.js';
+import { practice, setClosedWords } from './learned.js';
 import { GAME_CHAPTERS, GAME_RIGHT } from '../data/lessons.js';
 import { on } from '../events.js';
 import { FULL, chaptersOf } from '../tasks/chapters.js';
@@ -13,9 +13,12 @@ let state = null;
 
 const tell = () => setClosedWords(wordsForTasks(state, yearGone(new Date().getMonth())));
 
+const store = () => save(KEY, state).catch((error) => console.warn(error));
+
 /** Loads what this child has done in its grade. */
 export async function ensureChapters(grade) {
     state = chaptersState(await load(KEY, null), grade);
+    practice.keep(state.weak, (weak) => { state = { ...state, weak }; store(); });
     tell();
 }
 
@@ -26,7 +29,7 @@ function count(id, many) {
     const before = rightIn(id);
     if (!state || !id || before >= FULL) return;
     state = withRight(state, id, many);
-    save(KEY, state).catch((error) => console.warn(error));
+    store();
     if (rightIn(id) < FULL) return;
     tell(); // the next words are open
     const { topic } = chaptersOf(id.split(':')[0], state.grade).find((chapter) => chapter.id === id) ?? {};

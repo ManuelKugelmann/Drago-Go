@@ -58,7 +58,7 @@ test('lamps light up with right answers, the last one when the chapter is full',
     for (let n = 0; n < FULL + 5; n++) state = withRight(state, 'math:times');
     assert.equal(state.right['math:times'], FULL);
     assert.deepEqual(chaptersState(state, 3), state);
-    assert.deepEqual(chaptersState(state, 4), { grade: 4, right: {} }, 'a new school year begins with empty lamps');
+    assert.deepEqual(chaptersState(state, 4), { grade: 4, right: {}, weak: {} }, 'a new school year begins with empty lamps');
     assert.deepEqual(chaptersState({ grade: 3, right: { a: 'x', b: 2 } }, 3).right, { b: 2 });
 });
 
@@ -83,7 +83,7 @@ test('closed words are not asked, and those the child is at come often', () => {
 
 test('the lines of the exercise book say how far a chapter is', () => {
     const right = { 'math:times': FULL }, grade = 3, closed = wordsForTasks({ grade, right }, 0);
-    const lines = (subject) => linesOf(subject, grade, { rightIn: (id) => right[id] ?? 0, stageOf: () => 'now', closed });
+    const lines = (subject) => linesOf(subject, grade, { rightIn: (id) => right[id] ?? 0, stageOf: () => 'now', closed, isWeak: () => false });
     for (const subject of SUBJECTS) for (const { state } of lines(subject)) assert.ok(state in SAYS, state);
     assert.equal(lines('math').find(({ chapter }) => chapter.id === 'math:times').state, 'full');
     const words = lines('english').filter(({ chapter }) => chapter.words);

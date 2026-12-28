@@ -12,7 +12,7 @@ import { arrive } from '../motion.js';
 import { cornersOf, leaves, runOn, turnPage, wipeToTurn } from '../page-turn.js';
 import { asSignpost } from '../signpost.js';
 import { rightIn } from '../storage/chapters.js';
-import { asked, closed } from '../storage/learned.js';
+import { asked, closed, practice } from '../storage/learned.js';
 import { stagesNow } from '../storage/topics.js';
 import { LAMPS } from '../tasks/chapters.js';
 import { newTask } from '../tasks/tasks.js';
@@ -44,7 +44,7 @@ function piecesOf(chapter, grade) {
 /** friend: the dragon that learns along. practise(chapter): asks tasks of it, resolves when the child has enough. Resolves when the book is closed. */
 export async function openLessons({ friend, grade, practise }) {
     let stageOf = await stagesNow(grade);
-    const subjects = Object.keys(SUBJECTS).filter((id) => asked(id) === id && linesOf(id, grade, { rightIn, stageOf, closed: closed() }).length);
+    const subjects = Object.keys(SUBJECTS).filter((id) => asked(id) === id && linesOf(id, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }).length);
 
     return new Promise((done) => {
         const screen = element('div', 'lessons moves');
@@ -103,7 +103,7 @@ export async function openLessons({ friend, grade, practise }) {
             at = Math.min(at, pages.length - 1);
             write();
         }
-        function read() { lines = linesOf(subject, grade, { rightIn, stageOf, closed: closed() }); }
+        function read() { lines = linesOf(subject, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }); }
         function shelf() {
             for (const book of screen.querySelectorAll('.lessons-shelf .school-book')) { book.hidden = Boolean(chapter); book.setAttribute('aria-pressed', String(book.dataset.book === subject)); }
             $('.lessons-do').hidden = !chapter;

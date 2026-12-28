@@ -10,6 +10,7 @@ import { drawWritten, showSigns, writing } from '../encounter/written.js';
 import { howMany } from '../games/how-many.js';
 import { again as shake, arrive, hop, right as cheer } from '../motion.js';
 import { READ_MISSED, pause, toRead } from '../pause.js';
+import { dayOf } from '../quests/rules.js';
 import { asked, closed, practice } from '../storage/learned.js';
 import { afterPress, blank, entryOf, fits, keyOf } from '../tasks/entry.js';
 import { drawQuestion } from './question.js';
@@ -48,7 +49,8 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         const other = own?.(id);
         if (other) return other.typed || other.entry ? { ...other, ...asWritten(other) } : other;
         if (!counts.length) counts = howMany(Math.random, ROUND);
-        const next = drawQuestion({ subject: asked(subject), grade, random: Math.random, recent, closed: closed(), many: counts.pop(), only: practice.take(asked(subject), grade) });
+        const about = asked(subject), shut = closed(), only = practice.take(about, grade, { random: Math.random, closed: shut });
+        const next = drawQuestion({ subject: about, grade, random: Math.random, recent, closed: shut, many: counts.pop(), only });
         recent = [...recent, next.key].slice(-KEPT);
         return next;
     };
@@ -117,8 +119,8 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         if (one.entry) drawWritten(board, one.entry, { texts: one.entry.numbers, at: 0 }, { right: true, onPick() {} });
         shown.classList.add('right');
         for (const other of row.children) if (other !== shown) other.disabled = true;
-        if (!right) practice.missed(one.task?.chapter);
-        else if (one.task?.chapter) { practice.right(one.task.chapter); emit('task:right', { chapter: one.task.chapter }); }
+        if (!right) practice.missed(one.task?.chapter, dayOf(Date.now()));
+        else if (one.task?.chapter) { practice.right(one.task.chapter, { first: !one.missed, day: dayOf(Date.now()) }); emit('task:right', { chapter: one.task.chapter }); }
         onAnswer(id, right);
         question.classList.toggle('answered', question.children.length > 1);
         if (right) {

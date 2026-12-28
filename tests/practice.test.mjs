@@ -2,34 +2,66 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LESSONS } from '../src/data/lessons.js';
 import { chaptersOf } from '../src/tasks/chapters.js';
-import { createPractice } from '../src/tasks/practice.js';
+import { createPractice, weakOf } from '../src/tasks/practice.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
-test('after a miss the next task is of the same kind, once, in every subject and grade', () => {
+const DAY = 20000, any = (closed = []) => ({ random: seeded(5), closed });
+
+test('after a miss the next task is of the same kind, in every subject and grade', () => {
     for (const subject of ['math', 'german', 'english', 'italian']) for (let grade = 1; grade <= 9; grade++) for (const { id } of chaptersOf(subject, grade)) {
         const practice = createPractice(), random = seeded(grade * 31 + id.length);
-        practice.missed(id);
-        const only = practice.take(subject, grade);
+        practice.missed(id, DAY);
+        const only = practice.take(subject, grade, any([id]));
         assert.equal(only.id, id);
         for (let n = 0; n < 5; n++) assert.equal(newTask({ subject, grade, random, only }).chapter, id);
-        assert.equal(practice.take(subject, grade), null);
     }
 });
 
-test('another subject or grade does not get it, and it is forgotten then', () => {
+test('another subject or grade does not get it at once', () => {
     const practice = createPractice();
-    practice.missed('math:minus');
-    assert.equal(practice.take('english', 3), null);
-    assert.equal(practice.take('math', 3), null);
-    assert.equal(practice.missed(null), null);
-    assert.equal(practice.take('math', 3), null);
+    practice.missed('math:minus', DAY);
+    assert.equal(practice.take('english', 3, any()), null);
+    assert.equal(practice.missed(null, DAY), null);
+    assert.equal(createPractice().take('math', 3, any()), null);
 });
 
 test('the second time in a row a step of the lesson comes, then the next one; a right answer starts anew', () => {
     const practice = createPractice(), steps = LESSONS.minus;
-    assert.deepEqual([1, 2, 3, 4].map(() => practice.missed('math:minus')), [null, steps[0], steps[1], steps[2 % steps.length]]);
-    practice.right('math:minus');
-    assert.equal(practice.missed('math:minus'), null);
-    assert.equal(practice.missed('math:plus'), null);
+    assert.deepEqual([1, 2, 3, 4].map(() => practice.missed('math:minus', DAY)), [null, steps[0], steps[1], steps[2 % steps.length]]);
+    practice.right('math:minus', { first: false, day: DAY });
+    assert.equal(practice.missed('math:minus', DAY), null);
+    assert.equal(practice.missed('math:plus', DAY), null);
+});
+
+test('what was missed is asked more often, but not only that, and not while the class has not had it', () => {
+    const practice = createPractice(), random = seeded(9), drawn = (closed) => Array.from({ length: 1000 }, () => practice.take('math', 3, { random, closed })).filter(Boolean);
+    practice.missed('math:minus', DAY);
+    practice.missed('math:times', DAY);
+    practice.take('math', 3, any());
+    const all = drawn([]), share = all.length / 1000;
+    assert.ok(share > 0.25 && share < 0.35, `${share}`);
+    assert.deepEqual([...new Set(all.map(({ id }) => id))].sort(), ['math:minus', 'math:times']);
+    const { topic, id } = chaptersOf('math', 3).find((chapter) => chapter.id === 'math:times');
+    assert.ok(!drawn([topic ?? id]).some((chapter) => chapter.id === id));
+});
+
+test('it is got over with right answers at the first try, the last one on another day, and that is stored', () => {
+    let stored = null;
+    const practice = createPractice(), id = 'math:minus', right = (day, first = true) => practice.right(id, { first, day });
+    practice.keep({}, (weak) => { stored = weak; });
+    practice.missed(id, DAY);
+    assert.deepEqual([right(DAY), right(DAY), right(DAY), right(DAY)], [false, false, false, false]);
+    assert.ok(practice.isWeak(id));
+    const later = createPractice();
+    later.keep(weakOf(JSON.parse(JSON.stringify(stored))), (weak) => { stored = weak; });
+    assert.equal(later.right(id, { first: false, day: DAY + 1 }), false, 'not at the first try');
+    assert.equal(later.right(id, { first: true, day: DAY + 1 }), true);
+    assert.deepEqual(stored, {});
+    assert.equal(later.right(id, { first: true, day: DAY + 1 }), false, 'said once');
+});
+
+test('nonsense in the storage is left out', () => {
+    assert.deepEqual(weakOf({ a: { left: 2, day: 5 }, b: { left: 9, day: 5 }, c: null, d: { left: 1 } }), { a: { left: 2, day: 5 } });
+    assert.deepEqual([weakOf(null), weakOf(undefined), weakOf('x')], [{}, {}, {}]);
 });

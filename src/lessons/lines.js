@@ -7,20 +7,21 @@ import { answeredText, questionText, whyText } from '../tasks/question.js';
 import { taskKey } from '../tasks/tasks.js';
 import { AT_IT } from '../tasks/topics.js';
 
-/** How far a chapter is, in the words of the page. 'again': known from the years before, or words that were open earlier. */
-export const SAYS = { full: 'geschafft', not: 'kommt noch', now: 'gerade dran', can: 'kann ich', again: 'zum Üben' };
+/** How far a chapter is, in the words of the page. 'again': known from the years before, or words that were open earlier; 'weak': it had to be explained lately. */
+export const SAYS = { full: 'geschafft', not: 'kommt noch', now: 'gerade dran', can: 'kann ich', again: 'zum Üben', weak: 'nochmal üben' };
 
-function stateOf({ id, topic, words }, lamps, stageOf, closed) {
+function stateOf({ id, topic, words }, lamps, { stageOf, closed, isWeak }) {
+    if (isWeak(id)) return 'weak';
     if (lamps === LAMPS) return 'full';
     if (topic) return stageOf(topic);
     if (!words) return 'again';
     return closed.includes(id) ? 'not' : closed.includes(AT_IT + id) ? 'now' : 'again';
 }
 
-/** rightIn(id): how often the child was right; stageOf(topic id): 'not', 'now', 'can'; closed: what the task engine leaves out. -> [{ chapter, lamps, state: a key of SAYS }] */
-export const linesOf = (subject, grade, { rightIn, stageOf, closed }) => chaptersOf(subject, grade).map((chapter) => {
+/** rightIn(id): how often the child was right; stageOf(topic id): 'not', 'now', 'can'; closed: what the task engine leaves out; isWeak(id): tasks/practice.js. -> [{ chapter, lamps, state: a key of SAYS }] */
+export const linesOf = (subject, grade, { rightIn, ...told }) => chaptersOf(subject, grade).map((chapter) => {
     const lamps = lampsOf(rightIn(chapter.id));
-    return { chapter, lamps, state: stateOf(chapter, lamps, stageOf, closed) };
+    return { chapter, lamps, state: stateOf(chapter, lamps, told) };
 });
 
 const FIELD = { english: 'en', italian: 'it' };

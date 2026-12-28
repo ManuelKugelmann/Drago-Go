@@ -100,14 +100,14 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             say(words);
             measure();
         }
-        function answered(correct, input) {
+        function answered(correct, input, over) {
             if (correct) {
                 right += 1;
                 run += 1;
                 panel.lock(true);
                 panel.showRight();
                 live.action('happy');
-                say(one(praise));
+                say(over ? TASK_TEXT.over : one(praise));
                 const told = Promise.resolve(solved?.()).catch((error) => console.warn(error)), shown = new Promise((go) => { setTimeout(go, RIGHT_SHOWN); });
                 Promise.all([told, shown]).then(([line]) => { if (!gone) { showLamps(); follow(line); } });
                 return;

@@ -1,13 +1,14 @@
 // How often the child was right in every chapter of its school year (src/tasks/chapters.js), and which chapters of words are open. Pure; stored as `chapters`:
-// { grade, right: { chapter id: number of right answers } }.
+// { grade, right: { chapter id: number of right answers }, weak: what has to be practised (src/tasks/practice.js) }.
 import { AT_IT } from '../tasks/topics.js';
 import { FULL, openUnits } from '../tasks/chapters.js';
+import { weakOf } from '../tasks/practice.js';
 import { unitsOf } from '../tasks/units.js';
 
 /** The stored value made whole for this grade; every school year begins with empty lamps. */
 export function chaptersState(stored, grade) {
-    if (stored?.grade !== grade || !stored.right || typeof stored.right !== 'object') return { grade, right: {} };
-    return { grade, right: Object.fromEntries(Object.entries(stored.right).filter(([, number]) => Number.isFinite(number) && number > 0)) };
+    if (stored?.grade !== grade || !stored.right || typeof stored.right !== 'object') return { grade, right: {}, weak: {} };
+    return { grade, right: Object.fromEntries(Object.entries(stored.right).filter(([, number]) => Number.isFinite(number) && number > 0)), weak: weakOf(stored.weak) };
 }
 
 /** The state after `many` right answers in a chapter. More than fill it are not counted. */

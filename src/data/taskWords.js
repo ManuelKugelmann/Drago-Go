@@ -2,6 +2,7 @@
 export const TASK_TEXT = {
     hello: 'Lernst du mit mir?',
     praise: ['Richtig!', 'Super!', 'Genau!', 'Stark!'],
+    over: 'Das kannst du jetzt!', // instead, where it had to be explained on another day
     next: ['Und die nächste!', 'Weiter geht es!', 'Gleich noch eine!'], // the next task of the run comes by itself
     onward: ['Los geht es!', 'Weiter geht es!'],
     again: 'Fast! Versuch es nochmal.',
