@@ -36,10 +36,11 @@ const FORMS = { sun: LIGHTS.day.sun, deep: 1, sheen: 0.04, gloss: 14 }; // the r
 const LOOKED_INTO = 0.3; // so much of an opening's shade lies on what is seen through it: one shall see where it leads
 const AIR = { color: [0.74, 0.74, 0.7], from: 60, over: 1500, most: 0.42 }; // what stands far back pales as the rock there does: from where on (units behind the plane z = 0), how slowly, how much at most
 const airAt = (z) => [...AIR.color, Math.min(AIR.most, Math.max(0, -z - AIR.from) / AIR.over)];
+const VISTA = 640; // px across at most of what is seen through an opening, where it is a field of a larger painting
 const SHARP = 1.6; // so many times nearer than the whole of it the painting stays sharp
 const SOON = 420, OVERLAP = 1.5; // units before a wing comes into sight it is fetched; it lies so far before the painting it goes on from, where both are seen
 const GLEAMS = { seconds: 1.8, size: 62, bright: 0.55 }; // the star on the board of a cavern where work can go on: how often, how large (units) and how much
-const loadPicture = (name, most) => unpacked(artPath(name), most).catch(() => null);
+const loadPicture = (name, most, part) => unpacked(artPath(name), most, part).catch(() => null);
 
 function plain(colour) {
     const canvas = Object.assign(document.createElement('canvas'), { width: 2, height: 2 }), ctx = canvas.getContext('2d');
@@ -51,7 +52,7 @@ function plain(colour) {
 /**
  * canvas: fills the window. -> null where it cannot be shown, else {
  *   seen(numbers)      the window has another size (hollowOn of window.js); resolves when the picture hangs
- *   doors(list)        [{ id, view, state: 'open' | 'work' | 'rock', left: share of the stones that still lie there, light: colour or null }]
+ *   doors(list)        [{ id, vista: { art, part } (vista.js), state: 'open' | 'work' | 'rock', left: share of the stones that still lie there, light: colour or null }]
  *   signs(list)        [{ id, text, cost: in stars or 0, ready: its star gleams }]: the caverns whose board and things are seen, and what is written there
  *   live(list)         [{ id, room, place: 0.., picture: canvas of dragonImage, asleep }]
  *   travel(ways)       who is on the way or on a visit: friend id -> { at, tall, left, grounded, picture: canvas or null (the still one), changed: there is something else on it }
@@ -68,9 +69,9 @@ export async function createHollowScene(canvas) {
     if (!stage) { onScreen.leave(); return null; }
     const pictures = new Map(), shines = new Map(), dark = plain(DARK), shade = shadow();
     // name -> { shape: width by height, on: the picture itself, by which the stage knows what it has shown }, or null
-    async function picture(name) {
+    async function picture(name, part) {
         if (!pictures.has(name)) {
-            const found = await loadPicture(name), size = found && sizeOf(found);
+            const found = await loadPicture(name, part && VISTA, part), size = found && sizeOf(found);
             pictures.set(name, found && { shape: size[0] / size[1], on: found });
         }
         return pictures.get(name);
@@ -178,8 +179,8 @@ export async function createHollowScene(canvas) {
     // what lies behind the openings and before them
     async function furnish() {
         if (!world) return;
-        for (const { id, view, state, left, light } of openings) {
-            const door = world.doors[id], vista = state === 'rock' ? null : await picture(`base/view-${view}`);
+        for (const { id, vista: { art, part }, state, left, light } of openings) {
+            const door = world.doors[id], vista = state === 'rock' ? null : await picture(art, part);
             const stones = state === 'open' ? null : (HEAPS[id] && await picture(`base/heap-${HEAPS[id]}`)) || await picture('base/heap');
             if (!stage) return;
             const { corners, uv } = vistaBehind(world, id, vista?.shape ?? 2);

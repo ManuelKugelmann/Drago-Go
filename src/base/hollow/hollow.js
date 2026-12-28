@@ -14,12 +14,16 @@ import { gripPicture } from '../../kit/grip.js';
 import { kitMark } from '../../kit/kit.js';
 import { needMark } from '../../kit/outlines.js';
 import { asideOf, gripped, pointAt, within } from '../../kit/pan.js';
+import { isWinter } from '../../kit/winter.js';
 import { createLoop } from '../../loop.js';
+import { skyOutside } from '../../map/outdoors.js';
+import { seasonNow } from '../../season.js';
 import { element } from '../dom.js';
 import { hourColour } from '../ambience.js';
 import { createHollowScene } from './scene.js';
 import { boardBox } from './signs.js';
 import { createTravellers } from './travellers.js';
+import { vistaOf } from './vista.js';
 import { SIGNS_END, doorAt, firstLook, hollowOn } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
@@ -190,7 +194,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
     function fill() {
         turn += 1;
         if (!now) return undefined;
-        const furnished = scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, view: room.view, state: room.state, left, light }))).catch((error) => console.warn(error));
+        const furnished = scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, vista: vistaOf(room.view, seasonNow(), isWinter(skyOutside())), state: room.state, left, light }))).catch((error) => console.warn(error));
         scene?.signs([...doors.values()].filter((door) => door.name).map(({ room, name, cost, button }) => ({ id: room.id, text: name, cost, ready: button.classList.contains('base-ready') }))).catch((error) => console.warn(error));
         bringIn();
         paint(turn).catch((error) => console.warn(error));

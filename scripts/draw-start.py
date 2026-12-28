@@ -1,5 +1,5 @@
 # Draws the things that stand before the hill of the start screen, public/art/things/: the bell for the sounds (bell.webp, and bell-quiet.webp with a
-# scarf around it), the book about the game (tale.webp) and the parcel with the game for the phone (parcel.webp).
+# scarf around it), the book about the game (tale.webp) and the arrow into a tray that fetches the game onto the phone (download.webp).
 # Shapes as SVG in a box of 100 x 100 units, painted by Chrome, then brushed over (cel.py). Run by hand: python scripts/draw-start.py [name …]
 import sys
 from pathlib import Path
@@ -10,7 +10,6 @@ PX = 256
 
 line = lambda d, colour, wide=1.6, opacity=1: f'<path d="{d}" fill="none" stroke="{colour}" stroke-width="{wide}" stroke-linecap="round" stroke-linejoin="round" opacity="{opacity}"/>'
 WOOD, BRASS, PAPER = ('#c49d70', '#94704a', '#5e432c'), ('#f8e09c', '#cd9c48', '#805626'), ('#f3e8cf', '#d9c7a0', '#a58c63')
-RIBBON, KRAFT = ('#e08a76', '#b85043', '#7c302b'), ('#e0be8c', '#bb915c', '#825e39')
 
 def frame():
     grain = line('M20 40L20.6 82M23 30L23 60', '#5a3820', 1.2, 0.6)
@@ -41,17 +40,19 @@ def tale():
         surface('leather', 0.09, 0.09, '#22331f', 0.5) + surface('worn', 0.5, 0.5, '#d6cfa0', 0.08, 7) + line('M17.500 13L17.500 88', '#22301f', 2, 0.7) + line('M24 21L71 27L71 87L24 81Z', '#b99b58', 1.6, 0.9) + corner('M62 18.500L78 20.500L78 37Z') + corner('M62 95L78 96L78 79Z'))
     return back + pages + cover + body('star', star, *BRASS)
 
-def parcel():
-    """A parcel with a bow: the game, to be kept on the phone."""
-    side = body('box', 'M12 42L88 42L85 92Q84.500 95 81 95L19 95Q15.500 95 15 92Z', *KRAFT, surface('kraft', 0.05, 0.12, '#4a3220', 0.6) + surface('fibre', 0.6, 0.6, '#4a3220', 0.25, 5) + line('M22 58L40 58M60 84L78 84', '#8a5f35', 1.200, 0.5))
-    band = body('band', 'M43 42L57 42L56.500 95L43.500 95Z', *RIBBON, surface('band', 0.35, 0.02, '#4a1d1e', 0.55))
-    lid = body('lid', 'M8 30Q8 27 11 27L89 27Q92 27 92 30L91 43Q91 45 88 45L12 45Q9 45 9 43Z', *KRAFT, surface('lid', 0.05, 0.12, '#4a3220', 0.5, 9))
-    over = body('over', 'M42.500 27L57.500 27L57 45L43 45Z', *RIBBON)
-    bow = body('left', 'M50 27Q30 28 24 18Q22 8 32 8Q44 9 50 27Z', *RIBBON, line('M47 24Q39 19 32 16M46 25Q38 23 31 21', '#5a2424', 1.3, 0.6)) + body('right', 'M50 27Q70 28 76 18Q78 8 68 8Q56 9 50 27Z', *RIBBON, line('M53 24Q61 19 68 16M54 25Q62 23 69 21', '#5a2424', 1.3, 0.6))
-    return side + band + lid + over + bow + body('knot', 'M44 27Q44 20 50 20Q56 20 56 27Q56 32 50 32Q44 32 44 27Z', *RIBBON)
+def download():
+    """The sign everybody knows from the phone, out of wood: an arrow that points down into a tray. It fetches the game onto the phone."""
+    grain = lambda name, across, down, seed: surface(name, across, down, strength=0.6, seed=seed)
+    back = body('back', 'M13 66L87 66L85 84L15 84Z', '#7d5a3a', '#64452c', '#452e1d')
+    arrow = body('arrow', 'M39 9Q39 6 42 6L58.500 5.500Q61.500 5.500 61.500 8.500L62 38L77 37.500Q81.500 37.500 78.500 41.500L53 74Q50 77.500 47 74L21.500 42.500Q18.500 38.500 23 38.500L38.500 38Z', '#ecd09c', '#cda468', '#8a6238', grain('arrow', 0.32, 0.018, 3)
+        + line('M45 12L44.500 52M54.500 10L55 44M50 30L50 62M33 43L46 60M67 42.500L56 57', '#5a3820', 1.2, 0.55) + line('M42 9.500L58 9', '#f0d7ab', 1.6, 0.6))
+    side = lambda name, d, seed: body(name, d, *WOOD, grain(name, 0.32, 0.03, seed))
+    front = body('front', 'M10 76Q10 73.500 12.500 73.500L87.500 73Q90 73 90 75.500L88.500 92Q88.300 94.500 86 94.500L14 95Q11.700 95 11.500 92.500Z', *WOOD, grain('front', 0.018, 0.32, 6) + line('M16 80L52 79.500M44 88.500L84 88M18 90L30 89.800', '#5a3820', 1.2, 0.55))
+    nails = ''.join(f'<circle cx="{x}" cy="84" r="1.700" fill="#4c4037" stroke="{INK}" stroke-width="0.6"/>' for x in (15.5, 84.5))
+    return back + arrow + side('left', 'M7 57Q7 54.500 9.500 54.500L16 54.500Q18.500 54.500 18.500 57L18.500 93Q18.500 95.500 16 95.500L10.500 95.500Q8 95.500 8 93Z', 7) + side('right', 'M81.500 57Q81.500 54.500 84 54.500L90.500 54.500Q93 54.500 93 57L92 93Q92 95.500 89.500 95.500L84 95.500Q81.500 95.500 81.500 93Z', 8) + front + nails
 
 if __name__ == '__main__':
-    drawn = [(name, draw()) for name, draw in {'bell': lambda: bell(False), 'bell-quiet': lambda: bell(True), 'tale': tale, 'parcel': parcel}.items() if not sys.argv[1:] or name in sys.argv[1:]]
+    drawn = [(name, draw()) for name, draw in {'bell': lambda: bell(False), 'bell-quiet': lambda: bell(True), 'tale': tale, 'download': download}.items() if not sys.argv[1:] or name in sys.argv[1:]]
     for name, picture in painted(drawn, PX).items():
         out = ART / f'{name}.webp'
         picture.save(out, quality=88, method=6)

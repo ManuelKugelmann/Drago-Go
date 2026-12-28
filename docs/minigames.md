@@ -406,6 +406,11 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   on, the dragon listens, small bars move with the voice. No speech to text: on Android the browser sends the voice to a server for that. The device itself measures how loud
   and how high the voice is, 50 times a second, and forgets the sound at once: from that come pace, pauses between sentences and melody (`reading.js`).
   The dragon praises one thing that was fine and gives up to two extra stars; nothing is ever taken away, and "Gelesen" does without a microphone.
+- **Wanderkarte** (`src/games/hike/`, numbers and words in `src/data/hike.js`; owner, 28 Dec 2026: "map reading"; "Not so gridlike map"; "dashes common ? Not 'maßstab' or explicit distances ? More realistic map (painterly stadtplan, park plan, etc. Or topomap)"):
+  a hiking map on a sheet of parchment, a leg of the footpath to the market (four places) and a game of its own (seven). The dragon says where it wants to go, the child taps the place; the way there is marked, a miss is explained by what the map shows.
+  Every map is made anew: crossings lie freely, ways bend, a lake with a brook and bridges, woods, fields and houses grow round them (`land.js`, `grown.js`, both pure). It is a flat sheet, so no dragon stands on it: a dot shows where one is.
+  By class after LehrplanPLUS (HSU 1/2 and 3/4, Lernbereich 5.1; Mathematik 3/4; Geographie 5; notes in the devlog): 1 signs, left and right, two ways added in steps; 2 metres, what is missing to 100 m, the shorter of two ways;
+  3 compass and kilometres; 4 half directions, contour lines, the highest place; 5 centimetres and scale (1 : 10 000 to 1 : 50 000), heights between lines; 6 how many lines a way climbs, how long one walks. In the languages: directions and places read in German, English and Italian.
 - **Bedtime** (`src/care/bedtime.js`, `src/care/evening.js`, `src/data/evening.js`): the bedtime of the child's grade (19:30 in grade 1 to 22:30 in grade 13); a hatchling falls asleep
   an hour and a quarter earlier, a grown dragon half an hour later. Three quarters of an hour before it is tired and wishes for a story (a book in its thought bubble); read to, it lies down.
   Said once when it is soon and once when it is late, at home or on the map. Nothing is locked: a sleeping dragon that is called wakes up.

@@ -313,7 +313,7 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
     .start-build { display: none; }
 }
 
-/* the installed game has no parcel to install; after the narrow windows above, because it goes for them, too */
+/* the installed game has nothing to install; after the narrow windows above, because it goes for them, too */
 @media (display-mode: standalone) and (orientation: portrait), (display-mode: standalone) and (min-height: 480.1px) {
     .start-low { grid-template-columns: 1fr 0.9fr 1.1fr; }
     .start-low:has(#grade[hidden]) { grid-template-columns: 1fr 1fr; }

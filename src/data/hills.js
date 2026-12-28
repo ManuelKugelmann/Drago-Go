@@ -10,3 +10,6 @@ export const HILLS = { winter: dressed('winter', ['day', 'dusk', 'night']), spri
 
 /** The season of a month (0: January), as the calendar for the weather has it: winter is December to February. */
 export const seasonOf = (month) => ['winter', 'spring', 'summer', 'autumn'][Math.floor(((month + 1) % 12) / 3)];
+
+/** What of a hill's far layer is seen through the opening of the home that leads outside, as a field of a table: [column, row, columns, rows] (unpacked.js). */
+export const SEEN_FROM_HOME = [0, 0.66, 1, 2.6];

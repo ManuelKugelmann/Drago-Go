@@ -36,7 +36,7 @@ export const KIN = {
 export const kinText = (kind, name) => `Schau, hier wohnen jetzt mehrere ${kind}. Sie haben sich eine ${name} gegraben!`;
 
 // Every cavern there can ever be, each at its place in the rock from the beginning: the closed ones lie behind boulders.
-// view: its world (data/worlds.js), seen through the opening as public/art/base/view-<view>.webp.
+// view: its world (data/worlds.js), seen through the opening as public/art/base/view-<view>.webp (what leads out under the sky: base/hollow/vista.js).
 // leads: through it one gets to that land of the map (map/lands.js). things: what stands in it and can be used (drawn by src/base/things.js). from: it is dug when so many dragons live here; kind: when so many of one kind do (KIN).
 export const ROOMS = [
     { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'list', 'crystals', 'starlamp'] },

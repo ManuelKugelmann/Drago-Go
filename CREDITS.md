@@ -73,6 +73,8 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the two ember trains at the station, `public/art/station/`: painted with FLUX.2 klein 4B on our own PC, cut out, engine and wagon apart and their light parted from them by `scripts/cut-engine.py`; `water-near.webp`, the lake as it goes on before the painting `builder/back-forest`, by code out of that painting, `scripts/paint-near-lake.py`
 - the shopping list, `public/art/things/list.webp`: drawn by `scripts/draw-list.py` on our own parchment, with our own fruit
 - the ways to the market, `public/art/deep/ways*`: painted with FLUX.2 klein 4B on our own PC, in snow painted over once more, distances by `scripts/cut-places.py`, snow by `scripts/dress-hill.py`
+- the signs of the hiking map, `public/art/hike/*.webp`, and its toy, `public/art/things/toy-hike.webp`: painted with FLUX.2 klein 4B on our own PC, cut out and put together by `scripts/cut-hike.py`
+- the garden seen through its opening in the home, `public/art/base/view-garden*.webp`: a field of two paintings of a garden with a well, made with FLUX.2 klein 4B on our own PC, by `scripts/view-garden.py`; the well itself, `public/art/farm/well.webp`: cut out by `scripts/cut-well.py`
 - the pump of the farm and its buckets, `public/art/farm/{pump,pump-lever,bucket,bucket-full}.webp`: painted with FLUX.2 klein 4B on our own PC, cut out and the lever taken off by `scripts/cut-pump.py`
 - one log for the fire, `public/art/things/log.webp`: `scripts/cut-log.py`, out of our own `material-wood.webp`
 - the hill of the start screen in the other seasons, `public/art/deep/start-<season>*`: our own painting `public/art/start*.webp`, painted over with FLUX.2 klein 4B on our own PC, cut like the hill in summer by `scripts/dress-hill.py`
@@ -118,7 +120,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - island of the adventures, `public/art/deep/island.webp`: its form worked out by `scripts/build-island.py`, painted over by FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer; the clouds over it, `public/art/adventure/island-cloud-*.webp`: painted by the same model, cut by `scripts/cut-clouds.py`; flag and glitter on it, `place-*.webp`: `scripts/draw-places.py`
 - places of the adventure, `public/art/deep/place-*.webp`, and pieces of them in the portals on the map, `public/art/things/behind-*.webp` (`scripts/cut-behind.py`): their form worked out by `scripts/build-place.py`, the light in them, but for the summit, by `scripts/light-place.py`, painted over by FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer
 - star map of the story, `public/art/adventure/star-map.webp`: drawn by code out of our own island painting, `scripts/draw-star-map.py`
-- bell, book and parcel of the start screen, `public/art/things/bell*.webp`, `tale.webp`, `parcel.webp`: `scripts/draw-start.py`
+- bell, book and download arrow of the start screen, `public/art/things/bell*.webp`, `tale.webp`, `download.webp`: `scripts/draw-start.py`
 - paper lanterns of the goals, `public/art/things/paper-*.webp`: `scripts/draw-lanterns.py`
 - layers of the ground in "Steinschatz", `public/art/dig/`: `scripts/paint-layers.py`; its finds, `find-*.webp`: `scripts/draw-finds.py`, bodies in space by `scripts/solids.py`; staff, boards and cord: `scripts/draw-staff.py`
 - things of the garden: `scripts/paint-garden.py` and `scripts/garden_things.py`, put together from the other pictures of this list

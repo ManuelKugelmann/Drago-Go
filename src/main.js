@@ -2,7 +2,7 @@ import { artPath, artUrl } from './art.js';
 import { guardBack } from './back.js';
 import { markCovered } from './covered.js';
 import { PAINTED } from './data/dragonForms.js';
-import { HILLS, seasonOf } from './data/hills.js';
+import { HILLS } from './data/hills.js';
 import { startDiary } from './diary.js';
 import { emit, on } from './events.js';
 import { holdDetail } from './fidelity.js';
@@ -15,6 +15,7 @@ import { startQuests } from './quests/watch.js';
 import './hatch/keeper.js';
 import { listen } from './kit/heard.js';
 import { startKit } from './kit/kit.js';
+import { seasonNow } from './season.js';
 import { setSound, soundOn, startSound } from './sound.js';
 import './start/start.css';
 import { wasPlaying, watchUpdates } from './update.js';
@@ -65,7 +66,7 @@ app.innerHTML = `
             ${thing('grade', 'school/bag-front', 'Meine Klasse', 'hidden')}
             ${thing('sound', 'things/bell', 'Töne an', 'aria-pressed="true"')}
             ${thing('about', 'things/tale', 'Über das Spiel')}
-            ${thing('install', 'things/parcel', 'Installieren', 'hidden')}
+            ${thing('install', 'things/download', 'Installieren', 'hidden')}
         </div>
         <button type="button" id="games" class="secondary" hidden>Alle Spiele und Drachen</button>
         <p class="start-build">Version ${__VERSION__} · Stand ${__BUILD__}</p>
@@ -73,7 +74,7 @@ app.innerHTML = `
 `;
 
 // The picture on the start screen follows season and time of day, like the light on the map. &season=winter (spring, summer, autumn): that one.
-const today = new Date(), painted = (HILLS[new URLSearchParams(location.search).get('season')] ?? HILLS[seasonOf(today.getMonth())])[daytime(today.getHours())];
+const painted = HILLS[seasonNow()][daytime(new Date().getHours())];
 let hill = null;
 app.querySelector('.start').dataset.season = painted.season;
 app.querySelector('.start').style.setProperty('--art', ['near', 'behind'].map((layer) => artUrl(`deep/${painted.art}-${layer}`)).join(', '));
