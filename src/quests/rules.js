@@ -31,13 +31,13 @@ function shuffled(list, chance) {
 }
 
 /**
- * The goals for one day: only ones that can be reached (`possible`: { friend, hungry, game, room, crystal, gems }),
+ * The goals for one day: only ones that can be reached (`possible`: { [need]: whether }, the needs of data/quests.js),
  * never two that count the same event, and one go-outside goal at most while others are left.
- * A reachable `urgent` goal is always among them, in first place, and then one that is `daily`.
+ * One that is `daily` is always among them, in first place, and then a `chore`.
  */
 export function drawGoals(pool, day, possible, perDay) {
     const open = shuffled(pool.filter((goal) => !goal.first && goal.needs.every((need) => possible[need])), chanceOf(day));
-    const drawn = [...open.filter((goal) => goal.urgent), ...open.filter((goal) => goal.daily).slice(0, 1)].slice(0, perDay);
+    const drawn = ['daily', 'chore'].flatMap((kind) => open.filter((goal) => goal[kind]).slice(0, 1)).slice(0, perDay);
     const take = (allowOutside) => {
         for (const goal of open) {
             if (drawn.length >= perDay) return;

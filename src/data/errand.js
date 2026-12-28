@@ -9,6 +9,7 @@ export const APPETITE = [
 
 export const ERRAND = {
     name: 'Einkauf',
+    cook: 'Kochen',
     list: 'Zettel',
     enough: 'Es ist genug für alle da. Heute müssen wir nicht einkaufen!',
     written: 'Fertig ist der Zettel! Kommst du mit zum Markt?',

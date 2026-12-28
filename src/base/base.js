@@ -34,7 +34,8 @@ import { openLessons } from '../lessons/lessons.js';
 import { asked, closed as notYet, practice } from '../storage/learned.js';
 import { openQuests } from '../quests/quests.js';
 import { glowOf } from '../quests/rules.js';
-import { errandCall, goShopping } from '../errand/errand.js';
+import { cookDinner, goShopping } from '../errand/errand.js';
+import { dinnerNow, errandCall } from '../errand/needs.js';
 import { goalCall, goalNews, goalWish } from '../quests/telling-now.js';
 import { questKeeper } from '../quests/watch.js';
 import { load, save, update } from '../storage/storage.js';
@@ -77,7 +78,7 @@ const CHEER_SECONDS = 2.4, BOARD_SECONDS = 5;
 const RIG_MOOD = { happy: 'happy', hungry: 'grumpy', curious: 'curious', sick: 'sleepy' };
 const STORY_GAME = GAMES.find(({ id }) => id === 'story'); // what a tired dragon asks for
 /** While snow lies outside, the snow behind a game is worked out before it opens. */
-const whiten = (game) => import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(game)).catch(() => {});
+const whiten = (game, friend) => import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(game, friend)).catch(() => {});
 const FRONT_ASIDE = 9; // px that the rock in front goes aside while the child looks from the middle of the cavern to its edge (base.css: it goes on so far beyond the window)
 const DROP_REACH = 26; // px around an opening where a dropped berry still means it
 /** The day where the child is, as a number: the wishes change with it. */
@@ -374,6 +375,11 @@ export async function openBase({ berry = false, to = null } = {}) {
         const goOut = (visit) => once(() => away(async () => { await visit(); await keeper.reload(); await readPurse(); }));
         /** The shopping list: written in the kitchen, taken to the market. friend: who goes along; without one whoever is awake. */
         const shop = (friend = null) => goOut(async () => { news = await goShopping({ friend }); });
+        /** The pot: whoever is hungry gets a meal out of the basket; when all are full or it is empty, it is the game in the kitchen. */
+        async function cook(friend) {
+            const rows = await dinnerNow(), games = gamesFor(friend, keeper.grade);
+            if (rows.length) goOut(() => cookDinner({ friend, rows })); else playWith(friend.id, games.find((game) => game.id === 'kitchen') ?? nextOf('chest', games));
+        }
         const noMoreTasks = mayAsk(screen, { free: () => !busy, ask: (many) => goOut(() => askBetween(many)) });
         function openRoom(room) {
             tell('');
@@ -534,9 +540,10 @@ export async function openBase({ berry = false, to = null } = {}) {
             else if (isTired(residentOf(friend))) playWith(friend, STORY_GAME);
             else if (id === 'slate') readWith(friend);
             else if (id === 'list') shop(residentOf(friend).friend);
+            else if (id === 'pot') cook(residentOf(friend).friend);
             else {
                 const games = gamesFor(residentOf(friend).friend, keeper.grade);
-                playWith(friend, (id === 'pot' && games.find((game) => game.id === 'kitchen')) || nextOf('chest', games));
+                playWith(friend, nextOf('chest', games));
             }
         }
 
@@ -572,7 +579,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             const bedtime = rests ? EVENING.asleep.replace('{name}', resident.friend.name) : late && EVENING.tired[today() % EVENING.tired.length];
             const pastime = pastimeOf(resident), own = rests ? [] : late ? [{ kind: 'game', id: STORY_GAME.id }] : wishes(resident, games.map((game) => game.id), today(), pastime?.games, lacking);
             const wished = games.find((game) => own.some(({ kind, id }) => kind === 'game' && id === game.id));
-            if (wished) whiten(wished); // before the child taps on it
+            if (wished) whiten(wished, resident.friend); // before the child taps on it
             if (well) partner.action('happy');
             partner.show({
                 resident,
@@ -647,7 +654,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         const gamesOf = (resident) => { const games = gamesFor(resident.friend, keeper.grade); return isTired(resident) && !games.some(({ id }) => id === STORY_GAME.id) ? [STORY_GAME, ...games] : games; };
         const playWith = (id, game) => once(async () => {
             const resident = residentOf(id), { friend } = resident, bed = game.id === STORY_GAME.id && isTired(resident);
-            whiten(game); // while the child solves the tasks before it
+            whiten(game, friend); // while the child solves the tasks before it
             const { won, missing, ended } = await away(async () => { if (game.id !== STORY_GAME.id) await tasksFirst(askBetween); return playGame(game.id, { friend: game.subjects.includes(friend.subject) ? friend : { ...friend, subject: 'german' }, grade: keeper.grade }); });
             if (missing) sayGameMissing();
             if (bed && ended) {

@@ -1,11 +1,11 @@
 // Keeps the daily goals up to date: listens to what the child does, counts it, and hands out the rewards.
 // No DOM. Everything from outside is handed in, so it can be tested:
 //     { load, update } as in storage/store.js, { on, emit } as in events.js, earnStars, now(),
-//     possible() -> Promise<{ friend, hungry, game, room, crystal, gems }>, pool, perDay, berries (per finished goal of tasks), addFood,
+//     possible() -> Promise<{ [need of data/quests.js]: whether }>, pool, perDay, berries (per finished goal of tasks), addFood,
 //     firstDay (goal ids of the very first day, see rules.js today)
 import { board, count, today } from './rules.js';
 
-export const QUEST_EVENTS = ['friend:new', 'task:solved', 'game:won', 'dragon:fed', 'berries:picked', 'island:done', 'walk:stretch', 'secret:found'];
+export const QUEST_EVENTS = ['friend:new', 'task:solved', 'game:won', 'dragon:fed', 'berries:picked', 'island:done', 'walk:stretch', 'secret:found', 'errand:done', 'meal:cooked', 'farm:water'];
 
 export function createQuestKeeper({ load, update, on, emit, earnStars, now, possible, pool, perDay, berries, startFood, addFood, firstDay = null }) {
     const roll = async () => {

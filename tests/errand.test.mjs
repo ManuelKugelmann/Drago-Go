@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { APPETITE } from '../src/data/errand.js';
 import { CATEGORIES } from '../src/data/dragons.js';
-import { AT_TABLE, bought, cargoOf, dishOf, haveOf, missing, planOf, purseFor, questionsOf, runsShort, shareOf, validList } from '../src/errand/list.js';
+import { AT_TABLE, bought, cargoOf, dinnerOf, dishOf, haveOf, missing, planOf, purseFor, questionsOf, runsShort, shareOf, validList } from '../src/errand/list.js';
 import { fits } from '../src/tasks/entry.js';
 import { seeded } from './seeded.mjs';
 
@@ -66,4 +66,15 @@ test('somebody asks to go shopping only when it is hungry and nothing for it is 
     assert.equal(runsShort([forest, ice], { food: 0, treats: { nut: 1 } }), false);
     assert.equal(runsShort([{ ...ice, food: 0.1 }], { food: 0, treats: {} }), true);
     assert.equal(runsShort([], { food: 0, treats: {} }), false);
+});
+
+test('a meal out of the basket never takes more than is there, and goes to those who would eat', () => {
+    for (let seed = 0; seed < 200; seed++) {
+        const random = seeded(seed), eaters = herd(random, 1 + (seed % 9)).map((one, i) => ({ ...one, food: ((seed + i) % 11) / 10 })), stock = { food: seed % 14, treats: { nut: seed % 5, cress: seed % 3, fig: seed % 9 } }, rows = dinnerOf({ eaters, stock }), at = rows.flatMap((row) => row.eaters);
+        assert.equal(new Set(at).size, at.length);
+        for (const { good, eaters: some, each } of rows) assert.ok(each >= 1 && some.length >= 1 && some.length <= AT_TABLE && each * some.length <= haveOf(good, stock), JSON.stringify([rows, stock]));
+        assert.ok(at.every((id) => eaters.find((one) => one.id === id).food < 0.9));
+        if (stock.food && eaters.some(({ food }) => food < 0.9)) assert.ok(rows.length, JSON.stringify([eaters, stock]));
+    }
+    assert.deepEqual(dinnerOf({ eaters: [{ id: 'a', category: 'ice', food: 0.2 }], stock: { food: 0, treats: {} } }), []);
 });

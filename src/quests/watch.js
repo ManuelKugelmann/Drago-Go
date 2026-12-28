@@ -1,8 +1,10 @@
 // The daily goals on this device: the quest keeper wired to storage, the event bus and the game's own rules.
 import { levelChoices } from '../adventure/rules.js';
+import { mayPump, validFarm } from '../care/crops.js';
 import { MAX_FOOD, START_FOOD, addFood } from '../care/food.js';
 import { ISLANDS } from '../data/islands.js';
 import { FIRST_DAY, QUESTS, QUESTS_PER_DAY, QUEST_BERRIES } from '../data/quests.js';
+import { dinnerNow, needsShopping } from '../errand/needs.js';
 import { emit, on } from '../events.js';
 import { gamesFor } from '../games/games.js';
 import { earnStars } from '../garden/earn.js';
@@ -13,18 +15,22 @@ import { createQuestKeeper } from './keeper.js';
 
 // What can be reached today, from what is stored right now.
 async function possible() {
-    const [friends, records, food, grade, adventure] = await Promise.all([load('friends', []), load('care', {}), load('food', START_FOOD), load('grade', 1), load('adventure', {})]);
+    const [friends, records, food, grade, adventure, farm, dinner, short] = await Promise.all([load('friends', []), load('care', {}), load('food', START_FOOD), load('grade', 1), load('adventure', {}), load('farm', null), dinnerNow(), needsShopping()]);
     const saves = adventure ?? {};
     // a crystal can be found where a dragon may go and has not found it yet
     const hides = (friend) => levelChoices(ISLANDS, saves[friend.id], Object.keys(saves).filter((id) => id !== friend.id).map((id) => saves[id])).some((place) => place.open && !place.crystal);
-    const cards = homeCards(friends, records, Date.now());
+    const now = Date.now(), cards = homeCards(friends, records, now), offers = (id) => cards.some((card) => gamesFor(card.friend, grade).some((game) => game.id === id));
     return {
         friend: cards.length > 0,
         hungry: cards.some((card) => card.canFeed),
         game: cards.some((card) => gamesFor(card.friend, grade).length > 0),
         room: (Number(food) || 0) + 5 <= MAX_FOOD,
         crystal: cards.some((card) => hides(card.friend)),
-        gems: cards.some((card) => gamesFor(card.friend, grade).some((game) => game.id === 'gems')),
+        gems: offers('gems'),
+        tidy: offers('tidy'),
+        meal: dinner.length > 0,
+        short: Boolean(short),
+        field: cards.length > 0 && mayPump(validFarm(farm, now), now),
     };
 }
 

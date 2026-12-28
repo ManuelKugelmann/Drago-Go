@@ -17,7 +17,7 @@ import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
 import { emit, on } from '../events.js';
 import { openFarm } from '../farm/farm.js';
-import { company } from '../farm/visit.js';
+import { company } from '../care/company.js';
 import { createKeeper } from '../home/keeper.js';
 import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';

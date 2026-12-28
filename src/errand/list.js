@@ -1,7 +1,7 @@
 // The shopping list: who likes what, how much all of them eat, what is in the basket already and what has to be bought. Pure; chance comes from the injected `random`.
 // A question is one of clear/ask.js: { text, entry, shown, how, key, chapter }. A row of the list: { good: of data/market.js, eaters: [ids], each: what one eats at a meal, days, more: what a single one eats on the second day,
 // have: in the basket when it was written, need, buy: what stands on the list, got: of it }
-import { LOW } from '../care/care.js';
+import { FULL, LOW } from '../care/care.js';
 import { MAX_FOOD } from '../care/food.js';
 import { MOST_TREATS, favouriteOf, treatsOf } from '../care/treats.js';
 import { APPETITE } from '../data/errand.js';
@@ -14,6 +14,7 @@ const TIMES = 'math:times', DIVIDE = 'math:divide', PLUS = 'math:plus', MINUS = 
 /** So many dragons sit down for one good; so many days a list waits. */
 export const AT_TABLE = 4;
 const WAITS = 4, DAY = 864e5, CRATE = 5; // CRATE: pieces in one basket on the cart
+const MOST_EACH = 3, COURSES = 2; // of a meal out of the basket: so much for everybody, and so many goods, at the most
 
 /** What a dragon eats that the market has: what it likes best, else berries. */
 export function dishOf(category) {
@@ -63,6 +64,17 @@ export function shareOf({ good, eaters, each }, closed = []) {
     const many = eaters.length, all = many * each;
     if (many < 2 || each < 2 || closed.includes(DIVIDE)) return null;
     return { text: `Heute gibt es ${counted(good, all)}. Alle bekommen gleich viel. Wie viel bekommt jeder?`, entry: written(each), shown: `${all} : ${many} = ${each}`, how: divideWhy(all, many), key: `share:${good}`, chapter: DIVIDE };
+}
+
+/** A meal of what is in the basket, for those that could eat: what each likes best, else berries. eaters, stock as for planOf(). -> rows of { good, eaters, each }, those with the most guests first; none when nobody is hungry or nothing is there */
+export function dinnerOf({ eaters, stock }) {
+    const dishes = new Map();
+    for (const { id, category, food } of [...eaters].sort((a, b) => a.food - b.food)) {
+        if (food >= FULL) continue;
+        const good = [dishOf(category), 'berry'].find((one) => { const at = dishes.get(one)?.length ?? 0; return at < AT_TABLE && at < haveOf(one, stock); });
+        if (good) dishes.set(good, [...(dishes.get(good) ?? []), id]);
+    }
+    return [...dishes].map(([good, ids]) => ({ good, eaters: ids, each: Math.min(MOST_EACH, Math.floor(haveOf(good, stock) / ids.length)) })).sort((a, b) => b.eaters.length - a.eaters.length).slice(0, COURSES);
 }
 
 /** The stored list in a sound shape, or null: none, all of it had and eaten, or too old. */

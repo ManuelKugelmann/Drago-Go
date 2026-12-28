@@ -8,7 +8,7 @@ import { createStore } from '../src/storage/store.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOON = 20000 * DAY + DAY / 2;
-const ALL = { friend: true, hungry: true, game: true, room: true, crystal: true, gems: true };
+const ALL = { friend: true, hungry: true, game: true, room: true, crystal: true, gems: true, short: true, meal: true, field: true, tidy: true };
 const NEW_PLAYER = { friend: false, hungry: false, game: false, room: true };
 const byId = (id) => QUESTS.find((goal) => goal.id === id);
 const fresh = (now = NOON, possible = ALL) => today(null, now, possible, QUESTS, QUESTS_PER_DAY);
@@ -34,6 +34,7 @@ test('every day gets three reachable goals, no event twice, one outside goal at 
             for (const goal of goals) assert.ok(goal.needs.every((need) => possible[need]), `${goal.id} cannot be reached`);
             if (possible.friend) assert.ok(goals.filter((goal) => goal.outside).length <= 1, `day ${day}: ${goals.map((goal) => goal.id)}`);
             assert.ok(goals.some((goal) => goal.event === 'task:solved'), `day ${day}: tasks every day`);
+            if (possible === ALL) assert.ok(goals[1].chore, `day ${day}: something about the house every day`);
             goals.forEach((goal) => seen.add(goal.id));
         }
     }
@@ -110,16 +111,16 @@ function setUp({ possible = ALL } = {}) {
 }
 
 test('the keeper counts events from the start, pays each finished goal once and tells the others', async () => {
-    const { keeper, store, emit, emitted, paid, settle } = setUp();
+    const { keeper, store, emit, emitted, paid, settle } = setUp({ possible: { ...ALL, short: false, meal: false, field: false, tidy: false } });
     const stop = keeper.start();
     await settle();
     const goals = (await keeper.view()).goals;
     assert.equal(goals.length, 3);
-    const first = byId(goals[0].id);
+    const first = byId(goals[1].id); // the only work about the house that can be done that day
     for (let n = 0; n < first.target + 2; n++) emit(first.event, { count: 1, friendId: 'a' }); // two more than needed, at once
     await settle();
     const view = await keeper.view();
-    assert.deepEqual([view.goals[0].count, view.goals[0].done], [first.target, true]);
+    assert.deepEqual([view.goals[1].count, view.goals[1].done], [first.target, true]);
     assert.deepEqual(paid, ['quest']);
     assert.equal(first.id, 'feed-1');
     assert.equal(await store.load('food', 3), 3, 'berries are only had for tasks');
@@ -223,14 +224,15 @@ test('the very first day shows the fixed goals in order, and only then', () => {
     }
 });
 
-test('a hungry dragon always brings the feeding goal, in first place', () => {
+test('every day brings tasks first, then one piece of work about the house, each of them some day', () => {
+    const seen = new Set();
     for (let day = 20000; day < 20200; day++) {
-        const goals = drawGoals(QUESTS, day, ALL, QUESTS_PER_DAY);
-        assert.equal(goals[0], 'feed-1');
-        assert.equal(goals.length, QUESTS_PER_DAY);
-        assert.equal(new Set(goals).size, goals.length);
+        const [first, second] = drawGoals(QUESTS, day, ALL, QUESTS_PER_DAY).map(byId);
+        assert.ok(first.daily && second.chore, `${day}: ${first.id}, ${second.id}`);
+        seen.add(second.id);
         assert.ok(!drawGoals(QUESTS, day, { ...ALL, hungry: false }, QUESTS_PER_DAY).includes('feed-1'));
     }
+    assert.equal(seen.size, QUESTS.filter(({ chore }) => chore).length);
 });
 
 test('every goal has a picture for its lantern and a place where it is reached', () => {

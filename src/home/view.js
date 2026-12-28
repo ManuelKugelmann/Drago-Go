@@ -1,5 +1,5 @@
 // What the "Meine Drachen" screen shows for each friend. Pure: friends, care records and `now` in, cards out.
-import { LOW, careState, newRecord } from '../care/care.js';
+import { FULL, LOW, careState, newRecord } from '../care/care.js';
 import { CATEGORIES } from '../data/dragons.js';
 import { likes } from '../storage/learned.js';
 
@@ -15,7 +15,6 @@ const restingSays = (state) => {
     return state.food < LOW ? `${RESTING} Eine Beere macht mich wieder munter!` : `${RESTING} Eine Aufgabe mit dir macht mich wieder munter!`;
 };
 const NEEDIEST_FIRST = ['sick', 'hungry', 'curious', 'happy'];
-const FULL = 0.9; // above this the dragon does not want more food
 
 const percent = (level) => Math.round(level * 100);
 

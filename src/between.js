@@ -53,7 +53,7 @@ export const tasksFirst = async (ask) => { if (!asking && tasksDue(owed) && perf
 
 /** The dragon that has learned least, of those that are up, comes with `many` tasks. more: what else askTask() is told, of the place. */
 export async function askBetween(many, more = {}) {
-    const [{ createKeeper }, { askTask }, { company }, { earnStars }, { load, update }] = await Promise.all([import('./home/keeper.js'), import('./home/task.js'), import('./farm/visit.js'), import('./garden/earn.js'), import('./storage/storage.js')]);
+    const [{ createKeeper }, { askTask }, { company }, { earnStars }, { load, update }] = await Promise.all([import('./home/keeper.js'), import('./home/task.js'), import('./care/company.js'), import('./garden/earn.js'), import('./storage/storage.js')]);
     const [keeper, { here }] = await Promise.all([createKeeper({ load, update, earnStars, emit }), company()]), now = () => Date.now();
     const who = keeper.residents(now()).filter(({ friend }) => here.some(({ id }) => id === friend.id)).sort((a, b) => a.learning - b.learning)[0];
     if (!who) return 0;

@@ -6,9 +6,10 @@
 // needs:   what must be true when the day starts, so the goal can be reached that day:
 //          'friend' (a dragon lives with the child), 'hungry' (one of them can be fed),
 //          'game' (a mini-game is on offer), 'room' (the berry basket has room),
-//          'crystal' (a place a dragon may enter still hides its glitter crystal), 'gems' ("Drachensteine" is on offer)
+//          'short' (something to eat has to be bought), 'meal' (somebody would eat and something is in the basket), 'field' (a bed can be watered),
+//          'crystal' (a place a dragon may enter still hides its glitter crystal), 'gems' ("Drachensteine" is on offer), 'tidy' (the shelves are)
 // outside: the child has to go out for it; a day asks for one such goal at most, if it can
-// urgent:  always among the day's goals when it can be reached (a hungry dragon comes before any draw)
+// chore:   a piece of work about the house; one of these that can be reached is among the goals of every day, too
 // daily:   one of these is among the goals of every day: tasks come first in this game
 // aim:     the goal in two or three words, for a call; unit: what is counted, after "von 10"
 // wish:    how a dragon asks for it (src/quests/telling.js); part(count, target): what it says on the way there, at the counts of `tells`
@@ -24,7 +25,11 @@ export const QUESTS = [
     { id: 'tasks-20', picture: 'things/slate', at: 'home', text: 'Löse 20 Aufgaben', aim: '20 Aufgaben', unit: 'Aufgaben', wish: 'Schaffen wir heute 20 Aufgaben zusammen?', part: tasks, tells: [5, 10, 15, 19], event: 'task:solved', target: 20, needs: ['friend'], daily: true },
     { id: 'game-1', picture: 'things/toy-ball', at: 'home', text: 'Gewinne ein Spiel', aim: 'ein Spiel gewinnen', wish: 'Gewinnst du heute ein Spiel mit mir?', event: 'game:won', target: 1, needs: ['game'] },
     { id: 'game-2', picture: 'things/toy-ball', at: 'home', text: 'Gewinne zwei Spiele', aim: 'zwei Spiele gewinnen', wish: 'Gewinnen wir heute zwei Spiele?', part: () => 'Noch ein Spiel gewinnen, dann leuchtet unsere Laterne!', tells: [1], event: 'game:won', target: 2, needs: ['game'] },
-    { id: 'feed-1', picture: 'things/bowl', at: 'home', text: 'Füttere einen Drachen', aim: 'einen Drachen füttern', wish: 'Einer von uns hat Hunger. Gibst du ihm heute eine Beere?', event: 'dragon:fed', target: 1, needs: ['hungry'], urgent: true },
+    { id: 'feed-1', picture: 'things/bowl', at: 'home', text: 'Füttere einen Drachen', aim: 'einen Drachen füttern', wish: 'Einer von uns hat Hunger. Gibst du ihm heute eine Beere?', event: 'dragon:fed', target: 1, needs: ['hungry'], chore: true },
+    { id: 'shop-1', picture: 'things/list', at: 'home', text: 'Kauf auf dem Markt ein', aim: 'einkaufen', wish: 'Der Vorrat geht zu Ende. Schreiben wir heute einen Einkaufszettel?', event: 'errand:done', target: 1, needs: ['short'], chore: true },
+    { id: 'cook-1', picture: 'things/pot', at: 'home', text: 'Koche ein Essen', aim: 'zusammen kochen', wish: 'Kochen wir heute zusammen? Der Topf steht in der Küche.', event: 'meal:cooked', target: 1, needs: ['meal'], chore: true },
+    { id: 'water-1', picture: 'farm/can', at: 'home', text: 'Pumpe Wasser fürs Beet', aim: 'die Beete gießen', wish: 'Pumpen wir heute Wasser für den Drachenacker? Er liegt hinter dem Garten.', event: 'farm:water', target: 1, needs: ['field'], chore: true },
+    { id: 'tidy-1', picture: 'things/toy-tidy', at: 'home', text: 'Räume die Regale auf', aim: 'aufräumen', wish: 'Räumen wir heute zusammen auf?', event: 'game:won', only: { game: 'tidy' }, target: 1, needs: ['tidy'], chore: true },
     { id: 'gems-1', picture: 'things/toy-gems', at: 'home', text: 'Gewinne Drachen\u00adsteine', aim: 'Drachensteine gewinnen', wish: 'Gewinnen wir heute eine Runde Drachensteine?', event: 'game:won', only: { game: 'gems' }, target: 1, needs: ['gems'] },
     { id: 'island-1', picture: 'things/crystal-cave', at: 'home', text: 'Schaffe ein Aben\u00adteuer', aim: 'ein Abenteuer', wish: 'Gehen wir heute auf ein Abenteuer?', event: 'island:done', target: 1, needs: ['friend'] },
     { id: 'crystal-1', picture: 'things/crystal-2', at: 'home', text: 'Finde einen Glitzer\u00adkristall', aim: 'ein Glitzerkristall', wish: 'Im Abenteuer ist ein Glitzerkristall versteckt. Suchen wir ihn heute?', event: 'secret:found', target: 1, needs: ['crystal'] },

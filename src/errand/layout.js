@@ -18,3 +18,16 @@ export function layoutOf(width, height, many) {
         spots, basket, sheet: { x: across ? (wide - sheet) / 2 : wide - sheet - 6, y: SIGNS, size: sheet },
     };
 }
+
+const LAID = { inARow: 5, rows: 3, share: 0.36, gap: 0.92 }; // logs or jugs: five are seen at once, without counting; metres; from row to row, in sizes
+/** Where is cooked: before the dragons, in a wide window beside them. place: of layoutOf(). -> { pot: { x, foot, width }, wood, water: the same for what is taken from, spots: [{ x, foot }] of what is laid down, piece: how wide one of it is }, px */
+export function cookIn(width, height, { across, spots, basket: { unit } }) {
+    const middle = across ? width * 0.76 : width / 2, wide = across ? width * 0.46 : width, from = across ? height * 0.6 : Math.max(...spots.map(({ foot }) => foot)) + 6, to = height - (across ? 10 : 86);
+    const piece = Math.min(unit * LAID.share, wide / 8.4, (to - from) / 5.8), gap = piece * LAID.gap, first = to - (LAID.rows - 1) * gap, foot = first - piece * 0.95, pot = Math.min(unit * 0.95, Math.max(piece * 2, (foot - from) / 0.86));
+    const beside = (way, size) => ({ x: middle + way * wide * 0.36, foot: foot + piece * 0.2, width: size * piece });
+    return {
+        pot: { x: middle, foot, width: pot }, wood: beside(across ? 1 : -1, 2.3), water: beside(across ? -1 : 1, 1.9), piece, // across: a barrel is painted there at the right
+       
+        spots: Array.from({ length: LAID.rows * LAID.inARow }, (_, i) => ({ x: middle + ((i % LAID.inARow) - (LAID.inARow - 1) / 2) * piece * 1.12, foot: first + Math.floor(i / LAID.inARow) * gap })),
+    };
+}

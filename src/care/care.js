@@ -11,6 +11,7 @@ export const LEARNING_LASTS = 3 * DAY;
 export const PLAY_LASTS = 2 * DAY;
 export const EXPLORE_LASTS = 4 * DAY;
 export const LOW = 0.5; // below this the dragon asks for it
+export const FULL = 0.9; // above this it does not want more food
 const TASK = 0.1, GAME = 0.2, MISS = 0.05; // what a solved task, a won game and a wrong answer do to how content it is with its learning
 const BEFRIENDED = 0.5; // the five tasks it came along for
 
