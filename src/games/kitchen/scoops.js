@@ -13,6 +13,10 @@ const SIZES = {
     glass: [[64, 112], [78, 136], [92, 161], [108, 189]], // one picture in four sizes
 };
 
+const artOf = (kind, rank) => `things/scoop-${kind}${kind === 'glass' ? '' : `-${rank + 1}`}`;
+/** Every picture that may lie on the table in a round. */
+export const SCOOP_ARTS = [...new Set(Object.keys(SIZES).flatMap((kind) => SIZES[kind].map((_, rank) => artOf(kind, rank))))];
+
 const INK = 'stroke="#3a2418" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
 const SIZE = [0.66, 0.77, 0.88, 1];
 
@@ -46,7 +50,7 @@ export function scoopThing(unit, rank, amount) {
     picture.alt = '';
     picture.draggable = false;
     picture.onerror = () => { thing.innerHTML = scoopSvg(unit, rank); };
-    picture.src = artPath(`things/scoop-${kind}${kind === 'glass' ? '' : `-${rank + 1}`}`);
+    picture.src = artPath(artOf(kind, rank));
     thing.append(picture);
     if (kind === 'cup') { // what is in it, laid over the painted juice in its own colour
         const liquid = document.createElement('i');

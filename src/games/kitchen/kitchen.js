@@ -4,7 +4,7 @@
 // it is told how much is there and how much is missing or too much, and goes on from there; at the third time a way to do it is shown.
 import './kitchen.css';
 import '../coins.css';
-import { artUrl } from '../../art.js';
+import { artPath, artUrl } from '../../art.js';
 import { emit } from '../../events.js';
 import { mountDragon } from '../../dragons/canvas.js';
 import { DRINKS, KITCHEN_TEXT as TEXT, SOUPS, orderChapter } from '../../data/kitchen.js';
@@ -18,7 +18,7 @@ import { lights } from '../../kit/lights.js';
 import { FULL, NEEDED, ORDERS, PER_MEAL, isWon, newRound, stir, worked } from './rules.js';
 import { tapOn } from '../hand.js';
 import { hangPainting } from '../place.js';
-import { goodThing, scoopThing } from './scoops.js';
+import { SCOOP_ARTS, goodThing, scoopThing } from './scoops.js';
 
 const STIR = 700; // ms the spoon goes round
 const FLIGHT = 340; // ms a scoop flies into the pot
@@ -48,7 +48,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
                 <button type="button" class="kitchen-back"><i></i><span>${TEXT.back}</span></button>
                 <button type="button" class="kitchen-stir"><i></i><span></span></button>
             </div>
-        </div>`;
+        </div>
+        <div hidden>${SCOOP_ARTS.map((art) => `<img src="${artPath(art)}" alt="">`).join('')}</div>`; // the next things are there already when the table changes
     const $ = (selector) => root.querySelector(selector);
     const scoops = $('.kitchen-scoops'), potView = $('.kitchen-pot'), way = lights(PER_MEAL);
     $('.kitchen-meal').append(way.node);
@@ -67,6 +68,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         const { unit, step, scoops: ready } = order();
         // what goes into the soup is gone; money lies in the bowl, and the hourglasses stand by the fire
         $('.kitchen-laid').replaceChildren(...(step === 'measure' ? [] : pot.map((scoop) => scoopThing(unit, ready.indexOf(scoop), scoop))));
+        $('.kitchen-laid').style.setProperty('--many', pot.length);
         $('.kitchen-in').textContent = pot.length ? pot.map((scoop) => amount(unit, scoop)).join(' + ') : TEXT.empty[step];
         $('.kitchen-in').classList.toggle('none', !pot.length);
         potView.classList.toggle('filled', pot.length > 0);
@@ -130,7 +132,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         const from = button.querySelector('.kitchen-thing').getBoundingClientRect(), to = potView.getBoundingClientRect(), own = root.getBoundingClientRect(), grown = root.currentCSSZoom ?? 1;
         const picture = button.querySelector('.kitchen-thing').cloneNode(true);
         picture.classList.add('kitchen-flying');
-        picture.style.cssText = `width:${from.width / grown}px;left:${(from.x - own.x) / grown}px;top:${(from.y - own.y) / grown}px;height:${from.height / grown}px`;
+        picture.style.cssText += `;width:${from.width / grown}px;left:${(from.x - own.x) / grown}px;top:${(from.y - own.y) / grown}px;height:${from.height / grown}px`;
         root.append(picture);
         const x = (to.x + to.width / 2 - from.x - from.width / 2) / grown, y = (to.y + to.height * 0.2 - from.y - from.height / 2) / grown;
         picture.animate([{ translate: '0 0', scale: 1 }, { translate: `${x * 0.6}px ${y - 46}px`, scale: 0.95, offset: 0.6 }, { translate: `${x}px ${y}px`, scale: 0.35 }], { duration: FLIGHT, easing: 'ease-in' }).finished

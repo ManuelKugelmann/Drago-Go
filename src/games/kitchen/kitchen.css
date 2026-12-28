@@ -68,9 +68,13 @@
 .kitchen-goods::after { content: ''; position: absolute; inset: 0; background: var(--bowl) 104% 100% / 46% auto no-repeat, var(--basket-front) 8% 88% / 64% auto no-repeat; }
 /* what was put down stays to be seen: the money over the bowl's rim, the hourglasses in a row before the pot */
 .kitchen-laid { position: absolute; display: flex; align-items: flex-end; justify-content: center; }
-.kitchen-laid .kitchen-thing { flex: none; margin-inline: calc(var(--px) * -22); }
-.kitchen[data-step='buy'] .kitchen-laid { right: -4%; bottom: 17%; width: 46%; --px: min(0.075cqw, 0.17cqh); }
-.kitchen[data-step='cook'] .kitchen-laid { right: 74%; bottom: -3%; width: 60%; --px: min(0.1cqw, 0.225cqh); }
+.kitchen-laid .kitchen-thing { flex: none; isolation: isolate; margin-inline: calc(var(--px) * -22); }
+/* the money lies in two rows of four, the later ones on the first; many hourglasses move together, --room is what they have beside the first */
+.kitchen[data-step='buy'] .kitchen-laid { --px: min(0.075cqw, 0.17cqh); right: calc(2% - var(--px) * 40); bottom: 17%; display: grid; grid-template-columns: repeat(4, calc(var(--px) * 82)); justify-items: center; }
+.kitchen[data-step='buy'] .kitchen-laid :nth-child(-n + 4 of .kitchen-thing) { grid-row: 2; }
+.kitchen[data-step='buy'] .kitchen-laid :nth-child(n + 5 of .kitchen-thing) { grid-row: 1; margin-bottom: calc(var(--px) * -44); }
+.kitchen[data-step='cook'] .kitchen-laid { --px: min(0.1cqw, 0.225cqh); --room: 400; right: 74%; bottom: -3%; width: 60%; }
+.kitchen[data-step='cook'] .kitchen-laid .kitchen-thing { margin-inline: calc(var(--px) * -0.5 * (125 - min(81, var(--room) / max(1, var(--many, 1) - 1)))); }
 /* cooking: the fire is high */
 .kitchen[data-step='cook'].stirs .kitchen-hearth::before { animation: kitchen-glow 0.35s ease-in-out infinite alternate; }
 @keyframes kitchen-glow { to { filter: brightness(1.5); } }
