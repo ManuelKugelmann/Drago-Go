@@ -11,6 +11,7 @@ import { REDRAWN } from './redrawn.js';
 import { EYE, EYE_BALL, eyeLids } from './eye-shade.js';
 import { TONGUE_DRAWN, TONGUE_PLACED } from './tongue.js';
 import { BEAKED } from './beak-shade.js';
+import { NOSTRIL } from './nostril-shade.js';
 import { insideOf, LIPS, MOUTH, SMILED, TOOTHED } from './mouth-shade.js';
 import { GRAINED, PLUMED } from './wing-shade.js';
 import { MARKS_DECLARED } from '../painted/rig/marks.js';
@@ -70,7 +71,7 @@ ${tongue ? '    if (abs(rough - 3.) < .5) transformed = tongued(vUv, objectNorma
     vP = place.xyz;
     vN = normalize(mat3(modelMatrix) * objectNormal);
     vec4 seen = viewMatrix * place;
-    ${outline ? 'seen.z -= mix(.07, .008, smoothstep(.20, .32, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot))) * length(modelMatrix[0].xyz); // behind it, shares of its height: else the folds of its face break through as strokes' : 'if (abs(rough - 2.) < .5) seen.z -= .03 * length(modelMatrix[0].xyz); // its gums lie behind its cheeks: a laugh pulls the corner of its mouth up, and they would come through there'}
+    ${outline ? 'seen.z -= mix(.07, .008, smoothstep(.20, .32, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot))) * length(modelMatrix[0].xyz); // behind it, shares of its height: else the folds of its face break through as strokes' : 'if (abs(rough - 2.) < .5) seen.z -= .03 * smoothstep(.45, .80, roundSnout(vAt) / (mouthEnd.x * SHORT)) * length(modelMatrix[0].xyz); // its gums lie behind its cheeks: a laugh pulls the corner of its mouth up, and they would come through there'}
     gl_Position = projectionMatrix * seen;
     ${outline ? `// so many px out of the body
     vec2 away = (projectionMatrix * vec4(normalize(mat3(viewMatrix) * vN), 0.)).xy * size;
@@ -252,7 +253,7 @@ void main() {
 /** bare: the form of its kind as it was modelled, not one dragon: the eyes are painted on its skin, its wings and fins belong to it */
 const skinOf = (bare) => `${KNOWN}
 uniform float snoutFrom; // where that begins, ahead
-${bare ? EYE_BALL + insideOf() : ''}${eyeLids(bare)}${HOLLOWS}${MOUTH}${SKIN}${BRUSHED}${bare ? '' : BEAKED}
+${bare ? EYE_BALL + insideOf() : ''}${eyeLids(bare)}${HOLLOWS}${MOUTH}${NOSTRIL}${SKIN}${BRUSHED}${bare ? '' : BEAKED}
 #ifdef HEADED
 ${HEAD}
 #endif
@@ -270,6 +271,8 @@ void main() {
 ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5;` : ''}
     vec4 paint = texture2D(map, vUv, -.7);
     if (covered > 0.${bare ? ' && !card' : ''}) paint.a = mix(paint.a, max(paint.a, .94), vFree);
+    bool nosed = vAt.x > snoutFrom${bare ? ' && !card' : ''};
+    if (nosed) paint.rgb = healed(paint.rgb);
     vec3 lies_ = lies();
 #ifdef LAID // the leg that is farther away shows its inner side: the ground throws light up there, and it has the same skin
     float leg = smoothstep(.5, .9, vLimb) * step(vAt.y, headAt.y - .22) * (1. - vFree), inner_ = leg * smoothstep(.05, .09, abs(vLaid.w)) * smoothstep(.02, .10, vLaid.z);
@@ -309,6 +312,7 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
     c = rainbowed(c);
     if (beakTone.a > 0. && vAt.x > beakAt.x) c = beaked(c, n);
 #endif
+    if (nosed${bare ? '' : ' && beakTone.a < .01'}) c = breathing(c);
     vec4 eye = vec4(0.);
     if (halves < 3.${bare ? ' && !card' : ''}) {
         if (eyeInk.z > 0.) c = mix(c, vec3(.98, .72, .72), eyeInk.z * smoothstep(1., .1, length((from - vec3(-.030, -.078, .0)) / vec3(.052, .036, .06))));

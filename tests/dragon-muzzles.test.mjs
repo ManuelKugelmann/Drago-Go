@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { KIND_FORMS } from '../src/data/dragonForms.js';
+import { NOSTRILS } from '../src/data/dragonNostrils.js';
 import { BLUNT, isBeaked, SNOUTS } from '../src/data/dragonSnouts.js';
 import { facing, muzzled, muzzleOf } from '../src/dragons/form/muzzle.js';
 import { surfaceOf } from '../src/dragons/form/rig.js';
@@ -54,6 +55,17 @@ test('muzzles: a kind whose own snout runs out narrow has a blunter nose, a hatc
         assert.deepEqual(moved(muzzled({ snout: 'fox' }, place, 1, kind), nose), moved(muzzled({ snout: 'fox' }, place), nose), kind);
     }
     assert.equal(muzzled({}, muzzleOf(forms.felsenpurzel.rig, forms.felsenpurzel.surface), 1, 'felsenpurzel'), null);
+});
+
+test('muzzles: every kind has its nostrils on the skin of its nose, ahead, over its lips, one on each side', () => {
+    assert.deepEqual(Object.keys(NOSTRILS).sort(), Object.keys(forms).sort());
+    for (const [kind, { was, tone, at }] of Object.entries(NOSTRILS)) {
+        const { rig, surface } = forms[kind], { from, long, lip } = muzzleOf(rig, surface), ahead = (at[0] - from) / long;
+        assert.ok(ahead > 0.75 && ahead < 1.02 && at[1] > lip + 0.02 && at[1] < lip + 0.06 && at[2] > 0.012 && at[2] < 0.04, `${kind}: ${ahead}, ${at[1] - lip}, ${at[2]}`);
+        assert.ok(was[3] > 0.004 && was[3] < 0.013 && was[0] > from && tone.every((value) => value > 0.3 && value <= 1), kind);
+        const near = Math.min(...Array.from({ length: surface.pieces.length }, (_, i) => Math.hypot(...at.map((value, k) => value - surface.positions[i * 3 + k]))));
+        assert.ok(near < 0.03, `${kind}: ${near} from its skin`);
+    }
 });
 
 test('muzzles: a beak is of horn, has no teeth and is shown on every device', () => {
