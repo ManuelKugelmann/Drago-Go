@@ -12,7 +12,6 @@ import { ratioAt } from '../../scene3d/steps.js';
 import { hashText, seeded } from '../random.js';
 import { berryReady } from './berry.js';
 import { canMorph, createFigure, STAND } from './figure.js';
-import { besideFitted } from './beside.js';
 import { fitted, fitting, leapIn } from './headroom.js';
 import { bodyOf, gaitOf, hatchlingOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
@@ -35,7 +34,6 @@ import { finsOf } from './fins/place.js';
 import { tipOf } from './tails/place.js';
 
 const MAX_FRAME = 0.1; // a longer gap (tab was hidden) counts as this many seconds
-const LOOKS = [0, 0.25, 0.5, 0.75]; // of a loop, to see how much room it takes
 const STILL_RATIO = 3, STILL_IN_LITTLE = 2, STRIP_RATIO = 2;
 const IDLE_SECONDS = 2.4, STRIDE = 0.268; // STRIDE: of its height, one round of plain steps (strideOf in rig/pose.js, about the same for all)
 const LIVE_ASPECT = 1.5;
@@ -98,10 +96,7 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         clearTimeout(late);
         formed = true;
         canvas.getContext('2d').clearRect(0, 0, pixels, pixels);
-        try {
-            const frame = stillFrame(options), { figure, aside } = besideFitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), [frame], place.height * pixels, [pixels / 2, place.floor * pixels]);
-            figure(canvas.getContext('2d'), frame, pixels / 2 + aside, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
-        } finally { figures.drop(); }
+        try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false }); } finally { figures.drop(); }
     })).catch((error) => { clearTimeout(late); formed = false; console.warn(error); return flat(); }) : flat();
     if (drawn) stills.set(canvas, drawn);
     return canvas;
@@ -123,10 +118,10 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
     const cell = (place.height * pixels) / STAND, view = options.view ?? 'side';
-    let figure = null, at = 0, instead = null, found = null, dressing = [], dressed = 0, waits = true, figures = null, beside = 0, chests = [], stride = walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0;
+    let figure = null, at = 0, instead = null, found = null, dressing = [], dressed = 0, waits = true, figures = null, chests = [], stride = walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0;
     const flat = (last = true) => Promise.all([paintingsOf(dragon, { pose: cellFor(options), view, cell }), dressingOf(dragon, options.growth)]).then(([paintings, grown]) => { if (figures || (!paintings && !last)) return; found = paintings; dressing = grown; waits = false; });
     const late = solid && !solid.alone && setTimeout(() => flat(false), STRIP_MS);
-    if (solid) solid().then((made) => { clearTimeout(late); if (found) { made.drop(); return; } figures = made; const { figure: fits, size: smaller, aside } = besideFitted((height) => made.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), LOOKS.map((at) => loopFrame(at, { ...options, action }, body)), place.height * pixels, [pixels / 2, place.floor * pixels]); figure = fits; beside = aside; if (walk) stride = figure.stride() * place.height * smaller; waits = false; }).catch((error) => { clearTimeout(late); console.warn(error); return found ? null : flat(); });
+    if (solid) solid().then((made) => { clearTimeout(late); if (found) { made.drop(); return; } figures = made; figure = made.make({ height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact }); if (walk) stride = figure.stride() * place.height; waits = false; }).catch((error) => { clearTimeout(late); console.warn(error); return found ? null : flat(); });
     else flat();
     const next = () => {
         if (waits) return true;
@@ -139,7 +134,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
         ctx.beginPath();
         ctx.rect(at * pixels, 0, pixels, pixels);
         ctx.clip();
-        figure(ctx, loopFrame(at / frames, { ...options, action }, body), (at + 0.5) * pixels + beside, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
+        figure(ctx, loopFrame(at / frames, { ...options, action }, body), (at + 0.5) * pixels, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
         ctx.restore();
         if (figure.chest) chests.push([figure.chest[0] / pixels - at, figure.chest[1] / pixels]);
         at += 1;

@@ -30,7 +30,7 @@ import { netOf } from './net.js';
 import { ribbonTone } from './ribbon.js';
 import { byAge } from './reshape.js';
 import { bonesOf, NECK, surfaceOf } from './rig.js';
-import { measureOf, settled, STILL } from './settle.js';
+import { measureOf, settled, STILL, tailLiftOf } from './settle.js';
 import { strideOf } from './steps.js';
 import { createTied } from './tied.js';
 import { BROW } from './eye-shade.js';
@@ -158,6 +158,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
     const throat = NECK.map((key) => [key, bones[key].position.clone()]);
     const net = geometry.attributes, large = 1 + (own?.body.head ?? 0), grin = rig.grin ?? 1, lowest = measureOf(list, { positions: net.position.array, held: net.skinIndex.array, weights: net.skinWeight.array, rough: net.rough.array }, large), lows = {}, grasps = {};
     rest.settle = settling(rest, lowest);
+    rest.lift = own ? tailLiftOf(rest, lowest, own.body.drawn) : 0;
     const mouth = () => lipsOf({ positions: net.position.array, made: (net.made ?? net.position).array, rough: net.rough.array }, rig).map((value, i) => rest.at.head[i] + (value - rest.at.head[i]) * rig.big[i] * large);
     const open = own ? 0.5 * hatchlingOf(growth ?? 1) : 0; // the pupils of a small one are rounder
     const lies = own && tongueIn({ position: net.position.array, rough: net.rough.array, uv: net.uv.array }), { tongue } = rest;
