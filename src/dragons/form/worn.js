@@ -39,8 +39,8 @@ function hornsOf(name, species, seat, brow, { lit, dark }, hide) {
     return pieces;
 }
 
-/** Thorns like its horns, on the middle of its head. crown: [x, y, out x, out y, half how wide, how long] */
-const crownOf = (crown, species, { lit, dark }) => crown.flatMap(([x, y, a, b, wide, long]) => horn({ root: [x - a * SEAT * 0.6, y - b * SEAT * 0.6, 0], lean: Math.atan2(-a, b) / DEGREE, bend: CROWN.bend, long: long + SEAT * 0.6, wide, spread: [0, 0], steps: 4, seat: SEAT * 0.6, grain: CROWN.grain[species] ?? 'ringed', lit, dark }).pieces);
+/** Thorns like its horns, on the middle of its head. crown: [x, y, out x, out y, half how wide, how long]. skin: where each comes out: a small one is seen, too */
+const crownOf = (crown, species, { lit, dark }) => crown.flatMap(([x, y, a, b, wide, long]) => horn({ root: [x - a * SEAT * 0.6, y - b * SEAT * 0.6, 0], lean: Math.atan2(-a, b) / DEGREE, bend: CROWN.bend, long: long + SEAT * 0.6, wide, spread: [0, 0], steps: 4, seat: SEAT * 0.6, grain: CROWN.grain[species] ?? 'ringed', lit, dark }).pieces.map((piece) => ({ ...piece, skin: [x, y, 0] })));
 
 /** at, out: a point of the skin on the tip of its snout, and where that looks. The tooth sits in the skin. */
 function eggTooth({ at, out }) {

@@ -275,6 +275,7 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
     if (covered > 0.${bare ? ' && !card' : ''}) paint.a = mix(paint.a, max(paint.a, .94), vFree);
     bool nosed = vAt.x > snoutFrom${bare ? ' && !card' : ''};
     if (nosed) paint.rgb = healed(paint.rgb);
+    ${bare ? 'if (!card) ' : ''}paint.a = max(paint.a, .88 * smoothstep(.17, .23, eyeSpot.x - vAt.x) * smoothstep(-.31, -.20, vAt.y - eyeSpot.y)); // the back of its head no longer hangs over its nape (skull.js): there is light
     vec3 lies_ = lies();
 #ifdef LAID // the leg that is farther away shows its inner side: the ground throws light up there, and it has the same skin
     float leg = smoothstep(.5, .9, vLimb) * step(vAt.y, headAt.y - .22) * (1. - vFree), inner_ = leg * smoothstep(.05, .09, abs(vLaid.w)) * smoothstep(.02, .10, vLaid.z);

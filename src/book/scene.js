@@ -85,7 +85,7 @@ export function createScene(page, onDragon) {
             });
         }
         root.append(spot);
-        return { entry, spot, stand, hide, flier, at, live: null, how: { facing, mood, pose: does } };
+        return { entry, spot, stand, hide, flier, at, live: null, how: { facing, mood, pose: does, ...(does !== 'lie' && { look: 'child' }) } };
     });
     sign.addEventListener('click', () => {
         const speaker = spots.find(({ live, how }) => live && how.mood !== 'sleepy') ?? spots.find(({ live }) => live);

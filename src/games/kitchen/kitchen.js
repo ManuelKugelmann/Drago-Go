@@ -54,7 +54,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     const scoops = $('.kitchen-scoops'), potView = $('.kitchen-pot'), way = lights(PER_MEAL);
     $('.kitchen-meal').append(way.node);
 
-    const live = mountDragon($('.kitchen-dragon'), friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right', place: around });
+    const live = mountDragon($('.kitchen-dragon'), friend, { mood: 'curious', growth: friend.growth, ground: true, look: 'child', place: around });
     speaker?.(live); // what the bubble says, this dragon says
     // The shell throws the stage away when the game is left or the round ends; the dragon has to be told.
     const view = document.createElement('div');

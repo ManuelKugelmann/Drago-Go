@@ -296,8 +296,8 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
     return { ...out, hide: hide.flatMap((i) => [...surface.uvs.subarray(i * 2, i * 2 + 2)]), hideFrom: hide[0], folds: folds.at.length ? folds : null, sewn: { from: sewn, of: lids.from }, lids: lids.tones, body, bones: bones.map((bone) => ({ ...bone, at: add(add(bone.key === 'jaw' && hinge ? hinge : bone.at, shifts[bone.key]), lift) })), index: Uint16Array.from([...balls.corners.map((corner) => from + corner), ...lids.corners.map((corner) => sewn + corner), ...keptOf(rig, surface, hides, gone, fins, lids.gone), ...corners]) };
 }
 
-/** What a horn grows out of: branches too come out of the one root in the skull, only the one on the brow has its own. */
-const baseOf = (piece, i, [x, y, z]) => (Math.abs(piece.at[2]) < 0.02 ? rootOf(piece, i) : [x, y, piece.at[i * 3 + 2] < 0 ? -z : z]);
+/** What a horn grows out of: branches too come out of the one root in the skull, only the one on the brow has its own, and thorns come out of the skin. */
+const baseOf = (piece, i, [x, y, z]) => piece.skin ?? (Math.abs(piece.at[2]) < 0.02 ? rootOf(piece, i) : [x, y, piece.at[i * 3 + 2] < 0 ? -z : z]);
 /** A horn moves with the place it begins at. */
 const rootOf = (piece, i) => [piece.at[0], piece.at[1], Math.abs(piece.at[2])].map((value, k) => (k === 2 && piece.at[i * 3 + 2] < 0 ? -value : value));
 
