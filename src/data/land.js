@@ -9,10 +9,15 @@ export const LAND = {
     up: 24, // so many cells above the lawn's level can be built on
     down: 40, // below this row lies rock that nobody digs
     earth: [3, 6], // cells of earth under the lawn, least and most; below it clay
+    depths: [{ long: 4.3, share: 0.6 }, { long: 9.7, share: 0.4 }], // the earth is deeper and shallower in two slow waves (columns; share of the way from half a cell over the least to half a cell under the most)
     hills: [{ long: 9, high: 2.2 }, { long: 23, high: 1.3 }], // the lawn rises and falls in two slow waves, cells
     level: 5, // so many columns to both sides of the gate the lawn is level, like the garden's
     chunk: 32, // columns kept together in the store
 };
+
+/** The natural ground is drawn as clods (land/clods.js). push: how far the point of a cell lies from its middle at most, in cells: with more than this two cells
+ *  above or beside one another share an edge too short for a dug way, and those that meet at a corner one too long. */
+export const CLODS = { push: 0.22 };
 
 /** What lies in the ground in lumps: a box of the land holds at most one, with a cell of earth around it, so two never touch. */
 export const LUMPS = {
@@ -77,13 +82,20 @@ export const LOOKS = {
     root: { fill: '#8d6a45', rim: '#5a4029', marks: '#a5825b', tile: { art: 'land/root', wide: 220, plain: true } },
     vein: { fill: '#c3c6dc', rim: '#8184a8', marks: '#eceefa', tile: { art: 'land/vein', wide: 200, plain: true } }, // its crystals stay lighter than the rock around them
     fibre: { fill: '#8c9a4e', rim: '#56642c', marks: '#a9b76a', tile: { art: 'land/fibre', wide: 220, plain: true } },
-    stone: { fill: '#a8a194', rim: '#857e72', marks: '#8f887c', tile: { art: 'land/wall', wide: 192, plain: true } }, // hewn stones, two courses a cell: they can be counted
-    plank: { fill: '#b88a56', rim: '#7d5a34', marks: '#9c7143', tile: { art: 'land/plank', wide: 192, plain: true } }, // eight boards, half a cell each: their joints fall on the cells
-    thatch: { fill: '#d2b25c', rim: '#96782f', marks: '#b3913f', tile: { art: 'land/thatch', wide: 220, plain: true } },
+    stone: { fill: '#aaa396', rim: '#746d62', marks: '#8f887c', joint: '#6a6156' }, // hewn stones, one a cell, drawn: a painted wall has courses of its own, which are no cells
+    plank: { fill: '#b88a56', rim: '#7d5a34', marks: '#9c7143', joint: '#6e4a28', tile: { art: 'land/plank', wide: 192, plain: true } }, // eight boards, half a cell each: their joints fall on the cells
+    thatch: { fill: '#d2b25c', rim: '#96782f', marks: '#b3913f', joint: '#8a6c2a', tile: { art: 'land/thatch', wide: 220, plain: true } },
     ladder: { fill: '#9c7143', rim: '#6b4a26' },
     lamp: { fill: '#dfe3fb', rim: '#8184a8', glow: '#ffe9a6' },
     ghost: { dig: '#fff6d8', set: '#ffffff' },
 };
+/**
+ * What is built is a net of four-sided pieces, one for a cell, no two alike, so that "4 rows of 6" can be counted: between two of them the joint shows
+ * (LOOKS[kind].joint). gap: how much of a cell's side the joint takes at each side; tones: how much lighter or darker than its material a piece may be;
+ * edge: px of light along its upper and left side and of shade along the others, where no painting gives it a body.
+ */
+export const BLOCKS = { stone: { gap: 0.035, tones: 0.09, edge: 2.5 }, plank: { gap: 0.022, tones: 0.06 }, thatch: { gap: 0.018, tones: 0.05 } };
+
 /**
  * Behind the land: the garden's sky, its two rows of trees and its lawn with the wall. slow: how much of the land's way a row goes along; tall: cells;
  * foot: cells its lower edge lies under the lawn's level; squeeze: of its width, so the two rows never repeat together.

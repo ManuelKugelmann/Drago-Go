@@ -76,7 +76,7 @@ export async function openLand({ friend, grade }) {
         lightSigns(screen, time);
         hangLights(screen, { dragon: light.dragon });
         const view = { x: 0, y: 0, near: 1 }, painter = createPainter(canvas, { ground, seed: land.seed, time, light, snowLight: weathered(winterLight(time), sky).place, changed: () => show() });
-        const companion = createCompanion(screen, friend, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.spotOf, nearOf: () => view.near, start: { x: START, y: ground.lawnAt(START) - 1 } });
+        const companion = createCompanion(screen, friend, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.footOf, nearOf: () => view.near, start: { x: START, y: ground.lawnAt(START) - 1 } });
         const purse = createPurse({ host: screen, sign }), signs = () => sign.getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);
         const price = createPrice(screen);
@@ -95,7 +95,7 @@ export async function openLand({ friend, grade }) {
             if (!fresh) return REST_MS;
             fresh = false;
             painter.paint({ land, view, ghost, frame: view.near < 1 ? null : frame, counts });
-            if (ghost?.price) price.show(picturesBox([...ghost.things, ...ghost.not], painter.spotOf), ghost.price, ghost.needs, ghost.have, { top: signs().bottom, bottom: held.node.getBoundingClientRect().top }); else price.show(null);
+            if (ghost?.price) price.show(picturesBox([...ghost.things, ...ghost.not], painter.footOf), ghost.price, ghost.needs, ghost.have, { top: signs().bottom, bottom: held.node.getBoundingClientRect().top }); else price.show(null);
             companion.place();
             openSky();
             return 0;
