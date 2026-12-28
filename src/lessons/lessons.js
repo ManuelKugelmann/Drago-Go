@@ -158,7 +158,7 @@ export async function openLessons({ friend, grade, practise }) {
         asSignpost($('.lessons-close'));
         const still = hangAmbient($('.lessons-place'), PLACE, { size: PAINTED });
         document.body.append(screen);
-        const live = mountDragon($('.lessons-dragon'), friend, { mood: 'curious', growth: friend.growth, ground: true, look: 'child' });
+        const live = mountDragon($('.lessons-dragon'), friend, { mood: 'curious', growth: friend.growth, ground: true, look: 'child', place: { name: 'library', much: 1 } });
         read();
         shelf();
         measure();

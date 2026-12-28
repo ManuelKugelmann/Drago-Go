@@ -59,7 +59,7 @@ export async function openStation({ friend, grade }) {
         world.append(...Object.values(things));
         screen.append(hills, world, front, header, says, ticket);
         document.body.append(screen);
-        const live = friend ? mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right', look: 'child' }) : null;
+        const live = friend ? mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right', look: 'child', place: { name: 'river', much: LIGHTS[time].thrown } }) : null;
 
         // ---------- the stops ----------
         let stop = 0, turn = 0, dealt = 0, last = '', question = null, over = false;

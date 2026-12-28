@@ -68,7 +68,7 @@ export async function openMarket({ friend, grade }) {
         /** Another dragon sells there every day. */
         function setUp(which) {
             const species = pickSpecies((day * 0.381966 + names.indexOf(which) / names.length) % 1);
-            return createStall({ name: which, seller: { dragon: { id: `market-${which}`, seed: day, species: species.id, category: species.category }, growth: 0.5 }, onTake: take, onWalk: walkOver });
+            return createStall({ name: which, seller: { dragon: { id: `market-${which}`, seed: day, species: species.id, category: species.category }, growth: 0.5 }, place: { name: 'town', much: LIGHTS[time].thrown }, onTake: take, onWalk: walkOver });
         }
         const till = createTill({ kinds: level.till, onSell: sell, onHelp: lend, onPay: pay, onBack: putBack });
         const weighing = createWeighing({
@@ -79,7 +79,7 @@ export async function openMarket({ friend, grade }) {
         screen.append(square, stall.node, spot, till.node, header, says);
         document.body.append(screen);
         const ask = createAsk({ host: screen, subject: 'maths', grade, own: () => { show(); return deal.question; }, onAnswer: answered, done: () => rest() });
-        const live = friend ? mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, facing: 'left', look: 'child' }) : null;
+        const live = friend ? mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, facing: 'left', look: 'child', place: { name: 'town', much: LIGHTS[time].thrown } }) : null;
 
         // ---------- what is said and done ----------
         function say(text) { says.textContent = text; says.hidden = false; stall.live.action('talk', { seconds: 1.6 }); }

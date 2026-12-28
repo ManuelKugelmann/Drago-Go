@@ -49,8 +49,8 @@ function arrowTo([name, { x, y, turn }], onWalk) {
     return button;
 }
 
-/** name: of STALLS; seller: { dragon, growth }; onTake(good), onWalk(to): the arrow to that neighbour was tapped. -> { node, live: the dragon behind the counter, price(text or null), heap(good): its button, ready, stop() } */
-export function createStall({ name, seller, onTake, onWalk }) {
+/** name: of STALLS; seller: { dragon, growth }; place: for its colours (dragons/canvas.js); onTake(good), onWalk(to): the arrow to that neighbour was tapped. -> { node, live: the dragon behind the counter, price(text or null), heap(good): its button, ready, stop() } */
+export function createStall({ name, seller, place, onTake, onWalk }) {
     const { goods } = STALLS[name], { places, price, arrows } = ROW[name];
     const node = element('div', `market-stall market-stall-${name}`), stands = element('div', 'market-seller'), laid = element('canvas', 'market-fruit'), board = element('div', 'market-price'), says = element('span', ''), heaps = new Map();
     const back = layer(`market/${name}-back`, 'market-layer'), front = layer(`market/${name}`, 'market-layer'), rims = RIMS[name] ? [layer(RIMS[name], 'market-rims')] : [], lantern = layer('things/lantern', 'market-lantern');
@@ -68,7 +68,7 @@ export function createStall({ name, seller, onTake, onWalk }) {
         heaps.set(id, button);
         node.append(button);
     });
-    const live = mountDragon(stands, seller.dragon, { mood: 'happy', growth: seller.growth, ground: true, shadow: false, facing: 'right', look: 'child' }), dark = hangAmbient(node, LAMP, { size: [STALL.wide, STALL.high] });
+    const live = mountDragon(stands, seller.dragon, { mood: 'happy', growth: seller.growth, ground: true, shadow: false, facing: 'right', look: 'child', place }), dark = hangAmbient(node, LAMP, { size: [STALL.wide, STALL.high] });
     return {
         node, live,
         price(text) { says.textContent = text ?? ''; },

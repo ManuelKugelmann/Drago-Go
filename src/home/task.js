@@ -50,7 +50,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             </div>
             <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p></div>`;
         const $ = (selector) => sheet.querySelector(selector);
-        const { id, vaulted } = placeOf(scene), place = buildScene(id, weathered(lightOf(id, time), weather), vaulted);
+        const { id, vaulted } = placeOf(scene), hour = lightOf(id, time), place = buildScene(id, weathered(hour, weather), vaulted);
         const holder = $('.encounter-picture'), bubble = $('.encounter-bubble');
         const panel = createTaskPanel({ subject: friend.subject, grade, only, onAnswer: answered, onClose: () => close() });
         const more = document.createElement('button');
@@ -145,7 +145,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         }
 
         document.body.append(sheet);
-        const live = mountDragon(holder, friend, { mood: 'curious', growth: friend.growth, fed: friend.fed, ground: true, look: 'child' });
+        const live = mountDragon(holder, friend, { mood: 'curious', growth: friend.growth, fed: friend.fed, ground: true, look: 'child', place: { name: id, much: hour.thrown } });
         showLamps();
         next(hello);
         for (const each of [sheet, bubble, panel.node]) sizes.observe(each);
