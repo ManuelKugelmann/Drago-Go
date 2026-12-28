@@ -3,7 +3,7 @@
 export const ROOM = { upright: { art: 'cave-pantry', wide: 768, high: 1344, horizon: 712 }, across: { art: 'deep/cave-pantry-wide-behind', wide: 2048, high: 1344, horizon: 712 } };
 const EYE = 1.45, SIGNS = 54, ASK = 0.44, ASKED = 300, APART = [0, 0, 1.2, 0.98, 0.76], AWAY = 5; // metres: how high the eye is; px that hang at the upper edge; so much of an upright window belongs to the question, or so many px; metres between two of so many dragons, and from the eye to the first of them
 const DEEP = [0.1, 0.75, 0, 0.6]; // metres each of them stands farther back
-const BASKET = { x: -1.24, z: -0.5 };
+const BASKET = { x: -1.38, z: -0.9 };
 
 /** many: dragons that stand there. -> { across, room: box in px, spots: [{ x, foot, tall }], basket: { x, foot, unit: px a metre there }, sheet: { x, y, size } } */
 export function layoutOf(width, height, many) {

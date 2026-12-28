@@ -26,7 +26,7 @@
 .cook-laid > img { position: absolute; width: var(--piece); height: var(--piece); object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 2px 2px rgb(20 12 6 / 0.55)); }
 /* the sum hangs where the list hung */
 .market.errand:not(.across) > .cook-says { top: calc(var(--at-top) + 52px); bottom: auto; }
-.market.errand > .cook-says { white-space: pre-line; }
+.market.errand > .cook-says { white-space: pre-line; text-wrap: balance; }
 .cook-says > b { font-weight: 800; }
 .errand .cook-go { position: absolute; z-index: 2001; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); min-width: 180px; min-height: 60px; translate: -50% 0; font-size: 22px; white-space: nowrap; }
 .errand .cook-go[hidden] { display: none; }

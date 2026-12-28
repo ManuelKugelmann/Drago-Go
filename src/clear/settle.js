@@ -7,8 +7,10 @@ import { practice } from '../storage/learned.js';
 
 const LOOK_MS = 1600; // at the most so long nothing can be laid after a miss
 
+/** A sum is never broken between two lines, nor is one short word or number left over for the last one. */
+const whole = (text) => text.replace(/ (?=[\u00b7:=+\u2212%] ?)|(?<=[\u00b7:=+\u2212]) /g, '\u00a0').replace(/ (\S{1,3})$/, '\u00a0$1');
 /** The sentences of a text, each in a line of its own. */
-export const lines = (text) => text.split(/(?<=\.) /);
+export const lines = (text) => text.split(/(?<=\.) /).map(whole);
 
 /**
  * sum: { text, how, chapter }, many: the right number; words: { right, none, ask }; go: the button that settles it, add: what is tapped to lay something down; told(...lines): the last one is the important one.
@@ -28,14 +30,14 @@ export function createSettle({ screen, sum, many, words, go, add, told, onAnswer
             if (right) {
                 if (sum.chapter) { practice.right(sum.chapter, { first: !missed, day }); emit('task:right', { chapter: sum.chapter }); }
                 cheer(go);
-                told(sum.how, words.right);
+                told(whole(sum.how), words.right);
                 pause(screen, READ_RIGHT * 1.4, done);
                 return;
             }
             if (!missed) practice.missed(sum.chapter, day);
             missed = true;
             shake(go);
-            told(...lines(sum.text), sum.how);
+            told(...lines(sum.text), whole(sum.how));
             pause(screen, Math.min(LOOK_MS, toRead(sum.how)), () => { locked = false; });
         },
     };

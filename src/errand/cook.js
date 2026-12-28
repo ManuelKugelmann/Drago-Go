@@ -84,7 +84,6 @@ export function createCooking({ screen, place, guests, grade, onAnswer }) {
         says.hidden = go.hidden = true;
         laid.replaceChildren();
         step = null;
-        delete screen.dataset.cooks;
         emit('meal:cooked');
         pause(screen, SEEN_MS, () => { if (!over) stop(true); });
     }

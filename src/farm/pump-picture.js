@@ -4,7 +4,7 @@ import { letGo, unpacked } from '../unpacked.js';
 
 const SIZE = 420; // px a side; the parts are painted on a square of this shape, the post in its middle (scripts/cut-pump.py)
 /** On that square, shares of it: where the lever turns, how far (radians), and where the water leaves the spout and ends in the bucket. */
-export const PIVOT = [0.53, 0.2], SWING = 0.55, SPOUT = { x: 0.2, from: 0.42, to: 0.9 };
+export const PIVOT = [0.63, 0.236], SWING = 0.55, SPOUT = { x: 0.283, from: 0.365, to: 0.9 };
 const WOOD = '#8a6647', METAL = '#7d7355', INK = '#3b2a1c';
 
 const sheet = (width, height = width) => Object.assign(document.createElement('canvas'), { width, height });
@@ -17,8 +17,8 @@ function stroke(ctx, width, colour, points) {
     }
 }
 const DRAWN = {
-    pump(ctx) { stroke(ctx, 46, WOOD, [[0.5, 0.2], [0.5, 0.94]]); stroke(ctx, 16, METAL, [[0.44, 0.36], [0.24, 0.36], [SPOUT.x, SPOUT.from - 0.02]]); },
-    lever(ctx) { stroke(ctx, 11, METAL, [PIVOT, [0.7, 0.24], [0.84, 0.46]]); },
+    pump(ctx) { stroke(ctx, 46, WOOD, [[0.5, 0.2], [0.5, 0.94]]); stroke(ctx, 16, METAL, [[0.44, 0.27], [0.32, 0.28], [SPOUT.x, SPOUT.from - 0.02]]); },
+    lever(ctx) { stroke(ctx, 11, METAL, [PIVOT, [0.68, 0.4], [0.75, 0.64]]); },
 };
 function drawnBucket(full) {
     const canvas = sheet(120), ctx = canvas.getContext('2d');
@@ -36,13 +36,13 @@ export async function pumpPictures() {
     function draw({ lever: pressed, water, at }) {
         ctx.clearRect(0, 0, SIZE, SIZE);
         if (water > 0) pour(water, at);
+        if (painted) ctx.drawImage(body, 0, 0, SIZE, SIZE); else DRAWN.pump(ctx);
         ctx.save();
         ctx.translate(PIVOT[0] * SIZE, PIVOT[1] * SIZE);
         ctx.rotate(-SWING * (1 - pressed));
         ctx.translate(-PIVOT[0] * SIZE, -PIVOT[1] * SIZE);
         if (painted) ctx.drawImage(lever, 0, 0, SIZE, SIZE); else DRAWN.lever(ctx);
         ctx.restore();
-        if (painted) ctx.drawImage(body, 0, 0, SIZE, SIZE); else DRAWN.pump(ctx);
     }
     /** A clear stream with a few brighter threads that run down in it. */
     function pour(water, at) {

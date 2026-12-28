@@ -4,9 +4,9 @@ import { MOST_BUCKETS } from '../data/pump.js';
 const IN_A_ROW = 5; // five are seen at once, without counting
 const SHAPES = {
     upright: { dragon: [-1.18, -1.35], pump: [0.72, -1.5], rows: { x: 0, z: -0.32, wide: 0.78, deep: 0.76 }, bucket: 0.62 },
-    wide: { dragon: [-4.3, -0.7], pump: [-2, -0.9], rows: { x: 1.7, z: -1.1, wide: 0.92, deep: 0.95 }, bucket: 0.72 },
+    wide: { dragon: [-3.7, 1.5], pump: [-1.6, 1.3], rows: { x: 1.8, z: 0.9, wide: 0.88, deep: 0.95 }, bucket: 0.72 },
 };
-const PUMP = { high: 2.3, spout: 0.34 }; // units; so far left of its post water falls, as a share of its height
+const PUMP = { high: 2.3, spout: 0.22 }; // units; so far left of its post water falls, as a share of its height
 const NARROW = 4.5, WIDE_FROM = 11.5; // units an upright window shows on a phone; from here on there is room for the buckets beside the pump
 
 /** seen: the window in the plane z = 0 { left, right }. -> { dragon: [x, z], pump: { x, z, high }, under: [x, z] of the bucket that is filled, spots: [[x, z]] of the full ones, bucket: how high one is } */

@@ -6,7 +6,7 @@
 .pump-dragon > canvas { display: block; width: 100% !important; height: auto !important; }
 .pump.deep > .pump-dragon { opacity: 0; }
 .pump .pump-tap { position: absolute; padding: 0; border: 0; border-image: none; border-radius: 24px; background: none; box-shadow: none; touch-action: manipulation; }
-.market.pump > .market-says { white-space: pre-line; }
+.market.pump > .market-says { white-space: pre-line; text-wrap: balance; }
 .market.pump > .market-says > b { font-weight: 800; }
 .pump .pump-go { position: absolute; z-index: 3; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); min-width: 180px; min-height: 60px; translate: -50% 0; font-size: 22px; white-space: nowrap; }
 .pump.across .pump-go { left: 76%; bottom: 10%; }
