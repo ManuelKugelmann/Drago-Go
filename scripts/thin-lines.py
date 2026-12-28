@@ -15,7 +15,7 @@ from tone import own_lines, to_lab, to_rgb
 
 HERE = Path(__file__).resolve().parent
 ART, GROUND = HERE.parent / 'public' / 'art', HERE / 'ground-colours.json'
-LINED = ('boards/slab-*', 'kit/slab-*', 'kit/flint-*', 'kit/brick*', 'things/goals')
+LINED = ('boards/slab-*', 'kit/slab-*', 'kit/flint-*', 'things/goals')
 SOFT = ('things/scoop-*', 'things/basket*', 'garden/things/basket-*')
 THICK = 0.055  # a rim is this thick at most, share of the shorter side
 THIN = 0.009   # the new line, share of the longer side, at least one px

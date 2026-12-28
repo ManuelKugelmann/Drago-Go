@@ -56,9 +56,8 @@ PICTURES = {
     'adventure/ground-desert-low': dict(limit=0.105, press=0.25, light=0.95),
     'adventure/ground-desert-wall': dict(limit=0.075, press=0.3, light=1.02),
     'adventure/ground-desert-water': dict(limit=0.065, press=0.3, light=0.95),
-    **dict.fromkeys(('kit/brick-pick', 'kit/pebble-pick'), GOLD),
-    **dict.fromkeys(('kit/brick-good', 'kit/pebble-good', 'kit/sign-good'), dict(MOSS, turn=-9)),
-    **dict.fromkeys(('kit/brick', 'kit/brick-dim'), dict(turn=28, scale=0.8)),  # sandstone, not pink
+    **dict.fromkeys(('kit/pebble-pick',), GOLD),
+    **dict.fromkeys(('kit/pebble-good', 'kit/sign-good'), dict(MOSS, turn=-9)),
     **{name: LEAVES for name in in_garden('*bush-*') | in_garden('flowers-*') | in_garden('tree-*') | in_garden('reeds-*')},
     'garden/things/tree-autumn': dict(limit=0.095, press=0.3, light=0.95, lines=THIN),
     **dict.fromkeys(('encounter-desert', 'encounter/sand', 'encounter/rock-sand'), SAND),

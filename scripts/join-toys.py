@@ -57,8 +57,8 @@ BRIGHT = (1.7, 1.55, 1.35)  # dark wood and brass that must be seen in a dark fo
 
 def pyramid():
     toy = Toy()
-    for x, foot, text, tone in ((18, 96, '1', SAND), (50, 96, '2', SKY), (82, 96, '1', MOSS), (34, 69, '3', ROSE), (66, 69, '3', None), (50, 42, '6', SAND)):
-        toy.put('kit/brick', x, foot, 34, text=text, size=0.62, tone=tone)
+    for x, foot, text, block, tone in ((18, 97, '1', 1, SAND), (50, 97, '2', 2, SKY), (82, 97, '1', 1, MOSS), (34, 71, '3', 2, ROSE), (66, 71, '3', 1, None), (50, 45, '6', 2, SAND)):
+        toy.put(f'boards/weight-{block}', x, foot, 34, text=text, size=0.6, tone=tone, lift=-0.07)
     return toy
 
 
@@ -93,7 +93,7 @@ def rim():
 
 
 def lovers():
-    return Toy().put('kit/heart', 32, 92, 56, turn=9, text='3', size=0.5, colour=LIGHT, lift=0.05, tone=(0.92, 0.9, 0.9)).put('kit/heart', 70, 62, 48, turn=-10, text='7', size=0.5, colour=LIGHT, lift=0.05, tone=(0.98, 1.5, 1.45))
+    return Toy().put('kit/heart', 32, 92, 56, turn=9, text='3', size=0.5, colour=LIGHT, lift=0.05, tone=(0.94, 0.9, 0.9)).put('kit/heart', 70, 62, 48, turn=-10, text='7', size=0.5, colour=LIGHT, lift=0.05, tone=(1.12, 1.12, 1.16))
 
 
 def articles():
@@ -126,9 +126,9 @@ def gems():
 
 
 def pairs():
-    toy = Toy().put('kit/river-back', 50, 57, 54)
+    toy = Toy().put('kit/river-back', 50, 62, 54)
     for x, turn in ((26, 6), (74, -6)):
-        stone = Toy().put('kit/river', 50, 80, 48).put('kit/heart', 50, 70, 30, shade=0.15)
+        stone = Toy().put('kit/river', 50, 80, 48).put('kit/heart', 50, 75, 27, shade=0.15)
         toy.lay(stone.picture.crop(stone.picture.getbbox()), x, 97, turn)
     return toy
 
