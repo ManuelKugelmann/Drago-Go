@@ -1,10 +1,12 @@
-// Before a meal it is cooked, in the kitchen of the errand (pantry.js): as many logs as the soup needs are laid into the fire, then as many jugs of water are poured into the pot. What is laid there is the answer; a tap on it takes one back.
+// Before a meal it is cooked, in the kitchen of the errand (pantry.js): as many logs as the soup needs are laid into the fire, then as many jugs of water are drawn from the well. What is laid there is the answer; a tap on it takes one back.
 import './cook.css';
 import { element } from '../base/dom.js';
+import { calm } from '../calm.js';
 import { thingPicture } from '../clear/material.js';
 import { createSettle, lines } from '../clear/settle.js';
 import { COOKING, MOST_LAID } from '../data/cooking.js';
 import { emit } from '../events.js';
+import { wellPictures } from '../farm/well-picture.js';
 import { createHand } from '../games/hand.js';
 import { arrive } from '../motion.js';
 import { pause } from '../pause.js';
@@ -13,25 +15,26 @@ import { fireSum, soupSum } from '../tasks/cooking.js';
 import { cookIn } from './layout.js';
 
 const PIECE = { fire: 'things/log', water: 'goods/jug' };
-const SEEN_MS = 1500; // the soup is looked at so long
+const SEEN_MS = 1500, TURN_MS = 640; // the soup is looked at so long; so long a bucket takes to the top of the well
 const STEPS = { fire: 'wood', water: 'water' }; // what it is taken from
 
 /** pantry: the scene, with place(): of layoutOf(); guests: how many eat; onAnswer(right). -> { lay(): the window has another size, done: a promise, true when the soup is ready, stop() } */
 export function createCooking({ screen, place, guests, grade, onAnswer }) {
     const stage = element('div', 'cook'), pot = element('div', 'cook-pot'), laid = element('button', 'cook-laid'), says = element('p', 'world-bubble market-says cook-says'), go = element('button', 'cook-go'), sources = {};
     const flames = element('div', 'cook-flames');
+    let well = null, turned = null, wanted = 0; // the pictures of the well; when its crank began to turn, and how many more buckets are to come up
     let step = null, many = 0, settle = null, over = false, finish = null;
     const about = { grade, closed: closed(), random: Math.random }, sums = { fire: fireSum(about), water: soupSum({ ...about, guests }) };
 
     for (const button of [laid, go]) button.type = 'button';
     flames.append(...Array.from({ length: 3 }, () => thingPicture('things/flame')));
     pot.append(flames, thingPicture('things/embers', 'cook-embers'), thingPicture('things/pot-empty', 'cook-kettle'), element('i', 'cook-water'), thingPicture('things/pot', 'cook-soup'));
-    for (const [id, art] of [['wood', 'things/material-wood'], ['water', 'things/supply-water']]) {
-        const source = Object.assign(element('button', 'cook-source'), { type: 'button' });
-        source.append(thingPicture(art));
-        source.addEventListener('click', add);
-        sources[id] = source;
+    for (const id of ['wood', 'water']) {
+        sources[id] = Object.assign(element('button', 'cook-source'), { type: 'button' });
+        sources[id].addEventListener('click', add);
     }
+    sources.wood.append(thingPicture('things/material-wood'));
+    wellPictures({ roof: false }).then((made) => { if (over) { made.leave(); return; } well = made; sources.water.append(made.well); });
     says.setAttribute('role', 'status');
     stage.append(pot, sources.wood, sources.water, laid);
     screen.append(stage, says, go);
@@ -58,8 +61,23 @@ export function createCooking({ screen, place, guests, grade, onAnswer }) {
         if (over || !step || settle.locked() || many >= MOST_LAID) return;
         hand.stop();
         many++;
-        emit('kitchen:drop');
+        if (step === 'water') draw(); else emit('kitchen:drop');
         show(true);
+    }
+    /** The crank turns, the bucket comes up. */
+    function draw() {
+        emit('well:up');
+        wanted = Math.min(wanted + 1, 2);
+        if (turned !== null || !well || calm()) return;
+        turned = performance.now();
+        requestAnimationFrame(wind);
+    }
+    function wind(now) {
+        if (over) return;
+        const t = (now - turned) / TURN_MS;
+        if (t >= 1) { well.draw(0); turned = null; wanted--; if (wanted > 0) { turned = now; requestAnimationFrame(wind); } return; }
+        well.draw(t <= 0 ? 0 : t * t * (3 - 2 * t));
+        requestAnimationFrame(wind);
     }
     function begin(next) {
         step = next;
@@ -94,6 +112,7 @@ export function createCooking({ screen, place, guests, grade, onAnswer }) {
         hand.stop();
         delete screen.dataset.cooks;
         for (const node of [stage, says, go]) node.remove();
+        well?.leave();
         finish(ready);
     }
     laid.addEventListener('click', () => { if (over || !step || settle.locked() || !many) return; many--; emit('kitchen:drop'); show(); });

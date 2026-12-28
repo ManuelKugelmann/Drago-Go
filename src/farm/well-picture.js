@@ -1,13 +1,12 @@
 // The well, painted, on one canvas that is drawn anew while somebody turns its crank: the rope winds up on the axle and a full bucket comes out of the shaft, behind the front of its rim. In the caverns it stands without its
 // roof. Where the painting is missing it is drawn by code.
 import { artPath } from '../art.js';
+import { WELL } from '../data/well.js';
 import { addressIn } from '../kit/snowy.js';
 import { letGo, unpacked } from '../unpacked.js';
 
-const WIDE = 333, HIGH = 460; // px of the canvas; the painting fills it (scripts/cut-well.py says where on it things are, shares of its width and height)
-/** width by height; mouth, reach: middle of the opening and its half axes; drum: where the rope hangs down from the axle; end: where the axle leaves the right post. */
-export const WELL = { shape: WIDE / HIGH, mouth: [0.509, 0.626], reach: [0.373, 0.11], drum: [0.514, 0.352], end: [0.827, 0.355] };
-const EAVES = 0.222, POSTS = [[0.207, 0.288], [0.745, 0.827]]; // under the roof; the posts, left and right edge
+const WIDE = 333, HIGH = Math.round(WIDE / WELL.shape); // px of the canvas; the painting fills it
+const { eaves: EAVES, posts: POSTS } = WELL;
 const BUCKET = 0.3, HANGS = 0.075, ARM = 0.078, GRIP = 0.12;    // the bucket's width; how far under the axle its bail is when it is up; the crank and its handle: shares of the width, the arm of the height
 const TURNS = 2;                                                // of the crank for a bucket
 const WOOD = '#8a6647', STONE = '#8f918a', ROPE = '#c4a878', IRON = '#6d6a60', INK = '#33251a';
@@ -47,14 +46,15 @@ function drawnBucket(full) {
 
 /**
  * roof: whether it stands under the sky; snow: whether some lies on it.
- * -> { well: a canvas, full: the picture of a full bucket, draw(up): how far the bucket has come, 0: down in the shaft .. 1: at the axle; null: it has been taken off, above(): where it hangs then, share of the canvas, leave() }
+ * -> { well: a canvas, without the roof it ends above the posts, full: the picture of a full bucket, draw(up): how far the bucket has come, 0: down in the shaft .. 1: at the axle; null: it has been taken off, above(): where it hangs then, share of the canvas, leave() }
  */
 export async function wellPictures({ roof = true, snow = false } = {}) {
     const load = async (address) => unpacked(await address).catch(() => null), [painted, water] = await Promise.all([load(addressIn('farm/well', snow && 'roof')), load(artPath('farm/bucket-full'))]);
-    const well = sheet(WIDE, HIGH), ctx = well.getContext('2d'), body = sheet(WIDE, HIGH), full = water ?? drawnBucket(true);
+    const cut = roof ? 0 : Math.floor(EAVES * HIGH), well = sheet(WIDE, HIGH - cut), ctx = well.getContext('2d'), body = sheet(WIDE, HIGH), full = water ?? drawnBucket(true);
     if (painted) body.getContext('2d').drawImage(painted, 0, 0, WIDE, HIGH); else drawnWell(body.getContext('2d'));
     if (!roof) unroofed(body.getContext('2d'));
     letGo(painted);
+    ctx.translate(0, -cut);
     const wide = BUCKET * WIDE, high = (wide * (full.height || 1)) / (full.width || 1), { mouth: [x, y], reach, drum, end } = WELL;
     const top = (drum[1] + HANGS) * HIGH, down = (y + reach[1]) * HIGH + 6; // the bucket's upper edge: at the axle, and where the rim hides it
 

@@ -21,7 +21,7 @@
 .cook[data-step='water'] .cook-water { opacity: min(1, calc(5 * var(--much, 0))); transform: scale(calc(0.8 + 0.2 * var(--much, 0))); transition: opacity 0.3s, transform 0.3s; }
 .errand .cook-source, .errand .cook-laid { padding: 0; border: 0; border-image: none; border-radius: 18px; background: none; box-shadow: none; touch-action: manipulation; }
 .errand .cook-source { min-width: 56px; min-height: 56px; display: flex; align-items: flex-end; justify-content: center; }
-.cook-source > img { width: 100%; filter: drop-shadow(0 4px 3px rgb(20 12 8 / 0.5)); }
+.cook-source > :is(img, canvas) { width: 100%; filter: drop-shadow(0 4px 3px rgb(20 12 8 / 0.5)); }
 .errand .cook-source:disabled { opacity: 1; filter: brightness(0.72); }
 .cook-laid > img { position: absolute; width: var(--piece); height: var(--piece); object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 2px 2px rgb(20 12 6 / 0.55)); }
 /* the sum hangs where the list hung */
