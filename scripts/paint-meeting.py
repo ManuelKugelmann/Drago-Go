@@ -1,6 +1,6 @@
-"""Cards for the lands where a dragon is met, made from our own painted pieces: sandstone and a cactus for the
+"""Cards for the lands where a dragon is met, made from our own painted pieces: sandstone for the
 desert, dark rock with glowing cracks for the land of fire, a flat stone to stand on in the water, a berry bush in a wooden tub for the paving of the town.
-Writes public/art/encounter/{rock-sand,cactus,rock-fire,spikes-fire,spikes-fire-slim,stone-flat,berry-tub}.webp.
+Writes public/art/encounter/{rock-sand,rock-fire,spikes-fire,spikes-fire-slim,stone-flat,berry-tub}.webp.
 
 python scripts/paint-meeting.py
 """
@@ -17,7 +17,6 @@ ART = Path(__file__).parent.parent / 'public/art'
 OUT = ART / 'encounter'
 SANDSTONE = ['#2a160d', '#7a3f1f', '#c4712f', '#eba552', '#ffd998']
 BASALT = ['#0d0a10', '#231a22', '#3d2c33', '#614349', '#8d6460']
-CACTUS = ['#16301f', '#2c5a30', '#4d8a3e', '#86b552', '#cfe07e']
 WET = ['#10222b', '#2f4a52', '#5c7878', '#93aca4', '#d5e2d2']
 
 
@@ -82,54 +81,6 @@ def middle_spikes(rgb, alpha):
     return rgb * (1 - rim[..., None]) + dark * rim[..., None], kept
 
 
-def cactus():
-    """Three rounded limbs with ribs, light from the upper left, painted at four times the size."""
-    big, high, wide = 4, 460, 260
-    shape = (high * big, wide * big)
-    rgb, whole = np.zeros((*shape, 3), np.float32), np.zeros(shape, np.float32)
-    ys = np.arange(shape[0])
-    wobble = np.random.default_rng(4)
-    limbs = [([(135, 262), (226, 262), (226, 160)], 21), ([(120, 285), (46, 270), (40, 175)], 23), ([(130, 470), (124, 300), (132, 52)], 38)]
-    for points, radius in limbs:
-        # a smooth way through the points, drawn as discs; every disc knows how far to the side a pixel lies
-        t = np.linspace(0, 1, 500)[:, None]
-        a, b, c = (np.array(p, np.float32) * big for p in points)
-        way = (a * (1 - t) ** 2 + b * 2 * t * (1 - t) + c * t ** 2).astype(np.float32)
-        gone = np.gradient(way, axis=0)
-        gone /= np.linalg.norm(gone, axis=1, keepdims=True)
-        path = np.ones(shape, np.uint8)
-        cv2.polylines(path, [way.round().astype(np.int32)], False, 0, 1)
-        far, near = cv2.distanceTransformWithLabels(path, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
-        py, px = np.nonzero(path == 0)
-        lookup = np.zeros((near.max() + 1, 2), np.float32)
-        lookup[near[py, px]] = np.stack([px, py], 1)
-        foot = lookup[near]
-        here = np.stack(np.meshgrid(np.arange(shape[1]), ys), 2).astype(np.float32)
-        order = np.abs(way[None, ::10, 1] - foot[py, px][:, None, 1]).argmin(1) * 10
-        along = np.zeros((near.max() + 1, 2), np.float32)
-        along[near[py, px]] = gone[order]
-        side = here - foot
-        across = -(side[..., 0] * along[near][..., 1] - side[..., 1] * along[near][..., 0]) / (radius * big) # -1 left .. 1 right, going up
-        mask = (radius * big - far).clip(-1, 1) * 0.5 + 0.5
-        light = 0.74 - 0.34 * across - 0.30 * across ** 2 + 0.05 * cv2.GaussianBlur(wobble.normal(size=shape).astype(np.float32), (0, 0), 22) * 40
-        rib = np.abs(((np.arcsin(across.clip(-1, 1)) / np.pi + 0.5) * 6) % 1 - 0.5)
-        light = np.floor(light.clip(0, 0.99) * 5) / 5 * 0.5 + light * 0.5 - 0.30 * (rib < 0.09) + 0.07 * (rib > 0.40)
-        paint = ramp(light.clip(0, 1), CACTUS)
-        rim = far > (radius - 2.6) * big
-        paint[rim] = [0.09, 0.13, 0.09]
-        rgb = rgb * (1 - mask[..., None]) + paint * mask[..., None]
-        whole = np.maximum(whole, mask)
-    for angle in np.linspace(-2.7, -0.45, 7): # a flower on top
-        at = (int((132 + 13 * np.cos(angle)) * big), int((18 + 11 * np.sin(angle)) * big))
-        for size, tone in ((1.0, [0.35, 0.08, 0.16]), (0.78, [0.97, 0.45, 0.56])):
-            for sheet, colour in ((rgb, tone), (whole, 1.0)):
-                cv2.ellipse(sheet, at, (int(12 * big * size), int(6.5 * big * size)), float(np.degrees(angle)), 0, 360, colour, -1, cv2.LINE_AA)
-    cv2.circle(rgb, (132 * big, 17 * big), 5 * big, [1.0, 0.86, 0.42], -1, cv2.LINE_AA)
-    small = lambda sheet: cv2.resize(sheet, (wide, high), interpolation=cv2.INTER_AREA)
-    alpha = small(whole)
-    return small(rgb * whole[..., None]) / np.maximum(alpha, 0.01)[..., None], alpha
-
-
 def flat_stone():
     """A low stone seen from above its front: the rock pressed flat, its light top drawn wide."""
     art = read('encounter/rock', (420, 150))
@@ -169,7 +120,6 @@ def berry_tub():
 if __name__ == '__main__':
     rock = read('encounter/rock')
     save('rock-sand', ramp(stretched(light_of(rock), rock[..., 3]), SANDSTONE), rock[..., 3])
-    save('cactus', *cactus())
     save('rock-fire', *fiery(rock, 1.0))
     spikes = fiery(read('adventure/cave-stalagmite'), 0.55)
     save('spikes-fire', *spikes)

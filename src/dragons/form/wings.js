@@ -1,4 +1,5 @@
 // Other wings on a 3D form (data/dragonWingTypes.js), made of numbers like all its parts: once spread, once folded as they are held on foot. Pure.
+import { TINTS } from '../../data/dragonGrowths.js';
 import { WING_CLAWS, WING_TYPES } from '../../data/dragonWingTypes.js';
 import { mirrored, mix, outwards, sheet, tube, unit } from './parts.js';
 import { GRAIN } from './wing-shade.js';
@@ -8,6 +9,7 @@ const THICK = 0.0035, BOW = 0.045, PLEAT = 0.007, UNDER = 0.012, LAYER = 0.014; 
 const DIM = 0.3, WARMER = 0.45; // darker ones than this get so much of the hide's colour, else nothing on them can be seen
 const RIM = 0.55; // how light the edge of another colour is
 const PALE = [0.95, 0.93, 0.89], LIT = 1.12;
+const QUARTZ = { much: 0.4, dark: 0.62 }; // so much of clear quartz is in the crystals of a dragon that has none but in its wings, and how dark that is at the root
 const ROWS = [0, 0.4, 0.74, 1], FLAP = [0, 0.55, 1], BETWEEN = [1 / 3, 2 / 3], HALFWAY = [1 / 2]; // of a skin from its root to its edge, between two rays, and between two where there are many or where it is only a flap at the body
 const VANE = [0, 0.4, 0.75, 1]; // of a sheet of feathers from their roots to their tips
 const SLIM = 0.8, DOWN = 14; // the bone of a feathered wing, and how many rows of small feathers go round it
@@ -40,12 +42,20 @@ function after(line, far) {
 }
 const rounded = (line) => line.flatMap((point, i) => (i ? [between(line, i, 0.5), point] : [point]));
 
+/** The colours of a wing of leaves or crystals: those of what else grows on the dragon, or its own, with some quartz in its crystals. */
+function grownIn({ grows, grain }, painted) {
+    if (!grows) return painted;
+    if (painted.sorted) return { ...painted, wing: painted.sorted, horns: painted.sorted };
+    const milky = (tone, light) => mix(tone, TINTS.clear.map((value) => value * light), QUARTZ.much);
+    return grain === 'crystal' ? { ...painted, wing: { lit: milky(painted.wing.lit, 1), dark: milky(painted.wing.dark, QUARTZ.dark) } } : painted;
+}
+
 /**
  * seat: { root: of the left wing, way: out along it, long: of the painted one }, colours: { wing, horns, hide, claws }: each { lit, dark }
  * -> pieces of both wings as they lie in the plane they were made in, the pose turns them out; folded: { at, out } of each as it is on foot
  */
 export function wingsOfType(name, seat, painted, claws) {
-    const type = WING_TYPES[name], given = type.grows && painted.sorted ? { ...painted, wing: painted.sorted, horns: painted.sorted } : painted, { wing, hide } = given, warm = type.warm ?? (Math.max(...wing.lit) < DIM ? WARMER : 0);
+    const type = WING_TYPES[name], given = grownIn(type, painted), { wing, hide } = given, warm = type.warm ?? (Math.max(...wing.lit) < DIM ? WARMER : 0);
     const colours = { ...given, wing: { lit: mix(wing.lit, hide.lit, warm).map((value) => Math.min(1, value * (type.warm ? LIT : 1))), dark: mix(wing.dark, hide.dark, type.warm ? warm * 0.6 : 0) } };
     const own = { ...type, claws: claws ?? type.claws }, folded = shaped(own, seat, colours, true);
     return shaped(own, seat, colours, false).map((piece, i) => ({ ...piece, folded: { at: folded[i].at, out: folded[i].out } })).flatMap((piece) => [piece, mirrored(piece)]);
@@ -120,7 +130,7 @@ function shaped({ arm: open, fans = [], blades, over, short, claws, grain: drawn
             const across = unit([ends_[1][1] - ends_[0][1], ends_[0][0] - ends_[1][0], 0]), deeper = i % 2 ? 0.12 : 0, line = shares.map((share) => place(go(seat, turn, reach(far) * share), over_));
             const one = tube(line, widths.map((value) => value * broad * long), { flat: thin, across, tones: shares.map((share) => mix(dark, lit, Math.max(0, (cut === 'sharp' ? 0.15 : 0.35) + 0.65 * share - deeper))), around: 4 });
             if (edges) shares.forEach((_, j) => [0, 2].forEach((k, side) => { for (let n = 0; n < 3; n++) { const at = (j * 4 + k) * 3 + n; one.at[at] = line[j][n] + (one.at[at] - line[j][n]) * edges[(side + i) % 2][j]; } }));
-            if (grain) one.grain = shares.flatMap((share) => Array.from({ length: 4 }, (_, k) => [Math.cos((k / 4) * Math.PI * 2), GRAIN[grain] + share]));
+            if (grain) one.grain = shares.flatMap((share) => Array.from({ length: 4 }, (_, k) => [Math.cos((k / 4) * Math.PI * 2), GRAIN[grain] + share + (grain === 'crystal' ? 1.5 * i : 0)]));
             pieces.push(one);
         });
     };
