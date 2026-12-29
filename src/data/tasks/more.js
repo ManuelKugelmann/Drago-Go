@@ -15,7 +15,9 @@ export const MORE = {
         Nase: Nagel, Nudel; Ball: Brot, Buch; Wand: Wurm, Wolf; Stern: Stirn, Storch; Buch: Busch, Bild; Topf: Tisch, Tanz; Bein: Berg, Brot; Kanne: Karte, Kette;
         Hut: Huhn, Hals; Zahn: Zwerg, Zahl; Rose: Ratte, Rabe; Licht: Laub, Luchs; Schnee: Schnur, Schal; Nacht: Nase, Nuss; Wurm: Wand, Wolf; Fee: Feld, Fest;
         Kissen: Katzen, Kisten; Berg: Bach, Brot; Schwein: Schwert, Schwanz; Glück: Gras, Gold; Brot: Blatt, Bett; Regen: Rasen, Rosen; Kuchen: Kannen, Kasse;
-        Lampe: Leiter, Liste; Wiese: Wange, Woche; Mücke: Möwe, Matte; Ring: Rauch, Rohr; Fliege: Feder, Farbe; Tasche: Tonne, Tinte; Zange: Ziege, Zelte`),
+        Lampe: Leiter, Liste; Wiese: Wange, Woche; Mücke: Möwe, Matte; Ring: Rauch, Rohr; Fliege: Feder, Farbe; Tasche: Tonne, Tinte; Zange: Ziege, Zelte;
+        Land: Lampe, Lust; Nuss: Nagel, Nadel; Bett: Buch, Ball; Geld: Gans, Gurke; Eis: Esel, Ente; Socke: Säge, Seife; Decke: Dame, Daumen; Puppe: Pause, Pizza; Gras: Gurke, Gabel; Zopf: Zelt, Zahn; Keller: Kissen, Kasten; Leiter: Lager, Lampe;
+        Wagen: Wespen, Waffeln; Tanz: Tasse, Tafel; Fell: Floh, Fahne; Bank: Boot, Besen; Dach: Duft, Dose; Jahr: Junge, Jäger; Tür: Tuch, Topf; Schatz: Schuh, Schere; Stift: Stern, Storch; Reise: Raupe, Regal; Blatt: Blitz, Brille; Besen: Bären, Birnen; Kette: Kohle, Kugel`),
     plural: words(`Hund: Hunds, Hundes; Katze: Katzes, Kätzer; Haus: Hausen, Hauses; Baum: Baume, Baums; Kind: Kinde, Künder; Buch: Buchs, Büchen; Apfel: Apfels, Äpfeler;
         Blume: Blumes, Blümer; Auto: Autoen, Auter; Maus: Mause, Mauser; Vogel: Vogels, Vögeler; Stuhl: Stuhle, Stuhls; Ei: Eiers, Eies; Hand: Hande, Hands;
         Drache: Draches, Drächer; Nacht: Nachte, Nachts; Tisch: Tischs, Tüscher; Stern: Sterns, Stirne; Schuh: Schuhs, Schühen; Zahn: Zahnen, Zahns; Fuß: Fußen, Fußes;
@@ -28,7 +30,8 @@ export const MORE = {
         Tag: Morgen, Stunde; Anfang: Weg, Teil; Freund: Vater, Gast; Sommer: Urlaub, Wärme; fragen: lachen, malen; kommen: sitzen, rennen; lachen: reden, tanzen;
         öffnen: ziehen, halten; kaufen: sparen, kochen; geben: werfen, malen; suchen: laufen, rufen; gewinnen: rennen, kämpfen; anfangen: mitmachen, losgehen;
         sauber: trocken, bunt; gesund: alt, dünn; reich: jung, dick; mutig: klug, schnell; fröhlich: laut, satt; richtig: wichtig, langsam; billig: klein, neu;
-        stark: kurz, leise; viel: groß, genug; immer: heute, gleich; offen: voll, rund; schön: neu, bunt; leicht: klein, dünn`),
+        stark: kurz, leise; viel: groß, genug; immer: heute, gleich; offen: voll, rund; schön: neu, bunt; leicht: klein, dünn;
+        breit: hoch, neu; Vorteil: Urteil, Anteil; Frage: Wort, Rätsel; hinauf: hinüber, herein; Eingang: Treppe, Fenster; einschlafen: hinlegen, gähnen; gerade: lang, weich; Norden: Karte, Kompass; erlauben: glauben, erklären; ankommen: ausruhen, suchen; satt: traurig, krank`),
     personForm: rows([
         ['Du ___ schnell. (laufen)', 'laufe', 'laufen'], ['Er ___ ein Buch. (lesen)', 'lese', 'lesst'], ['Du ___ gern Eis. (essen)', 'esse', 'ess'],
         ['Das Kind ___ tief. (schlafen)', 'schlafe', 'schläfst'], ['Ich ___ ein Lied. (singen)', 'singen', 'singet'], ['Wir ___ im Garten. (spielen)', 'spielst', 'spiel'],

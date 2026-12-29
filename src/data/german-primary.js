@@ -4,12 +4,16 @@
 // Syllables: the right number first.
 const syllables = (count, wrong, words) => words.map((word) => ({ word, forms: [String(count), ...wrong] }));
 export const SYLLABLES = [
-    ...syllables(1, ['2', '3'], ['Hund', 'Haus', 'Baum', 'Mond', 'Brot', 'Buch', 'Fisch', 'Tisch', 'Kuh', 'Zug']),
+    ...syllables(1, ['2', '3'], ['Hund', 'Haus', 'Baum', 'Mond', 'Brot', 'Buch', 'Fisch', 'Tisch', 'Kuh', 'Zug',
+        'Maus', 'Ball', 'Bär', 'Schiff', 'Stern', 'Stuhl', 'Hut', 'Zahn', 'Berg', 'Schaf', 'Pferd', 'Frosch', 'Schnee']),
     ...syllables(2, ['1', '3'], ['Katze', 'Blume', 'Sonne', 'Apfel', 'Schule', 'Vogel', 'Garten', 'Drache', 'Nase', 'Wasser',
-        'Mutter', 'Fenster', 'Hose', 'Löwe', 'Tiger', 'Ente', 'Schneemann', 'Handschuh']),
+        'Mutter', 'Fenster', 'Hose', 'Löwe', 'Tiger', 'Ente', 'Schneemann', 'Handschuh',
+        'Tasche', 'Kuchen', 'Birne', 'Hase', 'Igel', 'Esel', 'Lampe', 'Teller', 'Löffel', 'Gabel', 'Messer', 'Finger', 'Pinsel', 'Flasche', 'Regen', 'Fußball', 'Eule']),
     ...syllables(3, ['2', '4'], ['Banane', 'Tomate', 'Elefant', 'Kartoffel', 'Erdbeere', 'Giraffe', 'Ameise', 'Schmetterling',
-        'Krokodil', 'Papagei', 'Geburtstag', 'Zitrone', 'Rakete', 'Melone', 'Regenschirm', 'Schildkröte']),
-    ...syllables(4, ['3', '5'], ['Regenbogen', 'Marmelade', 'Schokolade', 'Kindergarten', 'Limonade', 'Butterblume']),
+        'Krokodil', 'Papagei', 'Geburtstag', 'Zitrone', 'Rakete', 'Melone', 'Regenschirm', 'Schildkröte',
+        'Gitarre', 'Kaninchen', 'Paprika', 'Telefon', 'Computer', 'Gießkanne', 'Sonnenschein', 'Eichhörnchen', 'Taschentuch', 'Zahnbürste', 'Butterbrot', 'Trompete']),
+    ...syllables(4, ['3', '5'], ['Regenbogen', 'Marmelade', 'Schokolade', 'Kindergarten', 'Limonade', 'Butterblume',
+        'Taschenlampe', 'Sonnenblume', 'Kinderwagen', 'Gummistiefel', 'Badewanne', 'Fledermäuse', 'Regenjacke', 'Klassenzimmer', 'Krokodile']),
 ];
 
 // Short words with one vowel.
@@ -25,6 +29,14 @@ export const VOWELS = [
     { word: 'Frosch', forms: ['o', 'a', 'i'] }, { word: 'Stern', forms: ['e', 'i', 'o'] }, { word: 'Milch', forms: ['i', 'e', 'u'] },
     { word: 'Wurm', forms: ['u', 'o', 'i'] }, { word: 'Kopf', forms: ['o', 'u', 'e'] }, { word: 'Hemd', forms: ['e', 'a', 'u'] },
     { word: 'Buch', forms: ['u', 'a', 'e'] }, { word: 'Dorf', forms: ['o', 'e', 'i'] }, { word: 'Schiff', forms: ['i', 'o', 'a'] },
+    { word: 'Hals', forms: ['a', 'e', 'o'] }, { word: 'Sand', forms: ['a', 'i', 'u'] }, { word: 'Gans', forms: ['a', 'e', 'u'] },
+    { word: 'Nacht', forms: ['a', 'o', 'i'] }, { word: 'Rad', forms: ['a', 'o', 'e'] }, { word: 'Herz', forms: ['e', 'a', 'o'] },
+    { word: 'Fest', forms: ['e', 'i', 'u'] }, { word: 'Geld', forms: ['e', 'a', 'o'] }, { word: 'Ring', forms: ['i', 'a', 'e'] },
+    { word: 'Licht', forms: ['i', 'e', 'u'] }, { word: 'Stift', forms: ['i', 'a', 'o'] }, { word: 'Rind', forms: ['i', 'e', 'o'] },
+    { word: 'Korb', forms: ['o', 'a', 'u'] }, { word: 'Wolf', forms: ['o', 'u', 'e'] }, { word: 'Gold', forms: ['o', 'e', 'i'] },
+    { word: 'Loch', forms: ['o', 'a', 'i'] }, { word: 'Wort', forms: ['o', 'u', 'e'] }, { word: 'Zug', forms: ['u', 'o', 'a'] },
+    { word: 'Turm', forms: ['u', 'o', 'i'] }, { word: 'Fluss', forms: ['u', 'o', 'e'] }, { word: 'Nuss', forms: ['u', 'a', 'i'] },
+    { word: 'Luft', forms: ['u', 'o', 'e'] }, { word: 'Tuch', forms: ['u', 'i', 'e'] },
 ];
 
 export const RHYMES = [
@@ -47,6 +59,19 @@ export const RHYMES = [
     { word: 'Wiese', forms: ['Riese', 'Wolke', 'Wanne'] }, { word: 'Mücke', forms: ['Brücke', 'Mütze', 'Mauer'] },
     { word: 'Ring', forms: ['Ding', 'Rand', 'Rind'] }, { word: 'Fliege', forms: ['Ziege', 'Flöte', 'Flasche'] },
     { word: 'Tasche', forms: ['Flasche', 'Tasse', 'Taube'] }, { word: 'Zange', forms: ['Schlange', 'Zunge', 'Zaun'] },
+    { word: 'Land', forms: ['Hand', 'Luft', 'Lied'] }, { word: 'Nuss', forms: ['Kuss', 'Nest', 'Netz'] },
+    { word: 'Bett', forms: ['Brett', 'Bart', 'Boot'] }, { word: 'Geld', forms: ['Feld', 'Gold', 'Gabel'] },
+    { word: 'Eis', forms: ['Reis', 'Ei', 'Eule'] }, { word: 'Socke', forms: ['Glocke', 'Sache', 'Suppe'] },
+    { word: 'Decke', forms: ['Ecke', 'Dose', 'Dach'] }, { word: 'Puppe', forms: ['Suppe', 'Pappe', 'Pumpe'] },
+    { word: 'Gras', forms: ['Glas', 'Gruß', 'Grille'] }, { word: 'Zopf', forms: ['Kopf', 'Zug', 'Zoo'] },
+    { word: 'Keller', forms: ['Teller', 'Koffer', 'Kinder'] }, { word: 'Leiter', forms: ['Reiter', 'Lieder', 'Leder'] },
+    { word: 'Wagen', forms: ['tragen', 'Wolken', 'Wiegen'] }, { word: 'Tanz', forms: ['Schwanz', 'Tinte', 'Tonne'] },
+    { word: 'Fell', forms: ['schnell', 'Fuß', 'Feld'] }, { word: 'Bank', forms: ['Schrank', 'Band', 'Bach'] },
+    { word: 'Dach', forms: ['Bach', 'Dorf', 'Dame'] }, { word: 'Jahr', forms: ['Haar', 'Jacke', 'Juli'] },
+    { word: 'Tür', forms: ['für', 'Tor', 'Tier'] }, { word: 'Schatz', forms: ['Platz', 'Schutz', 'Schiff'] },
+    { word: 'Stift', forms: ['Gift', 'Stadt', 'Stuhl'] }, { word: 'Reise', forms: ['leise', 'Rose', 'Riese'] },
+    { word: 'Blatt', forms: ['satt', 'Blume', 'Brett'] }, { word: 'Besen', forms: ['lesen', 'Becher', 'Boden'] },
+    { word: 'Kette', forms: ['Wette', 'Katze', 'Kiste'] },
 ];
 
 export const OPPOSITES = [
@@ -71,6 +96,12 @@ export const OPPOSITES = [
     { word: 'stark', forms: ['schwach', 'klein', 'weich'] }, { word: 'viel', forms: ['wenig', 'alles', 'mehr'] },
     { word: 'immer', forms: ['nie', 'oft', 'bald'] }, { word: 'offen', forms: ['geschlossen', 'leer', 'kaputt'] },
     { word: 'schön', forms: ['hässlich', 'klein', 'alt'] }, { word: 'leicht', forms: ['schwer', 'lang', 'weich'] },
+    { word: 'breit', forms: ['schmal', 'lang', 'rund'] }, { word: 'Vorteil', forms: ['Nachteil', 'Fehler', 'Gewinn'] },
+    { word: 'Frage', forms: ['Antwort', 'Satz', 'Aufgabe'] }, { word: 'hinauf', forms: ['hinunter', 'hinein', 'hinaus'] },
+    { word: 'Eingang', forms: ['Ausgang', 'Tür', 'Umgang'] }, { word: 'einschlafen', forms: ['aufwachen', 'ausruhen', 'träumen'] },
+    { word: 'gerade', forms: ['krumm', 'glatt', 'spitz'] }, { word: 'Norden', forms: ['Süden', 'Osten', 'Westen'] },
+    { word: 'erlauben', forms: ['verbieten', 'versprechen', 'erzählen'] }, { word: 'ankommen', forms: ['abfahren', 'mitkommen', 'warten'] },
+    { word: 'satt', forms: ['hungrig', 'müde', 'durstig'] },
 ];
 
 // Two nouns become one; the wrong forms have a wrong joint between them.
@@ -109,6 +140,28 @@ export const COMPOUNDS = [
     { word: 'Apfel + Saft', forms: ['Apfelsaft', 'Äpfelsaft', 'Apfelnsaft'] },
     { word: 'Gemüse + Suppe', forms: ['Gemüsesuppe', 'Gemüsensuppe', 'Gemüssuppe'] },
     { word: 'Wasser + Flasche', forms: ['Wasserflasche', 'Wassersflasche', 'Wässerflasche'] },
+    { word: 'Tisch + Tuch', forms: ['Tischtuch', 'Tischetuch', 'Tischentuch'] },
+    { word: 'Zahn + Bürste', forms: ['Zahnbürste', 'Zahnsbürste', 'Zähnebürste'] },
+    { word: 'Schnee + Ball', forms: ['Schneeball', 'Schneesball', 'Schneenball'] },
+    { word: 'Sonne + Strahl', forms: ['Sonnenstrahl', 'Sonnestrahl', 'Sonnstrahl'] },
+    { word: 'Auge + Farbe', forms: ['Augenfarbe', 'Augefarbe', 'Augfarbe'] },
+    { word: 'Suppe + Löffel', forms: ['Suppenlöffel', 'Suppelöffel', 'Supplöffel'] },
+    { word: 'Woche + Ende', forms: ['Wochenende', 'Wocheende', 'Wochende'] },
+    { word: 'Bauer + Hof', forms: ['Bauernhof', 'Bauerhof', 'Bauershof'] },
+    { word: 'Hase + Stall', forms: ['Hasenstall', 'Hasestall', 'Hasstall'] },
+    { word: 'König + Krone', forms: ['Königskrone', 'Königkrone', 'Königekrone'] },
+    { word: 'Frühling + Blume', forms: ['Frühlingsblume', 'Frühlingblume', 'Frühlingeblume'] },
+    { word: 'Huhn + Stall', forms: ['Hühnerstall', 'Huhnstall', 'Hühnestall'] },
+    { word: 'Rad + Weg', forms: ['Radweg', 'Räderweg', 'Radesweg'] },
+    { word: 'Puppe + Haus', forms: ['Puppenhaus', 'Puppehaus', 'Pupphaus'] },
+    { word: 'Biene + Korb', forms: ['Bienenkorb', 'Bienekorb', 'Bienkorb'] },
+    { word: 'Drache + Höhle', forms: ['Drachenhöhle', 'Drachehöhle', 'Drachhöhle'] },
+    { word: 'Klasse + Zimmer', forms: ['Klassenzimmer', 'Klassezimmer', 'Klasszimmer'] },
+    { word: 'Traube + Saft', forms: ['Traubensaft', 'Traubesaft', 'Traubsaft'] },
+    { word: 'Zitrone + Eis', forms: ['Zitroneneis', 'Zitroneeis', 'Zitronneis'] },
+    { word: 'Wald + Weg', forms: ['Waldweg', 'Wälderweg', 'Waldenweg'] },
+    { word: 'Flasche + Post', forms: ['Flaschenpost', 'Flaschepost', 'Flaschpost'] },
+    { word: 'Geburtstag + Kuchen', forms: ['Geburtstagskuchen', 'Geburtstagkuchen', 'Geburtstagekuchen'] },
 ];
 
 // A few words from the middle of a sentence, in small letters; which one is the noun and gets a capital.
@@ -125,6 +178,11 @@ export const CAPITALS = [
     'der schnelle hase', 'ein neues heft', 'die warme suppe', 'unter dem tisch', 'nach dem essen', 'mit großer mühe',
     'das laute lachen', 'eine gute nacht', 'hinter dem schrank', 'ein langer brief', 'sein bester freund', 'die kleine schwester',
     'dein blaues fahrrad', 'beim lauten singen',
+    'beim schnellen laufen', 'das lange warten', 'zum ersten mal', 'im tiefen wald', 'vor dem haus', 'aus großer höhe',
+    'sein lautes rufen', 'eine kurze pause', 'dein neuer nachbar', 'am frühen morgen', 'mit etwas geduld', 'ohne jede hilfe',
+    'durch den tunnel', 'gegen die wand', 'ein heißer tag', 'unsere letzte stunde', 'bei starkem regen', 'wegen der kälte',
+    'die ganze klasse', 'trotz ihrer müdigkeit', 'dieser leichte koffer', 'alle meine freunde', 'nach langer zeit', 'seine große überraschung',
+    'kein schlechter gedanke', 'ein tiefes geheimnis',
 ].map(capital);
 
 // The verb in the form that fits the person.
@@ -341,6 +399,18 @@ export const WORD_FAMILIES = [
     { word: 'wohnen', forms: ['Wohnung', 'Wolle', 'Woche'] }, { word: 'lieben', forms: ['Liebling', 'Lied', 'Lippe'] },
     { word: 'helfen', forms: ['Hilfe', 'Helm', 'Held'] }, { word: 'singen', forms: ['Gesang', 'Signal', 'Sieg'] },
     { word: 'springen', forms: ['Sprung', 'Sprache', 'Spur'] }, { word: 'kochen', forms: ['Köchin', 'Knochen', 'Koffer'] },
+    { word: 'bauen', forms: ['Gebäude', 'Bauch', 'Baum'] }, { word: 'Farbe', forms: ['färben', 'fahren', 'Ferien'] },
+    { word: 'Nacht', forms: ['nächtlich', 'nackt', 'Nachbar'] }, { word: 'lachen', forms: ['lächeln', 'Lachs', 'Lack'] },
+    { word: 'fallen', forms: ['Abfall', 'Falte', 'Fell'] }, { word: 'geben', forms: ['Aufgabe', 'Gabel', 'Gebet'] },
+    { word: 'stehen', forms: ['Stand', 'Stein', 'Stern'] }, { word: 'gehen', forms: ['Gang', 'Gans', 'Geige'] },
+    { word: 'ziehen', forms: ['Zug', 'Ziege', 'Zaun'] }, { word: 'Kraft', forms: ['kräftig', 'Kragen', 'Kreis'] },
+    { word: 'warm', forms: ['Wärme', 'warum', 'Wurm'] }, { word: 'kalt', forms: ['Kälte', 'Kalb', 'Kalk'] },
+    { word: 'groß', forms: ['Größe', 'Groschen', 'Gras'] }, { word: 'stark', forms: ['Stärke', 'starr', 'Storch'] },
+    { word: 'Arzt', forms: ['Ärztin', 'Art', 'Erz'] }, { word: 'Garten', forms: ['Gärtner', 'Garn', 'Gardine'] },
+    { word: 'turnen', forms: ['Turnhalle', 'Turm', 'Tour'] }, { word: 'Salz', forms: ['salzig', 'Salbe', 'Saal'] },
+    { word: 'raten', forms: ['Rätsel', 'Ratte', 'Rad'] }, { word: 'schlafen', forms: ['Schläfer', 'schlau', 'Schleife'] },
+    { word: 'fragen', forms: ['fraglich', 'Frack', 'Frosch'] }, { word: 'Luft', forms: ['lüften', 'Lust', 'Loch'] },
+    { word: 'wachsen', forms: ['Gewächs', 'Wache', 'Woche'] }, { word: 'sprechen', forms: ['Gespräch', 'Specht', 'springen'] },
 ];
 
 // One part of the sentence stands in [ ]; it stays on one line (no-break spaces inside the brackets).
@@ -348,15 +418,20 @@ const parts = (group, texts) => texts.map((text) => ({ text: text.replace(/\[[^\
 export const SENTENCE_PART_NAMES = ['Subjekt', 'Prädikat', 'Objekt', 'Ortsangabe', 'Zeitangabe'];
 export const SENTENCE_PARTS = [
     ...parts('Subjekt', ['[Der Hund] bellt laut.', '[Meine Oma] backt Kuchen.', 'Heute kommt [der Zirkus].', '[Die Kinder] lachen.',
-        'Im Garten singt [ein Vogel].', '[Wir] gehen ins Kino.', 'Morgen kocht [Papa].', '[Der Drache] schläft tief.']),
+        'Im Garten singt [ein Vogel].', '[Wir] gehen ins Kino.', 'Morgen kocht [Papa].', '[Der Drache] schläft tief.',
+        '[Meine Tante] wohnt in Rom.', 'Im Teich quakt [ein Frosch].', '[Der Bus] kommt zu spät.', 'Am Himmel leuchten [die Sterne].']),
     ...parts('Prädikat', ['Der Hund [bellt] laut.', 'Lena [liest] ein Buch.', 'Wir [spielen] im Hof.', 'Die Sonne [scheint] heute.',
-        'Opa [gießt] die Blumen.', 'Der Zug [fährt] in die Stadt.', 'Am Abend [schlafen] alle.', 'Tim [malt] einen Baum.']),
+        'Opa [gießt] die Blumen.', 'Der Zug [fährt] in die Stadt.', 'Am Abend [schlafen] alle.', 'Tim [malt] einen Baum.',
+        'Mia [sucht] ihre Brille.', 'Im Herbst [fallen] die Blätter.', 'Der Bäcker [verkauft] Brot.', 'Nachts [jagt] die Eule.']),
     ...parts('Objekt', ['Lena liest [ein Buch].', 'Opa gießt [die Blumen].', 'Tim malt [einen Baum].', 'Ich helfe [meinem Bruder].',
-        'Wir suchen [den Schlüssel].', 'Mia füttert [die Katze].', 'Der Hund holt [den Ball].', 'Sie dankt [dem Lehrer].']),
+        'Wir suchen [den Schlüssel].', 'Mia füttert [die Katze].', 'Der Hund holt [den Ball].', 'Sie dankt [dem Lehrer].',
+        'Papa repariert [das Fahrrad].', 'Wir besuchen [unsere Oma].', 'Das Buch gehört [meiner Schwester].', 'Der Drache bewacht [den Schatz].']),
     ...parts('Ortsangabe', ['Wir spielen [im Hof].', 'Der Drache wohnt [in der Höhle].', 'Die Katze liegt [auf dem Sofa].',
         'Mia wartet [vor der Schule].', '[Im Wald] wachsen Pilze.', 'Der Ball rollt [unter den Tisch].', 'Wir schwimmen [im See].',
-        'Oma sitzt [am Fenster].']),
+        'Oma sitzt [am Fenster].',
+        'Das Rad steht [vor dem Haus].', '[Auf dem Dach] sitzt ein Vogel.', 'Wir essen [in der Küche].', 'Der Fisch schwimmt [im Aquarium].']),
     ...parts('Zeitangabe', ['[Heute] scheint die Sonne.', 'Wir kommen [am Montag].', '[Nach der Schule] spielen wir.',
         'Der Hahn kräht [jeden Morgen].', '[Im Winter] schneit es.', 'Papa kocht [am Abend].', '[Morgen] fahren wir weg.',
-        'Ich lese [vor dem Schlafen].']),
+        'Ich lese [vor dem Schlafen].',
+        '[Um acht Uhr] beginnt die Schule.', 'Wir ruhen uns [nach dem Essen] aus.', 'Es regnet [seit gestern].', '[In den Ferien] lese ich viel.']),
 ];
