@@ -9,6 +9,7 @@ import { GORGE } from '../../data/gorge.js';
 import { emit } from '../../events.js';
 import { drawn, pictures } from '../../kit/appear.js';
 import { lights } from '../../kit/lights.js';
+import { pictureOf } from '../../kit/task-picture.js';
 import { again, arrive, fly, land, right } from '../../motion.js';
 import { showFitted } from '../fit.js';
 import { placeDragon } from '../standing.js';
@@ -91,6 +92,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         way.now(game.current);
         showFitted(clue, word.clue);
         clue.classList.remove('solved');
+        if (word.picture) { // the painted thing in place of the words, once it has come: without it the words stay
+            const picture = pictureOf(word.picture);
+            picture.addEventListener('load', () => { if (shown === word && !clue.classList.contains('solved')) clue.replaceChildren(picture); });
+        }
         spot.classList.toggle('turned', spot.classList.contains('over')); // it looks at the bridge it is going to cross
         // a letter that is not asked for is a plank from the start
         slots = [...word.answer].map((letter, index) => (word.gaps.includes(index) ? element('span', 'bridge-place') : element('span', 'bridge-place given', letter)));
@@ -111,7 +116,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         teach.steps(() => {
             const stone = game.round.words[game.current] && nextStone(); // between two words nothing is asked
             return stone ? [
-                { on: clue, line: 'Auf dem Schild steht, welches Wort die Brücke braucht.' },
+                { on: clue, line: 'Das Schild zeigt, welches Wort die Brücke braucht.' }, // in words, or as a painted thing
                 { on: planks, line: 'Wo ein Brett fehlt, fehlt ein Buchstabe.' },
                 { on: stone, line: 'Tippe die Steine an, einen nach dem anderen.', way: tapOn(stone) },
             ] : [];
@@ -190,5 +195,5 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     sizes.observe(spot);
     sizes.observe(deck);
     show();
-    return pictures(Object.values(PICTURES)).then(drawn); // the gorge is there with its bridge when the game comes into sight
+    return pictures([...Object.values(PICTURES), ...game.round.words.flatMap((word) => word.picture ?? [])]).then(drawn); // the gorge is there with its bridge when the game comes into sight, and what its signs show
 }

@@ -64,6 +64,9 @@
 .game .pairs .pairs-card.open.found { --river: url(/art/kit/river-good.webp); --river-plain: #a6ba78; box-shadow: none; }
 .game .pairs .pairs-card.open.miss { --river: url(/art/kit/river-dim.webp); --river-plain: #c9bdae; box-shadow: none; }
 
+/* a painted thing on a stone (classes 1 and 2): it fills the polished side, whose size stays the stone's; the stone is round, so the picture keeps off its corners */
+.game .pairs .pairs-card > .task-picture { position: absolute; left: 13%; top: 9%; width: 74%; height: 82%; margin: 0; }
+
 /* a stone turns over, both ways: two names, because the same one would not start again when the class changes */
 .game .pairs-card.open { animation: pairs-turn-up 0.2s ease-out; }
 .game .pairs-card.closed { animation: pairs-turn-down 0.2s ease-out; }

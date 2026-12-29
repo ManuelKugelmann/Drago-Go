@@ -4,7 +4,7 @@ import { DRAGON_FEET, EXTENT, EXTENTS } from '../data/extents.js';
 import { IN_SNOW } from '../data/meetings.js';
 import { TURNED, facingOn } from '../scene3d/facing.js';
 import { arrange } from '../space/arrange.js';
-import { gap, gapBetween } from '../space/gap.js';
+import { gap } from '../space/gap.js';
 import { place } from '../space/place.js';
 import { box, posed, turned, upright } from '../space/solids.js';
 

@@ -8,7 +8,8 @@ import { closed } from '../../storage/learned.js';
 import { strewnStyle } from '../../space/strewn.js';
 import { tapOn } from '../hand.js';
 import { pause, toRead } from '../../pause.js';
-import { columnsFor, isPair, newBoard, rating } from './rules.js';
+import { columnsFor, isPair, newBoard, picturesFor, rating } from './rules.js';
+import { fetchSome, isThere, pictureOf } from '../../kit/task-picture.js';
 import { SIZES } from '../../data/sizes.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
@@ -19,7 +20,17 @@ const DEN = { wide: 1800 / 960, metre: 0.194 };
 
 export const options = { strips: true };
 
-export function start(stage, { friend, grade, random, fresh, say, nod, watch, finish, teach }) {
+const WAIT = 800; // ms a board waits for its pictures at the most (classes 1 and 2); then it is dealt with what is there
+const ENOUGH = 12; // pictures that are there: six that go together are found among them, so nothing is waited for
+
+// Where a board may show painted things they are fetched first, a few more with every board.
+export function start(stage, world) {
+    const arts = picturesFor(world.friend.subject, world.grade), fetched = fetchSome(arts);
+    if (arts.filter(isThere).length >= Math.min(ENOUGH, arts.length)) return deal(stage, world);
+    return Promise.race([fetched, new Promise((go) => { setTimeout(go, WAIT); })]).then(() => { if (stage.isConnected) deal(stage, world); });
+}
+
+function deal(stage, { friend, grade, random, fresh, say, nod, watch, finish, teach }) {
     let first = null; // the card turned first in this turn
     let turns = 0, found = 0, locked = false;
 
@@ -32,7 +43,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch, fi
     probe.className = 'pairs-card open';
     grid.append(probe);
     stage.append(grid);
-    const board = newBoard({ subject: friend.subject, grade, random, fresh, fits: (word) => showFitted(probe, word), closed: closed() });
+    const board = newBoard({ subject: friend.subject, grade, random, fresh, fits: (word) => showFitted(probe, word), closed: closed(), shown: isThere });
     probe.remove();
     grid.style.setProperty('--columns', board.columns);
     const rule = document.createElement('p');
@@ -62,8 +73,9 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch, fi
     function turnUp(button, card) {
         button.classList.remove('closed');
         button.classList.add('open');
-        showFitted(button, card.text);
-        button.setAttribute('aria-label', card.text);
+        if (card.picture) button.replaceChildren(pictureOf(card.picture));
+        else showFitted(button, card.text);
+        button.setAttribute('aria-label', card.picture ? 'Ein Bild' : card.text);
     }
 
     function turnDown(button, index) {

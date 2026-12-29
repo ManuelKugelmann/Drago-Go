@@ -27,7 +27,7 @@ import { skyInside } from '../map/outdoors.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
-import { cellAt, hitLump, isFree, isGround, lumpGone, validLand } from './cells.js';
+import { cellAt, hitLump, isGround, lumpGone, validLand } from './cells.js';
 import { helper } from '../greeter.js';
 import { createCompanion } from './companion.js';
 import { deckRise, freePlace, priceOf, pricesOf, relooked, rowPlan, spanPlan, thingAt, walkerSees, withThing } from './garden.js';
