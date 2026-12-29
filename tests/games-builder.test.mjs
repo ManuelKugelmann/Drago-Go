@@ -310,6 +310,16 @@ test('every grade and every dragon gets a sum for its train that is true, fits i
         if (grade === 1) assert.equal(weight.story, 'count', where);
     }
     for (const story of ['1 count', '2 rows', '2 count', '3 load', '3 rows', '4 load', '6 load']) assert.ok(seen.has(story), story);
+    // from class 5 on the pieces come from the rows of 11 to 19 or weigh 25, 50, 75 kg; from class 6 on some weigh x,5 kg, and the train still comes to a whole number
+    const pieces = (grade, closed = []) => Array.from({ length: 60 }, (_, turn) => weightFor({ subject: 'math', grade, turn, random: seeded(turn), closed, cart: 1 + (turn % 2) }).each);
+    assert.ok(pieces(4).every((each) => each <= 9 || each % 10 === 0));
+    assert.ok(pieces(5).every((each) => (each >= 11 && each <= 19) || [25, 50, 75].includes(each)) && pieces(5).some((each) => each < 20) && pieces(5).some((each) => each >= 25));
+    for (const grade of [6, 9, 13]) {
+        assert.ok(pieces(grade).every((each) => (each >= 11 && each <= 19) || (each % 1 === 0.5 && each <= 9.5)) && pieces(grade).some((each) => each % 1) && pieces(grade).some((each) => each >= 11), `grade ${grade}`);
+        assert.ok(pieces(grade, ['math:decimalTimes']).every((each) => Number.isInteger(each)), 'no comma before the class has had it');
+        const comma = weightFor({ subject: 'math', grade, turn: 0, random: seeded(1), cart: 1 });
+        assert.ok(/ · \d,5\u00a0kg = \d+\u00a0kg$/.test(comma.solved) && /je \d,5\u00a0kg/.test(comma.text) && /· \d,5\u00a0kg = /.test(comma.how) && !/\d\.\d/.test(comma.solved + comma.text + comma.how), `${comma.solved} | ${comma.text} | ${comma.how}`);
+    }
     const words = weightFor({ subject: 'english', grade: 4, turn: 0, random, closed: TOPICS, cart: 1 });
     assert.ok(Object.values(NUMBER_WORDS.english).includes(words.solved.split(' ')[0]) && /^\d+$/.test(words.tag), words.solved);
 });

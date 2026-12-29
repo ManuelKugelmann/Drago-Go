@@ -29,7 +29,7 @@ function tasksOf({ story, unit = '', one: ones, most: greatest = Infinity, empty
         } else {
             for (const empty of empties) for (let count = FEWEST; count <= BED_MOST; count++) {
                 const each = (total - empty) / count;
-                if (each % step === 0 && each >= least && each <= most && empty !== total - empty) found.push({ ...task, wagons: 1, empty, count, each });
+                if ((each - least) % step === 0 && each >= least && each <= most && empty !== total - empty) found.push({ ...task, wagons: 1, empty, count, each }); // from 1,5 in steps of 1: only pieces with a comma
             }
         }
     }
@@ -51,8 +51,8 @@ function dressed(task, how, random) {
         count: () => ({ terms: `${said(task.a)} + ${said(task.b)}`, text: BUILDER_TEXT.weigh.count(task.a, task.b, many), how: plusWhy(task.a, task.b), carried: [heap(task.a), heap(task.b)] }),
         rows: () => ({ terms: `${said(task.wagons)} · ${said(task.each)}`, text: BUILDER_TEXT.weigh.rows(task.wagons, task.each, many), how: BUILDER_TEXT.weighRows(Array(task.wagons).fill(task.each).join(' + '), total), carried: Array.from({ length: task.wagons }, () => heap(task.each)) }),
         load: () => ({
-            terms: `${task.empty}${unit} + ${task.count} · ${task.each}${unit}`, text: BUILDER_TEXT.weigh.load(`${task.empty}${unit}`, task.count, many, `${task.each}${unit}`),
-            how: BUILDER_TEXT.weighHow(task.count, task.each, total - task.empty, task.empty, total, unit), carried: [heap(task.count)],
+            terms: `${task.empty}${unit} + ${task.count} · ${numberText(task.each)}${unit}`, text: BUILDER_TEXT.weigh.load(`${task.empty}${unit}`, task.count, many, `${numberText(task.each)}${unit}`),
+            how: BUILDER_TEXT.weighHow(task.count, numberText(task.each), total - task.empty, task.empty, total, unit), carried: [heap(task.count)],
         }),
     }[story]();
     const plain = { count: `${task.a} + ${task.b}`, rows: `${task.wagons} · ${task.each}`, load: parts.terms }[story];
