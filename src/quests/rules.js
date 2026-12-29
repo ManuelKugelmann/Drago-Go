@@ -95,11 +95,11 @@ export function count(state, event, data, pool) {
     return { state: { ...state, goals, full: state.full || full, fullDays: state.fullDays + (full ? 1 : 0) }, finished, full };
 }
 
-/** What hangs at the camp: [{ id, text, picture, at, count, target, done }]. */
+/** What hangs at the camp: [{ id, text, picture, page, at, count, target, done }]. */
 export function board(state, pool) {
     return state.goals.map((goal) => {
-        const { text, picture, at, target } = pool.find((one) => one.id === goal.id);
-        return { id: goal.id, text, picture, at, count: goal.count, target, done: goal.done };
+        const { text, picture, page, at, target } = pool.find((one) => one.id === goal.id);
+        return { id: goal.id, text, picture, page, at, count: goal.count, target, done: goal.done };
     });
 }
 
@@ -113,6 +113,9 @@ export function lightsOf({ count, target, done }) {
 }
 /** How bright a lantern is, 0 (dark) to 1 (its goal is reached): a goal that is only begun glows, but clearly less. */
 export const glowOf = ({ count, target, done }) => (done ? 1 : Math.min(0.55, 0.55 * (count / target)));
+
+/** How much of a goal's picture has its colours: a goal that is not reached yet always leaves a piece to be coloured. */
+export const colourOf = ({ count, target, done }) => (done ? 1 : Math.min(0.88, count / target));
 
 /** Where the stars stand for the days with all goals, as shares of the sky: the same place every evening, spread evenly, never more than the sky holds. -> [{ x, y, size }] */
 export function starsAt(days, most = 40) {
