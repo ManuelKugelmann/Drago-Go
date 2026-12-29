@@ -17,6 +17,14 @@ const LAST_GRADE = 13;
 const CHOICES = 3;
 
 const inBand = (grade) => (item) => (item.from ?? 1) <= grade && grade <= (item.to ?? LAST_GRADE);
+// The items a kind has for a grade, for `translate` list by list: every single task asks for them, so they are looked for once.
+const bands = new Map();
+function bandOf(kind, grade) {
+    if (!bands.has(kind)) bands.set(kind, new Map());
+    const grades = bands.get(kind);
+    if (!grades.has(grade)) grades.set(grade, kind.lists ? kind.lists.map((list) => list.filter(inBand(grade))) : kind.items.filter(inBand(grade)));
+    return grades.get(grade);
+}
 const filled = (question, item) => question.replace(/\{(\w+)\}/g, (_, field) => item[field]);
 
 // Why the answer is the right one, for whoever has missed the task (task.why).
@@ -63,10 +71,10 @@ function evenly(random, kind, items) {
 }
 
 const SHAPES = {
-    gap: { pool: (kind, grade) => kind.items.filter(inBand(grade)), task: fromForms },
-    pick: { pool: (kind, grade) => kind.items.filter(inBand(grade)), task: fromForms },
+    gap: { pool: bandOf, task: fromForms },
+    pick: { pool: bandOf, task: fromForms },
     sort: {
-        pool: (kind, grade) => kind.items.filter(inBand(grade)),
+        pool: bandOf,
         task(random, kind, items) {
             const item = pick(random, kind.even ? evenly(random, kind, items) : items);
             const question = filled(kind.question, item), why = explained(kind, item, item.group);
@@ -78,13 +86,13 @@ const SHAPES = {
     },
     translate: {
         // a list needs enough words for one right and two wrong answers
-        pool: (kind, grade, isOpen) => kind.lists.map((list) => list.filter((word) => inBand(grade)(word) && isOpen(word))).filter((list) => list.length >= CHOICES),
+        pool: (kind, grade, isOpen) => bandOf(kind, grade).map((list) => (isOpen ? list.filter(isOpen) : list)).filter((list) => list.length >= CHOICES),
         task(random, kind, lists, isAsked) {
             const asked = isAsked ? lists.filter((list) => list.some(isAsked)) : lists, all = shuffled(random, pick(random, asked)), word = isAsked ? all.find(isAsked) : all[0], others = all.filter((one) => one !== word);
             // a word that is right for this one, too, is never a wrong answer
             const task = dealt(random, filled(kind.question, word), word[kind.field], unlike(word, others, kind.field).map((each) => each[kind.field]));
             const shown = task.choices.filter((text) => text !== task.answer).map((text) => `${text} = ${others.find((each) => each[kind.field] === text).de}`);
-            return { ...task, word, why: `${task.answer} = ${word.de}. Die anderen heißen: ${shown.join(', ')}.` };
+            return { ...task, word, why: `${task.answer} = ${word.de}. Die anderen: ${shown.join(', ')}.` };
         },
     },
 };
@@ -99,14 +107,15 @@ export function languageTask(subject, grade, random, closed = [], only = null) {
     const level = subject === MATHS ? null : levelOf(subject, number, only ? [] : closed);
     if (!level) return null;
     const chapterOf = (id, word) => (isWords(id) ? unitId(subject, id, word) : `${subject}:${id}`);
-    const isOpen = (id) => (word) => chapterOf(id, word) === only?.id || !closed.includes(chapterOf(id, word));
+    const isOpen = (id) => (closed.length ? (word) => chapterOf(id, word) === only?.id || !closed.includes(chapterOf(id, word)) : null); // null: every word is
     const isAtIt = (id) => (word) => (only ? chapterOf(id, word) === only.id : closed.includes(AT_IT + chapterOf(id, word)));
     // a kind whose items are all outside this grade is not asked
     const wanted = only ? { [only.kind]: 1 } : level.kinds;
     const pools = new Map(Object.keys(wanted).map((id) => [id, SHAPES[LANGUAGE_KINDS[id].shape].pool(LANGUAGE_KINDS[id], level.past.has(id) ? number - 1 : number, isOpen(id))]));
     const kinds = Object.fromEntries(Object.entries(wanted).filter(([id]) => pools.get(id).length));
     if (!Object.keys(kinds).length) return null;
-    const id = weighted(random, kinds), pool = pools.get(id), atIt = isWords(id) && pool.some((list) => list.some(isAtIt(id))) && (only || random() < HALF);
+    const id = weighted(random, kinds), pool = pools.get(id), isAt = only || closed.some((one) => one.startsWith(AT_IT));
+    const atIt = isWords(id) && isAt && pool.some((list) => list.some(isAtIt(id))) && (only || random() < HALF);
     const { word, ...task } = SHAPES[LANGUAGE_KINDS[id].shape].task(random, LANGUAGE_KINDS[id], pool, atIt ? isAtIt(id) : null);
     return { ...task, chapter: chapterOf(id, word) };
 }
