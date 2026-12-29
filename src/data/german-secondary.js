@@ -212,17 +212,27 @@ export const PASSIVES = [
     { text: 'Die Fehler sollen verbessert ___.', forms: ['werden', 'worden', 'wurden'], rule: 'werdenLast' }, { text: 'Der Weg darf nicht verlassen ___.', forms: ['werden', 'worden', 'wird'], rule: 'werdenLast' },
 ];
 
-const dass = (texts) => texts.map((text) => ({ text, forms: ['dass', 'das', 'daß'] }));
+const dass = (texts) => texts.map((text) => ({ text, forms: text.startsWith('___') ? ['Dass', 'Das', 'Daß'] : ['dass', 'das', 'daß'] }));
 const das = (texts) => texts.map((text) => ({ text, forms: text.startsWith('___') ? ['Das', 'Dass', 'Daß'] : ['das', 'dass', 'daß'] }));
 export const DAS_DASS = [
     ...dass(['Ich weiß, ___ du kommst.', 'Sie hofft, ___ es schneit.', 'Er sagt, ___ er müde ist.', 'Schön, ___ ihr da seid!', 'Ich glaube, ___ sie recht hat.',
         'Es ist klar, ___ wir helfen.', 'Wir sehen, ___ es regnet.', 'Schade, ___ du gehst.', 'Ich denke, ___ es klappt.', 'Er merkt, ___ etwas fehlt.',
         'Pass auf, ___ nichts kippt!', 'Sie ruft, ___ das Essen fertig ist.', 'Ich wünsche mir, ___ du bleibst.', 'Es stimmt, ___ Drachen fliegen.', 'Er verspricht, ___ er anruft.',
-        'Er weiß, ___ sie wartet.', 'Ich hoffe, ___ du gewinnst.', 'Sie sieht, ___ es schneit.', 'Wir glauben, ___ er kommt.', 'Gut, ___ du anrufst.']),
+        'Er weiß, ___ sie wartet.', 'Ich hoffe, ___ du gewinnst.', 'Sie sieht, ___ es schneit.', 'Wir glauben, ___ er kommt.', 'Gut, ___ du anrufst.',
+        'Ich freue mich, ___ du da bist.', 'Er hat gehört, ___ es brennt.', 'Es war so kalt, ___ der See zufror.', 'Sie ist so müde, ___ sie einschläft.',
+        '___ du kommst, freut mich.', '___ er gewonnen hat, weiß ich schon.', 'Er lief so schnell, ___ niemand folgte.', 'Ich bin froh, ___ wir Ferien haben.',
+        'Mama erlaubt, ___ wir länger spielen.', 'Er fürchtet, ___ der Zug weg ist.', 'Dadurch, ___ es regnete, wurde es kühl.', 'Sag ihm, ___ wir warten.',
+        'Kein Wunder, ___ du frierst.', 'Man sieht, ___ du geübt hast.', 'Ich habe vergessen, ___ heute Dienstag ist.', 'Wir wussten nicht, ___ ihr kommt.',
+        'Es ist wichtig, ___ ihr zuhört.', 'Er ging, ohne ___ ich es merkte.']),
     ...das(['___ Haus ist alt.', 'Ich lese ___ Buch.', 'Das Kind, ___ dort spielt, lacht.', '___ habe ich nicht gewusst.', 'Das Tier, ___ ich meine, ist klein.',
         'Wer hat ___ gesagt?', 'Ich mag ___ Lied.', 'Das Auto, ___ dort parkt, ist rot.', '___ ist mein Bruder.', 'Kannst du ___ tragen?',
         'Das Spiel, ___ wir spielen, ist neu.', '___ Wetter ist schön.', 'Ich glaube ___ nicht.', 'Das Pferd, ___ da läuft, ist jung.', 'Zeig mir ___ bitte!',
-        'Gib mir ___ Heft!', '___ Kind lacht.', 'Ich kenne ___ Lied.', 'Das Buch, ___ du liest, ist dick.', 'Wem gehört ___?']),
+        'Gib mir ___ Heft!', '___ Kind lacht.', 'Ich kenne ___ Lied.', 'Das Buch, ___ du liest, ist dick.', 'Wem gehört ___?',
+        'Das Mädchen, ___ singt, ist meine Schwester.', 'Ich nehme ___, was übrig ist.', 'Das Haus, ___ wir gebaut haben, steht noch.', 'Das Geschenk, ___ er bekam, war groß.',
+        'Glaubst du ___ etwa?', 'Ist ___ dein Ernst?', 'Das Tor, ___ offen steht, quietscht.', 'Ein Kind, ___ lacht, ist fröhlich.',
+        '___ stimmt nicht.', '___ Buch habe ich schon gelesen.', 'Ich weiß ___ genau.', 'Das Rätsel, ___ du löst, ist schwer.',
+        'Wir haben ___ Spiel gewonnen.', 'Ein Pferd, ___ müde ist, bleibt stehen.', 'Das Lied, ___ sie singt, kenne ich.', 'Er sagte, ___ sei ihm egal.',
+        'Ich glaube, ___ Wetter wird schön.', 'Er hofft, ___ Eis reicht für alle.']),
 ];
 
 // Reported speech: the Konjunktiv first, then two forms of the Indikativ (never a past form that is also Konjunktiv II).
