@@ -35,7 +35,8 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
         </div>
         <div class="clock-choices"></div>`;
     board.classList.toggle('clock-reckons', round.some(({ ask }) => ask)); // long questions: they get a sheet of one height
-    const $ = (selector) => board.querySelector(selector);
+    const $ = (selector) => board.querySelector(selector), slip = $('.clock-ask');
+    new ResizeObserver(() => fitWords(slip)).observe(slip); // the phone is turned: the slip has another size, its words are fitted to that one
     const way = lights(round.length); // a lamp for every clock
     way.node.classList.add('clock-dots');
     inBubble(way.node); // in the bubble's lower edge
@@ -49,8 +50,8 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
         way.now(current);
         dial = item.mode === 'set' ? item.start : item.time % 720;
         board.classList.toggle('clock-setting', item.mode === 'set');
-        $('.clock-ask').textContent = held(item.ask) ?? (item.mode === 'set' ? `Stelle die Uhr auf: ${item.shown}` : item.shown);
-        fitWords($('.clock-ask')); // where it has a fixed height (held sideways) a long line is written smaller
+        slip.textContent = held(item.ask) ?? (item.mode === 'set' ? `Stelle die Uhr auf: ${item.shown}` : item.shown);
+        fitWords(slip); // where it has a fixed height (held sideways) a long line is written smaller
         $('.clock-choices').replaceChildren(...(item.choices ?? []).map((text) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -65,7 +66,7 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
         why.textContent = '';
         const turn = goOver(face, [0, 30, 60, 90].map((angle) => [0.5 + 0.34 * Math.sin(((dial % 60) * 6 + angle) * (Math.PI / 180)), 0.5 - 0.34 * Math.cos(((dial % 60) * 6 + angle) * (Math.PI / 180))])); // the long hand, a quarter of the way round
         teach.steps(() => (item.mode === 'set' ? [
-            { on: $('.clock-ask'), line: item.ask ? 'Rechne: Welche Uhrzeit kommt heraus?' : 'Auf dem Zettel steht eine Uhrzeit.' },
+            { on: slip, line: item.ask ? 'Rechne: Welche Uhrzeit kommt heraus?' : 'Auf dem Zettel steht eine Uhrzeit.' },
             { on: face, line: 'Dreh den langen Zeiger, bis die Uhr sie zeigt.', way: turn },
             { on: $('.clock-done'), line: 'Stimmt die Uhr? Dann tippe auf Fertig.', way: tapOn($('.clock-done')) },
         ] : [
@@ -93,8 +94,8 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
         else if (!correct && item.mode === 'set') clock.turnTo(item.time % 720);
         way.set(current, correct ? 'lit' : 'low');
         if (correct) { cheer(touched); fly(item.mode === 'set' ? face : touched, way.lamp(current)); nod(); } else again(touched); // after the lamp is lit: the star hides it until it lands
-        $('.clock-ask').textContent = item.answer;
-        fitWords($('.clock-ask'));
+        slip.textContent = item.answer;
+        fitWords(slip);
         why.textContent = correct ? '' : held(miss);
         say(correct ? 'Richtig!' : 'Fast! Tippe, dann geht es weiter.');
         locked = true;

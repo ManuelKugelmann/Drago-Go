@@ -1,13 +1,25 @@
 // Sets a text on a card (Drachen-Paare, Wörter sortieren) and makes it small enough to be read there:
 // no word broken or wider than the card, two lines at most. A sum is read as one thing: it stays on one line as long as the writing
 // stays readable, and is only then broken, before a sign ("750" over "+ 168").
-// Needs the card in the page.
+// Needs the card in the page. A card that gets another size later (the phone is turned) is fitted anew, with the words it shows.
 import { sumParts } from './sum-parts.js';
 
 const SMALLEST = 14; // px: smaller writing is too hard to read for a child in grade 1 or 2
 const STEP = 0.5;
 const LINES = 2;
 const HELD = '\u00a0'; // a space at which nothing is broken
+
+// The cards that show fitted words: card -> { label, words, sum, smallest, wide, high: the size they were fitted for }
+const shown = new WeakMap();
+const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => {
+    for (const { target: card } of entries) {
+        const now = shown.get(card);
+        if (now?.label.parentNode !== card || !card.isConnected) { sizes.unobserve(card); shown.delete(card); continue; } // it shows something else by now, or is gone
+        if (card.clientWidth === now.wide && card.clientHeight === now.high) continue;
+        sized(card, now);
+        Object.assign(now, { wide: card.clientWidth, high: card.clientHeight });
+    }
+}) : null;
 
 /** A single word stays on one line, several words ("Gespräch zu zweit") on two, a sum on one if it can. smallest: px the writing may shrink to. -> does it fit */
 export function showFitted(card, text, smallest = SMALLEST) {
@@ -18,8 +30,16 @@ export function showFitted(card, text, smallest = SMALLEST) {
         return span;
     });
     label.append(...words.flatMap((span, index) => (index ? [' ', span] : [span])));
-    card.style.fontSize = '';
     card.replaceChildren(label);
+    const fits = sized(card, { words, sum, smallest });
+    shown.set(card, { label, words, sum, smallest, wide: card.clientWidth, high: card.clientHeight });
+    sizes?.observe(card);
+    return fits;
+}
+
+// The size of the writing at which those words fit the card as it is now. -> do they fit
+function sized(card, { words, sum, smallest }) {
+    card.style.fontSize = '';
     const edge = getComputedStyle(card), room = () => card.clientWidth - parseFloat(edge.paddingLeft) - parseFloat(edge.paddingRight);
     // a word may hold spaces that do not break ("[vor dem Schlafen]."): then it is as long as a line and has to have room as one.
     // Both widths are counted in whole px: 1 px more is no word too wide, or a card as wide as its word would shrink it for nothing
