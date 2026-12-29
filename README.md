@@ -45,7 +45,7 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 - Aufgaben nach dem bayerischen LehrplanPLUS: Mathe für die Klassen 1–13, dazu Deutsch, Englisch und Italienisch, Lesen mit
   Geschichten und Fragen zu Natur, Technik und Gestein.
 - Aufgaben kommen in Runden, Zahlen werden getippt statt angekreuzt, und falsche Antworten werden erklärt.
-- Schulheft mit den Kapiteln des Schuljahrs: Man sieht, was schon sitzt, und übt gezielt ein Kapitel.
+- Schulheft mit den Kapiteln des Schuljahrs: Man sieht, was schon sitzt, lässt sich ein Kapitel Schritt für Schritt zeigen und übt es gezielt.
 
 **Zu Hause bei den Drachen**
 - Drachenhöhle mit Nestern, Küche, Bücherei, Spielwiese und mehr. Füttern und Aufgaben lösen hält die Drachen gesund; sie wachsen und schlafen nachts.
