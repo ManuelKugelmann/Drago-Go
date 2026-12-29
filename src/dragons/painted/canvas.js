@@ -138,9 +138,17 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
     const cell = (place.height * pixels) / STAND, view = !options.view || options.view === 'halfFront' ? 'side' : options.view;
-    let figure = null, at = 0, instead = null, found = null, dressing = [], dressed = 0, waits = true, figures = null, chests = [], told = null, stride = walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0;
+    let figure = null, at = 0, instead = null, found = null, still = null, dressing = [], dressed = 0, waits = true, figures = null, chests = [], told = null, stride = walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0;
     const flat = (last = true) => Promise.all([paintingsOf(dragon, { pose: cellFor(options), view, cell }), dressingOf(dragon, options.growth)]).then(([paintings, grown]) => { if (figures || (!paintings && !last)) return; found = paintings; dressing = grown; waits = false; });
-    const late = solid && !solid.alone && setTimeout(() => flat(false), STRIP_MS);
+    // For one that rests and is not seen from behind the still picture of its form stands in, and only without one its painting, which looks like another dragon.
+    const meanwhile = async (last = false) => {
+        const pictures = !action && (view === 'side' || view === 'front') ? await ownStill(dragon, options.growth, wayOf(cellFor(options)).in) ?? await standInsOf(dragon, cellFor(options)) : null;
+        if (figures) return;
+        if (!pictures) { await flat(last); return; }
+        still = pictures;
+        waits = false;
+    };
+    const late = solid && !solid.alone && setTimeout(meanwhile, STRIP_MS);
     const paint = (onto, shape, i, marks) => {
         const ctx = onto.getContext('2d');
         ctx.save();
@@ -172,20 +180,21 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
     if (solid) solid().then((made) => {
         clearTimeout(late);
         const shape = made.make({ height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact });
-        if (found && at >= frames) return renew(made, shape);
+        if ((found || still) && at >= frames) return renew(made, shape);
         figures = made;
         figure = shape;
-        [found, dressing, at] = [null, [], 0]; // half of them painted: they begin again
+        [found, still, dressing, at] = [null, null, [], 0]; // half of them painted: they begin again
         if (walk) stride = figure.stride() * place.height;
         waits = false;
         return null;
-    }).catch((error) => { clearTimeout(late); console.warn(error); return found ? null : flat(); });
+    }).catch((error) => { clearTimeout(late); console.warn(error); return found || still ? null : meanwhile(true); });
     else flat();
     const next = () => {
         if (waits) return true;
-        if (!found && !figures) { instead ??= onFail(canvas); return instead(); }
+        if (!found && !figures && !still) { instead ??= onFail(canvas); return instead(); }
         if (at >= frames) { figures?.drop(); figures &&= { drop() {} }; return false; }
         if (dressed < dressing.length) { dressing[dressed++].on(view === 'side' ? 'stand' : view); return true; } // what grows on its head is drawn once, each layer in a turn of its own
+        if (still) figure ??= createStandIn(still, { height: place.height * pixels, growth: options.growth, fills: !!options.compact });
         figure ??= createFigure(found.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts: found.parts, turns: found.turns, dressing });
         paint(canvas, figure, at, chests);
         at += 1;
