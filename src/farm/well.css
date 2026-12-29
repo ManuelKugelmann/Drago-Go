@@ -1,5 +1,5 @@
 /* The yard with the well (well.js): a piece of the farm's hill. Header and bubble: ../market/market.css. Boxes in px come from the scene. */
-.well { background: linear-gradient(#bfe0ee 24%, #a9c46c 34%, #7d9d4b); }
+.well { background: linear-gradient(#cfdcc0 24%, #a9c46c 34%, #7d9d4b); }
 .well-place { position: absolute; inset: 0; width: 100%; height: 100%; }
 .well:not(.deep) > .well-place { opacity: 0; }
 .well-dragon { position: absolute; left: 4%; top: 34%; width: 40%; max-width: 260px; pointer-events: none; }

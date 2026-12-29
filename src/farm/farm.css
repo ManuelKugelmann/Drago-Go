@@ -5,7 +5,7 @@
     inset: 0;
     z-index: 10;
     overflow: hidden;
-    background: linear-gradient(#bfe0ee 24%, #a9c46c 34%, #7d9d4b);
+    background: linear-gradient(#cfdcc0 24%, #a9c46c 34%, #7d9d4b);
     color: var(--ink);
 }
 .farm.deep { background: #a9c46c; }

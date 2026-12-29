@@ -4,6 +4,7 @@ import { GONE_AFTER, pile, shaken } from '../clear/loose.js';
 import { BEDS, CROPS, WEED } from '../data/crops.js';
 import { BUILDS } from '../data/farmBuilds.js';
 import { FIELDS, PATH } from '../data/farmFields.js';
+import { farBehind } from '../data/backdrops.js';
 import { FIELD_PLANTS, WINTER_PLANTS, inWinter } from '../data/farmland.js';
 import { RUBBLE } from '../data/rubble.js';
 import { isWinter } from '../kit/winter.js';
@@ -60,7 +61,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
     const onWhite = isWinter(light) ? blend(light.place, [...light.things, 0], 0.55) : null; // the light on beds and plants: on snow a dark bed is hard to read by night
     const onEarth = { dry: blend(light.place, [...light.things, 0], 0.5), wet: blend(light.place, [...light.things, 0], 0.12) }; // and by night dry earth and wet earth would look the same: what is dry is pale
     let field = null, turf = null, at = null, laidFor = null, drawn = new Map(); // drawn: bed -> keys of its sheets
-    const place = await createHillside(canvas, { light, plants: isWinter(light) ? WINTER_PLANTS : FIELD_PLANTS, arts: [...new Set(arts)], outside: [...Object.values(BUILDS).map(({ art }) => art), WALL.art, EDGE.art, ...tufts], shape, laid, lost });
+    const place = await createHillside(canvas, { light, plants: isWinter(light) ? WINTER_PLANTS : FIELD_PLANTS, arts: [...new Set(arts)], outside: [...Object.values(BUILDS).map(({ art }) => art), WALL.art, EDGE.art, ...tufts], far: farBehind('field'), shape, laid, lost });
     if (!place) return null;
     const { stage, height, picture } = place.land;
     const poured = createPoured({ stage, floor: (bed, x, z) => height(bed.x + x, bed.z + z) + heapAt(bed.high, bed, x, z), can: () => picture('farm/can'), light: light.things });

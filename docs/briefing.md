@@ -28,7 +28,7 @@ To the fifteen questions of the decision page, word for word, and the wishes tha
 | Landscape behind garden, farm and well | "Ja, so einbauen. More dysonsphere, soace stszikn hollpw world with magic sun" | map session | branch `hollow-forest` comes in; the land that closes overhead round a magic sun first as a sample |
 | Composed dragon names | "Nein. 2 parts only, increase variety" | techartist | stays off; new list with names of exactly two parts, shown to the owner first |
 | Heads after reptiles and mammals | "Zapfenzahn, Sandschnauz, Kieselkopf, Kaktuskralle, Plitschling, Flackerschweif, Glitzerfirn, Frostling, Felsenpurzel, Echohorn. The existing were also good. Mix." | techartist | in these ten kinds both heads occur, for newly met dragons; the others stay |
-| Dragon book like an old manuscript | "Ja, ersetzt das alte Buch. More medieval" | map session (`src/book/`), artist for initials and borders | open |
+| Dragon book like an old manuscript | "Ja, ersetzt das alte Buch. More medieval" | techartist (`src/book/`), artist for initials and borders | after the ten heads |
 | Tree house in the forest valley | "Ja, auch für die anderen Täler" | map session (`src/data/works.js`) | open: one large thing for each of the seven others |
 | Landscape in Drachenflug | "Ja, alle Länder so" | artist | at work on the other six |
 | Old and wise dragons | "Ja, einbauen. Horn hair depth issue" | techartist | open |

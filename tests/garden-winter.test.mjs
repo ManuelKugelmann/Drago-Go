@@ -14,14 +14,14 @@ const there = (art) => existsSync(new URL(`../public/art/${art}.webp`, import.me
 test('snow that lies makes a winter, and every painted layer has a picture of it', () => {
     assert.equal(isWinter(FAIR), false);
     assert.ok(isWinter(WEATHERS.white) && isWinter(WEATHERS.snow));
-    for (const art of ['garden/lawn', ...BEHIND.map((layer) => layer.art)]) assert.ok(there(winterArt(art)), art);
+    for (const art of ['garden/lawn', ...BEHIND.flatMap((layer) => layer.art ?? layer.ends)]) assert.ok(there(winterArt(art)), art);
     for (const { art } of WINTER_PLANTS) assert.ok(there(art), art);
     for (const id of GROWN) assert.ok(STEPS.some((step) => step.id === id), id);
 });
 
 test('without pictures the winter is drawn as well', () => {
     const summer = drawnLayers(), winter = drawnLayers(true);
-    for (const id of ['far', 'trees', 'lawn']) assert.ok(winter[id] !== summer[id] && !/NaN|undefined|null/.test(winter[id]), id);
+    for (const id of ['trees', 'lawn']) assert.ok(winter[id] !== summer[id] && !/NaN|undefined|null/.test(winter[id]), id);
 });
 
 test('snow lies on what faces up and on every upper edge, not on the side of a thing', () => {

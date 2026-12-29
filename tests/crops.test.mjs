@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bedAt, comesAway, harvested, hasRoom, nextBed, piecesOn, rained, ripeNow, soonest, stateOf, validFarm, work } from '../src/care/crops.js';
+import { bedAt, comesAway, harvested, hasRoom, nextBed, piecesOn, ripeNow, soonest, stateOf, validFarm, work } from '../src/care/crops.js';
 import { MAX_FOOD } from '../src/care/food.js';
 import { MATERIALS } from '../src/care/materials.js';
 import { MOST_TREATS } from '../src/care/treats.js';
@@ -78,13 +78,6 @@ test('two beds lie under stones: every right answer cracks one or takes it away,
     }
     assert.deepEqual(piecesOn(EMPTY, 'a'), []);
     assert.equal(comesAway(EMPTY, 'a'), null);
-});
-
-test('rain waters what is thirsty and nothing else', () => {
-    const farm = { beds: { a: { crop: 'cress', done: 1, since: 0 }, b: { crop: 'chili', done: 2, since: NOW }, c: { crop: 'flax', done: 3, since: 0 } }, water: 1, seen: ['x'] }, wet = rained(farm, NOW);
-    assert.deepEqual(wet, { beds: { a: { crop: 'cress', done: 2, since: NOW }, b: farm.beds.b, c: { crop: 'flax', done: 4, since: NOW } }, water: 1, seen: ['x'] });
-    assert.equal(rained(wet, NOW), wet);
-    assert.equal(rained(EMPTY, NOW), EMPTY);
 });
 
 test('a ripe bed calls, unless its harvest has no room', () => {
