@@ -41,7 +41,7 @@ export function skin(screen) {
 
 /** What a page has beside its painting and its dragons. root: of a land; page: of bookPages(). -> to be called with every layout and the size of the screen */
 export function dress(root, { category, can }) {
-    const look = BOOK_LEAVES[category], painting = root.querySelector('.book-painting'), border = element('canvas', 'leaf-border'), study = element('canvas', 'leaf-foot'), text = `${can} ${BOOK_LANDS[category].likes}`;
+    const look = BOOK_LEAVES[category], painting = root.querySelector('.book-painting'), border = element('canvas', 'leaf-border'), study = element('canvas', 'leaf-foot'), text = `${can} ${BOOK_LANDS[category].likes.replace(/^\S+/, 'Sie')}`; // "Walddrachen lassen … Sie mögen …"
     const words = element('p', 'leaf-words'), letter = element('span', 'leaf-letter'), seed = hashText(category), art = Promise.all([look.foot, ...look.art].map((name) => unpacked(artPath(name)).catch(() => null)));
     letter.setAttribute('aria-hidden', 'true');
     words.setAttribute('role', 'note');
