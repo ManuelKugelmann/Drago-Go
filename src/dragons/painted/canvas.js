@@ -18,7 +18,7 @@ import { canMorph, createFigure, STAND } from './figure.js';
 import { fitted, fitting, leapIn } from './headroom.js';
 import { bodyOf, gaitOf, hatchlingOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
-import { drawnAtRest, isOwn, isWanted, keepStill, keyOf, ownStill } from './own-stills.js';
+import { drawnAtRest, isOwn, isWanted, keepStill, ownStill } from './own-stills.js';
 import { createStandIn, standInsOf, wayOf } from './stand-in.js';
 import { calmGap, stirs } from './stir.js';
 import { coloursOf, prepareColours, recolours } from './colours.js';
@@ -48,6 +48,7 @@ const STEP_MS = 6; // getting a figure ready takes so much of one picture, or on
 const desk = { at: 0, spent: 0 }; // all dragons share that time: several that come at once are got ready one after the other
 const FORM_MS = 900; // so long an empty place waits for a 3D form: in a new browser its shader has to be made first, and that takes seconds. Then a picture stands in for it
 const OWN_MS = 250, KEEP_MS = 3000; // one of its own does so earlier, for it looks the same; so long it is there before a picture is made for the next visit
+const KEEP_APART = 1500, KEEP_WIDE = 400; // ms between two such pictures, for each takes a moment; px: one that is seen larger than that is kept as it rests here, too, not only standing
 const STRIP_MS = 2500; // so long moving pictures wait for it: then the painting is taken for all of them, as one loop is never of two kinds. When the form is there after all, they are all painted anew and changed in one go
 const PATIENCE_MS = 1500; // so long the painting waits for its parts before it is shown without them
 const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a scene that moves with it, and standing on its own
@@ -69,6 +70,8 @@ const stills = new WeakMap(); // canvas of a still picture -> the promise that i
 export const stillPainted = (canvas) => stills.get(canvas) ?? Promise.resolve();
 const ratioOf = (most) => Math.min(window.devicePixelRatio || 1, most);
 const whenIdle = (run) => (window.requestIdleCallback ?? ((later) => setTimeout(later, 60)))(run);
+let line = Promise.resolve();
+const oneByOne = (run) => { line = line.then(() => new Promise((next) => setTimeout(() => whenIdle(() => run().then(next, next)), KEEP_APART))); };
 const sceneGap = () => (detail('scene') < PLAIN_FROM ? SCENE_GAP : ALONE_GAP);
 
 /** solid: () -> figuresOf() of form/figure.js, where this dragon is to be drawn from its 3D form (solid.alone: no painting shows it as it is); null: from its painting. The same for the two below. */
@@ -392,14 +395,13 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         waits = false;
         show();
     };
-    /** What a picture of its own shows just now, as ownStill() and keepStill() ask for it. */
-    const itself = () => [{ ...dragon, ribbon: current.ribbon ?? dragon.ribbon }, current.growth, wayOf(cellFor(current)).in];
-    /** A picture of it is made for its next visit, unless there is a good one. known: what was found when it came */
-    const keep = (known) => {
-        const [own, growth, way] = itself();
-        if (gone || work || !is?.figures || is.growth !== growth || document.hidden || !isWanted(is.wide, keyOf(own, growth, way), known)) return;
-        keepStill(own, growth, way, drawnAtRest(figure, is, cellFor(current)));
+    /** A picture of it is made for its next visit, unless there is one that shows it as it is. */
+    const keep = async (cell) => {
+        const own = { ...dragon, ribbon: current.ribbon ?? dragon.ribbon }, { growth, fed } = current, way = wayOf(cell).in;
+        if (gone || !(await isWanted(own, growth, way)) || gone || work || !is?.figures || is.growth !== growth || document.hidden) return;
+        await keepStill(own, growth, way, drawnAtRest((height) => is.figures.make({ height, growth, fed }), cell));
     };
+    const keepSoon = () => { for (const cell of new Set(['stand', ...(is?.wide >= KEEP_WIDE ? [cellFor(current)] : [])])) oneByOne(() => keep(cell)); };
     const asPainted = () => Promise.all([partsOf(dragon), dressingOf(dragon, options.growth), cellFor(current) === 'stand' ? null : posesOf(dragon)]).then(([found, grown, sheet]) => {
         if (gone || figures || !solid || !found || !drawer() || (!sheet && cellFor(current) !== 'stand')) return;
         parts = found;
@@ -419,7 +421,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         show();
     };
     if (solid) {
-        const own = isOwn(dragon, current.growth) && itself(), found = own && ownStill(...own); // a promise
+        const own = isOwn(dragon, current.growth), found = own && ownStill(dragon, current.growth, wayOf(cellFor(current)).in); // a promise
         const waiting = [setTimeout(meanwhile, FORM_MS), own && setTimeout(async () => { const pictures = await found; if (pictures) standsIn(pictures); }, OWN_MS)];
         solid().then((made) => {
             waiting.forEach(clearTimeout);
@@ -430,7 +432,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
             waits = false;
             show();
             made.warm().catch(() => {});
-            if (own) setTimeout(async () => { const known = await found; whenIdle(() => keep(known)); }, KEEP_MS);
+            if (own) setTimeout(keepSoon, KEEP_MS);
         }).catch((error) => { waiting.forEach(clearTimeout); console.warn(error); without(); });
     } else flat();
 
