@@ -1,4 +1,5 @@
 // Where in its head a dragon has its eyes, as animals have them: a hunter looks ahead with both, one that is hunted looks to its sides. Most look half ahead, so that a child is looked at with both: that is the friendliest.
+import { headShapeOf } from './dragonHeadShapes.js';
 
 /** How far they look to the side, degrees from straight ahead. As painted: 38. */
 export const EYE_SEATS = { hunter: 27, keen: 33, watchful: 41, grazer: 52 };
@@ -18,4 +19,9 @@ const KIND_DOMES = { sandschnauz: 'raised', kaktuskralle: 'raised', wellenwusel:
 
 const oneOf = (all, name, plain) => (Object.hasOwn(all, name ?? '') ? all[name] : plain);
 /** -> { side: degrees, dome: [higher, up, out] } */
-export const eyeSeatOf = ({ species, look }) => ({ side: oneOf(EYE_SEATS, look?.eyeSeat ?? KIND_SEATS[species], EYE_SEATS.keen), dome: oneOf(EYE_DOMES, look?.eyeDome ?? KIND_DOMES[species], EYE_DOMES.flat) });
+export function eyeSeatOf({ species, look }) {
+    const shape = headShapeOf(look), side = oneOf(EYE_SEATS, look?.eyeSeat ?? KIND_SEATS[species], EYE_SEATS.keen), dome = oneOf(EYE_DOMES, look?.eyeDome ?? KIND_DOMES[species], EYE_DOMES.flat);
+    if (!shape) return { side, dome };
+    const nearer = (own, animal) => own + (animal - own) * shape.much; // the rest is that of its kind
+    return { side: look.eyeSeat ? side : nearer(side, EYE_SEATS[shape.seat]), dome: look.eyeDome ? dome : dome.map((own, i) => nearer(own, EYE_DOMES[shape.dome][i])) };
+}

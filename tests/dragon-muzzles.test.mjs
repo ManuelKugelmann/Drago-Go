@@ -19,7 +19,7 @@ test('muzzles: ahead of its eyes only, and nothing is turned over', () => {
         const place = muzzleOf(rig, surface), { from, long, lip } = place, eye = rig.sockets.eyeL.at;
         assert.ok(long > 0.05 && long < 0.25 && lip < eye[1] && lip > eye[1] - 0.17, `${kind}: ${JSON.stringify(place)}`);
         for (const snout of Object.keys(SNOUTS)) {
-            const put = muzzled({ snout }, place), told = `${kind} ${snout}`;
+            const put = muzzled({ look: { snout } }, place), told = `${kind} ${snout}`;
             assert.deepEqual(moved(put, eye), eye, told);
             assert.deepEqual(moved(put, [from + long, lip - 0.3, 0.02]), [from + long, lip - 0.3, 0.02], `${told}: its breast`);
             let before = -Infinity;
@@ -37,24 +37,24 @@ test('muzzles: ahead of its eyes only, and nothing is turned over', () => {
 
 test('muzzles: no two of them have the same profile, and a small one has less of it', () => {
     const { rig, surface } = forms.frostling, place = muzzleOf(rig, surface), points = [0.3, 0.6, 1].flatMap((u) => [[u, 0.05, 0, 0], [u, 0, 0.05, 0], [u, -0.04, 0, 1]]);
-    const profile = (snout, growth = 1) => { const put = muzzled({ snout }, place, growth); return points.flatMap(([u, y, z, jaw]) => { const out = [0, 0, 0]; put(place.from + u * place.long, place.lip + y, z, jaw, out); return out; }); };
+    const profile = (snout, growth = 1) => { const put = muzzled({ look: { snout } }, place, growth); return points.flatMap(([u, y, z, jaw]) => { const out = [0, 0, 0]; put(place.from + u * place.long, place.lip + y, z, jaw, out); return out; }); };
     const size = (list) => Math.hypot(...list), names = Object.keys(SNOUTS);
     names.forEach((one, i) => names.slice(i + 1).forEach((two) => { const a = profile(one), b = profile(two); assert.ok(size(a.map((value, k) => value - b[k])) > 0.018, `${one} and ${two}: ${size(a.map((value, k) => value - b[k]))}`); }));
     for (const name of names) assert.ok(size(profile(name, 0)) < size(profile(name)), name);
-    assert.equal(muzzled({}, place), null);
-    assert.equal(muzzled({ snout: 'toString' }, place), null);
+    assert.equal(muzzled({ look: {} }, place), null);
+    assert.equal(muzzled({ look: { snout: 'toString' } }, place), null);
 });
 
 test('muzzles: a kind whose own snout runs out narrow has a blunter nose, a hatchling more of it; another snout takes its place', () => {
     for (const [kind, much] of Object.entries(BLUNT.kinds)) {
         assert.ok(forms[kind] && much > 0 && much <= 1, kind);
-        const { rig, surface } = forms[kind], place = muzzleOf(rig, surface), nose = [place.from + place.long * 0.95, place.lip, 0.03], broader = (growth) => moved(muzzled({}, place, growth, kind), nose)[2] - nose[2];
+        const { rig, surface } = forms[kind], place = muzzleOf(rig, surface), nose = [place.from + place.long * 0.95, place.lip, 0.03], broader = (growth) => moved(muzzled({ species: kind }, place, growth), nose)[2] - nose[2];
         assert.ok(broader(0) > broader(1) && broader(1) > 0 && broader(0) < 0.02, `${kind}: ${broader(0)} ${broader(1)}`);
-        const put = muzzled({}, place, 0, kind), ahead = (high, jaw) => moved(put, [place.from + place.long, place.lip + high, 0.02], jaw)[0];
+        const put = muzzled({ species: kind }, place, 0), ahead = (high, jaw) => moved(put, [place.from + place.long, place.lip + high, 0.02], jaw)[0];
         assert.ok(ahead(0.05, 0) > ahead(0, 0) && ahead(0, 1) > ahead(-0.05, 1) && Math.abs(ahead(0, 0) - ahead(0, 1)) < 1e-9, `${kind}: its nose lies ahead of its chin, its lips on each other`);
-        assert.deepEqual(moved(muzzled({ snout: 'fox' }, place, 1, kind), nose), moved(muzzled({ snout: 'fox' }, place), nose), kind);
+        assert.deepEqual(moved(muzzled({ species: kind, look: { snout: 'fox' } }, place), nose), moved(muzzled({ look: { snout: 'fox' } }, place), nose), kind);
     }
-    assert.equal(muzzled({}, muzzleOf(forms.felsenpurzel.rig, forms.felsenpurzel.surface), 1, 'felsenpurzel'), null);
+    assert.equal(muzzled({ species: 'felsenpurzel' }, muzzleOf(forms.felsenpurzel.rig, forms.felsenpurzel.surface)), null);
 });
 
 test('muzzles: every kind has its nostrils on the skin of its nose, ahead, over its lips, one on each side', () => {
