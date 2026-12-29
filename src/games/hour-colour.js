@@ -1,4 +1,5 @@
 // The colour of a moving part of the scenery (water, a strip of sky) in the light of the hour; the still layers are multiplied as pictures (hour.js). Pure.
+import { blend } from '../map/three/sunlit.js';
 
 /** A colour (#rrggbb) of the scenery in that light. light: [r, g, b, faded] of hourOf, null by day. */
 export function hexInHour(hex, light) {
@@ -9,5 +10,5 @@ export function hexInHour(hex, light) {
 
 const QUICK = 1.25, MOST = 0.85; // so much lighter is the night of a game that needs quick eyes, and no part of it lighter than this: a night that glows by itself stays as it is
 
-/** The light of a game in which things come fast (a flight, a river of sparks): its night is a little lighter, so the way is still read at speed. time: 'day' | 'dusk' | 'night'. */
-export const forQuickEyes = (light, time) => (light && time === 'night' ? [...[0, 1, 2].map((i) => Math.max(light[i], Math.min(MOST, light[i] * QUICK))), light[3] ?? 0] : light);
+/** The light of a game in which things come fast (a flight, a river of sparks): its night is a little lighter, so the way is still read at speed. light, time: of hour.js. */
+export const forQuickEyes = (light, time) => light && blend(time, (name) => (name === 'night' ? [...[0, 1, 2].map((i) => Math.max(light[i], Math.min(MOST, light[i] * QUICK))), light[3] ?? 0] : light));

@@ -1,6 +1,7 @@
 // "Steinschatz": the pit as one painting behind the whole game. Above the ground the land of the start screen at this hour, with the hill the dragon
 // stands on; below it the layers over the whole width, lit from the upper left, with stones that stick out of the walls. Painted once for a round and a size.
 import { artPath } from '../../art.js';
+import { nameOf } from '../../map/three/sunlit.js';
 import { inHour } from '../hour.js';
 import { sharpnessOf } from '../zoom.js';
 
@@ -157,7 +158,7 @@ function land(ctx, { width, ground, top }, far, near) {
  * layers: [{ id, from }], from: the share of the depth it begins at. time, hour: of the shell. Through when it is painted.
  */
 export async function paintPit(canvas, place, layers, { time = 'day', hour = null, most = 2 } = {}) {
-    const look = TIMES[time], names = [...layers.map(({ id }) => [id, `dig/${id}`]), ['stone', 'encounter/rock'], ['grass', 'encounter/grass']];
+    const look = TIMES[nameOf(time)], names = [...layers.map(({ id }) => [id, `dig/${id}`]), ['stone', 'encounter/rock'], ['grass', 'encounter/grass']];
     const [far, near, ...rest] = await Promise.all([`deep/${look}-behind`, `deep/${look}-near`, ...names.map(([, name]) => name)].map(picture));
     const size = { ...place, layers, ratio: sharpnessOf(canvas, most) }, cut = sheet(size);
     wall(cut.ctx, size, new Map(names.map(([key], i) => [key, rest[i]])));

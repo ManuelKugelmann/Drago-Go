@@ -35,6 +35,8 @@ test('a morning is an evening that goes back', () => {
 test('at day, dusk and night there is just what is written for them; between them numbers glide', () => {
     NAMES.forEach((name, dark) => {
         assert.equal(nameOf(dark), name);
+        assert.equal(nameOf(name), name);
+        assert.equal(blend(name, (one) => LIGHTS[one]), LIGHTS[name], 'a name is as good as its number');
         assert.equal(blend(dark, (one) => LIGHTS[one]), LIGHTS[name]);
         for (const id of Object.keys(PLACES)) assert.deepEqual(blend(dark, (one) => lightOf(id, one)), lightOf(id, name));
     });

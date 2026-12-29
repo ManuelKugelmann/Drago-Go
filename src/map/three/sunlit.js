@@ -17,8 +17,8 @@ export function darkAt(at) {
     return Math.round((share(HIGH, GOLDEN[0], height) + share(GOLDEN[1], DEEP, height)) * STEPS) / STEPS;
 }
 
-/** -> 'day', 'dusk' or 'night', whichever is nearer: for all that can only be one of them (words, paintings, who is awake) */
-export const nameOf = (dark) => NAMES[Math.min(2, Math.floor(dark + 0.5))];
+/** dark: of darkAt(), or one of the three names, as in all functions that light something. -> 'day', 'dusk' or 'night', whichever is nearer: for all that can only be one of them (words, paintings, who is awake) */
+export const nameOf = (dark) => (typeof dark === 'string' ? dark : NAMES[Math.min(2, Math.floor(dark + 0.5))]);
 
 const numbers = (value) => Array.isArray(value) && value.every((one) => typeof one === 'number');
 
@@ -39,8 +39,9 @@ export function mix(from, to, share) {
     return share < 0.5 ? from : to;
 }
 
-/** dark: of darkAt(). byName(name) -> what there is at 'day', 'dusk' and 'night'. -> just that at each of the three, and what lies between two of them elsewhere */
+/** dark: of darkAt(), or one of the three names. byName(name) -> what there is at 'day', 'dusk' and 'night'. -> just that at each of the three, and what lies between two of them elsewhere */
 export function blend(dark, byName) {
+    if (typeof dark === 'string') return byName(dark);
     const first = Math.min(2, Math.floor(dark)), beyond = dark - first;
     return beyond ? mix(byName(NAMES[first]), byName(NAMES[first + 1]), beyond) : byName(NAMES[first]);
 }
