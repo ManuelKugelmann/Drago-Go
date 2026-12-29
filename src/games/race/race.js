@@ -3,6 +3,7 @@
 import './race.css';
 import { lights } from '../../kit/lights.js';
 import { createGates, gateAgain, gatesAcross, isWon, levelFor, signText } from './rules.js';
+import { grouped } from '../../tasks/question.js';
 import { createRun, advance, board, place } from './sim.js';
 import { allPainted, ownHere, createScene, resizeScene, drawScene, react, easeQuality, EASED, LEAST, QUESTION, questionTall } from './scene.js';
 import { attachInput } from './input.js';
@@ -91,7 +92,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             shown = key;
             question.classList.toggle('right', now?.result?.right === true);
             question.classList.toggle('wrong', now?.result?.right === false);
-            question.textContent = !now ? 'Ab ins Ziel!' : !now.result ? signText(now.gate.question, questionTall(root.clientWidth, root.clientHeight) >= QUESTION.tall) : now.result.right ? `Ja! ${now.gate.answer}` : `Richtig ist: ${now.gate.answer}`;
+            question.textContent = !now ? 'Ab ins Ziel!' : !now.result ? signText(now.gate.question, questionTall(root.clientWidth, root.clientHeight) >= QUESTION.tall, now.gate.chapter) : `${now.result.right ? 'Ja!' : 'Richtig ist:'} ${grouped(now.gate, now.gate.answer)}`;
             for (const size of LETTERS) { question.style.fontSize = `${size}px`; if (question.scrollHeight <= question.clientHeight && question.scrollWidth <= question.clientWidth) break; }
             measure();
             way.now(now && !now.result ? now.index : -1);

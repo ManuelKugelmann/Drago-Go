@@ -411,3 +411,9 @@ test('a gate keeps its task as the engine made it, so a miss can tell practice t
     }
     assert.ok(rules > 0, 'language tasks bring their rule along');
 });
+
+test('the sign writes a maths question as the task sheet does: a gap from a thousand on', () => {
+    assert.equal(signText('850 + ? = 1000', true, 'math:plus'), '850 + ? = 1\u00a0000');
+    assert.equal(signText('Wann war das?  Im Jahr 1989 ___ die Mauer.', false, 'german:verbs'), signText('Wann war das?  Im Jahr 1989 ___ die Mauer.', false));
+    assert.doesNotMatch(signText('Wann war das?  Im Jahr 1989 ___ die Mauer.', false), /1\u00a0989/);
+});

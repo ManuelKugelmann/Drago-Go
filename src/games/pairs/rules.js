@@ -58,7 +58,7 @@ function mathsPairs(random, grade, count, closed, fresh) {
         if (task.input !== 'number' || task.question.length > LONGEST_TERM || task.answer.length > LONGEST_RESULT) continue;
         if (found.has(task.answer) || terms.has(task.question) || (tries < 100 && lately.has(task.question))) continue;
         terms.add(task.question);
-        found.set(task.answer, pairOf(task.question, task.answer, task.answer, task.why ? whyText(task) : null));
+        found.set(task.answer, { ...pairOf(task.question, task.answer, task.answer, task.why ? whyText(task) : null), chapter: task.chapter });
     }
     fresh.saw(terms);
     return [...found.values()];
@@ -166,7 +166,7 @@ function roundFor(subject, grade, random, fresh, count, fits, closed, shown, dra
 
 /**
  * One board. -> { prompt, same: { ask, answer }: what to say when two cards of that side were turned, columns,
- * pairs: how many, limit: turns within which it counts as won, cards: [{ text, picture?, seen?, side: 'ask' | 'answer', value, why? }] } with the
+ * pairs: how many, limit: turns within which it counts as won, cards: [{ text, picture?, seen?, side: 'ask' | 'answer', value, why?, chapter?: of a maths task, whose numbers are shown with tasks/question.js grouped }] } with the
  * cards already shuffled; a card with a picture (a painting under public/art/) or with something `seen` (a drawing, kit/seen.js) has no words. closed (optional): maths topics of this grade the class has not had yet – they stay off the cards.
  * fits(word): whether a word can be read on a card of this board; the others are left off. shown(picture): whether that painting can be shown;
  * without enough of them there is no board of pictures. drawn: the caller draws what a card has `seen`; without it no maths board asks for that.
@@ -175,9 +175,9 @@ export function newBoard({ subject, grade, random, fresh = createFresh(), fits =
     const number = Math.round(Number(grade)) || 1;
     const size = number >= LARGE_FROM_GRADE ? LARGE : SMALL;
     const { prompt, same, pairs, grouped = false } = roundFor(subject, number, random, fresh, size.pairs, fits, closed, shown, drawn);
-    const cards = pairs.flatMap((pair) => [
-        { text: pair.ask, ...(pair.picture ? { picture: pair.picture } : {}), ...(pair.seen ? { seen: pair.seen } : {}), side: 'ask', value: pair.value, why: pair.why },
-        { text: pair.answer, side: 'answer', value: pair.value },
+    const cards = pairs.flatMap(({ chapter, ...pair }) => [
+        { text: pair.ask, ...(pair.picture ? { picture: pair.picture } : {}), ...(pair.seen ? { seen: pair.seen } : {}), side: 'ask', value: pair.value, why: pair.why, ...(chapter ? { chapter } : {}) },
+        { text: pair.answer, side: 'answer', value: pair.value, ...(chapter ? { chapter } : {}) },
     ]);
     const limit = Math.floor(pairs.length * (grouped ? TURNS_PER_PAIR_GROUPED : TURNS_PER_PAIR));
     return { prompt, same, columns: pairs.length === LARGE.pairs ? LARGE.columns : SMALL.columns, pairs: pairs.length, limit, cards: shuffled(random, cards) };

@@ -6,8 +6,8 @@ const HELD = '\u00a0'; // a space where no line ends
 const kept = (text) => text.replace(/(\d)-(?=mal )/g, '$1\u2011').replace(/(^|[^\p{L}\d])([nxyz])-(?=\p{Lu})/gu, '$1$2\u2011').replace(/f′(?=\()/g, 'f′\u2060').replace(/\|(?=\u00a0)/g, '|\u2060').replace(/(^|[^\p{L}\d])([cktxy]) = (?=−?\d)/gu, `$1$2${HELD}=${HELD}`).replace(/\([\dxp²³ +·:−]{3,12}\)/g, (bracket) => bracket.replaceAll(' ', HELD))
     .replace(/(\p{L}) ([-+·:−]) (?=\d)/gu, `$1 $2${HELD}`).replace(/(\d) (?=\p{Lu}\p{Ll}{2,11}(?!\p{L}))/gu, `$1${HELD}`);
 
-/** In maths tasks a number has a gap from a thousand on ("3 405"), as in notation.js; elsewhere it may be a year. */
-const grouped = (task, text) => (task.chapter?.startsWith('math:') ? text.replace(/(^|[^\d,.])(\d{4,})(?!\d)/g, (_, before, digits) => before + whole(Number(digits))) : text);
+/** In maths tasks a number has a gap from a thousand on ("3 405"), as in notation.js; elsewhere it may be a year. task: anything with the task's `chapter`, a gate or a stone of a game, too. */
+export const grouped = (task, text) => (task.chapter?.startsWith('math:') ? text.replace(/(^|[^\d,.])(\d{4,})(?!\d)/g, (_, before, digits) => before + whole(Number(digits))) : text);
 
 /** A sum as it is asked: with " = ?" behind it, unless it has its question mark inside ("37 + ? = 100"). */
 export const asked = (sum) => (sum.includes('?') ? sum : `${sum} = ?`);

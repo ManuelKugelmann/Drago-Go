@@ -14,10 +14,10 @@ import { howMany, MOST } from '../how-many.js';
  * A gate's question as it is written on the sign over the boards. What is asked and the sentence it is about (two spaces between them in the data) have a
  * line each where the sign has room for two; on a low sign what is asked is left out where the sentence has a gap, which says it by itself.
  */
-export function signText(question, twoLines) {
+export function signText(question, twoLines, chapter) {
     const parts = question.split(/ {2,}/);
-    if (twoLines || parts.length < 2) return questionText({ input: 'choice', question });
-    return questionText({ input: 'choice', question: parts.at(-1).includes('___') ? parts.at(-1) : parts.join(' ') });
+    if (twoLines || parts.length < 2) return questionText({ input: 'choice', question, chapter });
+    return questionText({ input: 'choice', question: parts.at(-1).includes('___') ? parts.at(-1) : parts.join(' '), chapter });
 }
 
 /** A gate's board holds two lines of this many characters; longer answers are not asked here. */

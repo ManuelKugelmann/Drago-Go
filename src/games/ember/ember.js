@@ -8,6 +8,7 @@ import { closed, practice } from '../../storage/learned.js';
 import { dayOf } from '../../quests/rules.js';
 import { emit } from '../../events.js';
 import { pick } from '../../tasks/chance.js';
+import { grouped } from '../../tasks/question.js';
 import { showFitted } from '../fit.js';
 import { MOST } from '../how-many.js';
 import { ASKED, advance, createRound, sluiceX, steer } from './sim.js';
@@ -116,7 +117,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         for (const side of SIDES) ask.style[side] = `${layout.beam[side]}px`;
         const standing = (round.gates ?? round.shown)?.texts;
         if (standing) placeGates(standing.length, (round.gates ?? round.shown).lane);
-        if (round.gates) round.gates.texts.forEach((text, i) => writeSign(gates[i], text));
+        if (round.gates) round.gates.texts.forEach((text, i) => writeSign(gates[i], grouped(round.gates, text)));
     }
     /** Puts `many` gates into the row, around the opening in `lane`. */
     function placeGates(many, lane) {
@@ -159,7 +160,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     }
     const TELL = {
         gates() {
-            const { question, texts } = round.gates;
+            const question = grouped(round.gates, round.gates.question), texts = round.gates.texts.map((text) => grouped(round.gates, text)); // as the task sheet writes them: "1 000"
             ask.hidden = false;
             ask.className = question.length > LONG_QUESTION ? 'ember-ask long' : 'ember-ask';
             showFitted(ask, question.replace('  ', ' ')); // what is asked, and the line with the gap
@@ -197,13 +198,13 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             closeGates();
             gates[picked].classList.add('wrong');
             gates[round.shown.right].classList.add('answer');
-            say(why ? [EMBER_TEXT.why(why), why] : EMBER_TEXT.wrong(solution)); // the reason alone where the bubble is small
+            say(why ? [EMBER_TEXT.why(why), why] : EMBER_TEXT.wrong(grouped({ chapter }, solution))); // the reason alone where the bubble is small
             emit('gate:wrong');
         },
-        skipped({ solution, why }) {
+        skipped({ solution, why, chapter }) {
             closeGates();
             gates[round.shown.right].classList.add('answer');
-            say(EMBER_TEXT.skipped(why ?? solution));
+            say(EMBER_TEXT.skipped(why ?? grouped({ chapter }, solution)));
         },
         cloud() {
             cloudCaught = false;
