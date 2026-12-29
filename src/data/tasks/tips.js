@@ -1,4 +1,4 @@
-// Which step of its lesson (data/lessons.js) helps with a missed task: the first line that fits "question | answer". A kind that is not here is told its steps in turn;
+// Which step of its lesson (data/lessons.js) helps with a missed task: the first line that fits "question | answer", before it what is drawn ("bars 10: question | answer": kind and step of `seen`). A kind that is not here is told its steps in turn;
 // where none of its lines fits, no step is told (tasks/practice.js).
 const ELSE = /^/;
 const BEGINS = 'weil|dass|wenn|obwohl|ob|als|da|damit|bis|während|bevor|nachdem|sobald|solange|falls|sodass|seit|indem|wer|wie|wann|wo|warum'; // a clause
@@ -21,6 +21,7 @@ export const FITTING_STEPS = {
     seenShapes: [[/Körper/, 1], [ELSE, 0]],
     mirrors: [[/achsen/, 1], [ELSE, 0]],
     unitSquares: [[/Hölzchen/, 1], [ELSE, 0]],
+    tallies: [[/^bars 1:/, 1], [/^bars/, 2], [ELSE, 0]],
     cubes: [[/oben|vorne/, 0], [/Block/, 2], [ELSE, 1]],
     cubeNet: [[/blauen/, 1], [/\| Quader/, 2], [ELSE, 0]],
     enlarged: [[/1:2/, 1], [ELSE, 0]],

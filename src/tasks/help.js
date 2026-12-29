@@ -15,7 +15,10 @@ export function givesAway(line, answer) {
 }
 
 /** The number of the step that helps with this task, or undefined: none does. */
-export const fittingStep = (kind, { question, answer }) => FITTING_STEPS[kind].find(([says]) => says.test(`${question} | ${answer}`))?.[1];
+export const fittingStep = (kind, { question, answer, seen }) => {
+    const asks = `${seen ? `${[seen.kind, seen.step].filter(Boolean).join(' ')}: ` : ''}${question} | ${answer}`;
+    return FITTING_STEPS[kind].find(([says]) => says.test(asks))?.[1];
+};
 
 /** What helps whoever has missed this maths task once: its own line (task.hint, or that of its kind), a step of its lesson, or how one begins; null where all of them name the answer. */
 export function stepHelp(kind, task) {
