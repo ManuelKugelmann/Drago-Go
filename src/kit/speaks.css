@@ -1,4 +1,4 @@
 /* Words that somebody says, in a balloon drawn with ink (balloon.js). The words' own box has no edge and no ground then; the tail it had (::after) is not seen, but says where the new one goes. */
-.speaks.speaks { isolation: isolate; overflow: visible; border-color: transparent; background: none; box-shadow: none; }
+.speaks.speaks { isolation: isolate; overflow: visible; border-color: transparent; background: none; box-shadow: none; font-variant-numeric: lining-nums; } /* figures as high as letters: they are read as numbers */
 .speaks.speaks::after { visibility: hidden; }
 .speaks > .balloon { position: absolute; z-index: -1; inset: calc(-1 * var(--line)); overflow: visible; pointer-events: none; }

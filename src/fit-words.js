@@ -13,22 +13,37 @@ function writingGrows() {
     return share >= 1 ? share : 1;
 }
 
-/** bubble: the element with the words in it, its size set by css. Measured is the writing itself against the room inside its edge. */
+/** What is written in a bubble: a range round its words, without the balloon that may be drawn behind them (kit/speaks.js, always the last thing in it). */
+export function writingIn(bubble) {
+    const ink = document.createRange(), drawn = bubble.querySelector(':scope > .balloon');
+    ink.selectNodeContents(bubble);
+    if (drawn) ink.setEndBefore(drawn);
+    return ink;
+}
+
+/** bubble: the element with the words in it, its size set by css. Measured is the writing itself against the room inside its edge.
+ * Words that find no room even small get data-narrow: the style sheet may set them in a narrower typeface then. */
 export function fitWords(bubble) {
     bubble.style.fontSize = '';
+    bubble.removeAttribute('data-narrow');
     if (!bubble.textContent || !bubble.offsetHeight) return;
     grown ||= writingGrows();
-    const ink = document.createRange();
-    ink.selectNodeContents(bubble);
-    const style = getComputedStyle(bubble), least = (window.innerWidth > 300 ? SMALLEST : TIGHT) / grown;
+    const ink = writingIn(bubble), style = getComputedStyle(bubble), least = (window.innerWidth > 300 ? SMALLEST : TIGHT) / grown;
     const high = () => (bubble.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) / bubble.offsetHeight;
     const wide = () => (bubble.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / bubble.offsetWidth;
     const fits = () => {
         const written = ink.getBoundingClientRect(), room = bubble.getBoundingClientRect();
         return written.height <= room.height * high() + 0.5 && written.width <= room.width * wide() + 0.5;
     };
-    for (let size = parseFloat(style.fontSize); !fits() && size > least;) {
-        size = Math.max(least, size - 0.5);
-        bubble.style.fontSize = `${size}px`;
-    }
+    const shrink = (to) => {
+        for (let size = parseFloat(style.fontSize); !fits() && size > to;) {
+            size = Math.max(to, size - 0.5);
+            bubble.style.fontSize = `${size}px`;
+        }
+        return fits();
+    };
+    if (shrink(Math.max(least, SMALLEST / grown))) return;
+    bubble.style.fontSize = '';
+    bubble.setAttribute('data-narrow', '');
+    shrink(least);
 }

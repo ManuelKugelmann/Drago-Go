@@ -4,7 +4,6 @@
 // Nothing happens unseen: a wrong way is named, then rolls back cell by cell; after the last try a right way is
 // drawn cell by cell.
 import './path.css';
-import '../../kit/weighed.css';
 import { LEG } from '../../data/legs.js';
 import { emit } from '../../events.js';
 import { fitWords } from '../../fit-words.js';
@@ -33,12 +32,12 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
     screen.className = 'path';
     screen.innerHTML = `
         <span class="path-dots" role="img"></span>
-        <div class="path-goal sheet weighed">
+        <div class="path-goal sheet">
             <p class="path-ask"></p>
             <p class="path-now"><span class="path-count"><b></b><i></i></span><span class="path-sum"><span>Jetzt: <b></b></span><span>·</span><span>Du brauchst: <i></i></span></span></p>
         </div>
         <div class="path-board"><svg class="path-line" aria-hidden="true"><path class="path-next" fill="none"/><polyline fill="none"/></svg></div>
-        <p class="path-why sheet weighed" aria-live="polite"></p>
+        <p class="path-why sheet" aria-live="polite"></p>
         <button type="button" class="secondary path-again act">Von vorn</button>`;
     const $ = (selector) => screen.querySelector(selector);
     const tried = lights(many * TRIES, TRIES); // a string for every board, a lamp for every try

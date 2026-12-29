@@ -8,6 +8,7 @@
     --accent-text: #2a1a00;
     /* what lies on a painting: paper with dark words */
     --paper: #fff6e2;
+    --boxed: inset 0 0 0 2px #33211a, 1px 1.5px 0 #33211a; /* box-shadow of a box of paper: its line of ink, which takes no room */
     --ink: #3a2418;
     --cast: rgb(48 33 22 / 0.42); /* the shadow a wooden sign throws: warm, a cool one looks lilac against a bright sky */
     --soft-ink: #6f5238;
@@ -18,7 +19,6 @@
     /* painted frames (public/art/kit/, made by scripts/cut-kit.py) for `border-image`: where in the picture its corners
        end / how large they are shown / how far they reach over the box, whose own ground must not show outside the edge.
        They lie over the plain box, which stays as it is where a picture is missing. */
-    --frame-paper: url(/art/kit/paper.webp) 60 fill / 22px / 2px;
     --frame-board: url(/art/kit/board.webp) 60 fill / 26px / 2px;
     --frame-main: url(/art/kit/main.webp) 60 fill / 20px / 2px;
     --frame-main-good: url(/art/kit/main-good.webp) 60 fill / 20px / 2px;
@@ -30,10 +30,8 @@
     --frame-key-blue: url(/art/kit/key-blue.webp) 60 fill / 18px / 2px;
     --frame-back: url(/art/kit/back.webp) 60 fill / 18px / 2px;
     --frame-sign: url(/art/kit/sign.webp) 34 40 40 60 fill / 17px 20px 20px 30px / 2px;
-    --frame-sign-good: url(/art/kit/sign-good.webp) 34 40 40 60 fill / 17px 20px 20px 30px / 2px;
-    --frame-sign-dim: url(/art/kit/sign-dim.webp) 34 40 40 60 fill / 17px 20px 20px 30px / 2px;
     /* the tone of each where its pieces meet, for the ground of the box that wears it: on a screen with odd pixels it shows through there as a hairline */
-    --under-paper: #f3e6c8; --under-main: #deb16a; --under-main-good: #b2b971; --under-plain: #ddccad; --under-key: #e9d9b8; --under-key-pick: #ecc276; --under-key-good: #b8c380; --under-key-dim: #bcb09f; --under-key-blue: #bacbca;
+    --under-main: #deb16a; --under-main-good: #b2b971; --under-plain: #ddccad; --under-key: #e9d9b8; --under-key-pick: #ecc276; --under-key-good: #b8c380; --under-key-dim: #bcb09f; --under-key-blue: #bacbca;
     /* a small one, on it what stands above it is called */
     --frame-label: url(/art/kit/sign.webp) 34 40 40 60 fill / 8px 10px 10px 14px / 3px 2px 2px;
     --breath: 0 0 2px #26150c, 0 0 2px #26150c, 0 1px 3px #26150c, 0 0 7px rgb(38 21 12 / 0.8); /* text-shadow under bright letters without a plank: they are read on snow, on grass and in a dark cave */
@@ -108,17 +106,16 @@ button:disabled { opacity: 0.7; }
 
 /* What the things of a screen are made of, by what they are for. Words never lie loose on a picture:
    wood and painted letters    what something is called (.camp-sign, .hanging-sign) and what happens at a tap (button; secondary: weathered wood, for what stands beside it)
-   parchment and plain letters  a question, a task, a rule (.sheet)
+   a box of paper drawn with ink, plain letters  a question, a task, a rule (.sheet), as the captions in a graphic novel
    small paper lamps            how far one is (kit/lights.js)
    a cream bubble               only where somebody speaks */
 .sheet {
     box-sizing: border-box;
     margin: 0;
     padding: 10px 16px 11px;
-    border: 0 solid transparent;
-    border-image: var(--frame-paper);
-    border-radius: 14px;
-    background: var(--under-paper) padding-box;
+    border-radius: 3px;
+    background: var(--paper);
+    box-shadow: var(--boxed);
     color: var(--ink);
     font-size: 16px;
     line-height: 1.3;
@@ -225,7 +222,7 @@ button:disabled { opacity: 0.7; }
 .top-signs > .sign-board > .sign-row:not(.status-rows) { font-size: max(12px, 0.66em); font-style: italic; font-weight: 600; text-shadow: var(--breath); }
 /* much to read, as how a dragon is doing, stands in a box of paper with an ink line, the caption of such a page */
 .top-signs > .sign-board:has(> .status-rows) { isolation: isolate; padding: calc(var(--rope) + 3px) 14px 9px 16px; overflow: visible; filter: var(--light-signs, brightness(calc(0.2 + 0.8 * var(--light, 1)))); color: var(--ink); font-size: clamp(14px, 4.6vw, 19px); text-shadow: none; }
-.top-signs > .sign-board:has(> .status-rows)::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--rope) - 4px) 0 0; border: 2px solid #33211a; border-radius: 3px; background: #fff6e2; box-shadow: 1px 1.5px 0 #33211a; }
+.top-signs > .sign-board:has(> .status-rows)::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--rope) - 4px) 0 0; border-radius: 3px; background: var(--paper); box-shadow: var(--boxed); }
 
 /* ---------- Map screen ---------- */
 

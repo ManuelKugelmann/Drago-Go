@@ -1,7 +1,6 @@
 // "Drachen-Paare" screen: a board of flat stones that lie face down (in the code they are still called cards). Two are
 // turned; if they belong together they stay open, otherwise both are shown for a moment and turn back. The rule and the turns to reach stay in sight.
 import './pairs.css';
-import '../../kit/weighed.css';
 import { showFitted } from '../fit.js';
 import { again, arrive, right as cheer } from '../../motion.js';
 import { closed } from '../../storage/learned.js';
@@ -61,10 +60,10 @@ function deal(stage, { friend, grade, random, fresh, say, nod, watch, finish, te
     probe.remove();
     grid.style.setProperty('--columns', board.columns);
     const rule = document.createElement('p');
-    rule.className = 'pairs-rule sheet weighed';
+    rule.className = 'pairs-rule sheet';
     rule.textContent = board.prompt;
     const count = document.createElement('p');
-    count.className = 'pairs-count sheet weighed';
+    count.className = 'pairs-count sheet';
     count.innerHTML = '<span></span><i> · </i><span></span>'; // two lines on the slip; one line with the dot between them where the slip lies under the stones
     const [pairsFound, , turnsTaken] = count.children;
     const buttons = board.cards.map((card, index) => {

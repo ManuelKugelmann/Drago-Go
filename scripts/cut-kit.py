@@ -1,4 +1,4 @@
-"""The painted frames of the interface (public/art/kit/): paper, buttons and a wooden sign; and its small marks.
+"""The painted frames of the interface (public/art/kit/): buttons and a wooden sign; and its small marks.
 
 Usage: python scripts/cut-kit.py [name ...]     only these pictures; without names all of them, and then scripts/ground-colours.py has to calm stones and green wood again
 Wood (scripts/kit/) comes from the first, darker backdrop of a game and is lit here for the day. Paper and buttons are painted here, with a thin edge of their own tone that swells and thins like one drawn by hand. The style
@@ -72,15 +72,8 @@ def grain(rng):
     return np.asarray(big.resize((SIDE, SIDE), Image.LANCZOS), np.float32)[..., None] / 255
 
 
-def aged(outer):
-    """Old paper: browner towards its edge, unevenly. How much, 0..1."""
-    rng = np.random.default_rng(77)
-    near = 1 - share(outer, 13)[..., 0]
-    return np.clip(near * 1.5 + cloudy(rng, 5, 0.5) * near * 1.4, 0, 0.62)[..., None]
-
-
-def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, patches=0.045, wood=0., old=False, shape=None, shine=0.55):
-    """light, dark: its colour at the upper left and the lower right. lip: (px, colour) of a thick lower edge. wood: how strong the strokes of a board are, 0..1. old: browned at its edge.
+def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, patches=0.045, wood=0., shape=None, shine=0.55):
+    """light, dark: its colour at the upper left and the lower right. lip: (px, colour) of a thick lower edge. wood: how strong the strokes of a board are, 0..1.
     shape(inset): its outline as a mask, instead of a rounded box. shine: how bright its upper left edge is, 0..1."""
     rng = np.random.default_rng(seed)
     outer, inner = (shape(0), shape(line)) if shape else (rounded(rng, 3, radius, wobble), rounded(rng, 3 + line, radius - line * 0.8, wobble))
@@ -91,9 +84,6 @@ def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, pat
     if wood:
         worn = grain(rng) * wood
         colour = colour * (1 - worn) + np.array((62, 38, 24), np.float32) * worn
-    if old:
-        brown = aged(outer)
-        colour = colour * (1 - brown) + np.array((172, 128, 80), np.float32) * brown
     if lip:
         px, tone = lip
         top = ImageChops.offset(inner, 0, -px)
@@ -328,7 +318,6 @@ if __name__ == '__main__':
     paint_heart()
     paint_lamps()
     paint_dial()
-    painted('paper', 3, (250, 240, 216), (238, 221, 186), 20, line=2.6, wobble=3.2, patches=0.05, old=True)
     painted('board', 21, (212, 174, 118), (182, 140, 90), 17, line=4, wobble=2.4, lip=(11, (118, 80, 48)), patches=0.12, wood=1)
     # what is tapped is wood, too: honey-coloured where it goes on, weathered and pale beside it
     painted('main', 5, (240, 200, 128), (216, 164, 92), 24, wobble=2.4, lip=(15, (142, 92, 48)), patches=0.09, wood=0.7)
@@ -338,7 +327,7 @@ if __name__ == '__main__':
     for name, light, dark, foot in (('key', (246, 233, 204), (226, 206, 168), (164, 132, 92)), ('key-pick', (248, 214, 140), (230, 178, 98), (154, 104, 52)), ('key-good', (204, 212, 148), (168, 182, 112), (104, 120, 62)),
                                     ('key-dim', (202, 191, 174), (178, 165, 147), (124, 108, 92)), ('key-blue', (206, 219, 216), (170, 191, 194), (104, 126, 134)), ('back', (110, 152, 150), (74, 114, 120), (44, 74, 82))):
         painted(name, 11, light, dark, 30, wobble=2, lip=(14, foot), patches=0.07, wood=0.32)
-    for name, bright, warmth in (('sign', 0.73, (0.9, 0.87, 0.66)), ('sign-good', 0.76, (0.78, 1.0, 0.56)), ('sign-dim', 0.68, (0.92, 0.9, 0.88))):
+    for name, bright, warmth in (('sign', 0.73, (0.9, 0.87, 0.66)),):
         cut(name, 'sign',
             [(15, 24), (27, 15.5), (150, 15.5), (237, 16.5), (240.5, 20), (242.5, 55), (238.5, 59.5), (242.5, 63), (245.5, 102), (241, 107.5), (100, 114.5), (29, 117.5), (25.5, 114)],
             1.4, bright, warmth, 0.8, away=((131.5, 34), (133.5, 93)))  # the nails: words stand there

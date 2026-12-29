@@ -12,10 +12,10 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | a price, a sign that stands there | hanging sign or small plank, painted letters | `--frame-label`, `.hanging-sign`, `var(--lettering)`, `var(--worn)` |
 | the name of a thing or a place in a picture | bright letters only, no box | `#fff4dc`, `var(--lettering)`, `var(--breath)` |
 | what happens at a tap | `button`: honey-coloured wood; `button.secondary`: weathered wood for what stands beside it. In a game add the class `act`, it gets the painted letters | `src/style.css` |
-| a question, a task, a rule | parchment, plain letters | `.sheet` (`b` its heading, `small` its second line); in games also `.game-slip` |
+| a question, a task, a rule | a box of paper with a line of ink, as the captions in a graphic novel, plain letters | `.sheet` (`b` its heading, `small` its second line); in games also `.game-slip`; for a box of its own `var(--paper)`, `var(--boxed)`, `border-radius: 3px` |
 | what is learned with: digits, letters, words, answers | plain letters, never the painted ones | the game's own stones, cards, tiles |
 | how far one is | small paper lamps on a string: dark, `lit`, `low` (done, but not right the first time), `now` | `src/kit/lights.js` |
-| a slip of paper in a place seen from above | `.sheet` with `weighed`: it lies on the ground, its shade close, a pebble on two corners; no pebbles where the slip is so narrow that they would lie on the words | `src/kit/weighed.css` |
+| a map, a sheet with a drawing on it, in a place seen from above | `weighed`: it lies on the ground, its shade close, a pebble on two corners | `src/kit/weighed.css` |
 | a toy of several pieces on the ground (stones, planks) | `data-lies` on its drawing (list `LYING` in `src/base/things.js`): each piece has its own close shade, no spot under all of them | `src/scene3d/lying.js`, `bubbles.css` |
 | what is chosen or meant | a ring of `var(--ring)`, 3 to 4 px | `outline` |
 | somebody speaks | a balloon inked by hand, cream inside, its bent tail leads to the mouth: `speaks(box)`; the words in a child of the box. Bubbles that still have the plain cream box get it one after the other | `src/kit/speaks.js`, `src/kit/balloon.js` |

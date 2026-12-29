@@ -7,30 +7,20 @@
     gap: var(--rows);
 }
 
-/* What is asked, and an example of it, on a sign that hangs from above on two ropes, like the riddle in "Buchstaben-Brücke". */
+/* What is asked, lettered on the picture, and an example of it below. */
 .trio-words {
-    position: relative;
     flex: none;
     box-sizing: border-box;
     width: min(300px, 80 * var(--vw));
-    padding: 13px 20px 15px;
+    padding: 8px 0 10px;
     text-align: center;
-    background: url(/art/bridge/sign.webp) center / 100% 100% no-repeat, linear-gradient(#d2a56c, #b4854e) center / calc(100% - 10px) calc(100% - 10px) no-repeat;
-    color: var(--ink);
-    filter: brightness(calc(0.2 + 0.8 * var(--light, 1)));
+    color: #fff4dc;
+    font-family: var(--lettering);
+    font-variant-numeric: lining-nums;
+    text-shadow: var(--inked);
+    filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) brightness(1.25);
 }
-.trio-words::before, .trio-words::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    left: 8%;
-    bottom: calc(100% - 8px);
-    width: 5px;
-    height: 100cqh;
-    background: var(--rope-long);
-}
-.trio-words::after { left: auto; right: 8%; }
-.trio-ask { margin: 0; font-size: clamp(17px, 5 * var(--vw), 21px); line-height: 1.2; font-weight: 700; white-space: nowrap; }
+.trio-ask { margin: 0; font-size: clamp(19px, 5.8 * var(--vw), 24px); line-height: 1.2; font-weight: 700; white-space: nowrap; }
 .trio-count { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } /* read out, not shown: the lamps show it */
 
 /* eighteen lamps on three strings: on a narrow screen they get smaller before they take a second row */
@@ -131,10 +121,9 @@
     z-index: 3;
     margin: 0;
     padding: 4px 14px;
-    border: 0 solid transparent;
-    border-image: var(--frame-paper);
-    border-radius: 14px;
-    background: var(--under-paper) padding-box;
+    border-radius: 3px;
+    background: var(--paper);
+    box-shadow: var(--boxed);
     color: var(--ink);
     font-size: clamp(20px, 6 * var(--vw), 26px);
     font-weight: 800;
@@ -161,8 +150,6 @@
 /* narrower than any phone: a phone whose writing is set large, where 13 px are 17 px on the glass */
 @container game (max-width: 300px) {
     .trio-ask { font-size: 15px; }
-    .trio-words::before { left: 14%; }
-    .trio-words::after { right: 14%; }
     .game .trio-stone { font-size: 14px; }
 }
 

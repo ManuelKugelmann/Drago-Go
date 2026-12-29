@@ -37,6 +37,7 @@ const CLIMB = 3;             // metres a second upwards that show as a full clim
 const ROLL = 0.75;           // seconds of a roll of joy
 const FLY_IN = 0.4; // seconds the child's own dragon takes to fly in from the lower edge
 const OWN_MOST = 6;  // seconds at most that its painted pictures are waited for
+const HAZY = 0.4;            // so much of the land's haze lies in a cloud at dusk and by night
 const GATE_PIXELS = 768;     // px the picture of a gate is wide: there is one for every number of arches a flight has
 export const LEAST = 0.5;    // of its pixels (a side), what the picture keeps at the very least
 export const EASED = 0.75;   // of its pixels (a side), what the picture keeps when the phone cannot keep up
@@ -68,6 +69,19 @@ function lightPlants(plants, hour) {
     return { plants: plants.plants.map(one), far: plants.far.map(one), row: one(plants.row), rim: plants.rim?.map(one) };
 }
 
+/** The cloud of a wrong gate, its leaves and the curls of the wind lie in the light on the child's dragon, the cloud in the haze of the land, too; stars and hearts shine by themselves. */
+function lightEffects(effects, light, haze) {
+    if (!light) return effects;
+    for (const kind of ['puff', 'leaf', 'leaf2']) effects.kinds[kind] = lit(effects.kinds[kind], light);
+    effects.curl = lit(effects.curl, light);
+    const { puff } = effects.kinds, ctx = puff.getContext('2d');
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.globalAlpha = HAZY;
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, 0, puff.width, puff.height);
+    return effects;
+}
+
 /**
  * Loads the pictures and paints what is painted once. quality: 1, or less where the flight was too slow before (EASED for every step it went down, LEAST at the least).
  * time: 'day', 'dusk' or 'night': land and sky lie in the light this land has at that hour as a meeting place (snow, sand and lava have nights of their own);
@@ -89,10 +103,11 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
     const surface = createSurface(lightGround(levels, hour), haze, home.sheets && quality > SMOOTH ? prepareDapples(DAPPLED[time] ?? 1) : null);
     if (surface) for (const { canvas } of levels) canvas.width = 0; // the graphics card has them now: 11 MB
     await breather();
+    const dragonLight = time === 'day' ? {} : { own: lightOf(place, time).things, others: lightOf(place, time).mates };
     const veiled = { ...land, haze }, arches = new Map(); // a far gate fades into the haze of the hour
     for (const count of new Set(counts)) { arches.set(count, prepareGate(veiled, GATE_PIXELS, count)); await breather(); }
     return {
-        land, hour, around: placeOfLand(place, time), dragonLight: time === 'day' ? {} : { own: lightOf(place, time).things, others: lightOf(place, time).mates }, haze, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
+        land, hour, around: placeOfLand(place, time), dragonLight, haze, behind, painting, levels: surface ? null : levels, surface, plants, friend, company: others, view: createView(), effects: lightEffects(prepareEffects(), dragonLight.own, haze),
         arches, finish: prepareGate(veiled, GATE_PIXELS, 0),
         trees, wood: null, // the wood's edge before the painting: its pictures, and how it stands there
         backdrop: null, far: null, own: null, others: null, fliers: [], shown: null, arrive: 0, waited: 0, quality, top: 0, // shown: the own dragon as it flies; arrive: 0..1, how far it has flown in; waited: seconds for its pictures
