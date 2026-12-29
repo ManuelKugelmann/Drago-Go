@@ -6,7 +6,7 @@ import { GAMES } from '../src/games/games.js';
 import { HOLLOW } from '../src/data/hollow.js';
 import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
 import { bedsFirst } from '../src/base/world/room.js';
-import { heapInside, vistaBehind } from '../src/base/hollow/relief.js';
+import { heapInside, lampInside, vistaBehind } from '../src/base/hollow/relief.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
 import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isCut, lookFor, placeBefore } from '../src/base/hollow/window.js';
 import { SPILLS } from '../src/data/hollowSpills.js';
@@ -269,5 +269,18 @@ test('the ground that has run out of a cavern lies on the sill of its opening an
         assert.ok(existsSync(new URL(`../public/art/deep/things/spill-${id}.webp`, import.meta.url)), id);
         assert.ok(left > box[0] - air && right < box[2] + air, `${id}: beside its opening`);
         assert.ok(top > (box[1] + box[3]) / 2 && top < box[3] && bottom > box[3] && bottom < box[3] + 0.07, `${id}: ${top} to ${bottom}`);
+    }
+});
+
+test('the light of a cavern hangs in its opening, before what is seen through it and behind all the rock', () => {
+    for (const [id, { box: [left, top, right, bottom], high }] of Object.entries(HOLLOW.doors)) {
+        const { positions, uvs, colors } = lampInside(HOLLOW, id, high * 1.5, 0.5), xs = [0, 3, 6, 9, 12, 15].map((n) => positions[n]), ys = xs.map((_, i) => positions[i * 3 + 1]), z = positions[2];
+        assert.equal(positions.length / 3, uvs.length / 2, id);
+        assert.deepEqual([...new Set(colors)], [0.5], id);
+        const far = HOLLOW.away - z, u = 0.5 + (((Math.min(...xs) + Math.max(...xs)) / 2) * HOLLOW.away) / far / HOLLOW.unit[0], v = 0.5 - (((Math.min(...ys) + Math.max(...ys)) / 2) * HOLLOW.away) / far / HOLLOW.unit[1];
+        assert.ok(u > left + (right - left) * 0.2 && u < right - (right - left) * 0.2, `${id}: ${u}`);
+        assert.ok(Math.abs(v - (top + bottom) / 2) < 1e-6, id);
+        const behind = vistaBehind(HOLLOW, id, 2).corners[0][2];
+        assert.ok(z > behind && z < behind + 5, `${id}: ${z}, ${behind}`);
     }
 });

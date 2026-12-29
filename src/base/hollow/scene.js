@@ -21,7 +21,7 @@ import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 import { fireIn, lampsNear, lanternAt } from './lamps.js';
-import { heapInside, shadeInside, vistaBehind } from './relief.js';
+import { heapInside, lampInside, shadeInside, vistaBehind } from './relief.js';
 import { shadePicture } from './shade.js';
 import { boardShape, pieceMesh, spotOn, wordsMesh, wordsPicture } from './signs.js';
 import { idling } from './idle.js';
@@ -30,6 +30,7 @@ import { eggIn, placeBefore } from './window.js';
 const STILL = { floor: 0.86, figure: 0.8 }; // where a dragon stands in its still picture, and how much of the picture it fills
 const LAMP = 150, CORE = { day: 0.25, dusk: 0.42, night: 0.5 }; // a lantern: how wide its own light is, units, and how much of it; the wide light round it: ambient/shine.js
 const SET_DOWN = { nook: { at: [0.4047, 0.6413], size: 62 } }; // a lantern that is there with the things beside an opening: where in the painting, how wide its light is
+const LAMP_IN = { size: 1.5, much: { day: 0.25, dusk: 0.5, night: 0.75 } }; // the light a child has chosen for a cavern: how large it is seen in the opening, shares of its height, and how bright beside the light of the hour
 const FIRES = { pantry: '#ffb458', 'cave-fire': '#ff8a3e' }; // these caverns shine by themselves, at every hour
 const DARK = '#1a1213';
 const FORMS = { sun: LIGHTS.day.sun, deep: 1, sheen: 0.04, gloss: 14 }; // the rock keeps the light it was painted in, at every hour: no sun comes in; what its slopes take on is the light of the lamps
@@ -182,25 +183,30 @@ export async function createHollowScene(canvas) {
     // what lies behind the openings and before them
     async function furnish() {
         if (!world) return;
-        for (const { id, vista: { art, part }, state, left, light } of openings) {
-            const door = world.doors[id], vista = state === 'rock' ? null : await picture(art, part);
+        for (const { id, vista: { art, part }, state, left } of openings) {
+            const vista = state === 'rock' ? null : await picture(art, part);
             const stones = state === 'open' ? null : (HEAPS[id] && await picture(`base/heap-${HEAPS[id]}`)) || await picture('base/heap');
             if (!stage) return;
             const { corners, uv } = vistaBehind(world, id, vista?.shape ?? 2);
             if (vista) show(`vista-${id}`, corners, vista, uv);
             else stage.panel(`vista-${id}`, corners, dark, [0, 0, 1, 1]);
-            const [x, y, z] = door.at;
             if (!stones) stage.remove(`heap-${id}`);
             else { const heap = heapInside(world, relief, id, left, stones.shape); show(`heap-${id}`, heap.corners, stones, heap.uv); }
             shadeIn(id, !stones);
             if (vista) await spill(id);
             burn(id, state);
-            if (!light) { stage.remove(`lamp-${id}`); continue; }
-            if (!shines.has(light)) shines.set(light, shineOf(light));
-            const size = door.high * 1.5;
-            stage.sheet(`lamp-${id}`, { at: [x, y + door.high * 0.45 - size / 2, z - door.half * 0.5 - 12], width: size, height: size, picture: shines.get(light), glow: 1, shared: true });
         }
+        lightCaverns();
         news += 1;
+    }
+    /** The light a child has chosen for a cavern shines in it. */
+    function lightCaverns() {
+        if (!stage || !world) return;
+        for (const { id, light: chosen } of openings) {
+            if (!chosen) { stage.remove(`lamp-${id}`); continue; }
+            if (!shines.has(chosen)) shines.set(chosen, shineOf(chosen));
+            stage.mesh(`lamp-${id}`, lampInside(world, id, world.doors[id].high * LAMP_IN.size, LAMP_IN.much[lamps]), shines.get(chosen), { soft: true, glow: true });
+        }
     }
     /** What burns in a cavern shines out of its opening. A hearth is only seen when no stones shut it; embers glow between them, too. */
     function burn(id, state) {
@@ -213,11 +219,12 @@ export async function createHollowScene(canvas) {
     const lanternBeat = (seconds, index, still) => (still ? 1 : 0.96 + 0.04 * Math.sin(seconds * (0.8 + 0.07 * (index % 5)) + index * 2.3)); // it swells and sinks, slowly, each in its own time
     /** All that throws light on the rock. */
     function burning(seconds, still) {
-        const fires = openings.filter(({ id, state }) => FIRES[id] && (state !== 'rock' || id === 'cave-fire'));
+        const fires = openings.filter(({ id, state }) => FIRES[id] && (state !== 'rock' || id === 'cave-fire')), lit = openings.filter(({ id, light: chosen }) => chosen && !FIRES[id]);
         return [
             ...world.lanterns.map((at, index) => lanternAt(at, lamps, lanternBeat(seconds, index, still))),
             ...Object.entries(SET_DOWN).filter(([id]) => pieces.has(id)).map(([, { at: [u, v] }]) => lanternAt(placeOf(world, u, v, farAt(relief, u, v)), lamps)),
             ...fires.map(({ id }, index) => fireIn(world.doors[id], FIRES[id], lamps, lanternBeat(seconds, index + 2, still))),
+            ...lit.map(({ id, light: chosen }) => fireIn(world.doors[id], chosen, lamps)),
         ];
     }
 
@@ -260,7 +267,7 @@ export async function createHollowScene(canvas) {
         egg(picture) { if (egg) stage?.remove('egg'); egg = picture; news += 1; },
         relief: () => relief,
         news: () => news,
-        hour(time) { light = LIGHTS[time]; stage?.light(light.place); lamps = time; hangSigns(); },
+        hour(time) { light = LIGHTS[time]; stage?.light(light.place); lamps = time; lightCaverns(); hangSigns(); },
         draw({ camera, aside = [0, 0], seconds = 0, still = false }) {
             if (!stage || !world) return;
             onScreen.fit();

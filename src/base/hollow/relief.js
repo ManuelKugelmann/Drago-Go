@@ -28,6 +28,19 @@ function deepest(relief, across, down) {
     return deep;
 }
 
+/** The light that hangs in a cavern: laid over what is seen through its opening and under all the rock, so that the painted arch covers it as it covers the rest.
+ * size: units at the opening; much: 0 .. 1, how bright. -> a mesh for stage.mesh, soft and a glow */
+export function lampInside(world, id, size, much) {
+    const { box: [left, top, right, bottom], at: [x, , z] } = world.doors[id], near = 1 - z / world.away, seen = size / 2 / near;
+    const u = ((left + right) / 2 + 0.5 + x / near / world.unit[0]) / 2, v = (top + bottom) / 2; // where most is seen of the cavern: between the middle of the hole, that runs out in shadow to one side, and that of its foot
+    const spots = [[-1, 1], [1, 1], [-1, -1], [1, -1]], order = [0, 1, 2, 2, 1, 3];
+    return {
+        positions: order.flatMap((i) => placeOf(world, u + (spots[i][0] * seen) / world.unit[0], v + (spots[i][1] * seen) / world.unit[1], BEYOND - 1)),
+        uvs: order.flatMap((i) => spots[i].map((way) => (way + 1) / 2)),
+        colors: order.flatMap(() => [much, much, much, much]),
+    };
+}
+
 const OVER = 0.06; // of its size: the shade goes on a little behind the edges of the opening
 /** The sheet of shade in an opening: before what shuts it and before what is seen through it, behind all the rock round about. -> { at, width, height } for stage.sheet */
 export function shadeInside(world, relief, id) {
