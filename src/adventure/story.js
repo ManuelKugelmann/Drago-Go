@@ -1,8 +1,8 @@
-// The star map, pure: which pieces the child has, whether the finale is open, and the keepsake at its end.
+// The map with the ember lights, pure: which pieces the child has, whether the finale is open, and the keepsake at its end.
 // Pieces are not stored. A place any of the child's dragons has finished has given its piece (see savedFinished).
 import { savedFinished, savedStates } from './rules.js';
 
-/** The places that hold a piece of the star map, in their order: all but the outings, so a new outing never closes the way to the finale. */
+/** The places that hold a piece of the map, in their order: all but the outings, so a new outing never closes the way to the finale. */
 export const mapPlaces = (levels) => levels.filter((level) => !level.extra).map((level) => level.id);
 
 /** `book`: what is stored under `adventure` ({ [friendId]: save }). -> { [levelId]: true } for every piece found. */
@@ -13,7 +13,7 @@ export function mapPieces(book, levelIds) {
 }
 
 /**
- * What the chooser shows for the star map and the finale behind it:
+ * What the chooser shows for the map and the finale behind it:
  * -> { id, name, theme, pieces, total, open (all pieces found), finished (by any dragon), begun (by this friend) }
  */
 export function finaleChoice(book, friendId, levelIds, finale) {

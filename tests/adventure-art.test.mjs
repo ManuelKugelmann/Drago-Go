@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { artNames } from '../src/adventure/art.js';
 import { buildsOf } from '../src/adventure/builds.js';
 import { readIsland } from '../src/adventure/rules.js';
-import { thingPicture } from '../src/adventure/thingsArt.js';
+import { HELD, thingPicture } from '../src/adventure/thingsArt.js';
 import { GROUND_ART, STANDING_ART, THING_ART } from '../src/data/adventureArt.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
 import { LANDSCAPES } from '../src/data/landscapes.js';
@@ -20,7 +20,7 @@ test('whatever a thing of a level looks like, its picture is among those the lev
             // every name that is asked for, as if it had loaded
             const asked = [], art = { size: 1, get: (name) => { if (name) asked.push(name); return name; } };
             thingPicture(kind, view, art);
-            for (const name of asked) assert.ok(names.has(name), `${island.id}: ${name} for ${kind}`);
+            for (const name of asked) assert.ok(names.has(name) || Object.values(HELD).includes(name), `${island.id}: ${name} for ${kind}`); // the held dragon's pictures are made, not loaded
         }
     }
 });

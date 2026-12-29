@@ -5,7 +5,7 @@ import { CATEGORIES } from '../src/data/dragons.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
 import { STORY } from '../src/data/story.js';
 import { pathNextTo } from '../src/adventure/path.js';
-import { SAVE_VERSION, approach, complete, newState, readIsland, restore, savedFinished } from '../src/adventure/rules.js';
+import { SAVE_VERSION, approach, complete, crystalsBrought, newState, readIsland, restore, savedFinished } from '../src/adventure/rules.js';
 import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from '../src/adventure/story.js';
 
 const IDS = ISLANDS.map((level) => level.id);
@@ -43,7 +43,7 @@ test('every place and the finale have two short story lines a first-grader can r
     }
 });
 
-test('a place finished by any dragon gives its piece of the star map; all six open the finale', () => {
+test('a place finished by any dragon gives its piece of the map, with its ember light; all six open the finale', () => {
     assert.deepEqual(mapPieces(undefined, MAP), {});
     const book = { a: save({ [MAP[0]]: true, [MAP[1]]: true }), b: save({ [MAP[1]]: true, [MAP[2]]: true }), c: { version: 1, count: 1 } };
     assert.deepEqual(Object.keys(mapPieces(book, MAP)).sort(), MAP.slice(0, 3).sort());
@@ -100,6 +100,22 @@ test('the finale can be left mid-way and finished from the save', () => {
     const back = restore(summit, JSON.parse(JSON.stringify(half)));
     assert.deepEqual(back, half);
     assert.ok(play(summit, undefined, back).state.finished);
+});
+
+test('the story knows no stars: the void, the great fire, ember lights and the spark Funkel', () => {
+    const lines = Object.values(STORY.places).flatMap(({ start, end }) => [start, end]);
+    for (const line of lines) assert.doesNotMatch(line, /Stern|Himmel|Edelstein|Glitzer/, line);
+    assert.match(STORY.places[ISLANDS[0].id].start, /Leere.*Funke/);
+    assert.ok(lines.filter((line) => /Glutlicht/.test(line)).length >= 8 && /feuer.*Laterne/.test(STORY.places[FINALE.id].end));
+});
+
+test('a finished place gives ember crystals for the purse: as many as its shrine holds, five at most, and one when it is played again', () => {
+    for (const island of [...ISLANDS, FINALE].map(readIsland)) {
+        const first = crystalsBrought(island, false);
+        assert.ok(first >= 1 && first <= 5 && first === Math.min(5, island.gems), `${island.id}: ${first}`);
+        assert.equal(crystalsBrought(island, true), 1);
+    }
+    assert.equal(crystalsBrought({ gems: 0 }, false), 1);
 });
 
 test('the story rules stay pure', () => {

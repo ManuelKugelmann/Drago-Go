@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { cornersOf, addTile, MAX_ROUND, MAX_SWING } from '../src/adventure/edges.js';
 import { standingOf } from '../src/adventure/standing.js';
-import { thingPicture } from '../src/adventure/thingsArt.js';
+import { HELD, thingPicture } from '../src/adventure/thingsArt.js';
 import { readIsland } from '../src/adventure/rules.js';
 import { ISLANDS, FINALE } from '../src/data/islands.js';
 import { GROUND_ART, STANDING_ART, THING_ART } from '../src/data/adventureArt.js';
@@ -130,15 +130,13 @@ test('a thing has a picture only when it has loaded; a power spot has one for th
     for (const name of [THING_ART.power.sky.closed, THING_ART.power.sky.open]) art.set(name, name);
     for (const done of [false, true]) assert.ok(thingPicture('power', { needs: 'sky', done }, art).lies > 1); // the gap and its cloud are part of the ground
     assert.equal(thingPicture('power', { needs: 'sky', done: true }, art).under, THING_ART.power.sky.closed);
-    assert.equal(thingPicture('guardian', { done: false }, art), null);
+    assert.equal(thingPicture('void', { done: false }, art), null); // the void is drawn, it has no picture
 });
 
-test('the stone guardian sleeps, stirs after the first task, and stands smaller beside the way once awake', () => {
-    const { guardian } = THING_ART, art = new Map(Object.values(guardian).map((name) => [name, name]));
-    const of = (view) => thingPicture('guardian', view, art);
-    assert.equal(of({ done: false, steps: 0 }).image, guardian.closed);
-    assert.equal(of({ done: false, steps: 1 }).image, guardian.half);
-    const asleep = of({ done: false, steps: 0 }), awake = of({ done: true, steps: 2 });
-    assert.equal(awake.image, guardian.open);
-    assert.ok(awake.size < asleep.size && awake.dx !== 0 && asleep.dx === 0);
+test('the dragon the void holds is seen asleep, and glad once it is free; without its pictures only the void is drawn', () => {
+    const art = new Map(Object.values(HELD).map((name) => [name, name])), of = (view, pictures = art) => thingPicture('captive', view, pictures);
+    assert.equal(of({ done: false, steps: 1 }).image, HELD.asleep);
+    assert.equal(of({ done: true, steps: 3 }).image, HELD.free);
+    assert.equal(of({ done: false }, new Map([['adventure/shrine', 'x']])), null);
+    assert.ok(!THING_ART.guardian && !THING_ART.creature, 'stone guardians and creatures have left the adventure');
 });

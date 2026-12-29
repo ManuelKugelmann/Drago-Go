@@ -129,14 +129,14 @@ test('what the island shows: a fresh child sees the first place and clouds; prog
     assert.equal(fresh.spots.at(-1).theme, 'summit');
     assert.equal(fresh.spots.at(-1).total, mapPlaces(ISLANDS).length);
     const by = Object.fromEntries(now(BOOK, 'sea').spots.map((spot) => [spot.id, spot])), art = { width: 100, height: 50 };
-    const pictures = { cloud: art, mist: art, flag: art, lantern: art, glitter: art, starLit: art, starDark: art, light: art };
+    const pictures = { cloud: art, mist: art, flag: art, lantern: art, glitter: art, emberLit: art, emberDark: art, light: art };
     const there = (id, ...more) => marksAt(by[id], ISLAND.places[id], 40, pictures, ...more).map(({ key }) => key.slice(id.length + 1));
     assert.deepEqual(there('sea', 0), ['flag']);
     assert.deepEqual(there('four-stones', 0), ['flag', 'glitter'], 'its crystal still waits');
     assert.deepEqual(there('cavern', 0), ['light'], 'here it goes on');
     assert.equal(there('crystal', null).filter((key) => key.startsWith('cloud')).length, 3);
     assert.equal(there('cavern', 0, 0.5).filter((key) => key.startsWith('cloud')).length, 3, 'its clouds draw aside');
-    assert.equal(there('summit', 0).filter((key) => key.startsWith('star')).length, mapPlaces(ISLANDS).length);
+    assert.equal(there('summit', 0).filter((key) => key.startsWith('ember')).length, mapPlaces(ISLANDS).length);
     assert.deepEqual(marksAt({ ...by.cavern, begun: true }, { at: [0, 0, 0], out: 1 }, 40, pictures, null).map(({ key }) => key), ['cavern-light', 'cavern-lantern']);
     const keys = now(BOOK).spots.flatMap((spot) => marksAt(spot, ISLAND.places[spot.id], 40, pictures, 1).map(({ key }) => key));
     assert.equal(new Set(keys).size, keys.length, 'every thing has a name of its own');
@@ -168,14 +168,14 @@ test('arrow keys: one tile the way the key points, up is a row further back; a t
     for (const key of ['Enter', ' ', 'a', 'Escape', 'Tab']) assert.equal(keyStep(island, state, key), null);
 });
 
-test('where nearly the whole island is in the window, the pieces of the star map over the summit are in it, too, and the dragon stays in it', () => {
+test('where nearly the whole island is in the window, the ember lights over the summit are in it, too, and the dragon stays in it', () => {
     const picture = { width: 96, height: 96 }, { summit } = ISLAND.places, lands = onPath(islandNow([], null, null).s), spot = { id: 'summit', theme: 'summit', open: true, finished: true, pieces: 3, total: 7 };
-    const all = new Proxy({}, { get: () => picture }), stars = marksAt(spot, summit, 28, all, null).filter(({ key }) => key.includes('star'));
-    assert.equal(stars.length, 7);
+    const all = new Proxy({}, { get: () => picture }), lights = marksAt(spot, summit, 28, all, null).filter(({ key }) => key.includes('ember'));
+    assert.equal(lights.length, 7);
     for (const [width, height] of [[1366, 700], [1280, 720], [1920, 1080], [1024, 600]]) {
         const seen = islandOn(width, height), [x, feet] = seenOn(seen, lands), camera = within(seen, { x, y: lookUp(seen, feet - 20 * seen.unit, feet, height), zoom: 1 }, width, height);
-        const highest = Math.min(...stars.map(({ at: [sx, sy, sz], height: tall }) => seenOn(seen, [sx, sy + tall, sz])[1]));
-        assert.ok(highest >= camera.y - height / 2, `${width}x${height}: stars ${highest - camera.y + height / 2} px over the edge`);
+        const highest = Math.min(...lights.map(({ at: [sx, sy, sz], height: tall }) => seenOn(seen, [sx, sy + tall, sz])[1]));
+        assert.ok(highest >= camera.y - height / 2, `${width}x${height}: lights ${highest - camera.y + height / 2} px over the edge`);
         assert.ok(feet <= camera.y + height / 2 - 10 * seen.unit, `${width}x${height}: the dragon has ground under it`);
     }
     const low = islandOn(780, 360), [, feet] = seenOn(low, lands); // much larger than the window: it looks at the dragon

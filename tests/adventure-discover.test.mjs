@@ -13,10 +13,10 @@ test('only ids that the place knows are read from what was stored', () => {
     assert.deepEqual(savedSights({ version: SAVE_VERSION, sights: [] }, known), {});
 });
 
-test('a tap says its words and stirs; a new find is stored; all of a place: glad at once, paid after storing, the words when nobody speaks', async () => {
+test('a tap says its words and stirs; a new find is stored; all of a place: glad at once, the words when nobody speaks; nothing is paid for looking', () => {
     const island = { id: 'forest' }, sights = SIGHTS.forest, log = [];
     let bubble = '';
-    const hooks = { say: (text) => { bubble = text; }, shown: () => bubble, answer: (sight) => log.push(`stir ${sight.id}`), glad: () => log.push('glad'), keep: () => { log.push('keep'); return Promise.resolve(); }, pay: () => log.push('pay') };
+    const hooks = { say: (text) => { bubble = text; }, shown: () => bubble, answer: (sight) => log.push(`stir ${sight.id}`), glad: () => log.push('glad'), keep: () => { log.push('keep'); return Promise.resolve(); } };
     const discovery = createDiscovery(island, [sights[0].id], hooks);
     discovery.tap(sights[0]); // known already
     assert.equal(bubble, sights[0].say);
@@ -28,13 +28,11 @@ test('a tap says its words and stirs; a new find is stored; all of a place: glad
     discovery.tap(last);
     assert.equal(bubble, last.say); // its own words first
     assert.deepEqual(log.slice(-3), [`stir ${last.id}`, 'keep', 'glad']);
-    await Promise.resolve();
-    assert.equal(log.at(-1), 'pay');
     assert.deepEqual(discovery.found(), sights.map(({ id }) => id));
     // the child walks on before the pause is over: said when nobody speaks, once
     assert.equal(discovery.owes(), 'Du hast hier alles entdeckt!');
     assert.equal(discovery.owes(), '');
     discovery.tap(last);
-    assert.equal(log.filter((line) => line === 'pay' || line === 'glad').length, 2); // never again
+    assert.equal(log.filter((line) => line === 'glad').length, 1); // never again
     discovery.stop();
 });

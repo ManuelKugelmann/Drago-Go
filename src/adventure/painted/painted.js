@@ -25,7 +25,7 @@ import { asideFrom } from '../deep/eye.js';
 import { LIVING } from '../deep/walker.js';
 import { drawEnding } from '../ending.js';
 import { drawFound } from '../drawFound.js';
-import { SEAT, WAVES, asideAt, dragonAside, gazeAt, guardianAside } from '../farewell.js';
+import { SEAT, WAVES, asideAt, dragonAside, gazeAt } from '../farewell.js';
 import { KEPT, drawLight, fadeOf, lightTowards } from '../light.js';
 import { lookOf } from '../look.js';
 import { approach, passable, thingAt } from '../rules.js';
@@ -39,7 +39,7 @@ import { STIR } from './stir.js';
 
 const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
-const CLOSES = { kinds: ['gate', 'guardian'], fills: 0.75, least: 0.6, most: 1.3, look: 2 }; // what closes a gap in the rock is as wide as its gap: so much of it, in squares; at most so many squares the gap is looked for
+const CLOSES = { kinds: ['gate', 'void'], fills: 0.75, least: 0.6, most: 1.3, look: 2 }; // what closes a gap in the rock is as wide as its gap: so much of it, in squares; at most so many squares the gap is looked for
 const FOOT = 0.1; // share of a thing's picture that lies under its foot
 const ROOTS = 0.12; // squares over which a thing's lower edge runs out into the ground: its picture ends in a straight line; a bush in tufts, as into grass, where the place is not of rock
 const NEARER = { thing: 1, dragon: 1.6 }; // metres before its place on the ground: nothing stands in the ground
@@ -143,7 +143,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
         return Boolean(tones) && 0.2126 * tones[from] + 0.7152 * tones[from + 1] + 0.0722 * tones[from + 2] > HINT.bright * 255;
     }
 
-    // How much larger or smaller than usual a thing is: a gate or a guardian fits the gap in the rock it stands in, measured on the relief.
+    // How much larger or smaller than usual a thing is: a gate or the void fits the gap in the rock it stands in, measured on the relief.
     function grownOf(thing) {
         if (!CLOSES.kinds.includes(thing.kind) || !net) return 1;
         if (!widths.has(thing.id)) widths.set(thing.id, Math.min(CLOSES.most, Math.max(CLOSES.least, (CLOSES.fills * gapAt(place, net, groundOf(thing), CLOSES.look * cell)) / cell)));
@@ -154,7 +154,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
         const grown = grownOf(thing);
         upright.set(thing.id, picture);
         stage.sheet(thing.id, { at: before(at, NEARER.thing), width: UPRIGHT.wide * cell * grown, height: UPRIGHT.tall * cell * grown, below: FOOT, foot: ROOTS * cell, tufts: thing.kind === 'bush' && !closed, picture, light: [1, 1, 1, pale * KEPT], haze: toneAt(at) });
-        lie(`${thing.id} shade`, at, SHADE.wide * grown, SHADE.deep * grown, shade);
+        if (thing.kind !== 'void') lie(`${thing.id} shade`, at, SHADE.wide * grown, SHADE.deep * grown, shade); // the void throws no shadow
     }
 
     // A spot that waits for a kind of dragon shines on the ground in the colour of that kind, until it is done.
@@ -190,6 +190,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
             shown.set(thing.id, now);
             const at = groundOf(thing), px = PIECE_PX[fidelity()];
             if (!at) continue;
+            if (thing.kind === 'void' && state.done[thing.id]) { stage.remove(thing.id); upright.delete(thing.id); continue; } // nothing of it is left
             const paint = (ctx, T) => { ctx.translate(-thing.x * T, -thing.y * T); drawThing(ctx, island, state, thing, T, scene.art, Boolean(scene.ending || scene.found), false); };
             // a bridge reaches from bank to bank; ice or shallow water lies level, at the height of its spot
             if (LYING(thing)) stage.mesh(thing.id, thing.kind === 'bridge' ? crossingAt(place, thing.x, thing.y, FLAT, LIFT) : lyingAt(above(at, LIFT), up, FLAT * cell), flatPicture(px, paint), { soft: true });
@@ -199,13 +200,9 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
     }
 
     // At the end of the story all who stand before the shrine make room, and watch Funkel go. -> where the dragon is
-    function makeRoom(state, dragon) {
+    function makeRoom(dragon) {
         const shrine = island.things.find(({ kind }) => kind === 'shrine'), way = asideAt(scene.ending.seconds);
         const moved = (who, { x, y }) => ({ x: who.x + x * way, y: who.y + y * way }), goes = dragonAside(dragon, shrine);
-        for (const thing of island.things) {
-            const at = upright.has(thing.id) && thing !== shrine && passable(island, state, thing.x, thing.y) && groundOf(moved(thing, guardianAside(thing, shrine, dragon)));
-            if (at) stand(thing, at, upright.get(thing.id));
-        }
         if (way === 1) scene.walker?.stay('right');
         else if (way && goes.x) scene.walker?.go(dragon, { x: dragon.x + goes.x, y: dragon.y });
         if (!waved && scene.ending.seconds > WAVES) { waved = true; scene.walker?.wave(); }
@@ -421,7 +418,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
             const gaze = scene.ending ? gazeAt(scene.ending.seconds) : 0;
             fade(scene.fade[0] + (nightly - scene.fade[0]) * gaze);
             dressThings(state);
-            if (scene.ending) dragon = makeRoom(state, dragon);
+            if (scene.ending) dragon = makeRoom(dragon);
             follow(dragon, gaze, now);
             if (!look) return;
             // the eye goes with the phone's tilt only where the place is drawn again and again anyway: for a dragon that lives

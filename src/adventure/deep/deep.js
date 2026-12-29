@@ -11,11 +11,11 @@ import { SMALL_ART } from '../../data/adventureArt.js';
 import { ADVENTURE_LIGHTS } from '../../data/light.js';
 import { drawEnding } from '../ending.js';
 import { drawFound } from '../drawFound.js';
-import { SEAT, WAVES, asideAt, dragonAside, gazeAt, guardianAside, treeAside } from '../farewell.js';
+import { SEAT, WAVES, asideAt, dragonAside, gazeAt, treeAside } from '../farewell.js';
 import { KEPT, drawLight, fadeOf, faded, lightTowards } from '../light.js';
 import { bentNet } from '../../space/bend.js';
 import { lookOf, speck, tileFor } from '../look.js';
-import { passable, thingAt } from '../rules.js';
+import { thingAt } from '../rules.js';
 import { drawStandingTile, roomBehind, standingNames } from '../standing.js';
 import { variedStands } from '../stands.js';
 import { drawThing } from '../things.js';
@@ -178,6 +178,7 @@ export function createDeep(scene, { lost, ready, inSight }) {
             const now = [state.done[thing.id], state.steps[thing.id], thing.kind === 'shrine' || thing.kind === 'exit' ? state.placed : 0, Boolean(scene.ending || scene.found)].join();
             if (shown.get(thing.id) === now) continue;
             shown.set(thing.id, now);
+            if (thing.kind === 'void' && state.done[thing.id]) { stage.remove(thing.id); upright.delete(thing.id); continue; } // nothing of it is left
             const paint = (ctx, T) => { ctx.translate(-thing.x * T, -thing.y * T); drawThing(ctx, island, state, thing, T, scene.art, Boolean(scene.ending || scene.found)); };
             const px = PIECE_PX[fidelity()];
             if (LYING(thing)) {
@@ -187,15 +188,12 @@ export function createDeep(scene, { lost, ready, inSight }) {
     }
 
     // At the end of the story all who stand before the shrine make room, and watch Funkel go. -> where the dragon is
-    function makeRoom(state, dragon) {
+    function makeRoom(dragon) {
         const shrine = island.things.find(({ kind }) => kind === 'shrine'), way = asideAt(scene.ending.seconds);
         const moved = (who, { x, y }) => ({ x: who.x + x * way, y: who.y + y * way }), goes = dragonAside(dragon, shrine);
         for (const tree of standing) {
             const key = `${tree.x},${tree.y}`, aside = treeAside(tree, shrine);
             if (aside.x) stand(key, moved({ x: tree.x + tree.aside, y: tree.y }, aside), upright.get(key).picture, true, tree.grown);
-        }
-        for (const thing of island.things) {
-            if (upright.has(thing.id) && thing !== shrine && passable(island, state, thing.x, thing.y)) stand(thing.id, moved(thing, guardianAside(thing, shrine, dragon)), upright.get(thing.id).picture);
         }
         if (way === 1) scene.walker?.stay('right');
         else if (way && goes.x) scene.walker?.go(dragon, { x: dragon.x + goes.x, y: dragon.y });
@@ -265,7 +263,7 @@ export function createDeep(scene, { lost, ready, inSight }) {
                 standSmall();
             }
             dressThings(state);
-            if (scene.ending) dragon = makeRoom(state, dragon);
+            if (scene.ending) dragon = makeRoom(dragon);
             dragon = { ...dragon, x: dragon.x + stepAside(state, target) };
             dressDragon(dragon);
             // small things move only where the level is drawn again and again anyway, and where a device shows all

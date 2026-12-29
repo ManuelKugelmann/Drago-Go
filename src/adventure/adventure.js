@@ -1,14 +1,15 @@
-// "Abenteuer": the child's dragon walks a small island. Tap where to go; chests, the bridge, the sleeping
-// guardian and the hungry creature each want a solved task. Three gems for the shrine finish the island.
+// "Abenteuer": the child's dragon walks a small island. Tap where to go; chests, the bridge, the
+// void over a way and the dragon it holds each want solved tasks. The ember crystals for the shrine finish the island.
 // Progress is kept per friend and level under the storage key `adventure` (see savedStates in rules.js),
 // so the child can stop and go on later. Without a level the child picks one on the chooser (chooser.js).
 import './adventure.css';
 import { FINALE, ISLANDS } from '../data/islands.js';
 import { SIGHTS } from '../data/sights.js';
-import { STAR_MAP } from '../data/starMap.js';
+import { EMBER_MAP } from '../data/emberMap.js';
 import { STORY } from '../data/story.js';
 import { explored, newRecord, taskMissed, taskSolved } from '../care/care.js';
 import { earn } from '../care/growth.js';
+import { gather } from '../care/materials.js';
 import { dragonImage, stillPainted } from '../dragons/canvas.js';
 import { asideFrom } from './deep/eye.js';
 import { dragonSvg } from '../dragons/sprite.js';
@@ -20,7 +21,9 @@ import { watchSpeed } from '../speed.js';
 import { daytime } from '../map/life.js';
 import { load, update } from '../storage/storage.js';
 import { artNames, loadPictures, picture, wholeArt } from './art.js';
+import { HELD } from './thingsArt.js';
 import { funkelReady } from './funkel.js';
+import { heldDragon } from './held.js';
 import { asSignpost } from '../signpost.js';
 import { chooseLevel } from './chooser.js';
 import { FAREWELL, GROWING, SETTLED, lampRoom } from './farewell.js';
@@ -32,7 +35,7 @@ import { createSpoken } from './spoken.js';
 import { keyStep } from './steps.js';
 import { createWalk } from './walk.js';
 import { createDiscovery } from './discover.js';
-import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedSights, savedStates, tasksLeft, thingAt, withSecretTaken } from './rules.js';
+import { SAVE_VERSION, approach, complete, crystalsBrought, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedSights, savedStates, tasksLeft, thingAt, withSecretTaken } from './rules.js';
 import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from './story.js';
 import { appear, drawn } from '../kit/appear.js';
 import { createScene, drawScene, isPainted, joyScene, leaveScene, notePace, resizeScene, spotOf, stirScene, tileAt, useArt, wakeDragon } from './view.js';
@@ -44,7 +47,7 @@ const QUICK = 1.5; // seconds a tapped way takes at most: a long one is run
 const ARRIVED_MS = 400; // the dragon is seen beside a thing before its tasks come
 const LEVEL_IDS = ISLANDS.map((level) => level.id);
 const MAP_IDS = mapPlaces(ISLANDS);
-const CHART = 400; // CSS px: the star map is high at most
+const CHART = 400; // CSS px: the map with the ember lights is high at most
 const PLACES = [...ISLANDS, FINALE]; // everything that can be played
 
 const PICTURE = 128; // CSS px: as large as the dragon ever is on a tile (scene.js)
@@ -62,6 +65,19 @@ function pictureOf(friend, place) {
 }
 
 const quietly = (promise) => Promise.resolve(promise).catch((error) => console.warn(error));
+
+const COUNTED = ['', '', 'zwei', 'drei', 'vier', 'fünf']; // so many ember crystals a place gives at most (crystalsBrought)
+const YOUNG = 0.5; // how grown the dragon is that the void holds: smaller than most that come to free it
+/** The two pictures of the dragon the void holds in this place, by the names thingsArt.js asks for: asleep while it is held, glad once it is free. They are made, not loaded; without them only the void is seen. */
+function heldPictures(island, friend, place) {
+    const dragon = heldDragon(island, friend.species);
+    try {
+        return new Map(dragon ? [[HELD.asleep, 'sleepy'], [HELD.free, 'happy']].map(([name, mood]) => [name, dragonImage(dragon, PICTURE, { growth: YOUNG, mood, place })]) : []);
+    } catch (error) {
+        console.warn(error);
+        return new Map();
+    }
+}
 
 /**
  * Opens the adventure over the current screen. `level` is a level id from src/data/islands.js and goes straight there;
@@ -91,9 +107,9 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     let islandsDone = Number.isInteger(saved?.count) && saved.count >= 0 ? saved.count : 0;
     const island = readIsland(PLACES.find((one) => one.id === level) ?? ISLANDS[islandsDone % ISLANDS.length]);
     const finale = island.id === FINALE.id;
-    // does the child already have what this place gives (its piece of the star map, or the keepsake)? then the story is not told again
+    // does the child already have what this place gives (its piece of the map, or the keepsake)? then the story is not told again
     const pieces = mapPieces(book, LEVEL_IDS), told = finale ? finaleChoice(book, friend.id, MAP_IDS, FINALE).finished : Boolean(pieces[island.id]);
-    if (!finale && !told) quietly(picture(STAR_MAP.art)); // it is wanted at the end, at once
+    if (!finale && !told) quietly(picture(EMBER_MAP.art)); // it is wanted at the end, at once
     let secrets = savedSecrets(saved);
     let state = restore(island, savedStates(saved)[island.id]);
     const begun = Object.keys(state.done).length > 0 || state.x !== island.start.x || state.y !== island.start.y;
@@ -121,7 +137,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         spoken.resized();
         draw();
         if (scene.ending?.place) { scene.ending.place = lampPlace(); draw(); } // the room for the lantern is another one now
-        if (scene.found?.fresh) { Object.assign(scene.found, { place: chartPlace(), sheets: null }); draw(); } // and for the star map
+        if (scene.found?.fresh) { Object.assign(scene.found, { place: chartPlace(), sheets: null }); draw(); } // and for the map
     };
     const time = daytime(new Date().getHours()), place = thrownBack(`place-${island.id}`, island.theme, time), scene = createScene(fit, island, pictureOf(friend, place), time);
 
@@ -168,7 +184,6 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         answer: (sight) => stirScene(scene, sight),
         glad() { scene.walker?.cheer(); joyScene(scene, state); emit('sights:found', { friendId: friend.id, level: island.id }); },
         keep,
-        pay: () => quietly(earnStars('sights')),
     });
     scene.sights = { found: discovery.found };
     function walk(way, goal, then) {
@@ -178,7 +193,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     }
     function payTask() {
         const now = Date.now();
-        // care and a star for every task; the dragon grows from the finished island as a whole
+        // care for every task, and a star as for every task in the game, without a word; the dragon grows from the finished island as a whole
         quietly(update('care', {}, (all) => ({ ...all, [friend.id]: explored(taskSolved(all[friend.id] ?? newRecord(friend), now), now) })));
         quietly(earnStars('task'));
         emit('task:solved', { friendId: friend.id });
@@ -202,9 +217,9 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         };
         return () => { if (before === null) requestAnimationFrame(next); };
     }
-    /** Funkel brings the piece of the star map that was found here to the others (drawFound.js); after an outing it only hops. */
+    /** Funkel brings the piece of the map whose ember light burns again to the others (drawFound.js); after an outing it only hops. */
     async function rejoice() {
-        const fresh = MAP_IDS.includes(island.id) ? island.id : null, image = fresh && await quietly(picture(STAR_MAP.art));
+        const fresh = MAP_IDS.includes(island.id) ? island.id : null, image = fresh && await quietly(picture(EMBER_MAP.art));
         if (fresh) await rested(); // the map hangs where the dragon leaves room: where it stands once the camera has come to it
         if (!root.isConnected) return;
         const found = scene.found = { seconds: 0, image, fresh, have: MAP_IDS.filter((id) => pieces[id] && id !== fresh), place: fresh && chartPlace() };
@@ -221,7 +236,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
             draw();
         }
     }
-    /** Funkel flies home and leaves its lantern. -> { give(): the lantern becomes large } */
+    /** Funkel flies up to the great fire and leaves its lantern. -> { give(): the lantern becomes large } */
     function farewell(lamp) {
         const ending = scene.ending = { seconds: 0, lamp, image: null, gift: null };
         const play = moving((dt) => {
@@ -230,7 +245,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
             return ending.seconds < FAREWELL || (ending.gift !== null && ending.gift < GROWING);
         }, FAREWELL);
         play();
-        if (lamp) quietly(picture('things/starlamp').then((image) => { ending.image = image; play(); }));
+        if (lamp) quietly(picture('things/ember-lantern').then((image) => { ending.image = image; play(); }));
         return {
             async give() { // a child that reads on at once: the lantern waits on the shrine until the eye has looked up, else it would hang on the dragon
                 for (let waited = 0; ending.seconds < SETTLED && waited < SETTLED * 1500 && root.isConnected; waited += RESTS.every) await new Promise((done) => setTimeout(done, RESTS.every));
@@ -240,11 +255,11 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
             },
         };
     }
-    // Where the lantern and the star map hang large: in the room that the words, the dragon and the shrine leave free.
+    // Where the lantern and the map hang large: in the room that the words, the dragon and the shrine leave free.
     const RESTS = { every: 120, most: 1500, px: 0.5 }; // ms between two looks at where the dragon is seen, ms waited at most, px it may still have moved
     const STANDS = [{ half: 0.9, up: 1.5 }, { half: 0.6, up: 1.1 }]; // tiles the dragon and the shrine take, from the middle of their tile
     const lampPlace = () => freeRoom((box, unit) => ({ most: Math.min(unit * 2.4, box.height * 0.6), wish: { x: box.width / 2, y: box.height * 0.6 } }));
-    const chartPlace = () => freeRoom((box) => ({ most: Math.min(CHART, box.height * 0.62), shape: STAR_MAP.shape, wish: { x: box.width / 2, y: box.height * 0.32 } }));
+    const chartPlace = () => freeRoom((box) => ({ most: Math.min(CHART, box.height * 0.62), shape: EMBER_MAP.shape, wish: { x: box.width / 2, y: box.height * 0.32 } }));
     function freeRoom(wanted) {
         const box = canvas.getBoundingClientRect(), words = $('.adventure-talk').getBoundingClientRect();
         const stands = [walking.pose(), island.things.find(({ kind }) => kind === 'shrine')].map((tile) => tile && spotOf(scene, tile)).filter(Boolean);
@@ -272,12 +287,13 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
             }));
             if (lantern) emit('keepsake:earned', { id: STORY.keepsake }); // stored first, so it is given once
         }
-        const stars = await quietly(earnStars('game'));
+        const brought = crystalsBrought(island, told); // into the one purse of the home, garden and field
+        await quietly(update('materials', null, (purse) => gather(purse, { crystal: brought })));
         if (!root.isConnected) return;
         const goodbye = finale ? farewell(lantern) : null;
-        const well = lantern ? 'Die Sternenlaterne gehört dir! Sie hängt jetzt bei deinen Drachen.' : island.theme === 'cave' ? 'Geschafft! Du bist wieder oben im Licht.' : 'Geschafft! Alle Edelsteine leuchten.';
+        const well = lantern ? 'Die Glutlaterne gehört dir! Sie hängt jetzt bei deinen Drachen.' : island.theme === 'cave' ? 'Geschafft! Du bist wieder oben im Licht.' : 'Geschafft! Alle Glutkristalle leuchten.';
         const last = () => {
-            say(`${well}${stars > 0 ? ` Du bekommst ${stars} Sterne.` : ''}`);
+            say(`${well} ${brought === 1 ? 'Du nimmst einen Glutkristall mit nach Hause.' : `Du nimmst ${COUNTED[brought]} Glutkristalle mit nach Hause.`}`);
             offer('Fertig', () => close());
             if (lantern) goodbye.give(); // after the words: the lantern hangs where they leave room
         };
@@ -409,7 +425,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
 
     document.body.append(root);
     showBag();
-    const hello = begun ? 'Weiter geht es! Tippe, wohin du laufen willst.' : `Bring ${island.gems} Edelsteine zum Schrein. Tippe, wohin du laufen willst.`;
+    const hello = begun ? 'Weiter geht es! Tippe, wohin du laufen willst.' : `Bring ${island.gems} Glutkristalle zum Schrein. Tippe, wohin du laufen willst.`;
     const opening = begun || told ? null : STORY.places[island.id]?.start;
     if (opening) {
         say(opening);
@@ -422,9 +438,12 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     // the level is drawn only when something moves: once more when the dragon has been painted
     const painted = quietly(stillPainted(scene.picture).then(() => { if (canvas.isConnected) draw(); }));
     // the painted pictures come when they have loaded; without them the level is drawn in code, and waits for them no longer
+    const asleep = heldPictures(island, friend, place); // the dragon the void holds here: its pictures are made, not loaded
+    let worn = null;
     const dress = (art) => {
         if (!canvas.isConnected) return;
-        useArt(scene, art);
+        worn = art;
+        useArt(scene, new Map([...art, ...asleep]));
         resizeScene(scene, canvas);
         draw();
     };
@@ -436,6 +455,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         quietly(wholeArt(names).then((whole) => { if (seen === dressedFor && whole.size > art.size) dress(whole); }));
     }
     quietly(funkelReady()); // it is among the pictures that are waited for, too
+    quietly(Promise.all([...asleep.values()].map((picture) => stillPainted(picture))).then(() => { if (worn) dress(worn); })); // what shows the level has taken copies: anew, once that dragon is painted
     const dressed = quietly(dressUp());
     // the screen before stays until the level stands there painted, with its dragon
     appear(root, Promise.all([dressed, painted, scene.shown]).then(drawn)).then(() => came?.());

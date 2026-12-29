@@ -1,6 +1,6 @@
-// A piece of the star map is found, as numbers, pure: how the sheet is torn, and what happens after so many seconds. Funkel hops on
+// A piece of the map with its ember light is found, as numbers, pure: how the sheet is torn, and what happens after so many seconds. Funkel hops on
 // the shrine, brings the piece to the others, and hops for joy on the upper corner of the map. An outing has no piece: there it only hops.
-import { STAR_MAP } from '../data/starMap.js';
+import { EMBER_MAP } from '../data/emberMap.js';
 
 const OPENS = 0.45; // seconds until the pieces found before are there
 const SETS_OUT = 0.35, WAY = 1.05; // when Funkel leaves the shrine with the piece, and how long it takes
@@ -12,11 +12,12 @@ export const FOUND = LIGHTS + UP + HOPS;
 
 const eased = (t) => t * t * (3 - 2 * t);
 const share = (seconds, long) => Math.min(1, Math.max(0, seconds / long));
+const sways = (t) => Math.sin(eased(t) * 2 * Math.PI) * 0.5; // a flame does not spin: it leans to one side, to the other, and stands again
 const hops = (t, count) => Math.abs(Math.sin(t * count * Math.PI)) * (t < 1 ? 1 : 0);
 
 /**
- * -> { sheet: how far the map has opened, way: how far the piece has come to its place, lit: how far the light round its star has run,
- *      seat: how far Funkel has come from the piece up to the corner, hop: how high it hops (0..1), turn: radians }, all but the turn 0..1
+ * -> { sheet: how far the map has opened, way: how far the piece has come to its place, lit: how far the light round its ember has run,
+ *      seat: how far Funkel has come from the piece up to the corner, hop: how high it hops (0..1), turn: radians it leans to one side and the other }, all but the turn 0..1
  */
 export function foundAt(seconds) {
     const joy = share(seconds - LIGHTS - UP, HOPS);
@@ -26,14 +27,14 @@ export function foundAt(seconds) {
         lit: share(seconds - LIGHTS, UP + HOPS),
         seat: eased(share(seconds - LIGHTS, UP)),
         hop: Math.max(hops(share(seconds, SETS_OUT), 1), hops(joy, 2)),
-        turn: eased(joy) * 2 * Math.PI,
+        turn: sways(joy),
     };
 }
 
 /** An outing's end, on the shrine: { hop, turn }. */
 export function joyAt(seconds) {
     const joy = share(seconds, HOPS + UP);
-    return { hop: hops(joy, 3), turn: eased(joy) * 2 * Math.PI };
+    return { hop: hops(joy, 3), turn: sways(joy) };
 }
 
 /** A way in a bow from one point to another: { x, y } after a share of it. high: px the bow rises. */
@@ -53,11 +54,11 @@ function wander(at, key) {
 
 // The tear between two corners, without the second one. It is the same from both sides.
 function tear(from, to) {
-    if (from > to) return [STAR_MAP.corners[from], ...tear(to, from).slice(1).reverse()];
-    const [a, b] = [STAR_MAP.corners[from], STAR_MAP.corners[to]], right = (b[0] - a[0]) * STAR_MAP.shape, down = b[1] - a[1], long = Math.hypot(right, down), steps = Math.max(2, Math.round(long / STEP));
+    if (from > to) return [EMBER_MAP.corners[from], ...tear(to, from).slice(1).reverse()];
+    const [a, b] = [EMBER_MAP.corners[from], EMBER_MAP.corners[to]], right = (b[0] - a[0]) * EMBER_MAP.shape, down = b[1] - a[1], long = Math.hypot(right, down), steps = Math.max(2, Math.round(long / STEP));
     return Array.from({ length: steps }, (_, n) => {
         const t = n / steps, stray = STRAYS.reduce((sum, [every, far]) => sum + far * wander(n / every, `${from}${to}${every}`), 0) * Math.min(1, n / 6, (steps - n) / 6);
-        return [a[0] + (b[0] - a[0]) * t - (down / long) * stray / STAR_MAP.shape, a[1] + (b[1] - a[1]) * t + (right / long) * stray];
+        return [a[0] + (b[0] - a[0]) * t - (down / long) * stray / EMBER_MAP.shape, a[1] + (b[1] - a[1]) * t + (right / long) * stray];
     });
 }
 
@@ -65,7 +66,7 @@ const outlines = new Map();
 /** The torn edge of a place's piece: [[x, y]] in shares of the sheet. */
 export function outlineOf(id) {
     if (!outlines.has(id)) {
-        const { round } = STAR_MAP.pieces[id];
+        const { round } = EMBER_MAP.pieces[id];
         outlines.set(id, round.flatMap((corner, n) => tear(corner, round[(n + 1) % round.length])));
     }
     return outlines.get(id);

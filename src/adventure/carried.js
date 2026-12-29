@@ -17,7 +17,8 @@ const many = (count, mark) => mark.repeat(Math.max(0, count));
 export function createCarried(root, island) {
     const bag = root.querySelector('.adventure-bag'), seats = root.querySelector('.adventure-seats');
     const shrine = island.things.find((thing) => thing.kind === 'shrine');
-    const berry = kitMark('berry', island.theme === 'cave' ? '🫐' : '🍓'), key = kitMark('key', '🔑'), gem = kitMark('gem', '💎'), hollow = kitMark('gem-empty', '◇');
+    const berry = kitMark('berry', island.theme === 'cave' ? '🫐' : '🍓'), key = kitMark('key', '🔑');
+    const gem = '<span class="adventure-ember" aria-hidden="true"></span>', hollow = '<span class="adventure-ember is-wanted" aria-hidden="true"></span>';
     let empty = true;
 
     let size = null; // of the picture, asked once per size of the screen
@@ -42,11 +43,11 @@ export function createCarried(root, island) {
             const kinds = [
                 [state.berries, berry, `${state.berries} ${island.berry}${state.berries === 1 ? '' : 'n'}`],
                 [state.keys, key, `${state.keys} Schlüssel`],
-                [state.gems, gem, `${state.gems} ${state.gems === 1 ? 'Edelstein' : 'Edelsteine'}`],
+                [state.gems, gem, `${state.gems} ${state.gems === 1 ? 'Glutkristall' : 'Glutkristalle'}`],
             ].filter(([count]) => count > 0);
             empty = !kinds.length;
             bag.innerHTML = kinds.map(([count, mark, words]) => `<li>${many(count, mark)}<small>${words}</small></li>`).join('');
-            seats.setAttribute('aria-label', `Im Schrein liegen ${state.placed} von ${island.gems} Edelsteinen`);
+            seats.setAttribute('aria-label', `Im Schrein liegen ${state.placed} von ${island.gems} Glutkristallen`);
             seats.innerHTML = Array.from({ length: island.gems }, (_, n) => (n < state.placed ? `<li>${gem}</li>` : `<li>${hollow}</li>`)).join('');
         },
         /** Puts both where the dragon and the shrine are in the picture. ended: the place's story is told, nothing floats any more. */
