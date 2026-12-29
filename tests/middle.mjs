@@ -1,4 +1,5 @@
-// Works out the tasks of src/tasks/maths-middle.js, maths-shares.js, maths-algebra.js, maths-10-11.js and maths-12-13.js on its own, without looking at how they are made.
+// Works out the tasks of src/tasks/maths-middle.js, maths-shares.js, maths-algebra.js, maths-10-11.js, maths-12-13.js and maths-numbers.js (classes 1 to 4) on its own, without looking at how they are made.
+import { EVENTS } from '../src/data/tasks/maths-chance.js';
 import assert from 'node:assert/strict';
 
 const plain = (text) => text.replaceAll('\u00ad', '').replace(/\u00a0/g, ' ').replace(/(\d) (?=\d{3}\b)/g, '$1').replaceAll('−', '-').replace(/(\d),(?=\d)/g, '$1.');
@@ -77,6 +78,25 @@ const WAYS = [
     [/^Länge des Vektors \((-?\d+)\|(-?\d+)\|(-?\d+)\)(?: = \?)?$/, (m) => Math.sqrt(m[1] ** 2 + m[2] ** 2 + m[3] ** 2)],
     [/^Ebene: (\d?)x₁ [-+] (\d?)x₂ \+ (\d?)x₃ = (\d+)\. {2}Abstand vom Ursprung(?: = \?)?$/, (m) => m[4] / Math.sqrt((m[1] || 1) ** 2 + (m[2] || 1) ** 2 + (m[3] || 1) ** 2)],
     [/^Normalverteilt: μ = (\d+), σ = (\d)\. {2}Rund (68|95|99\.7) ?% liegen von (\d+) bis \?$/, (m) => { assert.equal((m[1] - m[4]) / m[2], { 68: 1, 95: 2, 99.7: 3 }[m[3]]); return 2 * m[1] - m[4]; }],
+    [/^Zwischen (\d+) und \d+ liegt \?$/, (m) => +m[1] + 1],
+    [/^Die Zahl (nach|vor) (\d+)(?: = \?)?$/, (m) => +m[2] + (m[1] === 'nach' ? 1 : -1)],
+    [/^Der (Zehner|Hunderter) (nach|vor) (\d+)(?: = \?)?$/, (m) => { const step = m[1] === 'Zehner' ? 10 : 100; assert.ok(m[3] % step); return Math[m[2] === 'nach' ? 'ceil' : 'floor'](m[3] / step) * step; }],
+    [/^(\d+) sind \? Zehner$/, (m) => m[1] / 10],
+    [/^(\d)(\d) hat \? (Zehner|Einer)$/, (m) => +m[m[3] === 'Zehner' ? 1 : 2]],
+    [/^(?:\d (?:Tausender|Hunderter|Zehner|Einer)(?:, | und |(?: = \?)?$)){2,4}$/, ([said]) => [...said.matchAll(/(\d) (\S)/g)].reduce((all, [, one, place]) => all + one * { T: 1000, H: 100, Z: 10, E: 1 }[place], 0)],
+    [/^Das Doppelte von (\d+)(?: = \?)?$/, (m) => 2 * m[1]],
+    [/^Die Hälfte von (\d+)(?: = \?)?$/, (m) => m[1] / 2],
+    [/^(?:Zähl weiter|Setze fort): {2}([\d, ]+), \?$/, (m) => { const [a, b, c, d] = m[1].split(', ').map(Number); assert.ok(b - a === c - b && c - b === d - c || b / a === c / b && c / b === d / c, m[0]); return b - a === c - b ? 2 * d - c : (d * d) / c; }],
+    [/^Ich rechne meine Zahl ([-+·:]) (\d+) und bekomme (\d+)\. {2}Meine Zahl(?: = \?)?$/, (m) => ({ '+': m[3] - m[2], '-': +m[3] + +m[2], '·': m[3] / m[2], ':': m[3] * m[2] })[m[1]]],
+    [/^Ich rechne meine Zahl · (\d), dann \+ (\d)\. Das gibt (\d+)\. {2}Meine Zahl(?: = \?)?$/, (m) => (m[3] - m[2]) / m[1]],
+    [/^[A-ZÄÖÜ][a-zäöü ]+: (\d) \S+, (\d) \S+?(?:, (\d) \S+?)?\. {2}Möglichkeiten(?: = \?)?$/, (m) => m[1] * m[2] * (m[3] ?? 1)],
+    [/^Rechteck: (\d) Reihen mit je (\d) Kästchen\. {2}Kästchen(?: = \?)?$/, (m) => m[1] * m[2]],
+    [/^Rechteck: (\d+) Kästchen lang, (\d+) breit\. {2}Umfang(?: = \?)?$/, (m) => 2 * (+m[1] + +m[2])],
+    [/^Rechteck: (\d+) Kästchen in (\d) Reihen\. {2}In jeder Reihe(?: = \?)?$/, (m) => m[1] / m[2]],
+    [/^Was passt\? {2}(\d+) ([-+·]) (\d+) ___ (\d+)$/, (m) => { const value = { '+': +m[1] + +m[3], '-': m[1] - m[3], '·': m[1] * m[3] }[m[2]]; return { word: value === +m[4] ? '=' : value < m[4] ? '<' : '>' }; }],
+    [/^Welche Zahl ist (un)?gerade\?$/, (m) => ({ one: (choice) => choice % 2 === (m[1] ? 1 : 0) })],
+    [/^Im Beutel: (\d) (\S+)e und (\d) (?!\2)(\S+)e Kugeln\. {2}Was ziehst du eher\?$/, (m) => ({ word: m[1] === m[3] ? 'beides gleich' : m[1] > m[3] ? m[2] : m[4] })],
+    [/^(.+)  Das ist …$/, (m) => ({ word: EVENTS.find(([what]) => what === m[1])[1] })],
     [/^Pyramide: Grundfläche (\d+) cm², Höhe (\d+) cm\. {2}Volumen = \?$/, (m) => [(m[1] * m[2]) / 3, 'cm³']],
     [/^Kegel: Radius (\d+) cm, Höhe (\d+) cm\. {2}Volumen = \? · π cm³$/, (m) => (m[1] ** 2 * m[2]) / 3],
     [/^Kugel: Radius (\d+) cm\. {2}Oberfläche = \? · π cm²$/, (m) => 4 * m[1] ** 2],
@@ -104,6 +124,8 @@ export const isMiddle = (task) => rightOf(task.question) !== undefined;
 export function assertMiddle(task) {
     const right = rightOf(task.question), said = `${task.question} -> ${task.answer} of ${task.choices ?? 'any number'}`;
     if (task.input === 'number') return assert.equal(Number(task.answer), right, said);
+    if (right.word) return assert.equal(task.answer, right.word, said);
+    if (right.one) return assert.deepEqual(task.choices.filter(right.one), [task.answer], said);
     if (right.rises) return assert.deepEqual(task.choices.filter((choice) => { const [, by, high] = /^(\d*)x([²³⁴⁵]?)$/.exec(choice), at = (x) => (by || 1) * x ** raised(high || '¹'); return [1, 2, 3].every((x) => Math.abs((at(x + 1e-4) - at(x - 1e-4)) / 2e-4 - right.rises(x)) < 1e-3); }), [task.answer], said);
     if (right.pi) return assert.deepEqual(task.choices.filter((choice) => { const [, top, bottom] = /^(\d*)π(?:\/(\d))?$/.exec(choice); return Math.abs((top || 1) / (bottom ?? 1) - right.pi) < 1e-9; }), [task.answer], said);
     if (right.term) return assert.deepEqual(task.choices.filter((choice) => termAt(plain(choice)) === right.term), [task.answer], said);

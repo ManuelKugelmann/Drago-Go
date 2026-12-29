@@ -11,9 +11,10 @@ import * as middle from './maths-middle.js';
 import * as shares from './maths-shares.js';
 import * as tenth from './maths-10-11.js';
 import * as last from './maths-12-13.js';
+import * as numbers from './maths-numbers.js';
 import * as upper from './maths-upper.js';
 
-export const MATHS_GENERATORS = { ...primary, ...quantities, ...secondary, ...middle, ...shares, ...algebra, ...tenth, ...upper, ...last };
+export const MATHS_GENERATORS = { ...primary, ...numbers, ...quantities, ...secondary, ...middle, ...shares, ...algebra, ...tenth, ...upper, ...last };
 
 // Callers may pass a number, a string from an input field, or nothing yet (before the grade is entered).
 const clamped = (grade) => Math.min(Math.max(Math.round(Number(grade)) || 1, 1), HIGHEST_GRADE);
@@ -22,10 +23,12 @@ export function mathsLevel(grade) {
     return MATHS_BY_GRADE.findLast((level) => level.from <= clamped(grade));
 }
 
+const RANGE = `${MATHS}:range`; // the larger numbers of the year: until they have come up, what is new is asked with the smaller ones
+
 // `entry` says how the answer is typed (entry.js), null where it is picked.
 // `chapter`: the id of what it belongs to. closed (optional): topics of this grade the class has not had yet (src/tasks/topics.js). only (optional): { kind } that is asked.
 export function mathsTask(grade, random, closed, only = null) {
     const { kinds, past, row, before } = levelOf(MATHS, clamped(grade), closed);
-    const kind = only?.kind ?? weighted(random, kinds), task = MATHS_GENERATORS[kind](random, past.has(kind) ? before : row);
+    const kind = only?.kind ?? weighted(random, kinds), task = MATHS_GENERATORS[kind](random, past.has(kind) ? before : closed?.includes(RANGE) ? { ...row, max: before.max } : row);
     return { ...task, entry: entryOf(task), chapter: `${MATHS}:${kind}` };
 }

@@ -45,7 +45,7 @@ test('names without a use are not kept', () => {
 });
 
 test('the first grade of a language has no topics, Italian none below grade 8; class 1 comes to 20 and then over the ten', () => {
-    assert.deepEqual(topicsOf(MATHS, 1).map(({ id }) => id), ['math:range', 'math:overTen']);
+    assert.deepEqual(topicsOf(MATHS, 1).map(({ id }) => id), ['math:range', 'math:evenOdd', 'math:doubling', 'math:overTen']);
     assert.deepEqual(topicsOf('german', 1), []);
     assert.deepEqual(topicsOf('english', 3), []);
     for (let grade = 1; grade < 8; grade++) assert.deepEqual(topicsOf('italian', grade), []);
@@ -54,7 +54,7 @@ test('the first grade of a language has no topics, Italian none below grade 8; c
 });
 
 test('the three sorts of topic', () => {
-    assert.deepEqual(topicsOf(MATHS, 3).map(({ id, sort }) => [id, sort]), [['math:range', 'range'], ['math:remainder', 'kind'], ['math:timesTens', 'kind'], ['math:weights', 'kind'], ['math:litres', 'kind']]);
+    assert.deepEqual(topicsOf(MATHS, 3).map(({ id, sort }) => [id, sort]), [['math:range', 'range'], ['math:squares', 'kind'], ['math:remainder', 'kind'], ['math:timesTens', 'kind'], ['math:weights', 'kind'], ['math:litres', 'kind']]);
     assert.deepEqual(topicsOf('english', 6).map(({ id, sort }) => [id, sort]), [['english:grammar+', 'items'], ['english:participle', 'kind']]); // new words are no topic
     assert.deepEqual(topicsOf('english', 5).map(({ id }) => id), ['english:grammar', 'english:irregularPast']); // nor a word list that starts
     assert.deepEqual(topicsOf('english', 9).map(({ id }) => id), ['english:grammar+']);
@@ -238,7 +238,7 @@ test('where the child has said nothing, the time of the year says how far a clas
         }
     }
     const had = (grade, month) => withGuess(freshTopics(grade, 0), yearGone(month, 28), 0).had.filter((id) => id.startsWith('math:'));
-    assert.deepEqual([had(1, 10), had(1, 11), had(1, 4)], [[], ['math:range'], ['math:range', 'math:overTen']]);
+    assert.deepEqual([had(1, 10), had(1, 11), had(1, 4)], [[], ['math:range'], ['math:range', 'math:evenOdd', 'math:doubling', 'math:overTen']]);
     assert.deepEqual([had(2, 11).includes('math:range'), had(2, 11).includes('math:times'), had(2, 2).includes('math:times')], [true, false, true]);
 });
 

@@ -142,25 +142,26 @@ test('an unknown or missing subject gets maths', () => {
     for (const subject of ['something-new', undefined]) for (const task of tasks(4, 50, subject)) assertTask(task);
 });
 
-test('grades 1 to 3 stay in their number range and type every answer but the remainder and those with a unit', () => {
+const PICKED = /^(Welche Zahl ist |Was passt|Im Beutel: )|Das ist …$/;
+test('grades 1 to 3 stay in their number range and type every answer but the remainder, those with a unit and what is a sign or a word', () => {
     for (const [grade, max] of [[1, 20], [2, 100], [3, 1000]]) {
         for (const task of tasks(grade)) {
-            if (task.answer.includes('Rest') || isQuantity(task)) continue;
-            assert.equal(task.input, 'number', task.question);
+            if (task.answer.includes('Rest') || isQuantity(task) || task.question.startsWith('Rechteck')) continue;
+            assert.equal(task.input, PICKED.test(task.question) ? 'choice' : 'number', task.question);
             const numbers = [...task.question.matchAll(/\d+/g)].map(Number);
-            if (/[+−]/.test(task.question)) assert.ok(Math.max(...numbers, Number(task.answer)) <= max, `grade ${grade}: ${task.question}`);
-            assert.ok(Number(task.answer) >= 1, task.question);
+            if (/[+−]/.test(task.question)) assert.ok(Math.max(...numbers, Number(task.answer) || 0) <= max, `grade ${grade}: ${task.question}`);
+            assert.ok(task.input === 'choice' || Number(task.answer) >= 1, task.question);
         }
     }
-    assert.ok(tasks(1).every((task) => /^\d+ [+−] (\d+|\? = [12]0)$/.test(task.question)));
+    assert.ok(tasks(1).filter((task) => !isMiddle(task)).every((task) => /^\d+ [+−] (\d+|\? = [12]0)$/.test(task.question)));
     assert.ok(tasks(2).some((task) => task.question.includes('·')));
     assert.ok(tasks(3).some((task) => Number(task.answer) > 100));
 });
 
 test('class 1 reckons to 10 first, then to 20 without going over the ten, then over it', () => {
     const asked = (closed) => { const random = seeded(11); return Array.from({ length: 500 }, () => newTask({ subject: 'maths', grade: 1, random, closed })); };
-    const numbers = ({ question, answer }) => [...question.matchAll(/\d+/g)].map(Number).concat(Number(answer));
-    const over = ({ question, answer }) => { const [a, b] = numbers({ question, answer }); return question.includes('−') ? a > 10 && a % 10 > 0 && a % 10 < b % 10 : !question.includes('?') && (a % 10) + (b % 10) > 10; };
+    const numbers = ({ question, answer }) => [...question.matchAll(/\d+/g)].map(Number).concat(Number(answer) || 0);
+    const over = ({ question, answer, chapter }) => { if (!['plus', 'minus', 'overTen'].includes(chapter.slice(5))) return false; const [a, b] = numbers({ question, answer }); return question.includes('−') ? a > 10 && a % 10 > 0 && a % 10 < b % 10 : !question.includes('?') && (a % 10) + (b % 10) > 10; };
     assert.ok(asked(['math:range', 'math:overTen']).every((task) => Math.max(...numbers(task)) <= 10));
     const apart = asked(['math:overTen']);
     assert.ok(apart.some((task) => Math.max(...numbers(task)) > 10) && !apart.some(over), apart.find(over)?.question);
@@ -232,7 +233,7 @@ test('the edges of random give right tasks too', () => {
 });
 
 test('a missing or odd grade still gives a task', () => {
-    const easy = (task) => /^\d+ [+−] (\d+|\? = [12]0)$/.test(task.question) && Number(task.answer) <= 20;
+    const easy = (task) => isMiddle(task) || /^\d+ [+−] (\d+|\? = [12]0)$/.test(task.question) && Number(task.answer) <= 20;
     for (const grade of [undefined, null, '', 'abc', 0, -3]) assert.ok(easy(newTask({ subject: 'math', grade, random: seeded(3) })), String(grade));
     assertTask(newTask({ subject: 'math', grade: '2', random: seeded(3) }));
     assertTask(newTask({ subject: 'math', grade: 99, random: seeded(3) }));
