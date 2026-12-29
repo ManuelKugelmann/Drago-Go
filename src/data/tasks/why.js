@@ -22,9 +22,9 @@ export const WHY = {
     personForm: '„{full}“ Das Verb richtet sich danach, wer etwas tut.',
     capital: 'Nomen schreibt man groß, auch wenn etwas dazwischensteht: „{capital}“.',
     verbForm: '„{full}“ Dieses Verb ändert sich in der Vergangenheit. Merk dir die Form!',
-    comparison: '„{full}“ Sprich den ganzen Satz, dann hörst du, was passt.',
+    comparison: '„{full}“ {rule}',
     wordFamily: '„{answer}“ kommt von „{word}“. Beide haben denselben Wortstamm.',
-    caseGap: '„{full}“ Frag nach dem Wort: Wer? Wessen? Wem? Wen?',
+    caseGap: '„{full}“ {rule}',
     sentencePart: {
         Subjekt: 'Frag: Wer oder was? Die Antwort ist das Subjekt.',
         'Prädikat': 'Frag: Was tut jemand? Das Verb im Satz ist das Prädikat.',
@@ -59,7 +59,7 @@ export const WHY = {
         Modaladverbiale: 'Frag: Wie oder womit? Das ist ein Modaladverbiale.',
         Kausaladverbiale: 'Frag: Warum? Das ist ein Kausaladverbiale.'
     },
-    comma: 'So ist es richtig: „{comma}“',
+    comma: '„{comma}“ {rule}',
     clauseKind: {
         Relativsatz: 'Er beschreibt ein Nomen genauer und beginnt mit der, die, das oder welcher.',
         Temporalsatz: 'Er sagt, wann etwas ist: als, wenn, während, bevor, nachdem.',
@@ -68,7 +68,7 @@ export const WHY = {
         Konditionalsatz: 'Er nennt eine Bedingung: wenn, falls oder sofern.',
         Konzessivsatz: 'Er nennt etwas, das trotzdem nicht hindert: obwohl oder obgleich.'
     },
-    passive: '„{full}“ Das Passiv: eine Form von „werden“ und das Partizip.',
+    passive: '„{full}“ {rule}',
     dasDass: {
         das: 'Hier passt auch „dieses“, „jenes“ oder „welches“. Dann schreibt man „das“ mit einem s.',
         Das: 'Hier passt auch „dieses“ oder „jenes“. Dann schreibt man „Das“ mit einem s.',

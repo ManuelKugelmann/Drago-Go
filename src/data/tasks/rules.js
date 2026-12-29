@@ -1,6 +1,39 @@
-// The rules behind the gaps of the English and Italian grammar tasks, one short line each: said after a miss, behind the whole sentence (why.js, src/tasks/language.js).
-// By subject, then by the `rule` of a row in data/english.js and data/italian.js. At most 62 letters, so that sentence and rule stay together in the dragon's bubble.
+// The rules behind the gaps of the grammar tasks, one short line each: said after a miss, behind the whole sentence (why.js, src/tasks/language.js).
+// By subject, then by the `rule` of a row in data/{german,german-secondary,english,italian}.js. At most 62 letters, so that sentence and rule stay together in the dragon's bubble.
 export const RULES = {
+    german: {
+        wen: 'Frag: Wen oder was? Das ist der Akkusativ.',
+        wem: 'Frag: Wem? Das ist der Dativ.',
+        wessen: 'Frag: Wessen? Das ist der Genitiv.',
+        wer: 'Frag: Wer oder was? Das ist der Nominativ.',
+        withWem: 'Nach mit, nach, aus, bei und seit steht immer der Dativ.',
+        withWen: 'Nach durch, für, ohne und um steht immer der Akkusativ.',
+        where: 'Frag: Wo? Nach in, auf, an, unter steht dann der Dativ.',
+        whereTo: 'Frag: Wohin? Nach in, auf, neben steht dann der Akkusativ.',
+        waitFor: 'Frag: Auf wen oder was? Das ist der Akkusativ.',
+        werden: 'Passiv: ich werde, du wirst, er wird, wir werden, ihr werdet.',
+        wurden: 'Früher: ich wurde, du wurdest, er wurde, wir wurden.',
+        worden: 'Nach ist oder war und dem Partizip steht „worden“.',
+        werdenLast: 'Nach muss, müssen oder kann steht am Ende „werden“.',
+        umlaut: 'Aus a, o, u wird dabei oft ä, ö, ü: groß, größer.',
+        er: 'Vergleicht man zwei, bekommt das Adjektiv -er: kleiner als.',
+        besser: 'Unregelmäßig: gut, besser; viel, mehr; gern, lieber.',
+        hoch: 'hoch, höher, am höchsten: In der Mitte fehlt das c.',
+        amSten: 'Nach „am“ steht die höchste Stufe mit -sten.',
+        ste: 'Mehr geht nicht: Vor dem Nomen steht -ste oder -sten.',
+        list: 'In einer Aufzählung steht ein Komma, vor „und“ keines.',
+        clause: 'Hier beginnt ein Nebensatz. Davor steht ein Komma.',
+        clauseFirst: 'Der Nebensatz steht vorn. Dahinter kommt ein Komma.',
+        but: 'Vor aber, doch, denn und sondern steht ein Komma.',
+        twoSentences: 'Zwei Sätze ohne „und“ trennt ein Komma.',
+        describes: 'Ein Relativsatz wird mit einem Komma abgetrennt.',
+        group: 'Bei um, ohne oder statt mit „zu“ steht ein Komma.',
+        addition: 'Eine Erklärung, die dahinter kommt, trennt ein Komma ab.',
+        address: 'Anrede, Ja, Nein und Danke trennt ein Komma ab.',
+        whoClause: 'Auch ein Nebensatz mit wer, was oder ob bekommt ein Komma.',
+        pairs: 'Zwischen je … desto und teils … teils steht ein Komma.',
+        pointer: 'Steht vorher „es“, „daran“ oder „darauf“, kommt ein Komma.',
+    },
     english: {
         thirdS: 'Bei he, she und it bekommt das Verb ein -s.',
         noS: 'Nur bei he, she und it bekommt das Verb ein -s.',

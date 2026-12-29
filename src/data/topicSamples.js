@@ -74,7 +74,7 @@ export const TOPIC_SAMPLES = {
     'german:register': 'Haupt, Kopf, Birne',
     'german:nominalisation': 'das Lesen, etwas Gutes',
     'german:spelling+': { 3: 'Fahrrad, Mädchen, Fußball', 4: 'Verkehr, Vorsicht, Gefahr', 5: 'nämlich, Paket, Theater', 6: 'Atmosphäre, Physik', 7: 'parallel, Satellit', 8: 'Philosophie, Souvenir' },
-    'german:comma+': { 6: 'Ich rief, aber keiner kam.', 7: 'Sie übt, um zu gewinnen.' },
+    'german:comma+': { 6: 'Ich rief, aber keiner kam.', 7: 'Sie übt, um zu gewinnen.', 8: 'Tim, komm bitte her.', 9: 'Je später, desto kälter.' },
     'german:clauseKind+': { 7: '…, falls du Zeit hast.' },
     'german:figure+': { 7: 'Er ist ein Fuchs: Metapher' },
     'german:term+': { 10: 'Novelle, Sonett, Ironie', 11: 'Barock, Sturm und Drang', 12: 'Klassik, Romantik' },

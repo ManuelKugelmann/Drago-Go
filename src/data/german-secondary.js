@@ -56,46 +56,113 @@ const place = (text, word) => {
     const words = text.replace(/[.?!]$/, '').split(' ');
     return `${word}, ${words[words.indexOf(word) + 1]}`;
 };
-const comma = (from, rows) => rows.map(([text, ...words]) => ({ from, text, forms: words.map((word) => place(text, word)) }));
+// rule: which comma it is (data/tasks/rules.js)
+const comma = (from, to, rule, rows) => rows.map(([text, ...words]) => ({ from, to, text, forms: words.map((word) => place(text, word)), rule }));
 export const COMMAS = [
-    ...comma(5, [
-        ['Ich bleibe hier weil es regnet.', 'hier', 'bleibe', 'weil'], ['Sie lacht obwohl sie müde ist.', 'lacht', 'obwohl', 'müde'],
-        ['Er weiß dass du kommst.', 'weiß', 'dass', 'du'], ['Wir kaufen Äpfel Birnen und Nüsse.', 'Äpfel', 'Birnen', 'kaufen'],
-        ['Wenn es schneit bauen wir.', 'schneit', 'es', 'bauen'], ['Ich komme wenn ich fertig bin.', 'komme', 'wenn', 'fertig'],
-        ['Der Hund bellt weil er Hunger hat.', 'bellt', 'weil', 'Hunger'], ['Als er kam schliefen alle.', 'kam', 'er', 'schliefen'],
-        ['Sie malt singt und tanzt.', 'malt', 'singt', 'und'], ['Ich hoffe dass es klappt.', 'hoffe', 'dass', 'es'],
-        ['Er rennt damit er pünktlich ist.', 'rennt', 'damit', 'pünktlich'], ['Bevor du gehst iss etwas.', 'gehst', 'du', 'iss'],
-        ['Wir packen Hefte Stifte und Bücher.', 'Hefte', 'Stifte', 'packen'], ['Sie fragt ob er mitkommt.', 'fragt', 'ob', 'er'],
-        ['Ich lese während du kochst.', 'lese', 'während', 'du'], ['Wir warten bis der Bus kommt.', 'warten', 'bis', 'Bus'],
-        ['Obwohl es spät ist lesen wir.', 'ist', 'spät', 'lesen'], ['Weil er krank ist bleibt er da.', 'ist', 'krank', 'bleibt'],
-        ['Er kauft Brot Käse und Milch.', 'Brot', 'Käse', 'kauft'], ['Ich glaube dass er lügt.', 'glaube', 'dass', 'er'],
-        ['Sie ruft an sobald sie da ist.', 'an', 'sobald', 'ruft'], ['Während wir essen läuft Musik.', 'essen', 'wir', 'läuft'],
-        ['Sag mir ob du Zeit hast.', 'mir', 'ob', 'du'], ['Da es regnet bleiben wir hier.', 'regnet', 'es', 'bleiben'],
-        ['Ich weiß nicht wo er wohnt.', 'nicht', 'wo', 'weiß'], ['Sie fragt wann der Film beginnt.', 'fragt', 'wann', 'Film'],
-        ['Er ist klein aber stark.', 'klein', 'aber', 'ist'], ['Wir singen tanzen und lachen.', 'singen', 'tanzen', 'und'],
-        ['Ich freue mich wenn du kommst.', 'mich', 'wenn', 'freue'], ['Er schläft noch weil es früh ist.', 'noch', 'schläft', 'weil'],
-        ['Nachdem es hell wurde gingen wir los.', 'wurde', 'hell', 'gingen'], ['Hier liegen Löffel Gabeln und Messer.', 'Löffel', 'Gabeln', 'liegen'],
-        ['Sobald es klingelt laufen alle los.', 'klingelt', 'es', 'laufen'], ['Mama sagt dass wir leise sein sollen.', 'sagt', 'dass', 'wir'],
-        ['Er fragt warum der Himmel blau ist.', 'fragt', 'warum', 'Himmel'], ['Falls du Hilfe brauchst ruf mich an.', 'brauchst', 'Hilfe', 'ruf'],
+    ...comma(5, 8, 'list', [
+        ['Wir kaufen Äpfel Birnen und Nüsse.', 'Äpfel', 'Birnen', 'kaufen'], ['Sie malt singt und tanzt.', 'malt', 'singt', 'und'],
+        ['Wir packen Hefte Stifte und Bücher.', 'Hefte', 'Stifte', 'packen'], ['Er kauft Brot Käse und Milch.', 'Brot', 'Käse', 'kauft'],
+        ['Wir singen tanzen und lachen.', 'singen', 'tanzen', 'und'], ['Hier liegen Löffel Gabeln und Messer.', 'Löffel', 'Gabeln', 'liegen'],
         ['Der Drache ist müde hungrig und nass.', 'müde', 'hungrig', 'ist'], ['Sie nimmt Stift Heft und Lineal mit.', 'Stift', 'Heft', 'nimmt'],
-        ['Bis der Zug kommt spielen wir Karten.', 'kommt', 'Zug', 'spielen'], ['Es ist warm aber windig.', 'warm', 'aber', 'ist'],
-        ['Ich höre dass jemand singt.', 'höre', 'dass', 'jemand'], ['Solange es regnet lesen wir.', 'regnet', 'es', 'lesen'],
-        ['Zeig mir wie das geht.', 'mir', 'wie', 'Zeig'], ['Wir lachen weil der Witz gut war.', 'lachen', 'weil', 'Witz'],
     ]),
-    ...comma(6, [
-        ['Er liest sie schreibt.', 'liest', 'sie', 'Er'], ['Ich rief aber niemand kam.', 'rief', 'aber', 'niemand'],
-        ['Es regnet doch wir gehen raus.', 'regnet', 'doch', 'wir'], ['Sie ist nicht groß sondern klein.', 'groß', 'sondern', 'nicht'],
+    ...comma(5, 8, 'clause', [
+        ['Ich bleibe hier weil es regnet.', 'hier', 'bleibe', 'weil'], ['Sie lacht obwohl sie müde ist.', 'lacht', 'obwohl', 'müde'],
+        ['Er weiß dass du kommst.', 'weiß', 'dass', 'du'], ['Ich komme wenn ich fertig bin.', 'komme', 'wenn', 'fertig'],
+        ['Der Hund bellt weil er Hunger hat.', 'bellt', 'weil', 'Hunger'], ['Ich hoffe dass es klappt.', 'hoffe', 'dass', 'es'],
+        ['Er rennt damit er pünktlich ist.', 'rennt', 'damit', 'pünktlich'], ['Sie fragt ob er mitkommt.', 'fragt', 'ob', 'er'],
+        ['Ich lese während du kochst.', 'lese', 'während', 'du'], ['Wir warten bis der Bus kommt.', 'warten', 'bis', 'Bus'],
+        ['Ich glaube dass er lügt.', 'glaube', 'dass', 'er'], ['Sie ruft an sobald sie da ist.', 'an', 'sobald', 'ruft'], ['Sag mir ob du Zeit hast.', 'mir', 'ob', 'du'],
+        ['Ich weiß nicht wo er wohnt.', 'nicht', 'wo', 'weiß'], ['Sie fragt wann der Film beginnt.', 'fragt', 'wann', 'Film'],
+        ['Ich freue mich wenn du kommst.', 'mich', 'wenn', 'freue'], ['Er schläft noch weil es früh ist.', 'noch', 'schläft', 'weil'],
+        ['Mama sagt dass wir leise sein sollen.', 'sagt', 'dass', 'wir'], ['Er fragt warum der Himmel blau ist.', 'fragt', 'warum', 'Himmel'],
+        ['Ich höre dass jemand singt.', 'höre', 'dass', 'jemand'], ['Zeig mir wie das geht.', 'mir', 'wie', 'Zeig'],
+        ['Wir lachen weil der Witz gut war.', 'lachen', 'weil', 'Witz'],
+    ]),
+    ...comma(5, 8, 'clauseFirst', [
+        ['Wenn es schneit bauen wir.', 'schneit', 'es', 'bauen'], ['Als er kam schliefen alle.', 'kam', 'er', 'schliefen'],
+        ['Bevor du gehst iss etwas.', 'gehst', 'du', 'iss'], ['Obwohl es spät ist lesen wir.', 'ist', 'spät', 'lesen'],
+        ['Weil er krank ist bleibt er da.', 'ist', 'krank', 'bleibt'], ['Während wir essen läuft Musik.', 'essen', 'wir', 'läuft'],
+        ['Da es regnet bleiben wir hier.', 'regnet', 'es', 'bleiben'], ['Nachdem es hell wurde gingen wir los.', 'wurde', 'hell', 'gingen'],
+        ['Sobald es klingelt laufen alle los.', 'klingelt', 'es', 'laufen'], ['Falls du Hilfe brauchst ruf mich an.', 'brauchst', 'Hilfe', 'ruf'],
+        ['Bis der Zug kommt spielen wir Karten.', 'kommt', 'Zug', 'spielen'], ['Solange es regnet lesen wir.', 'regnet', 'es', 'lesen'],
+    ]),
+    ...comma(5, 8, 'but', [
+        ['Er ist klein aber stark.', 'klein', 'aber', 'ist'], ['Es ist warm aber windig.', 'warm', 'aber', 'ist'],
+    ]),
+    ...comma(6, 10, 'but', [
+        ['Ich rief aber niemand kam.', 'rief', 'aber', 'niemand'], ['Es regnet doch wir gehen raus.', 'regnet', 'doch', 'wir'],
+        ['Sie ist nicht groß sondern klein.', 'groß', 'sondern', 'nicht'], ['Der Bus war voll denn es war Montag.', 'voll', 'denn', 'Bus'],
+        ['Nicht der Hund sondern die Katze schläft.', 'Hund', 'sondern', 'Katze'],
+    ]),
+    ...comma(6, 10, 'twoSentences', [
+        ['Er liest sie schreibt.', 'liest', 'sie', 'Er'],
+    ]),
+    ...comma(6, 10, 'describes', [
         ['Das ist das Haus in dem ich wohne.', 'Haus', 'dem', 'in'], ['Ich kenne den Mann der dort steht.', 'Mann', 'der', 'dort'],
         ['Sie sucht die Katze die weglief.', 'Katze', 'sucht', 'Sie'], ['Hier ist der Ball den du suchst.', 'Ball', 'den', 'ist'],
-        ['Ich mag Eis das nach Zitrone schmeckt.', 'Eis', 'das', 'mag'], ['Der Bus war voll denn es war Montag.', 'voll', 'denn', 'Bus'],
-        ['Nicht der Hund sondern die Katze schläft.', 'Hund', 'sondern', 'Katze'], ['Kennst du das Buch das hier liegt?', 'Buch', 'hier', 'Kennst'],
+        ['Ich mag Eis das nach Zitrone schmeckt.', 'Eis', 'das', 'mag'], ['Kennst du das Buch das hier liegt?', 'Buch', 'hier', 'Kennst'],
     ]),
-    ...comma(7, [
+    ...comma(7, 13, 'group', [
         ['Er geht ohne sich umzudrehen.', 'geht', 'ohne', 'sich'], ['Sie übt um besser zu werden.', 'übt', 'um', 'besser'],
         ['Wir bleiben statt zu gehen.', 'bleiben', 'statt', 'zu'], ['Er kam um uns zu helfen.', 'kam', 'um', 'uns'],
         ['Sie ging ohne etwas zu sagen.', 'ging', 'ohne', 'etwas'], ['Ich spare um ein Rad zu kaufen.', 'spare', 'um', 'Rad'],
         ['Er lief los ohne zu warten.', 'los', 'ohne', 'zu'], ['Sie lernt um die Prüfung zu schaffen.', 'lernt', 'um', 'Prüfung'],
         ['Statt zu schlafen liest er.', 'schlafen', 'Statt', 'liest'],
+    ]),
+    ...comma(8, 13, 'clause', [
+        ['Er lief so schnell dass alle staunten.', 'schnell', 'dass', 'so'], ['Frag ihn ob er Zeit hat.', 'ihn', 'ob', 'er'],
+        ['Er fragte mich wie spät es sei.', 'mich', 'wie', 'fragte'],
+    ]),
+    ...comma(8, 13, 'twoSentences', [
+        ['Es klingelt niemand macht auf.', 'klingelt', 'niemand', 'macht'],
+    ]),
+    ...comma(8, 13, 'addition', [
+        ['Das ist Rom die Hauptstadt Italiens.', 'Rom', 'ist', 'die'], ['Sie mag Obst besonders Äpfel.', 'Obst', 'mag', 'Sie'],
+        ['Er liest viel vor allem Krimis.', 'viel', 'liest', 'vor'], ['Das ist Frau Berg unsere Nachbarin.', 'Berg', 'Frau', 'ist'],
+        ['Wir treffen Max den Sohn des Bäckers.', 'Max', 'treffen', 'Sohn'], ['Hier wohnt Lena meine beste Freundin.', 'Lena', 'wohnt', 'meine'],
+    ]),
+    ...comma(8, 13, 'address', [
+        ['Tim komm bitte her.', 'Tim', 'komm', 'bitte'], ['Nein das glaube ich nicht.', 'Nein', 'das', 'glaube'], ['Danke das war sehr nett.', 'Danke', 'das', 'war'],
+        ['Ja das stimmt genau.', 'Ja', 'das', 'stimmt'], ['Mia hast du meinen Stift?', 'Mia', 'hast', 'meinen'],
+    ]),
+    ...comma(8, 13, 'whoClause', [
+        ['Wer früh aufsteht hat mehr vom Tag.', 'aufsteht', 'früh', 'mehr'], ['Was du sagst stimmt nicht.', 'sagst', 'Was', 'stimmt'],
+        ['Ob er kommt ist noch unklar.', 'kommt', 'Ob', 'ist'],
+    ]),
+    ...comma(9, 13, 'clause', [
+        ['Sie tat als hätte sie nichts gehört.', 'tat', 'hätte', 'nichts'], ['Er spricht als wäre er ein König.', 'spricht', 'wäre', 'ein'],
+        ['Es ist zu spät als dass wir umkehren.', 'spät', 'als', 'zu'], ['Er ist klüger als wir dachten.', 'klüger', 'ist', 'als'],
+    ]),
+    ...comma(9, 13, 'clauseFirst', [
+        ['Kaum war er da ging er wieder.', 'da', 'war', 'ging'], ['Hätte ich Zeit käme ich mit.', 'Zeit', 'ich', 'käme'],
+        ['Wäre es wärmer gingen wir raus.', 'wärmer', 'es', 'gingen'], ['So müde er war er lief weiter.', 'war', 'müde', 'lief'],
+    ]),
+    ...comma(9, 13, 'but', [
+        ['Nicht nur er sondern auch sie lachte.', 'er', 'nur', 'auch'], ['Das ist nicht leicht aber möglich.', 'leicht', 'nicht', 'ist'],
+    ]),
+    ...comma(9, 13, 'addition', [
+        ['Er kam spät nämlich erst um zehn.', 'spät', 'kam', 'erst'], ['Ich fahre nach Wien das heißt heim.', 'Wien', 'nach', 'heißt'],
+        ['Er kommt morgen also am Montag.', 'morgen', 'kommt', 'also'],
+    ]),
+    ...comma(9, 13, 'twoSentences', [
+        ['Erst kam Wind dann kam Regen.', 'Wind', 'kam', 'dann'],
+    ]),
+    ...comma(9, 13, 'pairs', [
+        ['Je mehr du übst desto leichter wird es.', 'übst', 'mehr', 'leichter'], ['Er ist teils mutig teils vorsichtig.', 'mutig', 'ist', 'teils'],
+        ['Je später es wird desto kälter ist es.', 'wird', 'später', 'kälter'], ['Er sucht bald hier bald dort.', 'hier', 'sucht', 'bald'],
+    ]),
+    ...comma(9, 13, 'pointer', [
+        ['Ich liebe es im Regen zu laufen.', 'es', 'im', 'Regen'], ['Er denkt nicht daran nachzugeben.', 'daran', 'denkt', 'nicht'],
+        ['Sie freut sich darauf dich zu sehen.', 'darauf', 'sich', 'dich'], ['Achte darauf leise zu sein.', 'darauf', 'leise', 'zu'],
+        ['Er besteht darauf zu zahlen.', 'darauf', 'besteht', 'zu'],
+    ]),
+    ...comma(9, 13, 'whoClause', [
+        ['Wer das sagt hat recht.', 'sagt', 'das', 'hat'], ['Ob das stimmt wird sich zeigen.', 'stimmt', 'das', 'wird'],
+        ['Womit er rechnet weiß niemand.', 'rechnet', 'er', 'weiß'], ['Wie er das schafft ist ein Rätsel.', 'schafft', 'er', 'ist'],
+    ]),
+    ...comma(9, 13, 'group', [
+        ['Sie redet viel anstatt zu handeln.', 'viel', 'anstatt', 'zu'], ['Er blieb ruhig ohne zu zögern.', 'ruhig', 'ohne', 'zu'],
+        ['Sie half uns ohne zu fragen.', 'uns', 'ohne', 'half'],
     ]),
 ];
 
@@ -111,30 +178,30 @@ export const CLAUSES = [
 
 // The passive: the form of "werden" that fits the subject.
 export const PASSIVES = [
-    { text: 'Der Ball ___ geworfen.', forms: ['wird', 'werden', 'wirst'] }, { text: 'Die Briefe ___ geschrieben.', forms: ['werden', 'wird', 'werdet'] },
-    { text: 'Gestern ___ das Tor geöffnet.', forms: ['wurde', 'wurden', 'wurdest'] }, { text: 'Die Fenster ___ gestern geputzt.', forms: ['wurden', 'wurde', 'wurdet'] },
-    { text: 'Du ___ gerufen.', forms: ['wirst', 'wird', 'werden'] }, { text: 'Ich ___ abgeholt.', forms: ['werde', 'wird', 'werden'] },
-    { text: 'Ihr ___ eingeladen.', forms: ['werdet', 'werden', 'wird'] }, { text: 'Das Haus ___ gebaut.', forms: ['wird', 'werden', 'werdet'] },
-    { text: 'Die Kinder ___ gelobt.', forms: ['werden', 'wird', 'wirst'] }, { text: 'Der Kuchen ___ gebacken.', forms: ['wird', 'werden', 'wirst'] },
-    { text: 'Früher ___ viel gesungen.', forms: ['wurde', 'wurden', 'wurdest'] }, { text: 'Die Tiere ___ gefüttert.', forms: ['werden', 'wird', 'werdet'] },
-    { text: 'Wir ___ gestern gefragt.', forms: ['wurden', 'wurde', 'wurdet'] }, { text: 'Das Lied ___ oft gespielt.', forms: ['wird', 'werden', 'wirst'] },
-    { text: 'Du ___ gestern gesehen.', forms: ['wurdest', 'wurde', 'wurden'] }, { text: 'Die Tür ___ leise geschlossen.', forms: ['wird', 'werden', 'werdet'] },
-    { text: 'Die Äpfel ___ geerntet.', forms: ['werden', 'wird', 'werdet'] }, { text: 'Ich ___ gestern geweckt.', forms: ['wurde', 'wurden', 'wurdest'] },
-    { text: 'Der Brief ___ morgen abgeschickt.', forms: ['wird', 'werden', 'wirst'] }, { text: 'Ihr ___ gestern gesucht.', forms: ['wurdet', 'wurden', 'wurde'] },
-    { text: 'Das Buch ist gelesen ___.', forms: ['worden', 'geworden', 'wurde'] },
-    { text: 'Die Lieder sind gesungen ___.', forms: ['worden', 'geworden', 'wurden'] },
-    { text: 'Das Zimmer war geputzt ___.', forms: ['worden', 'geworden', 'wurde'] },
-    { text: 'Die Aufgaben müssen gelöst ___.', forms: ['werden', 'worden', 'wurden'] },
-    { text: 'Der Hund muss gebürstet ___.', forms: ['werden', 'worden', 'wird'] },
-    { text: 'Das Fest kann gefeiert ___.', forms: ['werden', 'worden', 'wird'] },
-    { text: 'Die Burg ___ vor langer Zeit erbaut.', forms: ['wurde', 'wurden', 'wurdest'] },
-    { text: 'Das Paket ___ gestern gebracht.', forms: ['wurde', 'wurden', 'wurdet'] },
-    { text: 'Alle Kekse ___ gestern aufgegessen.', forms: ['wurden', 'wurde', 'wurdet'] },
-    { text: 'Von wem ___ das Bild gemalt?', forms: ['wurde', 'wurden', 'wurdest'] },
-    { text: 'Morgen ___ die Bäume gegossen.', forms: ['werden', 'wird', 'werdet'] },
-    { text: 'Hier ___ nicht geschrien.', forms: ['wird', 'werden', 'werdet'] },
-    { text: '___ ihr oft gelobt?', forms: ['Werdet', 'Werden', 'Wird'] },
-    { text: '___ du morgen abgeholt?', forms: ['Wirst', 'Wird', 'Werdet'] },
+    { text: 'Der Ball ___ geworfen.', forms: ['wird', 'werden', 'wirst'], rule: 'werden' }, { text: 'Die Briefe ___ geschrieben.', forms: ['werden', 'wird', 'werdet'], rule: 'werden' },
+    { text: 'Gestern ___ das Tor geöffnet.', forms: ['wurde', 'wurden', 'wurdest'], rule: 'wurden' }, { text: 'Die Fenster ___ gestern geputzt.', forms: ['wurden', 'wurde', 'wurdet'], rule: 'wurden' },
+    { text: 'Du ___ gerufen.', forms: ['wirst', 'wird', 'werden'], rule: 'werden' }, { text: 'Ich ___ abgeholt.', forms: ['werde', 'wird', 'werden'], rule: 'werden' },
+    { text: 'Ihr ___ eingeladen.', forms: ['werdet', 'werden', 'wird'], rule: 'werden' }, { text: 'Das Haus ___ gebaut.', forms: ['wird', 'werden', 'werdet'], rule: 'werden' },
+    { text: 'Die Kinder ___ gelobt.', forms: ['werden', 'wird', 'wirst'], rule: 'werden' }, { text: 'Der Kuchen ___ gebacken.', forms: ['wird', 'werden', 'wirst'], rule: 'werden' },
+    { text: 'Früher ___ viel gesungen.', forms: ['wurde', 'wurden', 'wurdest'], rule: 'wurden' }, { text: 'Die Tiere ___ gefüttert.', forms: ['werden', 'wird', 'werdet'], rule: 'werden' },
+    { text: 'Wir ___ gestern gefragt.', forms: ['wurden', 'wurde', 'wurdet'], rule: 'wurden' }, { text: 'Das Lied ___ oft gespielt.', forms: ['wird', 'werden', 'wirst'], rule: 'werden' },
+    { text: 'Du ___ gestern gesehen.', forms: ['wurdest', 'wurde', 'wurden'], rule: 'wurden' }, { text: 'Die Tür ___ leise geschlossen.', forms: ['wird', 'werden', 'werdet'], rule: 'werden' },
+    { text: 'Die Äpfel ___ geerntet.', forms: ['werden', 'wird', 'werdet'], rule: 'werden' }, { text: 'Ich ___ gestern geweckt.', forms: ['wurde', 'wurden', 'wurdest'], rule: 'wurden' },
+    { text: 'Der Brief ___ morgen abgeschickt.', forms: ['wird', 'werden', 'wirst'], rule: 'werden' }, { text: 'Ihr ___ gestern gesucht.', forms: ['wurdet', 'wurden', 'wurde'], rule: 'wurden' },
+    { text: 'Das Buch ist gelesen ___.', forms: ['worden', 'geworden', 'wurde'], rule: 'worden' },
+    { text: 'Die Lieder sind gesungen ___.', forms: ['worden', 'geworden', 'wurden'], rule: 'worden' },
+    { text: 'Das Zimmer war geputzt ___.', forms: ['worden', 'geworden', 'wurde'], rule: 'worden' },
+    { text: 'Die Aufgaben müssen gelöst ___.', forms: ['werden', 'worden', 'wurden'], rule: 'werdenLast' },
+    { text: 'Der Hund muss gebürstet ___.', forms: ['werden', 'worden', 'wird'], rule: 'werdenLast' },
+    { text: 'Das Fest kann gefeiert ___.', forms: ['werden', 'worden', 'wird'], rule: 'werdenLast' },
+    { text: 'Die Burg ___ vor langer Zeit erbaut.', forms: ['wurde', 'wurden', 'wurdest'], rule: 'wurden' },
+    { text: 'Das Paket ___ gestern gebracht.', forms: ['wurde', 'wurden', 'wurdet'], rule: 'wurden' },
+    { text: 'Alle Kekse ___ gestern aufgegessen.', forms: ['wurden', 'wurde', 'wurdet'], rule: 'wurden' },
+    { text: 'Von wem ___ das Bild gemalt?', forms: ['wurde', 'wurden', 'wurdest'], rule: 'wurden' },
+    { text: 'Morgen ___ die Bäume gegossen.', forms: ['werden', 'wird', 'werdet'], rule: 'werden' },
+    { text: 'Hier ___ nicht geschrien.', forms: ['wird', 'werden', 'werdet'], rule: 'werden' },
+    { text: '___ ihr oft gelobt?', forms: ['Werdet', 'Werden', 'Wird'], rule: 'werden' },
+    { text: '___ du morgen abgeholt?', forms: ['Wirst', 'Wird', 'Werdet'], rule: 'werden' },
 ];
 
 const dass = (texts) => texts.map((text) => ({ text, forms: ['dass', 'das', 'daß'] }));
