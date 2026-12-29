@@ -5,7 +5,7 @@ its drawing in quiet, cool colours.
 
   python scripts/snow-garden.py <folder>
 
-The lawn is made out of lawn-wash.webp in that folder, and laid beside it as lawn-wash-snow.webp: scripts/paint-lawn.py paints both over.
+The lawn is made out of lawn-wash.webp in that folder, and laid beside it as lawn-wash-snow.webp: scripts/paint-lawn-snow.py paints it over.
 """
 import sys
 from pathlib import Path

@@ -12,6 +12,7 @@ import { speak } from '../../dragons/speech.js';
 import { emit } from '../../events.js';
 import { fitWords } from '../../fit-words.js';
 import { kitMark } from '../../kit/kit.js';
+import { speaks } from '../../kit/speaks.js';
 import { again, arrive, fly, hop, right } from '../../motion.js';
 import { asSignpost } from '../../signpost.js';
 import { asked } from '../../storage/learned.js';
@@ -42,6 +43,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
         screen.append(place, marks, front, header);
         asSignpost(back);
         document.body.append(screen);
+        speaks(bubble);
         const live = mountDragon(stand, friend, { growth, mood: 'happy', ground: true, lively: true });
 
         let camera = null, first = null, second = null; // the camera while it runs; the two pictures

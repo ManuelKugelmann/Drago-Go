@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { AREAS, SCENE, STEPS } from '../src/data/garden.js';
 import { GARDEN_ART } from '../src/data/gardenArt.js';
-import { TUFTS, WILD } from '../src/data/gardenWild.js';
+import { FEET, WILD } from '../src/data/gardenWild.js';
 import { BEHIND, FRONT_SPEED, PLANTS, drawnLayers } from '../src/garden/landscape.js';
+import { blades, grassOver } from '../src/garden/grass.js';
 import { SHAPES, WILD_PLANTS, sceneSvg, shiningSvg, wildPath } from '../src/garden/scene.js';
 
 const all = (look) => ({ done: Object.fromEntries(STEPS.map((step) => [step.id, step.looks[Math.min(look, step.looks.length - 1)].id])) });
@@ -45,7 +46,7 @@ test('wild places take painted plants when their pictures are there, and none ar
     const art = (name) => `art/${name}.webp`;
     assert.ok(!sceneSvg({ done: {} }).includes('<image'));
     assert.ok(sound(sceneSvg({ done: {} }, art)) && sceneSvg({ done: {} }, art).includes('href="art/bush.webp"'));
-    for (const [, href] of sceneSvg(all(0), art).matchAll(/href="([^"]*)"/g)) assert.equal(href, 'art/grass.webp', 'only tufts of grass at the feet of what was built');
+    assert.ok(!sceneSvg(all(0), art).includes('<image'));
 });
 
 test('every area has its own wild plants on the lawn, which go with the first thing that is built there', () => {
@@ -57,7 +58,25 @@ test('every area has its own wild plants on the lawn, which go with the first th
     }
     const count = (garden) => sceneSvg(garden, (name) => name).match(/<image/g).length, nest = STEPS[0];
     assert.equal(count({ done: {} }) - count({ done: { [nest.id]: nest.looks[0].id } }), WILD.nest.length);
-    for (const id of Object.keys(TUFTS)) assert.ok(STEPS.some((step) => step.id === id), id);
+});
+
+test('grass of the painted lawn grows over the feet of what was built, inside the thing and nowhere else', () => {
+    const svg = sceneSvg(all(0), undefined, (step) => `${step}.webp`, 'lawn.webp');
+    assert.ok(sound(svg));
+    for (const [id, feet] of Object.entries(FEET)) {
+        const [x, y, width, height] = GARDEN_ART[id];
+        assert.ok(svg.includes(`<clipPath id="grass-${id}">`) && svg.includes(`url(#grass-${id})`), id);
+        for (const [from, to, down] of feet) assert.ok(from >= x - 6 && to <= x + width + 6 && from < to && down > 0 && down <= y + height, `${id}: ${from}, ${to}, ${down}`);
+    }
+    assert.ok(sceneSvg({ done: {} }, (name) => name, undefined, 'lawn.webp').includes('grass-wild-'), 'and over the feet of wild bushes');
+    assert.ok(!sceneSvg(all(0), undefined, (step) => `${step}.webp`).includes('clipPath'), 'without the painting there is none');
+    assert.equal(grassOver('x', [], 'lawn.webp', SCENE), '');
+});
+
+test('blades stand on the line of the feet, no higher than they may, and always the same', () => {
+    const line = blades([100, 160, 500], 12), ys = [...line.matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map(([, y]) => +y);
+    assert.equal(line, blades([100, 160, 500], 12));
+    assert.ok(Math.min(...ys) < 495 && Math.min(...ys) >= 488 && Math.max(...ys) <= 503);
 });
 
 test('every finished step takes its painted picture when it is there, keeps its shadow, and lies where it is drawn', () => {

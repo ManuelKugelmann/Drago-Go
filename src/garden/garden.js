@@ -139,7 +139,7 @@ export async function openGarden() {
         const builtArt = (stepId, lookId) => thingArt(stepId, lookId, winter), fetchBuilt = (built) => fetchThings(built, winter);
         const shine = shineNow({ outside: true });
         const drawScene = () => {
-            if (hour !== LIGHTS.day && garden.done.lantern) shine.round = pictureOf({ kind: 'shine', hangs: true, thick: shine.thick, tint: lookOf(garden, 'lantern').colors[0] }, 192).toDataURL(); picture.innerHTML = sceneSvg(garden, wildArt, builtArt); shining.innerHTML = shiningSvg(garden, hour !== LIGHTS.day, shine); };
+            if (hour !== LIGHTS.day && garden.done.lantern) shine.round = pictureOf({ kind: 'shine', hangs: true, thick: shine.thick, tint: lookOf(garden, 'lantern').colors[0] }, 192).toDataURL(); picture.innerHTML = sceneSvg(garden, wildArt, builtArt, wildArt ? artPath(winter ? winterArt('garden/lawn') : 'garden/lawn') : ''); shining.innerHTML = shiningSvg(garden, hour !== LIGHTS.day, shine); };
 
         /** Brings a place of the scene into the middle of the screen. */
         const showPlace = (x, behavior = 'smooth') => viewport.scrollTo({ left: x * land.unit() - viewport.clientWidth / 2, behavior });

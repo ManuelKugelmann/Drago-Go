@@ -1,9 +1,10 @@
-"""The lawn of the garden, painted over, in summer and in snow: the wash that was there keeps its wall and its large light and shade; on it come the strokes of our own meadow, trodden earth where dragons
-stand about, tufts and flowers in groups. What lies far back is small, pale and quiet. On the snow the wind has left its strokes, and a few dry blades
-look out. -> public/art/garden/lawn.webp, garden/snow/lawn.webp
+"""The lawn of the garden, public/art/garden/lawn.webp, in the hand of our own meadow painting: broad light and shade, tufts and strokes out of it (by_example.py) after a plan made for this garden,
+earth where dragons stand about, and ivy that hangs over the old wall. Nothing a child can build lies in it: no way, no bed, no shade of a thing.
 
-  python scripts/paint-lawn.py <folder with lawn-wash.webp and lawn-wash-snow.webp, which scripts/snow-garden.py makes>
+  python scripts/paint-lawn.py <folder with lawn-wash.webp, the wall and the first wash of the lawn, and meadow-bare.png, the meadow without its flowers in front>
 """
+import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -11,142 +12,180 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from by_example import painted
 from joinery import ART
 from tone import to_lab, to_rgb
 
-SCENE = 1800 / 2160                                                                              # units of data/garden.js to a px
+W, H, TOP = 2160, 768, 360                                                                       # px of the picture; above TOP is no ground
+UNIT = 1800 / W                                                                                  # units of data/garden.js to a px
 FOOT = ((0, 457), (276, 427), (471, 404), (643, 391), (804, 380), (1080, 376), (1356, 379), (1528, 388), (1700, 402), (1884, 420), (2034, 441), (2160, 457))  # px: where the wall meets it, as in snow-garden.py
-BARE = ((90, 630, 80, 15), (732, 638, 74, 13), (1730, 630, 84, 15), (212, 512, 128, 26), (100, 556, 60, 11))    # trodden: x, y, half its width and depth, in units: at the signposts and round the nest
-KEPT = ((600, 520, 230, 74), (960, 585, 190, 34), (1620, 545, 175, 50), (210, 495, 135, 52))      # what is built there stays free of tufts: the pond, the way, the beds, the nest
-FLOWERS = ((1180, 590), (395, 585), (1455, 520), (835, 495), (1290, 612), (1000, 440), (330, 452), (1535, 455), (700, 442), (1395, 436))  # where a group of them grows, in units
-BLOSSOMS = (((246, 242, 228), (226, 178, 74)), ((172, 150, 206), (232, 214, 150)), ((236, 206, 104), (190, 138, 54)), ((222, 156, 160), (240, 220, 160)))  # colour and heart: daisies, bellflowers, buttercups, clover
-FINE = 2                                                                                         # blades are drawn so much larger
-rng = np.random.default_rng(12)
+FAR = 650                                                                                        # px of the meadow painting: the row that belongs to TOP
+SIZE = 0.86                                                                                      # of the meadow in the garden
+SUN = ((520, 790), (400, 1040), (300, 1130), (420, 1290))                                        # where the meadow painting has its four tones, from the sun to deep shade
+SHADES = ((330, 452, 250, 17, 0.8), (1040, 428, 220, 13, 0.6), (1600, 468, 230, 22, 0.8), (470, 612, 230, 24, 0.7), (1260, 600, 240, 28, 0.8), (860, 540, 120, 11, 0.35))  # of trees outside: x, y, half its width and depth in units, how deep
+WORN = (((200, 790, 440, 960), 212, 512, 1.35, 0.72), ((215, 870, 440, 990), 90, 630, 1.05, 0.6),
+        ((330, 735, 480, 870), 732, 628, 1.2, 0.55), ((215, 870, 440, 990), 1726, 628, 1.1, 0.6))    # pieces of the painted way for the nest and the signposts: box in the painting, x and y in units, its width and height
+IVY = ((30, 250, 50, 96), (352, 120, 24, 60), (655, 330, 38, 84), (985, 80, 12, 34), (1290, 250, 28, 58), (1752, 340, 48, 92), (2110, 220, 34, 80))  # px: middle, width, how far the mass and how far its strands hang
+LEAVES = np.float32([(52, 84, 76), (78, 114, 82), (112, 146, 88), (150, 176, 102), (188, 202, 126)])  # its greens, those of the trees behind the wall
+HEART = np.float32([(0, 0), (0.55, -0.28), (0.95, 0.08), (0.72, 0.62), (0, 1.25), (-0.72, 0.62), (-0.95, 0.08), (-0.55, -0.28)])
+FINE = 3                                                                                         # single leaves and blades are drawn so much larger
 
+folder, rng = Path(sys.argv[1]), np.random.default_rng(5)
 step = lambda low, high, value: (lambda t: t * t * (3 - 2 * t))(np.clip((value - low) / (high - low), 0, 1))
 soft = lambda field, across, down=None: cv2.GaussianBlur(field.astype(np.float32), (0, 0), across, sigmaY=down or across)
-over = lambda under, colour, share: under * (1 - share[..., None]) + colour * share[..., None]
-picture = lambda name: np.asarray(Image.open(ART / f'{name}.webp').convert('RGBA')).astype(np.float32)
-
-wash, wash_snow = [np.asarray(Image.open(Path(sys.argv[1]) / f'lawn-wash{end}.webp').convert('RGBA')).astype(np.float32) for end in ('', '-snow')]
-H, W = wash.shape[:2]
-Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
-foot = soft(np.interp(np.arange(W), *zip(*FOOT))[None], 30)[0]
-NEAR = 0.34 + 0.66 * np.clip((np.arange(H) - 376) / (H - 376), 0, 1)                             # how large a thing is there; 1 at the lower edge
-ground = step(-1, 5, Y - foot)                                                                   # below the wall
-fades = step(10, 170, Y - foot)                                                                  # quiet far back
+lab = lambda file: (to_lab(np.asarray(Image.open(file).convert('RGB')).astype(np.float32) / 255) * 100).astype(np.float32)
+Y, X = np.mgrid[0:H - TOP, 0:W].astype(np.float32)
+U, V = X * UNIT, (Y + TOP) * UNIT
+foot = soft(np.interp(np.arange(W), *zip(*FOOT))[None], 30)[0] - TOP
+top = lambda x: np.interp(x, (0, 1800, W), (306, 306, 294))                                      # the upper edge of the wall
+sunny = lambda x: step(0.3, 0.85, np.asarray(x, np.float32) / W)                                 # the wall stands in shade at the left, in the sun at the right
 
 
 def drift(across, down):
-    field = soft(rng.standard_normal((H, W)), across, down)
-    return field / (field.std() * 2)
+    field = soft(rng.standard_normal((H - TOP, W)), across, down)
+    return field / field.std()
 
 
-def laid(texture, across):
-    """A picture that goes on over its edges, laid on the ground as it is seen from where we stand. across: px it is wide at the lower edge"""
-    high, wide = texture.shape[:2]
-    down = np.cumsum(1 / (NEAR * 0.52))                                                          # the ground is seen at a slant
-    u, v = (X - W / 2) / NEAR[:, None] / across * wide, np.broadcast_to((down / across * wide)[:, None], (H, W))
-    small = cv2.GaussianBlur(np.tile(texture, (3, 3, 1)[:texture.ndim]), (0, 0), 0.8)[high:2 * high, wide:2 * wide]
-    return cv2.remap(small, (u % wide).astype(np.float32), (v % high).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+def sources():
+    """The bare meadow in two sizes and two pieces of the wide one, in the colours of the wide one; what is no grass is left out. -> sources for by_example, the bare meadow"""
+    bare, wide = lab(folder / 'meadow-bare.png'), lab(ART / 'deep/meadow-wide-behind.webp')
+    way = np.uint8((bare[..., 1] > -1.2) & (bare[..., 2] < 8.5) & (bare[..., 0] > 62))
+    way[:640] = 0
+    way = cv2.dilate(cv2.morphologyEx(way, cv2.MORPH_OPEN, np.ones((9, 9))), np.ones((25, 25)))
+    for x0, y0, x1, y1 in ((250, 880, 400, 960), (230, 700, 470, 770), (585, 1085, 630, 1165), (440, 1030, 500, 1090)): way[y0:y1, x0:x1] = 1     # the ends of the way, and two spots one would see again
+    here, there = bare[680:900, 460:760].reshape(-1, 3), wide[700:860, 1560:1960].reshape(-1, 3)
+    bare = (bare - here.mean(0)) * np.minimum(1.15, there.std(0) / here.std(0)) + there.mean(0)
+
+    def piece(picture, good, box, size):
+        x0, y0, x1, y1 = box
+        less = lambda field, how: cv2.resize(field[y0:y1, x0:x1], None, fx=size, fy=size, interpolation=how)
+        return less(picture, cv2.INTER_AREA), less(np.float32(good), cv2.INTER_NEAREST) > 0.5, round((y0 - FAR) * SIZE)
+
+    all_, box = np.ones(wide.shape[:2]), (0, 664, 768, 1330)
+    return [piece(bare, way == 0, box, SIZE), piece(bare, way == 0, box, 1), piece(wide, all_, (1500, 690, 2090, 900), SIZE), piece(wide, all_, (0, 700, 330, 900), SIZE)], bare
 
 
-def strokes(name, large=22):
-    """Light and dark of the brush in a picture of ground, without its large patches."""
-    light = to_lab(picture(name)[..., :3] / 255)[..., 0].astype(np.float32) * 100
-    tiled = np.tile(light, (3, 3))
-    return (light - soft(tiled, large)[len(light):2 * len(light), len(light):2 * len(light)])
+def worn(bare):
+    for (x0, y0, x1, y1), x, y, wide, high in WORN:
+        piece = cv2.resize(bare[y0:y1, x0:x1], None, fx=wide, fy=high, interpolation=cv2.INTER_AREA if wide < 1 else cv2.INTER_CUBIC)
+        earth = cv2.morphologyEx(np.uint8((piece[..., 1] > -1.6) & (piece[..., 2] < 9)), cv2.MORPH_OPEN, np.ones((5, 5)))
+        yield piece, cv2.dilate(earth, np.ones((9, 9))) > 0, max(0, round(y / UNIT - TOP - len(piece) / 2)), max(0, round(x / UNIT - piece.shape[1] / 2))
 
 
-def grass():
-    colours = to_lab(wash[..., :3] / 255).astype(np.float32) * 100
-    light = np.where(ground > 0, soft(colours[..., 0], 1), colours[..., 0])
-    broad = drift(120, 30) * 1.7 + drift(38, 9) * 1.1
-    much = laid(strokes('race/forest-ground'), 560)
-    # the wash is nearly white in its light: grass in the sun is not
-    calm = light - np.maximum(light - 74, 0) * 0.52 - 3.5
-    a = colours[..., 1] - 1.6 * step(70, 90, light) - 0.7 * broad * 0.4
-    b = colours[..., 2] * 1.06 + broad * 0.8
-    lawn = np.dstack([calm + broad + much * (0.4 + 0.62 * fades), a + much * -0.05, b + much * 0.12])
-    return over(wash[..., :3], to_rgb(lawn / 100).clip(0, 1) * 255, ground)
+def meadow():
+    found, bare = sources()
+    tones = np.float32([bare[y - 14:y + 14, x - 23:x + 23].reshape(-1, 3).mean(0) for x, y in SUN])
+    uneven, near = 0.55 * drift(80, 20) + 0.35 * drift(26, 8), (Y - foot) / (H - TOP - foot)
+    light = 0.9 - 0.16 * step(0.3, 0.8, near) - 0.34 * step(0.74, 1, near + 0.07 * uneven)
+    light -= 0.62 * step(1.25, 0.6, (Y - foot) / np.interp(np.arange(W), (0, 500, 900, 1500, W), (62, 50, 30, 14, 10)) + 0.25 * drift(26, 6))    # the wall's own shade
+    for x, y, half, deep, much in SHADES: light -= 0.55 * much * step(1.15, 0.75, np.hypot((U - x) / half, (V - y) / deep) + 0.22 * uneven)
+    place = np.clip((1 - np.clip(light, 0, 1)) * 3, 0, 3)
+    first = np.clip(place.astype(int), 0, 2)
+    share = (place - first)[..., None]
+    return painted(tones[first] * (1 - share) + tones[first + 1] * share, found, reach=40, placed=list(worn(bare)))
 
 
-def spot(x, y, half, deep):
-    return np.hypot((X * SCENE - x) / half, (Y * SCENE - y) / deep)
+def washed(ground):
+    """Calmer than the meadow, and once more a wash of shade over all its strokes."""
+    uneven = 0.6 * drift(70, 16) + 0.4 * drift(22, 6)
+    shades = [step(1.2, 0.78, np.hypot((U - x) / half, (V - y) / deep) + 0.2 * uneven) * much for x, y, half, deep, much in SHADES]
+    shades.append(step(1.2, 0.8, (Y - foot) / np.interp(np.arange(W), (0, 500, 900, 1500, W), (64, 52, 32, 14, 9)) + 0.16 * drift(26, 6)))
+    shades.append(step(0.86, 1.04, (Y - foot) / (H - TOP - foot) + 0.05 * uneven) * 0.75)
+    earth = soft(step(-2.6, -1.4, ground[..., 1]) * step(10, 9, ground[..., 2]) * (ground[..., 0] > 70), 1.5)[..., None]
+    out = ground * (1, 1, 0.88) - (3, 0, 0) + earth * (-7, 0.5, 2) - soft(np.max(shades, 0), 3.2, 2)[..., None] * (11.5, -0.15, 2.3)
+    air = (step(120, 0, Y - foot) * 0.12)[..., None]                                             # it lies on what is far
+    return to_rgb((out * (1 - air) + np.float32((80, -2.6, 6)) * air) / 100).clip(0, 1) * 255
 
 
-def trodden(under):
-    """Earth looks out where the grass is worn: ragged, with single stones, and never one clean edge."""
-    worn = np.max([1.25 - spot(*one) for one in BARE], 0) + 0.34 * drift(30, 7) + 0.2 * drift(9, 3)
-    earth = laid(picture('farm/soil-hard')[..., :3], 620)
-    earth = earth * (1.16, 1.24, 1.22) + (14, 20, 16)
-    thin = step(0.1, 0.62, worn)
-    out = over(under, under * (1.03, 0.94, 0.8), step(-0.25, 0.4, worn) * 0.6)                    # dry grass round it
-    return over(out, earth, thin * 0.86 * ground)
+def at_the_wall():
+    """Where the ground is seen, 0..1: grass stands up before the foot of the wall."""
+    seen = np.float32(cv2.resize(step(-1, 3, Y - foot), (W * FINE, (H - TOP) * FINE)))
+    thick = np.clip(soft(rng.standard_normal((1, W)), 26)[0] * 60, -0.2, 1)
+    for x in np.nonzero(rng.random(W) < 0.5 * np.clip(thick, 0.1, 1))[0]:
+        long = rng.uniform(5, 15) * (1 + 0.8 * abs(x / W - 0.5) * 2)
+        t = np.linspace(0, 1, 6)[:, None]
+        line = np.float32((x, foot[x] + 3)) + t * np.float32((rng.normal(1, 2), -long)) + t ** 2 * np.float32((rng.normal(0, 0.3) * long, 0))
+        aside = np.float32((rng.uniform(0.8, 1.7), 0)) * (1 - t ** 1.5)
+        cv2.fillPoly(seen, [(np.concatenate([line - aside, (line + aside)[::-1]]) * FINE * 16).round().astype(np.int32)], 1, cv2.LINE_AA, 4)
+    return cv2.resize(seen, (W, H - TOP), interpolation=cv2.INTER_AREA)
 
 
-def blade(canvas, x, y, lean, long, wide, tones):
-    """One blade from its foot at x, y (px) that bends over to `lean`: a dark one, and its upper half once more in the light."""
-    t = np.linspace(0, 1, 7)[:, None]
-    line = np.float32((x, y)) + t * np.float32((lean * 0.25, -long * 0.75)) + t ** 2 * np.float32((lean * 0.75, -long * 0.25))
-    aside = np.float32((wide / 2, 0)) * (1 - t ** 1.6)
-    for from_, tone in enumerate(tones):
-        shape = np.concatenate([(line - aside)[2 * from_:], (line + aside)[2 * from_:][::-1]]) * FINE * 16
-        cv2.fillPoly(canvas, [shape.round().astype(np.int32)], [float(c) for c in tone], cv2.LINE_AA, 4)
+def green(light, x):
+    """light: 0..1; the tones of the brush, not every one between them. Cool in the shade, warm in the sun."""
+    place = np.clip(light, 0, 1) * (len(LEAVES) - 1)
+    first = np.clip(np.asarray(place).astype(int), 0, len(LEAVES) - 2)
+    share, sun = step(0.25, 0.75, place - first)[..., None], sunny(x)[..., None]
+    return (LEAVES[first] * (1 - share) + LEAVES[first + 1] * share) * (np.float32((0.88, 0.93, 1.06)) * (1 - sun) + np.float32((1.07, 1.02, 0.92)) * sun)
 
 
-def tuft(canvas, x, y, size, tone):
-    """tone: of the grass it stands in"""
-    for lean in np.sort(rng.normal(0, 0.42, rng.integers(8, 15)))[::-1]:
-        long = size * rng.uniform(0.6, 1.1) * (1 - 0.3 * min(1, abs(lean)))
-        lit = 1.09 - 0.16 * lean + rng.normal(0, 0.04)                                            # what leans to the left lies in the light
-        blade(canvas, x + rng.normal(0, size * 0.16), y + rng.normal(0, size * 0.03), lean * size * 0.8, long, max(0.9, size * 0.075), [tone * (1, 1.02, 0.92) * (0.76 + (lit - 0.76) * part) for part in (0, 0.55, 1)])
+def ivy_mass(leaves):
+    """Boughs of our trees as one mass over the edge of the wall. -> how much of it is where, its colours"""
+    there, leaf, deep = [np.zeros((H, W), np.float32) for _ in range(3)]
+    for middle, wide, drop, _ in IVY:
+        parts = []
+        for _ in range(int(wide * max(drop, 30) / 190)):
+            aside = np.clip(rng.normal(0, 0.45), -1, 1)
+            down = (1 - abs(aside) ** 1.5) * drop * (1 + 0.35 * np.sin(aside * 9 + middle)) * rng.random() ** 0.8
+            parts.append((down, middle + aside * wide / 2 + rng.normal(0, 4)))
+        for down, x in sorted(parts, reverse=True):                                              # the upper ones lie over the lower ones
+            size = int(rng.uniform(26, 46) * (1 + 0.4 * abs(x / W - 0.5) * 2) * (1 - 0.3 * down / drop))
+            turn = cv2.getRotationMatrix2D((128, 128), rng.uniform(-180, 180), size / 256)
+            turn[:, 2] += size / 2 - 128
+            bough = cv2.warpAffine(cv2.GaussianBlur(leaves[rng.integers(2)], (0, 0), 256 / size * 0.4), turn, (size, size), flags=cv2.INTER_AREA)
+            x0, y0 = int(x - size / 2), int(top(x) + down - 3 - size / 2)
+            left, right = max(0, -x0), min(size, W - x0)
+            if right <= left: continue
+            at, bough = (slice(y0, y0 + size), slice(x0 + left, x0 + right)), bough[:, left:right]
+            share = step(90, 170, bough[..., 3])
+            there[at] = np.maximum(there[at], share)
+            leaf[at], deep[at] = leaf[at] * (1 - share) + bough[..., 0] / 255 * share, deep[at] * (1 - share) + down / drop * share
+    mass, x = soft(there, 11, 9), np.broadcast_to(np.arange(W, dtype=np.float32), (H, W))
+    lit = np.clip(0.5 - (mass - np.roll(mass, (-9, -6), (0, 1))) * 1.6, 0, 1)                    # it is round, the light comes from the upper left
+    light = 0.5 + 0.95 * (soft(leaf, 1) - 0.55) + 0.55 * (lit - 0.5) - 0.16 * deep + 0.1 * sunny(x) + 0.7 * soft(rng.standard_normal((H, W)), 14)
+    return there, green(light, x) * (1 - 0.45 * np.clip(there - cv2.erode(there, np.ones((3, 3))), 0, 1)[..., None])
 
 
-def blossom(canvas, x, y, size, colour, heart, tone):
-    blade(canvas, x + rng.normal(0, size * 0.4), y, 0, size * 2.6, max(1, size * 0.2), (tone * 0.7, tone * 0.84))
-    top, at = y - size * 2.6, lambda a, b: [round(a * FINE * 16), round(b * FINE * 16)]
-    oval = lambda a, b, w, h, c: cv2.ellipse(canvas, at(a, b), at(w, h), rng.uniform(-14, 14), 0, 360, [float(v) for v in c], -1, cv2.LINE_AA, 4)
-    oval(x, top, size * 0.62, size * 0.42, np.float32(colour) * 0.76)
-    oval(x - size * 0.08, top - size * 0.08, size * 0.5, size * 0.3, np.float32(colour))
-    oval(x, top - size * 0.02, size * 0.17, size * 0.11, np.float32(heart))
+def strands():
+    """Its single leaves, two by two down the wall: x, y, size, turn, light."""
+    for middle, wide, drop, long in IVY:
+        for _ in range(int(wide / 21)):
+            aside = np.clip(rng.normal(0, 0.5), -1.05, 1.05)
+            x, turn = middle + aside * wide / 2, rng.uniform(0, 6.3)
+            near, first = 1 + 0.45 * abs(x / W - 0.5) * 2, top(x) + drop * (1 - min(1, abs(aside)) ** 1.5) * 0.5
+            many = int(long * (1 - 0.55 * abs(aside)) * rng.uniform(0.45, 1.1) / (5.2 * near))
+            for n in range(many):
+                far, side, y = n / many, 1 if n % 2 else -1, first + n * 5.2 * near
+                yield (x + np.sin(turn + far * 4) * 5 * near + rng.normal(0, 1) + side * rng.uniform(2.2, 5.5) * near * (1 - 0.4 * far), y, rng.uniform(4.6, 7.2) * near * (1 - 0.45 * far),
+                       side * rng.uniform(0.35, 1) + rng.normal(0, 0.2), 0.56 - 0.0022 * (y - top(x)) + rng.uniform(-0.13, 0.2))
 
 
-def grown(lawn):
-    """Tufts in groups, few between them, and flowers in groups: each in the light of the grass it stands in."""
-    canvas = cv2.resize(lawn.astype(np.float32), (W * FINE, H * FINE), interpolation=cv2.INTER_CUBIC).clip(0, 255).copy()
-    tones, thick = np.dstack([soft(lawn[..., c], 9) for c in range(3)]), drift(64, 20)
-    free = lambda x, y: all(((x * SCENE - a) / c) ** 2 + ((y * SCENE - b) / d) ** 2 > 1 for a, b, c, d in KEPT)
-    low, grows = lambda x: foot[min(W - 1, max(0, int(x)))], []
-    for x, y in zip(rng.uniform(0, W, 5200), 380 + (H + 20 - 380) * rng.uniform(0, 1, 5200) ** 0.85):
-        if y > low(x) + 7 and free(x, y) and rng.random() < step(0.15, 1.1, thick[min(H - 1, int(y)), int(x)]) * 0.62 + 0.012: grows.append((y, x, None))
-    for x_, y_, half, deep in BARE:                                                               # it grows more thickly round what is worn
-        for angle in rng.uniform(0, 2 * np.pi, 15): grows.append(((y_ + np.sin(angle) * deep * rng.uniform(0.9, 1.3)) / SCENE, (x_ + np.cos(angle) * half * rng.uniform(0.9, 1.25)) / SCENE, None))
-    for i, (cx, cy) in enumerate(FLOWERS):
-        for _ in range(rng.integers(16, 30)):
-            x, y = (cx + rng.normal(0, 36)) / SCENE, (cy + rng.normal(0, 8)) / SCENE
-            if y > low(x) + 10 and free(x, y): grows += [(y, x, BLOSSOMS[(i + (rng.random() < 0.16)) % len(BLOSSOMS)]), (y - 0.5, x + rng.normal(0, 9), None)]
-    for y, x, flower in sorted(grows, key=lambda one: one[0]):
-        size, tone = NEAR[min(H - 1, int(y))], tones[min(H - 1, max(0, int(y))), min(W - 1, max(0, int(x)))]
-        if flower is None: tuft(canvas, x, y, size * rng.uniform(17, 38), tone)
-        else: blossom(canvas, x, y, size * rng.uniform(6.5, 9.5), np.float32(flower[0]) * np.clip(tone.mean() / 150, 0.72, 1.04), flower[1], tone)
-    return cv2.resize(canvas, (W, H), interpolation=cv2.INTER_AREA)
-
-
-def white():
-    """Snow as the wind has left it, and dry blades that look out in a few places."""
-    colours = to_lab(wash_snow[..., :3] / 255).astype(np.float32) * 100
-    much = laid(strokes('adventure/ground-snow-floor', 40), 900) * 0.9 + drift(90, 16) * 1.3 + drift(26, 5) * 0.5
-    snow = to_rgb(np.dstack([np.minimum(colours[..., 0] + much * (0.35 + 0.65 * fades), 98.5), colours[..., 1] - 0.01 * much, colours[..., 2] + 0.16 * np.clip(much, -4, 3)]) / 100).clip(0, 1) * 255
-    canvas = cv2.resize(snow.astype(np.float32), (W * FINE, H * FINE), interpolation=cv2.INTER_CUBIC).clip(0, 255).copy()
-    for x, y in sorted(((x + rng.normal(0, 22)) / SCENE, (y + rng.normal(0, 5)) / SCENE) for x, y in FLOWERS + tuple(one[:2] for one in BARE) for _ in range(4)):
-        tuft(canvas, x, y, NEAR[min(H - 1, int(y))] * rng.uniform(14, 28), np.float32((190, 166, 122)))
-    return cv2.resize(canvas, (W, H), interpolation=cv2.INTER_AREA)
+def overgrown(picture):
+    """picture: RGBA. The ivy on its wall, with its shade on the stones."""
+    there, colours = ivy_mass([np.asarray(Image.open(ART / f'sprites/tree-leaves-{n}.webp').convert('RGBA')).astype(np.float32) for n in (1, 2)])
+    dark, wall = np.float32((0.6, 0.52, 0.44)), picture[..., 3:] / 255
+    picture[..., :3] *= 1 - (np.roll(soft(there, 7, 6), (9, 6), (0, 1)) * (1 - there) * 0.5)[..., None] * dark
+    share = there[..., None]
+    whole = share + wall * (1 - share)
+    picture[..., :3], picture[..., 3:] = (colours * share + picture[..., :3] * wall * (1 - share)) / np.maximum(whole, 1e-4), whole * 255
+    big, shade, leaves = cv2.resize(picture, (W * FINE, H * FINE), interpolation=cv2.INTER_CUBIC).clip(0, 255), np.zeros((H * FINE, W * FINE), np.float32), sorted(strands(), key=lambda one: -one[1])
+    for x, y, size, *_ in leaves: cv2.circle(shade, (int((x + 4) * FINE), int((y + 6) * FINE)), int(size * FINE * 0.9), 1, -1)
+    big[..., :3] *= 1 - (soft(shade, 2.2 * FINE) * 0.42)[..., None] * dark
+    fill = lambda shape, colour: cv2.fillPoly(big, [(shape * FINE * 16).round().astype(np.int32)], [*map(float, colour), 255.0], cv2.LINE_AA, 4)
+    for x, y, size, turn, light in leaves:
+        turned = np.float32([[np.cos(turn * 0.8), np.sin(turn * 0.8)], [-np.sin(turn * 0.8), np.cos(turn * 0.8)]]) * size * 0.8
+        leaf, at = HEART @ turned, np.float32((x, y))
+        fill(leaf + at + (leaf - leaf.mean(0)) * 0.16, green(light - 0.38, x) * 0.8)
+        fill(leaf + at, green(light, x))
+        fill((HEART * (0.5, 0.62) + (-0.28, 0.1)).astype(np.float32) @ turned + at, green(light + 0.17, x))
+    return cv2.resize(big, (W, H), interpolation=cv2.INTER_AREA)
 
 
 if __name__ == '__main__':
-    lawn = over(grown(trodden(grass())), np.float32((198, 208, 168)), step(130, 0, Y - foot) * ground * 0.2)      # air lies on what is far
-    for name, under, painted in (('garden/lawn', wash, lawn), ('garden/snow/lawn', wash_snow, white())):
-        out = np.dstack([over(under[..., :3], painted, ground), under[..., 3]]).clip(0, 255).round().astype(np.uint8)
-        Image.fromarray(out, 'RGBA').save(ART / f'{name}.webp', quality=76, method=6)
-        print(name, (ART / f'{name}.webp').stat().st_size // 1000, 'KB')
+    lawn = np.asarray(Image.open(folder / 'lawn-wash.webp').convert('RGBA')).astype(np.float32).copy()
+    ground, seen = washed(meadow()), at_the_wall()[..., None]
+    lawn[TOP:, :, :3] = lawn[TOP:, :, :3] * (1 - seen) + ground * seen
+    file = ART / 'garden/lawn.webp'
+    Image.fromarray(overgrown(lawn).clip(0, 255).round().astype(np.uint8), 'RGBA').save(file, quality=80, method=6)
+    notes = Path(__file__).resolve().parent / 'one-tone.json'
+    notes.write_text(json.dumps(json.loads(notes.read_text()) | {'garden/lawn': hashlib.sha1(file.read_bytes()).hexdigest()}, indent=1, sort_keys=True) + '\n')
+    print(file.name, file.stat().st_size // 1000, 'KB')

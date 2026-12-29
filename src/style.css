@@ -383,7 +383,7 @@ body:has(> [role='dialog']) { overflow: hidden; }
 .camp-treats { display: flex; align-items: flex-end; gap: 2px; margin: 0 auto 0 4px; }
 .camp-treat { --high: 34px; min-width: 46px; min-height: 48px; justify-content: flex-end; }
 .camp-treat .camp-icon > * { max-width: 40px; }
-@media (max-width: 340px) { .camp-treat { min-width: 38px; } }
+@media (max-width: 340px) { .camp-treat { min-width: 38px; } .camp-bar .camp-call { gap: 5px; padding: 5px 12px 7px 9px; } .camp-bar .camp-call > span { font-size: 15px; } }
 @media (min-width: 700px) and (min-height: 700px) { .camp-treat { --high: 48px; min-width: 62px; } .camp-treat .camp-icon > * { max-width: 56px; } }
 
 /* what a dragon calls out of the portal */
@@ -396,18 +396,17 @@ body:has(> [role='dialog']) { overflow: hidden; }
     gap: 7px;
     min-height: 48px;
     max-width: min(250px, 70vw);
-    padding: 5px 13px 6px 9px;
-    border: var(--line) solid var(--edge);
-    border-radius: 18px;
-    background: var(--paper);
+    --mouth-far: 34;
+    padding: 6px 18px 8px 14px;
+    border: 0;
     color: var(--ink);
     text-align: left;
     pointer-events: auto;
     transform-origin: calc(100% - 42px) calc(100% + 9px);
     animation: camp-call 0.32s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
 }
-.camp-call svg { flex: none; width: 27px; height: 27px; color: #f0d9ac; }
-.camp-call > span { display: grid; text-wrap: balance; font: 600 17px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.camp-call svg:not(.balloon) { flex: none; width: 27px; height: 27px; color: #f0d9ac; }
+.camp-call > span { display: grid; text-wrap: balance; font: 600 17px/1.2 var(--lettering); }
 .camp-call b { font-size: 13px; opacity: 0.75; }
 .camp-call::after {
     content: '';
@@ -416,10 +415,6 @@ body:has(> [role='dialog']) { overflow: hidden; }
     bottom: -7px;
     width: 12px;
     height: 12px;
-    background: inherit;
-    border: solid var(--edge);
-    border-width: 0 var(--line) var(--line) 0;
-    rotate: 45deg;
 }
 @keyframes camp-call { from { scale: 0.2; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .camp-call { animation: none; } }

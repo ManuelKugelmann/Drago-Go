@@ -72,15 +72,13 @@
     box-sizing: border-box;
     height: 92px;
     margin: 0 0 0 12px;
-    padding: 6px 14px 8px;
-    border: var(--line) solid var(--edge);
-    border-radius: 20px;
-    background: #fffaf0;
-    font-size: 18px;
-    font-weight: 600;
-    line-height: 1.22;
+    --mouth-far: 34;
+    --full: 6;
+    padding: 6px 16px 8px;
+    font: 600 18px/1.22 var(--lettering);
 }
-.room-says::before { content: ''; position: absolute; left: -7px; top: 46px; width: 12px; height: 12px; border: solid var(--edge); border-width: 0 0 var(--line) var(--line); background: #fffaf0; rotate: 45deg; }
+.room-says[data-narrow] { font-family: inherit; }
+.room-says::after { content: ''; position: absolute; left: -7px; top: 40px; width: 12px; height: 12px; }
 
 .room-row { grid-area: row; display: flex; justify-content: center; align-items: center; gap: 10px; height: 100%; }
 .room-row button { pointer-events: auto; }
@@ -115,7 +113,7 @@
     .room { --front: 186px; }
     .room-front { grid-template: 'dragon says' 92px 'row row' 112px / 70px 1fr; padding: 0 6px 4px; }
     .room-dragon { width: 122px; margin-left: -28px; }
-    .room-says { height: 86px; font-size: 16px; padding: 4px 8px 6px; margin-left: 8px; }
+    .room-says { height: 86px; font-size: 16px; padding: 4px 10px 6px; margin-left: 8px; }
     .room .room-slabs button { font-size: 16px; padding: 2px 8px 6px; }
     .room .room-numbers { gap: 4px 2px; }
     .room .room-numbers button { flex-basis: 48px; min-height: 48px; font-size: 18px; }

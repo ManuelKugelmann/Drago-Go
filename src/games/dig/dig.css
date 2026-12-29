@@ -35,10 +35,9 @@
 
 .dig-ground { position: relative; grid-area: 1 / 2; }
 .dig-flags { position: relative; grid-area: 1 / 2; pointer-events: none; }
-/* a layer: its name on a small board that hangs in its upper part */
+/* a layer: its name is lettered on the upper part of the picture */
 .dig-layer { position: absolute; left: 0; right: 0; }
-.dig-layer span { position: absolute; z-index: 1; left: 12px; top: min(50%, 25px); translate: 0 -50%; rotate: -0.8deg; padding: 4px 8px 5px; border: 1px solid transparent; border-image: url(/art/dig/tag.webp) 12 14 fill / 6px 7px / 1px; font-size: 14px; line-height: 1; font-weight: 700; color: #33211a; text-size-adjust: none; }
-.dig-layer:nth-child(2n) span { rotate: 0.9deg; }
+.dig-layer span { position: absolute; z-index: 1; left: 14px; top: min(50%, 25px); translate: 0 -50%; font: 700 17px/1 var(--lettering); color: #fff4dc; text-shadow: var(--inked); text-size-adjust: none; }
 
 /* the hole that was dug, and what lay at its end */
 .dig-shaft { position: absolute; left: 50%; width: 30px; height: 0; translate: -50% 0; overflow: hidden; border-radius: 0 0 15px 15px; transition: height 0.4s ease-out; }

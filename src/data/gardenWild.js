@@ -25,8 +25,23 @@ export const WILD = {
     ],
 };
 
-// Tufts of grass before the feet of what was built: [x, size] around the place of the thing, in the units of its shape.
-export const TUFTS = {
-    bench: [[-43, 17], [-31, 12], [32, 13], [43, 18]],
-    arch: [[-51, 20], [-38, 15], [38, 16], [50, 21]],
+// Where a built thing touches the ground, so that grass grows over it (src/garden/grass.js): [from, to, y] around the place of the thing, in the units of its shape.
+export const FEET = {
+    nest: [[-50, -22, 7], [-32, 34, 13], [24, 51, 7]],
+    stones: [[-96, -58, 12], [-68, -30, 21], [-36, 28, 26], [18, 62, 20], [56, 93, 12]],
+    lantern: [[-15, 10, 3]],
+    pond: [[-111, -94, 20], [-98, -78, 28], [-82, -58, 36], [-61, -30, 43], [15, 45, 43], [42, 66, 40], [62, 84, 34], [80, 103, 27], [99, 119, 20]], // before us a piece of the beach stays open
+    reeds: [[-38, 0, 4]],
+    path: [[-132, -98, 10], [-104, -70, 18], [-74, -12, 25], [-18, 20, 22], [16, 46, 12]],
+    bush: [[-50, 50, 4]],
+    bench: [[-53, -35, 4], [35, 53, 4]],
+    arch: [[-58, -29, 3], [29, 59, 3]],
+    tree: [[-46, 43, 3]],
+    ladder: [[-18, 18, 5]],
+    beds: [[-95, 92, 45]],
+    berrybush: [[-94, 95, 4]],
+    fence: [[-106, 105, 3]],
+    basket: [[-25, 25, 5]],
 };
+// The same for a plant that grows wild there, in shares of its size; only the bushes: the others are grass themselves.
+export const BUSH_FEET = [-0.4, 0.4];
