@@ -21,5 +21,6 @@ export function hangBubble(bubble, { x, y, height, top, right }) {
     const half = bubble.offsetWidth / 2, middle = Math.max(half + EDGE, Math.min(right - half - EDGE, x));
     bubble.style.left = `${middle}px`;
     bubble.style.setProperty('--tail', `${Math.max(24, Math.min(2 * half - 36, x - middle + half + height * 0.12))}px`);
+    bubble.style.setProperty('--mouth-far', `${Math.max(26, Math.min(70, height * 0.3))}`); // kit/speaks.js: the tail of a small dragon's bubble is short
     bubble.style.top = `${Math.max(top, y - height - 10 - bubble.offsetHeight)}px`;
 }
