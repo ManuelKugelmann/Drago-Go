@@ -9,6 +9,7 @@ export const WHY = {
     // German, Grundschule
     article: { der: 'Es heißt „der {text}“. {gender}', die: 'Es heißt „die {text}“. {gender}', das: 'Es heißt „das {text}“. {gender}' },
     pictureWord: '{says} Lies genau: {answer}, nicht {plain} oder {second}.',
+    pictureSentence: 'Schau auf das Bild: „{full}“ Das stimmt.',
     syllables: 'Klatsch beim Sprechen mit: {clapped}',
     vowel: 'Sprich es ganz langsam: In „{word}“ hörst du ein {answer}.',
     rhyme: 'Sprich beide laut: {word}, {answer}. Hinten klingen sie gleich.',

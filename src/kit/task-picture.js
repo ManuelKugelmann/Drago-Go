@@ -11,7 +11,7 @@ export const isThere = (art) => there.has(art);
 
 /** Fetches some of these pictures that are not there yet. */
 export function fetchSome(arts) {
-    for (const art of shuffled(Math.random, arts.filter((one) => !there.has(one))).slice(0, SOME)) {
+    for (const art of shuffled(Math.random, [...new Set(arts)].filter((one) => !there.has(one))).slice(0, SOME)) {
         const picture = new Image();
         picture.addEventListener('load', () => there.add(art));
         picture.src = artPath(art);

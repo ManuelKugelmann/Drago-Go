@@ -6,6 +6,7 @@ export const HINTS = {
     englishPicture: ['Auf Deutsch ist das: {german}.'],
     italianPicture: ['Auf Deutsch ist das: {german}.'],
     pictureWord: ['Sag laut, was du siehst. Womit fängt es an? Und was kommt dann?'],
+    pictureSentence: ['Lies den Satz mit jedem der drei Wörter. Welches passt zum Bild?'],
     syllables: ['Klatsch mit: {parts}!'],
     vowel: ['Sprich es ganz langsam. Was hörst du in der Mitte?'],
     rhyme: ['Sprich alle laut. Welches klingt hinten wie „{word}“?'],

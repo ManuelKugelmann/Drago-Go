@@ -57,6 +57,47 @@ export const PICTURES = ROWS.split('\n').map((row) => {
     return { picture, word, forms: [word, ...like.split(' ')], says: `${SEVERAL.includes(word) ? 'Das sind' : 'Das ist'} ${said}.`, group, beside: name === word };
 });
 
+// Short sentences about what is seen: the word | what it says | the word that is true | two that are not.
+export const PICTURE_SENTENCES = `Apfel | Der Apfel ist ___. | rot blau schwarz
+    Zitrone | Die Zitrone ist ___. | gelb blau rot
+    Birne | Die Birne ist ___. | grün rot blau
+    Karotte | Die Karotte ist ___. | orange blau weiß
+    Kürbis | Der Kürbis ist ___. | orange blau lila
+    Brot | Das Brot ist ___. | braun blau grün
+    Saft | Der Saft ist ___. | rot blau grün
+    Milch | Die Milch ist ___. | weiß rot grün
+    Fahne | Die Fahne ist ___. | blau rot gelb
+    Brücke | Die Brücke ist ___. | rot blau grün
+    Blumen | Die Blumen sind ___. | bunt leer schwarz
+    Kirschen | Da sind ___ Kirschen. | zwei drei vier
+    Ball | Der Ball ist ___. | rund eckig spitz
+    Rad | Das Rad ist ___. | rund eckig weich
+    Teddy | Der Teddy ___. | sitzt steht läuft
+    Glocke | Die Glocke ___. | hängt sitzt schläft
+    Laterne | Die Laterne ___. | leuchtet singt schläft
+    Haus | Das Dach ist ___. | rot blau grün
+    Brunnen | Der Brunnen hat ein ___. | Dach Bett Bein
+    Pfanne | Die Pfanne hat einen ___. | Griff Bart Hut
+    Kaktus | Der Kaktus hat ___. | Stacheln Federn Räder
+    Baum | Der Baum hat viele ___. | Blätter Federn Schuhe
+    Käse | Im Käse sind ___. | Löcher Kerzen Haare
+    Eimer | Im Eimer ist ___. | Wasser Sand Brot
+    Topf | Im Topf ist ___. | Suppe Sand Eis
+    Stein | Auf dem Stein wächst ___. | Moos Brot Geld
+    Karte | Auf der Karte ist ein ___. | Kreuz Löwe Schuh
+    Nest | Das Nest ist ___. | leer voll bunt
+    Korb | Der Korb ist ___. | leer voll nass
+    Buch | Das Buch ist ___. | zu offen nass
+    Tasche | Die Tasche ist ___. | zu offen blau
+    Leiter | Die Leiter ist aus ___. | Holz Glas Papier
+    Bank | Die Bank ist aus ___. | Holz Stein Eis
+    Zaun | Der Zaun ist aus ___. | Holz Glas Stein
+    Feuer | Das Feuer ist ___. | heiß kalt nass
+    Eis | Das Eis ist ___. | kalt heiß weich`.split('\n').map((row) => {
+    const [thing, text, forms] = row.trim().split(' | ');
+    return { picture: PICTURES.find(({ word }) => word === thing).picture, text, forms: forms.split(' ') };
+});
+
 // The same things in English and Italian: word | English | Italian, "-" where a language has no word of its own for it or the picture shows several. A + before the word: from class 4 on.
 const ABROAD = `Apfel | apple | mela
     Brot | bread | pane

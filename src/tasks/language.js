@@ -122,12 +122,12 @@ const SHAPES = {
     },
     picture: {
         pool: (kind, grade, _, shown) => (shown ? bandOf(kind, grade).filter(({ picture }) => shown(picture)) : []),
-        /** Two of these beside it: the words that look like it, and one or two that belong to other pictures. */
+        /** Two of these beside it: the words that look like it, and one or two that belong to other pictures; a sentence about the picture has its own. */
         task(random, kind, items) {
             const item = pick(random, items), [right, ...like] = item.forms;
-            const others = shuffled(random, kind.items.filter(({ word, beside, group }) => beside && !item.forms.includes(word) && ![...group].some((one) => item.group.includes(one)))).slice(0, like.length ? 1 : 2);
+            const others = item.text ? [] : shuffled(random, kind.items.filter(({ word, beside, group }) => beside && !item.forms.includes(word) && ![...group].some((one) => item.group.includes(one)))).slice(0, like.length ? 1 : 2);
             const means = item.german ? ` Die anderen: ${others.map(({ word, german }) => `${word} = ${german}`).join(', ')}.` : '';
-            return { ...tapped(random, kind.question, right, shuffled(random, [...like, ...others.map(({ word }) => word)]), explained(kind, item, right) + means), ...withHint(kind, item, right), picture: item.picture };
+            return { ...tapped(random, filled(kind.question, item), right, shuffled(random, [...like, ...others.map(({ word }) => word)]), explained(kind, item, right) + means), ...withHint(kind, item, right), picture: item.picture };
         },
     },
     translate: {

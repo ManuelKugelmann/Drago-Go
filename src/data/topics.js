@@ -120,6 +120,7 @@ export const KIND_NAMES = {
     // German
     article: 'der, die, das',
     pictureWord: 'Wörter zu Bildern',
+    pictureSentence: 'Sätze zu Bildern',
     syllables: 'Silben',
     vowel: 'Vokale',
     rhyme: 'Reime',

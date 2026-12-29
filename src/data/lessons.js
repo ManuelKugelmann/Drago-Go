@@ -115,6 +115,7 @@ export const LESSONS = {
     // German
     article: ['Jedes Nomen hat einen Begleiter: der, die oder das. Lern ihn immer gleich mit.', 'Kleine Hilfe: Alles mit -chen am Ende heißt „das“: das Kätzchen.'],
     pictureWord: ['Sag erst, was du siehst. Dann such das Wort, das genauso anfängt.', 'Lies bis zum Schluss: Wolke und Wolle fangen gleich an.'],
+    pictureSentence: ['Lies den ganzen Satz. Schau dann auf das Bild: Stimmt das?', 'Probier jedes Wort aus. Nur eines passt zum Bild.'],
     syllables: ['Klatsch beim Sprechen mit: Dra-chen, zweimal klatschen, zwei Silben.', 'In jeder Silbe klingt ein Vokal: a, e, i, o, u, ä, ö, ü, au, ei oder eu.'],
     vowel: ['Die Vokale sind a, e, i, o und u. Sprich das Wort langsam: Welchen davon hörst du?'],
     rhyme: ['Reimwörter klingen am Ende gleich: Haus und Maus. Nur der Anfang ist anders.'],

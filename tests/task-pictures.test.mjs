@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { PICTURES, PICTURES_ENGLISH, PICTURES_ITALIAN } from '../src/data/pictures.js';
+import { PICTURES, PICTURES_ENGLISH, PICTURES_ITALIAN, PICTURE_SENTENCES } from '../src/data/pictures.js';
 import { picturesFor } from '../src/tasks/language.js';
 import { newTask, taskKey } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
@@ -30,7 +30,7 @@ test('a task about a picture is only drawn where it can be shown, and only about
     for (let draw = 0; draw < 3000; draw++) assert.ok(!('picture' in newTask({ subject: 'german', grade: 1 + (draw % 2), random })));
     const shown = new Set(Array.from({ length: 800 }, () => newTask({ subject: 'german', grade: 1, random, shown: (art) => there.includes(art) }).picture));
     assert.deepEqual([...shown].filter(Boolean).sort(), there);
-    for (let draw = 0; draw < 60; draw++) assert.match(newTask({ subject: 'german', grade: 1, random, only }).chapter, /^german:(?!pictureWord)/); // another task of the subject
+    for (let draw = 0; draw < 60; draw++) assert.match(newTask({ subject: 'german', grade: 1, random, only }).chapter, /^german:(?!picture)/); // another task of the subject
 });
 
 test('three words: the right one, and never one that could be said of the picture, too', () => {
@@ -47,6 +47,18 @@ test('three words: the right one, and never one that could be said of the pictur
     }
     assert.equal(seen.size, PICTURES.length);
     assert.ok(near > 1500 && near < 2500, 'a third of them with two words that look like it');
+});
+
+test('sentences about a picture: one word makes it true, and the whole sentence is said after a miss', () => {
+    const random = seeded(6), about = { id: 'german:pictureSentence', subject: 'german', kind: 'pictureSentence' }, seen = new Set();
+    for (let draw = 0; draw < 2000; draw++) {
+        const task = newTask({ subject: 'german', grade: 1, random, only: about, shown: () => true }), { text, forms } = PICTURE_SENTENCES.find((one) => task.question === `Was stimmt?  ${one.text}`);
+        assert.deepEqual([task.answer, [...task.choices].sort()], [forms[0], [...forms].sort()]);
+        assert.ok(task.why.includes(`„${text.replace('___', forms[0])}“`), task.why);
+        assert.ok(text.length <= 28, `short enough for class 1: ${text}`);
+        seen.add(task.question);
+    }
+    assert.equal(seen.size, PICTURE_SENTENCES.length);
 });
 
 test('English and Italian: a word of its own for every picture, with what it means after a miss', () => {
@@ -67,7 +79,7 @@ test('English and Italian: a word of its own for every picture, with what it mea
 });
 
 test('pictures are fetched for the classes that are asked about them', () => {
-    for (const grade of [1, 2]) assert.equal(picturesFor('german', grade).length, PICTURES.length);
+    for (const grade of [1, 2]) assert.deepEqual([...new Set(picturesFor('german', grade))].sort(), PICTURES.map(({ picture }) => picture).sort());
     assert.equal(picturesFor('english', 3).length, PICTURES_ENGLISH.length);
     for (const [subject, grade] of [['german', 3], ['math', 1], ['english', 5]]) assert.deepEqual(picturesFor(subject, grade), []);
 });
