@@ -16,6 +16,7 @@ export async function fetchThings(things, winter = false) {
     await Promise.all(things.map(([stepId, lookId]) => {
         const name = nameOf(stepId, lookId), key = keyOf(name, winter), image = new Image();
         if (!asked.has(key)) {
+            image.fetchPriority = 'high'; // before the dragons: they can come a moment later
             image.src = artPath(name);
             asked.set(key, image.decode().then(() => (winter ? snowed(image, GROWN.includes(stepId)) : image.src)).then((address) => { there.set(key, address); }, () => { asked.delete(key); }));
         }
