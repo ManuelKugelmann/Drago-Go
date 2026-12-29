@@ -5,7 +5,7 @@
 //   larger numbers for the kinds from below     -> MATHS_RANGES, by the grade in which they come
 //   new items inside a kind from below          -> NEW_ITEMS; only kinds listed here are asked about.
 //     Vocabulary is not listed: a child cannot say whether it "had" a hundred words.
-// NOT_ASKED: word lists that start in a grade are no topic for the same reason; they are asked from the start. So are short sentences about a picture: reading what is known.
+// NOT_ASKED: word lists that start in a grade are no topic for the same reason; they are asked from the start. So are short sentences about a picture: reading what is known; and tens and ones as rods and cubes, with the numbers the class has.
 export const KIND_NAMES = {
     // maths
     numberPairs: 'verliebte Zahlen',
@@ -33,6 +33,12 @@ export const KIND_NAMES = {
     largerSmaller: 'größer, kleiner, gleich',
     doubling: 'Verdoppeln und Halbieren',
     evenOdd: 'gerade und ungerade Zahlen',
+    dots: 'Punkte auf einen Blick',
+    tensAndOnes: 'Zehnerstangen und Einerwürfel',
+    numberLine: 'der Zahlenstrahl',
+    clock: 'die Uhr lesen',
+    coins: 'Geld zählen',
+    seenShapes: 'Formen und Körper erkennen',
     series: 'Zahlenfolgen',
     riddle: 'Zahlenrätsel',
     chance: 'Zufall und Möglichkeiten',
@@ -178,7 +184,7 @@ export const KIND_NAMES = {
     italianGrammar: 'italienische Grammatik',
 };
 
-export const NOT_ASKED = ['moreWords', 'upperWords', 'englishSentence'];
+export const NOT_ASKED = ['moreWords', 'upperWords', 'englishSentence', 'tensAndOnes'];
 
 export const MATHS_RANGES = {
     1: 'Plus und Minus bis 20',

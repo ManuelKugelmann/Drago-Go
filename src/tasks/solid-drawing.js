@@ -23,8 +23,11 @@ function drawPyramid(says) {
     const [a, b, c, d] = [[28, 82], [94, 82], [120, 62], [54, 62]], tip = [MIDDLE, 8], points = (list) => `M${list.map((one) => one.join(' ')).join('L')}`;
     return [path(`${points([a, b, c, tip])}Z`, 'shape') + path(points([b, tip])) + path(`${points([a, d, c])}${points([d, tip])}`, 'ghost'), path(line(...tip, MIDDLE, 72), 'height') + text(116, 34, says.h, 'side') + text(MIDDLE, 102, says.g)];
 }
+const drawnBody = (form, says) => (form === 'ball' ? drawBall(says) : form === 'pyramid' ? drawPyramid(says) : drawRound(form, says));
+/** Just the body, without its measures. */
+export const bodyAlone = (form) => drawnBody(form, { r: '', h: '', g: '' })[0];
 export function drawSolid({ form, says }) {
-    const drawn = form === 'ball' ? drawBall(says) : form === 'pyramid' ? drawPyramid(says) : drawRound(form, says);
+    const drawn = drawnBody(form, says);
     return svg(130 + (says.h ?? says.r).length * LETTER, form === 'ball' ? 94 : 108, drawn.map(step).join(''));
 }
 

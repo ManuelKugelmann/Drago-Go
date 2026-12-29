@@ -44,12 +44,12 @@ export const natureName = (grade) => NATURE_NAME[partOf(grade)];
 
 const EXAMPLES = 2, DRAWS = 12;
 
-/** Two tasks of a chapter that are worked out. draw(): one of its tasks. -> [{ text, answer: where it does not stand in the text already, why, figure: how it looks, or null }] */
+/** Two tasks of a chapter that are worked out. draw(): one of its tasks. -> [{ text, answer: where it does not stand in the text already, why, figure: how it looks, or null, picture, seen: what it asks about, or null }] */
 export function examplesOf(draw) {
     const tasks = new Map();
     for (let n = 0; n < DRAWS && tasks.size < EXAMPLES; n++) { const task = draw(); tasks.set(taskKey(task), task); }
     return [...tasks.values()].map((task) => {
         const text = answeredText(task);
-        return { text, answer: text === questionText(task) ? task.answer : '', why: whyText(task), figure: task.figure ?? null, picture: task.picture ?? null };
+        return { text, answer: text === questionText(task) ? task.answer : '', why: whyText(task), figure: task.figure ?? null, picture: task.picture ?? null, seen: task.seen ?? null };
     });
 }

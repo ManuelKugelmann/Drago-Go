@@ -7,6 +7,7 @@ import { picturesFor } from '../tasks/language.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { emit } from '../events.js';
 import { figureOf, helpOf } from '../kit/figure.js';
+import { seenOf } from '../kit/seen.js';
 import { fetchSome, isThere, pictureOf } from '../kit/task-picture.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { dayOf } from '../quests/rules.js';
@@ -59,6 +60,8 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             if (key) press(key);
         });
     }
+    /** What the question is about, below its words: a painted thing, or something drawn. */
+    const showSeen = () => question.append(...(task.picture ? [pictureOf(task.picture)] : []), ...(task.seen ? [seenOf(task.seen)] : []));
     // numbers from a keyboard; Enter on a button is that button's own
     const typed = (event) => {
         if (node.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -81,7 +84,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             [written, locked, solved] = [task.entry && blank(task.entry), false, false];
             const isChoice = !task.entry;
             question.textContent = questionText(task);
-            if (task.picture) question.append(pictureOf(task.picture));
+            showSeen();
             node.classList.remove('encounter-explained');
             $('.encounter-on').hidden = true;
             // big type only for a short sum; a sentence to read is set smaller, a long one smaller still
@@ -136,7 +139,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             why.textContent = whyText(task);
             question.textContent = answeredText(task);
             question.classList.toggle('wordy', question.textContent.length > 36);
-            if (task.picture) question.append(pictureOf(task.picture));
+            showSeen();
             question.append(why);
             if (task.figure) question.append(figureOf(task.figure));
             node.classList.add('encounter-explained');

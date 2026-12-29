@@ -1,0 +1,17 @@
+/* What a maths task asks about: as high as it needs, less in a low window; it is the question, so it never goes away. */
+.seen-place { display: block; --most: 112px; margin: 6px 0 2px; }
+.figure.seen, .encounter-question .figure.seen { display: block; width: 100%; height: min(var(--high), var(--most)); margin: 0; }
+.seen .plate { fill: #ecd9ab; }
+.figure.seen .rod { fill: #b9583f; stroke-width: 1; }
+.figure.seen .cube { fill: #5f8fa6; stroke-width: 1; }
+.figure.seen .mark { stroke-width: 0.6; opacity: 0.6; }
+.figure.seen .pointer { stroke: #a34a33; stroke-width: 2.6; }
+.figure.seen .hour { stroke-width: 5; }
+.figure.seen .minute { stroke: #a34a33; stroke-width: 3; }
+.seen-money { display: flex; justify-content: center; align-items: center; gap: 5px; height: 52px; container-type: inline-size; }
+.seen-money > .money { --coin: min(50px, calc((100cqw - 30px) / var(--many))); flex: none; width: calc(var(--wide) * var(--coin)); height: calc(var(--tall) * var(--coin)); }
+.lessons-example .seen-place { --most: 84px; }
+.lessons-example .figure.seen { width: min(100%, 230px); }
+.lessons-example .seen-money { justify-content: flex-start; }
+@media (max-height: 700px) { .encounter-question .seen-place { --most: 92px; margin: 3px 0 0; } }
+@media (max-height: 480px) { .encounter-question .seen-place { --most: 68px; } }

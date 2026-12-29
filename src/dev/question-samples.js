@@ -20,6 +20,7 @@ import { createOrders, ordersFor } from '../games/slice/rules.js';
 import { whole } from '../tasks/notation.js';
 import { questionText } from '../tasks/question.js';
 import { MATHS_GENERATORS, mathsLevel } from '../tasks/maths.js';
+import { taskKey } from '../tasks/tasks.js';
 import { CHORES } from './question-chores.js';
 import { GRADES } from './question-lists.js';
 import { joined, samples as game } from './sample-lists.js';
@@ -39,11 +40,11 @@ function mathsRows(kind, seed) {
         for (let n = 0; n < DRAWS; n++) {
             const task = MATHS_GENERATORS[kind](random, level), way = wayOf(task);
             if (!ways.has(way)) ways.set(way, new Map());
-            ways.get(way).set(task.question, task);
+            ways.get(way).set(taskKey(task), task);
         }
         const each = Math.max(LEAST, Math.ceil(ABOUT / ways.size));
         return [...ways.values()].flatMap((tasks) => [...tasks.values()].slice(0, each)).map((task) => ({
-            ref: `${kind}/${task.question}`, question: questionText(task).replaceAll('\n', ' '), right: task.answer, wrong: (task.choices ?? []).filter((one) => one !== task.answer), also: [], hint: task.figure ? null : task.hint, why: task.why, figure: task.figure, grades,
+            ref: `${kind}/${task.question}${task.seen ? `/${task.answer}` : ''}`, question: questionText(task).replaceAll('\n', ' '), right: task.answer, wrong: (task.choices ?? []).filter((one) => one !== task.answer), also: [], hint: task.figure ? null : task.hint, why: task.why, figure: task.figure, seen: task.seen, grades,
         }));
     });
     return joined(rows);

@@ -1,0 +1,21 @@
+// What a maths task asks about (`task.seen`, tasks/maths-seen.js) as a piece of a page: under the words in a dragon's bubble, in the exercise book, on the page ?questions.
+import '../games/coins.css';
+import './figure.css';
+import './seen.css';
+import { coinThing } from '../games/coins.js';
+import { drawnSeen } from '../tasks/seen-drawing.js';
+
+export function seenOf(seen) {
+    const node = document.createElement('span');
+    node.className = 'seen-place';
+    if (seen.kind !== 'money') { node.innerHTML = drawnSeen(seen); return node; }
+    node.classList.add('seen-money');
+    node.style.setProperty('--many', seen.pieces.length);
+    node.append(...seen.pieces.map((cents) => {
+        const { element, wide, high } = coinThing(cents);
+        element.style.setProperty('--wide', wide);
+        element.style.setProperty('--tall', high);
+        return element;
+    }));
+    return node;
+}
