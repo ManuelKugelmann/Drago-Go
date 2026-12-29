@@ -108,6 +108,9 @@
     .lesson-hand.signed { --rows: 3; }
     .lessons.teaching:has(.signed) { --side: clamp(276px, 40vw, 340px); }
     .lesson-hand.signed .encounter-pad { grid-template-columns: repeat(5, minmax(48px, 62px)); }
+    .lesson-hand.signed .encounter-pad :is([data-key='1'], [data-key='4'], [data-key='7']) { grid-column: 1; }
+    .lesson-hand.signed .encounter-pad :is([data-key='2'], [data-key='5'], [data-key='8']) { grid-column: 2; }
+    .lesson-hand.signed .encounter-pad :is([data-key='3'], [data-key='6'], [data-key='9']) { grid-column: 3; }
     .lesson-hand.signed .encounter-pad [data-key='−'] { grid-area: 1 / 5; }
     .lesson-hand.signed .encounter-pad [data-key=','] { grid-area: 2 / 5; }
 }

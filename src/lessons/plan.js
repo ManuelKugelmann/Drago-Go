@@ -55,7 +55,7 @@ function lineOf(task) {
     return cut(`${text}\n${GAP}`, long);
 }
 const helpFor = (kind, task, step) => {
-    const line = [step, task.hint, task.figure ? null : stepHelp(kind, task)].find((one) => one && !givesAway(one, task.answer));
+    const line = [task.hint, step, task.figure ? null : stepHelp(kind, task)].find((one) => one && !givesAway(one, task.answer));
     return line ? whyText({ ...task, why: line }) : null;
 };
 const MOST = 3; // slabs there is room for
@@ -67,26 +67,28 @@ const asTask = (kind, task, { say, step = null, alone = false }) => made({
     ask: { answer: task.answer, choices: task.entry ? null : fewer(task), entry: task.entry ?? null, help: helpFor(kind, task, step), helped: task.figure ? drawOf(task, false) : null, why: task.why ? whyText(task) : null, solved: drawOf(task, true) },
 });
 
+/** The same with other numbers, or with another word but the same rule. */
+const sortOf = ({ question }) => question.replace(/\d+/g, '#');
+const alike = (one, other) => (one.hint && one.hint === other.hint) || sortOf(one) === sortOf(other);
+
 /** Out of the steps of its chapter and its own tasks: every step with an example, then one for the child, then one alone. deal(): a task of the chapter */
 function shown(kind, steps, deal) {
     const used = new Set(), fits = FITTING_STEPS[kind] ? (task, n) => fittingStep(kind, task) === n : () => true;
-    const next = (n) => {
-        let spare = null;
-        for (let tries = 0; tries < DRAWS; tries++) {
-            const task = deal();
-            if (used.has(taskKey(task))) continue;
-            spare ??= task;
-            if (n === null || fits(task, n)) { spare = task; break; }
+    /** A task the step tells about (n: which one, null: any), at best of the same sort as `like`. */
+    const next = (n, like = null) => {
+        let found = null, best = -1;
+        for (let tries = 0; tries < DRAWS && best < 2; tries++) {
+            const task = deal(), good = used.has(taskKey(task)) ? -0.5 : n !== null && !fits(task, n) ? 0 : like && !alike(task, like) ? 1 : 2;
+            if (good > best) [found, best] = [task, good];
         }
-        spare ??= deal();
-        used.add(taskKey(spare));
-        return spare;
+        used.add(taskKey(found));
+        return found;
     };
     const parts = steps.flatMap((text, n) => {
         const example = next(n);
         return [
             made({ say: text, draw: drawOf(example, true), line: { ...lineOf(example), answer: example.answer }, note: example.figure || !example.why ? null : whyText(example) }),
-            asTask(kind, next(n), { say: n ? TEXT.nowYou : TEXT.firstYou, step: text }),
+            asTask(kind, next(n, example), { say: n ? TEXT.nowYou : TEXT.firstYou, step: text }),
         ];
     });
     return [...parts, ...(steps.length < 2 ? [asTask(kind, next(null), { say: TEXT.nowYou, step: steps[0] })] : []), asTask(kind, next(null), { say: TEXT.alone, alone: true })];
