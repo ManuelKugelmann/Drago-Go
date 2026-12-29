@@ -117,7 +117,9 @@
     .lessons-text { font-size: 15px; }
     .lessons-example p { font-size: 17px; }
     .lessons-example small { font-size: 14px; }
-    .page h3 .lights, .lessons-line .lights { --lamp: 11px; }
+    .lessons-line { gap: 4px; padding-inline: 1px; }
+    .page h3 .lights { --lamp: 11px; }
+    .lessons-line .lights { --lamp: 9px; } /* beside "zusammenfassen" */
     .lessons-shelf .school-book { width: 48px; height: 64px; }
 }
 /* a tablet or a desk: read from farther away */

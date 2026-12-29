@@ -218,7 +218,7 @@ export const NOT_ASKED = ['moreWords', 'upperWords', 'englishSentence', 'tensAnd
 export const MATHS_RANGES = {
     1: 'Plus und Minus bis 20',
     2: 'Plus und Minus bis 100',
-    3: 'Plus und Minus bis 1000',
+    3: 'Plus und Minus bis 1\u00a0000',
     4: 'Malnehmen wie 40 · 60',
 };
 
