@@ -1,0 +1,36 @@
+// What is reckoned at the signposts and the springs of the hollow world (wayside.js): ways, times and maps; water.
+// How a row is written: workSums.js.
+import { RIGHT_ANGLED, range } from './workRanges.js';
+
+export const WAY_SUMS = {
+    way: [
+        { from: 1, chapter: 'math:plus', draw: { a: range(3, 9), b: range(3, 9) }, text: ({ a, b }) => `Bis zur Brücke gehen wir ${a} Minuten, danach noch ${b}. Wie viele Minuten sind das?`, right: ({ a, b }) => a + b, how: ({ a, b }) => `${a} + ${b}` },
+        { from: 1, chapter: 'math:minus', draw: { a: range(8, 19), b: range(2, 7) }, text: ({ a, b }) => `Der Weg dauert ${a} Minuten. ${b} sind schon vorbei. Wie viele Minuten gehen wir noch?`, right: ({ a, b }) => a - b, how: ({ a, b }) => `${a} − ${b}` },
+        { from: 2, chapter: 'math:times', draw: { a: range(3, 10), b: [2, 5, 10] }, text: ({ a, b }) => `Wir gehen ${a} Stücke Weg, jedes ist ${b} m lang. Wie viele Meter sind das?`, right: ({ a, b }) => a * b, how: ({ a, b }) => `${a} · ${b}` },
+        { from: 2, draw: { a: range(31, 95), b: range(4, 28) }, text: ({ a, b }) => `Der Weg ist ${a} m lang. ${b} m haben wir geschafft. Wie viele Meter fehlen noch?`, right: ({ a, b }) => a - b, how: ({ a, b }) => `${a} − ${b}` },
+        { from: 3, chapter: 'math:times', draw: { a: range(3, 9), b: range(50, 80, 10) }, text: ({ a, b }) => `In einer Minute schaffen wir ${b} m. Wie viele Meter sind es in ${a} Minuten?`, right: ({ a, b }) => a * b, how: ({ a, b }) => `${a} · ${b}` },
+        { from: 3, chapter: 'math:timeSpans', draw: { a: range(1, 5), b: [15, 30, 45] }, text: ({ a, b }) => `Der Weg dauert ${a} h ${b} min. Wie viele Minuten sind das?`, right: ({ a, b }) => 60 * a + b, how: ({ a, b }) => `${a} · 60 + ${b}` },
+        { from: 4, chapter: 'math:lengths', draw: { a: range(1, 8), b: range(100, 900, 100) }, text: ({ a, b }) => `Bis ins nächste Tal sind es ${a} km und ${b} m. Wie viele Meter sind das zusammen?`, right: ({ a, b }) => 1000 * a + b, how: ({ a, b }) => `${a} · 1000 + ${b}` },
+        { from: 4, chapter: 'math:divide', draw: { a: range(420, 980, 20) }, text: ({ a }) => `Der Weg ist ${a} m lang. Genau in der Mitte machen wir Pause. Nach wie vielen Metern?`, right: ({ a }) => a / 2, how: ({ a }) => `${a} : 2` },
+        { from: 5, chapter: 'math:times', draw: { a: range(3, 15), b: [50, 100, 200, 250] }, text: ({ a, b }) => `Auf der Karte ist der Weg ${a} cm lang. 1 cm sind in Wirklichkeit ${b} m. Wie viele Meter gehen wir?`, right: ({ a, b }) => a * b, how: ({ a, b }) => `${a} · ${b}` },
+        { from: 5, chapter: 'math:divide', draw: { a: range(12, 60, 3), b: [3, 4, 5, 6] }, fits: ({ a, b }) => a % b === 0, text: ({ a, b }) => `In einer Stunde schaffen wir ${b} km. Wie viele Stunden brauchen wir für ${a} km?`, right: ({ a, b }) => a / b, how: ({ a, b }) => `${a} : ${b}` },
+        { from: 7, chapter: 'math:ruleOfThree', draw: { a: range(0.5, 7.5, 0.5) }, text: ({ a }, say) => `Zu Fuß schaffen wir 5 km in einer Stunde. Wie viele Minuten dauert ein Weg von ${say(a)} km?`, right: ({ a }) => a * 12, how: ({ a }, say) => `${say(a)} : 5 · 60` },
+        { from: 7, chapter: 'math:percent', draw: { a: range(100, 800, 100), b: range(3, 12) }, text: ({ a, b }) => `Der Weg steigt um ${b}\u00a0%. Wie viele Meter Höhe sind das auf ${a} m?`, right: ({ a, b }) => (a * b) / 100, how: ({ a, b }) => `${a} : 100 · ${b}` },
+        { from: 9, chapter: 'math:pythagoras', draw: { all: RIGHT_ANGLED }, text: ({ all: [, b, a] }, say) => `Das nächste Tal liegt ${say(b)} km weiter östlich und ${say(a)} km weiter nördlich. Wie viele Kilometer sind es geradeaus?`, right: ({ all: [c] }) => c, how: ({ all: [, b, a] }, say) => `√(${say(a)}² + ${say(b)}²)` },
+        { from: 9, draw: { a: range(2, 14) }, text: ({ a }) => `Auf einer Karte mit dem Maßstab 1 : 25000 ist der Weg ${a} cm lang. Wie viele Meter sind es in Wirklichkeit?`, right: ({ a }) => a * 250, how: ({ a }) => `${a} · 25000 : 100` },
+    ],
+    water: [
+        { from: 1, chapter: 'math:plus', draw: { a: range(3, 9), b: range(3, 9) }, text: ({ a, b }) => `In die Schale passen ${a} Becher, in den Krug ${b}. Wie viele Becher sind das zusammen?`, right: ({ a, b }) => a + b, how: ({ a, b }) => `${a} + ${b}` },
+        { from: 1, chapter: 'math:minus', draw: { a: range(8, 19), b: range(2, 7) }, text: ({ a, b }) => `${a} Drachen haben Durst. ${b} haben schon getrunken. Wie viele warten noch?`, right: ({ a, b }) => a - b, how: ({ a, b }) => `${a} − ${b}` },
+        { from: 2, chapter: 'math:times', draw: { a: range(3, 10), b: [2, 5, 10] }, text: ({ a, b }) => `${a} Drachen trinken je ${b} Becher. Wie viele Becher sind das?`, right: ({ a, b }) => a * b, how: ({ a, b }) => `${a} · ${b}` },
+        { from: 2, draw: { a: range(31, 95), b: range(4, 28) }, text: ({ a, b }) => `Im Becken sind ${a} Liter. Die Drachen trinken ${b} Liter. Wie viele Liter bleiben übrig?`, right: ({ a, b }) => a - b, how: ({ a, b }) => `${a} − ${b}` },
+        { from: 3, chapter: 'math:times', draw: { a: range(5, 9), b: range(12, 24) }, text: ({ a, b }) => `Aus der Quelle fließen ${b} Liter in einer Minute. Wie viele Liter sind es in ${a} Minuten?`, right: ({ a, b }) => a * b, how: ({ a, b }) => `${a} · ${b}` },
+        { from: 3, draw: { a: range(300, 900, 10), b: range(120, 280, 5) }, text: ({ a, b }) => `Ins Becken passen ${a} Liter. ${b} Liter sind schon darin. Wie viele Liter passen noch hinein?`, right: ({ a, b }) => a - b, how: ({ a, b }) => `${a} − ${b}` },
+        { from: 5, chapter: 'math:divide', draw: { a: range(120, 480, 30), b: [5, 6, 10, 12, 15] }, fits: ({ a, b }) => a % b === 0, text: ({ a, b }) => `Im Becken sind ${a} Liter. In eine Kanne passen ${b} Liter. Wie viele Kannen werden voll?`, right: ({ a, b }) => a / b, how: ({ a, b }) => `${a} : ${b}` },
+        { from: 5, chapter: 'math:litres', draw: { a: range(3, 12), b: [150, 200, 250] }, text: ({ a, b }) => `In einen Becher passen ${b} ml. Wie viele Milliliter sind in ${a} Bechern?`, right: ({ a, b }) => a * b, how: ({ a, b }) => `${a} · ${b}` },
+        { from: 7, chapter: 'math:percent', draw: { a: range(20, 90, 5) }, text: ({ a }) => `Ein Mensch besteht zu etwa 60\u00a0% aus Wasser. Wie viele Kilogramm Wasser sind das bei ${a} kg?`, right: ({ a }) => (a * 60) / 100, how: ({ a }) => `${a} : 100 · 60` },
+        { from: 7, chapter: 'math:ruleOfThree', draw: { a: [2, 3, 4, 5], b: range(6, 18), c: range(6, 12) }, text: ({ a, b, c }) => `In ${a} Minuten fließen ${a * b} Liter aus der Quelle. Wie viele Liter sind es in ${c} Minuten?`, right: ({ a, b, c }) => b * c, how: ({ a, b, c }) => `${a * b} : ${a} · ${c}` },
+        { from: 9, chapter: 'math:volumes', draw: { a: range(4, 12), b: range(3, 8), c: range(2, 6) }, text: ({ a, b, c }) => `Ein Becken ist ${a} dm lang, ${b} dm breit und ${c} dm tief. Wie viele Liter passen hinein?`, right: ({ a, b, c }) => a * b * c, how: ({ a, b, c }) => `${a} · ${b} · ${c}` },
+        { from: 9, chapter: 'math:percentTurned', draw: { a: range(80, 600, 40), b: [10, 20, 25, 40, 75] }, fits: ({ a, b }) => (a * b) % 100 === 0, text: ({ a, b }) => `Das Becken ist zu ${b}\u00a0% voll, das sind ${(a * b) / 100} Liter. Wie viele Liter passen ganz hinein?`, right: ({ a, b }) => a, how: ({ a, b }) => `${(a * b) / 100} : ${b} · 100` },
+    ],
+};

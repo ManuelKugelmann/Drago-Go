@@ -52,6 +52,7 @@ import { TEST_START, watchLocation } from './location.js';
 import { createDoors } from './enter-doors.js';
 import { createFinds } from './find-places.js';
 import { createWorks } from './work-places.js';
+import { createWayside } from './wayside-places.js';
 import { createPlaceMarkers } from './placeMarkers.js';
 import { STEPS, watchPictures } from './quality.js';
 import { spawnsAtLure } from './places.js';
@@ -91,6 +92,7 @@ const CROWD = 7;
 /** Up to this distance they breathe and stroll; farther away they stand still. */
 const LIVELY_M = 230;
 /** After a piece of the map has come, dragons and places wait this long for the next one. */
+const BEFORE_GATE = 26 / 111320; // in degrees: so far south of a gate one comes out of it
 const BERRY_APART_MS = 130; // between two berries that fly from a bush into the basket
 const SETTLE_MS = 120;
 /** So close one sees whether a dragon that walks shows its back or its face: only there it gets these views. */
@@ -923,6 +925,14 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         refreshHint();
     }
 
+    /** Through a gate of the hollow world: the child comes out before the one in the other valley. */
+    async function throughGate(gate) {
+        hush();
+        await darken();
+        hideExplorer();
+        setPlace({ lat: gate.lat - BEFORE_GATE, lon: gate.lon, walks: false });
+    }
+
     function createMap() {
         cover.found();
         const noteGap = watchSpeed('map');
@@ -1010,11 +1020,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const doors = await createDoors({ tag, toast, reach: () => reach, walkTo: walkUp, friends: () => friends, asleep: allSleep, busy(is) { inEncounter = is; } });
         const finds = await createFinds({ tag, toast, reach: () => reach, walkTo: walkUp, askAt, onFound: found });
         works = await createWorks({ toast, reach: () => reach, walkTo: walkUp, askAt, grade: () => grade });
+        const wayside = await createWayside({ toast, reach: () => reach, walkTo: walkUp, askAt, grade: () => grade, lookTo: (place) => view.lookTo(place), goTo: throughGate });
         placeMarkers = await createPlaceMarkers(view, {
-            own: { door: doors, find: finds, work: works },
+            own: { door: doors, find: finds, work: works, sign: wayside, gate: wayside, spring: wayside },
             viewRadius: VIEW_RADIUS_M,
             // without a map (no network) the bushes stay at their points
-            standAt: ({ lat, lon, kind }) => (kind === 'find' || kind === 'work' ? { lat, lon } : (kind === 'door' ? openPlace : besideWay)(view, lat, lon)) ?? (mapMissing ? { lat, lon } : null),
+            standAt: ({ lat, lon, kind }) => (['find', 'work', 'sign', 'gate', 'spring'].includes(kind) ? { lat, lon } : (kind === 'door' ? openPlace : besideWay)(view, lat, lon)) ?? (mapMissing ? { lat, lon } : null),
             reach: () => reach,
             walkTo: walkUp,
             tag, tagBefore: kept.before ? (id) => tagOf(id, kept.before) : null,

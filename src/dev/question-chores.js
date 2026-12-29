@@ -2,10 +2,13 @@
 // same rules that make it for the child. The rest as in question-lists.js. Pure.
 import { COOKING } from '../data/cooking.js';
 import { MARKET, STALLS, WEIGHED } from '../data/market.js';
+import { HOLLOW } from '../data/hollowWorld.js';
+import { COMPASS_FROM } from '../data/wayside.js';
 import { DRAWING } from '../data/well.js';
 import { WORKS } from '../data/works.js';
 import { planOf, questionsOf, shareOf } from '../errand/list.js';
 import { help, levelOf, pricesOf, sale } from '../market/deals.js';
+import { compassTask } from '../map/wayside.js';
 import { ASKED, drawn, laidText, muchOf, scalesOf, together } from '../market/weights.js';
 import { newJourney, stopsOf } from '../station/journey.js';
 import { integer, pick } from '../tasks/chance.js';
@@ -62,6 +65,12 @@ const building = ({ steps }) => (grade, random) => steps.flatMap(({ sums }) => {
     const next = createWorkSums({ name: sums, grade, random });
     return rowsFor(sums, grade).map(() => { const { question, answer, hint, why } = next(); return { question, right: answer, hint, why }; });
 });
+const beside = (sums) => building({ steps: [{ sums }] });
+/** In which direction one valley lies from another. */
+function compass(grade, random) {
+    const from = pick(random, HOLLOW.valleys), to = pick(random, HOLLOW.valleys.filter((one) => one !== from)), { question, answer, choices, why } = compassTask(from.id, to.id, random);
+    return [{ question, right: answer, wrong: choices.filter((one) => one !== answer), why }];
+}
 const laid = (ask, sum, first = '') => ({ question: `${first} ${sum.text} ${ask}`.trim(), right: String(sum.many ?? sum.buckets), why: sum.how });
 
 export const CHORES = [
@@ -74,4 +83,7 @@ export const CHORES = [
     samples('stall', 'math', 'Markt', 'Was der Stand für die Ernte zahlt, und die Hilfe an der Kasse.', 1, stall, 3),
     samples('scales', 'math', 'Die Waage auf dem Markt', 'Wiegen, abwiegen und der Preis für ein Kilogramm.', 1, scales, 1),
     ...Object.entries(WORKS).map(([valley, work]) => samples(`work-${valley}`, 'math', `${work.name} bauen`, 'In der Hohlwelt: Erst wird gerechnet, dann gebaut.', 1, building(work), 1)),
+    samples('sign', 'math', 'Wegzeichen', 'In der Hohlwelt: Wer richtig rechnet, dem zeigt es den Weg in ein anderes Tal.', 1, beside('way'), 1),
+    samples('compass', 'math', 'Himmelsrichtungen', 'Am Wegzeichen: Wo liegt das andere Tal?', COMPASS_FROM, compass, 8),
+    samples('spring', 'math', 'Quelle', 'In der Hohlwelt: Für jede richtige Antwort wird eine Kanne für den Drachenacker gefüllt.', 1, beside('water'), 1),
 ];

@@ -60,8 +60,8 @@ import { LAYER, createWorld } from './solid/world.js';
 const SEEN_M = 20_000;
 const PATIENCE_MS = 12000;
 const ASK_AGAIN_MS = 9000, KEEP_AFTER_MS = 3000;
-/** Beyond this the numbers get coarse, and nobody walks there: the world is laid out anew around the new place. */
-const NEW_FRAME_M = 15000;
+/** Beyond the first the numbers get coarse, and nobody walks there: the world is laid out anew around the new place. After a jump as far as the second one, through a gate, too. */
+const NEW_FRAME_M = 15000, ELSEWHERE_M = 1500;
 /** While nothing but the dragons, the butterflies and the water moves, a picture every so many ms is enough. */
 const CALM_MS = 60;
 /** While a dragon walks in sight. */
@@ -468,7 +468,7 @@ export function createView(container, { at, metres, on }) {
             const jump = distanceMeters(me, place);
             me = place;
             credit.at(me);
-            if (distanceMeters(frame.anchor, me) > NEW_FRAME_M) {
+            if (distanceMeters(frame.anchor, me) > NEW_FRAME_M || (!walks && jump > ELSEWHERE_M)) {
                 view.x = view.y = 0;
                 glide = null;
                 look.at(0, 0, true);

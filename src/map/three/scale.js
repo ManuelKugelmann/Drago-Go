@@ -4,7 +4,7 @@
  * How tall the things of the game stand. On a phone a dragon is as large as a big tree, or it would not be found; a large screen
  * shows everything larger, so there it is only a little taller than a house.
  */
-const SIZES = { phone: { dragon: 24, bush: 11, lure: 13, door: 30, find: 13, work: 64, bait: 7, me: 17, less: 0.64 }, large: { dragon: 16, bush: 7, lure: 9, door: 21, find: 9, work: 46, bait: 5, me: 13, less: 0.3 } };
+const SIZES = { phone: { dragon: 24, bush: 11, lure: 13, door: 30, find: 13, work: 64, sign: 30, gate: 46, spring: 27, bait: 7, me: 17, less: 0.64 }, large: { dragon: 16, bush: 7, lure: 9, door: 21, find: 9, work: 46, sign: 20, gate: 32, spring: 18, bait: 5, me: 13, less: 0.3 } };
 /** Is a screen this small, in points of the page, held in a hand? Either way up. */
 export const isPhone = (width, height) => Math.min(width, height) < 700;
 export const sizesOn = (width, height) => (isPhone(width, height) ? SIZES.phone : SIZES.large);

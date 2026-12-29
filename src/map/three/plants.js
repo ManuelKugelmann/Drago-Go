@@ -4,6 +4,7 @@ import { hash } from '../spawn.js';
 import { growsTree, treeSpots } from '../trees.js';
 import { homeOf } from '../lands.js';
 import { FIND_CLASS } from '../finds.js';
+import { besideWayside } from '../wayside.js';
 import { worksAround } from '../works.js';
 import { distanceToLine, inPolygon, nearestOn } from '../tiles/ask.js';
 import { STREAM_M, WAY_M } from './scale.js';
@@ -131,6 +132,7 @@ const groundAt = (things) => { const top = things.find((one) => one.layer === 'l
 
 /** So far around what is built in a valley (map/works.js) nothing grows that would hide it. */
 const WORK_BARE_M = 34;
+const hides = (spot) => worksAround(spot, WORK_BARE_M).length > 0 || besideWayside(spot); // or a signpost, a gate, a spring (map/wayside.js)
 /** Around what is found there lies a clearing, and the trees at its edge are young: one looks over them from the side. bare: metres; rise: metres higher for every metre farther away. */
 const CLEARING = { bare: 11, rise: 0.45 };
 /** of(layer): what is known of it. -> how high a plant at [x, y] may be, 0: none has room */
@@ -149,7 +151,7 @@ export function strewnTrees(center, radius, frame, under, of = NOTHING) {
         const ground = things.some((one) => one.layer === 'landcover' && one.class === 'wood') ? 'wood' : things.some((one) => one.layer === 'park') ? 'park' : null;
         if (!growsTree(spot, ground)) continue;
         const height = ground === 'wood' ? 14 + spot.roll * 16 : 6 + spot.kind * 4, pick = Math.floor(spot.roll * 997), own = VALLEY_PLANTS[homeOf(spot)?.lives]?.trees;
-        if (own && (!own.length || worksAround(spot, WORK_BARE_M).length)) continue;
+        if (own && (!own.length || hides(spot))) continue;
         const at = frame.toXY(spot.lat, spot.lon), most = room(at);
         if (most) plants.push([...at, Math.min(height, most), own ? CELLS[own[pick % own.length]] : treeFor(height, pick)]);
     }
@@ -162,7 +164,7 @@ export function valleyPlants(center, radius, frame, under, of = NOTHING) {
     const plants = [], room = besideFinds(of);
     for (const spot of treeSpots(center, radius, VALLEY_SPACING_M)) {
         const grounds = VALLEY_PLANTS[homeOf(spot)?.lives]?.grounds, things = grounds && under(spot.lat, spot.lon);
-        if (!things || things.some((one) => NO_ROOM.includes(one.layer)) || worksAround(spot, WORK_BARE_M).length) continue;
+        if (!things || things.some((one) => NO_ROOM.includes(one.layer)) || hides(spot)) continue;
         const is = groundAt(things), group = is === 'wood' ? 1 : IN_GROUP[hash(Math.floor((spot.lat * 111320) / GROUP_M), Math.floor((spot.lon * 111320) / GROUP_M), 107) % IN_GROUP.length];
         const own = hash(Math.round(spot.lat * 1e6), Math.round(spot.lon * 1e6), 109);
         let left = (own % 1000) / 1000;

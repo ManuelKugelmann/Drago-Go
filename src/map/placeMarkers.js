@@ -148,8 +148,8 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
             const pois = view.pois();
             if (pois) {
                 const portals = placesAround(pois, me, viewRadius, doorKind);
-                const works = own.work.around(me);
-                places = [...portals, ...works, ...placesAround(pois, me, viewRadius, findKind), ...beside(placesAround(pois, me, viewRadius), [...portals, ...works], distanceMeters)];
+                const built = [...own.work.around(me), ...own.sign.around(me)]; // the signpost knows gates and springs, too
+                places = [...portals, ...built, ...placesAround(pois, me, viewRadius, findKind), ...beside(placesAround(pois, me, viewRadius), [...portals, ...built], distanceMeters)];
                 towers = placesAround(pois, me, viewRadius, towerKind);
                 from = me;
             }

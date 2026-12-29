@@ -115,6 +115,8 @@ src/map/finds.js        stone, crystal, wood and grass to be found in the valley
                         what grows in each valley: src/data/valleyPlants.js, cut by scripts/cut-valley-plants.py
 src/map/works.js        what the dragons of a valley wish for: one large thing in each valley, built in steps out of what was gathered, with sums about it (work-places.js: as a thing on the map; what, where and for how much:
                         src/data/works.js, the sums by grade: src/data/workSums.js, src/tasks/workSums.js); so far in the forest valley only, as a sample
+src/map/wayside.js      signposts, gates and springs beside the ways of the hollow world, once in a valley and awake for a day after two or three right answers: a signpost shows the way to a valley not found yet and asks about the points
+                        of the compass, a gate leads to the one of a valley far away, a spring gives water for the farm (wayside-places.js: as things on the map; where and what is said: src/data/wayside.js, sums: src/data/workSumsWays.js)
 src/map/look.js         where the view looks by itself: along the child's way, or where the phone points (compass.js reads the sensor)
 src/map/weather.js      the real weather as clouds, fog, rain, snow (watch-weather.js asks for it, downpour.js: drops and flakes, outdoors.js: tells it to the home, for its opening to the outside, in memory only; all other places lie inside the hollow world, without weather and seasons)
 src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion; painted/rig/: parts on bones, eyes that look), form/ (the same as 3D forms), rig/ and sprite.js as fallback;
