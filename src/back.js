@@ -48,6 +48,6 @@ export function guardBack({ onMap }) {
 }
 
 // A panel that needs an answer has no way out: "back" does nothing there.
-function goOut() {
+export function goOut() {
     [...topScreen()?.querySelectorAll(WAY_OUT) ?? []].find((button) => !button.hidden)?.click();
 }

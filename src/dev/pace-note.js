@@ -12,5 +12,8 @@ export function paceOf(gaps, spent) {
 
 const number = (value, digits = 0) => value.toFixed(digits).replace('.', ',');
 
+/** A place that was opened by itself (tempo.js). after: ms until it was there, step: of detail (fidelity.js); found: of paceOf() */
+export const placeLine = (name, after, found, step) => `${name}: nach ${number(after / 1000, 1)} s da, ${found ? `${number(found.rate)} Bilder/s, ${number(found.late * 100)} % zu spät` : 'kein Bild'}, Stufe ${step}`;
+
 /** One line of it, short enough for a phone: pictures a second, how many of them came late, work for one. */
 export const paceLine = (name, { rate, late, work, most }) => `${name}: ${number(rate)} Bilder/s, ${number(late * 100)} % zu spät${work === undefined ? '' : `, ${number(work, 1)} bis ${number(most, 1)} ms`}`;

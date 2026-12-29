@@ -12,4 +12,4 @@
 import { createStore } from './store.js';
 import { idbBackend } from './idb.js';
 
-export const { load, save, update } = createStore(idbBackend);
+export const { load, save, update, pretend } = createStore(idbBackend); // pretend(): for a page of the people who build the game that opens everything by itself (src/dev/tempo.js)

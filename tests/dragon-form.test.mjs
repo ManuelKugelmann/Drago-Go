@@ -32,7 +32,7 @@ import { SIDES } from '../src/dragons/form/shade.js';
 import { headingOf, movesOf } from '../src/dragons/form/moves.js';
 import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, step } from '../src/dragons/painted/motion.js';
 import { seeded } from '../src/dragons/random.js';
-import { paceLine, paceOf } from '../src/dev/pace-note.js';
+import { paceLine, paceOf, placeLine } from '../src/dev/pace-note.js';
 
 const FORMS = [...DRAGON_FORMS.map((form) => form.file), ...Object.values(KIND_FORMS).map((name) => `${name}-coarse`), ...PAINTED.forms.map((name) => `${name}-painted-coarse`)], file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url);
 const rigOf = (name) => JSON.parse(readFileSync(file(`${name}.json`)));
@@ -210,6 +210,8 @@ test('dev pages: how smoothly something ran', () => {
     assert.equal(found.work, 2);
     assert.equal(paceLine('1 Drache', found), '1 Drache: 91 Bilder/s, 5 % zu spät, 2,0 bis 2,0 ms');
     assert.equal(paceLine('1 Drache', paceOf([20, 20], [])), '1 Drache: 50 Bilder/s, 0 % zu spät');
+    assert.equal(placeLine('Karte', 1234, paceOf([20, 20], []), 1), 'Karte: nach 1,2 s da, 50 Bilder/s, 0 % zu spät, Stufe 1');
+    assert.equal(placeLine('Karte', 1234, null, 0), 'Karte: nach 1,2 s da, kein Bild, Stufe 0');
 });
 
 test('a paw that stands goes back as far as the dragon goes ahead', () => {

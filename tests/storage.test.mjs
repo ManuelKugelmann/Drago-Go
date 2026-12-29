@@ -74,6 +74,17 @@ test('updates started together all land', async () => {
     assert.equal(added[2].length, 3);
 });
 
+test('a store that only pretends reads what is there and writes nothing', async () => {
+    const backend = fakeBackend(), { load, save, update, pretend } = createStore(backend);
+    await save('stars', 5);
+    pretend();
+    await update('stars', 0, (stars) => stars + 1);
+    await save('food', 3);
+    assert.deepEqual([await load('stars', 0), await load('food', 0)], [6, 3]);
+    const later = createStore(backend);
+    assert.deepEqual([await later.load('stars', 0), await later.load('food', 0)], [5, 0]);
+});
+
 test('a failing update does not block the next one', async () => {
     const { load, update } = createStore(fakeBackend());
     const failing = update('grade', null, () => {

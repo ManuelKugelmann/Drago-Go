@@ -1,0 +1,7 @@
+/* ?tempo (tempo.js): over everything, so that no finger gets into what is measured */
+.tempo { position: fixed; inset: 0; z-index: 9999; display: grid; align-items: end; justify-items: center; touch-action: none; }
+.tempo-sign { margin: 0 12px calc(12px + env(safe-area-inset-bottom)); padding: 8px 14px; border-radius: 12px; background: #2b2a38; color: #fff; font-size: 16px; text-align: center; }
+.tempo-sheet { box-sizing: border-box; align-self: stretch; justify-self: stretch; overflow-y: auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); background: #2b2a38; color: #fff; touch-action: pan-y; }
+.tempo-sheet h2 { margin: 0 0 8px; }
+.tempo-sheet button { min-width: 140px; min-height: 52px; margin: 0 10px 10px 0; font-size: 18px; }
+.tempo-note { margin: 0 0 16px; font-size: 14px; line-height: 1.5; white-space: pre-line; user-select: text; }

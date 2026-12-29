@@ -1,0 +1,94 @@
+// For the people who build the game: how smoothly it runs on this phone, measured by itself. The page opens the large places of the game one after the other, looks at each for some
+// seconds and ends with lines that can be passed on with one touch: screen, chip, steps of detail and times, no place and no name. Opened by ?tempo in the address; nothing here is
+// linked for children, nothing is stored, nothing is sent by itself. The map is the built-in town, the location is not asked for.
+import './tempo.css';
+import { goOut, topScreen } from '../back.js';
+import { SPECIES } from '../data/dragons.js';
+import { deviceNote } from '../device.js';
+import { firstFormNote } from '../dragons/first-form.js';
+import { detail } from '../fidelity.js';
+import { drawn } from '../kit/appear.js';
+import { pretend } from '../storage/storage.js';
+import { paceOf, placeLine } from './pace-note.js';
+
+const SETTLE_MS = 1500, MEASURE_MS = 4000, MOST_MS = 20000, LOOK_MS = 100; // a place that needs longer than MOST_MS is measured as it is then
+const kind = SPECIES.find(({ id }) => id === 'frostling');
+const FRIEND = { id: 'tempo', species: kind.id, name: kind.name, category: kind.category, subject: kind.subject, seed: 20261229, growth: 0.5 }, GRADE = 3;
+const game = (id) => async () => (await import('../games/games.js')).playGame(id, { friend: FRIEND, grade: GRADE });
+const home = (to) => async () => (await import('../base/base.js')).openBase({ to });
+// [what it is called, the part of the game whose step of detail it goes by (fidelity.js), how it is opened]; the map comes last, there is no way back from it
+const PLACES = [
+    ['Treffen', 'scene', async () => (await import('../encounter/encounter.js')).startEncounter(FRIEND, { scene: 'town' })],
+    ['Drachenhöhle', 'scene', home(null)],
+    ['Küche', 'scene', home('pantry')],
+    ['Garten', 'scene', async () => (await import('../garden/garden.js')).openGarden()],
+    ['Drachenflug', 'race', game('race')],
+    ['Obstsalat', 'slice', game('slice')],
+    ['Flüsterwald', 'scene', async () => (await import('../adventure/adventure.js')).openAdventure({ friend: FRIEND, grade: GRADE, level: 'forest' })],
+    ['Drachenbuch', 'scene', async () => (await import('../book/book.js')).openBook()],
+    ['Karte', 'map', async () => (await import('../map/map.js')).openMap(document.getElementById('app'), { test: true })],
+];
+
+const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
+const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
+const until = async (there) => { for (const end = performance.now() + MOST_MS; !there() && performance.now() < end;) await wait(LOOK_MS); };
+
+/** The ms between the pictures of the screen, for so long. */
+function gapsFor(ms) {
+    return new Promise((done) => {
+        const gaps = [];
+        let from = null, last = null;
+        requestAnimationFrame(function picture(at) {
+            if (last !== null) gaps.push(at - last);
+            last = at;
+            from ??= at;
+            if (at - from < ms) requestAnimationFrame(picture); else done(gaps);
+        });
+    });
+}
+
+/** Everything that was opened is left again by its own way out; a game asks once more. */
+async function leaveAll() {
+    for (let i = 0; i < 8 && topScreen(); i++) {
+        const sure = topScreen().querySelector('.game-go');
+        if (sure?.checkVisibility()) sure.click(); else goOut();
+        await wait(700);
+    }
+}
+
+export async function openTempo() {
+    pretend(); // nothing of it counts for the child
+    const shield = make('div', 'tempo'), sign = make('p', 'tempo-sign');
+    shield.append(sign);
+    document.body.append(shield);
+    const awake = await navigator.wakeLock?.request('screen').catch(() => null); // or the screen goes dark meanwhile
+    const lines = [];
+    for (const [i, [name, part, open]] of PLACES.entries()) {
+        sign.textContent = `Misst ${i + 1} von ${PLACES.length}: ${name}. Bitte nicht berühren.`;
+        const from = performance.now(), map = part === 'map';
+        try {
+            open().catch((error) => console.warn(error));
+            await until(() => (map ? document.querySelector('.map-gl canvas') && !document.querySelector('.start') : topScreen() && !document.querySelector('.arriving')));
+            await drawn();
+            const after = performance.now() - from;
+            await wait(SETTLE_MS);
+            lines.push(placeLine(name, after, paceOf(await gapsFor(MEASURE_MS), []), detail(part)));
+        } catch (error) { lines.push(`${name}: ging nicht (${error.message})`); }
+        if (!map) await leaveAll();
+    }
+    awake?.release();
+    tell(shield, [`Drago-Go ${__VERSION__} (${__BUILD__})`, ...deviceNote(), ...firstFormNote(), ...lines].join('\n'));
+}
+
+function tell(shield, text) {
+    const sheet = make('div', 'tempo-sheet'), pass = make('button', '', navigator.share ? 'Teilen' : 'Kopieren'), back = make('button', 'secondary', 'Zurück');
+    pass.type = back.type = 'button';
+    pass.addEventListener('click', async () => {
+        try {
+            if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); pass.textContent = 'Kopiert'; }
+        } catch (error) { if (error.name !== 'AbortError') pass.textContent = 'Bitte markieren'; }
+    });
+    back.addEventListener('click', () => { const address = new URL(location.href); address.searchParams.delete('tempo'); location.replace(address); });
+    sheet.append(make('h2', '', 'Fertig!'), make('p', 'tempo-note', text), pass, back);
+    shield.replaceChildren(sheet);
+}
