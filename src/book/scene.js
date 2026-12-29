@@ -6,6 +6,7 @@ import { PLACES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
+import { daytime } from '../map/life.js';
 import { element } from './element.js';
 import { createFlier } from './flier.js';
 import { createHide, groundOf } from './hide.js';
@@ -29,7 +30,7 @@ function image(className, art) {
 
 /** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. -> { root, place(layout), wake(), rest(), destroy() } */
 export function createScene(page, onDragon) {
-    const { category } = page, { likes, shade, stone, rock, across, lives } = BOOK_LANDS[category], look = SCENES[category], hides = PLACES[category].hides;
+    const { category } = page, { likes, shade, pale, stone, rock, across, lives } = BOOK_LANDS[category], look = SCENES[category], hides = PLACES[category].hides;
     const root = element('section', 'book-land'), picture = element('div', 'book-painting');
     root.setAttribute('aria-label', page.name);
     root.style.background = `linear-gradient(${look.sky[0]}, ${look.sky[1]} 45%, ${look.ground} 60%)`;
@@ -54,10 +55,11 @@ export function createScene(page, onDragon) {
 
     // The painting for this window: only the one that is needed is loaded.
     let hung = null, painted = null;
-    function hang({ art: layers, shade }) {
+    function hang({ art: layers, shade, pale }) {
         if (hung === layers[0]) return;
         hung = layers[0];
         if (shade) root.style.setProperty('--shade', shade); else root.style.removeProperty('--shade');
+        root.classList.toggle('book-pale', Boolean(pale) && daytime(new Date().getHours()) !== 'night'); // how the names are written (book.css)
         picture.style.setProperty('--art', layers.map(artUrl).join(', '));
         painted = page.entries.every(({ known }) => known) ? null : groundOf(layers.at(-1));
     }
@@ -112,7 +114,7 @@ export function createScene(page, onDragon) {
         root,
         /** layout: from landLayout(). Dragons are painted when they first have a place. */
         place({ picture: { left, top, width, height, across: broad }, sign: board, places }) {
-            hang(broad ? across : { art: [look.art], shade });
+            hang(broad ? across : { art: [look.art], shade, pale });
             px(picture, { left, top, width, height });
             px(sign, { left: board.middle, top: board.top, 'max-width': board.width }); // as wide as the name
             spots.forEach((one) => {
