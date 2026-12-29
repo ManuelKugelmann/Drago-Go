@@ -5,7 +5,7 @@
 import { fidelity } from '../fidelity.js';
 import { sizeOf } from '../unpacked.js';
 import { airAt } from './air.js';
-import { project } from './maths.js';
+import { levelRight, project, sheetAcross } from './maths.js';
 import { SHINE, setShine, sunFrom } from './shine.js';
 
 const SURFACE_VERTEX = `
@@ -209,6 +209,8 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  * -> the stage, or null where WebGL is missing. patient: nothing is asked of the graphics card that the page would have to wait for, until ready()
  * has been waited for or the first picture is drawn; without it the stage is checked at once and throws where it cannot be built.
  *   look(view)                       the camera (maths.js, camera)
+ *   rest(view)                       the camera at rest: from now on upright sheets keep the facing they have under it, however the camera turns later
+ *                                    (plain quads with a place and a facing, nothing sways when the eye moves a little); null: they turn with the camera again
  *   light([r, g, b, faded])          the light that lies on everything; [1, 1, 1] shows the pictures as they are painted;
  *                                    faded: 0 (unless given) to 1, how much of their colour is lost in it
  *   forms({ sun, deep, sheen, gloss })   what is painted on the meshes has a form (data/light.js): sun: where the light comes from, [right, up, towards the child];
@@ -243,6 +245,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    light: its own light instead of the one that lies on everything;
  *                                    shared: many sheets show this picture and it never changes;
  *                                    turn: it does not face the camera but the way a wall does: radians, its right end lies farther back;
+ *                                    turns: it goes on facing the camera where the others keep their facing (rest): a dragon that walks round, a spark;
  *                                    over: nothing painted ever covers it, it is what the child reaches for;
  *                                    lies: it stands on a mesh that covers sheets (`front`): the part under its feet lies level on that, not in it;
  *                                    form: light falls on it, 'round' or a picture of which way its spots face (blown.js), 'tint': only the colours of the
@@ -270,7 +273,7 @@ export function createStage(canvas, { patient = false } = {}) {
     const surfaces = new Map(), panels = new Map(), meshes = new Map(), sheets = new Map(), textures = new Map();
     const textureOf = (picture) => textures.get(picture) ?? textures.set(picture, texture(picture)).get(picture); // one per picture, however many panels and surfaces show it
     const sizes = new Map(), sizeKnown = (picture) => sizes.get(picture) ?? sizes.set(picture, sizeOf(picture)).get(picture); // a picture whose pixels were let go after the hand-over no longer knows its size
-    let view = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] }, forms = null, around = EVEN, lamps = [], pulse = 1, white = 0;
+    let view = null, steady = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] }, forms = null, around = EVEN, lamps = [], pulse = 1, white = 0;
 
     function handOver({ made, picture, small }) {
         gl.bindTexture(gl.TEXTURE_2D, made);
@@ -399,9 +402,8 @@ export function createStage(canvas, { patient = false } = {}) {
     function drawSheets(bare) {
         gl.useProgram(sheetProgram.made);
         gl.uniformMatrix4fv(sheetProgram.uniform('u_matrix'), false, view.matrix);
-        // upright sheets turn towards the camera around their own foot
-        const flat = Math.hypot(view.right[0], view.right[2]);
-        const across = [view.right[0] / flat, 0, view.right[2] / flat];
+        // upright sheets turn towards the camera around their own foot, unless they keep the facing of the camera at rest (sheetAcross)
+        const across = levelRight(view);
         gl.bindBuffer(gl.ARRAY_BUFFER, corners);
         const corner = sheetProgram.attribute('a_corner');
         gl.enableVertexAttribArray(corner);
@@ -419,7 +421,7 @@ export function createStage(canvas, { patient = false } = {}) {
             if (one.over || (one.onTop && !front)) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
             const misty = air.mist && !one.haze[3] && !one.glow && !one.over;
             gl.uniform3f(sheetProgram.uniform('u_at'), ...one.at);
-            gl.uniform3f(sheetProgram.uniform('u_right'), ...(one.across ?? across));
+            gl.uniform3f(sheetProgram.uniform('u_right'), ...sheetAcross(one, across, steady));
             gl.uniform3f(sheetProgram.uniform('u_size'), one.width, one.height, one.below);
             gl.uniform4f(sheetProgram.uniform('u_lies'), ...view.eye, one.lies ? 1 : 0);
             gl.uniform4f(sheetProgram.uniform('u_haze'), ...(misty ? [...air.color, airAt(air, project(view, one.at).depth, one.at[0], one.at[2])] : one.haze));
@@ -440,6 +442,7 @@ export function createStage(canvas, { patient = false } = {}) {
 
     return {
         look(next) { view = next; },
+        rest(of) { steady = of && levelRight(of); },
         light(colour) { light = lightFrom(colour); },
         forms({ sun, painted = sun, deep, sheen = 0, gloss = 20 }) { forms = { ...sunFrom(sun, painted), how: [deep, sheen, gloss, 0] }; },
         around(colors) { around = colors; },
@@ -477,11 +480,11 @@ export function createStage(canvas, { patient = false } = {}) {
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         lightOn(key, colour) { const one = meshes.get(key); if (one) one.light = colour && lightFrom(colour); },
         air(color, near, far, mist = null) { air = { color, reach: [near, far], mist }; },
-        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, cut = 0, tufts = false, soft = 0.7, light: own = null, shared = false, form = null, over = false, turn = null, outside = false, lies = false }) {
+        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, cut = 0, tufts = false, soft = 0.7, light: own = null, shared = false, form = null, over = false, turn = null, turns = false, outside = false, lies = false }) {
             const known = sheets.get(key);
             const made = shared ? sharedOf(picture) : known?.picture === picture ? known.texture : texture(picture, Boolean(newer), false);
             if (known && known.texture !== made && !known.shared) { notWaiting(known.texture); gl.deleteTexture(known.texture); }
-            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, cut, tufts, soft, light: own && lightFrom(own), shared, over, across: turn === null ? null : [Math.cos(turn), 0, -Math.sin(turn)], outside, lies, form, shape: form && !NO_PICTURE.includes(form) ? textureOf(form) : null, texture: made });
+            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, cut, tufts, soft, light: own && lightFrom(own), shared, over, across: turn === null ? null : [Math.cos(turn), 0, -Math.sin(turn)], turns, outside, lies, form, shape: form && !NO_PICTURE.includes(form) ? textureOf(form) : null, texture: made });
         },
         remove(key) {
             const one = sheets.get(key);

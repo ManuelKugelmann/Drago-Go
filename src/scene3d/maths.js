@@ -45,6 +45,19 @@ export function project(view, [x, y, z]) {
     return { x: (m[0] * x + m[4] * y + m[8] * z + m[12]) / w, y: (m[1] * x + m[5] * y + m[9] * z + m[13]) / w, depth: w };
 }
 
+/** The way an upright picture lies that faces this camera: the camera's right-hand direction, level with the ground, of length 1. */
+export function levelRight(view) {
+    const flat = Math.hypot(view.right[0], view.right[2]);
+    return [view.right[0] / flat, 0, view.right[2] / flat];
+}
+
+/**
+ * The way one upright picture lies. Its own facing comes first (across: it stands like a wall); else the one of the camera at rest, so that
+ * it is a thing with one place and one facing in the world and does not sway when the eye moves a little; a picture that `turns`, and every
+ * picture where no rest is known, faces the camera as it looks now. now, rest: of levelRight.
+ */
+export const sheetAcross = ({ across, turns }, now, rest) => across ?? (turns ? now : rest ?? now);
+
 /** The ray through a point of the screen (x, y from -1 to 1): -> a direction of length 1. */
 export function rayThrough(view, x, y) {
     const half = Math.tan(view.fovY / 2);
