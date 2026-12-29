@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 import numpy as np
 from cut_grey import box_of, cut, save
+from leaf_green import greened
 
 FOLDER, OUT = Path(sys.argv[1]), Path(__file__).resolve().parent.parent / 'public' / 'art' / 'farm'
 HIGH = 460                       # points; on the farm it is seen about so large on a sharp phone
@@ -20,5 +21,5 @@ left, top, wide, high = xs.min(), ys.min(), np.ptp(xs) + 1, np.ptp(ys) + 1
 save(box_of(points), HIGH, OUT / 'well.webp')
 print({name: (round((x - left) / wide, 3), round((y - top) / high, 3)) for name, (x, y) in MARKS.items()}, 'shape', round(wide / high, 3))
 save(box_of(cut(FOLDER / 'farm-bucket-full-11.png')), BUCKET, OUT / 'bucket-full.webp')
-save(box_of(cut(FOLDER / 'prop-sunflowers-1.png', hue=5, inside=40, whole=False)), PLANTS, OUT / 'sunflowers.webp')
-save(box_of(cut(FOLDER / 'prop-beans-2.png', hue=5, inside=40, whole=False)), PLANTS, OUT / 'beans.webp')
+for name, file in (('sunflowers', 'prop-sunflowers-1.png'), ('beans', 'prop-beans-2.png')):
+    save(box_of(greened(cut(FOLDER / file, hue=5, inside=40, sure=0.7, whole=False))), PLANTS, OUT / f'{name}.webp')

@@ -10,8 +10,8 @@ from scipy import ndimage as ndi
 LIGHTER, FRESH = 0.9, 0.88
 
 
-def cut(path, hue=7, dark=30, whole=True, inside=0):
-    """hue, dark (Lab): so far from the ground's colour is still ground; darker than this is a line. whole: holes in it are filled; inside: a patch of ground of so many points that is shut in by the thing goes, too. -> RGBA"""
+def cut(path, hue=7, dark=30, whole=True, inside=0, sure=0.9):
+    """hue, dark (Lab): so far from the ground's colour is still ground; darker than this is a line. whole: holes in it are filled; inside: a patch of ground of so many points that is shut in by the thing goes, too, if this share of it (sure) is as light as the ground. -> RGBA"""
     paint = np.asarray(Image.open(path).convert('RGB'))
     lab = cv2.cvtColor(paint.astype(np.float32) / 255, cv2.COLOR_RGB2LAB)
     edge = np.ones(lab.shape[:2], bool); edge[14:-14, 14:-14] = False
@@ -22,7 +22,7 @@ def cut(path, hue=7, dark=30, whole=True, inside=0):
     if inside:
         near = np.abs(lab[..., 0] - ground[0]) < 7
         for n, size in enumerate(ndi.sum(np.ones_like(parts), parts, range(1, many + 1)), 1):
-            if size >= inside and near[parts == n].mean() > 0.9: out |= parts == n
+            if size >= inside and near[parts == n].mean() > sure: out |= parts == n
     thing = ~out
     if whole:
         parts, many = ndi.label(ndi.binary_fill_holes(thing))

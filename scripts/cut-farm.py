@@ -10,6 +10,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
+from leaf_green import greened
+
 OUT = Path(__file__).resolve().parent.parent / 'public/art/farm'
 CHOSEN = {  # which of the paintings: farm-<this>.png
     'sprout': 'sprout-11', 'weed': 'weed-12', 'can': 'can-23',
@@ -26,6 +28,7 @@ TALL, BUILT = 192, 264  # points of the longer side; of what is built, which sta
 SHORT = {'hazel-leaves': 0.7, 'hazel-tall': 0.82, 'hazel-ripe': 0.8}  # only down to here, share of the painting: the bare stalks are too long for a small bush
 LIGHTER, FRESH = 0.84, 0.94  # small in the picture their lines would make them dark; muted a little, as everything in the game is
 PAINTED_DULL = {'cactus-leaves': (0.7, 1.2), 'cactus-tall': (0.68, 1.25), 'cactus-ripe': (0.62, 1.4), 'hazel-ripe': (0.72, 1.12)}  # the same two for paintings that are greyer than the others
+GREEN = {'cactus-leaves': 0.3, 'cactus-tall': 0.3, 'cactus-ripe': 0.3, 'currants': 0.6}  # how much of the garden's green its leaves get; without a row 0.85, what is built none
 HELD = {'can': [(0.27, 0.46)], 'hive': [], 'compost': [], 'glass': []}  # partly as grey as the ground: its lines hold it together, only here (shares of the painting) one looks through it
 HELD_NEAR = 26  # so its shadow is ground, too
 NEAR, SMALL, GAP = 9, 90, 14  # how near to the ground's colour (Lab) is ground; points of a speck that goes; of a gap that is kept
@@ -60,6 +63,7 @@ for name in sys.argv[2:] or CHOSEN:
     lighter, fresh = PAINTED_DULL.get(name, (LIGHTER, FRESH))
     colour = colour.mean(-1, keepdims=True) + (colour - colour.mean(-1, keepdims=True)) * fresh
     colour = 255 * (colour.clip(0, 255) / 255) ** lighter
+    if name not in HELD: colour = greened(np.dstack([colour, alpha * 255]), GREEN.get(name, 0.85))[..., :3].astype(np.float32)
     thing[round(SHORT.get(name, 1) * thing.shape[0]):] = False
     down, across = np.where(thing.any(1))[0], np.where(thing.any(0))[0]
     whole = np.dstack([colour * alpha[..., None], alpha * 255])[max(0, down[0] - 2):down[-1] + 1, max(0, across[0] - 2):across[-1] + 3]
