@@ -29,7 +29,7 @@ const SOLES = 0.01; // of its height: seen from above its near foot lies so much
 const SUN = PAINTED_SUN, INK = 1 / 175, FINER = 0.3, LEAST = 0.55; // px of its contour: a share of its height, so much less where it flies away (it is seen shortened), and at least
 const SKULL = 0.34, HEAD = [0.07, 0.05, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle from the bone of the head, and where a collar sits, from that of the neck, heights
 const MORSEL = 0.08, LANDS = 0.3, BOW = 0.16, TUMBLES = -2.4, ASKEW = -0.05, SHADED = 0.42; // heights: how large half of its food is, how far before its mouth that lies on the ground, how high it flies; radians it turns over on its way and is turned out of the picture; its shade
-const BERRY = { colour: '#b83a33', inside: '#f3cfa0' };
+const BERRY = { colour: '#97303a', inside: '#cf7275' };
 const CLEAR_FROM = 130; // px of its height
 const WIND = 0.7; // heights in a second that the air goes by in flight
 const REACH = 1.04; // so high it stands with its horns
