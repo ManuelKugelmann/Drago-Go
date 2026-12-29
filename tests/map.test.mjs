@@ -375,7 +375,7 @@ test('walking: every full stretch pays once; standing, jitter and driving pay no
 test('berry basket: one sees as many berries as there are, up to a full one', async () => {
     const { thingSvg } = await import('../src/base/things.js');
     const { MAX_FOOD: full } = await import('../src/care/food.js');
-    const berries = (food) => (thingSvg('basket', { food }).match(/fill="#d8366f"/g) ?? []).length;
+    const rounds = (food) => thingSvg('basket', { food }).split('<circle').length, berries = (food) => (rounds(food) - rounds(0)) / 2; // a berry is a ball and its glint
     assert.deepEqual([0, 1, 9, full, full + 50, 'broken'].map(berries), [0, 1, 9, full, full, 0]);
 });
 
