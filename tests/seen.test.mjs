@@ -48,8 +48,8 @@ const READ = {
     plane(svg, { question }) {
         const [mark] = /class="mark" d="([^"]+)"/.exec(svg).slice(1), unit = Number(mark.match(/M([\d.]+)/g)[1].slice(1)) - Number(mark.match(/M([\d.]+)/)[1]), middle = [Number(/d="M([\d.]+) [\d.]+V[^"]*m-4/.exec(svg)[1]), Number(/d="M[\d.]+ ([\d.]+)H[^"]*m-6/.exec(svg)[1])];
         const [cx, cy] = /class="spot" cx="([\d.]+)" cy="([\d.]+)"/.exec(svg).slice(1).map(Number); let [x, y] = [(cx - middle[0]) / unit, (middle[1] - cy) / unit];
-        if (svg.includes('class="mirror" d="M2 ')) { assert.ok(question.includes('x-Achse')); y = -y; } else if (svg.includes('class="mirror"')) { assert.ok(question.includes('y-Achse')); x = -x; } else if (svg.includes('class="origin"')) { assert.ok(question.includes('Ursprung')); [x, y] = [-x, -y]; }
-        return `(${x} | ${y})`.replaceAll('-', '−');
+        if (svg.includes('class="mirror" d="M2 ')) { assert.ok(question.includes('x‑Achse')); y = -y; } else if (svg.includes('class="mirror"')) { assert.ok(question.includes('y‑Achse')); x = -x; } else if (svg.includes('class="origin"')) { assert.ok(question.includes('Ursprung')); [x, y] = [-x, -y]; }
+        return `(${x}\u00a0|\u00a0${y})`.replaceAll('-', '−');
     },
     angle(svg) {
         const [leg, other] = ['leg', 'pointer'].map((name) => angle(new RegExp(`class="${name}" d="([^"]+)"`).exec(svg)[1])), between = Math.abs(leg - other);

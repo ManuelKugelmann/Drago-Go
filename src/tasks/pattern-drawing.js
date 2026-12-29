@@ -48,6 +48,6 @@ const FORMS = {
 };
 const MIDDLE = { triangle: TALL / 2 + 10 };
 export function drawFold({ name, turns, solved }) {
-    const lines = turns.map((turn, _, all, angle = (turn * Math.PI) / 180, [x, y] = [58 * Math.sin(angle), 58 * Math.cos(angle)], middle = MIDDLE[name] ?? TALL / 2) => `M${at(WIDE / 2 - x)} ${at(middle + y)}L${at(WIDE / 2 + x)} ${at(middle - y)}`).join('');
+    const lines = turns.map((turn, _, all, angle = (turn * Math.PI) / 180, long = Math.min(58, (TALL / 2) / Math.abs(Math.cos(angle)) || 58), [x, y] = [long * Math.sin(angle), long * Math.cos(angle)], middle = MIDDLE[name] ?? TALL / 2) => `M${at(WIDE / 2 - x)} ${at(middle + y)}L${at(WIDE / 2 + x)} ${at(middle - y)}`).join('');
     return [WIDE, TALL, path(FORMS[name], 'shape') + (solved ? path(lines, 'fold') : '')];
 }

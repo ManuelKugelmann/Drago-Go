@@ -55,19 +55,20 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     host.append(node);
     let at = null, locked = false, spot = null, written = null; // written: see tasks/entry.js
 
-    const draw = (id) => {
+    /** plain: nothing painted or drawn, where the bubble has no room for it */
+    const draw = (id, plain) => {
         const other = own?.(id);
         if (other) return other.typed || other.entry ? { ...other, ...asWritten(other) } : other;
         if (!counts.length) counts = howMany(Math.random, ROUND);
         const about = asked(subject), shut = closed();
         fetchSome(picturesFor(about, grade)); // for the next questions
         const only = practice.take(about, grade, { random: Math.random, closed: shut });
-        const next = drawQuestion({ subject: about, grade, random: Math.random, recent, closed: shut, many: counts.pop(), only, shown: isThere });
+        const next = drawQuestion({ subject: about, grade, random: Math.random, recent, closed: shut, many: counts.pop(), only, shown: plain ? undefined : isThere });
         recent = [...recent, next.key].slice(-KEPT);
         return next;
     };
-    function show(id) {
-        const one = waiting.get(id) ?? waiting.set(id, draw(id)).get(id);
+    function show(id, plain = false) {
+        const one = waiting.get(id) ?? waiting.set(id, draw(id, plain)).get(id);
         at = id;
         locked = false;
         const after = one.why ?? one.shown;
@@ -198,6 +199,9 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         node.style.left = `${left}px`;
         node.style.top = `${down}px`;
         node.style.setProperty('--tail', `${Math.max(16, Math.min(node.offsetWidth - 30, x - left - 7))}px`);
+        // a picture that leaves no room for the dragon gives way to a question in words
+        const one = waiting.get(at);
+        if (beside && down < y && wide <= high && !locked && one && !one.missed && (one.task?.picture || one.task?.seen)) { waiting.delete(at); show(at, true); }
     }
     function close() { node.hidden = true; at = null; }
     /** Words in place of a question, and what can be done about them: [{ text, act }]. box: as for place(), with top. */

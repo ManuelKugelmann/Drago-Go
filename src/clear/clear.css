@@ -44,7 +44,7 @@
 }
 /* after a wrong one: how it is worked out takes the place of the pebbles */
 .clear-ask:not([hidden]):has(> .clear-write.answered) { display: flex; flex-direction: column; }
-.clear-ask:has(> .clear-write.answered) .clear-question { flex: 1; }
+.clear-ask:has(> .clear-write.answered) .clear-question { flex: 1; align-content: center; }
 .clear-ask:has(> .clear-write.answered) .clear-question > .why { font-size: 19px; line-height: 1.25; }
 .clear-write.answered :is(.encounter-pad, .encounter-write > button) { display: none; }
 .clear-ask .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: none; }
