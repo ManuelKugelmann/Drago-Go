@@ -14,6 +14,7 @@ import { endings } from './notation.js';
 import { articleTip, pluralTip, syllablesTip } from './noun-why.js';
 import { AT_IT, levelOf, MATHS } from './topics.js';
 import { isWords, unitId } from './units.js';
+import { compoundTip, familyTip, numberTip } from './word-why.js';
 
 const LAST_GRADE = 13;
 const CHOICES = 3;
@@ -37,6 +38,7 @@ const meansOf = new Map(Object.entries(MEANS).map(([id, words]) => [LANGUAGE_KIN
 ])]));
 const rules = Object.assign({}, ...Object.values(RULES));
 const large = (word) => word[0].toUpperCase() + word.slice(1);
+const numbersOf = new Map([LANGUAGE_KINDS.numberWord, LANGUAGE_KINDS.italianNumber].map((kind) => [kind, new Map(kind.items.map(({ word, forms }) => [Number(forms[0]), word]))]));
 export function explained(kind, item, answer) {
     const why = whyOf.get(kind), line = typeof why === 'string' ? why : why?.[answer], text = item.text ?? '';
     return line && endings(filled(line, {
@@ -47,6 +49,10 @@ export function explained(kind, item, answer) {
         get gender() { return articleTip(text, answer); },
         get change() { return pluralTip(item.word, answer); },
         get clapped() { return syllablesTip(item.parts); },
+        get joined() { return compoundTip(item.word, answer); },
+        get family() { return familyTip(item.word, answer); },
+        get made() { return numberTip(item.word, Number(answer), numbersOf.get(kind)); },
+        get part() { return text.match(/\[(.+?)\]/)[1]; },
         get rule() { return filled(rules[item.rule], item); },
         get comma() { return text.replace(answer.replaceAll(',', ''), answer); }
     }));

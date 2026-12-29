@@ -1,6 +1,7 @@
 // Why an answer of a language task is the right one: what the child reads after it has missed the task twice (src/tasks/language.js fills it in).
 // By the kind's id: one line, or one for each group. {answer}, {text}, {word}: of the task; {full}: the sentence with its gap filled; {capital}: the text with the noun written large.
-// {means}: the word in German, from the word lists or from MEANS. {rule}: the rule of a grammar row (rules.js). {series}: the forms of a verb. {plain}: the first of the wrong answers. {gender}, {change}, {clapped}: src/tasks/noun-why.js.
+// {means}: the word in German, from the word lists or from MEANS. {rule}: the rule of a grammar row (rules.js). {series}: the forms of a verb. {plain}: the first of the wrong answers. {part}: what stands in [ ].
+// {gender}, {change}, {clapped}: src/tasks/noun-why.js; {joined}, {family}, {made}: src/tasks/word-why.js.
 // Words that are translated need no line: what all the words that were shown mean is said by itself.
 // One or two short sentences, at most 110 letters with everything filled in (tests/tasks-why.test.mjs).
 
@@ -18,19 +19,19 @@ export const WHY = {
     },
     spelling: 'So schreibt man es: „{answer}“. {rule}',
     opposite: '„{word}“ und „{answer}“ sind Gegenteile. Mehr Gegenteil geht nicht!',
-    compound: 'Beim Zusammensetzen kommt manchmal ein Buchstabe dazu oder fällt weg: „{answer}“.',
+    compound: '{joined}',
     personForm: '„{full}“ {rule}',
     capital: 'Nomen schreibt man groß, auch wenn etwas dazwischensteht: „{capital}“.',
     verbForm: '„{full}“ Merk dir die ganze Reihe: {series}.',
     comparison: '„{full}“ {rule}',
-    wordFamily: '„{answer}“ kommt von „{word}“. Beide haben denselben Wortstamm.',
+    wordFamily: '{family}',
     caseGap: '„{full}“ {rule}',
     sentencePart: {
-        Subjekt: 'Frag: Wer oder was? Die Antwort ist das Subjekt.',
-        'Prädikat': 'Frag: Was tut jemand? Das Verb im Satz ist das Prädikat.',
-        Objekt: 'Frag: Wem? Oder: Wen oder was? Die Antwort ist ein Objekt.',
-        Ortsangabe: 'Frag: Wo, wohin oder woher? Die Antwort ist die Ortsangabe.',
-        Zeitangabe: 'Frag: Wann oder wie lange? Die Antwort ist die Zeitangabe.'
+        Subjekt: 'Frag: Wer oder was? „{part}“ ist das Subjekt.',
+        'Prädikat': 'Frag: Was tut jemand? „{part}“ ist das Prädikat.',
+        Objekt: 'Frag: Wem? Oder: Wen oder was? „{part}“ ist ein Objekt.',
+        Ortsangabe: 'Frag: Wo, wohin oder woher? „{part}“ ist die Ortsangabe.',
+        Zeitangabe: 'Frag: Wann oder wie lange? „{part}“ ist die Zeitangabe.'
     },
     tenseTime: {
         jetzt: 'Das Verb steht in der Gegenwart. Es passiert jetzt.',
@@ -52,12 +53,12 @@ export const WHY = {
         Numerale: '„{text}“ ist ein Numerale: Es nennt eine Zahl oder Menge.'
     },
     sentencePartMore: {
-        Dativobjekt: 'Frag: Wem? Die Antwort ist das Dativobjekt.',
-        Akkusativobjekt: 'Frag: Wen oder was? Die Antwort ist das Akkusativobjekt.',
-        Lokaladverbiale: 'Frag: Wo, wohin oder woher? Das ist ein Lokaladverbiale.',
-        Temporaladverbiale: 'Frag: Wann, wie lange oder wie oft? Das ist ein Temporaladverbiale.',
-        Modaladverbiale: 'Frag: Wie oder womit? Das ist ein Modaladverbiale.',
-        Kausaladverbiale: 'Frag: Warum? Das ist ein Kausaladverbiale.'
+        Dativobjekt: 'Frag: Wem? „{part}“ ist das Dativobjekt.',
+        Akkusativobjekt: 'Frag: Wen oder was? „{part}“ ist das Akkusativobjekt.',
+        Lokaladverbiale: 'Frag: Wo, wohin oder woher? „{part}“ ist ein Lokaladverbiale.',
+        Temporaladverbiale: 'Frag: Wann, wie lange oder wie oft? „{part}“ ist ein Temporaladverbiale.',
+        Modaladverbiale: 'Frag: Wie oder womit? „{part}“ ist ein Modaladverbiale.',
+        Kausaladverbiale: 'Frag: Warum? „{part}“ ist ein Kausaladverbiale.'
     },
     comma: '„{comma}“ {rule}',
     clauseKind: {
@@ -101,7 +102,7 @@ export const WHY = {
     // English
     topic: '„{text}“ heißt „{means}“. Das gehört zu „{answer}“.',
     colourDay: '„{word}“ heißt „{answer}“.',
-    numberWord: '„{word}“ ist die {answer}.',
+    numberWord: '„{word}“ ist die {answer}.{made}',
     phrase: 'So sagt man es: „{full}“',
     grammar: '„{full}“ {rule}',
     irregularPast: '„{word}“ ist unregelmäßig. Merk dir die Reihe: {series}.',
@@ -109,7 +110,7 @@ export const WHY = {
     // Italian
     italianTopic: '„{text}“ heißt „{means}“. Das gehört zu „{answer}“.',
     italianColourDay: '„{word}“ heißt „{answer}“.',
-    italianNumber: '„{word}“ ist die {answer}.',
+    italianNumber: '„{word}“ ist die {answer}.{made}',
     italianPhrase: '„{word}“ heißt „{answer}“.',
     italianArticle: 'Es heißt „{full}“. {rule}',
     italianPlural: 'Aus „{word}“ wird „{answer}“. {rule}',
