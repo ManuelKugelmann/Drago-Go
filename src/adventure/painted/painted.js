@@ -46,7 +46,7 @@ const NEARER = { thing: 1, dragon: 1.6 }; // metres before its place on the grou
 const LIFT = 0.25; // metres what lies on the ground is above it
 const SHADE = { wide: 1.1, deep: 0.62, dragon: 1.25 }; // squares: the shade on the ground under what stands there, darkest at its foot
 const TONE = { share: 0.12, px: 64 }; // so much of the colour of the painted ground under it a thing takes on; the painting made so small, on its shorter side, to ask it
-const KIND = { wide: 1.7, lift: 0.6, strong: [[0, 0.62], [0.5, 0.5], [0.78, 0.2], [1, 0]] }; // squares: the light on the ground at a spot that waits for a kind of dragon, in its colour; so much of LIFT nearer the ground than a shade; how strong from its middle to its rim
+const KIND = { wide: 1.7, lift: 0.6, strong: [[0, 0.62], [0.5, 0.5], [0.78, 0.2], [1, 0]], up: [[0, 0.58], [0.05, 0.34], [0.12, 0.12], [0.22, 0]] }; // squares: the light on the ground at a spot that waits for a kind of dragon, in its colour; so much of LIFT nearer the ground than a shade; how strong from its middle to its rim; up: and on the thing itself, from its foot upwards, shares of its picture
 const DRAGON = 1.7; // squares, the still picture
 const HOP = { still: 0.14, living: 0.05 }; // squares it hops from one to the next: a dragon that moves its legs needs it less
 const WORDS_MS = 250; // ms between two looks at where the words begin, at the end of a place
@@ -158,16 +158,27 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
     }
 
     // A spot that waits for a kind of dragon shines on the ground in the colour of that kind, until it is done.
+    const kindOf = (thing) => CATEGORIES[thing.needs]?.color ?? '#ffffff';
+    const fading = (tone, colour, stops) => { for (const [from, share] of stops) tone.addColorStop(from, `${colour}${Math.round(share * 255).toString(16).padStart(2, '0')}`); return tone; };
     function shine(thing, at, done) {
-        const colour = CATEGORIES[thing.needs]?.color ?? '#ffffff';
+        const colour = kindOf(thing);
         if (!lights.has(colour)) lights.set(colour, canvasOf(64, 64, (ctx) => {
-            const tone = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-            for (const [from, share] of KIND.strong) tone.addColorStop(from, `${colour}${Math.round(share * 255).toString(16).padStart(2, '0')}`);
+            const tone = fading(ctx.createRadialGradient(32, 32, 0, 32, 32, 32), colour, KIND.strong);
             ctx.fillStyle = tone;
             ctx.fillRect(0, 0, 64, 64);
         }));
         lie(`${thing.id} kind`, done ? null : at, KIND.wide, KIND.wide, lights.get(colour), KIND.lift);
         stage.lightOn(`${thing.id} kind`, OWN); // it shines by night as by day
+    }
+
+    // That light falls on the thing, too: from its foot upwards, or its lower edge would cut the light off in a line.
+    function litFromBelow(picture, colour) {
+        const ctx = picture.getContext('2d'), { width, height } = picture, foot = height * (1 - FOOT);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.fillStyle = fading(ctx.createLinearGradient(0, foot, 0, foot - height), colour, KIND.up);
+        ctx.fillRect(0, 0, width, height);
+        return picture;
     }
 
     // A thing is painted again only when something about it has changed.
@@ -182,7 +193,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
             const paint = (ctx, T) => { ctx.translate(-thing.x * T, -thing.y * T); drawThing(ctx, island, state, thing, T, scene.art, Boolean(scene.ending || scene.found), false); };
             // a bridge reaches from bank to bank; ice or shallow water lies level, at the height of its spot
             if (LYING(thing)) stage.mesh(thing.id, thing.kind === 'bridge' ? crossingAt(place, thing.x, thing.y, FLAT, LIFT) : lyingAt(above(at, LIFT), up, FLAT * cell), flatPicture(px, paint), { soft: true });
-            else stand(thing, at, uprightPicture(px, paint));
+            else stand(thing, at, thing.kind === 'power' && !state.done[thing.id] ? litFromBelow(uprightPicture(px, paint), kindOf(thing)) : uprightPicture(px, paint));
             if (thing.kind === 'power') shine(thing, at, state.done[thing.id]);
         }
     }
