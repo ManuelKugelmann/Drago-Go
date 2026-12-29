@@ -205,7 +205,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         const have = inSmall(unit, order().target + off), by = inSmall(unit, Math.abs(off));
         const { how } = order(), tooMuch = off > 0;
         say(stirred === 1 && how ? `${TEXT.first[tooMuch ? 'much' : 'little'][step]} ${how}` : (tooMuch ? TEXT.much : TEXT.little)[step](have, by));
-        if (stirred >= TRIES) return pause(root, READ_MISSED, showWay);
+        if (stirred >= TRIES) {
+            emit('task:missed', { chapter: orderChapter(order().kind) });
+            return pause(root, READ_MISSED, showWay);
+        }
         busy = false;
         showPot();
     }

@@ -157,6 +157,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
             choose(nextCell(now(), filled), null);
             return;
         }
+        if (sum && !before) emit('task:missed', { chapter: chapterOf(sum) });
         slip(cell);
         if (before && why) { tell(cell, why); return; }
         if (line && !sum) {

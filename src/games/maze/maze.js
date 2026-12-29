@@ -221,6 +221,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
         button.classList.add('blocked');
         seen.children[door].classList.add('blocked');
         emit('maze:dead');
+        emit('task:missed', { chapter: chapterOf(round[lamp]) });
         say(pick(random, TEXT.dead));
         after(READ * 2, () => walk(LEG.wrong, () => {
             stand();

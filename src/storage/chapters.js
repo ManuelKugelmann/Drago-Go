@@ -3,10 +3,11 @@ import { load, save } from './storage.js';
 import { chaptersState, withRight, wordsForTasks } from './chapters-value.js';
 import { goneNow } from './today.js';
 import { topicDone } from './topics.js';
-import { practice, setClosedWords } from './learned.js';
+import { closed, practice, setClosedWords } from './learned.js';
 import { GAME_CHAPTERS, GAME_RIGHT, GAME_UP_TO } from '../data/lessons.js';
 import { emit, on } from '../events.js';
 import { FULL, chapterOf } from '../tasks/chapters.js';
+import { dayOf } from '../quests/rules.js';
 
 const KEY = 'chapters';
 let state = null;
@@ -39,4 +40,9 @@ function count(id, many) {
 }
 
 on('task:right', ({ chapter }) => count(chapter, 1));
+// a sum of a game that went wrong is practised with the dragons afterwards, like one of theirs (tasks/practice.js)
+on('task:missed', ({ chapter: id }) => {
+    const chapter = state && chapterOf(id, state.grade), shut = closed();
+    if (chapter && !shut.includes(id) && !shut.includes(chapter.topic)) practice.missed(id, dayOf(Date.now()));
+});
 on('game:won', ({ game }) => { if (state?.grade <= (GAME_UP_TO[game] ?? Infinity)) count(GAME_CHAPTERS[game], GAME_RIGHT); });

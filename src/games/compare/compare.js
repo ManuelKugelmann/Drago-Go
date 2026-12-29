@@ -59,7 +59,7 @@ export function start(stage, { friend, grade, random, say, watch = () => {}, fin
         if (correct) {
             right += 1;
             if (counts(pair.chapter)) emit('task:right', { chapter: pair.chapter });
-        }
+        } else emit('task:missed', { chapter: pair.chapter });
         way.set(current, correct ? 'lit' : 'low');
         term(side).classList.add('picked');
         term(pair.larger).classList.add('larger');
