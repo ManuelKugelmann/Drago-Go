@@ -1,0 +1,1 @@
+import{ao as e}from"./index-Duq3p-Rb.js";var t=e,n=()=>t;function r(e){t=e}var i=()=>e;export{n,r,i as t};
