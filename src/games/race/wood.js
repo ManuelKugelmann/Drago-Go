@@ -6,6 +6,7 @@ const FASTER = 1.5, TALL = 90; // in a bend it slides so much more than the pain
 export const UNDER = 12;  // css px of it that lie under the horizon
 const SPARE = 20;         // css px at each side
 const AIR = 24;           // css px over its foot in which it fades into the haze of the ground
+const SWELLS = [[7, 5, 0.45], [3.5, 3.5, 0.75], [1, 3, 1]]; // the ground before its foot, uneven, far to near: css px over the line, css px up and down, how thick
 
 /** rows: far to near, { kinds: [[picture, css px wide]], every: css px from one to the next, up: css px over the line, veil: so much haze lies over them } */
 export const loadWood = (rows) => Promise.all(rows.map((row) => Promise.all(row.kinds.map(([name]) => picture(name)))));
@@ -41,6 +42,18 @@ export function prepareWood(rows, images, haze, width, room, ratio) {
     ctx.globalCompositeOperation = 'source-atop';
     ctx.fillStyle = air;
     ctx.fillRect(0, 0, across, TALL);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = haze; // as far away the ground has no other colour
+    for (const [over, sway, thick] of SWELLS) {
+        const waves = Array.from({ length: 4 }, (_, i) => ({ long: (150 / (i + 1) ** 1.3) * (0.8 + 0.5 * random()), at: 7 * random(), high: sway / (i + 1.4) }));
+        ctx.globalAlpha = thick;
+        ctx.beginPath();
+        ctx.moveTo(0, TALL);
+        for (let x = 0; x <= across; x += 2) ctx.lineTo(x, TALL - UNDER - over - waves.reduce((sum, { long, at, high }) => sum + high * Math.sin((x / long) * 6.283 + at), 0));
+        ctx.lineTo(across, TALL);
+        ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     return { canvas, across };
 }
 

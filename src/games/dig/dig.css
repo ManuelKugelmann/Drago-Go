@@ -94,7 +94,7 @@
 .dig-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #3a2418; }
 .dig-card :is(svg, img) { width: min(260px, 100%); height: auto; aspect-ratio: 1; flex: 0 1 auto; min-height: 56px; max-height: 260px; object-fit: contain; background: radial-gradient(closest-side, rgb(255 236 180 / 0.55) 35%, rgb(255 236 180 / 0)); filter: drop-shadow(0 6px 6px rgb(20 12 6 / 0.45)); }
 /* a slip of parchment: the name, and what is to know about the find */
-.dig-tag { flex: none; margin: 0; padding: 8px 14px 10px; border: 0 solid transparent; border-image: var(--frame-paper); background: var(--paper) padding-box; color: var(--ink); font-size: 15px; line-height: 1.3; text-align: left; text-wrap: pretty; }
+.dig-tag { flex: none; margin: 0; padding: 8px 14px 10px; border: 0 solid transparent; border-image: var(--frame-paper); background: var(--under-paper) padding-box; color: var(--ink); font-size: 15px; line-height: 1.3; text-align: left; text-wrap: pretty; }
 .dig-card .dig-tag { max-width: 100%; text-align: center; }
 .dig-card b { font-size: 22px; line-height: 1.15; }
 .dig-card p { margin: 0; font-size: 16px; line-height: 1.3; text-wrap: balance; }
@@ -109,9 +109,9 @@
 .dig-names { display: flex; flex-direction: column; gap: 6px; outline: none; }
 .dig-names button { min-height: 48px; font-size: 17px; font-weight: 700; }
 /* the painted frame covers the background, so it is the frame that changes */
-.dig-names button:disabled { border-image: var(--frame-plain); background: var(--paper) padding-box; }
-.dig-names button.right:disabled { border-image: var(--frame-main-good); background: #b3be8c padding-box; opacity: 1; filter: drop-shadow(0 0 5px #ffe9a0); }
-.dig-names button.chosen:disabled { border-image: var(--frame-main); background: var(--accent) padding-box; opacity: 1; }
+.dig-names button:disabled { border-image: var(--frame-plain); background: var(--under-plain) padding-box; }
+.dig-names button.right:disabled { border-image: var(--frame-main-good); background: var(--under-main-good) padding-box; opacity: 1; filter: drop-shadow(0 0 5px #ffe9a0); }
+.dig-names button.chosen:disabled { border-image: var(--frame-main); background: var(--under-main) padding-box; opacity: 1; }
 .dig [hidden] { display: none; }
 
 /* the shelf stands in the game's place: boards of wood with the finds on them, a board for every place. As many as fit;

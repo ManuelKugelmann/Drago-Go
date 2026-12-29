@@ -32,6 +32,8 @@
     --frame-sign: url(/art/kit/sign.webp) 34 40 40 60 fill / 17px 20px 20px 30px / 2px;
     --frame-sign-good: url(/art/kit/sign-good.webp) 34 40 40 60 fill / 17px 20px 20px 30px / 2px;
     --frame-sign-dim: url(/art/kit/sign-dim.webp) 34 40 40 60 fill / 17px 20px 20px 30px / 2px;
+    /* the tone of each where its pieces meet, for the ground of the box that wears it: on a screen with odd pixels it shows through there as a hairline */
+    --under-paper: #f3e6c8; --under-main: #deb16a; --under-main-good: #b2b971; --under-plain: #ddccad; --under-key: #e9d9b8; --under-key-pick: #ecc276; --under-key-good: #b8c380; --under-key-dim: #bcb09f; --under-key-blue: #bacbca;
     /* a small one, on it what stands above it is called */
     --frame-label: url(/art/kit/sign.webp) 34 40 40 60 fill / 8px 10px 10px 14px / 3px 2px 2px;
     --breath: 0 0 2px #26150c, 0 0 2px #26150c, 0 1px 3px #26150c, 0 0 7px rgb(38 21 12 / 0.8); /* text-shadow under bright letters without a plank: they are read on snow, on grass and in a dark cave */
@@ -83,7 +85,7 @@ button {
     border: 0 solid transparent;
     border-image: var(--frame-main);
     border-radius: 10px;
-    background: var(--accent) padding-box;
+    background: var(--under-main) padding-box;
     color: var(--accent-text);
     font: 700 18px/1.25 var(--lettering);
     font-variant-numeric: lining-nums;
@@ -95,7 +97,7 @@ button {
 button.secondary {
     border: 2px solid var(--ink);
     border-image: var(--frame-plain);
-    background: var(--paper) padding-box;
+    background: var(--under-plain) padding-box;
     color: var(--ink);
     text-shadow: none;
 }
@@ -115,7 +117,7 @@ button:disabled { opacity: 0.7; }
     border: 0 solid transparent;
     border-image: var(--frame-paper);
     border-radius: 14px;
-    background: var(--paper) padding-box;
+    background: var(--under-paper) padding-box;
     color: var(--ink);
     font-size: 16px;
     line-height: 1.3;
