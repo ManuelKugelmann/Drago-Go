@@ -1,17 +1,21 @@
 // The size of a scene's canvas on the screen, remembered. Asking the page for it with every picture makes the browser
 // lay the whole page out each time. And the step of detail the scenes are at (fidelity.js): how many pixels they paint.
 import { LAST_DETAIL, detail, lower } from '../fidelity.js';
-import { hardlySeen, nextStep, ratioAt } from './steps.js';
+import { hardlySeen, isRoomy, nextStep, ratioAt } from './steps.js';
+
+const roomy = isRoomy(globalThis.navigator?.deviceMemory);
+/** How many pixels per CSS px a scene paints at a step of detail on this device, on a screen with so many. */
+export const ratioOn = (step, screen) => ratioAt(step, screen, roomy);
 
 /** Pixels per CSS px a scene paints now. */
-export const sceneRatio = () => ratioAt(detail('scene'), window.devicePixelRatio);
+export const sceneRatio = () => ratioOn(detail('scene'), window.devicePixelRatio);
 
 /** Is the next step down one that is hardly seen? Then a scene takes it sooner (pace.js). */
-export const stepsSoon = () => hardlySeen(detail('scene'), window.devicePixelRatio);
+export const stepsSoon = () => hardlySeen(detail('scene'), window.devicePixelRatio, roomy);
 
 /** The scenes cannot keep up: down to the next step that shows on this screen. -> false: there is none, the scene has to be shown flat */
 export function stepDown() {
-    const to = nextStep(detail('scene'), window.devicePixelRatio);
+    const to = nextStep(detail('scene'), window.devicePixelRatio, roomy);
     if (to === null) return false;
     for (let tries = 0; tries < LAST_DETAIL && detail('scene') < to; tries++) lower('scene'); // a step held for developing does not move
     return true;

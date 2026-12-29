@@ -8,7 +8,7 @@ import { topScreenLately } from '../../back.js';
 import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
 import { createLoop } from '../../loop.js';
-import { ratioAt } from '../../scene3d/steps.js';
+import { ratioOn } from '../../scene3d/fitted.js';
 import { watchFinger } from '../feel.js';
 import { notePlaced } from '../placed.js';
 import { hashText, seeded } from '../random.js';
@@ -235,7 +235,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
 
     const make = (made, tall) => (made.figures ? made.figures.make({ ...made, height: tall }) : made.still ? createStandIn(made.still, { ...made, height: tall }) : createFigure(made.poses, dragon, { ...made, height: tall }));
     let larger = 1; // how many times its size it is shown: a game may be enlarged as a whole (games/zoom.js)
-    const ratioHere = () => { const step = detail('scene'), screen = larger * (window.devicePixelRatio || 1); return current.onPaint || current.inScene ? ratioAt(step, screen) : Math.min(OWN_RATIO[step], screen); };
+    const ratioHere = () => { const step = detail('scene'), screen = larger * (window.devicePixelRatio || 1); return current.onPaint || current.inScene ? ratioOn(step, screen) : Math.min(OWN_RATIO[step], screen); };
     function layout() {
         width = canvas.clientWidth || 200;
         larger = canvas.currentCSSZoom ?? 1;
