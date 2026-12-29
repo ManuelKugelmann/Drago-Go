@@ -1,6 +1,6 @@
 // Why an answer of a language task is the right one: what the child reads after it has missed the task twice (src/tasks/language.js fills it in).
 // By the kind's id: one line, or one for each group. {answer}, {text}, {word}: of the task; {full}: the sentence with its gap filled; {capital}: the text with the noun written large.
-// {means}: the word in German, from the word lists or from MEANS. {rule}: the rule of a grammar row (rules.js).
+// {means}: the word in German, from the word lists or from MEANS. {rule}: the rule of a grammar row (rules.js). {series}: the forms of a verb. {plain}: the first of the wrong answers.
 // Words that are translated need no line: what all the words that were shown mean is said by itself.
 // One or two short sentences, at most 110 letters with everything filled in (tests/tasks-why.test.mjs).
 
@@ -21,7 +21,7 @@ export const WHY = {
     compound: 'Beim Zusammensetzen kommt manchmal ein Buchstabe dazu oder fällt weg: „{answer}“.',
     personForm: '„{full}“ {rule}',
     capital: 'Nomen schreibt man groß, auch wenn etwas dazwischensteht: „{capital}“.',
-    verbForm: '„{full}“ Dieses Verb ändert sich in der Vergangenheit. Merk dir die Form!',
+    verbForm: '„{full}“ Merk dir die ganze Reihe: {series}.',
     comparison: '„{full}“ {rule}',
     wordFamily: '„{answer}“ kommt von „{word}“. Beide haben denselben Wortstamm.',
     caseGap: '„{full}“ {rule}',
@@ -75,7 +75,7 @@ export const WHY = {
         dass: '„Dieses“ oder „welches“ passt hier nicht. Dann schreibt man „dass“ mit ss.',
         Dass: '„Dieses“ oder „welches“ passt hier nicht. Dann schreibt man „Dass“ mit ss.'
     },
-    subjunctive: '„{full}“ Mit dem Konjunktiv gibt man wieder, was jemand gesagt hat.',
+    subjunctive: '„{full}“ So gibt man wieder, was jemand sagt: „{answer}“ statt „{plain}“.',
     foreignWord: '„{word}“ bedeutet „{answer}“.',
     figure: {
         Personifikation: 'Ein Ding tut etwas, das sonst Menschen tun: eine Personifikation.',
