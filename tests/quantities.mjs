@@ -32,7 +32,7 @@ function rightOnes({ question, choices }) {
     const told = TOLD.find(({ pattern }) => pattern.test(text));
     if (told) {
         const { a, b, n } = Object.fromEntries(Object.entries(pattern(told, text)).map(([name, number]) => [name, Number(number)]));
-        const result = { plus: a + b, minus: a - b, times: a * b, divide: n / b, price: n / a }[told.story.sum];
+        const result = { plus: a + b, minus: a - b, times: a * b, divide: n / b, group: n / b, price: n / a }[told.story.sum];
         return choices.filter((_, i) => bare[i] === `${result} ${told.story.unit}`);
     }
     let m;

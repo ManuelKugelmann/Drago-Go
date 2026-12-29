@@ -91,7 +91,7 @@ export const STORIES = [
     { from: 2, to: 2, text: 'Du liest heute {a} Seiten und morgen {b}. Wie viele sind das?', sum: 'plus', a: [6, 30], b: [6, 30], unit: 'Seiten' },
     { from: 3, text: 'Ein Heft kostet {b} €. Du kaufst {a} Hefte. Was zahlst du?', sum: 'times', a: [3, 9], b: [2, 4], unit: '€' },
     { from: 3, text: 'In jeder Schachtel sind {b} Stifte. Wie viele sind in {a} Schachteln?', sum: 'times', a: [3, 9], b: [6, 9], unit: 'Stifte' },
-    { from: 3, text: '{n} Kinder bilden Gruppen zu {b}. Wie viele Gruppen werden es?', sum: 'divide', a: [3, 9], b: [3, 6], unit: 'Gruppen' },
+    { from: 3, text: '{n} Kinder bilden Gruppen zu {b}. Wie viele Gruppen werden es?', sum: 'group', a: [3, 9], b: [3, 6], unit: 'Gruppen' },
     { from: 3, text: '{a} Brezen kosten {n} €. Was kostet eine Breze?', sum: 'price', a: [3, 9], b: [2, 3], unit: '€' },
     { from: 3, text: 'Ein Zug hat {a} Plätze. {b} sind besetzt. Wie viele sind frei?', sum: 'minus', a: [300, 900], b: [110, 280], step: 10, unit: 'Plätze' },
     { from: 3, text: 'Zum See sind es {a} m, dann zur Hütte {b} m. Wie weit gehst du?', sum: 'plus', a: [200, 600], b: [150, 400], step: 10, unit: 'm' },

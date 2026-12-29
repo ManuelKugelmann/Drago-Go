@@ -40,6 +40,9 @@ export function pairFigure(there, to) {
     return line(there, !gap || gap === missing ? [missing] : [gap, missing - gap], 'way');
 }
 
+/** a and b in one go, for a sum in words: dots as long as they are seen at a glance, else one jump. */
+export const togetherFigure = (a, b) => (a + b <= FIELD ? plusFigure(a, b) : signsFigure(a, b, true));
+export const takenFigure = (a, b) => (a <= FIELD ? minusFigure(a, b) : signsFigure(a, b, false));
 /** The same step again and again: 7, 10, 13 ... */
 export const seriesFigure = (from, step, many) => line(from, ones(many, step), 'end');
 /** From one time to another, first to the full hour: minutes of the day. */
@@ -61,6 +64,13 @@ export function timesFigure(a, b) {
 /** Twice the same: two rows, as long as they are seen at a glance. */
 export const twiceFigure = (one) => (one > 10 ? null : { kind: 'rows', of: one, groups: [1, 1], says: [`${one}`, `+ ${one}`], hint: { says: ['', ''] } });
 
+/** rows · of, in one go */
+export const rowsFigure = (rows, of) => (of > 10 || rows > 10 ? null : { kind: 'rows', of, groups: [rows], says: [`${rows} · ${of} = ${rows * of}`], hint: { says: [`${rows} · ${of} = ?`] } });
+/** all in so many equal rows: one for everybody who gets something, or for every thing that is paid */
+export function sharedFigure(all, rows) {
+    const of = all / rows;
+    return of > 10 || rows > 10 ? null : { kind: 'rows', of, groups: [rows], says: [`${all} : ${rows} = ${of}`], hint: { says: [`${all} : ${rows} = ?`] } };
+}
 /** all : by */
 export function divideFigure(all, by) {
     const rows = all / by;

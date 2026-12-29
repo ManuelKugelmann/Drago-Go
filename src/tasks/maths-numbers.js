@@ -5,7 +5,7 @@ import { CHOICES, COLOURS, EVENTS, SURE } from '../data/tasks/maths-chance.js';
 import { tapped, typed } from './answers.js';
 import { integer, pick, shuffled } from './chance.js';
 import { MINUS, whole } from './notation.js';
-import { divideFigure, seriesFigure, timesFigure, twiceFigure } from './figures.js';
+import { divideFigure, rowsFigure, seriesFigure, signsFigure, takenFigure, timesFigure, togetherFigure, twiceFigure } from './figures.js';
 import { divideWhy, timesWhy } from './why.js';
 
 const large = (max) => max > 100, small = (max) => max <= 20;
@@ -15,10 +15,10 @@ export function neighbours(random, { max }) {
     if (step === 1) {
         const at = integer(random, 2, max - 1);
         if (integer(random, 0, 2) === 0) return typed(`Zwischen ${at - 1} und ${at + 1} liegt ?`, at, `Zähl weiter: ${at - 1}, ${at}, ${at + 1}.`);
-        return after ? typed(`Die Zahl nach ${at}`, at + 1, `Zähl eins weiter: ${at}, ${at + 1}.`) : typed(`Die Zahl vor ${at}`, at - 1, `Zähl eins zurück: ${at}, ${at - 1}.`);
+        return after ? typed(`Die Zahl nach ${at}`, at + 1, `Zähl eins weiter: ${at}, ${at + 1}.`, signsFigure(at, 1, true)) : typed(`Die Zahl vor ${at}`, at - 1, `Zähl eins zurück: ${at}, ${at - 1}.`, signsFigure(at, 1, false));
     }
     const low = integer(random, 1, max / step - 1) * step, at = low + integer(random, 1, step - 1), name = step === 10 ? 'Zehner' : 'Hunderter';
-    return typed(`Der ${name} ${after ? 'nach' : 'vor'} ${at}`, after ? low + step : low, `${at} liegt zwischen ${low} und ${low + step}. ${after ? `Danach kommt ${low + step}` : `Davor kommt ${low}`}.`);
+    return typed(`Der ${name} ${after ? 'nach' : 'vor'} ${at}`, after ? low + step : low, `${at} liegt zwischen ${low} und ${low + step}. ${after ? `Danach kommt ${low + step}` : `Davor kommt ${low}`}.`, after ? signsFigure(at, low + step - at, true) : signsFigure(at, at - low, false));
 }
 
 const PLACES = [[1000, 'Tausender'], [100, 'Hunderter'], [10, 'Zehner'], [1, 'Einer']];
@@ -70,10 +70,10 @@ export function riddle(random, { max, from }) {
     const x = integer(random, 2, 9), y = integer(random, 2, 9), way = integer(random, 0, from > 3 ? 4 : from > 2 ? 3 : 1), say = (does, gets) => `Ich rechne meine Zahl ${does} und bekomme ${gets}.  Meine Zahl`;
     if (way < 2) {
         const all = integer(random, large(max) ? 60 : 12, large(max) ? 400 : max), part = integer(random, 2, large(max) ? 50 : 10);
-        return way ? typed(say(`${MINUS} ${part}`, all - part), all, `Rechne rückwärts: ${all - part} + ${part} = ${all}.`) : typed(say(`+ ${part}`, all), all - part, `Rechne rückwärts: ${all} ${MINUS} ${part} = ${all - part}.`);
+        return way ? typed(say(`${MINUS} ${part}`, all - part), all, `Rechne rückwärts: ${all - part} + ${part} = ${all}.`, togetherFigure(all - part, part)) : typed(say(`+ ${part}`, all), all - part, `Rechne rückwärts: ${all} ${MINUS} ${part} = ${all - part}.`, takenFigure(all, part));
     }
-    if (way === 2) return typed(say(`· ${y}`, x * y), x, `Rechne rückwärts: ${x * y} : ${y} = ${x}.`);
-    if (way === 3) return typed(say(`: ${y}`, x), x * y, `Rechne rückwärts: ${x} · ${y} = ${x * y}.`);
+    if (way === 2) return typed(say(`· ${y}`, x * y), x, `Rechne rückwärts: ${x * y} : ${y} = ${x}.`, divideFigure(x * y, y));
+    if (way === 3) return typed(say(`: ${y}`, x), x * y, `Rechne rückwärts: ${x} · ${y} = ${x * y}.`, rowsFigure(x, y));
     const more = integer(random, 1, 9), all = x * y + more;
     return typed(`Ich rechne meine Zahl · ${y}, dann + ${more}. Das gibt ${all}.  Meine Zahl`, x, `Rechne rückwärts: ${all} ${MINUS} ${more} = ${x * y}, dann ${x * y} : ${y} = ${x}.`);
 }

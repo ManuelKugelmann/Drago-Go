@@ -67,7 +67,7 @@ test('in the tasks: every number of the figure stands in the sum or in its expla
         for (let n = 0; n < 1500; n++) {
             const task = newTask({ subject: 'math', grade, random });
             if (!task.figure) continue;
-            const { figure } = task, said = numbersIn(`${task.question} ${task.answer} ${task.why}`.replaceAll('\u00a0', ' ').replace(/(\d) (?=\d{3})/g, '$1').replaceAll('.', ' ')), name = `${task.question} ${task.why}`;
+            const { figure } = task, said = numbersIn(`${task.question} | ${task.answer} | ${task.why}`.replaceAll('\u00a0', ' ').replace(/(\d) (?=\d{3})/g, '$1').replaceAll('.', ' ')), name = `${task.question} ${task.why}`;
             seen.add(figure.kind);
             if (figure.kind === 'line') for (const stop of stopsOf(figure)) assert.ok(figure.clock ? stop % 60 === 0 || (said.includes(stop % 60) && said.includes(Math.floor(stop / 60))) : said.includes(stop) || said.includes(-stop) || task.question.includes('Uhr'), `${stop} in ${name}`);
             if (figure.kind === 'rows') assert.ok(said.includes(figure.of), `${figure.of} in ${said}: ${name}`);
@@ -83,7 +83,7 @@ test('shapes, angles and per cent: every number written at them stands in the ta
     for (const [kind, draw] of Object.entries(MATHS_GENERATORS)) for (let n = 0; n < 400; n++) {
         const task = draw(random, { from: 9, max: 1000 });
         if (!task.figure || ['field', 'line', 'rows'].includes(task.figure.kind)) continue;
-        const said = numbersIn(`${task.question} ${task.answer} ${task.why}`.replace(/(\d) (?=\d{3})/g, '$1')), name = `${kind}: ${task.question} ${task.why}`, svg = drawnFigure(task.figure);
+        const said = numbersIn(`${task.question} | ${task.answer} | ${task.why}`.replace(/(\d) (?=\d{3})/g, '$1')), name = `${kind}: ${task.question} ${task.why}`, svg = drawnFigure(task.figure);
         seen.add(task.figure.kind);
         for (const [, words] of svg.matchAll(/<text[^>]*>([^<]+)</g)) for (const number of numbersIn(words)) assert.ok(said.includes(number) || number === 100, `${words} in ${name}`);
         onPaper(task.figure, name);
@@ -129,5 +129,5 @@ test('as a help before the answer is known the drawing does not say it', () => {
         if (words.some((one) => one.includes('?'))) seen.add(kind);
         onPaper(hintOf(task.figure), name);
     }
-    for (const kind of ['plus', 'minus', 'numberPairs', 'times', 'divide', 'remainder', 'negativeSums', 'rectangles', 'areas', 'volumes', 'angles', 'mean', 'percent', 'percentTurned', 'pythagoras', 'everydayFractions', 'fractionSums', 'fractionTimes', 'shortenFraction', 'functionValue', 'quadraticValue', 'lineCross', 'slope', 'vertex', 'series', 'manyZeros', 'turning', 'integral', 'binomial', 'angleValue']) assert.ok(seen.has(kind), `${kind} leaves nothing open`);
+    for (const kind of ['plus', 'minus', 'numberPairs', 'times', 'divide', 'remainder', 'negativeSums', 'rectangles', 'areas', 'volumes', 'angles', 'mean', 'percent', 'percentTurned', 'pythagoras', 'everydayFractions', 'fractionSums', 'fractionTimes', 'shortenFraction', 'functionValue', 'quadraticValue', 'lineCross', 'slope', 'vertex', 'series', 'manyZeros', 'turning', 'integral', 'binomial', 'angleValue', 'stories', 'riddle', 'neighbours']) assert.ok(seen.has(kind), `${kind} leaves nothing open`);
 });

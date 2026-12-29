@@ -4,7 +4,7 @@
 import { KNOWN, STORIES } from '../data/tasks/maths-1-4.js';
 import { tapped } from './answers.js';
 import { integer, pick } from './chance.js';
-import { hoursFigure, signsFigure, spanFigure } from './figures.js';
+import { divideFigure, hoursFigure, rowsFigure, sharedFigure, signsFigure, spanFigure, takenFigure, togetherFigure } from './figures.js';
 import { MINUS, whole } from './notation.js';
 import { measureFigure } from './shape-figures.js';
 import { missingWhy, togetherWhy } from './why.js';
@@ -144,6 +144,7 @@ const SUMS = {
     minus: (a, b) => [a - b, a + b, a - b + 10, a - b - 10, a - b + 1],
     times: (a, b) => [a * b, a + b, a * b + b, a * b - b],
     divide: (a, b) => [a, a * b - b, a + 1, a - 1, a + 2],
+    group: (a, b) => SUMS.divide(a, b),
     price: (a, b) => [b, a * b - a, b + 1, b - 1]
 };
 /** What there is to reckon in the story. */
@@ -152,8 +153,10 @@ const RECKONED = {
     minus: (a, b) => `Es wird weniger, also minus: ${a} ${MINUS} ${b} = ${a - b}.`,
     times: (a, b) => `Es ist ${a}\u2011mal das Gleiche, also mal: ${a} · ${b} = ${a * b}.`,
     divide: (a, b) => `Es wird gerecht aufgeteilt, also geteilt: ${a * b} : ${b} = ${a}.`,
+    group: (a, b) => `Frag: Wie oft passt die ${b} in ${a * b}? ${a * b} : ${b} = ${a}.`,
     price: (a, b) => `Alle kosten gleich viel, also geteilt: ${a * b} : ${a} = ${b}.`
 };
+const DRAWN = { plus: togetherFigure, minus: takenFigure, times: rowsFigure, divide: (a, b) => sharedFigure(a * b, b), group: (a, b) => divideFigure(a * b, b), price: (a, b) => sharedFigure(a * b, a) };
 const drawn = (random, range, step = 1) => (range.of ? pick(random, range.of) : stepped(random, ...range, step));
 
 // The units are words in the plural: no "1 Eier".
@@ -162,5 +165,5 @@ const countable = (numbers, unit) => positive(numbers).filter((number) => number
 export function stories(random, { from }) {
     const { text, sum, a: as, b: bs, step, unit } = pick(random, STORIES.filter((story) => story.from <= from && (story.to ?? from) >= from));
     const a = drawn(random, as, step), b = drawn(random, bs, step), [right, ...wrong] = SUMS[sum](a, b);
-    return tapped(random, glued(text.replace('{a}', a).replace('{b}', b).replace('{n}', a * b)), of(right, unit), countable(wrong, unit).map((number) => of(number, unit)), RECKONED[sum](a, b));
+    return tapped(random, glued(text.replace('{a}', a).replace('{b}', b).replace('{n}', a * b)), of(right, unit), countable(wrong, unit).map((number) => of(number, unit)), RECKONED[sum](a, b), DRAWN[sum](a, b));
 }
