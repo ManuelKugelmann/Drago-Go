@@ -13,7 +13,7 @@ export function nameOfLines(lines, cells, board) {
     return [...groups].slice(0, 2).map(([laid, stones]) => {
         const texts = [...new Set([...stones].map((cell) => cells[cell].text))], name = nameOf(board, laid);
         if (board.mode === 'words') return `${COUNT[stones.size] ?? stones.size} ${board.by === 'article' ? `mit „${laid}“` : name}: ${texts.join(', ')}`;
-        if (texts.length > 1) return `${texts.slice(0, -1).join(', ')} und ${texts.at(-1)}: alle ergeben ${name}`;
+        if (texts.length > 1) return `${texts.slice(0, -1).join(texts.some((text) => text.includes(',')) ? '; ' : ', ')} und ${texts.at(-1)}: alle ergeben ${name}`; // 3/6; 0,5 und 50 %
         return /\D/.test(texts[0]) && texts[0] !== name ? `${texts[0]} ergibt ${name}` : `${COUNT[stones.size] ?? stones.size} Steine mit ${texts[0]}`;
     }).join(' · ');
 }

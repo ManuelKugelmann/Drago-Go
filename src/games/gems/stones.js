@@ -7,6 +7,7 @@ import { ARTICLE_NOUNS, NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { WORDS_BY_KIND } from '../../data/german-secondary.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { createFresh } from '../fresh.js';
+import { UPPER } from './upper.js';
 
 export const NUMBER_CLASSES = 4; // different values on one board of numbers
 export const ROW_CLASSES = 5; // on a board of products: each has only a few writings, so there are more of them
@@ -79,6 +80,12 @@ function backClasses(random, { core }) {
         .map((value) => ({ value, name: String(value), plain: String(value), forms: [range([2, 10, 1]).filter((by) => !core || core.includes(by) || core.includes(value)).map((by) => `${value * by}:${by}`)] }));
 }
 
+// From class 5 on: the same number with powers, below 0, as a part, with a root (upper.js).
+function upperClasses(random, { values, plain, forms }, closed) {
+    return shuffled(random, values).slice(0, NUMBER_CLASSES)
+        .map((value) => ({ value, name: plain(value), plain: plain(value), forms: forms(value).filter(({ texts, needs }) => texts.length && !closed.includes(needs)).map(({ texts }) => texts) }));
+}
+
 // Couples of numbers that make a round number together; the board asks for one round number after the other. of: which one this stone goes with.
 function pairBoard(random, { pairs }) {
     const classes = new Map();
@@ -140,7 +147,7 @@ function sumBoard(random, grade) {
  * German and Italian dragons sort words by their kind (German from grade 2, Italian from grade 3). English
  * dragons, and Italian ones on every second board, get numbers named in their language from grade 3.
  * Everybody else, and they before that, get the boards of their grade (GEMS_BY_GRADE). closed: topics the class has not had yet: without the
- * times tables there are number pairs instead of products, without dividing instead of the way back.
+ * times tables there are number pairs instead of products, without dividing instead of the way back; from class 5 on a board of the four signs.
  */
 export const RUN = 4; // boards in a run
 /** Which of the grade's boards comes when: never the same one first twice in a row; the very first run goes from the easiest on. */
@@ -151,7 +158,7 @@ export function boardOrder(random, fresh = createFresh(), first = false) {
     return [start, ...shuffled(random, all.filter((at) => at !== start))];
 }
 
-const NEEDS = { rows: 'math:times', back: 'math:divide' };
+const NEEDS = { rows: 'math:times', back: 'math:divide', powers: 'math:power', below: 'math:negativeSums', signed: 'math:negativeSums', parts: 'math:shortenFraction', roots: 'math:squareRoot', logs: 'math:squareRoot' };
 const CHAPTERS = { ...NEEDS, pairs: 'math:numberPairs', article: 'german:article', words: 'german:wordKind', later: 'german:wordKindMore', english: 'english:numberWord', italian: 'italian:italianNumber' };
 /** Of the exercise book, where the goals of a board count (src/tasks/chapters.js); null: Italian kinds of words. */
 const chapterFor = ({ mode, by, kind }, subject, grade) => (kind ? CHAPTERS[kind] ?? 'math:plus' : mode === 'numbers' ? CHAPTERS[subject] : subject !== 'german' ? null : CHAPTERS[by ?? (grade < GERMAN_GAMES_LATER_FROM ? 'words' : 'later')]);
@@ -164,10 +171,10 @@ function laid({ subject, number, random, index, closed }) {
     if (number >= GEMS_NUMBER_WORDS[0].from && NUMBER_WORD_BOARDS[subject]?.includes(index)) return numberWordBoard(random, number, subject);
     if (subject === 'german' && number >= WORDS_FROM_GRADE.german && number < GERMAN_GAMES_LATER_FROM && index % 2) return { mode: 'words', by: 'article', size: WORD_SIZE, classes: articleClasses() };
     if (FIELD[subject] && number >= WORDS_FROM_GRADE[subject]) return { mode: 'words', size: WORD_SIZE, classes: wordClasses(FIELD[subject], number) };
-    const level = levelOf(number), wanted = level.boards[index % level.boards.length], kind = closed.includes(NEEDS[wanted]) ? 'pairs' : wanted;
+    const level = levelOf(number), wanted = level.boards[index % level.boards.length], kind = !closed.includes(NEEDS[wanted]) ? wanted : level.pairs.length ? 'pairs' : 'mixed';
     if (kind === 'pairs') return { kind, ...pairBoard(random, level) };
     if (kind === 'sums') return { kind, ...sumBoard(random, number) };
-    const classes = { rows: rowClasses, back: backClasses }[kind]?.(random, level) ?? numberClasses(random, number);
+    const classes = UPPER[kind] ? upperClasses(random, UPPER[kind], closed) : { rows: rowClasses, back: backClasses }[kind]?.(random, level) ?? numberClasses(random, number);
     return { kind, mode: 'numbers', size: SIZE, classes };
 }
 

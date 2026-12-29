@@ -117,11 +117,16 @@ export const PATH_BY_GRADE = [
 // sums: boards where three stones add up to a goal. stones and goals: [smallest, largest, step].
 // Few different stones and round numbers on purpose: a board must offer about ten moves, or the search
 // for one takes a child dozens of additions.
+const FROM_FIVE = { pairs: [], max: 60, forms: ['plus', 'minus', 'times', 'divide'], sums: { stones: [50, 700, 50], goals: [750, 1000, 50] } };
 export const GEMS_BY_GRADE = [
     { from: 2, boards: ['pairs', 'rows', 'back', 'pairs'], pairs: [{ whole: 20, step: 1, couples: 6 }, { whole: 100, step: 10, couples: 4 }], core: [2, 5, 10], forms: ['plus', 'minus'] },
     { from: 3, boards: ['rows', 'pairs', 'back', 'rows'], pairs: [{ whole: 100, step: 1, couples: 6 }, { whole: 50, step: 1, couples: 5 }], forms: ['plus', 'minus', 'times'] },
     { from: 4, boards: ['rows', 'back', 'pairs', 'mixed'], pairs: [{ whole: 100, step: 1, couples: 6 }, { whole: 1000, step: 50, couples: 5 }], max: 60, forms: ['plus', 'minus', 'times', 'divide'] },
-    { from: 5, boards: ['mixed', 'rows', 'sums', 'back'], pairs: [], max: 60, forms: ['plus', 'minus', 'times', 'divide'], sums: { stones: [50, 700, 50], goals: [750, 1000, 50] } },
+    { from: 5, boards: ['powers', 'back', 'sums', 'below'], ...FROM_FIVE },
+    { from: 6, boards: ['parts', 'powers', 'sums', 'below'], ...FROM_FIVE },
+    { from: 7, boards: ['signed', 'parts', 'sums', 'powers'], ...FROM_FIVE },
+    { from: 9, boards: ['roots', 'signed', 'parts', 'powers'], ...FROM_FIVE },
+    { from: 10, boards: ['logs', 'signed', 'parts', 'roots'], ...FROM_FIVE },
 ];
 
 // Boards of "Drachensteine" with numbers as words, for English and Italian dragons: the largest number by grade.

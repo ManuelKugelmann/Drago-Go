@@ -7,6 +7,7 @@ import { nameOfLines } from '../src/games/gems/named.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { GOALS, alike, areNeighbours, cornerAt, goalMoves, goalsFor, groupsIn, hasCorner, hintFor, isCalm, linesIn, linesOfSwap, movesOn, newCells, offers, reshuffled, swap, triplesIn } from '../src/games/gems/rules.js';
 import { boardOrder, LONGEST, NUMBER_CLASSES, ROW_CLASSES, SLABS, fitted, newBoard, slabOf, stoneOf, textsOf } from '../src/games/gems/stones.js';
+import { UPPER } from '../src/games/gems/upper.js';
 import { createFresh } from '../src/games/fresh.js';
 import { seeded } from './seeded.mjs';
 
@@ -22,10 +23,10 @@ const SAME = { mode: 'numbers', size: 6 };
 const lettered = (...rows) => rows.join('').split('').map((letter, index) => ({ value: letter === '.' ? `x${index}` : letter, text: `${letter}${index}` }));
 
 test('number stones of a class are the same number written differently, and stay short', () => {
-    for (const [grade, index] of [[4, 3], [5, 0], [8, 0]]) {
+    for (const [grade, index, ...closed] of [[4, 3], [5, 0, 'math:power'], [8, 0, 'math:negativeSums']]) {
         const random = seeded(grade);
         for (let i = 0; i < 60; i++) {
-            const { mode, size, classes } = newBoard({ subject: 'math', grade, random, index });
+            const { mode, size, classes } = newBoard({ subject: 'math', grade, random, index, closed });
             assert.deepEqual([mode, size], ['numbers', 6]);
             assert.equal(new Set(classes.map((cls) => cls.value)).size, NUMBER_CLASSES);
             for (const cls of classes) {
@@ -81,6 +82,32 @@ test('on a board of number pairs two neighbours make the goal, and every number 
             for (const { cells: line } of steps[0].lines) assert.equal(line.reduce((sum, cell) => sum + cells[cell].value, 0), goal);
         }
     }
+});
+
+// What a stone of the upper classes comes to: "3²−1", "−24:2", "6/8", "75 %", "√49−2", "log₂16".
+const SMALL = { '₂': 2, '₃': 3, '₅': 5 }, HIGH = { '²': 2, '³': 3, '⁴': 4, '⁵': 5 };
+const reckoned = (text) => new Function(`return ${text.replace(/log(.)(\d+)/, (_, base, number) => `(Math.log(${number}) / Math.log(${SMALL[base]}))`).replace(/√(\d+)/, 'Math.sqrt($1)').replace(/[²³⁴⁵]/, (sign) => `**${HIGH[sign]}`)
+    .replaceAll('−', '-').replace('·', '*').replace(':', '/').replace(',', '.').replace(/\s%/, '/100')}`)();
+
+test('from class 5 on the stones of a class are powers, numbers below 0, parts, roots and logarithms of the same worth', () => {
+    for (const [kind, { values, plain, forms }] of Object.entries(UPPER)) {
+        assert.ok(values.length >= NUMBER_CLASSES && new Set(values).size === values.length, kind);
+        assert.ok(boardsOf(kind).length >= 1, `${kind} comes in some class`);
+        for (const value of values) {
+            assert.equal(reckoned(plain(value)), value);
+            const texts = forms(value).flatMap((group) => group.texts);
+            assert.ok(texts.length >= 5, `${kind} ${value}: only ${texts.join()}`);
+            assert.equal(new Set([...texts, plain(value)]).size, texts.length + 1, `${kind} ${value}: every writing once, none is the plain number`);
+            for (const text of texts) {
+                assert.ok(Math.abs(reckoned(text) - value) < 1e-9, `${text} is not ${value}`);
+                assert.ok(text.length <= (kind === 'logs' ? 6 : 5), text);
+            }
+        }
+    }
+    const texts = (grade, index, closed) => Array.from({ length: 20 }, (_, seed) => newBoard({ subject: 'math', grade, random: seeded(seed), index, closed }).classes.flatMap(textsOf)).flat();
+    assert.ok(texts(6, 0, []).some((text) => text.includes('%')) && !texts(6, 0, ['math:percent']).some((text) => text.includes('%')), 'no percentages before the class has had them');
+    assert.ok(texts(5, 0, []).some((text) => text.includes('²')) && !texts(5, 0, ['math:power']).some((text) => text.includes('²')), 'no powers either');
+    assert.deepEqual([[5, 0], [5, 3], [6, 0], [9, 0]].map(([grade, index]) => newBoard({ subject: 'math', grade, random: seeded(1), index }).chapter), ['math:power', 'math:negativeSums', 'math:shortenFraction', 'math:squareRoot']);
 });
 
 test('what the class has not had yet is no board', () => {
@@ -305,7 +332,7 @@ test('the groups of a step are its cleared stones, each stone in one group', () 
 // Three of a class touching around a corner are no line, but look like one: a fresh board has none.
 test('a fresh board, and one laid out anew, has no three stones of a class around a corner', () => {
     let fresh = 0, again = 0, corners = 0;
-    for (const [subject, grade, index] of [['math', 2, 0], ['math', 4, 1], ['german', 3, 0], ['german', 8, 0], ['english', 5, 0], ['italian', 5, 1]]) {
+    for (const [subject, grade, index] of [['math', 2, 0], ['math', 9, 0], ['german', 3, 0], ['german', 8, 0], ['english', 5, 0], ['italian', 5, 1]]) {
         const random = seeded(grade * 13 + index);
         for (let i = 0; i < 40; i++) {
             const board = newBoard({ subject, grade, random, index });
@@ -322,7 +349,7 @@ test('a fresh board, and one laid out anew, has no three stones of a class aroun
     assert.ok(fresh === 240 && corners / again < 0.05, `${corners} of ${again} boards laid out anew have a corner`);
 });
 
-const KINDS = [['english', 3, 0], ['english', 4, 1], ['italian', 4, 1], ['math', 2, 0], ['math', 4, 0], ['math', 2, 2], ['math', 3, 2], ['math', 4, 2], ['math', 5, 2], ['math', 3, 0], ['german', 2, 0], ['german', 4, 0], ['german', 6, 0], ['german', 9, 1], ['italian', 3, 0]];
+const KINDS = [['math', 5, 0], ['math', 5, 3], ['math', 6, 0], ['math', 7, 0], ['math', 9, 0], ['math', 10, 0], ['english', 3, 0], ['english', 4, 1], ['italian', 4, 1], ['math', 2, 0], ['math', 4, 0], ['math', 2, 2], ['math', 3, 2], ['math', 4, 2], ['math', 5, 2], ['math', 3, 0], ['german', 2, 0], ['german', 4, 0], ['german', 6, 0], ['german', 9, 1], ['italian', 3, 0]];
 
 test('a board starts calm, stays whole, and always offers the goal', () => {
     for (const [subject, grade, index] of KINDS) {
@@ -334,7 +361,7 @@ test('a board starts calm, stays whole, and always offers the goal', () => {
             assert.equal(new Set(goals).size, GOALS);
             let cells = newCells(random, board, goals[0]);
             // products and tasks of dividing have few writings, all others enough for a whole board
-            const own = board.mode === 'numbers' && !(subject === 'math' && ['rows', 'back'].includes(GEMS_BY_GRADE.findLast(({ from }) => from <= grade).boards[index]));
+            const own = board.mode === 'numbers' && !(subject === 'math' && ['rows', 'back', 'powers', 'parts', 'roots', 'logs'].includes(GEMS_BY_GRADE.findLast(({ from }) => from <= grade).boards[index]));
             if (own) assert.equal(alike(cells), 0, 'a fresh board of numbers has no two stones alike');
             for (const goal of goals) {
                 if (!isCalm(cells, board, goal)) cells = reshuffled(random, cells, board, goal);
@@ -399,6 +426,7 @@ test('what goes is named in whole sentences, equal stones too', () => {
     assert.equal(named(['5·5', '25', '20+5'], 25, numbers), '5·5, 25 und 20+5: alle ergeben 25');
     assert.equal(named(['5·5', '5·5', '25'], 25, numbers), '5·5 und 25: alle ergeben 25');
     assert.equal(named(['5·5', '5·5', '5·5'], 25, numbers), '5·5 ergibt 25');
+    assert.equal(named(['3/6', '0,5', '50 %'], 0.5, { mode: 'numbers', classes: [{ value: 0.5, name: '1/2' }] }), '3/6; 0,5 und 50 %: alle ergeben 1/2');
     assert.equal(named(['25', '25', '25'], 25, numbers), 'Drei Steine mit 25');
     assert.equal(named(['twenty', 'twenty', 'twenty', 'twenty'], 20, numbers), 'Vier Steine mit twenty');
     assert.equal(named(['groß', 'klein', 'groß'], 'a', words), 'Drei Adjektive: groß, klein');
