@@ -58,7 +58,7 @@
 .kitchen:not([data-step='buy']) .kitchen-pot.filled::before { content: ''; inset: auto 0 0; aspect-ratio: 230 / 186; --liquid: var(--soup); --tone: var(--soup-tone); }
 .stirs .kitchen-pot { animation: kitchen-stir 0.35s linear infinite; }
 /* buying: no fire and no pot yet, the full basket stands there and before it the bowl for the money */
-.kitchen[data-step='buy'] .kitchen-hearth::before { bottom: -5%; background: radial-gradient(38% 9% at 38% 88%, rgb(20 10 6 / 0.6), transparent), radial-gradient(26% 7% at 80% 90%, rgb(20 10 6 / 0.6), transparent); }
+.kitchen[data-step='buy'] .kitchen-hearth::before { bottom: calc(2% - 0.025 * min(46cqw, 112cqh)); /* right under both, measured like .kitchen-pot */ background: radial-gradient(38% 9% at 38% 88%, rgb(20 10 6 / 0.6), transparent), radial-gradient(26% 7% at 80% 90%, rgb(20 10 6 / 0.6), transparent); }
 .kitchen[data-step='buy'] .kitchen-pot { background: var(--basket) 8% 88% / 64% auto no-repeat; animation: none; }
 /* what the slate names looks out of the basket, between its back and its front rim (basket.js) */
 .kitchen-goods { position: absolute; inset: 0; }
@@ -71,6 +71,7 @@
 .kitchen-laid .kitchen-thing { flex: none; isolation: isolate; margin-inline: calc(var(--px) * -22); }
 /* the money lies in two rows of four, the later ones on the first; many hourglasses move together, --room is what they have beside the first */
 .kitchen[data-step='buy'] .kitchen-laid { --px: min(0.075cqw, 0.17cqh); right: calc(2% - var(--px) * 40); bottom: 17%; display: grid; grid-template-columns: repeat(4, calc(var(--px) * 82)); justify-items: center; }
+.kitchen[data-step='buy'] .kitchen-laid .note { scale: 0.74; transform-origin: 50% 100%; } /* as small as they are beside the coins, or they would hide each other */
 .kitchen[data-step='buy'] .kitchen-laid :nth-child(-n + 4 of .kitchen-thing) { grid-row: 2; }
 .kitchen[data-step='buy'] .kitchen-laid :nth-child(n + 5 of .kitchen-thing) { grid-row: 1; margin-bottom: calc(var(--px) * -44); }
 .kitchen[data-step='cook'] .kitchen-laid { --px: min(0.1cqw, 0.225cqh); --room: 400; right: 74%; bottom: -3%; width: 60%; }
