@@ -6,16 +6,21 @@ import { wildLook } from '../src/care/wild.js';
 import { COLOURED, GROWN_WORDS, KIND_WORDS, NAMING, TRAIT_WORDS } from '../src/data/dragonNames.js';
 import { SPECIES } from '../src/data/dragons.js';
 
-const seeds = Array.from({ length: 1500 }, (_, i) => (i * 2654435761 + 17) >>> 0), born = (kind) => seeds.map((seed) => { const look = wildLook(seed, kind); return { seed, look, name: nameOf(kind, seed, look) }; });
+const ON = { ...NAMING, shown: true };
+const seeds = Array.from({ length: 1500 }, (_, i) => (i * 2654435761 + 17) >>> 0), born = (kind) => seeds.map((seed) => { const look = wildLook(seed, kind); return { seed, look, name: nameOf(kind, seed, look, ON) }; });
 const wordOf = (name, kind) => name.slice(0, name.length - kind.length), all = SPECIES.map((kind) => ({ ...kind, dragons: born(kind.id) }));
 
 test('the same dragon always has the same name, and dragons of a kind have many', () => {
     for (const { id, name, dragons } of all) {
-        for (const { seed, look, name: own } of dragons.slice(0, 40)) assert.equal(nameOf(id, seed, look), own);
+        for (const { seed, look, name: own } of dragons.slice(0, 40)) assert.equal(nameOf(id, seed, look, ON), own);
         assert.ok(new Set(dragons.map((one) => one.name)).size >= 6, `${name}: ${new Set(dragons.map((one) => one.name)).size}`);
         const plain = dragons.filter((one) => one.name === name).length / dragons.length;
         assert.ok(plain > 0.03 && plain < 0.15, `${name} alone: ${plain}`);
     }
+});
+
+test('switched off, every dragon is called like its kind', () => {
+    for (const { id, name, dragons } of all) for (const { seed, look } of dragons.slice(0, 40)) assert.equal(nameOf(id, seed, look, { ...NAMING, shown: false }), name);
 });
 
 test('one word, one capital letter, the name of the kind at the end, and never too long for a sign', () => {

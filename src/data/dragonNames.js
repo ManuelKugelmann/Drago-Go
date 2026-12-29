@@ -1,8 +1,8 @@
 // What a single dragon is called: a word for what is special about it and the name of its kind, "Blaufrostling" (owner, 28 Dec 2026: names put together, linked to traits, with some chance).
 // Each word stands as it joins the name: "Funken", "Meeres", is true of the dragon one sees, and never judges its body or its face. A dragon keeps the name it has joined with, so a word can be taken out here at any time.
 
-/** plain: so many of a hundred are called like their kind; told: so many of the others by a trait, if they have one; widest: how long a name may be written on the smallest sign (wideOf in src/care/naming.js). */
-export const NAMING = { shown: true, plain: 8, told: 60, widest: 11.2 };
+/** shown: false until the owner has seen the names, all are called like their kind till then; plain: so many of a hundred are called like their kind; told: so many of the others by a trait, if they have one; widest: how long a name may be written on the smallest sign (wideOf in src/care/naming.js). */
+export const NAMING = { shown: false, plain: 8, told: 60, widest: 11.2 };
 
 /** By what is seen on it (dragon.look). Only what it has from birth and keeps. */
 export const TRAIT_WORDS = {
@@ -46,7 +46,7 @@ export const KIND_WORDS = {
     plitschling: ['Regen', 'Teich', 'Pfützen', 'Bach', 'Tau', 'Quell'],
     wellenwusel: ['Meeres', 'See', 'Ufer', 'Fluss', 'Sturm', 'Blau'],
     perlenauge: ['Tau', 'Fluss', 'Muschel', 'Flieder', 'Regen', 'Korallen'],
-    seerosenschweif: ['Tau', 'Ufer', 'Tal', 'Wild', 'Tief', 'Still'],
+    seerosenschweif: ['Tau', 'Ufer', 'Tal', 'Wild', 'Tief', 'Juli'],
     glutnase: ['Abend', 'Morgen', 'Rot', 'Herd', 'Ofen', 'Feuer'],
     funkenfloh: ['Sprüh', 'Gold', 'Feuer', 'Wunder', 'Honig', 'Tanz'],
     kohlebauch: ['Holz', 'Stein', 'Herd', 'Zeichen', 'Feuer', 'Nacht'],
@@ -55,9 +55,9 @@ export const KIND_WORDS = {
     gipfelgucker: ['Alpen', 'Berg', 'Fels', 'Wolken', 'Morgen', 'Stein'],
     felsenpurzel: ['Sand', 'Kalk', 'Berg', 'Moos', 'Rost', 'Höhlen'],
     echohorn: ['Berg', 'Wald', 'Tal', 'Alpen', 'Morgen', 'Höhlen'],
-    skystorm: ['Wind', 'Quell', 'Berg', 'Luft', 'Flug', 'Eil'],
+    skystorm: ['Wind', 'Quell', 'Berg', 'Luft', 'Flug', 'Föhn'],
     skymoon: ['Voll', 'Halb', 'Neu', 'Sichel', 'Nacht', 'Glanz'],
-    skystars: ['Leit', 'Fix', 'Polar', 'Feen', 'Licht', 'Eil'],
+    skystars: ['Leit', 'Fix', 'Polar', 'Feen', 'Licht', 'Nord'],
     skyrainbow: ['Juli', 'April', 'Mai', 'Niesel', 'Sonnen', 'Morgen'],
 };
 
