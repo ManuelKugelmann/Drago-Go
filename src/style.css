@@ -297,10 +297,10 @@ body:has(> [role='dialog']) { overflow: hidden; }
     /* on the page, above the base, the games and the caves that open over the map */
     position: fixed;
     z-index: 60;
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 196px); /* over what a dragon calls out of the portal */
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 210px); /* over what a dragon calls out of the portal */
     font-size: 17px;
 }
-@media (min-width: 700px) and (min-height: 700px) { .map-toast { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 238px); } }
+@media (min-width: 700px) and (min-height: 700px) { .map-toast { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 252px); } }
 @media (max-height: 480px) { .map-toast { top: calc(max(12px, env(safe-area-inset-top)) + 58px); bottom: auto; } } /* a low window has room under the sign only */
 
 .map-food { touch-action: none; } /* a berry can be thrown out of it */
