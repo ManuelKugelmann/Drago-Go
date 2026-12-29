@@ -54,7 +54,7 @@ test('every grade finds stories in every subject the game offers there', () => {
 test('a story points at a spot of an upright painting only where its data says so; every other one shows the wide painting', () => {
     for (let seed = 1; seed < 120; seed++) for (const subject of ['german', 'english', 'italian']) {
         const round = newRound({ subject, grade: 1 + (seed % 13), random: dice(seed) });
-        assert.deepEqual(round.at, all.find(({ story }) => story.id === round.id).story.at, round.id);
+        assert.deepEqual(round.at, all.find(({ story }) => story.id === round.id)?.story.at, round.id);
     }
 });
 

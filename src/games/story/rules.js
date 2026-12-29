@@ -3,13 +3,14 @@ import { STORIES } from '../../data/stories.js';
 import { shuffled } from '../../tasks/chance.js';
 import { createFresh } from '../fresh.js';
 import { howMany } from '../how-many.js';
+import { BESTIARY } from './bestiary.js';
 
 export const EACH = 2; // questions a page asks, of the three and more it has
 export const NEEDED = 6; // of eight answered right at the first choice
 
 /** The stories for a grade; where a subject has none for it, those of the nearest grade. */
 export function storiesFor(subject, grade) {
-    const all = STORIES[subject] ?? STORIES.german, number = Math.min(13, Math.max(1, Math.round(Number(grade)) || 1));
+    const all = STORIES[subject] && subject !== 'german' ? STORIES[subject] : [...STORIES.german, BESTIARY], number = Math.min(13, Math.max(1, Math.round(Number(grade)) || 1));
     const off = (story) => Math.max(0, story.from - number, number - story.to), least = Math.min(...all.map(off));
     return all.filter((story) => off(story) === least);
 }
@@ -28,9 +29,9 @@ function question(random, [ask, at, right, wrong], many) {
     return { ask, proof: places(at), right, answers: shuffled(random, answers) };
 }
 
-/** -> { id, title, place, at, subject, pages: [{ say, asks }] }: another story than the last times, on every page other questions than the last time it was read. */
+/** place: of the whole story, or a list with one for every page. -> { id, title, place, at, subject, pages: [{ say, asks }] }: another story than the last times, on every page other questions than the last time it was read. */
 export function newRound({ subject, grade, random, fresh = createFresh() }) {
-    const story = fresh.one(random, storiesFor(subject, grade), (one) => one.id), many = howMany(random, story.pages.length * EACH);
+    const next = fresh.one(random, storiesFor(subject, grade), (one) => one.id), story = next.made?.(random, grade) ?? next, many = howMany(random, story.pages.length * EACH);
     const pages = story.pages.map((page, number) => {
         const rows = fresh.take(random, page.asks, EACH, (row) => `${story.id}:${row[0]}`);
         rows.sort((a, b) => places(a[1])[0] - places(b[1])[0]); // asked in the order it is told

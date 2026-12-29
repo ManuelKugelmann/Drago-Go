@@ -7,6 +7,7 @@ import { COMPASS_FROM } from '../data/wayside.js';
 import { DRAWING } from '../data/well.js';
 import { WORKS } from '../data/works.js';
 import { planOf, questionsOf, shareOf } from '../errand/list.js';
+import { BESTIARY, bestiary } from '../games/story/bestiary.js';
 import { help, levelOf, pricesOf, sale } from '../market/deals.js';
 import { compassTask } from '../map/wayside.js';
 import { ASKED, drawn, laidText, muchOf, scalesOf, together } from '../market/weights.js';
@@ -73,7 +74,14 @@ function compass(grade, random) {
 }
 const laid = (ask, sum, first = '') => ({ question: `${first} ${sum.text} ${ask}`.trim(), right: String(sum.many ?? sum.buckets), why: sum.how });
 
+/** The story that is another one every time. */
+const book = (grade, random) => bestiary(random, grade).pages.flatMap(({ say, asks }) => asks.map(([question, at, right, wrong = []]) => {
+    const proof = [at].flat().map((sentence) => say[sentence]);
+    return { text: say.join(' '), question, right: right ?? proof[0], wrong, why: right ? proof.join(' ') : 'Der Satz wird im Text angetippt.' };
+}));
+
 export const CHORES = [
+    { ...samples('bestiary', 'german', 'Geschichte: Aus dem Drachenbuch', 'Drachengeschichten. Jedes Mal eine andere, aus den Sätzen des Drachenbuchs. Hinter der Antwort steht der Satz, in dem sie steht.', BESTIARY.from, book, 1), grades: Array.from({ length: BESTIARY.to }, (_, at) => at + 1) },
     samples('well', 'math', 'Am Brunnen', 'Vor dem Gießen: So viele Eimer werden hochgeholt.', 1, (grade, random) => [1, 2, 3, 4].map((thirsty) => { const sum = waterSum({ thirsty, grade, random }); return laid(DRAWING.ask, sum, DRAWING.thirsty[sum.beds]); }), 1),
     samples('cook', 'math', 'Kochen', 'Vor dem Essen: So viele Scheite kommen ins Feuer und so viele Krüge in den Topf.', 1, (grade, random) => [
         laid(COOKING.fire.ask, fireSum({ grade, random })), laid(COOKING.water.ask, soupSum({ guests: integer(random, 1, 4), grade, random })),

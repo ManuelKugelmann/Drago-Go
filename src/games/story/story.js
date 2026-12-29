@@ -50,7 +50,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
     function pageOf(page, number) {
         const text = document.createElement('p'), title = document.createElement('h3'), view = part('story-view');
         // the picture lies across the page: it shows the wide painting of the place, unless the story points at a spot in the upright one
-        const { art, near } = story.at === undefined ? paintingFor(story.place, 2, 1) : { art: story.place, near: null };
+        const place = [story.place].flat()[number] ?? story.place, { art, near } = story.at === undefined ? paintingFor(place, 2, 1) : { art: place, near: null };
         view.style.background = [near, art].filter(Boolean).map((name) => `${artUrl(name)} 50% ${[story.at].flat()[number] ?? story.at ?? 50}% / cover no-repeat`).join();
         view.dataset.sky = story.sky?.[number] ?? '';
         title.textContent = story.title;
