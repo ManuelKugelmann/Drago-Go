@@ -1,0 +1,1 @@
+import{bo as e}from"./index-DpK2FrPU.js";var t=e,n=()=>t;function r(e){t=e}var i=()=>e;export{n,r,i as t};
