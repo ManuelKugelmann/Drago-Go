@@ -1,0 +1,1 @@
+import{bo as e}from"./index-9gX70da_.js";var t=e,n=()=>t;function r(e){t=e}var i=()=>e;export{n,r,i as t};
