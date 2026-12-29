@@ -20,6 +20,7 @@ MIDDLE = 0.32  # so much of the width to each side of the middle
 LEAST = 0.68  # no colour is weaker than that: a lake would paint its dragon
 HOME = {'nests': 0.55, 'library': 0.6, 'cave-play': 0.5, 'cave-pantry': 0.5}  # floors that are not in the data as such
 GAME = 0.55  # the floor in a picture behind a game
+HILLS, HILL = ('start', 'start-winter', 'start-spring', 'start-autumn'), 0.572  # the hill of the start screen by season, by day (src/data/hills.js), and where it begins
 USUAL, MORE, GIVES = 0.6, 0.55, (1, 1.16)  # how bright a ground usually is, how much brighter ones count, the least and the most that comes back: a dark place makes no dragon darker
 
 
@@ -37,7 +38,7 @@ def paintings():
     for art in re.findall(r"\bart: '([^']+)'", games):
         if re.sub(r'^(deep/|encounter-)|-behind$', '', art) not in found:
             found[art] = (ROOT / f'public/art/{art}.webp', GAME)
-    return found
+    return found | {name: (ROOT / f'public/art/deep/{name}-behind.webp', HILL) for name in HILLS}
 
 
 def light(picture, top, bottom):
@@ -61,6 +62,8 @@ for name, (file, floor) in paintings().items():
     if not file.exists():
         continue
     seen = Image.open(file).convert('RGB')
+    if name in HILLS: # the hill itself is its near layer
+        hill = Image.open(file.with_name(f'{name}-near.webp')).convert('RGBA'); seen.paste(hill, (0, 0), hill)
     if file.name.endswith('-wide-behind.webp') and not name.endswith('-wide'): # only its upright middle is seen at rest
         wide, high = seen.size; seen = seen.crop((round(wide / 2 - high * 384 / 1344), 0, round(wide / 2 + high * 384 / 1344), high))
     picture = np.asarray(seen.resize((256, 512), Image.BOX), float) / 255

@@ -17,6 +17,7 @@ import './hatch/keeper.js';
 import { pictures } from './kit/appear.js';
 import { listen } from './kit/heard.js';
 import { startKit } from './kit/kit.js';
+import { hangLights } from './parallax/light.js';
 import { seasonNow } from './season.js';
 import { setSound, soundOn, startSound } from './sound.js';
 import './start/start.css';
@@ -85,6 +86,7 @@ hang([glimpse]);
 pictures(layers).then(() => hang([...layers.map(artUrl), glimpse]));
 app.querySelector('.start').style.setProperty('--top', painted.top);
 app.querySelector('.start').style.setProperty('--light', painted.light);
+if (painted.dragon.some((part) => part !== 1)) hangLights(app.querySelector('.start'), { dragon: painted.dragon });
 app.querySelectorAll('.start-thing img').forEach((picture) => { picture.onerror = () => picture.remove(); });
 
 // A live dragon greets the child (greeter.js). The emoji stays if it cannot be drawn.
@@ -96,7 +98,7 @@ Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js'),
         app.querySelector('.start-claim').textContent = EVENING.start[late]?.replace('{name}', dragon.name) ?? (needs ? needLine(dragon.name, needs) : sayTo(`${dragon.name} freut sich auf dich{name}!`));
     }
     stage.querySelector('.start-emoji').remove();
-    const live = mountDragon(stage, dragon, { mood, growth, ground: true, look: 'child', lively: true });
+    const live = mountDragon(stage, dragon, { mood, growth, ground: true, look: 'child', lively: true, place: { name: painted.place, much: painted.thrown } });
     showSleep(stage, late === 'asleep');
     if (late === 'awake') {
         live.feel(stage); // poked, stroked, teased

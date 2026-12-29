@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { project, windowCamera } from '../src/scene3d/maths.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { HILLS, seasonOf } from '../src/data/hills.js';
+import { SURROUNDINGS } from '../src/data/surroundings.js';
 import { reliefMesh, unpackLayer } from '../src/scene3d/relief.js';
 import { EYE, distanceAt, shiftOf, tallOn, windowOn } from '../src/start/window.js';
 
@@ -25,6 +26,17 @@ test('with the eye at rest the painting in depth lies exactly on the painting of
             wanted.forEach((one, i) => assert.ok(Math.abs(one - seen[i]) < 0.02, `${width}x${height} ${u} ${v}: ${seen} instead of ${wanted}`));
         }
     }
+});
+
+test('on every hill the dragon stands in the light of that hour, and it is always easy to see', () => {
+    for (const [season, hours] of Object.entries(HILLS)) for (const [hour, { place, dragon: [r, g, b], thrown, light }] of Object.entries(hours)) {
+        assert.ok(SURROUNDINGS[place], `${season}, ${hour}: ${place}`);
+        const bright = 0.3 * r + 0.59 * g + 0.11 * b;
+        assert.ok(bright >= 0.7 && bright <= 1, `${season}, ${hour}: ${bright}`);
+        assert.ok(bright < 1 || light === 1, `${season}, ${hour}: darker with the things beside it`);
+        assert.ok(thrown > 0 && thrown <= 1);
+    }
+    assert.ok(SURROUNDINGS['start-winter'].gives > SURROUNDINGS.start.gives, 'snow lights it up from below');
 });
 
 test('the dragon moves as the hill under its feet does', () => {
