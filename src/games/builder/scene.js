@@ -248,11 +248,9 @@ function gauge(ctx, scene, model) {
     }
     if (!openings(site).length) return;
     const over = toY(view, 1.35), left = toX(view, 0), right = toX(view, view.gap), middle = (left + right) / 2;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
     ctx.beginPath();
     for (const [x, side] of [[left, 1], [right, -1]]) { ctx.moveTo(x + 7 * side, over - 5); ctx.lineTo(x, over); ctx.lineTo(x + 7 * side, over + 5); ctx.moveTo(x, over); ctx.lineTo(middle - side * 26, over); }
-    ctx.stroke();
+    for (const [colour, wide] of [['#fff3d6', 5.6], [INK, 2.4]]) { ctx.strokeStyle = colour; ctx.lineWidth = wide; ctx.stroke(); } // seen on snow by day and on dark rock by night
     drawTag(ctx, model.gap, middle, over, 18);
 }
 
