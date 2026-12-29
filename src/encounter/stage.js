@@ -113,10 +113,11 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     }
     stage.light(light.place);
     const lit = fidelity() !== 'light', { direct = 1, air: sight = null, white = 0 } = light, own = place.forms ?? FORMS, formsNow = { ...own, deep: own.deep * direct };
-    if (lit) stage.forms({ sun: light.sun, painted: place.sun ?? PAINTED_SUN, ...formsNow, ...(backdrop.shaped ? {} : { sheen: 0 }) });
+    // what the stage knows of the painting itself: whether its spots face somewhere, and the colours around what stands in it
+    const ofPainting = () => { if (!lit) return; stage.forms({ sun: light.sun, painted: place.sun ?? PAINTED_SUN, ...formsNow, ...(backdrop.shaped ? {} : { sheen: 0 }) }); stage.around(backdrop.around(Boolean(place.glows))); };
+    ofPainting();
     if (lit) stage.snow(white);
     if (sight) stage.air(sight.color, sight.near, sight.far);
-    if (lit) stage.around(backdrop.around(Boolean(place.glows)));
     // what grows out of the ground takes on its colour: that of its own foot, asked while its picture is at hand
     const footOf = new Map([...pictures].filter(([name, picture]) => picture && rootedIn(name, 1).takes).map(([name, picture]) => [name, meanOf(pointsOf([picture], 12, 12), 0.5)]));
     const formOf = new Map(lit ? [...pictures].filter(([, picture]) => picture).map(([name, picture]) => [name, formOfPicture(picture, name)]) : []);
@@ -137,7 +138,18 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     const restAt = (x, z) => slabMesh({ eye: STAGE.eye, at: [x, z], wide: REST.wide, shape: footing.shape, top: footing.top });
     const layRest = (i, { mesh, ...slab }) => { stage.mesh(`rest${i}`, mesh, footing.picture, { edges: true, front: true, shape: footing.form }); return slab; };
     if (footing) place.hides.forEach(({ x, z }, i) => layRest(i, restAt(x, z)));
-    let { wide, things, floor, lean: leanMost } = backdrop.hang(stage, { floor: scene.floor, lamps: Object.fromEntries([['upright', light.lamps], ['wide', `${light.lamps}-wide`]].map(([shape, name]) => [shape, lampsIn(pictures.get(name), light.air?.share)])) }); // leanMost: so far the eye goes without seeing past the painting
+    // The phone was turned and the place's other painting has taken over (backdrop.js): what stands in the place stands by that one now.
+    // Its pictures went to the graphics card at once: the next picture was waited for, and says nothing about how fast the device is.
+    function repainted(now) {
+        if (!stage) return;
+        rehung(now);
+        ofPainting();
+        slabs.forEach((slab, i) => washed(`wash${i}`, slab));
+        placeCards(framed);
+        drawn = null;
+        drawnAt = 0;
+    }
+    let { wide, things, floor, lean: leanMost } = backdrop.hang(stage, { floor: scene.floor, changed: repainted, lamps: Object.fromEntries([['upright', light.lamps], ['wide', `${light.lamps}-wide`]].map(([shape, name]) => [shape, lampsIn(pictures.get(name), light.air?.share)])) }); // leanMost: so far the eye goes without seeing past the painting
     /** The water round a flat stone (place.drift) before its front. */
     const washed = (key, { at: [x], front, across }) => {
         const { drift } = place, picture = drift?.at.includes(stones[0].art) && pictures.get(drift.art);
@@ -212,10 +224,15 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     const spots = { front: [0, 0, 0], far: farSpot() };
     const props = createProps(stage, canvas, () => light.sun, () => tonedFor(id, light), footing, dark); // what is to be tapped is recognised by night, too
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
+    /** The painting hangs anew, or only lets the eye go farther (backdrop.js). */
+    function rehung(now) {
+        leanMost = now.lean;
+        if (now.things) { ({ wide, things, floor } = now); ground = groundOf(floor); spots.far = farSpot(); }
+    }
     let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right', shows = null; // facing: where it is to look; shows(facing): gives the dragon its picture for it
     const turns = createTurning(TURNS.each);
     let at = spots.front, walk = null, peeps = false, peepsSince = 0, ducks = 0; // ducks: how much lower it is right now, as a share of its height
-    let shown = frame, change = null, drawnAt = 0, rested = false, drawn = null; // drawn: how it stood in the last picture of the scene
+    let shown = frame, framed = frame, change = null, drawnAt = 0, rested = false, drawn = null; // drawn: how it stood in the last picture of the scene
     placeCards(frame);
 
     const settled = () => { const done = walk?.done; walk = null; done?.(); };
@@ -284,9 +301,9 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
         },
         fit(next) {
             change = { from: shown, to: next, since: null };
+            framed = next; // the frame the place was last laid out for
             const wider = backdrop.widen(seesIn(next));
-            if (wider) leanMost = wider.lean;
-            if (wider?.things) { ({ wide, things, floor } = wider); ground = groundOf(floor); spots.far = farSpot(); }
+            if (wider) rehung(wider);
             placeCards(next);
         },
         /**

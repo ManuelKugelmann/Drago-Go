@@ -57,3 +57,9 @@ function solidIn(picture, { columns, rows }) {
 }
 
 export const letBodyGo = (pictures) => Object.values(pictures).forEach(letGo);
+
+/** Takes a hung body off the stage again: another one of the place hangs there next. Its pictures (those of its lamps may be among them) are given back by the graphics card, too. */
+export function unhangBody(stage, pictures) {
+    for (const key of ['behind', 'lamps', 'near']) stage.remove(key);
+    Object.values(pictures).filter(Boolean).forEach(stage.forget);
+}
