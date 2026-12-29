@@ -7,12 +7,13 @@ import numpy as np
 SKY, BEGIN = 300, 215          # rows: so far down there is plain sky at both ends; from here on something may stand before it
 LOBES = (58, 34, 92, 26, 64, 40, 80, 30)  # rows of one bulge of a cloud after the other
 # cloud: rows in which clouds of the right end lie in front; edge: [row, column] under them, where its land goes behind the left one's, rough: px how much that wavers; till: from this row on both
-# fade into each other; carve: a line [column, row] from a summit down, left of which the mountain has come to its end; above: a cloud of the left end begins in the sky here
+# fade into each other; carve: a line [column, row] from a summit down, left of which the mountain has come to its end; above: a cloud of the left end begins in the sky here;
+# rock: [first row, last row, column], a cliff of the left end stands there before the right end's
 JOINS = {
     'desert': dict(cloud=(235, 560), edge=[(560, 66), (568, 40), (584, 20), (604, 12), (622, 24)], rough=1.6, till=622),
     'fire': dict(cloud=(285, 540), carve=((52, 254), (0, 345)), till=520),
     'forest': dict(cloud=(225, 466), edge=[(466, 40), (474, 46), (492, 64), (530, 84), (560, 100), (600, 110)], rough=2.4, till=596),
-    'ice': dict(cloud=(235, 520), till=500),
+    'ice': dict(cloud=(235, 520), till=500, rock=(893, 1112, 40)),
     'mountain': dict(cloud=(235, 466), edge=[(466, 88), (480, 68), (494, 50), (500, 47), (540, 36), (541, 41), (566, 29), (567, 34), (600, 18)], rough=0.7, till=596),
     'sky': dict(cloud=(228, 474), edge=[(474, 84), (490, 66), (530, 20), (550, 8)], rough=0.8, till=535),
     'water': dict(cloud=(236, 404), edge=[(404, 88), (440, 64), (480, 38), (525, 10)], rough=2.2, till=510, above=True),
@@ -67,5 +68,8 @@ def joined(a, land, lap):
     if 'edge' in how:
         at_row, column = np.float32(how['edge']).T; begun = step((y - at_row[0] + 2) / 6)
         share = np.where(y < at_row[0], share, step((x - np.interp(y, at_row, column) - rough * how['rough']) / 2.5 + 0.5) * begun + share * (1 - begun))
-    low = step((y - how['till']) / 30); share = (share * (1 - low) + fade * low)[..., None]
+    low = step((y - how['till']) / 30); share = share * (1 - low) + fade * low
+    if 'rock' in how:
+        first, last, column = how['rock']; there = step((y - first) / 8 + 0.5) * step((last - y) / 8 + 0.5); share = share * (1 - there) + step((x - column - rough * 1.6 - 7 * np.sin(y / 31) - (y - first) * 0.05) / 2.5 + 0.5) * there
+    share = share[..., None]
     out = a[:, :-lap].copy(); out[:, :lap] = left * share + right * (1 - share); return out

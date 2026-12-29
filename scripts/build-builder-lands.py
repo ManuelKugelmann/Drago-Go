@@ -22,6 +22,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 from join_ends import joined
+from mend_cliffs import mended
 
 OUT = Path(__file__).resolve().parent.parent / 'public' / 'art' / 'builder'
 CELL, SIDE, GAP = 56, 13.5, 9
@@ -104,7 +105,7 @@ def cleared(a, land):
 
 
 def back(land, file):
-    a = calmed(painting(file), land); river = a[-round(1.5 * CELL):-round(0.9 * CELL)].reshape(-1, 3).mean(0); a = joined(a, land, WRAP * CELL); high, wide = a.shape[:2]
+    a = calmed(mended(painting(file), land), land); river = a[-round(1.5 * CELL):-round(0.9 * CELL)].reshape(-1, 3).mean(0); a = joined(a, land, WRAP * CELL); high, wide = a.shape[:2]
     print(land, 'back', save(cleared(np.dstack([a, np.broadcast_to(LOW(high)[:, None], (high, wide))]), land), f'back-{land}.webp', 80), 'KB, river', '#%02x%02x%02x' % tuple(int(v * 255) for v in river))
 
 
