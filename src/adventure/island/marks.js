@@ -135,10 +135,10 @@ const billow = (balls) => drawn(224, 100, (ctx) => { for (const [x, y, r] of bal
 // An ember light over the summit: light that fades out round a small core. tone: 'r g b'; strong: how much of it is there
 const ember = (tone, core, strong) => drawn(96, 96, (ctx) => {
     const glow = ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
-    for (const [at, share] of [[0, 1], [0.22, 0.85], [0.5, 0.3], [1, 0]]) glow.addColorStop(at, `rgb(${tone} / ${share * strong})`);
+    for (const [at, share] of [[0, 1], [0.34, 0.9], [0.6, 0.42], [1, 0]]) glow.addColorStop(at, `rgb(${tone} / ${share * strong})`);
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 96, 96);
-    round(ctx, 48, 48, 9, 9, core, false);
+    round(ctx, 48, 48, 15, 15, core, false); // large enough to be seen from far: over the summit it is a few px wide
 });
 /** The painted pictures of the marks. */
 export const MARKS = { cloud: 'adventure/island-cloud-a', mist: 'adventure/island-cloud-b', flag: 'adventure/place-flag', lantern: 'things/lantern', glitter: 'adventure/place-sparkle' };
@@ -152,7 +152,7 @@ const CODED = {
 
 /** pictures: those of MARKS that have loaded, by the same names. -> all of them, and emberLit, emberDark and light, ready to be hung up */
 export const markPictures = (pictures = {}) => ({
-    ...Object.fromEntries(Object.entries(CODED).map(([name, make]) => [name, pictures[name] ?? make()])), emberLit: ember('255 168 72', '#fff0c4', 1), emberDark: ember('150 160 180', '#aab4c6', 0.45), light: light(),
+    ...Object.fromEntries(Object.entries(CODED).map(([name, make]) => [name, pictures[name] ?? make()])), emberLit: ember('255 168 72', '#fff0c4', 1), emberDark: ember('150 160 180', '#b4bccb', 0.6), light: light(),
 });
 
 // over a place that is not reached yet: how far to the side (of its width), up and nearer (metres), how wide (of its width)
