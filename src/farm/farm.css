@@ -74,7 +74,7 @@
 .farm > .farm-says { min-height: 56px; padding: 12px 16px 14px; border-image: none; box-shadow: none; color: var(--ink); font-family: inherit; font-size: 19px; font-weight: 600; line-height: 1.25; text-shadow: none; }
 .farm > .farm-says[hidden] { display: none; }
 .farm > .farm-says::after { left: var(--tail, 50%); }
-.farm .clear-question { display: grid; align-content: center; min-height: 46px; }
+.farm .clear-ask .clear-question { display: grid; align-content: center; min-height: 46px; }
 .farm-seed-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .farm .farm-choice { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: min(72px, (100% - 12px) / 4); min-height: 84px; padding: 2px 0; border: 0; border-image: none; background: none; box-shadow: none; color: var(--ink); font-size: 14px; line-height: 1.1; text-shadow: none; }
 .farm-choice img { display: block; height: 52px; margin-bottom: 4px; }
@@ -100,7 +100,7 @@
 @media (min-width: 600px) and (min-height: 700px) {
     .farm { --bubble: 430px; }
     .farm > .farm-says { font-size: 22px; }
-    .farm .clear-question > .why { font-size: 21px; }
+    .farm .clear-ask .clear-question > .why { font-size: 21px; }
     .farm .farm-choice { width: 96px; }
     .farm-choice img { height: 64px; }
 }
