@@ -1,0 +1,1 @@
+import{Ya as e}from"./index-CAZq--0v.js";var t=e,n=()=>t;function r(e){t=e}var i=()=>e;export{n,r,i as t};
