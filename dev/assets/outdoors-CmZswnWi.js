@@ -1,0 +1,1 @@
+import{xo as e}from"./index-DkGibo2K.js";var t=e,n=()=>t;function r(e){t=e}var i=()=>e;export{n,r,i as t};
