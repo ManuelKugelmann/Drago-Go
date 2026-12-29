@@ -108,7 +108,7 @@ Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js'),
         setTimeout(() => live.action('happy'), 1200);
     }
     // the hill gets its depth when the dragon is there
-    import('./start/hill.js').then(({ createHill }) => createHill(app.querySelector('.start'), { ...painted, dragon: stage, things: app.querySelectorAll('.start-sign, .start-thing') })).then((made) => { hill = made; hill?.rest(playing); }).catch((error) => console.warn(error)).then(() => { if (!page) setTimeout(() => theMap().catch((error) => console.warn(error)), CALM_MS); });
+    import('./start/hill.js').then(({ createHill }) => createHill(app.querySelector('.start'), { ...painted, dragon: stage, things: app.querySelectorAll('.start-sign, .start-thing') })).then((made) => { hill = made; hill?.rest(playing); }).catch((error) => console.warn(error)).then(() => { if (!page) setTimeout(() => readyMap().catch((error) => console.warn(error)), CALM_MS); });
 }).catch((error) => console.warn(error));
 
 // "Back" closes what lies on top, here already. With nothing open the start screen is left at once, the map only the second time.
@@ -119,10 +119,15 @@ guardBack({
     },
 });
 
-// While the child looks at the hill the map's code is fetched and made ready: on a slow phone that takes a second. Not while the hill
+// While the child looks at the hill the map's code is fetched and its shaders are compiled: on a phone that takes seconds the first time. Not while the hill
 // itself is still being built: both at once would stop the picture.
 const CALM_MS = 2000;
 const theMap = () => import('./map/map.js');
+async function readyMap() {
+    await theMap();
+    const { warmUp } = await import('./map/view/solid/shaders.js');
+    await warmUp(() => !playing);
+}
 
 const goButton = document.getElementById('go'), goBoard = goButton.querySelector('.start-board');
 const write = (words) => { goBoard.textContent = words; goBoard.classList.add('long'); };

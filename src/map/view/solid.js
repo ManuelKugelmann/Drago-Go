@@ -13,7 +13,7 @@
 //   reach(metres)          the circle around the child
 //   turn(dx, dy)           a finger went this far: the view turns around the child and tilts
 //   ease(step)             show as much as this step of detail says (map/quality.js)
-import { Mesh, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
+import { Mesh, PerspectiveCamera, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
 import { topScreenLately } from '../../back.js';
 import { SHORTEST } from '../../games/pace.js';
 import { createLoop } from '../../loop.js';
@@ -42,16 +42,17 @@ import { createFigures } from './solid/figures.js';
 import { createFliers } from './solid/fliers.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
 import { createMarker } from './solid/marker.js';
-import { blobMaterial, figureMaterial, shared, skyMaterial } from './solid/materials.js';
-import { doorMaterial } from './solid/portal.js';
+import { shared, skyMaterial } from './solid/materials.js';
 import { detail } from '../../fidelity.js';
 import { STEPS } from '../quality.js';
 import { createOpening } from './solid/opening.js';
 import { plantSheet } from './solid/pictures.js';
 import { PIECE_ZOOM } from '../three/land.js';
 import { createRelief, hitLand } from '../three/relief.js';
+import { shadowWay } from '../three/shadows.js';
 import { BUILT, COMING_UP_M, VIEW, lessNear, sizesOn } from '../three/scale.js';
 import { SEE_THROUGH } from '../three/sight.js';
+import { needed, prepare } from './solid/shaders.js';
 import { createSkins } from './solid/skins.js';
 import { LAYER, createWorld } from './solid/world.js';
 
@@ -82,8 +83,8 @@ const PIN_PX = 26;
 /** Farther than this at once nobody walked. */
 const JUMP_M = 400;
 
-/** The land is shown when nothing new was put up for so long; or so long after the ground was there: the last houses may be seen growing. */
-const QUIET_MS = 200, GROWS_MS = 1500;
+/** The land is shown when nothing new was put up for so long; or so long after the ground was there: then the houses and trees are seen growing. */
+const QUIET_MS = 200, GROWS_MS = 350;
 
 const ratioUpTo = (most) => Math.min(window.devicePixelRatio || 1, most);
 
@@ -100,7 +101,9 @@ export function createView(container, { at, metres, on }) {
     container.append(canvas, hits);
     const credit = creditLine(container, [HEIGHTS_BY]);
 
-    aimLight(lightAt(Date.now(), at.lat, at.lon)); // before any material is made
+    aimLight(lightAt(Date.now(), at.lat, at.lon));
+    shared.sunAt.value.set(...LIGHT);
+    shared.falls.value.set(...shadowWay());
     const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'low-power' });
     // asking for the errors of a shader makes the page wait for the graphics card
     renderer.debug.checkShaderErrors = import.meta.env.DEV;
@@ -317,19 +320,8 @@ export function createView(container, { at, metres, on }) {
         touch();
     };
     new ResizeObserver(measure).observe(container);
-    /** The graphics card gets shaders beforehand and works on them by itself: no picture waits for it. One after the other, so the page can answer in between. */
-    async function prepare(materials, normals = false) {
-        const works = [], shape = new PlaneGeometry();
-        if (!normals) shape.deleteAttribute('normal'); // a shape with normals gets another shader: the sample has to be like what is drawn
-        for (const material of materials) {
-            const sample = new Scene();
-            sample.add(new Mesh(shape, material));
-            works.push(renderer.compileAsync(sample, camera));
-            await new Promise((go) => { setTimeout(go); });
-        }
-        return Promise.all(works);
-    }
-    const prepared = Promise.all([prepare([...world.materials(), blobMaterial(), ...fliers?.materials ?? []]), prepare([sky.material, figureMaterial(null), doorMaterial(null), ...marker.materials], true)])
+    const [bare, shaped] = needed({ world, sky: sky.material, marker, fliers });
+    const prepared = Promise.all([prepare(renderer, camera, bare), prepare(renderer, camera, shaped, { normals: true })])
         .then(() => new Promise((go) => { renderer.initTexture(skins.texture); setTimeout(go); })) // 23 MB, or 6: not in one go with the first picture
         .catch((error) => console.warn(error));
 
@@ -429,7 +421,7 @@ export function createView(container, { at, metres, on }) {
     prepared.then(() => {
         drawing.start();
         // what is seldom needed comes after the first picture
-        return SEE_THROUGH ? prepare([world.later]) : null;
+        return SEE_THROUGH ? prepare(renderer, camera, [world.later]) : null;
     }).then(() => { mayOpen = true; }).catch((error) => console.warn(error));
     // the game may ask at once; it learns more with every piece that arrives (on.settled)
     queueMicrotask(on.ready);

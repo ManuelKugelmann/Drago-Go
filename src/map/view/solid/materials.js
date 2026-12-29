@@ -34,6 +34,10 @@ export const shared = {
     faded: { value: 0 },
     blue: { value: new Vector3() },
     glow: { value: new Vector3() },
+    /** From where the sun shines (three/light.js). Never written into a shader as numbers: the browser keeps only shaders whose words are the same the next time. */
+    sunAt: { value: new Vector3(...LIGHT) },
+    /** Where the shadow of a point one metre up lies (three/shadows.js). */
+    falls: { value: new Vector2(...shadowWay()) },
     lamps: { value: 0 },
     /** How sharp the shadows are, clouds, fog, lying snow: each 0–1. */
     weather: { value: new Vector4(1, 0, 0, 0) },
@@ -281,7 +285,7 @@ export function groundMaterial(skins, bare = false) {
                 vec3 place = onLand(vAt); ${PLACE}
                 vDown = vec3(land(vAt + vec2(20.0, 0.0)) - land(vAt - vec2(20.0, 0.0)), land(vAt + vec2(0.0, 20.0)) - land(vAt - vec2(0.0, 20.0)), place.z) * vec3(0.025, 0.025, 1.0);
             }`,
-        fragmentShader: `uniform vec3 reach; varying vec3 vColor, vOn, vDown; varying vec2 vAt; varying float vSurface; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW} ${FIELDS} ${LYING} ${SLOPES} ${COUNTRY}
+        fragmentShader: `uniform vec3 reach, sunAt; varying vec3 vColor, vOn, vDown; varying vec2 vAt; varying float vSurface; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW} ${FIELDS} ${LYING} ${SLOPES} ${COUNTRY}
             void main() {
                 float surface = floor(vSurface + 0.5);
                 vec2 hill = lying(vAt);
@@ -315,7 +319,7 @@ export function groundMaterial(skins, bare = false) {
                     c = mix(c, vec3(0.55, 0.70, 0.30) * wild, near * (1.0 - smoothstep(0.18, 0.42, side + 0.3 * (1.0 - wild))));
                 }
                 // the rows of stones lie across the street
-                else c = vColor * skin(surface, vOn.z > 0.5 ? vOn.yx : vAt, vec2(${LIGHT.slice(0, 2).map((part) => ((part / Math.hypot(LIGHT[0], LIGHT[1])) * 0.113).toFixed(3)).join(', ')}), surface == ${SURFACE.border}.0 ? 0.0 : 1.0 - smoothstep(110.0, 170.0, length(vSeen)));
+                else c = vColor * skin(surface, vOn.z > 0.5 ? vOn.yx : vAt, normalize(sunAt.xy) * 0.113, surface == ${SURFACE.border}.0 ? 0.0 : 1.0 - smoothstep(110.0, 170.0, length(vSeen)));
                 // far away the brush strokes grow calm, or a wide meadow looks woven
                 c = mix(c, vColor, 0.6 * smoothstep(170.0, 480.0, length(vSeen)));
                 if (surface == ${SURFACE.grass}.0 || surface == ${SURFACE.wood}.0 || (surface == ${SURFACE.gravel}.0 && vOn.z < 0.5)) c = slopes(c, vAt, hill.y, vDown, surface == ${SURFACE.gravel}.0 ? vColor : vec3(0.72, 0.60, 0.43));
@@ -507,10 +511,10 @@ export function signMaterial(picture, skins, cells, metres) {
 export function blobMaterial() {
     return new ShaderMaterial({
         uniforms: shared,
-        vertexShader: `attribute vec4 blob; attribute float deck; uniform vec2 right; varying vec3 vBlob; ${FAR} ${LAND}
+        vertexShader: `attribute vec4 blob; attribute float deck; uniform vec2 right, falls; varying vec3 vBlob; ${FAR} ${LAND}
             void main() {
                 vBlob = vec3(position.xy * 2.0, blob.w);
-                vec2 at = blob.xy + vec2(${shadowWay().map((part) => (part * 0.12).toFixed(3)).join(', ')}) * blob.z + (right * position.x + vec2(-right.y, right.x) * position.y * 0.42) * blob.z; vec3 place = vec3(at, land(at) + deck); ${PLACE}
+                vec2 at = blob.xy + falls * 0.12 * blob.z + (right * position.x + vec2(-right.y, right.x) * position.y * 0.42) * blob.z; vec3 place = vec3(at, land(at) + deck); ${PLACE}
                 gl_Position = projectionMatrix * vec4(seen.xyz * 0.995, 1.0);
             }`,
         fragmentShader: `varying vec3 vBlob; ${HAZE}
@@ -526,14 +530,14 @@ export function bodyShadowMaterial(cuts) {
         vertexShader: `#include <common>
             #include <skinning_pars_vertex>
             attribute float rough; attribute vec4 tone; varying vec2 vUv, vCut;
-            uniform float foot, deck; ${FAR} ${LAND}
+            uniform float foot, deck; uniform vec2 falls; ${FAR} ${LAND}
             void main() {
                 vUv = uv; vCut = vec2(rough, tone.a);
                 vec3 transformed = position;
                 #include <skinbase_vertex>
                 #include <skinning_vertex>
                 vec3 body = (modelMatrix * vec4(transformed, 1.0)).xyz;
-                vec2 at = body.xy + vec2(${shadowWay().map((part) => part.toFixed(3)).join(', ')}) * max(0.0, body.z - foot);
+                vec2 at = body.xy + falls * max(0.0, body.z - foot);
                 vec3 place = vec3(at, land(at) + deck); ${PLACE} gl_Position = projectionMatrix * vec4(seen.xyz * 0.996, 1.0);
             }`,
         fragmentShader: `uniform float lamps, there; uniform sampler2D map, growths; varying vec2 vUv, vCut; ${HAZE} ${CUT_AWAY}
@@ -667,11 +671,11 @@ export function skyMaterial(skins) {
     return new ShaderMaterial({
         uniforms: { ...shared, skins: { value: skins }, heaped: { value: 0 } },
         vertexShader: 'varying vec3 vTo; void main() { vTo = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); ' + BEHIND + ' }',
-        fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray skins; uniform vec3 haze, blue, light, glow; uniform vec4 weather; uniform vec4 vault; uniform float time, lamps, heaped; varying vec3 vTo;
+        fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray skins; uniform vec3 haze, blue, light, glow, sunAt; uniform vec4 weather; uniform vec4 vault; uniform float time, lamps, heaped; varying vec3 vTo;
             void main() {
                 vec3 to = normalize(vTo); float up = max(to.z, 0.0);
                 // a glow lies low over the land, most of it on the side of the sun; above it the air grows deep
-                float sunny = 0.5 + 0.5 * dot(normalize(to.xy + 0.0001), vec2(${LIGHT.slice(0, 2).map((part) => (part / Math.hypot(LIGHT[0], LIGHT[1])).toFixed(3)).join(', ')})), low = 1.0 - smoothstep(0.0, 0.16 + 0.20 * sunny * sunny, up);
+                float sunny = 0.5 + 0.5 * dot(normalize(to.xy + 0.0001), normalize(sunAt.xy)), low = 1.0 - smoothstep(0.0, 0.16 + 0.20 * sunny * sunny, up);
                 vec3 c = mix(mix(haze, blue, smoothstep(0.0, 0.52, up)), glow, low * (0.35 + 0.65 * sunny * sunny * sunny) * weather.x);
                 vec2 at = to.xy / (up + 0.18);
                 float cloud = texture(skins, vec3(at * 0.34 + time * 0.0006, ${SURFACE.sky}.0)).r;

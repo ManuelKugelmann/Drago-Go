@@ -1,10 +1,8 @@
 // The lanterns in the scene (three/lanterns.js says where, three/lantern-form.js what they are made of): all posts are one call, all lights another one, and on the ground lies the shadow of a post by
 // day or the light of its lamp. In thick air the light is large and soft, and one sees how it falls down from the lamp.
-import { AdditiveBlending, BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
+import { AdditiveBlending, BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector2, Vector4 } from 'three';
 import { PART, lanternForm } from '../../three/lantern-form.js';
 import { LANTERNS_AGAIN_M, LANTERNS_M, MOST_LANTERNS, POSTS_M } from '../../three/lanterns.js';
-import { LIGHT } from '../../three/light.js';
-import { shadowWay } from '../../three/shadows.js';
 import { CLOUDS, FAR, HAZE, LAND, ONCE, PLACE, VEIL, shared } from './materials.js';
 
 /** Metres: over so much the last ones fade; how wide the light is where it leaves the lamp and on the ground; how far it lies on the ground. */
@@ -24,13 +22,13 @@ const nearer = (metres) => `float before = max(gl_Position.w - ${float(metres)},
 const NONE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
 
 const postMaterial = (own) => new ShaderMaterial({
-    uniforms: { ...shared, ...own, sun: { value: new Vector3(...LIGHT) } },
-    vertexShader: `attribute vec3 face, color; attribute vec2 part; uniform vec3 sun; varying vec3 vColor; varying vec2 vPart, vAt; varying float vUp; ${SPOT}
+    uniforms: { ...shared, ...own },
+    vertexShader: `attribute vec3 face, color; attribute vec2 part; uniform vec3 sunAt; varying vec3 vColor; varying vec2 vPart, vAt; varying float vUp; ${SPOT}
         void main() {
             float much = there(); if (much < 0.01) { ${NONE} }
             vec2 to = way(), side = vec2(-to.y, to.x);
             vec3 out_ = vec3(to * face.x + side * face.y, face.z);
-            vColor = color * (0.74 + 0.42 * max(0.0, dot(out_, sun))); vPart = part; vAt = spot.xy; vUp = face.z;
+            vColor = color * (0.74 + 0.42 * max(0.0, dot(out_, sunAt))); vPart = part; vAt = spot.xy; vUp = face.z;
             vec3 place = vec3(spot.xy + (to * position.x + side * position.y) * size(), land(spot.xy) + position.z * size() * much); ${PLACE}
         }`,
     fragmentShader: `uniform vec4 shine; varying vec3 vColor; varying vec2 vPart, vAt; varying float vUp; ${HAZE} ${CLOUDS}
@@ -98,7 +96,7 @@ const poolMaterial = (own) => new ShaderMaterial({
 
 /** The shadow of the post: on.y runs along it. */
 const shadeMaterial = (own) => new ShaderMaterial({
-    uniforms: { ...shared, ...own, falls: { value: new Vector2(...shadowWay()) } },
+    uniforms: { ...shared, ...own },
     vertexShader: `attribute vec3 on; uniform vec2 falls, lamp; varying vec2 vOn; varying float vMuch; ${SPOT}
         void main() {
             float much = there(); if (much < 0.01) { ${NONE} }
