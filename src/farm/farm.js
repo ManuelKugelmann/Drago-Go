@@ -167,6 +167,7 @@ export async function openFarm({ friend, grade }) {
             screen.style.setProperty('--bubble-left', `${at.left}px`);
             screen.style.setProperty('--bubble-wide', `${at.width}px`);
             screen.style.setProperty(at.side ? '--mouth' : '--tail', `${at.side ? at.mouth : at.tail}px`);
+            says.classList.toggle('above', Boolean(at.side) && at.mouth > says.offsetTop + says.offsetHeight); // one short line ends higher than the mouth: its tip points down to it
         }
         async function goTo(id) {
             if (here === id) return;

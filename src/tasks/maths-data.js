@@ -55,7 +55,7 @@ export function congruent(random) {
 const TRAITS = [['singen', 'tanzen'], ['malen', 'lesen'], ['fliegen', 'schwimmen'], ['backen', 'kochen']];
 export function fourField(random) {
     const [one, other] = pick(random, TRAITS), both = integer(random, 2, 20), first = both + integer(random, 3, 25), second = both + integer(random, 3, 25), some = first + second - both, all = Math.ceil((some + integer(random, 3, 20)) / 10) * 10;
-    const said = `Von ${all} Drachen ${one} ${first}, ${other} ${second}, ${both} beides. `, way = integer(random, 0, 2);
+    const said = `${all} Drachen: ${first} ${one}, ${second} ${other}, ${both} beides. `, way = integer(random, 0, 2);
     if (way === 0) return typed(`${said} Nur ${one}`, first - both, `Wer beides kann, zählt nicht dazu: ${first} ${MINUS} ${both} = ${first - both}.`);
     const why = `Mindestens eines: ${first} + ${second} ${MINUS} ${both} = ${some}.`;
     return way === 1 ? typed(`${said} Mindestens eines`, some, `Sonst zählt „beides“ doppelt: ${first} + ${second} ${MINUS} ${both} = ${some}.`) : typed(`${said} Keines`, all - some, `${why} Der Rest: ${all} ${MINUS} ${some} = ${all - some}.`);

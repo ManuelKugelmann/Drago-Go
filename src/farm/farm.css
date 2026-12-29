@@ -91,8 +91,11 @@
 .farm.behind > :is(.clear-ask, .farm-says) { top: var(--under); }
 .farm.behind > :is(.clear-ask, .farm-says)::after { top: -7px; rotate: 225deg; }
 /* in a low window it hangs beside the dragon and what they are talking about (bubble.js); its tip points at the mouth */
-.farm.beside > :is(.clear-ask, .farm-says)::after { left: -7px; top: clamp(16px, var(--mouth) - var(--at-top) - 61px, 100% - 38px); rotate: 135deg; }
-.farm.beside-left > :is(.clear-ask, .farm-says)::after { left: calc(100% - 7px); rotate: -45deg; }
+.farm.beside > :is(.clear-ask, .farm-says:not(.above))::after { left: -7px; top: clamp(16px, var(--mouth) - var(--at-top) - 61px, 100% - 38px); rotate: 135deg; }
+.farm.beside-left > :is(.clear-ask, .farm-says:not(.above))::after { left: calc(100% - 7px); rotate: -45deg; }
+/* one short line hangs higher than the mouth: the usual tip below it, leaning over to the dragon (its turn of 45° stays, so this is the lean seen from there) */
+.farm.beside > .farm-says.above::after { left: 20px; transform: matrix(0.65, 0.35, -0.35, 1.35, 0, 0); }
+.farm.beside-left > .farm-says.above::after { left: calc(100% - 34px); transform: matrix(1.35, -0.35, 0.35, 0.65, 0, 0); }
 
 @media (min-width: 600px) and (min-height: 700px) {
     .farm { --bubble: 430px; }
