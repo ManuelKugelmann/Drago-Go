@@ -7,10 +7,10 @@
 // Maths in the classes 5 to 13: the parts of the year in LehrplanPLUS (Gymnasium) in their order, each with the lessons it names for it, and the topics
 // that begin in it, evenly spread over it (null: something the game does not ask). That schools keep to this order is an assumption, too.
 export const MATHS_LESSONS = {
-    5: [[12, []], [18, ['negativeSums']], [14, ['quadrilaterals']], [20, ['primes', 'counting', 'negativeTimes', 'power']], [14, ['terms']], [18, ['unitsComma', 'ruleOfThree']], [16, ['rectangles']]],
-    6: [[13, ['shortenFraction']], [11, []], [15, ['fractionSums', 'decimalSums']], [14, ['fractionTimes', 'fractionDivide', 'decimalTimes', 'decimalDivide', 'powerBelow']], [15, []], [12, ['areas']], [12, ['volumes']],
+    5: [[12, ['minusLine']], [18, ['negativeSums']], [14, ['gridPoint', 'angleRead', 'quadrilaterals']], [20, ['primes', 'counting', 'negativeTimes', 'power']], [14, ['terms']], [18, ['unitsComma', 'ruleOfThree']], [16, ['rectangles']]],
+    6: [[13, ['shownFraction', 'shortenFraction']], [11, ['decimalLine']], [15, ['fractionSums', 'decimalSums']], [14, ['fractionTimes', 'fractionDivide', 'decimalTimes', 'decimalDivide', 'powerBelow']], [15, []], [12, ['areas']], [12, ['volumes']],
         [20, ['percent', 'percentTurned', 'percentPoints', 'charts', 'mean']]],
-    7: [[13, []], [24, ['expand', 'binomial']], [12, []], [9, ['angles']], [17, ['equation']], [8, ['dataValues', 'quartiles']], [29, ['congruent']]],
+    7: [[13, ['matchTerm']], [24, ['expand', 'binomial']], [12, ['mirroredPoint']], [9, ['angles']], [17, ['equation']], [8, ['dataValues', 'quartiles']], [29, ['congruent']]],
     8: [[8, ['functionValue']], [16, ['slope', 'equationWithSigns', 'lineCross', 'inequality']], [13, []], [13, [null, 'fractionEquation']], [14, ['laplace']], [10, ['equationPair']], [10, ['circles']]],
     9: [[17, ['squareRoot']], [18, ['quadraticValue', 'vertex', 'squareEquation']], [18, []], [8, ['fourField']], [14, ['similar']], [9, ['rootPower']], [11, ['pythagoras']], [9, ['rightTriangleRatio']], [8, ['triangleRules']]],
     10: [[18, ['growth', 'logValue']], [15, ['stages']], [17, ['radians', 'angleValue', 'waves']], [12, ['manyZeros', 'symmetry']], [22, ['solids']]],

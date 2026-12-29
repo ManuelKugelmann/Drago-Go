@@ -37,3 +37,6 @@ export const FOLDS = [
     { name: 'arrow', turns: [90], why: 'Nur längs durch die Spitze gefaltet passen beide Hälften aufeinander: Das ist 1.' },
     { name: 'heart', turns: [0], why: 'Nur von oben nach unten gefaltet passen beide Hälften aufeinander: Das ist 1.' },
 ];
+
+/** Rows of matches (tasks/plane-drawing.js): how many the first picture has, and how many more each next one. */
+export const STICKS = [{ form: 'squares', first: 4, more: 3 }, { form: 'triangles', first: 3, more: 2 }, { form: 'houses', first: 6, more: 5 }, { form: 'double', first: 7, more: 5 }];

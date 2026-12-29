@@ -39,9 +39,27 @@ function foldsOf(d) {
 const READ = {
     dots(svg, { question }) { const [there, free] = [count(svg, 'class="first"'), count(svg, 'class="none"')]; return question.includes('fehlen') ? free : there; },
     blocks: (svg) => 100 * count(svg, 'class="shape plate"') + 10 * count(svg, 'class="rod"') + count(svg, 'class="cube"'),
-    scale(svg) { // between the numbers that are written, by the place of the pointer
-        const written = [...svg.matchAll(/<text x="([\d.]+)"[^>]*>(\d+)</g)].map(([, x, value]) => [Number(x), Number(value)]), [[x0, a], [x1, b]] = [written[0], written.at(-1)], x = Number(/class="pointer" d="M([\d.]+)/.exec(svg)[1]);
-        return Math.round(a + ((x - x0) / (x1 - x0)) * (b - a));
+    scale(svg) { // from a number that is written there so many strokes on
+        const written = [...svg.matchAll(/<text x="([\d.]+)"[^>]*>(−?\d+(?:,\d+)?)</g)].map(([, x, value]) => [Number(x), Number(value.replace('−', '-').replace(',', '.'))]), [[x0, a], [x1, b]] = [written[0], written.at(-1)], x = Number(/class="pointer" d="M([\d.]+)/.exec(svg)[1]);
+        const strokes = count(/<path d="([^"]+)"/.exec(svg)[1], 'M') - 2, stroke = Math.round(((x - x0) / (x1 - x0)) * strokes);
+        assert.ok(Math.abs(stroke - ((x - x0) / (x1 - x0)) * strokes) < 0.05 && !written.some(([one]) => Math.abs(one - x) < 1), svg);
+        return String(Math.round((a + (stroke * (b - a)) / strokes) * 100) / 100).replace('-', '−').replace('.', ',');
+    },
+    plane(svg, { question }) {
+        const [mark] = /class="mark" d="([^"]+)"/.exec(svg).slice(1), unit = Number(mark.match(/M([\d.]+)/g)[1].slice(1)) - Number(mark.match(/M([\d.]+)/)[1]), middle = [Number(/d="M([\d.]+) [\d.]+V[^"]*m-4/.exec(svg)[1]), Number(/d="M[\d.]+ ([\d.]+)H[^"]*m-6/.exec(svg)[1])];
+        const [cx, cy] = /class="spot" cx="([\d.]+)" cy="([\d.]+)"/.exec(svg).slice(1).map(Number); let [x, y] = [(cx - middle[0]) / unit, (middle[1] - cy) / unit];
+        if (svg.includes('class="mirror" d="M2 ')) { assert.ok(question.includes('x-Achse')); y = -y; } else if (svg.includes('class="mirror"')) { assert.ok(question.includes('y-Achse')); x = -x; } else if (svg.includes('class="origin"')) { assert.ok(question.includes('Ursprung')); [x, y] = [-x, -y]; }
+        return `(${x} | ${y})`.replaceAll('-', '−');
+    },
+    angle(svg) {
+        const [leg, other] = ['leg', 'pointer'].map((name) => angle(new RegExp(`class="${name}" d="([^"]+)"`).exec(svg)[1])), between = Math.abs(leg - other);
+        return `${Math.round(Math.min(between, 360 - between))}°`;
+    },
+    share(svg) { const [blue, rest] = [count(svg, 'class="four"'), count(svg, 'class="shape"')], by = [...Array(blue).keys()].map((n) => n + 1).findLast((n) => blue % n === 0 && (blue + rest) % n === 0); return `${blue / by}/${(blue + rest) / by}`; },
+    sticks(svg, { question }) {
+        const [one, two, three] = [...svg.matchAll(/class="match" d="([^"]+)"/g)].map(([, d]) => { const all = d.split('M').slice(1); assert.equal(new Set(all).size, all.length); return all.length; });
+        assert.equal(two - one, three - two);
+        return question.startsWith('Welcher Term') ? `${two - one}n + ${one - (two - one)}` : one + (Number(/(\d+)\. Bild/.exec(question)[1]) - 1) * (two - one);
     },
     dial(svg, { question }) {
         const [hour, minute] = ['hour', 'minute'].map((name) => angle(new RegExp(`class="${name}" d="([^"]+)"`).exec(svg)[1])), minutes = Math.round(minute / 6) % 60, passed = Math.round((hour - minutes / 2) / 30) % 12;
@@ -86,7 +104,7 @@ test('numbers are typed, names are picked', () => {
     const random = seeded(4);
     for (const { kind, row } of asked) for (let n = 0; n < 200; n++) {
         const task = MATHS_GENERATORS[kind](random, row), entry = entryOf(task);
-        assert.equal(entry === null, /^Wie heißt|Muster|meisten/.test(task.question), task.question);
+        assert.equal(entry === null, /^Wie heißt|Muster|meisten|^Wo |^Welcher /.test(task.question), task.question);
         if (entry) assert.ok(fits({ ...task, entry }, entry.numbers));
     }
 });
@@ -110,11 +128,12 @@ test('no shape is offered a name that is true of it as well', () => {
 
 test('they are asked only where they can be shown, and pairs, rows and dividing stay the most of it', () => {
     const FOCUS = { 1: 0.4, 2: 0.5, 3: 0.5, 4: 0.45 };
-    for (const grade of [1, 2, 3, 4]) {
+    for (const grade of [1, 2, 3, 4, 5, 6, 7, 8]) {
         const random = seeded(grade), without = Array.from({ length: 3000 }, () => newTask({ subject: 'math', grade, random }));
         assert.ok(without.every(({ seen, chapter }) => !seen && !SEEN.has(chapter.split(':')[1])));
         const shown = Array.from({ length: 6000 }, () => newTask({ subject: 'math', grade, random, shown: () => false })), part = shown.filter(({ seen }) => seen).length / shown.length;
         assert.ok(part > (grade > 3 ? 0.01 : 0.04) && part < 0.2, `class ${grade}: ${part}`);
+        if (!FOCUS[grade]) continue;
         const focus = shown.filter(({ chapter, question }) => ['math:numberPairs', 'math:times', 'math:divide'].includes(chapter) || /fehlen bis/.test(question)).length / shown.length;
         assert.ok(focus >= FOCUS[grade], `class ${grade}: ${focus}`);
     }

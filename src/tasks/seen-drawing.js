@@ -1,6 +1,8 @@
 // Draws what a maths task asks about (maths-seen.js says what), in the ink and colours of the figures (figure-drawing.js), as SVG text. Pure. Money is not drawn here: that are the coins of the market (kit/seen.js).
 import { EDGE, at, path, text } from './ink.js';
 import { drawBars, drawFold, drawHalf, drawRow, drawTally } from './pattern-drawing.js';
+import { drawAngle, drawPlane, drawShare, drawSticks } from './plane-drawing.js';
+import { MINUS, decimal } from './notation.js';
 import { bodyAlone } from './solid-drawing.js';
 
 const FIVE = 5; // the gap after five dots, so they are seen without counting
@@ -39,10 +41,10 @@ function drawBlocks({ hundreds, tens, ones, turned }) {
 }
 
 const LONG = 240, SIDE = 18, LINE = 40;
-function drawScale({ from, step, strokes, named, at: value }) {
+function drawScale({ from, step, strokes, named, at: value, hundredths }) {
     const place = (one) => SIDE + ((one - from) / step / strokes) * (LONG - 2 * SIDE), x = at(place(value)), marks = Array.from({ length: strokes + 1 }, (_, n) => from + n * step);
     const ticks = marks.map((one) => { const high = named.includes(one) ? 8 : 5; return `M${at(place(one))} ${LINE - high}v${2 * high}`; }).join('');
-    return [LONG, LINE + 24, path(`M4 ${LINE}H${LONG - 4}${ticks}`) + named.map((one) => text(place(one), LINE + 22, one)).join('') + path(`M${x} 4V${LINE - 9}m-6 -7l6 7l6 -7`, 'pointer')];
+    return [LONG, LINE + 24, path(`M4 ${LINE}H${LONG - 4}${ticks}`) + named.map((one) => text(place(one), LINE + 22, (one < 0 ? MINUS : '') + (hundredths ? decimal(Math.abs(one)) : Math.abs(one)))).join('') + path(`M${x} 4V${LINE - 9}m-6 -7l6 7l6 -7`, 'pointer')];
 }
 
 const DIAL = 60, RIM = 56; // px: the middle of the clock, and how far its rim is from there
@@ -71,7 +73,7 @@ function drawShape({ name, turn }) {
 }
 const drawCorners = ({ points }) => [WIDE, HIGH, path(outline(middled(points.map(([x, y]) => [x * 52, y * 42]))), 'shape')];
 
-const DRAW = { dots: drawDots, blocks: drawBlocks, scale: drawScale, dial: drawDial, shape: drawShape, corners: drawCorners, tally: drawTally, bars: drawBars, row: drawRow, half: drawHalf, fold: drawFold };
+const DRAW = { dots: drawDots, blocks: drawBlocks, scale: drawScale, dial: drawDial, shape: drawShape, corners: drawCorners, tally: drawTally, bars: drawBars, row: drawRow, half: drawHalf, fold: drawFold, plane: drawPlane, angle: drawAngle, share: drawShare, sticks: drawSticks };
 /** solved: as it is seen with the answer (pattern-drawing.js). -> it as SVG text; its height on the page comes from `--high`, what it would take in its own size */
 export function drawnSeen(seen, solved = false) {
     const [wide, high, inside] = DRAW[seen.kind]({ ...seen, solved });
