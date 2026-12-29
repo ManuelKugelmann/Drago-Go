@@ -13,5 +13,6 @@
 .ways-place:nth-of-type(2)::before { animation-delay: -1.2s; }
 .ways-place:nth-of-type(3)::before { animation-delay: -2.4s; }
 .ways-place:is(:hover, :focus-visible)::before { animation: none; opacity: 1; }
+@media (max-width: 300px) { .ways-place > span { font-size: 14.5px; } } /* "Karrenweg" and "Bahnhof" stand side by side */
 @keyframes ways-glow { from { opacity: 0.25; } to { opacity: 0.85; } }
 @media (prefers-reduced-motion: reduce) { .ways-place::before { animation: none; opacity: 0.6; } }
