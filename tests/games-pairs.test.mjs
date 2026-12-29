@@ -155,7 +155,7 @@ test('words that cannot be read on a card are left off, and the columns are know
 test('a board asks about few words whether they fit: that is measured on the page and takes long', () => {
     for (const subject of ['german', 'english', 'italian']) {
         for (const grade of [1, 3, 5, 6, 8, 10]) {
-            for (const [fits, most] of [[() => true, 40], [(word) => word.length <= 7, 200]]) { // half of the words are longer than that
+            for (const [fits, most] of [[() => true, 40], [(word) => word.length % 2 === 0, 150]]) { // about every other word does not fit, however long the lists get
                 const random = seeded(grade * 5 + subject.length);
                 for (let round = 0; round < 30; round++) {
                     let asked = 0;
