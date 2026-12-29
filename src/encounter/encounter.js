@@ -200,7 +200,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         // ---------- what it does ----------
 
         const turn = (facing) => live?.set({ facing }), views = RIGGED.includes(dragon.species); // without pictures from the front and from behind it turns at once
-        const heads = solidOf(dragon) ? (way) => live?.set({ way }) : null; // a kind with a 3D form faces the way it goes by itself, the short way round (dragons/canvas.js: options.way)
+        // a kind with a 3D form faces the way it goes by itself, the short way round (dragons/canvas.js: options.way); leaving ends a walk, too: nothing is told to a dragon that is gone
+        const heads = solidOf(dragon) ? (way) => { if (!closed) live?.set({ way }); } : null;
         // It goes its way, says its line and wishes for something again. In a flat place it is simply there.
         async function follow({ state: then, way, line: key }) {
             const mine = ++run, over = () => closed || mine !== run; // a later turn of events takes over
