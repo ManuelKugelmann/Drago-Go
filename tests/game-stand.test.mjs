@@ -19,6 +19,11 @@ test('where the room is low it is smaller, but never tiny: then there is none', 
     assert.equal(standOf(box(0, 180, 412, 100), { x: 0.5, high: 200 }, words, room), null);
 });
 
+test('in a taller picture it is taller by as much, if a share of it is given', () => {
+    const at = { x: 0.2, y: 0.55, high: 150, part: 0.2 }, phone = standOf(box(0, 100, 412, 600), at, words, room), tablet = standOf(box(0, 100, 412, 1000), at, words, { ...room, bottom: 1200 });
+    assert.ok(Math.abs(tallOf(phone) - 150) < 0.01 && Math.abs(tallOf(tablet) - 200) < 0.01);
+});
+
 test('a hatchling is not shown tiny, and an old one no taller than its room', () => {
     const wall = box(0, 240, 412, 100), small = standOf(wall, { x: 0.5, high: 120 }, words, room, 0.4), large = standOf(wall, { x: 0.5, high: 150 }, words, room, 1.2);
     assert.ok(Math.abs(tallOf(small, 0.4) - LEAST) < 0.01 && Math.abs(feetOf(small) - 240) < 0.01);
