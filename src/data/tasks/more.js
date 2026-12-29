@@ -24,7 +24,12 @@ export const MORE = {
         Ball: Balls, Baller; Bild: Bilden, Bildes; Kleid: Kleiden, Kleides; Lied: Lieds, Liedes; Wort: Worts, Wörts; Glas: Glasen, Glaser; Blatt: Blatts, Blatten;
         Wald: Walds, Walden; Mann: Manns, Mannes; Frau: Fraus, Fräuer; Uhr: Uhrs, Uhrer; Tasche: Tasches, Täscher; Lampe: Lampes, Lämper; Frosch: Froschs, Froschen;
         Fluss: Flusses, Flussen; Stadt: Stadts, Stadter; Zug: Zugs, Zugen; Kuh: Kuhs, Küher; Bett: Betts, Bettes; Auge: Auges, Äuger; Ohr: Ohrs, Ohrer; Hemd: Hemds, Hemdes;
-        Schaf: Schafs, Schafes; Brief: Briefes, Brieve; Pferd: Pferds, Pferdes; Berg: Berger, Berges; Sofa: Sofaen, Sofer; Oma: Omaen, Omer; Kino: Kinoen, Kiner`),
+        Schaf: Schafs, Schafes; Brief: Briefes, Brieve; Pferd: Pferds, Pferdes; Berg: Berger, Berges; Sofa: Sofaen, Sofer; Oma: Omaen, Omer; Kino: Kinoen, Kiner;
+        Wolke: Wolkes, Wölke; Tasse: Tasses, Tässe; Stein: Stäine, Steinse; Wolf: Wolfs, Wolfen; Fuchs: Fuchsen, Fuchser; Korb: Korbs, Korben; Topf: Töpfs, Topfer; Kopf: Kopfs, Kopfer; Turm: Turms, Turmen;
+        Dorf: Dorfs, Dorfer; Schloss: Schlossen, Schlosses; Rad: Rads, Raden; Bär: Bärs, Bärene; Löwe: Löwene, Lowen; Nase: Nases, Näse; Gans: Gansen, Ganser; Nuss: Nussen, Nusser; Bus: Buser, Büse;
+        Ente: Änten, Entene; Insel: Inseler, Insels; Gabel: Gabels, Gabeler; Löffel: Löffeler, Loffel; Mutter: Müttes, Muttere; Vater: Vatere, Vateren; Bruder: Brudere, Bruderen; Schwester: Schwestre, Schwesteren; Garten: Gartene, Gärter;
+        Zelt: Zeltse, Zeltens; Boot: Boots, Bootes; Baby: Babyen, Babyer; Zebra: Zebraen, Zebrer; Tür: Turen, Türene; Straße: Straßes, Sträße; Schule: Schules, Schüle; Freund: Freundes, Fründe; Arzt: Arzts, Arzten;
+        Traum: Traums, Traumer; Floh: Flohs, Flohen; Schwein: Schweinse, Schweines`),
     opposite: words(`groß: rund, neu; heiß: hart, süß; hell: grau, weiß; laut: leer, müde; schnell: weit, hoch; alt: klug, groß; voll: rund, satt; nass: sauber, glatt;
         hart: rund, neu; schwer: groß, rund; lang: dick, hoch; dick: lang, rund; früh: heute, immer; oben: links, vorne; links: oben, hinten; innen: links, hinten;
         Tag: Morgen, Stunde; Anfang: Weg, Teil; Freund: Vater, Gast; Sommer: Urlaub, Wärme; fragen: lachen, malen; kommen: sitzen, rennen; lachen: reden, tanzen;
@@ -54,6 +59,17 @@ export const MORE = {
         ['Mia ___ mit dem Hund. (reden)', 'rede', 'redest'], ['Oma ___ es schon. (wissen)', 'wissen', 'wisse'], ['Wir ___ die Antwort. (wissen)', 'weißt', 'wisse'],
         ['Ich ___ Durst. (haben)', 'haben', 'habt'], ['Ihr ___ zwei Katzen. (haben)', 'habe', 'hast'], ['Wir ___ in der Schule. (sein)', 'sein', 'ist'],
         ['Die Blume ___ schön. (sein)', 'bin', 'seid'],
+        ['Ich ___ den Tisch. (decken)', 'decken', 'decket'], ['Ich ___ einen Brief. (bekommen)', 'bekommen', 'bekommet'], ['Du ___ ein Lied. (singen)', 'singe', 'sing'],
+        ['Du ___ auf den Berg. (steigen)', 'steige', 'steig'], ['Du ___ über den Witz. (lachen)', 'lache', 'lach'], ['Er ___ ein Spiel. (spielen)', 'spiele', 'spiel'],
+        ['Die Katze ___ die Milch. (trinken)', 'trinke', 'trink'], ['Das Baby ___ laut. (weinen)', 'weine', 'wein'], ['Wir ___ einen Kuchen. (backen)', 'backe', 'back'],
+        ['Die Drachen ___ im Kreis. (fliegen)', 'fliege', 'flieg'], ['Opa und Oma ___ Karten. (spielen)', 'spiele', 'spiel'], ['Ihr ___ ein Eis. (essen)', 'esse', 'iss'],
+        ['Ihr ___ ein Buch. (lesen)', 'lese', 'lies'], ['Ihr ___ mit dem Bus. (fahren)', 'fahre', 'fahr'], ['Du ___ den Bus. (sehen)', 'sehe', 'sehen'],
+        ['Du ___ mir das Salz. (geben)', 'gebe', 'geben'], ['Du ___ den Satz. (lesen)', 'lese', 'les'], ['Das Glas ___ auf den Boden. (fallen)', 'falle', 'fällst'],
+        ['Du ___ sehr lange. (schlafen)', 'schlafe', 'schlafen'], ['Der Bus ___ hier. (halten)', 'halte', 'hältst'], ['Du ___ zu schnell. (fahren)', 'fahre', 'fahren'],
+        ['Du ___ sehr weit. (reisen)', 'reise', 'reis'], ['Du ___ die Schuhe. (putzen)', 'putze', 'putz'], ['Du ___ auf den Bus. (warten)', 'warte', 'warten'],
+        ['Der Drache ___ ein Schloss. (finden)', 'finde', 'findest'], ['Er ___ nach dem Weg. (fragen)', 'frage', 'fragst'], ['Lena ___ ihre Tante. (besuchen)', 'besuche', 'besuch'],
+        ['Du ___ recht. (haben)', 'habe', 'haben'], ['Die Kinder ___ Ferien. (haben)', 'habe', 'hast'], ['Meine Schuhe ___ nass. (sein)', 'bin', 'sein'],
+        ['Ich ___ den Weg. (wissen)', 'wissen', 'wisst'],
     ]),
     verbForm: rows([
         ['Gestern ___ ich nach Hause.', 'gingte', 'gehe'], ['Gestern ___ er ein Lied.', 'sangte', 'singt'], ['Gestern ___ wir Kuchen.', 'essen', 'asen'],
