@@ -4,6 +4,7 @@ import { RACE_LANDS } from '../../data/raceLands.js';
 import { SPECIES } from '../../data/dragons.js';
 import { shuffled } from '../../tasks/chance.js';
 import { sharpnessOf } from '../zoom.js';
+import { blend } from '../../map/three/sunlit.js';
 import { hourOfPlace, inHour, placeOfLand } from '../hour.js';
 import { lightOf } from '../../encounter/light.js';
 import { forQuickEyes, hexInHour } from '../hour-colour.js';
@@ -84,7 +85,7 @@ function lightEffects(effects, light, haze) {
 
 /**
  * Loads the pictures and paints what is painted once. quality: 1, or less where the flight was too slow before (EASED for every step it went down, LEAST at the least).
- * time: 'day', 'dusk' or 'night': land and sky lie in the light this land has at that hour as a meeting place (snow, sand and lava have nights of their own);
+ * time: of the shell, between day, dusk and night: land and sky lie in the light this land has at that hour as a meeting place (snow, sand and lava have nights of their own);
  * gates and boards stay bright, the dragons lie half in that light, the child's own less than the others. counts: how many arches each gate of the flight has (the answers of its question).
  */
 export async function createScene(friend, random, quality = 1, time = 'day', counts = [3]) {
@@ -100,10 +101,10 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
     const [levels, grown, trees] = await coming, painting = await far, land = { ...home, haze: await light };
     await breather();
     const haze = hexInHour(land.haze, hour), plants = lightPlants(grown, hour); // haze: what the far ground fades into in every picture
-    const surface = createSurface(lightGround(levels, hour), haze, home.leafy && home.sheets && quality > SMOOTH ? prepareDapples(DAPPLED[time] ?? 1) : null);
+    const surface = createSurface(lightGround(levels, hour), haze, home.leafy && home.sheets && quality > SMOOTH ? prepareDapples(blend(time, (name) => DAPPLED[name])) : null);
     if (surface) for (const { canvas } of levels) canvas.width = 0; // the graphics card has them now: 11 MB
     await breather();
-    const dragonLight = time === 'day' ? {} : { own: lightOf(place, time).things, others: lightOf(place, time).mates };
+    const dragonLight = blend(time, (name) => (name === 'day' ? { own: null, others: null } : { own: lightOf(place, name).things, others: lightOf(place, name).mates }));
     const veiled = { ...land, haze }, arches = new Map(); // a far gate fades into the haze of the hour
     for (const count of new Set(counts)) { arches.set(count, prepareGate(veiled, GATE_PIXELS, count)); await breather(); }
     return {

@@ -7,7 +7,7 @@ import { SCENES } from '../data/scenes.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { speaks } from '../kit/speaks.js';
-import { daytime } from '../map/life.js';
+import { nameOf } from '../map/three/sunlit.js';
 import { element } from './element.js';
 import { createFlier } from './flier.js';
 import { createHide, groundOf } from './hide.js';
@@ -30,12 +30,11 @@ function image(className, art) {
     return node;
 }
 
-/** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. -> { root, place(layout, width, height), wake(), rest(), destroy() } */
+/** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. -> { root, light(dark: of darkNow()), place(layout, width, height), wake(), rest(), destroy() } */
 export function createScene(page, onDragon) {
     const { category } = page, { likes, shade, pale, stone, rock, across, lives } = BOOK_LANDS[category], { art } = SCENES[category], hides = PLACES[category].hides;
     const root = element('section', 'book-land'), picture = element('div', 'book-painting');
     root.setAttribute('aria-label', page.name);
-    inLandLight(root, category);
     const sign = element('button', 'book-sign leaf-title', page.name);
     root.append(picture, sign);
     const dressed = dress(root, page);
@@ -57,12 +56,14 @@ export function createScene(page, onDragon) {
     }
 
     // The painting for this window: only the one that is needed is loaded.
-    let hung = null, painted = null;
+    let hung = null, painted = null, dark = 0, onPale = false;
+    const write = () => root.classList.toggle('book-pale', onPale && nameOf(dark) !== 'night'); // how the names are written (book.css)
     function hang({ art: layers, shade, pale }) {
         if (hung === layers[0]) return;
         hung = layers[0];
         if (shade) root.style.setProperty('--shade', shade); else root.style.removeProperty('--shade');
-        root.classList.toggle('book-pale', Boolean(pale) && daytime(new Date().getHours()) !== 'night'); // how the names are written (book.css)
+        onPale = Boolean(pale);
+        write();
         picture.style.setProperty('--art', layers.map(artUrl).join(', '));
         painted = page.entries.every(({ known }) => known) ? null : groundOf(layers.at(-1));
     }
@@ -115,6 +116,7 @@ export function createScene(page, onDragon) {
 
     return {
         root,
+        light(now) { dark = now; inLandLight(root, category, dark); write(); },
         /** layout: from leafLayout(), for a screen of so many px. Dragons are painted when they first have a place. */
         place(layout, screenWide, screenHigh) {
             const { picture: { left, top, width, height, across: broad }, sign: board, places } = layout;

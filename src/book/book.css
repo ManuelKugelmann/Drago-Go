@@ -29,6 +29,7 @@
     font: 700 14px/1.35 var(--lettering);
     text-shadow: var(--breath);
     white-space: nowrap;
+    transition: color 2s, text-shadow 2s; /* while it gets dark: book-pale */
 }
 .book-land.book-pale .book-name { color: #3a2313; text-shadow: 0 0 2px #fff4dc, 0 0 2px #fff4dc, 0 0 4px #fff4dc, 0 0 8px rgb(255 244 220 / 0.85); } /* on snow and clouds bright letters would be lost */
 @media (min-width: 700px) and (min-height: 700px) { .book-name { font-size: 18px; } }

@@ -11,7 +11,7 @@ import { drawThing } from './things.js';
 
 const FLAT = new Set(['bridge']); // lies on the ground: the dragon is always drawn over it
 
-/** time: of daytime() in map/life.js. art: the painted pictures that have loaded (name -> picture, see art.js); the rest is drawn in code. */
+/** time: of timeNow() in sunset.js. art: the painted pictures that have loaded (name -> picture, see art.js); the rest is drawn in code. */
 export function createScene(island, picture, time, art = new Map()) {
     // everything that is drawn over the ground, back to front: what lies flat first, then row by row
     const pieces = [...standingOf(island).map((tile) => ({ ...tile, standing: true })), ...island.things]

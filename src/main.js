@@ -11,7 +11,7 @@ import { greeter } from './greeter.js';
 import { makeLasting } from './storage/lasting.js';
 import { getPlayers, sayTo } from './storage/players.js';
 import { currentName } from './storage/players-value.js';
-import { daytime } from './map/life.js';
+import { timeNow } from './sunset.js';
 import { startQuests } from './quests/watch.js';
 import './hatch/keeper.js';
 import { pictures } from './kit/appear.js';
@@ -77,7 +77,7 @@ app.innerHTML = `
 `;
 
 // The picture on the start screen follows season and time of day, like the light on the map. &season=winter (spring, summer, autumn): that one.
-const painted = HILLS[seasonNow()][daytime(new Date().getHours())];
+const painted = HILLS[seasonNow()][timeNow()];
 let hill = null;
 app.querySelector('.start').dataset.season = painted.season;
 // both layers at once: a soft glimpse of them stands there until they have come (scripts/glimpse.py)

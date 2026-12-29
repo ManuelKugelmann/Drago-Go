@@ -11,7 +11,7 @@ const SUNNY = 0.9;
 /** 0..1, another one for every question. */
 const chance = (seed, question) => hash(seed, question) / 2 ** 32;
 
-/** What the sky has to offer: 'rain', 'rainbow', 'night'. time: daytime() (life.js) */
+/** What the sky has to offer: 'rain', 'rainbow', 'night'. time: timeNow() (sunset.js) */
 export function skyMoods(time, weather) {
     const rain = weather.rain > 0;
     return [rain && 'rain', rain && time === 'day' && weather.clouds < SUNNY && 'rainbow', time !== 'day' && 'night'].filter(Boolean);

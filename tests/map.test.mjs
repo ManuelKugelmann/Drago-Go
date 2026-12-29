@@ -187,16 +187,6 @@ test('berries: a bush has 3 to 5, one for every task, the same within one rest p
 
 import { cleanRing, roofMesh } from '../src/map/skeletonRoof.js';
 
-import { daytime } from '../src/map/life.js';
-
-test('life: the light follows the time of day', () => {
-    assert.equal(daytime(12), 'day');
-    assert.equal(daytime(19), 'dusk');
-    assert.equal(daytime(6), 'dusk');
-    assert.equal(daytime(23), 'night');
-    assert.equal(daytime(3), 'night');
-});
-
 const RECT = [[0, 0], [12, 0], [12, 8], [0, 8], [0, 0]];
 const L_SHAPE = [[0, 0], [12, 0], [12, 6], [6, 6], [6, 14], [0, 14], [0, 0]];
 const areaOf = (tri) => {

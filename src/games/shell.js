@@ -1,6 +1,6 @@
 // The frame around every mini-game: the dragon, what it says, the way out and the end of a round.
 // A game screen exports start(stage, { friend, grade, random, fresh, say, glad, finish, memory, time, hour }):
-//   time: 'day', 'dusk' or 'night'; hour: the light of that time for a game that paints its own scenery (hour.js), null by day;
+//   time: how dark it is, 0 day .. 1 dusk .. 2 night (sunset.js); hour: the light of that time for a game that paints its own scenery (hour.js), null by day;
 //   onDragon: the same for a dragon that stands in it (placeDragon in standing.js).
 //   it draws itself into `stage`, tells the child things with say(text) (or say([long, shorter, …]): the first wording that fits the bubble in readable writing) and ends the round with
 //   finish(won, text?). A game whose place takes a moment to be painted returns a promise that is through with its first real
@@ -30,7 +30,7 @@
 // Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
 import { LEG } from '../data/legs.js';
 import { SCENES } from '../data/scenes.js';
-import { daytime } from '../map/life.js';
+import { darkNow } from '../sunset.js';
 import { hourOf, hourOnDragon, lightGame, placeOfGame } from './hour.js';
 import { snowLies } from './in-snow.js';
 import { hangPainting } from './place.js';
@@ -65,7 +65,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         frame.dataset.game = game.id; // how much of it are tasks (src/between.js)
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
         const art = (options.homeLand && SCENES[friend.category]?.art) || game.art;
-        const time = daytime(new Date().getHours()), white = snowLies({ ...game, art });
+        const time = darkNow(), white = snowLies({ ...game, art });
         const around = placeOfGame({ ...game, art }, time), onDragon = hourOnDragon({ ...game, art, white }, time); // the colours the picture throws back on the dragons before it, and the light of the hour on them
         lightGame(overlay, { ...game, art, white }, time);
         frame.setAttribute('role', 'dialog');

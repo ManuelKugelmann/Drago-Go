@@ -15,7 +15,7 @@ import { gripPicture } from '../kit/grip.js';
 import { speaks } from '../kit/speaks.js';
 import { cameraBetween, gripped, pointAt, within } from '../kit/pan.js';
 import { createLoop } from '../loop.js';
-import { daytime } from '../map/life.js';
+import { timeNow } from '../sunset.js';
 import { loadPictures } from './art.js';
 import { LIVING, createWalker } from './deep/walker.js';
 import { thrownBack } from './light.js';
@@ -65,7 +65,7 @@ function about(place) {
  */
 export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }) {
     return new Promise((done) => {
-        const { spots, s } = islandNow(places, map, at), time = daytime(new Date().getHours());
+        const { spots, s } = islandNow(places, map, at), time = timeNow();
         const root = element('div', 'adventure chooser');
         root.setAttribute('role', 'dialog');
         root.setAttribute('aria-modal', 'true');
@@ -350,7 +350,7 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
             done({ id, close });
         }
         asSignpost(root.querySelector('.adventure-close'));
-        lightSigns(root, daytime(new Date().getHours()));
+        lightSigns(root, timeNow());
         root.querySelector('.adventure-close').addEventListener('click', () => leave(null));
 
         document.body.append(root);

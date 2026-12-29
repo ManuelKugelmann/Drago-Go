@@ -9,6 +9,7 @@ import { createCorner } from '../kit/corner.js';
 import { flip } from '../page-turn.js';
 import { asSignpost } from '../signpost.js';
 import { load } from '../storage/storage.js';
+import { inSunlight } from '../sunset.js';
 import { element } from './element.js';
 import { inLandLight } from './hour.js';
 import { leafLayout } from './leaf/layout.js';
@@ -37,7 +38,15 @@ export async function openBook() {
         sheet.append(lands, corner.node, ways);
         screen.append(back, sheet);
         asSignpost(back);
-        lampLight(screen);
+        let dark = 0;
+        function light(now) {
+            dark = now;
+            lampLight(screen, dark);
+            if (!scene) return;
+            scene.light(dark);
+            inLandLight(screen, pages[at].category, dark); // the ways, the way out and a dragon that comes near
+        }
+        const unlight = inSunlight(light);
 
         const wrap = (n) => (n + pages.length) % pages.length;
         function drawWays() {
@@ -72,7 +81,7 @@ export async function openBook() {
                 bringNear(screen, sheet, entry, crystals, () => { scene.wake(); spot.focus(); });
             });
             lands.append(scene.root);
-            inLandLight(screen, pages[at].category); // the ways, the way out and a dragon that comes near
+            light(dark);
             place();
             scene.wake();
             if (!old) return;
@@ -102,6 +111,7 @@ export async function openBook() {
 
         const resizer = new ResizeObserver(() => { if (screen.clientWidth) place(); });
         back.addEventListener('click', () => {
+            unlight();
             resizer.disconnect();
             document.removeEventListener('keydown', onKey);
             scene.destroy();

@@ -95,6 +95,7 @@ src/sound.js            code-made tunes for game events (data in src/data/tunes.
 src/dev/                pages for developing: ?games lists every mini-game and adventure place, ?dragons every dragon side by side, ?questions every question with its answers
 src/style.css           global style + colour tokens
 src/events.js           tiny event bus between modules
+src/sunset.js           how dark it is just now, by the sun over the middle of Bavaria (map/three/sunlit.js, pure: 0 day .. 1 dusk .. 2 night, and blend(), which mixes what is written for the three): every picture takes its light from there; what goes by the clock, as bedtime and market hours, does not
 src/fidelity.js         how much this device can show, in four steps; map, scenes and every game find their own
 src/loop.js             a loop of pictures that sleeps while another screen covers it: every requestAnimationFrame costs the whole page, even if nothing is drawn
 src/device.js           screen and graphics chip in two lines, for an adult who passes on how smoothly the game runs
@@ -176,7 +177,7 @@ tests/                  node --test
 
 ```bash
 npm ci
-npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &season=winter|spring|summer|autumn for another start hill, &detail=0..3 for a step of detail, &still for an adventure place whose painting lies still, as slow devices see it, &slant for one at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions)
+npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &dark=0..2 for day, dusk, night and all between them, &season=winter|spring|summer|autumn for another start hill, &detail=0..3 for a step of detail, &still for an adventure place whose painting lies still, as slow devices see it, &slant for one at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions)
 npm test
 npm run build      # -> dist/
 npm run preview    # serves dist/ on :8080 (real service worker)

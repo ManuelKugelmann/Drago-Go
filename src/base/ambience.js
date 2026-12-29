@@ -1,9 +1,7 @@
 // The small life of the home: the time of day, and rest while nobody looks.
 import { LIGHTS } from '../data/light.js';
-import { daytime } from '../map/life.js';
 
-/** 'day', 'dusk' or 'night', right now. */
-export const timeOfDay = () => daytime(new Date().getHours());
+export { timeNow as timeOfDay } from '../sunset.js';
 
 /** The light of the hour as a colour for the style sheets, to multiply a painted place with. */
 export const hourColour = (time) => `rgb(${LIGHTS[time].place.slice(0, 3).map((part) => Math.round(part * 255)).join(' ')})`;

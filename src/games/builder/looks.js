@@ -2,6 +2,7 @@
 // behind it on foot, smaller. All look right, in the light their land has at this hour; none has a shadow, the site lays one on its ground.
 import { dragonStripSteps, tallOf } from '../../dragons/canvas.js';
 import { lightOf } from '../../encounter/light.js';
+import { blend } from '../../map/three/sunlit.js';
 import { hourOfPlace, inHour, placeOfLand } from '../hour.js';
 import { zoomOf } from '../zoom.js';
 import { SMALLER } from './company.js';
@@ -18,7 +19,7 @@ export function createLooks({ friend, others, time, canvas }) {
 
     // The light is laid on the moving pictures once, when the last of them is painted.
     function lit(strip) {
-        const light = hourOfPlace(place, time) && lightOf(place, time).dragon;
+        const light = hourOfPlace(place, time) && blend(time, (name) => lightOf(place, name).dragon);
         if (!light) return strip;
         const own = Object.create(strip);
         own.next = () => {

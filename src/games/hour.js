@@ -1,14 +1,17 @@
 // The light of the hour on the picture behind a game: the same as on the painted places (data/light.js). What lies on it, stones, boards and signs,
 // stays as bright as it is read best. A game inside (a room, a cave, the page of a book) has its own light at every hour.
+// time is everywhere 'day', 'dusk' or 'night', or a number between them (darkNow() in sunset.js); a game keeps the light it began with.
 import './hour.css';
 import { LIGHTS, NIGHTS } from '../data/light.js';
 import { SURROUNDINGS } from '../data/surroundings.js';
 import { lightOf } from '../encounter/light.js';
 import { winterLight } from '../kit/winter.js';
+import { blend } from '../map/three/sunlit.js';
 import { lightSigns } from '../signpost.js';
 
-/** game: of games.js; white: snow lies on its picture (snowLies in in-snow.js), and golden light would make sand of it. time: 'day', 'dusk' or 'night'. -> what its picture is multiplied with, [r, g, b, faded], or null where it stays as painted. Pure. */
-export function hourOf({ art, inside, sky, white }, time) {
+/** game: of games.js; white: snow lies on its picture (snowLies in in-snow.js), and golden light would make sand of it. -> what its picture is multiplied with, [r, g, b, faded], or null where it stays as painted. Pure. */
+export const hourOf = (game, time) => blend(time, (name) => lightBehind(game, name));
+function lightBehind({ art, inside, sky, white }, time) {
     if (!art || inside || time === 'day') return null;
     if (white) return winterLight(time).place;
     const place = art.match(/^encounter-(\w+)$/)?.[1];
@@ -19,15 +22,16 @@ export function hourOf({ art, inside, sky, white }, time) {
 const EASED = 0.5; // so much of the night is taken off a dragon in a game: it is small there, and a dark one has to be found, and its face read
 
 /** The light on a dragon that stands in that picture: [r, g, b] or [r, g, b, faded], by night brighter than at a meeting; null wherever the picture stays as painted. */
-export function hourOnDragon(game, time) {
-    if (!hourOf(game, time)) return null;
+export const hourOnDragon = (game, time) => blend(time, (name) => lightBefore(game, name));
+function lightBefore(game, time) {
+    if (!lightBehind(game, time)) return null;
     const place = game.art.match(/^encounter-(\w+)$/)?.[1], light = (game.white ? winterLight(time) : place ? lightOf(place, time) : LIGHTS[time]).dragon;
     return time === 'night' ? light.map((part, i) => (i < 3 ? part + (1 - part) * EASED : part * (1 - EASED))) : light;
 }
 
 /** What that picture throws back on it: { name, much } for options.place of mountDragon, or null for a picture nobody has looked at (scripts/find-surroundings.py). Pure. */
 export function placeOfGame({ art = '', inside }, time) {
-    const name = art.replace(/^(deep\/|encounter-)|-behind$/g, ''), much = inside ? 1 : /^encounter-/.test(art) ? lightOf(name, time).thrown : LIGHTS[time].thrown;
+    const name = art.replace(/^(deep\/|encounter-)|-behind$/g, ''), much = inside ? 1 : blend(time, (hour) => (/^encounter-/.test(art) ? lightOf(name, hour) : LIGHTS[hour]).thrown);
     return SURROUNDINGS[name] ? { name, much } : null;
 }
 
