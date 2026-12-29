@@ -1,0 +1,1 @@
+import{yo as e}from"./index-BStQfnEN.js";var t=e,n=()=>t;function r(e){t=e}var i=()=>e;export{n,r,i as t};
