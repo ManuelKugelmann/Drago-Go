@@ -168,12 +168,24 @@ export const COMMAS = [
 
 export const CLAUSE_NAMES = ['Relativsatz', 'Temporalsatz', 'Kausalsatz', 'Finalsatz', 'Konditionalsatz', 'Konzessivsatz'];
 export const CLAUSES = [
-    ...sorted('Kausalsatz', ['…, weil es regnet.', '…, da er krank ist.', '…, weil sie müde war.', '…, da der Bus ausfiel.', '…, weil ich dich mag.', '…, da es schon spät ist.', '…, weil niemand fragte.', '…, da die Tür klemmte.', '…, weil wir gewonnen haben.']),
-    ...sorted('Temporalsatz', ['…, als die Sonne aufging.', '…, nachdem er gegessen hatte.', '…, bevor du gehst.', '…, während sie schlief.', '…, sobald es klingelt.', '…, bis der Zug kommt.', '…, seit er hier wohnt.', '…, ehe es dunkel wird.', '…, als das Licht ausging.']),
-    ...sorted('Finalsatz', ['…, damit du es verstehst.', '…, damit niemand friert.', '…, damit wir pünktlich sind.', '…, damit der Hund Platz hat.', '…, damit es alle hören.', '…, damit sie gewinnen.', '…, damit nichts kaputtgeht.', '…, um Zeit zu sparen.', '…, um fit zu bleiben.']),
-    ...sorted('Relativsatz', ['Der Hund, der dort bellt, …', 'Das Buch, das ich lese, …', 'Die Frau, die uns half, …', 'Das Haus, in dem er wohnt, …', 'Der Ball, den du suchst, …', 'Die Kinder, die draußen spielen, …', 'Der Weg, der zum See führt, …', 'Die Tasche, die dort steht, …', 'Das Lied, das alle kennen, …']),
-    ...sorted('Konditionalsatz', ['…, falls es morgen schneit.', '…, falls du Zeit hast.', '…, falls du mir hilfst.', '…, falls der Zug ausfällt.', '…, sofern es nicht regnet.', '…, falls ich gewinne.', '…, sofern alle zustimmen.', '…, falls niemand kommt.', '…, sofern das Eis hält.'], 7),
-    ...sorted('Konzessivsatz', ['…, obwohl es regnet.', '…, obwohl er müde war.', '…, obgleich sie wenig Zeit hat.', '…, auch wenn es schwer ist.', '…, obwohl ich gelernt habe.', '…, obgleich es spät war.', '…, obwohl niemand half.', '…, obwohl der Weg weit ist.'], 7),
+    ...sorted('Kausalsatz', ['…, weil es regnet.', '…, da er krank ist.', '…, weil sie müde war.', '…, da der Bus ausfiel.', '…, weil ich dich mag.', '…, da es schon spät ist.', '…, weil niemand fragte.', '…, da die Tür klemmte.', '…, weil wir gewonnen haben.',
+        '…, weil das Buch spannend ist.', '…, da wir Ferien haben.', '…, weil der Akku leer war.', '…, da alle Plätze besetzt sind.', '…, weil er sich freute.',
+        '…, da es geschneit hat.']),
+    ...sorted('Temporalsatz', ['…, als die Sonne aufging.', '…, nachdem er gegessen hatte.', '…, bevor du gehst.', '…, während sie schlief.', '…, sobald es klingelt.', '…, bis der Zug kommt.', '…, seit er hier wohnt.', '…, ehe es dunkel wird.', '…, als das Licht ausging.',
+        '…, nachdem alle da waren.', '…, sobald der Kuchen fertig ist.', '…, bevor es klingelt.', '…, als wir klein waren.', '…, während das Wasser kocht.',
+        '…, bis alle satt sind.']),
+    ...sorted('Finalsatz', ['…, damit du es verstehst.', '…, damit niemand friert.', '…, damit wir pünktlich sind.', '…, damit der Hund Platz hat.', '…, damit es alle hören.', '…, damit sie gewinnen.', '…, damit nichts kaputtgeht.', '…, um Zeit zu sparen.', '…, um fit zu bleiben.',
+        '…, damit du gut schläfst.', '…, damit das Eis nicht schmilzt.', '…, um Strom zu sparen.', '…, damit keiner zu kurz kommt.', '…, um den Bus zu erreichen.',
+        '…, um besser zu sehen.']),
+    ...sorted('Relativsatz', ['Der Hund, der dort bellt, …', 'Das Buch, das ich lese, …', 'Die Frau, die uns half, …', 'Das Haus, in dem er wohnt, …', 'Der Ball, den du suchst, …', 'Die Kinder, die draußen spielen, …', 'Der Weg, der zum See führt, …', 'Die Tasche, die dort steht, …', 'Das Lied, das alle kennen, …',
+        'Der Drache, der gern liest, …', 'Das Rad, das im Hof steht, …', 'Die Stadt, in der wir leben, …', 'Der Freund, dem ich schreibe, …', 'Die Aufgabe, die ich löste, …',
+        'Das Kind, dessen Ball fehlt, …']),
+    ...sorted('Konditionalsatz', ['…, falls es morgen schneit.', '…, falls du Zeit hast.', '…, falls du mir hilfst.', '…, falls der Zug ausfällt.', '…, sofern es nicht regnet.', '…, falls ich gewinne.', '…, sofern alle zustimmen.', '…, falls niemand kommt.', '…, sofern das Eis hält.',
+        '…, falls ihr Hunger habt.', '…, sofern du es erlaubst.', '…, falls es zu laut wird.', '…, falls der Schlüssel fehlt.', '…, sofern genug Platz ist.',
+        '…, falls das Wetter hält.'], 7),
+    ...sorted('Konzessivsatz', ['…, obwohl es regnet.', '…, obwohl er müde war.', '…, obgleich sie wenig Zeit hat.', '…, auch wenn es schwer ist.', '…, obwohl ich gelernt habe.', '…, obgleich es spät war.', '…, obwohl niemand half.', '…, obwohl der Weg weit ist.',
+        '…, obwohl die Sonne schien.', '…, auch wenn es lange dauert.', '…, obwohl er Angst hatte.', '…, obgleich alle warnten.', '…, obwohl es verboten ist.',
+        '…, obwohl sie gewonnen hat.'], 7),
 ];
 
 // The passive: the form of "werden" that fits the subject.
@@ -345,14 +357,39 @@ const DESCRIBED = [
     ...terms(10, 'Erzählung mittlerer Länge mit Wendepunkt/Novelle/Kurzgeschichte/Roman|Geschichte, die eine andere umschließt/Rahmenerzählung/Binnenerzählung/Nacherzählung|Geschichte innerhalb einer Geschichte/Binnenerzählung/Rahmenerzählung/Vorgeschichte|Gedicht aus zwei Quartetten und zwei Terzetten/Sonett/Ballade/Ode|das Gegenteil des Gemeinten sagen/Ironie/Ellipse/Metapher|Satz, in dem Teile ausgelassen sind/Ellipse/Ironie/Parataxe|Sprache eines Berufs oder einer Wissenschaft/Fachsprache/Jugendsprache/Dialekt|Sprache einer Region/Dialekt/Fachsprache/Jugendsprache|überraschender Schluss eines Witzes/Pointe/Motiv/Prolog|wiederkehrendes Thema oder Bild in Texten/Motiv/Pointe/Strophe|Stil mit vielen Nomen statt Verben/Nominalstil/Verbalstil/Stilbruch|Epoche der Vernunft im 18. Jahrhundert/Aufklärung/Barock/Romantik|Veränderung einer Sprache über die Zeit/Sprachwandel/Sprachkontakt/Stilbruch|plötzlicher Wechsel der Stilebene/Stilbruch/Sprachwandel/Tempuswechsel'),
     ...terms(11, 'Epoche des 17. Jahrhunderts: Vergänglichkeit/Barock/Aufklärung/Sturm und Drang|Epoche um 1770: Gefühl und Genie/Sturm und Drang/Barock/Aufklärung|Deutungsrahmen, den Wörter vorgeben/Framing/Fake News/Filterblase|man sieht nur, was zur eigenen Meinung passt/Filterblase/Framing/Kanon|erfundene Nachricht, die echt wirken soll/Fake News/Framing/Glosse|Wort, das mehrere Begriffe zusammenfasst/Oberbegriff/Unterbegriff/Fremdwort|Wörter wie „hier“, „jetzt“, „ich“/Deiktika/Modalpartikeln/Konnektoren|Sammlung der als wichtig geltenden Werke/Kanon/Epoche/Gattung|Ausprägung einer Sprache, z. B. ein Dialekt/Sprachvarietät/Sprachwandel/Sprachkontakt'),
     ...terms(12, 'Epoche um 1800: Harmonie und Humanität/Klassik/Romantik/Barock|Epoche der Sehnsucht und des Fantastischen/Romantik/Klassik/Realismus|Strömung im 19. Jh.: poetisierte Wirklichkeit/Realismus/Naturalismus/Romantik|Strömung um 1890: soziale Not, genau abgebildet/Naturalismus/Realismus/Klassik|Strömung um 1910: Aufschrei und starke Bilder/Expressionismus/Naturalismus/Klassik|Literatur von Geflohenen nach 1933/Exilliteratur/Trümmerliteratur/Romantik|Zweifel, ob Wörter die Welt fassen können/Sprachskepsis/Sprachwandel/Nihilismus|kurze Geschichte, die etwas anderes meint/Parabel/Novelle/Sonett|Romantik: alle Gattungen sollen verschmelzen/Universalpoesie/Formstrenge/Nominalstil|Überzeugung, dass nichts einen Sinn hat/Nihilismus/Idealismus/Realismus|Leitbild der Klassik: der edle, gute Mensch/Humanitätsideal/Universalpoesie/Sprachskepsis|Zerfall des einheitlichen Ichs/Ich-Dissoziation/Sprachskepsis/Formstrenge|Kunst nur um der Schönheit willen/Ästhetizismus/Naturalismus/Realismus|weltweite Verflechtung von Wirtschaft und Kultur/Globalisierung/Pluralität/Migration|Nebeneinander vieler Lebensweisen/Pluralität/Globalisierung/Nihilismus|Wanderung in ein anderes Land, um dort zu leben/Migration/Pluralität/Exilliteratur'),
+    ...terms(9, [
+        'Gespräch zwischen zwei oder mehr Figuren/Dialog/Monolog/Prolog', 'lange Rede einer einzelnen Figur/Monolog/Dialog/Prolog',
+        'Abschnitt eines Gedichts/Strophe/Vers/Akt', 'eine Zeile eines Gedichts/Vers/Strophe/Reim', 'Gleichklang am Ende zweier Zeilen/Reim/Vers/Metrum',
+        'Zeilen, die im Lied immer wiederkehren/Refrain/Reim/Vers', 'fester Wechsel betonter und unbetonter Silben/Metrum/Reim/Refrain',
+        'wörtlich übernommene Stelle aus einem Text/Zitat/Paraphrase/Motiv', 'kurz und sachlich sagen, was in einem Text geschieht/Inhaltsangabe/Erörterung/Kommentar',
+        'Hinweis im Drama, wie gespielt werden soll/Regieanweisung/Figurenrede/Prolog', 'sprachliches Bild ohne „wie“/Metapher/Vergleich/Ironie',
+        'ein Ding handelt wie ein Mensch/Personifikation/Vergleich/Ellipse', 'anschaulicher Bericht vom Ort des Geschehens/Reportage/Kommentar/Glosse',
+        'Gespräch, in dem jemand befragt wird/Interview/Reportage/Kommentar', 'Mensch, der das Buch geschrieben hat/Autor/Erzähler/Protagonist',
+        'Stimme, die uns die Geschichte berichtet/Erzähler/Autor/Antagonist', 'wer in einem Gedicht „ich“ sagt/lyrisches Ich/Autor/Protagonist',
+        'Behauptung, die man begründen muss/These/Argument/Zitat', 'Begründung für eine Behauptung/Argument/These/Zitat',
+        'wichtigste Figur, der Held der Geschichte/Protagonist/Antagonist/Autor', 'Gegenspieler des Helden/Antagonist/Protagonist/Erzähler',
+        'Einschub, der zeigt, was früher geschah/Rückblende/Vorausdeutung/Höhepunkt', 'Andeutung, was noch geschehen wird/Vorausdeutung/Rückblende/Paraphrase',
+        'spannendste Stelle einer Geschichte/Höhepunkt/Rückblende/Einleitung',
+    ].join('|')),
+    ...terms(10, [
+        'Vorrede am Anfang eines Theaterstücks/Prolog/Epilog/Akt', 'Nachwort am Ende eines Theaterstücks/Epilog/Prolog/Akt',
+        'Drama, das für den Helden schlecht ausgeht/Tragödie/Komödie/Novelle', 'heiteres Drama mit gutem Ausgang/Komödie/Tragödie/Ballade',
+        'Satzbau aus lauter Hauptsätzen/Parataxe/Hypotaxe/Ellipse', 'Satzbau mit vielen Nebensätzen/Hypotaxe/Parataxe/Ellipse',
+        'mildes Wort für etwas Unangenehmes/Euphemismus/Neologismus/Klischee', 'neu gebildetes Wort/Neologismus/Euphemismus/Klischee',
+        'Text, der Missstände mit Spott zeigt/Satire/Nachricht/Novelle', 'feierliches Gedicht, das etwas preist/Ode/Sonett/Ballade',
+        'starke Übertreibung: „tausendmal gesagt“/Hyperbel/Ironie/Ellipse', 'Sätze beginnen mit demselben Wort/Anapher/Alliteration/Ellipse',
+        'Wörter beginnen mit demselben Laut/Alliteration/Anapher/Reim', 'Gegensätze stehen einander gegenüber/Antithese/Anapher/Ellipse',
+    ].join('|')),
+    ...terms(11, [
+        'Wörter wie „deshalb“, „trotzdem“, „danach“/Konnektoren/Deiktika/Modalpartikeln', 'kleine Wörter wie „halt“, „eben“, „doch“/Modalpartikeln/Deiktika/Konnektoren',
+        'Wort, das unter ein allgemeineres fällt/Unterbegriff/Oberbegriff/Fremdwort', 'Barock: Alles auf der Welt vergeht/Vanitas/Carpe diem/Kanon',
+        'Barock: Nutze den Tag!/Carpe diem/Vanitas/Kanon', 'Zeitabschnitt mit ähnlichen Werken/Epoche/Gattung/Kanon', 'Epik, Lyrik oder Dramatik/Gattung/Epoche/Kanon',
+    ].join('|')),
 ];
 // Terms that are only offered as wrong answers.
 const OTHER_TERMS = {
-    Dialog: 'Gespräch zwischen Figuren', Märchen: 'Geschichte, in der gezaubert wird', Strophe: 'Abschnitt eines Gedichts',
-    Metapher: 'sprachliches Bild ohne das Wort „wie“', Roman: 'lange Erzählung, ein ganzes Buch', Zitat: 'wörtlich übernommene Stelle',
-    Inhaltsangabe: 'kurz sagen, was in einem Text geschieht', Verbalstil: 'Stil mit vielen Verben',
-    Unterbegriff: 'Wort, das unter ein allgemeineres fällt', Modalpartikeln: 'kleine Wörter wie „halt“ oder „doch“',
-    Epoche: 'Zeitabschnitt mit ähnlichen Werken', Jugendsprache: 'wie junge Leute untereinander reden'
+    Märchen: 'Geschichte, in der gezaubert wird', Roman: 'lange Erzählung, ein ganzes Buch', Verbalstil: 'Stil mit vielen Verben',
+    Jugendsprache: 'wie junge Leute untereinander reden', Vergleich: 'Bild mit dem Wort „wie“'
 };
 const meaning = new Map([...DESCRIBED.map(({ word, forms }) => [forms[0], word]), ...Object.entries(OTHER_TERMS)]);
 /** other, otherIs: the wrong answer it is told apart from after a miss. */
