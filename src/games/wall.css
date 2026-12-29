@@ -2,10 +2,10 @@
 .wall-site {
     --lit: brightness(calc(0.2 + 0.8 * var(--light, 1))); /* stones and dragon in the light of the hour, as the signs of every screen */
     --good-rim: drop-shadow(0 0 2px #2f8f2f) drop-shadow(0 0 7px #b9f58e); /* round what is right: a green rim of light; the letters stay dark, they are what is read */
-    /* pale stone takes the colour of the hour as the meadow does, or the wall would shine in the night; stones with writing half as much */
+    /* pale stone takes the colour of the hour as the meadow does, or the wall would shine in the night; on stones with writing falls the warm light of a lamp, as in the other games with stones */
     --veil: calc((1 - var(--light, 1)) * 150%);
     --hour-plain: inset 0 0 0 99px color-mix(in srgb, var(--hour, transparent) var(--veil), transparent);
-    --hour-words: inset 0 0 0 99px color-mix(in srgb, var(--hour, transparent) calc(var(--veil) / 2), transparent);
+    --hour-words: inset 0 0 0 99px rgb(255 224 164 / calc((1 - var(--light, 1)) * 1.15));
     --mortar: #5c524c; /* behind every row: nothing shines through where four stones meet */
 }
 /* a hole in the wall where a stone is missing (--gap: wall/gap); the one that is filled next has a rim of light */
