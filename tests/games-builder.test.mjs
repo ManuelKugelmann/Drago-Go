@@ -468,14 +468,15 @@ test('the number words by class: the table of the language, and from class 5 on 
         assert.deepEqual([7, 13, 20, 21, 42, 68, 90, 99, 100].map((value) => words[value]), ['seven', 'thirteen', 'twenty', 'twenty-one', 'forty-two', 'sixty-eight', 'ninety', 'ninety-nine', 'one hundred']);
         assert.ok(Object.values(words).every((word) => /^[a-z]+(-[a-z]+| [a-z]+)?$/.test(word)) && new Set(Object.values(words)).size === 100);
         assert.ok(!units.includes(1) && !units.includes(10), 'not the planks of the primary school');
-        // a word has room on its plank: three letters a cell and a few more, as "twenty" on two cells has today
-        const seen = new Set();
+        // a plank in the pile has room for eight letters; a longer word hangs on a tag over it, and that shall be few of the planks
+        const seen = new Set(), lengths = [];
         for (const level of LEVELS) for (let turn = 0; turn < units.length; turn++) {
             const look = lookFor({ subject: 'english', grade, turn, gap: level.gap });
             seen.add(look.unit);
-            for (const cells of [level.pile, ...(level.piles ?? [])].flat()) assert.ok(words[cells * look.unit].length <= 3 * cells + 2, `${words[cells * look.unit]} on ${cells} cells`);
+            for (const cells of [level.pile, ...(level.piles ?? [])].flat()) { assert.ok(words[cells * look.unit], `${cells} cells of ${look.unit}`); lengths.push(words[cells * look.unit].length); }
         }
         assert.deepEqual([...seen].sort(), [...units].sort());
+        assert.ok(lengths.some((length) => length > 8) && lengths.filter((length) => length > 8).length < lengths.length * 0.3, `${lengths.filter((length) => length > 8).length} of ${lengths.length} words on tags`);
         assert.ok([...Array(12).keys()].some((turn) => /-/.test(weightFor({ subject: 'english', grade, turn, random: seeded(turn), cart: 1 }).sum) || /-/.test(Object.values(loadFor({ subject: 'english', grade, turn, random: seeded(turn) }).texts).join(' '))), 'a joined word on a wagon');
     }
 });
