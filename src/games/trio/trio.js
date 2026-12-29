@@ -11,7 +11,7 @@ import { boardRoom } from '../gems/room.js';
 import { zoomOf } from '../zoom.js';
 import { dragOver } from '../hand.js';
 import { closed } from '../../storage/learned.js';
-import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, placeOf, swap, towards, written } from './rules.js';
+import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, onStone, placeOf, swap, towards, written } from './rules.js';
 
 const STEP = 420; // ms for stones to go and new ones to grow
 const GLIDE = 300; // ms for two stones to glide to each other's place
@@ -22,8 +22,6 @@ const PITCH = 0.92; // from row to row, in stones and gaps: a row lies a little 
 const PUSH = 16; // px a finger moves before a touch is a push towards the neighbour
 
 const ASK = { plus: 'Finde Plus-Aufgaben!', minus: 'Finde Minus-Aufgaben!', times: 'Finde Mal-Aufgaben!', divide: 'Finde Geteilt-Aufgaben!' };
-// what counts on this board, as an example: stands above it all the time
-const LIKE = { plus: '3 + 4 = 7', minus: '7 − 3 = 4', times: '3 · 4 = 12', divide: '12 : 3 = 4' };
 const AT_ONCE = ['', '', 'Zwei Aufgaben auf einmal!', 'Drei Aufgaben auf einmal!'];
 
 export const options = { confirmLeave: true, stands: [{ x: 0.2, y: 0.88, high: 165, sideways: true, under: '.trio .lights' }] };
@@ -75,15 +73,15 @@ export function start(stage, { friend, grade, random, say, glad, watch = () => {
 
     function draw(fresh = []) {
         buttons.forEach((button, cell) => {
-            button.textContent = values[cell];
-            button.dataset.look = 1 + ((values[cell] >> 1) % 3); // a number keeps its stone wherever it goes
+            button.textContent = onStone(board, values[cell]);
+            button.dataset.look = 1 + ((Math.abs(values[cell]) >> 1) % 3); // a number keeps its stone wherever it goes
             button.classList.toggle('chosen', cell === chosen);
             button.classList.remove('gone', 'lit');
             button.classList.toggle('hint', hint.includes(cell));
             button.classList.toggle('fresh', fresh.includes(cell));
         });
         $('.trio-ask').textContent = ASK[board.kind];
-        $('.trio-rule').textContent = LIKE[board.kind];
+        $('.trio-rule').textContent = written(board); // what counts on this board, as an example
         $('.trio-count').textContent = `${Math.min(have, GOAL)} von ${GOAL}`;
     }
 
@@ -163,14 +161,14 @@ export function start(stage, { friend, grade, random, say, glad, watch = () => {
         if (!sums.length) { sum.hidden = true; return done(); }
         const [now, ...rest] = sums;
         for (const cell of now.cells) { buttons[cell].classList.add('lit'); hop(buttons[cell], { high: 5 }); }
-        float(written(board.kind, now), now.cells);
+        float(written(board, now), now.cells);
         if (have < GOAL) {
             const lamp = index * GOAL + have;
             way.set(lamp, 'lit');
             fly(buttons[now.cells[Math.floor(now.cells.length / 2)]], way.lamp(lamp), { delay: 250 }); // a star takes the sum to its lamp
         }
         have += 1;
-        if (have <= GOAL && have % 2 === 0) emit('task:right', { chapter: `math:${board.kind}` }); // two that are found count like one that is reckoned
+        if (have <= GOAL && have % 2 === 0) emit('task:right', { chapter: `math:${board.chapter ?? board.kind}` }); // two that are found count like one that is reckoned
         $('.trio-count').textContent = `${Math.min(have, GOAL)} von ${GOAL}`;
         after(first ? NAMED : NAMED_MORE, () => {
             for (const cell of now.cells) if (!rest.some((later) => later.cells.includes(cell))) buttons[cell].classList.add('gone');
@@ -223,7 +221,7 @@ export function start(stage, { friend, grade, random, say, glad, watch = () => {
         values = result.values;
         draw();
         glad();
-        say(result.sums.length === 1 ? `Ja! ${written(board.kind, result.sums[0])}` : AT_ONCE[result.sums.length] ?? 'So viele Aufgaben auf einmal!');
+        say(result.sums.length === 1 ? `Ja! ${written(board, result.sums[0])}` : AT_ONCE[result.sums.length] ?? 'So viele Aufgaben auf einmal!');
         after(glide(a, b, false), () => play(result.sums.slice(0, GOAL - have), () => {
             if (have >= GOAL) { locked = false; return boardDone(); }
             const gone = cellsOf(result.sums);

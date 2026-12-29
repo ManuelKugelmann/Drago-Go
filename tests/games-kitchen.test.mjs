@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { DRINKS, FOODS, GOODS, KITCHEN_BY_GRADE, KITCHEN_TEXT, MEALS, ORDER_TOPICS, SOUPS } from '../src/data/kitchen.js';
+import { COSTS_AT_MOST, DRINKS, FOODS, GOODS, KILO_AT_MOST, KITCHEN_BY_GRADE, KITCHEN_TEXT, MEALS, ORDER_TOPICS, SOUPS } from '../src/data/kitchen.js';
 import { KIND_NAMES } from '../src/data/topics.js';
 import { basketOf, goodsIn } from '../src/games/kitchen/basket.js';
 import { TAPS, amount, fewest, inSmall, newOrder } from '../src/games/kitchen/orders.js';
@@ -161,6 +161,17 @@ test('every good that is bought has its picture', () => {
         assert.ok(good, word);
         assert.ok(existsSync(new URL(`../public/art/${good.art}.webp`, import.meta.url)), good.art);
     }
+});
+
+test('nothing is dearer than it may be: no butter for eleven euros', () => {
+    const cents = (text) => Math.round(Number(text.replace(',', '.')) * 100), dear = [];
+    for (let grade = 1; grade <= 13; grade++) for (let seed = 0; seed < 80; seed++) for (const { ask } of newRound({ grade, random: seeded(seed) }).orders) {
+        for (const [, good, price] of ask.matchAll(/(\p{L}+) (?:für )?([\d,]+)\s€/gu)) if (cents(price) > (COSTS_AT_MOST[good] ?? Infinity)) dear.push(ask);
+        const kilo = ask.match(/kg (\p{L}+), 1\skg kostet ([\d,]+)\s€/u);
+        if (kilo && cents(kilo[2]) > (KILO_AT_MOST[kilo[1]] ?? Infinity)) dear.push(ask);
+    }
+    assert.deepEqual(dear, []);
+    for (const good of [...Object.keys(COSTS_AT_MOST), ...Object.keys(KILO_AT_MOST)]) assert.ok(Object.values(GOODS).flat().includes(good), good);
 });
 
 test('what is poured and cooked has its colour; only berries are red as painted', () => {

@@ -1,8 +1,8 @@
 // "Drachenküche": the orders of a recipe, pure. An order says how much of something goes into the pot, what the shopping costs or how long
 // it cooks, in words that have to be worked out first ("¾ l Milch", "4 Zitronen zu je 40 ct", "von 14:40 bis 15:25 Uhr"), and which four scoops –
 // measures, coins or hourglasses – lie ready to put the amount together.
-import { FOODS, GOODS, SCOOPS } from '../../data/kitchen.js';
-import { integer, pick, shuffled } from '../../tasks/chance.js';
+import { COSTS_AT_MOST, FOODS, GOODS, KILO_AT_MOST, SCOOPS } from '../../data/kitchen.js';
+import { integer, pick } from '../../tasks/chance.js';
 import { euros } from '../../tasks/money.js';
 import { MINUS, decimal, whole } from '../../tasks/notation.js';
 import { reachOf, within } from '../../tasks/reach.js';
@@ -53,10 +53,11 @@ function said(minutes) {
     const hour = Math.floor(minutes / 60), next = (hour % 12) + 1;
     return [`${hour}${GAP}Uhr`, `Viertel nach${GAP}${hour}`, `halb${GAP}${next}`, `Viertel vor${GAP}${next}`][(minutes % 60) / 15];
 }
-const twoOf = (random, goods) => { const [one, other] = shuffled(random, goods); return [one, other]; };
+/** A good that may well cost so much (in cents). */
+const goodFor = (random, goods, cents, most = COSTS_AT_MOST) => pick(random, goods.filter((good) => cents <= (most[good] ?? Infinity)));
 const buys = (target, ask, how, set = 'ct') => ({ unit: 'ct', target, ask, how, set, food: 'Einkauf' }), cooks = (target, ask, how, unit = 'min', set = unit) => ({ unit, target, ask, how, set, food: 'Kochzeit' });
 const priced = (random, count, price, goods, set) => buys(count * price, `${count} ${pick(random, goods)} zu je ${euros(price)}`, price % 100 ? splitHow(count, price, euros, price > 100 ? 100 : 10) : timesWhy(count, price / 100), set);
-const listed = (random, a, b, set, goods = GOODS.all) => { const [one, other] = twoOf(random, goods); return buys(a + b, `${one} ${euros(a)} und ${other} ${euros(b)}`, a % 100 || b % 100 ? commaPlusHow(a, b) : plusWhy(a / 100, b / 100), set); };
+const listed = (random, a, b, set, goods = GOODS.all) => { const one = goodFor(random, goods, a), other = goodFor(random, goods.filter((good) => good !== one), b); return buys(a + b, `${one} ${euros(a)} und ${other} ${euros(b)}`, a % 100 || b % 100 ? commaPlusHow(a, b) : plusWhy(a / 100, b / 100), set); };
 
 const CORE = [2, 5, 10];
 const factor = (random) => integer(random, 3, 9);
@@ -123,7 +124,7 @@ const KINDS = {
     eachEuros: (random) => priced(random, integer(random, 2, 4), stepped(random, 115, 290, 5), GOODS.jars),
     byWeight: (random) => {
         const quarters = pick(random, [1, 2, 2, 3]), kilo = pick(random, [4, 6, 8, 10, 12, 16]) * 100;
-        return buys((kilo * quarters) / 4, `${twelfths(quarters * 3)}${GAP}kg ${pick(random, GOODS.weighed)}, 1${GAP}kg kostet ${euros(kilo)}`, quarterKiloHow(quarters, kilo));
+        return buys((kilo * quarters) / 4, `${twelfths(quarters * 3)}${GAP}kg ${goodFor(random, GOODS.weighed, kilo, KILO_AT_MOST)}, 1${GAP}kg kostet ${euros(kilo)}`, quarterKiloHow(quarters, kilo));
     },
     unitPrice: (random) => {
         const before = integer(random, 2, 6), now = pick(random, [3, 4, 5, 6, 7, 8].filter((count) => count % before)), one = stepped(random, 20, 90, 5);
@@ -131,11 +132,11 @@ const KINDS = {
     },
     perKilo: (random) => {
         const tenths = integer(random, 3, 25), kilo = stepped(random, 200, 900, 50), target = (kilo * tenths) / 10;
-        return tenths % 10 && target % 5 === 0 ? buys(target, `${decimal(tenths * 10)}${GAP}kg ${pick(random, GOODS.weighed)}, 1${GAP}kg kostet ${euros(kilo)}`, tenthsHow(tenths, kilo)) : {};
+        return tenths % 10 && target % 5 === 0 ? buys(target, `${decimal(tenths * 10)}${GAP}kg ${goodFor(random, GOODS.weighed, kilo, KILO_AT_MOST)}, 1${GAP}kg kostet ${euros(kilo)}`, tenthsHow(tenths, kilo)) : {};
     },
     cheaper: (random) => {
         const before = stepped(random, 200, 1200, 50), rate = pick(random, [10, 20, 25, 30, 40, 50]), target = before - (before * rate) / 100;
-        return target % 5 === 0 ? buys(target, `${pick(random, GOODS.all)} für ${euros(before)}, heute ${rate}${GAP}% billiger`, cheaperHow(before, rate)) : {};
+        return target % 5 === 0 ? buys(target, `${goodFor(random, GOODS.all, before)} für ${euros(before)}, heute ${rate}${GAP}% billiger`, cheaperHow(before, rate)) : {};
     },
     otherWeight: (random) => {
         const before = pick(random, [200, 300, 400, 600]), now = pick(random, [100, 250, 300, 500, 700, 750].filter((grams) => grams !== before)), hundred = stepped(random, 40, 160, 20), target = (hundred * now) / 100;

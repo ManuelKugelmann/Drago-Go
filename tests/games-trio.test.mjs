@@ -51,13 +51,16 @@ test('every grade has boards, and their numbers follow the plan', () => {
         for (const board of boards) {
             const numbers = numbersOf(board);
             assert.ok(numbers.length >= 9, `grade ${grade} ${board.kind}: enough different numbers`);
-            assert.ok(numbers.every((number) => Number.isInteger(number) && number >= 1 && number <= board.most));
+            assert.ok(numbers.every((number) => Number.isInteger(number) && number && number <= board.most), `grade ${grade} ${board.kind}: whole numbers, no 0`);
+            assert.ok(grade > 4 || numbers[0] > 0, 'nothing below 0 before grade 5');
         }
     }
     assert.equal(boardsFor(1)[0].most, 10, 'grade 1 starts with sums to 10');
     assert.ok(boardsFor(1).every((board) => board.kind === 'plus' || board.kind === 'minus'), 'no times tables in grade 1');
     assert.deepEqual(boardsFor(2).find((board) => board.kind === 'times').first, [2, 5, 10], 'grade 2 meets the rows of 2, 5 and 10');
     assert.equal(boardsFor(undefined), boardsFor(1));
+    assert.ok(boardsFor(5).some((board) => numbersOf(board)[0] < 0) && boardsFor(5, ['math:negativeSums']).every((board) => numbersOf(board)[0] > 0), 'grade 5 goes below 0 once it has had that');
+    assert.ok(boardsFor(6).some((board) => board.tenths) && !boardsFor(6, ['math:decimalSums']).some((board) => board.tenths), 'and grade 6 behind the comma');
 });
 
 test('class 1 before it has had the numbers over ten: boards that are as good, and nothing on them that has to go over the ten', () => {
@@ -79,7 +82,7 @@ test('class 1 before it has had the numbers over ten: boards that are as good, a
 test('no 0 and no 1 where it is multiplied: 1 · 7 = 7 would make two equal stones and a 1 a sum', () => {
     for (const { boards } of TRIO_BY_GRADE) {
         for (const board of boards.filter((each) => each.kind === 'times' || each.kind === 'divide')) {
-            assert.ok(Math.min(...numbersOf(board)) >= 2, JSON.stringify(board.first));
+            assert.ok(Math.min(...numbersOf(board).map(Math.abs)) >= 2, JSON.stringify(board.first));
         }
     }
 });
@@ -92,10 +95,17 @@ test('what a sum is, and how it is written', () => {
     assert.deepEqual(sumOf('times', 12, 3, 4), { a: 3, b: 4, c: 12 });
     assert.equal(sumOf('times', 3, 4, 7), null, 'a times board does not count 3 + 4 = 7');
     assert.deepEqual(sumOf('plus', 5, 10, 5), { a: 5, b: 5, c: 10 });
-    assert.equal(written('plus', { a: 3, b: 4, c: 7 }), '3 + 4 = 7');
-    assert.equal(written('minus', { a: 3, b: 4, c: 7 }), '7 − 3 = 4');
-    assert.equal(written('times', { a: 3, b: 4, c: 12 }), '3 · 4 = 12');
-    assert.equal(written('divide', { a: 3, b: 4, c: 12 }), '12 : 3 = 4');
+    assert.deepEqual(sumOf('plus', 5, -3, 8), { a: -3, b: 8, c: 5 }, 'what comes out is not always the largest');
+    assert.deepEqual(sumOf('times', -3, 12, -4), { a: -4, b: -3, c: 12 });
+    assert.deepEqual(['plus', 'minus'].map((kind) => written({ kind }, { a: -3, b: 8, c: 5 })), ['−3 + 8 = 5', '5 − (−3) = 8']);
+    assert.deepEqual(['times', 'divide'].map((kind) => written({ kind }, { a: -4, b: -3, c: 12 })), ['−4 · (−3) = 12', '12 : (−4) = −3']);
+    assert.equal(written({ kind: 'minus', tenths: true }, { a: 4, b: 8, c: 12 }), '1,2 − 0,4 = 0,8');
+    assert.deepEqual(['plus', 'minus', 'times', 'divide'].map((kind) => written({ kind })), ['3 + 4 = 7', '7 − 3 = 4', '3 · 4 = 12', '12 : 3 = 4'], 'the example above the board');
+    for (const { boards, without = {} } of TRIO_BY_GRADE) for (const board of [boards, ...Object.values(without)].flat().filter(({ like }) => like)) assert.deepEqual(sumOf(board.kind, board.like.a, board.like.b, board.like.c), board.like);
+    assert.equal(written({ kind: 'plus' }, { a: 3, b: 4, c: 7 }), '3 + 4 = 7');
+    assert.equal(written({ kind: 'minus' }, { a: 3, b: 4, c: 7 }), '7 − 3 = 4');
+    assert.equal(written({ kind: 'times' }, { a: 3, b: 4, c: 12 }), '3 · 4 = 12');
+    assert.equal(written({ kind: 'divide' }, { a: 3, b: 4, c: 12 }), '12 : 3 = 4');
 });
 
 test('a swap makes a sum in a row, around a bend, or two at once; otherwise nothing', () => {
@@ -114,7 +124,7 @@ test('a swap makes a sum in a row, around a bend, or two at once; otherwise noth
     Object.assign(two, { 15: 5, 16: 2, 19: 4, 18: 3, 7: 7 }); // the 7 comes down between 5 2 on its right and 4 3 below it on the left
     assert.ok(isCalm(two, 'plus'));
     const both = swap(two, 'plus', 7, 14);
-    assert.deepEqual(both.sums.map((sum) => written('plus', sum)).sort(), ['2 + 5 = 7', '3 + 4 = 7']);
+    assert.deepEqual(both.sums.map((sum) => written({ kind: 'plus' }, sum)).sort(), ['2 + 5 = 7', '3 + 4 = 7']);
     assert.deepEqual(cellsOf(both.sums), [14, 15, 16, 18, 19], 'the stone both sums share is counted once');
 
     assert.deepEqual(swap(values, 'plus', 20, 21).sums, []);
@@ -135,12 +145,12 @@ test('a hint shows a sum of the board\'s own before any other', () => {
     const moves = movesOf(values, 'times');
     assert.equal(moves.length, 4, 'each of the two sums can be made in a row or around a bend');
     assert.equal(moves.filter((move) => move.sums.some((sum) => isOwn(board, sum))).length, 2);
-    for (let seed = 1; seed <= 20; seed++) assert.equal(written('times', hintFor(values, board, seeded(seed)).sums[0]), '3 · 4 = 12');
+    for (let seed = 1; seed <= 20; seed++) assert.equal(written({ kind: 'times' }, hintFor(values, board, seeded(seed)).sums[0]), '3 · 4 = 12');
     assert.equal(hintFor(quiet(), board, seeded(1)), null);
 });
 
 test('fresh boards: no finished sum, a few swaps that make one, never none', () => {
-    for (const grade of [1, 2, 3, 4]) {
+    for (const grade of [1, 2, 3, 4, 5, 6, 7]) {
         boardsFor(grade).forEach((board, index) => {
             const random = seeded(100 * grade + index);
             for (let n = 0; n < 12; n++) {
@@ -157,7 +167,7 @@ test('fresh boards: no finished sum, a few swaps that make one, never none', () 
 });
 
 test('a whole game by hints: after every swap the board is calm again and has a swap', () => {
-    for (const grade of [1, 2, 3, 5]) {
+    for (const grade of [1, 2, 3, 5, 6, 7]) {
         const random = seeded(7 * grade);
         for (const board of boardsFor(grade)) {
             let values = newBoard(board, random), found = 0, renewed = 0;

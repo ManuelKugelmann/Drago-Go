@@ -61,6 +61,9 @@ export const GOODS = {
     jars: ['Gläser Honig', 'Gläser Pesto', 'Flaschen Saft', 'Stück Käse'],
     weighed: ['Käse', 'Nüsse', 'Kirschen', 'Pilze', 'Möhren'],
 };
+// What a good costs at most, in cents, so that nobody buys butter for eleven euros: for all of it that stands on the list, and by the kilo. A thing that is not here costs what it likes.
+export const COSTS_AT_MOST = { Milch: 300, Möhren: 400, Brot: 600, Butter: 500, Äpfel: 700, Backform: 3500, Schürze: 4000, Kanne: 5000 };
+export const KILO_AT_MOST = { Möhren: 400, Kirschen: 1000, Pilze: 1200 };
 // What lies in the basket while the slate names it: public/art/<art>.webp, wide: hundredths of the basket's box, single: one of it is enough. Goods that are not here leave the basket empty.
 const good = (art, wide, single = false) => ({ art, wide, single });
 export const GOOD_ART = {

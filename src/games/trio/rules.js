@@ -4,6 +4,7 @@
 // two of them give the third. Those stones go and new ones grow in on the spot. A board never shows a finished sum,
 // and there is always a swap that makes one.
 import { TRIO_BY_GRADE } from '../../data/trio.js';
+import { bracketed, decimal, whole } from '../../tasks/notation.js';
 
 export const SIZE = 6;
 export const GOAL = 6; // sums to find on one board
@@ -71,7 +72,7 @@ export function numbersOf(board) {
     for (const a of board.first) {
         for (const b of board.second) {
             const c = ADDS[board.kind] ? a + b : a * b;
-            if (c <= board.most) { all.add(a); all.add(b); all.add(c); }
+            if (c && c <= board.most) { all.add(a); all.add(b); all.add(c); }
         }
     }
     return [...all].sort((a, b) => a - b);
@@ -82,9 +83,8 @@ const makes = (adds, x, y, z) => (adds ? x + y === z || x + z === y || y + z ===
 
 /** Do these three numbers make a sum of this kind? -> { a, b, c } with a <= b and c what comes out, or null. */
 export function sumOf(kind, x, y, z) {
-    if (!makes(ADDS[kind], x, y, z)) return null;
-    const [a, b, c] = [x, y, z].sort((p, q) => p - q);
-    return { a, b, c };
+    const adds = ADDS[kind], [one, other, c] = [[x, y, z], [x, z, y], [y, z, x]].find(([p, q, out]) => (adds ? p + q : p * q) === out) ?? [];
+    return c == null ? null : { a: Math.min(one, other), b: Math.max(one, other), c };
 }
 
 /** Is the sum one of those the board is about? Others are just as true and count, but no hint shows them. */
@@ -92,14 +92,16 @@ export function isOwn(board, { a, b, c }) {
     return c <= board.most && ((board.first.includes(a) && board.second.includes(b)) || (board.first.includes(b) && board.second.includes(a)));
 }
 
-const WRITTEN = {
-    plus: ({ a, b, c }) => `${a} + ${b} = ${c}`,
-    minus: ({ a, b, c }) => `${c} − ${a} = ${b}`,
-    times: ({ a, b, c }) => `${a} · ${b} = ${c}`,
-    divide: ({ a, b, c }) => `${c} : ${a} = ${b}`,
-};
-/** The sum as a child writes it. */
-export const written = (kind, sum) => WRITTEN[kind](sum);
+/** A number as it stands on a stone of this board. */
+export const onStone = ({ tenths }, value) => (tenths ? decimal(value * 10) : whole(value));
+
+const SIGNS = { plus: '+', minus: '−', times: '·', divide: ':' };
+const LIKE = { a: 3, b: 4 };
+/** The sum as a child writes it; without one the example that says what counts on this board. */
+export function written(board, sum = board.like ?? { ...LIKE, c: ADDS[board.kind] ? LIKE.a + LIKE.b : LIKE.a * LIKE.b }) {
+    const { a, b, c } = sum, [first, second, out] = { plus: [a, b, c], times: [a, b, c], minus: [c, a, b], divide: [c, a, b] }[board.kind];
+    return `${onStone(board, first)} ${SIGNS[board.kind]} ${second < 0 ? bracketed(second) : onStone(board, second)} = ${onStone(board, out)}`;
+}
 
 /** The sums that lie through one of `cells`: [{ cells: [three], a, b, c }]. Stones that are away (null) make none. */
 export function sumsAt(values, kind, cells) {
