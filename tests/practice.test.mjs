@@ -82,7 +82,7 @@ test('the step that is told fits the question, and every step is told somewhere'
     const used = new Map(Object.keys(FITTING_STEPS).map((kind) => [kind, new Set()])), random = seeded(17);
     for (const subject of ['math', 'german', 'english', 'italian']) for (let grade = 1; grade <= 13; grade++) for (const only of chaptersOf(subject, grade)) {
         const kind = only.id.split(':')[1];
-        if (used.has(kind)) for (let n = 0; n < 60; n++) used.get(kind).add(fittingStep(kind, newTask({ subject, grade, random, only })));
+        if (used.has(kind)) for (let n = 0; n < 60; n++) used.get(kind).add(fittingStep(kind, newTask({ subject, grade, random, only, shown: () => true })));
     }
     for (const [kind, lines] of Object.entries(FITTING_STEPS)) for (const [says, step] of lines) assert.ok(LESSONS[kind][step] && used.get(kind).has(step), `${kind}: ${says} is never asked`);
 });
