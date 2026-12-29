@@ -1,0 +1,1 @@
+export{t as company}from"./needs-Cn9DV8VU.js";
