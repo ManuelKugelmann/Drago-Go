@@ -10,6 +10,7 @@ import { ASKED, drawn, laidText, muchOf, scalesOf, together } from '../market/we
 import { newJourney, stopsOf } from '../station/journey.js';
 import { integer, pick } from '../tasks/chance.js';
 import { fireSum, soupSum } from '../tasks/cooking.js';
+import { firstStep } from '../tasks/help.js';
 import { euros, laidWith } from '../tasks/money.js';
 import { waterSum } from '../tasks/water.js';
 import { createWorkSums, rowsFor } from '../tasks/workSums.js';
@@ -20,6 +21,7 @@ const written = ({ between, numbers }) => between.map((text, at) => text + (numb
 /** A question of the bubble (clear/ask.js) as a row. first: what the child sees beside it */
 const rowOf = ({ text, entry, answers, right, how }, first = '') => ({
     question: `${first} ${text}`.trim(), right: entry ? written(entry) : answers[right], wrong: entry ? [] : answers.filter((_, at) => at !== right), why: how,
+    hint: entry || answers.length > 2 ? firstStep(how, { question: text, answer: entry ? entry.numbers.join(' ') : answers[right] }) : null,
 });
 
 const NAMES = ['Flocke', 'Funke', 'Kiesel', 'Welle'], KINDS = ['ice', 'fire', 'forest', 'water', 'desert', 'mountain'];
@@ -58,7 +60,7 @@ function scales(grade, random) {
 }
 const building = ({ steps }) => (grade, random) => steps.flatMap(({ sums }) => {
     const next = createWorkSums({ name: sums, grade, random });
-    return rowsFor(sums, grade).map(() => { const { question, answer, why } = next(); return { question, right: answer, why }; });
+    return rowsFor(sums, grade).map(() => { const { question, answer, hint, why } = next(); return { question, right: answer, hint, why }; });
 });
 const laid = (ask, sum, first = '') => ({ question: `${first} ${sum.text} ${ask}`.trim(), right: String(sum.many ?? sum.buckets), why: sum.how });
 

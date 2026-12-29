@@ -14,6 +14,7 @@ import { READ_MISSED, pause, toRead } from '../pause.js';
 import { dayOf } from '../quests/rules.js';
 import { asked, closed, practice } from '../storage/learned.js';
 import { afterPress, blank, entryOf, fits, keyOf } from '../tasks/entry.js';
+import { firstStep } from '../tasks/help.js';
 import { drawQuestion } from './question.js';
 
 const RIGHT_SHOWN = 650, EDGE = 8, NARROW = 220, TAIL = 12, ROUND = 12, KEPT = 24, LOOKED = 1500; // ms; px, the third: the least width of a question; questions for which the numbers of answers are mixed; keys that are remembered; ms for a drawing
@@ -23,10 +24,11 @@ let recent = []; // the last questions at any piece, so none comes twice in a ro
 let counts = [];
 
 /** A question of a place whose answer is a number: it is written like that of a task. */
-function asWritten({ text, answers, right, entry, signs = null, chapter = null }) {
+function asWritten({ text, answers, right, entry, how, signs = null, chapter = null }) {
     const task = { input: 'number', question: text, answer: entry ? entry.numbers.join(' ') : answers[right], chapter };
     task.entry = entry ?? entryOf(task);
     if (signs) task.entry = { ...task.entry, signs };
+    task.hint = firstStep(how, task);
     return { task, entry: task.entry, answers: answers ?? [] };
 }
 
@@ -120,7 +122,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         one.missed = true;
         button.disabled = true;
         shake(button);
-        help(one.task ?? {});
+        help(one.task ?? { hint: firstStep(one.how, { question: one.text, answer: one.answers[one.right] }) });
     }
 
     /** shown: where the right answer is seen; button: the one that was picked */

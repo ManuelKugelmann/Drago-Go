@@ -23,8 +23,8 @@ function taskOf({ draw, text, right, how, fits: allowed = () => true, chapter = 
     const reach = reachOf(grade, closed), fits = (numbers) => allowed(numbers) && (grade > 1 || within(reach, numbers.a, right(numbers))); // in class 1 every row is a + b or a − b
     let numbers = null;
     for (let i = 0; i < TRIES && !(numbers && fits(numbers)); i++) numbers = Object.fromEntries(Object.entries(draw).map(([name, from]) => [name, drawn(random, from)]));
-    const answer = say(right(numbers));
-    return { input: 'choice', question: held(text(numbers, say)), answer, choices: [], entry: { between: ['', ''], numbers: [answer], signs: grade >= COMMAS_FROM ? [','] : [] }, why: `${how(numbers, say)} = ${answer}`, chapter };
+    const answer = say(right(numbers)), sum = how(numbers, say);
+    return { input: 'choice', question: held(text(numbers, say)), answer, choices: [], entry: { between: ['', ''], numbers: [answer], signs: grade >= COMMAS_FROM ? [','] : [] }, hint: `${sum} = ?`, why: `${sum} = ${answer}`, chapter };
 }
 
 /** Draws one sum after the other, first each kind of the grade once: -> a function that gives the next task (tasks/tasks.js). */
