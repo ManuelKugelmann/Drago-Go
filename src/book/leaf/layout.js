@@ -1,0 +1,70 @@
+// Where everything lies on an illuminated page: the picture of the land in its frame, the dragons in it, the writing, the ways, the vines. Pure.
+import { SPECIES } from '../../data/dragons.js';
+import { landLayout } from '../land.js';
+
+const FOOT = 72, HEAD = 64, WAY_OUT = { right: 62, bottom: 66 }; // px: of the ways at the lower edge, of the vines at the upper one
+const UPRIGHT = 768 / 1344, LARGEST = 300, WRITTEN = { plain: 146, large: 190 }; // px; the last: what the words take of a wide window at the most
+const SMALL = { side: 17, column: 200, text: 118, tag: 20, title: 22 }, FULL = { side: 27, column: 250, text: 146, tag: 26, title: 30 }; // tag: height of a name
+const LETTER = 0.64; // of the size of the writing: how wide a bold letter is
+const halfNames = (lives, size) => lives.map(({ id }) => SPECIES.find((one) => one.id === id).name.length * size * LETTER / 2 + 1);
+
+/** Like landLayout, with the dragons inside the frame (one lies on its edge), and: box: of the frame, arch: how far its upper edge is a bow, words: { left, top, width, height }, plan: for borderOf (vines.js), foot: the room for what grows under the words, or null, small: in a tiny window. */
+export function leafLayout(land, count, width, height) {
+    const wide = width >= height, small = Math.min(width, height) < 330, { side, column, text, tag, title } = small ? SMALL : FULL, names = halfNames(land.lives, width <= 300 ? 12 : Math.min(width, height) >= 700 ? 18 : 14), { ways } = landLayout(land, count, width, height);
+    const beside = small ? column : Math.max(column, Math.min(480, width * 0.37));
+    const box = wide ? { left: width < 900 ? 72 : 88, top: 16, right: width - beside - side, bottom: height - FOOT - tag } : { left: side + 6, top: HEAD, right: width - side - 6, bottom: height - FOOT - text };
+    const broad = box.right - box.left, high = box.bottom - box.top;
+    const words = wide ? { left: box.right + 22, top: 64, width: width - side - box.right - 32, height: height - FOOT - 72 } : { left: box.left + 2, top: box.bottom + tag + 6, width: broad - 4, height: text - tag - 10 };
+    const written = words.width > 300 ? WRITTEN.large : WRITTEN.plain, left = words.height - written, foot = wide && left > 70 ? { left: words.left, bottom: words.top + words.height, width: words.width, height: Math.min(250, left - 10) } : null;
+    if (foot) words.height = written;
+    const { largest, feet } = (wide ? besides : rows)(land.lives, broad, high, tag, names);
+    const places = feet.map(({ x, ground, y, size }, at) => {
+        const half = Math.min(broad / 2, Math.max(names[at], size / 2)); // its name stays inside the frame, too
+        return { x: box.left + Math.max(half, Math.min(broad - half, x * broad)), ground: box.top + ground, y: box.top + (y ?? ground), size, hidden: box.top + Math.min(ground, high - size * 0.12) };
+    });
+    // the painting fills the frame, and its ground begins behind the one furthest back
+    const across = wide && !!land.across, { ground, aspect = UPRIGHT } = across ? land.across : land;
+    const line = Math.min(...feet.map((one) => one.ground)) - largest * 0.12, tall = Math.max(high, broad / aspect, line / ground, (high - line) / (1 - ground));
+    const picture = { left: box.left + (broad - tall * aspect) / 2, top: box.top + line - ground * tall, width: tall * aspect, height: tall, across };
+    const low = ways[0].y, edge = { swing: 4, beat: 27, long: side * 0.62 }, upright = (x, from) => ({ from: [x, from], to: [x, height - 66], ...edge });
+    const plan = {
+        chains: [wide ? { from: [box.right + 14, 31], to: [width - 4, 31], half: 26 } : { from: [66, 31], to: [width - 3, 31], half: 28 }],
+        waves: [upright(width - side / 2 - 1, 64), ...(wide ? [] : [upright(side / 2 + 1, 76)]), { from: [6, low], to: [width - 6, low], swing: 9, beat: 29, long: 17, blossom: 99 }],
+        keep: [{ left: 0, top: 0, ...WAY_OUT }, { left: box.left - 6, top: box.top - 6, right: box.right + 6, bottom: box.bottom + tag }, { left: words.left - 4, top: words.top - 4, right: words.left + words.width + 4, bottom: words.top + words.height }],
+    };
+    return { box, arch: wide ? 0 : Math.min(60, high * 0.14), words, sign: { middle: words.left, top: words.top, width: words.width, height: title }, places, picture, ways, plan, foot, small, line: box.top + line };
+}
+
+const ON_EDGE = 5; // px: the one that lies does so on the frame
+const PLAIN = 0.84; // of the largest: the two behind
+
+/** Two behind, one of them in the air, and two in front, as in the land without a frame. feet: in px from the upper edge of the frame, x: a share of its width. */
+function rows(lives, broad, high, tag, [first, other]) {
+    const pair = lives.filter(({ does }) => does === 'fly').length > 1, steps = pair && broad < 2 * (first + other) + 8 ? tag * 0.8 : 0; // the names of two in the air have no room side by side
+    const largest = Math.min(LARGEST, broad * 0.46, (high - 2 * tag - steps - 12) / (1 + PLAIN)), size = largest * PLAIN, spare = high - largest - size - 2 * tag - 12;
+    const front = high - tag - 4 - spare * 0.16, back = Math.min(front - largest - tag - 4, Math.max(size + 6, high * 0.6));
+    const flies = (share) => Math.max(size + 6 + Math.min(12, spare * 0.1), back - spare * share), second = pair && !steps ? flies(0.25) : back;
+    let flown = 0;
+    const feet = lives.map(({ does }, at) => {
+        const x = at % 2 ? 0.75 : 0.25;
+        if (at > 1) return { x, ground: does === 'lie' ? high + ON_EDGE : front, size: largest };
+        return { x, ground: back, size, ...(does === 'fly' && { y: flown++ ? second : Math.min(flies(0.55), Math.max(size + 2, second - steps)) }) };
+    });
+    return { largest, feet };
+}
+
+/** In a wide window: one in the air over the one that lies, and the others at their sides. */
+function besides(lives, broad, high, tag, names) {
+    const name = Math.max(...names), largest = Math.min(LARGEST, broad * 0.33, broad / 2 - name, (high - 2 * tag - 14) / (1 + PLAIN)), size = largest * PLAIN, back = high - tag - 4 - Math.min(high * 0.1, 40);
+    const sides = lives.map(({ does }, at) => ({ does, at })).filter(({ does }) => does !== 'lie').sort((a, b) => (a.does === 'fly') - (b.does === 'fly') || a.at % 2 - b.at % 2);
+    const left = sides[0].at, right = sides[1].at; // who looks to the right stands at the left
+    const middle = Math.max(size + 6, Math.min((high - largest - tag) * 0.86, high - largest - 2 * tag - 5));
+    const feet = lives.map(({ does }, at) => {
+        if (does === 'lie') return { x: 0.5, ground: high + ON_EDGE, size: largest };
+        if (at === left) return { x: 0.17, ground: high - tag - 4, size: largest };
+        if (at === right) return { x: 0.83, ground: back, size, ...(does === 'fly' && { y: Math.max(size + 6, back - high * 0.3, middle + tag) }) }; // its name is under the other one's
+
+        return { x: 0.5, ground: back, y: middle, size };
+    });
+    return { largest, feet };
+}

@@ -12,18 +12,19 @@ import { landLayout } from './land.js';
 import { bringNear } from './near.js';
 import { bookPages } from './pages.js';
 import { createScene } from './scene.js';
+import { BOOK_STYLE } from './style.js';
 
 const SWIPE = 44; // px to the side that count as turning on
 
 /** Opens the book over the current screen, at the land of the newest friend. Resolves when the child closes it. */
 export async function openBook() {
-    const [friends, growth, adventure, explore] = await Promise.all([load('friends', []), load('growth', {}), load('adventure', {}), load('explore', null)]);
+    const [friends, growth, adventure, explore] = await Promise.all([load('friends', []), load('growth', {}), load('adventure', {}), load('explore', null)]), leaf = BOOK_STYLE.leaf ? await import('./leaf/leaf.js') : null;
     const { pages, crystals } = bookPages(friends, growth, adventure, explore, Date.now());
     const newest = friends.at(-1)?.category;
     let at = Math.max(0, pages.findIndex((page) => page.category === newest)), scene = null, layout = null;
 
     return new Promise((done) => {
-        const screen = element('div', 'book');
+        const screen = element('div', leaf ? 'book book-leaf' : 'book');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-label', BOOK_TEXT.title);
@@ -31,6 +32,7 @@ export async function openBook() {
         ways.setAttribute('aria-label', BOOK_TEXT.lands);
         screen.append(back, lands, ways);
         asSignpost(back);
+        const skin = leaf?.skin(screen);
 
         const wrap = (n) => (n + pages.length) % pages.length;
         function drawWays() {
@@ -47,8 +49,10 @@ export async function openBook() {
             }));
         }
         function place() {
-            layout = landLayout(BOOK_LANDS[pages[at].category], pages.length, screen.clientWidth, screen.clientHeight);
-            scene.place(layout);
+            const { clientWidth: width, clientHeight: height } = screen;
+            layout = (leaf?.layout ?? landLayout)(BOOK_LANDS[pages[at].category], pages.length, width, height);
+            skin?.(width, height);
+            scene.place(layout, width, height);
             const focused = [...ways.children].indexOf(document.activeElement);
             drawWays();
             ways.children[focused]?.focus();
@@ -61,7 +65,7 @@ export async function openBook() {
             scene = createScene(pages[at], (entry, spot) => {
                 scene.rest();
                 bringNear(screen, entry, crystals, () => { scene.wake(); spot.focus(); });
-            });
+            }, leaf?.dress);
             lands.append(scene.root);
             inLandLight(screen, pages[at].category); // the ways, the way out and a dragon that comes near
             place();
