@@ -1,6 +1,7 @@
 // The light round a painted lamp (kind `lamp` in data/ambient.js): a wide soft halo and, under one that hangs, a cone downwards that fades at its edges. It is
 // calm, only the lamp itself (timing.js) goes up and down. Small by day, clear at dusk, strongest at night; outdoors fog, rain and snow make it larger and softer.
 // Pure: numbers in, numbers out; now.js knows the hour and the weather.
+import { blend } from '../map/three/sunlit.js';
 
 /** Its picture is so many times as wide as the lamp's own `size`. */
 export const ROOM = 3;
@@ -13,9 +14,9 @@ const step = (from, to, x) => { const t = Math.min(1, Math.max(0, (x - from) / (
 /** How thick the air is, 0..1. weather: of map/weather.js, nothing indoors. */
 export const thicknessOf = ({ fog = 0, rain = 0, snow = 0 } = {}) => Math.min(1, fog + 0.35 * rain + 0.35 * snow);
 
-/** -> { much: 0..1, grows: times its size, thick } */
-export function shineOf(time, thick = 0, burns = false) {
-    return { much: Math.min(1, (burns ? FIRE : HOURS[time]) * (1 + 0.25 * thick)), grows: 1 + 0.5 * thick, thick };
+/** dark: of darkNow() in sunset.js, or 'day', 'dusk', 'night'. -> { much: 0..1, grows: times its size, thick } */
+export function shineOf(dark, thick = 0, burns = false) {
+    return { much: Math.min(1, (burns ? FIRE : blend(dark, (name) => HOURS[name])) * (1 + 0.25 * thick)), grows: 1 + 0.5 * thick, thick };
 }
 
 /** How bright a spot is, 0..1. x to the right, y down, from the lamp, in halves of its size (so its picture ends at ROOM). */

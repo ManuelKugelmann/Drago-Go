@@ -8,6 +8,7 @@ import { LIGHTS } from '../../data/light.js';
 import { netMesh, placeOf, unpackFar } from '../../kit/net.js';
 import { eyeOn, pixelsAcross } from '../../kit/pan.js';
 import { shadow } from '../../kit/soft.js';
+import { blend, nameOf } from '../../map/three/sunlit.js';
 import { fitted, sceneRatio } from '../../scene3d/fitted.js';
 import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
@@ -21,16 +22,16 @@ const NEARER = 3; // metres the dragon stands before its place on the path: its 
 export const PAINTING = 'deep/island';
 
 /**
- * canvas: fills the window; time: 'day' | 'dusk' | 'night'. -> null where it cannot be shown, else {
+ * canvas: fills the window; dark: of darkNow() in sunset.js. -> null where it cannot be shown, else {
  *   seen(numbers)   the window has another size (islandOn of way.js); resolves when the painting hangs, fails when it does not load
  *   draw({ camera (kit/pan.js), aside: [x, y] metres, seconds (null: nothing moves), marks (marks.js), dragon: { at, width, height, below, picture, fresh } or null })
  *   leave() }
  */
-export async function createIslandScene(canvas, time) {
+export async function createIslandScene(canvas, dark) {
     let stage = createStage(canvas, { patient: true });
     if (!stage) return null;
     const onScreen = fitted(canvas), shade = shadow();
-    const hour = LIGHTS[time].place, lit = (share) => hour.map((part, i) => part + (SHINING[i] - part) * share), onDragon = lit(LIT[time]);
+    const hour = blend(dark, (name) => LIGHTS[name].place), lit = (share) => hour.map((part, i) => part + (SHINING[i] - part) * share), onDragon = lit(blend(dark, (name) => LIT[name]));
     stage.light(hour);
     let numbers = null, hanging = null, hung = false, ambient = null, there = new Set();
 
@@ -45,7 +46,7 @@ export async function createIslandScene(canvas, time) {
         if (!fine) throw new Error('the island cannot be drawn in depth');
         hung = true;
         const { columns, rows, far } = relief, depth = (u, v) => far[Math.round(v * rows) * (columns + 1) + Math.round(u * columns)];
-        ambient = hangInDepth(stage, AMBIENT_ISLAND[time] ?? AMBIENT_ISLAND.day, { pointAt: (u, v, away) => placeOf(ISLAND, u, v, away), depth, across: ISLAND.unit[0] / ISLAND.away });
+        ambient = hangInDepth(stage, AMBIENT_ISLAND[nameOf(dark)] ?? AMBIENT_ISLAND.day, { pointAt: (u, v, away) => placeOf(ISLAND, u, v, away), depth, across: ISLAND.unit[0] / ISLAND.away });
     }
 
     return {

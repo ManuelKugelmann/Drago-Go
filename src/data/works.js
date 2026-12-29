@@ -26,7 +26,7 @@ export const WORKS = {
         ],
     },
     lake: {
-        name: 'Leuchtturm', at: [-40, -232], scene: 'meadow',
+        name: 'Leuchtturm', at: [-8, -248], scene: 'meadow',
         wish: 'Im Seetal wünschen sich alle einen Leuchtturm!', where: 'Kommst du ans Ufer?',
         stands: 'Der Leuchtturm steht! Jetzt findet jeder nach Hause.', ground: [],
         steps: grown('lake', [
@@ -56,7 +56,7 @@ export const WORKS = {
         ]),
     },
     desert: {
-        name: 'Sonnenuhr', at: [152, -264], scene: 'desert',
+        name: 'Sonnenuhr', at: [-216, -104], scene: 'desert',
         wish: 'Die Wüstendrachen wünschen sich eine Sonnenuhr!', where: 'Kommst du in den Sand?',
         stands: 'Die Sonnenuhr geht! Ihr Schatten zeigt die Zeit.', ground: [],
         steps: grown('desert', [

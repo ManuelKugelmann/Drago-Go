@@ -19,7 +19,7 @@ import { flyGoods } from '../market/flying.js';
 import { arrive } from '../motion.js';
 import { READ_RIGHT, pause } from '../pause.js';
 import { asSignpost, lightSigns } from '../signpost.js';
-import { timeNow } from '../sunset.js';
+import { darkNow } from '../sunset.js';
 import { createCooking } from './cook.js';
 import { layoutOf } from './layout.js';
 import { haveOf, potOf, questionsOf, shareOf } from './list.js';
@@ -42,7 +42,7 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
     says.setAttribute('role', 'status');
     header.append(title, back);
     asSignpost(back);
-    lightSigns(screen, timeNow());
+    lightSigns(screen, darkNow());
     room.append(painting);
     basket.innerHTML = thingSvg('basket', { food: 0, treats: [] });
     basket.append(has);

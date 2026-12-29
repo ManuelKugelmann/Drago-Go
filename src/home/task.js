@@ -13,7 +13,7 @@ import { TALL, frameFor, isWide } from '../encounter/frame.js';
 import { TAIL, hangBubble, standLive } from '../encounter/lay.js';
 import { lightOf, weathered } from '../encounter/light.js';
 import { placeOf } from '../encounter/place.js';
-import { timeNow } from '../sunset.js';
+import { blend } from '../map/three/sunlit.js';
 import { FAIR } from '../map/weather.js';
 import { buildScene, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
@@ -22,6 +22,7 @@ import { speaks } from '../kit/speaks.js';
 import { goalNews } from '../quests/telling-now.js';
 import { asSignpost, lightSigns, signLine } from '../signpost.js';
 import { likes } from '../storage/learned.js';
+import { darkNow } from '../sunset.js';
 import { inTurn } from '../tasks/chance.js';
 import { chapterOf } from '../tasks/chapters.js';
 
@@ -36,7 +37,7 @@ const UNDER = 10; // px of the room under the name (.encounter-top) on which a b
  * teach(chapter id), with onward: after a run in which a chapter had to be explained the child may have it shown; the sheet is put away then, the lesson is up to the caller.
  * -> how many tasks were solved when the child goes: 0 when the sheet was put away before the first one
  */
-export function askTask(friend, grade, { many = 1, onward = false, solved = null, missed = null, content = null, hello = TASK_TEXT.hello, praise = TASK_TEXT.praise, only = null, own = null, teach = null, scene = friend.category, time = timeNow(), weather = FAIR } = {}) {
+export function askTask(friend, grade, { many = 1, onward = false, solved = null, missed = null, content = null, hello = TASK_TEXT.hello, praise = TASK_TEXT.praise, only = null, own = null, teach = null, scene = friend.category, time = darkNow(), weather = FAIR } = {}) {
     return new Promise((done) => {
         let misses = 0, right = 0, run = 0, gone = false; // right: solved in all, run: in this run
         let hard = null; // the chapter that had to be explained last in this run
@@ -56,7 +57,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             </div>
             <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p></div>`;
         const $ = (selector) => sheet.querySelector(selector);
-        const { id, vaulted } = placeOf(scene), hour = lightOf(id, time, weather), place = buildScene(id, weathered(hour, weather), vaulted);
+        const { id, vaulted } = placeOf(scene), hour = blend(time, (name) => lightOf(id, name, weather)), place = buildScene(id, weathered(hour, weather), vaulted);
         const holder = $('.encounter-picture'), bubble = $('.encounter-bubble');
         const panel = createTaskPanel({ subject: friend.subject, grade, only, onAnswer: answered, onClose: () => close() });
         const onwards = document.createElement('div'), more = document.createElement('button'), show = document.createElement('button');

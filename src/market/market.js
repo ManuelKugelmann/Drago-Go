@@ -28,7 +28,8 @@ import { createNearer } from '../kit/nearer.js';
 import { SCALES_ART } from '../kit/scales.js';
 import { speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
-import { timeNow } from '../sunset.js';
+import { blend } from '../map/three/sunlit.js';
+import { darkNow } from '../sunset.js';
 import { hangLights } from '../parallax/light.js';
 import { gather } from '../motion.js';
 import { READ_MISSED, READ_RIGHT, pause } from '../pause.js';
@@ -66,8 +67,8 @@ export async function openMarket({ friend, grade, list = null }) {
         speaks(says);
         header.append(title, back);
         asSignpost(back);
-        const time = timeNow(), light = LIGHTS[time];
-        lightSigns(screen, time);
+        const dark = darkNow(), light = blend(dark, (name) => LIGHTS[name]);
+        lightSigns(screen, dark);
         hangLights(screen, { place: light.place, dragon: light.dragon, things: light.things });
 
         let over = false, deal = null, tried = 0, turn = 0, last = '', dealt = 0; // dealt: right answers and things paid; deal: { good, many } that is being bought, or { question }; turn: so many deals so far, one id for each question
@@ -75,7 +76,7 @@ export async function openMarket({ friend, grade, list = null }) {
         /** Another dragon sells there every day. */
         function setUp(which) {
             const species = pickSpecies((day * 0.381966 + names.indexOf(which) / names.length) % 1);
-            return createStall({ name: which, seller: { dragon: { id: `market-${which}`, seed: day, species: species.id, category: species.category }, growth: 0.5 }, place: { name: 'town', much: LIGHTS[time].thrown }, onTake: take, onWalk: walkOver });
+            return createStall({ name: which, seller: { dragon: { id: `market-${which}`, seed: day, species: species.id, category: species.category }, growth: 0.5 }, place: { name: 'town', much: light.thrown }, onTake: take, onWalk: walkOver });
         }
         const till = createTill({ kinds: level.till, onSell: sell, onHelp: lend, onPay: pay, onBack: putBack });
         const weighing = createWeighing({
@@ -90,7 +91,7 @@ export async function openMarket({ friend, grade, list = null }) {
         document.body.append(screen);
         const ask = createAsk({ host: screen, subject: 'maths', grade, own: () => { show(); return deal.question; }, onAnswer: answered, done: () => rest() });
         const toStall = () => (ROW[name].friend > 0.5 ? 'left' : 'right');
-        const live = friend ? mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, facing: toStall(), look: 'child', place: { name: 'town', much: LIGHTS[time].thrown } }) : null;
+        const live = friend ? mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, facing: toStall(), look: 'child', place: { name: 'town', much: light.thrown } }) : null;
 
         // ---------- what is said and done ----------
         function say(text) { says.textContent = text; says.hidden = false; stall.live.action('talk', { seconds: 1.6 }); }

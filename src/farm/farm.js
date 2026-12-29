@@ -22,8 +22,9 @@ import { appear } from '../kit/appear.js';
 import { speaks } from '../kit/speaks.js';
 import { helper } from '../greeter.js';
 import { createLoop } from '../loop.js';
+import { blend, nameOf } from '../map/three/sunlit.js';
 import { cornersOf, turnPage } from '../page-turn.js';
-import { timeNow } from '../sunset.js';
+import { darkNow } from '../sunset.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
@@ -58,8 +59,8 @@ export async function openFarm({ friend, grade }) {
         speaks(says);
         header.append(title, back);
         asSignpost(back);
-        const time = timeNow(), light = LIGHTS[time];
-        lightSigns(screen, time);
+        const dark = darkNow(), time = nameOf(dark), light = blend(dark, (name) => LIGHTS[name]);
+        lightSigns(screen, dark);
         hangLights(screen, { place: light.place, dragon: light.dragon });
         const buttons = new Map(BEDS.map((id) => {
             const button = element('button', 'farm-bed');
@@ -307,7 +308,7 @@ export async function openFarm({ friend, grade }) {
             place?.painted();
         }).catch((error) => { console.warn(error); goFlat(); });
         here = nextBed(farm, now()) ?? BEDS[0];
-        try { live = mountDragon(spot, helps, { mood: 'happy', growth: helps.growth, ground: true, look: 'child', place: { name: 'meadow', much: LIGHTS[time].thrown }, onPaint: (at) => { place?.painted(at); return place?.moves() ? 0 : QUICK_MS; } }); } catch (error) { console.warn(error); }
+        try { live = mountDragon(spot, helps, { mood: 'happy', growth: helps.growth, ground: true, look: 'child', place: { name: 'meadow', much: light.thrown }, onPaint: (at) => { place?.painted(at); return place?.moves() ? 0 : QUICK_MS; } }); } catch (error) { console.warn(error); }
         if (!live) alone();
         appear(screen, ready).then(() => { if (!over) goOn(null); });
 

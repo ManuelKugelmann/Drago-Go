@@ -20,7 +20,8 @@ import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { openLand } from '../land/land.js';
 import { toMarket } from '../errand/errand.js';
-import { timeNow } from '../sunset.js';
+import { blend, nameOf } from '../map/three/sunlit.js';
+import { darkNow } from '../sunset.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
@@ -76,8 +77,8 @@ export async function openGarden() {
         title.id = 'garden-title';
         header.append(sign, back);
         asSignpost(back);
-        const time = timeNow(), light = LIGHTS[time];
-        lightSigns(screen, time);
+        const dark = darkNow(), time = nameOf(dark), light = blend(dark, (name) => LIGHTS[name]);
+        lightSigns(screen, dark);
         screen.style.setProperty('--garden-far', artUrl(BACKDROP.far));
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining'), things = element('div', 'garden-things');
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
@@ -115,7 +116,7 @@ export async function openGarden() {
         }));
         stage.append(edges.left, edges.right);
         screen.append(stage, header);
-        if (light !== LIGHTS.day) hangLights(screen, { place: light.place, things: light.things, mates: light.mates });
+        if (dark) hangLights(screen, { place: light.place, things: light.things, mates: light.mates });
         const stopPlaying = addDragons(land, others, { awake: time !== 'night', thrown: light.thrown });
         const sight = () => [viewport.scrollLeft, viewport.scrollLeft + viewport.clientWidth].map((x) => x / scene.clientWidth); // from where to where the garden is seen, in shares
         const stopAir = hangAmbient(air, AMBIENT_GARDEN[time], { size: [SCENE.width, SCENE.height], sight });
