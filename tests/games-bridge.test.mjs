@@ -219,3 +219,19 @@ test('every noun has a definition that is short, fits one word only and does not
         assert.ok(!clue.toLowerCase().includes(word.toLowerCase()), `${word} stands in its own clue`);
     }
 });
+
+test('classes 1 and 2: a described German noun that is painted brings its picture for the sign; later, and words that are translated, none', async () => {
+    const { PICTURES } = await import('../src/data/pictures.js');
+    const pictureOf = new Map(PICTURES.map(({ word, picture }) => [word, picture]));
+    for (const subject of SUBJECTS) {
+        for (const grade of GRADES) {
+            const random = seeded(grade * 7 + subject.length), words = Array.from({ length: 80 }, () => newRound({ subject, grade, random }).words).flat();
+            const early = grade <= 2; // English and Italian dragons build German nouns, too, before their first words
+            for (const word of words) {
+                assert.equal(word.picture, early && /^(Was|Welches Wort) ist das\?$/.test(word.prompt) ? pictureOf.get(word.answer) : undefined, `${subject} ${grade} ${word.answer}`);
+                assert.ok(word.clue, 'the words stay, for a picture that does not come');
+            }
+            if (early) assert.ok(new Set(words.filter((word) => word.picture).map((word) => word.answer)).size >= 15, `${subject} ${grade}`);
+        }
+    }
+});

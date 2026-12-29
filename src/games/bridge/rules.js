@@ -6,8 +6,10 @@
 // not asked for again), build a plural, or build the whole described word; from grade 7 on the words are foreign words and,
 // later, the terms of the German lessons, with gaps. English and Italian dragons build the translation of a German word.
 // Every word has as many places as letters, and its clue fits no other word we know.
+// In classes 1 and 2 a noun that is painted for the game (data/pictures.js) brings its picture along: the sign shows it in place of the words.
 import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { DEFINITIONS } from '../../data/definitions.js';
+import { PICTURES } from '../../data/pictures.js';
 import { PLURALS } from '../../data/german.js';
 import { FOREIGN_WORDS, TERMS } from '../../data/german-secondary.js';
 import { MORE_WORDS } from '../../data/english.js';
@@ -24,6 +26,7 @@ const FIRST_ENGLISH_TO_GRADE = 5; // like the tasks: after that only the later w
 const PLURALS_FROM_GRADE = 2;
 const DEFINITIONS_FROM_GRADE = 2;
 const GAPS_TO_GRADE = 4; // later the described nouns are built whole
+const PICTURES_TO_GRADE = 2; // who is just learning to read cannot read what describes a word
 const FOREIGN_FROM_GRADE = 7; // a year after the tasks begin with them; the terms, too, come a year after they were learnt
 // letters for the stones that do not belong to the word
 const ALPHABET = { german: 'abdefghiklmnoprstuwzäöü', english: 'abcdefghiklmnoprstuwy', italian: 'abcdefgilmnoprstuvz' };
@@ -56,7 +59,8 @@ export function gapsFor(random, word) {
     return gaps.sort((a, b) => a - b);
 }
 
-// What can be asked: [{ prompt, clue, lead?, gaps?(random), answer, solved, chapter }]; without gaps() every letter is asked for.
+// What can be asked: [{ prompt, clue, picture?, lead?, gaps?(random), answer, solved, chapter }]; without gaps() every letter is asked for.
+// picture: a painting under public/art/ that shows the word, for the sign.
 // chapter: of the exercise book, what a word that was built counts for (src/tasks/chapters.js); a translated word counts for the chapter of words it stands in, or for none.
 function candidates(subject, grade) {
     // a word that is the same in both languages (warm = warm) would only be copied
@@ -74,8 +78,9 @@ function candidates(subject, grade) {
         ...TERMS.filter(({ from }) => from < grade).map(({ word, forms }) => ({ prompt: 'Wie heißt das?', clue: word, answer: forms[0], solved: forms[0], chapter: 'german:term' })),
     ].map((word) => ({ ...word, gaps: (random) => gapsFor(random, word.answer) }));
     const articles = new Map(NOUNS.map((noun) => [noun.de, noun.article]));
+    const painted = new Map(grade <= PICTURES_TO_GRADE ? PICTURES.map(({ word, picture }) => [word, { picture }]) : []);
     const described = DEFINITIONS.filter(({ word }) => articles.has(word))
-        .map(({ word, clue }) => ({ prompt: 'Was ist das?', clue, lead: articles.get(word), answer: word, solved: `${articles.get(word)} ${word}`, chapter: 'german:spelling' }));
+        .map(({ word, clue }) => ({ prompt: 'Was ist das?', clue, ...painted.get(word), lead: articles.get(word), answer: word, solved: `${articles.get(word)} ${word}`, chapter: 'german:spelling' }));
     const nouns = described.map((word) => ({ ...word, prompt: 'Welches Wort ist das?', gaps: (random) => gapsFor(random, word.answer) }));
     if (grade < PLURALS_FROM_GRADE) return nouns;
     const plurals = PLURALS.map(({ word, forms }) => ({ prompt: 'Wie heißt die Mehrzahl?', clue: `${word} – viele …`, answer: forms[0], solved: `${word} – viele ${forms[0]}`, chapter: 'german:plural' }));
@@ -83,7 +88,7 @@ function candidates(subject, grade) {
 }
 
 /**
- * One round: { words: [{ prompt, clue, lead?, answer, solved, chapter, gaps, stones: [what each stone shows] }] }, WORDS of them.
+ * One round: { words: [{ prompt, clue, picture?, lead?, answer, solved, chapter, gaps, stones: [what each stone shows] }] }, WORDS of them.
  * lead: a word that stands before the places (the article). gaps: the places of the answer the child fills, in
  * order – the other letters stand there from the start. The stones are the letters of the gaps and a few that
  * are not in the word, mixed. A subject or grade without words of its own builds German nouns.
@@ -107,7 +112,7 @@ export function newRound({ subject, grade, random, fresh = createFresh() }) {
         const own = new Set(letters.map((letter) => letter.toLowerCase()));
         const others = shuffled(random, alphabet.filter((letter) => !own.has(letter))).slice(0, Math.max(spare(number), FEWEST_STONES - gaps.length));
         const stones = shuffled(random, [...gaps.map((index) => letters[index]), ...others]).map(stoneFor);
-        words.push({ prompt: word.prompt, clue: word.clue, lead: word.lead, answer: word.answer, solved: word.solved, chapter: word.chapter, gaps, stones });
+        words.push({ prompt: word.prompt, clue: word.clue, ...(word.picture ? { picture: word.picture } : {}), lead: word.lead, answer: word.answer, solved: word.solved, chapter: word.chapter, gaps, stones });
     }
     fresh.saw(words.map((word) => word.answer));
     return { words };

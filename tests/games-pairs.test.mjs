@@ -247,3 +247,52 @@ test('maths topics the class has not had yet stay off the cards', async () => {
         assert.deepEqual(terms(shut), terms(newBoard({ subject: 'math', grade: grade - 1, random: seeded(grade) })), `grade ${grade}`);
     }
 });
+
+test('classes 1 and 2, German: a board of painted things and their words, where the pictures can be shown', async () => {
+    const { PICTURES } = await import('../src/data/pictures.js');
+    const { picturesFor } = await import('../src/games/pairs/rules.js');
+    const thingOf = new Map(PICTURES.map((thing) => [thing.picture, thing]));
+    for (const grade of [1, 2]) {
+        const random = seeded(grade + 40), fresh = undefined;
+        const made = Array.from({ length: 60 }, () => newBoard({ subject: 'german', grade, random, fresh, shown: () => true }));
+        const painted = made.filter((board) => board.prompt === 'Bild und Wort');
+        assert.ok(painted.length >= 10 && painted.length < made.length, `grade ${grade}: ${painted.length} of ${made.length} boards show pictures, the others words`);
+        for (const board of painted) {
+            const pictures = board.cards.filter((card) => card.picture), words = board.cards.filter((card) => !card.picture);
+            assert.deepEqual([board.pairs, board.columns, pictures.length, words.length], [6, 3, 6, 6]);
+            assert.equal(board.limit, 15);
+            for (const card of pictures) {
+                const thing = thingOf.get(card.picture);
+                assert.deepEqual([card.text, card.side, card.value], ['', 'ask', thing.word]);
+                assert.ok(thing.beside, `${thing.word} could be said of another picture`);
+                assert.equal(words.filter((word) => isPair(card, word)).length, 1, `${thing.word} has one word`);
+                assert.ok(picturesFor('german', grade).includes(card.picture), 'what a board shows is fetched for it');
+            }
+            assert.deepEqual(words.map((card) => card.text).sort(), pictures.map((card) => card.value).sort());
+            const marks = pictures.flatMap((card) => [...thingOf.get(card.picture).group]);
+            assert.equal(new Set(marks).size, marks.length, `two things that could be taken for each other: ${pictures.map((card) => card.value)}`);
+        }
+        const all = new Set(painted.flatMap((board) => board.cards.filter((card) => card.picture).map((card) => card.value)));
+        assert.ok(all.size >= 25, `${all.size} different things in ${painted.length} boards`);
+    }
+});
+
+test('a board of pictures only where six can be shown and read; never from class 3 on, nor for another subject', async () => {
+    const { PICTURES } = await import('../src/data/pictures.js');
+    const { picturesFor } = await import('../src/games/pairs/rules.js');
+    const never = (options, name) => { const random = seeded(9); for (let i = 0; i < 40; i++) assert.ok(newBoard({ random, ...options }).cards.every((card) => !card.picture), name); };
+    never({ subject: 'german', grade: 1 }, 'nothing is known to be there');
+    const five = PICTURES.filter(({ beside, group }) => beside && !group).slice(0, 5).map(({ picture }) => picture);
+    never({ subject: 'german', grade: 2, shown: (picture) => five.includes(picture) }, 'five pictures are no board');
+    const alike = PICTURES.filter(({ group }) => group.includes('1')).map(({ picture }) => picture); // more than six, all taken for each other
+    assert.ok(alike.length > 6);
+    never({ subject: 'german', grade: 1, shown: (picture) => alike.includes(picture) }, 'things that are taken for each other are no board');
+    never({ subject: 'german', grade: 1, shown: () => true, fits: (word) => word.length <= 3 }, 'words that cannot be read');
+    for (const [subject, grade] of [['german', 3], ['german', 6], ['english', 1], ['english', 4], ['italian', 3], ['math', 1]]) {
+        never({ subject, grade, shown: () => true }, `${subject} ${grade}`);
+        assert.deepEqual(picturesFor(subject, grade), []);
+    }
+    const six = [...five, PICTURES.filter(({ beside, group }) => beside && !group)[5].picture], random = seeded(2);
+    const some = Array.from({ length: 20 }, () => newBoard({ subject: 'german', grade: 1, random, shown: (picture) => six.includes(picture) })).filter((board) => board.prompt === 'Bild und Wort');
+    assert.ok(some.length >= 5 && some.every((board) => board.cards.filter((card) => card.picture).every((card) => six.includes(card.picture))), 'six are enough, and only they are shown');
+});

@@ -8,7 +8,8 @@ import { closed } from '../../storage/learned.js';
 import { strewnStyle } from '../../space/strewn.js';
 import { tapOn } from '../hand.js';
 import { pause, toRead } from '../../pause.js';
-import { columnsFor, isPair, newBoard, rating } from './rules.js';
+import { columnsFor, isPair, newBoard, picturesFor, rating } from './rules.js';
+import { fetchSome, isThere, pictureOf } from '../../kit/task-picture.js';
 import { SIZES } from '../../data/sizes.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
@@ -32,7 +33,8 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch, fi
     probe.className = 'pairs-card open';
     grid.append(probe);
     stage.append(grid);
-    const board = newBoard({ subject: friend.subject, grade, random, fresh, fits: (word) => showFitted(probe, word), closed: closed() });
+    fetchSome(picturesFor(friend.subject, grade)); // for this board, or the next
+    const board = newBoard({ subject: friend.subject, grade, random, fresh, fits: (word) => showFitted(probe, word), closed: closed(), shown: isThere });
     probe.remove();
     grid.style.setProperty('--columns', board.columns);
     const rule = document.createElement('p');
@@ -62,8 +64,9 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch, fi
     function turnUp(button, card) {
         button.classList.remove('closed');
         button.classList.add('open');
-        showFitted(button, card.text);
-        button.setAttribute('aria-label', card.text);
+        if (card.picture) button.replaceChildren(pictureOf(card.picture));
+        else showFitted(button, card.text);
+        button.setAttribute('aria-label', card.picture ? 'Ein Bild' : card.text);
     }
 
     function turnDown(button, index) {

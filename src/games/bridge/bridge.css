@@ -127,6 +127,8 @@
     background: var(--rope-long);
 }
 .bridge-clue::after { left: auto; right: 8%; }
+/* a painted thing in place of the words (classes 1 and 2): as high as the sign's face, which keeps its size */
+.bridge .bridge-clue > .task-picture { width: 100%; height: calc(var(--bw) * 0.25); margin: 0; }
 .bridge-clue.solved { filter: var(--lit) var(--good-rim); } /* a green rim of light says it; the letters stay dark, they are what is read */
 @container game (max-aspect-ratio: 1 / 1) and (min-height: 600px) {
     .bridge-gorge { --sign-top: 132px; }
