@@ -108,9 +108,9 @@ export const WHY = {
     italianColourDay: '„{word}“ heißt „{answer}“.',
     italianNumber: '„{word}“ ist die {answer}.',
     italianPhrase: '„{word}“ heißt „{answer}“.',
-    italianArticle: 'Es heißt „{full}“. Lern das Wort immer mit seinem Artikel.',
-    italianPlural: 'Eins und viele: Aus „{word}“ wird „{answer}“.',
-    italianVerb: '„{full}“ Das Verb richtet sich danach, wer etwas tut.',
+    italianArticle: 'Es heißt „{full}“. {rule}',
+    italianPlural: 'Aus „{word}“ wird „{answer}“. {rule}',
+    italianVerb: '„{full}“ {rule}',
     italianGrammar: '„{full}“ {rule}'
 };
 

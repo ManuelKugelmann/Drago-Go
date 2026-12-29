@@ -3,6 +3,9 @@
 const split = (rows) => rows.split('|').map((row) => row.split('/'));
 const pick = (rows) => split(rows).map(([word, ...forms]) => ({ word, forms }));
 const gap = (from, rows) => split(rows).map(([text, ...forms]) => ({ from, text, forms }));
+// { rule: rows }: which rule explains them (data/tasks/rules.js)
+const byRule = (lists, read) => Object.entries(lists).flatMap(([rule, rows]) => read(rows).map((row) => ({ ...row, rule })));
+const pickByRule = (from, lists) => byRule(lists, pick).map((row) => ({ from, ...row })), gapByRule = (from, lists) => byRule(lists, (rows) => gap(from, rows));
 // also: groups that are right for a word, too; never dealt as wrong ones
 const topic = (group, words, also = {}) => words.split(' ').map((text) => ({ text, group, ...(also[text] ? { also: also[text] } : {}) }));
 
@@ -25,17 +28,50 @@ export const NUMBER_WORDS = pick('uno/1/7/11|due/2/12/10|tre/3/13/6|quattro/4/14
 export const PHRASES = pick('Guten Morgen/buongiorno/buonanotte/buonasera|Guten Abend/buonasera/buongiorno/arrivederci|Gute Nacht/buonanotte/buonasera/buongiorno|Hallo/ciao/grazie/prego|Auf Wiedersehen/arrivederci/buongiorno/per favore|Danke/grazie/prego/scusa|Gern geschehen/prego/grazie/scusa|Entschuldigung/scusa/grazie/prego|Ja/sì/no/ciao|Nein/no/sì/non|Wie geht’s?/come stai?/come ti chiami?/dove sei?|Wie heißt du?/come ti chiami?/come stai?/quanti anni hai?|Wie alt bist du?/quanti anni hai?/come stai?/dove abiti?|Gut/bene/male/grazie|Schlecht/male/bene/no|Bis bald/a presto/a domani/buongiorno|Bis morgen/a domani/a presto/buonanotte|Guten Appetit/buon appetito/buon viaggio/buongiorno|Gute Reise/buon viaggio/buon appetito/buonanotte|Alles Gute zum Geburtstag/buon compleanno/buon Natale/buon viaggio|Frohe Weihnachten/buon Natale/buon compleanno/buon appetito|Ich heiße …/mi chiamo …/ti chiami …/si chiama …|Ich habe Hunger/ho fame/ho sete/ho sonno|Ich habe Durst/ho sete/ho fame/ho freddo|Mir ist kalt/ho freddo/ho caldo/ho fame|Willkommen/benvenuto/buongiorno/arrivederci|Viel Glück/buona fortuna/buon viaggio/buonanotte|Hilfe!/aiuto!/ciao!/basta!');
 
 // The article in front of the noun: il, la, lo or l’.
-const article = (forms, nouns) => nouns.split(' ').map((noun) => ({ from: 5, text: `___ ${noun}`, forms }));
+const article = (rule, forms, nouns) => nouns.split(' ').map((noun) => ({ from: 5, text: `___ ${noun}`, forms, rule }));
 export const ARTICLES = [
-    ...article(['il', 'la', 'lo'], 'libro cane gatto treno sole mare fiume letto giorno tavolo naso latte pane'),
-    ...article(['la', 'il', 'lo'], 'casa porta scuola luna stella mela sedia finestra notte strada mano nave chiave'),
-    ...article(['lo', 'il', 'la'], 'zaino studente zio zucchero specchio sport'),
-    ...article(['l’', 'il', 'la'], 'albero amico acqua isola uovo orso ape anno uccello occhio'),
+    ...article('arIl', ['il', 'la', 'lo'], 'libro gatto treno letto giorno tavolo naso'),
+    ...article('arIlE', ['il', 'la', 'lo'], 'cane sole mare fiume latte pane'),
+    ...article('arLa', ['la', 'il', 'lo'], 'casa porta scuola luna stella mela sedia finestra strada'),
+    ...article('arLaE', ['la', 'il', 'lo'], 'notte mano nave chiave'),
+    ...article('arLo', ['lo', 'il', 'la'], 'zaino studente zio zucchero specchio sport'),
+    ...article('arL', ['l’', 'il', 'la'], 'albero amico acqua isola uovo orso ape anno uccello occhio')
 ];
 
-export const PLURALS = pick('il libro/i libri/le libri/i libro|la casa/le case/le casa/i casi|il cane/i cani/i cane/le cani|la mela/le mele/le meli/i meli|l’amico/gli amici/i amici/gli amichi|il gatto/i gatti/i gatte/le gatto|la porta/le porte/le porti/i porti|lo zaino/gli zaini/i zaini/le zaine|la notte/le notti/le notte/i notti|il fiore/i fiori/i fiore/le fiori|la stella/le stelle/le stelli/i stelli|il treno/i treni/i trene/le treni|la chiave/le chiavi/le chiave/i chiavi|l’albero/gli alberi/i alberi/le albere|la scuola/le scuole/le scuoli/i scuoli|il giorno/i giorni/i giorne/le giorni|l’uovo/le uova/gli uovi/i uovi|la mano/le mani/le mane/i mani|la città/le città/le cittè/le citti|il bambino/i bambini/i bambine/le bambino|lo zio/gli zii/i zii/gli zio|la sedia/le sedie/le sedii/i sedi|la finestra/le finestre/le finestri/i finestri|il tavolo/i tavoli/i tavole/le tavoli|il ragazzo/i ragazzi/i ragazze/le ragazzo|la ragazza/le ragazze/le ragazzi/i ragazze|il pesce/i pesci/i pesce/le pesci|l’amica/le amiche/le amice/gli amiche|il lago/i laghi/i lagi/le laghe|la barca/le barche/le barce/i barchi|lo studente/gli studenti/i studenti/gli studente|il mare/i mari/i mare/le mari|la foto/le foto/le foti/i foto|il caffè/i caffè/i caffi/le caffè|la famiglia/le famiglie/le famigli/i famiglie|l’isola/le isole/le isoli/gli isole|lo specchio/gli specchi/i specchi/gli specchii').map((row) => ({ from: 6, ...row }));
+export const PLURALS = pickByRule(6, {
+    plO: 'il libro/i libri/le libri/i libro|il gatto/i gatti/i gatte/le gatto|il treno/i treni/i trene/le treni|il giorno/i giorni/i giorne/le giorni|il bambino/i bambini/i bambine/le bambino|il tavolo/i tavoli/i tavole/le tavoli|il ragazzo/i ragazzi/i ragazze/le ragazzo|il quaderno/i quaderni/i quaderne/le quaderni|il fratello/i fratelli/i fratelle/le fratello|il pomodoro/i pomodori/i pomodore/le pomodori',
+    plA: 'la casa/le case/le casa/i casi|la mela/le mele/le meli/i meli|la porta/le porte/le porti/i porti|la stella/le stelle/le stelli/i stelli|la scuola/le scuole/le scuoli/i scuoli|la sedia/le sedie/le sedii/i sedi|la finestra/le finestre/le finestri/i finestri|la ragazza/le ragazze/le ragazzi/i ragazze|la famiglia/le famiglie/le famigli/i famiglie|la penna/le penne/le penni/i penni|la pizza/le pizze/le pizzi/i pizzi|la sorella/le sorelle/le sorelli/i sorelli|la settimana/le settimane/le settimani/i settimani',
+    plE: 'il cane/i cani/i cane/le cani|la notte/le notti/le notte/i notti|il fiore/i fiori/i fiore/le fiori|la chiave/le chiavi/le chiave/i chiavi|il pesce/i pesci/i pesce/le pesci|il mare/i mari/i mare/le mari|la lezione/le lezioni/le lezione/i lezioni|il nome/i nomi/i nome/le nomi|il dottore/i dottori/i dottore/le dottori',
+    plGli: 'l’amico/gli amici/i amici/gli amichi|lo zaino/gli zaini/i zaini/le zaine|l’albero/gli alberi/i alberi/le albere|lo zio/gli zii/i zii/gli zio|lo studente/gli studenti/i studenti/gli studente|lo specchio/gli specchi/i specchi/gli specchii|l’orso/gli orsi/i orsi/gli orse|l’orologio/gli orologi/i orologi/gli orologe|lo zucchino/gli zucchini/i zucchini/gli zucchine',
+    plLe: 'l’isola/le isole/le isoli/gli isole|l’ora/le ore/gli ore/le ori|l’erba/le erbe/gli erbe/le erbi|l’arancia/le arance/gli arance/le aranci',
+    plH: 'l’amica/le amiche/le amice/gli amiche|il lago/i laghi/i lagi/le laghe|la barca/le barche/le barce/i barchi|il fungo/i funghi/i fungi/le funghe|la mucca/le mucche/le mucce/i mucchi|il banco/i banchi/i banci/le banco',
+    plOwn: 'l’uovo/le uova/gli uovi/i uovi|la mano/le mani/le mane/i mani|l’uomo/gli uomini/gli uomi/i uomini|il problema/i problemi/le probleme/i probleme',
+    plSame: 'la città/le città/le cittè/le citti|la foto/le foto/le foti/i foto|il caffè/i caffè/i caffi/le caffè|lo sport/gli sport/i sport/gli sporti|il film/i film/i filmi/le film|il bar/i bar/i bari/le bar',
+});
 
-export const VERB_GAPS = gap(6, 'Io ___ Marco./sono/sei/è|Tu ___ gentile./sei/sono/è|Lei ___ a casa./è/sei/sono|Noi ___ amici./siamo/siete/sono|Voi ___ pronti?/siete/siamo/sono|Loro ___ felici./sono/siamo/è|Io ___ un cane./ho/hai/ha|Tu ___ fame?/hai/ho/ha|Lui ___ dieci anni./ha/hai/ho|Noi ___ una casa./abbiamo/avete/hanno|Voi ___ tempo?/avete/abbiamo/hanno|Loro ___ due gatti./hanno/avete/ha|Io ___ italiano./parlo/parli/parla|Tu ___ bene./canti/canto/canta|Lei ___ la pizza./mangia/mangi/mangio|Noi ___ a calcio./giochiamo/giocate/giocano|Voi ___ molto./parlate/parliamo/parlano|Loro ___ a scuola./vanno/andiamo/va|Io ___ a casa./vado/vai/va|Tu ___ a Roma?/vai/vado/va|Lui ___ un libro./legge/leggi/leggo|Io ___ una lettera./scrivo/scrivi/scrive|Noi ___ l’acqua./beviamo/bevete/bevono|Loro ___ bene./dormono/dormite/dorme|Noi ___ in montagna./andiamo/andate/vanno|Voi ___ al cinema?/andate/andiamo/vanno|Tu ___ un gelato?/vuoi/voglio/vuole|Io ___ un gelato./voglio/vuoi/vuole|Lei ___ molto bene./canta/canto/canti|Voi ___ la pasta./mangiate/mangiamo/mangiano|Loro ___ il pane./comprano/compriamo/comprate|Tu ___ la porta./apri/apro/apre|Io ___ il treno./prendo/prendi/prende|Noi ___ un libro./leggiamo/leggete/leggono|Lui ___ fino alle otto./dorme/dormo/dormi|Loro ___ una lettera./scrivono/scriviamo/scrivete|Tu ___ i compiti./fai/faccio/fa|Noi ___ i compiti./facciamo/fate/fanno|Io non ___ nuotare./so/sai/sa|Maria ___ in Italia./vive/vivo/vivi');
+export const VERB_GAPS = gapByRule(6, {
+    itEssere: 'Io ___ Marco./sono/sei/è|Tu ___ gentile./sei/sono/è|Lei ___ a casa./è/sei/sono|Noi ___ amici./siamo/siete/sono|Voi ___ pronti?/siete/siamo/sono|Loro ___ felici./sono/siamo/è',
+    itAvere: 'Io ___ un cane./ho/hai/ha|Tu ___ fame?/hai/ho/ha|Lui ___ dieci anni./ha/hai/ho|Noi ___ una casa./abbiamo/avete/hanno|Voi ___ tempo?/avete/abbiamo/hanno|Loro ___ due gatti./hanno/avete/ha',
+    itAndare: 'Loro ___ a scuola./vanno/andiamo/va|Io ___ a casa./vado/vai/va|Tu ___ a Roma?/vai/vado/va|Noi ___ in montagna./andiamo/andate/vanno|Voi ___ al cinema?/andate/andiamo/vanno|Noi ___ in piscina./andiamo/andate/vanno',
+    itFare: 'Tu ___ i compiti./fai/faccio/fa|Noi ___ i compiti./facciamo/fate/fanno|Voi ___ i compiti?/fate/facciamo/fanno',
+    itVolere: 'Tu ___ un gelato?/vuoi/voglio/vuole|Io ___ un gelato./voglio/vuoi/vuole|Loro ___ giocare./vogliono/vogliamo/volete|Noi ___ una pizza./vogliamo/volete/vogliono',
+    itBere: 'Noi ___ l’acqua./beviamo/bevete/bevono|Lui ___ l’acqua./beve/bevo/bevi',
+    itSapere: 'Io non ___ nuotare./so/sai/sa|Tu ___ nuotare?/sai/so/sa',
+    itPotere: 'Io non ___ venire./posso/puoi/può|Voi ___ entrare./potete/possiamo/possono|Tu ___ giocare qui./puoi/posso/può',
+    itDovere: 'Tu ___ studiare./devi/devo/deve|Noi ___ partire./dobbiamo/dovete/devono|Io ___ dormire./devo/devi/deve',
+    itStare: 'Tu come ___?/stai/sto/sta|Io ___ bene, grazie./sto/stai/sta',
+    itVenire: 'Da dove ___ tu?/vieni/vengo/viene|Loro ___ da Milano./vengono/venite/viene',
+    itCapire: 'Io non ___./capisco/capisci/capisce|Voi ___ tutto?/capite/capiamo/capiscono',
+    itIo: 'Io ___ italiano./parlo/parli/parla|Io ___ una lettera./scrivo/scrivi/scrive|Io ___ il treno./prendo/prendi/prende|Io ___ la televisione./guardo/guardi/guarda',
+    itTu: 'Tu ___ bene./canti/canto/canta|Tu ___ la porta./apri/apro/apre|Tu ___ a Torino./vivi/vivo/vive|Tu ___ la finestra./chiudi/chiudo/chiude',
+    itLuiA: 'Lei ___ la pizza./mangia/mangi/mangio|Lei ___ molto bene./canta/canto/canti|La nonna ___ il pranzo./prepara/preparo/prepari',
+    itLuiE: 'Lui ___ un libro./legge/leggi/leggo|Lui ___ fino alle otto./dorme/dormo/dormi|Maria ___ in Italia./vive/vivo/vivi|Il treno ___ alle nove./parte/parto/parti',
+    itNoi: 'Noi ___ a calcio./giochiamo/giocate/giocano|Noi ___ un libro./leggiamo/leggete/leggono|Noi ___ il gelato./mangiamo/mangiate/mangiano|Noi ___ alle sette./partiamo/partite/partono',
+    itVoiA: 'Voi ___ molto./parlate/parliamo/parlano|Voi ___ la pasta./mangiate/mangiamo/mangiano',
+    itVoiE: 'Voi ___ un libro./leggete/leggiamo/leggono|Voi ___ poco./dormite/dormiamo/dormono|Voi ___ una lettera./scrivete/scriviamo/scrivono',
+    itLoroO: 'Loro ___ bene./dormono/dormite/dorme|Loro ___ una lettera./scrivono/scriviamo/scrivete|Loro ___ il giornale./leggono/leggiamo/leggete',
+    itLoroA: 'Loro ___ il pane./comprano/compriamo/comprate|Loro ___ la musica./ascoltano/ascoltiamo/ascoltate|Loro ___ la cena./preparano/prepariamo/preparate',
+});
 
 // Grammar from the school years (Gymnasium, third foreign language): 8, 9 and 10.
 // The last word of a row: its rule (data/tasks/rules.js).

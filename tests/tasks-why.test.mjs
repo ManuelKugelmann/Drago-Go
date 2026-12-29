@@ -60,13 +60,13 @@ test('every language kind has its line, for every group', () => {
     for (const id of Object.keys(WHY)) assert.ok(LANGUAGE_KINDS[id], id);
 });
 
-const RULED = { german: ['spelling', 'personForm', 'comparison', 'caseGap', 'comma', 'passive'], english: ['grammar', 'participle'], italian: ['italianGrammar'] };
+const RULED = { german: ['spelling', 'personForm', 'comparison', 'caseGap', 'comma', 'passive'], english: ['grammar', 'participle'], italian: ['italianArticle', 'italianPlural', 'italianVerb', 'italianGrammar'] };
 
 test('every gap of the grammar names its rule, no rule is left over, none has two meanings', () => {
     for (const [subject, ids] of Object.entries(RULED)) {
         const used = new Set(ids.flatMap((id) => LANGUAGE_KINDS[id].items.map((item) => { assert.ok(RULES[subject][item.rule], `${item.text ?? item.forms[0]}: ${item.rule}`); return item.rule; })));
         assert.deepEqual(Object.keys(RULES[subject]).filter((rule) => !used.has(rule)), []);
-        for (const line of Object.values(RULES[subject])) assert.ok(line.length <= 62 && /[.!?]$/.test(line), line);
+        for (const line of Object.values(RULES[subject])) assert.ok(line.length <= 74 && /[.!?]$/.test(line), line);
     }
     const names = Object.values(RULES).flatMap(Object.keys);
     assert.equal(new Set(names).size, names.length);

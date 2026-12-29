@@ -100,6 +100,16 @@ export const MORE = {
         ['Lei ___ molto bene.', 'cantano', 'cantate'], ['Voi ___ la pasta.', 'mangio', 'mangia'], ['Loro ___ il pane.', 'compro', 'compra'], ['Tu ___ la porta.', 'aprono', 'aprite'],
         ['Io ___ il treno.', 'prendono', 'prendete'], ['Noi ___ un libro.', 'leggo', 'legge'], ['Lui ___ fino alle otto.', 'dormono', 'dormite'], ['Loro ___ una lettera.', 'scrivo', 'scrive'],
         ['Tu ___ i compiti.', 'fate', 'fanno'], ['Noi ___ i compiti.', 'faccio', 'fa'], ['Io non ___ nuotare.', 'sanno', 'sapete'], ['Maria ___ in Italia.', 'vivono', 'vivete'],
+        ['Io non ___ venire.', 'possiamo', 'potete'], ['Voi ___ entrare.', 'posso', 'può'], ['Tu ___ giocare qui.', 'potete', 'possono'],
+        ['Tu ___ studiare.', 'dobbiamo', 'devono'], ['Noi ___ partire.', 'devo', 'deve'], ['Io ___ dormire.', 'dovete', 'devono'], ['Tu come ___?', 'stiamo', 'state'],
+        ['Io ___ bene, grazie.', 'state', 'stanno'], ['Da dove ___ tu?', 'veniamo', 'venite'], ['Loro ___ da Milano.', 'vengo', 'veniamo'],
+        ['Io non ___.', 'capiamo', 'capite'], ['Voi ___ tutto?', 'capisco', 'capisce'], ['Voi ___ un libro.', 'leggo', 'legge'], ['Voi ___ poco.', 'dormo', 'dorme'],
+        ['Voi ___ una lettera.', 'scrivo', 'scrive'], ['Tu ___ a Torino.', 'viviamo', 'vivete'], ['Tu ___ la finestra.', 'chiudiamo', 'chiudono'],
+        ['Loro ___ la musica.', 'ascolto', 'ascolta'], ['Loro ___ la cena.', 'preparo', 'prepara'], ['Io ___ la televisione.', 'guardiamo', 'guardano'],
+        ['Noi ___ il gelato.', 'mangio', 'mangia'], ['Noi ___ alle sette.', 'parto', 'parte'], ['La nonna ___ il pranzo.', 'preparano', 'preparate'],
+        ['Loro ___ il giornale.', 'leggo', 'legge'], ['Il treno ___ alle nove.', 'partono', 'partite'], ['Lui ___ l’acqua.', 'beviamo', 'bevono'],
+        ['Voi ___ i compiti?', 'faccio', 'fa'], ['Tu ___ nuotare?', 'sappiamo', 'sanno'], ['Loro ___ giocare.', 'voglio', 'vuole'],
+        ['Noi ___ una pizza.', 'voglio', 'vuole'], ['Noi ___ in piscina.', 'vado', 'va'],
     ]),
     italianPlural: words(`il libro: le libre, i libre; la casa: le casi, i case; il cane: le cane, il cani; la mela: le mela, i mele; l’amico: gli amico, i amico; il gatto: i gatto, le gatti;
         la porta: le porta, i porte; lo zaino: gli zaino, i zaino; la notte: i notte, la notti; il fiore: le fiore, il fiori; la stella: le stella, i stelle; il treno: i treno, le treno;
@@ -107,5 +117,11 @@ export const MORE = {
         la città: i città, la cittì; il bambino: i bambino, le bambini; lo zio: i zio, gli zie; la sedia: le sedia, i sedie;
         la finestra: le finestra, i finestre; il tavolo: i tavolo, le tavolo; il ragazzo: i ragazzo, gli ragazzi; la ragazza: le ragazza, la ragazze; il pesce: le pesce, gli pesci;
         l’amica: le amica, i amiche; il lago: i lago, gli laghi; la barca: le barca, i barche; lo studente: le studenti, i studente; il mare: le mare, gli mari;
-        la foto: le fote, gli foto; il caffè: le caffi, gli caffè; la famiglia: le famiglia, i famigli; l’isola: le isola, i isole; lo specchio: gli specchio, le specchi`),
+        la foto: le fote, gli foto; il caffè: le caffi, gli caffè; la famiglia: le famiglia, i famigli; l’isola: le isola, i isole; lo specchio: gli specchio, le specchi;
+        il quaderno: le quaderne, i quaderno; il fratello: le fratelle, i fratello; il pomodoro: le pomodore, i pomodoro; la penna: la penne, i penna;
+        la pizza: le pizza, i pizze; la sorella: le sorella, i sorelle; la settimana: le settimana, i settimane; la lezione: la lezioni, le leziona;
+        il nome: le nome, gli nome; il dottore: le dottore, gli dottori; l’orso: le orsi, i orso; l’orologio: le orologi, i orologio;
+        lo zucchino: gli zucchino, i zucchino; l’ora: i ore, gli ora; l’erba: i erbe, gli erba; l’arancia: i arance, gli arancia; il fungo: le funghi, i fungo;
+        la mucca: i mucche, le mucca; il banco: i banco, le banci; lo sport: le sport, i sporti; il film: gli film, le filmi; il bar: gli bar, le bari;
+        l’uomo: i uomi, le uomini; il problema: le problemi, i problema`),
 };

@@ -39,7 +39,7 @@ export function explained(kind, item, answer) {
     const why = whyOf.get(kind), line = typeof why === 'string' ? why : why?.[answer], text = item.text ?? '';
     return line && filled(line, {
         ...item, answer, means: meansOf.get(kind)?.get(text),
-        get full() { return text.replace('___', answer).replace(/ \([^)]*\)$/, ''); },
+        get full() { return text.replace(answer.endsWith('’') ? '___ ' : '___', answer).replace(/ \([^)]*\)$/, ''); },
         get capital() { return text.replace(answer, large(answer)); },
         get plain() { return item.forms[1]; },
         get rule() { return filled(rules[item.rule], item); },
