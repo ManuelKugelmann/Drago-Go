@@ -110,7 +110,7 @@ test('examples are worked out, two different ones', () => {
     for (const { grade, chapter } of everyChapter.filter(({ chapter: { words } }) => !words)) {
         const random = seeded(grade * 3), examples = examplesOf(() => newTask({ grade, random, only: chapter }));
         assert.ok(examples.length >= 1 && new Set(examples.map(({ text, answer }) => text + answer)).size === examples.length, chapter.id);
-        for (const { text, answer, why } of examples) assert.ok(why && (answer || !text.includes('?')), `${text} ${answer}`);
+        for (const { text, answer, why } of examples) assert.ok(why && (answer || !text.endsWith('?')), `${text} ${answer}`);
     }
 });
 

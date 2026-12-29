@@ -140,6 +140,15 @@ export const MORE = {
         ['Loro ___ il giornale.', 'leggo', 'legge'], ['Il treno ___ alle nove.', 'partono', 'partite'], ['Lui ___ l’acqua.', 'beviamo', 'bevono'],
         ['Voi ___ i compiti?', 'faccio', 'fa'], ['Tu ___ nuotare?', 'sappiamo', 'sanno'], ['Loro ___ giocare.', 'voglio', 'vuole'],
         ['Noi ___ una pizza.', 'voglio', 'vuole'], ['Noi ___ in piscina.', 'vado', 'va'],
+        ['Il gatto ___ nero.', 'siamo', 'siete'], ['I bambini ___ stanchi.', 'sei', 'siete'], ['Dove ___ Luca?', 'siamo', 'hai'], ['Marta ___ due fratelli.', 'abbiamo', 'hanno'], ['I nonni ___ un giardino.', 'abbiamo', 'hai'],
+        ['Luca ___ al parco.', 'vanno', 'andiamo'], ['Dove ___ voi?', 'vai', 'va'], ['Che cosa ___ Luca?', 'fanno', 'fate'], ['Loro ___ una torta.', 'faccio', 'fai'], ['Marco ___ un cane.', 'vogliono', 'volete'],
+        ['Voi ___ un tè?', 'vuoi', 'vuole'], ['Io ___ un tè.', 'beviamo', 'bevono'], ['Loro ___ il latte.', 'bevo', 'beve'], ['Lei ___ cucinare.', 'sanno', 'sapete'], ['Voi ___ nuotare?', 'sai', 'sa'],
+        ['Lui ___ venire domani.', 'possono', 'potete'], ['Noi ___ entrare?', 'posso', 'può'], ['Anna ___ studiare.', 'devono', 'dovete'], ['Voi ___ andare a casa.', 'devi', 'deve'], ['Come ___ la nonna?', 'stanno', 'state'],
+        ['Voi come ___?', 'stai', 'sta'], ['Io ___ con te.', 'veniamo', 'vengono'], ['Anna ___ da Roma.', 'vengono', 'venite'], ['Tu ___ l’italiano?', 'capite', 'capiamo'], ['Loro non ___.', 'capisco', 'capisce'],
+        ['Io ___ la porta.', 'aprono', 'aprite'], ['Io ___ in Germania.', 'vivono', 'vivete'], ['Tu ___ il pane?', 'comprano', 'comprate'], ['Tu ___ molto.', 'dormono', 'dormite'], ['Il gatto ___ il pesce.', 'mangiano', 'mangiate'],
+        ['Luca ___ a calcio.', 'giocano', 'giocate'], ['Anna ___ una lettera.', 'scrivono', 'scrivete'], ['Il negozio ___ alle nove.', 'aprono', 'aprite'], ['Noi ___ una lettera.', 'scrivo', 'scrive'], ['Noi ___ la radio.', 'ascolto', 'ascolta'],
+        ['Voi ___ la musica?', 'ascolti', 'ascolta'], ['Voi ___ a calcio?', 'giochi', 'gioca'], ['Voi ___ la finestra.', 'apri', 'apre'], ['Voi ___ a Milano?', 'vivi', 'vive'], ['I bambini ___ la porta.', 'apro', 'apre'],
+        ['I miei amici ___ a Roma.', 'vivo', 'vive'], ['I bambini ___ in giardino.', 'gioco', 'gioca'], ['Anna e Luca ___ bene.', 'canto', 'canta'],
     ]),
     italianPlural: words(`il libro: le libre, i libre; la casa: le casi, i case; il cane: le cane, il cani; la mela: le mela, i mele; l’amico: gli amico, i amico; il gatto: i gatto, le gatti;
         la porta: le porta, i porte; lo zaino: gli zaino, i zaino; la notte: i notte, la notti; il fiore: le fiore, il fiori; la stella: le stella, i stelle; il treno: i treno, le treno;
@@ -153,5 +162,15 @@ export const MORE = {
         il nome: le nome, gli nome; il dottore: le dottore, gli dottori; l’orso: le orsi, i orso; l’orologio: le orologi, i orologio;
         lo zucchino: gli zucchino, i zucchino; l’ora: i ore, gli ora; l’erba: i erbe, gli erba; l’arancia: i arance, gli arancia; il fungo: le funghi, i fungo;
         la mucca: i mucche, le mucca; il banco: i banco, le banci; lo sport: le sport, i sporti; il film: gli film, le filmi; il bar: gli bar, le bari;
-        l’uomo: i uomi, le uomini; il problema: le problemi, i problema`),
+        l’uomo: i uomi, le uomini; il problema: le problemi, i problema;
+        il letto: i letto, le letto; il nonno: i nonno, le nonno; il piatto: i piatto, le piatto; il cappello: i cappello, le cappello;
+        il cavallo: i cavallo, le cavallo; il topo: i topo, le topo; il gelato: i gelato, le gelato; la nonna: le nonna, la nonne;
+        la palla: le palla, la palle; la lettera: le lettera, la lettere; la rosa: le rosa, la rose; la farfalla: le farfalla, la farfalle;
+        la gonna: le gonna, la gonne; il bicchiere: le bicchiere, gli bicchieri; la madre: i madre, la madri; il padre: le padre, gli padri;
+        la nave: i nave, la navi; il ponte: le ponte, gli ponti; la volpe: i volpe, la volpi; il leone: le leone, gli leoni;
+        la canzone: i canzone, la canzoni; lo scoiattolo: gli scoiattolo, i scoiattolo; l’uccello: gli uccello, i uccello; l’occhio: gli occhio, i occhio;
+        l’anno: gli anno, i anno; l’asino: gli asino, i asino; l’onda: i onde, gli onda; l’insalata: i insalate, gli insalata;
+        la banca: le banca, la banche; la riga: le riga, la righe; il parco: i parco, gli parchi; l’oca: le oca, i oche;
+        la giacca: le giacca, la giacche; il dito: i dito, le diti; il braccio: i braccio, le bracci; il re: gli re, le ri;
+        la moto: i moti, la moti; il tè: gli tè, le ti`),
 };
