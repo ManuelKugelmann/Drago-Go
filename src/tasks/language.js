@@ -5,13 +5,14 @@
 // Where a kind has further wrong answers, the task names up to two of them in `more`: for games that offer four or five (src/games/how-many.js).
 import { LANGUAGE_KINDS } from '../data/tasks/index.js';
 import { CLOSED, MORE } from '../data/tasks/more.js';
+import { HINTS } from '../data/tasks/hints.js';
 import { RULES } from '../data/tasks/rules.js';
 import { MEANS, WHY } from '../data/tasks/why.js';
 import { pick, shuffled, weighted } from './chance.js';
 import { tapped } from './answers.js';
 import { unlike } from './alike.js';
 import { endings } from './notation.js';
-import { articleTip, pluralTip, syllablesTip } from './noun-why.js';
+import { articleTip, lastPartTip, pluralTip, syllablesTip } from './noun-why.js';
 import { AT_IT, levelOf, MATHS } from './topics.js';
 import { isWords, unitId } from './units.js';
 import { compoundTip, familyTip, numberTip } from './word-why.js';
@@ -39,13 +40,16 @@ const meansOf = new Map(Object.entries(MEANS).map(([id, words]) => [LANGUAGE_KIN
 const rules = Object.assign({}, ...Object.values(RULES));
 const large = (word) => word[0].toUpperCase() + word.slice(1);
 const numbersOf = new Map([LANGUAGE_KINDS.numberWord, LANGUAGE_KINDS.italianNumber].map((kind) => [kind, new Map(kind.items.map(({ word, forms }) => [Number(forms[0]), word]))]));
-export function explained(kind, item, answer) {
-    const why = whyOf.get(kind), line = typeof why === 'string' ? why : why?.[answer], text = item.text ?? '';
-    return line && endings(filled(line, {
+// What the lines about an answer are filled in with.
+function factsOf(kind, item, answer) {
+    const text = item.text ?? '';
+    return {
         ...item, answer, means: meansOf.get(kind)?.get(text),
         get full() { return text.replace(answer.endsWith('’') ? '___ ' : '___', answer).replace(/ \([^)]*\)$/, ''); },
         get capital() { return text.replace(answer, large(answer)); },
         get plain() { return item.forms[1]; },
+        get lastPart() { return lastPartTip(text); },
+        get begins() { return item.series.split(',')[0]; },
         get gender() { return articleTip(text, answer); },
         get change() { return pluralTip(item.word, answer); },
         get clapped() { return syllablesTip(item.parts); },
@@ -55,7 +59,29 @@ export function explained(kind, item, answer) {
         get part() { return text.match(/\[(.+?)\]/)[1]; },
         get rule() { return filled(rules[item.rule], item); },
         get comma() { return text.replace(answer.replaceAll(',', ''), answer); }
-    }));
+    };
+}
+export function explained(kind, item, answer) {
+    const why = whyOf.get(kind), line = typeof why === 'string' ? why : why?.[answer];
+    return line && endings(filled(line, factsOf(kind, item, answer)));
+}
+
+const hintsOf = new Map(Object.entries(HINTS).map(([id, lines]) => [LANGUAGE_KINDS[id], lines]));
+const wordsIn = (text) => text.toLowerCase().split(/[^\p{L}\d’']+/u).filter(Boolean);
+const LONG = 4; // letters: so long an answer is not hidden between hyphens either
+/** Would this line tell the child the answer? */
+export function names(line, answer) {
+    const said = wordsIn(line), asked = wordsIn(answer), letters = asked.join('');
+    return asked.every((word) => said.includes(word)) || (letters.length >= LONG && said.join('').includes(letters));
+}
+/** How to find the answer, for whoever has missed the task once (task.hint), or null. */
+export function hinted(kind, item, answer) {
+    const facts = factsOf(kind, item, answer), given = item.word ?? item.text ?? '';
+    for (const line of hintsOf.get(kind) ?? []) {
+        const hint = filled(line, facts).trim();
+        if (hint && (kind.groups || !names(hint.replaceAll(`„${given}“`, ''), answer))) return endings(hint);
+    }
+    return null;
 }
 
 // wrong: all there are, the three shown are made of the first two.
@@ -67,13 +93,15 @@ function dealt(random, question, right, wrong, why) {
 const setOf = new Map(CLOSED.map((id) => [LANGUAGE_KINDS[id], [...new Set(LANGUAGE_KINDS[id].items.flatMap((item) => item.forms))]]));
 const listOf = new Map(Object.entries(MORE).map(([id, list]) => [LANGUAGE_KINDS[id], list]));
 
+const withHint = (kind, item, right) => { const hint = hinted(kind, item, right); return hint ? { hint } : {}; };
+
 // An item with `forms`: the right one first, then two wrong ones.
 function fromForms(random, kind, items) {
     const item = pick(random, items);
     const [right, ...wrong] = item.forms;
     const others = setOf.has(kind) ? shuffled(random, setOf.get(kind).filter((each) => !item.forms.includes(each))) : listOf.get(kind)?.get(item.word ?? item.text) ?? [];
     const task = dealt(random, filled(kind.question, item), right, [...wrong, ...others], explained(kind, item, right));
-    return item.rule ? { ...task, rule: item.rule } : task;
+    return { ...task, ...withHint(kind, item, right), ...(item.rule ? { rule: item.rule } : {}) };
 }
 
 // The items of one group, each group that has items being as likely as the others.
@@ -92,8 +120,9 @@ const SHAPES = {
             const question = filled(kind.question, item), why = explained(kind, item, item.group);
             // a group that is right for this item, too (item.also), counts as right where all groups are shown,
             // and is never dealt as a wrong answer where only some are
-            if (kind.groups.length <= CHOICES) return { question, answer: item.group, input: 'choice', choices: [...kind.groups], ...(item.also ? { also: item.also } : {}), why };
-            return dealt(random, question, item.group, shuffled(random, kind.groups.filter((group) => group !== item.group && !item.also?.includes(group))), why);
+            if (kind.groups.length <= CHOICES) return { question, answer: item.group, input: 'choice', choices: [...kind.groups], ...(item.also ? { also: item.also } : {}), why, ...withHint(kind, item, item.group) };
+            const task = dealt(random, question, item.group, shuffled(random, kind.groups.filter((group) => group !== item.group && !item.also?.includes(group))), why);
+            return { ...task, ...withHint(kind, item, item.group) };
         },
     },
     translate: {

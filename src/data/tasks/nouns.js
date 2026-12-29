@@ -13,6 +13,7 @@ export const PEOPLE = {
 
 export const ARTICLE_TIPS = {
     last: 'Das letzte Wort bestimmt: {article} {last}, also „{article} {noun}“.',
+    lastPart: 'Das letzte Wort bestimmt den Artikel: {last}.',
     people: { der: 'Bei Männern und Jungen heißt es „der“.', die: 'Bei Frauen und Mädchen heißt es „die“.' },
     endings: [['ung', 'die', 'Nomen auf ung haben immer „die“.'], ['ling', 'der', 'Nomen auf ling haben „der“.'], ['e', 'die', 'Nomen auf e haben meistens „die“.']],
     exception: 'Eine Ausnahme! Die meisten Nomen auf e haben „die“.',

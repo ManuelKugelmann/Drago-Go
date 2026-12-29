@@ -3,6 +3,9 @@ import { ARTICLE_TIPS, LAST_PART, PEOPLE, PLURAL_TIPS } from '../data/tasks/noun
 
 export const filled = (line, what) => line.replace(/\{(\w+)\}/g, (_, field) => what[field]);
 
+/** '' where the noun is not made of two. */
+export const lastPartTip = (noun) => (LAST_PART[noun] ? filled(ARTICLE_TIPS.lastPart, { last: LAST_PART[noun] }) : '');
+
 /** Why this noun has this article, or how to keep it in mind. */
 export function articleTip(noun, article) {
     const last = LAST_PART[noun];

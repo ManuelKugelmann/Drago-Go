@@ -99,9 +99,10 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             arrive([...$('.encounter-choices').children]);
             if (task.entry) showEntry();
         },
-        /** Not this answer: the same task once more, with its drawing, if it has one (the bubble grows with it). */
+        /** Not this answer: the same task once more, with its drawing or a line that helps, if it has one (the bubble grows with it). */
         again(input) {
             if (first && task.figure) question.append(figureOf(hintOf(task.figure))); // how it looks, as a help
+            else if (first && task.hint) question.append(Object.assign(document.createElement('span'), { className: 'encounter-why', textContent: task.hint }));
             first = false;
             const tapped = task.entry ? null : choice(input);
             if (tapped) tapped.disabled = true; // this one it is not

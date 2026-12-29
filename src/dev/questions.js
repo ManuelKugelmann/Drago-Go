@@ -69,6 +69,7 @@ export async function openQuestions() {
         about.append(make('p', 'questions-ask', row.question), make('p', 'questions-right', row.right));
         if (row.also.length) about.append(make('p', 'questions-right', `auch richtig: ${row.also.join(' | ')}`));
         if (row.wrong.length) about.append(make('p', 'questions-wrong', row.wrong.join(' | ')));
+        if (row.hint) about.append(make('p', 'questions-why', `Nach dem ersten Fehler: ${row.hint}`));
         if (row.why) about.append(make('p', 'questions-why', row.why));
         if (row.figure) about.append(figureOf(row.figure));
         about.append(make('small', '', `Klasse ${spans(row.grades)}`));
