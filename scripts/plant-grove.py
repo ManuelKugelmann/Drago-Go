@@ -1,6 +1,6 @@
 """The two rows of trees behind the garden, public/art/garden/trees.webp and trees-far.webp, by code out of the painted trees there are: every
 tree has a growth of its own (how broad, how high its crown sits, which way it leans, where its boughs bulge) and its own green, so that no two
-in the row are alike. Afterwards: python scripts/snow-garden.py lays the snow on them.
+in the row are alike.
 
   python scripts/plant-grove.py [folder]      writes into public/art/garden/, or only into the folder
 """

@@ -18,7 +18,7 @@ from tone import to_lab, to_rgb
 
 W, H, TOP = 2160, 768, 360                                                                       # px of the picture; above TOP is no ground
 UNIT = 1800 / W                                                                                  # units of data/garden.js to a px
-FOOT = ((0, 457), (276, 427), (471, 404), (643, 391), (804, 380), (1080, 376), (1356, 379), (1528, 388), (1700, 402), (1884, 420), (2034, 441), (2160, 457))  # px: where the wall meets it, as in snow-garden.py
+FOOT = ((0, 457), (276, 427), (471, 404), (643, 391), (804, 380), (1080, 376), (1356, 379), (1528, 388), (1700, 402), (1884, 420), (2034, 441), (2160, 457))  # px: where the wall meets it
 FAR = 650                                                                                        # px of the meadow painting: the row that belongs to TOP
 SIZE = 0.86                                                                                      # of the meadow in the garden
 SUN = ((520, 790), (400, 1040), (300, 1130), (420, 1290))                                        # where the meadow painting has its four tones, from the sun to deep shade
