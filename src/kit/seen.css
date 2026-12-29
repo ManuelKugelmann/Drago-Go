@@ -22,6 +22,10 @@
 .figure.seen .origin { fill: #a34a33; stroke: none; }
 .figure.seen .leg { stroke-width: 2.6; }
 .figure.seen .match { stroke-width: 3.2; }
+.figure.seen :is(.lid, .flank, .face) { fill: #d9bd80; stroke-width: 1.2; }
+.figure.seen .lid { fill: #f4e6bd; }
+.figure.seen .flank { fill: #b08d52; }
+.figure.seen .found { fill: #5f8fa6; }
 .figure.seen .mirror { stroke: #a34a33; stroke-width: 3; }
 .seen-money { display: flex; justify-content: center; align-items: center; gap: 5px; width: min(276px, 74vw); height: 52px; margin-inline: auto; container-type: inline-size; }
 .seen-money > .money { --coin: min(50px, calc((100cqw - 30px) / var(--many) / 1.1)); flex: none; width: calc(var(--wide) * var(--coin)); height: calc(var(--tall) * var(--coin)); }

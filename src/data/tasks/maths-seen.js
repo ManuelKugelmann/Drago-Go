@@ -40,3 +40,7 @@ export const FOLDS = [
 
 /** Rows of matches (tasks/plane-drawing.js): how many the first picture has, and how many more each next one. */
 export const STICKS = [{ form: 'squares', first: 4, more: 3 }, { form: 'triangles', first: 3, more: 2 }, { form: 'houses', first: 6, more: 5 }, { form: 'double', first: 7, more: 5 }];
+
+/** All eleven nets of the cube, row by row (tasks/maths-space.js), and some that look like one but bring two squares to the same side. */
+export const NETS = ['#.../####/#...', '#.../####/.#..', '#.../####/..#.', '#.../####/...#', '.#../####/.#..', '.#../####/..#.', '###../..###', '##../.###/.#..', '##../.###/..#.', '##../.###/...#', '##../.##./..##'];
+export const NOT_NETS = ['#..../#####', '.#.../#####', '..#../#####', '#.#./####', '#..#/####', '#../###/#.#', '###./#.##', '##.../.####'];

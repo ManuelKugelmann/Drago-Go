@@ -6,7 +6,7 @@
 //   { kind: 'scale', from, step: from stroke to stroke, strokes, named: [numbers that are written there], at }
 //   { kind: 'dial', hour: 1..12, minute, fine: a stroke for every minute }
 //   { kind: 'money', pieces: [cents] }
-// More of them: maths-patterns.js, maths-plane.js (from class 5 on).
+// More of them: maths-patterns.js, maths-plane.js (from class 5 on), maths-space.js.
 //   { kind: 'shape', name, turn: degrees } | { kind: 'corners', points: [[x, y] from -1 to 1] }
 import { PURSES, SHAPES } from '../data/tasks/maths-seen.js';
 import { tapped, typed } from './answers.js';
@@ -97,4 +97,4 @@ export function seenShapes(random, { from }) {
 }
 
 /** The kinds that are nothing without their drawing. */
-export const SEEN = new Set(['dots', 'tensAndOnes', 'numberLine', 'clock', 'coins', 'seenShapes', 'tallies', 'patterns', 'mirrors', 'minusLine', 'decimalLine', 'gridPoint', 'mirroredPoint', 'angleRead', 'shownFraction', 'matchTerm']);
+export const SEEN = new Set(['dots', 'tensAndOnes', 'numberLine', 'clock', 'coins', 'seenShapes', 'tallies', 'patterns', 'mirrors', 'minusLine', 'decimalLine', 'gridPoint', 'mirroredPoint', 'angleRead', 'shownFraction', 'matchTerm', 'unitSquares', 'cubes', 'cubeNet', 'enlarged']);

@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MATHS_BY_GRADE } from '../src/data/curriculum.js';
-import { FOLDS, PURSES, SHAPES } from '../src/data/tasks/maths-seen.js';
+import { FOLDS, NETS, NOT_NETS, PURSES, SHAPES } from '../src/data/tasks/maths-seen.js';
 import { entryOf, fits } from '../src/tasks/entry.js';
 import { MATHS_GENERATORS } from '../src/tasks/maths.js';
+import { folded } from '../src/tasks/maths-space.js';
 import { SEEN } from '../src/tasks/maths-seen.js';
 import { drawnSeen } from '../src/tasks/seen-drawing.js';
 import { newTask } from '../src/tasks/tasks.js';
@@ -36,6 +37,13 @@ function foldsOf(d) {
 }
 
 /** What a child would write who reads the drawing. */
+/** A band of four sides as high as each other, and a lid above and below that is as wide as the side it hangs on and as high as the next one is wide. */
+const boxOf = (svg) => {
+    const [above, ...rest] = [...svg.matchAll(/class="shape" d="M([\d.]+) ([\d.]+)h([\d.]+)v([\d.]+)/g)].map(([, ...numbers]) => numbers.map(Number)), below = rest.pop(), hangs = ([x, , wide, high]) => { const n = rest.findIndex(([left]) => left === x); return n >= 0 && rest[n][2] === wide && rest[(n + 1) % 4][2] === high; };
+    assert.ok(rest.length === 4 && rest.every(([x, y, wide, high], n) => y === rest[0][1] && high === rest[0][3] && wide === rest[(n + 2) % 4][2] && (!n || x === rest[n - 1][0] + rest[n - 1][2])), svg);
+    assert.ok(hangs(above) && hangs(below) && above[1] + above[3] === rest[0][1] && below[1] === rest[0][1] + rest[0][3], svg);
+    return 'Quader';
+};
 const READ = {
     dots(svg, { question }) { const [there, free] = [count(svg, 'class="first"'), count(svg, 'class="none"')]; return question.includes('fehlen') ? free : there; },
     blocks: (svg) => 100 * count(svg, 'class="shape plate"') + 10 * count(svg, 'class="rod"') + count(svg, 'class="cube"'),
@@ -60,6 +68,31 @@ const READ = {
         const [one, two, three] = [...svg.matchAll(/class="match" d="([^"]+)"/g)].map(([, d]) => { const all = d.split('M').slice(1); assert.equal(new Set(all).size, all.length); return all.length; });
         assert.equal(two - one, three - two);
         return question.startsWith('Welcher Term') ? `${two - one}n + ${one - (two - one)}` : one + (Number(/(\d+)\. Bild/.exec(question)[1]) - 1) * (two - one);
+    },
+    squares: (svg, { question }) => (question.includes('Hölzchen') ? count(/class="match" d="([^"]+)"/.exec(svg)[1], 'M') : count(/class="four" d="([^"]+)"/.exec(svg)[1], 'M')),
+    building(svg, { question }) { // every cube is drawn, those behind first; one behind another stands a little to the right and up, less than half a cube
+        const faces = [...svg.matchAll(/class="face" d="M([\d.]+) ([\d.]+)h([\d.]+)/g)].map(([, ...numbers]) => numbers.map(Number)), wide = faces[0][2], [left, ground] = [Math.min(...faces.map(([x]) => x)), Math.max(...faces.map(([, y]) => y))];
+        assert.equal(new Set(faces.map(([x, y]) => `${x} ${y}`)).size, faces.length);
+        if (question.includes('von oben')) return count(svg, 'class="lid"');
+        return question.includes('von vorne') ? new Set(faces.map(([x, y]) => `${Math.floor((x - left) / wide)} ${Math.floor((ground - y) / wide)}`)).size : faces.length;
+    },
+    net(svg, { question }) { // folded anew, by turning a die over its edges: [below, above, north, south, east, west]
+        const cells = [...svg.matchAll(/class="(shape|four)" d="M([\d.]+) ([\d.]+)h([\d.]+)/g)].map(([, name, x, y, wide]) => ({ name, x: Math.round(x / wide), y: Math.round(y / wide) })), at = (x, y) => cells.find((one) => one.x === x && one.y === y), seen = new Map();
+        const roll = (cell, [below, above, north, south, east, west]) => {
+            if (!cell || seen.has(cell)) return;
+            seen.set(cell, below);
+            roll(at(cell.x + 1, cell.y), [east, west, north, south, above, below]); roll(at(cell.x - 1, cell.y), [west, east, north, south, below, above]); roll(at(cell.x, cell.y - 1), [north, south, above, below, east, west]); roll(at(cell.x, cell.y + 1), [south, north, below, above, east, west]);
+        };
+        roll(cells[0], [0, 1, 2, 3, 4, 5]);
+        if (new Set([...svg.matchAll(/h([\d.]+)v([\d.]+)/g)].flatMap(([, wide, high]) => [wide, high])).size > 1) return boxOf(svg);
+        assert.equal(seen.size, 6);
+        if (question.startsWith('Welcher Körper')) return new Set(seen.values()).size === 6 ? 'Würfel' : 'keiner davon';
+        const blue = seen.get(cells.find(({ name }) => name === 'four')), letters = [...svg.matchAll(/>([A-E])</g)].map(([, letter]) => letter);
+        return letters[cells.filter(({ name }) => name !== 'four').findIndex((cell) => (seen.get(cell) ^ 1) === blue)];
+    },
+    enlarged(svg, { question }) {
+        const [x0, y0, x1, y1] = /class="mirror" d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/.exec(svg).slice(1).map(Number), lines = [.../class="mark" d="([^"]+)"/.exec(svg)[1].matchAll(/M([\d.]+) /g)].map(([, x]) => Number(x)), [, to, from] = /(\d):(\d)/.exec(question);
+        return ((Math.abs(x1 - x0) + Math.abs(y1 - y0)) / (lines[1] - lines[0])) * (to / from);
     },
     dial(svg, { question }) {
         const [hour, minute] = ['hour', 'minute'].map((name) => angle(new RegExp(`class="${name}" d="([^"]+)"`).exec(svg)[1])), minutes = Math.round(minute / 6) % 60, passed = Math.round((hour - minutes / 2) / 30) % 12;
@@ -104,7 +137,7 @@ test('numbers are typed, names are picked', () => {
     const random = seeded(4);
     for (const { kind, row } of asked) for (let n = 0; n < 200; n++) {
         const task = MATHS_GENERATORS[kind](random, row), entry = entryOf(task);
-        assert.equal(entry === null, /^Wie heißt|Muster|meisten|^Wo |^Welcher /.test(task.question), task.question);
+        assert.equal(entry === null, /^Wie heißt|Muster|meisten|^Wo |^Welcher |Welches Feld/.test(task.question), task.question);
         if (entry) assert.ok(fits({ ...task, entry }, entry.numbers));
     }
 });
@@ -119,7 +152,15 @@ test('with the answer the drawing shows it: the next shape, both sides of the mi
     }
 });
 
+test('all eleven nets of the cube, none twice; the others bring exactly two squares to one side', () => {
+    const cells = (form) => form.split('/').flatMap((row, y) => [...row].flatMap((sign, x) => (sign === '#' ? [[x, y]] : []))), sides = (form) => new Set(folded(cells(form)).map(String)).size;
+    const turned = (form) => [0, 1, 2, 3].map((n) => { const rows = form.split('/').map((row) => (n & 1 ? [...row].reverse().join('') : row)); return (n & 2 ? rows.reverse() : rows).join('/'); }).sort()[0];
+    assert.equal(new Set(NETS.map(turned)).size, 11);
+    assert.ok(NETS.every((form) => sides(form) === 6) && NOT_NETS.every((form) => cells(form).length === 6 && sides(form) === 5));
+});
+
 test('no shape is offered a name that is true of it as well', () => {
+    assert.ok(Array.from({ length: 300 }, (_, n) => MATHS_GENERATORS.cubeNet(seeded(n), { from: 4 })).every(({ answer, choices }) => answer !== 'Würfel' || !choices.includes('Quader')));
     const also = { Quadrat: ['Rechteck', 'Viereck'], Rechteck: ['Viereck'], Würfel: ['Quader'] };
     for (const { forms: [right, ...wrong] } of SHAPES) assert.ok(!wrong.some((one) => also[right]?.includes(one)), right);
     assert.equal(new Set(FOLDS.map(({ name }) => name)).size, FOLDS.length);
