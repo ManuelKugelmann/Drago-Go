@@ -49,14 +49,14 @@ function dressed(task, how, random) {
     const heap = (pieces) => Array(pieces).fill(kind);
     const parts = {
         count: () => ({ terms: `${said(task.a)} + ${said(task.b)}`, text: BUILDER_TEXT.weigh.count(task.a, task.b, many), how: plusWhy(task.a, task.b), carried: [heap(task.a), heap(task.b)] }),
-        rows: () => ({ terms: `${said(task.wagons)} · ${said(task.each)}`, text: BUILDER_TEXT.weigh.rows(task.wagons, task.each, many), how: BUILDER_TEXT.weighRows(Array(task.wagons).fill(task.each).join(' + '), total), carried: Array.from({ length: task.wagons }, () => heap(task.each)) }),
+        rows: () => ({ terms: `${said(task.wagons)} · ${said(task.each)}`, text: BUILDER_TEXT.weigh.rows(task.wagons, task.each, many), how: BUILDER_TEXT.weighRows(Array(task.wagons).fill(task.each).join(' + '), numberText(total)), carried: Array.from({ length: task.wagons }, () => heap(task.each)) }),
         load: () => ({
             terms: `${task.empty}${unit} + ${task.count} · ${numberText(task.each)}${unit}`, text: BUILDER_TEXT.weigh.load(`${task.empty}${unit}`, task.count, many, `${numberText(task.each)}${unit}`),
-            how: BUILDER_TEXT.weighHow(task.count, numberText(task.each), total - task.empty, task.empty, total, unit), carried: [heap(task.count)],
+            how: BUILDER_TEXT.weighHow(task.count, numberText(task.each), numberText(total - task.empty), task.empty, numberText(total), unit), carried: [heap(task.count)],
         }),
     }[story]();
     const plain = { count: `${task.a} + ${task.b}`, rows: `${task.wagons} · ${task.each}`, load: parts.terms }[story];
-    const worded = said !== numberText, inDigits = `${plain} = ${total}${unit}`;
+    const worded = said !== numberText, inDigits = `${plain} = ${numberText(total)}${unit}`;
     return { ...task, kind, ...parts, worded, sum: `${parts.terms} = ?`, solved: `${parts.terms} = ${said(total)}${unit}`, said: inDigits, shown: worded ? `${inDigits} (${said(total)})` : inDigits, answer: String(total), tag: `${numberText(total)}${unit}` };
 }
 

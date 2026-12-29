@@ -1042,3 +1042,7 @@ test('a round with a question keeps room for its bubble between deck and board: 
         }
     }
 });
+
+test('numbers of the building site are written as on the task sheet: a comma, and a gap from a thousand on', () => {
+    assert.deepEqual([999, 1000, 1250.5, 0.125, 12000].map(numberText), ['999', '1\u00a0000', '1\u00a0250,5', '0,125', '12\u00a0000']);
+});

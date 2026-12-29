@@ -3,6 +3,7 @@ import { BUILDER_BY_GRADE } from '../../data/builder.js';
 import { RANGE_TOPIC } from '../../data/lovers.js';
 import { mathsTask } from '../../tasks/maths.js';
 import { shuffled } from '../../tasks/chance.js';
+import { whole } from '../../tasks/notation.js';
 import { numberWords } from './words.js';
 
 export const LONGEST = 9; // signs a plank in the pile has room for
@@ -10,8 +11,11 @@ const DRAWS = 700; // tasks looked through for the lengths of a pile
 
 export const gradeNumber = (grade) => Math.round(Number(grade)) || 1;
 
-/** 1.25 -> "1,25" */
-export const numberText = (value) => String(Math.round(value * 1000) / 1000).replace('.', ',');
+/** 1.25 -> "1,25", 1000 -> "1 000": from a thousand on with the gap of the task sheet (tasks/notation.js) */
+export function numberText(value) {
+    const [units, part] = String(Math.abs(Math.round(value * 1000) / 1000)).split('.');
+    return `${value < 0 ? '-' : ''}${whole(Number(units))}${part ? `,${part}` : ''}`;
+}
 
 /** How the lengths are written on the `turn`-th bridge a child builds. closed: topics the class has not had yet. */
 export function lookFor({ subject, grade, turn, gap, closed = [] }) {
