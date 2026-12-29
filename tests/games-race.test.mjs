@@ -6,7 +6,7 @@ import { createTrack, curveAt, heightAt, laneX, nearestLane, HALF, SEGMENT } fro
 import { createRun, advance, steer, sidestep, board, place } from '../src/games/race/sim.js';
 import { LEAST, MOST } from '../src/games/how-many.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
-import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
+import { LANGUAGE_BY_GRADE, SEVERAL_STEPS } from '../src/data/curriculum.js';
 import { KINDS_WITH_OVERLAP } from '../src/data/tasks/overlap.js';
 import { alike } from '../src/tasks/alike.js';
 import { ambiguous } from '../src/tasks/oneRight.js';
@@ -51,6 +51,7 @@ test('maths: the gates have different values, as many as there are gates, in eve
         for (let i = 0; i < 4000; i++) {
             const count = 3 + (i % 3), gate = drawGate({ subject: 'math', grade, random, count });
             if (grade < 5) assert.ok(gate.question.length <= levelFor(grade).longestSum, `${gate.question}: too long to work out in flight`);
+            assert.ok(!SEVERAL_STEPS.includes(gate.task.chapter), `${gate.question}: several steps are not worked out in flight`);
             assert.ok(gate.choices.length >= 3 && gate.choices.length <= count, `${gate.question}: ${gate.choices.length} gates for ${count}`);
             if (isQuantity(gate.task)) assertQuantity(gate.task);
             else if (isMiddle(gate.task)) assertMiddle(gate.task);

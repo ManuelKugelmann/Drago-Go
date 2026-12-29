@@ -1,6 +1,7 @@
 // "Drachenflug": which question stands over the course, what its gates show (two to five of them, not always three), how long
 // the child has, and when a race is won. The questions come from the task engine; here they are only made fit for gates.
 // Pure: chance comes from the injected `random`.
+import { SEVERAL_STEPS } from '../../data/curriculum.js';
 import { newTask, taskKey } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { ambiguous } from '../../tasks/oneRight.js';
@@ -121,6 +122,7 @@ export function drawGate({ subject, grade, random, recent, closed, count = 3, on
     const longest = (subject === 'math' && levelFor(grade).longestSum) || QUESTION_LENGTH;
     for (let draw = 0; draw < DRAWS; draw++) {
         const task = newTask({ subject, grade, random, recent, closed, only: draw < AGAIN_DRAWS ? only : null }); // only: a chapter that comes back (tasks/practice.js), as long as its tasks may fit
+        if (SEVERAL_STEPS.includes(task.chapter)) continue; // not worked out in flight
         const gate = toGate(random, task, Math.max(3, count));
         if (!fits(gate, longest)) continue;
         return { ...gate, ...gated(random, gate, count), task };

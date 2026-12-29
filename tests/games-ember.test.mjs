@@ -2,7 +2,7 @@
 // here for everything the data can ask, not for a sample.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
+import { LANGUAGE_BY_GRADE, SEVERAL_STEPS } from '../src/data/curriculum.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { EMBER_BY_GRADE, EMBER_TEXT, GATE_GIFTS, MORE_NEEDS, SPARK_MAGIC } from '../src/data/ember.js';
 import { CATEGORIES } from '../src/data/dragons.js';
@@ -126,6 +126,7 @@ test('maths gates in every grade: one right value, two to five that can be read,
         const row = howMany(random, 3000);
         for (let i = 0; i < 3000; i++) {
             const many = row[i], set = newGates({ subject: 'math', grade, random, fresh, many });
+            assert.ok(!SEVERAL_STEPS.includes(set.chapter), `${set.question}: several steps while the spark runs`);
             const label = `grade ${grade}: ${set.question} ${set.gates}`;
             assert.ok(set.gates.length >= LEAST && set.gates.length <= Math.min(many, gatesFor(set.gates)), label);
             assert.ok(set.gates.every((text) => text.length <= LONGEST_ANSWER) && set.question.length <= LONGEST_QUESTION, label);

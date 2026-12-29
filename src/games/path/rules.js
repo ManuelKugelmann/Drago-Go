@@ -14,8 +14,8 @@ export const TRIES = 3; // ways a child may try on one board; after that the way
 // Reckoning ponds are small: a child has to find the way by adding, and there are about twelve ways to weigh up.
 // In a pond of rows the child only has to know the row, so it can be larger.
 export const POND_OF = { sum: 'small', signed: 'small', below: 'small', multiples: 'large', large: 'large', squares: 'large', primes: 'large' };
-/** Of the exercise book: the chapter a way that was found counts for (src/tasks/chapters.js); primes have none. */
-export const CHAPTER_OF = { sum: 'math:plus', signed: 'math:minus', below: 'math:negativeSums', multiples: 'math:times', large: 'math:times', squares: 'math:power' };
+/** Of the exercise book: the chapter a way that was found counts for (src/tasks/chapters.js). */
+export const CHAPTER_OF = { sum: 'math:plus', signed: 'math:minus', below: 'math:negativeSums', multiples: 'math:times', large: 'math:times', squares: 'math:power', primes: 'math:primes' };
 export const COUNTED = 2; // a way found within so many goes counts there
 const LONGEST_WAY = 11; // cells of the way the board is built around
 const FEW = 0.06; // in a large pond at most this share of all ways may be right, so guessing does not get far
