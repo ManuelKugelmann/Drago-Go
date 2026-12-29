@@ -1,7 +1,7 @@
 // Loads the painted pictures of a level (src/data/adventureArt.js). A picture that does not load is simply
 // missing from the result, and the level is drawn in code there.
 import { artPath } from '../art.js';
-import { GROUND_ART, SMALL_ART, STANDING_ART, THING_ART } from '../data/adventureArt.js';
+import { GROUND_ART, SMALL_ART, STANDING_ART, THING_ART, VOID_ART } from '../data/adventureArt.js';
 import { statesOf } from './thingsArt.js';
 
 const WAIT_MS = 2500; // a level never waits longer than this for its pictures
@@ -26,7 +26,8 @@ const namesIn = (entry) => (typeof entry === 'string' ? [entry] : entry ? Object
 export function artNames({ theme, things }, painted) {
     const of = things.map(({ kind, needs }) => statesOf(kind, { theme, needs }));
     const standing = Object.values(STANDING_ART[theme] ?? {}).map((entry) => entry.names), small = Object.values(SMALL_ART[theme] ?? {}).flat().map((entry) => entry.name);
-    return [...new Set([...namesIn(THING_ART.funkel), ...namesIn(of), ...(painted ? [] : [...namesIn(GROUND_ART[theme]), ...namesIn(standing), ...small])])];
+    const void_ = things.some(({ kind }) => kind === 'void' || kind === 'captive') ? VOID_ART : [];
+    return [...new Set([...namesIn(THING_ART.funkel), ...namesIn(of), ...void_, ...(painted ? [] : [...namesIn(GROUND_ART[theme]), ...namesIn(standing), ...small])])];
 }
 
 const found = (names, pictures) => new Map(names.map((name, n) => [name, pictures[n]]).filter(([, image]) => image));

@@ -1,6 +1,7 @@
 // Draws the things on an island as they are right now: full or empty, closed or open, held by the void or free.
 // Painted where a picture has loaded (thingsArt.js), drawn in code otherwise; what changes with the
-// count (the ember crystals in the shrine, the boards of the bridge) is always drawn or cut in code, and so is the void.
+// count (the ember crystals in the shrine, the boards of the bridge) is always drawn or cut in code; the void is laid out of painted veils.
+import { VOID_ART } from '../data/adventureArt.js';
 import { CATEGORIES } from '../data/dragons.js';
 import { VOID_TONES } from '../data/ember.js';
 import { WORLD_COLORS as C } from '../data/palette.js';
@@ -115,6 +116,15 @@ const boardsOf = ({ done, steps }) => (done ? 4 : steps * 2);
 const PATCHES = [[0.5, 0.44, 0.52, 'dark'], [0.16, 0.54, 0.4, 'middle'], [0.84, 0.52, 0.4, 'middle'], [0.36, 0.68, 0.3, 'sickly'], [0.68, 0.16, 0.36, 'thin']];
 const THINNED = 0.6; // so much of it a run of tasks takes away before it is gone
 const VEIL = 0.45; // so much of it lies in front of the dragon it holds: the dragon is seen asleep in it
+// With its painted veils (VOID_ART): the ground under it loses its light, [how far to the sides, up and down (tiles), tone, how thick]; over it lie the veils, one through the other,
+// [which, its tone, middle x, y, wide (less than 0: turned round), high (tiles), how thick], and those in front of a dragon.
+const GROUND = [[0.74, 0.32, 'sickly', 0.8], [0.62, 0.26, 'dark', 0.95]];
+const VEILS = {
+    behind: [[2, 'sickly', 0.5, 0.30, -1.36, 1.1, 0.9], [0, 'thin', 0.46, 0.34, 1.46, 1.16, 1], [1, 'middle', 0.54, 0.46, 1.42, 1.0, 1], [2, 'thin', 0.44, 0.5, 1.4, 0.9, 0.9], [0, 'dark', 0.5, 0.6, -1.44, 0.74, 1]],
+    before: [[2, 'middle', 0.5, 0.74, 1.4, 0.46, 0.8]],
+};
+const TINT = 0.72; // so far a veil takes its tone; the rest stays as it is painted, light and dark in it
+const tinted = new Map(); // picture and tone -> the veil in that tone, made once
 const left = (steps, run) => 1 - (THINNED * steps) / Math.max(1, run);
 const toned = (hex, alpha) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(' ')} / ${alpha})`;
 function haze(ctx, px, py, T, much) {
@@ -124,6 +134,45 @@ function haze(ctx, px, py, T, much) {
         ctx.fillStyle = fill;
         ctx.fillRect(cx - far, cy - far, far * 2, far * 2);
     }
+}
+
+function veilIn(picture, tone) {
+    const key = `${picture.src} ${tone}`;
+    if (!tinted.has(key)) {
+        const veil = document.createElement('canvas'), on = veil.getContext('2d');
+        [veil.width, veil.height] = [picture.width, picture.height];
+        on.drawImage(picture, 0, 0);
+        on.globalCompositeOperation = 'source-atop';
+        on.fillStyle = toned(VOID_TONES[tone], TINT);
+        on.fillRect(0, 0, veil.width, veil.height);
+        tinted.set(key, veil);
+    }
+    return tinted.get(key);
+}
+function veils(ctx, px, py, T, much, art, which) {
+    const pictures = VOID_ART.map((name) => art?.get(name));
+    if (pictures.some((picture) => !picture)) return false;
+    ctx.save();
+    if (which === 'behind') for (const [wide, high, tone, thick] of GROUND) {
+        const fill = ctx.createRadialGradient(0, 0, 0, 0, 0, T * wide);
+        for (const [at, share] of [[0, 1], [0.55, 0.7], [1, 0]]) fill.addColorStop(at, toned(VOID_TONES[tone], thick * share * much));
+        ctx.save();
+        ctx.translate(px + T * 0.5, py + T * 0.74);
+        ctx.scale(1, high / wide);
+        ctx.fillStyle = fill;
+        ctx.fillRect(-T * wide, -T * wide, T * wide * 2, T * wide * 2);
+        ctx.restore();
+    }
+    for (const [n, tone, x, y, wide, high, thick] of VEILS[which]) {
+        ctx.save();
+        ctx.globalAlpha = thick * much;
+        ctx.translate(px + T * x, py + T * y);
+        ctx.scale(Math.sign(wide), 1);
+        ctx.drawImage(veilIn(pictures[n], tone), (-T * Math.abs(wide)) / 2, (-T * high) / 2, T * Math.abs(wide), T * high);
+        ctx.restore();
+    }
+    ctx.restore();
+    return true;
 }
 
 const DRAW = {
@@ -170,12 +219,12 @@ const DRAW = {
         posts(ctx, px, py, T, boards);
         if (turned) ctx.restore();
     },
-    void(ctx, px, py, T, { done, steps, run }) {
-        if (!done) haze(ctx, px, py, T, left(steps, run));
+    void(ctx, px, py, T, { done, steps, run, art }) {
+        if (!done && !veils(ctx, px, py, T, left(steps, run), art, 'behind')) haze(ctx, px, py, T, left(steps, run));
     },
     // the void round the dragon it holds: all of it behind the dragon, a veil of it in front (drawThing)
-    captive(ctx, px, py, T, { done, steps, run }, veil = 1) {
-        if (!done) haze(ctx, px, py, T, left(steps, run) * veil);
+    captive(ctx, px, py, T, { done, steps, run, art }, veil = 1) {
+        if (!done && !veils(ctx, px, py, T, left(steps, run), art, veil < 1 ? 'before' : 'behind')) haze(ctx, px, py, T, left(steps, run) * veil);
     },
     // A spot for one kind of dragon. A ring in that kind's colour marks it until it is used.
     power(ctx, px, py, T, { done, needs, ringed }) {
@@ -295,7 +344,7 @@ function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under 
 export function drawThing(ctx, island, state, thing, T, art, left = false, ringed = true) {
     const look = buildsOf(island).get(thing.id);
     const view = {
-        left, ringed, build: look?.build,
+        art, left, ringed, build: look?.build,
         done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, run: island.run, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', theme: island.theme, needs: thing.needs,
         turned: island.tiles[thing.y][thing.x - 1] === 'river',
     };
