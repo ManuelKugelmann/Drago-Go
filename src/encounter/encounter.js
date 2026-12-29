@@ -16,7 +16,7 @@ import { LIGHTS } from '../data/light.js';
 import { MEETING_LINES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { RIGGED } from '../data/dragonArt.js';
-import { mountDragon } from '../dragons/canvas.js';
+import { mountDragon, solidOf } from '../dragons/canvas.js';
 import { standOf } from '../dragons/extents.js';
 import { speak } from '../dragons/speech.js';
 import { emit } from '../events.js';
@@ -195,6 +195,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         // ---------- what it does ----------
 
         const turn = (facing) => live?.set({ facing }), views = RIGGED.includes(dragon.species); // without pictures from the front and from behind it turns at once
+        const heads = solidOf(dragon) ? (way) => live?.set({ way }) : null; // a kind with a 3D form faces the way it goes by itself, the short way round (dragons/canvas.js: options.way)
         // It goes its way, says its line and wishes for something again. In a flat place it is simply there.
         async function follow({ state: then, way, line: key }) {
             const mine = ++run, over = () => closed || mine !== run; // a later turn of events takes over
@@ -209,7 +210,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             for (const [index, spot] of way.entries()) {
                 if (!stage || over()) break;
                 const last = index === way.length - 1;
-                await stage.go(spot, { turn, views, peeps: last && state.peeps });
+                await stage.go(spot, { turn, views, heads, peeps: last && state.peeps });
             }
             if (over()) return;
             sheet.classList.remove('encounter-moving');

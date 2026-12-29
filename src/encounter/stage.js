@@ -79,7 +79,8 @@ const shaded = ([r, g, b, faded = 0], [red, green, blue]) => [r * red, g * green
  * -> null where there is no WebGL or no painting, else {
  *   show(dragon, floor)     dragon(): the live dragon's canvas now; floor: the floor in it (0 top .. 1 bottom)
  *   stand(spot, peeps)      puts the dragon there at once
- *   go(spot, turn)          it hops there; turn(facing) with every way it has to look, one after the other where it turns round (views: it has pictures from the front and from behind). Resolves when it is there.
+ *   go(spot, { turn, views, heads })  it hops there; turn(facing) with every way it has to look, one after the other where it turns round (views: it has pictures from the front and from behind);
+ *                           heads({ x, z } | null), if given: it is told where it goes instead and turns by itself. Resolves when it is there.
  *   fit(frame)              the place lies differently on the screen, e.g. because a task has come up
  *   painted(now, glows)     to be called whenever the dragon has painted itself: draws the picture; glows: what shines on the dragon (dragons/canvas.js)
  *   lights()                what shines near the dragon right now, as dragons/canvas.js wants it
@@ -219,10 +220,10 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
 
     const settled = () => { const done = walk?.done; walk = null; done?.(); };
     // It looks another way: not at once as its own mirror image, but through the picture in between (scene3d/turning.js).
-    function look(next, { turn, views }, now, away = false) {
+    function look(next, { turn, views, heads }, now, away = false) {
         facing = next;
         shows = turn;
-        turns.to(next, now, { away, direct: calm() || !views });
+        turns.to(next, now, { away, direct: calm() || !views || !!heads });
     }
     function moveDragon(now) {
         if (walk) {
@@ -231,7 +232,11 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             at = hopAlong(walk.way, t);
             // it looks where it goes, on every piece of its way anew; it begins to turn a little before the corner
             const piece = pieceOf(walk.way, Math.min(1, t + TURNS.early / walk.seconds));
-            if (piece !== walk.piece) { walk.piece = piece; look(facingOn(walk.way[piece], walk.way[piece + 1], facing), walk, now, walk.way[piece + 1][2] < walk.way[piece][2]); }
+            if (piece !== walk.piece) {
+                const from = walk.way[walk.piece = piece], to = walk.way[piece + 1];
+                if (walk.heads) walk.heads({ x: to[0] - from[0], z: to[2] - from[2] });
+                else look(facingOn(from, to, facing), walk, now, to[2] < from[2]);
+            }
             if (t === 1) settled();
         }
         const looks = turns.step(now);
@@ -261,15 +266,16 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     return {
         show(canvasNow, floor) { dragon = canvasNow; below = 1 - floor; },
         stand(spot, waits = false) { settled(); at = spots[spot]; peeps = waits; peepsSince = performance.now(); turns.reset(facing = 'right'); }, // it is simply there, looking to the right
-        go(spot, { turn, views = true, peeps: waits = false }) {
+        go(spot, { turn, views = true, heads = null, peeps: waits = false }) {
             settled();
             const to = spots[spot], from = [at[0], 0, at[2]], way = wayRound(from, to, inWay, body); // round what stands between, not through it
             peeps = false;
             return new Promise((done) => {
                 // where little movement is wanted it is simply there
-                walk = { way, turn, views, piece: -1, seconds: calm() ? 0.01 : secondsAlong(way), done: () => {
+                walk = { way, turn, views, heads, piece: -1, seconds: calm() ? 0.01 : secondsAlong(way), done: () => {
                     // where it waits or talks it looks to the middle of the place
-                    look(to[0] > 0.1 ? 'left' : 'right', { turn, views }, performance.now());
+                    heads?.(null);
+                    look(to[0] > 0.1 ? 'left' : 'right', { turn, views, heads }, performance.now());
                     peeps = waits;
                     peepsSince = performance.now();
                     done();
