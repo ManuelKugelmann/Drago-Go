@@ -87,7 +87,10 @@ export const WHY = {
         'rhetorische Frage': 'Auf diese Frage erwartet niemand eine Antwort: eine rhetorische Frage.',
         'Übertreibung': 'Das ist viel mehr, als wahr sein kann: eine Übertreibung.',
         Ironie: 'Gemeint ist das Gegenteil: Ironie.',
-        Ellipse: 'Im Satz fehlen Teile, und man versteht ihn trotzdem: eine Ellipse.'
+        Ellipse: 'Im Satz fehlen Teile, und man versteht ihn trotzdem: eine Ellipse.',
+        Alliteration: 'Mehrere Wörter beginnen mit demselben Laut: eine Alliteration.',
+        Anapher: 'Sätze oder Satzteile beginnen mit demselben Wort: eine Anapher.',
+        Antithese: 'Zwei Gegensätze stehen einander gegenüber: eine Antithese.'
     },
     register: {
         Fachsprache: 'So spricht man in einem Fach oder Beruf: Fachsprache.',

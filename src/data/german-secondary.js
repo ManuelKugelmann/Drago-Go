@@ -282,13 +282,20 @@ export const FIGURES = [
     // a personification is a kind of metaphor: for these "Metapher" counts as right, too
     ...sorted('Personifikation', ['Die Sonne lacht.', 'Der Wind flüstert.', 'Die Blätter tanzen.', 'Der Himmel weint.', 'Die Zeit rennt.', 'Der Mond wacht über uns.',
         'Der Wecker schreit.', 'Die Wellen umarmen den Strand.', 'Der Bach erzählt Geschichten.', 'Die Tür ächzt müde.',
-        'Der Sturm brüllt.', 'Die Sterne zwinkern.', 'Der Winter klopft an.', 'Die Stadt schläft.', 'Das Feuer frisst das Holz.']).map((item) => ({ ...item, also: ['Metapher'] })),
+        'Der Sturm brüllt.', 'Die Sterne zwinkern.', 'Der Winter klopft an.', 'Die Stadt schläft.', 'Das Feuer frisst das Holz.',
+        'Der Nebel kriecht ins Tal.', 'Die Blumen nicken im Wind.', 'Das Haus wartet auf uns.', 'Der Frühling malt Farben.', 'Der Motor hustet.', 'Der Berg schaut ins Tal.',
+        'Die Angst packt ihn.', 'Das Glück lächelt ihr zu.', 'Die alte Treppe stöhnt.', 'Der Herbst schüttelt die Bäume.', 'Der Regen trommelt ungeduldig.']).map((item) => ({ ...item, also: ['Metapher'] })),
     ...sorted('Vergleich', ['stark wie ein Bär', 'schnell wie der Wind', 'schlau wie ein Fuchs', 'still wie ein Mäuschen', 'Sie schwimmt wie ein Fisch.', 'kalt wie Eis',
         'Er strahlt wie die Sonne.', 'leicht wie eine Feder', 'Er ist groß wie ein Baum.', 'bunt wie ein Regenbogen',
-        'frech wie ein Spatz', 'Sie singt wie eine Lerche.', 'hart wie Stein', 'rot wie eine Tomate', 'Er rennt wie ein Wiesel.']),
+        'frech wie ein Spatz', 'Sie singt wie eine Lerche.', 'hart wie Stein', 'rot wie eine Tomate', 'Er rennt wie ein Wiesel.',
+        'flink wie ein Eichhörnchen', 'Er schläft wie ein Stein.', 'weiß wie Schnee', 'Sie ist fleißig wie eine Biene.', 'süß wie Honig', 'stumm wie ein Fisch',
+        'glatt wie ein Spiegel', 'langsam wie eine Schnecke', 'Wie ein Pfeil schoss sie davon.', 'Er isst wie ein Spatz.']),
     ...sorted('Metapher', ['Er ist ein Fuchs.', 'ein Meer aus Blumen', 'Sie hat ein Herz aus Gold.', 'Die Nacht ist ein Mantel.', 'das Feuer der Begeisterung',
         'ein Berg von Hausaufgaben', 'Du bist mein Sonnenschein.', 'eine Mauer des Schweigens', 'die Flut der Fragen', 'Das Leben ist eine Reise.',
-        'ein Sturm der Gefühle', 'der Abend des Lebens', 'Er ist ein Fels.', 'ein Ozean aus Sternen', 'das Gold der Felder'], 7),
+        'ein Sturm der Gefühle', 'der Abend des Lebens', 'Er ist ein Fels.', 'ein Ozean aus Sternen', 'das Gold der Felder',
+        'Er hat ein Herz aus Stein.', 'das Licht der Hoffnung', 'ein Wald aus Masten', 'Sie ist eine Leseratte.', 'ein Meer von Lichtern', 'die Wurzel des Problems',
+        'Er steht im Schatten seines Bruders.', 'ein Netz aus Lügen', 'der Schlüssel zum Erfolg', 'Sie ist der Kopf der Bande.', 'ein Regen aus Konfetti',
+        'Er ist eine Schlafmütze.'], 7),
 ];
 
 // More spelling for grades 5 to 8 (same shape as SPELLINGS in german.js).
@@ -351,14 +358,53 @@ const meaning = new Map([...DESCRIBED.map(({ word, forms }) => [forms[0], word])
 /** other, otherIs: the wrong answer it is told apart from after a miss. */
 export const TERMS = DESCRIBED.map((term) => { const other = term.forms.slice(1).find((form) => meaning.has(form)); return { ...term, other, otherIs: meaning.get(other) }; });
 
-export const DEVICE_NAMES = ['rhetorische Frage', 'Übertreibung', 'Ironie', 'Ellipse'];
+export const DEVICE_NAMES = ['rhetorische Frage', 'Übertreibung', 'Ironie', 'Ellipse', 'Alliteration', 'Anapher', 'Antithese'];
+// Groups that fit one of them, too: never dealt as a wrong answer beside it.
+const FITS_TOO = {
+    'Kein Kommentar.': ['Alliteration'],
+    'Das dauert ja Jahre!': ['Alliteration'],
+    'Die ganze Welt war da.': ['Alliteration'],
+    'Wer will das schon?': ['Alliteration'],
+    'Wollen wir das wirklich?': ['Alliteration'],
+    'Wer arbeitet schon gern umsonst?': ['Alliteration'],
+    'Erst die Arbeit, dann das Spiel.': ['Antithese'],
+    'Viel Lärm um nichts.': ['Antithese'],
+    'Erst denken, dann reden.': ['Antithese'],
+    'Manche lesen, manche schlafen.': ['Antithese'],
+    'Er kam, er sah, er blieb.': ['Antithese'],
+    'Ohne Fleiß kein Preis.': ['Antithese'],
+    'Wie du mir, so ich dir.': ['Antithese'],
+    'Kein Wort, kein Blick, kein Gruß.': ['Ellipse'],
+    'Arm an Geld, doch reich an Ideen.': ['Ellipse'],
+    'Der Anfang war laut, das Ende leise.': ['Ellipse'],
+    'Sein Kopf sagt Ja, sein Herz sagt Nein.': ['Anapher'],
+    'Der eine gibt, der andere nimmt.': ['Anapher'],
+    'Ein Mann, ein Wort.': ['Anapher'],
+    'Nie fragst du, nie hörst du zu.': ['Übertreibung'],
+    'Alle reden, keiner hört zu.': ['Übertreibung'],
+};
 // Some of every kind stand in quotation marks with what goes on beside them: irony is to be known by its sense, not by its looks.
 export const DEVICES = [
-    ...sorted('rhetorische Frage', ['Wer will das schon?', 'Bin ich etwa dein Diener?', 'Ist das nicht herrlich?', 'Wer hätte das gedacht?', 'Sind wir nicht alle müde?', 'Wollen wir das wirklich?', 'Wer könnte da Nein sagen?', 'Habe ich es nicht gesagt?', '„Muss das sein?“ – bei Krach', '„Habe ich Flügel?“ – in der Eile', '„Bin ich ein Roboter?“ – beim Putzen']),
-    ...sorted('Übertreibung', ['Das habe ich tausendmal gesagt!', 'Ich warte seit einer Ewigkeit.', 'Der Koffer wiegt eine Tonne.', 'Ich könnte ein Pferd essen.', 'Das dauert ja Jahre!', 'Mir platzt gleich der Kopf.', 'Die ganze Welt war da.', 'Ich habe Millionen Fragen.', '„Das dauert ewig!“ – an der Kasse', '„Ich friere zu Eis!“ – im Herbst', '„Das weiß die ganze Stadt!“ – im Streit']),
-    ...sorted('Ironie', ['„Das Wetter ist ja toll!“ – im Regen', '„Du bist ja pünktlich!“ – zu spät', '„Hier ist es ordentlich!“ – im Chaos', '„Das ging ja schnell.“ – nach Stunden', '„Ihr seid ja leise!“ – bei Lärm', '„Du bist ja fleißig!“ – auf dem Sofa', '„Das ist ja billig!“ – bei 900 Euro', '„Das riecht ja gut!“ – es brennt an'], 10),
-    ...sorted('Ellipse', ['Ende gut, alles gut.', 'Je früher, desto besser.', 'Kein Kommentar.', 'Erst die Arbeit, dann das Spiel.', 'Schnell weg hier!', 'Viel Lärm um nichts.', '„Fenster zu!“ – bei Durchzug', '„Einmal Pommes, bitte!“ – am Stand', '„Noch zwei Minuten!“ – am Herd'], 10),
-];
+    ...sorted('rhetorische Frage', ['Wer will das schon?', 'Bin ich etwa dein Diener?', 'Ist das nicht herrlich?', 'Wer hätte das gedacht?', 'Sind wir nicht alle müde?', 'Wollen wir das wirklich?', 'Wer könnte da Nein sagen?', 'Habe ich es nicht gesagt?', '„Muss das sein?“ – bei Krach', '„Habe ich Flügel?“ – in der Eile', '„Bin ich ein Roboter?“ – beim Putzen',
+        'Wer ist schon perfekt?', 'Was geht mich das an?', 'Wozu haben wir denn Regeln?', 'Wer arbeitet schon gern umsonst?', 'Sehe ich aus, als hätte ich Zeit?']),
+    ...sorted('Übertreibung', ['Das habe ich tausendmal gesagt!', 'Ich warte seit einer Ewigkeit.', 'Der Koffer wiegt eine Tonne.', 'Ich könnte ein Pferd essen.', 'Das dauert ja Jahre!', 'Mir platzt gleich der Kopf.', 'Die ganze Welt war da.', 'Ich habe Millionen Fragen.', '„Das dauert ewig!“ – an der Kasse', '„Ich friere zu Eis!“ – im Herbst', '„Das weiß die ganze Stadt!“ – im Streit',
+        'Dafür brauchst du ja hundert Jahre!', 'Er ist schneller als der Blitz.', 'Mein Rucksack ist schwer wie ein Haus.', 'Das höre ich zum millionsten Mal.',
+        'Sein Zimmer ist groß wie ein Fußballfeld.']),
+    ...sorted('Ironie', ['„Das Wetter ist ja toll!“ – im Regen', '„Du bist ja pünktlich!“ – zu spät', '„Hier ist es ordentlich!“ – im Chaos', '„Das ging ja schnell.“ – nach Stunden', '„Ihr seid ja leise!“ – bei Lärm', '„Du bist ja fleißig!“ – auf dem Sofa', '„Das ist ja billig!“ – bei 900 Euro', '„Das riecht ja gut!“ – es brennt an',
+        '„Toll gemacht!“ – alles ist umgekippt', '„Was für ein Glück!“ – der Bus ist weg', '„Du hast ja Geduld!“ – nach einer Sekunde',
+        '„Wie aufmerksam!“ – er hat nicht zugehört'], 10),
+    ...sorted('Ellipse', ['Ende gut, alles gut.', 'Je früher, desto besser.', 'Kein Kommentar.', 'Erst die Arbeit, dann das Spiel.', 'Schnell weg hier!', 'Viel Lärm um nichts.', '„Fenster zu!“ – bei Durchzug', '„Einmal Pommes, bitte!“ – am Stand', '„Noch zwei Minuten!“ – am Herd',
+        'Wie du mir, so ich dir.', 'Ohne Fleiß kein Preis.', 'Erst denken, dann reden.', 'Ein Mann, ein Wort.', 'Nichts wie hin!', '„Zwei Karten, bitte!“ – an der Kasse'], 10),
+    ...sorted('Alliteration', ['Wilde Wellen wiegen das Boot.', 'Kleine Katzen klettern gern.', 'Bei Wind und Wetter fährt sie Rad.', 'Sie kamen mit Kind und Kegel.',
+        'Zehn zahme Ziegen ziehen los.', 'Er verlor Haus und Hof.', 'Fünf freche Frösche hüpfen fort.', 'Es ging um Leib und Leben.', 'Dunkle Drachen dösen im Dorf.',
+        'Sie sagte es klipp und klar.', 'Das ist hier gang und gäbe.', 'Leise Lieder liegen in der Luft.']),
+    ...sorted('Anapher', ['Wir lachen. Wir singen. Wir tanzen.', 'Das Meer ruft, das Meer lockt.', 'Er kam, er sah, er blieb.', 'Kein Wort, kein Blick, kein Gruß.',
+        'Nie fragst du, nie hörst du zu.', 'Ich will lernen, ich will reisen.', 'Hier bin ich froh, hier bleibe ich.', 'Manche lesen, manche schlafen.',
+        'Bald ist Mai, bald blüht der Baum.', 'Jeder darf reden, jeder darf fragen.', 'Endlich ist Sommer, endlich ist frei!']),
+    ...sorted('Antithese', ['Heute lacht er, morgen weint er.', 'Der Wahn ist kurz, die Reu ist lang.', 'Alle reden, keiner hört zu.', 'Außen ist er hart, innen ist er weich.',
+        'Sie liebt den Tag, er liebt die Nacht.', 'Der Anfang war laut, das Ende leise.', 'Sein Kopf sagt Ja, sein Herz sagt Nein.', 'Arm an Geld, doch reich an Ideen.',
+        'Vorne ist es hell, hinten ist es dunkel.', 'Der eine gibt, der andere nimmt.', 'Reden ist Silber, Schweigen ist Gold.', 'Klein ist der Mann, groß ist sein Mut.']),
+].map((item) => (FITS_TOO[item.text] ? { ...item, also: FITS_TOO[item.text] } : item));
 
 export const REGISTER_NAMES = ['Fachsprache', 'Jugendsprache', 'Dialekt'];
 export const REGISTERS = [

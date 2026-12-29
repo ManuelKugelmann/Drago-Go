@@ -38,7 +38,7 @@ export const KINDS = {
     },
     styleDevice: {
         shape: 'sort', question: 'Welches Stilmittel?  {text}', groups: DEVICE_NAMES, items: DEVICES,
-        source: 'Gym Deutsch 9, 3.1: Übertreibung, rhetorische Frage; 10, 4.1: Ironie, Ellipse',
+        source: 'Gym Deutsch 9, 3.1: Übertreibung, rhetorische Frage; 10, 4.1: Ironie, Ellipse (Alliteration, Anapher, Antithese: game\'s own)',
     },
     register: {
         shape: 'sort', question: 'Welche Sprache ist das?  „{text}“', groups: REGISTER_NAMES, even: true, items: REGISTERS,

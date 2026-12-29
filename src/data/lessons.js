@@ -79,7 +79,7 @@ export const LESSONS = {
     figure: ['Ein Vergleich hat ein „wie“: stark wie ein Bär. Eine Metapher hat keines: ein Meer aus Blumen.', 'Bei der Personifikation tut ein Ding etwas, das nur Menschen tun: Die Sonne lacht.'],
     subjunctive: ['Konjunktiv I gibt wieder, was jemand sagt: Er sagt, er sei krank.', 'Konjunktiv II sagt, was nur gedacht ist: Wenn ich Zeit hätte, käme ich.'],
     term: ['Ein Fachbegriff ist ein kurzer Name für etwas, das man oft braucht. Lern ihn mit einem Beispiel.'],
-    styleDevice: ['Schau genau hin: Wiederholt sich etwas? Beginnen Wörter gleich? Wird übertrieben? Danach heißt das Stilmittel.'],
+    styleDevice: ['Schau genau hin: Beginnen Wörter gleich? Beginnen Sätze gleich? Stehen Gegensätze da? Wird übertrieben? Danach heißt das Stilmittel.', 'Bei der Ironie ist das Gegenteil gemeint. Bei der Ellipse fehlen Teile des Satzes.'],
     register: ['Frag dich, wo man so spricht: unter Freunden, in einem Amt, in einem Fachbuch oder in einem Gedicht?'],
     nominalisation: ['Aus einem Verb wird ein Nomen: entscheiden, die Entscheidung. Es bekommt einen Begleiter und einen großen Anfang.'],
     // English
