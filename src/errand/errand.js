@@ -39,13 +39,14 @@ export async function toMarket({ friend, grade }) {
     return { dealt };
 }
 
-/** friend: the dragon that asked for it. -> what is said about it when nothing had to be bought, else null */
-export async function goShopping({ friend = null } = {}) {
+/** friend: the dragon that asked for it. anyway: it is market day, they go also when nothing has to be bought. -> what is said about it when they stay at home, else null */
+export async function goShopping({ friend = null, anyway = false } = {}) {
     const { grade, friends, here, eaters } = await eatersNow(), goes = here.find(({ id }) => id === friend?.id) ?? here[0] ?? null;
     let list = await stored();
     if (!list) {
         const stock = await stockNow(), plan = planOf(Math.random, { eaters, stock, grade, closed: closed() });
-        if (!plan.length) return ERRAND.enough;
+        if (!plan.length && !anyway) return ERRAND.enough;
+        if (!plan.length) { await toMarket({ friend: goes, grade }); return null; }
         if (!await writeList({ plan, closed: closed(), friends, friend: goes, grade, stock })) return null;
         list = { at: Date.now(), rows: plan };
         await save('errand', list);

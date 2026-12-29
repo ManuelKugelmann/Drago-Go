@@ -1,13 +1,13 @@
 // What the dragons have to tell right now, about the goals of the day and the exercise book. The newest news waits here until a dragon speaks next: after a task, at home or on the map.
 import { on } from '../events.js';
-import { GOAL_WORDS, QUESTS, QUEST_BERRIES } from '../data/quests.js';
+import { GOAL_WORDS, QUESTS } from '../data/quests.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { callFor, newsOf, wishFor } from './telling.js';
 import { questKeeper } from './watch.js';
 
 const EVERY = 2; // of the times a dragon without a need of its own comes to the child it asks for a goal
 let news = null, filled = [], came = 0; // filled: chapters of the exercise book that are full and have not been told of yet
-on('quests:changed', (change) => { news = newsOf(change, QUESTS, GOAL_WORDS, QUEST_BERRIES) ?? news; });
+on('quests:changed', (change) => { news = newsOf(change, QUESTS, GOAL_WORDS) ?? news; });
 on('chapter:full', ({ name }) => filled.push(name));
 
 /** -> what has happened since it was last told, or null; it is told once */

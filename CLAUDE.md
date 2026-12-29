@@ -29,7 +29,7 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 - **UI text is German**, written for primary-school children: short, friendly, no jargon. German
   appears only in strings the player reads (labels, dragon names, questions).
 - **Nintendo-level gentleness**: nothing scary, nothing dies; a wrong answer means "try again" and takes a
-  little of the dragon's contentment (half a lamp of ten), nothing else. No shop, no currency for real money, no ads; the dragons' market trades only what was grown, found or earned with tasks.
+  little of the dragon's contentment, nothing else. How many answers make it content is never told as a goal. No shop, no currency for real money, no ads; the dragons' market trades only what was grown, found or earned with tasks.
 - **Tasks first** (owner, 2026-12-27): three quarters of the time in the game belong to tasks. They come in runs (one sheet, the next by itself), maths answers
   are typed instead of picked, a wrong answer is explained, and berries are only had for tasks, never for walking or driving alone.
 - **Offline**: after the first visit everything works without a network, with the map around Fürstenfeldbruck built in
@@ -164,7 +164,7 @@ src/adventure/          adventure places, story and finale; island/: the map whe
                         scripts/build-island.py); the places themselves as painted landscapes: src/data/landscapes.js, made by scripts/build-place.py out of the rows of
                         src/data/islands.js; view.js shows a level as a painting in depth (painted/), the same painting lying still where a device cannot do that (painted/still.js);
                         at a slant (deep/) or flat from above (scene.js) only where a painting is missing
-src/quests/             three goals a day, tasks and one piece of work about the house always among them: lanterns over the evening hill, opened from the lantern string in the library, told by the dragons (telling*.js), small lights at the gate on the map; crystal*.js: the ember crystal of learning, which grows with every day, is charged by the right answers of the day, freezes when a day is missed and is freed by right answers
+src/quests/             what there is to do today: two rounds that go on day by day, two pieces of work about the house (market, water, cooking, clearing up ...) and something else (something new in the library, an adventure, going out ...; src/data/quests.js), as lanterns over the evening hill, opened from the notice board in front of the home (src/base/notices.js), where a tap leads straight to the place; told by the dragons (telling*.js), small lights at the gate on the map; how many sums there are in it is counted (crystal, contentment), never told as a goal; crystal*.js: the ember crystal of learning, which grows with every day, is charged by the right answers of the day, freezes when a day is missed and is freed by right answers
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
 scripts/gen-icons.mjs   generates PWA icons (prebuild)
 tests/                  node --test

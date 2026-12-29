@@ -21,11 +21,11 @@ export function callFor(goals, turn, pool, words) {
     return unit && count > 0 ? words.onWay(count, target, unit) : words.call(aim);
 }
 
-/** What there is to tell after something was counted. before, after: the goals; berries: what a goal of tasks gives. -> words, or null */
-export function newsOf({ before, after, full }, pool, words, berries) {
+/** What there is to tell after something was counted. before, after: the goals. -> words, or null */
+export function newsOf({ before, after, full }, pool, words) {
     if (full) return words.full;
     const moved = after.filter((goal, i) => goal.count !== before[i]?.count), done = moved.find((goal) => goal.done);
-    if (done) return words.done(ruleOf(pool, done.id).event === 'task:solved' ? berries : 0);
+    if (done) return words.done(ruleOf(pool, done.id).berries ?? 0);
     for (const goal of moved) {
         const { part, tells = [], target } = ruleOf(pool, goal.id), was = before.find((one) => one.id === goal.id)?.count ?? 0;
         if (part && tells.some((at) => was < at && goal.count >= at)) return part(goal.count, target);

@@ -52,7 +52,7 @@ export const ROOMS = [
     { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'well', 'list', 'crystals', 'starlamp'], toys: ['slice'] },
     { id: 'nest', view: 'nests', name: 'Nester', things: [], toys: ['story'], nature: 'eggs' },
     { id: 'play', view: 'play', name: 'Spielwiese', things: ['chest'], toys: ['ride'], nature: 'bees' },
-    { id: 'nook', view: 'nook', name: 'Bücherei', things: ['goals', 'lectern', 'slate'], toys: ['story', 'hike'] },
+    { id: 'nook', view: 'nook', name: 'Bücherei', things: ['lectern', 'slate'], toys: ['story', 'hike'] },
     { id: 'gate', view: 'garden', name: 'Garten', passage: true, things: [] },
     { id: 'sea', view: 'sea', name: 'Abenteuer', passage: true, things: [] },
     { id: 'world', view: 'world', name: 'Hohlwelt', passage: true, leads: 'hollow', things: [] },
@@ -91,7 +91,7 @@ export const SIGNS = {
     well: 'Brunnen',
     list: 'Einkaufszettel',
     basket: 'Beerenkorb',
-    goals: 'Ziele für heute',
+    goals: 'Heute zu tun',
     chest: 'Spielkiste',
     lectern: 'Drachenbuch',
     slate: 'Schulheft',
@@ -121,6 +121,7 @@ export const GLAD = {
 };
 
 export const TEXTS = {
+    today: 'Heute', // at the board with what there is to do today
     dropBerry: 'Leg die Beere vor eine Höhle, in der ein Drache wohnt!',
     starLantern: 'Die Sternenlaterne von Funkel! Jeden Abend schaut der kleine Stern hier vorbei.',
     notYet: 'Hier kommen wir später hin. Erst ist eine andere Höhle dran!',

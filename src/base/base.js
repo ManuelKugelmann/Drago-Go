@@ -35,12 +35,12 @@ import { openLessons } from '../lessons/lessons.js';
 import { natureChapter } from '../tasks/nature.js';
 import { asked, closed as notYet, practice } from '../storage/learned.js';
 import { openQuests } from '../quests/quests.js';
-import { glowOf } from '../quests/rules.js';
 import { cookDinner, goShopping } from '../errand/errand.js';
 import { dinnerNow, errandCall } from '../errand/needs.js';
 import { goalCall, goalNews, goalWish } from '../quests/telling-now.js';
 import { questKeeper } from '../quests/watch.js';
 import { load, save, update } from '../storage/storage.js';
+import { today } from '../storage/today.js';
 import { homeLayout, roomsIn } from './layout.js';
 import { asksToShop, isCured, needSigns, wantsBerry } from './needs.js';
 import { createRubbleBook } from '../clear/book.js';
@@ -86,12 +86,10 @@ const STORY_GAME = GAMES.find(({ id }) => id === 'story'); // what a tired drago
 const whiten = (game, friend) => import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(game, friend)).catch(() => {});
 const FRONT_ASIDE = 9; // px that the rock in front goes aside while the child looks from the middle of the cavern to its edge (base.css: it goes on so far beyond the window)
 const DROP_REACH = 26; // px around an opening where a dropped berry still means it
-/** The day where the child is, as a number: the wishes change with it. */
-const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
 /** In each of them the dragons are up to something else (layout.js). */
 const partOfDay = (time = timeOfDay(), hour = new Date().getHours()) => `${today()}/${time !== 'day' ? time : hour < 11 ? 'morning' : hour < 14 ? 'noon' : 'afternoon'}`;
 const LEVELS = ISLANDS.map((island) => island.id);
-const FIELD = 'field', EGG = 'egg', GOALS = 'goals', SHOP = 'shop'; // who calls when something is ripe on the farm, for the egg in the nests, for the goals of the day in the library, and when something has to be bought
+const FIELD = 'field', EGG = 'egg', GOALS = 'goals', SHOP = 'shop'; // who calls when something is ripe on the farm, for the egg in the nests, for what there is to do today, and when something has to be bought
 const LIT = { from: 0.5, to: 0.8 }; // so much of the light is in a cavern that has no lantern yet, before and after all is cleared away
 
 // A thing that can be tapped: its picture and a name for screen readers.
@@ -141,7 +139,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         let wantsOut = false; // the child asked to go back while something was going on
         let time = 'day'; // 'day', 'dusk' or 'night'
         let crystals = keepsakes(adventureAtOpen, LEVELS); // the glitter crystals found in the adventures
-        let glow = [0, 0, 0]; // how near the goals of the day are
+        let doneToday = []; // what there is to do today: which of it is done
         let starLantern = keptAtOpen?.[STORY.keepsake] === true; // the keepsake of the adventure's last place hangs in the kitchen
         let gone = null; // the one dragon that has gone exploring (care/exploring.js)
         let boardTimer = 0, closed = false, busy = false, news = null; // news: what is told when the child is back in the home
@@ -209,7 +207,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             return { friend: resident.friend, resident, needs: rests ? [] : [hungry && 'food', late === 'tired' ? 'energy' : slate && 'learning'].filter(Boolean), resting, asleep: rests, gone: id === gone, look: `${rests ? 'asleep' : isTired(resident) ? late : resident.mood}/${resident.level}/${resident.friend.fed}` };
         };
 
-        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room), onDragon: (id) => { tell(''); learnt('tap'); if (id === FIELD) goOut(visitFarm); else if (id === SHOP) shop(); else if (id === GOALS) openRoom(roomOf('nook')); else if (id === EGG) openRoom(roomOf(EGG_PLACE.room)); else if (id === gone) tell(goneLine()); else call(id); }, onMoved: () => { learnt('move'); leanFront(); } });
+        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room), onDragon: (id) => { tell(''); learnt('tap'); if (id === FIELD) goOut(visitFarm); else if (id === SHOP) shop(); else if (id === GOALS) openToday(); else if (id === EGG) openRoom(roomOf(EGG_PLACE.room)); else if (id === gone) tell(goneLine()); else call(id); }, onMoved: () => { learnt('move'); leanFront(); } });
         screen.prepend(hollow.node);
 
         const workOf = (room) => DISCOVERIES.find((one) => one.room === room.id);
@@ -271,7 +269,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             for (const id of cured.keys()) celebrate(id);
         }
 
-        const thingState = { basket: keeper.basket, crystals: () => ({ found: crystals }), goals: () => ({ glow }) };
+        const thingState = { basket: keeper.basket, crystals: () => ({ found: crystals }) };
         function showCavern() {
             cavern.look(time);
             const work = roomOf(inside).state === 'work' ? workOf(roomOf(inside)) : null;
@@ -321,12 +319,13 @@ export async function openBase({ berry = false, to = null } = {}) {
         /** The rock in front is the nearest layer: it goes farther aside than the cavern behind it. */
         function leanFront() { front.style.setProperty('--aside', `${(-FRONT_ASIDE * hollow.aside()).toFixed(1)}px`); }
 
-        /** How near the goals of the day are: their lanterns in the library. */
+        /** What is done today has a tick on the board in front. */
         const showGoals = async () => {
-            glow = (await questKeeper.view()).goals.map(glowOf);
-            if (cavern && !partner && !closed && !busy && roomOf(inside).things.includes('goals')) showCavern();
+            doneToday = (await questKeeper.view()).goals.map(({ done: is }) => is);
+            const notes = front.querySelector('.base-goals svg');
+            if (notes) notes.outerHTML = thingSvg('goals', { done: doneToday });
         };
-        /** What stands in front: the basket. */
+        /** What stands in front: the basket, and the board with what there is to do today. */
         function showLedge() {
             const basket = thingButton('basket', SIGNS.basket, keeper.basket());
             carryBerries(basket, {
@@ -337,9 +336,11 @@ export async function openBase({ berry = false, to = null } = {}) {
                 if (!keeper.hasFood() || !residents.length) tell(residents.length ? basketText(0) : `${basketText(keeper.basket().food)} ${NO_FRIENDS_TEXT}`);
                 else call(hungriest());
             });
-            const rock = element('i', 'base-rock');
-            setArt(rock, 'base/front-left');
-            front.replaceChildren(rock, basket);
+            const rocks = ['left', 'right'].map((side) => { const rock = element('i', `base-rock ${side}`); setArt(rock, `base/front-${side}`); return rock; }), board = thingButton('goals', SIGNS.goals, { done: doneToday });
+            board.append(element('span', 'base-word', TEXTS.today));
+            board.addEventListener('click', () => openToday());
+            front.replaceChildren(...rocks, basket, board);
+            showGoals().catch((error) => console.warn(error));
         }
 
         /** Who of them (or of all) wants a berry most, or null. */
@@ -386,11 +387,40 @@ export async function openBase({ berry = false, to = null } = {}) {
         /** Through the gate into the garden or straight onto the field: what was earned and picked there is counted here, too. */
         const goOut = (visit) => once(() => away(async () => { await visit(); await keeper.reload(); await readPurse(); }));
         /** The shopping list: written in the kitchen, taken to the market. friend: who goes along; without one whoever is awake. */
-        const shop = (friend = null) => goOut(async () => { news = await goShopping({ friend }); });
+        const shop = (friend = null, anyway = false) => goOut(async () => { news = await goShopping({ friend, anyway }); });
         /** The pot: whoever is hungry gets a meal out of the basket; when all are full or it is empty, it is the game in the kitchen. */
         async function cook(friend) {
             const rows = await dinnerNow(), games = gamesFor(friend, keeper.grade);
             if (rows.length) goOut(() => cookDinner({ friend, rows })); else playWith(friend.id, games.find((game) => game.id === 'kitchen') ?? nextOf('chest', games));
+        }
+        /** What there is to do today: the lanterns over the evening hill, and then to the place of the one that was tapped. */
+        async function openToday() {
+            let to = null;
+            await once(async () => { to = await away(() => openQuests()); });
+            if (!closed && to) goTo(to);
+        }
+        /** to: 'map', or `go` of data/quests.js */
+        function goTo(to) {
+            const litter = to === 'clear' && rooms.find((room) => room.state === 'open' && !room.passage && rubble.littered(room.id, room.view));
+            if (to === 'map') leave();
+            else if (to === 'market') shop(null, true);
+            else if (to === 'farm') goOut(visitFarm);
+            else if (to === 'feed') call(hungriest());
+            else if (to === 'island') toIsland();
+            else if (litter) openRoom(litter);
+            else {
+                const friend = helper()?.friend, games = friend ? gamesFor(friend, keeper.grade) : [];
+                if (!friend) tell(nobodyText());
+                else if (to === 'pot') cook(friend);
+                else if (to === 'learn') learnWith(friend.id, null);
+                else if (to === 'lesson') learnNew(friend.id);
+                else playWith(friend.id, games.find((game) => game.id === to) ?? nextOf('chest', games));
+            }
+        }
+        /** Into the library, where the dragon shows something new. */
+        async function learnNew(id) {
+            if (!cavern) await once(() => enter('nook'));
+            readWith(id, true);
         }
         const noMoreTasks = mayAsk(screen, { free: () => !busy, ask: (many) => goOut(() => askBetween(many)) });
         function openRoom(room) {
@@ -542,7 +572,6 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (work) { once(() => finishWork(work, id, helper())); return; }
             if (id === 'tunnel') { goDeeper(); return; }
             if (id === 'lectern') { once(() => away(() => openBook())); return; }
-            if (id === 'goals') { once(async () => { if (await away(() => openQuests()) === 'map') leave(); }); return; }
             if (id === 'crystals') { tell(keepsakeText(crystals.filter(Boolean).length, crystals.length)); return; }
             if (id === 'starlamp') { tell(TEXTS.starLantern); return; }
             if (id === 'basket' && !keeper.hasFood()) { tell(TEXTS.berriesOutside); return; }
@@ -660,10 +689,10 @@ export async function openBase({ berry = false, to = null } = {}) {
             const { solved, says } = await away(() => learnTogether(id, chapter));
             if (solved) await cheer(id, says || REPLIES.task); else settle();
         });
-        /** The exercise book: chapters, how they are done, and tasks of just one of them. */
-        const readWith = (id) => once(async () => {
+        /** The exercise book: chapters, how they are done, and tasks of just one of them. fresh: it is opened at something new. */
+        const readWith = (id, fresh = false) => once(async () => {
             let solved = 0, says = '';
-            await away(() => openLessons({ friend: residentOf(id).friend, grade: keeper.grade, async practise(chapter) { const run = await learnTogether(id, chapter); solved += run.solved; says = run.says || says; } }));
+            await away(() => openLessons({ friend: residentOf(id).friend, grade: keeper.grade, fresh, async practise(chapter) { const run = await learnTogether(id, chapter); solved += run.solved; says = run.says || says; } }));
             if (solved) await cheer(id, says || REPLIES.task); else settle();
         });
 
