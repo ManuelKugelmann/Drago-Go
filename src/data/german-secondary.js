@@ -168,12 +168,12 @@ export const COMMAS = [
 
 export const CLAUSE_NAMES = ['Relativsatz', 'Temporalsatz', 'Kausalsatz', 'Finalsatz', 'Konditionalsatz', 'Konzessivsatz'];
 export const CLAUSES = [
-    ...sorted('Kausalsatz', ['…, weil es regnet.', '…, da er krank ist.', '…, weil sie müde war.', '…, da der Bus ausfiel.', '…, weil ich dich mag.', '…, da es schon spät ist.']),
-    ...sorted('Temporalsatz', ['…, als die Sonne aufging.', '…, nachdem er gegessen hatte.', '…, bevor du gehst.', '…, während sie schlief.', '…, sobald es klingelt.', '…, bis der Zug kommt.']),
-    ...sorted('Finalsatz', ['…, damit du es verstehst.', '…, damit niemand friert.', '…, damit wir pünktlich sind.', '…, damit der Hund Platz hat.', '…, damit es alle hören.', '…, damit sie gewinnen.']),
-    ...sorted('Relativsatz', ['Der Hund, der dort bellt, …', 'Das Buch, das ich lese, …', 'Die Frau, die uns half, …', 'Das Haus, in dem er wohnt, …', 'Der Ball, den du suchst, …', 'Die Kinder, die draußen spielen, …']),
-    ...sorted('Konditionalsatz', ['…, falls es morgen schneit.', '…, falls du Zeit hast.', '…, falls du mir hilfst.', '…, falls der Zug ausfällt.', '…, sofern es nicht regnet.', '…, falls ich gewinne.'], 7),
-    ...sorted('Konzessivsatz', ['…, obwohl es regnet.', '…, obwohl er müde war.', '…, obgleich sie wenig Zeit hat.', '…, auch wenn es schwer ist.', '…, obwohl ich gelernt habe.'], 7),
+    ...sorted('Kausalsatz', ['…, weil es regnet.', '…, da er krank ist.', '…, weil sie müde war.', '…, da der Bus ausfiel.', '…, weil ich dich mag.', '…, da es schon spät ist.', '…, weil niemand fragte.', '…, da die Tür klemmte.', '…, weil wir gewonnen haben.']),
+    ...sorted('Temporalsatz', ['…, als die Sonne aufging.', '…, nachdem er gegessen hatte.', '…, bevor du gehst.', '…, während sie schlief.', '…, sobald es klingelt.', '…, bis der Zug kommt.', '…, seit er hier wohnt.', '…, ehe es dunkel wird.', '…, als das Licht ausging.']),
+    ...sorted('Finalsatz', ['…, damit du es verstehst.', '…, damit niemand friert.', '…, damit wir pünktlich sind.', '…, damit der Hund Platz hat.', '…, damit es alle hören.', '…, damit sie gewinnen.', '…, damit nichts kaputtgeht.', '…, um Zeit zu sparen.', '…, um fit zu bleiben.']),
+    ...sorted('Relativsatz', ['Der Hund, der dort bellt, …', 'Das Buch, das ich lese, …', 'Die Frau, die uns half, …', 'Das Haus, in dem er wohnt, …', 'Der Ball, den du suchst, …', 'Die Kinder, die draußen spielen, …', 'Der Weg, der zum See führt, …', 'Die Tasche, die dort steht, …', 'Das Lied, das alle kennen, …']),
+    ...sorted('Konditionalsatz', ['…, falls es morgen schneit.', '…, falls du Zeit hast.', '…, falls du mir hilfst.', '…, falls der Zug ausfällt.', '…, sofern es nicht regnet.', '…, falls ich gewinne.', '…, sofern alle zustimmen.', '…, falls niemand kommt.', '…, sofern das Eis hält.'], 7),
+    ...sorted('Konzessivsatz', ['…, obwohl es regnet.', '…, obwohl er müde war.', '…, obgleich sie wenig Zeit hat.', '…, auch wenn es schwer ist.', '…, obwohl ich gelernt habe.', '…, obgleich es spät war.', '…, obwohl niemand half.', '…, obwohl der Weg weit ist.'], 7),
 ];
 
 // The passive: the form of "werden" that fits the subject.
@@ -202,6 +202,14 @@ export const PASSIVES = [
     { text: 'Hier ___ nicht geschrien.', forms: ['wird', 'werden', 'werdet'], rule: 'werden' },
     { text: '___ ihr oft gelobt?', forms: ['Werdet', 'Werden', 'Wird'], rule: 'werden' },
     { text: '___ du morgen abgeholt?', forms: ['Wirst', 'Wird', 'Werdet'], rule: 'werden' },
+    { text: 'Der Schatz ___ gestern gefunden.', forms: ['wurde', 'wurden', 'wurdest'], rule: 'wurden' }, { text: 'Das Rathaus ___ 1866 errichtet.', forms: ['wurde', 'wurden', 'wurdet'], rule: 'wurden' },
+    { text: 'Du ___ gestern angerufen.', forms: ['wurdest', 'wurde', 'wurden'], rule: 'wurden' }, { text: '___ ihr gestern abgeholt?', forms: ['Wurdet', 'Wurden', 'Wurde'], rule: 'wurden' },
+    { text: '___ das Spiel gestern abgesagt?', forms: ['Wurde', 'Wurden', 'Wurdet'], rule: 'wurden' }, { text: 'Die Pferde ___ täglich gestriegelt.', forms: ['werden', 'wird', 'werdet'], rule: 'werden' },
+    { text: 'Die Straßen ___ im Winter gestreut.', forms: ['werden', 'wird', 'wirst'], rule: 'werden' }, { text: 'Die Gäste ___ freundlich begrüßt.', forms: ['werden', 'wird', 'werdet'], rule: 'werden' },
+    { text: 'Im Unterricht ___ viel gelacht.', forms: ['wird', 'werden', 'werdet'], rule: 'werden' }, { text: 'Der Film ___ heute gezeigt.', forms: ['wird', 'werden', 'wirst'], rule: 'werden' },
+    { text: 'Die Karten sind verkauft ___.', forms: ['worden', 'geworden', 'wurden'], rule: 'worden' }, { text: 'Der Dieb ist gefasst ___.', forms: ['worden', 'geworden', 'wurde'], rule: 'worden' },
+    { text: 'Die Brücke war gesperrt ___.', forms: ['worden', 'geworden', 'wurde'], rule: 'worden' }, { text: 'Der Text muss gekürzt ___.', forms: ['werden', 'worden', 'wird'], rule: 'werdenLast' },
+    { text: 'Die Fehler sollen verbessert ___.', forms: ['werden', 'worden', 'wurden'], rule: 'werdenLast' }, { text: 'Der Weg darf nicht verlassen ___.', forms: ['werden', 'worden', 'wird'], rule: 'werdenLast' },
 ];
 
 const dass = (texts) => texts.map((text) => ({ text, forms: ['dass', 'das', 'daß'] }));
@@ -229,6 +237,11 @@ export const SUBJUNCTIVES = [
     ['Er sagt, er ___ den Weg.', 'kenne', 'kennt', 'kannte'], ['Sie sagt, er ___ viel.', 'arbeite', 'arbeitet', 'arbeitest'],
     ['Er sagt, sie ___ kommen.', 'werde', 'wird', 'wurde'], ['Sie sagt, er ___ laut.', 'singe', 'singt', 'sang'],
     ['Er sagt, er ___ Hunger.', 'habe', 'hat', 'hast'], ['Sie sagt, er ___ zu spät.', 'komme', 'kommt', 'kam'], ['Er meint, sie ___ das.', 'könne', 'kann', 'konnte'], ['Sie sagt, es ___ kalt.', 'sei', 'ist', 'war'], ['Er sagt, er ___ nichts.', 'sehe', 'sieht', 'sah'], ['Sie sagt, sie ___ ihn.', 'rufe', 'ruft', 'rief'], ['Er sagt, er ___ hier.', 'bleibe', 'bleibt', 'blieb'], ['Sie sagt, er ___ gut.', 'schlafe', 'schläft', 'schlief'], ['Er sagt, sie ___ Tee.', 'trinke', 'trinkt', 'trank'], ['Sie sagt, er ___ heim.', 'gehe', 'geht', 'ging'], ['Er sagt, er ___ es dir.', 'gebe', 'gibt', 'gab'], ['Sie sagt, sie ___ Bescheid.', 'wisse', 'weiß', 'wusste'],
+    ['Er sagt, er ___ den Bus.', 'nehme', 'nimmt', 'nahm'], ['Sie sagt, er ___ ihr oft.', 'helfe', 'hilft', 'half'], ['Er sagt, sie ___ kein Fleisch.', 'esse', 'isst', 'aß'], ['Sie meint, er ___ schnell.', 'laufe', 'läuft', 'lief'],
+    ['Er sagt, er ___ das Heft nicht.', 'finde', 'findet', 'fand'], ['Sie sagt, er ___ zu leise.', 'spreche', 'spricht', 'sprach'], ['Er sagt, er ___ oft daran.', 'denke', 'denkt', 'dachte'], ['Sie sagt, sie ___ nicht mit.', 'dürfe', 'darf', 'durfte'],
+    ['Er sagt, sie ___ keinen Käse.', 'möge', 'mag', 'mochte'], ['Sie sagt, er ___ warten.', 'solle', 'soll', 'sollst'], ['Er sagt, er ___ sie um drei.', 'treffe', 'trifft', 'traf'], ['Sie sagt, er ___ eine Brille.', 'trage', 'trägt', 'trug'],
+    ['Er sagt, er ___ ihr nicht.', 'glaube', 'glaubt', 'glaubst'], ['Sie sagt, sie ___ jeden Tag.', 'lerne', 'lernt', 'lernst'], ['Er schreibt, er ___ Geige.', 'spiele', 'spielt', 'spielst'], ['Sie sagt, sie ___ mehr Zeit.', 'brauche', 'braucht', 'brauchst'],
+    ['Er sagt, er ___ am Tor.', 'warte', 'wartet', 'wartest'], ['Sie sagt, er ___ immer alles.', 'vergesse', 'vergisst', 'vergaß'], ['Er sagt, das Dorf ___ am Meer.', 'liege', 'liegt', 'lag'], ['Sie sagt, der Zug ___ noch.', 'stehe', 'steht', 'stand'],
 ].map(([text, ...forms]) => ({ text, forms }));
 
 // Foreign words whose meanings come close: the meaning of one could be put to the other ("Dialog" – "Gespräch"),
@@ -339,9 +352,9 @@ export const DEVICES = [
 
 export const REGISTER_NAMES = ['Fachsprache', 'Jugendsprache', 'Dialekt'];
 export const REGISTERS = [
-    ...sorted('Fachsprache', ['die Fotosynthese', 'der Quotient', 'das Substantiv', 'die Diagnose', 'der Algorithmus', 'die Hypotenuse', 'das Sediment', 'die Legislative']),
-    ...sorted('Jugendsprache', ['voll cringe', 'Digga', 'chillen', 'lost sein', 'Das ist safe.', 'krass', 'abhängen', 'Läuft bei dir.']),
-    ...sorted('Dialekt', ['I mog di.', 'a bisserl', 'Moin', 'Pfiat di', 'Ick bin’s.', 'Mädle', 'Wat is dat?', 'Servus mitanand']),
+    ...sorted('Fachsprache', ['die Fotosynthese', 'der Quotient', 'das Substantiv', 'die Diagnose', 'der Algorithmus', 'die Hypotenuse', 'das Sediment', 'die Legislative', 'das Prädikat', 'die Osmose', 'der Vektor', 'das Molekül', 'die Symbiose', 'die Inflation']),
+    ...sorted('Jugendsprache', ['voll cringe', 'Digga', 'chillen', 'lost sein', 'Das ist safe.', 'krass', 'abhängen', 'Läuft bei dir.', 'mega nice', 'No front, aber …', 'voll wild', 'Ey, echt jetzt?', 'gönn dir', 'Was geht ab?']),
+    ...sorted('Dialekt', ['I mog di.', 'a bisserl', 'Moin', 'Pfiat di', 'Ick bin’s.', 'Mädle', 'Wat is dat?', 'Servus mitanand', 'Des passt scho.', 'so a Schmarrn', 'Host mi?', 'Nu kiek mal!', 'Dat glöv ik nich.', 'Büble']),
 ];
 
 // The noun that belongs to a verb or an adjective, by the rule for its ending (tasks/rules.js); the wrong ones are not words.
