@@ -121,3 +121,5 @@ export const LESSONS = {
 /** Games that practise one chapter with questions of their own: a round that is won counts there like GAME_RIGHT right answers. */
 export const GAME_CHAPTERS = { lovers: 'math:numberPairs', clock: 'math:timeSpans', articles: 'german:article', dig: 'nature:stones', gears: 'nature:build', pyramid: 'math:plus' };
 export const GAME_RIGHT = 3;
+/** The last class it is so in; above it the game says itself with every won board which chapter that was (task:right). */
+export const GAME_UP_TO = { pyramid: 4, lovers: 4 };

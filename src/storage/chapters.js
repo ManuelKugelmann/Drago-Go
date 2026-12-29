@@ -4,7 +4,7 @@ import { chaptersState, withRight, wordsForTasks } from './chapters-value.js';
 import { goneNow } from './today.js';
 import { topicDone } from './topics.js';
 import { practice, setClosedWords } from './learned.js';
-import { GAME_CHAPTERS, GAME_RIGHT } from '../data/lessons.js';
+import { GAME_CHAPTERS, GAME_RIGHT, GAME_UP_TO } from '../data/lessons.js';
 import { emit, on } from '../events.js';
 import { FULL, chapterOf } from '../tasks/chapters.js';
 
@@ -39,4 +39,4 @@ function count(id, many) {
 }
 
 on('task:right', ({ chapter }) => count(chapter, 1));
-on('game:won', ({ game }) => count(GAME_CHAPTERS[game], GAME_RIGHT));
+on('game:won', ({ game }) => { if (state?.grade <= (GAME_UP_TO[game] ?? Infinity)) count(GAME_CHAPTERS[game], GAME_RIGHT); });
