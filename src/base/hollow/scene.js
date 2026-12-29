@@ -57,6 +57,7 @@ function plain(colour) {
  *   live(list)         [{ id, room, place: 0.., picture: canvas of dragonImage, asleep }]
  *   travel(ways)       who is on the way or on a visit: friend id -> { at, tall, left, grounded, picture: canvas or null (the still one), changed: there is something else on it }
  *   relief()           how far away the rock is (kit/net.js), or null as long as that is not known
+ *   news()             how often something new has come to hang here: a picture arrives when it likes, and who draws only what has changed has to know
  *   hour(time)         'day' | 'dusk' | 'night'
  *   draw({ camera (kit/pan.js), aside: [x, y] units, seconds, still })
  *   leave() }
@@ -78,7 +79,7 @@ export async function createHollowScene(canvas) {
     }
     /** Shows it, or a part of it; then the graphics card has it, and the page needs it no longer. */
     const show = (key, corners, one, uv) => { stage.panel(key, corners, one.on, uv); letGo(one.on); };
-    let ambient = null, numbers = null, world = null, coming = null, relief = null, openings = [], living = [], ways = new Map(), named = [], lamps = 'day', light = LIGHTS.day, egg = null, shaped = false;
+    let news = 0, ambient = null, numbers = null, world = null, coming = null, relief = null, openings = [], living = [], ways = new Map(), named = [], lamps = 'day', light = LIGHTS.day, egg = null, shaped = false;
 
     function hang(next) {
         numbers = next;
@@ -116,6 +117,7 @@ export async function createHollowScene(canvas) {
             const most = pixelsAcross(world.unit, canvas.clientWidth, canvas.clientHeight, sceneRatio(), SHARP) * (to - from);
             Promise.all([loadPicture(`deep/${name}`, most), shapeOf(name, most)]).then(([painting, shape]) => {
                 if (stage && painting) stage.mesh(name, netMesh(world, relief, [from, to].map((share) => Math.round(share * relief.columns)), OVERLAP), painting, { edges: true, shape });
+                news += 1;
                 letGo(painting);
                 letGo(shape);
             });
@@ -146,6 +148,7 @@ export async function createHollowScene(canvas) {
             if (nightly()) stage.lightOn(`words-${id}`, [1, 1, 1]);
             boards.set(id, { key, star: cost ? spotOn(world, relief, id, star, 0.5) : null });
         }
+        news += 1;
     }
     /** Where work can go on the star on the board gleams. */
     function gleam(seconds, still) {
@@ -197,6 +200,7 @@ export async function createHollowScene(canvas) {
             const size = door.high * 1.5;
             stage.sheet(`lamp-${id}`, { at: [x, y + door.high * 0.45 - size / 2, z - door.half * 0.5 - 12], width: size, height: size, picture: shines.get(light), glow: 1, shared: true });
         }
+        news += 1;
     }
     /** What burns in a cavern shines out of its opening. A hearth is only seen when no stones shut it; embers glow between them, too. */
     function burn(id, state) {
@@ -249,11 +253,13 @@ export async function createHollowScene(canvas) {
         live(list) {
             for (const { id } of living) if (!list.some((one) => one.id === id)) { stage?.remove(`dragon-${id}`); stage?.remove(`under-${id}`); }
             living = list;
+            news += 1;
         },
         travel(next) { ways = next; },
         /** picture: of hatch/far.js, or null: none lies in the nests. */
-        egg(picture) { if (egg) stage?.remove('egg'); egg = picture; },
+        egg(picture) { if (egg) stage?.remove('egg'); egg = picture; news += 1; },
         relief: () => relief,
+        news: () => news,
         hour(time) { light = LIGHTS[time]; stage?.light(light.place); lamps = time; hangSigns(); },
         draw({ camera, aside = [0, 0], seconds = 0, still = false }) {
             if (!stage || !world) return;

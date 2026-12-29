@@ -97,7 +97,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         const moves = camera || at - held < 200, seconds = pacer.due(at, moves ? 0 : away.size && detail('scene') < PLAIN_FROM ? ON_THE_WAY : GAP);
         if (seconds === null) return undefined;
         const still = calm() || detail('scene') >= PLAIN_FROM, moved = still ? 0 : lean.at(seconds), sway = still ? 0 : Math.sin((at / 1000 / SWAY_SECONDS) * Math.PI * 2) * SWAY;
-        const from = camera ?? look, state = `${size()}/${from.x}/${from.y}/${from.zoom}/${turn}`, gap = away.size && !still ? ON_THE_WAY : GAP;
+        const from = camera ?? look, state = `${size()}/${from.x}/${from.y}/${from.zoom}/${turn}/${scene.news()}`, gap = away.size && !still ? ON_THE_WAY : GAP;
         travel(anew ? 0 : seconds);
         if (still && !anew && state === shown && !away.size) return moves ? 0 : 400; // nothing has changed
         shown = state;
