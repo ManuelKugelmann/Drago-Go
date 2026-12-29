@@ -93,20 +93,27 @@ export function decimalSums(random) {
         `Schreib Komma unter Komma: ${padded(a)} ${adding ? '+' : MINUS} ${padded(b)} = ${padded(answer)}.`);
 }
 
-// Tenths times tenths: 0,3 · 0,4 = 0,12.
+const tenths = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((each) => each % 10); // without the whole numbers among them
+
+// Tenths times tenths, 0,3 · 0,4 = 0,12, or a whole number times tenths, 3 · 1,4 = 4,2.
 export function decimalTimes(random) {
-    const a = integer(random, 2, 12);
+    if (integer(random, 1, 3) === 1) {
+        const times = integer(random, 2, 9), each = pick(random, tenths(2, 25)), all = times * each;
+        return tapped(random, `${times} · ${decimal(each * 10)} = ?`, decimal(all * 10), [all * 100, all, times * 100 + each * 10].map(decimal),
+            `Erst ohne Komma: ${times} · ${each} = ${all}. Dann wieder eine Stelle hinter dem Komma: ${(all / 10).toFixed(1).replace('.', ',')}.`);
+    }
+    const a = pick(random, tenths(2, 12));
     const b = integer(random, 2, 9);
     return tapped(random, `${decimal(a * 10)} · ${decimal(b * 10)} = ?`, decimal(a * b), [a * b * 10, (a + b) * 10, a * b + 1].map(decimal),
         `Erst ohne Komma: ${a} · ${b} = ${a * b}. Zusammen zwei Stellen hinter dem Komma: ${padded(a * b)}.`);
 }
 
-// A decimal by a whole number: 3,6 : 4 = 0,9.
+// A decimal by a whole number: 3,6 : 4 = 0,9; now and then a whole one, too: 4 : 8 = 0,5.
 export function decimalDivide(random) {
-    const result = integer(random, 2, 25);
-    const divisor = integer(random, 2, 9);
-    return tapped(random, `${decimal(result * divisor * 10)} : ${divisor} = ?`, decimal(result * 10), [result * 100, result, result * 10 + 10].map(decimal),
-        `Erst ohne Komma: ${result * divisor} : ${divisor} = ${result}. Dann wieder eine Stelle hinter dem Komma: ${(result / 10).toFixed(1).replace('.', ',')}.`);
+    const result = pick(random, tenths(2, 25));
+    const divisor = integer(random, 2, 9), all = result * divisor;
+    return tapped(random, `${decimal(all * 10)} : ${divisor} = ?`, decimal(result * 10), [result * 100, result, result * 10 + 10].map(decimal),
+        `${all % 10 ? 'Erst ohne Komma' : `${all / 10} ist ${all / 10},0. Ohne Komma`}: ${all} : ${divisor} = ${result}. Dann wieder eine Stelle hinter dem Komma: ${(result / 10).toFixed(1).replace('.', ',')}.`);
 }
 
 const SHARES = { 5: '5 % sind ein Zwanzigstel:', 10: '10 % sind ein Zehntel:', 20: '20 % sind ein Fünftel:', 25: '25 % sind ein Viertel:', 50: '50 % sind die Hälfte:', 75: '75 % sind drei Viertel:' };
