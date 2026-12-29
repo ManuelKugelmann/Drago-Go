@@ -1,0 +1,3 @@
+var e=e=>e.replace(/(\d)-(?=mal )/g,`$1‑`).replace(/f′(?=\()/g,`f′⁠`).replace(/\([\dxp²³ +·:−]{3,12}\)/g,e=>e.replaceAll(` `,`\xA0`)).replace(/(\p{L}) ([-+·:−]) (?=\d)/gu,`$1 $2\xA0`).replace(/(\d) (?=\p{Lu}\p{Ll}{2,11}(?!\p{L}))/gu,`$1\xA0`),t=e=>e.includes(`?`)?e:`${e} = ?`,n=e=>t(e).replace(` = ?`,`\xA0=\xA0?`),r=t=>e(t.input===`choice`?t.question:n(t.question)).replace(/___ (?=\S)/g,`___\xA0`).replace(/ {2,}/g,`
+`),i=t=>t.input===`choice`?r(t).replace(/(=\s)\?$/,(e,n)=>n+t.answer):e(n(t.question).replace(`?`,t.answer)).replace(/ {2,}/g,`
+`),a=t=>e(t.why).replace(/(?<=[\d)ˣ]) ([-+·:−=]) (?=[−(\d]|eˣ)/g,`\xA0$1\xA0`);export{a as i,t as n,r,i as t};
