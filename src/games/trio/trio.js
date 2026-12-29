@@ -11,10 +11,12 @@ import { boardRoom } from '../gems/room.js';
 import { zoomOf } from '../zoom.js';
 import { dragOver } from '../hand.js';
 import { closed } from '../../storage/learned.js';
+import { nearest } from './near.js';
 import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, onStone, placeOf, swap, towards, written } from './rules.js';
 
 const STEP = 420; // ms for stones to go and new ones to grow
 const GLIDE = 300; // ms for two stones to glide to each other's place
+const NEAR = 1600; // ms two stones stay where they make no sum, while the game says what the three there would make
 const NAMED = 1500; // ms a sum stays lit and written out before its stones go
 const NAMED_MORE = 1100; // the same for every further sum of one swap
 const HINT_AFTER = 14000; // ms without a swap before a stone worth moving lights up; as long again, and its neighbour too
@@ -177,16 +179,16 @@ export function start(stage, { friend, grade, random, say, glad, watch = () => {
     }
 
     // Without `back` the numbers have changed places already: each stone starts where its number came from.
-    // -> ms it takes
+    // back: the ms they stay there before they go back, else nothing. -> ms it takes
     function glide(a, b, back) {
         if (still || !buttons[a].animate) return 0;
         const from = buttons[a].getBoundingClientRect(), to = buttons[b].getBoundingClientRect(), zoom = zoomOf(grid);
         const dx = (to.left - from.left) / zoom, dy = (to.top - from.top) / zoom;
-        const time = back ? GLIDE * 2.4 : GLIDE;
+        const time = back ? GLIDE * 2 + back : GLIDE, part = GLIDE / time;
         for (const [button, x, y] of [[buttons[a], dx, dy], [buttons[b], -dx, -dy]]) {
             const there = { transform: `translate(${x}px, ${y}px)` };
             button.classList.add('moving');
-            button.animate(back ? [{ transform: 'none' }, { ...there, offset: 0.42 }, { ...there, offset: 0.58 }, { transform: 'none' }] : [there, { transform: 'none' }], { duration: time, easing: 'ease-in-out' })
+            button.animate(back ? [{ transform: 'none' }, { ...there, offset: part }, { ...there, offset: 1 - part }, { transform: 'none' }] : [there, { transform: 'none' }], { duration: time, easing: 'ease-in-out' })
                 .finished.finally(() => button.classList.remove('moving'));
         }
         return time;
@@ -207,9 +209,14 @@ export function start(stage, { friend, grade, random, say, glad, watch = () => {
         };
         if (!result.sums.length) {
             draw();
-            say('Das ergibt keine Aufgabe. Welche drei passen zusammen?');
-            // there and back: the child sees that the two did change places, and that it made nothing
-            return after(glide(a, b, true), () => {
+            // there and back: the child sees that the two did change places, and what the three stones there would make
+            const near = nearest(result.values, board, [a, b]), marked = (near?.cells ?? []).map((cell) => buttons[cell === a ? b : cell === b ? a : cell]);
+            const told = near && `${near.sum}, nicht\u00a0${near.not}.`;
+            say(near ? [`${told} Welche drei passen zusammen?`, told] : 'Das ergibt keine Aufgabe. Welche drei passen zusammen?');
+            if (teach.active) teach.point(null); // only the three are marked now
+            for (const button of marked) button.classList.add('near');
+            return after(glide(a, b, near ? NEAR : GLIDE * 0.4) || (near ? NEAR : 0), () => {
+                for (const button of marked) button.classList.remove('near');
                 again(buttons[a]);
                 again(buttons[b]);
                 after(STEP, goOn);

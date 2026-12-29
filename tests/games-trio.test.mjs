@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TRIO_BY_GRADE } from '../src/data/trio.js';
 import { GAMES } from '../src/games/games.js';
+import { nearest } from '../src/games/trio/near.js';
 import { GOAL, SIZE, TRIPLES, areNeighbours, boardsFor, cellsOf, grown, hintFor, isCalm, isOwn, movesOf, newBoard, numbersOf, placeOf, sumOf, sumsAt, swap, towards, written } from '../src/games/trio/rules.js';
 
 function seeded(seed) {
@@ -187,4 +188,40 @@ test('a whole game by hints: after every swap the board is calm again and has a 
             assert.ok(renewed <= 1, `grade ${grade} ${board.kind}: the board had to be laid anew ${renewed} times`);
         }
     }
+});
+
+test('after a swap that makes no sum: what the three stones there would make', () => {
+    const said = (board, ...three) => { const values = quiet(); [7, 8, 9].forEach((cell, n) => { values[cell] = three[n]; }); const near = nearest(values, board, [8, 14]); return near && `${near.sum}, nicht ${near.not}`; };
+    const all = Array.from({ length: 90 }, (_, n) => n + 2), board = (kind, more = {}) => ({ kind, first: all, second: all, most: 100, ...more });
+    assert.equal(said(board('times'), 7, 54, 8), '7 · 8 = 56, nicht 54');
+    assert.equal(said(board('divide'), 6, 54, 8), '54 : 6 = 9, nicht 8');
+    assert.equal(said(board('divide'), 7, 54, 8), '7 · 8 = 56, nicht 54');
+    assert.equal(said(board('plus'), 28, 36, 9), '9 + 28 = 37, nicht 36');
+    assert.equal(said(board('minus'), 28, 36, 9), '36 − 9 = 27, nicht 28');
+    assert.equal(said({ ...board('times'), first: [-4], second: [3], most: 90 }, -4, 12, 3), '−4 · 3 = −12, nicht 12');
+    assert.equal(said(board('times'), 7, 90, 8), null, 'far from any sum');
+});
+
+test('what is said after such a swap is true on every board, and always about one of the two stones', () => {
+    const random = seeded(11), number = (text) => Number(text.replace(/[()\s]/g, '').replace('−', '-').replace(',', '.'));
+    let told = 0, all = 0;
+    for (const { boards, without = {} } of TRIO_BY_GRADE) for (const board of [...boards, ...Object.values(without).flat()]) {
+        const values = newBoard(board, random);
+        for (let n = 0; n < 40; n++) {
+            const from = Math.floor(random() * values.length), to = Math.floor(random() * values.length), next = swap(values, board.kind, from, to);
+            if (!next || next.sums.length) continue;
+            const near = nearest(next.values, board, [from, to]);
+            all += 1;
+            if (!near) continue;
+            told += 1;
+            const [, a, sign, b, out] = near.sum.match(/^(\S+) (\S) (\S+) = (.+)$/), [x, y, z] = [a, b, out].map(number);
+            const made = { '+': x + y, '−': x - y, '·': x * y, ':': x / y }[sign];
+            assert.ok(Math.abs(made - z) < 1e-9, near.sum);
+            assert.notEqual(near.not, out, near.sum);
+            assert.ok(near.cells.includes(from) || near.cells.includes(to));
+            const there = near.cells.map((cell) => next.values[cell] / (board.tenths ? 10 : 1));
+            for (const one of [x, y, number(near.not)]) assert.ok(there.some((value) => Math.abs(value - one) < 1e-9), `${near.sum}, nicht ${near.not}: ${there}`);
+        }
+    }
+    assert.ok(told > all * 0.5, `${told} of ${all}`);
 });
