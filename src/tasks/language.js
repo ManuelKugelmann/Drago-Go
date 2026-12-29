@@ -62,7 +62,8 @@ function fromForms(random, kind, items) {
     const item = pick(random, items);
     const [right, ...wrong] = item.forms;
     const others = setOf.has(kind) ? shuffled(random, setOf.get(kind).filter((each) => !item.forms.includes(each))) : listOf.get(kind)?.get(item.word ?? item.text) ?? [];
-    return dealt(random, filled(kind.question, item), right, [...wrong, ...others], explained(kind, item, right));
+    const task = dealt(random, filled(kind.question, item), right, [...wrong, ...others], explained(kind, item, right));
+    return item.rule ? { ...task, rule: item.rule } : task;
 }
 
 // The items of one group, each group that has items being as likely as the others.
@@ -102,7 +103,7 @@ const HALF = 0.5; // so often a word comes out of the chapter the child is at
 
 // -> a task with input 'choice' and `chapter`, the id of what it belongs to (a kind of task, or a chapter of words), or null when the subject has no language tasks for this grade.
 // closed (optional): topics and chapters of words the class has not had yet, and what it is at (src/tasks/topics.js, units.js).
-// only (optional): { id, kind } of the one chapter that is asked.
+// only (optional): { id, kind } of the one chapter that is asked; with `rule`: a task with this rule behind it (data/tasks/rules.js), where there is more than one.
 export function languageTask(subject, grade, random, closed = [], only = null) {
     const number = Math.round(Number(grade)) || 1;
     const level = subject === MATHS ? null : levelOf(subject, number, only ? [] : closed);
@@ -115,7 +116,7 @@ export function languageTask(subject, grade, random, closed = [], only = null) {
     const pools = new Map(Object.keys(wanted).map((id) => [id, SHAPES[LANGUAGE_KINDS[id].shape].pool(LANGUAGE_KINDS[id], level.past.has(id) ? number - 1 : number, isOpen(id))]));
     const kinds = Object.fromEntries(Object.entries(wanted).filter(([id]) => pools.get(id).length));
     if (!Object.keys(kinds).length) return null;
-    const id = weighted(random, kinds), pool = pools.get(id), isAt = only || closed.some((one) => one.startsWith(AT_IT));
+    const id = weighted(random, kinds), all = pools.get(id), alike = only?.rule ? all.filter((item) => item.rule === only.rule) : [], pool = alike.length > 1 ? alike : all, isAt = only || closed.some((one) => one.startsWith(AT_IT));
     const atIt = isWords(id) && isAt && pool.some((list) => list.some(isAtIt(id))) && (only || random() < HALF);
     const { word, ...task } = SHAPES[LANGUAGE_KINDS[id].shape].task(random, LANGUAGE_KINDS[id], pool, atIt ? isAtIt(id) : null);
     return { ...task, chapter: chapterOf(id, word) };

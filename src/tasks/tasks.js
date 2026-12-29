@@ -5,6 +5,7 @@ import { languageTask } from './language.js';
 import { MATHS } from './topics.js';
 
 const REDRAWS = 4; // how often a task that was asked a moment ago is drawn again before it is taken anyway
+const ALIKE = 20; // how often one is drawn anew that is not like the one that was missed
 const REMEMBERED = 24;
 
 /** What makes two tasks the same task for the child. */
@@ -17,10 +18,16 @@ export const remembered = (recent, task) => [...(recent ?? []), taskKey(task)].s
 // recent (optional): from `remembered` – a task asked a moment ago is not asked again while another one comes up; where all have been, the one longest ago.
 // Without `recent` exactly one task is drawn.
 // closed (optional): topics of this grade the class has not had yet – those are not asked (src/tasks/topics.js).
-// only (optional): one chapter (src/tasks/chapters.js); nothing else is asked, whatever the subject is. only.draw(grade, random): it brings tasks of its own (drawable in nature.js).
+// only (optional): one chapter (src/tasks/chapters.js); nothing else is asked, whatever the subject is. only.draw(grade, random): it brings tasks of its own (drawable in nature.js);
+// only.like(task): whether it is of the sort that is wanted (practice.js).
 export function newTask({ subject, grade, random, recent, closed, only }) {
     const about = only?.subject ?? subject;
-    const draw = () => only?.draw?.(grade, random) ?? languageTask(about, grade, random, closed, only) ?? mathsTask(grade, random, closed, only?.subject === MATHS ? only : null);
+    const one = () => only?.draw?.(grade, random) ?? languageTask(about, grade, random, closed, only) ?? mathsTask(grade, random, closed, only?.subject === MATHS ? only : null);
+    const draw = () => {
+        let task = one();
+        for (let again = 0; only?.like && again < ALIKE && !only.like(task); again++) task = one();
+        return task;
+    };
     const asked = (task) => recent?.lastIndexOf(taskKey(task)) ?? -1;
     let task = draw(), when = asked(task);
     for (let again = 0; again < REDRAWS && when >= 0; again++) {

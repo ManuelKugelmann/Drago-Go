@@ -121,7 +121,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         shown.classList.add('right');
         for (const other of row.children) if (other !== shown) other.disabled = true;
         const chapter = one.task?.chapter ?? one.chapter, day = dayOf(Date.now());
-        if (!right) practice.missed(chapter, day);
+        if (!right) practice.missed(chapter, day, one.task ?? null);
         else if (chapter) { practice.right(chapter, { first: !one.missed, day }); emit('task:right', { chapter }); }
         onAnswer(id, right);
         question.classList.toggle('answered', question.children.length > 1);
