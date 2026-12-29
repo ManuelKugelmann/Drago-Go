@@ -1,8 +1,7 @@
 // Where the lily pads or pieces of ice lie on the open water before the bridge. Pure.
-const COUNT = 8, LARGEST = 34, LEAST = 20; // px: half as wide as the nearest one; so much water they need
+import { hash } from '../hash.js';
 
-/** Always the same number, 0 .. 1, for the same i. */
-export const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
+const COUNT = 8, LARGEST = 34, LEAST = 20; // px: half as wide as the nearest one; so much water they need
 
 /**
  * top, bottom: where the open water begins and where the picture ends, px. flat(y): how high what lies on the water there is, as a share of its width

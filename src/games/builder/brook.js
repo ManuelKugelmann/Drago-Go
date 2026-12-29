@@ -1,5 +1,5 @@
 // The river before the painted land, where it comes towards us: level strokes of a brush, the longer and wider the nearer they lie, over a few broad patches of light and of depth.
-import { hash } from './pads.js';
+import { hash } from '../hash.js';
 
 const STROKES = 64, PATCHES = 9;
 
