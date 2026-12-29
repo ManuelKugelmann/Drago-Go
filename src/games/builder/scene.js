@@ -16,9 +16,9 @@ import { GOLD, INK, TIMBER } from './themes.js';
 import { sharpnessOf } from '../zoom.js';
 import { inHour } from '../hour.js';
 import { hexInHour } from '../hour-colour.js';
-import { cellX, toX, toY } from './view.js';
+import { cellX, spotOf, toX, toY } from './view.js';
 import { ROAD, behindPx, flatAt, horizonOf, nearOf } from './eye.js';
-import { REACH, ROPE, STEEL, laidPlanks, madeOf, openings, reachOf, slotFor, strutFault } from './site.js';
+import { REACH, ROPE, STEEL, cellOf, laidPlanks, madeOf, openings, reachOf, slotFor, strutFault } from './site.js';
 
 const TAG = 14; // px of the writing under a plank that lies
 
@@ -149,7 +149,7 @@ function eachBar(scene, model, draw) {
     }
     for (const plank of laidPlanks(site)) draw('plank', toX(view, plank.at), toY(view, 0), toX(view, plank.at + plank.cells), toY(view, 0), 0, (tint?.[`p${plank.id}`] ?? 0) * 0.5, `p${plank.id}`);
     for (const strut of site.struts) {
-        const [ax, ay] = strut.a.split(',').map(Number), [bx, by] = strut.b.split(',').map(Number);
+        const [ax, ay] = cellOf(strut.a), [bx, by] = cellOf(strut.b);
         draw('strut', toX(view, ax), toY(view, ay), toX(view, bx), toY(view, by), 0, (tint?.[strut.id] ?? 0) * 0.9, strut.id, strut.of);
     }
 }
@@ -276,7 +276,6 @@ function dashed(ctx, x1, y1, x2, y2, colour, width) {
     ctx.setLineDash([]);
 }
 
-const placeOf = (view, key) => { const [x, y] = key.split(',').map(Number); return { x: toX(view, x), y: toY(view, y) }; };
 
 // What the finger is about to do.
 function hand(ctx, scene, model) {
@@ -290,7 +289,7 @@ function hand(ctx, scene, model) {
     }
     const from = drag?.kind === 'strut' ? drag.from : picked;
     if (!from) return;
-    const start = placeOf(view, from);
+    const start = spotOf(view, from);
     ring(ctx, start.x, start.y, 17, GOLD);
     for (const joint of model.joints) {
         if (joint.key === from || strutFault(site, from, joint.key)) continue;
@@ -298,7 +297,7 @@ function hand(ctx, scene, model) {
     }
     if (drag?.kind !== 'strut' || !drag.moved) return;
     if (drag.to) {
-        const end = placeOf(view, drag.to), fits = !strutFault(site, from, drag.to);
+        const end = spotOf(view, drag.to), fits = !strutFault(site, from, drag.to);
         if (fits) {
             const steel = madeOf(site, from, drag.to) === STEEL; // beyond the reach of wood it is a girder, and costs as one
             ctx.globalAlpha = 0.8;
@@ -336,7 +335,7 @@ function guide(ctx, scene, from, to) {
 function marks(ctx, scene, model) {
     const { view, time } = scene, { mark, hint } = model;
     if (mark) ring(ctx, toX(view, mark.x), toY(view, mark.y), 21 + 4 * Math.sin(time * 5), mark.why === 'strut' || mark.why === 'bend' ? '#ff6a4a' : GOLD, 4);
-    if (hint) { const p = placeOf(view, hint.a), q = placeOf(view, hint.b); dashed(ctx, p.x, p.y, q.x, q.y, GOLD, 6); }
+    if (hint) { const p = spotOf(view, hint.a), q = spotOf(view, hint.b); dashed(ctx, p.x, p.y, q.x, q.y, GOLD, 6); }
 }
 
 function camera(ctx, scene, focusX, depth) {

@@ -1,4 +1,6 @@
 // Where things lie on the screen: from cells of the building grid to CSS px and back, and what a finger touches. Pure.
+import { cellOf } from './site.js';
+
 const BANKS = [68, 44]; // px of ground beside the gap at the least, left and right …
 const BANKS_FULL = 360, BANKS_LEAST = 0.66; // … from this width on; a narrower window has less, down to this share
 const LARGEST = 36; // px of a cell on wide screens
@@ -47,6 +49,8 @@ export function createView({ width, height, top, bottom, left, right, low = fals
 
 export const toX = (view, x) => view.x0 + x * view.cell;
 export const toY = (view, y) => view.y0 - y * view.cell;
+/** Where the joint with this key (site.js) lies in the picture: { x, y } */
+export const spotOf = (view, key) => { const [x, y] = cellOf(key); return { x: toX(view, x), y: toY(view, y) }; };
 export const cellX = (view, px) => (px - view.x0) / view.cell;
 
 /** The place of a plank in the pile: { x, y, w, h } of its corner and size. */

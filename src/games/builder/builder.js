@@ -23,13 +23,13 @@ import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss
 import { allThere } from './art.js';
 import { burst, createScene, drawScene, isPainted, isStripping, layoutScene, restrip } from './scene.js';
 import { fitSign } from './sign.js';
-import { ROPE, STEEL, WOOD, createSite, isClosed, join, joints, laidPlanks, lay, madeOf, openings, strutFault, strutsLeft, takePlank, takeStrut, turnStrut } from './site.js';
+import { ROPE, STEEL, WOOD, cellOf, createSite, isClosed, join, joints, laidPlanks, lay, madeOf, openings, strutFault, strutsLeft, takePlank, takeStrut, turnStrut } from './site.js';
 import { placeOf, themeFor } from './themes.js';
 import { LEAD, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
 import { weightFor } from './weight.js';
 import { advanceTumble, createTumble, fadeOut, spill } from './tumble.js';
 import { hourOfPlace } from '../hour.js';
-import { createView, tileOf, toX, toY } from './view.js';
+import { createView, spotOf, tileOf, toX, toY } from './view.js';
 import { boxOf, liesSideways, zoomOf } from '../zoom.js';
 import { createLoop } from '../../loop.js';
 import { RATIOS, createPacer } from '../pace.js';
@@ -249,7 +249,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
         model.guide = null;
         // the first girder of all: a finger from the rock to the joint only steel reaches, once, without a word over what the dragon just said
         const girder = !teach.active && round.girder && !round.girded && bracing() && isClosed(model.site) ? girderFor(model.site) : null;
-        if (girder) { const [from, to] = [girder.a, girder.b].map((key) => { const [x, y] = key.split(',').map(Number); return { x: toX(view, x), y: toY(view, y) }; }); model.guide = { from, to }; return; }
+        if (girder) { const [from, to] = [girder.a, girder.b].map((key) => spotOf(view, key)); model.guide = { from, to }; return; }
         if (!teach.active && !own) return;
         if (weighing()) return teach.point(null); // the question is there, with what it is written with
         if (docked()) { // what the wagon may carry was just said: only the finger shows the way
@@ -258,7 +258,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
             teach.point(aboard() ? go : null);
             return;
         }
-        const { site } = model, spot =(key) => { const [x, y] = key.split(',').map(Number); return { x: toX(view, x), y: toY(view, y) }; };
+        const { site } = model, spot = (key) => spotOf(view, key);
         if (!isClosed(site)) {
             if (own) return; // planks are known
             const tile = tileOf(view, nextPlank(site)), first = laidPlanks(site).length === 0, [hole] = openings(site);
@@ -269,7 +269,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
         const strut = bracing() && site.struts.length === 0 && hintFor(site);
         if (strut) { model.guide = { from: spot(strut.a), to: spot(strut.b) }; tell(null, TEXT.teachStrut); return; }
         // a piece the deck hangs on stands: a tap on it makes it a rope (one that props the deck from below would fall as a rope)
-        const hangs = ({ a, b }) => [[a, b], [b, a]].some(([low, top]) => model.joints.find((joint) => joint.key === low)?.kind === 'deck' && Number(top.split(',')[1]) > 0);
+        const hangs = ({ a, b }) => [[a, b], [b, a]].some(([low, top]) => model.joints.find((joint) => joint.key === low)?.kind === 'deck' && cellOf(top)[1] > 0);
         const hanging = model.bill && own && !round.turned && site.struts.find(hangs);
         if (hanging) {
             const from = spot(hanging.a), to = spot(hanging.b), middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
@@ -285,7 +285,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     const input = attachInput(root, canvas, () => (model.run || model.starting || moving || !view ? null : {
         view, planks: model.site.planks, joints: braces() ? model.joints : [], picked: model.picked !== null, dock: docked() ? PLACES : null,
         bars: [...laidPlanks(model.site).map((plank) => ({ kind: 'plank', id: plank.id, ax: plank.at, ay: 0, bx: plank.at + plank.cells, by: 0 })),
-            ...(braces() ? model.site.struts : []).map(({ id, a, b }) => { const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number); return { kind: 'strut', id, ax, ay, bx, by }; })],
+            ...(braces() ? model.site.struts : []).map(({ id, a, b }) => { const [ax, ay] = cellOf(a), [bx, by] = cellOf(b); return { kind: 'strut', id, ax, ay, bx, by }; })],
     }), {
         plank(id, px) {
             const { site } = model, { missed } = round.sites[round.at], step = laidPlanks(site).length;
