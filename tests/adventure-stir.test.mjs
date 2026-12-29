@@ -5,7 +5,7 @@ import { STIR, lastsFor, stirAt } from '../src/adventure/painted/stir.js';
 import { STIRS } from '../src/data/sights.js';
 
 test('every way of answering shows something small near the spot for about a second, and then nothing', () => {
-    for (const way of [...STIRS, 'hint', 'stars']) {
+    for (const way of [...STIRS, 'hint', 'embers']) {
         const long = lastsFor(way);
         assert.ok(long >= 0.7 && long <= 1.3, way);
         assert.deepEqual(stirAt(way, -0.1), [], way);
