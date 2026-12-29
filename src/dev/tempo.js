@@ -12,7 +12,8 @@ import { pretend } from '../storage/storage.js';
 import { paceOf, placeLine } from './pace-note.js';
 
 const SETTLE_MS = 1500, MEASURE_MS = 4000, MOST_MS = 20000, LOOK_MS = 100; // a place that needs longer than MOST_MS is measured as it is then
-const STORED_MS = 240000; // so long it waits for a new version to be on the device: what is fetched meanwhile would be measured, too
+const STORED_MS = 600000; // so long it waits for the newest version to be on the device: what is fetched meanwhile would be measured, too
+const RENEWS_MS = 3000; // the page loads itself anew for it (update.js) and then begins here again
 const kind = SPECIES.find(({ id }) => id === 'frostling');
 const FRIEND = { id: 'tempo', species: kind.id, name: kind.name, category: kind.category, subject: kind.subject, seed: 20261229, growth: 0.5 }, GRADE = 3;
 const game = (id) => async () => (await import('../games/games.js')).playGame(id, { friend: FRIEND, grade: GRADE });
@@ -48,16 +49,24 @@ function gapsFor(ms) {
     });
 }
 
-/** A new version is on the device; until then the sign counts what has come of it. */
+/** Waits for the newest version to be on the device, and counts on the sign what has come of it. -> whether it is there */
 async function stored(sign) {
     let there = false;
-    Promise.race([navigator.serviceWorker.ready, wait(STORED_MS)]).then(() => { there = true; });
+    // the old version is "ready", too, while a new one is on its way
+    navigator.serviceWorker.ready.then(async (registration) => {
+        await registration.update().catch(() => {}); // no network: it is measured as it is
+        const { installing } = registration;
+        while (registration.installing || registration.waiting) await wait(LOOK_MS);
+        if (installing) await wait(RENEWS_MS);
+        there = true;
+    });
     await wait(LOOK_MS);
-    while (!there) {
+    for (const end = performance.now() + STORED_MS; !there; await wait(1000)) {
+        if (performance.now() > end) return false;
         const files = await Promise.all((await caches.keys()).map(async (name) => (await (await caches.open(name)).keys()).length)).catch(() => []);
         sign.textContent = `Das Spiel wird erst ganz geladen, am besten im WLAN. Schon da: ${files.reduce((sum, many) => sum + many, 0)} Dateien.`;
-        await wait(1000);
     }
+    return true;
 }
 
 /** Everything that was opened is left again by its own way out; a game asks once more. */
@@ -76,7 +85,7 @@ export async function openTempo() {
     document.body.append(shield);
     const awake = await navigator.wakeLock?.request('screen').catch(() => null); // or the screen goes dark meanwhile
     const lines = [];
-    if (navigator.serviceWorker && !import.meta.env.DEV) await stored(sign);
+    if (navigator.serviceWorker && !import.meta.env.DEV && !await stored(sign)) lines.push('Das Spiel war noch nicht ganz geladen.');
     for (const [i, [name, part, open]] of PLACES.entries()) {
         sign.textContent = `Misst ${i + 1} von ${PLACES.length}: ${name}. Bitte nicht berühren.`;
         const from = performance.now(), map = part === 'map';
