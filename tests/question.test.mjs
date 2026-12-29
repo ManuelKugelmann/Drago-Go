@@ -6,16 +6,17 @@ import { answeredText, questionText, whyText } from '../src/tasks/question.js';
 test('a gap stays with the word behind it, a sum with its question mark', () => {
     assert.equal(questionText({ input: 'choice', question: 'der, die oder das? ___ Eis' }), 'der, die oder das? ___\u00a0Eis');
     assert.equal(questionText({ input: 'choice', question: 'Wie heißt das Wort: Ha___' }), 'Wie heißt das Wort: Ha___');
-    assert.equal(questionText({ input: 'number', question: '7 · 8' }), '7 · 8 =\u00a0?');
+    assert.equal(questionText({ input: 'number', question: '7 · 8' }), '7 · 8\u00a0=\u00a0?');
 });
 
 test('what is asked and the sentence it is about have a line each', () => {
     assert.equal(questionText({ input: 'choice', question: 'Was passt?  Mia ___ das Tor. (treffen)' }), 'Was passt?\nMia ___\u00a0das Tor. (treffen)');
     assert.equal(questionText({ input: 'choice', question: 'Welches Wort ist ein Nomen?' }), 'Welches Wort ist ein Nomen?');
+    assert.equal(questionText({ input: 'number', question: 'f(x) = (2x + 4) : (5x − 15);  Grad' }), 'f(x) = (2x\u00a0+\u00a04) : (5x\u00a0−\u00a015);\nGrad\u00a0=\u00a0?', 'no line ends inside a short bracket');
 });
 
 test('with its answer a sum is whole, a question in words stays as it is', () => {
-    assert.equal(answeredText({ input: 'number', question: '7 · 8', answer: '56' }), '7 · 8 = 56');
+    assert.equal(answeredText({ input: 'number', question: '7 · 8', answer: '56' }), '7 · 8\u00a0=\u00a056');
     assert.equal(answeredText({ input: 'number', question: '37 + ? = 100', answer: '63' }), '37 + 63 = 100');
     assert.equal(answeredText({ input: 'choice', question: '24 : 5 = ?', answer: '4 Rest 4' }), '24 : 5 = 4 Rest 4');
     assert.equal(answeredText({ input: 'choice', question: 'Welches Wort ist ein Nomen?', answer: 'Hund' }), 'Welches Wort ist ein Nomen?');
