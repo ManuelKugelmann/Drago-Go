@@ -3,6 +3,8 @@
 // {rule}: as in why.js; where the rule names the answer the second line is taken, if there is one. Kinds that are not here are known or not: words, terms, phrases.
 export const HINTS = {
     article: ['{lastPart}', 'Sag es laut mit der, die und das. Was klingt richtig?'],
+    englishPicture: ['Auf Deutsch ist das: {german}.'],
+    italianPicture: ['Auf Deutsch ist das: {german}.'],
     pictureWord: ['Sag laut, was du siehst. Womit fängt es an? Und was kommt dann?'],
     syllables: ['Klatsch mit: {parts}!'],
     vowel: ['Sprich es ganz langsam. Was hörst du in der Mitte?'],

@@ -43,8 +43,9 @@ test('every item has one right answer, no doubles, a valid band and every field 
             assert.ok(Number.isInteger(from) && Number.isInteger(to) && from >= 1 && to <= 13 && from <= to, label);
             for (const field of fields) assert.ok(typeof item[field] === 'string' && item[field].trim() === item[field] && item[field], label);
             if (['gap', 'pick', 'picture'].includes(kind.shape)) {
-                assert.equal(item.forms.length, 3, label);
-                assert.equal(new Set(item.forms).size, 3, label);
+                const many = item.german ? 1 : 3; // beside a foreign word stand those of other pictures
+                assert.equal(item.forms.length, many, label);
+                assert.equal(new Set(item.forms).size, many, label);
                 for (const form of item.forms) assert.ok(form && form.trim() === form, label);
             }
             if (kind.shape === 'sort') assert.ok(kind.groups.includes(item.group), label);

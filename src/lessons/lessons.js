@@ -48,7 +48,7 @@ function piecesOf(chapter, grade) {
 
 /** friend: the dragon that learns along. practise(chapter): asks tasks of it, resolves when the child has enough. Resolves when the book is closed. */
 export async function openLessons({ friend, grade, practise }) {
-    fetchSome(picturesFor('german', grade));
+    for (const subject of Object.keys(SUBJECTS)) fetchSome(picturesFor(subject, grade));
     let stageOf = await stagesNow(grade);
     const subjects = Object.keys(SUBJECTS).filter((id) => asked(id) === id && linesOf(id, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }).length).concat(NATURE_SUBJECT);
     const nameOf = (id) => SUBJECTS[id]?.name ?? natureName(grade);

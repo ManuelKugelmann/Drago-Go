@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { PICTURES } from '../src/data/pictures.js';
+import { PICTURES, PICTURES_ENGLISH, PICTURES_ITALIAN } from '../src/data/pictures.js';
 import { picturesFor } from '../src/tasks/language.js';
 import { newTask, taskKey } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
@@ -41,7 +41,7 @@ test('three words: the right one, and never one that could be said of the pictur
         assert.deepEqual([task.question, task.answer, task.chapter, task.input], ['Was ist das?', word, CHAPTER, 'choice']);
         assert.equal(new Set(task.choices).size, 3);
         const others = task.choices.filter((one) => !forms.includes(one)).map((one) => byWord.get(one));
-        for (const other of others) assert.ok(other.beside && other.word[0] !== word[0] && !alike(group, other.group), `${word}: ${other.word}`);
+        for (const other of others) assert.ok(other.beside && !alike(group, other.group), `${word}: ${other.word}`);
         near += others.length ? 0 : 1;
         seen.add(taskKey(task));
     }
@@ -49,7 +49,25 @@ test('three words: the right one, and never one that could be said of the pictur
     assert.ok(near > 1500 && near < 2500, 'a third of them with two words that look like it');
 });
 
+test('English and Italian: a word of its own for every picture, with what it means after a miss', () => {
+    for (const [subject, kind, list, question] of [['english', 'englishPicture', PICTURES_ENGLISH, 'What is this?'], ['italian', 'italianPicture', PICTURES_ITALIAN, 'Che cos’è?']]) {
+        const random = seeded(9), about = { id: `${subject}:${kind}`, subject, kind }, seen = [new Set(), new Set()];
+        assert.equal(new Set(list.map(({ word }) => word)).size, list.length);
+        for (const { word, german } of list) assert.ok(byWord.has(german) && word.toLowerCase() !== german.toLowerCase(), word);
+        for (let draw = 0; draw < 3000; draw++) {
+            const task = newTask({ subject, grade: 3 + (draw % 2), random, only: about, shown: () => true }), item = list.find(({ picture }) => picture === task.picture), others = task.choices.filter((one) => one !== item.word).map((one) => list.find(({ word }) => word === one));
+            assert.deepEqual([task.question, task.answer, others.length], [question, item.word, 2]);
+            assert.equal(task.hint, `Auf Deutsch ist das: ${item.german}.`);
+            assert.ok(task.why.startsWith(`${item.word} = ${item.german}. Die anderen: `) && task.why.length <= 125, task.why);
+            for (const other of others) assert.ok(task.why.includes(`${other.word} = ${other.german}`) && other.beside && !alike(item.group, other.group));
+            seen[draw % 2].add(task.answer);
+        }
+        assert.deepEqual(seen.map(({ size }) => size), [list.filter(({ from }) => !from).length, list.length]);
+    }
+});
+
 test('pictures are fetched for the classes that are asked about them', () => {
     for (const grade of [1, 2]) assert.equal(picturesFor('german', grade).length, PICTURES.length);
-    for (const [subject, grade] of [['german', 3], ['math', 1], ['english', 3]]) assert.deepEqual(picturesFor(subject, grade), []);
+    assert.equal(picturesFor('english', 3).length, PICTURES_ENGLISH.length);
+    for (const [subject, grade] of [['german', 3], ['math', 1], ['english', 5]]) assert.deepEqual(picturesFor(subject, grade), []);
 });

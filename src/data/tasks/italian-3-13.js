@@ -3,6 +3,7 @@
 // game's own: words first, then topics, colours, days, numbers and phrases, the article from 5, plural and the
 // present of essere, avere and a few verbs from 6. From grade 8 the grammar rows follow LehrplanPLUS Gymnasium
 // Italienisch (3. Fremdsprache) 8, 9 and 10, "Verfügen über sprachliche Mittel", read in December 2026.
+import { PICTURES_ITALIAN } from '../pictures.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../words.js';
 import { TOPIC_NAMES, TOPIC_WORDS, COLOURS_DAYS, NUMBER_WORDS, PHRASES, ARTICLES, PLURALS, VERB_GAPS, GRAMMAR_GAPS } from '../italian.js';
 
@@ -11,6 +12,7 @@ const EIGHT = 'game\'s own before grade 8; Gym Italienisch 8: articles, singular
 
 export const KINDS = {
     italianWords: { shape: 'translate', question: 'Was heißt „{de}“ auf Italienisch?', field: 'it', lists: [NOUNS, VERBS, ADJECTIVES], source: OWN },
+    italianPicture: { shape: 'picture', question: 'Che cos’è?', items: PICTURES_ITALIAN, source: OWN },
     italianTopic: { shape: 'sort', question: 'Wozu gehört „{text}“?', groups: TOPIC_NAMES, even: true, items: TOPIC_WORDS, source: OWN },
     italianColourDay: { shape: 'pick', question: 'Was heißt „{word}“ auf Italienisch?', items: COLOURS_DAYS, source: OWN },
     italianNumber: { shape: 'pick', question: 'Welche Zahl ist „{word}“?', items: NUMBER_WORDS, source: OWN },

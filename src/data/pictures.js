@@ -29,7 +29,6 @@ const ROWS = `goods/apple | Apfel | ein Apfel | Ampel Affe
     things/supply-cheese | Käse | Käse | Käfer Hase | 3
     things/supply-honey | Honig | Honig | König Hose | 1
     things/supply-pumpkin | Kürbis | ein Kürbis | Kübel Küche
-    things/food-nut | Nuss | eine Nuss | Fluss Kuss
     things/ice | *Eis | Eis | Ei Reis
     things/flame | *Feuer | Feuer | Feder Fenster
     things/log | *Holz | Holz | Hals Hose
@@ -41,7 +40,7 @@ const ROWS = `goods/apple | Apfel | ein Apfel | Ampel Affe
     encounter/cactus | Kaktus | ein Kaktus | Kakao Kasse
     encounter/flowers | *Blumen | Blumen | Bäume Blusen
     encounter/bush | *Busch | ein Busch | Bus Tisch
-    encounter/cloud-high | Wolke | eine Wolke | Wolle Welle
+    encounter/cloud-wide | Wolke | eine Wolke | Wolle Welle
     garden/things/bench-wood | Bank | eine Bank | Band Tank
     garden/things/bridge-red | Brücke | eine Brücke | Mücke Lücke
     garden/things/house-red | Haus | ein Haus | Maus Hase
@@ -57,3 +56,56 @@ export const PICTURES = ROWS.split('\n').map((row) => {
     const [picture, name, said, like, group = ''] = row.trim().split(' | '), word = name.replace('*', '');
     return { picture, word, forms: [word, ...like.split(' ')], says: `${SEVERAL.includes(word) ? 'Das sind' : 'Das ist'} ${said}.`, group, beside: name === word };
 });
+
+// The same things in English and Italian: word | English | Italian, "-" where a language has no word of its own for it or the picture shows several. A + before the word: from class 4 on.
+const ABROAD = `Apfel | apple | mela
+    Brot | bread | pane
+    Butter | - | burro
+    Karotte | carrot | carota
+    Ei | egg | uovo
+    Saft | juice | succo
+    Zitrone | lemon | limone
+    Milch | milk | latte
+    +Pilz | mushroom | fungo
+    +Zwiebel | onion | cipolla
+    +Pfanne | pan | padella
+    Birne | pear | pera
+    +Waage | - | bilancia
+    Korb | basket | cesto
+    Glocke | bell | campana
+    Buch | book | libro
+    +Schüssel | bowl | ciotola
+    +Laterne | lantern | lanterna
+    Karte | map | mappa
+    +Nest | - | nido
+    +Topf | pot | pentola
+    Löffel | spoon | cucchiaio
+    +Teddy | - | orsacchiotto
+    Ball | - | palla
+    Käse | cheese | formaggio
+    Honig | honey | miele
+    Kürbis | pumpkin | zucca
+    Eis | ice | ghiaccio
+    Feuer | fire | fuoco
+    Holz | wood | legno
+    +Rad | wheel | ruota
+    +Stein | stone | pietra
+    Tafel | board | lavagna
+    +Eimer | bucket | secchio
+    +Brunnen | well | pozzo
+    +Busch | bush | cespuglio
+    Wolke | cloud | nuvola
+    +Bank | bench | panchina
+    Brücke | bridge | ponte
+    Haus | house | casa
+    +Leiter | ladder | scala
+    +Schaukel | swing | altalena
+    Baum | tree | albero
+    +Zaun | fence | recinto
+    Fahne | flag | bandiera
+    Tasche | bag | borsa`.split('\n').map((row) => row.trim().split(' | '));
+const abroad = (at) => ABROAD.filter((row) => row[at] !== '-').map((row) => {
+    const german = row[0].replace('+', ''), { picture, group, beside } = PICTURES.find(({ word }) => word === german);
+    return { picture, word: row[at], forms: [row[at]], german, group, beside, ...(row[0] === german ? {} : { from: 4 }) };
+});
+export const PICTURES_ENGLISH = abroad(1), PICTURES_ITALIAN = abroad(2);
