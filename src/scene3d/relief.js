@@ -29,7 +29,8 @@ const CORNERS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]; // of a piece 
 /**
  * One layer as triangles. relief: { horizon, slope, columns, rows }; near: the layer's numbers, 0 (far) .. 255 (near), a row after the other,
  * (columns + 1) x (rows + 1) of them; hung: of hangRelief; eye: [x, y, z] where it rests. holes: a layer that is only somewhere;
- * places without anything near are left out; sides: so much of the width goes on past the edges, as its own mirror image. A layer with holes has soft edges and is painted without looking at the depth, so its farthest
+ * places without anything near are left out; sides: so much of the width goes on past the edges, as its own mirror image: past both, or [left, right];
+ * from, to: where a piece hangs that carries the painting on, as shares of its width (0 .. 1: all of it); columns, near are the piece's own then. A layer with holes has soft edges and is painted without looking at the depth, so its farthest
  * pieces come first. -> { positions, uvs }, rows of numbers (Float32Array): this runs while a place opens, so every knot is worked out once
  */
 /**
@@ -61,18 +62,18 @@ export function reliefSpots({ horizon, slope, columns, rows }, layers, { wide, h
     };
 }
 
-export function reliefMesh({ horizon, slope, columns, rows }, near, { wide, high, low, ends }, eye, { holes = false, sides = 0 } = {}) {
-    const extra = Math.ceil(columns * sides), across = columns + 2 * extra + 1;
+export function reliefMesh({ horizon, slope, columns, rows }, near, { wide, high, low, ends }, eye, { holes = false, sides = 0, from = 0, to = 1 } = {}) {
+    const [left, right] = [sides].flat().concat(sides).map((share) => Math.ceil(columns * share)), across = columns + left + right + 1;
     // On the floor nearness grows evenly with the row; that gives the distance for every number.
     const perUnit = (high * low) / (slope * eye[1] * eye[2]);
     // the knots: where each is in the world, where in the picture, and whether anything is near there
     const at = new Float64Array(across * (rows + 1) * 3), spot = new Float64Array(across * (rows + 1) * 2), filled = new Uint8Array(across * (rows + 1));
-    for (let r = 0; r <= rows; r++) for (let c = -extra; c <= columns + extra; c++) {
-        const knot = r * across + c + extra, painted = r / rows, v = seenRow(painted, ends), column = mirrored(c, columns);
+    for (let r = 0; r <= rows; r++) for (let c = -left; c <= columns + right; c++) {
+        const knot = r * across + c + left, painted = r / rows, v = seenRow(painted, ends), column = mirrored(c, columns);
         // ground that is drawn out towards the child is so much nearer: it stays in its plane
         const number = near[r * (columns + 1) + column], n = number / 255 + slope * (v - painted);
         const distance = Math.min(FAR, 1 / Math.max(1e-4, n * perUnit)), share = distance / eye[2];
-        at[knot * 3] = eye[0] + (((c / columns - 0.5) * wide) - eye[0]) * share;
+        at[knot * 3] = eye[0] + (((from + (c / columns) * (to - from) - 0.5) * wide) - eye[0]) * share;
         at[knot * 3 + 1] = eye[1] + (horizon - v) * high * (v > horizon ? low : 1) * share;
         at[knot * 3 + 2] = eye[2] - distance;
         spot[knot * 2] = column / columns;

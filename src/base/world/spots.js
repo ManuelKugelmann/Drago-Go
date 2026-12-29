@@ -48,10 +48,12 @@ export function hiddenShare({ eye, fov, horizon }, depth, [x, y, z], long, tall)
 }
 
 /** numbers: a painting's depth as its file has it -> (x, y) => how far away what is painted there is; x as a share of the middle; beyond the edges it is as at the edge */
-export function depthIn({ slope, columns, rows, near, behind }, picture) {
+export function depthIn({ slope, columns, rows, near, behind, wings = {} }, picture) {
     const [far, front] = [behind, near].map((layer) => layer && unpackLayer(layer)), high = reach(picture), across = PAINTED / (columns / rows), within = (value, most) => Math.max(0, Math.min(most, Math.round(value)));
+    const aside = Object.entries(wings).map(([side, wing]) => ({ ...wing, near: unpackLayer(wing.near), over: (u) => (side === 'left' ? u < wing.to : u > wing.from) }));
     return (x, y) => {
-        const knot = within(y * rows, rows) * (columns + 1) + within((0.5 + (x - 0.5) * across) * columns, columns);
-        return (slope * picture.eye[1]) / (((front?.[knot] || far[knot]) / 255) * high);
+        const u = 0.5 + (x - 0.5) * across, row = within(y * rows, rows), spot = (share, count) => row * (count + 1) + within(share * count, count), knot = spot(u, columns), wing = aside.find((one) => one.over(u));
+        const number = (wing && wing.near[spot((u - wing.from) / (wing.to - wing.from), wing.columns)]) || front?.[knot] || far[knot];
+        return (slope * picture.eye[1]) / ((number / 255) * high);
     };
 }

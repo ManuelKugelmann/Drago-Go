@@ -49,10 +49,10 @@ export const NATURE_THINGS = {
 // toys: games that lie ready there, at the sides: whoever looks round finds them. nature: what a dragon asks about at the thing of NATURE_THINGS that stands there.
 // leads: through it one gets to that land of the map (map/lands.js). things: what stands in it and can be used (drawn by src/base/things.js). from: it is dug when so many dragons live here; kind: when so many of one kind do (KIN).
 export const ROOMS = [
-    { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'well', 'list', 'crystals', 'starlamp'], toys: ['slice'] },
+    { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'well', 'list', 'crystals', 'starlamp'], toys: ['slice', 'compare', 'tidy'] },
     { id: 'nest', view: 'nests', name: 'Nester', things: [], toys: ['story'], nature: 'eggs' },
     { id: 'play', view: 'play', name: 'Spielwiese', things: ['chest'], toys: ['ride'], nature: 'bees' },
-    { id: 'nook', view: 'nook', name: 'Bücherei', things: ['lectern', 'slate'], toys: ['story', 'hike'] },
+    { id: 'nook', view: 'nook', name: 'Bücherei', things: ['lectern', 'slate'], toys: ['story', 'hike', 'sudoku', 'trio'] },
     { id: 'gate', view: 'garden', name: 'Garten', passage: true, things: [] },
     { id: 'sea', view: 'sea', name: 'Abenteuer', passage: true, things: [] },
     { id: 'station', view: 'station', name: 'Bahnhof', passage: true, things: [] },

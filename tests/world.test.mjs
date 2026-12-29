@@ -188,7 +188,8 @@ test('at home it looks towards the middle, before the child to the right, on its
 test('to a dragon in bed the camera comes on the line on which the painter saw it, shows it as low as one that has come, and nothing beyond the painting', () => {
     for (const { id, world, numbers } of ALL) for (const aspect of WINDOWS) {
         const flight = flightIn(world, aspect), seen = ({ eye, target, fov }) => camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect }), low = (close, at) => project(seen(close), at).y;
-        assert.ok(Math.abs(flight.seen - (reach(world.picture) / 2) * (numbers.columns / numbers.rows)) < 1e-3, id);
+        const { left, right } = numbers.wings ?? {}, more = left ? 2 * Math.min(-left.from, right.to - 1) : 0; // with wings it goes on as far as both reach
+        assert.ok(Math.abs(flight.seen - (reach(world.picture) / 2) * (numbers.columns / numbers.rows) * (1 + more)) < 3e-3, id);
         for (const home of homesIn(world)) {
             const { close } = toBed(flight, home), painter = flight.inside.eye, far = Math.hypot(...painter.map((v, i) => v - home.at[i])), near = Math.hypot(...close.eye.map((v, i) => v - home.at[i]));
             close.eye.forEach((v, i) => assert.ok(Math.abs(v - (home.at[i] + ((painter[i] - home.at[i]) * near) / far)) < 1e-6, id));

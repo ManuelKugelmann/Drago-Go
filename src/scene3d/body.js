@@ -5,9 +5,11 @@ import { letGo, pointsOf, unpacked } from '../unpacked.js';
 import { solidOf } from './apart.js';
 import { reliefMesh, unpackLayer } from './relief.js';
 
+const SWAYS = 0.12; // of the painting's width: so much a wing goes on past its end at least, for an eye that moves to the side
 const known = new Map(); // the numbers of the places that were asked for, so nobody fetches them twice
 
-/** -> { horizon, slope, columns, rows, near, behind, aspect }, null where this place has none. near: null where nothing stands near in the painting. */
+/** -> { horizon, slope, columns, rows, near, behind, aspect, wings }, null where this place has none. near: null where nothing stands near in the painting. wings: { left, right }: pictures that lie over its
+ * edges and carry it on (scripts/shape-wings.py), each { from, to, columns, near }, from and to as shares of its width; only where there are some. */
 export function bodyNumbers(place) {
     if (!known.has(place)) {
         known.set(place, fetch(numbersPath(`deep/${place}`)).then((answer) => answer.json())
@@ -19,14 +21,15 @@ export function bodyNumbers(place) {
 
 /**
  * -> the two layers as pictures { near, behind }, with `shaped` also which way they face { nearShape, behindShape } (null where there is none);
- * null where the layers are missing. A place in whose painting nothing stands near has no near layer: near and nearShape are null, nothing is loaded for them. relief: the place whose numbers it has, where these are not its own.
+ * and the wings, where it has some { left, right, leftShape, rightShape }; null where the layers are missing. A place in whose painting nothing stands near has no near layer: near and nearShape are null, nothing is loaded for them. relief: the place whose numbers it has, where these are not its own.
  */
 export async function bodyPictures(place, shaped = false, relief = place) {
     const bare = (await bodyNumbers(relief))?.near === null, picture = (layer, ending = '') => (bare && layer === 'near' ? null : unpacked(artPath(`deep/${place}-${layer}${ending}`)));
-    const layers = ['near', 'behind'].map((layer) => picture(layer)), shapes = !shaped || fidelity() === 'light' ? [] : ['near', 'behind'].map((layer) => picture(layer, '-shape')?.catch(() => null) ?? null);
+    const names = ['near', 'behind', ...Object.keys((await bodyNumbers(relief))?.wings ?? {})], shapes = !shaped || fidelity() === 'light' ? [] : names.map((layer) => picture(layer, '-shape')?.catch(() => null) ?? null);
+    const layers = names.map((layer) => picture(layer));
     try {
-        const [near, behind] = await Promise.all(layers), [nearShape = null, behindShape = null] = await Promise.all(shapes);
-        return { near, behind, nearShape, behindShape };
+        const pictures = await Promise.all(layers), forms = await Promise.all(shapes);
+        return Object.fromEntries(names.flatMap((name, i) => [[name, pictures[i]], [`${name}Shape`, forms[i] ?? null]]));
     } catch { return null; }
 }
 
@@ -36,8 +39,12 @@ export async function bodyPictures(place, shaped = false, relief = place) {
  * under(positions): is told the triangles of the far layer, the painted ground among them (under.js), for whoever stands something on it.
  * -> the near things as triangles, only where they are solid (apart.js)
  */
-export function hangBody(stage, numbers, { near, behind, nearShape, behindShape }, { hung, eye, sides, lamps, front, under }) {
-    const far = reliefMesh(numbers, unpackLayer(numbers.behind), hung, eye, { sides });
+export function hangBody(stage, numbers, { near, behind, nearShape, behindShape, ...more }, { hung, eye, sides, lamps, front, under }) {
+    const { wings = {} } = numbers, far = reliefMesh(numbers, unpackLayer(numbers.behind), hung, eye, { sides: [wings.left ? 0 : sides, wings.right ? 0 : sides] });
+    for (const [side, wing] of Object.entries(wings)) {
+        const reaches = side === 'left' ? -wing.from : wing.to - 1, past = Math.max(SWAYS, sides - reaches) / (wing.to - wing.from), one = reliefMesh({ ...numbers, columns: wing.columns }, unpackLayer(wing.near), hung, eye, { ...wing, sides: side === 'left' ? [past, 0] : [0, past], holes: true });
+        stage.mesh(side, one, more[side], { edges: true, shape: more[`${side}Shape`] });
+    }
     under?.(far.positions);
     stage.mesh('behind', far, behind, { back: true, shape: behindShape });
     if (lamps) stage.mesh('lamps', far, lamps, { soft: true, glow: true });
@@ -60,6 +67,6 @@ export const letBodyGo = (pictures) => Object.values(pictures).forEach(letGo);
 
 /** Takes a hung body off the stage again: another one of the place hangs there next. Its pictures (those of its lamps may be among them) are given back by the graphics card, too. */
 export function unhangBody(stage, pictures) {
-    for (const key of ['behind', 'lamps', 'near']) stage.remove(key);
+    for (const key of ['behind', 'lamps', 'near', 'left', 'right']) stage.remove(key);
     Object.values(pictures).filter(Boolean).forEach(stage.forget);
 }

@@ -21,5 +21,5 @@ export function flightIn(world, aspect) {
     // the painter looked straight ahead, the camera looks a little down: the angles from the horizon to the upper and to the lower edge of what it shows
     const { eye, horizon } = picture, far = eye[2] - flight.inside.target[2], [up, down] = [-1, 1].map((side) => Math.atan((horizon - middle - (side * share) / 2) * reach(picture)));
     const inside = { eye, target: [eye[0], eye[1] + Math.tan((up + down) / 2) * far, flight.inside.target[2]], fov: ((up - down) * 180) / Math.PI };
-    return { ...flight, aspect, seen: (reach(picture) / 2) * PAINTED_WIDE, inside, outside: { ...inside, fov: inside.fov * CAUGHT } };
+    return { ...flight, aspect, seen: (reach(picture) / 2) * (picture.wide ?? PAINTED_WIDE), inside, outside: { ...inside, fov: inside.fov * CAUGHT } };
 }
