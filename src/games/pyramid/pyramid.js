@@ -14,6 +14,7 @@ import { closed } from '../../storage/learned.js';
 import { afterKey } from '../../tasks/entry.js';
 import { MINUS, whole } from '../../tasks/notation.js';
 import { emit } from '../../events.js';
+import { GAME_CHAPTERS } from '../../data/lessons.js';
 import { COUNTS, newPyramid, nextBrick, isRight, whyWrong } from './rules.js';
 
 const MAX_DIGITS = 4;
@@ -30,6 +31,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
     const known = new Set(pyramid.given.map(key));
     let selected = null;
     let told = false; // the dragon has just said why a number did not fit
+    const missed = new Set(); // bricks a wrong number was written into: each is told once (task:missed), so the dragons ask that chapter next
     const typed = new Map(); // what stands in the open bricks, not confirmed yet
 
     const screen = document.createElement('div');
@@ -89,6 +91,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
         const element = brickAt(selected);
         if (!isRight(pyramid, selected, entry)) {
             const { look, line } = whyWrong(pyramid, known, selected, entry);
+            if (!missed.has(key(selected))) emit('task:missed', { chapter: pyramid.chapter ?? GAME_CHAPTERS.pyramid });
+            missed.add(key(selected));
             enter('');
             for (const brick of look) brickAt(brick).classList.add('look');
             again(element);
