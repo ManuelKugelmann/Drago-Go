@@ -5,6 +5,7 @@
 // Where a kind has further wrong answers, the task names up to two of them in `more`: for games that offer four or five (src/games/how-many.js).
 import { LANGUAGE_KINDS } from '../data/tasks/index.js';
 import { CLOSED, MORE } from '../data/tasks/more.js';
+import { RULES } from '../data/tasks/rules.js';
 import { MEANS, WHY } from '../data/tasks/why.js';
 import { pick, shuffled, weighted } from './chance.js';
 import { tapped } from './answers.js';
@@ -24,6 +25,7 @@ const FIELD = { topic: 'en', italianTopic: 'it' };
 const meansOf = new Map(Object.entries(MEANS).map(([id, words]) => [LANGUAGE_KINDS[id], new Map([
     ...Object.values(LANGUAGE_KINDS).flatMap((kind) => kind.lists?.flat() ?? []).reverse().map((word) => [word[FIELD[id]], word.de]), ...Object.entries(words)
 ])]));
+const rules = Object.assign({}, ...Object.values(RULES));
 const large = (word) => word[0].toUpperCase() + word.slice(1);
 export function explained(kind, item, answer) {
     const why = whyOf.get(kind), line = typeof why === 'string' ? why : why?.[answer], text = item.text ?? '';
@@ -31,6 +33,7 @@ export function explained(kind, item, answer) {
         ...item, answer, means: meansOf.get(kind)?.get(text),
         get full() { return text.replace('___', answer).replace(/ \([^)]*\)$/, ''); },
         get capital() { return text.replace(answer, large(answer)); },
+        get rule() { return rules[item.rule]; },
         get comma() { return text.replace(answer.replaceAll(',', ''), answer); }
     });
 }

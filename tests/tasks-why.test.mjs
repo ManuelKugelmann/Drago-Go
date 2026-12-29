@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LANGUAGE_BY_GRADE, MATHS_BY_GRADE } from '../src/data/curriculum.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
+import { RULES } from '../src/data/tasks/rules.js';
 import { WHY } from '../src/data/tasks/why.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { MATHS_GENERATORS } from '../src/tasks/maths.js';
@@ -57,6 +58,14 @@ test('every language kind has its line, for every group', () => {
         if (typeof WHY[id] !== 'string') for (const answer of new Set(kind.groups ?? kind.items.map((item) => item.forms[0]))) assert.ok(WHY[id][answer], `${id}: ${answer}`);
     }
     for (const id of Object.keys(WHY)) assert.ok(LANGUAGE_KINDS[id], id);
+});
+
+test('every gap of the English and Italian grammar names its rule, and no rule is left over', () => {
+    for (const [subject, id] of [['english', 'grammar'], ['italian', 'italianGrammar']]) {
+        const used = new Set(LANGUAGE_KINDS[id].items.map((item) => { assert.ok(RULES[subject][item.rule], `${item.text}: ${item.rule}`); return item.rule; }));
+        assert.deepEqual(Object.keys(RULES[subject]).filter((rule) => !used.has(rule)), []);
+        for (const line of Object.values(RULES[subject])) assert.ok(line.length <= 62 && /[.!?]$/.test(line), line);
+    }
 });
 
 test('a language task says why, filled in to the end and short enough to read', () => {
