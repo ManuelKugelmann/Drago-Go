@@ -17,7 +17,7 @@ const STONE = '#a9a79c';
 const STONE_LIT = '#c9c7bb';
 const STONE_DARK = '#8d8b80';
 const GEM = '#6fd0e8';
-const BERRY = '#d9435a';
+const BERRY = '#a3303f'; // the dark red of the painted berry, as the home draws it without a picture
 const INK = '#4a3a2a';
 
 function ellipse(ctx, x, y, rx, ry, color) {
