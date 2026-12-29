@@ -1029,3 +1029,16 @@ test('the wagon\'s load with the child\'s own goods: the same numbers, one good 
     }
     assert.ok(swapped > 40 && mixed > 20, `${swapped} loads of one own good, ${mixed} mixed ones`);
 });
+
+test('a round with a question keeps room for its bubble between deck and board: the site lies higher, never into what is kept free above it', () => {
+    for (const [width, height] of [[360, 740], [360, 640], [390, 780], [412, 915], [246, 437]]) {
+        for (const gap of [6, 9, 12]) {
+            const box = { width, height, top: 110, bottom: height - 8, left: 16, right: width - 16 }, plain = createView(box, gap), asked = createView({ ...box, under: 264 }, gap);
+            const between = (view) => view.panel.top - view.y0;
+            assert.deepEqual([asked.cell, asked.x0, asked.panel], [plain.cell, plain.x0, plain.panel], 'only the height of the site changes');
+            assert.ok(asked.y0 <= plain.y0 && asked.y0 >= box.top + 4.1 * asked.cell - 1e-9, `${width}x${height}: ${asked.y0}`); // 4.1 cells: knots and the wagon (ABOVE)
+            if (between(plain) >= 264) assert.equal(asked.y0, plain.y0, 'a window with room is as it was');
+            else assert.ok(Math.abs(between(asked) - 264) < 1e-9 || Math.abs(asked.y0 - (box.top + 4.1 * asked.cell)) < 1e-9, `${width}x${height}: all it wants, or all there is`);
+        }
+    }
+});
