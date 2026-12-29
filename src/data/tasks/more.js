@@ -77,9 +77,16 @@ export const MORE = {
         ['Tu ___ bene.', 'cantano', 'cantate'], ['Lei ___ la pizza.', 'mangiano', 'mangiate'], ['Noi ___ a calcio.', 'gioco', 'gioca'], ['Voi ___ molto.', 'parlo', 'parla'],
         ['Loro ___ a scuola.', 'vado', 'vai'], ['Io ___ a casa.', 'vanno', 'andate'], ['Tu ___ a Roma?', 'andiamo', 'vanno'], ['Lui ___ un libro.', 'leggono', 'leggete'],
         ['Io ___ una lettera.', 'scrivono', 'scrivete'], ['Noi ___ l’acqua.', 'bevo', 'beve'], ['Loro ___ bene.', 'dormo', 'dormi'],
+        ['Noi ___ in montagna.', 'vado', 'va'], ['Voi ___ al cinema?', 'vai', 'va'], ['Tu ___ un gelato?', 'volete', 'vogliono'], ['Io ___ un gelato.', 'volete', 'vogliamo'],
+        ['Lei ___ molto bene.', 'cantano', 'cantate'], ['Voi ___ la pasta.', 'mangio', 'mangia'], ['Loro ___ il pane.', 'compro', 'compra'], ['Tu ___ la porta.', 'aprono', 'aprite'],
+        ['Io ___ il treno.', 'prendono', 'prendete'], ['Noi ___ un libro.', 'leggo', 'legge'], ['Lui ___ fino alle otto.', 'dormono', 'dormite'], ['Loro ___ una lettera.', 'scrivo', 'scrive'],
+        ['Tu ___ i compiti.', 'fate', 'fanno'], ['Noi ___ i compiti.', 'faccio', 'fa'], ['Io non ___ nuotare.', 'sanno', 'sapete'], ['Maria ___ in Italia.', 'vivono', 'vivete'],
     ]),
     italianPlural: words(`il libro: le libre, i libre; la casa: le casi, i case; il cane: le cane, il cani; la mela: le mela, i mele; l’amico: gli amico, i amico; il gatto: i gatto, le gatti;
         la porta: le porta, i porte; lo zaino: gli zaino, i zaino; la notte: i notte, la notti; il fiore: le fiore, il fiori; la stella: le stella, i stelle; il treno: i treno, le treno;
         la chiave: i chiave, la chiavi; l’albero: gli albero, i albero; la scuola: le scuola, i scuole; il giorno: i giorno, le giorno; l’uovo: gli uovo, le uovo; la mano: le mano, i mano;
-        la città: i città, la cittì; il bambino: i bambino, le bambini; lo zio: i zio, gli zie; la sedia: le sedia, i sedie`),
+        la città: i città, la cittì; il bambino: i bambino, le bambini; lo zio: i zio, gli zie; la sedia: le sedia, i sedie;
+        la finestra: le finestra, i finestre; il tavolo: i tavolo, le tavolo; il ragazzo: i ragazzo, gli ragazzi; la ragazza: le ragazza, la ragazze; il pesce: le pesce, gli pesci;
+        l’amica: le amica, i amiche; il lago: i lago, gli laghi; la barca: le barca, i barche; lo studente: le studenti, i studente; il mare: le mare, gli mari;
+        la foto: le fote, gli foto; il caffè: le caffi, gli caffè; la famiglia: le famiglia, i famigli; l’isola: le isola, i isole; lo specchio: gli specchio, le specchi`),
 };
