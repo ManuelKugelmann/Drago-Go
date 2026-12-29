@@ -2,7 +2,8 @@
 signs that stand there: sign.webp, word.webp.
 
 Usage: python scripts/build-fork.py
-The meadow is that of the meetings (deep/meadow-*). In front of the upright one goes deep/meadow-near.webp, as it is.
+The meadow is that of the meetings (deep/meadow-*). In front of the upright one goes deep/meadow-near.webp, as it is; its near ground is that of
+the painting of one piece (encounter-meadow), where the small and middling flowers still stand between the large ones of that front.
 Where the ways end and where the dragon stands is written to src/data/forkMeadow.js, as shares of the picture.
 """
 import cv2
@@ -31,8 +32,15 @@ def leafy():
     return Image.fromarray(hung(np.asarray(painted()), [moved(tree, -SIDE, 0) for tree in (*TREES[:-1], {**last, 'edge': WHOLE})]).clip(0, 255).round().astype(np.uint8))
 
 
+def flowery(source):
+    """The upright meadow: far off without its way, near by with its flowers."""
+    behind, whole = (np.asarray(Image.open(ART / f'{name}.webp').convert('RGB')).astype(np.float32) for name in (source, 'encounter-meadow'))
+    near = np.clip((np.arange(len(whole)) / len(whole) - 0.70) / 0.05, 0, 1)[:, None, None]  # its own way ends above that row
+    return Image.fromarray((behind * (1 - near) + whole * near).round().astype(np.uint8))
+
+
 def meadow(plan):
-    w, h = plan['size']; picture = (leafy() if 'wide' in plan['name'] else Image.open(ART / f"{plan['source']}.webp").convert('RGB')).resize((w, h), Image.LANCZOS)
+    w, h = plan['size']; picture = (leafy() if 'wide' in plan['name'] else flowery(plan['source'])).resize((w, h), Image.LANCZOS)
     out = np.asarray(picture).astype(np.float32); rng = np.random.default_rng(3); y, x = np.indices((h, w)).astype(np.float32); unit = h / 1344
     for i, (cx, cy, rx, ry, turn) in enumerate(plan['hide']):
         m = np.zeros((h, w), np.float32); cv2.ellipse(m, (round(cx * w), round(cy * h)), (round(rx * w), round(ry * h)), turn, 0, 360, 1, -1); m = cv2.GaussianBlur(m, (0, 0), 13 * unit)[..., None]
