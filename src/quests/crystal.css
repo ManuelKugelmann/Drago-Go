@@ -1,0 +1,21 @@
+/* The ember crystal of learning in its ring of stones; on the stones the number of days on which something was learned. */
+.learn-crystal { position: relative; display: block; width: var(--crystal-wide); aspect-ratio: 100 / 130; pointer-events: none; }
+.learn-crystal canvas { display: block; width: 100%; height: 100%; }
+.learn-crystal b {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 13%;
+    color: #f7e7c6;
+    font: 700 calc(var(--crystal-wide) * 0.19) / 1 var(--lettering);
+    font-variant-numeric: lining-nums tabular-nums;
+    text-align: center;
+    text-shadow: 0 1px 1px rgb(20 12 10 / 0.85), 0 0 3px rgb(20 12 10 / 0.6);
+}
+
+/* it grows, or its ice cracks: for a moment at the top of whatever the child looks at */
+.learn-pop { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 12px); z-index: 40; translate: -50% 0; pointer-events: none; animation: learn-pop 2.4s ease-out both; }
+.learn-pop i { position: absolute; left: 50%; top: 45%; width: 11px; height: 14px; background: linear-gradient(135deg, #f2fbff, #a9d6e8); clip-path: polygon(20% 0, 100% 35%, 60% 100%, 0 70%); animation: learn-shard 0.7s ease-in 0.5s both; }
+@keyframes learn-pop { 0% { transform: translateY(-120%); } 14%, 78% { transform: none; opacity: 1; } 100% { transform: translateY(-30%); opacity: 0; } }
+@keyframes learn-shard { 0% { opacity: 0; transform: none; } 10% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--turn)); } }
+@media (prefers-reduced-motion: reduce) { .learn-pop { animation-timing-function: steps(1, end); } .learn-pop i { display: none; } }

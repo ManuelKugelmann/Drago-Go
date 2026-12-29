@@ -33,8 +33,8 @@ const LIES = 0.2, WHEELS = 2.5;
 /** From so near a dragon with a body looks at the child; its middle is this high, a share of its height. */
 const WATCHES_M = 90, MIDDLE = 0.42;
 
-/** A portal opens as wide as this: one that sleeps, one in the distance, one the child can go through. In so many seconds it is there. */
-const OPEN = { asleep: 0.34, far: 0.9, near: 1.06, seconds: 0.4 };
+/** A portal is a small crystal in the grass until the child is near enough to go through: then it opens so wide, in so many seconds. crystal: how large that is, a share of the portal; its button is a little larger. */
+const OPEN = { near: 1.06, seconds: 0.4, crystal: 0.36, button: 0.5 };
 
 const upright = new PlaneGeometry(1, 1).translate(0, 0.5, 0);
 
@@ -269,8 +269,12 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                 if (one.mesh) {
                     one.mesh.position.copy(spot);
                     one.mesh.scale.setScalar(one.tall * share);
-                    const { bounce, open, seen: there } = one.mesh.material.uniforms, t = seconds + one.start;
-                    if (one.door) open.value += ((one.resting ? OPEN.asleep : one.near ? OPEN.near : OPEN.far) - open.value) * (still ? 1 : 1 - Math.exp(-dt / OPEN.seconds));
+                    const { bounce, open, awake, seen: there } = one.mesh.material.uniforms, t = seconds + one.start;
+                    if (one.door) {
+                        open.value += ((one.near && !one.resting ? OPEN.near : 0) - open.value) * (still ? 1 : 1 - Math.exp(-dt / OPEN.seconds));
+                        awake.value = one.resting ? 0 : 1;
+                        one.shut = open.value < 0.5;
+                    }
                     const goes = one.stroll?.goes, hop = (goes ? !up && !one.walking && !one.body && !one.thrown : one.near && one.kind === 'dragon') ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
                     one.hop = 0.1 * hop + up / (one.tall * share);
                     bounce?.value.set(1 + 0.05 * hop + (one.kind === 'dragon' ? 0.015 * Math.sin(t * 1.85) : 0), 0.1 * hop);
@@ -289,11 +293,11 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                     one.mesh.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
                 }
                 if (one.body) spot.z += one.tall * share * MIDDLE;
-                const box = Math.max(TAP_PX, (one.tall ? one.tall * share : size[one.kind]) * pixels(away) * (one.mesh ? 0.72 : 1));
+                const box = Math.max(TAP_PX, (one.tall ? one.tall * share : size[one.kind]) * pixels(away) * (one.shut ? OPEN.button : one.mesh ? 0.72 : 1));
                 spot.project(camera);
                 const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4 && (!one.mesh || one.mesh.visible || one.body?.shown > 0);
                 one.seen = spot.z < 1 && Math.abs(spot.x) < 0.95 && Math.abs(spot.y) < 0.98;
-                if (seen && one.mesh && !one.door) shaded.push({ x: one.x, y: one.y, deck, size: one.tall * share, hop: one.hop });
+                if (seen && one.mesh && (!one.door || one.shut)) shaded.push({ x: one.x, y: one.y, deck, size: one.tall * share * (one.door ? OPEN.crystal : 1), hop: one.hop });
                 const unseen = one.element.classList.contains('map-hit');
                 if (unseen && !follow) continue;
                 write(one, 'display', seen ? '' : 'none');

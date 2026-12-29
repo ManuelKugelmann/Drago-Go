@@ -8,7 +8,8 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 
 | For | Piece | Where |
 | --- | --- | --- |
-| the name of a screen, a price, a sign that stands there | hanging sign or small plank, painted letters | `--frame-label`, `.hanging-sign`, `var(--lettering)`, `var(--worn)` |
+| the name of a screen, a place, a dragon | lettered on the picture itself: cream letters with an ink edge, what else there is to say in italics under it, beside it in a wide window | `titleSign()` in `src/signpost.js`, `var(--lettering)` |
+| a price, a sign that stands there | hanging sign or small plank, painted letters | `--frame-label`, `.hanging-sign`, `var(--lettering)`, `var(--worn)` |
 | the name of a thing or a place in a picture | bright letters only, no box | `#fff4dc`, `var(--lettering)`, `var(--breath)` |
 | what happens at a tap | `button`: honey-coloured wood; `button.secondary`: weathered wood for what stands beside it. In a game add the class `act`, it gets the painted letters | `src/style.css` |
 | a question, a task, a rule | parchment, plain letters | `.sheet` (`b` its heading, `small` its second line); in games also `.game-slip` |
@@ -17,12 +18,12 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | a slip of paper in a place seen from above | `.sheet` with `weighed`: it lies on the ground, its shade close, a pebble on two corners; no pebbles where the slip is so narrow that they would lie on the words | `src/kit/weighed.css` |
 | a toy of several pieces on the ground (stones, planks) | `data-lies` on its drawing (list `LYING` in `src/base/things.js`): each piece has its own close shade, no spot under all of them | `src/scene3d/lying.js`, `bubbles.css` |
 | what is chosen or meant | a ring of `var(--ring)`, 3 to 4 px | `outline` |
-| somebody speaks | cream bubble `#fffaf0`, line `--line` / `--edge` | nowhere else |
-| how a dragon is doing | plank under its name at the top (`src/base/status.js`); in the bubble stands only what it says; in a meeting the lamps for solved tasks hang beside the small board under its name | home, meeting |
+| somebody speaks | a balloon inked by hand, cream inside, its bent tail leads to the mouth: `speaks(box)`; the words in a child of the box. Bubbles that still have the plain cream box get it one after the other | `src/kit/speaks.js`, `src/kit/balloon.js` |
+| how a dragon is doing | a box of paper with an ink line under its name at the top (`src/base/status.js`, `.status-rows`); in the balloon stands only what it says; in a meeting the lamps for solved tasks hang under its name | home, meeting |
 
 - Words never lie loose on a picture: they stand on one of these.
-- On every screen the way out (`asSignpost()`), a wooden arrow with a slim shaft on one rope, hangs in the upper left corner, the name in the middle, stars (and the camera) at the right (owner, 2026-12-27), at the same place and of the same size: `.top-signs`, `--at-left`, `--at-right`, `--at-top`, `--way` in `src/style.css`; size of the writing in `.hanging-sign`. No screen sets its own.
-- One sign for each place (owner, 2026-12-27): bold name and stars on top, everything else about it (needs, level, materials, time, money) as rows on the same board (`titleSign()`, `.sign-row`), nothing in further boxes beside it. Words under things that stand in a row are letters only, without a box, all on one line. What belongs to a place stands in it (goals and dragon book in the library), it is no further button.
+- On every screen the way out (`asSignpost()`), an arrow drawn with ink, stands in the upper left corner (owner, 2026-12-29: "more graphical novel, point and click, anime like"), the name in the middle, stars (and the camera) at the right (owner, 2026-12-27), at the same place and of the same size: `.top-signs`, `--at-left`, `--at-right`, `--at-top`, `--way` in `src/style.css`; size of the writing in `.hanging-sign`. No screen sets its own.
+- One title for each place (owner, 2026-12-27): bold name and stars on top, everything else about it (needs, level, materials, time, money) as rows in the same title (`titleSign()`, `.sign-row`), nothing in further boxes beside it. Words under things that stand in a row are letters only, without a box, all on one line. What belongs to a place stands in it (goals and dragon book in the library), it is no further button.
 - Every sign is lit by its place: `lightSigns(screen, time)` in `src/signpost.js` sets `--light`, the signs' own CSS does the rest.
 - What belongs to a place in a scene is a thing of that scene: the signs of the caverns hang on ropes from an edge of the rock or stand on posts (`src/base/hollow/signs.js`), in the slant of the wall they hang on (`turn` of a sheet in `src/scene3d/stage.js`), in the light that falls there, with a shadow of their exact outline.
 - Exact outlines: only what has an outline of its own (the near layer of a painting, a rim, an opening) covers somebody. The far layer never does (`back` in `src/scene3d/stage.js`), and an opening is clear up to its smooth edge (`shaded` in `scripts/build-hollow.py`).

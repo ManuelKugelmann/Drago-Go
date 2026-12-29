@@ -35,31 +35,75 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 ## Was schon geht
 
 **Draußen**
-- Karte in 3D, die dem eigenen Standort folgt, mit echter Tageszeit und echtem Wetter. Am Wasser warten eher Wasserdrachen, im Wald eher Walddrachen.
+- Karte in 3D, die dem eigenen Standort folgt, mit echter Tageszeit, Jahreszeit und echtem Wetter. Am Wasser warten eher Wasserdrachen, im Wald eher Walddrachen.
 - Wer nah genug ist, tippt einen Drachen an und löst fünf Aufgaben mit ihm. Dann kommt er mit.
 - An Büschen gibt es Beeren – für gelöste Aufgaben. Zauberportale führen in Spiele und Abenteuer.
-- Durch das große Tor geht es in die Hohlwelt, ein erfundenes Land zum Herumlaufen, auch ohne Standort.
+- Durch das große Tor geht es in die Hohlwelt: acht erfundene Täler zum Herumlaufen, auch ohne Standort.
 
 **Lernen**
 - Beim ersten Start fragt ein Drache nach Alter, Klasse und danach, wie weit die Klasse ist; danach richten sich die Aufgaben.
 - Aufgaben nach dem bayerischen LehrplanPLUS: Mathe für die Klassen 1–13, dazu Deutsch, Englisch und Italienisch, Lesen mit
   Geschichten und Fragen zu Natur, Technik und Gestein.
-- Aufgaben kommen in Runden, Zahlen werden getippt statt angekreuzt, und falsche Antworten werden erklärt.
-- Schulheft mit den Kapiteln des Schuljahrs: Man sieht, was schon sitzt, lässt sich ein Kapitel Schritt für Schritt zeigen und übt es gezielt.
+- Aufgaben kommen in Runden, Zahlen werden getippt statt angekreuzt. Nach dem ersten Fehler hilft ein Tipp, nach dem zweiten eine Erklärung, oft mit Zeichnung.
+- Schulheft mit den Kapiteln des Schuljahrs: Man sieht, was schon sitzt, und übt ein Kapitel gezielt. Bei „Zeig es mir“ führt ein Drache
+  Schritt für Schritt durch das Kapitel, und das Kind rechnet oder schreibt mit.
+- Was nicht geklappt hat, kommt später noch einmal dran.
 
 **Zu Hause bei den Drachen**
-- Drachenhöhle mit Nestern, Küche, Bücherei, Spielwiese und mehr. Füttern und Aufgaben lösen hält die Drachen gesund; sie wachsen und schlafen nachts.
+- Drachenhöhle mit Nestern, Küche, Bücherei, Spielwiese und einer eigenen Höhle für jede Drachenart. Die Drachen wachsen und schlafen nachts.
 - Im Nest liegt manchmal ein Drachenei. Glut aus Kristallen wärmt es, bis das Kleine mit dem Eizahn die Schale aufbricht.
-- Garten, Acker mit Beeten durch das Jahr, freies Bauen im Drachenland, und der Markt, auf dem Ernte verkauft und mit Münzen bezahlt wird.
-  Hin fährt der Zug: Uhr und Fahrplan lesen, Fahrkarte lösen.
-- Drachenbuch mit allen Arten, drei Ziele für jeden Tag und ein Lernfeuer, das mit jedem Tag wächst.
+- Drachenbuch mit allen Arten, drei Ziele für jeden Tag und ein Glutkristall, der mit jedem Lerntag wächst.
 
-**Spiele und Abenteuer**
-- 25 Spiele mit den eigenen Drachen. Rechnen: Zahlenmauer, „Was ist mehr?“, Verliebte Zahlen, Rechen-Trio, Uhrenturm, Zahlenweg,
-  Rechenhöhle, Drachenküche, Sudoku, Reihen-Rutsch, Brückenbauer, Räderwerk. Sprache: „Wörter sortieren“, Buchstaben-Brücke,
-  Satz-Baumeister, Drachengeschichten. Und die längeren: Drachensteine, Drachen-Paare, Drachenflug, Funkenfluss, Schatzkarte,
-  Schneeball-Doppel, Steinschatz, Obstsalat, Aufräumhöhle.
-- Abenteuer in gemalten Landschaften: sieben Orte zum Erkunden, überall ein versteckter Glitzerkristall. Der
+**Arbeiten rund ums Haus** – sie hängen zusammen, und zu jeder gehört eine Aufgabe
+- *Füttern*: Beeren und Essen für hungrige Drachen
+- *Einkaufszettel*: ausrechnen, was für alle fehlt
+- *Weg zum Markt*: zu Fuß, mit dem Karren oder mit dem Zug – Uhr und Fahrplan lesen, Fahrkarte bezahlen, Wagen zählen
+- *Markt*: Ernte verkaufen, Baustoffe kaufen, wiegen, an der Kasse helfen, mit Münzen bezahlen
+- *Kochen*: Holz und Wasser abmessen, dann gerecht austeilen
+- *Wasser holen*: so viele Eimer aus dem Brunnen, wie die Beete brauchen
+- *Drachenacker*: säen, gießen, jäten, ernten; Bienenkorb, Gewächshaus und Kompost bauen
+- *Drachengarten*: Stück für Stück herrichten, vom Nest über den Teich bis zum Baumhaus
+- *Aufräumen*: Geröll und Gestrüpp in Höhle und Garten wegschaffen, Regale einräumen
+- *Sammeln*: Stein, Kristall, Holz und Gras in den Tälern der Hohlwelt
+- *Bauen*: frei im Drachenland; im Waldtal ein Baumhaus für die Drachen dort
+- *Drachenei wärmen*: Glut und Kristalle dafür finden
+
+**Spiele** – 26 mit den eigenen Drachen
+
+Rechnen
+- *Zahlenmauer*: fehlende Steine einer Rechenmauer
+- *Was ist mehr?*: zwei Rechnungen auf der Waage vergleichen
+- *Verliebte Zahlen*: Zahlenpaare finden, die zusammen das Ziel ergeben
+- *Rechen-Trio*: drei Steine so tauschen, dass eine Rechnung entsteht
+- *Uhrenturm*: Uhr stellen und ablesen
+- *Zahlenweg*: den richtigen Weg über Zahlensteine im Teich ziehen
+- *Rechenhöhle*: Schild für Schild rechnen und den richtigen Ausgang nehmen
+- *Drachenküche*: nach Rezept bezahlen, abmessen und Zeiten einstellen
+- *Sudoku*: vom kleinen Brett bis zum großen
+- *Reihen-Rutsch*: bergab nur die Zahlen einer Einmaleinsreihe sammeln
+- *Schneeball-Doppel*: gleiche Zahlen zusammenrollen und verdoppeln
+- *Brückenbauer*: Balken passend zur Lücke legen und die Last ausrechnen
+- *Räderwerk*: Drehrichtung, Übersetzung und Gewichte an einer alten Maschine
+- *Schatzkarte*: Punkte auf der Karte finden und benennen
+- *Steinschatz*: in der richtigen Tiefe graben, dazu ein Satz über jeden Fund
+- *Aufräumhöhle*: die Kiste finden, die genau in die Lücke passt
+
+Sprache
+- *Wörter sortieren*: der, die oder das und andere Wortgruppen
+- *Buchstaben-Brücke*: fehlende Buchstaben als Planken einsetzen
+- *Satz-Baumeister*: Sätze in die richtige Reihenfolge bringen
+- *Drachengeschichten*: lesen, gern laut, und Fragen zum Text beantworten
+
+Rechnen und Sprache
+- *Drachensteine*: drei zusammengehörige Steine in eine Reihe tauschen
+- *Drachen-Paare*: Steine umdrehen, die zusammengehören
+- *Drachenflug*: durch das Tor mit der richtigen Antwort fliegen
+- *Funkenfluss*: einen Strom aus Funken durch das richtige Tor führen
+- *Obstsalat*: das Obst durchschneiden, das zum Schild passt
+- *Wanderkarte*: Karte lesen und zum richtigen Ort laufen
+
+**Abenteuer**
+- Sieben Orte in gemalten Landschaften, überall ein versteckter Glitzerkristall. Der
   kleine Stern Funkel sucht dort die Stücke seiner Sternenkarte; damit geht es auf den Sternengipfel.
 - Jede Drachenart kann im Abenteuer etwas: Eisdrachen lassen Wasser gefrieren, Feuerdrachen schmelzen Eis …
 - Mit der Kamera: einen Drachen im eigenen Zimmer treffen, Fotos mit ihm machen, zusammen aufräumen. Die Bilder bleiben auf dem Gerät.

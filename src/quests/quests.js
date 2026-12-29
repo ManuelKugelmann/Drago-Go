@@ -1,6 +1,6 @@
 // Today's goals: three lanterns on a string over the evening hill, and the child's own dragons below them. A lantern glows
-// the brighter the nearer its goal is, the little lights below it are the steps, and every day with all goals is a star in the
-// sky. A tap on a lantern goes where its goal is reached. It only shows; counting happens in watch.js from app start.
+// the brighter the nearer its goal is, and in its light the drawing under it gets its colours (drawing.js); where that cannot be made
+// little lights are the steps. Every day with all goals is a star in the sky. A tap on a lantern goes where its goal is reached. It only shows; counting happens in watch.js from app start.
 import './quests.css';
 import { artPath, setArt } from '../art.js';
 import { awayId } from '../care/exploring.js';
@@ -8,8 +8,8 @@ import { growthOf } from '../care/growth.js';
 import { helper } from '../greeter.js';
 import { SPECIES } from '../data/dragons.js';
 import { AFTERGLOW, LIGHTS } from '../data/light.js';
-import { FIRST_DAY, FLAME_TEXT, QUEST_BERRIES, QUEST_TEXT as TEXT } from '../data/quests.js';
-import { dragonImage, mountDragon } from '../dragons/canvas.js';
+import { CRYSTAL_TEXT, FIRST_DAY, QUEST_BERRIES, QUEST_TEXT as TEXT } from '../data/quests.js';
+import { dragonImage, mountDragon, stillPainted } from '../dragons/canvas.js';
 import { playTogether } from '../dragons/together/play.js';
 import { on } from '../events.js';
 import { detail } from '../fidelity.js';
@@ -21,15 +21,17 @@ import { sayTo } from '../storage/players.js';
 import { load } from '../storage/storage.js';
 import { appear, pictures } from '../kit/appear.js';
 import { lights } from '../kit/lights.js';
+import { speaks } from '../kit/speaks.js';
+import { drawing } from './drawing.js';
 import { hangLantern } from './lantern.js';
-import { dayOf, glowOf, lightsOf, starsAt } from './rules.js';
-import { createFlame } from './flame-view.js';
-import { flame, questKeeper } from './watch.js';
+import { colourOf, dayOf, glowOf, lightsOf, starsAt } from './rules.js';
+import { createCrystal } from './crystal-view.js';
+import { learningCrystal, questKeeper } from './watch.js';
 
 const LIGHT_UP = [500, 450]; // ms until the first lantern takes its light, and from one to the next
 const COMPANY = 3; // so many dragons come along
 const COMPANY_GAP = [45, 45, 83, 83]; // ms from picture to picture at each step of detail: three live dragons at once, and small ones
-const SHADOW = 96; // px of the dragon in a lantern
+const SHADOW = 96, STRANGER = 230; // px of the dragon in a lantern, and of the one in a drawing
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -38,22 +40,39 @@ const element = (tag, className, text) => {
     return node;
 };
 
-/** What is seen in a lantern. friends: the child's dragons. */
+/** A dragon the child has not met, today's one. friends: the child's dragons. */
+function stranger(friends, size) {
+    const strangers = SPECIES.filter(({ id }) => !friends.some((friend) => friend.species === id)), { id, category } = (strangers.length ? strangers : SPECIES)[dayOf(Date.now()) % (strangers.length || SPECIES.length)];
+    return dragonImage({ species: id, category, seed: 1 }, size, { compact: true });
+}
+/** What is seen in a lantern. */
 function pictureOf({ picture }, friends) {
     if (picture !== 'dragon') return Object.assign(new Image(), { src: artPath(picture), alt: '' });
-    const strangers = SPECIES.filter(({ id }) => !friends.some((friend) => friend.species === id)), { id, category } = (strangers.length ? strangers : SPECIES)[dayOf(Date.now()) % (strangers.length || SPECIES.length)];
-    const shadow = dragonImage({ species: id, category, seed: 1 }, SHADOW, { compact: true });
+    const shadow = stranger(friends, SHADOW);
     shadow.classList.add('quests-shadow');
     shadow.style.width = shadow.style.height = ''; // as large as its lantern
     return shadow;
 }
 
-/** A goal's lantern, still dark. -> { node, show(goal) } */
-function lantern(goal, which, friends) {
+/** What stands in the goal's drawing: the thing, or the shadow of a dragon nobody knows yet. */
+async function thingOf({ picture, page }, friends) {
+    if (picture !== 'dragon') { const image = Object.assign(new Image(), { src: artPath(page.thing ?? picture) }); await image.decode(); return image; }
+    const dragon = stranger(friends, STRANGER);
+    await stillPainted(dragon);
+    const shadow = Object.assign(document.createElement('canvas'), { width: dragon.width, height: dragon.height }), ctx = shadow.getContext('2d');
+    ctx.drawImage(dragon, 0, 0);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = 'rgb(28 30 34 / 0.78)';
+    ctx.fillRect(0, 0, shadow.width, shadow.height);
+    return shadow;
+}
+
+/** A goal's lantern, still dark, and its drawing without colours. -> { node, ready: once the drawing stands there or cannot, show(goal), stop() } */
+function lantern(goal, which, many, friends) {
     const node = element('button', 'quests-lantern');
     node.type = 'button';
     node.dataset.goal = goal.id;
-    node.innerHTML = `<span class="quests-paper"><span class="quests-glow"></span></span><span class="quests-tag"></span>`;
+    node.innerHTML = `<span class="quests-paper"><span class="quests-glow"></span></span><span class="quests-tag"></span><small class="quests-way"></small>`;
     hangLantern(node.firstElementChild, which);
     const way = lights(lightsOf(goal).many);
     node.append(way.node);
@@ -61,9 +80,15 @@ function lantern(goal, which, friends) {
     picture.addEventListener('error', () => picture.remove(), { once: true }); // the words say it, too
     node.querySelector('.quests-paper').append(picture);
     node.querySelector('.quests-tag').textContent = goal.text;
+    const page = drawing(goal.page, thingOf(goal, friends), which, many), count = node.querySelector('.quests-way');
+    node.firstElementChild.after(page.node);
     return {
         node,
-        show(now) {
+        ready: page.ready.then(() => node.classList.add('quests-paged'), () => page.node.remove()),
+        stop: page.stop,
+        show(now, calm) {
+            page.show(colourOf(now), calm);
+            count.textContent = goal.target > 1 && !now.done ? TEXT.way(now.count, now.target) : '';
             const { many, lit } = lightsOf(now);
             way.all(Array.from({ length: many }, (_, n) => (n < lit ? 'lit' : '')));
             node.style.setProperty('--light', glowOf(now));
@@ -73,6 +98,7 @@ function lantern(goal, which, friends) {
     };
 }
 
+const MOUTH = [0.62, 0.42]; // of the first dragon, which looks to the right, as shares of its picture
 const EVENING = [0.62, 0.62, 0.8, 0.3]; // the light on the painted hill: what stands on it is seen in it (quests.css: .quests-dragon)
 
 /** The dragons that are at home, a few of them; without any there is another one (greeter.js). -> { node, start(), stop(), cheer() } */
@@ -117,22 +143,25 @@ export function openQuests() {
         asSignpost(close);
         lightSigns(header, 'night'); // it is evening there at every hour
         hangLights(screen, { dragon: AFTERGLOW });
-        const sky = element('div', 'quests-sky'), string = element('div', 'quests-string'), camp = element('div', 'quests-camp'), says = element('p', 'quests-says');
+        const sky = element('div', 'quests-sky'), string = element('div', 'quests-string'), camp = element('div', 'quests-camp'), bubble = element('p', 'quests-says'), says = element('span', ''), who = () => camp.querySelector('.quests-dragon canvas');
         sky.setAttribute('aria-hidden', 'true');
-        says.setAttribute('role', 'status');
+        bubble.setAttribute('role', 'status');
+        bubble.append(says);
+        const balloon = speaks(bubble, () => { const dragon = who()?.getBoundingClientRect(), box = bubble.getBoundingClientRect(); return dragon && [dragon.left + dragon.width * MOUTH[0] - box.left, dragon.top + dragon.height * MOUTH[1] - box.top]; });
         string.innerHTML = '<svg class="quests-rope" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M-2 1 Q50 27 102 1"/></svg>';
-        camp.append(says);
+        camp.append(bubble);
         screen.append(sky, header, string, camp);
-        appear(screen, pictures(['start-dusk']));
+        let hung;
+        appear(screen, Promise.all([pictures(['start-dusk']), new Promise((go) => { hung = go; })]));
 
-        const hearth = element('button', 'quests-hearth'), fire = createFlame(Math.round(Math.max(72, Math.min(132, window.innerHeight * 0.15))), { light: EVENING });
-        let burns = null;
+        const hearth = element('button', 'quests-hearth'), crystal = createCrystal(Math.round(Math.max(72, Math.min(132, window.innerHeight * 0.15))), { light: EVENING });
+        let grown = null;
         hearth.type = 'button';
-        hearth.append(fire.node);
+        hearth.append(crystal.node);
         hearth.addEventListener('click', (event) => {
             event.stopPropagation(); // the place itself says its own lines
-            const { days, ice, today } = burns ?? {};
-            says.textContent = !days ? FLAME_TEXT.none : ice ? FLAME_TEXT.frozen(ice) : today ? FLAME_TEXT.days(days) : FLAME_TEXT.waits(days);
+            const { days, ice, today, charge } = grown ?? {};
+            says.textContent = !days ? CRYSTAL_TEXT.none : ice ? CRYSTAL_TEXT.frozen(ice) : !today ? CRYSTAL_TEXT.waits(days) : charge < 1 ? CRYSTAL_TEXT.days(days) : CRYSTAL_TEXT.full(days);
         });
 
         let lanterns = [], goals = [], friends = null, open = true;
@@ -141,7 +170,9 @@ export function openQuests() {
         function leave(to) {
             open = false;
             stop();
-            fire.stop();
+            crystal.stop();
+            balloon.stop();
+            for (const one of lanterns) one.stop();
             friends?.stop();
             screen.remove();
             done(to);
@@ -151,20 +182,21 @@ export function openQuests() {
             leave(goal.at === 'map' ? 'map' : null);
         }
         async function show() {
-            const [view, own, burning] = await Promise.all([questKeeper.view(), load('friends', []), flame()]);
+            const [view, own, now] = await Promise.all([questKeeper.view(), load('friends', []), learningCrystal()]);
             if (!open) return;
-            fire.show(burns = burning);
-            camp.style.setProperty('--fire', burns.size && !burns.ice ? (0.4 + burns.size / 10).toFixed(2) : 0); // so far its light reaches
-            hearth.setAttribute('aria-label', `${FLAME_TEXT.name}: ${burning.days}`);
+            crystal.show(grown = now);
+            camp.style.setProperty('--fire', now.charge ? ((0.4 + now.size / 10) * (0.5 + now.charge / 2)).toFixed(2) : 0); // so far its light reaches
+            hearth.setAttribute('aria-label', `${CRYSTAL_TEXT.name}: ${now.days}`);
             const first = !lanterns.length;
             goals = view.goals;
             if (first) {
-                lanterns = goals.map((goal, index) => lantern(goal, index, own));
+                lanterns = goals.map((goal, index) => lantern(goal, index, goals.length, own));
                 lanterns.forEach(({ node, show: light }, index) => {
-                    light({ ...goals[index], count: 0, done: false });
+                    light({ ...goals[index], count: 0, done: false }, true);
                     node.addEventListener('click', () => tapped(goals[index]));
                     string.append(node);
                 });
+                Promise.all(lanterns.map(({ ready }) => ready)).then(hung);
             }
             // they take their light one after the other
             lanterns.forEach((one, index) => {
@@ -186,13 +218,14 @@ export function openQuests() {
         close.addEventListener('click', () => leave(null));
         document.body.append(screen);
         camp.append(hearth);
-        fire.start();
-        show().catch((error) => console.warn(error));
+        crystal.start();
+        show().catch((error) => { console.warn(error); hung(); });
         company().then((here) => {
             if (!open) return;
             friends = here;
             hearth.before(here.node);
             here.start();
+            balloon.again();
         }).catch((error) => console.warn(error));
     });
 }

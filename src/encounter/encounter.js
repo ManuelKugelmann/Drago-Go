@@ -31,6 +31,7 @@ import { appear, drawn } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { groundSigns } from '../kit/grounded.js';
 import { lights } from '../kit/lights.js';
+import { speaks } from '../kit/speaks.js';
 import { asSignpost, signLine } from '../signpost.js';
 import { likes } from '../storage/learned.js';
 import { sayTo } from '../storage/players.js';
@@ -166,9 +167,11 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             bubble.classList.remove('pop');
             void bubble.offsetWidth; // restart the animation
             bubble.classList.add('pop');
+            balloon.again(); // while it hides nobody is seen to say it
             if (!told) speak(live, text);
         }
         const line = (key) => sayTo(MEETING_LINES[key].replace('{n}', NEEDED));
+        const balloon = speaks(bubble);
         const solved = lights(NEEDED); // a lamp for every task it asks for
         $('.encounter-stars').append(solved.node);
         const showStars = () => {
@@ -347,6 +350,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             clearTimeout(waiting);
             clearInterval(peeking);
             sizes.disconnect();
+            balloon.stop();
             near.leave();
             dry();
             camera.leave();

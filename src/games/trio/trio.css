@@ -134,7 +134,7 @@
     border: 0 solid transparent;
     border-image: var(--frame-paper);
     border-radius: 14px;
-    background: var(--paper);
+    background: var(--under-paper) padding-box;
     color: var(--ink);
     font-size: clamp(20px, 6 * var(--vw), 26px);
     font-weight: 800;

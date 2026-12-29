@@ -1,5 +1,5 @@
 // Lessons about English. A script picks its own words and gives the steps in which a dragon shows it (plan.js: round); *s* is written in red. Pure.
-import { PAST_ED, THIRD_PERSON } from '../../data/lessonWords.js';
+import { PAST_ED, THIRD_FORMS, THIRD_PERSON } from '../../data/lessonWords.js';
 import { pick } from '../../tasks/chance.js';
 
 /** he, she, it: the verb gets an s. */
@@ -27,5 +27,19 @@ export function yesterdayEd(random) {
             { say: '„Yesterday“ heißt gestern. Es ist also vorbei.', line: line('Yesterday'), answer: past, wrong: [verb], help: 'Hinten kommt -ed dazu.' },
         ],
         alone: { line: line('Last week'), answer: past, wrong: [verb, `${verb}s`], help: 'Last week heißt letzte Woche.' },
+    };
+}
+
+/** have and has: the third form behind them. */
+export function afterHave(random) {
+    const [now, past, third, rest] = pick(random, THIRD_FORMS);
+    return {
+        key: now,
+        steps: [
+            { say: 'Unregelmäßige Verben haben drei Formen. Nach have und has steht immer die dritte.', draw: { words: [['go, went, *gone*', 'I have *gone*'], ['give, gave, *given*', 'she has *given*']] }, once: true },
+            { say: '„Yesterday“ heißt gestern. Da steht die zweite Form.', line: `Yesterday I _ ${rest}.`, answer: past, wrong: [now, third], help: `Sprich die Reihe: ${now}, …, …. Du brauchst die mittlere.` },
+            { say: 'Und jetzt mit have. Welche Form steht dahinter?', line: `I have _ ${rest}.`, answer: third, wrong: [now, past], help: `Sprich die Reihe: ${now}, …, …. Du brauchst die letzte.` },
+        ],
+        alone: { line: `She has _ ${rest}.`, answer: third, wrong: [now, past], help: 'Nach has steht dieselbe Form wie nach have.' },
     };
 }

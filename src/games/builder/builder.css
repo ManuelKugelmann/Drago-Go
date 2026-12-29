@@ -35,7 +35,7 @@
     transition: opacity 0.25s 0.5s; /* comes back when the pile has slid in */
 }
 
-.builder-go.builder-early { border-image: var(--frame-key-dim); background: #d9cdb0 padding-box; color: #6a5a44; }
+.builder-go.builder-early { border-image: var(--frame-key-dim); background: var(--under-key-dim) padding-box; color: #6a5a44; }
 .builder-go[hidden] { display: block !important; visibility: hidden; opacity: 0; transition: none; } /* keeps its place, so the site stays where it is */
 
 .game:has(.builder) { --tail: 9%; }

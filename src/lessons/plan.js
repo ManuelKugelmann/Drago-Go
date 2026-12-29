@@ -17,7 +17,8 @@ const DRAWS = 40, WORDS = 3, GAP = '_';
 const made = ({ say, draw = null, above = [], line = null, note = null, ask = null, alone = false }) => ({ say: explained(say), draw, above, line, note, ask, alone });
 
 const LONG = 24, WIDE = 17; // letters of a question that is no sum any more; WIDE: of a line that only fits on the page in smaller letters
-const cut = (text, long = text.split('\n').some((line) => line.length > WIDE)) => { const [before, after = ''] = text.split(GAP); return { before, after, long }; };
+export const isWide = (text) => text.split('\n').some((line) => line.length > WIDE);
+const cut = (text, long = isWide(text)) => { const [before, after = ''] = text.split(GAP); return { before, after, long }; };
 const filled = (text, answer) => text.replace(GAP, answer);
 
 function askOf(random, { answer, wrong = null, help, why, signs = null, helped = null }) {

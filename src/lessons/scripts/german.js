@@ -1,9 +1,9 @@
 // Lessons about words and spelling. A script picks its own words and gives the steps in which a dragon shows it (plan.js: round); *a* is written in red. Pure.
 import { PLURALS } from '../../data/german.js';
 import { CAPITALS, SYLLABLES } from '../../data/german-primary.js';
-import { CLAUSES, COMPARED, IN_TIME, WHICH_THAT } from '../../data/lessonWords.js';
+import { CASES, CLAUSES, COMPARED, DONE_TO, IN_TIME, PARTS, PERSONS, TOGETHER, WHICH_THAT } from '../../data/lessonWords.js';
 import { ADJECTIVES, NOUNS, VERBS } from '../../data/words.js';
-import { pick, shuffled } from '../../tasks/chance.js';
+import { integer, pick, shuffled } from '../../tasks/chance.js';
 
 const PLURAL_ENDS = [
     { end: 'e', fits: /^(Hund|Tisch|Brief|Stein|Berg|Pferd|Schiff|Fisch|Weg|Tag|Freund)$/ },
@@ -137,5 +137,81 @@ export function commaBefore(random) {
             { say: `Das Komma kommt genau vor „${begins}“. Wo steht es richtig?`, line: '… _ …', answer: `${whole[at - 1]}, ${begins}`, wrong: gaps, help: `Schau, was vor „${begins}“ steht.` },
         ],
         alone: { line: `${whole.join(' ')}.\n_`, answer: `${whole[at - 1]}, ${begins}`, wrong: gaps, help: 'Welches Wort fängt den Nebensatz an?' },
+    };
+}
+
+const WHO = [['ich', 1, '-e'], ['du', 2, '-st'], ['er', 3, '-t']];
+/** ich, du, er: the end of the verb says who does it. */
+export function whoDoesIt(random) {
+    const verb = pick(random, PERSONS), [infinitive, , , , rest] = verb, ask = ([who, at, end]) => ({ line: `${who} _ ${rest}`, answer: verb[at], wrong: WHO.filter(([, other]) => other !== at).map(([, other]) => verb[other]), help: `Bei „${who}“ endet es auf ${end}.` });
+    const last = pick(random, WHO);
+    return {
+        key: infinitive,
+        steps: [
+            { say: 'Das Ende vom Verb sagt, wer es tut. Schau auf die roten Buchstaben.', draw: { words: [['ich spiel*e*', 'wir spiel*en*'], ['du spiel*st*', 'ihr spiel*t*'], ['er spiel*t*', 'sie spiel*en*']] }, once: true },
+            { say: `Wie heißt „${infinitive}“ bei „ich“?`, ...ask(WHO[0]) },
+            { say: 'Und bei „du“?', ...ask(WHO[1]) },
+            { say: 'Bei „er“, „sie“ und „es“ ist das Ende gleich.', ...ask(WHO[2]) },
+        ],
+        alone: { ...ask(last), help: 'Das Ende vom Verb sagt, wer es tut.' },
+    };
+}
+
+/** Two nouns in one: what stands between them, and which of them says what it is. */
+export function twoInOne(random) {
+    const [one, two, article, word, wrong] = pick(random, TOGETHER), others = ['der', 'die', 'das'].filter((other) => other !== article);
+    return {
+        key: word,
+        steps: [
+            { say: 'Aus zwei Nomen wird eins. Manchmal kommt etwas dazwischen, manchmal fällt etwas weg.', draw: { words: [['Affe + Haus', 'Affe*n*haus'], ['Wolle + Mütze', 'Wollmütze']] }, once: true },
+            { say: `Wie heißt das Wort aus „${one}“ und „${two}“?`, line: `${one} + ${two} = _`, answer: word, wrong: [wrong], help: 'Sag beide laut. Welches kennst du?' },
+            { say: `Das hintere Wort sagt, was es ist. Was ist also „${word}“?`, line: `${article === 'die' ? 'Eine' : 'Ein'} ${word} ist ${article === 'die' ? 'eine' : 'ein'} _.`, answer: two, wrong: [one], help: 'Schau auf das Ende des Wortes.' },
+            { say: 'Darum gehört auch der Artikel zum hinteren Wort.', line: `_ ${word}`, answer: article, wrong: others, help: `Sag alle drei laut vor „${two}“.` },
+        ],
+        alone: { line: `${one} + ${two} = _`, answer: word, wrong: [wrong], help: 'Sag beide laut. Welches kennst du?' },
+    };
+}
+
+const CASE_ROWS = [['Nominativ: wer?', 'der, die, das'], ['Genitiv: wessen?', 'des, der, des'], ['Dativ: wem?', 'dem, der, dem'], ['Akkusativ: wen?', 'den, die, das']];
+const QUESTIONS = { Nominativ: 'Wer oder was?', Genitiv: 'Wessen?', Dativ: 'Wem?', Akkusativ: 'Wen oder was?' };
+/** The question first, then the case, then the word. */
+export function askForIt(random) {
+    const [sentence, answer, wrong, name] = pick(random, CASES), others = shuffled(random, Object.keys(QUESTIONS).filter((one) => one !== name)).slice(0, 2);
+    return {
+        key: sentence,
+        steps: [
+            { say: 'Frag nach dem, was hier fehlt. Welche Frage passt?', line: `${sentence.replace('_', '…')}\n_`, answer: QUESTIONS[name], wrong: others.map((one) => QUESTIONS[one]), help: 'Lies den Satz und setz jede Frage einmal in die Lücke.' },
+            { say: 'Jede Frage gehört zu einem Fall. Welcher ist es hier?', draw: { words: CASE_ROWS }, line: 'Fall: _', answer: name, wrong: others, help: 'Such deine Frage in der Tabelle.' },
+            { say: 'Rechts in der Zeile stehen der, die und das in diesem Fall. Welches passt?', line: sentence, answer, wrong, help: 'Bleib in der Zeile mit deinem Fall.' },
+        ],
+        alone: { line: sentence, answer, wrong, help: 'Frag erst: wer, wessen, wem oder wen?' },
+    };
+}
+
+/** Who does it, what is done, and where or when. */
+export function threeParts(random) {
+    const [who, does, last, name] = pick(random, PARTS), all = [who, does, last], line = `${all.join(' ')}.`, ask = (at) => ({ answer: all[at], wrong: all.filter((_, other) => other !== at) }), names = ['Subjekt', 'Prädikat', name], at = integer(random, 0, 2);
+    return {
+        key: line,
+        steps: [
+            { say: 'Frag: Wer oder was tut etwas? Das ist das Subjekt.', line: `${line}\nSubjekt: _`, ...ask(0), help: `Frag: Wer oder was ${does}?` },
+            { say: 'Frag: Was geschieht? Das Verb im Satz heißt Prädikat.', line: 'Prädikat: _', ...ask(1), help: 'Such das Verb.' },
+            { say: name === 'Ortsangabe' ? 'Frag: Wo? Darauf antwortet die Ortsangabe.' : 'Frag: Wann? Darauf antwortet die Zeitangabe.', line: `${name}: _`, ...ask(2), help: 'Es sind mehrere Wörter, die zusammengehören.' },
+        ],
+        alone: { say: `Und jetzt ganz allein! Was ist „${all[at]}“?`, line: `${line}\n_`, answer: names[at], wrong: names.filter((one) => one !== names[at]), help: 'Frag: Wer tut es? Was geschieht? Und wo oder wann?' },
+    };
+}
+
+/** What is done comes first, and "werden" helps. */
+export function itIsDone(random) {
+    const [doer, done, thing, form, many] = pick(random, DONE_TO), [now, then] = many ? ['werden', 'wurden'] : ['wird', 'wurde'], small = thing[0].toLowerCase() + thing.slice(1), object = small.replace(/^der /, 'den ');
+    return {
+        key: thing,
+        steps: [
+            { say: 'Im Aktiv tut jemand etwas. Im Passiv steht vorn, mit wem oder womit etwas geschieht. Was ist das hier?', line: `${doer} ${done} ${object}.\nPassiv: _ …`, answer: thing, wrong: [doer], help: 'Wer hier etwas tut, kann im Passiv sogar wegbleiben.' },
+            { say: 'Das Passiv braucht eine Form von „werden“.', line: `${thing} _ ${form}.`, answer: now, wrong: many ? ['haben', 'sind'] : ['hat', 'ist'], help: 'Es geschieht gerade jetzt. Welches Wort gehört zu „werden“?' },
+            { say: 'Ist es schon vorbei, ändert sich nur dieses Wort.', line: `Gestern _ ${small} ${form}.`, answer: then, wrong: [now], help: '„Gestern“ heißt: Es war früher.' },
+        ],
+        alone: { line: `Gestern _ ${small} ${form}.`, answer: then, wrong: [now, many ? 'hatten' : 'hatte'], help: 'Es ist vorbei, und es ist eine Form von „werden“.' },
     };
 }
