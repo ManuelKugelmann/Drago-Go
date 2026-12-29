@@ -1,5 +1,5 @@
 // "Drachen-Paare", pure rules. A memory board where a pair is two cards that belong together:
-// a term and its result, a word and its article or kind, a German word and its translation; in classes 1 and 2 also a painted thing and its word.
+// a term and its result (now and then a drawing and its number: drawn.js), a word and its article or kind, a German word and its translation; in classes 1 and 2 also a painted thing and its word.
 // Chance comes from the injected `random`.
 import { NOUNS, ARTICLE_NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { MORE_WORDS } from '../../data/english.js';
@@ -12,6 +12,7 @@ import { shuffled } from '../../tasks/chance.js';
 import { whyText } from '../../tasks/question.js';
 import { apart } from '../../tasks/alike.js';
 import { createFresh } from '../fresh.js';
+import { drawnBoard } from './drawn.js';
 
 /** How many cards lie side by side: by the subject and grade alone, so the cards can be measured before the board is drawn. */
 export function columnsFor(subject, grade) {
@@ -149,7 +150,7 @@ const MODES = {
     },
 };
 
-function roundFor(subject, grade, random, fresh, count, fits, closed, shown) {
+function roundFor(subject, grade, random, fresh, count, fits, closed, shown, drawn) {
     if (subject === 'german' && grade >= GERMAN_GAMES_LATER_FROM) return MODES.foreign(random, fresh, grade, fits);
     if (subject === 'german') {
         const things = grade <= PICTURES_TO_GRADE ? paintedThings(random, fresh, SMALL.pairs, fits, shown) : null;
@@ -159,22 +160,23 @@ function roundFor(subject, grade, random, fresh, count, fits, closed, shown) {
     if (subject === 'english' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, fresh, count, fits, englishWords(grade), 'en', 'Englisch',
         grade >= ENGLISH_GAMES_UPPER_FROM ? (word) => (word.from ?? 1) >= ENGLISH_GAMES_UPPER_FROM : undefined);
     if (subject === 'italian' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, fresh, count, fits, FIRST_WORDS, 'it', 'Italienisch');
-    return MODES.maths(random, fresh, grade, count, closed); // maths dragons, and languages before their first words
+    // maths dragons, and languages before their first words
+    return (drawn && drawnBoard(random, fresh, grade, SMALL.pairs, closed, fits)) || MODES.maths(random, fresh, grade, count, closed);
 }
 
 /**
  * One board. -> { prompt, same: { ask, answer }: what to say when two cards of that side were turned, columns,
- * pairs: how many, limit: turns within which it counts as won, cards: [{ text, picture?, side: 'ask' | 'answer', value, why? }] } with the
- * cards already shuffled; a card with a picture (a painting under public/art/) has no words. closed (optional): maths topics of this grade the class has not had yet – they stay off the cards.
+ * pairs: how many, limit: turns within which it counts as won, cards: [{ text, picture?, seen?, side: 'ask' | 'answer', value, why? }] } with the
+ * cards already shuffled; a card with a picture (a painting under public/art/) or with something `seen` (a drawing, kit/seen.js) has no words. closed (optional): maths topics of this grade the class has not had yet – they stay off the cards.
  * fits(word): whether a word can be read on a card of this board; the others are left off. shown(picture): whether that painting can be shown;
- * without enough of them there is no board of pictures.
+ * without enough of them there is no board of pictures. drawn: the caller draws what a card has `seen`; without it no maths board asks for that.
  */
-export function newBoard({ subject, grade, random, fresh = createFresh(), fits = () => true, closed, shown = () => false }) {
+export function newBoard({ subject, grade, random, fresh = createFresh(), fits = () => true, closed, shown = () => false, drawn = false }) {
     const number = Math.round(Number(grade)) || 1;
     const size = number >= LARGE_FROM_GRADE ? LARGE : SMALL;
-    const { prompt, same, pairs, grouped = false } = roundFor(subject, number, random, fresh, size.pairs, fits, closed, shown);
+    const { prompt, same, pairs, grouped = false } = roundFor(subject, number, random, fresh, size.pairs, fits, closed, shown, drawn);
     const cards = pairs.flatMap((pair) => [
-        { text: pair.ask, ...(pair.picture ? { picture: pair.picture } : {}), side: 'ask', value: pair.value, why: pair.why },
+        { text: pair.ask, ...(pair.picture ? { picture: pair.picture } : {}), ...(pair.seen ? { seen: pair.seen } : {}), side: 'ask', value: pair.value, why: pair.why },
         { text: pair.answer, side: 'answer', value: pair.value },
     ]);
     const limit = Math.floor(pairs.length * (grouped ? TURNS_PER_PAIR_GROUPED : TURNS_PER_PAIR));
