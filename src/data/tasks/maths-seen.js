@@ -20,3 +20,20 @@ export const PURSES = [
     { from: 2, piles: [{ pieces: [100, 200, 500, 1000, 2000, 5000], many: [3, 5], most: 10000 }, { pieces: [1, 2, 5, 10, 20, 50], many: [3, 5], most: 100 }] },
     { from: 3, both: true, piles: [{ pieces: [100, 200, 500, 1000, 2000], many: [2, 3], most: 5000 }, { pieces: [1, 2, 5, 10, 20, 50], many: [2, 3], most: 99 }] },
 ];
+
+/** What the dragons in a tally list or a chart like: short words, all in the plural. */
+export const COUNTED = ['Äpfel', 'Birnen', 'Nüsse', 'Beeren', 'Pilze', 'Kirschen'];
+
+/** What a pattern repeats, by class; each letter becomes one of three shapes. */
+export const UNITS = [{ from: 0, unit: 'ab' }, { from: 0, unit: 'aab' }, { from: 0, unit: 'abb' }, { from: 1, unit: 'abc' }, { from: 2, unit: 'aabb' }, { from: 2, unit: 'abcb' }, { from: 2, unit: 'aabc' }];
+
+/** Shapes that can be folded so that both halves fit, how often, and why. */
+export const FOLDS = [
+    { name: 'square', many: 4, why: 'Längs und quer sind es 2, von Ecke zu Ecke noch 2: 2 + 2 = 4.' },
+    { name: 'rectangle', many: 2, why: 'Längs und quer: Das sind 2. Von Ecke zu Ecke gefaltet passen die Hälften nicht aufeinander.' },
+    { name: 'triangle', many: 3, why: 'Von jeder Ecke zur Mitte der Seite gegenüber: Das sind 3.' },
+    { name: 'hexagon', many: 6, why: '3 gehen durch die Ecken und 3 durch die Mitten der Seiten: 3 + 3 = 6.' },
+    { name: 'star', many: 5, why: 'Durch jede der 5 Zacken geht eine: Das sind 5.' },
+    { name: 'arrow', many: 1, why: 'Nur längs durch die Spitze gefaltet passen beide Hälften aufeinander: Das ist 1.' },
+    { name: 'heart', many: 1, why: 'Nur von oben nach unten gefaltet passen beide Hälften aufeinander: Das ist 1.' },
+];

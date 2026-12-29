@@ -9,6 +9,14 @@
 .figure.seen .pointer { stroke: #a34a33; stroke-width: 2.6; }
 .figure.seen .hour { stroke-width: 5; }
 .figure.seen .minute { stroke: #a34a33; stroke-width: 3; }
+.figure.seen .tally { stroke-width: 2; }
+.figure.seen .bar { fill: #5f8fa6; stroke-width: 1; }
+.figure.seen :is(.round, .three, .four) { stroke-width: 1.2; }
+.figure.seen .round { fill: #b9583f; stroke: currentColor; }
+.figure.seen .three { fill: #d3a553; }
+.figure.seen .four { fill: #5f8fa6; }
+.figure.seen .next { font-size: 22px; }
+.figure.seen .mirror { stroke: #a34a33; stroke-width: 3; }
 .seen-money { display: flex; justify-content: center; align-items: center; gap: 5px; width: min(276px, 74vw); height: 52px; margin-inline: auto; container-type: inline-size; }
 .seen-money > .money { --coin: min(50px, calc((100cqw - 30px) / var(--many) / 1.1)); flex: none; width: calc(var(--wide) * var(--coin)); height: calc(var(--tall) * var(--coin)); }
 .seen-money > .note { width: calc(var(--wide) * var(--coin) * 1.25); height: calc(var(--tall) * var(--coin) * 1.25); }

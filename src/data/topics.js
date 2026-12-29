@@ -39,6 +39,9 @@ export const KIND_NAMES = {
     clock: 'die Uhr lesen',
     coins: 'Geld zählen',
     seenShapes: 'Formen und Körper erkennen',
+    tallies: 'Strichlisten und Schaubilder',
+    patterns: 'Muster fortsetzen',
+    mirrors: 'Spiegelbilder',
     series: 'Zahlenfolgen',
     riddle: 'Zahlenrätsel',
     chance: 'Zufall und Möglichkeiten',
@@ -184,7 +187,7 @@ export const KIND_NAMES = {
     italianGrammar: 'italienische Grammatik',
 };
 
-export const NOT_ASKED = ['moreWords', 'upperWords', 'englishSentence', 'tensAndOnes'];
+export const NOT_ASKED = ['moreWords', 'upperWords', 'englishSentence', 'tensAndOnes', 'mirrors'];
 
 export const MATHS_RANGES = {
     1: 'Plus und Minus bis 20',

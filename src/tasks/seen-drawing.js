@@ -1,5 +1,6 @@
 // Draws what a maths task asks about (maths-seen.js says what), in the ink and colours of the figures (figure-drawing.js), as SVG text. Pure. Money is not drawn here: that are the coins of the market (kit/seen.js).
 import { EDGE, at, path, text } from './ink.js';
+import { drawBars, drawFold, drawHalf, drawRow, drawTally } from './pattern-drawing.js';
 import { bodyAlone } from './solid-drawing.js';
 
 const FIVE = 5; // the gap after five dots, so they are seen without counting
@@ -70,7 +71,7 @@ function drawShape({ name, turn }) {
 }
 const drawCorners = ({ points }) => [WIDE, HIGH, path(outline(middled(points.map(([x, y]) => [x * 52, y * 42]))), 'shape')];
 
-const DRAW = { dots: drawDots, blocks: drawBlocks, scale: drawScale, dial: drawDial, shape: drawShape, corners: drawCorners };
+const DRAW = { dots: drawDots, blocks: drawBlocks, scale: drawScale, dial: drawDial, shape: drawShape, corners: drawCorners, tally: drawTally, bars: drawBars, row: drawRow, half: drawHalf, fold: drawFold };
 /** -> it as SVG text; its height on the page comes from `--high`, what it would take in its own size */
 export function drawnSeen(seen) {
     const [wide, high, inside] = DRAW[seen.kind](seen);

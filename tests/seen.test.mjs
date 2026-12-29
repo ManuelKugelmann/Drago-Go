@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MATHS_BY_GRADE } from '../src/data/curriculum.js';
-import { PURSES, SHAPES } from '../src/data/tasks/maths-seen.js';
+import { FOLDS, PURSES, SHAPES } from '../src/data/tasks/maths-seen.js';
 import { entryOf, fits } from '../src/tasks/entry.js';
 import { MATHS_GENERATORS } from '../src/tasks/maths.js';
 import { SEEN } from '../src/tasks/maths-seen.js';
@@ -15,6 +15,25 @@ const asked = MATHS_BY_GRADE.flatMap((row) => Object.keys(row.kinds).filter((kin
 const count = (svg, what) => svg.split(what).length - 1;
 const sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
 const angle = (path) => { const [x, y, u, v] = path.match(/-?[\d.]+/g).map(Number); return (Math.atan2(u - x, y - v) * 180 / Math.PI + 360) % 360; };
+
+/** What is asked about the rows of a list, whose names stand in front of them. */
+function ofRows(numbers, svg, { question }) {
+    const names = [...svg.matchAll(/class="side">([^<]+)</g)].map(([, name]) => name), of = (name) => numbers[names.indexOf(name)], told = names.filter((name) => question.includes(name)).sort((a, b) => question.indexOf(a) - question.indexOf(b));
+    assert.ok(names.length === 3 && numbers.length === 3 && new Set(numbers).size === 3, question);
+    if (question.includes('meisten')) return names[numbers.indexOf(Math.max(...numbers))];
+    return question.includes('mehr') ? of(told[0]) - of(told[1]) : question.includes('zusammen') ? of(told[0]) + of(told[1]) : of(told[0]);
+}
+/** The corners of a shape drawn with lines (M, L, h, v, l), and how many lines through its middle turn it into itself; the heart has curves and is taken as it is. */
+function foldsOf(d) {
+    if (d.includes('C')) return 1;
+    let at = [0, 0];
+    const points = [...d.matchAll(/([MLhvl])([-\d. ]*)/g)].map(([, how, numbers]) => { const [a, b] = numbers.match(/-?[\d.]+/g).map(Number); return (at = how === 'h' ? [at[0] + a, at[1]] : how === 'v' ? [at[0], at[1] + a] : how === 'l' ? [at[0] + a, at[1] + b] : [a, b]); });
+    const middle = [0, 1].map((n) => sum(points.map((point) => point[n])) / points.length), same = ([x, y]) => points.some(([u, v]) => Math.abs(u - x) + Math.abs(v - y) < 1.5);
+    return Array.from({ length: 360 }, (_, n) => ((n - 20) * Math.PI) / 360).filter((turn) => points.every(([x, y]) => {
+        const [u, v] = [x - middle[0], y - middle[1]], [c, s] = [Math.cos(2 * turn), Math.sin(2 * turn)];
+        return same([middle[0] + u * c + v * s, middle[1] + u * s - v * c]);
+    })).filter((turn, n, all) => !n || turn - all[n - 1] > 0.05).length;
+}
 
 /** What a child would write who reads the drawing. */
 const READ = {
@@ -30,6 +49,18 @@ const READ = {
         assert.equal(/halb|Viertel nach|Viertel vor/.exec(question)?.[0] ?? '', { 0: '', 15: 'Viertel nach', 30: 'halb', 45: 'Viertel vor' }[minutes], question);
         return ((passed + (minutes > 15 ? 1 : 0)) % 12) || 12;
     },
+    tally: (svg, task) => ofRows([...svg.matchAll(/class="tally" d="([^"]+)"/g)].map(([, d]) => count(d, 'M')), svg, task),
+    bars(svg, task) { // as far as the bar goes on the scale that is written under it
+        const [from, , to] = [...svg.matchAll(/<text x="([\d.]+)" y="[\d.]+">(\d+)</g)].map(([, x, value]) => [Number(x), Number(value)]);
+        return ofRows([...svg.matchAll(/class="bar" d="M([\d.]+) [\d.]+h([\d.]+)/g)].map(([, x, wide]) => { assert.equal(Number(x), from[0]); return Math.round((Number(wide) / (to[0] - from[0])) * to[1]); }), svg, task);
+    },
+    row(svg) { // the shortest piece that comes again and again
+        const names = [...svg.matchAll(/class="(round|three|four)"/g)].map(([, name]) => ({ round: 'Kreis', three: 'Dreieck', four: 'Quadrat' }[name])), long = [1, 2, 3, 4].find((many) => names.every((name, n) => name === names[n % many]));
+        assert.ok(long > 1 && names.length >= 2 * long, names.join());
+        return names[names.length % long];
+    },
+    half: (svg) => 2 * count(svg, 'class="four"'),
+    fold: (svg) => foldsOf(/class="shape" d="([^"]+)"/.exec(svg)[1]),
     corners: (svg) => count(/class="shape" d="([^"]+)"/.exec(svg)[1], 'L') + 1,
 };
 
@@ -55,7 +86,7 @@ test('numbers are typed, names are picked', () => {
     const random = seeded(4);
     for (const { kind, row } of asked) for (let n = 0; n < 200; n++) {
         const task = MATHS_GENERATORS[kind](random, row), entry = entryOf(task);
-        assert.equal(entry === null, task.question.startsWith('Wie heißt'), task.question);
+        assert.equal(entry === null, /^Wie heißt|Muster|meisten/.test(task.question), task.question);
         if (entry) assert.ok(fits({ ...task, entry }, entry.numbers));
     }
 });
@@ -63,16 +94,17 @@ test('numbers are typed, names are picked', () => {
 test('no shape is offered a name that is true of it as well', () => {
     const also = { Quadrat: ['Rechteck', 'Viereck'], Rechteck: ['Viereck'], Würfel: ['Quader'] };
     for (const { forms: [right, ...wrong] } of SHAPES) assert.ok(!wrong.some((one) => also[right]?.includes(one)), right);
+    assert.equal(new Set(FOLDS.map(({ name }) => name)).size, FOLDS.length);
     for (const { piles } of PURSES) for (const { pieces, many, most } of piles) assert.ok(many[1] * Math.min(...pieces) <= most);
 });
 
 test('they are asked only where they can be shown, and pairs, rows and dividing stay the most of it', () => {
-    const FOCUS = { 1: 0.4, 2: 0.5, 3: 0.5 };
-    for (const grade of [1, 2, 3]) {
+    const FOCUS = { 1: 0.4, 2: 0.5, 3: 0.5, 4: 0.45 };
+    for (const grade of [1, 2, 3, 4]) {
         const random = seeded(grade), without = Array.from({ length: 3000 }, () => newTask({ subject: 'math', grade, random }));
         assert.ok(without.every(({ seen, chapter }) => !seen && !SEEN.has(chapter.split(':')[1])));
         const shown = Array.from({ length: 6000 }, () => newTask({ subject: 'math', grade, random, shown: () => false })), part = shown.filter(({ seen }) => seen).length / shown.length;
-        assert.ok(part > 0.04 && part < 0.2, `class ${grade}: ${part}`);
+        assert.ok(part > (grade > 3 ? 0.01 : 0.04) && part < 0.2, `class ${grade}: ${part}`);
         const focus = shown.filter(({ chapter, question }) => ['math:numberPairs', 'math:times', 'math:divide'].includes(chapter) || /fehlen bis/.test(question)).length / shown.length;
         assert.ok(focus >= FOCUS[grade], `class ${grade}: ${focus}`);
     }
