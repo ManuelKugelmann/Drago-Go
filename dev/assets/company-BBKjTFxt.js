@@ -1,0 +1,1 @@
+export{t as company}from"./needs-DNpyHt6i.js";
