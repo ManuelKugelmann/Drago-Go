@@ -5,7 +5,7 @@ import { LEG } from '../../data/legs.js';
 import { tapOn } from '../hand.js';
 import { emit } from '../../events.js';
 import { CHAPTER, PER_LAMP, ROWS, NEEDED, defaultRow, isWon, advice } from './rules.js';
-import { atFork, groundAt, slopeAt } from './track.js';
+import { atFork, FIRST_SLOT, groundAt, slopeAt } from './track.js';
 import { createRun, advance } from './sim.js';
 import { createPainter } from './painted.js';
 import { createScene, resizeScene, drawScene, onScreen, pixelsPerUnit } from './scene.js';
@@ -31,7 +31,9 @@ const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many
 const FEW_FROM = 2; // from this step of createPace on the ground has fewer layers of light: fewer pixels alone did not make the pictures quick enough
 const STRETCHES = 8; // lamps for the way down the hill
 const LED = 0.6; // s a finger has led the dragon through the air until the child knows how
-const POST = { share: 0.45, most: 340 }; // the signpost stands this share of the view ahead of the waiting dragon, at most so many world units: clear of the dragon, in the window
+// the signpost stands this share of the view ahead of the waiting dragon, at most so many world units: in the window; its boards keep
+// `ring` units clear of the first numbers on the hill and `dragon` units of the dragon's middle (the dragon comes first where both cannot be)
+const POST = { share: 0.45, most: 340, ring: 40, dragon: 55 };
 const POST_GONE = -220; // px left of the window at which it is out of sight
 const lit = (many, done) => Array.from({ length: many }, (_, index) => (index < done ? 'lit' : ''));
 
@@ -98,7 +100,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     const fit = () => {
         resizeScene(scene, canvas, RATIOS[pace.level], boxOf(root.querySelector('.ride-frame')).top - boxOf(canvas).top, pace.level >= FEW_FROM);
         if (going) return; // once the ride has begun the signpost stays where it stood
-        postAt = Math.min(scene.vw * POST.share, POST.most);
+        const half = post.querySelector('.ride-boards').offsetWidth / 2 / scene.scale; // of the boards, in units of the hill
+        postAt = Math.max(half + POST.dragon, Math.min(scene.vw * POST.share, POST.most, FIRST_SLOT - POST.ring - half)); // a wide, low window: nearer to the dragon
         post.style.setProperty('--slope', slopeAt(run.track, postAt).toFixed(3)); // its foot is cut along the hill
     };
     const sizes = new ResizeObserver(fit);
