@@ -122,6 +122,9 @@ export const CAPITALS = [
     'viele bunte blumen', 'die große freude', 'eine tolle idee', 'der schöne traum', 'das große glück', 'mit dem hund',
     'auf dem berg', 'in der schule', 'vor lauter angst', 'ohne meinen bruder', 'bei schönem wetter', 'für meine oma',
     'zwei schnelle pferde', 'kein einziger fehler',
+    'der schnelle hase', 'ein neues heft', 'die warme suppe', 'unter dem tisch', 'nach dem essen', 'mit großer mühe',
+    'das laute lachen', 'eine gute nacht', 'hinter dem schrank', 'ein langer brief', 'sein bester freund', 'die kleine schwester',
+    'dein blaues fahrrad', 'beim lauten singen',
 ].map(capital);
 
 // The verb in the form that fits the person.

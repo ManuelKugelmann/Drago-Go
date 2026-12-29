@@ -73,17 +73,29 @@ export const COMMAS = [
         ['Sag mir ob du Zeit hast.', 'mir', 'ob', 'du'], ['Da es regnet bleiben wir hier.', 'regnet', 'es', 'bleiben'],
         ['Ich weiß nicht wo er wohnt.', 'nicht', 'wo', 'weiß'], ['Sie fragt wann der Film beginnt.', 'fragt', 'wann', 'Film'],
         ['Er ist klein aber stark.', 'klein', 'aber', 'ist'], ['Wir singen tanzen und lachen.', 'singen', 'tanzen', 'und'],
+        ['Ich freue mich wenn du kommst.', 'mich', 'wenn', 'freue'], ['Er schläft noch weil es früh ist.', 'noch', 'schläft', 'weil'],
+        ['Nachdem es hell wurde gingen wir los.', 'wurde', 'hell', 'gingen'], ['Hier liegen Löffel Gabeln und Messer.', 'Löffel', 'Gabeln', 'liegen'],
+        ['Sobald es klingelt laufen alle los.', 'klingelt', 'es', 'laufen'], ['Mama sagt dass wir leise sein sollen.', 'sagt', 'dass', 'wir'],
+        ['Er fragt warum der Himmel blau ist.', 'fragt', 'warum', 'Himmel'], ['Falls du Hilfe brauchst ruf mich an.', 'brauchst', 'Hilfe', 'ruf'],
+        ['Der Drache ist müde hungrig und nass.', 'müde', 'hungrig', 'ist'], ['Sie nimmt Stift Heft und Lineal mit.', 'Stift', 'Heft', 'nimmt'],
+        ['Bis der Zug kommt spielen wir Karten.', 'kommt', 'Zug', 'spielen'], ['Es ist warm aber windig.', 'warm', 'aber', 'ist'],
+        ['Ich höre dass jemand singt.', 'höre', 'dass', 'jemand'], ['Solange es regnet lesen wir.', 'regnet', 'es', 'lesen'],
+        ['Zeig mir wie das geht.', 'mir', 'wie', 'Zeig'], ['Wir lachen weil der Witz gut war.', 'lachen', 'weil', 'Witz'],
     ]),
     ...comma(6, [
         ['Er liest sie schreibt.', 'liest', 'sie', 'Er'], ['Ich rief aber niemand kam.', 'rief', 'aber', 'niemand'],
         ['Es regnet doch wir gehen raus.', 'regnet', 'doch', 'wir'], ['Sie ist nicht groß sondern klein.', 'groß', 'sondern', 'nicht'],
         ['Das ist das Haus in dem ich wohne.', 'Haus', 'dem', 'in'], ['Ich kenne den Mann der dort steht.', 'Mann', 'der', 'dort'],
         ['Sie sucht die Katze die weglief.', 'Katze', 'sucht', 'Sie'], ['Hier ist der Ball den du suchst.', 'Ball', 'den', 'ist'],
+        ['Ich mag Eis das nach Zitrone schmeckt.', 'Eis', 'das', 'mag'], ['Der Bus war voll denn es war Montag.', 'voll', 'denn', 'Bus'],
+        ['Nicht der Hund sondern die Katze schläft.', 'Hund', 'sondern', 'Katze'], ['Kennst du das Buch das hier liegt?', 'Buch', 'hier', 'Kennst'],
     ]),
     ...comma(7, [
         ['Er geht ohne sich umzudrehen.', 'geht', 'ohne', 'sich'], ['Sie übt um besser zu werden.', 'übt', 'um', 'besser'],
         ['Wir bleiben statt zu gehen.', 'bleiben', 'statt', 'zu'], ['Er kam um uns zu helfen.', 'kam', 'um', 'uns'],
         ['Sie ging ohne etwas zu sagen.', 'ging', 'ohne', 'etwas'], ['Ich spare um ein Rad zu kaufen.', 'spare', 'um', 'Rad'],
+        ['Er lief los ohne zu warten.', 'los', 'ohne', 'zu'], ['Sie lernt um die Prüfung zu schaffen.', 'lernt', 'um', 'Prüfung'],
+        ['Statt zu schlafen liest er.', 'schlafen', 'Statt', 'liest'],
     ]),
 ];
 
@@ -109,6 +121,20 @@ export const PASSIVES = [
     { text: 'Du ___ gestern gesehen.', forms: ['wurdest', 'wurde', 'wurden'] }, { text: 'Die Tür ___ leise geschlossen.', forms: ['wird', 'werden', 'werdet'] },
     { text: 'Die Äpfel ___ geerntet.', forms: ['werden', 'wird', 'werdet'] }, { text: 'Ich ___ gestern geweckt.', forms: ['wurde', 'wurden', 'wurdest'] },
     { text: 'Der Brief ___ morgen abgeschickt.', forms: ['wird', 'werden', 'wirst'] }, { text: 'Ihr ___ gestern gesucht.', forms: ['wurdet', 'wurden', 'wurde'] },
+    { text: 'Das Buch ist gelesen ___.', forms: ['worden', 'geworden', 'wurde'] },
+    { text: 'Die Lieder sind gesungen ___.', forms: ['worden', 'geworden', 'wurden'] },
+    { text: 'Das Zimmer war geputzt ___.', forms: ['worden', 'geworden', 'wurde'] },
+    { text: 'Die Aufgaben müssen gelöst ___.', forms: ['werden', 'worden', 'wurden'] },
+    { text: 'Der Hund muss gebürstet ___.', forms: ['werden', 'worden', 'wird'] },
+    { text: 'Das Fest kann gefeiert ___.', forms: ['werden', 'worden', 'wird'] },
+    { text: 'Die Burg ___ vor langer Zeit erbaut.', forms: ['wurde', 'wurden', 'wurdest'] },
+    { text: 'Das Paket ___ gestern gebracht.', forms: ['wurde', 'wurden', 'wurdet'] },
+    { text: 'Alle Kekse ___ gestern aufgegessen.', forms: ['wurden', 'wurde', 'wurdet'] },
+    { text: 'Von wem ___ das Bild gemalt?', forms: ['wurde', 'wurden', 'wurdest'] },
+    { text: 'Morgen ___ die Bäume gegossen.', forms: ['werden', 'wird', 'werdet'] },
+    { text: 'Hier ___ nicht geschrien.', forms: ['wird', 'werden', 'werdet'] },
+    { text: '___ ihr oft gelobt?', forms: ['Werdet', 'Werden', 'Wird'] },
+    { text: '___ du morgen abgeholt?', forms: ['Wirst', 'Wird', 'Werdet'] },
 ];
 
 const dass = (texts) => texts.map((text) => ({ text, forms: ['dass', 'das', 'daß'] }));
@@ -196,6 +222,7 @@ export const SPELLINGS_MORE = [
 const terms = (from, rows) => rows.split('|').map((row) => { const [word, ...forms] = row.split('/'); return { from, word, forms }; });
 export const TERMS = [
     ...terms(9, 'Gedanken einer Figur in der Ich-Form/innerer Monolog/erlebte Rede/Dialog|Gedanken einer Figur in der Er-Form/erlebte Rede/innerer Monolog/direkte Rede|kurze Erzählung mit offenem Anfang und Schluss/Kurzgeschichte/Novelle/Märchen|Frage, auf die keine Antwort erwartet wird/rhetorische Frage/Ellipse/Ironie|eingefahrene, abgenutzte Vorstellung/Klischee/Motiv/Pointe|Gegeneinander von Figuren im Drama/Konflikt/Monolog/Pointe|Beziehungen der Figuren zueinander/Konstellation/Konflikt/Kulisse|Wechsel der Zeitform im Text/Tempuswechsel/Perspektivwechsel/Stilbruch'),
+    ...terms(9, 'Geschichte mit Tieren, die wie Menschen handeln/Fabel/Sage/Ballade|Gedicht, das eine Geschichte erzählt/Ballade/Fabel/Glosse|Erzählung mit wahrem Kern, etwa zu einem Ort/Sage/Fabel/Ballade|großer Abschnitt eines Theaterstücks/Akt/Szene/Strophe|kleiner Abschnitt innerhalb eines Akts/Szene/Strophe/Konflikt|Wörter mit gleicher Bedeutung/Synonyme/Antonyme/Homonyme|Wörter mit gegensätzlicher Bedeutung/Antonyme/Synonyme/Homonyme|gleiche Wörter, verschiedene Bedeutung: die Bank/Homonyme/Synonyme/Antonyme|spöttischer, witziger Meinungstext in der Zeitung/Glosse/Nachricht/Sage|Text, der sachlich meldet, was geschehen ist/Nachricht/Kommentar/Glosse|Zeitungstext, der eine Meinung begründet/Kommentar/Nachricht/Reportage|Für und Wider einer Frage schriftlich abwägen/Erörterung/Inhaltsangabe/Nachricht|Rede eines anderen im Konjunktiv wiedergeben/indirekte Rede/wörtliche Rede/erlebte Rede|das, was eine Figur selbst sagt/Figurenrede/Erzählerbericht/Regieanweisung|das, was der Erzähler selbst berichtet/Erzählerbericht/Figurenrede/innerer Monolog|Sicht, aus der erzählt wird/Perspektive/Konflikt/Pointe|einen Text mit eigenen Worten wiedergeben/Paraphrase/Zitat/Glosse'),
     ...terms(10, 'Erzählung mittlerer Länge mit Wendepunkt/Novelle/Kurzgeschichte/Roman|Geschichte, die eine andere umschließt/Rahmenerzählung/Binnenerzählung/Nacherzählung|Geschichte innerhalb einer Geschichte/Binnenerzählung/Rahmenerzählung/Vorgeschichte|Gedicht aus zwei Quartetten und zwei Terzetten/Sonett/Ballade/Ode|das Gegenteil des Gemeinten sagen/Ironie/Ellipse/Metapher|Satz, in dem Teile ausgelassen sind/Ellipse/Ironie/Parataxe|Sprache eines Berufs oder einer Wissenschaft/Fachsprache/Jugendsprache/Dialekt|Sprache einer Region/Dialekt/Fachsprache/Jugendsprache|überraschender Schluss eines Witzes/Pointe/Motiv/Prolog|wiederkehrendes Thema oder Bild in Texten/Motiv/Pointe/Strophe|Stil mit vielen Nomen statt Verben/Nominalstil/Verbalstil/Stilbruch|Epoche der Vernunft im 18. Jahrhundert/Aufklärung/Barock/Romantik|Veränderung einer Sprache über die Zeit/Sprachwandel/Sprachkontakt/Stilbruch|plötzlicher Wechsel der Stilebene/Stilbruch/Sprachwandel/Tempuswechsel'),
     ...terms(11, 'Epoche des 17. Jahrhunderts: Vergänglichkeit/Barock/Aufklärung/Sturm und Drang|Epoche um 1770: Gefühl und Genie/Sturm und Drang/Barock/Aufklärung|Deutungsrahmen, den Wörter vorgeben/Framing/Fake News/Filterblase|man sieht nur, was zur eigenen Meinung passt/Filterblase/Framing/Kanon|erfundene Nachricht, die echt wirken soll/Fake News/Framing/Glosse|Wort, das mehrere Begriffe zusammenfasst/Oberbegriff/Unterbegriff/Fremdwort|Wörter wie „hier“, „jetzt“, „ich“/Deiktika/Modalpartikeln/Konnektoren|Sammlung der als wichtig geltenden Werke/Kanon/Epoche/Gattung|Ausprägung einer Sprache, z. B. ein Dialekt/Sprachvarietät/Sprachwandel/Sprachkontakt'),
     ...terms(12, 'Epoche um 1800: Harmonie und Humanität/Klassik/Romantik/Barock|Epoche der Sehnsucht und des Fantastischen/Romantik/Klassik/Realismus|Strömung im 19. Jh.: poetisierte Wirklichkeit/Realismus/Naturalismus/Romantik|Strömung um 1890: soziale Not, genau abgebildet/Naturalismus/Realismus/Klassik|Strömung um 1910: Aufschrei und starke Bilder/Expressionismus/Naturalismus/Klassik|Literatur von Geflohenen nach 1933/Exilliteratur/Trümmerliteratur/Romantik|Zweifel, ob Wörter die Welt fassen können/Sprachskepsis/Sprachwandel/Nihilismus|kurze Geschichte, die etwas anderes meint/Parabel/Novelle/Sonett|Romantik: alle Gattungen sollen verschmelzen/Universalpoesie/Formstrenge/Nominalstil|Überzeugung, dass nichts einen Sinn hat/Nihilismus/Idealismus/Realismus|Leitbild der Klassik: der edle, gute Mensch/Humanitätsideal/Universalpoesie/Sprachskepsis|Zerfall des einheitlichen Ichs/Ich-Dissoziation/Sprachskepsis/Formstrenge|Kunst nur um der Schönheit willen/Ästhetizismus/Naturalismus/Realismus|weltweite Verflechtung von Wirtschaft und Kultur/Globalisierung/Pluralität/Migration|Nebeneinander vieler Lebensweisen/Pluralität/Globalisierung/Nihilismus|Wanderung in ein anderes Land, um dort zu leben/Migration/Pluralität/Exilliteratur'),

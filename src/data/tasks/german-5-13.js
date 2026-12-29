@@ -34,7 +34,7 @@ export const KINDS = {
     },
     term: {
         shape: 'pick', question: 'Wie heißt das?  {word}', items: TERMS,
-        source: 'Gym Deutsch 9, 2 and 3.1: Kurzgeschichte, innerer Monolog, erlebte Rede, Tempuswechsel; 10, 2 and 4.1: Novelle, Sonett, Ironie, Ellipse, Register, Aufklärung; 11, 2 and 4: Barock, Sturm und Drang, Framing, Deiktika; 12/13, 2: Klassik, Romantik, Realismus, Naturalismus, Expressionismus, Exilliteratur, Sprachskepsis (wording of the descriptions: game\'s own)',
+        source: 'Gym Deutsch 5 to 8, named there: Fabel, Perspektive, Synonym, Antonym, Homonym (5), Sage (6), Ballade, Paraphrase (7), Akt, Szene, Figurenrede, Erzählerbericht, Nachricht, Kommentar, Glosse (8); 9, 2 and 3.1: Erörterung, Kurzgeschichte, innerer Monolog, erlebte Rede, Tempuswechsel; 10, 2 and 4.1: Novelle, Sonett, Ironie, Ellipse, Register, Aufklärung; 11, 2 and 4: Barock, Sturm und Drang, Framing, Deiktika; 12/13, 2: Klassik, Romantik, Realismus, Naturalismus, Expressionismus, Exilliteratur, Sprachskepsis (wording of the descriptions: game\'s own)',
     },
     styleDevice: {
         shape: 'sort', question: 'Welches Stilmittel?  {text}', groups: DEVICE_NAMES, items: DEVICES,
