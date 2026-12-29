@@ -61,7 +61,7 @@ export const STEPS = [
     { id: 'path', area: 'meadow', name: 'Einen Weg legen', cost: 10, after: ['flowers'], asks: 'soil', shape: 'path', at: [960, 590], size: 1.5,
         looks: [look('gravel', 'Kies', '#e6dcc8', '#c4b594'), look('wood', 'Holz', '#c9955a', '#9a6a3a'), look('stone', 'Stein', '#b9c0c6', '#8c969e')],
         line: 'Jetzt bleiben meine Pfoten sauber.' },
-    { id: 'bush', area: 'meadow', name: 'Einen Blütenbusch pflanzen', cost: 10, after: ['flowers'], asks: 'bees', shape: 'bush', at: [1090, 440], size: 1.3,
+    { id: 'bush', area: 'meadow', name: 'Einen Blütenbusch pflanzen', cost: 10, after: ['flowers'], asks: 'bees', shape: 'bush', at: [1108, 438], size: 1.3,
         looks: [look('pink', 'Rosa', '#ff9ec4', '#4f9a4a'), look('white', 'Weiß', '#ffffff', '#4f9a4a'), look('orange', 'Orange', '#ffa94d', '#4f9a4a')],
         line: 'Schau, die Schmetterlinge kommen schon!' },
     { id: 'bench', area: 'meadow', name: 'Eine Bank aufstellen', cost: 12, after: ['path'], asks: 'build', shape: 'bench', at: [860, 450], size: 1.2,

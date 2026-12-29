@@ -49,7 +49,7 @@ PICTURES = {
     **dict.fromkeys(('adventure/spot-ice-block', 'adventure/spot-ice-floe'), dict(limit=0.05, press=0.3, lines=THIN)),
     **dict.fromkeys([f'sprites/tree-{name}' for name in ('oak', 'linden', 'apple', 'poplar', 'fir', 'spruce')], dict(only=GREEN, limit=0.092, press=0.3, light=0.93, lines=THIN)),
     **dict.fromkeys(('sprites/bush', 'sprites/berry-bush', 'sprites/flowers'), meadow(0.83, 4, 0.08)),
-    **dict.fromkeys(('sprites/bush-low', 'sprites/bush-flower', 'sprites/grass'), meadow(0.88, 0, 0.082)),
+    **dict.fromkeys(('sprites/bush-flower', 'sprites/grass'), meadow(0.88, 0, 0.082)),
     **dict.fromkeys([f'sprites/{name}' for name in ('grass-tall', 'grass-seed', 'reeds')], meadow(0.97, -5)),
     **dict.fromkeys(('sprites/clover', 'sprites/fern', 'sprites/flowers-poppy', 'sprites/flowers-blue'), meadow(1.0, -9)),
     **dict.fromkeys(('adventure/ground-island-floor', 'adventure/ground-forest-floor'), dict(limit=0.1, press=0.25, light=0.96)),
@@ -64,9 +64,9 @@ PICTURES = {
 }
 
 # The same thing in two files: large for places seen close up, small for the map's sheet. Whoever changes one changes the other; a pair that is too far apart is named at the end.
-TWINS = [('encounter/bush', 'sprites/bush-low'), ('encounter/bush', 'sprites/bush'), ('encounter/grass', 'sprites/grass'), ('encounter/reeds', 'sprites/reeds'), ('encounter/rock', 'sprites/rock'),
+TWINS = [('encounter/bush', 'sprites/bush'), ('encounter/grass', 'sprites/grass'), ('encounter/reeds', 'sprites/reeds'), ('encounter/rock', 'sprites/rock'),
          ('encounter/flowers', 'sprites/flowers'), ('encounter/berry-bush', 'sprites/berry-bush'), ('encounter/berry-bush', 'adventure/berry-bush'), ('encounter/rock-fire', 'book/fire'),
-         ('garden/things/tree-green', 'sprites/tree-oak'), ('garden/things/tree-blossom', 'sprites/tree-blossom'), ('garden/things/bush-pink', 'sprites/bush-flower')]
+         ('garden/things/tree-green', 'sprites/tree-oak'), ('garden/things/tree-blossom', 'sprites/tree-blossom')]
 
 
 def tone_of(name):

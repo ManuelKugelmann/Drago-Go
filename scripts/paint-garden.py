@@ -1,7 +1,7 @@
 # The pictures of the things in the garden in every look: public/art/garden/things/<step>-<look>.webp, and where they lie: src/data/gardenArt.js.
 # Run by hand: python scripts/paint-garden.py [step ...]   without a step all of them; then, for what grows, ground-colours.py and one-tone.py.
 # What is built is put together from finished paintings (garden_things.py) and is ready with that; what grows is put together here from the
-# painted plants in public/art/sprites/, in the colours of the look.
+# painted plants in public/art/sprites/, in the colours of the look. What is built is then painted over with the brush (garden_brush.py).
 import json, re, subprocess, sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 from PIL import Image
 from drift import drift
+from garden_brush import painted
 from garden_things import BUILT, built
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -59,7 +60,6 @@ def grown(step, look, cell, scale, box):
     if step == 'tree':
         if look['id'] == 'blossom': put(tinted('tree-blossom', None, None), 0, 6, 236)
         else: put(tinted('tree-oak', rgb('#ff9a2e') if look['id'] == 'autumn' else None, 'leaf'), 0, 6, 236)
-    if step == 'bush': put(tinted('bush-flower', None if look['id'] == 'pink' else a, 'flower'), 0, 6, 84)
     if step == 'berrybush':
         plant = tinted('berry-bush', a, 'flower')
         for x, high, turn in ((-58, 58, False), (58, 60, True), (0, 64, False)): put(plant, x, 5, high, turn)
@@ -68,9 +68,13 @@ def grown(step, look, cell, scale, box):
         for x, high, turn in ((-20, 66, False), (22, 74, True), (2, 84, False)): put(plant, x, 5, high, turn)
     if step == 'flowers': cell[:] = drift(box, scale, DRIFTS[look['id']], DRIFT)
 
+AS_IT_IS = ('pond', 'lilies', 'nest')  # paintings already, and water
+STRAIGHT = {'swing': 0.4, 'fountain': 0.9, 'blanket': 0.9, 'basket': 0.8}  # what cannot waver as much as old wood: ropes that carry something, what is round
 def work(job):
     step, look = job
-    if step in BUILT: cell = built(step, look, BOX, SCALE)
+    if step in BUILT:
+        cell = built(step, look, BOX, SCALE)
+        if step not in AS_IT_IS: cell = painted(cell, sum(map(ord, step)), waver=STRAIGHT.get(step, 1.5))
     else:
         cell = np.zeros((BOX[3] * SCALE, BOX[2] * SCALE, 4), np.float32); grown(step, look, cell, SCALE, BOX)
     return step, look['id'], (cell * 255).round().astype(np.uint8)
