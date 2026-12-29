@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { MATHS_BY_GRADE, LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { KIND_NAMES, MATHS_RANGES, NEW_ITEMS } from '../src/data/topics.js';
+import { MATHS_LESSONS, USUAL_FROM } from '../src/data/schoolYear.js';
 import { topicsOf, levelOf, MATHS } from '../src/tasks/topics.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { topicsFor, freshTopics, topicsState, closedTopics, forTasks, nextQuestion, answered, stageOf, withGuess, withStages, schoolYear, yearGone, EVERY_DAYS, AGAIN_DAYS, OLD_DAYS, sampleOf } from '../src/storage/topics-value.js';
@@ -223,6 +224,15 @@ test('how much of the school year is over, and which one it is', () => {
     assert.deepEqual([8, 11, 1, 6, 7].map((month) => yearGone(month)), [0, 0.3, 0.5, 1, 1]);
     for (let month = 0; month < 12; month++) assert.ok(month === 8 || yearGone(month, 1) >= yearGone((month + 11) % 12, 30));
     assert.deepEqual([schoolYear(2026, 8), schoolYear(2027, 0), schoolYear(2027, 7), schoolYear(2027, 8)], [2026, 2026, 2026, 2027]);
+});
+
+test('from class 5 on the lessons named in the curriculum say when a topic of maths begins', () => {
+    for (const [grade, parts] of Object.entries(MATHS_LESSONS)) {
+        const listed = parts.flatMap(([, kinds]) => kinds).filter(Boolean).map((kind) => `${MATHS}:${kind}`), usual = listed.map((id) => USUAL_FROM[grade][id]);
+        assert.deepEqual(listed.toSorted(), topicsOf(MATHS, Number(grade)).map(({ id }) => id).toSorted(), grade);
+        assert.ok(usual.every((share, i) => share >= 0.05 && share < 1 && (!i || share > usual[i - 1])), `${grade}: ${usual}`);
+    }
+    assert.ok(Math.abs(USUAL_FROM[5]['math:negativeSums'] - (0.05 + (0.95 * 12) / 112)) < 1e-9, 'after the first twelve of 112 lessons');
 });
 
 test('where the child has said nothing, the time of the year says how far a class is', () => {

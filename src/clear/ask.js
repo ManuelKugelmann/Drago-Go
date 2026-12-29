@@ -18,6 +18,7 @@ import { drawQuestion } from './question.js';
 
 const RIGHT_SHOWN = 650, EDGE = 8, NARROW = 220, TAIL = 12, ROUND = 12, KEPT = 24, LOOKED = 1500; // ms; px, the third: the least width of a question; questions for which the numbers of answers are mixed; keys that are remembered; ms for a drawing
 const LONG = 16; // letters
+const AGAIN_FROM = 3; // so many answers to pick from: then a wrong one leaves a second try
 let recent = []; // the last questions at any piece, so none comes twice in a row
 let counts = [];
 
@@ -72,7 +73,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         row.replaceChildren(...(one.entry ? [] : one.answers).map((text, index) => {
             const button = element('button', long ? 'long' : '', text);
             button.type = 'button';
-            button.addEventListener('click', (event) => { event.stopPropagation(); answer(index === one.right, row.children[one.right], button); });
+            button.addEventListener('click', (event) => { event.stopPropagation(); choose(index, button); });
             return button;
         }));
         node.hidden = false;
@@ -111,6 +112,16 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         if (key) press(key);
     };
     window.addEventListener('keydown', onKey);
+    /** The first time a wrong one is only taken away, like at a task sheet; with two to pick from, the other one would be the answer. */
+    function choose(index, button) {
+        const one = waiting.get(at), right = index === one.right;
+        if (locked) return;
+        if (right || one.missed || one.answers.length < AGAIN_FROM) return answer(right, row.children[one.right], button);
+        one.missed = true;
+        button.disabled = true;
+        shake(button);
+        help(one.task ?? {});
+    }
 
     /** shown: where the right answer is seen; button: the one that was picked */
     function answer(right, shown, button = null) {
