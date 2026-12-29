@@ -3,7 +3,7 @@ import { sizeOf } from '../unpacked.js';
 import { shadeAlong, stonesAlong, wallLine } from './ground.js';
 
 export const WALL = { art: 'farm/wall', tall: 0.95 }; // units high
-const SHADE = 'map/ground/gravel';
+const SHADE = 'map/ground/gravel', MOST = 3; // steps there are at most in a window
 /** What has to be loaded for them. */
 export const WALL_ARTS = [WALL.art, SHADE];
 
@@ -13,6 +13,7 @@ export function stonesOf(land, { art, tall }) { const [w, h] = sizeOf(land.pictu
 /** steps: as stepOf of ground.js; they run out to both sides of the window. */
 export function layWalls(land, steps) {
     const { left, right } = land.seen();
+    for (let i = steps.length; i < MOST; i++) for (const key of [`wall-${i}`, `wall-shade-${i}`]) land.stage.remove(key); // the window had another shape before
     steps.forEach((step, i) => {
         const line = wallLine(land.height, step, left * 1.5 - 1, right * 1.5 + 1);
         land.stage.mesh(`wall-${i}`, stonesAlong(line, stonesOf(land, WALL)), land.picture(WALL.art), { edges: true });

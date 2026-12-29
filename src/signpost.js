@@ -13,6 +13,9 @@ export function titleSign(text) {
     return { node, name, stars };
 }
 
+/** A line of two parts for a sign: too long for the board it goes on in a second row, and only between the two. */
+export const signLine = (one, other) => [one, other].map((part) => part.replaceAll(' ', '\u00a0')).join('\u00a0· ');
+
 /** The signs of a screen hang in the light of the hour. time: of daytime() in map/life.js */
 export const lightSigns = (screen, time) => screen.style.setProperty('--light', LIGHTS[time].signs);
 

@@ -42,7 +42,7 @@ const plantOf = ({ crop, stage }) => {
 };
 const ARTS = [...WALL_ARTS, 'farm/soil', 'farm/soil-hard', ...TURF, EDGE.art, 'things/basket', 'farm/can', WEED.art, 'farm/sprout', ...Object.values(BUILDS).map(({ art }) => art), ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit }]) => [sign, ...['leaves', 'tall', 'ripe'].map((stage) => plantOf({ crop, stage }).art)])];
 
-/** canvas, light, lost: as for the hill; bees: whether they fly now; rubble: the kinds of data/rubble.js that still lie there. -> null where it cannot be shown, else its stand, hop, show and leave, and
+/** canvas, light, lost: as for the hill; bees: whether they fly now; rubble: the kinds of data/rubble.js that still lie there; turned(): all lies anew, the window has another size. -> null where it cannot be shown, else its stand, hop, show and leave, and
  *   bed(id, look, fresh)   look: { crop, stage, grown, dry, weeds, pieces: as piecesOn() of care/crops.js } what is seen there now; fresh: it has just changed, the plants shoot up, a stone cracks or comes away
  *   pour(id, work)         'water' | 'sow': the can comes, or seed falls
  *   site(id, state, fresh) something of data/farmBuilds.js: 'open' could be built, 'built' stands there; fresh: it has just been built
@@ -52,7 +52,7 @@ const ARTS = [...WALL_ARTS, 'farm/soil', 'farm/soil-hard', ...TURF, EDGE.art, 't
  *   dragonAt(id)           where the dragon stands when it works there, px, as for stand(); null: beside the first bed, before anything is chosen
  *   basket()               where the basket stands, px: { x, y }
  *   painted(now) */
-export async function createFarmPlace(canvas, { light, lost, rubble = [], bees = false }) {
+export async function createFarmPlace(canvas, { light, lost, rubble = [], bees = false, turned }) {
     const looks = new Map(), springs = new Map(), struck = new Map(), soils = new Map(); // bed -> what is seen there; bed -> when its plants began to shoot up; bed -> id of the piece that was struck then; the pictures of the earth
     const sites = new Map(), rising = new Map(); // what is built or could be -> 'open' | 'built'; since when it comes up
     const seasonal = (plants) => (isWinter(light) ? inWinter(plants) : plants), tufts = [...new Set(seasonal(Object.values(FIELDS).flatMap((one) => one.tufts)).map(({ art }) => art))];
@@ -83,6 +83,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
         land.stage.sheet('basket', { at: at.basket, width: (BASKET * w) / h, height: BASKET, below: 0.03, picture: basket, foot: 0.05, tufts: true, shared: true, light: light.things });
         for (const id of looks.keys()) lay(id);
         for (const id of sites.keys()) raise(id);
+        turned();
     }
     function placesIn(seen, basket) { const { behind, places } = sitesAt(seen, canvas.clientHeight <= LOW_PX, basket); return { behind, sites: new Map(Object.keys(BUILDS).map((id, i) => [id, places[i]])) }; }
     function raise(id, now = performance.now()) {
@@ -103,7 +104,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
             const { stones, shade } = edgeMeshes(one.height, bed, { seed: bed.seed, ...stonesOf(one, EDGE) });
             one.stage.mesh(`edge-shade-${id}`, shade, one.picture('map/ground/gravel'), { soft: true });
             one.stage.mesh(`edge-${id}`, stones, one.picture(EDGE.art), { edges: true });
-        }
+        } else for (const key of [`edge-shade-${id}`, `edge-${id}`]) one.stage.remove(key);
         turf ??= turfRow(TURF.map((name) => one.picture(name)), Boolean(onWhite));
         if (!bed.edged || look.stage === 'stones') one.stage.mesh(`turf-${id}`, turfMesh(one.height, bed, { seed: bed.seed, part: look.stage === 'stones' ? UNDUG.part : 1, tall: GRASS, long: GRASS * 8 }), turf, { edges: true });
         else one.stage.remove(`turf-${id}`);

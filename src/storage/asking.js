@@ -56,7 +56,7 @@ export function openAsking() {
     }
 
     function goFlat() { place = null; panel.classList.remove('deep', 'waits'); for (const thing of panel.querySelectorAll('.asking-wall, .asking-tufts')) thing.style.translate = ''; }
-    createMeadow(panel.querySelector('.asking-place'), { light, column: () => { const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = $world(); return { left, top, width, height }; }, lost: goFlat }).then((made) => {
+    createMeadow(panel.querySelector('.asking-place'), { light, column: () => { const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = $world(); return { left, top, width, height }; }, lost: goFlat, turned: () => place?.stand(...home()) }).then((made) => {
         if (!made) return goFlat();
         if (!panel.isConnected) return made.leave();
         place = made;
@@ -80,8 +80,6 @@ export function openAsking() {
         live = mountDragon(spot, dragon, { mood: 'happy', growth, ground: true, look: 'child', place: { name: 'meadow', much: light.thrown }, onPaint: painted });
         live.action('talk', { seconds: 2 });
     }).catch((error) => console.warn(error));
-    const turned = () => place?.stand(...home());
-    window.addEventListener('resize', turned);
 
     const say = (hint) => {
         bubble.querySelector('p').textContent = hint;
@@ -130,7 +128,6 @@ export function openAsking() {
             await away.finished;
         },
         close() {
-            window.removeEventListener('resize', turned);
             refit.disconnect();
             live?.destroy();
             place?.leave();

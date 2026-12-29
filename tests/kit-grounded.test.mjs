@@ -28,3 +28,9 @@ test('a thing takes the hue of its place, less by night unless the ground glows,
     assert.ok(Math.abs(more('fire', LIGHTS.night) - more('fire', LIGHTS.day)) < 1e-9);
     assert.deepEqual(tonedFor('somewhere', { signs: 1, things: [0.5, 0.6, 0.7, 0.1] }), [0.5, 0.6, 0.7, 0.1]);
 });
+
+test('by moonlight the wood of a sign stays wood: warm, near to the signs that are only dimmed', () => {
+    const wood = [198, 152, 103], [r, g, b, faded] = signsFor('somewhere', LIGHTS.night), grey = 0.3 * wood[0] + 0.59 * wood[1] + 0.11 * wood[2];
+    const [red, , blue] = [r, g, b].map((part, i) => part * (grey * faded + wood[i] * (1 - faded)));
+    assert.ok(red / blue > 1.4 && red / blue < wood[0] / wood[2], `${red / blue}`);
+});
