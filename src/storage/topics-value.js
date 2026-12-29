@@ -18,6 +18,9 @@ export const AGAIN_DAYS = 14;
 export const OLD_DAYS = 60;
 /** So long a class is at a topic, a share of the school year: about six weeks. */
 const AT_IT_FOR = 0.15;
+/** What goes on from the year before does so to the end of this one. */
+const goesOn = ({ usual }) => usual === GOES_ON;
+const atItUntil = (topic) => (goesOn(topic) ? 1 : Math.min(1, topic.usual + AT_IT_FOR));
 
 const ALL_SUBJECTS = [MATHS, 'german', ...SWITCHES.map(({ id }) => id)];
 const learnedSubjects = (subjects) => ALL_SUBJECTS.filter((id) => subjects?.[id] !== false);
@@ -69,9 +72,9 @@ export const schoolYear = (year, month) => (month >= 8 ? year : year - 1);
  * the year by itself. gone: yearGone(); day: today. Never stored: the questions are about what was said.
  */
 export function withGuess(state, gone, day) {
-    const old = (id) => day - Math.max(state.asked[id] ?? -Infinity, state.said[id] ?? -Infinity) >= OLD_DAYS;
-    const usual = topicsFor(state.grade).filter((topic) => topic.usual <= gone && !state.had.includes(topic.id) && old(topic.id));
-    return { ...state, had: [...state.had, ...usual.map(({ id }) => id)], now: [...state.now, ...usual.filter((topic) => gone < Math.min(1, topic.usual + AT_IT_FOR)).map(({ id }) => id)] };
+    const old = (id) => day - Math.max(state.asked[id] ?? -Infinity, state.said[id] ?? -Infinity) >= OLD_DAYS, ids = (topics) => topics.map(({ id }) => id);
+    const usual = topicsFor(state.grade).filter((topic) => topic.usual <= gone && !state.had.includes(topic.id) && old(topic.id)), now = usual.filter((topic) => gone < atItUntil(topic));
+    return { ...state, had: [...state.had, ...ids(usual)], now: [...state.now, ...ids(now)] };
 }
 
 /** The ids the task engine must leave out: every topic of the grade that is not had, in all subjects. */
@@ -79,8 +82,11 @@ export function closedTopics(state) {
     return ALL_SUBJECTS.flatMap((subject) => topicsOf(subject, state.grade)).map(({ id }) => id).filter((id) => !state.had.includes(id));
 }
 
-/** What the task engine is told: the closed topics, and with a + before it what the class is at (tasks/topics.js). */
-export const forTasks = (state) => [...closedTopics(state), ...state.now.map((id) => AT_IT + id)];
+/** What the task engine is told: the closed topics, and with a + before it what the class is at (tasks/topics.js), so there is more of it; not what goes on all year long. */
+export function forTasks(state) {
+    const steady = topicsFor(state.grade).filter(goesOn).map(({ id }) => id);
+    return [...closedTopics(state), ...state.now.filter((id) => !steady.includes(id)).map((id) => AT_IT + id)];
+}
 
 /** 'not': the class has not had it; 'now': it is at it; 'can': the child can do it. */
 export const stageOf = ({ had, now }, id) => (now.includes(id) ? 'now' : had.includes(id) ? 'can' : 'not');

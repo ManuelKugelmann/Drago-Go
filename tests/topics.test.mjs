@@ -252,10 +252,12 @@ test('where the child has said nothing, the time of the year says how far a clas
     assert.deepEqual([had(2, 11).includes('math:range'), had(2, 11).includes('math:times'), had(2, 2).includes('math:times')], [true, false, true]);
 });
 
-test('what a language only goes on with is there from autumn, what is new in it spread over the year', () => {
+test('what a language only goes on with is there from autumn to the end of the year, what is new in it spread over the year', () => {
     const december = yearGone(11, 1), at = (grade, id) => stageOf(withGuess(freshTopics(grade, 0), december, 0), id);
-    for (const id of ['english:grammar+', 'german:spelling+', 'german:comma+']) assert.equal(at(7, id), 'can', id);
-    assert.deepEqual([at(5, 'english:grammar'), at(5, 'english:irregularPast'), at(7, 'german:subjunctive')], ['can', 'not', 'not']);
+    for (const id of ['english:grammar+', 'german:spelling+', 'german:comma+']) assert.equal(at(7, id), 'now', id);
+    assert.deepEqual([at(5, 'english:grammar'), at(5, 'english:irregularPast'), at(7, 'german:subjunctive')], ['now', 'not', 'not']);
+    const seven = withStages(freshTopics(7, 0), { 'english:grammar+': 'now', 'math:binomial': 'now' }, 0);
+    assert.deepEqual(forTasks(seven).filter((id) => id.startsWith('+')), ['+math:binomial'], 'no more of it in the tasks than of the rest');
     for (const grade of GRADES) for (const { id, subject, usual } of topicsFor(grade)) if (subject !== MATHS) assert.ok(usual > 0 && usual < 1, `${grade} ${id}`);
 });
 
