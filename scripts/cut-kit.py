@@ -1,4 +1,4 @@
-"""The painted frames of the interface (public/art/kit/): paper, buttons and a wooden sign; and its small marks.
+"""The painted frames of the interface (public/art/kit/): buttons and a wooden sign; and its small marks.
 
 Usage: python scripts/cut-kit.py [name ...]     only these pictures; without names all of them, and then scripts/ground-colours.py has to calm stones and green wood again
 Wood (scripts/kit/) comes from the first, darker backdrop of a game and is lit here for the day. Paper and buttons are painted here, with a thin edge of their own tone that swells and thins like one drawn by hand. The style
@@ -72,15 +72,8 @@ def grain(rng):
     return np.asarray(big.resize((SIDE, SIDE), Image.LANCZOS), np.float32)[..., None] / 255
 
 
-def aged(outer):
-    """Old paper: browner towards its edge, unevenly. How much, 0..1."""
-    rng = np.random.default_rng(77)
-    near = 1 - share(outer, 13)[..., 0]
-    return np.clip(near * 1.5 + cloudy(rng, 5, 0.5) * near * 1.4, 0, 0.62)[..., None]
-
-
-def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, patches=0.045, wood=0., old=False, shape=None, shine=0.55):
-    """light, dark: its colour at the upper left and the lower right. lip: (px, colour) of a thick lower edge. wood: how strong the strokes of a board are, 0..1. old: browned at its edge.
+def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, patches=0.045, wood=0., shape=None, shine=0.55):
+    """light, dark: its colour at the upper left and the lower right. lip: (px, colour) of a thick lower edge. wood: how strong the strokes of a board are, 0..1.
     shape(inset): its outline as a mask, instead of a rounded box. shine: how bright its upper left edge is, 0..1."""
     rng = np.random.default_rng(seed)
     outer, inner = (shape(0), shape(line)) if shape else (rounded(rng, 3, radius, wobble), rounded(rng, 3 + line, radius - line * 0.8, wobble))
@@ -91,9 +84,6 @@ def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, pat
     if wood:
         worn = grain(rng) * wood
         colour = colour * (1 - worn) + np.array((62, 38, 24), np.float32) * worn
-    if old:
-        brown = aged(outer)
-        colour = colour * (1 - brown) + np.array((172, 128, 80), np.float32) * brown
     if lip:
         px, tone = lip
         top = ImageChops.offset(inner, 0, -px)
