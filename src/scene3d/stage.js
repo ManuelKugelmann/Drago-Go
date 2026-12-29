@@ -229,6 +229,8 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    back: the far layer of a painting. Nothing in it has an outline of its own, so it covers nobody: who reaches into it is seen whole;
  *                                    glow: the picture is light, for soft ones; shape: a picture of which way every spot of it faces
  *   move(key, [x, y, z])             puts a mesh somewhere else; null takes it out of the picture
+ *   remove(key)                      what hangs under that key is gone (a sheet, a panel, a mesh); a picture others may show stays
+ *   forget(picture)                  nothing shows that picture any more: the graphics card gives it back
  *   lightOn(key, [r, g, b, faded])   a light of its own on one mesh, instead of the one that lies on everything; null: that one again
  *   air([r, g, b], near, far, mist)  what is farther than `near` fades into this colour, and is gone at `far` (meshes only; sheets have `haze`);
  *                                    mist: { field: [x0, z0, x1, z1], near, far, soft } – outside that field the air is nearer, and sheets
@@ -485,8 +487,18 @@ export function createStage(canvas, { patient = false } = {}) {
             const one = sheets.get(key);
             if (one && !one.shared) { notWaiting(one.texture); gl.deleteTexture(one.texture); }
             sheets.delete(key);
-            const flat = panels.get(key); // its picture stays, others may show it
-            if (flat) { gl.deleteBuffer(flat.buffer); panels.delete(key); }
+            for (const kept of [panels, meshes]) { // their pictures stay, others may show them
+                const one = kept.get(key);
+                if (one) { gl.deleteBuffer(one.buffer); kept.delete(key); }
+            }
+        },
+        forget(picture) {
+            const made = textures.get(picture);
+            if (!made) return;
+            notWaiting(made);
+            gl.deleteTexture(made);
+            textures.delete(picture);
+            sizes.delete(picture);
         },
         repaint(key) {
             const one = sheets.get(key);

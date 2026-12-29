@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { PLACES, STAGE } from '../src/data/meetings.js';
+import { bestFor } from '../src/encounter/backdrop.js';
 import { coverWith, shiftAtEdge } from '../src/encounter/cover.js';
 import { frameFor, mostSeen, seenBy } from '../src/encounter/frame.js';
 import { edgeShifts, hangRelief, reliefMesh, unpackLayer } from '../src/scene3d/relief.js';
@@ -119,4 +120,25 @@ test('no window of a phone, tablet or desktop sees past a painting, wherever the
         }
     }
     assert.ok(looked > 5000, `only ${looked} points of an edge were looked at`);
+});
+
+test('a phone that is turned gets the place\'s other painting, and keeps it when it is turned back', () => {
+    const numbersOf = (name) => { const raw = JSON.parse(readFileSync(new URL(`../public/art/deep/${name}.json`, import.meta.url), 'utf8')); return { name, numbers: { ...raw, aspect: raw.columns / raw.rows } }; };
+    const seesOf = ([width, height]) => { const most = mostSeen({ width, height }); return { ...most, across: Math.min(WIDEST, most.across), top: most.top + DOWN, bottom: most.bottom - DOWN * 1.5 }; };
+    // the window only ever grows for the painting (hungFor of backdrop.js): after a turn it is as wide as the one and as high as the other
+    const both = (a, b) => ({ wide: Math.max(a.wide, b.wide), across: Math.max(a.across, b.across), top: Math.max(a.top, b.top), bottom: Math.min(a.bottom, b.bottom) });
+    let places = 0;
+    for (const [id, place] of Object.entries(PLACES)) {
+        if (!place.wide || !existsSync(new URL(`../public/art/deep/${id}-wide.json`, import.meta.url))) continue;
+        const known = [id, `${id}-wide`].map(numbersOf);
+        places++;
+        for (const [width, height] of [[320, 568], [360, 640], [390, 780], [412, 915], [768, 1024]]) {
+            const upright = seesOf([width, height]), turned = seesOf([height, width]), at = `${id} at ${width}x${height}`;
+            assert.equal(bestFor(known, upright).name, id, `${at}, upright`);
+            assert.equal(bestFor(known, turned).name, `${id}-wide`, `${at}, turned`);
+            assert.equal(bestFor(known, both(upright, turned)).name, `${id}-wide`, `${at}, turned and turned back`);
+        }
+    }
+    assert.ok(places >= 8);
+    assert.equal(bestFor([numbersOf('forest')], seesOf([780, 390])).name, 'forest'); // a place with one painting keeps it
 });

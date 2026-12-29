@@ -3,7 +3,7 @@
 import { artPath } from '../art.js';
 import { AMBIENT } from '../data/ambient.js';
 import { PLACES, STAGE } from '../data/meetings.js';
-import { bodyNumbers, bodyPictures, hangBody, letBodyGo } from '../scene3d/body.js';
+import { bodyNumbers, bodyPictures, hangBody, letBodyGo, unhangBody } from '../scene3d/body.js';
 import { windowCamera } from '../scene3d/maths.js';
 import { edgeShifts, hangRelief, reliefSpots, unpackLayer } from '../scene3d/relief.js';
 import { hangInDepth } from '../ambient/deep.js';
@@ -30,21 +30,19 @@ const covered = (known, sees) => coverWith(known.map(({ least, edges }) => ({ ..
 /** What moves in a painting (data/ambient.js); the birds of its sky do not fly under the vault. */
 export const movesIn = (name, vaulted) => (AMBIENT[name] ?? []).filter(({ kind }) => !vaulted || kind !== 'bird');
 
-// The painting for a window held upright and the one for tablets and desktops: the one that covers what the window sees (cover.js).
-async function loadBody(id, sees, relit, vaulted) {
+// The paintings of a place as numbers: the one for a window held upright first, then the one for tablets and desktops.
+async function paintingsOf(id) {
     const names = PLACES[id]?.wide ? [id, `${id}-wide`] : [id];
-    const known = (await Promise.all(names.map(async (name) => {
-        const numbers = await bodyNumbers(name);
-        return numbers && { name, numbers, ...leastOf(numbers, sees) };
-    }))).filter(Boolean);
-    if (!known.length) return null;
-    const best = known[covered(known, sees).index];
-    for (const one of [best, ...known.filter((other) => other !== best)]) {
-        const pictures = await bodyPictures(one.name, relit);
-        if (pictures && vaulted) pictures.behind = await underVault(pictures.behind, id, one.name !== id);
-        if (pictures) return { name: one.name, numbers: one.numbers, pictures, moves: movesIn(`encounter-${one.name}`, vaulted) };
-    }
-    return null;
+    return (await Promise.all(names.map(async (name) => { const numbers = await bodyNumbers(name); return numbers && { name, numbers }; }))).filter(Boolean);
+}
+/** Which of them covers what the window sees (cover.js). known: [{ numbers }], the upright one first. -> one of them */
+export const bestFor = (known, sees) => known[covered(known.map(({ numbers }) => leastOf(numbers, sees)), sees).index];
+// One of them with its pictures; null where they are missing.
+async function loadBody(id, { name, numbers }, relit, vaulted) {
+    const pictures = await bodyPictures(name, relit);
+    if (!pictures) return null;
+    if (vaulted) pictures.behind = await underVault(pictures.behind, id, name !== id);
+    return { name, numbers, pictures, moves: movesIn(`encounter-${name}`, vaulted) };
 }
 
 const SPARE = 0.25; // of the painting's width, past each edge of a window that is wider than the largest hang of the painting
@@ -104,9 +102,11 @@ const ROUND = 1; // so many points to each side of a spot say which colour the g
  * relit: light may fall on it from elsewhere than in the painting; vaulted: the vault of the hollow world stands where it shows the sky. -> null where there is no picture, else {
  *   deep                                 it has depth of its own
  *   shaped                               it is known which way every spot of it faces
- *   hang(stage, { floor, lamps }) -> { wide: how wide the painting is in the plane z = 0, lean: how far the eye may go to a side without seeing past the painting, things: triangles of what stands near in it (scene3d/apart.js), floor: triangles of its far layer with the painted ground, null for a flat painting (scene3d/under.js) }. floor: where the ground begins in the flat painting (0 top .. 1 bottom);
+ *   hang(stage, { floor, lamps, changed }) -> { wide: how wide the painting is in the plane z = 0, lean: how far the eye may go to a side without seeing past the painting, things: triangles of what stands near in it (scene3d/apart.js), floor: triangles of its far layer with the painted ground, null for a flat painting (scene3d/under.js) }. floor: where the ground begins in the flat painting (0 top .. 1 bottom);
  *                                        lamps: { upright, wide }: pictures of what shines on it, for each of its paintings; none where nothing does
- *   widen(sees)                          the window sees more now (the phone was turned, the answers lie beside the dragon); -> as hang, only { lean } where the painting hangs as before, null where nothing changed
+ *                                        changed(hung): the other painting of the place has taken over (widen), hung as hang says
+ *   widen(sees)                          the window sees more now (the phone was turned, the answers lie beside the dragon); -> as hang, only { lean } where the painting hangs as before, null where nothing changed.
+ *                                        Where the place's other painting covers that window, it is fetched and takes over once its pictures are there: `changed` of hang is told
  *   ambient(seconds)                     the small things that move in the painting are where they are at that time; null: none of them is seen
  *   around(glows)                        the colours of the place around what stands in it (scene3d/around.js)
  *   handedOver()                         the graphics card has its pictures (the stage's ready()): their pixels, held a second time by the page, are given back.
@@ -116,28 +116,59 @@ const ROUND = 1; // so many points to each side of a spot say which colour the g
  * }
  */
 export async function loadBackdrop(id, art, sees, relit = false, vaulted = false) {
-    const body = await loadBody(id, sees, relit, vaulted), painting = body ? null : await unpacked(artPath(art)).catch(() => null);
+    const known = await paintingsOf(id), missing = new Set(), first = known.length ? bestFor(known, sees) : null;
+    let body = null;
+    for (const one of first ? [first, ...known.filter((other) => other !== first)] : []) {
+        body = await loadBody(id, one, relit, vaulted);
+        if (body) break;
+        missing.add(one.name);
+    }
+    const painting = body ? null : await unpacked(artPath(art)).catch(() => null);
     if (!body && !painting) return null;
     // What is asked of the pictures after the graphics card has them is kept, small: the flat one's shape, and the colours of them all.
     const flat = painting && { name: art, picture: painting, shape: shapeOf(painting) };
     let points = null;
     const colours = () => (points ??= pointsOf(body ? [body.pictures.behind, body.pictures.near].filter(Boolean) : [painting], ...SMALL));
     const letAllGo = () => { if (body) letBodyGo(body.pictures); else letGo(painting); };
-    let floorLine = 0, hungFor = sees, fitFor = null, fit = null, again = null, moving = null;
+    let floorLine = 0, hungFor = sees, fitFor = null, fit = null, again = null, moving = null, takeOver = null, coming = false, handed = false, gone = false;
     const hung = (now) => { moving = now.moving ?? null; return now; };
+    // The window has grown so that the place's other painting covers it: that one is fetched, and takes over when its pictures are there.
+    // Until then the hung one stays. The window only ever grows here (hungFor), so this happens once at the most.
+    function turnOver() {
+        const best = body && bestFor(known, hungFor);
+        if (!best || best.name === body.name || coming || missing.has(best.name)) return;
+        coming = true;
+        loadBody(id, best, relit, vaulted).catch((error) => { console.warn(error); return null; }).then((next) => {
+            coming = false;
+            if (!next) missing.add(best.name);
+            else if (gone) letBodyGo(next.pictures);
+            else takeOver(next);
+        });
+    }
     return {
         deep: Boolean(body),
-        shaped: Boolean(body && (body.pictures.nearShape || !body.pictures.near) && body.pictures.behindShape),
-        hang(stage, { floor, lamps }) {
+        get shaped() { return Boolean(body && (body.pictures.nearShape || !body.pictures.near) && body.pictures.behindShape); },
+        hang(stage, { floor, lamps, changed }) {
             floorLine = floor;
             fitFor = (seen) => (body ? deepFit(body, seen) : flatFit(flat, floor, seen));
             again = () => (body ? hangDeep(stage, body, lamps, fit) : hangFlat(stage, flat, floor, lamps.upright, fit));
+            takeOver = (next) => {
+                moving?.(null); // its small things go with it
+                unhangBody(stage, body.pictures);
+                body = next;
+                points = null;
+                fit = fitFor(hungFor);
+                const now = hung(again());
+                if (handed) { colours(); letAllGo(); } // the stage has taken its pictures at once
+                changed(now);
+            };
             fit = fitFor(hungFor);
             return hung(again());
         },
         widen(now) {
             if (!fit || (now.wide <= hungFor.wide && now.across <= hungFor.across && now.top <= hungFor.top && now.bottom >= hungFor.bottom)) return null;
             hungFor = { wide: Math.max(now.wide, hungFor.wide), across: Math.max(now.across, hungFor.across), top: Math.max(now.top, hungFor.top), bottom: Math.min(now.bottom, hungFor.bottom) };
+            turnOver();
             const was = fit;
             fit = fitFor(hungFor);
             return fit.sides === was.sides && Object.keys(fit.hung).every((key) => fit.hung[key] === was.hung[key]) ? { lean: fit.lean } : hung(again()); // hung anew only where it has to be larger
@@ -150,7 +181,7 @@ export async function loadBackdrop(id, art, sees, relit = false, vaulted = false
             for (let y = row - ROUND; y <= row + ROUND; y++) near.push(...points.subarray((y * wide + column - ROUND) * 4, (y * wide + column + ROUND + 1) * 4));
             return meanOf(near);
         },
-        handedOver() { colours(); letAllGo(); },
-        letGo: letAllGo,
+        handedOver() { handed = true; colours(); letAllGo(); },
+        letGo() { gone = true; letAllGo(); },
     };
 }
