@@ -184,14 +184,47 @@ def water(sheet, points, goal, box, strength=1.0):
     sheet.over(layer.pre * inside[..., None] * strength)
     sheet.fill(cv2.GaussianBlur(bank, (0, 0), sheet.fine * .9) * inside, goal * .35, .7)
 
+def shore(wider=0.0, down=0.0):
+    """The edge of the pond as water makes it: bays and tongues, no round. wider: units further out."""
+    t = np.linspace(0, 2 * np.pi, 180, endpoint=False); bay = 1 + .055 * np.sin(2 * t + .9) + .05 * np.sin(3 * t + 2.3) + .022 * np.sin(7 * t + .4)
+    return np.stack([np.cos(t) * (105 * bay + wider), np.sin(t) * (39.5 * bay + wider * .62) + down], 1)
+
+RIVER = ((1450, 742, 1840, 850), (2010, 748, 2480, 830), (180, 960, 700, 1056), (560, 880, 960, 990))  # boxes of deep/river-wide-behind.webp with nothing but water in them
+def river_water(wide, high):
+    """Water of our river painting after a plan: the far bank stands dark in it, before us lies the sky."""
+    from by_example import painted; from tone import to_lab
+    river = (to_lab(np.asarray(Image.open(ART / 'deep/river-wide-behind.webp').convert('RGB')).astype(np.float32) / 255) * 100).astype(np.float32)
+    pieces = [river[y0:y1, x0:x1] for x0, y0, x1, y1 in RIVER]
+    y, x = np.mgrid[:high, :wide] / np.array((high, wide)).reshape(2, 1, 1)
+    sky = np.clip(1.25 - np.hypot((x - .36) / .42, (y - .66) / .3), 0, 1)
+    trees = np.clip(np.sin(x * 11 + 1) + .6 * np.sin(x * 27), 0, 1) * np.clip(1 - y / .62, 0, 1)        # what stands behind the pond hangs in it upside down
+    light = 54 + 14 * np.clip((y - .1) / .6, 0, 1) + 9 * sky - 9 * trees
+    middle = np.concatenate([one.reshape(-1, 3) for one in pieces]).mean(0)
+    plan = np.dstack([light, middle[1] - 1.2 * trees, middle[2] - 2.2 * sky + 2.4 * trees])
+    return painted(plan, [(one, np.ones(one.shape[:2]), 0) for one in pieces], seed=3, piece=(76, 180), step=(44, 104), rows=1000, reach=34, mends=12)
+
 def pond(sheet, look, a, b):
-    water(sheet, round_at(0, 0, 106, 40), calm(WATER[look], .95), (-130, -46, 130, 46))
-    rnd = np.random.default_rng(7); around, angle = [], 0.0
-    while angle < 2 * np.pi - .12:
-        near = (np.sin(angle) + 1) / 2; wide = 15 + 9 * near + rnd.uniform(-2, 4)
-        around.append((np.cos(angle + .1) * 107, np.sin(angle + .1) * 40 + 3 + 3 * near, wide, rnd.integers(6), rnd.random() < .5))
-        angle += wide * .82 / np.hypot(107 * np.sin(angle + .1), 40 * np.cos(angle + .1))
-    for x, y, wide, kind, turned in sorted(around, key=lambda one: one[1]): sheet.put(stone(kind), x, y, wide=wide, high=wide * .56, mirrored=turned)
+    from tone import to_lab, to_rgb
+    lake = river_water(708, 276); goal = np.asarray(to_lab(calm(WATER[look], .9).reshape(1, 1, 3)))[0, 0] * 100
+    lake = (lake - lake.mean((0, 1))) * (1, .75, .75) + goal; picture = np.dstack([to_rgb(lake / 100).clip(0, 1), np.ones(lake.shape[:2])]).astype(np.float32)
+    earth, sand = rgb('#6b5136'), rgb('#a8926c'); rnd = np.random.default_rng(11)
+    near = np.clip((shore()[:, 1] + 8) / 26, 0, 1)[:, None]; rim = shore() + (shore(9) - shore()) * (.06 + .94 * near) * (1 + .25 * np.sin(np.linspace(0, 40, 180)))[:, None]  # sand lies before the water, hardly any behind it
+    beach = sheet.area(rim); soft = lambda field, px: cv2.GaussianBlur(field.astype(np.float32), (0, 0), px * sheet.fine)
+    grain = soft(rnd.normal(size=beach.shape), .35); grain = grain / grain.std() * .035 + 1
+    low = np.clip((np.mgrid[:sheet.high, :sheet.wide][0] / sheet.fine + sheet.box[1] + 12) / 24, 0, 1)[..., None]
+    sheet.over(np.concatenate([(earth * (1 - low) + sand * low) * grain[..., None] * beach[..., None], beach[..., None]], 2).astype(np.float32))
+    layer = Sheet(sheet.box, sheet.fine); layer.lay(picture, box_of(-118, -46, 118, 46)); wet = sheet.area(shore(down=1.7)) * sheet.area(shore())
+    sheet.fill(beach * (1 - wet) * soft(wet, 1.4), earth * .55, .55); sheet.over(layer.pre * wet[..., None])
+    far = wet * (1 - sheet.area(shore(down=9.5))); sheet.fill(soft(far, 1.6) * wet, rgb('#24443c'), .55)        # the bank stands dark in it
+    flat = wet * np.clip(1 - soft(wet, 2.6), 0, 1) * low[..., 0]; sheet.fill(np.clip(flat * 1.7, 0, 1), sand, .5)       # and is shallow before us
+    line = np.clip(wet - sheet.area(shore(-1.1, 1.2)), 0, 1) * low[..., 0]; sheet.fill(line, rgb('#e6f0e6'), .55)
+    beside = lambda t, out: shore(out)[round(t * 180 / (2 * np.pi)) % 180]
+    small = [(rnd.uniform(.05, .95) * np.pi, rnd.uniform(-1, 7), rnd.uniform(4, 8.5)) for _ in range(46)]
+    big = [(t + rnd.normal(0, .035), out, wide) for t, out, wide in ((2.62, 4, 27), (2.86, 6, 21), (2.44, 5, 15), (3.35, 2, 17), (.42, 5, 30), (.62, 6, 18), (.24, 3, 16), (.8, 5, 12), (1.72, 6, 15), (1.86, 5, 11), (4.4, 0, 15), (4.55, 1, 11), (5.55, 1, 20), (5.75, 1, 13), (1.2, 6, 10))]
+    for n, (t, out, wide) in enumerate(sorted(small + big, key=lambda one: beside(one[0], one[1])[1])):
+        x, y = beside(t, out); high = wide * (.5 if wide > 10 else .62)
+        sheet.fill(soft(sheet.area(round_at(x + wide * .06, y + .4, wide * .52, wide * .14)), .5), earth * .4, .5)
+        sheet.put(stone(int(rnd.integers(30))), x, y + high * .18, wide=wide, high=high, mirrored=bool(n % 2))
 
 def lilies(sheet, look, a, b):
     pad, flower = load('encounter/lily-pad'), load('encounter/lily-flower'); h, s, v = colours(flower)
