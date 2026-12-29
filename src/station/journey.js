@@ -4,10 +4,11 @@ import { EMBERS, TICKETS, TIMETABLES, WAGONS } from '../data/station.js';
 import { WAYS } from '../data/ways.js';
 import { inDigits, inWords } from '../games/clock/rules.js';
 import { integer, pick, shuffled } from '../tasks/chance.js';
-import { euros, moneyEntry } from '../tasks/money.js';
+import { euros, moneyEntry, shareWhy } from '../tasks/money.js';
 import { divideWhy, minusWhy, pairWhy, plusWhy, timesWhy } from '../tasks/why.js';
 
 const GAP = '\u00a0', TIMES = 'math:times', DIVIDE = 'math:divide', LEFT = 'math:remainder', MONEY = 'math:money', SPANS = 'math:timeSpans', PAIRS = 'math:numberPairs', PERCENT = 'math:percent';
+const PARTS = [[30, 'die Hälfte'], [20, 'ein Drittel'], [15, 'ein Viertel'], [10, 'ein Sechstel']]; // of an hour, the largest first
 const FIRST = [8, 15], AHEAD = [2, 9]; // the hour it is; so many steps later the next train goes
 /** load: how many things are on the shopping list, 0 without one: who goes shopping reckons wagons instead of tickets. */
 export const stopsOf = (load) => ['time', load ? 'wagons' : 'ticket', 'embers'];
@@ -48,7 +49,7 @@ const ASK = {
         const { costs, many, percent } = row(TICKETS, open(MONEY) ? grade : Math.min(grade, 2)), one = pick(random, costs), tickets = open(TIMES) ? integer(random, ...many) : 2, all = tickets * one;
         if (percent && open(PERCENT)) {
             const off = pick(random, percent.filter((share) => (one * share) % 1000 === 0)), less = (one * off) / 100;
-            return { text: `Eine Karte kostet ${euros(one)}. Heute ist sie ${off}${GAP}% billiger. Was kostet sie jetzt?`, entry: moneyEntry(one - less), shown: `${euros(one)} − ${euros(less)} = ${euros(one - less)}`, how: `${off}${GAP}% von ${euros(one)} sind ${euros(less)}.`, key: `percent:${one}:${off}`, chapter: PERCENT };
+            return { text: `Eine Karte kostet ${euros(one)}. Heute ist sie ${off}${GAP}% billiger. Was kostet sie jetzt?`, entry: moneyEntry(one - less), shown: `${euros(one)} − ${euros(less)} = ${euros(one - less)}`, how: shareWhy(one, off), key: `percent:${one}:${off}`, chapter: PERCENT };
         }
         const how = tickets === 2 ? plusHow(one) : one % 100 === 0 ? timesWhy(tickets, one / 100) : `Rechne in Cent: ${tickets} · ${one} = ${all}. ${all}${GAP}ct = ${euros(all)}.`;
         return { text: `Wir brauchen ${tickets} Fahrkarten. Eine kostet ${euros(one)}. Was kosten sie zusammen?`, entry: moneyEntry(all), shown: `${tickets} · ${euros(one)} = ${euros(all)}`, how, key: `ticket:${tickets}x${one}`, chapter: tickets > 2 ? TIMES : grade > 1 ? MONEY : 'math:plus' };
@@ -65,8 +66,8 @@ const ASK = {
             return { text: `Der Zug braucht ${all} Funken. ${there} ${there === 1 ? 'ist' : 'sind'} schon da. Wie viele fehlen?`, entry: written(all - there, all - there === 1 ? 'Funke' : 'Funken'), shown: `${there} + ${all - there} = ${all}`, how: pairWhy(there, all), key: `pair:${there}:${all}`, chapter: PAIRS };
         }
         if (speed) {
-            const fast = pick(random, speed), time = pick(random, minutes.filter((one) => (fast * one) % 60 === 0)), way = (fast * time) / 60, part = time % 15 === 0 ? 15 : 10, parts = time / part, piece = (fast * part) / 60;
-            return { text: `In 1 Stunde fährt der Zug ${fast}${GAP}km. Wie weit kommt er in ${time} Minuten?`, entry: written(way, 'km'), shown: `${fast} · ${time} : 60 = ${way}`, how: `In ${part} Minuten sind es ${piece}${GAP}km.${parts > 1 ? ` ${parts} · ${piece} = ${way}.` : ''}`, key: `speed:${fast}:${time}`, chapter: null };
+            const fast = pick(random, speed), time = pick(random, minutes.filter((one) => (fast * one) % 60 === 0)), way = (fast * time) / 60, [part, name] = PARTS.find(([minutes]) => time % minutes === 0), parts = time / part, piece = (fast * part) / 60;
+            return { text: `In 1 Stunde fährt der Zug ${fast}${GAP}km. Wie weit kommt er in ${time} Minuten?`, entry: written(way, 'km'), shown: `${fast} · ${time} : 60 = ${way}`, how: `${part} Minuten sind ${name} von 1 Stunde: ${fast} : ${60 / part} = ${piece}.${parts > 1 ? ` ${parts} · ${piece} = ${way}.` : ''}`, key: `speed:${fast}:${time}`, chapter: null };
         }
         const one = pick(random, each), way = integer(random, ...far), all = one * way;
         if (back && open(DIVIDE) && random() < 0.5) return { text: `Der Zug hat ${all} Funken. Für 1${GAP}km braucht er ${one}. Wie weit kommt er?`, entry: written(way, 'km'), shown: `${all} : ${one} = ${way}`, how: divideWhy(all, one), key: `far:${all}:${one}`, chapter: DIVIDE };
@@ -102,6 +103,7 @@ const minutesOf = (time) => time % 60;
 /** From one time to another, over the full hour if there is one between them. */
 function spanHow(from, to) {
     const all = to - from, full = 60 - minutesOf(from);
+    if (full === 60 && all < 60) return `Um ${inDigits(from)} beginnt die Stunde. Bis ${inDigits(to)} sind es ${all} Minuten.`;
     if (all < full || full === 60) return all < 60 ? `Von ${inDigits(from)} bis ${inDigits(to)}: ${minutesOf(to) || 60} − ${minutesOf(from)} = ${all}.` : `1 Stunde hat 60 Minuten. ${all - 60 ? `60 + ${all - 60} = ${all}.` : ''}`.trim();
     if (all === full) return `Bis zur vollen Stunde sind es ${full} Minuten.`;
     return `Bis zur vollen Stunde ${full} Minuten, dann noch ${all - full}. ${full} + ${all - full} = ${all}.`;
@@ -120,17 +122,17 @@ const TIME = {
         const to = trains[next].leaves;
         return { text: 'Wie viele Minuten warten wir auf den nächsten Zug?', entry: written(to - now, 'Minuten'), shown: `Von ${inDigits(now)} bis ${inDigits(to)}: ${to - now} Minuten`, how: spanHow(now, to), key: `wait:${to - now}`, chapter: SPANS };
     },
-    ride(random, { trains }) {
-        const { leaves, arrives } = pick(random, trains);
+    ride(random, { trains, next }) {
+        const { leaves, arrives } = pick(random, trains.slice(next));
         return { text: `Abfahrt ${inDigits(leaves)}: Wie viele Minuten dauert die Fahrt?`, entry: written(arrives - leaves, 'Minuten'), shown: `Von ${inDigits(leaves)} bis ${inDigits(arrives)}: ${arrives - leaves} Minuten`, how: spanHow(leaves, arrives), key: `ride:${leaves}`, chapter: SPANS };
     },
-    reach(random, { trains, table: { step } }) {
-        const last = integer(random, 0, trains.length - 2), by = Math.min(trains[last + 1].arrives - step, Math.ceil(trains[last].arrives / 5) * 5);
+    reach(random, { trains, next, table: { step } }) {
+        const last = integer(random, next, trains.length - 2), by = Math.min(trains[last + 1].arrives - step, Math.ceil(trains[last].arrives / 5) * 5);
         const { answers, right } = choice(random, trains[last].leaves, trains.map(({ leaves }) => leaves), inDigits);
         return { text: `Um ${inDigits(by)} wollen wir da sein. Welcher Zug ist der letzte, der reicht?`, answers, right, key: `reach:${last}`, how: `Er kommt um ${inDigits(trains[last].arrives)} an, der danach erst um ${inDigits(trains[last + 1].arrives)}.` };
     },
-    late(random, { trains, table: { step } }) {
-        const { leaves, arrives } = pick(random, trains), late = integer(random, 1, 5) * 5 + (step === 1 ? integer(random, 0, 4) : 0), there = arrives + late;
+    late(random, { trains, next, table: { step } }) {
+        const { leaves, arrives } = pick(random, trains.slice(next)), late = integer(random, 1, 5) * 5 + (step === 1 ? integer(random, 0, 4) : 0), there = arrives + late;
         const { answers, right } = choice(random, there, shuffled(random, [there + 10, there - 10, leaves + late, arrives - late, there + 60]), inDigits);
         return { text: `Der Zug um ${inDigits(leaves)} hat ${late} Minuten Verspätung. Wann kommt er an?`, answers, right, key: `late:${leaves}:${late}`, how: `Auf der Tafel steht ${inDigits(arrives)}. ${late} Minuten später ist es ${inDigits(there)}.` };
     },

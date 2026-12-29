@@ -11,6 +11,8 @@ import { pick } from '../tasks/chance.js';
 import { divideWhy, minusWhy, plusWhy, timesWhy } from '../tasks/why.js';
 
 const TIMES = 'math:times', DIVIDE = 'math:divide', PLUS = 'math:plus', MINUS = 'math:minus';
+/** `closed` holds only topics of the class itself (storage/topics-value.js): class 1 has neither rows nor dividing. */
+const rowsIn = (grade, closed) => grade > 1 && !closed.includes(TIMES), sharesIn = (grade, closed) => grade > 1 && !closed.includes(DIVIDE);
 /** So many dragons sit down for one good; so many days a list waits. */
 export const AT_TABLE = 4;
 const WAITS = 4, DAY = 864e5, CRATE = 5; // CRATE: pieces in one basket on the cart
@@ -37,7 +39,7 @@ export function planOf(random, { eaters, stock, grade, closed = [] }) {
     }
     return [...dishes].map(([good, ids]) => {
         const have = haveOf(good, stock), row = (each, days, more = 0) => { const need = ids.length * each * days + more; return { good, eaters: ids, each, days, more, have, need, buy: need - have, got: 0 }; };
-        const all = portions.flatMap((each) => spans.map((days) => row(each, days)).concat(ids.length === 1 ? portions.map((more) => row(each, 1, more)) : [])
+        const all = portions.flatMap((each) => spans.map((days) => row(each, days)).concat(ids.length === 1 && spans.includes(1) ? portions.map((more) => row(each, 1, more)) : [])
             .filter((one) => one.need > 1 && one.need <= holds(good) && one.buy > 0 && one.buy <= most && !(isSingle(one) && !one.more)));
         const several = all.filter((one) => one.each > 1); // one for everybody is hardly a sum
         return all.length ? pick(random, several.length ? several : all) : null;
@@ -45,12 +47,17 @@ export function planOf(random, { eaters, stock, grade, closed = [] }) {
 }
 
 const written = (number) => ({ between: ['', ''], numbers: [String(number)], signs: [] });
-/** What is asked about a row, one after the other. names: { [id]: name }; closed: topics the class has not had yet */
-export function questionsOf(row, names, closed = []) {
-    const { good, eaters, each, days, more, have, need, buy } = row, many = eaters.length, name = names[eaters[0]], open = !closed.includes(TIMES), asked = [];
-    const add = (text, answer, shown, how, chapter) => asked.push({ text, entry: written(answer), shown: `${shown} = ${answer}`, how, key: `${good}:${asked.length}:${answer}`, chapter });
+/** What is asked about a row, one after the other. names: { [id]: name }; grade: the child's; closed: topics its class has not had yet. hides: how much one eats is not said, so it must not lie there either */
+export function questionsOf(row, names, { grade, closed = [] }) {
+    const { good, eaters, each, days, more, have, need, buy } = row, many = eaters.length, name = names[eaters[0]], open = rowsIn(grade, closed), asked = [];
+    const add = (text, answer, shown, how, chapter, more = {}) => asked.push({ text, entry: written(answer), shown: `${shown} = ${answer}`, how, key: `${good}:${asked.length}:${answer}`, chapter, ...more });
     if (more) add(`${name} isst heute ${counted(good, each)} und morgen ${more}. Wie viele brauchen wir?`, need, `${each} + ${more}`, plusWhy(each, more), PLUS);
-    else if (days > 1) {
+    else if (days > 1 && grade > 4 && open && sharesIn(grade, closed)) { // over what one of them eats in a day
+        const single = many === 1, others = [2, 3, 4, 5].filter((one) => one !== (single ? days : many)), other = others[(need + have) % others.length], all = other * each;
+        const text = single ? `In ${other} Tagen isst ${name} ${counted(good, all)}. Wie viele brauchen wir für ${days} Tage?` : `${other} Drachen essen am Tag ${counted(good, all)}. Wie viele brauchen diese ${many} Drachen für ${days} Tage?`;
+        const how = single ? `An einem Tag: ${all} : ${other} = ${each}. In ${days} Tagen: ${days} · ${each} = ${need}.` : `Einer isst am Tag ${all} : ${other} = ${each}. ${many} Drachen in ${days} Tagen: ${many} · ${each} · ${days} = ${need}.`;
+        add(text, need, `${all} : ${other} · ${single ? days : `${many} · ${days}`}`, how, DIVIDE, { hides: true });
+    } else if (days > 1) {
         const text = many === 1 ? `${name} isst am Tag ${counted(good, each)}. Wie viele brauchen wir für ${days} Tage?` : `Jeder isst am Tag ${counted(good, each)}. Wie viele brauchen diese Drachen für ${days} Tage?`, a = many * each;
         add(text, need, many === 1 ? `${days} · ${each}` : `${days} · ${many} · ${each}`, many === 1 ? timesWhy(days, each) : `Am Tag: ${many} · ${each} = ${a}. In ${days} Tagen: ${days} · ${a} = ${need}.`, TIMES);
     } else if (open) add(`Diese Drachen haben Hunger. Jeder isst ${counted(good, each)}. Wie viele brauchen wir?`, need, `${many} · ${each}`, timesWhy(many, each), TIMES);
@@ -60,9 +67,9 @@ export function questionsOf(row, names, closed = []) {
 }
 
 /** At the table: what lies there is shared out; null where there is nothing to be shared, or who has not divided yet. */
-export function shareOf({ good, eaters, each }, closed = []) {
+export function shareOf({ good, eaters, each }, { grade, closed = [] }) {
     const many = eaters.length, all = many * each;
-    if (many < 2 || each < 2 || closed.includes(DIVIDE)) return null;
+    if (many < 2 || each < 2 || !sharesIn(grade, closed)) return null;
     return { text: `Heute gibt es ${counted(good, all)}. Alle bekommen gleich viel. Wie viel bekommt jeder?`, entry: written(each), shown: `${all} : ${many} = ${each}`, how: divideWhy(all, many), key: `share:${good}`, chapter: DIVIDE };
 }
 

@@ -6,23 +6,23 @@ import { MOST_TREATS, treatsOf } from '../care/treats.js';
 import { GOODS, TILL } from '../data/market.js';
 import { PRICES } from '../data/prices.js';
 import { integer, pick } from '../tasks/chance.js';
-import { euros, laidWith, moneyEntry } from '../tasks/money.js';
+import { euros, laidWith, moneyEntry, shareWhy } from '../tasks/money.js';
 import { reachOf, within } from '../tasks/reach.js';
 import { divideWhy, minusWhy, plusWhy, timesWhy } from '../tasks/why.js';
 
 /** So many berries stay in the basket for hungry dragons; so many pieces are sold or bought at once; for so many cents there is a star when the child goes, and so many stars at the most. */
 export const LAST_BERRIES = 3, AT_ONCE = 9, MOST_MATERIAL = 99, STAR_CENTS = 500, MOST_STARS = 5;
 export const MONEY = 'math:money';
-const TIMES = 'math:times', DIVIDE = 'math:divide';
+const TIMES = 'math:times', DIVIDE = 'math:divide', PERCENT = 'math:percent';
 
 /** Which prices a good has: the cheap ones their own, as far as the grade reckons with cents or they are whole euros. */
 const listOf = (id, prices, cents) => (GOODS[id].small && prices.small && (cents || prices.small.whole) ? prices.small : prices);
 
-/** What a grade reckons with. closed: topics the class has not had yet (storage/learned.js). -> { prices: of data/prices.js, rows: whether it multiplies, cents, shares: whether it divides, till, pays(good): what the stall may pay, reach: how far class 1 reckons } */
+/** What a grade reckons with. closed: topics the class has not had yet (storage/learned.js). -> { prices: of data/prices.js, rows: whether it multiplies, cents, shares: whether it divides, percent, till, pays(good): what the stall may pay, reach: how far class 1 reckons } */
 export function levelOf(grade, closed = []) {
     const number = Math.max(1, Math.round(Number(grade)) || 1), rows = number > 1 && !closed.includes(TIMES), cents = number > 2 && !closed.includes(MONEY);
     const prices = PRICES.findLast(({ from }) => from <= (rows ? cents ? number : Math.min(number, 4) : 1));
-    return { grade: number, prices, rows, cents, shares: rows && number > 1 && !closed.includes(DIVIDE), till: cents ? TILL.cents : TILL.euros, reach: reachOf(number, closed), pays: (id) => listOf(id, prices, cents).pays };
+    return { grade: number, prices, rows, cents, shares: rows && number > 1 && !closed.includes(DIVIDE), percent: number > 5 && cents && !closed.includes(PERCENT), till: cents ? TILL.cents : TILL.euros, reach: reachOf(number, closed), pays: (id) => listOf(id, prices, cents).pays };
 }
 
 /** The prices of the day. -> { [good]: { pays, asks } }, in cents */
@@ -50,6 +50,7 @@ export const counted = (id, many) => `${many} ${many === 1 ? GOODS[id].one : GOO
 function plusHow(a, b) {
     if (a % 100 === 0 && b % 100 === 0) return plusWhy(a / 100, b / 100);
     const euro = Math.floor(a / 100) + Math.floor(b / 100), rest = (a % 100) + (b % 100);
+    if (!euro) return `${a}\u00a0ct + ${b}\u00a0ct = ${rest}\u00a0ct${rest < 100 ? '' : ` = ${euros(rest)}`}.`;
     return `Erst die ganzen Euro: ${euros(euro * 100)}. Dazu ${a % 100 && b % 100 ? `${a % 100}\u00a0ct + ${b % 100}\u00a0ct = ` : ''}${euros(rest)}.`;
 }
 function timesHow(many, one) {
@@ -70,7 +71,8 @@ export function sale(random, { id, many, pays }, { rows, cents, reach }) {
 
 /** The help at the till: so nobody who has nothing to sell stands there in vain. goods: what the stall deals in; `lies`: coins that lie on the table and are counted */
 export function help(random, level, goods) {
-    const kinds = ['count', ...(level.grade > 1 ? ['change', 'change'] : []), ...(level.shares ? ['one', 'one'] : [])];
+    const old = level.grade > 4 && level.shares; // whoever knows more than to count and to give change
+    const kinds = old ? ['change', 'three', 'three', ...(level.percent ? ['less', 'less'] : [])] : ['count', ...(level.grade > 1 ? ['change', 'change'] : []), ...(level.shares ? ['one', 'one'] : [])];
     return { ...HELP[pick(random, kinds)](random, level, GOODS[pick(random, goods)]), gives: 500 };
 }
 const HELP = {
@@ -88,6 +90,18 @@ const HELP = {
     one(random, { grade }, { loose, pack }) {
         const by = grade === 2 ? pick(random, [2, 5, 10]) : integer(random, 3, 9), one = integer(random, 2, 9);
         return { text: `${by} ${pack[1]} ${loose} kosten ${euros(by * one * 100)}. Was kostet 1 ${pack[0]}?`, entry: moneyEntry(one * 100), shown: `${by * one} : ${by} = ${one}`, how: divideWhy(by * one, by), key: `one:${by * one}:${by}`, chapter: DIVIDE };
+    },
+    /** So many cost that much: what do more or fewer of them cost? */
+    three(random, { cents }, { loose, pack }) {
+        const have = integer(random, 2, 6), want = pick(random, [2, 3, 4, 5, 6, 7, 8, 9].filter((many) => many !== have)), one = cents ? integer(random, 3, 15) * 50 : integer(random, 2, 9) * 100, all = want * one;
+        return {
+            text: `${have} ${pack[1]} ${loose} kosten ${euros(have * one)}. Was kosten ${want} ${pack[1]}?`, entry: moneyEntry(all), shown: `${want} · ${euros(one)} = ${euros(all)}`,
+            how: `1 ${pack[0]}: ${euros(have * one)} : ${have} = ${euros(one)}. ${want} ${pack[1]}: ${want} · ${euros(one)} = ${euros(all)}.`, key: `three:${have}:${want}x${one}`, chapter: DIVIDE,
+        };
+    },
+    less(random, level, { loose }) {
+        const off = pick(random, [10, 20, 25, 50, 75]), price = pick(random, [400, 600, 800, 1200, 1500, 1600, 2000, 2400, 3000].filter((one) => (one * off) % 1000 === 0)), down = (price * off) / 100;
+        return { text: `${loose} für ${euros(price)}, heute ${off}\u00a0% billiger. Was kostet das jetzt?`, entry: moneyEntry(price - down), shown: `${euros(price)} − ${euros(down)} = ${euros(price - down)}`, how: shareWhy(price, off), key: `less:${price}:${off}`, chapter: PERCENT };
     },
 };
 

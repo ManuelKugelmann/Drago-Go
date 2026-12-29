@@ -134,16 +134,16 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
 
 /** plan: the rows of planOf() (list.js). The child reckons every row and writes it on the list. -> whether it is written and the way to the market may begin */
 export async function writeList({ plan, closed, ...options }) {
-    const pantry = await createPantry(options), { stock } = options;
+    const pantry = await createPantry(options), { stock, grade } = options;
     return new Promise((done) => {
         const finish = (whether) => { if (pantry.gone()) return; pantry.close(); done(whether); };
         pantry.back.addEventListener('click', () => finish(false));
         let at = 0;
         function next() {
-            const row = plan[at];
-            pantry.invite(row);
+            const row = plan[at], questions = questionsOf(row, pantry.names, { grade, closed });
+            pantry.invite(questions[0].hides ? { ...row, each: 0 } : row);
             pantry.show(row.good, haveOf(row.good, stock));
-            pantry.ask(questionsOf(row, pantry.names, closed), () => {
+            pantry.ask(questions, () => {
                 pantry.sheet.show(plan.slice(0, (at += 1)));
                 if (at < plan.length) return pause(pantry.screen, READ_RIGHT, () => { if (!pantry.gone()) next(); });
                 pantry.say(ERRAND.written);
@@ -166,7 +166,7 @@ export async function eatTogether({ rows, closed, line, onServed, cut = null, ..
         pantry.sheet.node.remove(); // there is nothing to be written down
         let at = 0;
         function next() {
-            const row = rows[at], share = shareOf(row, closed);
+            const row = rows[at], share = shareOf(row, { grade: options.grade, closed });
             pantry.invite(share ? { ...row, each: 0 } : row);
             pantry.show(row.good, row.eaters.length * row.each);
             pantry.say(at ? null : ERRAND.meal);

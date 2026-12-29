@@ -10,7 +10,7 @@ const KINDS = Object.keys(CATEGORIES), TIMES = 'math:times', DIVIDE = 'math:divi
 const herd = (random, many) => Array.from({ length: many }, (_, i) => ({ id: `d${i}`, category: KINDS[Math.floor(random() * KINDS.length)], food: random() })), names = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`d${i}`, `Farnflügel${i}`]));
 const each = (check) => {
     for (const grade of [1, 2, 3, 4, 5, 6, 8]) for (let seed = 1; seed <= 200; seed++) {
-        const random = seeded(seed * 13 + grade), eaters = herd(random, 1 + (seed % 14)), stock = { food: seed % 21, treats: { nut: seed % 4, chili: seed % 10, cress: seed % 3 } }, closed = grade === 1 ? [TIMES, DIVIDE] : seed % 5 === 0 ? [TIMES, DIVIDE] : seed % 5 === 1 ? [DIVIDE] : [];
+        const random = seeded(seed * 13 + grade), eaters = herd(random, 1 + (seed % 14)), stock = { food: seed % 21, treats: { nut: seed % 4, chili: seed % 10, cress: seed % 3 } }, closed = grade === 1 ? [] : seed % 5 === 0 ? [TIMES, DIVIDE] : seed % 5 === 1 ? [DIVIDE] : [];
         check(planOf(random, { eaters, stock, grade, closed }), { grade, eaters, stock, closed });
     }
 };
@@ -32,12 +32,14 @@ test('a list says what is missing, and that fits into the basket and can be paid
     assert.ok(empty < all * 0.2, `${empty} of ${all}`);
 });
 
-test('every row has a question whose answer is right, and its words fit', () => each((rows, { closed }) => {
+test('every row has a question whose answer is right, and its words fit', () => each((rows, { grade, closed }) => {
     for (const row of rows) {
-        const asked = questionsOf(row, names, closed), share = shareOf(row, closed);
+        const asked = questionsOf(row, names, { grade, closed }), share = shareOf(row, { grade, closed });
         assert.ok(asked.length >= 1 && asked.length <= 2);
         assert.equal(Number(asked.at(-1).entry.numbers[0]), row.buy);
-        assert.equal(Boolean(share), row.eaters.length > 1 && row.each > 1 && !closed.includes(DIVIDE));
+        assert.equal(Boolean(share), row.eaters.length > 1 && row.each > 1 && grade > 1 && !closed.includes(DIVIDE));
+        if (grade === 1) assert.ok(asked.every(({ shown, how }) => !/[·:] \d/.test(shown) && !how.includes('·')), `class 1: ${asked.map(({ shown }) => shown)}`);
+        if (asked[0].hides) assert.ok(grade > 4 && !asked[0].text.includes(`Jeder isst`), asked[0].text);
         for (const one of [...asked, ...(share ? [share] : [])]) {
             assert.ok(one.text.length <= 100 && one.how.length <= 100 && !/NaN|undefined|null/.test(one.text + one.how + one.shown), `${one.text.length} ${one.text} ${one.how}`);
             assert.ok(fits({ input: 'number', entry: one.entry, answer: one.entry.numbers[0] }, one.entry.numbers));

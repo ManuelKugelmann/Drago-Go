@@ -33,6 +33,14 @@ test('every stop has questions with one right answer that a child of the grade c
     }
 }));
 
+test('no train is asked for that has gone already', () => each((journey) => {
+    const { now, trains, says } = journey, gone = trains.filter(({ leaves }) => leaves < now).map(({ leaves }) => says(leaves));
+    for (let i = 0; i < 6; i++) {
+        const { text, answers, right } = journey.ask('time');
+        assert.ok(!gone.some((time) => text.includes(time)) && !(answers && gone.includes(answers[right])), `${says(now)}: ${text} ${answers?.[right]}`);
+    }
+}));
+
 test('a class that has not had the times table yet gets sums and pairs instead', () => {
     for (let seed = 1; seed < 80; seed++) {
         const journey = newJourney({ random: seeded(seed), grade: 2, closed: ['math:times', 'math:divide'] });
