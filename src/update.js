@@ -43,6 +43,8 @@ export function watchUpdates({ playing }) {
         const look = () => registration.update().catch(() => {});
         document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
         setInterval(look, LOOK_AGAIN_MS);
+        // While a version is being stored: what the page loads for itself goes first (sw.js).
+        new PerformanceObserver(() => registration.installing?.postMessage('loading')).observe({ type: 'resource' });
     }).catch(() => {});
     return state;
 }

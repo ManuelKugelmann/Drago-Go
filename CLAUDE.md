@@ -86,6 +86,7 @@ src/between.js          tasks in between: measures how much of the time goes int
                         a task: src/data/share.js, the rules: src/tasks/share.js)
 src/signpost.js         the way out of games and places: a wooden arrow, always in the upper left corner (`.top-signs` in style.css: way out, one sign in the middle (`titleSign`): the bold name with the stars on top, all else there is to say about the place or the dragon as rows (`.sign-row`) on the same board, beside the name in a window wider than high); the light of the hour on all signs
 src/update.js           new versions: the page loads itself anew as soon as no screen lies on top of it and nobody is touching it, and comes back where the child was
+src/sw.js               the service worker: stores the whole game on the device, a few files at a time (several.js) and only while the page loads nothing itself, all or nothing; keeps the pieces of the map
 src/greeter.js          which dragon greets the child on the start screen and asks the first questions
 src/fit-words.js        words in a bubble of a fixed size: too long ones are written smaller
 src/page-turn.js        lists as pages that are turned, by a button or a wiping finger

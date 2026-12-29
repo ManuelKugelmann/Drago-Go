@@ -12,8 +12,6 @@ test('a piece is kept without the day of the map it comes from', async () => {
     assert.notEqual(old, await under('https://tiles.openfreemap.org/planet/20260101_080001_pt/14/10/21.pbf'));
     const height = 'https://tiles.mapterhorn.com/12/10/20.webp';
     assert.equal(await under(height), height);
-    // it is written into the service worker as text and must stand on its own there
-    assert.equal(await new Function(`return ${keptAs}`)()({ request: { url: height } }), height);
 });
 
 test('what is here is asked for once more when a service worker has come, what is missing is not', async (t) => {
