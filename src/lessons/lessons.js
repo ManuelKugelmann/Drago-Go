@@ -1,13 +1,15 @@
 // "Schulheft": the exercise book in the library. A book of the shelf opens the chapters of its subject, every line with five lamps that light up with the right answers;
-// a line opens its chapter: how it is done in a few steps, two tasks that are worked out, or the words of a list. "Üben" asks tasks of just this chapter.
+// a line opens its chapter: how it is done in a few steps, two tasks that are worked out, or the words of a list. "Zeig es mir" teaches it step by step on the same page (lesson.js), "Üben" asks tasks of just this chapter.
 import '../storage/topics.css';
 import '../storage/subjects.css';
 import './lessons.css';
 import { hangAmbient } from '../ambient/hang.js';
 import { element } from '../base/dom.js';
 import { SUBJECTS } from '../data/dragons.js';
+import { LESSON_TEXT } from '../data/lessonText.js';
 import { NATURE_SUBJECT } from '../data/natureLessons.js';
 import { mountDragon } from '../dragons/canvas.js';
+import { emit } from '../events.js';
 import { figureOf } from '../kit/figure.js';
 import { lights } from '../kit/lights.js';
 import { seenOf } from '../kit/seen.js';
@@ -22,7 +24,10 @@ import { LAMPS } from '../tasks/chapters.js';
 import { newTask } from '../tasks/tasks.js';
 import { picturesFor } from '../tasks/language.js';
 import { drawable } from '../tasks/nature.js';
+import { teach } from './lesson.js';
 import { SAYS, examplesOf, linesOf, natureName, stepsOf, wordsOf } from './lines.js';
+import { lessonOf } from './plan.js';
+import { scriptsOf } from './scripts/index.js';
 
 const ROW_PX = 52, PLACE = 'deep/library-behind', PAINTED = [768, 1344];
 const large = (name) => name[0].toUpperCase() + name.slice(1);
@@ -33,12 +38,15 @@ function lamps(number) {
     return row.node;
 }
 
+/** A task of just this chapter. */
+const dealt = (chapter, grade) => () => newTask({ grade, random: Math.random, closed: closed(), only: drawable(chapter), shown: () => true });
+
 /** What a chapter page says, as pieces that run on over pages. */
 function piecesOf(chapter, grade) {
     const words = wordsOf(chapter);
     if (words.length) return words.map(({ de, other }) => { const row = element('p', 'lessons-word'); row.append(element('span', '', de), element('b', '', other)); return row; });
     const steps = stepsOf(chapter, grade).map((text) => element('p', 'lessons-step', text));
-    const examples = examplesOf(() => newTask({ grade, random: Math.random, closed: closed(), only: drawable(chapter), shown: () => true })).map(({ text, answer, why, figure, picture, seen }) => {
+    const examples = examplesOf(dealt(chapter, grade)).map(({ text, answer, why, figure, picture, seen }) => {
         const piece = element('div', 'lessons-example'), sum = element('p', '', text);
         if (answer) sum.append(' ', element('b', '', answer));
         piece.append(...(picture ? [pictureOf(picture)] : []), ...(seen ? [seenOf(seen, true)] : []), sum, element('small', '', why), ...(figure ? [figureOf(figure)] : []));
@@ -65,10 +73,10 @@ export async function openLessons({ friend, grade, practise }) {
             <div class="lessons-book"><div class="page"><h3></h3><div class="lessons-text"></div></div><p class="page-number" role="status"></p></div>
             <div class="lessons-dragon" aria-hidden="true"></div>
             <div class="lessons-shelf">${subjects.map((id) => `<button type="button" class="school-book" data-book="${id}" aria-label="${nameOf(id)}"></button>`).join('')}
-                <button type="button" class="lessons-do" hidden>Üben</button></div>`;
+                <div class="lessons-ways" hidden><button type="button" class="lessons-do lessons-show">${LESSON_TEXT.show}</button><button type="button" class="lessons-do">${LESSON_TEXT.practise}</button></div></div>`;
         screen.style.setProperty('--many', subjects.length);
         const $ = (selector) => screen.querySelector(selector), page = $('.page'), text = $('.lessons-text'), title = $('.page h3');
-        let subject = subjects.includes(asked(friend.subject)) ? asked(friend.subject) : subjects[0], chapter = null, at = 0, pages = [], lines = [], pieces = [], room = 0, listAt = 0, busy = false;
+        let subject = subjects.includes(asked(friend.subject)) ? asked(friend.subject) : subjects[0], chapter = null, at = 0, pages = [], lines = [], pieces = [], room = 0, listAt = 0, busy = false, lesson = null;
 
         function row({ chapter: { id, name }, lamps: lit, state }) {
             const line = element('button', 'lessons-line'), says = element('span', '', large(name));
@@ -94,6 +102,7 @@ export async function openLessons({ friend, grade, practise }) {
         }
         /** How much fits on a page; the page that is open stays open as far as it is there. */
         function measure() {
+            if (lesson) { lesson.fit(); return; }
             text.classList.toggle('list', !chapter);
             text.style.gridTemplateRows = '';
             head();
@@ -113,7 +122,7 @@ export async function openLessons({ friend, grade, practise }) {
         function read() { lines = linesOf(subject, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }); }
         function shelf() {
             for (const book of screen.querySelectorAll('.lessons-shelf .school-book')) { book.hidden = Boolean(chapter); book.setAttribute('aria-pressed', String(book.dataset.book === subject)); }
-            $('.lessons-do').hidden = !chapter;
+            $('.lessons-ways').hidden = !chapter;
         }
         /** Another page of the book: forward, or back to the one before. */
         function open(next, forward) {
@@ -124,11 +133,44 @@ export async function openLessons({ friend, grade, practise }) {
                 shelf();
                 measure();
             });
-            if (next) { arrive([$('.lessons-do')]); live.action('talk', { seconds: 2 }); }
+            if (next) { arrive([...screen.querySelectorAll('.lessons-do')]); live.action('talk', { seconds: 2 }); }
         }
         function turn(forward) {
-            if (pages[at + (forward ? 1 : -1)]) turnPage(page, forward, () => { at += forward ? 1 : -1; write(); });
+            if (!lesson && pages[at + (forward ? 1 : -1)]) turnPage(page, forward, () => { at += forward ? 1 : -1; write(); });
         }
+        /** The dragon shows how it is done; every other time with other numbers and words. */
+        function show() {
+            if (lesson || busy) return;
+            const language = SUBJECTS[subject]?.name;
+            lesson = teach({
+                steps: lessonOf({ kind: chapter.kind, grade, random: Math.random, scripts: scriptsOf(chapter, grade), steps: stepsOf(chapter, grade), words: wordsOf(chapter), language, deal: dealt(chapter, grade) }),
+                live, root: screen,
+                onStep: (done, all) => { $('.page-number').textContent = LESSON_TEXT.progress(done, all); },
+                onAlone: () => { emit('task:right', { chapter: chapter.id }); read(); head(); },
+                onDone: () => shut().then(ask),
+            });
+            turnPage(page, true, () => {
+                screen.classList.add('teaching');
+                screen.append(lesson.bubble, lesson.hand);
+                text.classList.remove('list');
+                text.style.gridTemplateRows = '';
+                text.replaceChildren(lesson.board);
+                corners(0, 1);
+                lesson.start();
+            });
+        }
+        /** Back from the lesson to the page of its chapter. */
+        const shut = () => new Promise((there) => {
+            lesson.leave();
+            turnPage(page, false, () => {
+                lesson.bubble.remove();
+                lesson.hand.remove();
+                lesson = null;
+                screen.classList.remove('teaching');
+                measure();
+                there();
+            });
+        });
         async function ask() {
             if (busy) return;
             busy = true;
@@ -140,6 +182,7 @@ export async function openLessons({ friend, grade, practise }) {
             write();
         }
         function close() {
+            if (lesson) { if (lesson.board.isConnected) shut(); return; }
             if (chapter) { open(null, false); return; }
             sizes.disconnect();
             still();
@@ -156,7 +199,8 @@ export async function openLessons({ friend, grade, practise }) {
                 if (hit.dataset.book === subject) return;
                 const forward = subjects.indexOf(hit.dataset.book) > subjects.indexOf(subject);
                 turnPage(page, forward, () => { [subject, at] = [hit.dataset.book, 0]; read(); shelf(); measure(); });
-            } else if (hit.matches('.lessons-do')) ask();
+            } else if (hit.matches('.lessons-show')) show();
+            else if (hit.matches('.lessons-do')) ask();
             else close();
         });
         screen.addEventListener('keydown', (event) => { if (/^Arrow(Left|Right)$/.test(event.key)) turn(event.key === 'ArrowRight'); });
