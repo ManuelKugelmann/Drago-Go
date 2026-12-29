@@ -5,52 +5,70 @@ The caverns of the kinds have large openings: they are cut finer, and out of the
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageEnhance
+import numpy as np
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 ART = Path(__file__).resolve().parent.parent / 'public/art'
 OUT = ART / 'base'
 WIDE = 480   # px of a view
 LARGE = 960  # px where the opening is large; through it about the middle half is seen, more when the child looks at it from the side
 LIGHTER = {'nests': 1.2, 'cave-forest': 1.16, 'cave-mountain': 1.16, 'nook': 1.08}  # what is dim in its painting, so that it invites one to go in
-VIEWS = {'nests': ('world-nests', 0, .54, .50, .77), 'play': ('cave-play', .08, .36, .92, .62), 'pantry': ('cave-pantry', .06, .42, .94, .72), 'nook': ('deep/library-behind', .02, .4, .98, .76),
-         **{f'cave-{kind}': (f'cave-{kind}-wide', .04, .22, .96, .96) for kind in ('fire', 'ice', 'water', 'desert', 'forest', 'mountain')}, 'sea': ('deep/island', .04, .08, .98, .98)}  # the painting, and the piece of it that shows best what is special there (left, top, right, bottom), never the sky: the caverns lie deep below the ground
+# In the same scale as the main cavern: a dragon that lay in the front nest in there would be seen smaller than the ones before the opening by the same share everywhere.
+# The painting, where its middle is seen, its ground at the sill, how tall such a dragon is in it (shares of the painting), and the opening it is cut for (its `half` and `high` in src/data/hollow.js)
+SCALED = {'nests': ('nests-wide', .5, .80, .124, (124, 175)), 'play': ('cave-play-wide', .5, .80, .13, (114, 181)), 'pantry': ('cave-pantry-wide', .5, .71, .15, (91, 158)), 'nook': ('library-wide', .375, .745, .14, (74, 162)),
+          'cave-fire': ('cave-fire-wide', .5, .82, .136, (208, 270)), 'cave-ice': ('cave-ice-wide', .5, .82, .125, (236, 333)), 'cave-water': ('cave-water-wide', .5, .82, .128, (195, 283)),
+          'cave-desert': ('cave-desert-wide', .5, .82, .14, (194, 238)), 'cave-forest': ('cave-forest-wide', .5, .82, .124, (192, 354)), 'cave-mountain': ('cave-mountain-wide', .5, .82, .14, (214, 347))}
+STANDS, BEHIND = 140 * .82, .58  # units: a dragon before an opening (src/base/hollow/window.js); and how much smaller one is seen that lies in a nest some steps behind it
+SEEN = (1.4, 1.28)  # so much more than the opening is seen through it, across and down (vistaBehind in src/base/hollow/relief.js)
 
-# The garden has no painting of its own: its meadow, trees and things, put together as they stand there. Things: picture, middle, foot, height (shares of the view)
-GARDEN = (720, 430)
-BEYOND = [('garden/things/house-red', .68, .57, .36)]  # beyond the wall
-PLANTED = [('garden/things/bush-white', .15, .60, .20), ('garden/things/tree-blossom', .34, .66, .60), ('garden/things/flowers-yellow', .74, .66, .10), ('garden/things/bush-pink', .90, .70, .26),
-           ('garden/things/flowers-red', .30, .76, .11), ('garden/things/fountain-stone', .57, .84, .34), ('garden/things/flowers-purple', .38, .96, .14), ('garden/things/flowers-yellow', .80, .97, .13)]
+
+def scaled(name):
+    """-> the painting and the piece of it, shares: left, top, right, bottom"""
+    source, middle, ground, tall, (half, high) = SCALED[name]
+    whole, (wide, tops) = STANDS * BEHIND / tall, painting(source).size  # whole: units the painting is high
+    down, across = high * SEEN[1] / whole, 2 * half * SEEN[0] / whole * tops / wide
+    ground = max(ground, down)  # a high opening shows more of its floor, never what lies above the painting
+    return source, middle - across / 2, ground - down, middle + across / 2, ground
 
 
-def garden():
-    wide, high = GARDEN
-    made = Image.new('RGB', GARDEN, '#dfe8cf')
-    def lay(name, middle, foot, tall, pale=0):
-        one = Image.open(ART / f'{name}.webp').convert('RGBA')
-        one = one.resize((round(one.width * tall * high / one.height), round(tall * high)), Image.LANCZOS)
-        if pale: one = Image.composite(Image.blend(one, Image.new('RGBA', one.size, '#e9efd6'), pale), one, one.split()[3]); one.putalpha(Image.open(ART / f'{name}.webp').convert('RGBA').resize(one.size, Image.LANCZOS).split()[3])
-        made.paste(one, (round(middle * wide - one.width / 2), round(foot * high - one.height)), one)
-    lay('garden/trees-far', .30, .54, .50, .45)
-    lay('garden/trees-far', .86, .54, .50, .45)
-    lay('garden/trees', .5, .55, .54, .22)
-    for thing in BEYOND: lay(*thing, .12)
-    lawn = Image.open(ART / 'garden/lawn.webp').convert('RGBA')
-    lawn = lawn.crop((400, lawn.getbbox()[1], 1760, lawn.height)).resize((wide, round(high * .56)), Image.LANCZOS)
-    made.paste(lawn, (0, round(high * .44)), lawn)
-    for thing in PLANTED: lay(*thing)
-    return made
+FAR = .56     # of the view: how wide the island is seen from up here, far out at sea
+HIGHER = .36  # how far down in the view its horizon lies
+HAZE = .22    # and how much of the colour of that sky lies over it
+LINE, RIM = .2, .09  # shares of its painting: where the horizon is, and how soon it runs out into the sea round about
+
+
+def island():
+    """The island of the adventures as a small one on the horizon, in a sea of the colours of its own painting, with waves that grow towards us."""
+    whole, wide, high = painting('deep/island'), WIDE * 2, round(WIDE * 1.8); broad = round(wide * FAR); tall = round(whole.height * broad / whole.width)
+    one = np.asarray(whole.resize((broad, tall), Image.LANCZOS)).astype(np.float32); x, y = (wide - broad) // 2, round(HIGHER * high - LINE * tall); line = round(HIGHER * high)
+    side = one[:, -broad // 50:].mean(1); sky, sea = side[2:round(LINE * tall) - 3], side[round(LINE * tall) + 4:]  # its right edge is nothing but sky and water
+    rows = np.empty((high, 3), np.float32); down = np.arange(high - line) / (high - line)
+    top, foot = sky.mean(0), sea[-tall // 8:].mean(0); near = sea[:tall // 12].mean(0)
+    rows[:line] = top + (np.linspace(-9, 7, line)[:, None]); rows[line:] = near + (foot - near) * np.clip(down * 1.5, 0, 1)[:, None] ** .8 - 16 * np.clip(down - .55, 0, 1)[:, None]
+    made = np.repeat(rows[:, None], wide, 1)
+    warm = one[2:round(LINE * tall * .8), :broad // 20].mean((0, 1)); lean = np.clip(1 - np.arange(wide) / wide * 1.25, 0, 1)[None, :, None]  # the sun stands to the left: there sky and water are warm
+    glow = np.concatenate([np.linspace(.35, 1, line), np.clip(1 - np.arange(high - line) / (high - line) * 3.2, 0, 1) * .75])[:, None, None]; made = made + (warm - made) * lean * glow
+    waves, rng = Image.new('L', (wide, high), 0), np.random.default_rng(4); pen = ImageDraw.Draw(waves)
+    for _ in range(520):
+        far = rng.random() ** 1.7; at = line + 4 + far * (high - line); long = (5 + 74 * far) * rng.uniform(.5, 1.5); left = rng.uniform(-40, wide); bend = 1 + 2.4 * far
+        pen.line([(left + long * t, at + bend * np.sin(t * 6.3 + left)) for t in np.linspace(0, 1, 9)], fill=round(rng.uniform(16, 52)), width=1 + round(1.6 * far))
+    lit = np.asarray(waves.filter(ImageFilter.GaussianBlur(.7))).astype(np.float32)[..., None] / 255; made = made + (np.array([214, 236, 238]) - made) * lit
+    across, deep = np.minimum(np.arange(broad), np.arange(broad)[::-1]) / broad, np.minimum(np.arange(tall) / tall * 2, (tall - 1 - np.arange(tall)) / tall * 2.6)
+    soft = np.clip(across / RIM, 0, 1)[None] * np.clip(deep / RIM, 0, 1)[:, None]; soft = (soft * soft * (3 - 2 * soft))[..., None]
+    part = made[y:y + tall, x:x + broad]; made[y:y + tall, x:x + broad] = part + (one + ((top + warm) / 2 - one) * HAZE - part) * soft
+    return Image.fromarray(np.clip(made, 0, 255).astype(np.uint8))
 
 
 def painting(source):
     if not source.endswith('-wide'): return Image.open(source if Path(source).suffix else ART / f'{source}.webp').convert('RGB')
-    whole = Image.open(ART / f'deep/{source}-behind.webp').convert('RGBA')
-    whole.alpha_composite(Image.open(ART / f'deep/{source}-near.webp').convert('RGBA'))
+    whole, near = Image.open(ART / f'deep/{source}-behind.webp').convert('RGBA'), ART / f'deep/{source}-near.webp'
+    if near.exists(): whole.alpha_composite(Image.open(near).convert('RGBA'))
     return whole.convert('RGB')
 
 
 def view(name, source, left, top, right, bottom):
-    picture = garden() if name == 'garden' else painting(source)
-    wide = LARGE if source.endswith('-wide') else WIDE
+    picture = source if isinstance(source, Image.Image) else painting(source)
+    wide = LARGE if name.startswith('cave-') else WIDE
     piece = picture.crop([round(share * side) for share, side in zip((left, top, right, bottom), picture.size * 2)])
     piece = piece.resize((wide, round(piece.height * wide / piece.width)), Image.LANCZOS)
     piece = ImageEnhance.Brightness(piece).enhance(LIGHTER.get(name, 1))
@@ -59,6 +77,6 @@ def view(name, source, left, top, right, bottom):
 
 
 if __name__ == '__main__':
-    for said in sys.argv[1:] or [*VIEWS, 'garden']:
+    for said in sys.argv[1:] or [*SCALED, 'sea']:
         name, _, own = said.partition('=')
-        view(name, *([own, 0, 0, 1, 1] if own or name == 'garden' else VIEWS[name]))
+        view(name, *([own, 0, 0, 1, 1] if own else [island(), 0, 0, 1, 1] if name == 'sea' else scaled(name)))
