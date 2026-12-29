@@ -2,6 +2,7 @@
 import { START_FOOD } from '../care/food.js';
 import { validMaterials } from '../care/materials.js';
 import { treatsOf } from '../care/treats.js';
+import { GOODS } from '../data/market.js';
 import { cargoOf, missing } from '../errand/list.js';
 import { playGame } from '../games/games.js';
 import { openMarket } from '../market/market.js';
@@ -19,7 +20,8 @@ async function leg(id, { friend, grade }, more = {}) {
 /** On the cart lies what the child could sell. */
 async function cargo() {
     const [berry, treats, materials] = await Promise.all([load('food', START_FOOD), load('treats', null), load('materials', null)]);
-    return cargoOf({ ...treatsOf(treats), berry, ...validMaterials(materials) });
+    const have = { ...treatsOf(treats), berry, ...validMaterials(materials) };
+    return cargoOf(Object.fromEntries(Object.entries(have).filter(([id]) => !GOODS[id]?.home)));
 }
 const BY = {
     foot: (options) => leg(legOf(dayOf(Date.now()), options.grade), options),

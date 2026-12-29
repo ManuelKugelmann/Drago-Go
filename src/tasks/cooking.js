@@ -1,9 +1,11 @@
-// What is reckoned while a meal is cooked, for this grade: the answer is as many logs in the fire, or jugs in the pot, as the child lays there (src/errand/cook.js). Pure.
+// What is reckoned while a meal is cooked, for this grade: the answer is as many logs in the fire, jugs or vegetables in the pot, as the child lays there (src/errand/cook.js). Pure.
 import { FIRES, MOST_LAID, WATERS } from '../data/cooking.js';
+import { PIECE_GRAMS, WEIGHED_FROM } from '../data/errand.js';
+import { counted } from '../market/deals.js';
 import { integer, pick } from './chance.js';
 import { chapterOf } from './chapters.js';
 
-const PLUS = 'math:plus', TIMES = 'math:times';
+const PLUS = 'math:plus', TIMES = 'math:times', DIVIDE = 'math:divide';
 const fits = (many) => Number.isInteger(many) && many > 1 && many <= MOST_LAID;
 const minutes = (all) => { const hours = Math.floor(all / 60), rest = all % 60; return [hours && (hours === 1 ? '1\u00a0Stunde' : `${hours}\u00a0Stunden`), rest && `${rest}\u00a0Minuten`].filter(Boolean).join(' '); };
 /** The newest row this grade has come to. */
@@ -37,4 +39,18 @@ export function soupSum({ guests, random, ...about }) {
     if (row.each) { const each = pick(random, row.each.filter((one) => fits(one * few))); return named({ text: `${eat} Für jeden kommen ${each} Krüge in den Topf.`, many: each * few, how: `${few} · ${each} = ${each * few}`, chapter: row.chapter }, grade); }
     const index = pick(random, row.ml.flatMap(([each, jug], i) => (fits((each / jug) * few) ? [i] : []))), [each, jug] = row.ml[index], [much, spoon] = row.said?.[index] ?? [`${each} ml`, `${jug} ml`], times = each / jug;
     return named({ text: `${eat} Für jeden braucht es ${much} Wasser. Ein Krug fasst ${spoon}.`, many: times * few, how: `${much} : ${spoon} = ${times}${few === 1 ? '' : `, ${few} · ${times} = ${times * few}`}`, chapter: row.chapter }, grade);
+}
+
+/** What of the garden goes into the soup: `each` pieces of a good for every guest, from class 3 on as in a cook book. -> as fireSum(), many: pieces */
+export function greensSum({ good, guests, each, random, ...about }) {
+    const { grade, closed } = ready(about), all = guests * each, eat = guests === 1 ? 'Ein Drache isst mit.' : `Wir sind ${guests} Drachen.`, name = (many) => counted(good, many);
+    if (!closed || grade === 1) {
+        if (guests === 1) return named({ text: `In den Topf kommen ${name(1)} und dann noch ${all - 1}.`, many: all, how: `1 + ${all - 1} = ${all}`, chapter: PLUS }, grade);
+        return named({ text: `${eat} Jeder isst ${name(each)}.`, many: all, how: `${Array(guests).fill(each).join(' + ')} = ${all}`, chapter: PLUS }, grade);
+    }
+    const divides = grade > 2 && !closed.includes(DIVIDE), grams = PIECE_GRAMS[good], one = grams[(all + guests) % grams.length], much = one * each;
+    if (divides && grade >= WEIGHED_FROM) return named({ text: `${eat} Jeder bekommt ${much} g. ${name(1)} wiegt ${one} g.`, many: all, how: guests === 1 ? `${much} : ${one} = ${all}` : `${much} : ${one} = ${each}, ${guests} · ${each} = ${all}`, chapter: DIVIDE }, grade);
+    const others = [2, 3, 4, 5].filter((many) => many !== guests);
+    if (divides) { const table = pick(random, others); return named({ text: `Im Kochbuch steht: ${name(table * each)} für ${table} Drachen. ${eat}`, many: all, how: guests === 1 ? `${table * each} : ${table} = ${all}` : `${table * each} : ${table} = ${each}, ${guests} · ${each} = ${all}`, chapter: DIVIDE }, grade); }
+    return named({ text: `${eat} Jeder isst ${name(each)}.`, many: all, how: `${guests} · ${each} = ${all}`, chapter: TIMES }, grade);
 }

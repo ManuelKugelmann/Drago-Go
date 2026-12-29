@@ -3,7 +3,7 @@ import test from 'node:test';
 import { APPETITE } from '../src/data/errand.js';
 import { CATEGORIES } from '../src/data/dragons.js';
 import { STALLS } from '../src/data/market.js';
-import { AT_TABLE, bought, cargoOf, dinnerOf, dishOf, haveOf, isFruity, missing, planOf, purseFor, questionsOf, runsShort, shareOf, validList } from '../src/errand/list.js';
+import { AT_TABLE, bought, cargoOf, dinnerOf, dishOf, haveOf, isFruity, missing, planOf, potOf, purseFor, questionsOf, runsShort, shareOf, validList } from '../src/errand/list.js';
 import { fits } from '../src/tasks/entry.js';
 import { seeded } from './seeded.mjs';
 
@@ -90,6 +90,15 @@ test('a meal out of the basket never takes more than is there, and goes to those
         if (stock.food && eaters.some(({ food }) => food < 0.9)) assert.ok(rows.length, JSON.stringify([eaters, stock]));
     }
     assert.deepEqual(dinnerOf({ eaters: [{ id: 'a', category: 'ice', food: 0.2 }], stock: { food: 0, treats: {} } }), []);
+});
+
+test('what the garden gave is eaten before the berries, and goes into the pot', () => {
+    const eaters = ['ice', 'sky', 'forest'].map((category, i) => ({ id: `d${i}`, category, food: 0.1 * i })), stock = { food: 9, treats: { carrot: 2, potato: 6, nut: 2 } }, rows = dinnerOf({ eaters, stock });
+    assert.deepEqual(rows, [{ good: 'potato', eaters: ['d0', 'd1'], each: 3 }, { good: 'nut', eaters: ['d2'], each: 2 }]);
+    assert.equal(potOf(rows), rows[0]);
+    assert.equal(potOf([rows[1]]), null);
+    assert.equal(potOf([{ good: 'pumpkin', eaters: ['d0'], each: 1 }]), null, 'one piece is no sum');
+    assert.deepEqual(dinnerOf({ eaters: eaters.slice(0, 1), stock: { food: 0, treats: { bread: 1 } } }), [{ good: 'bread', eaters: ['d0'], each: 1 }]);
 });
 
 test('a meal of fruit and nuts alone can be a salad', () => {
