@@ -114,6 +114,21 @@ def planks(goal=None, upright=False):
     some = toned(part(load('adventure/bridge'), .02, .15, .95, .985), goal)
     return np.rot90(some).copy() if upright else some
 
+def weathered(picture, goal, seed):
+    """Wood that has stood in wind and rain: its paint (goal: rgb or None) is worn off along the grain and at the edges, where the grey wood looks through, and some moss sits below."""
+    high, wide = picture.shape[:2]; rnd = np.random.default_rng(seed); size = wide / 256
+    def soft(x, y): field = cv2.GaussianBlur(rnd.normal(size=(high, wide)).astype(np.float32), (0, 0), sigmaX=x * size, sigmaY=y * size); return field / field.std()
+    shine = picture[..., :3] @ LIGHT; wood = picture[..., :3] * .55 + shine[..., None] * np.float32((.98, .95, .88)) * .45
+    if goal is None: out = wood * .94
+    else:
+        edge = shine / max(np.percentile(shine[picture[..., 3] > .5], 92), .1) - 1
+        bare = np.clip((soft(9, 1.6) * .5 + soft(3, 1.2) * .5 + edge * 1.6 - .35) * 2.2, 0, .8)[..., None]; out = toned(picture, goal)[..., :3] * (1 - bare) + wood * bare
+    moss = np.clip((soft(5, 3) * .6 + soft(1.4, 1.4) * .5 - 1.9 + 1.5 * np.mgrid[:high, :wide][0] / high) * 1.6, 0, .6)[..., None]
+    return np.dstack([(out * (1 - moss) + np.float32((.50, .56, .28)) * (.45 + .9 * shine[..., None]) * moss).clip(0, 1), picture[..., 3]]).astype(np.float32)
+
+def old_board(i, goal=None, upright=False):
+    one = weathered(board(i), goal, 20 + i); return np.rot90(one).copy() if upright else one
+
 stone = lambda i, goal=None: toned(load(f'things/stone-{i % 6 + 1}'), goal)
 
 def rope(sheet, points, width=2.6, goal=calm('#d8c49a')):
@@ -234,11 +249,11 @@ def lilies(sheet, look, a, b):
         sheet.put(flower, x - 2, y + 2, wide=21, mirrored=i % 2 == 1)
 
 def bridge(sheet, look, a, b):
-    goal = None if look == 'wood' else calm(a, .72)
-    layer = Sheet(sheet.box, sheet.fine); rail = toned(load('sprites/fence'), goal)
-    layer.lay(rail, box_of(-64, -44, 70, -10), dim=.8)
-    layer.lay(np.concatenate([planks(goal, True)] * 2, 1), [(-66, -13), (68, -13), (72, 1), (-72, 1)])
-    layer.lay(board(1, goal), box_of(-73, 1, 73, 7), line=True, dim=.86); layer.lay(rail, box_of(-73, -33, 73, 5))
+    worn = lambda picture, seed: weathered(picture, None if look == 'wood' else calm(a, .6) * .84, seed)
+    layer = Sheet(sheet.box, sheet.fine); rail = worn(load('sprites/fence'), 1)
+    layer.lay(rail, box_of(-64, -44, 70, -10), dim=.74)
+    layer.lay(worn(np.concatenate([planks(None, True)] * 2, 1), 2), [(-66, -13), (68, -13), (72, 1), (-72, 1)])
+    layer.lay(worn(board(1), 3), box_of(-73, 1, 73, 7), line=True, dim=.8); layer.lay(rail, box_of(-73, -33, 73, 5))
     layer.arched(73, 24); sheet.over(layer.pre)
 
 class Eye:
@@ -329,13 +344,13 @@ def path(sheet, look, a, b):
         sheet.put(toned(load('encounter/stone-flat'), calm('#a7a9a4') if look == 'stone' else calm('#d3bf98')), x, y + 9, wide=36 - i % 3 * 3, high=16, mirrored=i % 2 == 1)
 
 def bench(sheet, look, a, b):
-    goal = None if look == 'wood' else calm(a, .62)
-    post = lambda x0, x1, y0, y1, dim: sheet.lay(board(2, goal, True), box_of(x0, y0, x1, y1), line=True, dim=dim)
+    goal = None if look == 'wood' else calm(a, .5) * .9
+    post = lambda x0, x1, y0, y1, dim: sheet.lay(old_board(2, goal, True), box_of(x0, y0, x1, y1), line=True, dim=dim)
     for x in (-45, 39): post(x, x + 6, -66, -2, .78)
-    for i, y in enumerate((-64, -50)): sheet.lay(board(i, goal), box_of(-52, y, 52, y + 11), line=True)
-    seat = [(-48, -33), (48, -33), (54, -24), (-54, -24)]; sheet.lay(np.concatenate([board(1, goal), board(3, goal)]), seat, line=True)
+    for i, y in enumerate((-64, -50)): sheet.lay(old_board(i, goal), box_of(-52, y, 52, y + 11), line=True)
+    seat = [(-48, -33), (48, -33), (54, -24), (-54, -24)]; sheet.lay(np.concatenate([old_board(1, goal), old_board(3, goal)]), seat, line=True)
     for x in (-50, 43): post(x, x + 7, -21, 4, .92)
-    sheet.lay(board(0, goal), box_of(-54, -24, 54, -19), line=True, dim=.82)
+    sheet.lay(old_board(0, goal), box_of(-54, -24, 54, -19), line=True, dim=.82)
 
 def arch(sheet, look, a, b):
     gate = load('things/gate'); high, wide = gate.shape[:2]; ys, xs = np.mgrid[:high, :wide] / np.array((high, wide)).reshape(2, 1, 1)
@@ -346,13 +361,13 @@ def arch(sheet, look, a, b):
     sheet.put(toned(gate, calm({'red': '#cf5a6c', 'yellow': '#e8c258', 'white': '#f4efe4'}[look], .95), blossom), 0, 6, wide=122, high=122)
 
 def ladder(sheet, look, a, b):
-    goal = {'wood': None, 'rope': calm('#d9c49a'), 'red': calm(a, .72)}[look]
+    goal = {'wood': None, 'rope': calm('#d9c49a'), 'red': calm(a, .6) * .84}[look]
     if look == 'rope':
         for i in range(8): sheet.lay(board(i, goal), box_of(-14, -17 - i * 15, 14, -12 - i * 15), line=True)
         for x in (-11, 11): rope(sheet, [(x, -130), (x, 3)])
         return
-    for x in (-15, 9): sheet.lay(board(2, goal, True), box_of(x, -130, x + 6, 4), line=True, dim=.9)
-    for i in range(8): sheet.lay(board(i, goal), box_of(-15, -18 - i * 15, 15, -12 - i * 15), line=True)
+    for x in (-15, 9): sheet.lay(old_board(2, goal, True), box_of(x, -130, x + 6, 4), line=True, dim=.9)
+    for i in range(8): sheet.lay(old_board(i, goal), box_of(-15, -18 - i * 15, 15, -12 - i * 15), line=True)
 
 def house(sheet, look, a, b):
     sheet.lay(planks(calm('#cfae82'), True), box_of(-50, -70, 50, -4))
@@ -410,8 +425,8 @@ def beds(sheet, look, a, b):
         else: sheet.lay(board(0) if look == 'wood' else toned(weave, goal), box_of(-94, y + 3, 94, y + 14), line=True)
 
 def fence(sheet, look, a, b):
-    one = toned(load('sprites/fence'), {'wood': None, 'white': calm('#e9e4d8'), 'green': calm('#7fa678', .8)}[look])
-    for x in (48, -48): sheet.put(one, x, 4, wide=114, high=50)
+    goal = {'wood': None, 'white': calm('#e9e4d8'), 'green': calm('#7fa678', .7) * .9}[look]
+    for seed, x in enumerate((48, -48)): sheet.put(weathered(load('sprites/fence'), goal, 5 + seed), x, 4, wide=114, high=50)
 
 def basket(sheet, look, a, b): in_basket(sheet, 0, 5, 60, None if look == 'wicker' else calm(a, .66) * .78)
 
