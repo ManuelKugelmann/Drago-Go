@@ -1,10 +1,11 @@
-// "Wer spielt?": the players on this device, as wooden signs on a wall. Tap a name to play with their dragons; a new player types a name or
+// "Wer spielt?": the players on this device, each with a shelf on a wall where their dragons stand, over a wooden sign with the name. Tap one to play with those dragons; a new player types a name or
 // picks one of a few proposals, and the one who is playing can take another name. Nothing leaves the phone.
 import './players.css';
 import { NAME_LETTERS } from '../data/players.js';
 import { canAdd, canRemove, currentName, isTaken, proposeNames, tidyName } from './players-value.js';
 import { getPlayers, removeOther, renameMe, startNewPlayer, switchTo } from './players.js';
 import { openAsking, wall } from './asking.js';
+import { playerShelf } from './shelf.js';
 import { woodenSign } from './sign.js';
 
 const PROPOSALS = 5; // with the sign for other names they fill three rows
@@ -34,11 +35,13 @@ export function askPlayer({ onlyName = false, scene = openAsking() } = {}) {
                 world: WALL + FOOT(['rename', 'Name ändern'], ...(players.list.length > 1 ? [['remove', 'Entfernen']] : [])),
             });
             for (const player of players.list) {
-                const sign = woodenSign(player.name, { player: player.id }, { className: 'players-entry' });
-                sign.setAttribute('aria-pressed', String(player.id === players.current));
-                signs.append(sign);
+                const shelf = playerShelf(player.name, { player: player.id }, player.id);
+                shelf.setAttribute('aria-pressed', String(player.id === players.current));
+                signs.append(shelf);
             }
-            if (canAdd(players)) signs.append(woodenSign('Neuer Spieler', { go: 'new' }, { className: 'players-new', quiet: true }));
+            if (canAdd(players)) signs.append(playerShelf('Neuer Spieler', { go: 'new' }));
+            signs.classList.add('name-shelves');
+            signs.style.setProperty('--rows', Math.max(2, Math.ceil(signs.children.length / 2)));
         }
 
         const take = (name) => {
@@ -77,7 +80,9 @@ export function askPlayer({ onlyName = false, scene = openAsking() } = {}) {
         // Taking a player off the device: pick who, then say yes once more. The one who is playing cannot go.
         function showRemovable() {
             const { signs } = show({ title: 'Wer spielt nicht mehr mit?', hint: 'Du selbst bleibst hier.', back: showList, world: WALL });
-            for (const player of players.list) if (canRemove(players, player.id)) signs.append(woodenSign(player.name, { remove: player.id }, { className: 'players-entry' }));
+            for (const player of players.list) if (canRemove(players, player.id)) signs.append(playerShelf(player.name, { remove: player.id }, player.id));
+            signs.classList.add('name-shelves');
+            signs.style.setProperty('--rows', Math.max(2, Math.ceil(signs.children.length / 2)));
         }
 
         function askRemove(id) {

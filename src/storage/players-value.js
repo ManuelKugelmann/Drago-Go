@@ -65,6 +65,12 @@ export function choosePlayer(players, id) {
     return players.list.some((p) => p.id === id) ? { ...players, current: id } : players;
 }
 
+/** Which dragons of a player stand on their shelf: the most grown ones, who came first before who came later, the greatest in the middle. sizes: { [id]: 0..1 } */
+export function onShelf(friends, sizes, most = 3) {
+    const [first, second, ...others] = [...friends].sort((a, b) => (sizes[b.id] ?? 0) - (sizes[a.id] ?? 0) || (a.since ?? 0) - (b.since ?? 0)).slice(0, most);
+    return [second, first, ...others].filter(Boolean);
+}
+
 /** Whether this player can be taken off the device: somebody else, never the one who is playing. */
 export function canRemove(players, id) {
     return id !== players.current && players.list.some((p) => p.id === id);

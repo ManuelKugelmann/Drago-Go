@@ -33,8 +33,8 @@ export const getPlayers = () => players;
 /** A line with '{name}' in it, said to the one who is playing. */
 export const sayTo = (line) => addressed(line, players);
 
-/** Part of the name of the current player's save; read once when the save is opened. */
-export const currentSaveSuffix = () => saveSuffix(players.current);
+/** The name of a player's save; without one that of who is playing (read once when the save is opened). */
+export const saveName = (id = players.current) => `drago-go:${import.meta.env.BASE_URL}${saveSuffix(id)}`;
 
 /** Makes this player the one playing and starts the game again with their save. */
 export function switchTo(id) {
@@ -51,7 +51,7 @@ export function switchTo(id) {
 export function removeOther(id) {
     if (!canRemove(players, id)) return Promise.resolve(false);
     return new Promise((resolve) => {
-        const request = indexedDB.deleteDatabase(`drago-go:${import.meta.env.BASE_URL}${saveSuffix(id)}`);
+        const request = indexedDB.deleteDatabase(saveName(id));
         request.onsuccess = () => {
             players = removePlayer(players, id);
             write(players);

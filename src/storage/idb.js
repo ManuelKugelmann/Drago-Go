@@ -1,10 +1,10 @@
-import { currentSaveSuffix } from './players.js';
+import { saveName } from './players.js';
 
 // IndexedDB as a backend for createStore: one database per deployment, one object store, string values.
 // Release, dev and branch previews share one origin, and IndexedDB is per origin:
 // the deploy path goes into the name so a preview never touches the release player's data.
 // Each player on the device has a database of their own; the first keeps the one from before there were players.
-const DB_NAME = `drago-go:${import.meta.env.BASE_URL}${currentSaveSuffix()}`;
+const DB_NAME = saveName();
 const STORE_NAME = 'keyval';
 
 let opening;
@@ -28,6 +28,24 @@ async function run(mode, work) {
         transaction.oncomplete = () => resolve(request.result);
         transaction.onerror = () => reject(transaction.error);
         transaction.onabort = () => reject(transaction.error);
+    });
+}
+
+/** Reads something in the save of any player of this device, next to the one that is open. -> the values, null for what is not there; a save that does not exist is not made by that. */
+export function peek(id, keys) {
+    const nothing = keys.map(() => null);
+    return new Promise((resolve) => {
+        const request = indexedDB.open(saveName(id));
+        request.onupgradeneeded = () => request.transaction.abort();
+        request.onerror = (event) => { event.preventDefault(); resolve(nothing); };
+        request.onsuccess = () => {
+            const db = request.result, close = (values) => { db.close(); resolve(values); };
+            try {
+                const store = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME), asked = keys.map((key) => store.get(key));
+                store.transaction.oncomplete = () => close(asked.map(({ result }) => { try { return JSON.parse(result) ?? null; } catch { return null; } }));
+                store.transaction.onerror = store.transaction.onabort = () => close(nothing);
+            } catch { close(nothing); }
+        };
     });
 }
 

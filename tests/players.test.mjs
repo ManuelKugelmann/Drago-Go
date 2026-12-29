@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FIRST_PLAYER, addPlayer, addressed, canAdd, canRemove, choosePlayer, removePlayer, currentName, hasChosenName, isTaken, playersFrom, proposeNames, renameCurrent, saveSuffix, tidyName } from '../src/storage/players-value.js';
+import { FIRST_PLAYER, addPlayer, addressed, canAdd, canRemove, choosePlayer, removePlayer, currentName, hasChosenName, isTaken, onShelf, playersFrom, proposeNames, renameCurrent, saveSuffix, tidyName } from '../src/storage/players-value.js';
 import { MAX_PLAYERS, NAME_LETTERS, PLAYER_ADJECTIVES, PLAYER_ANIMALS } from '../src/data/players.js';
 
 function seeded(seed) {
@@ -93,4 +93,13 @@ test('players: a new name keeps the player and the save; two of the same name ar
     assert.deepEqual(playersFrom(JSON.parse(JSON.stringify(renamed)), 'x'), renamed, 'and it is read back like that');
     assert.ok(isTaken(two, 'flinker fuchs') && isTaken(two, 'MIA'));
     assert.ok(!isTaken(two, 'mia', 'b'), 'one may keep the own name');
+});
+
+test('on the shelf of a player stand the most grown dragons, the greatest in the middle', () => {
+    const friends = ['a', 'b', 'c', 'd'].map((id, since) => ({ id, since })), ids = (sizes, most) => onShelf(friends, sizes, most).map(({ id }) => id).join('');
+    assert.equal(ids({ d: 0.9, b: 0.5 }), 'bda');
+    assert.equal(ids({}), 'bac', 'as old as each other: who came first');
+    assert.equal(ids({ c: 1 }, 1), 'c');
+    assert.deepEqual(onShelf([], {}), []);
+    assert.equal(friends.map(({ id }) => id).join(''), 'abcd', 'the list itself stays as it is');
 });
