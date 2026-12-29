@@ -27,13 +27,13 @@ export const COUNTED = ['Äpfel', 'Birnen', 'Nüsse', 'Beeren', 'Pilze', 'Kirsch
 /** What a pattern repeats, by class; each letter becomes one of three shapes. */
 export const UNITS = [{ from: 0, unit: 'ab' }, { from: 0, unit: 'aab' }, { from: 0, unit: 'abb' }, { from: 1, unit: 'abc' }, { from: 2, unit: 'aabb' }, { from: 2, unit: 'abcb' }, { from: 2, unit: 'aabc' }];
 
-/** Shapes that can be folded so that both halves fit, how often, and why. */
+/** Shapes that can be folded so that both halves fit; turns: the lines, in degrees from the upright one; why there are so many. */
 export const FOLDS = [
-    { name: 'square', many: 4, why: 'Längs und quer sind es 2, von Ecke zu Ecke noch 2: 2 + 2 = 4.' },
-    { name: 'rectangle', many: 2, why: 'Längs und quer: Das sind 2. Von Ecke zu Ecke gefaltet passen die Hälften nicht aufeinander.' },
-    { name: 'triangle', many: 3, why: 'Von jeder Ecke zur Mitte der Seite gegenüber: Das sind 3.' },
-    { name: 'hexagon', many: 6, why: '3 gehen durch die Ecken und 3 durch die Mitten der Seiten: 3 + 3 = 6.' },
-    { name: 'star', many: 5, why: 'Durch jede der 5 Zacken geht eine: Das sind 5.' },
-    { name: 'arrow', many: 1, why: 'Nur längs durch die Spitze gefaltet passen beide Hälften aufeinander: Das ist 1.' },
-    { name: 'heart', many: 1, why: 'Nur von oben nach unten gefaltet passen beide Hälften aufeinander: Das ist 1.' },
+    { name: 'square', turns: [0, 45, 90, 135], why: 'Längs und quer sind es 2, von Ecke zu Ecke noch 2: 2 + 2 = 4.' },
+    { name: 'rectangle', turns: [0, 90], why: 'Längs und quer: Das sind 2. Von Ecke zu Ecke gefaltet passen die Hälften nicht aufeinander.' },
+    { name: 'triangle', turns: [0, 60, 120], why: 'Von jeder Ecke zur Mitte der Seite gegenüber: Das sind 3.' },
+    { name: 'hexagon', turns: [0, 30, 60, 90, 120, 150], why: '3 gehen durch die Ecken und 3 durch die Mitten der Seiten: 3 + 3 = 6.' },
+    { name: 'star', turns: [0, 36, 72, 108, 144], why: 'Durch jede der 5 Zacken geht eine: Das sind 5.' },
+    { name: 'arrow', turns: [90], why: 'Nur längs durch die Spitze gefaltet passen beide Hälften aufeinander: Das ist 1.' },
+    { name: 'heart', turns: [0], why: 'Nur von oben nach unten gefaltet passen beide Hälften aufeinander: Das ist 1.' },
 ];

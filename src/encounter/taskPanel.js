@@ -61,7 +61,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
         });
     }
     /** What the question is about, below its words: a painted thing, or something drawn. */
-    const showSeen = () => question.append(...(task.picture ? [pictureOf(task.picture)] : []), ...(task.seen ? [seenOf(task.seen)] : []));
+    const showSeen = (solved) => question.append(...(task.picture ? [pictureOf(task.picture)] : []), ...(task.seen ? [seenOf(task.seen, solved)] : []));
     // numbers from a keyboard; Enter on a button is that button's own
     const typed = (event) => {
         if (node.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -84,7 +84,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             [written, locked, solved] = [task.entry && blank(task.entry), false, false];
             const isChoice = !task.entry;
             question.textContent = questionText(task);
-            showSeen();
+            showSeen(false);
             node.classList.remove('encounter-explained');
             $('.encounter-on').hidden = true;
             // big type only for a short sum; a sentence to read is set smaller, a long one smaller still
@@ -139,7 +139,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             why.textContent = whyText(task);
             question.textContent = answeredText(task);
             question.classList.toggle('wordy', question.textContent.length > 36);
-            showSeen();
+            showSeen(true);
             question.append(why);
             if (task.figure) question.append(figureOf(task.figure));
             node.classList.add('encounter-explained');

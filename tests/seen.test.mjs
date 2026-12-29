@@ -91,6 +91,16 @@ test('numbers are typed, names are picked', () => {
     }
 });
 
+test('with the answer the drawing shows it: the next shape, both sides of the mirror, the lines to fold at', () => {
+    const random = seeded(6), solved = (kind, row) => { const task = MATHS_GENERATORS[kind](random, row); return { ...task, svg: drawnSeen(task.seen, true) }; };
+    for (let n = 0; n < 300; n++) {
+        const { svg, answer } = solved('patterns', { from: 2, max: 100 });
+        assert.equal({ round: 'Kreis', three: 'Dreieck', four: 'Quadrat' }[/class="solved"><\w+ class="(\w+)"/.exec(svg)[1]], answer);
+        const { svg: seen, answer: many, question } = solved('mirrors', { from: 3, max: 1000 });
+        assert.equal(question.includes('Kästchen') ? count(seen, 'class="four') : count(/class="fold" d="([^"]+)"/.exec(seen)[1], 'M'), Number(many), question);
+    }
+});
+
 test('no shape is offered a name that is true of it as well', () => {
     const also = { Quadrat: ['Rechteck', 'Viereck'], Rechteck: ['Viereck'], Würfel: ['Quader'] };
     for (const { forms: [right, ...wrong] } of SHAPES) assert.ok(!wrong.some((one) => also[right]?.includes(one)), right);

@@ -41,7 +41,7 @@ function piecesOf(chapter, grade) {
     const examples = examplesOf(() => newTask({ grade, random: Math.random, closed: closed(), only: drawable(chapter), shown: () => true })).map(({ text, answer, why, figure, picture, seen }) => {
         const piece = element('div', 'lessons-example'), sum = element('p', '', text);
         if (answer) sum.append(' ', element('b', '', answer));
-        piece.append(...(picture ? [pictureOf(picture)] : []), ...(seen ? [seenOf(seen)] : []), sum, element('small', '', why), ...(figure ? [figureOf(figure)] : []));
+        piece.append(...(picture ? [pictureOf(picture)] : []), ...(seen ? [seenOf(seen, true)] : []), sum, element('small', '', why), ...(figure ? [figureOf(figure)] : []));
         return piece;
     });
     return [...steps, element('h4', '', 'Zum Beispiel'), ...examples];

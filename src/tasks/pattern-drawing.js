@@ -1,4 +1,5 @@
 // Draws tally lists, bar charts, rows of shapes and what stands at a mirror (maths-patterns.js says what), as SVG text. Pure. Each returns [wide, high, inside] like the others in seen-drawing.js.
+// `solved`: how it is seen with the answer, when it is explained: the next shape, the picture in the mirror, the lines to fold at.
 import { EDGE, at, path, text } from './ink.js';
 
 const NAMES = 62, ROW = 25, HIGH = 17; // px: room for the words before the strokes, from row to row, how high a stroke is
@@ -26,16 +27,16 @@ const PIECES = {
     triangle: (x, y) => path(`M${x} ${y - R}L${x + R + 1} ${y + R}H${x - R - 1}Z`, 'three'),
     square: (x, y) => path(`M${x - R} ${y - R}h${2 * R}v${2 * R}h${-2 * R}Z`, 'four'),
 };
-export function drawRow({ shapes }) {
+export function drawRow({ shapes, next, solved }) {
     const place = (n) => EDGE + R + 2 + n * PITCH, y = R + EDGE + 2;
-    return [place(shapes.length) + R + EDGE, 2 * y, shapes.map((name, n) => PIECES[name](place(n), y)).join('') + text(place(shapes.length), y + 7, '?', 'next')];
+    return [place(shapes.length) + R + EDGE, 2 * y, shapes.map((name, n) => PIECES[name](place(n), y)).join('') + (solved ? `<g class="solved">${PIECES[next](place(shapes.length), y)}</g>` : text(place(shapes.length), y + 7, '?', 'next'))];
 }
 
 const BOX = 19;
-export function drawHalf({ wide }) {
-    const middle = EDGE + 3 * BOX, box = (row, n) => `M${middle - (n + 1) * BOX} ${EDGE + 6 + row * BOX}h${BOX}v${BOX}h${-BOX}Z`, end = EDGE + 12 + wide.length * BOX;
-    const free = wide.map((_, row) => [0, 1, 2].map((n) => `M${middle + n * BOX} ${EDGE + 6 + row * BOX}h${BOX}v${BOX}h${-BOX}Z`).join('')).join('');
-    return [2 * middle, end + EDGE, path(free, 'mark') + wide.flatMap((many, row) => Array.from({ length: many }, (_, n) => path(box(row, n), 'four'))).join('') + path(`M${middle} ${EDGE}V${end}`, 'mirror')];
+export function drawHalf({ wide, solved }) {
+    const middle = EDGE + 3 * BOX, end = EDGE + 12 + wide.length * BOX, box = (row, n) => `M${middle + n * BOX} ${EDGE + 6 + row * BOX}h${BOX}v${BOX}h${-BOX}Z`;
+    const squares = (at, name) => wide.flatMap((many, row) => Array.from({ length: many }, (_, n) => path(box(row, at(n)), name))).join('');
+    return [2 * middle, end + EDGE, path(wide.map((_, row) => [0, 1, 2].map((n) => box(row, n)).join('')).join(''), 'mark') + squares((n) => -1 - n, 'four') + (solved ? squares((n) => n, 'four solved') : '') + path(`M${middle} ${EDGE}V${end}`, 'mirror')];
 }
 
 const WIDE = 120, TALL = 100;
@@ -45,4 +46,8 @@ const FORMS = {
     square: 'M24 14h72v72h-72Z', rectangle: 'M12 26h96v48h-96Z', triangle: outline(round(3, 50).map(([x, y]) => [x, y + 10])), hexagon: outline(round(6, 46)), star: outline(round(5, 48, 20)),
     arrow: 'M12 38h54v-22l42 34l-42 34v-22h-54Z', heart: 'M60 92C10 58 8 12 36 10C50 9 58 20 60 30C62 20 70 9 84 10C112 12 110 58 60 92Z',
 };
-export const drawFold = ({ name }) => [WIDE, TALL, path(FORMS[name], 'shape')];
+const MIDDLE = { triangle: TALL / 2 + 10 };
+export function drawFold({ name, turns, solved }) {
+    const lines = turns.map((turn, _, all, angle = (turn * Math.PI) / 180, [x, y] = [58 * Math.sin(angle), 58 * Math.cos(angle)], middle = MIDDLE[name] ?? TALL / 2) => `M${at(WIDE / 2 - x)} ${at(middle + y)}L${at(WIDE / 2 + x)} ${at(middle - y)}`).join('');
+    return [WIDE, TALL, path(FORMS[name], 'shape') + (solved ? path(lines, 'fold') : '')];
+}

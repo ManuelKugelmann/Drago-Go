@@ -72,8 +72,8 @@ function drawShape({ name, turn }) {
 const drawCorners = ({ points }) => [WIDE, HIGH, path(outline(middled(points.map(([x, y]) => [x * 52, y * 42]))), 'shape')];
 
 const DRAW = { dots: drawDots, blocks: drawBlocks, scale: drawScale, dial: drawDial, shape: drawShape, corners: drawCorners, tally: drawTally, bars: drawBars, row: drawRow, half: drawHalf, fold: drawFold };
-/** -> it as SVG text; its height on the page comes from `--high`, what it would take in its own size */
-export function drawnSeen(seen) {
-    const [wide, high, inside] = DRAW[seen.kind](seen);
+/** solved: as it is seen with the answer (pattern-drawing.js). -> it as SVG text; its height on the page comes from `--high`, what it would take in its own size */
+export function drawnSeen(seen, solved = false) {
+    const [wide, high, inside] = DRAW[seen.kind]({ ...seen, solved });
     return `<svg class="figure seen" style="--high:${Math.round(high * (wide > 200 ? 1.15 : 1))}px" viewBox="0 0 ${at(wide)} ${at(high)}" aria-hidden="true">${inside}</svg>`;
 }

@@ -27,7 +27,7 @@ let recent = []; // the last questions at any piece, so none comes twice in a ro
 let counts = [];
 
 /** What the question is about, painted or drawn: it stays in sight until the next question. */
-const seenIn = ({ task }) => (task?.picture ? [pictureOf(task.picture)] : task?.seen ? [seenOf(task.seen)] : []);
+const seenIn = ({ task }, solved = false) => (task?.picture ? [pictureOf(task.picture)] : task?.seen ? [seenOf(task.seen, solved)] : []);
 
 /** A question of a place whose answer is a number: it is written like that of a task. */
 function asWritten({ text, answers, right, entry, how, signs = null, chapter = null }) {
@@ -170,7 +170,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     /** How it is worked out; with its drawing (tasks/figures.js) where there is room for it over the dragon, or in the place of the pebbles. -> is it drawn */
     function explain(words, one) {
         const why = element('span', 'after why', words), figure = one.task?.figure;
-        question.replaceChildren(why, ...seenIn(one));
+        question.replaceChildren(why, ...seenIn(one, true));
         question.classList.add('answered');
         const high = node.offsetHeight;
         if (figure) why.append(figureOf(figure));

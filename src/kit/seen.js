@@ -5,10 +5,11 @@ import './seen.css';
 import { coinThing } from '../games/coins.js';
 import { drawnSeen } from '../tasks/seen-drawing.js';
 
-export function seenOf(seen) {
+/** solved: it is explained, or an example with its answer. */
+export function seenOf(seen, solved = false) {
     const node = document.createElement('span');
     node.className = 'seen-place';
-    if (seen.kind !== 'money') { node.innerHTML = drawnSeen(seen); return node; }
+    if (seen.kind !== 'money') { node.innerHTML = drawnSeen(seen, solved); return node; }
     node.classList.add('seen-money');
     node.style.setProperty('--many', seen.pieces.length);
     node.append(...seen.pieces.map((cents) => {
