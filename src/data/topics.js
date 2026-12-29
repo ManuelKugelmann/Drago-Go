@@ -5,7 +5,7 @@
 //   larger numbers for the kinds from below     -> MATHS_RANGES, by the grade in which they come
 //   new items inside a kind from below          -> NEW_ITEMS; only kinds listed here are asked about.
 //     Vocabulary is not listed: a child cannot say whether it "had" a hundred words.
-// NOT_ASKED: word lists that start in a grade are no topic for the same reason; they are asked from the start.
+// NOT_ASKED: word lists that start in a grade are no topic for the same reason; they are asked from the start. So are short sentences about a picture: reading what is known.
 export const KIND_NAMES = {
     // maths
     numberPairs: 'verliebte Zahlen',
@@ -157,6 +157,7 @@ export const KIND_NAMES = {
     colourDay: 'Farben und Tage auf Englisch',
     numberWord: 'Zahlen auf Englisch',
     englishPicture: 'englische Wörter zu Bildern',
+    englishSentence: 'englische Sätze zu Bildern',
     phrase: 'kurze englische Sätze',
     moreWords: 'mehr englische Wörter',
     grammar: 'englische Grammatik',
@@ -169,6 +170,7 @@ export const KIND_NAMES = {
     italianColourDay: 'Farben und Tage auf Italienisch',
     italianNumber: 'Zahlen auf Italienisch',
     italianPicture: 'italienische Wörter zu Bildern',
+    italianSentence: 'italienische Sätze zu Bildern',
     italianPhrase: 'kurze italienische Sätze',
     italianArticle: 'italienische Artikel',
     italianPlural: 'die italienische Mehrzahl',
@@ -176,7 +178,7 @@ export const KIND_NAMES = {
     italianGrammar: 'italienische Grammatik',
 };
 
-export const NOT_ASKED = ['moreWords', 'upperWords'];
+export const NOT_ASKED = ['moreWords', 'upperWords', 'englishSentence'];
 
 export const MATHS_RANGES = {
     1: 'Plus und Minus bis 20',

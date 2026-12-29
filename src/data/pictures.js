@@ -150,3 +150,68 @@ const abroad = (at) => ABROAD.filter((row) => row[at] !== '-').map((row) => {
     return { picture, word: row[at], forms: [row[at]], german, group, beside, ...(row[0] === german ? {} : { from: 4 }) };
 });
 export const PICTURES_ENGLISH = abroad(1), PICTURES_ITALIAN = abroad(2);
+
+// The sentences once more in English and Italian: the word | the sentence | what is true | two that are not. Each says the same as the German one, which helps after the first miss.
+const sentencesAbroad = (rows) => rows.split('\n').map((row) => {
+    const [thing, text, forms] = row.trim().split(' | '), { picture } = PICTURES.find(({ word }) => word === thing), german = PICTURE_SENTENCES.find((one) => one.picture === picture);
+    return { picture, text, forms: forms.split(' '), open: german.text, german: german.text.replace('___', german.forms[0]) };
+});
+export const SENTENCES_ENGLISH = sentencesAbroad(`Apfel | The apple is ___. | red blue black
+    Zitrone | The lemon is ___. | yellow blue red
+    Birne | The pear is ___. | green red blue
+    Karotte | The carrot is ___. | orange blue white
+    Kürbis | The pumpkin is ___. | orange blue purple
+    Brot | The bread is ___. | brown blue green
+    Saft | The juice is ___. | red blue green
+    Milch | The milk is ___. | white red green
+    Fahne | The flag is ___. | blue red yellow
+    Brücke | The bridge is ___. | red blue green
+    Kirschen | There are ___ cherries. | two three four
+    Ball | The ball is ___. | round square long
+    Rad | The wheel is ___. | round square soft
+    Teddy | The teddy is ___. | sitting standing running
+    Glocke | The bell is ___. | hanging sitting sleeping
+    Laterne | The lantern is ___. | shining singing sleeping
+    Haus | The roof is ___. | red blue green
+    Brunnen | The well has a ___. | roof bed leg
+    Pfanne | The pan has a ___. | handle beard hat
+    Baum | The tree has many ___. | leaves feathers shoes
+    Käse | There are ___ in the cheese. | holes candles shoes
+    Eimer | There is ___ in the bucket. | water sand bread
+    Topf | There is ___ in the pot. | soup sand ice
+    Karte | There is a ___ on the map. | cross lion shoe
+    Nest | The nest is ___. | empty full red
+    Korb | The basket is ___. | empty full wet
+    Buch | The book is ___. | closed open wet
+    Tasche | The bag is ___. | closed open blue
+    Leiter | The ladder is made of ___. | wood glass paper
+    Bank | The bench is made of ___. | wood stone ice
+    Zaun | The fence is made of ___. | wood glass stone
+    Feuer | The fire is ___. | hot cold wet
+    Eis | The ice is ___. | cold hot soft`);
+export const SENTENCES_ITALIAN = sentencesAbroad(`Apfel | La mela è ___. | rossa blu nera
+    Zitrone | Il limone è ___. | giallo blu rosso
+    Birne | La pera è ___. | verde rossa blu
+    Karotte | La carota è ___. | arancione blu bianca
+    Kürbis | La zucca è ___. | arancione blu viola
+    Brot | Il pane è ___. | marrone blu verde
+    Saft | Il succo è ___. | rosso blu verde
+    Milch | Il latte è ___. | bianco rosso verde
+    Brücke | Il ponte è ___. | rosso blu verde
+    Kirschen | Ci sono ___ ciliegie. | due tre quattro
+    Ball | La palla è ___. | rotonda quadrata lunga
+    Rad | La ruota è ___. | rotonda quadrata morbida
+    Haus | Il tetto è ___. | rosso blu verde
+    Brunnen | Il pozzo ha un ___. | tetto letto piede
+    Baum | L’albero ha molte ___. | foglie piume scarpe
+    Käse | Nel formaggio ci sono ___. | buchi candele capelli
+    Eimer | Nel secchio c’è ___. | acqua sabbia pane
+    Nest | Il nido è ___. | vuoto pieno rosso
+    Korb | Il cesto è ___. | vuoto pieno bagnato
+    Buch | Il libro è ___. | chiuso aperto bagnato
+    Tasche | La borsa è ___. | chiusa aperta blu
+    Leiter | La scala è di ___. | legno vetro carta
+    Bank | La panchina è di ___. | legno pietra ghiaccio
+    Zaun | Il recinto è di ___. | legno vetro pietra
+    Feuer | Il fuoco è ___. | caldo freddo bagnato
+    Eis | Il ghiaccio è ___. | freddo caldo morbido`);

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { PICTURES, PICTURES_ENGLISH, PICTURES_ITALIAN, PICTURE_SENTENCES } from '../src/data/pictures.js';
+import { PICTURES, PICTURES_ENGLISH, PICTURES_ITALIAN, PICTURE_SENTENCES, SENTENCES_ENGLISH, SENTENCES_ITALIAN } from '../src/data/pictures.js';
 import { picturesFor } from '../src/tasks/language.js';
 import { newTask, taskKey } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
@@ -75,6 +75,20 @@ test('English and Italian: a word of its own for every picture, with what it mea
             seen[draw % 2].add(task.answer);
         }
         assert.deepEqual(seen.map(({ size }) => size), [list.filter(({ from }) => !from).length, list.length]);
+    }
+});
+
+test('English and Italian sentences: the German one with its gap helps, the whole one comes after a miss', () => {
+    for (const [subject, kind, list] of [['english', 'englishSentence', SENTENCES_ENGLISH], ['italian', 'italianSentence', SENTENCES_ITALIAN]]) {
+        const random = seeded(2), about = { id: `${subject}:${kind}`, subject, kind }, seen = new Set();
+        for (let draw = 0; draw < 1500; draw++) {
+            const task = newTask({ subject, grade: 4, random, only: about, shown: () => true }), item = list.find(({ text }) => task.question.endsWith(`?  ${text}`));
+            assert.deepEqual([task.answer, [...task.choices].sort(), task.picture], [item.forms[0], [...item.forms].sort(), item.picture]);
+            assert.equal(task.hint, `Auf Deutsch: ${item.open}`);
+            assert.equal(task.why, `„${item.text.replace('___', item.forms[0])}“ heißt: ${item.german}`);
+            seen.add(task.question);
+        }
+        assert.equal(seen.size, list.length);
     }
 });
 

@@ -5,6 +5,8 @@ export const HINTS = {
     article: ['{lastPart}', 'Sag es laut mit der, die und das. Was klingt richtig?'],
     englishPicture: ['Auf Deutsch ist das: {german}.'],
     italianPicture: ['Auf Deutsch ist das: {german}.'],
+    englishSentence: ['Auf Deutsch: {open}'],
+    italianSentence: ['Auf Deutsch: {open}'],
     pictureWord: ['Sag laut, was du siehst. Womit fängt es an? Und was kommt dann?'],
     pictureSentence: ['Lies den Satz mit jedem der drei Wörter. Welches passt zum Bild?'],
     syllables: ['Klatsch mit: {parts}!'],

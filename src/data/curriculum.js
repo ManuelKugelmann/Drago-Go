@@ -58,7 +58,7 @@ export const LANGUAGE_BY_GRADE = {
     ],
     english: [
         { from: 3, kinds: { words: 3, englishPicture: 2, topic: 2, colourDay: 1, numberWord: 1, phrase: 1 } },
-        { from: 4, kinds: { words: 3, englishPicture: 2, topic: 2, colourDay: 1, numberWord: 1, phrase: 2 } },
+        { from: 4, kinds: { words: 3, englishPicture: 1, englishSentence: 2, topic: 2, colourDay: 1, numberWord: 1, phrase: 2 } },
         { from: 5, kinds: { words: 1, moreWords: 3, grammar: 4, irregularPast: 2 } },
         { from: 6, kinds: { moreWords: 3, grammar: 5, irregularPast: 2, participle: 2 } },
         { from: 7, kinds: { moreWords: 3, grammar: 5, irregularPast: 1, participle: 2 } },
@@ -67,9 +67,9 @@ export const LANGUAGE_BY_GRADE = {
     ],
     italian: [
         { from: 3, kinds: { italianWords: 3, italianPicture: 2, italianTopic: 1, italianColourDay: 1, italianNumber: 1 } },
-        { from: 4, kinds: { italianWords: 3, italianPicture: 2, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 2 } },
-        { from: 5, kinds: { italianWords: 3, italianPicture: 1, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 2, italianArticle: 2 } },
-        { from: 6, kinds: { italianWords: 3, italianPicture: 1, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 2, italianPlural: 2, italianVerb: 2 } },
+        { from: 4, kinds: { italianWords: 3, italianPicture: 1, italianSentence: 1, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 2 } },
+        { from: 5, kinds: { italianWords: 3, italianPicture: 1, italianSentence: 1, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 2, italianArticle: 2 } },
+        { from: 6, kinds: { italianWords: 3, italianPicture: 1, italianSentence: 1, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 2, italianPlural: 2, italianVerb: 2 } },
         { from: 8, kinds: { italianWords: 3, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 2, italianPlural: 2, italianVerb: 2, italianGrammar: 4 } },
         { from: 9, kinds: { italianWords: 2, italianTopic: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 1, italianPlural: 1, italianVerb: 2, italianGrammar: 6 } },
     ],
