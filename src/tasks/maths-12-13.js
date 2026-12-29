@@ -3,6 +3,7 @@
 import { tapped, typed } from './answers.js';
 import { integer, pick } from './chance.js';
 import { decimal, MINUS } from './notation.js';
+import { derivedFigure } from './written-figures.js';
 
 const HIGH = '⁰¹²³⁴⁵⁶⁷⁸⁹', many = (number) => (number > 1 ? number : '');
 const with0 = (a, b) => `${many(a)}x ${b < 0 ? MINUS : '+'} ${Math.abs(b)}`;
@@ -13,7 +14,7 @@ export function chains(random) {
         const n = integer(random, 2, 3), at = integer(random, 0, 2), wish = integer(random, 1, 3), value = wish === a * at ? wish + 1 : wish, inside = with0(a, value - a * at), all = n * a * value ** (n - 1);
         return typed(`f(x) = (${inside})${HIGH[n]};  f′(${at})`, all, `Außen mal innen: f′(x) = ${n} · (${inside})${n > 2 ? HIGH[n - 1] : ''} · ${a}. Bei x = ${at} ist die Klammer ${value}: ${n} · ${value ** (n - 1)} · ${a} = ${all}.`);
     }
-    if (way === 1) return typed(`f(x) = ${b + 1} · e${HIGH[a]}ˣ;  f′(0)`, (b + 1) * a, `Die Hochzahl abgeleitet ist ${a}: f′(x) = ${b + 1} · ${a} · e${HIGH[a]}ˣ. Und e⁰ = 1: ${b + 1} · ${a} = ${(b + 1) * a}.`);
+    if (way === 1) return typed(`f(x) = ${b + 1} · e${HIGH[a]}ˣ;  f′(0)`, (b + 1) * a, `Die Hochzahl abgeleitet ist ${a}: f′(x) = ${b + 1} · ${a} · e${HIGH[a]}ˣ. Und e⁰ = 1: ${b + 1} · ${a} = ${(b + 1) * a}.`, derivedFigure(`${b + 1} · e${HIGH[a]}ˣ`, `${b + 1} · ${a} · e${HIGH[a]}ˣ`, 0, (b + 1) * a));
     return typed(`f(x) = (${with0(a, b)}) · eˣ;  f′(0)`, a + b, `Produktregel: f′(x) = ${a} · eˣ + (${with0(a, b)}) · eˣ. Bei x = 0 ist eˣ = 1: ${a} + ${b} = ${a + b}.`);
 }
 

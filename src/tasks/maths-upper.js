@@ -4,8 +4,8 @@ import { integer, pick } from './chance.js';
 import { typed, tapped } from './answers.js';
 import { whole, decimal } from './notation.js';
 import { areaFigure, slopeFigure, squareFigure, turnFigure, valueFigure } from './graph-figures.js';
-import { sharePartFigure, sidesFigure } from './shape-figures.js';
-import { stepsFigure } from './written-figures.js';
+import { rootFigure, sharePartFigure, sidesFigure } from './shape-figures.js';
+import { derivedFigure, growFigure, stepsFigure } from './written-figures.js';
 import { DIE_EVENTS, URN_COLOURS, ANGLE_VALUES, ROOT_POWERS, TRIPLES } from '../data/maths-upper.js';
 
 const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴'];
@@ -44,7 +44,7 @@ export function laplace(random) {
 
 export function squareRoot(random) {
     const root = integer(random, 2, 20);
-    return typed(`√${root * root}`, root, `Welche Zahl mal sich selbst ist ${root * root}? ${root} · ${root} = ${root * root}.`);
+    return typed(`√${root * root}`, root, `Welche Zahl mal sich selbst ist ${root * root}? ${root} · ${root} = ${root * root}.`, rootFigure(root, String(root * root)));
 }
 
 export function squareEquation(random) {
@@ -85,21 +85,21 @@ export function rightTriangleRatio(random) {
 export function rootPower(random) {
     const [base, sign, parts, root] = pick(random, ROOT_POWERS);
     const wrong = [base / parts, root + 1, root * 2, root - 1].filter((each) => Number.isInteger(each) && each > 0);
-    return tapped(random, `${whole(base)} hoch ${sign} = ?`, String(root), wrong.map(String), `Hoch ${sign} heißt: die ${parts}. Wurzel. ${Array(parts).fill(root).join(' · ')} = ${whole(base)}, also ${root}.`);
+    return tapped(random, `${whole(base)} hoch ${sign} = ?`, String(root), wrong.map(String), `Hoch ${sign} heißt: die ${parts}. Wurzel. ${Array(parts).fill(root).join(' · ')} = ${whole(base)}, also ${root}.`, parts === 2 ? rootFigure(root, whole(base)) : null);
 }
 
 export function logValue(random) {
     const [sign, base, highest] = pick(random, LOG_BASES);
     const exponent = integer(random, 0, highest);
-    return typed(`log${sign} ${whole(base ** exponent)}`, exponent, `Frag: ${base} hoch wie viel ist ${whole(base ** exponent)}? Hoch ${exponent}.`);
+    return typed(`log${sign} ${whole(base ** exponent)}`, exponent, `Frag: ${base} hoch wie viel ist ${whole(base ** exponent)}? Hoch ${exponent}.`, growFigure(1, base, exponent, { counted: true }));
 }
 
 export function growth(random) {
     const [word, factor, longest] = pick(random, [['verdoppelt', 2, 6], ['verdreifacht', 3, 4], ['halbiert', 2, 5]]);
     const start = integer(random, 1, 9);
     const hours = integer(random, 2, longest);
-    if (word === 'halbiert') return typed(`Start ${start * factor ** hours}, ${word} sich jede Stunde.  Wert nach ${hours} Stunden`, start, `In ${hours} Stunden wird durch ${factor ** hours} geteilt: ${start * factor ** hours} : ${factor ** hours} = ${start}.`);
-    return typed(`Start ${start}, ${word} sich jede Stunde.  Wert nach ${hours} Stunden`, start * factor ** hours, `In ${hours} Stunden wird es ${factor ** hours}\u2011mal so viel: ${start} · ${factor ** hours} = ${start * factor ** hours}.`);
+    if (word === 'halbiert') return typed(`Start ${start * factor ** hours}, ${word} sich jede Stunde.  Wert nach ${hours} Stunden`, start, `In ${hours} Stunden wird durch ${factor ** hours} geteilt: ${start * factor ** hours} : ${factor ** hours} = ${start}.`, growFigure(start * factor ** hours, factor, hours, { down: true }));
+    return typed(`Start ${start}, ${word} sich jede Stunde.  Wert nach ${hours} Stunden`, start * factor ** hours, `In ${hours} Stunden wird es ${factor ** hours}\u2011mal so viel: ${start} · ${factor ** hours} = ${start * factor ** hours}.`, growFigure(start, factor, hours));
 }
 
 // sin and cos at the angles with the values 0, ±0,5 and ±1.
@@ -123,7 +123,8 @@ export function derivative(random) {
     const b = integer(random, 0, 9);
     const x = integer(random, 1, 3);
     return typed(`f(x) = ${a}x${SUPERSCRIPT[power]}${b ? ` + ${ofX(b)}` : ''};  f′(${x})`, a * power * x ** (power - 1) + b,
-        `f′(x) = ${a * power}x${power === 3 ? '²' : ''}${b ? ` + ${b}` : ''}. Mit x = ${x}: ${a * power * x ** (power - 1) + b}.`);
+        `f′(x) = ${a * power}x${power === 3 ? '²' : ''}${b ? ` + ${b}` : ''}. Mit x = ${x}: ${a * power * x ** (power - 1) + b}.`,
+        derivedFigure(`${a}x${SUPERSCRIPT[power]}${b ? ` + ${ofX(b)}` : ''}`, `${a * power}x${power === 3 ? '²' : ''}${b ? ` + ${b}` : ''}`, x, a * power * x ** (power - 1) + b));
 }
 
 export function dotProduct(random) {
@@ -134,7 +135,8 @@ export function dotProduct(random) {
     };
     const [a, b] = [vector(), vector()];
     return typed(`(${a.join('|')}) ∘ (${b.join('|')})`, a.reduce((sum, each, index) => sum + each * b[index], 0),
-        `Stelle mal Stelle, dann zusammen: ${a.map((each, index) => `${each} · ${b[index]}`).join(' + ')} = ${a.reduce((sum, each, index) => sum + each * b[index], 0)}.`);
+        `Stelle mal Stelle, dann zusammen: ${a.map((each, index) => `${each} · ${b[index]}`).join(' + ')} = ${a.reduce((sum, each, index) => sum + each * b[index], 0)}.`,
+        stepsFigure([...a.map((each, index) => [`${each} · ${b[index]}`, each * b[index]]), ['zusammen', a.reduce((sum, each, index) => sum + each * b[index], 0)]], [...a.map((each, index) => [`${each} · ${b[index]}`, '?']), ['zusammen', '?']]));
 }
 
 export function expectedValue(random) {

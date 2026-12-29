@@ -7,7 +7,7 @@ import { signsFigure } from './figures.js';
 import { valueFigure } from './graph-figures.js';
 import { partOfPartFigure, sameBottomFigure, shortenedFigure, stripFigure } from './shape-figures.js';
 import { signedTimesWhy, signsWhy } from './why.js';
-import { belowFigure, solvedFigure, tenthsFigure } from './written-figures.js';
+import { belowFigure, growFigure, solvedFigure, tenthsFigure } from './written-figures.js';
 
 const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶'];
 const PRIME_DENOMINATORS = [5, 7, 11, 13]; // sums of such fractions never need shortening
@@ -46,7 +46,7 @@ export function power(random) {
     const base = integer(random, 2, 10);
     const highest = base === 2 ? 6 : base === 10 ? 4 : base <= 5 ? 3 : 2;
     const exponent = integer(random, 2, highest);
-    return typed(`${base}${SUPERSCRIPT[exponent]}`, base ** exponent, `Die kleine Zahl sagt, wie oft die ${base} dasteht: ${Array(exponent).fill(base).join(' · ')} = ${base ** exponent}.`);
+    return typed(`${base}${SUPERSCRIPT[exponent]}`, base ** exponent, `Die kleine Zahl sagt, wie oft die ${base} dasteht: ${Array(exponent).fill(base).join(' · ')} = ${whole(base ** exponent)}.`, growFigure(base, base, exponent - 1));
 }
 
 // Same denominator: 3/11 + 5/11.

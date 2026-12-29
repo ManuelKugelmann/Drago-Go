@@ -42,14 +42,15 @@ export function createPractice() {
             if (over) change(chapter, null); else if (left >= 1) change(chapter, { ...one, left });
             return over;
         },
-        /** task: { question, answer } of what was missed, where a step is to be told. -> a step of its lesson, or null */
+        /** task: { question, answer, why } of what was missed, where a step is to be told. -> a step of its lesson, or null */
         missed(chapter, day, task = null) {
             if (!chapter) return null;
             const many = (times.get(chapter) ?? 0) + 1, kind = chapter.split(':')[1], steps = (LESSONS[kind] ?? []).map(endings);
             times.set(chapter, many);
             waits = chapter;
             change(chapter, { left: LEFT, day });
-            return many >= STEPS_FROM && steps.length ? steps[FITTING_STEPS[kind] ? task && fittingStep(kind, task) : (many - STEPS_FROM) % steps.length] ?? null : null;
+            const step = many < STEPS_FROM || !steps.length ? null : steps[FITTING_STEPS[kind] ? task && fittingStep(kind, task) : (many - STEPS_FROM) % steps.length];
+            return !step || task?.why?.includes(step) ? null : step; // not what the explanation has just said
         },
         /** -> the chapter (chapters.js) the next task is to be of, or null: any. closed: as for newTask */
         take(subject, grade, { random, closed }) {

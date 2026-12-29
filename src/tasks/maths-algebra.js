@@ -4,7 +4,7 @@ import { tapped, typed } from './answers.js';
 import { integer, pick } from './chance.js';
 import { meetingFigure, vertexFigure } from './graph-figures.js';
 import { MINUS } from './notation.js';
-import { stepsFigure } from './written-figures.js';
+import { linesFigure, stepsFigure } from './written-figures.js';
 
 const GAP = '\u00a0', RAISED = '⁰¹²³⁴';
 export function powerBelow(random) {
@@ -31,14 +31,17 @@ export function expand(random) {
     const way = integer(random, 0, 2), a = integer(random, 2, 9), b = integer(random, 2, 9), sign = pick(random, [1, -1]);
     if (way === 0) { // 4x + 3 + 2x
         const more = sign < 0 ? integer(random, 1, a - 1) : integer(random, 2, 9), x = a + sign * more;
-        return tapped(random, `${term(a, b)} ${sign < 0 ? MINUS : '+'} ${term(more)} = ?`, term(x, b), [term(x + b), sign < 0 ? term(a + more, b) : term(a, b + more), term(x, b + 1)], `Nur was ein x hat, gehört zusammen: ${term(a)} ${sign < 0 ? MINUS : '+'} ${term(more)} = ${term(x)}. Die ${b} bleibt.`);
+        return tapped(random, `${term(a, b)} ${sign < 0 ? MINUS : '+'} ${term(more)} = ?`, term(x, b), [term(x + b), sign < 0 ? term(a + more, b) : term(a, b + more), term(x, b + 1)], `Nur was ein x hat, gehört zusammen: ${term(a)} ${sign < 0 ? MINUS : '+'} ${term(more)} = ${term(x)}. Die ${b} bleibt.`,
+            linesFigure([`${term(a, b)} ${sign < 0 ? MINUS : '+'} ${term(more)}`, `${term(a)} ${sign < 0 ? MINUS : '+'} ${term(more)} + ${b}`, term(x, b)]));
     }
     if (way === 1) { // −3 · (x + 4)
         const before = pick(random, [1, 1, -1]) * a, whole = before * sign * b;
-        return tapped(random, `${before < 0 ? MINUS : ''}${a} · (${term(1, sign * b)}) = ?`, term(before, whole), [term(before, sign * b), term(before, -whole), term(1, whole)], `Mal beides in der Klammer: ${term(before)} und ${a} · ${b} = ${a * b}.${before * sign < 0 ? ' Verschiedene Vorzeichen: minus.' : before < 0 ? ' Gleiche Vorzeichen: plus.' : ''}`);
+        return tapped(random, `${before < 0 ? MINUS : ''}${a} · (${term(1, sign * b)}) = ?`, term(before, whole), [term(before, sign * b), term(before, -whole), term(1, whole)], `Mal beides in der Klammer: ${term(before)} und ${a} · ${b} = ${a * b}.${before * sign < 0 ? ' Verschiedene Vorzeichen: minus.' : before < 0 ? ' Gleiche Vorzeichen: plus.' : ''}`,
+            linesFigure([`${before < 0 ? MINUS : ''}${a} · (${term(1, sign * b)})`, `${term(before)} ${whole < 0 ? MINUS : '+'} ${a} · ${b}`, term(before, whole)], [`${before < 0 ? MINUS : ''}${a} · (${term(1, sign * b)})`, `${term(before)} ? ${a} · ${b}`]));
     }
     const taken = integer(random, 1, a - 1); // 5x − (2x + 3)
-    return tapped(random, `${term(a)} ${MINUS} (${term(taken, sign * b)}) = ?`, term(a - taken, -sign * b), [term(a - taken, sign * b), term(a + taken, sign * b)], `Das Minus davor dreht beide Vorzeichen um: ${term(a)} ${MINUS} ${term(taken)} ${sign < 0 ? '+' : MINUS} ${b}.`);
+    return tapped(random, `${term(a)} ${MINUS} (${term(taken, sign * b)}) = ?`, term(a - taken, -sign * b), [term(a - taken, sign * b), term(a + taken, sign * b)], `Das Minus davor dreht beide Vorzeichen um: ${term(a)} ${MINUS} ${term(taken)} ${sign < 0 ? '+' : MINUS} ${b}.`,
+        linesFigure([`${term(a)} ${MINUS} (${term(taken, sign * b)})`, `${term(a)} ${MINUS} ${term(taken)} ${sign < 0 ? '+' : MINUS} ${b}`, term(a - taken, -sign * b)], [`${term(a)} ${MINUS} (${term(taken, sign * b)})`, `${term(a)} ? ${term(taken)} ? ${b}`]));
 }
 
 export function lineCross(random) {

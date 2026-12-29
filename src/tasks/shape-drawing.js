@@ -25,7 +25,7 @@ const FORMS = {
 function drawFlat({ form, says, round, ...sizes }) {
     const { shape, ghost, height, above, free = 0 } = FORMS[form](sizes), left = 24, top = above ? 20 : EDGE + 2, { place, wide, high, scale } = fitted([...shape, ...(ghost ?? [])], left, top), put = (points) => points.map(place);
     const [a, b] = put([[0, 0], [sizes.a, 0]]), long = says.h.length * LETTER, side = free * scale > long + 10 ? put(height)[0][0] + 5 : left + wide + 7; // the height beside its line where there is room, else beside it all
-    const words = [text((a[0] + b[0]) / 2, top + high + 16, says.a), text(side, top + high / 2 + 5, says.h, 'side'), ...(above ? [text(between(...put([[above[0], 0], [above[1], 0]]))[0], top - 6, says.c)] : [])];
+    const words = [text((a[0] + b[0]) / 2, top + high + 16, says.a), text(side, top + high / 2 + 5, says.h, 'side'), ...(says.inside ? [text(left + wide / 2, top + high / 2 + 5, says.inside)] : []), ...(above ? [text(between(...put([[above[0], 0], [above[1], 0]]))[0], top - 6, says.c)] : [])];
     return svg(Math.max(left + wide + 8, side + long), top + high + 21, step(path(outline(put(shape)), round ? 'shape round' : 'shape') + words.join('') + (height ? path(line(...put(height)), 'height') : ''), 0) + (ghost ? step(path(outline(put(ghost)), 'ghost'), 1) : ''));
 }
 

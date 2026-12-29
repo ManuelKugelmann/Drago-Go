@@ -4,33 +4,34 @@ import { tapped, typed } from './answers.js';
 import { integer, pick } from './chance.js';
 import { turningFigure, zerosFigure } from './graph-figures.js';
 import { MINUS, whole } from './notation.js';
+import { sharePartFigure, solidFigure, treeFigure } from './shape-figures.js';
 
 const GAP = '\u00a0', gcd = (a, b) => (b ? gcd(b, a % b) : a);
 const fraction = (top, bottom) => { const by = gcd(top, bottom); return `${top / by}/${bottom / by}`; };
 /** The fraction as it came, and shortened where it can be: "6/20 = 3/10". */
 const shortened = (top, bottom) => (gcd(top, bottom) > 1 ? `${top}/${bottom} = ${fraction(top, bottom)}` : `${top}/${bottom}`);
-const fractions = (random, question, [top, bottom], wrong, why) => tapped(random, question, fraction(top, bottom), wrong.filter(([a, b]) => a > 0 && a < b && a * bottom !== b * top).map(([a, b]) => fraction(a, b)), why);
+const fractions = (random, question, [top, bottom], wrong, why, figure = null) => tapped(random, question, fraction(top, bottom), wrong.filter(([a, b]) => a > 0 && a < b && a * bottom !== b * top).map(([a, b]) => fraction(a, b)), why, figure);
 
 export function solids(random) {
     const way = integer(random, 0, 4), high = integer(random, 2, 12), r = integer(random, 2, 9);
     if (way < 2) {
         const base = integer(random, 2, 12) * 3, all = base * high, right = all / 3;
-        return tapped(random, `Pyramide: Grundfläche ${base}${GAP}cm², Höhe ${high}${GAP}cm.  Volumen = ?`, `${right}${GAP}cm³`, [all, all / 2, right + base, right + high].filter(Number.isInteger).map((one) => `${one}${GAP}cm³`), `Ein Drittel von Grundfläche mal Höhe: ${base} · ${high} = ${all}. ${all} : 3 = ${right}.`);
+        return tapped(random, `Pyramide: Grundfläche ${base}${GAP}cm², Höhe ${high}${GAP}cm.  Volumen = ?`, `${right}${GAP}cm³`, [all, all / 2, right + base, right + high].filter(Number.isInteger).map((one) => `${one}${GAP}cm³`), `Ein Drittel von Grundfläche mal Höhe: ${base} · ${high} = ${all}. ${all} : 3 = ${right}.`, solidFigure('pyramid', { g: `Grundfläche ${base}${GAP}cm²`, h: `h = ${high}${GAP}cm` }));
     }
     if (way === 2) {
         const h = r % 3 ? 3 * integer(random, 1, 4) : high, all = r * r * h;
-        return typed(`Kegel: Radius ${r}${GAP}cm, Höhe ${h}${GAP}cm.  Volumen = ? · π${GAP}cm³`, all / 3, `Ein Drittel vom Zylinder: ${r} · ${r} · ${h} = ${all}. ${all} : 3 = ${all / 3}.`);
+        return typed(`Kegel: Radius ${r}${GAP}cm, Höhe ${h}${GAP}cm.  Volumen = ? · π${GAP}cm³`, all / 3, `Ein Drittel vom Zylinder: ${r} · ${r} · ${h} = ${all}. ${all} : 3 = ${all / 3}.`, solidFigure('cone', { r: `r = ${r}${GAP}cm`, h: `h = ${h}${GAP}cm` }));
     }
-    if (way === 3) return typed(`Kugel: Radius ${r}${GAP}cm.  Oberfläche = ? · π${GAP}cm²`, 4 * r * r, `Oberfläche = 4 · r² · π. ${r} · ${r} = ${r * r}, und 4 · ${r * r} = ${4 * r * r}.`);
+    if (way === 3) return typed(`Kugel: Radius ${r}${GAP}cm.  Oberfläche = ? · π${GAP}cm²`, 4 * r * r, `Oberfläche = 4 · r² · π. ${r} · ${r} = ${r * r}, und 4 · ${r * r} = ${4 * r * r}.`, solidFigure('ball', { r: `r = ${r}${GAP}cm` }));
     const third = integer(random, 1, 3), radius = 3 * third, cube = radius ** 3;
-    return typed(`Kugel: Radius ${radius}${GAP}cm.  Volumen = ? · π${GAP}cm³`, (4 * cube) / 3, `Volumen = 4/3 · r³ · π. ${radius} · ${radius} · ${radius} = ${cube}. ${cube} : 3 = ${cube / 3}, mal 4 = ${(4 * cube) / 3}.`);
+    return typed(`Kugel: Radius ${radius}${GAP}cm.  Volumen = ? · π${GAP}cm³`, (4 * cube) / 3, `Volumen = 4/3 · r³ · π. ${radius} · ${radius} · ${radius} = ${cube}. ${cube} : 3 = ${cube / 3}, mal 4 = ${(4 * cube) / 3}.`, solidFigure('ball', { r: `r = ${radius}${GAP}cm` }));
 }
 
 const COLOURS = ['rot', 'blau', 'grün', 'gelb'];
 export function stages(random) {
     const some = integer(random, 2, 6), rest = integer(random, 2, 6), all = some + rest, back = integer(random, 0, 1), one = pick(random, COLOURS), other = pick(random, COLOURS.filter((each) => each !== one));
     const next = back ? [some, all] : [some - 1, all - 1], right = [some * next[0], all * next[1]], known = [[some * (back ? some - 1 : some), all * (back ? all - 1 : all)], [some, all], [right[0] + 1, right[1]], [2 * some - 1, 2 * all - 1]];
-    return fractions(random, `Beutel: ${some} ${one}e, ${rest} ${other}e. Zwei ${back ? 'mit' : 'ohne'} Zurücklegen.  P(beide ${one}) = ?`, right, known, `Erst ${some}/${all}, dann ${next[0]}/${next[1]}. Beides mal: ${shortened(...right)}.`);
+    return fractions(random, `Beutel: ${some} ${one}e, ${rest} ${other}e. Zwei ${back ? 'mit' : 'ohne'} Zurücklegen.  P(beide ${one}) = ?`, right, known, `Erst ${some}/${all}, dann ${next[0]}/${next[1]}. Beides mal: ${shortened(...right)}.`, treeFigure([one, other], [`${some}/${all}`, `${next[0]}/${next[1]}`]));
 }
 
 const ARCS = [[30, 1, 6], [45, 1, 4], [60, 1, 3], [90, 1, 2], [120, 2, 3], [135, 3, 4], [150, 5, 6], [180, 1, 1], [270, 3, 2], [360, 2, 1]];
@@ -64,7 +65,7 @@ export function asymptotes(random) {
 const TRAITS = [['fliegen', 'Flieger', 'blau'], ['schwimmen', 'Schwimmer', 'grün'], ['singen', 'Sänger', 'klein'], ['schlafen', 'Schläfer', 'alt'], ['lesen', 'Leser', 'jung']];
 export function given(random) {
     const [does, who, trait] = pick(random, TRAITS), all = integer(random, 4, 12) * 5, some = integer(random, 2, all / 5 - 1) * 5, both = integer(random, 1, some - 1);
-    return fractions(random, `${some} von ${all} Drachen ${does}, ${both} davon ${trait}.  P(${who} ist ${trait}) = ?`, [both, some], [[both, all], [some, all], [some - both, some], [both + 1, some]], `Es zählen nur die ${some}, die ${does}: ${shortened(both, some)}.`);
+    return fractions(random, `${some} von ${all} Drachen ${does}, ${both} davon ${trait}.  P(${who} ist ${trait}) = ?`, [both, some], [[both, all], [some, all], [some - both, some], [both + 1, some]], `Es zählen nur die ${some}, die ${does}: ${shortened(both, some)}.`, some > 20 ? null : sharePartFigure(both, some, shortened(both, some)));
 }
 
 export function turning(random) {

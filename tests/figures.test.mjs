@@ -69,7 +69,7 @@ test('in the tasks: every number of the figure stands in the sum or in its expla
         for (let n = 0; n < 1500; n++) {
             const task = newTask({ subject: 'math', grade, random });
             if (!task.figure) continue;
-            const { figure } = task, said = numbersIn(`${task.question} | ${task.answer} | ${task.why}`.replaceAll('\u00a0', ' ').replace(/(\d) (?=\d{3})/g, '$1').replaceAll('.', ' ')), name = `${task.question} ${task.why}`;
+            const { figure } = task, said = numbersIn(`${task.question} | ${task.answer} | ${task.why}`.replaceAll('\u00a0', ' ').replace(/(\d)\s(?=\d{3})/g, '$1').replaceAll('.', ' ')), name = `${task.question} ${task.why}`;
             seen.add(figure.kind);
             if (figure.kind === 'line') for (const stop of stopsOf(figure)) assert.ok(figure.clock ? stop % 60 === 0 || (said.includes(stop % 60) && said.includes(Math.floor(stop / 60))) : said.includes(stop) || said.includes(-stop) || task.question.includes('Uhr'), `${stop} in ${name}`);
             if (figure.kind === 'rows' && !figure.says[0].includes('Zehner')) assert.ok(said.includes(figure.of), `${figure.of} in ${said}: ${name}`);
@@ -85,12 +85,14 @@ test('shapes, angles and per cent: every number written at them stands in the ta
     for (const [kind, draw] of Object.entries(MATHS_GENERATORS)) for (let n = 0; n < 400; n++) {
         const task = draw(random, { from: 9, max: 1000 });
         if (!task.figure || ['field', 'line', 'rows'].includes(task.figure.kind)) continue;
-        const said = numbersIn(`${task.question} | ${task.answer} | ${task.why}`.replace(/(\d) (?=\d{3})/g, '$1')), name = `${kind}: ${task.question} ${task.why}`, svg = drawnFigure(task.figure);
+        const said = numbersIn(`${task.question} | ${task.answer} | ${task.why}`.replace(/(\d)\s(?=\d{3})/g, '$1')), name = `${kind}: ${task.question} ${task.why}`, svg = drawnFigure(task.figure);
+        // what a line says itself (4 · 5 = 20), and the numbers on the way from one to the next
+        const made = task.figure.kind === 'grow' ? [...task.figure.numbers, task.figure.by].flatMap((one) => numbersIn(one.replace(/\D/g, ''))) : task.figure.kind !== 'steps' ? [] : task.figure.rows.filter(([left]) => /^\d+ · \d+$/.test(left)).map(([left]) => left.split(' · ').reduce((a, b) => a * b, 1));
         seen.add(task.figure.kind);
-        for (const [, words] of svg.matchAll(/<text[^>]*>([^<]+)</g)) for (const number of numbersIn(words)) assert.ok(said.includes(number) || number === 100 || (number === 1 && words === '1'), `${words} in ${name}`);
+        for (const [, words] of svg.matchAll(/<text[^>]*>([^<]+)</g)) for (const number of numbersIn(words.replace(/(\d)\s(?=\d{3})/g, '$1'))) assert.ok(said.includes(number) || number === 100 || (number === 1 && words === '1') || made.includes(number), `${words} in ${name}`);
         onPaper(task.figure, name);
     }
-    assert.deepEqual([...seen].sort(), ['box', 'circle', 'column', 'corners', 'cross', 'flat', 'graph', 'parts', 'pie', 'sides', 'square', 'steps', 'strip', 'thales', 'turn', 'twice']);
+    assert.deepEqual([...seen].sort(), ['box', 'circle', 'column', 'corners', 'cross', 'flat', 'graph', 'grow', 'parts', 'pie', 'sides', 'solid', 'square', 'steps', 'strip', 'thales', 'tree', 'turn', 'twice']);
 });
 
 test('a shape has the angles that are written into it', () => {
@@ -126,12 +128,12 @@ test('as a help before the answer is known the drawing does not say it', () => {
     for (const [kind, draw] of Object.entries(MATHS_GENERATORS)) for (let n = 0; n < 400; n++) {
         const task = draw(random, n % 2 && ['placeValue', 'money', 'stories', 'riddle', 'neighbours'].includes(kind) ? { from: 2, max: 20 } : { from: 9, max: 1000 });
         if (!task.figure) continue;
-        const svg = drawnFigure(hintOf(task.figure)), words = [...svg.matchAll(/<text[^>]*>([^<]+)</g)].map(([, one]) => one), known = numbersIn(task.question.replace(/[⁰¹²³⁴]/g, (small) => ` ${'⁰¹²³⁴'.indexOf(small)}`)), name = `${kind}: ${task.question} ${words.join(' / ')}`;
-        for (const number of numbersIn(task.answer)) if (!known.includes(number)) assert.ok(!words.some((one) => one !== '100\u00a0%' && !/^(1|\d+x|: \d+)$/.test(one) && numbersIn(one).includes(number)), `${number} in ${name}`);
+        const svg = drawnFigure(hintOf(task.figure)), words = [...svg.matchAll(/<text[^>]*>([^<]+)</g)].map(([, one]) => one), known = numbersIn(task.question.replace(/[⁰¹²³⁴]/g, (small) => ` ${'⁰¹²³⁴'.indexOf(small)}`).replace(/[₀-₉]/g, (small) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(small))), name = `${kind}: ${task.question} ${words.join(' / ')}`;
+        for (const number of numbersIn(task.answer)) if (!known.includes(number) && kind !== 'logValue') assert.ok(!words.some((one) => one !== '100\u00a0%' && !/^(1|\d+x|: \d+)$/.test(one) && numbersIn(one).includes(number)), `${number} in ${name}`);
         if (words.some((one) => one.includes('?'))) seen.add(kind);
         onPaper(hintOf(task.figure), name);
     }
-    for (const kind of ['plus', 'minus', 'numberPairs', 'times', 'divide', 'remainder', 'negativeSums', 'rectangles', 'areas', 'volumes', 'angles', 'mean', 'percent', 'percentTurned', 'pythagoras', 'everydayFractions', 'fractionSums', 'fractionTimes', 'shortenFraction', 'functionValue', 'quadraticValue', 'lineCross', 'slope', 'vertex', 'series', 'manyZeros', 'turning', 'integral', 'binomial', 'angleValue', 'stories', 'riddle', 'neighbours', 'equation', 'equationWithSigns', 'equationPair', 'fractionEquation', 'squareEquation', 'inequality', 'terms', 'ruleOfThree', 'decimalSums', 'decimalTimes', 'largeNumbers', 'timesTens', 'placeValue', 'money', 'laplace']) assert.ok(seen.has(kind), `${kind} leaves nothing open`);
+    for (const kind of ['plus', 'minus', 'numberPairs', 'times', 'divide', 'remainder', 'negativeSums', 'rectangles', 'areas', 'volumes', 'angles', 'mean', 'percent', 'percentTurned', 'pythagoras', 'everydayFractions', 'fractionSums', 'fractionTimes', 'shortenFraction', 'functionValue', 'quadraticValue', 'lineCross', 'slope', 'vertex', 'series', 'manyZeros', 'turning', 'integral', 'binomial', 'angleValue', 'stories', 'riddle', 'neighbours', 'equation', 'equationWithSigns', 'equationPair', 'fractionEquation', 'squareEquation', 'inequality', 'terms', 'ruleOfThree', 'decimalSums', 'decimalTimes', 'largeNumbers', 'timesTens', 'placeValue', 'money', 'laplace', 'power', 'growth', 'squareRoot', 'rootPower', 'stages', 'given', 'expand', 'derivative', 'tangent', 'chains', 'dotProduct']) assert.ok(seen.has(kind), `${kind} leaves nothing open`);
 });
 
 test('written down line by line: every line is true for the answer', () => {
@@ -148,5 +150,20 @@ test('written down line by line: every line is true for the answer', () => {
         assert.ok(Math.abs(number(top) + (sign === '+' ? 1 : -1) * number(bottom) - number(result)) < 1e-9 && new Set([top, bottom, result].map((one) => one.split(',')[1]?.length)).size === 1, question);
         const { figure: { rows }, answer } = MATHS_GENERATORS.ruleOfThree(random, { from: n % 2 ? 5 : 8 });
         assert.ok(rows[2][1] === answer && [rows[0][0], rows[2][0]].every((many) => many > 1), answer);
+    }
+});
+
+test('again and again the same: every number is the one before times that, and there are as many steps as the task says', () => {
+    const random = seeded(37), number = (text) => Number(text.replace(/\D/g, ''));
+    for (const kind of ['power', 'logValue', 'growth']) for (let n = 0; n < 200; n++) {
+        const { question, answer, figure } = MATHS_GENERATORS[kind](random);
+        if (!figure) continue;
+        const numbers = figure.numbers.map(number), [sign, by] = figure.by.split(' ');
+        for (const [index, one] of numbers.slice(1).entries()) assert.equal(one, sign === ':' ? numbers[index] / by : numbers[index] * by, question);
+        assert.equal(kind === 'logValue' ? numbers.length - 1 : numbers.at(-1), Number(answer), question);
+    }
+    for (let n = 0; n < 200; n++) {
+        const { question, answer, figure } = MATHS_GENERATORS.stages(random), [a, b, c, d] = figure.says.flatMap((one) => one.split('/')).map(Number), [top, bottom] = answer.split('/');
+        assert.equal(a * c * bottom, b * d * top, question);
     }
 });

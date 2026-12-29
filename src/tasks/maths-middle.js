@@ -5,7 +5,7 @@ import { tapped, typed } from './answers.js';
 import { integer, pick, shuffled } from './chance.js';
 import { MINUS, whole } from './notation.js';
 import { orderFigure, stepsFigure } from './written-figures.js';
-import { boxFigure, circleFigure, cornersFigure, crossFigure, flatFigure, pieFigure, thalesFigure } from './shape-figures.js';
+import { boxFigure, circleFigure, cornersFigure, crossFigure, flatFigure, pieFigure, solidFigure, thalesFigure } from './shape-figures.js';
 
 const GAP = '\u00a0';
 const of = (number, unit) => `${commas(number)}${unit === '°' ? '' : GAP}${unit}`;
@@ -163,7 +163,7 @@ export function circles(random) {
     if (way === 1) return typed(`Kreis: Radius ${of(r, 'cm')}.  Flächeninhalt = ${pi('cm²')}`, r * r, `Flächeninhalt = r² · π, und ${r} · ${r} = ${r * r}.`, circleFigure(`r = ${of(r, 'cm')}`));
     if (way === 2) return typed(`Kreis: Durchmesser ${of(2 * r, 'cm')}.  Flächeninhalt = ${pi('cm²')}`, r * r, `Der Radius ist die Hälfte: ${2 * r} : 2 = ${r}. ${r} · ${r} = ${r * r}.`, circleFigure(`d = ${of(2 * r, 'cm')}`, { across: true }));
     const radius = integer(random, 2, 6), high = integer(random, 2, 10);
-    return typed(`Zylinder: Radius ${of(radius, 'cm')}, Höhe ${of(high, 'cm')}.  Volumen = ${pi('cm³')}`, radius * radius * high, `Grundfläche mal Höhe: ${radius} · ${radius} · ${high} = ${radius * radius * high}, und das mal π.`);
+    return typed(`Zylinder: Radius ${of(radius, 'cm')}, Höhe ${of(high, 'cm')}.  Volumen = ${pi('cm³')}`, radius * radius * high, `Grundfläche mal Höhe: ${radius} · ${radius} · ${high} = ${radius * radius * high}, und das mal π.`, solidFigure('cylinder', { r: `r = ${of(radius, 'cm')}`, h: `h = ${of(high, 'cm')}` }));
 }
 
 /** Two equations with two unknown numbers: put together, or one put into the other. */

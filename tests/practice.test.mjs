@@ -77,6 +77,7 @@ test('the step that is told fits the question, and every step is told somewhere'
     assert.equal(told('Der Zehner vor 61'), LESSONS.neighbours[1]);
     assert.equal(told('Die Zahl vor 8'), LESSONS.neighbours[0]);
     assert.equal(practice.missed('math:neighbours', DAY), null, 'nothing is to be told');
+    assert.equal(practice.missed('math:neighbours', DAY, { question: 'Die Zahl nach 2', answer: '3', why: `So: ${LESSONS.neighbours[0]}` }), null, 'that has just been said');
     const used = new Map(Object.keys(FITTING_STEPS).map((kind) => [kind, new Set()])), random = seeded(17);
     for (const subject of ['math', 'german', 'english', 'italian']) for (let grade = 1; grade <= 13; grade++) for (const only of chaptersOf(subject, grade)) {
         const kind = only.id.split(':')[1];

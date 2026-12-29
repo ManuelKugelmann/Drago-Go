@@ -80,7 +80,7 @@ export const FITTING_STEPS = {
     // English
     colourDay: [[/day$/, 0], [/\| (red|blue|green|yellow|black|white|brown|orange|pink|purple|grey)$/, 1]],
     phrase: [[/\| (am|are|is)$/, 1], [ELSE, 0]],
-    grammar: [[/\b(she|he|it) ___.*\| (?!was|is|his|this|has$|\w+selves)\w+s$|\| doesn’t$/i, 1], [/\b(yesterday|last|ago|every|now|usually|always|often)\b|Look!|Listen!/i, 0]],
+    grammar: [[/\b(she|he|it)( \w+)? ___.*\| (?!was|is|his|this|has$|\w+selves)\w+s$|\| doesn’t$/i, 1], [/\b(yesterday|last|ago|every|now|usually|always|often)\b|Look!|Listen!/i, 0]],
     // Italian
     italianNumber: [[/\| (\d|10)$/, 0], [/\| 1\d$/, 2], [/\| [2-9]\d$/, 1]],
     italianArticle: [[/\| lo$/, 1], [/\| (il|la|l’)$/, 0]],

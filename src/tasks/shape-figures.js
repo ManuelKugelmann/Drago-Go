@@ -7,10 +7,12 @@
 //   { kind: 'cross', one, way }                                  lines that cross: which angles are as large, or complete each other
 //   { kind: 'thales', one } { kind: 'circle', says, across, round } { kind: 'box', sides, says } { kind: 'pie', part, says }
 //   { kind: 'sides', legs, says }                                a triangle with a right angle: along the ground, upwards, across, the angle at the far end
+//   { kind: 'solid', form, says: { r, h, g } }                  cylinder, cone, pyramid (g: its ground), ball
+//   { kind: 'tree', names, says }                                two draws one after the other, and the way that is asked for
 //   { kind: 'strip', part, says: { part, whole }, found }        so much per cent of a whole
 const open = { hint: { open: true } };
 /** asked: which of the sizes the task asks for */
-export const flatFigure = (form, sizes, says, { round = false, asked = null } = {}) => ({ kind: 'flat', form, ...sizes, says, ...(round && { round }), ...(asked && { hint: { says: { ...says, [asked]: '?' } } }) });
+export const flatFigure = (form, sizes, says, { round = false, asked = null, sides = false } = {}) => ({ kind: 'flat', form, ...sizes, says, ...(round && { round }), ...(asked && { hint: { says: { ...says, [asked]: '?' } } }), ...(sides && { hint: { says: { ...says, a: '?', h: '?' } } }) });
 /** The number at one place is asked: "b = 16" -> "b = ?". */
 const asking = (says, asked) => (asked < 0 ? {} : { hint: { says: says.map((one, index) => (index === asked ? one.replace(/\d+/, '?') : one)) } });
 export const cornersFigure = (angles, found = [angles.length - 1]) => (angles.every((one) => one > 0 && one < 180) && cornersOf(angles) ? { kind: 'corners', angles, found, ...open } : null);
@@ -20,6 +22,10 @@ export const circleFigure = (says, { across = false, round = false } = {}) => ({
 export const boxFigure = (sides, says, asked = -1) => ({ kind: 'box', sides, says, ...asking(says, asked) });
 export const pieFigure = (part, says) => ({ kind: 'pie', part, says, ...asking(says, 0) });
 export const sidesFigure = (legs, says, asked = -1) => ({ kind: 'sides', legs, says, ...asking(says, asked) });
+/** What is inside the square is known, its side is asked. */
+export const rootFigure = (side, inside) => flatFigure('rectangle', { a: side, h: side }, { a: String(side), h: String(side), inside }, { sides: true });
+export const solidFigure = (form, says) => ({ kind: 'solid', form, says });
+export const treeFigure = (names, says) => ({ kind: 'tree', names, says, hint: { says: ['?', '?'] } });
 export const stripFigure = (part, says, found) => ({ kind: 'strip', part, says, found, ...open });
 
 const over = (top, bottom) => `${top}/${bottom}`;

@@ -4,6 +4,7 @@ import { SIGNIFICANCE } from '../data/tasks/maths-significance.js';
 import { tapped, typed } from './answers.js';
 import { integer, pick, shuffled } from './chance.js';
 import { MINUS } from './notation.js';
+import { derivedFigure } from './written-figures.js';
 
 const GAP = '\u00a0', HIGH = '⁰¹²³⁴⁵⁶⁷⁸⁹', many = (number) => (number > 1 ? number : ''), signed = (one) => (one < 0 ? `${MINUS}${-one}` : `${one}`);
 
@@ -22,7 +23,7 @@ export function symmetry(random) {
 
 export function tangent(random) {
     const k = integer(random, 1, 4), at = integer(random, 1, 6), steep = 2 * k * at, value = k * at * at;
-    if (integer(random, 0, 1)) return typed(`f(x) = ${many(k)}x²;  Steigung der Tangente bei x = ${at}`, steep, `Die Steigung ist f′(${at}): f′(x) = ${2 * k}x, also ${2 * k} · ${at} = ${steep}.`);
+    if (integer(random, 0, 1)) return typed(`f(x) = ${many(k)}x²;  Steigung der Tangente bei x = ${at}`, steep, `Die Steigung ist f′(${at}): f′(x) = ${2 * k}x, also ${2 * k} · ${at} = ${steep}.`, derivedFigure(`${many(k)}x²`, `${2 * k}x`, at, steep));
     return typed(`Tangente an f(x) = ${many(k)}x² bei x = ${at}:  y = ${steep}x ${MINUS} ?`, value, `Sie geht durch (${at}${GAP}|${GAP}${value}): ${steep} · ${at} = ${steep * at}, und ${steep * at} ${MINUS} ${value} = ${value}.`);
 }
 
