@@ -100,7 +100,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     if (!backdrop) { stage.dispose(); return null; }
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
     const listed = (list) => place[list].filter((card) => growsThere(card, list, place.ground)).map((card) => ({ ...card, role: roleOf(card, list) })); // what each is there for decides who gives way (room.js)
-    const winter = isWinter(light), cards = [...listed('hides'), ...listed('cards'), ...(backdrop.deep ? [] : listed('flat'))].map((card) => (winter ? inSnow(card) : card)).filter(Boolean), stones = place.stones ?? [];
+    const winter = isWinter(light), dark = winter ? PLACES.ice.dark : place.dark, cards = [...listed('hides'), ...listed('cards'), ...(backdrop.deep ? [] : listed('flat'))].map((card) => (winter ? inSnow(card) : card)).filter(Boolean), stones = place.stones ?? [];
     const names = [...new Set([...cards.map((card) => card.art), ...stones.map((stone) => stone.art), place.drift?.art, light.lamps, light.lamps && `${light.lamps}-wide`].filter(Boolean))];
     const pictures = new Map(await orLeft(Promise.all(names.map(async (name) => [name, await loadPicture(name)]))));
     if (winter) for (const art of new Set(cards.map((card) => card.art))) {
@@ -131,6 +131,11 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
         stage.sheet(`under${i}`, shadowSheet({ at: [stone.x, 0, slab.front], width: stone.wide, height: slab.high, sun: light.sun }));
         return [slab];
     });
+    const [flat] = stones, footing = place.footing && pictures.get(flat.art) ? { picture: pictures.get(flat.art), form: formOf.get(flat.art), shape: shapeOf(pictures.get(flat.art)), top: flat.top, eye: STAGE.eye } : null;
+    // The stones on which it hides already have their turn now, for the same reason; where they really lie is known later (restOn).
+    const restAt = (x, z) => slabMesh({ eye: STAGE.eye, at: [x, z], wide: REST.wide, shape: footing.shape, top: footing.top });
+    const layRest = (i, { mesh, ...slab }) => { stage.mesh(`rest${i}`, mesh, footing.picture, { edges: true, front: true, shape: footing.form }); return slab; };
+    if (footing) place.hides.forEach(({ x, z }, i) => layRest(i, restAt(x, z)));
     let { wide, things, floor, lean: leanMost } = backdrop.hang(stage, { floor: scene.floor, lamps: Object.fromEntries([['upright', light.lamps], ['wide', `${light.lamps}-wide`]].map(([shape, name]) => [shape, lampsIn(pictures.get(name), light.air?.share)])) }); // leanMost: so far the eye goes without seeing past the painting
     /** The water round a flat stone (place.drift) before its front. */
     const washed = (key, { at: [x], front, across }) => {
@@ -152,6 +157,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     // no rock of the painting goes through a card; what lies in the ground may be cut by it
     const standing = (card, x, width) => (card.below ? null : standApart(things, { x, z: card.z, width, height: card.height })) ?? { x, z: card.z };
     let rests = []; // the stones where it hides (restOn)
+    const onStone = (x, z) => standsAt([...slabs, ...rests], x, z) > 0; // a picture that reaches below its feet has to lie on the stone there, not in it
     const stood = ([x, y, z]) => [x, y + (standsAt([...slabs, ...rests], x, z) || (ground?.heightAt(x, z) ?? 0)), z]; // on a stone, else on the painted ground
     // Every thing takes room (room.js): none stands in another, in a stone or where the dragon stands. The most important find their
     // room first; what finds none is not there. (What is painted has no body yet: its ground rises towards the back, and a card is
@@ -164,9 +170,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     let inWay = [];
     /** Where the ground carries nothing a flat stone lies under a hiding place, too. -> it, as slabMesh says */
     function restOn([x, , z], i) {
-        const lay = (at) => slabMesh({ eye: STAGE.eye, at: [x, at], wide: REST.wide, shape: footing.shape, top: footing.top });
-        const { mesh, ...slab } = lay(z - Math.max(0, lay(z).front - (place.hides[i].z - REST.behind)));
-        stage.mesh(`rest${i}`, mesh, footing.picture, { edges: true, front: true, shape: footing.form });
+        const slab = layRest(i, restAt(x, z - Math.max(0, restAt(x, z).front - (place.hides[i].z - REST.behind))));
         stage.sheet(`under-rest${i}`, shadowSheet({ at: [x, 0, slab.front], width: REST.wide, height: slab.high, sun: light.sun }));
         washed(`wash-rest${i}`, slab);
         return slab;
@@ -193,8 +197,8 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             const picture = seen(card), wish = wishes[index], spot = wish && room.spots[stands++];
             if (!picture || !spot || (card.role === 'edge' && coversFeet(card.art, spot, wish.wide, back))) { for (const key of ['shadow', 'card', 'drift']) stage.remove(`${key}${index}`); continue; }
             const width = wish.wide, { x, z } = spot, pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
-            const at = [x, standsAt([...slabs, ...rests], x, z) || lowestUnder(ground, card.art, spot, width), z], { shade, takes, sheet } = rootedIn(card.art, card.height), shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade, tone: place.dark });
-            if (shadow) stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]] });
+            const at = [x, standsAt([...slabs, ...rests], x, z) || lowestUnder(ground, card.art, spot, width), z], { shade, takes, sheet } = rootedIn(card.art, card.height), shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade, tone: dark });
+            if (shadow) stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]], lies: onStone(x, z) });
             stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts, form: formOf.get(card.art), outside: !winter, light: takes && !winter ? shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(card.art), takes)) : card.shade && shaded(light.place, card.shade) });
             // what the wind has blown up against its foot
             const { drift } = place, heap = drift && card.art !== drift.art && drift.at.includes(card.art) && pictures.get(drift.art);
@@ -205,8 +209,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     // and hide0, hide1: behind the hides, where its feet have room (placeCards). It runs off only as far as there is ground to stand on.
     const deep = place.far ?? STAGE.far[2], farSpot = (x = STAGE.far[0]) => { const to = [x, 0, deep]; return ground ? reachOn(ground, [0, 0, 0], to) : to; };
     const spots = { front: [0, 0, 0], far: farSpot() };
-    const [flat] = stones, footing = place.footing && pictures.get(flat.art) ? { picture: pictures.get(flat.art), form: formOf.get(flat.art), shape: shapeOf(pictures.get(flat.art)), top: flat.top, eye: STAGE.eye } : null;
-    const props = createProps(stage, canvas, () => light.sun, () => tonedFor(id, light), footing, place.dark); // what is to be tapped is recognised by night, too
+    const props = createProps(stage, canvas, () => light.sun, () => tonedFor(id, light), footing, dark); // what is to be tapped is recognised by night, too
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
     let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right', shows = null; // facing: where it is to look; shows(facing): gives the dragon its picture for it
     const turns = createTurning(TURNS.each);
@@ -317,11 +320,11 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             const view = windowCamera({ eye: plain ? [0, up, back] : [aside, up + lifted, back], window: shown.window, near: 0.1, far: 100 });
             if (live?.width) {
                 const tall = TALL / FIGURE;
-                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT * (1 + ducks * PEEP.wider), height: tall * (1 - ducks), below, picture: live, onTop: true, always: true, lies: standsAt(slabs, spot[0], spot[2]) > 0, light: (plain ? LIGHTS.day : light).dragon, form: tintFor(live) });
+                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT * (1 + ducks * PEEP.wider), height: tall * (1 - ducks), below, picture: live, onTop: true, always: true, lies: onStone(spot[0], spot[2]), light: (plain ? LIGHTS.day : light).dragon, form: tintFor(live) });
                 if (fresh || was?.live !== live) stage.repaint('dragon'); // the picture goes to the graphics card only when it is a new one
                 // Its shadow stays on the ground while it hops, smaller and paler the higher it is (its own picture has none: encounter.js).
-                const on = spot[1] - at[1], shadow = shadowSheet({ at: [spot[0], on, spot[2]], width: stance, height: TALL, sun: (plain ? LIGHTS.day : light).sun, up: at[1], tone: place.dark });
-                stage.sheet('dragon-shadow', { ...shadow, at: [shadow.at[0], on, shadow.at[2]], always: true });
+                const on = spot[1] - at[1], shadow = shadowSheet({ at: [spot[0], on, spot[2]], width: stance, height: TALL, sun: (plain ? LIGHTS.day : light).sun, up: at[1], tone: dark });
+                stage.sheet('dragon-shadow', { ...shadow, at: [shadow.at[0], on, shadow.at[2]], always: true, lies: onStone(spot[0], spot[2]) });
             }
             const embers = breathing(place.glows, now, calm());
             lamps = embers.lamps;
