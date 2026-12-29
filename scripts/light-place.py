@@ -10,6 +10,7 @@ import base64, importlib.util, json, sys
 from pathlib import Path
 import cv2, numpy as np
 from PIL import Image
+from tone import to_lab, to_rgb
 
 name, source, out = sys.argv[1:4]; ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('place', ROOT / 'scripts' / 'build-place.py'); place = importlib.util.module_from_spec(spec); sys.argv = [sys.argv[0], name]; spec.loader.exec_module(place)
@@ -117,6 +118,11 @@ def cave(C):
         R += (1 - R) * big(np.clip(ray * much, 0, 1))[..., None] * np.float32(colour)
     mist = big(np.exp(-above / 28) * (water * .6 + cliff) * np.clip(.45 + .9 * cloudy(X, D, 14, 71), 0, 1) * near * .24)[..., None]; return R + (np.float32([.62, .86, .88]) - R) * mist
 
+def no_pool(R, most=.05, over=.36, dark=2.2):
+    """Lit water in a cave turns to the turquoise of a swimming pool: above the colour the sea has outdoors only a third of it is left, and it lies deeper. White foam has no colour and stays."""
+    lab = to_lab(np.clip(R, 0, 1)); a, b = lab[..., 1], lab[..., 2]; full = np.hypot(a, b); more = np.maximum(full - most, 0) * smooth(165, 180, np.degrees(np.arctan2(b, a)) % 360) * smooth(250, 232, np.degrees(np.arctan2(b, a)) % 360)
+    return to_rgb(np.dstack([lab[..., 0] * (1 - dark * more), *(q * (1 - (1 - over) * more / np.maximum(full, 1e-4)) for q in (a, b))]))
+
 def sky(C):
     lab = cv2.cvtColor(C, cv2.COLOR_RGB2LAB); land = big(1 - smooth(120, 170, D)); small_wet = soft((hue > 165) & (hue < 235) & (full > np.where(value < .62, .16, .42)) & (high < 12), 2); wet = big(small_wet); size_, share, seed = P['sun']; water_near = small_wet
     sun = soft(smooth(-.1, .13, cloudy(X + .4 * high, D * 1.25, size_, seed) + .16 * cloudy(X, D * 1.4, 4, seed + 9) + share), 2); lit = big(sun) * land * (1 - wet)
@@ -141,4 +147,5 @@ def sky(C):
     colour, start, end, much = P['air']; air = big(smooth(start, end, D) * (D < 170) * much)[..., None]; return R + (np.float32(colour) - R) * air
 
 R = (cave if 'shafts' in P else sky)(C); R = np.where(R > .8, .8 + .2 * (1 - np.exp(-(R - .8) / .2)), R)  # nothing burns out
+if 'shafts' in P: R = no_pool(R)
 Image.fromarray((np.clip(R, 0, 1) * 255 + .5).astype(np.uint8)).save(out, **(dict(quality=84, method=6) if out.endswith('.webp') else {})); print(name, size, 'lit')
