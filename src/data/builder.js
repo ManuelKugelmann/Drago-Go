@@ -205,7 +205,7 @@ export const BUILDER_TEXT = {
         load: (empty, count, many, each) => `Wagen ${empty}, ${count} ${many} je ${each}. Wie schwer?`,
     },
     weighRows: (added, total) => `In jedem Wagen gleich viele: ${added} = ${total}.`,
-    weighHow: (count, each, cargo, one, total, unit) => `Erst die Ladung: ${count} · ${each}${unit} = ${cargo}${unit}. Mit dem Wagen: ${one}${unit} + ${cargo}${unit} = ${total}${unit}.`,
+    weighHow: (count, each, cargo, one, total, unit) => `${count} · ${each}${unit} = ${cargo}${unit}.\n${one}${unit} + ${cargo}${unit} = ${total}${unit}.`, // a line for every step, as billHow: a sum is not parted at the end of a line
     weighed: (sum) => `Stimmt! ${sum}. Jetzt die Balken!`,
     weighFirst: 'Erst rechnen, dann gibt es die Balken!',
     weighing: (sum) => 'Rechnen: ' + sum, // for who cannot see the picture
