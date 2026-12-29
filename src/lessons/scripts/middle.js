@@ -227,7 +227,7 @@ export function whichPower(random) {
         steps: [
             { say: `log${low} ${whole(all)} fragt: ${base} hoch wie viel ist ${whole(all)}? Fang vorn an.`, line: `${base} · ${base} = _`, answer: base * base, help: `Zähl ${base}-mal die ${base}.` },
             ...Array.from({ length: power - 2 }, (_, n) => ({ say: n ? `Und noch einmal mal ${base}.` : `Das ist ${base} hoch 2. Nimm noch einmal mal ${base}.`, line: `${whole(base ** (n + 2))} · ${base} = _`, answer: whole(base ** (n + 3)), help: `Rechne ${base} mal ${whole(base ** (n + 2))}.` })),
-            { say: `Zähl, wie oft du die ${base} jetzt malgenommen hast.`, line: `log${low} ${whole(all)} = _`, answer: power, help: 'Zähl auch die beiden aus der ersten Zeile mit.' },
+            { say: `${whole(all)} = ${Array(power).fill(base).join(' · ')}. Wie oft steht die ${base} da?`, line: `log${low} ${whole(all)} = _`, answer: power, help: 'So oft sie malgenommen dasteht, so groß ist die Hochzahl.' },
         ],
         alone: { line: `log${low} ${whole(all)} = _`, answer: power, help: `Nimm die ${base} so lange mal sich selbst, bis es passt.` },
     };
