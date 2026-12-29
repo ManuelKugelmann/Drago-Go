@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { feed, newRecord, taskSolved } from '../src/care/care.js';
 import { homeCards } from '../src/home/view.js';
-import { isCured, needSigns, wantsBerry } from '../src/base/needs.js';
+import { asksToShop, isCured, needSigns, wantsBerry } from '../src/base/needs.js';
 import { GLAD } from '../src/data/base.js';
 
 const DAY = 24 * 60 * 60 * 1000, NOW = 100 * DAY;
@@ -62,4 +62,11 @@ test('a dragon that got what it needed says so in words of its own: only one tha
     const days = [0.2, 2, 5], moods = new Set(days.flatMap((fed) => days.map((task) => cardOf(fed, task).mood)));
     assert.deepEqual([...moods].filter((mood) => mood !== 'happy').sort(), Object.keys(GLAD).sort());
     for (const [mood, says] of Object.entries(GLAD)) assert.equal(/munter/.test(says), mood === 'sick', says);
+});
+
+test('who is worn out or would like to learn says that before it asks to go shopping; a hungry one asks when the basket has nothing for it', () => {
+    const [well, hungry, curious, worn] = [cardOf(0.2, 0.2), cardOf(2, 0.2), cardOf(0.2, 2), cardOf(5, 5)];
+    assert.deepEqual([well, hungry, curious, worn].map(({ mood }) => mood), ['happy', 'hungry', 'curious', 'sick']);
+    assert.deepEqual([well, hungry, curious, worn].map((card) => asksToShop(card, true)), [true, false, false, false]);
+    assert.deepEqual([well, hungry, curious, worn].map((card) => asksToShop(card, false)), [true, true, false, false]);
 });

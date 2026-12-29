@@ -42,7 +42,7 @@ import { goalCall, goalNews, goalWish } from '../quests/telling-now.js';
 import { questKeeper } from '../quests/watch.js';
 import { load, save, update } from '../storage/storage.js';
 import { homeLayout, roomsIn } from './layout.js';
-import { isCured, needSigns, wantsBerry } from './needs.js';
+import { asksToShop, isCured, needSigns, wantsBerry } from './needs.js';
 import { createRubbleBook } from '../clear/book.js';
 import { eggFromFar } from '../hatch/far.js';
 import { createHatchery } from '../hatch/hatchery.js';
@@ -580,8 +580,8 @@ export async function openBase({ berry = false, to = null } = {}) {
         /** It has come: what it needs comes first, then what has to be bought; who needs nothing tells of the goals of the day now and then, or says what there is to be practised. */
         async function greet() {
             const resident = residentOf(chosen);
-            const easy = pastimeOf(resident), short = isTired(resident) ? null : await errandCall(asks);
-            lacking = Boolean(short);
+            const easy = pastimeOf(resident), call = isTired(resident) || needSigns(resident).resting ? null : await errandCall(asks), short = asksToShop(resident, Boolean(keeper.eats(chosen))) ? call : null;
+            lacking = Boolean(call);
             const told = (easy ? goalNews() : null) ?? short ?? (easy ? await goalWish() : null);
             if (short && told === short) asks += 1;
             const [chapter = null] = easy && !told ? practice.weakIn(asked(resident.friend.subject), keeper.grade, notYet()) : [];

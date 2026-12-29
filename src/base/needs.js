@@ -14,5 +14,8 @@ export function needSigns({ food, learning, mood }) {
 /** A dragon that needed something a moment ago and is well now: time for a happy moment. */
 export const isCured = (before, after) => before != null && (after === 'happy' ? before !== 'happy' : before === 'sick' && after !== 'sick');
 
+/** Whether it says that something has to be bought: who needs something itself says that first, unless it is hungry and nothing it eats is in the basket. */
+export const asksToShop = ({ mood }, eats) => mood === 'happy' || (mood === 'hungry' && !eats);
+
 /** The first dragon that waits for a berry, or undefined. */
 export const wantsBerry = (residents) => residents.find((resident) => needSigns(resident).berry);
