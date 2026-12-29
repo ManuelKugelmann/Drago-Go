@@ -15,6 +15,7 @@ import { EXPLORE_TEXT, exploreLine } from '../data/explore.js';
 import { LIGHTS } from '../data/light.js';
 import { MEETING_LINES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
+import { TASK_TEXT } from '../data/taskWords.js';
 import { RIGGED } from '../data/dragonArt.js';
 import { mountDragon, solidOf } from '../dragons/canvas.js';
 import { sightsOf } from '../motion-steps.js';
@@ -281,9 +282,9 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (result.step === 'swap') {
                 // how it is worked out, before another task comes
                 say('Die war knifflig. So geht es:');
-                panel.explain(() => { say('Probier gleich noch so eine!'); panel.ask(); speech = 0; measure(); });
-                speech = 0;
-                measure();
+                const anew = () => { speech = 0; measure(); };
+                panel.explain((another) => { say(another ? TASK_TEXT.another : TASK_TEXT.other); panel.ask(); anew(); }, anew);
+                anew();
             } else {
                 panel.again(input);
                 say('Fast! Versuch es nochmal.');

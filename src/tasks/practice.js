@@ -1,6 +1,6 @@
 // What comes after a task that was missed and explained: the next one is of the same kind and, where that has several sorts, with the same rule
 // behind it or the same step of the lesson, so the child tries at once what it has just read; where a kind had to be explained
-// again without a right answer in between, the dragon tells a step of its lesson, too (data/lessons.js). And the kind is kept: it is asked more often, on the days that follow
+// again without a right answer in between, the dragon tells a step of its lesson, too (data/lessons.js), and after the third time in a row it rests: the next tasks are of other kinds. And the kind is kept: it is asked more often, on the days that follow
 // as well, until the child is right in it at the first try, the last time on another day. Pure; the one of the running game is in src/storage/learned.js, src/storage/chapters.js
 // keeps `weak` on the device: { chapter id: { left: so many right answers more, day: when it was missed } }.
 import { LESSONS } from '../data/lessons.js';
@@ -12,6 +12,7 @@ import { endings } from './notation.js';
 import { MATHS } from './topics.js';
 
 const STEPS_FROM = 2; // so often explained: then a step of the lesson comes with it
+const REST_AFTER = 3, REST = 3; // so often explained in a row: then so many tasks are of other kinds, not of any that is hard just now
 const LEFT = 3, SHARE = 0.3; // right answers it takes; of the tasks, while there is something to be practised
 
 /** The stored value made whole. */
@@ -20,7 +21,7 @@ export const weakOf = (stored) => Object.fromEntries(Object.entries(stored && ty
 
 export function createPractice() {
     const times = new Map(); // chapter id -> so often explained since the child was right in it
-    let waits = null, weak = {}, kept = () => {};
+    let waits = null, rests = null, weak = {}, kept = () => {}; // rests: { id, tasks: how many more are of other kinds }
     const change = (id, one) => {
         const { [id]: _, ...others } = weak;
         weak = one ? { ...others, [id]: one } : others;
@@ -31,7 +32,9 @@ export function createPractice() {
     return {
         weakIn,
         /** What was missed on the days before. onChange(weak): it has to be stored. */
-        keep(stored, onChange) { weak = stored; kept = onChange; times.clear(); waits = null; },
+        keep(stored, onChange) { weak = stored; kept = onChange; times.clear(); waits = rests = null; },
+        /** Whether what was missed last rests now: the next task is of another kind. */
+        rests: () => !waits && rests?.tasks === REST,
         isWeak: (chapter) => chapter in weak,
         /** first: at the first try; day: a number. -> whether the child has got over something that was hard for it before */
         right(chapter, { first, day }) {
@@ -47,7 +50,9 @@ export function createPractice() {
             if (!chapter) return null;
             const many = (times.get(chapter) ?? 0) + 1, kind = chapter.split(':')[1], steps = (LESSONS[kind] ?? []).map(endings), others = steps.filter((one) => one !== task?.hint);
             times.set(chapter, many);
-            waits = { id: chapter, rule: task?.rule, step: task && FITTING_STEPS[kind] ? fittingStep(kind, task) : undefined };
+            const enough = many % REST_AFTER === 0;
+            waits = enough ? null : { id: chapter, rule: task?.rule, step: task && FITTING_STEPS[kind] ? fittingStep(kind, task) : undefined };
+            if (enough) rests = { id: chapter, tasks: REST };
             change(chapter, { left: LEFT, day });
             const step = many < STEPS_FROM || !others.length ? null : FITTING_STEPS[kind] ? steps[task && fittingStep(kind, task)] : others[(many - STEPS_FROM) % others.length];
             return !step || task?.why?.includes(step) || task?.hint === step ? null : step; // not what has just been said
@@ -61,6 +66,11 @@ export function createPractice() {
                 if (chapter && missed.rule) return { ...chapter, rule: missed.rule };
                 // in the languages the step often says the answer (a noun, a verb)
                 return chapter && subject === MATHS && missed.step !== undefined ? { ...chapter, like: (task) => fittingStep(chapter.kind, task) === missed.step } : chapter;
+            }
+            if (rests?.id.startsWith(`${subject}:`)) {
+                const others = chaptersOf(subject, grade).filter(({ id, topic }) => id !== rests.id && !(id in weak) && !closed.includes(id) && !closed.includes(topic));
+                rests = rests.tasks > 1 ? { ...rests, tasks: rests.tasks - 1 } : null;
+                if (others.length) return pick(random, others);
             }
             if (!Object.keys(weak).length || random() >= SHARE) return null;
             const open = weakIn(subject, grade, closed);

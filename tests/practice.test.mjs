@@ -36,6 +36,29 @@ test('the second time in a row a step of the lesson comes, then the next one; a 
     assert.equal(practice.missed('math:plus', DAY), null);
 });
 
+test('after the third time in a row it rests: other kinds come, then it is practised again', () => {
+    for (const [subject, grade, id] of [['math', 5, 'math:angleRead'], ['math', 1, 'math:numberPairs'], ['german', 5, 'german:comma'], ['english', 6, 'english:grammar'], ['italian', 5, 'italian:italianArticle']]) {
+        assert.ok(chaptersOf(subject, grade).some((chapter) => chapter.id === id), id);
+        const practice = createPractice(), take = (random = seeded(2)) => practice.take(subject, grade, { random, closed: [] });
+        for (let many = 1; many <= 7; many++) {
+            practice.missed(id, DAY);
+            assert.equal(practice.rests(), many % 3 === 0, `${id} ${many}`);
+            if (many % 3) { assert.equal(take().id, id); continue; }
+            for (let n = 0; n < 3; n++) { const other = take(seeded(n + many)); assert.ok(other && other.id !== id && !practice.isWeak(other.id), `${id} ${n} ${other?.id}`); assert.ok(!practice.rests()); }
+            const random = seeded(6);
+            assert.ok(Array.from({ length: 40 }, () => take(random)).some((chapter) => chapter?.id === id), 'it comes back');
+        }
+    }
+    const practice = createPractice();
+    for (let n = 0; n < 3; n++) practice.missed('math:minus', DAY);
+    practice.missed('math:plus', DAY);
+    assert.equal(practice.rests(), false);
+    assert.equal(practice.take('german', 3, any()), null, 'another subject has nothing to do with it');
+    practice.missed('math:plus', DAY);
+    assert.equal(practice.take('math', 3, any()).id, 'math:plus', 'what is missed meanwhile comes first');
+    assert.notEqual(practice.take('math', 3, any()).id, 'math:minus');
+});
+
 test('what was missed is asked more often, but not only that, and not while the class has not had it', () => {
     const practice = createPractice(), random = seeded(9), drawn = (closed) => Array.from({ length: 1000 }, () => practice.take('math', 3, { random, closed })).filter(Boolean);
     practice.missed('math:minus', DAY);

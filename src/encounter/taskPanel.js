@@ -129,7 +129,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
         },
         /**
          * After the last miss: the right answer, and in the bubble the sum with its answer and how one gets there. "Weiter" lies where the answers were; next(): the child has read it.
-         * Where this kind had to be explained before (tasks/practice.js), a tip about all of its kind follows on a page of its own; turned(): the child has gone on to it, the bubble is another.
+         * next(another): another, if the next task is of another kind, as this one was explained often enough for now. Where this kind had to be explained before (tasks/practice.js), a tip about all of its kind follows on a page of its own; turned(): the child has gone on to it, the bubble is another.
          */
         explain(next, turned = () => {}) {
             locked = true;
@@ -145,12 +145,13 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             node.classList.add('encounter-explained');
             on.hidden = false;
             on.style.top = `${free.offsetTop + (free.offsetHeight - on.offsetHeight) / 2}px`;
-            on.onclick = !tip ? next : () => {
+            const go = () => next(!only && practice.rests());
+            on.onclick = !tip ? go : () => {
                 question.textContent = TASK_TEXT.tip;
                 question.classList.remove('wordy');
                 why.textContent = tip;
                 question.append(why);
-                on.onclick = next;
+                on.onclick = go;
                 turned();
                 arrive([on]);
             };
