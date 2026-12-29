@@ -22,6 +22,7 @@ import { gripPicture } from '../kit/grip.js';
 import { hazeOver } from '../kit/haze.js';
 import { createNearer } from '../kit/nearer.js';
 import { addressIn, hangUp } from '../kit/snowy.js';
+import { speaks } from '../kit/speaks.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
@@ -52,6 +53,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         title.id = 'station-title';
         says.hidden = ticket.hidden = true;
         header.append(title, back);
+        speaks(says);
         asSignpost(back);
         const time = daytime(new Date().getHours()), sky = skyInside(), light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky);
         lightSigns(screen, time);

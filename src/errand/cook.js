@@ -8,6 +8,7 @@ import { COOKING, MOST_LAID } from '../data/cooking.js';
 import { emit } from '../events.js';
 import { wellPictures } from '../farm/well-picture.js';
 import { createHand } from '../games/hand.js';
+import { speaks } from '../kit/speaks.js';
 import { arrive } from '../motion.js';
 import { pause } from '../pause.js';
 import { closed } from '../storage/learned.js';
@@ -36,6 +37,7 @@ export function createCooking({ screen, place, guests, grade, onAnswer }) {
     sources.wood.append(thingPicture('things/material-wood'));
     wellPictures({ roof: false }).then((made) => { if (over) { made.leave(); return; } well = made; sources.water.append(made.well); });
     says.setAttribute('role', 'status');
+    speaks(says);
     stage.append(pot, sources.wood, sources.water, laid);
     screen.append(stage, says, go);
     const hand = createHand(screen), told = (...said) => { says.replaceChildren(said.slice(0, -1).map((line) => `${line}\n`).join(''), element('b', '', said.at(-1))); };

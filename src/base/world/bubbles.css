@@ -22,7 +22,7 @@
     background: #fffaf0;
     rotate: 45deg;
 }
-.world-says { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.25; text-align: center; }
+.world-says { margin: 0; font: 600 17px/1.25 var(--lettering); text-align: center; }
 
 .world-wishes { position: absolute; left: 10px; right: 10px; display: flex; justify-content: center; align-items: flex-start; gap: 8px; }
 /* What it would like lies before it: the thing itself, its word written across its foot. What is tapped is the thing.

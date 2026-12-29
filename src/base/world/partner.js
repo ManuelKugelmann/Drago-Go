@@ -6,6 +6,7 @@ import { touched } from '../../dragons/touched.js';
 import { isLow } from '../../encounter/frame.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
 import { showSleep } from '../../kit/zzz.js';
+import { speaks } from '../../kit/speaks.js';
 import { element } from '../dom.js';
 import { createStatus } from '../status.js';
 import { PROPOSE } from '../../data/wishes.js';
@@ -31,6 +32,7 @@ export function createPartner({ node, stage, sign, head, friend, kind, look, hom
     says.setAttribute('role', 'status');
     let live = null, spoken = null; // spoken: the line it said last
     bubble.append(says);
+    speaks(bubble);
     // painted as large as it is seen when the camera has arrived, no larger: a phone on its side shows it small
     const size = () => { holder.style.width = `${Math.min(LIVE_WIDTH * 2, Math.round(LIVE_PIXELS / sceneRatio()), Math.ceil((stage.feet(CLOSE).height / FIGURE) * LIVE_ASPECT))}px`; };
     node.prepend(holder);

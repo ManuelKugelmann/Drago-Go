@@ -1,5 +1,6 @@
 // Before the market: a landscape in which the ways to it lie, the stepping stones, the cart track with its bridge, the halt of the train. The child taps on the one it wants, the dragon walks off to it,
 // and what waits there comes (trip.js). The picture stays below all that; who turns back on the way stands before it again. Its painting lies in depth as the hill of the start screen does.
+import '../base/world/bubbles.css';
 import '../market/market.css';
 import './ways.css';
 import { artPath } from '../art.js';
@@ -15,6 +16,7 @@ import { appear } from '../kit/appear.js';
 import { gripPicture } from '../kit/grip.js';
 import { hazeOver } from '../kit/haze.js';
 import { createNearer } from '../kit/nearer.js';
+import { speaks } from '../kit/speaks.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { daytime } from '../map/life.js';
 import { skyInside } from '../map/outdoors.js';
@@ -38,6 +40,7 @@ export function openWays({ friend, travel }) {
         screen.setAttribute('aria-labelledby', 'ways-title');
         title.id = 'ways-title';
         header.append(title, back);
+        speaks(says);
         asSignpost(back);
         const time = daytime(new Date().getHours()), sky = skyInside(), winter = isWinter(sky), light = weathered(winter ? winterLight(time) : LIGHTS[time], sky);
         lightSigns(screen, time);
