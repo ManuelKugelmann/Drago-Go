@@ -3,7 +3,6 @@
 // art: the painted picture behind the game (public/art/), where one exists; without it the plain ground shows. A game that paints its own
 //   place over the whole window (Zahlenmauer, Wörter sortieren, Buchstaben-Brücke, Satz-Baumeister) names the painting of that place: it
 //   hangs behind the end of the round and is what a portal shows; a wide window gets the wide one (ACROSS in place.js).
-// calm: the picture is of a brighter place than those of the other games, some of its colour is taken out (shell.css).
 // sky: the picture has sky over its ground; a wide window, which shows only a band of it, shows the lower one (shell.css).
 // inside: a room, a cave, the page of a book: it does not follow the hour outside (hour.js).
 // parts: the name with | where it may break on a narrow phone.
@@ -38,7 +37,7 @@ export const GAMES = [
     { id: 'dig', art: 'start', name: 'Steinschatz', parts: 'Stein|schatz', subjects: ['math'], fromGrade: 1, load: () => import('./dig/dig.js') },
     { id: 'tidy', art: 'game-tidy', sky: true, inside: true, name: 'Aufräumhöhle', parts: 'Aufräum|höhle', subjects: ['math'], fromGrade: 1, load: () => import('./tidy/tidy.js') },
     { id: 'gears', art: 'game-tidy', sky: true, inside: true, name: 'Räderwerk', parts: 'Räder|werk', subjects: ['math'], fromGrade: 1, load: () => import('./gears/gears.js') },
-    { id: 'slice', art: 'encounter-meadow', calm: true, name: 'Obstsalat', parts: 'Obst|salat', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./slice/slice.js') },
+    { id: 'slice', art: 'cave-pantry', inside: true, name: 'Obstsalat', parts: 'Obst|salat', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./slice/slice.js') },
 ];
 
 /** text: words with the name of the game `id` in them, or the name itself -> the same, with soft hyphens where that name may break on a narrow phone. */
