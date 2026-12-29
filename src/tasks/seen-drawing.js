@@ -7,20 +7,20 @@ const dot = (x, y, r, kind) => `<circle class="${kind}" cx="${at(x)}" cy="${at(y
 const outline = (points) => `M${points.map((point) => point.map(at).join(' ')).join('L')}Z`;
 
 function drawDots({ of, there }) {
-    const [pitch, r, empty] = of === 100 ? [11, 4, 1.7] : [22, 8, 3], gap = of === 100 ? FIVE : 8, place = (n) => EDGE + r + n * pitch + (n > 4 ? gap : 0), rows = of / 10;
+    const [pitch, r, empty] = of === 100 ? [11, 4, 2.2] : [22, 8, 3], gap = of === 100 ? FIVE : 8, place = (n) => EDGE + r + n * pitch + (n > 4 ? gap : 0), rows = of / 10;
     return [place(9) + r + EDGE, place(rows - 1) + r + EDGE, Array.from({ length: of }, (_, n) => dot(place(n % 10), place(Math.floor(n / 10)), n < there ? r : empty, n < there ? 'first' : 'none')).join('')];
 }
 
-const CELL = 8, TEN = 10 * CELL, BEHIND = 13; // px; a plate that lies behind another looks out so far
+const CELL = 8, TEN = 10 * CELL, BEHIND = 8; // px; a plate that lies behind another looks out so far, above it and beside it
 function drawBlocks({ hundreds, tens, ones, turned }) {
-    const box = (x, y, wide, high, name) => path(`M${at(x)} ${at(y)}h${wide}v${high}h${-wide}Z`, name), top = EDGE, ground = top + TEN, parts = [];
+    const box = (x, y, wide, high, name) => path(`M${at(x)} ${at(y)}h${wide}v${high}h${-wide}Z`, name), top = EDGE + Math.max(0, hundreds - 1) * BEHIND, ground = top + TEN, parts = [];
     let x = EDGE;
     const plates = () => {
-        for (let n = 0; n < hundreds; n++) {
-            const lines = Array.from({ length: 9 }, (_, i) => `M${x} ${top + (i + 1) * CELL}h${TEN}M${x + (i + 1) * CELL} ${top}v${TEN}`).join('');
-            parts.push(box(x, top, TEN, TEN, 'shape plate') + path(lines, 'mark'));
-            x += n < hundreds - 1 ? BEHIND : TEN + 14;
+        for (let behind = hundreds - 1; behind >= 0; behind--) {
+            const left = x + behind * BEHIND, high = top - behind * BEHIND, lines = Array.from({ length: 9 }, (_, i) => `M${left} ${high + (i + 1) * CELL}h${TEN}M${left + (i + 1) * CELL} ${high}v${TEN}`).join('');
+            parts.push(box(left, high, TEN, TEN, 'shape plate') + path(lines, 'mark'));
         }
+        if (hundreds) x += (hundreds - 1) * BEHIND + TEN + 14;
     };
     const rods = () => {
         for (let n = 0; n < tens; n++) {
@@ -49,8 +49,8 @@ function drawDial({ hour, minute, fine }) {
     const spot = (turn, far) => { const angle = (turn * Math.PI) / 180; return [at(DIAL + far * Math.sin(angle)), at(DIAL - far * Math.cos(angle))]; };
     const strokes = (many, long, name) => path(Array.from({ length: many }, (_, n) => `M${spot((n * 360) / many, RIM - 2).join(' ')}L${spot((n * 360) / many, RIM - 2 - long).join(' ')}`).join(''), name);
     const hand = (turn, far, name) => path(`M${spot(turn + 180, 8).join(' ')}L${spot(turn, far).join(' ')}`, name);
-    const numbers = Array.from({ length: 12 }, (_, n) => { const [x, y] = spot((n + 1) * 30, RIM - 15); return text(x, y + 5, n + 1); }).join('');
-    return [2 * DIAL, 2 * DIAL, `<circle class="shape" cx="${DIAL}" cy="${DIAL}" r="${RIM}"/>${fine ? strokes(60, 2, 'mark') : ''}${strokes(12, 5, '')}${numbers}${hand(hour * 30 + minute / 2, 26, 'hour')}${hand(minute * 6, 43, 'minute')}<circle class="point" cx="${DIAL}" cy="${DIAL}" r="3.5"/>`];
+    const numbers = Array.from({ length: 12 }, (_, n) => { const [x, y] = spot((n + 1) * 30, RIM - 12); return text(x, y + 5, n + 1); }).join('');
+    return [2 * DIAL, 2 * DIAL, `<circle class="shape" cx="${DIAL}" cy="${DIAL}" r="${RIM}"/>${fine ? strokes(60, 2, 'mark') : ''}${strokes(12, 3, '')}${numbers}${hand(hour * 30 + minute / 2, 24, 'hour')}${hand(minute * 6, 36, 'minute')}<circle class="point" cx="${DIAL}" cy="${DIAL}" r="3.5"/>`];
 }
 
 const WIDE = 140, HIGH = 96;

@@ -32,7 +32,8 @@ const RODS = [['Platte', 'Platten', 100], ['Stange', 'Stangen', 10], ['Würfel',
 export function tensAndOnes(random, { max, from }) {
     const hundreds = max > 100 ? integer(random, 1, 4) : 0, tens = max <= 20 ? 1 : integer(random, hundreds ? 0 : 1, 9), ones = integer(random, tens ? 0 : 1, 9), many = [hundreds, tens, ones], all = hundreds * 100 + tens * 10 + ones;
     const parts = RODS.map(([one, several, value], at) => ({ says: `${many[at]} ${many[at] === 1 ? one : several}`, worth: many[at] * value })).filter(({ worth }) => worth);
-    return showing(typed('Welche Zahl ist das?', all, `${parts.map(({ says, worth }) => `${says}: ${worth}`).join(', ')}.${parts.length > 1 ? ` ${parts.map(({ worth }) => worth).join(' + ')} = ${all}.` : ''}`),
+    const names = parts.map(({ says }) => says), why = parts.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)}: ${parts.map(({ worth }) => worth).join(' + ')} = ${all}.` : `${names[0]} sind ${all}.`;
+    return showing(typed('Welche Zahl ist das?', all, why),
         { kind: 'blocks', hundreds, tens, ones, turned: from > 1 && integer(random, 0, 3) === 0 });
 }
 
@@ -54,7 +55,7 @@ export function clock(random, { from, max }) {
     if (from > 2) return clockInDigits(random);
     const minute = pick(random, from < 1 ? [0] : from < 2 ? [0, 0, 30] : [0, 15, 30, 30, 45]), hour = integer(random, 1, Math.min(12, max)), next = (hour % 12) + 1, [long, words, later] = SAID[minute], told = later ? next : hour;
     const short = minute ? `Der kleine ist zwischen ${hour} und ${next}` : `Der kleine steht auf der ${hour}`;
-    return showing(typed(`Wie spät ist es?  Es ist ${words}?${words ? '.' : ' Uhr.'}`, told, `${long}. ${short}: Es ist ${words}${told}${words ? '' : ' Uhr'}.`), { kind: 'dial', hour, minute, fine: false });
+    return showing(typed(`Wie spät ist es?  Es ist ${words}?${words ? '' : ' Uhr'}`, told, `${long}. ${short}: Es ist ${words}${told}${words ? '' : ' Uhr'}.`), { kind: 'dial', hour, minute, fine: false });
 }
 /** From class 3 on as a station clock says it, after noon with 12 more. */
 function clockInDigits(random) {
@@ -80,7 +81,7 @@ export function coins(random, { from }) {
     const worth = taken.map((cents) => { const [value, name] = unit(cents), numbers = cents.map((one) => one / value); return { numbers, name, sum: numbers.reduce((all, one) => all + one, 0) }; });
     const says = (more = 0) => worth.map(({ sum, name }, at) => `${sum + (at ? 0 : more)}${GAP}${name}`).join(' '), added = ({ numbers, sum }) => `${numbers.join(' + ')} = ${sum}`;
     const why = both ? `Erst die Euro: ${added(worth[0])}. Dann die Cent: ${added(worth[1])}.` : `Fang mit dem Größten an: ${added(worth[0])}.`, pieces = taken.flat();
-    return showing(tapped(random, 'Wie viel Geld ist das?', says(), [says(1), says(2)], why), { kind: 'money', pieces: from > 1 ? shuffled(random, pieces) : pieces });
+    return showing({ ...tapped(random, 'Wie viel Geld ist das?', says(), [says(1), says(2)], why), ...(both && { hint: 'Zähl erst alle Euro zusammen und dann alle Cent.' }) }, { kind: 'money', pieces: from > 1 ? shuffled(random, pieces) : pieces });
 }
 
 const TURNS = { square: [0, 0, 20, 45], rectangle: [0, 0, 90, 25], triangle: [0, 0, 180, 35] };

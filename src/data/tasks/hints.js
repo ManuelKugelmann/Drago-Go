@@ -154,7 +154,7 @@ export const MATHS_HINTS = {
     dots: [[/fehlen/, 'Schau auf die leeren Plätze. In jeder Reihe ist nach fünf Plätzen eine Lücke.'], [ELSE, 'Du musst nicht alle zählen: Eine volle Reihe sind 10, bis zur Lücke sind es 5.']],
     tensAndOnes: [[ELSE, 'Eine lange Stange sind 10 kleine Würfel. Eine große Platte sind 10 Stangen, also 100.']],
     numberLine: [[ELSE, 'Um wie viel geht es von einem Strich zum nächsten weiter? Zähl dann von der Zahl daneben los.']],
-    clock: [[/halb/, 'Bei halb ist die Stunde noch nicht voll. Zu welcher Zahl läuft der kleine Zeiger gerade?'], [/Viertel vor/, 'Gleich ist die Stunde voll. Zu welcher Zahl läuft der kleine Zeiger gerade?'],
+    clock: [[/halb/, 'Zu welcher Zahl läuft der kleine Zeiger gerade hin?'], [/Viertel vor/, 'Gleich ist die Stunde voll. Zu welcher Zahl läuft der kleine Zeiger hin?'],
         [/Viertel nach/, 'An welcher Zahl ist der kleine Zeiger gerade vorbeigelaufen?'], [/Nachmittag/, 'Lies zuerst den kleinen Zeiger, dann den großen in Fünferschritten. Nachmittags zählst du 12 Stunden dazu.'],
         [/Vormittag/, 'Lies zuerst den kleinen Zeiger. Den großen zählst du von oben in Fünferschritten.'], [ELSE, 'Der kurze dicke Zeiger zeigt die Stunde, der lange rote die Minuten.']],
     coins: [[ELSE, 'Fang mit dem Größten an und zähl dann eins nach dem anderen dazu.']],
