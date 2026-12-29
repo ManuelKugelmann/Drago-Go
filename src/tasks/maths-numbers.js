@@ -14,7 +14,7 @@ export function neighbours(random, { max }) {
     const step = small(max) ? 1 : pick(random, large(max) ? [1, 10, 100] : [1, 10]), after = integer(random, 0, 1);
     if (step === 1) {
         const at = integer(random, 2, max - 1);
-        if (integer(random, 0, 2) === 0) return typed(`Zwischen ${at - 1} und ${at + 1} liegt ?`, at, `Zähl weiter: ${at - 1}, ${at}, ${at + 1}.`);
+        if (integer(random, 0, 2) === 0) return typed(`Zwischen ${at - 1} und ${at + 1} liegt ?`, at, `Zähl weiter: ${at - 1}, ${at}, ${at + 1}.`, signsFigure(at - 1, 1, true));
         return after ? typed(`Die Zahl nach ${at}`, at + 1, `Zähl eins weiter: ${at}, ${at + 1}.`, signsFigure(at, 1, true)) : typed(`Die Zahl vor ${at}`, at - 1, `Zähl eins zurück: ${at}, ${at - 1}.`, signsFigure(at, 1, false));
     }
     const low = integer(random, 1, max / step - 1) * step, at = low + integer(random, 1, step - 1), name = step === 10 ? 'Zehner' : 'Hunderter';
