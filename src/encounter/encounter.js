@@ -22,7 +22,8 @@ import { sightsOf } from '../motion-steps.js';
 import { standOf } from '../dragons/extents.js';
 import { speak } from '../dragons/speech.js';
 import { emit } from '../events.js';
-import { timeNow } from '../sunset.js';
+import { blend } from '../map/three/sunlit.js';
+import { darkNow } from '../sunset.js';
 import { FAIR } from '../map/weather.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { sayGameMissing } from '../games/missing.js';
@@ -68,9 +69,9 @@ const one = (list) => list[Math.floor(Math.random() * list.length)];
  * first: the first friend of all – it does not hide. returning: one of the child's own dragons, met on its trip – it
  * comes home, it does not join anew. scene: of sceneAt (place.js) – the surroundings on the map; without it the
  * dragon's own home is shown.
- * treat: what the child has thrown it from the map ('berry' or an id of data/foods.js): it comes at once and eats. time, weather: as they are on the map.
+ * treat: what the child has thrown it from the map ('berry' or an id of data/foods.js): it comes at once and eats. time: how dark it is, of darkNow() in sunset.js, or 'day', 'dusk', 'night'; weather: as it is on the map.
  */
-export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, treat = null, time = timeNow(), weather = FAIR } = {}) {
+export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, treat = null, time = darkNow(), weather = FAIR } = {}) {
     loadThings(); // the wishes come a little later: their pictures are there by then
     const [grade, cameraWanted, basket] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD)]);
     const { id, vaulted } = [FORCED_PLACE, scene].map(placeOf).find((each) => SCENES[each.id]) ?? { id: 'meadow' };
@@ -98,7 +99,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             <div class="world-wishes"></div>
             <button type="button" class="encounter-done" hidden>Juhu!</button>`;
         const $ = (selector) => sheet.querySelector(selector);
-        const light = weathered(lightOf(id, time, weather), weather);
+        const light = weathered(blend(time, (name) => lightOf(id, name, weather)), weather); // the light glides from day to dusk to night (sunset.js); a name of the three is taken as it is
         groundSigns(sheet, id, light);
         const place = buildScene(id, light, vaulted); // the flat picture: until the stage is there, and wherever it cannot be
         const withCamera = () => place.classList.contains('with-camera');
