@@ -41,6 +41,7 @@ import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { fitWords } from '../fit-words.js';
 import { arrive, gather, ring, unring } from '../motion.js';
+import { hangLights } from '../parallax/light.js';
 import { createCompany } from './company.js';
 import { createFresh } from './fresh.js';
 import { createHand, tapOn } from './hand.js';
@@ -61,7 +62,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
         const art = (options.homeLand && SCENES[friend.category]?.art) || game.art;
         const time = daytime(new Date().getHours()), white = snowLies({ ...game, art });
-        const around = placeOfGame({ ...game, art }, time); // the colours the picture throws back on the dragons before it
+        const around = placeOfGame({ ...game, art }, time), onDragon = hourOnDragon({ ...game, art, white }, time); // the colours the picture throws back on the dragons before it, and the light of the hour on them
         lightGame(overlay, { ...game, art, white }, time);
         frame.setAttribute('role', 'dialog');
         frame.setAttribute('aria-modal', 'true');
@@ -86,6 +87,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
                 <button type="button" class="game-more secondary" hidden></button>
                 <button type="button" class="game-done">Fertig</button>
             </div>`;
+        if (onDragon) hangLights(overlay, { dragon: onDragon });
         const $ = (selector) => overlay.querySelector(selector);
         const painting = hangPainting(overlay, art, options.quiet);
         const memory = {};
@@ -278,7 +280,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             say('');
             inScene = null;
             $('.game-stage').inert = false;
-            return screen.start($('.game-stage'), { ...world, friend, grade, leg, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf({ ...game, white }, time), onDragon: hourOnDragon({ ...game, white }, time), around, speaker: (live) => { inScene = live; }, count });
+            return screen.start($('.game-stage'), { ...world, friend, grade, leg, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf({ ...game, white }, time), onDragon, around, speaker: (live) => { inScene = live; }, count });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.
