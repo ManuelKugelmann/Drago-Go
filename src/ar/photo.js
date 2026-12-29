@@ -59,7 +59,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         cameraButton.hidden = !hasCamera();
         const shutter = button('photo-shutter', '');
         shutter.setAttribute('aria-label', 'Foto machen');
-        shutter.innerHTML = kitMark('camera', '');
+        shutter.innerHTML = kitMark('camera', '📷');
         const turn = button('photo-turn secondary', 'Umdrehen');
         controls.append(cameraButton, shutter, turn);
         tools.append(other, controls);
