@@ -19,6 +19,7 @@ import { barOf, loadSigns, paintMap, picturesOf, sizeOf } from './sheet.js';
 const STEP_MS = 850, SEEN_MS = 700; // walking one way; standing there before it goes on
 const TRIES = 2;                    // the second miss shows the place
 const NEAR = 0.6;                   // units: a tap farther from every crossing means none
+const SMALL = 0.8, AGAIN = 6;       // a map that gets less than this of the size it could have is drawn anew, for the window as it lies now; so often a way of the right length is looked for
 
 export async function start(stage, { friend, grade, random, say, glad, nod, finish, teach, count, leg }) {
     const root = element('div', 'hike'), sheet = element('div', 'hike-sheet weighed'), place = element('div', 'hike-place'), canvas = element('canvas', 'hike-map'), spots = element('div', 'hike-spots');
@@ -30,28 +31,36 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
     root.append(sheet);
     stage.append(root);
 
-    const hike = newHike({ random, grade, subject: friend.subject, closed: closed(), size: sizeOf({ width: place.clientWidth, height: place.clientHeight }), leg }), { land, tasks, band, counts } = hike;
-    const names = [...hike.seats.keys()].map((id) => signAt(hike, id)), german = (sign) => (SIGNS[sign] ?? ENDS[sign]).german[0];
-    const lamps = lights(tasks.length);
+    const sizeNow = () => sizeOf({ width: place.clientWidth, height: place.clientHeight });
+    const newMap = () => newHike({ random, grade, subject: friend.subject, closed: closed(), size: sizeNow(), leg });
+    const german = (sign) => (SIGNS[sign] ?? ENDS[sign]).german[0];
+    let hike = newMap(), { land, tasks, band, counts } = hike, buttons = new Map();
+    const { needed, tasks: { length: many } } = hike, lamps = lights(many);
     count(lamps.node);
-    legend.append(...names.map((sign) => { const row = element('li'), mark = element('i'); mark.style.backgroundImage = artUrl(`hike/${sign}`); row.append(mark, element('span', '', german(sign))); return row; }));
-    scale.hidden = !counts && !band.lines;
-    if (counts?.unit === 'steps') scale.append(element('span', '', TEXT.counts));
-    else if (counts) scale.append(bar, ...(counts.scale ? [element('span', '', TEXT.scale(counts.scale))] : []));
-    if (band.lines) scale.append(element('span', 'hike-lines', TEXT.lines(band.lines)));
 
     let current = 0, misses = 0, right = 0, at = hike.home, busy = true, laid = null;
-    const here = () => root.isConnected, onSheet = (id) => laid.at(land.nodes.get(id));
-    const buttons = new Map([...land.nodes.keys()].map((id) => {
+    const here = () => root.isConnected, onSheet = (id) => laid.at(land.nodes.get(id)), named = () => [...hike.seats.keys()].map((id) => signAt(hike, id));
+    const buttonsNow = () => new Map([...land.nodes.keys()].map((id) => {
         const sign = signAt(hike, id), button = Object.assign(element('button', 'hike-spot'), { type: 'button' });
         button.setAttribute('aria-label', sign ? german(sign) : TEXT.crossing);
         Object.assign(button.dataset, { spot: id, ...(sign ? { sign } : {}) });
         button.addEventListener('click', () => tapped(id));
         return [id, button];
     }));
-    spots.append(...buttons.values());
+    /** What lies on the sheet besides the picture of the map: the crossings to tap, what its signs mean, how long its ways are. */
+    function setOut() {
+        buttons = buttonsNow();
+        spots.replaceChildren(...buttons.values());
+        legend.replaceChildren(...named().map((sign) => { const row = element('li'), mark = element('i'); mark.style.backgroundImage = artUrl(`hike/${sign}`); row.append(mark, element('span', '', german(sign))); return row; }));
+        scale.hidden = !counts && !band.lines;
+        scale.replaceChildren(
+            ...(counts?.unit === 'steps' ? [element('span', '', TEXT.counts)] : counts ? [bar, ...(counts.scale ? [element('span', '', TEXT.scale(counts.scale))] : [])] : []),
+            ...(band.lines ? [element('span', 'hike-lines', TEXT.lines(band.lines))] : []),
+        );
+    }
+    setOut();
 
-    const pictures = await loadSigns(picturesOf(names));
+    let pictures = await loadSigns(picturesOf(named()));
     if (!here()) return pictures.leave();
     const put = (node, [x, y]) => { node.style.left = `${x}px`; node.style.top = `${y}px`; };
     function lay() {
@@ -69,7 +78,29 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
         bar.style.width = `${width}px`;
         bar.replaceChildren(...parts.map((part, i) => { const mark = element('b', '', i < parts.length - 1 ? whole(part) : `${whole(part)}\u00a0${unit}`); mark.style.left = `${(i / (parts.length - 1)) * 100}%`; return mark; }));
     }
-    const sizes = new ResizeObserver(lay);
+    /** Whether the window lies the other way now (the phone was turned): the map is far smaller than it could be. */
+    function lost() {
+        const now = sizeNow();
+        return place.clientWidth > 0 && Math.min(now.wide / land.wide, now.high / land.high) < SMALL;
+    }
+    /** A map of the window's shape, with as much of the way as is left. */
+    async function drawAnew() {
+        let next = null;
+        for (let i = 0; !next && i < AGAIN; i++) { const one = newMap(); if (one.tasks.length >= many - current) next = one; }
+        if (!next) return;
+        const old = pictures, fresh = await loadSigns(picturesOf([...next.seats.keys()].map((id) => signAt(next, id))));
+        if (!here()) return fresh.leave();
+        const gone = next.tasks.length - (many - current); // so much of the new way is behind them already
+        hike = next;
+        ({ land, band, counts } = next);
+        tasks = [...Array(current).fill(null), ...next.tasks.slice(gone)];
+        at = next.tasks[gone].from;
+        pictures = fresh;
+        old.leave();
+        setOut();
+        lay();
+    }
+    const sizes = new ResizeObserver(() => { lay(); if (!busy && lost()) ask(); });
     sizes.observe(place);
     lay();
 
@@ -96,7 +127,12 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
 
     function mark(id, kind) { ring.hidden = false; ring.className = `hike-ring ${kind}`; put(ring, onSheet(id)); }
     function tell(text, then) { busy = true; say(text); pause(root, toRead(text), then); }
-    function ask() { busy = false; ring.hidden = true; say(tasks[current].text); }
+    function ask() {
+        const says = () => { if (!here()) return; busy = false; ring.hidden = true; say(tasks[current].text); };
+        if (!lost()) return says();
+        busy = true;
+        drawAnew().then(says);
+    }
 
     async function tapped(id) {
         const task = tasks[current];
@@ -131,10 +167,10 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
     function next() {
         current += 1;
         misses = 0;
-        if (current < tasks.length) { lamps.now(current); if (current === 2) teach.done(); return ask(); }
+        if (current < many) { lamps.now(current); if (current === 2) teach.done(); return ask(); }
         glad();
-        const won = right >= hike.needed;
-        finish(won, won ? TEXT.won(friend.name, right, tasks.length) : TEXT.lost(friend.name, right, tasks.length, hike.needed));
+        const won = right >= needed;
+        finish(won, won ? TEXT.won(friend.name, right, many) : TEXT.lost(friend.name, right, many, needed));
     }
     lamps.now(0);
     ask();
