@@ -28,7 +28,6 @@ const isSoil = (cell) => isGround(cell) && !SOFT.includes(cell.kind); // natural
 const isPiece = ({ kind }) => SOFT.includes(kind) || OPEN.includes(kind); // drawn on the net of cells
 const SIDES = [[1, 0, [1, 0], [1, 1]], [0, 1, [0, 1], [1, 1]], [-1, 0, [0, 0], [0, 1]], [0, -1, [0, 0], [1, 0]]]; // of a cell: the neighbour there, and the edge towards it
 const BLADES = { many: 9, tall: [5, 20], lean: 7, wide: 1.8 }; // of grass on a cell of lawn; px
-const SNOW = [238, 243, 248];
 // strokes in a cell of a built piece that has no painted tile, in shares of the cell: the gaps between boards, straws
 const STROKES = {
     plank: [[[0, 0.34], [1, 0.34]], [[0, 0.67], [1, 0.67]]],
@@ -41,7 +40,7 @@ const WHOLE = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0,
 const SHAPES = Array.from({ length: 16 }, (_, code) => (code === 15 ? [WHOLE] : shapesOf(code).map(turned))), RIMS = Array.from({ length: 16 }, (_, code) => rimsOf(code));
 
 const parts = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-/** A colour in the light of the hour and the weather: [r, g, b, faded] as in data/light.js. -> [r, g, b] */
+/** A colour in the light of the hour: [r, g, b, faded] as in data/light.js. -> [r, g, b] */
 function shade(colour, [r, g, b, faded = 0]) {
     const own = typeof colour === 'string' ? parts(colour) : colour, grey = own[0] * 0.3 + own[1] * 0.59 + own[2] * 0.11;
     return [r, g, b].map((part, i) => Math.min(255, part * (faded * grey + (1 - faded) * own[i])));
@@ -49,20 +48,19 @@ function shade(colour, [r, g, b, faded = 0]) {
 const rgb = (colour) => `rgb(${colour.map(Math.round).join(' ')})`;
 
 /**
- * ground: of ground.js; seed: of the land; time: 'day', 'dusk' or 'night'; light: of encounter/light.js, with the weather in it; snowLight: [r, g, b, faded], the light on snow (kit/winter.js), cool in the evening too; the land is what is tapped, so it keeps the light of the things there.
+ * ground: of ground.js; seed: of the land; time: 'day', 'dusk' or 'night'; light: of data/light.js; the land is what is tapped, so it keeps the light of the things there.
  * changed(): a picture has come, the land wants to be painted again.
  * -> { paint(scene), cellOf(x, y): the cell under a point of the canvas, spotOf(x, y): where a point of the land is, px, footOf(x, y): where somebody's feet are
  *      who stands there, on the ground as it is drawn, leave() }
  * scene: { land, view: { x, y, near }: the point of the land in the middle of the window, in cells, and how large the land is seen (1, or less from far),
  *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top }, { things, not: garden things held over their places } (stood.js) or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }] }
  */
-export function createPainter(canvas, { ground, seed, time, light, snowLight, changed }) {
-    const pen = canvas.getContext('2d'), push = swayOf(seed), clods = createClods(seed), knots = new Map(), white = light.white ?? 0, snow = shade(SNOW, snowLight);
-    // every colour in the light of the hour; snow on the lawn stays a cool white: golden light would make sand of it
-    const inLight = (colour, kind) => rgb(shade(colour, light.things).map((part, i) => (kind === 'lawn' ? part + (snow[i] - part) * white : part)));
+export function createPainter(canvas, { ground, seed, time, light, changed }) {
+    const pen = canvas.getContext('2d'), push = swayOf(seed), clods = createClods(seed), knots = new Map();
+    const inLight = (colour) => rgb(shade(colour, light.things)); // every colour in the light of the hour
     const looks = Object.fromEntries(Object.entries(LOOKS).map(([kind, look]) => [kind, Object.fromEntries(Object.entries(look).map(([part, colour]) => [part,
-        part === 'glow' || part === 'tile' ? colour : Array.isArray(colour) ? colour.map((one) => inLight(one, kind)) : inLight(colour, kind)]))]));
-    const behind = createBehind({ time, light: light.place, white, snowLight, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
+        part === 'glow' || part === 'tile' ? colour : Array.isArray(colour) ? colour.map(inLight) : inLight(colour)]))]));
+    const behind = createBehind({ time, light: light.place, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
     const painted = createPainted({ light: light.things, changed }), stood = createStood({ light: light.things, changed });
     const corners = new WeakMap(); // a clod's corner -> where it is pushed to: the clods round it share it, and every picture asks for it again
     let shown = null; // the land of the last picture: what a point of the canvas means follows from what is drawn there

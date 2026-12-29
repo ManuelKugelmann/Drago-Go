@@ -12,8 +12,6 @@ import { createPurse } from '../clear/purse.js';
 import { CELL_PX as CELL, FAR, HELD, LAND, LAND_WORDS, PIECES, SEEN_IN, SUM_GRADE } from '../data/land.js';
 import { CANNOT, LAND_THINGS } from '../data/landThings.js';
 import { LIGHTS } from '../data/light.js';
-import { letFall } from '../encounter/falling.js';
-import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { createHand } from '../games/hand.js';
 import { earnStars } from '../garden/earn.js';
@@ -22,9 +20,7 @@ import { appear } from '../kit/appear.js';
 import { speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
-import { isWinter, winterLight } from '../kit/winter.js';
 import { hangLights } from '../parallax/light.js';
-import { skyInside } from '../map/outdoors.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
@@ -36,7 +32,6 @@ import { isAsked, thingQuestion } from './garden-sums.js';
 import { farReach, glideAt } from './glide.js';
 import { openingView } from './opening.js';
 import { windowOf } from './roam.js';
-import { skyline, skyPath } from './skyline.js';
 import { createGround } from './ground.js';
 import { landGrowth } from './grow.js';
 import { createHeld } from './held.js';
@@ -75,14 +70,14 @@ export async function openLand({ friend, grade }) {
         screen.append(canvas, header, says);
         document.body.append(screen);
 
-        const time = daytime(new Date().getHours()), sky = skyInside(), light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky); // in snow the hour's light is cool, as in the garden
+        const time = daytime(new Date().getHours()), light = LIGHTS[time]; // the land lies inside the hollow world: no weather and no season comes in
         lightSigns(screen, time);
         hangLights(screen, { dragon: light.dragon });
         // near: 1, or less while the land is seen from far; grow: how many times larger a large window shows all of it (grow.js)
         const view = { x: 0, y: 0, near: 1, grow: 1 }, cell = (near = view.near) => CELL * near * view.grow; // px of a cell on the screen
         const grow = () => { view.grow = landGrowth(window.innerWidth, window.innerHeight); screen.style.setProperty('--grow', view.grow); screen.style.setProperty('--row', 'currentCSSZoom' in screen ? view.grow : 1); }; // the row grows by css zoom: only where its box is then measured on the glass
         grow();
-        const painter = createPainter(canvas, { ground, seed: land.seed, time, light, snowLight: weathered(winterLight(time), sky).place, changed: () => show() });
+        const painter = createPainter(canvas, { ground, seed: land.seed, time, light, changed: () => show() });
         const companion = createCompanion(screen, goes, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.footOf, nearOf: () => view.near * view.grow, far: () => view.near < 1, start: { x: START, y: ground.lawnAt(START) - 1 },
             seenIn: (x, y) => (y >= ground.lawnAt(x) ? { name: SEEN_IN.below, much: 1 } : { name: SEEN_IN.above, much: LIGHTS[time].thrown }) });
         const purse = createPurse({ host: screen, sign }), signs = () => sign.getBoundingClientRect(); // the name, and the purse under it
@@ -105,16 +100,9 @@ export async function openLand({ friend, grade }) {
             painter.paint({ land, view, ghost, frame: view.near < 1 ? null : frame, counts });
             if (ghost?.price) price.show(picturesBox([...ghost.things, ...ghost.not], painter.footOf), ghost.price, ghost.needs, ghost.have, { top: signs().bottom, bottom: held.node.getBoundingClientRect().top }); else price.show(null);
             companion.place();
-            openSky();
             return 0;
         }, () => topScreenLately() !== screen);
         const show = () => { fresh = true; loop.wake(); };
-        /** Nothing falls under the ground: rain and snow end where the first cell of ground or of a wall lies in every column. */
-        function openSky() {
-            if (!falling) return;
-            const [left, top] = painter.cellOf(0, 0), [right, bottom] = painter.cellOf(canvas.clientWidth, canvas.clientHeight);
-            falling.style.clipPath = skyPath(skyline((x, y) => isGround(cellAt(ground, land, x, y)), { left, right, top, bottom }), left, painter.spotOf, canvas.clientWidth);
-        }
         const keep = (next = land) => { hint = null; hand.stop(); update('land', null, () => next).catch(warn); };
         const solved = () => { if (friend) keeper.learned(friend.id, 'task', Date.now()).catch(warn); else { earnStars('task'); emit('task:solved', { friendId: null }); } };
 
@@ -392,7 +380,7 @@ export async function openLand({ friend, grade }) {
             });
             hint();
         }
-        const dry = letFall(canvas, sky, () => topScreenLately() !== screen), watcher = new ResizeObserver(() => { grow(); point(); show(); follows(); }), falling = screen.querySelector('.encounter-falling');
+        const watcher = new ResizeObserver(() => { grow(); point(); show(); follows(); });
         watcher.observe(screen);
         if (!stored) update('land', null, () => land).catch(warn); // the land is the same one at the next visit, even if nothing was changed
         // in a low window the land lies lower and aside, so that the dragon stands clear of the name and the purse
@@ -405,7 +393,6 @@ export async function openLand({ friend, grade }) {
             clearTimeout(quiet);
             clearTimeout(fade);
             clearTimeout(looks);
-            dry();
             hand.stop();
             unwatch();
             watcher.disconnect();
