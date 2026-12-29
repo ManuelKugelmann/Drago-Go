@@ -4,6 +4,7 @@ import { integer, pick } from './chance.js';
 import { typed, tapped } from './answers.js';
 import { whole, decimal, bracketed, MINUS } from './notation.js';
 import { signsFigure } from './figures.js';
+import { stripFigure } from './shape-figures.js';
 import { signedTimesWhy, signsWhy } from './why.js';
 
 const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶'];
@@ -121,7 +122,7 @@ const SHARES = { 5: '5 % sind ein Zwanzigstel:', 10: '10 % sind ein Zehntel:', 2
 export function percent(random) {
     const share = pick(random, PERCENTS);
     const base = integer(random, 1, 25) * 20;
-    return typed(`${share} % von ${base}`, (base * share) / 100, `${SHARES[share]} ${base} : ${100 / share === Math.round(100 / share) ? 100 / share : 4} = ${share === 75 ? `${base / 4}, mal 3 = ${(base * 3) / 4}` : (base * share) / 100}.`);
+    return typed(`${share} % von ${base}`, (base * share) / 100, `${SHARES[share]} ${base} : ${100 / share === Math.round(100 / share) ? 100 / share : 4} = ${share === 75 ? `${base / 4}, mal 3 = ${(base * 3) / 4}` : (base * share) / 100}.`, stripFigure(share, { part: String((base * share) / 100), whole: String(base) }, 'part'));
 }
 
 // a · x + b = c with a whole solution from 1 up.

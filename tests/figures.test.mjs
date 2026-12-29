@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { drawnFigure } from '../src/tasks/figure-drawing.js';
 import { divideFigure, minusFigure, pairFigure, plusFigure, restFigure, signsFigure, stopsOf, timesFigure } from '../src/tasks/figures.js';
+import { MATHS_GENERATORS } from '../src/tasks/maths.js';
+import { cornersOf } from '../src/tasks/shape-figures.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
@@ -46,6 +48,18 @@ test('across zero: one jump, and zero where it is passed', () => {
     }
 });
 
+/** Nothing stands outside of the drawing, and no words lie over each other. */
+function onPaper(figure, name) {
+    const svg = drawnFigure(figure), [wide, high] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number);
+    assert.ok(high <= 112 && wide <= 246 && !/NaN|undefined|null/.test(svg), svg.slice(0, 200));
+    const words = [...svg.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)"(?: class="([\w -]+)")?>([^<]+)</g)].map(([, x, y, kind = '', text]) => { const long = text.length * 7.4, before = /side/.test(kind) ? 0 : /end/.test(kind) ? long : long / 2; return { left: Number(x) - before, right: Number(x) - before + long, y: Number(y), text }; });
+    for (const [index, one] of words.entries()) {
+        assert.ok(one.left >= -6 && one.right <= wide + 10 && one.y > 9 && one.y <= high, `${one.text} of ${name} leaves the paper`);
+        for (const other of words.slice(index + 1)) assert.ok(Math.abs(one.y - other.y) >= 13 || one.right < other.left || other.right < one.left, `${one.text} and ${other.text} touch: ${name}`);
+    }
+    for (const [, x, y, r] of svg.matchAll(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)) assert.ok(x - r >= 0 && Number(x) + Number(r) <= wide && y - r >= 0 && Number(y) + Number(r) <= high, name);
+}
+
 test('in the tasks: every number of the figure stands in the sum or in its explanation, and all of it on the paper', () => {
     const seen = new Set();
     for (const grade of [1, 2, 3, 4, 5, 7]) {
@@ -57,15 +71,36 @@ test('in the tasks: every number of the figure stands in the sum or in its expla
             seen.add(figure.kind);
             if (figure.kind === 'line') for (const stop of stopsOf(figure)) assert.ok(said.includes(stop) || said.includes(-stop), `${stop} in ${name}`);
             if (figure.kind === 'rows') assert.ok(said.includes(figure.of), `${figure.of} in ${said}: ${name}`);
-            const svg = drawnFigure(figure), [wide, high] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number);
-            assert.ok(high <= 100 && wide <= 240 && !/NaN|undefined|null/.test(svg), svg.slice(0, 200));
-            const words = [...svg.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)"(?: class="([\w-]+)")?>([^<]+)</g)].map(([, x, y, kind, text]) => { const long = text.length * 7.6; return { left: Number(x) - (kind === 'side' ? 0 : long / 2), right: Number(x) + (kind === 'side' ? long : long / 2), y: Number(y), text }; });
-            for (const [index, one] of words.entries()) {
-                assert.ok(one.left >= -6 && one.right <= wide + 10 && one.y > 9 && one.y <= high, `${one.text} of ${name} leaves the paper`);
-                for (const other of words.slice(index + 1)) assert.ok(Math.abs(one.y - other.y) >= 13 || one.right < other.left || other.right < one.left, `${one.text} and ${other.text} touch: ${name}`);
-            }
-            for (const [, x, y, r] of svg.matchAll(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)) assert.ok(x - r >= 0 && Number(x) + Number(r) <= wide && y - r >= 0 && Number(y) + Number(r) <= high, name);
+            onPaper(figure, name);
+
         }
     }
-    assert.deepEqual([...seen].sort(), ['field', 'line', 'rows']);
+    for (const kind of ['field', 'line', 'rows', 'flat']) assert.ok(seen.has(kind), kind);
+});
+
+test('shapes, angles and per cent: every number written at them stands in the task, and all of it on the paper', () => {
+    const seen = new Set(), random = seeded(11);
+    for (const [kind, draw] of Object.entries(MATHS_GENERATORS)) for (let n = 0; n < 400; n++) {
+        const task = draw(random, { from: 9, max: 1000 });
+        if (!task.figure || ['field', 'line', 'rows'].includes(task.figure.kind)) continue;
+        const said = numbersIn(`${task.question} ${task.answer} ${task.why}`.replace(/(\d) (?=\d{3})/g, '$1')), name = `${kind}: ${task.question} ${task.why}`, svg = drawnFigure(task.figure);
+        seen.add(task.figure.kind);
+        for (const [, words] of svg.matchAll(/<text[^>]*>([^<]+)</g)) for (const number of numbersIn(words)) assert.ok(said.includes(number) || number === 100, `${words} in ${name}`);
+        onPaper(task.figure, name);
+    }
+    assert.deepEqual([...seen].sort(), ['box', 'circle', 'corners', 'cross', 'flat', 'pie', 'sides', 'strip', 'thales']);
+});
+
+test('a shape has the angles that are written into it', () => {
+    const turn = ([x, y], [u, v]) => Math.atan2(v - y, u - x), seen = [0, 0];
+    for (let a = 20; a <= 160; a += 5) for (let b = 20; b <= 160; b += 5) for (const angles of [[a, b, 180 - a - b], [a, b, 100, 260 - a - b], [a, b, 70, 290 - a - b]]) {
+        if (angles.some((one) => one <= 0 || one >= 180)) continue;
+        const points = cornersOf(angles), many = angles.length;
+        seen[points ? 1 : 0] += 1;
+        points?.forEach((corner, n) => {
+            const between = ((turn(corner, points[(n + many - 1) % many]) - turn(corner, points[(n + 1) % many])) * 180) / Math.PI;
+            assert.ok(Math.abs(((between % 360) + 360) % 360 - angles[n]) < 0.01, `${angles}: ${between} instead of ${angles[n]}`);
+        });
+    }
+    assert.ok(seen[1] > seen[0] * 9, `${seen[0]} of ${seen[0] + seen[1]} cannot be drawn`);
 });

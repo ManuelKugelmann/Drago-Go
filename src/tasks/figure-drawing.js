@@ -1,13 +1,10 @@
 // Draws the figure of a sum (figures.js) as lines of ink and berries on the paper it stands on, as SVG text. Pure.
 import { whole } from './notation.js';
 import { jumpName, stopsOf } from './figures.js';
+import { EDGE, WIDE, at, step, svg, text } from './ink.js';
+import { SHAPES } from './shape-drawing.js';
 
-const WIDE = 240, EDGE = 2;
 const FIVE = 7, FIVES = 3; // the gap after five dots, so they are seen without counting: in the field, in rows
-const at = (value) => Math.round(value * 10) / 10;
-const text = (x, y, words, name = '') => `<text x="${at(x)}" y="${at(y)}"${name && ` class="${name}"`}>${words}</text>`;
-const svg = (wide, high, inside) => `<svg class="figure" style="--wide:${at(wide)}" viewBox="0 0 ${at(wide)} ${at(high)}" aria-hidden="true">${inside}</svg>`;
-const step = (inside, index) => `<g class="step" style="--step:${index}">${inside}</g>`; // one after the other, as they are reckoned
 
 /** A berry; 'gone': its ring, crossed out; 'none': a place that is empty; 'half': the half that is not asked for. */
 const dot = (x, y, r, kind) => `<circle class="${kind}" cx="${at(x)}" cy="${at(y)}" r="${at(r)}"/>${kind === 'gone' ? `<path d="M${at(x - r)} ${at(y + r)}L${at(x + r)} ${at(y - r)}"/>` : ''}`;
@@ -52,6 +49,6 @@ function drawLine({ from, jumps, zero }) {
     return svg(WIDE, GROUND + 24, base + hops.join(''));
 }
 
-const DRAW = { field: drawField, rows: drawRows, line: drawLine };
+const DRAW = { field: drawField, rows: drawRows, line: drawLine, ...SHAPES };
 /** -> the figure as SVG text */
 export const drawnFigure = (figure) => DRAW[figure.kind](figure);

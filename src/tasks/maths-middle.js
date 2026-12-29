@@ -4,6 +4,7 @@
 import { tapped, typed } from './answers.js';
 import { integer, pick, shuffled } from './chance.js';
 import { MINUS, whole } from './notation.js';
+import { boxFigure, circleFigure, cornersFigure, crossFigure, flatFigure, pieFigure, thalesFigure } from './shape-figures.js';
 
 const GAP = '\u00a0';
 const of = (number, unit) => `${commas(number)}${unit === '°' ? '' : GAP}${unit}`;
@@ -15,7 +16,7 @@ function commas(number) {
 const positive = (numbers) => numbers.filter((number) => number > 0);
 /** The answer is a number, with its unit if there is one: only the number is typed wherever there is a board. */
 const number = (random, question, right, wrong, why) => tapped(random, question, commas(right), positive(wrong).map(commas), why);
-const amount = (random, question, unit, right, wrong, why) => tapped(random, question, of(right, unit), positive(wrong).map((one) => of(one, unit)), why);
+const amount = (random, question, unit, right, wrong, why, figure) => tapped(random, question, of(right, unit), positive(wrong).map((one) => of(one, unit)), why, figure);
 
 // Brackets first, then times and divided, then plus and minus.
 const TERMS = [
@@ -84,34 +85,34 @@ export function unitsComma(random) {
 
 const AREA_UNITS = [['m²', 'dm²', 100], ['dm²', 'cm²', 100], ['cm²', 'mm²', 100], ['ha', 'm²', 10_000], ['km²', 'ha', 100]];
 export function rectangles(random) {
-    const way = integer(random, 0, 6), a = integer(random, 4, 15), b = integer(random, 2, Math.min(a - 1, 9)), unit = pick(random, ['cm', 'cm', 'm', 'dm']), sides = `Rechteck: ${of(a, unit)} lang, ${of(b, unit)} breit.`;
-    if (way < 2) return amount(random, `${sides}  Flächeninhalt = ?`, `${unit}²`, a * b, [2 * (a + b), a + b, a * b + a], `Länge mal Breite: ${a} · ${b} = ${a * b}.`);
-    if (way < 4) return amount(random, `${sides}  Umfang = ?`, unit, 2 * (a + b), [a * b, a + b, 2 * a + b], `Einmal ganz herum: ${a} + ${b} = ${a + b}. 2 · ${a + b} = ${2 * (a + b)}.`);
-    if (way === 4) return amount(random, `Rechteck: ${of(a * b, `${unit}²`)} groß, ${of(a, unit)} lang.  Breite = ?`, unit, b, [a * b - a, b + 1, b + 2], `Länge mal Breite ist der Flächeninhalt: ${a * b} : ${a} = ${b}.`);
-    if (way === 5) return amount(random, `Quadrat: ${of(4 * a, unit)} Umfang.  Flächeninhalt = ?`, `${unit}²`, a * a, [4 * a * a, a * 4 + a, a], `Eine Seite: ${4 * a} : 4 = ${a}. ${a} · ${a} = ${a * a}.`);
+    const way = integer(random, 0, 6), a = integer(random, 4, 15), b = integer(random, 2, Math.min(a - 1, 9)), unit = pick(random, ['cm', 'cm', 'm', 'dm']), sides = `Rechteck: ${of(a, unit)} lang, ${of(b, unit)} breit.`, drawn = (high, round) => flatFigure('rectangle', { a, h: high }, { a: of(a, unit), h: of(high, unit) }, round);
+    if (way < 2) return amount(random, `${sides}  Flächeninhalt = ?`, `${unit}²`, a * b, [2 * (a + b), a + b, a * b + a], `Länge mal Breite: ${a} · ${b} = ${a * b}.`, drawn(b));
+    if (way < 4) return amount(random, `${sides}  Umfang = ?`, unit, 2 * (a + b), [a * b, a + b, 2 * a + b], `Einmal ganz herum: ${a} + ${b} = ${a + b}. 2 · ${a + b} = ${2 * (a + b)}.`, drawn(b, true));
+    if (way === 4) return amount(random, `Rechteck: ${of(a * b, `${unit}²`)} groß, ${of(a, unit)} lang.  Breite = ?`, unit, b, [a * b - a, b + 1, b + 2], `Länge mal Breite ist der Flächeninhalt: ${a * b} : ${a} = ${b}.`, drawn(b));
+    if (way === 5) return amount(random, `Quadrat: ${of(4 * a, unit)} Umfang.  Flächeninhalt = ?`, `${unit}²`, a * a, [4 * a * a, a * 4 + a, a], `Eine Seite: ${4 * a} : 4 = ${a}. ${a} · ${a} = ${a * a}.`, drawn(a));
     const [big, small, factor] = pick(random, AREA_UNITS), many = integer(random, 2, 12);
     return amount(random, `${of(many, big)} = ?`, small, many * factor, [many * (factor / 10), many * factor * 10], `1${GAP}${big} = ${whole(factor)}${GAP}${small}. ${many} · ${whole(factor)} = ${whole(many * factor)}.`);
 }
 
 export function areas(random) {
-    const way = integer(random, 0, 5), a = integer(random, 4, 14), h = integer(random, 3, 12), unit = pick(random, ['cm', 'cm', 'm', 'dm']), size = `${unit}²`, asks = ' Flächeninhalt = ?';
+    const way = integer(random, 0, 5), a = integer(random, 4, 14), h = integer(random, 3, 12), unit = pick(random, ['cm', 'cm', 'm', 'dm']), size = `${unit}²`, asks = ' Flächeninhalt = ?', drawn = (form, base, high, above) => flatFigure(form, { a: base, h: high, ...(above && { c: above }) }, { a: of(base, unit), h: of(high, unit), ...(above && { c: of(above, unit) }) });
     if (way < 3) {
         const base = a * h % 2 ? a + 1 : a, all = base * h;
-        if (way === 2) return amount(random, `Dreieck: ${of(all / 2, size)} groß, Grundseite ${of(base, unit)}.  Höhe = ?`, unit, h, [h / 2, h * 2, h + 1], `Das Rechteck darum ist doppelt so groß: ${all}. ${all} : ${base} = ${h}.`);
-        return amount(random, `Dreieck: Grundseite ${of(base, unit)}, Höhe ${of(h, unit)}. ${asks}`, size, all / 2, [all, base + h, all / 2 + base], `Es ist halb so groß wie das Rechteck darum: ${base} · ${h} = ${all}. ${all} : 2 = ${all / 2}.`);
+        if (way === 2) return amount(random, `Dreieck: ${of(all / 2, size)} groß, Grundseite ${of(base, unit)}.  Höhe = ?`, unit, h, [h / 2, h * 2, h + 1], `Das Rechteck darum ist doppelt so groß: ${all}. ${all} : ${base} = ${h}.`, drawn('triangle', base, h));
+        return amount(random, `Dreieck: Grundseite ${of(base, unit)}, Höhe ${of(h, unit)}. ${asks}`, size, all / 2, [all, base + h, all / 2 + base], `Es ist halb so groß wie das Rechteck darum: ${base} · ${h} = ${all}. ${all} : 2 = ${all / 2}.`, drawn('triangle', base, h));
     }
-    if (way === 3) return amount(random, `Parallelogramm: Grundseite ${of(a, unit)}, Höhe ${of(h, unit)}. ${asks}`, size, a * h, [(a * h) / 2, 2 * (a + h), a * h + a], `So groß wie ein Rechteck mit derselben Höhe: ${a} · ${h} = ${a * h}.`);
+    if (way === 3) return amount(random, `Parallelogramm: Grundseite ${of(a, unit)}, Höhe ${of(h, unit)}. ${asks}`, size, a * h, [(a * h) / 2, 2 * (a + h), a * h + a], `So groß wie ein Rechteck mit derselben Höhe: ${a} · ${h} = ${a * h}.`, drawn('parallelogram', a, h));
     const c = integer(random, 2, a - 1), both = a + c, high = both % 2 && h % 2 ? h + 1 : h;
-    return amount(random, `Trapez: ${of(a, unit)} und ${of(c, unit)} sind parallel, Höhe ${of(high, unit)}. ${asks}`, size, (both * high) / 2, [both * high, a * high, a * c], `${a} + ${c} = ${both}. ${both} · ${high} = ${both * high}. Davon die Hälfte: ${both * high} : 2 = ${(both * high) / 2}.`);
+    return amount(random, `Trapez: ${of(a, unit)} und ${of(c, unit)} sind parallel, Höhe ${of(high, unit)}. ${asks}`, size, (both * high) / 2, [both * high, a * high, a * c], `${a} + ${c} = ${both}. ${both} · ${high} = ${both * high}. Davon die Hälfte: ${both * high} : 2 = ${(both * high) / 2}.`, drawn('trapezoid', a, high, c));
 }
 
 const VOLUME_UNITS = [['m³', 'l', 1000, [0.5, 1.5, 2, 2.5, 3, 4, 7]], ['l', 'cm³', 1000, [0.25, 0.5, 0.75, 1.5, 2, 3, 5]], ['dm³', 'cm³', 1000, [0.5, 2, 2.5, 4, 6]], ['l', 'ml', 1000, [0.2, 0.3, 0.7, 1.2, 2.4]]];
 export function volumes(random) {
-    const way = integer(random, 0, 5), a = integer(random, 3, 10), b = integer(random, 2, 6), c = integer(random, 2, 5);
-    if (way < 2) return amount(random, `Quader: ${of(a, 'cm')} lang, ${of(b, 'cm')} breit, ${of(c, 'cm')} hoch.  Volumen = ?`, 'cm³', a * b * c, [2 * (a * b + b * c + a * c), a * b + c, a + b + c], `Länge mal Breite mal Höhe: ${a} · ${b} = ${a * b}. ${a * b} · ${c} = ${a * b * c}.`);
-    if (way === 2) { const edge = integer(random, 2, 6); return amount(random, `Würfel: Jede Kante ist ${of(edge, 'cm')} lang.  Volumen = ?`, 'cm³', edge ** 3, [edge * 3, 6 * edge * edge, edge * edge], `Kante mal Kante mal Kante: ${edge} · ${edge} · ${edge} = ${edge ** 3}.`); }
-    if (way === 3) { const edge = integer(random, 2, 10); return amount(random, `Würfel: Jede Kante ist ${of(edge, 'cm')} lang.  Oberfläche = ?`, 'cm²', 6 * edge * edge, [4 * edge * edge, edge ** 3, 12 * edge], `Eine Fläche: ${edge} · ${edge} = ${edge * edge}. Alle sechs: 6 · ${edge * edge} = ${6 * edge * edge}.`); }
-    if (way === 4) return amount(random, `Becken: ${of(a, 'm')} lang, ${of(b, 'm')} breit, ${of(a * b * c, 'm³')} Wasser.  Tiefe = ?`, 'm', c, [c + 1, c + 2, a], `Der Boden: ${a} · ${b} = ${a * b}. ${a * b * c} : ${a * b} = ${c}.`);
+    const way = integer(random, 0, 5), a = integer(random, 3, 10), b = integer(random, 2, 6), c = integer(random, 2, 5), box = (unit, ...sides) => boxFigure(sides, sides.map((one) => of(one, unit)));
+    if (way < 2) return amount(random, `Quader: ${of(a, 'cm')} lang, ${of(b, 'cm')} breit, ${of(c, 'cm')} hoch.  Volumen = ?`, 'cm³', a * b * c, [2 * (a * b + b * c + a * c), a * b + c, a + b + c], `Länge mal Breite mal Höhe: ${a} · ${b} = ${a * b}. ${a * b} · ${c} = ${a * b * c}.`, box('cm', a, b, c));
+    if (way === 2) { const edge = integer(random, 2, 6); return amount(random, `Würfel: Jede Kante ist ${of(edge, 'cm')} lang.  Volumen = ?`, 'cm³', edge ** 3, [edge * 3, 6 * edge * edge, edge * edge], `Kante mal Kante mal Kante: ${edge} · ${edge} · ${edge} = ${edge ** 3}.`, box('cm', edge, edge, edge)); }
+    if (way === 3) { const edge = integer(random, 2, 10); return amount(random, `Würfel: Jede Kante ist ${of(edge, 'cm')} lang.  Oberfläche = ?`, 'cm²', 6 * edge * edge, [4 * edge * edge, edge ** 3, 12 * edge], `Eine Fläche: ${edge} · ${edge} = ${edge * edge}. Alle sechs: 6 · ${edge * edge} = ${6 * edge * edge}.`, box('cm', edge, edge, edge)); }
+    if (way === 4) return amount(random, `Becken: ${of(a, 'm')} lang, ${of(b, 'm')} breit, ${of(a * b * c, 'm³')} Wasser.  Tiefe = ?`, 'm', c, [c + 1, c + 2, a], `Der Boden: ${a} · ${b} = ${a * b}. ${a * b * c} : ${a * b} = ${c}.`, box('m', a, b, c));
     const [big, small, factor, list] = pick(random, VOLUME_UNITS), many = pick(random, list);
     return amount(random, `${of(many, big)} = ?`, small, many * factor, [many * 100, many * 10_000], `1${GAP}${big} = ${whole(factor)}${GAP}${small}. ${commas(many)} · ${whole(factor)} = ${whole(many * factor)}.`);
 }
@@ -121,7 +122,7 @@ const COUNTED = ['Drachen fliegen', 'Drachen schlafen', 'Eiern sind blau', 'Kuge
 export function mean(random) {
     if (integer(random, 0, 2) === 0) { // how often of all
         const [all, one] = pick(random, SHARES), some = integer(random, 1, all - 1);
-        return tapped(random, `${some} von ${all} ${pick(random, COUNTED)}. Wie viel Prozent sind das?`, of(some * one, '%'), positive([some, (all - some) * one, some * one + 10]).map((part) => of(part, '%')), `1 von ${all} sind ${one}${GAP}%. ${some} · ${one} = ${some * one}.`);
+        return tapped(random, `${some} von ${all} ${pick(random, COUNTED)}. Wie viel Prozent sind das?`, of(some * one, '%'), positive([some, (all - some) * one, some * one + 10]).map((part) => of(part, '%')), `1 von ${all} sind ${one}${GAP}%. ${some} · ${one} = ${some * one}.`, pieFigure(some * one, [of(some * one, '%'), `${some} von ${all}`]));
     }
     const many = integer(random, 3, 5), right = integer(random, 6, 30), off = []; // how far each number is from the mean: always back towards it, so the last one makes it even
     let over = 0;
@@ -134,14 +135,14 @@ export function mean(random) {
 const SAME_ANGLES = [['Stufenwinkel', 'Stufenwinkel liegen auf derselben Seite'], ['Wechselwinkel', 'Wechselwinkel liegen auf verschiedenen Seiten'], ['Scheitelwinkel', 'Scheitelwinkel liegen einander gegenüber']];
 /** Thales comes at the end of class 7, so it is asked from class 8 on. */
 export function angles(random, { from }) {
-    const way = integer(random, 0, from > 7 ? 7 : 6), a = integer(random, 4, 16) * 5, b = integer(random, 4, Math.min(16, 32 - a / 5)) * 5, one = integer(random, 5, 31) * 5, about = (question, right, wrong, why) => amount(random, question, '°', right, wrong, why);
-    if (way < 2) return about(`Dreieck: Zwei Winkel haben ${a}° und ${b}°.  Der dritte = ?`, 180 - a - b, [a + b, 180 - a, 360 - a - b], `Im Dreieck sind es zusammen 180°: ${a} + ${b} = ${a + b}. 180 ${MINUS} ${a + b} = ${180 - a - b}.`);
-    if (way === 2) { const c = integer(random, 12, 24) * 5; return about(`Viereck: Drei Winkel haben ${a}°, ${b}° und ${c}°.  Der vierte = ?`, 360 - a - b - c, [a + b + c, 380 - a - b - c, 340 - a - b - c], `Im Viereck sind es zusammen 360°: ${a} + ${b} + ${c} = ${a + b + c}. 360 ${MINUS} ${a + b + c} = ${360 - a - b - c}.`); }
-    if (way === 3) { const top = integer(random, 2, 14) * 10; return about(`Gleichschenkliges Dreieck: oben ${top}°.  Ein Winkel unten = ?`, (180 - top) / 2, [180 - top, top, (180 - top) / 2 + 10], `180 ${MINUS} ${top} = ${180 - top}. Die zwei unten sind gleich groß: ${180 - top} : 2 = ${(180 - top) / 2}.`); }
-    if (way === 4) return about(`Zwei Geraden kreuzen sich. Ein Winkel hat ${one}°.  Nebenwinkel = ?`, 180 - one, [one, 360 - one, 190 - one], `Nebenwinkel sind zusammen 180°: 180 ${MINUS} ${one} = ${180 - one}.`);
-    if (way === 7) { const at = integer(random, 4, 14) * 5; return about(`Thaleskreis über AB, C liegt darauf. Bei A: ${at}°.  Bei B = ?`, 90 - at, [180 - at, at, 100 - at], `Satz des Thales: Bei C sind es 90°. 180 ${MINUS} 90 ${MINUS} ${at} = ${90 - at}.`); }
+    const way = integer(random, 0, from > 7 ? 7 : 6), a = integer(random, 4, 16) * 5, b = integer(random, 4, Math.min(16, 32 - a / 5)) * 5, one = integer(random, 5, 31) * 5, about = (question, right, wrong, why, figure) => amount(random, question, '°', right, wrong, why, figure);
+    if (way < 2) return about(`Dreieck: Zwei Winkel haben ${a}° und ${b}°.  Der dritte = ?`, 180 - a - b, [a + b, 180 - a, 360 - a - b], `Im Dreieck sind es zusammen 180°: ${a} + ${b} = ${a + b}. 180 ${MINUS} ${a + b} = ${180 - a - b}.`, cornersFigure(a, b, 180 - a - b));
+    if (way === 2) { const least = Math.max(12, 37 - (a + b) / 5), c = integer(random, least, Math.max(least, 24)) * 5; return about(`Viereck: Drei Winkel haben ${a}°, ${b}° und ${c}°.  Der vierte = ?`, 360 - a - b - c, [a + b + c, 380 - a - b - c, 340 - a - b - c], `Im Viereck sind es zusammen 360°: ${a} + ${b} + ${c} = ${a + b + c}. 360 ${MINUS} ${a + b + c} = ${360 - a - b - c}.`, cornersFigure(a, b, c, 360 - a - b - c)); }
+    if (way === 3) { const top = integer(random, 2, 14) * 10; return about(`Gleichschenkliges Dreieck: oben ${top}°.  Ein Winkel unten = ?`, (180 - top) / 2, [180 - top, top, (180 - top) / 2 + 10], `180 ${MINUS} ${top} = ${180 - top}. Die zwei unten sind gleich groß: ${180 - top} : 2 = ${(180 - top) / 2}.`, cornersFigure((180 - top) / 2, (180 - top) / 2, top)); }
+    if (way === 4) return about(`Zwei Geraden kreuzen sich. Ein Winkel hat ${one}°.  Nebenwinkel = ?`, 180 - one, [one, 360 - one, 190 - one], `Nebenwinkel sind zusammen 180°: 180 ${MINUS} ${one} = ${180 - one}.`, crossFigure(one, 'neighbour'));
+    if (way === 7) { const at = integer(random, 4, 14) * 5; return about(`Thaleskreis über AB, C liegt darauf. Bei A: ${at}°.  Bei B = ?`, 90 - at, [180 - at, at, 100 - at], `Satz des Thales: Bei C sind es 90°. 180 ${MINUS} 90 ${MINUS} ${at} = ${90 - at}.`, thalesFigure(at)); }
     const [name, why] = pick(random, SAME_ANGLES);
-    return about(`Eine Gerade kreuzt zwei Parallelen. Winkel: ${one}°.  ${name} = ?`, one, [180 - one, 360 - one, one + 10], `${why} und sind gleich groß: ${one}°.`);
+    return about(`Eine Gerade kreuzt zwei Parallelen. Winkel: ${one}°.  ${name} = ?`, one, [180 - one, 360 - one, one + 10], `${why} und sind gleich groß: ${one}°.`, crossFigure(one, name));
 }
 
 /** Of numbers in a row the one in the middle, and from the smallest to the largest. */
@@ -154,9 +155,9 @@ export function dataValues(random) {
 /** Circles and cylinders as multiples of π: nobody has to multiply by 3,14 in the head. */
 export function circles(random) {
     const way = integer(random, 0, 3), r = integer(random, 2, 12), pi = (unit) => `? · π${GAP}${unit}`;
-    if (way === 0) return typed(`Kreis: Radius ${of(r, 'cm')}.  Umfang = ${pi('cm')}`, 2 * r, `Umfang = 2 · r · π, und 2 · ${r} = ${2 * r}.`);
-    if (way === 1) return typed(`Kreis: Radius ${of(r, 'cm')}.  Flächeninhalt = ${pi('cm²')}`, r * r, `Flächeninhalt = r² · π, und ${r} · ${r} = ${r * r}.`);
-    if (way === 2) return typed(`Kreis: Durchmesser ${of(2 * r, 'cm')}.  Flächeninhalt = ${pi('cm²')}`, r * r, `Der Radius ist die Hälfte: ${2 * r} : 2 = ${r}. ${r} · ${r} = ${r * r}.`);
+    if (way === 0) return typed(`Kreis: Radius ${of(r, 'cm')}.  Umfang = ${pi('cm')}`, 2 * r, `Umfang = 2 · r · π, und 2 · ${r} = ${2 * r}.`, circleFigure(`r = ${of(r, 'cm')}`, { round: true }));
+    if (way === 1) return typed(`Kreis: Radius ${of(r, 'cm')}.  Flächeninhalt = ${pi('cm²')}`, r * r, `Flächeninhalt = r² · π, und ${r} · ${r} = ${r * r}.`, circleFigure(`r = ${of(r, 'cm')}`));
+    if (way === 2) return typed(`Kreis: Durchmesser ${of(2 * r, 'cm')}.  Flächeninhalt = ${pi('cm²')}`, r * r, `Der Radius ist die Hälfte: ${2 * r} : 2 = ${r}. ${r} · ${r} = ${r * r}.`, circleFigure(`d = ${of(2 * r, 'cm')}`, { across: true }));
     const radius = integer(random, 2, 6), high = integer(random, 2, 10);
     return typed(`Zylinder: Radius ${of(radius, 'cm')}, Höhe ${of(high, 'cm')}.  Volumen = ${pi('cm³')}`, radius * radius * high, `Grundfläche mal Höhe: ${radius} · ${radius} · ${high} = ${radius * radius * high}, und das mal π.`);
 }
