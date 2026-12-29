@@ -1,14 +1,13 @@
-/* The station (station.js) in the meadow: hills behind, the platform with clock and board, before it a beam on posts and the train on it, high grass nearest. Every thing is as large as layout.js says, in
+/* The station (station.js) in the dragons' cavern: its painting behind, the platform with clock and board, before it a beam on posts and the train on it, the floor with its path nearest. Every thing is as large as layout.js says, in
    metres (--metre: px at the clock), and is only moved and scaled. Header, bubbles and what lies beside each other in wide windows: ../market/market.css. */
-.station { background: #86c9ec; }
+.station { background: #0e1614; }
 .station-hills, .station-world { position: absolute; }
 .station-hills { isolation: isolate; filter: var(--light-place, none); will-change: translate; }
 .station-hills > .market-layer { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; }
-/* the painted grass goes on towards the child: a strip in the painting's scale over its lower end (px of scripts/paint-near-meadow.py), and its last colour under all that */
-.station-near { position: absolute; z-index: -2; left: 0; top: calc(100% * 1100 / 1344); width: 100%; height: calc(100% * 1144 / 1344); }
-.station-hills::before { content: ''; position: absolute; z-index: -3; inset: 98% 0 -230%; background: #122c22; }
+/* the painted floor goes on towards the child: a strip in the painting's scale over its lower end (px of scripts/paint-station-floor.py), and its last colour under all that */
+.station-near { position: absolute; z-index: -2; left: 0; top: calc(100% * 1180 / 1344); width: 100%; height: calc(100% * 1060 / 1344); }
+.station-hills::before { content: ''; position: absolute; z-index: -3; inset: 98% 0 -230%; background: #0e1614; }
 .station-world { inset: 0; }
-.station-front { position: absolute; inset: 0; pointer-events: none; }
 .station-thing { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .station-thing[hidden] { display: none; }
 .station-thing > img { position: absolute; inset: 0; width: 100%; height: 100%; }

@@ -1,4 +1,4 @@
-// Where everything at the station stands, in metres, seen by one eye: a platform in the meadow, clock and board on it, before it the one beam the train runs on, nearest the high grass. Pure.
+// Where everything at the station stands, in metres, seen by one eye: a platform in a cavern, clock and board on it, before it the one beam the train runs on, nearest the child the floor with its path. Pure.
 // x: to the right; y: up from the platform; z: away from the child, the clock stands at 0. The eye goes back so that the whole train comes into sight: what is near gets smaller then, the hills hardly.
 export const EYE = 1.45;
 /** What there is: the middle of its foot, its size. */
@@ -8,7 +8,7 @@ export const THINGS = {
     board: { x: 0.66, y: 0, z: 0, wide: 1.8, high: 2.2 },
     dragon: { x: -0.8, y: -0.1, z: -0.2, wide: 2.02, high: 1.35 },
     beam: { x: 0, y: -1.82, z: -0.8, wide: 40, high: 1.2 }, // with the posts under it
-    train: { y: -0.82, z: -0.8 }, // it hangs down over both sides of the beam; how large it is says data/station.js
+    train: { y: -0.63, z: -0.8 }, // on the beam; how large it is says data/station.js
 };
 /** What waits on the platform, at both sides of clock and board: whoever looks along it finds it. art: things/supply-*, shape: wide / high */
 export const FREIGHT = [
