@@ -1,0 +1,1 @@
+import{Ti as e}from"./index-SZCV5meR.js";function t(e,t,n){return{question:e,answer:String(t),input:`number`,why:n}}function n(t,n,r,i,a){let o=[...new Set(i)].filter(e=>e!==r).slice(0,2);return{question:n,answer:r,input:`choice`,choices:e(t,[r,...o]),why:a}}export{t as n,n as t};
