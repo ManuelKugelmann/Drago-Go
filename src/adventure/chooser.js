@@ -33,6 +33,7 @@ const REACH = 44; // px: so near the path a tap sends the dragon there
 const TALL = 16; // metres of the island for a tile of a level: the dragon is a figure on a map, larger than life
 const STILL = { floor: 0.86, high: 1.55 }; // its still picture: where it stands in it, and how high it is, in such tiles
 const HEAD = 1.12; // of a tile: so high over its feet its head ends
+const INSIDE = 30; // px it stands from the window's edge at least
 const OUT = 12; // px the sign of a place hangs aside, away from the dragon (chooser.css)
 const TURNS = 6; // metres of the path from one look ahead to the next
 const GAP = 83; // ms from picture to picture while it stands: it moves on twos, as a drawn film does
@@ -273,13 +274,19 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
         document.addEventListener('keydown', onKey);
 
         // ---------- coming and going ----------
+        /** Whether the dragon is seen in a window of this size. */
+        const sees = ([width, height]) => { const [x, y] = seenOn(seen, onPath(stands)); return Math.abs(x - look.x) * look.zoom < width / 2 - INSIDE && Math.abs(y - look.y) * look.zoom < height / 2 - INSIDE; };
+        let was = null; // the size of the window before
         function fit() {
             const [width, height] = size();
             if (!width || !height) return;
+            const along = Boolean(was && seen && look) && sees(was);
+            was = [width, height];
             const before = seen && look ? [(look.x - seen.middle[0]) / seen.unit, (look.y - seen.middle[1]) / seen.unit] : null;
             seen = islandOn(width, height);
             if (flight) { flight.to = atDragon(); flight.from = look = within(seen, { ...flight.from }, width, height); }
             else look = before ? within(seen, { x: seen.middle[0] + before[0] * seen.unit, y: seen.middle[1] + before[1] * seen.unit, zoom: look.zoom }, width, height) : atDragon();
+            if (along && !flight && !sees(was)) look = atDragon(look.zoom); // whoever turns the phone goes on seeing the dragon
             walker?.fit(TALL * seen.unit);
             place();
             follow();

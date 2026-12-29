@@ -487,6 +487,8 @@ export function createStage(canvas, { patient = false } = {}) {
             sheets.delete(key);
             const flat = panels.get(key); // its picture stays, others may show it
             if (flat) { gl.deleteBuffer(flat.buffer); panels.delete(key); }
+            const body = meshes.get(key);
+            if (body) { gl.deleteBuffer(body.buffer); meshes.delete(key); }
         },
         repaint(key) {
             const one = sheets.get(key);

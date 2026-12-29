@@ -299,7 +299,7 @@ export async function openFarm({ friend, grade }) {
             loop.start();
         }
         const goFlat = () => { place = null; shown.clear(); screen.classList.remove('deep'); for (const button of buttons.values()) button.style.cssText = ''; for (const button of sites.values()) button.style.cssText = ''; show(); showSites(); };
-        const ready = createFarmPlace(canvas, { light, lost: goFlat, bees: !wet && !isWinter(sky) && time !== 'night', rubble: BEDS.flatMap((id) => piecesOn(farm, id)).filter(({ state }) => state !== 'gone').map(({ kind }) => kind) }).then((made) => {
+        const ready = createFarmPlace(canvas, { light, lost: goFlat, turned: () => lay(), bees: !wet && !isWinter(sky) && time !== 'night', rubble: BEDS.flatMap((id) => piecesOn(farm, id)).filter(({ state }) => state !== 'gone').map(({ kind }) => kind) }).then((made) => {
             if (over) return made?.leave();
             place = made;
             screen.classList.toggle('deep', Boolean(place));

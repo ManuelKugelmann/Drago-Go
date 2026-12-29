@@ -87,6 +87,7 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
     stage.forms({ ...FORMS, sun: light.sun });
     stage.light(light.place);
     const size = fitted(canvas), lean = createLean(), shadow = softSpot(snowy ? SNOW.spot : '28 34 16');
+    let planted = new Set(); // keys of what grows there as the window is now
     let height = smooth, seen = null, unitPx = 1, dragon = null, below = 0.09, at = null, tall = 1, walk = null, drawnAt = 0;
 
     const airAt = (x, y, away) => [AIR.left + x * (AIR.right - AIR.left), AIR.top - y * (AIR.top - AIR.bottom), 0].map((one, i) => EYE[i] + ((one - EYE[i]) * away) / EYE[2]);
@@ -95,6 +96,7 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
     const enlarge = (z) => EYE[2] / (EYE[2] - z);
     const plant = (key, { art, x, z, height: high, turned }) => {
         const picture = pictures.get(art), [w, h] = sizeOf(picture), y = height(x, z);
+        planted.add(key);
         stage.sheet(`shadow-${key}`, { at: [x, y, z - 0.02], width: (high * w) / h, height: high * 0.16, below: 0.5, picture: shadow, onTop: true, shared: true });
         stage.sheet(key, { at: [x, y, z], width: ((turned ? -high : high) * w) / h, height: high, below: 0.03, picture, foot: high * (snowy ? 0.05 : 0.09), tufts: !snowy, haze: [0.8, 0.9, 0.94, z < HILL.crest ? 0.16 : 0], shared: true });
     };
@@ -108,7 +110,7 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
     };
 
     function lay() {
-        const { clientWidth: wide, clientHeight: high } = canvas, low = high <= LOW_PX, { top, bottom } = low ? TALL.low : TALL.high;
+        const before = planted, { clientWidth: wide, clientHeight: high } = canvas, low = high <= LOW_PX, { top, bottom } = low ? TALL.low : TALL.high;
         unitPx = high / (top - bottom);
         const straight = middle?.() ?? wide / 2;
         seen = { left: -straight / unitPx, right: (wide - straight) / unitPx, top, bottom };
@@ -116,8 +118,10 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
         height = form?.height ?? smooth;
         stage.mesh('ground', groundMesh(height, { left: -reach, right: reach, near: NEAR, far, step: form?.step, rowsAt: form?.rowsAt, paint: painted(snowy ? SNOW : GRASS) }), pictures.get(meadow));
         layFar();
+        planted = new Set();
         plants.forEach((one, i) => plant(`plant${i}`, one));
         laid(land);
+        for (const key of before) if (!planted.has(key)) for (const one of [key, `shadow-${key}`]) stage.remove(one); // a window of another shape has other plants
     }
 
     // the sky and the hills far away: in the middle of the window, a wide window gets a wide painting

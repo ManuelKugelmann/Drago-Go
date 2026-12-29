@@ -24,11 +24,11 @@ function carved(text) {
 }
 
 /**
- * canvas, light, lost: as for the hill; column(): the part of the window with the answers { left, top, width, height } in px.
+ * canvas, light, lost: as for the hill; column(): the part of the window with the answers { left, top, width, height } in px; turned(): all lies anew, the window has another size.
  * -> null where the hill cannot be shown, else its stand, hop, show, painted and leave, and
  *   stones(list)   puts the stones there: [{ x, y, size: shares of the column in hundredths (path-value.js), text, lit }]; null takes them away
  */
-export async function createMeadow(canvas, { light, column, lost }) {
+export async function createMeadow(canvas, { light, column, lost, turned }) {
     const carvings = new Map();
     let listed = null;
     const place = await createHillside(canvas, { light, plants: PLANTS, arts: ['map/ground/gravel', ...LOOKS], middle: () => { const part = column(); return part.left + part.width / 2; }, laid, lost });
@@ -43,6 +43,7 @@ export async function createMeadow(canvas, { light, column, lost }) {
         });
         for (const { key, ...tuft } of varied(tufts.filter(Boolean))) land.plant(key, tuft);
         if (listed) layStones();
+        turned();
     }
     function layStones() {
         const { placeAt, enlarge, unit } = place.land, part = column(), places = listed.map(({ x, y }) => placeAt(part.left + (x / 100) * part.width, part.top + (y / 100) * part.height));
