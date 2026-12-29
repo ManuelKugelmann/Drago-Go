@@ -7,14 +7,12 @@ import { LESSONS } from '../data/lessons.js';
 import { FITTING_STEPS } from '../data/tasks/tips.js';
 import { pick } from './chance.js';
 import { chaptersOf } from './chapters.js';
+import { fittingStep } from './help.js';
 import { endings } from './notation.js';
 import { MATHS } from './topics.js';
 
 const STEPS_FROM = 2; // so often explained: then a step of the lesson comes with it
 const LEFT = 3, SHARE = 0.3; // right answers it takes; of the tasks, while there is something to be practised
-
-/** The number of the step that helps with this task, or undefined: none does. */
-export const fittingStep = (kind, { question, answer }) => FITTING_STEPS[kind].find(([says]) => says.test(`${question} | ${answer}`))?.[1];
 
 /** The stored value made whole. */
 export const weakOf = (stored) => Object.fromEntries(Object.entries(stored && typeof stored === 'object' ? stored : {})
@@ -47,12 +45,12 @@ export function createPractice() {
         /** task: { question, answer, why } of what was missed, where a step is to be told. -> a step of its lesson, or null */
         missed(chapter, day, task = null) {
             if (!chapter) return null;
-            const many = (times.get(chapter) ?? 0) + 1, kind = chapter.split(':')[1], steps = (LESSONS[kind] ?? []).map(endings);
+            const many = (times.get(chapter) ?? 0) + 1, kind = chapter.split(':')[1], steps = (LESSONS[kind] ?? []).map(endings), others = steps.filter((one) => one !== task?.hint);
             times.set(chapter, many);
             waits = { id: chapter, rule: task?.rule, step: task && FITTING_STEPS[kind] ? fittingStep(kind, task) : undefined };
             change(chapter, { left: LEFT, day });
-            const step = many < STEPS_FROM || !steps.length ? null : steps[FITTING_STEPS[kind] ? task && fittingStep(kind, task) : (many - STEPS_FROM) % steps.length];
-            return !step || task?.why?.includes(step) ? null : step; // not what the explanation has just said
+            const step = many < STEPS_FROM || !others.length ? null : FITTING_STEPS[kind] ? steps[task && fittingStep(kind, task)] : others[(many - STEPS_FROM) % others.length];
+            return !step || task?.why?.includes(step) || task?.hint === step ? null : step; // not what has just been said
         },
         /** -> the chapter (chapters.js) the next task is to be of (with `rule` or `like` as newTask takes them), or null: any. closed: as for newTask */
         take(subject, grade, { random, closed }) {

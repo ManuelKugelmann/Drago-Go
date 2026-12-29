@@ -117,3 +117,31 @@ export const RULE_HINTS = {
     avrei: 'Man hätte es getan. Nimmt das Verb avere oder essere?',
     mio: 'Schau auf das Ding: männlich oder weiblich?'
 };
+
+// Maths tasks without a drawing are helped by the step of their lesson that fits (tips.js, lessons.js); these where none does, or where it speaks of something else:
+// [pattern on the question, line], the first that fits (src/tasks/help.js).
+const ELSE = /^/;
+export const MATHS_HINTS = {
+    timeSpans: [
+        [/Monat kommt/, 'Sag die Monate der Reihe nach auf, von Januar an.'], [/Tag kommt/, 'Sag die Tage der Reihe nach auf, von Montag an.'],
+        [/viele Tage hat/, 'Sag die Tage der Reihe nach auf und zähl mit.'], [/viele Monate hat/, 'Sag die Monate der Reihe nach auf und zähl mit.'],
+        [/viele Stunden hat/, 'Der kleine Zeiger geht an einem Tag zweimal ganz herum.'], [/viele Minuten hat/, 'Der große Zeiger geht einmal ganz herum: 12-mal 5 Minuten.'],
+        [/viele Sekunden hat/, 'Es sind so viele, wie eine Stunde Minuten hat.'], [/Wie lange/, 'Dauert es eher so lange wie ein Lied oder wie ein Film?']
+    ],
+    lengths: [[/ungefähr/, 'Vergleiche: Dein Daumen ist 1 cm breit, ein großer Schritt ist 1 m lang.']],
+    money: [[/gibt es nicht/, 'Die Zahl vorn ist bei Münzen und Scheinen immer eine 1, eine 2 oder eine 5.'], [/ungefähr/, 'Vergleiche es mit etwas, das du schon einmal gekauft hast.']],
+    evenOdd: [[ELSE, 'Gerade heißt: Du kannst sie in zwei gleiche Teile teilen. Bei ungeraden Zahlen bleibt eins übrig.']],
+    largerSmaller: [[/[+−·:]/, 'Rechne zuerst aus, was da steht. Dann vergleiche die beiden Zahlen.'], [ELSE, 'Die offene Seite des Zeichens zeigt zur größeren Zahl.']],
+    shapes: [[/Wie viele/, 'Stell sie dir vor und geh mit dem Finger rundherum. Zähl dabei mit.']],
+    stories: [[ELSE, 'Kommt etwas dazu, geht etwas weg, sind es immer gleich viele, oder wird geteilt?']],
+    primes: [[/Primzahl/, 'Versuch, jede Zahl durch 2, 3, 5 und 7 zu teilen. Bei welcher geht es nie?']],
+    symmetry: [[ELSE, 'Schau auf die Hochzahlen: Sind alle gerade, alle ungerade, oder ist es gemischt?']],
+    inflection: [[ELSE, 'Leite zweimal ab und setze f″(x) = 0.']],
+    planes: [[/Abstand/, 'Teile die Zahl rechts durch die Länge des Normalenvektors.']],
+    planeAngle: [[ELSE, 'Teile das Skalarprodukt durch beide Längen. Dann hast du cos φ.']],
+    significance: [
+        [/Fehler ist das/, 'Stimmt H₀? Und was hat der Test getan: H₀ behalten oder abgelehnt?'], [/begrenzt/, 'α sagt, wie oft H₀ höchstens abgelehnt wird, obwohl sie stimmt.'],
+        [/α kleiner/, 'Bei kleinem α wird H₀ seltener abgelehnt. Welcher Fehler passiert dann öfter?'], [/Änderung/, 'Wann weiß man mehr über das, was man prüft?'],
+        [/Annahme/, 'Man hält sie für richtig, bis das Ergebnis deutlich dagegen spricht.'], [/Tests/, 'Wie viel sind α Prozent von allen Tests?']
+    ]
+};

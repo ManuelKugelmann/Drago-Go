@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { LESSONS } from '../src/data/lessons.js';
 import { chaptersOf } from '../src/tasks/chapters.js';
 import { FITTING_STEPS } from '../src/data/tasks/tips.js';
-import { createPractice, fittingStep, weakOf } from '../src/tasks/practice.js';
+import { fittingStep } from '../src/tasks/help.js';
+import { createPractice, weakOf } from '../src/tasks/practice.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 

@@ -2,6 +2,7 @@
 import { MATHS_BY_GRADE, HIGHEST_GRADE } from '../data/curriculum.js';
 import { weighted } from './chance.js';
 import { entryOf } from './entry.js';
+import { stepHelp } from './help.js';
 import { levelOf, MATHS } from './topics.js';
 import * as primary from './maths-primary.js';
 import * as quantities from './maths-quantities.js';
@@ -33,5 +34,6 @@ const RANGE = `${MATHS}:range`; // the larger numbers of the year: until they ha
 export function mathsTask(grade, random, closed, only = null) {
     const { kinds, past, row, before } = levelOf(MATHS, clamped(grade), closed);
     const kind = only?.kind ?? weighted(random, kinds), task = MATHS_GENERATORS[kind](random, past.has(kind) ? before : closed?.includes(RANGE) ? { ...row, max: before.max } : row);
-    return { ...task, entry: entryOf(task), chapter: `${MATHS}:${kind}` };
+    const hint = task.figure ? null : stepHelp(kind, task); // what helps after the first miss: a drawing, or else a step of the lesson
+    return { ...task, ...(hint ? { hint } : {}), entry: entryOf(task), chapter: `${MATHS}:${kind}` };
 }

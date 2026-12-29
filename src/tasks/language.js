@@ -11,6 +11,7 @@ import { MEANS, WHY } from '../data/tasks/why.js';
 import { pick, shuffled, weighted } from './chance.js';
 import { tapped } from './answers.js';
 import { unlike } from './alike.js';
+import { givesAway } from './help.js';
 import { endings } from './notation.js';
 import { articleTip, lastPartTip, pluralTip, syllablesTip } from './noun-why.js';
 import { AT_IT, levelOf, MATHS } from './topics.js';
@@ -67,19 +68,12 @@ export function explained(kind, item, answer) {
 }
 
 const hintsOf = new Map(Object.entries(HINTS).map(([id, lines]) => [LANGUAGE_KINDS[id], lines]));
-const wordsIn = (text) => text.toLowerCase().split(/[^\p{L}\d’']+/u).filter(Boolean);
-const LONG = 4; // letters: so long an answer is not hidden between hyphens either
-/** Would this line tell the child the answer? */
-export function names(line, answer) {
-    const said = wordsIn(line), asked = wordsIn(answer), letters = asked.join('');
-    return asked.every((word) => said.includes(word)) || (letters.length >= LONG && said.join('').includes(letters));
-}
 /** How to find the answer, for whoever has missed the task once (task.hint), or null. */
 export function hinted(kind, item, answer) {
     const facts = factsOf(kind, item, answer), given = item.word ?? item.text ?? '';
     for (const line of [...(hintsOf.get(kind) ?? []), ...(RULE_HINTS[item.rule] ? [RULE_HINTS[item.rule]] : [])]) {
         const hint = filled(line, facts).trim();
-        if (hint && (kind.groups || !names(hint.replaceAll(`„${given}“`, ''), answer))) return endings(hint);
+        if (hint && (kind.groups || !givesAway(hint.replaceAll(`„${given}“`, ''), answer))) return endings(hint);
     }
     return null;
 }
