@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { LEG } from '../src/data/legs.js';
 import { BOARDS, isRight, isWon as wayFound, newRound } from '../src/games/path/rules.js';
 import { isNovel, legCrossing, legNovel, legWork, roundFor, workFor } from '../src/games/builder/rules.js';
-import { NEEDED, isWon as rideWon } from '../src/games/ride/rules.js';
+import { NEEDED, SQUARES, isWon as rideWon } from '../src/games/ride/rules.js';
 import { advance, createRun } from '../src/games/ride/sim.js';
 import { seeded } from '../src/dragons/random.js';
 import { attentive } from './ride-players.mjs';
@@ -55,19 +55,19 @@ test('Brückenbauer as a leg: on foot unless the way asks for the cart; a cart i
 // A slope so short has few numbers: luck counts for more than on a whole ride, and failing costs nothing but another slope.
 test('Reihen-Rutsch as a leg: one slope, about a third of a ride; who knows the row is there four times of five, who does nothing far less often', () => {
     assert.ok(LEG.ride.needed < NEEDED && LEG.ride.share < 0.5 && LEG.ride.waits >= 2000);
-    for (const grade of [2, 3, 4, 6]) {
+    for (const [grade, row = 7] of [[2], [3], [4], [6], [5, 17], [10, SQUARES]]) { // from class 5 on the slope has a row of 11 to 19 or the squares
         let there = 0, idle = 0, longest = 0;
         for (let seed = 1; seed <= 60; seed++) {
             for (const play of [attentive(false), null]) {
-                const run = createRun({ row: 7, grade, random: seeded(seed), share: LEG.ride.share }), hands = seeded(seed + 1000);
+                const run = createRun({ row, grade, random: seeded(seed), share: LEG.ride.share }), hands = seeded(seed + 1000);
                 for (let frame = 0; frame < 60 * 200 && !run.done; frame++) { play?.(run, hands); advance(run, 1 / 60); }
                 assert.ok(run.done, 'it arrives');
                 longest = Math.max(longest, run.t);
                 if (rideWon(run, LEG.ride.needed)) play ? there++ : idle++;
             }
         }
-        assert.ok(longest < 60, `grade ${grade}: the longest slope takes ${longest.toFixed(0)} s`);
-        assert.ok(there >= 48, `grade ${grade}: ${there} of 60 are there`);
-        assert.ok(idle <= 20 && idle * 2.5 <= there, `grade ${grade}: ${idle} of 60 are there without a finger`);
+        assert.ok(longest < 60, `grade ${grade}, ${row}: the longest slope takes ${longest.toFixed(0)} s`);
+        assert.ok(there >= 48, `grade ${grade}, ${row}: ${there} of 60 are there`);
+        assert.ok(idle <= 20 && idle * 2.5 <= there, `grade ${grade}, ${row}: ${idle} of 60 are there without a finger`);
     }
 });
