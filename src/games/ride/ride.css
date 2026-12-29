@@ -44,6 +44,7 @@
 /* the row that is chosen: a wooden board like the sign above, between the two buttons */
 .ride-picked {
     flex: 1;
+    min-width: 0; /* as wide as the buttons leave it, whatever is written on it */
     box-sizing: border-box;
     margin: 0;
     padding: 5px 6px 7px;
@@ -55,9 +56,12 @@
     display: grid;
     align-content: center;
 }
-/* both lines stay one line each: on a narrow phone the board is narrower and its writing smaller */
+/* both lines stay one line each: on a narrow phone the board is narrower and its writing smaller. --room: what the buttons, the gaps and the
+   rim leave of the boards' width; "19, 38, 57 … 190" and "Quadratzahlen" are as large as it lets them be */
+.ride-picked { --room: calc(min(246px, 68 * var(--vw)) - 126px); }
 .ride-picked .ride-row { font-size: clamp(15px, 5 * var(--vw), 21px); line-height: 1.1; white-space: nowrap; }
-.ride-example { font-size: clamp(12px, 4.2 * var(--vw), 14px); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ride-example { font-size: clamp(10.5px, var(--room) / 7.3, 14px); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ride-picked .ride-row.long { font-size: clamp(11px, var(--room) / 7.1, 16.5px); line-height: calc(1.1 * clamp(15px, 5 * var(--vw), 21px)); }
 
 .game .ride-go { min-height: 52px; font-size: 22px; }
 
@@ -66,7 +70,7 @@
     .ride-boards { display: grid; grid-template: 'row row row' 'less go more' / 46px 1fr 46px; gap: 6px 4px; }
     .ride-picker { display: contents; }
     .ride-picked { grid-area: row; }
-    .ride-picked .ride-row { font-size: 19px; }
+    .ride-picked .ride-row, .ride-picked .ride-row.long { font-size: 19px; line-height: 1.1; }
     .ride-example { font-size: 14px; }
     .ride-picker button { width: auto; min-height: 48px; }
     .ride-picker [data-step='-1'] { grid-area: less; }

@@ -8,7 +8,7 @@ import { ORDERS } from '../src/data/slice.js';
 import { newRound as bridgeRound } from '../src/games/bridge/rules.js';
 import { PER_LAMP as DOUBLINGS, newRound as doubleRound } from '../src/games/double/rules.js';
 import { CHAPTER_OF, COUNTED, TRIES, newRound as pathRound } from '../src/games/path/rules.js';
-import { CHAPTER, NEEDED, PER_LAMP } from '../src/games/ride/rules.js';
+import { NEEDED, PER_LAMP, SQUARES, chapterOf as rideChapter, rowsFor } from '../src/games/ride/rules.js';
 import { chapterOf as orderChapter, createOrders } from '../src/games/slice/rules.js';
 import { chapterOf } from '../src/tasks/chapters.js';
 import { unitsOf } from '../src/tasks/units.js';
@@ -16,7 +16,7 @@ import { unitsOf } from '../src/tasks/units.js';
 const GRADES = Array.from({ length: 13 }, (_, i) => i + 1);
 
 test('Zahlenweg: a way counts for the chapter of its kind of board', () => {
-    const first = { sum: 2, multiples: 3, signed: 4 }; // the grade a kind of board comes in (data/curriculum.js)
+    const first = { sum: 2, multiples: 3, signed: 4, below: 5, large: 5, squares: 5 }; // the grade a kind of board comes in (data/curriculum.js); primes have no chapter
     for (const [mode, grade] of Object.entries(first)) assert.ok(chapterOf(CHAPTER_OF[mode], grade), mode);
     for (const grade of GRADES) for (const board of pathRound({ grade, random: seeded(grade) })) assert.equal(board.chapter, CHAPTER_OF[board.mode], `grade ${grade}`);
     assert.ok(COUNTED >= 1 && COUNTED < TRIES); // not the way that is found at the last go
@@ -60,6 +60,7 @@ test('Schneeball-Doppel: a doubling counts for the chapter of its band', () => {
 });
 
 test('Reihen-Rutsch: numbers of the row count for the times tables, several like one answer', () => {
-    for (const grade of [2, 3, 4, 5]) assert.ok(chapterOf(CHAPTER, grade), `grade ${grade}`);
+    for (const grade of [2, 3, 4, 5]) for (const row of rowsFor(grade)) assert.ok(chapterOf(rideChapter(row), grade), `grade ${grade}, ${row}`);
+    assert.equal(rideChapter(SQUARES), 'math:power');
     assert.ok(PER_LAMP >= 2 && NEEDED / PER_LAMP >= 2);
 });

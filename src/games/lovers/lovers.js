@@ -2,9 +2,8 @@
 // A lamp for every try that may go wrong: one goes out when two stones do not fit.
 import './lovers.css';
 import { again, arrive, hop, land, right as cheer } from '../../motion.js';
-import { newRound, choose, isPair, isWon, WRONG_ALLOWED } from './rules.js';
+import { newRound, choose, isPair, isWon, saidOf, WRONG_ALLOWED } from './rules.js';
 import { LOVERS_TEXT } from '../../data/lovers.js';
-import { whole } from '../../tasks/notation.js';
 import { closed } from '../../storage/learned.js';
 import { tapOn } from '../hand.js';
 import { lights } from '../../kit/lights.js';
@@ -35,23 +34,24 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
     const stone = (index) => stones.children[index];
 
     function show() {
-        const { target, stones: numbers } = board();
-        heart.textContent = whole(target);
+        const { heart: target, texts, writes } = board();
+        heart.textContent = target;
+        stones.classList.toggle('long', Boolean(writes)); // fractions, comma numbers, percent: smaller writing (lovers.css)
         if (game.current > 0) hop(heart.parentElement); // a new target on the second board: the heart hops, so the change is seen
-        stones.replaceChildren(...numbers.map((number, index) => {
+        stones.replaceChildren(...texts.map((text, index) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'lovers-stone';
             button.dataset.index = index;
             button.style.cssText = strewnStyle(index, 4);
-            button.textContent = whole(number);
+            button.textContent = text;
             return button;
         }));
         arrive([...stones.children]);
         picked = null;
         const which = `(${game.current + 1} von ${game.boards.length})`;
-        say([`${LOVERS_TEXT.ask(whole(target))} ${which}`, `${LOVERS_TEXT.askShort(whole(target))} ${which}`]);
-        const lines = LOVERS_TEXT.steps(whole(target));
+        say([`${LOVERS_TEXT.ask(target)} ${which}`, `${LOVERS_TEXT.askShort(target)} ${which}`]);
+        const lines = LOVERS_TEXT.steps(target);
         teach.steps(() => {
             const one = board().stones.findIndex((_, index) => !game.gone.includes(index) && partnerOf(index) >= 0); // a stone that still has its partner
             return [
@@ -81,17 +81,17 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
     stones.addEventListener('click', (event) => {
         const button = event.target.closest('.lovers-stone');
         if (!button || locked || button.disabled) return;
-        const index = Number(button.dataset.index), { target, stones: numbers } = board();
+        const index = Number(button.dataset.index), { heart: target, texts } = board();
         if (picked === null || picked === index) { // first stone, or the same again: take it back
             picked = picked === index ? null : index;
             button.classList.toggle('picked', picked === index);
             button.classList.remove('wobble');
             if (picked === index) { land(button); watch(button); }
-            const line = picked === null ? LOVERS_TEXT.ask(whole(target)) : LOVERS_TEXT.partner(whole(numbers[index]), whole(target));
+            const line = picked === null ? LOVERS_TEXT.ask(target) : LOVERS_TEXT.partner(texts[index], target);
             if (teach.active) teach.point(picked === null ? null : stone(partnerOf(index)), line); else say(line);
             return;
         }
-        const first = picked, a = numbers[first], b = numbers[index];
+        const first = picked, said = saidOf(board(), first, index);
         const { state, result } = choose(game, first, index);
         game = state;
         picked = null;
@@ -100,7 +100,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
             shake(stone(first));
             shake(button);
             showTries();
-            return say(LOVERS_TEXT.wrong(whole(a), whole(b), whole(a + b)));
+            return say(LOVERS_TEXT.wrong(said.first, said.second, said.sum));
         }
         teach.done();
         for (const each of [stone(first), button]) {
@@ -110,7 +110,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
             cheer(each);
         }
         if (result === 'pair') nod(); else glad();
-        say(LOVERS_TEXT.right(whole(a), whole(b), whole(target)));
+        say(LOVERS_TEXT.right(said.first, said.second, target));
         if (result === 'pair') return;
         locked = true;
         setTimeout(next, PAUSE);

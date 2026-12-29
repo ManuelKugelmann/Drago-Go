@@ -4,6 +4,8 @@
 import { PATH_BY_GRADE } from '../../data/curriculum.js';
 import { PONDS } from '../../data/ponds.js';
 import { integer, pick, weighted } from '../../tasks/chance.js';
+import { whole } from '../../tasks/notation.js';
+import { PRIME, SQUARE } from '../number-kinds.js';
 import { neighboursOf, waysThrough } from './pond.js';
 
 export const BOARDS = 5; // boards in a round
@@ -11,9 +13,9 @@ export const NEEDED = 4; // boards found to win
 export const TRIES = 3; // ways a child may try on one board; after that the way is shown
 // Reckoning ponds are small: a child has to find the way by adding, and there are about twelve ways to weigh up.
 // In a pond of rows the child only has to know the row, so it can be larger.
-export const POND_OF = { sum: 'small', signed: 'small', multiples: 'large' };
-/** Of the exercise book: the chapter a way that was found counts for (src/tasks/chapters.js). */
-export const CHAPTER_OF = { sum: 'math:plus', signed: 'math:minus', multiples: 'math:times' };
+export const POND_OF = { sum: 'small', signed: 'small', below: 'small', multiples: 'large', large: 'large', squares: 'large', primes: 'large' };
+/** Of the exercise book: the chapter a way that was found counts for (src/tasks/chapters.js); primes have none. */
+export const CHAPTER_OF = { sum: 'math:plus', signed: 'math:minus', below: 'math:negativeSums', multiples: 'math:times', large: 'math:times', squares: 'math:power' };
 export const COUNTED = 2; // a way found within so many goes counts there
 const LONGEST_WAY = 11; // cells of the way the board is built around
 const FEW = 0.06; // in a large pond at most this share of all ways may be right, so guessing does not get far
@@ -31,7 +33,11 @@ function looksOf(near) {
     return looks;
 }
 
-const levelOf = (grade) => PATH_BY_GRADE.findLast((level) => level.from <= (Math.round(Number(grade)) || 1)) ?? PATH_BY_GRADE[0];
+// the grade's boards, without the kinds whose topic the class has not had yet
+function levelOf(grade, closed) {
+    const level = PATH_BY_GRADE.findLast((each) => each.from <= (Math.round(Number(grade)) || 1)) ?? PATH_BY_GRADE[0];
+    return level.needs ? { ...level, modes: Object.fromEntries(Object.entries(level.modes).filter(([mode]) => !closed.includes(level.needs[mode]))) } : level;
+}
 
 /** The ponds of a round's boards: { stones: [[x, y]], box: how wide and high the pond is, near: the neighbours of every stone, ways: all from start to goal, looks: which picture each stone has }. */
 export const ponds = Object.fromEntries(Object.entries(PONDS).map(([kind, { box, ponds: all }]) => [kind, all.map((stones) => {
@@ -44,6 +50,25 @@ export const isNextTo = (a, b, pond) => pond.near[a].includes(b);
 
 const sumOf = (cells, way) => way.reduce((sum, cell) => sum + cells[cell].value, 0);
 const cellOf = (value, text = String(value)) => ({ value, text });
+// a stone that adds or takes away; plus: how often it adds
+const stepOf = (random, plus = 0.5) => { const value = integer(random, 1, 9); return random() < plus ? cellOf(value, `+${value}`) : cellOf(-value, `−${value}`); };
+
+// Boards where every stone of the way is of one kind (number-kinds.js): a row of the times tables, the square numbers, the primes.
+const rowOf = (factor) => ({
+    name: `Zahlen aus der ${factor}er-Reihe`, none: `nicht in der ${factor}er-Reihe`,
+    has: (number) => number % factor === 0,
+    one: (random) => factor * integer(random, 1, 10),
+    near: (random) => { for (;;) { const value = integer(random, 1, factor * 10); if (value % factor) return value; } },
+});
+const KIND_OF = { multiples: ({ factor }) => rowOf(factor), large: ({ factor }) => rowOf(factor), squares: () => SQUARE, primes: () => PRIME };
+/** The kind every stone of the way has to be of, null on a board that is added up. */
+export const kindOf = (board) => KIND_OF[board.mode]?.(board) ?? null;
+// the way's stones are of the kind, and one in five of the others as well: more than one way may look right at first
+function ofKind(random, kind, way, count) {
+    const cells = Array.from({ length: count }, (_, cell) => cellOf(way.includes(cell) || random() < 0.2 ? kind.one(random) : kind.near(random)));
+    return { cells, target: null, prompt: `Geh nur über ${kind.name}!` };
+}
+const rows = (from, to) => (random, level, way, count) => { const factor = integer(random, from, to); return { factor, ...ofKind(random, rowOf(factor), way, count) }; };
 
 const FILL = {
     sum(random, level, way, count, most) {
@@ -58,21 +83,24 @@ const FILL = {
     },
     // Cells add or take away. The start holds enough that no way ever falls below zero.
     signed(random, level, way, count) {
-        const cells = Array.from({ length: count }, () => {
-            const value = integer(random, 1, 9);
-            return random() < 0.5 ? cellOf(value, `+${value}`) : cellOf(-value, `−${value}`);
-        });
+        const cells = Array.from({ length: count }, () => stepOf(random));
         const taken = cells.slice(1).reduce((sum, cell) => sum - Math.min(cell.value, 0), 0);
         cells[0] = cellOf(Math.max(20, Math.ceil(taken / 10) * 10));
         const target = sumOf(cells, way);
         return { cells, target, prompt: `Plus und minus: Finde einen Weg, der bei ${target} ankommt!` };
     },
-    multiples(random, level, way, count) {
-        const factor = integer(random, 2, 10);
-        const other = () => { for (;;) { const value = integer(random, 1, factor * 10); if (value % factor) return value; } };
-        const cells = Array.from({ length: count }, (_, cell) => cellOf(way.includes(cell) || random() < 0.2 ? factor * integer(random, 1, 10) : other()));
-        return { cells, factor, target: null, prompt: `Geh nur über Zahlen aus der ${factor}er-Reihe!` };
+    // The same below 0: more stones take away than add, and the start is so small that the way arrives below 0.
+    below(random, level, way, count) {
+        const cells = Array.from({ length: count }, () => stepOf(random, 0.4));
+        const first = integer(random, 0, 9), rest = sumOf(cells, way.slice(1)), start = first + rest < 0 ? first : -rest - integer(random, 1, 9);
+        cells[0] = cellOf(start, whole(start));
+        const target = sumOf(cells, way);
+        return { cells, target, prompt: `Plus und minus: Finde einen Weg, der bei ${whole(target)} ankommt!` };
     },
+    multiples: rows(2, 10),
+    large: rows(11, 19),
+    squares: (random, level, way, count) => ofKind(random, SQUARE, way, count),
+    primes: (random, level, way, count) => ofKind(random, PRIME, way, count),
 };
 
 /** What the numbers on a way come to. */
@@ -87,7 +115,8 @@ export function isWay(board, way) {
 /** Whether the way is the one asked for. Any way that fits is right, not only the one the board was built around. */
 export function isRight(board, way) {
     if (!isWay(board, way)) return false;
-    return board.mode === 'multiples' ? way.every((cell) => board.cells[cell].value % board.factor === 0) : totalOf(board, way) === board.target;
+    const kind = kindOf(board);
+    return kind ? way.every((cell) => kind.has(board.cells[cell].value)) : totalOf(board, way) === board.target;
 }
 
 /** Whether the way may go on to this stone: on a board with `most` (class 1) the sum never goes past it. */
@@ -119,11 +148,12 @@ function newBoard(random, level, before, most) {
 }
 
 /**
- * One round, never the same pond twice in a row; many: its boards (one as a leg of a way); most: the largest number the class reckons with (tasks/reach.js), where there is one.
+ * One round, never the same pond twice in a row; many: its boards (one as a leg of a way); most: the largest number the class reckons with (tasks/reach.js), where there is one;
+ * closed: the topics the class has not had (storage/learned.js).
  * -> [{ mode, chapter, pond, cells: [{ value, text }], start, goal, target, factor?, most?, prompt, solution }]
  */
-export function newRound({ grade, random, many = BOARDS, most = Infinity }) {
-    const level = levelOf(grade), boards = [];
+export function newRound({ grade, random, many = BOARDS, most = Infinity, closed = [] }) {
+    const level = levelOf(grade, closed), boards = [];
     while (boards.length < many) boards.push(newBoard(random, level, boards.at(-1)?.pond, most));
     return boards;
 }
@@ -136,12 +166,13 @@ export const triesLine = (left) => (left === 0 ? 'Alle Versuche benutzt' : `Noch
 
 /** Why a way to the goal is not the one asked for. -> { line, cell: the first number that does not belong, null where only the total is off } */
 export function whyWrong(board, way) {
-    if (board.mode === 'multiples') {
-        const cell = way.find((each) => board.cells[each].value % board.factor !== 0);
-        return { line: `${board.cells[cell].text} ist nicht in der ${board.factor}er-Reihe.`, cell };
+    const kind = kindOf(board);
+    if (kind) {
+        const cell = way.find((each) => !kind.has(board.cells[each].value));
+        return { line: `${board.cells[cell].text} ist ${kind.none}.`, cell };
     }
-    const total = totalOf(board, way);
-    return { line: board.mode === 'signed' ? `Du kommst bei ${total} an, nicht bei ${board.target}.` : `Zusammen sind das ${total}, nicht ${board.target}.`, cell: null };
+    const total = whole(totalOf(board, way)), target = whole(board.target);
+    return { line: board.mode === 'sum' ? `Zusammen sind das ${total}, nicht ${target}.` : `Du kommst bei ${total} an, nicht bei ${target}.`, cell: null };
 }
 
 /** The pictures of a way being taken back to its start, and of a way being drawn, one cell at a time. */

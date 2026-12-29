@@ -14,6 +14,7 @@ import { pause } from '../../pause.js';
 import { dragOver } from '../hand.js';
 import { BOARDS, COUNTED, GOAL_LINE, TRIES, drawnOut, fitsOn, isNextTo, isRight, isWon, lostLine, newRound, step, takenBack, tooMuchLine, totalOf, triesLine, whyWrong } from './rules.js';
 import { closed } from '../../storage/learned.js';
+import { whole } from '../../tasks/notation.js';
 import { reachOf } from '../../tasks/reach.js';
 
 const PAUSE = 1500; // ms to look at a checked way
@@ -23,7 +24,7 @@ const SHOWN = 5000; // ms to look at the way shown; a tap goes on earlier
 
 export function start(stage, { friend, grade, random, say, glad, watch, finish, teach, leg = false }) {
     const many = leg ? 1 : BOARDS; // as a leg of a way it is one board: found, the way goes on
-    const round = newRound({ grade, random, many, most: reachOf(grade, closed()).most }); // class 1 stays within the numbers it has had
+    const round = newRound({ grade, random, many, most: reachOf(grade, closed()).most, closed: closed() }); // class 1 stays within the numbers it has had
     let current = 0, found = 0, tries = 0, way = [0], locked = false, drawing = false;
     let missed = false; // the line under the board says why the last way was wrong, until the next step
     let jumped = false; // the line above says "Nur zum Nachbarfeld!", until the next step
@@ -60,11 +61,13 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         // where the next step can go: a few lights on the water
         line.querySelector('path').setAttribute('d', head === board.goal ? '' : near[head].filter((cell) => !way.includes(cell) && fitsOn(board, way, cell)).map((cell) => `M${stones[head]}L${stones[cell]}`).join(''));
         // the number counts to its new value; the words around it stand
-        const sums = board.mode !== 'multiples', now = $(sums ? '.path-sum' : '.path-count');
+        const sums = board.target !== null, now = $(sums ? '.path-sum' : '.path-count');
         $('.path-sum').hidden = !sums;
         $('.path-count').hidden = sums;
-        now.querySelector('i').textContent = sums ? board.target : way.length === 1 ? 'Stein' : 'Steine';
-        countTo(now.querySelector('b'), sums ? totalOf(board, way) : way.length, { ms: 300 });
+        now.querySelector('i').textContent = sums ? whole(board.target) : way.length === 1 ? 'Stein' : 'Steine';
+        const total = sums ? totalOf(board, way) : way.length;
+        if (board.mode === 'below') now.querySelector('b').textContent = whole(total); // with its sign: a number below 0 does not count up
+        else countTo(now.querySelector('b'), total, { ms: 300 });
     }
 
     const count = () => (leg ? LEG.path : `Weg ${current + 1} von ${BOARDS}`);
@@ -82,7 +85,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         way = [board.start];
         const { stones, box, looks } = board.pond;
         grid.style.setProperty('--box', box);
-        $('.path-now').style.setProperty('--digits', String(board.target ?? board.cells.length).length);
+        $('.path-now').style.setProperty('--digits', Math.max(String(board.target ?? board.cells.length).length, board.mode === 'below' ? 3 : 0)); // below 0 the sum on the way has a sign and two digits
         line.setAttribute('viewBox', `0 0 ${box} ${box}`);
         cells = board.cells.map((cell, index) => {
             const button = document.createElement('button');

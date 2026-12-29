@@ -1,7 +1,10 @@
-// "Verliebte Zahlen", pure rules: two numbers are in love when together they make the target (10, 20, 100 …).
-// A board is { target, stones: [number] } with a partner for every stone. Chance comes from the injected `random`.
+// "Verliebte Zahlen", pure rules: two numbers are in love when together they make the target (10, 20, 100 …; 0 and 1 from class 5 on).
+// A board is { target, stones: [number], texts: [what is written on each stone], heart: what is written in the heart } with a partner for every
+// stone. Where the couples make 1 the numbers are hundredths, written as the board's `writes` say: as a comma number, a fraction or percent.
+// Chance comes from the injected `random`.
 import { LOVERS_BY_GRADE, LOVERS_RANGE, RANGE_TOPIC } from '../../data/lovers.js';
 import { shuffled } from '../../tasks/chance.js';
+import { MINUS, decimal, whole } from '../../tasks/notation.js';
 import { createFresh } from '../fresh.js';
 
 export const PAIRS = 6; // pairs on a board (4 x 3 stones)
@@ -16,18 +19,33 @@ const rowFor = (rows, grade) => rows.findLast((row) => row.from <= grade) ?? row
 export function boardsFor(grade, closed = []) {
     const { boards } = rowFor(LOVERS_BY_GRADE, grade);
     const most = closed.includes(RANGE_TOPIC) ? rowFor(LOVERS_RANGE, grade - 1).most : Infinity;
-    const open = (board) => board.target <= most && !closed.includes(board.needs), known = boards.flat().filter(open);
+    const open = (board) => board.target <= most && ![board.needs].flat().some((topic) => closed.includes(topic)), known = boards.flat().filter(open);
     return boards.map((list) => { const fits = list.filter(open); return fits.length ? fits : known; });
 }
 
-/** One board: PAIRS pairs that make the target, as different as the target allows, the stones mixed. */
-export function newBoard({ target, step }, random, fresh = createFresh()) {
+const shared = (a, b) => (b ? shared(b, a % b) : a); // the largest number both can be divided by
+// How hundredths are written on a stone.
+const WRITTEN = {
+    decimal,
+    percent: (hundredths) => `${hundredths}\u00a0%`,
+    fraction: (hundredths) => (hundredths % 100 ? `${hundredths / shared(hundredths, 100)}/${100 / shared(hundredths, 100)}` : String(hundredths / 100)),
+};
+
+/**
+ * One board: PAIRS pairs that make the target, as different as the target allows, the stones mixed. from: the smallest stone, where it is not the step
+ * (below 0; a couple with a 0 in it is left out). writes: how the hundredths of a board that makes 1 are written; the two of a couple differently where there is more than one way.
+ */
+export function newBoard({ target, step, from = step, writes }, random, fresh = createFresh()) {
     const smaller = [];
-    for (let n = step; n <= target / 2; n += step) smaller.push(n);
+    for (let n = from; n <= target / 2; n += step) if (n && target - n) smaller.push(n);
     const pool = [];
     while (pool.length < PAIRS) pool.push(...fresh.take(random, smaller, PAIRS - pool.length, (n) => `${n}+${target - n}`));
-    const stones = pool.flatMap((n) => [n, target - n]);
-    return { target, stones: shuffled(random, stones) };
+    const couple = (n) => {
+        const [first, second = first] = writes ? shuffled(random, writes).map((way) => WRITTEN[way]) : [whole];
+        return [{ value: n, text: first(n) }, { value: target - n, text: second(target - n) }];
+    };
+    const stones = shuffled(random, pool.flatMap(couple));
+    return { target, heart: writes ? '1' : whole(target), ...(writes && { writes }), stones: stones.map((stone) => stone.value), texts: stones.map((stone) => stone.text) };
 }
 
 export function newRound({ grade, random, fresh = createFresh(), closed = [] }) {
@@ -40,6 +58,16 @@ export function newRound({ grade, random, fresh = createFresh(), closed = [] }) 
 }
 
 export const isPair = (board, a, b) => a !== b && board.stones[a] + board.stones[b] === board.target;
+
+/**
+ * How the stones at `a` and `b` and what they make together are said: "5", "(−15)", "−10"; "1/4", "0,5", "0,75". Hundredths make a comma number
+ * where the wall has comma numbers, else a fraction: nothing is said in a writing the wall does not show.
+ */
+export function saidOf(board, a, b) {
+    const sum = board.stones[a] + board.stones[b], second = board.texts[b];
+    const written = !board.writes ? whole : board.writes.includes('decimal') ? decimal : WRITTEN[board.writes[0]];
+    return { first: board.texts[a], second: second.startsWith(MINUS) ? `(${second})` : second, sum: written(sum) };
+}
 
 /**
  * The child chose the stones at `a` and `b` of the current board.

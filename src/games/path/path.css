@@ -12,7 +12,8 @@
 /* what is asked keeps room for two rows from the start, so the stones lie at the same place on every board */
 .path-goal { width: 100%; padding: 6px 12px 7px; } /* what is asked and how far the way is: one sheet */
 .path-ask { --ask: clamp(18px, 5.2 * var(--vw), 22px); height: calc(2.56 * var(--ask)); margin: 0; display: grid; place-content: center; text-wrap: balance; font-size: var(--ask); line-height: 1.2; font-weight: 700; } /* a longer one is written smaller (path.js) */
-.path-now { margin: 2px 0 0; font-size: clamp(17px, 5 * var(--vw), 21px); }
+/* --narrow: the size where the sheet is narrow (below): numbers of three signs ("120", "−17") are written smaller there, so both halves stay in one line */
+.path-now { --narrow: calc(17px - 2.75px * max(0, var(--digits, 2) - 2)); margin: 2px 0 0; font-size: clamp(17px, 5 * var(--vw), 21px); }
 /* nothing in the line moves while the number counts: "3 Steine" stands left and right of the middle, and the sum has
    the room of the number it shall reach (--digits) */
 .path-count { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.3em; }
@@ -131,7 +132,7 @@
     .path-board { width: min(100%, 36 * var(--vh)); }
     .path-ask { --ask: 17px; }
     .path-goal { padding: 2px 8px; }
-    .path-now { margin: 0; }
+    .path-now { margin: 0; font-size: var(--narrow); line-height: 22.1px; } /* the line is as high as with letters of 17 px, whatever its size */
     .path-why { height: calc(2.7 * var(--why-size) + 2px); padding: 1px 10px; }
     .game .path-again { min-height: 40px; }
 }
@@ -139,7 +140,7 @@
 /* held sideways (shell.css) */
 @container game (min-width: 560px) and (max-height: 480px) {
     .path-board { width: min(100%, 380px, var(--beside) - 4px); } /* the goal's wreath reaches past its stone: room for it under the last row */
-    .path-now { font-size: 17px; line-height: 1.2; }
+    .path-now { font-size: var(--narrow); line-height: 20.4px; }
     .path-ask { --ask: 17px; height: clamp(2.56 * var(--ask), 100 * var(--vh) - 259px, 3.7 * var(--ask)); } /* the narrow column breaks a long rule into three lines, where the window is high enough */
 
     .path-dots .lights { --lamp: 9.5px; } /* five strings beside each other in the narrow column */
