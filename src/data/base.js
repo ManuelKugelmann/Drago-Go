@@ -113,12 +113,18 @@ export function growthText(level, tasksLeft) {
     return `Noch ${tasksLeft === 1 ? '1 Aufgabe' : `${tasksLeft} Aufgaben`}, dann wachse ich: Stufe ${level + 1}!`;
 }
 
+/** What a dragon says when it has got what it needed, by its mood before (care/care.js). */
+export const GLAD = {
+    sick: 'Juhu, ich bin wieder munter! Danke, dass du da bist!',
+    hungry: 'Mmh, das hat geschmeckt! Jetzt bin ich satt.',
+    curious: 'Juhu! Mit dir lerne ich gern.',
+};
+
 export const TEXTS = {
     dropBerry: 'Leg die Beere vor eine Höhle, in der ein Drache wohnt!',
     starLantern: 'Die Sternenlaterne von Funkel! Jeden Abend schaut der kleine Stern hier vorbei.',
     notYet: 'Hier kommen wir später hin. Erst ist eine andere Höhle dran!',
     digLater: 'Wir machen später weiter. Was schon geschafft ist, bleibt!',
-    cured: 'Juhu, ich bin wieder munter! Danke, dass du da bist!',
     berriesOutside: 'Der Korb ist leer. Draußen an den Büschen wachsen neue Beeren!',
     findDragon: 'Finde einen Drachen!',
     wayFound: 'Schau, der Weg ins Abenteuer ist frei!',

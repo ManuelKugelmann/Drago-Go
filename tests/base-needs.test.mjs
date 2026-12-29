@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { feed, newRecord, taskSolved } from '../src/care/care.js';
 import { homeCards } from '../src/home/view.js';
 import { isCured, needSigns, wantsBerry } from '../src/base/needs.js';
+import { GLAD } from '../src/data/base.js';
 
 const DAY = 24 * 60 * 60 * 1000, NOW = 100 * DAY;
 const friend = { id: 'a', name: 'Mila', category: 'ice', subject: 'math', since: 0 };
@@ -55,4 +56,10 @@ test('no line a resting dragon says frightens or blames', () => {
 test('wantsBerry finds the dragon that waits for a berry', () => {
     assert.equal(wantsBerry([cardOf(0.2, 2), cardOf(0.2, 0.2)]), undefined);
     assert.equal(wantsBerry([cardOf(0.2, 2), cardOf(2, 0.2)]).mood, 'hungry');
+});
+
+test('a dragon that got what it needed says so in words of its own: only one that was worn out is "wieder munter"', () => {
+    const days = [0.2, 2, 5], moods = new Set(days.flatMap((fed) => days.map((task) => cardOf(fed, task).mood)));
+    assert.deepEqual([...moods].filter((mood) => mood !== 'happy').sort(), Object.keys(GLAD).sort());
+    for (const [mood, says] of Object.entries(GLAD)) assert.equal(/munter/.test(says), mood === 'sick', says);
 });

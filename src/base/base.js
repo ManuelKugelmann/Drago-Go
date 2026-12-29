@@ -4,7 +4,7 @@ import './base.css';
 import { openPhoto } from '../ar/photo.js';
 import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
-import { DISCOVERIES, KIN, PASTIMES, SIGNS, TEXTS, keepsakeText, kinText, pastimeLine, undugText } from '../data/base.js';
+import { DISCOVERIES, GLAD, KIN, PASTIMES, SIGNS, TEXTS, keepsakeText, kinText, pastimeLine, undugText } from '../data/base.js';
 import { NATURE_CHAPTERS } from '../data/natureLessons.js';
 import { CATEGORIES } from '../data/dragons.js';
 import { between, callText, inOrder, wantOf } from '../care/calls.js';
@@ -145,7 +145,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         let starLantern = keptAtOpen?.[STORY.keepsake] === true; // the keepsake of the adventure's last place hangs in the kitchen
         let gone = null; // the one dragon that has gone exploring (care/exploring.js)
         let boardTimer = 0, closed = false, busy = false, news = null; // news: what is told when the child is back in the home
-        const cured = new Set(); // dragons that became well a moment ago
+        const cured = new Map(); // dragons that became well a moment ago, and what they say to that
         const readTo = new Set(); // dragons that fell asleep over a story this evening
         const turns = new Map(); // which game the chest gives next, who is next on the ledge
 
@@ -256,7 +256,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         function settle() {
             const before = new Map(residents.map((one) => [one.friend.id, one.mood]));
             residents = keeper.residents(now());
-            for (const one of residents) if (isCured(before.get(one.friend.id), one.mood)) cured.add(one.friend.id);
+            for (const one of residents) if (isCured(before.get(one.friend.id), one.mood)) cured.set(one.friend.id, GLAD[before.get(one.friend.id)]);
             time = timeOfDay();
             showTime(screen, time);
             hollow.hour(time);
@@ -268,7 +268,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (basket) basket.firstElementChild.outerHTML = thingSvg('basket', keeper.basket());
             // nobody lives here yet, or a dragon waits for a berry and the basket is empty: the way to the map shows itself
             way.classList.toggle('base-ready', !residents.length || (!keeper.hasFood() && !!wantsBerry(residents)));
-            for (const id of cured) celebrate(id);
+            for (const id of cured.keys()) celebrate(id);
         }
 
         const thingState = { basket: keeper.basket, crystals: () => ({ found: crystals }), goals: () => ({ glow }) };
@@ -592,7 +592,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         function showPartner(reply) {
             const resident = residentOf(chosen);
             if (!resident || !partner) return;
-            const well = cured.has(chosen), games = gamesOf(resident), late = isTired(resident), rests = asleep(resident), looks = { ...upOf(resident), pose: poseOf(resident) };
+            const well = cured.get(chosen), games = gamesOf(resident), late = isTired(resident), rests = asleep(resident), looks = { ...upOf(resident), pose: poseOf(resident) };
             const bedtime = rests ? EVENING.asleep.replace('{name}', resident.friend.name) : late && EVENING.tired[today() % EVENING.tired.length];
             const pastime = pastimeOf(resident), own = rests ? [] : late ? [{ kind: 'game', id: STORY_GAME.id }] : wishes(resident, games.map((game) => game.id), today(), pastime?.games, lacking);
             const wished = games.find((game) => own.some(({ kind, id }) => kind === 'game' && id === game.id));
@@ -600,7 +600,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (well) partner.action('happy');
             partner.show({
                 resident,
-                line: (well ? TEXTS.cured : reply) ?? (bedtime || (pastime ? pastimeLine(pastime, own) : resident.says)),
+                line: well ?? reply ?? (bedtime || (pastime ? pastimeLine(pastime, own) : resident.says)),
                 look: looks,
                 asleep: rests,
                 resting: needSigns(resident).resting,
@@ -621,7 +621,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         }
         function answer(id, says) {
             if (partner && id === chosen) showPartner(says);
-            else tell(`${residentOf(id).friend.name}: ${cured.has(id) ? TEXTS.cured : says}`);
+            else tell(`${residentOf(id).friend.name}: ${cured.get(id) ?? says}`);
         }
         /** The element where a dragon is seen now: close up, at its place in the cavern, or in its opening. */
         const standOf = (id) => (partner && id === chosen ? partner.stand : cavern?.buttonOf(id) ?? hollow.standOf(id) ?? hollow.buttonOf(homeOf(id).id));
