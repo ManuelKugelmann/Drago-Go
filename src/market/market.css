@@ -28,12 +28,12 @@
 .market .market-arrow { z-index: 1; position: absolute; width: 25%; height: 13%; min-width: 60px; min-height: 48px; padding: 0; border: 0; border-image: none; background: none; box-shadow: none; translate: -50% -50%; }
 .market-arrow > * { position: absolute; top: 50%; translate: 0 -50%; filter: drop-shadow(0 3px 2px rgb(30 16 8 / 0.5)); }
 .market-arrow-board { left: 0; height: 100%; }
-.market-arrow > :not(.market-arrow-board) { left: 46%; height: 66%; }
-.market-arrow > :last-child { left: 70%; }
+.market-arrow > :not(.market-arrow-board) { left: 46%; height: min(66%, 60px * var(--scale, 1)); } /* no larger than the stall, whose price board hangs beside it */
+.market-arrow > :last-child { left: 65%; }
 .market-arrow-right > .market-arrow-board { left: auto; right: 0; scale: -1 1; }
 .market-arrow-right > :not(.market-arrow-board) { left: 28%; }
 .market-arrow-right > :last-child { left: 4%; }
-.market-arrow-right > :nth-child(2):last-child { left: 22%; height: 88%; }
+.market-arrow-right > :nth-child(2):last-child { left: 22%; height: min(88%, 80px * var(--scale, 1)); }
 
 .market-friend { pointer-events: none; filter: var(--light-dragon, none); }
 .market-friend > canvas { display: block; width: 100% !important; height: 100% !important; }
