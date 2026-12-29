@@ -5,6 +5,7 @@ import './lineup.css';
 import './questions.css';
 import { SUBJECTS } from '../data/dragons.js';
 import { figureOf } from '../kit/figure.js';
+import { pictureOf } from '../kit/task-picture.js';
 import { load, save } from '../storage/storage.js';
 import { GRADES, LISTS } from './question-lists.js';
 import { BOARDS, SAMPLES } from './question-samples.js';
@@ -66,7 +67,7 @@ export async function openQuestions() {
         const mark = () => { note.textContent = noted.has(row.ref) ? 'An\u00adge\u00admerkt' : 'Stimmt nicht'; note.setAttribute('aria-pressed', String(noted.has(row.ref))); };
         mark();
         if (row.text) about.append(make('p', 'questions-text', row.text));
-        about.append(make('p', 'questions-ask', row.question), make('p', 'questions-right', row.right));
+        about.append(make('p', 'questions-ask', row.question), ...(row.picture ? [pictureOf(row.picture)] : []), make('p', 'questions-right', row.right));
         if (row.also.length) about.append(make('p', 'questions-right', `auch richtig: ${row.also.join(' | ')}`));
         if (row.wrong.length) about.append(make('p', 'questions-wrong', row.wrong.join(' | ')));
         if (row.hint) about.append(make('p', 'questions-why', `Nach dem ersten Fehler: ${row.hint}`));

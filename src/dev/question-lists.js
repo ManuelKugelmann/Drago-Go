@@ -38,7 +38,7 @@ function itemRows(kind, id, grades) {
         const question = filled(kind.question, item), row = { ref: `${id}/${nameOf(item)}`, question, also: item.also ?? [], grades: asked(item) };
         if (kind.shape === 'sort') return { ...row, right: item.group, hint: hinted(kind, item, item.group), why: explained(kind, item, item.group), wrong: kind.groups.filter((group) => group !== item.group && !row.also.includes(group)) };
         const [right, ...wrong] = item.forms;
-        if (kind.shape === 'picture') row.question = `${question} (Bild: ${item.picture})`;
+        if (kind.shape === 'picture') row.picture = item.picture;
         return { ...row, right, hint: hinted(kind, item, right), why: explained(kind, item, right), wrong: [...wrong, ...(MORE[id]?.get(item.word ?? item.text) ?? [])] };
     });
 }

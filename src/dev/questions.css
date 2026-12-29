@@ -22,4 +22,5 @@
 .questions-wrong::before { content: '✗ '; }
 .questions-foot { position: fixed; inset: auto 0 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #1f1e2a; }
 .questions-foot[hidden] { display: none; }
+.questions .task-picture { box-sizing: border-box; width: 120px; height: 96px; padding: 8px; border-radius: 6px; background: #f6ecd2; }
 .questions .figure { box-sizing: content-box; margin: 8px 0; padding: 8px 12px; border-radius: 6px; background: #f6ecd2; } /* the paper it is drawn on */
