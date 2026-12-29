@@ -34,6 +34,6 @@ const RANGE = `${MATHS}:range`; // the larger numbers of the year: until they ha
 export function mathsTask(grade, random, closed, only = null) {
     const { kinds, past, row, before } = levelOf(MATHS, clamped(grade), closed);
     const kind = only?.kind ?? weighted(random, kinds), task = MATHS_GENERATORS[kind](random, past.has(kind) ? before : closed?.includes(RANGE) ? { ...row, max: before.max } : row);
-    const hint = task.figure ? null : stepHelp(kind, task); // what helps after the first miss: a drawing, or else a step of the lesson
-    return { ...task, ...(hint ? { hint } : {}), entry: entryOf(task), chapter: `${MATHS}:${kind}` };
+    const { hint: _, ...rest } = task, hint = task.figure ? null : stepHelp(kind, task); // what helps after the first miss: a drawing, or else a line
+    return { ...rest, ...(hint ? { hint } : {}), entry: entryOf(task), chapter: `${MATHS}:${kind}` };
 }

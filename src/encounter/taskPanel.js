@@ -5,8 +5,7 @@ import { afterPress, blank, keyOf } from '../tasks/entry.js';
 import { answeredText, questionText, whyText } from '../tasks/question.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { emit } from '../events.js';
-import { figureOf } from '../kit/figure.js';
-import { hintOf } from '../tasks/figures.js';
+import { figureOf, helpOf } from '../kit/figure.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { dayOf } from '../quests/rules.js';
 import { asked, closed, practice } from '../storage/learned.js';
@@ -101,8 +100,8 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
         },
         /** Not this answer: the same task once more, with its drawing or a line that helps, if it has one (the bubble grows with it). */
         again(input) {
-            if (first && task.figure) question.append(figureOf(hintOf(task.figure))); // how it looks, as a help
-            else if (first && task.hint) question.append(Object.assign(document.createElement('span'), { className: 'encounter-why', textContent: task.hint }));
+            const help = first && helpOf(task, 'encounter-why');
+            if (help) question.append(help);
             first = false;
             const tapped = task.entry ? null : choice(input);
             if (tapped) tapped.disabled = true; // this one it is not

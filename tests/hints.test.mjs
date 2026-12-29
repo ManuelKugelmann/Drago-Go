@@ -5,6 +5,7 @@ import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { RULES } from '../src/data/tasks/rules.js';
 import { givesAway, stepHelp } from '../src/tasks/help.js';
 import { hinted } from '../src/tasks/language.js';
+import { endings } from '../src/tasks/notation.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
@@ -31,7 +32,7 @@ test('a hint by rule belongs to a rule there is, and is told for some task', () 
     const rules = Object.assign({}, ...Object.values(RULES)), told = new Set(Object.values(LANGUAGE_KINDS).flatMap((kind) => (kind.items ?? []).filter((item) => item.rule).map((item) => hinted(kind, item, item.forms[0]))));
     for (const [rule, line] of Object.entries(RULE_HINTS)) {
         assert.ok(rules[rule], rule);
-        assert.ok(told.has(line.replaceAll('-s', '\u2011s')) || told.has(line), `${rule}: ${line}`);
+        assert.ok(told.has(endings(line)), `${rule}: ${line}`);
     }
 });
 

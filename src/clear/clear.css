@@ -21,6 +21,7 @@
 .clear-ask .clear-question { display: grid; align-items: center; }
 .clear-question > span { grid-area: 1 / 1; white-space: pre-line; }
 .clear-question > .why { font-size: 16.5px; line-height: 1.2; }
+.clear-help { display: block; margin-top: 5px; font-size: 16.5px; font-weight: 600; line-height: 1.2; }
 .clear-question > .after, .clear-question.answered > :not(.after) { visibility: hidden; }
 .clear-question.answered > .after { visibility: visible; }
 .clear-ask > .clear-write[hidden], .clear-ask > .encounter-choices[hidden] { display: none; }
@@ -63,7 +64,7 @@
     :is(.world, .garden) > .world-bubble.clear-ask { width: 430px; }
     .clear-ask .clear-question { font-size: 34px; }
     .clear-ask .clear-question.long { font-size: 24px; }
-    .clear-question > .why, .clear-ask:has(> .clear-write.answered) .clear-question > .why { font-size: 21px; }
+    .clear-question > .why, .clear-help, .clear-ask:has(> .clear-write.answered) .clear-question > .why { font-size: 21px; }
     .clear-ask .encounter-choices button { min-width: 92px; min-height: 62px; font-size: 26px; }
     .clear-ask .encounter-choices .long { font-size: 21px; }
     .clear-ask .encounter-pad button { min-height: 56px; font-size: 27px; }

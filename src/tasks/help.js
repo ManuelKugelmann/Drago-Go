@@ -17,9 +17,9 @@ export function givesAway(line, answer) {
 /** The number of the step that helps with this task, or undefined: none does. */
 export const fittingStep = (kind, { question, answer }) => FITTING_STEPS[kind].find(([says]) => says.test(`${question} | ${answer}`))?.[1];
 
-/** What helps whoever has missed this maths task once: its own line or a step of its lesson, or null where all of them name the answer. */
+/** What helps whoever has missed this maths task once: its own line (task.hint, or that of its kind) or a step of its lesson, or null where all of them name the answer. */
 export function stepHelp(kind, task) {
-    const own = MATHS_HINTS[kind]?.find(([asks]) => asks.test(task.question))?.[1], steps = LESSONS[kind] ?? [];
+    const own = task.hint ?? MATHS_HINTS[kind]?.find(([asks]) => asks.test(task.question))?.[1], steps = LESSONS[kind] ?? [];
     const fitting = FITTING_STEPS[kind] ? [steps[fittingStep(kind, task)]] : steps, line = [own, ...(own ? [] : fitting)].find((one) => one && !givesAway(one, task.answer));
     return line ? endings(line) : null;
 }

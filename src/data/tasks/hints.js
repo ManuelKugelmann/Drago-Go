@@ -115,7 +115,20 @@ export const RULE_HINTS = {
     futuro: 'Es kommt erst noch. Wer ist gemeint?',
     some: 'Schau auf das Nomen dahinter: männlich, weiblich, mehrere?',
     avrei: 'Man hätte es getan. Nimmt das Verb avere oder essere?',
-    mio: 'Schau auf das Ding: männlich oder weiblich?'
+    mio: 'Schau auf das Ding: männlich oder weiblich?',
+    having: 'Im Deutschen steht hier „nachdem“.',
+    withBeing: 'Hier wird ein Umstand genannt. Im Deutschen beginnt so etwas oft mit „bei“.',
+    ownSubject: 'Das ist vorher geschehen, und es hat ein eigenes Subjekt.',
+    itIsThat: 'Der Satz hebt hervor, was vor der Lücke steht.',
+    thereBeing: 'Im Deutschen steht hier: da es kein … gab.',
+    passiveNow: 'Es wird gerade getan. Dafür braucht das Passiv eine Form auf -ing.',
+    futurePerfectProgressive: 'Es liegt in der Zukunft und dauert bis dahin schon an.',
+    canYou: 'Hier bittet jemand um etwas.',
+    told: 'Eine Bitte wird weitererzählt. Im Deutschen steht hier „zu“.',
+    noPoint: 'Es heißt: Es hat keinen Sinn, das zu tun. Welches kleine Wort gehört dazu?',
+    migliore: 'Hier heißt es nicht „gut“, sondern „besser“.',
+    teLo: 'Vor lo verändert sich das ti.',
+    andarsene: 'Das Verb heißt weggehen. Wer geht: ich oder jemand anders?'
 };
 
 // Maths tasks without a drawing are helped by the step of their lesson that fits (tips.js, lessons.js); these where none does, or where it speaks of something else:
@@ -130,6 +143,7 @@ export const MATHS_HINTS = {
     ],
     lengths: [[/ungefähr/, 'Vergleiche: Dein Daumen ist 1 cm breit, ein großer Schritt ist 1 m lang.']],
     money: [[/gibt es nicht/, 'Die Zahl vorn ist bei Münzen und Scheinen immer eine 1, eine 2 oder eine 5.'], [/ungefähr/, 'Vergleiche es mit etwas, das du schon einmal gekauft hast.']],
+    placeValue: [[/sind \? Zehner/, 'Ein Zehner ist 10. Wie oft passt die 10 in die ganze Zahl?'], [/Hunderter|Tausender/, 'Schreib die Ziffern der Reihe nach auf. Fehlt eine Stelle, steht dort eine 0.']],
     evenOdd: [[ELSE, 'Gerade heißt: Du kannst sie in zwei gleiche Teile teilen. Bei ungeraden Zahlen bleibt eins übrig.']],
     largerSmaller: [[/[+−·:]/, 'Rechne zuerst aus, was da steht. Dann vergleiche die beiden Zahlen.'], [ELSE, 'Die offene Seite des Zeichens zeigt zur größeren Zahl.']],
     shapes: [[/Wie viele/, 'Stell sie dir vor und geh mit dem Finger rundherum. Zähl dabei mit.']],

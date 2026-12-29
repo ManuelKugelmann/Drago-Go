@@ -82,9 +82,9 @@ export function unitsComma(random) {
         return tapped(random, `${of(minutes, 'min')} = ?`, inMinutes(minutes), [inMinutes(minutes + 10), inMinutes(minutes + 60)], `1 h = 60 min. ${hours} · 60 = ${hours * 60}. ${minutes} ${MINUS} ${hours * 60} = ${minutes % 60}.`);
     }
     const [big, small, factor, [least, most, step]] = pick(random, UNITS), much = Number((least + integer(random, 0, Math.round((most - least) / step)) * step).toFixed(3)), many = Math.round(much * factor);
-    const is = `1${GAP}${big} = ${whole(factor)}${GAP}${small}.`, places = String(factor).length - 1, moved = `Das Komma rückt ${places === 1 ? 'eine Stelle' : `${places} Stellen`} nach`;
-    if (integer(random, 0, 1)) return tapped(random, `${of(much, big)} = ?`, of(many, small), positive([many * 10, many / 10, many * 100]).map((one) => of(one, small)), `${is} ${moved} rechts: ${of(many, small)}.`);
-    return tapped(random, `${of(many, small)} = ?`, of(much, big), positive([much / 10, much * 10, much * 100]).map((one) => of(one, big)), `${is} ${moved} links: ${of(much, big)}.`);
+    const is = `1${GAP}${big} = ${whole(factor)}${GAP}${small}.`, places = String(factor).length - 1, moved = `Das Komma rückt ${places === 1 ? 'eine Stelle' : `${places} Stellen`} nach`, hint = `${is} Rückt das Komma nach rechts oder nach links?`;
+    if (integer(random, 0, 1)) return { ...tapped(random, `${of(much, big)} = ?`, of(many, small), positive([many * 10, many / 10, many * 100]).map((one) => of(one, small)), `${is} ${moved} rechts: ${of(many, small)}.`), hint };
+    return { ...tapped(random, `${of(many, small)} = ?`, of(much, big), positive([much / 10, much * 10, much * 100]).map((one) => of(one, big)), `${is} ${moved} links: ${of(much, big)}.`), hint };
 }
 
 const AREA_UNITS = [['m²', 'dm²', 100], ['dm²', 'cm²', 100], ['cm²', 'mm²', 100], ['ha', 'm²', 10_000], ['km²', 'ha', 100]];
@@ -95,7 +95,8 @@ export function rectangles(random) {
     if (way === 4) return amount(random, `Rechteck: ${of(a * b, `${unit}²`)} groß, ${of(a, unit)} lang.  Breite = ?`, unit, b, [a * b - a, b + 1, b + 2], `Länge mal Breite ist der Flächeninhalt: ${a * b} : ${a} = ${b}.`, drawn(b, { asked: 'h' }));
     if (way === 5) return amount(random, `Quadrat: ${of(4 * a, unit)} Umfang.  Flächeninhalt = ?`, `${unit}²`, a * a, [4 * a * a, a * 4 + a, a], `Eine Seite: ${4 * a} : 4 = ${a}. ${a} · ${a} = ${a * a}.`, drawn(a));
     const [big, small, factor] = pick(random, AREA_UNITS), many = integer(random, 2, 12);
-    return amount(random, `${of(many, big)} = ?`, small, many * factor, [many * (factor / 10), many * factor * 10], `1${GAP}${big} = ${whole(factor)}${GAP}${small}. ${many} · ${whole(factor)} = ${whole(many * factor)}.`);
+    const is = `1${GAP}${big} = ${whole(factor)}${GAP}${small}.`;
+    return { ...amount(random, `${of(many, big)} = ?`, small, many * factor, [many * (factor / 10), many * factor * 10], `${is} ${many} · ${whole(factor)} = ${whole(many * factor)}.`), hint: `${is} Rechne mal.` };
 }
 
 export function areas(random) {

@@ -8,7 +8,7 @@ import { emit } from '../events.js';
 import { element } from '../base/dom.js';
 import { drawWritten, showSigns, writing } from '../encounter/written.js';
 import { howMany } from '../games/how-many.js';
-import { figureOf } from '../kit/figure.js';
+import { figureOf, helpOf } from '../kit/figure.js';
 import { again as shake, arrive, hop, right as cheer } from '../motion.js';
 import { READ_MISSED, pause, toRead } from '../pause.js';
 import { dayOf } from '../quests/rules.js';
@@ -94,6 +94,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
             if (!right) shake(board);
             if (right || one.missed) return answer(right, board);
             one.missed = true; // the first time it is written once more
+            help(one.task);
             return begin(one.entry);
         }
         written = next;
@@ -136,6 +137,14 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         if (one.entry) { node.style.minHeight = `${node.offsetHeight}px`; write.classList.add('answered'); } // how it is worked out takes the place of the digits
         const drawn = one.how && explain([one.shown, one.how].filter(Boolean).join('\n'), one.task?.figure);
         pause(host, one.how || one.why ? toRead(one.how ?? one.why) + (drawn ? LOOKED : 0) : READ_MISSED, () => { if (at === id && node.isConnected) show(id); });
+    }
+    /** After the first miss: what helps, under the question, where there is room for it over the dragon. */
+    function help(task) {
+        const line = helpOf(task, 'clear-help'), was = node.classList.contains('beside');
+        if (!line) return;
+        question.firstElementChild.append(line);
+        place();
+        if (!was && node.classList.contains('beside')) { line.remove(); place(); }
     }
     /** How it is worked out; with its drawing (tasks/figures.js) where there is room for it over the dragon, or in the place of the pebbles. -> is it drawn */
     function explain(words, figure) {
