@@ -11,6 +11,7 @@ import { again, fly } from '../../motion.js';
 import { pause, toRead } from '../../pause.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
+import { whole } from '../../tasks/notation.js';
 import { edgeOf } from './land.js';
 import { newHike, signAt, whyNot } from './rules.js';
 import { barOf, loadSigns, paintMap, picturesOf, sizeOf } from './sheet.js';
@@ -66,7 +67,7 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
     function measure({ per, unit }) {
         const { parts, width } = barOf(per, laid.unit);
         bar.style.width = `${width}px`;
-        bar.replaceChildren(...parts.map((part, i) => { const mark = element('b', '', i < parts.length - 1 ? String(part) : `${part}\u00a0${unit}`); mark.style.left = `${(i / (parts.length - 1)) * 100}%`; return mark; }));
+        bar.replaceChildren(...parts.map((part, i) => { const mark = element('b', '', i < parts.length - 1 ? whole(part) : `${whole(part)}\u00a0${unit}`); mark.style.left = `${(i / (parts.length - 1)) * 100}%`; return mark; }));
     }
     const sizes = new ResizeObserver(lay);
     sizes.observe(place);

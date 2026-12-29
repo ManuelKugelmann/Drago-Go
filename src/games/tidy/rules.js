@@ -2,6 +2,7 @@
 // out, too narrow leaves a gap. Chance is injected.
 import { TIDY_BY_GRADE } from '../../data/tidy.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
+import { whole as grouped } from '../../tasks/notation.js';
 
 /** So many gaps in a round, so many of them have to be filled at the first go; how they lie on the three shelves. */
 export const ALL = 10, NEEDED = 8;
@@ -15,7 +16,7 @@ const FORMS = {
     percent: (value) => `${value} %`,
 };
 /** How a number is written on a crate or a board. */
-export const written = (value, form) => (FORMS[form] ?? String)(value);
+export const written = (value, form) => (FORMS[form] ?? grouped)(value);
 
 /** The three shelves a grade gets. closed: ids of topics the class has not had yet (src/storage/learned.js). */
 export function plansFor(grade, closed = []) {

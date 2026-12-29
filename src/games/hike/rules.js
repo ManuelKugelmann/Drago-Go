@@ -1,6 +1,7 @@
 // "Wanderkarte", pure: a map with a way to the market on it, the dragon's words from crossing to crossing, and what is said about a wrong place. Chance is handed in.
 import { CENTIMETRE, COUNTED, DIRECTIONS, ENDS, HIKE_BANDS, HIKE_NEEDED, HIKE_SAYS, HIKE_STEPS, HIKE_TOLD, HIKE_WHY as WHY, HIKE_WORDS, ON_SHEET, PACES, SIGNS } from '../../data/hike.js';
 import { pick, shuffled, integer } from '../../tasks/chance.js';
+import { whole } from '../../tasks/notation.js';
 import { reachOf, within } from '../../tasks/reach.js';
 import { grown, seats, tagsOf } from './grown.js';
 import { edgeOf, newLand } from './land.js';
@@ -27,7 +28,7 @@ function counting(random, count) {
         return { ...count, metres, scale, per: metres / CENTIMETRE, long, of: (way) => long(way) * metres, tag: (way) => `${String(long(way)).replace('.', ',')}${GAP}cm` };
     }
     const [low, high] = count.per, per = low + random() * (high - low), of = ({ length }) => Math.max(1, Math.round((length * per) / count.round)) * count.round;
-    return { ...count, per, of, tag: (way) => (count.unit === 'steps' ? String(of(way)) : `${of(way)}${GAP}m`) };
+    return { ...count, per, of, tag: (way) => (count.unit === 'steps' ? String(of(way)) : `${whole(of(way))}${GAP}m`) };
 }
 
 /** A length as the grade writes it: 1 km 250 m, from grade 5 on 1,25 km. */
