@@ -56,10 +56,9 @@ function sized(card, { words, sum, smallest }) {
         if (one()) return true;
         card.style.fontSize = '';
     }
-    let size = first;
-    while (!fits() && size > smallest) {
-        size -= STEP;
-        card.style.fontSize = `${size}px`;
-    }
-    return fits();
+    if (fits()) return true;
+    const steps = Math.ceil((first - smallest) / STEP), at = (step) => { card.style.fontSize = `${first - step * STEP}px`; return fits(); };
+    if (!(steps >= 1) || !at(steps)) return false; // too long even in the smallest writing: nothing in between is tried, a board that looks for words asks about many of those
+    for (let step = 1; step < steps; step++) if (at(step)) return true;
+    return at(steps);
 }
