@@ -120,7 +120,7 @@ const toned = (hex, alpha) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at
 function haze(ctx, px, py, T, much) {
     for (const [x, y, reach, tone] of PATCHES) {
         const cx = px + T * x, cy = py + T * y, far = T * reach * (0.65 + 0.35 * much), fill = ctx.createRadialGradient(cx, cy, 0, cx, cy, far);
-        for (const [at, thick] of [[0, 0.9], [0.5, 0.55], [1, 0]]) fill.addColorStop(at, toned(VOID_TONES[tone], thick * much));
+        for (const [at, thick] of [[0, 0.95], [0.5, 0.68], [1, 0]]) fill.addColorStop(at, toned(VOID_TONES[tone], thick * much));
         ctx.fillStyle = fill;
         ctx.fillRect(cx - far, cy - far, far * 2, far * 2);
     }

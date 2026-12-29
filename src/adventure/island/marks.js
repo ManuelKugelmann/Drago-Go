@@ -1,5 +1,5 @@
 // What stands at the places of the adventure's island and is not in the painting: clouds over what is not reached yet, a flag at a finished place, a lit lantern
-// at a begun one, a glitter where a crystal still waits, and over the summit the pieces of the star map as stars, and a warm light where it goes on. Painted where a picture has loaded, drawn in code otherwise.
+// at a begun one, a glint where a large ember crystal still waits, over the summit an ember light for every place whose light burns again, and a warm light where it goes on. Painted where a picture has loaded, drawn in code otherwise.
 // And the places themselves drawn in code, for the island without its painting (flat.js).
 import { sizeOf } from '../../unpacked.js';
 
@@ -19,10 +19,11 @@ function round(ctx, x, y, rx, ry, fill, stroke = true) {
     ctx.fill();
     if (stroke) ctx.stroke();
 }
-function star(ctx, x, y, r, fill, points = 5) {
+// A glint with four rays.
+function glint(ctx, x, y, r, fill) {
     ctx.beginPath();
-    for (let i = 0; i < points * 2; i++) {
-        const turn = -Math.PI / 2 + (i * Math.PI) / points, far = i % 2 ? r * (points === 4 ? 0.36 : 0.46) : r;
+    for (let i = 0; i < 8; i++) {
+        const turn = -Math.PI / 2 + (i * Math.PI) / 4, far = i % 2 ? r * 0.36 : r;
         ctx.lineTo(x + Math.cos(turn) * far, y + Math.sin(turn) * far);
     }
     ctx.closePath();
@@ -99,7 +100,7 @@ const PICTURES = {
             ctx.stroke();
         }
     },
-    // the star summit: a peak with snow
+    // the summit: a peak with snow
     summit(ctx, u) {
         shape(ctx, [[-u * 0.62, 0], [-u * 0.2, -u * 0.62], [0, -u * 0.98], [u * 0.26, -u * 0.56], [u * 0.62, 0]], '#8f97b5');
         shape(ctx, [[-u * 0.2, -u * 0.62], [0, -u * 0.98], [u * 0.26, -u * 0.56], [u * 0.1, -u * 0.66], [0, -u * 0.54], [-u * 0.1, -u * 0.68]], '#fff');
@@ -131,7 +132,14 @@ const light = () => drawn(128, 128, (ctx) => { // around the place, hardly on it
     ctx.fillRect(0, 0, 128, 128);
 });
 const billow = (balls) => drawn(224, 100, (ctx) => { for (const [x, y, r] of balls) round(ctx, x, y, r * 1.2, r, '#eef2f8', false); round(ctx, 112, 76, 104, 22, '#dfe6f2', false); });
-const twinkle = (fill, edge) => drawn(96, 96, (ctx) => { ctx.strokeStyle = edge; ctx.lineWidth = 3; star(ctx, 48, 50, 42, fill); });
+// An ember light over the summit: light that fades out round a small core. tone: 'r g b'; strong: how much of it is there
+const ember = (tone, core, strong) => drawn(96, 96, (ctx) => {
+    const glow = ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
+    for (const [at, share] of [[0, 1], [0.22, 0.85], [0.5, 0.3], [1, 0]]) glow.addColorStop(at, `rgb(${tone} / ${share * strong})`);
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 96, 96);
+    round(ctx, 48, 48, 9, 9, core, false);
+});
 /** The painted pictures of the marks. */
 export const MARKS = { cloud: 'adventure/island-cloud-a', mist: 'adventure/island-cloud-b', flag: 'adventure/place-flag', lantern: 'things/lantern', glitter: 'adventure/place-sparkle' };
 const CODED = {
@@ -139,12 +147,12 @@ const CODED = {
     mist: () => billow([[50, 64, 30], [100, 50, 36], [150, 52, 38], [186, 68, 24]]),
     flag: () => drawn(60, 65, (ctx) => { ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(28, 63); ctx.lineTo(28, 4); ctx.stroke(); ctx.lineWidth = 2; shape(ctx, [[28, 4], [56, 14], [28, 26]], '#e2493b'); }),
     lantern: () => drawn(44, 95, (ctx) => { ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(22, 94); ctx.lineTo(22, 40); ctx.stroke(); round(ctx, 22, 26, 14, 18, '#ffd66b'); }),
-    glitter: () => drawn(64, 64, (ctx) => { ctx.strokeStyle = '#3e68b2'; star(ctx, 32, 32, 28, '#d8f8ff', 4); }),
+    glitter: () => drawn(64, 64, (ctx) => { ctx.strokeStyle = '#b4561c'; glint(ctx, 32, 32, 28, '#ffe0a6'); }),
 };
 
-/** pictures: those of MARKS that have loaded, by the same names. -> all of them, and starLit, starDark and light, ready to be hung up */
+/** pictures: those of MARKS that have loaded, by the same names. -> all of them, and emberLit, emberDark and light, ready to be hung up */
 export const markPictures = (pictures = {}) => ({
-    ...Object.fromEntries(Object.entries(CODED).map(([name, make]) => [name, pictures[name] ?? make()])), starLit: twinkle('#ffd66b', '#a8741e'), starDark: twinkle('#c3cfe0', '#8fa0bd'), light: light(),
+    ...Object.fromEntries(Object.entries(CODED).map(([name, make]) => [name, pictures[name] ?? make()])), emberLit: ember('255 168 72', '#fff0c4', 1), emberDark: ember('150 160 180', '#aab4c6', 0.45), light: light(),
 });
 
 // over a place that is not reached yet: how far to the side (of its width), up and nearer (metres), how wide (of its width)
@@ -176,7 +184,7 @@ export function marksAt(spot, { at: [x, y, z], out }, wide, pictures, seconds, p
     }
     for (let n = 0; n < (spot.total ?? 0); n++) {
         const turn = Math.PI * (1.1 + (0.8 * (n + 0.5)) / spot.total), lit = n < (spot.pieces ?? 0), size = lit ? 9 + wave(1.7, n) * 0.7 : 7.5;
-        put(`star${n}`, [Math.cos(turn) * 31, 19 - Math.sin(turn) * 22 - size / 2, 30], size, lit ? pictures.starLit : pictures.starDark, lit ? 1 : 0);
+        put(`ember${n}`, [Math.cos(turn) * 31, 19 - Math.sin(turn) * 22 - size / 2, 30], size, lit ? pictures.emberLit : pictures.emberDark, lit ? 1 : 0);
     }
     if (!spot.open) return marks;
     if (spot.next && !spot.finished) { // here it goes on

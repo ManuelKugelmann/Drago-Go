@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ISLANDS } from '../src/data/islands.js';
-import { STAR_MAP } from '../src/data/starMap.js';
+import { EMBER_MAP } from '../src/data/emberMap.js';
 import { mapPlaces } from '../src/adventure/story.js';
 import { FOUND, bow, foundAt, joyAt, outlineOf } from '../src/adventure/found.js';
 
-const ids = Object.keys(STAR_MAP.pieces);
+const ids = Object.keys(EMBER_MAP.pieces);
 const area = (points) => Math.abs(points.reduce((sum, [x, y], n) => { const [u, v] = points[(n + 1) % points.length]; return sum + x * v - u * y; }, 0)) / 2;
 const holds = (points, [x, y]) => points.reduce((inside, [a, b], n) => { const [c, d] = points[(n + 1) % points.length]; return (b > y) !== (d > y) && x < ((c - a) * (y - b)) / (d - b) + a ? !inside : inside; }, false);
 
@@ -19,11 +19,11 @@ test('the pieces cover the whole sheet without lying on one another', () => {
     for (let x = 0.05; x < 1; x += 0.09) for (let y = 0.05; y < 1; y += 0.09) assert.equal(ids.filter((id) => holds(outlineOf(id), [x, y])).length, 1, `${x}, ${y}`);
 });
 
-test('every piece shows the star of its own place, clear of the tear', () => {
+test('every piece shows the ember light of its own place, clear of the tear', () => {
     for (const id of ids) {
-        const { star } = STAR_MAP.pieces[id], edge = outlineOf(id);
-        assert.ok(holds(edge, star), id);
-        for (const [x, y] of edge) assert.ok(Math.hypot((x - star[0]) * STAR_MAP.shape, y - star[1]) > 0.045, `${id}: ${x}, ${y}`);
+        const { light } = EMBER_MAP.pieces[id], edge = outlineOf(id);
+        assert.ok(holds(edge, light), id);
+        for (const [x, y] of edge) assert.ok(Math.hypot((x - light[0]) * EMBER_MAP.shape, y - light[1]) > 0.045, `${id}: ${x}, ${y}`);
     }
 });
 
@@ -47,7 +47,7 @@ test('the piece: first the map, then the way, then the light; nothing jumps, and
 
 test('an outing: Funkel hops and stands upright again', () => {
     assert.ok([0.2, 0.5, 0.8].some((s) => joyAt(s).hop > 0.5));
-    assert.deepEqual(joyAt(FOUND), { hop: 0, turn: 2 * Math.PI });
+    assert.ok(joyAt(FOUND).hop === 0 && Math.abs(joyAt(FOUND).turn) < 1e-9 && [0.2, 0.5, 0.8].some((s) => Math.abs(joyAt(s).turn) > 0.2) && [0.2, 0.5, 0.8, 1.1].every((s) => Math.abs(joyAt(s).turn) <= 0.5), 'a flame leans for joy and stands upright again');
 });
 
 test('a bow begins and ends at its points and rises between them', () => {

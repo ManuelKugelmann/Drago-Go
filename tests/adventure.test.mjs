@@ -273,7 +273,7 @@ test('nothing in the words of a level is a star, a gem, a guardian or a hungry c
                 if (round === 1) state = { ...next.state, x: state.x, y: state.y };
             }
         }
-        for (const text of said) assert.doesNotMatch(text, /Stern|Edelstein|Steinwächter|Hunger|hungrig|satt|undefined|NaN/, `${island.id}: ${text}`);
+        for (const text of said) assert.doesNotMatch(text, /Stern|Edelstein|Glitzer|Steinwächter|Hunger|hungrig|satt|undefined|NaN/, `${island.id}: ${text}`);
         assert.ok(said.some((text) => /Leere/.test(text)) && said.some((text) => /Glutkristall/.test(text)), island.id);
     }
 });
@@ -305,7 +305,7 @@ test('a cave is left through its exit, which opens when the shrine is full', () 
     assert.deepEqual(play(cave).order.slice(-2), ['shrine', 'exit']);
 });
 
-test('every level hides one glitter crystal that nobody needs, behind a harder task', () => {
+test('every level hides one large ember crystal that nobody needs, behind a harder task', () => {
     for (const island of islands) {
         const secrets = island.things.filter((each) => each.kind === 'secret');
         assert.equal(secrets.length, 1, island.id);

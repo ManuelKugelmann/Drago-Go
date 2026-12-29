@@ -57,7 +57,7 @@ export function tileAt(scene, x, y) {
 /**
  * Draws one frame. `dragon`: { x, y: where it is in tiles (may be between two), hop: 0..1, facing: 1 | -1, look?: the row the eye is on instead },
  * `target`: the tile it is walking to, or null. Before the first resizeScene there is nothing to draw.
- * `scene.ending`: the end of the story, once it has come (ending.js); `scene.found`: the piece of the star map found here (drawFound.js).
+ * `scene.ending`: the end of the story, once it has come (ending.js); `scene.found`: the piece of the map found here (drawFound.js).
  */
 export function drawScene(scene, canvas, state, dragon, target) {
     const { island, tile: T, ratio } = scene;

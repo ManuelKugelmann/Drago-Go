@@ -1,5 +1,5 @@
-// The end of the story as numbers, pure: the way Funkel, the small star, takes from the last shrine back up into the
-// sky, and the lantern it leaves there. All in tiles, up is positive, seconds count from the moment the last gem is laid.
+// The end of the story as numbers, pure: the way Funkel, the small ember spark, takes from the last shrine up to the
+// great fire that burns again, and the lantern it leaves there. All in tiles, up is positive, seconds count from the moment the last gem is laid.
 
 const HOPS = 1, HIGH = 0.3; // seconds of hopping for joy, and how high
 const WAY = 2.6; // seconds of the way up
@@ -26,7 +26,7 @@ export function funkelAt(seconds) {
         right: SKY.right * way - Math.sin(round) * 0.9,
         up: hop + SKY.up * way - Math.sin(round / 2) ** 2 * 0.5,
         size: 1 + (SKY.size - 1) * way,
-        turn: way * 2 * Math.PI + Math.sin(waving * 6 * Math.PI) * 0.35 * (1 - waving),
+        turn: Math.sin(round) * 0.5 + Math.sin(waving * 6 * Math.PI) * 0.35 * (1 - waving), // a flame leans into its circle, it never stands on its head
     };
 }
 
@@ -62,7 +62,7 @@ const AIR = 8; // px the large lantern keeps clear of what it hangs beside
 
 /**
  * Where the lantern hangs large: the largest free room of a picture of width x height px, below `top` and clear of every
- * block { left, top, right, bottom } (the words, the dragon, the shrine). most: px it is high at most; shape: width by height, the star map hangs there too; wish: { x, y }, where
+ * block { left, top, right, bottom } (the words, the dragon, the shrine). most: px it is high at most; shape: width by height, the map hangs there too; wish: { x, y }, where
  * it would hang best; of rooms about equally large the nearest one is taken. -> { x, y, high }: its middle; null where nothing is free.
  */
 export function lampRoom({ width, height, top = 0 }, blocks, { most, wish, shape = LAMP_SHAPE }) {

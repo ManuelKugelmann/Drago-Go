@@ -1,4 +1,4 @@
-// Paints the end of the story over the finished level: Funkel flies home, its lantern stays (see farewell.js).
+// Paints the end of the story over the finished level: Funkel flies up to the great fire, its lantern stays (see farewell.js).
 import { LAMP_SHAPE as SHAPE, SEAT, funkelAt, giftAt, lampAt, sparksAt } from './farewell.js';
 import { drawFunkel } from './funkel.js';
 
@@ -17,7 +17,7 @@ function shine(ctx, x, y, reach) {
     ctx.restore();
 }
 
-/** The lantern, its middle at x, y. Without the picture a star on a ring stands in for it. */
+/** The lantern, its middle at x, y. Without the picture an ember on a ring stands in for it. */
 function drawLamp(ctx, image, x, y, high) {
     if (image) return ctx.drawImage(image, x - high * SHAPE / 2, y - high / 2, high * SHAPE, high);
     ctx.strokeStyle = '#6e4726';
@@ -44,11 +44,11 @@ export function drawEnding(ctx, scene, ending, dragon) {
         shine(ctx, x + spark.right * aside * T, high(spark.up), T * 0.2 * spark.light);
     }
     ctx.globalAlpha = 1;
-    const star = funkelAt(ending.seconds);
+    const funkel = funkelAt(ending.seconds);
     ctx.save();
-    ctx.translate(x + star.right * aside * T, high(star.up));
-    ctx.rotate(star.turn);
-    drawFunkel(ctx, 0, 0, T * 0.2 * star.size);
+    ctx.translate(x + funkel.right * aside * T, high(funkel.up));
+    ctx.rotate(funkel.turn);
+    drawFunkel(ctx, 0, 0, T * 0.2 * funkel.size);
     ctx.restore();
     const there = ending.lamp ? lampAt(ending.seconds) : 0;
     if (!there) return;
@@ -58,6 +58,6 @@ export function drawEnding(ctx, scene, ending, dragon) {
     const goal = ending.place ? { x: scene.cameraX + ending.place.x, y: scene.cameraY + ending.place.y }
         : low ? { x: (dragon.x + 2.7) * T, y: scene.cameraY + scene.height * 0.52 } : { x: scene.cameraX + scene.width / 2, y: scene.cameraY + scene.height * 0.64 };
     const size = (T * LAMP + (large - T * LAMP) * grown) * there, atX = x + (goal.x - x) * grown, atY = y - T * 0.1 + (goal.y - y + T * 0.1) * grown;
-    shine(ctx, atX, atY + size * 0.17, size * 1.45); // the star is its lower part
+    shine(ctx, atX, atY + size * 0.17, size * 1.45); // the ember is its lower part
     drawLamp(ctx, ending.image, atX, atY, size);
 }

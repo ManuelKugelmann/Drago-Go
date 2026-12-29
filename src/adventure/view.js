@@ -55,7 +55,7 @@ export function useArt(scene, art) {
 export const resizeScene = (scene, canvas) => (scene.deep ? scene.deep.resize(canvas) : flat.resizeScene(scene, canvas));
 export const drawScene = (scene, canvas, ...now) => (scene.deep ? scene.deep.draw(canvas, ...now) : flat.drawScene(scene, canvas, ...now));
 export const tileAt = (scene, x, y) => (scene.deep ? scene.deep.tileAt(x, y) : flat.tileAt(scene, x, y));
-/** The scenery answers a tap on it (sight: of tileAt; only a painted place has any), and stars rise over the dragon for joy. */
+/** The scenery answers a tap on it (sight: of tileAt; only a painted place has any), and sparks rise over the dragon for joy. */
 export const stirScene = (scene, sight) => scene.deep?.stir?.(sight);
 export const joyScene = (scene, tile) => scene.deep?.joy?.(tile);
 /** Where a tile is in the picture that was drawn last: { x, y, unit } in CSS px, or null. */

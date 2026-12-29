@@ -98,7 +98,7 @@ export function approach(island, state, thing, dragon) {
             return dragon?.category === thing.needs ? ask(ability.see) : no(`${ability.see} Hier könnte ${ability.who} helfen.`);
         }
         case 'secret':
-            return done ? no('Hier lag der Glitzerkristall. Du hast ihn schon gefunden.') : { ...ask(`Ein Glitzerkristall sitzt fest. ${name} jubelt: „Au ja, eine knifflige Aufgabe!“`), hard: true };
+            return done ? no('Hier lag der große Glutkristall. Du hast ihn schon gefunden.') : { ...ask(`Ein großer Glutkristall sitzt fest. ${name} ruft: „Au ja, eine knifflige Aufgabe!“`), hard: true };
         case 'exit':
             return state.placed >= island.gems ? now('Der Weg nach oben ist frei!') : no('Hier geht es nach oben. Der Weg öffnet sich, wenn alle Glutkristalle im Schrein leuchten.');
         case 'shrine':
@@ -142,7 +142,7 @@ export function complete(island, state, thing, dragon) {
             const text = ABILITIES[thing.needs].use.replace('{name}', dragon?.name ?? 'Dein Drache');
             return { state: next, text: thing.berries ? `${text} Dahinter liegen ${thing.berries} ${island.berry}n!` : text };
         }
-        case 'secret': finish(); return { state: next, text: 'Du hast den Glitzerkristall! Er funkelt in allen Farben.' };
+        case 'secret': finish(); return { state: next, text: 'Du hast den großen Glutkristall! Er glüht ganz warm.' };
         case 'exit': next.finished = true; return { state: next, text: 'Du steigst hinauf ans Licht. Geschafft!' };
         default: return { state, text: '' };
     }
@@ -172,6 +172,10 @@ export function restore(island, saved) {
  *   finished: { [levelId]: true } (levels finished at least once) }.
  */
 export const SAVE_VERSION = 2;
+
+const MOST_BROUGHT = 5;
+/** Ember crystals the child takes home from a finished place, for the purse (care/materials.js): as many as its shrine holds, five at most, the first time; one whenever it is played again. */
+export const crystalsBrought = (island, again) => (again ? 1 : Math.max(1, Math.min(MOST_BROUGHT, island.gems)));
 
 /** The stored states by level. A save of version 1 held one state only; it is kept for its level. */
 export function savedStates(saved) {

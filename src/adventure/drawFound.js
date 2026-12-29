@@ -1,5 +1,5 @@
-// Draws the found piece of the star map over the finished level (found.js says when what happens): plainly flat, in front of the place.
-import { STAR_MAP } from '../data/starMap.js';
+// Draws the found piece of the map, with its ember light, over the finished level (found.js says when what happens): plainly flat, in front of the place.
+import { EMBER_MAP } from '../data/emberMap.js';
 import { bow, foundAt, joyAt, outlineOf } from './found.js';
 import { drawFunkel } from './funkel.js';
 
@@ -35,7 +35,7 @@ function piece(ctx, image, id, wide, high) {
     edge(ctx, id, wide, high);
     ctx.clip();
     if (image) ctx.drawImage(image, 0, 0, wide, high);
-    else { const [x, y] = STAR_MAP.pieces[id].star; shine(ctx, x * wide, y * high, high * 0.09, 1); }
+    else { const [x, y] = EMBER_MAP.pieces[id].light; shine(ctx, x * wide, y * high, high * 0.09, 1); }
     ctx.strokeStyle = 'rgb(206 200 186 / 0.48)'; // where paper is torn it is pale
     ctx.lineWidth = 2;
     edge(ctx, id, wide, high);
@@ -45,7 +45,7 @@ function piece(ctx, image, id, wide, high) {
 
 // The sheet as it was before, and the new piece alone, each put together once for its size.
 function sheets({ image, have, fresh, place }, ratio) {
-    const { high } = place, wide = high * STAR_MAP.shape;
+    const { high } = place, wide = high * EMBER_MAP.shape;
     const sheet = (draw) => {
         const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
         canvas.width = Math.ceil((wide + 2 * ROOM) * ratio);
@@ -56,7 +56,7 @@ function sheets({ image, have, fresh, place }, ratio) {
     };
     return {
         before: sheet((ctx) => {
-            for (const id of Object.keys(STAR_MAP.pieces)) { // what is still missing is seen as a place that waits
+            for (const id of Object.keys(EMBER_MAP.pieces)) { // what is still missing is seen as a place that waits
                 edge(ctx, id, wide, high);
                 ctx.fillStyle = 'rgb(22 30 56 / 0.26)';
                 ctx.fill();
@@ -81,10 +81,10 @@ export function drawFound(ctx, { width, height, ratio }, found, seat) {
     const least = seat.unit * 0.2;
     if (!found.fresh || !found.place) {
         const { hop, turn } = joyAt(found.seconds);
-        return star(ctx, seat.x, seat.y - hop * seat.unit * 0.35, least, turn);
+        return spark(ctx, seat.x, seat.y - hop * seat.unit * 0.35, least, turn);
     }
-    const { place, fresh } = found, { high } = place, wide = high * STAR_MAP.shape, left = place.x - wide / 2, top = place.y - high / 2;
-    const now = foundAt(found.seconds), [starX, starY] = STAR_MAP.pieces[fresh].star, goal = { x: left + starX * wide, y: top + starY * high };
+    const { place, fresh } = found, { high } = place, wide = high * EMBER_MAP.shape, left = place.x - wide / 2, top = place.y - high / 2;
+    const now = foundAt(found.seconds), [lightX, lightY] = EMBER_MAP.pieces[fresh].light, goal = { x: left + lightX * wide, y: top + lightY * high };
     found.sheets ??= sheets(found, ratio);
     const put = (sheet) => ctx.drawImage(sheet, -ROOM, -ROOM, wide + 2 * ROOM, high + 2 * ROOM);
 
@@ -98,12 +98,12 @@ export function drawFound(ctx, { width, height, ratio }, found, seat) {
 
     const from = { x: Math.max(-OUTSIDE, Math.min(width + OUTSIDE, seat.x)), y: Math.max(-OUTSIDE, Math.min(height + OUTSIDE, seat.y)) };
     const at = bow(from, goal, now.way, high * 0.22), size = 0.2 + 0.8 * now.way;
-    if (now.way > 0) { // it turns round its star, which Funkel holds
+    if (now.way > 0) { // it turns round its light, which Funkel holds
         ctx.save();
         ctx.translate(at.x, at.y);
         ctx.rotate((1 - now.way) * -1.1);
         ctx.scale(size, size);
-        ctx.translate(-starX * wide, -starY * high);
+        ctx.translate(-lightX * wide, -lightY * high);
         put(found.sheets.fresh);
         ctx.restore();
     }
@@ -121,10 +121,10 @@ export function drawFound(ctx, { width, height, ratio }, found, seat) {
     }
     const large = Math.max(least, high * 0.075), r = least + (large - least) * now.way;
     const corner = { x: left + wide - large * 1.3, y: top + large * 0.3 }, sits = now.seat > 0 ? bow(at, corner, now.seat, high * 0.12) : at;
-    star(ctx, sits.x, sits.y - now.hop * r * 1.2, r, now.turn);
+    spark(ctx, sits.x, sits.y - now.hop * r * 1.2, r, now.turn);
 }
 
-function star(ctx, x, y, r, turn) {
+function spark(ctx, x, y, r, turn) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(turn);
