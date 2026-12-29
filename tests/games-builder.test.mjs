@@ -41,7 +41,7 @@ test('levels are complete, and every one comes up in a round', () => {
     assert.equal(new Set(PLACES_TO_BUILD.map((level) => level.id)).size, PLACES_TO_BUILD.length);
     assert.deepEqual([...STAGES.flatMap((stage) => stage.levels), ...BUILDER_BUDGET.far].sort(), PLACES_TO_BUILD.map((level) => level.id).sort()); // the far ones come within a budget only
     assert.ok(BUILDER_BUDGET.levels.every((id) => STAGES.some((stage) => stage.levels.includes(id))) && BUILDER_BUDGET.far.every((id) => levelOf(id).steel));
-    for (const stage of STAGES) assert.ok(stage.levels.length >= BRIDGES && (stage.opens ?? []).every((id) => stage.levels.includes(id)));
+    for (const [at, stage] of STAGES.entries()) assert.ok(stage.levels.length + (STAGES[at - 1]?.levels.length ?? 0) > BRIDGES && (stage.opens ?? []).every((id) => stage.levels.includes(id)), 'a stage and the one before fill a round, on foot too');
     assert.ok(STAGES[0].opens.length >= 3 && STAGES[0].opens.every((id) => { const { firm, free } = levelOf(id); return firm.length === 2 && !free; }), 'the first bridge: a rock under each bank');
     for (const level of PLACES_TO_BUILD) assert.ok(pilesOf(level).length >= 3 && new Set(pilesOf(level).map((pile) => [...pile].sort().join())).size === pilesOf(level).length, `${level.id}: three piles, no two alike`);
     for (const level of LEVELS) {
@@ -550,7 +550,9 @@ test('rounds grow with what the child has built and with the grade', () => {
         for (const [at, stage] of stages.entries()) for (let n = 0; n < stage.rounds; n++, rounds++) {
             const levels = roundFor({ grade, built: rounds, random: seeded(rounds + 1) });
             assert.equal(levels.length, BRIDGES);
-            assert.ok(new Set(levels.map((level) => level.id)).size === BRIDGES && levels.every((level) => stage.levels.includes(level.id)), `grade ${grade}, round ${rounds}: two of stage ${at}`);
+            const own = levels.filter((level) => stage.levels.includes(level.id)), filled = levels.filter((level) => !own.includes(level)); // a stage with fewer bridges than a round is filled up from the one before, the easier ones first
+            assert.ok(new Set(levels.map((level) => level.id)).size === BRIDGES && own.length === Math.min(BRIDGES, stage.levels.length), `grade ${grade}, round ${rounds}: of stage ${at}`);
+            assert.ok(filled.every((level) => stages[at - 1].levels.includes(level.id)) && levels.indexOf(own[0]) === filled.length, `grade ${grade}, round ${rounds}: ${levels.map((level) => level.id)}`);
             for (const level of levels) assert.ok(pilesOf(levelOf(level.id)).includes(level.pile), 'one of its piles');
         }
         for (let built = rounds; built < rounds + 12; built++) { // through all stages: any two but the first ones
@@ -969,9 +971,9 @@ test('steel is sold from grade 2 on, once the round about ropes is over; then th
     for (let seed = 1; seed <= 40; seed++) {
         const round = budgetRound({ random: seeded(seed), pieces: 4, steel: true }), ids = round.map(({ id }) => id);
         assert.equal(round.length, BRIDGES);
-        assert.ok(BUILDER_BUDGET.levels.includes(ids[0]) && BUILDER_BUDGET.far.includes(ids[1]), String(ids));
-        assert.ok(!round[0].steel && round[1].steel && round.every((level) => level.room === 4 && pilesOf(levelOf(level.id)).includes(level.pile)));
-        last.add(ids[1]);
+        assert.ok(ids.slice(0, -1).every((id) => BUILDER_BUDGET.levels.includes(id)) && BUILDER_BUDGET.far.includes(ids.at(-1)), String(ids));
+        assert.ok(round.slice(0, -1).every((level) => !level.steel) && round.at(-1).steel && round.every((level) => level.room === 4 && pilesOf(levelOf(level.id)).includes(level.pile)));
+        last.add(ids.at(-1));
         assert.ok(budgetRound({ random: seeded(seed), pieces: 4 }).every((level) => !level.steel && BUILDER_BUDGET.levels.includes(level.id)));
     }
     assert.equal(last.size, BUILDER_BUDGET.far.length);

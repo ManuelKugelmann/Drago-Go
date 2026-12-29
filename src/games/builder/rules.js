@@ -10,7 +10,7 @@ export const HINT_AFTER = 2; // splashes at one bridge, then a dashed line shows
 
 const levelOf = (id) => LEVELS.find((level) => level.id === id);
 
-export const BRIDGES = 2; // a round
+export const BRIDGES = 3; // a round
 
 // Who goes over the bridges of a round, in turn, and with it what the round asks for besides the planks:
 //   walk  – dragons on foot: the planks are all the work, so there is one bridge more
@@ -123,7 +123,7 @@ export function leadsOn(site) {
 
 // What counts as learnt: a thing to work out is right when the first choice the child commits to is right. A miss costs that
 // one credit and nothing else. A bridge keeps its misses as the steps at which they happened (how many planks lay before).
-export const SHARE = 0.8; // of the things to work out so many are right at the first go in a round that is won: six to ten are asked, so one may go wrong (tests: who takes them as they come hardly ever wins)
+export const SHARE = 0.8; // of the things to work out so many are right at the first go in a round that is won: nine to fifteen are asked, so two may go wrong (tests: who takes them as they come hardly ever wins)
 
 /** Notes a wrong choice at this step of a bridge. missed: the bridge's list of such steps. */
 export function miss(missed, step) {
