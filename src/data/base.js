@@ -55,6 +55,7 @@ export const ROOMS = [
     { id: 'nook', view: 'nook', name: 'Bücherei', things: ['lectern', 'slate'], toys: ['story', 'hike'] },
     { id: 'gate', view: 'garden', name: 'Garten', passage: true, things: [] },
     { id: 'sea', view: 'sea', name: 'Abenteuer', passage: true, things: [] },
+    { id: 'station', view: 'station', name: 'Bahnhof', passage: true, things: [] },
     { id: 'world', view: 'world', name: 'Hohlwelt', passage: true, leads: 'hollow', things: [] },
     { id: 'sky', view: 'sky', name: 'Draußen', passage: true, leads: 'outside', things: [] },
     { id: 'nest2', view: 'nests', name: 'Farnnester', from: 10, things: [] },

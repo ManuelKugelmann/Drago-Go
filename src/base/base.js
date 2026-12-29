@@ -35,7 +35,7 @@ import { openLessons } from '../lessons/lessons.js';
 import { natureChapter } from '../tasks/nature.js';
 import { asked, closed as notYet, practice } from '../storage/learned.js';
 import { openQuests } from '../quests/quests.js';
-import { cookDinner, goShopping } from '../errand/errand.js';
+import { cookDinner, goShopping, toMarket } from '../errand/errand.js';
 import { dinnerNow, errandCall } from '../errand/needs.js';
 import { goalCall, goalNews, goalWish } from '../quests/telling-now.js';
 import { questKeeper } from '../quests/watch.js';
@@ -430,6 +430,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             else if (room.state === 'work') explore(workOf(room));
             else if (room.id === 'gate') goOut(openGarden);
             else if (room.id === 'sea') toIsland();
+            else if (room.id === 'station') goOut(() => toMarket({ friend: helper()?.friend ?? null, grade: keeper.grade, by: 'train' }));
             else if (room.leads) once(() => goThrough(room));
             else once(async () => {
                 // who lives alone where nothing else is to be done comes at once

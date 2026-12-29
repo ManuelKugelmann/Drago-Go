@@ -59,6 +59,21 @@ def island():
     return Image.fromarray(np.clip(made, 0, 255).astype(np.uint8))
 
 
+METRE, STATION = 62, (WIDE, 392)  # px a metre in the view of the station, and how large that is
+def station():
+    """The station as it is from inside (src/station/layout.js): the cavern, the platform, the beam, and the train that waits there."""
+    wide, high = STATION; behind = painting('nests-wide'); by = high / (behind.height * .8); behind = behind.resize((round(behind.width * by), round(behind.height * by)), Image.LANCZOS)
+    left = round((behind.width - wide) * .5); made = behind.crop((left, 0, left + wide, high)).convert('RGBA'); sill = high - 34  # px: the upper edge of the beam
+    def lay(art, x, foot, across):
+        one = Image.open(ART / f'{art}.webp').convert('RGBA'); one = one.resize((round(across * METRE), round(across * METRE * one.height / one.width)), Image.LANCZOS)
+        made.paste(one, (round(x), round(foot - one.height)), one)
+    for i in range(4): lay('market/platform', i * 2.5 * METRE - 60, sill - 4, 2.5)
+    dim = Image.new('L', (1, high), 0); [dim.putpixel((0, y), round(150 * max(0, (y - sill + 12) / 46))) for y in range(sill - 12, high)]; made.paste(Image.new('RGBA', made.size, (22, 26, 22, 255)), (0, 0), dim.resize(made.size))
+    beam = Image.open(ART / 'station/beam.webp').convert('RGBA'); beam = beam.resize((8 * METRE, round(8 * METRE * beam.height / beam.width)), Image.LANCZOS); made.alpha_composite(beam.crop((0, 0, wide, high - sill)), (0, sill))
+    lay('station/stream-wagon', 88 + 4.2 * METRE, sill + 3, 2.69); lay('station/stream', 88, sill + 3, 4.37); lay('station/stream-glow', 88, sill + 3, 4.37)
+    return made.convert('RGB')
+
+
 def painting(source):
     if not source.endswith('-wide'): return Image.open(source if Path(source).suffix else ART / f'{source}.webp').convert('RGB')
     whole, near = Image.open(ART / f'deep/{source}-behind.webp').convert('RGBA'), ART / f'deep/{source}-near.webp'
@@ -76,7 +91,9 @@ def view(name, source, left, top, right, bottom):
     print(name, *piece.size, (OUT / f'view-{name}.webp').stat().st_size // 1024, 'KB')
 
 
+MADE = {'sea': island, 'station': station}
+
 if __name__ == '__main__':
-    for said in sys.argv[1:] or [*SCALED, 'sea']:
+    for said in sys.argv[1:] or [*SCALED, *MADE]:
         name, _, own = said.partition('=')
-        view(name, *([own, 0, 0, 1, 1] if own else [island(), 0, 0, 1, 1] if name == 'sea' else scaled(name)))
+        view(name, *([own, 0, 0, 1, 1] if own else [MADE[name](), 0, 0, 1, 1] if name in MADE else scaled(name)))
