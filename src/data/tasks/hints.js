@@ -7,7 +7,7 @@ export const HINTS = {
     italianPicture: ['Auf Deutsch ist das: {german}.'],
     englishSentence: ['Auf Deutsch: {open}'],
     italianSentence: ['Auf Deutsch: {open}'],
-    pictureWord: ['Sag laut, was du siehst. Womit fängt es an? Und was kommt dann?'],
+    pictureWord: ['Lies alle drei Wörter langsam bis zum Schluss. Welches passt zum Bild?'],
     pictureSentence: ['Lies den Satz mit jedem der drei Wörter. Welches passt zum Bild?'],
     syllables: ['Klatsch mit: {parts}!'],
     vowel: ['Sprich es ganz langsam. Was hörst du in der Mitte?'],

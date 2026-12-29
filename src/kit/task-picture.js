@@ -9,14 +9,13 @@ const there = new Set();
 
 export const isThere = (art) => there.has(art);
 
-/** Fetches some of these pictures that are not there yet. */
-export function fetchSome(arts) {
-    for (const art of shuffled(Math.random, [...new Set(arts)].filter((one) => !there.has(one))).slice(0, SOME)) {
-        const picture = new Image();
-        picture.addEventListener('load', () => there.add(art));
-        picture.src = artPath(art);
-    }
-}
+/** Fetches some of these pictures that are not there yet. -> promise, kept as soon as each of them is there or cannot be had */
+export const fetchSome = (arts) => Promise.all(shuffled(Math.random, [...new Set(arts)].filter((one) => !there.has(one))).slice(0, SOME).map((art) => new Promise((done) => {
+    const picture = new Image();
+    picture.addEventListener('load', () => { there.add(art); done(); });
+    picture.addEventListener('error', done);
+    picture.src = artPath(art);
+})));
 
 export function pictureOf(art) {
     const picture = Object.assign(document.createElement('img'), { className: 'task-picture', alt: 'Bild' });

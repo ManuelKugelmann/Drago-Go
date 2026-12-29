@@ -114,7 +114,7 @@ export const LESSONS = {
     integral: ['Such die Stammfunktion F: Aus xⁿ wird xⁿ⁺¹ geteilt durch n + 1.', 'Dann rechnest du: F an der oberen Grenze minus F an der unteren.'],
     // German
     article: ['Jedes Nomen hat einen Begleiter: der, die oder das. Lern ihn immer gleich mit.', 'Kleine Hilfe: Alles mit -chen am Ende heißt „das“: das Kätzchen.'],
-    pictureWord: ['Sag erst, was du siehst. Dann such das Wort, das genauso anfängt.', 'Lies bis zum Schluss: Wolke und Wolle fangen gleich an.'],
+    pictureWord: ['Sag erst, was du siehst. Dann lies alle drei Wörter.', 'Lies bis zum Schluss: Wolke und Wolle fangen gleich an.'],
     pictureSentence: ['Lies den ganzen Satz. Schau dann auf das Bild: Stimmt das?', 'Probier jedes Wort aus. Nur eines passt zum Bild.'],
     syllables: ['Klatsch beim Sprechen mit: Dra-chen, zweimal klatschen, zwei Silben.', 'In jeder Silbe klingt ein Vokal: a, e, i, o, u, ä, ö, ü, au, ei oder eu.'],
     vowel: ['Die Vokale sind a, e, i, o und u. Sprich das Wort langsam: Welchen davon hörst du?'],

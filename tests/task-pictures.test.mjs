@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { PICTURES, PICTURES_ENGLISH, PICTURES_ITALIAN, PICTURE_SENTENCES, SENTENCES_ENGLISH, SENTENCES_ITALIAN } from '../src/data/pictures.js';
 import { picturesFor } from '../src/tasks/language.js';
+import { NOUNS } from '../src/data/words.js';
 import { newTask, taskKey } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
@@ -75,6 +76,16 @@ test('English and Italian: a word of its own for every picture, with what it mea
             seen[draw % 2].add(task.answer);
         }
         assert.deepEqual(seen.map(({ size }) => size), [list.filter(({ from }) => !from).length, list.length]);
+    }
+});
+
+test('every thing that is one has an article that fits what is said of it', () => {
+    for (const { word, article, says } of PICTURES) {
+        assert.equal(article === null, says.startsWith('Das sind'), word);
+        if (/ ein /.test(says)) assert.ok(['der', 'das'].includes(article), word);
+        if (/ eine /.test(says)) assert.equal(article, 'die', word);
+        const noun = NOUNS.find(({ de }) => de === word);
+        if (noun) assert.equal(article, noun.article, word);
     }
 });
 

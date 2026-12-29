@@ -9,7 +9,7 @@
 //   gap, pick  items { text | word | …, forms: [right, wrong, wrong] }
 //   sort       items { text, group }; `groups` lists the possible answers. Up to three groups are all shown,
 //              in this order; of more, the right one and two others. even: every group is asked equally often.
-//   picture    items { picture, word, forms, beside, group } or { picture, text, forms: [right, wrong, wrong] }, see ../pictures.js; only asked where pictures can be shown (`shown` of newTask)
+//   picture    items { picture, word, forms, beside, group, clear } or { picture, text, forms: [right, wrong, wrong] }, see ../pictures.js; only asked where pictures can be shown (`shown` of newTask)
 //   translate  `lists` of words { de, [field] }; the wrong answers are other words of the same list
 // Any item may carry `from` and `to`: the school grades in which it is asked (left out = every grade the
 // kind is asked in). Texts must fit a phone: see the limits in tests/tasks-kinds.test.mjs.

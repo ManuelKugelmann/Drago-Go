@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { KNOWN, WORDS, WOBBLES_ALLOWED, gapsFor, isWon, newGame, newRound, stoneFor, tap } from '../src/games/bridge/rules.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { DEFINITIONS } from '../src/data/definitions.js';
+import { PICTURES } from '../src/data/pictures.js';
 import { PLURALS } from '../src/data/german.js';
 import { FOREIGN_WORDS, TERMS } from '../src/data/german-secondary.js';
 import { MORE_WORDS } from '../src/data/english.js';
@@ -213,7 +214,7 @@ test('every noun has a definition that is short, fits one word only and does not
     assert.equal(new Set(DEFINITIONS.map((each) => each.word)).size, DEFINITIONS.length, 'a word is described twice');
     assert.equal(new Set(DEFINITIONS.map((each) => each.clue.toLowerCase())).size, DEFINITIONS.length, 'two words share a clue');
     for (const { word, clue } of DEFINITIONS) {
-        assert.ok(NOUNS.some((noun) => noun.de === word), `${word} is not in words.js`);
+        assert.ok(NOUNS.some((noun) => noun.de === word) || PICTURES.some((one) => one.word === word && one.clear && one.article), `${word} is neither in words.js nor painted`);
         assert.ok(clue.split(/\s+/).length <= 8 && /[.!?]$/.test(clue), `${word}: ${clue}`);
         assert.ok(!clue.toLowerCase().includes(word.toLowerCase()), `${word} stands in its own clue`);
     }

@@ -1,4 +1,4 @@
-// One short clue for every noun of words.js, written for this game (nothing taken from a book or a site).
+// One short clue for every noun of words.js, and for what else is painted (pictures.js), written for this game (nothing taken from a book or a site).
 // A clue has eight words at most, fits one word of the list only, and never holds its own answer.
 // Used by the mini-game "Buchstaben-Brücke" (src/games/bridge/rules.js); tests/games-bridge.test.mjs checks the rules above.
 export const DEFINITIONS = [
@@ -243,4 +243,21 @@ export const DEFINITIONS = [
     { word: 'Schrank', clue: 'Darin hängen deine Kleider.' },
     { word: 'Gespenst', clue: 'Es spukt nachts im alten Schloss.' },
     { word: 'Hexe', clue: 'Sie reitet im Märchen auf einem Besen.' },
+    // things that are painted for the game (pictures.js) but stand in no list of words
+    { word: 'Pilz', clue: 'Er wächst im Wald und hat einen Hut.' },
+    { word: 'Pfanne', clue: 'Darin brätst du ein Spiegelei.' },
+    { word: 'Waage', clue: 'Sie zeigt, wie schwer etwas ist.' },
+    { word: 'Glocke', clue: 'Sie läutet im Kirchturm.' },
+    { word: 'Karte', clue: 'Sie zeigt dir den Weg zum Schatz.' },
+    { word: 'Nest', clue: 'Darin brüten Vögel ihre Eier aus.' },
+    { word: 'Teddy', clue: 'Ein Bär aus Stoff zum Kuscheln.' },
+    { word: 'Rad', clue: 'Es ist rund und rollt am Wagen.' },
+    { word: 'Eimer', clue: 'Darin trägst du Wasser oder Sand.' },
+    { word: 'Brunnen', clue: 'Aus seiner Tiefe wird Wasser geholt.' },
+    { word: 'Kaktus', clue: 'Eine Pflanze mit Stacheln aus der Wüste.' },
+    { word: 'Bank', clue: 'Im Park setzt du dich darauf.' },
+    { word: 'Brücke', clue: 'Auf ihr gehst du über den Fluss.' },
+    { word: 'Leiter', clue: 'Auf ihren Sprossen steigst du hoch.' },
+    { word: 'Schaukel', clue: 'Darauf schwingst du hin und her.' },
+    { word: 'Zaun', clue: 'Er steht rund um den Garten.' },
 ];
