@@ -25,7 +25,7 @@ import { newTask } from '../tasks/tasks.js';
 import { picturesFor } from '../tasks/language.js';
 import { drawable } from '../tasks/nature.js';
 import { teach } from './lesson.js';
-import { SAYS, examplesOf, linesOf, natureName, stepsOf, wordsOf } from './lines.js';
+import { SAYS, examplesOf, linesOf, natureName, nextNew, stepsOf, wordsOf } from './lines.js';
 import { lessonOf } from './plan.js';
 import { scriptsOf } from './scripts/index.js';
 
@@ -55,8 +55,8 @@ function piecesOf(chapter, grade) {
     return [...steps, element('h4', '', 'Zum Beispiel'), ...examples];
 }
 
-/** friend: the dragon that learns along. practise(chapter): asks tasks of it, resolves when the child has enough. Resolves when the book is closed. */
-export async function openLessons({ friend, grade, practise }) {
+/** friend: the dragon that learns along. practise(chapter): asks tasks of it, resolves when the child has enough. fresh: the book falls open at what is new for the child. Resolves when the book is closed. */
+export async function openLessons({ friend, grade, practise, fresh = false }) {
     for (const subject of Object.keys(SUBJECTS)) fetchSome(picturesFor(subject, grade));
     let stageOf = await stagesNow(grade);
     const subjects = Object.keys(SUBJECTS).filter((id) => asked(id) === id && linesOf(id, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }).length).concat(NATURE_SUBJECT);
@@ -146,7 +146,7 @@ export async function openLessons({ friend, grade, practise }) {
                 steps: lessonOf({ kind: chapter.kind, grade, random: Math.random, scripts: scriptsOf(chapter, grade), steps: stepsOf(chapter, grade), words: wordsOf(chapter), language, deal: dealt(chapter, grade) }),
                 live, root: screen,
                 onStep: (done, all) => { $('.page-number').textContent = LESSON_TEXT.progress(done, all); },
-                onAlone: () => { emit('task:right', { chapter: chapter.id }); read(); head(); },
+                onAlone: () => { emit('task:right', { chapter: chapter.id }); emit('lesson:done'); read(); head(); },
                 onDone: () => shut().then(ask),
             });
             turnPage(page, true, () => {
@@ -214,6 +214,8 @@ export async function openLessons({ friend, grade, practise }) {
         read();
         shelf();
         measure();
+        const next = fresh && nextNew(lines);
+        if (next) open(next.chapter, true);
         const sizes = new ResizeObserver(measure);
         sizes.observe(text);
         $('.lessons-close').focus({ preventScroll: true });

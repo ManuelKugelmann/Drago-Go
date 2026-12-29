@@ -1,4 +1,4 @@
-// Today's goals: three lanterns on a string over the evening hill, and the child's own dragons below them. A lantern glows
+// What there is to do today: three lanterns on a string over the evening hill, and the child's own dragons below them. A lantern glows
 // the brighter the nearer its goal is, and in its light the drawing under it gets its colours (drawing.js); where that cannot be made
 // little lights are the steps. Every day with all goals is a star in the sky. A tap on a lantern goes where its goal is reached. It only shows; counting happens in watch.js from app start.
 import './quests.css';
@@ -8,7 +8,7 @@ import { growthOf } from '../care/growth.js';
 import { helper } from '../greeter.js';
 import { SPECIES } from '../data/dragons.js';
 import { AFTERGLOW, LIGHTS } from '../data/light.js';
-import { CRYSTAL_TEXT, FIRST_DAY, QUEST_BERRIES, QUEST_TEXT as TEXT } from '../data/quests.js';
+import { CRYSTAL_TEXT, FIRST_DAY, QUEST_TEXT as TEXT } from '../data/quests.js';
 import { dragonImage, mountDragon, stillPainted } from '../dragons/canvas.js';
 import { playTogether } from '../dragons/together/play.js';
 import { on } from '../events.js';
@@ -128,7 +128,7 @@ async function company() {
     };
 }
 
-/** Opens the evening hill over the current screen. Resolves when the child leaves: 'map' if it wants to go out for a goal, else null. */
+/** Opens the evening hill over the current screen. Resolves when the child leaves: 'map' if it wants to go out for a goal, the `go` of one at home (data/quests.js), else null. */
 export function openQuests() {
     return new Promise((done) => {
         const screen = element('div', 'quests');
@@ -179,7 +179,7 @@ export function openQuests() {
         }
         function tapped(goal) {
             if (goal.done) { says.textContent = TEXT.done; return friends?.cheer(); }
-            leave(goal.at === 'map' ? 'map' : null);
+            leave(goal.at === 'map' ? 'map' : goal.go);
         }
         async function show() {
             const [view, own, now] = await Promise.all([questKeeper.view(), load('friends', []), learningCrystal()]);
@@ -208,7 +208,7 @@ export function openQuests() {
                 star.style.cssText = `left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;--size:${size}`;
                 return star;
             }));
-            const lines = view.full ? [TEXT.full] : view.first ? [sayTo(FIRST_DAY.welcome)] : [TEXT.gives(starsFor('quest'), QUEST_BERRIES), TEXT.more];
+            const lines = view.full ? [TEXT.full] : view.first ? [sayTo(FIRST_DAY.welcome)] : [TEXT.gives(starsFor('quest')), TEXT.more];
             if (view.fullDays > 0) lines.push(TEXT.nights(view.fullDays));
             let line = 0;
             says.textContent = lines[0];

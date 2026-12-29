@@ -244,6 +244,7 @@ export async function openFarm({ friend, grade }) {
                 return;
             }
             if (wants !== 'harvest') { if (place && wants !== 'weed') place.pour(id, wants); else showWork(screen, wants, box); show(id); if (wet) setTimeout(soak, SOAK_MS); return; }
+            emit('farm:harvest');
             const gives = yieldOf(crop, farm.built);
             if (gives.berries) update('food', START_FOOD, (food) => harvested(crop, { food }, farm.built).food); else if (gives.treat) update('treats', {}, (treats) => harvested(crop, { treats }, farm.built).treats);
             else store((materials) => harvested(crop, { materials }, farm.built).materials);

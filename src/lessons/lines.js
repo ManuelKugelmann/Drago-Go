@@ -30,6 +30,12 @@ export function linesOf(subject, grade, { rightIn, ...told }) {
     return [...lines.filter(({ state }) => state !== 'not'), ...lines.filter(({ state }) => state === 'not')];
 }
 
+/** The chapter a dragon would show next: what the class is at, with the fewest lamps; then what has to be shown once more. lines: of linesOf(). -> one of them, or null */
+export function nextNew(lines) {
+    const fewest = (list) => list.reduce((least, line) => (!least || line.lamps < least.lamps ? line : least), null);
+    return ['now', 'weak', 'again', 'can'].reduce((found, state) => found ?? fewest(lines.filter((line) => line.state === state)), null);
+}
+
 const FIELD = { english: 'en', italian: 'it' };
 const byGerman = new Map([...MORE_WORDS.flat(), ...NOUNS, ...VERBS, ...ADJECTIVES].map((word) => [word.de, word])); // the first words win: they have both languages
 

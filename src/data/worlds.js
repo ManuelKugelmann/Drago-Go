@@ -170,7 +170,7 @@ export const WORLDS = {
         glows: [{ at: [0, 1.1, -9], color: [1, 0.55, 0.2], strength: 0.8, reach: 7 }, lamp([-1.6, 3.2, -4.5], LANTERN, 0.5, 6), lamp([-5.1, 2.3, -4.6], LANTERN, 0.6, 5)], // the hearth, and the painted lamps on the shelf and in the niche
         things: [],
         homes: [{ x: 0.32, tall: 0.14 }, { x: 0.67, tall: 0.14 }],
-        stands: { goals: { x: 0.26, y: 0.875, size: 'lanterns' }, lectern: { x: 0.5, y: 0.935 }, slate: { x: 0.745, y: 0.85, size: 'easel' },
+        stands: { lectern: { x: 0.5, y: 0.935 }, slate: { x: 0.745, y: 0.85, size: 'easel' },
             'toy-story': { x: -0.24, y: 0.778, size: 'toy', ledge: true, aside: true }, 'toy-hike': { x: 1.645, y: 0.69, size: 'slate', hangs: true, aside: true } },
         flight: flight(hollow('', '', 0.6)),
     },

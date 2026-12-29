@@ -9,45 +9,33 @@ const DAY = 24 * 60 * 60 * 1000;
 /** The day the goals are of. */
 export const dayOf = (now) => Math.floor(now / DAY);
 
-// A steady pseudo-random 0..1 sequence for one day.
-function chanceOf(seed) {
-    let a = (seed * 2654435761) >>> 0;
-    return () => {
-        a = (a + 0x6d2b79f5) >>> 0;
-        let t = a;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
-function shuffled(list, chance) {
-    const out = list.slice();
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = Math.floor(chance() * (i + 1));
-        [out[i], out[j]] = [out[j], out[i]];
-    }
-    return out;
+/** A round of goals as it stands on a day: every day it goes on by `step`; what there was the day before comes last. */
+function roundOf(goals, day, step, before) {
+    const from = goals.length ? (day * step) % goals.length : 0, turned = [...goals.slice(from), ...goals.slice(0, from)];
+    return [...turned.filter(({ id }) => !before.includes(id)), ...turned.filter(({ id }) => before.includes(id))];
 }
 
 /**
  * The goals for one day: only ones that can be reached (`possible`: { [need]: whether }, the needs of data/quests.js),
  * never two that count the same event, and one go-outside goal at most while others are left.
- * One that is `daily` is always among them, in first place, and then a `chore`.
+ * Two rounds: `chores` pieces of work about the house come first, then something else. before: ids of the day before, which are not asked for again while there is anything else.
  */
-export function drawGoals(pool, day, possible, perDay) {
-    const open = shuffled(pool.filter((goal) => !goal.first && goal.needs.every((need) => possible[need])), chanceOf(day));
-    const drawn = ['daily', 'chore'].flatMap((kind) => open.filter((goal) => goal[kind]).slice(0, 1)).slice(0, perDay);
-    const take = (allowOutside) => {
-        for (const goal of open) {
-            if (drawn.length >= perDay) return;
-            if (drawn.includes(goal) || drawn.some((one) => one.event === goal.event)) continue;
-            if (goal.outside && !allowOutside(drawn)) continue;
+export function drawGoals(pool, day, possible, perDay, chores = 2, before = []) {
+    const can = (goal) => !goal.first && goal.needs.every((need) => possible[need]);
+    // the round goes on through all of them, also those that cannot be done today: then it does not jump when one of them can be done again
+    const [work, others] = [true, false].map((chore) => roundOf(pool.filter((goal) => !goal.first && Boolean(goal.chore) === chore), day, chore ? chores : perDay - chores, before).filter(can));
+    const drawn = [];
+    const take = (list, upTo, mayOutside) => {
+        for (const goal of list) {
+            if (drawn.length >= upTo) return;
+            if (drawn.some((one) => one.event === goal.event) || (goal.outside && !mayOutside && drawn.some((one) => one.outside))) continue;
             drawn.push(goal);
         }
     };
-    take((have) => !have.some((one) => one.outside));
-    take(() => true); // not enough others: more than one outside goal is better than too few goals
+    take(work, chores, false);
+    take(others, perDay, false);
+    take(work, perDay, false);
+    take(others, perDay, true); // not enough others: more than one outside goal is better than too few goals
     return drawn.map((goal) => goal.id);
 }
 
@@ -61,17 +49,17 @@ export const isDrawn = (stored, now, pool) => isSound(stored, pool) && stored.da
  * The stored state as it counts on the day of `now`: on a new day (or from a broken save) new goals are drawn.
  * `firstDay` (goal ids in order) is what a child with nothing stored and no dragon yet gets instead of a draw.
  */
-export function today(stored, now, possible, pool, perDay, firstDay = null) {
+export function today(stored, now, possible, pool, perDay, firstDay = null, chores = 2) {
     const day = dayOf(now);
     const known = new Set(pool.map((goal) => goal.id));
-    const fullDays = isSound(stored, pool) ? wholeNumber(stored.fullDays) : 0;
+    const fullDays = stored?.version === VERSION ? wholeNumber(stored.fullDays) : 0; // also where a goal of that day is not in the game any more: the stars stay
     if (isDrawn(stored, now, pool)) {
         return { version: VERSION, day, goals: stored.goals.map((goal) => ({ id: goal.id, count: wholeNumber(goal.count), done: goal.done === true })), full: stored.full === true, fullDays, ...(stored.first === true ? { first: true } : {}) };
     }
     if (stored == null && !possible.friend && firstDay?.length > 0 && firstDay.every((id) => known.has(id))) {
         return { version: VERSION, day, goals: firstDay.map((id) => ({ id, count: 0, done: false })), full: false, fullDays: 0, first: true };
     }
-    return { version: VERSION, day, goals: drawGoals(pool, day, possible, perDay).map((id) => ({ id, count: 0, done: false })), full: false, fullDays };
+    return { version: VERSION, day, goals: drawGoals(pool, day, possible, perDay, chores, stored?.version === VERSION && stored.day !== day && Array.isArray(stored.goals) ? stored.goals.map((goal) => goal?.id) : []).map((id) => ({ id, count: 0, done: false })), full: false, fullDays };
 }
 
 /**
@@ -95,11 +83,11 @@ export function count(state, event, data, pool) {
     return { state: { ...state, goals, full: state.full || full, fullDays: state.fullDays + (full ? 1 : 0) }, finished, full };
 }
 
-/** What hangs at the camp: [{ id, text, picture, page, at, count, target, done }]. */
+/** What hangs at the camp: [{ id, text, picture, page, at, go, count, target, done }]. */
 export function board(state, pool) {
     return state.goals.map((goal) => {
-        const { text, picture, page, at, target } = pool.find((one) => one.id === goal.id);
-        return { id: goal.id, text, picture, page, at, count: goal.count, target, done: goal.done };
+        const { text, picture, page, at, go, target } = pool.find((one) => one.id === goal.id);
+        return { id: goal.id, text, picture, page, at, go, count: goal.count, target, done: goal.done };
     });
 }
 

@@ -52,7 +52,8 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 **Zu Hause bei den Drachen**
 - Drachenhöhle mit Nestern, Küche, Bücherei, Spielwiese und einer eigenen Höhle für jede Drachenart. Die Drachen wachsen und schlafen nachts.
 - Im Nest liegt manchmal ein Drachenei. Glut aus Kristallen wärmt es, bis das Kleine mit dem Eizahn die Schale aufbricht.
-- Drachenbuch mit allen Arten, drei Ziele für jeden Tag und ein Glutkristall, der mit jedem Lerntag wächst.
+- Drachenbuch mit allen Arten und ein Glutkristall, der mit jedem Lerntag wächst.
+- Brett „Heute“ vorn in der Höhle: jeden Tag zwei Arbeiten rund ums Haus (Markt, Wasser, Kochen, Aufräumen, Ernten, Füttern …) und etwas anderes, zum Beispiel Neues lernen in der Bücherei. Ein Tipp führt direkt hin.
 
 **Arbeiten rund ums Haus** – sie hängen zusammen, und zu jeder gehört eine Aufgabe
 - *Füttern*: Beeren und Essen für hungrige Drachen

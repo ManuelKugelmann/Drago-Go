@@ -362,6 +362,7 @@ export async function openMarket({ friend, grade, list = null }) {
             stall.stop();
             live?.destroy();
             screen.remove();
+            if (dealt) emit('market:dealt');
             done({ dealt });
         }
         back.addEventListener('click', () => {

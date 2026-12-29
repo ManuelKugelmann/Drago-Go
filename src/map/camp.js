@@ -76,7 +76,7 @@ export function createCamp(bar, enter) {
         /** What a dragon in there needs, for screen readers; now and then it calls that itself (portal-call.js). */
         need(label) { need = label; name(); },
         lights(done) {
-            goals = `Ziele für heute: ${done.filter(Boolean).length} von ${done.length} geschafft`;
+            goals = `Heute geschafft: ${done.filter(Boolean).length} von ${done.length}`;
             name();
             element.querySelector('.lights')?.remove();
             const string = lights(done.length);

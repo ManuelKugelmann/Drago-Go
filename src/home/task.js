@@ -7,6 +7,7 @@ import { CATEGORIES } from '../data/dragons.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
+import { emit } from '../events.js';
 import { TALL, frameFor, isWide } from '../encounter/frame.js';
 import { TAIL, hangBubble, standLive } from '../encounter/lay.js';
 import { lightOf, weathered } from '../encounter/light.js';
@@ -23,12 +24,11 @@ import { inTurn } from '../tasks/chance.js';
 
 const TRIES_PER_TASK = 2;
 const RIGHT_SHOWN = 900; // ms the right answer is seen before the next task comes
-const CONTENT_LAMPS = 10; // ten tasks, and it is content
 const UNDER = 10; // px of the room under the name (.encounter-top) on which a bubble may lie
 
 /**
  * many: tasks in one run. onward: after a run the child may have another one. solved(), missed(): called for every right and every wrong answer; what solved gives back
- * (a promise of a line) the dragon says. content(): 0..1, how content the dragon is, for the lamps; without it there is a lamp for every task of the run.
+ * (a promise of a line) the dragon says. content(): 0..1, how content the dragon is, for what it says after a run.
  * only: tasks of one chapter (tasks/chapters.js). own(run): a task of the place itself after so many right answers, or null for one of the dragon's subject. hello, praise: other words than usual. scene, time, weather: the place (encounter/place.js) and what it is like there, instead of the dragon's own.
  * -> how many tasks were solved when the child goes: 0 when the sheet was put away before the first one
  */
@@ -71,13 +71,12 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         $('h2').textContent = friend.name;
         $('.encounter-category').textContent = signLine(CATEGORIES[friend.category]?.one ?? '', likes(friend.subject));
 
-        const lamps = content || many > 1 ? lights(content ? CONTENT_LAMPS : many) : null;
+        const lamps = many > 1 ? lights(many) : null; // one for every task of the run
         if (lamps) $('.encounter-stars').append(lamps.node); else $('.encounter-stars').remove();
         function showLamps() {
             if (!lamps) return;
-            const of = content ? CONTENT_LAMPS : many, halves = content ? Math.round(content() * of * 2) : run * 2, lit = Math.floor(halves / 2); // a wrong answer costs half a lamp
-            lamps.all(Array.from({ length: of }, (_, index) => (index < lit ? 'lit' : index < halves / 2 ? 'low' : '')));
-            $('.encounter-stars').setAttribute('aria-label', content ? TASK_TEXT.contentLabel(lit, of) : TASK_TEXT.runLabel(lit, of));
+            lamps.all(Array.from({ length: many }, (_, index) => (index < run ? 'lit' : '')));
+            $('.encounter-stars').setAttribute('aria-label', TASK_TEXT.runLabel(run, many));
         }
 
         const say = (text) => { $('.world-says').textContent = text; speak(live, text); };
@@ -113,7 +112,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
                 Promise.all([told, shown]).then(([line]) => { if (!gone) { showLamps(); follow(line); } });
                 return;
             }
-            Promise.resolve(missed?.()).then(showLamps, (error) => console.warn(error));
+            Promise.resolve(missed?.()).catch((error) => console.warn(error));
             misses += 1;
             if (misses < TRIES_PER_TASK) {
                 panel.again(input);
@@ -129,6 +128,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         /** After a right answer: the next task, or the end of the run. line: what it has to tell, that it has grown. */
         function follow(line) {
             if (run < many) { next(line || goalNews() || one(TASK_TEXT.next)); return; }
+            if (onward) emit('run:done');
             if (!onward) { close(); return; }
             panel.node.hidden = panel.question.hidden = true;
             more.hidden = false;
