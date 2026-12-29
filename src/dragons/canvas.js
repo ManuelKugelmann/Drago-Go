@@ -76,6 +76,8 @@ export function dragonStripSteps(dragon, size, options) {
  * options.look: where it looks. 'child': out of the picture at the child, with short glances aside; standing sideways a kind of data/dragonTurnedFaces.js turns its whole face there; { x, y }: at a thing, seen from its eyes
  * (x to the right, y down, -1..1; the eyes go first, the head follows, and it turns round for something far behind it); null: around by itself.
  * A finger on the screen comes before the child, but not before a thing.
+ * options.sights: [{ x, y }], what stands about, seen from its eyes as in `look`: what the child works with, another dragon, a fire. It glances there now and then and comes back to the child; nothing has to be told again.
+ * From behind it looks round at the child over its shoulder by itself, and while nothing is asked of it it shifts its weight, shakes its head, lets the end of its tail flick; with `lively` it also sniffs, preens and stretches (data/dragonIdles.js).
  * options.lively: standing about and content it plays by itself now and then ('play'), not while it talks, eats, walks or watches a finger.
  * options.mouth: 0 (shut) .. 1 (wide open), as often as a voice is measured; null: the mouth moves by itself again ('talk', eating, yawning).
  * options.sun: [right, up, towards the child], where the light of the place comes from; left out: from the upper left, as it is painted.

@@ -2,12 +2,13 @@
 // A board seen from above has no place for it: there it comes at the end of the round.
 import { mountDragon, tallOf } from '../dragons/canvas.js';
 import { fidelity } from '../fidelity.js';
-import { lookAt } from '../motion-steps.js';
+import { lookAt, sightsOf } from '../motion-steps.js';
 import { standOf } from './stand.js';
 import { boxOf, isSideways } from './zoom.js';
 
 const GAP = { full: 50, light: 120 }, SLOW = 2.6; // ms between two pictures of it: the game needs the device more; so many times as long where fruit flies
 const LOOK_REACH = 220, LOOK_MS = 1100; // px at which it looks fully at a thing, ms until it looks at the child again
+const WIDE = 1.5; // its picture, width by height
 const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
 /** overlay: the game (shell.js); stands: [{ on: selector (left out: the whole window), x, y, high, sideways: only so, or only upright (false), under: selector of what else hangs over it, slow: the game itself needs quick pictures }], the first that has room is taken; place: what the picture throws back on it. -> { come(), go(), live(): the dragon while it stands there, else null, watch(thing) } */
@@ -38,6 +39,7 @@ export function createCompany(overlay, friend, stands = [], place) {
         node.style.cssText = `left:${(spot.left - all.left + overlay.scrollLeft).toFixed(1)}px;top:${(spot.top - all.top + overlay.scrollTop).toFixed(1)}px;width:${spot.width.toFixed(1)}px`;
         if (spot.tip !== null) overlay.style.setProperty('--tail', `${(spot.tip - 6).toFixed(1)}px`);
         live ??= mountDragon(node, friend, { mood: 'happy', growth: friend.growth, gap: GAP[fidelity()] * (at.slow ? SLOW : 1), ground: true, look: 'child', place });
+        live.set({ sights: sightsOf({ ...spot, height: spot.width / WIDE }, [words, overlay.querySelector('.game-stage')].map(boxOf), LOOK_REACH) }); // what it says is asked there, and the child works here
     }
 
     return {

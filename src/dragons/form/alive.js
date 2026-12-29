@@ -1,0 +1,72 @@
+// What a dragon as a 3D form does by itself while it stands there: it turns the short way round and its head comes after, it looks over its shoulder, holds its head askew, and now and then
+// does something small (data/dragonIdles.js). Everything goes quickly to a place and rests there: what rests need not be painted anew. Pure: seconds and chance are handed in.
+import { ASKEW, GLANCES_SPARED, OVER } from '../../data/dragonGlances.js';
+import { IDLE_AFTER, IDLE_SPARED, IDLES } from '../../data/dragonIdles.js';
+import { lookOf, shoulderOf, wayRound } from './neck.js';
+
+const TURNS = 9; // radians a second: it turns round and does not jump
+const COMES_AFTER = 7, TIPS = 5; // per second: how fast its head makes up for a turn of its body, and goes askew
+const GIVES_UP = 0.35; // seconds in which it leaves off what it was doing, when something else begins
+
+const some = ([least, more], chance) => least + more * chance();
+const towards = (value, goal, by) => (value < goal ? Math.min(goal, value + by) : Math.max(goal, value - by));
+const smooth = (t) => t * t * (3 - 2 * t);
+
+export const createAlive = (chance) => ({ chance, heading: null, looked: null, carry: 0, over: 0, looks: false, overIn: 0.8 + chance(), to: 1, askew: 0, tips: 0, tipsIn: some(ASKEW.off, chance), small: null, last: null, smallIn: some(IDLE_AFTER, chance) });
+
+/** goal: where it is to stand (headingFor), spin: null, or where it is on its way round and round */
+export function stepHeading(alive, goal, dt, spin = null) {
+    if (alive.heading === null) alive.heading = goal;
+    else if (spin !== null) alive.heading = spin;
+    else alive.heading += Math.max(-TURNS * dt, Math.min(TURNS * dt, wayRound(alive.heading, goal)));
+}
+
+/** seen: from which side it is seen, stands: how, for lookOf (neck.js), shows: () => the gaze it shows just now. When the side changes, its head begins where it was. */
+export function stepCarry(alive, seen, stands, shows, dt) {
+    const { heading, looked } = alive;
+    alive.carry *= Math.exp(-COMES_AFTER * dt);
+    if (looked && looked.seen !== seen) { const gaze = shows(); alive.carry += lookOf({ ...looked.stands, gaze }, looked.heading) - lookOf({ ...stands, gaze }, heading); }
+    alive.looked = { seen, stands, heading };
+}
+
+/** behind: it is seen from there, child: it is there for the child, calls: it speaks to them or is glad, may: nothing else keeps it, side: which way it last looked, spared: the device has little to give */
+export function stepOver(alive, { behind, child, calls, may, side, spared }, dt) {
+    const times = child ? OVER.child : OVER.walks;
+    if (!behind || !may) { alive.looks = false; alive.overIn = Math.min(alive.overIn, times.off[0]); } else if (calls) { alive.looks = true; alive.overIn = times.on[0]; } else if ((alive.overIn -= dt) <= 0) {
+        alive.looks = !alive.looks;
+        alive.overIn = some(alive.looks ? times.on : times.off, alive.chance) * (spared && !alive.looks ? GLANCES_SPARED : 1);
+    }
+    if (alive.looks && !alive.over) alive.to = shoulderOf(alive.heading, side);
+    alive.over = towards(alive.over, alive.looks ? 1 : 0, dt / OVER.turns);
+}
+
+/** may: it stands or sits and nothing else keeps it, mood: its name */
+export function stepAskew(alive, { may, mood }, dt) {
+    if (!may) alive.tips = 0;
+    else if ((alive.tipsIn -= dt) <= 0) {
+        const much = ASKEW.moods[mood] ?? ASKEW.others;
+        alive.tips = alive.tips ? 0 : much * (0.6 + 0.4 * alive.chance()) * (alive.chance() < 0.5 ? -1 : 1);
+        alive.tipsIn = some(alive.tips ? ASKEW.on : ASKEW.off, alive.chance);
+    }
+    alive.askew += (alive.tips - alive.askew) * (1 - Math.exp(-TIPS * dt));
+}
+
+/** may: nothing else keeps it, lively: it has room and nobody waits for it, sits, spared: the device has little to give */
+export function stepSmall(alive, { may, lively, sits, spared }, dt) {
+    const { small } = alive;
+    if (small) {
+        small.at += dt / IDLES[small.name].seconds;
+        small.much = towards(small.much, may ? 1 : 0, dt / GIVES_UP);
+        if (small.at < 1 && small.much > 0) return;
+        alive.small = null;
+        alive.smallIn = some(IDLE_AFTER, alive.chance) * (spared ? IDLE_SPARED : 1);
+    }
+    if (!may) { alive.smallIn = Math.max(alive.smallIn, 1.5); return; }
+    if ((alive.smallIn -= dt) > 0) return;
+    const all = Object.keys(IDLES).filter((name) => name !== alive.last && (lively || !IDLES[name].far) && (!sits || IDLES[name].sits)), name = all[Math.floor(alive.chance() * all.length) % all.length];
+    alive.last = name;
+    alive.small = { name, at: 0, much: 1, to: Math.cos(alive.heading) < 0 ? -1 : 1 };
+}
+
+/** What of all that shows in a frame of motion.js. */
+export const aliveIn = ({ heading, carry, over, to, askew, small }) => ({ heading, carry, over: smooth(over), to, tilt: askew, small: small && { ...small } });
