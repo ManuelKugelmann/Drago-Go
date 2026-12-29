@@ -29,6 +29,7 @@ import { hazeOver } from '../kit/haze.js';
 import { createNearer } from '../kit/nearer.js';
 import { SCALES_ART } from '../kit/scales.js';
 import { hangUp } from '../kit/snowy.js';
+import { speaks } from '../kit/speaks.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
@@ -67,6 +68,7 @@ export async function openMarket({ friend, grade, list = null }) {
         screen.setAttribute('aria-labelledby', 'market-title');
         title.id = 'market-title';
         says.setAttribute('aria-live', 'polite');
+        speaks(says);
         header.append(title, back);
         asSignpost(back);
         const time = daytime(new Date().getHours()), sky = skyInside(), light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky);

@@ -85,7 +85,6 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 
 /* The dragon speaks; until it is there nothing is to be seen of that. */
 .encounter-bubble { padding: 12px 22px 14px; color: #3a2418; text-align: center; }
-.encounter-bubble .world-says { font-family: var(--lettering); }
 .encounter-bubble::after { left: calc(var(--tail, 60%) - 7px); }
 .encounter-bubble .world-says { margin: 0; }
 /* how many tasks are solved: paper lamps on a string. The bubble holds only what the dragon says */

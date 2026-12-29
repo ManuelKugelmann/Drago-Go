@@ -10,6 +10,7 @@ import { drawWritten, showSigns, writing } from '../encounter/written.js';
 import { howMany } from '../games/how-many.js';
 import { figureOf, helpOf } from '../kit/figure.js';
 import { seenOf } from '../kit/seen.js';
+import { speaks } from '../kit/speaks.js';
 import { fetchSome, isThere, pictureOf } from '../kit/task-picture.js';
 import { again as shake, arrive, hop, right as cheer } from '../motion.js';
 import { READ_MISSED, pause, toRead } from '../pause.js';
@@ -52,6 +53,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     question.setAttribute('role', 'status');
     node.append(question, row, write);
     node.hidden = true;
+    speaks(node);
     host.append(node);
     let at = null, locked = false, spot = null, written = null; // written: see tasks/entry.js
 

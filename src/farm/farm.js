@@ -21,6 +21,7 @@ import { createHand } from '../games/hand.js';
 import { earnStars } from '../garden/earn.js';
 import { createKeeper } from '../home/keeper.js';
 import { appear } from '../kit/appear.js';
+import { speaks } from '../kit/speaks.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { helper } from '../greeter.js';
 import { createLoop } from '../loop.js';
@@ -58,6 +59,7 @@ export async function openFarm({ friend, grade }) {
         title.id = 'farm-title';
         back.type = says.type = 'button';
         says.setAttribute('aria-live', 'polite');
+        speaks(says);
         header.append(title, back);
         asSignpost(back);
         const time = daytime(new Date().getHours()), sky = skyInside(), wet = sky.rain > 0, light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky);
