@@ -1,26 +1,12 @@
 // What lies behind the land: the garden's sky, its two rows of trees and its lawn with the wall, since the land lies behind the garden. They go along
-// more slowly than the land, the far ones most slowly; under the wall the garden's lawn goes on as grass. While much snow lies the trees are the
-// garden's winter ones. Where the pictures are missing: a sky of two colours and flat hills.
+// more slowly than the land, the far ones most slowly; under the wall the garden's lawn goes on as grass. Where the pictures are missing: a sky of
+// two colours and flat hills.
 import { artPath } from '../art.js';
 import { BEHIND, SKIES } from '../data/land.js';
-import { isWinter } from '../kit/winter.js';
 import { carried, drop, inLight, plain } from './tiles.js';
 
 const WAVES = [[[190, 26], [67, 9]], [[130, 20], [41, 7]]]; // of the hills without a picture: [px long, px high]
 const sheetOf = (wide, high) => Object.assign(document.createElement('canvas'), { width: wide, height: high });
-
-/** A picture as it stands in snow: its colours taken down, a cool white laid over it. white: 0..1, how much snow lies. */
-function snowy(image, white) {
-    const sheet = sheetOf(image.width, image.height), pen = sheet.getContext('2d'), { colour, veil, share } = BEHIND.snow;
-    pen.filter = `saturate(${1 - (1 - colour) * white})`;
-    pen.drawImage(image, 0, 0);
-    pen.filter = 'none';
-    pen.globalCompositeOperation = 'source-atop';
-    pen.globalAlpha = share * white;
-    pen.fillStyle = veil;
-    pen.fillRect(0, 0, sheet.width, sheet.height);
-    return sheet;
-}
 
 /** The light and dark of a tile in one colour ([r, g, b]), `strong` of it left: grass for a flat field. -> { sheet, pattern } */
 function grassOf(tile, colour, strong) {
@@ -41,27 +27,22 @@ function grassOf(tile, colour, strong) {
 }
 
 /**
- * time: 'day', 'dusk' or 'night'; light: [r, g, b] of the hour, the painted pictures are of the day; white: 0..1, how much snow lies, and snowLight: the light on it
- * and on pictures that are painted in snow, which stays cool in the evening; changed(): a picture has come. -> draw(pen, { wide, high, view, cell }); draw.drop(): the land is left
+ * time: 'day', 'dusk' or 'night'; light: [r, g, b] of the hour, the painted pictures are of the day; changed(): a picture has come.
+ * -> draw(pen, { wide, high, view, cell }); draw.drop(): the land is left
  */
-export function createBehind({ time, light, white, snowLight, changed }) {
-    const pictures = {}, cool = [...light.slice(0, 3).map((part, i) => part + (snowLight[i] - part) * white), light[3] ?? 0];
+export function createBehind({ time, light, changed }) {
+    const pictures = {};
     const lit = (hex) => `rgb(${[1, 3, 5].map((at, i) => Math.round(parseInt(hex.slice(at, at + 2), 16) * light[i])).join(' ')})`;
     let under = null, grass = null, blades = null, gone = false; // under: the colour at the lawn's lower edge: it goes on below it, as grass
-    const winter = isWinter({ white }), of = (name) => (winter && BEHIND[name].winter ? { ...BEHIND[name], ...BEHIND[name].winter } : BEHIND[name]);
-    const meadow = () => { if (under && blades && !grass) grass = grassOf(blades, under, BEHIND.lawn.grass[white ? 'snow' : 'strong']); };
+    const meadow = () => { if (under && blades && !grass) grass = grassOf(blades, under, BEHIND.lawn.grass.strong); };
     const tile = new Image();
     tile.onload = () => { if (gone) return; blades = tile; meadow(); changed(); };
     tile.src = artPath(BEHIND.lawn.grass.art);
     for (const name of ['sky', 'lawn', ...BEHIND.rows]) {
-        const image = new Image(), painted = Boolean(winter && BEHIND[name].winter); // painted in snow: only the light goes over it
+        const image = new Image();
         image.onload = () => {
             if (gone) return;
-            const snowed = white && name !== 'sky';
-            const pale = snowed && !painted ? snowy(image, white) : image;
-            const shine = painted ? snowLight : snowed ? cool : light;
-            pictures[name] = plain(shine) && pale === image ? image : inLight(pale, shine);
-            drop(pale);
+            pictures[name] = plain(light) ? image : inLight(image, light);
             if (name === 'lawn') { // its lowest row is one colour
                 const spot = sheetOf(1, 1).getContext('2d');
                 spot.drawImage(pictures.lawn, -(image.width >> 1), 2 - image.height);
@@ -70,7 +51,7 @@ export function createBehind({ time, light, white, snowLight, changed }) {
             }
             changed();
         };
-        image.src = artPath(of(name).art);
+        image.src = artPath(BEHIND[name].art);
     }
     /** A picture side by side over the whole width, its upper edge at `top`. */
     function along(pen, image, wide, shift, top, across, tall) {
@@ -104,7 +85,7 @@ export function createBehind({ time, light, white, snowLight, changed }) {
             along(pen, image, wide, shift, base - tall * cell, tall * cell * squeeze * image.width / image.height, tall * cell);
         });
         if (pictures.lawn && pictures[BEHIND.lawn.behind]) { // the lawn and its wall cover the feet of the trees, down to where the land begins
-            const { slow, tall, edge, over } = of('lawn'), image = pictures.lawn, top = baseOf(BEHIND[BEHIND.lawn.behind]) - (over + edge * tall) * cell;
+            const { slow, tall, edge, over } = BEHIND.lawn, image = pictures.lawn, top = baseOf(BEHIND[BEHIND.lawn.behind]) - (over + edge * tall) * cell;
             along(pen, image, wide, view.x * cell * slow, top, tall * cell * image.width / image.height, tall * cell);
             const below = top + tall * cell - 1, { wide: across, fades } = BEHIND.lawn.grass;
             if (below >= high) return;

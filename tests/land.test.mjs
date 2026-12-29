@@ -300,14 +300,6 @@ test('the land opens with the lawn in the middle; in a low window lower and asid
     assert.equal(narrow.x, -0, 'no room beside the signs: it is not pushed out of the window');
 });
 
-test('rain and snow end at the open sky: the first ground or wall of every column, down to the floor of an open pit', async () => {
-    const { skyline, skyPath } = await import('../src/land/skyline.js');
-    const solid = (x, y) => (x === 2 ? y >= 3 : x === 4 ? y >= -2 : y >= 0); // a pit at column 2, a wall at column 4
-    assert.deepEqual(skyline(solid, { left: 0, right: 5, top: -4, bottom: 5 }), [0, 0, 3, 0, -2, 0]);
-    assert.deepEqual(skyline(() => false, { left: 0, right: 1, top: -4, bottom: 5 }), [6, 6], 'open all the way down');
-    assert.equal(skyPath([0, 2], 10, (x, y) => [x * 10, y * 10 + 100], 300), 'polygon(0 0, 300px 0, 120px 120px, 110px 120px, 110px 100px, 100px 100px)');
-});
-
 test('stepping back and coming near: the place the land flies to comes straight to the middle of the window, and the land has its size at both ends', async () => {
     const { glideAt } = await import('../src/land/glide.js');
     const far = { x: 4, y: 2, near: 0.5 }, near = { x: 10, y: -1, near: 1 };
