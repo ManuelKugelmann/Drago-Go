@@ -32,9 +32,10 @@ export function grain(ctx, name, size, ready, light = 'soft-light') {
     ctx.restore();
 }
 
+const LAP = 1; // px: every piece of a board reaches so far under the next one; laid edge to edge between two pixels of the screen, what lies behind the board shows as a hairline
 /** A painted board (public/art/kit/) stretched over a box: its corners keep their shape. rim: px of the picture, wide: px it takes here. */
 export function boardOver(ctx, image, rim, wide, [x, y, w, h]) {
     const full = image.naturalWidth, tall = image.naturalHeight, across = [[0, rim, x, wide], [rim, full - 2 * rim, x + wide, w - 2 * wide], [full - rim, rim, x + w - wide, wide]];
     const down = [[0, rim, y, wide], [rim, tall - 2 * rim, y + wide, h - 2 * wide], [tall - rim, rim, y + h - wide, wide]];
-    for (const [sx, sw, dx, dw] of across) for (const [sy, sh, dy, dh] of down) ctx.drawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
+    across.forEach(([sx, sw, dx, dw], column) => down.forEach(([sy, sh, dy, dh], row) => ctx.drawImage(image, sx, sy, sw, sh, dx, dy, dw + (column < 2 ? LAP : 0), dh + (row < 2 ? LAP : 0))));
 }
