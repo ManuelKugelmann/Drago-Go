@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { project, windowCamera } from '../src/scene3d/maths.js';
 import { existsSync, readFileSync } from 'node:fs';
-import { HILLS, seasonOf } from '../src/data/hills.js';
+import { HILLS, seasonOf, seasonsAt } from '../src/data/hills.js';
+import { hillAt } from '../src/start/between.js';
 import { SURROUNDINGS } from '../src/data/surroundings.js';
 import { reliefMesh, unpackLayer } from '../src/scene3d/relief.js';
 import { EYE, distanceAt, shiftOf, tallOn, windowOn } from '../src/start/window.js';
@@ -75,4 +76,30 @@ test('every season has its months, what is listed is painted, and only the colou
         assert.equal(relief, HILLS.summer[hour].art);
         for (const layer of ['near', 'behind']) assert.ok(existsSync(new URL(`../public/art/deep/${art}-${layer}.webp`, import.meta.url)), `${art}-${layer}`);
     }
+});
+
+test('one season goes over into the next within two weeks, a little every day', () => {
+    assert.deepEqual(seasonsAt(2027, 0, 15), { from: 'winter', to: 'winter', share: 0 });
+    assert.deepEqual(seasonsAt(2027, 2, 1), { from: 'winter', to: 'spring', share: 0.5 });
+    assert.deepEqual(seasonsAt(2026, 11, 7), { from: 'autumn', to: 'winter', share: 0.5 + 6 / 14 });
+    const on = (day) => { const date = new Date(Date.UTC(2027, 0, day)); return seasonsAt(2027, date.getUTCMonth(), date.getUTCDate()); };
+    let before = on(1), turns = 0;
+    for (let day = 2; day <= 365; day++) {
+        const now = on(day), amount = ({ from, to, share }, season) => (from === season ? 1 - share : 0) + (to === season ? share : 0);
+        for (const season of Object.keys(HILLS)) assert.ok(Math.abs(amount(now, season) - amount(before, season)) < 0.08, `day ${day}: ${season}`);
+        if (now.share && !before.share) turns += 1;
+        before = now;
+    }
+    assert.equal(turns, 4);
+});
+
+test('the hill goes over from hour to hour and from season to season, never with more than two paintings', () => {
+    const winter = { from: 'winter', to: 'winter', share: 0 }, spring = { from: 'winter', to: 'spring', share: 0.25 };
+    for (const [dark, hour] of [[0, 'day'], [1, 'dusk'], [2, 'night']]) assert.deepEqual(hillAt(dark, winter), { ...HILLS.winter[hour], arts: [HILLS.winter[hour].art], part: 0 });
+    const evening = hillAt(0.25, winter);
+    assert.deepEqual([evening.arts, evening.part, evening.art], [['start-winter', 'start-winter-dusk'], 0.25, 'start-winter']);
+    assert.ok(evening.light < 1 && evening.light > HILLS.winter.dusk.light && evening.dragon.length === 3);
+    assert.deepEqual([hillAt(0, spring).arts, hillAt(0, spring).part], [['start-winter', 'start-spring'], 0.25]);
+    assert.deepEqual(hillAt(1.5, spring).arts, ['start-winter-dusk', 'start-winter-night'], 'in the evening it is the nearer season');
+    assert.deepEqual(hillAt(1.5, spring, true), { ...HILLS.winter.night, arts: ['start-winter-night'], part: 0 }, 'a slow phone shows one of them');
 });

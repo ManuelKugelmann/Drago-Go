@@ -72,12 +72,14 @@ const three = (name) => [name, `${name}-2`, `${name}-3`]; // a bush alone, with 
 // so that two of a kind in one window differ (src/adventure/builds.js); every state has as many.
 // `power`: the spots for one kind of dragon, by that kind; a state without a picture is drawn in code
 // (the glint on the water before the ice floe, the puddle after the ice block).
+export const VOID_ART = ['hatch/mist-1', 'hatch/mist-2', 'hatch/mist-3']; // the veils of the void, the same that lie round an egg that is cold; things.js lays them over a dark ground
+
 export const THING_ART = {
     chest: { open: ['adventure/chest-open', 'adventure/chest-iron-open'], closed: ['adventure/chest-closed', 'adventure/chest-iron-closed'] },
     gate: { open: 'adventure/gate-open', closed: 'adventure/gate-closed' },
     secret: { open: 'adventure/secret-bed', closed: 'adventure/secret-crystal' },
     shrine: { closed: 'adventure/shrine' },
-    funkel: { closed: 'adventure/funkel' }, // the small star on it (adventure/funkel.js)
+    funkel: { closed: 'adventure/funkel' }, // the small ember flame on it (adventure/funkel.js)
     bridge: { closed: 'adventure/bridge' },
     bush: { open: three('adventure/berry-bush-empty'), closed: three('adventure/berry-bush') }, // the map's own bush, in the tone of the places
     boulder: { closed: 'adventure/boulder' },

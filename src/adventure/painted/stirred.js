@@ -4,8 +4,8 @@ import { picturesOf } from '../../ambient/deep.js';
 import { STIR, lastsFor, stirAt } from './stir.js';
 
 // A picture of stir.js that is one of src/ambient/kinds.js under another name: a leaf that is seen before dark wood, a sparkle with four rays, a mote of
-// light; as: all in one colour, a body and no light (a grain of sand: pale before rock, darker before pale sand).
-const LOOKS = { veil: { soft: '236 246 255', faint: 1 / 3 }, leaf: { kind: 'leaf', tint: '#a9bf5e' }, glint: { kind: 'star' }, mote: { kind: 'spark', tint: '#fff2cf' }, grain: { kind: 'flake', as: '#f0d9a8', onBright: '#b58444' } };
+// light, an ember in the tones of Funkel, painted and not added as light, which would be yellow over a meadow; as: all in one colour, a body and no light (a grain of sand: pale before rock, darker before pale sand).
+const LOOKS = { veil: { soft: '236 246 255', faint: 1 / 3 }, leaf: { kind: 'leaf', tint: '#a9bf5e' }, glint: { kind: 'star' }, mote: { kind: 'spark', tint: '#fff2cf' }, ember: { kind: 'spark', tint: '#f07a26', painted: true }, grain: { kind: 'flake', as: '#f0d9a8', onBright: '#b58444' } };
 // veil: a soft pale round without a middle, drawn here, at a third of the strength.
 const SHADE = '#7b9cc9'; // what shines adds nothing to snow or pale sand: there it is drawn in the blue of a shadow instead
 
@@ -37,7 +37,7 @@ export function createStirs(stage) {
     function pictureOf(picture, bright) {
         const key = `${picture}${bright ? ' on bright' : ''}`;
         if (!pictures.has(key)) {
-            const look = LOOKS[picture] ?? { kind: picture }, { shines, cells } = look.soft ? { shines: true, cells: [softRound(look.soft, look.faint)] } : picturesOf(look), colour = (bright && look.onBright) || look.as || (bright && shines ? SHADE : null);
+            const look = LOOKS[picture] ?? { kind: picture }, { shines, cells } = look.soft ? { shines: true, cells: [softRound(look.soft, look.faint)] } : { ...picturesOf(look), ...(look.painted && { shines: false }) }, colour = (bright && look.onBright) || look.as || (bright && shines ? SHADE : null);
             pictures.set(key, colour ? { shines: false, cells: cells.map((cell) => inColour(cell, colour)) } : { shines, cells });
         }
         return pictures.get(key);
