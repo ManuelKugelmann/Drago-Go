@@ -16,7 +16,7 @@ const READ = 1600; // ms to read the worked-out values of a right answer before 
 const TILT = 9; // degrees
 const LONG = 6; // characters of a sum that still fit on a stone in large writing
 
-export const options = { stands: [{ on: '.compare', x: 0.17, y: 0.556, high: 168, sideways: false }, { x: 0.25, y: 0.8, high: 220, sideways: true }] };
+export const options = { stands: [{ on: '.compare', x: 0.17, y: 0.556, high: 168, part: 0.215, sideways: false }, { x: 0.25, y: 0.8, high: 220, sideways: true }] };
 
 export function start(stage, { friend, grade, random, say, watch = () => {}, finish, teach }) {
     const pairs = newRound({ grade, random, closed: closed() }), counts = everySecond();

@@ -11,7 +11,7 @@ const LOOK_MS = 1100; // ms until it looks at the child again
 const WIDE = 1.5; // its picture, width by height
 const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
-/** overlay: the game (shell.js); stands: [{ on: selector (left out: the whole window), x, y, high, sideways: only so, or only upright (false), under: selector of what else hangs over it, slow: the game itself needs quick pictures }], the first that has room is taken; place: what the picture throws back on it. -> { come(), go(), live(): the dragon while it stands there, else null, watch(thing) } */
+/** overlay: the game (shell.js); stands: [{ on: selector (left out: the whole window), x, y, high, part (stand.js), sideways: only so, or only upright (false), under: selector of what else hangs over it, slow: the game itself needs quick pictures }], the first that has room is taken; place: what the picture throws back on it. -> { come(), go(), live(): the dragon while it stands there, else null, watch(thing) } */
 export function createCompany(overlay, friend, stands = [], place) {
     const node = overlay.querySelector('.game-dragon'), words = overlay.querySelector('.game-say');
     let live = null, looking = 0, here = false;

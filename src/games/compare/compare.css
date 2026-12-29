@@ -11,6 +11,7 @@
 }
 @container game (max-aspect-ratio: 1) { .compare-table { width: calc(100 * var(--vw)); } } /* in the middle there: no wider than the window */
 @container game (max-height: 500px) { .compare-table { --under: max(8px, env(safe-area-inset-bottom)); } } /* less padding there (shell.css) */
+@container game (max-aspect-ratio: 1) { .compare-scene { width: min(100cqw, 61cqh); } } /* the beam stays below the face of the dragon that stands behind the scales */
 .compare-goods { display: none; }
 .game-hour :is(.compare-table, .compare-goods) { filter: brightness(0.78) saturate(0.85); } /* by evening and by night the lamps light what lies near */
 
