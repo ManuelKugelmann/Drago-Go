@@ -1,5 +1,5 @@
 // The sheet of parchment every page of the book is written on, in its binding, and how the lamp lights it.
-import { daytime } from '../../map/life.js';
+import { timeNow } from '../../sunset.js';
 import { drawParchment } from './draw.js';
 
 const SKIN = 1, LAMP = { dusk: 'brightness(0.88) sepia(0.12)', night: 'brightness(0.66) sepia(0.16)' }; // SKIN: pixels for each px, it is soft
@@ -28,4 +28,4 @@ export function layParchment(canvas, width, height) {
 }
 
 /** Lights everything in a node that takes `--leaf-light`. */
-export const lampLight = (node) => node.style.setProperty('--leaf-light', LAMP[daytime(new Date().getHours())] ?? 'none');
+export const lampLight = (node) => node.style.setProperty('--leaf-light', LAMP[timeNow()] ?? 'none');

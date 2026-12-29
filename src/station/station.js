@@ -20,7 +20,7 @@ import { gripPicture } from '../kit/grip.js';
 import { createNearer } from '../kit/nearer.js';
 import { speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
-import { daytime } from '../map/life.js';
+import { timeNow } from '../sunset.js';
 import { arrive } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
 import { dayOf } from '../quests/rules.js';
@@ -49,7 +49,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         header.append(title, back);
         speaks(says);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), light = LIGHTS[time];
+        const time = timeNow(), light = LIGHTS[time];
         lightSigns(screen, time);
         hangLights(screen, { place: light.place, dragon: light.dragon, things: light.things });
         screen.dataset.time = time;

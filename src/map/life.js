@@ -2,22 +2,16 @@
 // the canvas is away and wakes nobody. Who flies over the land belongs to the 3D scene (view/solid/fliers.js).
 import { topScreenLately } from '../back.js';
 import { createLoop } from '../loop.js';
+import { timeNow } from '../sunset.js';
 import { drawDownpour } from './downpour.js';
 import { FAIR } from './weather.js';
 
 /** Snow is drawn about 30 times a second: the browser puts the whole page together anew for every picture of this layer. Rain falls too fast for that. */
 const GAP = 30;
 
-/** 'day' | 'dusk' | 'night' for an hour of the day (0–23). Pure. */
-export function daytime(hour) {
-    if (hour >= 7 && hour < 18) return 'day';
-    if ((hour >= 18 && hour < 21) || (hour >= 5 && hour < 7)) return 'dusk';
-    return 'night';
-}
-
 /** container: the map screen. -> { weather(how it looks, weather.js) }. With "reduce motion" set nothing falls; the time of day is told in any case. */
 export function startLife(container) {
-    const tellTime = () => { container.dataset.daytime = daytime(new Date().getHours()); }; // it gets dark while the child is out
+    const tellTime = () => { container.dataset.daytime = timeNow(); }; // it gets dark while the child is out
     tellTime();
     setInterval(tellTime, 60_000);
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { weather() {} };

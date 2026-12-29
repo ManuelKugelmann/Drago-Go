@@ -7,7 +7,7 @@ import { SCENES } from '../data/scenes.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { speaks } from '../kit/speaks.js';
-import { daytime } from '../map/life.js';
+import { timeNow } from '../sunset.js';
 import { element } from './element.js';
 import { createFlier } from './flier.js';
 import { createHide, groundOf } from './hide.js';
@@ -62,7 +62,7 @@ export function createScene(page, onDragon) {
         if (hung === layers[0]) return;
         hung = layers[0];
         if (shade) root.style.setProperty('--shade', shade); else root.style.removeProperty('--shade');
-        root.classList.toggle('book-pale', Boolean(pale) && daytime(new Date().getHours()) !== 'night'); // how the names are written (book.css)
+        root.classList.toggle('book-pale', Boolean(pale) && timeNow() !== 'night'); // how the names are written (book.css)
         picture.style.setProperty('--art', layers.map(artUrl).join(', '));
         painted = page.entries.every(({ known }) => known) ? null : groundOf(layers.at(-1));
     }

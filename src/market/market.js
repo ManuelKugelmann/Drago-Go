@@ -28,7 +28,7 @@ import { createNearer } from '../kit/nearer.js';
 import { SCALES_ART } from '../kit/scales.js';
 import { speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
-import { daytime } from '../map/life.js';
+import { timeNow } from '../sunset.js';
 import { hangLights } from '../parallax/light.js';
 import { gather } from '../motion.js';
 import { READ_MISSED, READ_RIGHT, pause } from '../pause.js';
@@ -66,7 +66,7 @@ export async function openMarket({ friend, grade, list = null }) {
         speaks(says);
         header.append(title, back);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), light = LIGHTS[time];
+        const time = timeNow(), light = LIGHTS[time];
         lightSigns(screen, time);
         hangLights(screen, { place: light.place, dragon: light.dragon, things: light.things });
 

@@ -22,7 +22,7 @@ import { sightsOf } from '../motion-steps.js';
 import { standOf } from '../dragons/extents.js';
 import { speak } from '../dragons/speech.js';
 import { emit } from '../events.js';
-import { daytime } from '../map/life.js';
+import { timeNow } from '../sunset.js';
 import { FAIR } from '../map/weather.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { sayGameMissing } from '../games/missing.js';
@@ -70,7 +70,7 @@ const one = (list) => list[Math.floor(Math.random() * list.length)];
  * dragon's own home is shown.
  * treat: what the child has thrown it from the map ('berry' or an id of data/foods.js): it comes at once and eats. time, weather: as they are on the map.
  */
-export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, treat = null, time = daytime(new Date().getHours()), weather = FAIR } = {}) {
+export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, treat = null, time = timeNow(), weather = FAIR } = {}) {
     loadThings(); // the wishes come a little later: their pictures are there by then
     const [grade, cameraWanted, basket] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD)]);
     const { id, vaulted } = [FORCED_PLACE, scene].map(placeOf).find((each) => SCENES[each.id]) ?? { id: 'meadow' };

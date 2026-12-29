@@ -13,7 +13,7 @@ import { appear } from '../kit/appear.js';
 import { gripPicture } from '../kit/grip.js';
 import { createNearer } from '../kit/nearer.js';
 import { speaks } from '../kit/speaks.js';
-import { daytime } from '../map/life.js';
+import { timeNow } from '../sunset.js';
 import { arrive } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
 import { headingOf } from '../scene3d/facing.js';
@@ -36,7 +36,7 @@ export function openWays({ friend, travel }) {
         header.append(title, back);
         speaks(says);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), light = LIGHTS[time];
+        const time = timeNow(), light = LIGHTS[time];
         lightSigns(screen, time);
         hangLights(screen, { place: light.place, dragon: light.dragon });
 

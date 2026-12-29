@@ -47,7 +47,8 @@ import { awayNow, cameBack } from '../care/exploring.js';
 import { EVENING } from '../data/evening.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { exploreLine } from '../data/explore.js';
-import { daytime, startLife } from './life.js';
+import { startLife } from './life.js';
+import { timeNow } from '../sunset.js';
 import { TEST_START, watchLocation } from './location.js';
 import { createDoors } from './enter-doors.js';
 import { createFinds } from './find-places.js';
@@ -465,7 +466,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         // Without a map (no network) the dragons still come; their place cannot be checked then.
         if (spot === null) return mapMissing ? { species: pickSpecies(spawn.roll, undefined, kindsHere()), lat: spawn.lat, lon: spawn.lon } : null;
         const kind = followsTerrain(spawn.seed) ? homeOf(spawn)?.lives ?? categoryFromTerrain(spot.under) : null;
-        const sky = skyDragon(spawn, { time: daytime(new Date().getHours()), weather: skyNow, free: !kind && !land.vault, rise: view.rise(spawn.lat, spawn.lon) });
+        const sky = skyDragon(spawn, { time: timeNow(), weather: skyNow, free: !kind && !land.vault, rise: view.rise(spawn.lat, spawn.lon) });
         const species = known?.species ?? (sky ? SPECIES.find(({ id }) => id === sky) : pickSpecies(spawn.roll, kind, kindsHere()));
         const home = spot.lat === undefined ? false : { species, lat: spot.lat, lon: spot.lon };
         resolved.set(spawn.id, home);

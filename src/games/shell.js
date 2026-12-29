@@ -30,7 +30,7 @@
 // Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
 import { LEG } from '../data/legs.js';
 import { SCENES } from '../data/scenes.js';
-import { daytime } from '../map/life.js';
+import { timeNow } from '../sunset.js';
 import { hourOf, hourOnDragon, lightGame, placeOfGame } from './hour.js';
 import { snowLies } from './in-snow.js';
 import { hangPainting } from './place.js';
@@ -65,7 +65,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         frame.dataset.game = game.id; // how much of it are tasks (src/between.js)
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
         const art = (options.homeLand && SCENES[friend.category]?.art) || game.art;
-        const time = daytime(new Date().getHours()), white = snowLies({ ...game, art });
+        const time = timeNow(), white = snowLies({ ...game, art });
         const around = placeOfGame({ ...game, art }, time), onDragon = hourOnDragon({ ...game, art, white }, time); // the colours the picture throws back on the dragons before it, and the light of the hour on them
         lightGame(overlay, { ...game, art, white }, time);
         frame.setAttribute('role', 'dialog');

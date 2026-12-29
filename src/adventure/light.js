@@ -4,7 +4,7 @@ import { ADVENTURE_LIGHTS, LIGHTS, NIGHTS } from '../data/light.js';
 
 const COARSE = 8; // CSS px to one of its points: light has no edges
 
-/** time: of daytime() in map/life.js. -> { dark, pool }, or null where it is full day. Pure. */
+/** time: of timeNow() in sunset.js. -> { dark, pool }, or null where it is full day. Pure. */
 export const lightOf = (theme, time) => ADVENTURE_LIGHTS[theme === 'cave' ? 'cave' : theme === 'snow' && time === 'dusk' ? 'snowDusk' : time] ?? null;
 
 /** Where a task of a level is asked and at which hour (home/task.js): in the painted place that looks like it. A cave has no hour, its light is always the same. Pure. */
