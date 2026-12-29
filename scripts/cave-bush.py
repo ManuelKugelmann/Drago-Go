@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 ART = Path(__file__).resolve().parent.parent / 'public' / 'art' / 'adventure'
-GLOW = np.float32([0.42, 0.93, 0.86])  # the light in the berries, as in the crystals of the caves
+GLOW = np.float32([0.56, 0.89, 0.84])  # the light in the berries, as in the crystals of the caves
 
 
 def to_lab(rgb): return cv2.cvtColor(np.clip(rgb, 0, 1).astype(np.float32), cv2.COLOR_RGB2LAB)
@@ -21,11 +21,11 @@ def read(name):
 
 
 def shade(rgb):
-    """Leaves in little light: darker, less yellow, the lit ones still well apart from the deep ones."""
+    """Leaves in little light: darker, the lit ones still well apart from the deep ones, in the dull green of the moss on the ground there (a -10, b 15 in Lab)."""
     lab = to_lab(rgb); light = lab[..., 0]
     lab[..., 0] = 1 + 56 * (light / 78) ** 1.35
-    lab[..., 1] = lab[..., 1] * 0.82 - 3
-    lab[..., 2] = lab[..., 2] * 0.55 - 2
+    lab[..., 1] = lab[..., 1] * 0.45 - 2
+    lab[..., 2] = lab[..., 2] * 0.56
     return np.clip(to_rgb(lab), 0, 1)
 
 
@@ -44,6 +44,6 @@ for form in ('', '-2', '-3'):
     berry = soft(cv2.morphologyEx(berry, cv2.MORPH_CLOSE, np.ones((3, 3), np.float32)), 0.5)
     lit = to_lab(full)[..., 0:1] / 100  # its own round form: bright at the upper left, deep below
     fruit = np.clip(GLOW * (0.34 + 1.35 * lit) + np.clip(lit - 0.45, 0, 1) * 1.4, 0, 1)
-    halo = np.clip(soft(berry, 4) * 1.2, 0, 1)[..., None] * 0.34  # light on the leaves round it
+    halo = np.clip(soft(berry, 3) * 1.2, 0, 1)[..., None] * 0.2  # light on the leaves round it
     around = leaves + (1 - leaves) * halo * GLOW * (0.35 + leaves)
     save(around * (1 - berry[..., None]) + fruit * berry[..., None], np.maximum(seen, bare_seen), f'cave-bush{form}')

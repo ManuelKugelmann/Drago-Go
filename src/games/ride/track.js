@@ -12,6 +12,7 @@ const SLOT_MIN = 230, SLOT_MAX = 360;
 const SAFE_START = 2500, SAFE_CHASM = 4000; // no rocks / chasms before these
 const GOOD_SHARE = 0.46; // more than half of the numbers are wrong, so collecting everything never wins
 const END_CLEAR = 500; // nothing new this close to the finish
+export const FIRST_SLOT = 500; // where the first numbers lie, units from the start
 const CLIMB_NUMBERS = 0.7, CLIMB_GOOD = 0.45; // of the places on a climb hold a number, the others coins; and so many of those numbers are right
 // Behind a top the dragon flies: two numbers hang one over the other there, so high, so far behind the top, at so many of the
 // places; and so far before them the way is clear.
@@ -69,7 +70,7 @@ export const atFork = (track, x) => track.splits.some((s) => x > s.a - s.lead &&
 
 /** `spacing` (1 = normal) pulls the numbers closer together for a slower ride. */
 export function createTrack({ row, random, length, spacing = 1 }) {
-    const track = { row, random, length, spacing, hill: createHill(random), splits: [], chasms: [], ents: [], nextSlot: 500, forksDone: false };
+    const track = { row, random, length, spacing, hill: createHill(random), splits: [], chasms: [], ents: [], nextSlot: FIRST_SLOT, forksDone: false };
     track.ents.push({ type: 'finish', x: length, lane: 0 });
     return track;
 }

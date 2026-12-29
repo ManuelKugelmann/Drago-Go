@@ -28,8 +28,6 @@ import { sayGameMissing } from '../games/missing.js';
 import { earnStars } from '../garden/earn.js';
 import { appear, drawn } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
-import { gripPicture } from '../kit/grip.js';
-import { createNearer } from '../kit/nearer.js';
 import { groundSigns } from '../kit/grounded.js';
 import { lights } from '../kit/lights.js';
 import { asSignpost } from '../signpost.js';
@@ -42,6 +40,7 @@ import { TALL, frameFor, isWide } from './frame.js';
 import { TAIL, floorOf, hangBubble, standLive } from './lay.js';
 import { letFall } from './falling.js';
 import { lightOf, weathered } from './light.js';
+import { nearPlace } from './near.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 import { begin, next } from './roam.js';
 import { placeOf } from './place.js';
@@ -58,7 +57,6 @@ const PEEK_EVERY_MS = 4600; // a hidden dragon stretches and looks about
 const MOVES = { hello: 'wave', found: 'happy', played: 'play' }; // what it does with its body when it says that
 const FOUND_BY_ITSELF_MS = 14000; // a dragon that nobody finds comes by itself
 const VEIL = 16; // px of the dark veil under the name on which a bubble may lie
-const GLANCE_REACH = 220; // px from its eyes at which it looks fully at a thing it wishes for
 const FORCED_PLACE = new URLSearchParams(location.search).get('place'); // ?place=meadow: every meeting there, for a look; hollow-meadow: in the hollow world
 
 const one = (list) => list[Math.floor(Math.random() * list.length)];
@@ -106,13 +104,9 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         sheet.append(panel.node);
         const dry = letFall($('.encounter-picture'), weather, () => playing || document.hidden);
         const holder = $('.encounter-picture'), tap = $('.encounter-tap'), bubble = $('.encounter-bubble'), row = $('.world-wishes');
-        // The place comes nearer with two fingers or the wheel, and one finger then moves it about; all that stands in it goes along (kit/nearer.js).
-        const near = createNearer(place, $('.encounter-stage'), holder, tap, row);
-        sheet.prepend(near.node);
+        // The place comes nearer by hand (near.js), but only while nothing is asked of the child.
+        const near = nearPlace(sheet, [place, $('.encounter-stage'), holder, tap, row], bubble, () => !busy && !asking && !playing && !closed && !joined && !state?.peeps && !withCamera());
         let sized = [0, 0];
-        // The bubble stays where it is on the page, so it is away while the place is seen from near: its tail would point at nothing. It is back with the whole place.
-        const looked = () => { bubble.style.visibility = near.on() ? 'hidden' : ''; };
-        const whole = () => { near.rest(); looked(); };
         bubble.append(panel.question);
         panel.question.hidden = true;
 
@@ -126,7 +120,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         function measure() {
             const width = sheet.clientWidth, height = sheet.clientHeight;
             if (!width || !height) return;
-            if (width !== sized[0] || height !== sized[1]) { sized = [width, height]; whole(); } // another window: the place as it lies at rest
+            if (width !== sized[0] || height !== sized[1]) { sized = [width, height]; near.whole(); } // another window: the place as it lies at rest
             const box = asking ? { width: width - panel.node.offsetLeft, height: panel.node.offsetHeight } : null;
             speech = asking ? Math.max(speech, bubble.offsetHeight + TAIL) : 0;
             frame = frameFor({ width, height, panel: box, speech, top: named() });
@@ -158,7 +152,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             stage?.lay(row.children);
             // what it wishes for lies about it: now and then it glances there (dragons/canvas.js: options.sights)
             const wished = [...row.children].map((thing) => ({ left: row.offsetLeft + thing.offsetLeft, top: row.offsetTop + thing.offsetTop, width: thing.offsetWidth, height: thing.offsetHeight }));
-            live?.set({ sights: sightsOf({ left: x - wide / 2, top: y - height, width: wide, height }, wished, GLANCE_REACH) });
+            live?.set({ sights: sightsOf({ left: x - wide / 2, top: y - height, width: wide, height }, wished) });
             tap.style.cssText = `left:${x - wide / 2}px;top:${y - high}px;width:${wide}px;height:${high}px`;
         }
         const sizes = new ResizeObserver(measure);
@@ -167,7 +161,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
 
         // told: these are not the dragon's own words, so its mouth stays shut
         function say(text, { told = false } = {}) {
-            whole(); // its words are read with the whole place in sight
+            near.whole(); // its words are read with the whole place in sight
             $('.world-says').textContent = text;
             bubble.classList.remove('pop');
             void bubble.offsetWidth; // restart the animation
@@ -209,7 +203,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             clearTimeout(waiting);
             clearInterval(peeking);
             busy = true;
-            whole(); // where something happens the whole place is seen
+            near.whole(); // where something happens the whole place is seen
             if (key && state.peeps) say(line(key), { told: true });
             sheet.classList.toggle('encounter-peeping', state.peeps);
             sheet.classList.add('encounter-moving');
@@ -233,21 +227,6 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         }
         const found = () => { if (!busy && state.peeps) follow(next(state, 'found')); };
         tap.addEventListener('click', () => { if (state?.peeps) found(); }); // else it feels the finger itself: live.feel()
-        // Looking round: only while nothing is asked of the child. At rest one finger is what it was (it strokes the dragon, taps a wish, leans the view):
-        // only two fingers, the wheel or a key bring the place nearer. Once it is near, one finger moves it about, wherever it lies.
-        const fingers = new Set();
-        sheet.addEventListener('pointerdown', (event) => fingers.add(event.pointerId), true);
-        for (const end of ['pointerup', 'pointercancel']) sheet.addEventListener(end, (event) => fingers.delete(event.pointerId), true);
-        const letGrip = gripPicture(near.node, {
-            may: () => (near.on() || fingers.size !== 1) && !busy && !asking && !playing && !closed && !joined && !state?.peeps && !withCamera(),
-            move(from, to, times) { near.move(from, to, times); looked(); },
-        });
-        /** A point of the place as it lies at rest -> where it is in the window just now. */
-        const seenAt = ({ x, y, height }) => {
-            if (!near.on()) return { x, y, height };
-            const box = near.inside.getBoundingClientRect(), all = sheet.getBoundingClientRect(), by = box.width / (sheet.clientWidth || box.width);
-            return { x: box.left - all.left + x * by, y: box.top - all.top + y * by, height: height * by };
-        };
         // No depth (any longer), or the camera picture is the place: it stands with the child.
         function still() {
             if (!state) return;
@@ -333,7 +312,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         async function play(id) {
             game = gamesFor(dragon, grade).find((each) => each.id === id) ?? game; // the one it wishes for, or what the child proposes
             busy = playing = true; // the game covers the place
-            whole();
+            near.whole();
             const { won, missing } = await playGame(game.id, { friend: dragon, grade });
             busy = playing = false;
             if (missing) sayGameMissing();
@@ -361,13 +340,13 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
 
         // ---------- coming and going ----------
 
-        const camera = cameraSwitch({ button: $('.encounter-camera'), place, wanted: cameraWanted, say: (text) => say(text, { told: true }), changed: (on) => { if (on) { whole(); still(); } } });
+        const camera = cameraSwitch({ button: $('.encounter-camera'), place, wanted: cameraWanted, say: (text) => say(text, { told: true }), changed: (on) => { if (on) { near.whole(); still(); } } });
         function close() {
             closed = true;
             clearTimeout(waiting);
             clearInterval(peeking);
             sizes.disconnect();
-            letGrip();
+            near.leave();
             dry();
             camera.leave();
             panel.leave();
@@ -391,7 +370,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             return rest; // for so many ms the place wants no new picture
         } });
         measure();
-        live.feel(tap, () => seenAt(standing()), { quiet: () => busy || asking || closed || !!state?.peeps });
+        live.feel(tap, () => near.seenAt(standing()), { quiet: () => busy || asking || closed || !!state?.peeps });
         for (const each of [sheet, bubble, row, panel.node]) sizes.observe(each);
         camera.start();
 
