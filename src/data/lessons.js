@@ -93,7 +93,7 @@ export const LESSONS = {
     // Italian
     italianTopic: ['Wörter merkst du dir besser in Gruppen: cane, gatto, cavallo sind Tiere.'],
     italianColourDay: ['Fast alle Tage enden auf -dì: lunedì, martedì, mercoledì, giovedì, venerdì. Dann kommen sabato und domenica.'],
-    italianNumber: ['Zähl laut mit: uno, due, tre, quattro, cinque, sei, sette, otto, nove, dieci.'],
+    italianNumber: ['Zähl laut mit: uno, due, tre, quattro, cinque, sei, sette, otto, nove, dieci.', 'Erst die Zehner, dann die Einer: ventidue ist 22. Vor uno und otto fällt ein Buchstabe weg: ventuno, ventotto.'],
     italianPhrase: ['Lern ganze Sätze. Guten Tag heißt buongiorno, danke heißt grazie, bitte heißt prego oder per favore.'],
     italianArticle: ['Wörter auf -o haben meistens il, Wörter auf -a meistens la. Vor einem Vokal steht l’: l’amico.', 'Vor z und vor s mit noch einem Mitlaut steht lo: lo zaino, lo studente.'],
     italianPlural: ['Aus -o wird -i, aus -a wird -e: il libro, i libri. la casa, le case.', 'Wörter auf -e bekommen -i: il cane, i cani.'],

@@ -6,6 +6,8 @@ const gap = (from, rows) => split(rows).map(([text, ...forms]) => ({ from, text,
 // { rule: rows }: which rule explains them (data/tasks/rules.js)
 const byRule = (lists, read) => Object.entries(lists).flatMap(([rule, rows]) => read(rows).map((row) => ({ ...row, rule })));
 const pickByRule = (from, lists) => byRule(lists, pick).map((row) => ({ from, ...row })), gapByRule = (from, lists) => byRule(lists, (rows) => gap(from, rows));
+// { 5: rows }: from which grade on
+const pickFrom = (lists) => Object.entries(lists).flatMap(([from, rows]) => pick(rows).map((row) => ({ from: Number(from), ...row })));
 // also: groups that are right for a word, too; never dealt as wrong ones
 const topic = (group, words, also = {}) => words.split(' ').map((text) => ({ text, group, ...(also[text] ? { also: also[text] } : {}) }));
 
@@ -23,9 +25,51 @@ export const TOPIC_WORDS = [
 
 export const COLOURS_DAYS = pick('rot/rosso/rosa/giallo|blau/blu/verde/nero|grün/verde/blu/grigio|gelb/giallo/verde/arancione|schwarz/nero/bianco/grigio|weiß/bianco/nero/rosa|braun/marrone/arancione/rosso|rosa/rosa/rosso/viola|lila/viola/rosa/blu|grau/grigio/nero/marrone|orange/arancione/giallo/marrone|Montag/lunedì/martedì/domenica|Dienstag/martedì/mercoledì/lunedì|Mittwoch/mercoledì/martedì/giovedì|Donnerstag/giovedì/venerdì/martedì|Freitag/venerdì/giovedì/sabato|Samstag/sabato/domenica/venerdì|Sonntag/domenica/sabato/lunedì|Frühling/primavera/estate/autunno|Sommer/estate/inverno/primavera|Herbst/autunno/inverno/estate|Winter/inverno/autunno/primavera');
 
-export const NUMBER_WORDS = pick('uno/1/7/11|due/2/12/10|tre/3/13/6|quattro/4/14/40|cinque/5/15/50|sei/6/7/16|sette/7/6/17|otto/8/18/9|nove/9/19/8|dieci/10/2/12|undici/11/1/12|dodici/12/2/10|tredici/13/3/30|quattordici/14/4/40|quindici/15/5/50|sedici/16/6/17|diciassette/17/7/16|diciotto/18/8/19|diciannove/19/9/18|venti/20/12/30|trenta/30/13/3|quaranta/40/14/4|cinquanta/50/15/5|cento/100/10/1000|mille/1000/100/10');
+export const NUMBER_WORDS = [
+    ...pick('uno/1/7/11|due/2/12/10|tre/3/13/6|quattro/4/14/40|cinque/5/15/50|sei/6/7/16|sette/7/6/17|otto/8/18/9|nove/9/19/8|dieci/10/2/12|undici/11/1/12|dodici/12/2/10|tredici/13/3/30|quattordici/14/4/40|quindici/15/5/50|sedici/16/6/17|diciassette/17/7/16|diciotto/18/8/19|diciannove/19/9/18|venti/20/12/30|trenta/30/13/3|quaranta/40/14/4|cinquanta/50/15/5|cento/100/10/1000|mille/1000/100/10'),
+    ...pickFrom({
+        5: 'sessanta/60/70/16|settanta/70/60/17|ottanta/80/90/18|novanta/90/80/19',
+        6: 'ventuno/21/12/31|ventidue/22/12/32|ventitré/23/13/33|venticinque/25/15/35|ventotto/28/18/27|trentuno/31/13/21|trentatré/33/23/43|trentasei/36/26/37|'
+            + 'trentotto/38/83/28|quarantadue/42/24/52|quarantacinque/45/54/55|quarantotto/48/84/47|cinquantuno/51/15/61|cinquantasette/57/75/47|'
+            + 'sessantaquattro/64/46/74|sessantotto/68/78/86|settantadue/72/27/62|settantanove/79/69/97|ottantuno/81/91/18|ottantaquattro/84/48/94|'
+            + 'novantatré/93/39/83|novantanove/99/89/90',
+        8: 'centouno/101/110/1001|centoventi/120/102/112|duecento/200/2000/102|trecentocinquanta/350/305/315|cinquecento/500/105/5000|settecento/700/600/107|'
+            + 'novecento/900/800/109|millenovecento/1900/1009/1090|duemila/2000/200/1002'
+    })
+];
 
-export const PHRASES = pick('Guten Morgen/buongiorno/buonanotte/buonasera|Guten Abend/buonasera/buongiorno/arrivederci|Gute Nacht/buonanotte/buonasera/buongiorno|Hallo/ciao/grazie/prego|Auf Wiedersehen/arrivederci/buongiorno/per favore|Danke/grazie/prego/scusa|Gern geschehen/prego/grazie/scusa|Entschuldigung/scusa/grazie/prego|Ja/sì/no/ciao|Nein/no/sì/non|Wie geht’s?/come stai?/come ti chiami?/dove sei?|Wie heißt du?/come ti chiami?/come stai?/quanti anni hai?|Wie alt bist du?/quanti anni hai?/come stai?/dove abiti?|Gut/bene/male/grazie|Schlecht/male/bene/no|Bis bald/a presto/a domani/buongiorno|Bis morgen/a domani/a presto/buonanotte|Guten Appetit/buon appetito/buon viaggio/buongiorno|Gute Reise/buon viaggio/buon appetito/buonanotte|Alles Gute zum Geburtstag/buon compleanno/buon Natale/buon viaggio|Frohe Weihnachten/buon Natale/buon compleanno/buon appetito|Ich heiße …/mi chiamo …/ti chiami …/si chiama …|Ich habe Hunger/ho fame/ho sete/ho sonno|Ich habe Durst/ho sete/ho fame/ho freddo|Mir ist kalt/ho freddo/ho caldo/ho fame|Willkommen/benvenuto/buongiorno/arrivederci|Viel Glück/buona fortuna/buon viaggio/buonanotte|Hilfe!/aiuto!/ciao!/basta!');
+export const PHRASES = [
+    ...pick('Guten Morgen/buongiorno/buonanotte/buonasera|Guten Abend/buonasera/buongiorno/arrivederci|Gute Nacht/buonanotte/buonasera/buongiorno|Hallo/ciao/grazie/prego|Auf Wiedersehen/arrivederci/buongiorno/per favore|Danke/grazie/prego/scusa|Gern geschehen/prego/grazie/scusa|Entschuldigung/scusa/grazie/prego|Ja/sì/no/ciao|Nein/no/sì/non|Wie geht’s?/come stai?/come ti chiami?/dove sei?|Wie heißt du?/come ti chiami?/come stai?/quanti anni hai?|Wie alt bist du?/quanti anni hai?/come stai?/dove abiti?|Gut/bene/male/grazie|Schlecht/male/bene/no|Bis bald/a presto/a domani/buongiorno|Bis morgen/a domani/a presto/buonanotte|Guten Appetit/buon appetito/buon viaggio/buongiorno|Gute Reise/buon viaggio/buon appetito/buonanotte|Alles Gute zum Geburtstag/buon compleanno/buon Natale/buon viaggio|Frohe Weihnachten/buon Natale/buon compleanno/buon appetito|Ich heiße …/mi chiamo …/ti chiami …/si chiama …|Ich habe Hunger/ho fame/ho sete/ho sonno|Ich habe Durst/ho sete/ho fame/ho freddo|Mir ist kalt/ho freddo/ho caldo/ho fame|Willkommen/benvenuto/buongiorno/arrivederci|Viel Glück/buona fortuna/buon viaggio/buonanotte|Hilfe!/aiuto!/ciao!/basta!'),
+    ...pickFrom({
+        4: 'Schönen Tag!/buona giornata!/buonanotte!/buon viaggio!|Schönen Abend!/buona serata!/buona giornata!/buongiorno!|Bis später/a dopo/a domani/buonanotte|'
+            + 'Frohe Ostern/buona Pasqua/buon Natale/buon compleanno|Gutes neues Jahr/buon anno/buon Natale/buona Pasqua|Mir ist heiß/ho caldo/ho freddo/ho sete|'
+            + 'Wo wohnst du?/dove abiti?/come ti chiami?/quanti anni hai?|Was ist das?/che cos’è?/chi è?/dov’è?|Wer ist das?/chi è?/che cos’è?/dov’è?|'
+            + 'Sehr gut!/molto bene!/molto male!/così così!|Es geht so/così così/molto bene/molto male|Komm her!/vieni qui!/vai via!/aspetta!|'
+            + 'Warte!/aspetta!/andiamo!/ascolta!|Gehen wir!/andiamo!/aspetta!/vieni qui!|Schau mal!/guarda!/ascolta!/aspetta!|Hör zu!/ascolta!/guarda!/aspetta!',
+        5: 'Ich bin neun Jahre alt/ho nove anni/sono nove anni/ho nove|Wie spät ist es?/che ore sono?/quanti anni hai?/come stai?|'
+            + 'Wo ist das Bad?/dov’è il bagno?/dov’è la porta?/com’è il bagno?|Es tut mir leid/mi dispiace/mi piace/per favore|'
+            + 'Kein Problem/nessun problema/che problema/per favore|Achtung!/attenzione!/andiamo!/aiuto!|Es regnet/piove/nevica/c’è il sole|'
+            + 'Es schneit/nevica/piove/c’è vento|Es ist kalt/fa freddo/fa caldo/ho freddo|Es ist heiß/fa caldo/fa freddo/ho caldo|'
+            + 'Bis Montag/a lunedì/a domani/il lunedì|Viel Spaß/buon divertimento/buon appetito/buon viaggio|'
+            + 'Gute Besserung/buona guarigione/buona giornata/buona fortuna|Vielleicht/forse/certo/mai|Natürlich!/certo!/forse!/mai!',
+        6: 'Es ist ein Uhr/è l’una/sono l’una/è uno|Es ist drei Uhr/sono le tre/è le tre/sono tre ore|'
+            + 'Wie viel kostet das?/quanto costa?/quanti sono?/che ore sono?|Ich mag Eis/mi piace il gelato/mi piaci il gelato/io piace il gelato|'
+            + 'Ich verstehe nicht/non capisco/non lo so/non posso|Ich weiß es nicht/non lo so/non capisco/non voglio|'
+            + 'Ich lerne Italienisch/imparo l’italiano/parlo italiano/capisco l’italiano|Sprichst du Italienisch?/parli italiano?/parla italiano?/parlo italiano?|'
+            + 'Ich wohne in Rom/abito a Roma/vado a Roma/torno da Roma|Ich habe eine Frage/ho una domanda/ho una risposta/ho un problema|'
+            + 'Ich habe keine Zeit/non ho tempo/non ho fame/ho tempo|Ich habe Angst/ho paura/ho fretta/ho ragione|'
+            + 'Das Wetter ist schön/fa bel tempo/fa freddo/c’è vento|Es ist windig/c’è vento/c’è il sole/piove|Noch einmal/ancora una volta/una volta/mai più|'
+            + 'Mein Kopf tut weh/ho mal di testa/ho mal di pancia/ho mal di denti|Mein Bauch tut weh/ho mal di pancia/ho mal di testa/ho mal di denti|'
+            + 'Das stimmt/è vero/è falso/è facile|Zum Beispiel/per esempio/per favore/per fortuna',
+        8: 'Einverstanden/d’accordo/a domani/non lo so|Ich hätte gern …/vorrei …/devo …/posso …|Ich habe recht/ho ragione/ho torto/ho paura|'
+            + 'Ich habe es eilig/ho fretta/ho tempo/ho paura|Wo tut es weh?/dove ti fa male?/come stai?/dove abiti?|'
+            + 'Es ist mir egal/non mi importa/mi dispiace/mi piace|Meiner Meinung nach/secondo me/come me/con me|Zum Glück/per fortuna/purtroppo/per caso|'
+            + 'Leider/purtroppo/per fortuna/per caso|Ab und zu/ogni tanto/ogni giorno/mai|Auf jeden Fall/in ogni caso/in nessun caso/per caso|'
+            + 'Im Gegenteil/al contrario/in generale/per caso|Das kommt darauf an/dipende/certo/non lo so',
+        9: 'Ich kann es kaum erwarten/non vedo l’ora/non lo so/mi dispiace|Hals- und Beinbruch!/in bocca al lupo!/buon viaggio!/buon appetito!|'
+            + 'Das lohnt sich/ne vale la pena/mi dispiace/non mi importa'
+    })
+];
 
 // The article in front of the noun: il, la, lo or l’.
 const article = (rule, forms, nouns) => nouns.split(' ').map((noun) => ({ from: 5, text: `___ ${noun}`, forms, rule }));
