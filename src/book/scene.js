@@ -6,6 +6,7 @@ import { PLACES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
+import { speaks } from '../kit/speaks.js';
 import { daytime } from '../map/life.js';
 import { element } from './element.js';
 import { createFlier } from './flier.js';
@@ -46,6 +47,7 @@ export function createScene(page, onDragon, dress) {
         bubble = element('p', 'book-bubble', text);
         bubble.setAttribute('role', 'status');
         root.append(bubble);
+        speaks(bubble);
         const all = root.getBoundingClientRect(), at = over.getBoundingClientRect(), wide = bubble.offsetWidth, tall = bubble.offsetHeight;
         const middle = at.left - all.left + at.width / 2, left = Math.min(Math.max(8, middle - wide / 2), all.width - wide - 8);
         const above = at.top - all.top - tall - 14, under = at.bottom - all.top + 14, below = above < WAYS && under + tall < all.height - WAYS;

@@ -3,6 +3,7 @@ import { callText } from '../care/calls.js';
 import { AT_PORTAL } from '../data/calls.js';
 import { nowAndThen } from '../kit/now-and-then.js';
 import { needMark } from '../kit/outlines.js';
+import { speaks } from '../kit/speaks.js';
 
 /** bar: the row of basket and portal. may(): nothing else is going on. calls(turn) -> [{ id, name, want, words? }] of care/calls.js, or a promise of them. go(call) -> { now(): the next one calls at once, stop() } */
 export function createPortalCall(bar, { may, calls, go }) {
@@ -21,6 +22,7 @@ export function createPortalCall(bar, { may, calls, go }) {
             words.textContent = call.words ?? callText(call.want, Math.floor(turn / all.length));
             bubble.addEventListener('click', () => { turns.over(); go(call); }, { once: true });
             bar.append(bubble);
+            speaks(bubble);
             return true;
         },
     });

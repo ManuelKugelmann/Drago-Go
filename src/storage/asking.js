@@ -10,6 +10,7 @@ import { BOARD_Z } from '../data/schoolway.js';
 import { fitWords } from '../fit-words.js';
 import { greeter } from '../greeter.js';
 import { signsFor } from '../kit/grounded.js';
+import { speaks } from '../kit/speaks.js';
 import { hangLights } from '../parallax/light.js';
 import { createMeadow } from './meadow.js';
 import { asSignpost } from '../signpost.js';
@@ -55,6 +56,14 @@ export function openAsking() {
         return [{ x: left + across * 0.18, y: world.offsetTop + 5, tall: high * 0.125 }, BOARD_Z];
     }
 
+    /** The balloon's tail points at its mouth: [x, y] px from the upper left corner of the bubble. */
+    const balloon = speaks(bubble, () => {
+        const { offsetLeft: left, offsetTop: top } = bubble.parentElement;
+        if (!panel.classList.contains('deep')) return [spot.offsetLeft + spot.offsetWidth * 0.62 - left, spot.offsetTop + spot.offsetHeight * 0.42 - top];
+        const [{ x, y, tall }] = home();
+        return [x + tall * 0.12 - left, y - tall * 0.62 - top];
+    });
+
     function goFlat() { place = null; panel.classList.remove('deep', 'waits'); for (const thing of panel.querySelectorAll('.asking-wall, .asking-tufts')) thing.style.translate = ''; }
     createMeadow(panel.querySelector('.asking-place'), { light, column: () => { const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = $world(); return { left, top, width, height }; }, lost: goFlat, turned: () => place?.stand(...home()) }).then((made) => {
         if (!made) return goFlat();
@@ -66,6 +75,7 @@ export function openAsking() {
         place.painted();
         panel.classList.add('deep');
         panel.classList.remove('waits');
+        balloon.again();
     }).catch((error) => { console.warn(error); goFlat(); });
 
     /** Draws the place; the things that lie over it move with the eye like everything at their distance. -> for how many ms it wants no new picture */
@@ -105,6 +115,7 @@ export function openAsking() {
             say(hint);
             const moves = Boolean(next) !== Boolean(stones);
             stones = next;
+            balloon.again();
             if (place && moves) {
                 place.stones(stones);
                 if (calm()) place.stand(...home()); else place.hop(...home());
