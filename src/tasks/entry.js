@@ -2,6 +2,7 @@
 // Where only a number is asked, the child writes it and does not pick it out of three; the choices stay on the task for the games whose stones and gates need them.
 const NUMBER = /−?\d{1,3}(?:\u00a0\d{3})+(?!\d)|−?\d+(?:,\d+)?/g;
 const PICKED = /^(Wo|Was ist|Welche[rsnm]?) |ungefähr/; // one of the things that lie there is asked for, or a guess: nobody can write that exactly
+const UNIT = /\u00a0[cdkm]?m[²³]$/; // m², cm³: no power anybody has to write
 const MOST = 3; // numbers in one answer
 
 const cut = (text) => ({ between: text.split(NUMBER), numbers: text.match(NUMBER) ?? [] });
@@ -16,7 +17,7 @@ export function entryOf(task) {
     if (task.input === 'number') return { between: ['', ''], numbers: [String(task.answer)], signs: [] };
     const right = cut(task.answer), like = right.between.join('#');
     if (!right.numbers.length || right.numbers.length > MOST || PICKED.test(task.question)) return null;
-    if (/[a-zα]²|[²³]\S|x/.test(right.between.join('')) || !task.choices.every((choice) => cut(choice).between.join('#') === like)) return null;
+    if (/[a-zα]²|[²³]\S|x/.test(right.between.join('').replace(UNIT, '')) || !task.choices.every((choice) => cut(choice).between.join('#') === like)) return null;
     return { ...right, signs: ['−', ','].filter((sign) => task.choices.some((choice) => cut(choice).numbers.some((number) => number.includes(sign)))) };
 }
 

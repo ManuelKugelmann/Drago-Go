@@ -92,7 +92,7 @@ test('one topic closed: only that kind is missing, the dropped kinds come back a
     const level = levelOf(MATHS, 6, ['math:percent']);
     assert.ok(!('percent' in level.kinds));
     assert.equal(level.kinds.fractionSums, 2);
-    assert.equal(level.kinds.plus, 1 / 8); // one of eight topics is closed
+    assert.equal(level.kinds.plus, 1 / 11); // one of eleven topics is closed
     assert.ok(level.past.has('plus') && !level.past.has('times'));
 });
 

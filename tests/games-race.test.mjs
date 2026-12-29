@@ -14,6 +14,7 @@ import { newTask } from '../src/tasks/tasks.js';
 import { topicsOf } from '../src/tasks/topics.js';
 import { seeded } from '../src/dragons/random.js';
 import { child, fidget, lane, race } from './race-players.mjs';
+import { assertMiddle, isMiddle } from './middle.mjs';
 import { assertQuantity, isQuantity } from './quantities.mjs';
 
 const SUBJECTS = ['math', 'german', 'english', 'italian'];
@@ -52,6 +53,7 @@ test('maths: the gates have different values, as many as there are gates, in eve
             if (grade < 5) assert.ok(gate.question.length <= levelFor(grade).longestSum, `${gate.question}: too long to work out in flight`);
             assert.ok(gate.choices.length >= 3 && gate.choices.length <= count, `${gate.question}: ${gate.choices.length} gates for ${count}`);
             if (isQuantity(gate.task)) assertQuantity(gate.task);
+            else if (isMiddle(gate.task)) assertMiddle(gate.task);
             else assert.equal(new Set(gate.choices.map(valueOf)).size, gate.choices.length, `${gate.question} ${gate.choices.join(' | ')}`);
         }
     }

@@ -11,6 +11,7 @@ import { GATES, LONGEST_ANSWER, LONGEST_QUESTION, gatesFor, isClear, levelFor, n
 import { LEAST, MOST, howMany } from '../src/games/how-many.js';
 import { createFresh } from '../src/games/fresh.js';
 import { seeded } from './seeded.mjs';
+import { assertMiddle, isMiddle } from './middle.mjs';
 import { assertQuantity, isQuantity } from './quantities.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
@@ -133,6 +134,7 @@ test('maths gates in every grade: one right value, two to five that can be read,
             counts[set.gates.length] += 1;
             const quantity = { question: set.question, answer: set.gates[set.right], choices: set.gates, input: 'choice' };
             if (isQuantity(quantity)) { assertQuantity(quantity); continue; }
+            if (isMiddle(quantity)) { assertMiddle(quantity); continue; }
             const [, count] = set.question.match(/^(\d+) Funken/) ?? [];
             const values = set.gates.map((text) => (count ? (text.startsWith('·') ? count * text.slice(2) : Number(count) + Number(text.slice(2))) : valueOf(text) ?? polynomial(text) ?? remainder(text)));
             assert.ok(values.every((each) => each !== null), `a gate that is no number: ${label}`);

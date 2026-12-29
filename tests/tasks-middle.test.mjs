@@ -1,0 +1,49 @@
+// Brackets, primes, units with a comma, areas, bodies, mean values, angles, circles: every answer is worked out a second time.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { MATHS_BY_GRADE } from '../src/data/curriculum.js';
+import * as middle from '../src/tasks/maths-middle.js';
+import { entryOf, fits } from '../src/tasks/entry.js';
+import { mathsTask } from '../src/tasks/maths.js';
+import { assertMiddle, isMiddle } from './middle.mjs';
+import { assertQuantity, isQuantity } from './quantities.mjs';
+import { seeded } from './seeded.mjs';
+
+const LONGEST_QUESTION = 70, LONGEST_ANSWER = 15; // what a gate in Funkenfluss has room for
+const asked = MATHS_BY_GRADE.flatMap((row) => Object.keys(row.kinds).filter((kind) => middle[kind]).map((kind) => ({ kind, row })));
+const draws = ({ kind, row }, count = 3000) => { const random = seeded(row.from * 37 + kind.length); return Array.from({ length: count }, () => middle[kind](random, row)); };
+
+test('every answer is right, the only right one, and short enough for the screens', () => {
+    assert.deepEqual([...new Set(asked.map(({ kind }) => kind))].sort(), Object.keys(middle).sort(), 'every kind is asked in some grade');
+    for (const each of asked) for (const task of draws(each)) {
+        const text = `${each.kind}: ${task.question} -> ${task.choices}`;
+        if (isMiddle(task)) assertMiddle(task); else { assert.ok(isQuantity(task), `nobody knows this one: ${text}`); assertQuantity(task); }
+        assert.ok(task.question.length <= LONGEST_QUESTION, text);
+        if (task.choices) assert.ok(new Set(task.choices).size === 3 && task.choices.every((choice) => choice.length <= LONGEST_ANSWER), text);
+    }
+});
+
+test('there is enough of everything', () => {
+    const floors = { circles: 70, equationPair: 90, primes: 110, volumes: 250 };
+    for (const each of asked) { const found = new Set(draws(each).map(({ question }) => question)).size; assert.ok(found >= (floors[each.kind] ?? 500), `${each.kind}: ${found}`); }
+});
+
+test('numbers are typed, also those with a unit; only what lies there to be chosen is picked', () => {
+    for (const each of asked) for (const task of draws(each, 400)) {
+        const entry = entryOf(task);
+        assert.equal(entry === null, task.question.startsWith('Welche'), task.question);
+        if (entry) assert.ok(fits({ ...task, entry }, entry.numbers.map((one) => one.replace(/\u00a0/g, ''))), task.question);
+    }
+    const { entry } = { entry: entryOf({ input: 'choice', question: 'Quadrat: 20\u00a0cm Umfang.  Flächeninhalt = ?', answer: '25\u00a0cm²', choices: ['25\u00a0cm²', '5\u00a0cm²', '100\u00a0cm²'] }) };
+    assert.deepEqual(entry, { between: ['', '\u00a0cm²'], numbers: ['25'], signs: [] });
+    assert.equal(entryOf({ input: 'choice', question: '(x + 3)² = ?', answer: 'x² + 6x + 9', choices: ['x² + 6x + 9', 'x² + 9', 'x² + 3x + 9'] }), null, 'a term with a square is no unit');
+});
+
+test('Thales comes at the end of class 7: nobody is asked before class 8', () => {
+    const asks = (grade) => { const random = seeded(5); return Array.from({ length: 4000 }, () => mathsTask(grade, random)).some(({ question }) => question.startsWith('Thales')); };
+    assert.deepEqual([7, 8].map(asks), [false, true]);
+});
+
+test('without brackets nothing below 0 comes out, and what is taken away from is never too small', () => {
+    for (const { answer } of draws({ kind: 'terms', row: MATHS_BY_GRADE[5] })) assert.ok(Number(answer) > 0);
+});
