@@ -47,7 +47,7 @@ function thing(mark, words, label, open) {
 /** What is written about it: "Frostling mag Mathe und haucht Eisblumen an die Fenster." */
 const told = ({ name, subject, count, discoveries: many, away, dragon }) => [
     BOOK_TEXT.nature.replace('{name}', name).replace('{subject}', subject).replace('{nature}', BOOK_NATURE[dragon.species]),
-    ...(count > 1 ? [BOOK_TEXT.many.replace('{n}', count)] : []), ...(many > 0 ? [`${discoveries(many)}.`] : []), ...(away ? [BOOK_TEXT.away] : []),
+    ...(away ? [BOOK_TEXT.away] : []), ...(count > 1 ? [BOOK_TEXT.many.replace('{n}', count)] : []), ...(many > 0 ? [`${discoveries(many)}.`] : []),
 ];
 
 /** screen: the book; sheet: the page of its land, which is turned over; entry: of bookPages(); crystals: how many one dragon can find. onClose(): after the page has been turned back. */
@@ -98,7 +98,7 @@ export function bringNear(screen, sheet, entry, crystals, onClose) {
         layParchment(skin, width, height);
         paint(layout, width, height);
         for (const [node, name] of [[title, 'name'], [words, 'words'], [row, 'crystals'], [things, 'things']]) lay(node, layout[name]);
-        write(layout.small ? LETTER.small : LETTER.full, look.ground, layout.small ? 1 : undefined);
+        write(layout.small ? LETTER.small : LETTER.full, look.ground);
         lay(dragon, { left: x - size / 2, top: floor - size, width: size, height: size });
         stand.style.width = `${holder}px`;
         if (live) return;

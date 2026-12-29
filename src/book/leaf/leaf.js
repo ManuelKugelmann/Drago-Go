@@ -17,20 +17,25 @@ import { borderOf } from './vines.js';
 export const RATIO = 2, LETTER = { small: 40, full: 62 }; // pixels for each px at the most; px, the first letter
 const NUMBERS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], LODGER = 46; // of the pages; px, how wide the one in the margin is
 
-/** Lays sentences down as they are written in old books: the first letter is a picture (still read out with them). -> { node, write(size: px of that letter, ground: its colour, many: how many sentences there is room for) } */
+/** Lays sentences down as they are written in old books: the first letter is a picture (still read out with them). As many sentences as the place has room for, the first ones first.
+ * -> { node, write(size: px of that letter, ground: its colour) } */
 export function writing(sentences) {
     const node = element('p', 'leaf-words'), letter = element('span', 'leaf-letter');
     letter.setAttribute('aria-hidden', 'true');
     node.setAttribute('role', 'note');
     return {
         node,
-        write(size, ground, many = sentences.length) {
-            const text = sentences.slice(0, many).join(' ');
-            node.setAttribute('aria-label', text);
-            node.replaceChildren(letter, text.slice(1));
+        write(size, ground) {
+            node.style.fontSize = '';
             letter.style.width = letter.style.height = `${size}px`;
-            letter.replaceChildren(drawInitial(text[0], ground, size, Math.min(window.devicePixelRatio || 1, RATIO)));
-            fitWords(node);
+            letter.replaceChildren(drawInitial(sentences[0][0], ground, size, Math.min(window.devicePixelRatio || 1, RATIO)));
+            for (let many = sentences.length; many; many--) {
+                const text = sentences.slice(0, many).join(' ');
+                node.setAttribute('aria-label', text);
+                node.replaceChildren(letter, text.slice(1));
+                if (node.scrollHeight <= node.clientHeight) return;
+            }
+            fitWords(node); // even one is too much
         },
     };
 }
@@ -52,7 +57,7 @@ export function dress(root, { category, can }) {
         painting.style.clipPath = `path('${outlineOf({ left: box.left - picture.left, right: box.right - picture.left, top: box.top - picture.top, bottom: box.bottom - picture.top }, arch)}')`;
         root.classList.toggle('leaf-small', small);
         lay(words, { ...room, top: room.top + title.height, height: room.height - title.height });
-        write(small ? LETTER.small : LETTER.full, look.ground, small ? 1 : 2);
+        write(small ? LETTER.small : LETTER.full, look.ground);
         study.hidden = !foot;
         if (foot) lay(study, { ...foot, top: foot.bottom - foot.height });
         const ctx = sized(border, width, height, RATIO), below = foot && sized(study, foot.width, foot.height, RATIO), sheet = `${study.width}x${study.height}`;

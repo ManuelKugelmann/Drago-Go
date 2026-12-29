@@ -31,7 +31,7 @@ export const BOOK_TEXT = {
     hidden: ['Hier versteckt sich noch jemand!', 'Manchmal triffst du sie auch ganz woanders.'],
     likes: 'Ich mag {subject}!',
     nature: '{name} mag {subject} und {nature}.', // data/bookNature.js
-    many: 'Du kennst schon {n}.',
+    many: '{n} solche Drachen kennst du schon.',
     away: 'Gerade auf Entdeckungsreise.',
     photo: 'Foto',
 };
