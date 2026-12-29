@@ -17,7 +17,7 @@ export const BOOK_LANDS = {
     water: { lives: [{ id: 'perlenauge', does: 'sit', mood: 'curious' }, { id: 'plitschling', does: 'fly', mood: 'happy' }, { id: 'seerosenschweif', does: 'stand', mood: 'proud' }, { id: 'wellenwusel', does: 'lie', mood: 'calm' }],
         ground: 0.62, across: { shade: 0.5, art: ['deep/water-wide-near', 'deep/water-wide-behind'], aspect: ACROSS, ground: 0.56 }, stone: 'encounter/stone-flat', rock: 'encounter/rock', likes: 'Wasserdrachen mögen Bäche, Flüsse und Seen.' },
     fire: { lives: [{ id: 'funkenfloh', does: 'fly', mood: 'happy' }, { id: 'flackerschweif', does: 'sit', mood: 'curious' }, { id: 'glutnase', does: 'stand', mood: 'proud' }, { id: 'kohlebauch', does: 'lie', mood: 'sleepy' }],
-        ground: 0.68, shade: 0.65, across: { shade: 0.75, art: ['deep/fire-wide-behind'], aspect: 2048 / 1344, ground: 0.78 }, likes: 'Feuerdrachen mögen es überall.' },
+        ground: 0.68, shade: 0.65, across: { shade: 0.75, art: ['deep/fire-wide-behind'], aspect: 2048 / 1344, ground: 0.78 }, likes: 'Feuerdrachen fühlen sich überall wohl.' },
     mountain: { lives: [{ id: 'gipfelgucker', does: 'fly', mood: 'proud' }, { id: 'echohorn', does: 'stand', mood: 'proud' }, { id: 'felsenpurzel', does: 'sit', mood: 'happy' }, { id: 'kieselkopf', does: 'lie', mood: 'calm' }],
         ground: 0.6, across: { art: ['deep/mountain-wide-behind'], aspect: 2048 / 1344, ground: 0.72 }, likes: 'Bergdrachen mögen Felsen und Berge.' },
     sky: { lives: [{ id: 'skystorm', does: 'fly', mood: 'happy' }, { id: 'skystars', does: 'fly', mood: 'happy' }, { id: 'skyrainbow', does: 'stand', mood: 'proud' }, { id: 'skymoon', does: 'lie', mood: 'sleepy' }],
