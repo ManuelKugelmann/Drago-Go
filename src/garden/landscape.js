@@ -1,12 +1,14 @@
 // The landscape round the garden: painted layers behind and in front of the lawn that move at their own speed. Pure.
 // Lengths are scene units (data/garden.js). The lawn with its wall is the ground everything stands on (speed 1).
+import { backdropOf } from '../data/backdrops.js';
 import { SCENE } from '../data/garden.js';
 import { circle, each, ellipse, line, rect } from './shapes/svg.js';
 
-/** Behind the wall, far to near: `top` and `height` of the layer, its picture (public/art/) and how it is drawn without one. */
+export const BACKDROP = backdropOf('garden');
+/** Behind the wall, far to near: `top` and `height` of the layer, its picture (public/art/), or those that stand at its left and right end. */
 export const BEHIND = [
-    { id: 'sky', art: 'garden/sky', speed: 0.1, top: 0, height: 400 },
-    { id: 'far', art: 'garden/trees-far', speed: 0.42, top: 88, height: 180 },
+    { id: 'sky', art: BACKDROP.far, speed: 0.1, top: 0, height: 400 },
+    { id: 'walls', ends: BACKDROP.walls, speed: 0.42, top: -210, height: 478 },
     { id: 'trees', art: 'garden/trees', speed: 0.74, top: -68, height: 336 },
 ];
 
@@ -34,16 +36,15 @@ export const PLANT_SUNK = 0.14; // share of a plant that lies below the lower ed
 const { width, height, horizon } = SCENE;
 const svg = (top, high, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${top} ${width} ${high}" preserveAspectRatio="xMinYMid slice" aria-hidden="true">${inner}</svg>`;
 
-const SUMMER = { far: ['#8fc487', '#7db87c'], trees: ['#5f9f5a', '#4f8f52'], grass: ['#a9d77a', '#6fb35a'], blades: '#5fa351' };
-const WINTER = { far: ['#dbe5ee', '#cddae6'], trees: ['#e6edf4', '#d3deea'], grass: ['#f6f8fb', '#cbd8e8'], blades: '#a9b9ca' };
+const SUMMER = { trees: ['#5f9f5a', '#4f8f52'], grass: ['#a9d77a', '#6fb35a'], blades: '#5fa351' };
+const WINTER = { trees: ['#e6edf4', '#d3deea'], grass: ['#f6f8fb', '#cbd8e8'], blades: '#a9b9ca' };
 
-/** The layers drawn by code, for when a picture is missing: { sky, far, trees, lawn } */
+/** The layers drawn by code, for when a picture is missing: { sky, trees, lawn } */
 export function drawnLayers(winter = false) {
-    const { far, trees, grass, blades } = winter ? WINTER : SUMMER;
-    const box = Object.fromEntries(BEHIND.map((layer) => [layer.id, [layer.top, layer.height]]));
+    const { trees, grass, blades } = winter ? WINTER : SUMMER;
+    const box = Object.fromEntries(BEHIND.map((layer) => [layer.id, [layer.top, layer.height]])), { haze, rock, light } = BACKDROP.drawn;
     return {
-        sky: svg(...box.sky, each(4, (i) => ellipse(180 + i * 470, 70 + (i % 2) * 36, 90, 22, '#ffffff', ' opacity="0.75"') + ellipse(240 + i * 470, 84 + (i % 2) * 36, 70, 18, '#ffffff', ' opacity="0.75"'))),
-        far: svg(...box.far, each(7, (i) => ellipse(120 + i * 270, horizon + 6, 190, 70 + (i % 3) * 22, far[(i + 1) % 2]))),
+        sky: svg(...box.sky, rect(0, 0, width, 400, haze) + each(5, (i) => ellipse(i * 450, 60 + (i % 2) * 40, 210, 330, rock, ' opacity="0.55"')) + each(4, (i) => ellipse(225 + i * 450, 260, 90, 190, light, ' opacity="0.8"'))),
         trees: svg(...box.trees, each(19, (i) => rect(34 + i * 96, horizon - 24, 12, 50, '#7a5a3a') + circle(40 + i * 96, horizon - 42 - (i % 3) * 16, 46 + (i % 4) * 8, trees[(i + 1) % 2]))),
         lawn: svg(0, height, '<defs><linearGradient id="garden-grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + grass[0] + '"/><stop offset="1" stop-color="' + grass[1] + '"/></linearGradient></defs>'
             + rect(0, horizon + 4, width, 26, '#c9bfae') + each(37, (i) => rect(i * 50 - (i % 2) * 12, horizon + 4 + (i % 2) * 13, 46, 11, i % 3 ? '#b9ae9c' : '#d6cdbd', 3))

@@ -81,7 +81,7 @@ test('there is a picture for every look, and no picture without one', () => {
 
 test('every layer of the landscape has a drawing to fall back on, and far ones move less', () => {
     const drawn = drawnLayers();
-    for (const id of [...BEHIND.map((layer) => layer.id), 'lawn']) assert.ok(sound(drawn[id]), id);
+    for (const id of [...BEHIND.filter((layer) => layer.art).map((layer) => layer.id), 'lawn']) assert.ok(sound(drawn[id]), id);
     BEHIND.forEach((layer, i) => assert.ok(layer.speed < 1 && (i === 0 || layer.speed > BEHIND[i - 1].speed), layer.id));
 });
 

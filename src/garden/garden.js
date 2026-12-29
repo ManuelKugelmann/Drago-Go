@@ -4,8 +4,7 @@ import './garden.css';
 import { hangAmbient } from '../ambient/hang.js';
 import { pictureOf } from '../ambient/kinds.js';
 import { shineNow } from '../ambient/now.js';
-import { artPath } from '../art.js';
-import { topScreenLately } from '../back.js';
+import { artPath, artUrl } from '../art.js';
 import { spentOnBase, validBase } from '../base/rules.js';
 import { validFarm } from '../care/crops.js';
 import { createAsk } from '../clear/ask.js';
@@ -13,7 +12,6 @@ import { AMBIENT_GARDEN } from '../data/ambientGarden.js';
 import { EVENING } from '../data/evening.js';
 import { POSTS, SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
-import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
 import { emit, on } from '../events.js';
 import { openFarm } from '../farm/farm.js';
@@ -34,7 +32,7 @@ import { DRAGON_SPOTS, addDragons } from './dragons.js';
 import { earnStars, earnedStars } from './earn.js';
 import { helper } from '../greeter.js';
 import { createGuide } from './guide.js';
-import { BEHIND } from './landscape.js';
+import { BACKDROP, BEHIND } from './landscape.js';
 import { createOffer, lookPicture } from './offers.js';
 import { fetchThings, thingArt } from './painted.js';
 import { change, finish, lookOf, validGarden } from './rules.js';
@@ -85,9 +83,10 @@ export async function openGarden() {
         const time = daytime(new Date().getHours()), sky = skyInside(), winter = isWinter(sky), hour = winter ? winterLight(time) : LIGHTS[time], light = weathered(hour, sky);
         lightSigns(screen, time);
         screen.classList.toggle('garden-snowy', winter);
+        screen.style.setProperty('--garden-far', artUrl(BACKDROP.far));
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining'), things = element('div', 'garden-things');
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
-        const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); if (riddles.at()) followGuide(); }, winter), { stage, viewport, scene } = land, paintings = ['garden/lawn', ...BEHIND.map((layer) => layer.art)].map((art) => (winter ? winterArt(art) : art));
+        const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); if (riddles.at()) followGuide(); }, winter), { stage, viewport, scene } = land, paintings = ['garden/lawn', ...BEHIND.flatMap((layer) => layer.art ?? layer.ends)].map((art) => (winter ? winterArt(art) : art));
         const air = element('div', 'garden-air');
         const arrow = () => {
             const board = Object.assign(new Image(), { src: artPath('sprites/signpost'), alt: '' });
@@ -126,8 +125,6 @@ export async function openGarden() {
         const stopPlaying = addDragons(land, others, { awake: time !== 'night', thrown: light.thrown });
         const sight = () => [viewport.scrollLeft, viewport.scrollLeft + viewport.clientWidth].map((x) => x / scene.clientWidth); // from where to where the garden is seen, in shares
         const stopAir = hangAmbient(air, winter ? [] : AMBIENT_GARDEN[time], { size: [SCENE.width, SCENE.height], sight });
-
-        const dry = letFall(viewport, sky, () => topScreenLately() !== screen);
 
         // the wild places are drawn until the painted plants are there; these come before the dragons and what stands beyond the window
         let wildArt;
@@ -268,7 +265,6 @@ export async function openGarden() {
             guide.stop();
             stopPlaying();
             stopAir();
-            dry();
             screen.remove();
             done();
         });

@@ -21,9 +21,9 @@ export const FAR = { paintings: [{ art: 'encounter-meadow', wide: 768 / 1344 }, 
 
 /** How far the eye moves to a side where the window shows `wide` units. */
 export const leanOn = (wide) => LEAN * Math.min(5, wide);
-/** wide: units that the window shows. -> { art, wide, tall }: which painting, and how large it hangs, so that its edge is never seen; where none is wide enough the last one is hung larger. */
-export function farFor(wide) {
-    const { paintings, part, tall, z } = FAR, away = (EYE[2] - z) / EYE[2], covers = 1.01 * (wide * away + 2 * leanOn(wide) * (away - 1)), long = (one) => (tall / part) * one.wide;
+/** wide: units that the window shows; far: as above. -> { art, wide, tall }: which painting, and how large it hangs, so that its edge is never seen; where none is wide enough the last one is hung larger. */
+export function farFor(wide, far = FAR) {
+    const { paintings, part, tall, z } = far, away = (EYE[2] - z) / EYE[2], covers = 1.01 * (wide * away + 2 * leanOn(wide) * (away - 1)), long = (one) => (tall / part) * one.wide;
     const one = paintings.find((each) => long(each) >= covers) ?? paintings.at(-1), more = Math.max(1, covers / long(one));
     return { art: one.art, wide: long(one) * more, tall: tall * more };
 }

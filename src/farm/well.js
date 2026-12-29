@@ -8,10 +8,10 @@ import { calm } from '../calm.js';
 import { createSettle, lines } from '../clear/settle.js';
 import { PATH } from '../data/farmFields.js';
 import { DRAWING, MOST_BUCKETS, WELL, YARDS } from '../data/well.js';
+import { farBehind } from '../data/backdrops.js';
 import { FIELD_PLANTS, inWinter } from '../data/farmland.js';
 import { LIGHTS } from '../data/light.js';
 import { mountDragon } from '../dragons/canvas.js';
-import { letFall } from '../encounter/falling.js';
 import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { createHand } from '../games/hand.js';
@@ -148,7 +148,6 @@ export async function openWell({ friend, grade, thirsty }) {
         function leave(beds) {
             if (over) return;
             over = true;
-            dry();
             hand.stop();
             loop?.stop();
             live?.destroy();
@@ -165,7 +164,7 @@ export async function openWell({ friend, grade, thirsty }) {
         const goFlat = () => { place = null; screen.classList.remove('deep'); crank.replaceChildren(pictures.well); lay(crank, { left: screen.clientWidth * 0.5, top: screen.clientHeight * 0.28, width: 150, height: 207 }); layFlat(); };
         const plants = seasonal(FIELD_PLANTS).filter(({ art, z }) => z < BEHIND && art !== 'farm/well'), grown = seasonal(Object.values(YARDS).flatMap((one) => one.plants)).map(({ art }) => art);
         const shape = (hill, seen, low, ends) => { const { steps } = yardIn(seen); return { height: stepped(hill, steps), step: NET, rowsAt: rowsBetween(steps, { ...ends, step: NET }) }; };
-        const ready = createHillside(canvas, { light, plants, arts: [...new Set([SOIL, ...WALL_ARTS, ...grown])], outside: [WALL.art], shape, laid, lost: goFlat }).then((made) => {
+        const ready = createHillside(canvas, { light, plants, arts: [...new Set([SOIL, ...WALL_ARTS, ...grown])], outside: [WALL.art], far: farBehind('field'), shape, laid, lost: goFlat }).then((made) => {
             if (over) return made?.leave();
             if (!made) return goFlat();
             place = made;
@@ -176,7 +175,7 @@ export async function openWell({ friend, grade, thirsty }) {
         }).catch((error) => { console.warn(error); goFlat(); });
         try { if (friend) live = mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, look: 'child', facing: 'right', place: { name: 'meadow', much: LIGHTS[time].thrown }, onPaint: painted }); } catch (error) { console.warn(error); }
         if (!live) { loop = createLoop(painted, () => topScreenLately() !== screen); loop.start(); }
-        const dry = letFall(canvas, sky, () => topScreenLately() !== screen), watcher = () => screen.classList.toggle('across', screen.clientWidth > screen.clientHeight);
+        const watcher = () => screen.classList.toggle('across', screen.clientWidth > screen.clientHeight);
         watcher();
         new ResizeObserver(watcher).observe(screen);
         ask();

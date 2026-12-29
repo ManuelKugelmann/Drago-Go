@@ -138,6 +138,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the store of Aufräumhöhle in wide windows, `public/art/game-tidy-wide.webp`: `scripts/build-store-wide.py`, by code out of `game-tidy` and the wide painting of the home's kitchen
 - the grounds of Drachensteine, Sudoku and Schatzkarte in wide windows, `public/art/ground-temple-wide.webp`, `ground-moss-wide.webp` and `ground-beach-wide.webp`: `scripts/widen-grounds.py` and `scripts/moss-ground.py`, by code out of our own paintings of them
 - the trees behind the garden, `public/art/garden/trees.webp`, `trees-far.webp`: `scripts/plant-grove.py`, by code out of the painted trees above and below, each with a growth of its own
+- what is seen far behind garden and field, `public/art/backdrops/`: `scripts/build-backdrops.py`, by code out of our own paintings of the caverns and the sky of the garden
 - the garden in winter, `public/art/garden/snow/`, and `public/art/land/garden-wall-snow.webp`: `scripts/snow-garden.py`, by code out of its own pictures
 - the garden's lawn, `public/art/garden/lawn.webp` and `garden/snow/lawn.webp`: `scripts/paint-lawn.py`, by code over the painted one, with the strokes of `race/forest-ground.webp` and `adventure/ground-snow-floor.webp`
 - the earth of beds and paths on the farm, `public/art/farm/soil.webp` and `soil-hard.webp`: `scripts/paint-soil.py`, by code
