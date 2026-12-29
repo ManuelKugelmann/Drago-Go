@@ -3,7 +3,8 @@ python scripts/close-holes.py  -> public/art/deep/<place>-near.webp, one-tone.js
 
 The upright places have their colours there from the painting in one piece (public/art/encounter-<place>.webp), the wide ones from around the hole.
 Each hole is named by a point in it. A point that already lies on something solid is left alone and a layer without a hole is not saved anew, so it can be
-run again after a place was cut anew: after leaf_crowns.py and then build-river-bank.py, after widen-caves.py and mend-sand-nest.py."""
+run again after a place was cut anew. The order for a cavern: widen-caves.py, even-reliefs.py, mend-sand-nest.py, ground-reliefs.py, close-holes.py;
+for meadow and river: leaf_crowns.py, build-river-bank.py, close-holes.py."""
 import hashlib
 import json
 from pathlib import Path
