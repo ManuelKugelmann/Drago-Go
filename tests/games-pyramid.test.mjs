@@ -129,16 +129,20 @@ test('a wrong number: the line names the sum that does not come out, also where 
 });
 
 test('on every wall each wrong number gets a true line about stones the child can see', () => {
-    for (const grade of [1, 2, 3, 4]) {
+    const number = '(?:\\((−\\d+)\\)|(−?\\d+))', valueOf = (...texts) => Number(texts.find(Boolean).replace('−', '-')); // a number below 0 behind the plus stands in brackets
+    for (const grade of [1, 2, 3, 4, 5, 9]) {
         for (const pyramid of pyramids(grade, 60)) {
             const known = new Set(pyramid.given.map(key));
             for (let brick = nextBrick(pyramid.size, known); brick; brick = nextBrick(pyramid.size, known)) {
                 const value = pyramid.bricks[brick[0]][brick[1]];
                 for (const entry of [value + 1, value - 1, value + 10]) {
-                    const { look, line } = whyWrong(pyramid, known, brick, String(entry));
+                    const { look, line } = whyWrong(pyramid, known, brick, whole(entry)); // as it is typed: with the real minus
                     assert.equal(look.length, 2);
                     assert.ok(look.every((each) => known.has(key(each))));
-                    const [, a, b, sum] = line.match(/^Fast! (\d+) \+ (\d+) ergibt nicht (\d+)\.$/).map(Number);
+                    const found = line.match(new RegExp(`^Fast! (−?\\d+) \\+ ${number} ergibt nicht (−?\\d+)\\.$`));
+                    assert.ok(found, line);
+                    const a = valueOf(found[1]), b = valueOf(found[2], found[3]), sum = valueOf(found[4]);
+                    assert.equal(/\+ −/.test(line), false, line);
                     assert.notEqual(a + b, sum, line);
                     assert.ok([a, b, sum].includes(entry), line);
                 }

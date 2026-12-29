@@ -206,4 +206,6 @@
    as the half of the window allows. */
 @container game (min-aspect-ratio: 1 / 1) and (max-width: 520px) {
     .pyramid-site { --a: max(48px, 12 * var(--vw)); --hh: 48px; --tall: 56px; }
+    /* no room for a wider small wall beside the large one: its last four stones lie in two rows, two and two */
+    .pyramid-game .game-pad.signed { --kw: max(48px, min(11 * var(--vw), 110px)); --last: calc(1.5 * var(--kw)); }
 }
