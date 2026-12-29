@@ -2,13 +2,13 @@
 // Supplies lie ready on the places of the pile, each with what it is worth; the child lays them into the wagon by hand,
 // and the load is right when it makes the sum true.
 import { BUILDER_GOODS, BUILDER_LOADS, BUILDER_SUPPLIES } from '../../data/builder.js';
-import { GEMS_NUMBER_WORDS } from '../../data/curriculum.js';
-import { NUMBER_WORDS } from '../../data/numberwords.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { gradeNumber, numberText } from './planks.js';
+import { numberWords } from './words.js';
 
 export const PLACES = 6; // supplies that lie ready, one on every place of the pile
 export const SUM_MOST = 24; // signs of the sum at the most: so many are readable on its board over the pile of a small phone
+const PLACE_MOST = 8; // signs of what one supply is worth: so many are readable on its place ("twelve", "2,5 kg"; not "twenty-five")
 export const SACK = 'sack'; // what is counted and in the wagon already is in a sack: its number is to be read, not counted
 
 const exact = (value) => Math.round(value * 1000) / 1000;
@@ -58,7 +58,7 @@ function sameOf(look, { words, most }) {
             const write = (value) => (words ? words[value] : numberText(value));
             const texts = { each: write(each), total: write(total), ...(given ? { given: write(given) } : {}) };
             const load = { story: look.story, unit: look.unit ?? '', terse: Boolean(words), given, each, total, most: count, texts };
-            if (Object.values(texts).every(Boolean) && loadSum(load).length <= SUM_MOST) found.push(load);
+            if (Object.values(texts).every(Boolean) && measured(load, texts.each).length <= PLACE_MOST && loadSum(load).length <= SUM_MOST) found.push(load);
         }
     }
     return found;
@@ -113,8 +113,7 @@ export function followerLoads(load, wagons) {
  * already. closed: topics the class has not had yet.
  */
 export function loadFor({ subject, grade, turn, random, closed = [] }) {
-    const number = gradeNumber(grade), range = GEMS_NUMBER_WORDS.findLast((row) => row.from <= number);
-    const how = NUMBER_WORDS[subject] && range ? { words: NUMBER_WORDS[subject], most: range.max } : {};
+    const number = gradeNumber(grade), how = numberWords(subject, number) ?? {};
     for (const row of BUILDER_LOADS.filter((each) => each.from <= number).reverse()) {
         const open = row.looks.filter((look) => !(look.needs ?? []).some((id) => closed.includes(id)));
         for (let i = 0; i < open.length; i++) {

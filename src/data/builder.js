@@ -154,8 +154,14 @@ export const BUILDER_BY_GRADE = [
     { from: 7, looks: [{ unit: 0.25, write: 'plain' }, { unit: 0.15, write: 'plain' }, { unit: 0.125, write: 'plain' }] },
     { from: 9, looks: [{ unit: 1, write: 'tasks' }, { unit: 0.15, write: 'plain' }] },
 ];
-// English and Italian dragons have the lengths written as words, up to the largest number of the grade.
-export const BUILDER_WORD_UNITS = [1, 10];
+// English and Italian dragons have the numbers written as words: by class the largest one (max) and what a cell of a plank can be worth (units).
+// joined: from this class on a language also writes the numbers between the tens ("forty-two"), with units of its own: English from class 5, where it
+// is the first foreign language of the Gymnasium. The units are chosen by the room on a plank: three letters a cell ("twelve" on two, "twenty-four" on four).
+export const BUILDER_WORDS = [
+    { from: 3, max: 20, units: [1, 10] },
+    { from: 4, max: 100, units: [1, 10] },
+    { from: 5, max: 100, units: [1, 10], joined: { english: { units: [6, 4, 7] } } },
+];
 
 export const BUILDER_TEXT = {
     bridges: (count, say) => `${count} Brücken! ${say}`,

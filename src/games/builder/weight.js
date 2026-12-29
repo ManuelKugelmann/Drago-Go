@@ -5,13 +5,12 @@
 // heavier never has the smaller number. How a total is shared between a wagon and what lies in it is free: were the wagon
 // always `one`, a load of the same weight would give the sum away as a doubling.
 import { BUILDER_SUPPLIES, BUILDER_TEXT, BUILDER_WEIGHTS } from '../../data/builder.js';
-import { GEMS_NUMBER_WORDS } from '../../data/curriculum.js';
-import { NUMBER_WORDS } from '../../data/numberwords.js';
 import { pick } from '../../tasks/chance.js';
 import { plusWhy } from '../../tasks/why.js';
 import { kindsThatWeigh } from './load.js';
 import { gradeNumber, numberText } from './planks.js';
 import { BED_MOST } from './train.js';
+import { numberWords } from './words.js';
 
 export const WEIGHT_MOST = 28; // signs of the sum with what it comes to, at the most: its board has room for them
 const FEWEST = 2, WAGONS = [2, 3]; // pieces on a wagon at the least; wagons of a train whose wagons all carry the same
@@ -73,8 +72,8 @@ const besides = (task, cart, others) => others.every((other) => other.unit !== t
  * After a miss another one of the same train is wanted: the same turn, wagons: as many as it has, not: another total.
  */
 export function weightFor({ subject, grade, turn, random, cart, closed = [], others = [], wagons = null, not = null }) {
-    const number = gradeNumber(grade), range = GEMS_NUMBER_WORDS.findLast((row) => row.from <= number);
-    const hows = NUMBER_WORDS[subject] && range ? [{ words: NUMBER_WORDS[subject], most: range.max }, null] : [null]; // a number no word says is written in digits
+    const number = gradeNumber(grade), said = numberWords(subject, number);
+    const hows = said ? [said, null] : [null]; // a number no word says is written in digits
     const fits = (task) => task.solved.length <= WEIGHT_MOST && (!wagons || task.wagons === wagons);
     const given = (task, all) => ({ ...task, cart, turn, longest: all.filter((each) => each.wagons === task.wagons).reduce((longest, each) => (each.solved.length > longest.length ? each.solved : longest), '') });
     for (const tied of [true, false]) for (const row of BUILDER_WEIGHTS.filter((each) => each.from <= number).reverse()) { // rather a number that does not fit the others than none

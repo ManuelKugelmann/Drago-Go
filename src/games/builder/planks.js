@@ -1,10 +1,9 @@
 // What stands on the planks of a pile: numbers, tasks of the child's grade, or number words. Pure.
-import { BUILDER_BY_GRADE, BUILDER_WORD_UNITS } from '../../data/builder.js';
-import { GEMS_NUMBER_WORDS } from '../../data/curriculum.js';
+import { BUILDER_BY_GRADE } from '../../data/builder.js';
 import { RANGE_TOPIC } from '../../data/lovers.js';
-import { NUMBER_WORDS } from '../../data/numberwords.js';
 import { mathsTask } from '../../tasks/maths.js';
 import { shuffled } from '../../tasks/chance.js';
+import { numberWords } from './words.js';
 
 export const LONGEST = 9; // signs a plank in the pile has room for
 const DRAWS = 700; // tasks looked through for the lengths of a pile
@@ -16,9 +15,9 @@ export const numberText = (value) => String(Math.round(value * 1000) / 1000).rep
 
 /** How the lengths are written on the `turn`-th bridge a child builds. closed: topics the class has not had yet. */
 export function lookFor({ subject, grade, turn, gap, closed = [] }) {
-    const number = gradeNumber(grade), words = GEMS_NUMBER_WORDS.findLast((row) => row.from <= number);
-    if (NUMBER_WORDS[subject] && words) {
-        const units = BUILDER_WORD_UNITS.filter((unit) => unit * gap <= words.max);
+    const number = gradeNumber(grade), said = numberWords(subject, number);
+    if (said) {
+        const units = said.units.filter((unit) => unit * gap <= said.most);
         return { unit: units[turn % units.length], write: 'words' };
     }
     const reached = closed.includes(RANGE_TOPIC) ? number - 1 : number; // larger numbers have not come up yet
@@ -41,9 +40,10 @@ function tasksByAnswer(values, { grade, random, closed }) {
 export function dress(level, look, { subject, grade, random, closed = [] }) {
     const values = level.pile.map((cells) => cells * look.unit);
     const tasks = look.write === 'tasks' ? tasksByAnswer(values, { grade, random, closed }) : null;
+    const words = look.write === 'words' ? numberWords(subject, gradeNumber(grade)).words : null;
     const pile = level.pile.map((cells, index) => {
         const value = values[index];
-        const text = look.write === 'words' ? NUMBER_WORDS[subject][value] : tasks?.get(value).pop();
+        const text = words ? words[value] : tasks?.get(value).pop();
         return { cells, value, text: text ?? numberText(value) };
     });
     return shuffled(random, pile);
