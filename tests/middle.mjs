@@ -1,10 +1,15 @@
-// Works out the tasks of src/tasks/maths-middle.js on its own, without looking at how they are made.
+// Works out the tasks of src/tasks/maths-middle.js, maths-shares.js and maths-algebra.js on its own, without looking at how they are made.
 import assert from 'node:assert/strict';
 
 const plain = (text) => text.replace(/\u00a0/g, ' ').replace(/(\d) (?=\d{3}\b)/g, '$1').replaceAll('−', '-').replace(/(\d),(?=\d)/g, '$1.');
 const all = (text) => text.match(/\d+/g).map(Number), sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
 const isPrime = (one) => one > 1 && Array.from({ length: one - 2 }, (_, i) => i + 2).every((by) => one % by);
 const middle = (numbers) => numbers.sort((a, b) => a - b)[(numbers.length - 1) / 2];
+
+const raised = (text) => Number([...text].map((one) => '⁰¹²³⁴'.indexOf(one)).join(''));
+/** 3 * (x - 4) + 2x and the like at two places: equal terms are equal there, however they are written. */
+const termAt = (text) => [3, 7.5].map((x) => Function('x', `return ${text.replaceAll('·', '*').replace(/(\d)x/g, '$1*x').replaceAll('x²', '(x*x)')}`)(x)).join('|');
+const once = (n, all, m) => (all / n) * m, sharedOut = (n, time, m) => (n * time) / m;
 
 /** The question in a pattern -> what is right: a number, or for a thing to be picked a function of the choice. */
 const WAYS = [
@@ -40,6 +45,24 @@ const WAYS = [
     [/^Kreis: Durchmesser (\d+) cm\. {2}Flächeninhalt = \? · π cm²$/, (m) => (m[1] / 2) ** 2],
     [/^Zylinder: Radius (\d+) cm, Höhe (\d+) cm\. {2}Volumen = \? · π cm³$/, (m) => m[1] ** 2 * m[2]],
     [/^x \+ y = (\d+) und x - y = (\d+); {2}x(?: = \?)?$/, (m) => (+m[1] + +m[2]) / 2],
+    [/^(\d+) \D+ (?:kosten|wiegen|sind|fassen) (\d+) (€|kg|m|l)(?: lang| Saft)?\. (?:Was|Wie viel|Wie lang) \w+ (\d+)(?: \S+)?\?$/, (m) => [once(m[1], m[2], m[4]), m[3]]],
+    [/^Für (\d+) Kuchen braucht man (\d+) g Mehl\. Wie viel für (\d+)\?$/, (m) => [once(m[1], m[2], m[3]), 'g']],
+    [/^In (\d+) (?:Stunden|Minuten|Tagen) (?:fährt ein Zug|fliegt ein Drache|laufen|liest du) (\d+) (km|l|Seiten)(?: ins Becken)?\. Wie (?:weit|viele?) in (\d+)(?: Tagen)?\?$/, (m) => [once(m[1], m[2], m[4]), m[3]]],
+    [/^(\d+) (?:Drachen|Pumpen|Bagger) .* in (\d+) (Tage|Stunde)n\. Und (\d+) (?:Drachen|Pumpen|Bagger)\?$/, (m) => [sharedOut(m[1], m[2], m[4]), m[3] === 'Tage' ? 'Tage' : 'Stunden']],
+    [/^Das Futter reicht (\d+) Drachen (\d+) Tage\. Wie lange (\d+) Drachen\?$/, (m) => [sharedOut(m[1], m[2], m[3]), 'Tage']],
+    [/^(\d+) % sind (\d+) (€|kg|m|l)\. Wie viel sind 100 %\?$/, (m) => [(m[2] / m[1]) * 100, m[3]]],
+    [/^Eine? [A-Z][a-z]+ kostet (\d+) €\. Es gibt (\d+) % Rabatt\. {2}Neuer Preis = \?$/, (m) => [m[1] * (1 - m[2] / 100), '€']],
+    [/^Du sparst (\d+) € und bekommst (\d+) % Zins\. {2}Nach einem Jahr = \?$/, (m) => [m[1] * (1 + m[2] / 100), '€']],
+    [/^Von (\d+) € sind (\d+) € ausgegeben\. {2}Anteil = \?$/, (m) => [(m[2] / m[1]) * 100, '%']],
+    [/^\((\d+)\/(\d+)\)([²³]) = \?$/, (m) => (m[1] / m[2]) ** raised(m[3])],
+    [/^(\d+)⁻([¹²³⁴]) = \?$/, (m) => 1 / m[1] ** raised(m[2])],
+    [/^([-+·() \dx]*x[-+·() \dx]*) = \?$/, (m) => ({ term: termAt(m[1]) })],
+    [/^f\(x\) = (\d+)x - (\d+); {2}Nullstelle x(?: = \?)?$/, (m) => m[2] / m[1]],
+    [/^y = (\d+)x \+ (\d+) und y = (\d*)x \+ (\d+); {2}Schnittpunkt bei x(?: = \?)?$/, (m) => (m[4] - m[2]) / (m[1] - (m[3] || 1))],
+    [/^Vergrößert: (\d+) cm werden (\d+) cm\. Wie lang werden (\d+) cm\?$/, (m) => [(m[2] / m[1]) * m[3], 'cm']],
+    [/^Ein Stab von (\d+) m wirft (\d+) m Schatten, ein Turm (\d+) m\. {2}Höhe = \?$/, (m) => [(m[1] / m[2]) * m[3], 'm']],
+    [/^Alle Seiten werden (\d+)-mal so lang\. Wie groß wird die Fläche\?$/, (m) => [m[1] ** 2, '-mal so groß']],
+    [/^Alle Kanten werden (\d+)-mal so lang\. Wie groß wird das Volumen\?$/, (m) => [m[1] ** 3, '-mal so groß']],
     [/^y = (\d+)x und x \+ y = (\d+); {2}x(?: = \?)?$/, (m) => m[2] / (1 + +m[1])],
 ];
 
@@ -53,8 +76,10 @@ export const isMiddle = (task) => rightOf(task.question) !== undefined;
 export function assertMiddle(task) {
     const right = rightOf(task.question), said = `${task.question} -> ${task.answer} of ${task.choices ?? 'any number'}`;
     if (task.input === 'number') return assert.equal(Number(task.answer), right, said);
+    if (right.term) return assert.deepEqual(task.choices.filter((choice) => termAt(plain(choice)) === right.term), [task.answer], said);
     const [value, unit] = Array.isArray(right) ? right : [right, ''], fits = typeof value === 'function' ? value : (one) => Math.abs(one - value) < 1e-9;
-    const parts = task.choices.map((choice) => /^(\d+(?:\.\d+)?) ?(\D*)$/.exec(plain(choice)));
+    const parts = task.choices.map((choice) => /^(\d+(?:\.\d+|\/\d+)?) ?(\D*)$/.exec(plain(choice)));
+    const worth = (text) => { const [top, bottom = 1] = text.split('/').map(Number); return top / bottom; };
     assert.ok(parts.every((part) => part?.[2] === unit), said);
-    assert.deepEqual(task.choices.filter((_, i) => fits(Number(parts[i][1]))), [task.answer], said);
+    assert.deepEqual(task.choices.filter((_, i) => fits(worth(parts[i][1]))), [task.answer], said);
 }
