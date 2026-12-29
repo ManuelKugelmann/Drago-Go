@@ -47,9 +47,9 @@ def race():
     """The wings of a painted dragon over a painted cloud."""
     place, sheet = json.loads((RIGS / 'frostling.json').read_text(encoding='utf8')), Image.open(RIGS / 'frostling.webp').size
     x, y, wide, high = place['parts']['wing']['from']
-    soft = '<filter id="soft" color-interpolation-filters="sRGB"><feColorMatrix values="0.76 0 0 0 0.13  0 0.72 0 0 0.19  0 0 0.7 0 0.27  0 0 0 1 0"/></filter>'  # its lines are black, here they are deep blue
+    soft = '<filter id="soft" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.5"/><feColorMatrix values="0.92 0 0 0 0.16  0 0.8 0 0 0.17  0 0 0.74 0 0.19  0 0 0 1 0"/></filter>'  # grey with a touch of rose, as the dragons are today; its lines are black, here they are soft
     wing = f'<svg x="0" y="10" width="54" height="{54 * high / wide:.1f}" viewBox="{x} {y} {wide} {high}">{painting("dragons/rig/frostling", 0, 0, *sheet, 'filter="url(#soft)"')}</svg>'
-    return soft + wing + f'<g transform="translate(100 0) scale(-1 1)">{wing}</g>' + painting('encounter/cloud-wide', 12, 48, 76, 44)
+    return soft + wing + f'<g transform="translate(100 0) scale(-1 1)">{wing}</g>' + painting('encounter/cloud-wide', 7, 57, 86, 39)
 
 def ember():
     """A fire on logs in a ring of painted stones."""

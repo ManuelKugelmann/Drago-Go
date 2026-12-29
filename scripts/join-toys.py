@@ -120,9 +120,10 @@ def trio():
 
 
 def gems():
-    toy, tones = Toy(), {'gem-0': (0.62, 0.86, 1.0), 'gem-1': (0.82, 0.7, 1.0), 'gem-2': (1.0, 0.68, 0.74)}
-    for x, foot, name, turn in ((35, 62, 'gem-2', 6), (66, 62, 'gem-1', -6), (19, 95, 'gem-0', 4), (50, 95, 'gem-0', 0), (81, 95, 'gem-0', -4)): toy.put(f'kit/{name}', x, foot, 30, turn=turn, tone=tones[name])
-    return toy
+    """Three slabs of the floor that make the same, and the dragon stone they turn into."""
+    toy = Toy()
+    for x, foot, slab, text, turn in ((18, 93, 1, '6', 6), (50, 96, 3, '2·3', 0), (82, 93, 2, '6', -6)): toy.put(f'boards/slab-{slab}', x, foot, 32, turn=turn, text=text, size=0.52)
+    return toy.put('kit/gem-0', 50, 60, 36)
 
 
 def pairs():
