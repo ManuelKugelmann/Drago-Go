@@ -171,7 +171,7 @@ function stepTurned(motion, dt) {
     const { look, turn } = motion, [view, , asked] = facingOf(look), stands = motion.cell === 'stand', still = !motion.walking && !motion.eat && turn !== 'spin' && turn !== 'pounce';
     if (!motion.stands || (motion.stands.left -= motion.quiet || !stands || !still ? 0 : dt) <= 0) motion.stands = { turned: STANDS[Math.floor(motion.chance() * STANDS.length)], left: STANDS_FOR[0] + STANDS_FOR[1] * motion.chance() };
     const thing = look.look && look.look !== 'child' ? look.look : motion.target, free = look.look === 'child' || (!look.look && !look.facing);
-    const goal = turn === 'spin' || motion.eat || cellFor(look) === 'sleep' ? 0 : asked ?? (view === 'side' && still ? turnedFor({ greets: turn === 'wave' || motion.cheer > 0, speaks: motion.talk > 0 || motion.voice !== null, thing, free, own: motion.stands.turned }) : 0);
+    const goal = turn === 'spin' || motion.eat || cellFor(look) === 'sleep' ? 0 : asked ?? (view === 'side' && still ? turnedFor({ greets: turn === 'wave' || motion.cheer > 0, speaks: motion.talk > 0 || motion.voice !== null, thing: thing && { x: thing.x * motion.side }, free, own: motion.stands.turned }) : 0);
     const before = motion.turned;
     motion.turned = towards(motion.turned, goal, dt * TURNS_BY);
     motion.treads = towards(motion.treads, motion.turned !== before && stands && !motion.quiet && view === motion.view ? 1 : 0, dt / TREADS_IN);

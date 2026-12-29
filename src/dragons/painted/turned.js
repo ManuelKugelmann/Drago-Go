@@ -23,10 +23,11 @@ export function wayTo({ x, z }) {
 
 /**
  * Where it stands for the child: how far turned it wants to be.
- * greets: it waves or is glad; speaks: it talks; thing: { x } what it looks at, -1..1; free: nobody said which way it is to look, or it looks at the child; own: one of STANDS
+ * greets: it waves or is glad; speaks: it talks; thing: { x } what it looks at, -1 behind it .. 1 before it; free: nobody said which way it is to look, or it looks at the child; own: one of STANDS
  */
 export function turnedFor({ greets, speaks, thing, free, own }) {
-    if (thing) return free ? HALF_FRONT * Math.max(0, 1 - 2 * Math.abs(thing.x)) : 0; // what lies far aside is looked at from the side
+    if (thing && free && thing.x < 0) return HALF_FRONT + (TO_FACE - HALF_FRONT) * Math.min(1, -2 * thing.x); // for what lies behind it turns its front that way, its head goes on
+    if (thing) return free ? HALF_FRONT * Math.max(0, 1 - 2 * thing.x) : 0; // what lies far before it is looked at from the side
     if (!free) return 0;
     return greets ? TO_FACE : speaks ? Math.max(own, HALF_FRONT) : own;
 }
