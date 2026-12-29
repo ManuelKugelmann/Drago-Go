@@ -21,6 +21,28 @@ function softly(points) {
     return `M${middle(points.at(-1), points[0])}${points.map((point, i) => `Q${px(point[0])} ${px(point[1])} ${middle(point, points[(i + 1) % points.length])}`).join('')}Z`;
 }
 
+/** The air between the words and the ink, px: beside them, over and under them. ROUND: as round as it can be, as full as it has to be; INSIDE: how near to the ink the corner of a line may come, 1 is on it; OVER: px it may stand out of its box. */
+const AIR = [16, 11], ROUND = [2.6, 3.2, 4, 5.5, 8], INSIDE = 0.9, OVER = 3;
+/**
+ * The balloon round words: they stand in its middle, with the same air on all sides, whatever room their box has around them.
+ * lines: [left, top, right, bottom] of every line and every thing between them, px from the upper left corner of the box; wide, high: of the box. -> { x, y, wide, high, full }: from that corner, and as in outline()
+ */
+export function around(lines, wide, high) {
+    if (!lines.length) return { x: 0, y: 0, wide, high, full: FULL };
+    const [left, top, right, bottom] = [Math.min, Math.min, Math.max, Math.max].map((edge, i) => edge(...lines.map((line) => line[i]))), x = (left + right) / 2, y = (top + bottom) / 2;
+    const corners = lines.flatMap(([l, t, r, b]) => [[l, t], [r, t], [l, b], [r, b]].map(([u, v]) => [Math.abs(u - x), Math.abs(v - y)]));
+    // half of the room there is beside and over that middle
+    const most = [Math.max(Math.min(x, wide - x) + OVER, right - x + OVER), Math.max(Math.min(y, high - y) + OVER, bottom - y + OVER)];
+    for (const full of ROUND) {
+        let a = right - x + AIR[0], b = bottom - y + AIR[1];
+        while (Math.max(...corners.map(([u, v]) => (u / a) ** full + (v / b) ** full)) > INSIDE) { a += 1.5; b += 1; }
+        if (full !== ROUND.at(-1) && (a > most[0] || b > most[1])) continue; // no room for one so round
+        a = Math.min(a, most[0]);
+        b = Math.min(b, most[1]);
+        return { x: x - a, y: y - b, wide: a * 2, high: b * 2, full };
+    }
+}
+
 const WIDE = 22, BEND = 0.14; // the tail: px where it leaves the balloon; how far it bends, as a share of its length
 /** The tail from [x, y] inside the balloon to its point. */
 export function tail([rx, ry], [x, y]) {

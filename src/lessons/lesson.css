@@ -35,7 +35,7 @@
 .lesson-gap button.encounter-number.on { background: #fff6de; }
 .lesson-gap.right button.encounter-number { background: none; }
 
-.lessons .lesson-bubble { position: relative; left: auto; grid-area: 3 / 2; width: auto; margin: 2px 8px 6px 4px; padding: 6px 12px; translate: none; display: grid; align-items: center; font-size: 17px; overflow: visible; --mouth-far: 26px; --full: 6; }
+.lessons .lesson-bubble { position: relative; left: auto; grid-area: 3 / 2; width: auto; margin: 2px 8px 6px 4px; padding: 6px 12px; translate: none; display: grid; align-items: center; font-size: 17px; overflow: visible; --mouth-far: 26px; }
 .lessons .lesson-bubble::after { left: -7px; top: 58%; }
 .lesson-bubble > .world-says { font-size: inherit; }
 

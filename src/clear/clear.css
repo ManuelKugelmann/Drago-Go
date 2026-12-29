@@ -12,7 +12,6 @@
     transition: none;
     text-align: center;
 }
-.clear-ask { --full: 7; } /* answers fill it to its corners (kit/speaks.js) */
 .clear-ask[hidden], .clear-purse[hidden] { display: none; }
 .world-bubble.clear-ask::after { left: var(--tail, 50%); }
 .world-bubble.clear-ask.beside::after { display: none; }
