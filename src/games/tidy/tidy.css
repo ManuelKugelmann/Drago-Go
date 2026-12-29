@@ -20,7 +20,8 @@
 .tidy-rows .tidy-plate::before { content: ''; position: absolute; right: -6px; bottom: 0; width: 4px; height: calc(var(--rows) * var(--unit)); background: repeating-linear-gradient(0deg, #e9cf9c 0 1.5px, transparent 1.5px var(--unit)); }
 .tidy-rows .tidy-plate { bottom: calc(var(--rows) * var(--unit) / 2 - 13px); }
 
-.tidy-crate { position: relative; z-index: 1; flex: none; box-sizing: border-box; height: 100%; display: grid; place-items: center; }
+/* no z-index of its own: the numbers of all crates lie over all crates and gaps, a narrow one's is wider than itself */
+.tidy-crate { position: relative; flex: none; box-sizing: border-box; height: 100%; display: grid; place-items: center; }
 .tidy-crate b { position: relative; z-index: 2; padding: 1px 5px 2px; border-radius: 5px; background: #f3e6c8; color: #37261a; font: 700 15px/1.1 var(--lettering); font-variant-numeric: lining-nums; box-shadow: 0 1px 2px rgb(30 16 8 / 0.6); white-space: nowrap; }
 /* it stands in the shelf: open, one sees what is in it, thing by thing */
 .tidy-rows .stands { background: var(--thing) 0 0 / var(--unit) var(--unit), #5d3d25; }
@@ -35,7 +36,7 @@
 .game .tidy-gap::before { content: ''; position: absolute; inset: 50% auto auto 50%; width: max(100%, 48px); height: max(100%, 48px); translate: -50% -50%; } /* a narrow one is easy to hit, too */
 .game .tidy-gap:is(.lit, :focus-visible) { border-style: solid; border-color: #ffd66b; background: rgb(255 214 107 / 0.26); }
 
-.tidy-floor { flex: none; width: 100%; min-height: 66px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 6px 8px; padding: 4px 0 6px; }
+.tidy-floor { flex: none; width: fit-content; max-width: 100%; box-sizing: border-box; min-height: 66px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 6px 8px; padding: 4px 0 6px; }
 .game .loose { min-width: 58px; min-height: 52px; height: 54px; margin: 0; padding: 0 4px; border: 0 solid transparent; border-image: url(/art/boards/crate.webp) 14 30 14 30 fill / 6px 13px stretch; background: none; box-shadow: none; filter: drop-shadow(0 4px 3px rgb(18 10 8 / 0.55)); touch-action: none; cursor: grab; }
 .game .loose b { font-size: 19px; }
 .game .loose.chosen { translate: 0 -7px; filter: drop-shadow(0 10px 5px rgb(18 10 8 / 0.5)) brightness(1.12); }
@@ -55,7 +56,7 @@
     .game.game-counts:has(.tidy) { --count-high: 0px; --count-wide: 100%; --count-foot: -22px; } /* ten lamps: under the head, in the row kept free for them; the bubble is too narrow */
     .game:has(.tidy) .game-count .lights { --lamp: 12px; }
     .tidy-sum { grid-row: 3; }
-    .tidy-floor { grid-row: 4; align-content: end; padding-bottom: calc(6 * var(--vh)); } /* well in front on the floor of the store, nearer than the barrel */
+    .tidy-floor { grid-row: 4; align-self: end; margin-bottom: calc(6 * var(--vh)); } /* well in front on the floor of the store, nearer than the barrel */
     .tidy > :is(.tidy-wall, .tidy-floor) { pointer-events: auto; }
     .tidy > .tidy-wall { grid-area: 1 / 2 / -1 / 3; align-items: center; }
 }
