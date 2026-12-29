@@ -113,7 +113,7 @@ function spanHow(from, to) {
 const TIME = {
     read(random, { now, table: { step }, says }) {
         const { answers, right } = choice(random, now, shuffled(random, [now + step, now - step, now + 60, now - 60]), says, integer(random, 2, 4));
-        return { text: 'Wie spät ist es auf der Uhr?', answers, right, key: `read:${now}:${answers.length}`, how: `Der kurze Zeiger zeigt die Stunde, der lange die Minuten: ${says(now)}.` };
+        return { text: 'Wie spät ist es auf der Uhr?', answers, right, key: `read:${now}:${answers.length}`, how: `Der kleine Zeiger zeigt die Stunde, der große die Minuten: ${says(now)}.` };
     },
     next(random, { now, trains, next, says }) {
         const { answers, right } = choice(random, trains[next].leaves, trains.map(({ leaves }) => leaves), says);

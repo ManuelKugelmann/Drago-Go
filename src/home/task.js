@@ -122,9 +122,9 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
                 return;
             }
             say(TASK_TEXT.shown);
-            panel.explain(() => next(TASK_TEXT.other));
-            speech = 0;
-            measure();
+            const anew = () => { speech = 0; measure(); };
+            panel.explain(() => next(TASK_TEXT.other), anew);
+            anew();
         }
         /** After a right answer: the next task, or the end of the run. line: what it has to tell, that it has grown. */
         function follow(line) {

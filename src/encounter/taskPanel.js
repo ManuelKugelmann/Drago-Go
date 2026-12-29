@@ -19,7 +19,7 @@ let recent = []; // the last few tasks, with any dragon, so the same one does no
 
 /**
  * only: the one chapter that is asked (tasks/chapters.js). onAnswer(correct, input): after every answer, input: what was tapped or typed; what follows is up to the caller. onClose(): the child puts the task away.
- * -> { node: the answers, question: what the dragon says, ask(own): a new task, or this one of the place where it is asked, again(input): the same one once more, showRight(), explain(next): how it is worked out, lock(on) }
+ * -> { node: the answers, question: what the dragon says, ask(own): a new task, or this one of the place where it is asked, again(input): the same one once more, showRight(), explain(next, turned): how it is worked out, lock(on) }
  */
 export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose }) {
     const node = document.createElement('div');
@@ -129,9 +129,9 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
         },
         /**
          * After the last miss: the right answer, and in the bubble the sum with its answer and how one gets there. "Weiter" lies where the answers were; next(): the child has read it.
-         * Where this kind had to be explained before (tasks/practice.js), a tip about all of its kind follows on a page of its own.
+         * Where this kind had to be explained before (tasks/practice.js), a tip about all of its kind follows on a page of its own; turned(): the child has gone on to it, the bubble is another.
          */
-        explain(next) {
+        explain(next, turned = () => {}) {
             locked = true;
             this.showRight();
             const tip = practice.missed(task.chapter, dayOf(Date.now()), task), why = document.createElement('span'), on = $('.encounter-on'), free = task.entry ? $('.encounter-pad') : [...$('.encounter-choices').children].findLast((button) => button.textContent !== task.answer);
@@ -151,6 +151,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
                 why.textContent = tip;
                 question.append(why);
                 on.onclick = next;
+                turned();
                 arrive([on]);
             };
             arrive([on]);

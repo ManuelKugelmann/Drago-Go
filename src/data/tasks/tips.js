@@ -16,7 +16,7 @@ export const FITTING_STEPS = {
     lengths: [[/längsten/, 1], [ELSE, 0]],
     everydayFractions: [[/\bm?l\b/, 1], [ELSE, 0]],
     dots: [[/fehlen/, 1], [ELSE, 0]],
-    clock: [[/halb/, 1], [/Es ist \? Uhr|:00/, 0], [ELSE, 2]],
+    clock: [[/halb|Viertel/, 1], [/Es ist \? Uhr|:00/, 0], [ELSE, 2]],
     coins: [[/€.*ct$/, 1], [ELSE, 0]],
     seenShapes: [[/Körper/, 1], [ELSE, 0]],
     mirrors: [[/achsen/, 1], [ELSE, 0]],

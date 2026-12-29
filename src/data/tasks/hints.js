@@ -156,7 +156,7 @@ export const MATHS_HINTS = {
     numberLine: [[ELSE, 'Um wie viel geht es von einem Strich zum nächsten weiter? Zähl dann von der Zahl daneben los.']],
     clock: [[/halb/, 'Zu welcher Zahl läuft der kleine Zeiger gerade hin?'], [/Viertel vor/, 'Gleich ist die Stunde voll. Zu welcher Zahl läuft der kleine Zeiger hin?'],
         [/Viertel nach/, 'An welcher Zahl ist der kleine Zeiger gerade vorbeigelaufen?'], [/Nachmittag/, 'Lies zuerst den kleinen Zeiger, dann den großen in Fünferschritten. Nachmittags zählst du 12 Stunden dazu.'],
-        [/Vormittag/, 'Lies zuerst den kleinen Zeiger. Den großen zählst du von oben in Fünferschritten.'], [ELSE, 'Der kurze dicke Zeiger zeigt die Stunde, der lange rote die Minuten.']],
+        [/Vormittag/, 'Lies zuerst den kleinen Zeiger. Den großen zählst du von oben in Fünferschritten.'], [ELSE, 'Der kleine dicke Zeiger zeigt die Stunde, der große rote die Minuten.']],
     coins: [[ELSE, 'Fang mit dem Größten an und zähl dann eins nach dem anderen dazu.']],
     seenShapes: [[/Wie viele/, 'Leg den Finger auf eine Ecke, merk sie dir und geh einmal rundherum.'], [/Körper/, 'Hat er Ecken? Kann er rollen? Hat er oben eine Spitze?'], [ELSE, 'Zähl die Ecken. Sind alle Seiten gleich lang?']],
     tallies: [[/meisten/, 'Wo stehen die meisten Bündel? Ein Bündel sind immer 5.'], [/mehr/, 'Schau nach, wie viele es bei beiden sind. Rechne dann den Unterschied aus.'], [/zusammen/, 'Schau nach, wie viele es bei beiden sind. Zähl sie dann zusammen.'],
